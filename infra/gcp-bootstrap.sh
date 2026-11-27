@@ -11,60 +11,72 @@
 #   (--project / --region override the environment's defaults; --root gcp-app is the default.)
 #
 # Projects: gcp-app    staging academorix-staging (europe-west1), production academorix-prod (me-central1)
-#           gcp-ops    staging academorix-staging (europe-west1), production academorix-ops  (me-central1),
-#                      the ops tools' OWN project, which the owner creates by hand (step 0, printed only)
+#           gcp-ops    staging academorix-ops-staging, production academorix-ops, both in Doha (me-central1):
+#                      the ops tools' OWN projects, which the owner creates by hand (step 0, printed only).
+#                      CTO ruling 27 Nov: Cloud Run takes no resource-name IAM condition, so the project is
+#                      the boundary; each ops project holds the ops tools only. gcp-ops refuses any other
+#                      project (never academorix-prod or academorix-staging).
 #
 # What it makes, in the project, idempotently (an existing item is left as it is):
-#   0. gcp-ops production: nothing. It prints the owner's project creation and billing link, and stops
-#      (outside a dry run) if the project does not exist yet. This script never creates a project.
+#   0. gcp-ops: nothing. It prints the owner's project creation and billing link, and stops (outside a
+#      dry run) if the project does not exist yet. This script never creates a project.
 #   1. APIs of the root (gcp-app: run, artifactregistry, iam, iamcredentials, sts, storage,
 #      cloudresourcemanager; gcp-ops adds sqladmin, redis, secretmanager, compute, servicenetworking and
 #      cloudscheduler. Cloud Run reaches the private network by Direct VPC egress: no vpcaccess connector).
 #   2. Terraform state bucket <project>-tfstate in the project's region: versioned, uniform
-#      access, public access prevention enforced (staging: the bucket gcp-app made, prefix gcp-ops/).
+#      access, public access prevention enforced (gcp-ops keeps its state under the gcp-ops/ prefix).
 #   3. Workload Identity Federation: pool "github", provider "academorix-legacy" (GitHub OIDC),
 #      attribute condition = this repository only; attribute.gate = "apply-<environment>" only for
 #      a job of infra-gcp.yml on main with that GitHub Environment, otherwise "plan".
 #   4. Two CI service accounts per root, no keys:
 #        gcp-app: tf-plan@ / tf-deploy@        gcp-ops: tf-ops-plan@ / tf-ops-deploy@
 #      plan = pull requests and the nightly drift check (read-only, any ref of the repo);
-#      deploy = apply (attribute.gate = apply-<environment> only). gcp-ops has its own pair, so the
-#      scanner's deploy identity in academorix-staging gains nothing from the ops root and the other way round.
+#      deploy = apply (attribute.gate = apply-<environment> only). Each root's pair lives in its own
+#      project, so the scanner's deploy identity gains nothing from the ops root and the other way round.
 #   5. The root's own identities, image repositories and narrow grants (below).
 #   6. Prints the repository VARIABLES to set (not secrets).
 #
+# No grant below relies on an IAM condition on a Cloud Run resource name: Google does not list Cloud Run
+# among the services that give resource.name to IAM conditions (CTO ruling 27 Nov). Conditions remain only
+# on Cloud SQL, Secret Manager and Cloud Storage names, which Google lists.
+#
 # gcp-app grants (all as narrow as the APIs allow; docs/runbooks/gcp-infra.md §3 explains each):
-#   tf-deploy: roles/run.admin with an IAM condition = the academorix-scan service only;
-#              custom role academorixRunCreate (run.services.create, run.operations.get) on the
-#              project, because creating a service is checked before the service exists;
+#   academorix-scan: the service is created ONCE here (a placeholder, ingress all, no invoker) so that
+#              the deploy identity's Cloud Run grant can be on that one service: Terraform adopts it on
+#              its first apply (the import block in infra/gcp-app/main.tf) and deploys the scanner image.
+#   tf-deploy: roles/run.admin on the academorix-scan SERVICE only (a resource-level binding; run.admin,
+#              not run.developer, because Terraform also sets the service's run.invoker IAM);
+#              custom role academorixRunOperations (run.operations.get only: Terraform waits on the
+#              update's long-running operation, which has no service-level IAM) on the project;
 #              roles/iam.serviceAccountUser on academorix-scan@ only;
 #              roles/artifactregistry.writer on the academorix-scan repository only;
 #              custom role academorixBucketIamAdmin (get/set bucket IAM policy) on the care-files
 #              bucket only; roles/storage.objectAdmin on the state bucket only.
-#   tf-plan:   roles/run.viewer with the same condition; roles/iam.serviceAccountViewer on
+#              NO project-wide Cloud Run role: Encore's own services live in the same project.
+#   tf-plan:   roles/run.viewer on the academorix-scan service only; roles/iam.serviceAccountViewer on
 #              academorix-scan@; custom role academorixBucketIamView on the care-files bucket;
 #              roles/storage.objectViewer on the state bucket. Plans run with -lock=false.
 #
 # gcp-ops grants (docs/runbooks/gcp-infra.md §13 explains each):
 #   runtime:   academorix-{glitchtip,chatwoot,twenty}@ get roles/cloudsql.client and
 #              roles/cloudsql.instanceUser on the academorix-ops instance only (IAM condition).
-#   tf-ops-deploy: by IAM condition on the resource name, only the ops apps' resources:
-#              roles/cloudsql.admin on the academorix-ops instance; roles/run.admin on the
-#              academorix-{glitchtip,chatwoot,twenty}* services, worker pools and jobs; custom
+#   tf-ops-deploy: roles/run.admin on the project, UNCONDITIONED (the ops project holds the ops tools
+#              only: the project is the boundary); by IAM condition on the resource name, only the ops
+#              apps' resources: roles/cloudsql.admin on the academorix-ops instance; custom
 #              academorixOpsSecretNames (secret metadata and IAM, NEVER a value: no versions.add, no
 #              versions.access) on the secrets glitchtip-*, chatwoot-*, twenty-*, ops-*; custom
 #              academorixOpsBucketAdmin on the buckets <project>-{glitchtip,chatwoot,twenty}-*;
 #              roles/storage.objectAdmin on the state bucket's gcp-ops/ prefix only.
-#              Unconditioned: custom academorixOpsCreate (the create permissions, checked before the
-#              resource has a name to match) and, because Memorystore, Cloud Scheduler and VPC networks
-#              do not take resource-name conditions, roles/redis.admin, roles/cloudscheduler.admin,
-#              roles/compute.networkAdmin and roles/servicenetworking.networksAdmin on the project.
-#              In academorix-ops the project is the boundary (it holds the ops tools only); in
-#              academorix-staging those four reach the whole staging project (fake data only; §13).
+#              Unconditioned: custom academorixOpsCreate (the Cloud SQL, secret and bucket creates,
+#              checked before the resource has a name to match) and, because Memorystore, Cloud Scheduler
+#              and VPC networks do not take resource-name conditions, roles/redis.admin,
+#              roles/cloudscheduler.admin, roles/compute.networkAdmin and
+#              roles/servicenetworking.networksAdmin on the project.
 #              roles/iam.serviceAccountUser on the three runtime accounts only;
 #              roles/artifactregistry.writer on the four ops repositories only (the image mirror).
-#   tf-ops-plan: the matching read-only roles under the same conditions; roles/storage.objectViewer on
-#              the state bucket's gcp-ops/ prefix. Plans run with -lock=false.
+#   tf-ops-plan: roles/run.viewer on the project, unconditioned; the matching read-only roles under the
+#              same conditions; roles/storage.objectViewer on the state bucket's gcp-ops/ prefix. Plans run
+#              with -lock=false.
 set -euo pipefail
 
 REPO="academorix/academorix-legacy"
@@ -93,18 +105,24 @@ while [ $# -gt 0 ]; do
 done
 
 case "$ROOT" in
-  gcp-app) PROD_PROJECT="academorix-prod" ;;
-  gcp-ops) PROD_PROJECT="academorix-ops" ;;
+  gcp-app) STAGING_PROJECT="academorix-staging"; STAGING_REGION="europe-west1"; PROD_PROJECT="academorix-prod" ;;
+  gcp-ops) STAGING_PROJECT="academorix-ops-staging"; STAGING_REGION="me-central1"; PROD_PROJECT="academorix-ops" ;;
   *) echo "--root must be gcp-app or gcp-ops" >&2; exit 2 ;;
 esac
 case "$ENV_NAME" in
-  staging) PROJECT="${PROJECT:-academorix-staging}"; REGION="${REGION:-europe-west1}" ;;
+  staging) PROJECT="${PROJECT:-$STAGING_PROJECT}"; REGION="${REGION:-$STAGING_REGION}" ;;
   production) PROJECT="${PROJECT:-$PROD_PROJECT}"; REGION="${REGION:-me-central1}" ;;
   *) echo "--env must be staging or production" >&2; usage ;;
 esac
 if [ "$ROOT" = gcp-ops ]; then
-  # CTO ruling 1 (27 Nov): the ops tools never share a project with the children's data.
-  [ "$PROJECT" != academorix-prod ] || { echo "gcp-ops never goes into academorix-prod (its own project: academorix-ops)" >&2; exit 2; }
+  # CTO rulings 1 and 27 Nov: the ops tools never share a project with the apps (academorix-prod holds the
+  # children's data; academorix-staging holds Encore and the scanner). tf-ops-deploy gets an UNCONDITIONED
+  # run.admin, so the project must be the ops tools' own: exactly academorix-ops-staging / academorix-ops.
+  [ "$PROJECT" = "$([ "$ENV_NAME" = production ] && echo "$PROD_PROJECT" || echo "$STAGING_PROJECT")" ] || {
+    echo "gcp-ops ${ENV_NAME} goes into its own project only ($([ "$ENV_NAME" = production ] && echo "$PROD_PROJECT" || echo "$STAGING_PROJECT")), never ${PROJECT}" >&2
+    exit 2
+  }
+  [ "$REGION" = me-central1 ] || { echo "gcp-ops lives in me-central1 (Doha) in both environments, not ${REGION}" >&2; exit 2; }
   [ -z "$CARE_BUCKET" ] || { echo "--care-files-bucket belongs to --root gcp-app only" >&2; exit 2; }
 fi
 
@@ -134,15 +152,52 @@ run() {
   printf '+ %s\n' "$*"
   if [ "$DRY_RUN" -eq 0 ]; then "$@"; fi
 }
+# IAM is eventually consistent: for a short while after a create, Google can answer that a new service
+# account "does not exist". wait_for_sa polls until the account answers (every 3 s, up to 60 s); bind runs
+# an add-iam-policy-binding and retries it ONCE after 10 s when the error says "does not exist".
+# A dry run prints both and runs nothing (no gcloud, no sleep).
+wait_for_sa() { # email
+  printf '+ wait for %s: gcloud iam service-accounts describe %s %s (every 3 s, up to 60 s)\n' "$1" "$1" "${G[*]}"
+  [ "$DRY_RUN" -eq 0 ] || return 0
+  local _
+  for _ in $(seq 1 20); do
+    if gcloud iam service-accounts describe "$1" "${G[@]}" >/dev/null 2>&1; then return 0; fi
+    sleep 3
+  done
+  echo "service account $1 is still not visible after 60 s (IAM propagation): wait a minute and run" >&2
+  echo "this script again with the same arguments (it is idempotent)." >&2
+  exit 1
+}
+bind() { # an add-iam-policy-binding command
+  printf '+ %s\n' "$*"
+  [ "$DRY_RUN" -eq 0 ] || return 0
+  local errf
+  errf="$(mktemp)"
+  if "$@" 2>"$errf"; then
+    rm -f "$errf"
+    return 0
+  fi
+  if grep -qi "does not exist" "$errf"; then
+    cat "$errf" >&2
+    rm -f "$errf"
+    echo "   (not visible yet: IAM propagation) retrying once in 10 s" >&2
+    sleep 10
+    "$@"
+    return
+  fi
+  cat "$errf" >&2
+  rm -f "$errf"
+  return 1
+}
 # True when a describe succeeds (an existing item is left alone). In a dry run: "missing".
 exists() {
   [ "$DRY_RUN" -eq 0 ] || return 1
   "$@" >/dev/null 2>&1
 }
 
-if [ "$ROOT" = gcp-ops ] && [ "$ENV_NAME" = production ]; then
+if [ "$ROOT" = gcp-ops ]; then
   echo "## 0. Project ${PROJECT} (OWNER, by hand, once; this script never creates a project)"
-  echo "   gcloud projects create ${PROJECT} --name='Academorix ops' --organization=<ORGANIZATION_ID>"
+  echo "   gcloud projects create ${PROJECT} --name='$([ "$ENV_NAME" = production ] && echo "Academorix ops" || echo "Academorix ops staging")' --organization=<ORGANIZATION_ID>"
   echo "   gcloud billing projects link ${PROJECT} --billing-account=<BILLING_ACCOUNT_ID>"
   echo "   Then run this script again without --dry-run."
 fi
@@ -194,27 +249,29 @@ else
 fi
 
 echo "## 4. CI service accounts (no keys): ${PLAN_NAME}, ${DEPLOY_NAME}"
+echo "# Every add-iam-policy-binding below is retried once after 10 s when Google answers \"does not exist\" (IAM propagation)."
 for sa in "$PLAN_NAME" "$DEPLOY_NAME"; do
   if ! exists gcloud iam service-accounts describe "${sa}@${PROJECT}.iam.gserviceaccount.com" "${G[@]}"; then
     run gcloud iam service-accounts create "$sa" --display-name="Terraform ${sa##*-} (infra-gcp.yml, ${ROOT})" "${G[@]}"
+    wait_for_sa "${sa}@${PROJECT}.iam.gserviceaccount.com"
   fi
 done
-run gcloud iam service-accounts add-iam-policy-binding "$PLAN_SA" --role=roles/iam.workloadIdentityUser \
+bind gcloud iam service-accounts add-iam-policy-binding "$PLAN_SA" --role=roles/iam.workloadIdentityUser \
   --member="principalSet://iam.googleapis.com/${POOL_ID}/attribute.repository/${REPO}" "${G[@]}"
-run gcloud iam service-accounts add-iam-policy-binding "$DEPLOY_SA" --role=roles/iam.workloadIdentityUser \
+bind gcloud iam service-accounts add-iam-policy-binding "$DEPLOY_SA" --role=roles/iam.workloadIdentityUser \
   --member="principalSet://iam.googleapis.com/${POOL_ID}/attribute.gate/apply-${ENV_NAME}" "${G[@]}"
 if [ "$ROOT" = gcp-app ]; then
-  run gcloud storage buckets add-iam-policy-binding "gs://${STATE_BUCKET}" \
+  bind gcloud storage buckets add-iam-policy-binding "gs://${STATE_BUCKET}" \
     --member="serviceAccount:${DEPLOY_SA}" --role=roles/storage.objectAdmin "${G[@]}"
-  run gcloud storage buckets add-iam-policy-binding "gs://${STATE_BUCKET}" \
+  bind gcloud storage buckets add-iam-policy-binding "gs://${STATE_BUCKET}" \
     --member="serviceAccount:${PLAN_SA}" --role=roles/storage.objectViewer "${G[@]}"
 else
-  # The ops identities read and write the gcp-ops/ prefix only (staging shares the bucket with gcp-app).
+  # The ops identities read and write the gcp-ops/ prefix only (the root's state prefix in its own bucket).
   # The bucket itself matches too: listing objects is checked on the bucket (names only, no content).
   STATE_ONLY="expression=resource.name == \"projects/_/buckets/${STATE_BUCKET}\" || resource.name.startsWith(\"projects/_/buckets/${STATE_BUCKET}/objects/gcp-ops/\"),title=gcp-ops state only"
-  run gcloud storage buckets add-iam-policy-binding "gs://${STATE_BUCKET}" \
+  bind gcloud storage buckets add-iam-policy-binding "gs://${STATE_BUCKET}" \
     --member="serviceAccount:${DEPLOY_SA}" --role=roles/storage.objectAdmin --condition="$STATE_ONLY" "${G[@]}"
-  run gcloud storage buckets add-iam-policy-binding "gs://${STATE_BUCKET}" \
+  bind gcloud storage buckets add-iam-policy-binding "gs://${STATE_BUCKET}" \
     --member="serviceAccount:${PLAN_SA}" --role=roles/storage.objectViewer --condition="$STATE_ONLY" "${G[@]}"
 fi
 
@@ -227,17 +284,20 @@ role() { # id title permissions
   fi
 }
 project_grant() { # member role condition ("None" = unconditioned)
-  run gcloud projects add-iam-policy-binding "$PROJECT" --member="$1" --role="$2" --condition="$3" --quiet
+  bind gcloud projects add-iam-policy-binding "$PROJECT" --member="$1" --role="$2" --condition="$3" --quiet
 }
 
 app_root() {
   local SCAN_SA="academorix-scan@${PROJECT}.iam.gserviceaccount.com"
   local AR_REPO="academorix-scan"
   local SCAN_SERVICE="academorix-scan"
+  # Google's public Cloud Run sample: the placeholder only, replaced by the first CI apply.
+  local SCAN_PLACEHOLDER_IMAGE="us-docker.pkg.dev/cloudrun/container/hello"
   echo "## 5. ${ROOT}: scanner identity, image repository, narrow grants"
   if ! exists gcloud iam service-accounts describe "$SCAN_SA" "${G[@]}"; then
     run gcloud iam service-accounts create academorix-scan \
       --display-name="academorix-scan runtime (reads the care-files bucket only)" "${G[@]}"
+    wait_for_sa "$SCAN_SA"
   fi
   if ! exists gcloud artifacts repositories describe "$AR_REPO" --location="$REGION" "${G[@]}"; then
     run gcloud artifacts repositories create "$AR_REPO" --repository-format=docker --location="$REGION" \
@@ -250,25 +310,40 @@ app_root() {
   run gcloud artifacts repositories set-cleanup-policies "$AR_REPO" --location="$REGION" \
     --policy="$POLICY_FILE" --no-dry-run "${G[@]}"
 
-  role academorixRunCreate "Create the academorix-scan Cloud Run service" "run.services.create,run.operations.get"
+  role academorixRunOperations "Read Cloud Run operations (wait on an update; no service access)" "run.operations.get"
   role academorixBucketIamAdmin "Read and set one bucket's IAM policy" "storage.buckets.get,storage.buckets.getIamPolicy,storage.buckets.setIamPolicy"
   role academorixBucketIamView "Read one bucket's IAM policy" "storage.buckets.get,storage.buckets.getIamPolicy"
 
-  local SCAN_ONLY="expression=resource.name.endsWith(\"/services/${SCAN_SERVICE}\") || resource.name.contains(\"/services/${SCAN_SERVICE}/\"),title=academorix-scan only"
-  project_grant "serviceAccount:${DEPLOY_SA}" roles/run.admin "$SCAN_ONLY"
-  project_grant "serviceAccount:${DEPLOY_SA}" "projects/${PROJECT}/roles/academorixRunCreate" None
-  project_grant "serviceAccount:${PLAN_SA}" roles/run.viewer "$SCAN_ONLY"
-  run gcloud iam service-accounts add-iam-policy-binding "$SCAN_SA" \
+  # The service itself, created ONCE here by the owner (CTO ruling 27 Nov): Cloud Run takes no resource-name
+  # IAM condition, and creating a service needs a project-level permission, so the deploy identity never
+  # creates it. A placeholder (Google's sample image, ingress all, NO invoker: nobody can call it) that
+  # Terraform adopts on its first apply (the import block in infra/gcp-app/main.tf) and replaces with the
+  # scanner image. Idempotent: an existing service is left alone (the real one after the first apply).
+  if ! exists gcloud run services describe "$SCAN_SERVICE" --region="$REGION" "${G[@]}"; then
+    run gcloud run deploy "$SCAN_SERVICE" --image="$SCAN_PLACEHOLDER_IMAGE" --region="$REGION" \
+      --service-account="$SCAN_SA" --no-allow-unauthenticated --ingress=all --min-instances=0 --max-instances=1 \
+      --labels="app=academorix-scan,environment=${ENV_NAME},managed-by=terraform" "${G[@]}"
+  fi
+  # Resource-level bindings on that one service: run.admin (Terraform updates the service AND sets its
+  # run.invoker IAM, which run.developer cannot) and run.viewer for plans. No project-wide Cloud Run role.
+  bind gcloud run services add-iam-policy-binding "$SCAN_SERVICE" --region="$REGION" \
+    --member="serviceAccount:${DEPLOY_SA}" --role=roles/run.admin "${G[@]}"
+  bind gcloud run services add-iam-policy-binding "$SCAN_SERVICE" --region="$REGION" \
+    --member="serviceAccount:${PLAN_SA}" --role=roles/run.viewer "${G[@]}"
+  # An update returns a long-running operation (projects/<p>/locations/<r>/operations/<id>) that has no
+  # service-level IAM: run.operations.get only, read-only, on the project.
+  project_grant "serviceAccount:${DEPLOY_SA}" "projects/${PROJECT}/roles/academorixRunOperations" None
+  bind gcloud iam service-accounts add-iam-policy-binding "$SCAN_SA" \
     --member="serviceAccount:${DEPLOY_SA}" --role=roles/iam.serviceAccountUser "${G[@]}"
-  run gcloud iam service-accounts add-iam-policy-binding "$SCAN_SA" \
+  bind gcloud iam service-accounts add-iam-policy-binding "$SCAN_SA" \
     --member="serviceAccount:${PLAN_SA}" --role=roles/iam.serviceAccountViewer "${G[@]}"
-  run gcloud artifacts repositories add-iam-policy-binding "$AR_REPO" --location="$REGION" \
+  bind gcloud artifacts repositories add-iam-policy-binding "$AR_REPO" --location="$REGION" \
     --member="serviceAccount:${DEPLOY_SA}" --role=roles/artifactregistry.writer "${G[@]}"
 
   if [ -n "$CARE_BUCKET" ]; then
-    run gcloud storage buckets add-iam-policy-binding "gs://${CARE_BUCKET}" \
+    bind gcloud storage buckets add-iam-policy-binding "gs://${CARE_BUCKET}" \
       --member="serviceAccount:${DEPLOY_SA}" --role="projects/${PROJECT}/roles/academorixBucketIamAdmin" "${G[@]}"
-    run gcloud storage buckets add-iam-policy-binding "gs://${CARE_BUCKET}" \
+    bind gcloud storage buckets add-iam-policy-binding "gs://${CARE_BUCKET}" \
       --member="serviceAccount:${PLAN_SA}" --role="projects/${PROJECT}/roles/academorixBucketIamView" "${G[@]}"
   else
     echo "!! --care-files-bucket not given: the two care-files bucket grants are NOT made."
@@ -282,7 +357,6 @@ ops_root() {
   local AR_REPOS=(academorix-glitchtip academorix-chatwoot academorix-twenty academorix-ops-shared)
   local SQL="projects/${PROJECT}/instances/academorix-ops"
   local SQL_ONLY="expression=resource.name == \"${SQL}\" || resource.name.startsWith(\"${SQL}/\"),title=academorix-ops Cloud SQL only"
-  local RUN_ONLY="expression=resource.name.contains(\"/academorix-glitchtip\") || resource.name.contains(\"/academorix-chatwoot\") || resource.name.contains(\"/academorix-twenty\"),title=ops Cloud Run services jobs and worker pools only"
   local S="projects/${PROJECT_NUMBER}/secrets"
   local SECRETS_ONLY="expression=resource.name.startsWith(\"${S}/glitchtip-\") || resource.name.startsWith(\"${S}/chatwoot-\") || resource.name.startsWith(\"${S}/twenty-\") || resource.name.startsWith(\"${S}/ops-\"),title=ops secrets only"
   local B="projects/_/buckets/${PROJECT}"
@@ -294,13 +368,14 @@ ops_root() {
     if ! exists gcloud iam service-accounts describe "$sa" "${G[@]}"; then
       run gcloud iam service-accounts create "academorix-${app}" \
         --display-name="academorix-${app} runtime (its own database, bucket and secrets)" "${G[@]}"
+      wait_for_sa "$sa"
     fi
     # The Cloud SQL Auth Proxy sidecar: connect to, and sign in as itself on, the ops instance only.
     project_grant "serviceAccount:${sa}" roles/cloudsql.client "$SQL_ONLY"
     project_grant "serviceAccount:${sa}" roles/cloudsql.instanceUser "$SQL_ONLY"
-    run gcloud iam service-accounts add-iam-policy-binding "$sa" \
+    bind gcloud iam service-accounts add-iam-policy-binding "$sa" \
       --member="serviceAccount:${DEPLOY_SA}" --role=roles/iam.serviceAccountUser "${G[@]}"
-    run gcloud iam service-accounts add-iam-policy-binding "$sa" \
+    bind gcloud iam service-accounts add-iam-policy-binding "$sa" \
       --member="serviceAccount:${PLAN_SA}" --role=roles/iam.serviceAccountViewer "${G[@]}"
   done
 
@@ -311,12 +386,13 @@ ops_root() {
       run gcloud artifacts repositories create "$repo" --repository-format=docker --location="$REGION" \
         --immutable-tags --description="${repo}: upstream images mirrored by digest (infra/gcp-ops/images.json)" "${G[@]}"
     fi
-    run gcloud artifacts repositories add-iam-policy-binding "$repo" --location="$REGION" \
+    bind gcloud artifacts repositories add-iam-policy-binding "$repo" --location="$REGION" \
       --member="serviceAccount:${DEPLOY_SA}" --role=roles/artifactregistry.writer "${G[@]}"
   done
 
+  # Cloud Run creates are in run.admin (project-wide below); these are the conditioned services' creates.
   role academorixOpsCreate "Create the gcp-ops resources (checked before they have a name)" \
-    "run.services.create,run.workerpools.create,run.jobs.create,run.operations.get,cloudsql.instances.create,secretmanager.secrets.create,storage.buckets.create"
+    "cloudsql.instances.create,secretmanager.secrets.create,storage.buckets.create"
   role academorixOpsSecretNames "Ops secrets: metadata and IAM only, never a value" \
     "secretmanager.secrets.get,secretmanager.secrets.update,secretmanager.secrets.delete,secretmanager.secrets.getIamPolicy,secretmanager.secrets.setIamPolicy"
   role academorixOpsSecretView "Ops secrets: read metadata and IAM only, never a value" \
@@ -332,8 +408,9 @@ ops_root() {
   project_grant "$D" "projects/${PROJECT}/roles/academorixOpsCreate" None
   project_grant "$D" roles/cloudsql.admin "$SQL_ONLY"
   project_grant "$P" roles/cloudsql.viewer "$SQL_ONLY"
-  project_grant "$D" roles/run.admin "$RUN_ONLY"
-  project_grant "$P" roles/run.viewer "$RUN_ONLY"
+  # Cloud Run takes no resource-name condition (CTO ruling 27 Nov): the ops project is the boundary.
+  project_grant "$D" roles/run.admin None
+  project_grant "$P" roles/run.viewer None
   project_grant "$D" "projects/${PROJECT}/roles/academorixOpsSecretNames" "$SECRETS_ONLY"
   project_grant "$P" "projects/${PROJECT}/roles/academorixOpsSecretView" "$SECRETS_ONLY"
   project_grant "$D" "projects/${PROJECT}/roles/academorixOpsBucketAdmin" "$BUCKETS_ONLY"
@@ -347,10 +424,7 @@ ops_root() {
   project_grant "$P" roles/compute.networkViewer None
   project_grant "$D" roles/servicenetworking.networksAdmin None
   project_grant "$P" "projects/${PROJECT}/roles/academorixOpsNetworkView" None
-  if [ "$PROJECT" != academorix-ops ]; then
-    echo "!! ${PROJECT} is shared with gcp-app and Encore: ${DEPLOY_NAME} can change ANY Memorystore instance,"
-    echo "   Cloud Scheduler job and VPC network in it (fake data only; runbook §13). academorix-ops holds the ops tools only."
-  fi
+  echo "# ${PROJECT} holds the ops tools only: the project-wide roles above reach nothing else (runbook §13)."
 }
 
 if [ "$ROOT" = gcp-app ]; then app_root; else ops_root; fi

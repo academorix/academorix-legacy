@@ -140,8 +140,8 @@ const consoleWith = (vars) => {
 };
 const base = {
   environment: "staging",
-  project: "academorix-staging",
-  region: "europe-west1",
+  project: "academorix-ops-staging",
+  region: "me-central1",
   glitchtip_public_url: "https://errors-staging.academorix.com",
   chatwoot_public_url: "https://support-staging.academorix.com",
   twenty_public_url: "https://crm-staging.academorix.com",
@@ -370,11 +370,14 @@ test("the owner's bootstrap makes the chatwoot runtime account and its repositor
       ),
     ),
   );
-  // its Cloud Run names fall inside the deploy identity's run.admin condition
+  // its Cloud Run resources (web service, worker pool, retention job) are reached by the deploy
+  // identity's run.admin on the ops project itself, unconditioned: Cloud Run takes no resource-name
+  // condition, so the project is the boundary (CTO ruling 27 Nov)
   const run = c.find((l) =>
     l.includes("tf-ops-deploy@academorix-ops.iam.gserviceaccount.com --role=roles/run.admin "),
   );
-  assert.match(run, /resource\.name\.contains\("\/academorix-chatwoot"\)/);
+  assert.match(run, /^\+ gcloud projects add-iam-policy-binding academorix-ops /);
+  assert.match(run, /--condition=None --quiet$/);
   for (const m of read("infra/gcp-ops/chatwoot/main.tf").matchAll(
     /^\s*name\s*=\s*"(academorix-chatwoot[^"]*)"/gm,
   ))

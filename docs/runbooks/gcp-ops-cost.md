@@ -12,6 +12,11 @@ vCPU on staging (production stays at 1 vCPU until staging proves it, a later cha
 Chatwoot or Twenty serves, and staging apps serving only while they are checked. Sections 3–7 are re-totalled
 with them; the totals before the levers stay in section 7 for comparison.
 
+**Staging moved to Doha (27 Nov).** The CTO's project-boundary ruling (27 Nov, FIG-88) puts staging in the ops
+tools' own project `academorix-ops-staging` in `me-central1`, like production. The staging columns below with
+the levers are still worked at the Belgium rates of section 1 and are not yet re-priced for Doha; production
+figures are unchanged by the move.
+
 **The owner says yes per app before its production apply** (ruling 7). Each yes covers the app's section
 below; the first yes also covers the platform (section 3). `serve` is empty in both tfvars today, so a
 first apply creates only the platform and the per-app data layer (section 3 and the "always" rows).
@@ -21,11 +26,11 @@ hours (2,628,000 s). Totals are rounded to the dollar; rows to the cent.
 
 ## 1. Unit prices (official GCP pricing pages, read 27 Nov 2026)
 
-Each pricing page has a region selector. The tables below were read for **Doha (`me-central1`)**,
-production, and **Belgium (`europe-west1`)**, staging, from the region tables embedded in the page (the
-same data the selector shows).
+Each pricing page has a region selector. The tables below were read for **Doha (`me-central1`)**, both
+environments since 27 Nov, and **Belgium (`europe-west1`)**, staging's region until then (kept for the record;
+no longer used), from the region tables embedded in the page (the same data the selector shows).
 
-| # | Item | Doha `me-central1` | Belgium `europe-west1` | Source |
+| # | Item | Doha `me-central1` (production and staging) | Belgium `europe-west1` (record only) | Source |
 | --- | --- | --- | --- | --- |
 | U1 | Cloud Run, services with instance-based billing (CPU always allocated) | $0.0000216 per vCPU-s, $0.0000024 per GiB-s | $0.000018, $0.000002 | [Cloud Run pricing][run], "Services (Instance-based billing)"; Doha is listed under Tier 2, Belgium under Tier 1 |
 | U2 | Cloud Run, services with request-based billing (`cpu_idle = true`), active | $0.0000336 per vCPU-s, $0.0000035 per GiB-s | $0.000024, $0.0000025 | [Cloud Run pricing][run], "Services (requests-based billing)" |
@@ -91,7 +96,7 @@ Notes on the sources:
   takes `cloud_sql_proxy_cpu` / `cloud_sql_proxy_memory` from the tfvars (lever 1): **staging 0.25 vCPU /
   256 MiB, production 1 vCPU / 256 MiB**.
 - **Staging serves only while it is checked** (lever 3): `serve = {}` is staging's default, and an app is
-  turned on for a check and off again after (`docs/runbooks/gcp-infra.md` §13.6). Assumed: **20 check hours
+  turned on for a check and off again after (`docs/runbooks/gcp-infra.md` §13.7). Assumed: **20 check hours
   per app a month** (two windows of about 10 hours: an upgrade rehearsal and one spot check), each app checked
   on its own, active the whole window (the ceiling rate). Logs and egress are kept at their full-month row as
   an upper bound.
@@ -125,7 +130,7 @@ section 7 change only by the levers, with U11 still to be re-read live.
 
 ## 3. The shared platform (paid from the first apply, whatever serves)
 
-| # | Resource | Production: `academorix-ops`, Doha | USD | Staging: `academorix-staging`, Belgium | USD |
+| # | Resource | Production: `academorix-ops`, Doha | USD | Staging: `academorix-ops-staging`, Doha | USD |
 | --- | --- | --- | --- | --- | --- |
 | P1 | Cloud SQL `academorix-ops`, PostgreSQL 16 Enterprise | `db-custom-2-7680` (2 vCPU, 7.5 GiB), HA: 730 × (2 × 0.1004 + 7.5 × 0.017) | 239.66 | `db-custom-1-3840` (1 vCPU, 3.75 GiB), zonal: 730 × (0.0413 + 3.75 × 0.007) | 49.31 |
 | P2 | Its SSD | 10 GiB HA | 4.13 | 10 GiB zonal | 1.70 |
@@ -145,7 +150,7 @@ databases (ruling 2), so GlitchTip, Chatwoot and Twenty do not each pay for a da
 One Cloud Run service, instance-based (`cpu_idle = false`: its worker runs inside the web process), exactly
 one instance, 1 vCPU / 1 GiB plus the sidecar (`infra/gcp-ops/glitchtip/main.tf`).
 
-| # | Resource | Production (Doha) | USD | Staging (Belgium) | USD |
+| # | Resource | Production (Doha) | USD | Staging (Doha) | USD |
 | --- | --- | --- | --- | --- | --- |
 | G1 | `academorix-glitchtip`, app container | 2,628,000 × (0.0000216 + 1 × 0.0000024) | 63.07 | 2,628,000 × (0.000018 + 0.000002) | 52.56 |
 | G2 | Same, Auth Proxy sidecar (production 1 vCPU, staging 0.25 vCPU; 256 MiB) | 2,628,000 × (0.0000216 + 0.25 × 0.0000024) | 58.34 | 2,628,000 × (0.25 × 0.000018 + 0.25 × 0.000002) | 13.14 |
@@ -175,11 +180,11 @@ are a full month of serving with the 0.25 vCPU sidecar; staging actually serves 
 | C6 | Cloud Scheduler `academorix-chatwoot-retention` | 0.10 | 0.10 |
 | C7 | Bucket `<project>-chatwoot-storage` (Cloud Storage FUSE) | 0.23 (10 GiB) | 0.02 (1 GiB) |
 | C8 | Five secrets (`chatwoot-secret-key-base`, `-hmac-token`, three `-ar-encryption-*`) | 0.30 | 0.30 |
-| C9 | Database growth on P1, about 5 GiB in the first year | 2.07 | 0.85 |
+| C9 | Database growth on P1, about 5 GiB in the first year | 2.07 (HA SSD) | 1.03 (zonal SSD: 5 × 0.2066) |
 | C10 | Egress to agents and the widget, requests, logs | 1.00 | 1.00 |
 | | **Chatwoot** | **about 281 / 188** | **about 140 / 99** |
 
-How C1–C4 are worked (production; staging uses the Belgium rates the same way):
+How C1–C4 are worked (production; staging has the same shapes and, since 27 Nov, the same Doha rates):
 
 - C1 ceiling: 2,628,000 × (0.0000336 + 2 × 0.0000035) = 106.70. Working month: 1,080,000 × 0.0000406 +
   1,548,000 × (0.0000035 + 2 × 0.0000035) = 43.85 + 16.25 = 60.10.
@@ -214,7 +219,7 @@ No scheduler: the server registers Twenty's cron jobs and the worker runs them.
 | T4 | Same, Auth Proxy sidecar | 36.43 | 8.20 |
 | T5 | Bucket `<project>-twenty-storage` (Cloud Storage FUSE) | 0.23 (10 GiB) | 0.02 (1 GiB) |
 | T6 | Two secrets (`twenty-app-secret`, `twenty-encryption-key`) | 0.12 | 0.12 |
-| T7 | Database growth on P1, about 5 GiB in the first year | 2.07 | 0.85 |
+| T7 | Database growth on P1, about 5 GiB in the first year | 2.07 (HA SSD) | 1.03 (zonal SSD) |
 | T8 | Egress, requests, logs | 1.00 | 1.00 |
 | | **Twenty** | **about 280 / 187** | **about 140 / 98** |
 
@@ -298,7 +303,7 @@ Levers 1–3 are **DECIDED (CTO, 27 Nov)**; they only lower cost and change no d
    Production keeps deletion protection (turning both apps off never deletes a running Redis there); staging
    has none, so the instance goes with the last Chatwoot or Twenty check.
 3. **Staging serves only while it is being checked — DECIDED.** Staging's `serve` is `{}` by default; to check
-   an app, turn it on, apply, check, turn it off, apply (`docs/runbooks/gcp-infra.md` §13.6). Only the running
+   an app, turn it on, apply, check, turn it off, apply (`docs/runbooks/gcp-infra.md` §13.7). Only the running
    services go: the database, bucket and secret names stay (`app-base` does not depend on `serve`), and staging's
    services, worker pools and job have no deletion protection so the apply can remove them. Production's keep it.
 4. **Committed use** once the sizes are proven: Cloud SQL 1 year saves 25 % of P1 (about $60), Cloud Run 1 year
@@ -316,6 +321,7 @@ The apply request (CI, `infra-gcp.yml`, job `apply-ops-production`) carries this
 day from the pricing pages above or the Cloud Billing Catalog API with the read-only plan identity, for:
 Cloud Run instance-based, request-based (active and idle), jobs and worker pools; Cloud SQL Enterprise HA
 vCPU, memory, SSD and backups; Memorystore Standard M1 (live page, not the archive); Cloud Storage Standard;
-Secret Manager; Cloud Scheduler. If an app's production total moves by more than 10 % from section 7, the
+Secret Manager; Cloud Scheduler. The same re-read prices the staging rows (Doha since 27 Nov; zonal Cloud SQL
+and Memorystore Basic instead of HA and Standard). If an app's production total moves by more than 10 % from section 7, the
 request says so and waits for the owner's word again. The owner sets `GCP_OPS_PRODUCTION_APPLY_OK` only after
 his yes (`docs/runbooks/gcp-infra.md` §13.3).

@@ -275,11 +275,14 @@ test("the owner's bootstrap makes the twenty runtime account and its repository;
       ),
     ),
   );
-  // its Cloud Run names fall inside the deploy identity's run.admin condition
+  // its Cloud Run resources (server service and worker pool) are reached by the deploy
+  // identity's run.admin on the ops project itself, unconditioned: Cloud Run takes no resource-name
+  // condition, so the project is the boundary (CTO ruling 27 Nov)
   const run = c.find((l) =>
     l.includes("tf-ops-deploy@academorix-ops.iam.gserviceaccount.com --role=roles/run.admin "),
   );
-  assert.match(run, /resource\.name\.contains\("\/academorix-twenty"\)/);
+  assert.match(run, /^\+ gcloud projects add-iam-policy-binding academorix-ops /);
+  assert.match(run, /--condition=None --quiet$/);
   for (const m of read("infra/gcp-ops/twenty/main.tf").matchAll(
     /^\s*name\s*=\s*"(academorix-twenty[^"]*)"/gm,
   ))

@@ -1,7 +1,8 @@
-# staging-gcp-ops (academorix-staging, europe-west1; fake data only). PLAN ONLY.
+# staging-gcp-ops (academorix-ops-staging, Doha me-central1; fake data only): the ops tools' own staging
+# project, holding the ops tools only (CTO ruling 27 Nov: the project is the IAM boundary). PLAN ONLY.
 environment = "staging"
-project     = "academorix-staging"
-region      = "europe-west1"
+project     = "academorix-ops-staging"
+region      = "me-central1"
 
 glitchtip_public_url = "https://errors-staging.academorix.com"
 chatwoot_public_url  = "https://support-staging.academorix.com"
@@ -24,7 +25,7 @@ cloud_sql_proxy_memory = "256Mi"
 
 # Cost lever 3 (DECIDED, CTO 27 Nov): on staging every app is off by default. To check one, add it here
 # (e.g. serve = { chatwoot = true }), apply with GCP_OPS_APPLY on, check, then remove it and apply again;
-# its database, bucket and secret names stay (docs/runbooks/gcp-infra.md section 13.6).
+# its database, bucket and secret names stay (docs/runbooks/gcp-infra.md section 13.7).
 serve = {}
 
 # Access, CTO ruling 1 (27 Nov), the same as production (docs/runbooks/gcp-*.md section 2). Chatwoot private

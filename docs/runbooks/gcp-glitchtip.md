@@ -6,7 +6,9 @@ CI plans it on pull requests and applies it from `main` once the owner has run t
 (`infra/platform`, `docs/runbooks/glitchtip-errors.md`); this plan is its Google Cloud home. Production
 lives in the ops tools' **own project, `academorix-ops`, in Doha (`me-central1`)**, apart from
 `academorix-prod` and its children's data (no shared IAM, no shared network; CTO ruling 1, 27 Nov).
-Staging stays in `academorix-staging` (`europe-west1`, fake data only).
+Staging lives in the ops tools' own staging project, **`academorix-ops-staging`**, also in Doha (fake data
+only): the project is the IAM boundary in both environments (CTO ruling 27 Nov; `docs/runbooks/gcp-infra.md`
+§13).
 
 ## 1. What a plan creates (per environment)
 
@@ -29,9 +31,9 @@ GlitchTip's own (`infra/gcp-ops/glitchtip`, on the shared `app-base` and `cloud-
 | Cloud Run `academorix-glitchtip` (only when `serve = { glitchtip = true }`) | the image pinned by digest from this project's `academorix-glitchtip` registry (`infra/gcp-ops/images.json`), web and worker in one process (`SERVER_ROLE=all_in_one`), exactly one instance, CPU always allocated, 1 vCPU / 1 GiB plus the proxy sidecar, registration and organization creation off |
 | `roles/run.invoker` for `allUsers` | only when `public_ingestion = true` (section 2) |
 
-Variable validation ties project and region to the environment (`academorix-staging` / `europe-west1`,
+Variable validation ties project and region to the environment (`academorix-ops-staging` / `me-central1`,
 `academorix-ops` / `me-central1`). The runtime account is `academorix-glitchtip@<project>`, created by
-the bootstrap. The state bucket is `academorix-staging-tfstate` (staging) and `academorix-ops-tfstate`
+the bootstrap. The state bucket is `academorix-ops-staging-tfstate` (staging) and `academorix-ops-tfstate`
 (production), prefix `gcp-ops`.
 
 No secret value and no password is in Terraform or its state: there is no secret version, no generated
@@ -117,7 +119,7 @@ Also kept: Cloudflare rate limiting on the ingest paths (as for the AWS stack), 
    needed before production use.
 7. Decided (CTO ruling 4, 27 Nov): `cloudsqlsuperuser` on staging only. In production the IAM user gets no
    role from Terraform, and before GlitchTip serves the owner runs the SQL step in
-   `docs/runbooks/gcp-infra.md` §13.5 (`glitchtip` owned by `academorix-glitchtip@academorix-ops.iam`,
+   `docs/runbooks/gcp-infra.md` §13.6 (`glitchtip` owned by `academorix-glitchtip@academorix-ops.iam`,
    `pg_trgm` made by `postgres`); the root refuses `serve.glitchtip` in production until
    `db_ownership_done = true`.
 8. Decided (cost lever 1, CTO 27 Nov): the proxy sidecar takes `cloud_sql_proxy_cpu` / `cloud_sql_proxy_memory`
@@ -167,4 +169,4 @@ apply request re-reads the prices on the day (section 9 there).
 it is checked. To check it: set `serve = { glitchtip = true }` in `infra/gcp-ops/envs/staging.tfvars` in a
 pull request, merge it (`GCP_OPS_APPLY` on, so `apply-ops-staging` applies), run the checks, then set
 `serve = {}` again and merge so the apply removes the running services. The database, bucket and secret names stay
-(`docs/runbooks/gcp-infra.md` §13.6).
+(`docs/runbooks/gcp-infra.md` §13.7).

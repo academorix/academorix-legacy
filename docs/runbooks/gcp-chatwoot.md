@@ -2,7 +2,7 @@
 
 Status: **built, not applied.** The code is `infra/gcp-ops/chatwoot/`, one of the three app modules of the ops root
 `infra/gcp-ops/` (GlitchTip, Chatwoot, Twenty; one Terraform root, one state per environment). CI plans it on pull requests and applies it from `main` once the owner has run the bootstrap (`docs/runbooks/gcp-infra.md` §13); production only after its approval and the owner's hold. Nothing is created yet. Production lives in the ops tools' own project `academorix-ops` in Doha
-(`me-central1`); staging in `academorix-staging` (`europe-west1`, fake data only). The shared platform
+(`me-central1`); staging in its own project `academorix-ops-staging`, also `me-central1` (fake data only). The shared platform
 (network, Cloud SQL, Memorystore, the Resend key) is described in `docs/runbooks/gcp-glitchtip.md` section 1.
 Today Chatwoot runs on AWS (`infra/platform`, `docs/runbooks/ops-integrations-uae.md`).
 
@@ -31,7 +31,7 @@ no Redis while neither serves).
 it is checked. To check it: set `serve = { chatwoot = true }` in `infra/gcp-ops/envs/staging.tfvars` in a pull
 request, merge it (`GCP_OPS_APPLY` on, so `apply-ops-staging` applies), run the checks, then set `serve = {}`
 again and merge so the apply removes the running services. The database, bucket and secret names stay
-(`docs/runbooks/gcp-infra.md` §13.6). Memorystore is created for the check and deleted with it unless Twenty
+(`docs/runbooks/gcp-infra.md` §13.7). Memorystore is created for the check and deleted with it unless Twenty
 still serves: let the Sidekiq queues drain before turning it off.
 
 | Resource | Notes |
@@ -205,7 +205,7 @@ cycle, as the policy says. Each run prints one JSON line with the counts to Clou
    staging (the extensions `vector`, `pg_trgm`, `pgcrypto`, `pg_stat_statements` are created by the
    migrations with the IAM user's `cloudsqlsuperuser`, which staging only has). In production (CTO ruling 4)
    the user has no such role: `postgres` creates those four extensions and makes the user the owner of
-   `chatwoot` in the SQL step of `docs/runbooks/gcp-infra.md` §13.5, and Chatwoot does not serve before
+   `chatwoot` in the SQL step of `docs/runbooks/gcp-infra.md` §13.6, and Chatwoot does not serve before
    `db_ownership_done = true`.
 7. Rack::Attack counts by client IP: confirm on staging that Rails sees the caller's address (Cloud Run's
    `X-Forwarded-For`), not one shared front-end address, before relying on its per-IP limits.

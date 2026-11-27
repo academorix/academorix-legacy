@@ -2,7 +2,7 @@
 
 Status: **built, not applied.** The code is `infra/gcp-ops/twenty/`, one of the three app modules of the ops root
 `infra/gcp-ops/` (GlitchTip, Chatwoot, Twenty; one Terraform root, one state per environment). CI plans it on pull requests and applies it from `main` once the owner has run the bootstrap (`docs/runbooks/gcp-infra.md` §13); production only after its approval and the owner's hold. Nothing is created yet. Production lives in the ops tools' own project `academorix-ops` in Doha
-(`me-central1`); staging in `academorix-staging` (`europe-west1`, fake data only). The shared platform
+(`me-central1`); staging in its own project `academorix-ops-staging`, also `me-central1` (fake data only). The shared platform
 (network, Cloud SQL, Memorystore, the Resend key) is described in `docs/runbooks/gcp-glitchtip.md` section 1.
 
 Twenty is the **free self-hosted edition** only (CTO ruling 4; owner, 17 Nov: no payment to Twenty). No
@@ -18,7 +18,7 @@ Always (the data layer, also while Twenty does not serve):
 
 | Resource | Notes |
 | --- | --- |
-| Database `twenty` and IAM user `academorix-twenty@<project>.iam` on the shared Cloud SQL | no password: the Cloud SQL Auth Proxy sidecar signs in with the runtime account (`--auto-iam-authn`, private IP); `PG_DATABASE_URL` points at the sidecar on `127.0.0.1:5432` with no password in it. Production (CTO ruling 4): the user owns `twenty` only and is not in `cloudsqlsuperuser` (the owner's SQL step, `docs/runbooks/gcp-infra.md` §13.5, before Twenty serves), so it cannot reach the GlitchTip or Chatwoot databases; staging keeps `cloudsqlsuperuser` |
+| Database `twenty` and IAM user `academorix-twenty@<project>.iam` on the shared Cloud SQL | no password: the Cloud SQL Auth Proxy sidecar signs in with the runtime account (`--auto-iam-authn`, private IP); `PG_DATABASE_URL` points at the sidecar on `127.0.0.1:5432` with no password in it. Production (CTO ruling 4): the user owns `twenty` only and is not in `cloudsqlsuperuser` (the owner's SQL step, `docs/runbooks/gcp-infra.md` §13.6, before Twenty serves), so it cannot reach the GlitchTip or Chatwoot databases; staging keeps `cloudsqlsuperuser` |
 | Redis database index 2 on the shared Memorystore `academorix-ops` | BullMQ queues and the cache (`noeviction`, which BullMQ requires). Production over TLS (CTO ruling 3): `rediss://` (ioredis verifies the server), the instance's CA given to Node through `NODE_EXTRA_CA_CERTS` by a start-up shim (`local.redis_tls_shim`); staging plain `redis://` (`docs/runbooks/gcp-infra.md` §13.4) |
 | Bucket `<project>-twenty-storage` | private, versioned, in the data region; Twenty's files (attachments, avatars), mounted at Twenty's local storage folder (section 4) |
 | Secrets (names only) | `twenty-app-secret` (`APP_SECRET`), `twenty-encryption-key` (`ENCRYPTION_KEY`); plus read access to the shared `ops-resend-smtp-key`. Values are set in Infisical by the owner |
@@ -124,7 +124,7 @@ identity, with `uid=1000,gid=1000` because the image runs as uid 1000. No key ex
 is checked. To check it: set `serve = { twenty = true }` in `infra/gcp-ops/envs/staging.tfvars` in a pull
 request, merge it (`GCP_OPS_APPLY` on, so `apply-ops-staging` applies), run the checks, then set `serve = {}`
 again and merge so the apply removes the running services. The database, bucket and secret names stay
-(`docs/runbooks/gcp-infra.md` §13.6). Memorystore is created for the check and deleted with it unless Chatwoot
+(`docs/runbooks/gcp-infra.md` §13.7). Memorystore is created for the check and deleted with it unless Chatwoot
 still serves: let the BullMQ queues drain before turning it off. A 20-hour check costs about $4.78 plus $1.02
 of Redis (`docs/runbooks/gcp-ops-cost.md` section 7).
 

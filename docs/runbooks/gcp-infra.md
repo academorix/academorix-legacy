@@ -17,7 +17,7 @@ infra/
   gcp-modules/                  modules shared by every GCP root (gcp-app, gcp-ops)
     cloud-run-service/          Cloud Run v2 service, IAM required, authoritative run.invoker
     cloud-run-worker-pool/      Cloud Run v2 worker pool (background workers: Sidekiq, Twenty's worker)
-  gcp-ops/                      root: the ops tools GlitchTip, Chatwoot, Twenty (§13; own project in production)
+  gcp-ops/                      root: the ops tools GlitchTip, Chatwoot, Twenty (§13; their own project per environment)
   gcp-app/                      root: resources in the app projects
     versions.tf                 Terraform 1.17.1 (mise.toml), google provider ~> 8.10.0 (.terraform.lock.hcl)
     envs/staging.tfvars         academorix-staging, europe-west1
@@ -60,12 +60,12 @@ change only when the image source changed. Cloud Run pulls only from the project
 > `envs/*.tfvars` and the bootstrap's `--env` table, fix those first (a one-line PR) and stop.
 >
 > **HARD STOP: do not bootstrap production until staging has applied AND the EICAR check (§7)
-> passed.** The first staging apply is the proof for three Google IAM details this design relies
-> on and that are not confirmed from the documentation: whether `run.services.create` is checked
-> against the new service's name; the resource-name format Cloud Run uses in IAM conditions
-> (`resource.name`); and whether `has()` and the ternary are accepted in the Workload Identity
-> attribute mapping. If any of the three fails on staging, fix it on staging (the fix path for each
-> is below) before production is touched.
+> passed.** The first staging apply is the proof for the Google details this design relies on and
+> that are not confirmed from the documentation: that the first apply adopts the placeholder service
+> (the import block) with only the service-level grants and `run.operations.get`, and that `has()` and
+> the ternary are accepted in the Workload Identity attribute mapping. If either fails on staging, fix
+> it on staging before production is touched. (No grant depends on a Cloud Run IAM condition any more:
+> CTO ruling 27 Nov, "IAM condition grammar" below.)
 
 
 Prerequisites: `gcloud` signed in as an owner of the project. Read the printed commands first:
@@ -95,17 +95,39 @@ is idempotent.) It makes, in that project:
 4. `tf-deploy@` impersonable only by `attribute.gate/apply-staging` (staging project) or
    `apply-production` (production project); `tf-plan@` by any job of the repository (read-only).
 5. The scanner account `academorix-scan@` (no project roles), the Artifact Registry repository
-   `academorix-scan` (docker, immutable tags, keep the 10 newest, delete older than 30 days), and:
+   `academorix-scan` (docker, immutable tags, keep the 10 newest, delete older than 30 days), **the
+   `academorix-scan` Cloud Run service itself** (once; skipped when it exists), and:
 
 | Identity | Grant | Scope |
 | --- | --- | --- |
-| tf-deploy | `roles/run.admin` | project, IAM condition: the `academorix-scan` service only |
-| tf-deploy | custom `academorixRunCreate` (`run.services.create`, `run.operations.get`) | project (create is checked before the service exists; it can only run as `academorix-scan@`, the one account it may act as) |
-| tf-deploy | `roles/iam.serviceAccountUser` | `academorix-scan@` only |
+| tf-deploy | `roles/run.admin` | the `academorix-scan` **service** only: a resource-level binding (`gcloud run services add-iam-policy-binding`), no IAM condition. `run.admin` rather than `run.developer` because Terraform also sets the service's `run.invoker` IAM (`run.services.setIamPolicy`, which `run.developer` lacks) |
+| tf-deploy | custom `academorixRunOperations` (`run.operations.get` only) | project: an update returns a long-running operation (`projects/<p>/locations/<r>/operations/<id>`) that has no service-level IAM. Read-only; it reads no service and changes nothing |
+| tf-deploy | `roles/iam.serviceAccountUser` | `academorix-scan@` only (act as the scanner's runtime account) |
 | tf-deploy | `roles/artifactregistry.writer` | the `academorix-scan` repository only |
 | tf-deploy | custom `academorixBucketIamAdmin` (get / get+set IAM policy) | the care-files bucket only |
 | tf-deploy | `roles/storage.objectAdmin` | the state bucket only |
-| tf-plan | `roles/run.viewer` (same condition), `roles/iam.serviceAccountViewer` on `academorix-scan@`, custom `academorixBucketIamView` on the care-files bucket, `roles/storage.objectViewer` on the state bucket | read-only |
+| tf-plan | `roles/run.viewer` on the `academorix-scan` service (resource-level), `roles/iam.serviceAccountViewer` on `academorix-scan@`, custom `academorixBucketIamView` on the care-files bucket, `roles/storage.objectViewer` on the state bucket | read-only |
+
+**No project-wide Cloud Run role** for either identity: Encore's own services live in the same project.
+
+**The scanner service is created by the bootstrap, not by CI** (CTO ruling 27 Nov). Creating a Cloud Run
+service is checked on the project (the service has no name yet to bind to), and Cloud Run takes no
+resource-name IAM condition, so the only way to keep `tf-deploy` off the project is that it never creates the
+service. The script runs, once and only when the service is missing:
+
+```bash
+gcloud run deploy academorix-scan --image=us-docker.pkg.dev/cloudrun/container/hello --region=<region> \
+  --service-account=academorix-scan@<project>.iam.gserviceaccount.com --no-allow-unauthenticated --ingress=all \
+  --min-instances=0 --max-instances=1 --labels=app=academorix-scan,environment=<env>,managed-by=terraform \
+  --project <project> --quiet
+```
+
+It is Google's public sample image with **no invoker** (nobody can call it) and no access to any bucket. The
+first CI apply adopts it (the `import` block in `infra/gcp-app/main.tf`), sets the scanner image, settings,
+deletion protection and Encore's `run.invoker`, all as in-place updates. Once the service is in state the
+import block does nothing. A future change that would **replace** the service (its name or region) cannot
+apply: deletion protection refuses it and `tf-deploy` cannot create a service; such a change starts with a
+ruling and this owner step again.
 
 Note: setting the bucket's IAM policy is what lets Terraform grant the scanner read access; it also
 means tf-deploy could grant itself read access. That identity is reachable only from `main` through
@@ -116,10 +138,27 @@ this workflow inside the GitHub Environment (production: after `/approve`).
    `gh variable set … --repo academorix/academorix-legacy --body …` lines. Record them in Infisical
    first (as every other value), then run the three printed lines.
 
-If the first staging apply fails with a permission error on create (if Cloud Run checks
-`run.services.create` against a resource the condition doesn't match), read the error's permission
-and resource name; add only that permission to `academorixRunCreate` and run again. Never widen
-`run.admin` to the whole project: Encore's own services live there.
+If the first staging apply fails with a permission error, read the error's permission and resource. On the
+service: the resource-level `run.admin` should cover it (report it, do not widen). On an operation: that is
+`academorixRunOperations`. Never grant `run.admin` (or any Cloud Run role) on the whole project: Encore's own
+services live there.
+
+**IAM condition grammar (owner's staging run, 27 Nov).** IAM conditions accept only `==` / `!=`,
+`startsWith()`, `endsWith()` and `extract()` on `resource.name`; `contains()` fails with "undeclared reference
+to 'contains'" and `matches()` is not offered either. At most 12 logic operators (`&&`, `||`, `!`) per
+expression (IAM quotas). **Google's resource-attribute reference does not list Cloud Run** among the services
+that give `resource.name` to conditions, and a `resource.name` clause is never read as granting access on a
+service that does not provide it, so a condition on a `run.*` role grants nothing (CTO ruling 27 Nov). The
+bootstrap therefore puts **no condition on any Cloud Run grant**: the scanner's are resource-level bindings on
+the service (above), the ops root's are unconditioned in the ops tools' own projects (§13). Conditions remain
+only on Cloud SQL, Secret Manager and Cloud Storage names, which Google lists; a test
+(`ci/scripts/infra-gcp.test.mjs`) refuses any other in every dry run.
+
+**Propagation and reruns.** IAM is eventually consistent: right after a create, Google can answer that a new
+service account "does not exist". The script polls each account it creates (every 3 s, up to 60 s) and
+retries each `add-iam-policy-binding` once after 10 s on that answer. If a step still fails, rerun the same
+command: the script is idempotent (existing items are left alone, an identical binding is a no-op), so it
+picks up where it stopped.
 
 ## 4. Values to read before the first apply
 
@@ -133,10 +172,11 @@ Set in `envs/<env>.tfvars` by a one-line PR each (CI skips an environment with a
 
 ## 5. First deploy, in order
 
-1. Bootstrap staging (§3), set its variables, set its tfvars values (§4).
+1. Bootstrap staging (§3: it also creates the placeholder `academorix-scan` service), set its variables, set
+   its tfvars values (§4).
 2. Merge: `infra-gcp` builds the image on a hosted runner, runs the smoke test, pushes it to
-   `europe-west1-docker.pkg.dev/academorix-staging/academorix-scan`, applies. The job summary prints
-   the staging `scan_url`.
+   `europe-west1-docker.pkg.dev/academorix-staging/academorix-scan`, applies (the first apply adopts the
+   placeholder and deploys the scanner over it). The job summary prints the staging `scan_url`.
 3. Run the EICAR check (§7) on staging.
 4. Bootstrap production, set its variables and `care_files_bucket`.
 5. The next merge (or `workflow_dispatch` action=apply) applies staging, opens the approval issue,
@@ -231,8 +271,8 @@ The PR body carries the figure read from the Cloud Billing pricing API for me-ce
 
 The ops root (§13) has its own bill of materials, `docs/runbooks/gcp-ops-cost.md`, priced per app and per
 environment from the GCP pricing pages (27 Nov 2026). Production with all three apps is about $800 a month in
-a working month ($986 at the ceiling), staging about $478 ($611); the owner says yes per app before its
-production apply.
+a working month ($986 at the ceiling), staging (now also in Doha, `me-central1`) about $602 ($788); the owner
+says yes per app before its production apply.
 
 ## 12. Request timeout of the API on `production-gcp` (ACA-2190, read-only finding, 24 Nov)
 
@@ -262,62 +302,72 @@ Write the answer here when it is known. Until then treat 100 s as the limit for 
 
 ## 13. The ops root (`gcp-ops`: GlitchTip, Chatwoot, Twenty)
 
-ACA-2121 (GlitchTip), ACA-2119 (Chatwoot), ACA-2122 (Twenty); CTO rulings 1, 5 and 6 (27 Nov). The code is
+ACA-2121 (GlitchTip), ACA-2119 (Chatwoot), ACA-2122 (Twenty); CTO rulings 1, 5 and 6 and the project-boundary
+ruling (27 Nov). The code is
 `infra/gcp-ops/`, one module per app on a shared platform (network, one Cloud SQL instance, one Memorystore,
 the Resend key's secret). Each app has its own runbook: `gcp-glitchtip.md`, `gcp-chatwoot.md`,
 `gcp-twenty.md`. Costs: `gcp-ops-cost.md`.
 
 | Environment | Project | Region | State |
 | --- | --- | --- | --- |
-| staging | `academorix-staging` (shared with gcp-app and Encore; fake data only) | `europe-west1` | `gs://academorix-staging-tfstate/gcp-ops` (the bucket gcp-app made) |
+| staging | **`academorix-ops-staging`**, the ops tools' own staging project (fake data only) | `me-central1` | `gs://academorix-ops-staging-tfstate/gcp-ops` |
 | production | **`academorix-ops`**, the ops tools' own project (never `academorix-prod`) | `me-central1` | `gs://academorix-ops-tfstate/gcp-ops` |
+
+**The project is the boundary, in both environments** (CTO ruling, 27 Nov, logged on FIG-88). Cloud Run takes
+no resource-name IAM condition (§3, "IAM condition grammar"), so the ops deploy identity's Cloud Run role cannot
+be narrowed to the ops apps' names inside a shared project. Each ops project therefore holds the ops tools only,
+and `tf-ops-deploy` / `tf-ops-plan` get `run.admin` / `run.viewer` on it **unconditioned**. Variable validation,
+`ci.sh ready` and the bootstrap refuse any other project for this root: never `academorix-prod` (children's
+data) and never `academorix-staging` (Encore and the scanner). Staging moved from `academorix-staging`
+(`europe-west1`) on 27 Nov; what the first run left there is removed by §13.4.
 
 ### 13.1 What `infra/gcp-bootstrap.sh --root gcp-ops` makes
 
-Idempotent; `--dry-run` prints every command and changes nothing (CI runs it that way on every PR). The
-script refuses `--project academorix-prod` for this root and never creates a project.
+Idempotent; `--dry-run` prints every command and changes nothing (CI runs it that way on every PR). For this
+root the script accepts exactly `academorix-ops-staging` (staging) and `academorix-ops` (production), both in
+`me-central1`, and never creates a project.
 
 | Step | What | Why |
 | --- | --- | --- |
-| 0 (production only) | Prints the owner's `gcloud projects create academorix-ops` and `gcloud billing projects link` lines, then stops if the project is not there | The project is the boundary from the children's data: no shared IAM, no shared network |
+| 0 | Prints the owner's `gcloud projects create <project>` and `gcloud billing projects link` lines, then stops if the project is not there | The project is the boundary: no shared IAM, no shared network with an app project |
 | 1 | APIs: run, sqladmin, redis, secretmanager, artifactregistry, compute, servicenetworking, cloudscheduler, iam, iamcredentials, sts, storage, cloudresourcemanager | Cloud Run reaches the private network by **Direct VPC egress**, so no `vpcaccess` connector (nothing to pay for or patch) |
-| 2 | State bucket `<project>-tfstate`: versioned, uniform access, public access prevention | Staging reuses gcp-app's bucket under the `gcp-ops/` prefix |
-| 3 | WIF pool `github`, provider `academorix-legacy`: this repository only; `attribute.gate = apply-<env>` only for a job of `infra-gcp.yml` on `main` in that GitHub Environment | The same pool and mapping as gcp-app; in staging the script updates the existing provider to the same values |
-| 4 | `tf-ops-plan@` (any job of the repo) and `tf-ops-deploy@` (gate `apply-<env>` only); no keys | Their own pair: the ops root never uses gcp-app's `tf-plan` / `tf-deploy` and the other way round |
+| 2 | State bucket `<project>-tfstate`: versioned, uniform access, public access prevention; the ops identities reach its `gcp-ops/` prefix only | The project's own bucket |
+| 3 | WIF pool `github`, provider `academorix-legacy`: this repository only; `attribute.gate = apply-<env>` only for a job of `infra-gcp.yml` on `main` in that GitHub Environment | The same mapping as gcp-app, in the ops project's own pool |
+| 4 | `tf-ops-plan@` (any job of the repo) and `tf-ops-deploy@` (gate `apply-<env>` only); no keys | Their own pair in their own project: the ops root never uses gcp-app's `tf-plan` / `tf-deploy` and the other way round |
 | 5 | Runtime accounts `academorix-{glitchtip,chatwoot,twenty}@` with `roles/cloudsql.client` + `roles/cloudsql.instanceUser` on the `academorix-ops` instance only (IAM condition) | The Cloud SQL Auth Proxy sidecar signs in as the account (IAM database auth, no password) |
 | 5 | Artifact Registry `academorix-glitchtip`, `academorix-chatwoot`, `academorix-twenty`, `academorix-ops-shared` (docker, immutable tags, **no cleanup policy**); writer = `tf-ops-deploy` only | The image mirror's targets (`images.json`); every pinned digest stays there for a rollback |
-| 5 | `tf-ops-deploy` grants, below | Scoped to the ops apps' names wherever Google takes a condition |
+| 5 | `tf-ops-deploy` grants, below | Cloud Run by the project; the rest scoped to the ops apps' names wherever Google takes a condition |
 
-`tf-ops-deploy` (the plan identity gets the matching viewer role under the same condition):
+`tf-ops-deploy` (the plan identity gets the matching viewer role, under the same condition where there is one):
 
 | Role | Scope |
 | --- | --- |
+| `roles/run.admin` (plan: `roles/run.viewer`) | the ops project, **unconditioned**: Cloud Run takes no resource-name condition, and the project holds the ops tools only. It covers the services, worker pools and jobs, their creates and their `run.invoker` IAM |
 | `roles/cloudsql.admin` | the `academorix-ops` instance, its databases and users only |
-| `roles/run.admin` | Cloud Run services, worker pools and jobs whose name contains `academorix-glitchtip`, `academorix-chatwoot` or `academorix-twenty` |
 | custom `academorixOpsSecretNames` | secrets `glitchtip-*`, `chatwoot-*`, `twenty-*`, `ops-*`: metadata and IAM only. **No** `versions.add` or `versions.access`: CI can never write or read a secret value |
 | custom `academorixOpsBucketAdmin` | buckets `<project>-glitchtip-*`, `-chatwoot-*`, `-twenty-*`: settings and IAM, no object access |
 | `roles/storage.objectAdmin` | the state bucket's `gcp-ops/` prefix only |
 | `roles/iam.serviceAccountUser` | the three runtime accounts only (Cloud Run, the worker pools and the Scheduler job run as them) |
 | `roles/artifactregistry.writer` | the four ops repositories only |
-| custom `academorixOpsCreate` (project, unconditioned) | `run.services/workerpools/jobs.create`, `run.operations.get`, `cloudsql.instances.create`, `secretmanager.secrets.create`, `storage.buckets.create`: a create is checked before the resource has a name to match |
+| custom `academorixOpsCreate` (project, unconditioned) | `cloudsql.instances.create`, `secretmanager.secrets.create`, `storage.buckets.create`: a create is checked before the resource has a name to match (the Cloud Run creates come with `run.admin`) |
 | `roles/redis.admin`, `roles/cloudscheduler.admin`, `roles/compute.networkAdmin`, `roles/servicenetworking.networksAdmin` (project, unconditioned) | Memorystore, Cloud Scheduler and VPC networks take no resource-name condition |
 
-Known limits, accepted (CTO ruling 1 is what makes them acceptable):
+Known limits, accepted (the project boundary is what makes them acceptable):
 
-- In `academorix-ops` the project is the boundary: it holds the ops tools only, so the four unconditioned
-  roles reach nothing else. In `academorix-staging` they reach every Memorystore instance, Scheduler job and
-  VPC network of the staging project (fake data only); the script prints this warning.
-- In staging both roots' deploy identities accept the same gate (`apply-staging`): GitHub's token names the
-  workflow and environment but not the job, so any `infra-gcp.yml` job on `main` in Environment `staging` may
-  take either. The workflow picks one per job and the test (`ci/scripts/infra-gcp.test.mjs`) checks that no
-  job takes the other root's identity. Production has no overlap: the two roots live in different projects.
+- The unconditioned roles (Cloud Run, Memorystore, Scheduler, VPC) reach everything in the ops project, which
+  holds the ops tools only, in both environments.
+- Both roots' deploy identities accept the same gate per environment (`apply-staging`, `apply-production`):
+  GitHub's token names the workflow and environment but not the job, so any `infra-gcp.yml` job on `main` in
+  that Environment could take either root's identity. The workflow picks one per job and the test
+  (`ci/scripts/infra-gcp.test.mjs`) checks that no job takes the other root's identity.
 - Not granted on purpose: `roles/owner`, `editor`, `secretmanager.admin` / `secretAccessor` / `secretVersionAdder`,
   `storage.admin`, `iam.serviceAccountAdmin`, project IAM admin. The deploy identity never creates a service
   account or a project grant; the runtime accounts and their Cloud SQL roles come from this script.
 
 To prove on the **first staging apply** (each is a one-line fix in the script if it fails):
 the Cloud SQL, Secret Manager and bucket conditions are accepted with these resource names; worker pools and
-Cloud Scheduler are available in the region; `academorixOpsCreate` covers every create the plan makes.
+Cloud Scheduler are available in `me-central1` (staging now proves the production region too);
+`academorixOpsCreate` plus `run.admin` cover every create the plan makes.
 
 ### 13.2 CI (`infra-gcp.yml`)
 
@@ -333,10 +383,10 @@ Cloud Scheduler are available in the region; `academorixOpsCreate` covers every 
 
 **The apply switch (`GCP_OPS_APPLY`).** A first gcp-ops apply creates Cloud SQL, billed from that minute
 (`gcp-ops-cost.md` §3 and §7: about $55 a month in staging, $251 in production with nothing serving); Memorystore
-follows only when Chatwoot or Twenty serves (cost lever 2, §13.6). So a push to
+follows only when Chatwoot or Twenty serves (cost lever 2, §13.7). So a push to
 `main` (or `workflow_dispatch` action=apply) applies gcp-ops only while the repository variable
 `GCP_OPS_APPLY` is `true` (set it as exactly `true`; GitHub's `==` ignores case); unset or any other value, the three ops apply jobs show as skipped and
-`ops-apply-off` plans instead and says why. The owner sets it right after the cost yes (§13.3 step 3); nobody
+`ops-apply-off` plans instead and says why. The owner sets it right after the cost yes (§13.3 step 5); nobody
 else sets it, and no agent sets or reads it through the API. Plan on pull requests and the nightly drift run
 whatever it says, and the gcp-app jobs never look at it. Production keeps both of its own holds on top: the
 approval (`approve-ops-production`) and `GCP_OPS_PRODUCTION_APPLY_OK`.
@@ -357,41 +407,143 @@ tfvars carry every decision (`public_ingestion = true`, `chatwoot_public_access 
 true`), so a bootstrapped environment plans and
 applies its data layer; nothing serves until `serve` names an app.
 
-### 13.3 Owner checklist (about 15 minutes; staging first, then ops)
+### 13.3 Owner checklist (about 20 minutes; staging first, then ops)
 
 1. **Read the dry runs** (2 min): `infra/gcp-bootstrap.sh --root gcp-ops --env staging --dry-run` and the same
    with `--env production`. Nothing is changed.
-2. **Staging** (4 min): `infra/gcp-bootstrap.sh --root gcp-ops --env staging`, answer `y`. Set the three
-   `gh variable set GCP_OPS_STAGING_*` lines it prints and record them in Infisical. From now on a merge that
-   touches `infra/gcp-*` plans staging (`ops-apply-off`) but applies nothing until step 3.
-3. **Cost yes, then the apply switch** (1 min): give the cost yes (`gcp-ops-cost.md` §3 and §7; the first
+2. **Create `academorix-ops-staging`** (3 min): the two lines from its step 0 (`gcloud projects create
+   academorix-ops-staging …`, `gcloud billing projects link …`) with the organization and billing account ids.
+3. **Staging** (4 min): `infra/gcp-bootstrap.sh --root gcp-ops --env staging`, answer `y`. Set the three
+   `gh variable set GCP_OPS_STAGING_*` lines it prints (they replace any values set from the old
+   `academorix-staging` run) and record them in Infisical. From now on a merge that touches `infra/gcp-*` plans
+   staging (`ops-apply-off`) but applies nothing until step 5. If a step fails part way (for example a new
+   account not visible yet), rerun the same command: it is idempotent and resumes.
+4. **Clean up `academorix-staging`** (5 min), only after step 3 is green: §13.4.
+5. **Cost yes, then the apply switch** (1 min): give the cost yes (`gcp-ops-cost.md` §3 and §7; the first
    apply bills the platform whatever serves). Right after it, set the repository variable
    `GCP_OPS_APPLY=true`: GitHub → Settings → Secrets and variables → Actions → Variables → New repository
    variable (or `gh variable set GCP_OPS_APPLY --body true`). The next merge that touches `infra/gcp-*` (or
    `workflow_dispatch` action=apply) applies staging. To turn it off again: delete the variable there (or
    `gh variable delete GCP_OPS_APPLY`) or set any other value; the next run plans only, an apply already
    running finishes, and nothing is deleted (§13.2, "The apply switch").
-4. **Create `academorix-ops`** (3 min): the two lines from step 0 (`gcloud projects create academorix-ops …`,
-   `gcloud billing projects link …`) with the organization and billing account ids.
-5. **Ops** (4 min), after the first staging ops apply is green: `infra/gcp-bootstrap.sh --root gcp-ops --env
+6. **Create `academorix-ops`** (3 min): the two lines from its step 0.
+7. **Ops** (4 min), after the first staging ops apply is green: `infra/gcp-bootstrap.sh --root gcp-ops --env
    production`, answer `y`, set the three `GCP_OPS_PRODUCTION_*` variables, record them in Infisical.
-6. **Values and yes** (2 min, when each app is to serve): the secret values in Infisical (GlitchTip secret key,
+8. **Values and yes** (2 min, when each app is to serve): the secret values in Infisical (GlitchTip secret key,
    Chatwoot `SECRET_KEY_BASE`, HMAC token and the three `chatwoot-ar-encryption-*`, Twenty `APP_SECRET` and
    `ENCRYPTION_KEY`, the Resend SMTP key); the cost yes per app (`gcp-ops-cost.md` §7); then
    `gh variable set GCP_OPS_PRODUCTION_APPLY_OK --body true` (production's own hold, on top of `GCP_OPS_APPLY`).
    DNS for `errors.`, `support.` and `crm.academorix.com` once each app serves and the domain step exists
    (`gcp-ops-cloudflare-access.md` §5: the root outputs only the `*.run.app` addresses today).
-7. **Cloudflare Access** (CTO, 27 Nov; Idris through the Cloudflare API after the first ops apply, not in
+9. **Cloudflare Access** (CTO, 27 Nov; Idris through the Cloudflare API after the first ops apply, not in
    code; the exact bodies and DNS records in `gcp-ops-cloudflare-access.md`): GlitchTip's web UI with the
    ingest paths bypassed (`gcp-glitchtip.md` §2) before the first DSN; Chatwoot's whole host before
    `chatwoot_public_access = true` (`gcp-chatwoot.md` §2; the widget paths bypassed only when the widget is
    switched on); Twenty's whole host before `twenty_public_access = true` (`gcp-twenty.md` §2).
-8. **Database ownership** (CTO ruling 4; production only, about 10 minutes): after the first production apply
-   and before any `serve` entry, the SQL step in §13.5, its check, then `db_ownership_done = true`.
+10. **Database ownership** (CTO ruling 4; production only, about 10 minutes): after the first production apply
+   and before any `serve` entry, the SQL step in §13.6, its check, then `db_ownership_done = true`.
 
-Rollback, drift and the hold work as for gcp-app (§9, §10, §5a); never apply, import or delete by hand.
+Rollback, drift and the hold work as for gcp-app (§9, §10, §5a); never apply, import or delete by hand (the one
+exception is §13.4, the owner's removal of the old staging run's leftovers).
 
-### 13.4 Redis: AUTH off, TLS in production (CTO ruling 3, 27 Nov)
+### 13.4 Cleanup: what the first `--root gcp-ops --env staging` run left in `academorix-staging`
+
+The owner's first staging run (27 Nov, the script as of 60a7614032 / 7823edf222) targeted `academorix-staging`,
+before the ops tools got their own staging project. Agents delete nothing; **the owner runs this, and only after
+the `academorix-ops-staging` bootstrap is green and the `GCP_OPS_STAGING_*` variables point at it** (§13.3 step
+3). That run may have stopped part way (the `contains()` condition, an account not yet visible), so some items
+may not exist: a `NOT_FOUND` / "not found" answer means that item was never made; go on to the next line.
+
+**First, two read-only checks.** If either shows anything, stop and ask: a CI apply has run against
+`academorix-staging` and Terraform-made resources exist there.
+
+```bash
+gcloud storage ls gs://academorix-staging-tfstate/gcp-ops/
+gcloud run services list --project academorix-staging --region europe-west1 --filter='metadata.name ~ ^academorix-(glitchtip|chatwoot|twenty)'
+```
+
+What that run made, and what happens to each:
+
+| Item | Made by step | Action |
+| --- | --- | --- |
+| APIs run, artifactregistry, iam, iamcredentials, sts, storage, cloudresourcemanager | 1 | **Keep. Never disable**: gcp-app (the scanner, its CI identities and WIF) uses every one of them in `academorix-staging` |
+| APIs sqladmin, redis, secretmanager, compute, servicenetworking, cloudscheduler | 1 | **Keep, disable none.** Encore's staging environment in the same project very likely uses them (Cloud SQL, Memorystore, Secret Manager, the VPC, cron); an enabled API costs nothing, and disabling one Encore needs would break staging |
+| Bucket `gs://academorix-staging-tfstate` | 2 | **Keep**: it is gcp-app's state bucket (`gcp-app/` prefix). Only the two ops bindings on it go (below) |
+| WIF pool `github`, provider `academorix-legacy` | 3 | **Keep**: gcp-app's `tf-plan` / `tf-deploy` use the same pool and provider (the ops run created or updated them to the same values). The ops accounts' `workloadIdentityUser` bindings sit on those accounts and go with them |
+| Accounts `tf-ops-plan@`, `tf-ops-deploy@`, `academorix-glitchtip@`, `academorix-chatwoot@`, `academorix-twenty@` | 4, 5 | Remove their bindings, then delete them (below) |
+| Artifact Registry `academorix-glitchtip`, `academorix-chatwoot`, `academorix-twenty`, `academorix-ops-shared` (`europe-west1`) | 5 | Delete (any mirrored images go with them; the pins are in `images.json`) |
+| Custom roles `academorixOpsCreate`, `academorixOpsSecretNames`, `academorixOpsSecretView`, `academorixOpsBucketAdmin`, `academorixOpsBucketView`, `academorixOpsNetworkView` (six) | 5 | Delete |
+| Project bindings of the five accounts (Cloud SQL client / instance user, the ops roles above, `run.*` with conditions) | 5 | Remove (below) |
+
+The commands, in this order (`--all` removes every binding of that member and role, whatever its condition):
+
+```bash
+# 1. Project bindings: tf-ops-deploy
+gcloud projects remove-iam-policy-binding academorix-staging --member=serviceAccount:tf-ops-deploy@academorix-staging.iam.gserviceaccount.com --role=projects/academorix-staging/roles/academorixOpsCreate --all --quiet
+gcloud projects remove-iam-policy-binding academorix-staging --member=serviceAccount:tf-ops-deploy@academorix-staging.iam.gserviceaccount.com --role=roles/cloudsql.admin --all --quiet
+gcloud projects remove-iam-policy-binding academorix-staging --member=serviceAccount:tf-ops-deploy@academorix-staging.iam.gserviceaccount.com --role=roles/run.admin --all --quiet
+gcloud projects remove-iam-policy-binding academorix-staging --member=serviceAccount:tf-ops-deploy@academorix-staging.iam.gserviceaccount.com --role=projects/academorix-staging/roles/academorixOpsSecretNames --all --quiet
+gcloud projects remove-iam-policy-binding academorix-staging --member=serviceAccount:tf-ops-deploy@academorix-staging.iam.gserviceaccount.com --role=projects/academorix-staging/roles/academorixOpsBucketAdmin --all --quiet
+gcloud projects remove-iam-policy-binding academorix-staging --member=serviceAccount:tf-ops-deploy@academorix-staging.iam.gserviceaccount.com --role=roles/redis.admin --all --quiet
+gcloud projects remove-iam-policy-binding academorix-staging --member=serviceAccount:tf-ops-deploy@academorix-staging.iam.gserviceaccount.com --role=roles/cloudscheduler.admin --all --quiet
+gcloud projects remove-iam-policy-binding academorix-staging --member=serviceAccount:tf-ops-deploy@academorix-staging.iam.gserviceaccount.com --role=roles/compute.networkAdmin --all --quiet
+gcloud projects remove-iam-policy-binding academorix-staging --member=serviceAccount:tf-ops-deploy@academorix-staging.iam.gserviceaccount.com --role=roles/servicenetworking.networksAdmin --all --quiet
+# 2. Project bindings: tf-ops-plan
+gcloud projects remove-iam-policy-binding academorix-staging --member=serviceAccount:tf-ops-plan@academorix-staging.iam.gserviceaccount.com --role=roles/cloudsql.viewer --all --quiet
+gcloud projects remove-iam-policy-binding academorix-staging --member=serviceAccount:tf-ops-plan@academorix-staging.iam.gserviceaccount.com --role=roles/run.viewer --all --quiet
+gcloud projects remove-iam-policy-binding academorix-staging --member=serviceAccount:tf-ops-plan@academorix-staging.iam.gserviceaccount.com --role=projects/academorix-staging/roles/academorixOpsSecretView --all --quiet
+gcloud projects remove-iam-policy-binding academorix-staging --member=serviceAccount:tf-ops-plan@academorix-staging.iam.gserviceaccount.com --role=projects/academorix-staging/roles/academorixOpsBucketView --all --quiet
+gcloud projects remove-iam-policy-binding academorix-staging --member=serviceAccount:tf-ops-plan@academorix-staging.iam.gserviceaccount.com --role=roles/redis.viewer --all --quiet
+gcloud projects remove-iam-policy-binding academorix-staging --member=serviceAccount:tf-ops-plan@academorix-staging.iam.gserviceaccount.com --role=roles/cloudscheduler.viewer --all --quiet
+gcloud projects remove-iam-policy-binding academorix-staging --member=serviceAccount:tf-ops-plan@academorix-staging.iam.gserviceaccount.com --role=roles/compute.networkViewer --all --quiet
+gcloud projects remove-iam-policy-binding academorix-staging --member=serviceAccount:tf-ops-plan@academorix-staging.iam.gserviceaccount.com --role=projects/academorix-staging/roles/academorixOpsNetworkView --all --quiet
+# 3. Project bindings: the three runtime accounts (Cloud SQL on the academorix-ops instance)
+gcloud projects remove-iam-policy-binding academorix-staging --member=serviceAccount:academorix-glitchtip@academorix-staging.iam.gserviceaccount.com --role=roles/cloudsql.client --all --quiet
+gcloud projects remove-iam-policy-binding academorix-staging --member=serviceAccount:academorix-glitchtip@academorix-staging.iam.gserviceaccount.com --role=roles/cloudsql.instanceUser --all --quiet
+gcloud projects remove-iam-policy-binding academorix-staging --member=serviceAccount:academorix-chatwoot@academorix-staging.iam.gserviceaccount.com --role=roles/cloudsql.client --all --quiet
+gcloud projects remove-iam-policy-binding academorix-staging --member=serviceAccount:academorix-chatwoot@academorix-staging.iam.gserviceaccount.com --role=roles/cloudsql.instanceUser --all --quiet
+gcloud projects remove-iam-policy-binding academorix-staging --member=serviceAccount:academorix-twenty@academorix-staging.iam.gserviceaccount.com --role=roles/cloudsql.client --all --quiet
+gcloud projects remove-iam-policy-binding academorix-staging --member=serviceAccount:academorix-twenty@academorix-staging.iam.gserviceaccount.com --role=roles/cloudsql.instanceUser --all --quiet
+# 4. The two ops bindings on gcp-app's state bucket (the bucket itself stays)
+gcloud storage buckets remove-iam-policy-binding gs://academorix-staging-tfstate --member=serviceAccount:tf-ops-deploy@academorix-staging.iam.gserviceaccount.com --role=roles/storage.objectAdmin --all --project academorix-staging
+gcloud storage buckets remove-iam-policy-binding gs://academorix-staging-tfstate --member=serviceAccount:tf-ops-plan@academorix-staging.iam.gserviceaccount.com --role=roles/storage.objectViewer --all --project academorix-staging
+# 5. The five accounts (their own act-as and workload-identity bindings go with them)
+gcloud iam service-accounts delete tf-ops-deploy@academorix-staging.iam.gserviceaccount.com --project academorix-staging --quiet
+gcloud iam service-accounts delete tf-ops-plan@academorix-staging.iam.gserviceaccount.com --project academorix-staging --quiet
+gcloud iam service-accounts delete academorix-glitchtip@academorix-staging.iam.gserviceaccount.com --project academorix-staging --quiet
+gcloud iam service-accounts delete academorix-chatwoot@academorix-staging.iam.gserviceaccount.com --project academorix-staging --quiet
+gcloud iam service-accounts delete academorix-twenty@academorix-staging.iam.gserviceaccount.com --project academorix-staging --quiet
+# 6. The four image repositories
+gcloud artifacts repositories delete academorix-glitchtip --location=europe-west1 --project academorix-staging --quiet
+gcloud artifacts repositories delete academorix-chatwoot --location=europe-west1 --project academorix-staging --quiet
+gcloud artifacts repositories delete academorix-twenty --location=europe-west1 --project academorix-staging --quiet
+gcloud artifacts repositories delete academorix-ops-shared --location=europe-west1 --project academorix-staging --quiet
+# 7. The six custom roles (Google keeps a deleted role for 7 days, then removes it; the ids are not reused here)
+gcloud iam roles delete academorixOpsCreate --project academorix-staging --quiet
+gcloud iam roles delete academorixOpsSecretNames --project academorix-staging --quiet
+gcloud iam roles delete academorixOpsSecretView --project academorix-staging --quiet
+gcloud iam roles delete academorixOpsBucketAdmin --project academorix-staging --quiet
+gcloud iam roles delete academorixOpsBucketView --project academorix-staging --quiet
+gcloud iam roles delete academorixOpsNetworkView --project academorix-staging --quiet
+```
+
+**Only if a gcp-app bootstrap (`--env staging` or `--env production`) ran before 27 Nov's ruling**, its old
+scanner grants are left too (the new bootstrap no longer makes them): a conditioned `run.admin` / `run.viewer`
+on the project (which granted nothing) and the custom `academorixRunCreate` (`run.services.create`). Rerun the
+gcp-app bootstrap first (it creates the service and the resource-level grants), then, per project
+(`academorix-staging` shown):
+
+```bash
+gcloud projects remove-iam-policy-binding academorix-staging --member=serviceAccount:tf-deploy@academorix-staging.iam.gserviceaccount.com --role=roles/run.admin --all --quiet
+gcloud projects remove-iam-policy-binding academorix-staging --member=serviceAccount:tf-plan@academorix-staging.iam.gserviceaccount.com --role=roles/run.viewer --all --quiet
+gcloud projects remove-iam-policy-binding academorix-staging --member=serviceAccount:tf-deploy@academorix-staging.iam.gserviceaccount.com --role=projects/academorix-staging/roles/academorixRunCreate --all --quiet
+gcloud iam roles delete academorixRunCreate --project academorix-staging --quiet
+```
+
+These four touch project-level bindings only: the new resource-level bindings on the `academorix-scan` service
+are not affected.
+
+### 13.5 Redis: AUTH off, TLS in production (CTO ruling 3, 27 Nov)
 
 | | Production (`academorix-ops`) | Staging |
 | --- | --- | --- |
@@ -413,7 +565,7 @@ Rollback, drift and the hold work as for gcp-app (§9, §10, §5a); never apply,
 - **Fixed at creation.** Memorystore sets in-transit encryption only when the instance is created; a change
   replaces it, which `deletion_protection` refuses in production. `variables.tf` refuses production without
   TLS, so the apply that first serves Chatwoot or Twenty there creates it with TLS (cost lever 2: no Redis
-  before). Staging has no deletion protection on Redis: it is created and deleted with its checks (§13.6).
+  before). Staging has no deletion protection on Redis: it is created and deleted with its checks (§13.7).
 - **CA rotation.** A CA is valid 10 years; five years in, Memorystore lists a new CA beside the old one. The
   next apply (or the nightly drift, which then shows a difference) passes both, and a new revision trusts both.
   The server certificate itself rotates every 180 days with a few seconds' reconnect; both apps reconnect.
@@ -424,7 +576,7 @@ Rollback, drift and the hold work as for gcp-app (§9, §10, §5a); never apply,
   answers and a workflow run completes (BullMQ). If the CTO wants the path tried first, staging can be set to
   `SERVER_AUTHENTICATION` before its first apply (no extra cost); after that it needs a new instance.
 
-### 13.5 Database ownership before production serves (CTO ruling 4, 27 Nov)
+### 13.6 Database ownership before production serves (CTO ruling 4, 27 Nov)
 
 `cloudsqlsuperuser` is for **staging only**. In production (`academorix-ops`) the apps' IAM database users are
 created with no role (`database_roles = []` in `app-base`), and **production must not serve any app until
@@ -517,7 +669,7 @@ its apply. A restore that drops and recreates a database (the app runbooks' rest
 for that database before the app serves again. Staging is not touched: its users keep `cloudsqlsuperuser`
 and make all of this themselves.
 
-### 13.6 Cost levers: staging serves only while it is checked (CTO, 27 Nov)
+### 13.7 Cost levers: staging serves only while it is checked (CTO, 27 Nov)
 
 Three cost levers are **DECIDED** (CTO, 27 Nov); the money is in `gcp-ops-cost.md` §7 and §8.
 

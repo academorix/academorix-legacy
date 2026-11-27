@@ -2,8 +2,9 @@
 # 27 Nov): GlitchTip (errors, ACA-2121), Chatwoot (support, ACA-2119) and Twenty (CRM, ACA-2122).
 #
 # Production lives in its OWN project, academorix-ops, in Doha (me-central1): apart from academorix-prod,
-# which holds children's data, with no shared IAM and no shared network. Staging stays in
-# academorix-staging (fake data only). One state per environment (envs/<env>.gcs.tfbackend +
+# which holds children's data, with no shared IAM and no shared network. Staging has its own project too,
+# academorix-ops-staging in Doha (fake data only; CTO ruling 27 Nov: the project is the IAM boundary, so each
+# ops project holds the ops tools only). One state per environment (envs/<env>.gcs.tfbackend +
 # envs/<env>.tfvars); no workspaces.
 #
 # Shared by the apps: the network (network.tf), one Cloud SQL instance with a database and an IAM database

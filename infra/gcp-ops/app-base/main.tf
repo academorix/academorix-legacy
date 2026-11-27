@@ -23,7 +23,7 @@ resource "google_sql_database" "this" {
 # No password: the app signs in with its service account through the Auth Proxy (--auto-iam-authn).
 # CTO ruling 4 (27 Nov): cloudsqlsuperuser on STAGING only (fake data), where it lets the app create its
 # schema and extensions with no manual step. In production the IAM user gets no role here: before anything
-# serves, the owner's SQL step (docs/runbooks/gcp-infra.md section 13.5) creates the extensions and makes
+# serves, the owner's SQL step (docs/runbooks/gcp-infra.md section 13.6) creates the extensions and makes
 # the user the owner of its own database only, and the root refuses to serve until db_ownership_done.
 resource "google_sql_user" "this" {
   project        = var.project

@@ -8,25 +8,25 @@ variable "environment" {
 }
 
 variable "project" {
-  description = "Staging: academorix-staging (fake data only). Production: academorix-ops, the ops tools' OWN project, never academorix-prod (CTO ruling 1)."
+  description = "The ops tools' OWN project per environment (CTO rulings 1 and 27 Nov): staging academorix-ops-staging (fake data only), production academorix-ops. Never an app project (academorix-prod, academorix-staging): the project is the IAM boundary."
   type        = string
   validation {
-    condition     = var.project == lookup({ staging = "academorix-staging", production = "academorix-ops" }, var.environment, "")
-    error_message = "project must be academorix-staging for staging and academorix-ops for production."
+    condition     = var.project == lookup({ staging = "academorix-ops-staging", production = "academorix-ops" }, var.environment, "")
+    error_message = "project must be academorix-ops-staging for staging and academorix-ops for production (never academorix-prod or academorix-staging)."
   }
 }
 
 variable "region" {
-  description = "The environment's data region: the databases, buckets, secrets and backups never leave it."
+  description = "The data region, Doha (me-central1) in both environments: the databases, buckets, secrets and backups never leave it."
   type        = string
   validation {
-    condition     = var.region == lookup({ staging = "europe-west1", production = "me-central1" }, var.environment, "")
-    error_message = "region must be europe-west1 for staging and me-central1 for production."
+    condition     = var.region == "me-central1"
+    error_message = "region must be me-central1 for staging and for production."
   }
 }
 
 variable "serve" {
-  description = "The apps that run a Cloud Run service, e.g. { glitchtip = true }. An app's service is created only after the owner's yes for that app (its cost line in docs/runbooks/gcp-ops-cost.md) and once its secret values are set in Infisical. Absent means false: the database, bucket and secret names still exist, and turning an app off deletes only its running services (Cloud Run service, worker pool, job, scheduler), never its data. Staging (cost lever 3, DECIDED, CTO 27 Nov): every app off by default; an app is turned on to be checked and off again after (docs/runbooks/gcp-infra.md section 13.6). Memorystore exists only while chatwoot or twenty is true (cost lever 2)."
+  description = "The apps that run a Cloud Run service, e.g. { glitchtip = true }. An app's service is created only after the owner's yes for that app (its cost line in docs/runbooks/gcp-ops-cost.md) and once its secret values are set in Infisical. Absent means false: the database, bucket and secret names still exist, and turning an app off deletes only its running services (Cloud Run service, worker pool, job, scheduler), never its data. Staging (cost lever 3, DECIDED, CTO 27 Nov): every app off by default; an app is turned on to be checked and off again after (docs/runbooks/gcp-infra.md section 13.7). Memorystore exists only while chatwoot or twenty is true (cost lever 2)."
   type        = map(bool)
   default     = {}
   validation {
@@ -161,12 +161,12 @@ variable "redis_tier" {
 }
 
 variable "db_ownership_done" {
-  description = "Production only (CTO ruling 4, 27 Nov): true once the owner has run the SQL step in docs/runbooks/gcp-infra.md section 13.5 on the shared instance (each app's IAM user owns its own database only, the extensions made by postgres, no app user in cloudsqlsuperuser). Production serves no app before it. Staging keeps cloudsqlsuperuser and ignores this."
+  description = "Production only (CTO ruling 4, 27 Nov): true once the owner has run the SQL step in docs/runbooks/gcp-infra.md section 13.6 on the shared instance (each app's IAM user owns its own database only, the extensions made by postgres, no app user in cloudsqlsuperuser). Production serves no app before it. Staging keeps cloudsqlsuperuser and ignores this."
   type        = bool
   default     = false
   validation {
     condition     = var.db_ownership_done || var.environment != "production" || length([for app, on in var.serve : app if on]) == 0
-    error_message = "production serves no app before the database ownership step (CTO ruling 4): run the SQL in docs/runbooks/gcp-infra.md section 13.5, check it, then set db_ownership_done = true in envs/production.tfvars."
+    error_message = "production serves no app before the database ownership step (CTO ruling 4): run the SQL in docs/runbooks/gcp-infra.md section 13.6, check it, then set db_ownership_done = true in envs/production.tfvars."
   }
 }
 

@@ -1,7 +1,7 @@
 # infra-gcp — Terraform for Academorix on Google Cloud (ACA-2103). Runbook: docs/runbooks/gcp-infra.md.
 # Roots: infra/gcp-app (the app projects academorix-staging / academorix-prod) and infra/gcp-ops (the ops
-# tools GlitchTip, Chatwoot and Twenty: academorix-staging / academorix-ops, their OWN production project;
-# ACA-2121, ACA-2119, ACA-2122). Each root is one `root` in the test, plan and drift matrices and has its
+# tools GlitchTip, Chatwoot and Twenty: academorix-ops-staging / academorix-ops, their OWN projects, both in
+# me-central1; the project is the IAM boundary, CTO ruling 27 Nov; ACA-2121, ACA-2119, ACA-2122). Each root is one `root` in the test, plan and drift matrices and has its
 # own apply jobs. Shared modules: infra/gcp-modules. Nobody applies by hand; the owner's only manual step
 # is the one-time infra/gcp-bootstrap.sh per project and root (plus, for gcp-ops, the GCP_OPS_APPLY switch
 # after the cost yes), and the only human click per release is the production approval
@@ -17,7 +17,7 @@
 #                          academorix-prod's registry only now, then `terraform apply`
 #                      gcp-ops, side by side, ONLY while the repository variable GCP_OPS_APPLY is 'true'
 #                          (the owner sets it after the cost yes; runbook §13.3):
-#                          apply-ops-staging (mirror the images.json pins into academorix-staging's
+#                          apply-ops-staging (mirror the images.json pins into academorix-ops-staging's
 #                          registry, same digests, then `terraform apply`)
 #                        → approve-ops-production → apply-ops-production (Environment `production`;
 #                          refused unless the owner's GCP_OPS_PRODUCTION_APPLY_OK is true; mirror into
@@ -384,7 +384,7 @@ jobs:
       cancel-in-progress: false # never cancel a half-done apply
     permissions:
       contents: read
-      id-token: write # Workload Identity Federation → tf-ops-deploy@academorix-staging
+      id-token: write # Workload Identity Federation → tf-ops-deploy@academorix-ops-staging
     outputs:
       applied: ${{ steps.apply.outputs.applied }}
     env:

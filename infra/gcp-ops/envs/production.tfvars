@@ -27,7 +27,7 @@ cloud_sql_proxy_memory = "256Mi"
 # Nothing serves yet: each app is added after the owner's yes and its secret values in Infisical.
 serve = {}
 # CTO ruling 4: no app serves before the owner's database ownership step (docs/runbooks/gcp-infra.md
-# section 13.5); set db_ownership_done = true here in a pull request once it is done and checked.
+# section 13.6); set db_ownership_done = true here in a pull request once it is done and checked.
 db_ownership_done = false
 
 # Access, CTO ruling 1 (27 Nov):

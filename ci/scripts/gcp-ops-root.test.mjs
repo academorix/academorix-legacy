@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /* ACA-2121 / ACA-2119 / ACA-2122: the shared rules of the ops Terraform root (infra/gcp-ops), read from the
-   files (CTO rulings 1-2, 27 Nov): production in its own project academorix-ops in Doha, one module per app,
-   one shared private Cloud SQL with a database and IAM user per app, one shared private Redis for Chatwoot
-   and Twenty on separate indexes, one private bucket per app, Secret Manager names only (no value, no
+   files (CTO rulings 1-2 and the project-boundary ruling, 27 Nov): each environment in the ops tools' own
+   project in Doha (academorix-ops-staging, academorix-ops), one module per app, one shared private Cloud
+   SQL with a database and IAM user per app, one shared private Redis for Chatwoot and Twenty on separate
+   indexes, one private bucket per app, Secret Manager names only (no value, no
    password anywhere), images pinned by digest from this project's Artifact Registry. */
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -42,25 +43,28 @@ const apps = ["glitchtip", "chatwoot", "twenty"];
 const all = tfFiles().map((f) => [f, stripComments(read(f))]);
 const vars = read("variables.tf");
 
-test("production is the ops project academorix-ops in me-central1; staging stays in academorix-staging", () => {
-  assert.match(vars, /staging = "academorix-staging", production = "academorix-ops"/);
-  assert.match(vars, /staging = "europe-west1", production = "me-central1"/);
+test("each environment has the ops tools' own project in me-central1: academorix-ops-staging / academorix-ops", () => {
+  // CTO ruling 27 Nov: Cloud Run takes no resource-name IAM condition, so the project is the boundary
+  assert.match(vars, /staging = "academorix-ops-staging", production = "academorix-ops"/);
+  assert.match(vars, /condition\s*=\s*var\.region == "me-central1"/);
   const prod = read("envs/production.tfvars");
   assert.match(prod, /^project\s*=\s*"academorix-ops"$/m);
   assert.match(prod, /^region\s*=\s*"me-central1"$/m);
-  assert.match(read("envs/staging.tfvars"), /^project\s*=\s*"academorix-staging"$/m);
+  const st = read("envs/staging.tfvars");
+  assert.match(st, /^project\s*=\s*"academorix-ops-staging"$/m);
+  assert.match(st, /^region\s*=\s*"me-central1"$/m);
   assert.equal(
     read("envs/production.gcs.tfbackend"),
     'bucket = "academorix-ops-tfstate"\nprefix = "gcp-ops"\n',
   );
   assert.equal(
     read("envs/staging.gcs.tfbackend"),
-    'bucket = "academorix-staging-tfstate"\nprefix = "gcp-ops"\n',
+    'bucket = "academorix-ops-staging-tfstate"\nprefix = "gcp-ops"\n',
   );
-  // the production app project (children's data) is never a target of this root
-  for (const [f, t] of all) assert.doesNotMatch(t, /"academorix-prod[-"]/, f);
+  // neither app project (academorix-prod: children's data; academorix-staging: Encore and the scanner)
+  for (const [f, t] of all) assert.doesNotMatch(t, /"academorix-(prod|staging)[-"]/, f);
   for (const f of readdirSync(join(root, "envs")))
-    assert.doesNotMatch(stripComments(read(`envs/${f}`)), /academorix-prod\b/, f);
+    assert.doesNotMatch(stripComments(read(`envs/${f}`)), /academorix-(prod|staging)\b/, f);
 });
 
 test("one module per app, each on ../app-base, called from the root", () => {
@@ -126,7 +130,7 @@ test("cloudsqlsuperuser on staging only; production serves no app before the own
   assert.doesNotMatch(stripComments(read("envs/staging.tfvars")), /db_ownership_done/);
   // the runbook writes the SQL out for every app: ownership, no superuser, extensions, and the check
   const runbook = readFileSync(join(repo, "docs/runbooks/gcp-infra.md"), "utf8");
-  const s = runbook.slice(runbook.indexOf("### 13.5"));
+  const s = runbook.slice(runbook.indexOf("### 13.6"));
   for (const app of apps) {
     const u = `"academorix-${app}@academorix-ops.iam"`;
     assert.ok(s.includes(`ALTER DATABASE ${app} OWNER TO ${u};`), app);
@@ -528,7 +532,7 @@ test("cost lever 3 (CTO 27 Nov): turning an app off deletes only its running ser
   // staging's default is nothing serving, and the runbook carries the on / check / off steps
   assert.match(read("envs/staging.tfvars"), /^serve\s*=\s*\{\}$/m);
   const runbook = readFileSync(join(repo, "docs/runbooks/gcp-infra.md"), "utf8");
-  const s = runbook.slice(runbook.indexOf("### 13.6"));
+  const s = runbook.slice(runbook.indexOf("### 13.7"));
   assert.match(s, /GCP_OPS_APPLY/);
   assert.match(s, /turn it off/i);
   // Cloud SQL, the buckets and the secrets keep their deletion protection whatever serves

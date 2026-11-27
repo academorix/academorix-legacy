@@ -9,7 +9,9 @@
   checkpoint that needs more than plain tensors and argument namespaces is refused.
 - One forward pass per frame at the lowest per-class threshold, then each class is cut at its own
   threshold (the record's, a job may override the classes the weights produce).
-- Runs on Apple MPS when available, else CUDA, else CPU.
+- Runs on Apple MPS when available, else CUDA, else CPU. With a CPU backend other than ``torch``
+  (``backends.py``: ``onnx``, ``onnx-int8``, ``openvino``; ADR 0073), the verified model is
+  exported at start into a private temporary directory and that artifact runs instead, on the CPU.
 
 Ultralytics code or weights are never used here (AGPL-3.0; ``ci/scripts/check-ai-deps.mjs``).
 """
@@ -19,8 +21,18 @@ from __future__ import annotations
 import hashlib
 import hmac
 import os
+import tempfile
 from typing import Optional, Sequence
 
+from .backends import (
+    BACKEND_ENV,
+    DEFAULT_BACKEND,
+    ExportedRuntime,
+    configured_backend,
+    cpu_only,
+    cpu_threads,
+    export_artifact,
+)
 from .base import Detection, Detector, Frame
 from .kit import kit_colour
 from .weights import FOOTBALL_LABELS, DetectorWeights, configured_record, thresholds_for
@@ -135,8 +147,13 @@ class RfDetrDetector(Detector):
         thresholds: Optional[dict[str, float]] = None,
         variant: Optional[str] = None,
         record: Optional[DetectorWeights] = None,
+        backend: Optional[str] = None,
     ):
         rec = record or configured_record()
+        # Refused before any file is read: an unknown backend or thread count never builds a model.
+        self.backend = configured_backend(None if backend is None else {BACKEND_ENV: backend})
+        threads = cpu_threads()
+        on_cpu = cpu_only() or self.backend != DEFAULT_BACKEND
         path = weights_path or os.environ.get(WEIGHTS_ENV, "")
         verify_digest(path, rec)
         ckpt = check_weights(path)
@@ -150,17 +167,40 @@ class RfDetrDetector(Detector):
         self.name = f"rf-detr-{size}"
         self.version = rec.key
         self.record = rec
-        self.device = device_name()
+        # An exported CPU backend is built on the CPU, whatever accelerator the machine has.
+        self.device = "cpu" if on_cpu else device_name()
+        if self.device == "cpu":
+            import torch
+
+            torch.set_num_threads(threads)
         # trust_checkpoint stays False: rfdetr reloads the file with weights_only too.
         self.model = cls(pretrain_weights=path, device=self.device)
         self.class_names: list[str] = names
         self.thresholds = thresholds_for(rec, thresholds)
         self.min_threshold = min(self.thresholds.values())
+        self.runtime: Optional[ExportedRuntime] = None
+        self._export_dir: Optional[tempfile.TemporaryDirectory] = None
+        if self.backend != DEFAULT_BACKEND:
+            # The artifact lives in a private temporary directory (the job's TMPDIR), removed on close.
+            self._export_dir = tempfile.TemporaryDirectory(prefix="vdet-")
+            os.chmod(self._export_dir.name, 0o700)
+            artifact = export_artifact(self.model, self.backend, self._export_dir.name)
+            self.runtime = ExportedRuntime(self.backend, artifact, self.model.model_config.resolution, threads)
+            self.name = f"{self.name}-{self.backend}"
+
+    def close(self) -> None:
+        """Remove the exported artifact (also removed when the process ends)."""
+        if self._export_dir is not None:
+            self._export_dir.cleanup()
+            self._export_dir = None
 
     def detect(self, frame: Frame) -> Sequence[Detection]:
         if frame.pixels is None:
             return []
-        dets = self.model.predict(frame.pixels, threshold=self.min_threshold)
+        if self.runtime is not None:
+            dets = self.runtime.predict(frame.pixels, threshold=self.min_threshold)
+        else:
+            dets = self.model.predict(frame.pixels, threshold=self.min_threshold)
         return to_detections(
             self.record,
             self.thresholds,

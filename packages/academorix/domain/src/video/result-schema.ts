@@ -154,9 +154,11 @@ export const VideoResultV1 = z
     schemaVersion: z.literal(VIDEO_RESULT_SCHEMA_VERSION),
     /**
      * Which runner produced it: the local fake, the local RF-DETR worker (`video.analysis.runner`
-     * = "rfdetr", a developer machine only before the video DPIA) or the GPU batch runner.
+     * = "rfdetr", a developer machine only before the video DPIA), the superseded GPU batch runner,
+     * or the CPU Cloud Run job in GCP me-central1 ("cloudrun", ADR 0073; its seconds are CPU seconds,
+     * metered in `gpuSeconds` the same way).
      */
-    runner: z.enum(["fake", "rfdetr", "batch"]),
+    runner: z.enum(["fake", "rfdetr", "batch", "cloudrun"]),
     model: z
       .object({
         detector: z.string().min(1).max(80),

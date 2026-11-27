@@ -1,0 +1,76 @@
+# Academorix video analysis worker: the Doha CPU image (Cloud Run job in GCP me-central1, ADR 0073).
+#
+#   docker build -f Dockerfile.cpu --target runtime -t academorix-video-worker-cpu .   # CI only
+#
+# me-central1 (Doha) has no GPU by any route, so children's match video is analysed on CPU there.
+# This image carries no CUDA and no NVIDIA library: torch and torchvision are the PyTorch CPU wheels.
+# It is built and pushed by CI to Artifact Registry in me-central1 once that repository exists (not
+# yet: nothing is applied in this phase), never on a laptop. Rules, as for the GPU image:
+# - No weights in the image. They are fetched from the private models bucket in me-central1 at job
+#   start with the job's own service account (metadata server, no key) and checked against
+#   WEIGHTS_SHA256 (ADR 0042 rule 3, worker/batch.py).
+# - No secret and no credential in the image or its environment. Video and results move only through
+#   the signed callback's short-lived URLs (the same protocol as the GPU job).
+# - Base images are pinned by digest. Runs as an unprivileged user under tini (Cloud Run stops a task
+#   with SIGTERM, then SIGKILL 10 s later; the handler deletes the temporary video and frames first).
+# - ffmpeg is Debian's build: GPL (--enable-gpl, x264, x265), not LGPL. It runs as a separate process
+#   on our own Cloud Run job and is never distributed; if this image is ever shipped to a customer or
+#   an on-site box, the GPL source offer applies (or build an LGPL ffmpeg).
+
+# ---- build: a virtualenv with the pinned CPU dependencies --------------------------------------
+FROM python:3.12-slim-bookworm@sha256:935c3c5b12357a7e10caa9c1e6ca5692344d97cf229832ef584be2cec9fc03df AS build
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
+
+RUN python -m venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+
+WORKDIR /src
+# Dependencies first (their layer is reused while only the worker's code changes). The CPU wheel
+# index serves torch / torchvision "+cpu"; everything else comes from PyPI.
+COPY requirements-cpu.txt ./
+RUN pip install --no-compile -r requirements-cpu.txt \
+      --extra-index-url https://download.pytorch.org/whl/cpu
+COPY pyproject.toml ./
+COPY worker ./worker
+RUN pip install --no-compile --no-deps .
+
+# ---- runtime: the image the Cloud Run job runs ----------------------------------------------------
+FROM python:3.12-slim-bookworm@sha256:935c3c5b12357a7e10caa9c1e6ca5692344d97cf229832ef584be2cec9fc03df AS runtime
+
+LABEL org.opencontainers.image.title="academorix-video-worker-cpu" \
+      org.opencontainers.image.description="Academorix video analysis worker (Cloud Run job, GCP me-central1, ADR 0073)" \
+      org.opencontainers.image.licenses="Proprietary"
+
+# The job's own settings: it is the Cloud Run runner, its weights are in GCS, PyTorch stays on the
+# CPU. The detector backend (torch | onnx | onnx-int8 | openvino, worker/detectors/backends.py) and
+# the thread count are the job's configuration; torch is the default until the CPU benchmark on the
+# licensed adult clip (docs/runbooks/video-worker.md) picks another.
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PATH="/opt/venv/bin:$PATH" \
+    WORK_ROOT=/work \
+    VIDEO_RUNNER=cloudrun \
+    WEIGHTS_STORE=gcs \
+    ACADEMORIX_DETECTOR_DEVICE=cpu \
+    ACADEMORIX_DETECTOR_BACKEND=torch
+
+# ffmpeg decodes the video into temporary frames (Debian's GPL build, see the header).
+# tini is PID 1: it hands Cloud Run's SIGTERM to the worker, whose handler deletes the temporary video
+# and frames before the SIGKILL (worker/batch.py). Without an init, PID 1 ignores SIGTERM.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ffmpeg ca-certificates tini \
+ && rm -rf /var/lib/apt/lists/* \
+ && useradd --system --uid 10001 --home-dir /nonexistent --shell /usr/sbin/nologin worker \
+ && mkdir -p /work \
+ && chown worker /work \
+ && chmod 700 /work
+
+COPY --from=build /opt/venv /opt/venv
+
+USER 10001
+WORKDIR /work
+
+ENTRYPOINT ["/usr/bin/tini", "--", "academorix-video-batch"]

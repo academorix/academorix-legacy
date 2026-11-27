@@ -13,8 +13,19 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
   `video.highlights.runner` (reels and clips), `video.skills.runner` (skills clips), `video.trialDay.runner`
   (trial day analysis and clips); all global, `"fake"` everywhere. `"cloudrun"` (the CPU Cloud Run job in
   me-central1) is refused at selection unless the server reads `video.privacy.assessmentSigned` as on from
-  the store (`access.ts` `runnerChoice`), and refused while no Cloud Run job is wired. A trial day never
-  takes `"rfdetr"` or `"batch"`.
+  the store (`access.ts` `runnerChoice`), and refused while the environment has no Cloud Run job
+  (`cloudrun-config.ts`, map empty) or no allowance. Only matches run on it (`CloudRunJobRunner`,
+  `cloudrun-runner.ts`); highlights, skills and trial days keep their refusal. A trial day never takes
+  `"rfdetr"` or `"batch"`.
+- **The Doha CPU job** (`"cloudrun"`, ADR 0073): `cloudrun-client.ts` (Cloud Run Admin API v2, no SDK,
+  metadata-server token, executions of this environment's job in me-central1 only) runs one execution
+  per analysis with overrides: task count 1, the attempt timeout, and the same four values as a Batch
+  job (job id, academy's public id, callback URL, enrol token). It uses the same signed callback,
+  result loading, outputs sweep, open-job cap and allowance as the batch runner (`batch-runner.ts`);
+  `start` is accepted once per task attempt while Cloud Run reports the execution running. The poll
+  (`pollCloudRunTenant`) settles deadlines (cancel + `timeout`), failures and lost callbacks; deleting
+  or cancelling a match cancels its execution. Tests use `FakeCloudRunClient` via
+  `setCloudRunRuntimeForTests`.
 - **No outside provider.** `runner.ts`: `LocalFakeRunner` (the shared fixture result, the default
   everywhere); `LocalWorkerRunner` ("rfdetr") runs `workers/video-analysis` as a subprocess of
   `~/.cache/academorix/video-venv` with the weights under `~/.cache/academorix/video-models/` — local

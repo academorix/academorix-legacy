@@ -46,7 +46,7 @@ import {
   allowanceFor,
   videoAllowanceRegistered,
 } from "./allowance";
-import { deadlineFor, workerSpecOf } from "./batch-plan";
+import { deadlineFor, isRemoteRunner, REMOTE_RUNNERS, workerSpecOf } from "./batch-plan";
 import type { VideoJobRunner, VideoJobSpec } from "./runner";
 import type {
   VideoIdentitiesWire,
@@ -70,10 +70,13 @@ type Em = EntityManager;
 export const RAW_RETENTION_MS = 30 * 86_400_000;
 /** Sampled positions for Coach Studio moments: one a second (`video.studioMoment`). */
 export const VIDEO_MOMENT_STEP_MS = 1000;
-/** GPU jobs one academy may have queued or running at once (the batch runner's cost cap). */
+/** Remote jobs (GPU batch or Doha CPU) one academy may have queued or running at once: the cost cap. */
 export const MAX_OPEN_BATCH_JOBS = 2;
 const openBatchJobs = (em: Em) =>
-  em.count(VideoJobRow, { runner: "batch", status: { $in: ["queued", "running"] } });
+  em.count(VideoJobRow, {
+    runner: { $in: [...REMOTE_RUNNERS] },
+    status: { $in: ["queued", "running"] },
+  });
 const tooManyOpenJobs = () =>
   APIError.resourceExhausted(
     `This academy already has ${MAX_OPEN_BATCH_JOBS} analyses waiting for a GPU; try again when one finishes`,
@@ -292,8 +295,9 @@ export async function jobSpecFor(
 /**
  * Create the job and run it. The local fake answers at once; the local worker runs in the
  * background and hands its result back through the same `ingestResult` (or fails the job). The
- * runner was chosen before; the batch runner submits and its result arrives through the worker's
- * signed callback or the poll (batch-runner.ts). The GPU gate runs first: `ai.admitExternal` (the
+ * runner was chosen before; a remote runner (the GPU batch job, or the Doha CPU job on Cloud Run)
+ * submits and its result arrives through the worker's signed callback or the poll (batch-runner.ts,
+ * cloudrun-runner.ts). The gate runs first: `ai.admitExternal` (the
  * kill switch and the academy's AI switch with the current notice), then the Video Analytics
  * allowance is reserved (allowance.ts: the academy's cap, the plan's videos, packs). Refused,
  * nothing is created and the match keeps waiting with its stored video; a runner error or a failed
@@ -306,9 +310,10 @@ export async function startWorkflow(
   runner: VideoJobRunner,
 ): Promise<string> {
   await ai.admitExternal({ capability: "video.analysis" }, { authData: a });
-  const batch = runner.name === "batch";
-  if (batch) {
-    // Fail closed twice over (runnerFor checks too): GPU time is real money.
+  // A remote runner (GPU batch or the Doha CPU job) is queued, capped, metered and called back.
+  const remote = isRemoteRunner(runner.name);
+  if (remote) {
+    // Fail closed twice over (runnerFor checks too): compute time is real money.
     if (!videoAllowanceRegistered()) throw APIError.failedPrecondition(VIDEO_ALLOWANCE_MISSING);
     // A quick refusal before anything is reserved; the count that holds is the locked one below.
     if ((await inTenant(a.tenantID, openBatchJobs)) >= MAX_OPEN_BATCH_JOBS) throw tooManyOpenJobs();
@@ -321,8 +326,8 @@ export async function startWorkflow(
   const allowance = allowanceFor(runner.name);
   await allowance.reserve(a, jobId, allowanceMinutes(match.durationS));
   const job = await inTenant(a.tenantID, async (em) => {
-    if (batch) {
-      // Two starts at once can't both pass the cap: one academy's batch inserts are serialised.
+    if (remote) {
+      // Two starts at once can't both pass the cap: one academy's remote inserts are serialised.
       await em.execute("select pg_advisory_xact_lock(hashtext(?))", [
         `video-batch-open:${a.tenantID}`,
       ]);
@@ -334,15 +339,15 @@ export async function startWorkflow(
       tenantId: a.tenantID as never,
       matchId: m.id,
       stage: "frames",
-      // A batch job waits for a GPU until the worker's signed `start`.
-      status: batch ? "queued" : "running",
-      attempts: batch ? 0 : 1,
+      // A remote job waits for its machine until the worker's signed `start`.
+      status: remote ? "queued" : "running",
+      attempts: remote ? 0 : 1,
       runner: runner.name,
       gpuSeconds: 0,
       credits: 0,
       errorCode: null,
       createdAt: new Date(),
-      startedAt: batch ? null : new Date(),
+      startedAt: remote ? null : new Date(),
       finishedAt: null,
       externalId: null,
       startedBy: a.userID as never,
@@ -382,8 +387,8 @@ export async function startWorkflow(
       spec.videoPath = staged.path;
     }
     // A runner that answers later in-process (the local worker) settles or releases here; the
-    // batch runner's result comes through batch-runner.ts, which does the same.
-    outcome = await runner.run(batch ? { ...spec, tenantId: a.tenantID } : spec, {
+    // remote runners' results come through batch-runner.ts, which does the same.
+    outcome = await runner.run(remote ? { ...spec, tenantId: a.tenantID } : spec, {
       done: async (result) => {
         try {
           await ingestResult(a, job.id, result, fixture);
@@ -411,7 +416,7 @@ export async function startWorkflow(
       throw e;
     }
     await allowance.settle(a, job.id);
-  } else if (batch && spec) {
+  } else if (remote && spec) {
     // The worker gets this spec at its signed `start` (worker_spec): the sport's thresholds, the
     // calibration in metres, the squad's numbers; never an athlete id, a name or the academy.
     await recordSubmission(

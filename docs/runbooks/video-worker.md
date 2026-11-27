@@ -304,6 +304,80 @@ The real figure is measured by the first staging jobs: each result reports the G
 actually used (`video_jobs.gpu_seconds`). At the planning figure on demand, US$150 a month buys
 about 90 video hours.
 
+## The Doha CPU job (Cloud Run, me-central1; ADR 0073)
+
+ADR 0073 supersedes the GPU path above for children's footage: GCP me-central1 (Doha) has no GPU, so
+the analysis runs as a **CPU Cloud Run job in me-central1**. Children's footage never leaves Doha;
+no other region is proposed. Everything below is code and docs only: nothing is applied, no job
+exists, and every flag stays `"fake"`.
+
+**What exists in code (step 3, ACA-847 / ACA-2269):**
+
+| Piece | Where | State |
+| --- | --- | --- |
+| Runner `"cloudrun"` (match analysis) | `services/coaching/video-analysis/cloudrun-runner.ts`, `cloudrun-client.ts`, `cloudrun-config.ts` | Refused unless the server reads `video.privacy.assessmentSigned` as on, the environment has its job in `VIDEO_CLOUD_RUN_JOB_BY_ENV_NAME` (empty; validated to me-central1 at load), the callback secret and a GCP runtime identity, and the Video Analytics allowance is registered. Highlights, skills and trial days keep their refusal. |
+| Run / poll / cancel | Cloud Run Admin API v2 (`jobs.run` with overrides: task count 1, the attempt timeout, the job id, the academy's public id, the callback URL, the enrol token), execution read and cancel | The service's own runtime service account from the metadata server; no key. The `video-batch-poll` cron also settles lost callbacks, failures (`timeout` / `cancelled` / `worker_failed`) and deadlines for Cloud Run executions. |
+| Signed callback | `POST /video/worker/callback`, unchanged | `start` is accepted once per task attempt while Cloud Run reports the execution running (attempt = retries + 1); a pending execution answers 503 (the worker retries). |
+| CPU image | `workers/video-analysis/Dockerfile.cpu`, `requirements-cpu.txt` | No CUDA, no NVIDIA library (PyTorch CPU wheels); ffmpeg is Debian's **GPL** build (a hosted subprocess, never distributed); tini; weights from the Doha models bucket with the job's own service account (`WEIGHTS_STORE=gcs`), SHA-256 checked. |
+| Detector backends | `worker/detectors/backends.py` (`ACADEMORIX_DETECTOR_BACKEND`: `torch`, `onnx`, `onnx-int8`, `openvino`; `ACADEMORIX_CPU_THREADS`) | The artifact is exported at job start from the verified checkpoint into the job's temporary directory. INT8 = ONNX Runtime dynamic quantisation on MatMul / Gemm (no calibration frames; static INT8 was refused, see below). The image defaults to `torch` until the benchmark picks. |
+
+**Parity (measured on build box 1, 27 Nov 2026; `tests/test_export_parity.py`, synthetic frames, no
+footage):** Xeon Platinum 8488C, 8 threads, rfdetr 1.12.1, the generic COCO Small weights, 8
+synthetic scenes, 169 reference detections from PyTorch.
+
+| Backend | Matched (same class, IoU ≥ 0.7) | Largest score difference | Bar (`PARITY`) |
+| --- | --- | --- | --- |
+| `onnx` (fp32) | 169 / 169 | 0.0002 | 100 %, 0.01 |
+| `openvino` (bf16 hint) | 169 / 169 | 0.072 | 95 %, 0.12 |
+| `onnx-int8` (dynamic) | 165 / 169 (97.6 %) | 0.129 | 85 %, 0.2 |
+| static INT8 (rfdetr QDQ, synthetic calibration) | 1 / 33 | — | refused, not offered |
+
+Parity is not speed and not accuracy on real footage.
+
+**Speed (fps per stage, minutes per 60-minute match): UNMEASURED.** `measured-on-box: false`. The
+CTO ruling allows the CPU benchmark only on the licensed adult clip of ADR 0042, and that clip is on
+the owner's Mac only (`~/.cache/academorix/video-samples/`), not on the build box and not in the
+repo; no footage was downloaded. The numbers below stay empty until the owner step runs.
+
+| Backend | Prepare (s) | Decode fps | Detect fps | Track (s) | OCR (s) | Whole fps | Est. min / 60-min match |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `torch` (PyTorch CPU) | unmeasured | unmeasured | unmeasured | unmeasured | unmeasured | unmeasured | unmeasured |
+| `onnx` | unmeasured | unmeasured | unmeasured | unmeasured | unmeasured | unmeasured | unmeasured |
+| `onnx-int8` | unmeasured | unmeasured | unmeasured | unmeasured | unmeasured | unmeasured | unmeasured |
+| `openvino` (bf16) | unmeasured | unmeasured | unmeasured | unmeasured | unmeasured | unmeasured | unmeasured |
+
+The planning estimate stays ADR 0073's (about 1 to 2.8 hours per match on 8 vCPU, never measured).
+
+**Owner step: the CPU benchmark on the licensed adult clip (your Mac, ~10 minutes).** Once the
+branch `feat/vision-engine-phase2-2026-11-27` is on GitHub:
+
+```bash
+cd ~/Projects/figentra/products/academorix-legacy
+git fetch origin feat/vision-engine-phase2-2026-11-27
+git worktree add ../academorix-vision-bench origin/feat/vision-engine-phase2-2026-11-27   # once
+cd ../academorix-vision-bench/workers/video-analysis
+~/.cache/academorix/video-venv/bin/python -m pip install onnx==1.23.2 onnxruntime==1.32.0 openvino==2026.4.1
+~/.cache/academorix/video-venv/bin/python -m worker.evaluation.cpu_bench \
+  --video ~/.cache/academorix/video-samples/sample-adult-football-17s.webm \
+  --licence ~/.cache/academorix/video-samples/LICENCE.txt \
+  --weights ~/.cache/academorix/video-models/rfdetr-small-coco/rf-detr-small.pth \
+  --licensed-adult-clip --threads 8 --out ~/.cache/academorix/video-samples/cpu-bench.json
+```
+
+It runs the whole pipeline once per backend on the CPU only (PyTorch pinned to the CPU, 8 threads =
+a Cloud Run job's vCPUs) and writes numbers only (`cpu-bench.json`: stage seconds, frames a second,
+estimated minutes per 60-minute match, CPU model). Send the file to the lane; the table above is
+filled from it, marked as measured on an Apple CPU (Cloud Run's CPU is x86 and can't be chosen).
+For x86 numbers instead, copy the clip and its `LICENCE.txt` into the build box worktree's
+gitignored `workers/video-analysis/.bench/samples/` and ask the lane to run the same command there.
+
+**Not built or applied yet (later steps, owner or CI):** the Artifact Registry repository and the
+Cloud Run job in me-central1 (Terraform in `infra/gcp-app`), the job's own service account and the
+`run.jobs.runWithOverrides` / execution read and cancel grant for the Encore service account on that
+job only, the models bucket in me-central1 with the weights uploaded, the CI workflow that builds and
+pushes `Dockerfile.cpu`, the PaddleOCR recogniser in the cloud job (the GPU image lacks it too), the
+cost per job at CPU prices and the operator view's label for `"cloudrun"` (ACA-907).
+
 ## For the DPIA
 
 Facts for `docs/policies/dpia-video-analysis.md` (the privacy assessment is edited by its own

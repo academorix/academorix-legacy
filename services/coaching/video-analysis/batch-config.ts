@@ -102,5 +102,13 @@ export function batchRuntime(): BatchRuntime | null {
 /** The callback secret alone (the worker endpoint verifies with it even if Batch is unreachable). */
 export function workerSecret(): string | null {
   if (override !== undefined) return override?.secret ?? null;
+  return readCallbackSecret();
+}
+
+/**
+ * The callback secret as configured (no test override): the Doha Cloud Run job (cloudrun-config.ts)
+ * signs with the same per-job keys, derived from this one secret.
+ */
+export function readCallbackSecret(): string | null {
   return readAppSecret(callbackSecret) ?? null;
 }

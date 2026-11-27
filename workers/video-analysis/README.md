@@ -194,6 +194,29 @@ GPU image dependencies (`requirements-gpu.txt`, pinned): torch / torchvision (BS
 paddleocr / paddlepaddle (Apache-2.0), numpy (BSD-3-Clause), pydantic (MIT), boto3 (Apache-2.0,
 weights download only).
 
+## Doha CPU job (Cloud Run in me-central1, ADR 0073)
+
+The same entrypoint (`academorix-video-batch`) runs as the CPU Cloud Run job in GCP me-central1,
+where children's footage stays (no GPU there). `VIDEO_RUNNER=cloudrun` and `WEIGHTS_STORE=gcs`
+(baked into `Dockerfile.cpu`): the weights come from the Doha models bucket with the job's own
+service account (metadata server, no key), SHA-256 checked; the signed protocol is unchanged and the
+result says `"runner": "cloudrun"`. `Dockerfile.cpu` has no CUDA and no NVIDIA library (PyTorch CPU
+wheels, `requirements-cpu.txt`); ffmpeg is Debian's GPL build, run as a subprocess and never
+distributed.
+
+The detector runs on one of four CPU backends (`worker/detectors/backends.py`,
+`ACADEMORIX_DETECTOR_BACKEND`): `torch` (default), `onnx`, `onnx-int8` (ONNX Runtime dynamic INT8 on
+MatMul / Gemm, no calibration frames) or `openvino` (bf16 on AMX). An exported backend is built at
+job start from the verified checkpoint into the job's temporary directory. `ACADEMORIX_CPU_THREADS`
+sets the threads; `ACADEMORIX_DETECTOR_DEVICE=cpu` keeps PyTorch on the CPU.
+
+- `tests/test_export_parity.py` (opt-in: the generic weights and `requirements-cpu.txt` installed)
+  checks every backend against PyTorch on synthetic frames; the bars and the first measurement are
+  in `backends.py` `PARITY` and the runbook.
+- `worker/evaluation/cpu_bench.py` measures each backend's stages on the CPU, on the licensed adult
+  clip of ADR 0042 only (it refuses anything else and never downloads a video). Owner command and
+  the results table: `docs/runbooks/video-worker.md` "The Doha CPU job".
+
 ## GPU seconds per video hour (ACA-874, analysis machine only)
 
 `worker/evaluation/gpu_cost.py` measures what one real job costs on the GPU: `run` times the whole

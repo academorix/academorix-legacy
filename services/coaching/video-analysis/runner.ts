@@ -12,9 +12,11 @@ import { warn } from "encore.dev/log";
 import { VIDEO_ALLOWANCE_MISSING, videoAllowanceRegistered } from "./allowance";
 import { BATCH_UNAVAILABLE, batchRuntime } from "./batch-config";
 import { BatchRunner } from "./batch-runner";
-import { cloudRunRefusal, trialDayRefusal } from "./runner-choice";
+import { cloudRunRuntime } from "./cloudrun-config";
+import { CloudRunJobRunner } from "./cloudrun-runner";
+import { CLOUDRUN, cloudRunRefusal, trialDayRefusal } from "./runner-choice";
 
-export { BatchRunner };
+export { BatchRunner, CloudRunJobRunner };
 
 /*
  * The video job runner seam (ADR 0041 rule 1): GPU work runs outside Encore. The service hands a
@@ -38,11 +40,16 @@ export { BatchRunner };
  *   (batch-config.ts) AND a Video Analytics allowance is registered (allowance.ts, fail closed);
  *   otherwise "batch" is refused before a job is created.
  *
+ * - `CloudRunJobRunner` ("cloudrun", cloudrun-runner.ts, ADR 0073): the CPU Cloud Run job in GCP
+ *   me-central1 (Doha), where children's footage stays. Same signed worker protocol as the batch
+ *   runner. Matches only for now (highlights, skills and trial days keep their own refusal).
+ *   Available only when the server read `video.privacy.assessmentSigned` as on, this environment
+ *   has its Cloud Run job, the callback secret and a GCP runtime identity (cloudrun-config.ts),
+ *   AND a Video Analytics allowance is registered; otherwise refused before a job is created.
+ *
  * `video.analysis.runner` (a global text flag, "fake" everywhere) picks a match's runner; a trial
  * day has its own flag, `video.trialDay.runner` (fake | cloudrun; runner-choice.ts). Switching an
- * environment to "batch" is an operator step (docs/runbooks/video-worker.md). "cloudrun" (the CPU
- * Cloud Run job in me-central1, ADR 0073) is refused here unless the server read
- * `video.privacy.assessmentSigned` as on, and refused while no Cloud Run job is wired.
+ * environment to "batch" or "cloudrun" is an operator step (docs/runbooks/video-worker.md).
  */
 
 export const RUNNER_NOT_CONFIGURED = "not configured until the video DPIA is signed";
@@ -92,7 +99,7 @@ export interface VideoJobSpec {
   ourSide?: "home" | "away";
   /** Sampled positions per track and the ball (only while `video.studioMoment` is on). */
   paths?: { stepMs: number } | null;
-  /** The batch runner only: the job's academy (signs the worker's calls; never sent to it). */
+  /** The remote runners only (batch, cloudrun): the job's academy (signs the worker's calls). */
   tenantId?: string;
   /** The local runner only: the staged file (set by the runner, deleted when the job ends). */
   videoPath?: string;
@@ -111,7 +118,7 @@ export interface RunHooks {
 }
 
 export interface VideoJobRunner {
-  readonly name: "fake" | "rfdetr" | "batch";
+  readonly name: "fake" | "rfdetr" | "batch" | "cloudrun";
   /** The runner reads the raw video from a local file (the files service stages it). */
   readonly needsLocalVideo: boolean;
   run(spec: VideoJobSpec, hooks: RunHooks): Promise<RunOutcome>;
@@ -214,10 +221,11 @@ export function localWorkerAllowed(env = appMeta().environment): boolean {
 /**
  * The runner for the flag's value: "fake"; "rfdetr" on a developer machine that has the venv and
  * the weights; "batch" where the environment has everything the batch runner needs (else refused);
- * "cloudrun" only with a signed video privacy assessment (`assessmentSigned`, read by the server:
- * access.ts `runnerChoice`) and a wired Cloud Run job (none yet, so refused). A trial day
- * (`kind: "trialDay"`) takes only "fake" or "cloudrun". Anything else is refused. Either way no
- * job is created.
+ * "cloudrun" for a match only with a signed video privacy assessment (`assessmentSigned`, read by
+ * the server: access.ts `runnerChoice`), this environment's Cloud Run job (cloudrun-config.ts) and
+ * a registered allowance. A trial day (`kind: "trialDay"`) takes only "fake" or "cloudrun", and
+ * its "cloudrun" stays refused until trial days are wired to the job. Anything else is refused.
+ * Either way no job is created.
  */
 export function runnerFor(
   value: string,
@@ -233,12 +241,18 @@ export function runnerFor(
   const kind = opts.kind ?? "match";
   const notTrial = kind === "trialDay" ? trialDayRefusal(v) : null;
   if (notTrial) throw APIError.failedPrecondition(notTrial);
-  const cloud = cloudRunRefusal({
-    kind,
-    value: v,
-    assessmentSigned: opts.assessmentSigned ?? false,
-  });
+  // Only a match runs on the Cloud Run job so far; the runtime is read only when it is asked for.
+  const cloudRt = v === CLOUDRUN && kind === "match" ? cloudRunRuntime() : null;
+  const cloud = cloudRunRefusal(
+    { kind, value: v, assessmentSigned: opts.assessmentSigned ?? false },
+    cloudRt !== null,
+  );
   if (cloud) throw APIError.failedPrecondition(cloud);
+  if (cloudRt) {
+    // CPU time in Doha costs money too: no allowance wired, no job (allowance.ts, fail closed).
+    if (!videoAllowanceRegistered()) throw APIError.failedPrecondition(VIDEO_ALLOWANCE_MISSING);
+    return new CloudRunJobRunner(cloudRt);
+  }
   if (v === "fake") return new LocalFakeRunner();
   if (v === "rfdetr") {
     const files = opts.files ?? LOCAL_WORKER;

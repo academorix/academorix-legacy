@@ -26,6 +26,7 @@ import {
 } from "./access";
 import { allowanceFor } from "./allowance";
 import { recordAudit } from "./audit-publish";
+import { REMOTE_RUNNERS } from "./batch-plan";
 import { cancelOpenBatchJobs, purgeMatchJobOutputs } from "./batch-runner";
 import { idempotencyStore } from "./cache";
 import { signedUploadStart } from "./upload-parts";
@@ -351,13 +352,14 @@ export const cancelMatchAnalysis = api(
         if (m.status !== "processing")
           throw APIError.failedPrecondition("Only an analysis that is running can be cancelled");
         await cancelOpenBatchJobs(a.tenantID, m.id);
-        // Runs that are not on Batch (the local runners) have no process to end: give their videos
-        // back (the fake is never metered) and close them here.
+        // Runs that are not remote (the local runners) have no process to end: give their videos
+        // back (the fake is never metered) and close them here. Batch and Cloud Run jobs were
+        // stopped and released just above.
         const local = await withTenant(await getOrm(), a, (em) =>
           em.find(VideoJobRow, {
             matchId: m.id as never,
             status: { $in: ["queued", "running"] },
-            runner: { $ne: "batch" },
+            runner: { $nin: [...REMOTE_RUNNERS] },
           }),
         );
         for (const j of local)
@@ -584,7 +586,8 @@ export const deleteVideoMatch = api(
       const a = await caller();
       const { m } = await coachedMatch(a, req.id);
       return once(a, "deleteVideoMatch", req.idempotencyKey, async () => {
-        // A job still out on AWS Batch is stopped and its videos given back (batch-runner.ts).
+        // A job still out on AWS Batch or the Doha Cloud Run job is stopped and its videos given
+        // back (batch-runner.ts).
         await cancelOpenBatchJobs(a.tenantID, m.id);
         // Job outputs have no files row and the job rows go with the match: remove them first.
         await purgeMatchJobOutputs(a.tenantID, m.id);

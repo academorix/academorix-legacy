@@ -120,7 +120,8 @@ class Pitch(_Strict):
 
 class VideoResultV1(_Strict):
     schema_version: Literal[1] = Field(alias="schemaVersion")
-    runner: Literal["fake", "rfdetr", "batch"]
+    # "cloudrun": the CPU Cloud Run job in GCP me-central1 (ADR 0073); "batch" is the superseded GPU path.
+    runner: Literal["fake", "rfdetr", "batch", "cloudrun"]
     model: Model
     duration_s: int = Field(alias="durationS", ge=1, le=4 * 3600)
     fps: float = Field(ge=1, le=60)

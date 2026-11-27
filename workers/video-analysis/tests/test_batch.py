@@ -301,3 +301,151 @@ def test_the_image_runs_under_an_init_that_forwards_sigterm():
     dockerfile = open(os.path.join(here, "Dockerfile"), encoding="utf-8").read()
     assert 'ENTRYPOINT ["/usr/bin/tini", "--", "academorix-video-batch"]' in dockerfile
     assert " tini " in dockerfile.split("AS runtime", 1)[1].split("COPY --from=build", 1)[0]
+
+
+# --- the Doha CPU job (Cloud Run in me-central1, ADR 0073) -----------------------------------------
+
+CLOUDRUN_ENV = {
+    "VIDEO_JOB_ID": "vjb_1",
+    "VIDEO_TENANT_ID": "ten_1",
+    "VIDEO_CALLBACK_URL": "https://api.test/cb",
+    "VIDEO_ENROL_TOKEN": ENROL,
+    "WEIGHTS_BUCKET": "academorix-video-models-prod",
+    "WEIGHTS_KEY": "models/rfdetr-small-coco/rf-detr-small.pth",
+    "WEIGHTS_SHA256": WEIGHTS_SHA,
+    "VIDEO_RUNNER": "cloudrun",
+    "WEIGHTS_STORE": "gcs",
+}
+
+
+def test_settings_for_the_cloud_run_job():
+    s = batch.Settings.from_env(CLOUDRUN_ENV)
+    assert s.runner == "cloudrun" and s.weights_store == "gcs"
+    # The AWS Batch defaults are unchanged.
+    old = batch.Settings.from_env({k: v for k, v in CLOUDRUN_ENV.items() if k not in ("VIDEO_RUNNER", "WEIGHTS_STORE")})
+    assert old.runner == "batch" and old.weights_store == "s3"
+    assert batch.io_for(s).fetch_weights is batch.gcs_fetch_weights
+    assert batch.io_for(old).fetch_weights is batch.default_fetch_weights
+
+
+def test_a_cloud_run_job_never_reads_weights_outside_gcs():
+    with pytest.raises(SystemExit, match="WEIGHTS_STORE=gcs"):
+        batch.Settings.from_env({**CLOUDRUN_ENV, "WEIGHTS_STORE": "s3"})
+    with pytest.raises(SystemExit, match="VIDEO_RUNNER"):
+        batch.Settings.from_env({**CLOUDRUN_ENV, "VIDEO_RUNNER": "lambda"})
+    with pytest.raises(SystemExit, match="WEIGHTS_STORE"):
+        batch.Settings.from_env({**CLOUDRUN_ENV, "WEIGHTS_STORE": "ftp"})
+    with pytest.raises(SystemExit, match="not a GCS bucket"):
+        batch.Settings.from_env({**CLOUDRUN_ENV, "WEIGHTS_BUCKET": "Bad_Bucket/../x"})
+
+
+def test_an_unknown_detector_backend_stops_the_job_before_any_call():
+    with pytest.raises(SystemExit, match="detector backend"):
+        batch.Settings.from_env({**CLOUDRUN_ENV, "ACADEMORIX_DETECTOR_BACKEND": "tensorrt"})
+    with pytest.raises(SystemExit, match="ACADEMORIX_CPU_THREADS"):
+        batch.Settings.from_env({**CLOUDRUN_ENV, "ACADEMORIX_CPU_THREADS": "0"})
+    ok = batch.Settings.from_env({**CLOUDRUN_ENV, "ACADEMORIX_DETECTOR_BACKEND": "openvino"})
+    assert ok.runner == "cloudrun"
+
+
+def test_the_cloud_run_result_names_its_runner(tmp_path):
+    svc = FakeService()
+    assert batch.run(settings(tmp_path, runner="cloudrun", weights_store="gcs"), make_io(svc)) == 0
+    result = json.loads(svc.uploaded["https://s3.test/put/result"])
+    assert result["runner"] == "cloudrun" and result["gpuSeconds"] == 42
+    assert os.listdir(tmp_path) == []
+
+
+def test_the_analysis_gets_the_backend_and_thread_settings(monkeypatch, tmp_path):
+    seen = {}
+
+    class P:
+        def wait(self):
+            return 0
+
+    def popen(cmd, env, stdout):
+        seen.update(env)
+        return P()
+
+    monkeypatch.setattr(batch.subprocess, "Popen", popen)
+    monkeypatch.setenv("ACADEMORIX_DETECTOR_BACKEND", "onnx")
+    monkeypatch.setenv("ACADEMORIX_CPU_THREADS", "8")
+    monkeypatch.setenv("SOMETHING_ELSE", "not passed")
+    assert batch.default_analyse("job.json", "out.json", "w.bin") == 0
+    assert seen["ACADEMORIX_DETECTOR_BACKEND"] == "onnx" and seen["ACADEMORIX_CPU_THREADS"] == "8"
+    assert "SOMETHING_ELSE" not in seen
+
+
+class FakeHttp:
+    """The metadata server and the GCS JSON API, recorded."""
+
+    def __init__(self, token="fake-access-token", body=b"weights-bytes"):
+        self.token, self.body, self.calls = token, body, []
+
+    def __call__(self, method, url, body, headers, timeout):
+        import io
+
+        self.calls.append((method, url, dict(headers)))
+        payload = json.dumps({"access_token": self.token}).encode() if "metadata" in url else self.body
+
+        class R(io.BytesIO):
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                self.close()
+
+        return R(payload)
+
+
+def test_gcs_weights_come_from_the_metadata_identity(tmp_path):
+    http = FakeHttp()
+    dest = tmp_path / "w.bin"
+    batch.gcs_fetch_weights("academorix-video-models-prod", "models/rfdetr-small-coco/rf-detr-small.pth", str(dest), http=http)
+    assert dest.read_bytes() == b"weights-bytes"
+    (m1, u1, h1), (m2, u2, h2) = http.calls
+    assert u1 == batch.METADATA_TOKEN and h1 == {"Metadata-Flavor": "Google"}
+    # The object name is one path segment (slashes escaped); the token goes in the header only.
+    assert u2 == (
+        "https://storage.googleapis.com/storage/v1/b/academorix-video-models-prod/o/"
+        "models%2Frfdetr-small-coco%2Frf-detr-small.pth?alt=media"
+    )
+    assert h2 == {"Authorization": "Bearer fake-access-token"} and "fake-access-token" not in u2
+
+
+def test_gcs_weights_refuse_a_bad_location_or_no_token(tmp_path):
+    with pytest.raises(ValueError):
+        batch.gcs_fetch_weights("x", "k", str(tmp_path / "w"), http=FakeHttp())
+    with pytest.raises(ValueError):
+        batch.gcs_fetch_weights("academorix-video-models-prod", "/etc/passwd", str(tmp_path / "w"), http=FakeHttp())
+    with pytest.raises(ValueError, match="token"):
+        batch.gcs_fetch_weights("academorix-video-models-prod", "k", str(tmp_path / "w"), http=FakeHttp(token=""))
+
+
+def test_a_gcs_failure_is_weights_unavailable(tmp_path):
+    svc = FakeService()
+    io = make_io(svc)
+
+    def broken(bucket, key, dest):
+        raise ValueError("no access token")
+
+    io.fetch_weights = broken
+    assert batch.run(settings(tmp_path, runner="cloudrun", weights_store="gcs"), io) == 4
+    assert svc.calls[-1]["errorCode"] == "weights_unavailable"
+
+
+def test_the_cpu_image_runs_under_an_init_without_cuda():
+    here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    dockerfile = open(os.path.join(here, "Dockerfile.cpu"), encoding="utf-8").read()
+    assert 'ENTRYPOINT ["/usr/bin/tini", "--", "academorix-video-batch"]' in dockerfile
+    runtime = dockerfile.split("AS runtime", 1)[1]
+    assert " tini " in runtime.split("COPY --from=build", 1)[0]
+    # No NVIDIA base, no CUDA wheel: CPU wheels only, and the job's own settings are baked in.
+    froms = [line for line in dockerfile.splitlines() if line.startswith("FROM ")]
+    assert froms and not any("nvidia" in line or "cuda" in line for line in froms)
+    assert "download.pytorch.org/whl/cpu" in dockerfile
+    assert "VIDEO_RUNNER=cloudrun" in runtime and "WEIGHTS_STORE=gcs" in runtime
+    reqs = open(os.path.join(here, "requirements-cpu.txt"), encoding="utf-8").read()
+    pins = [line.split("==")[0] for line in reqs.splitlines() if line and not line.startswith("#")]
+    assert "torch==2.15.0+cpu" in reqs and "onnxruntime" in pins
+    assert not any("gpu" in p or "cuda" in p or p.startswith("nvidia") for p in pins)

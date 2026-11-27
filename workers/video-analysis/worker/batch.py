@@ -1,7 +1,14 @@
-"""AWS Batch entrypoint for one video analysis job (ADR 0045).
+"""Entrypoint for one video analysis job: the Doha CPU Cloud Run job (ADR 0073) or AWS Batch (ADR 0045).
 
     academorix-video-batch            # run the job named by the environment
     academorix-video-batch --self-check [--gpu]
+
+The same signed protocol serves both runners. ``VIDEO_RUNNER`` names which one started the
+container: ``cloudrun`` (the CPU job in GCP me-central1, image ``Dockerfile.cpu``; the service runs
+the job with per-execution overrides and Cloud Run's own execution view decides the attempt) or
+``batch`` (the superseded GPU path, image ``Dockerfile``). ``WEIGHTS_STORE`` says where the weights
+are: ``gcs`` (the Doha models bucket, read with the job's own service account from the metadata
+server; no key) or ``s3`` (the GPU region's bucket). A Cloud Run job reads its weights from GCS only.
 
 The container gets no bucket credentials and no academy data in its environment. It knows only its
 job id, its academy's public id, the Encore callback URL and the job's enrol token (derived by the
@@ -38,6 +45,7 @@ import hmac
 import json
 import math
 import os
+import re
 import secrets
 import shutil
 import signal
@@ -46,10 +54,12 @@ import sys
 import tempfile
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
 from typing import Any, Callable, Optional
 
+from .detectors.backends import BACKEND_ENV, THREADS_ENV, BackendRefused, configured_backend, cpu_threads
 from .detectors.weights import (
     DEFAULT_WEIGHTS_KEY,
     WEIGHTS_KEY_ENV,
@@ -60,6 +70,11 @@ from .detectors.weights import (
 
 CHUNK = 1024 * 1024
 MAX_GPU_SECONDS = 86_400
+RUNNERS = ("batch", "cloudrun")
+WEIGHTS_STORES = ("s3", "gcs")
+#: A GCS bucket name (lowercase letters, digits, dashes, underscores, dots; 3-63 characters).
+GCS_BUCKET = re.compile(r"[a-z0-9][a-z0-9._-]{1,61}[a-z0-9]")
+METADATA_TOKEN = "http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token"
 #: Error codes the service accepts (anything else is reported as worker_failed).
 ERROR_CODES = (
     "weights_unavailable",
@@ -94,6 +109,9 @@ class Settings:
     # The detector weights' register key (``detectors/weights.py``): the generic COCO weights unless
     # ``ACADEMORIX_DETECTOR_WEIGHTS`` names another shipped record (ADR 0073).
     detector_weights: str = DEFAULT_WEIGHTS_KEY
+    # Which runner started this container, and where its weights are (module docstring).
+    runner: str = "batch"
+    weights_store: str = "s3"
 
     @staticmethod
     def from_env(env: dict[str, str]) -> "Settings":
@@ -116,6 +134,23 @@ class Settings:
             rec = weights_record(env.get(WEIGHTS_KEY_ENV))
         except (UnknownWeights, WeightsNotShipped) as e:
             raise SystemExit(str(e)) from None
+        runner = env.get("VIDEO_RUNNER", "batch")
+        if runner not in RUNNERS:
+            raise SystemExit(f"VIDEO_RUNNER must be one of {', '.join(RUNNERS)}")
+        store = env.get("WEIGHTS_STORE", "s3")
+        if store not in WEIGHTS_STORES:
+            raise SystemExit(f"WEIGHTS_STORE must be one of {', '.join(WEIGHTS_STORES)}")
+        # The Doha job never reaches outside GCP for its weights.
+        if runner == "cloudrun" and store != "gcs":
+            raise SystemExit("a Cloud Run job reads its weights from GCS (WEIGHTS_STORE=gcs)")
+        if store == "gcs" and not GCS_BUCKET.fullmatch(env["WEIGHTS_BUCKET"]):
+            raise SystemExit("WEIGHTS_BUCKET is not a GCS bucket name")
+        # An unknown detector backend stops the job here, before the service is called.
+        try:
+            configured_backend(env)
+            cpu_threads(env)
+        except BackendRefused as e:
+            raise SystemExit(str(e)) from None
         return Settings(
             job_id=env["VIDEO_JOB_ID"],
             tenant_id=env["VIDEO_TENANT_ID"],
@@ -127,6 +162,8 @@ class Settings:
             detector=env.get("WORKER_DETECTOR", "rf-detr"),
             work_root=env.get("WORK_ROOT") or None,
             detector_weights=rec.key,
+            runner=runner,
+            weights_store=store,
         )
 
 
@@ -191,6 +228,26 @@ def default_fetch_weights(bucket: str, key: str, dest: str) -> None:
     boto3.client("s3").download_file(bucket, key, dest)
 
 
+def gcs_fetch_weights(bucket: str, key: str, dest: str, http=_http) -> None:
+    """Download the weights from the Doha models bucket as the job's own service account.
+
+    The access token comes from the metadata server (no key file, never logged or written); the
+    object is streamed through the GCS JSON API. Any failure is one code (``weights_unavailable``)."""
+    if not GCS_BUCKET.fullmatch(bucket) or not key or key.startswith("/"):
+        raise ValueError("bad weights location")
+    with http("GET", METADATA_TOKEN, None, {"Metadata-Flavor": "Google"}, 10) as r:
+        token = json.loads(r.read().decode()).get("access_token")
+    if not isinstance(token, str) or not token:
+        raise ValueError("no access token")
+    url = (
+        f"https://storage.googleapis.com/storage/v1/b/{bucket}/o/"
+        f"{urllib.parse.quote(key, safe='')}?alt=media"
+    )
+    with http("GET", url, None, {"Authorization": f"Bearer {token}"}, 300) as r, open(dest, "wb") as fh:
+        for chunk in iter(lambda: r.read(CHUNK), b""):
+            fh.write(chunk)
+
+
 #: Analysis processes still running (the SIGTERM handler stops them before the cleanup).
 _children: set[subprocess.Popen] = set()
 
@@ -231,7 +288,7 @@ def default_analyse(job_path: str, out_path: str, weights_path: str) -> int:
         "ACADEMORIX_RFDETR_WEIGHTS": weights_path,
         "PYTHONDONTWRITEBYTECODE": "1",
     }
-    for k in ("CUDA_VISIBLE_DEVICES", "NVIDIA_VISIBLE_DEVICES", "TMPDIR", WEIGHTS_KEY_ENV):
+    for k in ("CUDA_VISIBLE_DEVICES", "NVIDIA_VISIBLE_DEVICES", "TMPDIR", WEIGHTS_KEY_ENV, BACKEND_ENV, THREADS_ENV):
         if os.environ.get(k):
             env[k] = os.environ[k]
     # The worker's stdout carries nothing; its stderr may name a stage, never content.
@@ -370,7 +427,7 @@ def run(s: Settings, io: IO) -> int:
             raise JobError("result_invalid") from None
         # What the GPU actually did, measured here (the worker's own figure is a planning estimate).
         result["gpuSeconds"] = gpu_seconds
-        result["runner"] = "batch"
+        result["runner"] = s.runner
         with open(out_path, "w", encoding="utf-8") as fh:
             json.dump(result, fh, separators=(",", ":"))
         io.log("video-batch: upload")
@@ -423,14 +480,20 @@ def self_check(gpu: bool) -> int:
 
 
 def cli(argv: Optional[list[str]] = None) -> int:
-    ap = argparse.ArgumentParser(description="Academorix video analysis: one AWS Batch job")
+    ap = argparse.ArgumentParser(description="Academorix video analysis: one Cloud Run or AWS Batch job")
     ap.add_argument("--self-check", action="store_true", help="health check, then exit")
     ap.add_argument("--gpu", action="store_true", help="with --self-check: require a CUDA device")
     args = ap.parse_args(argv)
     if args.self_check:
         return self_check(args.gpu)
     install_stop_handlers()
-    return run(Settings.from_env(dict(os.environ)), IO())
+    s = Settings.from_env(dict(os.environ))
+    return run(s, io_for(s))
+
+
+def io_for(s: Settings) -> IO:
+    """The real IO for this job: the weights come from the store its settings name."""
+    return IO(fetch_weights=gcs_fetch_weights if s.weights_store == "gcs" else default_fetch_weights)
 
 
 if __name__ == "__main__":

@@ -11,7 +11,8 @@ everywhere; `"rfdetr"` runs the real worker (RF-DETR + ByteTrack + PaddleOCR) as
 developer machine only (refused on any cloud), until the owner signs the video DPIA and ADR 0042.
 Highlights, skills and trial days have their own runner flags (`video.highlights.runner`,
 `video.skills.runner`, `video.trialDay.runner`, `"fake"` everywhere; ADR 0073); `"cloudrun"` is
-refused on every kind until the video privacy assessment is signed.
+refused on every kind until the video privacy assessment is signed, and after that runs matches only,
+on the environment's CPU Cloud Run job in me-central1 (`cloudrun-runner.ts`; none is wired yet).
 Venue calibration (`video.analysis.calibration`), player stats (`video.analysis.playerStats`) and
 Coach Studio moments (`video.studioMoment`) have their own flags, on in staging, off in production until a real runner exists. The assistant's
 "Ask about this match" reads the event list here behind `ai.video.ask`.

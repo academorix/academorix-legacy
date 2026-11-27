@@ -26961,6 +26961,7 @@
   "setting.option.videoTeamAccess.owner_admin_logged": "Propietarios y administradores, cada visualización anotada",
   "setting.option.videoTeamAccess.coaches_and_families_only": "Solo entrenadores y familias",
   "settingGroup.skills": "Retos de habilidades",
+  "settingGroup.video": "Vídeo de partidos",
   "console.skills.title": "Retos de habilidades",
   "console.skills.link": "Retos de habilidades",
   "console.skills.description": "Propón un reto, las familias lo graban con su teléfono y el recuento o el tiempo pasa al progreso y a la clasificación del equipo.",

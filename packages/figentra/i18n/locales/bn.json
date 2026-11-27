@@ -23325,6 +23325,7 @@
   "setting.skills.clips.retentionDays": "স্কিলস ক্লিপ রাখুন",
   "setting.skills.clips.retentionDays.description": "রেকর্ড করা স্কিলস ক্লিপ গণনার পর যত দিন রাখা হয়, সর্বোচ্চ 30। ফলাফল খেলোয়াড়ের অগ্রগতিতে থেকে যায়।",
   "settingGroup.skills": "স্কিলস চ্যালেঞ্জ",
+  "settingGroup.video": "ম্যাচ ভিডিও",
   "console.skills.title": "স্কিলস চ্যালেঞ্জ",
   "console.skills.link": "স্কিলস চ্যালেঞ্জ",
   "console.skills.description": "একটি চ্যালেঞ্জ ঠিক করুন, পরিবারগুলো ফোনে সেটি ফিল্ম করে, এবং গণনা বা সময় অগ্রগতি ও দলের লিডারবোর্ডে যায়।",

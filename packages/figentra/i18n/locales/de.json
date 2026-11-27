@@ -23325,6 +23325,7 @@
   "setting.skills.clips.retentionDays": "Skill-Clips aufbewahren für",
   "setting.skills.clips.retentionDays.description": "Tage, die ein aufgenommener Skill-Clip nach der Auswertung aufbewahrt wird, höchstens 30. Das Ergebnis bleibt im Fortschritt der Spieler:in.",
   "settingGroup.skills": "Skill-Challenges",
+  "settingGroup.video": "Spielvideos",
   "console.skills.title": "Skill-Challenges",
   "console.skills.link": "Skill-Challenges",
   "console.skills.description": "Stellen Sie eine Challenge, Familien filmen sie mit dem Handy, und die Anzahl oder Zeit geht in den Fortschritt und die Team-Rangliste ein.",

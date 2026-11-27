@@ -1,10 +1,10 @@
 import type { VideoRun, VideoRunsAcademy, VideoRunsMonth } from "@academorix/api";
 import { useVideoOperatorRuns } from "@academorix/api/react";
-import { Button, Chip } from "@heroui/react";
+import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
+import { Button, Chip, Link } from "@heroui/react";
 import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
 import { KPI } from "@heroui-pro/react/kpi";
 import { useState } from "react";
-import { Link } from "react-router";
 
 import { matchesAcademy } from "@/lib/filter";
 import { useI18n } from "@/lib/i18n";
@@ -41,6 +41,13 @@ const statusWord = (r: VideoRun) =>
     : r.status === "failed" && r.errorCode === "cancelled"
       ? "cancelled"
       : r.status;
+
+/** Which machine ran it, as words (a closed set, so every runner has its catalogue key). */
+const RUNNER_KEY: Record<VideoRun["runner"], AcademorixMessageKey> = {
+  batch: "ops.video.runs.runner.batch",
+  fake: "ops.video.runs.runner.fake",
+  rfdetr: "ops.video.runs.runner.rfdetr",
+};
 
 /** The newest runs as a CSV file in this browser (counts and an estimate; nothing from a video). */
 function exportRuns(runs: Parameters<typeof videoRunsCsv>[0]) {
@@ -154,7 +161,7 @@ function RunsBody({
       header: t("ops.video.runs.col.academy"),
       isRowHeader: true,
       cell: (r) => (
-        <Link className="font-medium text-link hover:underline" to={`/tenants/${r.tenantId}`}>
+        <Link className="font-medium" href={`/tenants/${r.tenantId}`}>
           {r.name || r.tenantId}
         </Link>
       ),
@@ -210,7 +217,7 @@ function RunsBody({
       header: t("ops.video.runs.col.academy"),
       isRowHeader: true,
       cell: (r) => (
-        <Link className="font-medium text-link hover:underline" to={`/tenants/${r.tenantId}`}>
+        <Link className="font-medium" href={`/tenants/${r.tenantId}`}>
           {r.name || r.tenantId}
         </Link>
       ),
@@ -223,7 +230,7 @@ function RunsBody({
     {
       id: "runner",
       header: t("ops.video.runs.col.runner"),
-      cell: (r) => t(`ops.video.runs.runner.${r.runner}`),
+      cell: (r: VideoRun) => t(RUNNER_KEY[r.runner]),
     },
     {
       id: "status",

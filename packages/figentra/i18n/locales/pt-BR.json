@@ -25264,6 +25264,7 @@
   "setting.option.videoTeamAccess.owner_admin_logged": "Proprietários e administradores, cada visualização registrada",
   "setting.option.videoTeamAccess.coaches_and_families_only": "Somente treinadores e famílias",
   "settingGroup.skills": "Desafios de habilidades",
+  "settingGroup.video": "Vídeo das partidas",
   "console.skills.title": "Desafios de habilidades",
   "console.skills.link": "Desafios de habilidades",
   "console.skills.description": "Proponha um desafio, as famílias o filmam no celular e a contagem ou o tempo vai para o progresso e para o ranking da equipe.",

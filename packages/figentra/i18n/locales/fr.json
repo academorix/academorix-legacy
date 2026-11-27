@@ -22305,9 +22305,6 @@
   "ops.jobs.title": "Tâches et crons",
   "ops.jobs.unavailable": "Cette liste est indisponible pour le moment.",
   "ops.language": "Langue",
-  "ops.language.ar": "العربية",
-  "ops.language.en": "English",
-  "ops.language.ru": "Русский",
   "ops.leads.col.stage": "Étape",
   "ops.leads.empty": "Aucun prospect ouvert.",
   "ops.leads.note": "Académies inscrites qui ne paient pas encore. Les demandes de démonstration du site web arrivent dans la boîte de l'équipe.",
@@ -29842,5 +29839,17 @@
   "console.home.kind.overview": "Vue d’ensemble de l’académie",
   "console.money.r164.holds.next": "Le prochain à expirer : {units} de {source}, utilisables jusqu’au {date}.",
   "console.home.enrolment.newLeads": "Nouveaux prospects",
-  "console.finance.r163.offer.planCycle": "{sessions} séances par période de facturation"
+  "console.finance.r163.offer.planCycle": "{sessions} séances par période de facturation",
+  "setting.option.locale.de": "Deutsch",
+  "setting.option.locale.tr": "Türkçe",
+  "setting.option.locale.ur": "اردو",
+  "setting.option.locale.ml": "മലയാളം",
+  "setting.option.locale.es": "Español",
+  "setting.option.locale.pt-BR": "Português",
+  "setting.option.locale.fr": "Français",
+  "setting.option.locale.fa": "فارسی",
+  "setting.option.locale.hi": "हिन्दी",
+  "setting.option.locale.bn": "বাংলা",
+  "setting.option.locale.zh-Hans": "简体中文",
+  "setting.option.locale.fil": "Filipino"
 }

@@ -20268,9 +20268,6 @@
   "ops.gate.factorRequired": "O Ops exige login com verificação em duas etapas ou com uma passkey.",
   "ops.gate.notOperator": "Esta conta não está na lista de operadores.",
   "ops.language": "Idioma",
-  "ops.language.ar": "العربية",
-  "ops.language.en": "English",
-  "ops.language.ru": "Русский",
   "ops.nav.aiAssistant": "Auxiliar",
   "ops.nav.aiFeedback": "Feedback da IA",
   "ops.nav.aiSpend": "Gasto com IA",
@@ -29861,5 +29858,17 @@
   "setting.retention.verification.evidenceDays.description": "Dias em que as evidências devolvidas por um provedor de verificação de identidade são mantidas antes de serem excluídas.",
   "setting.retention.leads.days": "Fila de leads do site",
   "setting.retention.account.deletionGraceDays": "Prazo de carência da exclusão da conta",
-  "setting.retention.ocr.fieldDays.description": "Dias em que os campos lidos de um documento enviado são mantidos antes de serem excluídos."
+  "setting.retention.ocr.fieldDays.description": "Dias em que os campos lidos de um documento enviado são mantidos antes de serem excluídos.",
+  "setting.option.locale.fa": "فارسی",
+  "setting.option.locale.tr": "Türkçe",
+  "setting.option.locale.bn": "বাংলা",
+  "setting.option.locale.de": "Deutsch",
+  "setting.option.locale.hi": "हिन्दी",
+  "setting.option.locale.es": "Español",
+  "setting.option.locale.pt-BR": "Português",
+  "setting.option.locale.fr": "Français",
+  "setting.option.locale.fil": "Filipino",
+  "setting.option.locale.ur": "اردو",
+  "setting.option.locale.ml": "മലയാളം",
+  "setting.option.locale.zh-Hans": "简体中文"
 }

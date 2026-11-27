@@ -20268,9 +20268,6 @@
   "ops.gate.factorRequired": "Ops requiere iniciar sesión con verificación en dos pasos o con una llave de acceso.",
   "ops.gate.notOperator": "Esta cuenta no figura en la lista de operadores.",
   "ops.language": "Idioma",
-  "ops.language.ar": "العربية",
-  "ops.language.en": "English",
-  "ops.language.ru": "Русский",
   "ops.nav.aiAssistant": "Asistente",
   "ops.nav.aiFeedback": "Opiniones sobre la IA",
   "ops.nav.aiSpend": "Gasto en IA",
@@ -29861,5 +29858,17 @@
   "error.code.identity_signup_must_be_json": "Envía el registro desde la página de registro de Academorix.",
   "error.code.identity_signup_origin_refused": "Este registro no vino de una página de Academorix. Abre la página de registro e inténtalo de nuevo.",
   "console.home.needs.action.pay": "Pago",
-  "mobile.ai.error.budget": "Esta pregunta necesitaba más trabajo del que permite una sola respuesta. Prueba con una pregunta más concreta."
+  "mobile.ai.error.budget": "Esta pregunta necesitaba más trabajo del que permite una sola respuesta. Prueba con una pregunta más concreta.",
+  "setting.option.locale.zh-Hans": "简体中文",
+  "setting.option.locale.pt-BR": "Português",
+  "setting.option.locale.de": "Deutsch",
+  "setting.option.locale.es": "Español",
+  "setting.option.locale.fil": "Filipino",
+  "setting.option.locale.hi": "हिन्दी",
+  "setting.option.locale.fr": "Français",
+  "setting.option.locale.bn": "বাংলা",
+  "setting.option.locale.ml": "മലയാളം",
+  "setting.option.locale.ur": "اردو",
+  "setting.option.locale.tr": "Türkçe",
+  "setting.option.locale.fa": "فارسی"
 }

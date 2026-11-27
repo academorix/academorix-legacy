@@ -392,7 +392,7 @@ export interface SettingValues {
   "appearance.haptics": boolean;
   "appearance.layout": unknown;
   "appearance.layout.roleDefaults": unknown;
-  "appearance.locale": "en" | "ar" | "ru";
+  "appearance.locale": "en" | "ar" | "ru" | "hi" | "ur" | "bn" | "ml" | "fil" | "fa" | "zh-Hans" | "fr" | "es" | "pt-BR" | "de" | "tr";
   "appearance.mode": string;
   "appearance.navigation": "grouped" | "two-level" | "workspace";
   "appearance.pinned": unknown;
@@ -1623,7 +1623,19 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "language",
       "arabic",
       "english",
-      "russian"
+      "russian",
+      "hindi",
+      "urdu",
+      "bengali",
+      "malayalam",
+      "filipino",
+      "persian",
+      "chinese",
+      "french",
+      "spanish",
+      "portuguese",
+      "german",
+      "turkish"
     ],
     "page": "appearance",
     "group": "language",
@@ -1642,6 +1654,54 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       {
         "id": "ru",
         "i18n": "setting.option.locale.ru"
+      },
+      {
+        "id": "hi",
+        "i18n": "setting.option.locale.hi"
+      },
+      {
+        "id": "ur",
+        "i18n": "setting.option.locale.ur"
+      },
+      {
+        "id": "bn",
+        "i18n": "setting.option.locale.bn"
+      },
+      {
+        "id": "ml",
+        "i18n": "setting.option.locale.ml"
+      },
+      {
+        "id": "fil",
+        "i18n": "setting.option.locale.fil"
+      },
+      {
+        "id": "fa",
+        "i18n": "setting.option.locale.fa"
+      },
+      {
+        "id": "zh-Hans",
+        "i18n": "setting.option.locale.zh-Hans"
+      },
+      {
+        "id": "fr",
+        "i18n": "setting.option.locale.fr"
+      },
+      {
+        "id": "es",
+        "i18n": "setting.option.locale.es"
+      },
+      {
+        "id": "pt-BR",
+        "i18n": "setting.option.locale.pt-BR"
+      },
+      {
+        "id": "de",
+        "i18n": "setting.option.locale.de"
+      },
+      {
+        "id": "tr",
+        "i18n": "setting.option.locale.tr"
       }
     ],
     "min": null,
@@ -16000,8 +16060,20 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.lateFeeMode.off",
   "setting.option.lateFeeMode.percent",
   "setting.option.locale.ar",
+  "setting.option.locale.bn",
+  "setting.option.locale.de",
   "setting.option.locale.en",
+  "setting.option.locale.es",
+  "setting.option.locale.fa",
+  "setting.option.locale.fil",
+  "setting.option.locale.fr",
+  "setting.option.locale.hi",
+  "setting.option.locale.ml",
+  "setting.option.locale.pt-BR",
   "setting.option.locale.ru",
+  "setting.option.locale.tr",
+  "setting.option.locale.ur",
+  "setting.option.locale.zh-Hans",
   "setting.option.membershipCancelEffective.immediate",
   "setting.option.membershipCancelEffective.periodEnd",
   "setting.option.membershipUpgradeEffective.immediate",

@@ -4,7 +4,7 @@ import {
   languageSpeech,
   type LanguageRow,
 } from "@academorix/i18n";
-import { ACADEMORIX_LOCALES } from "@academorix/i18n/definitions";
+import { ACADEMORIX_LOCALES } from "@academorix/i18n/definitions/locales";
 import { getLocales } from "expo-localization";
 import { Check, ChevronRight, Globe } from "lucide-react-native";
 import { useMemo, useState } from "react";

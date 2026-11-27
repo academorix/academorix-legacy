@@ -67,7 +67,7 @@ import { AppI18n, applyStoredDirection, NavigationDirection, TenantLabels, useT 
 import { AppTenancy } from "@/lib/tenancy";
 import { ThemeRuntime } from "@/lib/theme-runtime";
 import { BODY_MAX_FONT_SCALE } from "@/components/ui/typography";
-import { APP_FONTS } from "@/lib/typography";
+import { startupFonts } from "@/lib/typography";
 import { MutationQueueProvider } from "@/lib/queue-runtime";
 import { expoNetworkSource } from "@/lib/network-source";
 import { connectOnlineManager } from "@/lib/network-wiring";
@@ -122,8 +122,9 @@ function RootStack() {
   const { status, me, persona, signOut } = useSession();
   // Shared-desk mode (row 4.40): off unless the academy registered this device.
   const desk = useSharedDesk();
-  // Barlow / Barlow Condensed and the Arabic faces (Tajawal, Changa) — lib/typography.ts.
-  const [fontsLoaded, fontError] = useFonts(APP_FONTS);
+  // Barlow / Barlow Condensed, the Arabic faces (Tajawal, Changa) and the stored language's script
+  // faces (Noto Sans Devanagari / Bengali / Malayalam) — lib/typography.ts.
+  const [fontsLoaded, fontError] = useFonts(startupFonts());
   const ready = (fontsLoaded || !!fontError) && status !== "loading";
   const router = useRouter();
   const pathname = usePathname();

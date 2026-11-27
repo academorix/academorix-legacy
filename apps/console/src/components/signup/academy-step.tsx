@@ -36,6 +36,7 @@ import { clsx } from "clsx";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 
 import { EnumCombobox } from "@/components/dashboard/pickers";
+import { ExternalLink } from "@/components/platform/external-link";
 import { useI18n } from "@/lib/i18n";
 import { landingUrl } from "@/lib/landing";
 import { isNetworkFailure } from "@/lib/network-error";
@@ -312,14 +313,12 @@ export function AcademyStep({ onCreated }: { onCreated: (name: string) => void }
         {/* Founding the academy accepts the DPA for it; the server records the version, time and founder. */}
         <p className="type-caption text-center text-muted">
           {t("console.signup.academy.dpa", { version: DPA_VERSION })}{" "}
-          <a
+          <ExternalLink
             className="underline underline-offset-2"
             href={landingUrl(`${locale === "ar" ? "/ar" : ""}/legal/dpa`)}
-            rel="noopener"
-            target="_blank"
           >
             {t("console.signup.academy.dpaLink")}
-          </a>
+          </ExternalLink>
         </p>
       </form>
     </Card>

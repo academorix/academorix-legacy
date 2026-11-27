@@ -133,3 +133,4 @@ export { AiThinking } from "./ai-thinking";
 export { LogoHandover } from "./logo-handover";
 export { Figure, MONO, TABULAR, type FigureProps } from "./figure";
 export * from "./actions";
+export * from "./work-surface";

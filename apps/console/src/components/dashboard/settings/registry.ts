@@ -62,8 +62,8 @@ export interface SettingsItem {
   icon: typeof Gear;
   description: string;
   keywords?: readonly string[];
-  /** Hidden while this plan capability (spec 042) is off. */
-  flag?: "academyBranding" | "moneyFolded";
+  /** Hidden while this capability (spec 042 plan capability, or a feature switch) is off. */
+  flag?: "academyBranding" | "moneyFolded" | "sites.widgets";
   /** Where the section lives when it moved to its domain (spec 051 D1); default `/settings/<id>`. */
   href?: string;
 }
@@ -411,6 +411,20 @@ export const SETTINGS_ITEMS: readonly SettingsItem[] = [
     keywords: ["cms", "site", "pages", "seo"],
   },
   {
+    // Website widgets (study 03-embed-widgets §12): the academy's booking form, timetable and
+    // more on a site it already runs. The screens live at /website/widgets (who may edit the
+    // website: `site.content.edit`, the `/website` console area); shown while `sites.widgets` is on.
+    id: "website-widgets",
+    group: "branding",
+    flag: "sites.widgets",
+    label: "Website widgets", // i18n-ignore: English fallback, catalog key by id
+    level: "tenant",
+    icon: LayoutHeaderCells,
+    description: "Your booking form and timetable on sites you already run.", // i18n-ignore: English fallback, catalog key by id
+    keywords: ["widget", "embed", "snippet", "wordpress", "shopify", "iframe", "own site"],
+    href: "/website/widgets",
+  },
+  {
     id: "policies",
     group: "data",
     label: "Legal texts", // i18n-ignore: English fallback, catalog key by id
@@ -426,7 +440,9 @@ export function useSettingsFlags(): (item: SettingsItem) => boolean {
   const academyBranding = useFlag("academyBranding");
   // R1-19: under the new shell Sales & invoicing is the Invoicing tab of Money, not its own item.
   const moneyFolded = !useFlag("console.shell.v2");
-  return (item) => !item.flag || { academyBranding, moneyFolded }[item.flag];
+  const siteWidgets = useFlag("sites.widgets");
+  return (item) =>
+    !item.flag || { academyBranding, moneyFolded, "sites.widgets": siteWidgets }[item.flag];
 }
 
 export const settingsItem = (id: string | undefined) => SETTINGS_ITEMS.find((i) => i.id === id);

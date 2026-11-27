@@ -1,0 +1,75 @@
+/*
+ * The Website editor's own corner and field scale: the canvas boards draw controls at 4 px, surfaces
+ * at 6 px, and fields filled with the surface colour (owner, 15 Nov: the editor follows the boards
+ * 100%). The rest of the console keeps the shared theme until its radius plan lands, so this is
+ * scoped to the editor frame, to the drawers that open over it (portalled, hence the :has() on the
+ * floating sheet whose header carries data-editor-drawer) and to its dialogs (data-editor-modal).
+ * The corner roles themselves (`rounded-control`, `rounded-surface`) are declared once in
+ * styles.css, not here. This file goes when the theme's component layer takes the board look
+ * (ui.md "Radius roles", "One field look"; the R1-01 plan in packages/figentra/theming).
+ */
+
+:is(
+  [data-testid="website-editor"],
+  [data-overlay-floating]:has([data-editor-drawer]),
+  [data-editor-modal]
+) {
+  --field-radius: 0.25rem;
+  --field-background: var(--surface);
+
+  & :is(.button:not(.button--icon-only), .chip) {
+    border-radius: 4px;
+  }
+
+  /* The board's field type: 13 px 600 labels, 12.5 px help, 15 px text in a 40 px field. */
+  & .label {
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  & .description {
+    font-size: 12.5px;
+    line-height: 1.4;
+  }
+  & .input {
+    min-height: 40px;
+    font-size: 15px;
+  }
+  & .textarea {
+    font-size: 15px;
+  }
+}
+
+/* A dialog over the editor: 6 px corners and a plain close mark, as the boards draw them. */
+[data-editor-modal] {
+  border-radius: 6px;
+}
+[data-editor-modal] [data-slot="modal-close-trigger"],
+[data-editor-modal] .modal__close-trigger {
+  border-radius: 4px;
+  background: transparent;
+}
+
+/*
+ * The boards draw a drawer flush to the end edge of the window, full height and square (the shared
+ * Drawer floats it 8 px in with rounded corners). Only a drawer that carries data-editor-drawer
+ * changes; every other drawer in the console keeps the shared look. The width stays the shared
+ * one (an inline width).
+ */
+[data-overlay-floating]:has([data-editor-drawer]) {
+  top: 0;
+  bottom: 0;
+  inset-inline-end: 0;
+  height: 100dvh;
+  max-width: 100vw;
+  border-radius: 0;
+  & [role="dialog"] {
+    border-radius: 0;
+    border-inline-start: 1px solid var(--separator);
+  }
+}
+
+/* The widget set-up with its preview beside it: the board's 560 px form and 616 px preview. */
+[data-overlay-floating]:has([data-drawer-width="with-preview"]) {
+  width: min(1176px, 100vw) !important;
+}

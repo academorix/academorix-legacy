@@ -629,3 +629,37 @@ test("header navigation shows where you are (ACA-998): the page, or the section 
     /\.ax \.st-menu a\[aria-current="page"\],\n\.ax \.st-menu a\[aria-current="true"\] \{/,
   );
 });
+
+test("the list-unavailable notice takes the feedback family's look (ACA-1865): one fine edge, flat, icon and words", () => {
+  const css = sourceCss()
+    .join("\n")
+    .replace(/\/\*[\s\S]*?\*\//g, "");
+  const rule = (sel) => {
+    const at = css.indexOf(`\n${sel} {`);
+    assert.ok(at >= 0, sel);
+    return css.slice(at, css.indexOf("}", at));
+  };
+  const notice = rule(".ax .st-unavail");
+  assert.match(notice, /border: 1px solid var\(--st-line\);/);
+  assert.match(notice, /border-radius: var\(--st-radius\);/);
+  // The words are the ink (no muted colour on the box); the icon is muted.
+  assert.doesNotMatch(notice, /color:/);
+  assert.match(rule(".ax .st-unavail .ic"), /color: var\(--muted\);/);
+  // Never a dashed edge, a one-sided bar, a grey band or a shadow.
+  for (const [, sel, decl] of css.matchAll(/([^{}]*\.st-unavail[^{}]*)\{([^}]*)\}/g)) {
+    assert.doesNotMatch(
+      decl,
+      /dashed|border-(?:inline|block)-(?:start|end)\s*:|border-(?:top|bottom|left|right)\s*:|box-shadow|--st-ground-2/,
+      sel.trim(),
+    );
+  }
+  // The markup: the icon (hidden from readers, Ic is aria-hidden) AND the words; never an alert.
+  const kit = read("components", "site", "kit.tsx");
+  const unavailable = kit.slice(kit.indexOf("export function Unavailable"));
+  assert.match(
+    unavailable,
+    /<p className="st-unavail">\s*<Ic name="info" size=\{18\} \/>\s*<span>\{ctx\.v2\.unavailable\}<\/span>/,
+  );
+  assert.doesNotMatch(unavailable.slice(0, 300), /role="alert"/);
+  assert.match(read("components", "site", "icons.tsx"), /aria-hidden/);
+});

@@ -1846,21 +1846,24 @@
 .ax .st-state-mark i:nth-child(3) {
   opacity: 0.3;
 }
-/* live data unavailable: the page still answers; the section says so in a quiet box */
+/* live data unavailable: the page still answers; the section says so in the feedback family's
+   neutral notice (ACA-1865, owner 19 Nov): the card (55-surfaces.css) with ONE fine edge all round,
+   the theme's corners, flat, a muted icon AND the words in the ink; never a dashed edge, a one-sided
+   bar or a grey band. Not an alert: only a danger notice is announced. */
 .ax .st-unavail {
   display: flex;
   align-items: center;
   gap: 10px;
   padding: 16px 20px;
-  border: 1px dashed var(--st-line);
+  border: 1px solid var(--st-line);
   border-radius: var(--st-radius);
-  color: var(--muted);
   font-size: var(--st-fs-small);
 }
 .ax .st-unavail .ic {
   width: 18px;
   height: 18px;
   flex: none;
+  color: var(--muted);
 }
 /* untranslated text falling back to the default language: one quiet line under the header */
 .ax .st-fallback {

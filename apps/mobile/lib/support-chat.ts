@@ -79,7 +79,7 @@ export function mobileChatAttributes(
 }
 
 /*
- * Chatwoot on mobile (support.academorix.com, self-hosted in the UAE): the same gate as the
+ * Chatwoot on mobile (Figentra Desk at desk.figentra.com, self-hosted in the UAE): the same gate as the
  * Intercom Messenger (guardian + recorded consent + the server's answer, no impersonation,
  * no sensitive route), shown in `react-native-webview` (`app/help/chat.tsx`) that opens the
  * Chatwoot widget page on the PINNED origin only and hands it the server-signed identity — never

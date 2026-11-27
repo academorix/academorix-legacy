@@ -21920,7 +21920,7 @@
   "setting.option.chatProvider.none": "Ninguno",
   "setting.option.chatProvider.intercom": "Intercom (servicio externo)",
   "setting.support.chatwoot.baseUrl": "Dirección de Chatwoot",
-  "setting.support.chatwoot.baseUrl.description": "El Chatwoot alojado por nosotros, como https://support.academorix.com.",
+  "setting.support.chatwoot.baseUrl.description": "El Chatwoot alojado por nosotros, como https://desk.figentra.com.",
   "setting.support.chatwoot.websiteToken": "Token del sitio web de Chatwoot",
   "setting.support.chatwoot.websiteToken.description": "El token público de la bandeja del sitio web, en Chatwoot › Settings › Inboxes › Configuration.",
   "support.mobile.chat.title": "Chat de soporte",

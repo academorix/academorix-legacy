@@ -23439,7 +23439,7 @@
   "setting.support.chat.provider": "सपोर्ट चैट प्रदाता",
   "setting.support.chat.provider.description": "कंसोल और ऐप कौन सी सपोर्ट चैट लोड करें। कोई नहीं का मतलब कहीं भी चैट नहीं।",
   "setting.support.chatwoot.baseUrl": "Chatwoot का पता",
-  "setting.support.chatwoot.baseUrl.description": "खुद होस्ट किया गया Chatwoot, जैसे https://support.academorix.com।",
+  "setting.support.chatwoot.baseUrl.description": "खुद होस्ट किया गया Chatwoot, जैसे https://desk.figentra.com।",
   "setting.support.chatwoot.websiteToken": "Chatwoot वेबसाइट टोकन",
   "setting.support.chatwoot.websiteToken.description": "वेबसाइट इनबॉक्स का सार्वजनिक टोकन, Chatwoot › Settings › Inboxes › Configuration से।",
   "setting.support.helpCentre.url": "हेल्प सेंटर का पता",

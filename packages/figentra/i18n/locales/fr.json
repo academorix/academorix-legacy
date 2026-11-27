@@ -23440,7 +23440,7 @@
   "setting.support.chat.provider": "Fournisseur du chat d’assistance",
   "setting.support.chat.provider.description": "Quel chat d’assistance la console et l’application chargent. Aucun signifie aucun chat nulle part.",
   "setting.support.chatwoot.baseUrl": "Adresse de Chatwoot",
-  "setting.support.chatwoot.baseUrl.description": "Le Chatwoot auto-hébergé, par exemple https://support.academorix.com.",
+  "setting.support.chatwoot.baseUrl.description": "Le Chatwoot auto-hébergé, par exemple https://desk.figentra.com.",
   "setting.support.chatwoot.websiteToken": "Jeton de site web Chatwoot",
   "setting.support.chatwoot.websiteToken.description": "Le jeton public de la boîte de réception du site, dans Chatwoot › Settings › Inboxes › Configuration.",
   "setting.support.helpCentre.url": "Adresse du centre d’aide",

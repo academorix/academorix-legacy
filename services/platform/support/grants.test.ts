@@ -335,11 +335,11 @@ describe("support grants", () => {
     };
     try {
       await put("support.chat.provider", "chatwoot");
-      // Pinned: only support.academorix.com or a staging support host is ever stored.
+      // Pinned: only desk.figentra.com (Figentra Desk) is ever stored.
       await expect(
         put("support.chatwoot.baseUrl", "https://support.example.test"),
       ).rejects.toThrow();
-      await put("support.chatwoot.baseUrl", "https://support.staging.academorix.online");
+      await put("support.chatwoot.baseUrl", "https://desk.figentra.com");
       await put("support.chatwoot.websiteToken", "abcDEF123456");
       // The academy has not turned chat on for its staff yet.
       const off = await until((r) => r.provider === "chatwoot");

@@ -14,7 +14,7 @@ Twenty is the **free self-hosted edition** only (CTO ruling 4; owner, 17 Nov: no
 `ENTERPRISE_KEY` exists anywhere, and Twenty's admin panel cannot set one (section 3).
 
 When Twenty serves in `figentra-ops`, the Twenty evidence line in
-`services/platform/website/provider-catalogue.ts` ("Self-hosted (crm.figentra.com, UAE)") changes to say
+`services/platform/website/provider-catalogue.ts` ("Self-hosted (Figentra CRM, crm.figentra.com, UAE)") changes to say
 Doha (Head of Engineering, ACA-2125, 23 Nov; comment on ACA-2122).
 
 ## 1. What a plan creates (production only)

@@ -340,7 +340,7 @@ test("a redesigned academy's miss draws its own frame; a classic one the classic
   assert.equal(/ld\+json|getLiveData|dangerouslySetInnerHTML|style=\{/.test(nf), false);
   assert.equal(/^["']use client["']/m.test(nf), false);
   // No link is marked as the current page on a miss.
-  assert.match(read("components", "v2", "site.tsx"), /!ctx\.missing && href\.split/);
+  assert.match(read("components", "v2", "site.tsx"), /ctx\.missing \? undefined : wherePage/);
 });
 
 test("the v2 stylesheet: under budget, logical properties only, 44 px targets", () => {
@@ -494,6 +494,278 @@ test("language menus take the common look: quiet trigger, rows that never touch,
     site,
     /<div className="v2-menu-panel">[\s\S]*?<LanguageRows ctx=\{ctx\} languages=\{langs\} \/>/,
   );
+});
+
+test("header navigation shows where you are: native links, aria-current and the lean tick", () => {
+  const css = read("public", "v2", "site.css");
+  const site = read("components", "v2", "site.tsx");
+  const rule = (sel) => {
+    const at = css.indexOf(`\n${sel} {`);
+    assert.ok(at >= 0, sel);
+    return css.slice(at, css.indexOf("}", at));
+  };
+  // Native links: the page shown is "page", a page it sits under is "true", anchors mark nothing.
+  assert.match(site, /<a aria-current=\{current\} className=\{className\} href=\{href\}>/);
+  assert.match(site, /current\?: "page" \| "true";/);
+  assert.match(
+    site,
+    /if \(href\.includes\("#"\) \|\| !href\.startsWith\("\/"\)\) return undefined;/,
+  );
+  assert.match(site, /if \(href === path\) return "page";/);
+  assert.match(site, /href !== "\/" && path\.startsWith\(`\$\{href\}\/`\) \? "true" : undefined/);
+  assert.match(site, /ctx\.missing \? undefined : wherePage\(href, page\.path\)/);
+  // Hover and press are the lighter ground, never the brand fill.
+  const link = rule(".v2-nav a,\n.v2-menu a");
+  assert.match(link, /border-radius: var\(--v2-radius-control\);/);
+  assert.doesNotMatch(link, /border-block-end/);
+  assert.match(
+    css,
+    /\.v2-nav a:hover,\n\.v2-menu-panel a:hover \{\s*background: var\(--v2-ground-2\);/,
+  );
+  assert.doesNotMatch(css, /\.v2-nav a[^{]*\{[^}]*--v2-(?:fill|brand)/);
+  // The mark is a shape: the lean tick under the word, mirrored for Arabic.
+  const tick = rule(".v2-nav a[aria-current]::after");
+  assert.match(tick, /background: var\(--v2-link\);/);
+  assert.match(tick, /transform: skewX\(-12deg\);/);
+  assert.match(
+    css,
+    /\[dir="rtl"\] \.v2-nav a\[aria-current\]::after \{\s*transform: skewX\(12deg\);/,
+  );
+  // Phones: the same links in the phone menu carry the tick at the row's start.
+  assert.match(
+    css,
+    /@media \(max-width: 860px\) \{[\s\S]*?\.v2-menu-panel a\[aria-current\]::before \{[^}]*transform: skewX\(-12deg\);/,
+  );
+  assert.match(
+    css,
+    /\[dir="rtl"\] \.v2-menu-panel a\[aria-current\]::before \{\s*transform: skewX\(12deg\);/,
+  );
+});
+
+test("filter chips that are links take the common look: pill, 44 px, lighter ground, lean tick", () => {
+  const css = read("public", "v2", "site.css");
+  const rule = (sel) => {
+    const at = css.indexOf(`\n${sel} {`);
+    assert.ok(at >= 0, sel);
+    return css.slice(at, css.indexOf("}", at));
+  };
+  // The chip keeps its pill on the theme's chip corner and its one fine edge.
+  const chip = rule(".v2-chip");
+  assert.match(chip, /border-radius: var\(--v2-radius-chip\);/);
+  assert.match(chip, /border: 1px solid var\(--v2-line\);/);
+  // As a link: ink words, no underline, a 44 px target on the card's surface.
+  const link = rule("a.v2-chip");
+  assert.match(link, /min-height: 44px;/);
+  assert.match(link, /color: var\(--v2-ink\);/);
+  assert.match(link, /text-decoration: none;/);
+  assert.match(link, /background: var\(--v2-surface\);/);
+  // Hover and press are the lighter ground, never the brand fill.
+  assert.match(rule("a.v2-chip:hover"), /background: var\(--v2-ground-2\);/);
+  assert.match(rule("a.v2-chip:active"), /background: var\(--v2-line-soft\);/);
+  assert.doesNotMatch(css, /a\.v2-chip[^{]*\{[^}]*--v2-(?:fill|brand)/);
+  // The chosen chip: aria-current, the link-colour edge and the lean tick (a shape, never colour alone).
+  assert.match(rule("a.v2-chip[aria-current]"), /border-color: var\(--v2-link\);/);
+  // A filter link is a choice, not a state: the status chip's dot is dropped on the others.
+  assert.match(rule("a.v2-chip:not([aria-current])::before"), /content: none;/);
+  const tick = rule("a.v2-chip[aria-current]::before");
+  assert.match(tick, /background: var\(--v2-link\);/);
+  assert.match(tick, /transform: skewX\(-12deg\);/);
+  assert.match(
+    css,
+    /\[dir="rtl"\] a\.v2-chip\[aria-current\]::before \{\s*transform: skewX\(12deg\);/,
+  );
+});
+
+test("the day picker takes the common look: tiles, 44 px, lighter ground, lean tick", () => {
+  const css = read("public", "v2", "site.css");
+  const rule = (sel) => {
+    const at = css.indexOf(`\n${sel} {`);
+    assert.ok(at >= 0, sel);
+    return css.slice(at, css.indexOf("}", at));
+  };
+  // The row is a plain list that scrolls sideways on a phone, never the page.
+  const row = rule(".v2-daypick");
+  assert.match(row, /list-style: none;/);
+  assert.match(row, /display: flex;/);
+  assert.match(row, /overflow-x: auto;/);
+  // Each day is a tile on the theme's control corner with one fine edge, ink words, no underline
+  // and a 44 px target at least.
+  const day = rule(".v2-daypick a");
+  assert.match(day, /border-radius: var\(--v2-radius-control\);/);
+  assert.match(day, /border: 1px solid var\(--v2-line\);/);
+  assert.match(day, /background: var\(--v2-surface\);/);
+  assert.match(day, /color: var\(--v2-ink\);/);
+  assert.match(day, /text-decoration: none;/);
+  assert.match(day, /min-height: 56px;/);
+  assert.match(day, /min-width: 52px;/);
+  // The date under the weekday is the muted words.
+  assert.match(rule(".v2-daypick a small"), /color: var\(--v2-muted\);/);
+  // Hover and press are the lighter ground, never the brand fill.
+  assert.match(rule(".v2-daypick a:hover"), /background: var\(--v2-ground-2\);/);
+  assert.match(rule(".v2-daypick a:active"), /background: var\(--v2-line-soft\);/);
+  assert.doesNotMatch(css, /\.v2-daypick[^{]*\{[^}]*--v2-(?:fill|brand)/);
+  // The chosen day: aria-current, the link-colour edge and the lean tick (a shape, never colour alone).
+  assert.match(rule(".v2-daypick a[aria-current]"), /border-color: var\(--v2-link\);/);
+  const tick = rule(".v2-daypick a[aria-current]::after");
+  assert.match(tick, /background: var\(--v2-link\);/);
+  assert.match(tick, /transform: skewX\(-12deg\);/);
+  assert.match(
+    css,
+    /\[dir="rtl"\] \.v2-daypick a\[aria-current\]::after \{\s*transform: skewX\(12deg\);/,
+  );
+});
+
+test("one height per row (L16): controls side by side share one height, the declared one", () => {
+  const css = read("public", "v2", "site.css");
+  const site = read("components", "v2", "site.tsx");
+  const rule = (sel) => {
+    const at = css.indexOf(`\n${sel} {`);
+    assert.ok(at >= 0, sel);
+    return css.slice(at, css.indexOf("}", at));
+  };
+  // The first rule (most specific first) that sets a property wins; the body is 17 px at 1.55.
+  const prop = (rules, name) => {
+    for (const r of rules) {
+      const m = new RegExp(`(?:^|[\\s;{])${name}: ([\\d.]+)(?:px)?[ ;]`).exec(r);
+      if (m) return Number(m[1]);
+    }
+    return undefined;
+  };
+  // A control's height is its min-height only when its words, padding and edge fit inside it.
+  const height = (...sels) => {
+    const rules = sels.map(rule);
+    const min = prop(rules, "min-height");
+    const font = prop(rules, "font-size") ?? 17;
+    const natural =
+      2 * (prop(rules, "padding") ?? 0) +
+      2 * (prop(rules, "border") ?? 0) +
+      (prop(rules, "line-height") ?? 1.55) * font;
+    assert.ok(min !== undefined, `${sels[0]} has a min-height`);
+    assert.ok(natural <= min, `${sels[0]}: ${natural.toFixed(1)} px of content in ${min} px`);
+    return min;
+  };
+  // The header's row: the links, the language menu, the phone menu and the header's own button.
+  assert.match(
+    site,
+    /<div className="v2-header-tools">[\s\S]*?className="v2-pick v2-langmenu"[\s\S]*?className="v2-btn v2-btn--brand"[\s\S]*?className="v2-menu"/,
+  );
+  const header = [
+    height(".v2-menu a"),
+    height(".v2-pick summary"),
+    height(".v2-menu summary"),
+    height(".v2-header-tools .v2-btn", ".v2-btn"),
+  ];
+  assert.deepEqual(header, [44, 44, 44, 44]);
+  // Its words stay on one line, so it never grows past the menu beside it.
+  assert.match(rule(".v2-header-tools .v2-btn"), /white-space: nowrap;/);
+  // The page's buttons (hero, call to action, cards, trials, not found) are one 48 px step, and a
+  // row of them stretches (no align-items), so a button whose words wrap takes its neighbours along.
+  assert.equal(height(".v2-btn"), 48);
+  assert.doesNotMatch(rule(".v2-actions"), /align-items/);
+  // Filter chips and the footer's links are 44 px rows of their own kind.
+  assert.equal(height("a.v2-chip", ".v2-chip"), 44);
+  assert.equal(height(".v2-footer li a"), 44);
+});
+
+test("one frame (L17): announcement, header, sections, footer and not-found share one set of edges", () => {
+  const css = read("public", "v2", "site.css");
+  const site = read("components", "v2", "site.tsx");
+  const missing = read("components", "v2", "not-found.tsx");
+  const rule = (sel) => {
+    const at = css.indexOf(`\n${sel} {`);
+    assert.ok(at >= 0, sel);
+    return css.slice(at, css.indexOf("}", at));
+  };
+  // The frame is declared once: the content width and the gutter, as tokens.
+  assert.match(css, /--v2-frame: 1200px;/);
+  assert.match(css, /--v2-gutter: 24px;/);
+  const wrap = rule(".v2-wrap");
+  assert.match(wrap, /max-width: var\(--v2-frame\);/);
+  assert.match(wrap, /margin-inline: auto;/);
+  assert.match(wrap, /padding-inline: var\(--v2-gutter\);/);
+  // No other rule sets the frame's width, and nothing reaches past it.
+  assert.equal(css.match(/max-width: (?:1200px|var\(--v2-frame\))/g)?.length, 1);
+  assert.doesNotMatch(css, /margin-inline(?:-start|-end)?: -|100vw/);
+  // Narrower blocks start at the frame's edge (no re-centring).
+  for (const sel of [".v2-prose", ".v2-section-head"]) {
+    assert.doesNotMatch(rule(sel), /margin-inline/, sel);
+  }
+  // Each part of a page holds its content in the frame.
+  assert.match(
+    site,
+    /<div className="v2-announce">\s*<div className="v2-wrap">/,
+    "the announcement",
+  );
+  assert.doesNotMatch(rule(".v2-announce"), /padding(?:-inline)?: \d+px \d+px|padding-inline/);
+  assert.match(site, /<header className="v2-header">\s*<div className="v2-wrap">/, "the header");
+  assert.match(site, /<footer className="v2-footer">\s*<div className="v2-wrap">/, "the footer");
+  assert.match(missing, /<main className="v2-not-found" id="content">\s*<div className="v2-wrap">/);
+  assert.match(
+    site,
+    /className="v2-hero"[\s\S]*?<\/div>\s*\) : null\}\s*<div className="v2-wrap">/,
+    "the hero",
+  );
+  // Every section shell opens straight into the frame.
+  const shells = [...site.matchAll(/<Shell\b[^>]*?>\s*(<[a-zA-Z]+[^>]*>)/g)];
+  assert.ok(shells.length >= 10, `found ${shells.length} section shells`);
+  for (const [, child] of shells) assert.match(child, /^<div className="v2-wrap[" ]/, child);
+  // The phone menu opens below the header at the frame's gutter, so its rows line up with the brand.
+  assert.match(
+    css,
+    /\.v2-menu\[open\] \.v2-menu-panel \{[^}]*padding: 8px var\(--v2-gutter\) 16px;/,
+  );
+});
+
+test("one main action per view (L10): one fill per area, every repeated row or card action outlined", () => {
+  const site = read("components", "v2", "site.tsx");
+  const missing = read("components", "v2", "not-found.tsx");
+  const css = read("public", "v2", "site.css");
+  const FILLED = /v2-btn--(?:brand|light|ink)\b/g;
+  // The fills, by area: the header's button, a hero's main link, a call to action's main link.
+  const header = site.slice(
+    site.indexOf('<div className="v2-header-tools">'),
+    site.indexOf("</header>"),
+  );
+  assert.equal(header.match(FILLED)?.length, 1, "the header");
+  for (const kind of ["hero", "cta"]) {
+    const at = site.indexOf(`case "${kind}": {`);
+    assert.ok(at >= 0, kind);
+    const body = site.slice(at, site.indexOf("\n    case ", at + 1));
+    const actions = body.slice(body.indexOf('<div className="v2-actions">'));
+    // One link takes a fill (brand on a plain ground, white on a coloured one); the other is outlined.
+    const links = [...actions.matchAll(/<V2Link\s+className=\{?([^\n]+)/g)].map((m) => m[1]);
+    assert.equal(links.length, 2, kind);
+    assert.match(links[0], /v2-btn--brand.*v2-btn--light|v2-btn--light.*v2-btn--brand/, kind);
+    assert.match(links[1], /v2-btn--outline-light/, kind);
+  }
+  assert.equal(missing.match(FILLED)?.length, 1, "the not-found page");
+  // Nothing else on a page is filled: the cards' register and the trials' and events' book links
+  // repeat once per row, so they are outlined.
+  assert.equal(site.match(FILLED)?.length, 1 + 2 + 2, "fills outside the header, hero and cta");
+  const programme = site.slice(
+    site.indexOf("function Programme("),
+    site.indexOf("export function V2Section("),
+  );
+  const trials = site.slice(site.indexOf('case "trials": {'), site.indexOf('case "fees": {'));
+  const events = site.slice(
+    site.indexOf("function V2TypedEvents("),
+    site.indexOf("export function V2Main("),
+  );
+  for (const [name, part] of [
+    ["programme cards", programme],
+    ["trials", trials],
+    ["events", events],
+  ]) {
+    assert.doesNotMatch(part, FILLED, name);
+    assert.match(part, /className="v2-btn v2-btn--outline"/, name);
+  }
+  // The outline draws an edge in the words' own colour; the ink fill is gone; no danger look.
+  assert.match(
+    css,
+    /\.v2-btn--outline,\n\.v2-btn--outline-light \{\s*border-color: currentColor;\s*color: inherit !important;/,
+  );
+  assert.doesNotMatch(css, /\.v2-btn--ink/);
+  assert.doesNotMatch(site + missing + css, /--danger\b/);
 });
 
 test("status chips and tags take the common look: pill vs control corner, 28 px, wrap, forced colours", () => {

@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import {
+  ASSISTANT_PROMPT_BODY_HEIGHT,
+  decidePrompt,
   HOME_BOOT_CLOSED,
   HOME_KINDS,
   HOME_KIND_DEFS,
@@ -217,5 +219,25 @@ describe("Needs you body (P2: one fixed height in every state)", () => {
     assert.equal(needsYouView({ failed: false, pending: true, rows: 0 }), "skeleton");
     assert.equal(needsYouView({ failed: false, pending: false, rows: 2 }), "rows");
     assert.equal(needsYouView({ failed: false, pending: false, rows: 0 }), "empty");
+  });
+});
+
+describe("the Assistant prompt's form (decided once, one box for both)", () => {
+  it("waits for the availability answer", () => {
+    assert.equal(decidePrompt(null, { settled: false, notForRole: false }), null);
+  });
+
+  it("takes the first answer: not for this role, or ask (a failed read asks)", () => {
+    assert.equal(decidePrompt(null, { settled: true, notForRole: true }), "notForRole");
+    assert.equal(decidePrompt(null, { settled: true, notForRole: false }), "ask");
+  });
+
+  it("keeps it: a later answer never swaps the form after paint", () => {
+    assert.equal(decidePrompt("ask", { settled: true, notForRole: true }), "ask");
+    assert.equal(decidePrompt("notForRole", { settled: true, notForRole: false }), "notForRole");
+  });
+
+  it("has one fixed height token", () => {
+    assert.match(ASSISTANT_PROMPT_BODY_HEIGHT, /^h-\d+$/);
   });
 });

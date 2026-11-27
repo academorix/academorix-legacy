@@ -66,8 +66,8 @@ export function OverviewView() {
   const asked = params.get("home");
   const kind: HomeKind = canPick && isHomeKind(asked) ? asked : mine;
   // The top section paints in its final shape: the set-up card and the header wait for the
-  // set-up read, the body for the Today reads too, together at most the boot wait.
-  const boot = useRoleHomeBoot(kind, v2);
+  // page visit's set-up decision, the body for the Today reads too, together at most the boot wait.
+  const { boot, waited } = useRoleHomeBoot(kind, v2);
 
   const value = useMemo<RoleHomeValue>(
     () => ({
@@ -76,6 +76,7 @@ export function OverviewView() {
       preview: kind !== mine,
       canPick,
       ready: boot.body,
+      waited,
       setupActive: boot.setupActive,
       pick: (next) =>
         setParams(
@@ -88,7 +89,7 @@ export function OverviewView() {
           { replace: true },
         ),
     }),
-    [kind, mine, canPick, boot.body, boot.setupActive, setParams],
+    [kind, mine, canPick, boot.body, waited, boot.setupActive, setParams],
   );
 
   // Another role's layout whose permission this person lacks: say so, keep the way back.
@@ -130,9 +131,9 @@ export function OverviewView() {
 }
 
 /**
- * Until the set-up read answers (at most the boot wait; at once for anyone who does not manage the
- * academy): one skeleton where the header and the body go, so the set-up card never appears above
- * a header that is already painted.
+ * Until set-up mode is decided for this page visit (at once when the read has answered, as it has
+ * on the console's first page; at most the boot wait): one skeleton where the header and the body
+ * go, so the set-up card never appears above a header that is already painted.
  */
 function HomeHold() {
   return (

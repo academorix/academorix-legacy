@@ -18,6 +18,7 @@ import { useConsoleSession } from "@/lib/console-session";
 import { useI18n } from "@/lib/i18n";
 
 import { useStepCopy } from "../setup/step-copy";
+import { checklistRead, type FirstRunCard } from "../studio/first-run-model";
 
 import { ImportYourData } from "./import-your-data";
 import { FillMeter } from "@/components/platform/fill-meter";
@@ -31,12 +32,42 @@ import { FillMeter } from "@/components/platform/fill-meter";
  * so sample data and unsent invites never tick a step. Only the personal notifications step is
  * the person's own (`useOnboardingSummary`). Dismissible per academy, remembered for the person
  * on every device (`ui.dismissals`).
+ *
+ * A first-run card (`first-run-model.ts`): the plan, the dismissal and the readiness read that
+ * decide it are waited for with the dashboard's body, and whether it is there is decided once, so
+ * it never pops in after the page painted (a slower answer shows on the next visit).
  */
 
 /** The readiness steps this card shows; the rest live on the Go live page. */
 const SHOWN: ReadinessStep["id"][] = ["team", "coach", "athletes", "families", "payments"];
 
-export function OnboardingChecklist() {
+export function useOnboardingChecklistCard(): FirstRunCard {
+  const { me } = useConsoleSession();
+  const [params] = useSearchParams();
+  const welcome = params.get("welcome") === "1";
+  const tenantId = me?.activeTenantId ?? "";
+  const canManage = roleCan(me?.consoleRole ?? null, "settings.tenant.edit");
+  const plan = useAcademyPlan(canManage);
+  const dismissals = useDismissals();
+  const readiness = useReadiness(canManage);
+  return {
+    id: "onboarding-checklist",
+    read: checklistRead({
+      canManage,
+      tenantId,
+      welcome,
+      planStatus: plan.data?.status,
+      planSettled: plan.status !== "pending",
+      dismissalsReady: dismissals.ready,
+      dismissed: dismissals.isDismissed(`onboarding:${tenantId}`),
+      readiness: Boolean(readiness.data),
+      readinessSettled: readiness.status !== "pending",
+    }),
+    render: () => <OnboardingChecklist />,
+  };
+}
+
+function OnboardingChecklist() {
   const { me } = useConsoleSession();
   const [params] = useSearchParams();
   const welcome = params.get("welcome") === "1";
@@ -52,10 +83,10 @@ export function OnboardingChecklist() {
     if (canManage) void qc.invalidateQueries({ queryKey: signupKeys.plan });
   }, [qc, canManage]);
 
-  // A self-served academy is on its 15-day trial (sales-provisioned ones have no plan record).
-  const selfServed = plan.data?.status === "trialing";
-  if (!canManage || !(selfServed || welcome) || !tenantId) return null;
-  if (!dismissals.ready || dismissals.isDismissed(dismissId)) return null;
+  // Painted only once these answered (the card's read rule); after that it leaves only when the
+  // person dismisses it. A self-served academy is on its 15-day trial (sales-provisioned ones have
+  // no plan record).
+  if (!canManage || !tenantId || dismissals.isDismissed(dismissId)) return null;
   return (
     <Checklist
       plan={plan.data ?? null}

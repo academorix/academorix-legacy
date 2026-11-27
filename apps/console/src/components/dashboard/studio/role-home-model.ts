@@ -110,10 +110,13 @@ export function greetingPeriod(hour: number): "morning" | "afternoon" | "evening
  *     band with its chips. The header waits for it, so the card never pushes a painted header down.
  *   - the Today card's presence (`useTodayBootSettled`): the body (band, Today, Needs you, widgets)
  *     waits for it too.
- * Set-up mode is decided once, when the header opens, and kept for the page's life: the card and
- * the band's height never change after paint (going live elsewhere shows on the next visit; the
- * set-up strip and guide in the shell still follow the server at once). Needs you does not gate
- * the page (ui.md: one widget never blocks a page); its body reserves a fixed height instead.
+ * Set-up mode is the console's one decision for this page visit (`setup/setup-visit.tsx`), the
+ * same one the set-up strip above the top bar shows, taken before the shell first paints and kept
+ * for the visit: the card, the band's height and the strip never change after paint (going live
+ * shows on the next page; the set-up guide at the rail's foot follows the read live). Needs you
+ * does not gate the page (ui.md: one widget never blocks a page); its body reserves a fixed height
+ * instead. The first-run cards below it, and the person's layout, are waited for by the dashboard
+ * within the same wait (`first-run-model.ts`).
  */
 
 /** What the role home may paint yet. Each part opens once and stays open. */
@@ -180,6 +183,30 @@ export function needsYouView(input: {
   if (input.failed) return "error";
   if (input.pending) return "skeleton";
   return input.rows > 0 ? "rows" : "empty";
+}
+
+/**
+ * The Assistant prompt's body height, the same for both of its forms (the ask field with this
+ * role's suggestions, or "AI is not available for this role") and while the answer is out: the
+ * server's answer never changes the card's height. What does not fit (suggestions wrapping on a
+ * phone) scrolls inside.
+ */
+export const ASSISTANT_PROMPT_BODY_HEIGHT = "h-26";
+
+/** Which form the Assistant prompt shows: decided once, from the server's availability answer. */
+export type PromptForm = "ask" | "notForRole";
+
+/**
+ * The prompt's form after this render: the first answered form, never changed after (null while
+ * the availability read is out; a failed read asks, and the Assistant says what it can do).
+ */
+export function decidePrompt(
+  prev: PromptForm | null,
+  availability: { settled: boolean; notForRole: boolean },
+): PromptForm | null {
+  if (prev) return prev;
+  if (!availability.settled) return null;
+  return availability.notForRole ? "notForRole" : "ask";
 }
 
 /** A widget that may carry the permission its reads need. */

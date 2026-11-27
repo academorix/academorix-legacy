@@ -3,7 +3,7 @@ import { EmptyState } from "@/components/platform/empty-state";
 import type { AnalyticsOverview } from "@academorix/api";
 import { useAnalyticsOverview, useSessionFillForecast } from "@academorix/api/react";
 import type { DashboardWidgetInstance, WidgetConfig } from "@academorix/domain";
-import { useActiveScope, useScopeLevels } from "@academorix/tenancy";
+import { useActiveScope, useAllOfLevel, useScopeLevels } from "@academorix/tenancy";
 import { Button } from "@heroui/react";
 import { useMemo } from "react";
 import { Link } from "react-router";
@@ -11,19 +11,20 @@ import { Link } from "react-router";
 import { SummaryTable } from "@/components/platform/summary-table";
 
 import { useConsoleSession } from "@/lib/console-session";
+import { useNow } from "@/lib/use-now";
 import { useI18n } from "@/lib/i18n";
 import { pathEnabled } from "@/lib/modules";
 
-import { GetAppsCard } from "@/components/dashboard/apps/get-apps";
+import { useGetAppsCard } from "@/components/dashboard/apps/get-apps";
 import { useAssistantContext } from "../assistant";
 import { EventRow } from "../event-row";
 import { formatDateTime, formatWeekday } from "../format";
 import { useOverview } from "../refine";
-import { OnboardingResumeCard } from "@/components/onboarding/resume-card";
+import { useOnboardingResumeCard } from "@/components/onboarding/resume-card";
 
-import { OnboardingChecklist } from "../onboarding/onboarding-checklist";
+import { useOnboardingChecklistCard } from "../onboarding/onboarding-checklist";
 import { RaiseConcernAction } from "../safety/raise-concern-action";
-import { FamiliesToChase } from "../families/families-to-chase";
+import { useFamiliesToChaseCard } from "../families/families-to-chase";
 import {
   DashboardStudio,
   type DashboardWidget,
@@ -114,7 +115,17 @@ export function overviewLayoutFor(
 export function AcademyDashboard() {
   const { t } = useI18n();
   const role = useConsoleSession().me?.consoleRole ?? null;
-  const { o } = useOverviewData();
+  // Starts the widgets' one shared read while the body waits for its first paint.
+  useOverviewData();
+  // First-run cards, in order: set-up for a self-served academy (hidden for the demo academy), a
+  // journey left with "Finish later" (spec 045), families to chase, the apps. Each is decided once,
+  // before the body paints (dashboard-studio, first-run-model).
+  const firstRun = [
+    useOnboardingChecklistCard(),
+    useOnboardingResumeCard(),
+    useFamiliesToChaseCard(),
+    useGetAppsCard(),
+  ];
   useAssistantContext({
     kind: "dashboard",
     recordId: null,
@@ -193,9 +204,7 @@ export function AcademyDashboard() {
               {customize}
             </>
           }
-          description={
-            o ? `${formatWeekday(new Date())} · ${o.scopeLabel}` : formatWeekday(new Date())
-          }
+          description={<OverviewDescription />}
           title={t("console.analytics.overview.title")}
         />
       )}
@@ -204,16 +213,36 @@ export function AcademyDashboard() {
           ? [{ id: "reports", label: t("console.analytics.reportsLink"), to: "/reports" }]
           : []
       }
+      firstRun={firstRun}
       widgets={widgets}
-    >
-      {/* First-run setup for a self-served academy (hidden for the demo academy). */}
-      <OnboardingChecklist />
-      {/* A journey left with "Finish later" (spec 045). */}
-      <OnboardingResumeCard />
-      <FamiliesToChase />
-      <GetAppsCard />
-    </DashboardStudio>
+    />
   );
+}
+
+/**
+ * "Friday · All branches": the day and the branch the dashboard covers (the header switcher's
+ * branch, or the nearest branch above the chosen team), in the tenant's words and the reader's
+ * language. Read from the session's tenancy, not from the overview read, so it is in its final
+ * words on the first paint; one line (the full text in its title), so its height never changes.
+ */
+export function OverviewDescription() {
+  const description = useOverviewDescription();
+  return (
+    <span className="block truncate" title={description}>
+      {description}
+    </span>
+  );
+}
+
+function useOverviewDescription(): string {
+  const now = useNow();
+  const { t } = useI18n();
+  const { branchScopeId } = useAnalyticsScope();
+  const { scopes } = useScopeLevels();
+  const allOf = useAllOfLevel();
+  const branch = branchScopeId ? scopes.find((s) => s.id === branchScopeId)?.name : undefined;
+  const scope = branch ?? allOf("branch", t("console.athletes.list.allBranches"));
+  return `${formatWeekday(new Date(now))} · ${scope}`;
 }
 
 /** Every widget reads the same overview query (one request — the query cache dedupes it). */

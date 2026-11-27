@@ -17,9 +17,18 @@ export type ConsentCenterKind =
   // Skills challenges (AI scope wave 2, video.skillsChallenges): first name on team leaderboards.
   | "leaderboard_name"
   // Skills challenges: filming at home on a phone, the count, and the team's anonymous ranks.
-  | "skills_challenges";
+  | "skills_challenges"
+  // Media day (MD-2, ACA-1095): an AI-made portrait from a photo of the athlete. Its own opt-in,
+  // apart from `photo` (appearing in team photos) and `ai` (data sent to Academorix AI). Its wording
+  // is a draft until it is read (AI_PORTRAIT_CONSENT_TEXT_VERSION), so it is not listed yet.
+  | "ai_portrait";
 
-export const CONSENT_CENTER_KINDS: readonly ConsentCenterKind[] = [
+/**
+ * Every consent kind the record knows, in Consent Centre order, including a kind whose wording is
+ * still a draft (`consentWordingApproved`). The state of every kind is read from these
+ * (`currentConsents`); a family is asked only the listed ones (`CONSENT_CENTER_KINDS`).
+ */
+export const CONSENT_RECORD_KINDS: readonly ConsentCenterKind[] = [
   "photo",
   "video",
   "medical_sharing",
@@ -29,6 +38,7 @@ export const CONSENT_CENTER_KINDS: readonly ConsentCenterKind[] = [
   "video_analysis",
   "leaderboard_name",
   "skills_challenges",
+  "ai_portrait",
 ];
 
 export const CONSENT_CENTER_LABELS: Record<
@@ -93,6 +103,17 @@ export const CONSENT_CENTER_LABELS: Record<
     description:
       "You may film your child doing a skills challenge their coach sets, such as keep-ups, on your own phone, up to 60 seconds each. The clip may show your home in the background. Its sound is removed before it is measured and is never listened to. Only a count or time is measured, from your child's movement and the ball, never by face or voice. Your child's coaches see every result. Teammates' families see your child's score only as an anonymous rank on the team leaderboard, with a first name only if you also allow \"Name on skills leaderboards\". Clips are hosted on Google Cloud in Doha, Qatar; if they are processed in Ireland (EU), nothing is kept there. Clips are deleted within 30 days.",
   },
+  // Media day (MD-2, ACA-1095; docs/policies/dpia-media-day-consent-text.md). DRAFT WORDING: it
+  // needs the owner's and counsel's read before any family sees it, so the kind is not listed
+  // (`CONSENT_CENTER_KINDS`) and no yes to it counts (`consentGrantCurrent`). The owner's decisions
+  // of 14 to 17 Nov: the real face is kept, only kit, light and background change; nobody types a
+  // prompt; the coach reviews and the guardian approves before anyone else sees it; any age with
+  // this separate consent. A guardian decides it per child, an adult athlete for themselves.
+  ai_portrait: {
+    label: "AI portrait",
+    description:
+      "The academy may use photos of your child to make an AI-made portrait for media day. Your child's face stays as it is; only the kit, the light and the background are changed, and nobody writes instructions about your child. Your child's coach checks the portrait, then you approve it before anyone else sees it, and it is always marked as AI-made. The academy keeps it privately and never uses it on its website, social channels or in print unless you also say yes to Marketing. The photos and the portrait are hosted on Google Cloud in Doha, Qatar, and are never used to train AI. If you withdraw, the portrait and the photos are deleted, including any copy the portrait service holds.",
+  },
 };
 
 /**
@@ -152,12 +173,23 @@ export const SKILLS_CHALLENGES_CONSENT_TEXT_VERSION = "2026-11-23.1";
  */
 export const PHOTO_CONSENT_TEXT_VERSION = "2026-11-27.1";
 
+/**
+ * The version of the AI portrait consent wording (Media day, MD-2, ACA-1095;
+ * `CONSENT_CENTER_LABELS.ai_portrait`, read in docs/policies/dpia-media-day-consent-text.md). A
+ * version ending in `-draft` says the words have not been read and approved: the kind is not listed
+ * in the Consent Centre and no yes to it counts. Approving the text replaces it with a dated version
+ * (for example 2026-12-01.1), adds the phone words and the catalog keys in every language, and from
+ * then on every decision records the version it was given against. Bump it with the text.
+ */
+export const AI_PORTRAIT_CONSENT_TEXT_VERSION = "2026-11-27.0-draft";
+
 /** The wording version per consent kind; a kind not listed has no versioned text yet. */
 export const CONSENT_TEXT_VERSIONS: Readonly<Partial<Record<ConsentCenterKind, string>>> = {
   photo: PHOTO_CONSENT_TEXT_VERSION,
   ai: AI_CONSENT_TEXT_VERSION,
   video_analysis: VIDEO_ANALYSIS_CONSENT_TEXT_VERSION,
   skills_challenges: SKILLS_CHALLENGES_CONSENT_TEXT_VERSION,
+  ai_portrait: AI_PORTRAIT_CONSENT_TEXT_VERSION,
 };
 
 /** The wording version a new decision of this kind is given against; null when unversioned. */
@@ -165,12 +197,34 @@ export function consentTextVersion(kind: ConsentCenterKind): string | null {
   return CONSENT_TEXT_VERSIONS[kind] ?? null;
 }
 
+/** A wording version that has not been read and approved yet (it ends in `-draft`). */
+export function isDraftConsentTextVersion(version: string | null | undefined): boolean {
+  return typeof version === "string" && version.endsWith("-draft");
+}
+
+/**
+ * Has this kind's wording been read and approved? True for a kind without a versioned text and for
+ * one whose current version is not a draft. A kind with draft wording (today `ai_portrait`) is
+ * never asked: it is left out of `CONSENT_CENTER_KINDS` and no yes to it counts.
+ */
+export function consentWordingApproved(kind: ConsentCenterKind): boolean {
+  return !isDraftConsentTextVersion(consentTextVersion(kind));
+}
+
+/**
+ * The kinds the Consent Centre lists and a family may answer: every kind whose wording is approved,
+ * in order. A draft kind joins this list by itself once its version stops being a draft.
+ */
+export const CONSENT_CENTER_KINDS: readonly ConsentCenterKind[] =
+  CONSENT_RECORD_KINDS.filter(consentWordingApproved);
+
 /** Consent kinds an adult athlete (18+) decides for themselves; a guardian decides every kind. */
 export const SELF_DECIDED_CONSENT_KINDS: readonly ConsentCenterKind[] = [
   "ai",
   "video_analysis",
   "leaderboard_name",
   "skills_challenges",
+  "ai_portrait",
 ];
 
 /**
@@ -203,6 +257,28 @@ export function leaderboardNameGranted(
 }
 
 /**
+ * Media day (MD-2, ACA-1095): may an AI-made portrait be made of this athlete and kept? Opt-in: a
+ * current `ai_portrait` yes (its own kind, given against the current, approved wording; while the
+ * wording is a draft nothing counts) AND, for a child, a photo yes in force (`consentInForce`, the
+ * academy's `UnversionedPhotoPolicy` through `opts`). An adult athlete decides `ai_portrait` for
+ * themselves and has no guardian to decide `photo`, so for an adult (`adult: true`) their own
+ * `ai_portrait` yes is enough. It never allows public use: that also needs a `marketing` yes.
+ * Media day asks it when a portrait is requested, before it is made and at every read.
+ */
+export function aiPortraitGranted(
+  entries: readonly ConsentEntry[],
+  athleteId: string,
+  adult = false,
+  opts: { unversionedPhoto?: UnversionedPhotoPolicy; now?: Date } = {},
+): boolean {
+  const c = currentConsents(entries, athleteId, opts);
+  return (
+    consentGrantCurrent("ai_portrait", c.ai_portrait) &&
+    (adult || consentInForce("photo", c.photo, opts.now))
+  );
+}
+
+/**
  * C9: may this child's data be sent to Academorix AI? Opt-in: only an explicit yes, given against
  * the current AI consent text (ACA-2125: a yes to older words is "ask again").
  */
@@ -218,13 +294,15 @@ export function aiConsentGranted(entries: readonly ConsentEntry[], athleteId: st
  * the next open. Nothing is deleted and the old row stays as history: a wording change is never a
  * withdrawal, so it never triggers a purge. A kind without versioned wording needs the yes only.
  * Photo gates read `consentInForce`, which adds the academy's grace for a photo yes given before
- * the photo wording had a version (ACA-1883).
+ * the photo wording had a version (ACA-1883). A kind whose wording is still a draft (ACA-1095,
+ * `consentWordingApproved`) has no yes that counts: words nobody has approved are not consent.
  */
 export function consentGrantCurrent(
   kind: ConsentCenterKind,
   s: Pick<ConsentState, "granted" | "textVersion">,
 ): boolean {
   const current = consentTextVersion(kind);
+  if (isDraftConsentTextVersion(current)) return false;
   return s.granted && (current === null || s.textVersion === current);
 }
 
@@ -341,7 +419,7 @@ export function currentConsents(
   opts: { unversionedPhoto?: UnversionedPhotoPolicy; now?: Date } = {},
 ): Record<ConsentCenterKind, ConsentState> {
   const out = {} as Record<ConsentCenterKind, ConsentState>;
-  for (const k of CONSENT_CENTER_KINDS)
+  for (const k of CONSENT_RECORD_KINDS)
     out[k] = { granted: false, at: null, byName: null, textVersion: null, askAgain: false };
   for (const e of entries) {
     if (e.athleteId !== athleteId) continue;

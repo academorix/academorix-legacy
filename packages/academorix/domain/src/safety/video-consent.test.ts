@@ -40,6 +40,7 @@ describe("video analysis consent (ADR 0041)", () => {
       "video_analysis",
       "leaderboard_name",
       "skills_challenges",
+      "ai_portrait",
     ]);
   });
 

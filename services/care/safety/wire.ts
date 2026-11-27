@@ -151,6 +151,12 @@ export interface ConsentSetWire {
   leaderboard_name: ConsentStateWire;
   /** Skills challenges: may this athlete film attempts at home, be scored and ranked (opt-in). */
   skills_challenges: ConsentStateWire;
+  /**
+   * Media day (MD-2, ACA-1095): may an AI-made portrait be made of this athlete (opt-in). Its
+   * wording is a draft until it is read, so it is never granted and the Consent Centre does not
+   * list it yet (`CONSENT_CENTER_KINDS`).
+   */
+  ai_portrait: ConsentStateWire;
 }
 
 export interface ConsentEntryWire {
@@ -465,6 +471,8 @@ export interface ConsentReportWire {
     video_analysis: { granted: number; total: number };
     leaderboard_name: { granted: number; total: number };
     skills_challenges: { granted: number; total: number };
+    /** Present once the AI portrait wording is approved and the kind is listed (ACA-1095). */
+    ai_portrait?: { granted: number; total: number };
   };
 }
 

@@ -20,6 +20,7 @@ import {
   eventContext,
   familyBillingContext,
   familyWeekContext,
+  wearablesContext,
   type BuiltContext,
 } from "./context";
 
@@ -55,6 +56,9 @@ export const CAPABILITIES = [
   "assistant.ask",
   // Match Day M2 (plan §16): the coach's half-time talk points (flag `ai.match.halfTime`).
   "match.halftime-points",
+  // ACA-1514: one athlete's stored wearable session numbers; only while the wearables module is
+  // on (CAPABILITY_MODULE), with the Footbar and AI consents (wearables assistant-facts.ts).
+  "athlete.wearables",
 ] as const;
 export type Capability = (typeof CAPABILITIES)[number];
 
@@ -91,6 +95,13 @@ const need = (id: string | null) => {
 /** match.halftime-points: the first half so far (match-reports.ts builds the facts). */
 export const HALFTIME_TASK =
   "Give the coach three to five half-time talk points from the first half so far: what went well, one thing to fix, and who needs minutes in the second half for fair play. Use the coach's plan below when given. Short bullet points.";
+
+/**
+ * athlete.wearables (ACA-1514): the athlete's measured sessions. Numbers are quoted exactly with
+ * their units and never ranked or compared (systemPrompt holds the no-ranking rule too).
+ */
+export const WEARABLES_TASK =
+  "Summarise this athlete's recent wearable sessions from the facts: for each session its date and activity, then distance, sprints, top speed and shots, and what the 5-minute splits show. Quote every number exactly as given with its unit (metres, seconds, metres per second); never estimate, round differently, rank, compare with anyone else or judge the athlete's body. If there are no sessions, say so. Under 150 words.";
 
 /** assistant.ask: a free question, answered from the record on screen (if any). */
 export const ASK_TASK =
@@ -208,6 +219,21 @@ const DEFS: Record<Exclude<Capability, "assistant.ask">, CapabilityDef> = {
     task: HALFTIME_TASK,
     maxOutputTokens: 500,
   },
+  "athlete.wearables": {
+    subject: "athlete",
+    build: (id) => wearablesContext(need(id)),
+    task: WEARABLES_TASK,
+    maxOutputTokens: 500,
+  },
+};
+
+/**
+ * Capabilities that exist only while an academy module is on (`config.moduleFlag`): refused as
+ * unknown before any record is read while it is off (run.ts). The wearables facts source is
+ * registered only while `wearables` is on (ACA-1514).
+ */
+export const CAPABILITY_MODULE: Partial<Record<Capability, string>> = {
+  "athlete.wearables": "wearables",
 };
 
 /**

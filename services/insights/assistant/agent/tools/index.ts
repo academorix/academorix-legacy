@@ -14,6 +14,7 @@ import { ownerTools } from "./owner";
 import { readTools } from "./read";
 import { studioTools } from "./studio";
 import { videoTools } from "./video";
+import { venueTools } from "./venue";
 import { videoAskTools } from "./video-ask";
 
 /*
@@ -63,6 +64,8 @@ export function toolsFor(
       [
         ...readTools(a),
         ...bookingTools(a),
+        // Facilities, read-only, staff (ACA-1512); facilities.view is checked first.
+        ...venueTools(a),
         ...(studio ? studioTools(a) : []),
         ...(opts.video ? videoTools(a) : []),
         ...(opts.videoAsk ? videoAskTools(a) : []),

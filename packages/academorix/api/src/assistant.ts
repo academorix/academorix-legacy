@@ -106,7 +106,12 @@ export type AssistantCapability =
   /** A free question about the record on screen (`text`, with `subjectKind` + `subjectId`). */
   | "assistant.ask"
   /** Match Day: the coach's half-time talk points; `subjectId` is the fixture (`ai.match.halfTime`). */
-  | "match.halftime-points";
+  | "match.halftime-points"
+  /**
+   * The athlete's stored wearable session numbers (ACA-1514); `subjectId` is the athlete. Only while
+   * the wearables module is on, with the guardian's Footbar consent and the athlete's AI consent.
+   */
+  | "athlete.wearables";
 
 export type AssistantLocale = "en" | "ar" | "ru";
 

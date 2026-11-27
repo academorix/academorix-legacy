@@ -205,6 +205,21 @@ export interface OperatorTenantDetail {
   liveMarkedBy: { operatorName: string; at: Iso } | null;
   /** The founding offer the academy holds (backlog L13), or null without one. */
   offer: OperatorFoundingOffer | null;
+  /** The data processing agreement the academy accepted (read-only), or null when none is recorded. */
+  dpa: OperatorDpaAcceptance | null;
+}
+
+/**
+ * The data processing agreement an academy accepted, as Ops shows it (read-only). `version` is
+ * "v1.0", or "v1.0 (pre-record)" for an academy founded before acceptance was recorded (`preRecord`;
+ * then `acceptedAt` and `acceptedByName` are null). `acceptedByName` is the member who accepted it
+ * at sign-up; null when that account no longer exists.
+ */
+export interface OperatorDpaAcceptance {
+  version: string;
+  preRecord: boolean;
+  acceptedAt: Iso | null;
+  acceptedByName: string | null;
 }
 
 /**

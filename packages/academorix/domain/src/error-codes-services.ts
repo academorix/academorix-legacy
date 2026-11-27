@@ -793,6 +793,7 @@ export const SERVICE_ERROR_CODES = [
   "wearables_athleteid_or_teamid_is_required",
   "wearables_connect_attempt_not_found",
   "wearables_connect_not_allowed_now",
+  "wearables_consent_wording_changed",
   "wearables_data_sharing_consent_is_required",
   "wearables_demo_data_not_allowed_now",
   "wearables_epts_not_allowed_now",

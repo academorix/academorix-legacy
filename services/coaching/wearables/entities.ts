@@ -44,6 +44,8 @@ export const ConsentRow = defineEntity({
     grantedBy: publicIdRef("user"),
     grantedAt: ts(),
     revokedAt: ts().nullable(),
+    /** The consent wording the app showed (`FOOTBAR_CONSENT_TEXT_VERSION`); null when it didn't say. */
+    textVersion: p.text().nullable(),
   },
 });
 

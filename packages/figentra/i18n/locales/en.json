@@ -33267,5 +33267,14 @@
   "ops.requirements.docState.reupload_requested": "New upload asked for",
   "ops.requirements.decided.col.academy": "Academy and document",
   "ops.video.runs.col.gpuHours": "GPU hours",
-  "ops.requirements.decide.stepUp": "A decision asks you to confirm it's you first."
+  "ops.requirements.decide.stepUp": "A decision asks you to confirm it's you first.",
+  "error.code.wearables_consent_wording_changed": "The wording of this consent has changed. Update the app, read the new wording, then agree again.",
+  "ops.detail.dpa.acceptedBy": "Accepted {at} by {name}",
+  "ops.detail.dpa.acceptedAt": "Accepted {at}",
+  "ops.detail.dpa.label": "Data processing agreement",
+  "ops.detail.dpa.preRecord": "Founded before acceptance was recorded: no date or name",
+  "console.signup.academy.dpaLink": "Read the agreement",
+  "console.signup.academy.dpa": "By creating the academy you accept the data processing agreement ({version}) on its behalf.",
+  "mobile.footbar.connect.pointRating": "Footbar's own match rating: a score from 0 to 5 that Footbar works out for each match {name} plays. It is Footbar's assessment, not a coach's.",
+  "ops.detail.dpa.none": "Not recorded"
 }

@@ -33245,5 +33245,14 @@
   "console.setup.requirements.documents.referenceError": "Utilisez jusqu’à {max} lettres, chiffres, espaces, points, tirets ou barres obliques, en commençant par une lettre ou un chiffre.",
   "console.video.events.locked": "Lecture seule : cette analyse a été partagée, ses événements ne peuvent donc plus être modifiés.",
   "ops.requirements.decide.reasonError": "Écrivez entre {min} et {max} caractères.",
-  "console.video.calibration.checkNoFit": "Ne correspond pas encore"
+  "console.video.calibration.checkNoFit": "Ne correspond pas encore",
+  "ops.detail.dpa.none": "Non enregistré",
+  "mobile.footbar.connect.pointRating": "La note de match propre à Footbar : un score de 0 à 5 que Footbar calcule pour chaque match joué par {name}. C’est l’évaluation de Footbar, pas celle d’un entraîneur.",
+  "ops.detail.dpa.preRecord": "Fondée avant l’enregistrement de l’acceptation : ni date ni nom",
+  "error.code.wearables_consent_wording_changed": "Le texte de ce consentement a changé. Mettez l’application à jour, lisez le nouveau texte, puis acceptez à nouveau.",
+  "ops.detail.dpa.label": "Accord de traitement des données",
+  "ops.detail.dpa.acceptedAt": "Accepté le {at}",
+  "ops.detail.dpa.acceptedBy": "Accepté le {at} par {name}",
+  "console.signup.academy.dpaLink": "Lire l’accord",
+  "console.signup.academy.dpa": "En créant l’académie, vous acceptez en son nom l’accord de traitement des données ({version})."
 }

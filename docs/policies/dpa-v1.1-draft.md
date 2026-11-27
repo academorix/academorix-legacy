@@ -18,7 +18,7 @@ Companion documents: the privacy assessment `docs/policies/dpia-pilot-child-data
 |---|---|---|---|
 | D1 | Header | "Version 1.1 · Effective [date set at signature]" | New version |
 | D2 | 8. Data location | Names the backup and recovery location, adds the AI exception | DPIA section 6 |
-| D3 | 11. Return and deletion | States the backup cycle: 14 daily backups and 7 days of point-in-time recovery; deletion confirmed after the cycle | Owner decision 26 Nov |
+| D3 | 11. Return and deletion | States the backup cycle: 30 daily backups (30 days) and 7 days of point-in-time recovery; deletion confirmed after the cycle | Owner decision 26 Nov; the count is the one production keeps (runbook §1) |
 | D4 | 16. Annex B | Backup retention figures; restore rehearsal | Owner decision 26 Nov |
 | D5 | 17. Annex C | Replaced by the signed sub-processor list | ACA-1088, sub-processor list |
 | D6 | New 18. Annex D | UAE and KSA PDPL mapping (section 3 of this file) | Row 7.1 |
@@ -51,9 +51,9 @@ regulations on transferring personal data outside the Kingdom.
 The Academy can export Customer Personal Data at any time during the subscription and for 30 days after it ends. After
 that, we delete Customer Personal Data within 90 days, unless the law requires us to keep it.
 
-Backups are taken daily and we keep the latest 14. Point-in-time recovery logs are kept for 7 days. Deleted data
-therefore leaves our backups within 14 days of its deletion from the live service. Until then, backups stay encrypted,
-in the hosting region, and are used only to restore the Service.
+Backups are taken daily and we keep the latest 30, so each backup is kept for 30 days. Point-in-time recovery logs
+are kept for 7 days. Deleted data therefore leaves our backups within 30 days of its deletion from the live service.
+Until then, backups stay encrypted, in the hosting region, and are used only to restore the Service.
 
 On request, we will confirm the deletion in writing, including that the backup cycle has passed.
 
@@ -61,7 +61,7 @@ On request, we will confirm the deletion in writing, including that the backup c
 
 Replace "automated backups, kept in the same hosting region, with restores rehearsed;" with:
 
-- automated daily backups, the latest 14 kept, and 7 days of point-in-time recovery, all encrypted and kept in the
+- automated daily backups, the latest 30 kept (30 days), and 7 days of point-in-time recovery, all encrypted and kept in the
   hosting region, with a restore rehearsed at least once a year;
 
 ### 17. Annex C, Sub-processors (replaces v1.0 section 17)
@@ -87,7 +87,7 @@ the Regulation on Personal Data Transfer outside the Kingdom.
 | Security | Art. 20 | Art. 19 | DPA §5, Annex B; RLS, encryption, MFA, audit | Restore rehearsal still to run |
 | Breach notice | Art. 9 (controller to the Data Office), processor to controller | Art. 20; Implementing Regulation (72 hours to SDAIA) | DPA §10: 48 hours to the Academy, help with the 72-hour notice | — |
 | Data subject rights (access, correction, erasure, portability, objection) | Art. 13 to 19 | Art. 4 | DPA §9: console tools; requests passed to the Academy | — |
-| Retention and destruction | Art. 5 (storage limitation) | Art. 18 | DPA §11 and Annex B: export 30 days, deletion within 90 days, backups 14 days, PITR 7 days; statutory carve-outs (`tenant-erasure.md`) | — |
+| Retention and destruction | Art. 5 (storage limitation) | Art. 18 | DPA §11 and Annex B: export 30 days, deletion within 90 days, backups 30 days, PITR 7 days; statutory carve-outs (`tenant-erasure.md`) | — |
 | Records of processing | Art. 7 | Implementing Regulation | DPA Annex A; DPIA section 3 | — |
 | Impact assessment | Art. 21 | Implementing Regulation (high-risk processing) | DPA §9 (assist); `dpia-pilot-child-data.md` | Needs the DPO's sign-off |
 | Data protection officer | Art. 10 | Implementing Regulation (sensitive data as a core activity, or large-scale monitoring) | None appointed (DPA Contact) | DPIA open item 2: recommend appointing one before the first KSA academy |
@@ -98,9 +98,9 @@ the Regulation on Personal Data Transfer outside the Kingdom.
 ## 4. For the reviewer
 
 1. Confirm the article numbers in section 3 against the official texts.
-2. Confirm that the 14-day backup cycle in §11 matches production. On 24 Nov production kept 30 backups
-   (`docs/runbooks/backups-and-restore.md` §1); the setting must be lowered to 14 before v1.1 takes effect, or §11 must
-   say 30.
+2. The backup cycle in §11, Annex B and Annex D is 30 daily backups (30 days), the count production keeps
+   (`docs/runbooks/backups-and-restore.md` §1, checked 24 Nov). The owner's 26 Nov target was 14; if the setting is
+   lowered to 14 before v1.1 takes effect, those three places change back to 14 together.
 3. Decide the effective date and whether the 30-day notice to existing academies applies (the change does not reduce
    protection).
 4. Translate the replacement text into Arabic only after sign-off, as for v1.0.

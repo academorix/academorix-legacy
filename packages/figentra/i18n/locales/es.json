@@ -33263,5 +33263,14 @@
   "console.setup.requirements.documents.referenceLine": "Referencia {reference}",
   "ops.requirements.reviewDocOf": "Revisar el documento «{document}» de {name}",
   "console.setup.requirements.documents.send": "Subir documento",
-  "console.setup.requirements.documents.sentDescription": "Está en revisión. Te avisaremos cuando se decida."
+  "console.setup.requirements.documents.sentDescription": "Está en revisión. Te avisaremos cuando se decida.",
+  "ops.detail.dpa.acceptedBy": "Aceptado el {at} por {name}",
+  "console.signup.academy.dpaLink": "Leer el acuerdo",
+  "error.code.wearables_consent_wording_changed": "El texto de este consentimiento ha cambiado. Actualiza la aplicación, lee el nuevo texto y vuelve a aceptar.",
+  "ops.detail.dpa.acceptedAt": "Aceptado el {at}",
+  "ops.detail.dpa.preRecord": "Creada antes de que se registrara la aceptación: sin fecha ni nombre",
+  "ops.detail.dpa.label": "Acuerdo de tratamiento de datos",
+  "ops.detail.dpa.none": "No registrado",
+  "mobile.footbar.connect.pointRating": "La valoración de partido propia de Footbar: una puntuación de 0 a 5 que Footbar calcula para cada partido que juega {name}. Es la evaluación de Footbar, no la de un entrenador.",
+  "console.signup.academy.dpa": "Al crear la academia, aceptas en su nombre el acuerdo de tratamiento de datos ({version})."
 }

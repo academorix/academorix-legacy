@@ -33263,5 +33263,14 @@
   "console.video.calibration.checkBack": "Voltar à marcação",
   "ops.requirements.decide.reasonHint": "Registrado com a decisão no log de auditoria e no seu histórico. A academia nunca o vê.",
   "console.video.fail.footage.hours": "{h} h",
-  "ops.requirements.requester.stripe": "Stripe"
+  "ops.requirements.requester.stripe": "Stripe",
+  "ops.detail.dpa.acceptedAt": "Aceito em {at}",
+  "ops.detail.dpa.none": "Não registrado",
+  "error.code.wearables_consent_wording_changed": "O texto deste consentimento mudou. Atualize o aplicativo, leia o novo texto e concorde novamente.",
+  "ops.detail.dpa.preRecord": "Criada antes de o aceite ser registrado: sem data nem nome",
+  "console.signup.academy.dpa": "Ao criar a academia, você aceita em nome dela o acordo de tratamento de dados ({version}).",
+  "console.signup.academy.dpaLink": "Ler o acordo",
+  "ops.detail.dpa.label": "Acordo de tratamento de dados",
+  "ops.detail.dpa.acceptedBy": "Aceito em {at} por {name}",
+  "mobile.footbar.connect.pointRating": "A nota de partida própria do Footbar: uma pontuação de 0 a 5 que o Footbar calcula para cada partida que {name} joga. É a avaliação do Footbar, não a de um treinador."
 }

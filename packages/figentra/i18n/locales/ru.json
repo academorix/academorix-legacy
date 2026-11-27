@@ -33268,5 +33268,14 @@
   "console.video.events.saveFailed": "Не удалось сохранить событие. Попробуйте ещё раз чуть позже.",
   "ops.requirements.decide.option.escalate": "Передать старшему",
   "console.setup.requirements.documents.status.asked": "Запрошено",
-  "ops.requirements.action.request_reupload": "Запрошена новая загрузка"
+  "ops.requirements.action.request_reupload": "Запрошена новая загрузка",
+  "ops.detail.dpa.preRecord": "Создана до того, как начали записывать принятие: без даты и имени",
+  "ops.detail.dpa.none": "Не записано",
+  "console.signup.academy.dpaLink": "Прочитать соглашение",
+  "console.signup.academy.dpa": "Создавая академию, вы от её имени принимаете соглашение об обработке данных ({version}).",
+  "ops.detail.dpa.label": "Соглашение об обработке данных",
+  "error.code.wearables_consent_wording_changed": "Текст этого согласия изменился. Обновите приложение, прочитайте новый текст и дайте согласие ещё раз.",
+  "ops.detail.dpa.acceptedBy": "{name} принял(а) {at}",
+  "mobile.footbar.connect.pointRating": "Собственная оценка матча от Footbar: балл от 0 до 5, который Footbar рассчитывает за каждый матч, сыгранный спортсменом {name}. Это оценка Footbar, а не тренера.",
+  "ops.detail.dpa.acceptedAt": "Принято {at}"
 }

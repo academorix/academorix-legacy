@@ -91,11 +91,11 @@ export function HealthScreen() {
               ]}
             />
           ) : (
-            <p className="text-sm text-muted">{t("ops.health.unavailable")}</p>
+            <p className="type-small text-muted">{t("ops.health.unavailable")}</p>
           )}
           {h.deliveries &&
           h.deliveries.failed24h.length + h.deliveries.failedJobs24h.length === 0 ? (
-            <p className="text-sm text-muted">{t("ops.health.allClear")}</p>
+            <p className="type-small text-muted">{t("ops.health.allClear")}</p>
           ) : null}
         </Section>
         <AiProvidersSection />
@@ -240,7 +240,7 @@ function ReviewSeedSection({ run }: { run: OperatorReviewSeedRun | null }) {
             ]}
           />
           {run.error ? (
-            <p className="text-sm text-danger" role="alert">
+            <p className="type-small text-danger" role="alert">
               {t("ops.health.reviewError")}: <span dir="ltr">{run.error}</span>
             </p>
           ) : null}
@@ -266,9 +266,9 @@ function ReviewSeedSection({ run }: { run: OperatorReviewSeedRun | null }) {
           ) : null}
         </div>
       ) : (
-        <p className="text-sm text-muted">{t("ops.health.reviewNone")}</p>
+        <p className="type-small text-muted">{t("ops.health.reviewNone")}</p>
       )}
-      <p className="mt-3 text-xs text-muted">{t("ops.health.reviewHint")}</p>
+      <p className="mt-3 type-caption text-muted">{t("ops.health.reviewHint")}</p>
     </Section>
   );
 }

@@ -57,6 +57,10 @@ export const KIND_CHANNELS: Readonly<Partial<Record<NotificationKindKey, Channel
   "staff.expense_paid": IP,
   "staff.card_suggestion_proposed": I,
   "staff.message_reported": IP,
+  // Sites revamp asks: a person's own answer is wanted (push), the outcome to the asker in-app.
+  "staff.website_profile_asked": IP,
+  "staff.website_quote_answered": I,
+  "documents.quote_permission_asked": IP,
   // "Analysis ready": in-app only (the coach is usually looking at the match page); a failure also pushes.
   "staff.video_analysis_ready": I,
   "staff.video_analysis_failed": IP,
@@ -218,6 +222,7 @@ export const TEXT_POLICY: Readonly<Record<NotificationKindKey, TextPolicy>> = {
   "documents.signature_requested": OPT_IN,
   "documents.clearance_expiring": NONE, // special category
   "documents.document_update": NONE, // special category
+  "documents.quote_permission_asked": NONE, // capped to in-app + push
   // A message's text is safeguarding evidence; its email is kind-only for the same reason.
   "messages.message": NONE,
   "messages.mention": NONE,
@@ -245,6 +250,8 @@ export const TEXT_POLICY: Readonly<Record<NotificationKindKey, TextPolicy>> = {
   "staff.expense_paid": NONE,
   "staff.card_suggestion_proposed": NONE,
   "staff.message_reported": NONE,
+  "staff.website_profile_asked": NONE,
+  "staff.website_quote_answered": NONE,
   "staff.video_analysis_ready": NONE, // capped to in-app
   "staff.video_analysis_failed": NONE, // capped to in-app + push
   "staff.incident_reported_staff": SAFETY, // incident to the welfare lead

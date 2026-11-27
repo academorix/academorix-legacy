@@ -92,7 +92,7 @@ export function PasswordField({
         ) : null}
       </InputGroup>
       {description ? <Description>{description}</Description> : null}
-      <p aria-live="polite" className="min-h-0 text-sm text-warning empty:hidden" role="status">
+      <p aria-live="polite" className="min-h-0 type-small text-warning empty:hidden" role="status">
         {caps ? t("auth.password.capsLock") : null}
       </p>
       <FieldError>{errorMessage}</FieldError>

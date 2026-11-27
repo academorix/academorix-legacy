@@ -45,4 +45,4 @@
 | Footbar user id               | `connections.external_user_id`, `footbar_users` | internal              | not PII on its own; the profile (name, DOB, height, weight) is never stored                                 |
 | Session metrics + title       | `wearable_sessions`                             | pii (health-adjacent) | an athlete's performance data; the retention choice applies on disconnect                                   |
 | EPTS aggregates               | `epts_requests.summary`                         | pii (health-adjacent) | the raw tracking stream is never stored                                                                     |
-| Consent                       | `data_consents`                                 | internal              | who granted it and when                                                                                     |
+| Consent                       | `data_consents`                                 | internal              | who granted it, when, and the wording version shown (`text_version`)                                        |

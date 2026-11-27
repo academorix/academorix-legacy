@@ -1,0 +1,190 @@
+# Academorix widgets. Beta: a draft, not yet read by a native reader.
+msgid ""
+msgstr ""
+"Project-Id-Version: Academorix widgets 1.0.0\n"
+"Report-Msgid-Bugs-To: https://academorix.com/\n"
+"PO-Revision-Date: 2026-11-16 12:00+0000\n"
+"Last-Translator: Academorix <noreply@academorix.example>\n"
+"Language-Team: Academorix\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: de_DE\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"X-Domain: academorix-widgets\n"
+
+#. translators: %s: the name of a widget, for example "Timetable".
+#, php-format
+msgid "Shows your academy's %s on this page, in its own sealed frame."
+msgstr "Zeigt das Widget „%s“ Ihrer Akademie auf dieser Seite, in einem eigenen abgeschotteten Rahmen."
+
+msgid "Academorix"
+msgstr "Academorix"
+
+msgid "Theme"
+msgstr "Design"
+
+msgid "Visitor"
+msgstr "Besucher"
+
+msgid "Light"
+msgstr "Hell"
+
+msgid "Dark"
+msgstr "Dunkel"
+
+msgid "Language"
+msgstr "Sprache"
+
+msgid "Follow the page"
+msgstr "Der Seite folgen"
+
+msgid "Branch key, optional"
+msgstr "Schlüssel des Standorts, optional"
+
+msgid "Connect your academy under Settings, Academorix to show this widget."
+msgstr "Verbinden Sie Ihre Akademie unter Einstellungen, Academorix, um dieses Widget anzuzeigen."
+
+msgid "This site isn't on the key's allowed sites. Visitors see a link to your website instead."
+msgstr "Diese Website steht nicht in den erlaubten Websites des Schlüssels. Besucher sehen stattdessen einen Link zu Ihrer Website."
+
+#. translators: %s: a date, for example 12 Nov 2026.
+#, php-format
+msgid "The key was revoked on %s. Connect again to show widgets."
+msgstr "Der Schlüssel wurde am %s widerrufen. Verbinden Sie erneut, um Widgets anzuzeigen."
+
+msgid "Fix in Academorix"
+msgstr "In Academorix beheben"
+
+msgid "Connect"
+msgstr "Verbinden"
+
+msgid "Add Academorix widget"
+msgstr "Academorix-Widget hinzufügen"
+
+msgid "Insert"
+msgstr "Einfügen"
+
+msgid "Academorix widgets"
+msgstr "Academorix-Widgets"
+
+msgid "Enter your Academorix site address, starting with https://."
+msgstr "Geben Sie die Adresse Ihrer Academorix-Website ein, beginnend mit https://."
+
+msgid "That is not a publishable key. It starts with pk_live_ or pk_test_."
+msgstr "Das ist kein veröffentlichbarer Schlüssel. Er beginnt mit pk_live_ oder pk_test_."
+
+msgid "You do not have permission to change these settings."
+msgstr "Sie haben keine Berechtigung, diese Einstellungen zu ändern."
+
+msgid "Connected. This site can now show your widgets."
+msgstr "Verbunden. Diese Website kann jetzt Ihre Widgets anzeigen."
+
+msgid "Disconnected here. Remove this site from the key in Academorix to close it completely."
+msgstr "Hier getrennt. Entfernen Sie diese Website in Academorix aus dem Schlüssel, um den Zugang ganz zu schließen."
+
+msgid "This connection request expired or was already used. Start again."
+msgstr "Diese Verbindungsanfrage ist abgelaufen oder wurde schon verwendet. Beginnen Sie von vorn."
+
+msgid "Put your academy's booking form, timetable and other widgets on any page as blocks. Each widget runs in its own sealed frame."
+msgstr "Platzieren Sie das Buchungsformular, den Zeitplan und weitere Widgets Ihrer Akademie als Blöcke auf jeder Seite. Jedes Widget läuft in einem eigenen abgeschotteten Rahmen."
+
+msgid "Connected"
+msgstr "Verbunden"
+
+msgid "Key saved"
+msgstr "Schlüssel gespeichert"
+
+msgid "Key"
+msgstr "Schlüssel"
+
+msgid "This site"
+msgstr "Diese Website"
+
+msgid "On the key's allowed sites"
+msgstr "In den erlaubten Websites des Schlüssels"
+
+msgid "Connected by"
+msgstr "Verbunden von"
+
+msgid "Check connection"
+msgstr "Verbindung prüfen"
+
+msgid "Manage widgets in Academorix"
+msgstr "Widgets in Academorix verwalten"
+
+msgid "Disconnect"
+msgstr "Trennen"
+
+msgid "Connect your academy"
+msgstr "Verbinden Sie Ihre Akademie"
+
+msgid "Connect in Academorix"
+msgstr "In Academorix verbinden"
+
+msgid "Academy site address"
+msgstr "Adresse der Akademie-Website"
+
+msgid "The address of your Academorix site, starting with https://"
+msgstr "Die Adresse Ihrer Academorix-Website, beginnend mit https://"
+
+msgid "Publishable key"
+msgstr "Veröffentlichbarer Schlüssel"
+
+msgid "A publishable key is public by design. It only lets your widgets open on this site. Nothing secret goes here."
+msgstr "Ein veröffentlichbarer Schlüssel ist von Natur aus öffentlich. Er erlaubt nur, dass Ihre Widgets auf dieser Website geöffnet werden. Hier gehört nichts Geheimes hinein."
+
+msgid "Loader version"
+msgstr "Loader-Version"
+
+msgid "Latest, gets fixes"
+msgstr "Neueste, erhält Korrekturen"
+
+#. translators: %s: a loader version, for example 1.2.0.
+#, php-format
+msgid "Pinned to %s, never changes"
+msgstr "Festgelegt auf %s, ändert sich nie"
+
+msgid "Save settings"
+msgstr "Einstellungen speichern"
+
+msgid "Trial booking"
+msgstr "Probetraining buchen"
+
+msgid "Timetable"
+msgstr "Zeitplan"
+
+msgid "Next open day"
+msgstr "Nächster Tag der offenen Tür"
+
+msgid "Branches map"
+msgstr "Karte der Standorte"
+
+msgid "Programmes"
+msgstr "Programme"
+
+msgid "Registration start"
+msgstr "Anmeldung starten"
+
+msgid "Enquiry form"
+msgstr "Kontaktformular"
+
+msgid "Fixtures and results"
+msgstr "Spiele und Ergebnisse"
+
+#. translators: %s: the name of a widget, for example "Timetable".
+#, php-format
+msgid "Open %s on our website"
+msgstr "%s auf unserer Website öffnen"
+
+msgid "Waiting for an admin in Academorix"
+msgstr "Warte auf eine Administratorin oder einen Administrator in Academorix"
+
+msgid "Cancel"
+msgstr "Abbrechen"
+
+msgid "That took too long. Connect again."
+msgstr "Das hat zu lange gedauert. Verbinden Sie erneut."
+
+msgid "Academorix could not be reached. Try again."
+msgstr "Academorix ist nicht erreichbar. Versuchen Sie es erneut."

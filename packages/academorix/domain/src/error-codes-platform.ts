@@ -506,6 +506,7 @@ export const PLATFORM_ERROR_CODES = [
   "tenancy_domain_not_found",
   "tenancy_enter_6_digit_code_from_email",
   "tenancy_enter_domain_you_own_like_portal",
+  "tenancy_enter_email_address",
   "tenancy_enter_valid_email_address",
   "tenancy_enter_valid_email_address_or_leave",
   "tenancy_enterprise_is_arranged_with_our_sales",
@@ -592,6 +593,8 @@ export const PLATFORM_ERROR_CODES = [
   "tenancy_still_has_active_team_archive",
   "tenancy_still_plays_here_keep_sport",
   "tenancy_structure_changed_reload",
+  "tenancy_steps_address_not_allowed",
+  "tenancy_steps_not_sent",
   "tenancy_subscription_billing_is_not_configured",
   "tenancy_switch_to_live_academy_first",
   "tenancy_target_branch_is_archived",
@@ -723,6 +726,8 @@ export const PLATFORM_ERROR_CODES = [
   "verification_that_member_already_holds_this_role_in",
   // added with the integrate/launch merge (second launch merge: batch G)
   "files_this_svg_could_not_be_made_safe",
+  // a website download must be a real PDF (finding 47, files pdf-magic.ts)
+  "files_website_download_is_not_a_pdf",
   "settings_node_rows_need_nodeid",
   "support_give_reason_of_10_to_500_characters",
   "support_offer_is_founding_offer_key_or_null",
@@ -836,6 +841,7 @@ export const PLATFORM_ERROR_CODES = [
   "tenancy_unknown_video_pack",
   // the add-ons an academy has (tenancy/add-ons.ts, P21)
   "tenancy_unknown_add_on",
+  "tenancy_hub_not_saved",
   "tenancy_video_packs_arent_sold_in_your_currency",
   "tenancy_video_packs_off",
   // staff official photos (2026-11-14, tenancy/staff-photos.ts)

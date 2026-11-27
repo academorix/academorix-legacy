@@ -3,7 +3,7 @@ import {
   type MarketingChannel,
   type NotificationIntent,
 } from "@academorix/domain";
-import { renderEmail, type EmailLocale } from "@academorix/emails";
+import { emailLocale, renderEmail, type EmailLocale } from "@academorix/emails";
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { sha256Hex } from "@academorix/backend-kit/token-crypto";
 import { api } from "encore.dev/api";
@@ -174,7 +174,7 @@ export const sendMarketingTest = api(
       const a = tenantCaller();
       const me = a.userID; // the caller — never a request field
       const academy = await academyOf(a.tenantID);
-      const locale: EmailLocale = req.locale === "ar" ? "ar" : req.locale === "ru" ? "ru" : "en";
+      const locale: EmailLocale = emailLocale(req.locale);
       const results: TestSendResultWire[] = [];
       for (const ch of req.channels) {
         if (!isMarketingChannel(ch)) continue;

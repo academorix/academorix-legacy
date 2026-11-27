@@ -3,7 +3,8 @@ import type { ProcessorKey } from "./data-regions";
 /*
  * The processor catalogue: EVERY outside service that receives, or can receive, an academy's or a member's
  * data, in one typed list. It is the single source of the Data residency page and of /trust (the landing
- * generates both from `PROCESSOR_CATALOGUE`; nobody keeps a second list). Read on 19 Nov 2026 from the code
+ * generates both from `PROCESSOR_CATALOGUE`; nobody keeps a second list: docs/policies/processor-register.md is the
+ * readable copy of these rows, and processors-register.test.ts fails when it differs). Read on 19 Nov 2026 from the code
  * (docs: /work/handover/SERVICES-INVENTORY-2026-11-19.md; the evidence column of each row is the file).
  *
  * What a row says, and how the page groups it:
@@ -15,7 +16,8 @@ import type { ProcessorKey } from "./data-regions";
  *   turnedOnBy     who makes it live: nobody (always), the academy, an operator (a flag or a key), a member, a consent.
  *   where          where it processes. "unconfirmed" means NOT yet traced or confirmed: the page must say so, never
  *                  invent a region. "device" = on the person's own phone or browser, "academy" = the academy's own
- *                  endpoint, "cell" = inside our own region (the UAE cell, AWS me-central-1).
+ *                  endpoint, "cell" = inside our own region (the UAE cell, AWS me-central-1), "uae" / "saudi" = run
+ *                  in that country by its government (UAE PASS, ZATCA), not in our cell.
  *   personalData   the kinds of data it receives; [] = none by rule; null = not traced.
  *
  * Decided by what the code does (lead, 19 Nov): Anthropic runs in the United States (`inference_geo: "us"`) and the
@@ -68,6 +70,7 @@ export type ProcessorWhere =
   | "us"
   | "eu"
   | "saudi"
+  | "uae"
   | "global"
   | "device"
   | "academy"
@@ -294,15 +297,20 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     key: "uaePass",
     name: "UAE PASS",
     category: "identity",
-    purpose: "Sign in and verified identity for UAE residents.",
-    where: "unconfirmed",
-    location: null,
+    purpose:
+      "Sign in with the UAE's national digital identity, and a verified name for UAE residents.",
+    where: "uae",
+    location: "id.uaepass.ae",
     selfHosted: false,
-    personalData: ["OIDC sign-in", "verified identity"],
-    status: "live",
-    turnedOnBy: "member",
-    note: "A member chooses it at sign-in. Region not yet confirmed.",
-    evidence: "services/platform/identity/secrets.ts, docs/adr/0011",
+    personalData: [
+      "the sign-in request (language; web or app)",
+      "returned to us: UAE PASS id, verification level, name in English and Arabic, email",
+    ],
+    status: "when_configured",
+    turnedOnBy: "operator",
+    note: "Run by the UAE government. On only where an operator has set the UAE PASS client keys for that environment; then a member chooses it at sign-in. Only a verified account (SOP2 or SOP3) signs in; the Emirates ID number is never read or kept.",
+    evidence:
+      "services/platform/identity/uae-pass.ts, services/platform/identity/secrets.ts, docs/adr/0011",
   }),
   E({
     key: "socialSignIn",
@@ -501,8 +509,8 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     name: "Sentry",
     category: "monitoring",
     purpose: "Crash and error reports.",
-    where: "us",
-    location: "us",
+    where: "eu",
+    location: "eu",
     selfHosted: false,
     personalData: [],
     status: "live",
@@ -832,6 +840,45 @@ export function processorGroups(catalogue: readonly ProcessorEntry[] = PROCESSOR
     behindConsent: catalogue.filter((p) => processorGroup(p) === "behind_consent"),
     availableOff: catalogue.filter((p) => processorGroup(p) === "available_off"),
   };
+}
+
+/** The register's words for where a processor works (docs/policies/processor-register.md). */
+const REGISTER_WHERE: Readonly<Record<ProcessorWhere, string>> = {
+  cell: "Our UAE cell",
+  us: "United States",
+  eu: "EU",
+  saudi: "Saudi Arabia",
+  uae: "UAE",
+  global: "Global",
+  device: "On the person's device",
+  academy: "The academy's own endpoint",
+  unconfirmed: "Not yet confirmed",
+};
+
+/** The register's words for a row's status. */
+const REGISTER_STATUS: Readonly<Record<ProcessorStatus, string>> = {
+  live: "In use",
+  behind_consent: "Behind consent",
+  off: "Off by default",
+  when_configured: "Off until configured",
+};
+
+/**
+ * One row of the readable register (docs/policies/processor-register.md) as its cells: name, purpose, where (with the
+ * place when it says more), personal data, status. processors-register.test.ts compares the file with these.
+ */
+export function processorRegisterCells(p: ProcessorEntry): readonly string[] {
+  const where =
+    p.location && p.location !== p.where
+      ? `${REGISTER_WHERE[p.where]} (${p.location})`
+      : REGISTER_WHERE[p.where];
+  const data =
+    p.personalData === null
+      ? "Not traced yet"
+      : p.personalData.length === 0
+        ? "None"
+        : p.personalData.join("; ");
+  return [p.name, p.purpose, where, data, REGISTER_STATUS[p.status]];
 }
 
 /** One row by key; undefined for a key the catalogue does not hold. */

@@ -80,6 +80,15 @@ const domain = (over: Partial<CustomDomainView>): CustomDomainView => ({
   certificateIssuedAt: null,
   liveAt: null,
   certificateProblem: null,
+  createdByName: null,
+  addedByFormerMember: false,
+  foundCname: null,
+  certificateValidUntil: null,
+  isMain: false,
+  checkEveryMinutes: 5,
+  checkingUntil: null,
+  checkingPaused: false,
+  health: null,
   ...over,
 });
 

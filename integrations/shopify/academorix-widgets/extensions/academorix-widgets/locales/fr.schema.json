@@ -1,0 +1,55 @@
+{
+  "names": {
+    "timetable": "Planning",
+    "programmes": "Programmes",
+    "trial": "Réservation d'essai",
+    "branches": "Carte des sites",
+    "open_day": "Journée portes ouvertes",
+    "results": "Matchs et résultats",
+    "enquiry": "Formulaire de question",
+    "register": "Début d'inscription",
+    "open_day_banner": "Bandeau portes ouvertes"
+  },
+  "settings": {
+    "connect_header": "Votre académie",
+    "look_header": "Apparence"
+  },
+  "site": {
+    "label": "Adresse du site de l'académie",
+    "info": "L'adresse de votre site Academorix. Vous la trouvez dans Site web, Widgets, Code."
+  },
+  "key": {
+    "label": "Clé publique",
+    "info": "Commence par pk_live_ ou pk_test_. Elle est publique et peut être collée ici sans risque. Vous la trouvez dans Site web, Widgets, Clés. Ne collez jamais de secret."
+  },
+  "look": {
+    "label": "Apparence",
+    "card": "Carte",
+    "plain": "Simple",
+    "compact": "Compact"
+  },
+  "theme": {
+    "label": "Thème",
+    "auto": "Selon le visiteur",
+    "light": "Clair",
+    "dark": "Sombre"
+  },
+  "lang": {
+    "label": "Langue",
+    "auto": "Selon la page",
+    "info": "Suit la langue de votre boutique, ou choisissez-en une. Les langues autres que l'anglais, l'arabe et le russe sont en Beta tant qu'un lecteur natif ne les a pas relues."
+  },
+  "mode": {
+    "label": "Ouverture",
+    "inline": "Sur la page",
+    "button": "Un bouton qui l'ouvre"
+  },
+  "height": {
+    "label": "Hauteur minimale (px)",
+    "info": "Avec 0, le widget fixe lui-même sa hauteur."
+  },
+  "branch": {
+    "label": "Un seul site de l'académie (facultatif)",
+    "info": "Collez la valeur du site de l'académie depuis le code dans Site web, Widgets, Code. Laissez vide pour tous les sites."
+  }
+}

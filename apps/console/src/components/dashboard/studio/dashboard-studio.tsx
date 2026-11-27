@@ -50,7 +50,14 @@ import { useT } from "@/lib/i18n";
 
 import { RowsSkeleton } from "../ui";
 import { EmptyState } from "@/components/platform/empty-state";
-import { BackToMyHome, RoleHomeBand, RolePicker, WidgetNoAccess, useRoleHome } from "./role-home";
+import {
+  BackToMyHome,
+  RoleHomeBand,
+  RolePicker,
+  WidgetNoAccess,
+  useRoleHome,
+  useRoleHomeReady,
+} from "./role-home";
 import { DashboardKiosk } from "./dashboard-kiosk";
 import { ShareDashboardDialog } from "./dashboard-share";
 import {
@@ -129,6 +136,7 @@ export function DashboardStudio({
 }) {
   const t = useT();
   const home = useRoleHome();
+  const ready = useRoleHomeReady();
   const holds = useHolds();
   const user = useEffectiveSettings("user");
   const navigate = useNavigate();
@@ -238,6 +246,15 @@ export function DashboardStudio({
     </>
   );
 
+  // The body waits (briefly) for what decides its top section (set-up mode, the Today card), so
+  // nothing painted moves after.
+  if (!ready)
+    return (
+      <div className="space-y-6">
+        {header(customize)}
+        <RowsSkeleton rows={4} />
+      </div>
+    );
   return (
     <div className="space-y-6">
       {header(customize)}

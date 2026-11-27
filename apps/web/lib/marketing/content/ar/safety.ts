@@ -441,7 +441,6 @@ export const STRINGS: Record<string, string> = {
     "فحص الأمان على نماذج الموقع (فقط عندما تفعّل الأكاديمية Cloudflare Turnstile)",
   "Visitor IP address and browser signals on the academy website’s form pages":
     "عنوان IP للزائر وبيانات متصفحه في صفحات النماذج على موقع الأكاديمية",
-  "Cloudflare’s global network": "شبكة Cloudflare العالمية",
 };
 
 /** English title → Arabic `titleMark` (a substring of the Arabic title). */

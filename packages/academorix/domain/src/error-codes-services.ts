@@ -7,6 +7,7 @@
  */
 export const SERVICE_ERROR_CODES = [
   // assistant
+  "assistant_facilities_view_required",
   "assistant_academorix_ai_could_not_produce_draft",
   "assistant_ask_question_first",
   "assistant_ask_question_under",

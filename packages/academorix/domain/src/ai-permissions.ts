@@ -263,6 +263,9 @@ export const AI_TOOL_PERMISSION: Readonly<Record<string, AiPermissionId>> = {
   video_match_stats: "athletes.read",
   // "Ask about this match" (AI scope wave 2), only with `ai.video.ask` on (agent/tools/video-ask.ts).
   video_match_events: "athletes.read",
+  // Facilities, read-only (agent/tools/venue.ts, ACA-1512); facilities.view is still checked.
+  venue_bookings: "schedule.read",
+  venue_occupancy: "schedule.read",
 };
 
 /** Every capability the engine is called with (cards, chat, web, workflows) → its permission. */

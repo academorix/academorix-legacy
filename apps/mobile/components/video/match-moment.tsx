@@ -30,7 +30,9 @@ import { useToast } from "@/lib/toast";
  * - "Open a moment in Coach Studio" (`video.studioMoment`): the raw video never comes to the
  *   phone, so the coach steps to a time (5 s at a time) or a shot, sees how many of ours and theirs
  *   were seen, and opens it as a new Coach Studio board for the team (with a success haptic). No
- *   model. The server decides who may and which names a token carries.
+ *   model. The server decides who may and which names a token carries. A sample result (the
+ *   server's `sample` mark; the screen shows the "Sample result" notice) previews but never opens:
+ *   the button is off and one line says why (the server refuses it too).
  * - "Ask about this match" (`ai.video.ask`): an AI action that opens the assistant on this match.
  *   Shown only when the server's availability answer says so (`videoAsk`: the flag, the platform
  *   AI gate and the caller's grants). AI is on for every academy, UAE included (owner decision
@@ -169,7 +171,7 @@ function Moment({ matchId, durationS }: { matchId: Id<"videoMatch">; durationS: 
         <Button
           testID="video.moment.open"
           accessibilityLabel={t("mobile.video.moment.openA11y", { time })}
-          isDisabled={!d || !d.surfaceId || open.isPending || !online}
+          isDisabled={!d || !d.surfaceId || d.sample || open.isPending || !online}
           variant="secondary"
           className="min-h-11"
           onPress={() => void submit()}
@@ -177,6 +179,15 @@ function Moment({ matchId, durationS }: { matchId: Id<"videoMatch">; durationS: 
           {open.isPending ? <ButtonSpinner /> : null}
           <Button.Label>{t("mobile.video.moment.open")}</Button.Label>
         </Button>
+        {d?.sample ? (
+          <Text
+            testID="video.moment.sampleRefused"
+            accessibilityLiveRegion="polite"
+            className="font-body text-xs text-muted"
+          >
+            {t("mobile.video.moment.sampleRefused")}
+          </Text>
+        ) : null}
         {!online ? (
           <Text
             testID="video.moment.offline"

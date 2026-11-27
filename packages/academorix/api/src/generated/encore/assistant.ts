@@ -67,6 +67,12 @@ export namespace assistant {
 
         checks: DraftChecks
         model: string
+        /**
+         * Written from the demo engine's numbers, not from the video (video.match-summary, or a chat
+         * answer whose tools returned a sample): the apps show the "Sample result" notice with it.
+         */
+        sample: boolean
+
         createdAt: string
         /**
          * The caller's own verdict, if they left one.
@@ -238,7 +244,8 @@ export namespace assistant {
      */
     export interface AssistantBlockWire {
         /**
-         * kpi | trend | record_list | timeline | action | source | guide | message_draft
+         * kpi | trend | record_list | timeline | action | source | guide | message_draft | sample
+         * (server-built, never the model's: the answer used the demo engine's output, "Sample result").
          */
         kind: string
 
@@ -407,6 +414,12 @@ export namespace assistant {
          * family.billing: next steps from the records (spec 058 E.42); the app confirms each.
          */
         actions: AssistantActionWire[]
+
+        /**
+         * video.match-summary: made from the demo engine's numbers (video-analysis' `sample` mark), not
+         * from the video; the apps show the "Sample result" notice with the draft. False otherwise.
+         */
+        sample: boolean
 
         /**
          * ADR 0038 §11, only while `ai.credits.tokenPriced` is on (null / false otherwise): this

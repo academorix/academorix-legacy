@@ -76,6 +76,11 @@ export interface AssistantRunWire {
   /** family.billing: next steps from the records (spec 058 E.42); the app confirms each. */
   actions: AssistantActionWire[];
   /**
+   * video.match-summary: made from the demo engine's numbers (video-analysis' `sample` mark), not
+   * from the video; the apps show the "Sample result" notice with the draft. False otherwise.
+   */
+  sample: boolean;
+  /**
    * ADR 0038 §11, only while `ai.credits.tokenPriced` is on (null / false otherwise): this
    * answer's credits (with its one regeneration), what the person has left this month, what that
    * is "of", and whether they are at 80% of their own cap. From the ledger, never the model.
@@ -210,6 +215,7 @@ export const assistantRun = api(
               checks,
               model: res.model,
               callId: res.id,
+              sample: ctx.sample === true,
             });
           if (!checks.pass) {
             await draft("held");
@@ -256,6 +262,7 @@ export const assistantRun = api(
             suggestions,
             structure,
             actions: ctx.actions ?? [],
+            sample: ctx.sample === true,
             ...(await runCredits(callIds)),
           };
         },

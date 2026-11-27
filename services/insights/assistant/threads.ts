@@ -165,7 +165,15 @@ export function threadStore(a: Caller): ThreadStore {
     find: (threadId) =>
       tx(async (em) => {
         const t = await ownThread(em, a, threadId);
-        return t ? { id: t.id, title: t.title } : null;
+        return t ? { id: t.id, title: t.title, sample: t.sample === true } : null;
+      }),
+
+    markSample: (threadId) =>
+      tx(async (em) => {
+        const t = await ownThread(em, a, threadId);
+        if (!t || t.sample) return;
+        em.assign(t, { sample: true });
+        await em.flush();
       }),
 
     history: async (threadId, limit, beforeId) => {

@@ -204,7 +204,7 @@ const DEFS: Record<Exclude<Capability, "assistant.ask">, CapabilityDef> = {
   "video.match-summary": {
     subject: "fixture",
     build: (id) => videoSummaryContext(getAuthData()!, need(id)),
-    task: "Write a short match summary for the reader from the measured video numbers in the facts: for each player, two or three things the numbers show (distance, high-speed running, top speed, sprints, passes, shots — use the metric names given). Quote every number exactly as given with its unit; never estimate, compare players or rank them. If a number's confidence is below 0.8, say it is approximate. If players are only counted (no AI consent), don't mention them. Under 120 words.",
+    task: "Write a short match summary for the reader from the measured video numbers in the facts: for each player, two or three things the numbers show (distance, high-speed running, top speed, sprints, passes, shots — use the metric names given). Quote every number exactly as given with its unit; never estimate, compare players or rank them. If a number's confidence is below 0.8, say it is approximate. If players are only counted (no AI consent), don't mention them. If the facts say `sample` is true, the numbers were made by the demo engine, not measured from the video: start by saying so. Under 120 words.",
     maxOutputTokens: 500,
   },
   "onboarding.guide": {

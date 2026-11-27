@@ -771,7 +771,7 @@ async function removeStrictFile(f: FileEntity): Promise<void> {
  * image, the public `brand-assets` copy (the original unless it is an SVG, which is never
  * published, and its variants: `brand-assets.ts`). A key that was never published counts as gone.
  */
-function fileObjectKeys(
+export function fileObjectKeys(
   f: Pick<FileEntity, "purpose" | "ownerId" | "objectKey" | "mime" | "sizeBytes" | "variants">,
 ): CleanupKey[] {
   const keys: CleanupKey[] = [];

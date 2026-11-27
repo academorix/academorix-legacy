@@ -292,6 +292,50 @@
         "ocr.retryJob": { "hooks": [{ "name": "useRetryOcrJobMutation", "call": "retryOcrJob" }] }
       }
     },
+    "hire": {
+      "resources": ["hireTerms", "hireExtras", "hireQuotes"],
+      "legacyInvalidates": ["facilities", "audit"],
+      "endpoints": {
+        "facilities.hireTerms": {
+          "hooks": [{ "name": "useHireTerms", "call": "hireTerms", "gate": true }]
+        },
+        "facilities.setHireTerms": {
+          "hooks": [{ "name": "useSetHireTermsMutation", "call": "setHireTerms" }]
+        },
+        "facilities.setHireTermsOff": {
+          "hooks": [{ "name": "useSetHireTermsOffMutation", "call": "setHireTermsOff" }]
+        },
+        "facilities.hireExtras": {
+          "hooks": [{ "name": "useHireExtras", "call": "hireExtras", "gate": true }]
+        },
+        "facilities.createHireExtra": {
+          "hooks": [{ "name": "useCreateHireExtraMutation", "call": "createHireExtra" }]
+        },
+        "facilities.updateHireExtra": {
+          "hooks": [{ "name": "useUpdateHireExtraMutation", "call": "updateHireExtra" }]
+        },
+        "facilities.setHireExtraActive": {
+          "hooks": [{ "name": "useSetHireExtraActiveMutation", "call": "setHireExtraActive" }]
+        },
+        "facilities.hireQuotes": {
+          "hooks": [
+            { "name": "useHireQuotes", "call": "hireQuotes", "keepPrevious": true, "gate": true }
+          ]
+        },
+        "facilities.hireQuote": {
+          "hooks": [{ "name": "useHireQuote", "call": "hireQuote", "nullable": true }]
+        },
+        "facilities.createHireQuote": {
+          "hooks": [{ "name": "useCreateHireQuoteMutation", "call": "createHireQuote" }]
+        },
+        "facilities.setHireQuoteStatus": {
+          "hooks": [{ "name": "useSetHireQuoteStatusMutation", "call": "setHireQuoteStatus" }]
+        },
+        "facilities.replaceHireQuote": {
+          "hooks": [{ "name": "useReplaceHireQuoteMutation", "call": "replaceHireQuote" }]
+        }
+      }
+    },
     "forms": {
       "resources": ["forms"],
       "legacyInvalidates": ["admin", "audit"],

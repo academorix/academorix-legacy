@@ -121,16 +121,18 @@ async function payableLinkInvoice(em: EntityManager, invoiceId: string): Promise
 }
 
 /** Store a new link row for one invoice; the token itself is returned once and never stored. */
-async function insertPayLink(
+export async function insertPayLink(
   em: EntityManager,
   tenantID: string,
   invoiceId: string,
   createdBy: string | null,
   now: Date,
   source: "staff" | "payer" | "system" = createdBy ? "staff" : "system",
+  /** The link's life in days; absent = the standard 14 (a guest hire link reads `commerce.guestPayLinkDays`). */
+  ttlDays: number = PAY_LINK_TTL_DAYS,
 ): Promise<{ token: string; expiresAt: Date }> {
   const token = newPayToken();
-  const expiresAt = new Date(now.getTime() + PAY_LINK_TTL_DAYS * 86_400_000);
+  const expiresAt = new Date(now.getTime() + ttlDays * 86_400_000);
   await em.execute(
     `INSERT INTO invoice_pay_links
        (token_hash, tenant_id, invoice_id, token_hint, created_by, expires_at, created_at, source)

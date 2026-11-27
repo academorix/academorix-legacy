@@ -29,12 +29,15 @@ import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useSta
 
 import { useI18n } from "@/lib/i18n";
 
+import { MediaPicker } from "./media-picker";
 import { UPLOADS_UNAVAILABLE_KEY, uploadFailure } from "./upload-failure";
 
 /*
  * <FileDropzone> — the one upload field of the console (README.md next to this file).
  * Built on the HeroUI Pro DropZone; every byte goes through `useFileUpload` (services/platform/files:
  * signed PUT to the private bucket, then the virus scan). The form only ever holds FileRefs.
+ * Every slot also carries the shared <MediaPicker> (ACA-893): it shows only where the slot may
+ * take a photo from the academy's media library, and hands back a copied FileRef.
  */
 
 type Phase =
@@ -374,6 +377,28 @@ export function FileDropzone(props: FileDropzoneProps) {
     ],
   );
 
+  // A photo picked from the media library (ACA-893): already a clean FileRef, kept like an upload.
+  const pickFromLibrary = useCallback(
+    (ref: FileRef) => {
+      if (multiple) {
+        const kept = refsRef.current.filter((r) => r.id !== ref.id);
+        if (kept.length >= maxFiles) {
+          setErrors([t("files.error.count", { count: maxFiles })]);
+          return;
+        }
+        setErrors([]);
+        emit([...kept, ref]);
+      } else {
+        for (const u of uploads) removeUpload(u);
+        setErrors([]);
+        emit([ref]);
+      }
+    },
+    [emit, maxFiles, multiple, removeUpload, t, uploads],
+  );
+  // The library hands over EXIF-free WebP copies: only where the slot takes them.
+  const libraryFits = accept.includes("image/webp");
+
   const onDrop = useCallback(
     async (e: DropEvent) => {
       const files: File[] = [];
@@ -420,6 +445,9 @@ export function FileDropzone(props: FileDropzoneProps) {
           onRemove={() => (ref ? removeRef(ref.id) : upload && removeUpload(upload))}
           onRetry={upload ? () => void run(upload) : undefined}
         />
+        {libraryFits ? (
+          <MediaPicker isDisabled={isDisabled} purpose={purpose} onPick={pickFromLibrary} />
+        ) : null}
         {errors.length > 0 ? (
           <ul className="m-0 list-none space-y-1 p-0 type-small text-danger" role="alert">
             {errors.map((msg, i) => (
@@ -466,6 +494,14 @@ export function FileDropzone(props: FileDropzoneProps) {
         multiple={multiple}
         onSelect={(list) => addFiles(Array.from(list))}
       />
+      {libraryFits ? (
+        <MediaPicker
+          className="mt-2 self-start"
+          isDisabled={isDisabled}
+          purpose={purpose}
+          onPick={pickFromLibrary}
+        />
+      ) : null}
 
       {errors.length > 0 ? (
         <ul className="m-0 list-none space-y-1 p-0 type-small text-danger" role="alert">

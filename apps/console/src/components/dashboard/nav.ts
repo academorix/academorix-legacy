@@ -1016,6 +1016,16 @@ export const NAV: readonly NavEntry[] = [
         keywords: ["feed", "posts", "stories", "live", "moderation", "photos", "comments"],
       },
       {
+        // ACA-893: consented photos the academy holds; owners and admins (media.manage).
+        id: "media-library",
+        label: "Media library", // i18n-ignore: English fallback, catalog key by id
+        href: `${D}/communication/media`,
+        pictogram: "message",
+        module: "M10",
+        status: "live",
+        keywords: ["photos", "images", "media", "gallery", "consent", "take down"],
+      },
+      {
         id: "templates",
         label: "Notification settings", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/settings/notifications`,

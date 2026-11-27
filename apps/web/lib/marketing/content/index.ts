@@ -307,10 +307,14 @@ export async function getPage<T extends DocType>(
 
 async function fetchNavigation(locale: Locale): Promise<NavigationDoc> {
   if (sanityDisabled) return draft(LOCAL_NAVIGATION, locale);
-  return orSnapshot(
+  const nav = await orSnapshot(
     () => readNavigation(locale),
     () => draft(LOCAL_NAVIGATION, locale),
   );
+  // ACA-2360: until the dataset carries the phone footer, it is the snapshot's.
+  return nav.phoneFooter
+    ? nav
+    : { ...nav, phoneFooter: (await draft(LOCAL_NAVIGATION, locale)).phoneFooter };
 }
 
 async function readNavigation(locale: Locale): Promise<NavigationDoc> {
@@ -367,6 +371,14 @@ function withoutPaths(nav: NavigationDoc, paths: readonly string[]): NavigationD
     })),
     footer: nav.footer.map((c) => ({ ...c, items: keep(c.items) })),
     footerLinks: keep(nav.footerLinks),
+    phoneFooter: nav.phoneFooter && {
+      ...nav.phoneFooter,
+      groups: nav.phoneFooter.groups.map((g) => ({
+        ...g,
+        items: keep(g.items),
+        more: keep(g.more),
+      })),
+    },
   };
 }
 

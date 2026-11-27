@@ -170,6 +170,12 @@ export const STRINGS: Record<string, string> = {
   Apps: "Приложения",
   "iPhone, Android, Mac and Windows": "iPhone, Android, Mac и Windows",
   "Download the apps": "Скачать приложения",
+  // The phone footer and the More page (ACA-2360).
+  "All product pages": "Все страницы о продукте",
+  "All company pages": "Все страницы о компании",
+  "All pages": "Все страницы",
+  "Every page of the Academorix site in one list: product, solutions, resources and company.":
+    "Все страницы сайта Academorix в одном списке: продукт, решения, ресурсы и компания.",
 };
 
 /** English title → Russian `titleMark` (a substring of the Russian title). */

@@ -3280,11 +3280,12 @@
   .lk-foot-d {
     border-bottom: 1px solid var(--separator);
   }
+  /* one row height for the phone groups: 48 px, the label at body size (ACA-2349 control height) */
   .lk-foot-q {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    min-height: 52px;
+    min-height: var(--ld-control-lg, 48px);
     margin-inline: -6px;
     padding-inline: 6px;
     border-radius: var(--radius);
@@ -3336,6 +3337,43 @@
     font-size: 14px;
     line-height: 1.3;
   }
+  /* "All <group>": the group's last row, across both columns, to the More page (ACA-2360) */
+  .lk-foot-all {
+    grid-column: 1 / -1;
+  }
+  .lk-foot-sub .lk-foot-all a {
+    display: inline-flex;
+    flex-wrap: nowrap;
+    font-weight: 600;
+  }
+  /* the More page (/more, ACA-2360): the phone footer's four groups, every link of each */
+  .lk-more-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    gap: 32px 24px;
+    margin-top: 32px;
+  }
+  .lk-more-group {
+    scroll-margin-top: calc(var(--ld-header-h, 64px) + 16px);
+  }
+  .lk-more-group > .ld-label {
+    margin: 0 0 8px;
+  }
+  .lk-more-group ul {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .lk-more-group a {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 6px;
+    min-height: 44px;
+    color: var(--foreground);
+  }
   @media (max-width: 767px) {
     .ld-footer.lk-foot {
       padding: 32px var(--ld-gutter) 24px;
@@ -3363,14 +3401,17 @@
       order: -1;
       margin-inline-start: 0;
     }
+    /* the legal links: one wrapping line at the small size, every one a 44 px target (ACA-2360) */
     .ld-legal .lk-foot-ll {
       gap: 0 16px;
+      font-size: 13px;
     }
     .lk-foot-ll a,
     .lk-foot-ll button {
       display: inline-flex;
       align-items: center;
       min-height: 44px;
+      font-size: 13px;
     }
   }
   [lang="ar"] .lk-foot .ld-label {

@@ -3,7 +3,7 @@ import { api, APIError } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
 import { nextReportRun } from "@academorix/domain";
 
-import { buildDigest, withIndex } from "./api";
+import { buildDigest, withIndex } from "./endpoints";
 import { SavedReportRow, ScheduleIndexRow, ScheduleRow } from "./entities";
 import { reportDigestRequested } from "./events";
 import { getOrm } from "./orm";

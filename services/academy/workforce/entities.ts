@@ -23,14 +23,14 @@ export const ShiftRow = defineEntity({
     startsAt: ts(),
     endsAt: ts(),
     /** open | assigned | cancelled */
-    status: p.text(),
-    offSite: p.boolean(),
-    remoteAllowed: p.boolean(),
+    status: p.text().default("open"),
+    offSite: p.boolean().default(false),
+    remoteAllowed: p.boolean().default(false),
     note: p.text().nullable(),
     createdBy: publicIdRef("user"),
     createdAt: ts(),
     updatedAt: ts(),
-    version: p.integer(),
+    version: p.integer().default(1),
   },
 });
 
@@ -45,7 +45,7 @@ export const AssignmentRow = defineEntity({
     shiftId: publicIdRef("workforceShift"),
     staffId: publicIdRef("user").nullable(),
     /** assigned | confirmed | released */
-    status: p.text(),
+    status: p.text().default("assigned"),
     assignedBy: publicIdRef("user").nullable(),
     createdAt: ts(),
   },
@@ -67,7 +67,7 @@ export const SwapRow = defineEntity({
     kind: p.text(),
     offeredShiftId: publicIdRef("workforceShift").nullable(),
     /** asked | accepted | approved | declined | cancelled | rejected | expired */
-    state: p.text(),
+    state: p.text().default("asked"),
     reason: p.text().nullable(),
     respondedBy: publicIdRef("user").nullable(),
     respondedAt: ts().nullable(),
@@ -91,11 +91,11 @@ export const AvailabilityRow = defineEntity({
     /** weekly | date */
     kind: p.text(),
     /** 0 (Sunday) to 6, for a weekly window. */
-    weekday: p.integer().nullable(),
+    weekday: p.integer().columnType("smallint").nullable(),
     /** YYYY-MM-DD, for a date window. */
     onDate: p.date().nullable(),
-    fromMinute: p.integer(),
-    toMinute: p.integer(),
+    fromMinute: p.integer().columnType("smallint"),
+    toMinute: p.integer().columnType("smallint"),
     available: p.boolean(),
     note: p.text().nullable(),
     createdAt: ts(),
@@ -120,7 +120,7 @@ export const LeaveRequestRow = defineEntity({
     days: p.integer(),
     note: p.text().nullable(),
     /** requested | approved | declined | cancelled */
-    state: p.text(),
+    state: p.text().default("requested"),
     decidedBy: publicIdRef("user").nullable(),
     decidedAt: ts().nullable(),
     decisionNote: p.text().nullable(),
@@ -168,7 +168,7 @@ export const ClockEventRow = defineEntity({
     at: ts(),
     /** The time the phone says it saw the moment (an offline marker). */
     phoneSeenAt: ts().nullable(),
-    recordedOffline: p.boolean(),
+    recordedOffline: p.boolean().default(false),
     atVenue: p.boolean().nullable(),
     distanceM: p.integer().nullable(),
     flags: textArray(),

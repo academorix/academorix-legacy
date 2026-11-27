@@ -8,7 +8,7 @@ import { defineRole, defineRoles } from "./roles";
 
 /*
  * The factory on a small, made-up catalog — so these tests pin the engine, not the
- * Academorix definitions (academorix/*.test.ts cover those).
+ * product's definitions (each product's own iam package tests those).
  */
 
 const catalog = definePermissions({

@@ -149,6 +149,7 @@ export function GradingsView() {
               getRowId={(s) => s.id}
               initialSort={{ column: "heldOn", direction: "descending" }}
               resource={list}
+              // No selection (ACA-1221): a grading is opened and recorded one at a time.
               selectable={false}
               onView={(s) => void navigate(s.id)}
             />

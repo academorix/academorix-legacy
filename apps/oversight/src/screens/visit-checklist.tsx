@@ -1,40 +1,56 @@
 import type { OversightSession, VisitChecklist } from "@academorix/oversight-api";
-import { useStartVisit, useVisitChecklist } from "@academorix/oversight-api/react";
-import { ListCheck, Lock, TriangleExclamation } from "@gravity-ui/icons";
-import { Button, ProgressBar } from "@heroui/react";
-import { useState } from "react";
+import { Layers, ListCheck, Lock, Plus, TriangleExclamation } from "@gravity-ui/icons";
+import { Button, ListBox, ProgressBar } from "@heroui/react";
+import { useState, type ReactNode } from "react";
 import { useParams } from "react-router";
 
+import { AmendSheet } from "@/components/checklist/amend-sheet";
+import { TypedSections } from "@/components/checklist/typed-sections";
+import { useAddEvidence } from "@/components/checklist/use-evidence";
+import { useTypedChecklist } from "@/components/checklist/use-typed";
 import {
   ClosedReport,
-  CloseForm,
   FindingForm,
   ItemCard,
-  OfflineStrip,
   PhotoStep,
   SeverityChip,
   useAddItemPhoto,
-  useFieldError,
   useFieldWords,
+  VisitCloseForm,
 } from "@/components/field-kit";
+import { useChecklistWords } from "@/components/checklist/use-words";
+import { InspectorNotices } from "@/components/inspector-status";
 import {
   BandChip,
   LicenceChip,
   OrgTile,
   Panel,
+  Loading,
   PersonAvatar,
   QueryState,
-  ToneChip,
 } from "@/components/kit";
+import { StatusChip } from "@/components/kit-console/status-chip";
 import { PageShell } from "@/components/kit-console/page-header";
 import { SubPageHeader } from "@/components/kit-console/sub-page-header";
 import { Notice } from "@/components/notice";
+import { HandshakeFacts } from "@/components/handshake/handshake-facts";
+import { HandshakeCard } from "@/components/handshake/inspector-handshake";
+import { IncidentSheet } from "@/components/visit-mode/incident-sheet";
+import { ReportCard } from "@/components/visit-mode/report-card";
+import { VisitTimelineSection } from "@/components/visit-mode/visit-timeline";
+import { VisitModeBar } from "@/components/visit-mode/mode-bar";
+import { StartVisit } from "@/components/presence/start-visit";
 import { OverlaySheet } from "@/components/overlay";
-import { Pressable } from "@/components/pressable";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import {
+  useOutbox,
+  useVisitPackView,
+  useVisitView,
+  type PackView,
+  type VisitView,
+} from "@/lib/inspector-outbox";
 import { useNames } from "@/lib/names";
-import { notify } from "@/lib/notify";
 import { Code } from "@/components/public-layout";
 
 /*
@@ -54,27 +70,33 @@ const initialsOf = (name: string) =>
     .join("")
     .toUpperCase();
 
-/** The device's own panel: what it holds while there is no connection. */
-function DevicePanel({ checklist }: { checklist: VisitChecklist }) {
+/** The device's own panel: what it holds of this visit while there is no connection, and how old it is. */
+function DevicePanel({ view }: { view: VisitView }) {
   const { t } = useI18n();
-  const { n } = useFmt();
-  const d = checklist.device;
+  const { n, time } = useFmt();
+  const checklist = view.data;
+  if (!checklist) return null;
+  const readAt = view.dataUpdatedAt > 0 ? time(new Date(view.dataUpdatedAt).toISOString()) : null;
   return (
     <Panel
       aside={
-        <span className="text-xs text-muted">
-          {t("oversight.field.device.downloaded", { time: d.downloadedAt })}
-        </span>
+        readAt ? (
+          <span className="text-xs text-muted">
+            {t("oversight.field.device.downloaded", { time: readAt })}
+          </span>
+        ) : undefined
       }
-      title={t("oversight.field.device.ready")}
+      title={t(
+        view.source === "device"
+          ? "oversight.field.pack.fromPhoneTitle"
+          : "oversight.field.device.ready",
+      )}
     >
       <div className="space-y-2 text-sm">
         <p>
-          {t("oversight.field.device.holds", {
-            visits: n(d.visits),
-            items: n(d.items),
-            findings: n(d.openFindings),
-            documents: n(d.documents),
+          {t("oversight.field.device.holdsVisit", {
+            items: n(checklist.totals.items),
+            findings: n(checklist.totals.openFindings),
           })}
         </p>
         <p className="flex items-start gap-1.5 text-muted">
@@ -89,8 +111,8 @@ function DevicePanel({ checklist }: { checklist: VisitChecklist }) {
 
 /** The academy's head on the visit: its tile, licence, band and where the visit is. */
 function VisitHead({ checklist }: { checklist: VisitChecklist }) {
-  const { text } = useI18n();
-  const { date } = useFmt();
+  const { t, text } = useI18n();
+  const { date, n } = useFmt();
   const names = useNames();
   const words = useFieldWords();
   const visit = checklist.inspection;
@@ -105,7 +127,18 @@ function VisitHead({ checklist }: { checklist: VisitChecklist }) {
             <span className="text-xs text-muted">{date(licence.validTo)}</span>
           ) : null}
           <BandChip band={checklist.academy.band} score={checklist.academy.score} />
-          <ToneChip icon={ListCheck} label={words.kind(visit.kind)} tone="default" />
+          <StatusChip
+            icon={ListCheck}
+            label={words.kind(checklist.visitKind ?? visit.visitKind ?? visit.kind)}
+            tone="default"
+          />
+          {checklist.pack?.version !== undefined ? (
+            <StatusChip
+              icon={Layers}
+              label={t("oversight.visit.packVersion", { version: n(checklist.pack.version) })}
+              tone="default"
+            />
+          ) : null}
         </div>
         <p className="text-sm text-muted">
           {[text(visit.branch.name), names.area(visit.branch.areaId)].filter(Boolean).join(" · ")}
@@ -118,12 +151,10 @@ function VisitHead({ checklist }: { checklist: VisitChecklist }) {
 }
 
 /** Before the visit starts (board CcTabletChecklist, the first screen). */
-function BeforeVisit({ checklist }: { checklist: VisitChecklist }) {
+function BeforeVisit({ view, checklist }: { view: VisitView; checklist: VisitChecklist }) {
   const { t, text } = useI18n();
   const { date, longDate, n } = useFmt();
   const words = useFieldWords();
-  const message = useFieldError();
-  const start = useStartVisit();
   const visit = checklist.inspection;
   const rechecks = checklist.sections
     .flatMap((s) => s.items)
@@ -133,7 +164,7 @@ function BeforeVisit({ checklist }: { checklist: VisitChecklist }) {
 
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-      <DevicePanel checklist={checklist} />
+      <DevicePanel view={view} />
       <section className="space-y-5 rounded-surface bg-surface p-4 shadow-surface sm:p-5">
         <VisitHead checklist={checklist} />
 
@@ -244,23 +275,8 @@ function BeforeVisit({ checklist }: { checklist: VisitChecklist }) {
                 title={t(`oversight.field.start.blocked.${checklist.startBlocked}`)}
               />
             ) : null}
-            <Button
-              fullWidth
-              isDisabled={checklist.startBlocked !== undefined}
-              isPending={start.isPending}
-              variant="primary"
-              onPress={() =>
-                start.mutate(
-                  { inspectionId: visit.id },
-                  {
-                    onError: (error) =>
-                      notify.error(message(error, t("oversight.field.start.failed"))),
-                  },
-                )
-              }
-            >
-              {t("oversight.field.start")}
-            </Button>
+            <HandshakeCard checklist={checklist} phase="start" />
+            <StartVisit checklist={checklist} />
             <p className="text-xs text-muted">
               {contact
                 ? t("oversight.field.start.note", { name: text(contact.name) })
@@ -276,21 +292,110 @@ function BeforeVisit({ checklist }: { checklist: VisitChecklist }) {
 }
 
 type Open =
-  | { kind: "finding"; itemId: string | null }
+  | { kind: "finding"; itemId: string | null; outside?: boolean }
   | { kind: "photo"; itemId: string }
+  | { kind: "evidence"; itemKey: string }
   | { kind: "close" }
+  | { kind: "incident" }
   | null;
 
+/*
+ * The two sheets' frames are components of their own, defined once here (a component defined inside a screen
+ * is a new component on every render). Each takes what the screen knows (the unsaved flag, the academy's name,
+ * the way out) as props, from a small function made per render.
+ */
+
+function FindingFrame({
+  body,
+  footer,
+  dirty,
+  kicker,
+  outside,
+  onClose,
+}: {
+  body: ReactNode;
+  footer: ReactNode;
+  dirty: boolean;
+  kicker: string;
+  outside: boolean | undefined;
+  onClose: () => void;
+}) {
+  const { t } = useI18n();
+  return (
+    <OverlaySheet
+      dirty={dirty}
+      footer={footer}
+      kicker={kicker}
+      title={t(outside ? "oversight.field.add.title" : "oversight.field.finding.record")}
+      onClose={onClose}
+    >
+      {body}
+    </OverlaySheet>
+  );
+}
+const findingFrameOf =
+  (dirty: boolean, kicker: string, outside: boolean | undefined, onClose: () => void) =>
+  (body: ReactNode, footer: ReactNode) => (
+    <FindingFrame
+      body={body}
+      dirty={dirty}
+      footer={footer}
+      kicker={kicker}
+      outside={outside}
+      onClose={onClose}
+    />
+  );
+
+function CloseFrame({
+  body,
+  footer,
+  dirty,
+  onClose,
+}: {
+  body: ReactNode;
+  footer: ReactNode;
+  dirty: boolean;
+  onClose: () => void;
+}) {
+  const { t } = useI18n();
+  return (
+    <OverlaySheet
+      dirty={dirty}
+      footer={footer}
+      title={t("oversight.field.close.title")}
+      width="standard"
+      onClose={onClose}
+    >
+      {body}
+    </OverlaySheet>
+  );
+}
+const closeFrameOf =
+  (dirty: boolean, onClose: () => void) => (body: ReactNode, footer: ReactNode) => (
+    <CloseFrame body={body} dirty={dirty} footer={footer} onClose={onClose} />
+  );
+
 /** The checklist during the visit (board CcTabletChecklist, the second screen). */
-function DuringVisit({ checklist }: { checklist: VisitChecklist }) {
+function DuringVisit({
+  checklist,
+  pack,
+  pendingItems,
+}: {
+  checklist: VisitChecklist;
+  /** The visit's pinned pack: its items are answered by type. While it is read the list waits; without it, the four answers. */
+  pack: PackView;
+  pendingItems: ReadonlySet<string>;
+}) {
   const { t, text } = useI18n();
   const { n, pct } = useFmt();
-  const words = useFieldWords();
+  const words = useChecklistWords();
   const visit = checklist.inspection;
   const [open, setOpen] = useState<Open>(null);
   const [dirty, setDirty] = useState(false);
-  const addPhoto = useAddItemPhoto(visit.id);
-  const { items, answered } = checklist.totals;
+  const addPhoto = useAddItemPhoto(checklist);
+  const addEvidence = useAddEvidence(checklist);
+  const typed = useTypedChecklist(checklist, pack.data, pendingItems);
+  const { items, answered } = typed ? typed.progress : checklist.totals;
   const left = items - answered;
   const canAnswer = checklist.canAnswer;
   const all = checklist.sections.flatMap((s) => s.items);
@@ -299,15 +404,25 @@ function DuringVisit({ checklist }: { checklist: VisitChecklist }) {
     setDirty(false);
   };
   const photoItem = open?.kind === "photo" ? all.find((i) => i.id === open.itemId) : undefined;
+  const evidenceItem = open?.kind === "evidence" ? typed?.byKey.get(open.itemKey)?.item : undefined;
+  // The sections the side list names: the pack's with the pack, the older checklist's without it.
+  const sectionList = typed
+    ? typed.sections.map((s) => ({ key: s.key, answered: s.answered, items: s.items.length }))
+    : checklist.sections.map((s) => ({
+        key: s.key,
+        answered: s.items.filter((i) => i.answer !== null).length,
+        items: s.items.length,
+      }));
 
   return (
     <div className="space-y-4">
-      <OfflineStrip device={checklist.device} />
+      {canAnswer ? <VisitModeBar checklist={checklist} /> : null}
+      <HandshakeFacts handshake={checklist.handshake} />
       <section className="flex flex-wrap items-center justify-between gap-4 rounded-surface bg-surface p-4 shadow-surface">
         <div className="min-w-0 space-y-2">
           <p className="text-sm text-muted">
             {t("oversight.field.startedLine", {
-              kind: words.kind(visit.kind),
+              kind: words.kind(checklist.visitKind ?? visit.visitKind ?? visit.kind),
               time: checklist.startedAt ?? visit.time,
               name: text(visit.inspector.name),
             })}
@@ -340,6 +455,22 @@ function DuringVisit({ checklist }: { checklist: VisitChecklist }) {
             {t("oversight.field.finding.record")}
           </Button>
         ) : null}
+        {canAnswer ? (
+          <Button
+            size="sm"
+            variant="secondary"
+            onPress={() => setOpen({ kind: "finding", itemId: null, outside: true })}
+          >
+            <Plus aria-hidden className="size-4" />
+            {t("oversight.field.add.button")}
+          </Button>
+        ) : null}
+        {canAnswer ? (
+          <Button size="sm" variant="secondary" onPress={() => setOpen({ kind: "incident" })}>
+            <TriangleExclamation aria-hidden className="size-4" />
+            {t("oversight.visitIncident.button")}
+          </Button>
+        ) : null}
       </section>
 
       {canAnswer ? null : <Notice kind="info" role="note" title={t("oversight.field.readOnly")} />}
@@ -350,60 +481,81 @@ function DuringVisit({ checklist }: { checklist: VisitChecklist }) {
             aria-label={t("oversight.field.sections.label")}
             className="flex flex-col gap-1 rounded-surface bg-surface p-1.5 shadow-surface"
           >
-            {checklist.sections.map((s) => (
-              <Pressable
-                key={s.key}
-                className="flex min-h-10 items-center justify-between gap-3 rounded-control px-2.5 text-sm"
-                look="row"
-                onPress={() =>
-                  document
-                    .getElementById(`section-${s.key}`)
-                    ?.scrollIntoView({ block: "start", behavior: "auto" })
-                }
-              >
-                <span className="min-w-0 font-medium wrap-break-word">{words.section(s.key)}</span>
-                <span className="shrink-0 text-xs text-muted">
-                  {t("oversight.field.section.count", {
-                    answered: n(s.items.filter((i) => i.answer !== null).length),
-                    items: n(s.items.length),
-                  })}
-                </span>
-              </Pressable>
-            ))}
+            <ListBox
+              aria-label={t("oversight.field.sections.label")}
+              selectionMode="none"
+              onAction={(key) =>
+                document
+                  .getElementById(`section-${String(key)}`)
+                  ?.scrollIntoView({ block: "start", behavior: "auto" })
+              }
+            >
+              {sectionList.map((s) => (
+                <ListBox.Item
+                  key={s.key}
+                  id={s.key}
+                  className="flex min-h-10 items-center justify-between gap-3 px-2.5 text-sm"
+                  textValue={words.section(s.key)}
+                >
+                  <span className="min-w-0 font-medium wrap-break-word">
+                    {words.section(s.key)}
+                  </span>
+                  <span className="shrink-0 text-xs text-muted">
+                    {t("oversight.field.section.count", {
+                      answered: n(s.answered),
+                      items: n(s.items),
+                    })}
+                  </span>
+                </ListBox.Item>
+              ))}
+            </ListBox>
           </nav>
           <p className="text-xs text-muted">{t("oversight.field.photosOnly")}</p>
         </aside>
 
         <div className="space-y-4">
-          {checklist.sections.map((s) => (
-            <section
-              key={s.key}
-              className="scroll-mt-24 rounded-surface bg-surface p-4 shadow-surface sm:p-5"
-              id={`section-${s.key}`}
-            >
-              <header className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <h2 className="type-section-title">{words.section(s.key)}</h2>
-                <span className="text-sm text-muted">
-                  {t("oversight.field.section.count", {
-                    answered: n(s.items.filter((i) => i.answer !== null).length),
-                    items: n(s.items.length),
-                  })}
-                </span>
-              </header>
-              <ul className="divide-y divide-separator">
-                {s.items.map((item) => (
-                  <ItemCard
-                    key={item.id}
-                    canAnswer={canAnswer}
-                    inspectionId={visit.id}
-                    item={item}
-                    onAddPhoto={(itemId) => setOpen({ kind: "photo", itemId })}
-                    onRecordFinding={(itemId) => setOpen({ kind: "finding", itemId })}
-                  />
-                ))}
-              </ul>
-            </section>
-          ))}
+          {pack.isPending ? (
+            <Loading rows={6} />
+          ) : typed ? (
+            <TypedSections
+              canAnswer={canAnswer}
+              checklist={checklist}
+              typed={typed}
+              onAddEvidence={(itemKey) => setOpen({ kind: "evidence", itemKey })}
+              onRecordFinding={(itemKey) => setOpen({ kind: "finding", itemId: itemKey })}
+            />
+          ) : (
+            checklist.sections.map((s) => (
+              <section
+                key={s.key}
+                className="scroll-mt-24 rounded-surface bg-surface p-4 shadow-surface sm:p-5"
+                id={`section-${s.key}`}
+              >
+                <header className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="type-section-title">{words.section(s.key)}</h2>
+                  <span className="text-sm text-muted">
+                    {t("oversight.field.section.count", {
+                      answered: n(s.items.filter((i) => i.answer !== null).length),
+                      items: n(s.items.length),
+                    })}
+                  </span>
+                </header>
+                <ul className="divide-y divide-separator">
+                  {s.items.map((item) => (
+                    <ItemCard
+                      key={item.id}
+                      canAnswer={canAnswer}
+                      checklist={checklist}
+                      item={item}
+                      pending={pendingItems.has(item.id)}
+                      onAddPhoto={(itemId) => setOpen({ kind: "photo", itemId })}
+                      onRecordFinding={(itemId) => setOpen({ kind: "finding", itemId })}
+                    />
+                  ))}
+                </ul>
+              </section>
+            ))
+          )}
 
           {canAnswer ? (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-surface bg-surface p-4 shadow-surface">
@@ -423,22 +575,17 @@ function DuringVisit({ checklist }: { checklist: VisitChecklist }) {
       {open?.kind === "finding" ? (
         <FindingForm
           checklist={checklist}
-          frame={(body, footer) => (
-            <OverlaySheet
-              dirty={dirty}
-              footer={footer}
-              kicker={text(visit.academy.name)}
-              title={t("oversight.field.finding.record")}
-              onClose={close}
-            >
-              {body}
-            </OverlaySheet>
-          )}
+          typed={typed}
+          frame={findingFrameOf(dirty, text(visit.academy.name), open.outside, close)}
           itemId={open.itemId}
+          outside={open.outside ?? false}
           onCancel={close}
           onDirty={setDirty}
           onDone={close}
         />
+      ) : null}
+      {open?.kind === "incident" ? (
+        <IncidentSheet checklist={checklist} kicker={text(visit.academy.name)} onClose={close} />
       ) : null}
       {open?.kind === "photo" && photoItem ? (
         <OverlaySheet
@@ -446,27 +593,23 @@ function DuringVisit({ checklist }: { checklist: VisitChecklist }) {
           title={t("oversight.field.photo.add")}
           onClose={close}
         >
-          <PhotoStep
-            inspectionId={visit.id}
-            onBack={close}
-            onSaved={(fileName) => addPhoto(photoItem, fileName, close)}
-          />
+          <PhotoStep onBack={close} onSaved={(file) => addPhoto(photoItem, file, close)} />
+        </OverlaySheet>
+      ) : null}
+      {open?.kind === "evidence" && evidenceItem ? (
+        <OverlaySheet
+          kicker={words.itemName(evidenceItem)}
+          title={t("oversight.checklist.evidence.add")}
+          onClose={close}
+        >
+          <PhotoStep onBack={close} onSaved={(file) => addEvidence(evidenceItem, file, close)} />
         </OverlaySheet>
       ) : null}
       {open?.kind === "close" ? (
-        <CloseForm
+        <VisitCloseForm
           checklist={checklist}
-          frame={(body, footer) => (
-            <OverlaySheet
-              dirty={dirty}
-              footer={footer}
-              title={t("oversight.field.close.title")}
-              width="standard"
-              onClose={close}
-            >
-              {body}
-            </OverlaySheet>
-          )}
+          typed={typed}
+          frame={closeFrameOf(dirty, close)}
           onCancel={close}
           onDirty={setDirty}
           onDone={close}
@@ -476,58 +619,114 @@ function DuringVisit({ checklist }: { checklist: VisitChecklist }) {
   );
 }
 
-function AfterVisit({ checklist }: { checklist: VisitChecklist }) {
+function AfterVisit({
+  checklist,
+  pack,
+  pending,
+}: {
+  checklist: VisitChecklist;
+  pack: PackView;
+  pending: boolean;
+}) {
   const { t } = useI18n();
+  const typed = useTypedChecklist(checklist, pack.data);
+  const [amending, setAmending] = useState<string | null>(null);
   return (
     <div className="space-y-4">
-      <OfflineStrip device={checklist.device} />
       <section className="space-y-5 rounded-surface bg-surface p-4 shadow-surface sm:p-5">
         <VisitHead checklist={checklist} />
-        <ClosedReport checklist={checklist} />
+        <ClosedReport checklist={checklist} pending={pending} />
       </section>
-      <Panel title={t("oversight.field.title")}>
-        <ul className="divide-y divide-separator">
-          {checklist.sections
-            .flatMap((s) => s.items)
-            .map((item) => (
-              <ItemCard
-                key={item.id}
-                canAnswer={false}
-                inspectionId={checklist.inspection.id}
-                item={item}
-                onAddPhoto={() => {}}
-                onRecordFinding={() => {}}
-              />
-            ))}
-        </ul>
-      </Panel>
+      {typed ? (
+        <>
+          <TypedSections
+            canAnswer={false}
+            checklist={checklist}
+            typed={typed}
+            onAddEvidence={() => {}}
+            onAmend={checklist.canAnswer ? setAmending : undefined}
+            onRecordFinding={() => {}}
+          />
+          {amending ? (
+            <AmendSheet
+              checklist={checklist}
+              itemKey={amending}
+              typed={typed}
+              onClose={() => setAmending(null)}
+            />
+          ) : null}
+        </>
+      ) : (
+        <Panel title={t("oversight.field.title")}>
+          <ul className="divide-y divide-separator">
+            {checklist.sections
+              .flatMap((s) => s.items)
+              .map((item) => (
+                <ItemCard
+                  key={item.id}
+                  canAnswer={false}
+                  checklist={checklist}
+                  item={item}
+                  onAddPhoto={() => {}}
+                  onRecordFinding={() => {}}
+                />
+              ))}
+          </ul>
+        </Panel>
+      )}
     </div>
   );
 }
 
-export function VisitChecklistScreen(_props: { session: OversightSession }) {
+export function VisitChecklistScreen({ session }: { session: OversightSession }) {
   const { t, text } = useI18n();
   const { inspectionId = "" } = useParams();
-  const checklist = useVisitChecklist(inspectionId || null);
+  const view = useVisitView(inspectionId);
+  // The pack is read for the visit's inspector and for the officials who review visits; the others see the older rows.
+  const pack = useVisitPackView(
+    session.can.conductInspections || session.can.reviewVisits ? inspectionId : "",
+  );
+  const outbox = useOutbox();
+  // An inspector's writes go through the outbox: the page waits until it has read the device's storage.
+  const waiting = session.can.conductInspections && !outbox.ready;
   return (
     <PageShell variant="list">
       <SubPageHeader
         fallback="/inspections/route"
-        title={
-          checklist.data ? text(checklist.data.inspection.academy.name) : t("oversight.field.title")
-        }
+        title={view.data ? text(view.data.inspection.academy.name) : t("oversight.field.title")}
       />
-      <QueryState query={checklist} rows={8}>
-        {(data) =>
-          data.state === "not_started" ? (
-            <BeforeVisit checklist={data} />
-          ) : data.state === "in_progress" ? (
-            <DuringVisit checklist={data} />
-          ) : (
-            <AfterVisit checklist={data} />
-          )
-        }
-      </QueryState>
+      {waiting ? (
+        <Loading rows={8} />
+      ) : (
+        <QueryState query={view} rows={8}>
+          {(data) => (
+            <div className="space-y-4">
+              {session.can.conductInspections ? <InspectorNotices /> : null}
+              {data.state === "not_started" ? (
+                <BeforeVisit checklist={data} view={view} />
+              ) : data.state === "in_progress" ? (
+                <DuringVisit
+                  checklist={data}
+                  pack={pack}
+                  pendingItems={view.overlay?.pendingItems ?? new Set()}
+                />
+              ) : (
+                <>
+                  <AfterVisit
+                    checklist={data}
+                    pack={pack}
+                    pending={view.overlay?.closePending ?? false}
+                  />
+                  <ReportCard checklist={data} can={session.can} />
+                </>
+              )}
+            </div>
+          )}
+        </QueryState>
+      )}
+      {session.can.reviewVisits && inspectionId ? (
+        <VisitTimelineSection inspectionId={inspectionId} />
+      ) : null}
     </PageShell>
   );
 }

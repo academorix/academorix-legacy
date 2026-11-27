@@ -1,6 +1,7 @@
 import "../global.css";
 
 import { ApiProvider, ConfigEnvironment, RealtimeProvider } from "@academorix/api/react";
+import { FEEDBACK_MAX_VISIBLE } from "@academorix/ui/feedback";
 import type { Persona } from "@academorix/domain";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { useFonts } from "expo-font";
@@ -699,7 +700,7 @@ function RootLayout() {
                                 <AssistantProvider>
                                   <ToastProvider
                                     defaultProps={{ placement: "top", isSwipeable: true }}
-                                    maxVisibleToasts={2}
+                                    maxVisibleToasts={FEEDBACK_MAX_VISIBLE.phone}
                                   >
                                     <MutationQueueProvider>
                                       <RootStack />

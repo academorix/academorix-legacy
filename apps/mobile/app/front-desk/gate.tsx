@@ -58,7 +58,7 @@ export default function GateCheckInScreen() {
   // The desk's default branch (spec 057 V.28): its gates are the ones offered.
   const { selectable } = useActiveScope();
   const desk = useDeskBranch(selectable, allowed);
-  const checkIn = useGateCheckIn();
+  const checkIn = useGateCheckIn({ networkMode: "always" });
   const online = useIsOnline();
   const { toast } = useToast();
   const [picked, setPicked] = useState<string | null>(null);

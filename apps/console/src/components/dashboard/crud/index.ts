@@ -57,3 +57,15 @@ export {
   type FreeCost,
 } from "./list-layouts";
 export { readLayoutPref, writeLayoutPref } from "./table-memory";
+export {
+  deleteView,
+  readMemory,
+  saveView,
+  setMemoryScope,
+  viewFromState,
+  writeMemory,
+} from "./table-memory";
+export type { TableView } from "./table-memory";
+export { DecisionDialog } from "./decision-dialog";
+export { recordRouteGate } from "./record-route";
+export { useParamPatch, useSheetTarget } from "./use-sheet-target";

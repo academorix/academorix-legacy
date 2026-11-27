@@ -212,6 +212,10 @@ const OnboardingAnalytics = named(
   () => import("@/components/dashboard/reports/onboarding-analytics-view"),
   "OnboardingAnalyticsView",
 );
+const FinanceReports = named(
+  () => import("@/components/dashboard/reports/finance-reports-view"),
+  "FinanceReportsView",
+);
 const AttendanceAnalytics = named(attendanceAnalytics, "AttendanceAnalyticsView");
 const AthleteAttendance = named(attendanceAnalytics, "AthleteAttendanceRoute");
 const FinanceOverview = named(
@@ -316,6 +320,11 @@ const RequirementsSettings = named(
   "RequirementsPage",
 );
 const AiSettings = named(settings, "AiSettingsPage");
+// K3 (ACA-1202): Settings, one page per module.
+const ModulesSettings = named(
+  () => import("@/components/dashboard/settings/modules/modules-page"),
+  "ModulesSettingsPage",
+);
 const BrandingSettings = named(settings, "BrandingSettingsPage");
 const StructureSettings = named(settings, "StructureSettingsPage");
 const SportsSettings = named(settings, "SportsInSettings");
@@ -887,6 +896,8 @@ export const routes: RouteObject[] = [
               { path: "billing", element: <Navigate replace to="/settings/plan" /> },
               { path: "pay", element: <PaySettings /> },
               { path: "ai", element: <AiSettings /> },
+              { path: "modules", element: <ModulesSettings /> },
+              { path: "modules/:module", element: <ModulesSettings /> },
               { path: "branding", element: <BrandingSettings /> },
               // One Branding area (backlog E14): console and app, email, website.
               { path: "branding/email", element: <EmailBranding /> },
@@ -1320,6 +1331,10 @@ export const routes: RouteObject[] = [
           {
             path: "reports/term-review",
             element: page("console.ops.reports.def.term_review.title", <TermReview />),
+          },
+          {
+            path: "reports/finance",
+            element: page("console.reports.finance.title", <FinanceReports />),
           },
           { path: "reports/:key", element: page("mobile.messages.report", <ReportView />) },
           {

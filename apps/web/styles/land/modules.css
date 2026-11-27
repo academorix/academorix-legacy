@@ -182,10 +182,11 @@
     aspect-ratio: auto;
   }
   /* the scene runs to the window's edges (the board's `lm-bleed`): the shot is the whole 1440 px
-     window, drawn 1 to 1 up to 1440 px and centred beyond; the hero's bottom cuts it */
+     window, drawn 1 to 1 up to 1440 px and centred beyond; at 1440 px or less it runs from the window's edge
+     to the window's edge (a negative gutter margin); the hero's bottom cuts it */
   .mod-hero-scene.is-bleed {
     inline-size: min(1440px, calc(100% + var(--ld-gutter) * 2));
-    margin-inline: auto;
+    margin-inline: max(calc(var(--ld-gutter) * -1), calc((100% - 1440px) / 2));
   }
 
   /* ── section head ────────────────────────────────────────────────────────────────────────────── */

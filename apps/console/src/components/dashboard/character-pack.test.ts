@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 
 import { CHARACTER_IDS } from "@academorix/brand/characters";
 
-import { characterArt, characterPack } from "./character-pack";
+import { characterArt, characterPack, characterWrite, pickedCharacter } from "./character-pack";
 
 /* AC-3: the console draws a library character only from a whole, checked pack. */
 
@@ -61,5 +61,19 @@ describe("characterArt", () => {
 
   it("answers null without a pack", () => {
     assert.equal(characterArt("omar", 32, null), null);
+  });
+});
+
+describe("pickedCharacter and characterWrite (AC-6)", () => {
+  it("reads a listed pick and ignores anything else", () => {
+    assert.equal(pickedCharacter({ character: "omar" }), "omar");
+    assert.equal(pickedCharacter({ character: "nobody" }), null);
+    assert.equal(pickedCharacter({}), null);
+    assert.equal(pickedCharacter(null), null);
+  });
+
+  it("writes the character alone, or null for initials", () => {
+    assert.deepEqual(characterWrite("layla"), { character: "layla" });
+    assert.equal(characterWrite(null), null);
   });
 });

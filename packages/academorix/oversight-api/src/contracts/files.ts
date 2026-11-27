@@ -18,7 +18,8 @@ import type { Idempotent, IsoDateTime } from "./common";
  *
  * A write that takes a file (`saveBrandDraft`, `fileAppeal`, `saveQuickNote`, ...) accepts a
  * `fileId` only when the file is the caller's own, of the right purpose, and `clean`. A file never
- * has a public URL: `createDownload` answers a signed URL that works for five minutes.
+ * has a public URL: `createDownload` answers a signed URL that works for five minutes, and `createPreview`
+ * one that works for a minute to draw a brand image (not recorded as a download).
  */
 
 export const UPLOAD_PURPOSES = [
@@ -120,6 +121,21 @@ export const UPLOAD_LIMITS: Readonly<Record<UploadPurpose, UploadLimit>> = {
 export const UPLOAD_URL_SECONDS = 900;
 /** How long a signed download URL works. */
 export const DOWNLOAD_URL_SECONDS = 300;
+/**
+ * How long a signed preview URL works. A preview is drawn the moment it is read (the page turns the
+ * bytes into a blob and drops the link), so it is shorter than a download's.
+ */
+export const PREVIEW_URL_SECONDS = 60;
+/**
+ * The purposes a preview can be made for: the brand's own images (a logo for light and dark
+ * backgrounds, the tab icon). Nothing else has a preview: a document, a photo of a facility or an
+ * appeal is opened only through `createDownload`, which is recorded.
+ */
+export const PREVIEW_PURPOSES = [
+  "brand_logo_light",
+  "brand_logo_dark",
+  "brand_tab_icon",
+] as const satisfies readonly UploadPurpose[];
 /** A file this large or larger is sent in parts and can be resumed (`uploadBytes`). */
 export const RESUMABLE_FROM_BYTES = 5 * MIB;
 /** The size of a part of a resumable upload. */
@@ -212,6 +228,20 @@ export interface FileDownload {
   exportId?: string;
 }
 
+/**
+ * A signed, short-lived link to draw an image of the brand (`createPreview`). The same shape as a
+ * download's link without the checksum or a file name: the page draws it and keeps nothing of it.
+ */
+export interface FilePreview {
+  fileId: string;
+  url: string;
+  method: "GET";
+  expiresAt: IsoDateTime;
+  lastsSeconds: number;
+  contentType: string;
+  size: number;
+}
+
 export interface FilesApi {
   /**
    * Starts an upload. `invalid_argument` with reason `too_large`, `unsupported_type` (fields
@@ -234,6 +264,18 @@ export interface FilesApi {
    * `failed_precondition` with reason `not_clean` for a file that is pending or rejected.
    */
   createDownload(input: { fileId: string } & Idempotent): Promise<FileDownload>;
+  /**
+   * A signed URL (`PREVIEW_URL_SECONDS`) to draw a brand image the caller may read (`PREVIEW_PURPOSES`),
+   * for the editor's preview, the email and the letterhead. **Not recorded as a download**: a preview
+   * is the authority's own mark, shown on its public sign-in page once published, and never leaves the
+   * page as a file. A call of its own (not `createDownload`) so the audit log keeps only real
+   * openings. The link is served inline for an image only, `nosniff`, and an SVG with a sandboxing
+   * policy so no script in it runs. `failed_precondition` with reason `not_previewable` for a file of
+   * another purpose (open it with `createDownload`) and `not_clean` while it is pending or rejected;
+   * `not_found` for a file the caller may not read. A write (POST) and withheld from the mutation
+   * cache, like every signed link: it must not sit in the query cache.
+   */
+  createPreview(input: { fileId: string } & Idempotent): Promise<FilePreview>;
   /**
    * Deletes a file the caller uploaded. `failed_precondition` with reason `file_in_use` while a
    * record still refers to it.

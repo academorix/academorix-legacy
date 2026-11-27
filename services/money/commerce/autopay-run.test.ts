@@ -119,7 +119,7 @@ describe("the daily run (autopay on)", () => {
     const b = await overdueOrder(W.family2);
     const day = plusDays(a.invoice!.dueOn, 1);
     stripe.failNext("card_declined", { method: "createPaymentIntent" });
-    const r = await commerce.runDunning({ day });
+    const r = await commerce.runDunning({ day, tenantIds: [W.tenantId] });
     expect(r.stepsTaken).toBeGreaterThanOrEqual(2);
 
     const rows = await sql<{ invoice_id: string; status: string }>(
@@ -152,7 +152,7 @@ describe("the daily run (autopay on)", () => {
   it("one provider idempotency key per invoice attempt, off-session; a re-run never calls the provider again", async () => {
     const o = await overdueOrder(W.family);
     const day = plusDays(o.invoice!.dueOn, 1);
-    await commerce.runDunning({ day });
+    await commerce.runDunning({ day, tenantIds: [W.tenantId] });
     const sent = stripe.calls("createPaymentIntent");
     const mine = sent.filter((c) => c.idempotencyKey.includes(o.invoiceId!));
     expect(mine).toHaveLength(1);
@@ -160,7 +160,7 @@ describe("the daily run (autopay on)", () => {
     expect(mine[0]!.offSession).toBe(true);
     expect(mine[0]!.metadata.payment_intent_id).toMatch(/^pit_/);
     const before = stripe.calls("createPaymentIntent").length;
-    await commerce.runDunning({ day });
+    await commerce.runDunning({ day, tenantIds: [W.tenantId] });
     expect(stripe.calls("createPaymentIntent")).toHaveLength(before);
   });
 
@@ -175,7 +175,7 @@ describe("the daily run (autopay on)", () => {
       )[0]!.n,
     );
     stripe.failNext("rate_limit", { method: "createPaymentIntent" });
-    const r = await commerce.runDunning({ day });
+    const r = await commerce.runDunning({ day, tenantIds: [W.tenantId] });
     expect(r.stepsTaken).toBeGreaterThanOrEqual(1);
     const row = await sql<{ status: string }>(
       `SELECT p.status FROM payment_intents p JOIN invoices i ON i.id = p.invoice_id WHERE i.number = ?`,

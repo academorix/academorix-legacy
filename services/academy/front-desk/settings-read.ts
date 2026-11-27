@@ -9,7 +9,7 @@ import {
   createSettingsClient,
   type SettingsClient,
 } from "../../lib/settings-client";
-import { settingsChanged } from "../../platform/settings/events";
+import { settingsChanged, type SettingsChangedV1 } from "../../platform/settings/events";
 import { DEFAULT_PICKUP_OFFLINE_FALLBACK } from "./settings-definitions";
 
 /*
@@ -27,10 +27,18 @@ const getClient = () =>
     }),
   ));
 
+/** The `settings-changed` handler. */
+export const onSettingsChanged = async (e: SettingsChangedV1) =>
+  (await getClient()).invalidate(e.tenantId);
+
+// Written by hand, not generated: a subscription in a generated file is not registered in an
+// `encore test` process (it imports only the files a test calls).
 export const _frontDeskSettingsCache = new Subscription(
   settingsChanged,
   "frontdesk-settings-cache",
-  { handler: async (e) => (await getClient()).invalidate(e.tenantId) },
+  {
+    handler: onSettingsChanged,
+  },
 );
 
 /** A stored value that isn't a whole, non-negative amount falls back to the default. */

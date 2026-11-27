@@ -152,7 +152,8 @@ export function workspaceLabel(url: URL, apex: string = APEX): string | null {
  * Labels no academy can have, so `<label>.academorix.com` is never a workspace (ACA-2032). The
  * same words as RESERVED_WORKSPACE_SLUGS in packages/academorix/domain/src/signup.ts, which
  * sign-up refuses; scripts/hosts.test.mjs fails when the two lists drift. Kept here, not imported,
- * so the edge Worker stays free of the domain package.
+ * so the edge Worker stays free of the domain package (worker/ imports only its own files, and the
+ * node test loads this file directly). Add a word there first, then the same word here.
  */
 export const RESERVED_LABELS: ReadonlySet<string> = new Set([
   "academorix",
@@ -170,9 +171,15 @@ export const RESERVED_LABELS: ReadonlySet<string> = new Set([
   "crm",
   "errors",
   "sandbox",
+  // Email DNS (`send.`, the bounce return path) and the pull-request preview host.
+  "send",
+  "bounce",
+  "preview",
   "sites",
   "sites-staging",
   "sso",
+  // The build cache (ACA-952, PL-2).
+  "turbo",
   "tenants",
   "webhooks",
   "ws",

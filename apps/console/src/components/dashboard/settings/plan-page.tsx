@@ -136,7 +136,9 @@ function ChoosePlan({ view }: { view: AcademyPlanView }) {
     : view.status === "active"
       ? view.plan
       : null;
-  const pending = choose.isPending || subscribe.isPending;
+  // Until billing has answered `paid` is not known: a press then took the no-billing route, which
+  // a Stripe backend refuses ("Choose and pay for a plan in Settings → Billing"). Wait for it.
+  const pending = choose.isPending || subscribe.isPending || billing.isPending;
   const failed = (e: unknown) =>
     notify.danger(isApiError(e) ? e.message : t("console.plan.page.changeBody"));
   const pick = (plan: AcademyPlanId) => {

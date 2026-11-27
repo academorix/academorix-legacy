@@ -10,6 +10,7 @@ import type {
 import { isApiError } from "@academorix/oversight-api";
 import {
   useDiscardRuleDraft,
+  useIntentKey,
   useRule,
   useRulebook,
   useSendRuleDraft,
@@ -22,7 +23,8 @@ import { useSearchParams } from "react-router";
 import { Ltr, OfficialLine } from "@/components/case-kit";
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { ExportMenu } from "@/components/export-menu";
-import { AsOfLine, Fact, Facts, Loading, Panel, QueryState, ToneChip } from "@/components/kit";
+import { AsOfLine, Fact, Facts, Loading, Panel, QueryState } from "@/components/kit";
+import { StatusChip } from "@/components/kit-console/status-chip";
 import { ErrorState } from "@/components/kit-console/error-state";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
 import { SubPageHeader } from "@/components/kit-console/sub-page-header";
@@ -73,7 +75,7 @@ function RuleStatusChip({ rule }: { rule: Pick<RuleRow, "status" | "draftVersion
     },
   };
   const icon = rule.status === "in_force" ? CircleCheck : rule.status === "draft" ? Pencil : Clock;
-  return <ToneChip icon={icon} label={look[rule.status].label} tone={look[rule.status].tone} />;
+  return <StatusChip icon={icon} label={look[rule.status].label} tone={look[rule.status].tone} />;
 }
 
 function VersionList({ rule }: { rule: RuleView }) {
@@ -108,13 +110,13 @@ function VersionList({ rule }: { rule: RuleView }) {
             </span>
           </span>
           {v.status === "current" ? (
-            <ToneChip
+            <StatusChip
               icon={CircleCheck}
               label={t("oversight.rulebook.version.current")}
               tone="success"
             />
           ) : v.status === "draft" ? (
-            <ToneChip icon={Pencil} label={t("oversight.standards.status.draft")} tone="accent" />
+            <StatusChip icon={Pencil} label={t("oversight.standards.status.draft")} tone="accent" />
           ) : null}
         </li>
       ))}
@@ -205,6 +207,10 @@ function DraftPage({ rule, onBack }: { rule: RuleView; onBack: () => void }) {
   const sentence = useTextRef();
   const send = useSendRuleDraft();
   const discard = useDiscardRuleDraft();
+  // One intent per open rule for each kind of write: a retry after a lost answer replays the first
+  // attempt, so a draft is sent for approval once.
+  const sendKey = useIntentKey();
+  const discardKey = useIntentKey();
   const [discarding, setDiscarding] = useState(false);
   const draft = rule.draft as RuleDraft;
   const title = td(`oversight.rulebook.title.${rule.titleKey}`, rule.titleKey);
@@ -259,6 +265,7 @@ function DraftPage({ rule, onBack }: { rule: RuleView; onBack: () => void }) {
                       send.mutate(
                         { ruleId: rule.id },
                         {
+                          intentKey: sendKey,
                           onSuccess: () => notify.success(t("oversight.rulebook.draft.sent")),
                           onError: failed,
                         },
@@ -291,7 +298,7 @@ function DraftPage({ rule, onBack }: { rule: RuleView; onBack: () => void }) {
                 <li key={c.text.key} className="space-y-1 rounded-control bg-surface-secondary p-3">
                   <p className="flex flex-wrap items-center gap-2 text-xs text-muted">
                     <span>{text(c.article)}</span>
-                    <ToneChip
+                    <StatusChip
                       icon={Pencil}
                       label={t(
                         c.kind === "new"
@@ -399,6 +406,7 @@ function DraftPage({ rule, onBack }: { rule: RuleView; onBack: () => void }) {
           discard.mutate(
             { ruleId: rule.id },
             {
+              intentKey: discardKey,
               onSuccess: () => {
                 setDiscarding(false);
                 notify.success(t("oversight.rulebook.draft.discarded"));
@@ -415,6 +423,94 @@ function DraftPage({ rule, onBack }: { rule: RuleView; onBack: () => void }) {
     </PageShell>
   );
 }
+
+/*
+ * The table cells that draw more than a word are components of their own, defined once here (a component defined
+ * inside a screen is a new component on every render). Each cell reads its words and formats where it is drawn.
+ */
+
+function RuleIdCell({
+  row,
+  selectedId,
+  onOpen,
+}: {
+  row: RuleRow;
+  selectedId: string | null;
+  onOpen: (id: string) => void;
+}) {
+  const { t, td } = useI18n();
+  return (
+    <Pressable
+      isSelected={row.id === selectedId}
+      label={t("oversight.rulebook.open", {
+        rule: row.id,
+        title: td(`oversight.rulebook.title.${row.titleKey}`, row.titleKey),
+      })}
+      look="text"
+      onPress={() => onOpen(row.id)}
+    >
+      <Ltr>{row.id}</Ltr>
+    </Pressable>
+  );
+}
+// Which rule is open, and how one is opened, are the page's, so the cell is made for them once per page.
+const ruleIdOf =
+  (context: { selectedId: string | null; onOpen: (id: string) => void }) => (r: RuleRow) => (
+    <RuleIdCell row={r} {...context} />
+  );
+
+function RuleTitleCell({ row }: { row: RuleRow }) {
+  const { t, td } = useI18n();
+  const { date } = useFmt();
+  return (
+    <span className="block min-w-0 sm:min-w-52">
+      <span className="font-medium">
+        {td(`oversight.rulebook.title.${row.titleKey}`, row.titleKey)}
+      </span>
+      <span className="block text-xs text-muted">
+        {t("oversight.rulebook.rowLine", { standards: row.standards, date: date(row.since) })}
+      </span>
+    </span>
+  );
+}
+const ruleTitleOf = (r: RuleRow) => <RuleTitleCell row={r} />;
+
+function RuleVersionCell({ row }: { row: RuleRow }) {
+  const { t } = useI18n();
+  return <Ltr>{t("oversight.rulebook.v", { version: row.version })}</Ltr>;
+}
+const ruleVersionOf = (r: RuleRow) => <RuleVersionCell row={r} />;
+
+function RuleAppliesCell({ row }: { row: RuleRow }) {
+  const { t } = useI18n();
+  const ruleText = useRuleText();
+  return (
+    <span className="block">
+      {t("oversight.standards.academiesWord", { academies: row.appliesTo.academies })}
+      <span className="block text-xs text-muted">{ruleText(row.appliesTo.scope)}</span>
+    </span>
+  );
+}
+const ruleAppliesOf = (r: RuleRow) => <RuleAppliesCell row={r} />;
+
+function RuleStatusCell({ row, onOpenDraft }: { row: RuleRow; onOpenDraft: (id: string) => void }) {
+  const { t } = useI18n();
+  return row.status === "draft" ? (
+    <Pressable
+      label={t("oversight.rulebook.openDraft", { version: row.draftVersion ?? 0 })}
+      look="bare"
+      onPress={() => onOpenDraft(row.id)}
+    >
+      <RuleStatusChip rule={row} />
+    </Pressable>
+  ) : (
+    <RuleStatusChip rule={row} />
+  );
+}
+// How a draft is opened is the page's, so the cell is made for it once per page.
+const ruleStatusOf = (onOpenDraft: (id: string) => void) => (r: RuleRow) => (
+  <RuleStatusCell row={r} onOpenDraft={onOpenDraft} />
+);
 
 export function RulebookScreen({ session }: { session: OversightSession }) {
   const { t, td, text } = useI18n();
@@ -478,64 +574,18 @@ export function RulebookScreen({ session }: { session: OversightSession }) {
     {
       id: "rule",
       header: t("oversight.rulebook.col.rule"),
-      cell: (r) => (
-        <Pressable
-          isSelected={r.id === ruleId}
-          label={t("oversight.rulebook.open", {
-            rule: r.id,
-            title: td(`oversight.rulebook.title.${r.titleKey}`, r.titleKey),
-          })}
-          look="text"
-          onPress={() => set({ rule: r.id, view: null })}
-        >
-          <Ltr>{r.id}</Ltr>
-        </Pressable>
-      ),
+      cell: ruleIdOf({
+        selectedId: ruleId,
+        onOpen: (id) => set({ rule: id, view: null }),
+      }),
     },
-    {
-      id: "title",
-      header: t("oversight.rulebook.col.title"),
-      cell: (r) => (
-        <span className="block min-w-0 sm:min-w-52">
-          <span className="font-medium">
-            {td(`oversight.rulebook.title.${r.titleKey}`, r.titleKey)}
-          </span>
-          <span className="block text-xs text-muted">
-            {t("oversight.rulebook.rowLine", { standards: r.standards, date: date(r.since) })}
-          </span>
-        </span>
-      ),
-    },
-    {
-      id: "version",
-      header: t("oversight.rulebook.col.version"),
-      cell: (r) => <Ltr>{t("oversight.rulebook.v", { version: r.version })}</Ltr>,
-    },
-    {
-      id: "applies",
-      header: t("oversight.rulebook.col.applies"),
-      cell: (r) => (
-        <span className="block">
-          {t("oversight.standards.academiesWord", { academies: r.appliesTo.academies })}
-          <span className="block text-xs text-muted">{ruleText(r.appliesTo.scope)}</span>
-        </span>
-      ),
-    },
+    { id: "title", header: t("oversight.rulebook.col.title"), cell: ruleTitleOf },
+    { id: "version", header: t("oversight.rulebook.col.version"), cell: ruleVersionOf },
+    { id: "applies", header: t("oversight.rulebook.col.applies"), cell: ruleAppliesOf },
     {
       id: "status",
       header: t("oversight.rulebook.col.status"),
-      cell: (r) =>
-        r.status === "draft" ? (
-          <Pressable
-            label={t("oversight.rulebook.openDraft", { version: r.draftVersion ?? 0 })}
-            look="bare"
-            onPress={() => set({ rule: r.id, view: "draft" }, false)}
-          >
-            <RuleStatusChip rule={r} />
-          </Pressable>
-        ) : (
-          <RuleStatusChip rule={r} />
-        ),
+      cell: ruleStatusOf((id) => set({ rule: id, view: "draft" }, false)),
     },
   ];
 
@@ -545,12 +595,7 @@ export function RulebookScreen({ session }: { session: OversightSession }) {
         actions={
           <div className="flex flex-wrap items-center gap-3">
             {book.data ? <AsOfLine at={book.data.workedOutAt} /> : null}
-            <ExportMenu
-              build={exportRulebook}
-              fileName="rulebook"
-              session={session}
-              surface="rulebook"
-            />
+            <ExportMenu build={exportRulebook} session={session} surface="rulebook" />
           </div>
         }
         description={t("oversight.rulebook.subtitle", { authority: text(session.authority.name) })}

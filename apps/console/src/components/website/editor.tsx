@@ -2,17 +2,20 @@ import type { SiteEditorV2View } from "@academorix/api";
 import { useSitePreview } from "@academorix/api/react";
 import {
   SITE_LIMITS,
+  SITE_POLICY_PATHS,
+  SITE_POLICY_TITLES,
   SITE_V2_LIMITS,
   siteChanges,
   type SiteDocumentV2,
   type SiteLocale,
+  type SitePolicyKind,
   type SiteSectionKindV2,
 } from "@academorix/domain";
 import { Button, Tabs } from "@heroui/react";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 
-import { useMediaQuery } from "@/components/dashboard/crud/use-media-query";
+import { useMediaQuery } from "@/components/dashboard/crud";
 import { OverlaySheet, ResourceDrawer } from "@/components/dashboard/drawer";
 import { useShellChrome } from "@/components/dashboard/layout/shell-layout";
 import { EmptyState, errorSentence, Notice, notify, useShortcut } from "@/components/platform";
@@ -36,6 +39,7 @@ import { useSharedWebsiteDraft } from "./use-shared-website-draft";
 import { useWebsiteDraft, type WebsiteDraft } from "./use-website-draft";
 import {
   addPage,
+  addPolicyPage,
   addSection,
   changeCount,
   duplicateSection,
@@ -257,6 +261,20 @@ function EditorBody({
     setSelection({ type: "page", id: r.pageId });
   };
 
+  const onAddPolicy = (kind: SitePolicyKind) => {
+    const r = addPolicyPage(
+      draft.latest(),
+      { path: SITE_POLICY_PATHS[kind], title: SITE_POLICY_TITLES[kind] },
+      { pages: SITE_LIMITS.pages, menuLinks: SITE_LIMITS.menuLinks },
+      idTag,
+      draft.shared?.takenIds(),
+    );
+    if (!r) return;
+    edit(() => r.doc);
+    setPageId(r.pageId);
+    setSelection({ type: "page", id: r.pageId });
+  };
+
   const onAddSection = (kind: SiteSectionKindV2) => {
     if (!page) return;
     const after = selectedSection?.page.id === page.id ? selectedSection.section.id : null;
@@ -371,6 +389,7 @@ function EditorBody({
                       pageId={page.id}
                       selection={selection}
                       onAddPage={onAddPage}
+                      onAddPolicy={onAddPolicy}
                       onAddSection={() => setLibraryOpen(true)}
                       onOpenPage={(id) => {
                         setPageId(id);

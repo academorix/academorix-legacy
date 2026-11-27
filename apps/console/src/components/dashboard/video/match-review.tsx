@@ -38,7 +38,7 @@ import { notify } from "@/components/platform/notify";
 import { useT } from "@/lib/i18n";
 
 import { formatDate, formatNumber } from "../format";
-import { SelectField } from "../pickers/select-field";
+import { SelectField } from "../pickers";
 import { DetailSkeleton, ErrorNote, PageHeader, Panel } from "../ui";
 import { CalibrationPanel } from "./calibration";
 import { AskAboutMatch, StudioMomentPanel } from "./moment";

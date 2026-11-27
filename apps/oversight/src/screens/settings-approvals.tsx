@@ -1,5 +1,6 @@
 import type {
   ApprovalChain,
+  ApprovalRule,
   ApprovalsView,
   CustomApprovalChain,
   Delegation,
@@ -10,22 +11,27 @@ import type {
 import { isApiError } from "@academorix/oversight-api";
 import {
   useApprovalChains,
+  useApprovalRules,
   useApprovals,
   useDelegateApprovals,
+  useIntentKey,
 } from "@academorix/oversight-api/react";
 import { ArrowRight, Lock, Persons } from "@gravity-ui/icons";
 import { Button, Chip, Label, Switch } from "@heroui/react";
 import { Fragment, useState } from "react";
 
+import { useApprovalWords } from "@/components/approval-kit";
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { ExportMenu } from "@/components/export-menu";
 import { AddChainSheet } from "@/components/settings/add-chain-sheet";
 import { CountedText, DayField } from "@/components/fields";
 import { PersonLine, QueryState } from "@/components/kit";
+import { ErrorState } from "@/components/kit-console/error-state";
 import { EmptyState } from "@/components/kit-console/empty-state";
 import { Notice } from "@/components/notice";
 import { OverlayCancel } from "@/components/overlay";
 import { Picker } from "@/components/picker";
+import { RateLimitNotice, useRetryAfter } from "@/components/retry-after";
 import {
   Block,
   SettingsPage,
@@ -35,6 +41,7 @@ import {
   useRoleName,
   useSettingsStack,
 } from "@/components/settings/parts";
+import { ruleLinesOf, ungoverned } from "@/lib/approvals";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { notify } from "@/lib/notify";
@@ -64,6 +71,9 @@ function DelegateSheet({
   const roleName = useRoleName();
   const { hide } = useSettingsStack();
   const delegate = useDelegateApprovals();
+  const wait = useRetryAfter(delegate.error);
+  // One intent per open form: a retry after a lost answer replays the first attempt.
+  const intent = useIntentKey();
   const fail = useFail("oversight.access.error.");
   const [to, setTo] = useState<string | null>(options.to[0]?.official.id ?? null);
   const [scopes, setScopes] = useState<readonly DelegationScope[]>([]);
@@ -81,6 +91,7 @@ function DelegateSheet({
     delegate.mutate(
       { toOfficialId: to ?? "", scopes, starts, ends, reason },
       {
+        intentKey: intent,
         onSuccess: (made) => {
           notify.success(
             t("oversight.access.delegate.done", {
@@ -107,7 +118,13 @@ function DelegateSheet({
       footer={
         <>
           <OverlayCancel>{t("oversight.overlay.cancel")}</OverlayCancel>
-          <Button isPending={delegate.isPending} size="sm" variant="primary" onPress={save}>
+          <Button
+            isDisabled={wait.waiting}
+            isPending={delegate.isPending}
+            size="sm"
+            variant="primary"
+            onPress={save}
+          >
             {t("oversight.access.delegate.save")}
           </Button>
         </>
@@ -115,6 +132,7 @@ function DelegateSheet({
       kicker={t("oversight.settings.nav.approvals")}
       title={t("oversight.access.delegate.title")}
     >
+      <RateLimitNotice error={delegate.error} />
       {chosen ? (
         <Notice
           title={t("oversight.access.delegate.signsAs", {
@@ -253,71 +271,294 @@ function DelegateSheet({
 /** The Add a chain form named in the address: it opens once the server's options have come. */
 export function AddChainRoute() {
   const added = useApprovalChains();
-  return added.data?.can.add ? <AddChainSheet options={added.data.options} /> : null;
+  return added.data?.can.add ? (
+    <AddChainSheet chains={added.data.chains} options={added.data.options} />
+  ) : null;
+}
+
+/*
+ * The table cells that draw more than a word are components of their own, defined once here (a component defined
+ * inside a screen is a new component on every render). Each cell reads its words and formats where it is drawn.
+ */
+
+function RuleActionCell({ row }: { row: ApprovalRule }) {
+  const words = useApprovalWords();
+  return <span className="block min-w-40 font-medium">{words.governs(row.action.governs)}</span>;
+}
+const ruleActionOf = (r: ApprovalRule) => <RuleActionCell row={r} />;
+
+function RuleChainCell({ row }: { row: ApprovalRule }) {
+  const { t } = useI18n();
+  const money = useMoney();
+  return row.source.kind === "built_in" ? (
+    <span className="block min-w-44">
+      <span className="block">{t(`oversight.access.chain.${row.source.chain}`)}</span>
+      <span className="block text-xs text-muted">
+        {t("oversight.approvals.rules.built_in")}
+        {row.threshold
+          ? ` · ${t(`oversight.access.chainNote.${row.source.chain}`, {
+              amount: money(row.threshold.amountMinor, row.threshold.currency),
+            })}`
+          : ""}
+      </span>
+    </span>
+  ) : (
+    <span className="block min-w-44">
+      <span className="block font-medium">{row.source.name}</span>
+      <span className="block text-xs text-muted">{t("oversight.approvals.rules.addedLabel")}</span>
+    </span>
+  );
+}
+const ruleChainOf = (r: ApprovalRule) => <RuleChainCell row={r} />;
+
+function RuleWhoCell({ row }: { row: ApprovalRule }) {
+  const { t } = useI18n();
+  const words = useApprovalWords();
+  return (
+    <span className="flex flex-wrap items-center gap-1.5">
+      <span className="text-xs text-muted">
+        {t("oversight.approvals.rules.proposes", { role: words.role(row.proposer) })}
+      </span>
+      {row.approvers.map((a, i) => (
+        <Fragment key={`${a}-${i}`}>
+          <ArrowRight aria-hidden className="size-3.5 shrink-0 text-muted rtl:-scale-x-100" />
+          <Chip size="sm" variant="soft">
+            <Chip.Label>{words.role(a)}</Chip.Label>
+          </Chip>
+        </Fragment>
+      ))}
+    </span>
+  );
+}
+const ruleWhoOf = (r: ApprovalRule) => <RuleWhoCell row={r} />;
+
+function RuleStatusCell({ row }: { row: ApprovalRule }) {
+  const { t } = useI18n();
+  return (
+    <StateChip
+      label={t(row.governed ? "oversight.approvals.rules.on" : "oversight.approvals.rules.off")}
+      tone={row.governed ? "done" : "off"}
+    />
+  );
+}
+const ruleStatusOf = (r: ApprovalRule) => <RuleStatusCell row={r} />;
+
+type ChainStep = ApprovalChain["steps"][number];
+
+function useStepName() {
+  const { t } = useI18n();
+  const roleName = useRoleName();
+  return (step: ChainStep) =>
+    step === "appeals_committee" || step === "second_approver"
+      ? t(`oversight.access.step.${step}`)
+      : roleName(step);
+}
+
+function ChainActionCell({ row }: { row: ApprovalChain }) {
+  const { t } = useI18n();
+  const money = useMoney();
+  return (
+    <span className="block min-w-44">
+      <span className="block font-medium">{t(`oversight.access.chain.${row.action}`)}</span>
+      <span className="block text-xs text-muted">
+        {row.threshold
+          ? t(`oversight.access.chainNote.${row.action}`, {
+              amount: money(row.threshold.amountMinor, row.threshold.currency),
+            })
+          : t(`oversight.access.chainNote.${row.action}`, { amount: "" })}
+      </span>
+    </span>
+  );
+}
+const chainActionOf = (c: ApprovalChain) => <ChainActionCell row={c} />;
+
+function ChainStepsCell({ row }: { row: ApprovalChain }) {
+  const stepName = useStepName();
+  return (
+    <span className="flex flex-wrap items-center gap-1.5">
+      {row.steps.map((s, i) => (
+        <Fragment key={s}>
+          {i > 0 ? (
+            <ArrowRight aria-hidden className="size-3.5 shrink-0 text-muted rtl:-scale-x-100" />
+          ) : null}
+          <Chip size="sm" variant="soft">
+            <Chip.Label>{stepName(s)}</Chip.Label>
+          </Chip>
+        </Fragment>
+      ))}
+    </span>
+  );
+}
+const chainStepsOf = (c: ApprovalChain) => <ChainStepsCell row={c} />;
+
+function ChainRuleCell({ row }: { row: { differentPeople: number } }) {
+  const { t } = useI18n();
+  const { n } = useFmt();
+  return (
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+      <Persons aria-hidden className="size-4 text-muted" />
+      {t("oversight.access.chain.people", {
+        count: row.differentPeople,
+        n: n(row.differentPeople),
+      })}
+    </span>
+  );
+}
+const chainRuleOf = (c: { differentPeople: number }) => <ChainRuleCell row={c} />;
+
+const addedNameOf = (c: CustomApprovalChain) => (
+  <span className="block min-w-44 font-medium">{c.name}</span>
+);
+
+function AddedStepsCell({ row }: { row: CustomApprovalChain }) {
+  const stepName = useStepName();
+  return (
+    <span className="flex flex-wrap items-center gap-1.5">
+      {row.steps.map((s, i) => (
+        // A step is its place in the chain: the same role can fill two places.
+        // eslint-disable-next-line react/no-array-index-key
+        <Fragment key={`${s}-${i}`}>
+          {i > 0 ? (
+            <ArrowRight aria-hidden className="size-3.5 shrink-0 text-muted rtl:-scale-x-100" />
+          ) : null}
+          <Chip size="sm" variant="soft">
+            <Chip.Label>{stepName(s)}</Chip.Label>
+          </Chip>
+        </Fragment>
+      ))}
+    </span>
+  );
+}
+const addedStepsOf = (c: CustomApprovalChain) => <AddedStepsCell row={c} />;
+
+function AddedGovernsCell({ row }: { row: CustomApprovalChain }) {
+  const { t } = useI18n();
+  return row.governs ? (
+    t(`oversight.approvals.governs.${row.governs}`)
+  ) : (
+    <span className="text-muted">{t("oversight.access.addChain.governsNone")}</span>
+  );
+}
+const addedGovernsOf = (c: CustomApprovalChain) => <AddedGovernsCell row={c} />;
+
+function AddedByCell({ row }: { row: CustomApprovalChain }) {
+  const { t, text } = useI18n();
+  const { day } = useFmt();
+  return (
+    <span className="block text-xs whitespace-nowrap text-muted">
+      {t("oversight.access.addChain.addedBy", {
+        name: text(row.addedBy.name),
+        date: day(row.addedAt),
+      })}
+    </span>
+  );
+}
+const addedByOf = (c: CustomApprovalChain) => <AddedByCell row={c} />;
+
+function DelegateCell({ row }: { row: Delegation }) {
+  const roleName = useRoleName();
+  return <PersonLine detail={roleName(row.delegateRole)} person={row.delegate} />;
+}
+const delegateOf = (d: Delegation) => <DelegateCell row={d} />;
+
+function DelegatorCell({ row }: { row: Delegation }) {
+  const roleName = useRoleName();
+  return <PersonLine detail={roleName(row.fromRole)} person={row.from} />;
+}
+const delegatorOf = (d: Delegation) => <DelegatorCell row={d} />;
+
+function CoverDatesCell({ row }: { row: Delegation }) {
+  const { t } = useI18n();
+  const { day, date } = useFmt();
+  return (
+    <span className="whitespace-nowrap">
+      {t("oversight.access.range", { from: day(row.starts), to: date(row.ends) })}
+    </span>
+  );
+}
+const coverDatesOf = (d: Delegation) => <CoverDatesCell row={d} />;
+
+function CoverStatusCell({ row }: { row: Delegation }) {
+  const { t } = useI18n();
+  const { day } = useFmt();
+  return (
+    <StateChip
+      label={
+        row.status === "upcoming"
+          ? t("oversight.access.cover.upcoming", { date: day(row.starts) })
+          : t(`oversight.access.cover.${row.status}`)
+      }
+      tone={row.status === "active" ? "done" : row.status === "upcoming" ? "waiting" : "off"}
+    />
+  );
+}
+const coverStatusOf = (d: Delegation) => <CoverStatusCell row={d} />;
+
+/**
+ * Which chain governs which action (`listApprovalRules`): the six built-in chains and the ones the
+ * authority added, each bound to one action, who asks, who decides, and whether holding is on. An
+ * action no rule names applies at once.
+ */
+function RulesBlock() {
+  const { t } = useI18n();
+  const { list } = useFmt();
+  const words = useApprovalWords();
+  const rules = useApprovalRules();
+
+  const columns: SummaryColumn<ApprovalRule>[] = [
+    { id: "action", header: t("oversight.approvals.rules.col.action"), cell: ruleActionOf },
+    { id: "chain", header: t("oversight.approvals.rules.col.chain"), cell: ruleChainOf },
+    { id: "who", header: t("oversight.approvals.rules.col.who"), cell: ruleWhoOf },
+    { id: "status", header: t("oversight.approvals.rules.col.status"), cell: ruleStatusOf },
+  ];
+
+  return (
+    <Block title={t("oversight.approvals.rules.title")}>
+      <QueryState query={rules} rows={4}>
+        {(view) => {
+          const rest = ungoverned(ruleLinesOf(view.rules));
+          return (
+            <div className="space-y-3">
+              <p className="text-sm text-muted">{t("oversight.approvals.rules.description")}</p>
+              {view.enforced ? null : (
+                <Notice kind="info" title={t("oversight.approvals.rules.offNotice")} />
+              )}
+              <SummaryTable
+                caption={t("oversight.approvals.rules.caption")}
+                columns={columns}
+                getRowId={(r) => r.id}
+                minWidth={820}
+                rows={view.rules}
+              />
+              <p className="text-xs text-muted">
+                {rest.length
+                  ? `${t("oversight.approvals.rules.ungoverned", {
+                      actions: list(rest.map((g) => words.governs(g))),
+                    })} · `
+                  : ""}
+                {t("oversight.approvals.rules.expires", { days: view.expiresAfterDays })}
+              </p>
+            </div>
+          );
+        }}
+      </QueryState>
+    </Block>
+  );
 }
 
 export function ApprovalsSection({ session }: { session: OversightSession }) {
   const { t, text } = useI18n();
   const { n, date, day, time } = useFmt();
   const roleName = useRoleName();
-  const money = useMoney();
   const stack = useSettingsStack();
   const approvals = useApprovals();
   const added = useApprovalChains();
-
-  const stepName = (step: ApprovalChain["steps"][number]) =>
-    step === "appeals_committee" || step === "second_approver"
-      ? t(`oversight.access.step.${step}`)
-      : roleName(step);
+  const stepName = useStepName();
 
   const chains: SummaryColumn<ApprovalChain>[] = [
-    {
-      id: "action",
-      header: t("oversight.access.chain.action"),
-      cell: (c) => (
-        <span className="block min-w-44">
-          <span className="block font-medium">{t(`oversight.access.chain.${c.action}`)}</span>
-          <span className="block text-xs text-muted">
-            {c.threshold
-              ? t(`oversight.access.chainNote.${c.action}`, {
-                  amount: money(c.threshold.amountMinor, c.threshold.currency),
-                })
-              : t(`oversight.access.chainNote.${c.action}`, { amount: "" })}
-          </span>
-        </span>
-      ),
-    },
-    {
-      id: "steps",
-      header: t("oversight.access.chain.steps"),
-      cell: (c) => (
-        <span className="flex flex-wrap items-center gap-1.5">
-          {c.steps.map((s, i) => (
-            <Fragment key={s}>
-              {i > 0 ? (
-                <ArrowRight aria-hidden className="size-3.5 shrink-0 text-muted rtl:-scale-x-100" />
-              ) : null}
-              <Chip size="sm" variant="soft">
-                <Chip.Label>{stepName(s)}</Chip.Label>
-              </Chip>
-            </Fragment>
-          ))}
-        </span>
-      ),
-    },
-    {
-      id: "rule",
-      header: t("oversight.access.chain.rule"),
-      cell: (c) => (
-        <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-          <Persons aria-hidden className="size-4 text-muted" />
-          {t("oversight.access.chain.people", {
-            count: c.differentPeople,
-            n: n(c.differentPeople),
-          })}
-        </span>
-      ),
-    },
+    { id: "action", header: t("oversight.access.chain.action"), cell: chainActionOf },
+    { id: "steps", header: t("oversight.access.chain.steps"), cell: chainStepsOf },
+    { id: "rule", header: t("oversight.access.chain.rule"), cell: chainRuleOf },
   ];
 
   const exportApprovals = (v: ApprovalsView) => ({
@@ -335,56 +576,11 @@ export function ApprovalsSection({ session }: { session: OversightSession }) {
 
   // The chains the authority added beside the built-in ones (board CcApprovalChain, "Add a chain").
   const addedChains: SummaryColumn<CustomApprovalChain>[] = [
-    {
-      id: "name",
-      header: t("oversight.access.chain.action"),
-      cell: (c) => <span className="block min-w-44 font-medium">{c.name}</span>,
-    },
-    {
-      id: "steps",
-      header: t("oversight.access.chain.steps"),
-      cell: (c) => (
-        <span className="flex flex-wrap items-center gap-1.5">
-          {c.steps.map((s, i) => (
-            // A step is its place in the chain: the same role can fill two places.
-            // eslint-disable-next-line react/no-array-index-key
-            <Fragment key={`${s}-${i}`}>
-              {i > 0 ? (
-                <ArrowRight aria-hidden className="size-3.5 shrink-0 text-muted rtl:-scale-x-100" />
-              ) : null}
-              <Chip size="sm" variant="soft">
-                <Chip.Label>{stepName(s)}</Chip.Label>
-              </Chip>
-            </Fragment>
-          ))}
-        </span>
-      ),
-    },
-    {
-      id: "rule",
-      header: t("oversight.access.chain.rule"),
-      cell: (c) => (
-        <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-          <Persons aria-hidden className="size-4 text-muted" />
-          {t("oversight.access.chain.people", {
-            count: c.differentPeople,
-            n: n(c.differentPeople),
-          })}
-        </span>
-      ),
-    },
-    {
-      id: "added",
-      header: t("oversight.access.addChain.added"),
-      cell: (c) => (
-        <span className="block text-xs whitespace-nowrap text-muted">
-          {t("oversight.access.addChain.addedBy", {
-            name: text(c.addedBy.name),
-            date: day(c.addedAt),
-          })}
-        </span>
-      ),
-    },
+    { id: "name", header: t("oversight.access.chain.action"), cell: addedNameOf },
+    { id: "steps", header: t("oversight.access.chain.steps"), cell: addedStepsOf },
+    { id: "rule", header: t("oversight.access.chain.rule"), cell: chainRuleOf },
+    { id: "governs", header: t("oversight.access.addChain.col.governs"), cell: addedGovernsOf },
+    { id: "added", header: t("oversight.access.addChain.added"), cell: addedByOf },
   ];
 
   const delegationWhat = (d: Delegation) =>
@@ -393,40 +589,11 @@ export function ApprovalsSection({ session }: { session: OversightSession }) {
       : t(`oversight.access.covers.${d.what.kind}`);
 
   const delegations: SummaryColumn<Delegation>[] = [
-    {
-      id: "delegate",
-      header: t("oversight.access.cover.who"),
-      cell: (d) => <PersonLine detail={roleName(d.delegateRole)} person={d.delegate} />,
-    },
-    {
-      id: "from",
-      header: t("oversight.access.cover.for"),
-      cell: (d) => <PersonLine detail={roleName(d.fromRole)} person={d.from} />,
-    },
+    { id: "delegate", header: t("oversight.access.cover.who"), cell: delegateOf },
+    { id: "from", header: t("oversight.access.cover.for"), cell: delegatorOf },
     { id: "what", header: t("oversight.access.cover.what"), cell: delegationWhat },
-    {
-      id: "dates",
-      header: t("oversight.access.cover.dates"),
-      cell: (d) => (
-        <span className="whitespace-nowrap">
-          {t("oversight.access.range", { from: day(d.starts), to: date(d.ends) })}
-        </span>
-      ),
-    },
-    {
-      id: "status",
-      header: t("oversight.access.cover.status"),
-      cell: (d) => (
-        <StateChip
-          label={
-            d.status === "upcoming"
-              ? t("oversight.access.cover.upcoming", { date: day(d.starts) })
-              : t(`oversight.access.cover.${d.status}`)
-          }
-          tone={d.status === "active" ? "done" : d.status === "upcoming" ? "waiting" : "off"}
-        />
-      ),
-    },
+    { id: "dates", header: t("oversight.access.cover.dates"), cell: coverDatesOf },
+    { id: "status", header: t("oversight.access.cover.status"), cell: coverStatusOf },
   ];
 
   const recentLine = (a: RecentApproval) =>
@@ -446,7 +613,6 @@ export function ApprovalsSection({ session }: { session: OversightSession }) {
             <div className="flex flex-wrap items-center gap-3">
               <ExportMenu
                 build={() => exportApprovals(view)}
-                fileName="approval-chains"
                 session={session}
                 surface="approvals"
               />
@@ -482,6 +648,10 @@ export function ApprovalsSection({ session }: { session: OversightSession }) {
               minWidth={760}
               rows={view.chains}
             />
+            {added.isError && !added.data ? (
+              // The added chains are their own read: its failure shows here and the rest stays.
+              <ErrorState compact error={added.error} onRetry={() => void added.refetch()} />
+            ) : null}
             {added.data?.chains.length ? (
               <section className="space-y-2 pt-2">
                 <h3 className="type-section-title text-base">
@@ -501,6 +671,8 @@ export function ApprovalsSection({ session }: { session: OversightSession }) {
               </section>
             ) : null}
           </Block>
+
+          <RulesBlock />
 
           <div className="grid gap-5 xl:grid-cols-2">
             <Block

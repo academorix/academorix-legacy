@@ -14,9 +14,8 @@ import {
 import { Button } from "heroui-native";
 import { Bookmark, BookmarkCheck } from "lucide-react-native";
 
-import { toastFailure } from "@/components/commerce/feedback";
+import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
 import { Icon } from "@/components/ui/icon";
-import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
 import { useToast } from "@/lib/toast";
 
@@ -44,12 +43,11 @@ export function SaveClipButton({
     try {
       if (entry) {
         await remove.mutateAsync({ id: entry.id });
-        toast.show({ variant: "success", label: t("mobile.clips.saved.removed") });
+        toastSuccess(toast, t("mobile.clips.saved.removed"));
       } else {
         await save.mutateAsync({ kind, clipId });
-        toast.show({ variant: "success", label: t("mobile.clips.saved.savedDone") });
+        toastSuccess(toast, t("mobile.clips.saved.savedDone"));
       }
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch (e) {
       toastFailure(
         toast,

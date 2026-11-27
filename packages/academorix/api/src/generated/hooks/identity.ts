@@ -3,7 +3,7 @@
 // Regenerate with `pnpm gen:hooks`; `pnpm gen:hooks:check` fails on drift.
 
 import type { AcademorixClient } from "../../client";
-import { useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
+import { type EndpointMutationOptions, useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
 import { endpointSpecs } from "../query-keys";
 
 /*
@@ -19,17 +19,17 @@ export const useDataExportStatus = () =>
   useEndpointQuery(E.dataExportStatus, {}, (api) => api.dataExportStatus());
 
 /** `POST /identity/me/data-export` (identity.requestDataExport); the idempotency key is added here. Refreshes: dataExport. */
-export const useRequestDataExportMutation = () =>
-  useEndpointMutation(E.requestDataExport, (api, input: In<"requestDataExport">) => api.requestDataExport(input));
+export const useRequestDataExportMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.requestDataExport, (api, input: In<"requestDataExport">) => api.requestDataExport(input), options);
 
 /** `POST /identity/me/deletion` (identity.requestDeletion); the idempotency key is added here. Refreshes: me. */
-export const useRequestAccountDeletionMutation = () =>
-  useEndpointMutation(E.requestAccountDeletion, (api, input: In<"requestAccountDeletion">) => api.requestAccountDeletion(input));
+export const useRequestAccountDeletionMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.requestAccountDeletion, (api, input: In<"requestAccountDeletion">) => api.requestAccountDeletion(input), options);
 
 /** `PATCH /identity/me/profile` (identity.saveMyProfile); the idempotency key is added here. Refreshes: me. */
-export const useSaveMyProfileMutation = () =>
-  useEndpointMutation(E.saveMyProfile, (api, input: In<"saveMyProfile">) => api.saveMyProfile(input));
+export const useSaveMyProfileMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.saveMyProfile, (api, input: In<"saveMyProfile">) => api.saveMyProfile(input), options);
 
 /** `POST /identity/me/step-up` (identity.stepUp); the idempotency key is added here. Refreshes: me. */
-export const useConfirmSecondFactorMutation = () =>
-  useEndpointMutation(E.confirmSecondFactor, (api, input: In<"confirmSecondFactor">) => api.confirmSecondFactor(input));
+export const useConfirmSecondFactorMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.confirmSecondFactor, (api, input: In<"confirmSecondFactor">) => api.confirmSecondFactor(input), options);

@@ -242,11 +242,14 @@ for (const adapter of ADAPTERS) {
         await t.signInAs("analyst");
         const session = await t.api.getSession();
         expect(session.can.sections).not.toContain("alerts");
+        // The analyst reads the approvals section (the sixth badge), so that count is a number; the four queues it cannot read are null.
+        expect(session.can.sections).toContain("approvals");
         expect(session.counts).toEqual({
           alerts: null,
           evidence: null,
           cases: null,
           requests: null,
+          approvals: expect.any(Number),
         });
       });
 
@@ -2587,7 +2590,9 @@ for (const adapter of ADAPTERS) {
         const chairman = (await t.api.demo!.listDemoOfficials()).find(
           (o) => o.role === "chairman",
         )!;
-        expect(monthly.recipients.map((r) => r.id)).toEqual([chairman.id]);
+        expect(monthly.recipients).toMatchObject([
+          { kind: "official", official: { id: chairman.id } },
+        ]);
         expect(monthly.lastSend!.retried?.reasonKey).toBe("mail_service_no_answer");
         expect(monthly.lastSend!.at.slice(11, 16)).toBe("06:10");
         // One report is another role's: listed, locked, and it says whose.

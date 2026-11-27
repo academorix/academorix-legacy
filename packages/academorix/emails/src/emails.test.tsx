@@ -9,6 +9,7 @@ import {
   SAFEGUARDING_NOTICE_KINDS,
   EMAIL_TEMPLATES,
   emailLocale,
+  isRtl,
   otpSmsBody,
   renderEmail,
   type AnnouncementEmailProps,
@@ -89,7 +90,7 @@ describe("templates", () => {
         expect(out.html).not.toMatch(/oklch\(/);
         expect(out.text.length).toBeGreaterThan(20);
         expect(out.html).toContain(`lang="${locale}"`);
-        expect(out.html).toContain(`dir="${locale === "ar" ? "rtl" : "ltr"}"`);
+        expect(out.html).toContain(`dir="${isRtl(locale) ? "rtl" : "ltr"}"`);
       });
     }
 
@@ -111,6 +112,30 @@ describe("templates", () => {
       expect(out.text.includes("by ACADEMORIX")).toBe(!platform);
     });
   }
+
+  it("every language has its own subject (ACA-2072: no table falls back to English)", async () => {
+    const untranslated: string[] = [];
+    for (const name of names) {
+      if (name === "announcement" || name === "report-digest" || name === "marketing-campaign")
+        continue;
+      const en = await renderEmail(name, { ...preview(name), locale: "en" } as never);
+      for (const locale of EMAIL_LOCALES) {
+        if (locale === "en") continue;
+        const out = await renderEmail(name, { ...preview(name), locale } as never);
+        if (out.subject === en.subject) untranslated.push(`${name}:${locale}`);
+      }
+    }
+    expect(untranslated).toEqual([]);
+  });
+
+  it("the frame speaks every language (no English footer outside en)", async () => {
+    for (const locale of EMAIL_LOCALES) {
+      if (locale === "en") continue;
+      const out = await renderEmail("pickup-notice", { ...preview("pickup-notice"), locale });
+      expect(out.html, locale).not.toContain("Sent for");
+      expect(out.html, locale).not.toContain("Button not working?");
+    }
+  });
 
   it("Arabic subjects are translated (where the subject isn't the sender's own words)", async () => {
     const untranslated: string[] = [];

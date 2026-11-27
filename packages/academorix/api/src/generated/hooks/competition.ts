@@ -3,7 +3,7 @@
 // Regenerate with `pnpm gen:hooks`; `pnpm gen:hooks:check` fails on drift.
 
 import type { AcademorixClient } from "../../client";
-import { useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
+import { type EndpointMutationOptions, useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
 import { endpointSpecs } from "../query-keys";
 
 /*
@@ -16,16 +16,16 @@ type Out<K extends keyof AcademorixClient> = AcademorixClient[K] extends (...arg
 const E = endpointSpecs.competition;
 
 /** `POST /competition/competitions/:id/entries` (competition.addCompetitionEntry); the idempotency key is added here. Refreshes: competition, events, event, admin, coachToday, family, development, schedule. */
-export const useAddCompetitionEntryMutation = () =>
-  useEndpointMutation(E.addCompetitionEntry, (api, input: In<"addCompetitionEntry">) => api.addCompetitionEntry(input));
+export const useAddCompetitionEntryMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.addCompetitionEntry, (api, input: In<"addCompetitionEntry">) => api.addCompetitionEntry(input), options);
 
 /** `PUT /competition/competitions/:id/archive` (competition.archiveCompetition); the idempotency key is added here. Refreshes: competition, events, event, admin, coachToday, family, development, schedule. */
-export const useArchiveCompetitionMutation = () =>
-  useEndpointMutation(E.archiveCompetition, (api, input: In<"archiveCompetition">) => api.archiveCompetition(input));
+export const useArchiveCompetitionMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.archiveCompetition, (api, input: In<"archiveCompetition">) => api.archiveCompetition(input), options);
 
 /** `PUT /competition/fixtures/:fixtureId/cancel` (competition.cancelFixture); the idempotency key is added here. Refreshes: competition, events, event, admin, coachToday, family, development, schedule. */
-export const useCancelFixtureMutation = () =>
-  useEndpointMutation(E.cancelFixture, (api, input: In<"cancelFixture">) => api.cancelFixture(input));
+export const useCancelFixtureMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.cancelFixture, (api, input: In<"cancelFixture">) => api.cancelFixture(input), options);
 
 /** `GET /competition/competitions/:id` (competition.competition). Pass null (or undefined) until ready. */
 export const useCompetition = (id: In<"competition"> | null | undefined) =>
@@ -36,12 +36,12 @@ export const useCompetitions = (params?: In<"competitions">) =>
   useEndpointQuery<NonNullable<In<"competitions">>, Out<"competitions">>(E.competitions, params ?? {}, (api, p) => api.competitions(p));
 
 /** `POST /competition/competitions` (competition.createCompetition); the idempotency key is added here. Refreshes: competition, events, event, admin, coachToday, family, development, schedule. */
-export const useCreateCompetitionMutation = () =>
-  useEndpointMutation(E.createCompetition, (api, input: In<"createCompetition">) => api.createCompetition(input));
+export const useCreateCompetitionMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.createCompetition, (api, input: In<"createCompetition">) => api.createCompetition(input), options);
 
 /** `POST /competition/fixtures/:fixtureId/result` (competition.enterFixtureResult); the idempotency key is added here. Refreshes: competition, events, event, admin, coachToday, family, development, schedule. */
-export const useEnterFixtureResultMutation = () =>
-  useEndpointMutation(E.enterFixtureResult, (api, input: In<"enterFixtureResult">) => api.enterFixtureResult(input));
+export const useEnterFixtureResultMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.enterFixtureResult, (api, input: In<"enterFixtureResult">) => api.enterFixtureResult(input), options);
 
 /** `GET /competition/fixtures/:id` (competition.fixture). Pass null (or undefined) until ready. */
 export const useFixture = (id: In<"fixture"> | null | undefined) =>
@@ -52,9 +52,9 @@ export const useFixtures = (params?: In<"fixtures">, enabled = true) =>
   useEndpointQuery<NonNullable<In<"fixtures">>, Out<"fixtures">>(E.fixtures, params ?? {}, (api, p) => api.fixtures(p), { enabled });
 
 /** `PUT /competition/fixtures/:fixtureId/schedule` (competition.rescheduleFixture); the idempotency key is added here. Refreshes: competition, events, event, admin, coachToday, family, development, schedule. */
-export const useRescheduleFixtureMutation = () =>
-  useEndpointMutation(E.rescheduleFixture, (api, input: In<"rescheduleFixture">) => api.rescheduleFixture(input));
+export const useRescheduleFixtureMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.rescheduleFixture, (api, input: In<"rescheduleFixture">) => api.rescheduleFixture(input), options);
 
 /** `PUT /competition/competitions/:id/entries/:entryId/withdraw` (competition.withdrawCompetitionEntry); the idempotency key is added here. Refreshes: competition, events, event, admin, coachToday, family, development, schedule. */
-export const useWithdrawCompetitionEntryMutation = () =>
-  useEndpointMutation(E.withdrawCompetitionEntry, (api, input: In<"withdrawCompetitionEntry">) => api.withdrawCompetitionEntry(input));
+export const useWithdrawCompetitionEntryMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.withdrawCompetitionEntry, (api, input: In<"withdrawCompetitionEntry">) => api.withdrawCompetitionEntry(input), options);

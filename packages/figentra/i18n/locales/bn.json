@@ -6,7 +6,7 @@
   "accountDeletion.deleteButton": "অ্যাকাউন্ট মুছুন",
   "accountDeletion.deleting": "মুছে ফেলা হচ্ছে…",
   "accountDeletion.error": "অ্যাকাউন্টটি মোছা যায়নি। আবার চেষ্টা করুন।",
-  "accountDeletion.explanation": "আপনার অ্যাকাউন্ট মুছে ফেলা হবে। আপনি আর সাইন ইন করতে পারবেন না। আপনার তথ্য 30 দিন পরে মুছে ফেলা হবে।",
+  "accountDeletion.explanation": "আপনার অ্যাকাউন্ট মুছে ফেলা হবে। আপনি আর সাইন ইন করতে পারবেন না। আপনার তথ্য {period} পরে মুছে ফেলা হবে।",
   "accountDeletion.openConsole": "কনসোলে খুলুন",
   "accountDeletion.ownerRefused": "আপনি একটি একাডেমির মালিক। আগে কনসোলে মালিকানা হস্তান্তর করুন, তারপর আপনার অ্যাকাউন্ট মুছুন।",
   "accountDeletion.placeholder": "DELETE",

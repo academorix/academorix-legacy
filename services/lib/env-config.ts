@@ -482,6 +482,43 @@ const CLOUDFLARE_ZONE_ID = {
 } as const;
 
 /**
+ * Cloudflare Access in front of the test environments' consoles (owner, 26 Nov: Dev tools on dev,
+ * staging and every preview, all behind Access). The test-environment developer endpoints
+ * (`testEnvOnly`, lib/test-env-only.ts) admit a call outside a local run only with a valid
+ * `Cf-Access-Jwt-Assertion` signed by this team and addressed to one of the listed Access
+ * applications. Not secrets: a team name and Access application AUD tags (Zero Trust → Access →
+ * Applications → <app> → Overview → "Application Audience (AUD) Tag").
+ *
+ * Config keys (filled by Idris / the owner; "" or [] = unset, and an unset value FAILS CLOSED: every
+ * such call answers `not_found`):
+ *   - `cfAccess.teamDomain`         the Zero Trust team, `<team>` of `<team>.cloudflareaccess.com`
+ *   - `cfAccess.audiences.dev`      AUD tags of the dev console / ops console Access apps
+ *   - `cfAccess.audiences.preview`  AUD tags of the preview consoles' Access apps
+ *   - `cfAccess.audiences.staging`  AUD tags of the staging (staging-gcp, staging-aws) console / ops apps
+ * Production has no key on purpose: these endpoints never answer there, whatever is presented.
+ */
+export const CF_ACCESS_TEAM_DOMAIN = "";
+export type CfAccessEnvKey = "dev" | "preview" | "staging";
+export const CF_ACCESS_AUDIENCES: Readonly<Record<CfAccessEnvKey, readonly string[]>> = {
+  dev: [],
+  preview: [],
+  staging: [],
+};
+
+/** The Access verification settings of a test environment (`cfAccess.*` above). */
+export interface CfAccessConfig {
+  readonly teamDomain: string;
+  readonly audiences: readonly string[];
+}
+
+export function cfAccessConfig(key: CfAccessEnvKey): CfAccessConfig {
+  return {
+    teamDomain: CF_ACCESS_TEAM_DOMAIN,
+    audiences: CF_ACCESS_AUDIENCES[key].filter((a) => a.trim() !== ""),
+  };
+}
+
+/**
  * Academy website hosts (ADR-0021 §4). Owner decision 2026-11-11: until the separate registrable
  * domain is bought, slug hosts live under `academorix.com` — `<slug>.sites.academorix.com` in
  * production, `<slug>.sites-staging.academorix.com` in staging. The labels `sites` and

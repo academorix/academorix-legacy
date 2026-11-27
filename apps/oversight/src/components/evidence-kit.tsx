@@ -11,7 +11,7 @@ import {
 import type { ComponentType, SVGProps } from "react";
 
 import { Ltr } from "@/components/case-kit";
-import { ToneChip } from "@/components/kit";
+import { StatusChip } from "@/components/kit-console/status-chip";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useTextRef } from "@/lib/text-ref";
@@ -47,14 +47,14 @@ export function EvidenceStatusChip({
   const { t } = useI18n();
   if (row.status === "waiting" && row.overTarget && targetDays !== undefined)
     return (
-      <ToneChip
+      <StatusChip
         icon={CircleExclamation}
         label={t("oversight.evidence.overTarget", { days: targetDays })}
         tone="warning"
       />
     );
   return (
-    <ToneChip
+    <StatusChip
       icon={STATUS[row.status].icon}
       label={t(`oversight.evidence.status.${row.status}`)}
       tone={STATUS[row.status].tone}
@@ -65,7 +65,7 @@ export function EvidenceStatusChip({
 /** A safety standard: it goes first among items that wait the same time. */
 export function SafetyChip() {
   const { t } = useI18n();
-  return <ToneChip icon={ShieldCheck} label={t("oversight.evidence.safety")} tone="warning" />;
+  return <StatusChip icon={ShieldCheck} label={t("oversight.evidence.safety")} tone="warning" />;
 }
 
 /** "4 days", "2 days 6 h", "6 h": how long an item has waited, by the server's clock. */

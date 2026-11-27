@@ -10,19 +10,12 @@ import { Button } from "@heroui/react";
 import { useParams } from "react-router";
 
 import { RequirementChip } from "@/components/academy-kit";
+import { ApprovalPendingNotice } from "@/components/approval-kit";
 import { GateChip, Ltr, OfficialLine } from "@/components/case-kit";
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { EntityLink } from "@/components/entity-link";
-import {
-  AsOfLine,
-  BandChip,
-  DataBar,
-  Fact,
-  Facts,
-  Loading,
-  Panel,
-  ToneChip,
-} from "@/components/kit";
+import { AsOfLine, BandChip, DataBar, Fact, Facts, Loading, Panel } from "@/components/kit";
+import { StatusChip } from "@/components/kit-console/status-chip";
 import { ErrorState } from "@/components/kit-console/error-state";
 import { PageShell } from "@/components/kit-console/page-header";
 import { SubPageHeader } from "@/components/kit-console/sub-page-header";
@@ -306,12 +299,24 @@ function Activity({ view }: { view: StandardView }) {
   );
 }
 
+type VersionRow = StandardComparison["rows"][number];
+
+/* The change cell is a component of its own, defined once here (a component defined inside a screen is a new component on every render). */
+function VersionChangeCell({ row }: { row: VersionRow }) {
+  const { t } = useI18n();
+  return row.changed ? (
+    <StatusChip icon={PencilToSquare} label={t("oversight.standards.changed")} tone="accent" />
+  ) : (
+    <StatusChip icon={CircleDashed} label={t("oversight.standards.same")} tone="default" />
+  );
+}
+const versionChangeOf = (r: VersionRow) => <VersionChangeCell row={r} />;
+
 function Versions({ comparison }: { comparison: StandardComparison }) {
   const { t, td } = useI18n();
   const { date } = useFmt();
   const sentence = useTextRef();
-  type Row = StandardComparison["rows"][number];
-  const columns: SummaryColumn<Row>[] = [
+  const columns: SummaryColumn<VersionRow>[] = [
     {
       id: "field",
       header: t("oversight.standards.versions.field"),
@@ -337,12 +342,7 @@ function Versions({ comparison }: { comparison: StandardComparison }) {
     {
       id: "change",
       header: t("oversight.standards.versions.change"),
-      cell: (r) =>
-        r.changed ? (
-          <ToneChip icon={PencilToSquare} label={t("oversight.standards.changed")} tone="accent" />
-        ) : (
-          <ToneChip icon={CircleDashed} label={t("oversight.standards.same")} tone="default" />
-        ),
+      cell: versionChangeOf,
     },
   ];
   return (
@@ -427,6 +427,13 @@ export function StandardScreen({ session }: { session: OversightSession }) {
           </p>
         </div>
       </header>
+
+      {view.pendingApprovalId ? (
+        <ApprovalPendingNotice
+          approvalId={view.pendingApprovalId}
+          what={t("oversight.approvals.pending.standard")}
+        />
+      ) : null}
 
       {change && view.draft ? (
         <Notice

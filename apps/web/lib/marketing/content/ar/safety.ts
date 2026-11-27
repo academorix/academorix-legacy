@@ -435,6 +435,13 @@ export const STRINGS: Record<string, string> = {
   // DPIA (2026-11-11): the Claude API replaces Bedrock (owner's native read approved).
   "United States (Anthropic)": "الولايات المتحدة (Anthropic)",
   "Anthropic (Claude API)": "Anthropic (Claude API)",
+
+  // ACA-1059: the opt-in website form check (Cloudflare Turnstile).
+  "Website form security check (only when an academy turns Cloudflare Turnstile on)":
+    "فحص الأمان على نماذج الموقع (فقط عندما تفعّل الأكاديمية Cloudflare Turnstile)",
+  "Visitor IP address and browser signals on the academy website’s form pages":
+    "عنوان IP للزائر وبيانات متصفحه في صفحات النماذج على موقع الأكاديمية",
+  "Cloudflare’s global network": "شبكة Cloudflare العالمية",
 };
 
 /** English title → Arabic `titleMark` (a substring of the Arabic title). */

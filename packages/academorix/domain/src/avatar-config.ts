@@ -270,13 +270,16 @@ export function parseAvatarConfig(value: unknown, audience: AvatarAudience): Ava
   for (const [key, raw] of Object.entries(value)) {
     if (key === "extras") continue;
     if (key === "character") {
-      const raw = own(value, "character");
-      if (raw === null || raw === undefined) continue;
-      if (typeof raw !== "string" || !(AVATAR_CHARACTERS as readonly string[]).includes(raw))
+      const character = own(value, "character");
+      if (character === null || character === undefined) continue;
+      if (
+        typeof character !== "string" ||
+        !(AVATAR_CHARACTERS as readonly string[]).includes(character)
+      )
         return { ok: false, reason: "That character is not one of the choices" };
       if (!AVATAR_CHARACTER_AUDIENCES.includes(audience))
         return { ok: false, reason: "The character cannot be changed for this avatar" };
-      config.character = raw as AvatarCharacterId;
+      config.character = character as AvatarCharacterId;
       continue;
     }
     if (!(key in FIELDS)) return { ok: false, reason: "The avatar has a part that does not exist" };

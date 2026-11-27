@@ -21,10 +21,10 @@ import {
   Panel,
   QueryState,
   RateValue,
-  ToneChip,
   useFindingsText,
   usePrivacyText,
 } from "@/components/kit";
+import { StatusChip } from "@/components/kit-console/status-chip";
 import { Notice } from "@/components/notice";
 import { AcademyPicker } from "@/components/academy-picker";
 import { useFmt } from "@/lib/format";
@@ -96,13 +96,16 @@ function ColumnHead({ c, onRemove }: { c: CompareColumn; onRemove: () => void })
   );
 }
 
+/* The measure cell is defined once here (a component defined inside a screen is a new component on every render). */
+const measureOf = (r: Row) => <span className="text-sm font-medium">{r.label}</span>;
+
 function Group({ title, view, rows }: { title: string; view: CompareView; rows: readonly Row[] }) {
   const { t, text } = useI18n();
   const columns: SummaryColumn<Row>[] = [
     {
       id: "measure",
       header: t("oversight.compare.col.measure"),
-      cell: (r) => <span className="text-sm font-medium">{r.label}</span>,
+      cell: measureOf,
     },
     ...view.columns.map((c): SummaryColumn<Row> => ({
       id: c.academy.id,
@@ -251,7 +254,7 @@ function useCompareGroups(view: CompareView, remove: (id: string) => void) {
               {c.safety.ratio.alertOpen ? (
                 <>
                   {" · "}
-                  <ToneChip
+                  <StatusChip
                     icon={CircleXmark}
                     label={t("oversight.compare.ratioAlert")}
                     tone="warning"
@@ -364,7 +367,7 @@ function useCompareGroups(view: CompareView, remove: (id: string) => void) {
           </span>
         );
       return (
-        <ToneChip
+        <StatusChip
           icon={v.status === "met" ? CircleCheck : CircleXmark}
           label={t(`oversight.compare.sport.${v.status}`)}
           tone={v.status === "met" ? "success" : "danger"}
@@ -489,7 +492,7 @@ export function CompareScreen({ session }: { session: OversightSession }) {
           ids.length ? (
             <ExportMenu
               build={exportCompare}
-              fileName="academies-compared"
+              filters={{ academyIds: ids }}
               session={session}
               surface="compare"
             />

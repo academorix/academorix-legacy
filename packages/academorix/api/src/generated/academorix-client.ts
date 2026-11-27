@@ -164,7 +164,7 @@ export interface ContractMethod {
 export const CONTRACT_PARTS = ["CoreApi", "AcademyAdminApi", "AccessApi", "ActivityApi", "ArchiveApi", "AssistantApi", "AuditApi", "CoachNotesApi", "CommerceApi", "CommunityApi", "CompetitionApi", "ConfigApi", "ConsolePagesApi", "DevelopmentApi", "DocumentsApi", "EnrollmentApi", "FacilitiesApi", "FamilyInviteeApi", "FamilyInvitesApi", "FilesApi", "FinanceApi", "FormsApi", "FrontDeskApi", "GateCredentialsApi", "GoalsApi", "HeldInvitesApi", "HighlightsApi", "HistoryImportApi", "HouseholdsApi", "MarketingApi", "MatchApi", "MedicalApi", "MessagingApi", "NotificationsApi", "OcrApi", "OnboardingApi", "PersonLinksApi", "PlayerCardApi", "PoliciesApi", "ReportsApi", "SafetyApi", "SavedClipsApi", "SearchApi", "SecurityApi", "SessionUnitsApi", "SettingsApi", "SettingsFrameworkApi", "SharesApi", "SignupApi", "SkillsApi", "StoriesApi", "StudioApi", "SupportApi", "TenancyApi", "ThemingApi", "TrialVideoApi", "VerificationApi", "VideoAnalysisApi", "WalletPassesApi", "WearablesClient", "WebhooksApi", "WebsiteApi", "WebsiteContentApi", "WorkflowsApi"] as const;
 
 /** Adapter-local session plumbing: these never have an endpoint of their own. */
-export const SESSION_METHODS = ["signIn", "signOut", "setToken", "demoAccounts"] as const satisfies readonly ContractMethodName[];
+export const SESSION_METHODS = ["signIn", "signOut", "setToken", "demoAccounts", "devSeedSignIn"] as const satisfies readonly ContractMethodName[];
 
 /**
  * Every contract method, by name. Checked against the interface both ways: a method missing
@@ -411,6 +411,7 @@ export const CONTRACT_METHODS = {
   closeSkillChallenge: { part: "SkillsApi", service: "video-analysis", endpoint: "POST /video/skills/challenges/:id/close", encore: ["video_analysis.closeSkillChallenge"], idempotent: true, resource: null, sensitive: false },
   closeSupportTicket: { part: "SupportApi", service: "support", endpoint: "PUT /support/tickets/:id/close", encore: ["support.closeTicket"], idempotent: true, resource: null, sensitive: false },
   closeTill: { part: "FrontDeskApi", service: "frontdesk", endpoint: "POST /front-desk/till/close", encore: ["frontdesk.closeTill"], idempotent: true, resource: null, sensitive: false },
+  closureCertificate: { part: "TenancyApi", service: "tenancy", endpoint: "GET /tenancy/close/certificate", encore: ["tenancy.closureCertificate"], idempotent: false, resource: "academyClosure", sensitive: false },
   coachNotes: { part: "CoachNotesApi", service: "development", endpoint: "GET /development/notes", encore: ["development.coachNotes"], idempotent: false, resource: "coachNotes", sensitive: false },
   coachToday: { part: "CoreApi", service: "scheduling", endpoint: "GET /events?view=coach (+ registers)", encore: ["scheduling.events"], idempotent: false, resource: null, sensitive: false },
   commerceSettings: { part: "CommerceApi", service: "commerce", endpoint: "GET /commerce/admin/settings", encore: ["commerce.commerceSettings"], idempotent: false, resource: null, sensitive: false },
@@ -549,6 +550,7 @@ export const CONTRACT_METHODS = {
   deskVerifyPickup: { part: "FrontDeskApi", service: "frontdesk", endpoint: "POST /front-desk/pickup", encore: ["frontdesk.deskVerifyPickup"], idempotent: true, resource: null, sensitive: false },
   developmentOverview: { part: "DevelopmentApi", service: "development", endpoint: "GET /development/overview", encore: ["development.developmentOverview"], idempotent: false, resource: null, sensitive: false },
   developmentStats: { part: "AnalyticsApi", service: "development", endpoint: "GET /development/goals-overview", encore: ["development.teamGoals"], idempotent: false, resource: "goals", sensitive: false },
+  devSeedSignIn: { part: "CoreApi", service: null, endpoint: null, encore: [], idempotent: false, resource: null, sensitive: false },
   discardEmergencyBroadcast: { part: "SafetyApi", service: "safety", endpoint: "PUT /safety/emergency-broadcasts/:id/discard", encore: ["safety.discardEmergencyBroadcast"], idempotent: true, resource: null, sensitive: false },
   discardFormDraft: { part: "FormsApi", service: "forms", endpoint: "DELETE /forms/:key/draft", encore: ["forms.discardDraft"], idempotent: true, resource: "forms", sensitive: false },
   discardMatchReport: { part: "MatchApi", service: "assistant", endpoint: "POST /assistant/match-reports/:id/discard", encore: ["assistant.discardMatchReport"], idempotent: true, resource: null, sensitive: false },
@@ -972,7 +974,7 @@ export const CONTRACT_METHODS = {
   resetAiHints: { part: "AssistantApi", service: "assistant", endpoint: "POST /assistant/hints/reset", encore: ["assistant.resetAiHints"], idempotent: true, resource: null, sensitive: false },
   resetOperatorFactor: { part: "SupportApi", service: "support", endpoint: "PUT /support/operator/roster/:userId/reset-factor", encore: ["support.resetOperatorFactor"], idempotent: true, resource: null, sensitive: false },
   resetPassword: { part: "SignupApi", service: "identity", endpoint: "POST /identity/password/reset", encore: ["identity.resetPassword"], idempotent: false, resource: null, sensitive: false },
-  resetSetting: { part: "SettingsFrameworkApi", service: "settings", endpoint: "DELETE /settings/values", encore: ["settings.resetValue"], idempotent: true, resource: null, sensitive: false },
+  resetSetting: { part: "SettingsFrameworkApi", service: "settings", endpoint: "DELETE /settings/values + POST /settings/values/reset", encore: ["settings.resetValue", "settings.resetValueWithReason"], idempotent: true, resource: null, sensitive: false },
   resolutionCase: { part: "CommerceApi", service: "commerce", endpoint: "GET /commerce/cases/:id", encore: ["commerce.resolutionCase"], idempotent: false, resource: null, sensitive: false },
   resolveCountryReview: { part: "SupportApi", service: "support", endpoint: "POST /support/operator/tenants/:id/billing-review", encore: ["support.resolveCountryReview"], idempotent: true, resource: null, sensitive: false },
   resolveEntitlementExceptions: { part: "SessionUnitsApi", service: "commerce", endpoint: "POST /commerce/admin/exceptions/resolve", encore: ["commerce.resolveEntitlementExceptions"], idempotent: true, resource: null, sensitive: false },

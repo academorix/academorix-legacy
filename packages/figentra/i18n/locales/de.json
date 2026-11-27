@@ -6,7 +6,7 @@
   "accountDeletion.deleteButton": "Konto löschen",
   "accountDeletion.deleting": "Wird gelöscht …",
   "accountDeletion.error": "Das Konto konnte nicht gelöscht werden. Versuchen Sie es erneut.",
-  "accountDeletion.explanation": "Ihr Konto wird gelöscht. Sie können sich danach nicht mehr anmelden. Ihre Daten werden nach 30 Tagen gelöscht.",
+  "accountDeletion.explanation": "Ihr Konto wird gelöscht. Sie können sich danach nicht mehr anmelden. Ihre Daten werden nach {period} gelöscht.",
   "accountDeletion.openConsole": "In der Konsole öffnen",
   "accountDeletion.ownerRefused": "Sie sind Inhaber:in einer Akademie. Übertragen Sie zuerst in der Konsole die Inhaberschaft und löschen Sie dann Ihr Konto.",
   "accountDeletion.placeholder": "DELETE",

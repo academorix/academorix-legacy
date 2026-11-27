@@ -75,6 +75,8 @@ export const ID_PREFIX = {
   hireSeries: "fhs",
   /** Facilities: an extra an academy offers with a hire (floodlights, goods, a referee, a room). Wave 6. */
   hireExtra: "fhx",
+  /** Facilities: a quote for a hire, a sponsorship, a group deal or another one-off (QT-year-NNNN). Wave 6. */
+  hireQuote: "fhq",
   /** Competition: a ladder, a player's place on it, and a challenge between two players. */
   ladder: "ldr",
   ladderPlayer: "ldp",
@@ -193,6 +195,8 @@ export const ID_PREFIX = {
   debitNote: "dbn",
   /** Commerce: a catalogue product. */
   product: "prd",
+  /** Commerce: a Shop collection (a named, ordered group of catalogue products). */
+  shopCollection: "shc",
   /** Commerce: a saved card (brand / last4 / expiry + provider ref only). */
   paymentMethod: "pmt",
   /** Commerce: a provider payment attempt (Stripe PaymentIntent) for an invoice. */
@@ -466,7 +470,7 @@ export const ID_PREFIX = {
   /** Video: one trial session's footage (a trial slot's video, its status and raw retention). */
   videoTrialSession: "vts",
   /** Video: one tracked person in trial footage (bib number, the trialist staff linked). */
-  videoTrialTrack: "vtk",
+  videoTrialTrack: "vtt",
   /** Video: one per-track metric from a trial session's analysis, with its confidence. */
   videoTrialMetric: "vtm",
   /** Video: one trialist's assessment from a trial session (their clips; purged per retention). */

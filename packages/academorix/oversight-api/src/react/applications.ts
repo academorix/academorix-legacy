@@ -7,6 +7,9 @@ import { useOversightRead, useOversightWrite } from "./hooks";
  */
 const DECIDED = ["academies", "overview", "map", "session", "audit"] as const;
 
+/** What the "Start a registration" sheet needs: areas in reach, sports, how an academy reports, the name's length. */
+export const useRegistrationOptions = (enabled = true) =>
+  useOversightRead("academies", "getRegistrationOptions", undefined, { enabled });
 export const useStartRegistration = () => useOversightWrite("startRegistration", DECIDED);
 export const useApplications = (query: ListApplicationsQuery = {}) =>
   useOversightRead("academies", "listApplications", query, { keepPrevious: true });

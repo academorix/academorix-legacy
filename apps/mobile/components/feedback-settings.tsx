@@ -1,7 +1,7 @@
 import { useEffectiveSettings } from "@academorix/api/react";
 import { useEffect } from "react";
 
-import { configureToastRules, feedbackSettingsFrom } from "@/lib/toast-rules";
+import { configureToastRules, feedbackSettingsFrom } from "@academorix/ui/feedback";
 
 /**
  * Hands the toast rules the live settings (ui.md 5g.8 "Feedback"): Ops' platform times and the member's

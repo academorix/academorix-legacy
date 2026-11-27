@@ -1,14 +1,16 @@
 import type { Count, MinisterReport, OversightSession } from "@academorix/oversight-api";
 import { isApiError } from "@academorix/oversight-api";
-import { useMinisterReport, useRecordReportExport } from "@academorix/oversight-api/react";
-import { Printer } from "@gravity-ui/icons";
-import { Button, Chip } from "@heroui/react";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useMinisterReport } from "@academorix/oversight-api/react";
+import { Printer, TriangleExclamation } from "@gravity-ui/icons";
+import { Button } from "@heroui/react";
+import { useEffect, useEffectEvent, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 import { AuthorityMark } from "@/components/authority-mark";
+import { ExportStatusSheet, useExportRun } from "@/components/export-run";
 import { EmptyState } from "@/components/kit-console/empty-state";
 import { useCaseWords } from "@/components/case-kit";
+import { StatusChip } from "@/components/kit-console/status-chip";
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import {
   BandsBar,
@@ -29,7 +31,6 @@ import { SubPageHeader } from "@/components/kit-console/sub-page-header";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
-import { notify } from "@/lib/notify";
 import { useEditionNames } from "@/screens/reports";
 
 /*
@@ -108,9 +109,11 @@ function PageHead({
       </div>
       <div className="space-y-1 text-end text-xs text-muted">
         {r.footer.sampleData ? (
-          <Chip color="warning" size="sm" variant="soft">
-            <Chip.Label>{t("oversight.minister.sample")}</Chip.Label>
-          </Chip>
+          <StatusChip
+            icon={TriangleExclamation}
+            label={t("oversight.minister.sample")}
+            tone="warning"
+          />
         ) : null}
         <p>
           {t("oversight.minister.period", {
@@ -154,11 +157,31 @@ function Sheet({
   );
 }
 
+/*
+ * The table cells that draw more than a word are components of their own, defined once here (a component defined
+ * inside a screen is a new component on every render). Each cell reads its words and formats where it is drawn.
+ */
+
+type Visit = MinisterReport["inspections"]["onIssueDay"][number];
+
+const visitTimeOf = (v: Visit) => <span dir="ltr">{v.time}</span>;
+const visitInspectorOf = (v: Visit) => <PersonLine person={v.inspector} />;
+
+function VisitStatusCell({ row }: { row: Visit }) {
+  const findings = useFindingsText();
+  return (
+    <span className="inline-flex flex-wrap items-center gap-2">
+      <VisitChip status={row.status} />
+      {row.findings ? <span className="text-xs text-muted">{findings(row.findings)}</span> : null}
+    </span>
+  );
+}
+const visitStatusOf = (v: Visit) => <VisitStatusCell row={v} />;
+
 function PageOne({ r, session }: { r: MinisterReport; session: OversightSession }) {
   const { t, td, text, band } = useI18n();
   const { n, pct, day, date } = useFmt();
   const names = useNames();
-  const findings = useFindingsText();
 
   const headline = (item: MinisterReport["headlines"][number]) => {
     const p = item.params;
@@ -206,13 +229,8 @@ function PageOne({ r, session }: { r: MinisterReport; session: OversightSession 
     num("academies", t("oversight.minister.col.academies")),
   ];
 
-  type Visit = MinisterReport["inspections"]["onIssueDay"][number];
   const visitColumns: SummaryColumn<Visit>[] = [
-    {
-      id: "time",
-      header: t("oversight.minister.col.time"),
-      cell: (v) => <span dir="ltr">{v.time}</span>,
-    },
+    { id: "time", header: t("oversight.minister.col.time"), cell: visitTimeOf },
     {
       id: "academy",
       header: t("oversight.drawer.academy.label"),
@@ -223,21 +241,8 @@ function PageOne({ r, session }: { r: MinisterReport; session: OversightSession 
       header: t("oversight.minister.col.kind"),
       cell: (v) => t(`oversight.visit.kind.${v.kind}`),
     },
-    {
-      id: "inspector",
-      header: t("oversight.minister.col.inspector"),
-      cell: (v) => <PersonLine person={v.inspector} />,
-    },
-    {
-      id: "status",
-      header: t("oversight.minister.col.status"),
-      cell: (v) => (
-        <span className="inline-flex flex-wrap items-center gap-2">
-          <VisitChip status={v.status} />
-          {v.findings ? <span className="text-xs text-muted">{findings(v.findings)}</span> : null}
-        </span>
-      ),
-    },
+    { id: "inspector", header: t("oversight.minister.col.inspector"), cell: visitInspectorOf },
+    { id: "status", header: t("oversight.minister.col.status"), cell: visitStatusOf },
   ];
 
   return (
@@ -416,6 +421,27 @@ function PageOne({ r, session }: { r: MinisterReport; session: OversightSession 
   );
 }
 
+type Line = {
+  id: string;
+  label: string;
+  athletes: Count;
+  share: MinisterReport["participation"]["byAge"][number]["share"];
+};
+
+const lineAthletesOf = (l: Line) => <CountValue value={l.athletes} />;
+const lineShareOf = (l: Line) => <RateValue value={l.share} />;
+
+type SmallRow = { id: string; label: string; cells: readonly Count[]; total: Count };
+
+function SmallAgeCell({ row, index }: { row: SmallRow; index: number }) {
+  const cell = row.cells[index];
+  return cell ? <CountValue value={cell} /> : null;
+}
+// Which age band a cell shows is the column's, so the cell is made for it once per column.
+const smallAgeOf = (index: number) => (row: SmallRow) => <SmallAgeCell index={index} row={row} />;
+
+const smallTotalOf = (row: SmallRow) => <CountValue value={row.total} />;
+
 function PageTwo({ r, session }: { r: MinisterReport; session: OversightSession }) {
   const { t, td, text, format } = useI18n();
   const { n, pct, day, date } = useFmt();
@@ -425,26 +451,15 @@ function PageTwo({ r, session }: { r: MinisterReport; session: OversightSession 
   const p = r.participation;
   const s = r.safety;
 
-  type Line = {
-    id: string;
-    label: string;
-    athletes: Count;
-    share: MinisterReport["participation"]["byAge"][number]["share"];
-  };
   const lineColumns = (first: string): SummaryColumn<Line>[] => [
     { id: "label", header: first, cell: (l) => l.label },
     {
       id: "athletes",
       header: t("oversight.minister.col.athletes"),
       align: "end",
-      cell: (l) => <CountValue value={l.athletes} />,
+      cell: lineAthletesOf,
     },
-    {
-      id: "share",
-      header: t("oversight.minister.col.share"),
-      align: "end",
-      cell: (l) => <RateValue value={l.share} />,
-    },
+    { id: "share", header: t("oversight.minister.col.share"), align: "end", cell: lineShareOf },
   ];
   const sportLines: Line[] = p.bySport.map((row) => ({
     id: row.sport ?? "more",
@@ -476,7 +491,6 @@ function PageTwo({ r, session }: { r: MinisterReport; session: OversightSession 
   ];
 
   const small = p.girlsInSmallSports;
-  type SmallRow = { id: string; label: string; cells: readonly Count[]; total: Count };
   const smallRows: SmallRow[] = [
     ...small.rows.map((row) => ({
       id: row.sport,
@@ -497,14 +511,9 @@ function PageTwo({ r, session }: { r: MinisterReport; session: OversightSession 
       id: b,
       header: td(`oversight.age.${b}`, b),
       align: "end",
-      cell: (row) => (row.cells[i] ? <CountValue value={row.cells[i]} /> : null),
+      cell: smallAgeOf(i),
     })),
-    {
-      id: "total",
-      header: t("oversight.overview.girls"),
-      align: "end",
-      cell: (row) => <CountValue value={row.total} />,
-    },
+    { id: "total", header: t("oversight.overview.girls"), align: "end", cell: smallTotalOf },
   ];
 
   const next = r.nextMonth;
@@ -732,7 +741,7 @@ function Pages({ r, session }: { r: MinisterReport; session: OversightSession })
 export function MinisterReportScreen({ session }: { session: OversightSession }) {
   const { t } = useI18n();
   const report = useMinisterReport();
-  const record = useRecordReportExport();
+  const exportRun = useExportRun("minister_monthly", t("oversight.minister.title"));
   const { mode, setMode } = useMode();
   const restore = useRef<(() => void) | null>(null);
 
@@ -753,17 +762,14 @@ export function MinisterReportScreen({ session }: { session: OversightSession })
     window.setTimeout(() => window.print(), wasDark ? 450 : 0);
   };
 
-  const exportAndPrint = (r: MinisterReport) =>
-    record.mutate(
-      { reportId: r.reportId, format: "pdf" },
-      {
-        onSuccess: () => {
-          notify.success(t("oversight.minister.printDone"));
-          print();
-        },
-        onError: () => notify.error(t("oversight.minister.printError")),
-      },
-    );
+  // The PDF is asked for first (the server records it and guards it); the print page opens once it is ready.
+  const { printing, donePrinting } = exportRun;
+  const printNow = useEffectEvent(() => print());
+  useEffect(() => {
+    if (!printing) return;
+    donePrinting();
+    printNow();
+  }, [printing, donePrinting]);
 
   const header = (actions?: ReactNode) => (
     <SubPageHeader actions={actions} fallback="/reports" title={t("oversight.minister.title")} />
@@ -781,7 +787,8 @@ export function MinisterReportScreen({ session }: { session: OversightSession })
           />
         </div>
       );
-    if (report.isError) return <LoadError onRetry={() => void report.refetch()} />;
+    if (report.isError)
+      return <LoadError error={report.error} onRetry={() => void report.refetch()} />;
     return <Loading rows={10} />;
   }
   const r = report.data;
@@ -791,10 +798,10 @@ export function MinisterReportScreen({ session }: { session: OversightSession })
       {header(
         session.can.exportReports ? (
           <Button
-            isPending={record.isPending}
+            isPending={exportRun.isPending}
             size="sm"
             variant="primary"
-            onPress={() => exportAndPrint(r)}
+            onPress={() => exportRun.start("pdf", { after: "print" })}
           >
             <Printer aria-hidden className="size-4" />
             {t("oversight.minister.print")}
@@ -807,6 +814,7 @@ export function MinisterReportScreen({ session }: { session: OversightSession })
       <div className="space-y-6">
         <Pages r={r} session={session} />
       </div>
+      <ExportStatusSheet run={exportRun} />
       {/* The copy that prints: outside the shell, so nothing but the two pages reaches paper. */}
       {createPortal(
         <div className="print-only">

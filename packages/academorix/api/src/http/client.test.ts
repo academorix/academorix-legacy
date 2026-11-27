@@ -68,6 +68,7 @@ function client(
     tenantHint?: () => string | null;
     services?: readonly string[];
     localDevelopment?: boolean;
+    devTools?: boolean;
   } = {},
 ) {
   const f = mockFetch(handler);
@@ -80,6 +81,7 @@ function client(
     ...(extra.tenantHint ? { tenantHint: extra.tenantHint } : {}),
     ...(extra.services ? { services: extra.services } : {}),
     ...(extra.localDevelopment ? { localDevelopment: true } : {}),
+    ...(extra.devTools ? { devTools: true } : {}),
   });
   return { api, ...f };
 }
@@ -472,6 +474,65 @@ describe("createHttpClient — session plumbing", () => {
       localDevelopment: true,
     });
     expect(await api.demoAccounts()).toEqual([]);
+  });
+
+  it("a test-environment build (devTools) asks the backend for the seed accounts too", async () => {
+    const { api, calls } = client(() => json({ accounts: [] }), { devTools: true });
+    expect(await api.demoAccounts()).toEqual([]);
+    expect(calls[0]!.url).toBe(`${BASE}/dev/demo-accounts`);
+    expect(calls[0]!.credentials).toBe("include");
+  });
+
+  it("a refused seed list (production, no valid Access token: 404) is an empty list", async () => {
+    const { api } = client(() => json({ code: "not_found", message: "not found" }, 404), {
+      devTools: true,
+    });
+    expect(await api.demoAccounts()).toEqual([]);
+  });
+});
+
+describe("createHttpClient — devSeedSignIn (Dev tools, test environments)", () => {
+  it("posts the address to the Better Auth route with the browser's cookie", async () => {
+    const { api, calls } = client(() => json({ ok: true, userId: "usr_1" }), { devTools: true });
+    await api.devSeedSignIn({ email: "reem@elite.academy" });
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.url).toBe(`${BASE}/auth/dev/seed-sign-in`);
+    expect(calls[0]!.method).toBe("POST");
+    expect(calls[0]!.credentials).toBe("include");
+    expect(calls[0]!.body).toEqual({ email: "reem@elite.academy" });
+    expect(api.backing["devSeedSignIn"]).toBe("session");
+  });
+
+  it("a build without Dev tools refuses without a request", async () => {
+    const { api, calls } = client(() => json({ ok: true }));
+    await expect(api.devSeedSignIn({ email: "reem@elite.academy" })).rejects.toBeInstanceOf(
+      NotAvailableError,
+    );
+    expect(calls).toHaveLength(0);
+  });
+
+  it("a non-seed address is permission_denied; a refused environment is not_found", async () => {
+    const denied = client(
+      () => json({ code: "NOT_A_SEED_ACCOUNT", message: "only seed accounts" }, 403),
+      { devTools: true },
+    );
+    await expect(denied.api.devSeedSignIn({ email: "someone@example.com" })).rejects.toSatisfy(
+      (e) => isApiError(e, "permission_denied"),
+    );
+    const refused = client(() => json({ message: "not found" }, 404), { devTools: true });
+    await expect(refused.api.devSeedSignIn({ email: "reem@elite.academy" })).rejects.toSatisfy(
+      (e) => isApiError(e, "not_found"),
+    );
+  });
+
+  it("a bearer client keeps the session token the server minted", async () => {
+    const onToken = vi.fn();
+    const { api } = client(() => json({ ok: true }, 200, { "set-auth-token": "tok_seed" }), {
+      devTools: true,
+      auth: { kind: "bearer", token: async () => null, onToken },
+    });
+    await api.devSeedSignIn({ email: "reem@elite.academy" });
+    expect(onToken).toHaveBeenCalledWith("tok_seed");
   });
 });
 

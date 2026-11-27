@@ -25,3 +25,12 @@ with the form key + version; people stores them on the request (`registrations.f
 console review shows them with that version's labels (`describeSubmission`). `enrollment.application`
 has no separate flow yet (the family's enrolment request is the registration), so Settings → Forms
 offers assignment for registration only.
+
+## Generated files
+
+`service.declaration.ts` declares the service (name, middlewares, database, idempotency, audit, erasure, the seven
+exposed endpoints). `node tools/scripts/gen-service.mjs platform/forms` turns it into `encore.service.ts`, `db.ts`,
+`orm.ts`, `cache.ts`, `audit-publish.ts`, `erasure.ts` and `api.ts`; add `--check` to verify them (exit 1 if one is
+stale, missing or edited by hand). These seven files are generated: edit the declaration, never them. Endpoint bodies
+are the handlers in `definitions.ts` (with the root-scope permission rule and the input checks), the wire types are in
+`wire.ts` and the two internal endpoints are written by hand in `internal.ts`.

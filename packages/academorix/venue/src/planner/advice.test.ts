@@ -169,7 +169,8 @@ describe("a bad idea is refused with its reason and source (P6)", () => {
       advice.lines.some((l) => l.startsWith("Option A refused: ") && l.includes("118 m")),
     ).toBe(true);
     const source = advice.refusals[0]?.source;
-    if (source) expect(advice.lines.some((l) => l.includes(`(source: ${source})`))).toBe(true);
+    // A refusal with a source names it in the text; one without (no published figure) names none.
+    expect(!source || advice.lines.some((l) => l.includes(`(source: ${source})`))).toBe(true);
   });
 
   it("never recommends an option that does not fit, and says why", () => {

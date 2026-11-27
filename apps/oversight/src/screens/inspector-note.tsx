@@ -1,5 +1,6 @@
 import type { QuickNoteTarget } from "@academorix/oversight-api";
-import { useQuickNotes, useSaveQuickNote, useSession } from "@academorix/oversight-api/react";
+import { holdsAPerson } from "@academorix/oversight-api/privacy";
+import { useIntentKey, useSession } from "@academorix/oversight-api/react";
 import { Camera, CircleCheck, Xmark } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useState } from "react";
@@ -8,21 +9,22 @@ import { useNavigate, useSearchParams } from "react-router";
 import { CountedText } from "@/components/fields";
 import { PhotoStep } from "@/components/field-kit";
 import { OptionalMark } from "@/components/field-label";
-import { QueryState, ToneChip } from "@/components/kit";
+import { QueryState } from "@/components/kit";
+import { StatusChip } from "@/components/kit-console/status-chip";
 import { Picker } from "@/components/picker";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import { pickedPhoto, useOutbox, useQuickNotesView, useVisitWrites } from "@/lib/inspector-outbox";
 import { notify } from "@/lib/notify";
-import { isPersonRefusal } from "@/lib/person";
 
 import { PhoneBar } from "./inspector-visit";
 
 /*
  * The quick note (design canvas, board CcInspectorPhone): a few words and one photo of a place,
  * put on the record of one of the inspector's own visits without opening its checklist. The page
- * carries its own bar and no tab bar. The photo is the same check as every photo of a visit (no
- * camera in the demo: the file name of a place); nothing here can hold a child's name, and the
- * words beside the field say so. Which visits a note can go on, and whether it waits on the
+ * carries its own bar and no tab bar. The photo goes through the one upload control, camera first,
+ * with the same check as every photo of a visit, and the note names it by its `fileId`; nothing here
+ * can hold a child's name, and the words beside the field say so. Which visits a note can go on, and whether it waits on the
  * phone (`pending`), are the server's.
  */
 
@@ -39,7 +41,9 @@ function NoteForm({
   const { t, text } = useI18n();
   const { n, day } = useFmt();
   const navigate = useNavigate();
-  const save = useSaveQuickNote();
+  const writes = useVisitWrites();
+  const outbox = useOutbox();
+  const [saving, setSaving] = useState(false);
   const session = useSession();
   const [visit, setVisit] = useState<string | null>(
     start && targets.some((x) => x.inspectionId === start)
@@ -47,7 +51,9 @@ function NoteForm({
       : ((targets.find((x) => x.onSite) ?? targets[0])?.inspectionId ?? null),
   );
   const [body, setBody] = useState("");
-  const [photo, setPhoto] = useState<string | null>(null);
+  const [photo, setPhoto] = useState<File | null>(null);
+  // One key for this note: a press after a failure nobody saw replays the first, never saves twice.
+  const intent = useIntentKey();
   const [taking, setTaking] = useState(false);
   const [errors, setErrors] = useState<ReadonlySet<"visit" | "text">>(new Set());
   const [person, setPerson] = useState(false);
@@ -55,10 +61,10 @@ function NoteForm({
   if (taking && visit)
     return (
       <PhotoStep
-        inspectionId={visit}
+        purpose="quick_note_photo"
         onBack={() => setTaking(false)}
-        onSaved={(fileName) => {
-          setPhoto(fileName);
+        onSaved={(file) => {
+          setPhoto(file);
           setTaking(false);
         }}
       />
@@ -86,23 +92,35 @@ function NoteForm({
     setErrors(missing);
     setPerson(false);
     if (missing.size || !visit) return;
-    save.mutate(
-      { inspectionId: visit, text: body.trim(), photo: photo ?? undefined },
-      {
-        onSuccess: (note) => {
+    if (holdsAPerson(body)) {
+      setPerson(true);
+      return;
+    }
+    const target = targets.find((x) => x.inspectionId === visit);
+    if (!target || !writes || saving) return;
+    setSaving(true);
+    // The note is written on this device and sent in order, its photo after it (the outbox).
+    void (photo ? pickedPhoto(photo) : Promise.resolve(undefined))
+      .then((picked) =>
+        writes.note(target, {
+          text: body.trim(),
+          ...(picked ? { photo: picked } : {}),
+          key: intent.key,
+        }),
+      )
+      .then(
+        () => {
+          intent.renew();
           notify.success(
-            note.pending
-              ? t("oversight.inspector.note.savedOffline")
-              : t("oversight.inspector.note.saved"),
+            outbox.online
+              ? t("oversight.inspector.note.saved")
+              : t("oversight.inspector.note.savedOffline"),
           );
           void navigate("/inspector");
         },
-        onError: (error) =>
-          isPersonRefusal(error)
-            ? setPerson(true)
-            : notify.error(t("oversight.inspector.note.failed")),
-      },
-    );
+        () => notify.error(t("oversight.inspector.note.failed")),
+      )
+      .finally(() => setSaving(false));
   };
 
   return (
@@ -149,12 +167,12 @@ function NoteForm({
         {photo ? (
           <div className="space-y-2 rounded-surface bg-surface p-3 shadow-surface">
             <p className="flex flex-wrap items-center gap-2 text-sm">
-              <ToneChip
+              <StatusChip
                 icon={CircleCheck}
                 label={t("oversight.inspector.note.photo.checked")}
                 tone="success"
               />
-              <bdi className="min-w-0 truncate">{photo}</bdi>
+              <bdi className="min-w-0 truncate">{photo.name}</bdi>
             </p>
             <div className="flex flex-wrap gap-2">
               <Button size="sm" variant="secondary" onPress={() => setTaking(true)}>
@@ -185,7 +203,13 @@ function NoteForm({
       </section>
 
       <div className="space-y-2">
-        <Button fullWidth isPending={save.isPending} variant="primary" onPress={submit}>
+        <Button
+          fullWidth
+          isDisabled={writes === null}
+          isPending={saving}
+          variant="primary"
+          onPress={submit}
+        >
           {t("oversight.inspector.note.save")}
         </Button>
         <p className="text-center text-xs text-muted">
@@ -201,7 +225,7 @@ function NoteForm({
 export function InspectorNoteScreen() {
   const { t } = useI18n();
   const [params] = useSearchParams();
-  const notes = useQuickNotes();
+  const notes = useQuickNotesView();
   return (
     <>
       <PhoneBar back="/inspector" title={t("oversight.inspector.note.title")} />

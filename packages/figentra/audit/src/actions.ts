@@ -574,6 +574,9 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "financial",
   ),
   "dispute.accepted": a("Dispute accepted", "billing", "dispute", "transition", "financial"),
+  // Shop collections (ACA-774, services/money/commerce/shop/collections.ts): ids and counts only
+  "shop.collection_saved": a("Shop collection saved", "billing", "settings", "update"),
+  "shop.collection_published": a("Shop collection published", "billing", "settings", "transition"),
   // money services (agent-be-money): the Encore commerce / notifications services
   "invoice.issued": a("Invoice issued", "billing", "invoice", "create", "financial"),
   "invoice.reminder_sent": a("Invoice reminder sent", "billing", "invoice", "update", "financial"),
@@ -966,6 +969,10 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "grant.given": a("Access given", "access", "grant", "create", "security"),
   "grant.changed": a("Access changed", "access", "grant", "update", "security"),
   "grant.revoked": a("Access revoked", "access", "grant", "transition", "security"),
+  // the emailed step-up code (identity step-up.ts): ids and the way only. step_up.succeeded / failed
+  // are identity security events (security-events-store.ts), not audit lines.
+  "step_up.code_sent": a("Confirmation code emailed", "access", "user", "create", "security"),
+  "step_up.confirmed": a("Identity confirmed again", "access", "user", "transition", "security"),
   "custom_role.created": a("Custom role created", "access", "custom_role", "create", "security"),
   "custom_role.changed": a("Custom role changed", "access", "custom_role", "update", "security"),
   "custom_role.deleted": a("Custom role deleted", "access", "custom_role", "delete", "security"),
@@ -1169,6 +1176,9 @@ export const AUDIT_ACTIONS = defineAuditActions({
   // self-serve sign-up: the founder creates the academy; its Academorix plan
   "academy.created": a("Academy created", "settings", "settings", "create"),
   "plan.changed": a("Plan changed", "settings", "settings", "update"),
+  // the add-ons an academy has (Apps marketplace; tenancy add-ons.ts, ACA-764): the add-on id and source only
+  "add_on.started": a("Add-on started", "settings", "settings", "create"),
+  "add_on.ended": a("Add-on ended", "settings", "settings", "transition"),
   // A subscription checkout was opened (L13 review): plan, interval and the amount Stripe will
   // charge, with the founding offer that priced it. The webhook's plan.changed follows on payment.
   "plan.checkout_started": a("Subscription checkout started", "settings", "settings", "create"),
@@ -1235,6 +1245,19 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "tenant.closure_cancelled": a("Academy closure cancelled", "settings", "settings", "transition"),
   // every service reported its erasure: erasing -> erased
   "tenant.erased": a("Academy erased", "settings", "settings", "transition"),
+  // the certificate of erasure (ACA-854): issued once erased, deleted after retention.audit.years
+  "erasure_certificate.issued": a(
+    "Certificate of erasure issued",
+    "settings",
+    "settings",
+    "create",
+  ),
+  "erasure_certificate.deleted": a(
+    "Certificate of erasure deleted",
+    "settings",
+    "settings",
+    "delete",
+  ),
   // a Platform Operator suspended / reinstated the academy (row 2.41), with a reason
   "tenant.suspended": a("Academy suspended", "settings", "settings", "transition"),
   "tenant.reinstated": a("Academy reinstated", "settings", "settings", "transition"),
@@ -1734,6 +1757,14 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "transition",
     "safeguarding",
   ),
+  // A recipient's own answer to an alert ("safe" / "need help"), per child, status words only.
+  "emergency.acknowledged": a(
+    "Emergency alert answered",
+    "safety",
+    "emergency",
+    "transition",
+    "safeguarding",
+  ),
   // An alert stored but not handed to notifications (ids and counts only), and one staff discarded
   // instead of sending again. `emergency.sent` is recorded only once the hand-off succeeded.
   "emergency.send_failed": a(
@@ -1754,6 +1785,14 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "file.uploaded": a("File uploaded", "athletes", "file", "create"),
   "file.scanned": a("File scanned", "athletes", "file", "transition", "security"),
   "file.quarantined": a("File quarantined", "athletes", "file", "transition", "security"),
+  // C-12: an object removal that kept failing (object key + attempts, never a file name).
+  "file.object_cleanup_stuck": a(
+    "File cleanup stuck",
+    "athletes",
+    "file",
+    "transition",
+    "security",
+  ),
   "message.purged": a(
     "Messages purged (retention)",
     "communication",
@@ -2179,6 +2218,16 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "access",
     "desktop_session",
     "delete",
+    "security",
+  ),
+  // Dev tools "Sign in now" on a test environment (dev, preview, staging; never production): a
+  // seed account was signed in without its password (services/platform/identity/dev-seed-sign-in.ts).
+  // Ids, the environment and the salted hash of the Cloudflare Access identity only.
+  "auth.dev_sign_in": a(
+    "Seed account signed in from Dev tools",
+    "access",
+    "user",
+    "create",
     "security",
   ),
   // A scheduled AI workflow was handed a member's read-only AuthData (a system action,

@@ -1,0 +1,14 @@
+{
+  "description": "An internal error (InternalServerException): retryable.",
+  "source": "hand-written from the Amazon Bedrock Mantle (OpenAI-compatible Chat Completions) documentation; NOT a recording",
+  "status": 500,
+  "headers": {
+    "x-amzn-errortype": "InternalServerException:http://internal.amazon.com/coral/com.amazon.bedrock/"
+  },
+  "error": {
+    "error": {
+      "message": "The server encountered an internal error.",
+      "type": "internal_error"
+    }
+  }
+}

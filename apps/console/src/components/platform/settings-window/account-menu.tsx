@@ -30,7 +30,7 @@ import { currentWebPushToken, subscribeWebPush, webPushAvailable } from "@/lib/w
 import { OPEN_HELP_EVENT, OPEN_SHORTCUTS_EVENT } from "../events";
 import { LanguageMenu } from "../language-menu";
 import { notify } from "../notify";
-import { useMediaQuery } from "@/components/dashboard/crud/use-media-query";
+import { useMediaQuery } from "@/components/dashboard/crud";
 
 import { indexTarget, youHref } from "./model";
 import { useSettingsAccess } from "./use-settings-access";

@@ -1,9 +1,12 @@
 import {
   trialStage,
+  type TrialBoard,
   type TrialCandidateView,
   type TrialDecision,
   type TrialStage,
 } from "@academorix/api";
+
+import type { CachedList } from "@/components/platform/optimistic";
 
 /*
  * What dragging a trialist card to another column means, and whether the viewer may do it.
@@ -94,3 +97,13 @@ export function applyTrialMove(c: TrialCandidateView, move: TrialMove): TrialCan
   if (move.kind === "decide") return { ...c, decision: move.decision };
   return c;
 }
+
+/**
+ * Where the cached trial board keeps its cards, for `useOptimisticCachePatch` (ACA-167): a drop
+ * patches the one card at once and the rollback restores that card only.
+ */
+export const TRIAL_BOARD_CARDS: CachedList<TrialBoard, TrialCandidateView> = {
+  items: (b) => b.candidates,
+  withItems: (b, candidates) => ({ ...b, candidates: [...candidates] }),
+  idOf: (c) => c.id,
+};

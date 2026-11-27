@@ -1,5 +1,4 @@
 import type { AcademyRef, ClockTime, Idempotent, InspectionKind, IsoDate } from "./common";
-import type { FieldDevice } from "./field";
 
 /*
  * INSPECTIONS domain, the inspector's quick note (design canvas, board CcInspectorPhone): a few
@@ -12,8 +11,9 @@ import type { FieldDevice } from "./field";
  * - The words are the inspector's. The app says beside the field never to write a child's name;
  *   no field here can hold one. The photo is the file name of a place, checked like every photo
  *   of a visit: one a person may be in is refused (`invalid_argument`, field `photo`).
- * - While the device is offline a note is kept on it (`pending`) and counts as waiting in the
- *   outbox; back online it goes with the rest.
+ * - A note typed while the phone has no connection waits in the app's own outbox and is saved
+ *   when the phone is back online; the server only ever sees it once it is sent (the call is
+ *   idempotent per key, so a send repeated after a lost answer saves it once).
  */
 
 /** A visit the inspector can leave a note on: today's, and the next ones. */
@@ -40,8 +40,6 @@ export interface QuickNote {
   photoFileId?: string;
   date: IsoDate;
   savedAt: ClockTime;
-  /** Kept on the device, not sent yet. */
-  pending: boolean;
 }
 
 export interface QuickNotes {
@@ -49,7 +47,6 @@ export interface QuickNotes {
   targets: readonly QuickNoteTarget[];
   /** The caller's notes, newest first. */
   notes: readonly QuickNote[];
-  device: FieldDevice;
 }
 
 export interface SaveQuickNoteInput extends Idempotent {

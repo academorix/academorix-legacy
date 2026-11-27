@@ -32,6 +32,7 @@
     "notifications.seedOps": "Local / development seed with no sign-in: it answers not_found in every other environment (services/lib/seed/policy.ts), so there is no caller to hold a permission.",
     "people.submitPublicRegistration": "An academy's public registration form, filled by a family that has no account yet; the academy reviews every request.",
     "support.devAddOperator": "Local-only roster seed: anywhere but Encore's local cloud it answers not_found (lib/dev-only.ts).",
+    "tenancy.devFoundingChoice": "Local-only dev switch with no sign-in: anywhere but Encore's local cloud it answers not_found (localDevOnly in founding-places.ts), so there is no caller to hold a permission.",
     "tenancy.resetDemo": "Demo reset for non-production clouds: refused in production in code, and needs the environment's SeedKey secret in X-Seed-Key plus a confirm body (demo-ops.ts); no member session is involved.",
     "tenancy.seed": "Dev seed guarded by assertSeedAllowed: never in production, and the caller has no session to hold a permission.",
     "tenancy.seedDemo": "Demo trigger for non-production clouds: refused in production in code, and needs the environment's SeedKey secret in X-Seed-Key plus a confirm body (demo-ops.ts); no member session is involved.",
@@ -39,8 +40,14 @@
     "website.publicWebsiteFallbackReport": "The public website counts a fallback it served: no sign-in, no personal data, rate limited per visitor.",
     "website.publicWebsiteRedirectHit": "The public website's edge counts one use of a redirect: the path only, no personal data."
   },
-  "own": {},
+  "own": {
+    "identity.sendStepUpCode": "Step-up code for the caller's own session: it mails a one-time code to the signed-in member's own verified address only; operators, support sessions and realms that need an authenticator are refused (step-up.ts).",
+    "wallet.issueOwnPass": "Issues a wallet pass for the caller themself in the session's academy (their own member card or staff ID); a staff ID needs the caller's own staff role (issue.ts), and no other person can be named."
+  },
   "operator": {
+    "support.applyTenantCoupon": "Ops roster write (ADR-0015): operatorWith(\"billing\", { stepUp }) (support/authority.ts) answers not_found unless the caller is an operator holding the roster capability billing, then asks a fresh second factor; the coupon is bounded by opsCouponProblem.",
+    "support.operatorDecideRequirement": "Ops roster write (ADR-0015): operatorWith(\"verification_review\", { stepUp }) (support/authority.ts) answers not_found unless the caller is an operator holding the roster capability verification_review, then asks a fresh second factor.",
+    "support.startOperatorErasure": "Ops roster write (ADR-0015): operatorWith(\"support\", { stepUp }) (support/authority.ts) answers not_found unless the caller is an operator holding the roster capability support, then asks a fresh second factor and the academy's name typed exactly.",
     "website.approveWebsiteCatalogueVersion": "Ops roster write (ADR-0015): operatorToWrite (website/authority.ts) answers not_found unless the caller is an operator holding the roster capability website; a change a visitor sees also needs a fresh second factor.",
     "website.approveWebsitePromotion": "Ops roster write (ADR-0015): operatorToWrite (website/authority.ts) answers not_found unless the caller is an operator holding the roster capability website; a change a visitor sees also needs a fresh second factor.",
     "website.cancelWebsiteCatalogueSchedule": "Ops roster write (ADR-0015): operatorToWrite (website/authority.ts) answers not_found unless the caller is an operator holding the roster capability website; a change a visitor sees also needs a fresh second factor.",

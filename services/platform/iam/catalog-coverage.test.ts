@@ -8,6 +8,8 @@ import { describe, expect, it } from "vitest";
  * IAM permission catalog coverage.
  *
  * Test 1: every used permission key in services/ is in the catalog.
+ * Test 1b: every useCan("key") a client reads (apps/console/src, apps/mobile, packages/) is in the
+ *          catalog (row 15.29; the flag half lives in services/platform/config/catalog-coverage.test.ts).
  * Test 2: every catalog entry has a label and group (no i18n keys; labels are English strings).
  * Test 3: every catalog key is used in services/, packages/ (excluding the catalog itself and roles.ts),
  *          apps/console/src or apps/mobile, or listed in RESERVED.
@@ -110,6 +112,50 @@ describe("IAM permission catalog coverage", () => {
     expect(
       missing.map((m) => `${m.file}: ${m.key}`),
       "every used permission key must be in ACADEMORIX_PERMISSIONS",
+    ).toEqual([]);
+  });
+
+  // Test 1b (row 15.29): the keys the CLIENTS read are guarded too. A `useCan("key")` with a key
+  // the catalogue does not hold answers "no" for everybody and hides a screen with no error.
+  it("knows every permission key a client reads (useCan)", () => {
+    const ROOT = join(__dirname, "../../..");
+    const clientFiles = (dir: string, out: string[] = []): string[] => {
+      let names: string[];
+      try {
+        names = readdirSync(dir);
+      } catch {
+        return out; // the folder may not exist in this worktree
+      }
+      for (const name of names) {
+        if (name === "node_modules" || name === "encore.gen" || name.startsWith(".")) continue;
+        const p = join(dir, name);
+        if (statSync(p).isDirectory()) clientFiles(p, out);
+        else if (
+          /\.tsx?$/.test(name) &&
+          !/\.(test|spec)\.tsx?$/.test(name) &&
+          !name.endsWith(".d.ts")
+        )
+          out.push(p);
+      }
+      return out;
+    };
+    const catalogue: ReadonlySet<string> = known;
+    const missing: string[] = [];
+    let reads = 0;
+    for (const dir of ["apps/console/src", "apps/mobile", "packages"]) {
+      for (const file of clientFiles(join(ROOT, dir))) {
+        const src = readFileSync(file, "utf8");
+        for (const m of src.matchAll(/\buseCan\(\s*"([a-z_]+(?:\.[a-z_]+)+)"/g)) {
+          reads++;
+          if (!catalogue.has(m[1]!)) missing.push(`${file.replace(ROOT + "/", "")}: ${m[1]}`);
+        }
+      }
+    }
+    // Not vacuous: the console reads permissions this way today.
+    expect(reads, 'the scan finds the clients\' useCan("key") reads').toBeGreaterThan(0);
+    expect(
+      missing,
+      "every permission key a client reads must be in ACADEMORIX_PERMISSIONS",
     ).toEqual([]);
   });
 

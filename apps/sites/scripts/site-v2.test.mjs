@@ -347,7 +347,7 @@ test("a redesigned academy's miss draws its own frame; a classic one the classic
   assert.equal(/ld\+json|getLiveData|dangerouslySetInnerHTML|style=\{/.test(nf), false);
   assert.equal(/^["']use client["']/m.test(nf), false);
   // No link is marked as the current page on a miss.
-  assert.match(read("components", "v2", "site.tsx"), /!ctx\.missing && href\.split/);
+  assert.match(read("components", "v2", "site.tsx"), /ctx\.missing \? undefined : wherePage/);
 });
 
 test("the v2 stylesheet: under budget, logical properties only, 44 px targets", () => {
@@ -500,5 +500,51 @@ test("language menus take the common look: quiet trigger, rows that never touch,
   assert.match(
     site,
     /<div className="v2-menu-panel">[\s\S]*?<LanguageRows ctx=\{ctx\} languages=\{langs\} \/>/,
+  );
+});
+
+test("header navigation shows where you are: native links, aria-current and the lean tick", () => {
+  const css = read("public", "v2", "site.css");
+  const site = read("components", "v2", "site.tsx");
+  const rule = (sel) => {
+    const at = css.indexOf(`\n${sel} {`);
+    assert.ok(at >= 0, sel);
+    return css.slice(at, css.indexOf("}", at));
+  };
+  // Native links: the page shown is "page", a page it sits under is "true", anchors mark nothing.
+  assert.match(site, /<a aria-current=\{current\} className=\{className\} href=\{href\}>/);
+  assert.match(site, /current\?: "page" \| "true";/);
+  assert.match(
+    site,
+    /if \(href\.includes\("#"\) \|\| !href\.startsWith\("\/"\)\) return undefined;/,
+  );
+  assert.match(site, /if \(href === path\) return "page";/);
+  assert.match(site, /href !== "\/" && path\.startsWith\(`\$\{href\}\/`\) \? "true" : undefined/);
+  assert.match(site, /ctx\.missing \? undefined : wherePage\(href, page\.path\)/);
+  // Hover and press are the lighter ground, never the brand fill.
+  const link = rule(".v2-nav a,\n.v2-menu a");
+  assert.match(link, /border-radius: var\(--v2-radius-control\);/);
+  assert.doesNotMatch(link, /border-block-end/);
+  assert.match(
+    css,
+    /\.v2-nav a:hover,\n\.v2-menu-panel a:hover \{\s*background: var\(--v2-ground-2\);/,
+  );
+  assert.doesNotMatch(css, /\.v2-nav a[^{]*\{[^}]*--v2-(?:fill|brand)/);
+  // The mark is a shape: the lean tick under the word, mirrored for Arabic.
+  const tick = rule(".v2-nav a[aria-current]::after");
+  assert.match(tick, /background: var\(--v2-link\);/);
+  assert.match(tick, /transform: skewX\(-12deg\);/);
+  assert.match(
+    css,
+    /\[dir="rtl"\] \.v2-nav a\[aria-current\]::after \{\s*transform: skewX\(12deg\);/,
+  );
+  // Phones: the same links in the phone menu carry the tick at the row's start.
+  assert.match(
+    css,
+    /@media \(max-width: 860px\) \{[\s\S]*?\.v2-menu-panel a\[aria-current\]::before \{[^}]*transform: skewX\(-12deg\);/,
+  );
+  assert.match(
+    css,
+    /\[dir="rtl"\] \.v2-menu-panel a\[aria-current\]::before \{\s*transform: skewX\(12deg\);/,
   );
 });

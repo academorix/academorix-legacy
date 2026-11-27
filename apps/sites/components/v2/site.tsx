@@ -69,7 +69,8 @@ export function V2Link({
   link: SiteLink | null | undefined;
   ctx: V2Ctx;
   className?: string;
-  current?: boolean;
+  /** "page": this link is the page shown; "true": the page shown sits under it (where you are). */
+  current?: "page" | "true";
 }) {
   if (!link) return null;
   const label = t(ctx, link.label);
@@ -81,7 +82,7 @@ export function V2Link({
       <span className="v2-visually-hidden"> {ctx.v2.newTab}</span>
     </a>
   ) : (
-    <a aria-current={current ? "page" : undefined} className={className} href={href}>
+    <a aria-current={current} className={className} href={href}>
       {label}
     </a>
   );
@@ -154,11 +155,21 @@ function LanguageRows({ ctx, languages }: { ctx: V2Ctx; languages: SiteLocale[] 
   );
 }
 
+/**
+ * Where you are (ui.md 5g.3 "Current place"): a header link to the page shown is the current page;
+ * a link to a page the shown one sits under (`/programs` on `/programs/u10`) marks the section.
+ * A link to a place on a page (`/#trial`) and the home page as a parent mark nothing.
+ */
+export function wherePage(href: string, path: string): "page" | "true" | undefined {
+  if (href.includes("#") || !href.startsWith("/")) return undefined;
+  if (href === path) return "page";
+  return href !== "/" && path.startsWith(`${href}/`) ? "true" : undefined;
+}
+
 export function V2Header({ ctx, languages }: { ctx: V2Ctx; languages: SiteLocale[] }) {
   const { doc, page } = ctx;
   const a = doc.announcement;
-  const isCurrent = (href: string) =>
-    !ctx.missing && href.split("#")[0] === page.path && !href.includes("#");
+  const isCurrent = (href: string) => (ctx.missing ? undefined : wherePage(href, page.path));
   // A choice only when there is one: a site in one language shows no language menu.
   const langs = languages.length > 1 ? languages : null;
   const links = doc.header.links.map((l, i) => (

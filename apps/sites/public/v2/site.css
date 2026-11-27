@@ -311,19 +311,42 @@ html[data-site="v2"]:lang(ar) .v2-brand-name {
   align-items: center;
   gap: 4px;
 }
+/* Header links: native links in the common look (ui.md 5g.3 "Current place", "Text links in
+   menus"). Hover and press are the lighter ground; where you are (the page, or the section the
+   page sits under) has aria-current and the lean tick in the link colour (a shape, never colour
+   alone; the links already carry the strongest weight the faces have). Wide screens put the tick
+   under the word, the phone menu at the row's start. */
 .v2-nav a,
 .v2-menu a {
+  position: relative;
   display: inline-flex;
   align-items: center;
   min-height: 44px;
   padding-inline: 12px;
+  border-radius: var(--v2-radius-control);
   color: var(--v2-ink);
   font-weight: 600;
   text-decoration: none;
-  border-block-end: 3px solid transparent;
 }
-.v2-nav a[aria-current="page"] {
-  border-block-end-color: var(--v2-brand);
+.v2-nav a:hover,
+.v2-menu-panel a:hover {
+  background: var(--v2-ground-2);
+}
+.v2-nav a:active,
+.v2-menu-panel a:active {
+  background: var(--v2-line-soft);
+}
+.v2-nav a[aria-current]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 12px;
+  inset-block-end: 4px;
+  height: 3px;
+  background: var(--v2-link);
+  transform: skewX(-12deg);
+}
+html[data-site="v2"][dir="rtl"] .v2-nav a[aria-current]::after {
+  transform: skewX(12deg);
 }
 .v2-header-tools {
   display: flex;
@@ -368,6 +391,21 @@ html[data-site="v2"]:lang(ar) .v2-brand-name {
   .v2-menu-panel ul {
     flex-direction: column;
     align-items: stretch;
+  }
+  .v2-menu-panel a {
+    padding-inline: 16px 12px;
+  }
+  .v2-menu-panel a[aria-current]::before {
+    content: "";
+    position: absolute;
+    inset-inline-start: 5px;
+    inset-block: 12px;
+    width: 4px;
+    background: var(--v2-link);
+    transform: skewX(-12deg);
+  }
+  html[data-site="v2"][dir="rtl"] .v2-menu-panel a[aria-current]::before {
+    transform: skewX(12deg);
   }
   .v2-menu-panel nav + nav {
     margin-block-start: 8px;

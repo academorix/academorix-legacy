@@ -20296,6 +20296,113 @@ export namespace video_analysis {
         }[]
     }
 
+    export interface VideoSamplePurgeAcademyWire {
+        tenantId: string
+        /**
+         * Matches whose result is the demo engine's (any status).
+         */
+        sampleMatches: number
+
+        /**
+         * Skills attempts the demo engine scored.
+         */
+        sampleAttempts: number
+
+        /**
+         * Development `video.*` readings recorded from an approved sample match.
+         */
+        videoReadings: number
+
+        /**
+         * PlayerCard suggestions created from those readings (every status).
+         */
+        suggestions: number
+
+        /**
+         * Of those, how many a coach had already approved or rejected (removed too; counted apart).
+         */
+        suggestionsDecided: number
+
+        /**
+         * `skills.*` progress readings from a sample attempt.
+         */
+        skillReadings: number
+
+        /**
+         * Coach Studio boards opened from a sample match's moment (archived: Studio never deletes).
+         */
+        boards: number
+
+        /**
+         * Keys a real result shares (same athlete, same time): left alone, never guessed.
+         */
+        ambiguous: number
+    }
+
+    /**
+     * Counts for one academy, or the totals. In report mode, what a delete would remove.
+     */
+    export interface VideoSamplePurgeCountsWire {
+        /**
+         * Matches whose result is the demo engine's (any status).
+         */
+        sampleMatches: number
+
+        /**
+         * Skills attempts the demo engine scored.
+         */
+        sampleAttempts: number
+
+        /**
+         * Development `video.*` readings recorded from an approved sample match.
+         */
+        videoReadings: number
+
+        /**
+         * PlayerCard suggestions created from those readings (every status).
+         */
+        suggestions: number
+
+        /**
+         * Of those, how many a coach had already approved or rejected (removed too; counted apart).
+         */
+        suggestionsDecided: number
+
+        /**
+         * `skills.*` progress readings from a sample attempt.
+         */
+        skillReadings: number
+
+        /**
+         * Coach Studio boards opened from a sample match's moment (archived: Studio never deletes).
+         */
+        boards: number
+
+        /**
+         * Keys a real result shares (same athlete, same time): left alone, never guessed.
+         */
+        ambiguous: number
+    }
+
+    export interface VideoSamplePurgeWire {
+        /**
+         * delete | report (production reports unless the owner-confirmed flag was set).
+         */
+        mode: "delete" | "report"
+
+        /**
+         * The server's environment is production (decided server-side, never by the request).
+         */
+        production: boolean
+
+        /**
+         * Academies with anything sample (a match or an attempt the demo engine made).
+         */
+        academies: VideoSamplePurgeAcademyWire[]
+
+        totals: VideoSamplePurgeCountsWire
+    }
+
     export interface VideoSummaryAthleteWire {
         athleteId: string
         firstName: string
@@ -44723,6 +44830,26 @@ export namespace support {
         idempotencyKey: string
     }
 
+    export interface SamplePurgeRequest {
+        idempotencyKey: string
+        /**
+         * One academy (`ten_…`); absent = every academy.
+         */
+        tenantId?: string | null
+
+        /**
+         * Only count, whatever the environment.
+         */
+        reportOnly?: boolean | null
+
+        /**
+         * Production only: the owner confirmed the delete (otherwise production reports).
+         */
+        ownerConfirmedProduction?: boolean | null
+
+        reason: string
+    }
+
     export interface StartRequest {
         idempotencyKey: string
         reason: string
@@ -45106,6 +45233,7 @@ export namespace support {
             this.operatorTrail = this.operatorTrail.bind(this)
             this.operatorUserFlags = this.operatorUserFlags.bind(this)
             this.operatorVideoRuns = this.operatorVideoRuns.bind(this)
+            this.operatorVideoSamplePurge = this.operatorVideoSamplePurge.bind(this)
             this.postTicketMessage = this.postTicketMessage.bind(this)
             this.reinstateTenant = this.reinstateTenant.bind(this)
             this.releaseFoundingOfferPlace = this.releaseFoundingOfferPlace.bind(this)
@@ -46123,6 +46251,25 @@ export namespace support {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/video/runs`, undefined, {query})
             return await resp.json() as video_analysis.VideoOperatorRunsWire
+        }
+
+        public async operatorVideoSamplePurge(params: SamplePurgeRequest): Promise<video_analysis.VideoSamplePurgeWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                ownerConfirmedProduction: params.ownerConfirmedProduction,
+                reason:                   params.reason,
+                reportOnly:               params.reportOnly,
+                tenantId:                 params.tenantId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/video/sample-purge`, JSON.stringify(body), {headers})
+            return await resp.json() as video_analysis.VideoSamplePurgeWire
         }
 
         public async postTicketMessage(id: string, params: PostMessageRequest): Promise<SupportTicketMessageWire> {

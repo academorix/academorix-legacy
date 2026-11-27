@@ -51,7 +51,14 @@ function rules(css: string) {
 describe("css/site: the site's kit parts kept in the library", () => {
   it("holds the moved parts", () => {
     expect(sheets).toEqual(
-      expect.arrayContaining(["button-disabled.css", "button-flat.css", "button-small.css"]),
+      expect.arrayContaining([
+        "button-disabled.css",
+        "button-flat.css",
+        "button-small.css",
+        "field-error.css",
+        "field-invalid.css",
+        "field.css",
+      ]),
     );
   });
 

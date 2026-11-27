@@ -41,6 +41,11 @@ test("the moved parts are written in the library only", () => {
     /(^|\n)\.ax \.st-btn-ghost \{/,
     /(^|\n)\.ax \.st-btn-quiet \{/,
     /(^|\n)\.ax \.st-btn\[disabled\],/,
+    /(^|\n)\.ax \.field \{/,
+    /(^|\n)\.ax \.input \{/,
+    /(^|\n)\.ax \.input:focus-within \{/,
+    /(^|\n)\.ax \.st-err \{/,
+    /(^|\n)\.ax \.input\[aria-invalid="true"\],/,
   ])
     assert.doesNotMatch(own, part, `${part} is the library's (css/site)`);
 });
@@ -64,5 +69,9 @@ test("the built sheet carries the library's rules", () => {
   assert.match(built, /\.ax \.st-btn-quiet\{/);
   assert.match(built, /\.ax \.st-btn-sm\{/);
   assert.match(built, /\.ax \.st-btn\[disabled\]/);
+  assert.match(built, /\.ax \.field\{/);
+  assert.match(built, /\.ax \.input\{/);
+  assert.match(built, /\.ax \.st-err\{/);
+  assert.match(built, /\.ax \.input\[aria-invalid="true"\],/);
   assert.doesNotMatch(built, /@import/);
 });

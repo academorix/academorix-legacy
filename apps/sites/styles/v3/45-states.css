@@ -132,14 +132,8 @@
 /* the visited language in the footer is marked by its globe and the strong weight (canvas SiteHome) */
 /* disabled: 50 %, no hover or press: @academorix/theming, css/site/button-disabled.css */
 @import "@academorix/theming/site/button-disabled.css";
-/* invalid: the danger edge (the message sits under the field, st-err) */
-.ax .input[aria-invalid="true"],
-.ax input[aria-invalid="true"],
-.ax textarea[aria-invalid="true"],
-.ax select[aria-invalid="true"] {
-  border-color: var(--danger);
-  box-shadow: inset 0 0 0 1px var(--danger);
-}
+/* invalid: the danger edge (the message sits under the field, st-err): @academorix/theming, css/site/field-invalid.css */
+@import "@academorix/theming/site/field-invalid.css";
 /* loading: the label stays, presses are ignored */
 .ax .st-btn[aria-busy="true"] {
   pointer-events: none;

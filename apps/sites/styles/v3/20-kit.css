@@ -1597,19 +1597,8 @@
   flex: none;
   margin-block-start: 1px;
 }
-.ax .st-err {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-  font: 500 var(--st-fs-meta)/1.4 var(--font-sans);
-  color: var(--danger);
-}
-.ax .st-err .ic {
-  width: 16px;
-  height: 16px;
-  flex: none;
-  margin-block-start: 1px;
-}
+/* a field's error line (icon and words): @academorix/theming, css/site/field-error.css */
+@import "@academorix/theming/site/field-error.css";
 .ax .st-check {
   display: flex;
   align-items: flex-start;

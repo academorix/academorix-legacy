@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { useConsentCenter, useSetConsent } from "@academorix/api/react";
 import { stableErrorCode } from "@academorix/api";
-import { CONSENT_CENTER_KINDS, consentTextVersion, type Id } from "@academorix/domain";
+import { consentTextVersion, type Id } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { ListGroup } from "heroui-native";
@@ -32,7 +32,9 @@ import { useI18n } from "@/lib/i18n";
  * One toggle per consent kind (confirm + haptic on change) and the full decision history, each
  * entry with the wording version it was given against when one was recorded (AI, A9). With
  * `self=1` an adult athlete (18+) decides their own Academorix AI consent: only that row, in the
- * first person (the server allows an adult athlete the "ai" kind only, C9).
+ * first person (the server allows an adult athlete the "ai" kind only, C9). Only the kinds the
+ * server lists in `visibleKinds` are shown (D3: the academy's features that are on); a hidden
+ * kind keeps its stored answer.
  *
  * ACA-2125: a yes given to an older wording (ai, video_analysis, skills_challenges) comes back as
  * `askAgain` from the server. That row shows off with "answer again", and a callout asks for it:
@@ -43,9 +45,6 @@ export default function ConsentCenter() {
   const { t } = useI18n();
   const { athleteId, self } = useLocalSearchParams<{ athleteId: Id<"athlete">; self?: string }>();
   const asSelf = self === "1";
-  const kinds: readonly PhoneConsentKind[] = asSelf
-    ? ["ai"]
-    : phoneConsentKinds(CONSENT_CENTER_KINDS);
   const q = useConsentCenter(athleteId);
   const set = useSetConsent();
   const { toast } = useToast();
@@ -139,6 +138,12 @@ export default function ConsentCenter() {
       <QueryState query={q} title={t("mobile.queryState.title.consents")}>
         {(d) => {
           const first = d.athleteName.split(" ")[0] ?? d.athleteName;
+          // D3: only the kinds the server lists as asked by this academy, narrowed to those the
+          // phone has words for; an adult athlete sees the "ai" row only (C9).
+          const shown = phoneConsentKinds(d.visibleKinds);
+          const kinds: readonly PhoneConsentKind[] = asSelf
+            ? shown.filter((k) => k === "ai")
+            : shown;
           return (
             <Screen onRefresh={() => q.refetch()}>
               <View className="flex-row items-center gap-3">
@@ -185,56 +190,58 @@ export default function ConsentCenter() {
                 </Callout>
               ) : null}
 
-              <ListGroup className="rounded-md">
-                {kinds.map((k) => {
-                  const v = d.current[k];
-                  const meta = CONSENT_KIND_KEYS[k];
-                  const metaLabel = t(meta.labelKey);
-                  const metaDescription = t(
-                    asSelf ? "mobile.safety.consentKind.ai.descriptionSelf" : meta.descriptionKey,
-                  );
-                  // A yes to older words counts as off until answered again (the server's answer).
-                  const on = v.granted && !v.askAgain;
-                  const state = on ? t("mobile.safety.common.on") : t("mobile.safety.common.off");
-                  return (
-                    <SwitchRow
-                      key={k}
-                      testID={`consents.row.${k}`}
-                      switchTestID={`consents.switch.${k}`}
-                      title={metaLabel}
-                      description={metaDescription}
-                      selected={on}
-                      disabled={set.isPending}
-                      blockRow={set.isPending}
-                      onRowPress={() => change(k, !on, first)}
-                      onSelectedChange={(next) => change(k, next, first)}
-                      rowAccessibilityLabel={
-                        t("mobile.safety.consents.rowLabel", { label: metaLabel, state }) +
-                        (v.askAgain ? `. ${t("mobile.safety.consents.askAgainRow")}` : "")
-                      }
-                      rowAccessibilityHint={t("mobile.safety.consents.rowHint", {
-                        description: metaDescription,
-                      })}
-                      accessibilityLabel={metaLabel}
-                    >
-                      <Text className="pt-1 font-body text-xs text-muted">
-                        {v.byName && v.at
-                          ? t("mobile.safety.consents.stateBy", {
-                              state,
-                              name: v.byName,
-                              date: shortDate(v.at),
-                            })
-                          : t("mobile.safety.consents.stateNotRecorded", { state })}
-                      </Text>
-                      {v.askAgain ? (
-                        <Text className="pt-1 font-body-semibold text-xs text-warning">
-                          {t("mobile.safety.consents.askAgainRow")}
+              {kinds.length ? (
+                <ListGroup className="rounded-md">
+                  {kinds.map((k) => {
+                    const v = d.current[k];
+                    const meta = CONSENT_KIND_KEYS[k];
+                    const metaLabel = t(meta.labelKey);
+                    const metaDescription = t(
+                      asSelf ? "mobile.safety.consentKind.ai.descriptionSelf" : meta.descriptionKey,
+                    );
+                    // A yes to older words counts as off until answered again (the server's answer).
+                    const on = v.granted && !v.askAgain;
+                    const state = on ? t("mobile.safety.common.on") : t("mobile.safety.common.off");
+                    return (
+                      <SwitchRow
+                        key={k}
+                        testID={`consents.row.${k}`}
+                        switchTestID={`consents.switch.${k}`}
+                        title={metaLabel}
+                        description={metaDescription}
+                        selected={on}
+                        disabled={set.isPending}
+                        blockRow={set.isPending}
+                        onRowPress={() => change(k, !on, first)}
+                        onSelectedChange={(next) => change(k, next, first)}
+                        rowAccessibilityLabel={
+                          t("mobile.safety.consents.rowLabel", { label: metaLabel, state }) +
+                          (v.askAgain ? `. ${t("mobile.safety.consents.askAgainRow")}` : "")
+                        }
+                        rowAccessibilityHint={t("mobile.safety.consents.rowHint", {
+                          description: metaDescription,
+                        })}
+                        accessibilityLabel={metaLabel}
+                      >
+                        <Text className="pt-1 font-body text-xs text-muted">
+                          {v.byName && v.at
+                            ? t("mobile.safety.consents.stateBy", {
+                                state,
+                                name: v.byName,
+                                date: shortDate(v.at),
+                              })
+                            : t("mobile.safety.consents.stateNotRecorded", { state })}
                         </Text>
-                      ) : null}
-                    </SwitchRow>
-                  );
-                })}
-              </ListGroup>
+                        {v.askAgain ? (
+                          <Text className="pt-1 font-body-semibold text-xs text-warning">
+                            {t("mobile.safety.consents.askAgainRow")}
+                          </Text>
+                        ) : null}
+                      </SwitchRow>
+                    );
+                  })}
+                </ListGroup>
+              ) : null}
 
               <Section title={t("mobile.safety.common.history")}>
                 {d.history.length ? (

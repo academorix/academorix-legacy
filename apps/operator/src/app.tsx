@@ -47,6 +47,7 @@ import { PlatformSettingsScreen } from "./screens/platform-settings";
 import { StarterPoliciesScreen } from "./screens/starter-policies";
 import { PricesScreen } from "./screens/prices";
 import { ReleasesScreen } from "./screens/releases";
+import { SalesPathScreen } from "./screens/sales-path";
 import { SignIn } from "./screens/sign-in";
 import { SignInLink } from "./screens/sign-in-link";
 import { SubscriptionsScreen } from "./screens/subscriptions";
@@ -78,6 +79,7 @@ const SCREENS: Record<string, ReactNode> = {
   tenants: <TenantsScreen />,
   leads: <LeadsScreen />,
   requirements: <RequirementsScreen />,
+  salesPath: <SalesPathScreen />,
   invites: <InvitesScreen />,
   subscriptions: <SubscriptionsScreen />,
   prices: <PricesScreen />,

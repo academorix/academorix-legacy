@@ -12,6 +12,7 @@ import {
   consentTextVersion,
   currentConsents,
   type ConsentEntry,
+  visibleConsentKinds,
 } from "./consent";
 
 /*
@@ -123,5 +124,54 @@ describe("a photo yes with no wording version (ACA-1883)", () => {
       granted: false,
       askAgain: false,
     });
+  });
+});
+
+describe("visibleConsentKinds (D3: ask only about what the academy uses)", () => {
+  const ALWAYS = ["photo", "video", "medical_sharing", "data_sharing"];
+
+  it("shows every kind while every feature is on, in the centre's order", () => {
+    expect(
+      visibleConsentKinds({
+        marketing: true,
+        videoAnalysis: true,
+        skillsChallenges: true,
+        leaderboardNames: true,
+        ai: true,
+      }),
+    ).toEqual(CONSENT_CENTER_KINDS);
+  });
+
+  it("keeps only the always-shown kinds while every feature is off", () => {
+    expect(
+      visibleConsentKinds({
+        marketing: false,
+        videoAnalysis: false,
+        skillsChallenges: false,
+        leaderboardNames: false,
+        ai: false,
+      }),
+    ).toEqual(ALWAYS);
+  });
+
+  it("hides a kind whose answer is missing or unreadable (fails closed)", () => {
+    expect(visibleConsentKinds(null)).toEqual(ALWAYS);
+    expect(visibleConsentKinds(undefined)).toEqual(ALWAYS);
+    expect(visibleConsentKinds({})).toEqual(ALWAYS);
+    expect(visibleConsentKinds({ ai: "yes" as unknown as boolean })).toEqual(ALWAYS);
+  });
+
+  it("each feature shows only its own kind", () => {
+    expect(visibleConsentKinds({ marketing: true })).toEqual([...ALWAYS, "marketing"]);
+    expect(visibleConsentKinds({ ai: true })).toEqual([...ALWAYS, "ai"]);
+    expect(visibleConsentKinds({ videoAnalysis: true })).toEqual([...ALWAYS, "video_analysis"]);
+    expect(visibleConsentKinds({ skillsChallenges: true })).toEqual([
+      ...ALWAYS,
+      "skills_challenges",
+    ]);
+    expect(visibleConsentKinds({ leaderboardNames: true })).toEqual([
+      ...ALWAYS,
+      "leaderboard_name",
+    ]);
   });
 });

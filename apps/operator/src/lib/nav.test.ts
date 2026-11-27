@@ -65,6 +65,7 @@ test("every shipped route is in the model, once", () => {
     "/prices",
     "/payments",
     "/leads",
+    "/sales-path",
     "/invites",
     "/flags",
     "/settings",

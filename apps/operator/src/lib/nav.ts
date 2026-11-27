@@ -12,6 +12,7 @@ export type NavIcon =
   | "tenants"
   | "leads"
   | "requirements"
+  | "path"
   | "invites"
   | "subscriptions"
   | "prices"
@@ -78,6 +79,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
     items: [
       { id: "tenants", to: "/tenants", labelKey: "ops.nav.tenants", icon: "tenants" },
       { id: "leads", to: "/leads", labelKey: "ops.nav.leads", icon: "leads" },
+      { id: "salesPath", to: "/sales-path", labelKey: "ops.nav.salesPath", icon: "path" },
       {
         id: "requirements",
         to: "/requirements",

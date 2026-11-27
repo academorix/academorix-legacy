@@ -22,6 +22,7 @@ import {
 } from "react-router";
 
 import { lastRoute } from "@/components/dashboard/settings/last-route";
+import { SettingsBackdropFrame } from "@/components/platform/settings-window/backdrop";
 import { closeTarget } from "@/components/platform/settings-window/model";
 import { canonicalPath, LEGACY_ROUTE_PATHS } from "@/lib/legacy-routes";
 
@@ -299,10 +300,8 @@ const CustomField = named(() => import("@/components/dashboard/custom-fields"), 
 
 const settings = () => import("@/components/dashboard/settings");
 // Under the new shell (console.shell.v2) Settings is one window over the page (R1-06).
-const SettingsWindowLayout = named(
-  () => import("@/components/platform/settings-window"),
-  "SettingsWindowLayout",
-);
+const settingsWindow = () => import("@/components/platform/settings-window");
+const SettingsWindowLayout = named(settingsWindow, "SettingsWindowLayout");
 const SettingsLayout = named(settings, "SettingsLayout");
 const OrganizationSettings = named(settings, "OrganizationSettingsPage");
 const EntityCreate = named(settings, "EntityCreateRoute");
@@ -788,32 +787,50 @@ function SettingsBackdrop() {
   );
 }
 
+/**
+ * The settings window over the current page. While its code loads (a first open), the page behind is
+ * drawn as it was, in the same frame, never a route skeleton (ui.md 5e Overlays, owner test 27 Nov
+ * 2026); the window's code is also fetched at idle and on intent (`prefetchRoute("/settings")`).
+ */
 function SettingsWindowRoute() {
   return (
-    <Suspense fallback={<PageSkeleton shape="form" />}>
+    <Suspense
+      fallback={
+        <SettingsBackdropFrame>
+          <SettingsBackdrop />
+        </SettingsBackdropFrame>
+      }
+    >
       <SettingsWindowLayout backdrop={<SettingsBackdrop />} />
     </Suspense>
   );
 }
 
 /** /settings/*: the window under the new shell, the old settings shell with the flag off. */
-function SettingsFrame() {
-  const shellV2 = useFlag("console.shell.v2");
-  return shellV2 ? (
-    <SettingsWindowRoute />
-  ) : (
-    // The layout renders its own <Outlet /> (secondary sidebar + content column).
-    <Suspense fallback={<PageSkeleton shape="form" />}>
-      <SettingsLayout />
-    </Suspense>
-  );
-}
+const SettingsFrame: Preloadable = Object.assign(
+  function SettingsFrame() {
+    const shellV2 = useFlag("console.shell.v2");
+    return shellV2 ? (
+      <SettingsWindowRoute />
+    ) : (
+      // The layout renders its own <Outlet /> (secondary sidebar + content column).
+      <Suspense fallback={<PageSkeleton shape="form" />}>
+        <SettingsLayout />
+      </Suspense>
+    );
+  },
+  // `prefetchRoute` walks elements for `.preload`: the window's chunk (the new shell's settings).
+  { preload: settingsWindow },
+);
 
 /** /me, /me/security, /me/notifications: "Your settings" under the new shell, today's page otherwise. */
-function ByShell({ old }: { old: ReactNode }) {
-  const shellV2 = useFlag("console.shell.v2");
-  return shellV2 ? <SettingsWindowRoute /> : old;
-}
+const ByShell: Preloadable = Object.assign(
+  function ByShell({ old }: { old: ReactNode }) {
+    const shellV2 = useFlag("console.shell.v2");
+    return shellV2 ? <SettingsWindowRoute /> : old;
+  },
+  { preload: settingsWindow },
+);
 
 export const routes: RouteObject[] = [
   {

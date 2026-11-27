@@ -28,6 +28,7 @@ import { SHORTCUTS } from "../command-center/shortcuts";
 import { useShortcuts } from "../command-center/use-shortcuts";
 
 import { ActivityRegistrar } from "../activity";
+import { pageFrameClass } from "./page-frame";
 import { PageOutletHide, PageOutletProvider, PageOutletSlot } from "./page-outlet";
 import { PanelSlot, PanelSlotProvider, usePanelSlot } from "./panel-slot";
 import { usePanelWidth } from "./panel-width";
@@ -72,8 +73,9 @@ function Frame({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
   const layout = useShellLayoutState();
-  const inSettings = pathname === "/settings" || pathname.startsWith("/settings/");
-  const canvas = layout.chrome === "canvas" && !inSettings;
+  // The frame follows the page's own chrome, never the address: under `/settings/...` the page behind
+  // the settings window keeps the frame it had (ui.md 5e Overlays, owner test 27 Nov 2026).
+  const canvas = layout.chrome === "canvas";
   // A work surface (W1 to W3): desktop only; the rail folds, the page header goes.
   const workSurface = useWorkSurfaceRegistration();
   const onSurface = Boolean(workSurface) && !phone;
@@ -189,7 +191,17 @@ function Frame({ children }: { children: ReactNode }) {
               >
                 <NotifyNavigateBridge />
                 <DesktopMenuSync actions={{ assistant: assistant.toggle }} />
-                {inSettings ? (
+                {/* One frame for every page, the settings window's backdrop included: the window is a
+                    dialog over the page, so the page keeps its frame (ui.md 5e Overlays). */}
+                <div
+                  className={pageFrameClass({
+                    canvas,
+                    hideCanvasHeader: onSurface && Boolean(workSurface?.hideHeader),
+                  })}
+                  data-shell-chrome={layout.chrome}
+                  data-testid="page-frame"
+                  data-work-surface={onSurface || undefined}
+                >
                   <SuspendedGate>
                     <FactorGate>
                       <PageOutletHide>
@@ -198,26 +210,7 @@ function Frame({ children }: { children: ReactNode }) {
                       <PageOutletSlot className="flex min-h-0 flex-1 flex-col" />
                     </FactorGate>
                   </SuspendedGate>
-                ) : (
-                  <div
-                    className={
-                      canvas
-                        ? `flex min-h-0 w-full flex-1 flex-col overflow-hidden${onSurface && workSurface?.hideHeader ? " [&_[data-slot=canvas-header]]:hidden" : ""}`
-                        : `mx-auto w-full max-w-content px-[var(--frame-x)] [--frame-x:1rem] sm:[--frame-x:2rem] lg:[--frame-x:3rem] py-5 pb-6 sm:pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:py-6`
-                    }
-                    data-shell-chrome={layout.chrome}
-                    data-work-surface={onSurface || undefined}
-                  >
-                    <SuspendedGate>
-                      <FactorGate>
-                        <PageOutletHide>
-                          <RouteBoundary>{children}</RouteBoundary>
-                        </PageOutletHide>
-                        <PageOutletSlot className="flex min-h-0 flex-1 flex-col" />
-                      </FactorGate>
-                    </SuspendedGate>
-                  </div>
-                )}
+                </div>
               </div>
               {/* The tour, with its one set of controls (Back, Skip, Next), from the first visit. */}
               <WelcomeTour />

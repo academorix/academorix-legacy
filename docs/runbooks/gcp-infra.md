@@ -2,7 +2,8 @@
 
 ACA-2103 piece 2. Everything Academorix runs on Google Cloud outside Encore is Terraform, applied by
 CI only (`.github/workflows/infra-gcp.yml`). Nobody applies by hand. The owner's only manual steps are
-the one-time bootstrap per project (§3) and the production approval per release.
+the one-time bootstrap per project (§3) and the production approval per release; for the ops root
+(gcp-ops) also the apply switch `GCP_OPS_APPLY`, set right after the cost yes (§13.2, §13.3).
 
 The first resource is **academorix-scan**: ClamAV (clamd) on Cloud Run that scans uploads in the
 environment's own care-files bucket, in the same project and region (piece 1, the backend provider,
@@ -324,10 +325,28 @@ Cloud Scheduler are available in the region; `academorixOpsCreate` covers every 
 | --- | --- |
 | `test` | matrix root `gcp-ops`: fmt, `validate -backend=false`, shellcheck of `infra/gcp-ops/scripts/ci.sh`, the bootstrap dry runs |
 | `plan` (PR) | matrix `gcp-ops` × staging / production with `GCP_OPS_<ENV>_PLAN_SA`, `-lock=false`, one sticky comment each |
-| `apply-ops-staging` (main) | Environment `staging`, `tf-ops-deploy`: mirror the `images.json` pins (skopeo, `--all --preserve-digests`, digest re-checked), then `terraform apply` |
-| `approve-ops-production` | `approve-production.yml`, its own `track: gcp-ops`, only after a staging apply |
-| `apply-ops-production` | Environment `production`; refused unless the repository variable `GCP_OPS_PRODUCTION_APPLY_OK` is `true` (set by the owner after the cost yes); then the mirror into `academorix-ops`'s registry and `terraform apply` |
+| `apply-ops-staging` (main) | Only while the repository variable `GCP_OPS_APPLY` is `true` (the switch below). Environment `staging`, `tf-ops-deploy`: mirror the `images.json` pins (skopeo, `--all --preserve-digests`, digest re-checked), then `terraform apply` |
+| `approve-ops-production` | Only while `GCP_OPS_APPLY` is `true`. `approve-production.yml`, its own `track: gcp-ops`, only after a staging apply |
+| `apply-ops-production` | Only while `GCP_OPS_APPLY` is `true`. Environment `production`; refused unless the repository variable `GCP_OPS_PRODUCTION_APPLY_OK` is `true` (set by the owner after the cost yes); then the mirror into `academorix-ops`'s registry and `terraform apply` |
+| `ops-apply-off` (main) | Only while `GCP_OPS_APPLY` is **not** `true`, in place of the three above: matrix staging / production, read-only `GCP_OPS_<ENV>_PLAN_SA`, `terraform plan -lock=false` into the job summary, under the line "gcp-ops apply is off: GCP_OPS_APPLY is not 'true' (the owner sets it after the cost yes; see docs/runbooks/gcp-infra.md)". Nothing is applied |
 | `drift` (nightly) | matrix `gcp-ops` × staging / production, read-only; a difference opens the `infra-drift` issue |
+
+**The apply switch (`GCP_OPS_APPLY`).** A first gcp-ops apply creates Cloud SQL and Memorystore, which are
+billed from that minute (`gcp-ops-cost.md` §3: about $90 a month in staging, $303 in production). So a push to
+`main` (or `workflow_dispatch` action=apply) applies gcp-ops only while the repository variable
+`GCP_OPS_APPLY` is `true` (set it as exactly `true`; GitHub's `==` ignores case); unset or any other value, the three ops apply jobs show as skipped and
+`ops-apply-off` plans instead and says why. The owner sets it right after the cost yes (§13.3 step 3); nobody
+else sets it, and no agent sets or reads it through the API. Plan on pull requests and the nightly drift run
+whatever it says, and the gcp-app jobs never look at it. Production keeps both of its own holds on top: the
+approval (`approve-ops-production`) and `GCP_OPS_PRODUCTION_APPLY_OK`.
+
+- **On:** GitHub → the repository → Settings → Secrets and variables → Actions → Variables → New repository
+  variable, name `GCP_OPS_APPLY`, value `true` (or `gh variable set GCP_OPS_APPLY --body true`). The next push
+  to `main` that touches `infra/gcp-*`, or `workflow_dispatch` action=apply, applies staging.
+- **Off again:** delete the variable on the same page (or `gh variable delete GCP_OPS_APPLY`), or set it to
+  anything but `true`. The next run plans only. An apply already running is not cancelled (never cut a
+  half-done apply); what exists stays and is billed until a reviewed change removes it, and the nightly drift
+  keeps checking it. Turning the switch off stops new applies, it does not delete anything.
 
 Until an environment is bootstrapped (its `GCP_OPS_<ENV>_*` variables unset) or its tfvars lack a decision
 (GlitchTip's `public_ingestion`), its plan, apply and drift steps are skipped with a notice.
@@ -341,21 +360,28 @@ applies its data layer; nothing serves until `serve` names an app.
 1. **Read the dry runs** (2 min): `infra/gcp-bootstrap.sh --root gcp-ops --env staging --dry-run` and the same
    with `--env production`. Nothing is changed.
 2. **Staging** (4 min): `infra/gcp-bootstrap.sh --root gcp-ops --env staging`, answer `y`. Set the three
-   `gh variable set GCP_OPS_STAGING_*` lines it prints and record them in Infisical. The next merge that touches
-   `infra/gcp-*` (or `workflow_dispatch` action=apply) plans and applies staging.
-3. **Create `academorix-ops`** (3 min): the two lines from step 0 (`gcloud projects create academorix-ops …`,
+   `gh variable set GCP_OPS_STAGING_*` lines it prints and record them in Infisical. From now on a merge that
+   touches `infra/gcp-*` plans staging (`ops-apply-off`) but applies nothing until step 3.
+3. **Cost yes, then the apply switch** (1 min): give the cost yes (`gcp-ops-cost.md` §3 and §7; the first
+   apply bills the platform whatever serves). Right after it, set the repository variable
+   `GCP_OPS_APPLY=true`: GitHub → Settings → Secrets and variables → Actions → Variables → New repository
+   variable (or `gh variable set GCP_OPS_APPLY --body true`). The next merge that touches `infra/gcp-*` (or
+   `workflow_dispatch` action=apply) applies staging. To turn it off again: delete the variable there (or
+   `gh variable delete GCP_OPS_APPLY`) or set any other value; the next run plans only, an apply already
+   running finishes, and nothing is deleted (§13.2, "The apply switch").
+4. **Create `academorix-ops`** (3 min): the two lines from step 0 (`gcloud projects create academorix-ops …`,
    `gcloud billing projects link …`) with the organization and billing account ids.
-4. **Ops** (4 min), after the first staging ops apply is green: `infra/gcp-bootstrap.sh --root gcp-ops --env
+5. **Ops** (4 min), after the first staging ops apply is green: `infra/gcp-bootstrap.sh --root gcp-ops --env
    production`, answer `y`, set the three `GCP_OPS_PRODUCTION_*` variables, record them in Infisical.
-5. **Values and yes** (2 min, when each app is to serve): the secret values in Infisical (GlitchTip secret key,
+6. **Values and yes** (2 min, when each app is to serve): the secret values in Infisical (GlitchTip secret key,
    Chatwoot `SECRET_KEY_BASE`, HMAC token and the three `chatwoot-ar-encryption-*`, Twenty `APP_SECRET` and
    `ENCRYPTION_KEY`, the Resend SMTP key); the cost yes per app (`gcp-ops-cost.md` §7); then
-   `gh variable set GCP_OPS_PRODUCTION_APPLY_OK --body true`. DNS for `errors.`, `support.` and
-   `crm.academorix.com` once each app serves.
-6. **Cloudflare Access** (CTO ruling 1; 5 min per host, Zero Trust dashboard, not in code): GlitchTip's web
+   `gh variable set GCP_OPS_PRODUCTION_APPLY_OK --body true` (production's own hold, on top of `GCP_OPS_APPLY`).
+   DNS for `errors.`, `support.` and `crm.academorix.com` once each app serves.
+7. **Cloudflare Access** (CTO ruling 1; 5 min per host, Zero Trust dashboard, not in code): GlitchTip's web
    UI with the ingest paths bypassed (`gcp-glitchtip.md` §2) before the first DSN; Twenty's whole host before
    `twenty_public_access = true` (`gcp-twenty.md` §2). Chatwoot gets none (customers use its widget).
-7. **Database ownership** (CTO ruling 4; production only, about 10 minutes): after the first production apply
+8. **Database ownership** (CTO ruling 4; production only, about 10 minutes): after the first production apply
    and before any `serve` entry, the SQL step in §13.5, its check, then `db_ownership_done = true`.
 
 Rollback, drift and the hold work as for gcp-app (§9, §10, §5a); never apply, import or delete by hand.

@@ -4,7 +4,9 @@
    production applied only after approve-production inside Environment `production`.
    gcp-ops (ACA-2121, ACA-2119, ACA-2122): the root in the plan / apply / drift jobs with its own
    identities, its own approval and hold, the digest-preserving image mirror, infra/gcp-ops/scripts/ci.sh
-   and the bootstrap's --root gcp-ops (run with --dry-run only: it prints the commands, changes nothing). */
+   and the bootstrap's --root gcp-ops (run with --dry-run only: it prints the commands, changes nothing).
+   ACA-2121 apply switch: the gcp-ops apply jobs run only while vars.GCP_OPS_APPLY == 'true' (the owner's
+   step after the cost yes); otherwise ops-apply-off plans read-only and says why in the job summary. */
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -70,7 +72,7 @@ test("production applies only after approve-production, in Environment productio
 });
 
 test("pull requests and drift use the read-only plan identity, never the deploy one", () => {
-  for (const id of ["plan", "drift"]) {
+  for (const id of ["plan", "drift", "ops-apply-off"]) {
     const auth = steps(wf.jobs[id]).find((s) =>
       String(s.uses ?? "").startsWith("google-github-actions/auth@"),
     );
@@ -124,7 +126,11 @@ test("gcp-ops applies staging on main, then production only after its own approv
   const prod = wf.jobs["apply-ops-production"];
   assert.deepEqual([].concat(prod.needs), ["approve-ops-production"]);
   assert.equal(prod.environment, "production");
-  assert.equal(prod.if, undefined, "no always(): a refused or expired approval stops it");
+  assert.equal(
+    prod.if,
+    "vars.GCP_OPS_APPLY == 'true'",
+    "the switch only, no always(): a refused or expired approval stops it",
+  );
   assert.equal(prod.env.DEPLOY_SA, "${{ vars.GCP_OPS_PRODUCTION_DEPLOY_SA }}");
   assert.equal(prod.env.GCP_OPS_PRODUCTION_APPLY_OK, "${{ vars.GCP_OPS_PRODUCTION_APPLY_OK }}");
   assert.match(
@@ -162,6 +168,117 @@ test("the image mirror runs in the ops apply jobs only, after Google auth and be
   for (const [id, job] of Object.entries(wf.jobs))
     if (!["apply-ops-staging", "apply-ops-production"].includes(id))
       assert.doesNotMatch(JSON.stringify(job), /ci\.sh mirror/, id);
+});
+
+// --- the gcp-ops apply switch (ACA-2121): nothing is created before the owner's cost yes ----------------
+
+const SWITCH = "vars.GCP_OPS_APPLY == 'true'";
+const OFF = "vars.GCP_OPS_APPLY != 'true'";
+const OPS_APPLY_JOBS = ["apply-ops-staging", "approve-ops-production", "apply-ops-production"];
+const SUMMARY =
+  "gcp-ops apply is off: GCP_OPS_APPLY is not 'true' (the owner sets it after the cost yes; see docs/runbooks/gcp-infra.md)";
+const ifOf = (job) =>
+  String(job.if ?? "")
+    .replace(/\s+/g, " ")
+    .trim();
+/** `s` split on the operator `op` outside parentheses (parenthesised groups stay whole). */
+const splitTop = (s, op) => {
+  const out = [];
+  let depth = 0;
+  let cur = "";
+  for (let i = 0; i < s.length; i++) {
+    if (s[i] === "(") depth++;
+    if (s[i] === ")") depth--;
+    if (depth === 0 && s.startsWith(` ${op} `, i)) {
+      out.push(cur.trim());
+      cur = "";
+      i += op.length + 1;
+      continue;
+    }
+    cur += s[i];
+  }
+  if (cur.trim()) out.push(cur.trim());
+  return out;
+};
+const conjuncts = (job) => splitTop(ifOf(job), "&&");
+
+test("every gcp-ops apply job runs only while vars.GCP_OPS_APPLY == 'true' (a top-level &&, never always())", () => {
+  for (const id of OPS_APPLY_JOBS) {
+    const job = wf.jobs[id];
+    assert.equal(splitTop(ifOf(job), "||").length, 1, `${id}: no top-level ||`);
+    assert.ok(conjuncts(job).includes(SWITCH), `${id}: ${ifOf(job)}`);
+    assert.doesNotMatch(ifOf(job), /always\(\)|failure\(\)|cancelled\(\)/, id);
+  }
+  // whatever job applies or mirrors gcp-ops, or takes its deploy identity, is one of them
+  for (const [id, job] of Object.entries(wf.jobs)) {
+    const s = JSON.stringify(job);
+    if (/gcp-ops\/scripts\/ci\.sh (apply|mirror)|GCP_OPS_(STAGING|PRODUCTION)_DEPLOY_SA/.test(s))
+      assert.ok(OPS_APPLY_JOBS.includes(id), `${id} applies gcp-ops outside the switch`);
+  }
+});
+
+test("with the switch off, ops-apply-off plans gcp-ops read-only and writes why in the job summary", () => {
+  const off = wf.jobs["ops-apply-off"];
+  const staging = wf.jobs["apply-ops-staging"];
+  assert.deepEqual([].concat(off.needs), ["test"]);
+  // the exact complement of the staging apply's condition: same trigger, switch negated
+  assert.deepEqual(
+    conjuncts(off),
+    conjuncts(staging).map((c) => (c === SWITCH ? OFF : c)),
+  );
+  assert.equal(off.environment, undefined, "no Environment: never the deploy identity");
+  assert.deepEqual(off.strategy.matrix.env, ["staging", "production"]);
+  assert.deepEqual(Object.keys(off.strategy.matrix), ["env"], "gcp-ops only");
+  for (const k of ["WIF_PROVIDER", "PLAN_SA"])
+    assert.ok(
+      off.env[k].includes(
+        `vars[format('GCP_OPS_{0}_${k}', matrix.env == 'production' && 'PRODUCTION' || 'STAGING')]`,
+      ),
+      `${k}: ${off.env[k]}`,
+    );
+  const s = steps(off);
+  const why = s[0];
+  assert.equal(why.if, undefined, "always written first, bootstrapped or not");
+  assert.ok(why.run.includes(SUMMARY), why.run);
+  assert.match(why.run, />> "\$GITHUB_STEP_SUMMARY"/);
+  const plan = s.find((x) => /ci\.sh"? plan|"\$s" plan/.test(x.run ?? ""));
+  assert.ok(plan, "a plan step");
+  assert.match(plan.run, /-lock=false/);
+  assert.match(plan.run, /GITHUB_STEP_SUMMARY/);
+  const job = JSON.stringify(off);
+  assert.doesNotMatch(job, /ci\.sh apply|ci\.sh mirror|DEPLOY_SA|gcp-app|approve-production/);
+  assert.equal(text.split(SUMMARY).length, 2, "the summary line, once");
+});
+
+test("plan-on-PR, drift and every gcp-app job carry no apply switch; the gcp-app apply chain is unchanged", () => {
+  for (const [id, job] of Object.entries(wf.jobs))
+    if (![...OPS_APPLY_JOBS, "ops-apply-off"].includes(id))
+      assert.doesNotMatch(JSON.stringify(job), /GCP_OPS_APPLY\b/, id);
+  assert.equal(
+    ifOf(wf.jobs.plan),
+    "github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository",
+  );
+  assert.equal(
+    ifOf(wf.jobs.drift),
+    "github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.action == 'drift')",
+  );
+  assert.equal(
+    ifOf(wf.jobs["apply-staging"]),
+    "github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.action == 'apply'))",
+  );
+  assert.equal(
+    ifOf(wf.jobs["approve-production"]),
+    "needs.apply-staging.outputs.applied == 'true'",
+  );
+  assert.equal(wf.jobs["apply-production"].if, undefined);
+});
+
+test("the runbook gives the owner the switch: GCP_OPS_APPLY=true after the cost yes, and how to turn it off", () => {
+  const rb = readFileSync(join(repo, "docs/runbooks/gcp-infra.md"), "utf8");
+  assert.match(rb, /GCP_OPS_APPLY=true/);
+  assert.match(rb, /Settings → Secrets and variables → Actions → Variables/);
+  assert.match(rb, /gh variable delete GCP_OPS_APPLY/);
+  assert.match(rb, /`ops-apply-off`/);
 });
 
 test("the no-cloud test job shellchecks the ops script and dry-runs the ops bootstrap", () => {

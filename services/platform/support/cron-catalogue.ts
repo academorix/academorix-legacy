@@ -199,6 +199,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "platform/files",
   },
   {
+    name: "files-object-cleanup",
+    title: "Retry object removals that failed, and flag the stuck ones",
+    schedule: "every 1h",
+    service: "platform/files",
+  },
+  {
     name: "files-scan-sweep",
     title: "Read virus-scan verdicts for queued uploads; alert when one is overdue",
     schedule: "every 1m",
@@ -254,6 +260,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "platform/identity",
   },
   {
+    name: "identity-purge-sign-in-residue",
+    title: "Delete expired sign-in links, codes and Ops sign-in requests",
+    schedule: "37 3 * * *",
+    service: "platform/identity",
+  },
+  {
     name: "identity-security-events-purge",
     title: "Purge security events older than two years",
     schedule: "every 24h",
@@ -263,6 +275,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     name: "identity-sso-domain-sweep",
     title: "Re-check single-sign-on email domains",
     schedule: "every 24h",
+    service: "platform/identity",
+  },
+  {
+    name: "identity-verify-code-length",
+    title: "Check the SMS Verify code length is six",
+    schedule: "11 * * * *",
     service: "platform/identity",
   },
   {
@@ -278,52 +296,17 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "comms/marketing",
   },
   {
-    name: "marketing-site-downloads-sweep",
-    title: "Website downloads: delete PDFs no website document has used for 30 days",
-    schedule: "every 1h",
-    service: "comms/marketing",
-  },
-  {
-    name: "marketing-site-forms-sweep",
-    title: "Website forms: delete unconfirmed requests after 24 hours, batch the staff notice",
-    schedule: "every 5m",
-    service: "comms/marketing",
-  },
-  {
-    name: "marketing-site-images-sweep",
-    title: "Website pictures: re-read photo consent, delete withdrawn and long-unused pictures",
-    schedule: "every 1h",
-    service: "comms/marketing",
-  },
-  {
-    name: "marketing-site-post-check",
-    title: "Website: mark social post cards whose post is gone",
-    schedule: "30 3 * * *",
-    service: "comms/marketing",
-  },
-  {
-    name: "marketing-site-schedules",
-    title: "Website: publish what was scheduled for now",
-    schedule: "every 1m",
-    service: "comms/marketing",
-  },
-  {
     name: "marketing-website-leads-retry",
     title: "Email website form submissions the landing could not deliver (retry + 30-day purge)",
     schedule: "every 5m",
     service: "comms/marketing",
   },
   {
-    name: "marketing-widget-connect-sweep",
-    title: "Website widget connect: delete requests that ended a day ago",
-    schedule: "every 24h",
-    service: "comms/marketing",
-  },
-  {
-    name: "marketing-widget-keys-sweep",
-    title: "Website widget keys: delete keys stopped 90 days ago and old usage counts",
-    schedule: "every 24h",
-    service: "comms/marketing",
+    name: "medical-alert-flag-republish",
+    title:
+      "Medical alert flag: republish records still on an older rule (emergency information only)",
+    schedule: "15 * * * *",
+    service: "care/medical",
   },
   {
     name: "medical-clearance-lifecycle",
@@ -403,12 +386,6 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "academy/people",
   },
   {
-    name: "people-website-leads-purge",
-    title: "Delete unconverted website leads after 12 months",
-    schedule: "30 2 * * *",
-    service: "academy/people/crm",
-  },
-  {
     name: "person-registry-link-expiry",
     title: "Expire Academorix ID link requests unanswered for 14 days",
     schedule: "15 3 * * *",
@@ -437,6 +414,13 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     title:
       "Better Stack heartbeat: ping when emergency alerts can fan out (nothing stuck over 2 minutes)",
     schedule: "every 5m",
+    service: "care/safety",
+  },
+  {
+    name: "safety-emergency-sweep",
+    title:
+      "Emergency alerts: stage the hand-off again for sends that were interrupted, page on-call when one gives up",
+    schedule: "every 1m",
     service: "care/safety",
   },
   {
@@ -501,15 +485,9 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "platform/support",
   },
   {
-    name: "tenancy-custom-domain-health",
-    title: "Check that live custom domains still have their records and certificate",
-    schedule: "0 2 * * *",
-    service: "platform/tenancy",
-  },
-  {
     name: "tenancy-custom-domain-sweep",
     title: "Re-check custom domains that aren't live yet",
-    schedule: "every 5m",
+    schedule: "every 10m",
     service: "platform/tenancy",
   },
   {
@@ -522,6 +500,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     name: "tenancy-dunning-sweep",
     title: "Apply automatic read-only / suspended stages to unpaid academies",
     schedule: "every 1h",
+    service: "platform/tenancy",
+  },
+  {
+    name: "tenancy-erasure-certificate-sweep",
+    title: "Issue missed certificates of erasure and delete those past their audit retention",
+    schedule: "every 24h",
     service: "platform/tenancy",
   },
   {

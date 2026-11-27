@@ -10046,6 +10046,7 @@
   "console.website.noSections": "No sections on this page yet.",
   "console.website.off.title": "The Website editor isn't available for your academy yet",
   "console.website.off.why": "Your published website stays as it is.",
+  "console.website.off.action": "Open Settings → Website",
   "console.website.offers.appliesAll": "Applies to every group",
   "console.website.offers.appliesCamps": "Applies to camps",
   "console.website.offers.appliesOther": "Applies to other purchases",

@@ -46,7 +46,7 @@ import { tid } from "./tenant-sql";
  * Stored in `site_team_switches` (on the site, coach, timetable: marketing's, applied by the live
  * data, site-v2.ts) and staged in `site_team_staged` (migration 32); the results switch is
  * competition's own and is changed by `saveTeamSite` when the staged change is published. A staged
- * row also says which switches the editor changed (`touched`, migration 41): only those are ever
+ * row also says which switches the editor changed (`touched`, migration 42): only those are ever
  * written at publish, an untouched switch always reads the live value, so a snapshot of a switch
  * competition owns (Results) can never turn children's scores back on. A coach shows only after
  * their own yes whatever the switch says; an under-9 group never shows results.
@@ -79,7 +79,7 @@ interface StagedRow {
   show_coach: boolean;
   show_timetable: boolean;
   show_results: boolean;
-  /** The switches the editor changed; null = a row from before migration 41 (not Results). */
+  /** The switches the editor changed; null = a row from before migration 42 (not Results). */
   touched: string[] | null;
 }
 
@@ -96,7 +96,7 @@ const STAGED_COL: Record<SwitchKey, string> = {
 };
 
 /**
- * What a staged row without a `touched` list (written before migration 41) changed: the three
+ * What a staged row without a `touched` list (written before migration 42) changed: the three
  * switches marketing owns. Results is competition's and, with no record of the editor choosing
  * it, is never written from a row (fail closed).
  */

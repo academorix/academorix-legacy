@@ -30,7 +30,8 @@ import { setAi, setTenantFlag, skillsWorld, type SkillsWorld } from "./test-worl
  * Skills challenges (AI scope wave 2), Encore test: flag off does nothing; only the team's coach
  * sets and closes challenges, and only from the sport's catalogue; a guardian records for their
  * own child with a skills challenges consent (an adult athlete for themself); the clip is private and signed; the local
- * fake scores it, meters it and puts it on progress; families see their own child and anonymous
+ * fake scores it and meters it, and its sample score stays off progress (a real engine's counted
+ * score goes on it, "coach review"); families see their own child and anonymous
  * ranks, a first name only when the academy shows names AND that child has consent; coaches see
  * the whole team; uncertain attempts wait for the coach; raw clips are purged after the
  * academy's retention while the result stays; a consent withdrawal removes the attempts; only
@@ -208,7 +209,7 @@ describe("challenges", () => {
 });
 
 describe("attempts", () => {
-  it("a guardian records for their consented child: private clip, fake scoring, progress", async () => {
+  it("a guardian records for their consented child: private clip, fake scoring, never progress", async () => {
     const { attempt } = await record(w.g3, w.p[3]!);
     const x0 = (await rows()).attempts.find((y) => y.id === attempt.id)!;
     expect(x0.fileId).not.toBeNull();
@@ -227,11 +228,11 @@ describe("attempts", () => {
     expect(x.runner).toBe("fake");
     expect(x.gpuSeconds).toBe(fake.gpuSeconds);
     expect(x.credits).toBeGreaterThan(0);
-    const r = await readings(w.p[3]!);
-    expect(r.map((y) => [y.metricKey, y.value])).toEqual([["skills.keepups", fake.value]]);
+    // A sample score counts on its labelled board only: it never goes on the child's progress.
+    expect(await readings(w.p[3]!)).toEqual([]);
     // A retry with a new key changes nothing: the attempt is already scored.
     await video_analysis.skillUploaded({ idempotencyKey: idem(), id: attempt.id }, as(w.g3));
-    expect(await readings(w.p[3]!)).toHaveLength(1);
+    expect(await readings(w.p[3]!)).toEqual([]);
   });
 
   it("no consent, someone else's child or a long clip is refused", async () => {
@@ -477,11 +478,12 @@ describe("consent is re-checked on every read", () => {
 describe("coach review", () => {
   it("an uncertain result waits for the coach; accepting counts it, rejecting removes it", async () => {
     const { attempt } = await record(w.g4, w.p[4]!);
-    // Put the attempt in front of the worker by hand, then load a low-confidence result.
+    // Put the attempt in front of a real engine by hand (the suite can only run the demo one,
+    // whose sample score never goes on progress), then load a low-confidence result.
     const c = await withTenant(await getOrm(), { tenantID: w.tenantId }, async (em) => {
       const x = await em.findOneOrFail(SkillAttemptRow, { id: attempt.id as never });
       x.status = "processing";
-      x.runner = "fake";
+      x.runner = "batch";
       await em.flush();
       return em.findOneOrFail(SkillChallengeRow, { id: challengeId as never });
     });

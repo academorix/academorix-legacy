@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { isSampleResult, resultRun, SAMPLE_DETECTOR, SAMPLE_RUNNER } from "./sample-result";
+import {
+  isSampleResult,
+  mayLeaveVideoAnalysis,
+  resultRun,
+  SAMPLE_DETECTOR,
+  SAMPLE_MOMENT_REFUSED,
+  SAMPLE_RUNNER,
+} from "./sample-result";
 
 /*
  * The "Sample result" marker's rule (G-15): pure, no Encore runtime. The reads that carry it are
@@ -59,5 +66,23 @@ describe("resultRun", () => {
     ];
     expect(resultRun(runs)?.runner).toBe("batch");
     expect(resultRun([])).toBeNull();
+  });
+});
+
+describe("mayLeaveVideoAnalysis", () => {
+  it("keeps a sample inside video-analysis: no development record, no Coach Studio board", () => {
+    expect(mayLeaveVideoAnalysis(isSampleResult(SAMPLE_RUNNER))).toBe(false);
+    expect(mayLeaveVideoAnalysis(isSampleResult("batch", SAMPLE_DETECTOR))).toBe(false);
+  });
+
+  it("lets a real engine's result through", () => {
+    expect(mayLeaveVideoAnalysis(isSampleResult("batch"))).toBe(true);
+    expect(mayLeaveVideoAnalysis(isSampleResult("rfdetr"))).toBe(true);
+  });
+
+  it("the refused open says why, in the label's own words", () => {
+    expect(SAMPLE_MOMENT_REFUSED).toMatch(
+      /sample result made by the demo engine, not from your video/,
+    );
   });
 });

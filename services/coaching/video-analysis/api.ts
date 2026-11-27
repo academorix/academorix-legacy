@@ -49,6 +49,7 @@ import {
   startWorkflow,
 } from "./pipeline";
 import { runnerFor } from "./runner";
+import { mayLeaveVideoAnalysis } from "./sample-result";
 import type {
   VideoCalibrationPointWire,
   VideoCalibrationWire,
@@ -478,7 +479,9 @@ export const setTrackIdentity = api(
 
 /**
  * "Review and share": confident numbers of linked, still-consented athletes go to development
- * (metric readings + coach-approved card suggestions); families see them from here on.
+ * (metric readings + coach-approved card suggestions); families see them from here on. A sample
+ * result (the demo engine's, `sample-result.ts`) is shared labelled but never goes to development:
+ * no reading, no PlayerCard suggestion (the console says so on share).
  */
 export const approveMatch = api(
   { expose: true, auth: true, method: "POST", path: "/video/matches/:id/approve" },
@@ -501,6 +504,7 @@ export const approveMatch = api(
           a,
           linked.map((t) => t.athleteId as string),
         );
+        const sample = await withTenant(await getOrm(), a, (em) => matchSample(em, m.id));
         const athletes = await withTenant(await getOrm(), a, async (em) => {
           const out: {
             athleteId: string;
@@ -537,7 +541,8 @@ export const approveMatch = api(
           await excludeUnlinked(em, await em.findOneOrFail(VideoMatchRow, { id: m.id as never }));
           return out;
         });
-        if (athletes.length)
+        // Demo-engine numbers stay here, labelled: development would keep them unlabelled.
+        if (athletes.length && mayLeaveVideoAnalysis(sample))
           await development.recordVideoMeasurements(
             {
               matchId: m.id,
@@ -561,7 +566,10 @@ export const approveMatch = api(
             action: "video_match.approved",
             scopePath: scopeOf(a),
             target: { type: "video_match", id: row.id, label: "match video" },
-            changes: [{ field: "athletes", after: athletes.length, class: "internal" }],
+            changes: [
+              { field: "athletes", after: athletes.length, class: "internal" },
+              { field: "sample", after: sample, class: "internal" },
+            ],
             idempotencyKey: req.idempotencyKey,
           });
         });

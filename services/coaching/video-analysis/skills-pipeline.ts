@@ -17,7 +17,7 @@ import { ai, development, files } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { getOrm } from "./orm";
-import { isSampleResult } from "./sample-result";
+import { isSampleResult, mayLeaveVideoAnalysis } from "./sample-result";
 import { nameable, type SkillsTeam } from "./skills-access";
 import {
   SkillAttemptRow,
@@ -290,9 +290,13 @@ export async function ingestSkillResult(
   if (accepted) await toProgress(a, row, c);
 }
 
-/** A counted attempt on the athlete's progress (development, once per attempt). */
+/**
+ * A counted attempt on the athlete's progress (development, once per attempt). A score the demo
+ * engine made (`sample-result.ts`) counts on its labelled board only, never on progress.
+ */
 export async function toProgress(a: Caller, x: SkillAttempt, c: SkillChallenge): Promise<void> {
   if (x.value === null || x.value === undefined) return;
+  if (!mayLeaveVideoAnalysis(isSampleResult(x.runner))) return;
   await development.recordSkillResult(
     {
       attemptId: x.id,

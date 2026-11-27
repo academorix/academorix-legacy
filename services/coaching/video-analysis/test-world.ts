@@ -1,3 +1,4 @@
+import { withTenant } from "@academorix/db";
 import { AI_NOTICE_VERSION } from "@academorix/domain";
 import { ai, competition, config, development, safety } from "~encore/clients";
 
@@ -5,6 +6,8 @@ import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem } from "../../lib/testing";
 import { draftFor, world, type World } from "../../academy/competition/test-world";
 import { seedGuardian } from "../development/test-world";
+import { VideoJobRow } from "./entities";
+import { getOrm } from "./orm";
 
 /*
  * Test world for video-analysis' `encore test` suites (never called by service code): the
@@ -41,6 +44,18 @@ export async function setTenantFlag(
     { idempotencyKey: idem(), layer: "tenant", tenantId, key, value, reason: "test" },
     { authData: operatorAuth() },
   );
+}
+
+/**
+ * Mark a match's result as a real engine's (the local RF-DETR worker), as if it had run the job:
+ * the only runner a suite can run is the demo engine, whose result is a sample and never leaves
+ * video-analysis (`mayLeaveVideoAnalysis`). Suites that prove what a real result does use this.
+ */
+export async function asRealEngineResult(tenantId: string, matchId: string): Promise<void> {
+  await withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
+    for (const j of await em.find(VideoJobRow, { matchId: matchId as never })) j.runner = "rfdetr";
+    await em.flush();
+  });
 }
 
 const dob = (age: number) => `${new Date().getUTCFullYear() - age}-01-15`;

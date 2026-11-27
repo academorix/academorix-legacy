@@ -29,8 +29,9 @@ import { setAi, setTenantFlag, videoWorld, type VideoWorld } from "./test-world"
  * fixture's team starts and reviews; the upload is private and signed; the local fake runs the job
  * end to end (never metered: the fake costs nothing; a real runner reserves Video Analytics videos,
  * allowance.test.ts and batch.test.ts); athletes without video consent stay unidentified
- * and get no numbers; numbers reach development only after approval and above the confidence
- * threshold; families see their own child only; a withdrawal unlinks and deletes; raw video is
+ * and get no numbers; nothing reaches development before approval, and the fake's sample result
+ * never does (a real engine's approved, confident numbers do: stats.test.ts); families see their
+ * own child only; a withdrawal unlinks and deletes; raw video is
  * purged after 30 days; "batch" without its GPU stack, and any unknown runner, is refused.
  */
 
@@ -220,7 +221,7 @@ describe("coach review", () => {
     expect(after.identities.every((x) => x.athleteId !== w.p[0])).toBe(true);
   });
 
-  it("numbers reach development only after approval and above the confidence threshold", async () => {
+  it("a sample result never reaches development, before or after approval", async () => {
     const set = (trackId: string, athleteId: string | null) =>
       video_analysis.setTrackIdentity(
         { idempotencyKey: idem(), id: matchId, trackId, athleteId },
@@ -265,11 +266,13 @@ describe("coach review", () => {
     // Linked, consented athletes keep their numbers.
     expect(after.metrics.some((x) => x.trackId === "t2")).toBe(true);
     expect(after.metrics.some((x) => x.trackId === "t4")).toBe(true);
-    const confidentT2 = VIDEO_FAKE_RESULT_V1.metrics.filter(
-      (x) => x.trackId === "t2" && x.confidence >= 0.7,
-    ).length;
-    expect(confidentT2).toBeGreaterThan(0);
-    expect(await readings(w.p[3]!)).toHaveLength(confidentT2);
+    // The demo engine's numbers stay here, labelled "Sample result" (G-15): P3 has confident
+    // ones, yet no development reading and so no PlayerCard suggestion.
+    expect(
+      VIDEO_FAKE_RESULT_V1.metrics.some((x) => x.trackId === "t2" && x.confidence >= 0.7),
+    ).toBe(true);
+    expect(m.sample).toBe(true);
+    expect(await readings(w.p[3]!)).toHaveLength(0);
     expect(await readings(w.p[4]!)).toHaveLength(0);
   });
 

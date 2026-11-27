@@ -30,6 +30,20 @@ export function isSampleResult(
 }
 
 /**
+ * Whether a result may be copied into another service's records: development (metric readings,
+ * PlayerCard suggestions, skills progress) or a Coach Studio board. Those copies outlive the
+ * analysis and show nowhere that the "Sample result" label goes, so a demo-engine result never
+ * leaves video-analysis: it is shown, labelled, and nothing more (G-15 follow-up, 27 Nov 2026).
+ */
+export function mayLeaveVideoAnalysis(sample: boolean): boolean {
+  return !sample;
+}
+
+/** Why a sample moment can't become a Coach Studio board (the open answers this). */
+export const SAMPLE_MOMENT_REFUSED =
+  "This is a sample result made by the demo engine, not from your video, so it can't be opened as a Coach Studio board";
+
+/**
  * The run whose output a match shows: the newest run that succeeded (a retry replaces every
  * result), else the newest run. `runs` may come in any order.
  */

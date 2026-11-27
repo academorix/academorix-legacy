@@ -62,6 +62,10 @@ const PUBLIC_GET = {
   "GET /go/l/:code": ["READ", "marketing short link redirect, counts a scan (multi-use)"],
   "GET /health": ["READ", "health check"],
   "GET /health/deep": ["READ", "health check"],
+  "GET /iam/invites/pending": [
+    "READ",
+    "whether this browser holds an opened staff invite (httpOnly cookie); spends nothing, no session: accept is a signed-in POST",
+  ],
   "GET /integrations/calendar/google/callback": ["OAUTH", "calendar connect callback, state-bound"],
   "GET /integrations/calendar/microsoft/callback": [
     "OAUTH",

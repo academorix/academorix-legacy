@@ -489,20 +489,31 @@ const CLOUDFLARE_ZONE_ID = {
  * applications. Not secrets: a team name and Access application AUD tags (Zero Trust → Access →
  * Applications → <app> → Overview → "Application Audience (AUD) Tag").
  *
- * Config keys (filled by Idris / the owner; "" or [] = unset, and an unset value FAILS CLOSED: every
+ * Config keys (set by Idris / the owner; "" or [] = unset, and an unset value FAILS CLOSED: every
  * such call answers `not_found`):
  *   - `cfAccess.teamDomain`         the Zero Trust team, `<team>` of `<team>.cloudflareaccess.com`
  *   - `cfAccess.audiences.dev`      AUD tags of the dev console / ops console Access apps
  *   - `cfAccess.audiences.preview`  AUD tags of the preview consoles' Access apps
  *   - `cfAccess.audiences.staging`  AUD tags of the staging (staging-gcp, staging-aws) console / ops apps
  * Production has no key on purpose: these endpoints never answer there, whatever is presented.
+ *
+ * Set by the CTO / Idris, 27 Nov (public AUD tags, not secrets):
+ *   - staging: Access app "Academorix console dev routes (staging)", covering `/api/dev/*` and
+ *     `/api/auth/dev/*` on staging.console.academorix.com. Both staging environments (`staging-gcp`,
+ *     `staging-aws`) resolve to this key (`testEnvKind` → "staging").
+ *   - preview: none (CTO, 27 Nov: previews are retiring), so previews have no Dev tools: every
+ *     call there fails closed.
+ *   - dev: none yet (local only), so a dev call outside a local run fails closed.
+ * The staging console Worker checks the same staging AUD itself before forwarding
+ * (apps/console/worker/access-jwt.ts; its `CF_ACCESS_AUD` var comes from Infisical `/ci` at deploy
+ * time, tools/scripts/deploy-frontends.sh); the API checks again.
  */
-export const CF_ACCESS_TEAM_DOMAIN = "";
+export const CF_ACCESS_TEAM_DOMAIN = "academorix.cloudflareaccess.com";
 export type CfAccessEnvKey = "dev" | "preview" | "staging";
 export const CF_ACCESS_AUDIENCES: Readonly<Record<CfAccessEnvKey, readonly string[]>> = {
   dev: [],
   preview: [],
-  staging: [],
+  staging: ["4d0495d8462c3f90da96c761e2d2c4e9b32056fcbf3480144c28e14d100ab668"],
 };
 
 /** The Access verification settings of a test environment (`cfAccess.*` above). */

@@ -4,6 +4,7 @@ import {
   businessTypeModules,
   defaultFlags,
   FLAG_CATALOGUE,
+  type FlagDefinition,
   flagValueProblem,
   isStrictEnv,
   MODULE_FLAGS,
@@ -460,6 +461,49 @@ describe("AI phase 4, Match Day, stories and video flags (plan ai-full-scope Â§Â
       "not_overridable",
     );
     expect(overrideRefusal(FLAG_CATALOGUE, "video.analysis.runner", "global", "rfdetr")).toBeNull();
+  });
+
+  it("each kind of video work has its own runner flag: fake everywhere, global only, cloudrun allowed (ADR 0073)", () => {
+    const RUNNERS = [
+      ["video.analysis.runner", ["fake", "rfdetr", "batch", "cloudrun"]],
+      ["video.highlights.runner", ["fake", "cloudrun"]],
+      ["video.skills.runner", ["fake", "cloudrun"]],
+      ["video.trialDay.runner", ["fake", "cloudrun"]],
+    ] as const;
+    for (const [key, values] of RUNNERS) {
+      const def: FlagDefinition = FLAG_CATALOGUE[key];
+      for (const env of ENVS)
+        expect([key, env, defaultFlags(env)[key]]).toEqual([key, env, "fake"]);
+      expect([key, def.type, def.tenantOverridable, def.userOverridable]).toEqual([
+        key,
+        "string",
+        false,
+        false,
+      ]);
+      expect([key, def.format]).toEqual([key, { kind: "enum", values: [...values] }]);
+      for (const layer of ["tenant", "user"] as const)
+        expect([key, layer, overrideRefusal(FLAG_CATALOGUE, key, layer, "fake")]).toEqual([
+          key,
+          layer,
+          "not_overridable",
+        ]);
+      expect([key, overrideRefusal(FLAG_CATALOGUE, key, "global", "cloudrun")]).toEqual([
+        key,
+        null,
+      ]);
+    }
+    // The local and batch runners never get a reel, a skills clip or a trial video.
+    for (const key of [
+      "video.highlights.runner",
+      "video.skills.runner",
+      "video.trialDay.runner",
+    ] as const)
+      for (const bad of ["rfdetr", "batch", "gpu"])
+        expect([key, bad, flagValueProblem(FLAG_CATALOGUE[key], bad)]).not.toEqual([
+          key,
+          bad,
+          null,
+        ]);
   });
 
   it("video storage is the local fake and the video privacy switch is off in every environment, both global only", () => {

@@ -3,10 +3,10 @@
  "version": 1,
  "totals": {
   "services": 47,
-  "sourceFiles": 1830,
-  "sourceLines": 368638,
-  "testFiles": 1028,
-  "testLines": 219619,
+  "sourceFiles": 1831,
+  "sourceLines": 368844,
+  "testFiles": 1029,
+  "testLines": 219791,
   "endpoints": 2143
  },
  "casts": {
@@ -199,7 +199,7 @@
   }
  },
  "ceremony": {
-  "apiError": 375,
+  "apiError": 379,
   "can": 406,
   "coded": 3672,
   "defineEndpoint": 0,
@@ -1524,15 +1524,15 @@
    }
   },
   "video-analysis": {
-   "sourceLines": 10058,
-   "testLines": 6899,
+   "sourceLines": 10264,
+   "testLines": 7071,
    "casts": {
     "asAny": 0,
     "asNever": 266,
     "asUnknownAs": 1
    },
    "ceremony": {
-    "apiError": 143,
+    "apiError": 147,
     "can": 2,
     "coded": 2,
     "defineEndpoint": 0,

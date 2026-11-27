@@ -2,6 +2,7 @@ import { fakeSkillResult, type SkillChallengeDef } from "@academorix/domain";
 import { APIError } from "encore.dev/api";
 
 import { RUNNER_NOT_CONFIGURED } from "./runner";
+import { cloudRunRefusal } from "./runner-choice";
 
 /*
  * The skills scoring runner seam (the match runner's twin, runner.ts): a short clip goes to the
@@ -15,7 +16,9 @@ import { RUNNER_NOT_CONFIGURED } from "./runner";
  *   Apache-2.0 ball detector, weights under ~/.cache/academorix on the worker image; credentials
  *   through `readAppSecret`). It refuses until the video DPIA is signed.
  *
- * The same global flag picks it as for matches (`video.analysis.runner`, "fake" everywhere).
+ * Its own global flag picks it (`video.skills.runner`, "fake" everywhere; ADR 0073,
+ * runner-choice.ts). "cloudrun" is refused unless the server read the video privacy assessment as
+ * signed (and while no Cloud Run job is wired).
  */
 
 /** What a runner is given: never an athlete id or a name; the object key is private. */
@@ -51,8 +54,17 @@ export class BatchSkillRunner implements SkillJobRunner {
 }
 
 /** The runner for the flag's value: only "fake" runs; anything else is refused up front. */
-export function skillRunnerFor(value: string): SkillJobRunner {
+export function skillRunnerFor(
+  value: string,
+  opts: { assessmentSigned?: boolean } = {},
+): SkillJobRunner {
   const v = value.trim();
+  const cloud = cloudRunRefusal({
+    kind: "skills",
+    value: v,
+    assessmentSigned: opts.assessmentSigned ?? false,
+  });
+  if (cloud) throw APIError.failedPrecondition(cloud);
   if (v === "fake") return new LocalFakeSkillRunner();
   if (v === "batch")
     throw APIError.failedPrecondition(`Skills scoring runner "batch" is ${RUNNER_NOT_CONFIGURED}`);

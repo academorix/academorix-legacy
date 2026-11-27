@@ -2,6 +2,7 @@ import type { HighlightJobSpecV1 } from "@academorix/domain";
 import { APIError } from "encore.dev/api";
 
 import { RUNNER_NOT_CONFIGURED } from "./runner";
+import { cloudRunRefusal } from "./runner-choice";
 
 /*
  * The clip step seam (video.highlights). GPU and ffmpeg work runs outside Encore: the service
@@ -16,7 +17,10 @@ import { RUNNER_NOT_CONFIGURED } from "./runner";
  *   ffmpeg via subprocess) on AWS Batch in me-central-1, writing the blurred clips into the private
  *   bucket. It refuses until the video DPIA is signed.
  *
- * The runner is the analysis runner flag's value (`video.analysis.runner`, "fake" everywhere).
+ * The runner is its own flag's value (ADR 0073, runner-choice.ts): `video.highlights.runner` for
+ * match reels, `video.trialDay.runner` for a trial day's clips; "fake" everywhere. "cloudrun" is
+ * refused unless the server read the video privacy assessment as signed (and while no Cloud Run
+ * job is wired).
  */
 
 export interface ClipRunOutcome {
@@ -98,10 +102,22 @@ export const _setClipRunner = (r: HighlightClipRunner | null): void => {
   override = r;
 };
 
-/** The clip runner for the analysis runner flag's value. Only "fake" is accepted. */
-export function clipRunnerFor(value: string): HighlightClipRunner {
+/**
+ * The clip runner for the kind's flag value (`highlights` or `trialDay`). Only "fake" runs; "cloudrun"
+ * is refused without a signed video privacy assessment (`assessmentSigned`, read by the server).
+ */
+export function clipRunnerFor(
+  value: string,
+  opts: { assessmentSigned?: boolean; kind?: "highlights" | "trialDay" } = {},
+): HighlightClipRunner {
   if (override) return override;
   const v = value.trim();
+  const cloud = cloudRunRefusal({
+    kind: opts.kind ?? "highlights",
+    value: v,
+    assessmentSigned: opts.assessmentSigned ?? false,
+  });
+  if (cloud) throw APIError.failedPrecondition(cloud);
   if (v === "fake") return new LocalFakeClipRunner();
   throw APIError.failedPrecondition(
     `Highlight clip runner "${v.slice(0, 20)}" is ${RUNNER_NOT_CONFIGURED}`,

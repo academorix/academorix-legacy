@@ -638,6 +638,21 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     permanent: true,
     reason: "configuration value, not a rollout",
   },
+  "video.highlights.runner": {
+    owner: "coaching",
+    permanent: true,
+    reason: "configuration value, not a rollout",
+  },
+  "video.skills.runner": {
+    owner: "coaching",
+    permanent: true,
+    reason: "configuration value, not a rollout",
+  },
+  "video.trialDay.runner": {
+    owner: "coaching",
+    permanent: true,
+    reason: "configuration value, not a rollout",
+  },
   "video.storage.provider": {
     owner: "coaching",
     permanent: true,

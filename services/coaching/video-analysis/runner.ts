@@ -12,6 +12,7 @@ import { warn } from "encore.dev/log";
 import { VIDEO_ALLOWANCE_MISSING, videoAllowanceRegistered } from "./allowance";
 import { BATCH_UNAVAILABLE, batchRuntime } from "./batch-config";
 import { BatchRunner } from "./batch-runner";
+import { cloudRunRefusal, trialDayRefusal } from "./runner-choice";
 
 export { BatchRunner };
 
@@ -37,8 +38,11 @@ export { BatchRunner };
  *   (batch-config.ts) AND a Video Analytics allowance is registered (allowance.ts, fail closed);
  *   otherwise "batch" is refused before a job is created.
  *
- * `video.analysis.runner` (a global text flag, "fake" everywhere) picks the runner. Switching an
- * environment to "batch" is an operator step (docs/runbooks/video-worker.md).
+ * `video.analysis.runner` (a global text flag, "fake" everywhere) picks a match's runner; a trial
+ * day has its own flag, `video.trialDay.runner` (fake | cloudrun; runner-choice.ts). Switching an
+ * environment to "batch" is an operator step (docs/runbooks/video-worker.md). "cloudrun" (the CPU
+ * Cloud Run job in me-central1, ADR 0073) is refused here unless the server read
+ * `video.privacy.assessmentSigned` as on, and refused while no Cloud Run job is wired.
  */
 
 export const RUNNER_NOT_CONFIGURED = "not configured until the video DPIA is signed";
@@ -46,10 +50,23 @@ export const RUNNER_FLAG = "video.analysis.runner";
 export const LOCAL_ONLY =
   "runs only on a developer machine with the local video venv and weights (ADR 0042)";
 
+/** The detector weights' register key the worker uses by default (`worker/detectors/weights.py`). */
+export const GENERIC_WEIGHTS_KEY = "rfdetr-small-coco";
+
+/** Where the real worker's files are on a developer machine. */
+export interface LocalWorkerFiles {
+  python: string;
+  weights: string;
+  /** The weights' register key (class map, thresholds, SHA-256); the generic COCO record when unset. */
+  weightsKey?: string;
+}
+
 /** The real worker's files on a developer machine (never in the repo, never in an image). */
-export const LOCAL_WORKER = {
+export const LOCAL_WORKER: LocalWorkerFiles = {
   python: join(homedir(), ".cache/academorix/video-venv/bin/python"),
-  weights: join(homedir(), ".cache/academorix/video-models/rfdetr-small-football-v2/weights.pt"),
+  /** The generic RF-DETR Small COCO checkpoint (ADR 0073); the worker checks its SHA-256. */
+  weights: join(homedir(), ".cache/academorix/video-models/rfdetr-small-coco/rf-detr-small.pth"),
+  weightsKey: GENERIC_WEIGHTS_KEY,
 };
 
 /** What a runner is given: never an athlete id, a name or a URL — the object key is private. */
@@ -148,7 +165,7 @@ export class LocalWorkerRunner implements VideoJobRunner {
   readonly needsLocalVideo = true;
 
   constructor(
-    private readonly files = LOCAL_WORKER,
+    private readonly files: LocalWorkerFiles = LOCAL_WORKER,
     private readonly spawner: Spawner = defaultSpawner,
   ) {}
 
@@ -170,6 +187,7 @@ export class LocalWorkerRunner implements VideoJobRunner {
               HOME: homedir(),
               PATH: "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin",
               ACADEMORIX_RFDETR_WEIGHTS: this.files.weights,
+              ACADEMORIX_DETECTOR_WEIGHTS: this.files.weightsKey ?? GENERIC_WEIGHTS_KEY,
               PYTHONDONTWRITEBYTECODE: "1",
             },
             timeoutS: localTimeoutS(spec.durationS),
@@ -195,14 +213,32 @@ export function localWorkerAllowed(env = appMeta().environment): boolean {
 
 /**
  * The runner for the flag's value: "fake"; "rfdetr" on a developer machine that has the venv and
- * the weights; "batch" where the environment has everything the batch runner needs (else refused).
- * Anything else is refused. Either way no job is created.
+ * the weights; "batch" where the environment has everything the batch runner needs (else refused);
+ * "cloudrun" only with a signed video privacy assessment (`assessmentSigned`, read by the server:
+ * access.ts `runnerChoice`) and a wired Cloud Run job (none yet, so refused). A trial day
+ * (`kind: "trialDay"`) takes only "fake" or "cloudrun". Anything else is refused. Either way no
+ * job is created.
  */
 export function runnerFor(
   value: string,
-  opts: { files?: typeof LOCAL_WORKER; spawner?: Spawner; allowed?: boolean } = {},
+  opts: {
+    files?: LocalWorkerFiles;
+    spawner?: Spawner;
+    allowed?: boolean;
+    assessmentSigned?: boolean;
+    kind?: "match" | "trialDay";
+  } = {},
 ): VideoJobRunner {
   const v = value.trim();
+  const kind = opts.kind ?? "match";
+  const notTrial = kind === "trialDay" ? trialDayRefusal(v) : null;
+  if (notTrial) throw APIError.failedPrecondition(notTrial);
+  const cloud = cloudRunRefusal({
+    kind,
+    value: v,
+    assessmentSigned: opts.assessmentSigned ?? false,
+  });
+  if (cloud) throw APIError.failedPrecondition(cloud);
   if (v === "fake") return new LocalFakeRunner();
   if (v === "rfdetr") {
     const files = opts.files ?? LOCAL_WORKER;
@@ -222,6 +258,6 @@ export function runnerFor(
     return new BatchRunner(rt);
   }
   throw APIError.failedPrecondition(
-    `Video analysis runner "${v.slice(0, 20)}" is not a runner: "fake", "batch" or, on a developer machine, "rfdetr"`,
+    `Video analysis runner "${v.slice(0, 20)}" is not a runner: "fake", "batch", "cloudrun" (once the video privacy assessment is signed) or, on a developer machine, "rfdetr"`,
   );
 }

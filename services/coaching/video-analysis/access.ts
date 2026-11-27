@@ -5,6 +5,7 @@ import type { AuthData } from "../../lib/auth-data";
 import { coachPaths } from "../../lib/coach-scope";
 import { isOwnerOrAdmin } from "../../lib/relations";
 import { recordAudit } from "./audit-publish";
+import { CLOUDRUN, type RunnerChoice, type VideoRunnerKind } from "./runner-choice";
 import { teamAccessPolicy } from "./skills-settings";
 
 /*
@@ -56,9 +57,43 @@ export async function studioMomentOn(a: Caller): Promise<boolean> {
   return (await config.capabilityFlag({ key: "video.studioMoment" }, { authData: a })).on;
 }
 
-/** The runner flag's value for the caller ("fake" everywhere). */
-export async function runnerValue(a: Caller): Promise<string> {
-  return (await config.capabilityText({ key: "video.analysis.runner" }, { authData: a })).value;
+/** One kind's runner flag value for the caller ("fake" everywhere; runner-choice.ts). */
+async function runnerFlagValue(a: Caller, kind: VideoRunnerKind): Promise<string> {
+  const as = { authData: a };
+  switch (kind) {
+    case "match":
+      return (await config.capabilityText({ key: "video.analysis.runner" }, as)).value;
+    case "highlights":
+      return (await config.capabilityText({ key: "video.highlights.runner" }, as)).value;
+    case "skills":
+      return (await config.capabilityText({ key: "video.skills.runner" }, as)).value;
+    case "trialDay":
+      return (await config.capabilityText({ key: "video.trialDay.runner" }, as)).value;
+  }
+}
+
+/**
+ * `video.privacy.assessmentSigned` from the flag store (set only by an operator after the owner
+ * signs the DPIA); false when it can't be read, so "cloudrun" fails closed.
+ */
+async function videoAssessmentSigned(): Promise<boolean> {
+  try {
+    const f = await config.platformCapabilityFlag({ key: "video.privacy.assessmentSigned" });
+    return f.on && f.source === "store";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * What the server chooses a kind's runner from: its own flag's value and, when that value is
+ * "cloudrun", the privacy switch (read here, never taken from the client). The selectors
+ * (`runnerFor`, `clipRunnerFor`, `skillRunnerFor`) refuse "cloudrun" unless it is signed.
+ */
+export async function runnerChoice(a: Caller, kind: VideoRunnerKind): Promise<RunnerChoice> {
+  const value = await runnerFlagValue(a, kind);
+  const assessmentSigned = value.trim() === CLOUDRUN ? await videoAssessmentSigned() : false;
+  return { kind, value, assessmentSigned };
 }
 
 export interface CoachedFixture {

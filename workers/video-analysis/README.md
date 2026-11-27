@@ -75,7 +75,8 @@ The real pipeline adds `requirements-ml.txt` (pinned; installed only into the lo
 | opencv-python-headless 5.0.0.93 | Apache-2.0 |
 | paddleocr 3.7.0, paddlepaddle 3.3.1 (and the PP-OCRv5 mobile recogniser it downloads) | Apache-2.0 |
 | ffmpeg / ffprobe (subprocess, not a Python dependency) | GPL build in the image (Ubuntu 24.04, `--enable-gpl`); never linked or distributed (ADR 0073) |
-| Fine-tuned weights (`rfdetr-small-football-v2`) | ours, from the Apache-2.0 RF-DETR Small base; see ADR 0042 "Components and licences" |
+| Detector weights: the generic RF-DETR Small COCO checkpoint (`rfdetr-small-coco`, the default; `worker/detectors/weights.py`) | Apache-2.0 (Roboflow); SHA-256 in `docs/policies/third-party-models.md` |
+| Not shipped: the football fine-tune (`rfdetr-small-football-v2`) | training data unclear (ADR 0073); the owner's Mac only, local comparison only |
 
 ## Highlight clip step (`video.highlights`)
 
@@ -138,7 +139,14 @@ uv venv --python 3.12 ~/.cache/academorix/video-venv
 ~/.cache/academorix/video-venv/bin/python -m ensurepip
 ~/.cache/academorix/video-venv/bin/python -m pip install -r requirements-ml.txt
 ~/.cache/academorix/video-venv/bin/python -m pip install --no-deps -e .
-# Weights: ~/.cache/academorix/video-models/rfdetr-small-football-v2/weights.pt (from the owner).
+# Weights (ADR 0073): the generic RF-DETR Small COCO checkpoint, as rfdetr 1.12.1 publishes it
+# (rfdetr/assets/model_weights.py, RF_DETR_SMALL), at
+# ~/.cache/academorix/video-models/rfdetr-small-coco/rf-detr-small.pth. The worker refuses a file
+# whose SHA-256 is not the register's (worker/detectors/weights.py):
+#   sha256sum ~/.cache/academorix/video-models/rfdetr-small-coco/rf-detr-small.pth
+#   # d81979a9213a2109345158ce9232668df4c1ae52e9b8db3f2ec0a8cbad959b33
+# ACADEMORIX_DETECTOR_WEIGHTS names the register record (default rfdetr-small-coco). The football
+# fine-tune is not shipped: only the evaluation's predict.py may name it, for a local comparison.
 # Sample: ~/.cache/academorix/video-samples/sample-adult-football-17s.{webm,mp4} — adult
 # professional football only, licence in LICENCE.txt next to it.
 ~/.cache/academorix/video-venv/bin/python -I -m pytest tests/test_e2e_rfdetr.py   # opt-in, skips without them

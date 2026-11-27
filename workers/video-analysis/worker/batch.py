@@ -50,6 +50,14 @@ import urllib.request
 from dataclasses import dataclass, field
 from typing import Any, Callable, Optional
 
+from .detectors.weights import (
+    DEFAULT_WEIGHTS_KEY,
+    WEIGHTS_KEY_ENV,
+    UnknownWeights,
+    WeightsNotShipped,
+    weights_record,
+)
+
 CHUNK = 1024 * 1024
 MAX_GPU_SECONDS = 86_400
 #: Error codes the service accepts (anything else is reported as worker_failed).
@@ -83,6 +91,9 @@ class Settings:
     weights_sha256: str
     detector: str = "rf-detr"
     work_root: Optional[str] = None
+    # The detector weights' register key (``detectors/weights.py``): the generic COCO weights unless
+    # ``ACADEMORIX_DETECTOR_WEIGHTS`` names another shipped record (ADR 0073).
+    detector_weights: str = DEFAULT_WEIGHTS_KEY
 
     @staticmethod
     def from_env(env: dict[str, str]) -> "Settings":
@@ -100,6 +111,11 @@ class Settings:
             raise SystemExit(f"missing environment: {', '.join(missing)}")
         if not env["VIDEO_CALLBACK_URL"].startswith("https://") and env.get("VIDEO_ALLOW_HTTP") != "1":
             raise SystemExit("VIDEO_CALLBACK_URL must be https")
+        # Only shipped weights run in a cloud job: the football fine-tune is refused (ADR 0073).
+        try:
+            rec = weights_record(env.get(WEIGHTS_KEY_ENV))
+        except (UnknownWeights, WeightsNotShipped) as e:
+            raise SystemExit(str(e)) from None
         return Settings(
             job_id=env["VIDEO_JOB_ID"],
             tenant_id=env["VIDEO_TENANT_ID"],
@@ -110,6 +126,7 @@ class Settings:
             weights_sha256=env["WEIGHTS_SHA256"].lower(),
             detector=env.get("WORKER_DETECTOR", "rf-detr"),
             work_root=env.get("WORK_ROOT") or None,
+            detector_weights=rec.key,
         )
 
 
@@ -214,7 +231,7 @@ def default_analyse(job_path: str, out_path: str, weights_path: str) -> int:
         "ACADEMORIX_RFDETR_WEIGHTS": weights_path,
         "PYTHONDONTWRITEBYTECODE": "1",
     }
-    for k in ("CUDA_VISIBLE_DEVICES", "NVIDIA_VISIBLE_DEVICES", "TMPDIR"):
+    for k in ("CUDA_VISIBLE_DEVICES", "NVIDIA_VISIBLE_DEVICES", "TMPDIR", WEIGHTS_KEY_ENV):
         if os.environ.get(k):
             env[k] = os.environ[k]
     # The worker's stdout carries nothing; its stderr may name a stage, never content.

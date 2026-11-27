@@ -9,7 +9,9 @@ import {
   ciConfigFromContext,
   configFromContext,
   DEFAULT_ACCOUNT,
-  FOOTBALL_WEIGHTS_SHA256,
+  DEFAULTS,
+  FOOTBALL_V2_WEIGHTS_NOT_SHIPPED,
+  GENERIC_WEIGHTS,
   PLATFORM_BUDGET,
 } from "../src/config.ts";
 
@@ -149,8 +151,8 @@ describe("AWS Batch", () => {
           ResourceRequirements: Match.arrayWith([{ Type: "GPU", Value: "1" }]),
           User: "10001",
           Environment: Match.arrayWith([
-            { Name: "WEIGHTS_KEY", Value: "models/rfdetr-small-football-v2/weights.pt" },
-            { Name: "WEIGHTS_SHA256", Value: FOOTBALL_WEIGHTS_SHA256 },
+            { Name: "WEIGHTS_KEY", Value: "models/rfdetr-small-coco/rf-detr-small.pth" },
+            { Name: "WEIGHTS_SHA256", Value: GENERIC_WEIGHTS.sha256 },
           ]),
           LogConfiguration: Match.objectLike({ LogDriver: "awslogs" }),
         }),
@@ -335,6 +337,29 @@ describe("parameters", () => {
     expect(() => configFromContext(ctx({ weightsSha256: "abc" }))).toThrow(/64 hex/);
     expect(() => configFromContext(ctx({ instanceTypes: "p5.48xlarge" }))).toThrow(/GPU types/);
     expect(() => configFromContext(ctx({ maxVcpus: "1000" }))).toThrow(/maxVcpus/);
+  });
+
+  it("the detector defaults to the generic RF-DETR Small COCO weights; the football fine-tune is refused (ADR 0073)", () => {
+    const c = configFromContext(ctx());
+    expect([c.weightsKey, c.weightsSha256]).toEqual([
+      GENERIC_WEIGHTS.objectKey,
+      GENERIC_WEIGHTS.sha256,
+    ]);
+    expect(GENERIC_WEIGHTS).toMatchObject({
+      registerKey: "rfdetr-small-coco",
+      licence: "Apache-2.0",
+    });
+    expect(GENERIC_WEIGHTS.sha256).toMatch(/^[0-9a-f]{64}$/);
+    expect(GENERIC_WEIGHTS.sourceUrl).toMatch(
+      /^https:\/\/repo\.roboflow\.com\/rfdetr\/small_coco\//,
+    );
+    expect(JSON.stringify(DEFAULTS)).not.toContain("football");
+    expect(() =>
+      configFromContext(ctx({ weightsKey: FOOTBALL_V2_WEIGHTS_NOT_SHIPPED.objectKey })),
+    ).toThrow(/not shipped/);
+    expect(() =>
+      configFromContext(ctx({ weightsSha256: FOOTBALL_V2_WEIGHTS_NOT_SHIPPED.sha256 })),
+    ).toThrow(/not shipped/);
   });
 });
 

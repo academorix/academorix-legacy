@@ -1,6 +1,8 @@
 """The real pipeline (runner "rfdetr"): a local video in, ``VideoResultV1`` out, plus a run report.
 
-frames (ffmpeg pipe) -> detect (RF-DETR, per-class thresholds) + kit colour -> track (supervision
+frames (ffmpeg pipe) -> detect (RF-DETR with the register's weights, by default the generic COCO
+checkpoint: person -> player, sports ball -> ball; ``detectors/weights.py``, ADR 0073; per-class
+thresholds) + kit colour -> track (supervision
 ByteTrack) -> shirt numbers (PaddleOCR on the shirt area, about once a second per track) -> team
 (kit colour k-means over outfield players) -> pitch (the venue calibration's homography) -> events
 and stats (the sport's thresholds from the job spec) -> result.
@@ -48,6 +50,8 @@ class RunReport:
     """How the run went: speed, detections, tracking stability. Numbers only."""
 
     device: str = ""
+    # The detector weights' register key (``detectors/weights.py``), so a measurement names them.
+    weights: str = ""
     frames: int = 0
     analysis_fps: float = 0.0
     video_width: int = 0
@@ -71,6 +75,7 @@ class RunReport:
         frames = max(1, self.frames)
         return {
             "device": self.device,
+            "weights": self.weights,
             "frames": self.frames,
             "analysisFps": self.analysis_fps,
             "video": {"width": self.video_width, "height": self.video_height, "durationS": round(self.duration_s, 2)},
@@ -127,6 +132,7 @@ def run_real(spec, *, weights_path: Optional[str] = None, report: Optional[RunRe
 
     from .detectors.ocr import PaddleShirtReader, PrecomputedReader, number_crop
     from .detectors.rfdetr import RfDetrDetector
+    from .detectors.weights import configured_record
     from .schema import VideoResultV1
 
     rep = report or RunReport()
@@ -136,7 +142,9 @@ def run_real(spec, *, weights_path: Optional[str] = None, report: Optional[RunRe
     length = spec.pitch.length_m
     width = spec.pitch.width_m
     speeds = spec.speeds
-    detector = RfDetrDetector(weights_path=weights_path, thresholds=spec.class_thresholds)
+    # Only shipped weights produce a result (the football fine-tune is refused here, ADR 0073).
+    record = configured_record()
+    detector = RfDetrDetector(weights_path=weights_path, thresholds=spec.class_thresholds, record=record)
     reader = PaddleShirtReader()
     tracker = sv.ByteTrack(
         track_activation_threshold=0.25,
@@ -146,6 +154,7 @@ def run_real(spec, *, weights_path: Optional[str] = None, report: Optional[RunRe
         minimum_consecutive_frames=2,
     )
     rep.device = detector.device
+    rep.weights = record.key
     rep.analysis_fps = fps
     rep.duration_s = info.duration_s
 

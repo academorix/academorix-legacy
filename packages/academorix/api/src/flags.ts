@@ -1196,17 +1196,68 @@ export const CAPABILITY_FLAGS = {
   "ai.stories.captions": onInStagingOnly("Academorix AI: story captions", true),
   /** Video analysis (phase 5a, ADR 0041): recorded match upload → analysis → coach review. */
   "video.analysis": onInStagingOnly("Video: match analysis", true),
+  /*
+   * --- The video runners, one flag per kind of work (ADR 0073). Each kind is switched on its own,
+   * so turning match analysis real never makes a highlight, a skills clip or a trial day throw. All
+   * are "fake" in every environment and global only. "cloudrun" (the CPU Cloud Run job in
+   * me-central1, Doha) is refused by the video service at selection unless
+   * `video.privacy.assessmentSigned` is on (services/coaching/video-analysis/runner-choice.ts).
+   */
   /**
-   * Which video worker runs an analysis: "fake" (the local fake, the default everywhere) or
+   * Which video worker analyses a recorded match: "fake" (the local fake, the default everywhere),
    * "rfdetr" (the real RF-DETR + ByteTrack + PaddleOCR worker as a local subprocess: a developer
-   * machine with the venv and weights only, refused anywhere else; ADR 0042). Global.
+   * machine with the venv and weights only, refused anywhere else; ADR 0042), "batch" (the AWS
+   * Batch seam of ADR 0045, superseded by ADR 0073; refused without its stack) or "cloudrun"
+   * (ADR 0073; refused until the video privacy assessment is signed). Global.
    */
   "video.analysis.runner": {
-    label: "Video: analysis runner (fake | rfdetr)",
+    label: "Video: match analysis runner (fake | rfdetr | batch | cloudrun)",
     kind: "capability",
     type: "string",
     default: { development: "fake", staging: "fake", production: "fake" },
-    format: { kind: "enum", values: ["fake", "rfdetr", "batch"] },
+    format: { kind: "enum", values: ["fake", "rfdetr", "batch", "cloudrun"] },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * Which runner cuts highlight reels and clips (`video.highlights`): "fake" (placeholder bytes,
+   * the default everywhere) or "cloudrun" (ADR 0073; refused until the video privacy assessment
+   * is signed). Global.
+   */
+  "video.highlights.runner": {
+    label: "Video: highlights runner (fake | cloudrun)",
+    kind: "capability",
+    type: "string",
+    default: { development: "fake", staging: "fake", production: "fake" },
+    format: { kind: "enum", values: ["fake", "cloudrun"] },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * Which runner scores a skills challenge clip (`video.skillsChallenges`): "fake" (the domain's
+   * deterministic result, the default everywhere) or "cloudrun" (ADR 0073; refused until the video
+   * privacy assessment is signed). Global.
+   */
+  "video.skills.runner": {
+    label: "Video: skills runner (fake | cloudrun)",
+    kind: "capability",
+    type: "string",
+    default: { development: "fake", staging: "fake", production: "fake" },
+    format: { kind: "enum", values: ["fake", "cloudrun"] },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * Which runner analyses a trial day video and cuts its trialist clips (`video.trialDay`): "fake"
+   * (the default everywhere) or "cloudrun" (ADR 0073; refused until the video privacy assessment
+   * is signed). The local and batch runners never get a trial video. Global.
+   */
+  "video.trialDay.runner": {
+    label: "Video: trial day runner (fake | cloudrun)",
+    kind: "capability",
+    type: "string",
+    default: { development: "fake", staging: "fake", production: "fake" },
+    format: { kind: "enum", values: ["fake", "cloudrun"] },
     tenantOverridable: false,
     userOverridable: false,
   },

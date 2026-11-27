@@ -56,16 +56,38 @@ export interface WorkerStackConfig {
   weightsSha256: string;
 }
 
-/** The current football model (rfdetr-small-football-v2, ADR 0042 register). */
-export const FOOTBALL_WEIGHTS_SHA256 =
-  "884bb3517b995369f585d42f17f3512d70c164792810f64f39f5f7307a19c600";
+/**
+ * The detector's weights (ADR 0073, `docs/policies/third-party-models.md`): the GENERIC RF-DETR
+ * Small COCO checkpoint as published with `rfdetr` 1.12.1 (`rfdetr/assets/model_weights.py`,
+ * `RF_DETR_SMALL`), Apache-2.0, classes used `person` and `sports ball`. The worker maps the classes
+ * and refuses a file whose SHA-256 differs (`worker/detectors/weights.py` holds the same record).
+ * A later swap is this record plus an evaluation.
+ */
+export const GENERIC_WEIGHTS = {
+  registerKey: "rfdetr-small-coco",
+  objectKey: "models/rfdetr-small-coco/rf-detr-small.pth",
+  sourceUrl: "https://repo.roboflow.com/rfdetr/small_coco/checkpoint_best_regular.pth",
+  licence: "Apache-2.0",
+  sha256: "d81979a9213a2109345158ce9232668df4c1ae52e9b8db3f2ec0a8cbad959b33",
+} as const;
+
+/**
+ * NOT SHIPPED (ADR 0073): the football fine-tune `rfdetr-small-football-v2`, trained on frames that
+ * appear to come from a competition-use-only dataset. Kept as a documented record so nobody mistakes
+ * its key for an unknown file; never a default, its file stays on the owner's Mac only.
+ */
+export const FOOTBALL_V2_WEIGHTS_NOT_SHIPPED = {
+  registerKey: "rfdetr-small-football-v2",
+  objectKey: "models/rfdetr-small-football-v2/weights.pt",
+  sha256: "884bb3517b995369f585d42f17f3512d70c164792810f64f39f5f7307a19c600",
+} as const;
 
 export const DEFAULTS = {
   region: "me-central-1",
   instanceTypes: ["g6.xlarge", "g6.2xlarge", "g5.xlarge"],
   maxVcpus: 16,
-  weightsKey: "models/rfdetr-small-football-v2/weights.pt",
-  weightsSha256: FOOTBALL_WEIGHTS_SHA256,
+  weightsKey: GENERIC_WEIGHTS.objectKey,
+  weightsSha256: GENERIC_WEIGHTS.sha256,
 } as const;
 
 /** Names shared with the Encore service; changing one breaks the submit path. */
@@ -125,6 +147,11 @@ export function configFromContext(ctx: Ctx): WorkerStackConfig {
   if (!/^arn:aws:iam::\d{12}:role\/.+/.test(cfg.encoreServiceRoleArn))
     throw new Error("encoreServiceRoleArn must be an IAM role ARN");
   if (!/^[0-9a-f]{64}$/.test(cfg.weightsSha256)) throw new Error("weightsSha256 must be 64 hex");
+  if (
+    cfg.weightsKey === FOOTBALL_V2_WEIGHTS_NOT_SHIPPED.objectKey ||
+    cfg.weightsSha256 === FOOTBALL_V2_WEIGHTS_NOT_SHIPPED.sha256
+  )
+    throw new Error("the football fine-tune is not shipped (ADR 0073): use the generic weights");
   if (!Number.isInteger(cfg.maxVcpus) || cfg.maxVcpus < 4 || cfg.maxVcpus > 256)
     throw new Error("maxVcpus must be a whole number from 4 to 256");
   if (!cfg.instanceTypes.every((t) => /^(g4dn|g5|g6|g6e)\.[a-z0-9]+$/.test(t)))

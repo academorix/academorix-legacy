@@ -9,6 +9,9 @@ approved PlayerCard suggestions in development, and families see their own child
 Everything is behind `video.analysis` (on in staging, off in production until a real runner exists). `video.analysis.runner` is `"fake"`
 everywhere; `"rfdetr"` runs the real worker (RF-DETR + ByteTrack + PaddleOCR) as a subprocess on a
 developer machine only (refused on any cloud), until the owner signs the video DPIA and ADR 0042.
+Highlights, skills and trial days have their own runner flags (`video.highlights.runner`,
+`video.skills.runner`, `video.trialDay.runner`, `"fake"` everywhere; ADR 0073); `"cloudrun"` is
+refused on every kind until the video privacy assessment is signed.
 Venue calibration (`video.analysis.calibration`), player stats (`video.analysis.playerStats`) and
 Coach Studio moments (`video.studioMoment`) have their own flags, on in staging, off in production until a real runner exists. The assistant's
 "Ask about this match" reads the event list here behind `ai.video.ask`.

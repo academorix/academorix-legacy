@@ -243,6 +243,26 @@ def test_settings_need_https_and_every_value():
         batch.Settings.from_env({**env, "VIDEO_ENROL_TOKEN": ""})
     ok = batch.Settings.from_env({**env, "VIDEO_CALLBACK_URL": "https://api.test/cb"})
     assert ok.detector == "rf-detr" and ok.weights_sha256 == WEIGHTS_SHA
+    # The generic COCO weights unless another shipped record is named (ADR 0073).
+    assert ok.detector_weights == "rfdetr-small-coco"
+
+
+def test_settings_refuse_weights_that_are_not_shipped():
+    env = {
+        "VIDEO_JOB_ID": "vjb_1",
+        "VIDEO_TENANT_ID": "ten_1",
+        "VIDEO_CALLBACK_URL": "https://api.test/cb",
+        "VIDEO_ENROL_TOKEN": ENROL,
+        "WEIGHTS_BUCKET": "b",
+        "WEIGHTS_KEY": "k",
+        "WEIGHTS_SHA256": WEIGHTS_SHA,
+    }
+    named = batch.Settings.from_env({**env, "ACADEMORIX_DETECTOR_WEIGHTS": "rfdetr-small-coco"})
+    assert named.detector_weights == "rfdetr-small-coco"
+    with pytest.raises(SystemExit, match="not shipped"):
+        batch.Settings.from_env({**env, "ACADEMORIX_DETECTOR_WEIGHTS": "rfdetr-small-football-v2"})
+    with pytest.raises(SystemExit, match="not in the register"):
+        batch.Settings.from_env({**env, "ACADEMORIX_DETECTOR_WEIGHTS": "rfdetr-small-football-v1"})
 
 
 def test_sigterm_stops_the_analysis_and_deletes_the_work_dir(tmp_path):

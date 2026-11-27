@@ -323013,7 +323013,7 @@
     ],
     "name": "VideoSummaryWire"
    },
-   "source": "services/coaching/video-analysis/api.ts:667"
+   "source": "services/coaching/video-analysis/api.ts:669"
   },
   {
    "service": "video-analysis",
@@ -323937,7 +323937,7 @@
     ],
     "name": "VideoMatchWire"
    },
-   "source": "services/coaching/video-analysis/api.ts:482"
+   "source": "services/coaching/video-analysis/api.ts:484"
   },
   {
    "service": "video-analysis",
@@ -324066,7 +324066,7 @@
     ],
     "name": "VideoCalibrationWire"
    },
-   "source": "services/coaching/video-analysis/api.ts:707"
+   "source": "services/coaching/video-analysis/api.ts:709"
   },
   {
    "service": "video-analysis",
@@ -324255,7 +324255,7 @@
     ],
     "name": "VideoCalibrationWire"
    },
-   "source": "services/coaching/video-analysis/api.ts:723"
+   "source": "services/coaching/video-analysis/api.ts:725"
   },
   {
    "service": "video-analysis",
@@ -324443,7 +324443,7 @@
     ],
     "name": "VideoMatchWire"
    },
-   "source": "services/coaching/video-analysis/api.ts:342"
+   "source": "services/coaching/video-analysis/api.ts:344"
   },
   {
    "service": "video-analysis",
@@ -325317,7 +325317,7 @@
     ],
     "name": "VideoIdentityWire"
    },
-   "source": "services/coaching/video-analysis/api.ts:415"
+   "source": "services/coaching/video-analysis/api.ts:417"
   },
   {
    "service": "video-analysis",
@@ -325538,7 +325538,7 @@
     ],
     "name": "VideoIdentitiesWire"
    },
-   "source": "services/coaching/video-analysis/api.ts:394"
+   "source": "services/coaching/video-analysis/api.ts:396"
   },
   {
    "service": "video-analysis",
@@ -325954,7 +325954,7 @@
     ],
     "name": "VideoMatchWire"
    },
-   "source": "services/coaching/video-analysis/api.ts:270"
+   "source": "services/coaching/video-analysis/api.ts:271"
   },
   {
    "service": "video-analysis",
@@ -326304,7 +326304,7 @@
      "ok"
     ]
    },
-   "source": "services/coaching/video-analysis/api.ts:575"
+   "source": "services/coaching/video-analysis/api.ts:577"
   },
   {
    "service": "video-analysis",
@@ -326976,7 +326976,7 @@
     ],
     "name": "SkillAttemptWire"
    },
-   "source": "services/coaching/video-analysis/skills-api.ts:468"
+   "source": "services/coaching/video-analysis/skills-api.ts:469"
   },
   {
    "service": "video-analysis",
@@ -327257,7 +327257,7 @@
      "ok"
     ]
    },
-   "source": "services/coaching/video-analysis/skills-api.ts:517"
+   "source": "services/coaching/video-analysis/skills-api.ts:518"
   },
   {
    "service": "video-analysis",

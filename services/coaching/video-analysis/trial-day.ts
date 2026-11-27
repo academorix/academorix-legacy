@@ -22,7 +22,7 @@ import { ai, config, files, people } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { can } from "../../lib/authz";
 import { authAs } from "../../lib/synthetic-auth";
-import { runnerValue, NOT_FOUND } from "./access";
+import { runnerChoice, NOT_FOUND } from "./access";
 import { recordAudit, recordSystemAudit } from "./audit-publish";
 import { clipRunnerFor } from "./highlight-runner";
 import { getOrm } from "./orm";
@@ -415,12 +415,17 @@ export async function requestTrialUpload(
 
 /**
  * Every part is up: the raw video is stored (30 days) and analysed through the runner seam (the
- * local fake only). The runner is chosen first, so anything but the fake is refused before
- * anything changes.
+ * trial day's own flag, `video.trialDay.runner`: the local fake only until Cloud Run is wired and
+ * the video privacy assessment is signed). The runner is chosen first, so anything but the fake
+ * is refused before anything changes.
  */
 export async function trialUploaded(a: Caller, sessionId: string): Promise<TrialVideoSessionWire> {
   const { s } = await reviewedSession(a, sessionId);
-  const runner = runnerFor(await runnerValue(a));
+  const choice = await runnerChoice(a, "trialDay");
+  const runner = runnerFor(choice.value, {
+    assessmentSigned: choice.assessmentSigned,
+    kind: "trialDay",
+  });
   if (s.videoState === "stored" && s.status !== "awaiting_upload") return sessionWire(s);
   if (!s.fileId) throw APIError.failedPrecondition("Upload the video first");
   const done = await files.completeVideoUpload(
@@ -673,7 +678,11 @@ export async function assessTrialists(a: Caller, sessionId: string): Promise<Tri
     throw APIError.failedPrecondition(
       "The raw video is no longer kept (30 days after upload), so no clips can be cut",
     );
-  const runner = clipRunnerFor(await runnerValue(a));
+  const choice = await runnerChoice(a, "trialDay");
+  const runner = clipRunnerFor(choice.value, {
+    assessmentSigned: choice.assessmentSigned,
+    kind: "trialDay",
+  });
   const rows = await inTenant(a.tenantID, (em) => sessionRows(em, s.id));
   const live = new Set(
     rows.assessments

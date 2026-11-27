@@ -20,7 +20,7 @@ import {
   coachedFixture,
   consentedAthletes,
   familyAthletes,
-  runnerValue,
+  runnerChoice,
   NOT_FOUND,
   type CoachedFixture,
 } from "./access";
@@ -153,7 +153,8 @@ export async function cutReels(
   matchId: string,
   fixture: CoachedFixture,
 ): Promise<HighlightCutWire> {
-  const runner = clipRunnerFor(await runnerValue(a));
+  const choice = await runnerChoice(a, "highlights");
+  const runner = clipRunnerFor(choice.value, { assessmentSigned: choice.assessmentSigned });
   const prep = await inTenant(a.tenantID, async (em) => ({
     m: await em.findOneOrFail(VideoMatchRow, { id: matchId as never }),
     ids: await em.find(VideoTrackIdentityRow, { matchId: matchId as never }),

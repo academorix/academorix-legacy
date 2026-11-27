@@ -21,7 +21,7 @@ import {
   familyAthletes,
   playerStatsOn,
   requireVideoOn,
-  runnerValue,
+  runnerChoice,
   NOT_FOUND,
 } from "./access";
 import { allowanceFor } from "./allowance";
@@ -227,7 +227,8 @@ export const matchUploaded = api(
       const a = await caller();
       const { m, fixture } = await coachedMatch(a, req.id);
       // The runner first: anything but the local fake is refused before anything changes.
-      const runner = runnerFor(await runnerValue(a));
+      const choice = await runnerChoice(a, "match");
+      const runner = runnerFor(choice.value, { assessmentSigned: choice.assessmentSigned });
       return once(a, "matchUploaded", req.idempotencyKey, async () => {
         if (m.videoState === "stored" && m.status !== "awaiting_upload") return view(a, m.id);
         if (!m.fileId) throw APIError.failedPrecondition("Upload the video first");
@@ -273,7 +274,8 @@ export const retryMatchAnalysis = api(
     guard(async () => {
       const a = await caller();
       const { m, fixture } = await coachedMatch(a, req.id);
-      const runner = runnerFor(await runnerValue(a));
+      const choice = await runnerChoice(a, "match");
+      const runner = runnerFor(choice.value, { assessmentSigned: choice.assessmentSigned });
       return once(a, "retryMatchAnalysis", req.idempotencyKey, async () => {
         if (m.status !== "failed")
           throw APIError.failedPrecondition("Only a failed analysis can be tried again");

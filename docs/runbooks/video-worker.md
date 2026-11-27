@@ -200,17 +200,17 @@ days). No budget here: step 10.
 
 ## 9. Upload the model weights
 
-> **Gate (lead, 17 Nov 2026): do not upload any weights yet.** Version 1 and version 2 of the detector are measured on the
-> same clips first (`docs/plans/video-model-finding-2026-11-17.md`, section 6); v2 stays the default until then. Everything
-> before this step (1 to 8) and the staging smoke test with the fake runner can go on without weights. Where the
-> match video itself is stored is a separate bucket decision: `docs/runbooks/video-storage.md`.
+> **Gate (CTO, 27 Nov 2026, ADR 0073): do not upload any weights yet.** The detector is the generic RF-DETR Small COCO
+> checkpoint (`rfdetr-small-coco`); the football fine-tunes (v1, v2) are not shipped and are never uploaded. The weights go
+> to the models bucket in me-central1 (Doha) once the Cloud Run job exists; this AWS section is kept for history (ADR 0045
+> is superseded). Where the match video itself is stored is a separate bucket decision: `docs/runbooks/video-storage.md`.
 
 The image never contains weights. The worker downloads them at job start and refuses to run if
 their sha256 differs from the job definition's `WEIGHTS_SHA256`.
 
 ```bash
-shasum -a 256 ~/.cache/academorix/video-models/rfdetr-small-football-v2/weights.pt
-# must print 884bb3517b995369f585d42f17f3512d70c164792810f64f39f5f7307a19c600
+shasum -a 256 ~/.cache/academorix/video-models/rfdetr-small-coco/rf-detr-small.pth
+# must print d81979a9213a2109345158ce9232668df4c1ae52e9b8db3f2ec0a8cbad959b33
 ```
 
 Bucket name: AWS console → **CloudFormation** (me-central-1) → stack
@@ -219,8 +219,8 @@ Bucket name: AWS console → **CloudFormation** (me-central-1) → stack
 
 ```bash
 AWS_PROFILE=academorix-admin aws s3 cp \
-  ~/.cache/academorix/video-models/rfdetr-small-football-v2/weights.pt \
-  s3://<WeightsBucketName>/models/rfdetr-small-football-v2/weights.pt --region me-central-1
+  ~/.cache/academorix/video-models/rfdetr-small-coco/rf-detr-small.pth \
+  s3://<WeightsBucketName>/models/rfdetr-small-coco/rf-detr-small.pth --region me-central-1
 ```
 
 A new model later: upload under a new key, then deploy with `-c weightsKey=<key>

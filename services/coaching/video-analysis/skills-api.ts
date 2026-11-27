@@ -11,7 +11,7 @@ import { development, files } from "~encore/clients";
 import { tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
-import { NOT_FOUND, runnerValue } from "./access";
+import { NOT_FOUND, runnerChoice } from "./access";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { signedUploadStart } from "./upload-parts";
@@ -437,7 +437,8 @@ export const skillUploaded = api(
           a,
         );
       // The runner first: anything but the local fake is refused before anything changes.
-      const runner = skillRunnerFor(await runnerValue(a));
+      const choice = await runnerChoice(a, "skills");
+      const runner = skillRunnerFor(choice.value, { assessmentSigned: choice.assessmentSigned });
       return once(a, "skillUploaded", req.idempotencyKey, async () => {
         if (x.status !== "awaiting_upload") return view();
         if (!x.fileId) throw APIError.failedPrecondition("Upload the clip first");

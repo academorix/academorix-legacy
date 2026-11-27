@@ -20,7 +20,11 @@ import {
 import { onConsentChanged, runRetention } from "./internal";
 import { getOrm } from "./orm";
 import { BATCH_UNAVAILABLE } from "./batch-config";
+import { runnerChoice } from "./access";
+import { LocalFakeClipRunner, clipRunnerFor } from "./highlight-runner";
 import { LocalFakeRunner, runnerFor } from "./runner";
+import { CLOUDRUN_NEEDS_ASSESSMENT, CLOUDRUN_UNAVAILABLE } from "./runner-choice";
+import { LocalFakeSkillRunner, skillRunnerFor } from "./skills-runner";
 import { setAi, setTenantFlag, videoWorld, type VideoWorld } from "./test-world";
 
 /*
@@ -30,7 +34,9 @@ import { setAi, setTenantFlag, videoWorld, type VideoWorld } from "./test-world"
  * allowance.test.ts and batch.test.ts); athletes without video consent stay unidentified
  * and get no numbers; numbers reach development only after approval and above the confidence
  * threshold; families see their own child only; a withdrawal unlinks and deletes; raw video is
- * purged after 30 days; "batch" without its GPU stack, and any unknown runner, is refused.
+ * purged after 30 days; "batch" without its GPU stack, and any unknown runner, is refused; each
+ * kind of work has its own runner flag and "cloudrun" is refused until the video privacy
+ * assessment is signed (ADR 0073).
  */
 
 const code = async (p: Promise<unknown>) => {
@@ -45,6 +51,8 @@ const code = async (p: Promise<unknown>) => {
 let w: VideoWorld;
 let matchId = "";
 const as = () => ({ authData: w.coach });
+/** The coach as the service sees a caller (its academy set). */
+const coachCaller = () => ({ ...w.coach, tenantID: w.tenantId });
 
 const rows = async () =>
   withTenant(await getOrm(), { tenantID: w.tenantId }, async (em) => ({
@@ -390,6 +398,84 @@ describe("the runner seam", () => {
     // No batch runtime under `encore test` (no callback secret, no GPU stack for "test").
     expect(() => runnerFor("batch")).toThrow(BATCH_UNAVAILABLE);
     expect(() => runnerFor("gpu-cloud")).toThrow(/not a runner/);
+  });
+
+  it("cloudrun is refused by every selector without a signed video privacy assessment (ADR 0073)", () => {
+    expect(() => runnerFor("cloudrun")).toThrow(CLOUDRUN_NEEDS_ASSESSMENT);
+    expect(() => runnerFor("cloudrun", { kind: "trialDay" })).toThrow(CLOUDRUN_NEEDS_ASSESSMENT);
+    expect(() => clipRunnerFor("cloudrun")).toThrow(CLOUDRUN_NEEDS_ASSESSMENT);
+    expect(() => clipRunnerFor("cloudrun", { kind: "trialDay" })).toThrow(
+      CLOUDRUN_NEEDS_ASSESSMENT,
+    );
+    expect(() => skillRunnerFor("cloudrun")).toThrow(CLOUDRUN_NEEDS_ASSESSMENT);
+    // Signed, but no Cloud Run job wired in this environment: still refused, with its own reason.
+    const signed = { assessmentSigned: true };
+    expect(() => runnerFor("cloudrun", signed)).toThrow(CLOUDRUN_UNAVAILABLE);
+    expect(() => clipRunnerFor("cloudrun", signed)).toThrow(CLOUDRUN_UNAVAILABLE);
+    expect(() => skillRunnerFor("cloudrun", signed)).toThrow(CLOUDRUN_UNAVAILABLE);
+    // The fake is unaffected by the privacy switch either way.
+    expect(runnerFor("fake", signed)).toBeInstanceOf(LocalFakeRunner);
+    expect(clipRunnerFor("fake")).toBeInstanceOf(LocalFakeClipRunner);
+    expect(skillRunnerFor("fake")).toBeInstanceOf(LocalFakeSkillRunner);
+  });
+
+  it("a trial day takes only fake or cloudrun: the local and batch runners are refused up front", () => {
+    expect(runnerFor("fake", { kind: "trialDay" })).toBeInstanceOf(LocalFakeRunner);
+    expect(() => runnerFor("rfdetr", { kind: "trialDay", allowed: true })).toThrow(
+      /not a trial day runner/,
+    );
+    expect(() => runnerFor("batch", { kind: "trialDay" })).toThrow(/not a trial day runner/);
+  });
+
+  it("each kind reads its own flag, and cloudrun stays refused until the server reads the assessment as signed", async () => {
+    const setGlobal = (key: string, value: string | boolean | null) =>
+      config.setFlagOverride(
+        { idempotencyKey: idem(), layer: "global", key, value, reason: "test" },
+        { authData: w.operator },
+      );
+    for (const kind of ["match", "highlights", "skills", "trialDay"] as const)
+      expect(await runnerChoice(coachCaller(), kind)).toEqual({
+        kind,
+        value: "fake",
+        assessmentSigned: false,
+      });
+    await setGlobal("video.analysis.runner", "cloudrun");
+    try {
+      // Only the match kind moved; the others stay on their own (fake) flags.
+      expect(await runnerChoice(coachCaller(), "match")).toEqual({
+        kind: "match",
+        value: "cloudrun",
+        assessmentSigned: false,
+      });
+      for (const kind of ["highlights", "skills", "trialDay"] as const)
+        expect((await runnerChoice(coachCaller(), kind)).value).toBe("fake");
+
+      const m = await video_analysis.createVideoMatch(
+        { idempotencyKey: idem(), fixtureId: w.fixture2Id },
+        as(),
+      );
+      await upload(m.id);
+      const before = (await rows()).jobs.length;
+      await expect(
+        video_analysis.matchUploaded({ idempotencyKey: idem(), id: m.id }, as()),
+      ).rejects.toThrow(CLOUDRUN_NEEDS_ASSESSMENT);
+
+      await setGlobal("video.privacy.assessmentSigned", true);
+      try {
+        expect((await runnerChoice(coachCaller(), "match")).assessmentSigned).toBe(true);
+        // Signed, but no Cloud Run job in the test environment: refused all the same.
+        await expect(
+          video_analysis.matchUploaded({ idempotencyKey: idem(), id: m.id }, as()),
+        ).rejects.toThrow(CLOUDRUN_UNAVAILABLE);
+      } finally {
+        await setGlobal("video.privacy.assessmentSigned", null);
+      }
+      expect((await rows()).jobs.length).toBe(before);
+      expect((await video_analysis.videoMatch({ id: m.id }, as())).status).toBe("awaiting_upload");
+      await video_analysis.deleteVideoMatch({ idempotencyKey: idem(), id: m.id }, as());
+    } finally {
+      await setGlobal("video.analysis.runner", null);
+    }
   });
 
   it("with the runner flag set to anything but fake, an upload starts no job", async () => {

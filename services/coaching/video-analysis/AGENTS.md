@@ -9,6 +9,12 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
   anything else is refused before a job is created. Switching to `"batch"` is an operator step
   (`docs/runbooks/video-worker.md`), after the owner signs the video DPIA and the detector licence
   (ADR 0042).
+- **One runner flag per kind of work** (ADR 0073, `runner-choice.ts`): `video.analysis.runner` (matches),
+  `video.highlights.runner` (reels and clips), `video.skills.runner` (skills clips), `video.trialDay.runner`
+  (trial day analysis and clips); all global, `"fake"` everywhere. `"cloudrun"` (the CPU Cloud Run job in
+  me-central1) is refused at selection unless the server reads `video.privacy.assessmentSigned` as on from
+  the store (`access.ts` `runnerChoice`), and refused while no Cloud Run job is wired. A trial day never
+  takes `"rfdetr"` or `"batch"`.
 - **No outside provider.** `runner.ts`: `LocalFakeRunner` (the shared fixture result, the default
   everywhere); `LocalWorkerRunner` ("rfdetr") runs `workers/video-analysis` as a subprocess of
   `~/.cache/academorix/video-venv` with the weights under `~/.cache/academorix/video-models/` — local
@@ -147,9 +153,10 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
 ## Skills challenges (AI scope wave 2, `skills-*.ts`)
 
 - **Behind its own flag**, `video.skillsChallenges` (tenant, on in staging, off in production until a real runner exists): off → every skills
-  endpoint is `not_found` and nothing is scored. The runner is the same global
-  `video.analysis.runner`: only `"fake"` runs (`skills-runner.ts`; `BatchSkillRunner` refuses
-  until the video DPIA section 16 is signed).
+  endpoint is `not_found` and nothing is scored. The runner is its own global
+  `video.skills.runner`: only `"fake"` runs (`skills-runner.ts`; `"cloudrun"` is refused until the
+  video privacy assessment is signed; `BatchSkillRunner` refuses until the video DPIA section 16 is
+  signed).
 - **Who.** The team, the coach check (`development.tests.record` on the team) and the caller's own
   athletes (children; themself when 18 or over) come from `development.skillsTeam` as the caller.
   A coach sets / closes challenges (kinds from `skillChallengesFor(sport)`) and checks uncertain

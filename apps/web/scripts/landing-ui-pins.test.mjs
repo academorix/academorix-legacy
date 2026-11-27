@@ -8,7 +8,7 @@
  *     render it, that reduced motion renders none, that the end of the fill advances, that its stylesheet is
  *     imported and its rule exists;
  *   - `--focus: var(--ink)` in the dark add-on lime scope (56, 57);
- *   - the header's lit state and focus ring (51, 52, 60, 61), the theme switch (54, 55);
+ *   - the header's lit state and focus ring (51, 52, 60, 61), the theme switch (54, 55), button corners (58);
  *   - the share buttons' 44 floor (K7) and the tray's own rounding (32, 62);
  *   - the picker sheets close on the chosen row (24, 40), the estimator applies a typed count (16);
  *   - the three guard tests are wired into `test` (19, 38) and the audit names its residual risk (20, 21).
@@ -300,6 +300,12 @@ describe("focus and lit states", () => {
     assert.match(pressed, /background-color:/);
     // The theme switch is a library Segment, not a hand-made control.
     assert.match(read("components/land/shell/theme-switch.tsx"), /Segment/);
+  });
+
+  it("a hand-built button has the library Button's corner, not the 6 px card corner (58)", () => {
+    const clear = block(css("states-forms.css"), ".fs-clear {");
+    assert.match(clear, /border-radius:\s*var\(--radius\);/);
+    assert.doesNotMatch(clear, /border-radius:\s*(var\(--radius-lg\)|6px)/);
   });
 });
 

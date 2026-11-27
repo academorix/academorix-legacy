@@ -2,7 +2,6 @@ import type { AiPermissionGroup, AiPermissionRow, AiPermissionsView } from "@aca
 import { useAiPermissions, useSetAiPermissions } from "@academorix/api/react";
 import type { AiPermissionId, AiPermissionPreset } from "@academorix/domain";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
-import { Switch } from "heroui-native";
 import { Lock } from "lucide-react-native";
 import { useState } from "react";
 import { RefreshControl, ScrollView, Text, View } from "react-native";
@@ -17,6 +16,7 @@ import { useI18n } from "@/lib/i18n";
 import { verticalScrollProps } from "@/lib/scroll";
 import { useToast } from "@/lib/toast";
 import { FormField } from "@/components/ui/form-field";
+import { SwitchRow } from "@/components/ui/switch-row";
 
 /*
  * AI permissions on mobile (plan ai-full-scope §14; Permissions artboard): what Academorix AI may
@@ -195,23 +195,23 @@ function Row({
     .filter((x): x is string => !!x)
     .join(" · ");
   return (
-    <View className="min-h-11 flex-row items-center justify-between gap-3">
-      <View className="flex-1">
-        <Text className="font-body-medium text-sm text-foreground">{label}</Text>
-        {notes ? <Text className="font-body text-xs text-muted">{notes}</Text> : null}
-        <View className="mt-0.5 flex-row items-center gap-1">
-          {locked ? <Lock size={12} className="text-muted" /> : null}
-          <Text className="font-body text-xs text-muted">{state}</Text>
-        </View>
+    <SwitchRow
+      variant="plain"
+      className="min-h-11"
+      title={label}
+      titleClassName="font-body-medium text-sm text-foreground"
+      description={notes || undefined}
+      selected={locked ? false : custom ? row.chosen : row.allowed}
+      disabled={!custom || locked}
+      onSelectedChange={onToggle}
+      accessibilityLabel={label}
+      accessibilityHint={notes || undefined}
+      switchTestID={`ai-permission-${row.id}`}
+    >
+      <View className="mt-0.5 flex-row items-center gap-1">
+        {locked ? <Lock size={12} className="text-muted" /> : null}
+        <Text className="font-body text-xs text-muted">{state}</Text>
       </View>
-      <Switch
-        isSelected={locked ? false : custom ? row.chosen : row.allowed}
-        isDisabled={!custom || locked}
-        onSelectedChange={onToggle}
-        accessibilityLabel={label}
-        accessibilityHint={notes || undefined}
-        testID={`ai-permission-${row.id}`}
-      />
-    </View>
+    </SwitchRow>
   );
 }

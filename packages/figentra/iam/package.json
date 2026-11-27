@@ -1,9 +1,9 @@
 {
-  "name": "@academorix/iam",
+  "name": "@academorix/iam-core",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Authorization for Academorix: a typed permission catalog (definePermissions), role bundles (defineRole), grants on scope paths with conditions and expiry, resolvePermissions, a Zanzibar-shaped check(subject, relation, object) with an explain mode, and adapters for Refine access control and React (web + native).",
+  "description": "The authorization factory: a typed permission catalog (definePermissions), role bundles (defineRole), grants on scope paths with conditions and expiry, a Zanzibar-shaped check(subject, relation, object) with an explain mode, and adapters for Refine access control and React (web + native). Product-free: each product binds its own catalog.",
   "main": "./dist/index.mjs",
   "types": "./dist/index.d.mts",
   "exports": {
@@ -31,9 +31,6 @@
     "check:rtl": "node ../../../ci/scripts/check-rtl.mjs src",
     "format": "oxfmt -c ../../../.oxfmtrc.jsonc .",
     "format:check": "oxfmt -c ../../../.oxfmtrc.jsonc --check ."
-  },
-  "dependencies": {
-    "@academorix/domain": "workspace:^"
   },
   "peerDependencies": {
     "react": "catalog:"

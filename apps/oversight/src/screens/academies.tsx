@@ -17,7 +17,8 @@ import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 
 import { AcademiesSwitch } from "@/components/academies-switch";
-import { AcademyAddSheet } from "@/components/academy-add-sheet";
+import { ApprovalStateChip } from "@/components/approval-kit";
+import { StartRegistrationSheet } from "@/components/start-registration-sheet";
 import { BulkBar } from "@/components/bulk-bar";
 import { GateChip, Ltr } from "@/components/case-kit";
 import { EntityLink } from "@/components/entity-link";
@@ -39,11 +40,11 @@ import {
   OrgTile,
   LicenceChip,
   QueryState,
-  ToneChip,
   usePrivacyText,
   useFindingsText,
   useLicenceLine,
 } from "@/components/kit";
+import { StatusChip } from "@/components/kit-console/status-chip";
 import { SPORTS, useOffices } from "@/components/map-filters";
 import { PlanInspectionSheet } from "@/components/plan-inspection-sheet";
 import { RECORD_LISTS, useDrawers, useRouteSheet } from "@/lib/drawer";
@@ -173,6 +174,11 @@ function useColumns(): ResourceColumn<RegisterRow>[] {
               {row.place ? `${text(row.place)} · ` : ""}
               {names.office(row.officeId)}
             </span>
+            {row.approvalPending ? (
+              <span className="mt-1 block">
+                <ApprovalStateChip state="pending" />
+              </span>
+            ) : null}
           </span>
         </span>
       ),
@@ -227,14 +233,14 @@ function useColumns(): ResourceColumn<RegisterRow>[] {
           <BandChip band={row.band} score={row.score} />
           {row.gateFailed ? <GateChip failed /> : null}
           {row.selfDeclared ? (
-            <ToneChip
+            <StatusChip
               icon={CircleInfo}
               label={t("oversight.register.selfDeclared", { count: row.selfDeclaredItems ?? 0 })}
               tone="default"
             />
           ) : null}
           {row.figuresFrom ? (
-            <ToneChip
+            <StatusChip
               icon={Clock}
               label={t("oversight.register.from", { date: date(row.figuresFrom) })}
               tone="warning"
@@ -330,7 +336,7 @@ export function AcademiesScreen({ session }: { session: OversightSession }) {
   // The sheet is in the address, opened from a row's menu.
   const routeSheet = useRouteSheet();
   const planning = routeSheet.sheet?.name === "plan-inspection" ? routeSheet.sheet : null;
-  const adding = routeSheet.sheet?.name === "add-academy";
+  const adding = routeSheet.sheet?.name === "start-registration";
   const offices = useOffices(session);
   // A link may arrive with an area as its scope: it shows as a chip and can be removed.
   const scopeIsArea = Boolean(filters.scope && !offices.some((o) => o.id === filters.scope));
@@ -493,14 +499,32 @@ export function AcademiesScreen({ session }: { session: OversightSession }) {
             </Button>
             <ExportMenu
               build={exportRegister}
-              fileName="academies-register"
+              filters={{
+                ...(query.q ? { q: query.q } : {}),
+                ...(query.scope ? { scope: query.scope } : {}),
+                ...(query.sport ? { sport: query.sport } : {}),
+                ...(query.band ? { band: query.band } : {}),
+                ...(query.licenceStatus ? { licenceStatus: query.licenceStatus } : {}),
+                ...(query.reportsThrough ? { reportsThrough: query.reportsThrough } : {}),
+              }}
               session={session}
               surface="register"
             />
+            <Button
+              size="sm"
+              variant="secondary"
+              onPress={() => void navigate("/academies/applications")}
+            >
+              {t("oversight.applications.action")}
+            </Button>
             {summary.data?.canAdd ? (
-              <Button size="sm" variant="primary" onPress={() => routeSheet.open("add-academy")}>
+              <Button
+                size="sm"
+                variant="primary"
+                onPress={() => routeSheet.open("start-registration")}
+              >
                 <Plus aria-hidden className="size-4" />
-                {t("oversight.addAcademy.action")}
+                {t("oversight.registration.action")}
               </Button>
             ) : null}
             <AcademiesSwitch current="register" session={session} />
@@ -645,7 +669,9 @@ export function AcademiesScreen({ session }: { session: OversightSession }) {
           }
         />
       ) : null}
-      {adding && summary.data?.canAdd ? <AcademyAddSheet onClose={routeSheet.close} /> : null}
+      {adding && summary.data?.canAdd ? (
+        <StartRegistrationSheet onClose={routeSheet.close} />
+      ) : null}
     </PageShell>
   );
 }

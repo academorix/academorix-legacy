@@ -12,7 +12,7 @@ import { useParams } from "react-router";
 import { notify } from "@/components/platform/notify";
 import { useT } from "@/lib/i18n";
 
-import { coachesOf, teamDraft, withCoach } from "../bulk/coach-assignment";
+import { coachesOf, teamDraft, withCoach } from "../bulk";
 import { useRouteRecordMove } from "../drawer";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { LEVEL_KEY } from "../labels";

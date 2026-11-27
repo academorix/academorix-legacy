@@ -57,3 +57,31 @@ test("memory refuses before the binding is asked", async () => {
   assert.equal((await limitBoth("ip:f", IP_RULE, yes, T0)).ok, false);
   assert.equal(asked, IP_RULE.limit);
 });
+
+test("the Oversight briefing endpoint exists, shares the one handler, and validates its own fields", async () => {
+  const { readFileSync } = await import("node:fs");
+  const route = readFileSync(
+    new URL("../app/api/forms/oversight/route.ts", import.meta.url),
+    "utf8",
+  );
+  assert.match(route, /formHandler\("oversight"\)/);
+  const { FORM_SCHEMAS } = await import("../lib/forms/schemas.ts");
+  const ok = {
+    name: "Huda Al Mansoori",
+    email: "huda@authority.example",
+    organization: "Sports Authority",
+    role: "licensing",
+    scope: "federation",
+    consent: true,
+  };
+  assert.equal(FORM_SCHEMAS.oversight.safeParse(ok).success, true);
+  for (const bad of [
+    { ...ok, consent: false },
+    { ...ok, role: "owner" },
+    { ...ok, scope: "everything" },
+    { ...ok, organization: "A" },
+    { ...ok, email: "not-an-email" },
+    { ...ok, message: "x".repeat(2001) },
+  ])
+    assert.equal(FORM_SCHEMAS.oversight.safeParse(bad).success, false);
+});

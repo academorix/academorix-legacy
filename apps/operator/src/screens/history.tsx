@@ -1,4 +1,5 @@
 import type { OperatorChange } from "@academorix/api";
+import { TagChip } from "@/components/tag-chip";
 import { ListScreen } from "@/components/list-screen";
 import { OpsGrid } from "@/components/ops-grid";
 import {
@@ -7,7 +8,6 @@ import {
   useSupportSession,
 } from "@academorix/api/react";
 import { type DataGridColumn } from "@heroui-pro/react/data-grid";
-import { Chip } from "@heroui/react";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 
@@ -28,6 +28,77 @@ import { Choice, SearchBox } from "@/ui";
 
 /** The "no filter" choice of a picker (an id no academy or account can have). */
 const ANY = "any";
+
+type I18n = ReturnType<typeof useI18n>;
+
+/** The history grid's columns. A module-level function, not a component's local: its cells are not components defined during render. */
+function historyColumns({
+  t,
+  format,
+}: Pick<I18n, "t" | "format">): DataGridColumn<OperatorChange>[] {
+  const value = (json: string | null) => {
+    const v = readValue(json);
+    return v.kind === "none" ? (
+      <span className="text-muted">{t("ops.history.none")}</span>
+    ) : v.kind === "text" ? (
+      <span className="break-all" dir="ltr">
+        {v.text}
+      </span>
+    ) : (
+      t(v.kind === "on" ? "ops.flags.on" : "ops.flags.off")
+    );
+  };
+
+  return [
+    {
+      id: "at",
+      header: t("ops.trail.col.at"),
+      isRowHeader: true,
+      cell: (e) => format.dateTime(e.at),
+    },
+    { id: "actor", header: t("ops.history.col.actor"), cell: (e) => e.actorName || "—" },
+    {
+      id: "what",
+      header: t("ops.history.col.what"),
+      cell: (e) => (
+        <div className="space-y-1">
+          {e.action ? (
+            <code className="block text-xs" dir="ltr">
+              {e.action}
+            </code>
+          ) : null}
+          {e.key ? (
+            <code className="block text-xs text-muted" dir="ltr">
+              {e.key}
+            </code>
+          ) : null}
+          {e.layer === "user" && e.subjectUserId ? (
+            <TagChip dir="ltr">{e.subjectUserId}</TagChip>
+          ) : null}
+        </div>
+      ),
+    },
+    {
+      id: "academy",
+      header: t("ops.tenants.col.name"),
+      cell: (e) =>
+        e.tenantId ? (
+          <Link className="text-link hover:underline" to={`/tenants/${e.tenantId}`}>
+            {e.tenantName ?? e.tenantId}
+          </Link>
+        ) : (
+          t("ops.trail.platform")
+        ),
+    },
+    { id: "before", header: t("ops.history.col.before"), cell: (e) => value(e.before) },
+    { id: "after", header: t("ops.history.col.after"), cell: (e) => value(e.after) },
+    {
+      id: "reason",
+      header: t("ops.support.col.reason"),
+      cell: (e) => <span dir="auto">{e.reason || "—"}</span>,
+    },
+  ];
+}
 
 /*
  * Change history: what was changed, by whom, why and when. One record at a time — flag overrides
@@ -73,70 +144,7 @@ export function HistoryScreen() {
       : list;
   }, [entries, filters.actorId]);
 
-  const value = (json: string | null) => {
-    const v = readValue(json);
-    return v.kind === "none" ? (
-      <span className="text-muted">{t("ops.history.none")}</span>
-    ) : v.kind === "text" ? (
-      <span className="break-all" dir="ltr">
-        {v.text}
-      </span>
-    ) : (
-      t(v.kind === "on" ? "ops.flags.on" : "ops.flags.off")
-    );
-  };
-
-  const columns: DataGridColumn<OperatorChange>[] = [
-    {
-      id: "at",
-      header: t("ops.trail.col.at"),
-      isRowHeader: true,
-      cell: (e) => format.dateTime(e.at),
-    },
-    { id: "actor", header: t("ops.history.col.actor"), cell: (e) => e.actorName || "—" },
-    {
-      id: "what",
-      header: t("ops.history.col.what"),
-      cell: (e) => (
-        <div className="space-y-1">
-          {e.action ? (
-            <code className="block text-xs" dir="ltr">
-              {e.action}
-            </code>
-          ) : null}
-          {e.key ? (
-            <code className="block text-xs text-muted" dir="ltr">
-              {e.key}
-            </code>
-          ) : null}
-          {e.layer === "user" && e.subjectUserId ? (
-            <Chip size="sm" variant="soft">
-              <span dir="ltr">{e.subjectUserId}</span>
-            </Chip>
-          ) : null}
-        </div>
-      ),
-    },
-    {
-      id: "academy",
-      header: t("ops.tenants.col.name"),
-      cell: (e) =>
-        e.tenantId ? (
-          <Link className="text-link hover:underline" to={`/tenants/${e.tenantId}`}>
-            {e.tenantName ?? e.tenantId}
-          </Link>
-        ) : (
-          t("ops.trail.platform")
-        ),
-    },
-    { id: "before", header: t("ops.history.col.before"), cell: (e) => value(e.before) },
-    { id: "after", header: t("ops.history.col.after"), cell: (e) => value(e.after) },
-    {
-      id: "reason",
-      header: t("ops.support.col.reason"),
-      cell: (e) => <span dir="auto">{e.reason || "—"}</span>,
-    },
-  ];
+  const columns = historyColumns({ t, format });
 
   return (
     <ListScreen

@@ -9,6 +9,7 @@ import { isApiError } from "@academorix/oversight-api";
 import {
   useAddAuditNote,
   useAuditWorkspace,
+  useIntentKey,
   useShareAuditPapers,
 } from "@academorix/oversight-api/react";
 import { CircleCheck, CircleDashed, CircleQuestion, Lock, Plus } from "@gravity-ui/icons";
@@ -17,12 +18,14 @@ import { useState } from "react";
 
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { ChoiceCards, CountedText } from "@/components/fields";
-import { PersonLine, QueryState, ToneChip } from "@/components/kit";
+import { PersonLine, QueryState } from "@/components/kit";
+import { StatusChip } from "@/components/kit-console/status-chip";
 import { EmptyState } from "@/components/kit-console/empty-state";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
 import { Notice } from "@/components/notice";
 import { OverlayCancel, OverlaySheet } from "@/components/overlay";
 import { ActionLink } from "@/components/pressable";
+import { RateLimitNotice, useRetryAfter } from "@/components/retry-after";
 import { useAdminText } from "@/components/settings/audit-text";
 import { Block, Field, StateChip, useFail } from "@/components/settings/parts";
 import { useFmt } from "@/lib/format";
@@ -55,11 +58,11 @@ function ResultChip({ result }: { result: AuditCheckResult }) {
   const { t } = useI18n();
   const label = t(`oversight.auditor.result.${result}`);
   return result === "matches" ? (
-    <ToneChip icon={CircleCheck} label={label} tone="success" />
+    <StatusChip icon={CircleCheck} label={label} tone="success" />
   ) : result === "question" ? (
-    <ToneChip icon={CircleQuestion} label={label} tone="warning" />
+    <StatusChip icon={CircleQuestion} label={label} tone="warning" />
   ) : (
-    <ToneChip icon={CircleDashed} label={label} tone="default" />
+    <StatusChip icon={CircleDashed} label={label} tone="default" />
   );
 }
 
@@ -67,6 +70,10 @@ function NoteSheet({ onClose }: { onClose: () => void }) {
   const { t } = useI18n();
   const { n } = useFmt();
   const add = useAddAuditNote();
+  const wait = useRetryAfter(add.error);
+  // One intent per open sheet: a retry after a lost answer replays the first attempt, so a note is
+  // written once.
+  const intent = useIntentKey();
   const fail = useFail("oversight.settings.error.");
   const [text, setText] = useState("");
   const [result, setResult] = useState<"question" | "done">("question");
@@ -78,6 +85,7 @@ function NoteSheet({ onClose }: { onClose: () => void }) {
     add.mutate(
       { text, result },
       {
+        intentKey: intent,
         onSuccess: () => {
           notify.success(t("oversight.auditor.note.done"));
           onClose();
@@ -97,7 +105,13 @@ function NoteSheet({ onClose }: { onClose: () => void }) {
       footer={
         <>
           <OverlayCancel>{t("oversight.overlay.cancel")}</OverlayCancel>
-          <Button isPending={add.isPending} size="sm" variant="primary" onPress={save}>
+          <Button
+            isDisabled={wait.waiting}
+            isPending={add.isPending}
+            size="sm"
+            variant="primary"
+            onPress={save}
+          >
             {t("oversight.auditor.note.save")}
           </Button>
         </>
@@ -106,6 +120,7 @@ function NoteSheet({ onClose }: { onClose: () => void }) {
       title={t("oversight.auditor.note.title")}
       onClose={onClose}
     >
+      <RateLimitNotice error={add.error} />
       <CountedText
         isRequired
         counter={t("oversight.access.delegate.reasonCounter", {
@@ -148,6 +163,8 @@ function Papers({ workspace, grantedBy }: { workspace: AuditWorkspace; grantedBy
   const { day, time } = useFmt();
   const words = useAdminText("oversight.audit.text.");
   const share = useShareAuditPapers();
+  const wait = useRetryAfter(share.error);
+  const shareKey = useIntentKey();
   const fail = useFail("oversight.settings.error.");
   const unshared = workspace.papers.some((p) => !p.shared);
   const title = (p: AuditPaper) => ("text" in p.title ? p.title.text : words(p.title));
@@ -155,7 +172,7 @@ function Papers({ workspace, grantedBy }: { workspace: AuditWorkspace; grantedBy
     <Block
       aside={
         <Button
-          isDisabled={!unshared}
+          isDisabled={!unshared || wait.waiting}
           isPending={share.isPending}
           size="sm"
           variant="secondary"
@@ -163,6 +180,7 @@ function Papers({ workspace, grantedBy }: { workspace: AuditWorkspace; grantedBy
             share.mutate(
               {},
               {
+                intentKey: shareKey,
                 onSuccess: () => notify.success(t("oversight.auditor.papers.shared")),
                 onError: fail,
               },
@@ -174,6 +192,7 @@ function Papers({ workspace, grantedBy }: { workspace: AuditWorkspace; grantedBy
       }
       title={t("oversight.auditor.papers.title")}
     >
+      <RateLimitNotice error={share.error} />
       {workspace.papers.length === 0 ? (
         <EmptyState
           className="py-6"
@@ -205,6 +224,10 @@ function Papers({ workspace, grantedBy }: { workspace: AuditWorkspace; grantedBy
   );
 }
 
+type SampleRow = AuditWorkspace["sample"]["rows"][number];
+const caseOf = (r: SampleRow) => <Code>{r.caseId}</Code>;
+const resultOf = (r: SampleRow) => <ResultChip result={r.result} />;
+
 function Body({ workspace, session }: { workspace: AuditWorkspace; session: OversightSession }) {
   const { t, text } = useI18n();
   const { n, date, time } = useFmt();
@@ -214,11 +237,11 @@ function Body({ workspace, session }: { workspace: AuditWorkspace; session: Over
   const left = access.days - access.day;
   const area = (a: AuditReadArea) => t(`oversight.auditor.area.${a}`);
   const sample = workspace.sample;
-  const columns: SummaryColumn<AuditWorkspace["sample"]["rows"][number]>[] = [
+  const columns: SummaryColumn<SampleRow>[] = [
     {
       id: "case",
       header: t("oversight.auditor.sample.case"),
-      cell: (r) => <Code>{r.caseId}</Code>,
+      cell: caseOf,
     },
     {
       id: "academy",
@@ -229,7 +252,7 @@ function Body({ workspace, session }: { workspace: AuditWorkspace; session: Over
     {
       id: "result",
       header: t("oversight.auditor.sample.result"),
-      cell: (r) => <ResultChip result={r.result} />,
+      cell: resultOf,
     },
   ];
   return (

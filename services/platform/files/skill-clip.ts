@@ -9,11 +9,17 @@ import { guard, coded } from "../../lib/errors";
 import { assertStorageRoom } from "../../lib/plan-limits";
 import { fileWire, type StoredFileWire } from "./api";
 import { FileRow } from "./entities";
-import { attemptCleanup, type CleanupKey } from "./object-cleanup";
 import { getOrm } from "./orm";
 import { SKILL_CLIP_PURPOSE } from "./skill-clip-purpose";
-import { recordVideoParts, removePending } from "./video-upload";
-import { FAKE_PART_BYTES, videoStorage, type VideoUploadPart } from "./video-storage";
+import {
+  completeStoredUpload,
+  dropVideoRows,
+  insertPendingUpload,
+  removePending,
+  objectRef,
+  removeVideoObjects,
+} from "./video-upload";
+import { videoStorage, type VideoUploadPart } from "./video-storage";
 
 /*
  * The `skill_clip` file slot (skills challenges, AI scope wave 2; flag `video.skillsChallenges`):
@@ -81,10 +87,10 @@ export const requestSkillClipUpload = api(
       const allowance = storageRefusalBytes((await tenancy.planLimits()).plan);
       const id = newPublicId("file");
       const objectKey = `${fromPublicId("tenant", a.tenantID)}/skills/${fromPublicId("file", id)}`;
-      const stale: CleanupKey[] = [];
-      const f = await withTenant(await getOrm(), a, async (em) => {
-        // A pending clip for the same attempt is replaced, its uploaded parts with it.
-        await removePending(em, a.tenantID, req.ownerId, SKILL_CLIP_PURPOSE, stale);
+      // A pending clip for the same attempt is replaced, its uploaded parts with it; before the
+      // new row's transaction, so no storage call runs inside it (F34).
+      await removePending(a, req.ownerId, SKILL_CLIP_PURPOSE);
+      const f = await insertPendingUpload(a, req.ownerId, SKILL_CLIP_PURPOSE, async (em) => {
         if (allowance !== null) assertStorageRoom(allowance, await storedBytes(em), req.sizeBytes);
         return em.create(FileRow, {
           id: id as never,
@@ -106,7 +112,6 @@ export const requestSkillClipUpload = api(
           scannedAt: null,
         });
       });
-      await attemptCleanup(stale);
       const up = await storage.createUpload({
         objectKey,
         mime: req.mime,
@@ -140,30 +145,15 @@ export const completeSkillClipUpload = api(
     guard(async () => {
       const a = tenantCaller();
       fromPublicId("file", req.fileId);
-      const storage = videoStorage();
-      return withTenant(await getOrm(), a, async (em) => {
-        const f = await em.findOne(FileRow, {
-          id: req.fileId as never,
-          ownerId: req.ownerId,
-          purpose: SKILL_CLIP_PURPOSE,
-        });
-        if (!f) throw coded.notFound("files_file_not_found", "file not found");
-        if (f.status === "pending") {
-          const size = await storage.completedSize(f.objectKey, f.sizeBytes, FAKE_PART_BYTES);
-          if (size === null)
-            throw coded.failedPrecondition(
-              "files_clip_hasnt_been_uploaded_yet",
-              "The clip hasn't been uploaded yet",
-            );
-          if (size !== f.sizeBytes)
-            throw coded.invalidArgument(
-              "files_uploaded_clip_doesnt_match_what_was_declared",
-              "The uploaded clip doesn't match what was declared",
-            );
-          f.status = "stored";
-          f.uploadedAt = new Date();
-        }
-        return { file: fileWire(f), objectKey: f.objectKey };
+      return completeStoredUpload(a, req, SKILL_CLIP_PURPOSE, {
+        notYet: {
+          code: "files_clip_hasnt_been_uploaded_yet",
+          message: "The clip hasn't been uploaded yet",
+        },
+        mismatch: {
+          code: "files_uploaded_clip_doesnt_match_what_was_declared",
+          message: "The uploaded clip doesn't match what was declared",
+        },
       });
     }),
 );
@@ -179,14 +169,19 @@ export const purgeSkillClip = api(
     guard(async () => {
       fromPublicId("tenant", req.tenantId);
       fromPublicId("skillAttempt", req.ownerId);
-      const parts: CleanupKey[] = [];
-      const answer = await withTenant(await getOrm(), { tenantID: req.tenantId }, async (em) => {
-        const rows = await em.find(FileRow, { ownerId: req.ownerId, purpose: SKILL_CLIP_PURPOSE });
-        await recordVideoParts(em, req.tenantId, rows, parts);
-        if (rows.length) await em.nativeDelete(FileRow, { id: { $in: rows.map((f) => f.id) } });
-        return { removed: rows.length };
-      });
-      await attemptCleanup(parts);
-      return answer;
+      // Read the rows, remove their parts, then delete the rows: no storage call inside an open
+      // transaction (F34). A part whose delete still fails is recorded for the cleanup sweep in
+      // the transaction that drops the rows (C-12).
+      const orm = await getOrm();
+      const tenant = { tenantID: req.tenantId };
+      const rows = await withTenant(orm, tenant, async (em) =>
+        (await em.find(FileRow, { ownerId: req.ownerId, purpose: SKILL_CLIP_PURPOSE })).map(
+          objectRef,
+        ),
+      );
+      if (!rows.length) return { removed: 0 };
+      const left = await removeVideoObjects(rows);
+      await withTenant(orm, tenant, (em) => dropVideoRows(em, req.tenantId, rows, left));
+      return { removed: rows.length };
     }),
 );

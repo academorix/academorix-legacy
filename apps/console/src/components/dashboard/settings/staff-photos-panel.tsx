@@ -36,7 +36,7 @@ import {
   type QueueFilter,
 } from "@/lib/staff-photo";
 
-import { ConfirmDialog } from "../crud/confirm-dialog";
+import { ConfirmDialog } from "../crud";
 import { useUrlView, ViewSegment } from "../layout";
 import { ReasonDialog } from "../reason-dialog";
 import { RoleAvatar } from "../role-avatar";

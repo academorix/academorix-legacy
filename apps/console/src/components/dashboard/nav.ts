@@ -493,6 +493,15 @@ export const NAV: readonly NavEntry[] = [
         keywords: ["skills", "coach notes"],
       },
       {
+        id: "coach-notes",
+        label: "Coach notes", // i18n-ignore: English fallback, catalog key by id
+        href: `${D}/development/notes`,
+        pictogram: "exam",
+        module: "M11",
+        status: "live",
+        keywords: ["notes", "coach", "athlete", "feedback", "shared with family"],
+      },
+      {
         id: "performance",
         label: "Performance tests", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/development/performance`,
@@ -1425,6 +1434,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
         ],
       },
       { id: "assessments" },
+      { id: "coach-notes" },
       { id: "competitions", tabs: ["fixtures", "standings", "ladders", "competition-history"] },
     ],
   },

@@ -4,7 +4,7 @@
 /* Academorix Brand System v1 — HeroUI roles + brand scales, light (:root) and dark (.dark). */
 @import "@academorix/brand/tokens.css";
 /* THE semantic theme (light + dark), shared 1:1 with the console and the mobile app. Generated
-   from packages/figentra/theming/src/core/semantic.ts — borderless filled fields, radius, every role. */
+   from packages/figentra/theming/src/core/semantic.ts — filled fields with one 1 px edge, radius, every role. */
 @import "@academorix/theming/theme.css";
 /* The one control look (4 px controls, 6 px surfaces, one 1 px field edge): roles on top of the theme, as in the console. */
 @import "@academorix/theming/roles.css";
@@ -21,6 +21,8 @@
 @import "./fonts.css";
 /* The marketing layer: type scale, section rhythm and the parts of a public page (ld-*). */
 @import "./land.css";
+/* The top stack's adaptive glass: one recipe per tone of the section under it (ui.md, "The landing's top stack"). */
+@import "./land/glass.css";
 /* One file per area of the redesign, for what utilities and land.css do not cover. */
 @import "./land/home.css";
 @import "./land/player-card.css";
@@ -105,6 +107,8 @@
 
 /* The kit's rules for what is inside a frame: surface ladder, feedback recipe, one frame scale. */
 @import "./land/frame-content.css";
+/* One edge per product picture: a frame's screen root never draws a second edge (owner, 26 Nov). */
+@import "./land/frame-edge.css";
 
 @source "../node_modules/@heroui-pro/react/dist";
 /* @academorix/analytics/web — the consent card (a workspace package: Tailwind's automatic

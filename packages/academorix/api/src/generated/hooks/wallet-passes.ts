@@ -3,7 +3,7 @@
 // Regenerate with `pnpm gen:hooks`; `pnpm gen:hooks:check` fails on drift.
 
 import type { AcademorixClient } from "../../client";
-import { useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
+import { type EndpointMutationOptions, useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
 import { endpointSpecs } from "../query-keys";
 
 /*
@@ -15,13 +15,13 @@ type In<K extends keyof AcademorixClient> = AcademorixClient[K] extends (input: 
 const E = endpointSpecs.walletPasses;
 
 /** `POST /wallet/passes` (wallet.issuePass); the idempotency key is added here. Refreshes: walletPasses, admin, audit. */
-export const useIssueWalletPassMutation = () =>
-  useEndpointMutation(E.issueWalletPass, (api, input: In<"issueWalletPass">) => api.issueWalletPass(input));
+export const useIssueWalletPassMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.issueWalletPass, (api, input: In<"issueWalletPass">) => api.issueWalletPass(input), options);
 
 /** `GET /wallet/passes` (wallet.listPasses). */
 export const useWalletPasses = () =>
   useEndpointQuery(E.walletPasses, {}, (api) => api.walletPasses());
 
 /** `PUT /wallet/passes/:id/revoke` (wallet.revokePass); the idempotency key is added here. Refreshes: walletPasses, admin, audit. */
-export const useRevokeWalletPassMutation = () =>
-  useEndpointMutation(E.revokeWalletPass, (api, input: In<"revokeWalletPass">) => api.revokeWalletPass(input));
+export const useRevokeWalletPassMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.revokeWalletPass, (api, input: In<"revokeWalletPass">) => api.revokeWalletPass(input), options);

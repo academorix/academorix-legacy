@@ -48,7 +48,6 @@ import {
   channelAvailability,
   defaultsFrom,
   FALLBACK_CHANNELS,
-  deliverIntent,
   dispatchDue,
   forEachTenant,
   isLostPlaceholder,
@@ -68,6 +67,7 @@ import {
   type DeliveryE,
   type NotificationE,
 } from "./entities";
+import { deliverIntents } from "./fanout";
 import { getOrm } from "./orm";
 import { announce, memberChange } from "../../lib/realtime/changes";
 import { recordChanged } from "../live/events";
@@ -442,6 +442,8 @@ export const actOnNotification = api(
         },
         () =>
           read(a, async (em) => {
+            // idem-sweep: checked. The read is the caller's own inbox (recipient = caller), which
+            // never changes hands; the not-found is the notification's existence there.
             fromPublicId("notification", req.id);
             const n = await em.findOne(NotificationRow, {
               id: req.id as never,
@@ -1530,6 +1532,7 @@ export const retryDelivery = api(
           key: req.idempotencyKey,
         },
         async () => {
+          // idem-sweep: checked. Authorised above; the not-found is the delivery's own existence.
           const d0 = await read(a, (em) => em.findOne(DeliveryRow, { id: req.id as never }));
           if (!d0) throw coded.notFound("notifications_delivery_not_found", "delivery not found");
           if (d0.status !== "failed")
@@ -1582,8 +1585,11 @@ export interface IntentWire {
 /**
  * Internal: deliver intents emitted by another service's own flow (safety, identity). The tenant
  * is the caller's (AuthData), never a field of the intent. Every intent of the request is
- * delivered, one at a time (safety chunks its fan-outs into 500s; a longer request is processed in
- * full, never cut short with a 200 that hides the rest).
+ * delivered (safety chunks its fan-outs into 500s; a longer request is processed in full, never
+ * cut short with a 200 that hides the rest). The request is delivered per chunk, not per
+ * recipient: what is the same for every intent is read once, what belongs to a recipient is read
+ * once for the set, and the rows go in with multi-row inserts (`fanout.ts`); each recipient gets
+ * exactly the rows a lone `deliverIntent` writes.
  */
 export const emitIntents = api(
   {
@@ -1596,24 +1602,31 @@ export const emitIntents = api(
   async (req: { intents: IntentWire[] }): Promise<{ delivered: number; duplicates: number }> =>
     guard(async () => {
       const a = me();
-      let delivered = 0;
-      let duplicates = 0;
       // Every intent, however many: a request used to be cut at 500 with a 200 answer, so the
-      // rest went nowhere and a retry couldn't tell.
-      for (const i of req.intents) {
+      // rest went nowhere and a retry couldn't tell. Every category is checked before anything is
+      // written: a bad intent fails the whole call and the caller's retry (same dedupe keys)
+      // re-sends it all, rather than half of it.
+      for (const i of req.intents)
         if (!(NOTIFICATION_CATEGORIES as readonly string[]).includes(i.category))
           throw coded.invalidArgument(
             "notifications_unknown_category",
             `unknown category ${i.category}`,
           );
-        const r = await deliverIntent(a.tenantID, {
-          ...i,
-          createdAt: i.createdAt ?? new Date().toISOString(),
-        } as unknown as NotificationIntent);
-        if (r.duplicate) duplicates++;
-        else delivered++;
-      }
-      return { delivered, duplicates };
+      const now = new Date();
+      const results = await deliverIntents(
+        a.tenantID,
+        req.intents.map(
+          (i) =>
+            ({
+              ...i,
+              createdAt: i.createdAt ?? now.toISOString(),
+            }) as unknown as NotificationIntent,
+        ),
+        now,
+      );
+      let duplicates = 0;
+      for (const r of results) if (r.duplicate) duplicates++;
+      return { delivered: results.length - duplicates, duplicates };
     }),
 );
 

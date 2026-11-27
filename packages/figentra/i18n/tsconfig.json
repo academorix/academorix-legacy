@@ -2,6 +2,12 @@
   "extends": "../../../tsconfig.base.json",
   "compilerOptions": {
     "types": ["node"],
+    /*
+     * src/check/tracker.ts and readiness.ts are also run by node directly (scripts/tracker.mjs,
+     * scripts/readiness.mjs, Node type stripping), which needs the .ts extension on relative imports.
+     * tsc never emits here (noEmit); tsdown builds dist/.
+     */
+    "allowImportingTsExtensions": true,
     "resolveJsonModule": true,
     /*
      * The native entry is bundled by the app's Metro, which resolves react-native from the app,

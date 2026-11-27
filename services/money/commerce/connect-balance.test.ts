@@ -8,6 +8,7 @@ import { idem } from "../../lib/testing";
 import { guardDecision } from "../../lib/support-access";
 import { fakeStripe } from "./fake-stripe";
 import {
+  monthBoundsIn,
   monthBoundsUtc,
   nextPayoutOf,
   statementsFrom,
@@ -17,7 +18,13 @@ import {
 } from "./api-connect";
 import { post } from "./ledger";
 import { getOrm } from "./orm";
-import { fakeStripeState, payoutDetailsOf, payoutFailureCode, type ConnectPayout } from "./stripe";
+import {
+  fakeStripeState,
+  payoutBankReference,
+  payoutDetailsOf,
+  payoutFailureCode,
+  type ConnectPayout,
+} from "./stripe";
 import { makeWorld, type World } from "./test-world";
 
 /*
@@ -139,9 +146,11 @@ describe("Stripe's payout words", () => {
     });
     expect(d).toEqual({
       bank: { last4: "3456", bankName: "Emirates NBD" },
+      // No currency on the listed banks: none is listed per currency (CN-17).
+      banks: [],
       schedule: { interval: "weekly", delayDays: 7, weeklyAnchor: "friday", monthlyAnchor: null },
     });
-    expect(payoutDetailsOf({})).toEqual({ bank: null, schedule: null });
+    expect(payoutDetailsOf({})).toEqual({ bank: null, banks: [], schedule: null });
     expect(
       payoutDetailsOf({
         settings: { payouts: { schedule: { interval: "manual", delay_days: 2 } } },
@@ -168,7 +177,8 @@ describe("support sessions and logging (static)", () => {
     const around = src.slice(src.lastIndexOf("api(", at), at + 400);
     expect(around).not.toMatch(/tags: \["financial"\]/);
     // ...and an operator acting for the member never gets the payout bank or schedule.
-    expect(src).toMatch(/a\.actingFor\s*\?\s*withPayout\(full, null\)/);
+    // CN-17: the status says the bank was withheld, not that there is none.
+    expect(src).toMatch(/a\.actingFor\s*\?\s*withPayout\(full, null, "withheld"\)/);
   });
 
   for (const path of ["/commerce/admin/connect/payouts", "/commerce/admin/connect/balance"])
@@ -362,13 +372,18 @@ describe("GET /commerce/admin/connect/balance and the payout reads (fake Stripe)
       {
         ...po("po_m1_failed", 1_200, "failed", "2026-11-12"),
         failureCode: "invalid_account_number",
+        bankReference: "FED12345",
       },
     ]);
     const s = await commerce.connectStatus({ authData: A.finance });
     expect(s.payoutBank).toEqual({ last4: "3456", bankName: "Emirates NBD" });
     expect(s.payoutSchedule).toMatchObject({ interval: "daily", delayDays: 3 });
     const p = await commerce.connectPayouts({ authData: A.finance });
-    expect(p.payouts[0]).toMatchObject({ status: "failed", failureCode: "invalid_account_number" });
+    expect(p.payouts[0]).toMatchObject({
+      status: "failed",
+      failureCode: "invalid_account_number",
+      bankReference: "FED12345",
+    });
     expect(p.status.payoutBank).toEqual({ last4: "3456", bankName: "Emirates NBD" });
     // The other academy never sees it.
     expect((await commerce.connectStatus({ authData: B.finance })).payoutBank).toBeNull();
@@ -380,5 +395,52 @@ describe("GET /commerce/admin/connect/balance and the payout reads (fake Stripe)
     const p = await commerce.connectPayouts({ authData: A.finance });
     expect(p.payouts).toHaveLength(1);
     expect(p.status.payoutBank).toBeNull();
+  });
+});
+
+describe("payoutBankReference (M5, R1-35)", () => {
+  it("keeps the bank's reference only where the bank returned one", () => {
+    expect(payoutBankReference({ status: "supported", value: " FED12345 " })).toBe("FED12345");
+    expect(payoutBankReference({ status: "pending", value: null })).toBeNull();
+    expect(payoutBankReference({ status: "unsupported", value: "x" })).toBeNull();
+    expect(payoutBankReference({ status: "supported", value: "" })).toBeNull();
+    expect(payoutBankReference({ status: "supported", value: "a b" })).toBeNull();
+    expect(payoutBankReference({ status: "supported", value: "x".repeat(65) })).toBeNull();
+    expect(payoutBankReference(null)).toBeNull();
+  });
+});
+
+describe("the statement month is the academy's own (CN-13)", () => {
+  it("cuts the month at local midnight, not at UTC midnight", () => {
+    // Dubai is UTC+4: 01:00 on 1 December local is 21:00 UTC on 30 November.
+    const payment = new Date("2026-11-30T21:00:00Z");
+    const dec = monthBoundsIn(new Date("2026-12-01T00:30:00Z"), "Asia/Dubai");
+    expect(dec.startDay).toBe("2026-12-01");
+    expect(dec.endDay).toBe("2027-01-01");
+    expect(dec.start.toISOString()).toBe("2026-11-30T20:00:00.000Z");
+    expect(dec.end.toISOString()).toBe("2026-12-31T20:00:00.000Z");
+    // The payment at 01:00 local on the 1st is inside December...
+    expect(payment >= dec.start && payment < dec.end).toBe(true);
+    // ...and outside the UTC November it used to be counted in.
+    const utcNov = monthBoundsUtc(payment);
+    expect(utcNov.start.toISOString()).toBe("2026-11-01T00:00:00.000Z");
+    // 23:30 UTC on 30 November is already December 1st, 03:30 in Dubai.
+    expect(monthBoundsIn(new Date("2026-11-30T23:30:00Z"), "Asia/Dubai").startDay).toBe(
+      "2026-12-01",
+    );
+  });
+
+  it("handles a zone behind UTC and a daylight-saving change", () => {
+    // New York in winter is UTC-5: local midnight on 1 December is 05:00 UTC.
+    const dec = monthBoundsIn(new Date("2026-12-01T03:00:00Z"), "America/New_York");
+    expect(dec.startDay).toBe("2026-11-01");
+    expect(dec.start.toISOString()).toBe("2026-11-01T04:00:00.000Z");
+    // Local midnight on 1 November is still daylight time (UTC-4); 1 December is standard (UTC-5).
+    expect(dec.end.toISOString()).toBe("2026-12-01T05:00:00.000Z");
+  });
+
+  it("rolls the year over", () => {
+    const b = monthBoundsIn(new Date("2026-12-15T12:00:00Z"), "Asia/Dubai");
+    expect(b.endDay).toBe("2027-01-01");
   });
 });

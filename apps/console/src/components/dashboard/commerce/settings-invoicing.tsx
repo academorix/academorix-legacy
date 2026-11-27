@@ -21,7 +21,7 @@ import { Outlet } from "react-router";
 
 import { useLabel, useT } from "@/lib/i18n";
 
-import type { FieldValue } from "../crud/types";
+import type { FieldValue } from "../crud";
 import {
   ContextualSaveBar,
   ReadOnlyNote,

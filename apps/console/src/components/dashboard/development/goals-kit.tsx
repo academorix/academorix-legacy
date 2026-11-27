@@ -42,11 +42,11 @@ import { useState, type ReactNode } from "react";
 
 import { useI18n, useT } from "@/lib/i18n";
 
-import { Field } from "../crud/resource-form";
+import { Field } from "../crud";
 import { DrawerFacts, DrawerSection, OverlaySheet, ResourceDrawer } from "../drawer";
 import { FromTo } from "../from-to";
 import { ReasonDialog } from "../reason-dialog";
-import { describeError } from "../refine/http-error";
+import { describeError } from "../refine";
 import { ToneChip, type ChipTone } from "../tone-chip";
 import { academyToday } from "../datetime";
 

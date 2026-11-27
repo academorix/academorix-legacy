@@ -129,7 +129,7 @@ const DEVICES = [
 const STAGES = ".fr-stage, .ld-shot > .ld-detail, .ld-detail";
 /** Hardware and chrome the site's own frames draw: left out of the picture. */
 const HIDE =
-  ".ld-corner,.fr-corner{visibility:hidden!important}" + ".device>.ld-sbar{display:none!important}";
+  ".ld-corner,.fr-corner{visibility:hidden!important}.device>.ld-sbar{display:none!important}";
 /** A device's own hardware: the site draws it around a device frame, never inside a stage. */
 const HIDE_HARDWARE = ".fr-island,.fr-sbar,.fr-homeind,.fr-btns{visibility:hidden!important}";
 

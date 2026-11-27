@@ -23,8 +23,8 @@ import {
   attemptCleanup,
   cleanupRows,
   recordCleanup,
-  type CleanupKey,
   type CleanupBucketName,
+  type CleanupKey,
   type RemoveOnlyBucket,
 } from "./object-cleanup";
 import { getOrm } from "./orm";
@@ -46,7 +46,9 @@ export const purgeAll = api(
  * 2.6, 6.4 item 6). `purgeAll` and `purgeSample` delete rows only and leave their objects in the
  * buckets, by design: they run in non-production environments, whose buckets are throwaway.
  * The review academy's refresh also runs in production, so `purgeReviewTenant` records every
- * object key of the tenant's files in `object_cleanup` BEFORE its rows go, then removes the objects.
+ * object key of the tenant's files in `object_cleanup` BEFORE its rows go, then removes the
+ * objects. No storage call runs inside an open transaction (F34): the record, the row purge and
+ * the removals are separate steps.
  */
 
 export interface ReviewPurgeDeps {
@@ -62,8 +64,8 @@ interface FileKeyRow {
   owner_id: string | null;
   object_key: string;
   mime: string;
-  size_bytes: number;
-  variants: string[];
+  size_bytes: number | string;
+  variants: string[] | null;
 }
 
 /** Every object key of the tenant's `files` rows; an explicit tenant predicate, like the purge. */
@@ -81,7 +83,7 @@ async function reviewFileKeys(orm: MikroORM, tenantId: string): Promise<CleanupK
       ownerId: r.owner_id,
       objectKey: r.object_key,
       mime: r.mime,
-      sizeBytes: r.size_bytes,
+      sizeBytes: Number(r.size_bytes),
       variants: r.variants ?? [],
     }),
   );
@@ -108,9 +110,9 @@ export async function purgeReviewTenantWithCleanup(
       "only the review academy may be purged this way",
     );
   const keys = await reviewFileKeys(orm, req.tenantId);
-  // Entries are committed before the purge runs, so they start one hour out: the hourly sweep cannot
-  // remove an object whose row the purge then keeps; only this function's attempt below touches them
-  // first (review of step 4, WARN 1).
+  // Entries are committed before the purge runs, so they start one hour out: the hourly sweep
+  // cannot remove an object whose row the purge then keeps; only this function's attempt below
+  // touches them first (review of step 4, WARN 1).
   if (keys.length)
     await withGlobal(orm, (em) =>
       (deps.record ?? recordCleanup)(em, cleanupRows(req.tenantId, "review_purge", keys), {

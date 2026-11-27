@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
 import { withGlobal, withTenant } from "@academorix/db";
 import { describe, expect, it } from "vitest";
 import { tenancy } from "~encore/clients";
@@ -11,6 +14,17 @@ import { parseSiteHost, primarySiteHost } from "./site-host";
  * resolve to an academy; pending and console domains never do; the lookup policy only opens
  * verified rows inside its own transaction.
  */
+
+describe("custom domains stay in the platform (PL-8k, ACA-1026)", () => {
+  // Lead ruling 19 Nov: the Sites product is a client of tenancy's custom domains. The website
+  // host file (carved into Sites in the move window) reads them through domain-lookup.ts only.
+  it("site-host.ts never reads the domain tables or opens the lookup policy itself", () => {
+    const src = readFileSync(resolve(__dirname, "site-host.ts"), "utf8");
+    expect(src).not.toMatch(/\bcustom_domain(s|_index)\b/);
+    expect(src).not.toContain("app.domain_lookup");
+    expect(src).toContain('from "./domain-lookup"');
+  });
+});
 
 describe("parseSiteHost", () => {
   const apex = "sites.academorix.test";

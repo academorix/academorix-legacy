@@ -522,7 +522,7 @@
     box-shadow: inset 0 0 0 1px var(--border);
     font: 500 13px/1 var(--font-sans);
   }
-  .ao-dx-seg span {
+  .ao-dx-seg > :is(span, label) {
     padding: 8px 10px;
     color: var(--muted);
   }
@@ -815,7 +815,7 @@
   .ao-dx-bar2 {
     position: relative;
     block-size: 8px;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-mark);
     background: var(--surface-tertiary);
   }
   .ao-dx-bar2 i {
@@ -1971,7 +1971,7 @@
   .ao-ad-volt {
     position: relative;
     padding: 64px var(--ld-gutter);
-    scroll-margin-top: var(--ld-header-h);
+    scroll-margin-top: var(--ld-stack-h);
   }
   .ao-ad-cgrid {
     display: grid;
@@ -3275,4 +3275,119 @@
   100% {
     box-shadow: 0 0 0 9px color-mix(in oklch, var(--ink) 0%, transparent);
   }
+}
+
+/* ── Live streaming: the pictures answer a press (sections/addons/live-streaming, kit/example-picture).
+   The play button toggles, the scrubber, Go live, the reactions and the message field show the
+   example note, a rail message, a "who can watch" row and a replay's thumbnail open their detail.
+   Outside any layer: `.ld-ex-press` / `.ld-ex-row` reset a button with no specificity but unlayered,
+   so `.ao-ls-x` hands the reset properties back to the layout's own rules (revert-layer) and the
+   look stays the picture's; `.ld-ex-*` add the states. ── */
+:is(button, label).ao-ls-x {
+  margin: revert-layer;
+  border: revert-layer;
+  background: revert-layer;
+  color: revert-layer;
+  font: revert-layer;
+}
+.ao-ls-x:is(.ao-ls-msg, .ao-ls-grow) {
+  inline-size: 100%;
+  text-align: start;
+}
+.ao-ls-x.ao-ls-say {
+  text-align: start;
+}
+.ao-ls-x.ao-ls-msg {
+  border-radius: 12px;
+}
+button.ao-ls-scrub::before {
+  content: "";
+  position: absolute;
+  inset: -14px 0;
+}
+@media (hover: hover) {
+  .ao-ls-x:is(.ao-ls-rb, .ao-ls-say, .ao-ls-golive)[data-hovered] {
+    box-shadow:
+      inset 0 0 0 1px var(--border),
+      inset 0 0 0 999px color-mix(in oklab, currentColor 8%, transparent);
+  }
+  .ao-ls-thb[data-hovered] .ao-ls-th {
+    box-shadow: inset 0 0 0 999px color-mix(in oklab, currentColor 8%, transparent);
+  }
+}
+.ao-ls-x:is(.ao-ls-rb, .ao-ls-say, .ao-ls-golive)[data-pressed] {
+  box-shadow:
+    inset 0 0 0 1px var(--border),
+    inset 0 0 0 999px color-mix(in oklab, currentColor 14%, transparent);
+}
+.ao-ls-thb {
+  display: block;
+  inline-size: 100%;
+}
+.ao-ls-thb[data-pressed] .ao-ls-th {
+  box-shadow: inset 0 0 0 999px color-mix(in oklab, currentColor 14%, transparent);
+}
+.ao-ls-thb[data-focus-visible] {
+  outline-offset: -3px;
+}
+.ao-ls-dgate,
+.ao-ls-dcard {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+.ao-ls-dlen {
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+/* ── the pictures answer a press (ui.md "Frames"; kit/example-picture, ACA-2302) ──────────────── */
+/* the example layer's hover and pressed tint is a box shadow: a selected key keeps its mark and an
+   endpoint its separator beside it */
+@media (hover: hover) {
+  .ao-dx-krow.sel.ld-ex-row[data-hovered] {
+    box-shadow:
+      inset 3px 0 0 var(--mark),
+      inset 0 0 0 999px color-mix(in oklab, currentColor 8%, transparent);
+  }
+  [dir="rtl"] .ao-dx-krow.sel.ld-ex-row[data-hovered] {
+    box-shadow:
+      inset -3px 0 0 var(--mark),
+      inset 0 0 0 999px color-mix(in oklab, currentColor 8%, transparent);
+  }
+  .ao-dx-er.ld-ex-row[data-hovered] {
+    box-shadow:
+      inset 0 1px 0 var(--separator),
+      inset 0 0 0 999px color-mix(in oklab, currentColor 8%, transparent);
+  }
+}
+.ao-dx-krow.sel.ld-ex-row[data-pressed] {
+  box-shadow:
+    inset 3px 0 0 var(--mark),
+    inset 0 0 0 999px color-mix(in oklab, currentColor 14%, transparent);
+}
+[dir="rtl"] .ao-dx-krow.sel.ld-ex-row[data-pressed] {
+  box-shadow:
+    inset -3px 0 0 var(--mark),
+    inset 0 0 0 999px color-mix(in oklab, currentColor 14%, transparent);
+}
+.ao-dx-er.ld-ex-row[data-pressed] {
+  box-shadow:
+    inset 0 1px 0 var(--separator),
+    inset 0 0 0 999px color-mix(in oklab, currentColor 14%, transparent);
+}
+/* a segment clips its options' corners: the focus ring sits inside the option */
+.ao-dx-seg > .ld-ex-opt[data-focus-visible] {
+  outline-offset: -2px;
+}
+/* a webhook event and a logged request are buttons around their two lines: a little room for the
+   tint, the text where it was drawn */
+.ao-dx-ev.ld-ex-row,
+.ao-dx-rqb.ld-ex-row {
+  display: block;
+  inline-size: calc(100% + 16px);
+  margin: -6px -8px;
+  padding: 6px 8px;
+  border-radius: 8px;
 }

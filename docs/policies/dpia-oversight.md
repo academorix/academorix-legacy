@@ -20,7 +20,7 @@ rule 8, 7.8 sign-in, section 8 requests, section 10 operations), the rules that 
 | Special risk | Small numbers that point at a child or a family (a 1 in a small place); a named record of a child; safeguarding counts; AI over authority figures; officials' sessions |
 | Recipients | Officials of the same authority, inside their **reach** (the whole jurisdiction, their offices, chosen areas or sports); an outside party is `not_found` and learns nothing. The requester and the second approver of a named record, and nobody else. The academy: it sees who opened its record (the three logs of each opening) and its own scorecard. The public: level A only (the register). Sub-processors below |
 | Lawful basis | **Placeholder, to be set with each authority and its counsel.** Expected: the authority's statutory supervision of licensed academies (its own controllership; Academorix a processor under a data-processing agreement); the academy's legal duty to report to its licensing authority for the aggregated figures; for a named record the legal basis the requester states (`getRequestOptions`) and the academy's own decision to share. The aggregate use of incident data needs a basis not yet written (study 02, section 7) |
-| Retention | Approved reports and what they are built from follow the owner's decision of 15 Nov 2026 (same as messages): **7 years after the athlete leaves for under-18s, 2 years for adults** (the figures hold no athlete, so what is kept is the authority's store of reports and logs; to confirm below). Export files: **24 hours**, then deleted; the export log line: 7 years. A named record view: expires with its request and is never cached on a client. A complaint's text: kept nowhere. The Assistant's questions: kept nowhere. Audit lines: retention class to be set in `packages/figentra/audit` (7 years proposed). An official's account is erased with their identity account |
+| Retention | Approved reports and what they are built from follow the owner's decision of 15 Nov 2026 (same as messages): **7 years after the athlete leaves for under-18s, 2 years for adults** (the figures hold no athlete, so what is kept is the authority's store of reports and logs; to confirm below). Export files: **24 hours**, then deleted; the export log line: 7 years. A named record view: expires with its request and is never cached on a client. The position an inspector shares with an "I need help" request: kept only on the open request, for the supervisor who answers it, and removed when it is acknowledged (assumed; DPO to confirm). A complaint's text: kept nowhere. The Assistant's questions: kept nowhere. Audit lines: retention class to be set in `packages/figentra/audit` (7 years proposed). An official's account is erased with their identity account |
 
 ## Flows
 
@@ -94,6 +94,15 @@ European region** (open question 6).
   passkey (an e-mailed link or code only enrols or recovers a passkey, on the authority's sign-in host), plus a
   second factor; the realm session is a host-only cookie and never mints a JWT; an idle and an absolute lifetime, a device list and
   sign-out everywhere, rate limits on every sign-in step.
+- **A lost or shared inspection device** (IN-7). What an inspector's device keeps while offline (answers,
+  findings, notes, the visit report) is encrypted at rest: AES-256-GCM per entry under a key the server gives
+  the signed-in official only (`getInspectorDeviceKey`, `no-store`), held in memory and dropped at sign-out,
+  never written to the device. Storage holds ciphertext plus the entry's id, key id, official id and sealing
+  time. Another official's sealed entries on a shared device are deleted 14 days after sealing. The app
+  stays on sample data until its own outbox uses this vault and `services/oversight` issues the key.
+  On a shared phone (IN-6) the signed-in official is told how many sealed items of another official wait and
+  the day they are deleted, never whose they are or what they hold; they can discard them sooner, unread, only
+  after a step-up (`security_setting`), and their own items stay.
 - **The authority as a cross-tenant way in** (ADR 0030). An authority principal has no tenant. It reads only
   what academies report as aggregates and what an academy shares for an approved request; it never reads an
   academy's own database, and an academy never sees another academy's data.

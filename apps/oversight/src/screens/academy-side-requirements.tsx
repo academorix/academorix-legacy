@@ -1,6 +1,7 @@
 import {
   isApiError,
   type AcademyRequirementRow,
+  type FileRef,
   type RequirementDetail,
   type RequirementDue,
   type RequirementGroup,
@@ -8,12 +9,12 @@ import {
 import {
   useAcademyRequirement,
   useAcademyRequirements,
+  useIntentKey,
   useSendAcademyRequirement,
 } from "@academorix/oversight-api/react";
-import { ArrowUpFromLine, Check, CircleCheck, FileText } from "@gravity-ui/icons";
+import { Check, CircleCheck, FileText } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { Segment } from "@heroui-pro/react/segment";
-import { DropZone } from "@heroui-pro/react/drop-zone";
 import { useState } from "react";
 import { useSearchParams } from "react-router";
 
@@ -25,11 +26,13 @@ import {
 } from "@/components/academy-side-kit";
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { ChoiceCards } from "@/components/fields";
+import { FileUpload } from "@/components/file-upload";
 import { Fact, Facts, Panel, QueryState } from "@/components/kit";
 import { PageHeader } from "@/components/kit-console/page-header";
 import { Notice } from "@/components/notice";
 import { OverlayCancel, OverlaySheet } from "@/components/overlay";
 import { ActionLink } from "@/components/pressable";
+import { RateLimitNotice, useRetryAfter } from "@/components/retry-after";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { notify } from "@/lib/notify";
@@ -40,7 +43,8 @@ import { notify } from "@/lib/notify";
  * evidence the academy already holds is offered again, so it is sent once. A requirement opens in
  * a sheet named in the address (`?open=`): a document to send (reusing the copy sent to the
  * payment provider, for the owner; an admin has no money permission), a rule that is coming, or
- * what was sent. Nothing is uploaded: a file is chosen on the device and only its name is kept.
+ * what was sent. A file is uploaded through `FileUpload` (purpose `evidence_document`: type and size first, progress, the
+ * scan, a plain reason when it is refused) and the request names it by its `fileId`.
  */
 
 type Filter = "all" | RequirementGroup["rows"][number]["state"];
@@ -63,6 +67,89 @@ const ACTIONS = {
   view: "oversight.academySide.req.action.view",
   what_changes: "oversight.academySide.req.action.whatChanges",
 } as const;
+
+/*
+ * The table cells that draw markup are components of their own, defined once here (a component defined
+ * inside a screen is a new component on every render). Each cell reads its words where it is drawn; the
+ * action cell takes the opener from a small function made per render.
+ */
+
+function RequirementCell({ row }: { row: AcademyRequirementRow }) {
+  const line = useAcademyLine();
+  return (
+    <span className="block min-w-0">
+      <span className="block font-medium">{line(row.title)}</span>
+      {row.detail ? (
+        <span className="block text-xs font-normal text-muted">{line(row.detail)}</span>
+      ) : null}
+    </span>
+  );
+}
+const requirementOf = (r: AcademyRequirementRow) => <RequirementCell row={r} />;
+
+function PillarCell({ row }: { row: AcademyRequirementRow }) {
+  const { td } = useI18n();
+  return (
+    <span className="block">
+      {row.pillar ? td(`oversight.pillar.${row.pillar}`, "") : ""}
+      <span className="block text-xs text-muted">
+        {td(`oversight.academySide.req.source.${row.source}`, "")}
+      </span>
+    </span>
+  );
+}
+const pillarOf = (r: AcademyRequirementRow) => <PillarCell row={r} />;
+
+function RequirementStateCell({ row }: { row: AcademyRequirementRow }) {
+  const { td } = useI18n();
+  const line = useAcademyLine();
+  return (
+    <span className="block">
+      <SideState
+        label={td(`oversight.academySide.req.state.${row.state}`, "")}
+        tone={
+          row.state === "approved"
+            ? "done"
+            : row.state === "needs_you"
+              ? "problem"
+              : row.state === "in_review"
+                ? "waiting"
+                : "quiet"
+        }
+      />
+      {row.stateNote ? (
+        <span className="mt-1 block text-xs font-normal text-muted">{line(row.stateNote)}</span>
+      ) : null}
+    </span>
+  );
+}
+const requirementStateOf = (r: AcademyRequirementRow) => <RequirementStateCell row={r} />;
+
+function RequirementActionCell({
+  row,
+  onOpen,
+}: {
+  row: AcademyRequirementRow;
+  onOpen: (id: string) => void;
+}) {
+  const { t } = useI18n();
+  return row.action === "none" ? null : row.action === "see_sent" ? (
+    <ActionLink href="/academy-side/share">
+      {t("oversight.academySide.req.action.seeSent")}
+    </ActionLink>
+  ) : (
+    <Button
+      size="sm"
+      variant={row.action === "add" ? "primary" : "secondary"}
+      onPress={() => onOpen(row.id)}
+    >
+      {t(ACTIONS[row.action])}
+    </Button>
+  );
+}
+const requirementActionOf = (onOpen: (id: string) => void) => (r: AcademyRequirementRow) => (
+  <RequirementActionCell row={r} onOpen={onOpen} />
+);
 
 function GroupBlock({
   group,
@@ -95,69 +182,24 @@ function GroupBlock({
     {
       id: "requirement",
       header: t("oversight.academySide.req.col.requirement"),
-      cell: (r) => (
-        <span className="block min-w-0">
-          <span className="block font-medium">{line(r.title)}</span>
-          {r.detail ? (
-            <span className="block text-xs font-normal text-muted">{line(r.detail)}</span>
-          ) : null}
-        </span>
-      ),
+      cell: requirementOf,
     },
     {
       id: "pillar",
       header: t("oversight.academySide.req.col.pillar"),
-      cell: (r) => (
-        <span className="block">
-          {r.pillar ? td(`oversight.pillar.${r.pillar}`, "") : ""}
-          <span className="block text-xs text-muted">
-            {td(`oversight.academySide.req.source.${r.source}`, "")}
-          </span>
-        </span>
-      ),
+      cell: pillarOf,
     },
     { id: "due", header: t("oversight.academySide.req.col.due"), cell: (r) => due(r.due) },
     {
       id: "state",
       header: t("oversight.academySide.req.col.status"),
-      cell: (r) => (
-        <span className="block">
-          <SideState
-            label={td(`oversight.academySide.req.state.${r.state}`, "")}
-            tone={
-              r.state === "approved"
-                ? "done"
-                : r.state === "needs_you"
-                  ? "problem"
-                  : r.state === "in_review"
-                    ? "waiting"
-                    : "quiet"
-            }
-          />
-          {r.stateNote ? (
-            <span className="mt-1 block text-xs font-normal text-muted">{line(r.stateNote)}</span>
-          ) : null}
-        </span>
-      ),
+      cell: requirementStateOf,
     },
     {
       id: "action",
       header: t("oversight.academySide.req.col.action"),
       align: "end",
-      cell: (r) =>
-        r.action === "none" ? null : r.action === "see_sent" ? (
-          <ActionLink href="/academy-side/share">
-            {t("oversight.academySide.req.action.seeSent")}
-          </ActionLink>
-        ) : (
-          <Button
-            size="sm"
-            variant={r.action === "add" ? "primary" : "secondary"}
-            onPress={() => onOpen(r.id)}
-          >
-            {t(ACTIONS[r.action])}
-          </Button>
-        ),
+      cell: requirementActionOf(onOpen),
     },
   ];
 
@@ -186,34 +228,21 @@ function GroupBlock({
 
 /* --------------------------------------------------------------------------------- the sheet */
 
-function FileChoice({ onPick, name }: { onPick: (name: string) => void; name: string }) {
+function FileChoice({
+  onChange,
+  label,
+}: {
+  onChange: (file: FileRef | null) => void;
+  label: string;
+}) {
   const { t } = useI18n();
   return (
-    <div className="space-y-2">
-      <DropZone.Root>
-        <DropZone.Area aria-label={t("oversight.academySide.req.drop")}>
-          <DropZone.Icon>
-            <ArrowUpFromLine aria-hidden className="size-5" />
-          </DropZone.Icon>
-          <DropZone.Label>{t("oversight.academySide.req.drop")}</DropZone.Label>
-          <DropZone.Description>{t("oversight.academySide.req.dropHint")}</DropZone.Description>
-          <DropZone.Trigger>{t("oversight.academySide.req.choose")}</DropZone.Trigger>
-        </DropZone.Area>
-        <DropZone.Input
-          accept=".pdf,.jpg,.jpeg,.png"
-          onSelect={(files: FileList) => {
-            const file = files.item(0);
-            if (file) onPick(file.name);
-          }}
-        />
-      </DropZone.Root>
-      {name ? (
-        <p className="flex items-center gap-2 text-sm">
-          <FileText aria-hidden className="size-4" />
-          <bdi dir="ltr">{name}</bdi>
-        </p>
-      ) : null}
-    </div>
+    <FileUpload
+      hint={t("oversight.academySide.req.dropHint")}
+      label={label}
+      purpose="evidence_document"
+      onChange={onChange}
+    />
   );
 }
 
@@ -222,8 +251,12 @@ function SendBody({ detail, onDone }: { detail: RequirementDetail; onDone: () =>
   const { date, list, n } = useFmt();
   const side = useAcademySideContext();
   const send = useSendAcademyRequirement();
+  // A refusal that named a wait is counted down and the action waits for it.
+  const wait = useRetryAfter(send.error);
   const [source, setSource] = useState<"reuse" | "upload">(detail.reuse ? "reuse" : "upload");
-  const [fileName, setFileName] = useState("");
+  const [file, setFile] = useState<FileRef | null>(null);
+  // One key for this form: a press after a failure nobody saw replays the first, never sends twice.
+  const intent = useIntentKey();
   const [typeError, setTypeError] = useState(false);
   const reuse = detail.reuse;
   const authority = side.authority.shortName;
@@ -234,9 +267,10 @@ function SendBody({ detail, onDone }: { detail: RequirementDetail; onDone: () =>
       {
         requirementId: detail.id,
         source,
-        fileName: source === "upload" ? fileName : undefined,
+        ...(source === "upload" && file ? { fileId: file.fileId } : {}),
       },
       {
+        intentKey: intent,
         onSuccess: () => {
           notify.success(t("oversight.academySide.req.sent", { authority }));
           onDone();
@@ -248,7 +282,7 @@ function SendBody({ detail, onDone }: { detail: RequirementDetail; onDone: () =>
       },
     );
   };
-  const canSend = source === "reuse" ? reuse !== null : fileName !== "";
+  const canSend = source === "reuse" ? reuse !== null : file !== null;
 
   return (
     <div className="space-y-4">
@@ -355,7 +389,7 @@ function SendBody({ detail, onDone }: { detail: RequirementDetail; onDone: () =>
         </section>
       ) : (
         <>
-          <FileChoice name={fileName} onPick={setFileName} />
+          <FileChoice label={t("oversight.academySide.req.upload.option")} onChange={setFile} />
           {typeError ? (
             <p className="text-sm text-danger" role="alert">
               {t("oversight.academySide.req.fileType")}
@@ -367,10 +401,11 @@ function SendBody({ detail, onDone }: { detail: RequirementDetail; onDone: () =>
       <p className="text-xs text-muted">
         {t("oversight.academySide.req.links", { authority, minutes: n(5) })}
       </p>
+      <RateLimitNotice error={send.error} />
       <div className="flex flex-wrap justify-end gap-2 border-t border-separator pt-3">
         <OverlayCancel>{t("oversight.overlay.cancel")}</OverlayCancel>
         <Button
-          isDisabled={!canSend}
+          isDisabled={!canSend || wait.waiting}
           isPending={send.isPending}
           size="sm"
           variant="primary"

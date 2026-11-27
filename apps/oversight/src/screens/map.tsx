@@ -619,7 +619,7 @@ export function MapScreen({ session }: { session: OversightSession }) {
           />
         </Block>
       ) : coverageRead.isError ? (
-        <LoadError onRetry={() => void coverageRead.refetch()} />
+        <LoadError error={coverageRead.error} onRetry={() => void coverageRead.refetch()} />
       ) : null
     ) : metric !== null ? (
       heat ? (
@@ -638,7 +638,7 @@ export function MapScreen({ session }: { session: OversightSession }) {
           />
         </Block>
       ) : heatRead.isError ? (
-        <LoadError onRetry={() => void heatRead.refetch()} />
+        <LoadError error={heatRead.error} onRetry={() => void heatRead.refetch()} />
       ) : null
     ) : null;
 
@@ -672,7 +672,7 @@ export function MapScreen({ session }: { session: OversightSession }) {
       />
     </div>
   ) : academies.isError ? (
-    <LoadError onRetry={() => void academies.refetch()} />
+    <LoadError error={academies.error} onRetry={() => void academies.refetch()} />
   ) : null;
   const details = selection ? (
     <MapDetails

@@ -11,9 +11,10 @@ import { getOrm } from "./orm";
 import { enqueueScan, onFileUploaded } from "./scan";
 
 /*
- * C-12 step 3: the callers record their keys in `object_cleanup` in the same transaction as the
- * row delete, then try the removal after the commit. A bucket that fails leaves the entry for the
- * sweep and never changes the answer; a working bucket leaves no entry.
+ * C-12 step 3 (ACA-1779), on the F34 shape (ACA-1700): the callers try the removal with no
+ * transaction open, then record the keys that still failed in `object_cleanup` in the same
+ * transaction as the row delete. A bucket that fails leaves the entry for the sweep and never
+ * changes the answer; a working bucket leaves no entry.
  */
 
 const SECRET = "sentinel-bucket-3c4d5e-never-printed";

@@ -1,5 +1,5 @@
 import { buttonVariants, cn } from "@heroui/styles";
-import Link from "next/link";
+import Link from "@/components/land/kit/page-link";
 import type { ComponentProps, MouseEvent, ReactNode } from "react";
 
 import { isExternal } from "../util/smart-link";

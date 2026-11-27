@@ -1,6 +1,6 @@
 import { cn } from "@heroui/styles";
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/land/kit/page-link";
 
 import { stripLocale, type Locale } from "@/lib/i18n/locale";
 import type {

@@ -63,10 +63,13 @@ export const careFilesOps: PrefixBucket = {
 export async function removePrefix(
   prefix: string,
   bucket: PrefixBucket = careFilesOps,
+  /** Entries to leave in place (tenant erasure keeps the certificate of erasure). */
+  keep: (name: string) => boolean = () => false,
 ): Promise<number> {
   let removed = 0;
   const failed: string[] = [];
   for await (const entry of bucket.list({ prefix })) {
+    if (keep(entry.name)) continue;
     try {
       await bucket.remove(entry.name);
       removed++;

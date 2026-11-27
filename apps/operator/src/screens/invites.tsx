@@ -1,18 +1,15 @@
 import type { OperatorAcademyInvite } from "@academorix/api";
+import { OpsDialogFrame } from "@/components/ops-dialog";
 import { OpsGrid } from "@/components/ops-grid";
 import { useReasonRule } from "@/components/reason-rule";
 import {
   useIssueAcademyInvite,
   useOperatorAcademyInvites,
+  useOperatorFoundingPlaces,
   useReleaseFoundingOfferPlace,
   useRevokeAcademyInvite,
 } from "@academorix/api/react";
-import {
-  FOUNDING_OFFER_KEYS,
-  foundingOffer,
-  formatMoney,
-  offerMonthlyPrice,
-} from "@academorix/domain";
+import { ACADEMY_PLANS, FOUNDING_OFFER_KEYS, isAcademyPlanId } from "@academorix/domain";
 import { type DataGridColumn } from "@heroui-pro/react/data-grid";
 import { ArrowRotateRight } from "@gravity-ui/icons";
 import {
@@ -31,6 +28,7 @@ import { DetailDrawer } from "@/components/detail-drawer";
 import { Picker } from "@/components/picker";
 import { matchesText } from "@/lib/filter";
 import { reasonOk } from "@/lib/go-live";
+import { grantableKeys, placesLine } from "@/lib/founding-offer";
 import { useI18n } from "@/lib/i18n";
 import {
   canReleaseOfferPlace,
@@ -104,6 +102,9 @@ function IssueForm({
   onIssue: (input: ReturnType<typeof issueInput>) => void;
 }) {
   const { t, locale } = useI18n();
+  // ACA-2135: places used / total; while every place is taken no offer can be picked.
+  const places = useOperatorFoundingPlaces().data ?? null;
+  const line = placesLine(places);
   const [language, setLanguage] = useState<EmailLanguage>(
     locale === "ar" || locale === "ru" ? locale : "en",
   );
@@ -113,19 +114,23 @@ function IssueForm({
   // Backlog L13: the founding offer the academy is charged (none = the price book's list price).
   const [offer, setOffer] = useState("");
   const [tried, setTried] = useState(false);
-  const form = { email, note, ttlDays, language, offer };
+  // With every place taken, the form never sends an offer (the server would refuse it).
+  const offerPicked = places?.full ? "" : offer;
+  const form = { email, note, ttlDays, language, offer: offerPicked };
   const problem = inviteProblem(form);
-  const offerLabel = (key: string) => {
-    const o = foundingOffer(key);
-    return o
-      ? t("ops.invites.offer.label", {
-          plan: o.plan,
-          // The UAE price names the offer; every other market gets the same discount (catalogue).
-          price: o.prices[0] ? formatMoney(offerMonthlyPrice(o.prices[0]), locale) : "",
-          months: o.lockMonths,
-        })
+  // The terms are the server's (Ops-global settings); none is computed here.
+  const offerLabel = (key: string) =>
+    places
+      ? t(
+          places.monthlyPriceMinor === 0
+            ? "ops.invites.offer.label"
+            : "ops.invites.offer.labelPaid",
+          {
+            plan: isAcademyPlanId(places.plan) ? ACADEMY_PLANS[places.plan].name : places.plan,
+            months: places.freeMonths,
+          },
+        )
       : key;
-  };
   return (
     <Section title={t("ops.invites.issue.title")}>
       <form
@@ -191,11 +196,22 @@ function IssueForm({
           label={t("ops.invites.offer")}
           options={[
             { id: "", label: t("ops.invites.offer.none") },
-            ...FOUNDING_OFFER_KEYS.map((k) => ({ id: k, label: offerLabel(k) })),
+            ...grantableKeys(FOUNDING_OFFER_KEYS, places).map((k) => ({
+              id: k,
+              label: offerLabel(k),
+            })),
           ]}
-          value={offer}
+          value={offerPicked}
           onChange={setOffer}
         />
+        {line ? (
+          <p
+            className={`text-sm ${line.key === "ops.offer.placesFull" ? "text-warning" : "text-muted"}`}
+            role="status"
+          >
+            {t(line.key, { used: line.used, total: line.total })}
+          </p>
+        ) : null}
         <p className="text-xs text-muted">{t("ops.invites.offerHint")}</p>
         <ActionError error={error} />
         <Button isPending={isPending} type="submit" variant="primary">
@@ -304,17 +320,23 @@ function Copyable({
   );
 }
 
-function InviteList() {
-  const { t, format } = useI18n();
-  const q = useOperatorAcademyInvites();
-  const [filter, setFilter] = useState<InviteFilter>("all");
-  const [search, setSearch] = useState("");
-  const [revoking, setRevoking] = useState<OperatorAcademyInvite | null>(null);
-  const [releasing, setReleasing] = useState<OperatorAcademyInvite | null>(null);
-  const [viewing, setViewing] = useState<OperatorAcademyInvite | null>(null);
-  const who = (i: OperatorAcademyInvite) => i.email ?? t("ops.invites.anyone");
+type I18n = ReturnType<typeof useI18n>;
 
-  const columns: DataGridColumn<OperatorAcademyInvite>[] = [
+/** The grid's columns. A module-level function, not a component's local: its cells are not components defined during render. */
+function inviteColumns({
+  t,
+  format,
+  who,
+  setRevoking,
+  setReleasing,
+  setViewing,
+}: Pick<I18n, "t" | "format"> & {
+  who: (i: OperatorAcademyInvite) => string;
+  setRevoking: (i: OperatorAcademyInvite) => void;
+  setReleasing: (i: OperatorAcademyInvite) => void;
+  setViewing: (i: OperatorAcademyInvite) => void;
+}): DataGridColumn<OperatorAcademyInvite>[] {
+  return [
     {
       id: "email",
       header: t("ops.invites.col.email"),
@@ -392,6 +414,19 @@ function InviteList() {
       ),
     },
   ];
+}
+
+function InviteList() {
+  const { t, format } = useI18n();
+  const q = useOperatorAcademyInvites();
+  const [filter, setFilter] = useState<InviteFilter>("all");
+  const [search, setSearch] = useState("");
+  const [revoking, setRevoking] = useState<OperatorAcademyInvite | null>(null);
+  const [releasing, setReleasing] = useState<OperatorAcademyInvite | null>(null);
+  const [viewing, setViewing] = useState<OperatorAcademyInvite | null>(null);
+  const who = (i: OperatorAcademyInvite) => i.email ?? t("ops.invites.anyone");
+
+  const columns = inviteColumns({ t, format, who, setRevoking, setReleasing, setViewing });
 
   const shown = (q.data ? visibleInvites(q.data, filter) : []).filter((i) =>
     matchesText(search, i.email, i.note),
@@ -527,32 +562,21 @@ function RevokeDialog({
   const { t } = useI18n();
   const revoke = useRevokeAcademyInvite();
   return (
-    <AlertDialog.Backdrop isOpen onOpenChange={(open) => (open ? null : onClose())}>
-      <AlertDialog.Container>
-        <AlertDialog.Dialog className="sm:max-w-[460px]">
-          <AlertDialog.Header>
-            <AlertDialog.Icon status="danger" />
-            <AlertDialog.Heading>{t("ops.invites.revokeOf", { email: who })}</AlertDialog.Heading>
-          </AlertDialog.Header>
-          <AlertDialog.Body className="space-y-3">
-            <p className="text-sm text-muted">{t("ops.invites.revokeBody")}</p>
-            <ActionError error={revoke.error} />
-          </AlertDialog.Body>
-          <AlertDialog.Footer>
-            <Button slot="close" variant="tertiary">
-              {t("ops.tenants.cancel")}
-            </Button>
-            <Button
-              isPending={revoke.isPending}
-              variant="danger"
-              onPress={() => revoke.mutate(invite.id, { onSuccess: onClose })}
-            >
-              {t("ops.invites.revoke")}
-            </Button>
-          </AlertDialog.Footer>
-        </AlertDialog.Dialog>
-      </AlertDialog.Container>
-    </AlertDialog.Backdrop>
+    <OpsDialogFrame
+      cancelLabel={t("ops.tenants.cancel")}
+      canConfirm
+      confirmLabel={t("ops.invites.revoke")}
+      danger
+      isOpen
+      isPending={revoke.isPending}
+      maxWidth="sm:max-w-[460px]"
+      title={t("ops.invites.revokeOf", { email: who })}
+      onClose={onClose}
+      onConfirm={() => revoke.mutate(invite.id, { onSuccess: onClose })}
+    >
+      <p className="text-sm text-muted">{t("ops.invites.revokeBody")}</p>
+      <ActionError error={revoke.error} />
+    </OpsDialogFrame>
   );
 }
 
@@ -617,7 +641,7 @@ function ReleaseDialog({
               </Button>
             ) : (
               <>
-                <Button slot="close" variant="tertiary">
+                <Button slot="close" variant="secondary">
                   {t("ops.tenants.cancel")}
                 </Button>
                 <Button

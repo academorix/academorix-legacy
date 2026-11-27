@@ -3,7 +3,7 @@
 // Regenerate with `pnpm gen:hooks`; `pnpm gen:hooks:check` fails on drift.
 
 import type { AcademorixClient } from "../../client";
-import { useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
+import { type EndpointMutationOptions, useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
 import { endpointSpecs } from "../query-keys";
 
 /*
@@ -15,13 +15,13 @@ type In<K extends keyof AcademorixClient> = AcademorixClient[K] extends (input: 
 const E = endpointSpecs.shares;
 
 /** `POST /development/shares` (development.createShareLink); the idempotency key is added here. Refreshes: shares. */
-export const useCreateShareLinkMutation = () =>
-  useEndpointMutation(E.createShareLink, (api, input: In<"createShareLink">) => api.createShareLink(input));
+export const useCreateShareLinkMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.createShareLink, (api, input: In<"createShareLink">) => api.createShareLink(input), options);
 
 /** `GET /public/shares/:token` (development.publicShare). Pass null (or undefined) until ready. */
 export const usePublicShare = (token: In<"publicShare"> | null | undefined) =>
   useEndpointQuery(E.publicShare, { token }, (api) => api.publicShare(token as In<"publicShare">), { enabled: token != null });
 
 /** `PUT /development/shares/:token/revoke` (development.revokeShareLink); the idempotency key is added here. Refreshes: shares. */
-export const useRevokeShareLinkMutation = () =>
-  useEndpointMutation(E.revokeShareLink, (api, input: In<"revokeShareLink">) => api.revokeShareLink(input));
+export const useRevokeShareLinkMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.revokeShareLink, (api, input: In<"revokeShareLink">) => api.revokeShareLink(input), options);

@@ -1,5 +1,5 @@
 import { fromPublicId, uuidv7, withTenant } from "@academorix/db";
-import { FOUNDING_OFFERS } from "@academorix/domain";
+import { FOUNDING_OFFER_DEFAULTS, priceQuote, quotedPeriodMinor } from "@academorix/domain";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { tenancy } from "~encore/clients";
 
@@ -17,27 +17,33 @@ import {
   withOfferLock,
 } from "./founding-grants";
 import { checkoutHoldsPrice, CHECKOUT_HOLD_MS } from "./founding-offer-ops";
+import { overrideFoundingTerms } from "./founding-terms";
 import { getOrm } from "./orm";
 
 /*
- * The grant rules (cap, deadline) are judged on the offer clock, fixed inside the offer window here:
- * these tests run the same before and after 31 December 2026, never skip.
+ * The offer clock is fixed here, and the terms pinned to the settings' defaults (12 months free on
+ * Pro, 10 places, 30 days' notice; ACA-2135) so a concurrent settings test never changes them.
  */
 const IN_OFFER_WINDOW = new Date("2026-11-20T09:00:00Z");
-beforeAll(() => overrideOfferClock(() => IN_OFFER_WINDOW));
-afterAll(() => overrideOfferClock(null));
+beforeAll(() => {
+  overrideOfferClock(() => IN_OFFER_WINDOW);
+  overrideFoundingTerms(FOUNDING_OFFER_DEFAULTS);
+});
+afterAll(() => {
+  overrideOfferClock(null);
+  overrideFoundingTerms(null);
+});
 
 /*
  * The L13 confirming read (launch session, 2026-11-11): the founding and operator audits carry the
  * amount; a live plan or interval switch is always audited; an abandoned checkout stops blocking
  * after 24 hours; the operator's place release covers a grant no plan holds; an erased academy keeps
- * its place (ten academies ever); the last place under concurrency; the exact deadline instant.
+ * its place (ten academies ever); the last place under concurrency; no closing date (ACA-2135).
  * Needs the Encore runtime (`encore test`).
  */
 
 const KEY = "founding_2026";
-const OFFER = FOUNDING_OFFERS[KEY];
-const DEADLINE = Date.parse(OFFER.grantableUntil);
+const OFFER = FOUNDING_OFFER_DEFAULTS;
 const urls = {
   successUrl: "https://app.academorix.test/settings/billing?checkout=done",
   cancelUrl: "https://app.academorix.test/settings/billing?checkout=cancelled",
@@ -106,7 +112,7 @@ afterEach(() => {
 afterAll(freeAllOfferPlaces);
 
 describe("audits carry the amount (confirming read 1 and 2)", () => {
-  it("an interval switch inside the lock is audited with the offer, amount and currency", async () => {
+  it("an interval switch inside the free months is audited with the offer, list amount and currency", async () => {
     const A = await academy("cfint");
     await set(A.tenantId, KEY);
     billing = fakeStripeBilling();
@@ -127,7 +133,11 @@ describe("audits carry the amount (confirming read 1 and 2)", () => {
       expect.arrayContaining([
         expect.objectContaining({ field: "plan", after: "pro" }),
         expect.objectContaining({ field: "interval", before: "month", after: "year" }),
-        expect.objectContaining({ field: "amountMinor", after: 298_800 }),
+        // A free offer sets no price: the period is the list price, charged after the free months.
+        expect.objectContaining({
+          field: "amountMinor",
+          after: quotedPeriodMinor(priceQuote(null, new Date()), "pro", "year"),
+        }),
         expect.objectContaining({ field: "currency", after: "AED" }),
         expect.objectContaining({ field: "offer", after: KEY }),
       ]),
@@ -297,23 +307,13 @@ describe("the last place under concurrency (confirming read 6)", () => {
   });
 });
 
-describe("the exact deadline instant (confirming read 6)", () => {
-  it("grantable at grantableUntil itself, closed one millisecond later", async () => {
-    overrideOfferClock(() => new Date(DEADLINE));
+describe("no closing date (ACA-2135)", () => {
+  it("an invite is issued and redeemed with the offer after the old 31 December 2026 deadline", async () => {
+    overrideOfferClock(() => new Date("2027-01-01T00:00:00Z"));
     const on = await issue();
     expect(on.invite.offer).toBe(KEY);
+    overrideOfferClock(() => new Date("2027-06-01T00:00:00Z"));
     const r = await redeemAcademyInvite(on.code, "usr_founder_d", "d@example.test");
     expect(r).toMatchObject({ offer: KEY, offerRefused: null });
-
-    overrideOfferClock(() => new Date(DEADLINE + 1));
-    await expect(issue()).rejects.toMatchObject({ code: "failed_precondition" });
-  });
-
-  it("an invite issued at the deadline and redeemed a millisecond after is list price", async () => {
-    overrideOfferClock(() => new Date(DEADLINE));
-    const on = await issue();
-    overrideOfferClock(() => new Date(DEADLINE + 1));
-    const r = await redeemAcademyInvite(on.code, "usr_founder_e", "e@example.test");
-    expect(r).toMatchObject({ offer: null, offerRefused: { key: KEY, reason: "offer_closed" } });
   });
 });

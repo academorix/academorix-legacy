@@ -35,8 +35,16 @@ const analytics = await import("@academorix/analytics");
 const { ACADEMORIX_EVENTS, PII_KEY_PATTERN, scrubLabel, REDACTED } = analytics;
 const { maskPrivatePath, maskClickHref, isPrivatePath } =
   await import("../lib/recognition/private-path.ts");
-const { guardDestination, enforcePrivatePath, watchHistoryNavigation, gtagOptOut, adsOptOut } =
-  await import("../lib/analytics-private-guard.ts");
+const {
+  guardDestination,
+  enforcePrivatePath,
+  watchHistoryNavigation,
+  gtagOptOut,
+  adsOptOut,
+  ttqOptOut,
+} = await import("../lib/analytics-private-guard.ts");
+const { tallyPrivateCta, drainPrivateCta, privateCtaId, PRIVATE_CTA_KEY, PRIVATE_CTA_CAP } =
+  await import("../lib/analytics-private-cta.ts");
 
 /* ------------------------------------------------------------------------------------ sources */
 
@@ -443,6 +451,169 @@ describe("analytics only after consent", () => {
     void calls;
   });
 
+  describe("Snap, TikTok and LinkedIn pixels (land-pixels, 25 Nov)", () => {
+    const yes = { necessary: true, analytics: false, replay: false, advertising: true };
+    const make = async () => {
+      const { snapPixelAdapter } = await import(join(PKG, "adapters/snap-pixel.ts"));
+      const { tiktokPixelAdapter } = await import(join(PKG, "adapters/tiktok-pixel.ts"));
+      const { linkedInInsightAdapter } = await import(join(PKG, "adapters/linkedin-insight.ts"));
+      const win = {};
+      const signUp = (e) => e.name === "funnel_step" && e.props.step === "sign_up_started";
+      return {
+        win,
+        adapters: [
+          snapPixelAdapter({
+            pixelId: "s",
+            conversion: (e) => (signUp(e) ? "SIGN_UP" : null),
+            win,
+            loadScript: false,
+          }),
+          tiktokPixelAdapter({
+            pixelId: "t",
+            conversion: (e) => (signUp(e) ? "ClickButton" : null),
+            win,
+            loadScript: false,
+          }),
+          linkedInInsightAdapter({
+            partnerId: "1",
+            conversion: (e) => (signUp(e) ? 7 : null),
+            win,
+            loadScript: false,
+          }),
+        ],
+      };
+    };
+
+    it("all three are advertising destinations: nothing is created before the Advertising yes", async () => {
+      const { win, adapters } = await make();
+      assert.deepEqual(
+        adapters.map((a) => [a.id, a.category]),
+        [
+          ["snap-pixel", "advertising"],
+          ["tiktok-pixel", "advertising"],
+          ["linkedin-insight", "advertising"],
+        ],
+      );
+      for (const a of adapters) {
+        a.setConsent({ ...yes, advertising: false });
+        a.track({ name: "page_view", props: {}, context: {}, at: "", dropped: [] });
+      }
+      assert.deepEqual(Object.keys(win), []);
+    });
+
+    it("on a private path none of them boots; on a public page they do", async () => {
+      const { win, adapters } = await make();
+      let privateNow = true;
+      const guards = adapters.map((a) => guardDestination(a, { isPrivate: () => privateNow }));
+      for (const g of guards) g.setConsent(yes);
+      assert.deepEqual(Object.keys(win), [], "no global on a private path");
+      assert.ok(guards.every((g) => !g.loaded));
+      privateNow = false;
+      for (const g of guards) g.sync();
+      assert.ok(win.snaptr && win.ttq && win.lintrk, "booted on a public path");
+      assert.ok(guards.every((g) => g.loaded && g.started));
+      // Loaded, then a private path: the guard drops events and asks for the full page load.
+      privateNow = true;
+      let reloads = 0;
+      assert.equal(
+        enforcePrivatePath(guards, { isPrivate: () => privateNow, reload: () => reloads++ }),
+        true,
+      );
+      assert.equal(reloads, 1);
+      const before = [win.snaptr.queue.length, win.ttq.length, win.lintrk.q.length];
+      for (const g of guards)
+        g.track({
+          name: "funnel_step",
+          props: { step: "sign_up_started", surface: "landing" },
+          context: {},
+          at: "",
+          dropped: [],
+        });
+      assert.deepEqual([win.snaptr.queue.length, win.ttq.length, win.lintrk.q.length], before);
+    });
+
+    it("the sign-up start is the only conversion and carries no property", async () => {
+      const { win, adapters } = await make();
+      for (const a of adapters) a.setConsent(yes);
+      const ev = (name, props) => ({ name, props, context: {}, at: "", dropped: [] });
+      for (const a of adapters) {
+        a.track(ev("page_view", { path: "/pricing" }));
+        a.track(ev("click", { target: "hero" }));
+        a.track(ev("funnel_step", { step: "sign_up_started", surface: "landing" }));
+        a.track(ev("funnel_step", { step: "sign_up", surface: "landing" }));
+      }
+      assert.deepEqual(win.snaptr.queue.slice(1), [
+        ["track", "PAGE_VIEW"],
+        ["track", "SIGN_UP"],
+      ]);
+      assert.deepEqual(
+        [...win.ttq].filter((c) => c[0] === "page" || c[0] === "track"),
+        [["page"], ["track", "ClickButton"]],
+      );
+      assert.deepEqual(win.lintrk.q, [["track", { conversion_id: 7 }]]);
+    });
+
+    it("TikTok's outside switch revokes consent only when going off", () => {
+      const win = {};
+      globalThis.window = win;
+      try {
+        const calls = [];
+        win.ttq = { revokeConsent: () => calls.push("revoke") };
+        ttqOptOut()(false);
+        assert.deepEqual(calls, []);
+        ttqOptOut()(true);
+        assert.deepEqual(calls, ["revoke"]);
+      } finally {
+        delete globalThis.window;
+      }
+    });
+
+    it("the landing wires each pixel by env name, offers Advertising for any of them, and has no Tag Manager", () => {
+      const src = FILES.find((f) => f.rel === "lib/analytics.tsx").text;
+      for (const name of [
+        "NEXT_PUBLIC_SNAP_PIXEL_ID",
+        "NEXT_PUBLIC_TIKTOK_PIXEL_ID",
+        "NEXT_PUBLIC_LINKEDIN_PARTNER_ID",
+      ])
+        assert.ok(src.includes(`process.env.${name}`), `${name} is read`);
+      const offer = src.slice(
+        src.indexOf("const OFFER_ADVERTISING"),
+        src.indexOf("/** The landing's one ad"),
+      );
+      for (const v of ["snapPixelId", "tiktokPixelId", "linkedInPartnerId"])
+        assert.ok(offer.includes(v), `${v} turns the Advertising choice on`);
+      // Every destination goes through the guard; no adapter is pushed straight into the list.
+      assert.ok(
+        !/adapters\.push\((?!guarded|debugAdapter)/.test(src),
+        "all destinations are guarded",
+      );
+      for (const call of ["snapPixelAdapter(", "tiktokPixelAdapter(", "linkedInInsightAdapter("])
+        assert.ok(new RegExp(`destination\\(\\s*${call.replace("(", "\\(")}`).test(src), call);
+      assert.match(
+        src,
+        /function WithdrawalReload/,
+        "a withdrawn Advertising yes ends in a page load",
+      );
+      assert.match(src, /<WithdrawalReload guards=\{guards\} \/>/);
+      // No Google Tag Manager container: it would let anyone add a tag past consent and PII rules.
+      const adapterSrc = [
+        "snap-pixel",
+        "tiktok-pixel",
+        "linkedin-insight",
+        "meta-pixel",
+        "google-ads",
+        "ga4",
+      ]
+        .map((n) => readFileSync(join(PKG, "adapters", `${n}.ts`), "utf8"))
+        .join("\n");
+      for (const text of [src, adapterSrc, ...FILES.map((f) => f.text)])
+        assert.ok(
+          !/gtm\.js|GTM-[A-Z0-9]{4,}|gtm\.start|googletagmanager\.com\/ns\.html/.test(text),
+          "no Tag Manager container",
+        );
+    });
+  });
+
   it("F31: the certificate form reaches its private address by a full page load, never a router push", () => {
     const src = readFileSync(
       join(WEB, "components/land/sections/flows/certificate-form.tsx"),
@@ -500,6 +671,71 @@ describe("analytics only after consent", () => {
     target.addEventListener("click", () => seen.push("cta"), { capture: true });
     target.dispatchEvent(new Event("click", { cancelable: true }));
     assert.deepEqual(seen, ["guard", "cta"]);
+  });
+
+  it("WEB-T10: a CTA click on a private page is never tracked there, only counted by its id and sent later from a public page", () => {
+    const src = FILES.find((f) => f.rel === "lib/analytics.tsx").text;
+    // The CTA listener returns on a private path before any track(), and counts only with analytics on.
+    const cta = src.slice(
+      src.indexOf("function CtaClicks"),
+      src.indexOf("function PrivateCtaTally"),
+    );
+    assert.ok(cta.indexOf("if (onPrivatePath())") > 0, "the CTA listener checks the private path");
+    assert.ok(
+      cta.indexOf("if (onPrivatePath())") < cta.indexOf("analytics.track("),
+      "the private check comes before any track",
+    );
+    assert.match(cta, /analyticsOn\(analytics\.consent\.get\(\)\)\) tallyPrivateCta\(/);
+    // The flush sends from a public page only, with the fixed area and no href.
+    const flush = src.slice(
+      src.indexOf("function PrivateCtaTally"),
+      src.indexOf("let arrivalGclid"),
+    );
+    assert.match(flush, /if \(onPrivatePath\(\) \|\| !analyticsOn\(s\)\) return;/);
+    assert.match(flush, /analytics\.track\("click", \{ target, area: PRIVATE_CTA_AREA \}\)/);
+    assert.ok(!/href/.test(flush.replace(/\/\*[\s\S]*?\*\//g, "")), "no href in the flush");
+    assert.ok(src.indexOf("<PrivatePathGuard") < src.indexOf("<PrivateCtaTally />"));
+
+    // The tally: ids and counts only, capped, cleared on drain, safe on bad or blocked storage.
+    const mem = new Map();
+    const store = {
+      getItem: (k) => (mem.has(k) ? mem.get(k) : null),
+      setItem: (k, v) => mem.set(k, String(v)),
+      removeItem: (k) => mem.delete(k),
+    };
+    tallyPrivateCta(store, "pay.start-trial");
+    tallyPrivateCta(store, "pay.start-trial");
+    tallyPrivateCta(store, "/pay/Xk3_aB9-LmN0");
+    tallyPrivateCta(store, undefined);
+    assert.deepEqual(JSON.parse(mem.get(PRIVATE_CTA_KEY)), { "pay.start-trial": 2, cta: 2 });
+    assert.equal(privateCtaId("a@b.co"), "cta");
+    for (let i = 0; i < PRIVATE_CTA_CAP + 5; i += 1) tallyPrivateCta(store, "hero.demo");
+    assert.deepEqual(drainPrivateCta(store), [
+      { target: "cta", count: 2 },
+      { target: "hero.demo", count: PRIVATE_CTA_CAP },
+      { target: "pay.start-trial", count: 2 },
+    ]);
+    assert.equal(mem.has(PRIVATE_CTA_KEY), false, "drained once");
+    assert.deepEqual(drainPrivateCta(store), []);
+    mem.set(PRIVATE_CTA_KEY, '{"/pay/abc":3,"ok":"x","fine":1}');
+    assert.deepEqual(drainPrivateCta(store), [{ target: "fine", count: 1 }]);
+    mem.set(PRIVATE_CTA_KEY, "not json");
+    assert.deepEqual(drainPrivateCta(store), []);
+    const blocked = {
+      getItem: () => {
+        throw new Error("blocked");
+      },
+      setItem: () => {
+        throw new Error("blocked");
+      },
+      removeItem: () => {
+        throw new Error("blocked");
+      },
+    };
+    tallyPrivateCta(blocked, "x");
+    assert.deepEqual(drainPrivateCta(blocked), []);
+    tallyPrivateCta(undefined, "x");
+    assert.deepEqual(drainPrivateCta(undefined), []);
   });
 
   it("guardDestination: an advertising destination follows the advertising answer", () => {
@@ -691,7 +927,7 @@ const SCRIPT_URL_ALLOW = {
 };
 /** Hosts of analytics, ad and tracking vendors: never written into app or component code. */
 const THIRD_PARTY_HOSTS =
-  /googletagmanager\.com|google-analytics\.com|doubleclick\.net|connect\.facebook\.net|facebook\.com\/tr|posthog\.com|sentry\.io|hotjar\.com|clarity\.ms|segment\.(?:com|io)|mixpanel\.com|plausible\.io|intercom(?:cdn)?\.(?:com|io)|crisp\.chat|hs-scripts\.com|tiktok\.com\/i18n|snap\.licdn\.com/i;
+  /googletagmanager\.com|google-analytics\.com|doubleclick\.net|connect\.facebook\.net|facebook\.com\/tr|posthog\.com|sentry\.io|hotjar\.com|clarity\.ms|segment\.(?:com|io)|mixpanel\.com|plausible\.io|intercom(?:cdn)?\.(?:com|io)|crisp\.chat|hs-scripts\.com|tiktok\.com\/i18n|analytics\.tiktok\.com|snap\.licdn\.com|px\.ads\.linkedin\.com|sc-static\.net|tr\.snapchat\.com/i;
 
 describe("no third-party script in app and components", () => {
   const scoped = inDirs("app", "components");

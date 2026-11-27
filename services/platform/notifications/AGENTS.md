@@ -1,5 +1,12 @@
 # notifications — agent notes
 
+- `emitIntents` delivers per chunk, not per recipient (`fanout.ts`, `batch-reads.ts`): shared reads once
+  (batch scope, this request only), recipient sets read in one query / one call, inbox rows by one
+  multi-row INSERT ... ON CONFLICT DO NOTHING, dispatch in groups of 10 (one claim per group, each
+  row's outcome in its own transaction, as every dispatch). A `messages` intent keeps the
+  per-recipient `deliverIntent` (its hourly email limit locks per thread). Every recipient gets
+  exactly the rows `deliverIntent` writes: `fanout-rows.test.ts` pins them
+  (`__snapshots__/fanout-rows.json`; change the pipeline, not the snapshot).
 - Producers never send: they publish a typed event (or call `emitIntents`) and this service
   decides per channel with the domain's `shouldDeliver`. Mandatory / urgent rules are the domain's.
 - Never log an email address, push token or provider key: adapters redact to a hash / code.

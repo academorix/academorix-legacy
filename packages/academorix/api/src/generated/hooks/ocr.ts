@@ -3,7 +3,7 @@
 // Regenerate with `pnpm gen:hooks`; `pnpm gen:hooks:check` fails on drift.
 
 import type { AcademorixClient } from "../../client";
-import { useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
+import { type EndpointMutationOptions, useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
 import { ocrReading } from "../../ocr";
 import { endpointSpecs } from "../query-keys";
 
@@ -16,25 +16,25 @@ type In<K extends keyof AcademorixClient> = AcademorixClient[K] extends (input: 
 const E = endpointSpecs.ocr;
 
 /** `PUT /ocr/jobs/:id/confirm` (ocr.confirmJob); the idempotency key is added here. Refreshes: ocr, admin, audit. */
-export const useConfirmOcrJobMutation = () =>
-  useEndpointMutation(E.confirmOcrJob, (api, input: In<"confirmOcrJob">) => api.confirmOcrJob(input));
+export const useConfirmOcrJobMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.confirmOcrJob, (api, input: In<"confirmOcrJob">) => api.confirmOcrJob(input), options);
 
 /** `PUT /ocr/jobs/:id/discard` (ocr.discardJob); the idempotency key is added here. Refreshes: ocr, admin, audit. */
-export const useDiscardOcrJobMutation = () =>
-  useEndpointMutation(E.discardOcrJob, (api, input: In<"discardOcrJob">) => api.discardOcrJob(input));
+export const useDiscardOcrJobMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.discardOcrJob, (api, input: In<"discardOcrJob">) => api.discardOcrJob(input), options);
 
 /** `PATCH /ocr/jobs/:id/fields/:key` (ocr.editField); the idempotency key is added here. Refreshes: ocr, admin, audit. */
-export const useEditOcrFieldMutation = () =>
-  useEndpointMutation(E.editOcrField, (api, input: In<"editOcrField">) => api.editOcrField(input));
+export const useEditOcrFieldMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.editOcrField, (api, input: In<"editOcrField">) => api.editOcrField(input), options);
 
 /** `GET /ocr/jobs/:id` (ocr.getJob). Never cached (gcTime 0). Pass null (or undefined) until ready. Polls every 2000 ms while ocrReading(data). */
 export const useOcrJob = (id: In<"ocrJob"> | null | undefined) =>
   useEndpointQuery(E.ocrJob, { id }, (api) => api.ocrJob(id as In<"ocrJob">), { enabled: id != null, refetchInterval: (data) => (ocrReading(data) ? 2000 : false) });
 
 /** `PUT /ocr/jobs/:id/retry` (ocr.retryJob); the idempotency key is added here. Refreshes: ocr, admin, audit. */
-export const useRetryOcrJobMutation = () =>
-  useEndpointMutation(E.retryOcrJob, (api, input: In<"retryOcrJob">) => api.retryOcrJob(input));
+export const useRetryOcrJobMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.retryOcrJob, (api, input: In<"retryOcrJob">) => api.retryOcrJob(input), options);
 
 /** `POST /ocr/jobs` (ocr.submitJob); the idempotency key is added here. Refreshes: ocr, admin, audit. */
-export const useSubmitOcrJobMutation = () =>
-  useEndpointMutation(E.submitOcrJob, (api, input: In<"submitOcrJob">) => api.submitOcrJob(input));
+export const useSubmitOcrJobMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.submitOcrJob, (api, input: In<"submitOcrJob">) => api.submitOcrJob(input), options);

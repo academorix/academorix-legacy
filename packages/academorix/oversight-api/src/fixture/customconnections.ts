@@ -148,7 +148,8 @@ export function customConnectionsFixture(rt: FixtureRuntime): CustomConnectionsA
         if (admin.customConnections.some((c) => c.name.toLowerCase() === name.toLowerCase()))
           throw refused("A connection with this name already exists.", "already_added");
         const stored: StoredCustomConnection = {
-          id: `con_demo_${admin.customConnections.length + 1}`,
+          // After a disconnect the count is no longer a free number: the next one is above every id in use.
+          id: `con_demo_${admin.customConnections.reduce((m, c) => Math.max(m, Number(c.id.replace(/\D/g, "")) || 0), 0) + 1}`,
           name,
           purpose,
           mode: input.mode,
@@ -195,6 +196,47 @@ export function customConnectionsFixture(rt: FixtureRuntime): CustomConnectionsA
         recordAudit(rt, caller, LOCAL_NOW, {
           kind: "settings",
           what: { key: "tested_connection", params: { name: stored.name } },
+          academy: "all",
+        });
+        return view(rt, caller, stored);
+      }),
+
+    disconnectConnection: ({ id, idempotencyKey }) =>
+      rt.write("disconnectConnection", idempotencyKey, () => {
+        const caller = reader();
+        const admin = adminOf(rt);
+        const stored = admin.customConnections.find((c) => c.id === id);
+        if (!stored) throw new ApiError("not_found", "Not found.");
+        admin.customConnections = admin.customConnections.filter((c) => c.id !== id);
+        delete opsOf(rt).connections[id];
+        recordAudit(rt, caller, LOCAL_NOW, {
+          kind: "settings",
+          what: { key: "disconnected_connection", params: { name: stored.name } },
+          academy: "all",
+        });
+        return { id };
+      }),
+
+    reconnectConnection: ({ id, idempotencyKey }) =>
+      rt.write("reconnectConnection", idempotencyKey, () => {
+        const caller = reader();
+        const stored = adminOf(rt).customConnections.find((c) => c.id === id);
+        if (!stored) throw new ApiError("not_found", "Not found.");
+        const sim = simOf(rt, stored);
+        const now = rt.now();
+        if (stateOf(sim, now) !== "expired")
+          throw refused("Only an expired connection is renewed.", "not_expired");
+        // Renewing asks again: the other system answers on its clock and the agreement is new.
+        sim.state = "asked";
+        sim.askedAt = now;
+        sim.answerAt = now + ANSWER_MS;
+        sim.willAnswer = "connected";
+        sim.testStartedAt = null;
+        sim.testedAt = null;
+        sim.expiresAt = null;
+        recordAudit(rt, caller, LOCAL_NOW, {
+          kind: "settings",
+          what: { key: "reconnected_connection", params: { name: stored.name } },
           academy: "all",
         });
         return view(rt, caller, stored);

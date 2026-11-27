@@ -89,6 +89,13 @@ export const createCustomRole = api(
   async (req: CreateRequest): Promise<CustomRoleWire> =>
     guard(async () => {
       const a = tenantCaller();
+      // Authorise before the helper (C-37): a replay never runs the callback.
+      const root = await tenancy.rootScope();
+      requirePermission(a, "iam.grants.manage", root.path);
+      const problems = validateCustomRole(req);
+      if (problems.length) throw coded.invalidArgument("iam_invalid_argument", problems[0]!);
+      const permissions = expandGroups(req.groups);
+      refuseAbove(a, permissions, root.path);
       return idempotent(
         idempotencyStore,
         {
@@ -98,12 +105,6 @@ export const createCustomRole = api(
           key: req.idempotencyKey,
         },
         async () => {
-          const root = await tenancy.rootScope();
-          requirePermission(a, "iam.grants.manage", root.path);
-          const problems = validateCustomRole(req);
-          if (problems.length) throw coded.invalidArgument("iam_invalid_argument", problems[0]!);
-          const permissions = expandGroups(req.groups);
-          refuseAbove(a, permissions, root.path);
           const orm = await getOrm();
           const now = new Date();
           const name = req.name.trim();
@@ -163,6 +164,9 @@ export const updateCustomRole = api(
     guard(async () => {
       const a = tenantCaller();
       fromPublicId("customRole", req.id);
+      // Authorise before the helper (C-37): a replay never runs the callback.
+      const root = await tenancy.rootScope();
+      requirePermission(a, "iam.grants.manage", root.path);
       return idempotent(
         idempotencyStore,
         {
@@ -172,8 +176,8 @@ export const updateCustomRole = api(
           key: req.idempotencyKey,
         },
         async () => {
-          const root = await tenancy.rootScope();
-          requirePermission(a, "iam.grants.manage", root.path);
+          // idem-sweep: checked. Authorised above; the not-found is the row's own existence, and
+          // the editor's hold on newly added permissions is checked against the locked row.
           const orm = await getOrm();
           const { r, before, count } = await withTenant(orm, a, async (em) => {
             const roleRow = await em.findOne(CustomRoleRow, { id: req.id as never });

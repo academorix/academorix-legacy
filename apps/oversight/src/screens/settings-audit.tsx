@@ -7,6 +7,7 @@ import type {
 import { isApiError } from "@academorix/oversight-api";
 import {
   useAuditOptions,
+  useIntentKey,
   useRecordAuditExport,
   useSetAuditAccessEnd,
 } from "@academorix/oversight-api/react";
@@ -25,6 +26,7 @@ import { LoadMoreFoot, PageSizePicker } from "@/components/kit-console/load-more
 import { useCursorList } from "@/components/kit-console/use-cursor-list";
 import { Notice } from "@/components/notice";
 import { OverlayCancel, OverlayConfirm } from "@/components/overlay";
+import { RateLimitNotice, useRetryAfter } from "@/components/retry-after";
 import { useAdminText } from "@/components/settings/audit-text";
 import {
   Block,
@@ -56,6 +58,9 @@ function ExportSheet({ range }: { range: { from: string; to: string } }) {
   const { n, date } = useFmt();
   const { hide } = useSettingsStack();
   const record = useRecordAuditExport();
+  const wait = useRetryAfter(record.error);
+  // One intent per open form: a retry after a lost answer replays the first attempt.
+  const intent = useIntentKey();
   const fail = useFail("oversight.audit.error.");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
@@ -69,6 +74,7 @@ function ExportSheet({ range }: { range: { from: string; to: string } }) {
     record.mutate(
       { from, to, format: "csv", reason },
       {
+        intentKey: intent,
         onSuccess: (line) => {
           notify.success(t("oversight.audit.export.done", { reference: line.reference ?? "" }));
           hide();
@@ -89,7 +95,13 @@ function ExportSheet({ range }: { range: { from: string; to: string } }) {
       footer={
         <>
           <OverlayCancel>{t("oversight.overlay.cancel")}</OverlayCancel>
-          <Button isPending={record.isPending} size="sm" variant="primary" onPress={save}>
+          <Button
+            isDisabled={wait.waiting}
+            isPending={record.isPending}
+            size="sm"
+            variant="primary"
+            onPress={save}
+          >
             <ArrowDownToSquare aria-hidden className="size-4" />
             {t("oversight.audit.export.save")}
           </Button>
@@ -98,6 +110,7 @@ function ExportSheet({ range }: { range: { from: string; to: string } }) {
       kicker={t("oversight.settings.nav.audit")}
       title={t("oversight.audit.export.title")}
     >
+      <RateLimitNotice error={record.error} />
       <Notice title={t("oversight.audit.export.note")}>
         {t("oversight.audit.export.holds", { from: date(range.from), to: date(range.to) })}
       </Notice>
@@ -150,6 +163,8 @@ function EndDateSheet({ access }: { access: AuditAccess }) {
   const { date } = useFmt();
   const { hide } = useSettingsStack();
   const change = useSetAuditAccessEnd();
+  const wait = useRetryAfter(change.error);
+  const intent = useIntentKey();
   const fail = useFail("oversight.audit.error.");
   const [until, setUntil] = useState("");
   const [invalid, setInvalid] = useState(false);
@@ -160,6 +175,7 @@ function EndDateSheet({ access }: { access: AuditAccess }) {
         <>
           <OverlayCancel>{t("oversight.overlay.cancel")}</OverlayCancel>
           <Button
+            isDisabled={wait.waiting}
             isPending={change.isPending}
             size="sm"
             variant="primary"
@@ -168,6 +184,7 @@ function EndDateSheet({ access }: { access: AuditAccess }) {
               change.mutate(
                 { until },
                 {
+                  intentKey: intent,
                   onSuccess: (a) => {
                     notify.success(t("oversight.audit.access.changed", { date: date(a.to) }));
                     hide();
@@ -185,6 +202,7 @@ function EndDateSheet({ access }: { access: AuditAccess }) {
       kicker={text(access.auditor.name)}
       title={t("oversight.audit.access.change")}
     >
+      <RateLimitNotice error={change.error} />
       <p className="text-sm text-muted">
         {t("oversight.audit.access.now", { from: date(access.from), to: date(access.to) })}
       </p>
@@ -204,6 +222,8 @@ function AccessPanel({ access }: { access: AuditAccess }) {
   const { n, date, day } = useFmt();
   const stack = useSettingsStack();
   const end = useSetAuditAccessEnd();
+  const wait = useRetryAfter(end.error);
+  const endKey = useIntentKey();
   const fail = useFail("oversight.audit.error.");
   const [asking, setAsking] = useState(false);
   return (
@@ -217,6 +237,7 @@ function AccessPanel({ access }: { access: AuditAccess }) {
       }
       title={t("oversight.audit.access.title")}
     >
+      <RateLimitNotice error={end.error} />
       <div className="flex flex-wrap items-center justify-between gap-4">
         <PersonLine person={access.auditor} size="md" />
         <dl className="flex flex-wrap gap-x-8 gap-y-2">
@@ -242,7 +263,12 @@ function AccessPanel({ access }: { access: AuditAccess }) {
             >
               {t("oversight.audit.access.change")}
             </Button>
-            <Button size="sm" variant="danger-soft" onPress={() => setAsking(true)}>
+            <Button
+              isDisabled={wait.waiting}
+              size="sm"
+              variant="danger-soft"
+              onPress={() => setAsking(true)}
+            >
               {t("oversight.audit.access.endNow")}
             </Button>
           </span>
@@ -260,6 +286,7 @@ function AccessPanel({ access }: { access: AuditAccess }) {
           end.mutate(
             {},
             {
+              intentKey: endKey,
               onSuccess: () => {
                 notify.success(t("oversight.audit.access.endDone"));
                 setAsking(false);
@@ -278,6 +305,33 @@ function AccessPanel({ access }: { access: AuditAccess }) {
 
 type AuditChange = NonNullable<AuditEntry["changes"]>[number];
 
+/*
+ * The change table's cells that draw markup are components of their own, defined once here (a component
+ * defined inside a screen is a new component on every render). Each cell reads its words where it is drawn.
+ */
+
+function ChangeBeforeCell({ change }: { change: AuditChange }) {
+  const { t } = useI18n();
+  const words = useAdminText("oversight.audit.text.");
+  return (
+    <span className="text-muted">
+      {change.before ? words(change.before) : t("oversight.audit.entry.notSet")}
+    </span>
+  );
+}
+const changeBeforeOf = (c: AuditChange) => <ChangeBeforeCell change={c} />;
+
+function ChangeAfterCell({ change }: { change: AuditChange }) {
+  const { t } = useI18n();
+  const words = useAdminText("oversight.audit.text.");
+  return (
+    <span className="font-medium">
+      {change.after ? words(change.after) : t("oversight.audit.entry.notSet")}
+    </span>
+  );
+}
+const changeAfterOf = (c: AuditChange) => <ChangeAfterCell change={c} />;
+
 function Entry({ entry }: { entry: AuditEntry }) {
   const { t, text } = useI18n();
   const { time } = useFmt();
@@ -289,20 +343,12 @@ function Entry({ entry }: { entry: AuditEntry }) {
     {
       id: "before",
       header: t("oversight.audit.entry.before"),
-      cell: (c) => (
-        <span className="text-muted">
-          {c.before ? words(c.before) : t("oversight.audit.entry.notSet")}
-        </span>
-      ),
+      cell: changeBeforeOf,
     },
     {
       id: "after",
       header: t("oversight.audit.entry.after"),
-      cell: (c) => (
-        <span className="font-medium">
-          {c.after ? words(c.after) : t("oversight.audit.entry.notSet")}
-        </span>
-      ),
+      cell: changeAfterOf,
     },
   ];
   const who =

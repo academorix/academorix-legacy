@@ -225,15 +225,22 @@ test("retention per privacy policy v1.0: at most 24 months after the last contac
   const policy = read("docs/legal/v1.0/privacy.en.md");
   assert.match(policy, /support data: your messages, call notes and anything you attach/);
   assert.match(policy, /demo and contact requests: up to 24 months after our last contact/);
-  assert.match(block(rootVars, 'variable "chatwoot_retention_days"'), /default\s*=\s*730\b/);
-  assert.match(block(cvars, 'variable "retention_days"'), /var\.retention_days <= 730/);
+  // CTO ruling 6: the period is a setting written in each tfvars (no default, no number in the job), the
+  // policy ceiling held once, by the root's validation
+  const setting = block(rootVars, 'variable "chatwoot_retention_days"');
+  assert.doesNotMatch(setting, /default\s*=/);
+  assert.match(setting, /var\.chatwoot_retention_days <= 730/);
+  for (const f of ["production", "staging"])
+    assert.match(read(`infra/gcp-ops/envs/${f}.tfvars`), /^chatwoot_retention_days\s*=\s*730$/m, f);
+  assert.doesNotMatch(block(cvars, 'variable "retention_days"'), /730/);
   assert.match(rootMain, /retention_days\s*=\s*var\.chatwoot_retention_days/);
   const script = read("infra/gcp-ops/chatwoot/main.tf").match(/<<-RUBY\n([\s\S]*?)\n\s*RUBY/)?.[1];
   assert.ok(script, "retention script");
   assert.match(script, /Conversation\.where\("COALESCE\(conversations\.last_activity_at/);
   assert.match(script, /Contact\.where\("COALESCE\(contacts\.last_activity_at/);
   assert.match(script, /destroy!/);
-  assert.match(script, /days\.between\?\(30, 730\)/);
+  assert.match(script, /raise "RETENTION_DAYS must be at least 30" unless days >= 30/);
+  assert.doesNotMatch(script, /730/);
   assert.match(job, /RETENTION_DAYS\s*=\s*tostring\(var\.retention_days\)/);
   assert.match(job, /"--quitquitquit"/);
   assert.match(job, /"--auto-iam-authn"/);

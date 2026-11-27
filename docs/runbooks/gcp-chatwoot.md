@@ -104,26 +104,54 @@ private bucket is mounted at `/app/storage` (Cloud Storage FUSE, `implicit-dirs`
 `local` service. The runtime account reads and writes with its own identity; no key exists. Files are
 served through Chatwoot (signed, expiring Rails links), never from a public bucket address.
 
-## 5. Retention (privacy policy v1.0)
+## 5. Retention (privacy policy v1.0; CTO ruling 6, 27 Nov)
 
-`docs/legal/v1.0/privacy.en.md` section 4 lists support data as "your messages, call notes and anything you
-attach"; section 11 keeps "demo and contact requests: up to 24 months after our last contact". Section 11
-has no line of its own for support conversations, so this plan applies the contact line: **a conversation is
-kept 730 days after its last activity**, then deleted with its messages and attachments. A contact with no
-conversation left and no activity for 730 days is deleted too. Legal confirms this reading before the
-production serve (open question 1).
+**What privacy policy v1.0 says, verbatim** (each list item without its bullet; `docs/legal/v1.0/privacy.en.md` and `privacy.ar.md`, version 1.0,
+effective 1 December 2026; the English prevails). Support data is controller data (section 3), not academy
+records under the DPA, so the DPA's 30 + 90 days do not apply; `docs/policies/retention-windows.md` has no
+support window either.
+
+| Section | English | Arabic |
+| --- | --- | --- |
+| 3. Personal data we collect as controller | support data: your messages, call notes and anything you attach; | بيانات الدعم: رسائلك، وملاحظات المكالمات، وأي مرفقات ترسلها؛ |
+| 5. How and why we use personal data | to answer demo, contact and support requests: steps you ask us to take before a contract, and legitimate interests; | للرد على طلبات العروض التوضيحية والتواصل والدعم: الخطوات التي تطلب منا اتخاذها قبل إبرام العقد، والمصالح المشروعة؛ |
+| 11. How long we keep data | We keep personal data only as long as we need it: | لا نحتفظ بالبيانات الشخصية إلا للمدة التي نحتاج إليها: |
+| 11 | account data: while the account is open, then deleted or anonymised within 90 days of closure, unless we need it for a legal reason; | بيانات الحساب: طوال مدة بقاء الحساب مفتوحاً، ثم تُحذف أو تُجهَّل خلال 90 يوماً من إغلاقه، ما لم نحتج إليها لسبب قانوني؛ |
+| 11 | demo and contact requests: up to 24 months after our last contact, unless you become a customer; | طلبات العروض التوضيحية والتواصل: مدة أقصاها 24 شهراً بعد آخر تواصل بيننا، ما لم تصبح عميلاً؛ |
+| 11 | Backups are overwritten on their normal cycle and are protected until then. | يُكتب فوق النسخ الاحتياطية وفق دورتها المعتادة، وتظل محمية حتى ذلك الحين. |
+
+**No clause states how long support conversations are kept.** Section 11 has no line for support data; the
+730 days come from the contact line ("demo and contact requests: up to 24 months after our last contact"),
+read as covering support requests because section 5 names "demo, contact and support requests" together.
+That reading is **owner and counsel to confirm** before Chatwoot serves in production, in particular:
+
+1. whether the contact line covers support conversations at all, or v1.1 adds a support line of its own;
+2. for a person who holds an account (academy staff, guardians), whether the account line applies instead
+   ("deleted or anonymised within 90 days of closure"), which would mean deleting on account closure, not
+   730 days after the last message;
+3. what "unless you become a customer" means for a support conversation that started before the sign-up.
+
+**The period is a setting, not code.** `chatwoot_retention_days` has no default and is written in each
+`envs/*.tfvars` (730 today); the root's validation holds the only ceiling (the 24-month clause) and floor
+(30 days); the module and the job carry no number of their own (`ci/scripts/gcp-ops-chatwoot.test.mjs`).
+Counsel's answer is one line in the tfvars and, if the ceiling moves, the policy first.
+
+**What the job does with the setting**: a conversation is deleted with its messages and attachments
+`chatwoot_retention_days` after its last activity; a contact with no conversation left and no activity for as
+long is deleted too.
 
 The job `academorix-chatwoot-retention` runs `rails runner` with the script in `local.retention_script`
-(`chatwoot_retention_days`, default 730, never above 730 and never below 30). It destroys through Chatwoot's
+(`chatwoot_retention_days` from the tfvars, 30 to 730 by the root's validation). It destroys through Chatwoot's
 own models, so Sidekiq purges the files from the bucket; the bucket then drops a deleted object's old version
 after 7 days. Cloud SQL backups (14 kept) and point-in-time recovery (7 days) roll over on their normal
 cycle, as the policy says. Each run prints one JSON line with the counts to Cloud Logging.
 
 ## 6. Open questions (each needs an answer before an apply)
 
-1. Legal: is 730 days after the last activity the right reading of privacy policy v1.0 for support
-   conversations (section 5), and does an account's closure (deleted within 90 days) also delete its
-   support conversations?
+1. **Owner and counsel to confirm** (CTO ruling 6): no clause of privacy policy v1.0 names support
+   conversations; is 730 days after the last activity (the contact line) the right period, and does an
+   account's closure (deleted within 90 days) also delete its support conversations? The three questions and
+   the verbatim clauses are in section 5; the answer is the `chatwoot_retention_days` line in the tfvars.
 2. Cloud Run worker pools: confirm on staging that `me-central1` serves them at the GA launch stage; if
    the API asks for `launch_stage = "BETA"`, the module sets it.
 3. Cloud Scheduler in `me-central1`: confirm it is offered there (otherwise the scheduler job runs in a

@@ -22,3 +22,8 @@ public_ingestion       = true
 chatwoot_public_access = true
 twenty_public_access   = false
 twenty_setup_window    = true
+
+# Chatwoot keeps a support conversation this many days after its last activity (CTO ruling 6). 730 follows
+# privacy policy v1.0 section 11's contact line; no clause names support conversations, so the owner and
+# counsel confirm it (docs/runbooks/gcp-chatwoot.md section 5).
+chatwoot_retention_days = 730

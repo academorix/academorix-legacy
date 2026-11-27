@@ -138,14 +138,16 @@ locals {
   ])
   command = var.redis_ca_pem == "" ? local.entrypoint : concat(["sh", "-c", local.redis_tls_shim, "redis-tls"], local.entrypoint)
 
-  # Privacy policy v1.0, section 11: support conversations are kept "up to 24 months after our last
-  # contact" (the demo and contact requests line; section 4 lists support data as messages, call notes and
-  # attachments). A conversation whose last activity is older than var.retention_days is deleted with its
-  # messages and attachments; a contact with no conversation left and no activity for as long goes too.
-  # Destroying runs Chatwoot's own callbacks, so attachments are purged from the bucket by Sidekiq.
+  # Retention (CTO ruling 6): the period is the root setting chatwoot_retention_days (730 today), from
+  # privacy policy v1.0 section 11 "demo and contact requests: up to 24 months after our last contact";
+  # section 3 lists support data as messages, call notes and attachments, and no clause names support
+  # conversations, so the owner and counsel confirm it (docs/runbooks/gcp-chatwoot.md section 5). The
+  # root's validation holds the ceiling. A conversation whose last activity is older than the setting is
+  # deleted with its messages and attachments; a contact with no conversation left and no activity for as
+  # long goes too. Destroying runs Chatwoot's own callbacks, so attachments are purged by Sidekiq.
   retention_script = <<-RUBY
     days = Integer(ENV.fetch("RETENTION_DAYS"))
-    raise "RETENTION_DAYS must be between 30 and 730" unless days.between?(30, 730)
+    raise "RETENTION_DAYS must be at least 30" unless days >= 30
     cutoff = days.days.ago
     conversations = 0
     Conversation.where("COALESCE(conversations.last_activity_at, conversations.updated_at) < ?", cutoff)

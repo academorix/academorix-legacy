@@ -79,9 +79,12 @@ variable "chatwoot_super_admin_made" {
 }
 
 variable "chatwoot_retention_days" {
-  description = "Chatwoot keeps a conversation this many days after its last activity (privacy policy v1.0 section 11: up to 24 months after our last contact). Shorter only with the owner's and legal's yes."
+  description = "Chatwoot keeps a support conversation this many days after its last activity, then the daily job deletes it. A setting, no default: written in each tfvars. 730 today, from privacy policy v1.0 section 11 \"demo and contact requests: up to 24 months after our last contact\"; no clause names support conversations, so the owner and counsel confirm the period (CTO ruling 6, docs/runbooks/gcp-chatwoot.md section 5). The ceiling is that clause: a longer period needs the policy changed first."
   type        = number
-  default     = 730
+  validation {
+    condition     = var.chatwoot_retention_days >= 30 && var.chatwoot_retention_days <= 730 && floor(var.chatwoot_retention_days) == var.chatwoot_retention_days
+    error_message = "chatwoot_retention_days must be a whole number from 30 to 730: privacy policy v1.0 section 11 allows at most 24 months, and less than 30 days would delete live conversations."
+  }
 }
 
 variable "twenty_public_url" {

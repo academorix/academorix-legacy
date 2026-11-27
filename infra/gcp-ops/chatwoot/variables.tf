@@ -23,11 +23,11 @@ variable "public_access" {
 }
 
 variable "retention_days" {
-  description = "Days after a conversation's last activity before it is deleted (privacy policy v1.0 section 11: up to 24 months after our last contact)."
+  description = "Days after a conversation's last activity before it is deleted: the root's chatwoot_retention_days setting, whose validation holds the policy ceiling (docs/runbooks/gcp-chatwoot.md section 5)."
   type        = number
   validation {
-    condition     = var.retention_days >= 30 && var.retention_days <= 730 && floor(var.retention_days) == var.retention_days
-    error_message = "retention_days must be a whole number from 30 to 730 (privacy policy v1.0 allows at most 24 months)."
+    condition     = var.retention_days >= 30 && floor(var.retention_days) == var.retention_days
+    error_message = "retention_days must be a whole number of at least 30."
   }
 }
 

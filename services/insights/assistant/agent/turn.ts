@@ -67,9 +67,10 @@ import type {
  * answer is regenerated once (one more step, no tools), then held.
  *
  * A `message_draft` never carries a gap to fill (draft-placeholders.ts): the academy's name goes
- * into its sign-off, lines that are only placeholders go, and a draft with a gap left mid-text is
+ * into its sign-off, lines that are only bracketed gaps go, and a draft with any "[…]" left is
  * sent back to the model to rewrite (MAX_DRAFT_REWRITES times), then the question fails with
- * DRAFT_GAPS rather than show a draft that can't be sent.
+ * DRAFT_GAPS rather than show a draft that can't be sent. DRAFT_GAPS and DRAFT_GAPS_REWRITE are
+ * English, as every other turn message here (the model reads one; the other is the turn's error).
  */
 
 export const MAX_STEPS = 6;

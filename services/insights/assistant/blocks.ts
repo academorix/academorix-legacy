@@ -343,7 +343,7 @@ function resolveOne(
       const title = draftText(b.title, { max: DRAFT_TITLE_MAX, lines: false });
       const body = draftText(b.body, { max: DRAFT_BODY_MAX, lines: true });
       if (!title || !body) return null;
-      // Never a gap to fill (draft-placeholders.ts): the turn loop cleaned it; anything left drops.
+      // Never a gap to fill (draft-placeholders.ts): the turn loop cleaned it; any "[…]" left drops.
       if (findPlaceholders(`${title}\n${body}`).length) return null;
       const audience = pick(DRAFT_AUDIENCES, b.audience);
       const channels = b.channels ? pick(DRAFT_CHANNELS, b.channels) : [...DRAFT_CHANNELS];

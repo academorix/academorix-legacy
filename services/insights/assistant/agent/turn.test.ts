@@ -625,9 +625,21 @@ describe("message drafts never carry a gap to fill (owner screenshot, 27 Nov)", 
     expect(o.state.blocks).toBeNull();
   });
 
-  it("a clean draft passes unchanged, the person's own brackets included", async () => {
+  it("any square-bracketed span is a gap: '[Update] …' goes back to the model, never shipped", async () => {
+    const m = scripted([
+      { calls: [show("[Update] Training moved to Thursday")] },
+      { text: "Here is the draft.", calls: [show("Update: training moved to Thursday.")] },
+    ]);
+    const { d } = deps(m.model, []);
+    const o = await advance(d, draftTurn("Hawks Academy"));
+    expect(bodyOf(o)).toBe("Update: training moved to Thursday.");
+    expect(o.state.draftRewrites).toBe(1);
+    expect(JSON.stringify(m.calls[1]?.prompt)).toContain(DRAFT_GAPS_REWRITE);
+  });
+
+  it("a clean draft passes unchanged", async () => {
     const block = draftBlock(
-      "Dear families,\n\nThe [U12] squad trains Saturday at 9:00.\n\nHawks Academy",
+      "Dear families,\n\nThe U12 squad trains Saturday at 9:00.\n\nHawks Academy",
     );
     const m = scripted([
       { text: "Here is a draft.", calls: [{ name: "show_blocks", input: { blocks: [block] } }] },

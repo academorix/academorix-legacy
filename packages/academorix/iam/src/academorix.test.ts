@@ -64,6 +64,14 @@ describe("the Academorix catalog and roles", () => {
     ]);
   });
 
+  it("only owner and admin manage the media library (ACA-893)", () => {
+    expect(ACADEMORIX_PERMISSIONS.info("media.manage").restricted).toBeFalsy();
+    expect(academorixIam.rolesWith("media.manage", { includeConditional: true })).toEqual([
+      "owner",
+      "admin",
+    ]);
+  });
+
   it("only owner and admin may share a community post outside the academy (CD-22)", () => {
     expect(ACADEMORIX_PERMISSIONS.info("community.publish_external").restricted).toBe(true);
     expect(

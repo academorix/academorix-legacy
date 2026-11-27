@@ -80,6 +80,19 @@
   A trial session's raw video uses the `match_video` slot with a `vts_` owner (`requestVideoUpload`,
   `completeVideoUpload`, `purgeMatchVideo` accept a match or a trial session).
 
+- Media library (ACA-893, `media-library.ts`): lists ONLY `community_media`, `goal_photo` and
+  `staff_official_photo` files that are attached, clean and derived, and only while the owner
+  service's consent check says yes (`communityMediaShown`, `goalPhotosShown`,
+  `staffPhotosShown`; a failed check shows nothing of that purpose). `media.manage` (owner /
+  admin) only. Signs the 256 / 1024 px derived copies, never an original, never `brand-assets`.
+  A take-down (`takeDownMedia`, or `takeDownOwnedMedia` from an owner on a family's consent
+  withdrawal) sets `hidden_at` at once — `mayRead`, `ownedFileUrl(s)`, `fileContent` and
+  `attachFiles` then answer nobody — audits `file.taken_down` (actor, reason, file id; never a
+  name) and records the objects in `object_cleanup` (`media_takedown`) due after
+  `files.media.takedownDays` (default 30). `copyLibraryMedia` copies the derived WebP into a
+  `community_media` or `activity_attachment` slot for the caller with `media_source_id`, so a
+  take-down of the source reaches the copy. Never add a purpose to the library without a ruling.
+
 ## PII
 
 | Data                 | Table   | Class    | Notes                                                                                |
@@ -91,6 +104,7 @@
 | Highlight clips / reels (blurred, no audio) | `files` (`highlight_clip`, `highlight_reel`) | special-category risk | one featured child; everyone else blurred; signed only through video-analysis; deleted on withdrawal and at the season's end |
 | Trial clips (blurred, no audio, one trialist) | `files` (`trial_clip`) | special-category risk | owned by a video-analysis trial assessment; signed only through video-analysis for `registrations.review` staff while the trialist's consent stands; deleted at the trial's retention date or on withdrawal |
 | Skills challenge clip (raw, one player, up to 60 s, filmed at home or at training) | `files` (`skill_clip`) + parts `<objectKey>/p/<n>` in `care-files` | special-category risk | never downloadable or public (the recorder included); purged by video-analysis after the academy's retention (≤ 30 days after scoring), on deletion or on a video analysis consent withdrawal; only body keypoints and the ball are derived, never a face |
+| Media library take-downs (ACA-893) | `files` (`hidden_at`, `media_source_id`) + audit `file.taken_down` | internal | ids and times only; the reason a member typed lives in the audit log, never a file name; the objects are deleted after the retention window |
 | Scan queue           | `scan_queue` | internal | global by design: tenant / file uuids + object key only; no name, uploader or content |
 | Export files (20.14) | `files` (purpose `export`) + bucket | pii (a pay run's bank file: full IBANs) | made by a queued export as the member who asked; their download only (no permission bypass); removed with the object after one day by the hourly purge; not counted against the plan's storage |
 | Export expiry queue  | `export_expiry` | internal | global by design: tenant / file uuids + object key only; no name, uploader or content |

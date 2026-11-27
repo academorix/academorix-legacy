@@ -207,6 +207,7 @@ test("the owner opens every row; the admin all but plan and billing", () => {
 | nav      | announcements                 | /communication/announcements           | ✓     | ✓     | ·          | ·     | ·       | ·       |
 | nav      | messages                      | /communication/messages                | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
 | nav      | community                     | /communication/community               | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
+| nav      | media-library                 | /communication/media                   | ✓     | ✓     | ·          | ·     | ·       | ·       |
 | nav      | templates                     | /settings/notifications                | ✓     | ✓     | ·          | ·     | ·       | ·       |
 | nav      | notification-templates        | /communication/notifications/templates | ✓     | ✓     | ·          | ·     | ·       | ·       |
 | nav      | delivery-log                  | /communication/notifications/log       | ✓     | ✓     | ·          | ·     | ·       | ·       |

@@ -144,6 +144,13 @@ export const CONSOLE_AREAS: readonly ConsoleArea[] = [
     paths: ["/communication/community"],
     anyOf: [W, "community.view"],
   },
+  // The media library (ACA-893): owners and admins only, never implied by the workspace.
+  {
+    id: "media",
+    what: "the media library",
+    paths: ["/communication/media"],
+    anyOf: ["media.manage"],
+  },
   // Marketing is never implied by the workspace: only `marketing.view` opens it (048 1.4).
   { id: "marketing", what: "marketing", paths: ["/marketing"], anyOf: ["marketing.view"] },
   {

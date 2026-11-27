@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "xls3gx";
+export const SETTINGS_REGISTRY_FINGERPRINT = "ejd0eo";
 
 export type SettingKey =
   | "accessibility.keepMessagesLonger"
@@ -117,6 +117,7 @@ export type SettingKey =
   | "facilities.currency"
   | "facilities.publicBooking.enabled"
   | "files.cleanup.stuckAttempts"
+  | "files.media.takedownDays"
   | "finance.expenses.approvalThresholdMinor"
   | "finance.expenses.receiptRequiredOverMinor"
   | "finance.expenses.vendorClaimsNeedView"
@@ -507,6 +508,7 @@ export interface SettingValues {
   "facilities.currency": string;
   "facilities.publicBooking.enabled": boolean;
   "files.cleanup.stuckAttempts": number;
+  "files.media.takedownDays": number;
   "finance.expenses.approvalThresholdMinor": number;
   "finance.expenses.receiptRequiredOverMinor": number;
   "finance.expenses.vendorClaimsNeedView": boolean;
@@ -5027,6 +5029,43 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "options": [],
     "min": 2,
     "max": 20,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "files.media.takedownDays": {
+    "key": "files.media.takedownDays",
+    "module": "files",
+    "type": "integer",
+    "default": 30,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.files.media.takedownDays",
+    "description": "setting.files.media.takedownDays.description",
+    "keywords": [
+      "media",
+      "photo",
+      "take down",
+      "delete",
+      "retention",
+      "consent"
+    ],
+    "page": "platform",
+    "group": "retention",
+    "order": 4,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 90,
     "unit": null,
     "surfaces": [
       "console"
@@ -16544,6 +16583,7 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
           "studio.eventMaps.purge.enabled",
           "files.cleanup.stuckAttempts",
           "people.leads.retentionMonths",
+          "files.media.takedownDays",
           "retention.account.deletionGraceDays",
           "retention.academy.erasureGraceDays",
           "retention.ai.workingCopyDays",
@@ -17149,6 +17189,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.facilities.publicBooking.enabled.description",
   "setting.files.cleanup.stuckAttempts",
   "setting.files.cleanup.stuckAttempts.description",
+  "setting.files.media.takedownDays",
+  "setting.files.media.takedownDays.description",
   "setting.finance.expenses.approvalThresholdMinor",
   "setting.finance.expenses.approvalThresholdMinor.description",
   "setting.finance.expenses.receiptRequiredOverMinor",

@@ -110,6 +110,11 @@ export const PLATFORM_ERROR_CODES = [
   "files_finish_uploading_file_first",
   "files_generated_file_is_empty_or_too",
   "files_invalid_argument",
+  // the media library (ACA-893)
+  "files_media_cannot_be_used_here",
+  "files_media_manage_required",
+  "files_media_purpose_not_in_library",
+  "files_media_takedown_reason_required",
   // no virus scanner in this environment: uploads are refused before a link is issued (ACA-2192)
   "files_scanning_unavailable",
   "files_this_file_could_not_be_checked",

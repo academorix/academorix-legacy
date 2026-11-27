@@ -1602,3 +1602,40 @@ export const staffPhotoPurgeSweep = api(
   async (): Promise<{ tenants: number; removed: number; failed: number; reconciled: number }> =>
     guard(() => sweepStaffPhotoPurge()),
 );
+
+/**
+ * The media library's check for staff official photos (ACA-893): platform/files lists a
+ * `staff_official_photo` only while it is the staff record's APPROVED photo and the person still
+ * holds a staff role here (`left_at` unset), exactly what every other read of the photo requires.
+ * A waiting, rejected or replaced photo is never in the library. Internal; the tenant is named by
+ * files; ids only go back.
+ */
+export const staffPhotosShown = api(
+  { expose: false, method: "POST", path: "/internal/tenancy/staff-photos-shown" },
+  async (req: {
+    tenantId: string;
+    items: { fileId: string; ownerId: string }[];
+  }): Promise<{ fileIds: string[] }> =>
+    guard(async () => {
+      const items = req.items.slice(0, 500).flatMap((i) => {
+        const staff = tryFromPublicId("staff", i.ownerId);
+        const file = tryFromPublicId("file", i.fileId);
+        return staff && file ? [{ fileId: i.fileId, staff, file }] : [];
+      });
+      if (items.length === 0) return { fileIds: [] };
+      const rows = await withTenant(await getOrm(), { tenantID: req.tenantId }, (em) =>
+        em.execute<PhotoRow[]>(
+          `SELECT ${COLS} FROM staff_official_photos WHERE staff_id = ANY(?::uuid[])`,
+          [uuids(items.map((i) => i.staff))],
+        ),
+      );
+      const approved = new Map(
+        rows
+          .filter((r) => !r.left_at && r.approved_file_id)
+          .map((r) => [r.staff_id, r.approved_file_id]),
+      );
+      return {
+        fileIds: items.filter((i) => approved.get(i.staff) === i.file).map((i) => i.fileId),
+      };
+    }),
+);

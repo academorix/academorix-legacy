@@ -1817,6 +1817,9 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "file.scanned": a("File scanned", "athletes", "file", "transition", "security"),
   // Written by the virus scan when an upload is infected or unscannable (files/scan.ts).
   "file.quarantined": a("File quarantined", "athletes", "file", "transition", "security"),
+  // ACA-893: a media library item taken down by staff (media.manage) or by a family's consent
+  // withdrawal: actor, reason and item id; never a file name.
+  "file.taken_down": a("Media taken down", "athletes", "file", "transition", "security"),
   // C-12: an object removal that kept failing (object key + attempts, never a file name).
   "file.object_cleanup_stuck": a(
     "File cleanup stuck",

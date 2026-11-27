@@ -1,5 +1,5 @@
 import type { BusinessEntityId, Id } from "@academorix/domain";
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useCallback, useMemo } from "react";
 
 import {
@@ -12,10 +12,12 @@ import {
   type FileRef,
   type FileStatus,
   type FileVariant,
+  type MediaLibraryPurpose,
   type UploadPurpose,
   type UploadSource,
 } from "../files";
 import { useApi } from "./api-context";
+import { usePageWrite } from "./page-write";
 
 /*
  * Upload hooks (services/platform/files). `useFileUpload` gives a screen an `upload(file)` that runs the
@@ -30,6 +32,8 @@ export const filesKeys = {
   entityDocument: (entityId: string, fileId: string) =>
     ["files", "entity-document", entityId, fileId] as const,
   status: (fileId: string) => ["files", "status", fileId] as const,
+  /** The media library (ACA-893), per purpose filter ("all" = every purpose). */
+  media: (purpose?: MediaLibraryPurpose) => ["files", "media", purpose ?? "all"] as const,
 };
 
 export interface FileUploadLimits {
@@ -178,3 +182,30 @@ export function useLogoUrl(ref: string | null | undefined): string | null {
   if (ref?.startsWith("https://")) return ref;
   return file ? (signed.data?.url ?? null) : null;
 }
+
+/**
+ * The media library (ACA-893), newest first, "Show more" via `fetchNextPage`. `media.manage` only:
+ * pass `enabled = false` for anyone else (the server refuses them anyway). The signed URLs last
+ * 5 minutes, so pages are re-read every 4 and never kept once unused.
+ */
+export const useMediaLibrary = (purpose?: MediaLibraryPurpose, enabled = true) => {
+  const api = useApi();
+  return useInfiniteQuery({
+    queryKey: filesKeys.media(purpose),
+    queryFn: ({ pageParam }) => api.mediaLibrary({ purpose, cursor: pageParam, limit: 30 }),
+    initialPageParam: null as string | null,
+    getNextPageParam: (last) => last.nextCursor,
+    enabled,
+    staleTime: 4 * 60_000,
+    refetchInterval: 4 * 60_000,
+    gcTime: 0,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+};
+
+/** Take a library item down (reason required); every files read is refreshed. */
+export const useTakeDownMedia = () => usePageWrite("takeDownMedia", ["files"]);
+
+/** Copy a library item into an upload slot (MEDIA_USE_TARGETS): resolves the new file. */
+export const useCopyLibraryMedia = () => usePageWrite("copyLibraryMedia", ["files"]);

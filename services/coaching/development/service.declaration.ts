@@ -238,6 +238,8 @@ scouting (restricted) and awards / certificates (the minors consent rule).`,
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
       { export: "termReviewInternal", file: "./internal" },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
+      { export: "goalPhotosShown", file: "./media-library" },
+      // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
       { export: "moveDevelopmentToRegistry", file: "./settings-read" },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
       { export: "skillsTeam", file: "./skills" },

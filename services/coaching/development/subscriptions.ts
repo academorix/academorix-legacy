@@ -31,6 +31,7 @@ import { applyWearableSession } from "./results";
 import { tellReviewers } from "./suggestion-hand-off";
 import type { NewSuggestion } from "./suggestion-notices";
 import { withdrawCardAvatar } from "./api-avatars";
+import { takeDownGoalPhotos } from "./media-library";
 import { settleAfterWrite } from "./api-goals";
 import { grantGoalAwards, grantStreakAwards } from "./auto-awards";
 import { goalAchieved } from "./events";
@@ -262,6 +263,13 @@ export async function onAthleteUpdated(msg: AthleteUpdatedV1): Promise<void> {
       msg.tenantId,
       msg.athleteId,
       seen.consent === false ? undefined : { madeBefore: seen.owedAt! },
+    );
+    // ACA-893: a child's goal check-in photos are taken down too (files' media library path:
+    // hidden at once everywhere, audited, deleted after the retention window). Idempotent.
+    await takeDownGoalPhotos(
+      msg.tenantId,
+      msg.athleteId,
+      seen.consent === false ? undefined : seen.owedAt!,
     );
     await inTenant(msg.tenantId, (em) =>
       // Not if a newer withdrawal landed meanwhile: it owes its own purge.

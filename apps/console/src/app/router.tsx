@@ -581,6 +581,11 @@ const Approvals = named(
 
 // Messages (M10), documents & e-signature, medical (M11) — agent-care.
 const Messages = named(() => import("@/components/dashboard/care/messages-view"), "MessagesView");
+// The media library (ACA-893): consented photos, owners and admins only.
+const MediaLibrary = named(
+  () => import("@/components/dashboard/media/media-library-view"),
+  "MediaLibraryView",
+);
 // Academy community (spec 055), behind the `community` module flag.
 const Community = named(
   () => import("@/components/dashboard/community/community-view"),
@@ -1522,6 +1527,10 @@ export const routes: RouteObject[] = [
           },
           { path: "communication/messages", element: page("nav.item.messages", <Messages />) },
           { path: "communication/community", element: page("nav.item.community", <Community />) },
+          {
+            path: "communication/media",
+            element: page("nav.item.media-library", <MediaLibrary />),
+          },
           { path: "people/documents", element: page("nav.item.documents", <Documents />) },
           { path: "health/medical", element: page("nav.item.medical", <Medical />) },
           {

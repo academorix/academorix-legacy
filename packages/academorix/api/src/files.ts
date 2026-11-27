@@ -77,6 +77,54 @@ export const UPLOAD_PURPOSES = [
 export type UploadPurpose = (typeof UPLOAD_PURPOSES)[number];
 
 /**
+ * The media library (ACA-893): the consented purposes it lists, and nothing else
+ * (`services/platform/files/media-library.ts` MEDIA_LIBRARY_PURPOSES).
+ */
+export const MEDIA_LIBRARY_PURPOSES = [
+  "community_media",
+  "goal_photo",
+  "staff_official_photo",
+] as const satisfies readonly UploadPurpose[];
+export type MediaLibraryPurpose = (typeof MEDIA_LIBRARY_PURPOSES)[number];
+
+/**
+ * Upload slots that may take a photo from the media library (a copy of its EXIF-free WebP):
+ * the service's MEDIA_USE_TARGETS. Any other slot is refused, so the picker shows only here.
+ */
+export const MEDIA_USE_TARGETS: readonly UploadPurpose[] = [
+  "community_media",
+  "activity_attachment",
+];
+
+/** One library item (no file name, uploader or owner record); its URLs last 5 minutes. */
+export interface MediaItemView {
+  id: Id<"file">;
+  purpose: MediaLibraryPurpose;
+  mime: string;
+  uploadedAt: Iso;
+  /** The EXIF-free 256 px copy. */
+  thumbnailUrl: string;
+  /** The EXIF-free 1024 px copy (the 256 px one until it is made). */
+  previewUrl: string;
+  expiresAt: Iso;
+}
+
+export interface MediaLibraryPage {
+  items: MediaItemView[];
+  /** Null on the last page; a page may hold fewer items than asked for. */
+  nextCursor: string | null;
+}
+
+export interface MediaTakedownView {
+  id: Id<"file">;
+  hiddenAt: Iso;
+  /** When the objects are deleted (the files retention window). */
+  deleteAfter: Iso;
+  /** Copies made from the item that went with it. */
+  copies: number;
+}
+
+/**
  * Server-side lifecycle: pending (slot issued) → scanning (bytes landed) → clean | infected |
  * unscannable (e.g. a password-protected PDF). Only `clean` is ever downloadable.
  */
@@ -182,6 +230,29 @@ export interface FilesApi {
   ): Promise<{ url: string; expiresAt: Iso; file: StoredFileView }>;
   /** Where a file stands, for whoever may read it; signs nothing (polled while scanning). */
   fileStatus(fileId: Id<"file">): Promise<StoredFileView>;
+  /**
+   * The media library (ACA-893), newest first: `media.manage` only (owners and admins). A
+   * purpose outside MEDIA_LIBRARY_PURPOSES is refused.
+   */
+  mediaLibrary(input: {
+    purpose?: MediaLibraryPurpose;
+    cursor?: string | null;
+    limit?: number;
+  }): Promise<MediaLibraryPage>;
+  /**
+   * Take a library item down: hidden at once everywhere, audited with the reason, deleted after
+   * the retention window. Copies made from it go with it.
+   */
+  takeDownMedia(
+    input: Idempotent & { fileId: Id<"file">; reason: string },
+  ): Promise<MediaTakedownView>;
+  /**
+   * Copy a library item into a new file of `purpose` (MEDIA_USE_TARGETS only) for the caller: a
+   * clean FileRef the slot's form keeps like an upload.
+   */
+  copyLibraryMedia(
+    input: Idempotent & { fileId: Id<"file">; purpose: UploadPurpose },
+  ): Promise<StoredFileView>;
 }
 
 // --- validation -------------------------------------------------------------------------------

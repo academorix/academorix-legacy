@@ -22908,6 +22908,8 @@
   "setting.ai.academy.features.description": "مجالات Academorix AI المفعّلة للجميع في هذه الأكاديمية.",
   "setting.ai.credits.memberCap": "أرصدة الذكاء الاصطناعي لكل عضو شهريًا",
   "setting.ai.credits.memberCap.description": "عدد أرصدة الذكاء الاصطناعي التي يمكن لكل عضو استخدامها في الشهر، أو 0 بلا حد للعضو. يمكنك تحديد عدد مختلف لعضو واحد. الأرصدة المشتراة لا ترفع هذا الحد.",
+  "setting.ai.academyKey.anthropic": "مفتاح Claude API الخاص بأكاديميتك",
+  "setting.ai.academyKey.description": "مفتاح Anthropic الخاص بأكاديميتك. يعمل الذكاء الاصطناعي عندها على حسابك في Anthropic وتصدر Anthropic الفاتورة، ولا يُخصم من أرصدة الذكاء الاصطناعي. يُحفظ مشفّرًا ولا يُعرض مرة أخرى.",
   "setting.ai.dictation": "الإملاء الصوتي",
   "setting.ai.dictation.description": "إظهار الميكروفون في مربع كتابة الذكاء الاصطناعي. يتحوّل الكلام إلى نص على جهازك، ويُرسل النص فقط.",
   "setting.ai.hints.state": "عدّادات اقتراحات الذكاء الاصطناعي",

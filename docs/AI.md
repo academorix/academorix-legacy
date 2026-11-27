@@ -1167,6 +1167,69 @@ shows Bedrock as not callable. Today the list holds one offer, `zai.glm-5` in `e
 one means confirming In-Region availability in the AWS model card, a new price table with its
 regional price, the entry, and the flag's format in `packages/academorix/api/src/flags.ts`.
 
+### 11.1a Provider fallback in the engine (AI-D9, ACA-1388)
+
+A one-shot call (`ai.generate`) or a stream (`ai.stream`, only before its first delta) whose
+provider fails with a **timeout, an overload (HTTP 529 / `overloaded_error`) or a server error
+(5xx)** runs **once** more on the other provider (`services/platform/ai/fallback.ts`, pure and
+tested; `fallbackFor` in `api.ts`). Nothing else moves a call: not a refusal, a rate limit (429),
+a rejected key, no credit, a model the account can't use, a malformed request, a network error
+that is not a timeout or a call the caller stopped; and a fallback's own failure is final. The AI
+SDK's own retries run first; the fallback reads its `RetryError` through to the last attempt.
+
+The fallback goes only where the provider decision could have sent the call: both providers must
+be allowed (`ai.provider.bedrock` on and the notice naming Bedrock), and an academy that chose a
+provider itself is never moved to the one it turned down (only "Platform default" academies, or a
+call an operator override ran away from the academy's own choice, can move). It passes **the same
+checks** as the first pick (kill switch and capability switch, the features the call needs, the
+Bedrock model and Region allow-list, the price with token pricing on, the secret, and a provider
+not remembered as failing), on the same redacted request, inside the credit hold and rate limits
+the call was admitted with. **Both attempts are metered and audited**: the failed one as an
+`error` row (no credit; its hold kept for the fallback), the fallback as its own row on its own
+provider, model and Region, with `fallbackFrom` and `fallbackTrigger` on its `ai.generated` audit
+record. Every row counts toward the academy's cap and credits whichever provider ran it, since
+both run on the platform's own keys. Turning `ai.provider.bedrock` off stops every fallback.
+
+`ai.step` (one step of the agent loop) falls back the same way, once per step, only while no part
+of that step's answer has reached the product: the stream's opening parts (`stream-start`,
+`response-metadata`) are held until the first part of the answer, so the product never sees two
+answers to one step. A provider error part inside the stream counts by its type
+(`overloaded_error`, `api_error`). The failed attempt is an `error` row on the step that keeps the
+question's credit hold; the next step is admitted on the question's own provider again. Web mode
+needs web search, so a web step never moves to a provider without it.
+
+### 11.1b The academy's own AI key (AI-D11, ACA-1390)
+
+Owner decision (19 Nov 2026): an academy may bring its own key, self-serve, stored like the SMS
+credentials, with every guard unchanged. Settings → AI → "Your own Claude API key"
+(`services/platform/ai/academy-key.ts`; the rules in `academy-keys.ts`):
+
+- **Sealed like the SMS credentials.** One settings `secret` key per provider
+  (`ai.academyKey.anthropic`), sealed by the settings service under the academy data key, readable
+  in plaintext by `ai` only (`settings.readSecret`, `caller: "ai"`). Write-only: no read, response,
+  log, trace (`sensitive: true`), event or audit record carries the value; the view says only
+  "set on <date> by <name>". `GET /ai/academy-key` (settings.tenant.view), `PUT /ai/academy-key`,
+  `POST /ai/academy-key/:provider/test` (one fixed word, no academy data, once a minute an academy,
+  never metered) and `DELETE /ai/academy-key/:provider` (settings.tenant.edit; idempotent; audited
+  `ai.academy_key_set` / `_tested` / `_removed`, the field name and status only).
+- **Billed by its provider.** A call whose provider has the academy's key runs on it and spends no
+  Academorix credit: no hold, plan allowance, top-up, academy cap or member cap (they all count
+  Academorix credits). Its `ai_usage` row says `source = 'academy_key'` (ai migration 10) with
+  `credits = 0` and `cost_micros = 0`, so it counts toward no credit total and never toward the
+  platform's spend or the platform cap (US$200 a month on the platform's own keys).
+- **Guards unchanged.** The platform kill switch, the academy's switch and accepted notice, the
+  capability switches, consent, the under-18 and special-category rules, PII redaction, the
+  provider policy (which provider, model, Region and `inference_geo`), the per-member and
+  per-academy rate limits, the metering row and the `ai.generated` audit record (now with
+  `keySource`) are exactly those of a call on the platform's keys. The key only changes whose
+  provider account pays.
+- **No fallback, no shared status.** A call on the academy's key never falls back to the platform's
+  keys (that would bill Academorix), and a rejected key, no credit or a model its account can't use
+  answers `ai_academy_key_failed` ("check it in Settings → AI") without marking the platform's
+  model as failing. A call admitted on the academy's key never silently runs on the platform's.
+- **The Claude API only.** Amazon Bedrock runs on the platform's AWS account in one Region
+  (11.1); an academy's own AWS account is not offered.
+
 ### 11.2 Capability matrix (enforced on the server, shown in Settings → AI)
 
 | | Claude API | Bedrock (GLM-5) |

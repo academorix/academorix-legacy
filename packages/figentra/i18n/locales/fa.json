@@ -19877,6 +19877,8 @@
   "setting.ai.academy.features.description": "بخش‌هایی از هوش مصنوعی Academorix که برای همه‌ی اعضای این آکادمی روشن است.",
   "setting.ai.credits.memberCap": "اعتبار هوش مصنوعی هر عضو در ماه",
   "setting.ai.credits.memberCap.description": "هر عضو در یک ماه تقویمی چند اعتبار هوش مصنوعی می‌تواند مصرف کند، یا 0 برای بدون محدودیت عضو. برای یک عضو می‌توانید عددی متفاوت تعیین کنید. اعتبارهای خریداری‌شده هرگز آن را بالا نمی‌برند.",
+  "setting.ai.academyKey.anthropic": "کلید API اختصاصی Claude",
+  "setting.ai.academyKey.description": "کلید Anthropic اختصاصی آکادمی شما. در این حالت هوش مصنوعی با حساب Anthropic شما کار می‌کند و صورت‌حساب را Anthropic صادر می‌کند، نه از اعتبارهای هوش مصنوعی شما. رمزگذاری‌شده ذخیره می‌شود و دیگر نمایش داده نمی‌شود.",
   "setting.ai.dictation": "دیکته",
   "setting.ai.dictation.description": "میکروفون را در نوشتن پیام هوش مصنوعی نشان می‌دهد. گفتار روی دستگاه شما به متن تبدیل می‌شود؛ فقط متن ارسال می‌شود.",
   "setting.ai.hints.state": "شمارنده‌های پیشنهاد هوش مصنوعی",

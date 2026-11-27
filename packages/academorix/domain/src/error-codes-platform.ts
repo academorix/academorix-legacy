@@ -761,6 +761,11 @@ export const PLATFORM_ERROR_CODES = [
   "ai_bedrock_notice_first",
   "ai_model_check_never_runs_in_tests",
   "ai_model_unavailable",
+  // the academy's own AI key (AI-D11, ACA-1390)
+  "ai_academy_key_failed",
+  "ai_academy_key_invalid",
+  "ai_academy_key_provider_unsupported",
+  "ai_missing_permission_settings_tenant_view",
   "ai_notice_required",
   // ACA-1422: match video AI outside the US turned on without the current words accepted.
   "ai_video_wording_required",

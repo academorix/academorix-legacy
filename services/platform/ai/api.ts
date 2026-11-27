@@ -35,6 +35,7 @@ import {
 } from "./bedrock-policy";
 import { inferenceGeoFrom, type InferenceGeo } from "./inference-geo";
 import { providerHealth, type ProviderHealth } from "./provider-health";
+import { fallbackProvider, fallbackTrigger, type FallbackTrigger } from "./fallback";
 import {
   AI_MODEL_UNAVAILABLE,
   AI_REFUSED,
@@ -51,6 +52,7 @@ import type { AuthData } from "../../lib/auth-data";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { hit } from "../../lib/rate-limit";
+import { ACADEMY_KEY_SOURCE, academyKeysOf, callKeyOf, holdCallKey } from "./academy-keys";
 import { recordAudit } from "./audit-publish";
 import { callCounter, idempotencyStore, modelStatusStore } from "./cache";
 import {
@@ -184,7 +186,7 @@ async function bedrockRegion(): Promise<string> {
  * The model id a provider is called with: the operator's `ai.<provider>.model` flag, read per
  * call (switchable without a deploy), else the code default (config.ts MODEL_ID).
  */
-async function modelIdFor(p: AiProvider): Promise<string> {
+export async function modelIdFor(p: AiProvider): Promise<string> {
   const flag =
     p === "bedrock"
       ? await flags.capabilityText({ key: "ai.bedrock.model" })
@@ -234,8 +236,24 @@ export async function pickProvider(
   capability: string | null,
   tier: ModelTier,
   needs: readonly RequirableFeature[] = [],
+  /** Providers the academy holds its own key for (AI-D11): no platform secret needed for them. */
+  own: ReadonlySet<AiProvider> = new Set(),
 ): Promise<ProviderPick> {
   const { provider } = resolveProvider({ stored, ...(await providerFlags()), capability });
+  return pickFor(provider, tier, needs, own);
+}
+
+/**
+ * The checks that hold whichever provider a call runs on, before anything is spent or sent: what
+ * the product needs (web search, vision) is there, the model and Region are allowed, the secret
+ * is set. The first pick and the provider fallback (AI-D9, `fallbackFor`) both pass them.
+ */
+async function pickFor(
+  provider: AiProvider,
+  tier: ModelTier,
+  needs: readonly RequirableFeature[],
+  own: ReadonlySet<AiProvider> = new Set(),
+): Promise<ProviderPick> {
   const missing = missingFeature(provider, needs);
   if (missing) throw coded.failedPrecondition("ai_not_with_provider", NOT_WITH_PROVIDER[missing]);
   const model = await routedModel(provider, tier);
@@ -243,7 +261,7 @@ export async function pickProvider(
   // The model must be offered in that Region (AI-D7): a pair off the allow-list never runs.
   if (region !== null && !bedrockOffered(model, region))
     throw coded.failedPrecondition("ai_bedrock_model_refused", bedrockOfferRefused(model, region));
-  if (!providerConfigured(provider))
+  if (!own.has(provider) && !providerConfigured(provider))
     throw coded.failedPrecondition(
       "ai_provider_is_not_configured_set_secret",
       `AI provider ${provider} is not configured: set the ${PROVIDER_SECRET[provider]} secret`,
@@ -352,6 +370,8 @@ export async function monthUsed(em: EntityManager, now = new Date()): Promise<nu
   const questions = await em.count(AiUsageRow, {
     createdAt: { $gte: monthStart(now) },
     outcome: "ok",
+    // A call on the academy's own key (AI-D11) is billed by its provider: never a credit.
+    source: { $ne: ACADEMY_KEY_SOURCE },
     ...CREDIT_ROWS,
   });
   const [gpu] = await em.execute<{ n: string }[]>(
@@ -493,6 +513,22 @@ export const legacyOf = (
 ): AiConfig | null =>
   row ? { enabled: row.enabled, provider: row.provider, monthlyCap: row.monthlyCap ?? null } : null;
 
+/** The provider decision's inputs a call was admitted with (for the fallback, AI-D9). */
+export interface AdmittedRoute {
+  stored: string | null;
+  tier: ModelTier;
+  needs: readonly RequirableFeature[];
+}
+
+const routeOf = (
+  stored: string | null | undefined,
+  opts: { tier?: ModelTier; needs?: readonly RequirableFeature[] },
+): AdmittedRoute => ({
+  stored: stored ?? null,
+  tier: opts.tier ?? "main",
+  needs: [...(opts.needs ?? [])],
+});
+
 /** What every model call needs before it may go ahead (generate, stream and each step). */
 export interface Admitted {
   a: AuthData & { tenantID: string };
@@ -502,6 +538,11 @@ export interface Admitted {
   /** The Bedrock Region the call ran in; null on the Claude API. Stored on the ai_usage row. */
   region: string | null;
   fromTopUp: boolean;
+  /**
+   * What the provider decision read, so a failed call can take its one fallback (AI-D9) through
+   * the same checks: the academy's stored choice, the model tier and the features it needs.
+   */
+  route?: AdmittedRoute;
   /**
    * Token-priced credits (ADR 0038, `ai.credits.tokenPriced`) were on when the call was admitted:
    * the ledger paid from the plan then top-ups, sends the alerts, and released the turn's hold.
@@ -513,6 +554,27 @@ export interface Admitted {
   /** The plan's token-priced allowance and the academy's own cap, for paying and alerts. */
   allowance?: number | null;
   academyCap?: number | null;
+  /**
+   * Whose provider account pays (AI-D11, academy-keys.ts): "academy" = the academy's own key
+   * (no credit, no cap, no fallback; the row's source is `academy_key`); absent = the platform's.
+   */
+  keySource?: "platform" | "academy";
+}
+
+/** The providers the academy holds a key for. */
+const ownSet = (own: Partial<Record<AiProvider, string>>) =>
+  new Set(Object.keys(own) as AiProvider[]);
+
+/** Whether the picked provider runs on the academy's own key; if so, holds it for this call. */
+function onAcademyKey(
+  a: AuthData,
+  provider: AiProvider,
+  own: Partial<Record<AiProvider, string>>,
+): boolean {
+  const key = own[provider];
+  if (!key) return false;
+  holdCallKey(a, provider, key);
+  return true;
 }
 
 /** First of all: a tenant, the platform kill switch, a known capability name. */
@@ -560,14 +622,18 @@ export async function admit(
   // The switch on and the current notice accepted (a switch saved any other way reads as off).
   if (!aiRuns(cfg)) throw coded.failedPrecondition("ai_off", AI_OFF);
   // An academy stored as "bedrock" runs on the Claude API while Bedrock is not allowed.
+  const own = await academyKeysOf();
   const pick = await pickProvider(
     cfg.provider,
     opts.capability ?? null,
     opts.tier ?? "main",
     opts.needs,
+    ownSet(own),
   );
+  // The academy's own key (AI-D11): billed by its provider, so no credit, cap or allowance.
+  const ownKey = onAcademyKey(a, pick.provider, own);
   let fromTopUp = false;
-  if (opts.chargesCredit) {
+  if (opts.chargesCredit && !ownKey) {
     const source = creditSource(await currentPlan(), cfg.monthlyCap, used);
     if (source === "stop" || (source === "top_up" && (await topUpRemaining()) <= 0))
       throw coded.resourceExhausted("ai_cap_reached", AI_CAP_REACHED);
@@ -575,7 +641,13 @@ export async function admit(
   }
   if (opts.userLimit) await hit(callCounter, USER_RULE, `${a.tenantID}:${a.userID}`);
   await hit(callCounter, TENANT_RULE, a.tenantID);
-  return { a, ...pick, fromTopUp };
+  return {
+    a,
+    ...pick,
+    fromTopUp,
+    route: routeOf(cfg.provider, opts),
+    keySource: ownKey ? "academy" : "platform",
+  };
 }
 
 /**
@@ -602,12 +674,16 @@ async function admitPriced(
   const cfg = await aiConfig(a.tenantID, legacy);
   // The switch on and the current notice accepted (a switch saved any other way reads as off).
   if (!aiRuns(cfg)) throw coded.failedPrecondition("ai_off", AI_OFF);
+  const own = await academyKeysOf();
   const pick = await pickProvider(
     cfg.provider,
     opts.capability ?? null,
     opts.tier ?? "main",
     opts.needs,
+    ownSet(own),
   );
+  // The academy's own key (AI-D11): billed by its provider, so no hold, cap or allowance.
+  const ownKey = onAcademyKey(a, pick.provider, own);
   const { model, region } = pick;
   if (!isPriced(model, new Date(), region))
     throw coded.failedPrecondition("ai_model_not_configured", modelNotConfigured(model));
@@ -617,7 +693,7 @@ async function admitPriced(
   const academyCap = cfg.monthlyCap;
   let fromTopUp = false;
   let holdId: string | null = null;
-  if (opts.chargesCredit) {
+  if (opts.chargesCredit && !ownKey) {
     const hold = await holdCredit(a, {
       academyCap,
       allowance,
@@ -643,10 +719,12 @@ async function admitPriced(
     a,
     ...pick,
     fromTopUp,
+    route: routeOf(cfg.provider, opts),
     tokenPriced: true,
     holdId,
     allowance,
     academyCap,
+    keySource: ownKey ? "academy" : "platform",
   };
 }
 
@@ -726,6 +804,14 @@ export async function meter(
   return (await meterRow(x, req, e, usage, outcome, turn, conversationId)).id;
 }
 
+/** How a metered row relates to the provider fallback (AI-D9, ACA-1388). */
+export interface MeterOptions {
+  /** The first attempt of a call that falls back: its credit hold stays for the fallback. */
+  keepHold?: boolean;
+  /** This row is the fallback: the provider the first attempt ran on, and why it moved. */
+  fallback?: { from: string; trigger: FallbackTrigger };
+}
+
 /** What one metered row cost and was charged (ADR 0038). */
 export interface MeteredRow {
   id: string;
@@ -748,6 +834,7 @@ export async function meterRow(
   outcome: "ok" | "error" | "aborted",
   turn?: { id: string; step: number },
   conversationId?: string | null,
+  opts: MeterOptions = {},
 ): Promise<MeteredRow> {
   const id = newPublicId("aiCall");
   const contextRecords = Math.max(0, Math.trunc(req.contextRecords ?? 0));
@@ -760,6 +847,10 @@ export async function meterRow(
   const conversation =
     conversationId && /^[0-9a-f-]{36}$/i.test(conversationId) ? conversationId : null;
   let charged = { credits: 0, fromTopUp: 0, source: "plan" as "plan" | "top_up" };
+  // The academy's own key (AI-D11): its provider bills the academy, so the row costs the
+  // platform nothing and is charged no credit.
+  const ownKey = x.keySource === "academy";
+  const paidMicros = ownKey ? 0 : cost.costMicros;
   await withTenant(await getOrm(), x.a, async (em) => {
     // The usage retention job (retention.ts) visits every academy that has usage rows.
     await em.execute(
@@ -776,10 +867,12 @@ export async function meterRow(
           )
         )[0]
       : undefined;
-    const credits = rowCredits(
-      { okCostMicros: Number(before?.cost ?? 0), answered: Number(before?.n ?? 0) > 0 },
-      { costMicros: cost.costMicros, outcome },
-    );
+    const credits = ownKey
+      ? 0
+      : rowCredits(
+          { okCostMicros: Number(before?.cost ?? 0), answered: Number(before?.n ?? 0) > 0 },
+          { costMicros: cost.costMicros, outcome },
+        );
     charged = { credits, fromTopUp: 0, source: "plan" };
     if (x.tokenPriced) {
       // Paid from the plan while any is left, then top-ups (decided under the period lock).
@@ -789,7 +882,8 @@ export async function meterRow(
         const p = paidFrom(academy, credits, x.allowance);
         charged = { credits, fromTopUp: p.fromTopUp, source: p.source };
       }
-      await releaseHold(em, { holdId: x.holdId ?? null, turnId: turn?.id ?? null });
+      if (!opts.keepHold)
+        await releaseHold(em, { holdId: x.holdId ?? null, turnId: turn?.id ?? null });
     }
     em.create(AiUsageRow, {
       id,
@@ -809,11 +903,11 @@ export async function meterRow(
       cacheReadTokens: usage.cacheReadTokens ?? 0,
       cacheWriteTokens: usage.cacheWriteTokens ?? 0,
       serverToolUses: usage.serverToolUses ?? 0,
-      costMicros: cost.costMicros,
+      costMicros: paidMicros,
       credits: charged.credits,
       priceVersion: cost.priceVersion,
       conversationId: conversation,
-      source: charged.source,
+      source: ownKey ? ACADEMY_KEY_SOURCE : charged.source,
       region: x.region,
     });
     await em.flush();
@@ -852,13 +946,72 @@ export async function meterRow(
             { field: "step", after: turn.step, class: "internal" as const },
           ]
         : []),
+      ...(opts.fallback
+        ? [
+            { field: "fallbackFrom", after: opts.fallback.from, class: "internal" as const },
+            { field: "fallbackTrigger", after: opts.fallback.trigger, class: "internal" as const },
+          ]
+        : []),
       { field: "credits", after: charged.credits, class: "internal" },
+      { field: "keySource", after: ownKey ? "academy" : "platform", class: "internal" },
     ],
   });
-  return { id, costMicros: cost.costMicros, credits: charged.credits };
+  return { id, costMicros: paidMicros, credits: charged.credits };
 }
 
 export const PROVIDER_FAILED = "The AI provider didn't answer; try again in a moment";
+/** A lasting failure on the academy's own key (AI-D11): the admin fixes it in Settings → AI. */
+export const AI_ACADEMY_KEY_FAILED =
+  "Your academy's own AI key didn't work: check it in Settings → AI";
+
+/** A failed attempt's usage (nothing came back to count). */
+const NO_USAGE: EngineUsage = { inputTokens: 0, outputTokens: 0 };
+
+/**
+ * The one fallback a failed call may take (AI-D9, ACA-1388; fallback.ts): only on a timeout, an
+ * overload or a server error, only to the other provider and never to one the academy turned
+ * down, and only through the same checks as the first pick: the kill switch and the capability
+ * switch, the features the call needs, the model and Region allow-list, the price (token pricing
+ * on), the secret, and a provider not remembered as failing. Null: the first failure stands.
+ * Never throws (a fallback that can't run is no fallback). The call keeps what it was admitted
+ * with: the redacted text, its credit hold and the rate limits it already spent. Both attempts
+ * get their own `ai_usage` row and `ai.generated` audit record (the fallback's names the provider
+ * it moved from and why), and both count toward the academy's cap and credits whichever provider
+ * ran them, since both run on the platform's own keys. `ai.step` (step.ts) takes it too, before
+ * any part of the step's answer reached the product. A call on the academy's own key (AI-D11)
+ * never falls back: the platform's keys would bill Academorix for the academy's call.
+ */
+export async function fallbackFor(
+  x: Admitted,
+  e: unknown,
+  capability: string,
+): Promise<{ pick: ProviderPick; trigger: FallbackTrigger } | null> {
+  const trigger = fallbackTrigger(e);
+  if (!trigger || !x.route || x.keySource === "academy") return null;
+  try {
+    if (!(await platformAiOn()) || (await capabilityOff(capability))) return null;
+    const target = fallbackProvider({
+      primary: x.provider,
+      stored: x.route.stored,
+      bedrockAllowed: (await providerFlags()).bedrockAllowed,
+    });
+    if (!target) return null;
+    const pick = await pickFor(target, x.route.tier, x.route.needs);
+    if (x.tokenPriced && !isPriced(pick.model, new Date(), pick.region)) return null;
+    const status = await modelStatusOf(pick.provider, pick.model);
+    if (status !== "unknown" && status !== "callable") return null;
+    warn("ai provider fallback", {
+      from: x.provider,
+      to: pick.provider,
+      model: pick.model,
+      capability,
+      trigger,
+    });
+    return { pick, trigger };
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Logs why the provider failed and returns what the caller sees. Neither carries the provider's
@@ -870,6 +1023,8 @@ export const logFailure = (
   e: unknown,
   engine: { provider: string; model: string },
   capability: string,
+  /** The call ran on the academy's own key (AI-D11): its failure is the academy's alone. */
+  academyKey = false,
 ) => {
   const f = providerFailure(e);
   const kind = classifyProviderFailure(f);
@@ -890,6 +1045,10 @@ export const logFailure = (
   // never the provider's text, so the apps show a localised "AI isn't available right now";
   // Settings → AI says which (from the remembered status).
   const lasting = statusAfter(kind);
+  // The academy's own key was refused, has no credit or can't use the model: say so, and never
+  // mark the platform's model as failing for it.
+  if (lasting && academyKey)
+    return coded.failedPrecondition("ai_academy_key_failed", AI_ACADEMY_KEY_FAILED);
   if (lasting) {
     void rememberModel(engine.provider, engine.model, lasting, f.status);
     return coded.failedPrecondition("ai_model_unavailable", AI_MODEL_UNAVAILABLE);
@@ -904,18 +1063,44 @@ export const generate = api(
     // One flag-store read for the whole call (flag-reads.ts).
     withFlagReads(() =>
       guard(async () => {
-        const x = await prepare(req);
-        const engine = engineFor(x.provider, x.model, x.inferenceGeo, x.region ?? undefined);
+        const first = await prepare(req);
+        let x = first;
+        let engine = engineFor(
+          x.provider,
+          x.model,
+          x.inferenceGeo,
+          x.region ?? undefined,
+          callKeyOf(x),
+        );
         let res: Awaited<ReturnType<typeof engine.generate>>;
+        let moved: MeterOptions = {};
         try {
           res = await engine.generate(x);
         } catch (e) {
-          const err = logFailure(e, engine, req.capability);
-          await meter(x, req, engine, { inputTokens: 0, outputTokens: 0 }, "error", x.turn);
-          throw err;
+          const err = logFailure(e, engine, req.capability, x.keySource === "academy");
+          const fb = await fallbackFor(x, e, req.capability);
+          if (!fb) {
+            await meter(x, req, engine, NO_USAGE, "error", x.turn);
+            throw err;
+          }
+          // AI-D9: the first attempt is metered as an error and its credit hold kept; the same
+          // redacted request runs once more on the other provider.
+          await meterRow(x, req, engine, NO_USAGE, "error", x.turn, null, { keepHold: true });
+          moved = { fallback: { from: x.provider, trigger: fb.trigger } };
+          x = { ...first, ...fb.pick };
+          engine = engineFor(x.provider, x.model, x.inferenceGeo, x.region ?? undefined);
+          try {
+            res = await engine.generate(x);
+          } catch (e2) {
+            // A fallback's own failure is final.
+            const err2 = logFailure(e2, engine, req.capability);
+            await meterRow(x, req, engine, NO_USAGE, "error", x.turn, null, moved);
+            throw err2;
+          }
         }
-        void rememberModel(engine.provider, engine.model, "callable", 200);
-        const row = await meterRow(x, req, engine, res.usage, "ok", x.turn);
+        if (x.keySource !== "academy")
+          void rememberModel(engine.provider, engine.model, "callable", 200);
+        const row = await meterRow(x, req, engine, res.usage, "ok", x.turn, null, moved);
         return {
           id: row.id,
           credits: row.credits,
@@ -1061,20 +1246,55 @@ export const stream = api.streamInOut<StreamRequestFrame, StreamFrame>(
             "ai_turn_id_is_for_ai_generate_only",
             "turnId is for ai.generate only",
           );
-        const x = await withFlagReads(() => guard(() => prepare(req)));
-        const engine = engineFor(x.provider, x.model, x.inferenceGeo, x.region ?? undefined);
-        const out = engine.stream(x);
-        try {
-          for await (const d of out.deltas) await s.send({ t: "delta", text: d });
+        const first = await withFlagReads(() => guard(() => prepare(req)));
+        let x = first;
+        let engine = engineFor(
+          x.provider,
+          x.model,
+          x.inferenceGeo,
+          x.region ?? undefined,
+          callKeyOf(x),
+        );
+        let out = engine.stream(x);
+        let sent = 0;
+        const pump = async () => {
+          for await (const d of out.deltas) {
+            sent++;
+            await s.send({ t: "delta", text: d });
+          }
           await out.done; // a refusal surfaces here, after any partial text (chat holds it unseen)
+        };
+        let moved: MeterOptions = {};
+        try {
+          await pump();
         } catch (e) {
-          const err = logFailure(e, engine, req.capability);
-          await meter(x, req, engine, { inputTokens: 0, outputTokens: 0 }, "error");
-          await trySend(() => s.send({ t: "error", code: err.code, message: err.message }));
-          break;
+          const err = logFailure(e, engine, req.capability, x.keySource === "academy");
+          // AI-D9: only before the first delta; text already sent is never answered again.
+          const fb = sent === 0 ? await fallbackFor(x, e, req.capability) : null;
+          if (!fb) {
+            await meter(x, req, engine, NO_USAGE, "error");
+            await trySend(() => s.send({ t: "error", code: err.code, message: err.message }));
+            break;
+          }
+          await meterRow(x, req, engine, NO_USAGE, "error", undefined, null, { keepHold: true });
+          moved = { fallback: { from: x.provider, trigger: fb.trigger } };
+          x = { ...first, ...fb.pick };
+          engine = engineFor(x.provider, x.model, x.inferenceGeo, x.region ?? undefined);
+          out = engine.stream(x);
+          try {
+            await pump();
+          } catch (e2) {
+            // A fallback's own failure is final.
+            const err2 = logFailure(e2, engine, req.capability);
+            await meterRow(x, req, engine, NO_USAGE, "error", undefined, null, moved);
+            await trySend(() => s.send({ t: "error", code: err2.code, message: err2.message }));
+            break;
+          }
         }
-        void rememberModel(engine.provider, engine.model, "callable", 200);
-        const id = await meter(x, req, engine, await out.usage, "ok");
+        if (x.keySource !== "academy")
+          void rememberModel(engine.provider, engine.model, "callable", 200);
+        const id = (await meterRow(x, req, engine, await out.usage, "ok", undefined, null, moved))
+          .id;
         await s.send({
           t: "done",
           id,

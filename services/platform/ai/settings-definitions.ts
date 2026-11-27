@@ -176,4 +176,27 @@ export default defineSettings("ai", {
     ui: { control: "number", min: 0, max: MAX_AI_MEMBER_CAP, unit: "setting.unit.credits" },
     surfaces: ["console"],
   },
+  /*
+   * The academy's own AI key (AI-D11, ACA-1390; academy-keys.ts): a `secret` key per provider,
+   * sealed under the academy data key by settings, written by Settings → AI (`PUT
+   * /ai/academy-key`, its custom page) and readable in plaintext by this module only. The value
+   * is the provider's API key. Calls on it are billed by the academy's provider account.
+   */
+  "ai.academyKey.anthropic": {
+    type: "string",
+    default: null,
+    scopes: ["tenant"],
+    permission: EDIT,
+    sensitivity: "secret",
+    i18n: {
+      label: "setting.ai.academyKey.anthropic",
+      description: "setting.ai.academyKey.description",
+    },
+    keywords: ["ai", "api key", "claude", "provider", "own key"],
+    page: "ai",
+    group: "engine",
+    order: 5,
+    ui: { customPage: "ai" },
+    surfaces: ["console"],
+  },
 });

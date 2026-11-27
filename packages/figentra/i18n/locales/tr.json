@@ -19877,6 +19877,8 @@
   "setting.ai.academy.features.description": "Bu akademideki herkes için açılan Academorix AI alanları.",
   "setting.ai.credits.memberCap": "Üye başına aylık AI kredisi",
   "setting.ai.credits.memberCap.description": "Her üyenin bir takvim ayında kullanabileceği AI kredisi sayısı; üye sınırı istemiyorsanız 0. Tek bir üye için farklı bir sayı belirleyebilirsiniz. Satın alınan krediler bu sınırı asla yükseltmez.",
+  "setting.ai.academyKey.anthropic": "Kendi Claude API anahtarınız",
+  "setting.ai.academyKey.description": "Akademinizin kendi Anthropic anahtarı. Yapay zekâ bu durumda Anthropic hesabınız üzerinden çalışır ve faturayı Anthropic keser; yapay zekâ kredilerinizden düşülmez. Şifreli saklanır ve bir daha gösterilmez.",
   "setting.ai.dictation": "Dikte",
   "setting.ai.dictation.description": "AI yazma alanında mikrofonu göster. Konuşma cihazınızda metne çevrilir; yalnızca metin gönderilir.",
   "setting.ai.hints.state": "AI öneri sayaçları",

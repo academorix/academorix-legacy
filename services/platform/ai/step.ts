@@ -4,8 +4,18 @@ import { api, APIError } from "encore.dev/api";
 import type { AuthData } from "../../lib/auth-data";
 import { coded, guard } from "../../lib/errors";
 import { parseAllowedDomains } from "../../lib/ai/web-domains";
-import { admit, gate, logFailure, meterRow, rememberModel } from "./api";
+import {
+  admit,
+  fallbackFor,
+  gate,
+  logFailure,
+  meterRow,
+  rememberModel,
+  type Admitted,
+  type MeterOptions,
+} from "./api";
 import { isTestEnv } from "./config";
+import { callKeyOf } from "./academy-keys";
 import { ModelRefusedError, stepModelFor, stepProviderOptions } from "./engine";
 import { flags, withFlagReads } from "./flag-reads";
 import { getOrm } from "./orm";
@@ -48,6 +58,14 @@ import {
  * part), then `done` (the step's ai_usage id, model and usage) or `error` (stable code + message).
  * Closing the stream early (the person pressed Stop) aborts the provider call; the step is
  * metered `aborted` and costs no credit.
+ *
+ * Provider fallback (AI-D9, ACA-1388; fallback.ts, `fallbackFor` in api.ts): a step whose
+ * provider fails with a timeout, an overload or a server error before any part of its answer
+ * reached the product runs once more on the other provider, through the same checks as the
+ * first pick (web mode needs web search, so it never moves to a provider without it). The
+ * failed attempt is metered `error` with the question's hold kept; the fallback is metered and
+ * audited on its own provider with `fallbackFrom` / `fallbackTrigger`. A fallback's own failure
+ * is final, and a step that already sent part of its answer never falls back.
  */
 
 export interface StepRequestFrame {
@@ -149,7 +167,7 @@ async function turnBudget(
       `SELECT step, provider, input_tokens, output_tokens, cache_read_tokens
          FROM ai_usage
         WHERE tenant_id = ? AND turn_id = ? AND user_id = ? AND step IS NOT NULL
-        ORDER BY step`,
+        ORDER BY step, created_at`,
       [fromPublicId("tenant", a.tenantID), turnId, fromPublicId("user", a.userID)],
     ),
   );
@@ -163,6 +181,22 @@ async function turnBudget(
     })),
   );
 }
+
+/** A step with nothing counted yet. */
+const NO_STEP_USAGE: StepUsage = {
+  inputTokens: 0,
+  outputTokens: 0,
+  cacheReadTokens: 0,
+  cacheWriteTokens: 0,
+  serverToolUses: 0,
+};
+
+/**
+ * The parts that open a provider's stream before any of the answer: held until the first part
+ * of the answer, so a step that fails before answering sent the product nothing and its
+ * fallback (AI-D9) opens a stream of its own.
+ */
+const OPENING_PARTS: ReadonlySet<string> = new Set(["stream-start", "response-metadata"]);
 
 const asApiError = (e: unknown): APIError =>
   e instanceof APIError
@@ -214,11 +248,7 @@ async function runStep(
         needs: mode === "web" ? ["webSearch"] : [],
       }),
     );
-    const metered = { ...x, redactions: call.redactions + reference.redactions };
-    // Prompt caching is the Claude API's: on Bedrock no cache marker is sent.
-    const caching = supports(x.provider, "promptCaching") && (await promptCaching());
-    const sent = assembleStep(call, reference.text, caching);
-    const tools = domains ? webTools(domains) : sent.tools;
+    const redactions = call.redactions + reference.redactions;
     const what = {
       capability: req.capability,
       // A web step reads no records (checkWebCall): metered as 0 whatever was sent.
@@ -230,18 +260,23 @@ async function runStep(
     };
     const turn = { id: turnId, step: n };
     const conversation = req.conversationId ?? null;
-    const meter = (u: StepUsage, outcome: "ok" | "error" | "aborted") =>
-      meterRow(metered, what, engine, u, outcome, turn, conversation);
-    let usage: StepUsage = {
-      inputTokens: 0,
-      outputTokens: 0,
-      cacheReadTokens: 0,
-      cacheWriteTokens: 0,
-      serverToolUses: 0,
-    };
-    try {
-      const model = stepModelFor(x.provider, x.model, x.region ?? undefined);
-      engine.provider = model.provider === "test" ? "test" : x.provider;
+    // What the step runs on: the first pick, or its one fallback's (AI-D9).
+    let y: Admitted = x;
+    let moved: MeterOptions = {};
+    const meter = (u: StepUsage, outcome: "ok" | "error" | "aborted", opts: MeterOptions = moved) =>
+      meterRow({ ...y, redactions }, what, engine, u, outcome, turn, conversation, opts);
+    let usage: StepUsage = NO_STEP_USAGE;
+    // Parts of the answer the product has seen: once any has, the step never falls back.
+    let answered = 0;
+    /** One provider attempt: true when it ran to its end, false when the product stopped it. */
+    const attempt = async (): Promise<boolean> => {
+      usage = NO_STEP_USAGE;
+      // Prompt caching is the Claude API's: on Bedrock no cache marker is sent.
+      const caching = supports(y.provider, "promptCaching") && (await promptCaching());
+      const sent = assembleStep(call, reference.text, caching);
+      const tools = domains ? webTools(domains) : sent.tools;
+      const model = stepModelFor(y.provider, y.model, y.region ?? undefined, callKeyOf(y));
+      engine.provider = model.provider === "test" ? "test" : y.provider;
       engine.model = model.modelId;
       const res = await model.doStream({
         prompt: sent.prompt,
@@ -249,15 +284,25 @@ async function runStep(
           ? { tools, toolChoice: domains ? { type: "auto" } : call.toolChoice }
           : {}),
         maxOutputTokens: call.maxOutputTokens,
-        providerOptions: stepProviderOptions(x.provider, x.inferenceGeo, x.model),
+        providerOptions: stepProviderOptions(y.provider, y.inferenceGeo, y.model),
         abortSignal: abort.signal,
       });
       const reader = res.stream.getReader();
       let finish: Extract<StepStreamPart, { type: "finish" }> | null = null;
       let serverToolUses = 0;
+      const opening: StepStreamPart[] = [];
+      /** Sends the held opening parts, then `p`; false once the product went away. */
+      const flush = async (p?: StepStreamPart): Promise<boolean> => {
+        for (const q of [...opening.splice(0), ...(p ? [p] : [])])
+          if (!(await send({ t: "part", part: JSON.stringify(q) }))) return false;
+        return true;
+      };
       for (;;) {
         const { done, value } = await reader.read();
-        if (done) break;
+        if (done) {
+          await flush();
+          break;
+        }
         if (value.type === "error") throw value.error;
         if (isServerToolUse(value)) serverToolUses++;
         if (value.type === "finish") {
@@ -265,25 +310,52 @@ async function runStep(
           usage = { ...stepUsage(value.usage), serverToolUses };
         }
         const p = outPart(value, mode);
-        if (p && !(await send({ t: "part", part: JSON.stringify(p) }))) break;
+        if (!p) continue;
+        if (answered === 0 && OPENING_PARTS.has(p.type)) {
+          opening.push(p);
+          continue;
+        }
+        answered++;
+        if (!(await flush(p))) break;
       }
       if (closed() || abort.signal.aborted) {
         await reader.cancel().catch(() => undefined);
-        await meter(usage, "aborted");
-        return;
+        return false;
       }
       if (finish?.finishReason.unified === "content-filter") throw new ModelRefusedError();
-    } catch (e) {
-      if (abort.signal.aborted) {
-        await meter(usage, "aborted");
-        return;
+      return true;
+    };
+    let fellBack = false;
+    for (;;) {
+      try {
+        if (!(await attempt())) {
+          await meter(usage, "aborted");
+          return;
+        }
+        break;
+      } catch (e) {
+        if (abort.signal.aborted) {
+          await meter(usage, "aborted");
+          return;
+        }
+        const err = logFailure(e, engine, req.capability, y.keySource === "academy");
+        // AI-D9: once, and only while the product has seen none of the answer; a fallback's own
+        // failure is final.
+        const fb = fellBack || answered > 0 ? null : await fallbackFor(x, e, req.capability);
+        if (!fb) {
+          await meter(usage, "error");
+          await send({ t: "error", code: err.code, message: err.message });
+          return;
+        }
+        // The failed attempt: an error row that keeps the question's credit hold for the fallback.
+        await meter(usage, "error", { keepHold: true });
+        moved = { fallback: { from: x.provider, trigger: fb.trigger } };
+        y = { ...x, ...fb.pick };
+        fellBack = true;
       }
-      const err = logFailure(e, engine, req.capability);
-      await meter(usage, "error");
-      await send({ t: "error", code: err.code, message: err.message });
-      return;
     }
-    void rememberModel(engine.provider, engine.model, "callable", 200);
+    if (y.keySource !== "academy")
+      void rememberModel(engine.provider, engine.model, "callable", 200);
     const row = await meter(usage, "ok");
     await send({ t: "done", id: row.id, model: engine.model, usage, credits: row.credits });
   } catch (e) {

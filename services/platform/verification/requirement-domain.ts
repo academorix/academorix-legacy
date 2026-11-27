@@ -150,6 +150,33 @@ export function validReference(raw: string | null | undefined): string | null {
   return /^[\p{L}\p{N}][\p{L}\p{N} ./-]*$/u.test(r) ? r : null;
 }
 
+/** A reference shorter than this, once compacted, is not looked for in a reason (too common). */
+export const REFERENCE_IN_REASON_MIN = 4;
+
+/** Lower case, without whitespace or the separators a reference may use (- / . and space). */
+const compactForMatch = (s: string): string =>
+  s
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[\s./-]+/gu, "");
+
+/**
+ * Whether an operator's typed reason carries the reference (CTO condition on the reveal): the
+ * reason is kept in the audit record and the operator trail, so it must not be a way to write the
+ * value there. Compared without case, whitespace or the separators - / . on both sides, so
+ * "cn 9876543210" and "CN/9876-543210" both match "CN-9876543210". A reference of fewer than 4
+ * characters once compacted is not looked for.
+ */
+export function reasonCarriesReference(
+  reason: string | null | undefined,
+  reference: string | null | undefined,
+): boolean {
+  if (!reason || !reference) return false;
+  const ref = compactForMatch(reference);
+  if (ref.length < REFERENCE_IN_REASON_MIN) return false;
+  return compactForMatch(reason).includes(ref);
+}
+
 /** The masked reference every list shows: the last 4 characters only. */
 export function maskReference(ref: string | null | undefined): string | null {
   if (!ref) return null;

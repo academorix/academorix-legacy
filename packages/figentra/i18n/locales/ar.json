@@ -22811,7 +22811,7 @@
   "ops.requirements.doc.reveal": "إظهار",
   "ops.requirements.doc.revealOf": "إظهار الرقم المرجعي كاملًا",
   "ops.requirements.doc.revealTitle": "إظهار الرقم المرجعي كاملًا",
-  "ops.requirements.doc.revealBody": "اذكر سبب حاجتك إلى الرقم المرجعي كاملًا. يُسجَّل الإظهار مع اسمك والوقت وسببك؛ ولا تُسجَّل القيمة نفسها أبدًا.",
+  "ops.requirements.doc.revealBody": "اذكر سبب حاجتك إلى الرقم المرجعي كاملًا. يُسجَّل الإظهار مع اسمك والوقت وسببك؛ ولا تُسجَّل القيمة نفسها أبدًا. لا تُلصِق الرقم المرجعي في نصّ السبب.",
   "ops.requirements.doc.revealConfirm": "إظهار الرقم المرجعي",
   "ops.requirements.doc.hide": "إخفاء",
   "ops.requirements.doc.hideOf": "إخفاء الرقم المرجعي الكامل",

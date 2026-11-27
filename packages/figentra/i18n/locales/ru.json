@@ -22811,7 +22811,7 @@
   "ops.requirements.doc.reveal": "Показать",
   "ops.requirements.doc.revealOf": "Показать номер полностью",
   "ops.requirements.doc.revealTitle": "Показать номер полностью",
-  "ops.requirements.doc.revealBody": "Укажите, зачем вам полный номер. Показ записывается с вашим именем, временем и причиной; само значение не записывается.",
+  "ops.requirements.doc.revealBody": "Укажите, зачем вам полный номер. Показ записывается с вашим именем, временем и причиной; само значение не записывается. Не вставляйте номер в текст причины.",
   "ops.requirements.doc.revealConfirm": "Показать номер",
   "ops.requirements.doc.hide": "Скрыть",
   "ops.requirements.doc.hideOf": "Скрыть полный номер",

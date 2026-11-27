@@ -698,6 +698,7 @@ export const PLATFORM_ERROR_CODES = [
   "verification_not_requirement_id",
   "verification_not_tenant_id",
   "verification_only_owner_or_admin_can_send_requirements",
+  "verification_reason_contains_reference",
   "verification_reference_is_malformed",
   "verification_requirement_already_in_review",
   "verification_requirement_already_open",

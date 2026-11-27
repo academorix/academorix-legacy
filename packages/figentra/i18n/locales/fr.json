@@ -22496,7 +22496,7 @@
   "ops.requirements.doc.reveal": "Afficher",
   "ops.requirements.doc.revealOf": "Afficher la référence complète",
   "ops.requirements.doc.revealTitle": "Afficher la référence complète",
-  "ops.requirements.doc.revealBody": "Indiquez pourquoi vous avez besoin de la référence complète. L'affichage est consigné avec votre nom, l'heure et votre motif ; la valeur elle-même n'est jamais consignée.",
+  "ops.requirements.doc.revealBody": "Indiquez pourquoi vous avez besoin de la référence complète. L'affichage est consigné avec votre nom, l'heure et votre motif ; la valeur elle-même n'est jamais consignée. Ne collez pas la référence dans le motif.",
   "ops.requirements.doc.revealConfirm": "Afficher la référence",
   "ops.requirements.doc.hide": "Masquer",
   "ops.requirements.doc.hideOf": "Masquer la référence complète",

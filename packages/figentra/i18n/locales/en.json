@@ -22811,7 +22811,7 @@
   "ops.requirements.doc.reveal": "Reveal",
   "ops.requirements.doc.revealOf": "Reveal the full reference",
   "ops.requirements.doc.revealTitle": "Reveal the full reference",
-  "ops.requirements.doc.revealBody": "Say why you need the full reference. The reveal is logged with your name, the time and your reason; the value itself is never logged.",
+  "ops.requirements.doc.revealBody": "Say why you need the full reference. The reveal is logged with your name, the time and your reason; the value itself is never logged. Don't paste the reference into the reason.",
   "ops.requirements.doc.revealConfirm": "Reveal reference",
   "ops.requirements.doc.hide": "Hide",
   "ops.requirements.doc.hideOf": "Hide the full reference",

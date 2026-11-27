@@ -22909,7 +22909,7 @@
   "ops.requirements.doc.reveal": "Mostrar",
   "ops.requirements.doc.revealOf": "Mostrar la referencia completa",
   "ops.requirements.doc.revealTitle": "Mostrar la referencia completa",
-  "ops.requirements.doc.revealBody": "Indica por qué necesitas la referencia completa. La consulta se registra con tu nombre, la hora y tu motivo; el valor en sí nunca se registra.",
+  "ops.requirements.doc.revealBody": "Indica por qué necesitas la referencia completa. La consulta se registra con tu nombre, la hora y tu motivo; el valor en sí nunca se registra. No pegues la referencia en el motivo.",
   "ops.requirements.doc.revealConfirm": "Mostrar referencia",
   "ops.requirements.doc.hide": "Ocultar",
   "ops.requirements.doc.hideOf": "Ocultar la referencia completa",

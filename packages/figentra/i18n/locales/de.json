@@ -21579,6 +21579,7 @@
   "ops.leads.stage.exploring": "Testphase, keine Sportler:innen",
   "ops.leads.stage.activated": "Testphase in Nutzung",
   "ops.leads.stage.lapsed": "Testphase beendet",
+  "ops.requirements.doc.revealBody": "Geben Sie an, warum Sie die vollständige Referenz benötigen. Die Anzeige wird mit Ihrem Namen, der Uhrzeit und Ihrem Grund protokolliert; der Wert selbst wird nie protokolliert. Fügen Sie die Referenz nicht in den Grund ein.",
   "ops.limits.note": "Der veröffentlichte Tarifkatalog. Enterprise-Preise sind ein Ausgangspunkt, der mit dem Vertrieb vereinbart wird.",
   "ops.limits.price": "Monatspreis",
   "ops.limits.title": "Tarifgrenzen",

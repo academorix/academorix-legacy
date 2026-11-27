@@ -1,11 +1,13 @@
 import { settings } from "~encore/clients";
 
+import { coded } from "../../lib/errors";
 import { reasonRule, validOperatorReason, type ReasonRule } from "../../lib/operator-authority";
 import {
   consumerRegistry,
   createSettingsClient,
   type SettingsClient,
 } from "../../lib/settings-client";
+import { reasonCarriesReference } from "./requirement-domain";
 
 /*
  * The operator's typed reason on the requirement writes (ACA-2444) follows the platform settings
@@ -39,4 +41,22 @@ async function refreshRule(): Promise<ReasonRule> {
 /** The reason, trimmed, or `invalid_argument` (`operator_reason_must_be_characters`). */
 export async function operatorReason(reason: string | null | undefined): Promise<string> {
   return validOperatorReason(reason, await refreshRule());
+}
+
+/**
+ * The operator's reason, unchanged, or `invalid_argument` (`verification_reason_contains_reference`)
+ * when it carries the requirement's reference (`reasonCarriesReference`): the reason goes into the
+ * audit record and the operator trail, which never hold the value. Call it after the row is read
+ * and before anything is written.
+ */
+export function reasonWithoutReference(
+  reason: string,
+  reference: string | null | undefined,
+): string {
+  if (reasonCarriesReference(reason, reference))
+    throw coded.invalidArgument(
+      "verification_reason_contains_reference",
+      "the reason must not contain the reference",
+    );
+  return reason;
 }

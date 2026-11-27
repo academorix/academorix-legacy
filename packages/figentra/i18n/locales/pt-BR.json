@@ -22904,7 +22904,7 @@
   "ops.requirements.doc.reveal": "Revelar",
   "ops.requirements.doc.revealOf": "Revelar a referência completa",
   "ops.requirements.doc.revealTitle": "Revelar a referência completa",
-  "ops.requirements.doc.revealBody": "Diga por que você precisa da referência completa. A revelação é registrada com seu nome, o horário e o seu motivo; o valor em si nunca é registrado.",
+  "ops.requirements.doc.revealBody": "Diga por que você precisa da referência completa. A revelação é registrada com seu nome, o horário e o seu motivo; o valor em si nunca é registrado. Não cole a referência no motivo.",
   "ops.requirements.doc.revealConfirm": "Revelar referência",
   "ops.requirements.doc.hide": "Ocultar",
   "ops.requirements.doc.hideOf": "Ocultar a referência completa",

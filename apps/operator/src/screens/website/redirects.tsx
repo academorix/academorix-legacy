@@ -5,6 +5,8 @@ import type {
   WebsiteRedirectImportRow,
   WebsiteRedirectLiveCheck,
 } from "@academorix/api";
+import { Panel } from "@/components/panel";
+import { CountChip } from "@/components/count-chip";
 import { OpsGrid } from "@/components/ops-grid";
 import {
   useCreateWebsiteRedirect,
@@ -28,7 +30,6 @@ import {
 import { type DataGridColumn } from "@heroui-pro/react/data-grid";
 import {
   Button,
-  Chip,
   Description,
   Dropdown,
   Input,
@@ -67,7 +68,15 @@ import {
   type RedirectFilter,
 } from "@/lib/website/redirects";
 import { redirectsStrings } from "@/lib/website/redirects-strings";
-import { PageHeader, RefreshAction, SearchBox, StatusNote, SummaryTable, Loading } from "@/ui";
+import {
+  PageHeader,
+  RefreshAction,
+  SearchBox,
+  StatusNote,
+  SummaryTable,
+  Loading,
+  type SummaryColumn,
+} from "@/ui";
 
 import { Address, ContentError, copyText, NoAccess, useContentWords } from "./content-parts";
 import {
@@ -154,56 +163,29 @@ type DialogState =
   | { kind: "import" }
   | null;
 
-function RedirectsBody({
-  data,
-  filter,
-  search,
-  cursor,
-  page,
-  isFetching,
-  onChange,
-  onNext,
-  onPrevious,
-  onRefresh,
-}: {
-  data: RedirectsData;
-  filter: RedirectFilter;
-  search: string;
-  cursor: string | null;
-  page: number;
-  isFetching: boolean;
-  onChange: (next: { filter?: RedirectFilter; search?: string }) => void;
-  onNext: (cursor: string) => void;
-  onPrevious: () => void;
-  onRefresh: () => void;
-}) {
-  const w = useWebsiteT(redirectsStrings);
-  const { when } = useContentWords();
-  const { formatLocale } = useI18n();
-  const names = useOperatorNames();
-  const { canEdit, counts } = data;
-  const [dialog, setDialog] = useState<DialogState>(null);
-  const [notice, setNotice] = useState<string | null>(null);
-  const number = useMemo(() => new Intl.NumberFormat(formatLocale), [formatLocale]);
+type W = ReturnType<typeof useWebsiteT<keyof (typeof redirectsStrings)["en"]>>;
 
-  const tabLabel: Record<RedirectFilter, string> = {
-    all: w("tabAll"),
-    problems: w("tabProblems"),
-    permanent: w("tabPermanent"),
-    temporary: w("tabTemporary"),
-  };
+interface RedirectColumnsInput {
+  w: W;
+  when: ReturnType<typeof useContentWords>["when"];
+  names: ReturnType<typeof useOperatorNames>;
+  number: { format: (value: number) => string };
+  canEdit: boolean;
+  setDialog: (next: DialogState) => void;
+  setNotice: (text: string) => void;
+}
 
-  const exportCsv = () => {
-    const blob = new Blob([redirectsCsv(data.redirects)], { type: "text/csv;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "redirects.csv";
-    a.click();
-    URL.revokeObjectURL(url);
-  };
-
-  const columns: DataGridColumn<WebsiteRedirect>[] = [
+/** The redirects grid's columns. A module-level function, not a component's local: its cells are not components defined during render. */
+function redirectColumns({
+  w,
+  when,
+  names,
+  number,
+  canEdit,
+  setDialog,
+  setNotice,
+}: RedirectColumnsInput): DataGridColumn<WebsiteRedirect>[] {
+  return [
     {
       id: "from",
       header: w("colFrom"),
@@ -298,6 +280,58 @@ function RedirectsBody({
       ),
     },
   ];
+}
+
+function RedirectsBody({
+  data,
+  filter,
+  search,
+  cursor,
+  page,
+  isFetching,
+  onChange,
+  onNext,
+  onPrevious,
+  onRefresh,
+}: {
+  data: RedirectsData;
+  filter: RedirectFilter;
+  search: string;
+  cursor: string | null;
+  page: number;
+  isFetching: boolean;
+  onChange: (next: { filter?: RedirectFilter; search?: string }) => void;
+  onNext: (cursor: string) => void;
+  onPrevious: () => void;
+  onRefresh: () => void;
+}) {
+  const w = useWebsiteT(redirectsStrings);
+  const { when } = useContentWords();
+  const { formatLocale } = useI18n();
+  const names = useOperatorNames();
+  const { canEdit, counts } = data;
+  const [dialog, setDialog] = useState<DialogState>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const number = useMemo(() => new Intl.NumberFormat(formatLocale), [formatLocale]);
+
+  const tabLabel: Record<RedirectFilter, string> = {
+    all: w("tabAll"),
+    problems: w("tabProblems"),
+    permanent: w("tabPermanent"),
+    temporary: w("tabTemporary"),
+  };
+
+  const exportCsv = () => {
+    const blob = new Blob([redirectsCsv(data.redirects)], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "redirects.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const columns = redirectColumns({ w, when, names, number, canEdit, setDialog, setNotice });
 
   const offset = cursorOffset(cursor);
   const range = rangeOf(offset, data.redirects.length, data.total);
@@ -393,9 +427,7 @@ function RedirectsBody({
               {REDIRECT_FILTERS.map((f) => (
                 <Tabs.Tab key={f} id={f}>
                   {tabLabel[f]}{" "}
-                  <Chip className="ms-1 tabular-nums" size="sm" variant="soft">
-                    {number.format(redirectFilterCount(counts, f))}
-                  </Chip>
+                  <CountChip className="ms-1" n={number.format(redirectFilterCount(counts, f))} />
                   <Tabs.Indicator />
                 </Tabs.Tab>
               ))}
@@ -658,7 +690,7 @@ function LiveChecks({
     }
   };
   return (
-    <div aria-live="polite" className="space-y-1.5">
+    <Panel as="div" aria-live="polite" className="gap-1.5">
       <ul className="space-y-1.5">
         {liveLines(check).map((l) => (
           <li
@@ -698,7 +730,7 @@ function LiveChecks({
           {loopText(check.loopPath)}
         </code>
       ) : null}
-    </div>
+    </Panel>
   );
 }
 
@@ -1035,6 +1067,29 @@ const IMPORT_STATE_KEY: Record<
   repeated_in_file: "importRepeated",
 };
 
+/** The import preview's columns (module level, as `redirectColumns`). */
+function importColumns(w: W): SummaryColumn<WebsiteRedirectImportRow>[] {
+  return [
+    {
+      id: "from",
+      header: w("importColFrom"),
+      cell: (r) => <Address>{r.from}</Address>,
+    },
+    {
+      id: "to",
+      header: w("importColTo"),
+      cell: (r) => <Address>{r.to}</Address>,
+    },
+    {
+      id: "check",
+      header: w("importColCheck"),
+      cell: (r) => (
+        <ToneChip label={w(IMPORT_STATE_KEY[r.state])} tone={importLook(r.state).tone} />
+      ),
+    },
+  ];
+}
+
 function ImportDialog({
   onClose,
   onDone,
@@ -1124,28 +1179,7 @@ function ImportDialog({
                 <div className="max-h-64 overflow-y-auto">
                   <SummaryTable<WebsiteRedirectImportRow>
                     caption={w("importPreview")}
-                    columns={[
-                      {
-                        id: "from",
-                        header: w("importColFrom"),
-                        cell: (r) => <Address>{r.from}</Address>,
-                      },
-                      {
-                        id: "to",
-                        header: w("importColTo"),
-                        cell: (r) => <Address>{r.to}</Address>,
-                      },
-                      {
-                        id: "check",
-                        header: w("importColCheck"),
-                        cell: (r) => (
-                          <ToneChip
-                            label={w(IMPORT_STATE_KEY[r.state])}
-                            tone={importLook(r.state).tone}
-                          />
-                        ),
-                      },
-                    ]}
+                    columns={importColumns(w)}
                     getRowId={(r) => `${r.line}:${r.from}`}
                     minWidth={420}
                     rows={result.rows}

@@ -27,10 +27,11 @@ export function AiAction({
     <span className="ai-edge inline-flex rounded-(--radius)">
       <Button
         aria-label={t("ops.ai.assist.withAi", { action })}
-        className="gap-2 rounded-(--radius) [--button-bg:var(--surface)] [--button-bg-hover:var(--surface-secondary)] [--button-fg:var(--foreground)]"
+        className="gap-2 rounded-(--radius)"
         isDisabled={isDisabled}
         isPending={isPending}
         size="sm"
+        variant="secondary"
         onPress={onPress}
       >
         <AiMark className={isPending ? "ai-thinking" : undefined} height={14} width={14} />

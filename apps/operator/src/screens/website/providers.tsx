@@ -1,4 +1,5 @@
 import type { WebsiteLocale, WebsiteProvider } from "@academorix/api";
+import { CountChip } from "@/components/count-chip";
 import { OpsGrid } from "@/components/ops-grid";
 import {
   useSetWebsiteProvider,
@@ -18,7 +19,7 @@ import {
   TriangleExclamation,
 } from "@gravity-ui/icons";
 import { type DataGridColumn } from "@heroui-pro/react/data-grid";
-import { Button, Chip, Description, Input, Label, Switch, TextField, Tooltip } from "@heroui/react";
+import { Button, Description, Input, Label, Switch, TextField, Tooltip } from "@heroui/react";
 import { useMemo, useState } from "react";
 
 import { DetailDrawer } from "@/components/detail-drawer";
@@ -629,9 +630,7 @@ function GroupSection({
     <section aria-label={groupName(w, group)} className="space-y-2">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <h2 className="text-xs font-semibold uppercase tracking-wide">{groupName(w, group)}</h2>
-        <Chip className="tabular-nums" size="sm" variant="soft">
-          {providers.length}
-        </Chip>
+        <CountChip n={providers.length} />
         {hint ? <span className="text-xs text-muted">{hint}</span> : null}
       </div>
       <OpsGrid<WebsiteProvider>

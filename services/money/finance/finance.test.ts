@@ -423,6 +423,25 @@ describe("contract views", () => {
     ).rejects.toMatchObject({ code: "invalid_argument" });
   });
 
+  it("a submitter who can only file claims gets vendors as a picker, never what one is owed (MB-8)", async () => {
+    const setup = await finance.financeSetup({ authData: W.frontDesk });
+    const listed = (await finance.vendors({ authData: W.frontDesk })).vendors;
+    for (const list of [setup.vendors, listed]) {
+      expect(list.map((v) => v.id)).toEqual(expect.arrayContaining([vendor]));
+      for (const v of list) {
+        expect(v).toMatchObject({ archived: false, taxNumber: null, documentFileIds: [] });
+        expect(v.owed.amountMinor).toBe(0);
+      }
+    }
+    // Finance still sees every vendor with its tax number.
+    const wide = (await finance.financeSetup({ authData: W.finance })).vendors;
+    expect(wide.find((v) => v.id === vendor)?.taxNumber).toBe("100222333400003");
+    expect(
+      (await finance.vendors({ authData: W.finance })).vendors.find((v) => v.id === vendor)
+        ?.taxNumber,
+    ).toBe("100222333400003");
+  });
+
   it("a front-desk submitter sees only their own claims", async () => {
     const mine = await submit(W.frontDesk, { description: "Desk printer paper" });
     const other = await submit(W.finance);

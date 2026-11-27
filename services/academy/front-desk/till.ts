@@ -30,6 +30,7 @@ import {
 import { getOrm } from "./orm";
 import { receiptPrefix, tillReviewThreshold } from "./settings-read";
 import { deskDay, type DeskDay } from "./shared";
+import { tillAmountTaken } from "./till-taken";
 import type {
   TillDayWire,
   TillMovementWire,
@@ -419,7 +420,14 @@ export const takeTillPayment = api(
             });
             after = paid;
             // What the drawer / terminal took, cash rounding included (matches commerce's cash_desk).
-            amountMinor = paid.deskTaken.amountMinor || before.invoice?.amountDue.amountMinor || 0;
+            // MB-8 (ACA-743): checked, never `|| amountDue`; 0 = no trustworthy figure (refused below).
+            amountMinor =
+              tillAmountTaken({
+                method: req.method as Exclude<TillPaymentMethod, "card_on_file">,
+                currency: paid.currency,
+                deskTaken: paid.deskTaken,
+                before,
+              }) ?? 0;
           }
           const m = await withTenant(orm, a, async (em) => {
             const done = await em.findOne(TillMovementRow, {
@@ -427,6 +435,13 @@ export const takeTillPayment = api(
               kind: "payment",
             });
             if (done) return done;
+            // No figure the till can trust: refuse rather than file a zero or a guess. The payment
+            // is recorded in commerce; a retry with the same key replays it and files the movement.
+            if (!(amountMinor > 0))
+              throw coded.failedPrecondition(
+                "front_desk_failed_precondition",
+                "The payment was recorded but the amount taken did not come back; try again to file it on the till",
+              );
             await em.execute("select pg_advisory_xact_lock(hashtext(?))", [
               `receipts:${a.tenantID}`,
             ]);

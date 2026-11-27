@@ -24,6 +24,108 @@
     "hooks": "src/react/endpoint-hooks.ts",
     "rules": "src/endpoint-registry.ts"
   },
+  "refine": {
+    "$comment": [
+      "The console's Refine map (ACA-184): per data resource (refine/resources.ts), the registry endpoint",
+      "and client method behind getList, getOne, create, update and deleteOne. getList: \"filters\" (eq",
+      "filters sent as parameters), \"rows\" (the response field with the rows), \"id\" (the row's id",
+      "field), \"extra\" (response fields beside the rows); getOne: \"stampId\"; update: \"idParam\" (where",
+      "the id goes). deleteOne archives through archiveRecords. Anything else stays a special case",
+      "in data-provider.ts, with its reason."
+    ],
+    "out": "../../../apps/console/src/components/dashboard/refine/generated/data-map.ts",
+    "clientImport": "@academorix/api",
+    "resources": {
+      "athletes": {
+        "getList": {
+          "endpoint": "people.listAthletes",
+          "call": "adminAthletes",
+          "filters": ["q", "teamId", "membership"],
+          "id": "athlete.id"
+        },
+        "getOne": {
+          "endpoint": "people.athleteProfile",
+          "call": "athlete"
+        },
+        "deleteOne": {
+          "endpoint": "people.archiveAthletes",
+          "call": "archiveRecords"
+        }
+      },
+      "staff": {
+        "getList": {
+          "endpoint": "tenancy.adminStaff",
+          "call": "adminStaff",
+          "id": "staff.id"
+        }
+      },
+      "invoices": {
+        "getList": {
+          "endpoint": "commerce.adminInvoices",
+          "call": "adminInvoices",
+          "filters": ["status", "payerUserId"]
+        },
+        "getOne": {
+          "endpoint": "commerce.familyInvoice",
+          "call": "invoice"
+        }
+      },
+      "seasons": {
+        "getList": {
+          "endpoint": "tenancy.adminSeasons",
+          "call": "adminSeasons",
+          "rows": "seasons",
+          "id": "season.id",
+          "extra": ["organizations", "canManage"]
+        },
+        "getOne": {
+          "endpoint": "tenancy.adminSeason",
+          "call": "adminSeason",
+          "stampId": true
+        },
+        "create": {
+          "endpoint": "tenancy.createSeason",
+          "call": "createSeason"
+        },
+        "update": {
+          "endpoint": "tenancy.updateSeasonStatus",
+          "call": "updateSeasonStatus",
+          "idParam": "seasonId"
+        }
+      },
+      "sports": {
+        "getList": {
+          "endpoint": "tenancy.adminSports",
+          "call": "adminSports",
+          "rows": "sports",
+          "id": "sportKey",
+          "extra": ["canManage"]
+        }
+      },
+      "announcements": {
+        "getList": {
+          "endpoint": "notifications.announcements",
+          "call": "announcements"
+        }
+      },
+      "academies": {
+        "getList": {
+          "endpoint": "tenancy.accountAcademies",
+          "call": "accountAcademies"
+        }
+      },
+      "business-entities": {
+        "getList": {
+          "endpoint": "tenancy.businessEntities",
+          "call": "businessEntities"
+        },
+        "create": {
+          "endpoint": "tenancy.createBusinessEntity",
+          "call": "createBusinessEntity"
+        }
+      }
+    }
+  },
   "domains": {
     "athletes": {
       "resources": ["athletes"],

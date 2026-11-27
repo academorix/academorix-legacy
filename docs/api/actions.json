@@ -17,7 +17,7 @@
   "exposedWritesWithAudit": 409,
   "exposedWritesIdempotent": 678,
   "withRisk": 608,
-  "withResource": 324,
+  "withResource": 336,
   "withApp": 19,
   "live": 235,
   "sensitive": 79,
@@ -8260,7 +8260,7 @@
    "risk": "L3",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "invoices",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -11036,7 +11036,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "invoices",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -45529,7 +45529,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "announcements",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -72618,7 +72618,7 @@
    "risk": "L0",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "academies",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -72884,7 +72884,7 @@
    "risk": "L0",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "seasons",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -72930,7 +72930,7 @@
    "risk": "L0",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "seasons",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -72976,7 +72976,7 @@
    "risk": "L0",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "sports",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -73020,7 +73020,7 @@
    "risk": "L0",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "staff",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -73838,7 +73838,7 @@
    "risk": "L0",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "businessEntities",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -74523,8 +74523,10 @@
    "audit": [
     "settings.updated"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "businessEntities",
+   "invalidates": [
+    "businessEntities"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -74704,8 +74706,10 @@
    "audit": [
     "season.created"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "seasons",
+   "invalidates": [
+    "seasons"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -81697,8 +81701,10 @@
    "audit": [
     "season.status_changed"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "seasons",
+   "invalidates": [
+    "seasons"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,

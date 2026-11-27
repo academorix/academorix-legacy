@@ -3181,5 +3181,95 @@
     "method": "GET",
     "path": "/commerce/admin/zatca/submissions",
     "resource": "commerce"
+  },
+  "tenancy.adminStaff": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/tenancy/staff",
+    "resource": "staff"
+  },
+  "commerce.adminInvoices": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/invoices",
+    "resource": "invoices"
+  },
+  "commerce.familyInvoice": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/family/invoices/:id",
+    "resource": "invoices"
+  },
+  "tenancy.adminSeasons": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/tenancy/seasons",
+    "resource": "seasons"
+  },
+  "tenancy.adminSeason": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/tenancy/seasons/:id",
+    "resource": "seasons"
+  },
+  "tenancy.createSeason": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/tenancy/seasons",
+    "resource": "seasons",
+    "invalidates": ["seasons"],
+    "idempotent": true
+  },
+  "tenancy.updateSeasonStatus": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/tenancy/seasons/:seasonId/status",
+    "resource": "seasons",
+    "invalidates": ["seasons"],
+    "idempotent": true
+  },
+  "tenancy.adminSports": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/tenancy/sports",
+    "resource": "sports"
+  },
+  "notifications.announcements": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/notifications/announcements",
+    "resource": "announcements"
+  },
+  "tenancy.accountAcademies": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/account/academies",
+    "resource": "academies"
+  },
+  "tenancy.businessEntities": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/account/entities",
+    "resource": "businessEntities"
+  },
+  "tenancy.createBusinessEntity": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/account/entities",
+    "resource": "businessEntities",
+    "invalidates": ["businessEntities"],
+    "idempotent": true
   }
 }

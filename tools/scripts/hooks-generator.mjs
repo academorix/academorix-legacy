@@ -8,6 +8,9 @@
  *   <outDir>/hooks/<domain>.ts      useX · useInfiniteX (cursor lists) · useXMutation · useXStream
  *   <outDir>/fixtures/<domain>.ts   one typed fake response per endpoint (+ fixtures/index.ts)
  *   <outDir>/query-keys.ts          the endpoint specs and the query keys built from them
+ *   <refine.out>                    the console's Refine map: per data resource, the registry endpoint
+ *                                   and client method behind getList · getOne · create · update ·
+ *                                   deleteOne (ACA-184); the data provider dispatches over it
  *
  * Every hook is one call into the runtime helpers (`useEndpointQuery`, `useEndpointInfiniteQuery`,
  * `useEndpointMutation`, `useEndpointStream`), so a rule lives there once. The generator refuses to
@@ -1032,6 +1035,156 @@ function emitFixtures(d, client, paths, shared = new Set()) {
 // Run
 // ---------------------------------------------------------------------------------------------
 
+// ---------------------------------------------------------------------------------------------
+// The Refine map (ACA-184): the console's data provider dispatches over it
+// ---------------------------------------------------------------------------------------------
+
+/** Refine's operations a registry endpoint can serve, and whether each one reads. */
+const REFINE_OPS = {
+  getList: { read: true, byId: false },
+  getOne: { read: true, byId: true },
+  create: { read: false },
+  update: { read: false },
+  deleteOne: { read: false },
+};
+const REFINE_KEYS = new Set([
+  "endpoint",
+  "call",
+  "filters",
+  "rows",
+  "id",
+  "extra",
+  "stampId",
+  "idParam",
+]);
+
+/**
+ * `{ <resource>: { <operation>: { endpoint, method, path, call, … } } }` from the config's
+ * `refine.resources`. Refuses an operation whose endpoint is not in the registry or the client, a
+ * read served by a write (or the reverse), a write without an idempotency key, a list filter the
+ * endpoint does not take, and an update that does not say where the record id goes.
+ */
+export function buildRefineMap({ registry, client, refine }) {
+  const errors = [];
+  const fail = (msg) => errors.push(msg);
+  const map = {};
+  for (const [resource, ops] of Object.entries(refine?.resources ?? {})) {
+    if (!/^[a-z][a-z0-9-]*$/.test(resource)) fail(`refine "${resource}": not a resource name`);
+    const out = {};
+    for (const [op, cfg] of Object.entries(ops)) {
+      if (op === "why") continue;
+      const at = `refine ${resource}.${op}`;
+      const rule = REFINE_OPS[op];
+      if (!rule) {
+        fail(`${at}: not a Refine operation (${Object.keys(REFINE_OPS).join(", ")})`);
+        continue;
+      }
+      for (const k of Object.keys(cfg)) if (!REFINE_KEYS.has(k)) fail(`${at}: unknown key "${k}"`);
+      const entry = registry[cfg.endpoint];
+      if (!entry) {
+        fail(`${at}: ${cfg.endpoint} is not in the registry`);
+        continue;
+      }
+      const [service, exportName] = cfg.endpoint.split(".");
+      const meta = client.services[namespaceOf(service)]?.methods[exportName];
+      if (!meta) {
+        fail(`${at}: ${cfg.endpoint} is not in the generated client`);
+        continue;
+      }
+      if (meta.method !== entry.method || meta.path !== entry.path) {
+        fail(
+          `${at}: the registry says ${entry.method} ${entry.path}, the client ${meta.method} ${meta.path}`,
+        );
+        continue;
+      }
+      const write = isWrite(entry);
+      if (rule.read && write) fail(`${at}: ${cfg.endpoint} is a write; ${op} reads`);
+      if (!rule.read && !write) fail(`${at}: ${cfg.endpoint} is a read; ${op} writes`);
+      if (write && entry.idempotent !== true) fail(`${at}: every write carries an idempotency key`);
+      if (rule.read && (meta.pathParams.length === 1) !== rule.byId)
+        fail(
+          rule.byId
+            ? `${at}: one record is read by its id (one path parameter)`
+            : `${at}: a list takes no path parameter`,
+        );
+      if (!ident(cfg.call ?? "")) fail(`${at}: "call" names the client method`);
+      for (const f of cfg.filters ?? [])
+        if (!meta.params.includes(f))
+          fail(`${at}: filter "${f}" is not a parameter of ${cfg.endpoint}`);
+      if (op !== "getList" && (cfg.filters || cfg.rows || cfg.id || cfg.extra))
+        fail(`${at}: "filters", "rows", "id" and "extra" are for getList`);
+      if (op !== "getOne" && cfg.stampId) fail(`${at}: "stampId" is for getOne`);
+      if (op === "update" && !cfg.idParam)
+        fail(`${at}: "idParam" names the input field the id goes in`);
+      if (op !== "update" && cfg.idParam) fail(`${at}: "idParam" is for update`);
+      if (cfg.idParam && !meta.params.includes(cfg.idParam))
+        fail(`${at}: "${cfg.idParam}" is not a parameter of ${cfg.endpoint}`);
+      if (entry.resource === undefined) fail(`${at}: ${cfg.endpoint} has no registry resource`);
+      out[op] = {
+        endpoint: cfg.endpoint,
+        method: entry.method,
+        path: entry.path,
+        call: cfg.call,
+        ...(cfg.filters?.length ? { filters: cfg.filters } : {}),
+        ...(cfg.rows ? { rows: cfg.rows } : {}),
+        ...(cfg.id ? { id: cfg.id } : {}),
+        ...(cfg.extra?.length ? { extra: cfg.extra } : {}),
+        ...(cfg.stampId ? { stampId: true } : {}),
+        ...(cfg.idParam ? { idParam: cfg.idParam } : {}),
+      };
+    }
+    map[resource] = out;
+  }
+  if (errors.length)
+    throw new Error(
+      `hooks-generator: ${errors.length} problem(s)\n  ${[...new Set(errors)].join("\n  ")}`,
+    );
+  return map;
+}
+
+function emitRefine(map, refine, paths) {
+  const file = resolve(paths.configDir, refine.out);
+  const C = paths.clientType;
+  const text = [
+    header([paths.registryLabel, paths.clientLabel, paths.configLabel]),
+    `import type { ${C} } from "${refine.clientImport}";`,
+    "",
+    "/*",
+    " * The Refine map (ACA-184): per data resource, the registry endpoint and the client method behind",
+    " * each operation. The data provider dispatches over it; a resource or an operation that is not",
+    " * here is one of the provider's special cases. To change it, edit `refine` in hooks.config.json.",
+    " */",
+    "",
+    "/** One Refine operation: a registry endpoint and the client method that calls it. */",
+    "export interface RefineOp {",
+    "  /** The registry name (`services/endpoints.json`). */",
+    "  readonly endpoint: string;",
+    "  readonly method: string;",
+    "  readonly path: string;",
+    `  readonly call: keyof ${C};`,
+    "  /** getList: `eq` filters sent as parameters of the same name; the provider applies the rest. */",
+    "  readonly filters?: readonly string[];",
+    "  /** getList: the response field that holds the rows (the response itself when unset). */",
+    "  readonly rows?: string;",
+    "  /** getList: the row field (a dot path) that is the record id; rows keep their own `id` when unset. */",
+    "  readonly id?: string;",
+    "  /** getList: response fields handed back beside the rows (`canManage` …). */",
+    "  readonly extra?: readonly string[];",
+    "  /** getOne: the record gets the requested id. */",
+    "  readonly stampId?: boolean;",
+    "  /** update: the input field the record id goes in. */",
+    "  readonly idParam?: string;",
+    "}",
+    "",
+    'export type RefineOperation = "getList" | "getOne" | "create" | "update" | "deleteOne";',
+    "export type RefineOps = Readonly<Partial<Record<RefineOperation, RefineOp>>>;",
+    "",
+    `export const REFINE_MAP = ${literal(map)} as const satisfies Readonly<Record<string, RefineOps>>;`,
+    "",
+  ].join("\n");
+  return { file, text };
+}
+
 export function generate(configPath) {
   const configFile = resolve(configPath);
   const configDir = dirname(configFile);
@@ -1072,6 +1225,13 @@ export function generate(configPath) {
       "",
     ].join("\n"),
   });
+  if (config.refine) {
+    if (!config.refine.out || !config.refine.clientImport)
+      throw new Error('hooks-generator: "refine" needs "out" and "clientImport"');
+    files.push(
+      emitRefine(buildRefineMap({ registry, client, refine: config.refine }), config.refine, paths),
+    );
+  }
   return { files, model, paths, label };
 }
 

@@ -126,7 +126,7 @@
     "guides:test": "node --no-warnings --test tools/scripts/guide-anchors-gen.test.mjs",
     "ai-deps:check": "node ci/scripts/check-ai-deps.mjs",
     "ai-deps:test": "node --test ci/scripts/check-ai-deps.test.mjs",
-    "hooks:test": "node --test tools/scripts/hooks-config.test.mjs tools/scripts/hooks-fail-closed.test.mjs tools/scripts/git-hooks.test.mjs",
+    "hooks:test": "node --test tools/scripts/hooks-config.test.mjs tools/scripts/hooks-fail-closed.test.mjs tools/scripts/git-hooks.test.mjs tools/scripts/hooks-generator.test.mjs",
     "tidy": "node tools/scripts/tidy.mjs",
     "tidy:test": "node --test tools/scripts/tidy.test.mjs",
     "stackra-ui:test": "node --test tools/codemods/stackra-ui/*.test.mjs",

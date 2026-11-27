@@ -35,7 +35,12 @@ import { isSanitizedSvg, MAX_SVG_BYTES, SVG_MIME } from "./svg-sanitize";
 import { issueUploadUrl } from "./upload";
 import { SKILL_CLIP_PURPOSE } from "./skill-clip-purpose";
 import { REMOVING_STATUS, withStorageRetry } from "./storage-retry";
-import { FAKE_PART_BYTES, MATCH_VIDEO_PURPOSE, videoPartKeys } from "./video-storage";
+import {
+  FAKE_PART_BYTES,
+  MATCH_VIDEO_PURPOSE,
+  removeFromVideoBucket,
+  videoPartKeys,
+} from "./video-storage";
 
 /** Highlight clips and reels (video.highlights): private, signed only through their owner. */
 export const HIGHLIGHT_PURPOSES: ReadonlySet<string> = new Set([
@@ -942,6 +947,11 @@ export const removeOwnedFiles = api(
       // keys whose delete still failed, for the sweep (C-12).
       const left: CleanupKey[] = [];
       for (const f of rows) {
+        // A video's copy in the real bucket goes with that bucket's own part layout (K10); its parts
+        // in care-files (the local fake) are among `fileObjectKeys`. A real bucket error throws:
+        // the rows stay `removing` for the owner's retry.
+        if (f.purpose === MATCH_VIDEO_PURPOSE || f.purpose === SKILL_CLIP_PURPOSE)
+          await removeFromVideoBucket(f.objectKey, f.sizeBytes);
         if (STRICT_REMOVAL_PURPOSES.has(f.purpose)) await removeStrictFile(f);
         else {
           left.push(...(await tryRemoveObjects(fileObjectKeys(f))));
@@ -1157,7 +1167,13 @@ export const storeGenerated = api(
  * photos for whoever may see the goal (row 2.33). The caller's own check happens there.
  */
 export const ownedFileUrl = api(
-  { expose: false, auth: true, method: "POST", path: "/internal/files/owned-url" },
+  {
+    expose: false,
+    auth: true,
+    sensitive: true, // the response is a signed link to a child's photo, reel or clip: never in a trace
+    method: "POST",
+    path: "/internal/files/owned-url",
+  },
   async (req: {
     fileId: string;
     ownerId: string;
@@ -1213,7 +1229,13 @@ export const ownedFileUrl = api(
  * made yet is left out, never answered with its original. At most 300 files per call.
  */
 export const ownedFileUrls = api(
-  { expose: false, auth: true, method: "POST", path: "/internal/files/owned-urls" },
+  {
+    expose: false,
+    auth: true,
+    sensitive: true, // the response is signed links to children's files: never in a trace
+    method: "POST",
+    path: "/internal/files/owned-urls",
+  },
   async (req: {
     items: { fileId: string; ownerId: string }[];
     purpose: string;

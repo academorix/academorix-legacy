@@ -547,6 +547,17 @@ function RootStack() {
             name="match/[fixtureId]/video-results"
             options={{ title: t("mobile.video.stats.title") }}
           />
+          {/* "Who wears #14?": a form sheet over the coach's match video screen (behind `video.analysis`). */}
+          <Stack.Screen
+            name="match/[fixtureId]/video-who"
+            options={{
+              title: t("mobile.video.review.sheetTitleNoNumber"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.7, 0.95],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
+          />
           {/* Player highlight reels (behind `video.highlights`): the family's reels, the coach's queue. */}
           <Stack.Screen
             name="match/[fixtureId]/highlights"

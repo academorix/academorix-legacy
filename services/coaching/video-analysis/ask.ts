@@ -60,10 +60,10 @@ export const videoMatchEvents = api(
         );
         const events = await em.find(
           VideoEventRow,
-          { matchId: m.id as never },
+          { matchId: m.id as never, removedAt: null },
           { orderBy: { tMs: "asc" }, limit: MAX_EVENTS },
         );
-        const total = await em.count(VideoEventRow, { matchId: m.id as never });
+        const total = await em.count(VideoEventRow, { matchId: m.id as never, removedAt: null });
         const metrics = await em.find(VideoPlayerMetricRow, { matchId: m.id as never });
         return { m, ids, events, total, metrics };
       });
@@ -112,8 +112,8 @@ export const videoMatchEvents = api(
             kind: e.kind,
             tMs: e.tMs,
             trackId: e.trackId ?? null,
-            xM: e.xM,
-            yM: e.yM,
+            xM: e.xM ?? null,
+            yM: e.yM ?? null,
             confidence: e.confidence,
           })),
           metrics: metrics

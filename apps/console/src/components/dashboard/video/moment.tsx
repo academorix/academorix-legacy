@@ -14,10 +14,10 @@ import { useNavigate } from "react-router";
 import { AiAction } from "@/components/platform/ai-action";
 import { notify } from "@/components/platform/notify";
 import { useT } from "@/lib/i18n";
-import { registerVideoPlayer } from "@/lib/video-seek";
+import { registerVideoPlayer, reportVideoTime } from "@/lib/video-seek";
 
 import { useAssistantContext, useOptionalAssistant } from "../assistant";
-import { ErrorNote, Panel } from "../ui";
+import { ErrorNote, Panel, RowsSkeleton } from "../ui";
 import { Mark } from "@/components/platform/mark";
 
 /*
@@ -70,6 +70,11 @@ function Moment({ matchId, durationS }: { matchId: Id<"videoMatch">; durationS: 
     goRef.current = go;
   });
   useEffect(() => registerVideoPlayer((ms) => goRef.current(ms)), []);
+  // The events timeline's "Use this time" reads where the player is.
+  useEffect(() => {
+    reportVideoTime(tMs);
+    return () => reportVideoTime(null);
+  }, [tMs]);
 
   const submit = async () => {
     try {
@@ -158,6 +163,8 @@ function Moment({ matchId, durationS }: { matchId: Id<"videoMatch">; durationS: 
           <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
         ) : q.data ? (
           <MomentPreview moment={q.data} time={time} />
+        ) : q.isFetching ? (
+          <RowsSkeleton rows={2} />
         ) : null}
         <div className="flex justify-end">
           <Button

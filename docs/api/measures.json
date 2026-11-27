@@ -3,11 +3,11 @@
  "version": 1,
  "totals": {
   "services": 47,
-  "sourceFiles": 1940,
-  "sourceLines": 404416,
-  "testFiles": 1097,
-  "testLines": 241966,
-  "endpoints": 2338
+  "sourceFiles": 1943,
+  "sourceLines": 405110,
+  "testFiles": 1099,
+  "testLines": 242585,
+  "endpoints": 2342
  },
  "casts": {
   "services": {
@@ -201,19 +201,19 @@
  "ceremony": {
   "apiError": 382,
   "can": 411,
-  "coded": 3917,
+  "coded": 3928,
   "defineEndpoint": 0,
-  "fromPublicId": 1603,
-  "guard": 1980,
-  "idempotent": 620,
-  "recordAudit": 535,
+  "fromPublicId": 1604,
+  "guard": 1984,
+  "idempotent": 621,
+  "recordAudit": 536,
   "recordSystemAudit": 70,
-  "requirePermission": 336,
+  "requirePermission": 337,
   "tenantCaller": 975,
-  "withTenant": 1668
+  "withTenant": 1669
  },
  "handlers": {
-  "endpoints": 2338,
+  "endpoints": 2342,
   "unmeasured": 0,
   "median": 32,
   "p90": 88,
@@ -310,13 +310,13 @@
   },
   "isolation.test.ts": {
    "files": 42,
-   "lines": 9891,
-   "sharedLines": 2411,
+   "lines": 9901,
+   "sharedLines": 2413,
    "sharedShare": 28
   },
   "migrations.test.ts": {
    "files": 43,
-   "lines": 2719,
+   "lines": 2721,
    "sharedLines": 619,
    "sharedShare": 28
   },
@@ -915,8 +915,8 @@
    }
   },
   "marketing": {
-   "sourceLines": 31523,
-   "testLines": 20051,
+   "sourceLines": 32211,
+   "testLines": 20670,
    "casts": {
     "asAny": 4,
     "asNever": 5,
@@ -925,19 +925,19 @@
    "ceremony": {
     "apiError": 9,
     "can": 22,
-    "coded": 333,
+    "coded": 344,
     "defineEndpoint": 0,
-    "fromPublicId": 138,
-    "guard": 163,
-    "idempotent": 93,
-    "recordAudit": 50,
+    "fromPublicId": 139,
+    "guard": 167,
+    "idempotent": 94,
+    "recordAudit": 51,
     "recordSystemAudit": 11,
-    "requirePermission": 35,
+    "requirePermission": 36,
     "tenantCaller": 1,
-    "withTenant": 94
+    "withTenant": 95
    },
    "handlers": {
-    "endpoints": 211,
+    "endpoints": 215,
     "median": 39,
     "p90": 85,
     "max": 201
@@ -1466,7 +1466,7 @@
    }
   },
   "tenancy": {
-   "sourceLines": 47634,
+   "sourceLines": 47640,
    "testLines": 23675,
    "casts": {
     "asAny": 0,

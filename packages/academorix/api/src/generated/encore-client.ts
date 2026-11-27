@@ -23749,6 +23749,11 @@ export namespace marketing {
     export interface HandleRequest {
         workerToken?: string
         forwardedFor?: string
+        /**
+         * A password-mode site's visitor access value (site-visibility.ts).
+         */
+        siteAccess?: string
+
         host: string
         handle: string
         /**
@@ -25725,6 +25730,11 @@ export namespace marketing {
     export interface StartRequest {
         workerToken?: string
         forwardedFor?: string
+        /**
+         * A password-mode site's visitor access value (site-visibility.ts).
+         */
+        siteAccess?: string
+
         host: string
         kind: string
         locale: string
@@ -26094,6 +26104,7 @@ export namespace marketing {
             this.saveSitePolicy = this.saveSitePolicy.bind(this)
             this.saveSiteTerms = this.saveSiteTerms.bind(this)
             this.saveSiteV2 = this.saveSiteV2.bind(this)
+            this.saveSiteVisibility = this.saveSiteVisibility.bind(this)
             this.saveSiteWord = this.saveSiteWord.bind(this)
             this.scheduleCampaign = this.scheduleCampaign.bind(this)
             this.setAutomationStatus = this.setAutomationStatus.bind(this)
@@ -26101,6 +26112,7 @@ export namespace marketing {
             this.setSiteSchedule = this.setSiteSchedule.bind(this)
             this.shortLinkScans = this.shortLinkScans.bind(this)
             this.shortLinks = this.shortLinks.bind(this)
+            this.siteAccess = this.siteAccess.bind(this)
             this.siteAssistantDrafts = this.siteAssistantDrafts.bind(this)
             this.siteCoachAnswers = this.siteCoachAnswers.bind(this)
             this.siteCoachAsks = this.siteCoachAsks.bind(this)
@@ -26110,6 +26122,7 @@ export namespace marketing {
             this.siteEditorV2 = this.siteEditorV2.bind(this)
             this.siteFormSettings = this.siteFormSettings.bind(this)
             this.siteFormsConfig = this.siteFormsConfig.bind(this)
+            this.siteHolding = this.siteHolding.bind(this)
             this.siteImage = this.siteImage.bind(this)
             this.siteImagePreviewUrl = this.siteImagePreviewUrl.bind(this)
             this.siteNewsPost = this.siteNewsPost.bind(this)
@@ -26124,6 +26137,7 @@ export namespace marketing {
             this.siteTemplates = this.siteTemplates.bind(this)
             this.siteVersion = this.siteVersion.bind(this)
             this.siteVersions = this.siteVersions.bind(this)
+            this.siteVisibility = this.siteVisibility.bind(this)
             this.siteWords = this.siteWords.bind(this)
             this.siteWordsView = this.siteWordsView.bind(this)
             this.staffDeclarationStatus = this.staffDeclarationStatus.bind(this)
@@ -26506,6 +26520,11 @@ export namespace marketing {
         public async confirmSiteForm(params: {
     workerToken?: string
     forwardedFor?: string
+    /**
+     * A password-mode site's visitor access value (site-visibility.ts).
+     */
+    siteAccess?: string
+
     host: string
     handle: string
     /**
@@ -26518,6 +26537,7 @@ export namespace marketing {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "x-forwarded-for":     params.forwardedFor,
+                "x-site-access":       params.siteAccess,
                 "x-sites-forms-token": params.workerToken,
             })
 
@@ -28060,8 +28080,16 @@ export namespace marketing {
     topic?: string
     limit?: string
     offset?: string
+    /**
+     * A password-mode site's visitor access value (site-visibility.ts).
+     */
+    siteAccess?: string
 }): Promise<src.PublicNewsList> {
             // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "x-site-access": params.siteAccess,
+            })
+
             const query = makeRecord<string, string | string[]>({
                 host:   params.host,
                 limit:  params.limit,
@@ -28070,7 +28098,7 @@ export namespace marketing {
             })
 
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/sites/news`, undefined, {query})
+            const resp = await this.baseClient.callTypedAPI("GET", `/sites/news`, undefined, {headers, query})
             return await resp.json() as src.PublicNewsList
         }
 
@@ -28082,15 +28110,23 @@ export namespace marketing {
         public async publicNewsPostBySlug(params: {
     host: string
     slug: string
+    /**
+     * A password-mode site's visitor access value (site-visibility.ts).
+     */
+    siteAccess?: string
 }): Promise<src.PublicNewsPostWire> {
             // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "x-site-access": params.siteAccess,
+            })
+
             const query = makeRecord<string, string | string[]>({
                 host: params.host,
                 slug: params.slug,
             })
 
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/sites/news/post`, undefined, {query})
+            const resp = await this.baseClient.callTypedAPI("GET", `/sites/news/post`, undefined, {headers, query})
             return await resp.json() as src.PublicNewsPostWire
         }
 
@@ -28301,6 +28337,11 @@ export namespace marketing {
         public async resendSiteForm(params: {
     workerToken?: string
     forwardedFor?: string
+    /**
+     * A password-mode site's visitor access value (site-visibility.ts).
+     */
+    siteAccess?: string
+
     host: string
     handle: string
     /**
@@ -28313,6 +28354,7 @@ export namespace marketing {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "x-forwarded-for":     params.forwardedFor,
+                "x-site-access":       params.siteAccess,
                 "x-sites-forms-token": params.workerToken,
             })
 
@@ -28349,7 +28391,10 @@ export namespace marketing {
         /**
          * `GET /sites/resolve?host=` — PUBLIC on purpose: the academy's published website, which is
          * public content. Answers `not_found` for anything that isn't a live academy site, without
-         * saying why. Rate-limited per IP.
+         * saying why: a site in a holding mode (coming soon, maintenance, password without access) is a
+         * miss here too, and the Worker then asks `/sites/holding`. A password-mode site is answered only
+         * with the visitor's access value (`X-Site-Access`, from the cookie the Worker set after a right
+         * password; checked here, never trusted from the Worker). Rate-limited per IP.
          */
         public async resolveSite(params: {
     host: string
@@ -28357,15 +28402,24 @@ export namespace marketing {
      * `v2` from a sites Worker that can draw the redesigned site (plan §5.2); else classic.
      */
     accept?: string
+
+    /**
+     * The visitor's access value for a password-mode site (site-visibility.ts).
+     */
+    siteAccess?: string
 }): Promise<PublicSiteWire> {
             // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "x-site-access": params.siteAccess,
+            })
+
             const query = makeRecord<string, string | string[]>({
                 accept: params.accept,
                 host:   params.host,
             })
 
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/sites/resolve`, undefined, {query})
+            const resp = await this.baseClient.callTypedAPI("GET", `/sites/resolve`, undefined, {headers, query})
             return await resp.json() as PublicSiteWire
         }
 
@@ -28702,6 +28756,46 @@ export namespace marketing {
             return await resp.json() as SiteEditorV2Wire
         }
 
+        /**
+         * `PUT /marketing/site/visibility` — choose who sees the website. A new password is hashed before
+         * the transaction (scrypt) and gets a new access key, so every earlier visitor cookie ends. Audited
+         * as `site.visibility_changed` with enums only; the academy's hosts are purged after the commit.
+         */
+        public async saveSiteVisibility(params: {
+    idempotencyKey: string
+    mode: src.SiteVisibilityMode
+    /**
+     * A new password (password mode). Omitted or null keeps the stored one; never sent back.
+     */
+    password?: string | null
+
+    /**
+     * Maintenance only: the end time (ISO) or null for none.
+     */
+    maintenanceUntil?: string | null
+
+    contactPhone?: string | null
+    contactEmail?: string | null
+}): Promise<src.SiteVisibilityWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                contactEmail:     params.contactEmail,
+                contactPhone:     params.contactPhone,
+                maintenanceUntil: params.maintenanceUntil,
+                mode:             params.mode,
+                password:         params.password,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/marketing/site/visibility`, JSON.stringify(body), {headers})
+            return await resp.json() as src.SiteVisibilityWire
+        }
+
         public async saveSiteWord(params: SaveSiteWordRequest): Promise<SiteWordPhraseView> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -28837,6 +28931,22 @@ export namespace marketing {
         }
 
         /**
+         * `POST /sites/access` — PUBLIC on purpose, for the sites Worker's password form. The visitor's
+         * network comes from the edge (`clientIp`, trusted only with our Worker's proof). Wrong passwords
+         * are counted per network AND site and per site; once spent, the answer is `rate_limited` before any
+         * hash is checked. A right password answers the signed access value and its life; nothing about the
+         * password is kept, logged or traced (`sensitive`).
+         */
+        public async siteAccess(params: {
+    host: string
+    password: string
+}): Promise<src.SiteAccessResult> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/sites/access`, JSON.stringify(params))
+            return await resp.json() as src.SiteAccessResult
+        }
+
+        /**
          * `GET /marketing/site/v2/assistant/drafts` — open and placed drafts, newest first.
          */
         public async siteAssistantDrafts(): Promise<src.SiteAssistantDraftListWire> {
@@ -28878,19 +28988,28 @@ export namespace marketing {
         /**
          * `GET /sites/data?host=` — PUBLIC on purpose: what the academy chose to show from its records.
          * `not_found` (the same for every miss) for an unknown host, an unpublished or suspended
-         * academy, a classic site, or a site with no live section. Rate-limited per IP and per academy.
+         * academy, a site that is not live for this visitor (site-visibility.ts), a classic site, or a
+         * site with no live section. Rate-limited per IP and per academy.
          * Cached per academy and published version for at most 120 s (no stale answer, F5).
          */
         public async siteData(params: {
     host: string
+    /**
+     * A password-mode site's visitor access value (site-visibility.ts).
+     */
+    siteAccess?: string
 }): Promise<src.SiteLiveData> {
             // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "x-site-access": params.siteAccess,
+            })
+
             const query = makeRecord<string, string | string[]>({
                 host: params.host,
             })
 
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/sites/data`, undefined, {query})
+            const resp = await this.baseClient.callTypedAPI("GET", `/sites/data`, undefined, {headers, query})
             return await resp.json() as src.SiteLiveData
         }
 
@@ -28931,12 +29050,18 @@ export namespace marketing {
         public async siteFormsConfig(params: {
     workerToken?: string
     forwardedFor?: string
+    /**
+     * A password-mode site's visitor access value (site-visibility.ts).
+     */
+    siteAccess?: string
+
     host: string
     kind: string
 }): Promise<src.SiteFormsConfig> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "x-forwarded-for":     params.forwardedFor,
+                "x-site-access":       params.siteAccess,
                 "x-sites-forms-token": params.workerToken,
             })
 
@@ -28948,6 +29073,25 @@ export namespace marketing {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/sites/forms/config`, undefined, {headers, query})
             return await resp.json() as src.SiteFormsConfig
+        }
+
+        /**
+         * `GET /sites/holding?host=` — PUBLIC on purpose: the holding page of an academy site that is not
+         * live (coming soon, password, maintenance). Only the academy's public branding, its sport keys and
+         * the contact details typed for this page. `not_found` (the same for every miss) for an unknown
+         * host and for a live site, which `/sites/resolve` serves.
+         */
+        public async siteHolding(params: {
+    host: string
+}): Promise<src.SiteHoldingWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                host: params.host,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/sites/holding`, undefined, {query})
+            return await resp.json() as src.SiteHoldingWire
         }
 
         /**
@@ -29140,6 +29284,15 @@ export namespace marketing {
         }
 
         /**
+         * `GET /marketing/site/visibility`
+         */
+        public async siteVisibility(): Promise<src.SiteVisibilityWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/marketing/site/visibility`)
+            return await resp.json() as src.SiteVisibilityWire
+        }
+
+        /**
          * `GET /sites/words?host=` — public on purpose (it is what the site says); `not_found` for any miss.
          */
         public async siteWords(params: {
@@ -29196,6 +29349,7 @@ export namespace marketing {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "x-forwarded-for":     params.forwardedFor,
+                "x-site-access":       params.siteAccess,
                 "x-sites-forms-token": params.workerToken,
             })
 
@@ -29539,6 +29693,7 @@ export namespace marketing {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "x-forwarded-for":     params.forwardedFor,
+                "x-site-access":       params.siteAccess,
                 "x-sites-forms-token": params.workerToken,
             })
 
@@ -64775,6 +64930,24 @@ export namespace src {
     }
 
     /**
+     * `POST /sites/access`: a password for a password-mode site.
+     */
+    export type SiteAccessOutcome = "ok" | "wrong" | "rate_limited" | "not_protected"
+
+    export interface SiteAccessResult {
+        outcome: SiteAccessOutcome
+        /**
+         * The signed access value for the cookie, only with `ok`.
+         */
+        token: string | null
+
+        /**
+         * The cookie's life in seconds, only with `ok`.
+         */
+        maxAgeSeconds: number | null
+    }
+
+    /**
      * "8-11": a trial or programme age band (inclusive years).
      */
     export type SiteAgeBand = string
@@ -65814,6 +65987,66 @@ export namespace src {
          * An in-page anchor (`/#programmes`): lowercase words and hyphens.
          */
         anchor?: string | null
+    }
+
+    /**
+     * Every mode that is not live: the public gets a holding page instead of the site.
+     */
+    export type SiteHoldingMode = "coming_soon" | "password" | "maintenance"
+
+    /**
+     * `GET /sites/holding?host=` (PUBLIC, for the sites Worker): what a holding page shows. Only the
+     * academy's public branding, its sport keys and the contact details it typed for this page.
+     */
+    export interface SiteHoldingWire {
+        mode: SiteHoldingMode
+        academy: {
+            slug: string
+            name: string
+            logoUrl: string | null
+            brandColor: string
+            defaultLocale: SiteLocale
+            country: string | null
+            theme: {
+                primary: string | null
+                favicon?: string | null
+                radius?: string | null
+            } | null
+        }
+        /**
+         * The academy's sport keys (the registry's), shown by name.
+         */
+        sports: string[]
+
+        contact: {
+            phone: string | null
+            email: string | null
+        }
+        /**
+         * Maintenance: the end time still ahead (ISO), else null.
+         */
+        maintenanceUntil: string | null
+
+        /**
+         * The academy's time zone (the end time is shown in it).
+         */
+        timeZone: string
+
+        /**
+         * Coming soon: the "Notify me" form is open (the website's question form).
+         */
+        notify: boolean
+
+        primaryHost: string
+        /**
+         * The asked host is under an apex the sites have left: redirect to `primaryHost`.
+         */
+        moved: boolean
+
+        /**
+         * The site's words (the platform catalogue with the academy's own).
+         */
+        words: SiteWordsPayload
     }
 
     /**
@@ -67422,6 +67655,58 @@ export namespace src {
      * The video services a video block accepts (spelled out for Encore).
      */
     export type SiteVideoService = "youtube" | "vimeo"
+
+    /**
+     * Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types.
+     */
+    export type SiteVisibilityMode = "coming_soon" | "password" | "live" | "maintenance"
+
+    /**
+     * `GET /marketing/site/visibility`: the console's Visibility page.
+     */
+    export interface SiteVisibilityWire {
+        /**
+         * The mode visitors get now.
+         */
+        mode: SiteVisibilityMode
+
+        /**
+         * False until someone chooses: the mode then follows the published state.
+         */
+        chosen: boolean
+
+        /**
+         * A password is stored (as a hash); it is never sent back.
+         */
+        hasPassword: boolean
+
+        /**
+         * The maintenance end time (ISO), or null.
+         */
+        maintenanceUntil: string | null
+
+        /**
+         * The holding page's contact details.
+         */
+        contactPhone: string | null
+
+        contactEmail: string | null
+        /**
+         * The academy has a published site (live and password show it).
+         */
+        published: boolean
+
+        /**
+         * The site's address (its primary host), or null while the environment has no site hosts.
+         */
+        host: string | null
+
+        changedAt: string | null
+        /**
+         * The server's answer: this member may change it.
+         */
+        canEdit: boolean
+    }
 
     export type SiteWeekStart = "sat" | "sun" | "mon"
 

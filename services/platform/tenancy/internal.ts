@@ -205,6 +205,8 @@ export interface AcademyProfile {
    * `tenantId` request (the member payload) only; a slug request answers null.
    */
   timezone: string | null;
+  /** The sport keys the academy has switched on (registry keys; a website names them). */
+  sports: string[];
 }
 
 /**
@@ -256,6 +258,10 @@ export const academyProfile = api(
           businessType: t.businessType,
           theme: themeWire(await readStoredTheme(t.id, t.theme)),
           timezone: !site && req.tenantId ? await academyTimezone(orm, t.id, t.country) : null,
+          sports: (Array.isArray(t.sports) ? t.sports : [])
+            .filter((x) => x?.enabled && typeof x.sportKey === "string")
+            .map((x) => x.sportKey)
+            .slice(0, 20),
         },
       };
     }),

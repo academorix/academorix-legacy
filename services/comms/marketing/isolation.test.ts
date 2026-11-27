@@ -67,6 +67,7 @@ const TENANT_TABLES = [
   "site_trial_terms",
   "site_word_overrides",
   "site_preview_grants",
+  "site_visibility",
 ];
 
 const code = async (p: Promise<unknown>) => {
@@ -306,6 +307,15 @@ describe("marketing isolation, the revamp's website tables", () => {
   const hex = (n: number) => randomUUID().replaceAll("-", "").slice(0, n);
   type Row = { table: string; insert: (t: string) => [string, unknown[]]; touch: string };
   const rows: Row[] = [
+    {
+      table: "site_visibility",
+      insert: (t) => [
+        `INSERT INTO site_visibility (tenant_id, mode, changed_by, changed_at)
+         VALUES (?::uuid, 'maintenance', ?::uuid, now())`,
+        [t, user],
+      ],
+      touch: `UPDATE site_visibility SET mode = 'live' RETURNING 1 AS x`,
+    },
     {
       table: "site_images",
       insert: (t) => [

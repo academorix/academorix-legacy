@@ -48,6 +48,7 @@ import { coachVerified } from "./site-marks";
 import { consentsFor, siteImageLookup } from "./site-images";
 import { isoOf, livePosts, NEWS_COLUMNS, type NewsRow } from "./site-news-pictures";
 import { purgeSiteCache } from "./site-purge";
+import { siteOpenTo } from "./site-visibility";
 import { tid } from "./tenant-sql";
 
 /*
@@ -723,9 +724,12 @@ export const deleteSiteNews = api(
 /** The academy a host resolves to with a live redesigned site, and its data salt; else null. */
 async function liveAcademy(
   host: string,
+  access?: string,
 ): Promise<{ tenantId: string; salt: string | null; timeZone: string } | null> {
   const { academy } = await tenancy.academyProfile({ siteHost: host });
   if (!academy) return null;
+  // Not live for this visitor (coming soon, maintenance, password without access): no news.
+  if (!(await siteOpenTo(academy.id, access))) return null;
   const row = await withTenant(await getOrm(), { tenantID: academy.id }, async (em) => {
     const [r] = await em.execute<
       (Parameters<typeof liveDocument>[0] & { data_salt: string | null })[]
@@ -816,11 +820,13 @@ export const publicNewsList = api(
     topic?: Query<"topic">;
     limit?: Query<"limit">;
     offset?: Query<"offset">;
+    /** A password-mode site's visitor access value (site-visibility.ts). */
+    siteAccess?: Header<"X-Site-Access">;
   }): Promise<PublicNewsList> =>
     guard(async () => {
       await hitIp(sendLimits, NEWS_IP);
       const host = (req.host ?? "").slice(0, 253);
-      const live = host ? await liveAcademy(host) : null;
+      const live = host ? await liveAcademy(host, req.siteAccess?.slice(0, 80)) : null;
       if (!live) throw coded.notFound("marketing_site_not_found", "site not found");
       await hit(sendLimits, NEWS_TENANT, live.tenantId);
       const limit = Math.min(
@@ -853,12 +859,18 @@ const meta = (r: Row) => ({ slug: r.slug, publishedAt: iso(r.published_at) });
  */
 export const publicNewsPostBySlug = api(
   { expose: true, auth: false, method: "GET", path: "/sites/news/post" },
-  async (req: { host: Query<"host">; slug: Query<"slug"> }): Promise<PublicNewsPostWire> =>
+  async (req: {
+    host: Query<"host">;
+    slug: Query<"slug">;
+    /** A password-mode site's visitor access value (site-visibility.ts). */
+    siteAccess?: Header<"X-Site-Access">;
+  }): Promise<PublicNewsPostWire> =>
     guard(async () => {
       await hitIp(sendLimits, NEWS_IP);
       const host = (req.host ?? "").slice(0, 253);
       const slug = (req.slug ?? "").slice(0, SITE_NEWS_LIMITS.slug);
-      const live = host && NEWS_SLUG.test(slug) ? await liveAcademy(host) : null;
+      const live =
+        host && NEWS_SLUG.test(slug) ? await liveAcademy(host, req.siteAccess?.slice(0, 80)) : null;
       if (!live) throw coded.notFound("marketing_site_not_found", "site not found");
       await hit(sendLimits, NEWS_TENANT, live.tenantId);
       const all = await livePosts(live.tenantId);

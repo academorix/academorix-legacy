@@ -12,6 +12,8 @@ import type {
   SiteNewsPostInput,
   SiteNewsPostWire,
   SiteScheduleViewWire,
+  SiteVisibilityInput,
+  SiteVisibilityWire,
   WidgetConnectionWire,
   WidgetKeyKind,
   WidgetKeysWire,
@@ -42,6 +44,8 @@ import { useApi } from "./api-context";
  *                     usePlaceSiteDraft, useApproveSiteDraft, useDiscardSiteDraft
  *   scheduling        useSiteSchedule, useSetSiteSchedule, useIncludeInSiteSchedule,
  *                     useCancelSiteSchedule, useRestoreSiteSchedule
+ *   visibility        useSiteVisibility, useSaveSiteVisibility (coming soon, password, live,
+ *                     maintenance; the password is sent once and never read back)
  *   booking forms     useSiteFormSettings, useSaveSiteFormSettings
  *   widget keys       useWidgetKeys, useWidgetUsage, useCreateWidgetKey, useChangeWidgetKeySites,
  *                     useDismissWidgetHost, useRotateWidgetKey, useRevokeWidgetKey,
@@ -72,6 +76,8 @@ export const extrasKeys = {
 };
 
 export const formsKeys = { settings: ["marketing", "site-forms"] as const };
+
+export const visibilityKeys = { view: ["marketing", "site-visibility"] as const };
 
 const USAGE = ["marketing", "widget-usage"] as const;
 
@@ -307,6 +313,30 @@ export function useSaveSiteFormSettings() {
   return useMutation({
     mutationFn: (settings: SiteFormSettings) => api.saveSiteFormSettings(settings),
     onSuccess: (view) => qc.setQueryData(formsKeys.settings, view),
+  });
+}
+
+// --- who sees the website (Website → Visibility) ------------------------------------------------------
+
+/** The mode, whether a password is set (never the password), the end time and the contact. */
+export function useSiteVisibility(enabled = true) {
+  const api = useApi();
+  return useQuery({
+    queryKey: visibilityKeys.view,
+    queryFn: () => api.siteVisibility(),
+    enabled,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+}
+
+/** Change who sees the website (the answer replaces the cached view). */
+export function useSaveSiteVisibility() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: SiteVisibilityInput) => api.saveSiteVisibility(withIdempotencyKey(input)),
+    onSuccess: (view: SiteVisibilityWire) => qc.setQueryData(visibilityKeys.view, view),
   });
 }
 

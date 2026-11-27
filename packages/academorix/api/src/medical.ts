@@ -59,6 +59,13 @@ export interface ClearanceView extends Clearance {
   injuryLabel: string | null;
   /** The server's word: its expiry date has passed (FU-W9-7); screens never read the clock. */
   expired: boolean;
+  /**
+   * The server's word: the newer clearance that took this one's place (the next pre-participation
+   * one, or the next return-to-play one for the same injury), or null while it is the latest.
+   */
+  replacedBy: Id<"clearance"> | null;
+  /** The server's word: the latest of its line, cleared and not expired. */
+  inForce: boolean;
 }
 
 export interface MedicalProfileView {

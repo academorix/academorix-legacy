@@ -1,6 +1,5 @@
 import {
   type CLEARANCE_KINDS,
-  clearanceExpired,
   defaultExpiry,
   eligibilityClearance,
   immunisationsDue,
@@ -53,6 +52,7 @@ import {
   type InjuryEntryEntity,
 } from "./entities";
 import { markCardPrompt } from "./card-prompt";
+import { clearanceStandings } from "./clearance-standing";
 import { medicalAccessed, medicalStatusChanged } from "./events";
 import { getOrm } from "./orm";
 import { readReason } from "./read-reason";
@@ -731,6 +731,7 @@ async function profileView(
     const names = new Map(rec.clearanceRows.map((c) => [c.id as string, c.issuedByName]));
     const day = today();
     const s = statusOf(rec, day);
+    const standing = clearanceStandings(rec.clearances, day);
     return {
       athleteId: x.id,
       athleteName: nameOf(x),
@@ -757,7 +758,7 @@ async function profileView(
             reference: access.scope === "full" ? c.reference : null,
             issuedByName: names.get(c.id) ?? "",
             injuryLabel: c.injuryId ? (labels.get(c.injuryId) ?? null) : null,
-            expired: clearanceExpired(c, day),
+            ...standing.get(c.id)!,
           }))
         : [],
       injuries: showHistory ? rec.injuries.map((i) => ({ ...i })) : [],

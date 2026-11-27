@@ -3,7 +3,12 @@ import { test } from "node:test";
 
 import type { ReviewQueueItem } from "@academorix/api";
 
-import { requirementBoard, requirementState, requirementView } from "./requirements.ts";
+import {
+  requirementBoard,
+  requirementState,
+  requirementView,
+  stripeGroup,
+} from "./requirements.ts";
 
 const NOW = Date.parse("2026-11-12T12:00:00.000Z");
 const HOUR = 60 * 60 * 1000;
@@ -136,5 +141,68 @@ test("country needs the exact flag, once per academy; an unknown academy shows i
   assert.deepEqual(
     b.items.filter((i) => i.kind === "country").map((i) => i.name),
     ["ten_x", "Yankee"],
+  );
+});
+
+test("Stripe's due keys group the way a reviewer reads them; unknown keys are never hidden", () => {
+  assert.equal(stripeGroup("external_account"), "bank");
+  assert.equal(stripeGroup("tos_acceptance.date"), "terms");
+  assert.equal(stripeGroup("company.verification.document"), "document");
+  assert.equal(stripeGroup("representative.verification.additional_document"), "document");
+  assert.equal(stripeGroup("documents.company_license.files"), "document");
+  assert.equal(stripeGroup("company.address.city"), "address");
+  assert.equal(stripeGroup("individual.address.line1"), "address");
+  assert.equal(stripeGroup("business_profile.url"), "profile");
+  assert.equal(stripeGroup("business_type"), "profile");
+  assert.equal(stripeGroup("company.tax_id"), "company");
+  assert.equal(stripeGroup("representative.dob.day"), "people");
+  assert.equal(stripeGroup("person_1AbC.first_name"), "people");
+  assert.equal(stripeGroup("owners.email"), "people");
+  assert.equal(stripeGroup("settings.payments.statement_descriptor"), "other");
+});
+
+test("Stripe Connect due items: one row per group, waiting from the account's last change", () => {
+  const b = requirementBoard({
+    tenants,
+    subscriptions: [],
+    cases: [],
+    payments: [
+      {
+        tenantId: "ten_a",
+        currentlyDue: ["company.address.city", "external_account", "company.address.line1"],
+        connectUpdatedAt: ago(30),
+      },
+      { tenantId: "ten_c", currentlyDue: [], connectUpdatedAt: ago(2) },
+      {
+        tenantId: "ten_x",
+        name: "X-Ray",
+        currentlyDue: ["business_profile.url"],
+        available: false,
+      },
+    ],
+    now: NOW,
+  });
+  const stripe = b.items.filter((i) => i.kind === "stripe");
+  assert.deepEqual(
+    stripe.map((i) => i.key),
+    ["stripe:ten_a:address", "stripe:ten_a:bank"],
+  );
+  assert.deepEqual(stripe[0]!.due, ["company.address.city", "company.address.line1"]);
+  assert.equal(stripe[0]!.source, "stripe");
+  assert.equal(stripe[0]!.name, "Alpha FC");
+  assert.equal(stripe[0]!.state, "overdue");
+  assert.equal(b.stripeAvailable, true);
+  // the other kinds carry no Stripe group
+  const safety = b.items.find((i) => i.kind === "safeguarding")!;
+  assert.equal(safety.group, null);
+  assert.deepEqual(safety.due, []);
+});
+
+test("a failed Payments read leaves the Stripe rows out and says so; the rest still shows", () => {
+  const b = requirementBoard({ tenants, subscriptions: [], cases: [], payments: null, now: NOW });
+  assert.equal(b.stripeAvailable, false);
+  assert.deepEqual(
+    b.items.map((i) => i.key),
+    ["safeguarding:ten_b"],
   );
 });

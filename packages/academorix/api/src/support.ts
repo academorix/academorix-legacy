@@ -379,6 +379,10 @@ export interface OperatorPayments {
   chargesEnabled: boolean;
   payoutsEnabled: boolean;
   currentlyDueCount: number;
+  /** Stripe's requirement keys still due (names such as `external_account`, never a value). */
+  currentlyDue: readonly string[];
+  /** When the connected account last changed (the due list is as of then). */
+  connectUpdatedAt: Iso | null;
   /** Last 30 days; fees gross of refunds. */
   fees30d: readonly OperatorFeeTotal[];
   openDisputes: number;

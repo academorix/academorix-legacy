@@ -41204,6 +41204,16 @@ export namespace support {
         currentlyDueCount: number
 
         /**
+         * Stripe's requirement keys still due (names such as `external_account`, never a value).
+         */
+        currentlyDue: string[]
+
+        /**
+         * When the connected account last changed (the due list is as of then); null when not connected.
+         */
+        connectUpdatedAt: string | null
+
+        /**
          * Last 30 days of succeeded direct charges, per currency; fees gross of refunds.
          */
         fees30d: OperatorFeeTotalWire[]

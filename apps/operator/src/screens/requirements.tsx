@@ -1,11 +1,12 @@
 import { isApiError } from "@academorix/api";
 import {
+  useOperatorPayments,
   useOperatorSubscriptions,
   useOperatorTenants,
   useVerificationReviewQueue,
 } from "@academorix/api/react";
 import { VERIFICATION_PURPOSES } from "@academorix/domain";
-import { Clock, Flag, Hourglass, ShieldKeyhole } from "@gravity-ui/icons";
+import { Clock, CreditCard, Flag, Hourglass, ShieldKeyhole } from "@gravity-ui/icons";
 import { type DataGridColumn } from "@heroui-pro/react/data-grid";
 import { Button } from "@heroui/react";
 import { useState } from "react";
@@ -47,8 +48,9 @@ const STATE_STYLE: Record<RequirementState, { tone: ChipTone; icon: ChipIcon }> 
  * gathers the reads the console has: identity cases a provider handed to a human (decided right
  * here, through the same audited decision as Identity review, second step included), billing
  * country mismatches (resolved here with a reason) and academies with open safeguarding cases and
- * no lead (a yes or no, never a case: the row opens the academy). Academy names, codes and times
- * only. The identity queue is the reviewers' read: an operator without it sees why, and the rest.
+ * no lead (a yes or no, never a case: the row opens the academy), and what Stripe Connect still has
+ * "currently due" on an academy's connected account, grouped (names only: the row opens the academy,
+ * the academy sends them to Stripe). Academy names, codes and times only. The identity queue is the reviewers' read: an operator without it sees why, and the rest.
  */
 export function RequirementsScreen() {
   const { t, format } = useI18n();
@@ -58,20 +60,29 @@ export function RequirementsScreen() {
   const tenants = useOperatorTenants();
   const subs = useOperatorSubscriptions();
   const queue = useVerificationReviewQueue({ limit: 100 });
-  const now = useNow(Math.max(tenants.dataUpdatedAt, subs.dataUpdatedAt, queue.dataUpdatedAt));
+  const payments = useOperatorPayments();
+  const now = useNow(
+    Math.max(
+      tenants.dataUpdatedAt,
+      subs.dataUpdatedAt,
+      queue.dataUpdatedAt,
+      payments.dataUpdatedAt,
+    ),
+  );
 
   const refresh = (
     <RefreshAction
-      isPending={tenants.isFetching || subs.isFetching || queue.isFetching}
+      isPending={tenants.isFetching || subs.isFetching || queue.isFetching || payments.isFetching}
       onRefresh={() => {
         void tenants.refetch();
         void subs.refetch();
         void queue.refetch();
+        void payments.refetch();
       }}
     />
   );
 
-  if (tenants.isPending || subs.isPending || queue.isPending)
+  if (tenants.isPending || subs.isPending || queue.isPending || payments.isPending)
     return (
       <div className="space-y-6">
         <PageHeader
@@ -96,6 +107,7 @@ export function RequirementsScreen() {
     tenants: tenants.data,
     subscriptions: subs.data.subscriptions,
     cases: queue.isError ? null : queue.data.items,
+    payments: payments.isError ? null : payments.data.payments,
     now,
   });
   const rows = requirementView(board.items, view);
@@ -114,6 +126,9 @@ export function RequirementsScreen() {
           </Link>
           <p className="text-xs text-muted">
             {requirementLabel(t, r)} · {t(`ops.requirements.source.${r.source}`)}
+            {r.kind === "stripe" && r.due.length > 1
+              ? ` · ${t("ops.requirements.stripeItems", { count: r.due.length })}`
+              : null}
           </p>
         </div>
       ),
@@ -176,6 +191,13 @@ export function RequirementsScreen() {
         />
       </KpiTiles>
       {board.identityAvailable ? null : <IdentityNotice error={queue.error} />}
+      {board.stripeAvailable ? null : (
+        <StatusNote
+          body={t("ops.requirements.identityErrorBody")}
+          icon={<CreditCard aria-hidden className="size-5" />}
+          title={t("ops.requirements.stripeError")}
+        />
+      )}
       <section aria-labelledby="requirements-queue" className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="font-heading text-lg font-bold uppercase" id="requirements-queue">
@@ -295,6 +317,7 @@ function IdentityNotice({ error }: { error: unknown }) {
 }
 
 function requirementLabel(t: T, r: RequirementItem): string {
+  if (r.kind === "stripe") return t(`ops.requirements.stripe.${r.group ?? "other"}`);
   if (r.kind !== "identity") return t(`ops.requirements.kind.${r.kind}`);
   const purpose =
     r.purpose && (VERIFICATION_PURPOSES as readonly string[]).includes(r.purpose)

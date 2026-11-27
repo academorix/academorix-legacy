@@ -583,7 +583,7 @@ AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws budgets describe-budg
 
 **What you should see** (the defaults in `infra/platform/src/config.ts`, US$ a month):
 `academorix-account 1500`, `academorix-ops-apps 600`, `academorix-security 60`, `academorix-upload-scan 40`,
-`academorix-status 40`, `academorix-ci-cache 40`, `academorix-video-worker 150`, `academorix-bedrock 200`.
+`academorix-status 40`, `academorix-ci-cache 40`, `academorix-bedrock 200`.
 Each emails the alert address at 50, 80 and 100% of actual spend and at 100% of the forecast. Summary line (i)
 (about US$590) sits well under the account budget. Encore's default sizes (iii), about US$1,382 with the tools
 running, are under the US$1,500 budget but above its 80% alert (US$1,200), with about US$118 of room: any

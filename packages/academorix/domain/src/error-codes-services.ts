@@ -546,6 +546,9 @@ export const SERVICE_ERROR_CODES = [
   "marketing_reference_kind_invalid",
   "marketing_website_editor_is_not_available",
   "marketing_open_website_editor_from_console",
+  // ending a website preview could not clear every cached entry (ACA-2463); the stored grant is
+  // already ended, but the caller is never told "ok"
+  "marketing_preview_could_not_be_ended",
   "marketing_only_pricing_or_finance_staff_show_fees",
   "marketing_you_cannot_choose_that_record",
   "marketing_site_schema_unsupported",

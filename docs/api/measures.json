@@ -3,16 +3,16 @@
  "version": 1,
  "totals": {
   "services": 47,
-  "sourceFiles": 1940,
-  "sourceLines": 404416,
-  "testFiles": 1097,
-  "testLines": 241966,
+  "sourceFiles": 1941,
+  "sourceLines": 404564,
+  "testFiles": 1098,
+  "testLines": 242183,
   "endpoints": 2338
  },
  "casts": {
   "services": {
    "asAny": 6,
-   "asNever": 3590,
+   "asNever": 3593,
    "asUnknownAs": 101
   },
   "workspaces": {
@@ -210,7 +210,7 @@
   "recordSystemAudit": 70,
   "requirePermission": 336,
   "tenantCaller": 975,
-  "withTenant": 1668
+  "withTenant": 1670
  },
  "handlers": {
   "endpoints": 2338,
@@ -712,8 +712,8 @@
    }
   },
   "files": {
-   "sourceLines": 7558,
-   "testLines": 7537,
+   "sourceLines": 7595,
+   "testLines": 7541,
    "casts": {
     "asAny": 0,
     "asNever": 60,
@@ -1002,8 +1002,8 @@
    }
   },
   "notifications": {
-   "sourceLines": 19125,
-   "testLines": 12853,
+   "sourceLines": 19128,
+   "testLines": 12882,
    "casts": {
     "asAny": 0,
     "asNever": 56,
@@ -1466,11 +1466,11 @@
    }
   },
   "tenancy": {
-   "sourceLines": 47634,
-   "testLines": 23675,
+   "sourceLines": 47742,
+   "testLines": 23859,
    "casts": {
     "asAny": 0,
-    "asNever": 154,
+    "asNever": 157,
     "asUnknownAs": 4
    },
    "ceremony": {
@@ -1485,7 +1485,7 @@
     "recordSystemAudit": 7,
     "requirePermission": 72,
     "tenantCaller": 135,
-    "withTenant": 249
+    "withTenant": 251
    },
    "handlers": {
     "endpoints": 273,

@@ -149,6 +149,12 @@ export interface AssistantRunResult extends AiTurnCredits {
    * model. The app opens its own screen for each, where the person confirms; nothing is written here.
    */
   actions?: readonly AssistantAction[];
+  /**
+   * video.match-summary: the draft was written from the demo engine's numbers (the server's
+   * `sample` mark), not from the video. Show `SampleResultNotice` with it (docs/standards/ui.md
+   * "Sample results"); never work it out on the client.
+   */
+  sample?: boolean;
 }
 
 export interface AssistantAction {
@@ -867,7 +873,8 @@ export type AssistantBlockAction =
 /**
  * A resolved answer block. Every number was read on the server from a tool result (never typed
  * by the model); `money` is integer minor units (show it with `formatMoney`); a trend chip
- * carries an arrow and a sign, never colour alone.
+ * carries an arrow and a sign, never colour alone. A `sample` block (server-built, first) means
+ * the answer used the demo engine's video output: show the "Sample result" notice.
  */
 export interface AssistantBlock {
   kind:
@@ -878,7 +885,8 @@ export interface AssistantBlock {
     | "action"
     | "source"
     | "guide"
-    | "message_draft";
+    | "message_draft"
+    | "sample";
   label?: string;
   title?: string;
   value?: number;

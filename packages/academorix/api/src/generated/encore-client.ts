@@ -20444,7 +20444,9 @@ export namespace video_analysis {
 
         /**
          * "Review and share": confident numbers of linked, still-consented athletes go to development
-         * (metric readings + coach-approved card suggestions); families see them from here on.
+         * (metric readings + coach-approved card suggestions); families see them from here on. A sample
+         * result (the demo engine's, `sample-result.ts`) is shared labelled but never goes to development:
+         * no reading, no PlayerCard suggestion (the console says so on share).
          */
         public async approveMatch(id: string, params: {
     idempotencyKey: string
@@ -26443,7 +26445,8 @@ export namespace assistant {
      */
     export interface AssistantBlockWire {
         /**
-         * kpi | trend | record_list | timeline | action | source | guide | message_draft
+         * kpi | trend | record_list | timeline | action | source | guide | message_draft | sample
+         * (server-built, never the model's: the answer used the demo engine's output, "Sample result").
          */
         kind: string
 
@@ -26612,6 +26615,12 @@ export namespace assistant {
          * family.billing: next steps from the records (spec 058 E.42); the app confirms each.
          */
         actions: AssistantActionWire[]
+
+        /**
+         * video.match-summary: made from the demo engine's numbers (video-analysis' `sample` mark), not
+         * from the video; the apps show the "Sample result" notice with the draft. False otherwise.
+         */
+        sample: boolean
 
         /**
          * ADR 0038 §11, only while `ai.credits.tokenPriced` is on (null / false otherwise): this

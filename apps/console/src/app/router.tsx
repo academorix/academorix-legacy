@@ -378,7 +378,6 @@ const AcademyJourney = named(
 const ResetPassword = named(() => import("@/routes/reset-password"), "default");
 const authStatus = () => import("@/routes/auth-status");
 const SessionExpired = named(authStatus, "SessionExpiredPage");
-const SignedOut = named(authStatus, "SignedOutPage");
 const InviteAccept = named(authStatus, "InviteAcceptPage");
 const InviteLink = named(authStatus, "InviteLinkPage");
 const Handoff = named(authStatus, "HandoffPage");
@@ -839,7 +838,9 @@ export const routes: RouteObject[] = [
         path: "session-expired",
         element: fullPage("mobile.safety.stage.ended", <SessionExpired />),
       },
-      { path: "signed-out", element: fullPage("mobile.me.signedOut", <SignedOut />) },
+      // A sign-out lands on sign-in itself (no signed-out step, ui.md 5g.8); old links and the
+      // station's exit still use this address.
+      { path: "signed-out", element: <Navigate replace to="/sign-in" /> },
       // A staff invite link (public landing; accepting needs the session).
       { path: "invite/accept", element: fullPage("auth.invite.docTitle", <InviteAccept />) },
       // The emailed invite link (ACA-2144). Boot takes the code out of the address bar first;

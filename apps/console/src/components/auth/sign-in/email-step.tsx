@@ -18,6 +18,7 @@ export function EmailStep({
   email,
   onEmail,
   error,
+  notice = null,
   busy,
   inputRef,
   onSubmit,
@@ -35,6 +36,8 @@ export function EmailStep({
   email: string;
   onEmail: (value: string) => void;
   error: string | null;
+  /** One neutral line under the field (a passkey that was not used): muted, never red (ui.md 5g.8). */
+  notice?: string | null;
   busy: string | null;
   inputRef: RefObject<HTMLInputElement | null>;
   onSubmit: () => void;
@@ -137,6 +140,11 @@ export function EmailStep({
             />
             <FieldError>{error}</FieldError>
           </TextField>
+          {notice && !error ? (
+            <p className="type-small text-muted" data-testid="sign-in-notice" role="status">
+              {notice}
+            </p>
+          ) : null}
           <Button fullWidth isPending={busy === "identify"} type="submit">
             {t("auth.signIn.continue")}
           </Button>

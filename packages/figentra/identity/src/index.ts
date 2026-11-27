@@ -64,7 +64,7 @@ export {
   uaePassUiLocale,
   type UaePassUiLocale,
 } from "./core/uae-pass";
-export { passkeyErrorName, type PasskeyErrorName } from "./core/passkey-errors";
+export { isPasskeyCancel, passkeyErrorName, type PasskeyErrorName } from "./core/passkey-errors";
 export { twoFactorEnrolStart } from "./core/two-factor-start";
 export { COMMON_PASSWORDS, isCommonPassword } from "./core/common-passwords";
 export {

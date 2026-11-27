@@ -2,6 +2,7 @@ import { workspaceSlugProblem } from "@academorix/domain";
 import { fromPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
 
 import { envConfig } from "../../lib/env-config";
+import { siteHostPrefix, siteSlugHost } from "../../lib/site-hosts";
 import { normaliseHostname } from "./domains";
 import { TenantRow } from "./entities";
 import { getOrm } from "./orm";
@@ -10,6 +11,8 @@ import { getOrm } from "./orm";
  * Which academy a public website host belongs to (ADR-0021, row 15.22):
  *
  *   <slug>.<sites apex>      the academy with that workspace slug (one label only, ADR-0014 §2)
+ *   <slug><join apex>        the same on one DNS label: `<slug>-sites-staging.academorix.com`,
+ *                            staging's primary host (ACA-2171); `a.b-sites-staging…` is no site
  *   a verified custom domain with purpose `website`
  *
  * Anything else — our own hosts, pending or console domains, an unknown name — is null, and the
@@ -20,8 +23,10 @@ export type SiteHost = { slug: string } | { hostname: string };
 
 /**
  * Parse a request host (port and trailing dot dropped, lowercased). `<slug>.<apex>` is a slug
- * host; so is `<slug>.<former apex>` (an apex the sites used to live under: the academy is still
- * found, and the site redirects to its primary host). Exported for tests.
+ * host (`<slug><apex>` for a join apex, lib/site-hosts.ts); so is one under a former apex (an
+ * apex the sites used to live under: the academy is still found, and the site redirects to its
+ * primary host). The slug is exactly one label and a valid workspace slug; anything else under
+ * one of the apexes is no site at all. Exported for tests.
  */
 export function parseSiteHost(
   raw: string,
@@ -30,8 +35,8 @@ export function parseSiteHost(
 ): SiteHost | null {
   const host = raw.trim().toLowerCase().replace(/:\d+$/, "").replace(/\.$/, "");
   for (const a of [apex, ...formerApexes]) {
-    if (!a || !host.endsWith(`.${a}`)) continue;
-    const slug = host.slice(0, -a.length - 1);
+    const slug = siteHostPrefix(host, a);
+    if (slug === null) continue;
     return !slug.includes(".") && !workspaceSlugProblem(slug) ? { slug } : null;
   }
   const hostname = normaliseHostname(host);
@@ -66,7 +71,7 @@ export async function siteHostQuery(
 
 /** The hosts of an academy's website: its slug host and its verified website custom domains. */
 export interface SiteHosts {
-  /** `<slug>.<sites apex>`, or null while no apex is configured. */
+  /** `<slug>.<sites apex>` (`<slug><join apex>`), or null while no apex is configured. */
   slugHost: string | null;
   /** Verified website domains by name; `live` once its certificate is issued and it routes. */
   domains: { hostname: string; live: boolean }[];
@@ -94,7 +99,7 @@ export async function siteHostsDetail(tenantId: string): Promise<SiteHosts> {
   );
   const apex = envConfig().sites.apex;
   return {
-    slugHost: apex ? `${tenant.slug}.${apex}` : null,
+    slugHost: siteSlugHost(tenant.slug, apex),
     domains: domains.map((d) => ({ hostname: d.hostname, live: d.live === true })),
   };
 }

@@ -13,6 +13,7 @@ import {
   selectEnvName,
   shortLinkUrl,
 } from "./env-config";
+import { isFormerSiteHost, siteSlugHost } from "./site-hosts";
 
 const API = "https://staging-academorix-abcd.encr.app/";
 
@@ -183,6 +184,7 @@ describe("academy website hosts (ADR-0021 §4, owner decision 2026-11-11)", () =
   it("lists every site apex of every environment (never a trusted origin)", () => {
     expect([...ALL_SITE_APEXES].sort()).toEqual(
       [
+        "-sites-staging.academorix.com",
         "academorix.online",
         "academorix.site",
         "sites-staging.academorix.com",
@@ -198,11 +200,28 @@ describe("academy website hosts (ADR-0021 §4, owner decision 2026-11-11)", () =
     expect(prod).toMatchObject({ apex: "academorix.site", formerApexes: ["sites.academorix.com"] });
     const staging = configFor("staging", API, "staging").sites;
     expect(staging).toMatchObject({
-      apex: "academorix.online",
-      formerApexes: ["sites-staging.academorix.com"],
+      apex: "-sites-staging.academorix.com",
+      formerApexes: ["academorix.online", "sites-staging.academorix.com"],
     });
     // The two never share an apex: a staging site can't answer on a production host.
     expect(prod.apex.endsWith(staging.apex) || staging.apex.endsWith(prod.apex)).toBe(false);
+  });
+
+  it("staging's primary site host is <slug>-sites-staging.academorix.com, never .online (ACA-2171)", () => {
+    const staging = configFor("staging", API, "staging").sites;
+    expect(siteSlugHost("falcons", staging.apex)).toBe("falcons-sites-staging.academorix.com");
+    // One label under academorix.com: the Universal SSL `*.academorix.com` certificate covers it.
+    expect(siteSlugHost("falcons", staging.apex)!.split(".")).toHaveLength(3);
+    // The .online previews and the two-level hosts are former: they redirect to it, never the reverse.
+    expect(staging.apex.includes("academorix.online")).toBe(false);
+    for (const old of ["falcons.academorix.online", "falcons.sites-staging.academorix.com"])
+      expect(isFormerSiteHost(old, staging.formerApexes), old).toBe(true);
+    expect(isFormerSiteHost("falcons-sites-staging.academorix.com", staging.formerApexes)).toBe(
+      false,
+    );
+    // Production is unchanged.
+    const prod = configFor("production", "https://api.academorix.com/", "production").sites;
+    expect(siteSlugHost("falcons", prod.apex)).toBe("falcons.academorix.site");
   });
 });
 
@@ -277,8 +296,8 @@ describe("host sets (owner direction 2026-11-13, docs/runbooks/review-loop.md)",
       customDomainTarget: "tenants.staging.academorix.com",
       cloudflareZoneId: "",
       sites: {
-        apex: "academorix.online",
-        formerApexes: ["sites-staging.academorix.com"],
+        apex: "-sites-staging.academorix.com",
+        formerApexes: ["academorix.online", "sites-staging.academorix.com"],
         domainTarget: "",
         purgeOrigin: "",
       },

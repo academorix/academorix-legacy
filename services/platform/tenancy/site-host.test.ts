@@ -56,6 +56,34 @@ describe("parseSiteHost", () => {
     ).toBeNull();
   });
 
+  it("staging's join apex: <slug>-sites-staging.academorix.com, one label only (ACA-2171)", () => {
+    const join = "-sites-staging.academorix.com";
+    const former = ["academorix.online", "sites-staging.academorix.com"];
+    expect(parseSiteHost("Falcons-Sites-Staging.academorix.com:443", join, former)).toEqual({
+      slug: "falcons",
+    });
+    expect(parseSiteHost("al-noor-fc-sites-staging.academorix.com", join)).toEqual({
+      slug: "al-noor-fc",
+    });
+    // Multi-label forms, reserved and invalid slugs: no site at all (never a custom domain).
+    for (const h of [
+      "a.falcons-sites-staging.academorix.com",
+      "www-sites-staging.academorix.com",
+      "x-staging-sites-staging.academorix.com",
+      "ab-sites-staging.academorix.com",
+      "-sites-staging.academorix.com",
+    ])
+      expect(parseSiteHost(h, join, former), h).toBeNull();
+    // The retiring hosts still name the academy (the site redirects to the primary host).
+    expect(parseSiteHost("falcons.academorix.online", join, former)).toEqual({ slug: "falcons" });
+    expect(parseSiteHost("falcons.sites-staging.academorix.com", join, former)).toEqual({
+      slug: "falcons",
+    });
+    // Production never reads a staging host, and staging never reads a production one.
+    expect(parseSiteHost("falcons-sites-staging.academorix.com", "academorix.site")).toBeNull();
+    expect(parseSiteHost("falcons.sites.academorix.com", join, former)).toBeNull();
+  });
+
   it("with no apex configured, slug hosts are custom-domain candidates only", () => {
     expect(parseSiteHost("falcons.sites.academorix.test", "")).toEqual({
       hostname: "falcons.sites.academorix.test",

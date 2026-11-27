@@ -128,8 +128,9 @@ describe("only the named hosts may sign in (F45)", () => {
     expect(isSiteOrigin("https://pitch.academorix.com.", [], originsOf(prod))).toBe(true);
   });
 
-  // 25 Nov: academorix.online is the staging academy-website apex (envConfig().sites), so every
-  // host under it is a site host and never trusted, in every environment. staging-aws, which
+  // 25 Nov: academorix.online became the staging academy-website apex (envConfig().sites); since
+  // ACA-2171 (27 Nov) it is a former apex that redirects to `<slug>-sites-staging.academorix.com`,
+  // still a site apex, so every host under it is a site host and never trusted, in every environment. staging-aws, which
   // served its console on the same domain, is retired (CTO, launch 25 Nov).
   it("every academorix.online host is refused on staging-aws: 360., pitch. and the retired console alike", () => {
     for (const url of [

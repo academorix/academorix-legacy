@@ -444,7 +444,10 @@ export type PreviewSurface = "website" | "app" | "email" | "invoice";
 
 /**
  * The academy site's origin for the preview iframe: an explicit origin (local development), else
- * `https://<slug>.<apex>`. Null when neither is configured or the slug isn't a host label.
+ * `https://<slug>.<apex>`, or `https://<slug><apex>` on one DNS label when the apex starts with
+ * "-" (staging's `-sites-staging.academorix.com` → `https://<slug>-sites-staging.academorix.com`,
+ * ACA-2171; = siteSlugHost in services/lib/site-hosts.ts). Null when neither is configured or the
+ * slug isn't a host label.
  */
 export function siteOrigin(
   slug: string | null | undefined,
@@ -463,8 +466,13 @@ export function siteOrigin(
     }
   }
   if (!slug || !apex || !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(slug)) return null;
-  const host = apex.replace(/^\.+|\.+$/g, "");
-  return host ? `https://${slug}.${host}` : null;
+  const join = apex.trim().startsWith("-");
+  const host = apex.trim().replace(/^[.-]+|\.+$/g, "");
+  if (!host) return null;
+  if (!join) return `https://${slug}.${host}`;
+  // The joined label must still be one DNS label (at most 63 characters).
+  const label = `${slug}-${host.split(".")[0]}`;
+  return label.length <= 63 && host.includes(".") ? `https://${slug}-${host}` : null;
 }
 
 /**
@@ -481,7 +489,7 @@ export function previewMissing(
 ): PreviewMissing | null {
   if (siteOrigin(slug, apex, override)) return null;
   if (override) return "origin";
-  if (!apex || !apex.replace(/^\.+|\.+$/g, "")) return "apex";
+  if (!apex || !apex.trim().replace(/^[.-]+|\.+$/g, "")) return "apex";
   return "slug";
 }
 

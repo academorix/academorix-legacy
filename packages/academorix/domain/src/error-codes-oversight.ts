@@ -158,6 +158,7 @@ export const OVERSIGHT_ERROR_CODES = [
   "oversight_notice_too_short",
   "oversight_out_of_period",
   "oversight_own_account",
+  "oversight_own_photo",
   "oversight_own_request",
   "oversight_owner_not_allowed",
   "oversight_owner_only",

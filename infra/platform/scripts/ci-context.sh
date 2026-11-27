@@ -14,6 +14,8 @@
 #                          metadata only) AND set SSM /academorix/infra/<stage>/access-ready to "true"
 #                          (Cloudflare Access protects the admin hosts, runbook §5)
 #   status.run / .slack, ciCache.run   the same secret check for their secrets
+#   alerts.betterStack     the owner filled the Better Stack CloudWatch endpoint (the alerts topic
+#                          then sends to Better Stack instead of the alert email, ACA-8)
 #   registry.rule          the Docker Hub credential is filled (the pull-through rule is created)
 #   registry.ready         … AND the owner set SSM /academorix/infra/registry-verified to "true" after
 #                          pulling one image through the cache (runbook §4): the apps switch to it
@@ -75,6 +77,8 @@ registry="$(ready "$uae" "${registry_secrets[@]}")"
 ctx "status.run=$status_run"
 ctx "status.slack=$slack"
 ctx "ciCache.run=$cache_run"
+read -r -a alerts_secrets <<<"$(names "m.ownerFilledSecrets('production').alerts.join(' ')")"
+ctx "alerts.betterStack=$(ready "$uae" "${alerts_secrets[@]}")"
 verified="$(param /academorix/infra/registry-verified)"
 ctx "registry.rule=$registry"
 if [ "$registry" = "true" ] && [ "$verified" = "true" ]; then ctx "registry.ready=true"; else ctx "registry.ready=false"; fi

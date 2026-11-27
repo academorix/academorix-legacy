@@ -27,6 +27,7 @@ STATUS_TUNNEL_TOKEN|eu-west-1|academorix/status/cloudflare-tunnel-token
 STATUS_SMTP_PASSWORD|eu-west-1|academorix/status/smtp-password
 STATUS_SLACK_WEBHOOK_URL|eu-west-1|academorix/status/slack-webhook-url
 CI_CACHE_TUNNEL_TOKEN|me-central-1|academorix/ci-cache/cloudflare-tunnel-token
+BETTERSTACK_CLOUDWATCH_URL|me-central-1|academorix/alerts/betterstack-cloudwatch-url
 DOCKERHUB_PULL_CREDENTIALS|me-central-1|ecr-pullthroughcache/docker-hub
 "
 only=" $* "

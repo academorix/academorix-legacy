@@ -6,10 +6,13 @@ Backlog 1.2. Names only; no values. Owner steps are marked **You**.
 
 | Piece | What | Who |
 | --- | --- | --- |
-| Better Stack uptime monitors | `https://academorix.com`, `https://console.academorix.com`, `https://api.academorix.com/health` (public, expect 200 with `{"ok":true}`; a database failure answers 5xx), plus the three `staging.` twins at lower priority | You (account) |
-| Status page | Better Stack status page, custom domain `status.academorix.com` (CNAME in Cloudflare DNS, DNS only); the landing already links to `STATUS_URL` in `apps/web/lib/marketing/site.ts` | You |
-| Alerts | Confirm after 2 failed checks from 2 regions; email + phone call for prod monitors | You |
-| On-call | The owner (no rota) | You |
+| Uptime monitors + staging twins | `infra/platform/config/betterstack.json` is the list: website, console, API `/health` (expect 200 with `{"ok":true}`; a database failure answers 5xx), API `/health/deep`, sign-in `/auth/ok`, ops console, help centre and academy websites, each with a `staging.` (or `academorix.online`) twin. `node infra/platform/scripts/betterstack-sync.mjs` plans the changes (dry run); `--apply` creates the missing monitors and aligns the rest. It never deletes or pauses one | Engineering keeps the file; a person runs the sync with the token for that one command |
+| Heartbeats | Notifications sender (5 min, grace 5 min), emergency alerts sender (5 min, grace 2 min), scheduled jobs (1 h, grace 10 min); production only, URLs in the Encore secrets `BetterStackHeartbeat*` (`services/README.md`). The sync reports a missing or changed one and never creates it | Done 25 Nov |
+| Status page | Better Stack status page, custom domain `status.academorix.com` (CNAME in Cloudflare DNS, DNS only); the landing already links to `STATUS_URL` in `apps/web/lib/marketing/site.ts` | Done |
+| Alert policy | A failure must be seen from at least 2 regions (eu, us, as, au; confirmation period 60 s) before an incident opens. **Production** pages the on-call by **phone call and email**; **staging** alerts by **email and push** only. Set per monitor by the sync from `alertPolicy` in the file | CTO decision, 26 Nov |
+| On-call | The owner (interim) until the senior engineer hire (FIG-83). No separate alert mailbox | CTO decision, 26 Nov |
+| AWS alarms | The infra alerts topic `academorix-infra-alerts` (me-central-1: CloudTrail, GuardDuty, Config, ops data and upload-scan alarms) sends to Better Stack's **Amazon CloudWatch** integration over HTTPS, so no personal inbox subscription has to be confirmed. The owner puts the integration's endpoint in `BETTERSTACK_CLOUDWATCH_URL` (`docs/runbooks/infra-platform.md` §4); the next infra deploy swaps the alert-email subscription for it | Code done; endpoint: owner |
+| Post-deploy smoke | `node infra/platform/scripts/post-deploy-smoke.mjs <prod\|staging> [--surface api,web,…]` probes the same checks once, the way the monitors do, with retries. `backend.yml` runs it (surface `api`) and `frontends.yml` runs it (the apps deployed) after every production deploy and every classic-staging deploy; a red check fails the run | Automatic |
 | Backend signals | Encore Cloud tracing, metrics, logs (Encore MCP `trace_list`, `metrics_query`) | Claude (read-only) |
 
 **Deep health.** `https://api.academorix.com/health/deep` (public, no sign-in) is the deeper signal for the status page: it answers `{"ok":true|false,"checks":{"database":"ok|fail","jobs":"ok|stale|unknown","signIn":"ok|fail","payments":"ok|fail","notifications":"ok|fail"},"checkedAt":"…"}` with 200 when ok and 503 otherwise. `database: ok` proves the config service's database answers a `SELECT 1`. `signIn`, `payments` and `notifications` prove the identity, commerce and notifications services answer and read their own databases (read-only internal probes, never a call to Stripe or a message provider; each gets 3 seconds, and a probe that does not answer in time counts as `fail`), so a failing component names the area to look at first. `jobs: ok` proves the cron-driven background work is running: the every-minute notifications delivery run recorded a heartbeat within the last 15 minutes (`stale` after that, which also fails the check); `unknown` means no run was ever recorded (a fresh environment, or none for 30 days) and does not fail it. The answer is cached in memory for 15 seconds and carries no tenant, person, secret, version or host name. Point a second Better Stack monitor at it (expect 200); keep `/health` as the plain "API answers" monitor.
@@ -46,3 +49,28 @@ Setup (**You**, in the Better Stack status-page settings): switch on the automat
 | Database | Migrations are forward-only. Do not roll the backend back past a migration that already ran without checking backward compatibility; PITR restore is a last resort: `backups-and-restore.md` §5a |
 
 Record the previous rollout id and Worker version per env in the release notes before every prod deploy, so the rollback target is known in advance.
+
+## 4. Rollback rehearsal on staging
+
+Rehearse before the pilot and after any change to the deploy workflows or the rollback scripts. Staging
+only; never production. Each step is a workflow run, so nothing deploys from a laptop.
+
+1. **Note the targets.** The SHA staging serves now (`curl -s https://staging.api.academorix.com/health`, or
+   the Encore MCP `rollout_list`) is `GOOD`; the commit before it on main is `PREV`. Note the console and
+   landing Worker versions (`wrangler deployments list` per app).
+2. **Green before.** `node infra/platform/scripts/post-deploy-smoke.mjs staging`: every check passes.
+3. **Roll the frontends back.** `bash tools/scripts/rollback-frontends.sh staging all`, then
+   `node infra/platform/scripts/post-deploy-smoke.mjs staging --surface web,console,help,ops`.
+4. **Roll the backend back.** `bash tools/scripts/rollback-backend.sh staging <PREV>`; the run waits until
+   `/health` reports `PREV` and runs the post-deploy smoke itself. Time it from the command to a green smoke.
+5. **Roll forward.** `bash tools/scripts/rollback-backend.sh staging <GOOD>` and run `frontends` on main
+   with env `staging` (or push nothing and re-run the last staging `frontends` run). Smoke again: all green.
+6. **Record** the result in the table below (date, who, both SHAs, minutes per surface, anything that did not
+   go as written) and fix this section when a step was wrong.
+
+Pass: both surfaces back on `PREV` and forward on `GOOD`, each within 15 minutes, smoke green after each
+step, and no monitor paged production.
+
+| Date | Who | GOOD → PREV → GOOD | Frontends (min) | Backend (min) | Notes |
+| --- | --- | --- | --- | --- | --- |
+| _not yet run_ | | | | | First run is open on ACA-8 (needs staging serving main, ACA-1990) |

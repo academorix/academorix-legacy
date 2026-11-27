@@ -346,8 +346,15 @@ components:
         data: none
         approval: approve-production
         account: ks
+    secrets:
+      folder: aws-secretsmanager
+      manual: [BETTERSTACK_CLOUDWATCH_URL]
+      sinks:
+        aws-secretsmanager:
+          - academorix/alerts/betterstack-cloudwatch-url
     cost: component tag security, budget US$60 a month (config.ts); ADR 0044 estimates US$15 to 30
     notes:
+      - "AWS alarms reach the on-call through Better Stack's Amazon CloudWatch integration (ACA-8): once the owner filled academorix/alerts/betterstack-cloudwatch-url, the alerts topic subscribes that HTTPS endpoint instead of the alert email (ci-context.sh passes alerts.betterStack)."
       - "The account's security baseline: the alerts topic (academorix-infra-alerts), CloudTrail in all regions (kept 400 days, log file validation), IAM Access Analyzer, GuardDuty and AWS Config; each can be switched off by a flag when the account already had one (bootstrap.sh detects it)."
       - CloudTrail holds API-call records of the AWS account, not academy data, so the class is none. Its trail covers every region, which is not a place personal data is stored.
 

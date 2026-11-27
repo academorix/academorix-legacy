@@ -123,6 +123,11 @@ const LOOKALIKES: [string, string][] = [
   ["⟬", "⟭"],
   ["⸢", "⸣"],
   ["⸤", "⸥"],
+  ["⹕", "⹖"], // square bracket with stroke (U+2E55 / 2E56)
+  ["⹗", "⹘"], // square bracket with double stroke (U+2E57 / 2E58)
+  ["⎡", "⎤"], // tall bracket pieces, upper corners (U+23A1 / 23A4)
+  ["⎢", "⎥"], // extensions (U+23A2 / 23A5)
+  ["⎣", "⎦"], // lower corners (U+23A3 / 23A6)
 ];
 
 describe("normalised text and bracket lookalikes", () => {
@@ -156,9 +161,58 @@ describe("normalised text and bracket lookalikes", () => {
     expect(findPlaceholders("On [date】 we train.")).toEqual(["[date]"]);
   });
 
+  it("quotation corner brackets and ceiling / floor signs are not square brackets", () => {
+    // 「」 and 『』 quote in Chinese and Japanese (also from half-width ｢｣ through NFKC); ⌈⌉ ⌊⌋ are maths.
+    for (const text of [
+      "教练说「周六训练」。",
+      "コーチは『土曜日に練習』と言った。",
+      "Coach said ｢Saturday｣.",
+      "Round ⌈x⌉ up and ⌊y⌋ down.",
+    ]) {
+      expect(findPlaceholders(text), text).toEqual([]);
+      expect(cleanDraftText(text, ACADEMY), text).toEqual({ text, remaining: [] });
+    }
+  });
+
   it("the academy name never carries a lookalike bracket", () => {
     expect(draftAcademyName("Hawks 【Elite】 ⟦Academy⟧")).toBe("Hawks Elite Academy");
     expect(draftAcademyName("Hawks ［Elite］")).toBe("Hawks Elite");
+  });
+});
+
+describe("the draft comes back as written", () => {
+  it("text with no gap is returned unchanged, symbols and no-break spaces included", () => {
+    for (const text of [
+      "40 m² — bring ½ litre of water… Ready ? ™",
+      "Prêt\u00a0? Rendez-vous samedi\u202f! À 9\u00a0h.",
+      "Ｕ１２ training at 9:00 ﬁeld 2, ① then ②.",
+      "Café, cafe\u0301 and 한글 stay as typed.",
+    ]) {
+      expect(cleanDraftText(text, ACADEMY), text).toEqual({ text, remaining: [] });
+      expect(cleanDraftText(text, NO_ACADEMY), text).toEqual({ text, remaining: [] });
+    }
+  });
+
+  it("only a filled filler or a dropped line changes; the rest stays as written", () => {
+    expect(cleanDraftText("Bienvenue à ［Academy name］\u00a0! ½ litre…", ACADEMY)).toEqual({
+      text: "Bienvenue à Hawks Academy\u00a0! ½ litre…",
+      remaining: [],
+    });
+    expect(
+      cleanDraftText("40 m² — water™\n- 【Add reminders here】\nPrêt\u00a0?", NO_ACADEMY),
+    ).toEqual({ text: "40 m² — water™\nPrêt\u00a0?", remaining: [] });
+    // A gap left is reported in canonical form; the text keeps the bracket as written.
+    expect(cleanDraftText("Meet at ⹕Venue⹖ … ½", ACADEMY)).toEqual({
+      text: "Meet at ⹕Venue⹖ … ½",
+      remaining: ["[Venue]"],
+    });
+  });
+
+  it("the academy name is used as written, without its brackets", () => {
+    expect(draftAcademyName("Ｈawks ½ Academy™")).toBe("Ｈawks ½ Academy™");
+    expect(cleanDraftText("Thanks,\n[Your Academy Team]", { academyName: "Ｈawks™" }).text).toBe(
+      "Thanks,\nＨawks™",
+    );
   });
 });
 

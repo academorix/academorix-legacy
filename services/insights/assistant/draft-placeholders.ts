@@ -10,10 +10,19 @@
  * prompt already forbids square brackets in a draft). Every square-bracketed span is a gap, whatever
  * its words or language: "[Child's name]", "[Date TBC]", "[DD/MM]", "[Venue]", "[Update]", "[If wet:
  * indoor hall]". No list of filler words decides it, so no wording, casing or language slips past.
- * The text is NFKC-normalised first ("［Venue］" is "[Venue]") and every square-bracket lookalike
- * ("【】", "⟦⟧", "〔〕", "〖〗", "〘〙", "〚〛", "⁅⁆", "⦋⦌", "⦍⦎", "⦏⦐", "⦗⦘", "⟬⟭", "⸢⸣", "⸤⸥") counts as a
- * bracket. A span may run across lines, and a broken bracket is a gap too: an "[" never closed or
- * a "]" never opened is reported with the words beside it, so "Hello [name, see you" is not sent.
+ * Every rule reads the text NFKC-normalised ("［Venue］" is "[Venue]") with every square-bracket
+ * lookalike as a bracket: "【】", "⟦⟧", "〔〕", "〖〗", "〘〙", "〚〛", "⁅⁆", "⦋⦌", "⦍⦎", "⦏⦐", "⦗⦘", "⟬⟭", "⸢⸣",
+ * "⸤⸥", "⹕⹖", "⹗⹘" and the bracket pieces "⎡⎢⎣" / "⎤⎥⎦". Which ones: every opening or closing
+ * character whose Unicode name says SQUARE BRACKET, or that NFKC folds into one, plus the lenticular
+ * and tortoise-shell pairs that draw as one. Not the CJK corner brackets "「」" / "『』" (they are
+ * quotation marks in Chinese and Japanese, and a draft may quote with them), and not the ceiling and
+ * floor signs "⌈⌉" / "⌊⌋" (maths, not a bracket). A span may run across lines, and a broken bracket is
+ * a gap too: an "[" never closed or a "]" never opened is reported with the words beside it, so
+ * "Hello [name, see you" is not sent.
+ *
+ * THE TEXT COMES BACK AS WRITTEN. The normalised form is only for matching: "40 m²", "½", "…", "™"
+ * and a no-break space before "?" or "!" (French) stay exactly as the model wrote them. Only what was
+ * filled or dropped changes.
  *
  * THE CLEAN-UP, in order:
  *   (a) an academy filler — "[Academy name]", "[Academy Team]", "[Your Academy Team]", "[Club
@@ -32,17 +41,45 @@
 import type { BlockInput } from "@academorix/domain";
 
 /**
- * Square-bracket lookalikes from Unicode Ps / Pe, mapped to "[" and "]". NFKC already folds the
- * full-width and presentation forms ("［］", "﹇﹈", "﹝﹞", "︹︺", "︻︼", "︗︘") into "[]" or into one of
- * these pairs, so they are listed after normalisation.
+ * Square-bracket lookalikes, mapped to "[" and "]". NFKC already folds the full-width and
+ * presentation forms ("［］", "﹇﹈", "﹝﹞", "︹︺", "︻︼", "︗︘") into "[]" or into one of these pairs, so
+ * they are listed after normalisation. "⹕⹖" / "⹗⹘" are the square brackets with one or two strokes
+ * (U+2E55–2E58); "⎡⎢⎣" / "⎤⎥⎦" are the pieces of a tall square bracket (U+23A1–23A6).
  */
-const OPENERS = "【⟦〔〖〘〚⁅⦋⦍⦏⦗⟬⸢⸤";
-const CLOSERS = "】⟧〕〗〙〛⁆⦌⦎⦐⦘⟭⸣⸥";
+const OPENERS = "【⟦〔〖〘〚⁅⦋⦍⦏⦗⟬⸢⸤⹕⹗⎡⎢⎣";
+const CLOSERS = "】⟧〕〗〙〛⁆⦌⦎⦐⦘⟭⸣⸥⹖⹘⎤⎥⎦";
 const LOOKALIKE = new RegExp(`[${OPENERS}${CLOSERS}]`, "gu");
+
+/** One piece of a text: a character as the person sees it, as written and in canonical form. */
+interface Piece {
+  /** As written. */
+  o: string;
+  /** NFKC, with a lookalike bracket as "[" or "]": what the rules read. */
+  c: string;
+}
+
+const GRAPHEMES = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+
+/**
+ * A line in pieces. NFKC runs per grapheme (a base and its marks together), so every canonical
+ * character belongs to exactly one piece of the original and a match maps back to what was written.
+ */
+function piecesOf(line: string): Piece[] {
+  return Array.from(GRAPHEMES.segment(line), ({ segment }) => ({
+    o: segment,
+    c: segment.normalize("NFKC").replace(LOOKALIKE, (ch) => (OPENERS.includes(ch) ? "[" : "]")),
+  }));
+}
+
+const written = (ps: readonly Piece[]): string => ps.map((p) => p.o).join("");
+const canonical = (ps: readonly Piece[]): string => ps.map((p) => p.c).join("");
 
 /** NFKC, then every square-bracket lookalike as "[" or "]": the form every rule here reads. */
 export function canonicalDraftText(text: string): string {
-  return text.normalize("NFKC").replace(LOOKALIKE, (c) => (OPENERS.includes(c) ? "[" : "]"));
+  return text
+    .split("\n")
+    .map((line) => canonical(piecesOf(line)))
+    .join("\n");
 }
 
 /** A one-line gap with nothing bracketed inside: the form a filler can take. */
@@ -138,15 +175,18 @@ const NOTHING_BUT_MARKS = /^\s*(?:\d{1,3}[.)])?[\s\p{P}\p{S}]*$/u;
 const HAS_BRACKET = /[[\]]/u;
 
 export interface CleanedDraft {
+  /** The draft as written, with fillers filled and gap-only lines dropped. */
   text: string;
   /** Gaps still in the text (brackets included, normalised): the draft can't be sent as it is. */
   remaining: string[];
 }
 
-/** A safe academy name for a draft: one line, no brackets or markup, at most 80 characters. */
+/** A safe academy name for a draft: one line, no brackets or markup, at most 80 characters, as written. */
 export function draftAcademyName(name: string | null | undefined): string | null {
-  const s = canonicalDraftText(name ?? "")
-    .replace(/[[\]{}<>\p{Cc}\p{Cf}]/gu, " ")
+  const s = piecesOf(name ?? "")
+    .map((p) => (/[[\]{}<>]/u.test(p.c) ? " " : p.o))
+    .join("")
+    .replace(/[\p{Cc}\p{Cf}]/gu, " ")
     .replace(/\s+/gu, " ")
     .trim()
     .slice(0, 80)
@@ -155,38 +195,80 @@ export function draftAcademyName(name: string | null | undefined): string | null
 }
 
 /**
+ * A line with its fillers replaced: `fill` reads each one-line "[…]" in canonical form and answers
+ * the words to put in its place, or null to leave it. The pieces it covers are replaced; every other
+ * piece stays as written.
+ */
+function fillLine(
+  ps: readonly Piece[],
+  fill: (span: string, line: string) => Piece | null,
+): readonly Piece[] {
+  const line = canonical(ps);
+  // Where each piece starts in the canonical line.
+  const starts: number[] = [];
+  let at = 0;
+  for (const p of ps) {
+    starts.push(at);
+    at += p.c.length;
+  }
+  const pieceAt = (offset: number): number => {
+    let i = 0;
+    while (i + 1 < ps.length && (starts[i + 1] ?? Infinity) <= offset) i++;
+    return i;
+  };
+  const out: Piece[] = [];
+  let next = 0;
+  for (const m of line.matchAll(FILLER_SPAN)) {
+    const by = fill(m[0], line);
+    if (!by) continue;
+    const start = m.index ?? 0;
+    const first = pieceAt(start);
+    const last = pieceAt(start + m[0].length - 1);
+    if (first < next) continue;
+    out.push(...ps.slice(next, first), by);
+    next = last + 1;
+  }
+  out.push(...ps.slice(next));
+  return out;
+}
+
+/**
  * Clean one draft text: fill the academy's name into academy and sign-off fillers, drop lines that
  * are only gaps (and, with no academy name, a closing left dangling at the end), collapse the blank
- * lines that leaves, and report every gap that remains. The text comes back normalised.
+ * lines that leaves, and report every gap that remains. Matching reads the canonical form; the text
+ * comes back as written, changed only where a filler was filled or a line dropped.
  */
 export function cleanDraftText(text: string, o: { academyName: string | null }): CleanedDraft {
-  const academy = draftAcademyName(o.academyName);
-  const lines = canonicalDraftText(text).split("\n");
-  const last = lines.reduce((n, l, i) => (l.trim() ? i : n), -1);
-  const out: string[] = [];
+  const name = draftAcademyName(o.academyName);
+  const academy: Piece | null = name ? { o: name, c: canonicalDraftText(name) } : null;
+  const lines = text.split("\n").map(piecesOf);
+  const last = lines.reduce((n, l, i) => (canonical(l).trim() ? i : n), -1);
+  const out: (readonly Piece[])[] = [];
   lines.forEach((line, i) => {
     const signOffZone = last - i < SIGN_OFF_LINES;
     const filled = academy
-      ? line.replace(FILLER_SPAN, (span) => {
+      ? fillLine(line, (span, whole) => {
           const inner = span.slice(1, -1).trim();
           if (ACADEMY.test(inner)) return academy;
-          if (signOffZone && SIGN_OFF.test(inner) && line.trim() === span) return academy;
-          return span;
+          if (signOffZone && SIGN_OFF.test(inner) && whole.trim() === span) return academy;
+          return null;
         })
       : line;
-    const rest = withoutSpans(filled);
-    if (rest !== filled && !HAS_BRACKET.test(rest) && NOTHING_BUT_MARKS.test(rest)) return;
+    const read = canonical(filled);
+    const rest = withoutSpans(read);
+    if (rest !== read && !HAS_BRACKET.test(rest) && NOTHING_BUT_MARKS.test(rest)) return;
     out.push(filled);
   });
   if (!academy) {
-    const end = out.reduce((n, l, i) => (l.trim() ? i : n), -1);
-    if (end >= 0 && isClosing(out[end] ?? "")) out.splice(end);
+    const end = out.reduce((n, l, i) => (canonical(l).trim() ? i : n), -1);
+    if (end >= 0 && isClosing(canonical(out[end] ?? []))) out.splice(end);
   }
   const joined = out
+    .map(written)
     .join("\n")
     .replace(/\n{3,}/gu, "\n\n")
     .trim();
-  return { text: joined, remaining: scanGaps(joined) };
+  return { text: joined, remaining: findPlaceholders(joined) };
 }
 
 export interface CleanedBlocks {

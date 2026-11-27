@@ -76,7 +76,7 @@ const { render, OUT_EN, OUT_AR, SLUGS } = await import("../../../tools/scripts/l
 /* ------------------------------------------------------------------- the stale Sanity stub */
 
 /** A former company form, built here so this file itself never spells one. */
-const FORMER = ["Figentra Technologies", ["FZ", "LLC"].join("-")].join(" ");
+const FORMER = COMPANY_NAME.replace(/ LLC$/, ` ${["FZ", "LLC"].join("-")}`);
 /** The hosting sentence the dataset's DPA, privacy policy and terms still carry, per language. */
 const STALE_HOSTING = {
   en: "Customer Personal Data is hosted in the European Union (Encore Cloud, Ireland region).",

@@ -181,7 +181,7 @@ the call. AI drafts, saved conversations, usage rows and the audit stay in the h
 Also for counsel:
 
 - whether the Saudi transfer regulation needs a transfer risk assessment before a KSA academy uses AI;
-- whether the free-zone status of the entity changes the applicable law (FIG-81, ACA-2113);
+- whether the jurisdiction of the entity's licence (the new licence, ACA-2113) changes the applicable law (FIG-81);
 - whether GDPR applies to EU-resident data subjects in an academy, and whether processing in Sweden
   changes anything for them.
 
@@ -293,7 +293,7 @@ section 8 are on file.
 8. Must the DPA's 30-day sub-processor notice run again for academies onboarded before 26 Nov?
 9. When a guardian connects their own outside assistant, is that a transfer by Figentra or a
    disclosure the user directs?
-10. Does the free-zone status of "Figentra Technologies LLC" change which data protection law applies?
+10. Does the jurisdiction of the licence "Figentra Technologies LLC" holds change which data protection law applies?
 11. Does a family weekly summary sent to a guardian without a coach's review need extra notice or a
     human-review step (if it is turned on)?
 

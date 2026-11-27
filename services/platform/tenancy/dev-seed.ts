@@ -309,6 +309,10 @@ export async function seedDemoTenancy(
     });
     // A grant's idempotency key lives in a per-instance cache: on a resume, look at the grants.
     const held = (resume || topUp) && !later ? await heldGrants(seeder) : new Set<string>();
+    // iam replays a key's first answer for 24 hours, even after that grant was revoked: where the
+    // live grants were looked up, they guard against a duplicate, and the key is this run's own,
+    // so a grant revoked since an earlier run is given again (Yasmin's admin at Ace).
+    const run = (resume || topUp) && !later ? `${Date.now().toString(36)}-` : "";
     const give = async (userId: string, role: string, path: string) => {
       const r = fromDomainRole(role);
       const node = tree.find((x) => x.path === path);
@@ -316,7 +320,7 @@ export async function seedDemoTenancy(
       if (!r || !scopeId || held.has(`${userId}|${r}|${scopeId}`)) return;
       await iam.createGrant(
         {
-          idempotencyKey: `seed-${tenantId}-${userId}-${r}-${scopeId}`.slice(0, 128),
+          idempotencyKey: `seed-${run}${tenantId}-${userId}-${r}-${scopeId}`.slice(0, 128),
           subjectUserId: userId,
           role: r,
           scopeId,

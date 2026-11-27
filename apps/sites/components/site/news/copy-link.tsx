@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { SiteButton } from "../site-button";
 
 /*
  * "Copy link" under a post (canvas SiteNewsPost): copies the post's own address to the clipboard
@@ -22,10 +23,10 @@ export function CopyLink({
   const [copied, setCopied] = useState(false);
   return (
     <>
-      <button
+      <SiteButton
         className="st-btn st-btn-sm st-btn-quiet w9-ncopy"
         type="button"
-        onClick={() => {
+        onPress={() => {
           void navigator.clipboard?.writeText(new URL(href, location.href).href).then(
             () => setCopied(true),
             () => setCopied(false),
@@ -34,7 +35,7 @@ export function CopyLink({
       >
         {icon}
         {copied ? done : label}
-      </button>
+      </SiteButton>
       <span aria-live="polite" className="sr">
         {copied ? done : ""}
       </span>

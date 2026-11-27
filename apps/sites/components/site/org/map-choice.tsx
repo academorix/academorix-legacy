@@ -37,7 +37,7 @@ export function MapChoiceEnhance() {
       window.location.replace(url.toString());
       return;
     }
-    const onClick = (e: MouseEvent) => {
+    const onPress = (e: MouseEvent) => {
       const el = (e.target as HTMLElement | null)?.closest<HTMLElement>("[data-st-map-choice]");
       if (!el || !root.contains(el)) return;
       try {
@@ -51,8 +51,8 @@ export function MapChoiceEnhance() {
         // storage blocked: the choice holds for this visit only
       }
     };
-    root.addEventListener("click", onClick);
-    return () => root.removeEventListener("click", onClick);
+    root.addEventListener("click", onPress);
+    return () => root.removeEventListener("click", onPress);
   }, []);
   return <span hidden ref={ref} />;
 }

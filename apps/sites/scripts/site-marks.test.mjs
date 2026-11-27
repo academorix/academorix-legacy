@@ -78,7 +78,7 @@ test("the section draws the server's marks and works none out", () => {
   // The academy chip and panel lead the Coaches page, never the home page.
   assert.match(coaches, /ctx\.page\.path !== "\/"/);
   assert.match(coaches, /<aside aria-label=\{c\.verifiedPanel\} className="st-card w10-panel"/);
-  assert.match(coaches, /aria-label=\{c\.verifiedAcademyAria\} className="st st-ok w10-ac"/);
+  assert.match(coaches, /aria-label=\{c\.verifiedAcademyAria\}\s+className="st st-ok w10-ac"/);
   // The coach mark and chip only for a marked coach; the old approved-photo tick is gone here.
   assert.match(coaches, /\{verified \? <PhotoMark \/> : null\}/);
   assert.match(marks, /<span aria-hidden="true" className=\{small \? "w10-vm s" : "w10-vm"\}>/);

@@ -10,7 +10,10 @@ import { Ic } from "./icons";
  * mark (an arrow leaving a box, 14 px, mirrored right to left) comes AFTER the link's words, the
  * link opens in a new tab with `rel` noopener, and a screen reader hears "opens in a new tab". A
  * link that stays on the site never goes through here. `scripts/check-external-links.mjs` fails the
- * lint when `target="_blank"` or the mark is written anywhere else.
+ * lint when `target="_blank"` or the mark is written anywhere else. It is one of the sites' three
+ * primitives in `ci/scripts/check-pressables.mjs` (with `nav-link.tsx` and `site-button.tsx`): a
+ * native link (Enter follows it), the brand's focus ring (`.ax :focus-visible`), and a required name
+ * (`children`, or `label` for a picture or a card).
  */
 
 /** The mark alone, for a line that says where a card's link goes ("Opens on Instagram"). */

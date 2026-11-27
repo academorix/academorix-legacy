@@ -11,6 +11,8 @@ import { t, type SiteCtx } from "../ctx";
 import { ExtLink } from "../ext";
 import { Ic, type IconName } from "../icons";
 import { Section } from "../kit";
+import { SiteNavLink } from "../nav-link";
+import { siteRegionName } from "@/lib/intl";
 
 /*
  * The academy's contact details (canvas SiteContact, the block beside the branches; SiteSectionsText).
@@ -44,17 +46,28 @@ export function ContactSection({
   if (phone)
     cards.push(
       <Card icon="phone" key="phone" title={words.call}>
-        <a className="st-link" dir="ltr" href={`tel:${phone.replace(/[^0-9+]/g, "")}`}>
+        <SiteNavLink
+          plain
+          className="st-link"
+          dir="ltr"
+          href={`tel:${phone.replace(/[^0-9+]/g, "")}`}
+        >
           {phone}
-        </a>
+        </SiteNavLink>
       </Card>,
     );
   if (email)
     cards.push(
       <Card icon="mail" key="email" title={words.email}>
-        <a className="st-link st-break" dir="ltr" href={`mailto:${email}`} lang="en">
+        <SiteNavLink
+          plain
+          className="st-link st-break"
+          dir="ltr"
+          href={`mailto:${email}`}
+          lang="en"
+        >
           {email}
-        </a>
+        </SiteNavLink>
       </Card>,
     );
   if (address)
@@ -110,9 +123,5 @@ function Card({ icon, title, children }: { icon: IconName; title: string; childr
 
 /** "AE" → "United Arab Emirates", in the visited language; the code itself if unknown. */
 function regionName(code: string, ctx: SiteCtx): string {
-  try {
-    return new Intl.DisplayNames([ctx.locale], { type: "region" }).of(code.toUpperCase()) ?? code;
-  } catch {
-    return code;
-  }
+  return siteRegionName(ctx.locale, code);
 }

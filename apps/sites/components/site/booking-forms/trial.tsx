@@ -47,12 +47,13 @@ import {
   type TrialChoice,
   type TrialModel,
 } from "./model";
-import { intl, siteMoney } from "@/lib/intl";
+import { siteDate, siteMoney } from "@/lib/intl";
 
 import { AppBand } from "../app/band";
 import { SiteImg, StaffCharacter } from "../media";
 import { FormsFrame } from "./forms-frame";
 import { TrialStart } from "./trial-start";
+import { SiteButton } from "../site-button";
 
 /*
  * The trial booking on the academy's own site (canvas SiteTrialBook, SiteTrialCode,
@@ -169,10 +170,10 @@ export async function TrialForms({ input }: { input: GeneratedInput }) {
               <Ic className="dir" name="chevronStart" size={16} />
               {s.back}
             </SiteNavLink>
-            <button className="st-btn" type="submit">
+            <SiteButton className="st-btn" type="submit">
               {s.continue}
               <Ic className="dir" name="chevronEnd" size={16} />
-            </button>
+            </SiteButton>
           </div>
         </form>
       </div>,
@@ -374,20 +375,10 @@ function TrialDone({
     const sameDay = sent && sent.toDateString() === ctx.now.toDateString();
     const lead = sent
       ? (sameDay ? s.dupToday : s.dupOn)
-          .replace(
-            "{time}",
-            new Intl.DateTimeFormat(intl(ctx.locale), {
-              ...CLOCK,
-              timeZone: zone,
-            }).format(sent),
-          )
+          .replace("{time}", siteDate(ctx.locale, sent, { ...CLOCK, timeZone: zone }))
           .replace(
             "{date}",
-            new Intl.DateTimeFormat(intl(ctx.locale), {
-              day: "numeric",
-              month: "long",
-              timeZone: zone,
-            }).format(sent),
+            siteDate(ctx.locale, sent, { day: "numeric", month: "long", timeZone: zone }),
           )
           .replace("{name}", isolateLatin(name, ctx.locale))
       : "";
@@ -436,14 +427,15 @@ function TrialDone({
           {ics || maps ? (
             <div className="st-actions">
               {ics ? (
-                <a
+                <SiteNavLink
+                  plain
                   className="st-btn"
                   download={`trial-${p!.item.startsAt.slice(0, 10)}.ics`}
                   href={ics}
                 >
                   <Ic name="calendar" size={16} />
                   {s.addCalendar}
-                </a>
+                </SiteNavLink>
               ) : null}
               {maps ? (
                 <ExtLink
@@ -466,9 +458,10 @@ function TrialDone({
   if (v.outcome === "waits") {
     const alt = p && m ? openAlternative(m.picks, p) : null;
     const altDay = alt
-      ? new Intl.DateTimeFormat(intl(ctx.locale), { weekday: "long", timeZone: "UTC" }).format(
-          new Date(`${alt.item.startsAt.slice(0, 10)}T12:00:00Z`),
-        )
+      ? siteDate(ctx.locale, new Date(`${alt.item.startsAt.slice(0, 10)}T12:00:00Z`), {
+          weekday: "long",
+          timeZone: "UTC",
+        })
       : "";
     return (
       <div className="bf-main">
@@ -484,10 +477,10 @@ function TrialDone({
                 {s.waitsNotice
                   .replace(
                     "{time}",
-                    new Intl.DateTimeFormat(intl(ctx.locale), {
+                    siteDate(ctx.locale, new Date(`${p.item.startsAt}:00Z`), {
                       ...CLOCK,
                       timeZone: "UTC",
-                    }).format(new Date(`${p.item.startsAt}:00Z`)),
+                    }),
                   )
                   .replace("{date}", dayLine(p, ctx.locale))}
               </span>
@@ -522,9 +515,9 @@ function TrialDone({
                 s={s}
               />
               <div className="st-actions">
-                <button className="st-btn" type="submit">
+                <SiteButton className="st-btn" type="submit">
                   {s.bookInstead.replace("{day}", altDay)}
-                </button>
+                </SiteButton>
                 <SiteNavLink ctx={ctx} className="st-link" href={at("/")}>
                   {s.keepRequest}
                 </SiteNavLink>

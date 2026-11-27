@@ -7,6 +7,7 @@ import { EnquiryForm } from "../booking-forms/enquiry-form";
 import { academyLinks, postFields } from "../booking-forms/frame";
 import { Ic } from "../icons";
 import type { WidgetCtx } from "./common";
+import { SiteNavLink } from "../nav-link";
 
 /*
  * The question widget (canvas EmbedForms "Ask us a question", "Question sent", in Arabic, on a
@@ -57,9 +58,13 @@ export async function EnquiryWidgetBody({
                 .replace("{name}", isolateLatin(ctx.academy.name, ctx.locale))
                 .replace("{ref}", v.reference ?? "")}
           </p>
-          <a className="st-link" href={localizeHref(base, ctx.locale, ctx.fallback)}>
+          <SiteNavLink
+            plain
+            className="st-link"
+            href={localizeHref(base, ctx.locale, ctx.fallback)}
+          >
             {s.askAnother}
-          </a>
+          </SiteNavLink>
         </div>
       );
     if (v)

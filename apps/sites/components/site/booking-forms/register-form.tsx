@@ -12,6 +12,7 @@ import { scripted, useMoveOn } from "./move-on";
 import { Challenge, type CheckState } from "./challenge";
 import { CallBlock, FieldError, fieldErrors, FieldsSheet } from "./form-bits";
 import { SiteNavLink } from "../nav-link";
+import { SiteButton } from "../site-button";
 
 /*
  * The registration form (canvas SiteRegisterP1 / P2): who it is for, about you, about your child,
@@ -447,7 +448,7 @@ export function RegisterForm(p: {
         />
       ) : null}
       <div className="st-actions">
-        <button
+        <SiteButton
           aria-busy={busy || undefined}
           className="st-btn"
           disabled={check.state === "ask" || check.state === "bad"}
@@ -455,7 +456,7 @@ export function RegisterForm(p: {
         >
           {busy ? <span aria-hidden="true" className="w4-spin" /> : null}
           {busy && p.challengeKey ? s.checking : full ? s.joinWaiting : s.sendCode}
-        </button>
+        </SiteButton>
       </div>
     </form>
   );

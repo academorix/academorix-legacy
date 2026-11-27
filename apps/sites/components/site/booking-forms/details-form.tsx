@@ -6,7 +6,7 @@ import { startTransition, useActionState, useRef, useState, type ReactNode } fro
 import type { FormsStrings } from "@/lib/words";
 
 import { Ic } from "../icons";
-import { intl } from "@/lib/intl";
+import { siteNumber } from "@/lib/intl";
 import { isolate } from "@/lib/locales";
 import { sendDetails, type DetailsState } from "./actions";
 import { scripted, useMoveOn } from "./move-on";
@@ -14,6 +14,7 @@ import { Challenge, type CheckState } from "./challenge";
 import { DayCard, type DayOption } from "./day-card";
 import { CallBlock, FieldError, fieldErrors, FieldsSheet, StepHead } from "./form-bits";
 import { SiteNavLink } from "../nav-link";
+import { SiteButton } from "../site-button";
 
 /*
  * Step 3 of the trial booking (canvas SiteTrialBook "Your details", SiteChallenge, SiteTrialDone
@@ -143,10 +144,10 @@ export function DetailsForm(p: DetailsFormProps) {
                 <Ic className="dir" name="chevronStart" size={16} />
                 {s.back}
               </SiteNavLink>
-              <button className="st-btn" onClick={() => setRepicked(state.n)} type="button">
+              <SiteButton className="st-btn" onPress={() => setRepicked(state.n)} type="button">
                 {s.continue}
                 <Ic className="dir" name="chevronEnd" size={16} />
-              </button>
+              </SiteButton>
             </div>
           </div>
         </div>
@@ -305,9 +306,7 @@ export function DetailsForm(p: DetailsFormProps) {
               onChange={(e) => setLen(e.target.value.length)}
               placeholder={p.noDate ? s.messagePhNoDate : s.messagePh}
             />
-            <span className="st-meta">
-              {s.chars.replace("{n}", len.toLocaleString(intl(p.locale)))}
-            </span>
+            <span className="st-meta">{s.chars.replace("{n}", siteNumber(p.locale, len))}</span>
           </label>
           <p className="st-formnote">
             <Ic name="info" size={16} />
@@ -344,7 +343,7 @@ export function DetailsForm(p: DetailsFormProps) {
               <Ic className="dir" name="chevronStart" size={16} />
               {s.back}
             </SiteNavLink>
-            <button
+            <SiteButton
               aria-busy={busy || undefined}
               className="st-btn"
               disabled={check.state === "ask" || check.state === "bad"}
@@ -352,7 +351,7 @@ export function DetailsForm(p: DetailsFormProps) {
             >
               {busy ? <span aria-hidden="true" className="w4-spin" /> : null}
               {busy && needsCheck ? s.checking : s.sendCode}
-            </button>
+            </SiteButton>
           </div>
           {needsCheck && check.state === "idle" ? (
             <span className="st-meta">{s.quietCheck}</span>

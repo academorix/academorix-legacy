@@ -95,7 +95,8 @@ export function GallerySection({
             const words = alt(img);
             return (
               <li className={img.height > img.width ? "tall" : undefined} key={img.key}>
-                <a
+                <SiteNavLink
+                  plain
                   aria-label={fill(c.openPhoto, { n, alt: words }, ctx.locale)}
                   href={`#${photoId(s, n)}`}
                   id={tileId(s, n)}
@@ -103,7 +104,7 @@ export function GallerySection({
                   <span className="st-ph">
                     <SiteImg alt="" img={img} sizes="(max-width: 767px) 50vw, 25vw" />
                   </span>
-                </a>
+                </SiteNavLink>
                 {words ? <span className="st-meta">{words}</span> : null}
               </li>
             );
@@ -143,16 +144,18 @@ export function GallerySection({
           return (
             <div className="w9-lbw" id={photoId(s, n)} key={img.key}>
               {/* spa: the lightbox is a :target overlay (LightboxEnhance listens to the fragment) */}
-              <a aria-hidden="true" className="w9-scrim" href={back} tabIndex={-1} />
+              <SiteNavLink plain aria-hidden="true" className="w9-scrim" href={back} tabIndex={-1}>
+                <span className="sr">{c.close}</span>
+              </SiteNavLink>
               {/* aria-modal is added by LightboxEnhance only while it makes the page behind inert; without script the overlay is a plain dialog. */}
               <div aria-label={label} className="w9-lb" role="dialog">
                 <div className="w9-lbnav">
                   <span className="st-small">{label}</span>
                   {/* spa: the lightbox is a :target overlay (LightboxEnhance listens to the fragment) */}
-                  <a className="w9-lbbtn" data-st-lb-close href={back}>
+                  <SiteNavLink plain className="w9-lbbtn" data-st-lb-close href={back}>
                     <Ic name="close" size={16} />
                     {c.close}
-                  </a>
+                  </SiteNavLink>
                 </div>
                 <span className="st-ph st-ph-dark">
                   <SiteImg alt={alt(img)} img={img} sizes="(max-width: 767px) 100vw, 960px" />
@@ -161,19 +164,19 @@ export function GallerySection({
                 <div className="w9-lbnav">
                   {n > 1 ? (
                     // spa: the lightbox is a :target overlay (LightboxEnhance listens to the fragment)
-                    <a className="w9-lbbtn" href={at(n - 1)}>
+                    <SiteNavLink plain className="w9-lbbtn" href={at(n - 1)}>
                       <Ic name="chevronStart" size={16} />
                       {c.previous}
-                    </a>
+                    </SiteNavLink>
                   ) : (
                     <span />
                   )}
                   {n < total ? (
                     // spa: the lightbox is a :target overlay (LightboxEnhance listens to the fragment)
-                    <a className="w9-lbbtn" href={at(n + 1)}>
+                    <SiteNavLink plain className="w9-lbbtn" href={at(n + 1)}>
                       {c.next}
                       <Ic name="arrow" size={16} />
-                    </a>
+                    </SiteNavLink>
                   ) : null}
                 </div>
               </div>

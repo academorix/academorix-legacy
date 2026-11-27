@@ -11,9 +11,10 @@ import { Ic } from "../icons";
 import { codeStep, type CodeState } from "./actions";
 import { CallBlock, StepHead } from "./form-bits";
 import { CLOCK } from "@/lib/v2-view";
-import { intl } from "@/lib/intl";
+import { siteDate } from "@/lib/intl";
 import { isolate } from "@/lib/locales";
 import { SiteNavLink } from "../nav-link";
+import { SiteButton } from "../site-button";
 
 /*
  * Step 4: the 6-digit code (canvas SiteTrialBook "Check your phone", SiteTrialCode, SiteTrialDone
@@ -132,10 +133,7 @@ export function CodeForm(p: CodeFormProps) {
     );
   if (state.error === "paused" || v.status === "paused") {
     const until = v.pausedUntil
-      ? new Intl.DateTimeFormat(intl(p.locale), {
-          ...CLOCK,
-          timeZone: p.timeZone,
-        }).format(new Date(v.pausedUntil))
+      ? siteDate(p.locale, new Date(v.pausedUntil), { ...CLOCK, timeZone: p.timeZone })
       : "";
     return (
       <div className="bf-main">
@@ -148,10 +146,10 @@ export function CodeForm(p: CodeFormProps) {
           <p className="st-small">{s.pausedBody.replace("{time}", until)}</p>
           {p.phone && p.callHref ? (
             <div className="st-actions">
-              <a className="st-btn st-btn-ghost" href={p.callHref}>
+              <SiteNavLink plain className="st-btn st-btn-ghost" href={p.callHref}>
                 <Ic name="phone" size={16} />
                 {s.call.replace("{phone}", isolate(p.phone, p.locale))}
-              </a>
+              </SiteNavLink>
             </div>
           ) : null}
         </div>
@@ -215,10 +213,10 @@ export function CodeForm(p: CodeFormProps) {
           <span className="st-meta">{s.codeWorks}</span>
         )}
         <div className="bf-row">
-          <button
+          <SiteButton
             className={expiredCode ? "st-btn st-btn-ghost" : "st-btn st-btn-quiet"}
             disabled={wait > 0 || pending}
-            onClick={() => post("resend")}
+            onPress={() => post("resend")}
             type="button"
           >
             <Ic name="refresh" size={16} />
@@ -230,16 +228,16 @@ export function CodeForm(p: CodeFormProps) {
               : expiredCode
                 ? s.sendNew
                 : s.sendAgain}
-          </button>
+          </SiteButton>
           {v.other ? (
-            <button
+            <SiteButton
               className="st-link"
               disabled={pending}
-              onClick={() => post("switch", { channel: v.other! })}
+              onPress={() => post("switch", { channel: v.other! })}
               type="button"
             >
               {v.other === "email" ? s.toEmail : s.toSms}
-            </button>
+            </SiteButton>
           ) : null}
         </div>
         {expiredCode ? <span className="st-meta">{s.everyMinute}</span> : null}
@@ -252,7 +250,7 @@ export function CodeForm(p: CodeFormProps) {
             <Ic className="dir" name="chevronStart" size={16} />
             {p.register ? s.changeForm : s.changeDetails}
           </SiteNavLink>
-          <button
+          <SiteButton
             aria-busy={pending || undefined}
             className="st-btn"
             disabled={code.length !== 6 || pending}
@@ -260,7 +258,7 @@ export function CodeForm(p: CodeFormProps) {
           >
             {pending ? <span aria-hidden="true" className="w4-spin" /> : null}
             {s.confirmSend}
-          </button>
+          </SiteButton>
         </div>
       </form>
     </div>

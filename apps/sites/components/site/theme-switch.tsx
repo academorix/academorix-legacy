@@ -4,6 +4,7 @@ import { useSyncExternalStore } from "react";
 import type { KeyboardEvent } from "react";
 
 import { Ic } from "./icons";
+import { SiteButton } from "./site-button";
 
 /*
  * The visitor's light / dark control (canvas SiteThemeSwitch): a segmented control, System / Light
@@ -117,18 +118,18 @@ export function ThemeSwitch({
       role="radiogroup"
     >
       {ORDER.map((c) => (
-        <button
+        <SiteButton
           aria-checked={choice === c}
           data-choice={c}
           key={c}
-          onClick={() => pick(c)}
+          onPress={() => pick(c)}
           role="radio"
           tabIndex={choice === c ? 0 : -1}
           type="button"
         >
           <Ic>{GLYPH[c]}</Ic>
           {words[c]}
-        </button>
+        </SiteButton>
       ))}
     </div>
   );

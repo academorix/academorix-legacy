@@ -1,6 +1,6 @@
 import { openDayState, type PublicOpenDaySection } from "@academorix/domain";
 
-import { intl } from "@/lib/intl";
+import { siteDate } from "@/lib/intl";
 import { spellsOut } from "@/lib/locales";
 import { fill } from "@/lib/words";
 
@@ -10,6 +10,7 @@ import { Ic } from "../icons";
 import { Btn, Section } from "../kit";
 import { blockWords, BlocksSheet } from "./blocks";
 import { OpenDayEnhance } from "./openday-enhance";
+import { SiteButton } from "../site-button";
 
 /*
  * Open day banner (board EditorSectionOpenDay, "On the site"): a slim strip on the raised surface,
@@ -29,8 +30,7 @@ const DAY_ZONE = { timeZone: "UTC" } as const;
 function dateBlock(date: string, locale: SiteCtx["locale"]) {
   const d = new Date(`${date}T12:00:00Z`);
   const style = spellsOut(locale) ? "long" : "short";
-  const part = (o: Intl.DateTimeFormatOptions) =>
-    new Intl.DateTimeFormat(intl(locale), { ...o, ...DAY_ZONE }).format(d);
+  const part = (o: Intl.DateTimeFormatOptions) => siteDate(locale, d, { ...o, ...DAY_ZONE });
   return {
     weekday: part({ weekday: style }),
     day: part({ day: "numeric" }),
@@ -90,9 +90,9 @@ export function OpenDaySection({
             <Btn ctx={ctx} link={s.secondary} look="ghost" />
           </div>
         ) : null}
-        <button aria-label={ctx.frame.close} className="sx-odx" data-st-od-x="" type="button">
+        <SiteButton aria-label={ctx.frame.close} className="sx-odx" data-st-od-x="" type="button">
           <Ic name="close" size={16} />
-        </button>
+        </SiteButton>
         <OpenDayEnhance id={s.id} />
       </div>
     </Section>

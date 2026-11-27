@@ -9,6 +9,7 @@ import type { SiteCtx } from "../ctx";
 import { ExtLink } from "../ext";
 import { Ic, type IconName } from "../icons";
 import { hrefIn, isOutbound } from "../kit";
+import { SiteNavLink } from "../nav-link";
 
 /*
  * Parts every widget body shares. A widget lives in a frame on someone else's page, so every link
@@ -139,11 +140,11 @@ export function Limited({ ctx, phone }: { ctx: WidgetCtx; phone: string | null }
         </span>
       </div>
       {phone ? (
-        <a className="st-link" href={`tel:${phone.replace(/[^\d+]/g, "")}`}>
+        <SiteNavLink plain className="st-link" href={`tel:${phone.replace(/[^\d+]/g, "")}`}>
           <Ic name="phone" size={16} />
           {fill(ctx.w.call, { phone: "" }, ctx.locale).trim()}
           <bdi dir="ltr">{phone}</bdi>
-        </a>
+        </SiteNavLink>
       ) : null}
       <SeeAll ctx={ctx} href="/" label={ctx.w.visitSite} />
     </>

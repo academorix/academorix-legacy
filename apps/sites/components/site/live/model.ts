@@ -1,5 +1,7 @@
 import type { SiteLiveItem, SiteWeekStart } from "@academorix/domain";
 
+import { zonedWallParts } from "../../../lib/intl.ts";
+
 /*
  * What the "From your academy" sections work out from the public live data before drawing:
  * filter choices, the academy's week around today, trials still to come, map pins. Pure and
@@ -68,15 +70,7 @@ export interface WallNow {
 export function wallNow(now: Date, timeZone: string): WallNow {
   let parts: Intl.DateTimeFormatPart[];
   try {
-    parts = new Intl.DateTimeFormat("en-GB", {
-      timeZone,
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-      hourCycle: "h23",
-    }).formatToParts(now);
+    parts = zonedWallParts(now, timeZone);
   } catch {
     return wallNow(now, "UTC");
   }

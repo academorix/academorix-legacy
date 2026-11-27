@@ -78,10 +78,11 @@ test("the open day strip is the board's: date block, eyebrow, title, one line, t
 
 test("the open day band can be closed for the visit and never covers more than a small strip", () => {
   const src = read("components", "site", "sections", "openday.tsx");
-  // A real button with the site's own word for "Close", 44 px, drawn by the server (visible without script).
+  // A real button (SiteButton, the sites' button primitive) with the site's own word for "Close",
+  // 44 px, drawn by the server (visible without script).
   assert.match(
     src,
-    /<button aria-label=\{ctx\.frame\.close\} className="sx-odx" data-st-od-x="" type="button">/,
+    /<SiteButton aria-label=\{ctx\.frame\.close\} className="sx-odx" data-st-od-x="" type="button">/,
   );
   assert.match(src, /<OpenDayEnhance id=\{s\.id\} \/>/);
   assert.ok(W.frame.close, "frame.close");

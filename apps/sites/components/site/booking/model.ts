@@ -9,7 +9,7 @@ import type {
   SiteText,
 } from "@academorix/domain";
 
-import { intl } from "../../../lib/intl.ts";
+import { siteDate, zonedWallParts } from "../../../lib/intl.ts";
 import { LOCALES, LOCALE_PREFIX, commaOf, viewOf } from "../../../lib/locales.ts";
 
 /*
@@ -111,15 +111,7 @@ export function handOff(link: SiteLink | null | undefined, base: string): SiteLi
 /** The wall time of `now` in the academy's zone, `YYYY-MM-DDTHH:mm` (UTC if the zone is unknown). */
 export function wallNow(now: Date, timeZone: string | undefined): string {
   try {
-    const parts = new Intl.DateTimeFormat("en-GB", {
-      timeZone: timeZone || "UTC",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-      hourCycle: "h23",
-    }).formatToParts(now);
+    const parts = zonedWallParts(now, timeZone || "UTC");
     const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "00";
     return `${get("year")}-${get("month")}-${get("day")}T${get("hour")}:${get("minute")}`;
   } catch {
@@ -283,12 +275,12 @@ export function bookingLocales(doc: PublicSiteDocument): SiteLocale[] {
 
 /** "Monday 16 November" in the visited language, from a wall time (formatted as UTC: no shift). */
 export function longDate(wall: string, locale: SiteLocale): string {
-  return new Intl.DateTimeFormat(intl(locale), {
+  return siteDate(locale, new Date(`${wall.slice(0, 10)}T12:00:00Z`), {
     weekday: "long",
     day: "numeric",
     month: "long",
     timeZone: "UTC",
-  }).format(new Date(`${wall.slice(0, 10)}T12:00:00Z`));
+  });
 }
 
 /** The comma between two parts of a line in the visited language. */
@@ -296,9 +288,10 @@ export const comma = (locale: SiteLocale): string => commaOf(locale);
 
 /** The short weekday of a wall time ("Mon"). */
 export function shortDay(wall: string, locale: SiteLocale): string {
-  return new Intl.DateTimeFormat(intl(locale), { weekday: "short", timeZone: "UTC" }).format(
-    new Date(`${wall.slice(0, 10)}T12:00:00Z`),
-  );
+  return siteDate(locale, new Date(`${wall.slice(0, 10)}T12:00:00Z`), {
+    weekday: "short",
+    timeZone: "UTC",
+  });
 }
 
 /** "17:00 to 18:00" ("من 17:00 إلى 18:00") from two wall times; the start alone without an end. */
@@ -309,13 +302,16 @@ export function timeRange(
 ): string {
   // The site's clock (CLOCK and clockSpan in lib/v2-view.ts; this file is loaded by the tests on
   // its own, so it carries its own copy): 24-hour, two-digit hours, Western digits, in words.
-  const f = new Intl.DateTimeFormat(intl(locale), {
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-    numberingSystem: "latn",
-    timeZone: "UTC",
-  });
+  const f = {
+    format: (d: Date) =>
+      siteDate(locale, d, {
+        hour: "2-digit",
+        minute: "2-digit",
+        hourCycle: "h23",
+        numberingSystem: "latn",
+        timeZone: "UTC",
+      }),
+  };
   const a = new Date(`${startsAt}:00Z`);
   if (!endsAt) return f.format(a);
   const b = f.format(new Date(`${endsAt}:00Z`));

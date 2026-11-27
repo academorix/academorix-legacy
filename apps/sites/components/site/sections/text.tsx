@@ -5,6 +5,7 @@ import { Body, FallbackLine, shownIn, W } from "../authored/words";
 import { t, type SiteCtx } from "../ctx";
 import { Section } from "../kit";
 import { SiteImg } from "../media";
+import { SiteNavLink } from "../nav-link";
 
 /*
  * A text section (canvas SiteSectionsText "Text", SiteAbout "Our story", SiteLegal). With a title
@@ -134,9 +135,9 @@ function DocumentPart({ s, ctx, first }: { s: PublicTextSection; ctx: SiteCtx; f
             <ul className="st-toc">
               {titled.map((x) => (
                 <li key={x.id}>
-                  <a href={`#${headingId(x)}`}>
+                  <SiteNavLink plain href={`#${headingId(x)}`}>
                     <W ctx={ctx} v={x.title} />
-                  </a>
+                  </SiteNavLink>
                 </li>
               ))}
             </ul>

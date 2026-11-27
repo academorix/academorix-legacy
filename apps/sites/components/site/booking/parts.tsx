@@ -303,19 +303,19 @@ export function Ways({ ctx, s, ways }: { ctx: SiteCtx; s: BookingStrings; ways: 
         {ways.phone ? (
           <li>
             <Ic name="phone" size={16} />
-            <a className="st-link" href={telHref(ways.phone)}>
+            <SiteNavLink plain className="st-link" href={telHref(ways.phone)}>
               <span className="st-ltr">{ways.phone}</span>
-            </a>
+            </SiteNavLink>
           </li>
         ) : null}
         {ways.email ? (
           <li>
             <Ic name="mail" size={16} />
-            <a className="st-link" href={`mailto:${ways.email}`}>
+            <SiteNavLink plain className="st-link" href={`mailto:${ways.email}`}>
               <span className="st-ltr" lang="en">
                 {ways.email}
               </span>
-            </a>
+            </SiteNavLink>
           </li>
         ) : null}
         {address ? (

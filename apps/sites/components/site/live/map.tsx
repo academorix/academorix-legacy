@@ -11,7 +11,7 @@ import { MapGround } from "../media";
 import { generatedHref, words } from "./links";
 import { mapPins, type MapPin } from "./model";
 import { SportTag } from "./sport";
-import { intl } from "@/lib/intl";
+import { siteList } from "@/lib/intl";
 
 /*
  * Places on the public site (decision D, recommended option): a static map and a list. The map is
@@ -59,10 +59,14 @@ export function StaticMap({
     .filter((i) => placed.some((p) => p.key === i.key))
     .map((i) => t(ctx, i.label))
     .filter(Boolean);
-  const list = new Intl.ListFormat(intl(ctx.locale), { style: "long", type: "conjunction" });
+
   return (
     <div
-      aria-label={fill(words(ctx).mapOf, { names: list.format(names) }, ctx.locale)}
+      aria-label={fill(
+        words(ctx).mapOf,
+        { names: siteList(ctx.locale, names, { style: "long", type: "conjunction" }) },
+        ctx.locale,
+      )}
       className={["st-map st-lmap", className].filter(Boolean).join(" ")}
       role="img"
     >

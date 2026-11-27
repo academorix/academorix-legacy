@@ -9,7 +9,7 @@ import {
   type SiteNewsTopicWord,
 } from "@academorix/domain";
 
-import { intl } from "@/lib/intl";
+import { siteDateParts } from "@/lib/intl";
 import { spellsOut } from "@/lib/locales";
 import { fill, type NewsStrings, plural } from "@/lib/words";
 
@@ -76,13 +76,13 @@ export function newsDate(
   const long = spellsOut(locale);
   let parts: Intl.DateTimeFormatPart[];
   try {
-    parts = new Intl.DateTimeFormat(intl(locale), {
+    parts = siteDateParts(locale, d, {
       weekday: withDay ? (long ? "long" : "short") : undefined,
       day: "numeric",
       month: long ? "long" : "short",
       year: "numeric",
       timeZone,
-    }).formatToParts(d);
+    });
   } catch {
     return newsDate(locale, iso, "UTC", withDay);
   }

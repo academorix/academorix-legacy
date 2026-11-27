@@ -1,15 +1,20 @@
 import Link from "next/link";
-import type { AnchorHTMLAttributes } from "react";
+import type { AnchorHTMLAttributes, ReactNode } from "react";
 
 /**
  * The one internal link of the academy site (soft navigation, 16 Nov 2026): the App Router's `Link`
  * with the site's rules in one place, so a click between two pages of one site swaps the page
  * without a document load (the header, fonts and theme stay, the page does not flash).
  *
- *   - It is for a link to another PAGE of this site (`/programmes`, `/ar/news?topic=x#more`). A
- *     `#fragment` on this page, `mailto:`, `tel:`, a download, the booking hand-off and anything that
- *     leaves the site stay plain anchors (or `ExtLink`); `scripts/check-owner-ui.mjs` fails the lint
- *     on a plain internal `<a href>` in JSX.
+ *   - It is the sites' one plain link too (ui.md "Public academy sites: library-free" and
+ *     "navigation as plain links"): a `#fragment` on this page, `mailto:`, `tel:`, a download, the
+ *     booking hand-off and a document load on purpose (`plain`) are drawn here as a plain `<a>`; a
+ *     link that leaves the site is `ExtLink`. `ci/scripts/check-pressables.mjs` names this file,
+ *     `ext.tsx` and `site-button.tsx` as the sites' primitives (a raw `<a>` anywhere else fails), and
+ *     `scripts/check-owner-ui.mjs` asks a `plain` internal link for its `spa: <reason>`.
+ *   - Keyboard and focus: a native link (Enter follows it) with the brand's focus ring
+ *     (`.ax :focus-visible`, styles/v3/10-brand.css). `children` is required: the link's name (the
+ *     words, or an icon with `aria-label`).
  *   - Prefetch is off unless the caller asks (only the main menu does): a visit must not cost a
  *     render of every page it links to. A prefetch is a same-origin request like any other: the
  *     Worker drops the visitor's Cookie / Authorization before the app runs (lib/edge-request.ts).
@@ -23,8 +28,10 @@ export function SiteNavLink({
   prefetch = false,
   children,
   ...rest
-}: Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href" | "target"> & {
+}: Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href" | "target" | "children"> & {
   href: string;
+  /** The link's name: its words, or an icon with `aria-label`. */
+  children: ReactNode;
   /** The page's context, when the caller has one: the preview and a widget frame stay plain. */
   ctx?: { preview?: boolean; embed?: unknown };
   /** A plain anchor (a widget frame whose parent decides, a form inside a widget). */

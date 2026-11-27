@@ -1,5 +1,6 @@
 import type { SiteLocale, SiteWordsPayload } from "@academorix/domain";
 
+import { sitePlural } from "./intl.ts";
 import { LOCALES, LOCALE_VIEW, isolateLatin, viewOf } from "./locales.ts";
 import type {
   BookingStrings,
@@ -118,7 +119,7 @@ export function plural(
   count: number,
   spelled?: readonly string[],
 ): string {
-  const form = p[new Intl.PluralRules(viewOf(locale).intl).select(count)] ?? p.other;
+  const form = p[sitePlural(viewOf(locale).intl, count)] ?? p.other;
   const word = spelled && count < spelled.length && spelled[count] ? spelled[count] : String(count);
   return form.replace("{count}", word);
 }

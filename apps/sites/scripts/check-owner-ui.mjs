@@ -9,15 +9,18 @@
  *   2. A code field is `components/site/code-field.tsx` (digits 90 ms apart, a caret, a success wave,
  *      one shake, reduced motion settled). The lint fails on a plain code input anywhere else
  *      (`autoComplete="one-time-code"`, or `name="code"` / `name="otp"`).
- *   4. Buttons in a row share one size: sibling buttons (`Btn`, `st-btn` links and buttons) are all
- *      small or none of them is (a quiet text button does not count).
+ *   4. Buttons in a row share one size: sibling buttons (`Btn`, `st-btn` links and buttons, the
+ *      primitives `SiteNavLink` and `SiteButton` included) are all small or none of them is (a quiet
+ *      text button does not count).
  *   5. Soft navigation (16 Nov 2026): an internal link is `SiteNavLink` (components/site/nav-link.tsx,
  *      next/link), never a plain `<a href>`: a click between two pages of one site must not load a
  *      document. A plain `<a>` is for a `#fragment`, `mailto:`, `tel:`, a download (`download`
  *      attribute or `siteDownloadHref`), the widget frames (components/site/widgets: documents of
  *      their own, counted by their parent) and the classic site. Anything else carries a comment
  *      `spa: <reason>` on the line or the line above (a consent choice that reloads on purpose, a
- *      `:target` lightbox, the booking hand-off).
+ *      `:target` lightbox, the booking hand-off). A `SiteNavLink plain` draws a plain `<a>`, so it is
+ *      read the same way (the sites write their links through the primitives, check-pressables); a
+ *      `plain={expr}` is a widget frame's choice and is not.
  *
  * A deliberate exception: a comment `owner-ui: <reason>` on the line or the line above.
  *
@@ -85,6 +88,20 @@ function drawn(node) {
   return [];
 }
 
+/**
+ * A plain `<a>`: written by hand, or the link primitive asked for one always (`SiteNavLink plain`, or
+ * `plain={true}`). A `plain={expr}` is the widget frame's switch (the parent page decides), as before.
+ */
+const plainAnchor = (open) => {
+  const tag = open.tagName.getText();
+  if (tag === "a") return true;
+  if (tag !== "SiteNavLink") return false;
+  const plain = attr(open, "plain");
+  if (!plain) return false;
+  const init = plain.initializer;
+  return !init || (ts.isJsxExpression(init) && init.expression?.kind === ts.SyntaxKind.TrueKeyword);
+};
+
 /** `{ small: boolean }` for a sibling that is a button, else null. */
 function buttonSize(el) {
   const open = ts.isJsxElement(el) ? el.openingElement : el;
@@ -94,7 +111,7 @@ function buttonSize(el) {
     if (look === "quiet") return null;
     return { small: !!attr(open, "small") };
   }
-  if (tag === "a" || tag === "button") {
+  if (tag === "a" || tag === "button" || tag === "SiteNavLink" || tag === "SiteButton") {
     const cls = (text(attr(open, "className")) ?? "").split(/\s+/);
     if (!cls.includes("st-btn") || cls.includes("st-btn-quiet")) return null;
     return { small: cls.includes("st-btn-sm") };
@@ -139,7 +156,7 @@ export function violations(rel, source) {
       }
     }
     if ((ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) && !EXT_FILES.has(rel)) {
-      if (node.tagName.getText() === "a") {
+      if (plainAnchor(node)) {
         const href = text(attr(node, "href"));
         if (href !== null && /^(https?:)?\/\//i.test(href))
           report(node, "external", "an address that leaves the site on a plain <a>: use ExtLink");
@@ -149,7 +166,7 @@ export function violations(rel, source) {
     }
     if (
       (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) &&
-      node.tagName.getText() === "a" &&
+      plainAnchor(node) &&
       !SPA_FREE(rel)
     ) {
       const a = attr(node, "href");

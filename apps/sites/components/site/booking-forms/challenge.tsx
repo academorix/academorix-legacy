@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { Ic } from "../icons";
+import { SiteButton } from "../site-button";
 
 /*
  * The security check of the form pages (plan R6, canvas SiteChallenge): Cloudflare Turnstile,
@@ -147,10 +148,10 @@ export function Challenge({
             </span>
           </div>
           <div className="st-actions">
-            <button className="st-btn st-btn-ghost" onClick={retry} type="button">
+            <SiteButton className="st-btn st-btn-ghost" onPress={retry} type="button">
               <Ic name="refresh" size={16} />
               {words.tryAgain}
-            </button>
+            </SiteButton>
           </div>
         </>
       ) : state === "ok" ? (

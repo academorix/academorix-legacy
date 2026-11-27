@@ -24,8 +24,9 @@ import { MenuEnhance } from "./menu-enhance";
 import { PopEnhance } from "./pop-enhance";
 import { StickyEnhance } from "./sticky-enhance";
 import { ThemeSwitch } from "./theme-switch";
-import { intl, markDay, siteMoney } from "@/lib/intl";
+import { markDay, siteDate, siteMoney } from "@/lib/intl";
 import { FootAppLine } from "./app/banner";
+import { SiteButton } from "./site-button";
 
 /*
  * The frame of every revamped academy page (canvas SiteHome, SiteMenuPhone; site.css parts 5 to 7):
@@ -86,9 +87,9 @@ function LangLink({
 
 export function SkipLink({ ctx }: { ctx: SiteCtx }) {
   return (
-    <a className="st-skip" href="#content">
+    <SiteNavLink plain className="st-skip" href="#content">
       {ctx.labels.skip}
-    </a>
+    </SiteNavLink>
   );
 }
 
@@ -281,7 +282,7 @@ function PhoneMenu({ ctx }: { ctx: SiteCtx }) {
       <div className="st-menu-panel" role="dialog" aria-label={ctx.v2.menu}>
         <div className="st-menu-top">
           <NameLine bar ctx={ctx} />
-          <button
+          <SiteButton
             aria-label={ctx.frame.closeMenu}
             className="st-menubtn"
             data-st-menu-close=""
@@ -289,7 +290,7 @@ function PhoneMenu({ ctx }: { ctx: SiteCtx }) {
           >
             <Ic name="close" />
             {ctx.frame.close}
-          </button>
+          </SiteButton>
         </div>
         <nav aria-label={ctx.labels.headerNav} className="st-menu">
           {links.length ? (
@@ -382,12 +383,12 @@ function nextTrial(ctx: SiteCtx): { date: string; time: string; at: string } | n
     now.wall,
   )[0];
   if (!next?.startsAt) return null;
-  const date = new Intl.DateTimeFormat(intl(ctx.locale), {
+  const date = siteDate(ctx.locale, new Date(`${next.startsAt.slice(0, 10)}T12:00:00Z`), {
     weekday: "short",
     day: "numeric",
     month: "short",
     timeZone: "UTC",
-  }).format(new Date(`${next.startsAt.slice(0, 10)}T12:00:00Z`));
+  });
   return { date, time: timeText(next.startsAt.slice(11, 16), ctx.locale), at: next.startsAt };
 }
 

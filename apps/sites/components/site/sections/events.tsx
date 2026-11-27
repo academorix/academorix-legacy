@@ -15,7 +15,7 @@ import { t, type SiteCtx } from "../ctx";
 import { Ic } from "../icons";
 import { SiteLink, Section } from "../kit";
 import { CLOCK, clockSpan } from "@/lib/v2-view";
-import { intl, siteMoney } from "@/lib/intl";
+import { siteDate, siteDateRange, siteMoney, sitePlural } from "@/lib/intl";
 
 /*
  * Events (canvas SiteEvents "Coming up"): the academy's sessions, camps and trial days as dated
@@ -164,7 +164,7 @@ function dateBlock(e: SiteEventItem, locale: SiteLocale, words: SectionStrings) 
   const a = wall(e.startsAt);
   const b = wall(e.endsAt);
   const f = (o: Intl.DateTimeFormatOptions, d: Date) =>
-    new Intl.DateTimeFormat(intl(locale), { ...o, timeZone: "UTC" }).format(d);
+    siteDate(locale, d, { ...o, timeZone: "UTC" });
   const day = f({ day: "numeric" }, a);
   if (e.startsAt.slice(0, 10) === e.endsAt.slice(0, 10))
     return { top: f({ weekday: "short" }, a), day, end: f({ month: "short" }, a) };
@@ -190,16 +190,17 @@ function dateBlock(e: SiteEventItem, locale: SiteLocale, words: SectionStrings) 
 function whenLines(e: SiteEventItem, locale: SiteLocale, words: SectionStrings): string[] {
   const a = wall(e.startsAt);
   const b = wall(e.endsAt);
-  const date = new Intl.DateTimeFormat(intl(locale), {
+  const DATE: Intl.DateTimeFormatOptions = {
     weekday: "long",
     day: "numeric",
     month: "long",
     timeZone: "UTC",
-  });
-  const time = new Intl.DateTimeFormat(intl(locale), {
-    ...CLOCK,
-    timeZone: "UTC",
-  });
+  };
+  const date = {
+    format: (d: Date) => siteDate(locale, d, DATE),
+    formatRange: (x: Date, y: Date) => siteDateRange(locale, x, y, DATE),
+  };
+  const time = { format: (d: Date) => siteDate(locale, d, { ...CLOCK, timeZone: "UTC" }) };
   if (e.startsAt.slice(0, 10) === e.endsAt.slice(0, 10))
     return [joinParts([date.format(a), clockSpan(time.format(a), time.format(b), locale)], locale)];
   const days =
@@ -208,7 +209,7 @@ function whenLines(e: SiteEventItem, locale: SiteLocale, words: SectionStrings):
         Date.parse(`${e.startsAt.slice(0, 10)}T00:00Z`)) /
         DAY,
     ) + 1;
-  const rule = new Intl.PluralRules(intl(locale)).select(days);
+  const rule = sitePlural(locale, days);
   const count = fill(words.days[rule] ?? words.days.other, { n: days }, locale);
   // The daily hours: the first day's start to the last day's end, as clock times.
   const clock = (d: Date) => new Date(Date.UTC(1970, 0, 1, d.getUTCHours(), d.getUTCMinutes()));

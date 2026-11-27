@@ -7,6 +7,7 @@ import { t, type SiteCtx } from "../ctx";
 import { Ic } from "../icons";
 import { Section } from "../kit";
 import { blockWords, fill, BlocksSheet } from "./blocks";
+import { SiteNavLink } from "../nav-link";
 
 /*
  * Download (canvas EditorEmbedBlocks "A PDF from your files, like a camp timetable"): the file's
@@ -46,7 +47,8 @@ export function DownloadSection({
       <div className="st-sec-h">
         <span className="st-eyebrow">{w.download}</span>
       </div>
-      <a
+      <SiteNavLink
+        plain
         aria-label={fill(w.downloadAria, { title, size: fill(w.pdfSize, { size }) })}
         className="st-card sx-dl"
         download={f.name}
@@ -70,7 +72,7 @@ export function DownloadSection({
         <span aria-hidden="true" className="st-btn st-btn-sm">
           {label}
         </span>
-      </a>
+      </SiteNavLink>
     </Section>
   );
 }

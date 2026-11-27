@@ -3,6 +3,7 @@ import type { SiteFormField, SiteFormFieldError } from "@academorix/domain";
 import type { FormsStrings } from "@/lib/words";
 
 import { Ic } from "../icons";
+import { SiteNavLink } from "../nav-link";
 
 /*
  * Small pieces the form pages and their client forms share (canvas SiteTrialBook, SiteTrialCode):
@@ -112,10 +113,10 @@ export function CallBlock({
         {call && href ? (
           <div className="st-actions">
             {/* spa: `href` is the academy's tel: hand-off */}
-            <a className="st-btn" href={href}>
+            <SiteNavLink plain className="st-btn" href={href}>
               <Ic name="phone" size={16} />
               {call}
-            </a>
+            </SiteNavLink>
           </div>
         ) : null}
         {hours ? <span className="st-meta">{hours}</span> : null}

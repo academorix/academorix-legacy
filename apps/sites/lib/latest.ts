@@ -1,6 +1,6 @@
 import type { SiteLiveLatest } from "@academorix/domain";
 
-import { intl } from "./intl.ts";
+import { siteDate } from "./intl.ts";
 import { fill } from "./words.ts";
 
 /*
@@ -27,10 +27,10 @@ export function latestLine(
     latest.outcome
   ];
   if (!phrase) return "";
-  const date = new Intl.DateTimeFormat(intl(locale), {
+  const date = siteDate(locale, new Date(`${latest.on}T12:00:00Z`), {
     day: "numeric",
     month: "short",
     timeZone: "UTC",
-  }).format(new Date(`${latest.on}T12:00:00Z`));
+  });
   return fill(phrase, { us: latest.us, them: latest.them, date }, locale);
 }

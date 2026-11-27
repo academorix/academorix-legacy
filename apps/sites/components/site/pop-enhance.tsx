@@ -48,7 +48,7 @@ export function PopEnhance() {
     const onOutside = (e: PointerEvent) => {
       if (!details.contains(e.target as Node)) close(false);
     };
-    const onClick = (e: MouseEvent) => {
+    const onPress = (e: MouseEvent) => {
       // The phone sheet's scrim belongs to the <details> itself: a press on it closes the sheet.
       if (e.target === details) {
         close(true);
@@ -69,12 +69,12 @@ export function PopEnhance() {
     };
     details.addEventListener("toggle", onToggle);
     details.addEventListener("keydown", onKey);
-    details.addEventListener("click", onClick);
+    details.addEventListener("click", onPress);
     document.addEventListener("pointerdown", onOutside);
     return () => {
       details.removeEventListener("toggle", onToggle);
       details.removeEventListener("keydown", onKey);
-      details.removeEventListener("click", onClick);
+      details.removeEventListener("click", onPress);
       document.removeEventListener("pointerdown", onOutside);
     };
   }, []);

@@ -7,6 +7,7 @@ import { Ic } from "../icons";
 import { AppBannerEnhance } from "./banner-enhance";
 import { APPBAR_SCRIPT } from "./banner-script";
 import { AppIcon, StoreBadges, appHref, appOf, appWords, getAppTitle } from "./parts";
+import { SiteButton } from "../site-button";
 
 /*
  * The app banner on phones (canvas SiteAppBanner, EditorApp "Show the app banner on phones"): a
@@ -38,9 +39,9 @@ export function AppBanner({ ctx }: { ctx: SiteCtx }) {
         data-own={own ? "1" : undefined}
         data-st-appbar=""
       >
-        <button aria-label={w.closeBanner} className="ap-x" data-st-appbar-x="" type="button">
+        <SiteButton aria-label={w.closeBanner} className="ap-x" data-st-appbar-x="" type="button">
           <Ic name="close" />
-        </button>
+        </SiteButton>
         <AppIcon app={app} ctx={ctx} />
         <span className="t">
           <b lang={own ? undefined : "en"}>{app.name}</b>

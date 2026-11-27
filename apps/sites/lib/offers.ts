@@ -6,7 +6,7 @@ import type {
   SiteVatNote,
 } from "@academorix/domain";
 
-import { intl, siteMoney } from "./intl.ts";
+import { siteDate, siteList, siteMoney, siteNumber } from "./intl.ts";
 import { fill, type LiveStrings } from "./words.ts";
 
 /*
@@ -25,15 +25,15 @@ export const offerAnchor = (key: string): string =>
 
 /** "10%" or "7.5%" from basis points, in the visited language's digits. */
 export const percentText = (bps: number, locale: SiteLocale): string =>
-  new Intl.NumberFormat(intl(locale), { style: "percent", maximumFractionDigits: 2 }).format(
-    bps / 10000,
-  );
+  siteNumber(locale, bps / 10000, { style: "percent", maximumFractionDigits: 2 });
 
 /** "30 November" from a day `YYYY-MM-DD` (the academy's calendar day: no zone shifts it). */
 export const dayText = (day: string, locale: SiteLocale): string =>
-  new Intl.DateTimeFormat(intl(locale), { day: "numeric", month: "long", timeZone: "UTC" }).format(
-    new Date(`${day}T12:00:00Z`),
-  );
+  siteDate(locale, new Date(`${day}T12:00:00Z`), {
+    day: "numeric",
+    month: "long",
+    timeZone: "UTC",
+  });
 
 /** Whether the offer's last day is before `today` (`YYYY-MM-DD`, the academy's zone). */
 export const offerHasEnded = (o: Pick<SiteLiveOffer, "endsOn">, today: string): boolean =>
@@ -57,7 +57,7 @@ export function splitOffers(
 
 /** "Learn to swim and Boys football, U10": the language's own list. */
 export const listText = (names: readonly string[], locale: SiteLocale): string =>
-  new Intl.ListFormat(intl(locale), { style: "long", type: "conjunction" }).format(names);
+  siteList(locale, names, { style: "long", type: "conjunction" });
 
 /** What an offer takes off, as words: "10%" or "AED 100.00". */
 export function discountText(o: SiteLiveOffer, locale: SiteLocale): string {

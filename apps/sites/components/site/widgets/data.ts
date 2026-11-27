@@ -10,6 +10,7 @@ import type {
 import { headers } from "next/headers";
 
 import type { EmbedWidget } from "@/lib/embed";
+import { zonedDay } from "@/lib/intl";
 
 /*
  * What a widget frame reads: the same public live data the site uses (`GET /sites/data?host=`,
@@ -92,7 +93,7 @@ export function sitePhone(doc: PublicSiteDocument): string | null {
 /** Today in the academy's zone (`YYYY-MM-DD`), so a trial later today still counts as coming. */
 export function todayIn(timeZone: string, now: Date): string {
   try {
-    return new Intl.DateTimeFormat("en-CA", { timeZone }).format(now);
+    return zonedDay(now, timeZone);
   } catch {
     return now.toISOString().slice(0, 10);
   }

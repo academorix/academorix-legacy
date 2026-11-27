@@ -25,18 +25,18 @@ export function MenuEnhance() {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") close();
     };
-    const onClick = (e: MouseEvent) => {
+    const onPress = (e: MouseEvent) => {
       const el = e.target as HTMLElement | null;
       if (el?.closest("[data-st-menu-close]")) close();
       else if (el?.closest("a")) details.open = false;
     };
     details.addEventListener("toggle", onToggle);
     details.addEventListener("keydown", onKey);
-    details.addEventListener("click", onClick);
+    details.addEventListener("click", onPress);
     return () => {
       details.removeEventListener("toggle", onToggle);
       details.removeEventListener("keydown", onKey);
-      details.removeEventListener("click", onClick);
+      details.removeEventListener("click", onPress);
       document.documentElement.style.overflow = "";
     };
   }, []);

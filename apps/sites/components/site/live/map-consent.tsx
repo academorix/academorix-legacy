@@ -7,6 +7,8 @@ import type { SiteCtx } from "../ctx";
 import { Ic } from "../icons";
 import { hrefIn } from "../kit";
 import { MapChoiceEnhance } from "../org/map-choice";
+import { SiteButton } from "../site-button";
+import { SiteNavLink } from "../nav-link";
 
 /*
  * The map with consent (canvas SiteMapConsent; open decision D). The simple map the site draws
@@ -50,25 +52,32 @@ function Question({
         <p className="st-small">{fill(w.mapAskBody, { provider: provider.name }, ctx.locale)}</p>
         <div className="col g8">
           {/* spa: a consent choice reloads the page on purpose (the live map is a third party; the choice is read before the page is drawn) */}
-          <a className="st-btn st-btn-sm" data-st-map-choice="once" href={choiceHref(ctx, "live")}>
+          <SiteNavLink
+            plain
+            className="st-btn st-btn-sm"
+            data-st-map-choice="once"
+            href={choiceHref(ctx, "live")}
+          >
             {w.mapOnce}
-          </a>
+          </SiteNavLink>
           {/* spa: a consent choice reloads the page on purpose (the live map is a third party; the choice is read before the page is drawn) */}
-          <a
+          <SiteNavLink
+            plain
             className="st-btn st-btn-sm st-btn-ghost"
             data-st-map-choice="always"
             href={choiceHref(ctx, "live")}
           >
             {w.mapAlways}
-          </a>
+          </SiteNavLink>
           {/* spa: a consent choice reloads the page on purpose (the live map is a third party; the choice is read before the page is drawn) */}
-          <a
+          <SiteNavLink
+            plain
             className="st-btn st-btn-sm st-btn-quiet"
             data-st-map-choice="simple"
             href={choiceHref(ctx, "simple")}
           >
             {w.mapKeep}
-          </a>
+          </SiteNavLink>
         </div>
         <span className="st-meta">{w.mapSaved}</span>
       </div>
@@ -100,9 +109,14 @@ export function MapConsent({
           <Ic name="info" size={16} />
           <span>{w.mapDeclined}</span>
           {/* spa: a consent choice reloads the page on purpose (the live map is a third party; the choice is read before the page is drawn) */}
-          <a className="st-link" data-st-map-choice="change" href={choiceHref(ctx, "ask")}>
+          <SiteNavLink
+            plain
+            className="st-link"
+            data-st-map-choice="change"
+            href={choiceHref(ctx, "ask")}
+          >
             {w.mapChange}
-          </a>
+          </SiteNavLink>
         </p>
         <MapChoiceEnhance />
       </div>
@@ -119,9 +133,14 @@ export function MapConsent({
         </div>
         <div className="row g12 st-mapc-note">
           {/* spa: a consent choice reloads the page on purpose (the live map is a third party; the choice is read before the page is drawn) */}
-          <a className="st-link" data-st-map-choice="simple" href={choiceHref(ctx, "simple")}>
+          <SiteNavLink
+            plain
+            className="st-link"
+            data-st-map-choice="simple"
+            href={choiceHref(ctx, "simple")}
+          >
             {w.mapBack}
-          </a>
+          </SiteNavLink>
         </div>
         <MapChoiceEnhance />
       </div>
@@ -132,14 +151,14 @@ export function MapConsent({
       <div className="st-mapc-live">
         {children}
         {choice === "ask" ? null : (
-          <button
+          <SiteButton
             className="st-btn st-btn-sm st-btn-ghost w4-mapbtn"
             popoverTarget={`${ANCHOR}-ask`}
             type="button"
           >
             <Ic name="pin" size={16} />
             {w.mapShow}
-          </button>
+          </SiteButton>
         )}
         <Question ctx={ctx} popover={choice !== "ask"} provider={provider} />
       </div>

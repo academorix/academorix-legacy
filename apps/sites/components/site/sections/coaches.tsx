@@ -16,6 +16,7 @@ import { branchName } from "../live/programme-card";
 import { SportTag, inSiteOrder, sportsOf } from "../live/sport";
 import { isVerifiedCoach, MarksSheet, PhotoMark } from "../marks";
 import { SiteImg, StaffCharacter } from "../media";
+import { SiteNavLink } from "../nav-link";
 
 /*
  * Coaches (canvas SiteCoaches; content contract §4): the staff the academy chose who said yes to
@@ -83,10 +84,15 @@ export function CoachesSection({
       {lead ? (
         <div className="w10-mrow">
           <MarksSheet />
-          <a aria-label={c.verifiedAcademyAria} className="st st-ok w10-ac" href={`#${panel}`}>
+          <SiteNavLink
+            plain
+            aria-label={c.verifiedAcademyAria}
+            className="st st-ok w10-ac"
+            href={`#${panel}`}
+          >
             <Ic name="shield" />
             {c.verifiedAcademy}
-          </a>
+          </SiteNavLink>
           {day ? (
             <span className="st-small st-muted">
               {fill(c.checkedOn, { date: day }, ctx.locale)}

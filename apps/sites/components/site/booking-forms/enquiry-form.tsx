@@ -13,6 +13,7 @@ import { scripted, useMoveOn } from "./move-on";
 import { Challenge, type CheckState } from "./challenge";
 import { CallBlock, FieldError, fieldErrors, FieldsSheet } from "./form-bits";
 import { SiteNavLink } from "../nav-link";
+import { SiteButton } from "../site-button";
 
 /*
  * The question form: name, how to reach the family, the branch, the question; then a code like
@@ -286,7 +287,7 @@ export function EnquiryForm(p: {
           }}
         />
       ) : null}
-      <button
+      <SiteButton
         aria-busy={busy || undefined}
         className="st-btn"
         disabled={check.state === "ask" || check.state === "bad"}
@@ -298,7 +299,7 @@ export function EnquiryForm(p: {
           <Ic name="message" size={16} />
         )}
         {busy && p.challengeKey ? s.checking : section ? s.sendRequest : s.sendQuestion}
-      </button>
+      </SiteButton>
     </form>
   );
 }

@@ -25,7 +25,7 @@ import { ExtLink } from "../ext";
 import { Ic } from "../icons";
 import { Availability, PlacesOpen, Price, sportName } from "../kit";
 import { linkOr, SeeAll, sectionHref, WLink, type WidgetCtx } from "./common";
-import { intl } from "@/lib/intl";
+import { siteDate, siteList } from "@/lib/intl";
 
 /*
  * The bodies of the display widgets (canvas EmbedCatalogue, EmbedTrialHost): the academy's chosen
@@ -42,11 +42,11 @@ interface Body<S> {
 
 /** "28 November" for screen readers (the date block beside it is drawn, not read). */
 const fullDate = (wall: string, ctx: WidgetCtx) =>
-  new Intl.DateTimeFormat(intl(ctx.locale), {
+  siteDate(ctx.locale, new Date(`${wall.slice(0, 10)}T12:00:00Z`), {
     day: "numeric",
     month: "long",
     timeZone: "UTC",
-  }).format(new Date(`${wall.slice(0, 10)}T12:00:00Z`));
+  });
 
 /** One day's sessions: time range, group, place. Days with no session are left out. */
 function weekOf(
@@ -321,10 +321,7 @@ export function BranchesBody({ ctx, page, section, items }: Body<PublicBranchesS
                   {address ? <span className="st-meta">{address}</span> : null}
                   {sports.length ? (
                     <span className="st-meta">
-                      {new Intl.ListFormat(intl(ctx.locale), {
-                        style: "short",
-                        type: "conjunction",
-                      }).format(sports)}
+                      {siteList(ctx.locale, sports, { style: "short", type: "conjunction" })}
                     </span>
                   ) : null}
                   {dir ? (

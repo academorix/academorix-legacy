@@ -11,6 +11,8 @@ import type { academyLinks } from "./frame";
 import { StepHead } from "./form-bits";
 import { TRIAL_BASE } from "../booking/model";
 import type { TrialChoice, TrialModel } from "./model";
+import { SiteButton } from "../site-button";
+import { SiteNavLink } from "../nav-link";
 
 /**
  * Step 1 of the trial booking, "What would you like to try?": sport, age and branch, then on to
@@ -143,17 +145,17 @@ export function TrialStart({
         ) : null}
         <div className="st-stepnav">
           {links.phone && links.callHref ? (
-            <a className="st-link" href={links.callHref}>
+            <SiteNavLink plain className="st-link" href={links.callHref}>
               <Ic name="phone" size={16} />
               {s.questions.replace("{phone}", isolate(links.phone, ctx.locale))}
-            </a>
+            </SiteNavLink>
           ) : (
             <span />
           )}
-          <button className="st-btn" type="submit">
+          <SiteButton className="st-btn" type="submit">
             {s.continue}
             <Ic className="dir" name="chevronEnd" size={16} />
-          </button>
+          </SiteButton>
         </div>
       </form>
     </div>

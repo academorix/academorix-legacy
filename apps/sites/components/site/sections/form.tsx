@@ -60,9 +60,9 @@ export async function FormSection({
         {links.phone && links.callHref ? (
           <>
             {" "}
-            <a className="st-link" dir="ltr" href={links.callHref}>
+            <SiteNavLink plain className="st-link" dir="ltr" href={links.callHref}>
               {links.phone}
-            </a>
+            </SiteNavLink>
           </>
         ) : null}
       </span>

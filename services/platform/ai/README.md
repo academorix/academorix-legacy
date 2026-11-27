@@ -32,6 +32,14 @@ budget"). A question costs one credit and one per-user rate-limit hit (its first
 counts toward the academy's hourly limit and gets its own `ai_usage` row (`turn_id`, `step`, cache
 tokens). Closing the stream early (Stop) meters the step `aborted`, never a credit.
 
+Provider fallback (AI-D9, `fallback.ts`, docs/AI.md §11.1a): `ai.generate`, and `ai.stream` before
+its first delta, run once more on the other provider when the first fails with a timeout, an
+overload (529) or a 5xx, only while both providers are allowed and never onto a provider the
+academy turned down, through the same checks as the first pick (`pickFor`). The failed attempt is
+metered `error` (its hold kept), the fallback metered and audited on its own provider with
+`fallbackFrom` / `fallbackTrigger`; both count toward the academy's cap. `ai.step` does not fall
+back yet.
+
 Model routing and caching (plan item 8, every flag off by default): `tier: "small"` on
 `ai.generate` or a step runs on `ai.anthropic.smallModel` / `ai.bedrock.smallModel` only while
 `ai.routing.smallModel` is on (`routing.ts`), else on the main model; a Haiku-class model gets no

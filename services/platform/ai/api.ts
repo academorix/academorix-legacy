@@ -35,6 +35,7 @@ import {
 } from "./bedrock-policy";
 import { inferenceGeoFrom, type InferenceGeo } from "./inference-geo";
 import { providerHealth, type ProviderHealth } from "./provider-health";
+import { fallbackProvider, fallbackTrigger, type FallbackTrigger } from "./fallback";
 import {
   AI_MODEL_UNAVAILABLE,
   AI_REFUSED,
@@ -226,6 +227,19 @@ export async function pickProvider(
   needs: readonly RequirableFeature[] = [],
 ): Promise<ProviderPick> {
   const { provider } = resolveProvider({ stored, ...(await providerFlags()), capability });
+  return pickFor(provider, tier, needs);
+}
+
+/**
+ * The checks that hold whichever provider a call runs on, before anything is spent or sent: what
+ * the product needs (web search, vision) is there, the model and Region are allowed, the secret
+ * is set. The first pick and the provider fallback (AI-D9, `fallbackFor`) both pass them.
+ */
+async function pickFor(
+  provider: AiProvider,
+  tier: ModelTier,
+  needs: readonly RequirableFeature[],
+): Promise<ProviderPick> {
   const missing = missingFeature(provider, needs);
   if (missing) throw coded.failedPrecondition("ai_not_with_provider", NOT_WITH_PROVIDER[missing]);
   const model = await routedModel(provider, tier);
@@ -483,6 +497,22 @@ export const legacyOf = (
 ): AiConfig | null =>
   row ? { enabled: row.enabled, provider: row.provider, monthlyCap: row.monthlyCap ?? null } : null;
 
+/** The provider decision's inputs a call was admitted with (for the fallback, AI-D9). */
+export interface AdmittedRoute {
+  stored: string | null;
+  tier: ModelTier;
+  needs: readonly RequirableFeature[];
+}
+
+const routeOf = (
+  stored: string | null | undefined,
+  opts: { tier?: ModelTier; needs?: readonly RequirableFeature[] },
+): AdmittedRoute => ({
+  stored: stored ?? null,
+  tier: opts.tier ?? "main",
+  needs: [...(opts.needs ?? [])],
+});
+
 /** What every model call needs before it may go ahead (generate, stream and each step). */
 export interface Admitted {
   a: AuthData & { tenantID: string };
@@ -492,6 +522,11 @@ export interface Admitted {
   /** The Bedrock Region the call ran in; null on the Claude API. Stored on the ai_usage row. */
   region: string | null;
   fromTopUp: boolean;
+  /**
+   * What the provider decision read, so a failed call can take its one fallback (AI-D9) through
+   * the same checks: the academy's stored choice, the model tier and the features it needs.
+   */
+  route?: AdmittedRoute;
   /**
    * Token-priced credits (ADR 0038, `ai.credits.tokenPriced`) were on when the call was admitted:
    * the ledger paid from the plan then top-ups, sends the alerts, and released the turn's hold.
@@ -565,7 +600,7 @@ export async function admit(
   }
   if (opts.userLimit) await hit(callCounter, USER_RULE, `${a.tenantID}:${a.userID}`);
   await hit(callCounter, TENANT_RULE, a.tenantID);
-  return { a, ...pick, fromTopUp };
+  return { a, ...pick, fromTopUp, route: routeOf(cfg.provider, opts) };
 }
 
 /**
@@ -633,6 +668,7 @@ async function admitPriced(
     a,
     ...pick,
     fromTopUp,
+    route: routeOf(cfg.provider, opts),
     tokenPriced: true,
     holdId,
     allowance,
@@ -716,6 +752,14 @@ export async function meter(
   return (await meterRow(x, req, e, usage, outcome, turn, conversationId)).id;
 }
 
+/** How a metered row relates to the provider fallback (AI-D9, ACA-1388). */
+export interface MeterOptions {
+  /** The first attempt of a call that falls back: its credit hold stays for the fallback. */
+  keepHold?: boolean;
+  /** This row is the fallback: the provider the first attempt ran on, and why it moved. */
+  fallback?: { from: string; trigger: FallbackTrigger };
+}
+
 /** What one metered row cost and was charged (ADR 0038). */
 export interface MeteredRow {
   id: string;
@@ -738,6 +782,7 @@ export async function meterRow(
   outcome: "ok" | "error" | "aborted",
   turn?: { id: string; step: number },
   conversationId?: string | null,
+  opts: MeterOptions = {},
 ): Promise<MeteredRow> {
   const id = newPublicId("aiCall");
   const contextRecords = Math.max(0, Math.trunc(req.contextRecords ?? 0));
@@ -779,7 +824,8 @@ export async function meterRow(
         const p = paidFrom(academy, credits, x.allowance);
         charged = { credits, fromTopUp: p.fromTopUp, source: p.source };
       }
-      await releaseHold(em, { holdId: x.holdId ?? null, turnId: turn?.id ?? null });
+      if (!opts.keepHold)
+        await releaseHold(em, { holdId: x.holdId ?? null, turnId: turn?.id ?? null });
     }
     em.create(AiUsageRow, {
       id,
@@ -842,6 +888,12 @@ export async function meterRow(
             { field: "step", after: turn.step, class: "internal" as const },
           ]
         : []),
+      ...(opts.fallback
+        ? [
+            { field: "fallbackFrom", after: opts.fallback.from, class: "internal" as const },
+            { field: "fallbackTrigger", after: opts.fallback.trigger, class: "internal" as const },
+          ]
+        : []),
       { field: "credits", after: charged.credits, class: "internal" },
     ],
   });
@@ -849,6 +901,53 @@ export async function meterRow(
 }
 
 export const PROVIDER_FAILED = "The AI provider didn't answer; try again in a moment";
+
+/** A failed attempt's usage (nothing came back to count). */
+const NO_USAGE: EngineUsage = { inputTokens: 0, outputTokens: 0 };
+
+/**
+ * The one fallback a failed call may take (AI-D9, ACA-1388; fallback.ts): only on a timeout, an
+ * overload or a server error, only to the other provider and never to one the academy turned
+ * down, and only through the same checks as the first pick: the kill switch and the capability
+ * switch, the features the call needs, the model and Region allow-list, the price (token pricing
+ * on), the secret, and a provider not remembered as failing. Null: the first failure stands.
+ * Never throws (a fallback that can't run is no fallback). The call keeps what it was admitted
+ * with: the redacted text, its credit hold and the rate limits it already spent. Both attempts
+ * get their own `ai_usage` row and `ai.generated` audit record (the fallback's names the provider
+ * it moved from and why), and both count toward the academy's cap and credits whichever provider
+ * ran them, since both run on the platform's own keys.
+ */
+async function fallbackFor(
+  x: Admitted,
+  e: unknown,
+  capability: string,
+): Promise<{ pick: ProviderPick; trigger: FallbackTrigger } | null> {
+  const trigger = fallbackTrigger(e);
+  if (!trigger || !x.route) return null;
+  try {
+    if (!(await platformAiOn()) || (await capabilityOff(capability))) return null;
+    const target = fallbackProvider({
+      primary: x.provider,
+      stored: x.route.stored,
+      bedrockAllowed: (await providerFlags()).bedrockAllowed,
+    });
+    if (!target) return null;
+    const pick = await pickFor(target, x.route.tier, x.route.needs);
+    if (x.tokenPriced && !isPriced(pick.model, new Date(), pick.region)) return null;
+    const status = await modelStatusOf(pick.provider, pick.model);
+    if (status !== "unknown" && status !== "callable") return null;
+    warn("ai provider fallback", {
+      from: x.provider,
+      to: pick.provider,
+      model: pick.model,
+      capability,
+      trigger,
+    });
+    return { pick, trigger };
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Logs why the provider failed and returns what the caller sees. Neither carries the provider's
@@ -894,18 +993,37 @@ export const generate = api(
     // One flag-store read for the whole call (flag-reads.ts).
     withFlagReads(() =>
       guard(async () => {
-        const x = await prepare(req);
-        const engine = engineFor(x.provider, x.model, x.inferenceGeo, x.region ?? undefined);
+        const first = await prepare(req);
+        let x = first;
+        let engine = engineFor(x.provider, x.model, x.inferenceGeo, x.region ?? undefined);
         let res: Awaited<ReturnType<typeof engine.generate>>;
+        let moved: MeterOptions = {};
         try {
           res = await engine.generate(x);
         } catch (e) {
           const err = logFailure(e, engine, req.capability);
-          await meter(x, req, engine, { inputTokens: 0, outputTokens: 0 }, "error", x.turn);
-          throw err;
+          const fb = await fallbackFor(x, e, req.capability);
+          if (!fb) {
+            await meter(x, req, engine, NO_USAGE, "error", x.turn);
+            throw err;
+          }
+          // AI-D9: the first attempt is metered as an error and its credit hold kept; the same
+          // redacted request runs once more on the other provider.
+          await meterRow(x, req, engine, NO_USAGE, "error", x.turn, null, { keepHold: true });
+          moved = { fallback: { from: x.provider, trigger: fb.trigger } };
+          x = { ...first, ...fb.pick };
+          engine = engineFor(x.provider, x.model, x.inferenceGeo, x.region ?? undefined);
+          try {
+            res = await engine.generate(x);
+          } catch (e2) {
+            // A fallback's own failure is final.
+            const err2 = logFailure(e2, engine, req.capability);
+            await meterRow(x, req, engine, NO_USAGE, "error", x.turn, null, moved);
+            throw err2;
+          }
         }
         void rememberModel(engine.provider, engine.model, "callable", 200);
-        const row = await meterRow(x, req, engine, res.usage, "ok", x.turn);
+        const row = await meterRow(x, req, engine, res.usage, "ok", x.turn, null, moved);
         return {
           id: row.id,
           credits: row.credits,
@@ -1036,20 +1154,48 @@ export const stream = api.streamInOut<StreamRequestFrame, StreamFrame>(
             "ai_turn_id_is_for_ai_generate_only",
             "turnId is for ai.generate only",
           );
-        const x = await withFlagReads(() => guard(() => prepare(req)));
-        const engine = engineFor(x.provider, x.model, x.inferenceGeo, x.region ?? undefined);
-        const out = engine.stream(x);
-        try {
-          for await (const d of out.deltas) await s.send({ t: "delta", text: d });
+        const first = await withFlagReads(() => guard(() => prepare(req)));
+        let x = first;
+        let engine = engineFor(x.provider, x.model, x.inferenceGeo, x.region ?? undefined);
+        let out = engine.stream(x);
+        let sent = 0;
+        const pump = async () => {
+          for await (const d of out.deltas) {
+            sent++;
+            await s.send({ t: "delta", text: d });
+          }
           await out.done; // a refusal surfaces here, after any partial text (chat holds it unseen)
+        };
+        let moved: MeterOptions = {};
+        try {
+          await pump();
         } catch (e) {
           const err = logFailure(e, engine, req.capability);
-          await meter(x, req, engine, { inputTokens: 0, outputTokens: 0 }, "error");
-          await trySend(() => s.send({ t: "error", code: err.code, message: err.message }));
-          break;
+          // AI-D9: only before the first delta; text already sent is never answered again.
+          const fb = sent === 0 ? await fallbackFor(x, e, req.capability) : null;
+          if (!fb) {
+            await meter(x, req, engine, NO_USAGE, "error");
+            await trySend(() => s.send({ t: "error", code: err.code, message: err.message }));
+            break;
+          }
+          await meterRow(x, req, engine, NO_USAGE, "error", undefined, null, { keepHold: true });
+          moved = { fallback: { from: x.provider, trigger: fb.trigger } };
+          x = { ...first, ...fb.pick };
+          engine = engineFor(x.provider, x.model, x.inferenceGeo, x.region ?? undefined);
+          out = engine.stream(x);
+          try {
+            await pump();
+          } catch (e2) {
+            // A fallback's own failure is final.
+            const err2 = logFailure(e2, engine, req.capability);
+            await meterRow(x, req, engine, NO_USAGE, "error", undefined, null, moved);
+            await trySend(() => s.send({ t: "error", code: err2.code, message: err2.message }));
+            break;
+          }
         }
         void rememberModel(engine.provider, engine.model, "callable", 200);
-        const id = await meter(x, req, engine, await out.usage, "ok");
+        const id = (await meterRow(x, req, engine, await out.usage, "ok", undefined, null, moved))
+          .id;
         await s.send({
           t: "done",
           id,

@@ -405,6 +405,8 @@ export const ANTHROPIC_MODEL_ID = "^claude-[a-z0-9]+(?:[.-][a-z0-9]+){0,11}$";
  * contacted, so the flag refuses it at the door too.
  */
 export const BEDROCK_MODEL_ID = "^zai\\.glm-5$";
+/** An academy data region id on a region list (`ai.video.ask.allowedRegions`): "us", "uae" … */
+export const DATA_REGION_KEY = "^[a-z]{2,8}$";
 /** AI capability keys on a switch list (`parseCapabilitySwitches` in @academorix/domain). */
 export const CAPABILITY_KEY = "^[a-z][a-z0-9.-]{0,59}$";
 
@@ -1244,6 +1246,23 @@ export const CAPABILITY_FLAGS = {
    * and its read endpoint answers not_found.
    */
   "ai.video.ask": onInStagingOnly("Academorix AI: ask about a match video", true),
+  /**
+   * The academies' data regions where "Ask about this match" may run (ACA-1399), a comma list of
+   * region ids. Operator-only (global; every change is in the config history and the audit log).
+   * Seeded "us" in every environment, so behaviour does not change: widening it to "uae" is a
+   * cross-border transfer decision for the owner, taken with the video-AI switch-on and the DPIA
+   * sign-off. An academy whose region is not listed, an unknown region, or a value that cannot be
+   * read is always refused (services/insights/assistant/agent/tools/video-ask.ts).
+   */
+  "ai.video.ask.allowedRegions": {
+    label: "Academorix AI: data regions allowed to ask about a match video (comma list)",
+    kind: "capability",
+    type: "string",
+    default: { development: "us", staging: "us", production: "us" },
+    format: { kind: "list", itemPattern: DATA_REGION_KEY, max: 10, example: "us" },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
   /**
    * Player highlight reels (AI scope wave 2): after a coach approves a match analysis, clips of
    * each confirmed, video-consented player (everyone else blurred), joined into a reel a coach

@@ -680,6 +680,11 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     reason: "waits for a real video runner (only the local fake exists)",
     removal: "docs/policies/dpia-video-analysis.md",
   },
+  "ai.video.ask.allowedRegions": {
+    owner: "ai",
+    permanent: true,
+    reason: "configuration value (a cross-border transfer setting), not a rollout",
+  },
   "video.highlights": {
     owner: "coaching",
     expires: "2027-03-31",

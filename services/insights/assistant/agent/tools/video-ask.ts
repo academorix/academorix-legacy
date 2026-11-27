@@ -5,6 +5,7 @@ import { aiAllowedAthletes } from "../../ai-consent";
 import { callerIsMinorAthlete, MINOR_AI_OFF } from "../../minors";
 import type { ReadTool } from "../types";
 import { videoAskFacts, videoAskInput } from "../video-ask-facts";
+import { allowedVideoAskRegions, videoAskRegionAllowed } from "../video-ask-region";
 import { coded } from "../../../../lib/errors";
 
 /*
@@ -16,8 +17,11 @@ import { coded } from "../../../../lib/errors";
  * Offered, and run, only when every gate holds (checked again inside `run`, before anything is
  * read):
  * - `ai.video.ask` is on for the academy;
- * - the academy is a US-region academy (tenancy's data region is "us"; the UAE region `uae`
- *   and an unknown region are refused — docs/policies/dpia-ai-agent-addendum.md §1a);
+ * - the academy's data region (tenancy, from the session) is on the operator-only, audited setting
+ *   `ai.video.ask.allowedRegions` (ACA-1399; seeded "us", so a UAE academy is refused until the
+ *   owner widens it with the video-AI switch-on and the DPIA sign-off —
+ *   docs/policies/dpia-ai-agent-addendum.md §1a). An unknown region, or a setting or region that
+ *   cannot be read, is always refused;
  * - the platform/ai gate is open (`ai.availability`: the kill switch `ai.engine` and the academy's
  *   own AI switch);
  * - the caller is not an athlete under 18 (C10).
@@ -30,22 +34,28 @@ type Caller = AuthData & { tenantID: string; userID: string };
 
 export const VIDEO_ASK_FLAG = "ai.video.ask";
 export const VIDEO_ASK_OFF = "Questions about match videos are not available for this academy";
-/** The only data region whose academies get a Claude step (owner decision 2026-11-12). */
-export const VIDEO_ASK_REGION = "us";
-
 export interface VideoAskDeps {
   /** The academy's data region (tenancy, from the session). Tests pass a stand-in. */
   region?: (a: AuthData) => Promise<string>;
+  /** The allowed regions setting's raw value. Tests pass a stand-in (or a failing read). */
+  allowedRegions?: (a: AuthData) => Promise<string>;
 }
 
 const tenancyRegion = async (a: AuthData) =>
   (await tenancy.academyDataRegion({ authData: a })).region;
 
+/** `ai.video.ask.allowedRegions`: operator-only (global), audited, seeded "us". */
+const settingRegions = async (a: AuthData) =>
+  (await config.capabilityText({ key: "ai.video.ask.allowedRegions" }, { authData: a })).value;
+
 /** The flag and the region rule: whether the tool may be offered at all. */
 export async function videoAskOn(a: AuthData, deps: VideoAskDeps = {}): Promise<boolean> {
   if (!(await config.capabilityFlag({ key: "ai.video.ask" }, { authData: a })).on) return false;
-  const region = await (deps.region ?? tenancyRegion)(a).catch(() => "unknown");
-  return region === VIDEO_ASK_REGION;
+  // A setting that cannot be read is refused (null), never read as the seed.
+  const allowed = await (deps.allowedRegions ?? settingRegions)(a).catch(() => null);
+  if (allowed === null) return false;
+  const region = await (deps.region ?? tenancyRegion)(a).catch(() => null);
+  return videoAskRegionAllowed(region, allowedVideoAskRegions(allowed));
 }
 
 /** Every gate, before anything is read: refused with a reason, never a partial answer. */

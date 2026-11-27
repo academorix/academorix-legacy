@@ -185,3 +185,53 @@ describe("ask about this match (ai.video.ask)", () => {
     expect(await code(ask(caller(A, A.g3), A.fixtureId))).toBe("not_found");
   });
 });
+
+describe("the allowed regions setting (ai.video.ask.allowedRegions, ACA-1399)", () => {
+  const regions = (value: string) => () => Promise.resolve(value);
+
+  it("us is allowed with the seed (the real setting, read as the coach)", async () => {
+    await setTenantFlag(A.tenantId, "ai.video.ask", true);
+    expect(await videoAskOn(caller(A), us)).toBe(true);
+  });
+
+  it("uae is refused with the seed, and allowed when the list holds it", async () => {
+    await setTenantFlag(A.tenantId, "ai.video.ask", true);
+    expect((await tenancy.academyDataRegion({ authData: A.coach })).region).toBe("uae");
+    expect(await videoAskOn(caller(A))).toBe(false);
+    expect(await videoAskOn(caller(A), { allowedRegions: regions("us,uae") })).toBe(true);
+  });
+
+  it("an unknown region is always refused, whatever the list says", async () => {
+    await setTenantFlag(A.tenantId, "ai.video.ask", true);
+    const wide = regions("us,uae,unknown");
+    expect(
+      await videoAskOn(caller(A), {
+        region: () => Promise.resolve("unknown"),
+        allowedRegions: wide,
+      }),
+    ).toBe(false);
+    // A region read that fails is refused too.
+    expect(
+      await videoAskOn(caller(A), {
+        region: () => Promise.reject(new Error("tenancy down")),
+        allowedRegions: wide,
+      }),
+    ).toBe(false);
+  });
+
+  it("a setting that cannot be read is refused, never read as the seed", async () => {
+    await setTenantFlag(A.tenantId, "ai.video.ask", true);
+    expect(
+      await videoAskOn(caller(A), {
+        ...us,
+        allowedRegions: () => Promise.reject(new Error("config down")),
+      }),
+    ).toBe(false);
+    await expect(
+      ask(caller(A), A.fixtureId, {}, {
+        ...us,
+        allowedRegions: () => Promise.reject(new Error("config down")),
+      } as typeof us),
+    ).rejects.toMatchObject({ code: "failed_precondition", message: VIDEO_ASK_OFF });
+  });
+});

@@ -1493,7 +1493,9 @@
    "permission": [],
    "permissionSource": "none",
    "permissionChecks": [],
-   "guards": [],
+   "guards": [
+    "assertMonthlyBudget"
+   ],
    "risk": null,
    "idempotency": "none",
    "audit": [
@@ -1537,7 +1539,10 @@
    "permission": [],
    "permissionSource": "none",
    "permissionChecks": [],
-   "guards": [],
+   "guards": [
+    "assertMonthlyBudget",
+    "assertPublicDailyCap"
+   ],
    "risk": null,
    "idempotency": "none",
    "audit": [],
@@ -2057,7 +2062,9 @@
    "permission": [],
    "permissionSource": "none",
    "permissionChecks": [],
-   "guards": [],
+   "guards": [
+    "assertMonthlyBudget"
+   ],
    "risk": null,
    "idempotency": "none",
    "audit": [
@@ -2101,7 +2108,9 @@
    "permission": [],
    "permissionSource": "none",
    "permissionChecks": [],
-   "guards": [],
+   "guards": [
+    "assertMonthlyBudget"
+   ],
    "risk": null,
    "idempotency": "none",
    "audit": [
@@ -2145,7 +2154,9 @@
    "permission": [],
    "permissionSource": "none",
    "permissionChecks": [],
-   "guards": [],
+   "guards": [
+    "assertMonthlyBudget"
+   ],
    "risk": null,
    "idempotency": "none",
    "audit": [

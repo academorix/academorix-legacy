@@ -3,10 +3,10 @@
  "version": 1,
  "totals": {
   "services": 47,
-  "sourceFiles": 1974,
-  "sourceLines": 410756,
-  "testFiles": 1121,
-  "testLines": 247564,
+  "sourceFiles": 1976,
+  "sourceLines": 411121,
+  "testFiles": 1123,
+  "testLines": 248139,
   "endpoints": 2361
  },
  "casts": {
@@ -201,7 +201,7 @@
  "ceremony": {
   "apiError": 383,
   "can": 417,
-  "coded": 3946,
+  "coded": 3949,
   "defineEndpoint": 0,
   "fromPublicId": 1618,
   "guard": 1999,
@@ -364,8 +364,8 @@
    }
   },
   "ai": {
-   "sourceLines": 8644,
-   "testLines": 7481,
+   "sourceLines": 9007,
+   "testLines": 8028,
    "casts": {
     "asAny": 0,
     "asNever": 1,
@@ -374,7 +374,7 @@
    "ceremony": {
     "apiError": 3,
     "can": 11,
-    "coded": 87,
+    "coded": 90,
     "defineEndpoint": 0,
     "fromPublicId": 10,
     "guard": 31,
@@ -393,7 +393,7 @@
    }
   },
   "assistant": {
-   "sourceLines": 19034,
+   "sourceLines": 19036,
    "testLines": 11919,
    "casts": {
     "asAny": 0,
@@ -1467,7 +1467,7 @@
   },
   "tenancy": {
    "sourceLines": 48260,
-   "testLines": 24334,
+   "testLines": 24362,
    "casts": {
     "asAny": 0,
     "asNever": 155,

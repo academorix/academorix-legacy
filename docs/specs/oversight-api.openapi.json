@@ -5874,6 +5874,128 @@
     }
    }
   },
+  "/oversight/inspector/device/events": {
+   "post": {
+    "operationId": "reportDeviceEvent",
+    "tags": [
+     "inspections"
+    ],
+    "summary": "Records an audit event the caller's device queued while offline (ACA-862): the discard of another official's sealed items.",
+    "description": "an audit event the caller's device queued while offline (ACA-862): `inspection.foreign_unsent.discarded`, the discard of another official's sealed items on a shared device. The allowlisted fields only (`invalid_argument` names any other): never an item, its content, a key or ciphertext. The authority is the session's; an actor other than the caller or an official outside the caller's authority is `not_found`. Idempotent on `clientEventId` (a replay answers `recorded: false` and adds no line). Audited through `@academorix/audit` (`foreign_unsent_discarded`, reference the step-up id)\n\nContract: Records an audit event the caller's device queued while offline (ACA-862): the discard of another official's sealed items. Needs `can.conductInspections`. Idempotent on `clientEventId`: a replay answers the first receipt with `recorded: false` and adds no line. Only `DEVICE_AUDIT_EVENT_FIELDS` are taken (`invalid_argument` names any other field); an actor other than the caller, or an official outside the caller's authority, is `not_found`.\n\nWho: `can.conductInspections`. Levels: B.",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/OversightRequest"
+     },
+     {
+      "$ref": "#/components/parameters/IdempotencyKey"
+     },
+     {
+      "$ref": "#/components/parameters/RequestId"
+     },
+     {
+      "$ref": "#/components/parameters/AcceptLanguage"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "event": {
+          "const": "inspection.foreign_unsent.discarded"
+         },
+         "clientEventId": {
+          "type": "string"
+         },
+         "actorId": {
+          "type": "string"
+         },
+         "stepUpId": {
+          "type": "string"
+         },
+         "count": {
+          "type": "number"
+         },
+         "officialIds": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         "deletionDay": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "event",
+         "clientEventId",
+         "actorId",
+         "stepUpId",
+         "count",
+         "officialIds",
+         "deletionDay"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "The call's result, no envelope.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DeviceEventReceipt"
+        }
+       }
+      },
+      "headers": {
+       "Idempotency-Replayed": {
+        "$ref": "#/components/headers/IdempotencyReplayed"
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/Error400"
+     },
+     "401": {
+      "$ref": "#/components/responses/Error401"
+     },
+     "403": {
+      "$ref": "#/components/responses/Error403"
+     },
+     "404": {
+      "$ref": "#/components/responses/Error404"
+     },
+     "409": {
+      "$ref": "#/components/responses/Error409"
+     },
+     "429": {
+      "$ref": "#/components/responses/Error429"
+     },
+     "5XX": {
+      "$ref": "#/components/responses/Error5XX"
+     }
+    },
+    "security": [
+     {
+      "officialSession": []
+     }
+    ],
+    "x-oversight": {
+     "level": "B",
+     "levels": "B",
+     "who": "`can.conductInspections`",
+     "session": "official",
+     "idempotent": true,
+     "stepUp": null,
+     "service": "oversight"
+    }
+   }
+  },
   "/oversight/inspections/{inspectionId}/checklist": {
    "get": {
     "operationId": "getVisitChecklist",
@@ -51871,6 +51993,29 @@
     ],
     "additionalProperties": false,
     "description": "The options a device needs to make its key (the shape of a WebAuthn creation request)."
+   },
+   "DeviceEventReceipt": {
+    "type": "object",
+    "properties": {
+     "clientEventId": {
+      "type": "string"
+     },
+     "auditId": {
+      "type": "string",
+      "description": "The audit line that records it."
+     },
+     "recorded": {
+      "type": "boolean",
+      "description": "`false` when the event was reported before: the first line stands and nothing is added."
+     }
+    },
+    "required": [
+     "clientEventId",
+     "auditId",
+     "recorded"
+    ],
+    "additionalProperties": false,
+    "description": "The server's receipt of a device audit event."
    },
    "DeviceKind": {
     "type": "string",

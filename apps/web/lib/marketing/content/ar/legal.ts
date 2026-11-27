@@ -7,9 +7,9 @@
  * (`translationFinal: ["ar"]` on the English documents): no notice, indexed. Never edit those
  * strings here; an entry below with the same English text must say the same (the web tests check).
  *
- * The entries below: the cookie policy and the delete-account page, drafts of 2026-09-29 for
- * counsel review; the English version prevails and their Arabic pages show the "Pending legal
- * review" notice (`arabicDoc` keeps them `translationPending`). The seed
+ * The entries below: the cookie policy, the delete-account page and the child safety standards,
+ * approved by the owner on 2026-11-27 (ACA-2326); their Arabic is final (`translationFinal` lists
+ * Arabic): no notice, indexed. The seed
  * (`pnpm --filter @academorix/studio seed`) checks every English string has one. See `./index.ts`
  * for the voice and the rules.
  */
@@ -19,12 +19,6 @@ export const STRINGS: Record<string, string> = {
   ...LEGAL_V1_STRINGS,
   // shared by the cookie policy and the delete-account page
   Contents: "المحتويات",
-  "Pending legal review — English prevails":
-    "بانتظار المراجعة القانونية — النص الإنجليزي هو المعتمد",
-  "This document is a draft prepared for review by our legal counsel. We publish it so academies and families can see how we intend to work. It may change before it takes effect on [effective date — to be set on approval].":
-    "هذه الوثيقة مسودة أُعدّت لمراجعتها من قِبل مستشارنا القانوني. ونحن ننشرها ليتمكّن الأكاديميات والعائلات من الاطلاع على الطريقة التي نعتزم العمل بها. وقد تتغيّر قبل سريانها في [تاريخ السريان — يُحدَّد عند الاعتماد].",
-  "Until then, any signed order form or agreement between your academy and us governs. If a translation differs from the English version, the English version prevails. Last updated: 29 September 2026.":
-    "وإلى ذلك الحين، يسري أي نموذج طلب أو اتفاقية موقّعة بين أكاديميتك وبيننا. وإذا اختلفت أي ترجمة عن النسخة الإنجليزية، تكون النسخة الإنجليزية هي المعتمدة. آخر تحديث: 29 سبتمبر 2026.",
   "The short version": "باختصار",
   "A plain summary to help you read the rest. It is not a substitute for the full text.":
     "ملخّص مبسّط يساعدك على قراءة بقية النص، وهو لا يُغني عن النص الكامل.",
@@ -160,8 +154,6 @@ export const STRINGS: Record<string, string> = {
   "Child safety standards": "معايير سلامة الأطفال",
   "Our standards against child sexual abuse and exploitation (CSAE) in the Academorix apps, console and website: what we prohibit, how to report a concern, what we do about it and who to contact.":
     "معاييرنا لمكافحة الاعتداء الجنسي على الأطفال واستغلالهم (CSAE) في تطبيقات Academorix ولوحة التحكم والموقع الإلكتروني: ما نحظره، وكيف تبلّغ عن مخاوفك، وما الذي نفعله حيالها، ومن تتواصل معه.",
-  "Until then, any signed order form or agreement between your academy and us governs. If a translation differs from the English version, the English version prevails. Last updated: 26 November 2026.":
-    "وإلى ذلك الحين، يسري أي نموذج طلب أو اتفاقية موقّعة بين أكاديميتك وبيننا. وإذا اختلفت أي ترجمة عن النسخة الإنجليزية، تكون النسخة الإنجليزية هي المعتمدة. آخر تحديث: 26 نوفمبر 2026.",
   "We do not tolerate child sexual abuse and exploitation (CSAE) or child sexual abuse material (CSAM) anywhere in Academorix.":
     "لا نتسامح مطلقاً مع الاعتداء الجنسي على الأطفال واستغلالهم (CSAE) ولا مع مواد الاعتداء الجنسي على الأطفال (CSAM) في أي جزء من Academorix.",
   "In the app, press and hold a message and choose “Report to the safeguarding lead”.":

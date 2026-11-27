@@ -9,7 +9,7 @@
  * Voice: Modern Standard Arabic for a Gulf audience, confident and warm, sentence case; not
  * word-for-word. Product names (Academorix, Footbar), numbers (Western digits), prices, currency
  * codes, URLs and slugs stay as they are. Owner decision (2026-09-29): accepted without a native
- * review; only legal documents carry a "Pending legal review — English prevails" notice.
+ * review; a legal document whose translation is not final carries the "Translation pending" notice.
  */
 import type { AnyDoc, NavigationDoc, SiteSettingsDoc } from "../schema";
 

@@ -1,101 +1,105 @@
 /**
- * The Draft badges on /legal come off only with a written legal confirmation (ACA-2326).
+ * The legal documents carry no Draft label and no "pending legal review" line (ACA-2326): the owner
+ * approved them on 27 November 2026 (FIG-88).
  *
- *   1. today the cookie policy, the delete-account page and the child safety standards are
- *      drafts: review notice, noindex, the Draft badge, and the /legal intro names the badge;
- *      terms, privacy and DPA carry none;
- *   2. a confirmed document (`draftLegalDoc(slug, { on, translations })`, what setting its
- *      `LEGAL_CONFIRMED` entry does) opens with the "English prevails" line, is indexed, loses the
- *      badge and is final in the confirmed locales only;
- *   3. once no document is a draft, the intro drops its Draft sentence, in English, Arabic and
- *      Russian.
+ *   1. the cookie policy, the delete-account page and the child safety standards are approved like
+ *      terms, privacy and DPA: they open with the "English prevails" line, are indexed, carry no
+ *      Draft badge on /legal and are final in English and Arabic;
+ *   2. a locale whose translation is not final (Russian, the twelve JSON languages) shows the
+ *      English text with "Translation pending. The English version prevails." — never the review
+ *      notice; a document approved in English only still names a final language;
+ *   3. the /legal intro names no Draft badge and no review, in English, Arabic and Russian;
+ *   4. the review notice's words are gone from the sources and from every dictionary.
  *
  * Run: `pnpm --filter @academorix/web test`.
  */
 import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
+import { dirname, resolve } from "node:path";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 
 import "../../../tools/scripts/ts-resolve.mjs";
 
+const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const C = "../lib/marketing/content";
-const {
-  LEGAL,
-  LEGAL_CONFIRMED,
-  LEGAL_HUB_INTRO,
-  draftLegalDoc,
-  isDraftLegal,
-  legalCardBadge,
-  legalHubIntro,
-} = await import(`${C}/docs/legal.ts`);
+const { LEGAL, LEGAL_CONFIRMED, LEGAL_HUB_INTRO, legalDoc, legalHubIntro } = await import(
+  `${C}/docs/legal.ts`
+);
 const { LEGAL_V1 } = await import(`${C}/docs/legal-v1.generated.ts`);
 const { isLegalDraft } = await import(`${C}/translate.ts`);
 const { noticeKind } = await import("../lib/marketing/translation-notice.ts");
 const { AR } = await import(`${C}/ar/index.ts`);
 const { RU } = await import(`${C}/ru/index.ts`);
 
-const DRAFTS = ["cookies", "delete-account", "child-safety"];
+const WRITTEN_HERE = ["cookies", "delete-account", "child-safety"];
 const doc = (slug) => LEGAL.find((d) => d.slug === slug);
 const firstBlock = (d) => d.sections.find((s) => s._type === "prose").blocks[0];
+/** The words the draft notice used, and the Draft label / review wording of the /legal index. */
+const REVIEW_WORDS =
+  /Pending legal review|a draft prepared for review|to be set on approval|marked Draft|awaiting legal review/;
+/**
+ * The same, for a dictionary key: the site settings' own "Pending legal review" notice title
+ * (Studio's `siteSettings.notices`, outside the legal pages) keeps its translations.
+ */
+const NOTICE_KEYS =
+  /Pending legal review — English prevails|a draft prepared for review|to be set on approval|marked Draft|awaiting legal review/;
 
-test("1: cookie policy, delete-account and child safety stay drafts until confirmed on ACA-2326", () => {
-  for (const slug of DRAFTS) {
-    assert.equal(LEGAL_CONFIRMED[slug], null, `${slug} must stay null until Qossai confirms`);
+test("1: every legal document is approved: no draft notice, indexed, no Draft badge", () => {
+  assert.equal(LEGAL.length, 6);
+  for (const slug of WRITTEN_HERE) {
+    assert.deepEqual(LEGAL_CONFIRMED[slug], { on: "2026-11-27", translations: ["ar"] }, slug);
     const d = doc(slug);
-    assert.equal(isDraftLegal(d), true, slug);
-    assert.deepEqual(legalCardBadge(d), { badge: "Draft" }, slug);
-    assert.equal(d.seo.noIndex, true, slug);
-    assert.equal(firstBlock(d).heading, "Pending legal review — English prevails", slug);
+    assert.equal(d.seo.noIndex, undefined, slug);
+    assert.equal(d.updated, "2026-11-27", slug);
+    assert.deepEqual(d.translationFinal, ["en", "ar"], slug);
+    assert.deepEqual(firstBlock(d), { paragraphs: [LEGAL_V1.terms.prevails] }, slug);
+    assert.doesNotMatch(JSON.stringify(d), REVIEW_WORDS, slug);
   }
-  for (const slug of ["terms", "privacy", "dpa"]) {
-    assert.deepEqual(legalCardBadge(doc(slug)), {}, slug);
+  for (const d of LEGAL) {
+    assert.doesNotMatch(JSON.stringify(d), REVIEW_WORDS, d.slug);
+    assert.ok(d.translationFinal?.length, `${d.slug}: names a final language`);
+    assert.equal(d.seo.noIndex, undefined, d.slug);
   }
-  assert.equal(legalHubIntro(), LEGAL_HUB_INTRO.draft);
-  assert.match(LEGAL_HUB_INTRO.draft, /marked Draft is still awaiting legal review/);
 });
 
-test("2: a confirmed document opens with English prevails, is indexed and loses its badge", () => {
-  for (const slug of DRAFTS) {
-    const d = draftLegalDoc(slug, { on: "2026-12-02", translations: ["ar"] });
-    assert.equal(isDraftLegal(d), false, slug);
-    assert.deepEqual(legalCardBadge(d), {}, slug);
-    assert.equal(d.seo.noIndex, undefined, slug);
-    assert.equal(d.updated, "2026-12-02", slug);
-    assert.deepEqual(firstBlock(d), { paragraphs: [LEGAL_V1.terms.prevails] }, slug);
-    assert.ok(!JSON.stringify(d).includes("Pending legal review"), slug);
-    // Final in Arabic; Russian shows the English text with "Translation pending".
+test("2: Arabic is final; any other locale shows English with the translation-pending notice", () => {
+  for (const slug of WRITTEN_HERE) {
+    const d = doc(slug);
     assert.equal(isLegalDraft(d, "ar"), false, slug);
     assert.equal(isLegalDraft(d, "ru"), true, slug);
     assert.equal(noticeKind(d), "legalTranslation", slug);
-    // English only: no locale is final, the notice still says the English prevails.
-    const enOnly = draftLegalDoc(slug, { on: "2026-12-02", translations: [] });
+    // Approved in English only: no translation is final, the notice is still the translation one.
+    const enOnly = legalDoc(slug, { on: "2026-11-27", translations: [] });
+    assert.deepEqual(enOnly.translationFinal, ["en"], slug);
     assert.equal(isLegalDraft(enOnly, "ar"), true, slug);
     assert.equal(noticeKind(enOnly), "legalTranslation", slug);
-    // The same words as today after the opening: confirmation changes no clause.
-    const today = doc(slug)
-      .sections.find((s) => s._type === "prose")
-      .blocks.slice(1);
-    assert.deepEqual(d.sections.find((s) => s._type === "prose").blocks.slice(1), today, slug);
+    assert.equal(enOnly.seo.noIndex, undefined, slug);
   }
 });
 
-test("3: with no draft left the intro drops its Draft sentence, in en, ar and ru", () => {
-  const all = [
-    ...LEGAL.filter((d) => !DRAFTS.includes(d.slug)),
-    ...DRAFTS.map((slug) => draftLegalDoc(slug, { on: "2026-12-02", translations: [] })),
-  ];
-  assert.equal(legalHubIntro(all), LEGAL_HUB_INTRO.final);
-  assert.ok(!/Draft|pending/i.test(LEGAL_HUB_INTRO.final));
-  // One draft left keeps the draft intro.
-  assert.equal(legalHubIntro([...all, doc("cookies")]), LEGAL_HUB_INTRO.draft);
+test("3: the /legal intro names no Draft badge and no review, in en, ar and ru", () => {
+  assert.equal(legalHubIntro(), LEGAL_HUB_INTRO);
+  assert.doesNotMatch(LEGAL_HUB_INTRO, /Draft|pending|awaiting/i);
   for (const [name, dict] of [
     ["ar", AR],
     ["ru", RU],
   ]) {
-    const strings = dict.strings ?? dict;
-    for (const key of ["draft", "final"]) {
-      assert.ok(strings[LEGAL_HUB_INTRO[key]], `${name} translates the ${key} intro`);
-    }
+    assert.ok(dict.strings[LEGAL_HUB_INTRO], `${name} translates the intro`);
+    assert.ok(!dict.strings[LEGAL_HUB_INTRO].includes("مسوّدة"), name);
+    assert.ok(!dict.strings[LEGAL_HUB_INTRO].includes("Черновик"), name);
   }
-  assert.ok(!AR.strings[LEGAL_HUB_INTRO.final].includes("مسوّدة"));
-  assert.ok(!RU.strings[LEGAL_HUB_INTRO.final].includes("Черновик"));
+});
+
+test("4: the review notice's words are gone from the sources and every dictionary", () => {
+  const src = (f) => readFileSync(resolve(WEB, f), "utf8");
+  assert.doesNotMatch(src("lib/marketing/content/docs/legal.ts"), REVIEW_WORDS);
+  for (const dict of [AR, RU])
+    for (const key of Object.keys(dict.strings)) assert.doesNotMatch(key, NOTICE_KEYS, key);
+  const I18N = resolve(WEB, "public/i18n");
+  for (const f of readdirSync(I18N).filter((n) => n.endsWith(".json"))) {
+    const { strings } = JSON.parse(readFileSync(resolve(I18N, f), "utf8"));
+    for (const key of Object.keys(strings))
+      assert.doesNotMatch(key, NOTICE_KEYS, `${f}: ${key.slice(0, 60)}`);
+  }
 });

@@ -702,6 +702,21 @@ describe("security baseline", () => {
     }).not.toThrow();
   });
 
+  it("alarms go to Better Stack's CloudWatch endpoint once filled, never to an inbox (ACA-8)", () => {
+    // Before the owner fills the endpoint: the alert email (asserted above), no HTTPS subscription.
+    sec.resourceCountIs("AWS::SNS::Subscription", 1);
+    sec.hasResourceProperties("AWS::SecretsManager::Secret", {
+      Name: "academorix/alerts/betterstack-cloudwatch-url",
+      Description: Match.stringLikeRegexp("^OWNER FILLS"),
+    });
+    const on = synth({ "alerts.betterStack": "true" });
+    const tpl = on.t(on.security);
+    const subsOn = resources(tpl, "AWS::SNS::Subscription");
+    expect(subsOn.map(([, r]) => r.Properties.Protocol)).toEqual(["https"]);
+    // A {{resolve:secretsmanager:…}} reference, never the URL itself.
+    expect(JSON.stringify(subsOn[0]![1].Properties.Endpoint)).toContain("resolve:secretsmanager");
+  });
+
   it("AWS Config and the GuardDuty detector can be switched off by flag", () => {
     expect(() => {
       const off = synth({ "security.awsConfig": "false", "security.guardDutyDetector": "false" });

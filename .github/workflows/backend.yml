@@ -759,6 +759,18 @@ jobs:
             sleep 10
           done
           echo "::error::Encore rollout $rollout still running after 40 minutes"; exit 1
+      # Post-deploy smoke (ACA-8, docs/runbooks/incident.md §1): probe the API's Better Stack checks
+      # (infra/platform/config/betterstack.json: /health, /health/deep, sign-in) once, the way the
+      # monitors do, so a rollout that would turn them red fails here before it pages the on-call.
+      # Production always; staging while it is the `staging` Encore environment on its classic hosts
+      # (the staging twins watch those). GET requests only, no credentials.
+      - if: >-
+          steps.guard.outputs.ok == 'true' &&
+          (env.DEPLOY_TARGET == 'prod' || (env.DEPLOY_TARGET == 'staging' && env.ENCORE_ENV == 'staging'))
+        name: Post-deploy smoke
+        env:
+          SMOKE_ENV: ${{ env.DEPLOY_TARGET }}
+        run: node infra/platform/scripts/post-deploy-smoke.mjs "$SMOKE_ENV" --surface api
       # Provider smoke test (row 15.39): the API answers and the sign-in providers listed in the
       # SMOKE_PROVIDERS repo variable (e.g. google,apple) are enabled, i.e. their secrets are set.
       - if: steps.guard.outputs.ok == 'true' && (env.DEPLOY_TARGET == 'staging' || env.DEPLOY_TARGET == 'staging-aws')

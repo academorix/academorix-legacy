@@ -124,6 +124,14 @@ export const secretNames = {
     smtpPassword: "academorix/status/smtp-password",
     slackWebhookUrl: "academorix/status/slack-webhook-url",
   },
+  /**
+   * The SNS endpoint of Better Stack's "Amazon CloudWatch" integration (an HTTPS URL that carries the
+   * integration's token, so it is a secret). The alerts topic subscribes it once the owner filled it
+   * (ACA-8: AWS alarms go to Better Stack, never to a personal inbox).
+   */
+  alerts: {
+    betterStackCloudWatchUrl: "academorix/alerts/betterstack-cloudwatch-url",
+  },
   ciCache: {
     tunnelToken: "academorix/ci-cache/cloudflare-tunnel-token",
     /** TURBO_TOKEN_READ: reads only (the read-only server); pull requests get this one. */
@@ -145,6 +153,7 @@ export const ownerFilledSecrets = (s: StageName) => ({
   statusOptional: [secretNames.status.slackWebhookUrl],
   ciCache: [secretNames.ciCache.tunnelToken],
   registry: [secretNames.dockerHub],
+  alerts: [secretNames.alerts.betterStackCloudWatchUrl],
 });
 
 /**
@@ -283,6 +292,11 @@ export interface PlatformConfig {
     accessAnalyzer: boolean;
   };
   status: { run: boolean; slack: boolean };
+  /**
+   * `betterStack`: the owner filled the Better Stack CloudWatch endpoint, so the alerts topic sends
+   * to Better Stack instead of the alert email (ci-context.sh checks the secret, metadata only).
+   */
+  alerts: { betterStack: boolean };
   ciCache: { run: boolean; cpu: number; memoryMiB: number; useRegistry: boolean };
   /**
    * `rule`: the owner filled the Docker Hub credential, so the pull-through rule and its repository
@@ -408,6 +422,7 @@ export function configFromContext(ctx: Ctx): PlatformConfig {
       accessAnalyzer: bool(ctx, "security.accessAnalyzer", true),
     },
     status: { run: bool(ctx, "status.run", false), slack: bool(ctx, "status.slack", false) },
+    alerts: { betterStack: bool(ctx, "alerts.betterStack", false) },
     ciCache: {
       run: bool(ctx, "ciCache.run", false),
       cpu: lean ? 256 : 512,

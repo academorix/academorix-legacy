@@ -5,6 +5,7 @@ import type { RequirementHistoryEntry } from "@academorix/api";
 
 import {
   academyReasonOk,
+  ASK_KINDS,
   awaitsDecision,
   decisionInput,
   decisionOptions,
@@ -13,6 +14,7 @@ import {
   needsAcademyReason,
   nextRequirement,
   requirementDecisionProblem,
+  USUAL_REQUESTER,
 } from "./requirement-review.ts";
 
 const WHY = "Checked against the trade registry";
@@ -135,5 +137,13 @@ test("history reads oldest first", () => {
       e("0", "2026-11-27T10:00:00.000Z"),
     ]).map((x) => x.id),
     ["1", "0", "2"],
+  );
+});
+
+test("asking: every kind is offered once, each with the requester the server defaults to", () => {
+  assert.equal(new Set(ASK_KINDS).size, 4);
+  assert.deepEqual(
+    ASK_KINDS.map((k) => USUAL_REQUESTER[k]),
+    ["academorix", "stripe", "safety", "telecom_regulator"],
   );
 });

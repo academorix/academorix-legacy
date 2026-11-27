@@ -9,6 +9,7 @@ import {
   type RequirementReviewState,
 } from "@academorix/api";
 import {
+  useAskRequirement,
   useDecideRequirement,
   useDecidedRequirements,
   useOpenRequirementDocument,
@@ -33,17 +34,20 @@ import { useState } from "react";
 import { Link } from "react-router";
 
 import { OpsGrid } from "@/components/ops-grid";
+import { Picker } from "@/components/picker";
 import { useReasonRule } from "@/components/reason-rule";
 import { ToneChip, type ChipIcon, type ChipTone } from "@/components/tone-chip";
 import { useI18n } from "@/lib/i18n";
 import {
   ACADEMY_REASON_MAX,
+  ASK_KINDS,
   awaitsDecision,
   decisionInput,
   decisionOptions,
   historyInOrder,
   needsAcademyReason,
   requirementDecisionProblem,
+  USUAL_REQUESTER,
 } from "@/lib/requirement-review";
 import { Choice, Empty, Facts, LoadError, Loading, ReasonDialog, Trail } from "@/ui";
 
@@ -608,5 +612,88 @@ export function DecidedView({ nameOf }: { nameOf: (tenantId: string) => string }
         </nav>
       ) : null}
     </div>
+  );
+}
+
+/**
+ * "Ask for a document": a reviewer asks one academy for a document kind (for the kind's usual
+ * requester). The server checks the gate, a fresh second factor and the reason; the academy's
+ * owners and admins are told the kind only, never the reason. The new item opens in the panel.
+ */
+export function AskDocument({
+  academies,
+  onAsked,
+}: {
+  academies: readonly { id: string; label: string }[];
+  onAsked: (requirementId: string) => void;
+}) {
+  const { t } = useI18n();
+  const ask = useAskRequirement();
+  const [open, setOpen] = useState(false);
+  const [academyId, setAcademyId] = useState<string | null>(null);
+  const [kind, setKind] = useState<RequirementDocumentKind | null>(null);
+  const close = () => {
+    setOpen(false);
+    setAcademyId(null);
+    setKind(null);
+  };
+  return (
+    <>
+      <Button
+        size="sm"
+        variant="secondary"
+        onPress={() => {
+          ask.reset();
+          setOpen(true);
+        }}
+      >
+        <FileArrowUp aria-hidden className="size-4" />
+        {t("ops.requirements.ask.open")}
+      </Button>
+      <ReasonDialog
+        body={t("ops.requirements.ask.body")}
+        canConfirm={academyId !== null && kind !== null}
+        confirmLabel={t("ops.requirements.ask.confirm")}
+        error={ask.error}
+        isOpen={open}
+        isPending={ask.isPending}
+        title={t("ops.requirements.ask.title")}
+        onClose={close}
+        onConfirm={(reason) => {
+          if (!academyId || !kind) return;
+          ask.mutate(
+            { academyId, kind, reason },
+            {
+              onSuccess: (r) => {
+                close();
+                onAsked(r.id);
+              },
+            },
+          );
+        }}
+      >
+        <Picker
+          isRequired
+          label={t("ops.requirements.ask.academy")}
+          options={academies}
+          value={academyId}
+          onChange={setAcademyId}
+        />
+        <Picker
+          description={
+            kind
+              ? t("ops.requirements.ask.forRequester", {
+                  requester: requesterLabel(t, USUAL_REQUESTER[kind]),
+                })
+              : undefined
+          }
+          isRequired
+          label={t("ops.requirements.ask.kind")}
+          options={ASK_KINDS.map((k) => ({ id: k, label: documentLabel(t, k) }))}
+          value={kind}
+          onChange={(id) => setKind(id ? (id as RequirementDocumentKind) : null)}
+        />
+      </ReasonDialog>
+    </>
   );
 }

@@ -31,7 +31,13 @@ import {
 import { Empty, LoadError, Loading, PageHeader, RefreshAction, StatusNote } from "@/ui";
 
 import { CountryReviewDialog } from "./country-review";
-import { DecidedView, documentLabel, requesterLabel, RequirementPanel } from "./requirement-review";
+import {
+  AskDocument,
+  DecidedView,
+  documentLabel,
+  requesterLabel,
+  RequirementPanel,
+} from "./requirement-review";
 import { CasePanel } from "./verification";
 
 /** The board's views: the queue's states, and the reviewers' decisions ("Decided"). */
@@ -281,9 +287,17 @@ export function RequirementsScreen() {
       )}
       <section aria-labelledby="requirements-queue" className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-heading text-lg font-bold uppercase" id="requirements-queue">
-            {t("ops.requirements.queue")}
-          </h2>
+          <div className="flex flex-wrap items-center gap-3">
+            <h2 className="font-heading text-lg font-bold uppercase" id="requirements-queue">
+              {t("ops.requirements.queue")}
+            </h2>
+            {board.documentsAvailable ? (
+              <AskDocument
+                academies={tenants.data.map((tn) => ({ id: tn.id, label: tn.name }))}
+                onAsked={setRequirement}
+              />
+            ) : null}
+          </div>
           <div
             aria-label={t("ops.requirements.views")}
             className="flex flex-wrap gap-1"

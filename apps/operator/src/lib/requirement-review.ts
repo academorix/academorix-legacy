@@ -1,6 +1,8 @@
 import type {
   RequirementDecisionAction,
+  RequirementDocumentKind,
   RequirementHistoryEntry,
+  RequirementRequester,
   RequirementReviewState,
 } from "@academorix/api";
 
@@ -101,3 +103,19 @@ export function historyInOrder(
     (a, b) => Date.parse(a.decidedAt) - Date.parse(b.decidedAt) || a.id.localeCompare(b.id),
   );
 }
+
+/** The kinds a reviewer can ask an academy for, in the order the picker lists them. */
+export const ASK_KINDS: readonly RequirementDocumentKind[] = [
+  "trade_licence",
+  "proof_of_address",
+  "background_check",
+  "sms_sender_letter",
+];
+
+/** Who usually needs each kind; the server uses the same default when none is sent. */
+export const USUAL_REQUESTER: Readonly<Record<RequirementDocumentKind, RequirementRequester>> = {
+  trade_licence: "academorix",
+  proof_of_address: "stripe",
+  background_check: "safety",
+  sms_sender_letter: "telecom_regulator",
+};

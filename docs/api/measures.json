@@ -4,7 +4,7 @@
  "totals": {
   "services": 47,
   "sourceFiles": 1816,
-  "sourceLines": 364270,
+  "sourceLines": 364271,
   "testFiles": 1009,
   "testLines": 215121,
   "endpoints": 2121
@@ -422,7 +422,7 @@
    }
   },
   "attendance": {
-   "sourceLines": 3869,
+   "sourceLines": 3870,
    "testLines": 3493,
    "casts": {
     "asAny": 0,

@@ -541,8 +541,10 @@ const onFromLaunch = (label: string, tenantOverridable: boolean): FlagDefinition
  *    so a production academy would see invented players, stats and clips for real children;
  *  - the owner has not yet signed the privacy assessment that covers it: the AI agent addendum
  *    (`docs/policies/dpia-ai-agent-addendum.md`, section 3 rows) says no such flag turns on in
- *    production before the section 7 signature.
- * Production follows the owner's signature: flip the default here once it is recorded.
+ *    production before the section 7 signature. Owner decision 2026-11-25 ("enable all ai day 1")
+ *    moved most AI flags of that list to `onFromLaunch`; still here: `stories.auto` (not an AI
+ *    flag) and the ones the CTO held for the owner (`ai.workflows.termReports`, `ai.operator.assist`).
+ * Production follows the owner's decision: flip the default here once it is recorded.
  */
 const onInStagingOnly = (label: string, tenantOverridable: boolean): FlagDefinition<"boolean"> => ({
   label,
@@ -719,9 +721,8 @@ export const CAPABILITY_FLAGS = {
    * Platform-wide kill switch for Academorix AI (docs/AI.md §2.12, AI phase 0): with it off, the
    * engine (`services/platform/ai`) refuses every call before any provider is contacted, for
    * every academy, whatever its own Settings → AI switch says. On by default in development and
-   * staging (which covers `staging-aws` and previews); OFF in production until the owner signs the
-   * AI addendum (docs/policies/dpia-ai-agent-addendum.md section 7, unsigned), then on in
-   * production. The server picks the catalogue environment by Encore environment type and by name
+   * staging (which covers `staging-aws` and previews), and ON in production from day 1 (owner
+   * decision 2026-11-25, "enable all ai day 1", relayed by the CTO). The server picks the catalogue environment by Encore environment type and by name
    * (`flagEnvFor`, `selectEnvName`: `prod`, `prod-aws`, `production` read production). It fails
    * closed: the engine trusts it only when read from the flag store (`flagOnFromStore`), so an
    * unreadable store never switches AI on from this default. A Platform Operator flips it with a
@@ -734,7 +735,7 @@ export const CAPABILITY_FLAGS = {
     label: "Academorix AI (platform)",
     kind: "capability",
     type: "boolean",
-    default: { development: true, staging: true, production: false },
+    default: { development: true, staging: true, production: true },
     tenantOverridable: false,
     userOverridable: false,
   },
@@ -862,7 +863,7 @@ export const CAPABILITY_FLAGS = {
     label: "Academorix AI: assistant agent (tools, questions, answer blocks)",
     kind: "capability",
     type: "boolean",
-    default: { development: false, staging: true, production: false },
+    default: { development: false, staging: true, production: true },
     tenantOverridable: true,
     userOverridable: false,
   },
@@ -882,6 +883,8 @@ export const CAPABILITY_FLAGS = {
   /**
    * The agent's write tools (book a session, cancel a booking): each needs the person's press on
    * a server-built approval card (single-use token, 15 minutes). Off: the agent only reads.
+   * Off in production: HELD by the CTO on 2026-11-25 pending the owner (the coach-note write tool
+   * sends through messaging); the read-only agent is on from day 1.
    */
   "ai.agent.writeTools": {
     label: "Academorix AI: assistant actions with approval",
@@ -902,7 +905,7 @@ export const CAPABILITY_FLAGS = {
     label: "Academorix AI: saved conversations",
     kind: "capability",
     type: "boolean",
-    default: { development: false, staging: true, production: false },
+    default: { development: false, staging: true, production: true },
     tenantOverridable: true,
     userOverridable: false,
   },
@@ -915,7 +918,7 @@ export const CAPABILITY_FLAGS = {
     label: "Academorix AI: answers from the help",
     kind: "capability",
     type: "boolean",
-    default: { development: false, staging: true, production: false },
+    default: { development: false, staging: true, production: true },
     tenantOverridable: true,
     userOverridable: false,
   },
@@ -924,7 +927,8 @@ export const CAPABILITY_FLAGS = {
    * morning brief (04:00 UTC) for staff who opted in. Off: nothing is read and no model is called
    * for the academy; opting in is refused. Off in production until the owner signs
    * the AI agent addendum, which also asks for a security review of identity's member AuthData
-   * (C10, no sign-off recorded); on in staging.
+   * (C10, no sign-off recorded); on in staging. HELD by the CTO on 2026-11-25 (the scheduled jobs
+   * act as a member) while the rest of "enable all ai day 1" went on.
    */
   "ai.workflows.coachBrief": {
     label: "Academorix AI: coach morning brief",
@@ -1028,7 +1032,7 @@ export const CAPABILITY_FLAGS = {
     label: "Academorix AI: web search (no academy records)",
     kind: "capability",
     type: "boolean",
-    default: { development: false, staging: true, production: false },
+    default: { development: false, staging: true, production: true },
     tenantOverridable: true,
     userOverridable: false,
   },
@@ -1060,7 +1064,7 @@ export const CAPABILITY_FLAGS = {
     label: "Academorix AI: Coach Studio proposals from the assistant",
     kind: "capability",
     type: "boolean",
-    default: { development: false, staging: true, production: false },
+    default: { development: false, staging: true, production: true },
     tenantOverridable: true,
     userOverridable: false,
   },
@@ -1068,10 +1072,12 @@ export const CAPABILITY_FLAGS = {
    * --- AI phase 4, Match Day, auto stories and video (docs/plans/ai-full-scope-2026-11-11.md
    * §§4–17). Registered together (slice s1-foundations) so the operator flags screen lists them
    * before the slices that read them land. Owner decision 2026-11-14: on from launch ("onFromLaunch"),
-   * except the ones kept dark (`ai.credits.tokenPriced`, `ai.publicHelp`, `studio.layout.v2`, the
-   * billing packs) and the ones that are on in staging only: the video family (fake runner) and the
-   * flags the AI addendum's section 3 covers (production waits for the owner's signature: see
-   * `onInStagingOnly`);
+   * except the ones kept dark (`ai.publicHelp`: unauthenticated and unmetered; `studio.layout.v2`;
+   * the billing packs: no confirmed prices) and the ones that are on in staging only: the video
+   * family (the runner is the fake, so production would show made-up analysis) and `stories.auto`.
+   * Owner decision 2026-11-25 ("enable all ai day 1"): the AI addendum's section 3 flags and
+   * token-priced credits are on in production from day 1 too, except the ones the CTO held for the
+   * owner the same day (the scheduled workflows, the agent's write tools, operator assist);
    * "global" means an academy can't turn it on for itself. The assistant's
    * availability answer (`GET /assistant/availability` `features`) reads the ones a client needs
    * to show an entry point; the rest are read by the owning service when its slice lands
@@ -1081,8 +1087,25 @@ export const CAPABILITY_FLAGS = {
    * Credits priced from tokens × model price (ADR 0038, docs/plans/ai-credits-proposal.md) instead
    * of one per answer. An operator may turn it on for one academy first (tenant layer; only
    * operators write overrides), then globally.
+   * On in staging and production from day 1 (owner decision 2026-11-25): the per-member cap
+   * (`ai.credits.memberCap`, 150), the 80% / 100% alerts and the 100% pause apply from launch.
    */
-  "ai.credits.tokenPriced": offEverywhere("Academorix AI: credits priced from tokens", true),
+  "ai.credits.tokenPriced": onFromLaunch("Academorix AI: credits priced from tokens", true),
+  /**
+   * The platform's AI spend ceiling a calendar month (UTC), in micro-US$ of provider cost, across
+   * every academy and the platform buckets (services/platform/ai/budget.ts). Reached: every new
+   * question answers resource_exhausted `ai_monthly_budget_reached` until the 1st; a question
+   * already under way finishes. Operators get a log alert at 80% and 100%. 0 = no ceiling.
+   * Production US$200 (200,000,000; CTO 2026-11-25, the owner's Anthropic workspace limit). Global.
+   */
+  "ai.budget.monthlyCapMicros": {
+    label: "Academorix AI: platform spend a month (micro-US$, 0 = no ceiling)",
+    kind: "capability",
+    type: "number",
+    default: { development: 0, staging: 0, production: 200_000_000 },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
   /**
    * Capabilities switched off, a comma list of AI capability keys ("studio,webSearch"). The
    * operator's per-capability kill switch (§11); an academy can narrow it further. Empty = none.
@@ -1118,8 +1141,25 @@ export const CAPABILITY_FLAGS = {
   "ai.workflows.termReports": onInStagingOnly("Academorix AI: term report drafts", true),
   /** Operator assist: ticket triage and academy health from roll-ups (counts only). Global. */
   "ai.operator.assist": onInStagingOnly("Academorix AI: operator assist", false),
-  /** The public website's help chat over public docs only. Global. */
-  "ai.publicHelp": offEverywhere("Academorix AI: public help chat", false),
+  /**
+   * The public website's help chat over public docs only. Global. On from day 1 (owner decision
+   * 2026-11-25), behind the per-visitor limit and `ai.publicHelp.dailyCapCredits`.
+   */
+  "ai.publicHelp": onFromLaunch("Academorix AI: public help chat", false),
+  /**
+   * The public help chat's cost cap: credits (US$0.01 of provider cost each) a UTC day, for every
+   * visitor together (services/platform/ai/budget.ts). Reached: every public question answers
+   * resource_exhausted until 00:00 UTC. 0 = no public question reaches a model. On top of the per
+   * visitor limit (10 an hour) and the bucket's 600 an hour. Global only.
+   */
+  "ai.publicHelp.dailyCapCredits": {
+    label: "Academorix AI: public help chat credits a day, all visitors (0 = none)",
+    kind: "capability",
+    type: "number",
+    default: { development: 200, staging: 200, production: 200 },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
   /**
    * The one switch for the editable price catalogue (website service, `catalogue-resolver.ts`):
    * OFF, billing, Stripe and the public catalogue read the code price book; ON, they read the
@@ -1131,15 +1171,15 @@ export const CAPABILITY_FLAGS = {
    */
   "billing.catalogue.fromRecord": onFromLaunch("Billing: price catalogue from the record", false),
   /** Client UI tools: AI drives the interface through a typed registry (ADR 0037, §6). */
-  "ai.uiTools": onInStagingOnly("Academorix AI: drives the interface (UI tools)", true),
+  "ai.uiTools": onFromLaunch("Academorix AI: drives the interface (UI tools)", true),
   /** AI guides composed from guide anchors (§15; ADR 0037 addendum). */
   "ai.guides": onFromLaunch("Academorix AI: guides from anchors", true),
   /** The Coach Studio redesign (§13): the new header, tool rail, context bar and pitch. */
   "studio.layout.v2": offEverywhere("Coach Studio: new layout", true),
   /** Academorix AI as a Live Board participant with its own draft layer (ADR 0039, §7). */
-  "ai.studio.liveParticipant": onInStagingOnly("Academorix AI: Live Board participant", true),
+  "ai.studio.liveParticipant": onFromLaunch("Academorix AI: Live Board participant", true),
   /** A session plan drafted from goals on the Studio draft layer (§2 coach, §11). */
-  "ai.studio.sessionDraft": onInStagingOnly("Academorix AI: Studio session drafts", true),
+  "ai.studio.sessionDraft": onFromLaunch("Academorix AI: Studio session drafts", true),
   /** Match Day M1 (§16): the match event log, the source of truth for score and stats. */
   "match.eventLog": onFromLaunch("Match Day: event log", true),
   /** Match Day M1: live scoreboard for staff and the team's families. */
@@ -1151,13 +1191,13 @@ export const CAPABILITY_FLAGS = {
   /** Match Day M2: fair minutes per player with reminders (rules first). */
   "match.fairMinutes": onFromLaunch("Match Day: fair minutes", true),
   /** Match Day M2: AI half-time talk points from the events and the Studio plan. */
-  "ai.match.halfTime": onInStagingOnly("Academorix AI: half-time talk points", true),
+  "ai.match.halfTime": onFromLaunch("Academorix AI: half-time talk points", true),
   /** Match Day M2: AI match reports per role after full time (a coach approves). */
-  "ai.match.reports": onInStagingOnly("Academorix AI: match reports", true),
+  "ai.match.reports": onFromLaunch("Academorix AI: match reports", true),
   /** Auto stories (§17): drafts from match moments, checked for photo consent, reviewed. */
   "stories.auto": onInStagingOnly("Stories: automatic drafts", true),
   /** AI captions on auto story drafts, in each family's language. */
-  "ai.stories.captions": onInStagingOnly("Academorix AI: story captions", true),
+  "ai.stories.captions": onFromLaunch("Academorix AI: story captions", true),
   /** Video analysis (phase 5a, ADR 0041): recorded match upload → analysis → coach review. */
   "video.analysis": onInStagingOnly("Video: match analysis", true),
   /**
@@ -1184,9 +1224,16 @@ export const CAPABILITY_FLAGS = {
    */
   /** The Video Analytics allowance: the video service reserves / settles / gives back videos. */
   "ai.video.allowance": onFromLaunch("Video Analytics: monthly allowance in videos", true),
-  /** Sidekick credit packs (500 / 2,000 / 10,000) on sale; needs `ai.credits.tokenPriced` too. */
-  "billing.packs.sidekick": offEverywhere("Billing: Sidekick credit packs on sale", true),
-  /** Video Analytics packs (1 / 5 / 20 videos) on sale. */
+  /**
+   * Sidekick credit packs (500 / 2,000 / 10,000) on sale; needs `ai.credits.tokenPriced` too. On
+   * from day 1 (owner decision 2026-11-25): sold on the platform Stripe account, granted only by the
+   * signed webhook for a paid session (services/platform/tenancy/billing.ts).
+   */
+  "billing.packs.sidekick": onFromLaunch("Billing: Sidekick credit packs on sale", true),
+  /**
+   * Video Analytics packs on sale. Off: video analysis is off in production (the runner is the
+   * fake), so a pack would sell footage hours no academy can use.
+   */
   "billing.packs.video": offEverywhere("Billing: Video Analytics packs on sale", true),
   /**
    * An operator's contracted Sidekick credits a month for one academy (Enterprise and custom

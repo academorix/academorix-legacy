@@ -2704,7 +2704,7 @@
     ],
     "name": "GenerateResult"
    },
-   "source": "services/platform/ai/api.ts:885"
+   "source": "services/platform/ai/api.ts:892"
   },
   {
    "service": "ai",
@@ -3114,7 +3114,7 @@
     ],
     "name": "ModelCheckWire"
    },
-   "source": "services/platform/ai/api.ts:1493"
+   "source": "services/platform/ai/api.ts:1500"
   },
   {
    "service": "ai",
@@ -3359,7 +3359,7 @@
     ],
     "name": "AiProviderCheckWire"
    },
-   "source": "services/platform/ai/api.ts:1445"
+   "source": "services/platform/ai/api.ts:1452"
   },
   {
    "service": "ai",
@@ -3557,7 +3557,7 @@
     ],
     "name": "AiSettingsWire"
    },
-   "source": "services/platform/ai/api.ts:1220"
+   "source": "services/platform/ai/api.ts:1227"
   },
   {
    "service": "ai",
@@ -3804,7 +3804,7 @@
     ],
     "name": "AiSettingsWire"
    },
-   "source": "services/platform/ai/api.ts:1242"
+   "source": "services/platform/ai/api.ts:1249"
   },
   {
    "service": "ai",
@@ -4022,7 +4022,7 @@
    "idempotencyKey": false,
    "fields": [],
    "response": null,
-   "source": "services/platform/ai/api.ts:1017"
+   "source": "services/platform/ai/api.ts:1024"
   },
   {
    "service": "ai",
@@ -4060,7 +4060,7 @@
      "on"
     ]
    },
-   "source": "services/platform/ai/api.ts:949"
+   "source": "services/platform/ai/api.ts:956"
   },
   {
    "service": "ai",
@@ -4145,7 +4145,7 @@
      "message"
     ]
    },
-   "source": "services/platform/ai/api.ts:922"
+   "source": "services/platform/ai/api.ts:929"
   },
   {
    "service": "ai",
@@ -4485,7 +4485,7 @@
     ],
     "name": "PlatformGenerateResult"
    },
-   "source": "services/platform/ai/platform-generate.ts:84"
+   "source": "services/platform/ai/platform-generate.ts:88"
   },
   {
    "service": "ai",
@@ -4536,7 +4536,7 @@
     ],
     "name": "ProviderFeaturesResult"
    },
-   "source": "services/platform/ai/api.ts:979"
+   "source": "services/platform/ai/api.ts:986"
   },
   {
    "service": "ai",
@@ -5034,7 +5034,7 @@
     ],
     "name": "AcademyFeaturesResponse"
    },
-   "source": "services/insights/assistant/permissions.ts:297"
+   "source": "services/insights/assistant/permissions.ts:298"
   },
   {
    "service": "assistant",
@@ -5139,7 +5139,7 @@
     ],
     "name": "AcademyFeaturesResponse"
    },
-   "source": "services/insights/assistant/permissions.ts:323"
+   "source": "services/insights/assistant/permissions.ts:324"
   },
   {
    "service": "assistant",
@@ -5353,7 +5353,7 @@
     ],
     "name": "ConnectorConsentWire"
    },
-   "source": "services/insights/assistant/connectors.ts:117"
+   "source": "services/insights/assistant/connectors.ts:118"
   },
   {
    "service": "assistant",
@@ -5434,7 +5434,7 @@
      "grant"
     ]
    },
-   "source": "services/insights/assistant/connectors.ts:257"
+   "source": "services/insights/assistant/connectors.ts:258"
   },
   {
    "service": "assistant",
@@ -5506,7 +5506,7 @@
      "grants"
     ]
    },
-   "source": "services/insights/assistant/connectors.ts:240"
+   "source": "services/insights/assistant/connectors.ts:241"
   },
   {
    "service": "assistant",
@@ -5620,7 +5620,7 @@
     ],
     "name": "ConnectorGrantCreated"
    },
-   "source": "services/insights/assistant/connectors.ts:147"
+   "source": "services/insights/assistant/connectors.ts:148"
   },
   {
    "service": "assistant",
@@ -7584,7 +7584,7 @@
     ],
     "name": "AiPermissionsWire"
    },
-   "source": "services/insights/assistant/permissions.ts:196"
+   "source": "services/insights/assistant/permissions.ts:197"
   },
   {
    "service": "assistant",
@@ -7773,7 +7773,7 @@
     ],
     "name": "AiPermissionsWire"
    },
-   "source": "services/insights/assistant/permissions.ts:216"
+   "source": "services/insights/assistant/permissions.ts:217"
   },
   {
    "service": "assistant",
@@ -10998,7 +10998,7 @@
      "grants"
     ]
    },
-   "source": "services/insights/assistant/connectors.ts:370"
+   "source": "services/insights/assistant/connectors.ts:371"
   },
   {
    "service": "assistant",
@@ -11040,7 +11040,7 @@
      "grants"
     ]
    },
-   "source": "services/insights/assistant/connectors.ts:338"
+   "source": "services/insights/assistant/connectors.ts:339"
   },
   {
    "service": "assistant",

@@ -738,6 +738,9 @@ export const PLATFORM_ERROR_CODES = [
   "ai_step_call_invalid",
   "ai_step_once_tests_only",
   "ai_turn_budget_exhausted",
+  // platform spend ceiling and the public help chat's daily cap (budget.ts, 2026-11-25)
+  "ai_monthly_budget_reached",
+  "ai_public_help_daily_cap_reached",
   "ai_web_not_on_bedrock",
   "ai_web_off",
   "identity_member_auth_refused",

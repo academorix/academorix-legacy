@@ -72,6 +72,7 @@ import { redactPii } from "./redact";
 import { pickModel, tierOf, type ModelTier } from "./routing";
 import { CREDIT_ROWS, countsAsCredit } from "./usage-fold";
 import { aiConfig, aiRuns, noticeOutdated, saveAiConfig, type AiConfig } from "./settings-read";
+import { addPlatformSpend, assertMonthlyBudget } from "./budget";
 import { paidFrom, rowCredits } from "./credits";
 import {
   academyMemberCap,
@@ -552,6 +553,8 @@ export async function admit(
   );
   let fromTopUp = false;
   if (opts.chargesCredit) {
+    // The platform's monthly spend ceiling (budget.ts): a new question only, never a later step.
+    await assertMonthlyBudget();
     const source = creditSource(await currentPlan(), cfg.monthlyCap, used);
     if (source === "stop" || (source === "top_up" && (await topUpRemaining()) <= 0))
       throw coded.resourceExhausted("ai_cap_reached", AI_CAP_REACHED);
@@ -602,6 +605,8 @@ async function admitPriced(
   let fromTopUp = false;
   let holdId: string | null = null;
   if (opts.chargesCredit) {
+    // The platform's monthly spend ceiling (budget.ts), before any hold is taken.
+    await assertMonthlyBudget();
     const hold = await holdCredit(a, {
       academyCap,
       allowance,
@@ -802,6 +807,8 @@ export async function meterRow(
     });
     await em.flush();
   });
+  // The platform's running spend this month (budget.ts; the 80% / 100% operator alert).
+  await addPlatformSpend(cost.costMicros);
   if (x.tokenPriced) {
     // ADR 0038 §8: the part past the plan allowance comes out of top-ups, oldest-expiring first.
     if (charged.fromTopUp > 0) {

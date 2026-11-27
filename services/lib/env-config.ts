@@ -155,7 +155,9 @@ export interface EnvConfig {
    */
   readonly cloudflareZoneId: string;
   /**
-   * Academy websites (ADR-0021): `<slug>.<sites.apex>` serves an academy's public site, and a
+   * Academy websites (ADR-0021): `<slug>.<sites.apex>` serves an academy's public site (or
+   * `<slug><sites.apex>` on one DNS label when the apex starts with "-", a join apex: staging's
+   * `<slug>-sites-staging.academorix.com`, ACA-2171; `siteSlugHost` in lib/site-hosts.ts), and a
    * website custom domain CNAMEs to `sites.domainTarget`. `apex: ""` = slug hosts off (row 3.14).
    * `purgeOrigin` is the `apps/sites` Worker's own origin (ours, never an academy's domain):
    * marketing posts a publish purge to `<purgeOrigin>/api/revalidate`. "" = no purge call.
@@ -552,14 +554,17 @@ export function cfAccessConfig(key: CfAccessEnvKey): CfAccessConfig {
 }
 
 /**
- * Academy website hosts (ADR-0021 §4). Slug hosts live on domains of their own (owner decision A,
- * 22 Nov, ACA-2095; moved at the 25 Nov launch): `<slug>.academorix.site` in production and
- * `<slug>.academorix.online` in staging, so a public site shares no cookie or wildcard with the
- * signed-in console. The interim hosts of 2026-11-11 under `academorix.com`
- * (`<slug>.sites.academorix.com`, `<slug>.sites-staging.academorix.com`) are the `formerApexes`:
- * they still find the academy and answer a permanent redirect to the new host. Their labels
- * `sites` and `sites-staging` stay reserved workspace slugs, and `apps/sites` still drops Cookie /
- * Authorization at its edge (the former hosts sit inside production's `Domain=academorix.com`).
+ * Academy website hosts (ADR-0021 §4). Production's slug hosts live on a domain of their own
+ * (owner decision A, 22 Nov, ACA-2095; moved at the 25 Nov launch): `<slug>.academorix.site`, so
+ * a public site shares no cookie or wildcard with the signed-in console. Staging's primary host is
+ * `<slug>-sites-staging.academorix.com` (ACA-2171, CTO 27 Nov), a join apex (leading "-": the
+ * slug and the suffix share one DNS label, so the Universal SSL `*.academorix.com` certificate
+ * covers it; lib/site-hosts.ts); its 25 Nov `<slug>.academorix.online` is now a former apex. The
+ * interim hosts of 2026-11-11 under `academorix.com` (`<slug>.sites.academorix.com`,
+ * `<slug>.sites-staging.academorix.com`) are `formerApexes` too: they still find the academy and
+ * answer a permanent redirect to the primary host. The labels `sites` and `sites-staging` and
+ * every `-staging` label stay reserved workspace slugs, and `apps/sites` still drops Cookie /
+ * Authorization at its edge (those hosts sit inside production's `Domain=academorix.com`).
  *
  * Moving again: set `apex` to the new one and add the old one to `formerApexes`; old hosts then
  * redirect permanently and `primaryHost` names the new host.
@@ -576,12 +581,16 @@ const SITES = {
   // `https://<domainTarget>` once the fallback origin exists. "" = a publish shows within 60 s.
   // domainTarget "": website custom domains stay off (tenancy refuses them) until the zone
   // routes an academy's own domain to the sites Worker; today it would reach the console.
-  // 25 Nov launch (owner "migrate everything", CTO): staging sites moved off academorix.com to
-  // `<slug>.academorix.online` (one level, so the free wildcard certificate covers it); old hosts
-  // redirect permanently. The internal hosts there (360, design, brand, hub …) are reserved slugs.
+  // ACA-2171 (CTO 27 Nov): the staging primary host is `<slug>-sites-staging.academorix.com` (one
+  // label under academorix.com, Universal SSL; the staging edge owns `*-sites-staging.academorix.com/*`
+  // and hands it to the staging sites Worker). Nothing redirects to `.online` any more: the 25 Nov
+  // previews `<slug>.academorix.online` and the never-certified two-level
+  // `<slug>.sites-staging.academorix.com` still find their academy and answer a permanent redirect
+  // to the primary host until they retire. Both stay site apexes (ALL_SITE_APEXES), so no host
+  // under them is ever a trusted origin.
   staging: {
-    apex: "academorix.online",
-    formerApexes: ["sites-staging.academorix.com"],
+    apex: "-sites-staging.academorix.com",
+    formerApexes: ["academorix.online", "sites-staging.academorix.com"],
     domainTarget: "",
     purgeOrigin: "",
     localApex: "",

@@ -164,10 +164,38 @@ which the free certificate covers. No Advanced Certificate is bought.
 - **The cookie note above still holds.** `<slug>-sites-staging.academorix.com` is inside
   production's cookie domain exactly like the two-level host was; the Worker wrapper and its build
   gate stay the mitigation.
-- **Still to do (services).** The host → academy lookup (`parseSiteHost`, `envConfig().sites`,
-  `isSiteHost`) reads `<slug>.<apex>` forms only. Until it also reads
-  `<slug>-sites-staging.academorix.com`, such a host reaches the sites Worker and answers its 404
-  page; staging's primary site apex stays `academorix.online` (25 Nov).
+- **Services (done 27 Nov, next amendment).** The host → academy lookup reads the new hosts.
+
+**Amendment, 2026-11-27 — `<slug>-sites-staging.academorix.com` is staging's primary site host
+(ACA-2171, CTO ruling).** Staging's academy sites are served, linked and made canonical on
+**`<slug>-sites-staging.academorix.com`** only. Nothing redirects to `<slug>.academorix.online` any
+more; the `.online` previews retire once staging matches.
+
+- **The join apex.** `envConfig().sites.apex` for staging is `-sites-staging.academorix.com`: an
+  apex that starts with `-` joins the slug into the same DNS label (`siteSlugHost`,
+  `siteHostPrefix` in `services/lib/site-hosts.ts`), so the host stays one level under the zone
+  and Universal SSL covers it. Tenancy's `parseSiteHost` accepts exactly one label in front of it
+  that is a valid workspace slug; `a.b-sites-staging.academorix.com`, reserved and invalid slugs are
+  no site at all (never a custom-domain candidate either).
+- **Former hosts.** `academorix.online` and `sites-staging.academorix.com` are staging's
+  `formerApexes`: `<slug>.academorix.online` and `<slug>.sites-staging.academorix.com` still find
+  their academy and answer a permanent redirect **to** `<slug>-sites-staging.academorix.com` until
+  they retire, never the reverse. Every apex, join or dotted, current or former, stays in
+  `ALL_SITE_APEXES`: any host ending in `-sites-staging.academorix.com` (at any depth) is refused as
+  an Origin and as a sign-in return address by identity (`isSiteHost`), in every environment.
+- **Links.** Every staging site link is minted from that apex: tenancy's `academySiteHosts`
+  (`slugHost`, `primary`, hence canonical, `og:url`, hreflang, the sitemap and JSON-LD), the publish
+  purge, and the console Website editor's preview frame (`VITE_SITES_APEX=-sites-staging.academorix.com`
+  in `tools/scripts/deploy-frontends.sh`, `siteOrigin` in the console's `website-model.ts`).
+- **Hosts elsewhere.** The console Worker never treats a `-staging` label as a workspace (it
+  answers 404, `RESERVED_LABEL_PATTERNS` = the domain's `RESERVED_WORKSPACE_SLUG_PATTERNS`); the
+  WordPress plugin maps `<one label>-sites-staging.academorix.com` to the staging API and never
+  accepts a `-staging` label as a console (approval page) origin.
+- **Never indexed.** Every staging answer carries `X-Robots-Tag: noindex, nofollow` and
+  `robots.txt` is `User-agent: *` / `Disallow: /` (AI crawlers named too) without asking the API;
+  production is unchanged (`apps/sites/scripts/site-seo.test.mjs`).
+- **Production is unchanged:** `<slug>.academorix.site`, `<slug>.sites.academorix.com` redirecting
+  to it. staging-aws (`<slug>.sites.academorix.online`) is untouched until the `.online` hosts retire.
 
 ### 5. Public surface
 

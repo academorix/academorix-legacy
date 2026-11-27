@@ -6,8 +6,61 @@ import {
   isSiteHost,
   isSiteUrl,
   pointsAtSite,
+  siteHostPrefix,
   siteRedirectIn,
+  siteSlugHost,
 } from "./site-hosts";
+
+describe("join apexes: <slug>-sites-staging.academorix.com (ACA-2171, CTO 27 Nov)", () => {
+  const join = "-sites-staging.academorix.com";
+
+  it("mints the slug host on one DNS label; a dotted apex keeps its level", () => {
+    expect(siteSlugHost("falcons", join)).toBe("falcons-sites-staging.academorix.com");
+    expect(siteSlugHost("falcons", "academorix.site")).toBe("falcons.academorix.site");
+    expect(siteSlugHost("falcons", "")).toBeNull();
+  });
+
+  it("reads what stands in front of the apex; nothing for another apex or the bare suffix", () => {
+    expect(siteHostPrefix("Falcons-Sites-Staging.academorix.com:443", join)).toBe("falcons");
+    expect(siteHostPrefix("falcons-sites-staging.academorix.com.", join)).toBe("falcons");
+    // Multi-label forms come back whole: a slug lookup refuses them, a refusal takes them.
+    expect(siteHostPrefix("a.b-sites-staging.academorix.com", join)).toBe("a.b");
+    for (const h of [
+      "falcons.sites-staging.academorix.com",
+      "sites-staging.academorix.com",
+      "-sites-staging.academorix.com",
+      "falcons-sites-staging.academorix.com.evil.example",
+      "falcons-sites-staging.academorix.online",
+      "falcons.academorix.com",
+    ])
+      expect(siteHostPrefix(h, join), h).toBeNull();
+    expect(siteHostPrefix("falcons.sites.academorix.com", "sites.academorix.com")).toBe("falcons");
+    expect(siteHostPrefix("falcons.sites.academorix.com", "")).toBeNull();
+  });
+
+  it("a join apex host is a site host (never a trusted origin), however deep", () => {
+    for (const h of [
+      "falcons-sites-staging.academorix.com",
+      "a.b-sites-staging.academorix.com",
+      "X-SITES-STAGING.academorix.com:443",
+    ])
+      expect(isSiteHost(h, [join]), h).toBe(true);
+    for (const h of [
+      "staging.console.academorix.com",
+      "falcons.academorix.com",
+      "sites-staging.academorix.com.evil.example",
+      "falcons-sites-staging.academorix.com.evil.example",
+    ])
+      expect(isSiteHost(h, [join]), h).toBe(false);
+    expect(isSiteUrl("https://falcons-sites-staging.academorix.com/programs", [join])).toBe(true);
+    expect(pointsAtSite("//falcons-sites-staging.academorix.com/p", [join])).toBe(true);
+  });
+
+  it("a former join apex redirects like a dotted one", () => {
+    expect(isFormerSiteHost("falcons-sites-staging.academorix.com", [join])).toBe(true);
+    expect(isFormerSiteHost("falcons.sites-staging.academorix.com", [join])).toBe(false);
+  });
+});
 
 describe("isFormerSiteHost (ADR-0021 §4: an apex change)", () => {
   const former = ["sites.academorix.com"];

@@ -31,6 +31,43 @@ export const CONSENT_CENTER_KINDS: readonly ConsentCenterKind[] = [
   "skills_challenges",
 ];
 
+/**
+ * Owner decision D3 (21 Nov 2026): a family is asked to consent only to what their academy
+ * actually uses. The feature behind a kind that is optional; a kind not listed here (photo, video,
+ * medical sharing, data sharing) is always shown.
+ */
+export type ConsentFeature =
+  | "marketing"
+  | "videoAnalysis"
+  | "skillsChallenges"
+  | "leaderboardNames"
+  | "ai";
+
+export const CONSENT_KIND_FEATURE: Readonly<Partial<Record<ConsentCenterKind, ConsentFeature>>> = {
+  marketing: "marketing",
+  video_analysis: "videoAnalysis",
+  skills_challenges: "skillsChallenges",
+  leaderboard_name: "leaderboardNames",
+  ai: "ai",
+};
+
+/** The server's answers per feature (module / capability flags, the names setting). */
+export type ConsentFeatureAnswers = Readonly<Partial<Record<ConsentFeature, boolean>>>;
+
+/**
+ * The kinds to show for these answers, in CONSENT_CENTER_KINDS order. Fails closed: a feature
+ * counts as on only for an explicit `true`, so an answer that is missing (config unreadable)
+ * hides its kind. Hiding never clears a stored answer; it only leaves the kind out of the view.
+ */
+export function visibleConsentKinds(
+  on: ConsentFeatureAnswers | null | undefined,
+): ConsentCenterKind[] {
+  return CONSENT_CENTER_KINDS.filter((k) => {
+    const feature = CONSENT_KIND_FEATURE[k];
+    return feature === undefined || on?.[feature] === true;
+  });
+}
+
 export const CONSENT_CENTER_LABELS: Record<
   ConsentCenterKind,
   { label: string; description: string }

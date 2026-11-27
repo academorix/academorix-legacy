@@ -142,6 +142,8 @@ export interface ConsentCenterView {
   athleteId: Id<"athlete">;
   athleteName: string;
   current: Record<ConsentCenterKind, ConsentState>;
+  /** The kinds the academy asks about (D3), decided by the server; hidden kinds keep their answers. */
+  visibleKinds: readonly ConsentCenterKind[];
   history: readonly ConsentEntry[];
 }
 
@@ -357,6 +359,8 @@ export interface ConsentReportRow {
 }
 
 export interface ConsentReport {
+  /** The kinds the academy asks about (D3), decided by the server. */
+  visibleKinds: readonly ConsentCenterKind[];
   rows: readonly ConsentReportRow[];
   totals: Record<ConsentCenterKind, { granted: number; total: number }>;
 }

@@ -13634,6 +13634,12 @@ export namespace safety {
         athleteId: string
         athleteName: string
         current: ConsentSetWire
+        /**
+         * The kinds the academy asks about (D3): only those whose feature is on for it, decided by the
+         * server. A hidden kind keeps its stored answer in `current`; the history lists shown kinds.
+         */
+        visibleKinds: string[]
+
         history: ConsentEntryWire[]
     }
 
@@ -13660,6 +13666,11 @@ export namespace safety {
     }
 
     export interface ConsentReportWire {
+        /**
+         * The kinds the academy asks about (D3); the others keep their stored answers, unshown.
+         */
+        visibleKinds: string[]
+
         rows: ConsentReportRowWire[]
         totals: {
             photo: {

@@ -36,7 +36,8 @@ async function pending(): Promise<{ topic: string; key: string }[]> {
 
 describe("attendance outcomes outbox (E.13 / E.14)", () => {
   it("a failed publish after the commit waits in the outbox; the relay sends it once", async () => {
-    const eventId = await soonSession(w, 31);
+    // Inside the register window (it opens 30 minutes before the start; starts are whole minutes).
+    const eventId = await soonSession(w, 21);
     const athleteId = w.u10.athletes[0]!;
     const sheet = await attendance.attendance({ eventId }, { authData: w.headCoach });
     const recorded = vi.spyOn(attendanceRecorded, "publish").mockRejectedValue(new Error("down"));
@@ -73,7 +74,7 @@ describe("attendance outcomes outbox (E.13 / E.14)", () => {
   });
 
   it("a correction commits its outcome with the mark; the relay endpoint sends it", async () => {
-    const eventId = await soonSession(w, 32);
+    const eventId = await soonSession(w, 22);
     const athleteId = w.u10.athletes[0]!;
     const sheet = await attendance.attendance({ eventId }, { authData: w.headCoach });
     vi.spyOn(attendanceRecorded, "publish").mockResolvedValue("msg");

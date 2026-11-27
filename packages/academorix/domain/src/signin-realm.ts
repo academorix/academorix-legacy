@@ -59,7 +59,7 @@ export const isSignInMethod = (v: unknown): v is SignInMethod =>
 export interface HostMap {
   /** The apex `<slug>.` hosts live under (`academorix.com`); "" = slug hosts are not offered. */
   apex: string;
-  /** Hosts of the platform realm (`app.`, `auth.`, `console.`). */
+  /** Hosts of the platform realm (`console.`, `auth.`, and the retired `app.` that 301s to `console.`). */
   platformHosts: readonly string[];
   /** The Ops host (`ops.`); "" = none. */
   opsHost: string;

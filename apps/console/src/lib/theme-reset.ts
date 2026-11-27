@@ -40,7 +40,7 @@ export function resetAcademyBrand(
 }
 
 /**
- * The sign-in host (`auth.<apex>`) has a localStorage of its own that a sign-out on `app.` or a
+ * The sign-in host (`auth.<apex>`) has a localStorage of its own that a sign-out on `console.` or a
  * workspace host never reaches: nothing academy-specific is ever stored there.
  */
 export function onAuthHost(host: string, apex: string): boolean {

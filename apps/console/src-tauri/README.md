@@ -153,7 +153,7 @@ URL, so a remote page, were one ever loaded, could call no command.
   browser", and nothing to type (`../src/components/auth/desktop-browser-sign-in.tsx`):
   1. The page makes a `state` and a PKCE verifier (memory only) and calls `auth_open_browser` with the
      `state` and the challenge. The shell, not the page, picks the site: this build's console
-     (`auth::console_origin`: production `app.academorix.com`, staging
+     (`auth::console_origin`: production `console.academorix.com`, staging
      `staging.console.academorix.com`, a debug build the dev server; `ACADEMORIX_CONSOLE_ORIGIN` at
      compile time for another domain) at
      `/desktop/authorize?state=…&code_challenge=…&code_challenge_method=S256`.

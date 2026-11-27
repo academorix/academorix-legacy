@@ -9,11 +9,12 @@ import {
   DOMAIN_SELECT,
   endSessionsOnHost,
   GRACE_DAYS,
+  graceDays,
   inspectDomain,
   liveDeps,
   mailRecords,
   targetOf,
-  WATCH_DAYS,
+  watchDays,
   type Certificate,
   type DomainInspection,
   type DomainRow,
@@ -22,6 +23,7 @@ import {
 import { domainNoticeRecipients, mailDomainNotice } from "./domain-notices";
 import { recordSystemAudit } from "./audit-publish";
 import { getOrm } from "./orm";
+import { platformInteger } from "./platform-settings";
 
 /*
  * The daily check of a LIVE custom domain (boards EditorDomain, EditorHubDomain "Status afterwards").
@@ -42,6 +44,9 @@ import { getOrm } from "./orm";
 
 /** Days in a row of unknown looks after which a host is flagged as not routed (F71). */
 export const UNKNOWN_FLAG_DAYS = 3;
+/** The platform setting `tenancy.domains.unknownFlagDays` (Ops; default 3, 1 to 14). */
+const unknownFlagDays = () =>
+  platformInteger("tenancy.domains.unknownFlagDays", UNKNOWN_FLAG_DAYS, { min: 1, max: 14 });
 
 /** What one day's look decided (pure; exported for tests). */
 export type HealthDecision =
@@ -64,6 +69,7 @@ export function decideHealth(
   inspection: DomainInspection,
   cert: Pick<Certificate, "issued">,
   now: Date = new Date(),
+  grace: number = GRACE_DAYS,
 ): HealthDecision {
   const problem: HealthProblem | null =
     inspection.problem ?? (cert.issued === false ? "certificate_failed" : null);
@@ -74,7 +80,7 @@ export function decideHealth(
       kind: "attention_new",
       problem,
       found,
-      graceUntil: new Date(now.getTime() + GRACE_DAYS * 86_400_000),
+      graceUntil: new Date(now.getTime() + grace * 86_400_000),
     };
   if (row.grace_until && new Date(row.grace_until).getTime() <= now.getTime())
     return { kind: "demote", problem, found };
@@ -105,7 +111,7 @@ export async function checkLiveDomain(
     // One SERVFAIL or timeout at 02:00 must not flag every live domain and mail every academy.
     if (!(e instanceof DnsLookupUnknown)) throw e;
     const since = row.health_unknown_since ? new Date(row.health_unknown_since) : now;
-    if (now.getTime() - since.getTime() < UNKNOWN_FLAG_DAYS * 86_400_000) {
+    if (now.getTime() - since.getTime() < (await unknownFlagDays()) * 86_400_000) {
       // Not long enough to say anything: remember when the run began and look again tomorrow.
       await withTenant(orm, tenant, async (em) => {
         await em.execute(
@@ -140,7 +146,7 @@ export async function checkLiveDomain(
   // configured (local runs, tests) an unreadable certificate is the normal state and stays "healthy".
   if (!inspection.problem && cert.issued === null && row.cf_hostname_id && deps.cloudflare)
     return { kind: "unknown" };
-  const d = decideHealth(row, inspection, cert, now);
+  const d = decideHealth(row, inspection, cert, now, await graceDays());
   if (d.kind === "unknown") return d;
   const problem = d.kind === "healthy" ? null : d.problem;
   const found = d.kind === "healthy" ? null : d.found;
@@ -165,7 +171,7 @@ export async function checkLiveDomain(
       await em.execute(
         `UPDATE custom_domain_index SET watch_until = ?::timestamptz + make_interval(days => ?),
            health_due_at = NULL WHERE domain_id = ?`,
-        [now, WATCH_DAYS, uuid],
+        [now, await watchDays(), uuid],
       );
       // The host is going out of service: the sessions signed in on a console host end with it (SI11).
       // This goes out AFTER the demotion is written and INSIDE the same transaction (follow-ups 51

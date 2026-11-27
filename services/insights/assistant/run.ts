@@ -21,6 +21,7 @@ import {
   ASSISTANT_LOCALES,
   ASK_TASK,
   CAPABILITY_FLAG,
+  CAPABILITY_MODULE,
   capabilityDef,
   chatContext,
   isCapability,
@@ -147,6 +148,11 @@ export const assistantRun = api(
       // A flagged capability is refused (as unknown) while its flag is off for the academy.
       const flagKey = CAPABILITY_FLAG[capability];
       if (flagKey && !(await config.capabilityFlag({ key: flagKey })).on)
+        throw coded.invalidArgument("assistant_unknown_capability", "unknown capability");
+      // A capability that exists only while its module is on (wearables facts, ACA-1514): refused
+      // as unknown while the module is off, before any record is read; a failed read is off.
+      const moduleKey = CAPABILITY_MODULE[capability];
+      if (moduleKey && !(await config.moduleFlag({ key: moduleKey }).catch(() => null))?.on)
         throw coded.invalidArgument("assistant_unknown_capability", "unknown capability");
       const def = capability === "assistant.ask" ? null : capabilityDef(capability);
       return idempotent(

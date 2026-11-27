@@ -7,6 +7,7 @@
  */
 export const SERVICE_ERROR_CODES = [
   // assistant
+  "assistant_facilities_view_required",
   "assistant_academorix_ai_could_not_produce_draft",
   "assistant_ask_question_first",
   "assistant_ask_question_under",
@@ -802,6 +803,9 @@ export const SERVICE_ERROR_CODES = [
   "wearables_demo_data_not_allowed_now",
   "wearables_epts_not_allowed_now",
   "wearables_footbar_is_not_configured_for_this_environment",
+  "wearables_ai_consent_missing",
+  "wearables_footbar_consent_missing",
+  "wearables_module_off",
   "wearables_missing_permission",
   "wearables_no_footbar_connection_for_this_athlete",
   "wearables_now_must_be_iso_instant",

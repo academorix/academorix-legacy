@@ -196,7 +196,7 @@
      "name": "wearables",
      "dir": "services/coaching/wearables",
      "sharedService": false,
-     "actions": 19,
+     "actions": 20,
      "permissions": [
       "settings.tenant.view",
       "wearables.connect",

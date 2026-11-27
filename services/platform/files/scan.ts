@@ -17,6 +17,7 @@ import { isDerivable } from "./derive";
 import { careFiles } from "./bucket";
 import { FileRow, type FileEntity } from "./entities";
 import { fileDerive, fileQuarantined, fileUploaded, type FileUploadedV1 } from "./events";
+import { cleanupRows, recordCleanup, tryRemoveObjects } from "./object-cleanup";
 import { getOrm } from "./orm";
 import { deleteObject, objectTags, putObject, type S3Target } from "./s3";
 import { assertFakesAllowed, fakeProviders } from "../../lib/provider-mode";
@@ -305,6 +306,20 @@ const loadFile = async (tenantId: string, fileId: string) =>
   );
 
 /**
+ * Remove a quarantined upload's object (infected or unscannable), each delete retried. A delete
+ * that still fails is recorded in `object_cleanup` (C-12, ACA-1779), so the hourly sweep retries
+ * it and the queue entry can still go; if even the record cannot be written this throws, the
+ * queue entry stays and the next replay tries again.
+ */
+async function removeQuarantined(tenantId: string, objectKey: string): Promise<void> {
+  const left = await tryRemoveObjects([{ bucket: "care-files", objectKey }]);
+  if (left.length)
+    await withGlobal(await getOrm(), (em) =>
+      recordCleanup(em, cleanupRows(tenantId, "quarantine", left)),
+    );
+}
+
+/**
  * The side effects of a recorded verdict, then the dequeue. Idempotent (the audit entry and the
  * notification carry dedupe keys; removing a removed object is a no-op), so it is replayed for a
  * file whose verdict committed but whose side effects failed: the queue row stays until this
@@ -328,10 +343,7 @@ async function settle(
         tenantId,
         fileId: f.id,
       });
-    if (verdict !== "clean")
-      await careFiles
-        .remove(f.objectKey)
-        .catch((e) => warn("files: quarantine remove failed", { fileId: f.id, error: String(e) }));
+    if (verdict !== "clean") await removeQuarantined(tenantId, f.objectKey);
     await recordSystemAudit(tenantId, "Virus scan", {
       action: verdict === "clean" ? "file.scanned" : "file.quarantined",
       scopePath: "",
@@ -622,9 +634,7 @@ export async function refuseStuckScans(
       return true;
     });
     if (!marked) continue;
-    await careFiles
-      .remove(r.object_key)
-      .catch((e) => warn("files: stuck upload remove failed", { fileId, error: String(e) }));
+    await removeQuarantined(tenantId, r.object_key);
     await recordSystemAudit(tenantId, "Virus scan", {
       action: "file.quarantined",
       scopePath: "",

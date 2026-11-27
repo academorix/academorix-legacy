@@ -7,23 +7,27 @@ import { warn } from "encore.dev/log";
 import { recordSystemAudit } from "./audit-publish";
 import { brandAssets, errorClass, isObjectNotFound } from "./bucket";
 import { getOrm } from "./orm";
+import { withStorageRetry } from "./storage-retry";
 import { careFilesOps, type PrefixBucket } from "./video-job-files";
 
 /*
  * Object cleanup (C-12, docs/plans/c12-file-deletion-failures-2026-11-17.md sections 6.1, 6.3, 6.5).
  *
- * The key of an object must outlive its `files` row until the object is confirmed gone. A caller
- * that deletes a row records the object's key here in the SAME transaction (`recordCleanup`), then
- * tries the removal (`removeObjectsStrict`); a failure leaves the `object_cleanup` entry, and the
- * hourly sweep (`sweepObjectCleanup`) retries it with backoff (5 min, 15 min, 1 h, 6 h, then
- * daily), deleting the entry once the object is gone. At the fifth failed attempt, once, it writes
+ * The key of an object must outlive its `files` row until the object is confirmed gone. No storage
+ * call runs inside an open transaction (F34, ACA-1700), so a caller that deletes a row first tries
+ * the removal with no transaction open (`tryRemoveObjects`, each delete retried), then records the
+ * keys that still failed here in the SAME short transaction that drops the row (`recordCleanup`).
+ * The hourly sweep (`sweepObjectCleanup`) retries an entry with backoff (5 min, 15 min, 1 h, 6 h,
+ * then daily), deleting it once the object is gone. At the fifth failed attempt, once, it writes
  * the audit line `file.object_cleanup_stuck` (object key and attempts, never a name) and a `warn`
  * with the count, the operator's signal for a permissions regression.
  *
  * `object_cleanup` is global by design (like `scan_queue` and `export_expiry`): bucket, object
  * key, tenant uuid, a reason word and an error class name only.
  *
- * DARK in step 2: nothing writes the table yet; the callers switch in step 3.
+ * Writers (C-12 step 3, ACA-1779): `removeOwnedFiles` (every purpose but the strict ones, which
+ * throw instead), the video purges (`removePending`, `purgeMatchVideo`, `purgeSkillClip`, a
+ * superseded pending upload) and the quarantine of an infected or unscannable upload.
  */
 
 /** Why an object is to be removed (the migration's `reason` column). */
@@ -97,6 +101,48 @@ export async function recordCleanup(em: EntityManager, rows: CleanupRow[]): Prom
      ON CONFLICT (bucket, object_key) DO NOTHING`,
     rows.flatMap((r) => [r.bucket, r.objectKey, fromPublicId("tenant", r.tenantId), r.reason]),
   );
+}
+
+/** An object to remove: its bucket and key (the tenant and reason are given when it is recorded). */
+export interface CleanupKey {
+  bucket: CleanupBucketName;
+  objectKey: string;
+}
+
+/** Cleanup rows for keys, all for one academy and one reason. */
+export const cleanupRows = (
+  tenantId: string,
+  reason: CleanupReason,
+  keys: readonly CleanupKey[],
+): CleanupRow[] => keys.map((k) => ({ ...k, tenantId, reason }));
+
+/**
+ * Try to remove each key, with no transaction open (F34); each delete is retried
+ * (`storage-retry.ts`) and an object already gone counts as removed. Every key is tried. Returns
+ * the keys that still failed, for the caller to record (`recordCleanup`) in the same transaction
+ * that drops their row, so the hourly sweep retries them instead of the object being lost (C-12).
+ * Never throws; the log carries a count and error class names only.
+ */
+export async function tryRemoveObjects(
+  keys: readonly CleanupKey[],
+  buckets: Record<CleanupBucketName, RemoveOnlyBucket> = BUCKETS,
+): Promise<CleanupKey[]> {
+  const left: CleanupKey[] = [];
+  const errors = new Set<string>();
+  for (const k of keys) {
+    try {
+      await withStorageRetry(() => buckets[k.bucket].remove(k.objectKey));
+    } catch (e) {
+      left.push(k);
+      errors.add(errorClass(e));
+    }
+  }
+  if (left.length)
+    warn("files: object removal failed; recorded for the cleanup sweep", {
+      count: left.length,
+      errors: [...errors],
+    });
+  return left;
 }
 
 interface DueRow {

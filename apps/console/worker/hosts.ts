@@ -9,6 +9,8 @@
 //                    branded and sign-in returns to the academy host (a hint, checked by the SPA)
 //   go.<apex>/app    → the landing's `/app` smart link (App Store / Google Play / download page)
 //   go.<apex>/<code> → the API's short-link resolver (`GET /go/:code`, notifications)
+//   docs. help. hub. … a reserved host this Worker does not serve answers "Nothing here"
+//                    (404, a link to the website), never the sign-in (reservedHost below)
 // workers.dev, localhost and custom domains are left alone (custom domains sign in by PKCE
 // redirect, §4 — custom-host.ts).
 
@@ -190,6 +192,8 @@ export const RESERVED_LABELS: ReadonlySet<string> = new Set([
   "dashboard",
   "demo",
   "dev",
+  "developer",
+  "developers",
   "docs",
   "download",
   "downloads",
@@ -238,6 +242,26 @@ export function reservedHost(url: URL, apex: string = APEX): boolean {
   if (!apex || !host.endsWith(`.${apex}`)) return false;
   const label = host.slice(0, -(apex.length + 1));
   return RESERVED_LABELS.has(label) && !SERVED_LABELS.has(label);
+}
+
+/**
+ * The page a reserved host this Worker does not serve answers (ACA-1603): a plain 404 with no
+ * app, no sign-in and no script, and a way to the website. docs. reaches it only when the Help
+ * Centre's own Custom Domain (which forwards docs. to help.) is missing.
+ */
+export function nothingHerePage(apex: string = APEX): { status: 404; html: string } {
+  const home = `https://${apex}`;
+  return {
+    status: 404,
+    html:
+      '<!doctype html><html lang="en"><head><meta charset="utf-8">' +
+      '<meta name="viewport" content="width=device-width,initial-scale=1">' +
+      '<meta name="robots" content="noindex, nofollow"><title>Nothing here | Academorix</title>' +
+      "<style>body{font:16px/1.5 system-ui,sans-serif;margin:0;padding:4rem 1.5rem;" +
+      "max-width:32rem;margin-inline:auto}a{color:inherit}</style></head><body>" +
+      "<h1>Nothing here</h1><p>There is no page at this address.</p>" +
+      `<p><a href="${home}">Go to ${apex}</a></p></body></html>`,
+  };
 }
 
 /** Where the slug-move lookup lives (tenancy `GET /public/tenancy/slug-moves/:slug`). */

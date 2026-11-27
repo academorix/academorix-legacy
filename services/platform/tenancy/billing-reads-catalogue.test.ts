@@ -7,6 +7,10 @@ import { describe, expect, it } from "vitest";
  * price books, founding offers and trial, so a call that forgets to pass the billing catalogue would
  * silently charge from the code again. This guard reads this service's source and fails on such a call.
  * (The parity of the stored catalogue with the code is `billing-catalogue.test.ts` in the domain package.)
+ *
+ * ACA-2135 (owner swap, 23 Nov): the founding offer's terms are the Ops-global settings, read through
+ * `foundingTerms()`, no longer the catalogue's offers. Its readers take those terms last instead, and
+ * the code's own terms (`FOUNDING_OFFER_DEFAULTS`) are read only as `foundingTerms`' fallback.
  */
 
 /** Reader → the number of arguments a call must pass (the last one is the catalogue's list). */
@@ -19,10 +23,12 @@ const READERS: Readonly<Record<string, number>> = {
   priceBookVersionAt: 2,
   quotableVersionAt: 4,
   foundingOffer: 2,
-  offerGrantRefusal: 4,
+  // (key, held, terms): the settings' terms; omitted, the code's defaults would apply.
+  offerGrantRefusal: 3,
   chargeQuote: 5,
   planPrices: 4,
-  offerWire: 5,
+  // (key, market, grantedAt, now, terms, extra): the settings' terms and the notice / trial end.
+  offerWire: 6,
   newTrial: 2,
 };
 
@@ -77,11 +83,12 @@ describe("tenancy charges from the billing catalogue", () => {
         "FOUNDING_OFFERS",
         "PRICE_BOOK_VERSIONS",
         "TRIAL_DAYS",
-        "isFoundingOfferKey",
+        // ACA-2135: the code's founding terms; `isFoundingOfferKey` now only matches the one stored key.
+        "FOUNDING_OFFER_DEFAULTS",
       ])
         if (new RegExp(`\\b${name}\\b`).test(src)) bad.push(`${f}: ${name}`);
     }
-    // founding-grants.ts keeps FOUNDING_OFFERS only as the default of `offerRefusalMessage`.
-    expect(bad).toEqual(["founding-grants.ts: FOUNDING_OFFERS"]);
+    // founding-terms.ts falls back to the code's terms only when the settings can't be read.
+    expect(bad).toEqual(["founding-terms.ts: FOUNDING_OFFER_DEFAULTS"]);
   });
 });

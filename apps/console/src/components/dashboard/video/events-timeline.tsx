@@ -23,6 +23,7 @@ import { Button, Chip, Input, Label, TextField } from "@heroui/react";
 import { useRef, useState, type MouseEvent } from "react";
 
 import { notify } from "@/components/platform/notify";
+import { Notice } from "@/components/platform/notice";
 import { useT } from "@/lib/i18n";
 import { seekVideo, useVideoTime } from "@/lib/video-seek";
 
@@ -300,10 +301,9 @@ function Timeline({ match: m, view }: { match: VideoMatchView; view: VideoEvents
         </div>
       </div>
       {failed ? (
-        <p aria-live="assertive" className="type-small mt-3 text-danger">
-          <strong>{t("console.video.events.notSaved")}</strong>{" "}
+        <Notice className="mt-3" kind="danger" title={t("console.video.events.notSaved")}>
           {t("console.video.events.notSavedBody")}
-        </p>
+        </Notice>
       ) : null}
       <div className="mt-3 flex justify-end gap-2">
         <Button variant="tertiary" onPress={close}>

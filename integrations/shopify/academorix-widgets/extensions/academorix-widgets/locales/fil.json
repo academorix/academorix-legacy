@@ -1,0 +1,19 @@
+{
+  "fallback": {
+    "timetable": "Tingnan ang iskedyul sa website ng aming akademya",
+    "programmes": "Tingnan ang mga programa sa website ng aming akademya",
+    "trial": "Mag-book ng libreng trial na sesyon sa website ng aming akademya",
+    "branches": "Maghanap ng sangay sa website ng aming akademya",
+    "open_day": "Tingnan ang susunod na open day sa website ng aming akademya",
+    "results": "Tingnan ang mga laro at resulta sa website ng aming akademya",
+    "enquiry": "Magtanong sa aming akademya sa website nito",
+    "register": "Magparehistro sa website ng aming akademya"
+  },
+  "editor": {
+    "missing": "Idagdag ang address ng site ng iyong akademya at ang publikong key sa mga setting ng block na ito para maipakita ang widget.",
+    "bad_site": "Dapat magsimula sa https:// ang address ng site at dapat itong web address.",
+    "bad_key": "Hindi ito publikong key. Nagsisimula sa pk_live_ o pk_test_ ang publikong key.",
+    "only_you": "Ikaw lang ang nakakakita ng tala na ito sa theme editor. Widget ang nakikita ng mga bisita.",
+    "allow": "Sa Academorix, buksan ang Website, Widgets, Keys at payagan ang mga address na ito sa iyong key."
+  }
+}

@@ -1,0 +1,5 @@
+# The theme app extension: app blocks (one per widget) and one app embed (the open-day banner).
+# No server, no app proxy, no storefront data access. `uid` is added by the Shopify CLI the first
+# time the owner runs `app deploy`; it is not a secret.
+name = "Academorix widgets"
+type = "theme"

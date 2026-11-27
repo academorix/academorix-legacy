@@ -55,6 +55,7 @@ import {
 import { markCardPrompt } from "./card-prompt";
 import { medicalAccessed, medicalStatusChanged } from "./events";
 import { getOrm } from "./orm";
+import { readReason } from "./read-reason";
 import {
   statusNotices,
   statusRecipients,
@@ -396,13 +397,14 @@ async function auditRead(
   target: "medical_profile" | "medical_card",
   reason: string | undefined,
 ): Promise<void> {
-  const why =
-    reason?.trim() ||
-    (access.basis === "on_duty"
+  const basis =
+    access.basis === "on_duty"
       ? "On duty for this session"
       : access.basis === "medical_staff"
         ? "Medical staff"
-        : access.reason);
+        : access.reason;
+  // F-11: the client's reason is a capped, marked note after the server's basis, never the reason.
+  const why = readReason(basis, reason);
   await recordAudit(a, a.tenantID, {
     action: "record.viewed",
     scopePath: x.scopePath,

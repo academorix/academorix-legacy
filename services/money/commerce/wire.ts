@@ -461,6 +461,44 @@ export interface ProductWire {
   active: boolean;
 }
 
+/** A Shop collection as staff see it (ACA-774): its products by id, in the order they show. */
+export interface ShopCollectionWire {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  sortOrder: number;
+  published: boolean;
+  version: number;
+  productIds: string[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** One product in the family's Shop: no stock, cost or internal flag. */
+export interface ShopCatalogueProductWire {
+  id: string;
+  kind: string;
+  name: string;
+  description: string | null;
+  /** The catalogue price as entered. */
+  price: Money;
+  /** The same price as the family sees it (VAT included or not), from the offers' pricer. */
+  familyPrice: FamilyPriceWire;
+  variants: string[];
+}
+
+/** `GET /commerce/shop/catalogue`: published collections with their active products, in order. */
+export interface ShopCatalogueWire {
+  collections: {
+    id: string;
+    name: string;
+    slug: string;
+    description: string | null;
+    products: ShopCatalogueProductWire[];
+  }[];
+}
+
 export interface MembershipWire {
   id: string;
   athleteId: string;

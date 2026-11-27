@@ -6,6 +6,7 @@ import {
   AI_CONNECTOR_SCOPES,
   cleanConnectorClientName,
   CONNECTOR_CLIENT_ID,
+  RETENTION_WINDOWS,
   validateConnectorScopes,
   type AiConnectorScope,
 } from "@academorix/domain";
@@ -24,6 +25,7 @@ import { idempotencyStore } from "./cache";
 import { AssistantConnectorGrantRow } from "./entities";
 import { callerIsMinorAthlete } from "./minors";
 import { getOrm } from "./orm";
+import { retentionWindowDays } from "./retention-window";
 import { aiRoleExcluded } from "./role-rule";
 
 /*
@@ -44,7 +46,8 @@ import { aiRoleExcluded } from "./role-rule";
 
 const DAY = 86_400_000;
 /** Expired or revoked grants are kept this long for Connected apps' history, then purged. */
-export const CONNECTOR_GRANT_PURGE_DAYS = 30;
+export const CONNECTOR_GRANT_PURGE_DAYS =
+  RETENTION_WINDOWS["retention.connectors.purgeDays"].default;
 
 type Caller = AuthData & { tenantID: string; userID: string };
 
@@ -339,7 +342,9 @@ export const purgeConnectorGrants = api(
   { expose: false, method: "POST", path: "/internal/assistant/connectors/purge" },
   async (req: { at?: string }): Promise<{ tenants: number; grants: number }> => {
     const now = req.at ? new Date(req.at) : new Date();
-    const cutoff = new Date(now.getTime() - CONNECTOR_GRANT_PURGE_DAYS * DAY);
+    const cutoff = new Date(
+      now.getTime() - (await retentionWindowDays("retention.connectors.purgeDays")) * DAY,
+    );
     const orm = await getOrm();
     const rows = await orm.em
       .fork()

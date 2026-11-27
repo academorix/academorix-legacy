@@ -1281,7 +1281,7 @@ const DATA_RESIDENCY: PageDoc = {
           title: "Error reports",
           body: "What went wrong, with no personal data attached.",
           providers: ["Sentry"],
-          where: "Not stated in our DPA",
+          where: "European Union",
           whereNote: "No personal data",
         },
         {

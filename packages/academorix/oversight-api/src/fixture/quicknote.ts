@@ -4,7 +4,6 @@ import { refuseAPerson } from "./academy-notes";
 import { LOCAL_NOW, LOCAL_TODAY } from "./base";
 import { PERSON_IN_PHOTO } from "./field-data";
 import { attachFiles, claimFile, officialUploader } from "./files";
-import { device } from "./field";
 import { allInspections, type InspectionRecord } from "./inspections-data";
 import { notesOf, type StoredQuickNote } from "./quicknote-data";
 import type { Caller, FixtureRuntime, FixtureState } from "./runtime";
@@ -13,7 +12,7 @@ import type { Caller, FixtureRuntime, FixtureState } from "./runtime";
  * The inspector's quick note, on sample data (design canvas, board CcInspectorPhone): a few words
  * and one photo of a place put on the record of one of the caller's own visits. The demo keeps
  * each note in `FixtureState.quickNotes`; "Reset demo data" clears them. A note typed while the
- * device is offline is kept on it (`pending`) and goes when the device is online again.
+ * device is offline is the app's own outbox until it is sent; the demo only ever sees it once it arrives.
  */
 
 const NOW_TIME = LOCAL_NOW.slice(11, 16);
@@ -59,7 +58,6 @@ export function quickNoteFixture(rt: FixtureRuntime): QuickNoteApi {
       ...(n.photoFileId ? { photoFileId: n.photoFileId } : {}),
       date: n.date,
       savedAt: n.savedAt,
-      pending: Boolean(n.pending),
     };
   };
 
@@ -81,7 +79,6 @@ export function quickNoteFixture(rt: FixtureRuntime): QuickNoteApi {
           notes: notesOf(rt.state, caller.official.key)
             .sort((a, b) => b.seq - a.seq)
             .map((n) => view(caller, n)),
-          device: device(caller, rt),
         };
       }),
 
@@ -128,7 +125,6 @@ export function quickNoteFixture(rt: FixtureRuntime): QuickNoteApi {
           date: LOCAL_TODAY,
           savedAt: NOW_TIME,
           seq: Object.values(rt.state.quickNotes).flat().length + 1,
-          pending: rt.state.fieldOffline[caller.official.id] ? true : undefined,
         };
         mine.push(stored);
         if (photoFileId) attachFiles(rt, `quicknote:${stored.id}`, [photoFileId]);

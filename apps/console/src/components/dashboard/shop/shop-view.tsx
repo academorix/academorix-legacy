@@ -177,6 +177,7 @@ function ProductsTab() {
         getRowId={(r) => r.id}
         initialSort={{ column: "name", direction: "ascending" }}
         resource={products}
+        // Single-row only (ACA-1221): a product only opens; there is nothing to do in bulk.
         rowActions={[
           {
             id: "view",

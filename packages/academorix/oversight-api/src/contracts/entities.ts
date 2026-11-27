@@ -36,6 +36,7 @@ import type {
   StandardValue,
 } from "./academies";
 import type { StandardRenewal, StandardVerifier } from "./standards";
+import type { VisitKind } from "./visit-kinds";
 
 /*
  * ENTITIES domain: what a side drawer shows when an official presses a point on the map, a row,
@@ -193,6 +194,10 @@ export interface InspectionEntity {
   academy: AcademyRef;
   branch: { id: string; name: LocalizedText; areaId: string; at: LngLat };
   inspectionKind: InspectionKind;
+  /** The kind in the nine of `VISIT_KINDS` (`inspectionKind` is the older vocabulary). */
+  visitKind?: VisitKind;
+  /** The version of the kind's checklist pack the visit takes, or took. */
+  packVersion?: number;
   date: IsoDate;
   time: ClockTime;
   inspector: OfficialRef;

@@ -24,6 +24,7 @@ import {
   type Post,
 } from "./entities";
 import { authorReasonHidden, childSafetyReviewed } from "./review";
+import { stickersWire, type StickerJson } from "./stickers";
 import { videoProvider } from "./video/registry";
 
 /*
@@ -97,6 +98,8 @@ export interface PostWire {
   editedAt: string | null;
   /** Stories only. */
   expiresAt: string | null;
+  /** Stories only: coded stickers over the photo or clip; [] for a post. */
+  stickers: StickerJson[];
   seen: boolean;
   /** Stories, the author only: how many members saw it (never who). */
   viewCount: number | null;
@@ -415,6 +418,7 @@ export async function postViews(
       createdAt: p.createdAt.toISOString(),
       editedAt: p.editedAt?.toISOString() ?? null,
       expiresAt: p.expiresAt?.toISOString() ?? null,
+      stickers: p.kind === "story" ? stickersWire(p.stickers) : [],
       seen: storyViews.some((v) => v.userId === c.a.userID),
       viewCount: p.kind === "story" && mine ? storyViews.length : null,
       canComment: p.kind === "post" && why === null,

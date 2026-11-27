@@ -42,3 +42,33 @@ test("both environments are on help.academorix.com hosts, staging never indexabl
   assert.equal(edge.responseHeaders("staging")["X-Robots-Tag"], "noindex, nofollow");
   assert.equal(edge.responseHeaders("production")["X-Robots-Tag"], undefined);
 });
+
+test("docs.academorix.com is a custom domain of the production worker and forwards to help.", () => {
+  assert.match(wrangler, /"pattern": "docs\.academorix\.com", "custom_domain": true/);
+  // Staging keeps its one host: no docs. there, so the staging check is the help site itself.
+  assert.doesNotMatch(wrangler, /"pattern": "staging\.docs\./);
+  assert.match(entry, /docsRedirect\(request\)/);
+});
+
+test("docsRedirect: 301 to the same path and query on help., only for the docs host", () => {
+  const res = edge.docsRedirect(
+    new Request("https://docs.academorix.com/getting-started/owners?x=1"),
+  );
+  assert.equal(res.status, 301);
+  assert.equal(
+    res.headers.get("location"),
+    "https://help.academorix.com/getting-started/owners?x=1",
+  );
+  assert.equal(res.headers.get("cache-control"), "public, max-age=3600");
+  assert.equal(
+    edge.docsRedirect(new Request("https://DOCS.academorix.com")).headers.get("location"),
+    "https://help.academorix.com/",
+  );
+  for (const u of [
+    "https://help.academorix.com/",
+    "https://staging.help.academorix.com/",
+    "https://docs.academorix.com.evil.example/",
+    "https://academorix-docs-dev.academorix.workers.dev/",
+  ])
+    assert.equal(edge.docsRedirect(new Request(u)), null, u);
+});

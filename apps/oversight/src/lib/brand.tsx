@@ -23,7 +23,16 @@ import {
   type ReactNode,
 } from "react";
 
-import { currentMode, rememberMode, savedMode, type Mode } from "./theme";
+import { applyThemeColour } from "./pwa";
+import {
+  currentMode,
+  rememberChoice,
+  resolveChoice,
+  savedChoice,
+  systemPrefersDark,
+  type Mode,
+  type ModeChoice,
+} from "./theme";
 
 /*
  * The authority's brand layer (design canvas, board CcBrandSystem). A brand is data: one colour
@@ -74,8 +83,13 @@ export function paintBrand(
 }
 
 interface BrandContextValue {
+  /** The mode on screen (what a choice of "system" resolves to now). */
   mode: Mode;
+  /** What the person chose on this browser, or `null` while nothing is chosen. */
+  choice: ModeChoice | null;
   setMode: (mode: Mode) => void;
+  /** Light, dark or the device's own setting (it moves with the device). */
+  setChoice: (choice: ModeChoice) => void;
   /** Pages that open in one mode unless the person chose otherwise (public pages open light). */
   preferMode: (mode: Mode) => void;
 }
@@ -91,6 +105,7 @@ export function BrandProvider({
   children: ReactNode;
 }) {
   const [mode, setModeState] = useState<Mode>(currentMode);
+  const [choice, setChoiceState] = useState<ModeChoice | null>(savedChoice);
   const first = useRef(true);
 
   const output = useMemo(
@@ -131,15 +146,33 @@ export function BrandProvider({
     first.current = false;
   }, [output, mode, brand]);
 
-  const setMode = useCallback((next: Mode) => {
-    rememberMode(next);
-    setModeState(next);
+  // The browser's bar (and an installed app's) takes the authority's accent once its brand is published.
+  useEffect(() => {
+    applyThemeColour(document, brand?.published ? brand.colour : null);
+  }, [brand]);
+
+  const setChoice = useCallback((next: ModeChoice) => {
+    rememberChoice(next);
+    setChoiceState(next);
+    setModeState(resolveChoice(next, systemPrefersDark()));
   }, []);
+  const setMode = setChoice;
+  // A choice of "system" moves with the device while the page is open.
+  useEffect(() => {
+    if (choice !== "system") return;
+    const query = window.matchMedia("(prefers-color-scheme: dark)");
+    const follow = () => setModeState(resolveChoice("system", query.matches));
+    query.addEventListener("change", follow);
+    return () => query.removeEventListener("change", follow);
+  }, [choice]);
   const preferMode = useCallback((next: Mode) => {
-    if (savedMode() === null) setModeState(next);
+    if (savedChoice() === null) setModeState(next);
   }, []);
 
-  const value = useMemo(() => ({ mode, setMode, preferMode }), [mode, setMode, preferMode]);
+  const value = useMemo(
+    () => ({ mode, choice, setMode, setChoice, preferMode }),
+    [mode, choice, setMode, setChoice, preferMode],
+  );
   return <BrandContext.Provider value={value}>{children}</BrandContext.Provider>;
 }
 

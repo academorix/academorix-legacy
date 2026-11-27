@@ -14,8 +14,10 @@ import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summa
 import { EntityLink } from "@/components/entity-link";
 import { ExportMenu } from "@/components/export-menu";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
-import { AsOfLine, BandsBar, Panel, QueryState, ToneChip } from "@/components/kit";
+import { AsOfLine, BandsBar, Panel, QueryState } from "@/components/kit";
+import { StatusChip } from "@/components/kit-console/status-chip";
 import { Notice } from "@/components/notice";
+import { Widget } from "@/components/widget";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
@@ -187,7 +189,7 @@ function Organisation({ data, session }: { data: NationalView; session: Oversigh
               </span>
             </span>
           </span>
-          <ToneChip icon={CircleInfo} label={t("oversight.national.parent")} tone="default" />
+          <StatusChip icon={CircleInfo} label={t("oversight.national.parent")} tone="default" />
         </li>
         {data.offices.map((o) => (
           <li key={o.officeId} className="flex flex-wrap items-center justify-between gap-3 py-3">
@@ -197,7 +199,7 @@ function Organisation({ data, session }: { data: NationalView; session: Oversigh
                 {t("oversight.national.officeLine", { count: n(o.academies) })}
               </span>
             </span>
-            <ToneChip icon={CircleInfo} label={t("oversight.national.unitTag")} tone="default" />
+            <StatusChip icon={CircleInfo} label={t("oversight.national.unitTag")} tone="default" />
           </li>
         ))}
         {data.organisation.federations.map((f) => (
@@ -213,7 +215,7 @@ function Organisation({ data, session }: { data: NationalView; session: Oversigh
                 })}
               </span>
             </span>
-            <ToneChip
+            <StatusChip
               icon={CircleInfo}
               label={t("oversight.national.federationTag")}
               tone="default"
@@ -238,7 +240,7 @@ function Differences({ data }: { data: NationalView }) {
               key={`${d.kind}-${d.officeId}`}
               className="flex items-start gap-3 py-3 first:pt-0 last:pb-0"
             >
-              <ToneChip
+              <StatusChip
                 icon={d.level === "warning" ? TriangleExclamation : CircleInfo}
                 label={t(`oversight.level.${d.level}`)}
                 tone={d.level === "warning" ? "warning" : "default"}
@@ -298,12 +300,7 @@ export function NationalScreen({ session }: { session: OversightSession }) {
       <PageHeader
         actions={
           <div className="flex flex-wrap items-center gap-3">
-            <ExportMenu
-              build={exportNational}
-              fileName="national-offices"
-              session={session}
-              surface="national"
-            />
+            <ExportMenu build={exportNational} session={session} surface="national" />
             {session.can.sections.includes("overview") ? (
               <Button size="sm" variant="secondary" onPress={() => void navigate("/overview")}>
                 {t("oversight.national.compare")}
@@ -331,10 +328,16 @@ export function NationalScreen({ session }: { session: OversightSession }) {
         {(data) => (
           <div className="space-y-4">
             <Notice kind="info" role="note" title={t("oversight.national.notice")} />
-            <Offices data={data} session={session} />
+            <Widget>
+              <Offices data={data} session={session} />
+            </Widget>
             <div className="grid gap-4 xl:grid-cols-2">
-              <Organisation data={data} session={session} />
-              <Differences data={data} />
+              <Widget>
+                <Organisation data={data} session={session} />
+              </Widget>
+              <Widget>
+                <Differences data={data} />
+              </Widget>
             </div>
           </div>
         )}

@@ -230,7 +230,7 @@ export const SETTINGS_ITEMS: readonly SettingsItem[] = [
     label: "Modules", // i18n-ignore: English fallback, catalog key by id
     level: "tenant",
     icon: Cubes3,
-    description:
+    description: // i18n-ignore: English fallback, catalog key by id
       "Each module: on or off, its settings, its command centre actions and its Assistant tools.", // i18n-ignore: English fallback, catalog key by id
     keywords: ["module", "features", "switch", "launcher", "shortcuts", "assistant", "tools"],
   },

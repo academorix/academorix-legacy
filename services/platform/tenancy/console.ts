@@ -829,6 +829,8 @@ export const updateSeasonStatus = api(
           key: req.idempotencyKey,
         },
         async () => {
+          // idem-sweep: checked. Authorised above (academy-wide); the not-found is the row's own
+          // existence in this academy.
           const x = await read(a, (_em, academy) => academy);
           const s = x.seasons.find((z) => z.id === req.seasonId);
           if (!s) throw coded.notFound("tenancy_season_not_found", "season not found");
@@ -1451,6 +1453,8 @@ export const moveBranchToRegion = api(
           key: req.idempotencyKey,
         },
         async () => {
+          // idem-sweep: checked. Authorised above (academy-wide); the not-found is the row's own
+          // existence in this academy.
           const moved = await withTenant(await getOrm(), a, async (em) => {
             const nodes = await em.find(ScopeRow, {});
             const b = nodes.find((n) => n.id === req.branchId && n.type === "branch");
@@ -1548,6 +1552,8 @@ export const updateRegion = api(
           key: req.idempotencyKey,
         },
         async () => {
+          // idem-sweep: checked. Authorised above (academy-wide); the not-found is the row's own
+          // existence in this academy.
           const out = await withTenant(await getOrm(), a, async (em) => {
             const r = await em.findOne(ScopeRow, { id: req.regionId as never, type: "region" });
             if (!r || r.status === "archived")
@@ -1625,6 +1631,8 @@ export const archiveRegion = api(
           key: req.idempotencyKey,
         },
         async () => {
+          // idem-sweep: checked. Authorised above (academy-wide); the not-found is the row's own
+          // existence in this academy.
           const node = await withTenant(await getOrm(), a, async (em) => {
             const r = await em.findOne(ScopeRow, { id: req.regionId as never, type: "region" });
             if (!r) throw coded.notFound("tenancy_region_not_found", "region not found");
@@ -1704,6 +1712,8 @@ export const saveBillingRegion = api(
           key: req.idempotencyKey,
         },
         async () => {
+          // idem-sweep: checked. Authorised above (academy-wide); the not-found is the row's own
+          // existence in this academy.
           const saved = await withTenant(await getOrm(), a, async (em) => {
             const x = await loadAcademy(em, a.tenantID);
             const before = req.id ? x.regions.find((r) => r.id === req.id) : undefined;
@@ -2056,6 +2066,8 @@ export const applyOnboardingStructure = api(
           key: req.idempotencyKey,
         },
         async () => {
+          // idem-sweep: checked. Authorised above (academy-wide); the not-found is the row's own
+          // existence in this academy.
           const key = req.idempotencyKey;
           if (req.branches.length === 0)
             throw coded.invalidArgument("tenancy_branch_is_needed", "a branch is needed");
@@ -2426,6 +2438,8 @@ export const saveBranchNotes = api(
           key: req.idempotencyKey,
         },
         async () => {
+          // idem-sweep: checked. Authorised above (academy-wide); the not-found is the row's own
+          // existence in this academy.
           const out = await withTenant(await getOrm(), a, async (em) => {
             const x = await loadAcademy(em, a.tenantID);
             const branch = x.branches.find((b) => b.scopeId === req.branchId);
@@ -2490,6 +2504,8 @@ export const updateStaff = api(
           key: req.idempotencyKey,
         },
         async () => {
+          // idem-sweep: checked. Authorised above (academy-wide); the not-found is the row's own
+          // existence in this academy.
           const x = await read(a, (_em, academy) => academy);
           const s = x.staff.find((z) => z.staffId === req.staffId && z.status === "active");
           if (!s) throw coded.notFound("tenancy_staff_member_not_found", "staff member not found");

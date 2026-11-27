@@ -47,7 +47,7 @@ describe("spec 056 §9: status, eligibility, attention and toasts meet WCAG AA i
       });
     }
 
-    for (const kind of ["tip", "info", "success", "warning", "danger"] as const) {
+    for (const kind of ["tip", "info", "success", "warning", "danger", "ai", "loading"] as const) {
       it(`${mode}: notice / ${kind}`, () => {
         const p = noticePair(kind);
         expect(ratio(p.fg, p.bg)).toBeGreaterThanOrEqual(p.min);

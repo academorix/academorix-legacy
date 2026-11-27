@@ -23,7 +23,19 @@ describe("structure wiring", () => {
   it("exports API endpoints", async () => {
     const api = await import("./api");
 
+    const { declaration } = await import("./service.declaration");
+
     expect(api.adminStructure).toBeDefined();
-    expect(Object.keys(api)).toEqual(["adminStructure"]);
+    // `./api` is generated from the declaration and exports only its endpoints. The order is not
+    // asserted: the test runner lists a module's exports in the order they are defined (the
+    // declaration's), a native module namespace lists them alphabetically.
+    expect(Object.keys(api).sort()).toEqual([
+      "adminStructure",
+      "archiveCustomAttribute",
+      "createCustomAttribute",
+      "listCustomAttributes",
+      "updateCustomAttribute",
+    ]);
+    expect(Object.keys(api).sort()).toEqual(declaration.endpoints.map((e) => e.name).sort());
   });
 });

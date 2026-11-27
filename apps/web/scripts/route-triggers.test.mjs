@@ -1,18 +1,16 @@
 /*
- * Behaviour pins for the shell hooks that listed the route as an effect dependency only to start
- * again on a route change (oxlint react/exhaustive-effect-dependencies): the header's headroom
- * (`useHeadroom`, components/land/shell/header.tsx) and the lime-action watch (`useOtherVolt`,
- * components/land/shell/volt.ts). They now keep one effect and restart it through
- * `useAfterChange` (components/land/util/use-after-change.ts). The old hooks are copied here
- * word for word; each case runs old and new on the same fake page and the same events and compares
- * what the visitor and the page can see. The new hooks' text is cut out of the source and run on
- * scripts/lib/hook-harness.mjs.
+ * Behaviour pins for the shell's scroll triggers.
  *
- * The headroom has two rules of its own since (owner, 25 Nov, ACA-2380 and ACA-2352), pinned below
- * the old-versus-new cases (which run on a page with no pinned bar and no sub-nav scroll, where the
- * two hooks still behave the same): the page's own scroll to a section (`<html data-nav-scroll>`,
- * shell/section-scroll.ts) never moves the header, and while a page bar is pinned
- * (`<html data-pbar-stuck>`) an upward scroll brings the header back only in the top zone.
+ * - The top stack's headroom (`decideHead`, components/land/shell/top-stack-state.ts; ui.md "The
+ *   landing's top stack", ACA-2449): one controller for the banner, header and sub-nav. It replaced
+ *   the header's own headroom and the pinned-bar rule that kept the header away while a sub-nav was
+ *   pinned (the owner's round 2 recording: the header vanished near the top, and a fast scroll up
+ *   showed no header at all). The decision is a pure function, cut out of its source and run here.
+ * - The lime-action watch (`useOtherVolt`, components/land/shell/volt.ts), which listed the route as
+ *   an effect dependency only to start again on a route change (oxlint
+ *   react/exhaustive-effect-dependencies); it now keeps one effect and restarts through
+ *   `useAfterChange` (components/land/util/use-after-change.ts). The old hook is copied here word
+ *   for word; each case runs old and new on the same fake page and compares what the page can see.
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -25,61 +23,7 @@ const useAfterChange = loadFunction("components/land/util/use-after-change.ts", 
   useEffect: react.useEffect,
 });
 
-/* The headroom's new inputs come from the real shell/section-scroll.ts, so the hook runs against them. */
-const NAV_SCROLL_END = readFileSync(
-  new URL("../components/land/shell/section-scroll.ts", import.meta.url),
-  "utf8",
-).match(/export const NAV_SCROLL_END = "([^"]+)"/)?.[1];
-assert.ok(NAV_SCROLL_END, "NAV_SCROLL_END not found in section-scroll.ts");
-const navScrolling = loadFunction("components/land/shell/section-scroll.ts", "navScrolling");
-
 /* ---------- the code that was there ---------- */
-const HIDE_AFTER = 80;
-function oldHeadroom(headRef, pathname) {
-  react.useEffect(() => {
-    const html = document.documentElement;
-    let last = window.scrollY;
-    let frame = 0;
-    const set = (v) => {
-      if (html.dataset.head !== v) html.dataset.head = v;
-    };
-    const held = () => {
-      const head = headRef.current;
-      if (!head) return false;
-      return (
-        head.matches(":focus-within") ||
-        head.querySelector('[data-top][aria-expanded="true"], dialog[open]') !== null
-      );
-    };
-    const read = () => {
-      frame = 0;
-      const y = window.scrollY;
-      const max = document.documentElement.scrollHeight - window.innerHeight;
-      if (y < 0 || y > max + 1) return;
-      const dy = y - last;
-      last = y;
-      if (y <= HIDE_AFTER) set("show");
-      else if (dy < 0) set("show");
-      else if (dy > 0 && !held()) set("hide");
-    };
-    const onScroll = () => {
-      if (!frame) frame = requestAnimationFrame(read);
-    };
-    last = window.scrollY;
-    set("show");
-    const onFocus = () => set("show");
-    const head = headRef.current;
-    window.addEventListener("scroll", onScroll, { passive: true });
-    head?.addEventListener("focusin", onFocus);
-    return () => {
-      if (frame) cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", onScroll);
-      head?.removeEventListener("focusin", onFocus);
-      delete html.dataset.head;
-    };
-  }, [headRef, pathname]);
-}
-
 const WATCHED = "[data-volt]";
 function oldVolt(pathname, topInset = 72) {
   const [others, setOthers] = react.useState(true);
@@ -111,232 +55,58 @@ function oldVolt(pathname, topInset = 72) {
   return others;
 }
 
-/* ---------- headroom ---------- */
-let trace;
-let page;
-function fakeHeadroomPage() {
-  trace = [];
-  const state = {
-    scrollY: 0,
-    scrollHeight: 5000,
-    frames: [],
-    nextFrame: 1,
-    listeners: [],
-    html: new Set(),
-  };
-  const attrs = {};
-  const dataset = new Proxy(attrs, {
-    set(t, k, v) {
-      trace.push(`set ${k}=${v}`);
-      t[k] = v;
-      return true;
-    },
-    deleteProperty(t, k) {
-      trace.push(`delete ${k}`);
-      delete t[k];
-      return true;
-    },
+/* ---------- the top stack's headroom ---------- */
+describe("the top stack's headroom (decideHead)", () => {
+  const src = readFileSync(
+    new URL("../components/land/shell/top-stack-state.ts", import.meta.url),
+    "utf8",
+  );
+  const HYSTERESIS = Number(src.match(/export const HYSTERESIS = (\d+);/)?.[1]);
+  assert.ok(HYSTERESIS > 0, "HYSTERESIS not found in top-stack-state.ts");
+  const decideHead = loadFunction("components/land/shell/top-stack-state.ts", "decideHead", {
+    HYSTERESIS,
   });
-  globalThis.window = {
-    get scrollY() {
-      return state.scrollY;
-    },
-    innerHeight: 800,
-    addEventListener: (type, fn) => state.listeners.push([type, fn]),
-    removeEventListener: (type, fn) => {
-      state.listeners = state.listeners.filter(([t, f]) => !(t === type && f === fn));
-    },
-  };
-  globalThis.document = {
-    documentElement: {
-      dataset,
-      scrollHeight: state.scrollHeight,
-      hasAttribute: (n) => state.html.has(n),
-    },
-  };
-  globalThis.requestAnimationFrame = (fn) => {
-    const id = state.nextFrame++;
-    state.frames.push([id, fn]);
-    return id;
-  };
-  globalThis.cancelAnimationFrame = (id) => {
-    trace.push(`cancel frame`);
-    state.frames = state.frames.filter(([i]) => i !== id);
-  };
-  const head = {
-    focusIn: [],
-    matches: () => false,
-    querySelector: () => null,
-    addEventListener: (t, fn) => head.focusIn.push(fn),
-    removeEventListener: (t, fn) => (head.focusIn = head.focusIn.filter((f) => f !== fn)),
-  };
-  state.head = head;
-  state.attrs = attrs;
-  state.scrollTo = (y) => {
-    state.scrollY = y;
-    for (const [, fn] of state.listeners.filter(([type]) => type === "scroll")) fn();
-  };
-  state.frame = () => {
-    const [f] = state.frames.splice(0, 1);
-    f?.[1]();
-  };
-  return state;
-}
+  const HERO = 600; // the hero has gone under the stack past here
 
-/** One run: a script of steps on a fresh page; what it saw. */
-function runHeadroom(hook, steps) {
-  page = fakeHeadroomPage();
-  const ref = { current: page.head };
-  let path = "/a";
-  const root = mount(() => hook(ref, path));
-  const seen = [];
-  const env = {
-    scrollTo: (y) => page.scrollTo(y),
-    frame: () => page.frame(),
-    route: (p) => {
-      path = p;
-      root.rerender();
-    },
-    focusIn: () => page.head.focusIn.forEach((f) => f()),
-    unmount: () => root.unmount(),
-    // a page bar pins or lets go (product-bar-client.tsx, the add-on navigation)
-    pin: (on) => (on ? page.html.add("data-pbar-stuck") : page.html.delete("data-pbar-stuck")),
-    // a sub-nav press starts the page's own scroll, and it ends (section-scroll.ts)
-    navStart: () => page.html.add("data-nav-scroll"),
-    navEnd: () => {
-      page.html.delete("data-nav-scroll");
-      for (const [, fn] of page.listeners.filter(([type]) => type === NAV_SCROLL_END)) fn();
-    },
-  };
-  for (const step of steps) {
-    step(env);
-    seen.push(page.attrs.head ?? null);
-  }
-  return {
-    seen,
-    trace: [...trace],
-    // the scroll listeners (the old hook's only ones) and the sub-nav end listener (the new hook's)
-    listeners: page.listeners.filter(([type]) => type === "scroll").length,
-    navEnd: page.listeners.filter(([type]) => type === NAV_SCROLL_END).length,
-    focus: page.head.focusIn.length,
-  };
-}
-
-describe("useHeadroom", () => {
-  const useHeadroom = loadFunction("components/land/shell/header.tsx", "useHeadroom", {
-    useRef: react.useRef,
-    useEffect: react.useEffect,
-    useAfterChange,
-    HIDE_AFTER,
-    NAV_SCROLL_END,
-    navScrolling,
-  });
-
-  const same = (name, steps) =>
-    it(name, () => {
-      const was = runHeadroom(oldHeadroom, steps);
-      const now = runHeadroom(useHeadroom, steps);
-      assert.deepEqual(now.seen, was.seen, "what <html data-head> reads after each step");
-      assert.deepEqual(now.trace, was.trace, "every write to and delete of data-head");
-      assert.equal(now.listeners, was.listeners);
-      assert.equal(now.focus, was.focus);
+  /** Scroll through `ys` from the top; what <html data-head> reads after each step. */
+  const run = (ys, { held = () => false, hideAfter = HERO } = {}) => {
+    let state = { head: "show", last: 0, run: 0 };
+    return ys.map((y, i) => {
+      state = decideHead(state, y, hideAfter, held(i));
+      return state.head;
     });
-
-  const down = (y) => (e) => {
-    e.scrollTo(y);
-    e.frame();
   };
 
-  same("shows at the top, hides on the way down, shows on the way up", [
-    (e) => e.scrollTo(0),
-    down(300),
-    down(500),
-    down(200),
-  ]);
-  same("a route change brings the header back and starts reading from the new place", [
-    down(400),
-    (e) => e.route("/b"),
-    down(300),
-    down(600),
-    (e) => e.route("/c"),
-    down(900),
-  ]);
-  same("a frame waiting at the route change is dropped", [
-    (e) => e.scrollTo(300),
-    (e) => e.route("/b"),
-    (e) => e.frame(),
-    down(700),
-  ]);
-  same("focus into the header shows it, before and after a route change", [
-    down(400),
-    (e) => e.focusIn(),
-    down(800),
-    (e) => e.route("/b"),
-    down(900),
-    (e) => e.focusIn(),
-  ]);
-  same("a rerender on the same route changes nothing", [
-    down(400),
-    (e) => e.route("/a"),
-    down(700),
-  ]);
-  same("unmounting removes the attribute and the listeners", [
-    down(400),
-    (e) => e.route("/b"),
-    (e) => e.unmount(),
-  ]);
-
-  it("attaches its listeners once, however often the route changes", () => {
-    const now = runHeadroom(useHeadroom, [
-      (e) => e.route("/b"),
-      (e) => e.route("/c"),
-      (e) => e.route("/d"),
-    ]);
-    assert.equal(now.listeners, 1);
-    assert.equal(now.navEnd, 1);
-    assert.equal(now.focus, 1);
+  it("hides only on a scroll down past the hero, and shows on the way up", () => {
+    assert.deepEqual(run([200, 500, 700, 900]), ["show", "show", "hide", "hide"]);
+    assert.deepEqual(run([900, 870]), ["hide", "show"]);
   });
 
-  it("the page's own scroll to a section never moves the header, up or down", () => {
-    const now = runHeadroom(useHeadroom, [
-      down(800), // the visitor scrolled down: hidden
-      (e) => e.navStart(), // a press on an EARLIER topic: the page scrolls up by itself
-      down(500),
-      down(300),
-      (e) => e.navEnd(), // arrived: the next direction is read from here
-      down(320), // the visitor goes on down: still hidden
-      (e) => e.navStart(), // a press on a later topic
-      down(1600),
-      (e) => e.navEnd(),
-      down(1500), // the visitor's own scroll up, no bar pinned: the header comes back
-    ]);
-    assert.deepEqual(now.seen, [
-      "hide",
-      "hide",
-      "hide",
-      "hide",
-      "hide",
-      "hide",
-      "hide",
-      "hide",
-      "hide",
-      "show",
-    ]);
-    assert.equal(now.navEnd, 1);
+  it("never hides within the hero, however far down the visitor scrolls there", () => {
+    assert.deepEqual(run([100, 300, 599]), ["show", "show", "show"]);
   });
 
-  it("while a page bar is pinned, scrolling up brings the header back only in the top zone", () => {
-    const now = runHeadroom(useHeadroom, [
-      (e) => e.pin(true),
-      down(900), // hidden
-      down(600), // up in the middle of the page: the bar stays alone
-      down(200), // still above the top zone (80 px here)
-      down(60), // past the bar's start: the header is back
-      down(400), // down again: hidden
-      (e) => e.pin(false), // the bar lets go (an add-on page's navigation above its action row)
-      down(300), // an upward scroll with no bar pinned: back at once
-    ]);
-    assert.deepEqual(now.seen, ["show", "hide", "hide", "hide", "show", "hide", "hide", "show"]);
+  it("a small scroll never flips it (hysteresis in both directions)", () => {
+    // down past the hero: hidden; 4 px up, 4 px down, 4 px up: still hidden
+    assert.deepEqual(run([900, 896, 900, 896]), ["hide", "hide", "hide", "hide"]);
+    // up: shown; 6 px down then 3 more: still shown; 2 more makes 11: hidden
+    assert.deepEqual(run([900, 800, 806, 809, 811]), ["hide", "show", "show", "show", "hide"]);
+  });
+
+  it("a fast scroll up shows it at once, wherever the page is", () => {
+    assert.deepEqual(run([3000, 2400]), ["hide", "show"]);
+  });
+
+  it("travel adds up across frames in one direction", () => {
+    assert.deepEqual(run([900, 897, 894, 891, 888]), ["hide", "hide", "hide", "hide", "show"]);
+  });
+
+  it("stays while a menu is open or focus is inside, and hides on the next scroll down", () => {
+    assert.deepEqual(run([300, 900, 1200], { held: (i) => i < 2 }), ["show", "show", "hide"]);
+  });
+
+  it("back within the hero, it shows even without an upward run", () => {
+    assert.deepEqual(run([900, 500]), ["hide", "show"]);
   });
 });
 

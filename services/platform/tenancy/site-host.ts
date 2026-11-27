@@ -1,7 +1,8 @@
 import { workspaceSlugProblem } from "@academorix/domain";
-import { fromPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
+import { withGlobal } from "@academorix/db";
 
 import { envConfig } from "../../lib/env-config";
+import { verifiedDomainsOf, verifiedDomainTenant } from "./domain-lookup";
 import { normaliseHostname } from "./domains";
 import { TenantRow } from "./entities";
 import { getOrm } from "./orm";
@@ -14,6 +15,9 @@ import { getOrm } from "./orm";
  *
  * Anything else — our own hosts, pending or console domains, an unknown name — is null, and the
  * caller answers not_found without saying why.
+ *
+ * Custom domains stay a platform mechanism (lead, 19 Nov, PL-8k / ACA-1026): this file reads them
+ * only through `domain-lookup.ts`, never the domain tables, so the Sites carve takes it as a client.
  */
 
 export type SiteHost = { slug: string } | { hostname: string };
@@ -40,16 +44,7 @@ export function parseSiteHost(
 
 /** The tenant (`ten_…`) of a verified website custom domain, or null. */
 export async function websiteDomainTenant(hostname: string): Promise<string | null> {
-  return withGlobal(await getOrm(), async (em) => {
-    // Policy custom_domains_verified_lookup (migration 16): verified rows only, this transaction only.
-    await em.execute(`SELECT set_config('app.domain_lookup', 'on', true)`);
-    const [r] = await em.execute<{ tenant_id: string }[]>(
-      `SELECT tenant_id::text AS tenant_id FROM custom_domains
-        WHERE hostname = ? AND status = 'verified' AND purpose = 'website' LIMIT 1`,
-      [hostname],
-    );
-    return r ? toPublicId("tenant", r.tenant_id) : null;
-  });
+  return verifiedDomainTenant(hostname, "website");
 }
 
 /** `{ slug }` or `{ tenantId }` for `academyProfile`, or null when the host is no academy site. */
@@ -78,24 +73,14 @@ export interface SiteHosts {
  * active has none. `tenantId` (`ten_…`) comes from the caller's session, never from client input.
  */
 export async function siteHostsDetail(tenantId: string): Promise<SiteHosts> {
-  const orm = await getOrm();
-  const tenant = await withGlobal(orm, (em) =>
+  const tenant = await withGlobal(await getOrm(), (em) =>
     em.findOne(TenantRow, { id: tenantId as never, status: "active" }),
   );
   if (!tenant) return { slugHost: null, domains: [] };
-  // Tenant-owned rows: RLS context plus an explicit tenant filter.
-  const domains = await withTenant(orm, { tenantID: tenantId }, (em) =>
-    em.execute<{ hostname: string; live: boolean }[]>(
-      `SELECT hostname, live_at IS NOT NULL AS live FROM custom_domains
-        WHERE tenant_id = ?::uuid AND status = 'verified' AND purpose = 'website'
-        ORDER BY hostname`,
-      [fromPublicId("tenant", tenantId)],
-    ),
-  );
   const apex = envConfig().sites.apex;
   return {
     slugHost: apex ? `${tenant.slug}.${apex}` : null,
-    domains: domains.map((d) => ({ hostname: d.hostname, live: d.live === true })),
+    domains: await verifiedDomainsOf(tenantId, "website"),
   };
 }
 

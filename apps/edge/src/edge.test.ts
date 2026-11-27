@@ -103,24 +103,43 @@ for (const e of EDGE_ENVS) {
     });
   }
   for (const f of TABLES[e].families) {
-    test(`${e}: <slug>.${f.suffix} → ${f.app}`, async () => {
-      assert.equal((resolveHost(`oryx.${f.suffix}`, TABLES[e]) as { app: string }).app, f.app);
-      assert.equal(
-        resolveHost(`Oryx-FC.${f.suffix}.`, TABLES[e]).kind,
-        "app",
-        "case and trailing dot",
-      );
-      assert.deepEqual(
-        resolveHost(`a.b.${f.suffix}`, TABLES[e]),
-        { kind: "unknown" },
-        "one label only",
-      );
+    const tail = `${f.join ?? "."}${f.suffix}`;
+    test(`${e}: <slug>${tail} → ${f.app}`, async () => {
+      assert.equal((resolveHost(`oryx${tail}`, TABLES[e]) as { app: string }).app, f.app);
+      assert.equal(resolveHost(`Oryx-FC${tail}.`, TABLES[e]).kind, "app", "case and trailing dot");
+      assert.deepEqual(resolveHost(`a.b${tail}`, TABLES[e]), { kind: "unknown" }, "one label only");
       const { env } = stubEnv(e);
-      const res = await handle(new Request(`https://oryx.${f.suffix}/`), env, never);
+      const res = await handle(new Request(`https://oryx${tail}/`), env, never);
       assert.equal(res.headers.get(EDGE_HEADER), f.app);
     });
   }
 }
+
+test("ACA-2171: staging academy sites are one label under the zone, so Universal SSL covers them", () => {
+  const t = TABLES.staging;
+  for (const host of [
+    "oryx-sites-staging.academorix.com",
+    "al-noor-fc-sites-staging.academorix.com",
+  ])
+    assert.deepEqual(resolveHost(host, t), { kind: "app", app: "sites", binding: BINDINGS.sites });
+  // Nothing that is not exactly `<one label>-sites-staging.academorix.com` reaches the sites app.
+  for (const host of [
+    "-sites-staging.academorix.com",
+    "sites-staging.academorix.com",
+    "a.b-sites-staging.academorix.com",
+    "oryx-sites-staging.academorix.com.evil.example",
+    "oryx-sites-staging.academorix.online",
+  ])
+    assert.notEqual((resolveHost(host, t) as { app?: string }).app, "sites", host);
+  // The edge owns the single-level pattern, never the two-level one (no certificate covers it).
+  assert.ok(OWNED.staging.includes("*-sites-staging.academorix.com/*"));
+  assert.equal(OWNED.staging.includes("*.sites-staging.academorix.com/*"), false);
+  const route = ROUTES.staging.find((r) => r.pattern === "*-sites-staging.academorix.com/*");
+  assert.equal(route?.probe, "edge-check-sites-staging.academorix.com");
+  assert.equal(route?.fallback, "academorix-sites-staging");
+  // Production academy hosts are unchanged.
+  assert.deepEqual(TABLES.production.families, [{ suffix: "sites.academorix.com", app: "sites" }]);
+});
 
 // --- reserved hosts -------------------------------------------------------------------------------
 
@@ -353,7 +372,8 @@ test("a WebSocket upgrade (101) passes through unwrapped", async () => {
 const sampleHost = (pattern: string) => {
   const host = patternHost(pattern);
   if (host === "*") return "portal.example-academy.com";
-  return host.startsWith("*.") ? `edge-check.${host.slice(2)}` : host;
+  // `*.<suffix>` → `edge-check.<suffix>`; `*-<suffix>` → `edge-check-<suffix>` (ACA-2171).
+  return host.startsWith("*") ? `edge-check${host.slice(1)}` : host;
 };
 
 test("every app host on academorix.com (custom domains + zone routes, the ACA-2032 host check's list) is in the table, pointing at its own app", () => {
@@ -449,8 +469,14 @@ for (const e of EDGE_ENVS) {
   });
 }
 
-test("staging: the edge owns every staging host", () => {
-  assert.deepEqual(new Set(OWNED.staging), new Set(ROUTES.staging.map((r) => r.pattern)));
+test("staging: the edge owns every staging host, and no retired route", () => {
+  assert.deepEqual(
+    new Set(OWNED.staging),
+    new Set(ROUTES.staging.filter((r) => !r.retired).map((r) => r.pattern)),
+  );
+  for (const e of EDGE_ENVS)
+    for (const r of ROUTES[e].filter((x) => x.retired))
+      assert.equal(OWNED[e].includes(r.pattern), false, `${e}: ${r.pattern} is retired`);
 });
 
 test("production moves follow the order help → sites → oversight → the rest", () => {

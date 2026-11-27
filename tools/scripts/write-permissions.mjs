@@ -1,0 +1,214 @@
+#!/usr/bin/env node
+// Every exposed write declares a permission, or says in writing why it needs none (ACA-2006).
+//
+//   node tools/scripts/write-permissions.mjs             the findings (report only, exit 0)
+//   node tools/scripts/write-permissions.mjs --check     exit 1 on an exposed write that is new
+//                                                         since the ledger and declares nothing,
+//                                                         or on a ledger entry that is wrong
+//   node tools/scripts/write-permissions.mjs --prune     drop ledger entries that are resolved
+//   --root <dir>                                         read (and prune) another checkout
+//
+// Input: docs/api/actions.json (pnpm api:catalogue) and the ledger
+// tools/scripts/data/write-permissions.json:
+//   public    { "<service>.<endpoint>": "why it has no permission" }  no account or session is
+//             needed (a sign-in step, a link whose token is the credential, a dev-only seed)
+//   own       { "<service>.<endpoint>": "how the server keeps it to the caller's own records" }
+//             member self-service and payer writes: the subject is always the caller (their
+//             profile, device, inbox, consent, own pass), checked by the server's ownership or
+//             isPayer answer, never a staff permission. The row must need a session.
+//   operator  { "<service>.<endpoint>": "which roster guard admits it" }  Ops writes: operators
+//             act on the platform from the roster (ADR-0015) and hold no academy grant, so no
+//             academy permission can name them. The catalogue row must show an operator guard.
+//   pending   [ "<service>.<endpoint>", ... ]  the writes that had no permission when the check
+//             started (20 Nov 2026 review: 312). The list only shrinks: a handler that names its
+//             permission, or an entry moved to a reasoned list, leaves it (`--prune`), and nothing
+//             new may join it.
+//
+// "Declares nothing" is the catalogue's `permissionSource: "none"`: no permission was read from
+// the handler (a guard alone, such as requireOperator, does not count; name the permission or
+// write the reason). Raw endpoints are not typed writes in the catalogue and are not counted.
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { CATALOGUE_PATH } from "./action-catalogue.mjs";
+import { finding, report } from "./lib/findings.mjs";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const root = resolve(here, "../..");
+
+export const LEDGER_PATH = "tools/scripts/data/write-permissions.json";
+/** The lists whose entries carry a written reason, in the order they are checked. */
+export const REASONED = ["public", "own", "operator"];
+const CHECK = "write-permissions";
+const byCodePoint = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+
+/** The exposed typed writes that declare no permission. */
+export function undeclaredWrites(doc) {
+  return doc.actions.filter(
+    (a) => a.endpoint.expose && a.write === true && a.permissionSource === "none",
+  );
+}
+
+/** The reasoned list a key is in, or null. */
+function listOf(ledger, key) {
+  for (const list of REASONED) if (Object.hasOwn(ledger[list] ?? {}, key)) return list;
+  return null;
+}
+
+/** Why a reasoned entry does not fit its row, or null when it fits. */
+function misfit(list, a) {
+  if (list === "own" && a.endpoint.auth !== true)
+    return {
+      rule: "own-without-session",
+      message: `${a.key} is listed as own but needs no session, so there is no caller to own anything.`,
+      fix: 'Move it to "public" with its reason, or make the endpoint need a session.',
+    };
+  if (list === "operator" && !(a.actors ?? []).includes("operator"))
+    return {
+      rule: "operator-without-guard",
+      message: `${a.key} is listed as operator but the catalogue shows no operator guard (requireOperator…) and no /ops/ path.`,
+      fix: "Guard the handler with the operator roster check, or require an academy permission.",
+    };
+  return null;
+}
+
+/** Findings for a catalogue against the ledger. Pure. */
+export function writePermissionFindings(doc, ledger) {
+  const out = [];
+  const pending = new Set(ledger.pending ?? []);
+  const byKey = new Map(doc.actions.map((a) => [a.key, a]));
+  const undeclared = new Set();
+
+  for (const a of undeclaredWrites(doc)) {
+    undeclared.add(a.key);
+    const list = listOf(ledger, a.key);
+    if (list) {
+      const bad = misfit(list, a);
+      if (bad) out.push(finding({ check: CHECK, severity: "error", path: LEDGER_PATH, ...bad }));
+      continue;
+    }
+    if (pending.has(a.key)) continue;
+    out.push(
+      finding({
+        check: CHECK,
+        rule: "new-write-without-permission",
+        severity: "error",
+        path: a.source,
+        message: `${a.key} (${a.endpoint.method} ${a.endpoint.path}) is a new exposed write and declares no permission.`,
+        fix: `Require a permission from packages/academorix/iam in the handler, or add the key with its written reason to ${LEDGER_PATH} "public" (no session), "own" (the caller's own records) or "operator" (Ops roster).`,
+      }),
+    );
+  }
+
+  const seen = new Map();
+  for (const list of REASONED)
+    for (const [key, reason] of Object.entries(ledger[list] ?? {})) {
+      if (typeof reason !== "string" || reason.trim().length < 10)
+        out.push(
+          finding({
+            check: CHECK,
+            rule: `${list}-without-reason`,
+            severity: "error",
+            path: LEDGER_PATH,
+            message: `${key} is listed as ${list} without a written reason.`,
+            fix: `Write one sentence saying why the endpoint needs no permission (${list}).`,
+          }),
+        );
+      const lists = [...(seen.get(key) ?? []), list];
+      seen.set(key, lists);
+      if (lists.length === 2 || (lists.length === 1 && pending.has(key)))
+        out.push(
+          finding({
+            check: CHECK,
+            rule: "listed-twice",
+            severity: "warn",
+            path: LEDGER_PATH,
+            message: `${key} is in more than one list (${pending.has(key) ? [...lists, "pending"].join(", ") : lists.join(", ")}).`,
+            fix: "Keep it in one list.",
+            fixable: true,
+          }),
+        );
+    }
+
+  for (const key of new Set([...pending, ...seen.keys()])) {
+    if (undeclared.has(key)) continue;
+    const a = byKey.get(key);
+    out.push(
+      finding({
+        check: CHECK,
+        rule: "ledger-entry-resolved",
+        severity: "info",
+        path: LEDGER_PATH,
+        message: a
+          ? `${key} now declares a permission; its ledger entry can go.`
+          : `${key} is no longer an exposed write in the catalogue; its ledger entry can go.`,
+        fix: "Run `node tools/scripts/write-permissions.mjs --prune`.",
+        fixable: true,
+      }),
+    );
+  }
+  return out;
+}
+
+/** The counts the issue tracks. */
+export function writePermissionSummary(doc, ledger) {
+  const pending = new Set(ledger.pending ?? []);
+  const list = undeclaredWrites(doc);
+  const out = { undeclared: list.length };
+  for (const name of REASONED)
+    out[name] = list.filter((a) => listOf(ledger, a.key) === name).length;
+  out.pending = list.filter((a) => pending.has(a.key) && !listOf(ledger, a.key)).length;
+  out.new = list.filter((a) => !pending.has(a.key) && !listOf(ledger, a.key)).length;
+  return out;
+}
+
+/** The ledger without resolved entries. Pure. */
+export function prune(doc, ledger) {
+  const undeclared = new Set(undeclaredWrites(doc).map((a) => a.key));
+  const next = { ...ledger };
+  for (const list of REASONED)
+    next[list] = Object.fromEntries(
+      Object.entries(ledger[list] ?? {})
+        .filter(([k]) => undeclared.has(k) && listOf(ledger, k) === list)
+        .sort(([a], [b]) => byCodePoint(a, b)),
+    );
+  next.pending = (ledger.pending ?? [])
+    .filter((k) => undeclared.has(k) && !listOf(ledger, k))
+    .sort(byCodePoint);
+  return next;
+}
+
+export function readLedger(repoRoot = root) {
+  const p = join(repoRoot, LEDGER_PATH);
+  return existsSync(p) ? JSON.parse(readFileSync(p, "utf8")) : { public: {}, pending: [] };
+}
+
+export function readCatalogue(repoRoot = root) {
+  return JSON.parse(readFileSync(join(repoRoot, CATALOGUE_PATH), "utf8"));
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const argv = process.argv.slice(2);
+  const at = argv.indexOf("--root");
+  const repoRoot = at >= 0 && argv[at + 1] ? resolve(argv[at + 1]) : root;
+  const doc = readCatalogue(repoRoot);
+  const ledger = readLedger(repoRoot);
+  if (argv.includes("--prune")) {
+    const next = prune(doc, ledger);
+    writeFileSync(join(repoRoot, LEDGER_PATH), JSON.stringify(next, null, 2) + "\n");
+    console.log(
+      `${LEDGER_PATH}: ${REASONED.map((l) => `${Object.keys(next[l]).length} ${l}`).join(", ")}, ${next.pending.length} pending`,
+    );
+    process.exit(0);
+  }
+  const findings = writePermissionFindings(doc, ledger);
+  console.log(JSON.stringify(writePermissionSummary(doc, ledger), null, 1));
+  if (argv.includes("--check")) {
+    const bad = findings.filter((f) => f.severity === "error");
+    for (const f of bad) console.error(`${f.rule}: ${f.message} Fix: ${f.fix}`);
+    if (bad.length) process.exit(1);
+    console.log("every exposed write declares a permission or a written reason");
+    process.exit(0);
+  }
+  process.exit(report(findings, { argv }));
+}

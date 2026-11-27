@@ -220,27 +220,6 @@ export function faqLd(items: { question: string; answer: string }[]) {
     : [];
 }
 
-/** A Course per programme that has a description (none without: thin), the academy as provider. */
-export function coursesLd(
-  items: { name: string; description: string }[],
-  provider: { name: string; id: string; url: string },
-) {
-  return items
-    .filter((i) => i.name && i.description)
-    .map((i) => ({
-      "@context": CONTEXT,
-      "@type": "Course",
-      name: i.name,
-      description: i.description,
-      provider: {
-        "@type": "SportsOrganization",
-        "@id": provider.id,
-        name: provider.name,
-        url: provider.url,
-      },
-    }));
-}
-
 /** A SportsActivityLocation per branch with a typed street address (and its pin when there is one). */
 export function placesLd(
   items: { name: string; address: string; location: { lat: number; lng: number } | null }[],

@@ -12,7 +12,13 @@ import type {
   PersonPicture,
   TextRef,
 } from "./common";
+import type { ScanState } from "./files";
 import type { InspectionRow } from "./inspections";
+import type { ChecklistPackRef, PlaceKind } from "./checklist-packs";
+import type { Representative } from "./handshake";
+import type { AssuranceLevel, StampPlaceState } from "./presence";
+import type { VisitKind } from "./visit-kinds";
+import type { VisitModeState } from "./visit-mode";
 
 /*
  * INSPECTIONS domain, in the field: an inspector's day as a route, the visit's checklist on the
@@ -21,13 +27,15 @@ import type { InspectionRow } from "./inspections";
  * - A stop is a branch an academy published: a place, never a home.
  * - The checklist holds facilities, documents and staff statuses. Nothing about a child is on it
  *   and none of its fields can hold one: a count on site is a `TextRef` value the server already
- *   suppressed, a photo is a file name of a place.
+ *   suppressed, a photo is a file of a place (`VisitPhoto`).
  * - Answering, recording a finding and closing need `can.conductInspections` and the caller to
  *   be the visit's own inspector (`permission_denied` otherwise). A visit outside reach is
  *   `not_found`.
- * - While the inspector's device is offline its answers are kept on the device (`pending`);
- *   nothing of the visit reaches the academy's record, the calendar or the corrective actions
- *   until the device is online again.
+ * - The device's state is the client's, not the server's: the inspector app keeps its own outbox
+ *   (drafts and writes in order, each with its idempotency key) and sends it when it is back
+ *   online. What the server answers is what has arrived; nothing here says what waits on a phone.
+ *   Nothing of a visit reaches the academy's record, the calendar or the corrective actions
+ *   until its writes have arrived.
  */
 
 export type ChecklistAnswer = "met" | "not_met" | "not_seen" | "not_applicable";
@@ -50,6 +58,31 @@ export interface RouteLeg {
   to?: ClockTime;
 }
 
+/**
+ * Where a planned stop stands for the inspector, in one word (the route screen says it and what the inspector may do):
+ * `not_today` (planned for another day: opens on the day), `locked` (the presence lock is on and the place is not
+ * confirmed yet), `ready` (the start is allowed), `started` (on site), `paused`, `closed` (nothing is edited any more; a
+ * correction is an amendment with a reason) and `reassigned` (taken from this inspector: read only for them).
+ */
+export const ROUTE_STOP_STATES = [
+  "not_today",
+  "locked",
+  "ready",
+  "started",
+  "paused",
+  "closed",
+  "reassigned",
+] as const;
+export type RouteStopState = (typeof ROUTE_STOP_STATES)[number];
+
+export interface RouteStopLock {
+  state: RouteStopState;
+  /** The authority's presence lock (`VisitRules.presenceLock`) at the time of the read. */
+  presenceLock: "on" | "off";
+  /** Amendments made after the close (reason and author are on the visit; here only how many and the last). */
+  amended?: { count: number; lastAt: IsoDateTime };
+}
+
 export interface RouteStop {
   /** 1 for the first stop of the inspector's day. */
   order: number;
@@ -64,6 +97,10 @@ export interface RouteStop {
   legBefore?: RouteLeg;
   /** The caller may open the visit's checklist. */
   canOpenChecklist: boolean;
+  /** The visit was taken from this inspector (cannot make it, a conflict, the office): "Reassigned at 10:42". */
+  reassignedAt?: IsoDateTime;
+  /** Where the stop stands: locked until the place is confirmed, started, reassigned, closed or amended. */
+  lock?: RouteStopLock;
 }
 
 export interface InspectorRoute {
@@ -101,6 +138,18 @@ export interface RecheckFinding {
   correctiveActionId: string;
 }
 
+/**
+ * One photo kept on an item or a finding. `fileId` is the uploaded file (open it with `createDownload`)
+ * and is absent for a name a device recorded with no file. `state` is the scan of that file: a photo
+ * is kept only once `clean`, so it reads `pending` or `rejected` only when the server scans it again
+ * later (a file found unsafe after the visit is shown as removed); a name with no file is `clean`.
+ */
+export interface VisitPhoto {
+  name: string;
+  fileId?: string;
+  state: ScanState;
+}
+
 export interface ChecklistItem {
   id: string;
   /** The item's words: a key under the app's `oversight.field.item.` messages. */
@@ -115,15 +164,21 @@ export interface ChecklistItem {
   answer: ChecklistAnswer | null;
   /** The inspector's own note. Never a child's name: the app says so beside the field. */
   note?: string;
-  /** File names of photos of facilities. Never a picture of a person. */
-  photos: readonly string[];
-  /** The uploaded files behind `photos` (open one with `createDownload`). */
-  photoFileIds?: readonly string[];
+  /**
+   * The photos of facilities on this item, one object each: never a picture of a person. A write
+   * sends them back by `photoFileIds` (the ones with a file) and `photos` (a name with none), so
+   * nothing depends on their order.
+   */
+  photoList: readonly VisitPhoto[];
+  /**
+   * The answer was recorded through the older call before the evidence and reason rules reached it, and is kept
+   * exactly as it was: the close does not hold it to them. Its next edit or resubmit is held to them, and the marker
+   * goes (ACA-865).
+   */
+  recordedBeforeEvidenceRule?: true;
   recheck?: RecheckFinding;
   /** The finding recorded on this item during this visit. */
   findingId?: string;
-  /** Kept on the device, not sent yet. */
-  pending: boolean;
 }
 
 export interface VisitFinding {
@@ -136,12 +191,27 @@ export interface VisitFinding {
   replyBy: IsoDate;
   /** A key of the pack's standards (`OVERSIGHT_TEXT_KEYS.standard`). */
   standardKey: string;
-  photos: readonly string[];
-  /** The uploaded files behind `photos`. */
-  photoFileIds?: readonly string[];
-  pending: boolean;
+  /** The photos of the place, as for `ChecklistItem.photoList`. */
+  photoList: readonly VisitPhoto[];
   /** The corrective action it became, once the report was sent. */
   correctiveActionId?: string;
+  /** A finding outside the checklist: `itemId` is a made-up id (`extra_<n>`) and there is no item. */
+  outsideChecklist?: boolean;
+  /** Where the severity came from: the pack's default, or the inspector raised it (never lowered). */
+  severitySource?: "pack" | "raised";
+  fixedWhileThere?: boolean;
+  academyTold?: boolean;
+  /** A pin on the venue's plan, where the academy has one (0 to 1 across and down). */
+  space?: { x: number; y: number };
+  /** The inspector picked "Other" for a finding outside the checklist: the supervisor places it. */
+  needsPlacing?: boolean;
+}
+
+/** The inspector's "I was offered and accepted nothing", or what was offered (role only, short text). */
+export interface IntegrityLine {
+  offered: "none" | "declared";
+  /** 1 to 300 characters, never a person; only with `declared`. */
+  declaration?: string;
 }
 
 export interface VisitReport {
@@ -151,8 +221,14 @@ export interface VisitReport {
   closes: readonly string[];
   signature: "signed" | "declined";
   representativeNote?: string;
-  /** The report is on the device and is sent when it is online. */
-  pending: boolean;
+  /** What the academy did at the close: `received`, `declined` or `refused` to sign. */
+  receipt?: "received" | "declined" | "refused";
+  representative?: Representative;
+  /** How strong the proof behind the receipt is: `hand_phone` when signed on the inspector's phone (flagged). */
+  assurance?: AssuranceLevel;
+  integrity?: IntegrityLine;
+  /** The stamp that closed the visit. */
+  closeStampId?: string;
 }
 
 /** How long an academy has to reply to a finding of each severity. */
@@ -160,17 +236,6 @@ export interface SeverityRule {
   severity: FindingSeverity;
   replyDays?: number;
   replyHours?: number;
-}
-
-export interface FieldDevice {
-  offline: boolean;
-  /** Answers, findings and reports kept on the device and not sent yet. */
-  pending: number;
-  downloadedAt: ClockTime;
-  visits: number;
-  items: number;
-  openFindings: number;
-  documents: number;
 }
 
 export interface VisitChecklist {
@@ -200,12 +265,32 @@ export interface VisitChecklist {
   /** Findings recorded during this visit. */
   findings: readonly VisitFinding[];
   severityRules: readonly SeverityRule[];
-  device: FieldDevice;
   /** The caller is the visit's inspector and may answer. */
   canAnswer: boolean;
   /** Why the caller cannot start it yet, when they could otherwise. */
   startBlocked?: "not_today";
   report?: VisitReport;
+  /** The kind of visit, in the nine of `VISIT_KINDS` (`inspection.kind` is the older vocabulary). */
+  visitKind?: VisitKind;
+  /** The pack snapshot the visit pinned: answers are keyed `(pack.packVersionId, itemId)`. */
+  pack?: ChecklistPackRef;
+  /** Visit mode: not started, active, paused or closed. */
+  mode?: VisitModeState["mode"];
+  /** The proof of presence: whether the lock is on, what the place is, and what the start stamp said. */
+  presence?: {
+    lock: "on" | "off";
+    placeKind: PlaceKind;
+    startAllowed: boolean;
+    stampId?: string;
+    place?: StampPlaceState;
+  };
+  /** The visit was taken from its inspector. */
+  reassignedAt?: IsoDateTime;
+  /** The handshake with the academy at the start and at the close. */
+  handshake?: {
+    start: "not_started" | "confirmed" | "skipped" | "refused";
+    close: "not_started" | "confirmed" | "skipped" | "refused";
+  };
 }
 
 export interface AnswerChecklistItemInput extends Idempotent {
@@ -213,6 +298,10 @@ export interface AnswerChecklistItemInput extends Idempotent {
   itemId: string;
   answer: ChecklistAnswer;
   note?: string;
+  /**
+   * The photos the item holds after this answer, replacing the list: names with no file here, the
+   * uploaded ones in `photoFileIds`. Leave both out to keep the photos as they are.
+   */
   photos?: readonly string[];
   /**
    * Uploaded photos (purpose `visit_photo`, at most 6 with `photos`, each `clean`). A photo the
@@ -223,30 +312,75 @@ export interface AnswerChecklistItemInput extends Idempotent {
 
 export interface RecordFindingInput extends Idempotent {
   inspectionId: string;
-  itemId: string;
-  severity: FindingSeverity;
+  /** The item the finding is on. Absent for a finding outside the checklist (then `standardKey` is needed). */
+  itemId?: string;
+  /**
+   * Absent: the pack's severity for the item. When sent with `packVersionId` it can only raise the pack's
+   * (`invalid_argument` at `severity` for a lower one); without `packVersionId` the older rule holds
+   * (the inspector chooses).
+   */
+  severity?: FindingSeverity;
   what: string;
   photos?: readonly string[];
   /** Uploaded photos, as for `AnswerChecklistItemInput`. */
   photoFileIds?: readonly string[];
+  /** The standard a finding outside the checklist belongs to (`OVERSIGHT_TEXT_KEYS.standard`), or `other` for the supervisor to place. */
+  standardKey?: string;
+  /** A pin on the venue's plan, 0 to 1 across and down. */
+  space?: { x: number; y: number };
+  /** "Fixed while I was there". */
+  fixedWhileThere?: boolean;
+  /** "The academy's person was told". */
+  academyTold?: boolean;
+  /** The pack snapshot the visit pinned; another is `failed_precondition` `pack_version_mismatch`. */
+  packVersionId?: string;
+}
+
+export interface StartVisitInput extends Idempotent {
+  inspectionId: string;
+  /** The start stamp (`stampVisit`, kind `start`). With the presence lock on, a start needs one with `startAllowed`. */
+  stampId?: string;
 }
 
 export interface CloseVisitInput extends Idempotent {
   inspectionId: string;
-  signature: "signed" | "declined";
+  /** The older form: `signed` or `declined`. Send `receipt` instead. */
+  signature?: "signed" | "declined";
+  /**
+   * What the academy did at the close: signed "Received", declined, or refused to sign (recorded; it does
+   * not stop the close). One of `signature` and `receipt` is needed.
+   */
+  receipt?: "received" | "declined" | "refused";
+  /** Who stood for the academy, from the close handshake or as given. */
+  representative?: Representative;
   representativeNote?: string;
+  /** The academy signed on the inspector's phone: the weakest form, flagged (`hand_phone`). */
+  handPhone?: boolean;
+  integrity?: IntegrityLine;
+  /** The final proof of place and time. */
+  stampId?: string;
 }
 
-/** The device's check of a photo before it is kept. */
-export interface PhotoCheck {
-  fileName: string;
-  /** The file that was checked, when it was an upload. */
-  fileId?: string;
-  /** `person_possible`: the photo was deleted on the device and nothing of it left it. */
-  result: "kept" | "person_possible";
+/**
+ * The key the signed-in inspector's device seals its outbox with (IN-7). The server keeps one key
+ * per official and gives it only to that official's own session; the device holds it in memory
+ * only (never in storage, a cache, a log or the outbox itself) and asks again after a reload.
+ * Every entry the device keeps is AES-256-GCM sealed under it and bound to the official, so an
+ * outbox read without the session is ciphertext (`@academorix/oversight-api/device-vault`).
+ */
+export interface InspectorDeviceKey {
+  /** Names the key: a sealed entry carries it, so a later key can tell the entry is not its own. */
+  keyId: string;
+  /** 32 random bytes as base64url (AES-256-GCM). Never kept on the device. */
+  key: string;
+  /** The official it was given to: every sealed entry is bound to this id. */
+  officialId: string;
+  issuedAt: IsoDateTime;
+  /** After it the device asks again; the same `keyId` is answered while the key is not rotated. */
+  expiresAt: IsoDateTime;
 }
 
-/** The inspector app: the caller's own day and what waits on their device. */
+/** The inspector app: the caller's own day. What waits on the phone is the app's own outbox. */
 export interface InspectorHome {
   inspector: OfficialRef;
   officeIds: readonly string[];
@@ -255,24 +389,10 @@ export interface InspectorHome {
   visits: readonly RouteStop[];
   /** The caller's next visits after today. */
   next: readonly InspectionRow[];
-  device: FieldDevice;
-  /** What waits on the device, newest last. */
-  outbox: readonly OutboxEntry[];
-  /** What was sent today. */
+  /** What was sent today: the visits whose report has arrived. */
   sent: readonly { inspectionId: string; academy: AcademyRef; at: ClockTime; findings: number }[];
   /** Findings the caller recorded today. */
   findings: readonly (VisitFinding & { inspectionId: string; academy: AcademyRef })[];
-}
-
-export interface OutboxEntry {
-  id: string;
-  inspectionId: string;
-  academy: AcademyRef;
-  kind: "answers" | "photo" | "finding" | "report" | "note";
-  /** Answers or photos in the entry. */
-  count: number;
-  severity?: FindingSeverity;
-  textKey?: string;
 }
 
 export type CorrectiveStatus = "waiting" | "replied" | "overdue" | "accepted";
@@ -403,30 +523,27 @@ export interface FieldApi {
   ): Promise<{ sentAt: IsoDateTime }>;
   /** The inspector app's home: the caller's own day. Needs `can.conductInspections`. */
   getInspectorHome(): Promise<InspectorHome>;
+  /**
+   * The key the caller's device seals its outbox with. Needs `can.conductInspections`; the
+   * caller's own key only. Never cached on the client (`gcTime: 0`).
+   */
+  getInspectorDeviceKey(): Promise<InspectorDeviceKey>;
   /** A visit's checklist. */
   getVisitChecklist(query: { inspectionId: string }): Promise<VisitChecklist>;
-  /** Records the arrival. `failed_precondition` with reason `not_today` or `already_started`. */
-  startVisit(input: { inspectionId: string } & Idempotent): Promise<VisitChecklist>;
+  /**
+   * Records the arrival. `failed_precondition` with reason `not_today`, `already_started` or, with the
+   * presence lock on, `place_not_confirmed`.
+   */
+  startVisit(input: StartVisitInput): Promise<VisitChecklist>;
   /** `failed_precondition` with reason `not_started` or `visit_closed`. */
   answerChecklistItem(input: AnswerChecklistItemInput): Promise<VisitChecklist>;
-  /** The device's check of a photo: only a photo with no person in it is kept. */
-  checkVisitPhoto(
-    input: { inspectionId: string; fileName?: string; fileId?: string } & Idempotent,
-  ): Promise<PhotoCheck>;
   /** Records a finding on an item and answers it "not met". */
   recordFinding(input: RecordFindingInput): Promise<VisitChecklist>;
-  /** Closes the visit. `failed_precondition` with reason `items_unanswered`. */
-  closeVisit(input: CloseVisitInput): Promise<VisitChecklist>;
   /**
-   * The device going offline or online again. Online sends what was kept on it and answers how
-   * many entries went.
-   *
-   * @deprecated A demo stand-in: a real device keeps its own outbox and sends it when it is back
-   * online, so `services/oversight` has no endpoint for this (the route table marks it `demoOnly`).
+   * Closes the visit. `failed_precondition` with reason `items_unanswered`, `evidence_missing` or
+   * `reason_missing` (`getVisitClosePreview` lists what blocks it).
    */
-  setInspectorDeviceOffline(
-    input: { offline: boolean } & Idempotent,
-  ): Promise<{ offline: boolean; sent: number }>;
+  closeVisit(input: CloseVisitInput): Promise<VisitChecklist>;
   /** Corrective actions across the academies in reach. */
   listCorrectiveActions(query?: CorrectiveActionsQuery): Promise<CorrectiveActionsView>;
   getCorrectiveAction(query: { actionId: string }): Promise<CorrectiveActionDetail>;

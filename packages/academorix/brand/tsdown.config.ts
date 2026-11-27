@@ -11,6 +11,7 @@ export default defineConfig({
     "theme-definitions.ts",
     "illustrations.ts",
     "avatars.ts",
+    "characters.ts",
     "splash.ts",
     "ai-mark.ts",
     "ai-states.ts",

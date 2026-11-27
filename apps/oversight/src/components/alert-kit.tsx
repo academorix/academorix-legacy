@@ -4,6 +4,7 @@ import {
   useAlerts,
   useAssignAlert,
   useDismissAlert,
+  useIntentKey,
   useSession,
 } from "@academorix/oversight-api/react";
 import { Button } from "@heroui/react";
@@ -14,6 +15,7 @@ import { ChoiceCards, CountedText } from "@/components/fields";
 import { Notice } from "@/components/notice";
 import { OverlayCancel, OverlaySheet } from "@/components/overlay";
 import { Picker } from "@/components/picker";
+import { RateLimitNotice, useRetryAfter } from "@/components/retry-after";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
@@ -141,6 +143,9 @@ export function DismissAlertSheet({
   const words = useAlertsWords();
   const authority = useAuthorityName();
   const dismiss = useDismissAlert();
+  const wait = useRetryAfter(dismiss.error);
+  // One intent per open sheet: a retry after a lost answer replays the first attempt.
+  const intent = useIntentKey();
   const [reason, setReason] = useState<AlertDismissReason | null>(null);
   const [note, setNote] = useState("");
   const [returns, setReturns] = useState<AlertReturnRule>("next_week");
@@ -159,6 +164,7 @@ export function DismissAlertSheet({
         ifReturns: returns,
       },
       {
+        intentKey: intent,
         onSuccess: () => {
           notify.success(t("oversight.alerts.dismiss.done"));
           onClose();
@@ -193,6 +199,7 @@ export function DismissAlertSheet({
           <OverlayCancel>{t("oversight.overlay.cancel")}</OverlayCancel>
           <Button
             form="oversight-dismiss-alert"
+            isDisabled={wait.waiting}
             isPending={dismiss.isPending}
             size="sm"
             type="submit"
@@ -208,6 +215,7 @@ export function DismissAlertSheet({
       onBack={onBack}
       onClose={onClose}
     >
+      <RateLimitNotice error={dismiss.error} />
       <form
         noValidate
         className="space-y-5"
@@ -299,6 +307,8 @@ export function AssignAlertSheet({
   const { t, text } = useI18n();
   const words = useAlertsWords();
   const assign = useAssignAlert();
+  const wait = useRetryAfter(assign.error);
+  const intent = useIntentKey();
   const list = useAlerts({ limit: 1 });
   const [picked, setPicked] = useState<string | null>(current);
   const [refusal, setRefusal] = useState<string | null>(null);
@@ -311,6 +321,7 @@ export function AssignAlertSheet({
     assign.mutate(
       { alertId: alert.id, officialId: target },
       {
+        intentKey: intent,
         onSuccess: (row) => {
           notify.success(
             row.assignedTo
@@ -335,7 +346,7 @@ export function AssignAlertSheet({
           <OverlayCancel>{t("oversight.overlay.cancel")}</OverlayCancel>
           <Button
             form="oversight-assign-alert"
-            isDisabled={picked === current || picked === null}
+            isDisabled={picked === current || picked === null || wait.waiting}
             isPending={assign.isPending}
             size="sm"
             type="submit"
@@ -351,6 +362,7 @@ export function AssignAlertSheet({
       onBack={level > 0 ? onClose : undefined}
       onClose={onClose}
     >
+      <RateLimitNotice error={assign.error} />
       <form
         noValidate
         className="space-y-4"

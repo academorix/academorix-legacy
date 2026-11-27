@@ -12,7 +12,8 @@ import { CredentialChip } from "@/components/academy-kit";
 import { Ltr } from "@/components/case-kit";
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { KpiTile, KpiTiles } from "@/components/kpi";
-import { PersonAvatar, QueryState, ToneChip, usePrivacyText } from "@/components/kit";
+import { PersonAvatar, QueryState, usePrivacyText } from "@/components/kit";
+import { StatusChip } from "@/components/kit-console/status-chip";
 import { Notice } from "@/components/notice";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
@@ -107,7 +108,7 @@ function useColumns(page: AcademyPage): SummaryColumn<AcademyStaffMember>[] {
         const r = m.coachRegister;
         return (
           <span className="flex flex-col items-start gap-0.5">
-            <ToneChip
+            <StatusChip
               icon={REGISTER[r.status].icon}
               label={t(`oversight.coachRegister.${r.status}`)}
               tone={REGISTER[r.status].tone}

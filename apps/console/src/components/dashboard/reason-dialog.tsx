@@ -1,7 +1,7 @@
 import { useT } from "@/lib/i18n";
 import type { ReactNode } from "react";
 
-import { DecisionDialog } from "./crud/decision-dialog";
+import { DecisionDialog } from "./crud";
 
 /*
  * A confirmation that asks why — pause / cancel a membership, take a player off a roster,

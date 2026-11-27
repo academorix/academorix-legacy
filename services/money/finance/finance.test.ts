@@ -431,6 +431,26 @@ describe("contract views", () => {
     expect(list).not.toContain(other.id);
   });
 
+  it("each claim says whose it is: mine and submittedById, from the server (ACA-763)", async () => {
+    const desk = await submit(W.frontDesk, { description: "Desk stamps" });
+    const fin = await submit(W.finance);
+    const all = (await finance.expenses({}, { authData: W.finance })).expenses;
+    expect(all.find((e) => e.id === desk.id)).toMatchObject({
+      submittedById: W.frontDesk.userID,
+      mine: false,
+    });
+    expect(all.find((e) => e.id === fin.id)).toMatchObject({
+      submittedById: W.finance.userID,
+      mine: true,
+    });
+    const own = (await finance.expenses({}, { authData: W.frontDesk })).expenses;
+    expect(own.length).toBeGreaterThan(0);
+    for (const e of own) expect(e).toMatchObject({ submittedById: W.frontDesk.userID, mine: true });
+    expect(await finance.expense({ id: desk.id }, { authData: W.frontDesk })).toMatchObject({
+      mine: true,
+    });
+  });
+
   it("a submitter without expenses.view cannot file a claim for another person (F42)", async () => {
     // With no staff record of their own the submitter is refused, and told so.
     await expect(

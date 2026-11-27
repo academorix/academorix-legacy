@@ -1,0 +1,14 @@
+{
+  "description": "The Bedrock API key was rejected (bearer token invalid or expired).",
+  "source": "hand-written from the Amazon Bedrock Mantle (OpenAI-compatible Chat Completions) documentation; NOT a recording; the 401 status and error type are a guess for Mantle (Converse answers 403 UnrecognizedClientException)",
+  "status": 401,
+  "headers": {
+    "x-amzn-errortype": "UnauthorizedException:http://internal.amazon.com/coral/com.amazon.bedrock/"
+  },
+  "error": {
+    "error": {
+      "message": "Invalid API key or bearer token.",
+      "type": "authentication_error"
+    }
+  }
+}

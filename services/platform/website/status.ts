@@ -92,6 +92,8 @@ export const setWebsiteStatus = api(
         },
         async () =>
           withGlobal(await getOrm(), async (em) => {
+            // idem-sweep: checked. The operator is authorised above; the not-found is the chip's
+            // own existence.
             const r = await em.findOne(StatusChipRow, { key: req.key });
             if (!r) throw coded.notFound("website_not_found", "no status chip with that key");
             const refusal = statusRefusal(r.key, req.status as ChipStatus);

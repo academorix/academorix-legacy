@@ -35,6 +35,13 @@ describe("uploadsUnavailableText", () => {
     expect(uploadsUnavailableText(t, new ApiError("unavailable", "down"))).toBeNull();
     expect(uploadsUnavailableText(t, new Error("boom"))).toBeNull();
   });
+
+  it("uses the surface's own line where the upload is the point (ACA-2224)", () => {
+    expect(uploadsUnavailableText(t, refusal(), "The photo can't be sent yet.")).toBe(
+      "The photo can't be sent yet.",
+    );
+    expect(uploadsUnavailableText(t, new Error("boom"), "The photo can't be sent yet.")).toBeNull();
+  });
 });
 
 describe("optionalUpload", () => {

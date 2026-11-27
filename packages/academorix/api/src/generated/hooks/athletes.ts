@@ -3,7 +3,7 @@
 // Regenerate with `pnpm gen:hooks`; `pnpm gen:hooks:check` fails on drift.
 
 import type { AcademorixClient } from "../../client";
-import { useEndpointInfiniteQuery, useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
+import { type EndpointMutationOptions, useEndpointInfiniteQuery, useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
 import { endpointSpecs } from "../query-keys";
 
 /*
@@ -25,20 +25,20 @@ export const useAthleteTimeline = (id: In<"athleteTimeline">) =>
   useEndpointQuery(E.athleteTimeline, { id }, (api, p) => api.athleteTimeline(p.id));
 
 /** `POST /people/athletes/bulk` (people.bulkUpdateAthletes); the idempotency key is added here. Refreshes: athletes, athlete, admin, family, team, myTeams, coachToday, events, audit. */
-export const useBulkUpdateAthletesMutation = () =>
-  useEndpointMutation(E.bulkUpdateAthletes, (api, input: In<"bulkUpdateAthletes">) => api.bulkUpdateAthletes(input));
+export const useBulkUpdateAthletesMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.bulkUpdateAthletes, (api, input: In<"bulkUpdateAthletes">) => api.bulkUpdateAthletes(input), options);
 
 /** `POST /people/athletes` (people.createAthlete); the idempotency key is added here. Refreshes: athletes, athlete, admin, family, team, myTeams, coachToday, events, audit, invoices. */
-export const useCreateAthleteMutation = () =>
-  useEndpointMutation(E.createAthlete, (api, input: In<"createAthlete">) => api.createAthlete(input));
+export const useCreateAthleteMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.createAthlete, (api, input: In<"createAthlete">) => api.createAthlete(input), options);
 
 /** `GET /people/athletes/:id` (people.getAthlete). Pass null (or undefined) until ready. */
 export const useAdminAthlete = (id: In<"adminAthlete"> | null | undefined) =>
   useEndpointQuery(E.adminAthlete, { id }, (api) => api.adminAthlete(id as In<"adminAthlete">), { enabled: id != null });
 
 /** `POST /people/athletes/import` (people.importAthletes); the idempotency key is added here. Refreshes: athletes, athlete, admin, family, team, myTeams, coachToday, events, audit, notifications. */
-export const useImportAthletesMutation = () =>
-  useEndpointMutation(E.importAthletes, (api, input: In<"importAthletes">) => api.importAthletes(input));
+export const useImportAthletesMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.importAthletes, (api, input: In<"importAthletes">) => api.importAthletes(input), options);
 
 /** `GET /people/athletes` (people.listAthletes). */
 export const useAdminAthletePage = (params?: In<"adminAthletePage">) =>
@@ -53,13 +53,13 @@ export const useAdminAthletes = (params?: In<"adminAthletes">) =>
   useEndpointQuery<NonNullable<In<"adminAthletes">>, Out<"adminAthletes">>(E.adminAthletes, params ?? {}, (api, p) => api.adminAthletes(p));
 
 /** `POST /people/athletes/quick-add` (people.quickAddAthlete); the idempotency key is added here. Refreshes: athletes, athlete, admin, invites, family, team, myTeams, coachToday, events, audit. */
-export const useQuickAddAthleteMutation = () =>
-  useEndpointMutation(E.quickAddAthlete, (api, input: In<"quickAddAthlete">) => api.quickAddAthlete(input));
+export const useQuickAddAthleteMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.quickAddAthlete, (api, input: In<"quickAddAthlete">) => api.quickAddAthlete(input), options);
 
 /** `PUT /people/athletes/:id/status` (people.setAthleteStatus); the idempotency key is added here. Refreshes: athletes, athlete, admin, family, team, myTeams, coachToday, events, audit. */
-export const useSetAthleteStatusMutation = () =>
-  useEndpointMutation(E.setAthleteStatus, (api, input: In<"setAthleteStatus">) => api.setAthleteStatus(input));
+export const useSetAthleteStatusMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.setAthleteStatus, (api, input: In<"setAthleteStatus">) => api.setAthleteStatus(input), options);
 
 /** `PATCH /people/athletes/:id` (people.updateAthlete); the idempotency key is added here. Refreshes: athletes, athlete, admin, family, team, myTeams, coachToday, events, audit. */
-export const useUpdateAthleteMutation = () =>
-  useEndpointMutation(E.updateAthlete, (api, input: In<"updateAthlete">) => api.updateAthlete(input));
+export const useUpdateAthleteMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.updateAthlete, (api, input: In<"updateAthlete">) => api.updateAthlete(input), options);

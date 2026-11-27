@@ -9,7 +9,6 @@
  */
 import { Clock, Flask } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
-import { AE, BH, QA, SA } from "country-flag-icons/react/3x2";
 import Image from "next/image";
 import type { CSSProperties, ReactNode } from "react";
 
@@ -106,8 +105,6 @@ export function EntChip({
 export function EntCrest({ size }: { size?: "s" | "l" }) {
   return <span aria-hidden="true" className={cn("en-crest", size)} />;
 }
-
-const FLAGS = { AE, BH, QA, SA } as const;
 
 /** The flag of a country beside its name (decorative: the name says it). */
 export function EntFlag({ country }: { country: string }) {

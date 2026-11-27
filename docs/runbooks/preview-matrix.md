@@ -27,4 +27,4 @@ Add a live `/s/<token>`, invite and pay link to confirm brand-only cards (11.2).
 | Facebook | https://developers.facebook.com/tools/debug/ (Scrape Again)    | no warnings, correct canonical                       |
 
 Also check one `/ar` URL (RTL title) and one `/s/<token>` (minor: first name + last initial only).
-Record the date, host and any failure in the release notes (`docs/releases/`).
+Record the date, host and any failure in the release notes (`docs/release/`).

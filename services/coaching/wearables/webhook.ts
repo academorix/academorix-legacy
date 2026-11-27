@@ -2,7 +2,6 @@ import { fromPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db
 import { parseWebhook, type FootbarClient } from "@academorix/footbar";
 import { api } from "encore.dev/api";
 import { error, warn, info } from "encore.dev/log";
-import { Subscription } from "encore.dev/pubsub";
 
 import { safeEqual } from "@academorix/backend-kit/token-crypto";
 import { recordSystemAudit } from "./audit-publish";
@@ -205,9 +204,7 @@ async function revokeFromWebhook(tenantId: string, connectionId: string) {
   });
 }
 
-export const _webhookWorker = new Subscription(footbarWebhookReceived, "wearables-webhook-worker", {
-  handler: async (msg) => {
-    await processFootbarWebhook(msg);
-  },
-  retryPolicy: { minBackoff: "30s", maxBackoff: "10m", maxRetries: 5 },
-});
+/** The `wearables-webhook-worker` handler. */
+export async function handleWebhookDelivery(msg: FootbarWebhookReceived): Promise<void> {
+  await processFootbarWebhook(msg);
+}

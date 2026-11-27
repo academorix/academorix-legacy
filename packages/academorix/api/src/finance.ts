@@ -101,7 +101,7 @@ export interface ExpenseView {
   receipt: FileRef | null;
   status: ExpenseStatus;
   submittedByName: string;
-  /** Who submitted the claim (`usr_…`). */
+  /** The submitter's public user id (`usr_…`): whose claim this is, never matched by display name. */
   submittedById: Id<"user">;
   /** The caller submitted this claim (the server's answer). */
   mine: boolean;

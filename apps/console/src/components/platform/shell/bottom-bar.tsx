@@ -6,8 +6,8 @@ import { useCallback, useMemo, useState, type JSX, type ReactNode } from "react"
 import { Link, useLocation } from "react-router";
 
 import { useAssistant } from "@/components/dashboard/assistant";
-import { useMediaQuery } from "@/components/dashboard/crud/use-media-query";
-import { PHONE_QUERY } from "@/components/dashboard/drawer/drawer-model";
+import { useMediaQuery } from "@/components/dashboard/crud";
+import { PHONE_QUERY } from "@/components/dashboard/drawer";
 import { navItemById } from "@/components/dashboard/nav";
 import { Pictogram } from "@/components/dashboard/pictogram";
 import { StaffAvatar } from "@/components/dashboard/staff-avatar";

@@ -138,8 +138,6 @@ export const EptsRow = defineEntity({
   },
 });
 
-export const ENTITIES = [PlacementRow, ConsentRow, ConnectionRow, SessionRow, EptsRow];
-
 export type Placement = InferEntity<typeof PlacementRow>;
 export type Connection = InferEntity<typeof ConnectionRow>;
 export type WearableSessionEntity = InferEntity<typeof SessionRow>;

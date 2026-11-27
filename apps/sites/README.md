@@ -51,8 +51,9 @@ build and the deploy (`SKIP_WORKER_SMOKE=1` skips it).
 ## Hosts and cookies (ADR-0021 §4)
 
 Slug hosts are on the interim apex under `academorix.com` (owner decision 2026-11-11):
-`<slug>.sites.academorix.com` (production) and `<slug>.sites-staging.academorix.com` (staging),
-by the zone routes in `wrangler.jsonc`. Production's console session cookie is
+`<slug>.sites.academorix.com` (production) and `<slug>-sites-staging.academorix.com` (staging, one
+label under the zone so Universal SSL covers it, ACA-2171; through the edge Worker), by the zone
+routes in `wrangler.jsonc` and `apps/edge/src/owned.ts`. Production's console session cookie is
 `Domain=academorix.com`, so browsers send it to these hosts. The Worker entry
 (`custom-worker.mjs`, `lib/edge-request.ts`) drops `Cookie` and `Authorization` before the app
 runs and any `Set-Cookie` on the way out; only `POST /api/revalidate` keeps `Authorization`.
@@ -113,8 +114,9 @@ the deploy checkout (not committed). The deploy token needs Workers KV Storage a
 
 Owner steps before it goes live (row 3.14): proxied wildcard DNS records `*.sites` and
 `*.sites-staging` on the `academorix.com` zone, a certificate covering
-`*.sites.academorix.com` and `*.sites-staging.academorix.com` (Universal SSL covers one level
-only: an Advanced certificate), then the deploy. Academies' own website domains stay off
+`*.sites.academorix.com` (Universal SSL covers one level only: an Advanced certificate), then the
+deploy. Staging needs no certificate of its own: its hosts are `<slug>-sites-staging.academorix.com`,
+one level under the zone (ACA-2171), so the `*.sites-staging` record is no longer used. Academies' own website domains stay off
 (`envConfig().sites.domainTarget` is empty) until the zone routes them to this Worker. Optional: `envConfig().sites.purgeOrigin` and the
 purge token in both places (without them a publish shows within 60 s). Later: buy the separate
 sites domain and move (ADR-0021 §4).

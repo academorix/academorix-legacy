@@ -124,3 +124,33 @@ Plan: `docs/plans/structure-v2.md`. Where this section conflicts with the Decisi
 - **`tools/` keeps its name** (scripts, codemods).
 - **Order:** Wave A (this amendment, `docs/standards/repository.md`, report-only checks, inventory) now;
   Wave B (scripted move into families) after launch; Waves C/D (compose pilots, hybrid exports) post-launch.
+
+## Amendment 2026-11-26 (Wave C status; UI primitives, row 12.23)
+
+Row 12.23 asked for a package structure for domains and UI primitives (`packages/domains/*`, tables,
+drawers, dashboards) together with Wave C. This section records what holds now.
+
+- **Wave C is not run as written.** Services generated from package manifests (`figentra encore compose`) and
+  `packages/domains/*` belong to the 2026-10-14 amendment, which ADR 0051 superseded: services stay flat and
+  `@academorix/domain` is split by folder behind its own re-export, not into `packages/domains/*` or
+  `domain-*` packages. No `packages/domains/` folder is created.
+- **UI primitives live with the one app that uses them.** The console's list, overlay and form building blocks
+  are folders under `apps/console/src/components/dashboard/`, each with an `index.ts` as its public surface:
+
+  | Folder | Holds |
+  | --- | --- |
+  | `crud/` | tables and lists (`ResourceTable`, board and calendar layouts, filters, saved views, row and bulk actions), `ResourceForm`, `ResourceDetail`, `ConfirmDialog`, CSV export |
+  | `drawer/` | the overlay system (route drawers, stacked drawers, focus sheets, the unsaved-changes guard) |
+  | `bulk/` | bulk sheets shared by several lists (message, assign coach) |
+  | `pickers/` | every dropdown (`SelectField`, entity, enum, scope and team pickers) |
+  | `refine/` | the data, access-control, auth and notification providers |
+
+  Dashboards (overview pages and their cards) stay inside their feature folder; they are compositions of
+  these primitives, not primitives.
+- **Imports go through the folder's `index.ts`.** A screen imports `../crud`, `../drawer` and so on, never
+  a file inside the folder; files inside a folder import each other directly. Existing deep imports are
+  moved to the folder import when their screen is next touched; no big-bang rewrite.
+- **Promotion to a package is decided by who imports it** (the rule ADR 0051 keeps): a primitive moves to
+  `@academorix/ui` (`./web` export, `packages/academorix/ui`) only when a second app (operator, oversight or
+  the landing) needs it, and it leaves Refine and console routing behind when it moves. Generic,
+  product-free pieces go to `packages/figentra/*` (for example `@academorix/forms`).

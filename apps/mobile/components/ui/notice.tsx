@@ -51,8 +51,8 @@ export type NoticeProps = {
   testID?: string;
   /** Tighter padding, a 16 icon and a smaller title, for a note inside a card or a form. */
   compact?: boolean;
-  /** Corner radius. Default md. */
-  radius?: "md" | "lg";
+  /** Corner radius. Default xl, the feedback family's corner. */
+  radius?: "md" | "lg" | "xl";
   /** A hairline in the tone colour. Default true. */
   bordered?: boolean;
   /** Where the icon sits against the words. Default start. */
@@ -89,7 +89,7 @@ export function Notice({
   liveRegion,
   testID,
   compact = false,
-  radius = "md",
+  radius = "xl",
   bordered = true,
   align = "start",
   tight = false,

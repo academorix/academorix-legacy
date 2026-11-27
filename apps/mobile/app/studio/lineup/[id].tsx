@@ -10,6 +10,7 @@ import { ReadState } from "@/components/studio/read-state";
 import { PlayerStatus, playerHasStatus } from "@/components/studio/player-status";
 import { PresenceAvatars } from "@/components/presence/presence-avatars";
 import { nameParts } from "@/components/competition/player-tile";
+import { Empty } from "@/components/ui/empty";
 import { HeroPoster } from "@/components/ui/hero-poster";
 import { Pill } from "@/components/ui/pill";
 import { Rise } from "@/components/ui/rise";
@@ -191,9 +192,7 @@ function LineupBody({ lineup }: { lineup: StudioLineupView }) {
               />
             ))}
             {!lineup.bench.length ? (
-              <Text className="px-1 font-body text-sm text-muted">
-                {t("mobile.studio.lineup.noSubs")}
-              </Text>
+              <Empty compact pictogram="athlete" title={t("mobile.studio.lineup.noSubs")} />
             ) : null}
           </Section>
         </Rise>

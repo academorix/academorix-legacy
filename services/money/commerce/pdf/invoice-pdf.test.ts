@@ -2,7 +2,13 @@ import { writeFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-import { letterheadLogo, letterheadOf, logoFormat, zatcaQrPath } from "./invoice-document";
+import {
+  letterheadLogo,
+  letterheadOf,
+  logoFormat,
+  zatcaQrOf,
+  zatcaQrPath,
+} from "./invoice-document";
 import { renderInvoicePdf, type InvoicePdfData } from "./invoice-pdf";
 
 const data: InvoicePdfData = {
@@ -58,6 +64,17 @@ describe("zatcaQrPath", () => {
     expect(qr.size).toBeGreaterThanOrEqual(29);
     expect(qr.d).toMatch(/^(M\d+ \d+h1v1h-1z)+$/);
     expect(qr.d).not.toContain("M0 0");
+  });
+});
+
+describe("zatcaQrOf", () => {
+  it("reads the stored QR of an invoice or credit note, null when there is none", () => {
+    expect(zatcaQrOf({ qr: qrPayload, invoiceHash: "h" })).toBe(qrPayload);
+    expect(zatcaQrOf(null)).toBeNull();
+    expect(zatcaQrOf(undefined)).toBeNull();
+    expect(zatcaQrOf({ invoiceHash: "h" })).toBeNull();
+    expect(zatcaQrOf({ qr: "" })).toBeNull();
+    expect(zatcaQrOf({ qr: 42 })).toBeNull();
   });
 });
 
@@ -169,6 +186,38 @@ describe("renderInvoicePdf", () => {
       expect(withQr.byteLength).toBeGreaterThan(without.byteLength);
       if (process.env.PREVIEW_DIR)
         writeFileSync(`${process.env.PREVIEW_DIR}/invoice-${lang}-zatca.pdf`, withQr);
+    }
+  }, 30_000);
+
+  it("prints a KSA credit note's own ZATCA QR in both languages", async () => {
+    const credit: InvoicePdfData = {
+      ...data,
+      number: "CN-0001",
+      lines: [
+        {
+          description: "Refund · INV-0002",
+          quantity: 1,
+          unitMinor: 10000,
+          discountMinor: 0,
+          netMinor: 10000,
+          taxMinor: 1500,
+          totalMinor: 11500,
+        },
+      ],
+      subtotalMinor: 10000,
+      taxMinor: 1500,
+      totalMinor: 11500,
+      amountDueMinor: 11500,
+      notes: null,
+      creditNote: { originalNumber: "INV-0002", originalDate: "2026-10-01", reason: "Refund" },
+    };
+    for (const lang of ["en", "ar"] as const) {
+      const without = await renderInvoicePdf(credit, lang);
+      const withQr = await renderInvoicePdf({ ...credit, zatcaQr: qrPayload }, lang);
+      expect(Buffer.from(withQr).subarray(0, 5).toString("latin1")).toBe("%PDF-");
+      expect(withQr.byteLength).toBeGreaterThan(without.byteLength);
+      if (process.env.PREVIEW_DIR)
+        writeFileSync(`${process.env.PREVIEW_DIR}/credit-note-${lang}-zatca.pdf`, withQr);
     }
   }, 30_000);
 

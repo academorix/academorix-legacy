@@ -436,3 +436,33 @@ describe("untrustedHosts: only staging-aws refuses 360 and pitch", () => {
     expect(configFor("test", api, "").untrustedHosts).toEqual([]);
   });
 });
+
+describe("WhatsApp public ids and template sync", () => {
+  const api = "https://x.encr.app";
+  it("staging carries Meta's test number and account ids exactly", () => {
+    const w = configFor("staging", api, "staging").whatsapp;
+    expect(w.phoneNumberId).toBe("1544926162031118");
+    expect(w.businessAccountId).toBe("1591689239740605");
+  });
+  it("production has both empty until the real number is registered", () => {
+    const w = configFor("production", api, "prod-aws").whatsapp;
+    expect(w.phoneNumberId).toBe("");
+    expect(w.businessAccountId).toBe("");
+  });
+  it("local and test (sandbox) stay empty", () => {
+    for (const name of ["local", "test"] as const) {
+      const w = configFor(name, api, "").whatsapp;
+      expect(w.phoneNumberId).toBe("");
+      expect(w.businessAccountId).toBe("");
+    }
+  });
+  it("template sync is off in every environment", () => {
+    expect(configFor("staging", api, "staging").whatsapp.templateSync).toBe(false);
+    expect(configFor("staging", api, "dev").whatsapp.templateSync).toBe(false);
+    expect(configFor("staging", api, "pr7", true).whatsapp.templateSync).toBe(false);
+    expect(configFor("production", api, "prod-aws").whatsapp.templateSync).toBe(false);
+    expect(configFor("production", api, "production").whatsapp.templateSync).toBe(false);
+    expect(configFor("local", api, "").whatsapp.templateSync).toBe(false);
+    expect(configFor("test", api, "").whatsapp.templateSync).toBe(false);
+  });
+});

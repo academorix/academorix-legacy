@@ -471,10 +471,6 @@
       "product": "vision",
       "labels": ["os:unknown"]
     },
-    "infra/video-analysis": {
-      "product": "vision",
-      "labels": ["os:unknown"]
-    },
     "infra/platform": {
       "product": "platform",
       "labels": ["os:unknown"]

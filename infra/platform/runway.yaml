@@ -1,7 +1,7 @@
 # runway.yaml (version 2): what the platform infrastructure needs, as it is TODAY (design docs/plans/runway-standard-design-2026-11-17.md, section 5).
 # Purpose: the AWS CDK app for account-wide and ops stacks (upload scan, security, budgets, registry, status, CI cache, ops apps; ADR 0044),
 #          described as components, each with its own region, data class, image pin, needs, backup and secret names.
-# Scope: infra/platform. infra/video-analysis belongs to the video-analysis unit.
+# Scope: infra/platform. (infra/video-analysis, the AWS GPU video stack, was retired on 27 Nov 2026; Vision runs on GCP.)
 # Owner: build-lane (proposed; no CODEOWNERS file exists)
 # Secrets: names only, never a value. Account ids live in the root runway.yaml.
 # yaml-language-server: $schema=../../ci/schemas/runway.v2.schema.json

@@ -177,9 +177,10 @@ directory, also on Batch's SIGTERM (timeout, cancel, spot reclaim). It never hol
 credentials. `tests/test_batch.py` covers it with the network faked.
 
 The `Dockerfile` is multi-stage: `runtime` (CUDA 13.2, the pinned `requirements-gpu.txt`, ffmpeg,
-`tini` as PID 1 so SIGTERM reaches the worker, non-root, health check) is built and pushed by `.github/workflows/video-worker.yml`, never on a
-laptop; `test` is a small CPU image for the unit tests. No weights in any image. Infrastructure:
-`infra/video-analysis`; owner steps: `docs/runbooks/video-worker.md`.
+`tini` as PID 1 so SIGTERM reaches the worker, non-root, health check) is never built on a laptop; `test` is a
+small CPU image for the unit tests. No weights in any image. The AWS GPU stack that built and ran `runtime`
+(`infra/video-analysis`, `docs/runbooks/video-worker.md`) was retired on 27 Nov 2026: Vision runs on GCP
+(`infra/gcp-vision`), and `.github/workflows/video-worker.yml` now runs the pytest job only.
 
 GPU image dependencies (`requirements-gpu.txt`, pinned): torch / torchvision (BSD-3-Clause), rfdetr
 (Apache-2.0), supervision (MIT), transformers (Apache-2.0), opencv-python-headless (Apache-2.0),

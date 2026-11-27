@@ -354,4 +354,33 @@ describe("an idempotency key is one job, until its queueing fails", () => {
     expect(retry.replayed).toBeUndefined();
     expect((await row(W.tenantId, first.jobId)).idempotencyKey).toBeNull();
   });
+
+  it("only the update that fails a running job lets go of the key", async () => {
+    const k = key();
+    const first = await start({ idempotencyKey: k });
+    // A progress update asking for it changes nothing: the live job keeps its key.
+    await notifications.updateBackgroundJob(
+      { jobId: first.jobId, done: 1, releaseIdempotencyKey: true },
+      { authData: W.owner },
+    );
+    expect((await row(W.tenantId, first.jobId)).idempotencyKey).not.toBeNull();
+    expect(await start({ idempotencyKey: k })).toMatchObject({
+      jobId: first.jobId,
+      replayed: true,
+    });
+    // Nor does it on a job that finished done (a finished job is final).
+    await notifications.updateBackgroundJob(
+      { jobId: first.jobId, status: "done" },
+      { authData: W.owner },
+    );
+    await notifications.updateBackgroundJob(
+      { jobId: first.jobId, status: "failed", error: "x", releaseIdempotencyKey: true },
+      { authData: W.owner },
+    );
+    expect((await row(W.tenantId, first.jobId)).idempotencyKey).not.toBeNull();
+    expect(await start({ idempotencyKey: k })).toMatchObject({
+      jobId: first.jobId,
+      replayed: true,
+    });
+  });
 });

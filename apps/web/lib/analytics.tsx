@@ -47,6 +47,7 @@ import {
   tallyPrivateCta,
   type TallyStorage,
 } from "@/lib/analytics-private-cta";
+import { adPixelConfig } from "@/lib/ad-pixels";
 import { isPrivatePath, maskClickHref, maskPrivatePath } from "@/lib/recognition/private-path";
 import { isTokenPage } from "@/lib/recognition/token-pages";
 
@@ -97,21 +98,26 @@ const tabStorage = (): TallyStorage | undefined => {
   }
 };
 const analyticsOn = (s: ConsentState) => s.status === "set" && s.choices.analytics;
-const metaPixelId = process.env.NEXT_PUBLIC_META_PIXEL_ID;
-const googleAdsId = process.env.NEXT_PUBLIC_GOOGLE_ADS_ID;
-const googleAdsSignupLabel = process.env.NEXT_PUBLIC_GOOGLE_ADS_SIGNUP_LABEL;
-const snapPixelId = process.env.NEXT_PUBLIC_SNAP_PIXEL_ID;
-const tiktokPixelId = process.env.NEXT_PUBLIC_TIKTOK_PIXEL_ID;
-const linkedInPartnerId = process.env.NEXT_PUBLIC_LINKEDIN_PARTNER_ID;
-/** The Campaign Manager conversion for the sign-up CTA; without it the tag counts its page load only. */
-const linkedInSignupConversionId = Number(process.env.NEXT_PUBLIC_LINKEDIN_SIGNUP_CONVERSION_ID);
-const OFFER_ADVERTISING = Boolean(
-  metaPixelId ||
-  (googleAdsId && googleAdsSignupLabel) ||
-  snapPixelId ||
-  tiktokPixelId ||
+// G13 / ACA-2109: no advertising pixel loads in production for the pilot (`lib/ad-pixels.ts`).
+const {
+  metaPixelId,
+  googleAdsId,
+  googleAdsSignupLabel,
+  snapPixelId,
+  tiktokPixelId,
   linkedInPartnerId,
-);
+  linkedInSignupConversionId,
+  offerAdvertising: OFFER_ADVERTISING,
+} = adPixelConfig({
+  NODE_ENV: process.env.NODE_ENV,
+  NEXT_PUBLIC_META_PIXEL_ID: process.env.NEXT_PUBLIC_META_PIXEL_ID,
+  NEXT_PUBLIC_GOOGLE_ADS_ID: process.env.NEXT_PUBLIC_GOOGLE_ADS_ID,
+  NEXT_PUBLIC_GOOGLE_ADS_SIGNUP_LABEL: process.env.NEXT_PUBLIC_GOOGLE_ADS_SIGNUP_LABEL,
+  NEXT_PUBLIC_SNAP_PIXEL_ID: process.env.NEXT_PUBLIC_SNAP_PIXEL_ID,
+  NEXT_PUBLIC_TIKTOK_PIXEL_ID: process.env.NEXT_PUBLIC_TIKTOK_PIXEL_ID,
+  NEXT_PUBLIC_LINKEDIN_PARTNER_ID: process.env.NEXT_PUBLIC_LINKEDIN_PARTNER_ID,
+  NEXT_PUBLIC_LINKEDIN_SIGNUP_CONVERSION_ID: process.env.NEXT_PUBLIC_LINKEDIN_SIGNUP_CONVERSION_ID,
+});
 
 /** The landing's one ad conversion: a sign-up CTA clicked (the sign-up itself is server-side). */
 const isSignupStart = (e: TrackedEvent) =>
@@ -171,7 +177,7 @@ function buildAnalytics() {
       linkedInInsightAdapter({
         partnerId: linkedInPartnerId,
         conversion: (e) =>
-          isSignupStart(e) && Number.isInteger(linkedInSignupConversionId)
+          isSignupStart(e) && linkedInSignupConversionId !== undefined
             ? linkedInSignupConversionId
             : null,
       }),

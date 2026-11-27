@@ -18,7 +18,13 @@ import { isDerivable } from "./derive";
 import { hasPdfMagic, needsPdfMagic } from "./pdf-magic";
 import { careFiles } from "./bucket";
 import { FileRow, type FileEntity } from "./entities";
-import { fileDerive, fileQuarantined, fileUploaded, type FileUploadedV1 } from "./events";
+import {
+  brandLogoReady,
+  fileDerive,
+  fileQuarantined,
+  fileUploaded,
+  type FileUploadedV1,
+} from "./events";
 import { cleanupRows, recordCleanup, tryRemoveObjects } from "./object-cleanup";
 import { getOrm } from "./orm";
 import { deleteObject, objectTags, putObject, type S3Target } from "./s3";
@@ -348,7 +354,14 @@ async function settle(
   if (f && isVerdict(f.status)) {
     const verdict = f.status;
     // A clean academy logo already attached to its academy goes to the public bucket.
-    if (verdict === "clean") await publishBrandAsset(f);
+    if (verdict === "clean" && (await publishBrandAsset(f)))
+      // ACA-1081: only now may the academy hand out the logo's public address.
+      await brandLogoReady.publish({
+        version: 1,
+        dedupeKey: `brand-logo-ready:${f.id}`,
+        tenantId,
+        fileId: f.id,
+      });
     // Photos and logos get bounded, EXIF-free variants (`derive.ts`); the dedupe key holds on replay.
     if (verdict === "clean" && isDerivable(f))
       await fileDerive.publish({
@@ -403,8 +416,11 @@ export async function applyVerdict(
     return row;
   });
   if (!f) return null;
-  await settle(tenantId, f, f.objectKey, source);
-  return f.status;
+  // Settle what is committed now: an attach that committed between the read above and its flush
+  // left `ownerId` stale in memory, and the logo would then never be published (ACA-1081).
+  const now = (await loadFile(tenantId, fileId)) ?? f;
+  await settle(tenantId, now, now.objectKey, source);
+  return now.status;
 }
 
 /** The academy's owners / admins (`audit.view`); empty if iam can't answer (the uploader still hears). */
@@ -423,7 +439,11 @@ async function auditViewers(tenantId: string): Promise<string[]> {
   }
 }
 
-/** Handler of `files-virus-scan` (exported for tests: `encore test` doesn't deliver Pub/Sub). */
+/**
+ * Handler of `files-virus-scan`. Exported for tests, which call it directly; `encore test` also
+ * delivers the upload event to this subscription, so a test that needs a file held in `scanning`
+ * builds it as completeUpload leaves it, without the publish (public-brand-asset.test.ts, ACA-2180).
+ */
 export async function onFileUploaded(
   msg: FileUploadedV1,
   provider: ScanProvider = scanProvider(),

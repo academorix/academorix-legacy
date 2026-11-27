@@ -42,6 +42,57 @@ export function withoutCredentials(req: Request): Request {
   return new Request(req, { headers });
 }
 
+// --- a password-mode site's access cookie (Website → Visibility; lib/site-access.ts) ----------------
+
+/** The site's one cookie: `__Host-` binds it to this exact host (Secure, Path=/, no Domain). */
+export const SITE_ACCESS_COOKIE = "__Host-amx-site-access";
+
+/** The internal request header the Worker sets for the app from that cookie (never a visitor's). */
+export const SITE_ACCESS_HEADER = "x-academorix-site-access";
+
+/** What an access value looks like (= SITE_ACCESS_VALUE in marketing site-visibility-rule.ts). */
+export const SITE_ACCESS_VALUE = /^\d{10}\.[A-Za-z0-9_-]{43}$/;
+
+/** The access value in a Cookie header, or null (only a well-formed value is ever read). */
+export function accessCookieOf(cookieHeader: string | null | undefined): string | null {
+  if (!cookieHeader) return null;
+  for (const part of cookieHeader.split(";")) {
+    const at = part.indexOf("=");
+    if (at < 0) continue;
+    if (part.slice(0, at).trim() !== SITE_ACCESS_COOKIE) continue;
+    const value = part.slice(at + 1).trim();
+    if (SITE_ACCESS_VALUE.test(value)) return value;
+  }
+  return null;
+}
+
+/**
+ * The request with the visitor's access value (from this site's one cookie) in the internal header,
+ * and any copy of that header the visitor sent removed. Nothing else changes: the Cookie itself is
+ * dropped afterwards with every other credential (`withoutCredentials`).
+ */
+export function withSiteAccess(request: Request): Request {
+  const value = accessCookieOf(request.headers.get("cookie"));
+  if (!value && !request.headers.has(SITE_ACCESS_HEADER)) return request;
+  const headers = new Headers(request.headers);
+  headers.delete(SITE_ACCESS_HEADER);
+  if (value) headers.set(SITE_ACCESS_HEADER, value);
+  return new Request(request, { headers });
+}
+
+/** The cookie that keeps a right password for `maxAgeSeconds` (at most 7 days) on this host only. */
+export function accessSetCookie(token: string, maxAgeSeconds: number): string {
+  const age = Math.max(0, Math.min(Math.floor(maxAgeSeconds), 7 * 24 * 3600));
+  return `${SITE_ACCESS_COOKIE}=${token}; Path=/; Max-Age=${age}; HttpOnly; Secure; SameSite=Lax`;
+}
+
+/** `res` keeping a right password: the one answer of an academy site that sets a cookie. */
+export function withAccessCookie(res: Response, token: string, maxAgeSeconds: number): Response {
+  const out = new Response(res.body, res);
+  out.headers.set("set-cookie", accessSetCookie(token, maxAgeSeconds));
+  return out;
+}
+
 /** A public site sets no cookie: one could be scoped to the parent domain. */
 export function withoutSetCookie(res: Response): Response {
   // A WebSocket upgrade or a response without the header passes through untouched.

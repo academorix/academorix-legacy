@@ -14,11 +14,12 @@ import { notFound, permanentRedirect } from "next/navigation";
 
 import { NotFoundView } from "@/components/not-found";
 import { Section, SiteAnchor } from "@/components/sections";
-import { siteQuery } from "@/components/site/ctx";
+import { siteQuery, type SiteQuery } from "@/components/site/ctx";
 import { AcademyNotFound } from "@/components/site/not-found";
 import { generatedGone, generatedMetadata, generatedPage } from "@/components/site/generated";
 import { appleBanner } from "@/lib/app-links";
 import { AcademyPage } from "@/components/site/page";
+import { HoldingPage } from "@/components/site/holding";
 import { exactLocale } from "@/lib/locales";
 import { LANGUAGE_NAMES, classicLabels, wordsFor } from "@/lib/words";
 import {
@@ -47,7 +48,14 @@ import {
 } from "@/lib/seo";
 import { getLiveData } from "@/lib/live";
 import { isRegistrySport } from "@/lib/registry-sport";
-import { currentSite, requestHost, siteIndexable, type PublicSite } from "@/lib/site";
+import {
+  currentHolding,
+  currentSite,
+  requestHost,
+  siteIndexable,
+  type HoldingSite,
+  type PublicSite,
+} from "@/lib/site";
 import {
   DEFAULT_SEGMENT,
   NOT_FOUND_VIEW_PATH,
@@ -143,6 +151,46 @@ async function notFoundView(
   return { found, locale, gone };
 }
 
+/**
+ * A site that is not live (coming soon, password, maintenance: Website → Visibility): its holding
+ * page on every path, in the visited language; null when the site is live or the host unknown. A
+ * host under an apex the sites have left moves to the primary host first, as a site's pages do.
+ */
+async function holding(
+  params: Props["params"],
+  searchParams?: PageProps["searchParams"],
+): Promise<{ held: HoldingSite; locale: SiteLocale; path: string; query: SiteQuery } | null> {
+  const held = await currentHolding();
+  if (!held) return null;
+  const { locale: segment, path } = await params;
+  const fallback = held.academy.defaultLocale;
+  const locale = localeFor(segment, fallback);
+  if (!locale) return null;
+  const visited = pathFrom(path);
+  const target = movedTo(
+    held,
+    await requestHost(),
+    localizeHref(visited, locale, segment === DEFAULT_SEGMENT ? locale : fallback),
+  );
+  if (target) permanentRedirect(target);
+  return { held, locale, path: visited, query: siteQuery(await searchParams) };
+}
+
+/** The holding page is never indexed; the tab names the academy and the page's own title. */
+function holdingMetadata(h: { held: HoldingSite; locale: SiteLocale }): Metadata {
+  const w = wordsFor(h.held.words, h.locale).frame.holding;
+  const title =
+    h.held.mode === "password"
+      ? w.passwordTitle
+      : h.held.mode === "maintenance"
+        ? w.maintenanceTitle
+        : w.comingTitle;
+  return {
+    title: `${title} · ${h.held.academy.name}`,
+    robots: { index: false, follow: false, googleBot: { index: false, follow: false } },
+  };
+}
+
 /** A miss: never indexed; on a known site the tab still says where the visitor is. */
 async function notFoundMetadata(params: Props["params"]): Promise<Metadata> {
   const robots = { index: false, follow: false };
@@ -157,6 +205,8 @@ async function notFoundMetadata(params: Props["params"]): Promise<Metadata> {
 }
 
 export async function generateMetadata({ params, searchParams }: PageProps): Promise<Metadata> {
+  const held = await holding(params);
+  if (held) return holdingMetadata(held);
   const view = await notFoundView(params, searchParams);
   if (view?.gone) return view.gone.metadata;
   const r = await resolve(params);
@@ -346,6 +396,9 @@ export default async function SitePageRoute({ params, searchParams }: PageProps)
     const qs = query.toString();
     permanentRedirect(`/${exact}${rest?.length ? `/${rest.join("/")}` : ""}${qs ? `?${qs}` : ""}`);
   }
+  // A site that is not live: its holding page on every path (the site's pages are not served).
+  const held = await holding(params, searchParams);
+  if (held) return <HoldingPage {...held} now={new Date()} />;
   // The not-found view itself, asked for by the Worker entry to fill a 404 answer.
   const view = await notFoundView(params, searchParams);
   // A page the site still explains, drawn into the Worker's 404 answer.

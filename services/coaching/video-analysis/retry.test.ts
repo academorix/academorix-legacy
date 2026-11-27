@@ -6,7 +6,7 @@
 
 import { newPublicId, withTenant } from "@academorix/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { notifications, video_analysis } from "~encore/clients";
+import { notifications, settings, video_analysis } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
 import { storeUpload } from "../../platform/files/upload";
@@ -14,6 +14,7 @@ import { MAX_ANALYSIS_ATTEMPTS } from "./api";
 import { setVideoAllowanceForTests } from "./allowance";
 import { VideoJobRow, VideoMatchRow } from "./entities";
 import { getOrm } from "./orm";
+import { forgetSkillsSettings } from "./skills-settings";
 import { setTenantFlag, videoWorld, type VideoWorld } from "./test-world";
 
 /*
@@ -179,6 +180,34 @@ describe("who can reach a team's video analysis", () => {
       expect(await code(video_analysis.videoMatch({ id: matchId }, { authData: who }))).toBe(
         "not_found",
       );
+  });
+
+  it("the academy's choice 'coaches and families only' (video.teamAccess.ownerAdminView) closes it to the owner, not to the coach", async () => {
+    const put = (value: string) =>
+      settings.putValue(
+        {
+          idempotencyKey: idem(),
+          scope: "tenant",
+          key: "video.teamAccess.ownerAdminView",
+          value,
+        },
+        { authData: w.owner },
+      );
+    await put("coaches_and_families_only");
+    await forgetSkillsSettings(w.tenantId);
+    try {
+      expect(await code(video_analysis.videoMatch({ id: matchId }, { authData: w.owner }))).toBe(
+        "not_found",
+      );
+      expect((await video_analysis.videoMatch({ id: matchId }, as())).id).toBe(matchId);
+    } finally {
+      await put("owner_admin_logged");
+      await forgetSkillsSettings(w.tenantId);
+    }
+    // Back to the platform default: owners and admins again (each view logged).
+    expect((await video_analysis.videoMatch({ id: matchId }, { authData: w.owner })).id).toBe(
+      matchId,
+    );
   });
 });
 

@@ -2,6 +2,10 @@ import { APIError } from "encore.dev/api";
 import { competition, config, safety } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
+import { coachPaths } from "../../lib/coach-scope";
+import { isOwnerOrAdmin } from "../../lib/relations";
+import { recordAudit } from "./audit-publish";
+import { teamAccessPolicy } from "./skills-settings";
 
 /*
  * Who may do what (the server's answer; screens only hide). Every read and write goes through
@@ -81,6 +85,16 @@ export async function coachedFixture(a: Caller, fixtureId: string): Promise<Coac
   }
   const side = f.ourSide === "home" || f.ourSide === "away" ? f.ourSide : null;
   if (!f.team || !side || !f.canEnterResult) throw APIError.notFound(NOT_FOUND);
+  // An owner or admin who is not a coach opens a team's video by the academy's policy
+  // (`video.teamAccess.ownerAdminView`): by default allowed with EACH VIEW LOGGED, or refused when
+  // the academy chose "coaches and families only". A person who also holds a coach grant is
+  // treated as a coach (never refused; logged anyway when they are an owner or admin).
+  if (isOwnerOrAdmin(a)) {
+    const coaches = coachPaths(a).length > 0;
+    if (!coaches && (await teamAccessPolicy(a.tenantID)) !== "owner_admin_logged")
+      throw APIError.notFound(NOT_FOUND);
+    await recordTeamView(a, f.id, f.team.name);
+  }
   return {
     fixtureId: f.id,
     teamId: f.team.id,
@@ -90,6 +104,24 @@ export async function coachedFixture(a: Caller, fixtureId: string): Promise<Coac
     venue: f.venue,
     roster: f.roster,
   };
+}
+
+/** Ten minutes: the same viewer opening the same fixture's video again is one logged view. */
+const VIEW_WINDOW_MS = 10 * 60_000;
+
+/**
+ * An owner's or admin's view of a team's match video is audited (`record.viewed`), like a medical
+ * read; deduplicated per viewer and fixture for ten minutes (a page load makes many reads). The
+ * family's access-log line for the consented children of the match is written by safety next to it.
+ */
+async function recordTeamView(a: Caller, fixtureId: string, teamName: string): Promise<void> {
+  await recordAudit(a, a.tenantID, {
+    action: "record.viewed",
+    scopePath: a.grantedPaths[0] ?? "",
+    target: { type: "video_match", id: fixtureId, label: teamName },
+    reason: "Owner or admin view of a team's match video",
+    dedupeKey: `video-team-view:${a.userID}:${fixtureId}:${Math.floor(Date.now() / VIEW_WINDOW_MS)}`,
+  });
 }
 
 /** Of these athletes, the ones with a current video analysis consent (opt-in). */

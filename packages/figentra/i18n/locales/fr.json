@@ -30013,5 +30013,14 @@
   "setting.option.locale.hi": "हिन्दी",
   "setting.option.locale.bn": "বাংলা",
   "setting.option.locale.zh-Hans": "简体中文",
-  "setting.option.locale.fil": "Filipino"
+  "setting.option.locale.fil": "Filipino",
+  "mobile.footbar.connect.pointRating": "La note de match propre à Footbar : un score de 0 à 5 que Footbar calcule pour chaque match joué par {name}. C’est l’évaluation de Footbar, pas celle d’un entraîneur.",
+  "error.code.wearables_consent_wording_changed": "Le texte de ce consentement a changé. Mettez l’application à jour, lisez le nouveau texte, puis acceptez à nouveau.",
+  "console.signup.academy.dpa": "En créant l’académie, vous acceptez en son nom l’accord de traitement des données ({version}).",
+  "console.signup.academy.dpaLink": "Lire l’accord",
+  "ops.detail.dpa.label": "Accord de traitement des données",
+  "ops.detail.dpa.none": "Non enregistré",
+  "ops.detail.dpa.acceptedBy": "Accepté le {at} par {name}",
+  "ops.detail.dpa.acceptedAt": "Accepté le {at}",
+  "ops.detail.dpa.preRecord": "Fondée avant l’enregistrement de l’acceptation : ni date ni nom"
 }

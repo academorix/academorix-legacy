@@ -30032,5 +30032,14 @@
   "setting.option.locale.ml": "മലയാളം",
   "setting.option.locale.ur": "اردو",
   "setting.option.locale.tr": "Türkçe",
-  "setting.option.locale.fa": "فارسی"
+  "setting.option.locale.fa": "فارسی",
+  "mobile.footbar.connect.pointRating": "La valoración de partido propia de Footbar: una puntuación de 0 a 5 que Footbar calcula para cada partido que juega {name}. Es la evaluación de Footbar, no la de un entrenador.",
+  "error.code.wearables_consent_wording_changed": "El texto de este consentimiento ha cambiado. Actualiza la aplicación, lee el nuevo texto y vuelve a aceptar.",
+  "console.signup.academy.dpa": "Al crear la academia, aceptas en su nombre el acuerdo de tratamiento de datos ({version}).",
+  "console.signup.academy.dpaLink": "Leer el acuerdo",
+  "ops.detail.dpa.label": "Acuerdo de tratamiento de datos",
+  "ops.detail.dpa.none": "No registrado",
+  "ops.detail.dpa.acceptedBy": "Aceptado el {at} por {name}",
+  "ops.detail.dpa.acceptedAt": "Aceptado el {at}",
+  "ops.detail.dpa.preRecord": "Creada antes de que se registrara la aceptación: sin fecha ni nombre"
 }

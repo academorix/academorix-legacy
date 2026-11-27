@@ -2,6 +2,7 @@ import { PageState } from "@/components/platform/page-states";
 import type {
   CreditRuleVersion,
   BookingPolicyVersion,
+  PriceTerms,
   PriceVersion,
   PricingOffer,
 } from "@academorix/api";
@@ -49,7 +50,18 @@ import { NoAccess, useCommerceToasts } from "./kit";
 import { academyToday } from "../datetime";
 import { useAcademyDefaults } from "@/lib/use-academy-defaults";
 import { ArchiveButton } from "./archive-button";
-import { badPolicyNumbers, sentTermsFor, versionInEffectOn } from "./pricing-terms-model";
+import {
+  ALLOWANCE_MODES,
+  CYCLE_ANCHORS,
+  allowanceModeOf,
+  badPolicyNumbers,
+  firstCyclePreview,
+  hiddenForMode,
+  planTermsProblem,
+  policyVersionOn,
+  sentTermsFor,
+  versionInEffectOn,
+} from "./pricing-terms-model";
 
 /*
  * Spec 058 E.26 — Settings › Pricing and Settings › Booking policies (pricing.manage).
@@ -96,9 +108,96 @@ function termsLine(t: T, kind: PricingOffer["kind"], v: PriceVersion): string {
       credits: v.terms.credits ?? 0,
       days: v.terms.validityDays ?? 0,
     });
+  if (kind === "plan" && v.terms.allowanceMode === "weekly_frequency" && v.terms.sessionsPerWeek)
+    return t("console.pricing.terms.planWeek", { sessions: v.terms.sessionsPerWeek });
   if (kind === "plan" && v.terms.sessionsPerCycle)
     return t("console.pricing.terms.plan", { sessions: v.terms.sessionsPerCycle });
   return "";
+}
+
+// ─── A plan's allowance mode (spec 058 §3; CTO decision on ACA-1105) ─────────────────────────
+
+/** 0 = Sunday … 6 = Saturday, the way plan terms spell `allowedDays`. */
+const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6] as const;
+const weekdayName = (t: T, d: number) =>
+  t.dynamic(`console.commerce.discounts.weekday.${d}`, String(d));
+const dayList = (v: FieldValue): number[] =>
+  Array.isArray(v) ? (v as readonly string[]).map(Number) : [];
+/** Hides a plan field that only the other allowance mode has. */
+const modeHides = (field: string) => (v: FormValues) =>
+  hiddenForMode(field, allowanceModeOf(v.allowanceMode));
+/** The form-level error key for a bad term that has no field on the form. */
+const TERMS_ERROR = "_terms";
+/** offerTerms()'s message for the field it names, in the reader's language. */
+const termsProblemText = (t: T, p: { field: string; message: string }) =>
+  t.dynamic(`console.pricing.allowance.bad.${p.field}`, p.message);
+
+/**
+ * The plan review's allowance lines: only the chosen mode's (the session count is already in
+ * "What it includes"; a weekly plan adds its days and the cut-week rule), then for both modes the
+ * cycle anchor, the firstCycle() preview for a member joining on the start day, grace days and
+ * the extra-session policy a booking on that day locks.
+ */
+function planReviewFacts(
+  t: T,
+  terms: PriceTerms,
+  fromDay: string,
+  ctx: { prorateFirstPeriod: boolean | null; extras: string },
+): { label: string; value: string; wide?: boolean }[] {
+  const mode = allowanceModeOf(terms.allowanceMode);
+  const anchor = terms.cycleAnchor ?? "calendar_month";
+  const days = terms.allowedDays ?? [];
+  const preview = firstCyclePreview({
+    startsOn: fromDay,
+    anchor,
+    months: null,
+    prorateFirstPeriod: ctx.prorateFirstPeriod === true,
+  });
+  const first = preview
+    ? t(
+        !preview.partial
+          ? "console.pricing.allowance.firstFull"
+          : ctx.prorateFirstPeriod === null
+            ? "console.pricing.allowance.firstPartial"
+            : preview.prorated
+              ? "console.pricing.allowance.firstProrated"
+              : "console.pricing.allowance.firstFullCharge",
+        { date: fromDay, start: preview.cycleStart },
+      )
+    : null;
+  return [
+    {
+      label: t("console.pricing.allowance.modeLabel"),
+      value: t(`console.pricing.allowance.mode.${mode}`),
+    },
+    ...(mode === "weekly_frequency"
+      ? [
+          {
+            label: t("console.pricing.allowance.allowedDays"),
+            value: days.length
+              ? days.map((d) => weekdayName(t, d)).join(", ")
+              : t("console.pricing.allowance.anyDay"),
+          },
+          {
+            label: t("console.pricing.allowance.edgeLabel"),
+            value: t("console.pricing.allowance.edgeRule"),
+            wide: true,
+          },
+        ]
+      : []),
+    {
+      label: t("console.pricing.allowance.anchorLabel"),
+      value: t(`console.pricing.allowance.anchor.${anchor}`),
+    },
+    ...(first
+      ? [{ label: t("console.pricing.allowance.firstLabel"), value: first, wide: true }]
+      : []),
+    {
+      label: t("console.pricing.allowance.graceDays"),
+      value: t("console.policies.days", { count: terms.graceDays ?? 0 }),
+    },
+    { label: t("console.policies.field.extrasMode"), value: ctx.extras },
+  ];
 }
 
 // ─── Settings › Pricing ──────────────────────────────────────────────────────────────────────
@@ -408,13 +507,21 @@ function ScheduleForm({ offer, currency }: { offer: PricingOffer; currency: stri
   const t = useT();
   const layer = useOverlayLayer();
   const publish = usePublishPriceVersion();
+  // Read only, for the plan review: the first-cycle preview and the extra-session policy.
+  const commerce = useCommerceSettings();
+  const policies = useBookingPolicyVersions();
   const { errorText } = useCommerceToasts();
   const cur = offer.current;
   const [values, setValues] = useState<FormValues>({
     effectiveFrom: today(),
     effectiveUntil: "",
     priceMinor: cur?.priceMinor ?? 0,
+    allowanceMode: cur?.terms.allowanceMode ?? "fixed_cycle",
     sessionsPerCycle: cur?.terms.sessionsPerCycle ?? null,
+    sessionsPerWeek: cur?.terms.sessionsPerWeek ?? null,
+    allowedDays: (cur?.terms.allowedDays ?? []).map(String),
+    cycleAnchor: cur?.terms.cycleAnchor ?? "calendar_month",
+    graceDays: cur?.terms.graceDays ?? 0,
     reserveOnBooking: cur?.terms.reserveOnBooking ?? true,
     credits: cur?.terms.credits ?? null,
     validityDays: cur?.terms.validityDays ?? null,
@@ -442,11 +549,56 @@ function ScheduleForm({ offer, currency }: { offer: PricingOffer; currency: stri
     ...(offer.kind === "plan"
       ? ([
           {
+            name: "allowanceMode",
+            label: t("console.pricing.allowance.modeLabel"),
+            kind: "select",
+            options: ALLOWANCE_MODES.map((m) => ({
+              id: m,
+              label: t(`console.pricing.allowance.mode.${m}`),
+            })),
+            description: t("console.pricing.allowance.modeHint"),
+            wide: true,
+          },
+          {
             name: "sessionsPerCycle",
             label: t("console.pricing.form.sessionsPerCycle"),
             kind: "number",
             min: 1,
             max: 100,
+            hidden: modeHides("sessionsPerCycle"),
+          },
+          {
+            name: "sessionsPerWeek",
+            label: t("console.pricing.allowance.sessionsPerWeek"),
+            kind: "number",
+            min: 1,
+            max: 14,
+            hidden: modeHides("sessionsPerWeek"),
+          },
+          {
+            name: "allowedDays",
+            label: t("console.pricing.allowance.allowedDays"),
+            kind: "multiselect",
+            options: WEEKDAYS.map((d) => ({ id: String(d), label: weekdayName(t, d) })),
+            description: t("console.pricing.allowance.edgeRule"),
+            hidden: modeHides("allowedDays"),
+          },
+          {
+            name: "cycleAnchor",
+            label: t("console.pricing.allowance.anchorLabel"),
+            kind: "select",
+            options: CYCLE_ANCHORS.map((a) => ({
+              id: a,
+              label: t(`console.pricing.allowance.anchor.${a}`),
+            })),
+          },
+          {
+            name: "graceDays",
+            label: t("console.pricing.allowance.graceDays"),
+            kind: "number",
+            min: 0,
+            max: 365,
+            description: t("console.pricing.allowance.graceHint"),
           },
           {
             name: "reserveOnBooking",
@@ -486,13 +638,25 @@ function ScheduleForm({ offer, currency }: { offer: PricingOffer; currency: stri
     if ((num(values.priceMinor) ?? -1) < 0) e.priceMinor = t("console.pricing.form.priceRequired");
     if (offer.kind === "pack" && !num(values.credits))
       e.credits = t("console.pricing.form.creditsRequired");
+    // A plan's terms pass the domain's own check (offerTerms) or the review never opens.
+    const problem = offer.kind === "plan" ? planTermsProblem(sentTerms) : null;
+    if (problem) {
+      const onForm = fields.some((f) => f.name === problem.field && !f.hidden?.(values));
+      e[onForm ? problem.field : TERMS_ERROR] = termsProblemText(t, problem);
+    }
     setErrors(e);
     return Object.keys(e).length === 0;
   };
   // The terms the request sends, built once: the review's "What it includes" words come from this
   // same object, never from other values (lead verdict Y6).
   const sentTerms = sentTermsFor(offer.kind, cur?.terms ?? null, {
+    allowanceMode: allowanceModeOf(values.allowanceMode),
     sessionsPerCycle: num(values.sessionsPerCycle),
+    sessionsPerWeek: num(values.sessionsPerWeek),
+    allowedDays: dayList(values.allowedDays ?? null),
+    cycleAnchor:
+      values.cycleAnchor === "subscription_start" ? "subscription_start" : "calendar_month",
+    graceDays: num(values.graceDays ?? null),
     reserveOnBooking: values.reserveOnBooking === true,
     credits: num(values.credits),
     validityDays: num(values.validityDays),
@@ -500,6 +664,14 @@ function ScheduleForm({ offer, currency }: { offer: PricingOffer; currency: stri
   const save = async () => {
     const from = String(values.effectiveFrom ?? "");
     const until = String(values.effectiveUntil ?? "");
+    // Save stays blocked while offerTerms() refuses the plan's terms (the server runs it too).
+    const problem = offer.kind === "plan" ? planTermsProblem(sentTerms) : null;
+    if (problem) {
+      notify.danger(t("console.pricing.toast.failed"), {
+        description: termsProblemText(t, problem),
+      });
+      return;
+    }
     try {
       await publish.mutateAsync({
         offerId: offer.id,
@@ -529,6 +701,19 @@ function ScheduleForm({ offer, currency }: { offer: PricingOffer; currency: stri
   const words = offerSentence(offer.kind, sentTerms);
   // From the server's own list of scheduled versions: a later one replaces this price on its day.
   const laterOn = laterVersionFrom(offer.scheduled, fromDay, untilDay);
+  // The booking policy a booking on the start day locks (the academy defaults with none).
+  const policyOnDay = policies.data
+    ? (policyVersionOn(policies.data.versions, fromDay)?.terms ?? policies.data.settings)
+    : null;
+  const planFacts =
+    offer.kind === "plan" && sentTerms
+      ? planReviewFacts(t, sentTerms, fromDay, {
+          prorateFirstPeriod: commerce.data?.prorateFirstPeriod ?? null,
+          extras: policyOnDay
+            ? policyValue(t, "extrasMode", policyOnDay.extrasMode)
+            : t("console.pricing.allowance.extrasUnknown"),
+        })
+      : [];
   return (
     <TwoStepDrawer
       check={check}
@@ -596,6 +781,7 @@ function ScheduleForm({ offer, currency }: { offer: PricingOffer; currency: stri
                 value: t.dynamic(words.key, words.key, words.params),
                 wide: true,
               },
+              ...planFacts,
               ...(laterOn
                 ? [
                     {
@@ -631,6 +817,11 @@ function ScheduleForm({ offer, currency }: { offer: PricingOffer; currency: stri
       onConfirm={save}
     >
       <p className="type-small text-muted">{t("console.pricing.form.appendOnly")}</p>
+      {errors[TERMS_ERROR] ? (
+        <p className="type-small text-danger" role="alert">
+          {errors[TERMS_ERROR]}
+        </p>
+      ) : null}
       <SettingsFields errors={errors} fields={fields} values={values as never} onChange={set} />
     </TwoStepDrawer>
   );

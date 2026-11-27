@@ -115,7 +115,14 @@ locals {
   cloud_sql_proxy = {
     image                    = var.cloud_sql.proxy_image
     instance_connection_name = var.cloud_sql.instance_connection_name
+    cpu                      = var.cloud_sql.proxy_cpu
+    memory                   = var.cloud_sql.proxy_memory
   }
+
+  # Cost lever 3 (CTO 27 Nov): staging serves only while it is checked, so turning serve off must delete
+  # the running services there; production keeps deletion protection. The data (module.base) never
+  # depends on serve.
+  deletion_protection = var.environment == "production"
 
   # The image's entrypoint waits for the database (pg_isready on POSTGRES_HOST) before it runs anything.
   entrypoint = ["docker/entrypoints/rails.sh"]
@@ -184,6 +191,7 @@ module "web" {
   name                  = "academorix-chatwoot"
   image                 = var.image
   service_account_email = var.service_account_email
+  deletion_protection   = local.deletion_protection
   ingress               = "INGRESS_TRAFFIC_ALL"
   invoker_members       = []
   # Agents sign in from browsers with no Google identity, so a usable Chatwoot is public; Chatwoot's own
@@ -231,6 +239,7 @@ module "worker" {
   name                  = "academorix-chatwoot-worker"
   image                 = var.image
   service_account_email = var.service_account_email
+  deletion_protection   = local.deletion_protection
 
   # Min instances 1 (ruling 3): mail, notifications, file purges and Chatwoot's scheduled jobs run here.
   instance_count = 1
@@ -257,7 +266,7 @@ resource "google_cloud_run_v2_job" "retention" {
   project             = var.project
   location            = var.region
   name                = "academorix-chatwoot-retention"
-  deletion_protection = true
+  deletion_protection = local.deletion_protection
   labels              = local.labels
 
   template {
@@ -356,8 +365,8 @@ resource "google_cloud_run_v2_job" "retention" {
 
         resources {
           limits = {
-            cpu    = "1"
-            memory = "256Mi"
+            cpu    = var.cloud_sql.proxy_cpu
+            memory = var.cloud_sql.proxy_memory
           }
         }
 

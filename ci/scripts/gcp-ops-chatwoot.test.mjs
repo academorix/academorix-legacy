@@ -151,6 +151,8 @@ const base = {
   db_high_availability: "false",
   redis_tier: "BASIC",
   redis_transit_encryption_mode: "DISABLED",
+  cloud_sql_proxy_cpu: "0.25",
+  cloud_sql_proxy_memory: "256Mi",
 };
 
 test(

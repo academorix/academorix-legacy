@@ -5,7 +5,9 @@
    and Twenty on separate indexes, one private bucket per app, Secret Manager names only (no value, no
    password anywhere), images pinned by digest from this project's Artifact Registry. */
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -151,7 +153,8 @@ test("one shared Redis for Chatwoot and Twenty, private only, on separate indexe
   assert.match(redis, /connect_mode\s*=\s*"PRIVATE_SERVICE_ACCESS"/);
   assert.match(redis, /authorized_network\s*=\s*google_compute_network\.ops\.id/);
   assert.match(redis, /"maxmemory-policy"\s*=\s*"noeviction"/);
-  assert.match(redis, /deletion_protection\s*=\s*true/);
+  // deletion protection in production only: staging lets Terraform delete it with the last app (lever 2 + 3)
+  assert.match(redis, /deletion_protection\s*=\s*var\.environment == "production"/);
   const main = stripComments(read("main.tf"));
   const idx = block(main, "redis_db = {");
   const chat = Number(idx.match(/chatwoot\s*=\s*(\d+)/)?.[1]);
@@ -189,7 +192,7 @@ test("Redis (CTO ruling 3): AUTH off, TLS on in production with the instance's o
   assert.match(read("envs/staging.tfvars"), /^redis_transit_encryption_mode\s*=\s*"DISABLED"$/m);
   const main = stripComments(read("main.tf"));
   assert.match(main, /redis_scheme\s*=\s*local\.redis_tls \? "rediss" : "redis"/);
-  assert.match(main, /google_redis_instance\.ops\.server_ca_certs/);
+  assert.match(main, /local\.redis\.server_ca_certs/);
   assert.match(main, /\$\{local\.redis_scheme\}:\/\//);
   assert.doesNotMatch(main, /"redis:\/\/\$\{/);
   for (const app of ["chatwoot", "twenty"]) {
@@ -339,4 +342,196 @@ test("the shared Cloud Run module: allUsers only through public_invoker; the pro
     readFileSync(join(repo, "infra/gcp-app/scan/main.tf"), "utf8"),
     /public_invoker/,
   );
+});
+
+// Evaluates a few root expressions without a cloud: a scratch copy of variables.tf, the committed tfvars and
+// the exact `redis_needed` line from main.tf, then `terraform console -input=false` with -var. Skipped where
+// terraform is not installed. `terraform console` reports a failed validation as an error but still exits
+// 0, so the answer is read from its output. (The resources themselves need a plan, which agents never run:
+// that redis.tf's count follows redis_needed is checked from the file.)
+const terraform = spawnSync("terraform", ["version"], { encoding: "utf8" }).status === 0;
+const main = stripComments(read("main.tf"));
+const redisNeededLine = main.match(/^\s*redis_needed\s*=.*$/m)?.[0] ?? "";
+const consoleWith = (env, expr, cli = {}) => {
+  const dir = mkdtempSync(join(tmpdir(), "gcp-ops-levers-"));
+  try {
+    writeFileSync(join(dir, "variables.tf"), vars);
+    writeFileSync(join(dir, "levers.tf"), `locals {\n${redisNeededLine}\n}\n`);
+    writeFileSync(join(dir, "env.tfvars"), read(`envs/${env}.tfvars`));
+    const args = ["console", "-input=false", "-var-file=env.tfvars"];
+    if (env === "production") args.push("-var=db_ownership_done=true");
+    for (const [k, v] of Object.entries(cli)) args.push(`-var=${k}=${v}`);
+    const r = spawnSync("terraform", [`-chdir=${dir}`, ...args], {
+      encoding: "utf8",
+      input: `${expr}\n`,
+      env: { PATH: process.env.PATH, HOME: process.env.HOME, TF_IN_AUTOMATION: "1" },
+    });
+    // oxlint-disable-next-line no-control-regex -- strips terraform's ANSI colours
+    const out = `${r.stdout}${r.stderr}`.replace(/\u001b\[[0-9;]*m/g, "");
+    return { status: r.status, out, flat: out.replace(/[\s│]+/g, " ") };
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+};
+
+test("cost lever 2 (CTO 27 Nov): Redis only while Chatwoot or Twenty serves, never for GlitchTip alone", () => {
+  assert.equal(
+    redisNeededLine.trim(),
+    'redis_needed = lookup(var.serve, "chatwoot", false) || lookup(var.serve, "twenty", false)',
+  );
+  const redis = stripComments(read("redis.tf"));
+  const res = block(redis, 'resource "google_redis_instance" "ops"');
+  assert.match(res, /^\s*count\s*=\s*local\.redis_needed \? 1 : 0$/m);
+  assert.match(
+    redis,
+    /moved \{\s*from\s*=\s*google_redis_instance\.ops\s*to\s*=\s*google_redis_instance\.ops\[0\]\s*\}/,
+  );
+  // every other reference goes through local.redis (one(...)), so an absent instance is null, not an error
+  assert.match(main, /redis\s*=\s*one\(google_redis_instance\.ops\[\*\]\)/);
+  for (const [f, text] of all)
+    assert.doesNotMatch(
+      text.replace(/moved \{[^}]*\}/g, ""),
+      /google_redis_instance\.ops\.(?!\*)/,
+      f,
+    );
+  assert.match(
+    stripComments(read("outputs.tf")),
+    /value\s*=\s*one\(google_redis_instance\.ops\[\*\]\.host\)/,
+  );
+  assert.match(main, /local\.redis == null \? null :/);
+  assert.match(main, /local\.redis_tls && local\.redis != null \?/);
+  // an app that uses Redis refuses to serve without it; with no URL the CA must be empty too
+  for (const app of ["chatwoot", "twenty"]) {
+    const v = block(read(`${app}/variables.tf`), 'variable "redis_url"');
+    assert.match(v, /condition\s*=\s*!var\.serve \|\| var\.redis_url != null/, app);
+    assert.doesNotMatch(v, /default\s*=/, app);
+    assert.match(
+      block(read(`${app}/variables.tf`), 'variable "redis_ca_pem"'),
+      /var\.redis_url == null \? var\.redis_ca_pem == "" :/,
+      app,
+    );
+  }
+});
+
+test(
+  "cost lever 2, evaluated: serve = {} and GlitchTip alone make no Redis; Chatwoot or Twenty make it",
+  { skip: !terraform && "terraform not installed" },
+  () => {
+    const cases = [
+      ["{}", "false"],
+      ["{glitchtip=true}", "false"],
+      ["{chatwoot=false,twenty=false}", "false"],
+      ["{glitchtip=true,chatwoot=false}", "false"],
+      ["{chatwoot=true}", "true"],
+      ["{twenty=true}", "true"],
+      ["{glitchtip=true,chatwoot=true,twenty=true}", "true"],
+    ];
+    for (const env of ["staging", "production"])
+      for (const [serve, want] of cases) {
+        const r = consoleWith(env, "local.redis_needed", { serve });
+        assert.equal(r.status, 0, r.out);
+        assert.doesNotMatch(r.out, /Error:/, `${env} ${serve}: ${r.out}`);
+        assert.match(r.out, new RegExp(`^${want}$`, "m"), `${env} ${serve}: ${r.out}`);
+      }
+  },
+);
+
+test("cost lever 1 (CTO 27 Nov): the Auth Proxy sidecar's size is per environment, a quarter vCPU on staging", () => {
+  for (const name of ["cloud_sql_proxy_cpu", "cloud_sql_proxy_memory"])
+    assert.doesNotMatch(block(vars, `variable "${name}"`), /default\s*=/, name);
+  const staging = stripComments(read("envs/staging.tfvars"));
+  const prod = stripComments(read("envs/production.tfvars"));
+  assert.match(staging, /^cloud_sql_proxy_cpu\s*=\s*"0\.25"$/m);
+  assert.match(prod, /^cloud_sql_proxy_cpu\s*=\s*"1"$/m);
+  for (const t of [staging, prod]) assert.match(t, /^cloud_sql_proxy_memory\s*=\s*"256Mi"$/m);
+  assert.match(main, /proxy_cpu\s*=\s*var\.cloud_sql_proxy_cpu/);
+  assert.match(main, /proxy_memory\s*=\s*var\.cloud_sql_proxy_memory/);
+  // every sidecar of every app takes the root's size: services, worker pools and Chatwoot's job
+  for (const app of apps) {
+    const m = stripComments(read(`${app}/main.tf`));
+    assert.match(m, /cpu\s*=\s*var\.cloud_sql\.proxy_cpu/, app);
+    assert.match(m, /memory\s*=\s*var\.cloud_sql\.proxy_memory/, app);
+    const v = block(read(`${app}/variables.tf`), 'variable "cloud_sql"');
+    assert.match(v, /proxy_cpu\s*=\s*string/, app);
+    assert.match(v, /proxy_memory\s*=\s*string/, app);
+  }
+  const job = block(
+    stripComments(read("chatwoot/main.tf")),
+    'resource "google_cloud_run_v2_job" "retention"',
+  );
+  const proxy = job.slice(job.indexOf('name  = "cloud-sql-proxy"'));
+  assert.match(proxy, /cpu\s*=\s*var\.cloud_sql\.proxy_cpu/);
+  assert.doesNotMatch(proxy, /cpu\s*=\s*"1"/);
+});
+
+test(
+  "cost lever 1, evaluated: Cloud Run's CPU and memory pairing for the sidecar is enforced",
+  { skip: !terraform && "terraform not installed" },
+  () => {
+    const expr = "var.cloud_sql_proxy_cpu";
+    for (const [cpu, mem] of [
+      ["0.25", "256Mi"],
+      ["0.25", "512Mi"],
+      ["0.5", "1024Mi"],
+      ["1", "256Mi"],
+    ]) {
+      const r = consoleWith("staging", expr, {
+        cloud_sql_proxy_cpu: cpu,
+        cloud_sql_proxy_memory: mem,
+      });
+      assert.doesNotMatch(r.out, /Error:/, `${cpu}/${mem}: ${r.out}`);
+    }
+    for (const [cpu, mem, why] of [
+      ["0.25", "1024Mi", /above Cloud Run's limit/],
+      ["0.5", "2048Mi", /above Cloud Run's limit/],
+      ["0.05", "256Mi", /Cloud Run's CPU limits/],
+      ["1.5", "256Mi", /Cloud Run's CPU limits/],
+      ["0.25", "0.25Gi", /whole number of Mi/],
+    ]) {
+      const r = consoleWith("staging", expr, {
+        cloud_sql_proxy_cpu: cpu,
+        cloud_sql_proxy_memory: mem,
+      });
+      assert.match(r.out, /Error: Invalid value for variable/, `${cpu}/${mem}: ${r.out}`);
+      assert.match(r.flat, why, `${cpu}/${mem}`);
+    }
+    // the committed values pass
+    for (const env of ["staging", "production"]) {
+      const r = consoleWith(env, expr);
+      assert.doesNotMatch(r.out, /Error:/, `${env}: ${r.out}`);
+    }
+  },
+);
+
+test("cost lever 3 (CTO 27 Nov): turning an app off deletes only its running services, never its data", () => {
+  // the data layer (database, IAM user, bucket, secrets) is the app-base module, created whatever serves
+  const base = stripComments(read("app-base/main.tf"));
+  assert.doesNotMatch(base, /serve/);
+  assert.doesNotMatch(base, /^\s*(count|for_each)\s*=.*serve/m);
+  for (const app of apps) {
+    const m = stripComments(read(`${app}/main.tf`));
+    const b = block(m, 'module "base"');
+    assert.doesNotMatch(b, /^\s*(count|for_each)\s*=|var\.serve/m, app);
+    // everything else that runs exists only with serve
+    for (const r of m.matchAll(/^(module|resource) "([^"]+)"(?: "([^"]+)")? \{/gm)) {
+      if (r[2] === "base") continue;
+      assert.match(block(m, r[0]), /count\s*=\s*var\.serve \? 1 : 0/, `${app}: ${r[0]}`);
+    }
+    // staging must be able to delete the running services when serve goes off; production keeps protection
+    assert.match(
+      m,
+      /deletion_protection\s*=\s*(local\.deletion_protection|var\.environment == "production")/,
+      app,
+    );
+    assert.doesNotMatch(m, /deletion_protection\s*=\s*true/, app);
+  }
+  // staging's default is nothing serving, and the runbook carries the on / check / off steps
+  assert.match(read("envs/staging.tfvars"), /^serve\s*=\s*\{\}$/m);
+  const runbook = readFileSync(join(repo, "docs/runbooks/gcp-infra.md"), "utf8");
+  const s = runbook.slice(runbook.indexOf("### 13.6"));
+  assert.match(s, /GCP_OPS_APPLY/);
+  assert.match(s, /turn it off/i);
+  // Cloud SQL, the buckets and the secrets keep their deletion protection whatever serves
+  assert.match(stripComments(read("database.tf")), /deletion_protection\s*=\s*true/);
+  assert.match(block(base, 'resource "google_storage_bucket" "this"'), /force_destroy\s*=\s*false/);
 });

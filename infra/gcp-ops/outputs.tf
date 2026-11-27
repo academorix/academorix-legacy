@@ -28,8 +28,8 @@ output "database_users" {
 }
 
 output "redis_host" {
-  description = "The shared Memorystore (private address; Chatwoot index 1, Twenty index 2)."
-  value       = google_redis_instance.ops.host
+  description = "The shared Memorystore (private address; Chatwoot index 1, Twenty index 2); null while neither Chatwoot nor Twenty serves (cost lever 2: no Redis then)."
+  value       = one(google_redis_instance.ops[*].host)
 }
 
 output "buckets" {

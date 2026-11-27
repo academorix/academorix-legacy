@@ -47,11 +47,16 @@ module "service" {
   health_path   = "/_health/"
   # 24 x 10 s = 240 s, the most Cloud Run accepts for a startup probe; migrations run at first start
   startup_failure_threshold = 24
+  # Cost lever 3 (CTO 27 Nov): staging serves only while it is checked, so turning serve off must delete
+  # the service there; production keeps deletion protection (data stays in module.base either way).
+  deletion_protection = var.environment == "production"
 
   vpc_egress = var.vpc_egress
   cloud_sql_proxy = {
     image                    = var.cloud_sql.proxy_image
     instance_connection_name = var.cloud_sql.instance_connection_name
+    cpu                      = var.cloud_sql.proxy_cpu
+    memory                   = var.cloud_sql.proxy_memory
   }
 
   env = {

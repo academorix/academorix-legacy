@@ -27,6 +27,8 @@ variable "cloud_sql" {
     instance                 = string
     instance_connection_name = string
     proxy_image              = string
+    proxy_cpu                = string
+    proxy_memory             = string
   })
 }
 

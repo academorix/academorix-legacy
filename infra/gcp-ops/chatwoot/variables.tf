@@ -47,6 +47,8 @@ variable "cloud_sql" {
     instance                 = string
     instance_connection_name = string
     proxy_image              = string
+    proxy_cpu                = string
+    proxy_memory             = string
   })
 }
 
@@ -59,8 +61,12 @@ variable "vpc_egress" {
 }
 
 variable "redis_url" {
-  description = "The shared Memorystore on Chatwoot's own database index: rediss:// when the instance takes TLS (production, CTO ruling 3), redis:// otherwise."
+  description = "The shared Memorystore on Chatwoot's own database index: rediss:// when the instance takes TLS (production, CTO ruling 3), redis:// otherwise. null while the root has no Redis (cost lever 2: it exists only while Chatwoot or Twenty serves)."
   type        = string
+  validation {
+    condition     = !var.serve || var.redis_url != null
+    error_message = "serve needs the shared Redis: the root creates it whenever serve names chatwoot or twenty (cost lever 2)."
+  }
 }
 
 variable "redis_ca_pem" {
@@ -68,7 +74,7 @@ variable "redis_ca_pem" {
   type        = string
   default     = ""
   validation {
-    condition     = (var.redis_ca_pem == "") == startswith(var.redis_url, "redis://")
+    condition     = var.redis_url == null ? var.redis_ca_pem == "" : (var.redis_ca_pem == "") == startswith(var.redis_url, "redis://")
     error_message = "redis_ca_pem goes with a rediss:// URL and only with one."
   }
 }

@@ -113,7 +113,14 @@ locals {
   cloud_sql_proxy = {
     image                    = var.cloud_sql.proxy_image
     instance_connection_name = var.cloud_sql.instance_connection_name
+    cpu                      = var.cloud_sql.proxy_cpu
+    memory                   = var.cloud_sql.proxy_memory
   }
+
+  # Cost lever 3 (CTO 27 Nov): staging serves only while it is checked, so turning serve off must delete
+  # the running services there; production keeps deletion protection. The data (module.base) never
+  # depends on serve.
+  deletion_protection = var.environment == "production"
 
   # The image's entrypoint migrates the database, runs Twenty's upgrade command and registers the cron
   # jobs (each unless switched off), then runs its arguments.
@@ -145,6 +152,7 @@ module "server" {
   name                  = "academorix-twenty"
   image                 = var.image
   service_account_email = var.service_account_email
+  deletion_protection   = local.deletion_protection
   ingress               = "INGRESS_TRAFFIC_ALL"
   invoker_members       = []
   # Staff sign in from browsers with no Google identity, so a usable Twenty is public; Twenty's own sign-in
@@ -191,6 +199,7 @@ module "worker" {
   name                  = "academorix-twenty-worker"
   image                 = var.image
   service_account_email = var.service_account_email
+  deletion_protection   = local.deletion_protection
 
   # Always one: mail, workflow runs (and their logic functions), calendar and mailbox jobs, cron jobs.
   instance_count = 1

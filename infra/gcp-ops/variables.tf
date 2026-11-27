@@ -26,7 +26,7 @@ variable "region" {
 }
 
 variable "serve" {
-  description = "The apps that run a Cloud Run service, e.g. { glitchtip = true }. An app's service is created only after the owner's yes for that app (its cost line in docs/runbooks/gcp-ops-cost.md) and once its secret values are set in Infisical. Absent means false: the database, bucket and secret names still exist."
+  description = "The apps that run a Cloud Run service, e.g. { glitchtip = true }. An app's service is created only after the owner's yes for that app (its cost line in docs/runbooks/gcp-ops-cost.md) and once its secret values are set in Infisical. Absent means false: the database, bucket and secret names still exist, and turning an app off deletes only its running services (Cloud Run service, worker pool, job, scheduler), never its data. Staging (cost lever 3, DECIDED, CTO 27 Nov): every app off by default; an app is turned on to be checked and off again after (docs/runbooks/gcp-infra.md section 13.6). Memorystore exists only while chatwoot or twenty is true (cost lever 2)."
   type        = map(bool)
   default     = {}
   validation {
@@ -180,6 +180,32 @@ variable "redis_transit_encryption_mode" {
   validation {
     condition     = var.environment != "production" || var.redis_transit_encryption_mode == "SERVER_AUTHENTICATION"
     error_message = "production's Redis takes TLS (CTO ruling 3): redis_transit_encryption_mode = \"SERVER_AUTHENTICATION\"."
+  }
+}
+
+variable "cloud_sql_proxy_cpu" {
+  description = "CPU limit of the Cloud SQL Auth Proxy sidecar on every ops service, worker pool and job (cost lever 1, DECIDED, CTO 27 Nov). No default: written in each tfvars. Staging \"0.25\" first; production stays \"1\" until staging has proved a quarter vCPU holds the connections (a later, separate change). Cloud Run takes 1, 2, 4, 6 or 8, or 0.08 to under 1 in steps of 0.01 (https://cloud.google.com/run/docs/configuring/services/cpu); the app container stays at 1 vCPU, so the instance keeps at least 1 vCPU in all."
+  type        = string
+  validation {
+    condition     = contains(["1", "2", "4", "6", "8"], var.cloud_sql_proxy_cpu) || (can(tonumber(var.cloud_sql_proxy_cpu)) && try(tonumber(var.cloud_sql_proxy_cpu) >= 0.08 && tonumber(var.cloud_sql_proxy_cpu) < 1, false))
+    error_message = "cloud_sql_proxy_cpu must be \"1\", \"2\", \"4\", \"6\" or \"8\", or a fraction from \"0.08\" to under \"1\" (Cloud Run's CPU limits)."
+  }
+}
+
+variable "cloud_sql_proxy_memory" {
+  description = "Memory limit of the Cloud SQL Auth Proxy sidecar, in Mi. No default: written in each tfvars (256Mi in both). Cloud Run allows at most 512 MiB below 0.5 vCPU and at most 1 GiB below 1 vCPU (https://cloud.google.com/run/docs/configuring/services/cpu)."
+  type        = string
+  validation {
+    condition     = can(regex("^[1-9][0-9]*Mi$", var.cloud_sql_proxy_memory))
+    error_message = "cloud_sql_proxy_memory must be a whole number of Mi, e.g. \"256Mi\"."
+  }
+  validation {
+    condition = !can(regex("^[1-9][0-9]*Mi$", var.cloud_sql_proxy_memory)) || !can(tonumber(var.cloud_sql_proxy_cpu)) || (
+      tonumber(trimsuffix(var.cloud_sql_proxy_memory, "Mi")) <= (
+        tonumber(var.cloud_sql_proxy_cpu) < 0.5 ? 512 : (tonumber(var.cloud_sql_proxy_cpu) < 1 ? 1024 : 4096 * tonumber(var.cloud_sql_proxy_cpu))
+      )
+    )
+    error_message = "cloud_sql_proxy_memory is above Cloud Run's limit for cloud_sql_proxy_cpu: at most 512Mi below 0.5 vCPU, 1024Mi below 1 vCPU, 4096Mi per vCPU above."
   }
 }
 

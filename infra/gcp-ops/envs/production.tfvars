@@ -15,8 +15,14 @@ db_tier              = "db-custom-2-7680"
 db_high_availability = true
 redis_tier           = "STANDARD_HA"
 redis_memory_gb      = 1
-# Redis in-transit TLS on (CTO ruling 3); AUTH stays off. Fixed at creation.
+# Redis in-transit TLS on (CTO ruling 3); AUTH stays off. Fixed at creation. Memorystore exists only once
+# Chatwoot or Twenty serves (cost lever 2, DECIDED, CTO 27 Nov).
 redis_transit_encryption_mode = "SERVER_AUTHENTICATION"
+
+# The Cloud SQL Auth Proxy sidecar stays at 1 vCPU here; a quarter vCPU (cost lever 1) comes as a separate,
+# later change once staging has proved it (docs/runbooks/gcp-ops-cost.md section 8).
+cloud_sql_proxy_cpu    = "1"
+cloud_sql_proxy_memory = "256Mi"
 
 # Nothing serves yet: each app is added after the owner's yes and its secret values in Infisical.
 serve = {}

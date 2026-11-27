@@ -7,8 +7,8 @@
 # envs/<env>.tfvars); no workspaces.
 #
 # Shared by the apps: the network (network.tf), one Cloud SQL instance with a database and an IAM database
-# user per app (database.tf), one Memorystore Redis for Chatwoot and Twenty on separate database indexes
-# (redis.tf) and the Resend SMTP key's secret (below). Per app: its database, its private bucket, its
+# user per app (database.tf), one Memorystore Redis for Chatwoot and Twenty on separate database indexes,
+# only while one of them serves (redis.tf, cost lever 2) and the Resend SMTP key's secret (below). Per app: its database, its private bucket, its
 # Secret Manager secrets (names only) and, once the owner has said yes, its Cloud Run service(s).
 #
 # Rules kept by every module and checked by ci/scripts/gcp-ops-*.test.mjs:
@@ -49,12 +49,18 @@ locals {
   # Redis in-transit encryption (CTO ruling 3, 27 Nov): TLS in production, plain on staging. With TLS the
   # apps use rediss:// and verify the instance's own server CA. Every CA the instance lists is passed (a CA
   # rotation lists the new one beside the old for five years), as a plain value: a CA certificate is public.
+  #
+  # Cost lever 2 (DECIDED, CTO 27 Nov): Redis exists only while Chatwoot or Twenty serves (redis.tf).
+  # GlitchTip alone, or nothing serving, makes none. Without it the URL is null and the CA empty; an app
+  # that uses Redis only serves when it exists (each module refuses serve without a URL).
+  redis_needed = lookup(var.serve, "chatwoot", false) || lookup(var.serve, "twenty", false)
+  redis        = one(google_redis_instance.ops[*])
   redis_tls    = var.redis_transit_encryption_mode == "SERVER_AUTHENTICATION"
   redis_scheme = local.redis_tls ? "rediss" : "redis"
-  redis_ca_pem = local.redis_tls ? join("\n", [for c in google_redis_instance.ops.server_ca_certs : trimspace(c.cert)]) : ""
+  redis_ca_pem = local.redis_tls && local.redis != null ? join("\n", [for c in local.redis.server_ca_certs : trimspace(c.cert)]) : ""
   redis_url = {
     for app, db in local.redis_db :
-    app => "${local.redis_scheme}://${google_redis_instance.ops.host}:${google_redis_instance.ops.port}/${db}"
+    app => local.redis == null ? null : "${local.redis_scheme}://${local.redis.host}:${local.redis.port}/${db}"
   }
 
   vpc_egress = {
@@ -63,10 +69,14 @@ locals {
     egress     = "PRIVATE_RANGES_ONLY"
   }
 
+  # The Auth Proxy sidecar's size comes from the environment's tfvars (cost lever 1, DECIDED, CTO 27 Nov):
+  # a quarter vCPU on staging first; production stays at 1 until staging has proved it (a later change).
   cloud_sql = {
     instance                 = google_sql_database_instance.ops.name
     instance_connection_name = google_sql_database_instance.ops.connection_name
     proxy_image              = local.images["cloud-sql-proxy"]
+    proxy_cpu                = var.cloud_sql_proxy_cpu
+    proxy_memory             = var.cloud_sql_proxy_memory
   }
 }
 

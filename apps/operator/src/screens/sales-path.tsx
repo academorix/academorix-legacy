@@ -1,6 +1,6 @@
 import { useOperatorLeads, useSupportSession } from "@academorix/api/react";
 import { ChevronRight, Clock, Lock } from "@gravity-ui/icons";
-import { Link } from "react-router";
+import { Link } from "@heroui/react";
 
 import { ToneChip } from "@/components/tone-chip";
 import { useI18n } from "@/lib/i18n";
@@ -183,7 +183,7 @@ function Place({ place, where }: { place: StepPlace; where: string }) {
   const { t } = useI18n();
   if (place.state === "open")
     return (
-      <Link className="inline-flex items-center gap-1 font-semibold text-link" to={place.to}>
+      <Link className="inline-flex items-center gap-1 font-semibold text-link" href={place.to}>
         {where}
         <ChevronRight aria-hidden className="size-3 rtl:-scale-x-100" />
       </Link>

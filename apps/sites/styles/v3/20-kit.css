@@ -586,6 +586,9 @@
 }
 
 /* ── 5 · announcement bar (ink band; carries .dark) ────────────────────────────────────────────── */
+/* One frame (ACA-967): the band runs edge to edge, its words stay inside the page's frame. The
+   inline padding is the gutter, or on a wide screen half of what is left beside the 1200 px
+   content, so the words share the left and right edges of .st-wrap (header, sections, footer). */
 .ax .st-announce {
   display: flex;
   align-items: center;
@@ -593,7 +596,7 @@
   flex-wrap: wrap;
   gap: 6px 12px;
   min-height: 44px;
-  padding: 8px var(--st-gut);
+  padding: 8px max(var(--st-gut), 50% - 600px);
   background: var(--ink);
   color: var(--foreground);
   font: 500 var(--st-fs-small)/1.35 var(--font-sans);

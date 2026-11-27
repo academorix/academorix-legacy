@@ -560,3 +560,33 @@ test("status chips and tags take the common look: pill vs control corner, 28 px,
   assert.match(view, /className="v2-tags">[\s\S]*?<li className="v2-tag" key=\{n\}>/);
   assert.doesNotMatch(view, /v2-chips/);
 });
+
+test("one frame (ACA-967): the announcement's words share the edges of the header, sections and footer", () => {
+  const kit = read("styles", "v3", "20-kit.css");
+  const rule = (sel) => {
+    const at = kit.indexOf(`\n${sel} {`);
+    assert.ok(at >= 0, sel);
+    return kit.slice(at, kit.indexOf("}", at));
+  };
+  // The frame is written once: 1200 px of content inside the gutter.
+  const wrap = rule(".ax .st-wrap");
+  assert.match(wrap, /max-width: calc\(1200px \+ 2 \* var\(--st-gut\)\);/);
+  assert.match(wrap, /padding-inline: var\(--st-gut\);/);
+  // The band runs edge to edge; its words sit in the same frame (the gutter, or half of what is left
+  // beside the 1200 px content on a wide screen), never across the whole window.
+  assert.match(rule(".ax .st-announce"), /padding: 8px max\(var\(--st-gut\), 50% - 600px\);/);
+  assert.match(
+    read("public", "v3", "site.css"),
+    /\.ax \.st-announce\{[^}]*padding:8px max\(var\(--st-gut\),50% - 600px\)/,
+  );
+  // The header and the footer open straight into the frame.
+  const frame = read("components", "site", "frame.tsx");
+  assert.match(frame, /<header className="st-head">\s*<div className="st-wrap">/);
+  assert.match(frame, /<footer className=\{[^}]*\}>\s*<div className="st-wrap">/);
+  // The phone menu's rows line up with the brand above them: 6 px of list plus the gutter less 6 px.
+  assert.match(rule(".ax .st-menu-l"), /padding: 6px;/);
+  assert.match(
+    kit,
+    /\.ax \.st-menu a,\n\.ax \.st-menu \.st-menu-i \{[^}]*padding-inline: calc\(var\(--st-gut\) - 6px\);/,
+  );
+});

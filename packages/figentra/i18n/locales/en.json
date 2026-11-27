@@ -29939,6 +29939,8 @@
   "console.reports.finance.currencies.unconvertedTitle": "Amounts waiting for a rate",
   "console.reports.finance.sessions.noAccessWhy": "Session funding needs permission to view session balances. Ask an owner or admin.",
   "settingGroup.residency": "Data residency",
+  "settingGroup.markets": "Markets",
+  "settingGroup.documents": "Document types",
   "console.reports.finance.currencies.description": "Amounts in other currencies are converted with the ECB rate for their day. For a currency the ECB doesn't publish, the rate finance staff entered is used.",
   "console.reports.finance.tab.sessions": "Session funding",
   "console.reports.finance.budgets.cellsDescription": "Each budget entered for a month in this period.",

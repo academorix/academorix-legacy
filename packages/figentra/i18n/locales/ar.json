@@ -29944,6 +29944,8 @@
   "console.reports.finance.noAccessWhy": "دورك لا يشمل التقارير المالية. اطلب ذلك من المالك أو المسؤول إن احتجت إليها.",
   "setting.platform.residency.enforce.description": "يرفض أي طلب تُحفَظ بيانات أكاديميته في منطقة بيانات غير التي يخدمها هذا النشر. معطّل افتراضياً: ما دام معطّلاً يُسجَّل الطلب فقط، مع المنطقة والنشر ودون ذكر أي أكاديمية أو شخص.",
   "settingGroup.residency": "إقامة البيانات",
+  "settingGroup.markets": "الأسواق",
+  "settingGroup.documents": "أنواع المستندات",
   "console.reports.finance.currencies.unconvertedDescription": "أدخل سعر صرف لهذه العملات لإدراجها في التقارير.",
   "console.reports.finance.ledger.historyDescription": "من صدّر دفتر القيود ولأي فترة.",
   "console.reports.finance.sessions.noAccess": "لا يمكنك قراءة تمويل الحصص",

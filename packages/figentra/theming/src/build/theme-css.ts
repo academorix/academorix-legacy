@@ -262,9 +262,25 @@ function densityBlocks(): string[] {
  *      (figures, optical alignment, focus ring, cursors) and the utilities layer (the grab handle,
  *      the phone command sheet).
  */
-/** css/roles.css as written: the roles layer, then the vetted academy fonts' rules (R1-38c). */
+/**
+ * css/roles.css as written: the roles layer, then the vetted academy fonts' rules (R1-38c), then the
+ * other scripts' stacks. Those come last, as specific as an academy font's rule, so a page in one of
+ * those scripts keeps its own face whatever the academy chose.
+ */
 export function renderWebRolesFile(fonts: FontSet, stacks: ConsoleFontStacks): string {
-  return `${renderWebRolesCss(stacks)}\n${fontsCss(fonts)}`;
+  return `${renderWebRolesCss(stacks)}\n${fontsCss(fonts)}\n${scriptStacksCss(stacks)}`;
+}
+
+/** One `:root:lang(<code>)` rule per other script of LANGUAGES-15.md (the brand's stacks). */
+function scriptStacksCss(stacks: ConsoleFontStacks): string {
+  const out: string[] = [
+    "/* The other scripts of LANGUAGES-15.md: their own faces, after the academy fonts. */",
+  ];
+  for (const [lang, s] of Object.entries(stacks.scripts))
+    out.push(
+      `:root:lang(${lang}) {\n  --font-sans: ${s["font-sans"]};\n  --font-display: ${s["font-display"]};\n}`,
+    );
+  return out.join("\n\n") + "\n";
 }
 
 export function renderWebRolesCss(stacks: ConsoleFontStacks): string {

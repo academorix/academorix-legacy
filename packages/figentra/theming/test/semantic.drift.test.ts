@@ -69,16 +69,18 @@ describe("one semantic theme for every app (drift)", () => {
       "../../../../apps/web/styles/globals.css",
     ])
       expect(read(f), f).toContain('@import "@academorix/theming/theme.css";');
-    // The console and Ops import roles.css straight after theme.css (only comments between);
-    // the landing does not import it (R1-01: the landing keeps its own corners and fields).
+    // The console, Ops and the landing import roles.css straight after theme.css (only comments
+    // between). R1-01 (16 Nov) left the landing out until a later decision (radius plan, open
+    // question 3); the component language of 17 Nov (ui.md C4, C9: one field look, 4 px controls,
+    // 6 px surfaces) moved it onto the one control look (d82314f104).
     for (const f of [
       "../../../../apps/console/src/styles.css",
       "../../../../apps/operator/src/styles.css",
+      "../../../../apps/web/styles/globals.css",
     ])
       expect(read(f), f).toMatch(
         /@import "@academorix\/theming\/theme\.css";\s*(\/\*[\s\S]*?\*\/\s*)?@import "@academorix\/theming\/roles\.css";/,
       );
-    expect(read("../../../../apps/web/styles/globals.css")).not.toContain("theming/roles.css");
     expect(read("../../../../apps/mobile/global.css")).toContain(
       '@import "@academorix/theming/native.css";',
     );

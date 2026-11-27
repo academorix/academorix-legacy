@@ -23,57 +23,8 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* The other scripts of LANGUAGES-15.md: the script's self-hosted variable face first (Noto, or Vazirmatn for fa;
-   imported in main.tsx, split per subset with unicode-range, so only a page in that script fetches it), then
-   the system's own face for it, so text never falls to a boxed glyph. */
-:root:lang(ur) {
-  --font-sans:
-    "Noto Sans Arabic Variable", "Noto Sans Arabic", "Noto Nastaliq Urdu", "Tajawal", "Barlow",
-    ui-sans-serif, system-ui, sans-serif;
-  --font-display:
-    "Noto Sans Arabic Variable", "Noto Sans Arabic", "Tajawal", "Barlow Condensed", ui-sans-serif,
-    system-ui, sans-serif;
-}
-:root:lang(fa) {
-  --font-sans:
-    "Vazirmatn Variable", "Vazirmatn", "Noto Sans Arabic Variable", "Tajawal", "Barlow",
-    ui-sans-serif, system-ui, sans-serif;
-  --font-display:
-    "Vazirmatn Variable", "Vazirmatn", "Noto Sans Arabic Variable", "Tajawal", "Barlow Condensed",
-    ui-sans-serif, system-ui, sans-serif;
-}
-:root:lang(hi) {
-  --font-sans:
-    "Noto Sans Devanagari Variable", "Noto Sans Devanagari", "Kohinoor Devanagari", "Nirmala UI",
-    "Barlow", ui-sans-serif, system-ui, sans-serif;
-  --font-display:
-    "Noto Sans Devanagari Variable", "Noto Sans Devanagari", "Kohinoor Devanagari", "Nirmala UI",
-    "Barlow Condensed", ui-sans-serif, system-ui, sans-serif;
-}
-:root:lang(bn) {
-  --font-sans:
-    "Noto Sans Bengali Variable", "Noto Sans Bengali", "Kohinoor Bangla", "Nirmala UI", "Barlow",
-    ui-sans-serif, system-ui, sans-serif;
-  --font-display:
-    "Noto Sans Bengali Variable", "Noto Sans Bengali", "Kohinoor Bangla", "Nirmala UI",
-    "Barlow Condensed", ui-sans-serif, system-ui, sans-serif;
-}
-:root:lang(ml) {
-  --font-sans:
-    "Noto Sans Malayalam Variable", "Noto Sans Malayalam", "Malayalam Sangam MN", "Nirmala UI",
-    "Barlow", ui-sans-serif, system-ui, sans-serif;
-  --font-display:
-    "Noto Sans Malayalam Variable", "Noto Sans Malayalam", "Malayalam Sangam MN", "Nirmala UI",
-    "Barlow Condensed", ui-sans-serif, system-ui, sans-serif;
-}
-:root:lang(zh) {
-  --font-sans:
-    "Noto Sans SC Variable", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", "Barlow",
-    ui-sans-serif, system-ui, sans-serif;
-  --font-display:
-    "Noto Sans SC Variable", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", "Barlow Condensed",
-    ui-sans-serif, system-ui, sans-serif;
-}
+/* The other scripts of LANGUAGES-15.md (ur, fa, hi, bn, ml, zh) take their own faces from
+   @academorix/theming/roles.css, after the academy fonts; their font files are imported in main.tsx. */
 
 /* The screens' `font-heading` titles use the display face (the families themselves are declared once,
    in @academorix/theming/roles.css: fonts, the product mark, cursors, density). */

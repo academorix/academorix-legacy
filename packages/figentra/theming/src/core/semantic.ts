@@ -363,9 +363,12 @@ export const DENSITY_LEVELS = {
 /**
  * The console's and Ops's font stacks (css/roles.css). The values are the brand's
  * (`ACADEMORIX_CONSOLE_FONT_STACKS` in @academorix/brand/theme-definitions), passed in by the build:
- * this package names no typeface. `base` is the `:root` rule, `arabic` the `:root:lang(ar)` one.
+ * this package names no typeface. `base` is the `:root` rule, `arabic` the `:root:lang(ar)` one,
+ * `scripts` one `:root:lang(<code>)` rule per other script of LANGUAGES-15.md, written after the
+ * vetted academy fonts (the apps declare no font family: R1-38b, rule 9).
  */
 export interface ConsoleFontStacks {
   base: Readonly<Record<"font-sans" | "font-display" | "font-endorse" | "font-mono", string>>;
   arabic: Readonly<Record<"font-sans" | "font-display" | "font-endorse", string>>;
+  scripts: Readonly<Record<string, Readonly<Record<"font-sans" | "font-display", string>>>>;
 }

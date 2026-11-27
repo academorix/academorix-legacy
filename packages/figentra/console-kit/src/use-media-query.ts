@@ -1,7 +1,6 @@
-// Local copy: to be replaced by the shared UI kit after launch (see apps/console/src/components/dashboard/crud/use-media-query.ts)
 import { useSyncExternalStore } from "react";
 
-/** Live `matchMedia` result; `false` before the page is drawn. */
+/** Live `matchMedia` result; `false` during SSR. */
 export function useMediaQuery(query: string): boolean {
   return useSyncExternalStore(
     (onChange) => {

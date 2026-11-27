@@ -292,6 +292,8 @@ function StartDialog({
   const [endedAt, setEndedAt] = useState("");
   const [typed, setTyped] = useState("");
   const [tried, setTried] = useState(false);
+  // The day the dialog opened: an end date after it is refused (the server checks again).
+  const [now] = useState(() => Date.now());
 
   const close = () => {
     setReason("");
@@ -302,7 +304,7 @@ function StartDialog({
     onClose();
   };
   const reasonOk = reasonValid(reason, rule);
-  const endedProblem = endedAtProblem(endedAt, Date.now());
+  const endedProblem = endedAtProblem(endedAt, now);
   const deadline = endedProblem ? null : exitDeadline(endedAt);
   const nameOk = nameMatches(typed, name);
 
@@ -349,7 +351,7 @@ function StartDialog({
         onChange={setEndedAt}
       >
         <Label>{t("ops.erasure.endedAt")}</Label>
-        <Input dir="ltr" max={new Date().toISOString().slice(0, 10)} />
+        <Input dir="ltr" max={new Date(now).toISOString().slice(0, 10)} />
         <Description>
           {deadline
             ? t("ops.erasure.deadline", { date: format.date(deadline) })

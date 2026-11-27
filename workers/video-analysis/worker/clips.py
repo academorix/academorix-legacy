@@ -17,8 +17,9 @@ Rules (fail closed):
 - The result is checked against the spec before it leaves the step: anyone left visible who was
   not kept, or the featured player blurred, makes the whole result invalid.
 
-ffmpeg runs as a subprocess (an LGPL build; never linked). Encoders: ``libopenh264`` (BSD) or
-``h264_nvenc`` on the GPU, else ffmpeg's own ``mpeg4``; never ``libx264`` / ``libx265`` (GPL).
+ffmpeg runs as a subprocess (the image's ffmpeg is a GPL build, ADR 0073; never linked or
+distributed). Encoders: ``libopenh264`` (BSD) or ``h264_nvenc`` on the GPU, else ffmpeg's own
+``mpeg4``; never ``libx264`` / ``libx265``.
 Frames are never written anywhere but ffmpeg's own pipeline; the outputs are the blurred MP4s.
 """
 

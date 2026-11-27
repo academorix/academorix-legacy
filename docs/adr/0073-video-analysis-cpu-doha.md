@@ -1,0 +1,174 @@
+# 0073 — Video analysis on CPU in Doha (GCP me-central1): a Cloud Run job, generic RF-DETR Small weights, the fake engine as rollback
+
+- Status: Proposed (CTO ruling 27 Nov 2026; the owner accepts it with the video DPIA)
+- Date: 2026-11-27
+- Deciders: Idris (CTO), the owner (pending); drafted by Claude
+- Supersedes: [ADR 0045](0045-video-worker-deployment.md) (AWS Batch on GPU in AWS me-central-1 with
+  an eu-west-1 fallback) and the region recommendation in section 2 of
+  `docs/plans/ai-video-runner-2026-11-25.md` (ACA-2269)
+- Builds on: ADR 0041 (video analysis pipeline), ADR 0042 (detector licence), ADR 0046 (regional
+  cells), the owner's rule that children's footage stays in the production region, GCP me-central1
+  (Doha), and the CTO's phase-1 assessment of the video engine (27 Nov 2026, sections 2 to 5)
+- Linear: ACA-2269 (runner design), ACA-847 (CPU job), ACA-841 / ACA-891 (GCS store), ACA-844
+  (runners and flags), ACA-850 (detector and evaluation), ACA-866 (DPIA), ACA-868 (licences),
+  ACA-871 (B12 wording)
+
+## Context
+
+- **Video analysis is a fake in every deployed environment.** `video.analysis.runner` is `"fake"` in
+  development, staging and production: `LocalFakeRunner` returns a fixed result and never reads the
+  video. The real pipeline (RF-DETR, ByteTrack, kit colour, PaddleOCR) has run only on the owner's Mac
+  (runner `"rfdetr"`). The pipeline around it is real: upload, job, signed callback, coach review,
+  consent, retention and allowance.
+- **ADR 0045 put the worker in the wrong place.** It chose AWS Batch on GPUs in AWS me-central-1, with
+  eu-west-1 (Ireland) as the fallback. The product now runs on Google Cloud in Doha
+  (production-gcp), and the owner's rule is that children's footage is stored and processed in GCP
+  me-central1 (Doha) only. ADR 0045 can't be deployed without moving footage out of Doha.
+- **There is no GPU in me-central1 by any route** (read 27 Nov 2026): Cloud Run GPUs are offered
+  elsewhere only ([services](https://docs.cloud.google.com/run/docs/configuring/services/gpu),
+  [jobs](https://docs.cloud.google.com/run/docs/configuring/jobs/gpu),
+  [locations](https://docs.cloud.google.com/run/docs/locations)); GKE GPU node pools follow the
+  Compute Engine list ([GKE GPUs](https://docs.cloud.google.com/kubernetes-engine/docs/how-to/gpus)),
+  which does not list me-central1
+  ([GPU regions](https://docs.cloud.google.com/compute/docs/gpus/gpu-regions-zones)). Analysis in
+  Doha runs on CPU.
+- **The football fine-tunes can't be shipped.** `rfdetr-small-football-v2` (the code's default today,
+  sha256 `884bb351…c600`) and the owner's v1 file were both trained on the Roboflow Universe dataset
+  `roboflow-jvuqo/football-players-detection-3zvbc`. Roboflow's own repository says that dataset's
+  frames come from the DFL Bundesliga Data Shootout competition on Kaggle
+  ([roboflow/sports README](https://raw.githubusercontent.com/roboflow/sports/main/examples/soccer/README.md),
+  lines 17-19), and the competition rules reportedly limit the data to use in the competition
+  (**unverified**: the rules page needs JavaScript; counsel reads
+  [the rules](https://www.kaggle.com/competitions/dfl-bundesliga-data-shootout/rules) directly). A
+  CC BY 4.0 label on a Universe copy can't pass on rights the uploader never had (Roboflow terms
+  s.18, s.23(B)). The code and the generic weights are clean: `rfdetr` 1.12.1 and the RF-DETR Small
+  base weights (COCO) are Apache-2.0.
+
+## Decision
+
+1. **One region: GCP me-central1 (Doha).** Children's raw video, frames, working copies, results,
+   clips, reels, model weights, the worker image, the job logs and any evaluation set live and run in
+   me-central1 only. There is no fallback region: if Doha can't run a step, the step does not run.
+   The owner sets the organisation policy that limits resource locations to me-central1 for the video
+   and evaluation resources (an owner bootstrap step; nothing is applied in this phase). staging-gcp
+   runs in europe-west1, so it never receives children's footage: it takes synthetic video or the
+   openly licensed adult clip of ADR 0042 only, and its runner stays `"fake"` until a later step says
+   otherwise.
+2. **Compute: a CPU Cloud Run job.** One job per environment in me-central1: 8 vCPU and 32 GiB per
+   task (the Cloud Run job maximum at 8 vCPU,
+   [CPU limits](https://docs.cloud.google.com/run/docs/configuring/jobs/cpu)), one task per match, a
+   12-hour task timeout (CPU tasks may run up to 168 hours,
+   [task timeout](https://docs.cloud.google.com/run/docs/configuring/task-timeout)), at most one
+   retry, scale to zero when idle. The image is a CPU image (no CUDA) pulled by digest from an
+   Artifact Registry repository in me-central1. The job runs as its own service account with no
+   project permissions; the Encore service account holds `run.jobs.runWithOverrides` on that one job
+   only, so submitting needs no key. Planning figure: about 1 to 2.8 hours of CPU per 60-minute match
+   at 5 frames a second (**estimate**, never measured on a server CPU); the first measurement is on
+   the licensed adult clip, never on children's footage. Throughput scales by running several
+   matches at once, not by splitting one match (the tracker needs its frames in order).
+3. **Detector: the generic RF-DETR Small weights (COCO), Apache-2.0.** The worker uses two COCO
+   classes: `person` (players, goalkeepers and referees) and `sports ball`. Which side a person is on
+   comes from the kit-colour step, as today; COCO has no goalkeeper or referee class, so telling them
+   apart from outfield players is left to kit colour and is measured in the evaluation. The weights
+   are a configuration value: one record holds the weights key, the SHA-256 the worker checks before
+   it reads any video, the class map and the per-class thresholds. Changing the detector is a one-line
+   change of that record plus an evaluation run on the harness (`worker/evaluation/`), never a code
+   change.
+4. **v1 and v2 are not shipped.** `rfdetr-small-football-v2` stops being the default in the
+   configuration (a later code step in this phase); its file stays on the owner's Mac only and is
+   never put in a bucket, an image or a CI cache. The owner's v1 file is not registered or uploaded.
+   Both stay out of every environment because of their training data's provenance (Context), whatever
+   their accuracy; only written clearance from counsel or the DFL would reopen that.
+5. **v3 comes later, under its own consent and DPIA row.** A football detector trained on footage we
+   hold the rights to is a separate purpose: it needs its own consent kind and wording, its own row in
+   the video DPIA and the owner's signature before a single frame is used. **No training on academy
+   footage until then** (DPIA decision 10 stands), and none of it in this phase.
+6. **Tracker, team and number reader stay as they are:** ByteTrack (`supervision` 0.29.1, MIT, no
+   weights), kit-colour clustering (our code) and PaddleOCR with the PP-OCRv5 mobile recogniser
+   (Apache-2.0), read from a local directory with no model hoster contacted at run time.
+7. **The fake engine is the rollback.** `"fake"` stays the default runner in every environment and
+   for every kind. Going back from a real runner is one flag change, with no deploy. A fake result is
+   labelled as sample data on every screen that shows it (a later step in this phase).
+8. **One runner flag per kind.** Today `video.analysis.runner` drives match analysis, highlight clips
+   and skills together, so a real match runner would make every highlight and skills request throw.
+   Each kind (match analysis, highlight clips, skills challenges, trial day) gets its own runner flag,
+   each defaulting to `"fake"` (names fixed in the code step). A new value, `"cloudrun"`, is accepted
+   only when `video.privacy.assessmentSigned` is on, the environment has its job configured and a
+   Video Analytics allowance is registered; otherwise it is refused before any job or reservation
+   exists, as `"batch"` is today.
+9. **Storage: a private GCS bucket in me-central1 with resumable uploads.** A new
+   `GcsResumableVideoStorage` behind `video.storage.provider` = `"gcs"` (the default stays `"fake"`).
+   The bucket has uniform bucket-level access, public access prevention, a 30-day lifecycle on raw
+   video, CORS for the app's own origins only, and encryption with a key in me-central1 (proposed).
+   Uploads use GCS resumable sessions: the session URI is a bearer credential valid for up to a week,
+   so it is made for one object and one uploader, sent only to that uploader, never logged and never
+   stored past the upload; chunks go in order, so the client gets a sequential upload mode beside
+   today's parallel parts. The worker holds no bucket credentials: it gets a signed read URL for the
+   one video and a signed write URL for `result.json` only, both short-lived.
+10. **Callbacks stay signed.** The worker reports through `POST /video/worker/callback` with the
+    protections of ADR 0045 decision 3 (HMAC enrol token and per-attempt key, ±5 minutes, single-use
+    nonce, idempotent settle), with a Cloud Run execution attempt in place of a Batch attempt; a poll
+    asks Cloud Run about open executions for lost callbacks and deadlines.
+11. **Speed path: ONNX, OpenVINO and INT8, each behind the evaluation.** If the measured CPU time is
+    too long: export RF-DETR to ONNX (`model.export`), run it on ONNX Runtime CPU or OpenVINO, then
+    INT8 (post-training quantisation, calibrated on synthetic or licensed adult frames only). bf16 or
+    INT8 on Intel AMX needs C4 machines (Compute Engine or GKE Standard in me-central1), because Cloud
+    Run does not let us choose the CPU type; that move needs its own decision. Each switch ships only
+    if the evaluation shows its accuracy within the agreed tolerance of the FP32 model.
+12. **Cost guard.** Planning formula: job seconds × (8 × the vCPU-second price + 32 × the GiB-second
+    price) at the me-central1 rate, about US$1 to 3 per 60-minute match from remembered list prices
+    (**unverified**; read the current rate before any switch). A budget alert on the project, the
+    allowance reservation before a job exists, and at most two open jobs per academy stay the guards.
+
+**ffmpeg is a GPL build** (G-17). The worker image installs Ubuntu 24.04's `ffmpeg` package, which is
+configured with `--enable-gpl` and links x264 and x265
+([Debian rules](https://salsa.debian.org/multimedia-team/ffmpeg/-/raw/debian/master/debian/rules)), so
+the binary is GPL, not LGPL as earlier documents said. We run it as a separate program on our own
+servers and do not distribute the image, so no source offer arises. If the image is ever shipped to a
+customer or an on-site box, either give the GPL source offer or build an LGPL ffmpeg first. The clip
+step's choice of encoder (`libopenh264` or `mpeg4`, never `libx264` / `libx265`) does not change the
+licence of the binary.
+
+## Not in this phase
+
+- Any apply: no Terraform, bucket, job, repository, service account or organisation policy is created,
+  and nothing is planned against a real project. Infrastructure comes only through CI after the
+  owner's bootstrap steps.
+- Any children's footage, anywhere, including the evaluation set. Measurement uses synthetic video
+  and the licensed adult clip only.
+- Any production switch: every runner flag stays `"fake"` and `video.storage.provider` stays
+  `"fake"` in every environment.
+- v3 training, any GPU, any region other than me-central1, live analysis (ADR 0041 5b / 5c) and
+  keyframes to any vision model.
+
+## Consequences
+
+- A coach waits hours, not minutes, for a match: analysis is an overnight job until the speed path
+  is measured. The product copy says so before any real runner is on.
+- Accuracy drops against the football fine-tunes (no goalkeeper or referee class, a generic ball
+  class) and is unknown on youth footage. The 0.7 family confidence floor and the coach's
+  confirmation stay the guard; the evaluation decides when a real runner is good enough.
+- Idle cost is close to zero (an image in Artifact Registry, an empty bucket); a match costs CPU time
+  only.
+- `infra/video-analysis` (the AWS CDK stack) and the `"batch"` runner stay in the repository, refused
+  everywhere, until a later step removes them; nothing deploys them.
+- The DPIA, the consent texts and the third-party models register name Doha only and the generic
+  weights; they are drafts for the owner and counsel.
+
+## Alternatives considered
+
+- **AWS Batch on GPU in AWS me-central-1, eu-west-1 fallback (ADR 0045).** Rejected: the footage
+  would leave Doha.
+- **A GPU in another Google region (me-central2 Dammam, europe-west4, and so on).** Rejected: the
+  owner's rule keeps children's footage in Doha.
+- **Ship v1 (higher precision than v2 on the supplier's test split).** Rejected: the same training
+  data as v2, so the same licence problem.
+- **A C4 VM or GKE Standard pool from the start.** Deferred: more to run and secure; chosen only if the
+  Cloud Run time is unacceptable after ONNX and OpenVINO.
+
+## Revival trigger
+
+- Google offers a GPU in me-central1: revisit the job shape.
+- The measured CPU time stays unacceptable after the speed path: move to C4 with AMX (decision 11).
+- Counsel or the DFL clears the fine-tunes in writing, or v3 exists under its own consent and DPIA
+  row: swap the weights record and run the evaluation.

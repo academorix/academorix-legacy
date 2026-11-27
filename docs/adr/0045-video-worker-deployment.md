@@ -1,6 +1,11 @@
 # 0045 — Video worker deployment: AWS Batch on GPU spot in me-central-1, presigned URLs only, keyless submit
 
-- Status: Proposed
+> **Superseded by [ADR 0073](0073-video-analysis-cpu-doha.md) (27 Nov 2026).** Children's footage is
+> stored and processed in GCP me-central1 (Doha) only, on a CPU Cloud Run job with the generic
+> RF-DETR Small weights. The AWS regions below (me-central-1 and the eu-west-1 fallback) are not
+> used. This record is kept as history; the signed-callback design of decision 3 carries over.
+
+- Status: Superseded by ADR 0073 (2026-11-27); was Proposed
 - Date: 2026-11-12 (revised 2026-11-13: safety review fixes, aligned with the platform app; renumbered
   from 0043, which `backlog/ai-phase4` uses for AI model routing, after the platform's 0044)
 - Deciders: the owner (pending); drafted by Claude

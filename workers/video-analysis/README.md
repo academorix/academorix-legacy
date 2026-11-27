@@ -74,7 +74,7 @@ The real pipeline adds `requirements-ml.txt` (pinned; installed only into the lo
 | transformers 5.22.2 (rfdetr's backbone code) | Apache-2.0 |
 | opencv-python-headless 5.0.0.93 | Apache-2.0 |
 | paddleocr 3.7.0, paddlepaddle 3.3.1 (and the PP-OCRv5 mobile recogniser it downloads) | Apache-2.0 |
-| ffmpeg / ffprobe (subprocess, not a Python dependency) | LGPL build in the image |
+| ffmpeg / ffprobe (subprocess, not a Python dependency) | GPL build in the image (Ubuntu 24.04, `--enable-gpl`); never linked or distributed (ADR 0073) |
 | Fine-tuned weights (`rfdetr-small-football-v2`) | ours, from the Apache-2.0 RF-DETR Small base; see ADR 0042 "Components and licences" |
 
 ## Highlight clip step (`video.highlights`)
@@ -91,8 +91,8 @@ no track took) in; blurred MP4 clips, one joined reel per player and a `Highligh
 - `check_result` refuses a result that left anyone visible who was not kept, or blurred the featured
   player (the backend checks the same with `checkHighlightResult` and stores nothing of a refused
   result).
-- ffmpeg runs as a subprocess (LGPL build). Encoders: `libopenh264` (BSD), `h264_nvenc`, else
-  `mpeg4`; never `libx264` / `libx265` (GPL).
+- ffmpeg runs as a subprocess (the image's ffmpeg is a GPL build; never linked or distributed).
+  Encoders: `libopenh264` (BSD), `h264_nvenc`, else `mpeg4`; never `libx264` / `libx265`.
 - The backend's `BatchClipRunner` refuses until the video DPIA (section 14) is signed; locally the
   tests cut synthetic `testsrc2` video only, never academy footage.
 

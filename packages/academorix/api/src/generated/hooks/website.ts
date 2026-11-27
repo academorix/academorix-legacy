@@ -3,7 +3,7 @@
 // Regenerate with `pnpm gen:hooks`; `pnpm gen:hooks:check` fails on drift.
 
 import type { AcademorixClient } from "../../client";
-import { useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
+import { type EndpointMutationOptions, useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
 import { endpointSpecs } from "../query-keys";
 
 /*
@@ -16,36 +16,36 @@ type Out<K extends keyof AcademorixClient> = AcademorixClient[K] extends (...arg
 const E = endpointSpecs.website;
 
 /** `POST /website/operator/catalogue/versions/:version/approve` (website.approveWebsiteCatalogueVersion); the idempotency key is added here. Refreshes: websiteCatalogue, opsTrail, websitePublic. */
-export const useApproveWebsiteCatalogueVersionMutation = () =>
-  useEndpointMutation(E.approveWebsiteCatalogueVersion, (api, input: In<"approveWebsiteCatalogueVersion">) => api.approveWebsiteCatalogueVersion(input));
+export const useApproveWebsiteCatalogueVersionMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.approveWebsiteCatalogueVersion, (api, input: In<"approveWebsiteCatalogueVersion">) => api.approveWebsiteCatalogueVersion(input), options);
 
 /** `POST /website/operator/promotions/:id/approve` (website.approveWebsitePromotion); the idempotency key is added here. Refreshes: websitePromotions, opsTrail, websitePublic. */
-export const useApproveWebsitePromotionMutation = () =>
-  useEndpointMutation(E.approveWebsitePromotion, (api, input: In<"approveWebsitePromotion">) => api.approveWebsitePromotion(input));
+export const useApproveWebsitePromotionMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.approveWebsitePromotion, (api, input: In<"approveWebsitePromotion">) => api.approveWebsitePromotion(input), options);
 
 /** `POST /website/operator/catalogue/versions/:version/cancel` (website.cancelWebsiteCatalogueSchedule); the idempotency key is added here. Refreshes: websiteCatalogue, opsTrail, websitePublic. */
-export const useCancelWebsiteCatalogueScheduleMutation = () =>
-  useEndpointMutation(E.cancelWebsiteCatalogueSchedule, (api, input: In<"cancelWebsiteCatalogueSchedule">) => api.cancelWebsiteCatalogueSchedule(input));
+export const useCancelWebsiteCatalogueScheduleMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.cancelWebsiteCatalogueSchedule, (api, input: In<"cancelWebsiteCatalogueSchedule">) => api.cancelWebsiteCatalogueSchedule(input), options);
 
 /** `POST /website/operator/catalogue/versions` (website.createWebsiteCatalogueVersion); the idempotency key is added here. Refreshes: websiteCatalogue, opsTrail. */
-export const useCreateWebsiteCatalogueVersionMutation = () =>
-  useEndpointMutation(E.createWebsiteCatalogueVersion, (api, input: In<"createWebsiteCatalogueVersion">) => api.createWebsiteCatalogueVersion(input));
+export const useCreateWebsiteCatalogueVersionMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.createWebsiteCatalogueVersion, (api, input: In<"createWebsiteCatalogueVersion">) => api.createWebsiteCatalogueVersion(input), options);
 
 /** `POST /website/operator/promotions` (website.createWebsitePromotion); the idempotency key is added here. Refreshes: websitePromotions, opsTrail, websitePublic. */
-export const useCreateWebsitePromotionMutation = () =>
-  useEndpointMutation(E.createWebsitePromotion, (api, input: In<"createWebsitePromotion">) => api.createWebsitePromotion(input));
+export const useCreateWebsitePromotionMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.createWebsitePromotion, (api, input: In<"createWebsitePromotion">) => api.createWebsitePromotion(input), options);
 
 /** `POST /website/operator/promotions/:id/end` (website.endWebsitePromotion); the idempotency key is added here. Refreshes: websitePromotions, opsTrail, websitePublic. */
-export const useEndWebsitePromotionMutation = () =>
-  useEndpointMutation(E.endWebsitePromotion, (api, input: In<"endWebsitePromotion">) => api.endWebsitePromotion(input));
+export const useEndWebsitePromotionMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.endWebsitePromotion, (api, input: In<"endWebsitePromotion">) => api.endWebsitePromotion(input), options);
 
 /** `POST /website/operator/catalogue/import` (website.importWebsiteCatalogue); the idempotency key is added here. Refreshes: websiteCatalogue, opsTrail. */
-export const useImportWebsiteCatalogueMutation = () =>
-  useEndpointMutation(E.importWebsiteCatalogue, (api, input: In<"importWebsiteCatalogue">) => api.importWebsiteCatalogue(input));
+export const useImportWebsiteCatalogueMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.importWebsiteCatalogue, (api, input: In<"importWebsiteCatalogue">) => api.importWebsiteCatalogue(input), options);
 
 /** `POST /website/operator/promotions/:id/pause` (website.pauseWebsitePromotion); the idempotency key is added here. Refreshes: websitePromotions, opsTrail, websitePublic. */
-export const usePauseWebsitePromotionMutation = () =>
-  useEndpointMutation(E.pauseWebsitePromotion, (api, input: In<"pauseWebsitePromotion">) => api.pauseWebsitePromotion(input));
+export const usePauseWebsitePromotionMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.pauseWebsitePromotion, (api, input: In<"pauseWebsitePromotion">) => api.pauseWebsitePromotion(input), options);
 
 /** `GET /website/public/catalogue` (website.publicWebsiteCatalogue). */
 export const usePublicWebsiteCatalogue = () =>
@@ -68,44 +68,44 @@ export const usePublicWebsiteStatuses = () =>
   useEndpointQuery(E.publicWebsiteStatuses, {}, (api) => api.publicWebsiteStatuses());
 
 /** `POST /website/operator/catalogue/versions/:version/reject` (website.rejectWebsiteCatalogueVersion); the idempotency key is added here. Refreshes: websiteCatalogue, opsTrail, websitePublic. */
-export const useRejectWebsiteCatalogueVersionMutation = () =>
-  useEndpointMutation(E.rejectWebsiteCatalogueVersion, (api, input: In<"rejectWebsiteCatalogueVersion">) => api.rejectWebsiteCatalogueVersion(input));
+export const useRejectWebsiteCatalogueVersionMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.rejectWebsiteCatalogueVersion, (api, input: In<"rejectWebsiteCatalogueVersion">) => api.rejectWebsiteCatalogueVersion(input), options);
 
 /** `POST /website/operator/promotions/:id/reject` (website.rejectWebsitePromotion); the idempotency key is added here. Refreshes: websitePromotions, opsTrail, websitePublic. */
-export const useRejectWebsitePromotionMutation = () =>
-  useEndpointMutation(E.rejectWebsitePromotion, (api, input: In<"rejectWebsitePromotion">) => api.rejectWebsitePromotion(input));
+export const useRejectWebsitePromotionMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.rejectWebsitePromotion, (api, input: In<"rejectWebsitePromotion">) => api.rejectWebsitePromotion(input), options);
 
 /** `POST /website/operator/promotions/:id/resume` (website.resumeWebsitePromotion); the idempotency key is added here. Refreshes: websitePromotions, opsTrail, websitePublic. */
-export const useResumeWebsitePromotionMutation = () =>
-  useEndpointMutation(E.resumeWebsitePromotion, (api, input: In<"resumeWebsitePromotion">) => api.resumeWebsitePromotion(input));
+export const useResumeWebsitePromotionMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.resumeWebsitePromotion, (api, input: In<"resumeWebsitePromotion">) => api.resumeWebsitePromotion(input), options);
 
 /** `POST /website/operator/catalogue/versions/:version/schedule` (website.scheduleWebsiteCatalogueVersion); the idempotency key is added here. Refreshes: websiteCatalogue, opsTrail, websitePublic. */
-export const useScheduleWebsiteCatalogueVersionMutation = () =>
-  useEndpointMutation(E.scheduleWebsiteCatalogueVersion, (api, input: In<"scheduleWebsiteCatalogueVersion">) => api.scheduleWebsiteCatalogueVersion(input));
+export const useScheduleWebsiteCatalogueVersionMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.scheduleWebsiteCatalogueVersion, (api, input: In<"scheduleWebsiteCatalogueVersion">) => api.scheduleWebsiteCatalogueVersion(input), options);
 
 /** `PUT /website/operator/providers/:key` (website.setWebsiteProvider); the idempotency key is added here. Refreshes: websiteProviders, opsTrail, websitePublic. */
-export const useSetWebsiteProviderMutation = () =>
-  useEndpointMutation(E.setWebsiteProvider, (api, input: In<"setWebsiteProvider">) => api.setWebsiteProvider(input));
+export const useSetWebsiteProviderMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.setWebsiteProvider, (api, input: In<"setWebsiteProvider">) => api.setWebsiteProvider(input), options);
 
 /** `PUT /website/operator/status` (website.setWebsiteStatus); the idempotency key is added here. Refreshes: websiteStatus, opsTrail, websitePublic. */
-export const useSetWebsiteStatusMutation = () =>
-  useEndpointMutation(E.setWebsiteStatus, (api, input: In<"setWebsiteStatus">) => api.setWebsiteStatus(input));
+export const useSetWebsiteStatusMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.setWebsiteStatus, (api, input: In<"setWebsiteStatus">) => api.setWebsiteStatus(input), options);
 
 /** `POST /website/operator/catalogue/versions/:version/submit` (website.submitWebsiteCatalogueVersion); the idempotency key is added here. Refreshes: websiteCatalogue, opsTrail, websitePublic. */
-export const useSubmitWebsiteCatalogueVersionMutation = () =>
-  useEndpointMutation(E.submitWebsiteCatalogueVersion, (api, input: In<"submitWebsiteCatalogueVersion">) => api.submitWebsiteCatalogueVersion(input));
+export const useSubmitWebsiteCatalogueVersionMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.submitWebsiteCatalogueVersion, (api, input: In<"submitWebsiteCatalogueVersion">) => api.submitWebsiteCatalogueVersion(input), options);
 
 /** `POST /website/operator/promotions/:id/submit` (website.submitWebsitePromotion); the idempotency key is added here. Refreshes: websitePromotions, opsTrail, websitePublic. */
-export const useSubmitWebsitePromotionMutation = () =>
-  useEndpointMutation(E.submitWebsitePromotion, (api, input: In<"submitWebsitePromotion">) => api.submitWebsitePromotion(input));
+export const useSubmitWebsitePromotionMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.submitWebsitePromotion, (api, input: In<"submitWebsitePromotion">) => api.submitWebsitePromotion(input), options);
 
 /** `PUT /website/operator/catalogue/versions/:version` (website.updateWebsiteCatalogueVersion); the idempotency key is added here. Refreshes: websiteCatalogue, opsTrail. */
-export const useUpdateWebsiteCatalogueVersionMutation = () =>
-  useEndpointMutation(E.updateWebsiteCatalogueVersion, (api, input: In<"updateWebsiteCatalogueVersion">) => api.updateWebsiteCatalogueVersion(input));
+export const useUpdateWebsiteCatalogueVersionMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.updateWebsiteCatalogueVersion, (api, input: In<"updateWebsiteCatalogueVersion">) => api.updateWebsiteCatalogueVersion(input), options);
 
 /** `PUT /website/operator/promotions/:id` (website.updateWebsitePromotion); the idempotency key is added here. Refreshes: websitePromotions, opsTrail, websitePublic. */
-export const useUpdateWebsitePromotionMutation = () =>
-  useEndpointMutation(E.updateWebsitePromotion, (api, input: In<"updateWebsitePromotion">) => api.updateWebsitePromotion(input));
+export const useUpdateWebsitePromotionMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.updateWebsitePromotion, (api, input: In<"updateWebsitePromotion">) => api.updateWebsitePromotion(input), options);
 
 /** `GET /website/operator/catalogue` (website.websiteCatalogue). */
 export const useWebsiteCatalogue = () =>

@@ -17,6 +17,19 @@ const copy = bilingual({
   en: { eyebrow: "Announcement", cta: "Open in the app" },
   ar: { eyebrow: "إعلان", cta: "افتح في التطبيق" },
   ru: { eyebrow: "Объявление", cta: "Открыть в приложении" },
+
+  hi: { eyebrow: "घोषणा", cta: "ऐप में खोलें" },
+  ur: { eyebrow: "اعلان", cta: "ایپ میں کھولیں" },
+  bn: { eyebrow: "ঘোষণা", cta: "অ্যাপে খুলুন" },
+  ml: { eyebrow: "അറിയിപ്പ്", cta: "ആപ്പിൽ തുറക്കുക" },
+  fil: { eyebrow: "Anunsyo", cta: "Buksan sa app" },
+  fa: { eyebrow: "اطلاعیه", cta: "باز کردن در اپ" },
+  "zh-Hans": { eyebrow: "公告", cta: "在应用中打开" },
+  fr: { eyebrow: "Annonce", cta: "Ouvrir dans l’app" },
+  es: { eyebrow: "Anuncio", cta: "Abrir en la app" },
+  "pt-BR": { eyebrow: "Comunicado", cta: "Abrir no app" },
+  de: { eyebrow: "Mitteilung", cta: "In der App öffnen" },
+  tr: { eyebrow: "Duyuru", cta: "Uygulamada aç" },
 });
 
 export const subject = (p: AnnouncementEmailProps) => p.title;

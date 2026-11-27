@@ -61,6 +61,11 @@ describe("venue shape (D1 to D8)", () => {
       { authData: w.owner },
     );
     expect(pub).toMatchObject({ status: "published", publishedVersion: 1 });
+    // The published pin is the venue's place on the schedule's map (Schedule › Map, ACA-2025).
+    const placed = (await scheduling.resources({}, { authData: w.owner })).items.find(
+      (r) => r.id === w.resources.venue,
+    );
+    expect(placed?.location).toEqual(downtown.plot.pin);
     const live = await facilities.venueModel({ venueId: w.resources.venue }, { authData: w.owner });
     expect(live.model).toEqual(model);
     expect(live.unplaced).not.toContain(w.resources.pitch1);

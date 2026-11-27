@@ -17,7 +17,8 @@ import { useNavigate, useParams } from "react-router";
 import { EmptyState } from "@/components/kit-console/empty-state";
 import { Ltr } from "@/components/case-kit";
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
-import { Fact, Facts, PersonAvatar, LoadError, Loading, Panel, ToneChip } from "@/components/kit";
+import { Fact, Facts, PersonAvatar, LoadError, Loading, Panel } from "@/components/kit";
+import { StatusChip } from "@/components/kit-console/status-chip";
 import { Notice } from "@/components/notice";
 import { RequestStatusChip, useRequestWords } from "@/components/request-kit";
 import { PageShell } from "@/components/kit-console/page-header";
@@ -43,7 +44,7 @@ function AthleteRef({ athlete }: { athlete: AthleteReference }) {
   return (
     <span className="inline-flex flex-wrap items-center gap-2">
       <Ltr>{athlete.athleteRef}</Ltr>
-      <ToneChip
+      <StatusChip
         icon={Lock}
         label={
           athlete.identity.requested
@@ -79,6 +80,23 @@ function Adults({ adults }: { adults: readonly RecordAdult[] }) {
     </span>
   );
 }
+
+/*
+ * The register table's cells that draw markup are components of their own, defined once here (a component
+ * defined inside a screen is a new component on every render).
+ */
+
+const athleteOf = (a: Athlete) => <AthleteRef athlete={a} />;
+
+function AttendanceCell({ athlete }: { athlete: Athlete }) {
+  const { t } = useI18n();
+  return athlete.present ? (
+    <StatusChip icon={Check} label={t("oversight.requestView.present")} tone="success" />
+  ) : (
+    <StatusChip icon={Clock} label={t("oversight.requestView.absent")} tone="default" />
+  );
+}
+const attendanceOf = (a: Athlete) => <AttendanceCell athlete={a} />;
 
 function Body({ record }: { record: SharedRecord }) {
   const { t, td, text, inSentence } = useI18n();
@@ -184,17 +202,12 @@ function Body({ record }: { record: SharedRecord }) {
       {
         id: "athlete",
         header: t("oversight.requestView.col.athlete"),
-        cell: (a) => <AthleteRef athlete={a} />,
+        cell: athleteOf,
       },
       {
         id: "attendance",
         header: t("oversight.requestView.col.attendance"),
-        cell: (a) =>
-          a.present ? (
-            <ToneChip icon={Check} label={t("oversight.requestView.present")} tone="success" />
-          ) : (
-            <ToneChip icon={Clock} label={t("oversight.requestView.absent")} tone="default" />
-          ),
+        cell: attendanceOf,
       },
     ];
     return (
@@ -363,12 +376,12 @@ function Shared({ view }: { view: RequestView }) {
                 </h2>
               </div>
               <div className="flex flex-wrap items-center gap-1.5">
-                <ToneChip
+                <StatusChip
                   icon={Clock}
                   label={t("oversight.requestView.daysLeft", { days: view.daysLeft })}
                   tone="warning"
                 />
-                <ToneChip
+                <StatusChip
                   icon={Lock}
                   label={t("oversight.requestView.noDownload")}
                   tone="default"
@@ -465,7 +478,7 @@ function Shared({ view }: { view: RequestView }) {
                         : t(`oversight.requestView.logs.${log}Hint`)}
                     </span>
                   </span>
-                  <ToneChip
+                  <StatusChip
                     icon={Check}
                     label={t("oversight.requestView.logs.logged")}
                     tone="success"
@@ -576,7 +589,7 @@ export function RequestViewScreen({ session }: { session: OversightSession }) {
           />
         </div>
       );
-    return <LoadError onRetry={() => void view.refetch()} />;
+    return <LoadError error={view.error} onRetry={() => void view.refetch()} />;
   }
   return <Loading rows={8} />;
 }

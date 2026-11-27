@@ -32,7 +32,9 @@ import { useToast } from "@/lib/toast";
  *   were seen, and opens it as a new Coach Studio board for the team (with a success haptic). No
  *   model. The server decides who may and which names a token carries.
  * - "Ask about this match" (`ai.video.ask`): an AI action that opens the assistant on this match.
- *   Shown only when the server's availability answer says so (the flag and the US-region rule).
+ *   Shown only when the server's availability answer says so (`videoAsk`: the flag, the platform
+ *   AI gate and the caller's grants). AI is on for every academy, UAE included (owner decision
+ *   2026-11-12, dpia-ai-agent-addendum §1a); this screen never decides by region itself.
  */
 
 const STEP_MS = 5000;

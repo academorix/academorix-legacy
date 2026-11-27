@@ -1,0 +1,251 @@
+{
+  "service": "coaching/studio",
+  "reviewed": { "by": "second-agent review", "on": "2026-11-17" },
+  "modules": [
+    {
+      "name": "boards",
+      "summary": "Tactics boards and everything that touches a board's content: the versioned board save, the squad and teams a board is built from, Live Board collaboration hooks, the audited operation batches, and the studio-record-changed topic; it also holds the service's entities, shared helpers and demo-data endpoints.",
+      "pii": [
+        "Athlete ids on boards / lineups, token labels",
+        "Coach notes to a player",
+        "Live Board document",
+        "Editor display name in",
+        "Batch audit",
+        "Squad avatar render id"
+      ]
+    },
+    {
+      "name": "library",
+      "summary": "The academy's reusable coaching content: drills (own, academy, template) and curricula with their units and the plan made from a curriculum unit.",
+      "pii": ["Curricula (titles"]
+    },
+    {
+      "name": "planning",
+      "summary": "What happens in a session: session plans, match-day lineups, tenant-defined formations, the link to the scheduling session, archiving and the athletes' own My role view with the coach-safe medical status.",
+      "pii": [
+        "Athlete ids on boards / lineups, token labels",
+        "Coach notes to a player",
+        "Medical status + coach-safe note",
+        "Saved formations"
+      ]
+    },
+    {
+      "name": "props",
+      "summary": "Studio props: a kit, ball, cones or trophy made from a reference image of an object by the prop provider and stored as a GLB, archived and never deleted.",
+      "pii": ["Studio props"]
+    },
+    {
+      "name": "event_maps",
+      "summary": "Shot and event maps: two-tap tagging of events by athlete, session, kind and court position, the team and athlete maps, and the daily retention sweep that hard-deletes events past each academy's window.",
+      "pii": ["Shot & event map tags"]
+    },
+    {
+      "name": "ai",
+      "summary": "Studio AI: board change proposals and session drafts asked of Academorix AI, with the consent-aware facts sent to the model and the checks on what comes back; nothing is stored.",
+      "pii": ["Studio AI prompt", "Session draft prompt"]
+    }
+  ],
+  "moves": [
+    {
+      "from": "boards.ts",
+      "to": "src/modules/boards/actions/boards.action.ts",
+      "purpose": "Declares the board endpoints (teams, squad, list, read, versioned save, batch audit report) with the views and the batch-summary gate."
+    },
+    {
+      "from": "collab.ts",
+      "to": "src/modules/boards/actions/collab.action.ts",
+      "purpose": "Declares the internal collaboration endpoints that answer record access, store the Live Board document and list the readers of a record."
+    },
+    {
+      "from": "entities.ts",
+      "to": "src/modules/boards/models/entities.model.ts",
+      "purpose": "Defines the MikroORM entities of the service (boards, drills, plans, lineups, medical status, board documents, formations, map events, props, curricula) and their inferred types."
+    },
+    {
+      "from": "events.ts",
+      "to": "src/modules/boards/events/record-changed.event.ts",
+      "purpose": "Declares the studio-record-changed topic and its v1 message, sent after each write to a board, plan or lineup."
+    },
+    {
+      "from": "record-changed.ts",
+      "to": "src/modules/boards/services/publish-record-changed.service.ts",
+      "purpose": "Publishes studio-record-changed after a committed write, best effort, so other participants are offered a reload."
+    },
+    {
+      "from": "shared.ts",
+      "to": "src/modules/boards/services/shared.service.ts",
+      "purpose": "Holds the access checks, version check, team lookups and the entity-to-wire view builders that every Studio endpoint uses."
+    },
+    {
+      "from": "demo-data.ts",
+      "to": "src/modules/boards/actions/demo-data.action.ts",
+      "purpose": "Declares the private demo coverage endpoint that counts this service's tenant-owned rows per table where demo data is allowed."
+    },
+    {
+      "from": "demo-purge.ts",
+      "to": "src/modules/boards/actions/demo-purge.action.ts",
+      "purpose": "Declares the private demo purge endpoints: the full wipe, the review academy refresh and the sample-data removal."
+    },
+    {
+      "from": "drills.ts",
+      "to": "src/modules/library/actions/drills.action.ts",
+      "purpose": "Declares the drill endpoints to list, save and fork drills visible to the caller."
+    },
+    {
+      "from": "curricula.ts",
+      "to": "src/modules/library/actions/curricula.action.ts",
+      "purpose": "Declares the curriculum endpoints to list, read, save, archive and turn a unit into a session plan."
+    },
+    {
+      "from": "plans.ts",
+      "to": "src/modules/planning/actions/plans.action.ts",
+      "purpose": "Declares the session plan endpoints and the helper that links a plan or lineup to its scheduling session."
+    },
+    {
+      "from": "lineups.ts",
+      "to": "src/modules/planning/actions/lineups.action.ts",
+      "purpose": "Declares the match-day lineup endpoints, validated against the sport's formation and pinned to its version."
+    },
+    {
+      "from": "formations.ts",
+      "to": "src/modules/planning/actions/formations.action.ts",
+      "purpose": "Declares the tenant formation endpoints and the resolver that merges the built-in library with the academy's formations."
+    },
+    {
+      "from": "sessions.ts",
+      "to": "src/modules/planning/actions/sessions.action.ts",
+      "purpose": "Declares the archive, session items, session attachment and My role endpoints and the subscription that keeps the coach-safe medical status."
+    },
+    {
+      "from": "props.ts",
+      "to": "src/modules/props/actions/props.action.ts",
+      "purpose": "Declares the prop endpoints and the prop provider seam (local fake only) that makes a GLB from a reference image."
+    },
+    {
+      "from": "event-map.ts",
+      "to": "src/modules/event_maps/actions/event-map.action.ts",
+      "purpose": "Declares the endpoints to tag, void and read shot and event maps for a team or an athlete, with the tally builders."
+    },
+    {
+      "from": "retention.ts",
+      "to": "src/modules/event_maps/actions/retention.action.ts",
+      "purpose": "Declares the daily retention sweep endpoint and the batched delete of map events older than each academy's window."
+    },
+    {
+      "from": "jobs.ts",
+      "to": "src/modules/event_maps/listeners/event-map-retention.listener.ts",
+      "purpose": "Declares the nightly cron job that calls the event map retention sweep."
+    },
+    {
+      "from": "settings-definitions.ts",
+      "to": "src/modules/event_maps/event_maps.settings.ts",
+      "purpose": "Defines the studio.eventMaps.* setting keys (retention months, purge switch) as data for the Settings Service registry."
+    },
+    {
+      "from": "ai.ts",
+      "to": "src/modules/ai/actions/ai.action.ts",
+      "purpose": "Declares POST /studio/ai/proposals, which asks the model for board change operations and returns a preview without saving."
+    },
+    {
+      "from": "ai-facts.ts",
+      "to": "src/modules/ai/functions/ai-facts.function.ts",
+      "purpose": "Builds the board as the model sees it, sending a child's name and number only with AI consent and dropping health or safeguarding labels."
+    },
+    {
+      "from": "session-draft.ts",
+      "to": "src/modules/ai/actions/session-draft.action.ts",
+      "purpose": "Declares POST /studio/ai/session-draft, which proposes a session plan from consented facts and returns it unsaved."
+    },
+    {
+      "from": "session-draft-checks.ts",
+      "to": "src/modules/ai/functions/session-draft-checks.function.ts",
+      "purpose": "Checks the model's session draft text and board operations for special terms, ratings and language, dropping what fails."
+    },
+    {
+      "from": "wire.ts",
+      "to": "src/contracts/types/wire.type.ts",
+      "purpose": "Declares the wire types of every Studio response, matching the client contract with ids and unions widened to strings."
+    },
+    {
+      "from": "ai-facts.test.ts",
+      "to": "src/modules/ai/functions/__tests__/ai-facts.function.test.ts",
+      "purpose": "Tests that the board facts leave out names, numbers and flagged labels without AI consent."
+    },
+    {
+      "from": "ai.test.ts",
+      "to": "src/modules/ai/actions/__tests__/ai.action.test.ts",
+      "purpose": "Tests the board proposal endpoint, its AI consent check on every call and the prompt building."
+    },
+    {
+      "from": "collab.test.ts",
+      "to": "src/modules/boards/actions/__tests__/collab.action.test.ts",
+      "purpose": "Tests the collaboration endpoints for record access, the Live Board document and the readers list."
+    },
+    {
+      "from": "erasure.test.ts",
+      "to": "src/__tests__/erasure.test.ts",
+      "purpose": "Tests that tenant erasure hard-deletes every tenant-owned table and is idempotent."
+    },
+    {
+      "from": "event-map.test.ts",
+      "to": "src/modules/event_maps/actions/__tests__/event-map.action.test.ts",
+      "purpose": "Tests tagging, voiding and reading shot and event maps with their access rules."
+    },
+    {
+      "from": "formations.test.ts",
+      "to": "src/modules/planning/actions/__tests__/formations.action.test.ts",
+      "purpose": "Tests creating and updating tenant formations and resolving them for lineups."
+    },
+    {
+      "from": "isolation.test.ts",
+      "to": "src/__tests__/isolation.test.ts",
+      "purpose": "Tests that one academy and one team never see another's boards, drills, plans, lineups and curricula."
+    },
+    {
+      "from": "migrations.test.ts",
+      "to": "src/__tests__/migrations.test.ts",
+      "purpose": "Tests that the migrations match the entities and that every table has RLS enabled and forced."
+    },
+    {
+      "from": "operations.test.ts",
+      "to": "src/modules/boards/actions/__tests__/boards.action.test.ts",
+      "purpose": "Tests that saved operation batches reach the audit log once per board and batch with ids and counts only."
+    },
+    {
+      "from": "props.test.ts",
+      "to": "src/modules/props/actions/__tests__/props.action.test.ts",
+      "purpose": "Tests creating and archiving props from a clean uploaded image with the fake provider."
+    },
+    {
+      "from": "session-draft-checks.test.ts",
+      "to": "src/modules/ai/functions/__tests__/session-draft-checks.function.test.ts",
+      "purpose": "Tests that failing draft text or operations are dropped and clean ones kept."
+    },
+    {
+      "from": "session-draft.test.ts",
+      "to": "src/modules/ai/actions/__tests__/session-draft.action.test.ts",
+      "purpose": "Tests the session draft endpoint, its flag, consent rules and the proposals it returns."
+    },
+    {
+      "from": "studio.test.ts",
+      "to": "src/__tests__/studio.test.ts",
+      "purpose": "Tests Studio access, boards, drills, plans, lineups, sessions and the My role view end to end."
+    }
+  ],
+  "keep": [
+    "audit-publish.ts",
+    "cache.ts",
+    "db.ts",
+    "encore.service.ts",
+    "erasure.ts",
+    "orm.ts",
+    "support-recorder.ts",
+    "migrations/1_studio.up.sql",
+    "migrations/2_board_documents.up.sql",
+    "migrations/3_studio_formations.up.sql",
+    "migrations/4_map_events.up.sql",
+    "migrations/5_studio_props.up.sql",
+    "migrations/6_curricula.up.sql"
+  ],
+  "stubs": []
+}

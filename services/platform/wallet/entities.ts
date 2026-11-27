@@ -16,8 +16,11 @@ export const WalletPassRow = defineEntity({
     id: publicIdPk("walletPass"),
     ...tenantColumns(),
     kind: p.text(),
-    /** The record the pass stands for (membership: the athlete, `ath_…`). */
-    subjectId: publicIdRef("athlete"),
+    /**
+     * The record the pass stands for (membership: the athlete, `ath_…`). Null for the holder's own
+     * passes (staff ID, loyalty, FA-9a): their subject is the holder.
+     */
+    subjectId: publicIdRef("athlete").nullable(),
     holderUserId: publicIdRef("user"),
     tokenHash: p.text().unique(),
     status: p.text(),
@@ -27,7 +30,5 @@ export const WalletPassRow = defineEntity({
     revokedBy: publicIdRef("user").nullable(),
   },
 });
-
-export const ENTITIES = [WalletPassRow];
 
 export type WalletPassEntity = InferEntity<typeof WalletPassRow>;

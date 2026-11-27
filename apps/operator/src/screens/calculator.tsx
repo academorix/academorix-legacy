@@ -19,7 +19,8 @@ import {
   type CatalogueCurrency,
   type MonthUsage,
 } from "@academorix/domain";
-import { Button, Label, NumberField, toast } from "@heroui/react";
+import { notify } from "@academorix/ui/web";
+import { Button, Label, NumberField } from "@heroui/react";
 import { useMemo, useState } from "react";
 
 import {
@@ -231,9 +232,9 @@ export function CalculatorScreen() {
     });
     try {
       await navigator.clipboard.writeText(text);
-      toast.success(t("ops.calculator.copied"));
+      notify.success(t("ops.calculator.copied"));
     } catch {
-      toast.danger(t("ops.calculator.copyFailed"));
+      notify.danger(t("ops.calculator.copyFailed"));
     }
   }
 

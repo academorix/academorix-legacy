@@ -15,7 +15,8 @@ and account: `docs/DEMO-ACCOUNTS.md`.
 | Landing | `:3000` | Worker preview |
 | Mobile | iPhone 17 Pro simulator, Metro `:8082`, API `http://localhost:4000` | EAS `preview` build on a device |
 | Demo data | yes, from the seed | **yes — the full demo world** (owner decision 2026-10-04), loaded with `bash tools/scripts/seed-env.sh staging` (same world on dev and previews); password accounts for every persona, password from Infisical `DemoAccountPassword` |
-| Dev hooks (`/dev/sign-in`, `/dev/demo-accounts`, `/dev/signup-outbox`) | yes, local cloud only | no |
+| Dev hooks (`/dev/sign-in`, `/dev/signup-outbox`) | yes, local cloud only | no |
+| Dev tools (`/dev/demo-accounts`, `/auth/dev/seed-sign-in`, seed accounts only) | local, dev, previews, staging behind Cloudflare Access | no |
 | Stripe | test keys | test keys |
 
 The journey suites that need the dev hooks (`/dev/sign-in`, the signup outbox) run on **development only** and skip
@@ -33,7 +34,7 @@ export ACADEMORIX_DEMO_PASSWORD='…'
 pnpm --filter @academorix/backend seed:dev
 ```
 
-- **Who exists:** `GET /dev/demo-accounts` (local only) lists the seeded people; the sign-in screens render that list.
+- **Who exists:** `GET /dev/demo-accounts` (local, and dev / previews / staging behind Cloudflare Access) lists the seeded people; the sign-in screens and the Dev tools drawer render that list.
   Maestro picks the account from it by name.
 - **Password:** the suites read `ACADEMORIX_DEMO_PASSWORD` (Playwright) or `-e DEMO_PASSWORD="$ACADEMORIX_DEMO_PASSWORD"`
   (Maestro). Missing, against a LOCAL API only (localhost / 127.0.0.1 / [::1]): the Playwright console and journey
@@ -69,12 +70,18 @@ compose → message a parent; `dev-only`), `account-delete` (Rami; `dev-only`), 
 folder's `README.md`.
 
 **CI (spec 050).** `apps/mobile/.eas/workflows/e2e.yml` runs these journeys on a Release simulator
-build against staging, on an iPhone 17 Pro and an iPad Pro 13": the `smoke` tag on PRs, every
-journey in `en` then `ar` on `main`. Sign-in values come from the EAS `preview` environment
-(`MAESTRO_DEMO_PASSWORD`, `MAESTRO_EMAIL_*`, secrets) — the flows accept both the plain `-e` names
-and the `MAESTRO_` ones. Fallback: the manual GitHub workflow `mobile-e2e` (`macos-15`, values
-from Infisical `/ci`). `production.yml` needs a green `e2e` run on the same commit, and a release
-also needs a signed [`docs/standards/device-checklist.md`](standards/device-checklist.md).
+build against staging, on an iPhone 17 Pro and an iPad Pro 13": every journey in `en` then `ar`.
+It is started by hand only (`workflow_dispatch`; owner, 2026-10-18: a run on every PR and push is a
+paid EAS build and used up the allowance), so run it on the release commit:
+`eas workflow:run .eas/workflows/e2e.yml` in `apps/mobile`. Its `smoke` jobs (the `smoke` tag, PR
+only) wait for a PR trigger, so every green run today is the full suite. Sign-in values come from the
+EAS `preview` environment (`MAESTRO_DEMO_PASSWORD`, `MAESTRO_EMAIL_*`, secrets) — the flows accept
+both the plain `-e` names and the `MAESTRO_` ones. Fallback: the manual GitHub workflow `mobile-e2e`
+(`macos-15`, suite `smoke` or `full`; values from Infisical `/ci` over OIDC, repository secrets of
+the same names only while the vault is not wired).
+**Release gate:** `production.yml` needs a green `e2e` run on the same commit, and a release also
+needs a signed [`docs/standards/device-checklist.md`](standards/device-checklist.md); a local
+release build follows the same gate by hand ([runbook](runbooks/mobile-release.md) §4 step 2).
 
 ### Still manual or not yet automated
 
@@ -167,9 +174,51 @@ Not automatable on a simulator; run by a person on a TestFlight / EAS preview bu
 Local-only endpoints the suites use. Each is guarded by `localDevOnly()` (`packages/figentra/backend-kit/src/core/dev-only.ts`, imported as `@academorix/backend-kit/dev-only`) and answers
 `not_found` on every deployed environment; tenant and user come from `AuthData`, never from input.
 
+The Dev tools drawer's two endpoints — the seed account list (`GET /dev/demo-accounts`) and the seed-only sign-in
+(`POST /auth/dev/seed-sign-in`) — use `testEnvOnly()` (`services/lib/test-env-only.ts`) instead: local, dev, previews
+and staging-gcp / staging-aws, never production; outside a local run each call needs a valid Cloudflare Access token
+(`Cf-Access-Jwt-Assertion`) for the environment's Access apps (`cfAccess.*` in `services/lib/env-config.ts`; unset
+fails closed). The ACA-2189 check (`services/lib/dev-endpoints-local-only.test.ts`) requires every `/dev/` endpoint to
+call one of the two guards first.
+
+On staging the console is behind Access and the API is not, so the staging console Worker forwards only `/api/dev/*`
+and `/api/auth/dev/*` to the API, with the Access token (`apps/console/worker/dev-tools-proxy.ts`, `DEV_TOOLS_PROXY` in
+`wrangler.jsonc`; never production). There "Sign in now" asks for a one-time console hand-off (`handoff: true`) and
+redeems it at the API's own host (`POST /auth/console-handoff/redeem`), so the session cookie belongs to the API host.
+
+Where each environment's Access settings come from (CTO, 27 Nov):
+
+| Environment | Access app (AUD) | Dev tools |
+| --- | --- | --- |
+| staging (`staging.console.academorix.com`; API `staging-gcp` / `staging-aws`) | "Academorix console dev routes (staging)", covering `/api/dev/*` and `/api/auth/dev/*` | on, behind Access |
+| staging-aws console hosts (`*.academorix.online`) | none until its own Access app exists | the Worker refuses every call |
+| previews (retiring) | none (`cfAccess.audiences.preview` is empty) | none: every call `not_found` |
+| dev | none yet | none outside a local run |
+| production | never | never |
+
+- **Team domain**: `academorix.cloudflareaccess.com`, for both the API (`cfAccess.teamDomain` in
+  `services/lib/env-config.ts`) and the console Worker (`CF_ACCESS_TEAM_DOMAIN` in `apps/console/wrangler.jsonc`).
+- **The API's AUD tags** are config in `services/lib/env-config.ts` (`cfAccess.audiences.*`; empty = fails closed).
+- **The staging console Worker's AUD** is never in `wrangler.jsonc`: it lives in Infisical `/ci` as `CF_ACCESS_AUD`,
+  per environment, and `tools/scripts/deploy-frontends.sh` (run by `frontends.yml`) passes it to the staging deploy as
+  `--var CF_ACCESS_AUD:<value>`. `--ensure-keys` creates the key as `__unset__`; missing, empty or `__unset__` means no
+  AUD, and the Worker then refuses every Dev tools call. staging-aws shares staging's `/ci` but gets no `--var` (its
+  hosts are not in that Access app).
+- **The Worker's own check** (`apps/console/worker/access-jwt.ts`), before anything is forwarded: RS256 only, a `kid`
+  from the team's `/cdn-cgi/access/certs`, a valid signature, `iss` = `https://academorix.cloudflareaccess.com`,
+  `aud` = the configured AUD, `exp` in the future (plus sane `nbf` / `iat`), and a person or service token. It fails
+  closed: no token, a bad token, unset config or an unreachable key endpoint answers `404 not_found` and nothing reaches
+  the API. The API verifies the same token again (`services/lib/cf-access.ts`).
+
+**Owner step** (once, before Dev tools work on staging): set `CF_ACCESS_AUD` in Infisical `/ci` for **staging** =
+`4d0495d8462c3f90da96c761e2d2c4e9b32056fcbf3480144c28e14d100ab668` (the AUD tag of "Academorix console dev routes
+(staging)"; public, not a secret), and let it sync to the `staging` GitHub Environment. The next staging frontends
+deploy picks it up.
+
 | Hook | Used by |
 | --- | --- |
 | `POST /dev/expire-trial` (`services/platform/tenancy/plans.ts`): ends the caller's academy trial now (status `read_only`) | `journeys/05-trial-expiry` — expiry → read-only → choose plan → writes work |
+| `POST /dev/tenancy/founding-choice` (`services/platform/tenancy/founding-places.ts`): the next self-serve academy an address founds is founding (`founding: true`) or on the standard 15-day trial (`false`), once, whatever founding places remain; the Ops setting is never written | `journeys/01-signup-trial` (both paths), `journeys/05-trial-expiry` and `console/sign-up` (the 15-day trial) |
 | `POST /dev/support/roster` (`services/platform/support/operator.ts`): puts the caller on the operator roster (no TOTP enrolled) | `api/scenarios/support.spec.ts` — operator step-up gate |
 
 ## Seed gaps (found while writing the suite)

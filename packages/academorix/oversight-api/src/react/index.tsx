@@ -2,9 +2,7 @@ export {
   useAcademies,
   useAcademy,
   useAcademyInspections,
-  useAddAcademy,
   useAddAcademyNote,
-  useAddAcademyOptions,
   useCompare,
   useAcademyStaff,
   useRegisterSummary,
@@ -41,6 +39,7 @@ export {
   useScheduleAppealHearing,
 } from "./appeals";
 export {
+  callDeskPaceMs,
   useCallAcademy,
   useCallDesk,
   useCallLookup,
@@ -82,10 +81,12 @@ export {
   exportReducer,
   initialExportState,
   pollDelayMs,
+  requestOf,
   runExport,
   useExportJob,
   type ExportJobHook,
   type ExportPhase,
+  type ExportSource,
   type ExportState,
 } from "./export-job";
 export {
@@ -98,10 +99,17 @@ export {
   type UploadPhase,
   type UploadState,
 } from "./upload";
-export { useCancelExport, useCreateExportDownload, useExport, useRequestExport } from "./exports";
+export {
+  useCancelExport,
+  useCreateExportDownload,
+  useExport,
+  useRequestExport,
+  useRequestOpeningsExport,
+} from "./exports";
 export {
   useCompleteUpload,
   useCreateDownload,
+  useCreatePreview,
   useCreateUpload,
   useDeleteFile,
   useFile,
@@ -113,19 +121,19 @@ export {
   useRiskList,
 } from "./inspections";
 export { useQuickNotes, useSaveQuickNote } from "./quicknote";
+export * from "./inspection-spine";
 export {
   useAddCorrectiveActionToCase,
   useAnswerChecklistItem,
-  useCheckVisitPhoto,
   useCloseVisit,
   useCorrectiveAction,
   useCorrectiveActions,
   useDecideCorrectiveAction,
   useInspectionRoute,
+  useInspectorDeviceKey,
   useInspectorHome,
   useRecordFinding,
   useSendRouteToPhone,
-  useSetInspectorDeviceOffline,
   useStartVisit,
   useVisitChecklist,
 } from "./field";
@@ -170,7 +178,6 @@ export {
   useAskRequestQuestion,
   useAskToMoveVisit,
   useAuthorityLinks,
-  useCheckFindingPhoto,
   useConfirmVisit,
   useDeclineAuthorityLink,
   useRefuseRequest,
@@ -180,6 +187,7 @@ export {
   useSetVisitTask,
   useShareRequest,
   useStopSharing,
+  useVisitInspectorPhoto,
   useWhatWeShare,
   useWithdrawRequestShare,
 } from "./academy-side";
@@ -203,7 +211,9 @@ export {
   useRetryDelivery,
   useScheduleReport,
   useScheduledRuns,
+  useSendReportNow,
   useSetReportStarred,
+  useUpdateReportSchedule,
 } from "./reports";
 export {
   useApproveRequest,
@@ -275,8 +285,16 @@ export {
   useApprovals,
   useDelegateApprovals,
   useInviteOfficial,
+  useMember,
+  useMembers,
+  useReachOptions,
   useRemindOfficial,
   useRemoveOfficial,
+  useResendInvitation,
+  useDecideOfficialPhoto,
+  useMyOfficialPhoto,
+  useOfficialPhotoReviews,
+  useSubmitOfficialPhoto,
   useUpdateOfficial,
 } from "./access";
 export {
@@ -338,7 +356,7 @@ export {
   useSaveDirectoryConnection,
   useSetProvisioning,
 } from "./directory";
-export { useTestConnection } from "./customadmin";
+export { useDisconnectConnection, useReconnectConnection, useTestConnection } from "./customadmin";
 export {
   useApplyBoundaryImport,
   useBoundaryImport,
@@ -349,14 +367,22 @@ export {
   useApplication,
   useApplications,
   useDecideApplication,
+  useRegistrationOptions,
   useRequestMoreInformation,
   useStartRegistration,
 } from "./applications";
 export { useFileAppealAsAcademy, usePortalAppeal, usePortalCases } from "./portal";
-export { useAssistantRun, useStartAssistantRun, useStopAssistantRun } from "./assistant";
 export {
+  assistantRunPaceMs,
+  useAssistantRun,
+  useStartAssistantRun,
+  useStopAssistantRun,
+} from "./assistant";
+export {
+  changeFeedBackoffMs,
   changeFeedDelayMs,
   changeFeedStep,
+  liveStatusPaceMs,
   surfaceIsStale,
   useChanges,
   useLiveStatus,

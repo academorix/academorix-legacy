@@ -149,6 +149,7 @@ export function LiveTab() {
         getRowId={(s) => s.id}
         initialSort={{ column: "when", direction: "descending" }}
         resource={resource}
+        // No selection (ACA-1221): going live and replays are safeguarding (photo consent), one session at a time.
         selectable={false}
         onView={(s) => setOpenId(s.id)}
       />

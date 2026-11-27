@@ -2,6 +2,7 @@ import { fromPublicId, newPublicId, withGlobal, withTenant } from "@academorix/d
 import type { IncomingMessage } from "node:http";
 
 import { isAuditAction } from "@academorix/audit";
+import { RETENTION_WINDOWS } from "@academorix/domain";
 import { api } from "encore.dev/api";
 import { error } from "encore.dev/log";
 import { identity } from "~encore/clients";
@@ -31,6 +32,7 @@ import {
 } from "./entities";
 import { caseDecided } from "./events";
 import { getOrm } from "./orm";
+import { retentionWindowDays } from "./retention-window";
 import { kycProvider } from "./providers/registry";
 
 /*
@@ -82,7 +84,8 @@ const lowerHeaders = (req: IncomingMessage): Record<string, string> =>
   );
 
 /** Default retention of provider-held evidence; the real value is an open decision (17.1 / 17.2). */
-export const EVIDENCE_RETENTION_DAYS = 30;
+export const EVIDENCE_RETENTION_DAYS =
+  RETENTION_WINDOWS["retention.verification.evidenceDays"].default;
 
 type Em = Parameters<Parameters<typeof withTenant>[2]>[0];
 
@@ -336,6 +339,7 @@ export async function handleVerificationWebhook(
       members.set(m.email, m.userId);
   let added: AddedParty[] = [];
 
+  const evidenceDays = await retentionWindowDays("retention.verification.evidenceDays");
   const changes = await withTenant(orm, { tenantID: tenantId! }, async (em) => {
     const attempt = await em.findOne(VerificationAttemptRow, {
       providerSessionId: ev.sessionId,
@@ -356,7 +360,7 @@ export async function handleVerificationWebhook(
         providerRef: ev.sessionId,
         evidenceType: org ? "registry" : "id_document",
         collectedAt: ev.occurredAt,
-        deleteAfter: new Date(now.getTime() + EVIDENCE_RETENTION_DAYS * 86_400_000),
+        deleteAfter: new Date(now.getTime() + evidenceDays * 86_400_000),
         deletedAt: null,
       });
     if (isTerminal(ev.status)) {

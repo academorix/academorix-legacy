@@ -3,12 +3,14 @@
 // Boundary: made-up data only (letters-only one-word names, example.test addresses, no gender column in the source, fixed counts); calls the real endpoints with synthetic AuthData; never reads an export and holds no real person.
 // Runtime: node (encore test)
 // Governing contract: docs/runbooks/oryx-import-rehearsal.md
-import { withTenant } from "@academorix/db";
+import { fromPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
-import { commerce, iam, people, tenancy } from "~encore/clients";
+import { commerce, files, iam, people, safety, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
+import { careFiles } from "../../platform/files/bucket";
+import { onFileUploaded } from "../../platform/files/scan";
 import { GuardianLinkRow, GuardianRow } from "./entities";
 import { getOrm } from "./orm";
 import { claimFamilyInvites } from "./testing";
@@ -187,6 +189,94 @@ async function academy(
     rootPath: t.rootPath,
     rootScopeId: t.rootScopeId,
   };
+}
+
+/** A clean `requirement_document` upload of the owner's (a photo of the licence or the ID), scanned as the worker does. */
+async function requirementDocument(A: Academy, name: string): Promise<string> {
+  const up = await files.requestUpload(
+    {
+      idempotencyKey: idem(),
+      purpose: "requirement_document",
+      name,
+      mime: "image/jpeg",
+      sizeBytes: 5,
+    },
+    { authData: A.owner },
+  );
+  const key = `${fromPublicId("tenant", A.tenantId)}/${fromPublicId("file", up.file.id)}`;
+  await careFiles.upload(key, Buffer.from("12345"), { contentType: "image/jpeg" });
+  await files.completeUpload({ idempotencyKey: idem(), fileId: up.file.id }, { authData: A.owner });
+  await onFileUploaded({
+    version: 1,
+    dedupeKey: `orx:${up.file.id}`,
+    tenantId: A.tenantId,
+    fileId: up.file.id,
+    purpose: "requirement_document",
+    ownerId: null,
+    mime: "image/jpeg",
+    sizeBytes: 5,
+    occurredAt: new Date().toISOString(),
+  });
+  return up.file.id;
+}
+
+/**
+ * What Go live also waits for since the requirements gate (ACA-2165, 69374d582d): the owner accepts the
+ * agreements in the app, sends the trade licence and their own ID for review and Academorix approves both,
+ * and someone holds the safeguarding lead role (iam's `dsl` grant feeds safety's rota).
+ */
+async function meetRequirements(A: Academy): Promise<void> {
+  const page = await tenancy.getRequirements({ authData: A.owner });
+  for (const ag of page.agreements) {
+    const doc = ag.documents.find((d) => d.locale === "en")!;
+    await tenancy.acceptAgreement(
+      {
+        idempotencyKey: idem(),
+        kind: ag.kind,
+        version: ag.version!,
+        locale: doc.locale,
+        documentSha256: doc.sha256,
+        signerName: "Reem Owner",
+      },
+      { authData: A.owner },
+    );
+  }
+  const reviewer = authAs({ tenantID: null, name: "Academorix Reviewer", operator: true });
+  for (const key of ["trade_licence", "owner_identity"] as const) {
+    const sent = await tenancy.submitRequirement(
+      {
+        idempotencyKey: idem(),
+        key,
+        fileIds: [await requirementDocument(A, `${key}.jpg`)],
+        ...(key === "owner_identity" ? { numberLast4: "4821" } : {}),
+      },
+      { authData: A.owner },
+    );
+    expect(sent.items.find((i) => i.key === key)?.status).toBe("in_review");
+    let itemId: string | undefined;
+    let cursor: string | undefined;
+    do {
+      const q = await tenancy.opsRequirementsQueue(
+        { key, limit: 100, ...(cursor ? { cursor } : {}) },
+        { authData: reviewer },
+      );
+      itemId = q.items.find((i) => i.tenantId === A.tenantId)?.itemId;
+      cursor = q.nextCursor ?? undefined;
+    } while (!itemId && cursor);
+    await tenancy.opsDecideRequirement(
+      { itemId: itemId!, decision: "approve" },
+      { authData: reviewer },
+    );
+  }
+  const lead = authAs({
+    tenantID: A.tenantId,
+    grants: [grant("dsl", A.rootPath)],
+    name: "Dana Lead",
+  });
+  await safety.syncDslRota(
+    { members: [{ userId: lead.userID, name: "Dana Lead" }] },
+    { authData: A.owner },
+  );
 }
 
 /**
@@ -659,14 +749,18 @@ describe(
         // A membership (the create flow's payer) is what gives an imported athlete a payer: the balance now posts (G3).
         membership: { status: "active", priceMinor: 45_000 },
         balance: { valid: 1, rows: [{ kind: "invoice", errors: [] }] },
-        // Mark live stays blocked until the owner has finished four settings steps (not part of any import).
+        // Mark live stays blocked until the owner has finished seven steps (not part of any import): four
+        // settings steps and, since the requirements gate (ACA-2165), verification, agreements and a safeguarding lead.
         readiness: {
           live: false,
           canGoLive: false,
-          blockedReason: expect.stringContaining("4 required steps left"),
+          blockedReason: expect.stringContaining("7 required steps left"),
           open: [
             "companyInfo:not_started",
             "profile:in_progress",
+            "verification:not_started",
+            "agreements:not_started",
+            "safeguardingLead:not_started",
             "payments:not_started",
             "payouts:blocked",
           ],
@@ -685,7 +779,7 @@ describe(
   "Oryx rehearsal: Mark live, once the settings steps are done",
   { timeout: 300_000 },
   () => {
-    it("an academy that does not take online payments goes live after company info and a logo/theme, with its teams in place", async () => {
+    it("an academy that does not take online payments goes live after company info, a logo/theme and the requirements, with its teams in place", async () => {
       // Whether Oryx takes online payments on day one is an owner decision; without them there are no Stripe steps.
       const D = await academy("orxd", true, true, { onlinePayments: false });
       await tenancy.importTeams(
@@ -698,7 +792,13 @@ describe(
         before.steps
           .filter((x) => x.required && x.state !== "done")
           .map((x) => `${x.id}:${x.state}`),
-      ).toEqual(["companyInfo:not_started", "profile:in_progress"]);
+      ).toEqual([
+        "companyInfo:not_started",
+        "profile:in_progress",
+        "verification:not_started",
+        "agreements:not_started",
+        "safeguardingLead:not_started",
+      ]);
       await tenancy.createBusinessEntity(
         {
           idempotencyKey: idem(),
@@ -727,6 +827,7 @@ describe(
         },
         { authData: D.owner },
       );
+      await meetRequirements(D);
       const ready = await tenancy.getReadiness({ authData: D.owner });
       expect({ canGoLive: ready.canGoLive, blockedReason: ready.blockedReason }).toEqual({
         canGoLive: true,

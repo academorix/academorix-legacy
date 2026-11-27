@@ -6,19 +6,23 @@ import type {
 } from "@academorix/oversight-api";
 import { useAcademySide, useAcademyViewers } from "@academorix/oversight-api/react";
 import { Check, CircleCheck, Clock, TriangleExclamation } from "@gravity-ui/icons";
+import { Chip, Tabs } from "@heroui/react";
 import { Suspense, useCallback, useEffect, type ReactNode } from "react";
 import { Outlet, useLocation, useOutletContext } from "react-router";
 
-import { BetaChip, BetaStrip } from "@/components/beta-strip";
-import { Loading, LoadError, OrgTile, PersonAvatar, ToneChip } from "@/components/kit";
+import { EnvironmentChip, EnvironmentStrip } from "@/components/environment-strip";
+import { Loading, LoadError, OrgTile, PersonAvatar } from "@/components/kit";
+import { StatusChip } from "@/components/kit-console/status-chip";
 import { Notice } from "@/components/notice";
+import { OfflineStrip, useOfflineBanner } from "@/components/offline-strip";
 import { Picker } from "@/components/picker";
+import { PortalSessionNotice, PortalSignOut } from "@/components/portal-sign-in";
 import { PoweredBy } from "@/components/powered-by";
-import { Pressable } from "@/components/pressable";
 import { LanguageMenu, ThemeToggle } from "@/components/preferences";
 import { useMode } from "@/lib/brand";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import { NO_TAB } from "@/lib/no-tab";
 import { notify } from "@/lib/notify";
 import { useTextRef } from "@/lib/text-ref";
 
@@ -30,11 +34,12 @@ import { useTextRef } from "@/lib/text-ref";
  * list. What the owner does here changes what the authority's officials see.
  */
 
-const PAGES: readonly { page: AcademySidePage | "home"; to: string }[] = [
+const PAGES: readonly { page: AcademySidePage | "home" | "handshake"; to: string }[] = [
   { page: "home", to: "/academy-side" },
   { page: "requirements", to: "/academy-side/requirements" },
   { page: "share", to: "/academy-side/share" },
   { page: "visits", to: "/academy-side/visits" },
+  { page: "handshake", to: "/academy-side/handshake" },
   { page: "findings", to: "/academy-side/findings" },
   { page: "requests", to: "/academy-side/requests" },
   { page: "links", to: "/academy-side/links" },
@@ -72,13 +77,13 @@ export function SideState({
   label: string;
 }) {
   return tone === "done" ? (
-    <ToneChip icon={CircleCheck} label={label} tone="success" />
+    <StatusChip icon={CircleCheck} label={label} tone="success" />
   ) : tone === "waiting" ? (
-    <ToneChip icon={Clock} label={label} tone="warning" />
+    <StatusChip icon={Clock} label={label} tone="warning" />
   ) : tone === "problem" ? (
-    <ToneChip icon={TriangleExclamation} label={label} tone="danger" />
+    <StatusChip icon={TriangleExclamation} label={label} tone="danger" />
   ) : (
-    <ToneChip icon={Check} label={label} tone="default" />
+    <StatusChip icon={Check} label={label} tone="default" />
   );
 }
 
@@ -133,6 +138,7 @@ export function AcademySideLayout() {
   const { preferMode } = useMode();
   const { pathname } = useLocation();
   const { n } = useFmt();
+  const offline = useOfflineBanner() !== null;
   // The academy's console opens light unless the person chose a mode on this browser.
   useEffect(() => preferMode("light"), [preferMode]);
   useEffect(() => {
@@ -145,7 +151,8 @@ export function AcademySideLayout() {
   const data = side.data;
   return (
     <div className="flex min-h-screen flex-col bg-background">
-      <BetaStrip />
+      {/* One strip at a time: no connection takes the place of the sample strip (docs/standards/ui.md). */}
+      {offline ? <OfflineStrip /> : <EnvironmentStrip />}
       <header className="border-b border-separator bg-surface">
         <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-6">
           <div className="flex min-w-0 flex-1 items-center gap-3">
@@ -161,40 +168,53 @@ export function AcademySideLayout() {
               </p>
             </div>
           </div>
-          <BetaChip />
+          <EnvironmentChip />
+          {/* The sample owners to choose from are the demo's (`api.demo`); a portal session names its own. */}
           <ViewerPicker />
+          <PortalSignOut />
           <div className="flex items-center gap-1">
             <ThemeToggle />
             <LanguageMenu />
           </div>
         </div>
-        <nav
-          aria-label={t("oversight.academySide.nav")}
-          className="mx-auto flex w-full max-w-6xl gap-1 overflow-x-auto px-4 sm:px-6"
+        <Tabs
+          className="mx-auto w-full max-w-6xl px-4 sm:px-6"
+          selectedKey={
+            PAGES.find(({ to }) =>
+              to === "/academy-side" ? pathname.replace(/\/$/, "") === to : pathname.startsWith(to),
+            )?.page ?? NO_TAB
+          }
         >
-          {PAGES.map(({ page, to }) => {
-            const count = data && page !== "home" ? data.counts[page] : 0;
-            const current =
-              to === "/academy-side" ? pathname.replace(/\/$/, "") === to : pathname.startsWith(to);
-            return (
-              <Pressable key={page} href={to} isSelected={current} look="nav">
-                {td(`oversight.academySide.nav.${page}`, "")}
-                {count > 0 ? (
-                  <span className="ms-1.5 rounded-full bg-accent px-1.5 text-xs text-accent-foreground">
-                    <span aria-hidden>{n(count)}</span>
-                    <span className="sr-only">
-                      {t("oversight.academySide.nav.open", { count })}
-                    </span>
-                  </span>
-                ) : null}
-              </Pressable>
-            );
-          })}
-        </nav>
+          <Tabs.ListContainer className="max-w-full overflow-x-auto">
+            <Tabs.List aria-label={t("oversight.academySide.nav")}>
+              {PAGES.map(({ page, to }) => {
+                const count =
+                  data && page !== "home" && page !== "handshake" ? data.counts[page] : 0;
+                return (
+                  <Tabs.Tab key={page} href={to} id={page}>
+                    {td(`oversight.academySide.nav.${page}`, "")}
+                    {count > 0 ? (
+                      <Chip className="ms-1.5" color="accent" size="sm" variant="primary">
+                        <Chip.Label>
+                          <span aria-hidden>{n(count)}</span>
+                          <span className="sr-only">
+                            {t("oversight.academySide.nav.open", { count })}
+                          </span>
+                        </Chip.Label>
+                      </Chip>
+                    ) : null}
+                    <Tabs.Indicator />
+                  </Tabs.Tab>
+                );
+              })}
+            </Tabs.List>
+          </Tabs.ListContainer>
+        </Tabs>
       </header>
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
         {data ? (
           <div className="space-y-5">
+            <PortalSessionNotice />
             <Notice
               title={t("oversight.academySide.intro", { authority: data.authority.shortName })}
             />
@@ -205,7 +225,7 @@ export function AcademySideLayout() {
             </Suspense>
           </div>
         ) : side.isError ? (
-          <LoadError onRetry={() => void side.refetch()} />
+          <LoadError error={side.error} onRetry={() => void side.refetch()} />
         ) : (
           <Loading rows={6} />
         )}

@@ -81,26 +81,28 @@ function xhrRequest(req: ObjectRequest): Promise<ObjectResponse> {
     const onAbort = () => xhr.abort();
     req.signal?.addEventListener("abort", onAbort, { once: true });
     const done = () => req.signal?.removeEventListener("abort", onAbort);
-    xhr.upload.onprogress = (e) => {
+    xhr.upload.addEventListener("progress", (e) => {
       if (e.lengthComputable) req.onProgress?.(e.loaded, e.total);
-    };
-    xhr.onload = () => {
+    });
+    xhr.addEventListener("load", () => {
       done();
       resolve({
         status: xhr.status,
         headers: parseHeaders(xhr.getAllResponseHeaders()),
         body: tryJson(xhr.responseText),
       });
-    };
-    xhr.onabort = () => {
+    });
+    xhr.addEventListener("abort", () => {
       done();
       reject(new CancelledError());
-    };
-    xhr.onerror = () => {
+    });
+    // A request that fails and one that times out are the same answer: no connection.
+    const failed = () => {
       done();
       reject(networkError());
     };
-    xhr.ontimeout = xhr.onerror;
+    xhr.addEventListener("error", failed);
+    xhr.addEventListener("timeout", failed);
     xhr.send(req.body as XMLHttpRequestBodyInit | undefined);
   });
 }

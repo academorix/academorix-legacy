@@ -13,7 +13,7 @@ import {
 } from "react";
 
 import { SpotIllustration, type SpotName } from "@/components/dashboard/spot-illustration";
-import { Wordmark } from "@/components/dashboard/wordmark";
+import { Wordmark } from "@academorix/web-ui";
 import { useI18n } from "@/lib/i18n";
 import { Notice, StepProgress } from "@/components/platform";
 

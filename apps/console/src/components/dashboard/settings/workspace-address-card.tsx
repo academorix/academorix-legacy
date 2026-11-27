@@ -9,7 +9,7 @@ import { CopyValue, notify } from "@/components/platform";
 import { useI18n } from "@/lib/i18n";
 import { movedWorkspaceUrl, workspaceAddress, workspaceAddressForms } from "@/lib/workspace-host";
 
-import { ConfirmDialog } from "../crud/confirm-dialog";
+import { ConfirmDialog } from "../crud";
 
 /*
  * Settings → Domains → Workspace address (row 20.15, ADR 0014 §2): the academy's `<slug>.`

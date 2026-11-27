@@ -17,6 +17,8 @@ export type NavIcon =
   | "prices"
   | "payments"
   | "flags"
+  | "settings"
+  | "policies"
   | "releases"
   | "announcements"
   | "health"
@@ -186,6 +188,23 @@ export const NAV_SECTIONS: readonly NavSection[] = [
       // Every operator reads the flags and the release policy; changing them needs
       // `platform_config` / `releases` (the screens hide the controls, the server refuses).
       { id: "flags", to: "/flags", labelKey: "ops.nav.flags", icon: "flags" },
+      // Platform settings: every operator reads the values and the change history; changing one
+      // needs `platform_config` (the screen hides the controls, the server refuses anyway).
+      {
+        id: "platformSettings",
+        to: "/settings",
+        labelKey: "ops.nav.platformSettings",
+        icon: "settings",
+      },
+      // Starter policies: every operator reads; `platform_config` writes (the screen hides the
+      // controls, the server refuses anyway). Counsel approves outside Ops; another operator
+      // records it.
+      {
+        id: "starterPolicies",
+        to: "/starter-policies",
+        labelKey: "ops.nav.starterPolicies",
+        icon: "policies",
+      },
       { id: "releases", to: "/releases", labelKey: "ops.nav.releases", icon: "releases" },
       {
         id: "announcements",

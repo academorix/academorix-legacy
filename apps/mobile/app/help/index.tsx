@@ -14,9 +14,10 @@ import {
   ShieldCheck,
 } from "lucide-react-native";
 import { useEffect, useRef } from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 
 import { ReadFailed } from "@/components/ai/read-failed";
+import { Empty } from "@/components/ui/empty";
 import { HeroPoster } from "@/components/ui/hero-poster";
 import { NavRow } from "@/components/ui/nav-row";
 import { Rise } from "@/components/ui/rise";
@@ -125,9 +126,7 @@ export default function Help() {
           ) : (
             // No article for this screen: the Help Centre search instead of an empty list (6.6).
             <View className="gap-2">
-              <Text className="px-1 font-body text-sm text-muted">
-                {t("support.help.noArticles")}
-              </Text>
+              <Empty compact pictogram="report" title={t("support.help.noArticles")} />
               {help.data.searchUrl ? (
                 <ListGroup className="rounded-md">
                   <NavRow

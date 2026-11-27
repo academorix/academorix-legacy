@@ -26,6 +26,34 @@ describe("isFormerSiteHost (ADR-0021 §4: an apex change)", () => {
   });
 });
 
+describe("isSiteHost on the sites' own domains (ACA-2095)", () => {
+  const apexes = [
+    "academorix.site",
+    "academorix.online",
+    "sites.academorix.com",
+    "sites-staging.academorix.com",
+  ];
+
+  it("matches both environments' apexes, their slug hosts and the former hosts", () => {
+    for (const h of [
+      "academorix.site",
+      "falcons.academorix.site",
+      "FALCONS.Academorix.Site:443",
+      "falcons.academorix.online",
+      "falcons.sites.academorix.com",
+      "falcons.sites-staging.academorix.com",
+    ])
+      expect(isSiteHost(h, apexes)).toBe(true);
+    for (const h of [
+      "academorix.com",
+      "falcons.academorix.com",
+      "evilacademorix.site",
+      "academorix.site.evil.test",
+    ])
+      expect(isSiteHost(h, apexes)).toBe(false);
+  });
+});
+
 describe("isSiteHost / isSiteUrl (review S1: a site host is never a trusted origin)", () => {
   const apexes = ["sites.academorix.com", "sites-staging.academorix.com"];
 

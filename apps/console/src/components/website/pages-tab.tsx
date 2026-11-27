@@ -1,6 +1,9 @@
 import {
   SITE_LIMITS,
+  SITE_POLICY_KINDS,
+  SITE_POLICY_PATHS,
   type SiteDocumentV2,
+  type SitePolicyKind,
   type SiteLocale,
   type SitePageV2,
 } from "@academorix/domain";
@@ -40,6 +43,7 @@ export function PagesTab({
   onSelect,
   onPageAction,
   onAddPage,
+  onAddPolicy,
   onSectionAction,
   onReorder,
   onAddSection,
@@ -53,6 +57,7 @@ export function PagesTab({
   onSelect: (s: Selection) => void;
   onPageAction: (id: string, a: PageAction) => void;
   onAddPage: () => void;
+  onAddPolicy: (kind: SitePolicyKind) => void;
   onSectionAction: (id: string, a: SectionAction) => void;
   onReorder: (id: string, overId: string) => void;
   onAddSection: () => void;
@@ -61,6 +66,10 @@ export function PagesTab({
   const t = useT();
   const page = doc.pages.find((p) => p.id === pageId) ?? doc.pages[0];
   const pageName = (p: SitePageV2) => p.title[lang] || p.title[doc.defaultLocale] || p.path;
+  const full = doc.pages.length >= SITE_LIMITS.pages;
+  const havePolicy = SITE_POLICY_KINDS.filter((k) =>
+    doc.pages.some((p) => p.path === SITE_POLICY_PATHS[k]),
+  );
   return (
     <div className="grid gap-5">
       <section aria-labelledby="website-pages" className="grid gap-2">
@@ -68,15 +77,37 @@ export function PagesTab({
           <h3 className="type-small min-w-0 flex-1 font-semibold" id="website-pages">
             {t("console.settings.website.pages")}
           </h3>
-          <Button
-            isDisabled={doc.pages.length >= SITE_LIMITS.pages}
-            size="sm"
-            variant="ghost"
-            onPress={onAddPage}
-          >
+          <Button isDisabled={full} size="sm" variant="ghost" onPress={onAddPage}>
             <Plus aria-hidden />
             {t("console.settings.website.addPage")}
           </Button>
+          <Dropdown>
+            <Button
+              isDisabled={full || havePolicy.length === SITE_POLICY_KINDS.length}
+              size="sm"
+              variant="ghost"
+            >
+              <Plus aria-hidden />
+              {t("console.settings.website.addPolicy")}
+            </Button>
+            <Dropdown.Popover placement="bottom end">
+              <Dropdown.Menu
+                aria-label={t("console.settings.website.addPolicy")}
+                disabledKeys={havePolicy}
+                onAction={(k) => onAddPolicy(k as SitePolicyKind)}
+              >
+                {SITE_POLICY_KINDS.map((k) => (
+                  <Dropdown.Item
+                    key={k}
+                    id={k}
+                    textValue={t.dynamic(`console.settings.website.policy.${k}`, k)}
+                  >
+                    {t.dynamic(`console.settings.website.policy.${k}`, k)}
+                  </Dropdown.Item>
+                ))}
+              </Dropdown.Menu>
+            </Dropdown.Popover>
+          </Dropdown>
         </div>
         <ul className="grid gap-1">
           {doc.pages.map((p, i) => (

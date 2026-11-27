@@ -15,7 +15,6 @@ import {
   LicenceChip,
   Panel,
   QueryState,
-  ToneChip,
   useLicenceLine,
 } from "@/components/kit";
 import { KpiTile, KpiTiles } from "@/components/kpi";
@@ -27,6 +26,7 @@ import { useI18n, type OversightI18nValue } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
 import { usePublicContext, usePublicWords } from "@/lib/public";
 import { useTextRef } from "@/lib/text-ref";
+import { StatusChip as KitStatusChip } from "@/components/kit-console/status-chip";
 
 /*
  * The free academy portal, home (design canvas, board PortalHome): what the authority asks of
@@ -54,7 +54,7 @@ const ACADEMORIX_URL = "https://academorix.com";
 function StatusChip({ status }: { status: PortalStatus }) {
   const { td } = useI18n();
   return (
-    <ToneChip
+    <KitStatusChip
       icon={STATUS[status].icon}
       label={td(`oversight.portal.status.${status}`, status)}
       tone={STATUS[status].tone}
@@ -73,13 +73,17 @@ function NextReport({ home }: { home: PortalHome }) {
     <Panel
       aside={
         next.status === "open" ? (
-          <ToneChip
+          <KitStatusChip
             icon={Clock}
             label={t("oversight.portal.next.open", { days: next.daysLeft })}
             tone="warning"
           />
         ) : (
-          <ToneChip icon={CircleCheck} label={t("oversight.portal.next.inReview")} tone="success" />
+          <KitStatusChip
+            icon={CircleCheck}
+            label={t("oversight.portal.next.inReview")}
+            tone="success"
+          />
         )
       }
       title={t("oversight.portal.next.title")}
@@ -307,7 +311,7 @@ function Home({ home }: { home: PortalHome }) {
                 {home.findings.map((f) => (
                   <li key={f.id} className="space-y-1 py-2 first:pt-0 last:pb-0">
                     <p className="flex flex-wrap items-center gap-2">
-                      <ToneChip
+                      <KitStatusChip
                         icon={f.severity === "minor" ? CircleInfo : TriangleExclamation}
                         label={t(`oversight.finding.severity.${f.severity}`)}
                         tone={f.severity === "minor" ? "default" : "danger"}

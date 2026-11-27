@@ -27,9 +27,14 @@ import { useT } from "@/lib/i18n";
 import { notify } from "@/components/platform/notify";
 
 import { useAllowed } from "./athletes/use-allowed";
-import { AssignCoachSheet, type AssignCoachTarget } from "./bulk/assign-coach-sheet";
-import { BulkMessageSheet, type MessageTarget } from "./bulk/bulk-message-sheet";
-import { coachesOf, teamDraft } from "./bulk/coach-assignment";
+import {
+  AssignCoachSheet,
+  type AssignCoachTarget,
+  BulkMessageSheet,
+  coachesOf,
+  type MessageTarget,
+  teamDraft,
+} from "./bulk";
 import { RecordPagerControl } from "./drawer";
 import { recordMenu } from "./athletes/record-menu";
 import { TeamRecord as TeamRecordDrawer } from "./teams/team-record";

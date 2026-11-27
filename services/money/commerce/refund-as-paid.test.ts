@@ -226,6 +226,35 @@ describe("a refund the way it was paid (N6-7)", () => {
   });
 
   it("a split payment no single way can take is refused with the ways allowed instead", async () => {
+    // A one-off invoice is placed by the athlete's membership (the world's athlete is not in
+    // people), as in billing.test.ts.
+    const plan = await commerce.upsertPlan(
+      {
+        idempotencyKey: idem(),
+        name: "As-paid squad",
+        cadence: "monthly",
+        priceMinor: 45_000,
+        currency: "AED",
+        teamId: null,
+        description: "As-paid squad",
+        active: true,
+      },
+      { authData: W.owner },
+    );
+    await commerce.startMembership(
+      {
+        athleteId: W.athleteId,
+        payerUserId: W.family.userID,
+        scopeId: W.dubai.id,
+        planId: plan.id,
+        planName: "As-paid squad",
+        priceMinor: 45_000,
+        cadence: "monthly",
+        startsOn: new Date().toISOString().slice(0, 10),
+        sourceKey: `asp-${idem()}`,
+      },
+      { authData: W.owner },
+    );
     const due = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
     const inv = await commerce.issueOneOffInvoice(
       {

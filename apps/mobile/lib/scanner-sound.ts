@@ -1,4 +1,5 @@
 import { requireOptionalNativeModule } from "expo";
+import type * as ExpoAudio from "expo-audio";
 import type { AudioPlayer } from "expo-audio";
 
 /*
@@ -36,8 +37,7 @@ function ensure(): Partial<Record<ScanSound, AudioPlayer>> | null {
   try {
     // Loaded on first use: a top-level import would stop an older binary from starting.
     // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const { createAudioPlayer, setAudioModeAsync } =
-      require("expo-audio") as typeof import("expo-audio");
+    const { createAudioPlayer, setAudioModeAsync } = require("expo-audio") as typeof ExpoAudio;
     void setAudioModeAsync({
       playsInSilentMode: false,
       interruptionMode: "mixWithOthers",

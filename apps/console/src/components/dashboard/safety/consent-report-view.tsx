@@ -1,7 +1,7 @@
 import type { ConsentReportRow } from "@academorix/api";
 import { useConsentReport } from "@academorix/api/react";
 import { CONSENT_CENTER_KINDS, type ConsentCenterKind } from "@academorix/domain";
-import { CircleCheck, CircleXmark } from "@gravity-ui/icons";
+import { CircleCheck, CircleExclamation, CircleXmark } from "@gravity-ui/icons";
 import { useMemo } from "react";
 
 import { useI18n, useT } from "@/lib/i18n";
@@ -9,7 +9,7 @@ import { useI18n, useT } from "@/lib/i18n";
 import { KpiStrip, MetricKpi } from "../analytics";
 import { ResourcePageHeader, ResourceTable, useResource, type ResourceColumn } from "../crud";
 import { useSafetyLabels } from "./kit";
-import { consentWord } from "./safeguarding-model";
+import { consentInForce, consentWord } from "./safeguarding-model";
 import { useAllOfLevel } from "@academorix/tenancy";
 
 type Translate = ReturnType<typeof useT>;
@@ -19,7 +19,9 @@ type Labels = ReturnType<typeof useSafetyLabels>;
  * Consent report (/health/consents): every active athlete × the five consent-center
  * purposes. Consent is opt-in — no decision means not granted. Guardians give consents in the
  * family app, and only a guardian (or the adult athlete) can change one: staff read the report
- * here and have no withdraw action (lead verdict Y4, the server refuses staff changes).
+ * here and have no withdraw action (lead verdict Y4, the server refuses staff changes). A yes given
+ * to an older wording reads "Ask again" (ACA-2158): it is not in force until the person answers
+ * again, so it never counts as granted here, in the totals or in the missing-consent filter.
  */
 
 function ConsentMark({
@@ -46,6 +48,12 @@ function ConsentMark({
           {t("console.care.safety.consentReport.granted")}
           <span className="sr-only"> — {label}</span>
         </span>
+      ) : word === "askAgain" ? (
+        <span className="inline-flex items-center gap-1 type-small text-warning">
+          <CircleExclamation aria-hidden className="size-3.5" />
+          {t("console.care.safety.consentReport.askAgain")}
+          <span className="sr-only"> — {label}</span>
+        </span>
       ) : (
         <span className="inline-flex items-center gap-1 type-small text-muted">
           <CircleXmark aria-hidden className="size-3.5" />
@@ -59,7 +67,9 @@ function ConsentMark({
         <span className="type-small text-muted">
           {word === "granted"
             ? t("console.care.safety.consentReport.grantedOn", { name: who, date: when(s.at) })
-            : t("console.care.safety.consentReport.withdrawnOn", { date: when(s.at) })}
+            : word === "askAgain"
+              ? t("console.care.safety.consentReport.askAgainOn", { name: who, date: when(s.at) })
+              : t("console.care.safety.consentReport.withdrawnOn", { date: when(s.at) })}
         </span>
       ) : null}
     </span>
@@ -97,9 +107,11 @@ const columns = (
     sortable: true,
     card: "field",
     value: (r) =>
-      r.current[k].granted
+      consentInForce(r.current[k])
         ? t("console.care.safety.consentReport.granted")
-        : t("console.care.safety.consentReport.notGranted"),
+        : r.current[k].granted
+          ? t("console.care.safety.consentReport.askAgain")
+          : t("console.care.safety.consentReport.notGranted"),
     cell: (r) => <ConsentMark kind={k} row={r} when={when} />,
   })),
 ];
@@ -206,8 +218,8 @@ export function ConsentReportView() {
             ],
             match: (r, v) =>
               v === "__any"
-                ? CONSENT_CENTER_KINDS.some((k) => !r.current[k].granted)
-                : !r.current[v as ConsentCenterKind].granted,
+                ? CONSENT_CENTER_KINDS.some((k) => !consentInForce(r.current[k]))
+                : !consentInForce(r.current[v as ConsentCenterKind]),
           },
         ]}
         getRowId={(r) => r.athleteId}

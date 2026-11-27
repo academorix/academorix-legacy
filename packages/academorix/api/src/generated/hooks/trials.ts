@@ -3,7 +3,7 @@
 // Regenerate with `pnpm gen:hooks`; `pnpm gen:hooks:check` fails on drift.
 
 import type { AcademorixClient } from "../../client";
-import { useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
+import { type EndpointMutationOptions, useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
 import { endpointSpecs } from "../query-keys";
 
 /*
@@ -15,24 +15,24 @@ type In<K extends keyof AcademorixClient> = AcademorixClient[K] extends (input: 
 const E = endpointSpecs.trials;
 
 /** `PUT /people/trials/candidates/:candidateId/convert` (people.convertTrialCandidate); the idempotency key is added here. Refreshes: trials, admin, audit, enrollment. */
-export const useConvertTrialCandidateMutation = () =>
-  useEndpointMutation(E.convertTrialCandidate, (api, input: In<"convertTrialCandidate">) => api.convertTrialCandidate(input));
+export const useConvertTrialCandidateMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.convertTrialCandidate, (api, input: In<"convertTrialCandidate">) => api.convertTrialCandidate(input), options);
 
 /** `POST /people/trials/slots` (people.createTrialSlot); the idempotency key is added here. Refreshes: trials, admin, audit. */
-export const useCreateTrialSlotMutation = () =>
-  useEndpointMutation(E.createTrialSlot, (api, input: In<"createTrialSlot">) => api.createTrialSlot(input));
+export const useCreateTrialSlotMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.createTrialSlot, (api, input: In<"createTrialSlot">) => api.createTrialSlot(input), options);
 
 /** `PUT /people/trials/candidates/:candidateId/decision` (people.decideTrialCandidate); the idempotency key is added here. Refreshes: trials, admin, audit. */
-export const useDecideTrialCandidateMutation = () =>
-  useEndpointMutation(E.decideTrialCandidate, (api, input: In<"decideTrialCandidate">) => api.decideTrialCandidate(input));
+export const useDecideTrialCandidateMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.decideTrialCandidate, (api, input: In<"decideTrialCandidate">) => api.decideTrialCandidate(input), options);
 
 /** `POST /people/trials/candidates` (people.inviteTrialCandidate); the idempotency key is added here. Refreshes: trials, admin, audit. */
-export const useInviteTrialCandidateMutation = () =>
-  useEndpointMutation(E.inviteTrialCandidate, (api, input: In<"inviteTrialCandidate">) => api.inviteTrialCandidate(input));
+export const useInviteTrialCandidateMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.inviteTrialCandidate, (api, input: In<"inviteTrialCandidate">) => api.inviteTrialCandidate(input), options);
 
 /** `PUT /people/trials/candidates/:candidateId/attendance` (people.recordTrialAttendance); the idempotency key is added here. Refreshes: trials, admin, audit. */
-export const useRecordTrialAttendanceMutation = () =>
-  useEndpointMutation(E.recordTrialAttendance, (api, input: In<"recordTrialAttendance">) => api.recordTrialAttendance(input));
+export const useRecordTrialAttendanceMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.recordTrialAttendance, (api, input: In<"recordTrialAttendance">) => api.recordTrialAttendance(input), options);
 
 /** `GET /people/trials` (people.trialBoard). */
 export const useTrialBoard = () =>

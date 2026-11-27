@@ -266,7 +266,8 @@ function AdvanceRtp({ incident: i }: { incident: IncidentView }) {
         text: t("mobile.safety.incident.advance"),
         onPress: () =>
           advance.mutate(
-            { incidentId: i.id },
+            // The stage confirmed from: a plan another coach moved meanwhile is refused, not skipped.
+            { incidentId: i.id, fromStage: s.current },
             {
               onSuccess: () => {
                 void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);

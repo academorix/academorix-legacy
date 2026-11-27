@@ -4,7 +4,7 @@ import { ACADEMORIX_SCOPE_PRESETS } from "@academorix/domain";
 import { appMeta } from "encore.dev";
 import { api, APIError } from "encore.dev/api";
 import { info, warn } from "encore.dev/log";
-import { iam, identity } from "~encore/clients";
+import { iam, identity, people } from "~encore/clients";
 
 import { DEMO_ACCOUNTS, DEMO_DSL_USER_IDS } from "../../lib/seed/demo-accounts";
 import { buildDemoWorld, type DemoWorld } from "../../lib/seed/demo-world";
@@ -20,6 +20,7 @@ import { ScopeRow, TenantRow } from "./entities";
 import { provisionTenant } from "./internal";
 import { getOrm } from "./orm";
 import {
+  alreadyDone,
   LAST_WORLD_PART,
   seedDemoWorld,
   type DemoWorldPart,
@@ -285,7 +286,11 @@ export async function seedDemoTenancy(
       for (const n of createdNodes) await publishScope(tenantId, n, "created");
     }
     out.tenants.push({ slug: seedTenant.slug, tenantId, created, nodes: scopeIds.size });
-    if (!created && !resume) continue;
+    // A finished Elite (the full demo) is left alone. Another academy is small: a re-run tops it
+    // up with what a newer demo world added (members, grants, athlete records), adding only what
+    // is missing (Ace's admin and athlete, CTO ruling 27 Nov).
+    const topUp = !created && !resume && seedTenant.id !== world.tenant.id && !later;
+    if (!created && !resume && !topUp) continue;
     if (resume && !later)
       info("demo seed: resuming a half-built demo academy", { slug: seedTenant.slug });
 
@@ -303,7 +308,11 @@ export async function seedDemoTenancy(
       name: "Dev seed",
     });
     // A grant's idempotency key lives in a per-instance cache: on a resume, look at the grants.
-    const held = resume && !later ? await heldGrants(seeder) : new Set<string>();
+    const held = (resume || topUp) && !later ? await heldGrants(seeder) : new Set<string>();
+    // iam replays a key's first answer for 24 hours, even after that grant was revoked: where the
+    // live grants were looked up, they guard against a duplicate, and the key is this run's own,
+    // so a grant revoked since an earlier run is given again (Yasmin's admin at Ace).
+    const run = (resume || topUp) && !later ? `${Date.now().toString(36)}-` : "";
     const give = async (userId: string, role: string, path: string) => {
       const r = fromDomainRole(role);
       const node = tree.find((x) => x.path === path);
@@ -311,7 +320,7 @@ export async function seedDemoTenancy(
       if (!r || !scopeId || held.has(`${userId}|${r}|${scopeId}`)) return;
       await iam.createGrant(
         {
-          idempotencyKey: `seed-${tenantId}-${userId}-${r}-${scopeId}`.slice(0, 128),
+          idempotencyKey: `seed-${run}${tenantId}-${userId}-${r}-${scopeId}`.slice(0, 128),
           subjectUserId: userId,
           role: r,
           scopeId,
@@ -387,10 +396,65 @@ export async function seedDemoTenancy(
         });
         for (const g of m.grants) await give(userId, g.role, g.scopePath);
       }
-      if (!opts.review) await markSeeded(tenantId);
+      await seedTenantAthletes(world, seedTenant.id, tenantId, seeder, userIds);
+      if (!opts.review && !topUp) await markSeeded(tenantId);
     }
   }
   return out;
+}
+
+/**
+ * The athlete records of an academy beyond Elite (`world.tenancy.athletes`: adults with their own
+ * login, at the academy root), each created once and linked to its login. A record already there
+ * (by name: the date of birth moves with the year the world is built in) is linked, not made again.
+ */
+async function seedTenantAthletes(
+  world: DemoWorld,
+  seedTenantId: string,
+  tenantId: string,
+  seeder: AuthData,
+  userIds: ReadonlyMap<string, string>,
+): Promise<void> {
+  const wanted = (world.tenancy.athletes ?? []).filter((a) => a.tenantId === seedTenantId);
+  if (!wanted.length) return;
+  const as = { authData: seeder };
+  const have = new Map<string, string>();
+  for (let cursor: string | undefined; ;) {
+    const page = await people.listAthletes({ status: "all", limit: 100, cursor }, as);
+    for (const r of page.items)
+      have.set(`${r.athlete.firstName}|${r.athlete.lastName}`, r.athlete.id);
+    if (!page.nextCursor) break;
+    cursor = page.nextCursor;
+  }
+  for (const x of wanted) {
+    let athleteId = have.get(`${x.firstName}|${x.lastName}`);
+    if (!athleteId) {
+      const made = await people.createAthlete(
+        {
+          idempotencyKey: `seed-${tenantId}-athlete-${x.userId}`.slice(0, 128),
+          athlete: {
+            firstName: x.firstName,
+            lastName: x.lastName,
+            dateOfBirth: x.dateOfBirth,
+            gender: x.gender,
+            medicalNotes: null,
+          },
+          // An adult with their own login: no guardian to copy in, no team, no membership.
+          guardians: [],
+          documents: [],
+          enrollment: null,
+          membership: null,
+        },
+        as,
+      );
+      athleteId = made.athlete.id;
+    }
+    const loginUserId = userIds.get(x.userId);
+    if (loginUserId)
+      await people.linkAthleteLogin({ athleteId, userId: loginUserId }, as).catch((e: unknown) => {
+        if (!alreadyDone(e)) throw e;
+      });
+  }
 }
 
 /** `user|role|scope` of every live grant in the seeder's academy. */

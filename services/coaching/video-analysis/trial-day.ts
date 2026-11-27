@@ -230,7 +230,8 @@ function trialistWire(c: Candidate, rows: SessionRows | null): TrialistVideoWire
     firstName: c.firstName,
     lastName: c.lastName,
     outcome: c.outcome,
-    consent: c.consentValid ? "valid" : "missing",
+    // The actual state for staff (ACA-2158): an ask-again or a refusal is not "missing".
+    consent: c.consentValid ? "valid" : c.consentState === "valid" ? "ask_again" : c.consentState,
     trackId: null,
     bibNumber: null,
     assessment: null,

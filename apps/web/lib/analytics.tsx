@@ -15,13 +15,16 @@ import {
   ga4Adapter,
   gclidFromSearch,
   googleAdsAdapter,
+  linkedInInsightAdapter,
   localStorageConsent,
   metaPixelAdapter,
   posthogWebAdapter,
+  snapPixelAdapter,
+  tiktokPixelAdapter,
   useAnalytics,
   useTrackPage,
 } from "@academorix/analytics/web";
-import Link from "next/link";
+import Link from "@/components/land/kit/page-link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 
@@ -34,18 +37,27 @@ import {
   fbqOptOut,
   gtagOptOut,
   guardDestination,
+  ttqOptOut,
   watchHistoryNavigation,
   type GuardedDestination,
 } from "@/lib/analytics-private-guard";
+import {
+  drainPrivateCta,
+  PRIVATE_CTA_AREA,
+  tallyPrivateCta,
+  type TallyStorage,
+} from "@/lib/analytics-private-cta";
 import { isPrivatePath, maskClickHref, maskPrivatePath } from "@/lib/recognition/private-path";
 import { isTokenPage } from "@/lib/recognition/token-pages";
 
 /*
  * Landing analytics: GA4 (+ Search Console) is the landing's provider; PostHog only if its
- * key is set. Ad pixels (Meta Pixel, Google Ads) need their own "Advertising" yes. Ids come
+ * key is set. Ad pixels (Meta Pixel, Google Ads, Snap, TikTok, LinkedIn Insight) need their own "Advertising" yes. Ids come
  * from env NAMES — `NEXT_PUBLIC_GA_ID`, `NEXT_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_META_PIXEL_ID`,
- * `NEXT_PUBLIC_GOOGLE_ADS_ID` + `NEXT_PUBLIC_GOOGLE_ADS_SIGNUP_LABEL` — set per environment by
- * a human. With none, events go to the local debug adapter. Nothing is loaded or sent before
+ * `NEXT_PUBLIC_GOOGLE_ADS_ID` + `NEXT_PUBLIC_GOOGLE_ADS_SIGNUP_LABEL`, `NEXT_PUBLIC_SNAP_PIXEL_ID`,
+ * `NEXT_PUBLIC_TIKTOK_PIXEL_ID`, `NEXT_PUBLIC_LINKEDIN_PARTNER_ID` (+ `NEXT_PUBLIC_LINKEDIN_SIGNUP_CONVERSION_ID`)
+ * — set per environment by a human. There is no Google Tag Manager: a container lets anyone add a
+ * tag past the consent and PII rules. With none, events go to the local debug adapter. Nothing is loaded or sent before
  * the consent banner is answered; no replay on the landing. The Advertising answer is shared
  * with the console's sign-up through the `amx_ad` / `amx_gclid` cookies on
  * `NEXT_PUBLIC_COOKIE_DOMAIN` (`AdAttributionCookies` below).
@@ -76,10 +88,30 @@ import { isTokenPage } from "@/lib/recognition/token-pages";
  */
 const onPrivatePath = () =>
   typeof window !== "undefined" && isPrivatePath(window.location.pathname);
+/** This tab's sessionStorage, or nothing when it is blocked (private window, blocked site data). */
+const tabStorage = (): TallyStorage | undefined => {
+  try {
+    return typeof window === "undefined" ? undefined : window.sessionStorage;
+  } catch {
+    return undefined;
+  }
+};
+const analyticsOn = (s: ConsentState) => s.status === "set" && s.choices.analytics;
 const metaPixelId = process.env.NEXT_PUBLIC_META_PIXEL_ID;
 const googleAdsId = process.env.NEXT_PUBLIC_GOOGLE_ADS_ID;
 const googleAdsSignupLabel = process.env.NEXT_PUBLIC_GOOGLE_ADS_SIGNUP_LABEL;
-const OFFER_ADVERTISING = Boolean(metaPixelId || (googleAdsId && googleAdsSignupLabel));
+const snapPixelId = process.env.NEXT_PUBLIC_SNAP_PIXEL_ID;
+const tiktokPixelId = process.env.NEXT_PUBLIC_TIKTOK_PIXEL_ID;
+const linkedInPartnerId = process.env.NEXT_PUBLIC_LINKEDIN_PARTNER_ID;
+/** The Campaign Manager conversion for the sign-up CTA; without it the tag counts its page load only. */
+const linkedInSignupConversionId = Number(process.env.NEXT_PUBLIC_LINKEDIN_SIGNUP_CONVERSION_ID);
+const OFFER_ADVERTISING = Boolean(
+  metaPixelId ||
+  (googleAdsId && googleAdsSignupLabel) ||
+  snapPixelId ||
+  tiktokPixelId ||
+  linkedInPartnerId,
+);
 
 /** The landing's one ad conversion: a sign-up CTA clicked (the sign-up itself is server-side). */
 const isSignupStart = (e: TrackedEvent) =>
@@ -116,6 +148,33 @@ function buildAnalytics() {
         conversion: (e) => (isSignupStart(e) ? googleAdsSignupLabel : null),
       }),
       adsOptOut(),
+    );
+  // Snap and LinkedIn have no revoke call: their adapters stop sending at once and the private-path
+  // guard's full page load ends the library, so they need no outside switch.
+  if (snapPixelId)
+    destination(
+      snapPixelAdapter({
+        pixelId: snapPixelId,
+        conversion: (e) => (isSignupStart(e) ? "SIGN_UP" : null),
+      }),
+    );
+  if (tiktokPixelId)
+    destination(
+      tiktokPixelAdapter({
+        pixelId: tiktokPixelId,
+        conversion: (e) => (isSignupStart(e) ? "ClickButton" : null),
+      }),
+      ttqOptOut(),
+    );
+  if (linkedInPartnerId)
+    destination(
+      linkedInInsightAdapter({
+        partnerId: linkedInPartnerId,
+        conversion: (e) =>
+          isSignupStart(e) && Number.isInteger(linkedInSignupConversionId)
+            ? linkedInSignupConversionId
+            : null,
+      }),
     );
   // Before the consent store can start any destination: Back or Forward onto a private page.
   if (typeof window !== "undefined") {
@@ -180,6 +239,28 @@ function PrivatePathGuard({ guards }: { guards: readonly GuardedDestination[] })
   return null;
 }
 
+/**
+ * A loaded ad library cannot be unloaded, and Snap, LinkedIn and TikTok send their own page and
+ * click traffic whatever our adapter does (seen in a headless run, 25 Nov). So a withdrawn
+ * Advertising yes with a library loaded ends in a full page load: the one control that stops them.
+ */
+function WithdrawalReload({ guards }: { guards: readonly GuardedDestination[] }) {
+  const analytics = useAnalytics();
+  useEffect(() => {
+    if (!analytics) return;
+    let was =
+      analytics.consent.get().status === "set" && analytics.consent.get().choices.advertising;
+    return analytics.consent.subscribe((s) => {
+      const now = s.status === "set" && s.choices.advertising;
+      const withdrawn = was && !now;
+      was = now;
+      if (withdrawn && guards.some((g) => g.category === "advertising" && g.loaded))
+        window.location.reload();
+    });
+  }, [analytics, guards]);
+  return null;
+}
+
 function PageViews() {
   // A certificate number or a QR token in the address is a credential: only its route is counted.
   const path = usePathname();
@@ -191,6 +272,10 @@ function PageViews() {
  * CTA clicks, by delegation: any element with `data-cta="<id>"` (CtaLink sets it) sends a
  * `click` when activated — links fire `click` on Enter too, so keyboard use counts. One
  * listener instead of wrapping every CTA in a client component inside server-rendered pages.
+ *
+ * On a private page nothing is tracked (WEB-T10, lead ruling 19 Nov: privacy over measurement):
+ * with analytics on, the click is only counted by its CTA id in this tab (`analytics-private-cta.ts`)
+ * and `PrivateCtaTally` sends the count from the next public page, with no page, href or area.
  */
 function CtaClicks() {
   const analytics = useAnalytics();
@@ -199,6 +284,10 @@ function CtaClicks() {
     const onClick = (e: MouseEvent) => {
       const el = (e.target as Element | null)?.closest?.<HTMLElement>("[data-cta]");
       if (!el) return;
+      if (onPrivatePath()) {
+        if (analyticsOn(analytics.consent.get())) tallyPrivateCta(tabStorage(), el.dataset.cta);
+        return;
+      }
       const href = el.getAttribute("href");
       // An internal address only, through the same masking as the page path: a pay link or a join
       // link is a credential in the path (and `?redirect_status=` a query we never send).
@@ -214,6 +303,29 @@ function CtaClicks() {
     document.addEventListener("click", onClick, { capture: true });
     return () => document.removeEventListener("click", onClick, { capture: true });
   }, [analytics]);
+  return null;
+}
+
+/**
+ * Sends the private-page CTA tally (see `CtaClicks`) once the visitor is on a public page with
+ * analytics on: one `click` per counted click, `area` `private_page`, no href. Rendered after
+ * `PrivatePathGuard`, so the destinations are synced for the new path before it sends. Nothing is
+ * sent (and the tally is kept) while the path is private or analytics is off.
+ */
+function PrivateCtaTally() {
+  const analytics = useAnalytics();
+  const path = usePathname();
+  useEffect(() => {
+    if (!analytics || path === undefined) return;
+    const flush = (s: ConsentState) => {
+      if (onPrivatePath() || !analyticsOn(s)) return;
+      for (const { target, count } of drainPrivateCta(tabStorage()))
+        for (let i = 0; i < count; i += 1)
+          analytics.track("click", { target, area: PRIVATE_CTA_AREA });
+    };
+    flush(analytics.consent.get());
+    return analytics.consent.subscribe(flush);
+  }, [analytics, path]);
   return null;
 }
 
@@ -274,7 +386,7 @@ export function isSignupHref(href: string): boolean {
  */
 export function LandingAnalytics({ children }: { children: ReactNode }) {
   const path = usePathname();
-  if (isTokenPage(path)) return <>{children}</>;
+  if (isTokenPage(path)) return children;
   return <TrackedLanding>{children}</TrackedLanding>;
 }
 
@@ -285,8 +397,10 @@ function TrackedLanding({ children }: { children: ReactNode }) {
   return (
     <AnalyticsProvider analytics={analytics}>
       <PrivatePathGuard guards={guards} />
+      <WithdrawalReload guards={guards} />
       <PageViews />
       <CtaClicks />
+      <PrivateCtaTally />
       <AdAttributionCookies />
       {children}
       <LandConsent

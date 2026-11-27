@@ -11,6 +11,7 @@ export default defineConfig({
     "src/web/index.ts",
     "src/check/check.ts",
     "definitions/index.ts",
+    "definitions/locales.ts",
   ],
   format: "esm",
   platform: "neutral",

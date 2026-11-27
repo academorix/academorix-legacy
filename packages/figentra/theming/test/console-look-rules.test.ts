@@ -11,7 +11,7 @@ describe("console look rules (generated roles.css)", () => {
   it("density never takes a touch device under 44 px: controls, rows and the dense sidebar need a fine pointer", () => {
     expect(roles).not.toMatch(/@media \(min-width: 768px\) \{/);
     const dense = roles.match(
-      /@media \(min-width: 768px\) and \(pointer: fine\) \{[^@]*?--density-control-h/,
+      /@media \(min-width: 768px\) and \(pointer: fine\) \{[^@]*?font-size: var\(--density-text\)/,
     );
     expect(dense).toBeTruthy();
     expect(roles).toMatch(

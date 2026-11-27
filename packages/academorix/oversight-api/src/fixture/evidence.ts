@@ -14,6 +14,8 @@ import type {
   EvidenceValue,
 } from "../contracts/evidence";
 import { ApiError } from "../core/errors";
+import { pdfBytes } from "../core/pdf";
+import { storeSystemFile } from "./files";
 import { bumpRevision, checkRevision, revisionOf } from "./revisions";
 import { decodeCursor, encodeCursor } from "./paging";
 import { refuseAPerson } from "./academy-notes";
@@ -482,6 +484,19 @@ export function evidenceFixture(rt: FixtureRuntime): EvidenceApi {
           lastsSeconds: LINK_SECONDS,
           download: false,
           file: seed.file,
+          // The sample document behind the link: one the server made for this opening, readable by the opener only.
+          fileId: storeSystemFile(
+            rt,
+            "evidence_document",
+            seed.file.name,
+            "application/pdf",
+            pdfBytes(seed.file.name, [
+              "Sample document of the demonstration.",
+              "It stands in for the file the academy sent. No real record, no person, no child.",
+              `Pages in the original: ${seed.file.pages}`,
+            ]),
+            [caller.official.id],
+          ).id,
           page: page(caller, seed),
         };
       }),

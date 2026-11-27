@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { ALL_REACH } from "./auth-test-kit";
+import { collectMembers } from "./fixture/access";
 import { DELIVERY_QUEUED_MS } from "./fixture/deliveries";
 import { createFixtureOversightApi } from "./fixture/index";
 import {
@@ -18,6 +19,7 @@ import {
  */
 
 const AUTHORITIES = ["auth_nysa", "auth_cryso"] as const;
+const person = (id: string) => ({ kind: "official" as const, id });
 const key = (() => {
   let n = 0;
   return () => `deliveries-test-${(n += 1)}`;
@@ -125,7 +127,7 @@ describe.each(AUTHORITIES)("deliveries (%s)", (authorityId) => {
     const input = {
       reportId: "licences_renewals",
       schedule: { every: "week" as const, weekday: 2, time: "08:00" },
-      recipientIds: options.recipients.slice(0, 2).map((r) => r.id),
+      recipients: options.recipients.slice(0, 2).map((r) => person(r.id)),
       format: "csv" as const,
       editions: [options.editions[0]!],
     };
@@ -233,7 +235,7 @@ describe.each(AUTHORITIES)("deliveries (%s)", (authorityId) => {
     // The address is shown with its middle hidden.
     expect(fine.deliveries![0]!.to).toEqual({ kind: "address", masked: `s•••@${domain}` });
     t.advance(DELIVERY_QUEUED_MS + 1);
-    const list = (await t.api.getAccess()).officials;
+    const list = await collectMembers(t.api);
     const of = (local: string) => list.find((o) => o.email === `${local}@${domain}`)!;
     expect(states(of("sam.fine").deliveries)).toEqual(["sent"]);
     expect(of("sam.bounce").deliveries![0]).toMatchObject({
@@ -248,9 +250,7 @@ describe.each(AUTHORITIES)("deliveries (%s)", (authorityId) => {
     const id = of("sam.fail").deliveries![0]!.id;
     expect((await t.api.retryDelivery({ id, idempotencyKey: key() })).state).toBe("queued");
     t.advance(DELIVERY_QUEUED_MS + 1);
-    const after = (await t.api.getAccess()).officials.find(
-      (o) => o.email === `sam.fail@${domain}`,
-    )!;
+    const after = (await collectMembers(t.api)).find((o) => o.email === `sam.fail@${domain}`)!;
     expect(after.deliveries![0]).toMatchObject({ state: "sent", attempts: 2 });
   });
 

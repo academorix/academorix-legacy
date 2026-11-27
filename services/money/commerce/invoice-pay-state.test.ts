@@ -93,4 +93,15 @@ describe("invoice pay states", () => {
       (await commerce.invoicePayStates({ invoiceIds: [] }, { authData: W.owner })).invoices,
     ).toEqual([]);
   });
+
+  it("a void invoice owes nothing, whatever its total", async () => {
+    const { orderId, invoiceId } = await openOrder();
+    await commerce.transitionOrders(
+      { idempotencyKey: idem(), orderIds: [orderId], to: "cancelled", note: "Raised in error" },
+      { authData: W.owner },
+    );
+    const [v] = await stateOf(invoiceId);
+    expect(v!.status).toBe("void");
+    expect(v!.amountDue.amountMinor).toBe(0);
+  });
 });

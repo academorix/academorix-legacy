@@ -126,6 +126,7 @@ export function ModerationTab() {
         }}
         getRowId={(i) => `${i.targetType}:${i.targetId}`}
         resource={resource}
+        // No selection (ACA-1221): moderation is a safeguarding decision, made one report at a time.
         selectable={false}
         onView={(i) => setOpen({ targetType: i.targetType, targetId: i.targetId, item: i })}
       />

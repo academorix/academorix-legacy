@@ -47,6 +47,7 @@ export function accountNoticeIntents(m: AccountNoticeV1): NotificationIntent[] {
           recipientUserId,
           dedupeKey: m.dedupeKey,
           action: m.kind,
+          requirement: m.requirement,
           plan: m.plan,
           trialEndsAt: m.trialEndsAt,
           amountMinor: m.amountMinor,

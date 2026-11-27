@@ -5,13 +5,15 @@
 // For each owned route (apps/edge/src/owned.ts) it requests the route's probe host:
 //   1. waits until an answer carries the edge's X-Academorix-Edge header (route propagation, up to
 //      WAIT seconds), then
-//   2. sends ROUNDS requests (GET /, no redirects followed) and fails the host when an answer is
+//   2. sends one warm-up request, not judged (a cold isolate or origin connection), then
+//   3. sends ROUNDS requests (GET /, no redirects followed) and fails the host when an answer is
 //      not what the route expects (2xx/3xx; 404 for reserved hosts; below 500 for website slug
-//      families), when an answer lacks the edge header, or when the median latency is over
-//      BUDGET ms or the slowest over MAX ms.
+//      families), when an answer lacks the edge header, or when the 90th percentile latency is
+//      over BUDGET ms or the slowest over MAX ms (ACA-2183: one slow request in ten is tolerated
+//      by the p90, a hang is still caught by the max).
 //
 // Usage: node tools/scripts/edge-host-check.mjs <staging|production>
-//        [--rounds 10] [--budget-ms 800] [--max-ms 3000] [--wait-s 120]
+//        [--rounds 10] [--budget-ms 1500] [--max-ms 6000] [--wait-s 120]
 // No credential: plain HTTPS requests to public hosts. Prints host names, statuses and timings only.
 import { fileURLToPath } from "node:url";
 
@@ -19,6 +21,10 @@ import { OWNED } from "../../apps/edge/src/owned.ts";
 import { ROUTES } from "../../apps/edge/src/table.ts";
 
 const EDGE_HEADER = "x-academorix-edge";
+
+/** Nearest-rank percentile of an ascending list (p in 0..100). */
+export const percentile = (sorted, p) =>
+  sorted[Math.min(sorted.length - 1, Math.max(0, Math.ceil((p / 100) * sorted.length) - 1))];
 
 export const statusOk = (expect, status) =>
   expect === "404"
@@ -40,9 +46,9 @@ export function judge(samples, expect, { budgetMs, maxMs }) {
     problems.push(`${unmarked.length}/${samples.length} answers not served by the edge`);
   const ms = samples.map((s) => s.ms).sort((a, b) => a - b);
   if (ms.length) {
-    const median = ms[Math.floor((ms.length - 1) / 2)];
+    const p90 = percentile(ms, 90);
     const max = ms[ms.length - 1];
-    if (median > budgetMs) problems.push(`median ${median} ms over the ${budgetMs} ms budget`);
+    if (p90 > budgetMs) problems.push(`p90 ${p90} ms over the ${budgetMs} ms budget`);
     if (max > maxMs) problems.push(`slowest ${max} ms over ${maxMs} ms`);
   }
   return problems;
@@ -81,7 +87,7 @@ async function main() {
     process.exit(2);
   }
   const rounds = arg("rounds", 10);
-  const limits = { budgetMs: arg("budget-ms", 800), maxMs: arg("max-ms", 3000) };
+  const limits = { budgetMs: arg("budget-ms", 1500), maxMs: arg("max-ms", 6000) };
   const waitS = arg("wait-s", 120);
   const owned = new Set(OWNED[envName]);
   const routes = ROUTES[envName].filter((r) => owned.has(r.pattern));
@@ -97,11 +103,12 @@ async function main() {
       await new Promise((ok) => setTimeout(ok, 10_000));
       first = await probe(r.probe);
     }
+    await probe(r.probe); // warm-up, not judged
     const samples = [];
     for (let i = 0; i < rounds; i++) samples.push(await probe(r.probe));
     const problems = judge(samples, r.expect, limits);
     const ms = samples.map((s) => s.ms).sort((a, b) => a - b);
-    const line = `${r.probe} (${r.pattern}): ${samples.map((s) => s.status).join(" ")}; median ${ms[Math.floor((ms.length - 1) / 2)]} ms, slowest ${ms[ms.length - 1]} ms; served by ${samples[0]?.edge ?? "-"}`;
+    const line = `${r.probe} (${r.pattern}): ${samples.map((s) => s.status).join(" ")}; median ${percentile(ms, 50)} ms, p90 ${percentile(ms, 90)} ms, slowest ${ms[ms.length - 1]} ms; served by ${samples[0]?.edge ?? "-"}`;
     console.log(`${problems.length ? "FAIL" : "ok  "} ${line}`);
     if (problems.length) failed.push(`${r.probe}: ${problems.join("; ")}`);
   }

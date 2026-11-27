@@ -23,7 +23,7 @@ import { EXCEPTION_LIST_CAP, ListCutNote, listCut } from "@/components/platform/
 import { SummaryTable } from "@/components/platform/summary-table";
 import { useT } from "@/lib/i18n";
 
-import type { FormValues } from "../crud/types";
+import type { FormValues } from "../crud";
 import { OverlayForm, OverlaySheet, ResourceDrawer, useOverlayLayer } from "../drawer";
 import { PageShell } from "../layout";
 import { ReasonDialog } from "../reason-dialog";

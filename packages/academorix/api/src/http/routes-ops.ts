@@ -1,5 +1,10 @@
 import { ApiError } from "../errors";
-import { isFileRef, type FileInput } from "../files";
+import {
+  isFileRef,
+  UPLOADS_UNAVAILABLE_CODE,
+  UploadsUnavailableError,
+  type FileInput,
+} from "../files";
 import type Client from "../generated/encore-client";
 import type { HttpRoutes } from "./routes";
 
@@ -368,7 +373,12 @@ export const OPS_ROUTES: HttpRoutes = {
     service: "safety",
     endpoint: "PUT /safety/incidents/:incidentId/rtp",
     impl: (c) => (i) =>
-      wire(c.enc.safety.advanceRtp(i.incidentId, { idempotencyKey: i.idempotencyKey })),
+      wire(
+        c.enc.safety.advanceRtp(i.incidentId, {
+          idempotencyKey: i.idempotencyKey,
+          ...(i.fromStage ? { fromStage: i.fromStage } : {}),
+        }),
+      ),
   },
   emergencyBroadcast: {
     service: "safety",
@@ -669,7 +679,26 @@ export async function uploadFile(
     headers: { "content-type": file.mime },
     body: bytes,
   });
-  if (!put.ok) throw new ApiError("unavailable", "The upload didn't go through — try again");
+  if (!put.ok) {
+    // A link issued before the scanner went away answers the coded refusal (ACA-2192): it maps
+    // to `UploadsUnavailableError`, so the screen shows its own sentence, not a retry (ACA-2224).
+    const refused = await uploadRefusal(put);
+    if (refused) throw refused;
+    throw new ApiError("unavailable", "The upload didn't go through — try again");
+  }
   await enc.files.completeUpload(slot.file.id, { idempotencyKey: `${key}.complete` });
   return slot.file.id;
+}
+
+/** The coded "uploads aren't available" refusal in a failed PUT's JSON body, else null. */
+async function uploadRefusal(put: Response): Promise<UploadsUnavailableError | null> {
+  try {
+    const body = (await put.json()) as { code?: unknown; message?: unknown };
+    if (body.code !== UPLOADS_UNAVAILABLE_CODE) return null;
+    return typeof body.message === "string" && body.message.trim()
+      ? new UploadsUnavailableError(body.message)
+      : new UploadsUnavailableError();
+  } catch {
+    return null;
+  }
 }

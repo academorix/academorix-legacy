@@ -6,7 +6,7 @@
  * never disappears silently (`lib/website/client.ts` records that fallback). Server only.
  */
 import { localePath, type Locale } from "@/lib/i18n/locale";
-import { offerText, OFFER_KEY, CLOSES_AT } from "./offer";
+import { offerText, OFFER_KEY } from "./offer";
 import { promotionsFor, winningPromotion, type PublicPromotion } from "@/lib/website/promotions";
 
 import { foundingNow } from "./load";
@@ -27,6 +27,9 @@ export interface BarWords {
   /** ISO instant after which the bar is gone, or null. */
   endsAt: string | null;
 }
+
+/** What a closed fallback bar is remembered by: the offer key and the revision of its words. */
+const FALLBACK_DISMISS_KEY = `${OFFER_KEY}.free`;
 
 /** The path no page-specific promotion targets: what a page without its own promotion shows. */
 export const SITEWIDE_PATH = "/page";
@@ -65,7 +68,12 @@ export async function announcementFor(path: string, locale: Locale): Promise<Bar
   return answered === "unavailable" ? announcementFallback(locale) : answered;
 }
 
-/** The founding words of the page document, while the offer is open (the bar as it was before the endpoint). */
+/**
+ * The founding words of the page document, while the offer is open (the bar as it was before the
+ * endpoint). No end instant: the offer has no closing date and closes only when its places are
+ * taken. Its dismiss key names the free offer (ACA-2135), so a visitor who closed the bar of the
+ * earlier paid offer sees the new one once.
+ */
 export async function announcementFallback(locale: Locale): Promise<BarWords | null> {
   const now = await foundingNow(locale);
   if (!now || now.state !== "open") return null;
@@ -78,8 +86,8 @@ export async function announcementFallback(locale: Locale): Promise<BarWords | n
     link: bar.link,
     label: bar.label,
     dismiss: bar.dismiss,
-    dismissKey: OFFER_KEY,
-    endsAt: CLOSES_AT,
+    dismissKey: FALLBACK_DISMISS_KEY,
+    endsAt: null,
   };
 }
 
@@ -125,6 +133,6 @@ export async function calloutFor(locale: Locale): Promise<CalloutWords | null> {
     places: now.left != null ? offerText(callout.placesLeft, now.values, now.left) : null,
     link: callout.link,
     label: callout.chip,
-    endsAt: CLOSES_AT,
+    endsAt: null,
   };
 }

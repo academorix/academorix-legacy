@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 import { useT } from "@/lib/i18n";
 
-import { DecisionDialog } from "../crud/decision-dialog";
+import { DecisionDialog } from "../crud";
 
 export interface NoteDialogSpec {
   title: string;

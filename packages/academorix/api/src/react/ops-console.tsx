@@ -13,12 +13,16 @@ import { useEndpointMutation, useEndpointQuery } from "./endpoint-hooks";
  * this file keeps the names screens import. Writes refresh what they change and the trail; a
  * ticket or roster change also refreshes `support`, where the session's capabilities live.
  * Ticket threads are member free text: `sensitive`, so never kept once unused.
- * `useOperatorTickets({ status }?)` reads one page; `useInfiniteOperatorTickets` page by page.
+ * `useOperatorTickets({ status }?)` reads one page; `useInfiniteOperatorTickets` page by page
+ * (`{ academy }` for one academy's, the workbench). `useInfiniteOperatorTenantRequests({ id })`
+ * pages one academy's request log (ACA-2445).
  */
 
 export {
+  useInfiniteOperatorTenantRequests,
   useInfiniteOperatorTickets,
   useOperatorJobs,
+  useOperatorLiveReleases,
   useOperatorReleases,
   useOperatorReplyTicketMutation as useOperatorReplyTicket,
   useOperatorResolveTicketMutation as useOperatorResolveTicket,
@@ -70,6 +74,18 @@ const opsAcademyInviteWrite: EndpointSpec = {
 export const useOperatorAcademyInvites = () =>
   useEndpointQuery(opsAcademyInvites, {}, (api) => api.operatorAcademyInvites());
 
+/**
+ * ACA-2135: the founding offer's places used / total and terms. Same resource as the invites, so
+ * issuing or revoking an invite (which takes or frees a place) refreshes it.
+ */
+const opsFoundingPlaces: EndpointSpec = {
+  resource: "opsAcademyInvites",
+  op: "get",
+  method: "GET",
+};
+export const useOperatorFoundingPlaces = () =>
+  useEndpointQuery(opsFoundingPlaces, {}, (api) => api.operatorFoundingPlaces());
+
 function useAcademyInviteWrite<I, O>(call: (api: AcademorixClient, input: I) => Promise<O>) {
   const api = useApi();
   const qc = useQueryClient();
@@ -115,4 +131,44 @@ const opsMarkLive: EndpointSpec = {
 export const useMarkAcademyLive = () =>
   useEndpointMutation(opsMarkLive, (api, i: Parameters<typeof api.markAcademyLive>[0]) =>
     api.markAcademyLive(i),
+  );
+
+/*
+ * Starter policy texts (Ops > Starter policies; roster `platform_config` writes, every operator
+ * reads). The list is refreshed by every write, and the trail with it. Never kept across mounts:
+ * the screen asks "what is the text now".
+ */
+const opsStarterPolicies: EndpointSpec = {
+  resource: "opsStarterPolicies",
+  op: "list",
+  method: "GET",
+};
+const opsStarterPolicyWrite: EndpointSpec = {
+  resource: "opsStarterPolicies",
+  op: "action",
+  method: "POST",
+  invalidates: ["opsStarterPolicies", "opsTrail"],
+};
+
+export const useOperatorStarterPolicies = () =>
+  useEndpointQuery(opsStarterPolicies, {}, (api) => api.operatorStarterPolicies());
+
+export const useSaveOperatorStarterDraft = () =>
+  useEndpointMutation(
+    opsStarterPolicyWrite,
+    (api, i: Parameters<typeof api.saveOperatorStarterDraft>[0]) => api.saveOperatorStarterDraft(i),
+  );
+
+export const useDiscardOperatorStarterDraft = () =>
+  useEndpointMutation(
+    opsStarterPolicyWrite,
+    (api, i: Parameters<typeof api.discardOperatorStarterDraft>[0]) =>
+      api.discardOperatorStarterDraft(i),
+  );
+
+export const useApproveOperatorStarterVersion = () =>
+  useEndpointMutation(
+    opsStarterPolicyWrite,
+    (api, i: Parameters<typeof api.approveOperatorStarterVersion>[0]) =>
+      api.approveOperatorStarterVersion(i),
   );

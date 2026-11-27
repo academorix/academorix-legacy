@@ -1,6 +1,6 @@
 import { isApiError } from "@academorix/api";
 import { ApiProvider, useSupportSession } from "@academorix/api/react";
-import { Toast, toast } from "@heroui/react";
+import { notify, NotifyRegion } from "@academorix/ui/web";
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import {
@@ -16,6 +16,7 @@ import { AppShell } from "./components/app-shell";
 import { ReasonRuleProvider } from "./components/reason-rule";
 import { AuthFrame } from "./components/auth-frame";
 import { BootSplash } from "./components/boot-splash";
+import { FeedbackSettingsBridge } from "./components/feedback-settings";
 import { IdleLock } from "./components/idle-lock";
 import { StepUpDialog } from "./components/step-up-dialog";
 import { accessOf, sessionEnd, type SessionEnd } from "./lib/access";
@@ -41,6 +42,8 @@ import { LeadsScreen } from "./screens/leads";
 import { RequirementsScreen } from "./screens/requirements";
 import { OperatorsScreen } from "./screens/operators";
 import { PaymentsScreen } from "./screens/payments";
+import { PlatformSettingsScreen } from "./screens/platform-settings";
+import { StarterPoliciesScreen } from "./screens/starter-policies";
 import { PricesScreen } from "./screens/prices";
 import { ReleasesScreen } from "./screens/releases";
 import { SignIn } from "./screens/sign-in";
@@ -77,6 +80,8 @@ const SCREENS: Record<string, ReactNode> = {
   calculator: <CalculatorScreen />,
   payments: <PaymentsScreen />,
   flags: <FlagsScreen />,
+  platformSettings: <PlatformSettingsScreen />,
+  starterPolicies: <StarterPoliciesScreen />,
   releases: <ReleasesScreen />,
   announcements: <AnnouncementsScreen />,
   health: <HealthScreen />,
@@ -214,7 +219,7 @@ export function App() {
         <OpsI18n>
           <RouterProvider router={router} />
           <StepUpDialog />
-          <Toast.Provider placement="bottom end" />
+          <NotifyRegion />
         </OpsI18n>
       </ApiProvider>
     </QueryClientProvider>
@@ -264,7 +269,7 @@ function Shell() {
     if (out === "ended") return;
     signedOutByUser.current = false;
     // Still signed in on the server: say so instead of pretending, and stay where we are.
-    toast.danger(t("ops.signOut.failed"), {
+    notify.danger(t("ops.signOut.failed"), {
       description: out.failed instanceof Error ? out.failed.message : undefined,
     });
   }
@@ -341,6 +346,7 @@ function OperatorGate({
             onExpiry={reread}
           />
         ) : null}
+        <FeedbackSettingsBridge />
         <Outlet />
       </AppShell>
     </ReasonRuleProvider>

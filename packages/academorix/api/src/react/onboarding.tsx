@@ -538,18 +538,21 @@ export const useConnectBalance = (enabled = true) => {
   });
 };
 
+/** The hosted onboarding link is a bearer link: cache time zero, never kept once unused (ACA-676). */
 export const useStartConnectOnboarding = () => {
   const api = useApi();
   return useMutation({
+    gcTime: 0,
     mutationFn: (input: { returnUrl: string; refreshUrl: string; country?: string | null }) =>
       api.startConnectOnboarding({ ...input, idempotencyKey: newIdempotencyKey() }),
   });
 };
 
-/** "I already have a Stripe account": the Stripe OAuth URL to send the owner to. */
+/** "I already have a Stripe account": the Stripe OAuth URL to send the owner to (one-time; cache time zero). */
 export const useStartConnectOAuth = () => {
   const api = useApi();
   return useMutation({
+    gcTime: 0,
     mutationFn: (input: { redirectUri: string }) => api.startConnectOAuth(input),
   });
 };

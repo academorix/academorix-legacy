@@ -14,7 +14,13 @@ const read = (file: string) =>
 describe("bearer-secret writes use gcTime 0 (ACA-748)", () => {
   const commerce = read("commerce.tsx");
 
-  it.each(["createInvoicePaymentLink", "createMyInvoicePayLink"])("%s", (method) => {
+  it.each([
+    "createInvoicePaymentLink",
+    "createMyInvoicePayLink",
+    // The answer can carry a card sheet's client secret (ACA-676).
+    "payWithSplit",
+    "createCardSetup",
+  ])("%s", (method) => {
     expect(commerce).toContain(`useCommerceWrite("${method}", { gcTime: 0 })`);
   });
 
@@ -22,6 +28,23 @@ describe("bearer-secret writes use gcTime 0 (ACA-748)", () => {
     const hook = commerce.slice(commerce.indexOf("function useCommerceWrite"));
     expect(hook.slice(0, 1200)).toContain("gcTime: opts.gcTime");
   });
+
+  it("paying an invoice through the core write hook (ACA-676)", () => {
+    const index = read("index.tsx");
+    const hook = index.slice(index.indexOf("export const usePayInvoice"));
+    expect(hook.slice(0, 200)).toContain("{ gcTime: 0 }");
+    const write = index.slice(index.indexOf("function useWrite"));
+    expect(write.slice(0, 600)).toContain("gcTime: opts.gcTime");
+  });
+
+  it.each(["useStartConnectOnboarding", "useStartConnectOAuth"])(
+    "%s: a hosted Stripe link (ACA-676)",
+    (name) => {
+      const onboarding = read("onboarding.tsx");
+      const hook = onboarding.slice(onboarding.indexOf(`export const ${name} =`));
+      expect(hook.slice(0, 200)).toContain("gcTime: 0");
+    },
+  );
 
   it("issuing a wallet pass", () => {
     const wallet = read("wallet-passes.tsx");

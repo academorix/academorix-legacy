@@ -201,8 +201,13 @@ export const useAddPaymentMethod = () => useCommerceWrite("addPaymentMethod");
 export const useSetDefaultPaymentMethod = () => useCommerceWrite("setDefaultPaymentMethod");
 export const useSetAutopay = () => useCommerceWrite("setAutopay");
 export const useRemovePaymentMethod = () => useCommerceWrite("removePaymentMethod");
-export const usePayWithSplit = () => useCommerceWrite("payWithSplit");
-export const useCreateCardSetup = () => useCommerceWrite("createCardSetup");
+/**
+ * Pay with wallet credit first and the rest by card. The answer can carry the PaymentIntent's
+ * `clientSecret` (a bearer secret for the device's card sheet): cache time zero (ACA-676).
+ */
+export const usePayWithSplit = () => useCommerceWrite("payWithSplit", { gcTime: 0 });
+/** A SetupIntent for the card sheet; its `clientSecret` is a bearer secret: cache time zero (ACA-676). */
+export const useCreateCardSetup = () => useCommerceWrite("createCardSetup", { gcTime: 0 });
 export const useRequestRefund = () => useCommerceWrite("requestRefund");
 export const useRequestReturn = () => useCommerceWrite("requestReturn");
 export const useOpenCase = () => useCommerceWrite("openCase");

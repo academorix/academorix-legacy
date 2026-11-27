@@ -113,9 +113,11 @@ pointed at the Cloud Run address, the DSN swap from `docs/runbooks/glitchtip-err
 then the AWS GlitchTip service is stopped and its data kept for the retention window. Events are not
 migrated: errors are short-lived and the 90-day window refills on its own.
 
-## 6. Cost (to read from the pricing API before the apply request)
+## 6. Cost
 
-Order of magnitude, production: GlitchTip's share of the shared regional Cloud SQL `db-custom-2-7680`
-and its always-on Cloud Run instance (1 vCPU / 1 GiB plus the proxy sidecar) dominate; staging is a
-zonal smaller tier. The figures per app and per environment go in `docs/runbooks/gcp-ops-cost.md`,
-read from the Cloud Billing pricing API for the region.
+`docs/runbooks/gcp-ops-cost.md` section 4, from the GCP pricing pages read 27 Nov 2026: GlitchTip itself is
+about **$122 a month in production** (its always-on 1 vCPU / 1 GiB instance and the 1 vCPU proxy sidecar,
+nearly half of it) and about $102 in staging. The shared platform it is the first user of (section 3 there:
+the HA Cloud SQL instance, Memorystore, the Resend key) is about $303 in production and $90 in staging, so a
+GlitchTip-only production month is about $425. The apply request re-reads the prices on the day (section 9
+there).

@@ -130,4 +130,61 @@ cycle, as the policy says. Each run prints one JSON line with the counts to Clou
   worker pools, jobs), Cloud Scheduler (`cloudscheduler.googleapis.com`) and acting as the runtime account.
 - The digest-pinned Chatwoot v4.19.1 and Cloud SQL Auth Proxy copies mirrored into the environment's registry.
 - The secret values in Infisical (section 1 and 3) and the Resend key.
-- The owner's cost yes for Chatwoot (`docs/runbooks/gcp-ops-cost.md`), then section 2's order.
+- The owner's cost yes for Chatwoot (`docs/runbooks/gcp-ops-cost.md` section 5: about $188 a month in a
+  working month, $281 at the ceiling, in production), then section 2's order.
+
+## 8. Backup, restore, token rotation, upgrade
+
+**Backup.** The shared Cloud SQL instance keeps 14 daily backups and 7 days of point-in-time recovery, in
+the region (`infra/gcp-ops/database.tf`). The bucket `<project>-chatwoot-storage` is versioned: a deleted
+or replaced file's old version is kept 7 days. Redis (index 1) holds Sidekiq queues, Action Cable and
+caches only: losing it loses queued mails and notifications, never a conversation. Before a production
+upgrade or a restore, the owner takes an on-demand Cloud SQL backup.
+
+**Restore.** A Cloud SQL backup restores a whole instance, and the instance is shared with GlitchTip and
+Twenty, so Chatwoot is restored on its own:
+
+1. The owner pauses the Scheduler job `academorix-chatwoot-retention`, so the retention job does not run
+   halfway through.
+2. Clone the instance at the point in time wanted (a new, temporary instance), and `pg_dump` the
+   `chatwoot` database from it.
+3. Stop writes: Cloudflare Access on `support.academorix.com` narrowed to the owner, and the worker pool
+   held (both by the owner). `serve.chatwoot = false` does not work for this: the services carry deletion
+   protection.
+4. Drop and reload `chatwoot` on the shared instance from the dump (the owner, through the Cloud SQL Auth
+   Proxy), keeping `academorix-chatwoot@<project>.iam` as the owner of its schema; the extensions
+   `vector`, `pg_trgm`, `pgcrypto`, `pg_stat_statements` come back with the dump.
+5. Files: restore the needed object versions in `<project>-chatwoot-storage` (within 7 days of the
+   deletion). Attachments of restored conversations older than 7 days are gone; the conversation text is
+   not.
+6. Open again, resume the Scheduler job, delete the temporary instance. A restored conversation older than
+   the retention window is deleted again by the next run, as the privacy policy says.
+
+Practise it on staging first and write down how long each step took.
+
+**Token rotation.** Each Secret Manager value is read as `latest` when an instance starts (the retention
+job at each run), so a rotation is a new value in Infisical (synced to Secret Manager), then a new revision
+of the web service and the worker pool through CI.
+
+| Secret | What happens | How |
+| --- | --- | --- |
+| `chatwoot-secret-key-base` (`SECRET_KEY_BASE`) | every agent is signed out; signed file links already handed out stop working | rotate, new revisions, agents sign in again |
+| `chatwoot-hmac-token` (website inbox identity validation) | the backend's `ChatwootIdentityValidationToken` must match it, or identified visitors fail validation | Chatwoot makes the token: reset it under Inbox → Configuration → Identity validation, then the same value in Infisical `/services/backend` and in `chatwoot-hmac-token`, then a backend deploy. Only matters while `support.chat.provider` is on; do it while it is `none` if possible |
+| the three `chatwoot-ar-encryption-*` | they encrypt each agent's two-step secret; a new key cannot read the old ones | not rotated on a schedule. Only on a suspected leak: rotate all three, new revisions, then every agent sets up two-step sign-in again (the owner checks each agent, as at onboarding) |
+| `ops-resend-smtp-key` (shared with GlitchTip and Twenty) | mail stops until every app has the new key | new key in Resend, the value in Infisical, new revisions of all three apps, then revoke the old key in Resend |
+| an agent's API access token (inside Chatwoot, not in Secret Manager) | integrations using it stop | Profile settings → Access token → reset; at offboarding the owner deactivates the agent and resets the token |
+
+**Upgrade.** Change Chatwoot's tag and digest in `infra/gcp-ops/images.json` in a pull request (the same pin
+as the AWS stack, `infra/platform/src/constructs/images.ts`); the mirror copies it unchanged; the apply rolls
+a new web revision first, which runs `db:chatwoot_prepare` (the migrations) before it serves, then the
+worker pool (it `depends_on` the web module). Before the pull request:
+
+- read Chatwoot's release notes for every version in between (some need a manual step, for example a
+  reindex or a changed environment variable);
+- check that `local.retention_script` still matches Chatwoot's models (`Conversation`, `Contact`), and run
+  the retention job once on staging after the upgrade;
+- check after the upgrade that sign-up is still closed (Super Admin → Settings), that `DISABLE_TELEMETRY`
+  and `ENABLE_PUSH_RELAY_SERVER` still exist under those names, and that two-step sign-in still works;
+- staging first, then production, with an on-demand backup taken just before.
+
+Migrations only go forward: rolling back after one has run means a restore (above), not a revert of the pin.

@@ -23,7 +23,9 @@ Always (the data layer, also while Twenty does not serve):
 | Bucket `<project>-twenty-storage` | private, versioned, in the data region; Twenty's files (attachments, avatars), mounted at Twenty's local storage folder (section 4) |
 | Secrets (names only) | `twenty-app-secret` (`APP_SECRET`), `twenty-encryption-key` (`ENCRYPTION_KEY`); plus read access to the shared `ops-resend-smtp-key`. Values are set in Infisical by the owner |
 
-Only with `serve = { twenty = true }` (the owner's cost yes, the secret values set, and section 2 decided):
+Only with `serve = { twenty = true }` (the owner's cost yes, `docs/runbooks/gcp-ops-cost.md` section 6: about
+$187 a month in a working month, $280 at the ceiling, in production; the secret values set; and section 2
+decided):
 
 | Resource | Notes |
 | --- | --- |

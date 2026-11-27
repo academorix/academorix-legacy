@@ -228,6 +228,11 @@ scanner's read grant, drift shows it and the next apply restores it.
 
 The PR body carries the figure read from the Cloud Billing pricing API for me-central1.
 
+The ops root (§13) has its own bill of materials, `docs/runbooks/gcp-ops-cost.md`, priced per app and per
+environment from the GCP pricing pages (27 Nov 2026). Production with all three apps is about $800 a month in
+a working month ($986 at the ceiling), staging about $478 ($611); the owner says yes per app before its
+production apply.
+
 ## 12. Request timeout of the API on `production-gcp` (ACA-2190, read-only finding, 24 Nov)
 
 Why it matters: a request that runs longer than the gateway limit is cut with a 5xx while the work
@@ -341,7 +346,7 @@ Until an environment is bootstrapped (its `GCP_OPS_<ENV>_*` variables unset) or 
    production`, answer `y`, set the three `GCP_OPS_PRODUCTION_*` variables, record them in Infisical.
 5. **Values and yes** (2 min, when each app is to serve): the secret values in Infisical (GlitchTip secret key,
    Chatwoot `SECRET_KEY_BASE`, HMAC token and the three `chatwoot-ar-encryption-*`, Twenty `APP_SECRET` and
-   `ENCRYPTION_KEY`, the Resend SMTP key); the cost yes per app (`gcp-ops-cost.md`); then
+   `ENCRYPTION_KEY`, the Resend SMTP key); the cost yes per app (`gcp-ops-cost.md` §7); then
    `gh variable set GCP_OPS_PRODUCTION_APPLY_OK --body true`. DNS for `errors.`, `support.` and
    `crm.academorix.com` once each app serves.
 

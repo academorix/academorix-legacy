@@ -16,7 +16,8 @@ export type AuditAccessResource =
   | "documents"
   | "incident"
   | "safeguarding_case"
-  | "ai_draft";
+  | "ai_draft"
+  | "video_match";
 
 /** One access-log line: the same shape the family app and the console access log render. */
 export interface AuditAccessEntry {
@@ -55,6 +56,8 @@ export const TARGET_BY_ACCESS_RESOURCE: Record<AccessResource, AuditTargetType> 
   safeguarding_case: "safeguarding_case",
   // The product's AI drafted from the child's data (the line names the member it drafted for).
   ai_draft: "athlete",
+  // An owner or admin opened the team's match video (the line says so, without the video).
+  video_match: "athlete",
 };
 
 /** Edits of these records also show in the access log (as "edit"). */

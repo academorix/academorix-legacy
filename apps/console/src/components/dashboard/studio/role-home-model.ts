@@ -120,15 +120,47 @@ export function widgetsWithoutAccess(
     .map((w) => w.id);
 }
 
+/** The notification a morning brief arrives with (`schedule.ai_brief_ready`, `data.periodKey`). */
+export const BRIEF_NOTIFICATION = { category: "schedule", kind: "ai_brief_ready" } as const;
+
+/** Is this the "brief ready" notification of the brief filed under `period`? */
+export function isBriefFor(
+  n: { category?: string; kind?: string; data?: Record<string, unknown> },
+  period: string | null,
+): boolean {
+  return (
+    period !== null &&
+    n.category === BRIEF_NOTIFICATION.category &&
+    n.kind === BRIEF_NOTIFICATION.kind &&
+    n.data?.periodKey === period
+  );
+}
+
 /**
  * What "Needs you" shows on a home: what still waits (not archived, not answered), most urgent
- * first, up to `limit`; `more` is how many more wait behind them.
+ * first, up to `limit`; `more` is how many more wait behind them. The brief the Today card already
+ * shows (`coveredBrief`, its period) is left out, so a brief is listed in one place; `covered`
+ * says how many waiting rows that took out of the server's count.
  */
 export function needsYouRows<
-  T extends Parameters<typeof waitingItems>[0][number] & Parameters<typeof sortNeedsYou>[0][number],
->(items: readonly T[], limit: number): { rows: T[]; more: number } {
-  const waiting = sortNeedsYou(waitingItems(items));
-  return { rows: waiting.slice(0, limit), more: Math.max(0, waiting.length - limit) };
+  T extends Parameters<typeof waitingItems>[0][number] &
+    Parameters<typeof sortNeedsYou>[0][number] & {
+      category?: string;
+      kind?: string;
+      data?: Record<string, unknown>;
+    },
+>(
+  items: readonly T[],
+  limit: number,
+  coveredBrief: string | null = null,
+): { rows: T[]; more: number; covered: number } {
+  const all = waitingItems(items);
+  const waiting = sortNeedsYou(all.filter((n) => !isBriefFor(n, coveredBrief)));
+  return {
+    rows: waiting.slice(0, limit),
+    more: Math.max(0, waiting.length - limit),
+    covered: all.length - waiting.length,
+  };
 }
 
 /**

@@ -16,6 +16,8 @@ function row(over: Partial<OperatorPaymentsWire>): OperatorPaymentsWire {
     chargesEnabled: true,
     payoutsEnabled: true,
     currentlyDueCount: 0,
+    currentlyDue: [],
+    connectUpdatedAt: null,
     fees30d: [],
     openDisputes: 0,
     nextEvidenceDueBy: null,

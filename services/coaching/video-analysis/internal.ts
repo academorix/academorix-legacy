@@ -11,7 +11,7 @@ import { consentChanged, type ConsentChangedV1 } from "../../care/safety/events"
 import { coachedFixture, requireVideoOn, NOT_FOUND } from "./access";
 import { summaryFor } from "./api";
 import { recordSystemAudit } from "./audit-publish";
-import { VideoJobRow, VideoMatchRow } from "./entities";
+import { VideoEventRow, VideoJobRow, VideoMatchRow } from "./entities";
 import { getOrm } from "./orm";
 import { inTenant, ingestResult, RAW_RETENTION_MS, unlinkAthlete } from "./pipeline";
 import type { VideoSummaryWire } from "./wire";
@@ -111,19 +111,31 @@ export async function runRetention(now: Date = new Date()): Promise<{ purged: nu
   const abandonedBefore = new Date(now.getTime() - RAW_RETENTION_MS).toISOString();
   for (const tenantId of await knownTenants())
     try {
+      // A removed event can be brought back for 30 days; then it goes for good. First, so a
+      // storage failure further down never delays this promise.
+      await inTenant(tenantId, (em) =>
+        em.nativeDelete(VideoEventRow, {
+          removedAt: { $lt: new Date(now.getTime() - 30 * 86_400_000) },
+        }),
+      );
       const pending = await inTenant(tenantId, (em) =>
         em.find(VideoMatchRow, { videoState: "none", fileId: { $ne: null } }),
       );
       for (const m of pending) {
-        const { removed } = await files.purgeMatchVideo({
+        // Keyed on the FILE's age, never the match record's: for a match that still has no stored
+        // video, every file started 30 days ago or more goes, pending or stored (a file the files
+        // service marked stored when the second step of `matchUploaded` never happened). A
+        // younger file is never touched, so a coach uploading to an old match keeps the upload.
+        const { removed, fileIds } = await files.purgeMatchVideo({
           tenantId,
           ownerId: m.id,
-          pendingBefore: abandonedBefore,
+          startedBefore: abandonedBefore,
         });
         if (!removed) continue;
         await inTenant(tenantId, async (em) => {
           const row = await em.findOne(VideoMatchRow, { id: m.id as never });
-          if (!row || row.videoState !== "none") return;
+          // Only when the purged file is the one the match points at: a newer upload stays linked.
+          if (!row || row.videoState !== "none" || !fileIds.includes(row.fileId as string)) return;
           row.fileId = null;
           await em.flush();
         });

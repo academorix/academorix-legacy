@@ -1,7 +1,6 @@
 import { useEnrollmentStats } from "@academorix/api/react";
 import type { DashboardWidgetInstance } from "@academorix/domain";
 import { useMemo } from "react";
-import { Link } from "react-router";
 
 import { EmptyState } from "@/components/platform/empty-state";
 import { SummaryTable } from "@/components/platform/summary-table";
@@ -23,8 +22,6 @@ import { useAnalyticsScope } from "./scope";
  * from first contact to won, and where leads come from. One read (the enrolment stats), shared by
  * the widgets; every figure opens the report or the list behind it.
  */
-
-const link = "type-small text-link underline-offset-4 hover:underline";
 
 const DEFAULT_LAYOUT: readonly DashboardWidgetInstance[] = [
   { id: "enrolment.kpis", span: 3 },
@@ -74,18 +71,12 @@ export function EnrolmentDashboard() {
       defaults={DEFAULT_LAYOUT}
       header={(customize) => (
         <PageHeader
-          actions={
-            <>
-              <Link className={link} to="/enrollment/leads">
-                {t("console.home.enrolment.open")}
-              </Link>
-              {customize}
-            </>
-          }
+          actions={customize}
           description={formatWeekday(new Date())}
           title={t("console.home.enrolment.title")}
         />
       )}
+      links={[{ id: "open", label: t("console.home.enrolment.open"), to: "/enrollment/leads" }]}
       widgets={widgets}
     />
   );

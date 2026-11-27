@@ -5,6 +5,8 @@ instances, deployed by `infra/video-analysis` (AWS CDK) through `.github/workflo
 Decision record: `docs/adr/0045-video-worker-deployment.md`. Design of the pipeline: ADR 0041; the
 detector licence: ADR 0042.
 
+Where the match video itself is stored (the real bucket, its privacy switch and the owner's steps) is in `docs/runbooks/video-storage.md`; the worker reads it through presigned links only.
+
 Nothing here turns analysis on. The runner flag `video.analysis.runner` stays `"fake"` in every
 environment until step 12, and the tenant flag `video.analysis` stays off until the video privacy
 assessment is signed. Even then "batch" is refused until the Video Analytics allowance is wired in

@@ -19822,6 +19822,100 @@ export namespace video_analysis {
         } | null
     }
 
+    /**
+     * One event on the review timeline (a coach may correct, remove or add events in review).
+     */
+    export interface VideoEventWire {
+        id: string
+        /**
+         * sprint | pass | shot | possession | press
+         */
+        kind: string
+
+        tMs: number
+        /**
+         * A track of our side, or null (team level). Never an athlete id.
+         */
+        trackId: string | null
+
+        /**
+         * Null for an event a coach added without a spot on the pitch.
+         */
+        xM: number | null
+
+        yM: number | null
+        /**
+         * 1 for an event a coach added or corrected.
+         */
+        confidence: number
+
+        /**
+         * detected | coach_corrected | coach_added
+         */
+        source: string
+
+        editedAt: string | null
+    }
+
+    export interface VideoEventsWire {
+        matchId: string
+        durationS: number | null
+        pitch: {
+            lengthM: number
+            widthM: number
+        } | null
+        /**
+         * Our side's tracks an event may be tied to; `name` only for a track linked to a consented player.
+         */
+        tracks: {
+            trackId: string
+            shirtNumber: number | null
+            name: string | null
+        }[]
+
+        events: VideoEventWire[]
+        /**
+         * Events removed in the last 30 days (they can be brought back).
+         */
+        removed: {
+            id: string
+            /**
+             * sprint | pass | shot | possession | press
+             */
+            kind: string
+
+            tMs: number
+            /**
+             * A track of our side, or null (team level). Never an athlete id.
+             */
+            trackId: string | null
+
+            /**
+             * Null for an event a coach added without a spot on the pitch.
+             */
+            xM: number | null
+
+            yM: number | null
+            /**
+             * 1 for an event a coach added or corrected.
+             */
+            confidence: number
+
+            /**
+             * detected | coach_corrected | coach_added
+             */
+            source: string
+
+            editedAt: string | null
+            removedAt: string | null
+        }[]
+
+        /**
+         * Whether the match is in review (the only state that accepts edits).
+         */
+        editable: boolean
+    }
+
     export interface VideoHeatmapWire {
         cols: number
         rows: number
@@ -19916,6 +20010,16 @@ export namespace video_analysis {
         createdAt: string
         approvedAt: string | null
         job: VideoJobWire | null
+        /**
+         * How many runs this match has had (a retry is a new run).
+         */
+        tries: number
+
+        /**
+         * When the latest run started.
+         */
+        lastTryAt: string | null
+
         /**
          * AI credits of the analysis per match minute (one decimal); null before a job ran.
          */
@@ -20014,6 +20118,18 @@ export namespace video_analysis {
         }[]
     }
 
+    export interface VideoOperatorRunsWire {
+        month: VideoRunsMonthWire
+        /**
+         * The window in days.
+         */
+        days: number
+
+        academies: VideoRunsAcademyWire[]
+        failures: VideoRunFailureWire[]
+        recent: VideoRunWire[]
+    }
+
     export interface VideoRosterEntryWire {
         athleteId: string
         name: string
@@ -20022,6 +20138,111 @@ export namespace video_analysis {
          * A current video analysis consent: only these can be identified.
          */
         consented: boolean
+    }
+
+    /**
+     * Why runs failed, by stable code, across the academies.
+     */
+    export interface VideoRunFailureWire {
+        errorCode: string
+        count: number
+    }
+
+    /**
+     * One run, newest first: what ran, how it ended, how long the GPU held it.
+     */
+    export interface VideoRunWire {
+        jobId: string
+        tenantId: string
+        name: string
+        /**
+         * fake | rfdetr | batch
+         */
+        runner: string
+
+        /**
+         * queued | running | succeeded | failed
+         */
+        status: string
+
+        /**
+         * The stable error code of a failed run (runner_failed, invalid_result, timeout …), else null.
+         */
+        errorCode: string | null
+
+        attempts: number
+        gpuSeconds: number
+        /**
+         * An estimate in micro-US$ from the GPU seconds.
+         */
+        estimatedCostMicros: number
+
+        createdAt: string
+        finishedAt: string | null
+    }
+
+    /**
+     * One academy's runs in the window.
+     */
+    export interface VideoRunsAcademyWire {
+        tenantId: string
+        /**
+         * The academy's name (tenancy, read per request).
+         */
+        name: string
+
+        runs: number
+        succeeded: number
+        failed: number
+        /**
+         * Queued or running now.
+         */
+        open: number
+
+        /**
+         * GPU seconds of the runs that finished or ran (cost tracking; the fake runner reports its own).
+         */
+        gpuSeconds: number
+
+        /**
+         * Credits recorded on the runs (0: a run is paid in Video Analytics videos, not credits).
+         */
+        credits: number
+
+        /**
+         * Videos the allowance paid for in the window: settled runs of a real runner (never the fake).
+         */
+        videosUsed: number
+
+        /**
+         * Videos held now for runs still open (reserved, settled or given back when the run ends).
+         */
+        videosHeld: number
+
+        /**
+         * GPU seconds x the GPU's hourly price, in micro-US$ (an estimate, not a bill).
+         */
+        estimatedCostMicros: number
+    }
+
+    /**
+     * The GPU spend of the current month (UTC) against the worker's budget, and runs per day.
+     */
+    export interface VideoRunsMonthWire {
+        /**
+         * YYYY-MM.
+         */
+        month: string
+
+        spendMicros: number
+        budgetMicros: number
+        /**
+         * The last 14 days, oldest first: `YYYY-MM-DD` and the runs started that day.
+         */
+        perDay: {
+            day: string
+            runs: number
+        }[]
     }
 
     export interface VideoSummaryAthleteWire {
@@ -20057,9 +20278,11 @@ export namespace video_analysis {
 
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
+            this.addVideoEvent = this.addVideoEvent.bind(this)
             this.approveHighlight = this.approveHighlight.bind(this)
             this.approveMatch = this.approveMatch.bind(this)
             this.assessTrialVideo = this.assessTrialVideo.bind(this)
+            this.cancelMatchAnalysis = this.cancelMatchAnalysis.bind(this)
             this.closeSkillChallenge = this.closeSkillChallenge.bind(this)
             this.createSkillChallenge = this.createSkillChallenge.bind(this)
             this.createTrialVideo = this.createTrialVideo.bind(this)
@@ -20080,9 +20303,12 @@ export namespace video_analysis {
             this.playHighlight = this.playHighlight.bind(this)
             this.playTrialClipLink = this.playTrialClipLink.bind(this)
             this.rejectHighlight = this.rejectHighlight.bind(this)
+            this.removeVideoEvent = this.removeVideoEvent.bind(this)
             this.requestMatchUpload = this.requestMatchUpload.bind(this)
             this.requestSkillUpload = this.requestSkillUpload.bind(this)
             this.requestTrialVideoUpload = this.requestTrialVideoUpload.bind(this)
+            this.restoreVideoEvent = this.restoreVideoEvent.bind(this)
+            this.retryMatchAnalysis = this.retryMatchAnalysis.bind(this)
             this.reviewSkillAttempt = this.reviewSkillAttempt.bind(this)
             this.saveTrialVideoSettings = this.saveTrialVideoSettings.bind(this)
             this.setMatchCalibration = this.setMatchCalibration.bind(this)
@@ -20097,10 +20323,46 @@ export namespace video_analysis {
             this.trialVideoSlot = this.trialVideoSlot.bind(this)
             this.trialVideoUploaded = this.trialVideoUploaded.bind(this)
             this.trialistVideo = this.trialistVideo.bind(this)
+            this.updateVideoEvent = this.updateVideoEvent.bind(this)
+            this.videoEvents = this.videoEvents.bind(this)
             this.videoMatch = this.videoMatch.bind(this)
             this.videoMatches = this.videoMatches.bind(this)
             this.videoSummary = this.videoSummary.bind(this)
             this.videoWorkerCallback = this.videoWorkerCallback.bind(this)
+        }
+
+        /**
+         * Add an event the run missed.
+         */
+        public async addVideoEvent(id: string, params: {
+    idempotencyKey: string
+    kind: string
+    tMs: number
+    trackId?: string | null
+    /**
+     * The spot on the pitch, both or neither (an event without a spot has none on the heat map).
+     */
+    xM?: number | null
+
+    yM?: number | null
+}): Promise<VideoEventWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                kind:    params.kind,
+                tMs:     params.tMs,
+                trackId: params.trackId,
+                xM:      params.xM,
+                yM:      params.yM,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/video/matches/${encodeURIComponent(id)}/events`, JSON.stringify(body), {headers})
+            return await resp.json() as VideoEventWire
         }
 
         /**
@@ -20156,6 +20418,24 @@ export namespace video_analysis {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/video/trials/sessions/${encodeURIComponent(id)}/assess`, undefined, {headers})
             return await resp.json() as TrialAssessCutWire
+        }
+
+        /**
+         * The coach cancels the run that is going (the "Cancel this run" of a retry): the Batch job is
+         * ended, its videos given back, and the match is `failed` again so it can be tried again or
+         * deleted. Nothing is told to the coach (they did it). Only a match that is processing.
+         */
+        public async cancelMatchAnalysis(id: string, params: {
+    idempotencyKey: string
+}): Promise<VideoMatchWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/video/matches/${encodeURIComponent(id)}/cancel`, undefined, {headers})
+            return await resp.json() as VideoMatchWire
         }
 
         /**
@@ -20465,6 +20745,26 @@ export namespace video_analysis {
         }
 
         /**
+         * Remove an event that was not real. It stays 30 days, hidden from every read and count, so it can come back.
+         */
+        public async removeVideoEvent(id: string, eventId: string, params: {
+    idempotencyKey: string
+}): Promise<{
+    ok: true
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/video/matches/${encodeURIComponent(id)}/events/${encodeURIComponent(eventId)}`, undefined, {headers})
+            return await resp.json() as {
+    ok: true
+}
+        }
+
+        /**
          * A signed multipart upload into the private `match_video` slot (bytes never pass our API).
          */
         public async requestMatchUpload(id: string, params: {
@@ -20542,6 +20842,35 @@ export namespace video_analysis {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/video/trials/sessions/${encodeURIComponent(id)}/upload`, JSON.stringify(body), {headers})
             return await resp.json() as VideoUploadStartWire
+        }
+
+        /**
+         * Bring back an event removed in the last 30 days (the Undo of a removal).
+         */
+        public async restoreVideoEvent(id: string, eventId: string, params: {
+    idempotencyKey: string
+}): Promise<VideoEventWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/video/matches/${encodeURIComponent(id)}/events/${encodeURIComponent(eventId)}/restore`, undefined, {headers})
+            return await resp.json() as VideoEventWire
+        }
+
+        public async retryMatchAnalysis(id: string, params: {
+    idempotencyKey: string
+}): Promise<VideoMatchWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/video/matches/${encodeURIComponent(id)}/retry`, undefined, {headers})
+            return await resp.json() as VideoMatchWire
         }
 
         /**
@@ -20781,6 +21110,49 @@ export namespace video_analysis {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/video/trials/trialist`, undefined, {query})
             return await resp.json() as TrialistLookupWire
+        }
+
+        /**
+         * Correct an event: its kind, time, track or position. At least one field.
+         */
+        public async updateVideoEvent(id: string, eventId: string, params: {
+    idempotencyKey: string
+    kind?: string
+    tMs?: number
+    trackId?: string | null
+    /**
+     * A number sets the spot, null clears it, absent leaves it. Both together.
+     */
+    xM?: number | null
+
+    yM?: number | null
+}): Promise<VideoEventWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                kind:    params.kind,
+                tMs:     params.tMs,
+                trackId: params.trackId,
+                xM:      params.xM,
+                yM:      params.yM,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PATCH", `/video/matches/${encodeURIComponent(id)}/events/${encodeURIComponent(eventId)}`, JSON.stringify(body), {headers})
+            return await resp.json() as VideoEventWire
+        }
+
+        /**
+         * A match's events for the review timeline (any state the coach can read; edits need `review`).
+         */
+        public async videoEvents(id: string): Promise<VideoEventsWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/video/matches/${encodeURIComponent(id)}/events`)
+            return await resp.json() as VideoEventsWire
         }
 
         public async videoMatch(id: string): Promise<VideoMatchWire> {
@@ -43768,6 +44140,16 @@ export namespace support {
         currentlyDueCount: number
 
         /**
+         * Stripe's requirement keys still due (names such as `external_account`, never a value).
+         */
+        currentlyDue: string[]
+
+        /**
+         * When the connected account last changed (the due list is as of then); null when not connected.
+         */
+        connectUpdatedAt: string | null
+
+        /**
          * Last 30 days of succeeded direct charges, per currency; fees gross of refunds.
          */
         fees30d: OperatorFeeTotalWire[]
@@ -44653,6 +45035,7 @@ export namespace support {
             this.operatorTickets = this.operatorTickets.bind(this)
             this.operatorTrail = this.operatorTrail.bind(this)
             this.operatorUserFlags = this.operatorUserFlags.bind(this)
+            this.operatorVideoRuns = this.operatorVideoRuns.bind(this)
             this.postTicketMessage = this.postTicketMessage.bind(this)
             this.reinstateTenant = this.reinstateTenant.bind(this)
             this.releaseFoundingOfferPlace = this.releaseFoundingOfferPlace.bind(this)
@@ -45657,6 +46040,19 @@ export namespace support {
         updatedAt: string
     }[]
 }
+        }
+
+        public async operatorVideoRuns(params: {
+    days?: number
+}): Promise<video_analysis.VideoOperatorRunsWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                days: params.days === undefined ? undefined : String(params.days),
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/video/runs`, undefined, {query})
+            return await resp.json() as video_analysis.VideoOperatorRunsWire
         }
 
         public async postTicketMessage(id: string, params: PostMessageRequest): Promise<SupportTicketMessageWire> {
@@ -51677,6 +52073,40 @@ export namespace tenancy {
  * result permits. `humanOnly`: starting a check is a person's act, never an API key's.
  */
 export namespace verification {
+    /**
+     * What the academy sees of a requirement: escalation is internal, so it reads "in review"; a
+     * requirement Ops asked for and the academy has not sent yet reads "asked".
+     */
+    export type AcademyRequirementStatus = "asked" | "in_review" | "reupload_requested" | "approved" | "rejected"
+
+    /**
+     * What the academy sees of one requirement.
+     */
+    export interface AcademyRequirementWire {
+        id: string
+        kind: RequirementKind
+        requester: RequirementRequester
+        /**
+         * in_review covers waiting and escalated: escalation is internal.
+         */
+        status: AcademyRequirementStatus
+
+        /**
+         * The reviewer's reason for the academy, on `rejected` / `reupload_requested` only.
+         */
+        reason: string | null
+
+        /**
+         * Last 4 characters only.
+         */
+        referenceMasked: string | null
+
+        hasDocument: boolean
+        sentAt: string | null
+        decidedAt: string | null
+        createdAt: string
+    }
+
     export interface AddPartyRequest {
         idempotencyKey: string
         /**
@@ -51688,6 +52118,20 @@ export namespace verification {
          * director | officer | shareholder | ubo | authorized_representative
          */
         role: string
+    }
+
+    export interface AskRequirementRequest {
+        idempotencyKey: string
+        kind: string
+        /**
+         * Who needs it; the kind's usual requester when left out.
+         */
+        requester?: string
+
+        /**
+         * Why (the live operator reason rule, 10–500 by default); kept in the audit record.
+         */
+        reason: string
     }
 
     export interface BadgesRequest {
@@ -51720,6 +52164,20 @@ export namespace verification {
         noticeVersion: string
 
         locale: string
+    }
+
+    /**
+     * One reviewer decision in the "Decided" view: ids, kinds and times only (no document).
+     */
+    export interface DecidedRequirementItem {
+        decisionId: string
+        requirementId: string
+        tenantId: string
+        kind: RequirementKind
+        requester: RequirementRequester
+        action: "approve" | "request_reupload" | "reject"
+        actorUserId: string
+        decidedAt: string
     }
 
     export interface DecisionRequest {
@@ -51795,6 +52253,129 @@ export namespace verification {
          */
         purpose: string
     }
+
+    export type RequirementDecision = "approve" | "request_reupload" | "reject" | "escalate"
+
+    export interface RequirementDecisionRequest {
+        idempotencyKey: string
+        action: string
+        /**
+         * The reviewer's typed reason (live operator rule): the audit record and the trail.
+         */
+        reason: string
+
+        /**
+         * What the academy reads, 10–500 characters: required to reject or ask for a new upload.
+         */
+        academyReason?: string
+    }
+
+    export interface RequirementHistoryEntry {
+        id: string
+        actorUserId: string
+        actorKind: "reviewer" | "academy"
+        /**
+         * `ask`: a reviewer asked the academy for it; `submit`: the academy sent a document.
+         */
+        action: "ask" | "submit" | RequirementDecision
+
+        /**
+         * Shown to the academy (reject / send again).
+         */
+        academyReason: string | null
+
+        /**
+         * The reviewer's typed reason: reviewers only.
+         */
+        operatorReason: string | null
+
+        stateBefore: RequirementState | null
+        stateAfter: RequirementState
+        decidedAt: string
+    }
+
+    /**
+     * Literal unions written out (Encore's parser reads wire types; it can't index a `typeof` tuple).
+     */
+    export type RequirementKind = "trade_licence" | "proof_of_address" | "background_check" | "sms_sender_letter"
+
+    /**
+     * One row of the Ops queue: ids, kinds, states and times.
+     */
+    export interface RequirementQueueItem {
+        id: string
+        tenantId: string
+        kind: RequirementKind
+        requester: RequirementRequester
+        state: RequirementState
+        /**
+         * Last 4 characters only; the full value needs a reveal.
+         */
+        referenceMasked: string | null
+
+        hasDocument: boolean
+        /**
+         * The verification case it belongs to, when there is one.
+         */
+        caseId: string | null
+
+        sentAt: string | null
+        createdAt: string
+        updatedAt: string
+        escalated: boolean
+    }
+
+    export interface RequirementQueueRequest {
+        cursor?: string
+        limit?: number
+        /**
+         * Only escalated requirements (the senior reviewers' queue).
+         */
+        escalated?: boolean
+    }
+
+    /**
+     * Who asked for it: Stripe, the telecom regulator, the academy's safety duty, or Academorix.
+     */
+    export type RequirementRequester = "stripe" | "telecom_regulator" | "safety" | "academorix"
+
+    export interface RequirementReviewWire {
+        /**
+         * "What the academy sees": its status and reason, exactly as the academy read answers.
+         */
+        academySees: {
+            status: AcademyRequirementStatus
+            reason: string | null
+        }
+
+        /**
+         * Oldest first: every submission and decision.
+         */
+        history: RequirementHistoryEntry[]
+
+        id: string
+        tenantId: string
+        kind: RequirementKind
+        requester: RequirementRequester
+        state: RequirementState
+        /**
+         * Last 4 characters only; the full value needs a reveal.
+         */
+        referenceMasked: string | null
+
+        hasDocument: boolean
+        /**
+         * The verification case it belongs to, when there is one.
+         */
+        caseId: string | null
+
+        sentAt: string | null
+        createdAt: string
+        updatedAt: string
+        escalated: boolean
+    }
+
+    export type RequirementState = "asked" | "submitted" | "reupload_requested" | "approved" | "rejected" | "escalated"
 
     /**
      * Literal union: the Encore parser rejects `(typeof X)[number]` in API types.
@@ -51876,6 +52457,30 @@ export namespace verification {
         launchUrl: string
     }
 
+    export interface SubmitRequirementRequest {
+        idempotencyKey: string
+        kind: string
+        /**
+         * Who asked for it; the kind's usual requester when left out.
+         */
+        requester?: string
+
+        /**
+         * The caller's own upload (fil_…) made for `requirement_document`.
+         */
+        fileId: string
+
+        /**
+         * A reference on the document (licence number …), shown masked afterwards.
+         */
+        reference?: string
+
+        /**
+         * The verification case it belongs to (vcs_… of this academy), when there is one.
+         */
+        caseId?: string
+    }
+
     export interface UsageRow {
         /**
          * YYYY-MM (UTC).
@@ -51950,21 +52555,31 @@ export namespace verification {
             this.baseClient = baseClient
             this.addBusinessParty = this.addBusinessParty.bind(this)
             this.appealCase = this.appealCase.bind(this)
+            this.askRequirement = this.askRequirement.bind(this)
             this.badges = this.badges.bind(this)
             this.createSession = this.createSession.bind(this)
             this.decideCase = this.decideCase.bind(this)
+            this.decideRequirementReview = this.decideRequirementReview.bind(this)
+            this.decidedRequirements = this.decidedRequirements.bind(this)
             this.diditWebhook = this.diditWebhook.bind(this)
             this.getBusinessCase = this.getBusinessCase.bind(this)
             this.getCase = this.getCase.bind(this)
             this.linkBusinessParty = this.linkBusinessParty.bind(this)
+            this.listRequirements = this.listRequirements.bind(this)
             this.myCases = this.myCases.bind(this)
             this.openBusinessCase = this.openBusinessCase.bind(this)
             this.openCase = this.openCase.bind(this)
+            this.openRequirementDocument = this.openRequirementDocument.bind(this)
             this.recordConsent = this.recordConsent.bind(this)
             this.requestCheck = this.requestCheck.bind(this)
+            this.requirementOpenings = this.requirementOpenings.bind(this)
+            this.requirementQueue = this.requirementQueue.bind(this)
+            this.requirementReview = this.requirementReview.bind(this)
+            this.revealRequirementReference = this.revealRequirementReference.bind(this)
             this.reviewCase = this.reviewCase.bind(this)
             this.reviewQueue = this.reviewQueue.bind(this)
             this.reviewUsage = this.reviewUsage.bind(this)
+            this.submitRequirement = this.submitRequirement.bind(this)
         }
 
         public async addBusinessParty(params: AddPartyRequest): Promise<BusinessCaseWire> {
@@ -52000,6 +52615,24 @@ export namespace verification {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/verification/cases/${encodeURIComponent(id)}/appeal`, undefined, {headers})
             return await resp.json() as VerificationCaseWire
+        }
+
+        public async askRequirement(id: string, params: AskRequirementRequest): Promise<RequirementReviewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                kind:      params.kind,
+                reason:    params.reason,
+                requester: params.requester,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/verification/review/academies/${encodeURIComponent(id)}/requirement-asks`, JSON.stringify(body), {headers})
+            return await resp.json() as RequirementReviewWire
         }
 
         /**
@@ -52057,6 +52690,47 @@ export namespace verification {
             return await resp.json() as ReviewCaseWire
         }
 
+        public async decideRequirementReview(id: string, params: RequirementDecisionRequest): Promise<RequirementReviewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                academyReason: params.academyReason,
+                action:        params.action,
+                reason:        params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/verification/review/requirements/${encodeURIComponent(id)}/decision`, JSON.stringify(body), {headers})
+            return await resp.json() as RequirementReviewWire
+        }
+
+        public async decidedRequirements(params: {
+    cursor?: string
+    limit?: number
+}): Promise<{
+    items: DecidedRequirementItem[]
+    nextCursor: string | null
+    total: number
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                cursor: params.cursor,
+                limit:  params.limit === undefined ? undefined : String(params.limit),
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/verification/review/requirement-decisions`, undefined, {query})
+            return await resp.json() as {
+    items: DecidedRequirementItem[]
+    nextCursor: string | null
+    total: number
+}
+        }
+
         /**
          * `POST /verification/webhooks/didit` — PUBLIC (Didit → us): signature-verified; 401 otherwise.
          */
@@ -52095,6 +52769,16 @@ export namespace verification {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/verification/business/parties/${encodeURIComponent(partyId)}/link`, JSON.stringify(body), {headers})
             return await resp.json() as BusinessCaseWire
+        }
+
+        public async listRequirements(): Promise<{
+    items: AcademyRequirementWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/verification/requirements`)
+            return await resp.json() as {
+    items: AcademyRequirementWire[]
+}
         }
 
         /**
@@ -52142,6 +52826,31 @@ export namespace verification {
             return await resp.json() as VerificationCaseWire
         }
 
+        public async openRequirementDocument(id: string, params: {
+    /**
+     * Every write carries one; an opening is never replayed from the idempotency store (that would
+     * keep a signed link there): each call is a new opening, signed and recorded.
+     */
+    idempotencyKey: string
+}): Promise<{
+    url: string
+    expiresAt: string
+    openingsToday: number
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/verification/review/requirements/${encodeURIComponent(id)}/open`, undefined, {headers})
+            return await resp.json() as {
+    url: string
+    expiresAt: string
+    openingsToday: number
+}
+        }
+
         public async recordConsent(id: string, params: ConsentRequest): Promise<VerificationCaseWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -52181,6 +52890,74 @@ export namespace verification {
             return await resp.json() as VerificationCaseWire
         }
 
+        public async requirementOpenings(): Promise<{
+    count: number
+    since: string
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/verification/review/requirement-openings`)
+            return await resp.json() as {
+    count: number
+    since: string
+}
+        }
+
+        public async requirementQueue(params: RequirementQueueRequest): Promise<{
+    items: RequirementQueueItem[]
+    nextCursor: string | null
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                cursor:    params.cursor,
+                escalated: params.escalated === undefined ? undefined : String(params.escalated),
+                limit:     params.limit === undefined ? undefined : String(params.limit),
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/verification/review/requirements`, undefined, {query})
+            return await resp.json() as {
+    items: RequirementQueueItem[]
+    nextCursor: string | null
+}
+        }
+
+        public async requirementReview(id: string): Promise<RequirementReviewWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/verification/review/requirements/${encodeURIComponent(id)}`)
+            return await resp.json() as RequirementReviewWire
+        }
+
+        public async revealRequirementReference(id: string, params: {
+    /**
+     * Every write carries one; a reveal is never replayed from the idempotency store (that would
+     * keep the value there): each call is a new reveal, audited.
+     */
+    idempotencyKey: string
+
+    /**
+     * Why (the live operator reason rule, 10–500 by default); kept in the audit record.
+     */
+    reason: string
+}): Promise<{
+    reference: string
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reason: params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/verification/review/requirements/${encodeURIComponent(id)}/reveal`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    reference: string
+}
+        }
+
         public async reviewCase(id: string): Promise<ReviewCaseWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/verification/review/cases/${encodeURIComponent(id)}`)
@@ -52216,6 +52993,26 @@ export namespace verification {
             return await resp.json() as {
     items: UsageRow[]
 }
+        }
+
+        public async submitRequirement(params: SubmitRequirementRequest): Promise<AcademyRequirementWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                caseId:    params.caseId,
+                fileId:    params.fileId,
+                kind:      params.kind,
+                reference: params.reference,
+                requester: params.requester,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/verification/requirements`, JSON.stringify(body), {headers})
+            return await resp.json() as AcademyRequirementWire
         }
     }
 }

@@ -19,6 +19,8 @@ import { createContext, useContext, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 
 import { useOptionalAssistant } from "@/components/dashboard/assistant/assistant-context";
+import { briefPeriod } from "@/components/dashboard/assistant/today-model";
+import { TodayCard, useToday } from "@/components/dashboard/assistant/today-queue";
 import { SelectField } from "@/components/dashboard/pickers";
 import { AiAction } from "@/components/platform/ai-action";
 import { AiMark } from "@/components/platform/ai-mark";
@@ -80,7 +82,7 @@ export function RolePicker({ className }: { className?: string }) {
     <SelectField
       hideLabel
       ariaLabel={t("console.home.picker.label")}
-      className={className ?? "w-52"}
+      className={className ?? "w-64 max-w-full"}
       label={t("console.home.picker.label")}
       options={pickerKinds(home.mine).map((k) => ({
         id: k,
@@ -125,7 +127,7 @@ const BAND_BARS: readonly { points: string; tone: string }[] = [
   { points: "80,0 90,0 68,104 58,104", tone: "" },
 ];
 
-/** Greeting band, Assistant prompt and Needs you, between the page header and the widgets. */
+/** Greeting band, Assistant prompt, the Today card and Needs you, between the page header and the widgets. */
 export function RoleHomeBand() {
   const openedAt = useNow();
   const { t, format } = useI18n();
@@ -206,7 +208,7 @@ export function RoleHomeBand() {
       <Card className="gap-4 p-4">
         <AssistantPrompt kind={home.kind} />
       </Card>
-      <NeedsYouCard />
+      <TodayAndNeedsYou />
     </section>
   );
 }
@@ -264,14 +266,40 @@ function AssistantPrompt({ kind }: { kind: Exclude<HomeKind, "medical"> }) {
   );
 }
 
+/**
+ * The Assistant's "Today" card, then Needs you. The card lives here, in the page body under the
+ * page header and the Assistant prompt, never above the page title. It reads the person's own
+ * runs only while the server says AI is on for them.
+ */
+function TodayAndNeedsYou() {
+  const availability = useAssistantAvailability();
+  if (availability.data?.available !== true) return <NeedsYouCard coveredBrief={null} />;
+  return <TodayThenNeedsYou />;
+}
+
+function TodayThenNeedsYou() {
+  const openedAt = useNow();
+  const today = useToday(openedAt);
+  return (
+    <>
+      <TodayCard today={today} />
+      <NeedsYouCard coveredBrief={today.brief ? briefPeriod(today.brief.job) : null} />
+    </>
+  );
+}
+
 /** What waits for this person (the Activity badge's count), the three most urgent, and the way to the rest. */
-function NeedsYouCard() {
+function NeedsYouCard({ coveredBrief }: { coveredBrief: string | null }) {
   const openedAt = useNow();
   const { t, format } = useI18n();
   const counts = useNotificationCounts();
   const list = useNotifications({ tab: "needs-you", limit: 6 });
-  const { rows } = needsYouRows(list.data?.items ?? [], 3);
-  const count = counts.data?.needsYou ?? list.data?.counts.needsYou ?? rows.length;
+  // The brief the Today card shows above is not listed (or counted) here a second time.
+  const { rows, covered } = needsYouRows(list.data?.items ?? [], 3, coveredBrief);
+  const count = Math.max(
+    rows.length,
+    (counts.data?.needsYou ?? list.data?.counts.needsYou ?? rows.length) - covered,
+  );
   const more = Math.max(0, count - rows.length);
   const now = openedAt;
   const failed = list.isError && counts.isError ? list.error : null;

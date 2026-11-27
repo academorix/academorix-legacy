@@ -1,20 +1,84 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { importDeviceKey, type VaultStorage } from "@academorix/oversight-api/device-vault";
+
 import { createOutboxEngine, type EngineDeps, type EngineEvent } from "./outbox-engine.ts";
-import { createMemoryStore } from "./outbox-store.ts";
+import { META, type OutboxStore } from "./outbox-store.ts";
+import { openInspectorVault, vaultStore, type SeqLocks } from "./outbox-vault.ts";
 import type { OutboxDraft, OutboxItem, OutboxPayload } from "./outbox.ts";
 
 /*
- * The engine driven with a memory store, a clock and timers of the test's own, and a fake server that
- * answers each send as the test says. No network, no browser.
+ * The engine driven over the ONE outbox the app keeps: the encrypted device vault (`outbox-vault.ts`), on a storage
+ * of the test's own, under each official's own key (WebCrypto, as in the browser). A clock and timers of the test's
+ * own, and a fake server that answers each send as the test says. No network, no browser.
  */
+
+/** A phone: one storage (localStorage's shape) that every page and every official on it shares. */
+interface Device {
+  storage: VaultStorage & { map: Map<string, string> };
+  /** Storage refuses every write while this is set (a full or blocked store). */
+  full: boolean;
+  /** A page of the app signed in as `official`: the vault opened under their key, the engine's store over it. */
+  page(
+    official?: string,
+    options?: { now?: () => Date; onNotKept?: () => void; locks?: SeqLocks },
+  ): Promise<OutboxStore>;
+  /** Everything storage holds, as text: what someone with the phone's browser profile could read. */
+  raw(): string;
+}
+
+const keyOf = (official: string) => {
+  const bytes = new Uint8Array(32).map(
+    (_, i) => (official.charCodeAt(i % official.length) * 7 + i) & 255,
+  );
+  const key = btoa(String.fromCharCode(...bytes))
+    .replaceAll("+", "-")
+    .replaceAll("/", "_")
+    .replace(/=+$/, "");
+  return importDeviceKey({
+    keyId: `dk_${official}`,
+    key,
+    officialId: official,
+    issuedAt: "2026-11-27T08:00:00Z",
+    expiresAt: "2026-11-27T20:00:00Z",
+  });
+};
+
+function newDevice(): Device {
+  const map = new Map<string, string>();
+  const device: Device = {
+    full: false,
+    storage: {
+      map,
+      getItem: (k) => map.get(k) ?? null,
+      setItem: (k, v) => {
+        if (device.full) throw new Error("QuotaExceededError");
+        map.set(k, v);
+      },
+      removeItem: (k) => void map.delete(k),
+    },
+    async page(official = "o1", options = {}) {
+      const vault = openInspectorVault(
+        device.storage,
+        await keyOf(official),
+        options.now ? { now: options.now } : {},
+      );
+      return vaultStore(vault, {
+        ...(options.onNotKept ? { onNotKept: options.onNotKept } : {}),
+        ...(options.locks ? { locks: options.locks } : {}),
+      });
+    },
+    raw: () => [...map.values()].join("\n"),
+  };
+  return device;
+}
 
 const subject = { academyId: "a1", academyName: { en: "Elite" } as never };
 
 interface Harness {
   engine: ReturnType<typeof createOutboxEngine>;
-  store: ReturnType<typeof createMemoryStore>;
+  store: OutboxStore;
   sent: { key: string; kind: string }[];
   events: EngineEvent[];
   clock: { now: number };
@@ -26,11 +90,8 @@ interface Harness {
   advance(ms: number): Promise<void>;
 }
 
-async function harness(
-  over: Partial<EngineDeps> = {},
-  existing?: ReturnType<typeof createMemoryStore>,
-): Promise<Harness> {
-  const store = existing ?? createMemoryStore();
+async function harness(over: Partial<EngineDeps> = {}, existing?: OutboxStore): Promise<Harness> {
+  const store = existing ?? (await newDevice().page());
   const clock = { now: 1_000_000 };
   const net = { online: true };
   const sent: Harness["sent"] = [];
@@ -241,7 +302,8 @@ test("a start that the server already has counts as sent", async () => {
 });
 
 test("a page that closed while an item was on its way sends it again, with the same key (idempotent replay)", async () => {
-  const store = createMemoryStore();
+  const device = newDevice();
+  const store = await device.page();
   const first = await harness({}, store);
   const d = draft(answerOf("a"));
   // The first page's send never answers: the page closes with the item `sending`.
@@ -268,7 +330,8 @@ test("a page that closed while an item was on its way sends it again, with the s
   release();
   first.engine.dispose();
 
-  const second = await harness({}, store);
+  // The next page opens the vault again from storage.
+  const second = await harness({}, await device.page());
   await second.engine.idle();
   assert.deepEqual(
     second.sent.map((s) => s.key),
@@ -322,8 +385,8 @@ test("a photo is uploaded before its parent, its file is passed on, and a refuse
 });
 
 test("what is on the phone survives a reload, in order, and nothing is dropped", async () => {
-  const store = createMemoryStore();
-  const a = await harness({ browserOnline: () => false }, store);
+  const device = newDevice();
+  const a = await harness({ browserOnline: () => false }, await device.page());
   const ds = [
     draft(answerOf("a")),
     draft(answerOf("b")),
@@ -331,7 +394,7 @@ test("what is on the phone survives a reload, in order, and nothing is dropped",
   ];
   await a.engine.enqueue({ drafts: ds });
   a.engine.dispose();
-  const b = await harness({}, store);
+  const b = await harness({}, await device.page());
   await b.engine.idle();
   assert.deepEqual(
     b.sent.map((s) => s.key),
@@ -340,11 +403,11 @@ test("what is on the phone survives a reload, in order, and nothing is dropped",
 });
 
 test("the sequence number never repeats on the device", async () => {
-  const store = createMemoryStore();
-  const a = await harness({ browserOnline: () => false }, store);
+  const device = newDevice();
+  const a = await harness({ browserOnline: () => false }, await device.page());
   await a.engine.enqueue({ drafts: [draft(answerOf("a"))] });
   a.engine.dispose();
-  const b = await harness({ browserOnline: () => false }, store);
+  const b = await harness({ browserOnline: () => false }, await device.page());
   await b.engine.enqueue({ drafts: [draft(answerOf("b"))] });
   const seqs = b.engine.getSnapshot().items.map((i) => i.seq);
   assert.equal(new Set(seqs).size, seqs.length);
@@ -369,12 +432,42 @@ test("a purge of the device is refused while anything waits, and clears everythi
   assert.equal((await h.store.load("o1")).items.length, 0);
 });
 
+/** The browser's Web Locks as the tabs see them: one holder of a name at a time, the rest wait in turn. */
+const fakeLocks = (): SeqLocks & { taken: string[] } => {
+  let chain: Promise<unknown> = Promise.resolve();
+  const taken: string[] = [];
+  return {
+    taken,
+    request(name, callback) {
+      taken.push(name);
+      const run = chain.then(callback);
+      chain = run.catch(() => undefined);
+      return run;
+    },
+  };
+};
+
+test("two tabs numbering items at the same moment never give the same number", async () => {
+  const device = newDevice();
+  const locks = fakeLocks();
+  const a = await device.page("o1", { locks });
+  const b = await device.page("o1", { locks });
+  const seqs = await Promise.all([a.nextSeq(), b.nextSeq(), a.nextSeq(), b.nextSeq(), a.nextSeq()]);
+  assert.deepEqual(
+    [...seqs].sort((x, y) => x - y),
+    [1, 2, 3, 4, 5],
+  );
+  assert.ok(locks.taken.every((name) => name === locks.taken[0] && name.endsWith(":o1")));
+  // The next page carries on from the sealed counter.
+  assert.equal(await (await device.page("o1", { locks })).nextSeq(), 6);
+});
+
 test("one official's items are never sent by another's session", async () => {
-  const store = createMemoryStore();
-  const mine = await harness({ browserOnline: () => false }, store);
+  const device = newDevice();
+  const mine = await harness({ browserOnline: () => false }, await device.page());
   await mine.engine.enqueue({ drafts: [draft(answerOf("a"))] });
   mine.engine.dispose();
-  const other = await harness({ ownerId: "someone-else" }, store);
+  const other = await harness({ ownerId: "someone-else" }, await device.page("someone-else"));
   await other.engine.idle();
   assert.equal(other.sent.length, 0);
   assert.equal(other.engine.getSnapshot().items.length, 0);
@@ -390,7 +483,7 @@ const photoPayload = (name: string): OutboxPayload => ({
 });
 
 test("a sent photo's bytes are deleted only after its 'sent' write, on the same chain", async () => {
-  const store = createMemoryStore();
+  const store = await newDevice().page();
   const log: string[] = [];
   const spied = {
     ...store,
@@ -429,8 +522,9 @@ test("a duplicate press stores no bytes: the key is checked before the blobs are
   assert.equal(await h.store.getBlob("p2", "o1"), undefined);
 });
 
-test("another official's sign-in forgets the previous packs, day and sent items, and keeps what was never sent", async () => {
-  const store = createMemoryStore();
+test("another official's sign-in opens nothing of the first: their packs and day go at once, their work waits sealed for them", async () => {
+  const device = newDevice();
+  const store = await device.page("o1");
   const first = await harness({ browserOnline: () => false }, store);
   const unsent = draft(photoPayload("u.jpg"), { id: "u1" });
   await first.engine.enqueue({
@@ -446,30 +540,39 @@ test("another official's sign-in forgets the previous packs, day and sent items,
   await store.putPack({ ownerId: "o1", inspectionId: "v1" } as never);
   await store.setMeta("home:o1", { home: {} });
 
-  const second = await harness({ ownerId: "o2", browserOnline: () => false }, store);
+  const theirs = await device.page("o2");
+  const second = await harness({ ownerId: "o2", browserOnline: () => false }, theirs);
   assert.equal(second.engine.getSnapshot().items.length, 0);
-  const rest = await store.load("o1");
+  // The second official's store gives nothing of the first's, and storage holds no word of it in the clear.
+  assert.deepEqual((await theirs.load("o1")).items, []);
+  assert.equal(await theirs.getBlob("u1", "o1"), undefined);
+  assert.equal(await theirs.getPack("o1", "v1"), undefined);
+  for (const word of ["u.jpg", "k-sent", "home:o1", "image/jpeg"])
+    assert.ok(!device.raw().includes(word), word);
+
+  // The first official's facts went at once (nobody waits for them); their items and photos wait sealed.
+  second.engine.dispose();
+  const back = await device.page("o1");
+  assert.equal(await back.getPack("o1", "v1"), undefined);
+  assert.equal(await back.getMeta("home:o1"), undefined);
   assert.deepEqual(
-    rest.items.map((i) => i.id),
-    ["u1"],
+    (await back.load("o1")).items.map((i) => i.id),
+    ["u1", "s1"],
   );
-  assert.notEqual(await store.getBlob("u1", "o1"), undefined);
-  assert.equal(await store.getBlob("s1", "o1"), undefined);
-  assert.equal(await store.getPack("o1", "v1"), undefined);
-  assert.equal(await store.getMeta("home:o1"), undefined);
+  assert.notEqual(await back.getBlob("u1", "o1"), undefined);
 
   // The first official comes back: the unsent photo is still theirs to send.
-  second.engine.dispose();
-  const back = await harness({}, store);
-  await back.engine.idle();
-  assert.equal(back.sent.length, 1);
+  const again = await harness({}, back);
+  await again.engine.idle();
+  assert.equal(again.sent.length, 1);
 });
 
 test("the same official's own packs and day are kept at sign-in", async () => {
-  const store = createMemoryStore();
+  const device = newDevice();
+  const store = await device.page();
   await store.putPack({ ownerId: "o1", inspectionId: "v1" } as never);
   await store.setMeta("home:o1", { home: {} });
-  await harness({}, store);
+  await harness({}, await device.page());
   assert.notEqual(await store.getPack("o1", "v1"), undefined);
   assert.notEqual(await store.getMeta("home:o1"), undefined);
 });
@@ -481,7 +584,7 @@ const waitFor = async (until: () => boolean) => {
 };
 
 test("an item queued while the store is slow does not undo what the sender did meanwhile", async () => {
-  const store = createMemoryStore();
+  const store = await newDevice().page();
   let slow = false;
   let opened!: () => void;
   const gated = new Promise<void>((resolve) => (opened = resolve));
@@ -520,7 +623,7 @@ test("an item queued while the store is slow does not undo what the sender did m
 });
 
 test("queueing answers once the rows are written, not before", async () => {
-  const store = createMemoryStore();
+  const store = await newDevice().page();
   const slowStore = {
     ...store,
     async putItems(list: readonly OutboxItem[]) {
@@ -536,7 +639,7 @@ test("queueing answers once the rows are written, not before", async () => {
 });
 
 test("a store that cannot write tells the screen, and the queue stops claiming that it is kept", async () => {
-  const store = createMemoryStore();
+  const store = await newDevice().page();
   let broken = false;
   const failing = {
     ...store,
@@ -559,10 +662,11 @@ test("a store that cannot write tells the screen, and the queue stops claiming t
 /* Two tabs of one official on one store: only the leader sends, the other reads the store again. */
 
 test("a follower tab queues but does not send; the leader reads the store, sends, and the follower then shows it sent", async () => {
-  const store = createMemoryStore();
-  const lead = await harness({ leader: { isLeader: () => true } }, store);
+  // Two tabs: two pages, each with its own vault opened over the one storage.
+  const device = newDevice();
+  const lead = await harness({ leader: { isLeader: () => true } }, await device.page());
   const flag = { leader: false };
-  const follow = await harness({ leader: { isLeader: () => flag.leader } }, store);
+  const follow = await harness({ leader: { isLeader: () => flag.leader } }, await device.page());
   await follow.engine.enqueue({ drafts: [draft({ kind: "start" }), draft(answerOf("a"))] });
   await follow.engine.idle();
   assert.equal(follow.sent.length, 0);
@@ -582,21 +686,21 @@ test("a follower tab queues but does not send; the leader reads the store, sends
 });
 
 test("when the leader goes away, the next tab takes over and sends what was on its way", async () => {
-  const store = createMemoryStore();
+  const device = newDevice();
   let release: () => void = () => undefined;
   const gone = await harness(
     {
       leader: { isLeader: () => true },
       send: () => new Promise<void>((resolve) => (release = resolve)),
     },
-    store,
+    await device.page(),
   );
   await gone.engine.enqueue({ drafts: [draft({ kind: "start" })] });
   await new Promise((r) => setImmediate(r));
   assert.equal(gone.engine.getSnapshot().sending, true);
 
   const flag = { leader: false };
-  const next = await harness({ leader: { isLeader: () => flag.leader } }, store);
+  const next = await harness({ leader: { isLeader: () => flag.leader } }, await device.page());
   await next.engine.refresh();
   assert.equal(next.sent.length, 0, "a follower leaves the other tab's send alone");
   flag.leader = true;
@@ -637,4 +741,67 @@ test("two presses of one intent that race leave one item and one set of bytes", 
   const other = kept === "r1" ? "r2" : "r1";
   assert.ok(await h.store.getBlob(kept, "o1"));
   assert.equal(await h.store.getBlob(other, "o1"), undefined);
+});
+
+/* What the vault adds: nothing in the clear, a refused write told honestly, another official's work aged out. */
+
+test("storage holds no word of what waits: every item is sealed under the official's key", async () => {
+  const device = newDevice();
+  const h = await harness({ browserOnline: () => false }, await device.page());
+  const d = draft({ kind: "note", text: "Gap.in.the.fence near.the.pitch" });
+  await h.engine.enqueue({ drafts: [d, draft(answerOf("fence.gap"))] });
+  await h.engine.idle();
+  const raw = device.raw();
+  assert.ok(raw.length > 0);
+  for (const word of ["Gap.in.the.fence", "fence.gap", d.key, "Elite"])
+    assert.ok(!raw.includes(word), word);
+  // The same official reads it back on the next page.
+  const back = await device.page();
+  assert.deepEqual(
+    (await back.load("o1")).items.map((i) => i.key),
+    h.engine.getSnapshot().items.map((i) => i.key),
+  );
+});
+
+test("a write the vault's storage refuses is told once, and the queue no longer claims that it is kept", async () => {
+  const device = newDevice();
+  let lost = () => {};
+  const store = await device.page("o1", { onNotKept: () => lost() });
+  const h = await harness({ send: () => new Promise<void>(() => undefined) }, store);
+  lost = () => h.engine.storageLost();
+  assert.equal(h.engine.getSnapshot().persistent, true);
+  device.full = true;
+  const queued = await h.engine.enqueue({
+    drafts: [draft(answerOf("a")), draft(answerOf("b"))],
+  });
+  await new Promise((r) => setImmediate(r));
+  // Both are in the queue for this page; the screen is told once, and nothing claims they are kept.
+  assert.equal(queued.length, 2);
+  assert.equal(h.engine.getSnapshot().items.length, 2);
+  assert.equal(h.events.filter((e) => e.type === "storage_error").length, 1);
+  assert.equal(h.engine.getSnapshot().persistent, false);
+  // Nor were they: the next page finds nothing of them, and nothing was written in the clear instead.
+  device.full = false;
+  assert.equal((await (await device.page()).load("o1")).items.length, 0);
+  h.engine.dispose();
+});
+
+test("another official's sealed work goes unread once the authority's limit has passed, not before", async () => {
+  const device = newDevice();
+  const first = await harness({ browserOnline: () => false }, await device.page("o1"));
+  await first.engine.enqueue({ drafts: [draft(answerOf("a"))] });
+  first.engine.dispose();
+  const daysOn = (days: number) => () => new Date(Date.now() + days * 86_400_000);
+
+  // One day on, under an authority's limit of two days: the first official's item waits.
+  const soon = await device.page("o2", { now: daysOn(1) });
+  await soon.setMeta(META.foreignUnsentMaxDays, 2);
+  (await harness({ ownerId: "o2", browserOnline: () => false }, soon)).engine.dispose();
+  assert.equal((await (await device.page("o1")).load("o1")).items.length, 1);
+
+  // Three days on: it goes, unread.
+  const later = await device.page("o2", { now: daysOn(3) });
+  await later.setMeta(META.foreignUnsentMaxDays, 2);
+  (await harness({ ownerId: "o2", browserOnline: () => false }, later)).engine.dispose();
+  assert.equal((await (await device.page("o1")).load("o1")).items.length, 0);
 });

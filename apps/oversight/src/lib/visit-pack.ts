@@ -4,10 +4,10 @@ import type { InspectorHome, VisitChecklist } from "@academorix/oversight-api";
  * The visit pack: what the inspector app keeps on the phone to work with no connection. The contract
  * has no pack call, so a pack is the visit's own read (`getVisitChecklist`: the checklist, the academy's
  * standing, the adult who meets the inspector, the severity rules) taken when the app is online and
- * kept in the browser's own storage (IndexedDB), beside the day (`getInspectorHome`). Nothing about a
- * child is in it, because nothing about a child is in the read. It is not encrypted: the phone's own
- * lock and the app's sign-out rule (nothing is signed out while items wait, and what is on the phone is
- * forgotten when the person signs out) protect it.
+ * kept in the encrypted device vault (`outbox-vault.ts`, sealed under the official's key), beside the day
+ * (`getInspectorHome`). Nothing about a child is in it, because nothing about a child is in the read. The
+ * app's sign-out rule (nothing is signed out while items wait, and what is on the phone is forgotten when
+ * the person signs out) still applies.
  *
  * Pure, so the node test runs this file as it is.
  *

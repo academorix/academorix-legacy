@@ -13,7 +13,7 @@ import { careFiles } from "../../platform/files/bucket";
 import { FileRow } from "../../platform/files/entities";
 import { getOrm as filesOrm } from "../../platform/files/orm";
 import { storeUpload } from "../../platform/files/upload";
-import { VideoJobRow, VideoMatchRow, VideoTrackIdentityRow } from "./entities";
+import { VideoEventRow, VideoJobRow, VideoMatchRow, VideoTrackIdentityRow } from "./entities";
 import { onConsentChanged, runRetention } from "./internal";
 import { getOrm } from "./orm";
 import { setTenantFlag, videoWorld, type VideoWorld } from "./test-world";
@@ -172,9 +172,35 @@ describe("what unlinks an athlete", () => {
     }
   });
 
-  it("a withdrawal of the child's video consent (kind video) unlinks and clears the track", async () => {
+  it("a withdrawal of the child's video consent (kind video) unlinks and clears the track, removed events included", async () => {
+    // Two events on the child's track: one still on the timeline, one removed (kept 30 days).
+    const onTrack = async (tMs: number) =>
+      video_analysis.addVideoEvent(
+        {
+          idempotencyKey: idem(),
+          id: matchId,
+          kind: "pass",
+          tMs,
+          trackId: "t2",
+          xM: 10,
+          yM: 10,
+        } as never,
+        as(),
+      );
+    const live = await onTrack(2_000);
+    const removed = await onTrack(3_000);
+    await video_analysis.removeVideoEvent(
+      { idempotencyKey: idem(), id: matchId, eventId: removed.id },
+      as(),
+    );
+    const tied = () =>
+      tenantRows((em) => em.find(VideoEventRow, { id: { $in: [live.id, removed.id] as never[] } }));
+    expect((await tied()).map((e) => e.trackId)).toEqual(["t2", "t2"]);
+
     const r = await onConsentChanged(withdrawal(w.p[3]!, { kind: "video" }) as never);
     expect(r.unlinked).toBe(1);
+    // No event, removed or not, still points at the child's track.
+    expect((await tied()).map((e) => e.trackId)).toEqual([null, null]);
     const t = await identity(matchId, "t2");
     expect([t.athleteId, t.suggestedAthleteId, t.shirtNumber, t.confirmedAt]).toEqual([
       null,

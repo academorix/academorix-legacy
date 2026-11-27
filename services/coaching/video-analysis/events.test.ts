@@ -13,6 +13,7 @@ import { idem } from "../../lib/testing";
 import { storeUpload } from "../../platform/files/upload";
 import { VideoEventRow, VideoTrackIdentityRow } from "./entities";
 import { MAX_EVENTS } from "./events-api";
+import { runRetention } from "./internal";
 import { getOrm } from "./orm";
 import { setTenantFlag, videoWorld, type VideoWorld } from "./test-world";
 
@@ -318,6 +319,43 @@ describe("the 30-day window of a removed event", () => {
         )
       ).id,
     ).toBe(e.id);
+  });
+
+  it("the retention run deletes an event removed more than 30 days ago, and only that one", async () => {
+    const [gone, young] = (await list()).events.slice(0, 2);
+    expect(young, "the run has at least two events").toBeDefined();
+    const rows = async () =>
+      withTenant(await getOrm(), { tenantID: w.tenantId }, (em) =>
+        em.find(VideoEventRow, { id: { $in: [gone!.id, young!.id] as never[] } }),
+      );
+    for (const e of [gone!, young!])
+      await video_analysis.removeVideoEvent(
+        { idempotencyKey: idem(), id: matchId, eventId: e.id },
+        as(),
+      );
+    const ageTo = async (id: string, days: number) =>
+      withTenant(await getOrm(), { tenantID: w.tenantId }, (em) =>
+        em.nativeUpdate(
+          VideoEventRow,
+          { id: id as never },
+          { removedAt: new Date(Date.now() - days * 86_400_000) },
+        ),
+      );
+    await ageTo(gone!.id, 31);
+    await ageTo(young!.id, 5);
+    expect(await rows()).toHaveLength(2);
+    await runRetention();
+    // The old removal is gone for good; the young one can still be brought back; live events stay.
+    expect((await rows()).map((r) => r.id)).toEqual([young!.id]);
+    expect(
+      (
+        await video_analysis.restoreVideoEvent(
+          { idempotencyKey: idem(), id: matchId, eventId: young!.id },
+          as(),
+        )
+      ).id,
+    ).toBe(young!.id);
+    expect((await list()).events.length).toBeGreaterThan(0);
   });
 });
 

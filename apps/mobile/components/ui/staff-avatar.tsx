@@ -76,8 +76,10 @@ export type FaceProps = Omit<
 /**
  * One call for the right face (docs/standards/ui.md "Avatars"), in the kit's four sizes:
  * - `staff`: the approved official photo, round, with the verified mark; else their character.
- * - `athlete`: their drawn character on the kit tile (initials on a programme tile with
- *   `face="initials"`); a photo only where the caller already may show one. An athlete with a
+ * - `athlete`: their ready-made library character on the kit tile (`avatar.character`, or the
+ *   `character` prop for a picker's preview), else their initials on it (also while the image pack
+ *   is not in the app; `face="initials"` puts them on a programme tile); a photo only where the
+ *   caller already may show one. An athlete with a
  *   `sportKey` (or `programme`) gets that programme's ring by default, as the kit's face does.
  * - `guardian`: their drawn avatar, never a photo.
  * - `household`: initials on a round tile (a household member, a person with no character).

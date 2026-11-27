@@ -153,7 +153,7 @@ export type AvatarKit = (typeof AVATAR_KITS)[number];
  * Extras: optional parts, at most one per group. An id is `<group>-<value>`.
  *  - `tone`: the hair colour.
  *  - `beard`, `glasses`: adult roles only.
- *  - `kit`: the kit's colourway (the home kit needs no extra).
+ *  - `kit`: the kit's colourway (the home kit needs no extra; `club` is the academy's colours).
  *  - `wear`: a generic top instead of the sport's kit.
  *  - `belt`: the gi's belt colour.
  *  - `season`, `badge`: switch the seasonal theme or the earned badge off for this person.
@@ -162,7 +162,7 @@ export const AVATAR_EXTRAS = {
   tone: ["tone-black", "tone-espresso", "tone-brown", "tone-auburn", "tone-blonde", "tone-grey"],
   beard: ["beard-full", "beard-stubble", "beard-moustache"],
   glasses: ["glasses-round", "glasses-square"],
-  kit: ["kit-away", "kit-third"],
+  kit: ["kit-away", "kit-third", "kit-club"],
   wear: ["wear-training", "wear-fitness"],
   belt: [
     "belt-white",

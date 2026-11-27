@@ -1,9 +1,11 @@
 # Family first run (spec 057 §6.3, V.35-V.36) - Sara (guardian): the arrival journey shows
 # profile -> children; a child is confirmed ("This is my child"), the medical-card and pickup
-# links are present, then done -> Home.
+# links are present; the child's character sheet opens (ACA-1302: the library grid, or the
+# unavailable state until the image pack is in the app) and closes; Continue opens the
+# character page of the step (one child at a time, same states), then done -> Home.
 # SCAFFOLD - written, not yet run (release CI).
 appId: app.academorix.mobile
-name: family first run - profile, then confirm each child (medical card / pickup links)
+name: family first run - profile, confirm each child, then their characters
 tags: [journey, first-run, family]
 ---
 - runFlow:
@@ -46,6 +48,34 @@ tags: [journey, first-run, family]
     id: "arrival.children.mine.*"
     index: 0
 - assertVisible: "Confirmed"
+# The child's character sheet from the step (ACA-1302).
+- tapOn:
+    id: "arrival.children.character.*"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: "character.poster"
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      id: "character.unavailable|character.grid"
+    timeout: 20000
+    label: "the character sheet showed neither the grid nor the unavailable state"
+- tapOn:
+    id: "avatar.done"
+- extendedWaitUntil:
+    visible:
+      id: "arrival.step.children"
+    timeout: 20000
+- tapOn:
+    id: "arrival.continue"
+# The step's character page: one child at a time; Continue moves on whatever was picked.
+- extendedWaitUntil:
+    visible:
+      id: "character.picker"
+    timeout: 20000
+- assertVisible:
+    id: "character.unavailable|character.grid"
 - tapOn:
     id: "arrival.continue"
 - extendedWaitUntil:

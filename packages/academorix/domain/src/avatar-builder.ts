@@ -60,11 +60,13 @@ const BELTS = ["white", "yellow", "orange", "green", "blue", "brown", "black"] a
 
 /**
  * The controls a person of this audience gets, in step order. `character` is what they wear
- * now (`avatarCharacter`): the belt control shows only on a gi.
+ * now (`avatarCharacter`): the belt control shows only on a gi. `academy.club`: the academy's
+ * `avatars.kitsInOurColours` setting is on, so the kit colours offer `club` (its theme colours).
  */
 export function avatarBuilderControls(
   audience: AvatarAudience,
   character: Pick<AvatarCharacter, "outfit">,
+  academy: { club?: boolean } = {},
 ): AvatarBuilderControl[] {
   const athlete = audience === "athlete";
   const controls: AvatarBuilderControl[] = [
@@ -107,7 +109,12 @@ export function avatarBuilderControls(
         kind: "choice",
         options: opt("wear", ["sport", "training", "fitness"]),
       },
-      { id: "kit", step: "outfit", kind: "choice", options: opt("kit", ["home", "away", "third"]) },
+      {
+        id: "kit",
+        step: "outfit",
+        kind: "choice",
+        options: opt("kit", ["home", "away", "third", ...(academy.club ? ["club"] : [])]),
+      },
     );
     if (character.outfit === "martial-arts")
       controls.push({ id: "belt", step: "outfit", kind: "choice", options: opt("belt", BELTS) });

@@ -130,6 +130,26 @@ describe("asking to connect (public)", () => {
       expect(await code(ask(SHOP, "wordpress", path)), path).toBe("invalid_argument");
   });
 
+  it("at most five requests of one shop wait at the same time: the oldest end, the new one always gets in (ACA-929)", async () => {
+    const shop = "https://waiting.elitesports.example";
+    const rs = [];
+    for (let i = 0; i < 6; i++) rs.push(await ask(shop));
+    // The platform setting's default is 5: the first of the six has ended, the other five wait.
+    expect((await poll(rs[0]!)).state).toBe("expired");
+    for (const r of rs.slice(1)) expect((await poll(r)).state).toBe("pending");
+    // Another shop's places are its own.
+    const other = await ask("https://other-waiting.elitesports.example");
+    expect((await poll(other)).state).toBe("pending");
+    expect((await poll(rs[5]!)).state).toBe("pending");
+    // A request that was already approved is not touched when later ones push the count up.
+    const approvedShop = "https://approved-waiting.elitesports.example";
+    const first = await ask(approvedShop);
+    await allow(A, first);
+    for (let i = 0; i < 5; i++) await ask(approvedShop);
+    expect((await poll(first)).state).toBe("approved");
+    await revokeAll(A);
+  });
+
   it("limits how often one shop address can ask", async () => {
     const shop = "https://busy.elitesports.example";
     for (let i = 0; i < 6; i++) await ask(shop);

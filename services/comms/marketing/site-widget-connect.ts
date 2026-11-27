@@ -31,6 +31,7 @@ import { edgeCountryName } from "../../lib/edge-country";
 import { clientIp, hit, hitIp } from "../../lib/rate-limit";
 import { idempotencyStore, sendLimits } from "./cache";
 import { getOrm } from "./orm";
+import { platformInteger } from "./platform-settings";
 import {
   audit,
   COLUMNS,
@@ -100,6 +101,9 @@ const POLL_IP = { bucket: "connect-poll-ip", max: 1200, windowMs: 600_000 };
 const LEFT_IP = { bucket: "connect-left-ip", max: 60, windowMs: 3_600_000 };
 
 const MINUTE_MS = 60_000;
+/** Waiting requests of one shop (platform setting, Ops): the default and its key. */
+const MAX_PENDING_SETTING = "marketing.website.connect.maxPendingPerShop";
+const MAX_PENDING_DEFAULT = 5;
 
 const sha256 = (v: string) => createHash("sha256").update(v).digest("hex");
 const secret = () => randomBytes(32).toString("base64url");
@@ -203,14 +207,30 @@ export const startWidgetConnect = api(
       const code = secret();
       const poll = secret();
       const expiresAt = new Date(Date.now() + WIDGET_CONNECT_MINUTES * MINUTE_MS);
-      await withGlobal(await getOrm(), (em) =>
-        em.execute(
+      // At most `cap` requests of one shop wait for a yes at the same time (ACA-929, the platform
+      // setting `marketing.website.connect.maxPendingPerShop`, default 5). The audit's warning above
+      // holds: a refusal would let anyone fill a shop's places and keep its real plugin from
+      // connecting, so the OLDEST waiting requests of that shop end now and the new one always gets in.
+      const cap = await platformInteger(MAX_PENDING_SETTING, MAX_PENDING_DEFAULT, {
+        min: 1,
+        max: 20,
+      });
+      await withGlobal(await getOrm(), async (em) => {
+        await em.execute(
+          `UPDATE site_connect_requests SET expires_at = now()
+            WHERE code_hash IN (
+              SELECT code_hash FROM site_connect_requests
+               WHERE shop = ? AND state = 'pending' AND expires_at > now()
+               ORDER BY created_at DESC OFFSET ?)`,
+          [s.shop, cap - 1],
+        );
+        await em.execute(
           `INSERT INTO site_connect_requests
              (code_hash, poll_hash, platform, shop, return_path, expires_at, request_region)
            VALUES (?, ?, ?, ?, ?, ?, ?)`,
           [sha256(code), sha256(poll), platform, s.shop, returnPath, expiresAt, region],
-        ),
-      );
+        );
+      });
       return {
         code,
         poll,

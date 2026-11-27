@@ -185,6 +185,20 @@ describe("workforce member erasure", () => {
           entered_by: managerA,
         },
       ]);
+      // Duty tasks: the personal to-do is gone; the open shift task is withdrawn; names and ticks cleared.
+      expect(
+        await q(`SELECT count(*)::int AS n FROM workforce_tasks WHERE id = ?::uuid`, [A.taskId]),
+      ).toEqual({ n: 0 });
+      expect(
+        await q(`SELECT state, staff_id, created_by FROM workforce_tasks WHERE id = ?::uuid`, [
+          A.shiftTaskId,
+        ]),
+      ).toEqual({ state: "cancelled", staff_id: null, created_by: managerA });
+      const doneTask = await q<Record<string, unknown>>(
+        `SELECT state, staff_id, done_by, done_at IS NOT NULL AS ticked FROM workforce_tasks WHERE id = ?::uuid`,
+        [A.doneTaskId],
+      );
+      expect(doneTask).toEqual({ state: "done", staff_id: null, done_by: null, ticked: true });
     });
   });
 
@@ -218,6 +232,12 @@ describe("workforce member erasure", () => {
         B.swapId,
       ]);
       expect(swap).toEqual({ state: "asked" });
+      // The tasks the erased manager created stay (created_by is kept, as on shifts).
+      const [tasks] = await em.execute(
+        `SELECT count(*)::int AS n FROM workforce_tasks WHERE staff_id = ?::uuid OR done_by = ?::uuid`,
+        [otherStaff, otherStaff],
+      );
+      expect(tasks).toEqual({ n: 3 });
     });
   });
 

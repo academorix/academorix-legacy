@@ -11,6 +11,7 @@ import type { MikroORM } from "@mikro-orm/postgresql";
 
 /** Every workforce table, children before parents (the order a count or a cleanup reads them). */
 export const WORKFORCE_TABLES = [
+  "workforce_tasks",
   "workforce_clock_events",
   "workforce_swaps",
   "workforce_assignments",
@@ -34,13 +35,20 @@ export interface SeededAcademy {
   balanceId: string;
   clockId: string;
   manualClockId: string;
+  /** A duty task given to `staff` with no shift (open). */
+  taskId: string;
+  /** A duty task on the future shift naming `staff` (open). */
+  shiftTaskId: string;
+  /** A duty task on the past shift for whoever was on it, ticked by `staff`. */
+  doneTaskId: string;
 }
 
 /**
  * One academy's rows about `staff` (a user uuid), managed by `manager` (a user uuid), with
  * `colleague` (a user uuid) named in the swap: a future assigned shift, a past one, a live swap,
  * a weekly availability window, a waiting and an approved leave request, a balance, an own-phone
- * clock-in with a place result and a manager-entered clock-out with a reason.
+ * clock-in with a place result, a manager-entered clock-out with a reason, and three duty tasks (one
+ * given to the person, one on the future shift naming them, one on the past shift they ticked).
  */
 export async function seedAcademy(
   orm: MikroORM,
@@ -60,6 +68,9 @@ export async function seedAcademy(
     balanceId: randomUUID(),
     clockId: randomUUID(),
     manualClockId: randomUUID(),
+    taskId: randomUUID(),
+    shiftTaskId: randomUUID(),
+    doneTaskId: randomUUID(),
   };
   const venue = randomUUID();
   await withTenant(orm, { tenantID: tenantId }, async (em) => {
@@ -108,6 +119,28 @@ export async function seedAcademy(
         t,
         staff,
         ids.pastShiftId,
+        manager,
+      ],
+    );
+    await em.execute(
+      `INSERT INTO workforce_tasks (id, tenant_id, shift_id, staff_id, title, due_on, state, done_by, done_at, created_by, created_at, updated_at)
+       VALUES (?::uuid, ?::uuid, NULL, ?::uuid, 'Renew first aid', current_date + 3, 'open', NULL, NULL, ?::uuid, now(), now()),
+              (?::uuid, ?::uuid, ?::uuid, ?::uuid, 'Set out the cones', current_date + 1, 'open', NULL, NULL, ?::uuid, now(), now()),
+              (?::uuid, ?::uuid, ?::uuid, NULL, 'Lock the gate', current_date - 2, 'done', ?::uuid, now() - interval '2 days', ?::uuid, now(), now())`,
+      [
+        ids.taskId,
+        t,
+        staff,
+        manager,
+        ids.shiftTaskId,
+        t,
+        ids.shiftId,
+        staff,
+        manager,
+        ids.doneTaskId,
+        t,
+        ids.pastShiftId,
+        staff,
         manager,
       ],
     );

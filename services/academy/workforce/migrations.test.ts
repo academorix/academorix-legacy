@@ -174,6 +174,40 @@ describe("workforce migrations", () => {
       expect(await refusal(clock("in", "own_phone", -1))).toMatch(/workforce_clock_distance_chk/);
     });
 
+    it("a duty task has a shift or a person, a known state, a one-to-120 title and done_at exactly when done", async () => {
+      const task = (
+        shift: string | null,
+        who: string | null,
+        title: string,
+        state: string,
+        doneAt: string,
+      ) =>
+        inA(
+          `INSERT INTO workforce_tasks (id, tenant_id, shift_id, staff_id, title, due_on, state, done_at, created_by, created_at, updated_at)
+           VALUES (?::uuid, ?::uuid, ?::uuid, ?::uuid, ?, current_date, ?, ${doneAt}, ?::uuid, now(), now())`,
+          [randomUUID(), t, shift, who, title, state, manager],
+        );
+      expect(await refusal(task(null, null, "Open the store", "open", "NULL"))).toMatch(
+        /workforce_tasks_target_chk/,
+      );
+      expect(await refusal(task(shiftId, null, "Open the store", "paused", "NULL"))).toMatch(
+        /workforce_tasks_state_chk/,
+      );
+      expect(await refusal(task(shiftId, null, "", "open", "NULL"))).toMatch(
+        /workforce_tasks_title_chk/,
+      );
+      expect(await refusal(task(shiftId, null, "x".repeat(121), "open", "NULL"))).toMatch(
+        /workforce_tasks_title_chk/,
+      );
+      expect(await refusal(task(shiftId, null, "Open the store", "done", "NULL"))).toMatch(
+        /workforce_tasks_done_chk/,
+      );
+      expect(await refusal(task(shiftId, null, "Open the store", "open", "now()"))).toMatch(
+        /workforce_tasks_done_chk/,
+      );
+      expect(await refusal(task(null, staff, "Renew first aid", "done", "now()"))).toBe("ok");
+    });
+
     it("deleting a shift takes its assignments and swaps and keeps its clock events unlinked", async () => {
       // A staff member of its own: the beforeAll above already seeded staff, and the second seed
       // would repeat the 2026 annual balance (workforce_leave_balances_uq).

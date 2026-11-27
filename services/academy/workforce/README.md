@@ -59,6 +59,11 @@ with `cursor` / `limit` (`@academorix/db` cursors, 1 to 100, default 50).
 | `readTimesheet` (api-timesheet)  | GET    | `/workforce/timesheet`                  | view / self        | `from`, `to` (local dates, at most 62 days), `staffId`; paired from the clock, never stored; venue reach as the clock log |
 | `timesheets` (api-timesheet)     | POST   | `/internal/workforce/timesheets`        | internal           | the contract's hours read for money/finance payroll (finance authorises its reader) |
 | `onDuty` (api-timesheet)         | POST   | `/internal/workforce/on-duty`           | internal           | the contract's rota + clock read: on a shift now (with margins), clocked in |
+| `createTask` (api-tasks)         | POST   | `/workforce/tasks`                      | manage             | on a shift (due on its start date; for whoever is on it unless a person is named) and / or for a person (`dueOn` today or later); title 1 to 120 characters; at most 50 live tasks a shift |
+| `listTasks` (api-tasks)          | GET    | `/workforce/tasks`                      | view / self        | `mine`, `shiftId`, `staffId`, `from`, `to` (due dates), `state`, cursor; self sees its own (named, or on a shift it is on); shift tasks narrowed by venue reach |
+| `updateTask` (api-tasks)         | PATCH  | `/workforce/tasks/:id`                  | manage             | an open task's title or person |
+| `completeTask` / `reopenTask` (api-tasks) | POST | `/workforce/tasks/:id/done`, `/reopen` | self (its person) or manage | tick / untick; someone else's task is `not_found` |
+| `cancelTask` (api-tasks)         | POST   | `/workforce/tasks/:id/cancel`           | manage             | withdraw an open task; cancelling a shift cancels its open tasks |
 
 The insight board (W13, ACA-1358) is read only, ids, counts and whole minutes. Its pure rules are in
 `rules-insight-board.ts`; the cover facts come from safety's internal `staffCover` (by user id: a valid
@@ -77,6 +82,7 @@ reads `/insight/today` and resolves names only from the staff list the viewer ma
 | `rules.ts`, `rules-eligibility.ts`   | pure rules: overlap, haversine, minute windows, date counting, availability semantics |
 | `rules-reach.ts`, `rules-clock.ts` | pure venue reach (`workforce.rota.branchManagersSeeAll`) and the clock rules |
 | `rules-timesheet.ts`, `api-timesheet.ts` | timesheets paired from the clock and the on-duty read; the contract's provider side |
+| `rules-tasks.ts`, `api-tasks.ts`, `migrations/2_workforce_tasks.up.sql` | duty tasks (`workforce_tasks`): title, due date, open / done / cancelled, whose a task is |
 | `eligibility.ts`                     | `assertCanWork`: leave, availability and overlap for assigning or approving a swap |
 | `venues.ts`                          | the academy's venues, pins and time zone, read from scheduling's internal `occupancy` |
 | `wire.ts`                            | wire types and entity mappers for every area |
@@ -117,7 +123,7 @@ tasks. Workforce is the only store; a reader never keeps a copy.
 | rota      | `workforce.onDuty` (`duties`, `onDuty`)   | care/safety (on-duty coach window), the inspection handshake |
 | clock     | `workforce.onDuty` (`clockedIn`)          | the same readers                                 |
 | timesheet | `workforce.timesheets`                    | money/finance payroll: hours only, pay stays in finance |
-| tasks     | `WorkforceTaskWire` (shape, version 1)    | the duty-tasks slice builds the store and endpoints to it |
+| tasks     | `WorkforceTaskWire` (shape, version 1)    | served by `/workforce/tasks` (`api-tasks.ts`); the console and the staff app read it |
 
 A timesheet entry pairs an `in` with the next `out` (local date of the in, academy time zone, whole
 minutes). A second `in` closes the first as `missing_out`; an `out` with nothing open is `missing_in`;

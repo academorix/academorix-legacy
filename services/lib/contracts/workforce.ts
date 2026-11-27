@@ -11,8 +11,10 @@
  *   timesheet  `timesheets` (POST /internal/workforce/timesheets) worked minutes per person per local day,
  *              paired from the clock. Reader: money/finance payroll (hours only: pay stays in finance, and
  *              workforce never sees a rate or an amount). Members read their own at `GET /workforce/timesheet`.
- *   tasks      the duty-task shapes (a checklist item on a shift: "open the store", "set out the cones").
- *              Version 1 of the shape is fixed here; the store and its endpoints are the next workforce slice.
+ *   tasks      the duty-task shape (a checklist item on a shift: "open the store", "set out the cones").
+ *              Version 1 of the shape is fixed here; workforce stores them and serves them at `/workforce/tasks`
+ *              (`api-tasks.ts`): a manager creates, changes and cancels; the person (or whoever is on the
+ *              shift, when nobody is named) ticks and unticks.
  *
  * Tenant and caller come from the AuthData each call carries, never from these bodies. The internal calls
  * are `expose: false`: the calling service has already authorised its own reader (finance asks
@@ -163,9 +165,9 @@ export interface WorkforceTimesheetsResponse {
 export type WorkforceTaskState = "open" | "done" | "cancelled";
 
 /**
- * A duty task: a checklist item on a shift, or for one staff member on a day. Version 1 of the shape;
- * the store and its endpoints come with the tasks slice. The title is the academy's own words
- * (1..120 characters); a task never names a child.
+ * A duty task: a checklist item on a shift, or for one staff member on a day. Version 1 of the shape,
+ * served by workforce's `/workforce/tasks` endpoints. The title is the academy's own words
+ * (1..120 characters on one line); a task never names a child.
  */
 export interface WorkforceTaskWire {
   id: string;

@@ -31,8 +31,14 @@ endpoints). Server only, behind the `workforce` module flag.
 - Audit (through `audit-publish.ts`): `workforce_shift.created | assigned | confirmed | cancelled`,
   `workforce_swap.asked | accepted | declined | cancelled | approved | rejected`,
   `workforce_availability.saved`, `workforce_leave.requested | approved | declined | cancelled`,
-  `workforce_leave_balance.set`, `workforce_clock.recorded`, `workforce_member.erased`. Ids, kinds,
-  states, flags and counts only; never a coordinate, a note's text or a leave reason.
+  `workforce_leave_balance.set`, `workforce_clock.recorded`,
+  `workforce_task.created | updated | completed | reopened | cancelled`, `workforce_member.erased`.
+  Ids, kinds, states, flags and counts only; never a coordinate, a note's text, a leave reason or a
+  task's title.
+- Duty tasks (`api-tasks.ts`, pure rules in `rules-tasks.ts`, shape `WorkforceTaskWire`): whose a task
+  is lives in `isTaskFor` (named person, else whoever has a live assignment on its shift); state changes
+  in `taskTransition`. A task of someone else is `workforce_task_not_found`. A shift task is narrowed by
+  venue reach; a task with no shift is staff-level and is not.
 - Error codes are `workforce_*` in `packages/academorix/domain/src/error-codes-academy-care.ts`
   (registered up front; a new one is added there with its first use).
 - Secrets: none.
@@ -77,7 +83,8 @@ On `identity.account-erased`, in every academy with records about the person
 | leave requests | a waiting one is cancelled; staff link and note cleared; the dates, kind, days and state stay as history |
 | clock events | staff link, `at_venue`, `distance_m`, the phone's time, the manual-entry reason and `proof` cleared; instant, kind, method, flags and shift stay (the academy's hours record keeps its shape) |
 | the person as a manager (`assigned_by`, `decided_by`, `responded_by`, `set_by`, `entered_by`) | cleared |
-| `workforce_shifts.created_by` | kept (an id that points at the anonymised user) |
+| duty tasks | a task given to the person with no shift is deleted; an open shift task naming them is cancelled; their name and tick (`done_by`) are cleared on every task |
+| `workforce_shifts.created_by`, `workforce_tasks.created_by` | kept (ids that point at the anonymised user) |
 
 One `workforce_member.erased` audit event per academy, counts only. Tenant erasure deletes every
 row of every table.
@@ -92,4 +99,5 @@ row of every table.
 | Leave requests (kind, dates, days, note, decision) | `workforce_leave_requests` | personal | a sick day says something about health but holds no diagnosis; the note is free text, kept out of audit (the audit records ids, kind, state, days); the staff member and `workforce.view` holders; note cleared on account erasure |
 | Leave entitlements (days per year and kind) | `workforce_leave_balances` | internal | the staff member and `workforce.view` holders; deleted on account erasure |
 | Clock events: kind, method, server time, the phone's time, offline marker, flags, manual reason, who entered it | `workforce_clock_events` | personal | the staff member's hours; own rows and `workforce.view` holders; append-only; in audit as ids, kind, method and flags |
+| Duty tasks (title, due date, state, the person it names, who ticked it) | `workforce_tasks` | internal | the academy's own words, never a child's name; the person sees their own, `workforce.view` holders all; never the title in audit; erased as above |
 | Clock place check: at the venue yes / no and the distance in metres | `workforce_clock_events.at_venue`, `.distance_m` | personal | computed from a position read at the clock event only; the position itself is never stored, logged or audited; no trail, no biometrics; cleared on account erasure |

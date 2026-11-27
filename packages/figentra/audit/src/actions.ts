@@ -205,6 +205,7 @@ export type AuditTargetType =
   | "workforce_clock"
   // media day: an AI studio portrait job (services/coaching/mediaday)
   | "portrait"
+  | "workforce_task"
   // academy community (spec 055, services/comms/community)
   | "community_post"
   | "community_comment"
@@ -380,6 +381,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   workforce_leave_balance: "Leave entitlement",
   workforce_clock: "Clock event",
   portrait: "AI portrait",
+  workforce_task: "Duty task",
   community_post: "Community post",
   community_comment: "Community comment",
   community_live: "Community live stream",
@@ -2686,6 +2688,17 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "update",
   ),
   "workforce_clock.recorded": a("Clock event recorded", "scheduling", "workforce_clock", "create"),
+  // Duty tasks: ids, the due date and the state only; never the title's words.
+  "workforce_task.created": a("Duty task created", "scheduling", "workforce_task", "create"),
+  "workforce_task.updated": a("Duty task changed", "scheduling", "workforce_task", "update"),
+  "workforce_task.completed": a("Duty task done", "scheduling", "workforce_task", "transition"),
+  "workforce_task.reopened": a("Duty task reopened", "scheduling", "workforce_task", "transition"),
+  "workforce_task.cancelled": a(
+    "Duty task cancelled",
+    "scheduling",
+    "workforce_task",
+    "transition",
+  ),
   // A member's account erased: their link on workforce records cleared (ids and counts only).
   "workforce_member.erased": a("Member's workforce records erased", "scheduling", "user", "delete"),
   // Media day (services/coaching/mediaday): ids, status words and counts only. Never a file

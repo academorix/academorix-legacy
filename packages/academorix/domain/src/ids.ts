@@ -519,6 +519,8 @@ export const ID_PREFIX = {
   mediadayPortrait: "mdp",
   /** Media day: one status change of a portrait job (append-only trail). */
   mediadayPortraitEvent: "mde",
+  /** Workforce: one duty task (a checklist item on a shift or for one staff member on a day). */
+  workforceTask: "wtk",
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIX;

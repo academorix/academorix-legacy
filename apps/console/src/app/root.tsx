@@ -34,6 +34,7 @@ import { ConsoleShell } from "@/components/dashboard/shell";
 import { setMemoryScope } from "@/components/dashboard/crud";
 import { FeedbackSettingsSync, PreferencesSync, TableLayoutSync } from "@/components/platform";
 import { DesktopWelcomeGate } from "@/components/onboarding/desktop-welcome-gate";
+import { FamilyConsentGate } from "@/components/family-consent/family-consent-gate";
 import { JourneyAutoOpen } from "@/components/onboarding/journey-gate";
 import { SecondFactorPromptHost } from "@/components/security/second-factor-prompt";
 import { FormSkeleton, KpiSkeleton, RowsSkeleton, SkeletonBlock } from "@/components/dashboard/ui";
@@ -236,24 +237,30 @@ export function ConsoleGate() {
           <LocaleSync />
           {/* Ops' toast times and the member's "keep messages longer" (ui.md 5g.8). */}
           <FeedbackSettingsSync />
-          <AssistantProvider>
-            {/* ADR 0037: the runner for AI UI actions (live region, spotlight) and AI guides. */}
-            <UiToolsProvider>
-              <GuideHost />
-              {/* A new account's journey opens before the home screen (spec 045). */}
-              <JourneyAutoOpen />
-              {/* One page-help drawer for the console (PageHelp ⓘ, FieldHelp "Learn more"). */}
-              <PageHelpProvider>
-                {shellV2 ? (
-                  <Suspense fallback={<FullScreenSpinner />}>
-                    <ConsoleShellV2>{routes}</ConsoleShellV2>
-                  </Suspense>
-                ) : (
-                  <ConsoleShell>{routes}</ConsoleShell>
-                )}
-              </PageHelpProvider>
-            </UiToolsProvider>
-          </AssistantProvider>
+          {/*
+            First-use family consent (owner decision 27 Nov 2026): a parent or guardian answers it
+            before the console opens, and again when its version changes (the server's `blocking`).
+          */}
+          <FamilyConsentGate>
+            <AssistantProvider>
+              {/* ADR 0037: the runner for AI UI actions (live region, spotlight) and AI guides. */}
+              <UiToolsProvider>
+                <GuideHost />
+                {/* A new account's journey opens before the home screen (spec 045). */}
+                <JourneyAutoOpen />
+                {/* One page-help drawer for the console (PageHelp ⓘ, FieldHelp "Learn more"). */}
+                <PageHelpProvider>
+                  {shellV2 ? (
+                    <Suspense fallback={<FullScreenSpinner />}>
+                      <ConsoleShellV2>{routes}</ConsoleShellV2>
+                    </Suspense>
+                  ) : (
+                    <ConsoleShell>{routes}</ConsoleShell>
+                  )}
+                </PageHelpProvider>
+              </UiToolsProvider>
+            </AssistantProvider>
+          </FamilyConsentGate>
         </AcademyTitle>
       </ConsoleTenancy>
     </ConsoleRefine>

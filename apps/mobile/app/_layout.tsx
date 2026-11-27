@@ -39,6 +39,7 @@ import { PasskeyNudge } from "@/components/auth/passkey-nudge";
 import { AppIconOfferWatcher } from "@/components/appearance/app-icon-offer";
 import { FeedbackSettingsBridge } from "@/components/feedback-settings";
 import { FirstRunPrompts } from "@/components/onboarding/first-run-prompts";
+import { FamilyConsentGuard } from "@/components/family-consent/family-consent-guard";
 import { useAssistantToolbar } from "@/components/header-toolbar";
 import { FONT } from "@/components/tab-stack";
 import { AppActivityPing } from "@/lib/activity-ping";
@@ -181,6 +182,7 @@ function RootStack() {
       <StatusBar />
       {signedIn ? <MemberConfigSync /> : null}
       {signedIn ? <FirstRunPrompts /> : null}
+      {signedIn ? <FamilyConsentGuard /> : null}
       {signedIn ? <AppIconOfferWatcher /> : null}
       {signedIn ? <FeedbackSettingsBridge /> : null}
       {signedIn ? <PasskeyNudge /> : null}
@@ -443,6 +445,12 @@ function RootStack() {
           {/* A platform operator suspended the academy (row 2.41): nothing else opens. */}
           <Stack.Screen
             name="suspended"
+            options={{ headerShown: false, gestureEnabled: false, animation: "fade" }}
+          />
+          {/* First-use family consent (owner decision 27 Nov 2026): a guardian answers before the
+              app opens. The screen shows its header and allows back only when opened from Settings. */}
+          <Stack.Screen
+            name="family-consent"
             options={{ headerShown: false, gestureEnabled: false, animation: "fade" }}
           />
           {/* After a password sign-in: offer a passkey once (dismissible for good). */}

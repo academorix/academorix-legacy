@@ -24,6 +24,10 @@ import { SwitchRow } from "@/components/ui/switch-row";
 import { useIsOnline } from "@/lib/connectivity";
 import { useI18n } from "@/lib/i18n";
 import { FormError } from "@/components/ui/form-field";
+import {
+  FamilyConsentChildNotice,
+  useFamilyConsentLocked,
+} from "@/components/family-consent/child-consent-notice";
 
 /** Where our server's Footbar callback sends the browser back to (the app scheme in every build). */
 const returnUrl = () => Linking.createURL("integrations/footbar/connected");
@@ -45,6 +49,9 @@ export default function FootbarConnectSheet() {
   const [agreed, setAgreed] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const refresh = usePullRefresh(() => status.refetch());
+  // First-use family consent (owner decision 27 Nov 2026): until it stands for this child the
+  // server refuses the connection, so the sheet says why instead of offering it.
+  const familyLocked = useFamilyConsentLocked(athleteId);
 
   if (!status.data)
     return <QueryPending query={status} rows={3} title={t("mobile.queryState.title.wearables")} />;
@@ -108,6 +115,8 @@ export default function FootbarConnectSheet() {
         </Text>
       </View>
 
+      <FamilyConsentChildNotice athleteId={athleteId} testID="footbar.connect.familyConsent" />
+
       <View className="gap-3">
         <Eyebrow className="px-1">{t("mobile.footbar.connect.whatShared")}</Eyebrow>
         <View className="gap-3 rounded-md border border-border bg-surface p-4">
@@ -120,7 +129,7 @@ export default function FootbarConnectSheet() {
         </View>
       </View>
 
-      {v.canConnect ? (
+      {familyLocked ? null : v.canConnect ? (
         <ListGroup className="rounded-md">
           <SwitchRow
             testID="footbar.connect.agree"
@@ -146,7 +155,7 @@ export default function FootbarConnectSheet() {
 
       {error ? <FormError>{error}</FormError> : null}
 
-      {v.canConnect ? (
+      {v.canConnect && !familyLocked ? (
         <Button
           size="lg"
           testID="footbar.connect.continue"
@@ -163,7 +172,7 @@ export default function FootbarConnectSheet() {
         </Button>
       ) : null}
 
-      {v.canConnect && !online ? (
+      {v.canConnect && !familyLocked && !online ? (
         <Text testID="footbar.connect.offline" className="font-body text-sm text-muted">
           {t("mobile.offline.needsConnection")}
         </Text>

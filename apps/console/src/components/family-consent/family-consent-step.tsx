@@ -1,0 +1,223 @@
+import { stableErrorCode, type FamilyConsentStatus } from "@academorix/api";
+import { useFamilyConsentStatus, useGiveFamilyConsent } from "@academorix/api/react";
+import {
+  familyConsentDocumentUrl,
+  familyConsentStepMode,
+  type FamilyConsentDocumentKind,
+} from "@academorix/domain";
+import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
+import { CirclePause, Database, Globe, Persons } from "@gravity-ui/icons";
+import { Button, Card, Checkbox } from "@heroui/react";
+import { useState, type ComponentType, type SVGProps } from "react";
+import { useNavigate } from "react-router";
+
+import { notify, Notice } from "@/components/platform";
+import { ExternalLink } from "@/components/platform/external-link";
+import { useConsoleSession } from "@/lib/console-session";
+import { useI18n } from "@/lib/i18n";
+
+/*
+ * First-use family consent in the console (owner decision of 27 Nov 2026, FIG-88; HIGH). A member
+ * who is a parent or guardian here sees this step before the console opens, on first use and again
+ * whenever the consent version changes. It says what is processed and where (stored in Doha,
+ * Qatar; AI and video in the EU or the United States), in the words of the approved legal
+ * documents v1.0, and links the privacy notice, the DPA and its sub-processors. "Agree and
+ * continue" records the answer through `useGiveFamilyConsent` (channel `console`); the server
+ * decides when the step shows (`blocking`) and what the features may do, never this screen.
+ * Until the guardian agrees, video analysis, Academorix AI and wearables stay off for their
+ * children (enforced by the server). The step carries no child's name and sends no analytics.
+ */
+
+const POINTS: readonly {
+  icon: ComponentType<SVGProps<SVGSVGElement>>;
+  title: AcademorixMessageKey;
+  body: AcademorixMessageKey;
+}[] = [
+  {
+    icon: Persons,
+    title: "familyConsent.point.use.title",
+    body: "familyConsent.point.use.body",
+  },
+  {
+    icon: Database,
+    title: "familyConsent.point.storage.title",
+    body: "familyConsent.point.storage.body",
+  },
+  {
+    icon: Globe,
+    title: "familyConsent.point.processing.title",
+    body: "familyConsent.point.processing.body",
+  },
+  {
+    icon: CirclePause,
+    title: "familyConsent.point.until.title",
+    body: "familyConsent.point.until.body",
+  },
+];
+
+const DOCUMENT_LABEL: Record<FamilyConsentDocumentKind, AcademorixMessageKey> = {
+  privacy_notice: "familyConsent.document.privacy_notice",
+  dpa: "familyConsent.document.dpa",
+  sub_processors: "familyConsent.document.sub_processors",
+};
+
+export function FamilyConsentStep({
+  status,
+  onContinue,
+}: {
+  status: FamilyConsentStatus;
+  /** Read-only academy: "Continue for now". */
+  onContinue: () => void;
+}) {
+  const { t, locale, format } = useI18n();
+  const navigate = useNavigate();
+  const { signOut } = useConsoleSession();
+  const give = useGiveFamilyConsent();
+  const status$ = useFamilyConsentStatus();
+  const [agreed, setAgreed] = useState(false);
+  const mode = familyConsentStepMode(status);
+  const again = mode === "again";
+  const readOnly = mode === "read_only";
+
+  const submit = () => {
+    give.mutate(
+      { version: status.version, channel: "console" },
+      {
+        onSuccess: () => notify.success(t("familyConsent.agree.saved")),
+        onError: (e) => {
+          notify.apiError(e);
+          // The words moved on while the step was open: show the new version (nothing was recorded).
+          if (stableErrorCode(e) === "safety_family_consent_version_changed") {
+            setAgreed(false);
+            void status$.refetch();
+          }
+        },
+      },
+    );
+  };
+
+  return (
+    <main
+      className="min-h-dvh bg-background px-4 py-10 sm:py-16"
+      aria-labelledby="family-consent-title"
+      data-testid="family-consent-step"
+    >
+      <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
+        <header className="space-y-2">
+          <p className="type-caption text-muted">{t("familyConsent.step.eyebrow")}</p>
+          <h1 className="type-h2" id="family-consent-title">
+            {again ? t("familyConsent.step.titleAgain") : t("familyConsent.step.title")}
+          </h1>
+          <p className="type-body text-muted">
+            {again ? t("familyConsent.step.introAgain") : t("familyConsent.step.intro")}
+          </p>
+        </header>
+
+        {readOnly ? (
+          <Notice kind="warning" data-testid="family-consent-read-only">
+            {t("familyConsent.readOnly.body")}
+          </Notice>
+        ) : null}
+
+        <Card>
+          <Card.Content className="gap-5 p-5">
+            <ul className="space-y-5">
+              {POINTS.map((p) => {
+                const Icon = p.icon;
+                return (
+                  <li key={p.title} className="flex items-start gap-3">
+                    <span className="grid size-9 shrink-0 place-items-center rounded-control bg-accent-soft text-accent-soft-foreground">
+                      <Icon aria-hidden className="size-4" />
+                    </span>
+                    <div className="min-w-0 space-y-0.5">
+                      <h2 className="type-body font-semibold">{t(p.title)}</h2>
+                      <p className="type-small text-muted">{t(p.body)}</p>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </Card.Content>
+        </Card>
+
+        <section aria-labelledby="family-consent-docs" className="space-y-2">
+          <h2 className="type-small font-semibold" id="family-consent-docs">
+            {t("familyConsent.documents")}
+          </h2>
+          <ul className="flex flex-wrap gap-x-6 gap-y-2">
+            {status.documents.map((d) => (
+              <li key={d.kind}>
+                <ExternalLink
+                  className="type-small"
+                  data-testid={`family-consent-doc-${d.kind}`}
+                  href={familyConsentDocumentUrl(d.path, locale)}
+                >
+                  {t(DOCUMENT_LABEL[d.kind])}
+                </ExternalLink>
+              </li>
+            ))}
+          </ul>
+          <p className="type-caption text-muted">
+            {t("familyConsent.step.version", { version: status.version })}
+          </p>
+        </section>
+
+        {readOnly ? (
+          <div className="flex flex-wrap gap-2">
+            <Button data-testid="family-consent-continue" onPress={onContinue}>
+              {t("familyConsent.readOnly.continue")}
+            </Button>
+            <SignOut onPress={() => void signOut().then(() => navigate("/signed-out"))} />
+          </div>
+        ) : (
+          <div className="space-y-4">
+            <Checkbox data-testid="family-consent-agree" isSelected={agreed} onChange={setAgreed}>
+              <Checkbox.Content>
+                <Checkbox.Control>
+                  <Checkbox.Indicator />
+                </Checkbox.Control>
+                <span className="type-small">{t("familyConsent.agree.label")}</span>
+              </Checkbox.Content>
+            </Checkbox>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                aria-describedby={agreed ? undefined : "family-consent-needed"}
+                data-testid="family-consent-continue"
+                isDisabled={!agreed}
+                isPending={give.isPending}
+                onPress={submit}
+              >
+                {give.isPending
+                  ? t("familyConsent.agree.saving")
+                  : t("familyConsent.agree.continue")}
+              </Button>
+              <SignOut onPress={() => void signOut().then(() => navigate("/signed-out"))} />
+            </div>
+            {agreed ? null : (
+              <p className="sr-only" id="family-consent-needed">
+                {t("familyConsent.agree.needed")}
+              </p>
+            )}
+          </div>
+        )}
+        {status.given ? (
+          <p className="type-caption text-muted">
+            {t("familyConsent.given.on", {
+              date: format.date(status.given.at, "long"),
+              version: status.given.version,
+            })}
+          </p>
+        ) : null}
+      </div>
+    </main>
+  );
+}
+
+function SignOut({ onPress }: { onPress: () => void }) {
+  const { t } = useI18n();
+  return (
+    <Button data-testid="family-consent-sign-out" variant="ghost" onPress={onPress}>
+      {t("console.shell.signOut")}
+    </Button>
+  );
+}

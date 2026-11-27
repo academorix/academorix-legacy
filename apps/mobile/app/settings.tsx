@@ -1,4 +1,9 @@
-import { useAssistantAvailability, useMyReferral, useMySecurity } from "@academorix/api/react";
+import {
+  useAssistantAvailability,
+  useFamilyConsentStatus,
+  useMyReferral,
+  useMySecurity,
+} from "@academorix/api/react";
 import {
   DATA_REGION_HELP_URL,
   dataRegion,
@@ -82,6 +87,9 @@ export default function Settings() {
   const aiConsentRow =
     !!selfAthleteId && !!aiAvailability && aiAvailability.reason !== "minor_athlete";
   const personaGroups = groups("persona");
+  // First-use family consent (owner decision 27 Nov 2026): shown to a parent or guardian here
+  // (the server's `not_needed` hides it), with the version given and a way to withdraw.
+  const familyConsent = useFamilyConsentStatus().data;
   // Turning a lock on proves the person can pass it first, so nobody locks themselves out.
   const toggleBiometric = async (key: "unlock" | "payments", on: boolean) => {
     if (on) {
@@ -287,6 +295,18 @@ export default function Settings() {
             description={t("mobile.settings.privacyChoicesDescription")}
             href="/consent"
           />
+          {familyConsent && familyConsent.state !== "not_needed" ? (
+            <NavRow
+              testID="settings.familyConsent"
+              label={t("familyConsent.settings.row")}
+              description={
+                familyConsent.given && familyConsent.state === "given"
+                  ? t("familyConsent.settings.rowGiven", { version: familyConsent.given.version })
+                  : t("familyConsent.settings.rowNeeded")
+              }
+              href="/family-consent"
+            />
+          ) : null}
           {aiConsentRow && selfAthleteId ? (
             <NavRow
               testID="settings.aiConsent"

@@ -6,6 +6,7 @@
 
 import { defineQuery } from "../../../../../../lib/kit/declaration";
 
+/** Settings → Integrations → Footbar: connection counts, the weekly meter, webhook health. */
 export const footbarIntegration = defineQuery({
   key: "footbar_integration.get",
   doc: "Settings → Integrations → Footbar: connection counts, the weekly meter, webhook health.",

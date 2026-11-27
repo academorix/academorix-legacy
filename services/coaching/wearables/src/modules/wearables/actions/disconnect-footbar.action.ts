@@ -6,6 +6,7 @@
 
 import { defineAction } from "../../../../../../lib/kit/declaration";
 
+/** Purge the tokens, stop the sync, apply the retention choice. */
 export const disconnectFootbar = defineAction({
   key: "disconnect_footbar.run",
   doc: "Purge the tokens, stop the sync, apply the retention choice.",

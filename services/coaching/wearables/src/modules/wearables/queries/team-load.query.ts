@@ -6,6 +6,7 @@
 
 import { defineQuery } from "../../../../../../lib/kit/declaration";
 
+/** Weekly load per rostered athlete of a team (the coach's load report). */
 export const teamLoad = defineQuery({
   key: "team_load.list",
   doc: "Weekly load per rostered athlete of a team (the coach's load report).",

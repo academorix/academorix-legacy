@@ -118,6 +118,8 @@ export const ResourceRow = defineEntity({
     sportKeys: textArray(),
     sortOrder: p.integer(),
     location: p.json<{ lat: number; lng: number } | null>().nullable(),
+    /** ACA-706: a venue's fil_… of its `venue_picture` upload (never bytes or a URL). */
+    pictureFileId: p.text().nullable(),
     archivedAt: ts().nullable(),
     version: p.integer(),
     createdAt: ts(),

@@ -28,6 +28,7 @@ import { blockedAudit, requireStaffCleared } from "../../lib/staff-clearance";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { signEventPicture } from "./event-picture";
+import { signSessionVenuePicture } from "./venue-picture";
 import {
   BusyRow,
   EventRow,
@@ -1049,6 +1050,7 @@ export const event = api(
           coachStaffIds: [...e.coachStaffIds],
           version: e.version,
           picture: await signEventPicture(e),
+          venuePicture: await signSessionVenuePicture(em, e),
         };
       });
     }),

@@ -12,6 +12,7 @@ import { authAs } from "../../../lib/synthetic-auth";
 import { auditValuesPurgeRequested } from "../../../platform/audit/events";
 import { recordSystemAudit } from "../audit-publish";
 import { idempotencyStore } from "../cache";
+import { platformInteger } from "../platform-settings";
 import { rememberRoot, tenantRoot, type Actor, type ScopeRef } from "../core";
 import { LeadRow, TrialBookingRow, TrialSessionRow } from "../entities";
 import { getOrm } from "../orm";
@@ -89,6 +90,9 @@ export interface WebsiteLeadResult {
 const WEBSITE: Actor = { userId: null, name: "Website" };
 const AUTO_CUTOFF_MS = 12 * 3_600_000;
 const RETENTION_MONTHS = 12;
+/** The platform setting `people.leads.retentionMonths` (Ops; default 12, never more than 12). */
+const retentionMonths = () =>
+  platformInteger("people.leads.retentionMonths", RETENTION_MONTHS, { min: 1, max: 12 });
 
 /** "Fatima Al Zaabi" → first and last name as the lead keeps them (pure; exported for tests). */
 export function splitName(name: string): { firstName: string; lastName: string } {
@@ -394,13 +398,14 @@ export const createWebsiteLead = api(
  * tenant-owned table, so this one statement runs under the bypass the leads table's policy admits).
  */
 async function tenantsWithOldWebsiteLeads(): Promise<string[]> {
+  const months = await retentionMonths();
   const rows = await withGlobal(await getOrm(), async (em) => {
     await em.execute("select set_config('app.bypass_rls', 'on', true)");
     return em.execute<{ tenant_id: string }[]>(
       `SELECT DISTINCT tenant_id::text AS tenant_id FROM leads
         WHERE source = 'website' AND registration_id IS NULL AND stage <> 'won'
           AND stage_changed_at < now() - make_interval(months => ?)`,
-      [RETENTION_MONTHS],
+      [months],
     );
   });
   return rows.map((r) => toPublicId("tenant", r.tenant_id));
@@ -415,6 +420,7 @@ async function tenantsWithOldWebsiteLeads(): Promise<string[]> {
 export async function purgeWebsiteLeadsOf(tenantId: string): Promise<number> {
   const orm = await getOrm();
   const root = await tenantRoot(tenantId);
+  const months = await retentionMonths();
   const gone = await withTenant(orm, { tenantID: tenantId }, async (em) => {
     // The activity log is append-only; only the erasure path and this retention may delete from it,
     // inside the academy's own transaction (the trigger checks the transaction's tenant too).
@@ -425,7 +431,7 @@ export async function purgeWebsiteLeadsOf(tenantId: string): Promise<number> {
          AND registration_id IS NULL AND stage <> 'won'
          AND stage_changed_at < now() - make_interval(months => ?)
        FOR UPDATE`,
-      [tenant, RETENTION_MONTHS],
+      [tenant, months],
     );
     // FOR UPDATE: a lead staff or a registration touches meanwhile waits for this transaction, and the
     // rows chosen here are the rows deleted below (follow-up 39).
@@ -457,7 +463,7 @@ export async function purgeWebsiteLeadsOf(tenantId: string): Promise<number> {
         target: { type: "tenant", id: tenantId, label: null },
         changes: [
           { field: "leads", after: removed.length, class: "internal" },
-          { field: "retentionMonths", after: RETENTION_MONTHS, class: "internal" },
+          { field: "retentionMonths", after: months, class: "internal" },
         ],
         dedupeKey: `website-lead-purge:${tenantId}:${new Date().toISOString().slice(0, 10)}`,
       });

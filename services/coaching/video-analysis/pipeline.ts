@@ -48,6 +48,7 @@ import {
 } from "./allowance";
 import { deadlineFor, isRemoteRunner, REMOTE_RUNNERS, workerSpecOf } from "./batch-plan";
 import type { VideoJobRunner, VideoJobSpec } from "./runner";
+import { isSampleResult, resultRun } from "./sample-result";
 import type {
   VideoIdentitiesWire,
   VideoIdentityWire,
@@ -112,9 +113,19 @@ export async function latestJob(em: Em, matchId: string): Promise<VideoJob | nul
   return em.findOne(VideoJobRow, { matchId: matchId as never }, { orderBy: { createdAt: "desc" } });
 }
 
+/**
+ * Whether the match's result was made by the demo engine (`sample-result.ts`): the runner of the
+ * run whose output the match shows. Every read of a match's analysis output carries it.
+ */
+export async function matchSample(em: Em, matchId: string): Promise<boolean> {
+  const runs = await em.find(VideoJobRow, { matchId: matchId as never });
+  return isSampleResult(resultRun(runs)?.runner);
+}
+
 export async function matchWire(em: Em, m: VideoMatch): Promise<VideoMatchWire> {
   const job = await latestJob(em, m.id);
   const tries = await em.count(VideoJobRow, { matchId: m.id as never });
+  const sample = await matchSample(em, m.id);
   const ids = await em.find(VideoTrackIdentityRow, { matchId: m.id as never });
   const ours = ids.filter((t) => isOurs(m, t));
   // Only for jobs from before the Video Analytics allowance, which still carry credits.
@@ -146,6 +157,7 @@ export async function matchWire(em: Em, m: VideoMatch): Promise<VideoMatchWire> 
       toConfirm: ours.filter((t) => !t.athleteId && t.suggestedAthleteId).length,
     },
     confidenceThreshold: VIDEO_FAMILY_CONFIDENCE,
+    sample,
   };
 }
 
@@ -211,6 +223,7 @@ export async function identitiesWire(
     roster,
     notConsented: roster.filter((r) => !r.consented).length,
     playerStats: statsOn,
+    sample: await matchSample(em, m.id),
   };
 }
 

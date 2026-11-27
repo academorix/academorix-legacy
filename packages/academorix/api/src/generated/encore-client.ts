@@ -19419,6 +19419,11 @@ export namespace video_analysis {
         decidedAt: string | null
         retentionUntil: string | null
         clips: HighlightClipWire[]
+        /**
+         * Made by the demo engine, not from the video (`sample-result.ts`): the clip runner was the fake
+         * or the match analysis it was cut from was a sample. The apps show "Sample result".
+         */
+        sample: boolean
     }
 
     export interface HighlightReviewWire {
@@ -19465,6 +19470,12 @@ export namespace video_analysis {
          * The recorder (or their family) or the coach may delete it.
          */
         canDelete: boolean
+
+        /**
+         * Scored by the demo engine, not from the clip (`sample-result.ts`): the apps show "Sample
+         * result". Server-set from the runner that scored it; a client never works it out.
+         */
+        sample: boolean
     }
 
     export interface SkillBoardRowWire {
@@ -19498,6 +19509,11 @@ export namespace video_analysis {
         showNames: boolean
 
         leaderboard: SkillBoardRowWire[]
+        /**
+         * The leaderboard ranks at least one score the demo engine made ("Sample result").
+         */
+        sample: boolean
+
         /**
          * Coaches: every attempt; families: their own athletes' attempts.
          */
@@ -19637,6 +19653,11 @@ export namespace video_analysis {
          * When these clips and stats are deleted (the trial's retention).
          */
         purgeAt: string
+
+        /**
+         * Cut by the demo engine or from a sample session ("Sample result"; `sample-result.ts`).
+         */
+        sample: boolean
     }
 
     export interface TrialClipPlayWire {
@@ -19693,6 +19714,10 @@ export namespace video_analysis {
         credits: number
         errorCode: string | null
         createdAt: string
+        /**
+         * The session's tracks and stats were made by the demo engine ("Sample result").
+         */
+        sample: boolean
     }
 
     export interface TrialVideoSettingsWire {
@@ -19772,6 +19797,11 @@ export namespace video_analysis {
         assessment: TrialAssessmentWire | null
         stats: TrialVideoStatWire[]
         clips: TrialClipWire[]
+        /**
+         * This trialist's stats or clips were made by the demo engine, not from the video
+         * (`sample-result.ts`): the apps show "Sample result". Server-set; a client never works it out.
+         */
+        sample: boolean
     }
 
     export interface VideoActivityJobWire {
@@ -19922,6 +19952,11 @@ export namespace video_analysis {
          * Whether the match is in review (the only state that accepts edits).
          */
         editable: boolean
+
+        /**
+         * Made by the demo engine, not from the video ("Sample result"; see `VideoMatchWire.sample`).
+         */
+        sample: boolean
     }
 
     export interface VideoHeatmapWire {
@@ -19948,6 +19983,11 @@ export namespace video_analysis {
          * `video.analysis.playerStats` is on: minutes, involvements and heat maps are part of the answer.
          */
         playerStats: boolean
+
+        /**
+         * Made by the demo engine, not from the video ("Sample result"; see `VideoMatchWire.sample`).
+         */
+        sample: boolean
     }
 
     export interface VideoIdentityWire {
@@ -20053,6 +20093,12 @@ export namespace video_analysis {
          * The family confidence threshold (numbers below it never reach families).
          */
         confidenceThreshold: number
+
+        /**
+         * Made by the demo engine, not from the video (`sample-result.ts`): the apps show "Sample result".
+         * Server-set from the runner that produced it; a client never works it out.
+         */
+        sample: boolean
     }
 
     export interface VideoMetricWire {
@@ -20124,6 +20170,11 @@ export namespace video_analysis {
             tMs: number
             kind: string
         }[]
+
+        /**
+         * Made by the demo engine, not from the video ("Sample result"; see `VideoMatchWire.sample`).
+         */
+        sample: boolean
     }
 
     export interface VideoOperatorRunsWire {
@@ -20266,6 +20317,10 @@ export namespace video_analysis {
             sportKey: string
             approvedAt: string
             athletes: VideoSummaryAthleteWire[]
+            /**
+             * Made by the demo engine, not from the video ("Sample result"; see `VideoMatchWire.sample`).
+             */
+            sample: boolean
         }[]
     }
 
@@ -20406,7 +20461,9 @@ export namespace video_analysis {
 
         /**
          * "Review and share": confident numbers of linked, still-consented athletes go to development
-         * (metric readings + coach-approved card suggestions); families see them from here on.
+         * (metric readings + coach-approved card suggestions); families see them from here on. A sample
+         * result (the demo engine's, `sample-result.ts`) is shared labelled but never goes to development:
+         * no reading, no PlayerCard suggestion (the console says so on share).
          */
         public async approveMatch(id: string, params: {
     idempotencyKey: string
@@ -26405,7 +26462,8 @@ export namespace assistant {
      */
     export interface AssistantBlockWire {
         /**
-         * kpi | trend | record_list | timeline | action | source | guide | message_draft
+         * kpi | trend | record_list | timeline | action | source | guide | message_draft | sample
+         * (server-built, never the model's: the answer used the demo engine's output, "Sample result").
          */
         kind: string
 
@@ -26574,6 +26632,12 @@ export namespace assistant {
          * family.billing: next steps from the records (spec 058 E.42); the app confirms each.
          */
         actions: AssistantActionWire[]
+
+        /**
+         * video.match-summary: made from the demo engine's numbers (video-analysis' `sample` mark), not
+         * from the video; the apps show the "Sample result" notice with the draft. False otherwise.
+         */
+        sample: boolean
 
         /**
          * ADR 0038 §11, only while `ai.credits.tokenPriced` is on (null / false otherwise): this

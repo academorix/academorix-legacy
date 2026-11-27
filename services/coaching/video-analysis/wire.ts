@@ -50,6 +50,11 @@ export interface VideoMatchWire {
   };
   /** The family confidence threshold (numbers below it never reach families). */
   confidenceThreshold: number;
+  /**
+   * Made by the demo engine, not from the video (`sample-result.ts`): the apps show "Sample result".
+   * Server-set from the runner that produced it; a client never works it out.
+   */
+  sample: boolean;
 }
 
 export interface VideoMetricWire {
@@ -105,6 +110,8 @@ export interface VideoIdentitiesWire {
   notConsented: number;
   /** `video.analysis.playerStats` is on: minutes, involvements and heat maps are part of the answer. */
   playerStats: boolean;
+  /** Made by the demo engine, not from the video ("Sample result"; see `VideoMatchWire.sample`). */
+  sample: boolean;
 }
 
 export interface VideoCalibrationPointWire {
@@ -156,6 +163,8 @@ export interface VideoSummaryWire {
     sportKey: string;
     approvedAt: string;
     athletes: VideoSummaryAthleteWire[];
+    /** Made by the demo engine, not from the video ("Sample result"; see `VideoMatchWire.sample`). */
+    sample: boolean;
   }[];
 }
 
@@ -188,6 +197,8 @@ export interface VideoMomentWire {
   leftOut: number;
   /** Shots in the match, as quick picks for a moment. */
   keyMoments: { tMs: number; kind: string }[];
+  /** Made by the demo engine, not from the video ("Sample result"; see `VideoMatchWire.sample`). */
+  sample: boolean;
 }
 
 export interface VideoMomentBoardWire {
@@ -230,6 +241,8 @@ export interface VideoMatchEventsWire {
     metrics: { trackId: string; metric: string; value: number; confidence: number }[];
     /** Events beyond the cap (the read returns the first `events.length`). */
     eventsLeftOut: number;
+    /** Made by the demo engine, not from the video ("Sample result"; see `VideoMatchWire.sample`). */
+    sample: boolean;
   } | null;
 }
 
@@ -262,4 +275,6 @@ export interface VideoEventsWire {
   removed: (VideoEventWire & { removedAt: string | null })[];
   /** Whether the match is in review (the only state that accepts edits). */
   editable: boolean;
+  /** Made by the demo engine, not from the video ("Sample result"; see `VideoMatchWire.sample`). */
+  sample: boolean;
 }

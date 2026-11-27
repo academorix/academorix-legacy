@@ -27,7 +27,9 @@ import { Mark } from "@/components/platform/mark";
  *   the match (it plays only in this tab, nothing is uploaded from here) or steps to a time or a
  *   shot, sees who was where, and opens it as a new Coach Studio board for the team. No model is
  *   involved. The server decides who may (the fixture's coach) and which names a token carries
- *   (confirmed, consented players of ours); this screen only shows its answer.
+ *   (confirmed, consented players of ours); this screen only shows its answer. A sample result
+ *   (the server's `sample` mark; the page shows the "Sample result" notice) previews but never
+ *   opens: the button is off and one line says why (the server refuses it too).
  * - "Ask about this match" (`ai.video.ask`): an AI action that opens the assistant on this match
  *   (the page registers the fixture as its record) with a question to edit. Shown only when the
  *   server's availability answer says so (`videoAsk`: the flag, the platform AI gate and the
@@ -166,9 +168,14 @@ function Moment({ matchId, durationS }: { matchId: Id<"videoMatch">; durationS: 
         ) : q.isFetching ? (
           <RowsSkeleton rows={2} />
         ) : null}
+        {q.data?.sample ? (
+          <p className="type-small text-muted" data-testid="video.moment.sampleRefused">
+            {t("console.video.moment.sampleRefused")}
+          </p>
+        ) : null}
         <div className="flex justify-end">
           <Button
-            isDisabled={!q.data || !q.data.surfaceId}
+            isDisabled={!q.data || !q.data.surfaceId || q.data.sample}
             isPending={open.isPending}
             variant="secondary"
             onPress={() => void submit()}

@@ -27,7 +27,8 @@ import { recordAudit, recordSystemAudit } from "./audit-publish";
 import { clipRunnerFor } from "./highlight-runner";
 import { getOrm } from "./orm";
 import { RAW_RETENTION_MS } from "./pipeline";
-import { runnerFor } from "./runner";
+import { runnerFor, type VideoJobSpec } from "./runner";
+import { isSampleResult } from "./sample-result";
 import {
   TrialAssessmentRow,
   TrialClipRow,
@@ -183,6 +184,16 @@ export async function saveTrialSettings(
 
 // --- views ---------------------------------------------------------------------------------------
 
+/**
+ * The detector a trial session asks for. Always the worker's scripted output today (G-9: a real
+ * runner gets no staged video), so every analysed trial session is a sample result.
+ */
+const TRIAL_DETECTOR: VideoJobSpec["detector"] = "fake";
+
+/** The session's tracks and stats were made by the demo engine (`sample-result.ts`). */
+const sessionSample = (s: TrialVideoSession | null) =>
+  !!s && isSampleResult(s.runner, TRIAL_DETECTOR);
+
 const sessionWire = (s: TrialVideoSession): TrialVideoSessionWire => ({
   id: s.id,
   slotId: s.slotId,
@@ -196,6 +207,7 @@ const sessionWire = (s: TrialVideoSession): TrialVideoSessionWire => ({
   credits: s.credits,
   errorCode: s.errorCode ?? null,
   createdAt: s.createdAt.toISOString(),
+  sample: sessionSample(s),
 });
 
 interface SessionRows {
@@ -224,7 +236,11 @@ async function sessionRows(em: Em, sessionId: string): Promise<SessionRows> {
 }
 
 /** One trialist's view: nothing beyond the name and outcome without a valid consent. */
-function trialistWire(c: Candidate, rows: SessionRows | null): TrialistVideoWire {
+function trialistWire(
+  c: Candidate,
+  rows: SessionRows | null,
+  s: TrialVideoSession | null,
+): TrialistVideoWire {
   const base: TrialistVideoWire = {
     candidateId: c.id,
     firstName: c.firstName,
@@ -237,13 +253,17 @@ function trialistWire(c: Candidate, rows: SessionRows | null): TrialistVideoWire
     assessment: null,
     stats: [],
     clips: [],
+    sample: false,
   };
   if (!c.consentValid || !rows) return base;
   const track = rows.tracks.find((t) => t.candidateId === c.id);
   if (!track) return base;
   const assessment = rows.assessments.find((x) => x.candidateId === c.id) ?? null;
+  // Clips cut from a sample session are samples whatever cut them.
+  const assessmentSample = !!assessment && (sessionSample(s) || isSampleResult(assessment.runner));
   return {
     ...base,
+    sample: sessionSample(s) || assessmentSample,
     trackId: track.trackId,
     bibNumber: track.bibNumber ?? null,
     stats: trialVideoStats(rows.metrics.filter((m) => m.trackId === track.trackId)),
@@ -254,6 +274,7 @@ function trialistWire(c: Candidate, rows: SessionRows | null): TrialistVideoWire
           clipCount: assessment.clipCount,
           blurredTracks: assessment.blurredTracks,
           purgeAt: assessment.purgeAt.toISOString(),
+          sample: assessmentSample,
         }
       : null,
     clips:
@@ -304,7 +325,7 @@ export async function slotView(a: Caller, slotId: string): Promise<TrialVideoSlo
           t.candidateId && consented.has(t.candidateId) ? (t.candidateId as string) : null,
       }))
       .sort((x, y) => Number(x.trackId.slice(1)) - Number(y.trackId.slice(1))),
-    trialists: live.map((c) => trialistWire(c, rows)),
+    trialists: live.map((c) => trialistWire(c, rows, s)),
     withoutConsent: live.filter((c) => !c.consentValid).length,
     retentionDays: await retentionDaysOf(a.tenantID),
   };
@@ -323,7 +344,7 @@ export async function trialistView(
   if (!c) throw APIError.notFound(NOT_FOUND);
   const s = await sessionOfSlot(a.tenantID, ctx.slotId);
   const rows = s ? await inTenant(a.tenantID, (em) => sessionRows(em, s.id)) : null;
-  return { slotId: ctx.slotId, sessionId: s?.id ?? null, trialist: trialistWire(c, rows) };
+  return { slotId: ctx.slotId, sessionId: s?.id ?? null, trialist: trialistWire(c, rows, s) };
 }
 
 // --- the session: create, upload, analyse ----------------------------------------------------------
@@ -461,7 +482,7 @@ export async function trialUploaded(a: Caller, sessionId: string): Promise<Trial
         durationS: s.durationS ?? null,
         analysisFps: 5,
         pitch: { lengthM: 60, widthM: 40 },
-        detector: "fake",
+        detector: TRIAL_DETECTOR,
       },
       {
         done: (result) => ingestTrialResult(a, s.id, result),

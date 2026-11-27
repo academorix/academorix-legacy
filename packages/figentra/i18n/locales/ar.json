@@ -30407,5 +30407,15 @@
   "console.home.today.brief.preparing": "يجري إعداد موجزك الصباحي.",
   "console.home.today.area.reports": "التقارير",
   "console.home.today.kind.family_weekly": "الملخص الأسبوعي",
-  "console.studio.moreActions": "إجراءات أخرى للوحة المعلومات"
+  "console.studio.moreActions": "إجراءات أخرى للوحة المعلومات",
+  "console.video.sampleResult.body": "أنتجها محرّك العرض التجريبي، وليست من الفيديو الخاص بك.",
+  "console.video.sampleResult.title": "نتيجة تجريبية",
+  "mobile.video.sampleResult.body": "أنتجها محرّك العرض التجريبي، وليست من الفيديو الخاص بك.",
+  "mobile.video.sampleResult.title": "نتيجة تجريبية",
+  "console.video.sharedSample": "تمت المشاركة مع العائلات مع وسمها كنتيجة تجريبية. لا تُضاف النتائج التجريبية إلى تقدّم اللاعبين.",
+  "console.video.sampleNotOnProgress": "ترى العائلات هذه النتيجة التجريبية موسومة. لا تُضاف إلى تقدّم اللاعبين أو بطاقاتهم.",
+  "console.video.moment.sampleRefused": "لا يمكن فتح نتيجة تجريبية في استوديو المدرب: ستعرض اللوحة مواقع تجريبية كأنها لحظة حقيقية.",
+  "mobile.video.moment.sampleRefused": "لا يمكن فتح نتيجة تجريبية في استوديو المدرب: ستعرض اللوحة مواقع تجريبية كأنها لحظة حقيقية.",
+  "console.skills.acceptedSample": "تم احتساب النتيجة في لوحة الترتيب. لا تُضاف النتائج التجريبية إلى التقدّم.",
+  "mobile.skills.acceptedSample": "تم احتساب النتيجة في لوحة الترتيب. لا تُضاف النتائج التجريبية إلى التقدّم."
 }

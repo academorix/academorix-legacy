@@ -13,6 +13,7 @@ import {
 } from "@academorix/domain";
 
 import type { Handles, HandleRecord } from "./agent/handles";
+import { isSampleToolResult } from "./agent/sample-facts";
 import { specialTerms } from "./checks";
 
 /*
@@ -22,7 +23,8 @@ import { specialTerms } from "./checks";
  * on the server), never taken from the model, and every record handle is resolved to a record the
  * caller's tools returned. A block whose reference does not resolve, or resolves to the wrong
  * type, is dropped (and counted). The server adds a `source` block naming the tools the answer
- * used. Pure.
+ * used, and a `sample` block first when a tool it used returned the demo engine's output (marked
+ * `sample` by video-analysis; the apps show the "Sample result" notice). Pure.
  */
 
 /** One record in a block: the apps build the link from `{ kind, id }` through their own routes. */
@@ -81,7 +83,10 @@ export interface MessageDraftWire {
 
 /** A resolved answer block (flat, for Encore's static types). */
 export interface AssistantBlockWire {
-  /** kpi | trend | record_list | timeline | action | source | guide | message_draft */
+  /**
+   * kpi | trend | record_list | timeline | action | source | guide | message_draft | sample
+   * (server-built, never the model's: the answer used the demo engine's output, "Sample result").
+   */
   kind: string;
   label?: string;
   title?: string;
@@ -354,7 +359,8 @@ function resolveOne(
 
 /**
  * Resolve the model's blocks against this question's tool results and handles; add the source
- * block (the tools used, by name: the apps show each tool's localised name).
+ * block (the tools used, by name: the apps show each tool's localised name), and put a `sample`
+ * block first when any tool result is marked a sample, whatever blocks the model asked for.
  */
 export function resolveBlocks(
   input: readonly BlockInput[] | null,
@@ -364,6 +370,7 @@ export function resolveBlocks(
   opts: ResolveOptions = {},
 ): ResolvedBlocks {
   const blocks: AssistantBlockWire[] = [];
+  if (Object.values(raws).some(isSampleToolResult)) blocks.push({ kind: "sample" });
   let dropped = 0;
   for (const b of input ?? []) {
     const r = resolveOne(b, raws, handles, opts);

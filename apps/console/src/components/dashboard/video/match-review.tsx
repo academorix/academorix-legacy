@@ -49,6 +49,7 @@ import { EventsTimelinePanel } from "./events-timeline";
 import { AnalysingPanel, FailedRetryPanel } from "./failed-retry";
 import { AskAboutMatch, StudioMomentPanel } from "./moment";
 import { PlayerStatsPanel } from "./player-stats";
+import { SampleResultNotice } from "./sample-result-notice";
 
 /*
  * /competition/video/:fixtureId — the coach's match video review (phase 5a, ADR 0041; artboard
@@ -143,6 +144,9 @@ export function MatchReview({ fixtureId }: { fixtureId: Id<"fixture"> }) {
           )
         }
       />
+      {/* A page notice: every result on this page (identities, stats, plan against actual, the
+          events timeline, moments) comes from the same run, which the server marked. */}
+      {m ? <SampleResultNotice sample={m.sample} /> : null}
       {!m ? (
         <Panel title={t("console.video.howTitle")}>
           <p className="type-small text-muted">{t("console.video.howBody")}</p>
@@ -377,8 +381,9 @@ function ReviewPanels({ match: m }: { match: VideoMatchView }) {
   const toConfirm = ours.filter((x) => !x.confirmed && x.shirtNumber !== null);
   const share = async () => {
     try {
-      await approve.mutateAsync({ id: m.id });
-      notify.success(t("console.video.shared"));
+      const done = await approve.mutateAsync({ id: m.id });
+      // A sample (the server's mark) is shared labelled and never added to progress: say so.
+      notify.success(done.sample ? t("console.video.sharedSample") : t("console.video.shared"));
     } catch (e) {
       notify.danger(isApiError(e) ? e.message : t("console.video.shareFailed"));
     }
@@ -425,6 +430,11 @@ function ReviewPanels({ match: m }: { match: VideoMatchView }) {
         title={t("console.video.shareTitle")}
       >
         <p className="type-small text-muted">{t("console.video.shareBody")}</p>
+        {m.sample ? (
+          <p className="type-small mt-2 text-muted" data-testid="video.sampleNotOnProgress">
+            {t("console.video.sampleNotOnProgress")}
+          </p>
+        ) : null}
       </Panel>
     </>
   );

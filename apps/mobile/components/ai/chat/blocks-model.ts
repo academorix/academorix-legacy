@@ -53,7 +53,17 @@ export function studioProposalRoute(
   return { pathname: "/studio/board/[id]", params: { id: record.id } };
 }
 
-/** Consecutive figures share one group; everything else keeps its order; sources go apart. */
+/**
+ * The server's mark that the answer used the demo engine's video output (a `sample` block): the
+ * sheet shows the "Sample result" notice first (docs/standards/ui.md "Sample results").
+ */
+export const hasSampleBlock = (blocks: readonly AssistantBlock[]): boolean =>
+  blocks.some((b) => b.kind === "sample");
+
+/**
+ * Consecutive figures share one group; everything else keeps its order; sources go apart; the
+ * sample mark is no group (`hasSampleBlock`).
+ */
 export function groupBlocks(blocks: readonly AssistantBlock[]): {
   groups: AssistantBlock[][];
   sources: string[];
@@ -62,7 +72,7 @@ export function groupBlocks(blocks: readonly AssistantBlock[]): {
 } {
   const groups: AssistantBlock[][] = [];
   for (const b of blocks) {
-    if (b.kind === "source") continue;
+    if (b.kind === "source" || b.kind === "sample") continue;
     const last = groups.at(-1);
     if (b.kind === "kpi" && last?.[0]?.kind === "kpi") last.push(b);
     else groups.push([b]);

@@ -62,6 +62,11 @@ export interface SkillAttemptWire {
   retentionUntil: string | null;
   /** The recorder (or their family) or the coach may delete it. */
   canDelete: boolean;
+  /**
+   * Scored by the demo engine, not from the clip (`sample-result.ts`): the apps show "Sample
+   * result". Server-set from the runner that scored it; a client never works it out.
+   */
+  sample: boolean;
 }
 
 export interface SkillBoardRowWire {
@@ -82,6 +87,8 @@ export interface SkillChallengeDetailWire {
   /** The academy shows names to families (only consented children are named). */
   showNames: boolean;
   leaderboard: SkillBoardRowWire[];
+  /** The leaderboard ranks at least one score the demo engine made ("Sample result"). */
+  sample: boolean;
   /** Coaches: every attempt; families: their own athletes' attempts. */
   attempts: SkillAttemptWire[];
   /** The caller's own athletes who may record (video analysis consent); others are listed apart. */

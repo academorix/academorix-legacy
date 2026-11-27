@@ -5,6 +5,7 @@ import type { AuthData } from "../../../../lib/auth-data";
 import { aiAllowedAthletes } from "../../ai-consent";
 import type { BuiltContext } from "../../context";
 import type { ReadTool } from "../types";
+import { videoStatsFacts } from "../video-stats-facts";
 import { coded } from "../../../../lib/errors";
 
 /*
@@ -14,7 +15,9 @@ import { coded } from "../../../../lib/errors";
  * athlete themself; nothing before the coach approved, nothing below the confidence threshold,
  * no athlete without video analysis consent). On top of that the child's AI consent (C9): an
  * athlete without it is counted, never named or measured in the prompt. Numbers in a summary come
- * from here, never from model text. No frame, clip or image ever reaches the model.
+ * from here, never from model text. No frame, clip or image ever reaches the model. The demo
+ * engine's numbers carry video-analysis' `sample` mark through to the model (told to say so) and
+ * to the answer's "Sample result" label (`../sample-facts.ts`).
  */
 
 type Caller = AuthData & { tenantID: string; userID: string };
@@ -32,30 +35,8 @@ export async function videoMatchFacts(a: AuthData, fixtureId: string): Promise<B
   const s = await video_analysis.videoMatchStats({ fixtureId }, { authData: a });
   const ids = s.matches.flatMap((m) => m.athletes.map((x) => x.athleteId));
   const allowed = await aiAllowedAthletes(ids, a);
-  let withoutAiConsent = 0;
-  let records = 0;
-  const matches = s.matches.map((m) => ({
-    sportKey: m.sportKey,
-    approvedAt: m.approvedAt,
-    players: m.athletes.flatMap((x) => {
-      if (!allowed.has(x.athleteId)) {
-        withoutAiConsent++;
-        return [];
-      }
-      records++;
-      return [
-        {
-          firstName: x.firstName,
-          metrics: x.metrics.map((v) => ({
-            metric: v.metric,
-            value: v.value,
-            confidence: v.confidence,
-          })),
-        },
-      ];
-    }),
-  }));
-  return { facts: { matches, playersWithoutAiConsent: withoutAiConsent }, records };
+  const { facts, records, sample } = videoStatsFacts(s, allowed);
+  return { facts, records, sample };
 }
 
 /** The capability's context builder: refused while `ai.video.summaries` is off. */
@@ -71,7 +52,7 @@ export function videoTools(a: Caller): ReadTool[] {
       kind: "read",
       name: "video_match_stats",
       description:
-        "Approved, measured numbers from a match's video analysis for the fixture on screen (the coach's team; a guardian's own child; an adult athlete's own): per player first name, metric (unit in its name), value and confidence. Quote numbers exactly as given; never estimate one. Players without AI consent are only counted.",
+        "Approved, measured numbers from a match's video analysis for the fixture on screen (the coach's team; a guardian's own child; an adult athlete's own): per player first name, metric (unit in its name), value and confidence. Quote numbers exactly as given; never estimate one. Players without AI consent are only counted. When the result has `sample: true`, the numbers were made by the demo engine, not measured from the video: say so before giving any of them.",
       audiences: ["staff", "family"],
       input: z.object({ fixtureId: z.string().regex(/^fxt_[A-Za-z0-9_-]{4,40}$/) }).strict(),
       run: async (i) => {

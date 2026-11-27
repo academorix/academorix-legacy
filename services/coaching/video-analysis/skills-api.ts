@@ -295,6 +295,7 @@ export const skillChallenge = api(
           coach: team.coach,
           showNames: board.showNames,
           leaderboard: board.rows,
+          sample: board.sample,
           attempts: rows.map((x) => attemptView(team, x, a)),
           recorders: team.own.map((athleteId) => ({
             athleteId,

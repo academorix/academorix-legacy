@@ -4,9 +4,9 @@
  "totals": {
   "services": 47,
   "sourceFiles": 1922,
-  "sourceLines": 401576,
-  "testFiles": 1086,
-  "testLines": 239350,
+  "sourceLines": 401690,
+  "testFiles": 1087,
+  "testLines": 239538,
   "endpoints": 2321
  },
  "casts": {
@@ -201,7 +201,7 @@
  "ceremony": {
   "apiError": 381,
   "can": 411,
-  "coded": 3909,
+  "coded": 3910,
   "defineEndpoint": 0,
   "fromPublicId": 1597,
   "guard": 1963,
@@ -1437,8 +1437,8 @@
    }
   },
   "support": {
-   "sourceLines": 10859,
-   "testLines": 5012,
+   "sourceLines": 10915,
+   "testLines": 5050,
    "casts": {
     "asAny": 0,
     "asNever": 111,
@@ -1466,8 +1466,8 @@
    }
   },
   "tenancy": {
-   "sourceLines": 47490,
-   "testLines": 23474,
+   "sourceLines": 47527,
+   "testLines": 23597,
    "casts": {
     "asAny": 0,
     "asNever": 154,
@@ -1582,8 +1582,8 @@
    }
   },
   "wearables": {
-   "sourceLines": 4015,
-   "testLines": 1433,
+   "sourceLines": 4036,
+   "testLines": 1460,
    "casts": {
     "asAny": 0,
     "asNever": 82,
@@ -1592,7 +1592,7 @@
    "ceremony": {
     "apiError": 0,
     "can": 2,
-    "coded": 20,
+    "coded": 21,
     "defineEndpoint": 0,
     "fromPublicId": 30,
     "guard": 12,
@@ -1607,7 +1607,7 @@
     "endpoints": 19,
     "median": 13,
     "p90": 93,
-    "max": 115
+    "max": 124
    }
   },
   "webhooks": {

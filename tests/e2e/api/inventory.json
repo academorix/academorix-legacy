@@ -334765,7 +334765,7 @@
     ],
     "name": "AnnouncementWire"
    },
-   "source": "services/platform/support/operator-console.ts:929"
+   "source": "services/platform/support/operator-console.ts:970"
   },
   {
    "service": "support",
@@ -334860,7 +334860,7 @@
     ],
     "name": "AnnouncementWire"
    },
-   "source": "services/platform/support/operator-console.ts:944"
+   "source": "services/platform/support/operator-console.ts:985"
   },
   {
    "service": "support",
@@ -335269,7 +335269,7 @@
      "environment"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:790"
+   "source": "services/platform/support/operator-console.ts:831"
   },
   {
    "service": "support",
@@ -335378,7 +335378,7 @@
      "value"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:859"
+   "source": "services/platform/support/operator-console.ts:900"
   },
   {
    "service": "support",
@@ -335837,7 +335837,7 @@
     ],
     "name": "OperatorHealthWire"
    },
-   "source": "services/platform/support/operator-console.ts:998"
+   "source": "services/platform/support/operator-console.ts:1039"
   },
   {
    "service": "support",
@@ -336155,7 +336155,7 @@
      "leads"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:751"
+   "source": "services/platform/support/operator-console.ts:792"
   },
   {
    "service": "support",
@@ -338412,7 +338412,7 @@
      "notified"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:650"
+   "source": "services/platform/support/operator-console.ts:691"
   },
   {
    "service": "support",
@@ -338665,7 +338665,7 @@
      "appliesTo"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:550"
+   "source": "services/platform/support/operator-console.ts:591"
   },
   {
    "service": "support",
@@ -338736,7 +338736,7 @@
      "currency"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:507"
+   "source": "services/platform/support/operator-console.ts:548"
   },
   {
    "service": "support",
@@ -339126,7 +339126,7 @@
      "value"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:867"
+   "source": "services/platform/support/operator-console.ts:908"
   },
   {
    "service": "support",
@@ -339252,7 +339252,7 @@
      "changed"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:440"
+   "source": "services/platform/support/operator-console.ts:481"
   },
   {
    "service": "support",
@@ -339314,7 +339314,7 @@
      "changed"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:374"
+   "source": "services/platform/support/operator-console.ts:415"
   },
   {
    "service": "support",
@@ -339398,7 +339398,7 @@
     ],
     "name": "OperatorLogEntryWire"
    },
-   "source": "services/platform/support/operator-console.ts:287"
+   "source": "services/platform/support/operator-console.ts:328"
   },
   {
    "service": "support",
@@ -339465,7 +339465,7 @@
      "sent"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:596"
+   "source": "services/platform/support/operator-console.ts:637"
   },
   {
    "service": "support",
@@ -339593,7 +339593,7 @@
     ],
     "name": "OperatorTenantPaymentsWire"
    },
-   "source": "services/platform/support/operator-console.ts:255"
+   "source": "services/platform/support/operator-console.ts:296"
   },
   {
    "service": "support",
@@ -339660,7 +339660,7 @@
      "plan"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:403"
+   "source": "services/platform/support/operator-console.ts:444"
   },
   {
    "service": "support",
@@ -339957,7 +339957,7 @@
      "trialEndsAt"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:340"
+   "source": "services/platform/support/operator-console.ts:381"
   },
   {
    "service": "support",
@@ -340553,6 +340553,33 @@
       ],
       "name": "OperatorFoundingOfferWire",
       "nullable": true
+     },
+     "dpa": {
+      "type": "object",
+      "properties": {
+       "version": {
+        "type": "string"
+       },
+       "preRecord": {
+        "type": "boolean"
+       },
+       "acceptedAt": {
+        "type": "string",
+        "nullable": true
+       },
+       "acceptedByName": {
+        "type": "string",
+        "nullable": true
+       }
+      },
+      "required": [
+       "version",
+       "preRecord",
+       "acceptedAt",
+       "acceptedByName"
+      ],
+      "name": "OperatorDpaAcceptanceWire",
+      "nullable": true
      }
     },
     "required": [
@@ -340565,11 +340592,12 @@
      "grants",
      "log",
      "liveMarkedBy",
-     "offer"
+     "offer",
+     "dpa"
     ],
     "name": "OperatorTenantDetailWire"
    },
-   "source": "services/platform/support/operator-console.ts:153"
+   "source": "services/platform/support/operator-console.ts:183"
   },
   {
    "service": "support",
@@ -341483,7 +341511,7 @@
      "overrides"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:894"
+   "source": "services/platform/support/operator-console.ts:935"
   },
   {
    "service": "support",
@@ -341603,7 +341631,7 @@
      "value"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:910"
+   "source": "services/platform/support/operator-console.ts:951"
   },
   {
    "service": "support",
@@ -351393,6 +351421,28 @@
         "createdAt": {
          "type": "string"
         },
+        "dpa": {
+         "type": "object",
+         "properties": {
+          "version": {
+           "type": "string"
+          },
+          "acceptedAt": {
+           "type": "string",
+           "nullable": true
+          },
+          "acceptedBy": {
+           "type": "string",
+           "nullable": true
+          }
+         },
+         "required": [
+          "version",
+          "acceptedAt",
+          "acceptedBy"
+         ],
+         "nullable": true
+        },
         "branches": {
          "type": "number",
          "nullable": true
@@ -351418,6 +351468,7 @@
         "country",
         "dataRegion",
         "createdAt",
+        "dpa",
         "branches",
         "athletes",
         "staffLogins"
@@ -351430,7 +351481,7 @@
      "tenants"
     ]
    },
-   "source": "services/platform/tenancy/operator-directory.ts:40"
+   "source": "services/platform/tenancy/operator-directory.ts:46"
   },
   {
    "service": "tenancy",
@@ -352043,6 +352094,27 @@
      "schema": {
       "type": "boolean"
      }
+    },
+    {
+     "name": "dpaAcceptance",
+     "wireName": "dpaAcceptance",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "object",
+      "properties": {
+       "version": {
+        "type": "string"
+       },
+       "acceptedBy": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "version",
+       "acceptedBy"
+      ]
+     }
     }
    ],
    "response": {
@@ -352069,7 +352141,7 @@
     ],
     "name": "ProvisionedTenant"
    },
-   "source": "services/platform/tenancy/internal.ts:365"
+   "source": "services/platform/tenancy/internal.ts:371"
   },
   {
    "service": "tenancy",
@@ -353284,7 +353356,7 @@
      "primary"
     ]
    },
-   "source": "services/platform/tenancy/internal.ts:449"
+   "source": "services/platform/tenancy/internal.ts:458"
   },
   {
    "service": "tenancy",
@@ -362321,7 +362393,7 @@
     ],
     "name": "CreatedAcademyWire"
    },
-   "source": "services/platform/tenancy/signup.ts:205"
+   "source": "services/platform/tenancy/signup.ts:207"
   },
   {
    "service": "tenancy",
@@ -362354,7 +362426,7 @@
     ],
     "name": "SignupDataRegionsWire"
    },
-   "source": "services/platform/tenancy/signup.ts:159"
+   "source": "services/platform/tenancy/signup.ts:161"
   },
   {
    "service": "tenancy",
@@ -362412,7 +362484,7 @@
     ],
     "name": "SlugAvailabilityWire"
    },
-   "source": "services/platform/tenancy/signup.ts:133"
+   "source": "services/platform/tenancy/signup.ts:135"
   },
   {
    "service": "tenancy",
@@ -390349,7 +390421,7 @@
    "idempotencyKey": false,
    "fields": [],
    "response": null,
-   "source": "services/coaching/wearables/connect.ts:478"
+   "source": "services/coaching/wearables/connect.ts:497"
   },
   {
    "service": "wearables",
@@ -391690,7 +391762,7 @@
      "outcome"
     ]
    },
-   "source": "services/coaching/wearables/connect.ts:518"
+   "source": "services/coaching/wearables/connect.ts:537"
   },
   {
    "service": "wearables",
@@ -391733,6 +391805,16 @@
      "schema": {
       "type": "boolean"
      }
+    },
+    {
+     "name": "shownTextVersion",
+     "wireName": "shownTextVersion",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "string",
+      "nullable": true
+     }
     }
    ],
    "response": {
@@ -391759,7 +391841,7 @@
     ],
     "name": "ConnectStartWire"
    },
-   "source": "services/coaching/wearables/connect.ts:212"
+   "source": "services/coaching/wearables/connect.ts:222"
   },
   {
    "service": "wearables",

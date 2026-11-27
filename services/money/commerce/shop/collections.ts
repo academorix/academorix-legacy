@@ -239,7 +239,7 @@ export const saveShopCollection = api(
                VALUES (?::uuid, ?::uuid, ?, ?, ?, ?, false, 1, ?, ?)`,
               [
                 uuid,
-                tx.tenantID,
+                fromPublicId("tenant", tx.tenantID),
                 name,
                 slug,
                 description,
@@ -257,7 +257,7 @@ export const saveShopCollection = api(
             await em.execute(
               `INSERT INTO shop_collection_products (tenant_id, collection_id, product_id, sort_order)
                VALUES (?::uuid, ?::uuid, ?::uuid, ?)`,
-              [tx.tenantID, uuid, pu, i],
+              [fromPublicId("tenant", tx.tenantID), uuid, pu, i],
             );
 
           const [saved] = await em.execute<CollectionRow[]>(

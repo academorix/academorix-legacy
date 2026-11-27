@@ -39,7 +39,7 @@ export const VIDEO_GPU_REGION = "me-central-1";
  */
 export const VIDEO_GPU_MICROS_PER_HOUR = 1_006_500;
 
-/** The video worker's monthly budget in the platform budgets stack (alerts at 50, 80 and 100%): US$150. */
+/** The app-side monthly GPU spend cap, US$150 (read by the operator runs API). No platform budgets-stack budget backs it: the AWS GPU stack never deployed. */
 export const VIDEO_GPU_MONTHLY_BUDGET_MICROS = 150_000_000;
 
 export const batchTargetFor = (env: EnvName): BatchTarget | null =>

@@ -203,6 +203,9 @@ test("routes use the primary host and the environment, never the request host", 
   }
   assert.match(page, /seo\.noIndex \|\| !siteIndexable\(\)/);
   assert.match(page, /twitter:/);
+  // The academy's Search Console code reaches the head only through the domain's reader (SEO-T11).
+  assert.match(page, /verification: verification\(found\)/);
+  assert.match(page, /searchConsoleToken\(found\.site\.seo\.googleVerification\)/);
   assert.match(read("app", "[locale]", "layout.tsx"), /themeColor: brand/);
 });
 

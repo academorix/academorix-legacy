@@ -12365,6 +12365,8 @@
   "console.settings.website.noLinks": "No links yet.",
   "console.settings.website.ogImage": "Sharing image",
   "console.settings.website.ogImageHelp": "An https:// image address, 1200 × 630 works best.",
+  "console.settings.website.googleVerification": "Google Search Console code",
+  "console.settings.website.googleVerificationHelp": "In Search Console, add your site address and choose the HTML tag method. Paste the code (or the whole tag) here, publish, then press Verify.",
   "console.settings.website.ownersOnly": "Only owners and admins can edit the website.",
   "console.settings.website.pageSeo": "Search and sharing for this page",
   "console.settings.website.pageTitle": "Page title",

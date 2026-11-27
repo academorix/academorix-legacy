@@ -12365,6 +12365,8 @@
   "console.settings.website.noLinks": "لا توجد روابط بعد.",
   "console.settings.website.ogImage": "صورة المشاركة",
   "console.settings.website.ogImageHelp": "عنوان صورة يبدأ بـ https://، ويفضل بمقاس 1200 × 630.",
+  "console.settings.website.googleVerification": "رمز Google Search Console",
+  "console.settings.website.googleVerificationHelp": "في Search Console أضف عنوان موقعك واختر طريقة علامة HTML. الصق الرمز (أو العلامة كاملة) هنا، ثم انشر الموقع واضغط «تحقق».",
   "console.settings.website.ownersOnly": "يمكن للمالكين والمسؤولين فقط تعديل الموقع.",
   "console.settings.website.pageSeo": "البحث والمشاركة لهذه الصفحة",
   "console.settings.website.pageTitle": "عنوان الصفحة",

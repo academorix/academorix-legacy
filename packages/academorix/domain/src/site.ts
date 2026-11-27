@@ -136,6 +136,29 @@ export interface SiteSeo {
   ogImage?: string | null;
   /** Ask search engines not to index (a page, or the whole site when set on the site). */
   noIndex?: boolean;
+  /**
+   * Site-level only (SEO-T11): the Google Search Console HTML-tag code, published as
+   * `<meta name="google-site-verification">` so an academy on its slug host can verify it owns
+   * the site. A public string, not a secret; ignored on a page.
+   */
+  googleVerification?: string | null;
+}
+
+/** What Google Search Console issues for the HTML-tag method: letters, digits, `-` and `_`. */
+const SEARCH_CONSOLE_TOKEN = /^[A-Za-z0-9_-]{8,128}$/;
+
+/**
+ * The Search Console code from what an owner pastes: the code itself, or the whole
+ * `<meta name="google-site-verification" content="…">` tag Search Console shows. Null when it is
+ * neither, so nothing else ever reaches the page head.
+ */
+export function searchConsoleToken(raw: string | null | undefined): string | null {
+  const v = typeof raw === "string" ? raw.trim() : "";
+  const tag = /google-site-verification/i.test(v)
+    ? /content\s*=\s*["']([^"']*)["']/i.exec(v)
+    : null;
+  const token = (tag ? (tag[1] ?? "") : v).trim();
+  return SEARCH_CONSOLE_TOKEN.test(token) ? token : null;
 }
 
 export interface SitePage {
@@ -390,6 +413,8 @@ export function validateSite(doc: SiteDocument): string[] {
       (!/^https:\/\/[^\s<>"']+$/.test(s.ogImage) || s.ogImage.length > SITE_LIMITS.url)
     )
       out.push(`${where}.ogImage: must be an https:// image address`);
+    if (s.googleVerification && searchConsoleToken(s.googleVerification) !== s.googleVerification)
+      out.push(`${where}.googleVerification: paste the code Google Search Console gives`);
   }
 
   function country(where: string, c: string | null | undefined) {

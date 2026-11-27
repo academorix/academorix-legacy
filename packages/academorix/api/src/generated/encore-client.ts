@@ -55237,6 +55237,13 @@ export namespace src {
          * Ask search engines not to index (a page, or the whole site when set on the site).
          */
         noIndex?: boolean
+
+        /**
+         * Site-level only (SEO-T11): the Google Search Console HTML-tag code, published as
+         * `<meta name="google-site-verification">` so an academy on its slug host can verify it owns
+         * the site. A public string, not a secret; ignored on a page.
+         */
+        googleVerification?: string | null
     }
 
     /**

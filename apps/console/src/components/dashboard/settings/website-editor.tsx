@@ -2,6 +2,7 @@ import type { SiteEditorView } from "@academorix/api";
 import { usePublishSite, useSaveSite, useSiteEditor } from "@academorix/api/react";
 import {
   addPolicyPage,
+  searchConsoleToken,
   SITE_EVENT_KINDS,
   SITE_LIMITS,
   SITE_LOCALES,
@@ -378,6 +379,16 @@ function SeoFields({
           </Label>
         </Switch.Content>
       </Switch>
+      {site ? (
+        <PlainInput
+          help={t("console.settings.website.googleVerificationHelp")}
+          label={t("console.settings.website.googleVerification")}
+          value={seo.googleVerification ?? ""}
+          onChange={(v) =>
+            onChange({ ...seo, googleVerification: searchConsoleToken(v) ?? (v.trim() || null) })
+          }
+        />
+      ) : null}
     </div>
   );
 }

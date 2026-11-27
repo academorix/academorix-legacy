@@ -1,4 +1,5 @@
 import {
+  searchConsoleToken,
   sitePage,
   siteSeoFor,
   siteText,
@@ -88,6 +89,12 @@ async function notFoundMetadata(params: Props["params"]): Promise<Metadata> {
   return { title: `${labels.notFoundTitle} · ${found.academy.name}`, robots };
 }
 
+/** `<meta name="google-site-verification">` when the academy set a well-formed code. */
+function verification(found: PublicSite): Metadata["verification"] {
+  const google = searchConsoleToken(found.site.seo.googleVerification);
+  return google ? { google } : undefined;
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const r = await resolve(params);
   if (!r) return notFoundMetadata(params);
@@ -108,6 +115,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description: seo.description || undefined,
     // Closed when the academy says so, and always outside production (audit C2).
     robots: seo.noIndex || !siteIndexable() ? { index: false, follow: false } : undefined,
+    // The academy's own Search Console code (SEO-T11), so a slug-host site can be verified.
+    verification: verification(found),
     alternates: {
       canonical: url,
       languages: languageAlternates(origin, page, fallback),

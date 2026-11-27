@@ -4,7 +4,7 @@
  "totals": {
   "services": 47,
   "sourceFiles": 1811,
-  "sourceLines": 362972,
+  "sourceLines": 363002,
   "testFiles": 999,
   "testLines": 212650,
   "endpoints": 2120
@@ -1079,7 +1079,7 @@
    }
   },
   "people": {
-   "sourceLines": 19644,
+   "sourceLines": 19674,
    "testLines": 9257,
    "casts": {
     "asAny": 1,

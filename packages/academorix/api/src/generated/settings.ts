@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1gxd563";
+export const SETTINGS_REGISTRY_FINGERPRINT = "er11jr";
 
 export type SettingKey =
   | "accessibility.keepMessagesLonger"
@@ -104,6 +104,7 @@ export type SettingKey =
   | "dashboard.layouts"
   | "development.goalLimit"
   | "development.hideNumbersUnderAge"
+  | "documents.hiddenTypes"
   | "documents.pdf.footerText"
   | "documents.policies.refund"
   | "domains.connect.providers"
@@ -466,6 +467,7 @@ export interface SettingValues {
   "dashboard.layouts": unknown;
   "development.goalLimit": number;
   "development.hideNumbersUnderAge": number;
+  "documents.hiddenTypes": ("passport" | "national_id" | "emirates_id" | "gcc_id" | "medical_form" | "birth_certificate" | "photo_consent")[];
   "documents.pdf.footerText": unknown;
   "documents.policies.refund": unknown;
   "domains.connect.providers": unknown;
@@ -4407,6 +4409,73 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "unit": null,
     "surfaces": [
       "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "documents.hiddenTypes": {
+    "key": "documents.hiddenTypes",
+    "module": "people",
+    "type": "string[]",
+    "default": [],
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.documents.hiddenTypes",
+    "description": "setting.documents.hiddenTypes.description",
+    "keywords": [
+      "documents",
+      "types",
+      "hide",
+      "passport",
+      "id",
+      "medical form"
+    ],
+    "page": "privacy",
+    "group": "documents",
+    "order": 1,
+    "control": "multiselect",
+    "customPage": null,
+    "options": [
+      {
+        "id": "passport",
+        "i18n": "setting.option.documentType.passport"
+      },
+      {
+        "id": "national_id",
+        "i18n": "setting.option.documentType.national_id"
+      },
+      {
+        "id": "emirates_id",
+        "i18n": "setting.option.documentType.emirates_id"
+      },
+      {
+        "id": "gcc_id",
+        "i18n": "setting.option.documentType.gcc_id"
+      },
+      {
+        "id": "medical_form",
+        "i18n": "setting.option.documentType.medical_form"
+      },
+      {
+        "id": "birth_certificate",
+        "i18n": "setting.option.documentType.birth_certificate"
+      },
+      {
+        "id": "photo_consent",
+        "i18n": "setting.option.documentType.photo_consent"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console",
+      "mobile"
     ],
     "planGate": null,
     "lockable": false,
@@ -15314,6 +15383,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         ]
       },
       {
+        "id": "documents",
+        "keys": [
+          "documents.hiddenTypes"
+        ]
+      },
+      {
         "id": "minors",
         "keys": [
           "minor.ownLogin.minAge",
@@ -15759,6 +15834,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.development.goalLimit.description",
   "setting.development.hideNumbersUnderAge",
   "setting.development.hideNumbersUnderAge.description",
+  "setting.documents.hiddenTypes",
+  "setting.documents.hiddenTypes.description",
   "setting.documents.pdf.footerText",
   "setting.documents.pdf.footerText.description",
   "setting.documents.policies.refund",
@@ -16023,6 +16100,13 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.density.comfortable",
   "setting.option.density.compact",
   "setting.option.density.dense",
+  "setting.option.documentType.birth_certificate",
+  "setting.option.documentType.emirates_id",
+  "setting.option.documentType.gcc_id",
+  "setting.option.documentType.medical_form",
+  "setting.option.documentType.national_id",
+  "setting.option.documentType.passport",
+  "setting.option.documentType.photo_consent",
   "setting.option.extrasMode.preauthorized",
   "setting.option.extrasMode.review",
   "setting.option.extrasMode.strict",

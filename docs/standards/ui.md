@@ -392,6 +392,7 @@ CTO decision on the owner's "for all revamp or redesign we need to sync with the
 | Landing (`apps/web`) | `@heroui/react` + `@heroui-pro/react` | brand `tokens.css`, `patterns.css` | a different type scale or palette from the console |
 | Help Centre (`apps/docs`, help.academorix.com) | Fumadocs UI (layout, search, sidebar, callouts, cards) + MDX articles | every `--color-fd-*` mapped to brand `tokens.css` + theming `theme.css` in `styles/globals.css`; brand fonts from `@fontsource`; brand wordmark and illustration set | Fumadocs' own colour presets (`neutral.css` …), hex values, another icon or illustration set, analytics or cookies |
 | Mobile (`apps/mobile`) | `heroui-native` + `heroui-native-pro` | Uniwind, tokens from `global.css` / brand `native.css` | web components, hard-coded colours, custom pickers when Pro has one |
+| Screen embedded in Shopify's admin (`integrations/shopify/academorix-app`) | Shopify's own kit (Polaris web components with App Bridge), never a hand-made set (written exception, section 5j) | Shopify's own tokens; our words come from the catalogue | HeroUI or our tokens redrawing Shopify's parts, a hand-made button or card |
 | Email + PDF | `@academorix/emails`, `packages/figentra/pdf` | `@academorix/theming/email` hex palette, brand fonts; email in a light and a dark scheme (`docs/EMAILS.md` "Light and dark"), one surface on phones (5g.12 "Email") | live web fonts in email, a colour without a scheme hook, text on a locked (gradient) ground, a text colour on a brand ground that is not picked by contrast, a card inside a band, a dark block in the light scheme |
 
 ### Help centre visuals
@@ -2907,6 +2908,24 @@ Owner, 15 and 16 Nov 2026; the revamp built from it was approved by the owner as
   cache.
 - **MUST** Product lockups (Pay, Studio, Shop, Showcase by Academorix) come from the brand artwork only; until those
   files exist `ProductLockup` draws the wordmark alone with the lockup's name as its accessible name.
+
+## 5j. Written exceptions to the one-UI rule (AGENTS.md rule 11)
+
+Rule 11 says every screen, email and PDF uses the brand package, HeroUI / HeroUI Pro on web and HeroUI
+Native on mobile. These are the only written exceptions; anything else is added here first.
+
+- **The screen embedded in Shopify's admin (design lead, 18 Nov 2026).** An app that opens inside another
+  product's admin must look like that admin. The embedded screen of the Shopify app
+  (`integrations/shopify/academorix-app`) therefore follows **Shopify's own kit**: Polaris web components with
+  App Bridge, Shopify's tokens and spacing, Shopify's patterns for the page header, the banner, the empty
+  state and the save bar. It means Shopify's components, not a hand-made set and not HeroUI restyled to
+  look like them. What stays ours: the words (every string comes from the catalogue and is translated), the
+  accessible labels, the privacy rules, and the one main action per view (decision 6). The exception covers
+  that embedded screen only: the connect hand-off page on our own site, the Website editor's widget pages
+  and everything else keep the stack above.
+- **Public academy sites: navigation as plain links** (decision 3, lead 17 Nov 2026): the header, the language
+  menu and the filter chips stay plain links in plain markup (they must work without script and be read by
+  search engines), styled by the C look; controls that change state use the library where it has one.
 
 ## 6. Copy
 

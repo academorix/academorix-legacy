@@ -663,6 +663,78 @@
           "hooks": [
             { "name": "useDecideVerificationCaseMutation", "call": "decideVerificationCase" }
           ]
+        },
+        "verification.listRequirements": {
+          "hooks": [
+            {
+              "name": "useAcademyRequirements",
+              "call": "academyRequirements",
+              "key": ["verification", "requirements"]
+            }
+          ]
+        },
+        "verification.submitRequirement": {
+          "op": "create",
+          "hooks": [{ "name": "useSubmitRequirementMutation", "call": "submitRequirement" }]
+        },
+        "verification.requirementQueue": {
+          "hooks": [
+            {
+              "name": "useRequirementQueue",
+              "call": "requirementQueue",
+              "key": ["verification", "requirementQueue"]
+            }
+          ]
+        },
+        "verification.requirementReview": {
+          "hooks": [
+            {
+              "name": "useRequirementReview",
+              "call": "requirementReview",
+              "key": ["verification", "requirement"],
+              "nullable": true
+            }
+          ]
+        },
+        "verification.openRequirementDocument": {
+          "op": "action",
+          "hooks": [
+            { "name": "useOpenRequirementDocumentMutation", "call": "openRequirementDocument" }
+          ]
+        },
+        "verification.requirementOpenings": {
+          "hooks": [
+            {
+              "name": "useRequirementOpenings",
+              "call": "requirementOpenings",
+              "key": ["verification", "openings"]
+            }
+          ]
+        },
+        "verification.revealRequirementReference": {
+          "op": "action",
+          "hooks": [
+            {
+              "name": "useRevealRequirementReferenceMutation",
+              "call": "revealRequirementReference"
+            }
+          ]
+        },
+        "verification.decideRequirementReview": {
+          "hooks": [{ "name": "useDecideRequirementMutation", "call": "decideRequirement" }]
+        },
+        "verification.askRequirement": {
+          "op": "create",
+          "hooks": [{ "name": "useAskRequirementMutation", "call": "askRequirement" }]
+        },
+        "verification.decidedRequirements": {
+          "hooks": [
+            {
+              "name": "useDecidedRequirements",
+              "call": "decidedRequirements",
+              "key": ["verification", "decided"]
+            }
+          ]
         }
       }
     },

@@ -801,6 +801,104 @@ function money(data: Record<string, unknown>, digits: Digits = "latn") {
 
 const str = (v: unknown): string | null => (typeof v === "string" && v ? v : null);
 
+/** A requirement kind in the reader's language (ACA-2444): a system value, never typed text. */
+const REQUIREMENT_WORDS: Record<EmailLocale, Readonly<Record<string, string>>> = {
+  en: {
+    trade_licence: "Trade licence",
+    proof_of_address: "Proof of address",
+    background_check: "Background check",
+    sms_sender_letter: "Sender name letter",
+  },
+  ar: {
+    trade_licence: "الرخصة التجارية",
+    proof_of_address: "إثبات العنوان",
+    background_check: "فحص السجل",
+    sms_sender_letter: "خطاب اسم المرسل",
+  },
+  ru: {
+    trade_licence: "Торговая лицензия",
+    proof_of_address: "Подтверждение адреса",
+    background_check: "Проверка биографии",
+    sms_sender_letter: "Письмо об имени отправителя",
+  },
+  hi: {
+    trade_licence: "ट्रेड लाइसेंस",
+    proof_of_address: "पते का प्रमाण",
+    background_check: "पृष्ठभूमि जाँच",
+    sms_sender_letter: "प्रेषक नाम पत्र",
+  },
+  ur: {
+    trade_licence: "تجارتی لائسنس",
+    proof_of_address: "پتے کا ثبوت",
+    background_check: "پس منظر کی جانچ",
+    sms_sender_letter: "بھیجنے والے کے نام کا خط",
+  },
+  bn: {
+    trade_licence: "ট্রেড লাইসেন্স",
+    proof_of_address: "ঠিকানার প্রমাণ",
+    background_check: "পটভূমি যাচাই",
+    sms_sender_letter: "প্রেরকের নামের চিঠি",
+  },
+  ml: {
+    trade_licence: "ട്രേഡ് ലൈസൻസ്",
+    proof_of_address: "വിലാസത്തിന്റെ തെളിവ്",
+    background_check: "പശ്ചാത്തല പരിശോധന",
+    sms_sender_letter: "അയയ്ക്കുന്നയാളുടെ പേരിനുള്ള കത്ത്",
+  },
+  fil: {
+    trade_licence: "Trade license",
+    proof_of_address: "Patunay ng address",
+    background_check: "Background check",
+    sms_sender_letter: "Sulat para sa sender name",
+  },
+  fa: {
+    trade_licence: "مجوز تجاری",
+    proof_of_address: "مدرک نشانی",
+    background_check: "بررسی سوابق",
+    sms_sender_letter: "نامه نام فرستنده",
+  },
+  "zh-Hans": {
+    trade_licence: "营业执照",
+    proof_of_address: "地址证明",
+    background_check: "背景调查",
+    sms_sender_letter: "发件人名称函",
+  },
+  fr: {
+    trade_licence: "Licence commerciale",
+    proof_of_address: "Justificatif de domicile",
+    background_check: "Vérification des antécédents",
+    sms_sender_letter: "Lettre de nom d'expéditeur",
+  },
+  es: {
+    trade_licence: "Licencia comercial",
+    proof_of_address: "Comprobante de domicilio",
+    background_check: "Verificación de antecedentes",
+    sms_sender_letter: "Carta de nombre de remitente",
+  },
+  "pt-BR": {
+    trade_licence: "Licença comercial",
+    proof_of_address: "Comprovante de endereço",
+    background_check: "Verificação de antecedentes",
+    sms_sender_letter: "Carta de nome do remetente",
+  },
+  de: {
+    trade_licence: "Gewerbelizenz",
+    proof_of_address: "Adressnachweis",
+    background_check: "Hintergrundprüfung",
+    sms_sender_letter: "Schreiben zum Absendernamen",
+  },
+  tr: {
+    trade_licence: "Ticari lisans",
+    proof_of_address: "Adres belgesi",
+    background_check: "Geçmiş taraması",
+    sms_sender_letter: "Gönderici adı yazısı",
+  },
+};
+const requirementWord = (v: unknown, locale: EmailLocale): string | null => {
+  const kind = str(v);
+  return kind ? (REQUIREMENT_WORDS[locale][kind] ?? REQUIREMENT_WORDS.en[kind] ?? null) : null;
+};
+
 /** A date-only ISO string as "8 Oct 2026" / "٨ أكتوبر ٢٠٢٦"; anything else unchanged. */
 function day(v: unknown, locale: EmailLocale, digits: Digits = "latn"): string {
   const s = str(v);
@@ -947,6 +1045,7 @@ export const NO_EMAIL_OVERRIDE: ReadonlySet<string> = new Set([
   "account.closure_update",
   "account.role_changed",
   "account.organization_member_changed",
+  "account.requirement_requested",
   "payments.dispute_opened",
   "payments.invoice_voided",
   "payments.plan_cancelled",
@@ -1042,6 +1141,14 @@ export function eventNoticeOf(
       return d.change === "removed"
         ? { kind: "organization_removed", detail: null, path: "/", mandatory: true }
         : { kind: "organization_added", detail: role, path: "/", mandatory: true };
+    case "account.requirement_requested":
+      // The kind of document asked for (a system value), never the reviewer's reason.
+      return {
+        kind: "requirement_requested",
+        detail: requirementWord(d.kind, locale),
+        path: "/settings/requirements",
+        mandatory: false,
+      };
     case "payments.dispute_opened":
       return {
         kind: "dispute_opened",
@@ -1273,6 +1380,7 @@ export async function emailFor(
     case "account.closure_update":
     case "account.role_changed":
     case "account.organization_member_changed":
+    case "account.requirement_requested":
     case "payments.dispute_opened":
     case "payments.invoice_voided":
     case "payments.plan_cancelled":

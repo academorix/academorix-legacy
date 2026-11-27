@@ -19,7 +19,9 @@ import { defineService } from "../../lib/kit/declaration";
  * audit), badges (badges.ts: a cross-service call between the checks and the transaction),
  * createSession (session.ts: two transactions around the provider call), the business (KYB)
  * endpoints (kyb.ts), the reviewer console (review.ts: operator gate, cross-academy reads), the
- * public webhook (webhook.ts: raw) and the internal cron endpoint (retention.ts).
+ * public webhook (webhook.ts: raw), the internal cron endpoint (retention.ts) and the requirement
+ * register (requirements.ts, ACA-2444: the review gate, cross-academy reads, signed links and the
+ * audited reveal, as review.ts).
  */
 export const declaration = defineService({
   name: "verification",
@@ -47,6 +49,8 @@ result permits. \`humanOnly\`: starting a check is a person's act, never an API 
       "VerificationReviewRow",
       "VerificationPartyRow",
       "WebhookEventRow",
+      "RequirementRow",
+      "RequirementDecisionRow",
     ],
   },
   idempotency: { keyspace: "idempotencyStore", hours: 24 },
@@ -145,6 +149,16 @@ APPEAL_WINDOW_DAYS. No free text (it would be unreviewed personal data); the cas
       { export: "decideCase", file: "./review" },
       { export: "diditWebhook", file: "./webhook" },
       { export: "evidenceRetentionDaily", file: "./retention" },
+      { export: "listRequirements", file: "./requirements" },
+      { export: "submitRequirement", file: "./requirements" },
+      { export: "requirementQueue", file: "./requirements" },
+      { export: "requirementReview", file: "./requirements" },
+      { export: "openRequirementDocument", file: "./requirements" },
+      { export: "requirementOpenings", file: "./requirements" },
+      { export: "revealRequirementReference", file: "./requirements" },
+      { export: "decideRequirementReview", file: "./requirements" },
+      { export: "askRequirement", file: "./requirements" },
+      { export: "decidedRequirements", file: "./requirements" },
     ],
   },
 });

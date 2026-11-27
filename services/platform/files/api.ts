@@ -119,11 +119,16 @@ const PURPOSES = [
   // signs only the derived copy through `ownedFileUrl(s)`; never readable through `downloadUrl`
   // except by its uploader.
   "staff_official_photo",
-  // tenancy (ACA-2165): a document an academy sends Academorix for review on its Requirements page
-  // (trade licence, owner / coach identity, a signatory's authority letter). Private, scanned. Tenancy
-  // attaches it to the requirement item; the uploader and, once attached, the academy's owners / admins
-  // read it, and tenancy signs the reviewer's links as the academy (`ownedFileUrl`, the file's owner and
-  // purpose must match). Never public, never a variant, deleted with the item.
+  // A document an academy sends for review of a requirement. Private, scanned, never public, never a
+  // variant; once attached it belongs to that one record for good (ONE_OWNER_PURPOSES) and is
+  // deleted with it. `downloadUrl` answers its uploader and, once attached, the academy's owners /
+  // admins (`mayRead`); reviewers get it only through the owner service's `ownedFileUrl` (the file's
+  // owner and purpose must match). Two owner services attach it:
+  // - tenancy (ACA-2165): the Requirements page's items (trade licence, owner / coach identity, a
+  //   signatory's authority letter); tenancy signs the reviewer's links as the academy.
+  // - verification (ACA-2444): the requirement register (trade licence, proof of address,
+  //   background check, sender name letter); Ops reviewers get a 5-minute link, every opening
+  //   audited.
   "requirement_document",
   // marketing (ACA-712, SEO audit A5): the website's share image (link previews). Marketing
   // attaches it to the academy (`attachSiteShareImage`, `site.content.edit`); only its EXIF-free

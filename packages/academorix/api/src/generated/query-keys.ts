@@ -2130,6 +2130,15 @@ export const endpointSpecs = {
       invalidates: ["verification", "admin", "audit"],
       idempotent: true,
     },
+    /** `POST /verification/review/academies/:id/requirement-asks` (verification.askRequirement) */
+    askRequirement: {
+      resource: "verification",
+      op: "create",
+      method: "POST",
+      params: ["id", "kind", "reason", "requester"],
+      invalidates: ["verification", "admin", "audit"],
+      idempotent: true,
+    },
     /** `POST /verification/review/cases/:id/decision` (verification.decideCase) */
     decideVerificationCase: {
       resource: "verification",
@@ -2139,12 +2148,37 @@ export const endpointSpecs = {
       invalidates: ["verification", "admin", "audit"],
       idempotent: true,
     },
+    /** `POST /verification/review/requirements/:id/decision` (verification.decideRequirementReview) */
+    decideRequirement: {
+      resource: "verification",
+      op: "action",
+      method: "POST",
+      params: ["id", "academyReason", "action", "reason"],
+      invalidates: ["verification", "admin", "audit"],
+      idempotent: true,
+    },
+    /** `GET /verification/review/requirement-decisions` (verification.decidedRequirements) */
+    decidedRequirements: {
+      resource: "verification",
+      op: "list",
+      method: "GET",
+      params: ["cursor", "limit"],
+      paginated: "cursor",
+      key: ["verification", "decided"],
+    },
     /** `GET /verification/business` (verification.getBusinessCase) */
     businessVerification: {
       resource: "verification",
       op: "get",
       method: "GET",
       key: ["verification", "business"],
+    },
+    /** `GET /verification/requirements` (verification.listRequirements) */
+    academyRequirements: {
+      resource: "verification",
+      op: "list",
+      method: "GET",
+      key: ["verification", "requirements"],
     },
     /** `GET /verification/mine` (verification.myCases) */
     myVerificationChecks: {
@@ -2160,6 +2194,16 @@ export const endpointSpecs = {
       method: "POST",
       invalidates: ["verification", "admin", "audit"],
       idempotent: true,
+    },
+    /** `POST /verification/review/requirements/:id/open` (verification.openRequirementDocument) */
+    openRequirementDocument: {
+      resource: "verification",
+      op: "action",
+      method: "POST",
+      params: ["id"],
+      invalidates: ["verification", "admin", "audit"],
+      idempotent: true,
+      sensitive: true,
     },
     /** `POST /verification/cases/:id/consent` (verification.recordConsent) */
     startVerificationCheck: {
@@ -2178,6 +2222,41 @@ export const endpointSpecs = {
       params: ["purpose", "subjectUserId"],
       invalidates: ["verification", "admin", "audit"],
       idempotent: true,
+    },
+    /** `GET /verification/review/requirement-openings` (verification.requirementOpenings) */
+    requirementOpenings: {
+      resource: "verification",
+      op: "list",
+      method: "GET",
+      key: ["verification", "openings"],
+    },
+    /** `GET /verification/review/requirements` (verification.requirementQueue) */
+    requirementQueue: {
+      resource: "verification",
+      op: "list",
+      method: "GET",
+      params: ["cursor", "escalated", "limit"],
+      paginated: "cursor",
+      key: ["verification", "requirementQueue"],
+    },
+    /** `GET /verification/review/requirements/:id` (verification.requirementReview) */
+    requirementReview: {
+      resource: "verification",
+      op: "get",
+      method: "GET",
+      params: ["id"],
+      sensitive: true,
+      key: ["verification", "requirement"],
+    },
+    /** `POST /verification/review/requirements/:id/reveal` (verification.revealRequirementReference) */
+    revealRequirementReference: {
+      resource: "verification",
+      op: "action",
+      method: "POST",
+      params: ["id", "reason"],
+      invalidates: ["verification", "admin", "audit"],
+      idempotent: true,
+      sensitive: true,
     },
     /** `GET /verification/review/cases/:id` (verification.reviewCase) */
     verificationReviewCase: {
@@ -2203,6 +2282,15 @@ export const endpointSpecs = {
       op: "list",
       method: "GET",
       key: ["verification", "usage"],
+    },
+    /** `POST /verification/requirements` (verification.submitRequirement) */
+    submitRequirement: {
+      resource: "verification",
+      op: "create",
+      method: "POST",
+      params: ["caseId", "fileId", "kind", "reference", "requester"],
+      invalidates: ["verification", "admin", "audit"],
+      idempotent: true,
     },
   },
   walletPasses: {
@@ -3051,8 +3139,15 @@ export const endpointKeys = {
     trialBoard: () => endpointKey(endpointSpecs.trials.trialBoard),
   },
   verification: {
+    decidedRequirements: (params: object = {}) => endpointKey(endpointSpecs.verification.decidedRequirements, params),
+    infiniteDecidedRequirements: (params: object = {}) => infiniteKey(endpointSpecs.verification.decidedRequirements, params),
     businessVerification: () => endpointKey(endpointSpecs.verification.businessVerification),
+    academyRequirements: () => endpointKey(endpointSpecs.verification.academyRequirements),
     myVerificationChecks: () => endpointKey(endpointSpecs.verification.myVerificationChecks),
+    requirementOpenings: () => endpointKey(endpointSpecs.verification.requirementOpenings),
+    requirementQueue: (params: object = {}) => endpointKey(endpointSpecs.verification.requirementQueue, params),
+    infiniteRequirementQueue: (params: object = {}) => infiniteKey(endpointSpecs.verification.requirementQueue, params),
+    requirementReview: (id: unknown) => endpointKey(endpointSpecs.verification.requirementReview, { id }),
     verificationReviewCase: (id: unknown) => endpointKey(endpointSpecs.verification.verificationReviewCase, { id }),
     verificationReviewQueue: (params: object = {}) => endpointKey(endpointSpecs.verification.verificationReviewQueue, params),
     infiniteVerificationReviewQueue: (params: object = {}) => infiniteKey(endpointSpecs.verification.verificationReviewQueue, params),

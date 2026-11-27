@@ -3,10 +3,10 @@
  "version": 1,
  "totals": {
   "services": 47,
-  "sourceFiles": 1940,
-  "sourceLines": 404416,
+  "sourceFiles": 1949,
+  "sourceLines": 404683,
   "testFiles": 1097,
-  "testLines": 241966,
+  "testLines": 241976,
   "endpoints": 2338
  },
  "casts": {
@@ -291,9 +291,9 @@
    "sharedShare": 0
   },
   "demo-purge.ts": {
-   "files": 29,
-   "lines": 1513,
-   "sharedLines": 263,
+   "files": 28,
+   "lines": 1465,
+   "sharedLines": 254,
    "sharedShare": 51
   },
   "erasure.test.ts": {
@@ -741,7 +741,7 @@
    }
   },
   "finance": {
-   "sourceLines": 5732,
+   "sourceLines": 5735,
    "testLines": 2778,
    "casts": {
     "asAny": 0,
@@ -1582,8 +1582,8 @@
    }
   },
   "wearables": {
-   "sourceLines": 4036,
-   "testLines": 1460,
+   "sourceLines": 4300,
+   "testLines": 1470,
    "casts": {
     "asAny": 0,
     "asNever": 82,

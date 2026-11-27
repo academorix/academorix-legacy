@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
@@ -8,14 +8,17 @@ import { describe, expect, it } from "vitest";
  * W7 / ACA-930: every topic wearables publishes has a subscriber. The three public events have
  * their owners (finance posts the pass-through cost, development keeps the card suggestions,
  * notifications tells whoever connected the device); the two internal queues are worked by this
- * service. A new topic in events.ts without a subscriber fails here, so none goes missing again.
+ * service. A new topic in the events file (src/modules/wearables/events/wearable-events.event.ts)
+ * without a subscriber fails here, so none goes missing again.
  * Static read of the source (the same rule as tools/scripts/event-catalogue.mjs), no database.
  */
 
 const here = fileURLToPath(new URL(".", import.meta.url));
-const servicesRoot = join(here, "..", "..");
+/** services/ (this file sits in services/coaching/wearables/src/__tests__). */
+const servicesRoot = join(here, "..", "..", "..", "..");
+const eventsFile = join(here, "..", "modules", "wearables", "events", "wearable-events.event.ts");
 
-/** The subscriber each topic must keep (export name in events.ts → subscription name). */
+/** The subscriber each topic must keep (export name in the events file → subscription name). */
 const EXPECTED: Record<string, string> = {
   wearableConnectionChanged: "notifications-wearables",
   wearableSessionImported: "development-wearable-suggestions",
@@ -36,19 +39,16 @@ function sourceFiles(dir: string, out: string[] = []): string[] {
 }
 
 function declaredTopics(): string[] {
-  const text = readFileSync(join(here, "events.ts"), "utf8");
+  const text = readFileSync(eventsFile, "utf8");
   return [...text.matchAll(/export const (\w+)\s*=\s*new Topic</g)].map((m) => m[1]!);
 }
 
-/** Subscription names per wearables topic, from files that import it from wearables/events. */
+/** Subscription names per wearables topic, from files that import it from the wearables events file. */
 function subscriptionsByTopic(): Map<string, string[]> {
   const found = new Map<string, string[]>();
   for (const file of sourceFiles(servicesRoot)) {
     const text = readFileSync(file, "utf8");
-    const importsEvents =
-      /from\s+"[./]*(?:coaching\/)?wearables\/events"/.test(text) ||
-      (relative(here, file).split("/").length === 1 && /from\s+"\.\/events"/.test(text));
-    if (!importsEvents) continue;
+    if (!/from\s+"[./\w-]*\/wearable-events\.event"/.test(text)) continue;
     for (const m of text.matchAll(/new Subscription\(\s*(\w+)\s*,\s*"([^"]+)"/g)) {
       const list = found.get(m[1]!) ?? [];
       list.push(m[2]!);
@@ -59,7 +59,7 @@ function subscriptionsByTopic(): Map<string, string[]> {
 }
 
 describe("wearables events have subscribers (W7)", () => {
-  it("events.ts declares exactly the known topics", () => {
+  it("the events file declares exactly the known topics", () => {
     expect(declaredTopics().sort()).toEqual(Object.keys(EXPECTED).sort());
   });
 

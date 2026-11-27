@@ -392938,7 +392938,7 @@
    "idempotencyKey": false,
    "fields": [],
    "response": null,
-   "source": "services/coaching/wearables/connect.ts:497"
+   "source": "services/coaching/wearables/connect.ts:512"
   },
   {
    "service": "wearables",
@@ -392959,7 +392959,7 @@
    "idempotencyKey": false,
    "fields": [],
    "response": null,
-   "source": "services/coaching/wearables/webhook.ts:80"
+   "source": "services/coaching/wearables/src/modules/wearables/actions/footbar-webhook.action.ts:85"
   },
   {
    "service": "wearables",
@@ -393021,7 +393021,7 @@
     ],
     "name": "DemoCoverageResponse"
    },
-   "source": "services/coaching/wearables/demo-data.ts:24"
+   "source": "services/coaching/wearables/demo-data.ts:30"
   },
   {
    "service": "wearables",
@@ -393106,7 +393106,7 @@
     ],
     "name": "DemoFootbarSandboxResponse"
    },
-   "source": "services/coaching/wearables/demo-data.ts:161"
+   "source": "services/coaching/wearables/demo-data.ts:167"
   },
   {
    "service": "wearables",
@@ -393159,7 +393159,7 @@
     ],
     "name": "PurgeAllResponse"
    },
-   "source": "services/coaching/wearables/demo-purge.ts:23"
+   "source": "services/coaching/wearables/src/modules/wearables/actions/demo-purge.action.ts:28"
   },
   {
    "service": "wearables",
@@ -393218,7 +393218,7 @@
     ],
     "name": "PurgeAllResponse"
    },
-   "source": "services/coaching/wearables/demo-purge.ts:34"
+   "source": "services/coaching/wearables/src/modules/wearables/actions/demo-purge.action.ts:39"
   },
   {
    "service": "wearables",
@@ -393301,7 +393301,7 @@
     ],
     "name": "PurgeSampleResponse"
    },
-   "source": "services/coaching/wearables/demo-purge.ts:44"
+   "source": "services/coaching/wearables/src/modules/wearables/actions/demo-purge.action.ts:49"
   },
   {
    "service": "wearables",
@@ -393571,7 +393571,7 @@
     ],
     "name": "EptsQuoteWire"
    },
-   "source": "services/coaching/wearables/epts.ts:53"
+   "source": "services/coaching/wearables/epts.ts:67"
   },
   {
    "service": "wearables",
@@ -394279,7 +394279,7 @@
      "outcome"
     ]
    },
-   "source": "services/coaching/wearables/connect.ts:537"
+   "source": "services/coaching/wearables/connect.ts:552"
   },
   {
    "service": "wearables",
@@ -394358,7 +394358,7 @@
     ],
     "name": "ConnectStartWire"
    },
-   "source": "services/coaching/wearables/connect.ts:222"
+   "source": "services/coaching/wearables/connect.ts:237"
   },
   {
    "service": "wearables",

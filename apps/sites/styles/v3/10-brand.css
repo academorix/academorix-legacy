@@ -483,82 +483,8 @@
 .ax .is-off {
   opacity: 0.5;
 }
-.ax .field {
-  display: grid;
-  gap: 6px;
-}
-.ax .field > span,
-.ax .flabel {
-  font: 600 13px/1.3 var(--font-sans);
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.ax .input {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 44px;
-  width: 100%;
-  padding: 0 12px;
-  border-radius: var(--radius);
-  border: 1px solid var(--field-border);
-  background: var(--field-background);
-  color: var(--foreground);
-  font-size: 15px;
-  min-width: 0;
-}
-.ax .input.sm {
-  height: 32px;
-  font-size: 14px;
-  padding: 0 10px;
-}
-.ax .input.md {
-  height: 40px;
-}
-.ax .input.area {
-  height: auto;
-  min-height: 88px;
-  align-items: flex-start;
-  padding: 10px 12px;
-  line-height: 1.45;
-}
-.ax .input.focus {
-  outline: 2px solid var(--focus);
-  outline-offset: 1px;
-}
-.ax .input.bad {
-  border-color: var(--danger);
-}
-/* L14: a compound field (an icon, a prefix or suffix, a hint or a button inside one frame) has ONE edge and ONE
-   2 px ring, both on the frame, shown while anything inside has focus; the parts inside draw none of their own */
-.ax .input:focus-within {
-  outline: 2px solid var(--focus);
-  outline-offset: 1px;
-}
-.ax .input > :is(input, select, textarea, button):focus-visible {
-  outline: 0;
-}
-.ax .input .ph,
-.ax .ph {
-  color: var(--field-placeholder);
-}
-.ax input.input::placeholder {
-  color: var(--field-placeholder);
-  opacity: 1;
-}
-.ax .input input {
-  border: 0;
-  background: transparent;
-  outline: 0;
-  min-width: 0;
-  flex: 1 1 0;
-  padding: 0;
-}
-.ax .input input::placeholder {
-  color: var(--field-placeholder);
-  opacity: 1;
-}
+/* the compound text field: the label over one input frame: @academorix/theming, css/site/field.css */
+@import "@academorix/theming/site/field.css";
 .ax .g14 {
   gap: 14px;
 }

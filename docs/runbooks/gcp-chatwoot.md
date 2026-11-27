@@ -23,7 +23,16 @@ Always (the data layer, also while Chatwoot does not serve):
 | Bucket `<project>-chatwoot-storage` | private, versioned, in the data region; Active Storage files, mounted at `/app/storage` (section 4) |
 | Secrets (names only) | `chatwoot-secret-key-base`, `chatwoot-hmac-token`, `chatwoot-ar-encryption-primary-key`, `chatwoot-ar-encryption-deterministic-key`, `chatwoot-ar-encryption-key-derivation-salt`; plus read access to the shared `ops-resend-smtp-key`. Values are set in Infisical by the owner |
 
-Only with `serve = { chatwoot = true }` (the owner's cost yes, the secret values set, and section 2 decided):
+Only with `serve = { chatwoot = true }` (the owner's cost yes, the secret values set, and section 2 decided).
+Serving Chatwoot also creates the shared Memorystore if Twenty does not serve yet (cost lever 2, CTO 27 Nov:
+no Redis while neither serves).
+
+**On staging (cost lever 3, CTO 27 Nov):** `serve` is `{}` by default, so Chatwoot runs on staging only while
+it is checked. To check it: set `serve = { chatwoot = true }` in `infra/gcp-ops/envs/staging.tfvars` in a pull
+request, merge it (`GCP_OPS_APPLY` on, so `apply-ops-staging` applies), run the checks, then set `serve = {}`
+again and merge so the apply removes the running services. The database, bucket and secret names stay
+(`docs/runbooks/gcp-infra.md` §13.6). Memorystore is created for the check and deleted with it unless Twenty
+still serves: let the Sidekiq queues drain before turning it off.
 
 | Resource | Notes |
 | --- | --- |
@@ -214,8 +223,9 @@ cycle, as the policy says. Each run prints one JSON line with the counts to Clou
   worker pools, jobs), Cloud Scheduler (`cloudscheduler.googleapis.com`) and acting as the runtime account.
 - The digest-pinned Chatwoot v4.19.1 and Cloud SQL Auth Proxy copies mirrored into the environment's registry.
 - The secret values in Infisical (section 1 and 3) and the Resend key.
-- The owner's cost yes for Chatwoot (`docs/runbooks/gcp-ops-cost.md` section 5: about $188 a month in a
-  working month, $281 at the ceiling, in production), then section 2's order.
+- The owner's cost yes for Chatwoot (`docs/runbooks/gcp-ops-cost.md` sections 5 and 7: about $188 a month in a
+  working month, $281 at the ceiling, in production, plus Memorystore about $57 if Twenty does not serve yet;
+  on staging about $4.89 plus $1.02 of Redis per 20-hour check), then section 2's order.
 
 ## 8. Backup, restore, token rotation, upgrade
 

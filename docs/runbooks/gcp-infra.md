@@ -331,8 +331,9 @@ Cloud Scheduler are available in the region; `academorixOpsCreate` covers every 
 | `ops-apply-off` (main) | Only while `GCP_OPS_APPLY` is **not** `true`, in place of the three above: matrix staging / production, read-only `GCP_OPS_<ENV>_PLAN_SA`, `terraform plan -lock=false` into the job summary, under the line "gcp-ops apply is off: GCP_OPS_APPLY is not 'true' (the owner sets it after the cost yes; see docs/runbooks/gcp-infra.md)". Nothing is applied |
 | `drift` (nightly) | matrix `gcp-ops` × staging / production, read-only; a difference opens the `infra-drift` issue |
 
-**The apply switch (`GCP_OPS_APPLY`).** A first gcp-ops apply creates Cloud SQL and Memorystore, which are
-billed from that minute (`gcp-ops-cost.md` §3: about $90 a month in staging, $303 in production). So a push to
+**The apply switch (`GCP_OPS_APPLY`).** A first gcp-ops apply creates Cloud SQL, billed from that minute
+(`gcp-ops-cost.md` §3 and §7: about $55 a month in staging, $251 in production with nothing serving); Memorystore
+follows only when Chatwoot or Twenty serves (cost lever 2, §13.6). So a push to
 `main` (or `workflow_dispatch` action=apply) applies gcp-ops only while the repository variable
 `GCP_OPS_APPLY` is `true` (set it as exactly `true`; GitHub's `==` ignores case); unset or any other value, the three ops apply jobs show as skipped and
 `ops-apply-off` plans instead and says why. The owner sets it right after the cost yes (§13.3 step 3); nobody
@@ -397,7 +398,7 @@ Rollback, drift and the hold work as for gcp-app (§9, §10, §5a); never apply,
 | AUTH | off | off |
 | In-transit encryption (`redis_transit_encryption_mode`) | `SERVER_AUTHENTICATION`: TLS on port 6378, server certificate from the instance's own CA | `DISABLED` (fake data only; the ruling allows it) |
 | URL the apps get | `rediss://<host>:6378/<index>` | `redis://<host>:6379/<index>` |
-| CA | `google_redis_instance.ops.server_ca_certs`, every CA listed, joined into `REDIS_CA_PEM` (a plain env value: a CA certificate is public) | none |
+| CA | the instance's `server_ca_certs` (`local.redis` in `main.tf`), every CA listed, joined into `REDIS_CA_PEM` (a plain env value: a CA certificate is public) | none |
 
 - **Why AUTH stays off.** An AUTH string is a secret value: Terraform would hold it in state and would have to
   write it into Secret Manager, against "names only". The private network is the boundary (private services
@@ -410,8 +411,9 @@ Rollback, drift and the hold work as for gcp-app (§9, §10, §5a); never apply,
   `REDIS_OPENSSL_VERIFY_MODE`, `NODE_TLS_REJECT_UNAUTHORIZED`, `rejectUnauthorized`). The certificate is
   checked against the instance's IP, as Google's own client sample does.
 - **Fixed at creation.** Memorystore sets in-transit encryption only when the instance is created; a change
-  replaces it, which `deletion_protection` refuses. `variables.tf` refuses production without TLS, so the first
-  production apply creates it with TLS.
+  replaces it, which `deletion_protection` refuses in production. `variables.tf` refuses production without
+  TLS, so the apply that first serves Chatwoot or Twenty there creates it with TLS (cost lever 2: no Redis
+  before). Staging has no deletion protection on Redis: it is created and deleted with its checks (§13.6).
 - **CA rotation.** A CA is valid 10 years; five years in, Memorystore lists a new CA beside the old one. The
   next apply (or the nightly drift, which then shows a difference) passes both, and a new revision trusts both.
   The server certificate itself rotates every 180 days with a few seconds' reconnect; both apps reconnect.
@@ -514,3 +516,36 @@ adds an extension (read the app's upgrade notes first) needs the same `CREATE EX
 its apply. A restore that drops and recreates a database (the app runbooks' restore steps) repeats this step
 for that database before the app serves again. Staging is not touched: its users keep `cloudsqlsuperuser`
 and make all of this themselves.
+
+### 13.6 Cost levers: staging serves only while it is checked (CTO, 27 Nov)
+
+Three cost levers are **DECIDED** (CTO, 27 Nov); the money is in `gcp-ops-cost.md` §7 and §8.
+
+| Lever | Staging | Production |
+| --- | --- | --- |
+| 1. Auth Proxy sidecar size (`cloud_sql_proxy_cpu` / `cloud_sql_proxy_memory`, no default) | `"0.25"` / `"256Mi"` | `"1"` / `"256Mi"`; a quarter vCPU only in a later pull request, after staging has proved it for a week |
+| 2. Memorystore only while `serve` names `chatwoot` or `twenty` (`local.redis_needed`) | created for a Chatwoot or Twenty check, deleted after it (no deletion protection) | created with the first of the two to serve, then kept (deletion protection on) |
+| 3. Apps serve only while they are checked | `serve = {}` by default | `serve` names each app after the owner's yes, as before |
+
+**To check an app on staging** (GlitchTip, Chatwoot or Twenty; `GCP_OPS_APPLY` must be `true`, §13.2):
+
+1. **Turn it on.** In a pull request, set the app in `infra/gcp-ops/envs/staging.tfvars`, e.g.
+   `serve = { chatwoot = true }`. The plan comment shows only that app's services (Chatwoot: web, worker pool,
+   retention job and its scheduler; Twenty: server and worker pool; GlitchTip: one service) and, for Chatwoot
+   or Twenty, the Memorystore instance. Merge it; `apply-ops-staging` applies.
+2. **Check it** (the app runbook's staging checks). Billing runs from the apply: about $0.09 an hour for
+   GlitchTip, $0.19 for Chatwoot or Twenty, $0.05 for Redis (`gcp-ops-cost.md` §7).
+3. **Turn it off.** In a second pull request, set `serve = {}` again (or remove the one app). The plan must show
+   only deletes of that app's running services (and of Memorystore when neither Chatwoot nor Twenty still
+   serves). Merge it; the apply removes them.
+
+What stays when an app is turned off: its database and IAM database user on the shared Cloud SQL, its bucket
+and its Secret Manager secrets (names and the values the owner set), all in `app-base`, which never depends on
+`serve`. Cloud SQL keeps its deletion protection whatever serves. What goes: the running services, worker pools,
+the Chatwoot retention job and scheduler, and (lever 2) Memorystore with whatever Sidekiq or BullMQ jobs were
+queued in it: let the queues drain before turning Chatwoot or Twenty off (fake data only on staging). Staging's
+services, worker pools and job carry no `deletion_protection` for this reason; production's keep it, so
+turning an app off in production first needs a reviewed change to that line.
+
+If a plan to turn an app off shows a delete of a database, a bucket, a secret or a database user, stop: that is
+not this procedure, and the pull request is not merged.

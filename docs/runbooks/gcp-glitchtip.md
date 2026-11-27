@@ -16,7 +16,7 @@ Shared by the ops apps (the root):
 | --- | --- |
 | VPC `academorix-ops`, subnet `academorix-ops-run` (10.30.0.0/24), private services range, service networking peering | Direct VPC egress for Cloud Run; private addresses for Cloud SQL and Memorystore. No NAT, no public IP |
 | Cloud SQL `academorix-ops`, PostgreSQL 16, private address only, TLS required, IAM database sign-in on | one instance, a database and a user per app; production regional (two zones) `db-custom-2-7680`, staging zonal `db-custom-1-3840`; backups kept in the data region (14 kept), point-in-time recovery, deletion protection |
-| Memorystore Redis `academorix-ops` | Chatwoot (index 1) and Twenty (index 2) only; private services access, `noeviction`; production `STANDARD_HA`, staging `BASIC`. CTO ruling 3 (27 Nov): AUTH off (an AUTH string would land in Terraform state; the private network is the boundary); in-transit TLS on in production (`SERVER_AUTHENTICATION`, port 6378, apps on `rediss://` with the instance's CA), staging `DISABLED`. Details: `docs/runbooks/gcp-infra.md` §13.4 |
+| Memorystore Redis `academorix-ops` | only while Chatwoot or Twenty serves (cost lever 2, CTO 27 Nov): GlitchTip alone creates none. Chatwoot (index 1) and Twenty (index 2) only; private services access, `noeviction`; production `STANDARD_HA`, staging `BASIC`. CTO ruling 3 (27 Nov): AUTH off (an AUTH string would land in Terraform state; the private network is the boundary); in-transit TLS on in production (`SERVER_AUTHENTICATION`, port 6378, apps on `rediss://` with the instance's CA), staging `DISABLED`. Details: `docs/runbooks/gcp-infra.md` §13.4 |
 | Secret `ops-resend-smtp-key` | the Resend SMTP key, name only (Chatwoot and Twenty read it) |
 
 GlitchTip's own (`infra/gcp-ops/glitchtip`, on the shared `app-base` and `cloud-run-service` modules):
@@ -120,8 +120,10 @@ Also kept: Cloudflare rate limiting on the ingest paths (as for the AWS stack), 
    `docs/runbooks/gcp-infra.md` §13.5 (`glitchtip` owned by `academorix-glitchtip@academorix-ops.iam`,
    `pg_trgm` made by `postgres`); the root refuses `serve.glitchtip` in production until
    `db_ownership_done = true`.
-8. The proxy sidecar takes 1 vCPU / 256 MiB next to the app; confirm on staging whether a smaller CPU
-   limit is accepted for a sidecar (it changes the cost line, not the design).
+8. Decided (cost lever 1, CTO 27 Nov): the proxy sidecar takes `cloud_sql_proxy_cpu` / `cloud_sql_proxy_memory`
+   from the tfvars, 0.25 vCPU / 256 MiB on staging and 1 vCPU / 256 MiB in production. The first staging serve
+   proves Cloud Run accepts a quarter vCPU beside the 1 vCPU app (`docs/runbooks/gcp-ops-cost.md` section 8);
+   production follows in a later pull request.
 9. The `*.run.app` address bypasses Cloudflare Access (section 2). Closing it needs the domain step
    (domain mapping or load balancer, then `default_uri_disabled`); until then the UI on that address is
    gated by GlitchTip's own sign-in only. CTO: accept that window, or make the domain step come first.
@@ -152,9 +154,17 @@ migrated: errors are short-lived and the 90-day window refills on its own.
 
 ## 6. Cost
 
-`docs/runbooks/gcp-ops-cost.md` section 4, from the GCP pricing pages read 27 Nov 2026: GlitchTip itself is
-about **$122 a month in production** (its always-on 1 vCPU / 1 GiB instance and the 1 vCPU proxy sidecar,
-nearly half of it) and about $102 in staging. The shared platform it is the first user of (section 3 there:
-the HA Cloud SQL instance, Memorystore, the Resend key) is about $303 in production and $90 in staging, so a
-GlitchTip-only production month is about $425. The apply request re-reads the prices on the day (section 9
-there).
+`docs/runbooks/gcp-ops-cost.md` sections 4 and 7, from the GCP pricing pages read 27 Nov 2026, with the cost
+levers decided by the CTO on 27 Nov: GlitchTip itself is about **$122 a month in production** (its always-on
+1 vCPU / 1 GiB instance and the 1 vCPU proxy sidecar, nearly half of it). The shared platform it is the first
+user of (section 3 there: the HA Cloud SQL instance and the Resend key; no Memorystore, which only Chatwoot
+and Twenty bring) is about $246 in production, so a GlitchTip-only production month is about $373 with every
+app's data rows. Staging serves it only while it is checked: about $0.09 an hour (0.25 vCPU sidecar), about
+$2.30 for the 20 check hours a month the cost page assumes; left on a whole month it would be about $66. The
+apply request re-reads the prices on the day (section 9 there).
+
+**On staging (cost lever 3, CTO 27 Nov):** `serve` is `{}` by default, so GlitchTip runs on staging only while
+it is checked. To check it: set `serve = { glitchtip = true }` in `infra/gcp-ops/envs/staging.tfvars` in a
+pull request, merge it (`GCP_OPS_APPLY` on, so `apply-ops-staging` applies), run the checks, then set
+`serve = {}` again and merge so the apply removes the running services. The database, bucket and secret names stay
+(`docs/runbooks/gcp-infra.md` §13.6).

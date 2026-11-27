@@ -24,8 +24,8 @@ Always (the data layer, also while Twenty does not serve):
 | Secrets (names only) | `twenty-app-secret` (`APP_SECRET`), `twenty-encryption-key` (`ENCRYPTION_KEY`); plus read access to the shared `ops-resend-smtp-key`. Values are set in Infisical by the owner |
 
 Only with `serve = { twenty = true }` (the owner's cost yes, `docs/runbooks/gcp-ops-cost.md` section 6: about
-$187 a month in a working month, $280 at the ceiling, in production; the secret values set; and section 2
-decided):
+$187 a month in a working month, $280 at the ceiling, in production, plus Memorystore about $57 if Chatwoot does
+not serve yet (cost lever 2: no Redis while neither serves); the secret values set; and section 2 decided):
 
 | Resource | Notes |
 | --- | --- |
@@ -119,6 +119,16 @@ the private bucket is mounted with Cloud Storage FUSE at `/app/packages/twenty-s
 identity, with `uid=1000,gid=1000` because the image runs as uid 1000. No key exists.
 
 ## 5. Check on staging before production
+
+**On staging (cost lever 3, CTO 27 Nov):** `serve` is `{}` by default, so Twenty runs on staging only while it
+is checked. To check it: set `serve = { twenty = true }` in `infra/gcp-ops/envs/staging.tfvars` in a pull
+request, merge it (`GCP_OPS_APPLY` on, so `apply-ops-staging` applies), run the checks, then set `serve = {}`
+again and merge so the apply removes the running services. The database, bucket and secret names stay
+(`docs/runbooks/gcp-infra.md` §13.6). Memorystore is created for the check and deleted with it unless Chatwoot
+still serves: let the BullMQ queues drain before turning it off. A 20-hour check costs about $4.78 plus $1.02
+of Redis (`docs/runbooks/gcp-ops-cost.md` section 7).
+
+Check:
 
 - worker pools are available in the region;
 - the mount is writable by the image's user (upload an attachment, read it back after a restart);

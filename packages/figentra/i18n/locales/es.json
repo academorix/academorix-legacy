@@ -30032,5 +30032,17 @@
   "setting.option.locale.ml": "മലയാളം",
   "setting.option.locale.ur": "اردو",
   "setting.option.locale.tr": "Türkçe",
-  "setting.option.locale.fa": "فارسی"
+  "setting.option.locale.fa": "فارسی",
+  "console.assistant.handoff.action": "Pasar al Asistente",
+  "console.assistant.handoff.workingOn": "Trabajando en: {label}",
+  "console.assistant.handoff.waiting": "Envíalo desde el cuadro de abajo cuando estés listo.",
+  "console.assistant.handoff.keepWorking": "Puedes seguir trabajando. El Asistente te avisará cuando el borrador esté listo.",
+  "console.assistant.handoff.needsAnswer": "El Asistente te hizo una pregunta abajo.",
+  "console.assistant.handoff.needsApproval": "Borrador, aún no se ha enviado nada. Revísalo abajo y confirma.",
+  "console.assistant.handoff.ready": "Listo. La respuesta está abajo.",
+  "console.assistant.handoff.stopped": "Detenido. No se cambió nada.",
+  "console.assistant.handoff.stop": "Detener",
+  "console.assistant.handoff.stopLabel": "Dejar de trabajar en {label}",
+  "console.assistant.handoff.dismiss": "Quitar",
+  "console.assistant.handoff.dismissLabel": "Quitar {label} del panel"
 }

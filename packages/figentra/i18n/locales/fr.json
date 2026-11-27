@@ -30013,5 +30013,17 @@
   "setting.option.locale.hi": "हिन्दी",
   "setting.option.locale.bn": "বাংলা",
   "setting.option.locale.zh-Hans": "简体中文",
-  "setting.option.locale.fil": "Filipino"
+  "setting.option.locale.fil": "Filipino",
+  "console.assistant.handoff.action": "Confier à l'Assistant",
+  "console.assistant.handoff.workingOn": "En cours : {label}",
+  "console.assistant.handoff.waiting": "Envoyez-le depuis la zone ci-dessous quand vous êtes prêt.",
+  "console.assistant.handoff.keepWorking": "Vous pouvez continuer à travailler. L'Assistant vous préviendra quand le brouillon sera prêt.",
+  "console.assistant.handoff.needsAnswer": "L'Assistant vous pose une question ci-dessous.",
+  "console.assistant.handoff.needsApproval": "Brouillon, rien n'est encore envoyé. Vérifiez-le ci-dessous, puis confirmez.",
+  "console.assistant.handoff.ready": "Terminé. La réponse est ci-dessous.",
+  "console.assistant.handoff.stopped": "Arrêté. Rien n'a été modifié.",
+  "console.assistant.handoff.stop": "Arrêter",
+  "console.assistant.handoff.stopLabel": "Arrêter le travail sur {label}",
+  "console.assistant.handoff.dismiss": "Effacer",
+  "console.assistant.handoff.dismissLabel": "Retirer {label} du panneau"
 }

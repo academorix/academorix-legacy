@@ -30032,5 +30032,17 @@
   "setting.option.locale.fil": "Filipino",
   "setting.option.locale.ur": "اردو",
   "setting.option.locale.ml": "മലയാളം",
-  "setting.option.locale.zh-Hans": "简体中文"
+  "setting.option.locale.zh-Hans": "简体中文",
+  "console.assistant.handoff.action": "Passar para o Assistente",
+  "console.assistant.handoff.workingOn": "Trabalhando em: {label}",
+  "console.assistant.handoff.waiting": "Envie pela caixa abaixo quando estiver pronto.",
+  "console.assistant.handoff.keepWorking": "Você pode continuar trabalhando. O Assistente avisa quando o rascunho estiver pronto.",
+  "console.assistant.handoff.needsAnswer": "O Assistente fez uma pergunta para você abaixo.",
+  "console.assistant.handoff.needsApproval": "Rascunho, nada foi enviado ainda. Confira abaixo e confirme.",
+  "console.assistant.handoff.ready": "Pronto. A resposta está abaixo.",
+  "console.assistant.handoff.stopped": "Parado. Nada foi alterado.",
+  "console.assistant.handoff.stop": "Parar",
+  "console.assistant.handoff.stopLabel": "Parar o trabalho em {label}",
+  "console.assistant.handoff.dismiss": "Limpar",
+  "console.assistant.handoff.dismissLabel": "Tirar {label} do painel"
 }

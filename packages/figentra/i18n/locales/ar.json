@@ -30034,5 +30034,17 @@
   "console.pricing.allowance.bad.sessionsPerCycle": "أدخل عدد الحصص في كل دورة (1 أو أكثر).",
   "console.pricing.terms.planWeek": "{sessions} حصة في الأسبوع",
   "console.pricing.allowance.extrasUnknown": "كما هو محدد في سياسات الحجز",
-  "console.pricing.allowance.graceDays": "أيام السماح عند عدم الدفع"
+  "console.pricing.allowance.graceDays": "أيام السماح عند عدم الدفع",
+  "console.assistant.handoff.action": "سلّمها للمساعد",
+  "console.assistant.handoff.workingOn": "يعمل على: {label}",
+  "console.assistant.handoff.waiting": "أرسلها من المربع أدناه عندما تكون جاهزًا.",
+  "console.assistant.handoff.keepWorking": "يمكنك متابعة عملك. سيخبرك المساعد عندما تصبح المسودة جاهزة.",
+  "console.assistant.handoff.needsAnswer": "طرح عليك سؤالًا واحدًا أدناه.",
+  "console.assistant.handoff.needsApproval": "مسودة، لم يُرسل شيء بعد. راجعها أدناه ثم أكّدها.",
+  "console.assistant.handoff.ready": "تم. الإجابة أدناه.",
+  "console.assistant.handoff.stopped": "توقّف. لم يتغيّر شيء.",
+  "console.assistant.handoff.stop": "إيقاف",
+  "console.assistant.handoff.stopLabel": "أوقف العمل على {label}",
+  "console.assistant.handoff.dismiss": "مسح",
+  "console.assistant.handoff.dismissLabel": "امسح {label} من اللوحة"
 }

@@ -30034,5 +30034,17 @@
   "console.pricing.allowance.bad.carryoverMax": "Перенос в этом плане — не целое число от 0 и больше.",
   "console.pricing.allowance.graceHint": "Сколько дней участник с просроченной оплатой сохраняет свои занятия.",
   "error.code.finance_vendor_claims_need_expenses_view": "Выставить счёт поставщику может только тот, кто видит расходы.",
-  "console.pricing.allowance.firstFullCharge": "Участник, вступивший {date}, попадает в цикл, начавшийся {start}: первый период короче, но оплачивается полностью."
+  "console.pricing.allowance.firstFullCharge": "Участник, вступивший {date}, попадает в цикл, начавшийся {start}: первый период короче, но оплачивается полностью.",
+  "console.assistant.handoff.action": "Передать Ассистенту",
+  "console.assistant.handoff.workingOn": "В работе: {label}",
+  "console.assistant.handoff.waiting": "Отправьте запрос из поля ниже, когда будете готовы.",
+  "console.assistant.handoff.keepWorking": "Можно продолжать работу. Ассистент сообщит, когда черновик будет готов.",
+  "console.assistant.handoff.needsAnswer": "Ассистент задал вам один вопрос ниже.",
+  "console.assistant.handoff.needsApproval": "Черновик, пока ничего не отправлено. Проверьте его ниже и подтвердите.",
+  "console.assistant.handoff.ready": "Готово. Ответ ниже.",
+  "console.assistant.handoff.stopped": "Остановлено. Ничего не изменено.",
+  "console.assistant.handoff.stop": "Остановить",
+  "console.assistant.handoff.stopLabel": "Остановить работу: {label}",
+  "console.assistant.handoff.dismiss": "Убрать",
+  "console.assistant.handoff.dismissLabel": "Убрать «{label}» с панели"
 }

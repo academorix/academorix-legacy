@@ -50,6 +50,7 @@ export function TurnstileField({
   useEffect(() => {
     if (mode !== "on") return;
     let live = true;
+    // oxlint-disable-next-line react/set-state-in-effect -- the widget shows loading the moment its script starts loading (sign-up check: logic left as it is)
     setState("loading");
     onTokenRef.current(null);
     loadTurnstile()
@@ -84,6 +85,7 @@ export function TurnstileField({
         widget.current = null;
       }
     };
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- `attempt` is the trigger: Try again renders a fresh widget (sign-up check: logic left as it is)
   }, [mode, action, locale, attempt]);
 
   // A new token after the parent used (or was refused) the last one.

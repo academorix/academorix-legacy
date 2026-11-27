@@ -77,7 +77,6 @@ export const refundableOrders = (rows: readonly AdminOrderRow[]) =>
 /** Reads the chosen order and writes what's refundable into the flow values. */
 function RefundableNote({
   orderId,
-  current,
   destination,
   set,
 }: {

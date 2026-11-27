@@ -311,6 +311,7 @@ export function CustomHostPage() {
     if (started.current) return;
     started.current = true;
     // `safeNext` checks the request's shape; a malformed one is refused like a foreign host.
+    // oxlint-disable-next-line react/set-state-in-effect -- a malformed return address is refused the moment the page opens, once (auth: logic left as it is)
     if (safeNext(back) !== back) return setFailed(true);
     void (async () => {
       // No console `me` here (the sign-in host has no academy): ask identity directly.

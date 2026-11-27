@@ -68,6 +68,7 @@ export function Carousel({
     if (!auto) return;
     const id = window.setTimeout(() => setIndex((i) => (i + 1) % count), SLIDE_INTERVAL_MS);
     return () => window.clearTimeout(id);
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- `index` is the trigger: each new slide starts its own timer
   }, [auto, index, count]);
 
   const slide = slides[index % count]!;

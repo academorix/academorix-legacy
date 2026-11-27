@@ -22,6 +22,7 @@ export function useDeskBoard(enabled: boolean) {
   const [stored, setStored] = useState<ReceptionBoard | null>(null);
   const tenantId = tenant?.id;
   const userId = me?.user.id;
+  // oxlint-disable-next-line react/purity -- today's date is read each render on purpose, so the stored board rolls over at midnight
   const date = toIsoDate(new Date());
 
   useEffect(() => {

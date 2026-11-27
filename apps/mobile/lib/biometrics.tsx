@@ -191,6 +191,7 @@ export function BiometricLock({
   useEffect(() => {
     if (!enabled || !runtime.coldStartAwaitingSession) return;
     runtime.coldStartAwaitingSession = false;
+    // oxlint-disable-next-line react/set-state-in-effect -- a cold start into staff mode locks once the persona arrives (Requirement 11.3); the lock is state other screens read
     if (required) setLocked(true);
   }, [enabled, required, setLocked]);
 

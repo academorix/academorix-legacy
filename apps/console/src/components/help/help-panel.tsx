@@ -34,6 +34,7 @@ import type { SupportChatNotice } from "@/lib/support-chat";
 
 import { ContactSupportForm } from "./contact-form";
 import { MyRequests, RequestThread } from "./my-requests";
+import { PremiumRouting } from "./premium-routing";
 
 /*
  * Help & support (spec 046, criteria 6.1, 6.2, 6.6, 7.3): a top-bar button on every console
@@ -466,6 +467,7 @@ function HelpHome({
       )}
 
       <section aria-label={t("support.help.actions")} className="flex flex-col gap-3">
+        <PremiumRouting enabled={enabled} />
         <ActionCard
           description={t("support.help.contactHint")}
           icon={<Comment aria-hidden className="size-5" />}

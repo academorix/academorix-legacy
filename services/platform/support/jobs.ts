@@ -1,5 +1,6 @@
 import { CronJob } from "encore.dev/cron";
 
+import { apiKeyRequestRetention } from "./api-key-requests";
 import { expirySweep } from "./internal";
 import { opsBootstrap } from "./ops-bootstrap";
 
@@ -23,4 +24,11 @@ export const _opsBootstrap = new CronJob("ops-bootstrap", {
     "Add the first Ops operators from the OpsBootstrapOperators secret (once, on an empty roster)",
   every: "10m",
   endpoint: opsBootstrap,
+});
+
+/** The developer API's request log is kept 90 days (ACA-949). */
+export const _apiKeyRequestRetention = new CronJob("support-api-request-log-retention", {
+  title: "Drop API key request log rows older than 90 days",
+  schedule: "35 3 * * *",
+  endpoint: apiKeyRequestRetention,
 });

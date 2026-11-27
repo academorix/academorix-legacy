@@ -100,6 +100,11 @@ export interface AuthData<Authority = never> {
    */
   apiKeyAccess?: "read" | "write";
   /**
+   * Present only for an academy API key: the key's public id (`apk_…`), so a served request can be
+   * counted against its key (the developer request log, ACA-949). Set only by the authHandler.
+   */
+  apiKeyId?: string;
+  /**
    * True only when the user is on the support operator roster (services/platform/support, spec 046).
    * Never derived from a tenant role or grant. Absent = false.
    */

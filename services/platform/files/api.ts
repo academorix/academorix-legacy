@@ -145,6 +145,10 @@ const PURPOSES = [
   // section). PDF only; marketing attaches it to the site and signs it for
   // `GET /sites/download/:key` only while a visitor can see the section.
   SITE_DOWNLOAD_PURPOSE,
+  // support (ACA-949): a file a member sends because support asked for it inside a case. Private,
+  // scanned; support attaches it to the file request (one owner for good). Its uploader reads it;
+  // the operator gets a link only through support (`ownedFileUrl`, request + purpose), never public.
+  "support_file",
 ] as const;
 
 /**
@@ -797,6 +801,8 @@ const ONE_OWNER_PURPOSES: ReadonlySet<string> = new Set([
   "requirement_document",
   SITE_IMAGE_PURPOSE,
   SITE_DOWNLOAD_PURPOSE,
+  // A file sent to support belongs to the one request it answered (ACA-949).
+  "support_file",
 ]);
 
 /**

@@ -130,6 +130,50 @@ const reportAll = async (tenantId: string) => {
 const row = async (tenantId: string) =>
   withGlobal(await getOrm(), (em) => em.findOneOrFail(TenantRow, { id: tenantId as never }));
 
+describe("the operator's written deletion confirmation (ACA-2110)", () => {
+  it("is the certificate of an erased academy, issued on demand; nothing before", async () => {
+    const A = await erasedAcademy("opconfirm");
+    // Erasing, not erased: there is nothing to confirm yet.
+    expect(await code(tenancy.erasureConfirmationLink({ tenantId: A.tenantId }))).toBe("not_found");
+    await reportAll(A.tenantId);
+    // A lost run left no certificate: the operator's request issues it.
+    await withGlobal(await getOrm(), async (em) => {
+      const t = await em.findOneOrFail(TenantRow, { id: A.tenantId as never });
+      t.erasureCertificateFileId = null;
+      t.erasureCertificateIssuedAt = null;
+      await em.flush();
+    });
+    const link = await tenancy.erasureConfirmationLink({ tenantId: A.tenantId });
+    expect(link.url).toBeTruthy();
+    expect(new Date(link.expiresAt).getTime()).toBeGreaterThan(Date.now());
+    expect((await row(A.tenantId)).erasureCertificateFileId).toMatch(/^fil_/);
+  });
+
+  it("carries the academy, the request and completion dates and the services, nothing personal", () => {
+    const m = certificateModel({
+      academyName: "Falcons FC",
+      closingAt: "2026-10-01T10:00:00.000Z",
+      erasingAt: "2026-10-31T10:00:00.000Z",
+      erasedAt: "2026-11-01T10:00:00.000Z",
+      issuedAt: "2026-11-01T10:05:00.000Z",
+      financialYears: 5,
+      safeguardingYears: 7,
+      auditYears: 7,
+      receipts: ERASURE_SERVICES.map((service) => ({
+        service,
+        handledAt: "2026-11-01T09:00:00.000Z",
+        retained: [],
+      })),
+    });
+    const text = JSON.stringify(m);
+    expect(text).toContain("Falcons FC");
+    expect(text).toContain("2026-10-01");
+    expect(text).toContain("2026-11-01");
+    for (const service of ERASURE_SERVICES) expect(text).toContain(service);
+    expect(text).not.toMatch(/@|usr_|\+\d{6,}/);
+  });
+});
+
 describe("issuing and reading the certificate", () => {
   it("is issued once when the academy is erased, audited, and read only by the owner who closed it", async () => {
     const A = await erasedAcademy("cert");

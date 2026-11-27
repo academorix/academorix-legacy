@@ -4,6 +4,7 @@ import { test } from "node:test";
 import type {
   OperatorChange,
   OperatorJobs,
+  OperatorRequestLogEntry,
   OperatorTenantDetail,
   OperatorTicket,
 } from "@academorix/api";
@@ -11,6 +12,7 @@ import type {
 import {
   diagnostics,
   diagnosticsText,
+  routePattern,
   workbenchAttention,
   workbenchLists,
   type WorkbenchReads,
@@ -206,7 +208,46 @@ const changes = [
   },
 ] as unknown as OperatorChange[];
 
-const reads: WorkbenchReads = { jobs, tickets, changes };
+const requests = [
+  {
+    id: "evt_1",
+    at: "2026-11-25T10:00:00.000Z",
+    endedAt: "2026-11-25T10:00:00.040Z",
+    method: "GET",
+    service: "people",
+    route: "/people/athletes/ath_0123456789abcdefghjkmnpqrs",
+    outcome: "ok",
+    redacted: false,
+    sessionId: "ims_session_hana",
+    grantId: "sgr_grant_omar",
+  },
+  {
+    id: "evt_2",
+    at: "2026-11-25T10:01:00.000Z",
+    endedAt: null,
+    method: "POST",
+    service: "medical",
+    route: "/medical/…",
+    outcome: null,
+    redacted: true,
+    sessionId: "ims_session_hana",
+    grantId: "sgr_grant_omar",
+  },
+  {
+    id: "evt_3",
+    at: "2026-11-25T10:02:00.000Z",
+    endedAt: "2026-11-25T10:02:01.000Z",
+    method: "PATCH",
+    service: "people",
+    route: "/people/guardians/hana.saeed@falcons.test/phone?x=1",
+    outcome: "error:invalid_argument",
+    redacted: false,
+    sessionId: "ims_session_hana",
+    grantId: "sgr_grant_omar",
+  },
+] as unknown as OperatorRequestLogEntry[];
+
+const reads: WorkbenchReads = { jobs, tickets, changes, requests };
 
 test("the diagnostics keep ids, codes, states, counts and times", () => {
   const d = diagnostics(detail, {}, NOW);
@@ -231,6 +272,65 @@ test("the diagnostics keep ids, codes, states, counts and times", () => {
   assert.equal(d.jobs, null);
   assert.equal(d.tickets, null);
   assert.equal(d.changes, null);
+  assert.equal(d.requests, null);
+});
+
+test("a served path becomes its pattern: route words stay, every value is :id", () => {
+  assert.equal(
+    routePattern("/people/athletes/ath_0123456789abcdefghjkmnpqrs"),
+    "/people/athletes/:id",
+  );
+  assert.equal(
+    routePattern("/scheduling/events/123/attendance?day=2026-11-25"),
+    "/scheduling/events/:id/attendance",
+  );
+  assert.equal(routePattern("/people/guardians/hana.saeed@falcons.test"), "/people/guardians/:id");
+  assert.equal(routePattern("/sites/Falcons_FC/pages"), "/sites/:id/pages");
+  assert.equal(
+    routePattern("/support/operator/tenants/:id/go-live"),
+    "/support/operator/tenants/:id/go-live",
+  );
+  assert.equal(routePattern("/medical/…"), "/medical/…");
+  assert.equal(routePattern(""), "/");
+});
+
+test("the copied request log: method, path pattern, outcome and times only", () => {
+  const d = diagnostics(detail, reads, NOW);
+  assert.deepEqual(d.requests, [
+    {
+      method: "GET",
+      route: "/people/athletes/:id",
+      outcome: "ok",
+      at: "2026-11-25T10:00:00.000Z",
+      endedAt: "2026-11-25T10:00:00.040Z",
+      durationMs: 40,
+    },
+    {
+      method: "POST",
+      route: "/medical/…",
+      outcome: null,
+      at: "2026-11-25T10:01:00.000Z",
+      endedAt: null,
+      durationMs: null,
+    },
+    {
+      method: "PATCH",
+      route: "/people/guardians/:id/phone",
+      outcome: "error:invalid_argument",
+      at: "2026-11-25T10:02:00.000Z",
+      endedAt: "2026-11-25T10:02:01.000Z",
+      durationMs: 1000,
+    },
+  ]);
+  for (const row of d.requests ?? [])
+    assert.deepEqual(Object.keys(row).sort(), [
+      "at",
+      "durationMs",
+      "endedAt",
+      "method",
+      "outcome",
+      "route",
+    ]);
 });
 
 test("the side reads are cut to this academy", () => {
@@ -327,6 +427,12 @@ test("no name, address, reason, note, ticket text, route or error reaches the co
     "asked for the shop",
     "dl_2",
     "tkt_3",
+    "ath_0123456789",
+    "hana.saeed",
+    "ims_session",
+    "sgr_grant",
+    "evt_1",
+    "x=1",
   ])
     assert.ok(!text.includes(word), word);
   assert.doesNotThrow(() => JSON.parse(text));

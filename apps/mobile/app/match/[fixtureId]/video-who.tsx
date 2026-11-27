@@ -46,8 +46,9 @@ export default function VideoWhoRoute() {
     trackId: string;
   }>();
   const on = useFlag("video.analysis") === true;
-  const q = useMatchIdentities(matchId as Id<"videoMatch">);
-  const match = useVideoMatch(matchId as Id<"videoMatch">);
+  // The reads wait for the flag (like the sibling screens): with video off nothing is asked.
+  const q = useMatchIdentities(matchId as Id<"videoMatch">, on);
+  const match = useVideoMatch(on ? (matchId as Id<"videoMatch">) : undefined);
   // The sheet's presentation is registered with its siblings in app/_layout.tsx.
   if (!on)
     return (

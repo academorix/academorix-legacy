@@ -166,20 +166,19 @@ describe("Chatwoot identity (HMAC identity validation, server half)", () => {
   it("only the pinned Chatwoot origins pass, in the setting and in the server check alike", () => {
     const check = supportSettingDefs["support.chatwoot.baseUrl"].validate!;
     const validate = (v: string) => check(v, { parent: null });
-    const ok = [
-      "https://support.academorix.com",
-      "https://support.academorix.com/",
-      "https://support.academorix.online",
-      "https://support.staging.academorix.online",
-    ];
+    const ok = ["https://desk.figentra.com", "https://desk.figentra.com/"];
     const bad = [
       "https://evil.example",
-      "http://support.academorix.com",
-      "https://support.academorix.com.evil.example",
-      "https://support.academorix.com/packs",
-      "https://crm.academorix.com",
-      "https://support.academorix.com:8443",
-      "https://x.support.academorix.com",
+      "http://desk.figentra.com",
+      "https://desk.figentra.com.evil.example",
+      "https://desk.figentra.com/packs",
+      "https://crm.figentra.com",
+      "https://desk.figentra.com:8443",
+      "https://x.desk.figentra.com",
+      // the old hosts are no longer pinned (Figentra Desk, owner decision 27 Nov)
+      "https://support.academorix.com",
+      "https://support.academorix.online",
+      "https://support.staging.academorix.online",
     ];
     for (const u of ok) {
       expect(validate(u), u).toBeNull();

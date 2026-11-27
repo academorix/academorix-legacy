@@ -879,17 +879,19 @@ export const CHATWOOT_ATTRIBUTE_KEYS = [
 ] as const;
 export type ChatwootAttributeKey = (typeof CHATWOOT_ATTRIBUTE_KEYS)[number];
 
-/** The self-hosted Chatwoot in production (UAE). */
-export const CHATWOOT_PRODUCTION_ORIGIN = "https://support.academorix.com";
+/**
+ * Figentra Desk: the self-hosted Chatwoot, a Figentra company-wide service in the UAE (owner decision
+ * 27 Nov; docs/runbooks/gcp-chatwoot.md). Academorix's inbox is "Academorix Support"; staging uses a
+ * separate test inbox on the same instance, so there is one origin for every environment.
+ */
+export const CHATWOOT_PRODUCTION_ORIGIN = "https://desk.figentra.com";
 
 /**
- * The only Chatwoot origins the apps and the server accept: production, or a `support` host under
- * Academorix's own staging domain `academorix.online`. Never an operator-chosen host: the console
- * loads a script from it and the app hands it the member's identity. Keep in step with the
- * `support.chatwoot.baseUrl` validator (services/platform/support/settings.ts).
+ * The only Chatwoot origin the apps and the server accept: Figentra Desk. Never an operator-chosen
+ * host: the console loads a script from it and the app hands it the member's identity. Keep in step
+ * with the `support.chatwoot.baseUrl` validator (services/platform/support/settings.ts).
  */
-export const CHATWOOT_ORIGIN_PATTERN =
-  /^https:\/\/(?:support\.academorix\.com|support(?:\.[a-z0-9-]+)?\.academorix\.online)$/;
+export const CHATWOOT_ORIGIN_PATTERN = /^https:\/\/desk\.figentra\.com$/;
 
 /** The pinned Chatwoot origin (lower case, no trailing slash), or null for anything else. */
 export function pinnedChatwootOrigin(url: string | null | undefined): string | null {

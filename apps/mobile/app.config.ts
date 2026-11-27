@@ -143,11 +143,11 @@ const googleSignIn = (): NonNullable<ExpoConfig["plugins"]> => {
 
 /**
  * Error reporting (docs/adr/0008-sentry-mobile-errors.md): the Sentry SDK, pointed at any
- * Sentry-compatible server by its DSN — the self-hosted GlitchTip at errors.academorix.com (UAE),
+ * Sentry-compatible server by its DSN — Figentra Errors, the self-hosted GlitchTip at errors.figentra.com (UAE),
  * docs/runbooks/glitchtip-errors.md. The SDK works from `EXPO_PUBLIC_SENTRY_DSN` alone; the config
  * plugin only adds the source-map upload to the native build, which needs `SENTRY_AUTH_TOKEN` (an
  * EAS secret, sensitive) plus `SENTRY_ORG` / `SENTRY_PROJECT`, and `SENTRY_URL` for the server
- * (e.g. https://errors.academorix.com/; unset = sentry-cli's own default). Without the token the
+ * (e.g. https://errors.figentra.com/; unset = sentry-cli's own default). Without the token the
  * plugin is left out, so local and preview builds never fail on the upload.
  */
 const sentryPluginOptions = (env: NodeJS.ProcessEnv): Record<string, string> => {
@@ -159,10 +159,10 @@ const sentryPlugin: NonNullable<ExpoConfig["plugins"]> = process.env.SENTRY_AUTH
   : [];
 
 /*
- * Chatwoot support chat (self-hosted, support.academorix.com): no plugin and no native key. The
+ * Chatwoot support chat (Figentra Desk, self-hosted, desk.figentra.com): no plugin and no native key. The
  * WebView (`react-native-webview`) is autolinked and needs a store build; the inbox comes from the
  * public build values `EXPO_PUBLIC_CHATWOOT_BASE_URL` / `EXPO_PUBLIC_CHATWOOT_WEBSITE_TOKEN` (or the
- * server's settings), pinned to support.academorix.com or a support host under academorix.online,
+ * server's settings), pinned to desk.figentra.com (staging uses its own test inbox there),
  * and the chat opens only behind flag + guardian + consent (lib/use-support-chat.ts).
  */
 

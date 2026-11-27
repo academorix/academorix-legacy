@@ -26690,7 +26690,7 @@
   "setting.option.chatProvider.intercom": "Intercom (внешний сервис)",
   "setting.option.chatProvider.chatwoot": "Chatwoot (Academorix, Доха)",
   "setting.support.chatwoot.baseUrl": "Адрес Chatwoot",
-  "setting.support.chatwoot.baseUrl.description": "Собственный сервер Chatwoot, например https://support.academorix.com.",
+  "setting.support.chatwoot.baseUrl.description": "Собственный сервер Chatwoot, например https://desk.figentra.com.",
   "setting.support.chatwoot.websiteToken": "Токен сайта Chatwoot",
   "setting.support.chatwoot.websiteToken.description": "Публичный токен входящего канала сайта: Chatwoot › Настройки › Входящие › Конфигурация.",
   "support.chat.privacy.chatwoot": "Чат работает на собственных серверах Academorix, размещённых в Google Cloud в Дохе, Катар. Он получает ваш id пользователя, роль, академию и её тариф, язык и переписку, а также сведения о браузере и IP-адресе, которые получает любой сайт. Никогда — вашу почту, телефон или данные чьего-либо ребёнка.",

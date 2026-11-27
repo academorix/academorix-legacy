@@ -15,7 +15,7 @@ import type { ChatwootAttributes, SupportChatIdentityWire } from "./wire";
 
 /*
  * Support chat provider + Chatwoot widget identity (spec 046 criteria 6.7–6.11, applied to the
- * self-hosted Chatwoot at support.academorix.com, in the UAE).
+ * self-hosted Chatwoot, Figentra Desk at desk.figentra.com, in the UAE).
  *
  * `GET /support/chat/identity` tells the apps which chat the platform runs
  * (`support.chat.provider`: none | intercom | chatwoot, default none) and, for Chatwoot, whether
@@ -30,8 +30,8 @@ import type { ChatwootAttributes, SupportChatIdentityWire } from "./wire";
  *     `ChatwootIdentityValidationToken`, computed here so the token never leaves the server. The
  *     hash never expires (it is a function of the user id and the token): rotating the token is
  *     the only way to invalidate it (docs/runbooks/ops-integrations-uae.md, "Rotation");
- *   - only the pinned Chatwoot origin (`pinnedChatwootOrigin`): support.academorix.com, or a
- *     support host under academorix.online for staging;
+ *   - only the pinned Chatwoot origin (`pinnedChatwootOrigin`): desk.figentra.com (Figentra Desk),
+ *     for every environment (staging has its own test inbox there);
  *   - Chatwoot receives exactly what Intercom receives: the user id (as the identifier), role,
  *     academy id and name, plan, locale. No name, email, phone, athlete, guardian, medical,
  *     safeguarding or message data; no free text.
@@ -106,7 +106,7 @@ export const supportChatIdentity = api(
             : false,
       });
       if ("off" in audience) return off(audience.off);
-      // Only the pinned origin (support.academorix.com or a staging support host): a value set
+      // Only the pinned origin (desk.figentra.com, Figentra Desk): a value set
       // before the pin, or by hand in the store, never becomes a script or identity target.
       const baseUrl = pinnedChatwootOrigin(settings.chatwootBaseUrl);
       if (!baseUrl || !settings.chatwootWebsiteToken) return off("not_configured");

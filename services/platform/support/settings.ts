@@ -16,7 +16,7 @@ import { defineSettings } from "@academorix/settings";
  *                            history is the consent record: who + when)
  *   support.intercom.appId   the Messenger's public app id (Intercom › Settings › Installation)
  *   support.intercom.region  the Intercom data region (owner decision 2026-10-04: EU)
- *   support.chatwoot.baseUrl the self-hosted Chatwoot (UAE), e.g. https://support.academorix.com
+ *   support.chatwoot.baseUrl the self-hosted Chatwoot (Figentra Desk, UAE): https://desk.figentra.com
  *   support.chatwoot.websiteToken  the Chatwoot website inbox's public token (like Intercom's app id;
  *                            the inbox's identity HMAC token is the secret ChatwootIdentityValidationToken)
  *   support.helpCentre.url   where help articles live (empty = no Help Centre links)
@@ -41,13 +41,12 @@ const within = (v: unknown, b: { min: number; max: number }) =>
 const URL_RE = /^https:\/\/[^\s/$.?#].[^\s]*$/i;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /**
- * The pinned Chatwoot origins only (production, or a `support` host under the staging domain
- * academorix.online): the console loads a script from it and the app hands it the member's
+ * The pinned Chatwoot origin only (Figentra Desk, https://desk.figentra.com, for every environment;
+ * staging uses its own test inbox there): the console loads a script from it and the app hands it the member's
  * identity, so an operator can never point it at another host. Same rule as
  * `CHATWOOT_ORIGIN_PATTERN` in @academorix/api (policy.test.ts checks they agree).
  */
-const CHATWOOT_URL_RE =
-  /^https:\/\/(?:support\.academorix\.com|support(?:\.[a-z0-9-]+)?\.academorix\.online)\/?$/;
+const CHATWOOT_URL_RE = /^https:\/\/desk\.figentra\.com\/?$/;
 /** Chatwoot website tokens are short alphanumeric strings (the inbox's public id). */
 const CHATWOOT_TOKEN_RE = /^[A-Za-z0-9_-]{8,64}$/;
 
@@ -171,7 +170,7 @@ export default defineSettings("support", {
     validate: (v) =>
       v === "" || CHATWOOT_URL_RE.test(String(v))
         ? null
-        : "must be https://support.academorix.com (or a support host under academorix.online)",
+        : "must be https://desk.figentra.com (Figentra Desk)",
     sensitivity: "public",
     i18n: {
       label: "setting.support.chatwoot.baseUrl",

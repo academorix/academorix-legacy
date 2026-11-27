@@ -26925,7 +26925,7 @@
   "setting.option.chatProvider.none": "Nenhum",
   "setting.option.chatProvider.intercom": "Intercom (serviço externo)",
   "setting.support.chatwoot.baseUrl": "Endereço do Chatwoot",
-  "setting.support.chatwoot.baseUrl.description": "O Chatwoot hospedado por nós, como https://support.academorix.com.",
+  "setting.support.chatwoot.baseUrl.description": "O Chatwoot hospedado por nós, como https://desk.figentra.com.",
   "setting.support.chatwoot.websiteToken": "Token do site do Chatwoot",
   "setting.support.chatwoot.websiteToken.description": "O token público da caixa de entrada do site, em Chatwoot › Settings › Inboxes › Configuration.",
   "support.mobile.chat.title": "Chat de suporte",

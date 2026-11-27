@@ -12,6 +12,7 @@ export type OpsAction =
   | "foundingOffer"
   | "countryReview"
   | "flags"
+  | "platformSettings"
   | "announcement"
   | "accessRequest"
   | "ownerEmail"
@@ -30,6 +31,7 @@ const NEEDS: Readonly<Record<OpsAction, string>> = {
   countryReview: "billing",
   // What the platform does: flags (global, per academy, per user) and the platform status.
   flags: "platform_config",
+  platformSettings: "platform_config",
   announcement: "platform_config",
   // Supporting an academy.
   accessRequest: "support",

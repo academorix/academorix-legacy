@@ -11,7 +11,7 @@ const BILLING: OpsAction[] = [
   "foundingOffer",
   "countryReview",
 ];
-const CONFIG: OpsAction[] = ["flags", "announcement"];
+const CONFIG: OpsAction[] = ["flags", "platformSettings", "announcement"];
 const SUPPORT: OpsAction[] = [
   "accessRequest",
   "ownerEmail",

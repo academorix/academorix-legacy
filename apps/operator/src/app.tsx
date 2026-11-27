@@ -42,6 +42,7 @@ import { LeadsScreen } from "./screens/leads";
 import { RequirementsScreen } from "./screens/requirements";
 import { OperatorsScreen } from "./screens/operators";
 import { PaymentsScreen } from "./screens/payments";
+import { PlatformSettingsScreen } from "./screens/platform-settings";
 import { PricesScreen } from "./screens/prices";
 import { ReleasesScreen } from "./screens/releases";
 import { SignIn } from "./screens/sign-in";
@@ -78,6 +79,7 @@ const SCREENS: Record<string, ReactNode> = {
   calculator: <CalculatorScreen />,
   payments: <PaymentsScreen />,
   flags: <FlagsScreen />,
+  platformSettings: <PlatformSettingsScreen />,
   releases: <ReleasesScreen />,
   announcements: <AnnouncementsScreen />,
   health: <HealthScreen />,

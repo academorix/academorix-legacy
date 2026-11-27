@@ -554,6 +554,8 @@ export const useOperatorChangeHistory = (
     ],
     queryFn: () => api.operatorChangeHistory(q),
     staleTime: 0,
+    // Operator names and free-text reasons: gone from the cache once no screen shows them.
+    gcTime: 0,
     enabled: opts.enabled ?? true,
   });
 };

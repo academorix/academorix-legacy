@@ -25,6 +25,7 @@ import {
   withoutDeferred,
   type DeferredNamespace,
 } from "./build/catalog-prune.ts";
+import { bundleMeta } from "./build/bundle-meta.ts";
 import { devToolsBuild, withoutDevTools } from "./build/dev-tools.ts";
 import { isEncoreClient, stripServiceBinds } from "./build/encore-binds.ts";
 import { routeSectionChunks, type ModuleGraph } from "./build/route-sections.ts";
@@ -35,7 +36,7 @@ import { routeSectionChunks, type ModuleGraph } from "./build/route-sections.ts"
  */
 /**
  * The shared catalogues (en and the fourteen translations) without the mobile and operator strings console code can't
- * reach (`build/catalog-prune.mjs`): ~20% of every catalogue, and en loads with the first page.
+ * reach (`build/catalog-prune.mjs`): ~20% of every catalogue, and every member loads en.
  */
 const CATALOG_FILE = new RegExp(`[\\\\/]i18n[\\\\/]locales[\\\\/](${LANGUAGE_ALT})\\.json$`);
 const TRANSLATION_FILE = new RegExp(`[\\\\/]i18n[\\\\/]locales[\\\\/](${TRANSLATED_ALT})\\.json$`);
@@ -102,7 +103,7 @@ function consoleCatalogs(devTools: boolean): Plugin {
 /**
  * The translated catalogues as values in the English key order (build only; `build/catalog-index.ts`):
  * the keys were over a third of each file (~110 KiB gzip apiece). An import of `ar.json` /
- * `ru.json` resolves to a module that imports the English catalogue the entry already loaded and
+ * `ru.json` resolves to a module that imports the English catalogue (loaded with every language) and
  * rebuilds the same object the plugins above would have produced. buildEnd checks that the English
  * module really has the keys, in the order, the values were laid out against.
  */
@@ -262,8 +263,8 @@ function sharedTailwindVariants(): string | undefined {
  * group of `output.codeSplitting`; it was `manualChunks` until the route sections joined it).
  */
 function vendorChunk(id: string): string | undefined {
-  // The English catalogue (≈1 MB, the fallback for every key) is statically imported by the
-  // entry: its own chunk keeps the entry small; it still loads with the first page.
+  // The English catalogue (≈1 MB, the fallback for every key) loads on demand like every language
+  // (lib/i18n.tsx), and every translation's chunk imports it (indexedCatalogs): one shared chunk.
   if (/[\\/]i18n[\\/]locales[\\/]en\.json$/.test(id)) return "catalog-en";
   if (!id.includes("node_modules")) return undefined;
   // Match on the package path after the LAST node_modules/ — pnpm's store directory
@@ -325,6 +326,10 @@ export default defineConfig(({ mode }) => {
       catalogParts(fileURLToPath(new URL("../../packages/figentra/i18n/locales", import.meta.url))),
       // After catalogParts: it reads the English module as catalogParts leaves it.
       indexedCatalogs(devTools),
+      // Which chunks are one language's strings, for ci/scripts/console-bundle-budget.mjs (never deployed).
+      bundleMeta(
+        fileURLToPath(new URL("./node_modules/.cache/console-bundle/chunks.json", import.meta.url)),
+      ),
       tailwindcss(),
       VitePWA({
         registerType: "autoUpdate",

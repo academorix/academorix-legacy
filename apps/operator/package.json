@@ -23,6 +23,7 @@
     "@academorix/identity": "workspace:^",
     "@academorix/logic": "workspace:^",
     "@academorix/theming": "workspace:^",
+    "@academorix/ui": "workspace:^",
     "@fontsource-variable/noto-sans-arabic": "catalog:",
     "@fontsource-variable/noto-sans-bengali": "catalog:",
     "@fontsource-variable/noto-sans-devanagari": "catalog:",

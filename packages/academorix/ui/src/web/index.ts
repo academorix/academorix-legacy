@@ -14,6 +14,7 @@ export { HERO_MOTION_MS, heroStep, ImmersiveHero } from "./immersive-hero";
 export { FeatureThumb, type FeatureThumbFade } from "./feature-thumb";
 export { LogoMarquee, type LogoMarqueeItem } from "./logo-marquee";
 export {
+  configureNotify,
   notify,
   NotifyRegion,
   notifyDuration,

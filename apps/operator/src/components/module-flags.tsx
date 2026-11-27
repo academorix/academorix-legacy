@@ -1,11 +1,11 @@
 import { useOperatorFlags, useOperatorTenantAction } from "@academorix/api/react";
+import { notify } from "@academorix/ui/web";
 import { Button } from "@heroui/react";
 import { useState } from "react";
 
 import { Picker } from "@/components/picker";
 import { ToneChip } from "@/components/tone-chip";
 import { useI18n } from "@/lib/i18n";
-import { notify } from "@/lib/notify";
 import {
   isChange,
   isDanger,

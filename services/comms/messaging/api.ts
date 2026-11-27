@@ -60,6 +60,7 @@ import { recordAudit, recordSystemAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { messagingUnfurl } from "./events";
 import { announceThreadEvent } from "./fanout";
+import { unarchiveForNewMessage } from "./unarchive";
 import { gatedCaller } from "./gate";
 import {
   EditRow,
@@ -661,6 +662,8 @@ async function post(
     me.lastReadAt = at; // the sender has read up to their own message
     me.deliveredAt = at;
   }
+  // A new message brings the thread back for every member who archived it (ACA-449).
+  const unarchived = unarchiveForNewMessage(members);
   // Content is not copied into the audit chain: the message store is the evidence.
   await recordAudit(a, a.tenantID, {
     action: "message.sent",
@@ -675,6 +678,9 @@ async function post(
       { field: "attachments", after: attachments.length, class: "internal" },
       { field: "length", after: m.body.length, class: "internal" },
       { field: "mentions", after: validMentions.length, class: "internal" },
+      ...(unarchived
+        ? [{ field: "unarchived", after: unarchived, class: "internal" as const }]
+        : []),
     ],
     idempotencyKey: key,
   });
@@ -2083,7 +2089,10 @@ export const pinThread = api(
   }): Promise<{ on: boolean }> => threadFlag("pinnedAt", "pinThread")(req),
 );
 
-/** Archived threads leave the inbox (still searchable, still notified unless muted). */
+/**
+ * Archived threads leave the inbox (still searchable, still notified unless muted). A new message
+ * in the thread brings it back for every member who archived it (`unarchiveForNewMessage`).
+ */
 export const archiveThread = api(
   { expose: true, auth: true, method: "PUT", path: "/messages/threads/:threadId/archive" },
   (req: {

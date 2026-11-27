@@ -16968,6 +16968,7 @@
   "mobile.event.detail.role.headCoach": "Главный тренер",
   "mobile.event.detail.time": "Время",
   "mobile.event.detail.venueA11y": "{venue}: {place}. Откроется приложение «Карты»",
+  "mobile.event.detail.venuePicture": "Фото площадки «{name}»",
   "mobile.eventCard.rsvpCounts": "Придут: {going} · ждём ответа: {awaiting} · не придут: {notGoing}",
   "mobile.facilities.book": "Забронировать",
   "mobile.facilities.bookA11y": "Забронировать это время",

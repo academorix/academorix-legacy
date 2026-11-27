@@ -9569,6 +9569,11 @@ export namespace scheduling {
          */
         picture: EventPictureWire | null
 
+        /**
+         * The picture of the venue the session is held at (ACA-706); null = none.
+         */
+        venuePicture: VenuePictureWire | null
+
         event: ScheduledEventWire
         team: TeamRefWire
         branchName: string
@@ -10267,12 +10272,54 @@ export namespace scheduling {
         expectedVersion?: number
     }
 
+    export interface SetVenuePictureRequest {
+        idempotencyKey: string
+        /**
+         * fil_… of the caller's own `venue_picture` image upload; null clears the picture.
+         */
+        fileId: string | null
+
+        /**
+         * Optimistic lock: the venue's `version` the screen showed.
+         */
+        expectedVersion?: number
+    }
+
     export interface TeamRefWire {
         id: string
         name: string
         sportKey: string
         ageGroup: string
         level: string
+    }
+
+    export interface VenuePictureResult {
+        resourceId: string
+        picture: EventPictureWire | null
+        version: number
+    }
+
+    /**
+     * A venue's picture (ACA-706): the derived copy, signed for this read, with the venue it shows.
+     */
+    export interface VenuePictureWire {
+        /**
+         * res_… of the venue.
+         */
+        resourceId: string
+
+        venueName: string
+        /**
+         * fil_…
+         */
+        fileId: string
+
+        /**
+         * null while the scan runs or the derived copy isn't made yet.
+         */
+        url: string | null
+
+        expiresAt: string | null
     }
 
     export class ServiceClient {
@@ -10324,6 +10371,7 @@ export namespace scheduling {
             this.setEventPicture = this.setEventPicture.bind(this)
             this.setScheduleCalendar = this.setScheduleCalendar.bind(this)
             this.setSessionBooking = this.setSessionBooking.bind(this)
+            this.setVenuePicture = this.setVenuePicture.bind(this)
         }
 
         /**
@@ -11189,6 +11237,28 @@ export namespace scheduling {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/events/${encodeURIComponent(id)}/booking`, JSON.stringify(body), {headers})
             return await resp.json() as SessionSeatsWire
+        }
+
+        /**
+         * `PUT /schedule/resources/:id/picture` — set, replace or clear a venue's picture.
+         * `facilities.manage` or `events.manage` at the venue (anyone else: permission_denied); a space
+         * or a coach lane takes none. Audited as `resource.picture_saved` with ids only.
+         */
+        public async setVenuePicture(id: string, params: SetVenuePictureRequest): Promise<VenuePictureResult> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                expectedVersion: params.expectedVersion,
+                fileId:          params.fileId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/schedule/resources/${encodeURIComponent(id)}/picture`, JSON.stringify(body), {headers})
+            return await resp.json() as VenuePictureResult
         }
     }
 }

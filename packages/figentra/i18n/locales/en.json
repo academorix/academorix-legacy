@@ -16968,6 +16968,7 @@
   "mobile.event.detail.role.headCoach": "Head coach",
   "mobile.event.detail.time": "Time",
   "mobile.event.detail.venueA11y": "{venue}: {place}. Opens Maps",
+  "mobile.event.detail.venuePicture": "Picture of the venue, {name}",
   "mobile.eventCard.rsvpCounts": "{going} going · {awaiting} awaiting · {notGoing} not going",
   "mobile.facilities.book": "Book",
   "mobile.facilities.bookA11y": "Book this time",

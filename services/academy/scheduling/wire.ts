@@ -283,6 +283,13 @@ export interface EventPictureWire {
   expiresAt: string | null;
 }
 
+/** A venue's picture (ACA-706): the derived copy, signed for this read, with the venue it shows. */
+export interface VenuePictureWire extends EventPictureWire {
+  /** res_… of the venue. */
+  resourceId: string;
+  venueName: string;
+}
+
 export interface EventDetailWire extends EventSummaryWire {
   /** The team's coaches, head coach first. */
   coaches: CoachWire[];
@@ -296,6 +303,8 @@ export interface EventDetailWire extends EventSummaryWire {
   version: number;
   /** The session's picture (ACA-706), for everyone who may see the session; null = none. */
   picture: EventPictureWire | null;
+  /** The picture of the venue the session is held at (ACA-706); null = none. */
+  venuePicture: VenuePictureWire | null;
 }
 
 export interface CalendarFeedWire {

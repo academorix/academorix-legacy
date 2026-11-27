@@ -12,7 +12,7 @@
   "services": 42,
   "servicesWithClasses": 5,
   "entities": 363,
-  "fields": 4214,
+  "fields": 4215,
   "classed": 451,
   "missing": 0,
   "unknown": 0,
@@ -390,7 +390,7 @@
   "academy/scheduling": {
    "file": null,
    "entities": 16,
-   "fields": 204
+   "fields": 205
   },
   "academy/structure": {
    "file": null,

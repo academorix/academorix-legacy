@@ -16968,6 +16968,7 @@
   "mobile.event.detail.role.headCoach": "المدرب الرئيسي",
   "mobile.event.detail.time": "الوقت",
   "mobile.event.detail.venueA11y": "{venue}: {place}. يفتح الخرائط",
+  "mobile.event.detail.venuePicture": "صورة المكان، {name}",
   "mobile.eventCard.rsvpCounts": "{going} سيحضرون · {awaiting} بانتظار الرد · {notGoing} لن يحضروا",
   "mobile.facilities.book": "احجز",
   "mobile.facilities.bookA11y": "احجز هذا الوقت",

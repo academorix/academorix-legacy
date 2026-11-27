@@ -7688,7 +7688,7 @@
   "console.video.unit.km/h": "کلومیٹر/گھنٹہ",
   "console.video.unit.m": "میٹر",
   "console.video.uploadFailed": "اپ لوڈ نہیں ہو سکا۔ دوبارہ کوشش کریں۔",
-  "console.video.uploadHelp": "MP4 یا MOV، 8 GB تک۔ ویڈیو سیدھی نجی اسٹوریج میں جاتی ہے۔",
+  "console.video.uploadHelp": "MP4 یا MOV، 8 GB تک (1080p میں پورا میچ تقریباً 3 GB کا ہوتا ہے)۔ ویڈیو سیدھی نجی اسٹوریج میں جاتی ہے۔",
   "console.video.uploadPick": "ویڈیو منتخب کریں",
   "console.video.uploadProgress": "اپ لوڈ کی پیش رفت",
   "console.video.uploadTitle": "میچ اپ لوڈ کریں",

@@ -22093,6 +22093,7 @@
   "mobile.video.review.cancel": "Cancelar",
   "mobile.video.review.gone": "Este jugador ya no está en la lista.",
   "mobile.video.summary.footnote": "Medido a partir del vídeo del partido, compartido el {date}. Solo los números de {name}.",
+  "mobile.video.summary.footnoteBy": "Medido a partir del vídeo del partido, compartido por {coach} el {date}. Solo los números de {name}.",
   "mobile.video.summary.clipsLine": "{clips, plural, one {# clip} many {# clips} other {# clips}} · {seconds} s",
   "mobile.video.ask.action": "Preguntar sobre este partido",
   "mobile.viz.attendance": "Asistencia",

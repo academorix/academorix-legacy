@@ -5,11 +5,13 @@ import {
   CONSENT_CENTER_KINDS,
   CONSENT_CENTER_LABELS,
   consentTextVersion,
+  PHOTO_CONSENT_TEXT_VERSION,
   SELF_DECIDED_CONSENT_KINDS,
   SKILLS_CHALLENGES_CONSENT_TEXT_VERSION,
   VIDEO_ANALYSIS_CONSENT_TEXT_VERSION,
   aiConsentGranted,
   consentGrantCurrent,
+  consentInForce,
   currentConsents,
   skillsChallengesGranted,
   videoAnalysisGranted,
@@ -115,7 +117,9 @@ describe("the video analysis consent text (B1, 2026-11-12) and its version", () 
     expect(consentTextVersion("skills_challenges")).toBe(SKILLS_CHALLENGES_CONSENT_TEXT_VERSION);
     for (const v of [VIDEO_ANALYSIS_CONSENT_TEXT_VERSION, SKILLS_CHALLENGES_CONSENT_TEXT_VERSION])
       expect(v).toMatch(/^\d{4}-\d{2}-\d{2}\.\d+$/);
-    expect(consentTextVersion("photo")).toBeNull();
+    // Photo carries its own wording version since ACA-1883; a kind without versioned text has none.
+    expect(consentTextVersion("photo")).toBe(PHOTO_CONSENT_TEXT_VERSION);
+    expect(consentTextVersion("video")).toBeNull();
   });
 });
 
@@ -149,7 +153,18 @@ describe("a yes to an older wording is ask again, never a withdrawal (ACA-2125)"
   it("a no is a no whatever its wording, and is never ask again; unversioned kinds need the yes only", () => {
     const no = { ...entry("ai", false), textVersion: "2026-11-13.1" };
     expect(currentConsents([no], ath).ai).toMatchObject({ granted: false, askAgain: false });
-    expect(consentGrantCurrent("photo", { granted: true, textVersion: null })).toBe(true);
+    // A photo no with no wording version (ACA-1883) is a no too: never asked again, no grace.
+    const photoNo = { ...entry("photo", false), textVersion: null };
+    const p = currentConsents([photoNo], ath).photo;
+    expect(p).toMatchObject({ granted: false, askAgain: false });
+    expect(p.graceUntil).toBeUndefined();
+    expect(consentInForce("photo", p)).toBe(false);
+    // "video" has no versioned wording: the yes alone counts, a no never does.
+    expect(consentGrantCurrent("video", { granted: true, textVersion: null })).toBe(true);
+    expect(consentGrantCurrent("video", { granted: false, textVersion: null })).toBe(false);
+    // Photo is versioned since ACA-1883: an unversioned photo yes is not current on its own (its
+    // grace is consentInForce's, covered in consent.test.ts).
+    expect(consentGrantCurrent("photo", { granted: true, textVersion: null })).toBe(false);
     expect(consentGrantCurrent("ai", { granted: true, textVersion: null })).toBe(false);
     expect(
       consentGrantCurrent("ai", { granted: false, textVersion: consentTextVersion("ai") }),

@@ -8,6 +8,8 @@ import { createRequire } from "node:module";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 
+import { createOrgGuardReader, ORG_PERMISSION_PREFIX } from "./org-guard-facts.mjs";
+
 /** The repository's TypeScript (the one the API inventory uses). */
 export function loadTypeScript(root) {
   for (const from of ["tests/e2e/package.json", "services/package.json", "package.json"]) {
@@ -40,6 +42,8 @@ export function createFactsReader(ts, { read } = {}) {
     });
   const exists = read ? (p) => read(p) !== undefined : existsSync;
   const cache = new Map();
+  // The organization guard (lib/org-guard-facts.mjs): `org:<action>`, proven like a roster guard.
+  const orgGuards = createOrgGuardReader(ts, { read });
 
   function load(file) {
     if (cache.has(file)) return cache.get(file);
@@ -258,7 +262,14 @@ export function createFactsReader(ts, { read } = {}) {
     const requestType = param?.type
       ? param.type.getText(load(handlerFile).sf).replace(/\s+/g, " ")
       : null;
-    const permission = sorted(new Set([...out.required, ...out.requiredViaHelper]));
+    const org = handler ? orgGuards.orgGuardOf(handlerFile, handler) : null;
+    const permission = sorted(
+      new Set([
+        ...out.required,
+        ...out.requiredViaHelper,
+        ...(org ? [`${ORG_PERMISSION_PREFIX}${org.action}`] : []),
+      ]),
+    );
     const permissionSource = out.required.size
       ? "literal"
       : out.requiredViaHelper.size
@@ -267,13 +278,16 @@ export function createFactsReader(ts, { read } = {}) {
           ? "dynamic"
           : out.checks.size
             ? "check"
-            : "none";
+            : org
+              ? "org"
+              : "none";
     return {
       handlerResolved: Boolean(handler),
       ...(handlerName ? { handlerName } : {}),
       requestType,
       permission,
       permissionSource,
+      org,
       permissionChecks: sorted(out.checks).filter((k) => !permission.includes(k)),
       guards: sorted(out.guards),
       audit: sorted(out.audit),

@@ -9396,7 +9396,8 @@
    "permissionChecks": [],
    "guards": [
     "assertBalanced",
-    "assertUnitsBalanced"
+    "assertUnitsBalanced",
+    "requireOrderScope"
    ],
    "risk": "L3",
    "idempotency": "required",
@@ -17375,7 +17376,8 @@
    "permissionSource": "helper",
    "permissionChecks": [],
    "guards": [
-    "assertBalanced"
+    "assertBalanced",
+    "requireOrderScope"
    ],
    "risk": "L3",
    "idempotency": "required",

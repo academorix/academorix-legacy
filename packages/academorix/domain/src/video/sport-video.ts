@@ -94,7 +94,8 @@ export interface VideoCalibrationPoint {
 }
 
 export const VIDEO_CALIBRATION_MIN_POINTS = 4;
-export const VIDEO_CALIBRATION_MAX_POINTS = 12;
+/** Football defines 13 landmarks: the cap is only a bound on the input, above any sport's list. */
+export const VIDEO_CALIBRATION_MAX_POINTS = 16;
 
 /**
  * Why a calibration can't be used, or null. At least four distinct landmarks of the sport, inside
@@ -107,7 +108,7 @@ export function checkVideoCalibration(
   pitch?: { lengthM: number; widthM: number },
 ): string | null {
   if (points.length < VIDEO_CALIBRATION_MIN_POINTS) return "Mark at least four landmarks";
-  if (points.length > VIDEO_CALIBRATION_MAX_POINTS) return "Mark at most twelve landmarks";
+  if (points.length > VIDEO_CALIBRATION_MAX_POINTS) return "Mark at most sixteen landmarks";
   const known = new Map(videoLandmarks(sportKey, pitch).map((l) => [l.key, l]));
   const seen = new Set<string>();
   for (const p of points) {

@@ -51,13 +51,11 @@ const STAGING_ONLY = new Set([
   "video.highlights",
   "video.trialDay",
   "video.skillsChallenges",
-]);
-/** What the owner kept off in every environment. */
-const KEPT_OFF_EVERYWHERE = new Set([
-  "ai.credits.tokenPriced",
-  "ai.publicHelp",
+  // The Coach Studio redesign: production after the v1/v2 board-parity check (ACA-1439).
   "studio.layout.v2",
 ]);
+/** What the owner kept off in every environment. */
+const KEPT_OFF_EVERYWHERE = new Set(["ai.credits.tokenPriced", "ai.publicHelp"]);
 /** The modules off by default in production for the Oryx pilot (D2, ACA-2011, 21 Nov 2026). */
 const PILOT_OFF_SET = [
   "awards",
@@ -461,6 +459,30 @@ describe("AI phase 4, Match Day, stories and video flags (plan ai-full-scope Â§Â
     );
     expect(overrideRefusal(FLAG_CATALOGUE, "video.analysis.runner", "global", "rfdetr")).toBeNull();
   });
+
+  it("video storage is the local fake and the video privacy switch is off in every environment, both global only", () => {
+    for (const env of ENVS) {
+      expect(defaultFlags(env)["video.storage.provider"]).toBe("fake");
+      expect(defaultFlags(env)["video.privacy.assessmentSigned"]).toBe(false);
+    }
+    expect(overrideRefusal(FLAG_CATALOGUE, "video.storage.provider", "tenant", "s3")).toBe(
+      "not_overridable",
+    );
+    expect(overrideRefusal(FLAG_CATALOGUE, "video.storage.provider", "user", "s3")).toBe(
+      "not_overridable",
+    );
+    expect(overrideRefusal(FLAG_CATALOGUE, "video.storage.provider", "global", "s3")).toBeNull();
+    for (const layer of ["tenant", "user"] as const)
+      expect(overrideRefusal(FLAG_CATALOGUE, "video.privacy.assessmentSigned", layer, true)).toBe(
+        "not_overridable",
+      );
+    expect(
+      overrideRefusal(FLAG_CATALOGUE, "video.privacy.assessmentSigned", "global", true),
+    ).toBeNull();
+    expect(FLAG_CATALOGUE["video.privacy.assessmentSigned"].label).toContain(
+      "dpia-video-analysis.md",
+    );
+  });
 });
 
 describe("AI allowances flags (owner decision 2026-11-12, lane allowances)", () => {
@@ -510,14 +532,15 @@ describe("launch scope defaults (owner decision 2026-11-14: everything in launch
     (defaultFlags(env) as Record<string, unknown>)[key];
 
   it("the other capabilities in the launch scope are on in staging and production", () => {
-    // Development keeps what it had: on for the first five, off for sites.coedit.
+    // Development keeps what it had: on for all six (sites.coedit joined them on 15 Nov, owner:
+    // "everything is enabled on day 1", so a local backend shows the co-editing editor too).
     const devOn: Record<string, boolean> = {
       "collaboration.liveBoards": true,
       "frontDesk.mobilePayments": true,
       "facilities.hireDeposits": true,
       "sites.builder": true,
       "sites.renderer": true,
-      "sites.coedit": false,
+      "sites.coedit": true,
     };
     for (const [key, dev] of Object.entries(devOn))
       expect([key, ENVS.map((e) => at(e, key))]).toEqual([key, [dev, true, true]]);
@@ -563,9 +586,12 @@ describe("launch scope defaults (owner decision 2026-11-14: everything in launch
       "billing.packs.video",
       "branding.import.contextDev",
       "marketing.crm.twenty",
-      "studio.layout.v2",
     ])
       for (const env of ENVS) expect([key, env, at(env, key)]).toEqual([key, env, false]);
+    // ACA-1439: the Coach Studio redesign is on in staging only (the AI Live Board participant
+    // renders only in v2), and the Live Board participant follows the same environments.
+    expect(ENVS.map((e) => at(e, "studio.layout.v2"))).toEqual([false, true, false]);
+    expect(ENVS.map((e) => at(e, "ai.studio.liveParticipant"))).toEqual([false, true, false]);
     expect(ENVS.map((e) => at(e, "verification.provider.didit"))).toEqual([true, true, false]);
     expect(ENVS.map((e) => at(e, "pay.requireBusinessVerification"))).toEqual([false, true, false]);
     for (const env of ENVS) {

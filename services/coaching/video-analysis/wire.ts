@@ -34,6 +34,10 @@ export interface VideoMatchWire {
   createdAt: string;
   approvedAt: string | null;
   job: VideoJobWire | null;
+  /** How many runs this match has had (a retry is a new run). */
+  tries: number;
+  /** When the latest run started. */
+  lastTryAt: string | null;
   /** AI credits of the analysis per match minute (one decimal); null before a job ran. */
   creditsPerMatchMinute: number | null;
   counts: {
@@ -213,12 +217,44 @@ export interface VideoMatchEventsWire {
       kind: string;
       tMs: number;
       trackId: string | null;
-      xM: number;
-      yM: number;
+      /** Null for an event a coach added without a spot on the pitch. */
+      xM: number | null;
+      yM: number | null;
       confidence: number;
     }[];
     metrics: { trackId: string; metric: string; value: number; confidence: number }[];
     /** Events beyond the cap (the read returns the first `events.length`). */
     eventsLeftOut: number;
   } | null;
+}
+
+/** One event on the review timeline (a coach may correct, remove or add events in review). */
+export interface VideoEventWire {
+  id: string;
+  /** sprint | pass | shot | possession | press */
+  kind: string;
+  tMs: number;
+  /** A track of our side, or null (team level). Never an athlete id. */
+  trackId: string | null;
+  /** Null for an event a coach added without a spot on the pitch. */
+  xM: number | null;
+  yM: number | null;
+  /** 1 for an event a coach added or corrected. */
+  confidence: number;
+  /** detected | coach_corrected | coach_added */
+  source: string;
+  editedAt: string | null;
+}
+
+export interface VideoEventsWire {
+  matchId: string;
+  durationS: number | null;
+  pitch: { lengthM: number; widthM: number } | null;
+  /** Our side's tracks an event may be tied to; `name` only for a track linked to a consented player. */
+  tracks: { trackId: string; shirtNumber: number | null; name: string | null }[];
+  events: VideoEventWire[];
+  /** Events removed in the last 30 days (they can be brought back). */
+  removed: (VideoEventWire & { removedAt: string | null })[];
+  /** Whether the match is in review (the only state that accepts edits). */
+  editable: boolean;
 }

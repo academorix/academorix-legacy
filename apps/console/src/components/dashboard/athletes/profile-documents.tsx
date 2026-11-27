@@ -14,6 +14,7 @@ import {
   useVerifyDocument,
 } from "@academorix/api/react";
 import {
+  defaultDocumentType,
   DOCUMENT_TYPES,
   offeredDocumentTypes,
   validateDocumentDraft,
@@ -42,6 +43,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 
 import { moduleOn } from "@/lib/config";
+import { useHiddenDocumentTypes } from "@/lib/use-hidden-document-types";
 import { useT } from "@/lib/i18n";
 
 import type { FieldValue } from "../crud";
@@ -89,15 +91,18 @@ const RANK = { expired: 0, expiring: 1, valid: 2 } as const;
  * The types to offer: identity documents only while the `identityDocuments` module is on (owner
  * decision P-2 keeps it off for pilot academies). A record being edited keeps its own type.
  */
-function documentTypeOptions(current: string | null): DocumentType[] {
-  const offered = offeredDocumentTypes(moduleOn("identityDocuments"));
+function documentTypeOptions(
+  current: string | null,
+  hidden: readonly DocumentType[],
+): DocumentType[] {
+  const offered = offeredDocumentTypes(moduleOn("identityDocuments"), hidden);
   const own = current && current in DOCUMENT_TYPES ? (current as DocumentType) : null;
   return own && !offered.includes(own) ? [own, ...offered] : offered;
 }
 
-/** A new record starts as a passport, or as a medical form where identity documents are off. */
-const defaultDocumentType = (): DocumentType =>
-  moduleOn("identityDocuments") ? "passport" : "medical_form";
+/** A new record starts as the first type offered: a passport, or a medical form where identity documents are off. */
+const startingDocumentType = (hidden: readonly DocumentType[]): DocumentType =>
+  defaultDocumentType(offeredDocumentTypes(moduleOn("identityDocuments"), hidden));
 
 const toDraft = (v: DocValues) =>
   toDocumentDraft({
@@ -108,7 +113,10 @@ const toDraft = (v: DocValues) =>
     expiresOn: v.expiresOn,
   });
 
-export const documentFormFlow = (t: Translate<AcademorixMessageKey>) =>
+export const documentFormFlow = (
+  t: Translate<AcademorixMessageKey>,
+  hidden: readonly DocumentType[] = [],
+) =>
   defineCreateFlow<DocValues, DocData>({
     id: "m2.document",
     resource: "documents",
@@ -119,7 +127,7 @@ export const documentFormFlow = (t: Translate<AcademorixMessageKey>) =>
     review: false,
     draft: false,
     initialValues: ({ initial }) => ({
-      type: initial?.type ?? defaultDocumentType(),
+      type: initial?.type ?? startingDocumentType(hidden),
       label: initial?.label ?? "",
       number: "",
       issuedOn: initial?.issuedOn ?? null,
@@ -142,7 +150,7 @@ export const documentFormFlow = (t: Translate<AcademorixMessageKey>) =>
               required: true,
               wide: true,
               help: fieldHelp("documentRecord", "type"),
-              options: documentTypeOptions(initial?.type ?? null).map((k) => ({
+              options: documentTypeOptions(initial?.type ?? null, hidden).map((k) => ({
                 id: k,
                 label: DOCUMENT_TYPES[k].label,
               })),
@@ -341,7 +349,8 @@ export function ScanPreview({
 
 export function DocumentsTab({ detail }: { detail: AdminAthleteDetail }) {
   const t = useT();
-  const formFlow = useMemo(() => documentFormFlow(t), [t]);
+  const hiddenTypes = useHiddenDocumentTypes();
+  const formFlow = useMemo(() => documentFormFlow(t, hiddenTypes), [t, hiddenTypes]);
   const stack = useStackedOverlay();
   const add = useAddDocument();
   const update = useUpdateDocument();

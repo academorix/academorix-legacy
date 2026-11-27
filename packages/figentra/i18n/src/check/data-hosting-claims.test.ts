@@ -89,6 +89,12 @@ describe("no catalogue value claims academy data is hosted in the UAE (ACA-2125)
     expect(idle).toEqual([]);
   });
 
+  it("a hosting text that takes the place as {region} keeps the argument in every language", () => {
+    const key = "console.website.widgets.usage.how.hosting";
+    for (const lang of ["en", "ar", "ru"] as const)
+      expect(CATALOGS[lang][key], `${lang} ${key}`).toContain("{region}");
+  });
+
   it("each new pattern catches the claim it was added for", () => {
     for (const [lang, text] of [
       ["en", "Your data never leaves the UAE."],
@@ -103,13 +109,16 @@ describe("no catalogue value claims academy data is hosted in the UAE (ACA-2125)
   });
 
   it("the texts that say where data lives use the one shared phrase", () => {
+    // A key that takes the place as `{region}` (dataRegionHosting) carries no fixed phrase.
     const PHRASE = {
       en: "hosted on Google Cloud in Doha, Qatar",
       ar: "على Google Cloud في الدوحة، قطر",
       ru: "в Google Cloud в Дохе, Катар",
     } as const;
     for (const key of HOSTING_KEYS.filter(
-      (k) => !k.startsWith("dataRegion.") && !/signup|regionRowBody|chatProvider/.test(k),
+      (k) =>
+        !k.startsWith("dataRegion.") &&
+        !/signup|regionRowBody|chatProvider|usage\.how\.hosting/.test(k),
     ))
       for (const lang of ["en", "ar", "ru"] as const)
         expect(CATALOGS[lang][key], `${lang} ${key}`).toContain(PHRASE[lang]);
@@ -143,6 +152,7 @@ const HOSTING_KEYS = [
   "dataRegion.helpLink",
   "console.signup.academy.region",
   "console.signup.academy.regionHint",
+  "console.website.widgets.usage.how.hosting",
 ] as const;
 
 describe("the twelve newer catalogues fall back to English for hosting texts (ACA-2125)", () => {

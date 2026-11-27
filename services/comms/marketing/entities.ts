@@ -354,6 +354,10 @@ export const SiteDocumentRow = defineEntity({
     classicDraft: p.json<SiteDocument>().nullable(),
     /** Random per academy: public keys of chosen records are HMACs under it. */
     dataSalt: p.text().nullable(),
+    /** The template the draft was started from (migration 24); null when none. */
+    draftTemplate: p.text().nullable(),
+    /** Members who saved the draft since it last went live (migration 24; user uuids). */
+    draftEditors: p.array().columnType("text[]").defaultRaw("'{}'"),
   },
 });
 
@@ -422,6 +426,24 @@ export const ConsentConfirmationRow = defineEntity({
   },
 });
 
+/**
+ * A website preview grant, stored (site-preview.ts, migration 44, ACA-2463): the source of truth
+ * for whether a preview token still works. The token's SHA-256 only; the cache entries carry the
+ * grant's fields between calls, but every check needs this row and an end deletes it.
+ */
+export const SitePreviewGrantRow = defineEntity({
+  name: "SitePreviewGrantRow",
+  tableName: "site_preview_grants",
+  filters: tenantFilters(),
+  properties: {
+    tokenHash: p.text().primary(),
+    ...tenantColumns(),
+    userId: publicIdRef("user"),
+    expiresAt: ts(),
+    createdAt: ts(),
+  },
+});
+
 export const ENTITIES = [
   AudienceRow,
   TemplateRow,
@@ -444,4 +466,5 @@ export const ENTITIES = [
   SiteLiveDocumentRow,
   ContactImportRow,
   ConsentConfirmationRow,
+  SitePreviewGrantRow,
 ];

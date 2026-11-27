@@ -3,7 +3,7 @@
  * Pure functions, no React: `link.tsx` draws the link, this file decides.
  *
  * A link is external when it is an absolute http(s) URL (or protocol-relative `//host`) whose host
- * is not the marketing site's own. A subdomain is another site: `app.academorix.com` (the sign-in
+ * is not the marketing site's own. A subdomain is another site: `console.academorix.com` (the sign-in
  * app), `status.academorix.com`, `help.academorix.com`, the developer docs host. `mailto:` and
  * `tel:` are not external (they open the person's own app, not a page); a path, a `#anchor` and a
  * `?query` are on the site.

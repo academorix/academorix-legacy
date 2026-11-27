@@ -159,7 +159,7 @@ export async function cutReels(
     ids: await em.find(VideoTrackIdentityRow, { matchId: matchId as never }),
     events: await em.find(
       VideoEventRow,
-      { matchId: matchId as never },
+      { matchId: matchId as never, removedAt: null },
       { orderBy: { tMs: "asc" } },
     ),
     live: await em.find(HighlightReelRow, {

@@ -23,7 +23,9 @@ import type { DemoWorld } from "./demo-world";
  * data for the demo academy and still owes a native read before it is used beyond staging.
  */
 
-type Locale = SiteLocale;
+/** The languages the demo site is written in (ACA-2262); the site itself offers fifteen. */
+export const DEMO_SITE_LOCALES = ["en", "ar", "ru"] as const satisfies readonly SiteLocale[];
+type Locale = (typeof DEMO_SITE_LOCALES)[number];
 /** A text in every site language (a SiteText with none missing). */
 type Words = Record<Locale, string>;
 type Translation = Omit<Words, "en">;
@@ -110,7 +112,7 @@ const unique = (xs: readonly string[]): string[] => [...new Set(xs)];
 
 /** The home page's document for the demo academy; `terms` is its terms-of-enrolment text. */
 export function eliteSiteDocument(world: DemoWorld, terms: Words): SiteDocument {
-  for (const l of SITE_LOCALES)
+  for (const l of DEMO_SITE_LOCALES)
     if (!terms[l]?.trim()) throw new Error(`demo site: the terms text has no ${l} copy`);
   const academy = need(ACADEMY_WORDS, world.tenant.id, "academy");
   const name: Words = { en: world.tenant.name, ...academy };

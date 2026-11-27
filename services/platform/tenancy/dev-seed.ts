@@ -4,10 +4,11 @@ import { ACADEMORIX_SCOPE_PRESETS } from "@academorix/domain";
 import { appMeta } from "encore.dev";
 import { api, APIError } from "encore.dev/api";
 import { info, warn } from "encore.dev/log";
-import { iam, identity } from "~encore/clients";
+import { iam, identity, people } from "~encore/clients";
 
 import { DEMO_ACCOUNTS, DEMO_DSL_USER_IDS } from "../../lib/seed/demo-accounts";
 import { buildDemoWorld, type DemoWorld } from "../../lib/seed/demo-world";
+import type { WebsiteSeedResult } from "../../lib/seed/site-seed";
 import {
   openDevSeedAllowed,
   reviewSeedAllowed,
@@ -20,11 +21,15 @@ import { ScopeRow, TenantRow } from "./entities";
 import { provisionTenant } from "./internal";
 import { getOrm } from "./orm";
 import {
+  alreadyDone,
   LAST_WORLD_PART,
   seedDemoWorld,
   type DemoWorldPart,
   type DemoWorldResult,
 } from "./dev-seed-world";
+import { seedDemoOrganization, type OrganizationSeedResult } from "./dev-seed-organization";
+import { seedDemoWebsite } from "./dev-seed-website";
+import { seedLocalOperator } from "./local-operator";
 import { publishScope } from "./tree";
 import { coded } from "../../lib/errors";
 
@@ -49,6 +54,11 @@ import { coded } from "../../lib/errors";
  * with a magic link / `POST /dev/sign-in`); in staging identity's own `DemoAccountPassword`
  * secret, so the value never leaves identity. Other demo-world people (generated guardians at
  * example.com) are passwordless.
+ *
+ * Each demo academy then gets its website from the backend (./dev-seed-website.ts): its website
+ * groups, coaches with approved photos, pictures, news, a test widget key and the published site,
+ * through the owners' endpoints. It runs on every seed (it changes nothing when all is there), so
+ * a database seeded before the websites existed gets them on the next run.
  *
  * Every tenant the seed creates carries the flag `demoWorld: true` — with its slug, the marker
  * `POST /ops/reset-demo` uses to find what it may wipe.
@@ -92,6 +102,10 @@ export interface SeedResult {
   passwordAccounts: number;
   /** The demo world loaded through the services (first run of Elite only). */
   world: DemoWorldResult | null;
+  /** Each academy's website step (lib/seed/site-seed.ts). */
+  websites: WebsiteSeedResult[];
+  /** The demo organisation and its website hub (dev-seed-organization.ts), after the websites. */
+  organization?: OrganizationSeedResult;
 }
 
 export const seed = api(
@@ -106,10 +120,15 @@ export const seed = api(
         "tenancy_demopassword_must_be_at_least_12",
         "demoPassword must be at least 12 characters",
       );
-    return seedDemoTenancy(
+    const result = await seedDemoTenancy(
       { password: req.demoPassword ?? null, useDemoPasswordSecret: false },
       { coachCredentials: true },
     );
+    // The local operator (Ops without touching the database); a failure never fails the seed.
+    await seedLocalOperator().catch((e: unknown) =>
+      warn("local operator not seeded", { error: e instanceof Error ? e.message : String(e) }),
+    );
+    return result;
   },
 );
 
@@ -148,6 +167,8 @@ export interface SeedDemoTenancyOptions {
    * Omitted = everything in one call.
    */
   part?: DemoWorldPart;
+  /** The academies' websites (lib/seed/site-seed.ts); on unless false. Never for the review academy. */
+  websites?: boolean;
 }
 
 /** The demo world's tenancy part: users, tenants, trees, memberships, grants, Elite's records. */
@@ -165,13 +186,21 @@ export async function seedDemoTenancy(
   );
   const later = opts.part !== undefined && opts.part !== "foundation";
   const orm = await getOrm();
-  const out: SeedResult = { tenants: [], users: [], grants: 0, passwordAccounts: 0, world: null };
+  const out: SeedResult = {
+    tenants: [],
+    users: [],
+    grants: 0,
+    passwordAccounts: 0,
+    world: null,
+    websites: [],
+  };
   const emails = new Map<string, string>();
 
   // 1. Users (one per demo-world user; demo accounts carry the sign-in emails).
   const userIds = new Map<string, string>();
   const known = new Map((opts.users ?? []).map((u) => [u.email, u.userId]));
-  for (const u of world.users) {
+  // The other academies' people and the website's extra coaches log in like the rest.
+  for (const u of [...world.users, ...world.tenancy.people]) {
     const demo = world.demoAccounts.find((d) => d.name === `${u.firstName} ${u.lastName}`);
     const email = (demo?.email ?? u.email).toLowerCase();
     const knownId = known.get(email);
@@ -195,6 +224,13 @@ export async function seedDemoTenancy(
     emails.set(u.id, email);
     out.users.push({ email, userId: r.userId });
   }
+  // The academies whose website step runs once the loop is done (their records first).
+  const sites: {
+    slug: string;
+    tenantId: string;
+    rootPath: string;
+    scopeIds: Map<string, string>;
+  }[] = [];
   for (const seedTenant of world.tenancy.tenants) {
     if (opts.slugs && !opts.slugs.includes(seedTenant.slug)) continue;
     const tree = world.tenancy.trees.get(seedTenant.id) ?? [];
@@ -285,7 +321,12 @@ export async function seedDemoTenancy(
       for (const n of createdNodes) await publishScope(tenantId, n, "created");
     }
     out.tenants.push({ slug: seedTenant.slug, tenantId, created, nodes: scopeIds.size });
-    if (!created && !resume) continue;
+    sites.push({ slug: seedTenant.slug, tenantId, rootPath: root.path, scopeIds });
+    // A finished Elite (the full demo) is left alone. Another academy is small: a re-run tops it
+    // up with what a newer demo world added (members, grants, athlete records), adding only what
+    // is missing (Ace's admin and athlete, CTO ruling 27 Nov).
+    const topUp = !created && !resume && seedTenant.id !== world.tenant.id && !later;
+    if (!created && !resume && !topUp) continue;
     if (resume && !later)
       info("demo seed: resuming a half-built demo academy", { slug: seedTenant.slug });
 
@@ -303,7 +344,11 @@ export async function seedDemoTenancy(
       name: "Dev seed",
     });
     // A grant's idempotency key lives in a per-instance cache: on a resume, look at the grants.
-    const held = resume && !later ? await heldGrants(seeder) : new Set<string>();
+    const held = (resume || topUp) && !later ? await heldGrants(seeder) : new Set<string>();
+    // iam replays a key's first answer for 24 hours, even after that grant was revoked: where the
+    // live grants were looked up, they guard against a duplicate, and the key is this run's own,
+    // so a grant revoked since an earlier run is given again (Yasmin's admin at Ace).
+    const run = (resume || topUp) && !later ? `${Date.now().toString(36)}-` : "";
     const give = async (userId: string, role: string, path: string) => {
       const r = fromDomainRole(role);
       const node = tree.find((x) => x.path === path);
@@ -311,7 +356,7 @@ export async function seedDemoTenancy(
       if (!r || !scopeId || held.has(`${userId}|${r}|${scopeId}`)) return;
       await iam.createGrant(
         {
-          idempotencyKey: `seed-${tenantId}-${userId}-${r}-${scopeId}`.slice(0, 128),
+          idempotencyKey: `seed-${run}${tenantId}-${userId}-${r}-${scopeId}`.slice(0, 128),
           subjectUserId: userId,
           role: r,
           scopeId,
@@ -387,10 +432,83 @@ export async function seedDemoTenancy(
         });
         for (const g of m.grants) await give(userId, g.role, g.scopePath);
       }
-      if (!opts.review) await markSeeded(tenantId);
+      await seedTenantAthletes(world, seedTenant.id, tenantId, seeder, userIds);
+      if (!opts.review && !topUp) await markSeeded(tenantId);
     }
   }
+  // 4. The websites, after every academy's records (the step reads them through the services).
+  const lastSlice = !opts.part || opts.part === LAST_WORLD_PART;
+  if (!opts.review && opts.websites !== false && lastSlice)
+    for (const site of sites)
+      out.websites.push(
+        await seedDemoWebsite({ ...site, userIds, world }).catch(
+          (e: unknown): WebsiteSeedResult => ({
+            slug: site.slug,
+            site: "failed",
+            done: [],
+            failures: [e instanceof Error ? e.message : String(e)],
+          }),
+        ),
+      );
+  // The demo organisation holds the academies together once their websites exist (idempotent: a
+  // step that sees only some of them leaves the hub waiting).
+  if (!opts.review && opts.websites !== false && lastSlice && sites.length)
+    out.organization = await seedDemoOrganization({ world, userIds, isDemo: isDemoTenantRow });
   return out;
+}
+
+/**
+ * The athlete records of an academy beyond Elite (`world.tenancy.athletes`: adults with their own
+ * login, at the academy root), each created once and linked to its login. A record already there
+ * (by name: the date of birth moves with the year the world is built in) is linked, not made again.
+ */
+async function seedTenantAthletes(
+  world: DemoWorld,
+  seedTenantId: string,
+  tenantId: string,
+  seeder: AuthData,
+  userIds: ReadonlyMap<string, string>,
+): Promise<void> {
+  const wanted = (world.tenancy.athletes ?? []).filter((a) => a.tenantId === seedTenantId);
+  if (!wanted.length) return;
+  const as = { authData: seeder };
+  const have = new Map<string, string>();
+  for (let cursor: string | undefined; ;) {
+    const page = await people.listAthletes({ status: "all", limit: 100, cursor }, as);
+    for (const r of page.items)
+      have.set(`${r.athlete.firstName}|${r.athlete.lastName}`, r.athlete.id);
+    if (!page.nextCursor) break;
+    cursor = page.nextCursor;
+  }
+  for (const x of wanted) {
+    let athleteId = have.get(`${x.firstName}|${x.lastName}`);
+    if (!athleteId) {
+      const made = await people.createAthlete(
+        {
+          idempotencyKey: `seed-${tenantId}-athlete-${x.userId}`.slice(0, 128),
+          athlete: {
+            firstName: x.firstName,
+            lastName: x.lastName,
+            dateOfBirth: x.dateOfBirth,
+            gender: x.gender,
+            medicalNotes: null,
+          },
+          // An adult with their own login: no guardian to copy in, no team, no membership.
+          guardians: [],
+          documents: [],
+          enrollment: null,
+          membership: null,
+        },
+        as,
+      );
+      athleteId = made.athlete.id;
+    }
+    const loginUserId = userIds.get(x.userId);
+    if (loginUserId)
+      await people.linkAthleteLogin({ athleteId, userId: loginUserId }, as).catch((e: unknown) => {
+        if (!alreadyDone(e)) throw e;
+      });
+  }
 }
 
 /** `user|role|scope` of every live grant in the seeder's academy. */

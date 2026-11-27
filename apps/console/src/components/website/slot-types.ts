@@ -1,5 +1,6 @@
 import type {
   SiteBranchesSection,
+  SiteCoachesSection,
   SiteFeesSection,
   SiteLocale,
   SiteProgrammesSection,
@@ -23,7 +24,8 @@ export type LiveSection =
   | SiteScheduleSection
   | SiteTrialsSection
   | SiteFeesSection
-  | SiteBranchesSection;
+  | SiteBranchesSection
+  | SiteCoachesSection;
 
 /** The language the editor is writing in, and the site's languages (default first). */
 export interface EditorLanguage {
@@ -69,6 +71,8 @@ export interface WebsiteEditorSlots {
   Provider?: ComponentType<EditorProviderProps>;
   /** Top bar: who else has the editor open (`PresenceAvatars`). */
   Presence?: ComponentType;
+  /** Top bar: the academy's crest, from the brand as staged in the editor (decorative). */
+  Crest?: ComponentType<{ size: number }>;
   /** A section row's marker: someone else is editing this section. */
   SectionMarker?: ComponentType<{ sectionId: string }>;
   /** The Pages tab's sibling: the Brand tab body. */

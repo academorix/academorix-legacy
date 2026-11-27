@@ -130,9 +130,17 @@ export const siteWeeklySlots = api(
             rrule: string;
           }[]
         >(
+          // A series whose every session was cancelled is over, even though its rule still runs:
+          // cancelling "all" from the first session cancels the sessions and leaves the rule, and a
+          // visitor must not be shown a weekly time nobody will turn up for (matrix finding B4).
           `SELECT team_id::text AS team_id, time_zone, start_local, duration_minutes, rrule
              FROM series
-            WHERE tenant_id = ?::uuid AND kind = 'training' AND team_id = ANY(?::uuid[])`,
+            WHERE tenant_id = ?::uuid AND kind = 'training' AND team_id = ANY(?::uuid[])
+              AND (NOT EXISTS (SELECT 1 FROM events e
+                                WHERE e.tenant_id = series.tenant_id AND e.series_id = series.id)
+                   OR EXISTS (SELECT 1 FROM events e
+                               WHERE e.tenant_id = series.tenant_id AND e.series_id = series.id
+                                 AND e.status <> 'cancelled'))`,
           [fromPublicId("tenant", req.tenantId), pgArray(refs.map((r) => r.id))],
         ),
       );

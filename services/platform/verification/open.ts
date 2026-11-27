@@ -18,6 +18,7 @@ import {
 } from "./domain";
 import { VerificationCaseRow } from "./entities";
 import { getOrm } from "./orm";
+import { verificationPolicy } from "./policy-read";
 import type { VerificationCaseWire } from "./wire";
 
 /*
@@ -55,12 +56,15 @@ export const openCase = api(
           "the academy has no root scope",
         );
       // The caller is a signed-in adult; a minor never holds a session (guardian-led flow, 17.6).
-      const decision = evaluatePolicy({
-        purpose: req.purpose,
-        roles: roleKeys(a),
-        subjectIsMinor: false,
-        country: req.country ?? null,
-      });
+      const decision = evaluatePolicy(
+        {
+          purpose: req.purpose,
+          roles: roleKeys(a),
+          subjectIsMinor: false,
+          country: req.country ?? null,
+        },
+        await verificationPolicy(a.tenantID),
+      );
       if (!decision.allowed)
         throw coded.failedPrecondition(
           "verification_is_not_available",
@@ -189,14 +193,17 @@ export const requestCheck = api(
       // No grant here = not a member of this academy: not_found, no existence leak.
       if (subject.grants.length === 0)
         throw coded.notFound("verification_member_not_found", "member not found");
-      const decision = evaluatePolicy({
-        purpose: req.purpose as Purpose,
-        roles: roleKeys(subject),
-        // shortcut: minors hold no staff grants and are not account holders today; check the
-        // person's DOB here once guardian-led flows (athlete subject) exist.
-        subjectIsMinor: false,
-        country: null,
-      });
+      const decision = evaluatePolicy(
+        {
+          purpose: req.purpose as Purpose,
+          roles: roleKeys(subject),
+          // shortcut: minors hold no staff grants and are not account holders today; check the
+          // person's DOB here once guardian-led flows (athlete subject) exist.
+          subjectIsMinor: false,
+          country: null,
+        },
+        await verificationPolicy(a.tenantID),
+      );
       if (!decision.allowed)
         throw coded.failedPrecondition(
           "verification_is_not_available",

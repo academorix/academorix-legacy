@@ -187,6 +187,7 @@ export {
   useSetVisitTask,
   useShareRequest,
   useStopSharing,
+  useVisitInspectorPhoto,
   useWhatWeShare,
   useWithdrawRequestShare,
 } from "./academy-side";
@@ -290,6 +291,10 @@ export {
   useRemindOfficial,
   useRemoveOfficial,
   useResendInvitation,
+  useDecideOfficialPhoto,
+  useMyOfficialPhoto,
+  useOfficialPhotoReviews,
+  useSubmitOfficialPhoto,
   useUpdateOfficial,
 } from "./access";
 export {

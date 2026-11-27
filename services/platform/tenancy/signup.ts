@@ -1,5 +1,6 @@
 import {
   ACADEMORIX_SCOPE_PRESETS,
+  DPA_VERSION,
   SIGNUP_COUNTRY_CURRENCY,
   FOUNDING_OFFER_KEY,
   TRIAL_PLAN,
@@ -63,7 +64,8 @@ import { slugHeld } from "./workspace-slug";
  *   GET  /signup/slug-availability   public, rate-limited: is `<slug>.academorix.com` free?
  *   POST /signup/academy             a signed-in, VERIFIED account founds an academy:
  *     1. tenant (country, language, currency, sports) + scope levels academy → branch → team
- *        and the root node (provisionTenant);
+ *        and the root node (provisionTenant); the record keeps the data processing agreement the
+ *        founder accepts for the academy by founding it (`DPA_VERSION`, when, the founder's id);
  *     2. one branch (named after the academy) and the plan record — no card, no checkout:
  *        while founding places remain (ACA-2135, `foundingOffer.places`) a founding academy, on the
  *        offer's plan with its free months running from now (a trial to the end of them, never
@@ -74,7 +76,7 @@ import { slugHeld } from "./workspace-slug";
  *     3. the founder's membership (identity) and owner grant on the root (iam.grantFounder —
  *        only possible while the academy has no grants);
  *     4. the session enters the new academy (identity.switchTenant, membership-checked);
- *     5. audit: academy.created, plan.changed;
+ *     5. audit: academy.created (with the DPA version the founder accepted), plan.changed;
  *     6. only with the visitor's Advertising yes: `academy-signed-up` for server-side ad
  *        conversions (hashed email, click cookies; signup-conversion.ts).
  *   The call is deduped by its Idempotency-Key per user (a replay returns the first result).
@@ -335,6 +337,8 @@ export async function foundAcademy(
       defaultLocale: req.language,
       dataRegion,
       setupMode: true,
+      // The founder accepts the DPA for the academy by founding it (the sign-up page says so).
+      dpaAcceptance: { version: DPA_VERSION, acceptedBy: a.userID },
     });
   } catch (e) {
     if (founding.claimId) await releaseClaim(founding.claimId);
@@ -437,6 +441,7 @@ export async function foundAcademy(
       { field: "language", after: req.language, class: "public" },
       { field: "sports", after: req.sports, class: "public" },
       { field: "dataRegion", after: dataRegion, class: "public" },
+      { field: "dpaVersionAccepted", after: DPA_VERSION, class: "public" },
     ],
     idempotencyKey: req.idempotencyKey,
   });

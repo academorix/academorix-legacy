@@ -1,7 +1,7 @@
 import type { EffectiveSettingEntry, SettingKey } from "@academorix/api";
 import { useEffectiveSettings, useSaveSetting } from "@academorix/api/react";
 import { useConsent } from "@academorix/analytics/native";
-import { ACADEMORIX_LOCALES, type AcademorixLocale } from "@academorix/i18n/definitions";
+import { ACADEMORIX_LOCALES, type AcademorixLocale } from "@academorix/i18n/definitions/locales";
 import * as SecureStore from "expo-secure-store";
 import { useEffect, useMemo, useRef } from "react";
 

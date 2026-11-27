@@ -72,7 +72,7 @@ export function BrowserFrame({
   flush,
   anchor,
 }: {
-  /** The real host in the address pill: `app.academorix.com`, `<slug>.academorix.com`. */
+  /** The real host in the address pill: `console.academorix.com`, `<slug>.academorix.com`. */
   url?: string;
   theme?: FrameTheme;
   children: ReactNode;

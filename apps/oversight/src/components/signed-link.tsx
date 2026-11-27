@@ -208,3 +208,35 @@ export function useFilePreview(fileId: string | undefined) {
     failed: fileId !== undefined && failed === fileId,
   };
 }
+
+/**
+ * An image a read handed as a link signed for that read (the inspector's official photo at an academy's door),
+ * drawn from this page's memory only: a link the demo's store serves is fetched into a blob (revoked
+ * on leaving); a real signed link is drawn as it is and ends by itself.
+ */
+export function useSignedImage(url: string | null): { src: string | null; failed: boolean } {
+  const [drawn, setDrawn] = useState<{ from: string; src: string } | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+  useEffect(() => {
+    if (!url || !opensAsBlob(url)) return;
+    let cancelled = false;
+    let made: string | null = null;
+    void fetchDownload({ url, contentType: "image/jpeg" }).then(
+      (blob) => {
+        if (cancelled) return;
+        made = URL.createObjectURL(blob);
+        setDrawn({ from: url, src: made });
+      },
+      () => {
+        if (!cancelled) setFailed(url);
+      },
+    );
+    return () => {
+      cancelled = true;
+      if (made) URL.revokeObjectURL(made);
+    };
+  }, [url]);
+  if (!url) return { src: null, failed: false };
+  if (!opensAsBlob(url)) return { src: url, failed: false };
+  return { src: drawn?.from === url ? drawn.src : null, failed: failed === url };
+}

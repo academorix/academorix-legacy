@@ -67,7 +67,7 @@ import { AppI18n, applyStoredDirection, NavigationDirection, TenantLabels, useT 
 import { AppTenancy } from "@/lib/tenancy";
 import { ThemeRuntime } from "@/lib/theme-runtime";
 import { BODY_MAX_FONT_SCALE } from "@/components/ui/typography";
-import { APP_FONTS } from "@/lib/typography";
+import { startupFonts } from "@/lib/typography";
 import { MutationQueueProvider } from "@/lib/queue-runtime";
 import { expoNetworkSource } from "@/lib/network-source";
 import { connectOnlineManager } from "@/lib/network-wiring";
@@ -122,8 +122,9 @@ function RootStack() {
   const { status, me, persona, signOut } = useSession();
   // Shared-desk mode (row 4.40): off unless the academy registered this device.
   const desk = useSharedDesk();
-  // Barlow / Barlow Condensed and the Arabic faces (Tajawal, Changa) — lib/typography.ts.
-  const [fontsLoaded, fontError] = useFonts(APP_FONTS);
+  // Barlow / Barlow Condensed, the Arabic faces (Tajawal, Changa) and the stored language's script
+  // faces (Noto Sans Devanagari / Bengali / Malayalam) — lib/typography.ts.
+  const [fontsLoaded, fontError] = useFonts(startupFonts());
   const ready = (fontsLoaded || !!fontError) && status !== "loading";
   const router = useRouter();
   const pathname = usePathname();
@@ -481,6 +482,20 @@ function RootStack() {
             options={{ title: t("mobile.header.academorixId"), headerLargeTitle: true }}
           />
           {sheetScreens(t, [["academorix-id/[linkId]", "mobile.header.linkRequest", [0.85, 1]]])}
+          {/* Board QuotePermission: the academy asks a guardian to quote them; their answers. */}
+          <Stack.Screen
+            name="website-quote/[askId]"
+            options={{ title: t("mobile.websiteQuote.title"), headerLargeTitle: false }}
+          />
+          <Stack.Screen
+            name="website-quotes"
+            options={{ title: t("mobile.websiteQuote.listTitle"), headerLargeTitle: true }}
+          />
+          {/* Board CoachConsent: the academy asks a staff member to show their website profile. */}
+          <Stack.Screen
+            name="website-profile"
+            options={{ title: t("mobile.websiteProfile.title"), headerLargeTitle: true }}
+          />
           {/* Family commerce: wallet, saved cards, orders, split pay, refunds, returns, cases. */}
           <Stack.Screen
             name="wallet"
@@ -545,6 +560,17 @@ function RootStack() {
           <Stack.Screen
             name="match/[fixtureId]/video-results"
             options={{ title: t("mobile.video.stats.title") }}
+          />
+          {/* "Who wears #14?": a form sheet over the coach's match video screen (behind `video.analysis`). */}
+          <Stack.Screen
+            name="match/[fixtureId]/video-who"
+            options={{
+              title: t("mobile.video.review.sheetTitleNoNumber"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.7, 0.95],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
           />
           {/* Player highlight reels (behind `video.highlights`): the family's reels, the coach's queue. */}
           <Stack.Screen

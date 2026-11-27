@@ -37,6 +37,7 @@ import {
 } from "../../academy/people/events";
 import { recordSystemAudit } from "./audit-publish";
 import { AI_ACCESS_MAX, aiAccessLine, aiAccessTargets, isAiAccessSource } from "./ai-access";
+import { VIDEO_ACCESS_MAX, VIDEO_ACCESS_RESOURCE, videoAccessLine } from "./video-access";
 import {
   ageOf,
   athletesById,
@@ -76,7 +77,9 @@ import {
   consentSet,
   credentialsOf,
   latestMediaConsents,
+  photoInForce,
 } from "./views";
+import { unversionedPhotoPolicy } from "./consent-policy";
 import { notifications, tenancy } from "~encore/clients";
 import { authAs } from "../../lib/synthetic-auth";
 
@@ -673,6 +676,64 @@ export const recordAiAccess = api(
 );
 
 /**
+ * The family access-log line for an owner's or admin's view of a team's match video (video-analysis,
+ * `video.teamAccess.ownerAdminView`; video-access.ts): one line per child the caller is not a
+ * guardian of (and not themself), deduplicated per member and child for ten minutes; shown to the
+ * child's guardians and console staff in the access log. Ids in, a count out. The member is the
+ * caller (their session), never a request field.
+ */
+export const recordVideoAccess = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/safety/video-access" },
+  async (req: { athleteIds: string[] }): Promise<{ written: number }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const ids = [...new Set(req.athleteIds ?? [])].filter((id) => tryFromPublicId("athlete", id));
+      if (ids.length > VIDEO_ACCESS_MAX)
+        throw coded.invalidArgument(
+          "safety_athletes_per_call_at_most",
+          `${VIDEO_ACCESS_MAX} athletes per call at most`,
+        );
+      if (!ids.length) return { written: 0 };
+      const reason = videoAccessLine(a.displayName);
+      return withTenant(await getOrm(), a, async (em) => {
+        const own = {
+          childIds: await childIdsOf(em, a.userID),
+          selfAthleteId: await selfAthleteOf(em, a.userID),
+        };
+        const known = await athletesById(em, aiAccessTargets(ids, own));
+        const since = new Date(Date.now() - 10 * MIN);
+        let written = 0;
+        for (const x of known.values()) {
+          const recent = await em.findOne(AccessRow, {
+            actorUserId: a.userID as never,
+            athleteId: x.id as never,
+            resource: VIDEO_ACCESS_RESOURCE,
+            reason,
+            at: { $gt: since },
+          });
+          if (recent) continue;
+          em.create(AccessRow, {
+            id: newPublicId("accessLogEntry") as never,
+            tenantId: a.tenantID as never,
+            athleteId: x.id as never,
+            actorUserId: a.userID as never,
+            actorName: a.displayName,
+            actorRole: primaryRole(a),
+            resource: VIDEO_ACCESS_RESOURCE,
+            action: "view",
+            at: new Date(),
+            reason,
+            eventId: null as never,
+          });
+          written++;
+        }
+        await em.flush();
+        return { written };
+      });
+    }),
+);
+
+/**
  * Auto stories (plan ai-full-scope §17, spec 055 "Media Consent"): of these athletes in the caller's
  * academy, the ones whose current photo consent is a yes. The assistant asks before a child is
  * tagged, named or shown in a story draft; ids in, ids out, nothing else.
@@ -691,7 +752,8 @@ export const photoConsents = api(
       if (!ids.length) return { allowed: [] };
       return withTenant(await getOrm(), a, async (em) => {
         const entries = await consentEntries(em, ids);
-        return { allowed: ids.filter((id) => consentSet(entries, id).photo.granted) };
+        const policy = await unversionedPhotoPolicy(a.tenantID);
+        return { allowed: ids.filter((id) => photoInForce(entries, id, policy)) };
       });
     }),
 );
@@ -799,8 +861,9 @@ export const mediaConsents = api(
   }> =>
     guard(async () => {
       const a = tenantCaller();
+      const policy = await unversionedPhotoPolicy(a.tenantID);
       return withTenant(await getOrm(), a, async (em) => ({
-        decisions: await latestMediaConsents(em),
+        decisions: await latestMediaConsents(em, policy),
       }));
     }),
 );

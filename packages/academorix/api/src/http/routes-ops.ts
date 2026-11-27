@@ -52,6 +52,12 @@ export const OPS_ROUTES: HttpRoutes = {
     impl: (c) => (i) =>
       wire(c.enc.notifications.retryBackgroundJob(i.id, { idempotencyKey: i.idempotencyKey })),
   },
+  discardBackgroundJob: {
+    service: "notifications",
+    endpoint: "POST /notifications/jobs/:id/discard",
+    impl: (c) => (i) =>
+      wire(c.enc.notifications.discardBackgroundJob(i.id, { idempotencyKey: i.idempotencyKey })),
+  },
   markNotifications: {
     service: "notifications",
     endpoint: "POST /notifications/mark",

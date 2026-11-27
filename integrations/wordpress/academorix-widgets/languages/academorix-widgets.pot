@@ -1,0 +1,188 @@
+# Academorix widgets. Beta.
+msgid ""
+msgstr ""
+"Project-Id-Version: Academorix widgets 1.0.0\n"
+"Report-Msgid-Bugs-To: https://academorix.com/\n"
+"PO-Revision-Date: 2026-11-16 12:00+0000\n"
+"Last-Translator: Academorix <noreply@academorix.example>\n"
+"Language-Team: Academorix\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Domain: academorix-widgets\n"
+
+#. translators: %s: the name of a widget, for example "Timetable".
+#, php-format
+msgid "Shows your academy's %s on this page, in its own sealed frame."
+msgstr ""
+
+msgid "Academorix"
+msgstr ""
+
+msgid "Theme"
+msgstr ""
+
+msgid "Visitor"
+msgstr ""
+
+msgid "Light"
+msgstr ""
+
+msgid "Dark"
+msgstr ""
+
+msgid "Language"
+msgstr ""
+
+msgid "Follow the page"
+msgstr ""
+
+msgid "Branch key, optional"
+msgstr ""
+
+msgid "Connect your academy under Settings, Academorix to show this widget."
+msgstr ""
+
+msgid "This site isn't on the key's allowed sites. Visitors see a link to your website instead."
+msgstr ""
+
+#. translators: %s: a date, for example 12 Nov 2026.
+#, php-format
+msgid "The key was revoked on %s. Connect again to show widgets."
+msgstr ""
+
+msgid "Fix in Academorix"
+msgstr ""
+
+msgid "Connect"
+msgstr ""
+
+msgid "Add Academorix widget"
+msgstr ""
+
+msgid "Insert"
+msgstr ""
+
+msgid "Academorix widgets"
+msgstr ""
+
+msgid "Enter your Academorix site address, starting with https://."
+msgstr ""
+
+msgid "That is not a publishable key. It starts with pk_live_ or pk_test_."
+msgstr ""
+
+msgid "You do not have permission to change these settings."
+msgstr ""
+
+msgid "Connected. This site can now show your widgets."
+msgstr ""
+
+msgid "Disconnected here. Remove this site from the key in Academorix to close it completely."
+msgstr ""
+
+msgid "This connection request expired or was already used. Start again."
+msgstr ""
+
+msgid "Put your academy's booking form, timetable and other widgets on any page as blocks. Each widget runs in its own sealed frame."
+msgstr ""
+
+msgid "Connected"
+msgstr ""
+
+msgid "Key saved"
+msgstr ""
+
+msgid "Key"
+msgstr ""
+
+msgid "This site"
+msgstr ""
+
+msgid "On the key's allowed sites"
+msgstr ""
+
+msgid "Connected by"
+msgstr ""
+
+msgid "Check connection"
+msgstr ""
+
+msgid "Manage widgets in Academorix"
+msgstr ""
+
+msgid "Disconnect"
+msgstr ""
+
+msgid "Connect your academy"
+msgstr ""
+
+msgid "Connect in Academorix"
+msgstr ""
+
+msgid "Academy site address"
+msgstr ""
+
+msgid "The address of your Academorix site, starting with https://"
+msgstr ""
+
+msgid "Publishable key"
+msgstr ""
+
+msgid "A publishable key is public by design. It only lets your widgets open on this site. Nothing secret goes here."
+msgstr ""
+
+msgid "Loader version"
+msgstr ""
+
+msgid "Latest, gets fixes"
+msgstr ""
+
+#. translators: %s: a loader version, for example 1.2.0.
+#, php-format
+msgid "Pinned to %s, never changes"
+msgstr ""
+
+msgid "Save settings"
+msgstr ""
+
+msgid "Trial booking"
+msgstr ""
+
+msgid "Timetable"
+msgstr ""
+
+msgid "Next open day"
+msgstr ""
+
+msgid "Branches map"
+msgstr ""
+
+msgid "Programmes"
+msgstr ""
+
+msgid "Registration start"
+msgstr ""
+
+msgid "Enquiry form"
+msgstr ""
+
+msgid "Fixtures and results"
+msgstr ""
+
+#. translators: %s: the name of a widget, for example "Timetable".
+#, php-format
+msgid "Open %s on our website"
+msgstr ""
+
+msgid "Waiting for an admin in Academorix"
+msgstr ""
+
+msgid "Cancel"
+msgstr ""
+
+msgid "That took too long. Connect again."
+msgstr ""
+
+msgid "Academorix could not be reached. Try again."
+msgstr ""

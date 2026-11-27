@@ -347,6 +347,29 @@ export interface NavProductBar {
   exploreLabel?: string;
 }
 
+/**
+ * One group of the phone footer (ACA-2360): closed at rest, at most `PHONE_FOOTER_MAX` (6) links,
+ * then "All <group>" to its part of the More page.
+ */
+export interface NavPhoneGroup {
+  /** Stable id, never shown: the More page's anchor (`/more#product`). */
+  key: "product" | "solutions" | "resources" | "company";
+  heading: string;
+  /** At most six. A new link reaches the phone footer only by replacing one of them. */
+  items: NavItem[];
+  /** "All product pages": the group's part of the More page. */
+  all: NavItem;
+  /** Every footer link of the group (its desktop columns folded in), as the More page lists them. */
+  more: NavItem[];
+}
+
+/** The phone footer's four groups and the More page (`/more`) that lists every footer link. */
+export interface NavPhoneFooter {
+  /** The More page's title and description (its heading and its SEO fields). */
+  page: { title: string; description: string };
+  groups: NavPhoneGroup[];
+}
+
 /** Singleton `siteSettings.navigation`: header menus, the menus' footer bar, footer columns, CTAs. */
 export interface NavigationDoc {
   _type: "navigation";
@@ -361,6 +384,11 @@ export interface NavigationDoc {
   footer: { heading: string; items: NavItem[]; extra?: NavItem[] }[];
   /** The legal row's links (Privacy, Terms, Cookies, Delete account), beside Privacy choices. */
   legal?: NavItem[];
+  /**
+   * The phone footer and the More page (ACA-2360). A dataset navigation without it takes the
+   * snapshot's (the loader fills it), so the phone footer never falls back to seven long columns.
+   */
+  phoneFooter?: NavPhoneFooter;
   /** The product bar of every page that has one (looked up by the page's address). */
   productBar?: NavProductBar[];
   /**

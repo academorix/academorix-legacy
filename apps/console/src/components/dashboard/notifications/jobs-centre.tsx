@@ -1,6 +1,10 @@
-import { useBackgroundJobs, useRetryBackgroundJob } from "@academorix/api/react";
+import {
+  useBackgroundJobs,
+  useDiscardBackgroundJob,
+  useRetryBackgroundJob,
+} from "@academorix/api/react";
 import type { BackgroundJob } from "@academorix/domain";
-import { ArrowRotateRight, ArrowUpRightFromSquare } from "@gravity-ui/icons";
+import { ArrowRotateRight, ArrowUpRightFromSquare, TrashBin } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { clsx } from "clsx";
 import { useEffect, useRef, useState } from "react";
@@ -13,6 +17,7 @@ import { notify } from "@/components/platform/notify";
 import { LifecycleChip } from "@/components/platform/status";
 import { useT } from "@/lib/i18n";
 
+import { ConfirmDialog } from "../crud";
 import { OverlaySheet, ResourceDrawer } from "../drawer";
 import { RowsSkeleton } from "../ui";
 import { consoleLink, groupJobs, isResumed, jobActions } from "./jobs-centre-model";
@@ -22,7 +27,9 @@ import { JobFileButton, JobProgress } from "./running-jobs";
 /**
  * The jobs centre (V2 / V3): the member's own running and recent background work — imports,
  * exports, bulk sends, sample data — with progress, the file or page each one made, and "Try
- * again" where the server can carry a failed job on from its checkpoint. Mounted once in the shell
+ * again" where the server can carry a failed job on from its checkpoint (for a day), with
+ * "Discard" beside it to delete what the job kept for that now (ACA-2467; confirmed in a
+ * `ConfirmDialog`: the kept file is deleted for good). Mounted once in the shell
  * and opened through `openJobs()` (the bell, ⌘K, an import drawer, a "job already running"
  * toast). It reads the same jobs query as the bell; the live feed (`background_job`) refreshes it
  * the moment a job moves, and the poll stays as the fallback.
@@ -139,6 +146,8 @@ export function JobRow({
   const labels = useNotificationLabels();
   const navigate = useNavigate();
   const retry = useRetryBackgroundJob();
+  const discard = useDiscardBackgroundJob();
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   // Brought to the front from a toast or a drawer: scroll to it and give it focus.
   useEffect(() => {
@@ -230,8 +239,36 @@ export function JobRow({
               {t("console.jobs.retry")}
             </Button>
           ) : null}
+          {actions.includes("discard") ? (
+            <Button
+              aria-label={t("console.jobs.discardLabel", { label: job.label })}
+              className="ms-auto"
+              size="sm"
+              variant="danger-soft"
+              onPress={() => setConfirmDiscard(true)}
+            >
+              <TrashBin aria-hidden className="size-4" />
+              {t("console.jobs.discard")}
+            </Button>
+          ) : null}
         </div>
       ) : null}
+      <ConfirmDialog
+        isOpen={confirmDiscard}
+        spec={{
+          title: t("console.jobs.discardTitle", { label: job.label }),
+          body: t("console.jobs.discardBody"),
+          confirmLabel: t("console.jobs.discardConfirm"),
+          tone: "danger",
+        }}
+        onConfirm={() =>
+          discard.mutateAsync({ id: job.id }).then(
+            () => notify.info(t("console.jobs.discarded", { label: job.label })),
+            (e: unknown) => notify.apiError(e),
+          )
+        }
+        onOpenChange={setConfirmDiscard}
+      />
     </div>
   );
 }

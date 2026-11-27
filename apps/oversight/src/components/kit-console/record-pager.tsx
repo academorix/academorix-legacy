@@ -13,7 +13,7 @@ import {
   subscribeListOrders,
   withdrawListOrder,
   type PagerPosition,
-} from "./record-order";
+} from "@academorix/console-kit";
 
 /*
  * Previous / next in a record drawer (docs/standards/ui.md "Record drawers: previous and next"):

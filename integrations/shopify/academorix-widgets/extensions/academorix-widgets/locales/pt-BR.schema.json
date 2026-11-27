@@ -1,0 +1,55 @@
+{
+  "names": {
+    "timetable": "Agenda",
+    "programmes": "Programas",
+    "trial": "Aula experimental",
+    "branches": "Mapa de unidades",
+    "open_day": "Dia de portas abertas",
+    "results": "Jogos e resultados",
+    "enquiry": "Formulário de dúvida",
+    "register": "Início da matrícula",
+    "open_day_banner": "Banner de portas abertas"
+  },
+  "settings": {
+    "connect_header": "Sua academia",
+    "look_header": "Aparência"
+  },
+  "site": {
+    "label": "Endereço do site da academia",
+    "info": "O endereço do seu site no Academorix. Você o encontra em Site, Widgets, Código."
+  },
+  "key": {
+    "label": "Chave pública",
+    "info": "Começa com pk_live_ ou pk_test_. É pública e pode ser colada aqui com segurança. Você a encontra em Site, Widgets, Chaves. Nunca cole um segredo."
+  },
+  "look": {
+    "label": "Aparência",
+    "card": "Cartão",
+    "plain": "Simples",
+    "compact": "Compacto"
+  },
+  "theme": {
+    "label": "Tema",
+    "auto": "Seguir o visitante",
+    "light": "Claro",
+    "dark": "Escuro"
+  },
+  "lang": {
+    "label": "Idioma",
+    "auto": "Seguir a página",
+    "info": "Segue o idioma da sua loja, ou escolha um. Idiomas além de inglês, árabe e russo estão em Beta até que um leitor nativo os revise."
+  },
+  "mode": {
+    "label": "Como abre",
+    "inline": "Na página",
+    "button": "Um botão que o abre"
+  },
+  "height": {
+    "label": "Altura mínima (px)",
+    "info": "Com 0, o widget define a própria altura."
+  },
+  "branch": {
+    "label": "Só uma unidade (opcional)",
+    "info": "Cole o valor da unidade a partir do código em Site, Widgets, Código. Deixe vazio para todas as unidades."
+  }
+}

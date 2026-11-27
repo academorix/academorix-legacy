@@ -42,6 +42,7 @@ import {
   scheduling,
   tenancy,
 } from "~encore/clients";
+import { assertClaimPayeeAllowed } from "./claim-payees";
 import { attachDocuments, nextDocuments } from "./documents";
 import { expenseOutcomeIntents } from "./expense-notices";
 
@@ -57,7 +58,7 @@ import {
   type JobProgress,
 } from "../../lib/queued-jobs";
 import { exportFiles, jobs } from "./job-ports";
-import { jobInputs } from "./cache";
+import { jobInputs } from "./job-inputs";
 import { financeJobRequested } from "./events";
 import { expensesCaller } from "./gate";
 import { requireEnrolledSecondFactor } from "../../lib/step-up";
@@ -160,6 +161,8 @@ export const updateFinanceSettings = api(
             "finance_amounts_are_whole_minor_units_zero",
             "Amounts are whole minor units, zero or more",
           );
+      if (p.vendorClaimsNeedView !== undefined && typeof p.vendorClaimsNeedView !== "boolean")
+        throw coded.invalidArgument("finance_api_invalid_input", "Choose on or off");
       if (p.wpsEmployerId && !/^\d{13}$/.test(p.wpsEmployerId))
         throw coded.invalidArgument(
           "finance_employer_mol_id_is_13_digits",
@@ -591,6 +594,17 @@ export const submitExpense = api(
       // client-sent user id never stands in for it (it feeds the self-approve and self-pay checks).
       if (req.payee.kind === "staff" && !staff && d.staff.length)
         throw coded.invalidArgument("finance_unknown_staff_member", "Unknown staff member");
+      // MS-3 (ACA-814): with `finance.expenses.vendorClaimsNeedView` on, a vendor needs
+      // expenses.view and a branch manager names only staff in their grants. The payee user is
+      // the directory's, never a client-sent id.
+      if ((await read(a, loadSettings)).vendorClaimsNeedView)
+        await assertClaimPayeeAllowed(
+          a,
+          scope.path,
+          req.payee.kind === "vendor"
+            ? { kind: "vendor" }
+            : { kind: "staff", userId: staff?.userId ?? null },
+        );
       const id = await writeOp(
         a,
         { op: "submitExpense", key: req.idempotencyKey, request: req },

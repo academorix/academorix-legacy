@@ -9,7 +9,7 @@
  * direction changes, applies it); nothing is sent to a server from here. A language shows in its
  * own script, which never changes with the app language.
  */
-import { ACADEMORIX_LOCALES } from "@academorix/i18n/definitions";
+import { ACADEMORIX_LOCALES } from "@academorix/i18n/definitions/locales";
 import { BottomSheetScrollView } from "@gorhom/bottom-sheet";
 import { BottomSheet } from "heroui-native";
 import { Languages } from "lucide-react-native";

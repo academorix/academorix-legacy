@@ -2,7 +2,6 @@ import {
   academorixPayFee,
   CONNECT_COUNTRIES,
   CONNECT_COUNTRY_UNAVAILABLE_KEY,
-  isConnectCountry,
   isSignupCountry,
   localDateIn,
   payFeeBpsFor,
@@ -20,6 +19,7 @@ import { envConfig } from "../../lib/env-config";
 import { coded, guard, withCode } from "../../lib/errors";
 import { requireEnrolledSecondFactor } from "../../lib/step-up";
 import { authAs } from "../../lib/synthetic-auth";
+import { connectCountries, connectCountryOn } from "./connect-countries";
 import { resolveIssuer } from "./issuer";
 import { DERIVED, tenantRoot, userActor, writeOp } from "./op";
 import { getOrm } from "./orm";
@@ -112,8 +112,8 @@ export interface ConnectStatusWire {
 export type PayoutRead = "read" | "failed" | "withheld" | "not_read";
 
 /** The refusal for a country without Stripe Connect: before any provider call. */
-export function assertConnectCountry(country: string): void {
-  if (!isConnectCountry(country))
+export async function assertConnectCountry(country: string): Promise<void> {
+  if (!(await connectCountryOn(country)))
     throw withCode(
       APIError.failedPrecondition(
         "Card payments are not available in your country yet. You can still record cash and bank transfer payments.",
@@ -353,7 +353,11 @@ export const connectStatus = api(
     guard(async () => {
       const a = me();
       staff(a, "finance.manage");
-      const full = await connectStatusOf(a);
+      // The countries in force (the platform setting), not the code's seed.
+      const full = {
+        ...(await connectStatusOf(a)),
+        connectCountries: [...(await connectCountries())],
+      };
       // The payout bank follows the rule of GET …/connect/payouts: with no passkey or two-step
       // verification on the account the status still answers, without the bank and schedule.
       // An operator acting for this member in a support session never gets the bank or schedule.
@@ -367,7 +371,7 @@ export const connectStatus = api(
       // Connect button and says cash / bank transfer recording still works.
       return wire.connected
         ? wire
-        : { ...wire, cardsAvailable: isConnectCountry(await defaultCountry(a)) };
+        : { ...wire, cardsAvailable: await connectCountryOn(await defaultCountry(a)) };
     }),
 );
 
@@ -448,7 +452,7 @@ export const startConnectOnboarding = api(
         );
       const country = req.country ?? (await defaultCountry(a));
       // No provider call (and no account row) for a country Stripe Connect is not available in.
-      assertConnectCountry(country);
+      await assertConnectCountry(country);
       if (!sandbox) await assertKybForNewAccount((await read(a, connectRow)) !== null);
       const accountRef = await writeOp(
         userActor(a),
@@ -559,7 +563,7 @@ export const startConnectOAuth = api(
       staff(a, "finance.manage");
       // Row 20.7: a money moment needs a passkey or two-step verification on the account.
       await requireEnrolledSecondFactor(a, () => identity.secondFactorEnrolled());
-      assertConnectCountry(await defaultCountry(a));
+      await assertConnectCountry(await defaultCountry(a));
       const back = new URL(checkUrl(req.redirectUri, "redirectUri"));
       for (const k of OAUTH_RETURN_PARAMS) back.searchParams.delete(k);
       if (await read(a, connectRow))
@@ -1126,6 +1130,47 @@ export function statementsFrom(
   return out;
 }
 
+/** The cumulative ledger figures of one currency (the wallet's headline numbers). */
+export interface LedgerTotals {
+  balanceMinor: number;
+  collectedMinor: number;
+  feesMinor: number;
+  stripeFeesMinor: number;
+  refundedMinor: number;
+  paidOutMinor: number;
+}
+
+/**
+ * The cumulative ledger figures per currency, from the SAME rows the statement is built from (both
+ * buckets: before the month and in it). One set of sums feeds the balance and the statement, so the
+ * balance always equals the statement's closing: they were two reads before (CN-14), and a payment
+ * posted between them showed two different numbers.
+ */
+export function totalsFrom(rows: readonly StatementRow[]): Map<string, LedgerTotals> {
+  const out = new Map<string, LedgerTotals>();
+  for (const r of rows) {
+    const t = out.get(r.currency) ?? {
+      balanceMinor: 0,
+      collectedMinor: 0,
+      feesMinor: 0,
+      stripeFeesMinor: 0,
+      refundedMinor: 0,
+      paidOutMinor: 0,
+    };
+    out.set(r.currency, t);
+    const n = Number(r.s);
+    if (r.account === "platform_fees") t.feesMinor += n;
+    else if (r.account === "processing_fees") t.stripeFeesMinor += n;
+    else {
+      t.balanceMinor += n;
+      if (r.kind === "card_payment") t.collectedMinor += n;
+      else if (r.kind === "refund_to_card") t.refundedMinor -= n;
+      else if (r.kind === "payout" || r.kind === "payout_reversed") t.paidOutMinor -= n;
+    }
+  }
+  return out;
+}
+
 /** The earliest payout in `currency` that has not been paid (pending or in transit), or null. */
 export function nextPayoutOf(
   payouts: readonly ConnectPayout[],
@@ -1162,14 +1207,8 @@ export const connectBalance = api(
       staff(a, "finance.manage");
       // The statement month is the academy's own (its business country's time zone), not UTC.
       const bounds = monthBoundsIn(new Date(), timezoneForCountry(await defaultCountry(a)));
-      const { rows, period, held } = await read(a, async (em) => ({
-        rows: await em.execute<{ currency: string; kind: string; account: string; s: string }[]>(
-          `SELECT e.currency, t.kind, e.account, SUM(e.amount_minor)::text AS s
-             FROM ledger_entries e JOIN ledger_transactions t ON t.id = e.txn_id
-            WHERE e.tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
-              AND e.account IN ('cash', 'platform_fees', 'processing_fees')
-            GROUP BY e.currency, t.kind, e.account`,
-        ),
+      // ONE ledger read: the balance and the statement are both built from these rows (CN-14).
+      const { period, held } = await read(a, async (em) => ({
         period: await em.execute<StatementRow[]>(
           `SELECT e.currency, t.kind, e.account,
                   CASE WHEN t.at < ? THEN 'before' ELSE 'in' END AS bucket,
@@ -1214,18 +1253,7 @@ export const connectBalance = api(
         by.set(currency, b);
         return b;
       };
-      for (const r of rows) {
-        const b = entry(r.currency);
-        const n = Number(r.s);
-        if (r.account === "platform_fees") b.feesMinor += n;
-        else if (r.account === "processing_fees") b.stripeFeesMinor += n;
-        else {
-          b.balanceMinor += n;
-          if (r.kind === "card_payment") b.collectedMinor += n;
-          else if (r.kind === "refund_to_card") b.refundedMinor -= n;
-          else if (r.kind === "payout" || r.kind === "payout_reversed") b.paidOutMinor -= n;
-        }
-      }
+      for (const [currency, t] of totalsFrom(period)) Object.assign(entry(currency), t);
       for (const currency of heldBy.keys()) entry(currency);
       for (const [currency, run] of await read(a, latestReconciliation)) {
         const b = by.get(currency);

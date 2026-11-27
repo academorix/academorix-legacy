@@ -1,7 +1,7 @@
 import { SITE_LOCALES, validateSite, type SiteDocument } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
-import { eliteSiteDocument, onlyLocale, sameDoc } from "./demo-site";
+import { DEMO_SITE_LOCALES, eliteSiteDocument, onlyLocale, sameDoc } from "./demo-site";
 import { buildDemoWorld } from "./demo-world";
 import { demoSiteSeedAllowed, type SeedEnvironment } from "./policy";
 
@@ -117,7 +117,7 @@ describe("the Elite demo website document", () => {
     const all = texts(doc);
     expect(all.length).toBe(19);
     for (const t of all)
-      for (const l of SITE_LOCALES)
+      for (const l of DEMO_SITE_LOCALES)
         expect(String(t[l] ?? "").trim(), `${l} of ${t.en}`).not.toBe("");
   });
 

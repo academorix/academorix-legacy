@@ -397,7 +397,6 @@ export function LandHeader({
             {demo.label}
           </Cta>
           <MobileMenu
-            demo={demo}
             locale={locale}
             signedIn={signedIn}
             nav={nav}

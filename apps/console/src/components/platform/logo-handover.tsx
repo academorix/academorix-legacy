@@ -6,7 +6,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useState, type CSSProperties } from "react";
 
 import { BrandLogo } from "@/components/appearance/brand-logo";
-import { Wordmark } from "@/components/dashboard/wordmark";
+import { Wordmark } from "@academorix/web-ui";
 import { WorkspaceLogo } from "@/components/dashboard/workspace/workspace-picker";
 import { useI18n } from "@/lib/i18n";
 import { browserStorage, markHandoverSeen, shouldPlayHandover } from "@/lib/logo-handover";

@@ -1,5 +1,5 @@
 /**
- * Russian: the legal documents (English prevails; shown with a pending-legal-review notice). See `./index.ts` for the voice and the rules.
+ * Russian: the legal documents (English prevails; shown with the translation-pending notice). See `./index.ts` for the voice and the rules.
  *
  * Terms, privacy and DPA v1.0 (ACA-2108) have no Russian translation yet: the entries of the old
  * drafts whose English changed were removed, so those sentences show the English v1.0 text, and
@@ -7,12 +7,6 @@
  */
 export const STRINGS: Record<string, string> = {
   Contents: "Содержание",
-  "Pending legal review — English prevails":
-    "Ожидает юридической проверки — преимущественную силу имеет английская версия",
-  "This document is a draft prepared for review by our legal counsel. We publish it so academies and families can see how we intend to work. It may change before it takes effect on [effective date — to be set on approval].":
-    "Этот документ — проект, подготовленный для проверки нашими юристами. Мы публикуем его, чтобы академии и семьи могли увидеть, как мы намерены работать. До вступления в силу [дата вступления в силу — будет установлена после утверждения] он может измениться.",
-  "Until then, any signed order form or agreement between your academy and us governs. If a translation differs from the English version, the English version prevails. Last updated: 29 September 2026.":
-    "До этого момента действует любая подписанная форма заказа или договор между вашей академией и нами. Если перевод расходится с английской версией, преимущественную силу имеет английская версия. Последнее обновление: 29 сентября 2026 г.",
   "The short version": "Кратко",
   "A plain summary to help you read the rest. It is not a substitute for the full text.":
     "Простое резюме, которое поможет прочитать остальной текст. Оно не заменяет полный текст.",
@@ -707,8 +701,6 @@ export const STRINGS: Record<string, string> = {
   "Child safety standards": "Стандарты безопасности детей",
   "Our standards against child sexual abuse and exploitation (CSAE) in the Academorix apps, console and website: what we prohibit, how to report a concern, what we do about it and who to contact.":
     "Наши стандарты против сексуального насилия над детьми и их эксплуатации (CSAE) в приложениях, панели управления и на сайте Academorix: что мы запрещаем, как сообщить о проблеме, что мы делаем и к кому обращаться.",
-  "Until then, any signed order form or agreement between your academy and us governs. If a translation differs from the English version, the English version prevails. Last updated: 26 November 2026.":
-    "До этого момента действует любая подписанная форма заказа или договор между вашей академией и нами. Если перевод расходится с английской версией, преимущественную силу имеет английская версия. Последнее обновление: 26 ноября 2026 г.",
   "We do not tolerate child sexual abuse and exploitation (CSAE) or child sexual abuse material (CSAM) anywhere in Academorix.":
     "Мы не допускаем сексуального насилия над детьми и их эксплуатации (CSAE) и материалов сексуального насилия над детьми (CSAM) нигде в Academorix.",
   "In the app, press and hold a message and choose “Report to the safeguarding lead”.":

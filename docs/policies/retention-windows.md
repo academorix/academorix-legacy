@@ -61,6 +61,21 @@ earlier than the one they were told when they asked. A longer one only keeps the
 - **Contract wording:** "export for 30 days, deleted within 90 days after" in the Terms, the privacy notice and the DPA is
   a contract term, not a purge window in code.
 
+## Stable setting keys (other settings screens read these)
+
+The keys in the table above and `documents.hiddenTypes` (ACA-1906) are a contract: the Ops settings shell reads
+them and keeps no copy. Do not rename them, change their type or widen their bounds without telling the lane that
+reads them.
+
+| Key | Type | Scope | Default | Values | Owner |
+| --- | --- | --- | --- | --- | --- |
+| `documents.hiddenTypes` | string[] | tenant | `[]` | any of passport, national_id, emirates_id, gcc_id, medical_form, birth_certificate, photo_consent (never `other`) | `HIDEABLE_DOCUMENT_TYPES` |
+
+What a value means lives in `packages/academorix/domain/src/athletes.ts` (`HIDEABLE_DOCUMENT_TYPES`,
+`offeredDocumentTypes`); the key is declared in `services/academy/people/settings-definitions.ts`. A screen that
+lists it reads the registry (`useEffectiveSettings`), not this table. Hiding a document type only changes what is
+offered for a new record; documents on file keep their type.
+
 ## Known limit
 
 The privacy notice, the app texts and the closure texts take the **default** at build time, not the live operator value.

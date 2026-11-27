@@ -1,14 +1,10 @@
 import { confinedRole, tryFromPublicId, withTenant } from "@academorix/db";
-import {
-  TRIAL_DAYS,
-  foundingOffer,
-  isFoundingOfferKey,
-  offerLockedUntil,
-} from "@academorix/domain";
+import { foundingOffer, isFoundingOfferKey, offerLockedUntil } from "@academorix/domain";
 import { api } from "encore.dev/api";
 import type { EntityManager } from "@mikro-orm/postgresql";
 
 import { coded, guard } from "../../lib/errors";
+import { billingCatalogue } from "./billing-catalogue";
 import {
   assertGrantable,
   clearTenantGrant,
@@ -202,8 +198,12 @@ export const opsSetFoundingOffer = api(
           "This academy has no plan record",
         );
       const lockKey = key ?? held.offer ?? null;
+      // ACA-1543: clearing caps a trial at the billing catalogue's trial length, read before the lock.
+      const trialDays = (await billingCatalogue()).trial.days;
       const change = lockKey
-        ? await withOfferLock(lockKey, (tx) => setInLock(tx, uuid, req.id, key, req.operatorId))
+        ? await withOfferLock(lockKey, (tx) =>
+            setInLock(tx, uuid, req.id, key, req.operatorId, trialDays),
+          )
         : { before: null, after: null, changed: false };
       const offer = await withTenant(orm, { tenantID: req.id }, (em) => offerStatusOf(em));
       return { ...change, offer };
@@ -216,6 +216,7 @@ async function setInLock(
   tenantId: string,
   key: string | null,
   operatorId: string,
+  trialDays: number,
 ): Promise<{ before: string | null; after: string | null; changed: boolean }> {
   await enterTenant(tx, uuid);
   // L13 re-review: the plan row is locked FIRST, then the checkout is checked. subscribeAcademyPlan
@@ -246,12 +247,12 @@ async function setInLock(
   if (before === key) return { before, after: key, changed: false };
   if (key === null) {
     // ACA-2135: the free period goes with the offer; a trial ends at most the standard trial
-    // length from now, and a later grant sends its notice again.
+    // length (the billing catalogue's, ACA-1543) from now, and a later grant sends its notice again.
     await tx.exec`
       UPDATE tenant_plans
          SET offer = NULL, offer_granted_at = NULL, offer_notice_sent_at = NULL,
              trial_ends_at = CASE WHEN status = 'trialing'
-                                  THEN LEAST(trial_ends_at, now() + make_interval(days => ${TRIAL_DAYS}))
+                                  THEN LEAST(trial_ends_at, now() + make_interval(days => ${trialDays}))
                                   ELSE trial_ends_at END,
              updated_at = now()
        WHERE tenant_id = ${uuid}::uuid`;

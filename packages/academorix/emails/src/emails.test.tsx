@@ -69,6 +69,7 @@ const PLATFORM: EmailTemplateName[] = [
   "factor-changed",
   "password-breached",
   "password-changed",
+  "domain-status",
   "trial-reminder",
   "academy-welcome",
   "data-export-ready",
@@ -263,6 +264,43 @@ describe("templates", () => {
     expect(emailLocale("ru-RU")).toBe("ru");
     expect(emailLocale("ru")).toBe("ru");
     expect(emailLocale("RU")).toBe("ru");
+  });
+
+  it("emailLocale resolves the fifteen languages and their regional tags, English otherwise", () => {
+    for (const l of EMAIL_LOCALES) expect(emailLocale(l), l).toBe(l);
+    expect(emailLocale("ZH-cn")).toBe("zh-Hans");
+    expect(emailLocale("zh_TW")).toBe("zh-Hans");
+    expect(emailLocale("pt-PT")).toBe("pt-BR");
+    expect(emailLocale("tl")).toBe("fil");
+    expect(emailLocale("ur-PK")).toBe("ur");
+    expect(emailLocale("fa-IR")).toBe("fa");
+    expect(emailLocale("fi")).toBe("en");
+    expect(emailLocale("")).toBe("en");
+    expect(emailLocale(null)).toBe("en");
+  });
+
+  it("Arabic, Urdu and Persian read right to left; the other twelve left to right", () => {
+    expect(EMAIL_LOCALES.filter((l) => isRtl(l))).toEqual(["ar", "ur", "fa"]);
+    expect(isRtl(undefined)).toBe(false);
+  });
+
+  it("the one-time-code mail in each of the fifteen languages: its direction, its language tag, the code and its own words (ACA-2072)", async () => {
+    const en = await renderEmail("one-time-code", {
+      ...preview("one-time-code"),
+      locale: "en",
+    } as never);
+    for (const locale of EMAIL_LOCALES) {
+      const out = await renderEmail("one-time-code", {
+        ...preview("one-time-code"),
+        locale,
+      } as never);
+      expect(out.html, locale).toContain(`lang="${locale}"`);
+      expect(out.html, locale).toContain(`dir="${isRtl(locale) ? "rtl" : "ltr"}"`);
+      expect(out.subject, locale).toContain("123456");
+      expect(out.text, locale).toContain("123456");
+      // Every language has its own words (ACA-2072): only English reads the English subject.
+      expect(out.subject === en.subject, locale).toBe(locale === "en");
+    }
   });
 
   it("reset-password email in Russian contains Cyrillic and is LTR", async () => {

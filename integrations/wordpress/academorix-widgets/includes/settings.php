@@ -223,7 +223,7 @@ function academorix_widgets_is_console_origin( $origin ) {
  */
 function academorix_widgets_keys_url() {
 	$o       = academorix_widgets_options();
-	$console = academorix_widgets_is_console_origin( $o['console'] ) ? $o['console'] : 'https://app.academorix.com';
+	$console = academorix_widgets_is_console_origin( $o['console'] ) ? $o['console'] : 'https://console.academorix.com';
 	return $console . '/website/widgets?tab=keys';
 }
 

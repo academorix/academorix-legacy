@@ -147,6 +147,8 @@ test("only page requests on a workspace host ask whether the slug moved", () => 
     "https://sites.academorix.com/",
     "https://sites-staging.academorix.com/",
     "https://falcons.sites.academorix.com/",
+    // The sites' own domain (ACA-2095) is no workspace host of ours either.
+    "https://falcons.academorix.site/",
     "https://portal.elitefc.ae/",
     "http://localhost:3200/",
   ])

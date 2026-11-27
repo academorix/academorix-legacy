@@ -1,4 +1,9 @@
-import type { OperatorOwner, OperatorPayout, OperatorTenantDetail } from "@academorix/api";
+import type {
+  OperatorDpaAcceptance,
+  OperatorOwner,
+  OperatorPayout,
+  OperatorTenantDetail,
+} from "@academorix/api";
 import { TagChip } from "@/components/tag-chip";
 import { OpsGrid } from "@/components/ops-grid";
 import { useReasonRule } from "@/components/reason-rule";
@@ -206,6 +211,7 @@ export function TenantDetailScreen() {
               { label: t("ops.tenants.col.country"), value: a.country ?? "—" },
               { label: t("ops.tenants.col.region"), value: <DataRegionName id={a.dataRegion} /> },
               { label: t("ops.tenants.col.created"), value: date(a.createdAt) },
+              { label: t("ops.detail.dpa.label"), value: <DpaAccepted dpa={d.dpa} /> },
             ]}
           />
         </Section>
@@ -848,5 +854,28 @@ function ActionDialog({
       <OpsReasonField fullWidth invalid={tried && !reasonOk} value={reason} onChange={setReason} />
       <ActionError error={act.error ?? suspend.error ?? markLive.error} />
     </OpsDialogFrame>
+  );
+}
+
+/**
+ * The data processing agreement the academy accepted, read-only: the version as recorded, then when
+ * and by whom. A pre-record academy (founded before acceptance was recorded) has no time or name.
+ */
+function DpaAccepted({ dpa }: { dpa: OperatorDpaAcceptance | null }) {
+  const { t, format } = useI18n();
+  if (!dpa) return <span className="text-muted">{t("ops.detail.dpa.none")}</span>;
+  const at = dpa.acceptedAt ? format.dateTime(dpa.acceptedAt) : null;
+  const line = dpa.preRecord
+    ? t("ops.detail.dpa.preRecord")
+    : at && dpa.acceptedByName
+      ? t("ops.detail.dpa.acceptedBy", { at, name: dpa.acceptedByName })
+      : at
+        ? t("ops.detail.dpa.acceptedAt", { at })
+        : null;
+  return (
+    <span className="inline-flex flex-col gap-0.5">
+      <code dir="ltr">{dpa.version}</code>
+      {line ? <span className="text-xs text-muted">{line}</span> : null}
+    </span>
   );
 }

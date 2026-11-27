@@ -27,8 +27,8 @@ export const STRINGS: Record<string, string> = {
     "رمز QR يفتح academorix.com/app: متجر App Store أو Google Play على هاتفك",
   "No download needed": "لا حاجة إلى التنزيل",
   "The console in any modern browser": "لوحة التحكم في أي متصفح حديث",
-  "Open app.academorix.com and install it from the browser: it opens in its own window, like an app. Sign in first, then:":
-    "افتح app.academorix.com وثبّته من المتصفح: يفتح في نافذته الخاصة مثل أي تطبيق. سجّل الدخول أولاً، ثم:",
+  "Open console.academorix.com and install it from the browser: it opens in its own window, like an app. Sign in first, then:":
+    "افتح console.academorix.com وثبّته من المتصفح: يفتح في نافذته الخاصة مثل أي تطبيق. سجّل الدخول أولاً، ثم:",
   "Chrome or Edge:": "Chrome أو Edge:",
   "choose Install in the address bar, then Install": "اختر «تثبيت» في شريط العنوان، ثم «تثبيت»",
   "Safari on a Mac:": "Safari على Mac:",

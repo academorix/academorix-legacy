@@ -1,5 +1,10 @@
 import { fromPublicId, newPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
-import { checkCanConnect, WEARABLE_PROVIDERS, type SportKey } from "@academorix/domain";
+import {
+  checkCanConnect,
+  FOOTBAR_CONSENT_TEXT_VERSION,
+  WEARABLE_PROVIDERS,
+  type SportKey,
+} from "@academorix/domain";
 import {
   exchangeCode,
   FootbarOAuthError,
@@ -198,6 +203,11 @@ interface ConnectRequest {
   athleteId: string;
   /** The "Share Footbar data with <academy>" consent; must be true. */
   consent: boolean;
+  /**
+   * The consent wording version the app showed (`FOOTBAR_CONSENT_TEXT_VERSION`). Recorded on the
+   * consent; a yes against other words is refused. An app that does not send it records none.
+   */
+  shownTextVersion?: string | null;
 }
 
 /** A preview's authorize URL: the registered callback with a sandbox code and the state. */
@@ -219,6 +229,14 @@ export const connectFootbar = api(
         throw coded.invalidArgument(
           "wearables_data_sharing_consent_is_required",
           "the data-sharing consent is required",
+        );
+      // A yes is never recorded against words other than the ones the person read (ACA-934):
+      // when the app says which wording it showed and the wording has moved on, the consent is
+      // refused so the app is updated and shows the new words.
+      if (req.shownTextVersion != null && req.shownTextVersion !== FOOTBAR_CONSENT_TEXT_VERSION)
+        throw coded.failedPrecondition(
+          "wearables_consent_wording_changed",
+          "The consent wording changed. Update the app and read it again.",
         );
       return idempotent(
         idempotencyStore,
@@ -249,6 +267,7 @@ export const connectFootbar = api(
               provider: "footbar",
               grantedBy: a.userID as never,
               grantedAt: now,
+              textVersion: req.shownTextVersion ?? null,
             });
             let c = await em.findOne(ConnectionRow, {
               athleteId: req.athleteId as never,

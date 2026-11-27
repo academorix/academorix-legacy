@@ -1,11 +1,11 @@
 import { useOperatorFlags, useOperatorTenantAction } from "@academorix/api/react";
+import { notify } from "@academorix/ui/web";
 import { Button } from "@heroui/react";
 import { useState } from "react";
 
 import { Picker } from "@/components/picker";
 import { ToneChip } from "@/components/tone-chip";
 import { useI18n } from "@/lib/i18n";
-import { notify } from "@/lib/notify";
 import {
   isChange,
   isDanger,
@@ -16,22 +16,19 @@ import {
   type ModulePick,
   type ModuleRow,
 } from "@/lib/module-flags";
-import { LoadError, Loading, ReasonDialog, SummaryTable } from "@/ui";
+import { LoadError, Loading, ReasonDialog, SummaryTable, type SummaryColumn } from "@/ui";
 
-type Translate = ReturnType<typeof useI18n>["t"];
-
-/** The module table's columns. Module-level: its cells are not components defined during render. */
-function flagColumns({
+/** The table's columns. Built at module scope: the cell renderers are not components of the card. */
+function moduleColumns({
   t,
-  stateText,
   canEdit,
   onSet,
 }: {
-  t: Translate;
-  stateText: (on: boolean) => string;
+  t: ReturnType<typeof useI18n>["t"];
   canEdit: boolean;
-  onSet: (r: ModuleRow) => void;
-}) {
+  onSet: (row: ModuleRow) => void;
+}): SummaryColumn<ModuleRow>[] {
+  const stateText = (on: boolean) => (on ? t("ops.flags.on") : t("ops.flags.off"));
   return [
     {
       id: "module",
@@ -39,7 +36,7 @@ function flagColumns({
       cell: (r: ModuleRow) => (
         <div>
           <p className="font-medium">{r.label}</p>
-          <code className="text-xs text-muted" dir="ltr">
+          <code className="type-caption text-muted" dir="ltr">
             {r.key}
           </code>
         </div>
@@ -109,16 +106,15 @@ export function ModuleFlags({
   if (catalogue.isError) return <LoadError onRetry={() => void catalogue.refetch()} />;
 
   const rows = moduleRows(catalogue.data.flags, flags);
-  const stateText = (on: boolean) => (on ? t("ops.flags.on") : t("ops.flags.off"));
   const close = () => {
     setTarget(null);
     setPick(null);
     act.reset();
   };
-  const onSet = (r: ModuleRow) => {
+  const onSet = (row: ModuleRow) => {
     act.reset();
     setPick(null);
-    setTarget(r);
+    setTarget(row);
   };
   const options = (row: ModuleRow) => [
     { id: "on", label: t("ops.flags.on") },
@@ -131,7 +127,7 @@ export function ModuleFlags({
     <>
       <SummaryTable
         caption={t("ops.detail.modules")}
-        columns={flagColumns({ t, stateText, canEdit, onSet })}
+        columns={moduleColumns({ t, canEdit, onSet })}
         getRowId={(r: ModuleRow) => r.key}
         minWidth={560}
         rows={rows}

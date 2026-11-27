@@ -1,0 +1,55 @@
+{
+  "names": {
+    "timetable": "课表",
+    "programmes": "项目",
+    "trial": "试训预约",
+    "branches": "分部地图",
+    "open_day": "下次开放日",
+    "results": "比赛与成绩",
+    "enquiry": "咨询表单",
+    "register": "开始报名",
+    "open_day_banner": "开放日横幅"
+  },
+  "settings": {
+    "connect_header": "您的学院",
+    "look_header": "外观"
+  },
+  "site": {
+    "label": "学院网站地址",
+    "info": "您的 Academorix 网站地址。可在“网站、小组件、代码”中找到。"
+  },
+  "key": {
+    "label": "公开密钥",
+    "info": "以 pk_live_ 或 pk_test_ 开头。它是公开的，可以放心粘贴在这里。可在“网站、小组件、密钥”中找到。切勿在此粘贴任何机密信息。"
+  },
+  "look": {
+    "label": "外观",
+    "card": "卡片",
+    "plain": "简洁",
+    "compact": "紧凑"
+  },
+  "theme": {
+    "label": "主题",
+    "auto": "跟随访客",
+    "light": "浅色",
+    "dark": "深色"
+  },
+  "lang": {
+    "label": "语言",
+    "auto": "跟随页面",
+    "info": "跟随您店铺的语言，或自行选择。英语、阿拉伯语和俄语以外的语言在有母语者审读之前为 Beta。"
+  },
+  "mode": {
+    "label": "打开方式",
+    "inline": "在页面上",
+    "button": "点击按钮打开"
+  },
+  "height": {
+    "label": "最小高度（px）",
+    "info": "设为 0 时由小组件自行决定高度。"
+  },
+  "branch": {
+    "label": "仅一个分部（可选）",
+    "info": "从“网站、小组件、代码”的代码中粘贴分部的值。留空则显示所有分部。"
+  }
+}

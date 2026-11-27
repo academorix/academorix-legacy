@@ -29,6 +29,8 @@ const TENANT_TABLES = [
   "trial_candidates",
   "family_invites",
   "guest_visits",
+  // queued jobs' input (ACA-2467, migration 21)
+  "job_inputs",
 ];
 
 /**

@@ -5,6 +5,7 @@ import {
   COMMUNICATION_CHANNELS,
   CONSENT_KINDS,
   DEFAULT_COMMUNICATION,
+  defaultDocumentType,
   DOCUMENT_TYPES,
   offeredDocumentTypes,
   RELATIONSHIPS,
@@ -34,6 +35,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { FileDropzone } from "@/components/platform/files/file-dropzone";
 import { moduleOn } from "@/lib/config";
+import { useHiddenDocumentTypes } from "@/lib/use-hidden-document-types";
 import { useT } from "@/lib/i18n";
 import { usePriceText } from "@/lib/price";
 
@@ -735,15 +737,15 @@ function GuardiansStep({
  * The types to offer: identity documents only while the `identityDocuments` module is on (owner
  * decision P-2 keeps it off for pilot academies). The entry's own type is always kept.
  */
-function docTypeOptions(current: DocumentType) {
-  const offered = offeredDocumentTypes(moduleOn("identityDocuments"));
+function docTypeOptions(current: DocumentType, hidden: readonly DocumentType[]) {
+  const offered = offeredDocumentTypes(moduleOn("identityDocuments"), hidden);
   const types = offered.includes(current) ? offered : [current, ...offered];
   return types.map((k) => ({ id: k, label: DOCUMENT_TYPES[k].label }));
 }
 
-/** The first document is a passport, or a medical form where identity documents are off. */
-const firstDocumentType = (): DocumentType =>
-  moduleOn("identityDocuments") ? "passport" : "medical_form";
+/** The first document is the first type offered: a passport, or a medical form where identity documents are off. */
+const firstDocumentType = (hidden: readonly DocumentType[]): DocumentType =>
+  defaultDocumentType(offeredDocumentTypes(moduleOn("identityDocuments"), hidden));
 
 /** One document record's inputs (type, name, number, dates). Shared with the profile's Add document. */
 export function DocumentInputs({
@@ -758,6 +760,7 @@ export function DocumentInputs({
   prefix: string;
 }) {
   const t = useT();
+  const hiddenTypes = useHiddenDocumentTypes();
   const meta = DOCUMENT_TYPES[value.type];
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -767,7 +770,7 @@ export function DocumentInputs({
           label: t("console.athletes.documents.document"),
           kind: "select",
           required: true,
-          options: docTypeOptions(value.type),
+          options: docTypeOptions(value.type, hiddenTypes),
         }}
         value={value.type}
         onChange={(v) => onChange({ type: (v ?? "other") as DocumentType })}
@@ -836,6 +839,7 @@ function DocumentsStep({
   showErrors,
 }: StepRenderProps<RegisterValues, RegisterData>) {
   const t = useT();
+  const hiddenTypes = useHiddenDocumentTypes();
   const update = (key: string, patch: Partial<DocumentEntry>) =>
     set(
       "documents",
@@ -891,7 +895,7 @@ function DocumentsStep({
             ...values.documents,
             {
               key: newKey(),
-              type: values.documents.length ? "medical_form" : firstDocumentType(),
+              type: values.documents.length ? "medical_form" : firstDocumentType(hiddenTypes),
               label: "",
               number: "",
               issuedOn: null,

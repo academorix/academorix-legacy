@@ -1,10 +1,6 @@
 import { createI18n, isolate, tenantLabelOverrides, type Digits } from "@academorix/i18n";
-import {
-  ACADEMORIX_CATALOGS,
-  ACADEMORIX_LOCALES,
-  type AcademorixLocale,
-  type AcademorixMessageKey,
-} from "@academorix/i18n/definitions";
+import { ACADEMORIX_LOCALES, type AcademorixLocale } from "@academorix/i18n/definitions/locales";
+import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import {
   applyNativeDirection,
   createI18nHooks,
@@ -35,6 +31,7 @@ import {
   View,
 } from "react-native";
 
+import { MOBILE_CATALOGS } from "./catalogs";
 import { applyScriptTypography, type Script } from "./typography";
 
 import { bindFormatLocale } from "@/lib/format";
@@ -105,10 +102,10 @@ const CATALOG_SCRIPT: Readonly<Record<string, Script>> = {
   ur: "arabic",
   fa: "arabic",
   ru: "cyrillic",
-  hi: "complex",
-  bn: "complex",
-  ml: "complex",
-  "zh-Hans": "complex",
+  hi: "devanagari",
+  bn: "bengali",
+  ml: "malayalam",
+  "zh-Hans": "han",
 };
 
 /** The writing system of a locale's text (pseudo-locales use the English catalog → Latin). */
@@ -171,7 +168,7 @@ const APPLY_COVER_MS = 350;
 function translatorFor(locale: AcademorixLocale) {
   return createI18n<AcademorixLocale, AcademorixMessageKey>({
     locales: ACADEMORIX_LOCALES,
-    catalogs: ACADEMORIX_CATALOGS,
+    catalogs: MOBILE_CATALOGS,
     locale,
   }).t;
 }
@@ -249,7 +246,7 @@ export function AppI18n({ children }: { children: ReactNode }) {
   return (
     <DigitsContext.Provider value={digitsValue}>
       <I18nProvider
-        catalogs={ACADEMORIX_CATALOGS}
+        catalogs={MOBILE_CATALOGS}
         digits={digits}
         locale={locale}
         locales={ACADEMORIX_LOCALES}

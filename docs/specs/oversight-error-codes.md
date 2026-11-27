@@ -217,6 +217,7 @@ One per reason; the family is the one the fixture answers with, a code listed un
 | `oversight_notice_too_short` | `invalid_argument` | 400 |
 | `oversight_out_of_period` | `invalid_argument` | 400 |
 | `oversight_own_account` | `failed_precondition` | 400 |
+| `oversight_own_photo` | `permission_denied` | 403 |
 | `oversight_own_request` | `failed_precondition` | 400 |
 | `oversight_owner_not_allowed` | `failed_precondition` | 400 |
 | `oversight_owner_only` | `permission_denied` | 403 |

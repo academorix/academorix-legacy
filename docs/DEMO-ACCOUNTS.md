@@ -18,7 +18,7 @@ put the password in a file, a test, a ticket or a chat — read it from Infisica
 ## Sign-in accounts
 
 Academies: **Elite Sports Academy** (`elite`, the full world: Dubai, organization → branches → teams) and **Ace
-Tennis Club** (`ace`, academy → squads, tree and people only). Console = `staging.console.academorix.com`; app =
+Tennis Club** (`ace`, academy → squads: its tree, its members and one adult athlete's record; no teams or sessions). Console = `staging.console.academorix.com`; app =
 the EAS preview build pointed at the staging API.
 
 | Persona | Email | Role (grants) | Academy | Surface | What to test |
@@ -37,6 +37,8 @@ the EAS preview build pointed at the staging API.
 | Athlete 13+ (Zain Rahman) | `zain@student.elite.academy` | athlete (own login, 15, swim squad captain); guardian Nadia (no sign-in) | Elite | app | "sees own progress" autonomy: own schedule, player card, goals; guardians still RSVP |
 | Adult athlete (Maya Khoury) | `maya@elite.academy` | athlete (own login, 19, Junior Tennis Group), no guardians, her own payer | Elite | app | signs her own forms, manages her own RSVP and invoices, sees her own medical profile (no clinical notes) |
 | Deletable parent (Rami Saab) | `rami@elite.academy` | family (no children yet) | Elite | app | the account-deletion journey deletes this account; nothing else depends on it — re-seed to restore |
+| Admin, Ace only (Yasmin Farouk) | `yasmin@ace.elite.academy` | admin at `ace` | Ace | console | a one-level club ("Squads", no branches) from a single-academy account: structure, people, settings; no tenant switch |
+| Adult athlete, Ace (Sami Nassar) | `sami@ace.elite.academy` | athlete at `ace` (own login, 24, record at the club root, no squad), no guardians | Ace | app | the athlete app in a club with no teams or sessions yet; own profile and documents |
 
 **Staff mode (spec 054).** Reem, Farah, Hessa, Karim, Noor and Huda hold a staff mode role (owner, admin,
 front_desk, finance, medical, branch_manager), so `GET /identity/me` adds the derived `staff` persona for them
@@ -88,6 +90,10 @@ coverage test's `assertPopulated`):
 - **Portraits** — when generated portraits exist under `services/lib/seed/assets/portraits/{athletes,staff,guardians}/<slug>.jpg`
   (slugs: `services/lib/seed/portraits.ts`), athletes get card photos (with `-cutout.png`) and pickup people photos;
   missing files are skipped. Staff avatars have no write path yet.
+
+Services added after the demo world was first loaded (the Elite community, one analysed match, Academorix's website promotions) are filled
+by the **top-up**, `bash tools/scripts/seed-env.sh <env> --top-up` (`docs/staging.md`, "Top-up"): additive, idempotent, never wipes.
+Sign in as Reem to moderate the community and review the match, as Sara or Khalid to read and comment as a family.
 
 Reset to a clean demo world with `bash tools/scripts/seed-env.sh <env> --reset` — a FULL wipe of every app table
 in every service (real sign-ups included), then the demo world; you type the environment's name to confirm. Ids

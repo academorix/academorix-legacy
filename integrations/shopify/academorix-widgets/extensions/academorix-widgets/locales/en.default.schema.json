@@ -1,0 +1,55 @@
+{
+  "names": {
+    "timetable": "Timetable",
+    "programmes": "Programmes",
+    "trial": "Trial booking",
+    "branches": "Branches map",
+    "open_day": "Next open day",
+    "results": "Fixtures and results",
+    "enquiry": "Enquiry form",
+    "register": "Registration start",
+    "open_day_banner": "Open-day banner"
+  },
+  "settings": {
+    "connect_header": "Your academy",
+    "look_header": "How it looks"
+  },
+  "site": {
+    "label": "Academy site address",
+    "info": "The address of your Academorix site. You find it in Website, Widgets, Code."
+  },
+  "key": {
+    "label": "Publishable key",
+    "info": "Starts with pk_live_ or pk_test_. It is public and safe to paste here. You find it in Website, Widgets, Keys. Never paste a secret."
+  },
+  "look": {
+    "label": "Look",
+    "card": "Card",
+    "plain": "Plain",
+    "compact": "Compact"
+  },
+  "theme": {
+    "label": "Theme",
+    "auto": "Follow the visitor",
+    "light": "Light",
+    "dark": "Dark"
+  },
+  "lang": {
+    "label": "Language",
+    "auto": "Follow the page",
+    "info": "Follows your shop's language, or choose one. Languages other than English, Arabic and Russian are Beta until a native reader has read them."
+  },
+  "mode": {
+    "label": "How it opens",
+    "inline": "On the page",
+    "button": "A button that opens it"
+  },
+  "height": {
+    "label": "Minimum height (px)",
+    "info": "0 lets the widget set its own height."
+  },
+  "branch": {
+    "label": "One branch only (optional)",
+    "info": "Paste the branch value from the code in Website, Widgets, Code. Leave empty for every branch."
+  }
+}

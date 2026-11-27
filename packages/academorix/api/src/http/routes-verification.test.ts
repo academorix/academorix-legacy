@@ -238,6 +238,146 @@ describe("verification review routes (row 17.5)", () => {
   });
 });
 
+describe("requirement register routes (ACA-2444)", () => {
+  const item = {
+    id: "vrq_1",
+    tenantId: "ten_1",
+    kind: "trade_licence",
+    requester: "academorix",
+    state: "submitted",
+    referenceMasked: "•••• 3210",
+    hasDocument: true,
+    caseId: null,
+    sentAt: "2026-11-26T00:00:00Z",
+    createdAt: "2026-11-26T00:00:00Z",
+    updatedAt: "2026-11-26T00:00:00Z",
+    escalated: false,
+  };
+  const review = {
+    ...item,
+    academySees: { status: "in_review", reason: null },
+    history: [],
+  };
+  function reqCtx() {
+    const verification = {
+      listRequirements: vi.fn(async () => ({ items: [] })),
+      submitRequirement: vi.fn(async () => ({})),
+      requirementQueue: vi.fn(async () => ({ items: [item], nextCursor: null })),
+      requirementReview: vi.fn(async () => review),
+      openRequirementDocument: vi.fn(async () => ({
+        url: "https://files.example/signed",
+        expiresAt: "2026-11-26T00:05:00Z",
+        openingsToday: 1,
+      })),
+      requirementOpenings: vi.fn(async () => ({ count: 1, since: "2026-11-26T00:00:00Z" })),
+      revealRequirementReference: vi.fn(async () => ({ reference: "CN-1" })),
+      decideRequirementReview: vi.fn(async () => ({ ...review, state: "approved" })),
+      decidedRequirements: vi.fn(async () => ({ items: [], nextCursor: null, total: 0 })),
+      askRequirement: vi.fn(async () => ({
+        ...review,
+        state: "asked",
+        hasDocument: false,
+        academySees: { status: "asked", reason: null },
+      })),
+    };
+    const c = {
+      enc: { verification },
+      now: () => 0,
+      tenancyChanged: () => undefined,
+    } as unknown as RouteContext;
+    return { c, v: verification };
+  }
+
+  it("submit: forwards the key and the fields, nothing else", async () => {
+    const { c, v } = reqCtx();
+    await VERIFICATION_ROUTES.submitRequirement!.impl(c)({
+      idempotencyKey: "k1",
+      kind: "trade_licence",
+      fileId: "fil_1",
+      reference: "CN-1",
+    });
+    expect(v.submitRequirement).toHaveBeenCalledWith({
+      idempotencyKey: "k1",
+      kind: "trade_licence",
+      requester: undefined,
+      fileId: "fil_1",
+      reference: "CN-1",
+      caseId: undefined,
+    });
+  });
+
+  it("queue: forwards only the filter fields", async () => {
+    const { c, v } = reqCtx();
+    const r = await VERIFICATION_ROUTES.requirementQueue!.impl(c)({ escalated: true });
+    expect(v.requirementQueue).toHaveBeenCalledWith({
+      cursor: undefined,
+      limit: undefined,
+      escalated: true,
+    });
+    expect(r).toEqual({ items: [item], nextCursor: null });
+  });
+
+  it("open and reveal: the id in the path, the key (and reason) in the body", async () => {
+    const { c, v } = reqCtx();
+    await VERIFICATION_ROUTES.openRequirementDocument!.impl(c)({
+      idempotencyKey: "k2",
+      id: "vrq_1",
+    });
+    expect(v.openRequirementDocument).toHaveBeenCalledWith("vrq_1", { idempotencyKey: "k2" });
+    await VERIFICATION_ROUTES.revealRequirementReference!.impl(c)({
+      idempotencyKey: "k3",
+      id: "vrq_1",
+      reason: "Checking the registry",
+    });
+    expect(v.revealRequirementReference).toHaveBeenCalledWith("vrq_1", {
+      idempotencyKey: "k3",
+      reason: "Checking the registry",
+    });
+  });
+
+  it("decision: the id in the path; key, action, reason and the academy's reason in the body", async () => {
+    const { c, v } = reqCtx();
+    const r = await VERIFICATION_ROUTES.decideRequirement!.impl(c)({
+      idempotencyKey: "k4",
+      id: "vrq_1",
+      action: "reject",
+      reason: "Checking the registry",
+      academyReason: "The licence has expired.",
+    });
+    expect(v.decideRequirementReview).toHaveBeenCalledWith("vrq_1", {
+      idempotencyKey: "k4",
+      action: "reject",
+      reason: "Checking the registry",
+      academyReason: "The licence has expired.",
+    });
+    expect(r.state).toBe("approved");
+  });
+
+  it("ask: the academy in the path; kind, requester, reason and key in the body", async () => {
+    const { c, v } = reqCtx();
+    const r = await VERIFICATION_ROUTES.askRequirement!.impl(c)({
+      idempotencyKey: "k5",
+      academyId: "ten_1",
+      kind: "proof_of_address",
+      reason: "Stripe needs proof of address",
+    });
+    expect(v.askRequirement).toHaveBeenCalledWith("ten_1", {
+      idempotencyKey: "k5",
+      kind: "proof_of_address",
+      requester: undefined,
+      reason: "Stripe needs proof of address",
+    });
+    expect(r).toMatchObject({ state: "asked", academySees: { status: "asked", reason: null } });
+  });
+
+  it("decided: forwards the page and keeps the total", async () => {
+    const { c, v } = reqCtx();
+    const r = await VERIFICATION_ROUTES.decidedRequirements!.impl(c)({ limit: 20 });
+    expect(v.decidedRequirements).toHaveBeenCalledWith({ cursor: undefined, limit: 20 });
+    expect(r.total).toBe(0);
+  });
+});
+
 describe("REVIEW_REASONS (row 17.5)", () => {
   it("gives every action at least one reason and keeps fraud codes off approve", () => {
     for (const a of REVIEW_ACTIONS) expect(REVIEW_REASONS[a].length).toBeGreaterThan(0);

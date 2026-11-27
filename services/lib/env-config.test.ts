@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 
-import { DATA_REGION_REGISTRY } from "@academorix/domain";
+import { DATA_REGION_REGISTRY, workspaceSlugProblem } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -171,7 +171,7 @@ describe("native passkey origins", () => {
   });
 });
 
-describe("academy website hosts (ADR-0021 §4, owner decision 2026-11-11)", () => {
+describe("academy website hosts (ADR-0021 §4, ACA-2095: academorix.site, staging academorix.online)", () => {
   it("website custom domains stay off in staging and production (review S2)", () => {
     // tenancy refuses `purpose: "website"` while the target is empty: an academy's own domain
     // is not routed to the sites Worker yet.
@@ -197,6 +197,20 @@ describe("academy website hosts (ADR-0021 §4, owner decision 2026-11-11)", () =
     );
   });
 
+  it("only a developer's machine reads <slug>.localhost, and it is never a trusted-origin apex", () => {
+    expect(configFor("local", API).sites.localApex).toBe("localhost");
+    expect(configFor("test", API).sites.localApex).toBe("localhost");
+    expect(configFor("staging", API, "staging").sites.localApex).toBe("");
+    expect(configFor("staging", API, "staging-aws").sites.localApex).toBe("");
+    expect(
+      configFor("production", "https://api.academorix.com/", "production").sites.localApex,
+    ).toBe("");
+    expect(configFor("staging", API, "dev").sites.localApex).toBe("");
+    expect(configFor("staging", API, "pr12", true).sites.localApex).toBe("");
+    // The console itself runs on localhost: it must stay a trusted sign-in origin.
+    expect(ALL_SITE_APEXES).not.toContain("localhost");
+  });
+
   it("staging and production serve slug hosts on their own domains; the interim apexes redirect", () => {
     const prod = configFor("production", "https://api.academorix.com/", "production").sites;
     expect(prod).toMatchObject({ apex: "academorix.site", formerApexes: ["sites.academorix.com"] });
@@ -207,6 +221,20 @@ describe("academy website hosts (ADR-0021 §4, owner decision 2026-11-11)", () =
     });
     // The two never share an apex: a staging site can't answer on a production host.
     expect(prod.apex.endsWith(staging.apex) || staging.apex.endsWith(prod.apex)).toBe(false);
+  });
+
+  it("no academy can take the label of a former apex under academorix.com (ACA-2095)", () => {
+    // `<slug>.academorix.com` is a workspace host, and `<label>.academorix.com` for a former
+    // apex still answers its academies' redirects: that label is ours in every environment.
+    for (const env of ["production", "staging"] as const) {
+      const api = env === "production" ? "https://api.academorix.com/" : API;
+      for (const former of configFor(env, api, env).sites.formerApexes) {
+        expect(former.endsWith(".academorix.com")).toBe(true);
+        const label = former.slice(0, -".academorix.com".length);
+        expect(label).not.toContain(".");
+        expect(workspaceSlugProblem(label)).toBe("reserved");
+      }
+    }
   });
 });
 
@@ -285,6 +313,7 @@ describe("host sets (owner direction 2026-11-13, docs/runbooks/review-loop.md)",
         formerApexes: ["sites-staging.academorix.com"],
         domainTarget: "",
         purgeOrigin: "",
+        localApex: "",
       },
       shortLinkOrigin: "",
       footbarRedirect: "https://staging.api.academorix.com/integrations/footbar/callback",

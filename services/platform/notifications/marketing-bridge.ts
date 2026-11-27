@@ -3,7 +3,7 @@ import {
   type MarketingChannel,
   type NotificationIntent,
 } from "@academorix/domain";
-import { renderEmail, type EmailLocale } from "@academorix/emails";
+import { emailLocale, renderEmail, type EmailLocale } from "@academorix/emails";
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { sha256Hex } from "@academorix/backend-kit/token-crypto";
 import { api } from "encore.dev/api";
@@ -28,6 +28,7 @@ import { getOrm } from "./orm";
 import { smsProvider } from "./providers/registry";
 import { ProviderError } from "./providers/sms";
 import { credentialsFor, loadSmsConfig } from "./sms-config";
+import { textSuppressed } from "./text-suppressions";
 
 /*
  * Internal endpoints marketing calls in its own flow (spec 048). The tenant is always the
@@ -173,7 +174,7 @@ export const sendMarketingTest = api(
       const a = tenantCaller();
       const me = a.userID; // the caller — never a request field
       const academy = await academyOf(a.tenantID);
-      const locale: EmailLocale = req.locale === "ar" ? "ar" : req.locale === "ru" ? "ru" : "en";
+      const locale: EmailLocale = emailLocale(req.locale);
       const results: TestSendResultWire[] = [];
       for (const ch of req.channels) {
         if (!isMarketingChannel(ch)) continue;
@@ -274,6 +275,9 @@ export async function testOne(
     // No delivery row carries this number: the link lets the caller's erasure find a START /
     // STOP row a reply to the test leaves (ACA-2211).
     await linkContact(em, "sms", sha256Hex(phone), userId);
+    // Never to a number on the suppression list, a test included (ACA-2203).
+    if (await textSuppressed(em, "sms", phone))
+      return { channel, status: "skipped" as const, note: "This number replied STOP by SMS" };
     try {
       await smsProvider(cfg.provider).send(
         {

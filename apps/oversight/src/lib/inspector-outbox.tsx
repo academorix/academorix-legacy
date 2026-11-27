@@ -6,6 +6,7 @@ import {
   type ChecklistItem,
   type ChecklistPackItem,
   type FindingSeverity,
+  type InspectorDeviceKey,
   type InspectorHome,
   type IntegrityLine,
   type ItemAnswer,
@@ -17,9 +18,15 @@ import {
   type VisitPack,
 } from "@academorix/oversight-api";
 import {
+  importDeviceKey,
+  type DeviceKey,
+  type VaultStorage,
+} from "@academorix/oversight-api/device-vault";
+import {
   oversightKey,
   refreshOversight,
   runUpload,
+  useInspectorDeviceKey,
   useInspectorHome,
   useOversightApi,
   useQuickNotes,
@@ -60,9 +67,14 @@ import {
 } from "./outbox-draft.ts";
 import { createLeader, createTabSignal } from "./outbox-leader.ts";
 import { createOutboxEngine, type EngineSnapshot, type OutboxEngine } from "./outbox-engine.ts";
-import { openOutboxStore } from "./outbox-idb.ts";
 import { createSender, uploadKeyOf } from "./outbox-send.ts";
-import { closableStore, META, type OutboxStore } from "./outbox-store.ts";
+import { closableStore, createMemoryStore, META, type OutboxStore } from "./outbox-store.ts";
+import {
+  openInspectorVault,
+  vaultStore,
+  type InspectorVault,
+  type SeqLocks,
+} from "./outbox-vault.ts";
 import {
   countsOf,
   WORDS_REFUSED,
@@ -87,9 +99,12 @@ import { makePack, packAge, SYNC_EVERY_MS, type PackRecord } from "./visit-pack.
 
 /*
  * The inspector's outbox in the app: one engine per signed-in official who makes visits, kept for as long as the
- * signed-in app is open, over the browser's own storage (IndexedDB; the in-memory store where a browser refuses
- * it, and the app says so). The pure parts are `outbox*.ts`, `visit-overlay.ts`, `inspector-sync.ts`; this file
- * is the React and browser side of them:
+ * signed-in app is open, over ONE store: the encrypted device vault (`outbox-vault.ts`, IN-7), every item, photo,
+ * pack and fact sealed under the key the server gives the official (`getInspectorDeviceKey`). With no key (the
+ * page opened with no connection, no WebCrypto) nothing can be sealed, so nothing is written: the in-memory store
+ * keeps the work for this page, the app says so, and the work moves into the vault as soon as the key arrives. The
+ * pure parts are `outbox*.ts`, `visit-overlay.ts`, `inspector-sync.ts`; this file is the React and browser side of
+ * them:
  *
  *   engine     sends the outbox through the contract's own calls (`outbox-send.ts`), a photo through the
  *              shared upload run (`runUpload`: hash, ticket, bytes, scan), with `getSession` as the small
@@ -119,6 +134,8 @@ export interface InspectorHost {
   ownerId: string;
   engine: OutboxEngine;
   store: OutboxStore;
+  /** The encrypted vault under the official's key, or `null` while the page has no key (memory only). */
+  vault: InspectorVault | null;
   persistent: boolean;
   sync: SyncState;
   locked: boolean;
@@ -150,14 +167,89 @@ export function InspectorOutboxProvider({
 
 const SYNC_FAILED_RETRY_MS = 30_000;
 
+function deviceStorage(): VaultStorage | null {
+  try {
+    return typeof window === "undefined" ? null : window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+interface OpenedStore {
+  store: OutboxStore;
+  persistent: boolean;
+  vault: InspectorVault | null;
+}
+
+/** The vault under the official's key; with no key (or no WebCrypto) the in-memory store, which keeps nothing. */
+async function openStore(
+  key: Promise<DeviceKey> | null,
+  onNotKept: () => void,
+): Promise<OpenedStore> {
+  if (key) {
+    try {
+      const vault = openInspectorVault(deviceStorage(), await key);
+      // The official's tabs number their items under one lock, so two tabs never give the same number.
+      const locks: SeqLocks | undefined =
+        typeof navigator === "undefined" ? undefined : navigator.locks;
+      return {
+        store: vaultStore(vault, { onNotKept, ...(locks ? { locks } : {}) }),
+        persistent: vault.persisted,
+        vault,
+      };
+    } catch {
+      // No WebCrypto or a broken key: nothing can be sealed, so nothing is written to the device.
+    }
+  }
+  return { store: createMemoryStore(), persistent: false, vault: null };
+}
+
+/**
+ * What a page with no key kept in memory moves into the vault once the key arrives: the items (numbered after what
+ * the vault already holds, an intent it already has is not added twice), their photos' bytes and the visit packs.
+ */
+async function carryOver(from: OutboxStore, to: OutboxStore, ownerId: string): Promise<void> {
+  const held = new Set((await to.load(ownerId)).items.map((i) => i.key));
+  const items = (await from.load(ownerId)).items.filter((i) => !held.has(i.key));
+  for (const item of items) {
+    if (item.kind !== "photo") continue;
+    const bytes = await from.getBlob(item.id, ownerId);
+    if (bytes) await to.putBlob(bytes);
+  }
+  const numbered: OutboxItem[] = [];
+  for (const item of items) numbered.push({ ...item, seq: await to.nextSeq() });
+  if (numbered.length) await to.putItems(numbered);
+  for (const pack of await from.listPacks(ownerId)) await to.putPack(pack);
+}
+
 function Host({ ownerId, children }: { ownerId: string; children: ReactNode }) {
   const api = useOversightApi();
   const qc = useQueryClient();
   const [opened, setOpened] = useState<{
     engine: OutboxEngine;
     store: OutboxStore;
+    vault: InspectorVault | null;
     persistent: boolean;
   } | null>(null);
+  // The key the outbox is sealed with (IN-7): read once and imported non-extractable; the raw value is not kept.
+  const [keyId, setKeyId] = useState<string | null>(null);
+  const keyRef = useRef<Promise<DeviceKey> | null>(null);
+  const deviceKey = useInspectorDeviceKey(keyId === null);
+  const keyData: InspectorDeviceKey | undefined = deviceKey.data;
+  useEffect(() => {
+    if (keyData && keyData.officialId === ownerId && keyData.keyId !== keyId) {
+      const imported = importDeviceKey(keyData);
+      // A key that will not import leaves the page on memory (`openStore`); the rejection is read there.
+      imported.catch(() => undefined);
+      keyRef.current = imported;
+      setKeyId(keyData.keyId);
+    }
+  }, [keyData, keyId, ownerId]);
+  const noKey = keyId === null && (deviceKey.isError || deviceKey.fetchStatus === "paused");
+  // Which store the engine runs on: the vault under a key, memory while there is none, or nothing yet.
+  const source = keyId !== null ? `vault:${keyId}` : noKey ? "memory" : null;
+  /** The memory store of a page that had no key: carried into the vault when the key arrives. */
+  const carryRef = useRef<OutboxStore | null>(null);
   const [locked, setLocked] = useState(false);
   const [sync, setSync] = useState<Omit<SyncState, "run">>({
     at: null,
@@ -182,8 +274,9 @@ function Host({ ownerId, children }: { ownerId: string; children: ReactNode }) {
     [],
   );
 
-  // Opens the store and starts the engine; closes it when the official or the app goes away.
+  // Opens the store and starts the engine; closes it when the official, the key or the app goes away.
   useEffect(() => {
+    if (source === null) return;
     let cancelled = false;
     let engine: OutboxEngine | null = null;
     let closeStore: (() => void) | null = null;
@@ -202,9 +295,16 @@ function Host({ ownerId, children }: { ownerId: string; children: ReactNode }) {
       },
     });
     void (async () => {
-      const opened_ = await openOutboxStore();
+      const opened_ = await openStore(source === "memory" ? null : keyRef.current, () =>
+        engine?.storageLost(),
+      );
       if (cancelled) return;
-      const { persistent } = opened_;
+      if (opened_.vault && carryRef.current) {
+        await carryOver(carryRef.current, opened_.store, ownerId).catch(() => undefined);
+        carryRef.current = null;
+        if (cancelled) return;
+      } else if (!opened_.vault) carryRef.current = opened_.store;
+      const { persistent, vault } = opened_;
       // Closed with the host: a write still in flight cannot bring back what the device has just forgotten.
       const closable = closableStore(opened_.store);
       const store = closable.store;
@@ -282,7 +382,7 @@ function Host({ ownerId, children }: { ownerId: string; children: ReactNode }) {
         document.removeEventListener("visibilitychange", visible);
       };
       engineRef.current = engine;
-      setOpened({ engine, store, persistent });
+      setOpened({ engine, store, vault, persistent });
     })();
     return () => {
       cancelled = true;
@@ -293,7 +393,7 @@ function Host({ ownerId, children }: { ownerId: string; children: ReactNode }) {
       engine?.dispose();
       setOpened(null);
     };
-  }, [api, ownerId, qc]);
+  }, [api, ownerId, qc, source]);
 
   const runSync = useCallback(async () => {
     if (!opened || running.current) return;

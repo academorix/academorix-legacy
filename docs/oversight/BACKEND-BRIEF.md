@@ -272,7 +272,7 @@ Found while finishing the web app; each is a fact the front end cannot fix.
   object store has a host, so a signed file link cannot be fetched by the page until the deploy sets it.
 - **`/manifest.webmanifest` per host**: the Worker could answer it per host from the sign-in context (name, the authority's
   accent as `theme_color`). Today the installed app's manifest is the default; only the browser bar takes the accent.
-- **Two-tab outbox leader**: two tabs of the inspector app each run an outbox engine over the same IndexedDB store; the
+- **Two-tab outbox leader**: two tabs of the inspector app each run an outbox engine over the same device vault; the
   server's idempotency makes this safe but wasteful. A leader election (Web Locks) is not built.
 - **`Idempotency-Replayed` channel**: the app reads the header through a wrapper of the adapter's `fetch`
   (`lib/backend.ts`, `observeReplays`) to say "Already done". The fixture sets no such header, so the line is exercised
@@ -326,9 +326,10 @@ the fixture already does it. No authority uses Oversight with real data until th
 - **The academy's receipt.** The demo lets the academy sign "Received" at any time and records a fixed assurance. The server
   binds the receipt to the findings it covers (their ids and a hash), accepts it only for a visit that has left the site or
   is being closed, and records the assurance the academy's sign-in really gave.
-- **Encryption of the inspector's offline queue.** The phone keeps the unsent items, notes and photos of places in the
-  browser's IndexedDB with no encryption (`apps/oversight/src/lib/outbox-idb.ts`); another official's unsent items stay at
-  most 14 days (`FOREIGN_UNSENT_MAX_DAYS`, assumed). The server gives each signed-in official a data key for the
+- **Encryption of the inspector's offline queue.** Built on the app side (27 Nov, one outbox): the phone keeps the unsent
+  items, notes, photos, visit packs and the day only in the encrypted device vault (`apps/oversight/src/lib/outbox-vault.ts`
+  over `@academorix/oversight-api/device-vault`, AES-256-GCM per entry under `getInspectorDeviceKey`); the IndexedDB queue
+  is gone. Another official's sealed items stay at most 14 days (`FOREIGN_UNSENT_MAX_DAYS`, assumed). The design: The server gives each signed-in official a data key for the
   session (wrapped with the passkey's PRF output or held by the server and sent on sign-in), the app seals each row and
   photo with AES-GCM under it and keeps no key in storage after sign-out; a different official on the same phone then
   cannot read the first one's rows at all. This is the requirement of the real-use gate (lead's verdict W10).

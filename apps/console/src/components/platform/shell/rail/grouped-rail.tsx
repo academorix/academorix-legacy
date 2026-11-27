@@ -27,7 +27,14 @@ import {
 } from "./rail-model";
 import { Chip, PinAction, RailPip } from "./rail-parts";
 import { SectionFlyout } from "./section-flyout";
-import { fromKeys, listing, loadOpen, openHolder, saveOpen, toggleOpen } from "./rail-open-model";
+import {
+  closeFlyout,
+  flyoutStart,
+  pressFlyout,
+  shownFlyout,
+  syncFlyout,
+} from "./rail-flyout-model";
+import { accordionOpen, listing, loadOpen, openHolder, saveOpen } from "./rail-open-model";
 
 /*
  * The Grouped rail (ui.md 5e, Navigation style): three labels (Today, People and teams, Business),
@@ -109,20 +116,22 @@ export function GroupedRail({
     saveOpen(deviceStore(), next);
     return next;
   };
-  const onlyNewest = (before: ReadonlySet<string>, next: Set<string>) => {
-    const opened = [...next].find((k) => !before.has(k));
-    return opened ? new Set([opened]) : next;
-  };
 
-  // Folded: one flyout for the whole rail, anchored to the pressed section's icon.
+  // Folded: one flyout for the whole rail, anchored to the pressed section's icon. It lives only while
+  // the rail stays folded on this route (rail-flyout-model.ts): unfolding, a new route or the section
+  // leaving the rail closes it, so a refold never re-opens it by itself.
   const anchor = useRef<HTMLElement | null>(null);
   const anchors = useRef(new Map<string, HTMLElement>());
-  const [pressed, setFlyout] = useState<string | null>(null);
-  const flyout = folded ? pressed : null;
-  const flyoutSection =
-    flyout === null
-      ? null
-      : (groups.flatMap((g) => g.sections).find((s) => s.id === flyout) ?? null);
+  const sections = groups.flatMap((g) => g.sections);
+  const [drawnFlyout, setFlyout] = useState(() => flyoutStart(folded, routeKey));
+  const fly = syncFlyout(drawnFlyout, {
+    folded,
+    route: routeKey,
+    has: (id) => sections.some((s) => s.id === id),
+  });
+  if (fly !== drawnFlyout) setFlyout(fly);
+  const flyout = shownFlyout(fly, folded);
+  const flyoutSection = flyout === null ? null : (sections.find((s) => s.id === flyout) ?? null);
 
   const sectionName = (s: RailSection) => t.dynamic(`nav.section.${s.id}`, s.id);
   // Folded, the label is hidden, which would leave the row without a name for assistive technology.
@@ -211,7 +220,7 @@ export function GroupedRail({
           tooltip={text}
           onAction={() => {
             anchor.current = anchors.current.get(s.id) ?? null;
-            setFlyout((f) => (f === s.id ? null : s.id));
+            setFlyout((f) => pressFlyout(f, s.id));
           }}
         >
           {icon}
@@ -219,15 +228,16 @@ export function GroupedRail({
         </Sidebar.MenuItem>
       );
     }
+    // No onAction here (ACA-2128, as 4a0d9d35f3 did for the old nav tree): a row with pages and no
+    // action is toggled by the tree itself, through onExpandedChange. An onAction of our own ran
+    // first and the tree's toggle after it, so the second answer re-opened the section that was open
+    // and no other section could open while one was.
     return (
       <Sidebar.MenuItem
         key={key.section(s.id)}
         aria-label={countName(text, s.count)}
         id={key.section(s.id)}
         textValue={text}
-        onAction={() =>
-          setExpanded((e) => remember(onlyNewest(e, toggleOpen(e, key.section(s.id)))))
-        }
       >
         {icon}
         <Sidebar.MenuLabel className={marked ? "font-semibold" : undefined}>
@@ -284,8 +294,9 @@ export function GroupedRail({
           !folded && "px-1.5",
         )}
         expandedKeys={expanded}
+        // The tree reports the set it toggled from the one it was drawn with: compare with that one.
         onExpandedChange={(keys) =>
-          setExpanded((e) => remember(onlyNewest(e, fromKeys([...keys].map(String)))))
+          setExpanded(remember(accordionOpen(expanded, [...keys].map(String))))
         }
       >
         {groups.map((g) => (
@@ -305,13 +316,14 @@ export function GroupedRail({
           </Sidebar.MenuSection>
         ) : null}
       </Sidebar.Menu>
-      {folded ? (
+      {/* Mounted only while a section's flyout shows on the folded rail, never hidden in place. */}
+      {flyoutSection ? (
         <SectionFlyout
           anchor={anchor}
           currentPage={position?.pageId}
           section={flyoutSection}
-          title={flyoutSection ? sectionName(flyoutSection) : ""}
-          onClose={() => setFlyout(null)}
+          title={sectionName(flyoutSection)}
+          onClose={() => setFlyout(closeFlyout)}
         />
       ) : null}
     </>

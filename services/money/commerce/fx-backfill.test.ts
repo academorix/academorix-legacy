@@ -121,8 +121,9 @@ describe("FX backfill (row 2.48)", () => {
     await forgetConversions(inv.number);
     expect(await conversions(inv.number)).toEqual([]);
 
-    const r = await commerce.runFxBackfill({ day: `bf-${idem()}` });
-    expect(r.converted).toBeGreaterThanOrEqual(2);
+    // Scoped to this academy: the daily sweep visits every academy in the shared suite database.
+    const r = await commerce.runFxBackfill({ day: `bf-${idem()}`, tenantIds: [W.tenantId] });
+    expect(r.converted).toBe(2);
     const rows = await conversions(inv.number);
     expect(rows.map((c) => c.subject)).toEqual(["invoice", "payment"]);
     for (const c of rows) {
@@ -138,7 +139,8 @@ describe("FX backfill (row 2.48)", () => {
     }
 
     // A second run finds nothing new for this invoice: frozen rows are never recomputed.
-    await commerce.runFxBackfill({ day: `bf-${idem()}` });
+    const again = await commerce.runFxBackfill({ day: `bf-${idem()}`, tenantIds: [W.tenantId] });
+    expect(again.converted).toBe(0);
     expect(await conversions(inv.number)).toEqual(rows);
   });
 
@@ -156,7 +158,7 @@ describe("FX backfill (row 2.48)", () => {
       { idempotencyKey: idem(), from: "aed", rate: 0.0837, rateDate: today() },
       { authData: W.finance },
     );
-    expect(set.converted).toBeGreaterThanOrEqual(1);
+    expect(set.converted).toBe(1);
     expect(set.rates[0]).toMatchObject({ from: "AED", to: "KWD", rate: 0.0837, rateDate: today() });
     expect(await conversions(inv.number)).toEqual([
       expect.objectContaining({

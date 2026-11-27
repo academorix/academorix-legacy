@@ -1,7 +1,8 @@
 # full-checks — the full run's checks that no other job runs, on every push to integrate/** and train/**.
 #
 #   checks   the repository, catalogue and generator checks (catalog:check, repo:check, structure:check,
-#            settings:gen:check, gen:client:check, api:registry:check, the API / action / event
+#            settings:gen:check, gen:service:check (every service declaration), gen:client:check,
+#            api:registry:check, the API / action / event
 #            catalogues, field classes ...) and the tools' own tests (repo:check:test ...)
 #   secrets  gitleaks with .gitleaks.toml over the train's OWN history (the pushed commit's commits on
 #            none of origin/development, origin/main) and the tree it tracks, never another branch

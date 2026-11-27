@@ -1,5 +1,6 @@
 import {
   AVATAR_SEASON_DEFAULTS,
+  HIDEABLE_DOCUMENT_TYPES,
   AVATAR_SEASON_OPTIONS,
   checkAvatarAnniversary,
   checkAvatarSeasonThemes,
@@ -24,6 +25,35 @@ import { OWN_LOGIN_MIN_AGE_FLOOR } from "./self-access";
 const EDIT = { tenant: "settings.tenant.edit" } as const;
 
 export default defineSettings("people", {
+  // HARDCODED-SCAN-PLAN move 9: the document types an academy does not want in its "add a document"
+  // lists (for example a GCC ID in a country that has none). Only what is OFFERED for a new record
+  // changes; documents already on file keep their type. "Other document" can never be hidden.
+  "documents.hiddenTypes": {
+    type: "string[]",
+    default: [],
+    scopes: ["tenant"],
+    permission: EDIT,
+    sensitivity: "public",
+    validate: (v) =>
+      Array.isArray(v) && v.every((t) => (HIDEABLE_DOCUMENT_TYPES as readonly string[]).includes(t))
+        ? null
+        : "Choose from the document types listed",
+    i18n: {
+      label: "setting.documents.hiddenTypes",
+      description: "setting.documents.hiddenTypes.description",
+    },
+    keywords: ["documents", "types", "hide", "passport", "id", "medical form"],
+    page: "privacy",
+    group: "documents",
+    order: 1,
+    ui: {
+      options: HIDEABLE_DOCUMENT_TYPES.map((t) => ({
+        id: t,
+        i18n: `setting.option.documentType.${t}`,
+      })),
+    },
+    surfaces: ["console", "mobile"],
+  },
   "privacy.profile.visibility": {
     type: "enum",
     default: "team",
@@ -140,6 +170,32 @@ export default defineSettings("people", {
     page: "general",
     group: "avatars",
     order: 3,
+    surfaces: ["console"],
+  },
+  // Owner rule 20 Nov: a policy choice is a setting. Platform scope, operators only: a longer
+  // retention would loosen a privacy promise, so the validator refuses more than the 12 months the
+  // website lead purge has always kept (ACA-1104; `crm/website-lead.ts`, read through
+  // `lib/platform-settings.ts`).
+  "people.leads.retentionMonths": {
+    type: "integer",
+    default: 12,
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    validate: (v) =>
+      Number.isInteger(v) && Number(v) >= 1 && Number(v) <= 12
+        ? null
+        : "Choose a whole number of months from 1 to 12",
+    sensitivity: "public",
+    i18n: {
+      label: "setting.people.leads.retentionMonths",
+      description: "setting.people.leads.retentionMonths.description",
+    },
+    keywords: ["lead", "website lead", "retention", "privacy", "purge", "months"],
+    page: "platform",
+    group: "retention",
+    order: 3,
+    ui: { control: "number", min: 1, max: 12, unit: "setting.unit.months" },
     surfaces: ["console"],
   },
 });

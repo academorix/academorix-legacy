@@ -12,13 +12,15 @@ export type OpsAction =
   | "foundingOffer"
   | "countryReview"
   | "flags"
+  | "platformSettings"
   | "announcement"
   | "accessRequest"
   | "ownerEmail"
   | "live"
   | "suspend"
   | "reinstate"
-  | "note";
+  | "note"
+  | "website";
 
 const NEEDS: Readonly<Record<OpsAction, string>> = {
   // An academy's commercial state.
@@ -30,7 +32,11 @@ const NEEDS: Readonly<Record<OpsAction, string>> = {
   countryReview: "billing",
   // What the platform does: flags (global, per academy, per user) and the platform status.
   flags: "platform_config",
+  platformSettings: "platform_config",
   announcement: "platform_config",
+  // The platform's website words and starter templates: edit, send for approval, approve (another
+  // operator's change only: the server refuses the author), publish, retire.
+  website: "website_content",
   // Supporting an academy.
   accessRequest: "support",
   ownerEmail: "support",

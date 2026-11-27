@@ -25,6 +25,86 @@ export interface VideoJobView {
   finishedAt: Iso | null;
 }
 
+/** One academy's video analysis runs in the operator's window. */
+export interface VideoRunsAcademy {
+  tenantId: string;
+  name: string;
+  runs: number;
+  succeeded: number;
+  failed: number;
+  open: number;
+  gpuSeconds: number;
+  credits: number;
+  videosUsed: number;
+  videosHeld: number;
+  /** GPU seconds x the GPU's hourly price, micro-US$ (an estimate, not a bill). */
+  estimatedCostMicros: number;
+}
+
+/** One run: what ran, how it ended, how long the GPU held it. */
+export interface VideoRun {
+  jobId: string;
+  tenantId: string;
+  name: string;
+  runner: "fake" | "rfdetr" | "batch";
+  status: "queued" | "running" | "succeeded" | "failed";
+  /** The stable error code of a failed run; never an error text. */
+  errorCode: string | null;
+  attempts: number;
+  gpuSeconds: number;
+  /** An estimate in micro-US$ from the GPU seconds. */
+  estimatedCostMicros: number;
+  createdAt: Iso;
+  finishedAt: Iso | null;
+}
+
+/** The current month's estimated GPU spend against the worker's budget, and runs per day. */
+export interface VideoRunsMonth {
+  month: string;
+  spendMicros: number;
+  budgetMicros: number;
+  perDay: readonly { day: string; runs: number }[];
+}
+
+/** The Ops app's view of video runs (platform operators only). */
+export interface VideoOperatorRuns {
+  days: number;
+  month: VideoRunsMonth;
+  academies: readonly VideoRunsAcademy[];
+  failures: readonly { errorCode: string; count: number }[];
+  recent: readonly VideoRun[];
+}
+
+/** One event on the review timeline. */
+export interface VideoEventView {
+  id: string;
+  kind: "sprint" | "pass" | "shot" | "possession" | "press";
+  tMs: number;
+  /** A track of our side, or null (team level): never an athlete. */
+  trackId: string | null;
+  /** Null for an event a coach added without a spot on the pitch. */
+  xM: number | null;
+  yM: number | null;
+  /** 1 for an event a coach added or corrected. */
+  confidence: number;
+  source: "detected" | "coach_corrected" | "coach_added";
+  editedAt: Iso | null;
+}
+
+/** A match's events and what a coach may tie them to. */
+export interface VideoEventsView {
+  matchId: Id<"videoMatch">;
+  durationS: number | null;
+  pitch: { lengthM: number; widthM: number } | null;
+  /** `name` only for a track linked to a player who still has a video consent. */
+  tracks: readonly { trackId: string; shirtNumber: number | null; name: string | null }[];
+  events: readonly VideoEventView[];
+  /** Removed in the last 30 days; they can be brought back. */
+  removed: readonly (VideoEventView & { removedAt: Iso | null })[];
+  /** Edits are accepted only while the match waits for review. */
+  editable: boolean;
+}
+
 export interface VideoMatchView {
   id: Id<"videoMatch">;
   fixtureId: Id<"fixture">;
@@ -37,6 +117,10 @@ export interface VideoMatchView {
   durationS: number | null;
   uploadedAt: Iso | null;
   retentionUntil: Iso | null;
+  /** How many runs this match has had (a retry is a new run). */
+  tries: number;
+  /** When the latest run started. */
+  lastTryAt: Iso | null;
   createdAt: Iso;
   approvedAt: Iso | null;
   job: VideoJobView | null;
@@ -192,6 +276,43 @@ export interface VideoAnalysisApi {
   /** Every part is up: the analysis starts (the local fake runner before the video DPIA). */
   matchUploaded(input: Idempotent & { id: Id<"videoMatch"> }): Promise<VideoMatchView>;
   matchIdentities(id: Id<"videoMatch">): Promise<VideoIdentities>;
+  /** Platform operators: runs per academy, failures by code, GPU seconds (Ops app). */
+  videoOperatorRuns(q?: { days?: number }): Promise<VideoOperatorRuns>;
+  /** The review timeline: events and the tracks they may name. */
+  videoEvents(id: Id<"videoMatch">): Promise<VideoEventsView>;
+  /** Add an event the run missed (review only). */
+  addVideoEvent(
+    input: Idempotent & {
+      id: Id<"videoMatch">;
+      kind: VideoEventView["kind"];
+      tMs: number;
+      trackId?: string | null;
+      /** Both or neither; without a spot the event counts but has none on the heat map. */
+      xM?: number | null;
+      yM?: number | null;
+    },
+  ): Promise<VideoEventView>;
+  /** Correct an event's kind, time, track or position (review only). */
+  updateVideoEvent(
+    input: Idempotent & {
+      id: Id<"videoMatch">;
+      eventId: string;
+      kind?: VideoEventView["kind"];
+      tMs?: number;
+      trackId?: string | null;
+      /** A number sets the spot, null clears it. Both together. */
+      xM?: number | null;
+      yM?: number | null;
+    },
+  ): Promise<VideoEventView>;
+  /** Bring back an event removed in the last 30 days (Undo). */
+  restoreVideoEvent(
+    input: Idempotent & { id: Id<"videoMatch">; eventId: string },
+  ): Promise<VideoEventView>;
+  /** Remove an event that was not real (review only); it stays 30 days so it can come back. */
+  removeVideoEvent(
+    input: Idempotent & { id: Id<"videoMatch">; eventId: string },
+  ): Promise<{ ok: boolean }>;
   setTrackIdentity(
     input: Idempotent & {
       id: Id<"videoMatch">;
@@ -201,6 +322,10 @@ export interface VideoAnalysisApi {
   ): Promise<VideoIdentityView>;
   /** "Review and share": confident numbers of consented, confirmed players reach development. */
   approveMatch(input: Idempotent & { id: Id<"videoMatch"> }): Promise<VideoMatchView>;
+  /** Cancel the run that is going; the match is failed again (tried again or deleted). */
+  cancelMatchAnalysis(input: Idempotent & { id: Id<"videoMatch"> }): Promise<VideoMatchView>;
+  /** A failed analysis tried again (the raw video is kept 30 days; at most three tries per match). */
+  retryMatchAnalysis(input: Idempotent & { id: Id<"videoMatch"> }): Promise<VideoMatchView>;
   deleteVideoMatch(input: Idempotent & { id: Id<"videoMatch"> }): Promise<{ ok: boolean }>;
   /** Approved numbers for the caller's persona (own child; adult athlete self; the coach's team). */
   videoSummary(fixtureId: Id<"fixture">): Promise<VideoSummary>;

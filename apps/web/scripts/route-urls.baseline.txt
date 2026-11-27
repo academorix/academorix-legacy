@@ -80,6 +80,7 @@
 /ar/legal/terms
 /ar/legal/terms/opengraph-image
 /ar/manifest.webmanifest
+/ar/more
 /ar/opengraph-image
 /ar/oversight
 /ar/oversight/opengraph-image
@@ -315,6 +316,7 @@
 /legal/terms/opengraph-image
 /llms.txt
 /manifest.webmanifest
+/more
 /opengraph-image
 /oversight
 /oversight/opengraph-image
@@ -495,6 +497,7 @@
 /ru/legal/terms
 /ru/legal/terms/opengraph-image
 /ru/manifest.webmanifest
+/ru/more
 /ru/opengraph-image
 /ru/oversight
 /ru/oversight/opengraph-image

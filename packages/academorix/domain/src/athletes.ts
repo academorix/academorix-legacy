@@ -245,12 +245,38 @@ export const IDENTITY_DOCUMENT_TYPES: readonly DocumentType[] = [
 export const isIdentityDocumentType = (t: string): boolean =>
   (IDENTITY_DOCUMENT_TYPES as readonly string[]).includes(t);
 
-/** The document types to offer: every type, or every non-identity type when those are off. */
-export function offeredDocumentTypes(identityDocuments: boolean): DocumentType[] {
+/**
+ * The types an academy may hide from its "add a document" lists (setting `documents.hiddenTypes`).
+ * "Other document" always stays, so a person can always add something. Hiding changes only what is
+ * offered for a NEW record: documents already on file keep their type and stay readable.
+ */
+export const HIDEABLE_DOCUMENT_TYPES: readonly DocumentType[] = (
+  Object.keys(DOCUMENT_TYPES) as DocumentType[]
+).filter((t) => t !== "other");
+
+/** The hidden types out of a stored value: known, hideable types only, no repeats. */
+export function hiddenDocumentTypesFrom(raw: unknown): DocumentType[] {
+  if (!Array.isArray(raw)) return [];
+  return HIDEABLE_DOCUMENT_TYPES.filter((t) => raw.includes(t));
+}
+
+/**
+ * The document types to offer: every type, or every non-identity type when those are off, less the
+ * academy's hidden types. Never empty ("other" is always offered).
+ */
+export function offeredDocumentTypes(
+  identityDocuments: boolean,
+  hidden: readonly string[] = [],
+): DocumentType[] {
+  const gone = new Set(hiddenDocumentTypesFrom(hidden));
   return (Object.keys(DOCUMENT_TYPES) as DocumentType[]).filter(
-    (t) => identityDocuments || !isIdentityDocumentType(t),
+    (t) => (identityDocuments || !isIdentityDocumentType(t)) && !gone.has(t),
   );
 }
+
+/** The type a new record starts as: the first one offered (a passport, or a medical form, unless hidden). */
+export const defaultDocumentType = (offered: readonly DocumentType[]): DocumentType =>
+  offered[0] ?? "other";
 
 /**
  * A document *record*. The file itself (virus scan, signed URLs) arrives with

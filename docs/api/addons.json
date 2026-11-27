@@ -107,7 +107,7 @@
      "name": "finance",
      "dir": "services/money/finance",
      "sharedService": true,
-     "actions": 43,
+     "actions": 44,
      "permissions": [
       "expenses.approve",
       "expenses.approve_large",
@@ -160,6 +160,7 @@
       "expenses",
       "finance_settings",
       "financial_idempotency",
+      "job_inputs",
       "known_tenants",
       "ledger_postings",
       "outbox",

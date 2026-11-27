@@ -30,6 +30,6 @@ export const useUpdateAiSettingsMutation = (options?: EndpointMutationOptions) =
 export const useAssistantRunMutation = (options?: EndpointMutationOptions) =>
   useEndpointMutation(E.assistantRun, (api, input: In<"assistantRun">) => api.assistantRun(input), options);
 
-/** `GET /assistant/jobs` (assistant.myAssistantJobs). */
-export const useMyAssistantJobs = () =>
-  useEndpointQuery(E.myAssistantJobs, {}, (api) => api.myAssistantJobs(), { retry: false });
+/** `GET /assistant/jobs` (assistant.myAssistantJobs). Idle while `enabled` is false. */
+export const useMyAssistantJobs = (enabled = true) =>
+  useEndpointQuery(E.myAssistantJobs, {}, (api) => api.myAssistantJobs(), { enabled, retry: false });

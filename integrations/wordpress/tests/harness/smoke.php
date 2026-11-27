@@ -150,11 +150,11 @@ $post = function ( $fields ) {
 	finishes( 'academorix_widgets_save_connection' );
 	return end( $GLOBALS['wp']['redirects'] );
 };
-$good = array( 'key' => $KEY, 'shop' => 'https://www.elitesports.example', 'site_host' => 'elitesports.sites.academorix.com', 'academy' => '<b>Elite Sports Academy</b>', 'by' => 'Mariam Saleh', 'at' => gmdate( 'c', time() - 60 ), 'console' => 'https://app.academorix.com' );
+$good = array( 'key' => $KEY, 'shop' => 'https://www.elitesports.example', 'site_host' => 'elitesports.sites.academorix.com', 'academy' => '<b>Elite Sports Academy</b>', 'by' => 'Mariam Saleh', 'at' => gmdate( 'c', time() - 60 ), 'console' => 'https://console.academorix.com' );
 $r = $post( $good );
 $o = academorix_widgets_options();
 check( 'save: a good answer connects', $o['key'] === $KEY && $o['status'] === 'connected' && $o['shop'] === 'https://www.elitesports.example' && strpos( $r, 'academorix_notice=connected' ) !== false );
-check( 'save: the site address comes from the answer', $o['site'] === 'https://elitesports.sites.academorix.com' && $o['console'] === 'https://app.academorix.com' );
+check( 'save: the site address comes from the answer', $o['site'] === 'https://elitesports.sites.academorix.com' && $o['console'] === 'https://console.academorix.com' );
 check( 'save: names are stored as text', $o['academy'] === 'Elite Sports Academy' && $o['by'] === 'Mariam Saleh' && $o['at'] > time() - 120 );
 reset_wp();
 $r = $post( array_merge( $good, array( 'key' => 'sk_live_ae1_' . str_repeat( 'a', 32 ) ) ) );
@@ -189,9 +189,9 @@ foreach ( $api_for as $site => $api ) {
 	update_option( 'academorix_widgets', array( 'site' => $site ) );
 	check( 'api: ' . $site . ' uses ' . $api, academorix_widgets_api_origin() === $api );
 }
-check( 'console origins', academorix_widgets_is_console_origin( 'https://app.academorix.com' ) && academorix_widgets_is_console_origin( 'http://app.localhost:5174' ) && ! academorix_widgets_is_console_origin( 'https://academorix.com.evil.example' ) && ! academorix_widgets_is_console_origin( 'http://app.academorix.com' ) && ! academorix_widgets_is_console_origin( 'https://app.academorix.com/x' ) && academorix_widgets_is_console_origin( 'https://app.academorix.online' ) && academorix_widgets_is_console_origin( 'https://staging.console.academorix.com' ) );
+check( 'console origins', academorix_widgets_is_console_origin( 'https://console.academorix.com' ) && academorix_widgets_is_console_origin( 'https://app.academorix.com' ) && academorix_widgets_is_console_origin( 'http://app.localhost:5174' ) && ! academorix_widgets_is_console_origin( 'https://academorix.com.evil.example' ) && ! academorix_widgets_is_console_origin( 'http://app.academorix.com' ) && ! academorix_widgets_is_console_origin( 'https://app.academorix.com/x' ) && academorix_widgets_is_console_origin( 'https://app.academorix.online' ) && academorix_widgets_is_console_origin( 'https://staging.console.academorix.com' ) );
 check( 'console origins: a public site host is never an approval page', ! academorix_widgets_is_console_origin( 'https://x.sites.academorix.com' ) && ! academorix_widgets_is_console_origin( 'https://x.sites.academorix.online' ) && ! academorix_widgets_is_console_origin( 'https://x.sites-staging.academorix.com' ) );
-check( 'keys url defaults to the production console', academorix_widgets_keys_url() === 'https://app.academorix.com/website/widgets?tab=keys' );
+check( 'keys url defaults to the production console', academorix_widgets_keys_url() === 'https://console.academorix.com/website/widgets?tab=keys' );
 
 // --- the browser's check result ---
 reset_wp();

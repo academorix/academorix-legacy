@@ -48,6 +48,7 @@ import type { RequestsApi } from "./requests";
 import type { SafeguardingApi } from "./safeguarding";
 import type { ScoreGuideApi } from "./score-guide";
 import type { SearchApi } from "./search";
+import type { OfficialPhotoApi } from "./official-photo";
 import type { OversightDemoApi, SessionApi } from "./session";
 import type { SettingsApi } from "./settings";
 import type { SetupApi } from "./setup";
@@ -169,6 +170,7 @@ export interface OversightCallSet
     GisRulesApi,
     CompareApi,
     OnboardingApi,
+    OfficialPhotoApi,
     AcademySideApi {}
 
 /** Every read and write of the product. Screens reach it only through the `./react` hooks. */
@@ -400,6 +402,10 @@ export const OVERSIGHT_METHOD_DOMAINS = {
   getAccess: "access",
   listMembers: "access",
   getMember: "access",
+  getMyOfficialPhoto: "access",
+  submitOfficialPhoto: "access",
+  listOfficialPhotoReviews: "access",
+  decideOfficialPhoto: "access",
   getReachOptions: "access",
   resendInvitation: "access",
   inviteOfficial: "access",
@@ -530,6 +536,7 @@ export const OVERSIGHT_METHOD_DOMAINS = {
   getWhatWeShare: "academySide",
   stopSharing: "academySide",
   getAcademyVisits: "academySide",
+  getVisitInspectorPhoto: "academySide",
   confirmVisit: "academySide",
   askToMoveVisit: "academySide",
   addVisitTask: "academySide",
@@ -652,6 +659,8 @@ export const OVERSIGHT_WRITES = [
   "updateOfficial",
   "remindOfficial",
   "removeOfficial",
+  "submitOfficialPhoto",
+  "decideOfficialPhoto",
   "delegateApprovals",
   "addApprovalChain",
   "decideApproval",

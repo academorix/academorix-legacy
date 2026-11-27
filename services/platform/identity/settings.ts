@@ -10,7 +10,9 @@ import {
   EMPTY_SHARED_TABLE_VIEWS,
   EMPTY_TABLE_LAYOUTS,
   EMPTY_TOURS,
+  SIGN_IN_METHODS,
   SIGNUP_INVITE_ONLY_SETTING_KEY,
+  isSignInMethod,
   validateDashboardLayouts,
   validateDismissals,
   validateConsoleLayout,
@@ -59,6 +61,9 @@ export const appearanceRules = {
 
 /** The platform maximum session lifetime academies may shorten: 30 days (owner default). */
 export const PLATFORM_MAX_SESSION_HOURS = 24 * 30;
+
+export const STEP_UP_CODE_MINUTES_MIN = 5;
+export const STEP_UP_CODE_MINUTES_MAX = 15;
 
 export default defineSettings("identity", {
   // ACA-2135 (owner, 23 Nov 2026): "Sign-up by invitation only". Ops-global, operators only, OFF by
@@ -194,6 +199,161 @@ export default defineSettings("identity", {
     order: 1,
     surfaces: ["console"],
   },
+  /*
+   * ACA-1463 (ID-D13, CTO decision on the owner's 16 Nov enterprise single sign-on ruling): the
+   * realm sign-in policy as settings. The platform scope is Ops' default and the FLOOR; an academy
+   * may only tighten it (an organization's saved policy is tightened to it when applied,
+   * sign-in-policy-rules.ts). An academy keeps its older keys (`security.session.maxAgeHours`,
+   * `security.factor.requireFor`) until it turns `security.signIn.realmPolicy` on, which copies
+   * them in first (PUT /identity/academy/sign-in-policy).
+   */
+  "security.signIn.realmPolicy": {
+    type: "boolean",
+    default: false,
+    scopes: ["tenant"],
+    permission: { tenant: TENANT_EDIT },
+    writtenBy: "PUT /identity/academy/sign-in-policy",
+    sensitivity: "public",
+    i18n: {
+      label: "setting.security.signIn.realmPolicy",
+      description: "setting.security.signIn.realmPolicy.description",
+    },
+    keywords: ["sign-in", "sso", "single sign-on", "policy"],
+    page: "security",
+    group: "signIn",
+    order: 1,
+    surfaces: ["console"],
+  },
+  "security.signIn.methods": {
+    type: "string[]",
+    default: [...SIGN_IN_METHODS],
+    scopes: ["platform", "tenant"],
+    permission: { tenant: TENANT_EDIT },
+    // Stricter-only as a subset: a scope may remove ways in, never add one its parent leaves out.
+    validate: (v, { parent }) => {
+      if (!Array.isArray(v) || !v.length || !v.every(isSignInMethod))
+        return "choose at least one known way to sign in";
+      if (Array.isArray(parent) && v.some((m) => !parent.includes(m)))
+        return `only ways the platform allows: ${parent.join(", ")}`;
+      return null;
+    },
+    sensitivity: "public",
+    i18n: {
+      label: "setting.security.signIn.methods",
+      description: "setting.security.signIn.methods.description",
+    },
+    keywords: ["sign-in", "passkey", "password", "sso"],
+    page: "security",
+    group: "signIn",
+    order: 2,
+    ui: {
+      control: "multiselect",
+      options: SIGN_IN_METHODS.map((m) => ({ id: m, i18n: `setting.option.signInMethod.${m}` })),
+    },
+    surfaces: ["console"],
+  },
+  "security.signIn.sso.required": {
+    type: "boolean",
+    default: false,
+    scopes: ["platform", "tenant"],
+    permission: { tenant: TENANT_EDIT },
+    sensitivity: "public",
+    stricterOnly: { kind: "true" },
+    i18n: {
+      label: "setting.security.signIn.sso.required",
+      description: "setting.security.signIn.sso.required.description",
+    },
+    keywords: ["sso", "single sign-on", "saml", "oidc"],
+    page: "security",
+    group: "signIn",
+    order: 3,
+    surfaces: ["console"],
+  },
+  "security.signIn.secondFactor": {
+    type: "enum",
+    default: "off",
+    scopes: ["platform", "tenant"],
+    permission: { tenant: TENANT_EDIT },
+    sensitivity: "public",
+    stricterOnly: { kind: "rank" },
+    i18n: {
+      label: "setting.security.signIn.secondFactor",
+      description: "setting.security.signIn.secondFactor.description",
+    },
+    keywords: ["2fa", "passkey", "two-factor"],
+    page: "security",
+    group: "signIn",
+    order: 4,
+    // Strictest first (the `rank` comparator).
+    ui: {
+      options: (["everyone", "staff", "off"] as const).map((id) => ({
+        id,
+        i18n: `setting.option.signInFactor.${id}`,
+      })),
+    },
+    surfaces: ["console"],
+  },
+  "security.signIn.idleMinutes": {
+    type: "integer",
+    default: 7 * 24 * 60,
+    scopes: ["platform", "tenant"],
+    permission: { tenant: TENANT_EDIT },
+    validate: (v) =>
+      typeof v === "number" && v >= 5 && v <= 7 * 24 * 60 ? null : "between 5 and 10080",
+    sensitivity: "public",
+    stricterOnly: { kind: "max" },
+    i18n: {
+      label: "setting.security.signIn.idleMinutes",
+      description: "setting.security.signIn.idleMinutes.description",
+    },
+    keywords: ["idle", "inactivity", "timeout"],
+    page: "security",
+    group: "signIn",
+    order: 5,
+    ui: { min: 5, max: 7 * 24 * 60, unit: "setting.unit.minutes" },
+    surfaces: ["console"],
+  },
+  "security.signIn.absoluteHours": {
+    type: "integer",
+    default: PLATFORM_MAX_SESSION_HOURS,
+    scopes: ["platform", "tenant"],
+    permission: { tenant: TENANT_EDIT },
+    validate: (v) =>
+      typeof v === "number" && v >= 1 && v <= PLATFORM_MAX_SESSION_HOURS
+        ? null
+        : `between 1 and ${PLATFORM_MAX_SESSION_HOURS}`,
+    sensitivity: "public",
+    stricterOnly: { kind: "max" },
+    i18n: {
+      label: "setting.security.signIn.absoluteHours",
+      description: "setting.security.signIn.absoluteHours.description",
+    },
+    keywords: ["session", "sign out"],
+    page: "security",
+    group: "signIn",
+    order: 6,
+    ui: { min: 1, max: PLATFORM_MAX_SESSION_HOURS, unit: "setting.unit.hours" },
+    surfaces: ["console"],
+  },
+  "security.signIn.stepUpMinutes": {
+    type: "integer",
+    default: 10,
+    scopes: ["platform", "tenant"],
+    permission: { tenant: TENANT_EDIT },
+    validate: (v) => (typeof v === "number" && v >= 1 && v <= 60 ? null : "between 1 and 60"),
+    sensitivity: "public",
+    stricterOnly: { kind: "max" },
+    i18n: {
+      label: "setting.security.signIn.stepUpMinutes",
+      description: "setting.security.signIn.stepUpMinutes.description",
+    },
+    keywords: ["step-up", "confirm", "sensitive"],
+    page: "security",
+    group: "signIn",
+    order: 7,
+    ui: { min: 1, max: 60, unit: "setting.unit.minutes" },
+    surfaces: ["console"],
+  },
   "appearance.digits": {
     type: "enum",
     default: "latn",
@@ -227,7 +387,24 @@ export default defineSettings("identity", {
       label: "setting.appearance.locale",
       description: "setting.appearance.locale.description",
     },
-    keywords: ["language", "arabic", "english", "russian"],
+    keywords: [
+      "language",
+      "arabic",
+      "english",
+      "russian",
+      "hindi",
+      "urdu",
+      "bengali",
+      "malayalam",
+      "filipino",
+      "persian",
+      "chinese",
+      "french",
+      "spanish",
+      "portuguese",
+      "german",
+      "turkish",
+    ],
     page: "appearance",
     group: "language",
     order: 1,
@@ -236,6 +413,18 @@ export default defineSettings("identity", {
         { id: "en", i18n: "setting.option.locale.en" },
         { id: "ar", i18n: "setting.option.locale.ar" },
         { id: "ru", i18n: "setting.option.locale.ru" },
+        { id: "hi", i18n: "setting.option.locale.hi" },
+        { id: "ur", i18n: "setting.option.locale.ur" },
+        { id: "bn", i18n: "setting.option.locale.bn" },
+        { id: "ml", i18n: "setting.option.locale.ml" },
+        { id: "fil", i18n: "setting.option.locale.fil" },
+        { id: "fa", i18n: "setting.option.locale.fa" },
+        { id: "zh-Hans", i18n: "setting.option.locale.zh-Hans" },
+        { id: "fr", i18n: "setting.option.locale.fr" },
+        { id: "es", i18n: "setting.option.locale.es" },
+        { id: "pt-BR", i18n: "setting.option.locale.pt-BR" },
+        { id: "de", i18n: "setting.option.locale.de" },
+        { id: "tr", i18n: "setting.option.locale.tr" },
       ],
     },
     surfaces: ["console", "mobile"],
@@ -983,6 +1172,36 @@ export default defineSettings("identity", {
     group: "signup",
     order: 3,
     ui: { min: 10, max: 1_000_000 },
+    surfaces: ["console"],
+  },
+
+  "identity.stepUp.codeMinutes": {
+    type: "integer",
+    default: 10,
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    validate: (v) =>
+      Number.isInteger(v) &&
+      Number(v) >= STEP_UP_CODE_MINUTES_MIN &&
+      Number(v) <= STEP_UP_CODE_MINUTES_MAX
+        ? null
+        : `Choose a whole number of minutes from ${STEP_UP_CODE_MINUTES_MIN} to ${STEP_UP_CODE_MINUTES_MAX}`,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.identity.stepUp.codeMinutes",
+      description: "setting.identity.stepUp.codeMinutes.description",
+    },
+    keywords: ["step-up", "code", "email", "second factor", "expiry", "security"],
+    page: "platform",
+    group: "security",
+    order: 1,
+    ui: {
+      control: "number",
+      min: STEP_UP_CODE_MINUTES_MIN,
+      max: STEP_UP_CODE_MINUTES_MAX,
+      unit: "setting.unit.minutes",
+    },
     surfaces: ["console"],
   },
 });

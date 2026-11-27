@@ -36,7 +36,8 @@ import { exportFiles, jobs } from "./job-ports";
 import { coversPath } from "../../lib/relations";
 import { requireEnrolledSecondFactor } from "../../lib/step-up";
 import { recordAudit } from "./audit-publish";
-import { idempotencyStore, jobInputs } from "./cache";
+import { idempotencyStore } from "./cache";
+import { jobInputs } from "./job-inputs";
 import { reportsJobRequested } from "./events";
 import {
   attendanceAnalytics as analytics,

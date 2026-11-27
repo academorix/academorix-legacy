@@ -375,6 +375,12 @@ export const STRUCTURE_ROUTES: HttpRoutes = {
         c.enc.tenancy.submitMyStaffPhoto({ idempotencyKey: i.idempotencyKey, fileId: i.fileId }),
       ),
   },
+  removeMyStaffPhoto: {
+    service: "tenancy",
+    endpoint: "DELETE /tenancy/staff/me/photo",
+    impl: (c) => (i) =>
+      wire(c.enc.tenancy.removeMyStaffPhoto({ idempotencyKey: i.idempotencyKey })),
+  },
   staffPhotoQueue: {
     service: "tenancy",
     endpoint: "GET /tenancy/staff/photos",

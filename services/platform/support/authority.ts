@@ -31,6 +31,9 @@ import { requireOperatorFlag, type OperatorCapability } from "./policy";
  *   releases          minimum / force-update versions
  *   roster            the roster, another operator's factor reset, the operator trail
  *   verification_review  identity-verification decisions (verification service)
+ *   website_content   the academy websites' words catalogue, starter and policy templates and the native
+ *                     readers' records: marketing serves them under `/marketing/ops/*` and asks
+ *                     `operatorCapabilities` (ADR 0050 section 5); not an operator write of this service
  */
 
 /** The caller's roster capabilities right now (empty = not on the roster). */

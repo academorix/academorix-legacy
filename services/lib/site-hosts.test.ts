@@ -26,6 +26,34 @@ describe("isFormerSiteHost (ADR-0021 §4: an apex change)", () => {
   });
 });
 
+describe("isSiteHost on the sites' own domains (ACA-2095)", () => {
+  const apexes = [
+    "academorix.site",
+    "academorix.online",
+    "sites.academorix.com",
+    "sites-staging.academorix.com",
+  ];
+
+  it("matches both environments' apexes, their slug hosts and the former hosts", () => {
+    for (const h of [
+      "academorix.site",
+      "falcons.academorix.site",
+      "FALCONS.Academorix.Site:443",
+      "falcons.academorix.online",
+      "falcons.sites.academorix.com",
+      "falcons.sites-staging.academorix.com",
+    ])
+      expect(isSiteHost(h, apexes)).toBe(true);
+    for (const h of [
+      "academorix.com",
+      "falcons.academorix.com",
+      "evilacademorix.site",
+      "academorix.site.evil.test",
+    ])
+      expect(isSiteHost(h, apexes)).toBe(false);
+  });
+});
+
 describe("isSiteHost / isSiteUrl (review S1: a site host is never a trusted origin)", () => {
   const apexes = ["sites.academorix.com", "sites-staging.academorix.com"];
 
@@ -42,6 +70,7 @@ describe("isSiteHost / isSiteUrl (review S1: a site host is never a trusted orig
 
   it("leaves the console, auth, workspace and look-alike hosts alone", () => {
     for (const h of [
+      "console.academorix.com",
       "app.academorix.com",
       "auth.academorix.com",
       "falcons.academorix.com",
@@ -55,7 +84,7 @@ describe("isSiteHost / isSiteUrl (review S1: a site host is never a trusted orig
   it("reads a URL or an Origin value", () => {
     expect(isSiteUrl("https://x.sites.academorix.com/programs", apexes)).toBe(true);
     expect(isSiteUrl("https://x.sites.academorix.com", apexes)).toBe(true);
-    expect(isSiteUrl("https://app.academorix.com/x", apexes)).toBe(false);
+    expect(isSiteUrl("https://console.academorix.com/x", apexes)).toBe(false);
     expect(isSiteUrl("not a url", apexes)).toBe(false);
     expect(isSiteUrl(null, apexes)).toBe(false);
   });
@@ -83,7 +112,7 @@ describe("isSiteHost / isSiteUrl (review S1: a site host is never a trusted orig
     expect(
       siteRedirectIn({ a: { b: [{ callbackURL: "//x.sites.academorix.com/p" }] } }, apexes),
     ).toBe("//x.sites.academorix.com/p");
-    expect(siteRedirectIn({ callbackURL: "https://app.academorix.com/" }, apexes)).toBeNull();
+    expect(siteRedirectIn({ callbackURL: "https://console.academorix.com/" }, apexes)).toBeNull();
     expect(siteRedirectIn({ callbackURL: "/dashboard" }, apexes)).toBeNull();
     expect(siteRedirectIn(undefined, apexes)).toBeNull();
   });
@@ -125,8 +154,8 @@ describe("redirect values are parsed as a browser parses them (review R1)", () =
       "/dashboard",
       "dashboard?next=/x",
       "sites.academorix.com",
-      "//app.academorix.com/x",
-      "https://app.academorix.com/?to=https://x.sites.academorix.com",
+      "//console.academorix.com/x",
+      "https://console.academorix.com/?to=https://x.sites.academorix.com",
       "academorix://magic-link",
       "",
     ])
@@ -143,7 +172,7 @@ describe("Origin: null with a cookie session (review R5)", () => {
     // No session cookie, a real origin, or no Origin at all: not this rule's business.
     expect(isOpaqueOriginWithSession("null", "amx-currency=AED")).toBe(false);
     expect(isOpaqueOriginWithSession("null", undefined)).toBe(false);
-    expect(isOpaqueOriginWithSession("https://app.academorix.com", session)).toBe(false);
+    expect(isOpaqueOriginWithSession("https://console.academorix.com", session)).toBe(false);
     expect(isOpaqueOriginWithSession(undefined, session)).toBe(false);
   });
 });

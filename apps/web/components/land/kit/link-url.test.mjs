@@ -6,7 +6,7 @@ import { OWN_HOSTS, internalHref, isAppScheme, isExternal } from "./link-url.ts"
 describe("isExternal", () => {
   it("is true for another host, including the site's own subdomains", () => {
     assert.equal(isExternal("https://www.google.com/maps/place/x"), true);
-    assert.equal(isExternal("https://app.academorix.com/sign-in"), true);
+    assert.equal(isExternal("https://console.academorix.com/sign-in"), true);
     assert.equal(isExternal("https://status.academorix.com"), true);
     assert.equal(isExternal("https://help.academorix.com/en"), true);
     assert.equal(isExternal("http://example.org"), true);
@@ -55,7 +55,10 @@ describe("internalHref", () => {
     assert.equal(internalHref("https://www.academorix.com"), "/");
     assert.equal(internalHref("https://academorix.com/a?b=1"), "/a?b=1");
     assert.equal(internalHref("/pricing"), "/pricing");
-    assert.equal(internalHref("https://app.academorix.com/x"), "https://app.academorix.com/x");
+    assert.equal(
+      internalHref("https://console.academorix.com/x"),
+      "https://console.academorix.com/x",
+    );
     assert.equal(internalHref("mailto:a@b.c"), "mailto:a@b.c");
   });
 

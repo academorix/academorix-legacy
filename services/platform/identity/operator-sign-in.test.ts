@@ -26,6 +26,7 @@ import {
   enrolmentDecisionFor,
   passwordlessFactorDecision,
   PASSWORDLESS_TWO_FACTOR_PATHS,
+  isOperatorSessionFactor,
   issueOperatorSignIn,
   OPERATOR_CODE_MAX_ATTEMPTS,
   OPERATOR_LIVE_ROWS,
@@ -255,6 +256,31 @@ describe("passwordless Ops sign-in", () => {
     expect([r1.status, r2.status]).toEqual([400, 400]);
     expect(await issue(member.email, browser().challenge)).toBeNull();
     expect(await issue("nobody@example.test", browser().challenge)).toBeNull();
+  });
+
+  it("a wrong typed code answers alike after the same floor for a roster member with a live request, one without, a member and a stranger (ACA-1042, follow-up 129)", async () => {
+    const b = browser();
+    const sent = (await issue(op.email, b.challenge))!;
+    const wrong = sent.code === "000001" ? "000002" : "000001";
+    const answers: { status: number; body: string; ms: number }[] = [];
+    for (const [email, verifier] of [
+      [op.email, b.verifier], // a live row: the miss is counted
+      [op.email, browser().verifier], // the roster member, another browser: no row matches
+      [member.email, b.verifier], // an account off the roster
+      [`${testSlug("nobody2")}@example.test`, b.verifier], // no account
+    ] as const) {
+      const started = Date.now();
+      const r = await call("operatorSignInWithCode", { email, code: wrong, verifier });
+      answers.push({ status: r.status, body: await r.text(), ms: Date.now() - started });
+    }
+    expect(new Set(answers.map((a) => `${a.status}:${a.body}`)).size).toBe(1);
+    expect(answers[0]!.status).toBe(403);
+    // The floor is the property; the ceiling is loose for a loaded 4-core runner and only catches an answer that
+    // never comes back.
+    for (const a of answers) {
+      expect(a.ms).toBeGreaterThanOrEqual(650);
+      expect(a.ms).toBeLessThan(8_000);
+    }
   });
 
   // --- the link -----------------------------------------------------------------------------
@@ -593,6 +619,13 @@ describe("passwordless Ops sign-in", () => {
 
   // --- enrolment -------------------------------------------------------------------------------
 
+  it("isOperatorSessionFactor: only totp, a backup code and a passkey count; an emailed code never does", () => {
+    for (const f of ["totp", "backup_code", "passkey"])
+      expect(isOperatorSessionFactor(f)).toBe(true);
+    for (const f of ["email_code", "", "sso", null, undefined])
+      expect(isOperatorSessionFactor(f)).toBe(false);
+  });
+
   it("enrolmentDecision: who may add a second factor", () => {
     const now = Date.parse("2026-11-13T12:00:00Z");
     const soon = "2026-11-14T12:00:00Z";
@@ -609,6 +642,12 @@ describe("passwordless Ops sign-in", () => {
     // never, even while "invited".
     expect(enrolmentDecision({ ...base, hasFactor: true })).toBe("not_invited");
     expect(enrolmentDecision({ ...base, hasFactor: true, enrolUntil: soon })).toBe("not_invited");
+    // An emailed step-up code (`email_code`) is a mailbox proof, never an operator factor: a session
+    // stamped with it is still a session with no factor (not allowed while not invited).
+    expect(enrolmentDecision({ ...base, hasFactor: true, sessionFactor: "email_code" })).toBe(
+      "not_invited",
+    );
+    expect(enrolmentDecision({ ...base, sessionFactor: "email_code" })).toBe("not_invited");
     // A session that proved a factor may add another.
     expect(enrolmentDecision({ ...base, hasFactor: true, sessionFactor: "passkey" })).toBe("allow");
   });

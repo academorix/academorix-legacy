@@ -369,6 +369,10 @@ export const ID_PREFIX = {
   verificationReview: "vrv",
   /** Verification: a person linked to a business (KYB) case — representative, director, UBO … */
   verificationParty: "vpt",
+  /** Verification: a document an academy sends for a provider, the law or Academorix (ACA-2444). */
+  requirement: "vrq",
+  /** Verification: one submission or reviewer decision on a requirement (append-only). */
+  requirementDecision: "vrd",
   // --- self-service requirements (ACA-2165; services/platform/tenancy) ---
   /** Requirements: one in-app acceptance of the Terms, DPA, privacy notice or founding agreement (append-only). */
   agreementAcceptance: "agc",

@@ -205,6 +205,21 @@ export interface OperatorTenantDetail {
   liveMarkedBy: { operatorName: string; at: Iso } | null;
   /** The founding offer the academy holds (backlog L13), or null without one. */
   offer: OperatorFoundingOffer | null;
+  /** The data processing agreement the academy accepted (read-only), or null when none is recorded. */
+  dpa: OperatorDpaAcceptance | null;
+}
+
+/**
+ * The data processing agreement an academy accepted, as Ops shows it (read-only). `version` is
+ * "v1.0", or "v1.0 (pre-record)" for an academy founded before acceptance was recorded (`preRecord`;
+ * then `acceptedAt` and `acceptedByName` are null). `acceptedByName` is the member who accepted it
+ * at sign-up; null when that account no longer exists.
+ */
+export interface OperatorDpaAcceptance {
+  version: string;
+  preRecord: boolean;
+  acceptedAt: Iso | null;
+  acceptedByName: string | null;
 }
 
 /**
@@ -298,6 +313,21 @@ export interface OperatorHealth {
   openTickets: number | null;
   /** The latest App Store review academy run; null when none ran (or it could not be read). */
   reviewSeed: OperatorReviewSeedRun | null;
+  /** ACA-721: the SMS Verify code length check; null when it could not be read. */
+  smsCode: OperatorSmsCodeCheck | null;
+}
+
+/** The SMS Verify code length identity last read (ACA-721). Lengths and a time only. */
+export interface OperatorSmsCodeCheck {
+  /** The length read from SMS Verify; null before a read succeeded. */
+  codeLength: number | null;
+  /** What the phone sign-in expects (six). */
+  expected: number;
+  /** Whether the length read is the expected one; null while nothing was read. */
+  matches: boolean | null;
+  /** The length the phone challenge tells the apps' code fields. */
+  announced: number;
+  checkedAt: Iso | null;
 }
 
 /** One review-academy seed run: progress, each step's summary, and the error (no personal data). */
@@ -397,6 +427,10 @@ export interface OperatorPayments {
   chargesEnabled: boolean;
   payoutsEnabled: boolean;
   currentlyDueCount: number;
+  /** Stripe's requirement keys still due (names such as `external_account`, never a value). */
+  currentlyDue: readonly string[];
+  /** When the connected account last changed (the due list is as of then). */
+  connectUpdatedAt: Iso | null;
   /** Last 30 days; fees gross of refunds. */
   fees30d: readonly OperatorFeeTotal[];
   openDisputes: number;
@@ -559,6 +593,50 @@ export interface SupportTicketDetail {
   messages: readonly SupportTicketMessage[];
 }
 
+/** One version of an academy starter policy text (a template with placeholders), draft or approved. */
+export interface OperatorStarterVersion {
+  version: number;
+  /** Names the exact text: send it back with an approval (an edit since is refused). */
+  etag: string;
+  status: "draft" | "approved";
+  body: string;
+  changeNote: string;
+  /** usr_… who last edited the draft. */
+  draftedBy: string;
+  draftedByName: string;
+  draftedAt: Iso;
+  /** Who recorded counsel's approval ("" for a draft). */
+  approvedBy: string | null;
+  approvedByName: string;
+  approvedAt: Iso | null;
+  counselName: string | null;
+  counselReference: string | null;
+}
+
+export type StarterPolicyKind = "terms" | "refund" | "privacy";
+
+/** One kind's starter text: the code's seed, the waiting draft and the approved versions. */
+export interface OperatorStarterKind {
+  kind: StarterPolicyKind;
+  /** The code's wording (a template): served while no version is approved. */
+  seed: string;
+  draft: OperatorStarterVersion | null;
+  /** The approved version academies get now; null = the seed. */
+  active: OperatorStarterVersion | null;
+  /** Approved versions, newest first. */
+  history: readonly OperatorStarterVersion[];
+}
+
+export interface OperatorStarterPolicies {
+  /** Put in front of every text by the code; a record cannot remove it. */
+  notice: string;
+  /** The words a template may use in braces. */
+  placeholders: readonly string[];
+  kinds: readonly OperatorStarterKind[];
+  /** The caller may write (roster `platform_config`); the server re-checks. */
+  canEdit: boolean;
+}
+
 /** A ticket in the operator inbox (ACA-505): the summary plus academy, member id and client. */
 export interface OperatorTicket extends SupportTicketSummary {
   tenantId: string;
@@ -681,6 +759,8 @@ export const OPERATOR_CAPABILITIES = [
   "platform_config",
   // An academy's plan, trial, credit, founding offer, unpaid hold, billing-country review.
   "billing",
+  // The website's words, starter templates and policy templates (sites revamp wave 3g).
+  "website_content",
   // The public website's controlled content: promotions, status chips, providers, price catalogue.
   "website",
 ] as const;
@@ -992,6 +1072,36 @@ export interface SupportApi {
     body: string;
   }): Promise<SupportTicketMessage>;
   operatorResolveTicket(input: { idempotencyKey: string; id: string }): Promise<OperatorTicket>;
+  /** `GET /support/operator/starter-policies` — every operator reads; the roster's `platform_config` writes. */
+  operatorStarterPolicies(): Promise<OperatorStarterPolicies>;
+  /**
+   * Save the kind's draft (a new version or the waiting one). `changeNote` (10–500) says why and
+   * lands in the operator trail; a fresh second factor is required.
+   */
+  saveOperatorStarterDraft(input: {
+    idempotencyKey: string;
+    kind: StarterPolicyKind;
+    body: string;
+    changeNote: string;
+  }): Promise<OperatorStarterVersion>;
+  /** Drop the kind's waiting draft; a reason (10–500) is required. */
+  discardOperatorStarterDraft(input: {
+    idempotencyKey: string;
+    kind: StarterPolicyKind;
+    reason: string;
+  }): Promise<{ discarded: boolean }>;
+  /**
+   * Record counsel's approval of the waiting draft (counsel approves outside Ops): their name and
+   * a reference. Refused for the operator who last edited the text.
+   */
+  approveOperatorStarterVersion(input: {
+    idempotencyKey: string;
+    kind: StarterPolicyKind;
+    version: number;
+    etag: string;
+    counselName: string;
+    counselReference: string;
+  }): Promise<OperatorStarterVersion>;
   operatorReleases(): Promise<{ releases: readonly OperatorRelease[]; canEdit: boolean }>;
   /** What is live in the stores, on the Workers and on EAS Update (ACA-2433); read-only. */
   operatorLiveReleases(): Promise<{ sources: readonly OperatorLiveReleaseSourceStatus[] }>;

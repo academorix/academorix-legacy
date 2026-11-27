@@ -54,7 +54,8 @@ import {
   type Caller,
 } from "./access";
 import { recordAudit } from "./audit-publish";
-import { idempotencyStore, jobInputs } from "./cache";
+import { idempotencyStore } from "./cache";
+import { jobInputs } from "./job-inputs";
 import { peopleJobRequested, type AthleteRegisteredV1 } from "./events";
 import {
   actorOf,

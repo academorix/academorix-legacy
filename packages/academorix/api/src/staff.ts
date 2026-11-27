@@ -310,6 +310,12 @@ export interface StaffApi {
    * photo. Any staff role; the approved photo keeps showing until a new one is approved.
    */
   submitMyStaffPhoto(input: Idempotent & { fileId: Id<"file"> | null }): Promise<MyStaffPhoto>;
+  /**
+   * `DELETE /tenancy/staff/me/photo` — remove one's own approved photo, at any time and with no
+   * reviewer step (SP-8): the file is deleted at once and the character shows again. A waiting
+   * photo stays waiting; a new photo is reviewed as before. Nothing to remove answers as it is.
+   */
+  removeMyStaffPhoto(input: Idempotent): Promise<MyStaffPhoto>;
   /** `GET /tenancy/staff/photos` — the review queue (`staff.photos.review`); default `needed`. */
   staffPhotoQueue(input?: { status?: StaffPhotoQueueFilter }): Promise<StaffPhotoQueue>;
   /**

@@ -47234,6 +47234,10 @@ export namespace tenancy {
         idempotencyKey: string
     }
 
+    export interface Idem {
+        idempotencyKey: string
+    }
+
     export interface ImportTeamsRequest {
         idempotencyKey: string
         csv: string
@@ -48664,6 +48668,7 @@ export namespace tenancy {
             this.policyVersions = this.policyVersions.bind(this)
             this.publishPolicy = this.publishPolicy.bind(this)
             this.removeCustomDomain = this.removeCustomDomain.bind(this)
+            this.removeMyStaffPhoto = this.removeMyStaffPhoto.bind(this)
             this.removeOrganizationHost = this.removeOrganizationHost.bind(this)
             this.removeOrganizationMember = this.removeOrganizationMember.bind(this)
             this.renameAccount = this.renameAccount.bind(this)
@@ -50274,6 +50279,27 @@ export namespace tenancy {
         }
 
         /**
+         * `DELETE /tenancy/staff/me/photo` — the caller removes their own approved official photo here, at
+         * any time and with no reviewer step (CTO decision on SP-8, 2026-11-26, the more protective
+         * choice). The approved file is deleted at once and everyone sees the person's character again. A
+         * photo still waiting for approval stays waiting (withdraw it with `PUT … { fileId: null }`); a new
+         * photo is reviewed as before. No staff role is needed: someone who has left can delete theirs
+         * before the 30-day purge. Nothing to remove answers the photo as it is. Audited
+         * `staff_photo.removed` with `byOwner`, ids and status words only (no name, never a file id).
+         * The answer is always the caller's photo as it is now, a retry included.
+         */
+        public async removeMyStaffPhoto(params: Idem): Promise<MyStaffPhotoWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/tenancy/staff/me/photo`, undefined, {headers})
+            return await resp.json() as MyStaffPhotoWire
+        }
+
+        /**
          * `POST /organizations/:id/hosts/remove` — remove an address; its sessions end.
          */
         public async removeOrganizationHost(id: string, params: {
@@ -51132,8 +51158,9 @@ export namespace tenancy {
          * uploaded with purpose `staff_official_photo`), replacing any photo still waiting; or withdraw
          * the waiting photo (`null`). Needs a staff role here (iam's answer: custom roles count, grant
          * dates apply); the staff record is made on the first photo if there is none (a founding owner).
-         * The approved photo keeps showing until a new one is approved, and its owner can't remove it (a
-         * reviewer can). The answer is always the caller's photo as it is now, a retry included.
+         * The approved photo keeps showing until a new one is approved; its owner removes it with
+         * `DELETE /tenancy/staff/me/photo`. The answer is always the caller's photo as it is now, a retry
+         * included.
          */
         public async submitMyStaffPhoto(params: {
     idempotencyKey: string

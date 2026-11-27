@@ -928,6 +928,7 @@ export const CONTRACT_METHODS = {
   removeFromWaitlist: { part: "EnrollmentApi", service: "people", endpoint: "PUT /people/waitlist/:entryId/remove", encore: ["people.removeFromWaitlist"], idempotent: true, resource: "enrollment", sensitive: false },
   removeGuardianLink: { part: "CoreApi", service: "people", endpoint: "DELETE /people/athletes/:athleteId/guardians/:userId", encore: ["people.removeGuardianLink"], idempotent: true, resource: null, sensitive: false },
   removeLadderPlayer: { part: "LadderApi", service: "competition", endpoint: "PUT /competition/ladders/:id/players/:playerId/remove", encore: ["competition.removeLadderPlayer"], idempotent: true, resource: null, sensitive: false },
+  removeMyStaffPhoto: { part: "StaffApi", service: "tenancy", endpoint: "DELETE /tenancy/staff/me/photo", encore: ["tenancy.removeMyStaffPhoto"], idempotent: true, resource: null, sensitive: false },
   removeOnboardingSample: { part: "OnboardingApi", service: "onboarding", endpoint: "DELETE /onboarding/sample", encore: ["onboarding.removeOnboardingSample"], idempotent: true, resource: null, sensitive: false },
   removeOperatorRoster: { part: "SupportApi", service: "support", endpoint: "PUT /support/operator/roster/:userId/remove", encore: ["support.removeOperatorRoster"], idempotent: true, resource: "opsRoster", sensitive: false },
   removePayAdjustment: { part: "FinanceApi", service: "finance", endpoint: "POST /finance/pay-runs/:id/adjustments (remove)", encore: ["finance.adjustPayRun"], idempotent: true, resource: null, sensitive: false },

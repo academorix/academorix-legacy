@@ -890,4 +890,6 @@ export const PLATFORM_ERROR_CODES = [
   "tenancy_starter_policy_counsel_needed",
   "tenancy_starter_policy_kind_unknown",
   "tenancy_starter_policy_not_a_draft",
+  // a staff transfer approval refused by the D3 schedule clash check (ACA-448)
+  "tenancy_staff_transfer_schedule_clash",
 ] as const;

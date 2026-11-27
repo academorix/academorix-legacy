@@ -1,5 +1,9 @@
 {
   "academy.suspended.body": "Доступ к {academy} приостановлен. Обратитесь в поддержку Academorix, чтобы восстановить его.",
+  "console.care.safety.raiseConcern.athleteRequired": "Выберите спортсмена, о котором идёт речь",
+  "console.care.safety.raiseConcern.categoryRequired": "Выберите, о чём идёт речь",
+  "console.care.safety.raiseConcern.summaryTooShort": "Опишите случившееся подробнее (не менее 10 символов)",
+  "console.care.safety.raiseConcern.urgencyRequired": "Выберите, насколько это срочно",
   "console.signIn.codeLabel": "Код для входа",
   "console.signIn.codeResend": "Отправить новую ссылку и код",
   "console.signIn.codeResendIn": "Отправить новый через {seconds} с",

@@ -1,5 +1,9 @@
 {
   "academy.suspended.body": "تم إيقاف الوصول إلى {academy} مؤقتًا. تواصل مع دعم Academorix لاستعادته.",
+  "console.care.safety.raiseConcern.athleteRequired": "اختر الرياضي المعني",
+  "console.care.safety.raiseConcern.categoryRequired": "اختر موضوع القلق",
+  "console.care.safety.raiseConcern.summaryTooShort": "اكتب المزيد عمّا حدث (10 أحرف على الأقل)",
+  "console.care.safety.raiseConcern.urgencyRequired": "اختر مدى الاستعجال",
   "console.signIn.codeLabel": "رمز تسجيل الدخول",
   "console.signIn.codeResend": "إرسال رابط ورمز جديدين",
   "console.signIn.codeResendIn": "إرسال رابط جديد بعد {seconds} ث",

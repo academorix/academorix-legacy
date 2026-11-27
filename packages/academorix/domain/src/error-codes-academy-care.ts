@@ -678,6 +678,7 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "people_trial_video_not_found",
   "people_your_role_cant_record_trials_video_consent",
   "safety_athletes_per_call_at_most",
+  "safety_staff_cover_at_most",
   "safety_unknown_source",
   // planner (Planner by Academorix, services/academy/planner)
   "planner_invalid_input",

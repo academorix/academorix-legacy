@@ -148,6 +148,16 @@ variable "redis_tier" {
   }
 }
 
+variable "db_ownership_done" {
+  description = "Production only (CTO ruling 4, 27 Nov): true once the owner has run the SQL step in docs/runbooks/gcp-infra.md section 13.5 on the shared instance (each app's IAM user owns its own database only, the extensions made by postgres, no app user in cloudsqlsuperuser). Production serves no app before it. Staging keeps cloudsqlsuperuser and ignores this."
+  type        = bool
+  default     = false
+  validation {
+    condition     = var.db_ownership_done || var.environment != "production" || length([for app, on in var.serve : app if on]) == 0
+    error_message = "production serves no app before the database ownership step (CTO ruling 4): run the SQL in docs/runbooks/gcp-infra.md section 13.5, check it, then set db_ownership_done = true in envs/production.tfvars."
+  }
+}
+
 variable "redis_transit_encryption_mode" {
   description = "Memorystore in-transit encryption (CTO ruling 3, 27 Nov): SERVER_AUTHENTICATION (TLS on port 6378; Chatwoot and Twenty connect with rediss:// and the instance's own CA) in production; staging may stay DISABLED. Fixed when the instance is created: a change replaces it. No default: written in each tfvars."
   type        = string

@@ -102,6 +102,50 @@ test("a database and an IAM database user per app, with no password", () => {
   );
 });
 
+test("cloudsqlsuperuser on staging only; production serves no app before the ownership step (CTO ruling 4)", () => {
+  const user = block(stripComments(read("app-base/main.tf")), 'resource "google_sql_user" "this"');
+  assert.match(
+    user,
+    /database_roles\s*=\s*var\.environment == "production" \? \[\] : \["cloudsqlsuperuser"\]/,
+  );
+  // no other database user or role grant anywhere in the root
+  for (const [f, text] of all)
+    if (f !== join("app-base", "main.tf"))
+      assert.doesNotMatch(text, /database_roles|resource "google_sql_user"/, f);
+  const done = block(vars, 'variable "db_ownership_done"');
+  assert.match(done, /type\s*=\s*bool/);
+  assert.match(done, /default\s*=\s*false/);
+  assert.match(
+    done,
+    /var\.db_ownership_done \|\| var\.environment != "production" \|\| length\(\[for app, on in var\.serve : app if on\]\) == 0/,
+  );
+  // committed as not done: the owner flips it in a pull request after the SQL step and its check
+  assert.match(read("envs/production.tfvars"), /^db_ownership_done\s*=\s*false$/m);
+  assert.doesNotMatch(stripComments(read("envs/staging.tfvars")), /db_ownership_done/);
+  // the runbook writes the SQL out for every app: ownership, no superuser, extensions, and the check
+  const runbook = readFileSync(join(repo, "docs/runbooks/gcp-infra.md"), "utf8");
+  const s = runbook.slice(runbook.indexOf("### 13.5"));
+  for (const app of apps) {
+    const u = `"academorix-${app}@academorix-ops.iam"`;
+    assert.ok(s.includes(`ALTER DATABASE ${app} OWNER TO ${u};`), app);
+    assert.ok(s.includes(`REVOKE cloudsqlsuperuser FROM ${u};`), app);
+    assert.ok(s.includes(`REVOKE ALL ON DATABASE ${app} FROM PUBLIC;`), app);
+    assert.ok(s.includes(`REVOKE ${u} FROM postgres;`), app);
+  }
+  for (const ext of [
+    "pg_trgm",
+    "vector",
+    "pgcrypto",
+    "pg_stat_statements",
+    '"uuid-ossp"',
+    "unaccent",
+    "citext",
+  ])
+    assert.ok(s.includes(`CREATE EXTENSION IF NOT EXISTS ${ext};`), ext);
+  assert.match(s, /must not serve/);
+  assert.match(s, /db_ownership_done = true/);
+});
+
 test("one shared Redis for Chatwoot and Twenty, private only, on separate indexes; GlitchTip does not use it", () => {
   const redis = stripComments(read("redis.tf"));
   assert.match(redis, /connect_mode\s*=\s*"PRIVATE_SERVICE_ACCESS"/);

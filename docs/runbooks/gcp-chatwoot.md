@@ -134,7 +134,10 @@ cycle, as the policy says. Each run prints one JSON line with the counts to Clou
    egress firewall rule (needs all egress through the VPC and Cloud NAT; a cost line).
 6. First start: `db:chatwoot_prepare` must load the schema inside the 240 s startup window; confirm on
    staging (the extensions `vector`, `pg_trgm`, `pgcrypto`, `pg_stat_statements` are created by the
-   migrations with the IAM user's `cloudsqlsuperuser`).
+   migrations with the IAM user's `cloudsqlsuperuser`, which staging only has). In production (CTO ruling 4)
+   the user has no such role: `postgres` creates those four extensions and makes the user the owner of
+   `chatwoot` in the SQL step of `docs/runbooks/gcp-infra.md` §13.5, and Chatwoot does not serve before
+   `db_ownership_done = true`.
 7. Rack::Attack counts by client IP: confirm on staging that Rails sees the caller's address (Cloud Run's
    `X-Forwarded-For`), not one shared front-end address, before relying on its per-IP limits.
 8. The in-app chat pin (`services/platform/support/settings.ts`) accepts `support.academorix.com` but not

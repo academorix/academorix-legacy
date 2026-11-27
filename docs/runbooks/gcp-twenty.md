@@ -18,7 +18,7 @@ Always (the data layer, also while Twenty does not serve):
 
 | Resource | Notes |
 | --- | --- |
-| Database `twenty` and IAM user `academorix-twenty@<project>.iam` on the shared Cloud SQL | no password: the Cloud SQL Auth Proxy sidecar signs in with the runtime account (`--auto-iam-authn`, private IP); `PG_DATABASE_URL` points at the sidecar on `127.0.0.1:5432` with no password in it |
+| Database `twenty` and IAM user `academorix-twenty@<project>.iam` on the shared Cloud SQL | no password: the Cloud SQL Auth Proxy sidecar signs in with the runtime account (`--auto-iam-authn`, private IP); `PG_DATABASE_URL` points at the sidecar on `127.0.0.1:5432` with no password in it. Production (CTO ruling 4): the user owns `twenty` only and is not in `cloudsqlsuperuser` (the owner's SQL step, `docs/runbooks/gcp-infra.md` §13.5, before Twenty serves), so it cannot reach the GlitchTip or Chatwoot databases; staging keeps `cloudsqlsuperuser` |
 | Redis database index 2 on the shared Memorystore `academorix-ops` | BullMQ queues and the cache (`noeviction`, which BullMQ requires). Production over TLS (CTO ruling 3): `rediss://` (ioredis verifies the server), the instance's CA given to Node through `NODE_EXTRA_CA_CERTS` by a start-up shim (`local.redis_tls_shim`); staging plain `redis://` (`docs/runbooks/gcp-infra.md` §13.4) |
 | Bucket `<project>-twenty-storage` | private, versioned, in the data region; Twenty's files (attachments, avatars), mounted at Twenty's local storage folder (section 4) |
 | Secrets (names only) | `twenty-app-secret` (`APP_SECRET`), `twenty-encryption-key` (`ENCRYPTION_KEY`); plus read access to the shared `ops-resend-smtp-key`. Values are set in Infisical by the owner |

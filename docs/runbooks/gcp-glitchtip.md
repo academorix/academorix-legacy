@@ -112,9 +112,11 @@ Also kept: Cloudflare rate limiting on the ingest paths (as for the AWS stack), 
    ceiling); confirm on staging, and whether GlitchTip also needs `GS_PROJECT_ID`.
 6. Alerting: no Monitoring alert exists on the service or the database, and no `EMAIL_URL`; both are
    needed before production use.
-7. The IAM database user holds `cloudsqlsuperuser` (what Cloud SQL gives every password user it
-   creates), because PostgreSQL 16 grants nothing on `public` to other users. Narrowing it to the
-   owner of its own database only is a follow-up SQL step on the shared instance.
+7. Decided (CTO ruling 4, 27 Nov): `cloudsqlsuperuser` on staging only. In production the IAM user gets no
+   role from Terraform, and before GlitchTip serves the owner runs the SQL step in
+   `docs/runbooks/gcp-infra.md` §13.5 (`glitchtip` owned by `academorix-glitchtip@academorix-ops.iam`,
+   `pg_trgm` made by `postgres`); the root refuses `serve.glitchtip` in production until
+   `db_ownership_done = true`.
 8. The proxy sidecar takes 1 vCPU / 256 MiB next to the app; confirm on staging whether a smaller CPU
    limit is accepted for a sidecar (it changes the cost line, not the design).
 9. The `*.run.app` address bypasses Cloudflare Access (section 2). Closing it needs the domain step

@@ -355,6 +355,8 @@ applies its data layer; nothing serves until `serve` names an app.
 6. **Cloudflare Access** (CTO ruling 1; 5 min per host, Zero Trust dashboard, not in code): GlitchTip's web
    UI with the ingest paths bypassed (`gcp-glitchtip.md` §2) before the first DSN; Twenty's whole host before
    `twenty_public_access = true` (`gcp-twenty.md` §2). Chatwoot gets none (customers use its widget).
+7. **Database ownership** (CTO ruling 4; production only, about 10 minutes): after the first production apply
+   and before any `serve` entry, the SQL step in §13.5, its check, then `db_ownership_done = true`.
 
 Rollback, drift and the hold work as for gcp-app (§9, §10, §5a); never apply, import or delete by hand.
 
@@ -389,3 +391,96 @@ Rollback, drift and the hold work as for gcp-app (§9, §10, §5a); never apply,
   dashboard updates live (Action Cable over Redis), a Sidekiq job runs (a test mail); Twenty's `/healthz`
   answers and a workflow run completes (BullMQ). If the CTO wants the path tried first, staging can be set to
   `SERVER_AUTHENTICATION` before its first apply (no extra cost); after that it needs a new instance.
+
+### 13.5 Database ownership before production serves (CTO ruling 4, 27 Nov)
+
+`cloudsqlsuperuser` is for **staging only**. In production (`academorix-ops`) the apps' IAM database users are
+created with no role (`database_roles = []` in `app-base`), and **production must not serve any app until
+the step below is done and checked**. Terraform holds the order: `db_ownership_done` defaults to `false`, and
+the root refuses any `serve` entry in production while it is `false` (a validation in `variables.tf`).
+
+Order: (1) the first production apply with `serve = {}` creates the instance, the three databases and the
+three IAM users; (2) the owner sets a password for the built-in `postgres` user in the console (Cloud SQL →
+`academorix-ops` → Users; kept in the owner's password manager, never in Infisical, the repository or chat);
+(3) the owner runs the SQL below as `postgres` in Cloud SQL Studio (or `psql` through the Auth Proxy from a
+machine on the ops network); (4) the check below; (5) a pull request sets `db_ownership_done = true` in
+`envs/production.tfvars`; only then may `serve` name an app.
+
+Connected to the database `postgres`:
+
+```sql
+-- Nobody but its own app connects to each database (PUBLIC has CONNECT and TEMP by default).
+REVOKE ALL ON DATABASE glitchtip FROM PUBLIC;
+REVOKE ALL ON DATABASE chatwoot FROM PUBLIC;
+REVOKE ALL ON DATABASE twenty FROM PUBLIC;
+
+-- Each app's IAM user owns its own database only (and, through pg_database_owner, its public schema).
+-- ALTER DATABASE ... OWNER TO needs CREATEDB (postgres has it) and membership in the new owner, held
+-- only for the statement.
+GRANT "academorix-glitchtip@academorix-ops.iam" TO postgres;
+ALTER DATABASE glitchtip OWNER TO "academorix-glitchtip@academorix-ops.iam";
+REVOKE "academorix-glitchtip@academorix-ops.iam" FROM postgres;
+
+GRANT "academorix-chatwoot@academorix-ops.iam" TO postgres;
+ALTER DATABASE chatwoot OWNER TO "academorix-chatwoot@academorix-ops.iam";
+REVOKE "academorix-chatwoot@academorix-ops.iam" FROM postgres;
+
+GRANT "academorix-twenty@academorix-ops.iam" TO postgres;
+ALTER DATABASE twenty OWNER TO "academorix-twenty@academorix-ops.iam";
+REVOKE "academorix-twenty@academorix-ops.iam" FROM postgres;
+
+-- No app user is in cloudsqlsuperuser (Terraform never grants it in production; this makes sure).
+REVOKE cloudsqlsuperuser FROM "academorix-glitchtip@academorix-ops.iam";
+REVOKE cloudsqlsuperuser FROM "academorix-chatwoot@academorix-ops.iam";
+REVOKE cloudsqlsuperuser FROM "academorix-twenty@academorix-ops.iam";
+```
+
+Then the extensions, which in Cloud SQL only a `cloudsqlsuperuser` member may create. Each app's migrations
+run `CREATE EXTENSION IF NOT EXISTS`, which passes once the extension exists. Connected to each database in turn:
+
+```sql
+-- database glitchtip (GlitchTip 6.2.6: TrigramExtension in apps/issue_events and apps/logs migrations)
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
+
+-- database chatwoot (Chatwoot v4.19.1 db/schema.rb; plpgsql is already there)
+CREATE EXTENSION IF NOT EXISTS pg_stat_statements;
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+CREATE EXTENSION IF NOT EXISTS vector;
+
+-- database twenty (Twenty v2.57.1 src/database/scripts/setup-db.ts; the FDW extensions stay off)
+CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+CREATE EXTENSION IF NOT EXISTS unaccent;
+CREATE EXTENSION IF NOT EXISTS citext;
+```
+
+If PostgreSQL 16 refuses a `GRANT "<app user>" TO postgres` (a role may grant only roles it administers), do not
+widen anything: instead give the app user full rights in its own database without owning it, connected to
+that database (`chatwoot` shown; the same for the other two):
+
+```sql
+GRANT CONNECT, CREATE, TEMPORARY ON DATABASE chatwoot TO "academorix-chatwoot@academorix-ops.iam";
+GRANT ALL ON SCHEMA public TO "academorix-chatwoot@academorix-ops.iam";
+```
+
+**Check** (as `postgres`, connected to `postgres`); production may serve only when all three hold:
+
+```sql
+-- 1. each database is owned by its own app (or, with the fallback, the app holds CONNECT and CREATE on it)
+SELECT datname, pg_get_userbyid(datdba) AS owner, datacl
+FROM pg_database WHERE datname IN ('glitchtip', 'chatwoot', 'twenty');
+-- 2. no app user is in cloudsqlsuperuser: must return no rows
+SELECT r.rolname FROM pg_auth_members m
+JOIN pg_roles r ON r.oid = m.member JOIN pg_roles g ON g.oid = m.roleid
+WHERE g.rolname = 'cloudsqlsuperuser' AND r.rolname LIKE 'academorix-%';
+-- 3. postgres kept no membership in an app user: must return no rows
+SELECT g.rolname FROM pg_auth_members m
+JOIN pg_roles r ON r.oid = m.member JOIN pg_roles g ON g.oid = m.roleid
+WHERE r.rolname = 'postgres' AND g.rolname LIKE 'academorix-%';
+```
+
+and in each database `SELECT extname FROM pg_extension;` lists the extensions above. A later upgrade that
+adds an extension (read the app's upgrade notes first) needs the same `CREATE EXTENSION` by `postgres` before
+its apply. A restore that drops and recreates a database (the app runbooks' restore steps) repeats this step
+for that database before the app serves again. Staging is not touched: its users keep `cloudsqlsuperuser`
+and make all of this themselves.

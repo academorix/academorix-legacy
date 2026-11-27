@@ -21,14 +21,16 @@ resource "google_sql_database" "this" {
 }
 
 # No password: the app signs in with its service account through the Auth Proxy (--auto-iam-authn).
-# cloudsqlsuperuser is what Cloud SQL gives every user it creates with a password; the IAM user needs
-# it to create its schema in its own database (PostgreSQL 15+ grants nothing on public to others).
+# CTO ruling 4 (27 Nov): cloudsqlsuperuser on STAGING only (fake data), where it lets the app create its
+# schema and extensions with no manual step. In production the IAM user gets no role here: before anything
+# serves, the owner's SQL step (docs/runbooks/gcp-infra.md section 13.5) creates the extensions and makes
+# the user the owner of its own database only, and the root refuses to serve until db_ownership_done.
 resource "google_sql_user" "this" {
   project        = var.project
   instance       = var.sql_instance
   name           = local.db_user
   type           = "CLOUD_IAM_SERVICE_ACCOUNT"
-  database_roles = ["cloudsqlsuperuser"]
+  database_roles = var.environment == "production" ? [] : ["cloudsqlsuperuser"]
 }
 
 # --- bucket -----------------------------------------------------------------------------------------

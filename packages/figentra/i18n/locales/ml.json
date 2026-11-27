@@ -6158,5 +6158,10 @@
   "console.jobs.discardTitle": "{label} ഉപേക്ഷിക്കണോ?",
   "console.jobs.discardBody": "വീണ്ടും ശ്രമിക്കാനായി ഈ ജോലി സൂക്ഷിച്ചിരുന്നവ, നിങ്ങൾ അപ്‌ലോഡ് ചെയ്ത ഫയൽ പോലുള്ളവ, ഇപ്പോൾ ഇല്ലാതാക്കും. ഇനി ഇത് വീണ്ടും ശ്രമിക്കാനാവില്ല; ആവശ്യമെങ്കിൽ ഇതിന്റെ പേജിൽ നിന്ന് വീണ്ടും തുടങ്ങുക.",
   "console.jobs.discardConfirm": "ജോലി ഉപേക്ഷിക്കുക",
-  "console.jobs.discarded": "{label} ഉപേക്ഷിച്ചു. സൂക്ഷിച്ചിരുന്നവ ഇല്ലാതാക്കി."
+  "console.jobs.discarded": "{label} ഉപേക്ഷിച്ചു. സൂക്ഷിച്ചിരുന്നവ ഇല്ലാതാക്കി.",
+  "notifications.safeguarding.concern_raised.titleUrgent": "അടിയന്തര കുട്ടികളുടെ സംരക്ഷണ ആശങ്ക",
+  "notifications.safeguarding.concern_raised.title": "പുതിയ കുട്ടികളുടെ സംരക്ഷണ ആശങ്ക",
+  "notifications.safeguarding.concern_raised.body": "ഒരു ആശങ്ക ഉന്നയിച്ചു. വായിക്കാൻ കേസ് ലോഗ് തുറക്കുക.",
+  "notifications.account.no_safeguarding_lead.title": "കുട്ടികളുടെ സംരക്ഷണ ചുമതലക്കാരനെ നിശ്ചയിച്ചിട്ടില്ല",
+  "notifications.account.no_safeguarding_lead.body": "കുട്ടികളുടെ സംരക്ഷണ ആശങ്ക ഉന്നയിച്ചു, എന്നാൽ സംരക്ഷണ ചുമതലക്കാരനെ നിശ്ചയിച്ചിട്ടില്ല. ഇപ്പോൾ ഒരാളെ നിയോഗിക്കുക."
 }

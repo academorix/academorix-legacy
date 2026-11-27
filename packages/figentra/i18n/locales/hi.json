@@ -24964,5 +24964,10 @@
   "setting.ui.feedback.toastMs.withAction.description": "एक्शन बटन (जैसे पूर्ववत करें) वाला संदेश स्क्रीन पर कितनी देर रहता है, मिलीसेकंड में (4000 से 20000)। डिफ़ॉल्ट 8000।",
   "settingGroup.feedback": "सूचना संदेश",
   "setting.ui.feedback.toastMs.warning.description": "चेतावनी संदेश स्क्रीन पर कितनी देर रहता है, मिलीसेकंड में (3000 से 15000)। डिफ़ॉल्ट 6000।",
-  "setting.unit.milliseconds": "मिलीसेकंड"
+  "setting.unit.milliseconds": "मिलीसेकंड",
+  "notifications.safeguarding.concern_raised.body": "एक चिंता उठाई गई है। इसे पढ़ने के लिए केस लॉग खोलें।",
+  "notifications.account.no_safeguarding_lead.body": "एक बाल सुरक्षा चिंता उठाई गई है और कोई बाल सुरक्षा प्रमुख तय नहीं है। अभी एक प्रमुख नियुक्त करें।",
+  "notifications.account.no_safeguarding_lead.title": "कोई बाल सुरक्षा प्रमुख तय नहीं है",
+  "notifications.safeguarding.concern_raised.title": "नई बाल सुरक्षा चिंता",
+  "notifications.safeguarding.concern_raised.titleUrgent": "तत्काल बाल सुरक्षा चिंता"
 }

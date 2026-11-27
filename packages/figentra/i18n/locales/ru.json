@@ -33492,5 +33492,10 @@
   "setting.documentExpiry.reminderDays.description": "За сколько дней до истечения документа напоминать опекунам, целыми числами; 0 — в день истечения. Каждое напоминание отправляется один раз. Стандартно: 30, 14, 7 и 0.",
   "ops.settings.group.notifications.documentExpiry": "Истечение документов",
   "settingGroup.documentExpiry": "Истечение документов",
-  "setting.documentExpiry.reminderDays": "Напоминания об истечении документов"
+  "setting.documentExpiry.reminderDays": "Напоминания об истечении документов",
+  "notifications.safeguarding.concern_raised.body": "Поступило обращение. Откройте журнал случаев, чтобы прочитать его.",
+  "notifications.account.no_safeguarding_lead.body": "Поступило обращение по защите детей, а ответственный за защиту не назначен. Назначьте его сейчас.",
+  "notifications.account.no_safeguarding_lead.title": "Ответственный за защиту детей не назначен",
+  "notifications.safeguarding.concern_raised.titleUrgent": "Срочное обращение по защите детей",
+  "notifications.safeguarding.concern_raised.title": "Новое обращение по защите детей"
 }

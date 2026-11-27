@@ -100,7 +100,7 @@ export function RolePicker({ className }: { className?: string }) {
     <SelectField
       hideLabel
       ariaLabel={t("console.home.picker.label")}
-      className={className ?? "w-64 max-w-full"}
+      className={className ?? "w-max max-w-full min-w-40"}
       label={t("console.home.picker.label")}
       options={pickerKinds(home.mine).map((k) => ({
         id: k,

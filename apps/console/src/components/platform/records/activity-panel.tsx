@@ -44,6 +44,7 @@ import { AuditEventDrawer } from "@/components/dashboard/audit/event-drawer";
 import { actionLabel, changeSummary, roleLabel } from "@/components/dashboard/audit/kit";
 import { EntityCombobox } from "@/components/dashboard/pickers";
 import { useI18n } from "@/lib/i18n";
+import { scrollBehavior } from "@/lib/reduced-motion";
 
 import { EmptyState } from "../empty-state";
 import { ErrorState } from "../error-state";
@@ -301,7 +302,7 @@ function CommentView({
     if (focused)
       document
         .getElementById(`activity-comment-${c.id}`)
-        ?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+        ?.scrollIntoView({ block: "nearest", behavior: scrollBehavior() });
   }, [focused, c.id]);
   const done = {
     resolve: t("console.activity.done.resolve"),

@@ -6158,5 +6158,10 @@
   "console.jobs.discardTitle": "放弃“{label}”？",
   "console.jobs.discardBody": "此任务为重试而保留的内容（例如你上传的文件）将立即删除。之后将无法重试；如有需要，请从其页面重新开始。",
   "console.jobs.discardConfirm": "放弃任务",
-  "console.jobs.discarded": "已放弃“{label}”，其保留的内容已删除。"
+  "console.jobs.discarded": "已放弃“{label}”，其保留的内容已删除。",
+  "notifications.safeguarding.concern_raised.body": "有人提出了一项关切。请打开案件记录查看。",
+  "notifications.safeguarding.concern_raised.title": "新的儿童保护关切",
+  "notifications.account.no_safeguarding_lead.title": "尚未指定儿童保护负责人",
+  "notifications.safeguarding.concern_raised.titleUrgent": "紧急儿童保护关切",
+  "notifications.account.no_safeguarding_lead.body": "有人提出了一项儿童保护关切，但尚未指定儿童保护负责人。请立即指定一位负责人。"
 }

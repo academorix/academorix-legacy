@@ -24632,5 +24632,10 @@
   "setting.option.numberFormat.dotComma": "1.234,56",
   "setting.option.numberFormat.spaceComma": "1 234,56",
   "setting.option.recordOpen.panel": "Yan panel",
-  "setting.option.recordOpen.page": "Tam sayfa"
+  "setting.option.recordOpen.page": "Tam sayfa",
+  "notifications.account.no_safeguarding_lead.title": "Çocuk koruma sorumlusu atanmadı",
+  "notifications.safeguarding.concern_raised.title": "Yeni çocuk koruma endişesi",
+  "notifications.account.no_safeguarding_lead.body": "Bir çocuk koruma endişesi bildirildi ve atanmış bir çocuk koruma sorumlusu yok. Şimdi bir sorumlu atayın.",
+  "notifications.safeguarding.concern_raised.titleUrgent": "Acil çocuk koruma endişesi",
+  "notifications.safeguarding.concern_raised.body": "Bir endişe bildirildi. Okumak için vaka kaydını açın."
 }

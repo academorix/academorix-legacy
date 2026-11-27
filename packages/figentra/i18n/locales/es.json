@@ -33475,5 +33475,10 @@
   "console.staff.inbox.noAccessWhy": "Para aprobar o cancelar un traslado hace falta permiso para editar la estructura de la academia donde se traslada la persona. Pídeselo a un propietario o administrador.",
   "console.staff.inbox.noAccess": "No puedes decidir traslados del personal aquí",
   "help.page.staff-transfers.howTo.s1": "Solicita un traslado desde el perfil de la persona, con la fecha y un motivo.",
-  "help.page.staff-transfers.overview.1": "Traslados del personal reúne cada traslado de una persona del personal entre partes de la academia que espera una decisión, y los traslados aprobados que esperan su fecha."
+  "help.page.staff-transfers.overview.1": "Traslados del personal reúne cada traslado de una persona del personal entre partes de la academia que espera una decisión, y los traslados aprobados que esperan su fecha.",
+  "notifications.safeguarding.concern_raised.titleUrgent": "Inquietud urgente de protección infantil",
+  "notifications.safeguarding.concern_raised.body": "Se ha planteado una inquietud. Abre el registro de casos para leerla.",
+  "notifications.safeguarding.concern_raised.title": "Nueva inquietud de protección infantil",
+  "notifications.account.no_safeguarding_lead.body": "Se ha planteado una inquietud de protección infantil y no hay responsable de protección. Nombra uno ahora.",
+  "notifications.account.no_safeguarding_lead.title": "No hay responsable de protección infantil"
 }

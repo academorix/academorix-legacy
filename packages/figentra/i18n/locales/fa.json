@@ -24632,5 +24632,10 @@
   "setting.option.numberFormat.dotComma": "1.234,56",
   "setting.option.numberFormat.spaceComma": "1 234,56",
   "setting.option.recordOpen.panel": "یک پنل کناری",
-  "setting.option.recordOpen.page": "یک صفحه کامل"
+  "setting.option.recordOpen.page": "یک صفحه کامل",
+  "notifications.safeguarding.concern_raised.titleUrgent": "نگرانی فوری درباره حفاظت از کودکان",
+  "notifications.safeguarding.concern_raised.title": "نگرانی جدید درباره حفاظت از کودکان",
+  "notifications.account.no_safeguarding_lead.title": "مسئول حفاظت تعیین نشده است",
+  "notifications.account.no_safeguarding_lead.body": "یک نگرانی درباره حفاظت از کودکان ثبت شد و مسئول حفاظت تعیین نشده است. همین حالا یک مسئول تعیین کنید.",
+  "notifications.safeguarding.concern_raised.body": "یک نگرانی ثبت شد. برای خواندن آن، دفتر پرونده‌ها را باز کنید."
 }

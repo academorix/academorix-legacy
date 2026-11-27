@@ -24632,5 +24632,10 @@
   "setting.option.numberFormat.dotComma": "1.234,56",
   "setting.option.numberFormat.spaceComma": "1 234,56",
   "setting.option.recordOpen.panel": "পাশের প্যানেল",
-  "setting.option.recordOpen.page": "পুরো পেজ"
+  "setting.option.recordOpen.page": "পুরো পেজ",
+  "notifications.safeguarding.concern_raised.titleUrgent": "জরুরি শিশু সুরক্ষা উদ্বেগ",
+  "notifications.account.no_safeguarding_lead.body": "একটি শিশু সুরক্ষা উদ্বেগ জানানো হয়েছে এবং কোনো শিশু সুরক্ষা প্রধান নির্ধারিত নেই। এখনই একজন প্রধান নির্ধারণ করুন।",
+  "notifications.safeguarding.concern_raised.body": "একটি উদ্বেগ জানানো হয়েছে। এটি পড়তে কেস লগ খুলুন।",
+  "notifications.safeguarding.concern_raised.title": "নতুন শিশু সুরক্ষা উদ্বেগ",
+  "notifications.account.no_safeguarding_lead.title": "কোনো শিশু সুরক্ষা প্রধান নির্ধারিত নেই"
 }

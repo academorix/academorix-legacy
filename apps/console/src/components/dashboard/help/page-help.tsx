@@ -15,6 +15,7 @@ import type { Key } from "react-aria-components";
 import { Link, useMatches } from "react-router";
 
 import { useDeferredCatalog, useI18n } from "@/lib/i18n";
+import { scrollBehavior } from "@/lib/reduced-motion";
 
 import { InlineHelp } from "../../platform/inline-help";
 import { useShellV2 } from "../../platform/page-info/shell-v2";
@@ -213,7 +214,7 @@ function PageHelpDrawer({
     const id = window.setTimeout(() => {
       bodyRef.current
         ?.querySelector<HTMLElement>(`[data-help-item="${target.item}"]`)
-        ?.scrollIntoView({ block: "center", behavior: "smooth" });
+        ?.scrollIntoView({ block: "center", behavior: scrollBehavior() });
     }, 250);
     return () => window.clearTimeout(id);
     // `at` re-runs it for a repeated request to the same item.

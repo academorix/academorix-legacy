@@ -33457,5 +33457,10 @@
   "console.staff.inbox.noAccessWhy": "Approuver ou annuler un transfert demande le droit de modifier la structure de l'académie là où le membre du personnel est muté. Demandez à un propriétaire ou à un administrateur.",
   "help.page.staff-transfers.overview.2": "Avant une approbation, l'académie vérifie le nouveau planning : une mutation qui placerait un entraîneur dans deux séances à la fois est refusée avec la liste des conflits. Quand une mutation est effective, les listes d'entraîneurs des équipes et les accès suivent la personne.",
   "console.staff.timeline.transferred": "Transféré de {from} vers {to} comme {role}",
-  "help.page.staff-transfers.faq.f2.a": "La personne quitte les listes d'entraîneurs des équipes qu'elle laisse, et ses accès d'entraîneur passent au nouveau lieu. Chaque changement est consigné dans le journal d'audit."
+  "help.page.staff-transfers.faq.f2.a": "La personne quitte les listes d'entraîneurs des équipes qu'elle laisse, et ses accès d'entraîneur passent au nouveau lieu. Chaque changement est consigné dans le journal d'audit.",
+  "notifications.safeguarding.concern_raised.title": "Nouveau signalement de protection de l'enfance",
+  "notifications.safeguarding.concern_raised.body": "Un signalement a été fait. Ouvrez le registre des dossiers pour le lire.",
+  "notifications.safeguarding.concern_raised.titleUrgent": "Signalement urgent de protection de l'enfance",
+  "notifications.account.no_safeguarding_lead.title": "Aucun responsable de la protection de l'enfance n'est désigné",
+  "notifications.account.no_safeguarding_lead.body": "Un signalement de protection de l'enfance a été fait et aucun responsable n'est désigné. Désignez-en un maintenant."
 }

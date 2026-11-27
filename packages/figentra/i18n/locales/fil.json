@@ -24632,5 +24632,10 @@
   "setting.option.numberFormat.dotComma": "1.234,56",
   "setting.option.numberFormat.spaceComma": "1 234,56",
   "setting.option.recordOpen.panel": "Side panel",
-  "setting.option.recordOpen.page": "Buong page"
+  "setting.option.recordOpen.page": "Buong page",
+  "notifications.account.no_safeguarding_lead.body": "May isinumiteng alalahanin sa safeguarding at walang nakatakdang safeguarding lead. Magtalaga ng lead ngayon.",
+  "notifications.safeguarding.concern_raised.title": "Bagong alalahanin sa safeguarding",
+  "notifications.account.no_safeguarding_lead.title": "Walang nakatakdang safeguarding lead",
+  "notifications.safeguarding.concern_raised.titleUrgent": "Agarang alalahanin sa safeguarding",
+  "notifications.safeguarding.concern_raised.body": "May isinumiteng alalahanin. Buksan ang case log para basahin ito."
 }

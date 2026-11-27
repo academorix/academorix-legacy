@@ -33492,5 +33492,10 @@
   "setting.documentExpiry.reminderDays": "Document expiry reminders",
   "setting.documentExpiry.reminderDays.description": "The days before a document expires on which its guardians are reminded, as whole numbers, with 0 for the day it expires. Each day is sent once. The standard is 30, 14, 7 and 0.",
   "settingGroup.documentExpiry": "Document expiry",
-  "ops.settings.group.notifications.documentExpiry": "Document expiry"
+  "ops.settings.group.notifications.documentExpiry": "Document expiry",
+  "notifications.safeguarding.concern_raised.title": "New safeguarding concern",
+  "notifications.safeguarding.concern_raised.titleUrgent": "Urgent safeguarding concern",
+  "notifications.account.no_safeguarding_lead.body": "A safeguarding concern was raised and no safeguarding lead is set. Name a lead now.",
+  "notifications.safeguarding.concern_raised.body": "A concern was raised. Open the case log to read it.",
+  "notifications.account.no_safeguarding_lead.title": "No safeguarding lead is set"
 }

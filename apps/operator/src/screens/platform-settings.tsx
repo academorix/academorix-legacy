@@ -15,10 +15,9 @@ import {
   useSaveSetting,
   useSupportSession,
 } from "@academorix/api/react";
-import { Button, Chip, Label, Switch, toast } from "@heroui/react";
+import { Button, Chip, Label, Link, Switch, toast } from "@heroui/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { Link } from "react-router";
 
 import { DetailDrawer } from "@/components/detail-drawer";
 import { SettingControl } from "@/components/setting-control";
@@ -391,7 +390,7 @@ function SettingRow({
           </Button>
         ) : null}
         {link ? (
-          <Link className="text-sm text-link hover:underline" to={link}>
+          <Link className="text-sm" href={link}>
             {t("ops.settings.link.open")}
           </Link>
         ) : kind === "readonly" ? (

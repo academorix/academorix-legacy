@@ -1,15 +1,18 @@
 /*
  * The page of the two-tab outbox journey (run.mjs): the inspector app's own outbox pieces, put together the way
- * `src/lib/inspector-outbox.tsx` puts them together (the IndexedDB store, the Web Locks leader, the
- * BroadcastChannel signal, the engine), with one difference: an item is sent to the journey's counting server
- * (`POST /__outbox/send`) instead of through the contract, so the server can say how many sends reached it.
+ * `src/lib/inspector-outbox.tsx` puts them together (the encrypted device vault, the Web Locks leader, the
+ * BroadcastChannel signal, the engine), with two differences: an item is sent to the journey's counting server
+ * (`POST /__outbox/send`) instead of through the contract, so the server can say how many sends reached it, and
+ * the official's device key is worked out on the page from their id (the server gives the real one).
  *
  * The official is signed in as `?owner=<id>`: the outbox is keyed by the official, and two tabs of one official
  * share one store, which is what the journey checks. Nothing here is imported by the app.
  */
+import { importDeviceKey } from "@academorix/oversight-api/device-vault";
+
 import { createOutboxEngine, type OutboxEngine } from "../../src/lib/outbox-engine.ts";
-import { openOutboxStore } from "../../src/lib/outbox-idb.ts";
 import { createLeader, createTabSignal } from "../../src/lib/outbox-leader.ts";
+import { openInspectorVault, vaultStore } from "../../src/lib/outbox-vault.ts";
 import type { OutboxDraft } from "../../src/lib/outbox.ts";
 
 interface HarnessState {
@@ -56,8 +59,32 @@ const draftOf = (tag: string, n: number): OutboxDraft => ({
   payload: { kind: "start" },
 });
 
+/** The journey's stand-in for `getInspectorDeviceKey`: the same 32 bytes for the same official in every tab. */
+async function journeyKey() {
+  const digest = new Uint8Array(
+    await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`outbox-journey:${ownerId}`)),
+  );
+  const key = btoa(String.fromCharCode(...digest))
+    .replaceAll("+", "-")
+    .replaceAll("/", "_")
+    .replace(/=+$/, "");
+  const now = Date.now();
+  return importDeviceKey({
+    keyId: `dk_journey_${ownerId}`,
+    key,
+    officialId: ownerId,
+    issuedAt: new Date(now).toISOString(),
+    expiresAt: new Date(now + 43_200_000).toISOString(),
+  });
+}
+
 async function boot(): Promise<void> {
-  const { store, persistent } = await openOutboxStore();
+  const vault = openInspectorVault(window.localStorage, await journeyKey());
+  const persistent = vault.persisted;
+  const store = vaultStore(vault, {
+    onNotKept: () => engine?.storageLost(),
+    ...(navigator.locks ? { locks: navigator.locks } : {}),
+  });
   engine = createOutboxEngine({
     store,
     ownerId,

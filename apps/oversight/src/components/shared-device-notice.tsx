@@ -1,21 +1,18 @@
 import {
   DISCARD_OTHERS_STEP_UP,
   DeviceVaultError,
-  importDeviceKey,
-  openDeviceOutbox,
   stepUpCounts,
-  type DeviceOutbox,
   type OthersOnDevice,
-  type VaultStorage,
 } from "@academorix/oversight-api/device-vault";
-import { useInspectorDeviceKey, useSession } from "@academorix/oversight-api/react";
+import { useSession } from "@academorix/oversight-api/react";
 import { Button } from "@heroui/react";
-import { useEffect, useState } from "react";
+import { useMemo, useState } from "react";
 
 import { Notice } from "@/components/notice";
 import { OverlayConfirm } from "@/components/overlay";
 import { openStepUp } from "@/components/step-up";
 import { useI18n } from "@/lib/i18n";
+import { useInspectorHost } from "@/lib/inspector-outbox";
 import { notify } from "@/lib/notify";
 
 /*
@@ -25,43 +22,24 @@ import { notify } from "@/lib/notify";
  * the day the sweep deletes them (14 days after sealing). "Discard them" deletes them sooner, unread,
  * and only inside a step-up window the server answered (`session.auth`): without one the step-up
  * sheet opens and the person presses again once it is done; nothing is discarded behind their back.
+ * The vault is the outbox's own (`useInspectorHost().vault`): one store, sealed, for the queue and this notice.
  */
-
-function deviceStorage(): VaultStorage | null {
-  try {
-    return window.localStorage;
-  } catch {
-    return null;
-  }
-}
 
 export function SharedDeviceNotice({ enabled }: { enabled: boolean }) {
   const { t, format } = useI18n();
-  const key = useInspectorDeviceKey(enabled).data;
+  const vault = useInspectorHost()?.vault ?? null;
+  const outbox = enabled ? vault : null;
   const session = useSession().data;
-  const [outbox, setOutbox] = useState<DeviceOutbox | null>(null);
-  const [others, setOthers] = useState<OthersOnDevice | null>(null);
   const [asking, setAsking] = useState(false);
   const [needsStepUp, setNeedsStepUp] = useState(false);
-
-  useEffect(() => {
-    if (!key) return;
-    let live = true;
-    void importDeviceKey(key)
-      .then((imported) => {
-        if (!live) return;
-        const opened = openDeviceOutbox(deviceStorage(), imported);
-        setOutbox(opened);
-        setOthers(opened.others());
-      })
-      .catch(() => {
-        // No WebCrypto or a broken key: nothing can be sealed, so nothing of another official shows.
-        if (live) setOthers(null);
-      });
-    return () => {
-      live = false;
-    };
-  }, [key]);
+  const [discarded, setDiscarded] = useState(0);
+  // No key yet (or no WebCrypto): nothing is sealed on this page, so nothing of another official shows.
+  const others: OthersOnDevice | null = useMemo(
+    () => (outbox ? outbox.others() : null),
+    // `discarded` reads the vault again after a discard.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [outbox, discarded],
+  );
 
   if (!outbox || !others || others.count === 0) return null;
 
@@ -78,7 +56,7 @@ export function SharedDeviceNotice({ enabled }: { enabled: boolean }) {
     }
     try {
       const count = outbox.discardOthers(session?.auth);
-      setOthers(outbox.others());
+      setDiscarded((n) => n + 1);
       close();
       notify.success(t("oversight.inspector.outbox.others.discarded", { count }));
     } catch (error) {

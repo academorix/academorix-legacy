@@ -1,5 +1,9 @@
 import type {
+  AcademyRequirement,
   BusinessVerification,
+  DecidedRequirement,
+  RequirementQueueItem,
+  RequirementReview,
   ReviewCase,
   ReviewQueueItem,
   VerificationUsageRow,
@@ -158,5 +162,92 @@ export const VERIFICATION_ROUTES: HttpRoutes = {
         reasonCode: i.reasonCode,
         notes: i.notes,
       })) as ReviewCase,
+  },
+  // The academy requirement register (ACA-2444): academy side, then the Ops board's reads and
+  // writes (the server gates every Ops call: operator + MFA + capability, step-up on reveal and
+  // decisions).
+  academyRequirements: {
+    service: "verification",
+    endpoint: "GET /verification/requirements",
+    impl: (c) => async () => ({
+      items: (await c.enc.verification.listRequirements()).items as AcademyRequirement[],
+    }),
+  },
+  submitRequirement: {
+    service: "verification",
+    endpoint: "POST /verification/requirements",
+    impl: (c) => async (i) =>
+      (await c.enc.verification.submitRequirement({
+        idempotencyKey: i.idempotencyKey,
+        kind: i.kind,
+        requester: i.requester,
+        fileId: i.fileId,
+        reference: i.reference,
+        caseId: i.caseId,
+      })) as AcademyRequirement,
+  },
+  requirementQueue: {
+    service: "verification",
+    endpoint: "GET /verification/review/requirements",
+    impl: (c) => async (f) => {
+      const r = await c.enc.verification.requirementQueue({
+        cursor: f.cursor,
+        limit: f.limit,
+        escalated: f.escalated,
+      });
+      return { items: r.items as RequirementQueueItem[], nextCursor: r.nextCursor };
+    },
+  },
+  requirementReview: {
+    service: "verification",
+    endpoint: "GET /verification/review/requirements/:id",
+    impl: (c) => async (id) =>
+      (await c.enc.verification.requirementReview(id)) as RequirementReview,
+  },
+  openRequirementDocument: {
+    service: "verification",
+    endpoint: "POST /verification/review/requirements/:id/open",
+    impl: (c) => async (i) =>
+      c.enc.verification.openRequirementDocument(i.id, { idempotencyKey: i.idempotencyKey }),
+  },
+  requirementOpenings: {
+    service: "verification",
+    endpoint: "GET /verification/review/requirement-openings",
+    impl: (c) => async () => c.enc.verification.requirementOpenings(),
+  },
+  revealRequirementReference: {
+    service: "verification",
+    endpoint: "POST /verification/review/requirements/:id/reveal",
+    impl: (c) => async (i) =>
+      c.enc.verification.revealRequirementReference(i.id, {
+        idempotencyKey: i.idempotencyKey,
+        reason: i.reason,
+      }),
+  },
+  decideRequirement: {
+    service: "verification",
+    endpoint: "POST /verification/review/requirements/:id/decision",
+    impl: (c) => async (i) =>
+      (await c.enc.verification.decideRequirementReview(i.id, {
+        idempotencyKey: i.idempotencyKey,
+        action: i.action,
+        reason: i.reason,
+        academyReason: i.academyReason,
+      })) as RequirementReview,
+  },
+  decidedRequirements: {
+    service: "verification",
+    endpoint: "GET /verification/review/requirement-decisions",
+    impl: (c) => async (f) => {
+      const r = await c.enc.verification.decidedRequirements({
+        cursor: f.cursor,
+        limit: f.limit,
+      });
+      return {
+        items: r.items as DecidedRequirement[],
+        nextCursor: r.nextCursor,
+        total: r.total,
+      };
+    },
   },
 };

@@ -19,13 +19,29 @@ import { usePageWrite } from "./page-write";
  * (17.7 cost view), `useVerificationReviewCase` (never kept once the panel closes; the server
  * audits the read) and `useDecideVerificationCase` (approve / reject / request_resubmission /
  * escalate / provider_issue with a reason code).
+ *
+ * The academy requirement register (ACA-2444): `useAcademyRequirements` / `useSubmitRequirement`
+ * (owner / admin), and for the Ops requirement reviews board `useRequirementQueue`,
+ * `useRequirementReview` (audited read), `useOpenRequirementDocument` (a 5-minute signed link:
+ * open it at once, never keep it), `useRequirementOpenings`, `useRevealRequirementReference`
+ * (step-up + reason; keep the value in component state only) and `useDecideRequirement`,
+ * `useDecidedRequirements`.
  */
 
 export {
+  useAcademyRequirements,
   useAddBusinessVerificationPartyMutation as useAddBusinessVerificationParty,
   useAppealVerificationCaseMutation as useAppealVerificationCase,
   useBusinessVerification,
+  useDecideRequirementMutation as useDecideRequirement,
+  useDecidedRequirements,
   useDecideVerificationCaseMutation as useDecideVerificationCase,
+  useOpenRequirementDocumentMutation as useOpenRequirementDocument,
+  useRequirementOpenings,
+  useRequirementQueue,
+  useRequirementReview,
+  useRevealRequirementReferenceMutation as useRevealRequirementReference,
+  useSubmitRequirementMutation as useSubmitRequirement,
   useInfiniteVerificationReviewQueue,
   useMyVerificationChecks,
   useOpenBusinessVerificationMutation as useOpenBusinessVerification,

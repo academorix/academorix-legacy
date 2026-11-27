@@ -95,6 +95,57 @@ export const decideCaseFixture: Res<verification.ServiceClient, "decideCase"> = 
   updatedAt: "updatedAt",
 };
 
+/** `POST /verification/review/requirements/:id/decision` (verification.decideRequirementReview) */
+export const decideRequirementReviewFixture: Res<verification.ServiceClient, "decideRequirementReview"> = {
+  academySees: {
+    status: "in_review",
+    reason: null,
+  },
+  history: [
+    {
+      id: "id",
+      actorUserId: "actorUserId",
+      actorKind: "reviewer",
+      action: "submit",
+      academyReason: null,
+      operatorReason: null,
+      stateBefore: null,
+      stateAfter: "submitted",
+      decidedAt: "decidedAt",
+    },
+  ],
+  id: "id",
+  tenantId: "tenantId",
+  kind: "trade_licence",
+  requester: "stripe",
+  state: "submitted",
+  referenceMasked: null,
+  hasDocument: false,
+  caseId: null,
+  sentAt: null,
+  createdAt: "createdAt",
+  updatedAt: "updatedAt",
+  escalated: false,
+};
+
+/** `GET /verification/review/requirement-decisions` (verification.decidedRequirements) */
+export const decidedRequirementsFixture: Res<verification.ServiceClient, "decidedRequirements"> = {
+  items: [
+    {
+      decisionId: "decisionId",
+      requirementId: "requirementId",
+      tenantId: "tenantId",
+      kind: "trade_licence",
+      requester: "stripe",
+      action: "approve",
+      actorUserId: "actorUserId",
+      decidedAt: "decidedAt",
+    },
+  ],
+  nextCursor: null,
+  total: 1,
+};
+
 /** `GET /verification/business` (verification.getBusinessCase) */
 export const getBusinessCaseFixture: Res<verification.ServiceClient, "getBusinessCase"> = {
   businessCase: null,
@@ -110,6 +161,24 @@ export const getBusinessCaseFixture: Res<verification.ServiceClient, "getBusines
     },
   ],
   missingRoles: ["director"],
+};
+
+/** `GET /verification/requirements` (verification.listRequirements) */
+export const listRequirementsFixture: Res<verification.ServiceClient, "listRequirements"> = {
+  items: [
+    {
+      id: "id",
+      kind: "trade_licence",
+      requester: "stripe",
+      status: "in_review",
+      reason: null,
+      referenceMasked: null,
+      hasDocument: false,
+      sentAt: null,
+      decidedAt: null,
+      createdAt: "createdAt",
+    },
+  ],
 };
 
 /** `GET /verification/mine` (verification.myCases) */
@@ -147,6 +216,13 @@ export const openBusinessCaseFixture: Res<verification.ServiceClient, "openBusin
   missingRoles: ["director"],
 };
 
+/** `POST /verification/review/requirements/:id/open` (verification.openRequirementDocument) */
+export const openRequirementDocumentFixture: Res<verification.ServiceClient, "openRequirementDocument"> = {
+  url: "url",
+  expiresAt: "expiresAt",
+  openingsToday: 1,
+};
+
 /** `POST /verification/cases/:id/consent` (verification.recordConsent) */
 export const recordConsentFixture: Res<verification.ServiceClient, "recordConsent"> = {
   id: "id",
@@ -173,6 +249,71 @@ export const requestCheckFixture: Res<verification.ServiceClient, "requestCheck"
   consented: false,
   createdAt: "createdAt",
   verifiedAt: null,
+};
+
+/** `GET /verification/review/requirement-openings` (verification.requirementOpenings) */
+export const requirementOpeningsFixture: Res<verification.ServiceClient, "requirementOpenings"> = {
+  count: 1,
+  since: "since",
+};
+
+/** `GET /verification/review/requirements` (verification.requirementQueue) */
+export const requirementQueueFixture: Res<verification.ServiceClient, "requirementQueue"> = {
+  items: [
+    {
+      id: "id",
+      tenantId: "tenantId",
+      kind: "trade_licence",
+      requester: "stripe",
+      state: "submitted",
+      referenceMasked: null,
+      hasDocument: false,
+      caseId: null,
+      sentAt: null,
+      createdAt: "createdAt",
+      updatedAt: "updatedAt",
+      escalated: false,
+    },
+  ],
+  nextCursor: null,
+};
+
+/** `GET /verification/review/requirements/:id` (verification.requirementReview) */
+export const requirementReviewFixture: Res<verification.ServiceClient, "requirementReview"> = {
+  academySees: {
+    status: "in_review",
+    reason: null,
+  },
+  history: [
+    {
+      id: "id",
+      actorUserId: "actorUserId",
+      actorKind: "reviewer",
+      action: "submit",
+      academyReason: null,
+      operatorReason: null,
+      stateBefore: null,
+      stateAfter: "submitted",
+      decidedAt: "decidedAt",
+    },
+  ],
+  id: "id",
+  tenantId: "tenantId",
+  kind: "trade_licence",
+  requester: "stripe",
+  state: "submitted",
+  referenceMasked: null,
+  hasDocument: false,
+  caseId: null,
+  sentAt: null,
+  createdAt: "createdAt",
+  updatedAt: "updatedAt",
+  escalated: false,
+};
+
+/** `POST /verification/review/requirements/:id/reveal` (verification.revealRequirementReference) */
+export const revealRequirementReferenceFixture: Res<verification.ServiceClient, "revealRequirementReference"> = {
+  reference: "reference",
 };
 
 /** `GET /verification/review/cases/:id` (verification.reviewCase) */
@@ -248,18 +389,41 @@ export const reviewUsageFixture: Res<verification.ServiceClient, "reviewUsage"> 
   ],
 };
 
+/** `POST /verification/requirements` (verification.submitRequirement) */
+export const submitRequirementFixture: Res<verification.ServiceClient, "submitRequirement"> = {
+  id: "id",
+  kind: "trade_licence",
+  requester: "stripe",
+  status: "in_review",
+  reason: null,
+  referenceMasked: null,
+  hasDocument: false,
+  sentAt: null,
+  decidedAt: null,
+  createdAt: "createdAt",
+};
+
 /** Every fixture of the domain by registry name, with the route that returns it. */
 export const verificationFixtures = {
   "verification.addBusinessParty": { method: "POST", path: "/verification/business/parties", response: addBusinessPartyFixture },
   "verification.appealCase": { method: "POST", path: "/verification/cases/:id/appeal", response: appealCaseFixture },
   "verification.badges": { method: "GET", path: "/verification/badges", response: badgesFixture },
   "verification.decideCase": { method: "POST", path: "/verification/review/cases/:id/decision", response: decideCaseFixture },
+  "verification.decideRequirementReview": { method: "POST", path: "/verification/review/requirements/:id/decision", response: decideRequirementReviewFixture },
+  "verification.decidedRequirements": { method: "GET", path: "/verification/review/requirement-decisions", response: decidedRequirementsFixture },
   "verification.getBusinessCase": { method: "GET", path: "/verification/business", response: getBusinessCaseFixture },
+  "verification.listRequirements": { method: "GET", path: "/verification/requirements", response: listRequirementsFixture },
   "verification.myCases": { method: "GET", path: "/verification/mine", response: myCasesFixture },
   "verification.openBusinessCase": { method: "POST", path: "/verification/business", response: openBusinessCaseFixture },
+  "verification.openRequirementDocument": { method: "POST", path: "/verification/review/requirements/:id/open", response: openRequirementDocumentFixture },
   "verification.recordConsent": { method: "POST", path: "/verification/cases/:id/consent", response: recordConsentFixture },
   "verification.requestCheck": { method: "POST", path: "/verification/requests", response: requestCheckFixture },
+  "verification.requirementOpenings": { method: "GET", path: "/verification/review/requirement-openings", response: requirementOpeningsFixture },
+  "verification.requirementQueue": { method: "GET", path: "/verification/review/requirements", response: requirementQueueFixture },
+  "verification.requirementReview": { method: "GET", path: "/verification/review/requirements/:id", response: requirementReviewFixture },
+  "verification.revealRequirementReference": { method: "POST", path: "/verification/review/requirements/:id/reveal", response: revealRequirementReferenceFixture },
   "verification.reviewCase": { method: "GET", path: "/verification/review/cases/:id", response: reviewCaseFixture },
   "verification.reviewQueue": { method: "GET", path: "/verification/review/queue", response: reviewQueueFixture },
   "verification.reviewUsage": { method: "GET", path: "/verification/review/usage", response: reviewUsageFixture },
+  "verification.submitRequirement": { method: "POST", path: "/verification/requirements", response: submitRequirementFixture },
 } as const;

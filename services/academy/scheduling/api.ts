@@ -27,6 +27,7 @@ import { allowedOn } from "../../lib/relations";
 import { blockedAudit, requireStaffCleared } from "../../lib/staff-clearance";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
+import { signEventPicture } from "./event-picture";
 import {
   BusyRow,
   EventRow,
@@ -1047,6 +1048,7 @@ export const event = api(
           resourceIds: [...e.resourceIds],
           coachStaffIds: [...e.coachStaffIds],
           version: e.version,
+          picture: await signEventPicture(e),
         };
       });
     }),

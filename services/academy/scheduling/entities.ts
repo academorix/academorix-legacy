@@ -211,6 +211,8 @@ export const EventRow = defineEntity({
     externalId: p.text().nullable(),
     /** Set when the session was loaded as history: it was never announced to anyone. */
     importedAt: ts().nullable(),
+    /** ACA-706: fil_… of the session's `event_picture` upload (never bytes or a URL). */
+    pictureFileId: p.text().nullable(),
     createdAt: ts(),
     updatedAt: ts(),
   },

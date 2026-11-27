@@ -672,6 +672,27 @@ export const STRINGS: Record<string, string> = {
     "Счётчики использования · 13 месяцев, затем без имён",
   "Yes. Every AI feature on this page is part of every plan from day one. An owner or admin reads a short notice and switches it on for the academy, and can switch it off at any time.":
     "Да. Все функции ИИ на этой странице входят в каждый тариф с первого дня. Владелец или администратор читает короткое уведомление и включает ИИ для академии, а выключить его можно в любой момент.",
+  "Academorix AI is the Assistant at the heart of the console: ask it about your academy, or tell it what to do. It proposes, you approve. Follow one training session to see what it reads, what it removes before anything leaves, what it has ready by morning and what it will never do.":
+    "Academorix AI — ассистент в сердце консоли: спросите его о вашей академии или скажите, что сделать. Он предлагает, вы утверждаете. Проследите одну тренировку: что он читает, что убирает, прежде чем что-либо уйдёт, что готово к утру и чего он не сделает никогда.",
+  "At the heart of the console": "В сердце консоли",
+  "Ask it, or tell it what to do": "Спросите его или скажите, что сделать",
+  "The Assistant sits at the heart of the console. Ask it about your academy, or tell it what to do: it proposes, you approve.":
+    "Ассистент — в сердце консоли. Спросите его о вашей академии или скажите, что сделать: он предлагает, вы утверждаете.",
+  "Ask about your own records": "Спросите о своих записях",
+  "Who owes what, who missed a session, what is due this week. Every answer lists the records it used.":
+    "Кто что должен, кто пропустил занятие, что нужно на этой неделе. В каждом ответе перечислены записи, на которые он опирается.",
+  "Tell it what to do": "Скажите, что сделать",
+  "It prepares reminders, messages and bookings, and waits for your yes before anything is saved or sent.":
+    "Он готовит напоминания, сообщения и бронирования и ждёт вашего «да», прежде чем что-либо будет сохранено или отправлено.",
+  "It works as you": "Работает от вашего имени",
+  "It sees only what your role may see, and every change it makes is recorded.":
+    "Он видит только то, что разрешено вашей роли, и каждое его изменение записывается.",
+  "Never: pay, delete, send without your yes or change permissions.":
+    "Никогда: платить, удалять, отправлять без вашего «да» или менять права доступа.",
+  'The Assistant answering "Who in U12 Girls hasn\'t paid for November?": three of the 14 athletes owe AED 1,125.00 in total, one athlete is left out because her family has not allowed the Assistant, and a reminder draft waits for a yes':
+    "Ассистент отвечает на вопрос «Кто из группы U12 (девочки) не оплатил ноябрь?»: три из 14 спортсменок должны в сумме AED 1,125.00, одна спортсменка исключена, потому что её семья не разрешила Ассистента, а черновик напоминания ждёт подтверждения",
+  "An answer with its figures and records, and a draft that waits for your yes.":
+    "Ответ с цифрами и записями и черновик, который ждёт вашего «да».",
 };
 
 /** English title → the translated word painted on the lime slab (a substring of the translated title). */
@@ -686,4 +707,5 @@ export const MARKS: Record<string, string> = {
   "Saturday's match, read from the video": "по видео",
   "Your academy sets the limits": "границы",
   "Safety and privacy, plainly": "простыми словами",
+  "Ask it, or tell it what to do": "скажите, что сделать",
 };

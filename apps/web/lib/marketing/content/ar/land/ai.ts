@@ -650,6 +650,27 @@ export const STRINGS: Record<string, string> = {
   "Usage counts · 13 months, then without names": "أعداد الاستخدام · 13 شهراً، ثم دون أسماء",
   "Yes. Every AI feature on this page is part of every plan from day one. An owner or admin reads a short notice and switches it on for the academy, and can switch it off at any time.":
     "نعم. كل ميزة ذكاء اصطناعي في هذه الصفحة جزء من كل خطة منذ اليوم الأول. يقرأ المالك أو المدير إشعاراً قصيراً ويفعّلها للأكاديمية، ويستطيع إيقافها في أي وقت.",
+  "Academorix AI is the Assistant at the heart of the console: ask it about your academy, or tell it what to do. It proposes, you approve. Follow one training session to see what it reads, what it removes before anything leaves, what it has ready by morning and what it will never do.":
+    "Academorix AI هو المساعد في قلب لوحة التحكم: اسأله عن أكاديميتك، أو أخبره بما يجب فعله. هو يقترح وأنت توافق. تابع حصة تدريبية واحدة لترى ما يقرؤه، وما يزيله قبل أن يغادر أي شيء، وما يجهّزه بحلول الصباح، وما لن يفعله أبداً.",
+  "At the heart of the console": "في قلب لوحة التحكم",
+  "Ask it, or tell it what to do": "اسأله، أو أخبره بما يجب فعله",
+  "The Assistant sits at the heart of the console. Ask it about your academy, or tell it what to do: it proposes, you approve.":
+    "المساعد في قلب لوحة التحكم. اسأله عن أكاديميتك، أو أخبره بما يجب فعله: هو يقترح وأنت توافق.",
+  "Ask about your own records": "اسأل عن سجلاتك",
+  "Who owes what, who missed a session, what is due this week. Every answer lists the records it used.":
+    "من عليه رسوم، ومن غاب عن حصة، وما المستحق هذا الأسبوع. تذكر كل إجابة السجلات التي استند إليها.",
+  "Tell it what to do": "أخبره بما يجب فعله",
+  "It prepares reminders, messages and bookings, and waits for your yes before anything is saved or sent.":
+    "يجهّز التذكيرات والرسائل والحجوزات، وينتظر موافقتك قبل أن يُحفظ أو يُرسل أي شيء.",
+  "It works as you": "يعمل بصفتك",
+  "It sees only what your role may see, and every change it makes is recorded.":
+    "لا يرى إلا ما يسمح به دورك، ويُسجَّل كل تغيير يجريه.",
+  "Never: pay, delete, send without your yes or change permissions.":
+    "أبداً: الدفع، أو الحذف، أو الإرسال دون موافقتك، أو تغيير الصلاحيات.",
+  'The Assistant answering "Who in U12 Girls hasn\'t paid for November?": three of the 14 athletes owe AED 1,125.00 in total, one athlete is left out because her family has not allowed the Assistant, and a reminder draft waits for a yes':
+    'المساعد يجيب عن سؤال "من في فريق بنات تحت 12 سنة لم يدفع رسوم نوفمبر؟": ثلاث من 14 لاعبة عليهن AED 1,125.00 بالمجموع، واستُثنيت لاعبة واحدة لأن عائلتها لم تسمح للمساعد، ومسودة تذكير تنتظر الموافقة',
+  "An answer with its figures and records, and a draft that waits for your yes.":
+    "إجابة بأرقامها وسجلاتها، ومسودة تنتظر موافقتك.",
 };
 
 /** English title → the translated word painted on the lime slab (a substring of the translated title). */
@@ -664,4 +685,5 @@ export const MARKS: Record<string, string> = {
   "Saturday's match, read from the video": "الفيديو",
   "Your academy sets the limits": "الحدود",
   "Safety and privacy, plainly": "بوضوح",
+  "Ask it, or tell it what to do": "أخبره بما يجب فعله",
 };

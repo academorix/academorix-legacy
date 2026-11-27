@@ -21,6 +21,7 @@ export const RENDERABLE_SECTION_TYPE_LIST = [
   "aiAllowance",
   "aiChecks",
   "aiConsent",
+  "aiHeart",
   "aiJourney",
   "aiJourneyHero",
   "aiNext",

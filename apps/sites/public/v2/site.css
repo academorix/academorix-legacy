@@ -209,14 +209,18 @@ html[data-site="v2"]:lang(ru) .v2-h {
 .v2-muted {
   color: var(--v2-muted);
 }
+/* One height per row (ui.md L16): controls side by side share one height. A button is exactly
+   48 px (its words, padding and edge fit inside it); the header's row is 44 px. A row of buttons
+   stretches, so a button whose words wrap takes its neighbours with it. */
 .v2-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-height: 48px;
-  padding: 12px 22px;
+  padding: 8px 22px;
   border-radius: var(--v2-radius-control);
   font-weight: 600;
+  line-height: 1.2;
   text-decoration: none;
   border: 2px solid transparent;
 }
@@ -352,6 +356,12 @@ html[data-site="v2"][dir="rtl"] .v2-nav a[aria-current]::after {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+/* The header's button is as tall as the links, the language menu and the menu beside it (L16). */
+.v2-header-tools .v2-btn {
+  min-height: 44px;
+  padding-inline: 18px;
+  white-space: nowrap;
 }
 .v2-menu {
   display: none;

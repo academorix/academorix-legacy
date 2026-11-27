@@ -619,3 +619,55 @@ test("the day picker takes the common look: tiles, 44 px, lighter ground, lean t
     /\[dir="rtl"\] \.v2-daypick a\[aria-current\]::after \{\s*transform: skewX\(12deg\);/,
   );
 });
+
+test("one height per row (L16): controls side by side share one height, the declared one", () => {
+  const css = read("public", "v2", "site.css");
+  const site = read("components", "v2", "site.tsx");
+  const rule = (sel) => {
+    const at = css.indexOf(`\n${sel} {`);
+    assert.ok(at >= 0, sel);
+    return css.slice(at, css.indexOf("}", at));
+  };
+  // The first rule (most specific first) that sets a property wins; the body is 17 px at 1.55.
+  const prop = (rules, name) => {
+    for (const r of rules) {
+      const m = new RegExp(`(?:^|[\\s;{])${name}: ([\\d.]+)(?:px)?[ ;]`).exec(r);
+      if (m) return Number(m[1]);
+    }
+    return undefined;
+  };
+  // A control's height is its min-height only when its words, padding and edge fit inside it.
+  const height = (...sels) => {
+    const rules = sels.map(rule);
+    const min = prop(rules, "min-height");
+    const font = prop(rules, "font-size") ?? 17;
+    const natural =
+      2 * (prop(rules, "padding") ?? 0) +
+      2 * (prop(rules, "border") ?? 0) +
+      (prop(rules, "line-height") ?? 1.55) * font;
+    assert.ok(min !== undefined, `${sels[0]} has a min-height`);
+    assert.ok(natural <= min, `${sels[0]}: ${natural.toFixed(1)} px of content in ${min} px`);
+    return min;
+  };
+  // The header's row: the links, the language menu, the phone menu and the header's own button.
+  assert.match(
+    site,
+    /<div className="v2-header-tools">[\s\S]*?className="v2-pick v2-langmenu"[\s\S]*?className="v2-btn v2-btn--brand"[\s\S]*?className="v2-menu"/,
+  );
+  const header = [
+    height(".v2-menu a"),
+    height(".v2-pick summary"),
+    height(".v2-menu summary"),
+    height(".v2-header-tools .v2-btn", ".v2-btn"),
+  ];
+  assert.deepEqual(header, [44, 44, 44, 44]);
+  // Its words stay on one line, so it never grows past the menu beside it.
+  assert.match(rule(".v2-header-tools .v2-btn"), /white-space: nowrap;/);
+  // The page's buttons (hero, call to action, cards, trials, not found) are one 48 px step, and a
+  // row of them stretches (no align-items), so a button whose words wrap takes its neighbours along.
+  assert.equal(height(".v2-btn"), 48);
+  assert.doesNotMatch(rule(".v2-actions"), /align-items/);
+  // Filter chips and the footer's links are 44 px rows of their own kind.
+  assert.equal(height("a.v2-chip", ".v2-chip"), 44);
+  assert.equal(height(".v2-footer li a"), 44);
+});

@@ -522,7 +522,7 @@
     box-shadow: inset 0 0 0 1px var(--border);
     font: 500 13px/1 var(--font-sans);
   }
-  .ao-dx-seg span {
+  .ao-dx-seg > :is(span, label) {
     padding: 8px 10px;
     color: var(--muted);
   }
@@ -3340,4 +3340,54 @@ button.ao-ls-scrub::before {
 .ao-ls-dlen {
   font-variant-numeric: tabular-nums;
   color: var(--muted);
+}
+
+/* ── the pictures answer a press (ui.md "Frames"; kit/example-picture, ACA-2302) ──────────────── */
+/* the example layer's hover and pressed tint is a box shadow: a selected key keeps its mark and an
+   endpoint its separator beside it */
+@media (hover: hover) {
+  .ao-dx-krow.sel.ld-ex-row[data-hovered] {
+    box-shadow:
+      inset 3px 0 0 var(--mark),
+      inset 0 0 0 999px color-mix(in oklab, currentColor 8%, transparent);
+  }
+  [dir="rtl"] .ao-dx-krow.sel.ld-ex-row[data-hovered] {
+    box-shadow:
+      inset -3px 0 0 var(--mark),
+      inset 0 0 0 999px color-mix(in oklab, currentColor 8%, transparent);
+  }
+  .ao-dx-er.ld-ex-row[data-hovered] {
+    box-shadow:
+      inset 0 1px 0 var(--separator),
+      inset 0 0 0 999px color-mix(in oklab, currentColor 8%, transparent);
+  }
+}
+.ao-dx-krow.sel.ld-ex-row[data-pressed] {
+  box-shadow:
+    inset 3px 0 0 var(--mark),
+    inset 0 0 0 999px color-mix(in oklab, currentColor 14%, transparent);
+}
+[dir="rtl"] .ao-dx-krow.sel.ld-ex-row[data-pressed] {
+  box-shadow:
+    inset -3px 0 0 var(--mark),
+    inset 0 0 0 999px color-mix(in oklab, currentColor 14%, transparent);
+}
+.ao-dx-er.ld-ex-row[data-pressed] {
+  box-shadow:
+    inset 0 1px 0 var(--separator),
+    inset 0 0 0 999px color-mix(in oklab, currentColor 14%, transparent);
+}
+/* a segment clips its options' corners: the focus ring sits inside the option */
+.ao-dx-seg > .ld-ex-opt[data-focus-visible] {
+  outline-offset: -2px;
+}
+/* a webhook event and a logged request are buttons around their two lines: a little room for the
+   tint, the text where it was drawn */
+.ao-dx-ev.ld-ex-row,
+.ao-dx-rqb.ld-ex-row {
+  display: block;
+  inline-size: calc(100% + 16px);
+  margin: -6px -8px;
+  padding: 6px 8px;
+  border-radius: 8px;
 }

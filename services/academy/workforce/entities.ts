@@ -2,7 +2,7 @@ import { publicIdPk, publicIdRef, tenantColumns, tenantFilters } from "@academor
 import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
 
 /*
- * workforce's tables. All tenant-owned: tenant filter + RLS ENABLE + FORCE (migration 1). A staff
+ * workforce's tables. All tenant-owned: tenant filter + RLS ENABLE + FORCE (migrations 1, 2). A staff
  * member is a user id; a venue is a facilities venue id (a scheduling resource), with no
  * cross-service foreign key. Staff references that account erasure clears are nullable.
  */
@@ -181,6 +181,33 @@ export const ClockEventRow = defineEntity({
   },
 });
 
+/**
+ * A duty task (migration 2; the contract's `WorkforceTaskWire`): on a shift and / or for one staff
+ * member. On a shift with nobody named it is for whoever is on the shift. The title is the academy's
+ * words and never names a child.
+ */
+export const TaskRow = defineEntity({
+  name: "TaskRow",
+  tableName: "workforce_tasks",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("workforceTask"),
+    ...tenantColumns(),
+    shiftId: publicIdRef("workforceShift").nullable(),
+    staffId: publicIdRef("user").nullable(),
+    title: p.text(),
+    /** YYYY-MM-DD, the academy's local date. */
+    dueOn: p.date(),
+    /** open | done | cancelled */
+    state: p.text(),
+    doneBy: publicIdRef("user").nullable(),
+    doneAt: ts().nullable(),
+    createdBy: publicIdRef("user"),
+    createdAt: ts(),
+    updatedAt: ts(),
+  },
+});
+
 export const ENTITIES = [
   ShiftRow,
   AssignmentRow,
@@ -189,6 +216,7 @@ export const ENTITIES = [
   LeaveRequestRow,
   LeaveBalanceRow,
   ClockEventRow,
+  TaskRow,
 ];
 export type ShiftEntity = InferEntity<typeof ShiftRow>;
 export type AssignmentEntity = InferEntity<typeof AssignmentRow>;
@@ -197,3 +225,4 @@ export type AvailabilityEntity = InferEntity<typeof AvailabilityRow>;
 export type LeaveRequestEntity = InferEntity<typeof LeaveRequestRow>;
 export type LeaveBalanceEntity = InferEntity<typeof LeaveBalanceRow>;
 export type ClockEventEntity = InferEntity<typeof ClockEventRow>;
+export type TaskEntity = InferEntity<typeof TaskRow>;

@@ -23,7 +23,7 @@ import {
 } from "./authz";
 import { idempotencyStore } from "./cache";
 import { assertCanWork } from "./eligibility";
-import { AssignmentRow, ShiftRow, SwapRow, type ShiftEntity } from "./entities";
+import { AssignmentRow, ShiftRow, SwapRow, TaskRow, type ShiftEntity } from "./entities";
 import { getOrm } from "./orm";
 import { cleanNote, parseShiftWindow, ROLE_MAX, SHIFT_STATUSES, type ShiftStatus } from "./rules";
 import { readAcademy } from "./venues";
@@ -45,7 +45,7 @@ import {
  *   GET  /workforce/shifts                    the rota: from, to, venueId, status, cursor, limit (view)
  *   GET  /workforce/my-shifts                 my own live assignments' shifts (self)
  *   POST /workforce/shifts/:id/assign         put a staff member on a shift; replaces who was on it (manage)
- *   POST /workforce/shifts/:id/cancel         cancel a shift; its open swaps are cancelled (manage)
+ *   POST /workforce/shifts/:id/cancel         cancel a shift; its open swaps and open tasks are cancelled (manage)
  *   POST /workforce/assignments/:id/confirm   the person on a shift confirms it (self, own)
  *
  * An assignment is refused (failed_precondition) when the person is on approved leave, outside
@@ -449,7 +449,12 @@ export const cancelShift = api(
             if (!shift) throw shiftNotFound();
             assertVenueReach(reach, shift.venueId as string, shiftNotFound);
             if (shift.status === "cancelled")
-              return { changed: false, swaps: 0, shift: await withAssignments(em, shift) };
+              return {
+                changed: false,
+                swaps: 0,
+                tasks: 0,
+                shift: await withAssignments(em, shift),
+              };
             shift.status = "cancelled";
             shift.updatedAt = now;
             shift.version += 1;
@@ -462,15 +467,29 @@ export const cancelShift = api(
               s.state = "cancelled";
               s.updatedAt = now;
             }
+            // Its open duty tasks go with it (done ones stay as the record of what was done).
+            const tasks = await em.find(TaskRow, { shiftId: req.id as never, state: "open" });
+            for (const t of tasks) {
+              t.state = "cancelled";
+              t.updatedAt = now;
+            }
             await em.flush();
-            return { changed: true, swaps: swaps.length, shift: await withAssignments(em, shift) };
+            return {
+              changed: true,
+              swaps: swaps.length,
+              tasks: tasks.length,
+              shift: await withAssignments(em, shift),
+            };
           });
           if (done.changed)
             await recordAudit(a, a.tenantID, {
               action: "workforce_shift.cancelled",
               scopePath: auditScopePath(a),
               target: { type: "workforce_shift", id: req.id },
-              changes: [{ field: "swapsCancelled", after: done.swaps, class: "internal" }],
+              changes: [
+                { field: "swapsCancelled", after: done.swaps, class: "internal" },
+                { field: "tasksCancelled", after: done.tasks, class: "internal" },
+              ],
               reason,
               idempotencyKey: req.idempotencyKey,
             });

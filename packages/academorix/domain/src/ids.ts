@@ -486,6 +486,8 @@ export const ID_PREFIX = {
   workforceLeaveBalance: "wlb",
   /** Workforce: one clock-in or clock-out event (append-only). */
   workforceClockEvent: "wck",
+  /** Workforce: one duty task (a checklist item on a shift or for one staff member on a day). */
+  workforceTask: "wtk",
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIX;

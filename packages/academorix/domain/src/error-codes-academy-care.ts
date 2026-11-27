@@ -710,4 +710,7 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "workforce_location_required",
   "workforce_no_shift_to_clock",
   "workforce_manual_entry_needs_reason",
+  "workforce_task_not_found",
+  "workforce_task_closed",
+  "workforce_task_target_required",
 ] as const;

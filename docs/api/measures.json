@@ -3,16 +3,16 @@
  "version": 1,
  "totals": {
   "services": 46,
-  "sourceFiles": 1688,
-  "sourceLines": 346524,
-  "testFiles": 947,
-  "testLines": 195075,
-  "endpoints": 2068
+  "sourceFiles": 1690,
+  "sourceLines": 347280,
+  "testFiles": 949,
+  "testLines": 195696,
+  "endpoints": 2074
  },
  "casts": {
   "services": {
    "asAny": 4,
-   "asNever": 3455,
+   "asNever": 3476,
    "asUnknownAs": 85
   },
   "workspaces": {
@@ -175,20 +175,20 @@
  },
  "ceremony": {
   "apiError": 359,
-  "can": 391,
-  "coded": 3497,
+  "can": 393,
+  "coded": 3510,
   "defineEndpoint": 0,
   "fromPublicId": 1448,
-  "guard": 1755,
-  "idempotent": 522,
-  "recordAudit": 482,
+  "guard": 1761,
+  "idempotent": 526,
+  "recordAudit": 485,
   "recordSystemAudit": 59,
   "requirePermission": 297,
-  "tenantCaller": 938,
-  "withTenant": 1491
+  "tenantCaller": 939,
+  "withTenant": 1495
  },
  "handlers": {
-  "endpoints": 2068,
+  "endpoints": 2074,
   "unmeasured": 0,
   "median": 32,
   "p90": 89,
@@ -273,8 +273,8 @@
   },
   "erasure.test.ts": {
    "files": 41,
-   "lines": 3708,
-   "sharedLines": 1646,
+   "lines": 3728,
+   "sharedLines": 1648,
    "sharedShare": 58
   },
   "erasure.ts": {
@@ -291,9 +291,9 @@
   },
   "migrations.test.ts": {
    "files": 42,
-   "lines": 2378,
-   "sharedLines": 592,
-   "sharedShare": 31
+   "lines": 2412,
+   "sharedLines": 593,
+   "sharedShare": 30
   },
   "orm.ts": {
    "files": 42,
@@ -1615,31 +1615,31 @@
    }
   },
   "workforce": {
-   "sourceLines": 6635,
-   "testLines": 4749,
+   "sourceLines": 7389,
+   "testLines": 5370,
    "casts": {
     "asAny": 0,
-    "asNever": 120,
+    "asNever": 141,
     "asUnknownAs": 0
    },
    "ceremony": {
     "apiError": 0,
-    "can": 10,
-    "coded": 82,
+    "can": 12,
+    "coded": 95,
     "defineEndpoint": 0,
     "fromPublicId": 5,
-    "guard": 20,
-    "idempotent": 22,
-    "recordAudit": 11,
+    "guard": 26,
+    "idempotent": 26,
+    "recordAudit": 14,
     "recordSystemAudit": 1,
     "requirePermission": 0,
-    "tenantCaller": 6,
-    "withTenant": 34
+    "tenantCaller": 7,
+    "withTenant": 38
    },
    "handlers": {
-    "endpoints": 28,
-    "median": 62,
-    "p90": 128,
+    "endpoints": 34,
+    "median": 64,
+    "p90": 94,
     "max": 148
    }
   }
@@ -1675,7 +1675,7 @@
    }
   },
   "@lib": {
-   "sourceLines": 12050,
+   "sourceLines": 12052,
    "testLines": 6201,
    "casts": {
     "asAny": 0,

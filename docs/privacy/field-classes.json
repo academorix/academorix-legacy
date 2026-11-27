@@ -11,14 +11,14 @@
  "summary": {
   "services": 41,
   "servicesWithClasses": 5,
-  "entities": 360,
-  "fields": 4157,
-  "classed": 421,
+  "entities": 361,
+  "fields": 4169,
+  "classed": 433,
   "missing": 0,
   "unknown": 0,
   "byClass": {
    "public": 6,
-   "internal": 363,
+   "internal": 375,
    "personal": 22,
    "special": 28,
    "secret": 2
@@ -490,6 +490,25 @@
       "state": "internal",
       "tenantId": "internal",
       "toStaffId": "internal",
+      "updatedAt": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "TaskRow": {
+     "table": "workforce_tasks",
+     "fields": {
+      "createdAt": "internal",
+      "createdBy": "internal",
+      "doneAt": "internal",
+      "doneBy": "internal",
+      "dueOn": "internal",
+      "id": "internal",
+      "shiftId": "internal",
+      "staffId": "internal",
+      "state": "internal",
+      "tenantId": "internal",
+      "title": "internal",
       "updatedAt": "internal"
      },
      "missing": [],

@@ -6,7 +6,9 @@ import type {
   LeaveRequestEntity,
   ShiftEntity,
   SwapEntity,
+  TaskEntity,
 } from "./entities";
+import type { WorkforceTaskState, WorkforceTaskWire } from "../../lib/contracts/workforce";
 import type {
   AssignmentStatus,
   AvailabilityKind,
@@ -241,4 +243,19 @@ export const clockEventWire = (r: ClockEventEntity): ClockEventWire => ({
   reason: r.reason ?? null,
   enteredBy: (r.enteredBy as string | null) ?? null,
   createdAt: r.createdAt.toISOString(),
+});
+
+/** A duty task as the contract shapes it (`WorkforceTaskWire`, version 1). */
+export const taskWire = (r: TaskEntity): WorkforceTaskWire => ({
+  id: r.id as string,
+  shiftId: (r.shiftId as string | null) ?? null,
+  staffId: (r.staffId as string | null) ?? null,
+  title: r.title,
+  dueOn: r.dueOn,
+  state: r.state as WorkforceTaskState,
+  doneBy: (r.doneBy as string | null) ?? null,
+  doneAt: iso(r.doneAt),
+  createdBy: r.createdBy as string,
+  createdAt: r.createdAt.toISOString(),
+  updatedAt: r.updatedAt.toISOString(),
 });

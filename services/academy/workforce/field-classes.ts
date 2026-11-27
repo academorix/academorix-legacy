@@ -112,4 +112,18 @@ export const FIELD_CLASSES = defineFieldClasses({
     proof: "internal",
     createdAt: "internal",
   },
+  TaskRow: {
+    id: "internal",
+    tenantId: "internal",
+    shiftId: "internal",
+    staffId: "internal",
+    title: "internal",
+    dueOn: "internal",
+    state: "internal",
+    doneBy: "internal",
+    doneAt: "internal",
+    createdBy: "internal",
+    createdAt: "internal",
+    updatedAt: "internal",
+  },
 });

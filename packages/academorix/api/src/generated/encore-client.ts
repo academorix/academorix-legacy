@@ -10967,6 +10967,29 @@ export namespace workforce {
         note?: string | null
     }
 
+    export interface CreateTaskRequest {
+        idempotencyKey: string
+        /**
+         * The shift it belongs to (`wsh_…`); omit for a task given to a person directly.
+         */
+        shiftId?: string | null
+
+        /**
+         * Who it is for (`usr_…`); omit on a shift task for whoever is on the shift.
+         */
+        staffId?: string | null
+
+        /**
+         * The academy's own words, 1 to 120 characters on one line. Never a child's name.
+         */
+        title: string
+
+        /**
+         * The local date it is due (YYYY-MM-DD): required with no shift; on a shift it is the shift's start date.
+         */
+        dueOn?: string | null
+    }
+
     export interface DecideLeaveRequest {
         idempotencyKey: string
         /**
@@ -11214,6 +11237,42 @@ export namespace workforce {
         limit?: number
     }
 
+    export interface ListTasksRequest {
+        /**
+         * Only the caller's own tasks (named for them, or on a shift they are on with nobody named). Always
+         * so for a caller with `workforce.self` alone.
+         */
+        mine?: boolean
+
+        /**
+         * Tasks of one shift (`wsh_…`).
+         */
+        shiftId?: string
+
+        /**
+         * Tasks named for one person (`usr_…`); view / manage only, not with `mine`.
+         */
+        staffId?: string
+
+        /**
+         * Due on or after this local date (YYYY-MM-DD).
+         */
+        from?: string
+
+        /**
+         * Due on or before this local date (YYYY-MM-DD).
+         */
+        to?: string
+
+        /**
+         * open | done | cancelled
+         */
+        state?: string
+
+        cursor?: string
+        limit?: number
+    }
+
     export interface ManualClockRequest {
         idempotencyKey: string
         /**
@@ -11381,6 +11440,31 @@ export namespace workforce {
         updatedAt: string
     }
 
+    export interface TaskActionRequest {
+        idempotencyKey: string
+    }
+
+    export interface TaskActionRequest {
+        idempotencyKey: string
+    }
+
+    export interface TaskActionRequest {
+        idempotencyKey: string
+    }
+
+    export interface UpdateTaskRequest {
+        idempotencyKey: string
+        /**
+         * A new title (1 to 120 characters on one line).
+         */
+        title?: string
+
+        /**
+         * A new person (`usr_…`); null on a shift task = whoever is on the shift. Omit to keep.
+         */
+        staffId?: string | null
+    }
+
     export class ServiceClient {
         private baseClient: BaseClient
 
@@ -11394,10 +11478,13 @@ export namespace workforce {
             this.cancelLeave = this.cancelLeave.bind(this)
             this.cancelShift = this.cancelShift.bind(this)
             this.cancelSwap = this.cancelSwap.bind(this)
+            this.cancelTask = this.cancelTask.bind(this)
             this.clock = this.clock.bind(this)
             this.clockManual = this.clockManual.bind(this)
+            this.completeTask = this.completeTask.bind(this)
             this.confirmAssignment = this.confirmAssignment.bind(this)
             this.createShift = this.createShift.bind(this)
+            this.createTask = this.createTask.bind(this)
             this.declineLeave = this.declineLeave.bind(this)
             this.declineSwap = this.declineSwap.bind(this)
             this.getAvailability = this.getAvailability.bind(this)
@@ -11406,12 +11493,15 @@ export namespace workforce {
             this.listLeaveBalances = this.listLeaveBalances.bind(this)
             this.listShifts = this.listShifts.bind(this)
             this.listSwaps = this.listSwaps.bind(this)
+            this.listTasks = this.listTasks.bind(this)
             this.myShifts = this.myShifts.bind(this)
             this.readTimesheet = this.readTimesheet.bind(this)
             this.rejectSwap = this.rejectSwap.bind(this)
+            this.reopenTask = this.reopenTask.bind(this)
             this.requestLeave = this.requestLeave.bind(this)
             this.saveAvailability = this.saveAvailability.bind(this)
             this.setLeaveBalance = this.setLeaveBalance.bind(this)
+            this.updateTask = this.updateTask.bind(this)
         }
 
         public async acceptSwap(id: string, params: DecideRequest): Promise<SwapWire> {
@@ -11544,6 +11634,17 @@ export namespace workforce {
             return await resp.json() as SwapWire
         }
 
+        public async cancelTask(id: string, params: TaskActionRequest): Promise<contracts.WorkforceTaskWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/workforce/tasks/${encodeURIComponent(id)}/cancel`, undefined, {headers})
+            return await resp.json() as contracts.WorkforceTaskWire
+        }
+
         public async clock(params: ClockRequest): Promise<ClockEventWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -11585,6 +11686,17 @@ export namespace workforce {
             return await resp.json() as ClockEventWire
         }
 
+        public async completeTask(id: string, params: TaskActionRequest): Promise<contracts.WorkforceTaskWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/workforce/tasks/${encodeURIComponent(id)}/done`, undefined, {headers})
+            return await resp.json() as contracts.WorkforceTaskWire
+        }
+
         public async confirmAssignment(id: string, params: {
     idempotencyKey: string
 }): Promise<AssignmentWire> {
@@ -11618,6 +11730,25 @@ export namespace workforce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/workforce/shifts`, JSON.stringify(body), {headers})
             return await resp.json() as ShiftWithAssignmentsWire
+        }
+
+        public async createTask(params: CreateTaskRequest): Promise<contracts.WorkforceTaskWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                dueOn:   params.dueOn,
+                shiftId: params.shiftId,
+                staffId: params.staffId,
+                title:   params.title,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/workforce/tasks`, JSON.stringify(body), {headers})
+            return await resp.json() as contracts.WorkforceTaskWire
         }
 
         public async declineLeave(id: string, params: DecideLeaveRequest): Promise<LeaveWire> {
@@ -11773,6 +11904,30 @@ export namespace workforce {
 }
         }
 
+        public async listTasks(params: ListTasksRequest): Promise<{
+    items: contracts.WorkforceTaskWire[]
+    nextCursor: string | null
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                cursor:  params.cursor,
+                from:    params.from,
+                limit:   params.limit === undefined ? undefined : String(params.limit),
+                mine:    params.mine === undefined ? undefined : String(params.mine),
+                shiftId: params.shiftId,
+                staffId: params.staffId,
+                state:   params.state,
+                to:      params.to,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/workforce/tasks`, undefined, {query})
+            return await resp.json() as {
+    items: contracts.WorkforceTaskWire[]
+    nextCursor: string | null
+}
+        }
+
         public async myShifts(params: MyShiftsRequest): Promise<{
     items: MyShiftWire[]
     nextCursor: string | null
@@ -11821,6 +11976,17 @@ export namespace workforce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/workforce/swaps/${encodeURIComponent(id)}/reject`, JSON.stringify(body), {headers})
             return await resp.json() as SwapWire
+        }
+
+        public async reopenTask(id: string, params: TaskActionRequest): Promise<contracts.WorkforceTaskWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/workforce/tasks/${encodeURIComponent(id)}/reopen`, undefined, {headers})
+            return await resp.json() as contracts.WorkforceTaskWire
         }
 
         public async requestLeave(params: RequestLeaveRequest): Promise<LeaveRequestedWire> {
@@ -11875,6 +12041,23 @@ export namespace workforce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/workforce/leave-balances/${encodeURIComponent(staffId)}`, JSON.stringify(body), {headers})
             return await resp.json() as LeaveBalanceWire
+        }
+
+        public async updateTask(id: string, params: UpdateTaskRequest): Promise<contracts.WorkforceTaskWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                staffId: params.staffId,
+                title:   params.title,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PATCH", `/workforce/tasks/${encodeURIComponent(id)}`, JSON.stringify(body), {headers})
+            return await resp.json() as contracts.WorkforceTaskWire
         }
     }
 }
@@ -54064,6 +54247,39 @@ export namespace contracts {
          * The academy's home data region (ADR 0046): a registry id, e.g. `uae`. Read-only.
          */
         dataRegion: string
+    }
+
+    export type WorkforceTaskState = "open" | "done" | "cancelled"
+
+    /**
+     * A duty task: a checklist item on a shift, or for one staff member on a day. Version 1 of the shape,
+     * served by workforce's `/workforce/tasks` endpoints. The title is the academy's own words
+     * (1..120 characters on one line); a task never names a child.
+     */
+    export interface WorkforceTaskWire {
+        id: string
+        /**
+         * The shift it belongs to (`wsh_…`); null for a task given to a person directly.
+         */
+        shiftId: string | null
+
+        /**
+         * Who it is for (`usr_…`); null = whoever is on the shift.
+         */
+        staffId: string | null
+
+        title: string
+        /**
+         * The local date it is due (YYYY-MM-DD); with a shift, the shift's start date.
+         */
+        dueOn: string
+
+        state: WorkforceTaskState
+        doneBy: string | null
+        doneAt: string | null
+        createdBy: string
+        createdAt: string
+        updatedAt: string
     }
 
     /**

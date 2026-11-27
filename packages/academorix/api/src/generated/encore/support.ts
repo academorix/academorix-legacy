@@ -71,6 +71,40 @@ export namespace support {
         memberName: string
     }
 
+    export interface AiProviderSwitchWrite {
+        /**
+         * The `version` the change was made from; a newer stored switch answers `aborted`.
+         */
+        version: string
+
+        reason: string
+        idempotencyKey: string
+        /**
+         * `ai.provider.bedrock` is on (an override of true; anything else is off).
+         */
+        bedrock: boolean
+
+        /**
+         * `ai.provider.default`, or null to follow the environment's default.
+         */
+        platformDefault: ai.AiProviderId | null
+
+        /**
+         * `ai.provider.byCapability`: capability → provider (empty = none).
+         */
+        byCapability: { [key: string]: ai.AiProviderId }
+
+        /**
+         * `ai.bedrock.model`, or null for the default model.
+         */
+        bedrockModel: string | null
+
+        /**
+         * `ai.bedrock.region`, or null for the default Region.
+         */
+        bedrockRegion: string | null
+    }
+
     export interface AnnouncementWire {
         state: "operational" | "maintenance"
         /**
@@ -444,6 +478,32 @@ export namespace support {
          * Newest first, 1–200 (default 50).
          */
         limit?: number
+    }
+
+    /**
+     * The screen's view of the switch.
+     */
+    export interface OperatorAiProviderSwitchWire {
+        /**
+         * The stored switch (the global overrides; null = no override) and its opaque version.
+         */
+        current: ai.OpsProviderSwitch
+
+        version: string
+        /**
+         * The notice, the allow-list and the defaults the switch is checked against.
+         */
+        rules: ai.ProviderSwitchRules
+
+        /**
+         * What runs right now, as the engine reads it.
+         */
+        effective: ai.ProviderSwitchEffective
+
+        /**
+         * This operator holds `platform_config` (the server checks again on every write).
+         */
+        canEdit: boolean
     }
 
     /**
@@ -1796,6 +1856,7 @@ export namespace support {
             this.operatorAcademyAiHealth = this.operatorAcademyAiHealth.bind(this)
             this.operatorAcademyInvites = this.operatorAcademyInvites.bind(this)
             this.operatorAiFeedback = this.operatorAiFeedback.bind(this)
+            this.operatorAiProviderSwitch = this.operatorAiProviderSwitch.bind(this)
             this.operatorAiSpend = this.operatorAiSpend.bind(this)
             this.operatorAnnouncement = this.operatorAnnouncement.bind(this)
             this.operatorAssistant = this.operatorAssistant.bind(this)
@@ -1844,6 +1905,7 @@ export namespace support {
             this.saveOperatorStarterDraft = this.saveOperatorStarterDraft.bind(this)
             this.setAnnouncement = this.setAnnouncement.bind(this)
             this.setGlobalFlag = this.setGlobalFlag.bind(this)
+            this.setOperatorAiProviderSwitch = this.setOperatorAiProviderSwitch.bind(this)
             this.setOperatorRelease = this.setOperatorRelease.bind(this)
             this.setOperatorRoster = this.setOperatorRoster.bind(this)
             this.setTenantFlag = this.setTenantFlag.bind(this)
@@ -2352,6 +2414,12 @@ export namespace support {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/ai/feedback`, undefined, {query})
             return await resp.json() as assistant.OperatorFeedbackWire
+        }
+
+        public async operatorAiProviderSwitch(): Promise<OperatorAiProviderSwitchWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/ai/provider-switch`)
+            return await resp.json() as OperatorAiProviderSwitchWire
         }
 
         public async operatorAiSpend(params: {
@@ -3126,6 +3194,28 @@ export namespace support {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/support/operator/flags`, JSON.stringify(body), {headers})
             return await resp.json() as FlagWritten
+        }
+
+        public async setOperatorAiProviderSwitch(params: AiProviderSwitchWrite): Promise<OperatorAiProviderSwitchWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                bedrock:         params.bedrock,
+                bedrockModel:    params.bedrockModel,
+                bedrockRegion:   params.bedrockRegion,
+                byCapability:    params.byCapability,
+                platformDefault: params.platformDefault,
+                reason:          params.reason,
+                version:         params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/support/operator/ai/provider-switch`, JSON.stringify(body), {headers})
+            return await resp.json() as OperatorAiProviderSwitchWire
         }
 
         public async setOperatorRelease(platform: string, params: ReleaseWrite): Promise<OperatorReleaseWire> {

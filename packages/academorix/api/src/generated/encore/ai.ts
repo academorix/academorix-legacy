@@ -143,6 +143,8 @@ export namespace ai {
         settings: AiSettingsWire
     }
 
+    export type AiProviderId = "bedrock" | "anthropic"
+
     export interface AiSettingsWire {
         enabled: boolean
         /**
@@ -432,6 +434,36 @@ export namespace ai {
     }
 
     /**
+     * The switch as stored: the global overrides of `SWITCH_KEYS` (null = no override).
+     */
+    export interface OpsProviderSwitch {
+        /**
+         * `ai.provider.bedrock` is on (an override of true; anything else is off).
+         */
+        bedrock: boolean
+
+        /**
+         * `ai.provider.default`, or null to follow the environment's default.
+         */
+        platformDefault: AiProviderId | null
+
+        /**
+         * `ai.provider.byCapability`: capability → provider (empty = none).
+         */
+        byCapability: { [key: string]: AiProviderId }
+
+        /**
+         * `ai.bedrock.model`, or null for the default model.
+         */
+        bedrockModel: string | null
+
+        /**
+         * `ai.bedrock.region`, or null for the default Region.
+         */
+        bedrockRegion: string | null
+    }
+
+    /**
      * * The Ops health line per AI provider (AI-D10, ACA-1389): one word for the operator from what
      * * is already known (the kill switch, the provider's operator flag, whether its secret is set and
      * * the last recorded model outcome with its time). Never calls a provider and never carries a key
@@ -485,6 +517,73 @@ export namespace ai {
         engineOn: boolean
 
         providers: ProviderHealthLine[]
+    }
+
+    /**
+     * What runs right now, as the engine reads it (with the notice and every fallback applied).
+     */
+    export interface ProviderSwitchEffective {
+        /**
+         * The flag was read from the store and is on (a store outage reads as off).
+         */
+        bedrockFlagOn: boolean
+
+        /**
+         * Bedrock may be used: the flag is on AND the notice names Bedrock.
+         */
+        bedrockAllowed: boolean
+
+        /**
+         * The provider an academy on "Platform default" runs on.
+         */
+        platformProvider: AiProviderId
+
+        /**
+         * The model and Region a Bedrock call would use; null when the stored value is refused.
+         */
+        bedrockModel: string | null
+
+        bedrockRegion: string | null
+    }
+
+    /**
+     * One allow-list entry (ACA-1383): a model in a Region, with the area the Region is in.
+     */
+    export interface ProviderSwitchOffer {
+        model: string
+        region: string
+        /**
+         * The area the Region is in (bedrock-policy.ts `BEDROCK_AREAS`, written out for the wire).
+         */
+        area: "eu" | "us" | "uae" | null
+    }
+
+    /**
+     * What the screen needs to explain the switch (read-only).
+     */
+    export interface ProviderSwitchRules {
+        /**
+         * The AI notice in force, and the first version that names Amazon Bedrock.
+         */
+        noticeVersion: string
+
+        bedrockNoticeFrom: string
+        /**
+         * Bedrock may be switched on at all (the notice names it).
+         */
+        noticeNamesBedrock: boolean
+
+        /**
+         * The allow-list: a model runs only in a Region where it has an offer.
+         */
+        offers: ProviderSwitchOffer[]
+
+        defaultModel: string
+        defaultRegion: string
+        /**
+         * The provider this environment follows while `ai.provider.default` has no override.
+         */
+        environmentDefault: AiProviderId
     }
 
     export interface SetAcademyKeyRequest {

@@ -433,6 +433,43 @@ async function auditRead(
     });
 }
 
+/**
+ * F-10: a list that carries clinical columns (the roster's allergy / immunisation columns, a
+ * diagnosis in the status words) is a read of each athlete's record, not of "the roster": one
+ * `record.viewed` per athlete on the chain, and each child's family access log. Medical staff are
+ * the only clinical readers; a reader who is the child's guardian (or the athlete) is not logged
+ * to their own family, as with the card.
+ */
+async function auditListRead(a: Caller, athletes: CareAthlete[], what: string): Promise<void> {
+  const reason = `Medical staff (${what})`;
+  const role = a.grants.find((g) => g.role)?.role ?? "staff";
+  const occurredAt = new Date().toISOString();
+  for (let i = 0; i < athletes.length; i += 50)
+    await Promise.all(
+      athletes.slice(i, i + 50).map(async (x) => {
+        await recordAudit(a, a.tenantID, {
+          action: "record.viewed",
+          scopePath: x.scopePath,
+          target: { type: "medical_profile", id: x.id, label: x.firstName, athleteId: x.id },
+          reason,
+        });
+        if (x.guardianUserIds.includes(a.userID) || x.athleteUserId === a.userID) return;
+        await medicalAccessed.publish({
+          version: 1,
+          dedupeKey: newPublicId("event"),
+          tenantId: a.tenantID,
+          athleteId: x.id,
+          actorUserId: a.userID,
+          actorName: a.displayName,
+          actorRole: role,
+          reason,
+          eventId: null,
+          occurredAt,
+        });
+      }),
+    );
+}
+
 /** D6: how much of the card an answer holds (the client says "held back", never "none recorded"). */
 const shownScope = (d: MedicalProfileDecision): "full" | "emergency" | "none" =>
   d.scope === "full" || d.scope === "emergency"
@@ -1189,17 +1226,8 @@ export const medicalRoster = api(
           })
           .sort((x, y) => x.name.localeCompare(y.name));
       });
-      if (clinical)
-        await recordAudit(a, a.tenantID, {
-          action: "record.viewed",
-          scopePath: a.grantedPaths[0] ?? "",
-          target: {
-            type: "medical_profile",
-            id: "roster",
-            label: "Medical roster (clinical columns)",
-          },
-          reason: "Medical roster",
-        });
+      // F-10: the clinical columns are a read of every listed athlete's record.
+      if (clinical) await auditListRead(a, athletes, "medical roster");
       return {
         rows,
         counts: {
@@ -1237,25 +1265,34 @@ export const teamMedicalStatus = api(
       )
         throw coded.notFound("medical_team_not_found", "team not found");
       const clinical = can(a, "medical.profile.read", null);
-      return withTenant(await getOrm(), a, async (em) => {
+      const statuses = await withTenant(await getOrm(), a, async (em) => {
         const recs = await load(
           em,
           ctx.athletes.map((x) => x.id),
         );
-        return {
-          athletes: ctx.athletes
-            .map((x) => {
-              const s = statusOf(recs.get(x.id)!);
-              return {
-                athleteId: x.id,
-                name: nameOf(x),
-                status: listStatus(s.status, clinical),
-                clearance: s.clearance,
-              };
-            })
-            .sort((x, y) => x.name.localeCompare(y.name)),
-        };
+        return new Map(ctx.athletes.map((x) => [x.id, statusOf(recs.get(x.id)!)]));
       });
+      // F-10: a clinical reader sees the injury's diagnosis in the status words: that is a read
+      // of the injured athlete's record (the others carry status words only).
+      if (clinical)
+        await auditListRead(
+          a,
+          ctx.athletes.filter((x) => statuses.get(x.id)!.status.status === "injured"),
+          "team medical status",
+        );
+      return {
+        athletes: ctx.athletes
+          .map((x) => {
+            const s = statuses.get(x.id)!;
+            return {
+              athleteId: x.id,
+              name: nameOf(x),
+              status: listStatus(s.status, clinical),
+              clearance: s.clearance,
+            };
+          })
+          .sort((x, y) => x.name.localeCompare(y.name)),
+      };
     }),
 );
 

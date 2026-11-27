@@ -481,6 +481,20 @@ function RootStack() {
             options={{ title: t("mobile.header.academorixId"), headerLargeTitle: true }}
           />
           {sheetScreens(t, [["academorix-id/[linkId]", "mobile.header.linkRequest", [0.85, 1]]])}
+          {/* Board QuotePermission: the academy asks a guardian to quote them; their answers. */}
+          <Stack.Screen
+            name="website-quote/[askId]"
+            options={{ title: t("mobile.websiteQuote.title"), headerLargeTitle: false }}
+          />
+          <Stack.Screen
+            name="website-quotes"
+            options={{ title: t("mobile.websiteQuote.listTitle"), headerLargeTitle: true }}
+          />
+          {/* Board CoachConsent: the academy asks a staff member to show their website profile. */}
+          <Stack.Screen
+            name="website-profile"
+            options={{ title: t("mobile.websiteProfile.title"), headerLargeTitle: true }}
+          />
           {/* Family commerce: wallet, saved cards, orders, split pay, refunds, returns, cases. */}
           <Stack.Screen
             name="wallet"

@@ -660,6 +660,12 @@ const NewShortLink = named(
   () => import("@/components/dashboard/marketing/short-links-view"),
   "NewShortLinkRoute",
 );
+// R1-100: in-app messages (formats, compose, results).
+const inAppPage = () => import("@/components/dashboard/marketing/in-app-view");
+const InAppMessages = named(inAppPage, "InAppMessagesView");
+const InAppCompose = named(inAppPage, "InAppComposeRoute");
+const EditInApp = named(inAppPage, "EditInAppRoute");
+const InAppResults = named(inAppPage, "InAppResultsRoute");
 const MarketingSettings = named(
   () => import("@/components/dashboard/marketing/settings-view"),
   "MarketingSettingsPage",
@@ -1515,6 +1521,22 @@ export const routes: RouteObject[] = [
             path: "marketing/short-links",
             element: page("marketing.shortLinks.pageTitle", <ShortLinks />),
             children: [{ path: "new", element: <NewShortLink /> }],
+          },
+          {
+            path: "marketing/in-app",
+            element: page("nav.item.marketing-in-app", <InAppMessages />),
+          },
+          {
+            path: "marketing/in-app/new",
+            element: page("marketing.inApp.compose.newTitle", <InAppCompose />, "form"),
+          },
+          {
+            path: "marketing/in-app/:campaignId",
+            element: page("marketing.inApp.results.title", <InAppResults />),
+          },
+          {
+            path: "marketing/in-app/:campaignId/edit",
+            element: page("marketing.inApp.compose.editTitle", <EditInApp />, "form"),
           },
           {
             path: "marketing/settings",

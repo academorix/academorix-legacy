@@ -15,7 +15,6 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header } from "encore.dev/api";
 import { marketing } from "~encore/clients";
 
-import type { AuthData } from "../../lib/auth-data";
 import { caller } from "../../lib/authz";
 import { envConfig } from "../../lib/env-config";
 import { coded, guard } from "../../lib/errors";
@@ -25,8 +24,9 @@ import { hubAccountByHost, liveHubHost } from "./domain-lookup";
 import { parseSiteHost, primarySiteHost, siteHostsDetail } from "./site-host";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore, signupCounters } from "./cache";
-import { AccountMemberRow, AccountRow, TenantRow, type AccountMember } from "./entities";
+import { AccountRow, TenantRow, type AccountMember } from "./entities";
 import { actingIn, rootPathOf } from "./org-access";
+import { academiesOf, membership, requireOrgPermission } from "./org-guard";
 import { getOrm } from "./orm";
 import { academySlugHeld, lockSlugNamespace, otherOrganizationSlugHeld } from "./workspace-slug";
 
@@ -34,8 +34,9 @@ import { academySlugHeld, lockSlugNamespace, otherOrganizationSlugHeld } from ".
  * The organisation hub page (sites revamp, board SiteOrgHub; @academorix/domain site-org.ts).
  *
  *   GET  /organizations/:id/website-hub          the settings panel (any organisation role)
- *   PUT  /organizations/:id/website-hub          save it (owner / admin; validated, idempotent,
- *                                                rate-limited, audited with ids only)
+ *   PUT  /organizations/:id/website-hub          save it (owner / admin: `org:rename`, the
+ *                                                organization guard of org-guard.ts; validated,
+ *                                                idempotent, rate-limited, audited with ids only)
  *   POST /internal/tenancy/org-hub-for-host      marketing's /sites/resolve: the published hub of
  *                                                a slug host, or null
  *   POST /internal/tenancy/org-hub-facts         a listed academy's sports and branch towns
@@ -52,8 +53,6 @@ import { academySlugHeld, lockSlugNamespace, otherOrganizationSlugHeld } from ".
 
 type Idem = { idempotencyKey: Header<"Idempotency-Key"> };
 
-const NOT_FOUND = "organization not found";
-
 /** Per member and organisation: saves are rare; this only stops a runaway client. */
 const SAVE_RULE = { bucket: "org-site-hub-save", max: 30, windowMs: 600_000 };
 
@@ -64,42 +63,6 @@ interface HubRow {
   published_at: Date | null;
   /** The academy the row is stamped with (`ten_…`): the one its domain rows live in. */
   stamp: string | null;
-}
-
-/** The caller's membership of an organisation, or `not_found` (no existence leak). */
-export async function membership(
-  a: AuthData,
-  accountId: string,
-): Promise<{ org: { id: string; name: string }; me: AccountMember }> {
-  const out = await withGlobal(await getOrm(), async (em) => {
-    let org;
-    try {
-      org = await em.findOne(AccountRow, { id: accountId as never });
-    } catch {
-      return null; // a malformed id is an unknown organisation
-    }
-    if (!org) return null;
-    const me = await em.findOne(AccountMemberRow, {
-      accountId: accountId as never,
-      userId: a.userID,
-    });
-    return me ? { org: { id: org.id as string, name: org.name }, me } : null;
-  });
-  if (!out) throw coded.notFound("tenancy_not_found", NOT_FOUND);
-  return out;
-}
-
-/** The organisation's active academies, by name. */
-export async function academiesOf(accountId: string): Promise<{ id: string; name: string }[]> {
-  return withGlobal(await getOrm(), async (em) =>
-    (
-      await em.find(
-        TenantRow,
-        { accountId: accountId as never, status: "active" },
-        { orderBy: { name: "asc" }, fields: ["id", "name"] },
-      )
-    ).map((t) => ({ id: t.id as string, name: t.name })),
-  );
 }
 
 const reachOf = (me: AccountMember, all: string[]): Set<string> =>
@@ -226,13 +189,8 @@ export const saveOrgSiteHub = api(
   { expose: true, auth: true, method: "PUT", path: "/organizations/:id/website-hub" },
   async (req: Idem & { id: string } & OrgHubSaveInput): Promise<OrgHubSettingsWire> =>
     guard(async () => {
-      const a = caller();
-      const { org, me } = await membership(a, req.id);
-      if (!orgCan(me.role as OrgRole, "rename"))
-        throw coded.permissionDenied(
-          "tenancy_permission_denied",
-          "your role in this organization can't do that — ask an owner",
-        );
+      // The organization guard first (owner / admin, `rename` in orgCan), before any read.
+      const { a, org, me } = await requireOrgPermission(req.id, "rename");
       await hit(signupCounters, SAVE_RULE, `${req.id}:${a.userID}`);
       const input: OrgHubSaveInput = {
         enabled: req.enabled === true,

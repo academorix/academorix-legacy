@@ -34,7 +34,14 @@ const TENANT = "ten_00000000000000000000000001";
 function fakeJobs() {
   const rows = new Map<
     string,
-    { status: string; done: number; attempts: number; fileId: string | null; error: string | null }
+    {
+      status: string;
+      done: number;
+      attempts: number;
+      fileId: string | null;
+      error: string | null;
+      resumable?: boolean;
+    }
   >();
   let n = 0;
   const keys = new Map<string, string>();
@@ -63,6 +70,7 @@ function fakeJobs() {
         if (req.error !== undefined) r.error = req.error;
         if (req.fileId !== undefined) r.fileId = req.fileId;
       }
+      if (req.resumable === false) r.resumable = false;
       return { attempts: r.attempts };
     },
   };
@@ -71,6 +79,8 @@ function fakeJobs() {
 
 function fakeStore() {
   const m = new Map<string, JobInputRecord>();
+  /** Every write, in order (what a checkpoint held after the row was deleted). */
+  const writes: [string, JobInputRecord][] = [];
   const k = (key: { tenant: string; job: string }) => `${key.tenant}/${key.job}`;
   const store = {
     async get(key: { tenant: string; job: string }) {
@@ -78,6 +88,7 @@ function fakeStore() {
     },
     async set(key: { tenant: string; job: string }, v: JobInputRecord) {
       m.set(k(key), structuredClone(v));
+      writes.push([k(key), structuredClone(v)]);
     },
     async delete(...keys: { tenant: string; job: string }[]) {
       let d = 0;
@@ -85,7 +96,7 @@ function fakeStore() {
       return d;
     },
   } as unknown as JobInputStore;
-  return { store, m };
+  return { store, m, writes };
 }
 
 const actor = { ...authAs({ tenantID: TENANT }), tenantID: TENANT };
@@ -110,9 +121,9 @@ function importer(written: number[], lines: number[], gate?: { at: number; wait:
 }
 
 describe("V2: a lost worker resumes from its checkpoint", () => {
-  it("writes every row once, fences the old attempt and keeps the failure for a retry", async () => {
+  it("writes every row once, fences the old attempt and deletes the failed job's input", async () => {
     const { port, rows } = fakeJobs();
-    const { store, m } = fakeStore();
+    const { store, m, writes } = fakeStore();
     const lines = Array.from({ length: 30 }, (_, i) => i + 2);
     const written: number[] = [];
     let wake!: () => void;
@@ -189,18 +200,76 @@ describe("V2: a lost worker resumes from its checkpoint", () => {
     expect(new Set(written).size).toBe(written.length);
     expect(rows.get(jobId)).toMatchObject({ status: "failed", attempts: 2 });
     expect(rows.get(jobId)!.error).toBe("29 of 30 rows were imported. Line 7: Pick a team.");
-    // A failed job keeps its input (one day) so "Try again" can carry on.
-    expect(m.has(`${TENANT}/${jobId}`)).toBe(true);
+    // ACA-2467: a failed job's input and checkpoint are deleted at once, and the job is closed
+    // not resumable ("Try again" would have nothing to run; the member starts it again).
+    expect(rows.get(jobId)!.resumable).toBe(false);
+    expect([...m.keys()].filter((key) => key.includes(jobId))).toEqual([]);
+    const cp = `${TENANT}/${jobId}.checkpoint`;
+    const last = writes.filter(([key]) => key === cp).at(-1)![1];
+    expect(JSON.parse(last.body)).toMatchObject({ attempt: 2, at: { line: 31, done: 29 } });
 
     // The first attempt wakes up mid-row (the row's own idempotency key makes that write a
-    // no-op in a real import), then learns it was superseded and stops: it neither finishes the
-    // job nor overwrites the newer attempt's checkpoint.
-    const kept = m.get(`${TENANT}/${jobId}.checkpoint`);
+    // no-op in a real import), then finds its checkpoint gone and stops: it neither finishes the
+    // job nor writes the deleted checkpoint back (no orphan row for the sweep).
+    const before = writes.length;
     wake();
     await first;
     expect(rows.get(jobId)).toMatchObject({ status: "failed", attempts: 2 });
-    expect(m.get(`${TENANT}/${jobId}.checkpoint`)).toEqual(kept);
-    expect(JSON.parse(kept!.body)).toMatchObject({ attempt: 2, at: { line: 31, done: 29 } });
+    expect(writes.slice(before)).toEqual([]);
+    expect([...m.keys()].filter((key) => key.includes(jobId))).toEqual([]);
+  });
+
+  it("a failed job's input and checkpoint leave the stash too (ACA-2467)", async () => {
+    const { port, rows } = fakeJobs();
+    const { store, m } = fakeStore();
+    const jobId = await queueJob({
+      jobs: port,
+      store,
+      actor,
+      kind: "import",
+      label: "Staff import",
+      total: 2,
+      link: "/staff",
+      service: "iam",
+      op: "importStaff",
+      input: { csv: "name\nHessa" },
+      publish: async () => undefined,
+    });
+    await runQueuedJob({
+      jobs: port,
+      store,
+      actor,
+      jobId,
+      handlers: {
+        importStaff: async (_body, progress) => {
+          await progress.save({ line: 2 });
+          throw new Error("boom");
+        },
+      },
+    });
+    expect(rows.get(jobId)).toMatchObject({ status: "failed", resumable: false });
+    expect([...m.keys()].filter((key) => key.includes(jobId))).toEqual([]);
+  });
+
+  it("an input whose handler this service doesn't have is deleted with the failure", async () => {
+    const { port, rows } = fakeJobs();
+    const { store, m } = fakeStore();
+    const jobId = await queueJob({
+      jobs: port,
+      store,
+      actor,
+      kind: "import",
+      label: "Old import",
+      total: 1,
+      link: null,
+      service: "people",
+      op: "retiredOp",
+      input: {},
+      publish: async () => undefined,
+    });
+    await runQueuedJob({ jobs: port, store, actor, jobId, handlers: {} });
+    expect(rows.get(jobId)).toMatchObject({ status: "failed" });
+    expect([...m.keys()].filter((key) => key.includes(jobId))).toEqual([]);
   });
 
   it("a finished job's input and checkpoint leave the stash", async () => {
@@ -397,7 +466,7 @@ describe("V3: a refused start", () => {
 
   it("a failed queueing lets go of the idempotency key: the retry opens a new job", async () => {
     const { port, rows } = fakeJobs();
-    const { store } = fakeStore();
+    const { store, m } = fakeStore();
     const input = {
       jobs: port,
       store,
@@ -424,6 +493,8 @@ describe("V3: a refused start", () => {
     expect(failed?.message).toBe("publish down");
     const dead = [...rows.keys()][0]!;
     expect(rows.get(dead)).toMatchObject({ status: "failed" });
+    // ACA-2467: what was stored for the dead job is deleted with it.
+    expect([...m.keys()].filter((key) => key.endsWith(`/${dead}`))).toEqual([]);
     // The client's retry with the same key opens a NEW job, not the dead one.
     const retry = await queueJob({ ...input, publish: async () => undefined });
     expect(retry).not.toBe(dead);

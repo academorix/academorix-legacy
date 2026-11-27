@@ -35,14 +35,15 @@ import { coded } from "./errors";
  *             and audit inside the work is the same as in a direct request
  *   run       lease the input for this attempt, do the work with progress and a heartbeat on the
  *             job, saving a checkpoint as it goes, then finish the job: done with a link / file
- *             (the input is deleted), or failed with an error summary (the input is kept for a
- *             retry). The finish puts a done / failed notification in the member's inbox.
+ *             or failed with an error summary, not resumable; either way the input and its
+ *             checkpoint are deleted then (ACA-2467). The finish puts a done / failed
+ *             notification in the member's inbox.
  *   resume    (V2) a worker that died stops sending heartbeats; notifications' sweeper then
  *             publishes `background-job-resume` with the next attempt, and the service's resume
  *             subscription (`resumeQueuedJob`) runs the job again as the stashed member. The new
  *             attempt carries on from the last checkpoint; an older attempt that wakes up again
- *             is fenced off (its next progress answers a newer attempt and it stops). "Try again"
- *             on a failed job takes the same path.
+ *             is fenced off (its next progress answers a newer attempt and it stops). A failed
+ *             queued job is closed not resumable (its input is gone), so it is started again.
  *
  * Checkpoints, per kind (what the code allows):
  *   per-row imports (athletes, guardians, teams, staff)   `RowRun`: every row up to a line is
@@ -60,10 +61,13 @@ import { coded } from "./errors";
  * The notifications / files clients are passed in by the calling service: Encore attributes a
  * `~encore/clients` call to the service whose file makes it, so this shared file can't.
  *
- * The stored input may hold personal data (an import's CSV). It stays only while the job can still
- * run: deleted the moment the job finishes done, kept after a failure so "Try again" can carry on,
- * and gone 24 hours after the last write either way (read as gone at once, deleted by the
- * service's hourly `<service>-job-inputs-sweep`; job-inputs.ts). Never logged.
+ * The stored input may hold personal data (an import's CSV rows: athletes, guardians). It stays
+ * only while the job can still run: deleted the moment the job finishes, done or failed (also when
+ * it couldn't be queued or its handler is unknown); an orphan (a worker that died, a finish that
+ * wasn't recorded) reads as gone 24 hours after its last write and the service's hourly
+ * `<service>-job-inputs-sweep` deletes it (job-inputs.ts). Never logged or audited: the runner's
+ * log lines carry the job id and an error's name or code, never its message (a parse or driver
+ * error can quote the input).
  */
 
 /**
@@ -262,10 +266,25 @@ export function failOnRunProblems(run: RowRun): void {
 
 const GENERIC = "Something went wrong. Try again.";
 
-/** The sentence the member reads; an unexpected error is logged, never shown. */
-function summary(e: unknown): string {
+/**
+ * What a log line may say about an error inside a job: its name and code, never its message. A
+ * job's work parses the stored input, and a parse or driver error quotes it (`JSON.parse` shows a
+ * slice of the text; a database error carries the statement with its parameters) — an import's
+ * CSV rows must never reach a log (ACA-2467).
+ */
+export function errorShape(e: unknown): { error: string; code?: string } {
+  if (!(e instanceof Error)) return { error: typeof e };
+  const code = (e as { code?: unknown }).code;
+  return {
+    error: e.name || "Error",
+    ...(typeof code === "string" && /^[\w.-]{1,64}$/.test(code) ? { code } : {}),
+  };
+}
+
+/** The sentence the member reads; an unexpected error is logged (its shape only), never shown. */
+function summary(e: unknown, jobId: string): string {
   if (e instanceof JobFailure || e instanceof APIError) return e.message.slice(0, 300) || GENERIC;
-  logError("background job failed", { error: e instanceof Error ? e.message : String(e) });
+  logError("background job failed", { jobId, ...errorShape(e) });
   return GENERIC;
 }
 
@@ -283,6 +302,11 @@ interface Attempt {
   resumed?: unknown;
   /** Where checkpoints are saved (the service's job-input store), when the job can be resumed. */
   saveCheckpoint?: (checkpoint: unknown) => Promise<void>;
+  /**
+   * ACA-2467: a failure closes the job not resumable, because the caller deletes its input on
+   * failure ("Try again" would have nothing to run; the member starts it again).
+   */
+  failNotResumable?: boolean;
 }
 
 function progressOn(jobs: JobsPort, jobId: string, at: Attempt, state: { superseded: boolean }) {
@@ -301,9 +325,7 @@ function progressOn(jobs: JobsPort, jobId: string, at: Attempt, state: { superse
           ...(at.attempt === undefined ? {} : { attempt: at.attempt }),
         })
         .catch((e: unknown) => {
-          warn("background job: progress not recorded", {
-            error: e instanceof Error ? e.message : String(e),
-          });
+          warn("background job: progress not recorded", { jobId, ...errorShape(e) });
           return null;
         });
       if (supersededBy(answer, at.attempt)) {
@@ -321,9 +343,7 @@ function progressOn(jobs: JobsPort, jobId: string, at: Attempt, state: { superse
           state.superseded = true;
           throw e;
         }
-        warn("background job: checkpoint not saved", {
-          error: e instanceof Error ? e.message : String(e),
-        });
+        warn("background job: checkpoint not saved", { jobId, ...errorShape(e) });
       }
     },
   };
@@ -344,7 +364,7 @@ async function finish(
   },
 ): Promise<"closed" | "superseded" | "unknown"> {
   const answer = await jobs.updateBackgroundJob({ jobId, ...patch }).catch((e: unknown) => {
-    warn("background job: not closed", { error: e instanceof Error ? e.message : String(e) });
+    warn("background job: not closed", { jobId, ...errorShape(e) });
     return null;
   });
   if (answer === null) return "unknown";
@@ -385,8 +405,9 @@ export async function runJob(
     if (e instanceof JobSuperseded || state.superseded) return "superseded";
     const closed = await finish(jobs, jobId, {
       status: "failed",
-      error: summary(e),
+      error: summary(e, jobId),
       ...(opts.attempt === undefined ? {} : { attempt: opts.attempt }),
+      ...(opts.failNotResumable ? { resumable: false } : {}),
     });
     if (opts.rethrow) throw e;
     return closed === "closed" ? "failed" : closed;
@@ -474,14 +495,19 @@ export async function queueJob(o: QueueJobInput): Promise<string> {
   const jobId = started.jobId;
   // A replay: the first call already stashed the input and published the work.
   if (started.replayed) return jobId;
+  const key = { tenant: o.actor.tenantID, job: jobId };
   try {
-    await o.store.set(
-      { tenant: o.actor.tenantID, job: jobId },
-      { op: o.op, body: JSON.stringify(o.input ?? null), actor: o.actor, attempt: 0 },
-    );
+    await o.store.set(key, {
+      op: o.op,
+      body: JSON.stringify(o.input ?? null),
+      actor: o.actor,
+      attempt: 0,
+    });
     await o.publish({ version: 1, tenantId: o.actor.tenantID, jobId, actor: o.actor });
   } catch (e) {
-    // Nothing will ever run it: close the job now so it doesn't sit "Running" until it goes stale.
+    // Nothing will ever run it: delete what was stored (ACA-2467; the sweep is the backstop when
+    // this delete fails too) and close the job now so it doesn't sit "Running" until it goes stale.
+    await o.store.delete(key).catch(() => undefined);
     await finish(o.jobs, jobId, {
       status: "failed",
       error: "It couldn't be queued. Try again.",
@@ -525,6 +551,8 @@ export async function runQueuedJob(o: {
   if (input && (input.attempt ?? 0) >= attempt) return;
   const handler = input ? o.handlers[input.op] : undefined;
   if (!input || !handler) {
+    // Nothing this service can run: whatever is stored for it goes now (ACA-2467).
+    if (input) await o.store.delete(key, checkpointKey(key.tenant, key.job)).catch(() => undefined);
     await finish(o.jobs, o.jobId, {
       status: "failed",
       error:
@@ -538,22 +566,35 @@ export async function runQueuedJob(o: {
   }
   await o.store.set(key, { ...input, attempt }).catch(() => undefined);
   const cpKey = checkpointKey(key.tenant, key.job);
-  const readCheckpoint = async (): Promise<{ attempt: number; at: unknown } | null> => {
+  /** The saved checkpoint, null when there is none, "unreadable" when the store didn't answer. */
+  const readCheckpoint = async (): Promise<
+    { attempt: number; at: unknown } | null | "unreadable"
+  > => {
     try {
       const rec = await o.store.get(cpKey);
       if (rec?.op !== "checkpoint") return null;
       const v = JSON.parse(rec.body) as { attempt?: unknown; at?: unknown };
       return { attempt: typeof v.attempt === "number" ? v.attempt : 0, at: v.at ?? null };
     } catch {
-      return null;
+      return "unreadable";
     }
   };
-  const writeCheckpoint = (at: unknown) =>
-    o.store.set(cpKey, { op: "checkpoint", body: JSON.stringify({ attempt, at: at ?? null }) });
+  // Whether this attempt has a checkpoint stored: once it has, a checkpoint that is gone means the
+  // job finished (done or failed) and its input was deleted — this attempt is stale and must not
+  // write it back (ACA-2467: no orphan left for the sweep).
+  let wrote = false;
+  const writeCheckpoint = async (at: unknown) => {
+    await o.store.set(cpKey, {
+      op: "checkpoint",
+      body: JSON.stringify({ attempt, at: at ?? null }),
+    });
+    wrote = true;
+  };
   // A resume carries on from the last checkpoint and claims it, so an older attempt that wakes
   // up can no longer overwrite it.
   const earlier = attempt > 1 ? await readCheckpoint() : null;
-  const resumed = earlier && earlier.attempt <= attempt ? earlier.at : null;
+  const resumed =
+    earlier && earlier !== "unreadable" && earlier.attempt <= attempt ? earlier.at : null;
   if (attempt > 1) await writeCheckpoint(resumed).catch(() => undefined);
   const body = input.body;
   const ended = await runJob(o.jobs, o.jobId, (progress) => handler(body, progress), {
@@ -561,13 +602,17 @@ export async function runQueuedJob(o: {
     resumed,
     saveCheckpoint: async (cp) => {
       const held = await readCheckpoint();
-      if (held && held.attempt > attempt) throw new JobSuperseded();
+      if (held === null ? wrote : held !== "unreadable" && held.attempt > attempt)
+        throw new JobSuperseded();
       await writeCheckpoint(cp);
     },
+    failNotResumable: true,
   });
-  // Done: the input (and its checkpoint) are deleted now. Failed: kept for "Try again".
-  // Unknown (the finish wasn't recorded): kept, so the resume finishes it from the checkpoint.
-  if (ended === "done")
+  // Done or failed: the input and its checkpoint are deleted now (ACA-2467; a failed job was
+  // closed not resumable). Unknown (the finish wasn't recorded): kept, so the resume finishes it
+  // from the checkpoint; the hourly sweep deletes it 24 hours after its last write if nothing
+  // does. Superseded: the newer attempt owns it.
+  if (ended === "done" || ended === "failed")
     await o.store.delete(key, checkpointKey(key.tenant, key.job)).catch(() => undefined);
 }
 

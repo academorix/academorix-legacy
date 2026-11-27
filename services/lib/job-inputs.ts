@@ -23,12 +23,14 @@ import type { JobInputKey, JobInputRecord, JobInputStore } from "./queued-jobs";
  * its `WHERE`, so RLS and the filter both apply. `job_id` also holds the sibling checkpoint record
  * (`<job>.checkpoint`, see queued-jobs.ts).
  *
- * Retention (the safest reading of AGENTS.md: the input may hold personal data, e.g. an import's
- * CSV): deleted the moment the job finishes done; kept after a failure so "Try again" can carry on,
- * for at most `JOB_INPUT_KEEP_HOURS` after its last write (the cache's old expiry) — older rows
- * read as gone at once and the service's hourly `<service>-job-inputs-sweep` deletes them. Tenant
- * erasure deletes the table with the rest of the academy's rows. Never logged: errors name the
- * table, never a value.
+ * Retention (CTO conditions on ACA-2467: the input may hold athletes' and guardians' personal
+ * data, e.g. an import's CSV): deleted the moment the job finishes, done or failed (a failed job
+ * is closed not resumable, so "Try again" never needs it; the member starts it again). A row left
+ * behind (a worker that died, a finish that wasn't recorded) is an orphan: it reads as gone
+ * `JOB_INPUT_KEEP_HOURS` after its last write and the service's hourly
+ * `<service>-job-inputs-sweep` deletes it. Tenant erasure deletes the table with the rest of the
+ * academy's rows. Never logged or audited: a failed statement throws `JobInputStoreError`, which
+ * names the table, the step and the SQLSTATE, never a value.
  *
  * `legacy` is the service's old cache keyspace, read only as a fallback, so a job queued by the
  * previous release (its input still only in the cache) can still run once after the deploy. It
@@ -55,22 +57,57 @@ function toRecord(r: Row): JobInputRecord {
   };
 }
 
+/**
+ * A `job_inputs` read or write that failed. Its message names the table, the step and the
+ * database's error code only: the driver's own error carries the statement with its parameters
+ * (an import's CSV rows, the starter's AuthData), and whatever catches this one logs its message
+ * (`guard` → `logInternal`, the runner's warnings). The driver's error is dropped, not kept as
+ * `cause`, so no logger can reach it.
+ */
+export class JobInputStoreError extends Error {
+  constructor(
+    readonly step: "read" | "write" | "delete" | "purge",
+    readonly dbCode: string | null,
+  ) {
+    super(`job_inputs ${step} failed${dbCode ? ` (${dbCode})` : ""}`);
+    this.name = "JobInputStoreError";
+  }
+}
+
+/** The SQLSTATE of a driver error (`23505`…), never its message. */
+function dbCodeOf(e: unknown): string | null {
+  const code = (e as { code?: unknown } | null)?.code;
+  return typeof code === "string" && /^[0-9A-Z]{5}$/.test(code) ? code : null;
+}
+
+/** Run a statement; on failure throw a value-free `JobInputStoreError` instead of the driver's. */
+async function valueFree<T>(step: JobInputStoreError["step"], fn: () => Promise<T>): Promise<T> {
+  try {
+    return await fn();
+  } catch (e) {
+    throw new JobInputStoreError(step, dbCodeOf(e));
+  }
+}
+
 /** The service's durable job-input store (its `job_inputs` table), with the old cache as a read fallback. */
 export function durableJobInputs(o: {
   getOrm: () => Promise<MikroORM>;
   legacy?: StructKeyspace<JobInputKey, JobInputRecord>;
 }): JobInputStore {
   const inTenant = async <T>(
+    step: JobInputStoreError["step"],
     tenant: string,
     fn: (em: EntityManager, tenantUuid: string) => Promise<T>,
   ): Promise<T> =>
-    withTenant(await o.getOrm(), { tenantID: tenant }, (em) =>
-      fn(em, fromPublicId("tenant", tenant)),
+    valueFree(step, async () =>
+      withTenant(await o.getOrm(), { tenantID: tenant }, (em) =>
+        fn(em, fromPublicId("tenant", tenant)),
+      ),
     );
 
   return {
     async get(key) {
-      const rows = await inTenant(key.tenant, (em, t) =>
+      const rows = await inTenant("read", key.tenant, (em, t) =>
         em.execute<Row[]>(
           `SELECT op, body, actor, attempt FROM job_inputs
             WHERE tenant_id = ?::uuid AND job_id = ?
@@ -88,7 +125,7 @@ export function durableJobInputs(o: {
     },
 
     async set(key, value) {
-      await inTenant(key.tenant, (em, t) =>
+      await inTenant("write", key.tenant, (em, t) =>
         em.execute(
           `INSERT INTO job_inputs (tenant_id, job_id, op, body, actor, attempt, updated_at)
            VALUES (?::uuid, ?, ?, ?, ?::jsonb, ?, now())
@@ -110,7 +147,7 @@ export function durableJobInputs(o: {
 
     async delete(...keys) {
       for (const key of keys)
-        await inTenant(key.tenant, (em, t) =>
+        await inTenant("delete", key.tenant, (em, t) =>
           em.execute(
             `DELETE FROM job_inputs WHERE tenant_id = ?::uuid AND job_id = ?`,
             [t, key.job],
@@ -128,10 +165,12 @@ export function durableJobInputs(o: {
  * count only. The body of the service's `<service>-job-inputs-sweep` cron endpoint.
  */
 export async function purgeExpiredJobInputs(orm: MikroORM): Promise<number> {
-  const rows = await withGlobal(orm, (em) =>
-    em.execute<{ n: number | string }[]>(`SELECT purge_expired_job_inputs(?::int) AS n`, [
-      JOB_INPUT_KEEP_HOURS,
-    ]),
+  const rows = await valueFree("purge", () =>
+    withGlobal(orm, (em) =>
+      em.execute<{ n: number | string }[]>(`SELECT purge_expired_job_inputs(?::int) AS n`, [
+        JOB_INPUT_KEEP_HOURS,
+      ]),
+    ),
   );
   return Number(rows[0]?.n ?? 0);
 }

@@ -82,6 +82,11 @@
       "purpose": "Checks the schema has no drift from the entities and that row level security is enabled and forced."
     },
     {
+      "from": "events-subscribers.test.ts",
+      "to": "src/__tests__/events-subscribers.test.ts",
+      "purpose": "Checks by a static read of the source that every topic wearables declares keeps its subscriber (finance, development, notifications and the two internal queues)."
+    },
+    {
       "from": "order.test.ts",
       "to": "src/__tests__/order.test.ts",
       "purpose": "Pins the order of checks, transaction, publish and audit of the generated writes and reads as a caller, the topics and the audit topic see them."

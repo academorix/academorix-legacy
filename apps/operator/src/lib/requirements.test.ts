@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { ReviewQueueItem } from "@academorix/api";
+import type { RequirementQueueItem, ReviewQueueItem } from "@academorix/api";
 
 import {
   requirementBoard,
@@ -204,5 +204,93 @@ test("a failed Payments read leaves the Stripe rows out and says so; the rest st
   assert.deepEqual(
     b.items.map((i) => i.key),
     ["safeguarding:ten_b"],
+  );
+});
+
+const doc = (over: Partial<RequirementQueueItem>): RequirementQueueItem => ({
+  id: "vrq_1",
+  tenantId: "ten_a",
+  kind: "trade_licence",
+  requester: "academorix",
+  state: "submitted",
+  referenceMasked: "•••• 3210",
+  hasDocument: true,
+  caseId: null,
+  sentAt: ago(2),
+  createdAt: ago(50),
+  updatedAt: ago(2),
+  escalated: false,
+  ...over,
+});
+
+test("register documents join the one queue, waiting from when the academy sent them", () => {
+  const b = requirementBoard({
+    tenants,
+    subscriptions: [],
+    cases: [kase({ id: "c1", updatedAt: ago(10) })],
+    documents: [
+      doc({ id: "vrq_1", sentAt: ago(30) }),
+      doc({
+        id: "vrq_2",
+        tenantId: "ten_b",
+        kind: "background_check",
+        requester: "safety",
+        sentAt: ago(10),
+        updatedAt: ago(10),
+      }),
+      doc({
+        id: "vrq_3",
+        kind: "sms_sender_letter",
+        requester: "telecom_regulator",
+        state: "escalated",
+        escalated: true,
+        sentAt: ago(3),
+      }),
+    ],
+    now: NOW,
+  });
+  assert.deepEqual(
+    b.items.map((i) => i.key),
+    ["document:vrq_1", "document:vrq_2", "identity:c1", "document:vrq_3", "safeguarding:ten_b"],
+  );
+  const [licence, check, , letter] = b.items;
+  assert.equal(licence!.state, "overdue");
+  assert.equal(licence!.requirementId, "vrq_1");
+  assert.equal(licence!.document, "trade_licence");
+  assert.equal(licence!.requester, "academorix");
+  assert.equal(licence!.name, "Alpha FC");
+  assert.equal(check!.source, "safety", "a background check is a safety item (first on a tie)");
+  assert.equal(letter!.source, "regulator");
+  assert.equal(letter!.state, "escalated");
+  assert.equal(b.documentsAvailable, true);
+  // a document row never carries the reference, masked or not
+  assert.equal(JSON.stringify(b.items).includes("3210"), false);
+  // the other kinds carry no document
+  const identity = b.items.find((i) => i.kind === "identity")!;
+  assert.equal(identity.requirementId, null);
+  assert.equal(identity.document, null);
+});
+
+test("a document never sent waits from its last change; an unreadable queue says so", () => {
+  const b = requirementBoard({
+    tenants,
+    subscriptions: [],
+    cases: [],
+    documents: [doc({ sentAt: null, updatedAt: ago(26) })],
+    now: NOW,
+  });
+  assert.equal(b.items[0]!.since, ago(26));
+  assert.equal(b.items[0]!.state, "overdue");
+  const none = requirementBoard({
+    tenants,
+    subscriptions: [],
+    cases: [],
+    documents: null,
+    now: NOW,
+  });
+  assert.equal(none.documentsAvailable, false);
+  assert.deepEqual(
+    none.items.map((i) => i.kind),
+    ["safeguarding"],
   );
 });

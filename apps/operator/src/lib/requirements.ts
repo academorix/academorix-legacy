@@ -1,22 +1,47 @@
-import type { ReviewQueueItem } from "@academorix/api";
+import type {
+  RequirementDocumentKind,
+  RequirementQueueItem,
+  RequirementRequester,
+  ReviewQueueItem,
+} from "@academorix/api";
 
 /*
  * The Ops requirement reviews board (R1-108e, board OpsRequirements), pure: one queue of what
  * academies sent that waits for a person, oldest first, gathered from reads the console has:
  *   identity      a verification case a provider handed to a human (the reviewers' queue);
+ *   document      a document from the academy requirement register (trade licence, proof of
+ *                 address, background check, sender name letter) waiting for a reviewer (ACA-2444);
  *   country       the academy's country disagrees with the one on its billing (review flag);
  *   safeguarding  open safeguarding cases and nobody on the lead rota (a yes or no, never a case);
  *   stripe        what Stripe Connect still has "currently due" on the academy's connected account,
  *                 one row per group of Stripe's requirement keys (names only, never a value).
- * Academy ids, names, codes and times only. The identity kind is the roster's reviewers' read:
- * for an operator who is not one it is left out (`cases` null) and the other kinds still show.
+ * Academy ids, names, codes and times only (a document's reference stays masked, never here). The
+ * identity and document kinds are the roster's reviewers' reads: for an operator who is not one
+ * they are left out (`cases` / `documents` null) and the other kinds still show.
  */
 
-export const REQUIREMENT_KINDS = ["identity", "country", "safeguarding", "stripe"] as const;
+export const REQUIREMENT_KINDS = [
+  "identity",
+  "document",
+  "country",
+  "safeguarding",
+  "stripe",
+] as const;
 export type RequirementKind = (typeof REQUIREMENT_KINDS)[number];
 
-/** Who asked for the requirement: a provider, Stripe, Academorix itself, or the academy's safety duty. */
-export type RequirementSource = "provider" | "stripe" | "academorix" | "safety";
+/**
+ * Who asked for the requirement: a provider, Stripe, Academorix itself, the academy's safety duty,
+ * or the telecom regulator (a sender name letter).
+ */
+export type RequirementSource = "provider" | "stripe" | "academorix" | "safety" | "regulator";
+
+/** The board's source for a register document's requester. */
+const DOCUMENT_SOURCE: Record<RequirementRequester, RequirementSource> = {
+  stripe: "stripe",
+  telecom_regulator: "regulator",
+  safety: "safety",
+  academorix: "academorix",
+};
 
 /**
  * Stripe's "currently due" keys grouped the way a reviewer reads them (the board's "Proof of business
@@ -110,6 +135,10 @@ export interface RequirementItem {
   /** Identity: the case id and its purpose code; null for the other kinds. */
   caseId: string | null;
   purpose: string | null;
+  /** Document: the requirement id, its document kind and who asked; null for the other kinds. */
+  requirementId: string | null;
+  document: RequirementDocumentKind | null;
+  requester: RequirementRequester | null;
   /** Country: the guard's note for the review dialog; null otherwise. */
   note: string | null;
   /** Stripe: the group and Stripe's requirement keys in it; null and empty for the other kinds. */
@@ -132,6 +161,8 @@ export interface RequirementBoard {
   counts: RequirementCounts;
   /** False when this operator may not read the identity queue. */
   identityAvailable: boolean;
+  /** False when this operator may not read the document queue (or it failed). */
+  documentsAvailable: boolean;
   /** False when the Payments read (Stripe's due items) could not be loaded. */
   stripeAvailable: boolean;
 }
@@ -167,6 +198,8 @@ export function requirementBoard(input: {
   subscriptions: readonly RequirementSubscription[];
   /** The review queue's cases; null when this operator may not read it. */
   cases: readonly ReviewQueueItem[] | null;
+  /** The requirement register's queue (documents waiting); null when not readable; left out: none. */
+  documents?: readonly RequirementQueueItem[] | null;
   /** Each academy's Stripe Connect due keys; null when the read failed; left out: none. */
   payments?: readonly RequirementPayments[] | null;
   now: number;
@@ -189,11 +222,35 @@ export function requirementBoard(input: {
       source: SAFETY_PURPOSES.has(c.purpose) ? "safety" : "provider",
       caseId: c.id,
       purpose: c.purpose,
+      requirementId: null,
+      document: null,
+      requester: null,
       note: null,
       group: null,
       due: [],
       since,
       state: requirementState(since, c.escalated, input.now),
+    });
+  }
+  for (const d of input.documents ?? []) {
+    // A document waits for a person from when the academy sent it (its last change otherwise).
+    const since = d.sentAt ?? d.updatedAt;
+    items.push({
+      key: `document:${d.id}`,
+      kind: "document",
+      tenantId: d.tenantId,
+      name: nameOf(d.tenantId),
+      source: DOCUMENT_SOURCE[d.requester],
+      caseId: null,
+      purpose: null,
+      requirementId: d.id,
+      document: d.kind,
+      requester: d.requester,
+      note: null,
+      group: null,
+      due: [],
+      since,
+      state: requirementState(since, d.escalated || d.state === "escalated", input.now),
     });
   }
   const flagged = new Set<string>();
@@ -208,6 +265,9 @@ export function requirementBoard(input: {
       source: "academorix",
       caseId: null,
       purpose: null,
+      requirementId: null,
+      document: null,
+      requester: null,
       note: s.reviewNote ?? null,
       group: null,
       due: [],
@@ -225,6 +285,9 @@ export function requirementBoard(input: {
       source: "safety",
       caseId: null,
       purpose: null,
+      requirementId: null,
+      document: null,
+      requester: null,
       note: null,
       group: null,
       due: [],
@@ -254,6 +317,9 @@ export function requirementBoard(input: {
         source: "stripe",
         caseId: null,
         purpose: null,
+        requirementId: null,
+        document: null,
+        requester: null,
         note: null,
         group,
         due,
@@ -270,6 +336,7 @@ export function requirementBoard(input: {
     items,
     counts,
     identityAvailable: input.cases !== null,
+    documentsAvailable: input.documents !== null,
     stripeAvailable: input.payments !== null,
   };
 }

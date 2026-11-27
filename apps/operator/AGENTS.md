@@ -8,6 +8,7 @@ Read ADR-0015 (`docs/adr/0015-ops-console.md`) and `docs/standards/ui.md` first.
    owner-side `/internal/ops/<service>/*` endpoint and a gated route in `support`, never a direct call.
    Exception: identity review (17.5) calls `/verification/review/*`, which gate themselves
    (Operator Flag + second factor + roster capability `verification_review`, else `not_found`).
+   The requirement reviews board (ACA-2444) uses the same gate on `/verification/review/requirements*`.
    Exception: Website control (Ops > Website) calls `/website/operator/*` directly, through the
    `@academorix/api/react` hooks (`"website"` in the `services` list of `lib/backend.ts`); those routes gate
    themselves (Operator Flag + second factor + roster capability `website`, step-up on writes, else
@@ -77,6 +78,7 @@ Read ADR-0015 (`docs/adr/0015-ops-console.md`) and `docs/standards/ui.md` first.
 | Academy owners (academy page) | support → iam / identity (read) | name + masked email only (`o•••@domain`); used for "resend invite" |
 | Operator notes, action reasons | support `operator_tenant_log` | operators only; free text — never paste member or child data |
 | Verification review cases (17.5): case / academy ids, purpose, country, status, reason codes, attempts, decisions + reviewer notes | verification (read + decide) | `verification_review` reviewers only; ids and codes, never a name, document or image; each case read is audited; notes reviewer-only, never audited; not cached (`gcTime: 0`) |
+| Requirement reviews (ACA-2444): requirement / academy ids, document kind, requester, state, masked reference (last 4), history with academy and reviewer reasons, the reviewer's openings count | verification `/verification/review/requirements*` (read, open, reveal, decide) | `verification_review` reviewers only; a document opens only through a link signed for 5 minutes per opening (recorded in the academy's audit log and the trail before it is returned; never stored, cached or put in the address); a full reference only on reveal (step-up + reason; held in the panel's state until it closes, the value never logged); decisions step-up + reason; the item read is audited and not cached (`gcTime: 0`); the address carries the requirement id only |
 | Academy Stripe balance + recent payouts (20.19): amounts, statuses, dates, masked `po_…` / `acct_…` | support → commerce → Stripe (read, on demand) | roster `support` only; no bank account or destination; each read is an operator-trail row; not cached (`gcTime: 0`) |
 | Operator session | host-only `__Host-ops.*` cookies set by the Worker | the page never holds the token; the only browser storage is the language and light / dark choice, plus, while signing in, the request's verifier and address in this tab's session storage (ten minutes; removed on sign-in or "Change email"; never the code) |
 | Support inbox (ACA-505): ticket preview, thread bodies (member free text), academy id, app version, locale | support (read + reply / resolve) | roster `support` only; the member is notified by id, never the body; thread not cached (`gcTime: 0`) |

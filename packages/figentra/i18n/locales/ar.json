@@ -18212,6 +18212,7 @@
   "mobile.pay.split.cardForRest": "بطاقة للمبلغ المتبقي",
   "mobile.pay.split.cardsOffBody": "لا يدعم هذا الإصدار من التطبيق الدفع بالبطاقة بعد. استخدم رصيد المحفظة للمبلغ كاملاً، أو ادفع للأكاديمية مباشرة (تحويل بنكي أو نقداً) واطلب منها تسجيل الدفعة.",
   "mobile.pay.split.cardsOffTitle": "الدفع بالبطاقة غير مفعّل",
+  "mobile.pay.split.checkingCards": "جارٍ التحقق من طرق الدفع بالبطاقة…",
   "mobile.pay.split.confirmPayment": "تأكيد الدفع: {breakdown}",
   "mobile.pay.split.couldntConfirm": "تعذّر التحقق من هويتك",
   "mobile.pay.split.enterAmount": "أدخل مبلغاً مثل 25.00",

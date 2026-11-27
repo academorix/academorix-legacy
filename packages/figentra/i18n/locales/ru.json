@@ -18212,6 +18212,7 @@
   "mobile.pay.split.cardForRest": "Карта для остатка",
   "mobile.pay.split.cardsOffBody": "Эта сборка приложения пока не принимает оплату картой. Оплатите всю сумму средствами кошелька или заплатите академии напрямую (банковским переводом или наличными) и попросите её записать платёж.",
   "mobile.pay.split.cardsOffTitle": "Оплата картой не настроена",
+  "mobile.pay.split.checkingCards": "Проверяем, можно ли оплатить картой…",
   "mobile.pay.split.confirmPayment": "Подтвердите платёж: {breakdown}",
   "mobile.pay.split.couldntConfirm": "Не удалось подтвердить, что это вы",
   "mobile.pay.split.enterAmount": "Введите сумму, например 25.00",

@@ -207,10 +207,16 @@ const invalidate = (qc: QueryClient, ...roots: string[]) =>
   // Every write also records an audit event, so open History tabs refresh too.
   Promise.all([...roots, "audit"].map((r) => qc.invalidateQueries({ queryKey: [r] })));
 
-function useWrite<K extends keyof AcademorixClient>(method: K, roots: (input: Arg<K>) => string[]) {
+function useWrite<K extends keyof AcademorixClient>(
+  method: K,
+  roots: (input: Arg<K>) => string[],
+  /** `gcTime: 0` for a write whose answer is a bearer secret (a card sheet's client secret). */
+  opts: { gcTime?: number } = {},
+) {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
+    ...(opts.gcTime !== undefined ? { gcTime: opts.gcTime } : {}),
     mutationFn: (input: WithoutKey<Arg<K>>) => {
       const full = {
         ...input,
@@ -268,7 +274,9 @@ export const useMarkAttendance = () =>
   ]);
 export const useUpdateAttributes = () =>
   useWrite("updateAttributes", () => ["athlete", "team", "admin"]);
-export const usePayInvoice = () => useWrite("payInvoice", () => ["invoices", "invoice", "family"]);
+/** Same endpoint as `usePayWithSplit`: the answer may carry a card sheet's client secret (ACA-676). */
+export const usePayInvoice = () =>
+  useWrite("payInvoice", () => ["invoices", "invoice", "family"], { gcTime: 0 });
 export const useUpdateMembership = () => useWrite("updateMembership", () => ["family"]);
 
 // --- console (academy staff) --------------------------------------------------------

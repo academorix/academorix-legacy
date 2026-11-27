@@ -35,6 +35,33 @@ describe("upload via our API host (row 20.2)", () => {
     expect((await storeUpload(token, "application/pdf", pdf)).status).toBe(200);
   });
 
+  it("refuses bytes whose magic doesn't match the declared type, storing nothing (ACA-2218)", async () => {
+    const key = `test/${crypto.randomUUID()}`;
+    const html = Buffer.from("<html><script>alert(1)</script></html>");
+    const token = await slot(key, html);
+    const refused = await storeUpload(token, "application/pdf", html);
+    expect(refused.status).toBe(415);
+    expect(refused.message).toMatch(/don't match its file type/);
+    expect(await careFiles.exists(key)).toBe(false);
+
+    const pngKey = `test/${crypto.randomUUID()}`;
+    const exe = Buffer.from("MZ\x90\x00 not a picture", "latin1");
+    const pngToken = await slot(pngKey, exe, "image/png");
+    expect((await storeUpload(pngToken, "image/png", exe)).status).toBe(415);
+    expect(await careFiles.exists(pngKey)).toBe(false);
+
+    // A real picture under the same kind of slot goes through.
+    const png = Buffer.concat([
+      Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+      Buffer.alloc(24),
+    ]);
+    const okKey = `test/${crypto.randomUUID()}`;
+    expect(await storeUpload(await slot(okKey, png, "image/png"), "image/png", png)).toEqual({
+      status: 200,
+    });
+    expect(await careFiles.exists(okKey)).toBe(true);
+  });
+
   it("stops reading a body past the cap", async () => {
     async function* chunks() {
       yield Buffer.alloc(6);

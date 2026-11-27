@@ -246,7 +246,8 @@ export function DashboardStudio({
     </>
   );
 
-  // The body waits (briefly) for what decides the Today card, so nothing painted moves after.
+  // The body waits (briefly) for what decides its top section (set-up mode, the Today card), so
+  // nothing painted moves after.
   if (!ready)
     return (
       <div className="space-y-6">

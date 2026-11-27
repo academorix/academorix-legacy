@@ -8,6 +8,7 @@ import { describe, it } from "node:test";
 
 import {
   briefPeriod,
+  decideToday,
   sameLocalDay,
   todayArea,
   todayBootSettled,
@@ -194,5 +195,64 @@ describe("today slot", () => {
     assert.equal(todaySlotView(todayPresence(S.empty), S.runs), "none");
     // Not answered at first paint (the wait ran out): AI unknown is never guessed into a box.
     assert.equal(todaySlotView(todayPresence(S.deciding), S.brief), "none");
+  });
+});
+
+describe("today slot and Needs you (D2: the covered brief is decided once)", () => {
+  const all = Object.entries(S);
+  // A brief prepared later today, after the first paint (same server period as "b").
+  const laterBrief = todayState(
+    reads({ jobs: { list: [job("b2", "coach_brief", "sent", at(27, 11))] } }),
+    NOW,
+  );
+
+  const period = briefPeriod(job("b", "coach_brief", "sent", at(27, 6)));
+
+  it("covers the brief the card shows on its first paint, and only that", () => {
+    assert.equal(decideToday(S.brief).coveredBrief, period);
+    for (const [name, first] of all) {
+      if (name === "brief") continue;
+      // Nothing shown on first paint: nothing is taken out of Needs you, whatever arrives later.
+      assert.equal(decideToday(first).coveredBrief, null, name);
+    }
+  });
+
+  it("keeps the covered brief whatever the state does after first paint", () => {
+    // `useTodaySlot` keeps the first render's decision (useState) and hands Needs you its
+    // covered brief at every render. What the card shows at a later render differs (the old,
+    // per-render answer moved Needs you's rows after paint); the decision does not.
+    const afterBrief = [S.brief, S.off, S.failed, S.loading, S.empty, laterBrief];
+    const decision = decideToday(afterBrief[0]!);
+    const shownNow = afterBrief.map((s) =>
+      todaySlotView(decision.presence, s) === "card" && s.status === "known" && s.brief
+        ? briefPeriod(s.brief.job)
+        : null,
+    );
+    assert.deepEqual(shownNow, [period, null, null, null, null, period]);
+    assert.equal(decision.coveredBrief, period);
+    // From any first state: the decision is a function of the first state alone.
+    for (const [name, first] of all) {
+      const once = decideToday(first);
+      for (const [, later] of all) {
+        // The view moves inside the kept presence; painted stays painted, absent stays absent.
+        assert.equal(
+          todaySlotView(once.presence, later) === "none",
+          todaySlotView(once.presence, first) === "none",
+          name,
+        );
+      }
+      assert.deepEqual(decideToday(first), once, name);
+    }
+  });
+
+  it("never hides from both places a brief the card did not show on first paint", () => {
+    // Loading at first paint, the brief arrives later: the card shows it AND Needs you keeps it
+    // for this visit (listed twice is allowed; hidden twice is not).
+    const fromLoading = decideToday(S.loading);
+    assert.equal(todaySlotView(fromLoading.presence, laterBrief), "card");
+    assert.equal(fromLoading.coveredBrief, null);
+    // AI unknown at first paint: no card, nothing covered.
+    assert.equal(decideToday(S.deciding).coveredBrief, null);
+    assert.equal(todaySlotView(decideToday(S.deciding).presence, S.brief), "none");
   });
 });

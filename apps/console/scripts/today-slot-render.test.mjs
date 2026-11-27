@@ -14,6 +14,14 @@
  * Together with the model tests (today-model.test.ts: presence is the first render's and is
  * kept), the card's layout-shift contribution is 0 by construction. A browser CLS measurement is
  * the owner's / Qossai's staging pass.
+ *
+ * The rest of the home's top section (the verifier's second pass):
+ *   D1. Every Today body (not only the rows) is a region of the fixed height that scrolls what
+ *       does not fit: a long error never spills over Needs you.
+ *   D2. The brief Needs you leaves out is the first render's, kept.
+ *   P1. The boot holds the header until the set-up read answers, so the set-up card and the
+ *       band's height are final on first paint.
+ *   P2. Needs you's body is one fixed height in every state, its "more" line inside.
  */
 import assert from "node:assert/strict";
 import { join } from "node:path";
@@ -30,6 +38,11 @@ const KEY = {
   availability: ["assistant", "availability"],
   workflows: ["assistantWorkflows", "list", {}],
   jobs: ["assistant", "list", {}],
+};
+// Needs you's reads (`notificationKeys.inbox` / `.counts`).
+const NEEDS_KEY = {
+  needsYou: ["notifications", "inbox", { tab: "needs-you", limit: 6 }],
+  counts: ["notifications", "counts"],
 };
 
 // Midday local time, so "today" is the same day in every time zone the tests run in.
@@ -62,6 +75,11 @@ let ConsoleI18n;
 let TodaySlot;
 let useTodaySlot;
 let TODAY_BODY_HEIGHT;
+let briefPeriod;
+let useHomeBoot;
+let homeBandRowClass;
+let NEEDS_YOU_BODY_HEIGHT;
+let NeedsYouCard;
 
 before(async () => {
   server = await createServer({
@@ -92,7 +110,14 @@ before(async () => {
   ({ ApiProvider } = await load("@academorix/api/react"));
   ({ ConsoleI18n } = await load("/src/lib/i18n.tsx"));
   ({ TodaySlot, useTodaySlot } = await load("/src/components/dashboard/assistant/today-queue.tsx"));
-  ({ TODAY_BODY_HEIGHT } = await load("/src/components/dashboard/assistant/today-model.ts"));
+  ({ TODAY_BODY_HEIGHT, briefPeriod } = await load(
+    "/src/components/dashboard/assistant/today-model.ts",
+  ));
+  ({ useHomeBoot } = await load("/src/components/dashboard/studio/home-boot.ts"));
+  ({ homeBandRowClass, NEEDS_YOU_BODY_HEIGHT } = await load(
+    "/src/components/dashboard/studio/role-home-model.ts",
+  ));
+  ({ NeedsYouCard } = await load("/src/components/dashboard/studio/role-home.tsx"));
 });
 
 after(async () => {
@@ -106,7 +131,23 @@ function newClient(seed = {}) {
   if (seed.availability) qc.setQueryData(KEY.availability, seed.availability);
   if (seed.workflows) qc.setQueryData(KEY.workflows, seed.workflows);
   if (seed.jobs) qc.setQueryData(KEY.jobs, { jobs: seed.jobs });
+  if (seed.needsYou) qc.setQueryData(NEEDS_KEY.needsYou, seed.needsYou);
+  if (seed.counts) qc.setQueryData(NEEDS_KEY.counts, seed.counts);
   return qc;
+}
+
+/** The whole element (opening tag to its matching close) that carries `data-testid`. */
+function byTestId(html, testid) {
+  const m = html.match(new RegExp(`<([a-z]+)\\b[^>]*data-testid="${testid}"[^>]*>`));
+  assert.ok(m, `paints ${testid}`);
+  const tags = new RegExp(`<(/?)${m[1]}\\b[^>]*>`, "g");
+  tags.lastIndex = m.index;
+  let depth = 0;
+  for (let t = tags.exec(html); t; t = tags.exec(html)) {
+    depth += t[1] ? -1 : 1;
+    if (depth === 0) return { html: html.slice(m.index, tags.lastIndex), end: tags.lastIndex };
+  }
+  return assert.fail(`${testid} is closed`);
 }
 
 function render(qc, element) {
@@ -219,5 +260,159 @@ describe("Today slot, first paint", () => {
       render(qc, h(TodaySlot, { view: "none", state, error: null, retry: () => {} })),
       "",
     );
+  });
+});
+
+const tagOf = (html) => html.match(/^<[^>]*>/)[0];
+
+describe("Today slot, every body scrolls what does not fit (D1)", () => {
+  const state = { status: "known", brief: null, groups: [] };
+  const paint = (view, error = null) =>
+    byTestId(
+      render(newClient(), h(TodaySlot, { view, state, error, retry: () => {} })),
+      "home-today-body",
+    ).html;
+
+  it("the error body is a labelled region of the fixed height that scrolls a long message", () => {
+    const long = new Error("A very long reason. ".repeat(40));
+    const region = paint("error", long);
+    const open = tagOf(region);
+    for (const cls of [TODAY_BODY_HEIGHT, "overflow-y-auto"])
+      assert.match(open, new RegExp(`\\b${cls}\\b`));
+    assert.match(open, /role="region"/);
+    assert.match(open, /aria-label="[^"]+"/);
+    // Its content can outgrow the box, so the region takes focus (keyboard scrolling).
+    assert.match(open, /tabindex="0"/);
+    assert.match(region, /role="alert"/);
+  });
+
+  it("the skeleton and the empty line get the same box, and no focus stop they do not need", () => {
+    for (const view of ["skeleton", "empty"]) {
+      const open = tagOf(paint(view));
+      for (const cls of [TODAY_BODY_HEIGHT, "overflow-y-auto"])
+        assert.match(open, new RegExp(`\\b${cls}\\b`), view);
+      assert.match(open, /role="region"/, view);
+      assert.doesNotMatch(open, /tabindex=/, view);
+    }
+  });
+});
+
+describe("Needs you leaves out the brief the first render shows, and only then (D2)", () => {
+  function Covered() {
+    return h("output", null, String(useTodaySlot(NOW.getTime()).coveredBrief));
+  }
+  const covered = (seed) => render(newClient(seed), h(Covered)).replace(/<\/?output>/g, "");
+
+  it("covers today's brief when the card paints it first", () => {
+    const brief = job("b", "coach_brief", "sent", at(27, 6));
+    assert.equal(covered({ ...ON, workflows: WORKFLOWS, jobs: [brief] }), briefPeriod(brief));
+  });
+
+  it("covers nothing when the first paint shows no brief (loading, AI off or unknown)", () => {
+    assert.equal(covered({ ...ON }), "null");
+    assert.equal(covered({ availability: { available: false, reason: "role_excluded" } }), "null");
+    assert.equal(covered({}), "null");
+  });
+});
+
+describe("the home's boot waits for set-up mode (P1)", () => {
+  const OFF = { availability: { available: false, reason: "role_excluded" } };
+  function Boot({ setup }) {
+    return h("output", null, JSON.stringify(useHomeBoot({ enabled: true, band: true, setup })));
+  }
+  const boot = (seed, setup) =>
+    JSON.parse(
+      render(newClient(seed), h(Boot, { setup }))
+        .replace(/<\/?output>/g, "")
+        .replaceAll("&quot;", '"'),
+    );
+
+  it("first render in set-up mode: header, card and the tall band, in their final shape", () => {
+    const first = boot(OFF, { settled: true, active: true });
+    assert.deepEqual(first, { header: true, body: true, setupActive: true });
+    assert.match(homeBandRowClass(first.setupActive), /\bmin-h-30\b/);
+  });
+
+  it("holds the header (and so the card above it) while the set-up read is out", () => {
+    assert.deepEqual(boot(OFF, { settled: false, active: false }), {
+      header: false,
+      body: false,
+      setupActive: false,
+    });
+  });
+
+  it("holds the body while the Today reads are out, the header already final", () => {
+    assert.deepEqual(boot({ ...ON }, { settled: true, active: false }), {
+      header: true,
+      body: false,
+      setupActive: false,
+    });
+  });
+});
+
+describe("Needs you, first paint is its final shape (P2)", () => {
+  const item = (id, extra = {}) => ({
+    id,
+    category: "payments",
+    kind: "invoice_due",
+    title: `Invoice ${id} is due`,
+    body: "Pay before the end of the week.",
+    createdAt: at(26),
+    deadline: null,
+    archivedAt: null,
+    actedWith: null,
+    readAt: null,
+    actions: [],
+    deepLink: null,
+    data: {},
+    ...extra,
+  });
+  const page = (items, needsYou = items.length) => ({
+    items,
+    nextCursor: null,
+    counts: { unread: 0, read: 0, archived: 0, unreadByCategory: {}, needsYou },
+  });
+  const paint = (seed) => {
+    const html = render(newClient(seed), h(NeedsYouCard, { coveredBrief: null }));
+    const box = byTestId(html, "home-needs-you-body");
+    return { html, box, open: tagOf(box.html) };
+  };
+
+  it("reads the keys these tests seed", () => {
+    const qc = newClient();
+    render(qc, h(NeedsYouCard, { coveredBrief: null }));
+    const keys = qc
+      .getQueryCache()
+      .getAll()
+      .map((q) => JSON.stringify(q.queryKey));
+    for (const k of Object.values(NEEDS_KEY))
+      assert.ok(keys.includes(JSON.stringify(k)), String(k));
+  });
+
+  it("loading, rows, nothing waiting and many: one box of the same fixed height", () => {
+    const states = {
+      skeleton: paint({}),
+      rows: paint({ needsYou: page([item("a"), item("b")]) }),
+      empty: paint({ needsYou: page([]) }),
+      many: paint({
+        needsYou: page(
+          [1, 2, 3, 4, 5, 6].map((i) => item(`n${i}`)),
+          9,
+        ),
+      }),
+    };
+    for (const [name, s] of Object.entries(states)) {
+      assert.match(s.open, new RegExp(`\\b${NEEDS_YOU_BODY_HEIGHT}\\b`), name);
+      assert.match(s.box.html, /role="region"/, name);
+      assert.match(s.box.html, /overflow-y-auto/, name);
+      // Nothing is painted after the box: the widgets below start at the same place.
+      assert.equal(s.html.slice(s.box.end), "</section>", name);
+    }
+    assert.match(states.skeleton.open, /data-view="skeleton"/);
+    assert.match(states.rows.open, /data-view="rows"/);
+    assert.match(states.empty.open, /data-view="empty"/);
+    // The "more" line lives inside the box.
+    assert.match(states.many.box.html, /data-testid="home-needs-you-more"/);
+    assert.doesNotMatch(states.rows.box.html, /data-testid="home-needs-you-more"/);
   });
 });

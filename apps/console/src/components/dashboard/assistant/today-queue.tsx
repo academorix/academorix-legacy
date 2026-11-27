@@ -4,7 +4,7 @@ import {
   useMyAssistantJobs,
 } from "@academorix/api/react";
 import { ScrollShadow, buttonVariants } from "@heroui/react";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router";
 
 import { LifecycleChip } from "@/components/platform";
@@ -16,14 +16,13 @@ import { formatDate } from "../format";
 import { Panel, SkeletonBlock } from "../ui";
 import {
   TODAY_BODY_HEIGHT,
-  briefPeriod,
+  decideToday,
   todayBootSettled,
-  todayPresence,
   todaySlotView,
   todayState,
   type TodayBrief,
+  type TodayDecision,
   type TodayGroup,
-  type TodayPresence,
   type TodaySlotView,
   type TodayState,
 } from "./today-model";
@@ -38,14 +37,16 @@ import {
  * approval flow lives). It writes nothing.
  *
  * No layout shift (CTO 27 Nov): the role home waits for the reads the card's presence depends on
- * (`useTodayBoot`, at most `TODAY_BOOT_WAIT_MS`), so the card's first paint is its final shape:
- * nothing when nothing waits today, the card when something does. Presence is decided once
- * (`todayPresence`) and kept: a painted card never collapses and an absent one never pops in.
- * Every painted state (loading after the wait ran out, ready, nothing today, failed) is the same
- * panel with a body of one fixed height (`TODAY_BODY_HEIGHT`); more rows scroll inside it.
+ * (`useTodayBootSettled`, inside the home's boot wait of at most `TODAY_BOOT_WAIT_MS`), so the
+ * card's first paint is its final shape: nothing when nothing waits today, the card when something
+ * does. Presence, and the brief it covers for Needs you, are decided once (`decideToday`) and kept:
+ * a painted card never collapses, an absent one never pops in, and Needs you never changes rows
+ * because of it. Every painted state (loading after the wait ran out, ready, nothing today, failed)
+ * is the same panel with a body of one fixed height (`TODAY_BODY_HEIGHT`); whatever is longer
+ * (more rows, a long error or translation, a phone's width) scrolls inside it.
  */
 
-/** The longest the role home holds its body for the Today reads before painting anyway. */
+/** The longest the role home holds its body for the reads that decide its shape before painting anyway. */
 export const TODAY_BOOT_WAIT_MS = 1200;
 
 /** The Today reads, as of `now` (ms). `enabled` false leaves all three idle. */
@@ -84,22 +85,13 @@ export function useTodayState(
 }
 
 /**
- * Whether the role home may paint its body: the Today reads have answered, or
- * `TODAY_BOOT_WAIT_MS` has passed. Once true it stays true. `enabled` false (no band on this
- * page) is ready at once.
+ * Whether the Today reads the card's presence depends on have answered (a failed read has answered
+ * too). The role home's boot (`useHomeBoot`) waits for this, at most `TODAY_BOOT_WAIT_MS`.
+ * `enabled` false (no band on this page) leaves the reads idle and is answered at once.
  */
-export function useTodayBoot(enabled: boolean, now: number): boolean {
+export function useTodayBootSettled(enabled: boolean, now: number): boolean {
   const { state } = useTodayState(now, enabled);
-  const [waited, setWaited] = useState(false);
-  useEffect(() => {
-    if (!enabled) return;
-    const id = window.setTimeout(() => setWaited(true), TODAY_BOOT_WAIT_MS);
-    return () => window.clearTimeout(id);
-  }, [enabled]);
-  const ready = !enabled || waited || todayBootSettled(state);
-  const [opened, setOpened] = useState(ready);
-  if (ready && !opened) setOpened(true);
-  return opened || ready;
+  return !enabled || todayBootSettled(state);
 }
 
 export interface TodaySlotValue {
@@ -108,20 +100,27 @@ export interface TodaySlotValue {
   /** The runs read's failure, for the error body. */
   error: unknown;
   retry(): void;
-  /** The brief the card shows (its server period), for Needs you to leave out; null otherwise. */
+  /**
+   * The brief the card showed on its first paint (its server period), for Needs you to leave out;
+   * null otherwise. Decided once with the presence, so it never changes after paint.
+   */
   coveredBrief: string | null;
 }
 
-/** The slot's view: presence decided from the first render's state and kept for the page's life. */
+/** The slot's view: presence and covered brief decided from the first render's state and kept for the page's life. */
 export function useTodaySlot(now: number): TodaySlotValue {
   const { state, error, retry } = useTodayState(now);
-  const [presence] = useState<TodayPresence>(() => todayPresence(state));
-  const view = todaySlotView(presence, state);
-  const brief = view === "card" && state.status === "known" ? state.brief : null;
-  return { view, state, error, retry, coveredBrief: brief ? briefPeriod(brief.job) : null };
+  const [decision] = useState<TodayDecision>(() => decideToday(state));
+  const view = todaySlotView(decision.presence, state);
+  return { view, state, error, retry, coveredBrief: decision.coveredBrief };
 }
 
-/** The Today card: nothing, or the panel with its fixed-height body. */
+/**
+ * The Today card: nothing, or the panel with its fixed-height body. Every body (rows, skeleton,
+ * nothing today, failed) is the same labelled region that scrolls what does not fit, so a long
+ * error, a longer translation or a phone's width never spills over Needs you. It takes focus when
+ * its content can outgrow the box (rows, an error); the skeleton and the one-line empty never do.
+ */
 export function TodaySlot({ view, state, error, retry }: Omit<TodaySlotValue, "coveredBrief">) {
   const t = useT();
   if (view === "none") return null;
@@ -132,40 +131,36 @@ export function TodaySlot({ view, state, error, retry }: Omit<TodaySlotValue, "c
       description={t("console.home.today.description")}
       title={title}
     >
-      {view === "card" && state.status === "known" ? (
-        <ScrollShadow
-          aria-label={title}
-          className={`${TODAY_BODY_HEIGHT} overflow-y-auto`}
-          data-testid="home-today-body"
-          data-view={view}
-          role="region"
-          tabIndex={0}
-        >
+      <ScrollShadow
+        aria-label={title}
+        className={`${TODAY_BODY_HEIGHT} overflow-y-auto`}
+        data-testid="home-today-body"
+        data-view={view}
+        role="region"
+        tabIndex={view === "card" || view === "error" ? 0 : undefined}
+      >
+        {view === "card" && state.status === "known" ? (
           <TodayRows brief={state.brief} groups={state.groups} />
-        </ScrollShadow>
-      ) : (
-        <div className={TODAY_BODY_HEIGHT} data-testid="home-today-body" data-view={view}>
-          {view === "skeleton" ? (
-            <div
-              aria-busy="true"
-              aria-label={t("console.state.loading")}
-              className="space-y-3"
-              role="status"
-            >
-              <SkeletonBlock className="h-16 w-full rounded-surface" />
-              <SkeletonBlock className="h-3 w-24" />
-              <SkeletonBlock className="h-10 w-full rounded-control" />
-              <SkeletonBlock className="h-10 w-full rounded-control" />
-            </div>
-          ) : view === "error" ? (
-            <ErrorState compact error={error} onRetry={retry} />
-          ) : (
-            <p className="type-body m-0 flex h-full items-center justify-center text-muted">
-              {t("console.home.today.empty")}
-            </p>
-          )}
-        </div>
-      )}
+        ) : view === "skeleton" ? (
+          <div
+            aria-busy="true"
+            aria-label={t("console.state.loading")}
+            className="space-y-3"
+            role="status"
+          >
+            <SkeletonBlock className="h-16 w-full rounded-surface" />
+            <SkeletonBlock className="h-3 w-24" />
+            <SkeletonBlock className="h-10 w-full rounded-control" />
+            <SkeletonBlock className="h-10 w-full rounded-control" />
+          </div>
+        ) : view === "error" ? (
+          <ErrorState compact error={error} onRetry={retry} />
+        ) : (
+          <p className="type-body m-0 flex h-full items-center justify-center text-muted">
+            {t("console.home.today.empty")}
+          </p>
+        )}
+      </ScrollShadow>
     </Panel>
   );
 }

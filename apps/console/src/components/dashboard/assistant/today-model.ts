@@ -200,3 +200,26 @@ export function todaySlotView(presence: TodayPresence, s: TodayState): TodaySlot
   if (s.status === "failed") return "error";
   return hasToday(s) ? "card" : "empty";
 }
+
+/**
+ * What the slot decides ONCE, from the first render's state, and keeps for the page's life: whether
+ * it is there at all (`todayPresence`), and the brief it covers for Needs you (its server period,
+ * else null). Needs you leaves that brief out from its first paint on, so it never adds or drops a
+ * row (or its "more" line) because of the Today slot after paint.
+ *
+ * A brief is never hidden from both places by this: only a brief the card shows on its first paint
+ * is covered. One the card starts showing later is listed in Needs you too for this visit; one the
+ * card stops showing after first paint (AI turned off since, the run withdrawn) stays out of Needs
+ * you until the next visit, which decides again.
+ */
+export interface TodayDecision {
+  presence: TodayPresence;
+  coveredBrief: string | null;
+}
+
+export function decideToday(first: TodayState): TodayDecision {
+  const presence = todayPresence(first);
+  const shown =
+    todaySlotView(presence, first) === "card" && first.status === "known" ? first.brief : null;
+  return { presence, coveredBrief: shown ? briefPeriod(shown.job) : null };
+}

@@ -14,16 +14,12 @@ import {
   Lock,
   TriangleExclamation,
 } from "@gravity-ui/icons";
-import { Button, Card, InputGroup, TextField, buttonVariants } from "@heroui/react";
+import { Button, Card, InputGroup, ScrollShadow, TextField, buttonVariants } from "@heroui/react";
 import { createContext, useContext, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 
 import { useOptionalAssistant } from "@/components/dashboard/assistant/assistant-context";
-import {
-  TodaySlot,
-  useTodayBoot,
-  useTodaySlot,
-} from "@/components/dashboard/assistant/today-queue";
+import { TodaySlot, useTodaySlot } from "@/components/dashboard/assistant/today-queue";
 import { SelectField } from "@/components/dashboard/pickers";
 import { AiAction } from "@/components/platform/ai-action";
 import { AiMark } from "@/components/platform/ai-mark";
@@ -42,9 +38,12 @@ import { useNotificationLabels } from "../notifications/labels";
 import { useSetup } from "../setup/use-setup";
 import { RowsSkeleton } from "../ui";
 import {
-  HOME_KIND_DEFS,
+  NEEDS_YOU_BODY_HEIGHT,
   greetingPeriod,
+  homeBandRowClass,
+  HOME_KIND_DEFS,
   needsYouRows,
+  needsYouView,
   pickerKinds,
   type HomeKind,
 } from "./role-home-model";
@@ -66,6 +65,10 @@ export interface RoleHomeValue {
   preview: boolean;
   /** May look at, and set the academy default for, other roles' layouts (owners and admins). */
   canPick: boolean;
+  /** The home's boot let the body (band, Today, Needs you, widgets) paint (`useRoleHomeBoot`). */
+  ready: boolean;
+  /** Set-up mode on this home (the set-up card, the band's chips), decided once before the header paints. */
+  setupActive: boolean;
   pick(kind: HomeKind): void;
 }
 
@@ -149,7 +152,8 @@ export function RoleHomeBand() {
   const caption = home.preview
     ? t("console.home.preview.hint")
     : [tenant?.name, scopeName].filter(Boolean).join(" · ");
-  const chips = !home.preview && setup.active;
+  // The boot's decided set-up mode, not the live read: the band's height never changes after paint.
+  const chips = !home.preview && home.setupActive;
   return (
     <section
       aria-label={t("console.home.band.label")}
@@ -172,9 +176,8 @@ export function RoleHomeBand() {
           ))}
         </svg>
         <div
-          className={`relative flex flex-wrap items-center justify-between gap-x-4 gap-y-1 ps-5 pe-28 ${
-            chips ? "min-h-30 py-6 sm:ps-6" : "min-h-16 py-3"
-          }`}
+          className={`relative flex flex-wrap items-center justify-between gap-x-4 gap-y-1 ps-5 pe-28 ${homeBandRowClass(chips)}`}
+          data-testid="home-greeting-row"
         >
           <div className="min-w-0 space-y-1">
             <h2 className="type-title">
@@ -287,20 +290,23 @@ function TodayAndNeedsYou() {
 }
 
 /**
- * Whether a dashboard may paint its body (band, first-run cards, widgets): at once without a role
- * home band, else once the reads the Today card's presence depends on have answered (at most
- * `TODAY_BOOT_WAIT_MS`). Until then the body is one skeleton below the page header, so nothing
- * that is painted moves when Today's data arrives.
+ * Whether a dashboard may paint its body (band, first-run cards, widgets): at once outside a role
+ * home, else once the home's boot says so (the set-up read and the reads the Today card's presence
+ * depends on have answered, at most `TODAY_BOOT_WAIT_MS`). Until then the body is one skeleton
+ * below the page header, so nothing that is painted moves when that data arrives.
  */
 export function useRoleHomeReady(): boolean {
-  const openedAt = useNow();
   const home = useRoleHome();
-  const band = !!home && home.kind !== "medical" && HOME_KIND_DEFS[home.kind].band;
-  return useTodayBoot(band, openedAt);
+  return home ? home.ready : true;
 }
 
-/** What waits for this person (the Activity badge's count), the three most urgent, and the way to the rest. */
-function NeedsYouCard({ coveredBrief }: { coveredBrief: string | null }) {
+/**
+ * What waits for this person (the Activity badge's count), the three most urgent, and the way to
+ * the rest. It does not hold the page for its reads (ui.md: one widget never blocks a page): its
+ * body is one box of a fixed height (`NEEDS_YOU_BODY_HEIGHT`) in every state, the "more" line
+ * inside it, and what does not fit scrolls inside, so the widgets below never move when it loads.
+ */
+export function NeedsYouCard({ coveredBrief }: { coveredBrief: string | null }) {
   const openedAt = useNow();
   const { t, format } = useI18n();
   const counts = useNotificationCounts();
@@ -314,6 +320,11 @@ function NeedsYouCard({ coveredBrief }: { coveredBrief: string | null }) {
   const more = Math.max(0, count - rows.length);
   const now = openedAt;
   const failed = list.isError && counts.isError ? list.error : null;
+  const view = needsYouView({
+    failed: !!failed,
+    pending: !list.data && list.isPending,
+    rows: rows.length,
+  });
   const labels = useNotificationLabels();
   return (
     <section aria-labelledby="home-needs-you" className="space-y-2" data-testid="home-needs-you">
@@ -333,76 +344,101 @@ function NeedsYouCard({ coveredBrief }: { coveredBrief: string | null }) {
         </div>
         <OpenActivity />
       </div>
-      {failed ? (
-        <div className="rounded-surface bg-surface p-4 shadow-[var(--surface-shadow)]">
-          <ErrorState compact error={failed} onRetry={() => void list.refetch()} />
-        </div>
-      ) : !list.data && list.isPending ? (
-        <div className="rounded-surface bg-surface p-4 shadow-[var(--surface-shadow)]">
-          <RowsSkeleton rows={3} />
-        </div>
-      ) : rows.length ? (
-        <ul className="divide-y divide-separator rounded-surface bg-surface shadow-[var(--surface-shadow)]">
-          {rows.map((n) => {
-            const due = deadlineState(n.deadline, now);
-            const title = labels.title(n);
-            const link = n.deepLink?.console ?? "/me/notifications";
-            const action = n.actions.find((a) => a.navigates);
-            // The action's word in the UI language (the domain's English is the fallback).
-            const jump = action
-              ? t.dynamic(`console.home.needs.action.${action.kind}`, action.label)
-              : t("console.activityPanel.open");
-            const Icon =
-              due === "overdue" ? CircleExclamation : due === "soon" ? TriangleExclamation : Bell;
-            return (
-              <li key={n.id} className="flex min-h-14 items-center gap-3 px-3 py-2">
-                <span
-                  aria-hidden
-                  className={`grid size-9 shrink-0 place-items-center rounded-control bg-default ${
-                    due === "overdue"
-                      ? "text-danger"
-                      : due === "soon"
-                        ? "text-warning"
-                        : "text-foreground"
-                  }`}
-                >
-                  <Icon className="size-4" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="type-small truncate font-semibold">{title}</p>
-                  <p className="type-small truncate text-muted">
-                    {labels.category(n.category)} · {labels.body(n)}
-                  </p>
-                </div>
-                {due === "overdue" ? (
-                  <AttentionChip label={t("console.home.needs.overdue")} status="blocked" />
-                ) : due === "soon" ? (
-                  <AttentionChip label={t("console.home.needs.soon")} status="action_required" />
-                ) : null}
-                <Link
-                  aria-label={`${jump}: ${title}`}
-                  className={`${buttonVariants({ size: "sm", variant: "ghost" })} [@media(pointer:coarse)]:min-h-11`}
-                  to={link}
-                >
-                  {jump}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      ) : (
-        <div className="rounded-surface bg-surface shadow-[var(--surface-shadow)]">
-          <EmptyState
-            className="py-4"
-            title={t("console.home.needs.empty")}
-            why={t("console.home.needs.emptyWhy")}
-            icon={<CircleCheck aria-hidden className="size-6" />}
-          />
-        </div>
-      )}
-      {more ? (
-        <p className="type-small text-muted">{t("console.home.needs.more", { count: more })}</p>
-      ) : null}
+      <div
+        className={`${NEEDS_YOU_BODY_HEIGHT} rounded-surface bg-surface shadow-[var(--surface-shadow)]`}
+        data-testid="home-needs-you-body"
+        data-view={view}
+      >
+        <ScrollShadow
+          aria-labelledby="home-needs-you"
+          className="h-full overflow-y-auto rounded-surface"
+          role="region"
+          tabIndex={view === "skeleton" ? undefined : 0}
+        >
+          {view === "error" ? (
+            <div className="p-4">
+              <ErrorState compact error={failed} onRetry={() => void list.refetch()} />
+            </div>
+          ) : view === "skeleton" ? (
+            <div className="p-4">
+              <RowsSkeleton rows={3} />
+            </div>
+          ) : view === "rows" ? (
+            <ul className="divide-y divide-separator">
+              {rows.map((n) => {
+                const due = deadlineState(n.deadline, now);
+                const title = labels.title(n);
+                const link = n.deepLink?.console ?? "/me/notifications";
+                const action = n.actions.find((a) => a.navigates);
+                // The action's word in the UI language (the domain's English is the fallback).
+                const jump = action
+                  ? t.dynamic(`console.home.needs.action.${action.kind}`, action.label)
+                  : t("console.activityPanel.open");
+                const Icon =
+                  due === "overdue"
+                    ? CircleExclamation
+                    : due === "soon"
+                      ? TriangleExclamation
+                      : Bell;
+                return (
+                  <li key={n.id} className="flex min-h-14 items-center gap-3 px-3 py-2">
+                    <span
+                      aria-hidden
+                      className={`grid size-9 shrink-0 place-items-center rounded-control bg-default ${
+                        due === "overdue"
+                          ? "text-danger"
+                          : due === "soon"
+                            ? "text-warning"
+                            : "text-foreground"
+                      }`}
+                    >
+                      <Icon className="size-4" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="type-small truncate font-semibold">{title}</p>
+                      <p className="type-small truncate text-muted">
+                        {labels.category(n.category)} · {labels.body(n)}
+                      </p>
+                    </div>
+                    {due === "overdue" ? (
+                      <AttentionChip label={t("console.home.needs.overdue")} status="blocked" />
+                    ) : due === "soon" ? (
+                      <AttentionChip
+                        label={t("console.home.needs.soon")}
+                        status="action_required"
+                      />
+                    ) : null}
+                    <Link
+                      aria-label={`${jump}: ${title}`}
+                      className={`${buttonVariants({ size: "sm", variant: "ghost" })} [@media(pointer:coarse)]:min-h-11`}
+                      to={link}
+                    >
+                      {jump}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <div className="flex min-h-full flex-col justify-center">
+              <EmptyState
+                className="py-4"
+                title={t("console.home.needs.empty")}
+                why={t("console.home.needs.emptyWhy")}
+                icon={<CircleCheck aria-hidden className="size-6" />}
+              />
+            </div>
+          )}
+          {more && (view === "rows" || view === "empty") ? (
+            <p
+              className="type-small m-0 border-t border-separator px-3 py-2 text-muted"
+              data-testid="home-needs-you-more"
+            >
+              {t("console.home.needs.more", { count: more })}
+            </p>
+          ) : null}
+        </ScrollShadow>
+      </div>
     </section>
   );
 }

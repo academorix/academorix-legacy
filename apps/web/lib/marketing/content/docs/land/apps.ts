@@ -114,7 +114,7 @@ const DOWNLOAD: PageDoc = {
       web: {
         title: "No download needed",
         audience: "The console in any modern browser",
-        body: "Open app.academorix.com and install it from the browser: it opens in its own window, like an app. Sign in first, then:",
+        body: "Open console.academorix.com and install it from the browser: it opens in its own window, like an app. Sign in first, then:",
         steps: [
           {
             _key: "chrome",
@@ -265,7 +265,7 @@ const DOWNLOAD: PageDoc = {
           src: "/shots/apps/sign-in-browser.webp",
           width: 1600,
           height: 1020,
-          url: "app.academorix.com",
+          url: "console.academorix.com",
           alt: "The browser asks Mariam Saleh to open the desktop app on this Mac",
           caption: "The browser shows who is signing in before it hands over to the app.",
         },

@@ -65,6 +65,7 @@ test("an academy image never points at one of our own hosts (review S4)", () => 
   // The browser would fetch it with the visitor's session cookie while sites are under academorix.com.
   for (const url of [
     "https://api.academorix.com/auth/sign-out",
+    "https://console.academorix.com/logo.png",
     "https://app.academorix.com/logo.png",
     "https://auth.academorix.com/x.png",
     "https://academorix.com/logo.png",

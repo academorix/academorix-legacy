@@ -475,6 +475,7 @@ export function ReasonDialog({
   isPending,
   error,
   canConfirm = true,
+  wide,
   onClose,
   onConfirm,
   children,
@@ -487,6 +488,8 @@ export function ReasonDialog({
   isPending: boolean;
   error: unknown;
   canConfirm?: boolean;
+  /** A wider dialog, for a long text to edit. */
+  wide?: boolean;
   onClose: () => void;
   onConfirm: (reason: string) => void;
   children?: ReactNode;
@@ -504,7 +507,7 @@ export function ReasonDialog({
   return (
     <AlertDialog.Backdrop isOpen={isOpen} onOpenChange={(o) => (o ? null : close())}>
       <AlertDialog.Container>
-        <AlertDialog.Dialog className="sm:max-w-[520px]">
+        <AlertDialog.Dialog className={wide ? "sm:max-w-[760px]" : "sm:max-w-[520px]"}>
           <AlertDialog.Header>
             <AlertDialog.Icon status={danger ? "danger" : "accent"} />
             <AlertDialog.Heading>{title}</AlertDialog.Heading>

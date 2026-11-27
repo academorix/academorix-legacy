@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The full run's checks that no other CI job runs: repository and catalogue checks, every generator's
-# --check, the tools' own tests, a secret scan and the pilot specs. .github/workflows/full-checks.yml
+# --check (the service declarations among them), the tools' own tests, a secret scan and the pilot specs. .github/workflows/full-checks.yml
 # runs exactly this script; box 2 runs it locally the same way.
 #
 #   tools/scripts/full-checks.sh                 static checks + tools tests + secret scan
@@ -49,6 +49,10 @@ static_checks() {
   run "repo:check" pnpm repo:check
   run "structure:check" pnpm structure:check
   run "settings:gen:check" pnpm settings:gen:check
+  # Every service.declaration.ts against its generated files and the service's endpoints: an endpoint that is
+  # neither generated nor listed under handWritten fails here (ACA-2464: the attendance outbox relay, ACA-197 x
+  # ACA-1729, reached a train because nothing ran this).
+  run "gen:service:check" pnpm gen:service:check
   run "gen:client:check" pnpm gen:client:check
   run "gen:contract:check" pnpm gen:contract:check
   run "gen:hooks:check" pnpm gen:hooks:check

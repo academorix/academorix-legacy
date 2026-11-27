@@ -7,6 +7,7 @@ import {
   useWorkspaceSlugAvailability,
 } from "@academorix/api/react";
 import {
+  DPA_VERSION,
   normalizeWorkspaceSlug,
   SIGNUP_COUNTRIES,
   SIGNUP_LANGUAGES,
@@ -35,7 +36,9 @@ import { clsx } from "clsx";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 
 import { EnumCombobox } from "@/components/dashboard/pickers";
+import { ExternalLink } from "@/components/platform/external-link";
 import { useI18n } from "@/lib/i18n";
+import { landingUrl } from "@/lib/landing";
 import { isNetworkFailure } from "@/lib/network-error";
 import { fireSignupConversion, signupAttribution } from "@/lib/signup-ads";
 import { workspaceHost } from "@/lib/workspace-host";
@@ -50,7 +53,9 @@ import { RegionChoice } from "./region-choice";
  * set the server runs; uniqueness is the server's answer. One idempotency key per attempt:
  * a retry of the same details replays, changed details are a new attempt. With the visitor's
  * Advertising yes from the landing, the request carries the ad attribution and the sign-up
- * pixels fire with the server's conversion id (`lib/signup-ads.ts`, row 20.16).
+ * pixels fire with the server's conversion id (`lib/signup-ads.ts`, row 20.16). Creating the
+ * academy accepts the data processing agreement for it (`DPA_VERSION`, linked under the button);
+ * the server records the version, the time and the founder on the academy.
  */
 
 type FieldName = SignupFieldError["field"];
@@ -305,6 +310,16 @@ export function AcademyStep({ onCreated }: { onCreated: (name: string) => void }
           {t("console.signup.academy.submit")}
         </Button>
         <p className="type-caption text-center text-muted">{t("console.signup.planFreeNote")}</p>
+        {/* Founding the academy accepts the DPA for it; the server records the version, time and founder. */}
+        <p className="type-caption text-center text-muted">
+          {t("console.signup.academy.dpa", { version: DPA_VERSION })}{" "}
+          <ExternalLink
+            className="underline underline-offset-2"
+            href={landingUrl(`${locale === "ar" ? "/ar" : ""}/legal/dpa`)}
+          >
+            {t("console.signup.academy.dpaLink")}
+          </ExternalLink>
+        </p>
       </form>
     </Card>
   );

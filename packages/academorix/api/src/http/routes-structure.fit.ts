@@ -108,6 +108,8 @@ export const STRUCTURE_ROUTE_SERVES = {
   myStaffPhoto: fits<Serves<Wire<"tenancy", "myStaffPhoto">, Out<"myStaffPhoto">>>(true),
   submitMyStaffPhoto:
     fits<Serves<Wire<"tenancy", "submitMyStaffPhoto">, Out<"submitMyStaffPhoto">>>(true),
+  removeMyStaffPhoto:
+    fits<Serves<Wire<"tenancy", "removeMyStaffPhoto">, Out<"removeMyStaffPhoto">>>(true),
   staffPhotoQueue: fits<Serves<Wire<"tenancy", "staffPhotoQueue">, Out<"staffPhotoQueue">>>(true),
   reviewStaffPhoto:
     fits<Serves<Wire<"tenancy", "reviewStaffPhoto">, Out<"reviewStaffPhoto">>>(true),

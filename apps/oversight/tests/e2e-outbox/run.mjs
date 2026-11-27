@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /*
- * The two-tab outbox journey (ACA-917): one browser context, the same official signed in on two pages, one store.
+ * The two-tab outbox journey (ACA-917): one browser context, the same official signed in on two pages, one store
+ * (the encrypted device vault in the context's storage).
  * Chromium drives the inspector app's own outbox pieces (harness.ts, served by Vite from this folder) against a
  * server that keeps what it was sent the way the real one does (by the idempotency key: a key it has already
  * applied is answered again and applied never twice), and the journey checks what the leader lock promises:
@@ -23,7 +24,7 @@ import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { createServer } from "vite";
+import { createServer, defaultClientConditions } from "vite";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const { chromium } = createRequire(join(here, "../../../../tests/e2e/package.json"))(
@@ -45,6 +46,8 @@ let probes = 0;
 const server = await createServer({
   root: here,
   configFile: false,
+  // The workspace packages from their source, as the app's own config reads them (the device vault).
+  resolve: { conditions: ["academorix-source", ...defaultClientConditions] },
   logLevel: "warn",
   server: { port: PORT, strictPort: true, host: "127.0.0.1" },
   plugins: [

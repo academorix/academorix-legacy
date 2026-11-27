@@ -115,7 +115,10 @@ before(async () => {
   ({ QueryClient, QueryClientProvider } = await import("@tanstack/react-query"));
   ({ MemoryRouter } = await import("react-router"));
   ({ ApiProvider, assistantKeys } = await load("@academorix/api/react"));
-  ({ ConsoleI18n } = await load("/src/lib/i18n.tsx"));
+  const i18n = await load("/src/lib/i18n.tsx");
+  ConsoleI18n = i18n.ConsoleI18n;
+  // English loads on demand (bundle budget): fetched here, so the provider paints at once.
+  await i18n.loadCatalog("en");
   ({ AssistantProvider } = await load("/src/components/dashboard/assistant/assistant-context.tsx"));
   ({ AssistantDocked } = await load("/src/components/dashboard/assistant/assistant-panel.tsx"));
 });

@@ -2,6 +2,7 @@ import {
   DEFAULT_AUTONOMY_POLICY,
   DEFAULT_PICKUP_POLICY,
   DEFAULT_RATIO_RULES,
+  PHOTO_REASK_SETTING,
   validateAutonomyPolicy,
   validateRatioRules,
   type AutonomyPolicy,
@@ -91,5 +92,24 @@ export default defineSettings("safety", {
     ui: { customPage: "safety" },
     validate: (v) =>
       /^(default|[A-Z]{2})$/.test(String(v)) ? null : "Use a two-letter region code or default",
+  },
+  // ACA-1883 (CTO decision on x-20, the protective option): a photo yes given before the photo
+  // wording had a version is asked again with the current words at the next app open; it still
+  // counts for 30 days, then counts as no until the guardian answers (consent-policy.ts). The
+  // academy's own choice, default on; counsel may review the default later.
+  [PHOTO_REASK_SETTING]: {
+    type: "boolean",
+    default: true,
+    scopes: ["tenant"],
+    permission: { tenant: "settings.tenant.edit" },
+    sensitivity: "public",
+    i18n: {
+      label: "setting.consent.photo.reaskUnversioned",
+      description: "setting.consent.photo.reaskUnversioned.description",
+    },
+    keywords: ["consent", "photo", "wording", "version", "ask again"],
+    page: "privacy",
+    group: "consent",
+    surfaces: ["console"],
   },
 });

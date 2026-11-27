@@ -11,6 +11,7 @@ import { stableCodeIn } from "@academorix/domain";
 
 import type { IdentityClient, TokenStore } from "../core/client";
 import { IdentityError, type IdentityErrorCode } from "../core/errors";
+import { phoneCodeLengthOf } from "../core/phone-code";
 import { normalizeEmail } from "../core/policy";
 import type {
   AuthMethod,
@@ -320,9 +321,12 @@ export function fromBetterAuthClient(
     verifyMagicLink: async ({ token }) =>
       outcome(await unwrap(ba.magicLink.verify({ query: { token } }))),
 
-    async requestPhoneCode({ phoneNumber }) {
-      await unwrap(ba.phoneNumber.sendOtp({ phoneNumber: phoneNumber.trim() }));
-    },
+    // ACA-721: send-otp answers `codeLength` (the Verify service's length); six when it doesn't.
+    requestPhoneCode: async ({ phoneNumber }) => ({
+      codeLength: phoneCodeLengthOf(
+        await unwrap(ba.phoneNumber.sendOtp({ phoneNumber: phoneNumber.trim() })),
+      ),
+    }),
 
     verifyPhoneCode: async ({ phoneNumber, code }) =>
       outcome(

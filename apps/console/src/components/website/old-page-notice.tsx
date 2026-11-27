@@ -1,10 +1,13 @@
 import { useFlag } from "@academorix/api/react";
 import { Button } from "@heroui/react";
+import { clsx } from "clsx";
 import { useNavigate } from "react-router";
 
 import { Notice } from "@/components/platform";
 import { useCanOpen } from "@/lib/access";
 import { useT } from "@/lib/i18n";
+
+import { OrgHubRow } from "./org-hub";
 
 /*
  * The old Settings → Website and Settings → Branding pages once the Website editor is on for the
@@ -25,19 +28,27 @@ export function WebsiteEditorNotice({
   const on = useFlag("sites.builder");
   const canOpen = useCanOpen();
   if (!on || !canOpen("/website")) return null;
-  return (
+  const notice = (
     <Notice
       actions={
         <Button size="sm" variant="secondary" onPress={() => void navigate("/website")}>
           {t("console.website.oldPage.open")}
         </Button>
       }
-      className={className}
+      className={page === "website" ? undefined : className}
       data-testid="website-editor-notice"
       kind="info"
       title={t.dynamic(`console.website.oldPage.${page}.title`, page)}
     >
       {t.dynamic(`console.website.oldPage.${page}.body`, page)}
     </Notice>
+  );
+  if (page !== "website") return notice;
+  // The Website page also lists the organisation's hub (board SiteOrgHub), for whoever may edit it.
+  return (
+    <div className={clsx("grid gap-2", className)}>
+      {notice}
+      <OrgHubRow />
+    </div>
   );
 }

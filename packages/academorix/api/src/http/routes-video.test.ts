@@ -114,7 +114,16 @@ describe("video routes", () => {
       expect(typeof proto[m], m).toBe("function");
   });
 
-  it("every route belongs to video-analysis", () => {
-    for (const r of Object.values(VIDEO_ROUTES)) expect(r?.service).toBe("video-analysis");
+  it("every route belongs to video-analysis (the operator view is served by support)", () => {
+    for (const [name, r] of Object.entries(VIDEO_ROUTES))
+      expect(r?.service).toBe(name === "videoOperatorRuns" ? "support" : "video-analysis");
+  });
+
+  it("the timeline and operator endpoints exist on the generated client", () => {
+    const video = video_analysis.ServiceClient.prototype as unknown as Record<string, unknown>;
+    for (const m of ["videoEvents", "addVideoEvent", "updateVideoEvent", "removeVideoEvent"])
+      expect(typeof video[m], m).toBe("function");
+    expect(VIDEO_ROUTES.videoOperatorRuns?.endpoint).toBe("GET /support/operator/video/runs");
+    expect(VIDEO_ROUTES.retryMatchAnalysis?.endpoint).toBe("POST /video/matches/:id/retry");
   });
 });

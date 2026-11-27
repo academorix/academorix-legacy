@@ -14,6 +14,7 @@ import { getOrm } from "./orm";
 import { isE164 } from "./providers/sms";
 import { smsProvider } from "./providers/registry";
 import { credentialsFor, loadSmsConfig } from "./sms-config";
+import { textSuppressed } from "./text-suppressions";
 import { callbackDataFor, sendWhatsApp } from "./whatsapp-send";
 
 /*
@@ -73,6 +74,11 @@ export async function onLeadMessage(m: LeadMessageRequestedV1): Promise<LeadMess
         const to = r.phone?.replace(/[\s()-]/g, "") ?? "";
         // Not set up / unverified / no credentials: skipped, like every other SMS path.
         if (!cfg || !creds || !isE164(to)) {
+          result.skipped++;
+          continue;
+        }
+        // A number on the suppression list replied STOP to this academy (ACA-2203).
+        if (await textSuppressed(em, "sms", to)) {
           result.skipped++;
           continue;
         }

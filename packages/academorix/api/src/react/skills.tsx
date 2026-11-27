@@ -1,8 +1,9 @@
 import type { Id } from "@academorix/domain";
 import { useQuery } from "@tanstack/react-query";
 
-import { withIdempotencyKey, type EndpointSpec } from "../endpoint-registry";
-import { putWithProgress, type PutBytes } from "../files";
+import { type EndpointSpec } from "../endpoint-registry";
+import { putWithProgress, UploadAbortedError, type PutBytes } from "../files";
+import { checkMatchVideo, uploadVideoPartsVia, type VideoUploadStatus } from "../video-upload";
 import type { SkillChallengeDetail, SkillsApi } from "../skills";
 import { useApi } from "./api-context";
 import { useEndpointMutation } from "./endpoint-hooks";
@@ -100,35 +101,38 @@ export const useRecordSkillAttempt = (opts: { put?: PutBytes } = {}) => {
         file: Blob & { name: string; type: string };
         durationS: number;
         onProgress?: (fraction: number) => void;
+        onStatus?: (status: VideoUploadStatus) => void;
         signal?: AbortSignal;
+        /** One key per recording: a resume after a failure reuses it. */
         idempotencyKey: string;
       },
     ) => {
-      const mime = input.file.type || "video/mp4";
+      const mime = checkMatchVideo(input.file);
       const attempt = await api.startSkillAttempt({
         idempotencyKey: input.idempotencyKey,
         id: input.challengeId,
         athleteId: input.athleteId,
       });
-      const up = await api.requestSkillUpload(
-        withIdempotencyKey({
-          id: attempt.id,
-          name: input.file.name,
-          mime,
-          sizeBytes: input.file.size,
-          durationS: input.durationS,
-        }),
+      // The same engine as a match video; the stored request is replayed for fresh links.
+      await uploadVideoPartsVia(
+        () =>
+          api.requestSkillUpload({
+            idempotencyKey: `${input.idempotencyKey}.upload`,
+            id: attempt.id,
+            name: input.file.name,
+            mime,
+            sizeBytes: input.file.size,
+            durationS: input.durationS,
+          }),
+        input,
+        mime,
+        { put },
       );
-      let sent = 0;
-      for (const p of up.parts) {
-        const start = (p.partNumber - 1) * up.partSize;
-        await put(p.url, input.file.slice(start, start + p.sizeBytes), mime, {
-          signal: input.signal,
-          onProgress: (f) => input.onProgress?.((sent + f * p.sizeBytes) / input.file.size),
-        });
-        sent += p.sizeBytes;
-      }
-      return api.skillUploaded(withIdempotencyKey({ id: attempt.id }));
+      if (input.signal?.aborted) throw new UploadAbortedError();
+      return api.skillUploaded({
+        idempotencyKey: `${input.idempotencyKey}.uploaded`,
+        id: attempt.id,
+      });
     },
   );
 };

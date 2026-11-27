@@ -1,4 +1,8 @@
-import type { AiProviderHealthLine, OperatorReviewSeedRun } from "@academorix/api";
+import type {
+  AiProviderHealthLine,
+  OperatorReviewSeedRun,
+  OperatorSmsCodeCheck,
+} from "@academorix/api";
 import { useAiProviderHealth, useOperatorHealth } from "@academorix/api/react";
 import { Chip } from "@heroui/react";
 
@@ -11,6 +15,7 @@ import { Facts, LoadError, Loading, PageHeader, RefreshAction, Section, Trail } 
  * 24 hours, the dispatcher backlog and open support requests. Counts only; refreshed each minute.
  * AI providers (AI-D10, ACA-1389): one health line per provider from the recorded outcome of the
  * last real call or model check; reading it never calls a provider.
+ * SMS sign-in code (ACA-721): the code length identity reads from SMS Verify, against six.
  */
 export function HealthScreen() {
   const { t, format } = useI18n();
@@ -86,14 +91,15 @@ export function HealthScreen() {
               ]}
             />
           ) : (
-            <p className="text-sm text-muted">{t("ops.health.unavailable")}</p>
+            <p className="type-small text-muted">{t("ops.health.unavailable")}</p>
           )}
           {h.deliveries &&
           h.deliveries.failed24h.length + h.deliveries.failedJobs24h.length === 0 ? (
-            <p className="text-sm text-muted">{t("ops.health.allClear")}</p>
+            <p className="type-small text-muted">{t("ops.health.allClear")}</p>
           ) : null}
         </Section>
         <AiProvidersSection />
+        <SmsCodeSection check={h.smsCode ?? null} />
         <ReviewSeedSection run={h.reviewSeed} />
       </div>
     </div>
@@ -173,6 +179,42 @@ function AiProvidersSection() {
   );
 }
 
+/**
+ * The SMS Verify code length (ACA-721): a word and a tone (never colour alone), then the length
+ * read, the expected six, what the apps' code fields are told and when identity last checked.
+ */
+function SmsCodeSection({ check }: { check: OperatorSmsCodeCheck | null }) {
+  const { t, format } = useI18n();
+  const state = !check || check.matches === null ? "unread" : check.matches ? "ok" : "mismatch";
+  const tone = state === "ok" ? "success" : state === "mismatch" ? "danger" : "warning";
+  const digits = (v: number | null) => (v === null ? "—" : format.number(v));
+  return (
+    <Section title={t("ops.health.smsCode.title")}>
+      {check ? (
+        <div className="space-y-3">
+          <Chip color={tone} size="sm" variant="soft">
+            <Chip.Label>{t(`ops.health.smsCode.state.${state}`)}</Chip.Label>
+          </Chip>
+          <Facts
+            items={[
+              { label: t("ops.health.smsCode.read"), value: digits(check.codeLength) },
+              { label: t("ops.health.smsCode.expected"), value: digits(check.expected) },
+              { label: t("ops.health.smsCode.announced"), value: digits(check.announced) },
+              {
+                label: t("ops.health.checkedAt"),
+                value: check.checkedAt ? format.dateTime(check.checkedAt) : "—",
+              },
+            ]}
+          />
+        </div>
+      ) : (
+        <p className="text-sm text-muted">{t("ops.health.smsCode.unavailable")}</p>
+      )}
+      <p className="mt-3 text-xs text-muted">{t("ops.health.smsCode.hint")}</p>
+    </Section>
+  );
+}
+
 /** The App Store review academy's last seed run: status in words, progress, steps, error. */
 function ReviewSeedSection({ run }: { run: OperatorReviewSeedRun | null }) {
   const { t, format } = useI18n();
@@ -198,7 +240,7 @@ function ReviewSeedSection({ run }: { run: OperatorReviewSeedRun | null }) {
             ]}
           />
           {run.error ? (
-            <p className="text-sm text-danger" role="alert">
+            <p className="type-small text-danger" role="alert">
               {t("ops.health.reviewError")}: <span dir="ltr">{run.error}</span>
             </p>
           ) : null}
@@ -224,9 +266,9 @@ function ReviewSeedSection({ run }: { run: OperatorReviewSeedRun | null }) {
           ) : null}
         </div>
       ) : (
-        <p className="text-sm text-muted">{t("ops.health.reviewNone")}</p>
+        <p className="type-small text-muted">{t("ops.health.reviewNone")}</p>
       )}
-      <p className="mt-3 text-xs text-muted">{t("ops.health.reviewHint")}</p>
+      <p className="mt-3 type-caption text-muted">{t("ops.health.reviewHint")}</p>
     </Section>
   );
 }

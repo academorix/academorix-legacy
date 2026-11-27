@@ -95,14 +95,15 @@ import {
 import { incidentOr404, incidentViews } from "./family";
 import { incidentStaffRecipients } from "./incident-staff";
 import { notifyRtp } from "./rtp-notices";
+import { unversionedPhotoPolicy } from "./consent-policy";
 import { getOrm } from "./orm";
 import {
   alertView,
   broadcastView,
   consentEntries,
-  consentSet,
   credentialsOf,
   marksFor,
+  photoInForce,
   pickupEventView,
   ratioFor,
   toDomainAuth,
@@ -176,6 +177,7 @@ type SessionRosterWire = SessionSafetyWire["roster"];
  */
 async function rosterViews(
   em: Em,
+  tenantId: string,
   sessions: readonly Session[],
 ): Promise<Map<string, SessionRosterWire>> {
   const allIds = [...new Set(sessions.flatMap((s) => s.roster.map((r) => r.athleteId)))];
@@ -185,6 +187,7 @@ async function rosterViews(
     sessions.map((s) => s.event.id),
   );
   const consents = await consentEntries(em, allIds);
+  const photoPolicy = await unversionedPhotoPolicy(tenantId);
   const auths = allIds.length
     ? await em.find(AuthorisationRow, { athleteId: { $in: allIds as never[] }, revokedAt: null })
     : [];
@@ -196,7 +199,7 @@ async function rosterViews(
   const mediaConsent = (athleteId: string) => {
     let v = photoConsent.get(athleteId);
     if (v === undefined) {
-      v = consentSet(consents, athleteId).photo.granted;
+      v = photoInForce(consents, athleteId, photoPolicy);
       photoConsent.set(athleteId, v);
     }
     return v;
@@ -262,7 +265,7 @@ async function sessionView(
   const settings = await loadSettings(em, a.tenantID);
   const { ratio, staff, creds } = await ratioFor(em, s, settings);
   const ids = s.roster.map((r) => r.athleteId);
-  const roster = (await rosterViews(em, [s])).get(s.event.id)!;
+  const roster = (await rosterViews(em, a.tenantID, [s])).get(s.event.id)!;
   const now = new Date();
   const day = today();
   // On duty (ACA-2202) = ASSIGNED to this session (whichever team they coach) and staff who may
@@ -367,7 +370,7 @@ export const sessionRosters = api(
       const sessions = (await sessionsByIds(ids)).filter((s) => sessionAccess(a, s, staffId).any);
       if (!sessions.length) return { rosters: [] };
       return withTenant(await getOrm(), a, async (em) => {
-        const rosters = await rosterViews(em, sessions);
+        const rosters = await rosterViews(em, a.tenantID, sessions);
         return {
           rosters: sessions.map((s) => ({ eventId: s.event.id, roster: rosters.get(s.event.id)! })),
         };

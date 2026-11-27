@@ -1,0 +1,55 @@
+{
+  "names": {
+    "timetable": "Takvim",
+    "programmes": "Programlar",
+    "trial": "Deneme dersi randevusu",
+    "branches": "Şube haritası",
+    "open_day": "Sonraki açık gün",
+    "results": "Maçlar ve sonuçlar",
+    "enquiry": "Soru formu",
+    "register": "Kayıt başlangıcı",
+    "open_day_banner": "Açık gün afişi"
+  },
+  "settings": {
+    "connect_header": "Akademiniz",
+    "look_header": "Görünüm"
+  },
+  "site": {
+    "label": "Akademi sitesi adresi",
+    "info": "Academorix sitenizin adresi. Web sitesi, Widget'lar, Kod bölümünde bulursunuz."
+  },
+  "key": {
+    "label": "Herkese açık anahtar",
+    "info": "pk_live_ veya pk_test_ ile başlar. Herkese açıktır ve buraya yapıştırmak güvenlidir. Web sitesi, Widget'lar, Anahtarlar bölümünde bulursunuz. Buraya asla bir sır yapıştırmayın."
+  },
+  "look": {
+    "label": "Görünüm",
+    "card": "Kart",
+    "plain": "Sade",
+    "compact": "Kompakt"
+  },
+  "theme": {
+    "label": "Tema",
+    "auto": "Ziyaretçiye uy",
+    "light": "Açık",
+    "dark": "Koyu"
+  },
+  "lang": {
+    "label": "Dil",
+    "auto": "Sayfaya uy",
+    "info": "Mağazanızın dilini izler veya bir dil seçersiniz. İngilizce, Arapça ve Rusça dışındaki diller, ana dili konuşan biri okuyana kadar Beta'dır."
+  },
+  "mode": {
+    "label": "Nasıl açılır",
+    "inline": "Sayfada",
+    "button": "Onu açan bir düğme"
+  },
+  "height": {
+    "label": "En az yükseklik (px)",
+    "info": "0 olursa widget yüksekliğini kendisi belirler."
+  },
+  "branch": {
+    "label": "Yalnızca bir şube (isteğe bağlı)",
+    "info": "Web sitesi, Widget'lar, Kod bölümündeki koddan şubenin değerini yapıştırın. Tüm şubeler için boş bırakın."
+  }
+}

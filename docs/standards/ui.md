@@ -393,8 +393,10 @@ CTO decision on the owner's "for all revamp or redesign we need to sync with the
 | Shared console parts (`packages/figentra/console-kit`, `@academorix/console-kit`) | the product-neutral parts every web console uses (console, Oversight, Ops): the list order for record pagers and the media queries today, then the table, filter, header and state parts as they move one at a time (ACA-1292); an app keeps only a thin wrapper for routing or its own API | HeroUI v3 + HeroUI Pro, tokens from `@academorix/theming`; text through props or `@academorix/i18n` keys | Refine or routing, `@academorix/domain` / `@academorix/api`, product words, a second copy of a kit part in an app |
 | Academorix parts of the console and Ops (`packages/academorix/web-ui`, `@academorix/web-ui`) | the parts both apps draw, written once: the lockup today, then the auth frame, boot splash, tone chip, password and code fields and the Ops parts that do a console part's job, one per commit (ACA-1252; list in its `AGENTS.md`) | HeroUI v3 + HeroUI Pro, `@academorix/brand` tokens; the console's behaviour kept, a prop added where Ops needs one | `@stackra/ui`, a local twin left in either app |
 | Landing (`apps/web`) | `@heroui/react` + `@heroui-pro/react` | brand `tokens.css`, `patterns.css` | a different type scale or palette from the console |
+| Academy sites (`apps/sites`, the v3 renderer, `<slug>.academorix.com`) | none: library-free, server-rendered plain markup (page weight, no extra hydration; CTO 27 Nov 2026, ACA-972 closed as superseded) | the look comes from `@academorix/theming/site`: its tokens and compound CSS (`css/site/*.css`, imported in place by `styles/v3` and inlined by `scripts/build-css.mjs`; ACA-989, ACA-991), which is how the sites meet rule 11 ("brand package and theming tokens only") | HeroUI or HeroUI Pro, Tailwind, any other UI kit or client component library, a sites-local copy of a part the theming package has |
 | Help Centre (`apps/docs`, help.academorix.com) | Fumadocs UI (layout, search, sidebar, callouts, cards) + MDX articles | every `--color-fd-*` mapped to brand `tokens.css` + theming `theme.css` in `styles/globals.css`; brand fonts from `@fontsource`; brand wordmark and illustration set | Fumadocs' own colour presets (`neutral.css` …), hex values, another icon or illustration set, analytics or cookies |
 | Mobile (`apps/mobile`) | `heroui-native` + `heroui-native-pro` | Uniwind, tokens from `global.css` / brand `native.css` | web components, hard-coded colours, custom pickers when Pro has one |
+| Screen embedded in Shopify's admin (`integrations/shopify/academorix-app`) | Shopify's own kit (Polaris web components with App Bridge), never a hand-made set (written exception, section 5j) | Shopify's own tokens; our words come from the catalogue | HeroUI or our tokens redrawing Shopify's parts, a hand-made button or card |
 | Email + PDF | `@academorix/emails`, `packages/figentra/pdf` | `@academorix/theming/email` hex palette, brand fonts; email in a light and a dark scheme (`docs/EMAILS.md` "Light and dark"), one surface on phones (5g.12 "Email") | live web fonts in email, a colour without a scheme hook, text on a locked (gradient) ground, a text colour on a brand ground that is not picked by contrast, a card inside a band, a dark block in the light scheme |
 
 ### Help centre visuals
@@ -1714,7 +1716,7 @@ is shown. A design board of a screen has no frame: the board is the screen.
 
 | What is shown | Frame | Rules |
 | --- | --- | --- |
-| A console, Ops, Oversight or academy-site page (desktop web) | **Browser frame** | rounded 12 px; a 36 px toolbar with three neutral grey dots and an address pill (lock + the real host: `app.academorix.com`, `<slug>.academorix.com`, `<slug>.sites.academorix.com`); chrome follows the screenshot's theme (dark page, dark chrome); elevation step 3; the page inside is a real screen at 1440 wide, scaled, never cropped mid-element |
+| A console, Ops, Oversight or academy-site page (desktop web) | **Browser frame** | rounded 12 px; a 36 px toolbar with three neutral grey dots and an address pill (lock + the real host: `console.academorix.com`, `<slug>.academorix.com`, `<slug>.sites.academorix.com`); chrome follows the screenshot's theme (dark page, dark chrome); elevation step 3; the page inside is a real screen at 1440 wide, scaled, never cropped mid-element |
 | The desktop app (Mac, Windows) | **Desktop window frame** | macOS window chrome with the real title; Windows only when the text is about Windows |
 | The Academorix app on a phone | **Phone frame: iPhone** (default) | one frame everywhere: current iPhone proportions, Dynamic Island, neutral titanium edge, status bar 9:41 with full signal, Wi-Fi and battery; the screen inside is a real 390 x 844 screen, scaled |
 | Something only Android has (a Play Store page, an Android widget or notification), or "iPhone and Android" side by side | **Phone frame: Android** | a generic modern Android phone (punch-hole camera, thin even bezel), never a maker's logo or a named model (no Samsung, Pixel or other marks); same status bar values |
@@ -2521,6 +2523,13 @@ a later decision differ, the later one is written there.
   focused field or the primary. **SHOULD** Fields carry the right `autocomplete` and keyboard type (name, email,
   tel, one-time-code).
 - **Size.** **SHOULD** At most about 8 fields a step; a longer form is steps (5g.5 "Which overlay").
+- **Academy websites** (`apps/sites`, server-rendered, library-free: the look from `@academorix/theming/site`). **MUST** A select is the phone's own
+  picker, a native `<select className="input">`, in the one field look: no platform chrome, the chevron drawn at the
+  inline end in the muted colour (mirrored in Arabic), 44 px and 16 px words on a touch screen, the system arrow under
+  forced colours (`styles/v3/fields`, linked by each form through `FieldsSheet`; ACA-1019).
+  **MUST** A consent line is the checkbox's own label (`label.st-check.st-consent` around the box and the sentence),
+  unticked until the visitor ticks it, the wording unchanged; a 44 px target, the box on the first line of a
+  sentence that wraps, a policy link inside it underlined in the link colour (ACA-1022).
 
 ### 5g.7 Data display
 
@@ -2694,6 +2703,16 @@ other names are aliases of them (`apps/web/styles/land/motion.css`): the brand's
 `components/land/kit/motion-tokens.ts`; `scripts/motion-tokens.test.mjs` fails when the CSS and the JS disagree or a token
 is defined twice. Piece A of ACA-2385 moves the source into the Stackra token pipeline (`@stackra/tokens`), which then
 generates both.
+
+**Academy websites** (`apps/sites`, SITE-T32, ACA-1044). The site's sheets (`styles/v3`, built into `public/v3`) load no
+brand sheet, so they read the motion tokens by name with the token's own value as fallback (`--st-quick:
+var(--motion-quick, 140ms)`, `--st-ease: var(--ease-press, …)`, `45-states.css`) and no transition types a duration (the code field keeps the owner's own numbers). Every
+control there has rest, hover (hover devices only), pressed, focus visible, current page and disabled (busy where it
+waits), on colour, background, edge and shadow; only the main button travels down its ledge, no control scales (a
+pressable card keeps `--press-scale`). Reduced motion settles everything; more contrast (lines and muted words at full
+ink, a 4 px focus ring) and forced colours (a system edge on every button, the chosen segment's highlight edge) are one
+small sheet, `styles/v3/prefs`, linked by every layout with `media` set to those settings, so the site's sheet keeps its
+budget.
 
 **In view** (landing; ACA-2384, ACA-2385).
 
@@ -2967,6 +2986,30 @@ Owner, 15 and 16 Nov 2026; the revamp built from it was approved by the owner as
 - **MUST** Product lockups (Pay, Studio, Shop, Showcase by Academorix) come from the brand artwork only; until those
   files exist `ProductLockup` draws the wordmark alone with the lockup's name as its accessible name.
 
+## 5j. Written exceptions to the one-UI rule (AGENTS.md rule 11)
+
+Rule 11 says every screen, email and PDF uses the brand package, HeroUI / HeroUI Pro on web and HeroUI
+Native on mobile. These are the only written exceptions; anything else is added here first.
+
+- **The screen embedded in Shopify's admin (design lead, 18 Nov 2026).** An app that opens inside another
+  product's admin must look like that admin. The embedded screen of the Shopify app
+  (`integrations/shopify/academorix-app`) therefore follows **Shopify's own kit**: Polaris web components with
+  App Bridge, Shopify's tokens and spacing, Shopify's patterns for the page header, the banner, the empty
+  state and the save bar. It means Shopify's components, not a hand-made set and not HeroUI restyled to
+  look like them. What stays ours: the words (every string comes from the catalogue and is translated), the
+  accessible labels, the privacy rules, and the one main action per view (decision 6). The exception covers
+  that embedded screen only: the connect hand-off page on our own site, the Website editor's widget pages
+  and everything else keep the stack above.
+- **Public academy sites: library-free** (CTO 27 Nov 2026; ACA-972 closed as superseded). The sites
+  (`apps/sites`, the v3 renderer) use no HeroUI and no Tailwind: page weight and no extra hydration. They
+  still meet rule 11, because their look comes only from the brand package's theming:
+  `@academorix/theming/site`, its tokens and compound CSS (ACA-989, ACA-991). A part the sites need is
+  added there, never drawn sites-local.
+- **Public academy sites: navigation as plain links** (decision 3, lead 17 Nov 2026): the header, the language
+  menu and the filter chips stay plain links in plain markup (they must work without script and be read by
+  search engines), styled by the C look; controls that change state are plain elements drawn by the
+  `@academorix/theming/site` compounds, never a component library.
+
 ## 6. Copy
 
 Plain, short, sentence case. Say what happens and what to do next. Sport words from `sport(key)` /
@@ -3018,6 +3061,9 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 
 | Date | Change |
 | --- | --- |
+| 27 Nov 2026 | Academy websites: a consent line is the checkbox's own label, unticked, a 44 px target, the policy link underlined (5g.6, SITE-T27, ACA-1022) |
+| 27 Nov 2026 | Academy websites: a select is the phone's own picker in the one field look (5g.6, SITE-T26, ACA-1019) |
+| 27 Nov 2026 | Academy websites on the kept renderer: motion tokens by name, no control scales, more contrast and forced colours in a media-linked sheet (5g.11, SITE-T32, ACA-1044) |
 | 26 Nov 2026 | Component language (C, the ledge): C1 to C10 in one table under 5g.4, each rule in one line with the section that holds it and its date (ACA-1783) |
 | 26 Nov 2026 | The landing's top stack (banner, header, sub-nav: one controller, fixed order, transform-only hide with hysteresis) and its adaptive glass by section tone (5e "The landing's top stack", ACA-2449) |
 | 26 Nov 2026 | Landing navigation: another page opens at its top before paint, section links scroll smoothly below the stuck stack, a 160 ms cross-fade of the main content only, focus to the new `h1` (5g.3) |

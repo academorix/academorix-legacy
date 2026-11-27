@@ -6,6 +6,7 @@ import { aiAllowedAthletes } from "../../ai-consent";
 import type { BuiltContext } from "../../context";
 import type { ReadTool } from "../types";
 import { coded } from "../../../../lib/errors";
+import { videoRegionAllows, type VideoAskDeps } from "./video-ask";
 
 /*
  * Video match summaries (phase 5a, ADR 0041 "Language"; flag `ai.video.summaries`, off). One read:
@@ -15,6 +16,11 @@ import { coded } from "../../../../lib/errors";
  * no athlete without video analysis consent). On top of that the child's AI consent (C9): an
  * athlete without it is counted, never named or measured in the prompt. Numbers in a summary come
  * from here, never from model text. No frame, clip or image ever reaches the model.
+ *
+ * Region (CTO decision 26 Nov 2026 on ACA-1422): the summaries wait behind the same rule as "Ask
+ * about this match" (`videoRegionAllows`): a US academy needs the flag alone; an academy in any
+ * other region also needs its own setting `ai.video.ask.outsideUs` (off by default, turned on by an
+ * owner or admin after reading the words); an unknown region is refused.
  */
 
 type Caller = AuthData & { tenantID: string; userID: string };
@@ -22,9 +28,14 @@ type Caller = AuthData & { tenantID: string; userID: string };
 export const VIDEO_SUMMARIES_FLAG = "ai.video.summaries";
 export const VIDEO_SUMMARIES_OFF = "Video summaries are not available for this academy";
 
-/** `ai.video.summaries` for the caller (a tenant capability, off everywhere). */
-export async function videoSummariesOn(a: AuthData): Promise<boolean> {
-  return (await config.capabilityFlag({ key: "ai.video.summaries" }, { authData: a })).on;
+/**
+ * `ai.video.summaries` for the caller (a tenant capability, off everywhere) and the region rule
+ * (an academy outside the US also needs `ai.video.ask.outsideUs`, ACA-1422).
+ */
+export async function videoSummariesOn(a: AuthData, deps: VideoAskDeps = {}): Promise<boolean> {
+  if (!(await config.capabilityFlag({ key: "ai.video.summaries" }, { authData: a })).on)
+    return false;
+  return videoRegionAllows(a, deps);
 }
 
 /** The allow-listed facts for one fixture's approved video numbers. */

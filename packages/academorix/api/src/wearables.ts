@@ -218,7 +218,15 @@ export interface WearablesClient {
   footbarStatus(athleteId: Id<"athlete">): Promise<WearableConnectionView>;
   /** Records the consent, returns the Footbar authorize URL (PKCE + state). */
   connectFootbar(
-    input: Idempotent & { athleteId: Id<"athlete">; consent: true },
+    input: Idempotent & {
+      athleteId: Id<"athlete">;
+      consent: true;
+      /**
+       * The consent wording the app showed (`FOOTBAR_CONSENT_TEXT_VERSION`). A yes against other
+       * words is refused with `wearables_consent_wording_changed`.
+       */
+      shownTextVersion?: string | null;
+    },
   ): Promise<ConnectStart>;
   /** After the browser returns (or directly in sandbox): the connection's state. */
   confirmFootbarConnect(

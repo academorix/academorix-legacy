@@ -1,0 +1,44 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "academorix/results",
+  "version": "1.0.0",
+  "title": "Fixtures and results",
+  "category": "widgets",
+  "icon": "chart-bar",
+  "description": "Shows your academy's Fixtures and results on this page, in its own sealed frame.",
+  "keywords": ["academorix", "academy", "results"],
+  "textdomain": "academorix-widgets",
+  "attributes": {
+    "look": {
+      "type": "string",
+      "default": "card",
+      "enum": ["card", "plain", "compact"]
+    },
+    "theme": {
+      "type": "string",
+      "default": "auto",
+      "enum": ["auto", "light", "dark"]
+    },
+    "lang": {
+      "type": "string",
+      "default": "auto"
+    },
+    "mode": {
+      "type": "string",
+      "default": "inline",
+      "enum": ["inline", "button"]
+    },
+    "branch": {
+      "type": "string",
+      "default": ""
+    }
+  },
+  "supports": {
+    "html": false,
+    "multiple": true,
+    "reusable": true
+  },
+  "editorScript": "academorix-widgets-editor",
+  "editorStyle": "academorix-widgets-editor"
+}

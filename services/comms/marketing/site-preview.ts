@@ -2,7 +2,10 @@ import { createHash, randomBytes } from "node:crypto";
 
 import {
   SITE_LIVE_KINDS,
+  isSiteV2,
   safePublicSiteView,
+  sitePromotedApp,
+  siteSafetyProblems,
   upgradeSite,
   type PublicSiteDocument,
   type SiteChoice,
@@ -12,8 +15,8 @@ import {
   type SiteLocale,
   type SiteSectionV2,
 } from "@academorix/domain";
-import { withTenant } from "@academorix/db";
-import { api, type Header, type Query } from "encore.dev/api";
+import { fromPublicId, withTenant } from "@academorix/db";
+import { APIError, api, type Header, type Query } from "encore.dev/api";
 import { StructKeyspace, expireInSeconds } from "encore.dev/storage/cache";
 import { commerce, config, files, iam, scheduling, tenancy } from "~encore/clients";
 
@@ -22,14 +25,17 @@ import { can, requirePermission } from "../../lib/authz";
 import { cluster } from "../../lib/cache-cluster";
 import type { TenantThemeInputWire } from "../../lib/contracts/tenancy";
 import { ALL_SITE_APEXES, envConfig, type EnvConfig } from "../../lib/env-config";
-import { coded, guard } from "../../lib/errors";
+import { coded, guard, withCode } from "../../lib/errors";
 import { hit, hitIp } from "../../lib/rate-limit";
 import { isSiteUrl } from "../../lib/site-hosts";
 import { sendLimits } from "./cache";
 import { getOrm } from "./orm";
 import { inTenant, me, type Caller } from "./shared";
 import { publicFavicon } from "./site";
-import { liveData } from "./site-v2";
+import { brandedAppOf } from "./site-app";
+import { gonePostsOf } from "./site-post-checks";
+import { liveData, publicKey } from "./site-v2";
+import { siteExtrasFor } from "./site-words";
 import { tid } from "./tenant-sql";
 
 /*
@@ -37,6 +43,9 @@ import { tid } from "./tenant-sql";
  *
  *   POST   /marketing/site/v2/preview        mint (or renew) the caller's preview token
  *   POST   /marketing/site/v2/preview/view   trade the token for a 60 s view handle (the framed URL's)
+ *   POST   /marketing/site/v2/preview/document  the same, for a document that is NOT saved (Start's
+ *                                            template preview): checked like a draft save, held
+ *                                            with the handle for 5 minutes, never stored
  *   DELETE /marketing/site/v2/preview        end the grant (the console calls it on sign-out)
  *   GET    /sites/preview?host=              PUBLIC, for the sites Worker: the DRAFT as the public would
  *                                            see it, authorised only by `X-Preview-Token` = a VIEW HANDLE
@@ -53,6 +62,13 @@ import { tid } from "./tenant-sql";
  * only, and `GET /sites/preview` refuses anything but a live handle (a raw token is `not_found`).
  * No plaintext token or handle is stored anywhere, and nothing here logs one or a path. Mint, view
  * and read are all `sensitive: true`: Encore traces hold no payload or header of them.
+ *
+ * The grant is also STORED (`site_preview_grants`, migration 44, ACA-2463), and the stored row is
+ * the source of truth: the view trade and the public read both refuse a grant without its row, and
+ * DELETE ends the grant by deleting the member's rows (found by tenant + user, never through the
+ * cache index) before it clears the cache entries. DELETE answers ok only when every cache entry
+ * is cleared too; a cache error is an error to the caller (the stored grant has ended by then, so
+ * the link refuses either way). The cache can lose a grant, never keep one alive.
  */
 
 /** How long a token lives; a renewal starts the 10 minutes again. */
@@ -79,15 +95,16 @@ export const previewGrants = new StructKeyspace<{ hash: string }, PreviewGrant>(
 /**
  * The hash of the member's current token, so a renewal (which presents the token) can be matched
  * and DELETE can end the grant without the client sending anything back. Lives exactly as long
- * as the grant; holds no usable token (review L1).
+ * as the grant; holds no usable token (review L1). Only an index: DELETE never depends on it
+ * (the stored grant is found by the member). Exported for the tests (an evicted key is deleted).
  */
-const previewOfMember = new StructKeyspace<{ tenant: string; user: string }, { hash: string }>(
-  cluster,
-  {
-    keyPattern: "marketing/site-preview-member/:tenant/:user",
-    defaultExpiry: expireInSeconds(PREVIEW_TTL_SECONDS),
-  },
-);
+export const previewOfMember = new StructKeyspace<
+  { tenant: string; user: string },
+  { hash: string }
+>(cluster, {
+  keyPattern: "marketing/site-preview-member/:tenant/:user",
+  defaultExpiry: expireInSeconds(PREVIEW_TTL_SECONDS),
+});
 
 /** How long a view handle lives; one render makes several calls inside it. */
 export const VIEW_HANDLE_TTL_SECONDS = 60;
@@ -97,7 +114,18 @@ export interface PreviewView {
   grant: string;
   /** Epoch ms; checked as well as the cache expiry. */
   expiresAt: number;
+  /** A document shown instead of the saved draft (not saved; lives only with this handle). */
+  document?: SiteDocumentV2;
 }
+
+/** How long a document handle lives (Start's preview pane re-mints while it is open). */
+export const DOCUMENT_HANDLE_TTL_SECONDS = 300;
+
+/** Document handle hash → view (a longer life than a draft handle; the same shape). */
+export const previewDocuments = new StructKeyspace<{ hash: string }, PreviewView>(cluster, {
+  keyPattern: "marketing/site-preview-document/:hash",
+  defaultExpiry: expireInSeconds(DOCUMENT_HANDLE_TTL_SECONDS),
+});
 
 /** Handle hash → view. Exported for the tests (an expired or foreign handle is seeded directly). */
 export const previewViews = new StructKeyspace<{ hash: string }, PreviewView>(cluster, {
@@ -228,26 +256,171 @@ export const mintSitePreview = api(
         held.expiresAt > Date.now()
           ? { token: presented, salt: held.salt }
           : null;
-      if (current && !kept) await endGrant(current.hash);
 
-      const token = kept?.token ?? randomBytes(32).toString("base64url");
+      // The store first: renew the kept grant's row (only while it still stands), else add a new
+      // one; either way every other grant of this member ends here, whatever the cache holds.
+      const fresh = randomBytes(32).toString("base64url");
+      const { renewed, ended } = await storeMint(
+        a,
+        kept ? tokenHash(kept.token) : null,
+        tokenHash(fresh),
+        expiresAt,
+      );
+      const token = renewed && kept ? kept.token : fresh;
+      const hash = tokenHash(token);
+      // Their cache copies go too; the stored rows are gone already, so a miss here refuses anyway.
+      const stale = new Set(ended);
+      if (current && current.hash !== hash) stale.add(current.hash);
+      for (const h of stale) await previewGrants.delete({ hash: h }).catch(() => undefined);
+
       const grant: PreviewGrant = {
         tenant: a.tenantID,
         user: a.userID,
         consoleOrigin,
         since,
-        salt: kept?.salt ?? randomBytes(24).toString("base64url"),
+        salt: renewed && kept ? kept.salt : randomBytes(24).toString("base64url"),
         expiresAt,
       };
-      await previewGrants.set({ hash: tokenHash(token) }, grant);
-      await previewOfMember.set(member, { hash: tokenHash(token) });
+      await previewGrants.set({ hash }, grant);
+      await previewOfMember.set(member, { hash });
       return { token, expiresAt: new Date(expiresAt).toISOString() };
     }),
 );
 
-/** Ends a grant by its hash; its view handles stop resolving with it. */
-async function endGrant(hash: string): Promise<void> {
-  await previewGrants.delete({ hash }).catch(() => undefined);
+// --- the stored grant (ACA-2463): the source of truth ---------------------------------------------
+
+/** A member's id as the store keeps it, or null when it is not a user id (nothing can match). */
+function userUuid(id: string): string | null {
+  try {
+    return fromPublicId("user", id);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Mint in the store, in the caller's tenant (AuthData, never request input): renew `keptHash`'s
+ * row while it still stands, else add `freshHash`'s; then delete every other row of the member.
+ * Answers whether the kept grant was renewed and the hashes of the grants that ended.
+ */
+async function storeMint(
+  a: Caller,
+  keptHash: string | null,
+  freshHash: string,
+  expiresAt: number,
+): Promise<{ renewed: boolean; ended: string[] }> {
+  const until = new Date(expiresAt).toISOString();
+  return inTenant(a, async (em) => {
+    const user = fromPublicId("user", a.userID);
+    const renewed =
+      keptHash !== null &&
+      (
+        await em.execute<{ token_hash: string }[]>(
+          `UPDATE site_preview_grants SET expires_at = ?::timestamptz
+            WHERE tenant_id = ?::uuid AND user_id = ?::uuid AND token_hash = ? AND expires_at > now()
+            RETURNING token_hash`,
+          [until, tid(em), user, keptHash],
+        )
+      ).length > 0;
+    const hash = renewed && keptHash ? keptHash : freshHash;
+    const ended = await em.execute<{ token_hash: string }[]>(
+      `DELETE FROM site_preview_grants
+        WHERE tenant_id = ?::uuid AND user_id = ?::uuid AND token_hash <> ?
+        RETURNING token_hash`,
+      [tid(em), user, hash],
+    );
+    if (!renewed)
+      await em.execute(
+        `INSERT INTO site_preview_grants (token_hash, tenant_id, user_id, expires_at, created_at)
+         VALUES (?, ?::uuid, ?::uuid, ?::timestamptz, now())`,
+        [hash, tid(em), user, until],
+      );
+    return { renewed, ended: ended.map((r) => r.token_hash) };
+  });
+}
+
+/**
+ * Whether the stored grant behind `hash` still stands for the grant's own tenant and member and
+ * has not ended. A grant found only in the cache (evicted from the store, ended, or never stored)
+ * is no grant. Errors are not swallowed: a failed read is never a yes.
+ */
+async function storedGrantStands(hash: string, g: PreviewGrant): Promise<boolean> {
+  const user = userUuid(g.user);
+  if (!user) return false;
+  return withTenant(await getOrm(), { tenantID: g.tenant }, async (em) => {
+    const [row] = await em.execute<{ ok: number }[]>(
+      `SELECT 1 AS ok FROM site_preview_grants
+        WHERE tenant_id = ?::uuid AND token_hash = ? AND user_id = ?::uuid AND expires_at > now()`,
+      [tid(em), hash, user],
+    );
+    return !!row;
+  });
+}
+
+/** The cache steps of ending a preview; the tests hand in failing ones. */
+export interface PreviewCacheOps {
+  /** The member index (only a hint: a failed read is "nothing more to clear"). */
+  readMember(member: { tenant: string; user: string }): Promise<{ hash: string } | undefined>;
+  deleteGrant(hash: string): Promise<unknown>;
+  deleteMember(member: { tenant: string; user: string }): Promise<unknown>;
+}
+
+const previewCache: PreviewCacheOps = {
+  readMember: (m) => previewOfMember.get(m),
+  deleteGrant: (hash) => previewGrants.delete({ hash }),
+  deleteMember: (m) => previewOfMember.delete(m),
+};
+
+/** One retry, then false: a cache step that fails twice is reported, never taken for done. */
+async function twice(step: () => Promise<unknown>): Promise<boolean> {
+  for (let i = 0; i < 2; i++) {
+    try {
+      await step();
+      return true;
+    } catch {
+      // try once more
+    }
+  }
+  return false;
+}
+
+const notEnded = () =>
+  withCode(
+    APIError.unavailable("The website preview couldn't be ended. Try again."),
+    "marketing_preview_could_not_be_ended",
+  );
+
+/**
+ * End the caller's preview, fail-closed (ACA-2463). The caller is the session's member (tenant and
+ * user from AuthData, rule 10). First the store: every grant row of the member is deleted, found
+ * by tenant + user, never through the cache index, so from here on no check of the token or its
+ * handles can pass. Then the cache: the grants the store named, the one the index names (if it is
+ * readable), and the index itself, each step tried twice. Resolves only when all of that is done;
+ * a store error or a cache step that still fails throws, so the caller is never told "ok" falsely.
+ */
+export async function endMemberPreview(
+  a: Caller,
+  ops: PreviewCacheOps = previewCache,
+): Promise<void> {
+  const member = { tenant: a.tenantID, user: a.userID };
+  const user = userUuid(a.userID);
+  const ended = user
+    ? await inTenant(a, (em) =>
+        em.execute<{ token_hash: string }[]>(
+          `DELETE FROM site_preview_grants WHERE tenant_id = ?::uuid AND user_id = ?::uuid
+           RETURNING token_hash`,
+          [tid(em), user],
+        ),
+      )
+    : [];
+  const hashes = new Set(ended.map((r) => r.token_hash));
+  const indexed = await ops.readMember(member).catch(() => undefined);
+  if (indexed?.hash) hashes.add(indexed.hash);
+  const done = await Promise.all([
+    ...[...hashes].map((hash) => twice(() => ops.deleteGrant(hash))),
+    twice(() => ops.deleteMember(member)),
+  ]);
+  if (done.includes(false)) throw notEnded();
 }
 
 const VIEW = { bucket: "site-preview-view", max: 600, windowMs: 600_000 };
@@ -283,6 +456,7 @@ export const mintPreviewView = api(
       const g = await previewGrants.get({ hash }).catch(() => undefined);
       if (!g || g.expiresAt <= Date.now() || g.tenant !== a.tenantID || g.user !== a.userID)
         throw notFound();
+      if (!(await storedGrantStands(hash, g))) throw notFound();
       if (!can(a, "site.content.edit", null)) throw notFound();
       if (!(await config.capabilityFlag({ key: "sites.builder" })).on) throw notFound();
       const handle = randomBytes(24).toString("base64url");
@@ -292,20 +466,64 @@ export const mintPreviewView = api(
     }),
 );
 
+const DOCUMENT = { bucket: "site-preview-document", max: 120, windowMs: 600_000 };
+
+/**
+ * `POST /marketing/site/v2/preview/document` — a view handle for a document that is not saved
+ * (EditorStart's live preview of a template). The token is checked as `mintPreviewView` checks
+ * it; the document is checked as a draft save checks it (schema 2 and the safety rules; chosen
+ * records are filtered as the member when drawn, as for the draft). It is kept with the handle in
+ * marketing's cache for 5 minutes and never written to the database. Every miss is `not_found`.
+ */
+export const mintPreviewDocument = api(
+  {
+    expose: true,
+    auth: true,
+    sensitive: true,
+    method: "POST",
+    path: "/marketing/site/v2/preview/document",
+  },
+  async (req: {
+    token?: Header<"X-Preview-Token">;
+    document: SiteDocumentV2;
+  }): Promise<SitePreviewViewWire> =>
+    guard(async () => {
+      const a = me();
+      await hit(sendLimits, DOCUMENT, `${a.tenantID}:${a.userID}`);
+      const token = req.token ?? "";
+      if (!TOKEN.test(token)) throw notFound();
+      const hash = tokenHash(token);
+      const g = await previewGrants.get({ hash }).catch(() => undefined);
+      if (!g || g.expiresAt <= Date.now() || g.tenant !== a.tenantID || g.user !== a.userID)
+        throw notFound();
+      if (!can(a, "site.content.edit", null)) throw notFound();
+      if (!(await config.capabilityFlag({ key: "sites.builder" })).on) throw notFound();
+      if (!isSiteV2(req.document))
+        throw coded.invalidArgument("marketing_site_schema_unsupported", "schema: must be 2");
+      const problems = siteSafetyProblems(req.document);
+      if (problems.length)
+        throw coded.invalidArgument("marketing_site_invalid_input", problems[0]!);
+      if (JSON.stringify(req.document).length > 512_000)
+        throw coded.invalidArgument("marketing_site_invalid_input", "The document is too large");
+      const handle = randomBytes(24).toString("base64url");
+      const expiresAt = Date.now() + DOCUMENT_HANDLE_TTL_SECONDS * 1000;
+      await previewDocuments.set(
+        { hash: tokenHash(handle) },
+        { grant: hash, expiresAt, document: req.document },
+      );
+      return { handle, expiresAt: new Date(expiresAt).toISOString() };
+    }),
+);
+
 /**
  * `DELETE /marketing/site/v2/preview` — end the caller's preview grant now (sign-out, closing the
  * editor); the view handles minted from it stop resolving. Needs no permission or flag: ending your own access must always work.
+ * Fail-closed (ACA-2463, `endMemberPreview`): ok only once the stored grant and every cache entry
+ * are gone; otherwise `unavailable` (`marketing_preview_could_not_be_ended`) or the store's error.
  */
 export const endSitePreview = api(
   { expose: true, auth: true, method: "DELETE", path: "/marketing/site/v2/preview" },
-  async (): Promise<void> =>
-    guard(async () => {
-      const a = me();
-      const member = { tenant: a.tenantID, user: a.userID };
-      const current = await previewOfMember.get(member).catch(() => undefined);
-      if (current) await endGrant(current.hash);
-      await previewOfMember.delete(member).catch(() => undefined);
-    }),
+  async (): Promise<void> => guard(() => endMemberPreview(me())),
 );
 
 // --- the public read (the sites Worker) ----------------------------------------------------------
@@ -404,6 +622,8 @@ export async function withStagedBrand<A extends SitePreviewWire["academy"]>(
   };
 }
 
+type FeesChoices = { offers?: SiteChoice[]; camps?: SiteChoice[] };
+
 /** The live sections of a document (hidden ones too: their choices are filtered the same way). */
 const liveSectionsOf = (doc: SiteDocumentV2) =>
   doc.pages.flatMap((p) =>
@@ -425,14 +645,27 @@ export async function choosableDraft(doc: SiteDocumentV2, as: AuthData): Promise
   ];
   const structural = refs(["programmes", "schedule", "branches"]);
   const trials = refs(["trials"]);
-  const plans = refs(["fees"]);
+  // Plans, offers and camps are all fees: one rule, commerce's (site-data.ts).
+  const plans = [
+    ...new Set([
+      ...refs(["fees"]),
+      ...sections
+        .flatMap((s) => [
+          ...((s as unknown as FeesChoices).offers ?? []),
+          ...((s as unknown as FeesChoices).camps ?? []),
+        ])
+        .map((c) => c.ref),
+    ]),
+  ];
+  const staff = refs(["coaches"]);
   const opts = { authData: as };
-  const [t, sch, com] = await Promise.all([
+  const [t, sch, com, stf] = await Promise.all([
     structural.length ? tenancy.siteChoicesAllowed({ refs: structural }, opts) : { allowed: [] },
     trials.length ? scheduling.siteChoicesAllowed({ refs: trials }, opts) : { allowed: [] },
     commerce.siteChoicesAllowed({ refs: plans }, opts),
+    staff.length ? tenancy.siteStaffChoicesAllowed({ refs: staff }, opts) : { allowed: [] },
   ]);
-  const ok = new Set([...t.allowed, ...sch.allowed, ...com.allowed]);
+  const ok = new Set([...t.allowed, ...sch.allowed, ...com.allowed, ...stf.allowed]);
   return {
     ...doc,
     pages: doc.pages.map((p) => ({
@@ -440,10 +673,17 @@ export async function choosableDraft(doc: SiteDocumentV2, as: AuthData): Promise
       sections: p.sections.map((s) => {
         if (!(SITE_LIVE_KINDS as readonly string[]).includes(s.kind)) return s;
         const live = s as SiteSectionV2 & { items: SiteChoice[]; showFee?: boolean };
+        const fees = live as unknown as FeesChoices;
         return {
           ...live,
           items: live.items.filter((c) => ok.has(c.ref)),
           ...(live.kind === "programmes" ? { showFee: !!live.showFee && com.fees } : {}),
+          ...(live.kind === "fees" && fees.offers
+            ? { offers: fees.offers.filter((c) => ok.has(c.ref)) }
+            : {}),
+          ...(live.kind === "fees" && fees.camps
+            ? { camps: fees.camps.filter((c) => ok.has(c.ref)) }
+            : {}),
         } as SiteSectionV2;
       }),
     })),
@@ -472,6 +712,22 @@ async function draftFor(g: PreviewGrant): Promise<DraftRow | null> {
 }
 
 /**
+ * For a document handle: the site's data salt while the token's publish stamp still matches (a
+ * site never saved has no row: the grant's salt keys the live items). Null = the token ended.
+ */
+async function saltFor(g: PreviewGrant): Promise<DraftRow | null> {
+  return withTenant(await getOrm(), { tenantID: g.tenant }, async (em) => {
+    const [row] = await em.execute<{ since: string; data_salt: string | null }[]>(
+      `SELECT COALESCE(published_at::text, '') AS since, data_salt
+         FROM site_documents WHERE tenant_id = ?::uuid`,
+      [tid(em)],
+    );
+    if (!row) return g.since === "" ? { draft: null, data_salt: null } : null;
+    return row.since === g.since ? { draft: null, data_salt: row.data_salt } : null;
+  });
+}
+
+/**
  * `GET /sites/preview?host=` — PUBLIC on purpose, for the sites Worker only in practice: the view
  * handle in `X-Preview-Token` (a header, never the query) is the whole authorisation; a raw token
  * there is `not_found`, so the long-lived token can't be used through a URL. Every miss answers
@@ -490,10 +746,14 @@ export const sitePreview = api(
       const handle = req.token ?? "";
       const host = (req.host ?? "").slice(0, 253);
       if (!HANDLE.test(handle) || !host) throw notFound();
-      const view = await previewViews.get({ hash: tokenHash(handle) }).catch(() => undefined);
+      const view =
+        (await previewViews.get({ hash: tokenHash(handle) }).catch(() => undefined)) ??
+        (await previewDocuments.get({ hash: tokenHash(handle) }).catch(() => undefined));
       if (!view || view.expiresAt <= Date.now()) throw notFound();
       const g = await previewGrants.get({ hash: view.grant }).catch(() => undefined);
       if (!g || g.expiresAt <= Date.now()) throw notFound();
+      // The stored grant decides (ACA-2463): an ended preview refuses even while a copy is cached.
+      if (!(await storedGrantStands(view.grant, g))) throw notFound();
       // The host's academy must be the token's: tenant from the host lookup, never the request.
       const { academy } = await tenancy.academyProfile({ siteHost: host });
       if (!academy || academy.id !== g.tenant) throw notFound();
@@ -502,11 +762,20 @@ export const sitePreview = api(
       if (!can(as, "site.content.edit", null)) throw notFound();
       if (!(await config.capabilityFlag({ key: "sites.builder" }, { authData: as })).on)
         throw notFound();
-      const row = await draftFor(g);
-      if (!row?.draft) throw notFound();
+      const row = view.document ? await saltFor(g) : await draftFor(g);
+      if (!row || (!view.document && !row.draft)) throw notFound();
 
-      const draft = upgradeSite(row.draft);
-      const safe = safePublicSiteView(draft);
+      const draft = upgradeSite(view.document ?? row.draft!);
+      // The app the draft would promote (canvas EditorApp's live preview). Pictures and files stay
+      // out: their public paths serve only what is live.
+      const app = sitePromotedApp(await brandedAppOf(g.tenant), draft, academy.slug);
+      // The bar shows whatever its dates say; the editor's panel tells the state (EditorAnnouncementBar).
+      const socialGone = await gonePostsOf(g.tenant, draft);
+      const safe = safePublicSiteView(draft, undefined, {
+        app,
+        announcementAlways: true,
+        socialGone,
+      });
       if (!safe) throw notFound();
       const chosen = await choosableDraft(draft, as);
       const [{ academy: profile }, { primary }] = await Promise.all([
@@ -519,6 +788,23 @@ export const sitePreview = api(
         row.data_salt ?? g.salt,
         profile?.timezone ?? "UTC",
       );
+      // The bar's offer link, when that offer is among the draft's live offers (as on the live site).
+      const salt = row.data_salt ?? g.salt;
+      const offerRef = chosen.announcement?.offerRef;
+      const offerKeys = new Map<string, string>(
+        offerRef &&
+          data.sections.some((s) => s.offers?.some((i) => i.key === publicKey(salt, offerRef)))
+          ? [[offerRef, publicKey(salt, offerRef)]]
+          : [],
+      );
+      const siteView = offerKeys.size
+        ? (safePublicSiteView(draft, undefined, {
+            app,
+            announcementAlways: true,
+            offers: offerKeys,
+            socialGone,
+          })?.view ?? safe.view)
+        : safe.view;
       // Only what the preview draws: a hidden section's data stays behind.
       const shown = new Set(safe.view.pages.flatMap((p) => p.sections.map((s) => s.id)));
       const theme = academy.theme && {
@@ -543,14 +829,24 @@ export const sitePreview = api(
         g.tenant,
         staged,
       );
+      // The draft's words, trial and VAT terms and policies: what the member has written and not yet
+      // published shows (the overrides' draft text, the draft policy over the live one). A failure
+      // leaves them out and the preview falls back to the platform's defaults.
+      const extras = await siteExtrasFor(g.tenant, null, { draft: true }).catch(() => null);
       return {
         academy: shownAcademy,
-        site: safe.view,
+        site: siteView,
         renderer: "v2" as const,
         primaryHost: primary ?? normalHost(host),
         publishedAt: null,
         moved: false,
-        live: { ...data, sections: data.sections.filter((s) => shown.has(s.sectionId)) },
+        live: {
+          ...data,
+          sections: data.sections.filter((s) => shown.has(s.sectionId)),
+          ...(extras
+            ? { words: extras.words, terms: extras.terms, policies: extras.policies }
+            : {}),
+        },
         consoleOrigin: g.consoleOrigin,
       };
     }),

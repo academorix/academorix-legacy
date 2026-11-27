@@ -13,6 +13,7 @@ describe("workspaceSlugOf", () => {
   });
   it("refuses platform hosts, other domains and malformed slugs", () => {
     expect(workspaceSlugOf("")).toBeNull();
+    expect(workspaceSlugOf("console.academorix.com")).toBeNull();
     expect(workspaceSlugOf("app.academorix.com")).toBeNull();
     expect(workspaceSlugOf("kouta.console.academorix.com")).toBeNull();
     expect(workspaceSlugOf("example.com")).toBeNull();

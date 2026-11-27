@@ -567,6 +567,9 @@ const onFromLaunch = (label: string, tenantOverridable: boolean): FlagDefinition
  *    (`docs/policies/dpia-ai-agent-addendum.md`, section 3 rows) says no such flag turns on in
  *    production before the section 7 signature.
  * Production follows the owner's signature: flip the default here once it is recorded.
+ * One more reason since ACA-1439 (CTO decision 26 Nov on the owner's "apply all
+ * recommendations"): a redesign that must pass a parity check before production
+ * (`studio.layout.v2`, until the v1/v2 board-parity check).
  */
 const onInStagingOnly = (label: string, tenantOverridable: boolean): FlagDefinition<"boolean"> => ({
   label,
@@ -1104,10 +1107,11 @@ export const CAPABILITY_FLAGS = {
    * --- AI phase 4, Match Day, auto stories and video (docs/plans/ai-full-scope-2026-11-11.md
    * §§4–17). Registered together (slice s1-foundations) so the operator flags screen lists them
    * before the slices that read them land. Owner decision 2026-11-14: on from launch ("onFromLaunch"),
-   * except the ones kept dark (`ai.credits.tokenPriced`, `ai.publicHelp`, `studio.layout.v2`, the
-   * billing packs) and the ones that are on in staging only: the video family (fake runner) and the
-   * flags the AI addendum's section 3 covers (production waits for the owner's signature: see
-   * `onInStagingOnly`);
+   * except the ones kept dark (`ai.credits.tokenPriced`, `ai.publicHelp`, the billing packs) and
+   * the ones that are on in staging only: the video family (fake runner), the flags the AI
+   * addendum's section 3 covers (production waits for the owner's signature: see
+   * `onInStagingOnly`) and `studio.layout.v2` (ACA-1439: production after the v1/v2 board-parity
+   * check);
    * "global" means an academy can't turn it on for itself. The assistant's
    * availability answer (`GET /assistant/availability` `features`) reads the ones a client needs
    * to show an entry point; the rest are read by the owning service when its slice lands
@@ -1154,7 +1158,10 @@ export const CAPABILITY_FLAGS = {
   "ai.workflows.termReports": onInStagingOnly("Academorix AI: term report drafts", true),
   /** Operator assist: ticket triage and academy health from roll-ups (counts only). Global. */
   "ai.operator.assist": onInStagingOnly("Academorix AI: operator assist", false),
-  /** The public website's help chat over public docs only. Global. */
+  /**
+   * The public website's help chat over public docs only. Global. Stays off everywhere (owner
+   * 25 Nov; confirmed by the CTO decision on ACA-1439, 26 Nov).
+   */
   "ai.publicHelp": offEverywhere("Academorix AI: public help chat", false),
   /**
    * The one switch for the editable price catalogue (website service, `catalogue-resolver.ts`):
@@ -1170,8 +1177,13 @@ export const CAPABILITY_FLAGS = {
   "ai.uiTools": onInStagingOnly("Academorix AI: drives the interface (UI tools)", true),
   /** AI guides composed from guide anchors (§15; ADR 0037 addendum). */
   "ai.guides": onFromLaunch("Academorix AI: guides from anchors", true),
-  /** The Coach Studio redesign (§13): the new header, tool rail, context bar and pitch. */
-  "studio.layout.v2": offEverywhere("Coach Studio: new layout", true),
+  /**
+   * The Coach Studio redesign (§13): the new header, tool rail, context bar and pitch. On in
+   * staging now and off in production (ACA-1439, CTO decision 26 Nov): the AI Live Board
+   * participant (`ai.studio.liveParticipant`) renders only in the v2 shell. Production goes to
+   * `onFromLaunch` once the v1/v2 board-parity check passes.
+   */
+  "studio.layout.v2": onInStagingOnly("Coach Studio: new layout", true),
   /** Academorix AI as a Live Board participant with its own draft layer (ADR 0039, §7). */
   "ai.studio.liveParticipant": onInStagingOnly("Academorix AI: Live Board participant", true),
   /** A session plan drafted from goals on the Studio draft layer (§2 coach, §11). */
@@ -1207,6 +1219,36 @@ export const CAPABILITY_FLAGS = {
     type: "string",
     default: { development: "fake", staging: "fake", production: "fake" },
     format: { kind: "enum", values: ["fake", "rfdetr", "batch"] },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * Where a match video's bytes are stored (`services/platform/files/video-storage.ts`): "fake"
+   * (the local fake: parts in the private `care-files` bucket) or "s3" (the video bucket in
+   * me-central-1, browser uploads in parts; the cap is `VIDEO_MAX_UPLOAD_BYTES`, 8 GB, and 3 GB is the size the path is tested for). "fake" in every environment. "s3" alone does
+   * nothing: it still refuses until `video.privacy.assessmentSigned` is on and the environment has
+   * its bucket and keys (docs/runbooks/video-storage.md). Global.
+   */
+  "video.storage.provider": {
+    label: "Video: storage (fake | s3)",
+    kind: "capability",
+    type: "string",
+    default: { development: "fake", staging: "fake", production: "fake" },
+    format: { kind: "enum", values: ["fake", "s3"] },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * Set only by a Platform Operator after the owner has signed the video privacy assessment
+   * (`docs/policies/dpia-video-analysis.md`). Until then the real video bucket refuses every call,
+   * whatever else is configured. Off in every environment; never per academy or per member.
+   */
+  "video.privacy.assessmentSigned": {
+    label:
+      "Video: privacy assessment signed (set only by an operator after the owner signs docs/policies/dpia-video-analysis.md)",
+    kind: "capability",
+    type: "boolean",
+    default: { development: false, staging: false, production: false },
     tenantOverridable: false,
     userOverridable: false,
   },
@@ -1306,7 +1348,8 @@ export const CAPABILITY_FLAGS = {
    * item 12): `POST /tenancy/branding/import-preview` asks context.dev (formerly Brand.dev) for the
    * site's public brand and answers a proposal that nothing saves. Off everywhere: the endpoint
    * answers `not_found` and nothing is sent to the provider. Not live until the owner signs the
-   * DPIA in `docs/policies/dpia-brand-import-context-dev.md` and sets `ContextDevApiKey`. Global only.
+   * DPIA in `docs/policies/dpia-brand-import-context-dev.md` (the ACA-1419 pack) and sets
+   * `ContextDevApiKey`. Global only. Off stays the decision (ACA-1439, CTO decision 26 Nov).
    */
   "branding.import.contextDev": {
     label: "Branding: import from the academy's website (context.dev)",
@@ -1379,10 +1422,10 @@ export const CAPABILITY_FLAGS = {
   },
   /**
    * The academy Website editor (plan sites-builder-2026-11-12): the full-screen editor, the v2
-   * site document (`PUT /marketing/site` with a v2 draft) and its preview. On in every
-   * environment from launch (owner decision 2026-11-14); a Platform Operator can turn it off for
-   * one academy.
-   * With it off, Settings → Website and Settings → Branding behave exactly as before.
+   * site document (`PUT /marketing/site` with a v2 draft) and its preview. On everywhere from
+   * day 1 (owner, 15 Nov): development, staging and production. A Platform Operator can turn it
+   * off for one academy (tenant override) or for every academy (global override); with it off,
+   * Settings → Website and Settings → Branding behave exactly as before.
    */
   "sites.builder": {
     label: "Website editor",
@@ -1395,10 +1438,10 @@ export const CAPABILITY_FLAGS = {
   /**
    * The redesigned academy website renderer (plan sites-builder-2026-11-12, Stage 1). Read when
    * the academy publishes: the publish records which renderer the live copy uses, because the
-   * public site has no signed-in caller to read flags with. On from launch in staging
-   * and production (owner decision 2026-11-14); a Platform Operator can turn it off for one
-   * academy, and it takes effect at its next publish. A
-   * site saved by the Website editor (v2) always uses the new renderer.
+   * public site has no signed-in caller to read flags with. On everywhere from day 1 (owner,
+   * 15 Nov): development, staging and production. A Platform Operator can turn it off for one
+   * academy (tenant override) or globally; either way it takes effect at the academy's next
+   * publish. A site saved by the Website editor (v2) always uses the new renderer.
    */
   "sites.renderer": {
     label: "Website: new design",
@@ -1412,16 +1455,35 @@ export const CAPABILITY_FLAGS = {
    * Website co-editing (plan sites-builder-2026-11-12 §18, Stage 3b): several members edit one
    * shared live draft of the website at once (`/website/sync`, a Yjs document stored by
    * marketing), instead of the Website editor's autosave with its version guard. Needs
-   * `sites.builder` too; both are checked on the server. On from launch in staging and
-   * production (owner decision 2026-11-14); a Platform Operator can turn it off for one academy.
-   * With it off the Website editor behaves
-   * exactly as in 3a.
+   * `sites.builder` too; both are checked on the server. On everywhere from day 1 (owner,
+   * 15 Nov): development, staging and production. A Platform Operator can turn it off for one
+   * academy (tenant override) or globally; with it off the Website editor behaves exactly as in
+   * 3a (autosave with its version guard).
    */
   "sites.coedit": {
     label: "Website: edit together",
     kind: "capability",
     type: "boolean",
-    default: { development: false, staging: true, production: true },
+    default: { development: true, staging: true, production: true },
+    tenantOverridable: true,
+    userOverridable: false,
+  },
+  /**
+   * Website widgets (study 03-embed-widgets §12, canvas EmbedSetup / EmbedSnippet / EmbedKeys /
+   * EmbedUsage): the console's "Add a widget to your site" screens at `/website/widgets`, which
+   * build the code an academy pastes on a site it already runs from its published website's own
+   * choices. Needs a published website from the Website editor (`sites.builder`); who may set
+   * widgets up is `site.content.edit`. The widget frames themselves are switched on the sites
+   * Worker (`SITES_WIDGETS=on` in `apps/sites/wrangler.jsonc`). On everywhere from day 1 (owner,
+   * 15 Nov): development, staging and production. A Platform Operator can turn it off for one
+   * academy (tenant override) or globally; the frames themselves go off only by setting
+   * `SITES_WIDGETS` to anything but "on" on the Worker.
+   */
+  "sites.widgets": {
+    label: "Website widgets",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: true },
     tenantOverridable: true,
     userOverridable: false,
   },

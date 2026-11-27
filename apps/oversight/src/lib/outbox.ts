@@ -523,7 +523,7 @@ export const WORDS_REFUSED: readonly string[] = ["person_in_text", "text_not_acc
 /**
  * The same payload with every free word taken out: a note, what was seen, a reason, the text of an answer. What the
  * server refused for naming a person (or for being text at all) is final, so nothing needs it again, and a phone
- * must not keep it in IndexedDB until someone discards the item.
+ * must not keep it in the device vault until someone discards the item.
  */
 export function withoutWords(payload: OutboxPayload): OutboxPayload {
   switch (payload.kind) {

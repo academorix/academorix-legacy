@@ -50,6 +50,8 @@
     "regen:after-merge": "node tools/scripts/regen-after-merge.mjs",
     "gen:hooks": "pnpm --filter @academorix/api gen:hooks",
     "gen:hooks:check": "pnpm --filter @academorix/api gen:hooks:check",
+    "gen:service": "node tools/scripts/gen-service.mjs --all",
+    "gen:service:check": "node tools/scripts/gen-service.mjs --all --check",
     "addons:check:test": "node --test tools/scripts/addon-manifest.test.mjs",
     "addons:facts": "node tools/scripts/addon-facts.mjs",
     "addons:facts:check": "node tools/scripts/addon-facts.mjs --check",

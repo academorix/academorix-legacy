@@ -1,12 +1,59 @@
+import { readGoogleVerification } from "./site-google-verification";
+
 // ───────────────────────────── academy website (ADR-0021, row 15.22) ─────────────────────────────
 //
 // The public academy website is a schema-driven page model: menus, pages made of allow-listed
 // sections, and SEO. No raw HTML, no scripts, no free-form CSS — the site renders these with the
 // academy's theme. Shared by the marketing service (validation on save) and `apps/sites` (render).
 
-/** Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types. */
-export type SiteLocale = "en" | "ar" | "ru";
-export const SITE_LOCALES = ["en", "ar", "ru"] as const satisfies readonly SiteLocale[];
+/**
+ * The fifteen languages of a schema 2 site (owner, 16 Nov 2026; metadata in `site-locales.ts`).
+ * Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types.
+ */
+export type SiteLocale =
+  | "en"
+  | "ar"
+  | "hi"
+  | "ur"
+  | "bn"
+  | "ml"
+  | "fil"
+  | "fa"
+  | "ru"
+  | "zh-Hans"
+  | "fr"
+  | "es"
+  | "pt-BR"
+  | "de"
+  | "tr";
+export const SITE_LOCALES = [
+  "en",
+  "ar",
+  "hi",
+  "ur",
+  "bn",
+  "ml",
+  "fil",
+  "fa",
+  "ru",
+  "zh-Hans",
+  "fr",
+  "es",
+  "pt-BR",
+  "de",
+  "tr",
+] as const satisfies readonly SiteLocale[];
+
+/**
+ * The three languages of a classic (schema 1) site. Classic sites never change: they keep these
+ * three and nothing else (validation, the sites app's classic renderer).
+ */
+export type ClassicSiteLocale = "en" | "ar" | "ru";
+export const CLASSIC_SITE_LOCALES = [
+  "en",
+  "ar",
+  "ru",
+] as const satisfies readonly ClassicSiteLocale[];
 
 /** Text per language; the site's `defaultLocale` is the one every required text must have. */
 export type SiteText = Partial<Record<SiteLocale, string>>;
@@ -31,9 +78,90 @@ export interface SiteTextSection {
   body: SiteText;
 }
 
+/**
+ * A feature item's pictogram: a name of the brand pictogram set (`PICTOGRAMS` in
+ * `@academorix/brand/pictograms`, without `symbol`, the Academorix mark), never an uploaded icon.
+ * Spelled out for Encore's schema parser; apps/sites' tests pin it to the brand set.
+ */
+export type SitePictogram =
+  | "programme-aquatic"
+  | "programme-academic"
+  | "programme-elite"
+  | "programme-team"
+  | "programme-individual"
+  | "programme-combat"
+  | "programme-youth"
+  | "programme-community"
+  | "session"
+  | "attendance"
+  | "athlete"
+  | "coach"
+  | "guardian"
+  | "invoice"
+  | "schedule"
+  | "venue"
+  | "report"
+  | "message"
+  | "payment"
+  | "next"
+  | "sport-football"
+  | "sport-swimming"
+  | "sport-basketball"
+  | "sport-martial-arts"
+  | "sport-tennis"
+  | "sport-gymnastics"
+  | "sport-athletics"
+  | "sport-volleyball"
+  | "sport-handball"
+  | "sport-padel"
+  | "sport-other"
+  | "class"
+  | "exam";
+
+export const SITE_PICTOGRAMS = [
+  "programme-aquatic",
+  "programme-academic",
+  "programme-elite",
+  "programme-team",
+  "programme-individual",
+  "programme-combat",
+  "programme-youth",
+  "programme-community",
+  "session",
+  "attendance",
+  "athlete",
+  "coach",
+  "guardian",
+  "invoice",
+  "schedule",
+  "venue",
+  "report",
+  "message",
+  "payment",
+  "next",
+  "sport-football",
+  "sport-swimming",
+  "sport-basketball",
+  "sport-martial-arts",
+  "sport-tennis",
+  "sport-gymnastics",
+  "sport-athletics",
+  "sport-volleyball",
+  "sport-handball",
+  "sport-padel",
+  "sport-other",
+  "class",
+  "exam",
+] as const satisfies readonly SitePictogram[];
+
+export const isSitePictogram = (v: unknown): v is SitePictogram =>
+  typeof v === "string" && (SITE_PICTOGRAMS as readonly string[]).includes(v);
+
 export interface SiteFeatureItem {
   title: SiteText;
   body: SiteText;
+  /** An optional pictogram drawn above the title (canvas SiteSectionsText "Features, with pictograms"). */
+  icon?: SitePictogram | null;
 }
 
 export interface SiteFeaturesSection {
@@ -134,31 +262,30 @@ export interface SiteSeo {
   description?: SiteText;
   /** An absolute `https://` image URL (1200×630 recommended). */
   ogImage?: string | null;
+  /**
+   * The share image as one of the academy's own website pictures (`img_…`, website 2 only): the
+   * picture must be registered for the site and declared as showing nobody. Wins over `ogImage`
+   * at the same level (site or page); `ogImage` stays the fallback for sites made before it.
+   */
+  ogImageKey?: string | null;
   /** Ask search engines not to index (a page, or the whole site when set on the site). */
   noIndex?: boolean;
   /**
-   * Site-level only (SEO-T11): the Google Search Console HTML-tag code, published as
-   * `<meta name="google-site-verification">` so an academy on its slug host can verify it owns
-   * the site. A public string, not a secret; ignored on a page.
+   * The site's Google Search Console verification code (the `content` of Google's HTML-tag
+   * method), for an academy on its free address. The site only; see `site-google-verification.ts`.
    */
-  googleVerification?: string | null;
+  googleVerification?: string;
 }
 
-/** What Google Search Console issues for the HTML-tag method: letters, digits, `-` and `_`. */
-const SEARCH_CONSOLE_TOKEN = /^[A-Za-z0-9_-]{8,128}$/;
-
 /**
- * The Search Console code from what an owner pastes: the code itself, or the whole
- * `<meta name="google-site-verification" content="…">` tag Search Console shows. Null when it is
- * neither, so nothing else ever reaches the page head.
+ * The Search Console code from what an owner pastes (the code itself, or the whole
+ * `<meta name="google-site-verification" content="…">` tag Search Console shows), or null when it
+ * is neither, so nothing else ever reaches the page head. One rule for every caller: the strict
+ * reader of `site-google-verification.ts` (SEO-T11).
  */
 export function searchConsoleToken(raw: string | null | undefined): string | null {
-  const v = typeof raw === "string" ? raw.trim() : "";
-  const tag = /google-site-verification/i.test(v)
-    ? /content\s*=\s*["']([^"']*)["']/i.exec(v)
-    : null;
-  const token = (tag ? (tag[1] ?? "") : v).trim();
-  return SEARCH_CONSOLE_TOKEN.test(token) ? token : null;
+  const read = readGoogleVerification(raw);
+  return read.ok ? read.code : null;
 }
 
 export interface SitePage {
@@ -170,7 +297,8 @@ export interface SitePage {
 }
 
 export interface SiteDocument {
-  defaultLocale: SiteLocale;
+  /** A classic site is en, ar or ru only (`CLASSIC_SITE_LOCALES`); schema 2 has fifteen. */
+  defaultLocale: ClassicSiteLocale;
   menus: { header: SiteLink[]; footer: SiteLink[] };
   pages: SitePage[];
   seo: SiteSeo;
@@ -191,7 +319,10 @@ export const SITE_LIMITS = {
 } as const;
 
 /** A new academy's site: one home page titled with the academy name. */
-export function emptySite(academyName: string, defaultLocale: SiteLocale = "en"): SiteDocument {
+export function emptySite(
+  academyName: string,
+  defaultLocale: ClassicSiteLocale = "en",
+): SiteDocument {
   const name = { [defaultLocale]: academyName } as SiteText;
   return {
     defaultLocale,
@@ -312,12 +443,21 @@ export interface ResolvedSeo {
   title: string;
   description: string;
   ogImage: string | null;
+  /** The share picture's key (a website picture), only when the page or site chose one. */
+  ogImageKey?: string;
   noIndex: boolean;
 }
+
+const shareChoice = (s: SiteSeo | undefined): { key: string | null; url: string | null } => ({
+  key: s?.ogImageKey || null,
+  url: s?.ogImage || null,
+});
 
 /** A page's SEO: the page's own values over the site's; the title becomes "Page · Site". */
 export function siteSeoFor(doc: SiteDocument, page: SitePage, locale: SiteLocale): ResolvedSeo {
   const d = doc.defaultLocale;
+  const pageHas = !!(page.seo?.ogImageKey || page.seo?.ogImage);
+  const share = shareChoice(pageHas ? page.seo : doc.seo);
   const site = siteText(doc.seo.title, locale, d);
   const own = siteText(page.seo?.title, locale, d) || siteText(page.title, locale, d);
   return {
@@ -329,7 +469,10 @@ export function siteSeoFor(doc: SiteDocument, page: SitePage, locale: SiteLocale
           : own || site,
     description:
       siteText(page.seo?.description, locale, d) || siteText(doc.seo.description, locale, d),
-    ogImage: page.seo?.ogImage || doc.seo.ogImage || null,
+    // The page's own choice (picture or address) wins whole over the site's; the renderer prefers
+    // the picture and keeps the address as its fallback.
+    ...(share.key ? { ogImageKey: share.key } : {}),
+    ogImage: share.url,
     noIndex: !!(doc.seo.noIndex || page.seo?.noIndex),
   };
 }
@@ -337,7 +480,7 @@ export function siteSeoFor(doc: SiteDocument, page: SitePage, locale: SiteLocale
 /** Problems with a site document (empty = valid). Messages name where, for the editor. */
 export function validateSite(doc: SiteDocument): string[] {
   const out: string[] = [];
-  if (!(SITE_LOCALES as readonly string[]).includes(doc.defaultLocale))
+  if (!(CLASSIC_SITE_LOCALES as readonly string[]).includes(doc.defaultLocale))
     out.push(`language ${String(doc.defaultLocale)} is not available`);
   const d = doc.defaultLocale;
 
@@ -347,7 +490,7 @@ export function validateSite(doc: SiteDocument): string[] {
       return;
     }
     for (const [lang, v] of Object.entries(t)) {
-      if (!(SITE_LOCALES as readonly string[]).includes(lang))
+      if (!(CLASSIC_SITE_LOCALES as readonly string[]).includes(lang))
         out.push(`${where}: language ${lang} is not available`);
       else if (typeof v !== "string") out.push(`${where}: ${lang} must be text`);
       else if (v.length > max) out.push(`${where}: longer than ${max} characters`);
@@ -479,6 +622,8 @@ export function validateSite(doc: SiteDocument): string[] {
         for (const [k, it] of (Array.isArray(s.items) ? s.items : []).entries()) {
           text(`${where}.items[${k}].title`, it?.title, SITE_LIMITS.title, true);
           text(`${where}.items[${k}].body`, it?.body, SITE_LIMITS.body / 4, false);
+          if (it?.icon !== undefined && it.icon !== null && !isSitePictogram(it.icon))
+            out.push(`${where}.items[${k}].icon: choose a pictogram from the list`);
         }
         return;
       case "cta":

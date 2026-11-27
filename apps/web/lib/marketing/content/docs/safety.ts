@@ -185,7 +185,7 @@ const TRUST: PageDoc = {
           purpose:
             "Website form security check (only when an academy turns Cloudflare Turnstile on)",
           data: "Visitor IP address and browser signals on the academy website’s form pages",
-          region: "Cloudflare’s global network",
+          region: "Not stated in our DPA",
           vendor: "Cloudflare",
         },
         {

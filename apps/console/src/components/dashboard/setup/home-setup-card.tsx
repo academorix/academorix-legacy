@@ -11,14 +11,15 @@ import { useSetup } from "./use-setup";
 /*
  * Home before go-live (R1-45): the checklist's state above the role home, only while the academy
  * is in set-up mode and only for people who manage it. The role homes' layouts are not touched;
- * this sits in front of them and goes away on its own when the server says the academy is live.
+ * this sits in front of them. Whether it is there is the role home's boot's answer (`setupActive`,
+ * decided once before the header paints, so it never pushes the page down); it is gone on the
+ * next visit after the server says the academy is live. Its progress follows the read live.
  */
 export function HomeSetupCard() {
   const { t } = useI18n();
   const navigate = useNavigate();
   const copy = useStepCopy();
-  const { active, progress, next } = useSetup();
-  if (!active) return null;
+  const { progress, next } = useSetup();
   return (
     <Card className="mb-6" data-testid="home-setup-card">
       <Card.Header>

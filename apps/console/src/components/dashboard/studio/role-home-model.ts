@@ -101,6 +101,114 @@ export function greetingPeriod(hour: number): "morning" | "afternoon" | "evening
   return "evening";
 }
 
+// --- the boot: the top section paints in its final shape --------------------------------------
+
+/*
+ * No layout shift on the home (CTO 27 Nov). The reads that change the shape of what sits above
+ * the widgets are waited for, at most the boot wait (`TODAY_BOOT_WAIT_MS`), before it paints:
+ *   - set-up mode (`useSetup`): the set-up card above the page header, and the taller greeting
+ *     band with its chips. The header waits for it, so the card never pushes a painted header down.
+ *   - the Today card's presence (`useTodayBootSettled`): the body (band, Today, Needs you, widgets)
+ *     waits for it too.
+ * Set-up mode is the console's one decision for this page visit (`setup/setup-visit.tsx`), the
+ * same one the set-up strip above the top bar shows, taken before the shell first paints and kept
+ * for the visit: the card, the band's height and the strip never change after paint (going live
+ * shows on the next page; the set-up guide at the rail's foot follows the read live). Needs you
+ * does not gate the page (ui.md: one widget never blocks a page); its body reserves a fixed height
+ * instead. The first-run cards below it, and the person's layout, are waited for by the dashboard
+ * within the same wait (`first-run-model.ts`).
+ */
+
+/** What the role home may paint yet. Each part opens once and stays open. */
+export interface HomeBoot {
+  /** The page header, and the set-up card above it: once the set-up read has answered. */
+  header: boolean;
+  /** The body under the header: once the Today reads have answered too. */
+  body: boolean;
+  /** Whether this home shows set-up mode (the card and the band's chips), decided when the header opens. */
+  setupActive: boolean;
+}
+
+export const HOME_BOOT_CLOSED: HomeBoot = { header: false, body: false, setupActive: false };
+
+/** What the reads (or the wait running out) allow right now. `enabled` false holds nothing. */
+export function homeBootOpen(input: {
+  enabled: boolean;
+  setupSettled: boolean;
+  todaySettled: boolean;
+  waited: boolean;
+}): { header: boolean; body: boolean } {
+  if (!input.enabled || input.waited) return { header: true, body: true };
+  return { header: input.setupSettled, body: input.setupSettled && input.todaySettled };
+}
+
+/**
+ * The boot after this render: what was open stays open, the body never opens before the header,
+ * and set-up mode is the answer at the moment the header opened (false when the wait ran out
+ * first), never changed after. Returns `prev` itself when nothing changed.
+ */
+export function latchHomeBoot(
+  prev: HomeBoot,
+  open: { header: boolean; body: boolean },
+  setupActive: boolean,
+): HomeBoot {
+  const header = prev.header || open.header;
+  const body = header && (prev.body || open.body);
+  const active = prev.header ? prev.setupActive : header && setupActive;
+  return header === prev.header && body === prev.body && active === prev.setupActive
+    ? prev
+    : { header, body, setupActive: active };
+}
+
+/** The greeting band's row: taller with the set-up chips. Fed the boot's decided set-up mode. */
+export function homeBandRowClass(chips: boolean): string {
+  return chips ? "min-h-30 py-6 sm:ps-6" : "min-h-16 py-3";
+}
+
+/**
+ * The height of Needs you's body in every state (loading, rows, nothing waiting, failed), with the
+ * "more" line inside it: the widgets below never move when its reads answer or its rows change.
+ * Three rows and the "more" line fit in English; whatever is longer scrolls inside.
+ */
+export const NEEDS_YOU_BODY_HEIGHT = "h-56";
+
+/** What Needs you's body shows. */
+export type NeedsYouView = "skeleton" | "rows" | "empty" | "error";
+
+export function needsYouView(input: {
+  failed: boolean;
+  pending: boolean;
+  rows: number;
+}): NeedsYouView {
+  if (input.failed) return "error";
+  if (input.pending) return "skeleton";
+  return input.rows > 0 ? "rows" : "empty";
+}
+
+/**
+ * The Assistant prompt's body height, the same for both of its forms (the ask field with this
+ * role's suggestions, or "AI is not available for this role") and while the answer is out: the
+ * server's answer never changes the card's height. What does not fit (suggestions wrapping on a
+ * phone) scrolls inside.
+ */
+export const ASSISTANT_PROMPT_BODY_HEIGHT = "h-26";
+
+/** Which form the Assistant prompt shows: decided once, from the server's availability answer. */
+export type PromptForm = "ask" | "notForRole";
+
+/**
+ * The prompt's form after this render: the first answered form, never changed after (null while
+ * the availability read is out; a failed read asks, and the Assistant says what it can do).
+ */
+export function decidePrompt(
+  prev: PromptForm | null,
+  availability: { settled: boolean; notForRole: boolean },
+): PromptForm | null {
+  if (prev) return prev;
+  if (!availability.settled) return null;
+  return availability.notForRole ? "notForRole" : "ask";
+}
+
 /** A widget that may carry the permission its reads need. */
 export interface GatedWidget {
   id: string;
@@ -120,15 +228,47 @@ export function widgetsWithoutAccess(
     .map((w) => w.id);
 }
 
+/** The notification a morning brief arrives with (`schedule.ai_brief_ready`, `data.periodKey`). */
+export const BRIEF_NOTIFICATION = { category: "schedule", kind: "ai_brief_ready" } as const;
+
+/** Is this the "brief ready" notification of the brief filed under `period`? */
+export function isBriefFor(
+  n: { category?: string; kind?: string; data?: Record<string, unknown> },
+  period: string | null,
+): boolean {
+  return (
+    period !== null &&
+    n.category === BRIEF_NOTIFICATION.category &&
+    n.kind === BRIEF_NOTIFICATION.kind &&
+    n.data?.periodKey === period
+  );
+}
+
 /**
  * What "Needs you" shows on a home: what still waits (not archived, not answered), most urgent
- * first, up to `limit`; `more` is how many more wait behind them.
+ * first, up to `limit`; `more` is how many more wait behind them. The brief the Today card already
+ * shows (`coveredBrief`, its period) is left out, so a brief is listed in one place; `covered`
+ * says how many waiting rows that took out of the server's count.
  */
 export function needsYouRows<
-  T extends Parameters<typeof waitingItems>[0][number] & Parameters<typeof sortNeedsYou>[0][number],
->(items: readonly T[], limit: number): { rows: T[]; more: number } {
-  const waiting = sortNeedsYou(waitingItems(items));
-  return { rows: waiting.slice(0, limit), more: Math.max(0, waiting.length - limit) };
+  T extends Parameters<typeof waitingItems>[0][number] &
+    Parameters<typeof sortNeedsYou>[0][number] & {
+      category?: string;
+      kind?: string;
+      data?: Record<string, unknown>;
+    },
+>(
+  items: readonly T[],
+  limit: number,
+  coveredBrief: string | null = null,
+): { rows: T[]; more: number; covered: number } {
+  const all = waitingItems(items);
+  const waiting = sortNeedsYou(all.filter((n) => !isBriefFor(n, coveredBrief)));
+  return {
+    rows: waiting.slice(0, limit),
+    more: Math.max(0, waiting.length - limit),
+    covered: all.length - waiting.length,
+  };
 }
 
 /**

@@ -40,6 +40,7 @@ export function ChoiceCards<T extends string>({
   onChange,
   isDisabled,
   className,
+  look = "default",
 }: {
   ariaLabel: string;
   options: readonly ChoiceCardOption<T>[];
@@ -47,7 +48,14 @@ export function ChoiceCards<T extends string>({
   onChange: (value: T) => void;
   isDisabled?: boolean;
   className?: string;
+  /**
+   * `board`: the Website editor's cards: a field-filled card with a 1 px edge and the control's
+   * corners, the preview in a page-coloured frame, the radio and its name under it (the name may
+   * wrap), the chosen card tinted with a 2 px mark edge. Opt in; nothing else changes.
+   */
+  look?: "default" | "board";
 }) {
+  const board = look === "board";
   return (
     <RadioGroup
       aria-label={ariaLabel}
@@ -63,18 +71,38 @@ export function ChoiceCards<T extends string>({
     >
       {options.map((o) => (
         <Radio key={o.id} className="mt-0! min-w-0" isDisabled={o.isDisabled} value={o.id}>
-          <Radio.Content className="group flex w-full cursor-pointer flex-col gap-2 rounded-surface border border-separator p-2 transition-colors data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-60 data-[hovered=true]:bg-surface-secondary data-[selected=true]:border-mark data-[selected=true]:bg-accent-soft/40">
+          <Radio.Content
+            className={clsx(
+              "group flex w-full cursor-pointer flex-col transition-colors data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-60",
+              board
+                ? "gap-1.5 rounded-control bg-field-background p-2 shadow-[inset_0_0_0_1px_var(--field-border)] data-[hovered=true]:bg-surface-secondary data-[selected=true]:bg-accent-soft data-[selected=true]:shadow-[inset_0_0_0_2px_var(--mark)]"
+                : "gap-2 rounded-surface border border-separator p-2 data-[hovered=true]:bg-surface-secondary data-[selected=true]:border-mark data-[selected=true]:bg-accent-soft/40",
+            )}
+          >
             <span
               aria-hidden
-              className="block w-full overflow-hidden rounded-surface border border-separator"
+              className={clsx(
+                "block w-full overflow-hidden",
+                board
+                  ? "h-12 rounded-control bg-background p-1.5 shadow-[inset_0_0_0_1px_var(--separator)] [&>*]:aspect-auto! [&>*]:h-full [&>*]:rounded-control"
+                  : "rounded-surface border border-separator",
+              )}
             >
               {o.preview}
             </span>
-            <span className="flex min-w-0 items-center gap-2">
-              <Radio.Control>
+            <span className={clsx("min-w-0", board ? "block" : "flex items-center gap-2")}>
+              <Radio.Control
+                className={board ? "me-1.5 -mt-0.5 inline-grid align-middle" : undefined}
+              >
                 <Radio.Indicator />
               </Radio.Control>
-              <span className="truncate type-caption font-medium">{o.label}</span>
+              <span
+                className={
+                  board ? "type-caption font-semibold!" : "truncate type-caption font-medium"
+                }
+              >
+                {o.label}
+              </span>
             </span>
             {o.description ? <span className="type-small text-muted">{o.description}</span> : null}
           </Radio.Content>

@@ -101,6 +101,8 @@ export const ALLOWLIST = {
     "names the third-party company that owns the borrowed Apple team (its own registered name), not Figentra",
   "packages/academorix/domain/src/cities.ts":
     "the city list of the address pickers: Ras Al Khaimah is a city academies are in (a place, not our company)",
+  "packages/academorix/domain/src/cities-names.ts":
+    '"Ras Al Khaimah" is a city, not the old company form, and a city list is the right place for it',
   "packages/academorix/oversight-api/src/fixture/authorities.ts":
     "the government sports authorities of the oversight product, one per emirate (Ras Al Khaimah's included)",
   "packages/academorix/oversight-api/src/contract.test.ts":
@@ -113,6 +115,18 @@ export const ALLOWLIST = {
     "the KYB plan: verifying customers' companies in UAE free zones, not our company",
   "docs/plans/kyc-phase-0-decisions.md":
     "KYB decisions: customers' free-zone licences go to manual review, not our company",
+  "docs/legal/review-pack-aca-2326.md":
+    "a dated review pack (27 Nov 2026): it quotes the former name, licence and governing-law reasoning as what changed in v1.0 (history), for counsel to check",
+  "docs/adr/0006-research-pay-go-live-checks.md":
+    "Stripe's list of the UAE licence types a connected account (a customer's company) may hold, free zone ones included: not our company",
+  "docs/legal/staff-clock-location-counsel-note.md":
+    "a counsel question about customer academies in a free zone with its own data protection law (DIFC, ADGM): not our company",
+  "docs/policies/dpa-v1.1-draft.md":
+    "the DPA v1.1 draft's PDPL mapping notes that academies in the DIFC or ADGM fall under those free zones' own laws: not our company",
+  "docs/reviews/community-word-lists/make.mjs":
+    "a word-list test sentence about a match won in Ras Al Khaimah (a place name that must pass the filter), not our company",
+  "docs/reviews/community-word-lists/pack-ar.md":
+    "generated from make.mjs: the same place-name test sentence (Ras Al Khaimah), not our company",
   "apps/web/scripts/company-name-rule.mjs": "the rule itself (its pattern)",
   "apps/web/scripts/company-name.test.mjs": "the rule's test (the forms it must catch)",
 };

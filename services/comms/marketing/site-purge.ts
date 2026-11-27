@@ -1,5 +1,5 @@
 import { secret } from "encore.dev/config";
-import log from "encore.dev/log";
+import { warn } from "encore.dev/log";
 import { tenancy } from "~encore/clients";
 
 import { envConfig } from "../../lib/env-config";
@@ -49,6 +49,37 @@ export function purgeRequests(
   return out;
 }
 
+/**
+ * The Worker call that expires every host's cached answer (pure): the platform's word catalogue
+ * was published, so every site's words changed (`{ "words": true }`, apps/sites/lib/revalidate.ts).
+ * None without an origin or a token.
+ */
+export function wordsPurgeRequest(origin: string, token: string | undefined): PurgeRequest | null {
+  if (!origin || !token) return null;
+  return {
+    url: `${origin.replace(/\/+$/, "")}/api/revalidate`,
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ words: true }),
+  };
+}
+
+/** Expire the cached answer of every site: the word catalogue has a new version. Never throws. */
+export async function purgeWordsCache(): Promise<void> {
+  const r = wordsPurgeRequest(envConfig().sites.purgeOrigin, readAppSecret(revalidateToken));
+  if (!r) return;
+  try {
+    const res = await fetch(r.url, {
+      method: "POST",
+      headers: r.headers,
+      body: r.body,
+      signal: AbortSignal.timeout(PURGE_TIMEOUT_MS),
+    });
+    if (!res.ok) warn("site words purge refused", { status: res.status });
+  } catch (e) {
+    warn("site words purge failed", { reason: e instanceof Error ? e.name : "unknown" });
+  }
+}
+
 /** Expire the cached website of every host of this academy. Never throws. */
 export async function purgeSiteCache(tenantId: string): Promise<void> {
   const origin = envConfig().sites.purgeOrigin;
@@ -63,10 +94,9 @@ export async function purgeSiteCache(tenantId: string): Promise<void> {
         body: r.body,
         signal: AbortSignal.timeout(PURGE_TIMEOUT_MS),
       });
-      if (!res.ok)
-        log.warn("site cache purge refused", { status: res.status, hosts: hosts.length });
+      if (!res.ok) warn("site cache purge refused", { status: res.status, hosts: hosts.length });
     }
   } catch (e) {
-    log.warn("site cache purge failed", { reason: e instanceof Error ? e.name : "unknown" });
+    warn("site cache purge failed", { reason: e instanceof Error ? e.name : "unknown" });
   }
 }

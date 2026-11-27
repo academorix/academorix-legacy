@@ -1,4 +1,5 @@
 import type { PasswordPolicy } from "./password-policy";
+import type { PhoneChallenge } from "./phone-code";
 import type {
   IdentitySession,
   LinkedAccount,
@@ -53,8 +54,11 @@ export interface IdentityClient {
   }): Promise<void>;
   /** Completes a magic link opened on this device. */
   verifyMagicLink(input: { token: string }): Promise<SignInOutcome>;
-  /** Texts a one-time code (WhatsApp first, SMS fallback; Twilio Verify). Resolves the same for unknown numbers. */
-  requestPhoneCode(input: { phoneNumber: string }): Promise<void>;
+  /**
+   * Texts a one-time code (WhatsApp first, SMS fallback; Twilio Verify). Resolves the same for
+   * unknown numbers, with the code's length as the server announces it (ACA-721; else six).
+   */
+  requestPhoneCode(input: { phoneNumber: string }): Promise<PhoneChallenge>;
   /** Checks the code and signs in the account that owns the number (E.164). */
   verifyPhoneCode(input: { phoneNumber: string; code: string }): Promise<SignInOutcome>;
   /**

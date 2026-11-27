@@ -3,6 +3,8 @@ import { warn } from "encore.dev/log";
 import { tenancy } from "~encore/clients";
 
 import { db } from "./db";
+import { academySignInPolicy, signInFloor } from "./sign-in-policy";
+import { academyHostPolicy, tightenToFloor } from "./sign-in-policy-rules";
 
 /*
  * A realm's sign-in policy on its own hosts (sign-in by realm, step e). The authHandler applies it
@@ -22,7 +24,12 @@ import { db } from "./db";
  *   step-up    the realm's window replaces the default ten minutes (lib/step-up.ts).
  *
  * The policy is read from tenancy, cached here 30 seconds per realm; when tenancy can't answer,
- * the last value read (up to an hour old) or the realm kind's defaults apply.
+ * the last value read (up to an hour old) or the realm kind's defaults apply. An organization's
+ * policy is then held to the platform floor (Ops' `security.signIn.*`, sign-in-policy.ts): its
+ * own values can only make it stricter (ACA-1463).
+ *
+ * An academy's policy is its own `security.signIn.*` settings, applied on its hosts only once it
+ * opted in (`academyRealmPolicy`); until then its older settings apply as before.
  */
 
 const TTL_MS = 30_000;
@@ -34,7 +41,8 @@ export async function realmPolicyOf(kind: string, id: string): Promise<SignInPol
   const hit = cache.get(key);
   if (hit && Date.now() - hit.at < TTL_MS) return hit.policy;
   try {
-    const { policy } = await tenancy.realmPolicy({ kind, id });
+    const { policy: saved } = await tenancy.realmPolicy({ kind, id });
+    const policy = kind === "organization" ? tightenToFloor(saved, await signInFloor()) : saved;
     if (cache.size > 5000) cache.clear();
     cache.set(key, { at: Date.now(), policy });
     return policy;
@@ -46,6 +54,15 @@ export async function realmPolicyOf(kind: string, id: string): Promise<SignInPol
     if (kind === "authority") return defaultSignInPolicy("authority");
     throw new Error("realm_policy_unavailable", { cause: e });
   }
+}
+
+/**
+ * The policy a session on an academy's own host is judged by, or null while the academy keeps its
+ * older settings (not opted in): nothing more is checked there than before.
+ */
+export async function academyRealmPolicy(tenantId: string): Promise<SignInPolicy | null> {
+  const { optedIn, policy } = await academySignInPolicy(tenantId);
+  return optedIn ? academyHostPolicy(policy) : null;
 }
 
 export interface RealmSessionFacts {

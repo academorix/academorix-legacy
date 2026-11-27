@@ -378,7 +378,7 @@ and nothing else, and no inline script. When the tile host changes, change both 
 Proposed address: **`https://oversight-demo.academorix.com`**.
 
 It is a Cloudflare **Custom Domain** on the Worker `academorix-oversight-demo`, declared in
-`wrangler.jsonc` (`env.demo`) the same way `ops.academorix.com` and `app.academorix.com` are
+`wrangler.jsonc` (`env.demo`) the same way `ops.academorix.com` and `console.academorix.com` are
 (`docs/runbooks/domains.md` §1b). **Nobody adds a DNS record by hand:** Cloudflare creates the
 record and the certificate itself on the first deploy, because the `academorix.com` zone is on
 the same account.

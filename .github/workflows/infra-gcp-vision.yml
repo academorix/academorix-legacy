@@ -1,0 +1,367 @@
+# infra-gcp-vision: Terraform for the vision engine's video store and CPU job in Doha (ACA-847, ACA-841).
+# Root: infra/gcp-vision (academorix-staging / academorix-prod, me-central1 in both). Runbook:
+# docs/runbooks/gcp-vision.md. Kept apart from infra-gcp.yml (gcp-app, gcp-ops): its own identities, its own
+# switch and its own approval track.
+#
+#   pull_request       → test (fmt, validate, shellcheck, bootstrap dry run; no cloud)
+#                        → plan (same-repo PRs): `terraform plan` per environment with the read-only
+#                          tf-vision-plan identity, posted as one sticky PR comment each
+#   push to main       ONLY while the repository variable GCP_VISION_APPLY is 'true' (the owner's yes):
+#                          apply-staging (Environment `staging`)
+#                        → approve-production (reusable approve-production.yml, track gcp-vision)
+#                        → apply-production (Environment `production`)
+#                      GCP_VISION_APPLY unset or anything else: those three are skipped and apply-off runs
+#                          instead: a read-only plan per environment and, in the job summary,
+#                          "apply off: owner's yes pending (GCP_VISION_APPLY)"
+#   workflow_dispatch  → as a push to main
+#
+# Google Cloud access is Workload Identity Federation only (google-github-actions/auth with
+# workload_identity_provider + service_account; no JSON keys). The pool's provider academorix-vision maps
+# attribute.gate = vision-apply-<environment> only for a job of THIS file on main in that GitHub
+# Environment, else vision-plan; tf-vision-deploy accepts only the first, tf-vision-plan only the second.
+# Repository VARIABLES (not secrets), printed by infra/gcp-vision/scripts/bootstrap.sh:
+#   GCP_VISION_STAGING_WIF_PROVIDER, GCP_VISION_STAGING_DEPLOY_SA, GCP_VISION_STAGING_PLAN_SA
+#   GCP_VISION_PRODUCTION_WIF_PROVIDER, GCP_VISION_PRODUCTION_DEPLOY_SA, GCP_VISION_PRODUCTION_PLAN_SA
+#   GCP_VISION_APPLY (the owner's switch; agents never set it)
+# Until an environment is bootstrapped (variables unset) or its tfvars cannot plan, its steps are skipped
+# with a notice instead of failing.
+#
+# Job permissions (GITHUB_TOKEN): `contents: read` everywhere; `id-token: write` only on the jobs that
+# authenticate to Google; `pull-requests: write` only on plan. Hosted runners only; actions pinned to SHAs.
+name: infra-gcp-vision
+
+on:
+  pull_request:
+    branches: [main, "integrate/**"]
+    paths:
+      - infra/gcp-vision/**
+      - .github/workflows/infra-gcp-vision.yml
+  push:
+    branches: [main]
+    paths:
+      - infra/gcp-vision/**
+      - .github/workflows/infra-gcp-vision.yml
+  workflow_dispatch:
+
+concurrency:
+  group: >-
+    infra-gcp-vision-${{ github.event_name == 'pull_request' && format('pr-{0}', github.ref) || format('apply-{0}', github.sha) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  TF_VERSION: 1.17.1
+  TF_IN_AUTOMATION: "1"
+
+jobs:
+  test:
+    name: test (gcp-vision; no cloud)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+      - name: terraform fmt
+        run: terraform fmt -check -recursive infra/gcp-vision
+      - name: terraform validate (no backend, no cloud)
+        working-directory: infra/gcp-vision
+        run: terraform init -backend=false -input=false && terraform validate
+      - name: terraform test (mocked provider; plans only, no credentials, no API call)
+        working-directory: infra/gcp-vision
+        run: terraform test
+      - name: shellcheck
+        run: shellcheck infra/gcp-vision/scripts/ci.sh infra/gcp-vision/scripts/bootstrap.sh
+      - name: bootstrap dry run (prints the commands only)
+        run: |
+          infra/gcp-vision/scripts/bootstrap.sh --env staging --dry-run > /dev/null
+          infra/gcp-vision/scripts/bootstrap.sh --env production --dry-run > /dev/null
+      # The shape tests (ci/scripts/infra-gcp-vision.test.mjs: gate, region lock, CMEK, public access, job
+      # shape, bindings) run with every ci/scripts test in the main CI (`pnpm ci:scripts:test`).
+
+  plan:
+    name: plan (gcp-vision, ${{ matrix.env }})
+    needs: [test]
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        env: [staging, production]
+    permissions:
+      contents: read
+      id-token: write # Workload Identity Federation → tf-vision-plan (read-only)
+      pull-requests: write # the sticky plan comment
+    env:
+      ENV_NAME: ${{ matrix.env }}
+      WIF_PROVIDER: ${{ vars[format('GCP_VISION_{0}_WIF_PROVIDER', matrix.env == 'production' && 'PRODUCTION' || 'STAGING')] }}
+      PLAN_SA: ${{ vars[format('GCP_VISION_{0}_PLAN_SA', matrix.env == 'production' && 'PRODUCTION' || 'STAGING')] }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: ready
+        name: Bootstrapped and configured?
+        run: |
+          set -euo pipefail
+          if [ -z "$WIF_PROVIDER" ] || [ -z "$PLAN_SA" ]; then
+            echo "why=not bootstrapped (repository variables GCP_VISION_* for ${ENV_NAME} unset)" >> "$GITHUB_OUTPUT"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          elif ! why="$(infra/gcp-vision/scripts/ci.sh ready "$ENV_NAME")"; then
+            echo "why=$why" >> "$GITHUB_OUTPUT"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.ready.outputs.ready == 'true'
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ env.WIF_PROVIDER }}
+          service_account: ${{ env.PLAN_SA }}
+      - if: steps.ready.outputs.ready == 'true'
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+      - name: terraform plan (read-only, no lock)
+        if: steps.ready.outputs.ready == 'true'
+        run: |
+          set -euo pipefail
+          s="infra/gcp-vision/scripts/ci.sh"
+          "$s" init "$ENV_NAME" > /dev/null
+          set +e
+          "$s" plan "$ENV_NAME" -lock=false > plan.txt 2>&1
+          echo "status=$?" > plan.status
+          set -e
+          tail -c 60000 plan.txt > plan-tail.txt
+      - name: Post the plan
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          WHY: ${{ steps.ready.outputs.why }}
+        run: |
+          set -euo pipefail
+          marker="<!-- infra-gcp-vision-plan-${ENV_NAME} -->"
+          {
+            echo "$marker"
+            echo "### infra-gcp-vision: \`terraform plan\` for ${ENV_NAME}"
+            if [ -n "$WHY" ]; then
+              echo "Skipped: $WHY."
+            elif [ ! -s plan-tail.txt ]; then
+              echo "The plan did not run (authentication or init failed). See the job log."
+            else
+              echo "Commit \`${GITHUB_SHA::8}\`. Read-only identity; nothing was applied."
+              echo
+              echo '<details><summary>plan</summary>'
+              echo
+              echo '```'
+              cat plan-tail.txt
+              echo '```'
+              echo '</details>'
+            fi
+          } > comment.md
+          id="$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate \
+            --jq "[.[] | select(.body | startswith(\"$marker\"))][0].id // empty")"
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -F body=@comment.md >/dev/null
+          else
+            gh pr comment "$PR" --body-file comment.md
+          fi
+          if [ -n "$WHY" ]; then echo "::notice::plan ${ENV_NAME} skipped: $WHY"; exit 0; fi
+          [ -f plan.status ] && grep -qx "status=0" plan.status
+
+  # --- the owner's switch: apply only while GCP_VISION_APPLY is 'true' ----------------------------------
+  apply-staging:
+    name: apply staging (gcp-vision)
+    needs: [test]
+    if: >-
+      vars.GCP_VISION_APPLY == 'true' &&
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: staging
+    concurrency:
+      group: infra-gcp-vision-apply-staging
+      cancel-in-progress: false # never cancel a half-done apply
+    permissions:
+      contents: read
+      id-token: write # Workload Identity Federation → tf-vision-deploy@academorix-staging
+    outputs:
+      applied: ${{ steps.apply.outputs.applied }}
+    env:
+      WIF_PROVIDER: ${{ vars.GCP_VISION_STAGING_WIF_PROVIDER }}
+      DEPLOY_SA: ${{ vars.GCP_VISION_STAGING_DEPLOY_SA }}
+      GCP_VISION_APPLY: ${{ vars.GCP_VISION_APPLY }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: ready
+        name: Bootstrapped and configured?
+        run: |
+          set -euo pipefail
+          if [ -z "$WIF_PROVIDER" ] || [ -z "$DEPLOY_SA" ]; then
+            echo "::notice::gcp-vision staging not bootstrapped (GCP_VISION_STAGING_* variables unset); nothing applied"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          elif ! why="$(infra/gcp-vision/scripts/ci.sh ready-apply staging)"; then
+            echo "::notice::gcp-vision staging skipped: $why"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.ready.outputs.ready == 'true'
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ env.WIF_PROVIDER }}
+          service_account: ${{ env.DEPLOY_SA }}
+      - if: steps.ready.outputs.ready == 'true'
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+      - name: terraform apply (staging)
+        id: apply
+        if: steps.ready.outputs.ready == 'true'
+        run: |
+          set -euo pipefail
+          infra/gcp-vision/scripts/ci.sh init staging
+          infra/gcp-vision/scripts/ci.sh apply staging
+          echo "applied=true" >> "$GITHUB_OUTPUT"
+
+  # The owner's explicit yes for production, its own approval history (track gcp-vision).
+  approve-production:
+    needs: [apply-staging]
+    if: vars.GCP_VISION_APPLY == 'true' && needs.apply-staging.outputs.applied == 'true'
+    uses: ./.github/workflows/approve-production.yml
+    permissions:
+      contents: read
+      issues: write
+    with:
+      what: infra-gcp-vision → Google Cloud production (academorix-prod, me-central1)
+      track: gcp-vision
+
+  apply-production:
+    name: apply production (gcp-vision)
+    needs: [approve-production]
+    # The switch only, no always(): a refused or expired approval stops it.
+    if: vars.GCP_VISION_APPLY == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: production
+    concurrency:
+      group: infra-gcp-vision-apply-production
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write # Workload Identity Federation → tf-vision-deploy@academorix-prod
+    env:
+      WIF_PROVIDER: ${{ vars.GCP_VISION_PRODUCTION_WIF_PROVIDER }}
+      DEPLOY_SA: ${{ vars.GCP_VISION_PRODUCTION_DEPLOY_SA }}
+      GCP_VISION_APPLY: ${{ vars.GCP_VISION_APPLY }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: ready
+        name: Bootstrapped and configured?
+        run: |
+          set -euo pipefail
+          if [ -z "$WIF_PROVIDER" ] || [ -z "$DEPLOY_SA" ]; then
+            echo "::error::gcp-vision production not bootstrapped (GCP_VISION_PRODUCTION_* variables unset)"; exit 1
+          fi
+          if ! why="$(infra/gcp-vision/scripts/ci.sh ready-apply production)"; then
+            echo "::error::gcp-vision production apply refused:"; echo "$why"; exit 1
+          fi
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ env.WIF_PROVIDER }}
+          service_account: ${{ env.DEPLOY_SA }}
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+      - name: terraform apply (production)
+        run: |
+          set -euo pipefail
+          infra/gcp-vision/scripts/ci.sh init production
+          infra/gcp-vision/scripts/ci.sh apply production
+
+  # The other side of the switch: where the apply jobs would run but GCP_VISION_APPLY is not 'true', a
+  # read-only plan per environment (tf-vision-plan, no Environment, no lock) and the reason in the summary.
+  apply-off:
+    name: apply off (gcp-vision, ${{ matrix.env }}; plan only)
+    needs: [test]
+    if: >-
+      vars.GCP_VISION_APPLY != 'true' &&
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        env: [staging, production]
+    permissions:
+      contents: read
+      id-token: write # Workload Identity Federation → tf-vision-plan (read-only)
+    env:
+      ENV_NAME: ${{ matrix.env }}
+      WIF_PROVIDER: ${{ vars[format('GCP_VISION_{0}_WIF_PROVIDER', matrix.env == 'production' && 'PRODUCTION' || 'STAGING')] }}
+      PLAN_SA: ${{ vars[format('GCP_VISION_{0}_PLAN_SA', matrix.env == 'production' && 'PRODUCTION' || 'STAGING')] }}
+    steps:
+      - name: Why nothing is applied
+        run: |
+          set -euo pipefail
+          line="apply off: owner's yes pending (GCP_VISION_APPLY)"
+          echo "$line" >> "$GITHUB_STEP_SUMMARY"
+          echo "::notice::$line"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: ready
+        name: Bootstrapped and configured?
+        run: |
+          set -euo pipefail
+          if [ -z "$WIF_PROVIDER" ] || [ -z "$PLAN_SA" ]; then
+            echo "::notice::gcp-vision ${ENV_NAME} not bootstrapped (GCP_VISION_* variables unset); no plan"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          elif ! why="$(infra/gcp-vision/scripts/ci.sh ready "$ENV_NAME")"; then
+            echo "::notice::gcp-vision ${ENV_NAME}: $why; no plan"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.ready.outputs.ready == 'true'
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ env.WIF_PROVIDER }}
+          service_account: ${{ env.PLAN_SA }}
+      - if: steps.ready.outputs.ready == 'true'
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+      - name: terraform plan (read-only, no lock; nothing is applied)
+        if: steps.ready.outputs.ready == 'true'
+        run: |
+          set -euo pipefail
+          s="infra/gcp-vision/scripts/ci.sh"
+          "$s" init "$ENV_NAME" > /dev/null
+          set +e
+          "$s" plan "$ENV_NAME" -lock=false > plan.txt 2>&1
+          code=$?
+          set -e
+          { echo; echo '```'; tail -c 30000 plan.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$code" != 0 ]; then echo "::error::terraform plan failed"; exit 1; fi

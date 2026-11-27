@@ -6,6 +6,8 @@
 //   ACADEMORIX_DEMO_PASSWORD=<your choice, 12+ chars> pnpm --filter @academorix/backend seed:dev
 //   … seed:dev -- --reset      FULL wipe of every app table first (or use
 //                              tools/scripts/seed-env.sh local --reset: `encore db reset --all`)
+//   … seed:dev -- --top-up     fill only the services added after the world was loaded (additive,
+//                              never wipes; docs/staging.md "Top-up")
 //
 // The password is read from your shell and sent to your local backend only; it is never stored
 // in the repo. Without it, demo accounts are passwordless (sign in with a magic link or
@@ -13,6 +15,11 @@
 const base = process.env.ACADEMORIX_API_URL ?? "http://localhost:4000";
 const demoPassword = process.env.ACADEMORIX_DEMO_PASSWORD || undefined;
 const reset = process.argv.includes("--reset");
+const topUp = process.argv.includes("--top-up");
+if (reset && topUp) {
+  console.error("--top-up never wipes: use it without --reset.");
+  process.exit(2);
+}
 
 const res = await fetch(`${base}/dev/seed-world`, {
   method: "POST",
@@ -20,6 +27,7 @@ const res = await fetch(`${base}/dev/seed-world`, {
   body: JSON.stringify({
     ...(demoPassword ? { demoPassword } : {}),
     ...(reset ? { reset, confirm: "local" } : {}),
+    ...(topUp ? { topUp } : {}),
   }),
 });
 const body = await res.json().catch(() => ({}));
@@ -37,7 +45,10 @@ if (body.purge)
 for (const s of body.steps.filter((x) => x.name !== "settle"))
   console.log(`${s.ok ? "ok  " : "FAIL"} ${s.name}: ${s.detail}`);
 const c = body.coverage;
-console.log(`coverage: ${c.withRows}/${c.tables} tenant-owned tables have rows`);
+console.log(
+  `coverage: ${c.withRows}/${c.tables} ${topUp ? "top-up" : "tenant-owned"} tables have rows`,
+);
 for (const t of c.empty) console.log(`  empty: ${t}`);
 for (const t of c.unreadable) console.log(`  unreadable: ${t}`);
-if (c.empty.length || c.unreadable.length) process.exitCode = 1;
+if (c.empty.length || c.unreadable.length || (topUp && body.steps.some((s) => !s.ok)))
+  process.exitCode = 1;

@@ -24,7 +24,7 @@ describe("a site host is not a callback URL", () => {
     ])
       expect(isTrustedCallbackURL(url)).toBe(false);
     for (const url of [
-      "https://app.academorix.com/",
+      "https://console.academorix.com/",
       "https://auth.academorix.com/reset-password",
       "https://falcons.academorix.com/teams",
     ])
@@ -36,7 +36,7 @@ describe("a site host is not an Origin of sign-in", () => {
   it("names the Origin first, then any redirect field", () => {
     expect(isSiteOrigin(SITE)).toBe(true);
     expect(isSiteOrigin(STAGING_SITE)).toBe(true);
-    expect(isSiteOrigin("https://app.academorix.com")).toBe(false);
+    expect(isSiteOrigin("https://console.academorix.com")).toBe(false);
     expect(isSiteOrigin(undefined)).toBe(false);
 
     expect(siteRefusal({ origin: SITE })).toBe("origin");
@@ -50,7 +50,7 @@ describe("a site host is not an Origin of sign-in", () => {
     expect(siteRefusal({ query: { token: "t", callbackURL: `${STAGING_SITE}/` } })).toBe(
       "callback",
     );
-    expect(siteRefusal({ body: { callbackURL: "https://app.academorix.com/" } })).toBeNull();
+    expect(siteRefusal({ body: { callbackURL: "https://console.academorix.com/" } })).toBeNull();
   });
 
   it("reads a verification link's query", () => {
@@ -122,10 +122,10 @@ describe("a site host is not an Origin of the API", () => {
   });
 
   it("another origin is judged on its credentials as before", async () => {
-    await expect(resolveAuth({ origin: "https://app.academorix.com" })).rejects.toMatchObject({
+    await expect(resolveAuth({ origin: "https://console.academorix.com" })).rejects.toMatchObject({
       code: "unauthenticated",
     });
-    expect(apiOriginRule({ origin: "https://app.academorix.com", cookie })).toBe("proceed");
+    expect(apiOriginRule({ origin: "https://console.academorix.com", cookie })).toBe("proceed");
     expect(apiOriginRule({})).toBe("proceed");
   });
 });

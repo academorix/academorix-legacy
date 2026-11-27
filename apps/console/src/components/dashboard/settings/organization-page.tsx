@@ -4,6 +4,7 @@ import {
   canRequestVerification,
   dataRegion,
   dataRegionName,
+  DPA_VERSION,
   isSignupCountry,
   isSignupLanguage,
   isValidIban,
@@ -1012,7 +1013,8 @@ const LANGUAGE_LABEL: Record<SignupLanguage, string> = {
 /**
  * Settings → Organization → Create academy: a real `createAcademy` for the signed-in owner
  * (`POST /signup/academy` — a new tenant with its own data and staff). The session enters the
- * new academy, so the console reloads into it.
+ * new academy, so the console reloads into it. Creating it accepts the data processing agreement
+ * for the new academy (`DPA_VERSION`, said in the description); the server records it.
  */
 const academyFlow = (t: Translate, countryName: (c: string) => string) =>
   defineCreateFlow<AcademyValues, Record<string, never>>({
@@ -1022,7 +1024,10 @@ const academyFlow = (t: Translate, countryName: (c: string) => string) =>
     tier: "drawer",
     module: "M1",
     title: t("console.settings.organization.createAcademy"),
-    description: t("console.settings.organization.createAcademyDescription"),
+    description: `${t("console.settings.organization.createAcademyDescription")} ${t(
+      "console.signup.academy.dpa",
+      { version: DPA_VERSION },
+    )}`,
     submitLabel: t("console.settings.organization.createAcademy"),
     review: false,
     draft: false,

@@ -213,7 +213,7 @@ export const DATA_REGION_REGISTRY: readonly DataRegion[] = [
       },
       sentry: {
         use: "no_personal_data",
-        location: "us",
+        location: "eu",
         note: "No user, IP, screenshot or replay (ADR 0008).",
       },
       posthog: {

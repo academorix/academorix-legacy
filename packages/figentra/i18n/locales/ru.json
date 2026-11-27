@@ -19208,6 +19208,7 @@
   "mobile.event.detail.outcome.shortWin": "В",
   "mobile.event.detail.outcome.win": "Победа",
   "mobile.event.detail.outcomeVs": "{outcome} против {opponent}",
+  "mobile.event.detail.picture": "Изображение «{name}»",
   "mobile.event.detail.resultA11y": "Результат: {outcome}, {ours}:{theirs}{hasOpponent, select, yes { против {opponent}} other {}}",
   "mobile.event.detail.role.assistant": "Ассистент",
   "mobile.event.detail.role.headCoach": "Главный тренер",

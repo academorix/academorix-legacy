@@ -19208,6 +19208,7 @@
   "mobile.event.detail.outcome.shortWin": "W",
   "mobile.event.detail.outcome.win": "Win",
   "mobile.event.detail.outcomeVs": "{outcome} vs {opponent}",
+  "mobile.event.detail.picture": "Picture of {name}",
   "mobile.event.detail.resultA11y": "Result: {outcome}, {ours} to {theirs}{hasOpponent, select, yes { against {opponent}} other {}}",
   "mobile.event.detail.role.assistant": "Assistant",
   "mobile.event.detail.role.headCoach": "Head coach",

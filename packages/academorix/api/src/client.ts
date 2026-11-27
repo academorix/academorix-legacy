@@ -145,6 +145,15 @@ export interface RosterEntry {
   attendanceRate: number | null;
 }
 
+/** A session's picture (ACA-706): its checked, EXIF-free copy, signed for this read (minutes). */
+export interface EventPicture {
+  /** fil_… */
+  fileId: string;
+  /** null while the picture is being checked or its shown copy isn't made yet. */
+  url: string | null;
+  expiresAt: string | null;
+}
+
 export interface EventDetail extends EventSummary {
   coaches: readonly (Staff & { role: CoachRole })[];
   /** Full invitation list — present for coaches; for families only their own children. */
@@ -154,6 +163,8 @@ export interface EventDetail extends EventSummary {
   attendance: AttendanceSheet | null;
   canManage: boolean;
   lastChasedAt: string | null;
+  /** The session's picture (ACA-706), for everyone who may see the session; absent or null = none. */
+  picture?: EventPicture | null;
 }
 
 export interface TeamSummary {

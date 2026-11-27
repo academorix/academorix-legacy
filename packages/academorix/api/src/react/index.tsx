@@ -501,6 +501,7 @@ export * from "./verification";
 export * from "./workflows";
 export * from "./ocr";
 export * from "./wallet-passes";
+export * from "./workforce-board";
 export * from "./webhooks";
 export * from "./forms";
 

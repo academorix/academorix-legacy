@@ -75,6 +75,10 @@
   `safety_alert_not_found` when opened. The list pages by (sent time, id), never by offset. The
   candidates' recipient counts come from the sessions in hand (one guardian and one staff lookup
   for every candidate, `recipientsBySession`), never a session re-read per candidate.
+- `staffCover` (internal, ACA-1358): for the Workforce insight board, by user id and at most 500 at
+  once: a verified in-date first-aid credential (yes / no), a place on the safeguarding lead rota
+  (yes / no) and which credentials are expiring or expired (kind, status word, date). Never a
+  reference, issuer, document or name; a user not on this academy's staff directory answers false.
 - `sessionRosters` (internal): the roster part of `sessionSafety` for up to 300 sessions at once
   (the desk board and the check-in station batch by 300), only sessions the caller may open
   (coach of the team or `reception.checkin` there); one scheduling read (`sessionsInfo`) and one

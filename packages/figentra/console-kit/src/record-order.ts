@@ -1,10 +1,9 @@
-// Local copy: to be replaced by the shared UI kit after launch (see apps/console/src/components/dashboard/drawer/record-order.ts)
-
 /*
- * The order of the records a list shows right now (its filters and sort applied), so a record
- * drawer opened from it can step to the previous / next one. A list publishes its ids under a
- * key (the table id); a drawer reads them. Plain module state: the entity drawers are not inside
- * their list's React tree (the shell draws the page and the drawers as siblings).
+ * The order of the records a list shows right now (its filter, search and sort applied),
+ * so a record drawer opened from it can step to the previous / next one. A list publishes its
+ * ids under a key (the table id); a drawer reads them. Plain module state: a route drawer is not
+ * inside its list's React tree (the shell renders the page and the drawer as siblings).
+ * Moved from the console (T18) into the kit (ACA-1292); Oversight's local copy is gone.
  */
 
 export interface PagerPosition {
@@ -54,3 +53,10 @@ export function subscribeListOrders(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
 }
+
+/** The same route for another record: the path segment that is `from` becomes `to`. */
+export const swapPathId = (pathname: string, from: string, to: string) =>
+  pathname
+    .split("/")
+    .map((part) => (part === from ? to : part))
+    .join("/");

@@ -18,6 +18,7 @@ import { Loading } from "@/components/kit";
 import { ErrorState } from "@/components/kit-console/error-state";
 import { StatusChip } from "@/components/kit-console/status-chip";
 import { OverlayConfirm } from "@/components/overlay";
+import { MyOfficialPhotoBlock } from "@/components/settings/official-photo";
 import { ActionLink } from "@/components/pressable";
 import { dataMode } from "@/lib/backend";
 import { useFmt } from "@/lib/format";
@@ -158,6 +159,7 @@ export function DevicesSection({ session }: { session: OversightSession }) {
         </p>
       </header>
       <YouCard session={session} />
+      <MyOfficialPhotoBlock />
       {administrator ? (
         <p className="text-sm" data-testid="security-log-link">
           <ActionLink href={settingsHref("security")}>

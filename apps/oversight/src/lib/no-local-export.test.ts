@@ -47,6 +47,7 @@ test("the files of the app are saved through the one save helper and no other", 
     /\bURL\.createObjectURL\b/.test(readFileSync(file, "utf8")),
   );
   const names = saving.map((f) => relative(src, f)).sort();
-  // The save helper, the signed-link opener and the logo preview hold a blob of their own bytes.
+  // The save helper, the signed-link opener, the logo preview and a signed image (the inspector's photo at the
+  // door) hold a blob of their own bytes.
   assert.deepEqual(names, ["components/signed-link.tsx", "lib/save-file.ts"]);
 });

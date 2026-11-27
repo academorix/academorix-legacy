@@ -111,6 +111,11 @@
     "asNever": 1,
     "asUnknownAs": 3
    },
+   "packages/academorix/web-ui": {
+    "asAny": 0,
+    "asNever": 0,
+    "asUnknownAs": 0
+   },
    "packages/figentra/analytics": {
     "asAny": 0,
     "asNever": 0,
@@ -127,6 +132,11 @@
     "asUnknownAs": 0
    },
    "packages/figentra/collaboration": {
+    "asAny": 0,
+    "asNever": 0,
+    "asUnknownAs": 0
+   },
+   "packages/figentra/console-kit": {
     "asAny": 0,
     "asNever": 0,
     "asUnknownAs": 0

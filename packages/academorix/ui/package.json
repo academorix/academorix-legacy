@@ -7,6 +7,11 @@
     "**/*.css"
   ],
   "exports": {
+    "./feedback": {
+      "academorix-source": "./src/feedback.ts",
+      "types": "./dist/src/feedback.d.mts",
+      "default": "./dist/src/feedback.mjs"
+    },
     "./web": {
       "academorix-source": "./src/web/index.ts",
       "types": "./dist/src/web/index.d.mts",

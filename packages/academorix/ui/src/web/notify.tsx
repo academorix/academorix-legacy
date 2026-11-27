@@ -2,6 +2,15 @@ import { CircleCheck, CircleExclamation, CircleInfo, TriangleExclamation } from 
 import { Toast, toast, type ToastProviderProps } from "@heroui/react";
 import type { ReactNode } from "react";
 
+import {
+  FEEDBACK_MAX_VISIBLE,
+  FEEDBACK_MS,
+  feedbackDuration,
+  type FeedbackDurations,
+  type FeedbackKind,
+  type FeedbackSettings,
+} from "../feedback";
+
 /*
  * ONE `notify` for the console, Ops and Oversight (owner OK, lead decisions as drawn; docs/standards/ui.md
  * "Feedback"). It is HeroUI's own toast, styled once by `feedback.css`, with the rules in one place:
@@ -17,21 +26,25 @@ import type { ReactNode } from "react";
  *   a11y        the library announces a toast as an alert; ONLY danger is meant to interrupt (ui.md)
  *   words       the caller's, always: nothing here writes a sentence
  */
-export type NotifyKind = "success" | "info" | "warning" | "danger";
+export type NotifyKind = FeedbackKind;
 
 /** How long a toast stays, in ms; 0 = until it is closed. */
-export const NOTIFY_MS = { success: 4000, info: 4000, warning: 6000, withAction: 8000 } as const;
-export const NOTIFY_MAX_VISIBLE = 3;
+export const NOTIFY_MS = FEEDBACK_MS;
+export const NOTIFY_MAX_VISIBLE = FEEDBACK_MAX_VISIBLE.web;
 export const NOTIFY_WIDTH = 460;
 
 /** The duration for a kind (0 = stays): danger never leaves by itself; an action makes it 8 s. */
-export function notifyDuration(
-  kind: NotifyKind | "loading",
-  opts: { hasAction?: boolean; scale?: number } = {},
-): number {
-  if (kind === "danger" || kind === "loading") return 0;
-  const base = opts.hasAction ? NOTIFY_MS.withAction : NOTIFY_MS[kind];
-  return Math.round(base * Math.max(1, opts.scale ?? 1));
+export const notifyDuration = feedbackDuration;
+
+/*
+ * The live settings (Ops' platform times and the person's "keep messages longer"), set once by the app
+ * from the Settings Service entries (`feedbackSettingsFrom` in `@academorix/ui/feedback`); until then the
+ * built-in defaults hold, so a toast never waits for a read. A caller's own `scale` or `timeout` still wins.
+ */
+let live: { ms: Readonly<FeedbackDurations>; scale: number } = { ms: FEEDBACK_MS, scale: 1 };
+
+export function configureNotify(settings: FeedbackSettings): void {
+  live = { ms: { ...settings.ms }, scale: Math.max(1, settings.scale) };
 }
 
 const ICON: Record<NotifyKind, ReactNode> = {
@@ -62,7 +75,13 @@ function show(kind: NotifyKind, title: ReactNode, o: NotifyOptions = {}): string
   const variant = kind === "info" ? "default" : kind;
   const timeout =
     o.timeout ??
-    (o.stay ? 0 : notifyDuration(kind, { hasAction: Boolean(o.action), scale: o.scale }));
+    (o.stay
+      ? 0
+      : notifyDuration(kind, {
+          hasAction: Boolean(o.action),
+          scale: o.scale ?? live.scale,
+          ms: live.ms,
+        }));
   return toast(title, {
     variant,
     timeout,

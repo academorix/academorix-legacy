@@ -145,3 +145,24 @@ describe("feedback.css", () => {
     expect(declarations).not.toMatch(/surface-tertiary|--default\)|--volt|--accent\)/);
   });
 });
+
+describe("configureNotify", () => {
+  it("the live settings change the times; a caller's scale still wins; defaults come back", async () => {
+    const { configureNotify } = await import("./notify");
+    const { feedbackSettingsFrom } = await import("../feedback");
+    configureNotify(
+      feedbackSettingsFrom([
+        { key: "ui.feedback.toastMs.success", value: 5000 },
+        { key: "accessibility.keepMessagesLonger", value: true },
+      ]),
+    );
+    notify.success("Saved");
+    notify.success("Saved", { scale: 1 });
+    notify.danger("Failed");
+    notify.info("Version 2 is ready", { timeout: 0 });
+    expect(calls.map((c) => c.options.timeout)).toEqual([10000, 5000, 0, 0]);
+    configureNotify(feedbackSettingsFrom(undefined));
+    notify.success("Saved");
+    expect(calls[4]!.options.timeout).toBe(4000);
+  });
+});

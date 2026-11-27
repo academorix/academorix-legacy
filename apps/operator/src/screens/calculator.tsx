@@ -19,6 +19,7 @@ import {
   type CatalogueCurrency,
   type MonthUsage,
 } from "@academorix/domain";
+import { notify } from "@academorix/ui/web";
 import { Button, Label, NumberField } from "@heroui/react";
 import { useMemo, useState } from "react";
 
@@ -31,7 +32,6 @@ import {
   type Cadence,
 } from "@/lib/calculator";
 import { useI18n } from "@/lib/i18n";
-import { notify } from "@/lib/notify";
 import { Choice, Facts, MultiChoice, PageHeader, Section, StatusNote, SummaryTable } from "@/ui";
 
 /*

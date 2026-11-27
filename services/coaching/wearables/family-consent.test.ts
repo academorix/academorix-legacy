@@ -4,9 +4,11 @@ import { sessionDetailSchema } from "@academorix/footbar";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { wearables } from "~encore/clients";
 
+import type { ConsentChangedV1 } from "../../care/safety/events";
+
 import { idem } from "../../lib/testing";
 import { setFootbarFetchForTests } from "./config";
-import { handleFootbarCallback } from "./connect";
+import { FAMILY_CONSENT_CALLBACK_ERROR, handleFootbarCallback } from "./connect";
 import { ConnectionRow, EptsRow, SessionRow } from "./entities";
 import { FAMILY_CONSENT_SKIPPED, runEptsJob } from "./epts";
 import { FAMILY_WITHDRAWN_REASON, onFamilyConsentChanged } from "./family-withdrawal";
@@ -94,20 +96,44 @@ describe("wearables need the first-use family consent", () => {
     expect(r.authorizeUrl).toBeTruthy();
   });
 
-  it("no session is imported for a child whose family has not consented (the first sync)", async () => {
+  it("a callback after a withdrawal fails typed: no code exchange, no tokens, nothing imported", async () => {
     const w = await wearablesWorld("wfi");
     const r = await wearables.connectFootbar(
       { idempotencyKey: idem(), athleteId: w.athleteId, consent: true },
       { authData: w.owner },
     );
-    // The family withdraws between the connect and the callback.
+    // The family withdraws between the connect and the callback (the event not yet handled).
     setWorldFamilyConsent(w.athleteId, false);
-    const { outcome } = await handleFootbarCallback(
-      { code: "family-consent", state: r.state },
-      async () => [],
-    );
-    expect(outcome).toBe("connected");
+    const exchanged: string[] = [];
+    setFootbarFetchForTests((input, init) => {
+      if (new URL(input).pathname === "/oauth/token/") exchanged.push("token");
+      return fb.fetch(input, init);
+    });
+    try {
+      const out = await handleFootbarCallback(
+        { code: "family-consent", state: r.state },
+        async () => [],
+      );
+      expect(out).toMatchObject({ status: 302, outcome: "failed" });
+      expect(out.location).toContain(`error=${FAMILY_CONSENT_CALLBACK_ERROR}`);
+    } finally {
+      setFootbarFetchForTests(fb.fetch);
+    }
+    expect(exchanged).toEqual([]);
+    const c = await connectionOf(w);
+    expect(c).toMatchObject({ status: "pending", tokenBlob: null, tokenKeyId: null });
     expect(await sessions(w.tenantId)).toBe(0);
+    // The app, back from the browser, reads the failed attempt.
+    const back = await wearables.confirmFootbarConnect(
+      { athleteId: w.athleteId, state: r.state },
+      { authData: w.owner },
+    );
+    expect(back.outcome).toBe("failed");
+    expect(back.status).toBeNull();
+    // The state is spent: a replay is invalid, never a second try.
+    expect(
+      (await handleFootbarCallback({ code: "again", state: r.state }, async () => [])).outcome,
+    ).toBe("invalid");
   });
 });
 
@@ -230,18 +256,10 @@ describe("after a withdrawal the child's data is not served or fetched (round-1 
 
 describe("the webhook skips a child whose family has not consented (webhook.ts)", () => {
   it("nothing is fetched or imported for the child", async () => {
-    const w = await wearablesWorld("wfw");
-    const r = await wearables.connectFootbar(
-      { idempotencyKey: idem(), athleteId: w.athleteId, consent: true },
-      { authData: w.owner },
-    );
-    // Withdrawn before the callback: the first sync imports nothing either.
+    const w = await connectedWorld("wfw");
+    const before = await sessions(w.tenantId);
+    // Withdrawn after the connect, the link not yet paused (its event still on the way).
     setWorldFamilyConsent(w.athleteId, false);
-    const { outcome } = await handleFootbarCallback(
-      { code: "wfw", state: r.state },
-      async () => [],
-    );
-    expect(outcome).toBe("connected");
     const fetchedFor: string[] = [];
     const out = await processFootbarWebhook(
       {
@@ -262,7 +280,7 @@ describe("the webhook skips a child whose family has not consented (webhook.ts)"
     );
     expect(out).toBe("skipped_family_consent");
     expect(fetchedFor).not.toContain(w.tenantId);
-    expect(await sessions(w.tenantId)).toBe(0);
+    expect(await sessions(w.tenantId)).toBe(before);
   });
 });
 
@@ -305,5 +323,44 @@ describe("a withdrawal pauses the Footbar link and deletes its tokens (family-wi
     expect(await sessions(w.tenantId)).toBeGreaterThan(0);
     // A redelivery finds no live link.
     expect(await onFamilyConsentChanged(msg(false))).toEqual({ paused: 0 });
+  });
+
+  it("a withdrawal closes an open connect: its callback can't finish and the pending link ends", async () => {
+    const w = await wearablesWorld("wfo");
+    const r = await wearables.connectFootbar(
+      { idempotencyKey: idem(), athleteId: w.athleteId, consent: true },
+      { authData: w.owner },
+    );
+    setWorldFamilyConsent(w.athleteId, false);
+    const msg: ConsentChangedV1 = {
+      version: 1,
+      dedupeKey: idem(),
+      tenantId: w.tenantId,
+      athleteId: w.athleteId,
+      kind: FAMILY_CONSENT_KIND,
+      granted: false,
+      occurredAt: new Date().toISOString(),
+    };
+    // Nothing was ever connected, so nothing is paused (no notice, no audit line).
+    expect(await onFamilyConsentChanged(msg)).toEqual({ paused: 0 });
+    const state = await withGlobal(await getOrm(), (em) =>
+      em.execute<{ outcome: string | null; open: boolean }[]>(
+        `SELECT outcome, (completed_at IS NULL AND expires_at > now()) AS open
+           FROM oauth_states WHERE athlete_id = ?`,
+        [fromPublicId("athlete", w.athleteId)],
+      ),
+    );
+    expect(state).toEqual([{ outcome: "failed", open: false }]);
+    expect(await connectionOf(w)).toMatchObject({
+      status: "revoked",
+      statusReason: FAMILY_WITHDRAWN_REASON,
+      tokenBlob: null,
+    });
+    // Even with the consent given again, the old attempt can't be finished: start again.
+    setWorldFamilyConsent(w.athleteId, true);
+    expect(
+      (await handleFootbarCallback({ code: "wfo", state: r.state }, async () => [])).outcome,
+    ).toBe("invalid");
+    expect((await connectionOf(w)).tokenBlob).toBeNull();
   });
 });

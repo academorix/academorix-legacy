@@ -25,21 +25,46 @@ export const FAMILY_WITHDRAWN_REASON = "Family data consent withdrawn";
 /** Links that hold, or may hold, tokens: a pending connect has none yet. */
 const LIVE = ["connected", "needs_reconnect"];
 
-/** Pause every live Footbar link of one athlete; returns how many were paused. */
+/**
+ * Close the athlete's open connect attempts (round-2 review): every unfinished OAuth state ends
+ * as failed, so a callback that arrives later can't exchange its code; returns how many closed.
+ */
+export async function expireOpenAttempts(tenantId: string, athleteId: string): Promise<number> {
+  const orm = await getOrm();
+  const rows = await withGlobal(orm, (em) =>
+    em.execute<{ state_hash: string }[]>(
+      `UPDATE oauth_states SET completed_at = now(), expires_at = now(), outcome = 'failed'
+        WHERE tenant_id = ? AND athlete_id = ? AND completed_at IS NULL
+        RETURNING state_hash`,
+      [fromPublicId("tenant", tenantId), fromPublicId("athlete", athleteId)],
+    ),
+  );
+  return rows.length;
+}
+
+/**
+ * Pause every live Footbar link of one athlete and end its pending ones (a connect that never
+ * finished holds no tokens; it ends revoked with the same reason, without a notice or an audit
+ * line, since nothing was ever connected); returns how many live links were paused.
+ */
 export async function pauseForFamilyWithdrawal(
   tenantId: string,
   athleteId: string,
 ): Promise<number> {
+  await expireOpenAttempts(tenantId, athleteId);
   const orm = await getOrm();
   const now = new Date();
   const paused = await withTenant(orm, { tenantID: tenantId }, async (em) => {
     // An academy holds a few live links at most per athlete and a few hundred in all.
-    const rows = (await em.find(ConnectionRow, { status: { $in: LIVE } })).filter(
+    const mine = (await em.find(ConnectionRow, { status: { $in: [...LIVE, "pending"] } })).filter(
       (c) => c.athleteId === athleteId,
     );
-    for (const c of rows) await purgeConnection(em, c, FAMILY_WITHDRAWN_REASON, now);
+    const live = mine
+      .filter((c) => c.status !== "pending")
+      .map((c) => ({ id: c.id, connectedBy: c.connectedBy }));
+    for (const c of mine) await purgeConnection(em, c, FAMILY_WITHDRAWN_REASON, now);
     await em.flush();
-    return rows.map((c) => ({ id: c.id, connectedBy: c.connectedBy }));
+    return live;
   });
   for (const c of paused) {
     await withGlobal(orm, (em) =>

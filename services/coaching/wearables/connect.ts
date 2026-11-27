@@ -36,7 +36,8 @@ import { importSession, names, type EventSource, schedulingEvents } from "./sess
  *   connect   consent recorded · PKCE + state created · {state hash, sealed verifier, tenant,
  *             athlete, user} stored for 10 min · the authorize URL returned
  *   callback  PUBLIC https GET (Footbar redirects the browser; no session): state checked and
- *             consumed once · the code exchanged server-side with FootbarClientSecret (the code
+ *             consumed once · the family consent re-checked (withdrawn: failed, no exchange,
+ *             nothing sealed) · the code exchanged server-side with FootbarClientSecret (the code
  *             lives 60 s) · tokens sealed · recent sessions imported · 302 to
  *             academorix://integrations/footbar/connected?state=…
  *   confirm   the app, back from the browser, reads the outcome for its state
@@ -351,6 +352,21 @@ export interface CallbackOutcome {
 const back = (state: string, error?: string) =>
   `${APP_RETURN}?state=${encodeURIComponent(state)}${error ? `&error=${encodeURIComponent(error)}` : ""}`;
 
+/** The callback's typed error when the child's family consent no longer stands. */
+export const FAMILY_CONSENT_CALLBACK_ERROR = "family_consent_required";
+
+/** Whether the family consent stands; an unanswered question counts as no (fail closed). */
+async function stillConsented(tenantId: string, athleteId: string): Promise<boolean> {
+  try {
+    return (await familyConsented(tenantId, [athleteId])).has(athleteId);
+  } catch (e) {
+    warn("footbar callback: family consent unanswered", {
+      error: e instanceof Error ? e.name : "unknown",
+    });
+    return false;
+  }
+}
+
 /**
  * The callback's logic (exported for tests with recorded token responses). The state is
  * consumed atomically, so a replayed callback can't exchange a second code.
@@ -385,6 +401,13 @@ export async function handleFootbarCallback(
     await finish("failed");
     return { status: 302, location: back(state, q.error ?? "cancelled"), outcome: "failed" };
   }
+  // First-use family consent (owner decision of 27 Nov 2026; round-2 review): a connect started
+  // before a withdrawal never finishes. The code is not exchanged and nothing is sealed.
+  const withdrawn = async (): Promise<CallbackOutcome> => {
+    await finish("failed");
+    return { status: 302, location: back(state, FAMILY_CONSENT_CALLBACK_ERROR), outcome: "failed" };
+  };
+  if (!(await stillConsented(tenantId, athleteId))) return withdrawn();
   const cfg = footbarConfig();
   try {
     const verifier = tokenKeyring().open(
@@ -400,6 +423,8 @@ export async function handleFootbarCallback(
       redirectUri: cfg.redirectUri,
       baseUrl: cfg.baseUrl,
     });
+    // Withdrawn while the code was exchanged: the tokens are dropped unsealed, never stored.
+    if (!(await stillConsented(tenantId, athleteId))) return withdrawn();
     const tokens = toStoredTokens(t, Date.now());
     const now = new Date();
     const conn = await withTenant(orm, { tenantID: tenantId }, async (em) => {

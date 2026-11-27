@@ -81,15 +81,19 @@ describe("notify", () => {
     expect(o.actionProps).toMatchObject({ children: "View", variant: "secondary", size: "sm" });
   });
 
-  it("Undo's accessible name says what it undoes (the action's ariaLabel); no ariaLabel, no override", () => {
-    notify.success("Saved", {
-      action: { label: "Undo", ariaLabel: "Undo notification change", onPress: () => {} },
-    });
+  it("Undo: the shared face, the caller's accessible name, 8 s like any action; an action without ariaLabel gets no name", () => {
+    const onUndo = vi.fn();
+    notify.success("Saved", { undo: { label: "Undo notification change", onUndo } });
     notify.success("Saved", { action: { label: "View", onPress: () => {} } });
+    expect(calls[0]!.options.timeout).toBe(8000);
     expect(calls[0]!.options.actionProps).toMatchObject({
       children: "Undo",
       "aria-label": "Undo notification change",
+      variant: "secondary",
+      size: "sm",
     });
+    (calls[0]!.options.actionProps as { onPress: () => void }).onPress();
+    expect(onUndo).toHaveBeenCalledTimes(1);
     expect(calls[1]!.options.actionProps).not.toHaveProperty("aria-label");
   });
 

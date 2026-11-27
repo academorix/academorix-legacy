@@ -106,9 +106,9 @@ export function WebsiteHistory({
       const n = r.restored.number;
       notify.success(t("console.website.history.restored", { n }), {
         timeout: UNDO_MS,
-        action: {
-          label: t("console.website.undo"),
-          onPress: () =>
+        undo: {
+          label: t("console.website.history.undoRestoreA11y"),
+          onUndo: () =>
             void save
               .mutateAsync({ version: r.version, draft: before })
               .then(() => onRestored?.())

@@ -225,9 +225,9 @@ function SessionRegister({ session }: { session: EventSummary }) {
     const count = unmarkedCount(ids, marks);
     setMarks(markRest(ids, marks, "present"));
     notify.success(t("console.registers.session.restMarked", { count }), {
-      action: {
-        label: t("console.registers.session.undoRest"),
-        onPress: () => setMarks(before),
+      undo: {
+        label: t("console.registers.session.undoA11y"),
+        onUndo: () => setMarks(before),
       },
     });
   };

@@ -331,10 +331,17 @@ function EditorBody({
     return at ? t.dynamic(`console.website.kind.${at.section.kind}`, at.section.kind) : id;
   };
 
-  /** Do it, and offer Undo in the toast (ui.md "Reversible with Undo"). */
-  const withUndo = (message: string, f: (d: SiteDocumentV2) => SiteDocumentV2) => {
+  /**
+   * Do it, and offer Undo in the toast (ui.md "Reversible with Undo"); `undoName` says what the Undo
+   * undoes (its accessible name, required by type: ACA-2470).
+   */
+  const withUndo = (
+    message: string,
+    undoName: string,
+    f: (d: SiteDocumentV2) => SiteDocumentV2,
+  ) => {
     edit(f);
-    notify.info(message, { action: { label: t("console.website.undo"), onPress: draft.undo } });
+    notify.info(message, { undo: { label: undoName, onUndo: draft.undo } });
   };
 
   const onSectionAction = (id: string, a: SectionAction) => {
@@ -365,8 +372,10 @@ function EditorBody({
         return;
       case "remove":
         if (selection?.type === "section" && selection.id === id) setSelection(null);
-        withUndo(t("console.website.removed", { name: sectionName(id) }), (d) =>
-          removeSection(d, id),
+        withUndo(
+          t("console.website.removed", { name: sectionName(id) }),
+          t("console.website.undoSectionRemovalA11y"),
+          (d) => removeSection(d, id),
         );
         return;
     }
@@ -392,7 +401,11 @@ function EditorBody({
       case "remove":
         if (page?.id === id) setPageId(doc.pages.find((x) => x.id !== id)?.id ?? "");
         if (selection?.type === "page" && selection.id === id) setSelection(null);
-        withUndo(t("console.website.removed", { name }), (d) => removePage(d, id));
+        withUndo(
+          t("console.website.removed", { name }),
+          t("console.website.undoPageRemovalA11y"),
+          (d) => removePage(d, id),
+        );
         return;
     }
   };

@@ -82,7 +82,7 @@ export default function ArrangeScreen() {
       .saveMine(layoutFromRows(next.rows, next.topbar, data.own?.settings ?? []))
       .then(() =>
         notify.success(t("console.arrange.saved"), {
-          action: { label: t("console.arrange.undo"), onPress: () => void undoTo(previous)() },
+          undo: { label: t("console.arrange.undoA11y"), onUndo: () => void undoTo(previous)() },
         }),
       )
       .catch((e: unknown) => notify.apiError(e))
@@ -96,7 +96,7 @@ export default function ArrangeScreen() {
       .clearMine()
       .then(() =>
         notify.success(t("console.arrange.resetDone"), {
-          action: { label: t("console.arrange.undo"), onPress: () => void undoTo(previous)() },
+          undo: { label: t("console.arrange.undoA11y"), onUndo: () => void undoTo(previous)() },
         }),
       )
       .catch((e: unknown) => notify.apiError(e));
@@ -116,10 +116,9 @@ export default function ArrangeScreen() {
       .writeDefaults(next)
       .then(() =>
         notify.success(t("console.arrange.defaultSaved", { role }), {
-          action: {
-            label: t("console.arrange.undo"),
-            onPress: () =>
-              void data.writeDefaults(before).catch((e: unknown) => notify.apiError(e)),
+          undo: {
+            label: t("console.arrange.undoDefaultA11y", { role }),
+            onUndo: () => void data.writeDefaults(before).catch((e: unknown) => notify.apiError(e)),
           },
         }),
       )

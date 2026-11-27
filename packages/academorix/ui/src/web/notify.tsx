@@ -31,8 +31,8 @@ import {
  *               loading stays; hover or focus pauses (the library). `scale` doubles them for the person's
  *               "Keep messages on screen longer" setting (a default set by Ops).
  *   icons       the same icon as a notice (`indicator`), one per status; info is neutral, never lime
- *   action      one flat secondary button (never the ledge); Undo is an action whose `ariaLabel` says what it
- *               undoes ("Undo notification change")
+ *   action      one flat secondary button (never the ledge): an `action`, or an `undo` whose accessible name
+ *               (`label`) is REQUIRED by type and says what it undoes ("Undo cell change"); no default name
  *   close       INSIDE the card at the inline end: an "Esc" keycap on a fine pointer, an X on touch (CSS
  *               media query); named "Dismiss" (owner request 27 Nov, ACA-2470)
  *   Esc         the top layer: `NotifyRegion` closes the NEWEST open toast and stops the key, so the dialog
@@ -74,12 +74,23 @@ const ICON: Record<NotifyKind, ReactNode> = {
 export interface NotifyAction {
   label: string;
   onPress: () => void;
-  /** The accessible name when the label alone is unclear: Undo says what it undoes ("Undo notification change"). */
+  /** The accessible name when the label alone is unclear. Never for Undo: that is `undo`, named by type. */
   ariaLabel?: string;
 }
-export interface NotifyOptions {
+
+/**
+ * Undo in a toast (ui.md "Feedback", ACA-2470). The button shows the shared word ("Undo", from
+ * `configureNotifyLabels`); its accessible name is `label`, REQUIRED by type and never defaulted: it says
+ * what this Undo undoes ("Undo cell change"), already in the person's language. Omitting it does not compile.
+ */
+export interface NotifyUndo {
+  /** The accessible name: what this Undo undoes ("Undo cell change"), translated by the app. */
+  label: string;
+  onUndo: () => void;
+}
+
+interface NotifyBaseOptions {
   description?: ReactNode;
-  action?: NotifyAction;
   /** The person's "keep messages longer" multiplier (1 by default). */
   scale?: number;
   /** Replaces the status icon (the Academorix AI mark). */
@@ -90,14 +101,83 @@ export interface NotifyOptions {
   timeout?: number;
 }
 
+/** A toast has at most ONE button: an `action` ("View", "Reload") or an `undo`, never both. */
+export type NotifyOptions = NotifyBaseOptions &
+  ({ action?: NotifyAction; undo?: never } | { undo: NotifyUndo; action?: never });
+
+/* ------------------------------------------------------------------------------------------------
+ * The toast's own words (ACA-2470): the close control and the Undo button's face. The app hands them
+ * over once in the person's language (`configureNotifyLabels`, from its i18n bridge) or as
+ * `NotifyRegion labels`; English until then. An Undo's accessible NAME is never here: each caller
+ * says what its Undo undoes (`NotifyUndo.label`).
+ * --------------------------------------------------------------------------------------------- */
+
+export interface NotifyLabels {
+  /** The close button's accessible name ("Dismiss"). */
+  dismiss: string;
+  /** The keycap: the Esc key's printed name ("Esc"; "Échap" in French). */
+  escKey: string;
+  /** The Undo button's face ("Undo"); its accessible name is the caller's (`NotifyUndo.label`). */
+  undo: string;
+}
+export const NOTIFY_LABELS: Readonly<NotifyLabels> = {
+  dismiss: "Dismiss",
+  escKey: "Esc",
+  undo: "Undo",
+};
+
+let labels: Readonly<NotifyLabels> = NOTIFY_LABELS;
+const labelListeners = new Set<() => void>();
+
+/** Sets the toast's words for every toast (the app's i18n bridge calls it on a language change). */
+export function configureNotifyLabels(next: Partial<NotifyLabels>): void {
+  const merged = { ...labels, ...next };
+  if (
+    merged.dismiss === labels.dismiss &&
+    merged.escKey === labels.escKey &&
+    merged.undo === labels.undo
+  )
+    return;
+  labels = merged;
+  for (const listener of labelListeners) listener();
+}
+const subscribeLabels = (listener: () => void) => {
+  labelListeners.add(listener);
+  return () => {
+    labelListeners.delete(listener);
+  };
+};
+const readLabels = () => labels;
+
+/** The one button's props: the Undo (the shared face, the caller's name) or the action. */
+function buttonOf(o: NotifyOptions): ToastContentValue["actionProps"] | undefined {
+  const common = { variant: "secondary", size: "sm" } as const;
+  if (o.undo)
+    return {
+      children: labels.undo,
+      onPress: o.undo.onUndo,
+      "aria-label": o.undo.label,
+      ...common,
+    };
+  if (o.action)
+    return {
+      children: o.action.label,
+      onPress: o.action.onPress,
+      ...common,
+      ...(o.action.ariaLabel ? { "aria-label": o.action.ariaLabel } : {}),
+    };
+  return undefined;
+}
+
 function show(kind: NotifyKind, title: ReactNode, o: NotifyOptions = {}): string {
   const variant = kind === "info" ? "default" : kind;
+  const actionProps = buttonOf(o);
   const timeout =
     o.timeout ??
     (o.stay
       ? 0
       : notifyDuration(kind, {
-          hasAction: Boolean(o.action),
+          hasAction: Boolean(actionProps),
           scale: o.scale ?? live.scale,
           ms: live.ms,
         }));
@@ -106,17 +186,7 @@ function show(kind: NotifyKind, title: ReactNode, o: NotifyOptions = {}): string
     timeout,
     indicator: o.indicator ?? ICON[kind],
     ...(o.description ? { description: o.description } : {}),
-    ...(o.action
-      ? {
-          actionProps: {
-            children: o.action.label,
-            onPress: o.action.onPress,
-            variant: "secondary",
-            size: "sm",
-            ...(o.action.ariaLabel ? { "aria-label": o.action.ariaLabel } : {}),
-          },
-        }
-      : {}),
+    ...(actionProps ? { actionProps } : {}),
   });
 }
 
@@ -158,37 +228,6 @@ export const notify = {
     }
   },
 };
-
-/* ------------------------------------------------------------------------------------------------
- * The close control's words (ACA-2470). The app hands them over once in the person's language
- * (`configureNotifyLabels`, from its i18n bridge) or as `NotifyRegion labels`; English until then.
- * --------------------------------------------------------------------------------------------- */
-
-export interface NotifyLabels {
-  /** The close button's accessible name ("Dismiss"). */
-  dismiss: string;
-  /** The keycap: the Esc key's printed name ("Esc"; "Échap" in French). */
-  escKey: string;
-}
-export const NOTIFY_LABELS: Readonly<NotifyLabels> = { dismiss: "Dismiss", escKey: "Esc" };
-
-let labels: Readonly<NotifyLabels> = NOTIFY_LABELS;
-const labelListeners = new Set<() => void>();
-
-/** Sets the close control's words for every toast (the app's i18n bridge calls it on a language change). */
-export function configureNotifyLabels(next: Partial<NotifyLabels>): void {
-  const merged = { ...labels, ...next };
-  if (merged.dismiss === labels.dismiss && merged.escKey === labels.escKey) return;
-  labels = merged;
-  for (const listener of labelListeners) listener();
-}
-const subscribeLabels = (listener: () => void) => {
-  labelListeners.add(listener);
-  return () => {
-    labelListeners.delete(listener);
-  };
-};
-const readLabels = () => labels;
 
 /* ------------------------------------------------------------------------------------------------
  * Esc: the top layer first (ui.md "Feedback", owner request 27 Nov). Toasts sit above every dialog
@@ -282,8 +321,11 @@ export type NotifyRegionProps = Omit<
   ToastProviderProps,
   "placement" | "maxVisibleToasts" | "width" | "children"
 > & {
-  /** The close control's words; otherwise those set by `configureNotifyLabels` (English by default). */
-  labels?: Partial<NotifyLabels>;
+  /**
+   * The close control's words; otherwise those set by `configureNotifyLabels` (English by default). The
+   * Undo face is set when the toast is raised, so it comes from `configureNotifyLabels` only.
+   */
+  labels?: Partial<Pick<NotifyLabels, "dismiss" | "escKey">>;
 };
 
 /**

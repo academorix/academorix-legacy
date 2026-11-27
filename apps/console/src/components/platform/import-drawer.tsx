@@ -204,7 +204,7 @@ function Body(props: ImportDrawerProps) {
     const { rows, changed } = applyFix(id, parsed, keys);
     replaceRows(rows);
     notify.success(t("console.import.fixed", { count: changed }), {
-      action: { label: t("console.import.undo"), onPress: () => setCsv(before) },
+      undo: { label: t("console.import.undoA11y"), onUndo: () => setCsv(before) },
     });
   };
 

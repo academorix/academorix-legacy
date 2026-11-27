@@ -27,15 +27,17 @@ export function FeedbackSettingsBridge() {
 }
 
 /**
- * Gives the shared toast's close control its words in the operator's language ("Dismiss", the "Esc"
- * keycap; ACA-2470). Mounted once beside `NotifyRegion`, signed in or not. Renders nothing.
+ * Gives the shared toast its words in the operator's language: the close control's ("Dismiss", the "Esc"
+ * keycap) and the Undo button's face ("Undo"; ACA-2470). Mounted once beside `NotifyRegion`, signed in or
+ * not. Renders nothing.
  */
 export function NotifyLabelsBridge() {
   const { t } = useI18n();
   const dismiss = t("common.toast.dismiss");
   const escKey = t("common.toast.escKey");
+  const undo = t("common.toast.undo");
   useEffect(() => {
-    configureNotifyLabels({ dismiss, escKey });
-  }, [dismiss, escKey]);
+    configureNotifyLabels({ dismiss, escKey, undo });
+  }, [dismiss, escKey, undo]);
   return null;
 }

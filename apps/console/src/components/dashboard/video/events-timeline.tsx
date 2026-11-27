@@ -207,7 +207,12 @@ function Timeline({ match: m, view }: { match: VideoMatchView; view: VideoEvents
           kind: kindLabel(e.kind),
           time: videoClock(e.tMs),
         }),
-        { action: { label: t("console.video.events.undo"), onPress: () => void bringBack(e.id) } },
+        {
+          undo: {
+            label: t("console.video.events.undoRemovalA11y"),
+            onUndo: () => void bringBack(e.id),
+          },
+        },
       );
     } catch (err) {
       notify.danger(isApiError(err) ? err.message : t("console.video.events.removeFailed"));

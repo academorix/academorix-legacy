@@ -4,9 +4,9 @@
  "totals": {
   "services": 47,
   "sourceFiles": 1809,
-  "sourceLines": 362937,
+  "sourceLines": 363150,
   "testFiles": 1002,
-  "testLines": 213608,
+  "testLines": 213889,
   "endpoints": 2113
  },
  "casts": {
@@ -847,8 +847,8 @@
    }
   },
   "identity": {
-   "sourceLines": 19163,
-   "testLines": 15220,
+   "sourceLines": 19242,
+   "testLines": 15356,
    "casts": {
     "asAny": 0,
     "asNever": 12,
@@ -1456,8 +1456,8 @@
    }
   },
   "tenancy": {
-   "sourceLines": 41790,
-   "testLines": 19582,
+   "sourceLines": 41850,
+   "testLines": 19628,
    "casts": {
     "asAny": 0,
     "asNever": 146,
@@ -1719,8 +1719,8 @@
    }
   },
   "@lib": {
-   "sourceLines": 12433,
-   "testLines": 6942,
+   "sourceLines": 12507,
+   "testLines": 7041,
    "casts": {
     "asAny": 0,
     "asNever": 0,

@@ -112,7 +112,7 @@
 | `/match/[fixtureId]/summary` | DiscardMatchReport, Flag, GenerateMatchReports, MatchReports, VideoMatches | competition | ApproveMatchReport |
 | `/match/[fixtureId]/video-results` | AssistantAvailability, Fixture, Flag, MatchCalibration, MatchIdentities, MatchMoment, OpenMomentInStudio, VideoMatches | competition | — |
 | `/match/[fixtureId]/video-summary` | Fixture, FixtureHighlights, Flag, VideoSummary | competition | — |
-| `/match/[fixtureId]/video-who` | MatchIdentities, VideoMatch | competition | SetTrackIdentity |
+| `/match/[fixtureId]/video-who` | Flag, MatchIdentities, VideoMatch | competition | SetTrackIdentity |
 | `/match/highlights-queue` | Flag, HighlightQueue, HighlightReview, PlayHighlight, StaffPhoto | competition | ApproveHighlight, RejectHighlight |
 | `/medical/[athleteId]` | FileDownloadUrl, MedicalProfile, StaffPhoto | medicalRecords | — |
 | `/medical/team` | MyTeams, StaffPhoto, TeamMedicalStatus | medical | — |

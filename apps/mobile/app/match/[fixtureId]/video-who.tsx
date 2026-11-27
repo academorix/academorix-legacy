@@ -1,7 +1,12 @@
 import type { VideoIdentityView, VideoIdentities } from "@academorix/api";
-import { useMatchIdentities, useSetTrackIdentity, useVideoMatch } from "@academorix/api/react";
+import {
+  useFlag,
+  useMatchIdentities,
+  useSetTrackIdentity,
+  useVideoMatch,
+} from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
-import { router, Stack, useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { Button, Radio, RadioGroup } from "heroui-native";
 import { Lock } from "lucide-react-native";
 import { useState } from "react";
@@ -9,6 +14,7 @@ import { ScrollView, Text, View } from "react-native";
 
 import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { Empty } from "@/components/ui/empty";
 import { Icon } from "@/components/ui/icon";
 import { QueryState } from "@/components/ui/screen";
 import { DataNum } from "@/components/ui/typography";
@@ -39,34 +45,33 @@ export default function VideoWhoRoute() {
     matchId: string;
     trackId: string;
   }>();
+  const on = useFlag("video.analysis") === true;
   const q = useMatchIdentities(matchId as Id<"videoMatch">);
   const match = useVideoMatch(matchId as Id<"videoMatch">);
-  return (
-    <>
-      <Stack.Screen
-        options={{
-          title: t("mobile.video.review.sheetTitleNoNumber"),
-          presentation: "formSheet",
-          sheetAllowedDetents: [0.7, 0.95],
-          sheetGrabberVisible: true,
-          headerShown: false,
-        }}
+  // The sheet's presentation is registered with its siblings in app/_layout.tsx.
+  if (!on)
+    return (
+      <Empty
+        pictogram="athlete"
+        title={t("mobile.video.off.title")}
+        description={t("mobile.video.off.body")}
       />
-      <QueryState query={q} title={t("mobile.queryState.title.videoWho")}>
-        {(d) => {
-          const track = d.identities.find((x) => x.trackId === trackId);
-          if (!track) return <Missing />;
-          return (
-            <WhoSheet
-              matchId={matchId as Id<"videoMatch">}
-              track={track}
-              roster={d.roster}
-              threshold={match.data?.confidenceThreshold ?? DEFAULT_CONFIDENCE_THRESHOLD}
-            />
-          );
-        }}
-      </QueryState>
-    </>
+    );
+  return (
+    <QueryState query={q} title={t("mobile.queryState.title.videoWho")}>
+      {(d) => {
+        const track = d.identities.find((x) => x.trackId === trackId);
+        if (!track) return <Missing />;
+        return (
+          <WhoSheet
+            matchId={matchId as Id<"videoMatch">}
+            track={track}
+            roster={d.roster}
+            threshold={match.data?.confidenceThreshold ?? DEFAULT_CONFIDENCE_THRESHOLD}
+          />
+        );
+      }}
+    </QueryState>
   );
 }
 

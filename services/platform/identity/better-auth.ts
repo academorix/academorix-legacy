@@ -550,9 +550,12 @@ function create(
       // password is still asked for it.
       twoFactor({ issuer: "Academorix", allowPasswordless: true }),
       magicLink({
-        // The link's browser binding lives exactly as long (identity/one-time-link-browser.ts). Tokens are stored
-        // plain (`magic-link:<token>`), which `isMagicLinkLive` reads.
+        // The link's browser binding lives exactly as long (identity/one-time-link-browser.ts).
+        // F-13 (ACA-2216): the token is stored only as its SHA-256 (`magic-link:<base64url hash>`), so a
+        // read of the verification table can't sign anyone in; `isMagicLinkLive` hashes the same way.
+        // A link mailed before this shipped (fifteen minutes at most) stops working; the person asks again.
         expiresIn: MAGIC_LINK_TTL_SECONDS,
+        storeToken: "hashed",
         sendMagicLink: async ({ email, url, token }, ctx) => {
           // Delivered by notifications (Resend); never logged — the link and the code are
           // credentials. A magic link for a new address also creates the account, already verified.

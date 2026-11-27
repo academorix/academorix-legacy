@@ -118,11 +118,19 @@ export async function linkBrowserOf(
   return held.some((h) => sameHash(h, row.value)) ? "this" : "other";
 }
 
-/** Whether a magic link is still unused and in date (Better Auth's own row: `magic-link:<token>`). */
+/**
+ * Better Auth's own row for a magic link. The plugin runs with `storeToken: "hashed"` (F-13, ACA-2216), so the
+ * row names the token's SHA-256 in unpadded base64url (its `defaultKeyHasher`), never the token itself.
+ */
+export function magicLinkIdentifier(token: string): string {
+  return `magic-link:${createHash("sha256").update(token).digest("base64url")}`;
+}
+
+/** Whether a magic link is still unused and in date (Better Auth's own row, `magicLinkIdentifier`). */
 export async function isMagicLinkLive(token: string): Promise<boolean> {
   const row = await db.queryRow<{ one: number }>`
     SELECT 1 AS one FROM "verification"
-     WHERE identifier = ${`magic-link:${token}`} AND "expiresAt" > now()
+     WHERE identifier = ${magicLinkIdentifier(token)} AND "expiresAt" > now()
      LIMIT 1`;
   return row !== null;
 }

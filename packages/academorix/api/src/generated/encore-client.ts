@@ -11263,6 +11263,32 @@ export namespace workforce {
         limit?: number
     }
 
+    export interface ReadTimesheetRequest {
+        /**
+         * First local date (YYYY-MM-DD), inclusive.
+         */
+        from: string
+
+        /**
+         * Last local date (YYYY-MM-DD), inclusive; at most 62 days after `from`.
+         */
+        to: string
+
+        /**
+         * One staff member (`usr_…`); only for `workforce.view` / `workforce.manage` holders.
+         */
+        staffId?: string
+    }
+
+    export interface ReadTimesheetResponse {
+        /**
+         * The academy's IANA time zone the dates are in.
+         */
+        timeZone: string
+
+        sheets: contracts.WorkforceTimesheetWire[]
+    }
+
     export interface RequestLeaveRequest {
         idempotencyKey: string
         /**
@@ -11381,6 +11407,7 @@ export namespace workforce {
             this.listShifts = this.listShifts.bind(this)
             this.listSwaps = this.listSwaps.bind(this)
             this.myShifts = this.myShifts.bind(this)
+            this.readTimesheet = this.readTimesheet.bind(this)
             this.rejectSwap = this.rejectSwap.bind(this)
             this.requestLeave = this.requestLeave.bind(this)
             this.saveAvailability = this.saveAvailability.bind(this)
@@ -11764,6 +11791,19 @@ export namespace workforce {
     items: MyShiftWire[]
     nextCursor: string | null
 }
+        }
+
+        public async readTimesheet(params: ReadTimesheetRequest): Promise<ReadTimesheetResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                from:    params.from,
+                staffId: params.staffId,
+                to:      params.to,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/workforce/timesheet`, undefined, {query})
+            return await resp.json() as ReadTimesheetResponse
         }
 
         public async rejectSwap(id: string, params: DecisionRequest): Promise<SwapWire> {
@@ -54024,6 +54064,79 @@ export namespace contracts {
          * The academy's home data region (ADR 0046): a registry id, e.g. `uae`. Read-only.
          */
         dataRegion: string
+    }
+
+    /**
+     * One worked stretch: an `in` paired with the next `out`, or an assigned shift with no clock.
+     */
+    export interface WorkforceTimesheetEntryWire {
+        /**
+         * The local date (academy time zone) of the clock-in, or of the out / the shift when there is none.
+         */
+        date: string
+
+        /**
+         * The shift the stretch belongs to (`wsh_…`); null for work outside any shift.
+         */
+        shiftId: string | null
+
+        /**
+         * The clock events paired (`wck_…`); null when that side is missing.
+         */
+        inEventId: string | null
+
+        outEventId: string | null
+        inAt: string | null
+        outAt: string | null
+        /**
+         * Whole minutes between `inAt` and `outAt`; 0 when either side is missing.
+         */
+        workedMinutes: number
+
+        /**
+         * The shift's length in whole minutes; null with no shift.
+         */
+        scheduledMinutes: number | null
+
+        flags: WorkforceTimesheetFlag[]
+    }
+
+    /**
+     * What a timesheet entry says about itself. From the pairing: `missing_in` (an out with no in before it),
+     * `missing_out` (an in never closed), `in_progress` (an in whose shift has not ended yet), `no_clock` (an
+     * assigned shift that ended with no clock event at all). From the events: `manual` (a manager entered one
+     * of its events), `not_at_venue` (a phone event checked away from the venue), `no_shift` (worked outside
+     * any shift), `late`, `early`, `offline`, `off_site`, `remote`. From the sums: `overtime` (worked more than
+     * the shift's length).
+     */
+    export type WorkforceTimesheetFlag = "missing_in" | "missing_out" | "in_progress" | "no_clock" | "manual" | "not_at_venue" | "no_shift" | "late" | "early" | "offline" | "off_site" | "remote" | "overtime"
+
+    /**
+     * One person's timesheet for a range of local dates.
+     */
+    export interface WorkforceTimesheetWire {
+        staffId: string
+        /**
+         * Inclusive local dates.
+         */
+        from: string
+
+        to: string
+        entries: WorkforceTimesheetEntryWire[]
+        /**
+         * Sum of the entries' worked minutes.
+         */
+        workedMinutes: number
+
+        /**
+         * Sum of the lengths of the distinct shifts the entries belong to.
+         */
+        scheduledMinutes: number
+
+        /**
+         * Entries that need a person to look (any flag other than late, early, offline, off_site, remote).
+         */
+        exceptions: number
     }
 }
 

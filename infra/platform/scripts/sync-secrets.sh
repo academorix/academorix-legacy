@@ -15,6 +15,10 @@ INFISICAL_ENV="${INFISICAL_ENV:-prod}"
 INFISICAL_PATH="${INFISICAL_PATH:-/infra}"
 command -v infisical >/dev/null || { echo "infisical CLI not found" >&2; exit 1; }
 command -v aws >/dev/null || { echo "aws CLI not found" >&2; exit 1; }
+# Every Infisical call names the project (a worktree has no .infisical.yaml of its own).
+# shellcheck source=tools/scripts/secrets/lib.sh
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)/tools/scripts/secrets/lib.sh"  # no git needed (a release copy)
+infisical_project_id
 
 # Infisical name | AWS region | Secrets Manager name
 # (DOCKERHUB_PULL_CREDENTIALS is JSON: {"username":"…","accessToken":"…"}, a read-only Docker Hub token.)
@@ -33,13 +37,17 @@ only=" $* "
 while IFS='|' read -r name region id; do
   [ -z "$name" ] && continue
   [ -n "${*:-}" ] && [[ "$only" != *" $name "* ]] && continue
-  if ! infisical secrets get "$name" --env "$INFISICAL_ENV" --path "$INFISICAL_PATH" --plain --silent >/dev/null 2>&1; then
-    echo "skip  $name (not in Infisical $INFISICAL_ENV:$INFISICAL_PATH)"
+  if ! infisical_read value "$name" "$INFISICAL_ENV" "$INFISICAL_PATH"; then
+    echo "skip  $name (Infisical $INFISICAL_ENV:$INFISICAL_PATH: $infisical_error)"
     continue
   fi
-  infisical secrets get "$name" --env "$INFISICAL_ENV" --path "$INFISICAL_PATH" --plain --silent \
-    | tr -d '\n' \
+  if [[ -z "$value" ]]; then
+    echo "skip  $name (empty in Infisical $INFISICAL_ENV:$INFISICAL_PATH)"
+    continue
+  fi
+  printf '%s' "$value" | tr -d '\n' \
     | aws secretsmanager put-secret-value --region "$region" --secret-id "$id" \
       --secret-string file:///dev/stdin >/dev/null
+  unset value
   echo "set   $id ($region) from $name"
 done <<<"$MAP"

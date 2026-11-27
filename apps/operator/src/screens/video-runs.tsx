@@ -25,7 +25,9 @@ import {
  * how many runs, how they ended and how long the GPU held them, failures by their stable code, and
  * the newest runs. Counts, words and seconds only: no athlete, no video, no error text. A run is
  * paid in Video Analytics videos, not credits (docs/plans/video-cost-and-credits-2026-11-17.md), so
- * the view shows videos used and held next to GPU time; money for the GPU comes with the price.
+ * the view shows videos used and held next to GPU time; money for the GPU comes with the price. The
+ * CPU Cloud Run job in me-central1 ("cloudrun", ADR 0073) is named and counted, but has no price
+ * yet: its runs say "Not priced" and are left out of every estimate (ACA-907).
  */
 
 type Days = "7" | "30" | "90";
@@ -45,6 +47,7 @@ const statusWord = (r: VideoRun) =>
 /** Which machine ran it, as words (a closed set, so every runner has its catalogue key). */
 const RUNNER_KEY: Record<VideoRun["runner"], AcademorixMessageKey> = {
   batch: "ops.video.runs.runner.batch",
+  cloudrun: "ops.video.runs.runner.cloudrun",
   fake: "ops.video.runs.runner.fake",
   rfdetr: "ops.video.runs.runner.rfdetr",
 };
@@ -155,6 +158,7 @@ function RunsBody({
   const share =
     month.budgetMicros > 0 ? Math.min(100, (month.spendMicros / month.budgetMicros) * 100) : 0;
   const peak = Math.max(1, ...month.perDay.map((d) => d.runs));
+  const unpriced = sum((r) => r.unpricedRuns);
   const academyColumns: DataGridColumn<VideoRunsAcademy>[] = [
     {
       id: "academy",
@@ -200,7 +204,16 @@ function RunsBody({
       id: "cost",
       header: t("ops.video.runs.col.cost"),
       align: "end",
-      cell: (r) => <span className="tabular-nums">{usd(r.estimatedCostMicros)}</span>,
+      cell: (r) => (
+        <span className="flex flex-col items-end">
+          <span className="tabular-nums">{usd(r.estimatedCostMicros)}</span>
+          {r.unpricedRuns > 0 ? (
+            <span className="text-xs text-muted">
+              {t("ops.video.runs.unpricedRuns", { count: r.unpricedRuns })}
+            </span>
+          ) : null}
+        </span>
+      ),
     },
     {
       id: "videos",
@@ -244,7 +257,12 @@ function RunsBody({
     {
       id: "code",
       header: t("ops.video.runs.col.code"),
-      cell: (r) => <span dir="ltr">{r.errorCode ?? "—"}</span>,
+      cell: (r) =>
+        r.errorCode ? (
+          <span dir="ltr">{r.errorCode}</span>
+        ) : (
+          <span className="text-muted">{t("ops.video.runs.noCode")}</span>
+        ),
     },
     {
       id: "gpu",
@@ -256,12 +274,17 @@ function RunsBody({
       id: "cost",
       header: t("ops.video.runs.col.cost"),
       align: "end",
-      cell: (r) => <span className="tabular-nums">{usd(r.estimatedCostMicros)}</span>,
+      cell: (r) =>
+        r.estimatedCostMicros === null ? (
+          <span className="text-muted">{t("ops.video.runs.notPriced")}</span>
+        ) : (
+          <span className="tabular-nums">{usd(r.estimatedCostMicros)}</span>
+        ),
     },
   ];
   return (
     <>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {tiles.map((x) => (
           <KPI key={x.id} className="min-w-0 bg-surface">
             <KPI.Header>
@@ -313,6 +336,9 @@ function RunsBody({
         <p className="text-xs text-muted">{t("ops.video.runs.perDayTitle")}</p>
       </section>
       <p className="text-xs text-muted">{t("ops.video.runs.note")}</p>
+      {unpriced > 0 ? (
+        <p className="text-xs text-muted">{t("ops.video.runs.unpricedNote")}</p>
+      ) : null}
       {failures.length ? (
         <section aria-label={t("ops.video.runs.failuresTitle")} className="space-y-2">
           <h2 className="text-sm font-semibold">{t("ops.video.runs.failuresTitle")}</h2>

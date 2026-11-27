@@ -52,6 +52,14 @@ test("a name that could run as a formula or holds a comma is made safe", () => {
   assert.ok(rows[2]!.startsWith('vjb_1,"Falcons, Dubai",'));
 });
 
+test("a run on the CPU job has no price yet: its cost cell is empty, never 0", () => {
+  const rows = videoRunsCsv([run({ runner: "cloudrun", estimatedCostMicros: null })]).split("\n");
+  assert.equal(
+    rows[1],
+    "vjb_1,Elite Sports Academy,cloudrun,succeeded,,1020,,2026-11-17T10:42:00.000Z,2026-11-17T11:04:00.000Z",
+  );
+});
+
 test("no runs is just the head", () => {
   assert.equal(videoRunsCsv([]), VIDEO_RUNS_CSV_HEAD.join(","));
 });

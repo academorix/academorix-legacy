@@ -4,9 +4,9 @@
  "totals": {
   "services": 47,
   "sourceFiles": 1839,
-  "sourceLines": 370551,
-  "testFiles": 1034,
-  "testLines": 221417,
+  "sourceLines": 370645,
+  "testFiles": 1035,
+  "testLines": 221633,
   "endpoints": 2143
  },
  "casts": {
@@ -1524,8 +1524,8 @@
    }
   },
   "video-analysis": {
-   "sourceLines": 11065,
-   "testLines": 7778,
+   "sourceLines": 11159,
+   "testLines": 7994,
    "casts": {
     "asAny": 0,
     "asNever": 268,
@@ -1549,7 +1549,7 @@
     "endpoints": 63,
     "median": 18,
     "p90": 62,
-    "max": 110
+    "max": 136
    }
   },
   "wallet": {

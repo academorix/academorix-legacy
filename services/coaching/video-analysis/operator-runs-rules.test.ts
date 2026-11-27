@@ -12,6 +12,9 @@ import {
   monthOf,
   monthStart,
   perDaySeries,
+  pricedSpendMicros,
+  runCostMicros,
+  runnerMicrosPerHour,
   tallyFailures,
   type RunGroup,
 } from "./operator-runs-rules";
@@ -117,6 +120,50 @@ describe("cost and the month card", () => {
     )!;
     expect(row.gpuSeconds).toBe(4500);
     expect(row.estimatedCostMicros).toBe(1_006_500);
+  });
+
+  it("the CPU job (cloudrun) has no price yet: never estimated at the GPU's price (ACA-907)", () => {
+    expect(runnerMicrosPerHour("cloudrun", 1_006_500)).toBeNull();
+    expect(runnerMicrosPerHour("fake", 1_006_500)).toBe(0);
+    expect(runnerMicrosPerHour("batch", 1_006_500)).toBe(1_006_500);
+    expect(runnerMicrosPerHour("rfdetr", 1_006_500)).toBe(1_006_500);
+    expect(runCostMicros("cloudrun", 3600, 1_006_500)).toBeNull();
+    expect(runCostMicros("fake", 3600, 1_006_500)).toBe(0);
+    expect(runCostMicros("batch", 3600, 1_006_500)).toBe(1_006_500);
+  });
+
+  it("an academy row leaves the CPU job's seconds out of the cost and counts its runs as not priced", () => {
+    const row = academyRow(
+      "ten_1",
+      [
+        g({ runner: "batch", gpu_seconds: "3600" }),
+        g({ runner: "cloudrun", runs: "2", gpu_seconds: "7200" }),
+        g({ runner: "cloudrun", status: "failed", error_code: "timeout", gpu_seconds: "60" }),
+        g({ runner: "fake", runs: "4", gpu_seconds: "900" }),
+      ],
+      1_006_500,
+    )!;
+    expect(row.gpuSeconds).toBe(3600 + 7200 + 60 + 900);
+    expect(row.estimatedCostMicros).toBe(1_006_500);
+    expect(row.unpricedRuns).toBe(3);
+    // The CPU job is a real runner: its settled runs use videos like the GPU's.
+    expect(row.videosUsed).toBe(1 + 2);
+    expect(academyRow("ten_1", [g({ runner: "batch" })])!.unpricedRuns).toBe(0);
+  });
+
+  it("the month's spend counts priced runners only", () => {
+    expect(
+      pricedSpendMicros(
+        [
+          { runner: "batch", gpu_seconds: "1800" },
+          { runner: "rfdetr", gpu_seconds: "1800" },
+          { runner: "cloudrun", gpu_seconds: "36000" },
+          { runner: "fake", gpu_seconds: "36000" },
+        ],
+        1_006_500,
+      ),
+    ).toBe(1_006_500);
+    expect(pricedSpendMicros([], 1_006_500)).toBe(0);
   });
 
   it("the month is the UTC month, and starts on its first instant", () => {

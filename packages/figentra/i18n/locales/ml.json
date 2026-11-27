@@ -5545,6 +5545,8 @@
   "mobile.video.metric.minutes_on_pitch": "ഗ്രൗണ്ടിൽ ചെലവഴിച്ച മിനിറ്റ്",
   "mobile.video.metric.passes": "പാസുകൾ",
   "mobile.video.metric.shots": "ഷോട്ടുകൾ",
+  "mobile.video.metric.goals": "ഗോളുകൾ",
+  "mobile.video.metric.saves": "സേവുകൾ",
   "mobile.video.metric.sprints": "സ്പ്രിന്റുകൾ",
   "mobile.video.metric.top_speed_mps": "പരമാവധി വേഗം",
   "mobile.video.metricA11y": "{label}: {value}",

@@ -87,6 +87,10 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
   event links only for our side's tracks (`isOurs`); opponents, referees and unsided tracks keep
   none (DPIA section 6). On `approveMatch`, every track of ours not linked to a consented athlete
   becomes "excluded" (`excludeUnlinked`): no number, no suggestion, no metrics.
+- **Goals and saves are a coach’s word** (G-10, `goals-saves.ts` in the domain). A detected `goal` / `save` event and the
+  worker’s `goals` / `saves` count are stored capped below the family floor (`videoDetectedConfidence`, at ingest, whatever the
+  worker sent). The coach confirms one on the timeline (a correction that keeps its kind) or adds one; at `approveMatch` a
+  player’s goals and saves are counted from the confirmed and added events only (`confirmedGoalSaveMetrics`), never the worker’s.
 - **The review timeline** (`events-api.ts`, migration 9). Only while the match is `review`, only the fixture's coach: list, add,
   correct and remove events. Kind from `VIDEO_EVENT_KINDS`, time inside the video, position on the pitch, track one of OUR side's
   tracks of the match or none (never an opponent, a referee or an athlete id). An edited event has confidence 1 and

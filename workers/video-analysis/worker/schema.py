@@ -16,7 +16,7 @@ FAMILY_CONFIDENCE = 0.7
 
 TeamSide = Literal["home", "away", "unknown"]
 TrackRole = Literal["player", "goalkeeper", "referee"]
-EventKind = Literal["sprint", "pass", "shot", "possession", "press"]
+EventKind = Literal["sprint", "pass", "shot", "possession", "press", "goal", "save"]
 MetricKey = Literal[
     "distance_m",
     "high_speed_distance_m",
@@ -24,6 +24,8 @@ MetricKey = Literal[
     "sprints",
     "passes",
     "shots",
+    "goals",
+    "saves",
     "minutes_on_pitch",
     "involvements",
 ]

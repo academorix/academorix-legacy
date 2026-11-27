@@ -48,8 +48,10 @@ export interface VideoRunsAcademy {
   credits: number;
   videosUsed: number;
   videosHeld: number;
-  /** GPU seconds x the GPU's hourly price, micro-US$ (an estimate, not a bill). */
+  /** GPU seconds x the GPU's hourly price, micro-US$ (an estimate, not a bill); priced runners only. */
   estimatedCostMicros: number;
+  /** Runs of a runner with no price yet (the CPU Cloud Run job), left out of the estimate. */
+  unpricedRuns: number;
 }
 
 /** One run: what ran, how it ended, how long the GPU held it. */
@@ -57,14 +59,14 @@ export interface VideoRun {
   jobId: string;
   tenantId: string;
   name: string;
-  runner: "fake" | "rfdetr" | "batch";
+  runner: "fake" | "rfdetr" | "batch" | "cloudrun";
   status: "queued" | "running" | "succeeded" | "failed";
   /** The stable error code of a failed run; never an error text. */
   errorCode: string | null;
   attempts: number;
   gpuSeconds: number;
-  /** An estimate in micro-US$ from the GPU seconds. */
-  estimatedCostMicros: number;
+  /** An estimate in micro-US$ from the GPU seconds; null while the runner has no price (cloudrun). */
+  estimatedCostMicros: number | null;
   createdAt: Iso;
   finishedAt: Iso | null;
 }
@@ -89,7 +91,8 @@ export interface VideoOperatorRuns {
 /** One event on the review timeline. */
 export interface VideoEventView {
   id: string;
-  kind: "sprint" | "pass" | "shot" | "possession" | "press";
+  /** `goal` and `save` count only once a coach confirmed them (goals-saves.ts). */
+  kind: "sprint" | "pass" | "shot" | "possession" | "press" | "goal" | "save";
   tMs: number;
   /** A track of our side, or null (team level): never an athlete. */
   trackId: string | null;

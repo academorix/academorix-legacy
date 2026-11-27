@@ -36,6 +36,9 @@ import type { VideoEventWire, VideoEventsWire } from "./wire";
  * one of OUR side's tracks of this match, or none (a team-level event): an opponent, a referee or
  * an unsided track never gets an event (DPIA section 6). An event a coach added or corrected has
  * confidence 1 and `source` says so, so the review and the assistant can tell it from a detection.
+ * A detected goal or save is a guess below the family floor (goals-saves.ts, G-10): the coach
+ * confirms it with a correction that keeps its kind, and only confirmed or added ones count at
+ * approval.
  */
 
 export const MAX_EVENTS = 3000;

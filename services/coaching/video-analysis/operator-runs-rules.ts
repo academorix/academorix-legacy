@@ -16,6 +16,43 @@ export interface RunGroup {
   credits: string;
 }
 
+/**
+ * What an hour of a runner costs us in micro-US$, or null while it has no price. The fake costs
+ * nothing; the AWS GPU runner and the developer machine are counted at the GPU's list price (as
+ * before); the CPU Cloud Run job in me-central1 ("cloudrun", ADR 0073) has no verified rate yet (ADR
+ * 0073 rule 12: read the current rate before any switch), so its runs are counted as not priced
+ * instead of being estimated at the GPU's price.
+ */
+export function runnerMicrosPerHour(runner: string, gpuMicrosPerHour: number): number | null {
+  if (runner === "fake") return 0;
+  if (runner === "cloudrun") return null;
+  return gpuMicrosPerHour;
+}
+
+const priced = (runner: string) => runnerMicrosPerHour(runner, 1) !== null;
+const costs = (runner: string) => priced(runner) && runner !== "fake";
+
+/** One run's estimate in micro-US$, or null when its runner has no price yet. */
+export function runCostMicros(
+  runner: string,
+  seconds: number,
+  gpuMicrosPerHour: number,
+): number | null {
+  const price = runnerMicrosPerHour(runner, gpuMicrosPerHour);
+  return price === null ? null : estimatedCostMicros(seconds, price);
+}
+
+/** The month card's spend: the seconds of priced runners at the GPU price (the CPU job is left out). */
+export function pricedSpendMicros(
+  rows: readonly { runner: string; gpu_seconds: string }[],
+  gpuMicrosPerHour: number,
+): number {
+  const seconds = rows
+    .filter((r) => costs(r.runner))
+    .reduce((n, r) => n + Number(r.gpu_seconds), 0);
+  return estimatedCostMicros(seconds, gpuMicrosPerHour);
+}
+
 const isOpen = (g: RunGroup) => g.status === "queued" || g.status === "running";
 const sum = (
   groups: readonly RunGroup[],
@@ -43,11 +80,13 @@ export function academyRow(
     // The fake runner is never metered (allowance.ts `allowanceFor`).
     videosUsed: sum(groups, (g) => g.runner !== "fake" && g.status === "succeeded"),
     videosHeld: sum(groups, (g) => g.runner !== "fake" && isOpen(g)),
-    // The fake runner holds no GPU: its seconds are not costs.
+    // The fake runner holds no GPU: its seconds are not costs. A runner without a price (the CPU
+    // job) is left out of the estimate and counted in `unpricedRuns` instead.
     estimatedCostMicros: estimatedCostMicros(
-      sum(groups, (g) => g.runner !== "fake", "gpu_seconds"),
+      sum(groups, (g) => costs(g.runner), "gpu_seconds"),
       microsPerHour,
     ),
+    unpricedRuns: sum(groups, (g) => !priced(g.runner)),
   };
 }
 

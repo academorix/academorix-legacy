@@ -26,11 +26,11 @@ import numpy as np
 
 from . import __version__
 from .detectors.base import Detection, Frame
-from .stages.events import BallPath, PlayerPath, ball_events, sprint_events
+from .stages.events import BallPath, PlayerPath, ball_events, goal_save_events, sprint_events
 from .stages.frames import ffmpeg_frames, probe_video
 from .stages.paths import result_paths
 from .stages.identity import IdentifiedTrack, identify, kmeans2_farthest
-from .stages.metrics import player_metrics
+from .stages.metrics import goal_save_metrics, player_metrics
 from .stages.pitch import apply_homography, fake_camera_homography, homography_from_calibration
 from .stages.stats import heatmap, involvements, minutes_on_pitch, smooth_path
 from .stages.track import Observation, RawTrack
@@ -319,6 +319,9 @@ def run_real(spec, *, weights_path: Optional[str] = None, report: Optional[RunRe
     for p in outfield:
         events.extend(sprint_events(p, fps, speeds.sprint_mps, speeds.sprint_min_s))
     events.extend(ball_events(outfield, ball_path, fps, length, width, speeds.involvement_radius_m))
+    # Goals and saves (G-10): guesses below the family floor, for the coach to confirm.
+    roles = {tid: t.role for tid, t, _f, _xy in numbered}
+    events.extend(goal_save_events(outfield, ball_path, fps, length, width, roles, speeds.involvement_radius_m))
     duration_ms = int(info.duration_s * 1000)
     events = [e for e in events if e.t_ms <= duration_ms]
     events.sort(key=lambda e: (e.t_ms, e.kind, e.track_id or ""))
@@ -326,7 +329,7 @@ def run_real(spec, *, weights_path: Optional[str] = None, report: Optional[RunRe
 
     metrics = []
     for p in outfield:
-        for m in player_metrics(p, events, fps, speeds.high_speed_mps):
+        for m in [*player_metrics(p, events, fps, speeds.high_speed_mps), *goal_save_metrics(p, events)]:
             metrics.append((m.track_id, m.metric, m.value, m.confidence))
         conf = round(0.92 * p.coverage, 2)
         metrics.append((p.track_id, "minutes_on_pitch", round(minutes_on_pitch(p, fps), 2), conf))

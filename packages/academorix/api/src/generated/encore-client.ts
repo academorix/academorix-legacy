@@ -20215,7 +20215,7 @@ export namespace video_analysis {
         tenantId: string
         name: string
         /**
-         * fake | rfdetr | batch
+         * fake | rfdetr | batch | cloudrun
          */
         runner: string
 
@@ -20232,9 +20232,9 @@ export namespace video_analysis {
         attempts: number
         gpuSeconds: number
         /**
-         * An estimate in micro-US$ from the GPU seconds.
+         * An estimate in micro-US$ from the GPU seconds; null while the runner has no price (cloudrun).
          */
-        estimatedCostMicros: number
+        estimatedCostMicros: number | null
 
         createdAt: string
         finishedAt: string | null
@@ -20279,9 +20279,14 @@ export namespace video_analysis {
         videosHeld: number
 
         /**
-         * GPU seconds x the GPU's hourly price, in micro-US$ (an estimate, not a bill).
+         * GPU seconds x the GPU's hourly price, in micro-US$ (an estimate, not a bill); priced runners only.
          */
         estimatedCostMicros: number
+
+        /**
+         * Runs of a runner with no price yet (the CPU Cloud Run job), left out of the estimate.
+         */
+        unpricedRuns: number
     }
 
     /**

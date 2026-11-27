@@ -376,7 +376,8 @@ Cloud Run job in me-central1 (Terraform in `infra/gcp-app`), the job's own servi
 `run.jobs.runWithOverrides` / execution read and cancel grant for the Encore service account on that
 job only, the models bucket in me-central1 with the weights uploaded, the CI workflow that builds and
 pushes `Dockerfile.cpu`, the PaddleOCR recogniser in the cloud job (the GPU image lacks it too), the
-cost per job at CPU prices and the operator view's label for `"cloudrun"` (ACA-907).
+cost per job at CPU prices (the operator view names `"cloudrun"` runs and counts them as not
+priced until the me-central1 rate is read, ACA-907).
 
 ## For the DPIA
 

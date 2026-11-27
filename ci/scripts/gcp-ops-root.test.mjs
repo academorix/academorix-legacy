@@ -1,0 +1,243 @@
+#!/usr/bin/env node
+/* ACA-2121 / ACA-2119 / ACA-2122: the shared rules of the ops Terraform root (infra/gcp-ops), read from the
+   files (CTO rulings 1-2, 27 Nov): production in its own project academorix-ops in Doha, one module per app,
+   one shared private Cloud SQL with a database and IAM user per app, one shared private Redis for Chatwoot
+   and Twenty on separate indexes, one private bucket per app, Secret Manager names only (no value, no
+   password anywhere), images pinned by digest from this project's Artifact Registry. */
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+
+const repo = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const root = join(repo, "infra/gcp-ops");
+const read = (p) => readFileSync(join(root, p), "utf8");
+const stripComments = (t) =>
+  t
+    .split("\n")
+    .filter((l) => !/^\s*#/.test(l))
+    .map((l) => l.replace(/\s#\s.*$/, ""))
+    .join("\n");
+const tfFiles = (dir = root, rel = "") =>
+  readdirSync(dir).flatMap((f) => {
+    if (f.startsWith(".")) return [];
+    const p = join(dir, f);
+    if (statSync(p).isDirectory()) return tfFiles(p, join(rel, f));
+    return f.endsWith(".tf") ? [join(rel, f)] : [];
+  });
+const block = (text, start) => {
+  const from = text.indexOf(start);
+  assert.ok(from >= 0, start);
+  let depth = 0;
+  for (let i = text.indexOf("{", from); i < text.length; i++) {
+    if (text[i] === "{") depth++;
+    if (text[i] === "}" && --depth === 0) return text.slice(from, i + 1);
+  }
+  throw new Error(`unclosed ${start}`);
+};
+const apps = ["glitchtip", "chatwoot", "twenty"];
+const all = tfFiles().map((f) => [f, stripComments(read(f))]);
+const vars = read("variables.tf");
+
+test("production is the ops project academorix-ops in me-central1; staging stays in academorix-staging", () => {
+  assert.match(vars, /staging = "academorix-staging", production = "academorix-ops"/);
+  assert.match(vars, /staging = "europe-west1", production = "me-central1"/);
+  const prod = read("envs/production.tfvars");
+  assert.match(prod, /^project\s*=\s*"academorix-ops"$/m);
+  assert.match(prod, /^region\s*=\s*"me-central1"$/m);
+  assert.match(read("envs/staging.tfvars"), /^project\s*=\s*"academorix-staging"$/m);
+  assert.equal(
+    read("envs/production.gcs.tfbackend"),
+    'bucket = "academorix-ops-tfstate"\nprefix = "gcp-ops"\n',
+  );
+  assert.equal(
+    read("envs/staging.gcs.tfbackend"),
+    'bucket = "academorix-staging-tfstate"\nprefix = "gcp-ops"\n',
+  );
+  // the production app project (children's data) is never a target of this root
+  for (const [f, t] of all) assert.doesNotMatch(t, /"academorix-prod[-"]/, f);
+  for (const f of readdirSync(join(root, "envs")))
+    assert.doesNotMatch(stripComments(read(`envs/${f}`)), /academorix-prod\b/, f);
+});
+
+test("one module per app, each on ../app-base, called from the root", () => {
+  const main = stripComments(read("main.tf"));
+  for (const app of apps) {
+    assert.match(main, new RegExp(`module "${app}" \\{\\s*source\\s*=\\s*"\\./${app}"`), app);
+    const m = block(stripComments(read(`${app}/main.tf`)), 'module "base"');
+    assert.match(m, /source\s*=\s*"\.\.\/app-base"/, app);
+    assert.match(m, new RegExp(`app\\s*=\\s*"${app}"`), app);
+    assert.match(m, /sql_instance\s*=\s*var\.cloud_sql\.instance/, app);
+  }
+});
+
+test("one shared Cloud SQL: private, TLS, IAM sign-in, backed up in the region, protected twice", () => {
+  const db = stripComments(read("database.tf"));
+  assert.equal((db.match(/resource "google_sql_database_instance"/g) ?? []).length, 1);
+  for (const [f, t] of all)
+    if (f !== "database.tf") assert.doesNotMatch(t, /resource "google_sql_database_instance"/, f);
+  assert.match(db, /ipv4_enabled\s*=\s*false/);
+  assert.match(db, /private_network\s*=\s*google_compute_network\.ops\.id/);
+  assert.match(db, /ssl_mode\s*=\s*"ENCRYPTED_ONLY"/);
+  assert.match(db, /name\s*=\s*"cloudsql\.iam_authentication"\s*\n\s*value\s*=\s*"on"/);
+  assert.match(db, /point_in_time_recovery_enabled\s*=\s*true/);
+  assert.match(db, /location\s*=\s*var\.region/);
+  assert.match(db, /deletion_protection\s*=\s*true/);
+  assert.match(db, /deletion_protection_enabled\s*=\s*true/);
+  assert.match(db, /availability_type\s*=\s*var\.db_high_availability \? "REGIONAL" : "ZONAL"/);
+  assert.doesNotMatch(db, /authorized_networks|0\.0\.0\.0\/0/);
+});
+
+test("a database and an IAM database user per app, with no password", () => {
+  const base = stripComments(read("app-base/main.tf"));
+  assert.match(base, /resource "google_sql_database" "this"[^}]*name\s*=\s*var\.app/s);
+  const user = block(base, 'resource "google_sql_user" "this"');
+  assert.match(user, /type\s*=\s*"CLOUD_IAM_SERVICE_ACCOUNT"/);
+  assert.match(user, /trimsuffix|local\.db_user/);
+  assert.doesNotMatch(user, /password/);
+  assert.match(
+    read("app-base/outputs.tf"),
+    /postgres:\/\/\$\{urlencode\(google_sql_user\.this\.name\)\}@127\.0\.0\.1:5432\//,
+  );
+});
+
+test("one shared Redis for Chatwoot and Twenty, private only, on separate indexes; GlitchTip does not use it", () => {
+  const redis = stripComments(read("redis.tf"));
+  assert.match(redis, /connect_mode\s*=\s*"PRIVATE_SERVICE_ACCESS"/);
+  assert.match(redis, /authorized_network\s*=\s*google_compute_network\.ops\.id/);
+  assert.match(redis, /"maxmemory-policy"\s*=\s*"noeviction"/);
+  assert.match(redis, /deletion_protection\s*=\s*true/);
+  const main = stripComments(read("main.tf"));
+  const idx = block(main, "redis_db = {");
+  const chat = Number(idx.match(/chatwoot\s*=\s*(\d+)/)?.[1]);
+  const twenty = Number(idx.match(/twenty\s*=\s*(\d+)/)?.[1]);
+  assert.ok(chat >= 0 && twenty >= 0 && chat !== twenty, `indexes ${chat} / ${twenty}`);
+  assert.doesNotMatch(idx, /glitchtip/);
+  assert.doesNotMatch(block(main, 'module "glitchtip"'), /redis/);
+  for (const app of ["chatwoot", "twenty"])
+    assert.match(block(main, `module "${app}"`), new RegExp(`local\\.redis_db\\["${app}"\\]`), app);
+});
+
+test("one private bucket per app, in the data region", () => {
+  const base = stripComments(read("app-base/main.tf"));
+  const bucket = block(base, 'resource "google_storage_bucket" "this"');
+  assert.match(bucket, /name\s*=\s*"\$\{var\.project\}-\$\{var\.app\}-\$\{var\.bucket_suffix\}"/);
+  assert.match(bucket, /public_access_prevention\s*=\s*"enforced"/);
+  assert.match(bucket, /uniform_bucket_level_access\s*=\s*true/);
+  assert.match(bucket, /location\s*=\s*var\.region/);
+  assert.match(bucket, /force_destroy\s*=\s*false/);
+  for (const [f, t] of all)
+    if (f !== "app-base/main.tf") assert.doesNotMatch(t, /resource "google_storage_bucket"/, f);
+});
+
+test("Secret Manager holds names only: no version, no value, no generated password; replicas in the region", () => {
+  for (const [f, t] of all) {
+    assert.doesNotMatch(
+      t,
+      /google_secret_manager_secret_version|secret_data|random_password|password_wo/,
+      f,
+    );
+    assert.doesNotMatch(t, /automatic\s*=\s*true/, f);
+  }
+  assert.doesNotMatch(read("versions.tf"), /hashicorp\/random/);
+  const secrets = all.flatMap(([f, t]) =>
+    [...t.matchAll(/resource "google_secret_manager_secret" "[^"]+" \{/g)].map((m) => [
+      f,
+      block(t, m[0]),
+    ]),
+  );
+  assert.ok(secrets.length >= 2);
+  for (const [f, s] of secrets) {
+    assert.match(s, /user_managed/, f);
+    assert.match(s, /location\s*=\s*var\.region/, f);
+  }
+  const names = {
+    glitchtip: ["glitchtip-secret-key"],
+    chatwoot: ["chatwoot-secret-key-base", "chatwoot-hmac-token"],
+    twenty: ["twenty-app-secret"],
+  };
+  for (const app of apps) {
+    const m = block(stripComments(read(`${app}/main.tf`)), 'module "base"');
+    assert.deepEqual(JSON.parse(m.match(/secret_ids\s*=\s*(\[[^\]]*\])/)[1]), names[app], app);
+  }
+  assert.match(stripComments(read("main.tf")), /secret_id\s*=\s*"ops-resend-smtp-key"/);
+});
+
+test("images: pinned by digest, mirrored into this project's registry, the same bytes as the AWS stack", () => {
+  const { images } = JSON.parse(read("images.json"));
+  assert.deepEqual(Object.keys(images).sort(), [
+    "chatwoot",
+    "cloud-sql-proxy",
+    "glitchtip",
+    "twenty",
+  ]);
+  for (const [k, v] of Object.entries(images)) {
+    assert.match(v.digest, /^sha256:[0-9a-f]{64}$/, k);
+    assert.match(v.tag, /^[\w.-]+$/, k);
+    assert.match(v.repository, /^academorix-[a-z-]+$/, k);
+  }
+  for (const app of apps) assert.equal(images[app].repository, `academorix-${app}`, app);
+  const aws = readFileSync(join(repo, "infra/platform/src/constructs/images.ts"), "utf8");
+  for (const app of apps) {
+    const pin = aws.match(new RegExp(`${app}:\\s*"([^"]+)"`))?.[1];
+    const [repoTag, digest] = pin.split("@");
+    assert.equal(
+      `${images[app].source.replace(/^docker\.io\//, "")}:${images[app].tag}`,
+      repoTag,
+      app,
+    );
+    assert.equal(images[app].digest, digest, app);
+  }
+  const main = stripComments(read("main.tf"));
+  assert.match(main, /jsondecode\(file\("\$\{path\.module\}\/images\.json"\)\)\.images/);
+  assert.match(
+    main,
+    /"\$\{var\.region\}-docker\.pkg\.dev\/\$\{var\.project\}\/\$\{v\.repository\}\/\$\{v\.name\}:\$\{v\.tag\}@\$\{v\.digest\}"/,
+  );
+  for (const [f, t] of all) assert.doesNotMatch(t, /docker\.io|gcr\.io|ghcr\.io/, f);
+});
+
+test("nothing serves by accident: serve defaults to none and the committed tfvars name no app", () => {
+  const serve = block(vars, 'variable "serve"');
+  assert.match(serve, /default\s*=\s*\{\}/);
+  for (const f of ["production", "staging"])
+    assert.match(read(`envs/${f}.tfvars`), /^serve\s*=\s*\{\}$/m, f);
+  for (const name of ["db_tier", "db_high_availability", "redis_tier", "public_ingestion"])
+    assert.doesNotMatch(block(vars, `variable "${name}"`), /default\s*=/, name);
+  const prod = read("envs/production.tfvars");
+  const staging = read("envs/staging.tfvars");
+  assert.match(prod, /^db_high_availability\s*=\s*true$/m);
+  assert.match(prod, /^redis_tier\s*=\s*"STANDARD_HA"$/m);
+  assert.match(staging, /^db_high_availability\s*=\s*false$/m);
+  assert.match(staging, /^redis_tier\s*=\s*"BASIC"$/m);
+});
+
+test("the shared Cloud Run module: allUsers only through public_invoker; the proxy signs in with IAM over the private address", () => {
+  const mod = stripComments(
+    readFileSync(join(repo, "infra/gcp-modules/cloud-run-service/main.tf"), "utf8"),
+  );
+  const mvars = readFileSync(
+    join(repo, "infra/gcp-modules/cloud-run-service/variables.tf"),
+    "utf8",
+  );
+  assert.equal((mod.match(/allUsers/g) ?? []).length, 1);
+  assert.match(mod, /var\.public_invoker \? \["allUsers"\] : \[\]/);
+  assert.match(block(mvars, 'variable "public_invoker"'), /default\s*=\s*false/);
+  assert.match(
+    block(mvars, 'variable "invoker_members"'),
+    /!contains\(\["allUsers", "allAuthenticatedUsers"\], m\)/,
+  );
+  assert.match(mod, /invoker_iam_disabled\s*=\s*false/);
+  assert.match(mod, /"--private-ip"/);
+  assert.match(mod, /"--auto-iam-authn"/);
+  assert.match(
+    mod,
+    /moved \{\s*from\s*=\s*google_cloud_run_v2_service_iam_binding\.invoker\s*to\s*=\s*google_cloud_run_v2_service_iam_binding\.invoker\[0\]/,
+  );
+  // the scanner (gcp-app) still never sets the public switch
+  assert.doesNotMatch(
+    readFileSync(join(repo, "infra/gcp-app/scan/main.tf"), "utf8"),
+    /public_invoker/,
+  );
+});

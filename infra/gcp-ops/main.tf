@@ -1,7 +1,78 @@
-# infra/gcp-ops: operations tooling in the Academorix app projects. First resident: GlitchTip, the
-# self-hosted Sentry-compatible error tracker (ACA-2121; today it runs on AWS, infra/platform).
-# One root, one state per environment (envs/<env>.gcs.tfbackend + envs/<env>.tfvars); no workspaces.
-# PLAN ONLY for now: no workflow applies this root. Plan: docs/runbooks/gcp-glitchtip.md.
+# infra/gcp-ops: the self-hosted operations tools on Google Cloud, one module per app (CTO rulings 1-2,
+# 27 Nov): GlitchTip (errors, ACA-2121), Chatwoot (support, ACA-2119) and Twenty (CRM, ACA-2122).
+#
+# Production lives in its OWN project, academorix-ops, in Doha (me-central1): apart from academorix-prod,
+# which holds children's data, with no shared IAM and no shared network. Staging stays in
+# academorix-staging (fake data only). One state per environment (envs/<env>.gcs.tfbackend +
+# envs/<env>.tfvars); no workspaces.
+#
+# Shared by the apps: the network (network.tf), one Cloud SQL instance with a database and an IAM database
+# user per app (database.tf), one Memorystore Redis for Chatwoot and Twenty on separate database indexes
+# (redis.tf) and the Resend SMTP key's secret (below). Per app: its database, its private bucket, its
+# Secret Manager secrets (names only) and, once the owner has said yes, its Cloud Run service(s).
+#
+# Rules kept by every module and checked by ci/scripts/gcp-ops-*.test.mjs:
+#   - Secret Manager holds names only. No secret version is created here; the values come from Infisical
+#     and are set by the owner. No database password exists (IAM database authentication).
+#   - Images come only from this project's Artifact Registry, pinned by digest (images.json).
+#   - Nothing serves until var.serve names the app (the owner's yes per app, after its cost line).
+# PLAN ONLY until the bootstrap and the CI roots exist: no agent runs plan or apply against a real project.
+
+locals {
+  labels = {
+    root        = "gcp-ops"
+    environment = var.environment
+    managed-by  = "terraform"
+  }
+
+  # The mirror copies each upstream image unchanged into the environment's own registry; Terraform
+  # deploys only that copy, by digest.
+  images = {
+    for k, v in jsondecode(file("${path.module}/images.json")).images :
+    k => "${var.region}-docker.pkg.dev/${var.project}/${v.repository}/${v.name}:${v.tag}@${v.digest}"
+  }
+
+  # Runtime service accounts, created by the owner's bootstrap (the deploy identity never creates
+  # service accounts). The bootstrap also grants each one roles/cloudsql.client and
+  # roles/cloudsql.instanceUser, which the Auth Proxy sidecar needs.
+  service_accounts = {
+    for app in ["glitchtip", "chatwoot", "twenty"] :
+    app => "academorix-${app}@${var.project}.iam.gserviceaccount.com"
+  }
+
+  # Memorystore database index per app (CTO ruling 2: separate index each). 0 stays unused.
+  redis_db = {
+    chatwoot = 1
+    twenty   = 2
+  }
+
+  vpc_egress = {
+    network    = google_compute_network.ops.id
+    subnetwork = google_compute_subnetwork.run.id
+    egress     = "PRIVATE_RANGES_ONLY"
+  }
+
+  cloud_sql = {
+    instance                 = google_sql_database_instance.ops.name
+    instance_connection_name = google_sql_database_instance.ops.connection_name
+    proxy_image              = local.images["cloud-sql-proxy"]
+  }
+}
+
+# The Resend SMTP key, shared by the apps that send mail (Chatwoot and Twenty). Name only: the value is
+# set in Infisical by the owner and synced here.
+resource "google_secret_manager_secret" "smtp" {
+  project   = var.project
+  secret_id = "ops-resend-smtp-key"
+  labels    = local.labels
+  replication {
+    user_managed {
+      replicas {
+        location = var.region
+      }
+    }
+  }
+}
 
 module "glitchtip" {
   source = "./glitchtip"
@@ -9,11 +80,40 @@ module "glitchtip" {
   project               = var.project
   region                = var.region
   environment           = var.environment
-  public_url            = var.public_url
-  image                 = var.glitchtip_image
-  service_account_email = var.glitchtip_service_account
+  serve                 = lookup(var.serve, "glitchtip", false)
+  public_url            = var.glitchtip_public_url
+  image                 = local.images["glitchtip"]
+  service_account_email = local.service_accounts["glitchtip"]
   public_ingestion      = var.public_ingestion
-  db_tier               = var.db_tier
-  db_high_availability  = var.db_high_availability
   event_life_days       = var.event_life_days
+  cloud_sql             = local.cloud_sql
+  vpc_egress            = local.vpc_egress
+}
+
+module "chatwoot" {
+  source = "./chatwoot"
+
+  project               = var.project
+  region                = var.region
+  environment           = var.environment
+  image                 = local.images["chatwoot"]
+  service_account_email = local.service_accounts["chatwoot"]
+  cloud_sql             = local.cloud_sql
+  vpc_egress            = local.vpc_egress
+  redis_url             = "redis://${google_redis_instance.ops.host}:${google_redis_instance.ops.port}/${local.redis_db["chatwoot"]}"
+  smtp_secret_id        = google_secret_manager_secret.smtp.id
+}
+
+module "twenty" {
+  source = "./twenty"
+
+  project               = var.project
+  region                = var.region
+  environment           = var.environment
+  image                 = local.images["twenty"]
+  service_account_email = local.service_accounts["twenty"]
+  cloud_sql             = local.cloud_sql
+  vpc_egress            = local.vpc_egress
+  redis_url             = "redis://${google_redis_instance.ops.host}:${google_redis_instance.ops.port}/${local.redis_db["twenty"]}"
+  smtp_secret_id        = google_secret_manager_secret.smtp.id
 }

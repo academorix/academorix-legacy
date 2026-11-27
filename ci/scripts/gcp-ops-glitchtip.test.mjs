@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-/* ACA-2121: safety rules of the GlitchTip Terraform root (infra/gcp-ops), read from the files. The root is
-   plan-only: no workflow applies it, and nothing may make it public or global by accident. */
+/* ACA-2121: safety rules of GlitchTip in the ops Terraform root (infra/gcp-ops/glitchtip), read from the
+   files. The root is plan-only: no workflow applies it, and nothing may make it public or serve it by
+   accident. The shared platform (Cloud SQL, Redis, network, images) is checked in gcp-ops-root.test.mjs. */
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -17,99 +18,92 @@ const stripComments = (t) =>
     .filter((l) => !/^\s*#/.test(l))
     .join("\n");
 const main = stripComments(read("glitchtip/main.tf"));
+const rootMain = stripComments(read("main.tf"));
 const vars = read("variables.tf");
-
-test("the Cloud SQL instance is private, encrypted, backed up in the region and protected", () => {
-  const sql = main.slice(
-    main.indexOf('resource "google_sql_database_instance"'),
-    main.indexOf('resource "google_sql_database" '),
-  );
-  assert.match(sql, /ipv4_enabled\s*=\s*false/);
-  assert.match(sql, /private_network\s*=/);
-  assert.match(sql, /ssl_mode\s*=\s*"ENCRYPTED_ONLY"/);
-  assert.match(sql, /point_in_time_recovery_enabled\s*=\s*true/);
-  assert.match(sql, /location\s*=\s*var\.region/);
-  assert.match(sql, /deletion_protection\s*=\s*true/);
-  assert.doesNotMatch(sql, /authorized_networks|0\.0\.0\.0\/0/);
-});
-
-test("the bucket is private and in the data region; secrets replicate only there", () => {
-  const bucket = main.slice(
-    main.indexOf('resource "google_storage_bucket" "attachments"'),
-    main.indexOf('resource "google_storage_bucket_iam_member"'),
-  );
-  assert.match(bucket, /public_access_prevention\s*=\s*"enforced"/);
-  assert.match(bucket, /location\s*=\s*var\.region/);
-  assert.match(bucket, /uniform_bucket_level_access\s*=\s*true/);
-  assert.equal((main.match(/user_managed/g) ?? []).length, 2);
-  assert.doesNotMatch(main, /automatic\s*=\s*true/);
-});
-
-test("allUsers appears exactly once, in a resource that exists only when public_ingestion is true", () => {
-  assert.equal((main.match(/allUsers|allAuthenticatedUsers/g) ?? []).length, 1);
-  const grant = main.slice(
-    main.indexOf('resource "google_cloud_run_v2_service_iam_member" "public_ingestion"'),
-  );
-  assert.match(grant, /count\s*=\s*var\.public_ingestion \? 1 : 0/);
-  assert.match(grant, /member\s*=\s*"allUsers"/);
-});
-
-test("the service keeps invoker IAM on, the startup probe fits Cloud Run's 240 s ceiling, the database refuses a console delete", () => {
-  assert.match(main, /invoker_iam_disabled\s*=\s*false/);
-  assert.match(main, /ingress\s*=\s*"INGRESS_TRAFFIC_ALL"/);
-  const probe = main.slice(main.indexOf("startup_probe"));
-  const period = Number(probe.match(/period_seconds\s*=\s*(\d+)/)?.[1]);
-  const failures = Number(probe.match(/failure_threshold\s*=\s*(\d+)/)?.[1]);
-  assert.ok(
-    period * failures > 0 && period * failures <= 240,
-    `probe window ${period * failures} s`,
-  );
-  assert.match(main, /deletion_protection_enabled\s*=\s*true/);
-});
-
-test("public_ingestion, the image and the database size have no default: nothing is public or applied by accident", () => {
-  for (const name of ["public_ingestion", "glitchtip_image", "db_tier", "db_high_availability"]) {
-    const block = vars.slice(
-      vars.indexOf(`variable "${name}"`),
-      vars.indexOf("\n}\n", vars.indexOf(`variable "${name}"`)),
-    );
-    assert.doesNotMatch(block, /default\s*=/, name);
+const block = (text, start) => {
+  const from = text.indexOf(start);
+  assert.ok(from >= 0, start);
+  let depth = 0;
+  for (let i = text.indexOf("{", from); i < text.length; i++) {
+    if (text[i] === "{") depth++;
+    if (text[i] === "}" && --depth === 0) return text.slice(from, i + 1);
   }
-  for (const f of ["production", "staging"]) {
-    const tfvars = read(`envs/${f}.tfvars`);
-    assert.doesNotMatch(tfvars, /^\s*public_ingestion\s*=/m, `${f}: the decision is not committed`);
-    assert.doesNotMatch(tfvars, /^\s*glitchtip_image\s*=/m, `${f}: no image yet`);
-  }
+  throw new Error(`unclosed ${start}`);
+};
+const service = block(main, 'module "service"');
+const base = block(main, 'module "base"');
+
+test("the service is the shared cloud-run-service module and exists only when serve says so", () => {
+  assert.match(service, /source\s*=\s*"\.\.\/\.\.\/gcp-modules\/cloud-run-service"/);
+  assert.match(service, /count\s*=\s*var\.serve \? 1 : 0/);
+  assert.match(rootMain, /serve\s*=\s*lookup\(var\.serve, "glitchtip", false\)/);
+  assert.doesNotMatch(main, /resource "google_cloud_run_v2_service"/);
 });
 
-test("exactly one instance (all_in_one runs the periodic jobs in the web process), registration off, no secret values in files", () => {
-  assert.match(main, /min_instance_count\s*=\s*1/);
-  assert.match(main, /max_instance_count\s*=\s*1/);
-  assert.match(main, /name\s*=\s*"ENABLE_USER_REGISTRATION"\s*\n\s*value\s*=\s*"false"/);
-  assert.match(main, /name\s*=\s*"ENABLE_ORGANIZATION_CREATION"\s*\n\s*value\s*=\s*"false"/);
+test("allUsers never appears in the module: public calls only through public_invoker = var.public_ingestion", () => {
+  assert.doesNotMatch(main, /allUsers|allAuthenticatedUsers/);
+  assert.match(service, /public_invoker\s*=\s*var\.public_ingestion/);
+  assert.match(service, /invoker_members\s*=\s*\[\]/);
+  assert.match(service, /ingress\s*=\s*"INGRESS_TRAFFIC_ALL"/);
+});
+
+test("exactly one instance (all_in_one runs the periodic jobs in the web process), registration off", () => {
+  assert.match(service, /min_instances\s*=\s*1/);
+  assert.match(service, /max_instances\s*=\s*1/);
+  assert.match(service, /SERVER_ROLE\s*=\s*"all_in_one"/);
+  assert.match(service, /ENABLE_USER_REGISTRATION\s*=\s*"false"/);
+  assert.match(service, /ENABLE_ORGANIZATION_CREATION\s*=\s*"false"/);
+  assert.match(service, /cpu_idle\s*=\s*false/);
+});
+
+test("the startup probe fits Cloud Run's 240 s ceiling (10 s apart in the module)", () => {
+  const failures = Number(service.match(/startup_failure_threshold\s*=\s*(\d+)/)?.[1]);
+  assert.ok(failures > 0 && failures * 10 <= 240, `probe window ${failures * 10} s`);
+});
+
+test("no password and no secret value: IAM database sign-in through the proxy, SECRET_KEY by name only", () => {
+  assert.match(service, /DATABASE_URL\s*=\s*module\.base\.database_url/);
+  assert.match(service, /cloud_sql_proxy\s*=\s*\{/);
+  assert.match(
+    service,
+    /SECRET_KEY\s*=\s*\{\s*secret\s*=\s*module\.base\.secrets\["glitchtip-secret-key"\]\s*\}/,
+  );
+  assert.match(base, /secret_ids\s*=\s*\["glitchtip-secret-key"\]/);
+  assert.doesNotMatch(main, /random_password|secret_data|password\s*=/);
   for (const f of readdirSync(join(root, "envs")))
     assert.doesNotMatch(read(`envs/${f}`), /password|secret_key|postgres:\/\//i, f);
 });
 
-test("project, region and image are tied to the environment by validation, like gcp-app", () => {
-  assert.match(vars, /academorix-staging.*academorix-prod/s);
-  assert.match(vars, /europe-west1.*me-central1/s);
-  assert.match(vars, /academorix-glitchtip\/glitchtip:\[\^@\]\+@sha256:\[0-9a-f\]\{64\}/);
-  assert.match(
-    vars,
-    /endswith\(var\.glitchtip_service_account, "@\$\{var\.project\}\.iam\.gserviceaccount\.com"\)/,
-  );
+test("attachments live in the app's private bucket and expire with the events", () => {
+  assert.match(base, /source\s*=\s*"\.\.\/app-base"/);
+  assert.match(base, /app\s*=\s*"glitchtip"/);
+  assert.match(base, /bucket_suffix\s*=\s*"attachments"/);
+  assert.match(base, /object_life_days\s*=\s*var\.event_life_days/);
+  assert.match(service, /GS_BUCKET_NAME\s*=\s*module\.base\.bucket/);
+  assert.match(service, /GLITCHTIP_MAX_EVENT_LIFE_DAYS\s*=\s*tostring\(var\.event_life_days\)/);
 });
 
-test("production and staging use their own state bucket and the gcp-ops prefix; no workflow applies this root yet", () => {
-  assert.equal(
-    read("envs/production.gcs.tfbackend"),
-    'bucket = "academorix-prod-tfstate"\nprefix = "gcp-ops"\n',
+test("public_ingestion has no default and is not committed: nothing is public by accident", () => {
+  const v = block(vars, 'variable "public_ingestion"');
+  assert.doesNotMatch(v, /default\s*=/);
+  for (const f of ["production", "staging"])
+    assert.doesNotMatch(
+      read(`envs/${f}.tfvars`),
+      /^\s*public_ingestion\s*=/m,
+      `${f}: the decision is not committed`,
+    );
+});
+
+test("the image is the digest-pinned copy in this project's academorix-glitchtip registry", () => {
+  assert.match(rootMain, /image\s*=\s*local\.images\["glitchtip"\]/);
+  assert.match(
+    read("glitchtip/variables.tf"),
+    /academorix-glitchtip\/glitchtip:\[\^@\]\+@sha256:\[0-9a-f\]\{64\}/,
   );
-  assert.equal(
-    read("envs/staging.gcs.tfbackend"),
-    'bucket = "academorix-staging-tfstate"\nprefix = "gcp-ops"\n',
-  );
+  assert.match(rootMain, /"academorix-\$\{app\}@\$\{var\.project\}\.iam\.gserviceaccount\.com"/);
+});
+
+test("no workflow applies this root yet; the runbook exists", () => {
   // only the no-cloud test job (fmt + validate) names the root; plan, apply and drift keep [gcp-app]
   const wf = parse(readFileSync(join(repo, ".github/workflows/infra-gcp.yml"), "utf8"));
   assert.deepEqual(wf.jobs.test.strategy.matrix.root, ["gcp-app", "gcp-ops"]);

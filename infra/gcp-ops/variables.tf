@@ -8,16 +8,16 @@ variable "environment" {
 }
 
 variable "project" {
-  description = "The environment's own project (never another environment's)."
+  description = "Staging: academorix-staging (fake data only). Production: academorix-ops, the ops tools' OWN project, never academorix-prod (CTO ruling 1)."
   type        = string
   validation {
-    condition     = var.project == lookup({ staging = "academorix-staging", production = "academorix-prod" }, var.environment, "")
-    error_message = "project must be academorix-staging for staging and academorix-prod for production."
+    condition     = var.project == lookup({ staging = "academorix-staging", production = "academorix-ops" }, var.environment, "")
+    error_message = "project must be academorix-staging for staging and academorix-ops for production."
   }
 }
 
 variable "region" {
-  description = "The environment's data region: error reports and the database never leave it."
+  description = "The environment's data region: the databases, buckets, secrets and backups never leave it."
   type        = string
   validation {
     condition     = var.region == lookup({ staging = "europe-west1", production = "me-central1" }, var.environment, "")
@@ -25,46 +25,53 @@ variable "region" {
   }
 }
 
-variable "public_url" {
+variable "serve" {
+  description = "The apps that run a Cloud Run service, e.g. { glitchtip = true }. An app's service is created only after the owner's yes for that app (its cost line in docs/runbooks/gcp-ops-cost.md) and once its secret values are set in Infisical. Absent means false: the database, bucket and secret names still exist."
+  type        = map(bool)
+  default     = {}
+  validation {
+    condition     = alltrue([for k in keys(var.serve) : contains(["glitchtip", "chatwoot", "twenty"], k)])
+    error_message = "serve may name glitchtip, chatwoot and twenty only."
+  }
+}
+
+variable "glitchtip_public_url" {
   description = "The https address the SDKs and people use (GLITCHTIP_DOMAIN)."
   type        = string
   validation {
-    condition     = can(regex("^https://[a-z0-9.-]+$", var.public_url))
-    error_message = "public_url must be an https origin with no path."
-  }
-}
-
-variable "glitchtip_image" {
-  description = "GlitchTip, mirrored into this project's academorix-glitchtip registry and pinned by digest (the AWS stack runs glitchtip/glitchtip:6.2.6). No default: set by the piece that builds the mirror."
-  type        = string
-  validation {
-    condition     = can(regex("^${var.region}-docker\\.pkg\\.dev/${var.project}/academorix-glitchtip/glitchtip:[^@]+@sha256:[0-9a-f]{64}$", var.glitchtip_image))
-    error_message = "glitchtip_image must be <region>-docker.pkg.dev/<project>/academorix-glitchtip/glitchtip:<tag>@sha256:<digest> from this project and region."
-  }
-}
-
-variable "glitchtip_service_account" {
-  description = "The runtime service account, created by the owner's bootstrap (the deploy identity never creates service accounts)."
-  type        = string
-  validation {
-    condition     = endswith(var.glitchtip_service_account, "@${var.project}.iam.gserviceaccount.com")
-    error_message = "glitchtip_service_account must be a service account of this same project."
+    condition     = can(regex("^https://[a-z0-9.-]+$", var.glitchtip_public_url))
+    error_message = "glitchtip_public_url must be an https origin with no path."
   }
 }
 
 variable "public_ingestion" {
-  description = "True lets the internet reach the service (roles/run.invoker for allUsers): error SDKs cannot sign in. No default: this is a security decision for the CTO (docs/runbooks/gcp-glitchtip.md section 2). False leaves nobody able to call it."
+  description = "True lets the internet reach GlitchTip (roles/run.invoker for allUsers): error SDKs cannot sign in. No default: this is a security decision for the CTO (docs/runbooks/gcp-glitchtip.md section 2). False leaves nobody able to call it."
   type        = bool
 }
 
 variable "db_tier" {
-  description = "Cloud SQL machine tier."
+  description = "Cloud SQL machine tier of the shared instance (production larger, staging smaller)."
   type        = string
 }
 
 variable "db_high_availability" {
   description = "Regional (two-zone) Cloud SQL. Production: true."
   type        = bool
+}
+
+variable "redis_tier" {
+  description = "Memorystore tier: STANDARD_HA (a replica in a second zone) for production, BASIC for staging."
+  type        = string
+  validation {
+    condition     = contains(["BASIC", "STANDARD_HA"], var.redis_tier)
+    error_message = "redis_tier must be BASIC or STANDARD_HA."
+  }
+}
+
+variable "redis_memory_gb" {
+  description = "Memorystore capacity in GB."
+  type        = number
+  default     = 1
 }
 
 variable "event_life_days" {

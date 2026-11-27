@@ -1,12 +1,16 @@
-# staging-gcp (academorix-staging, europe-west1). PLAN ONLY (ACA-2121).
+# staging-gcp-ops (academorix-staging, europe-west1; fake data only). PLAN ONLY.
 environment = "staging"
 project     = "academorix-staging"
 region      = "europe-west1"
 
-public_url                = "https://errors-staging.academorix.com"
-glitchtip_service_account = "academorix-glitchtip@academorix-staging.iam.gserviceaccount.com"
-db_tier                   = "db-g1-small"
-db_high_availability      = false
+glitchtip_public_url = "https://errors-staging.academorix.com"
 
-# glitchtip_image  = "europe-west1-docker.pkg.dev/academorix-staging/academorix-glitchtip/glitchtip:6.2.6@sha256:<digest>"
+# Smaller than production: one zone, the smallest dedicated-core tier that holds three apps' connections.
+db_tier              = "db-custom-1-3840"
+db_high_availability = false
+redis_tier           = "BASIC"
+redis_memory_gb      = 1
+
+serve = {}
+
 # public_ingestion = true

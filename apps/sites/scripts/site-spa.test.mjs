@@ -294,3 +294,20 @@ test("state that must outlive a soft navigation is restored before paint", () =>
   assert.match(theme, /export function applyStoredTheme/);
   assert.match(theme, /data-theme-switch"\) !== "on"/);
 });
+
+test("the theme switch (ACA-995): arrows follow the reading direction, the editor's preview never stores a choice", () => {
+  const theme = code(read("components", "site", "theme-switch.tsx"));
+  // In Arabic the next choice sits to the left: Left and Right swap whenever the group reads right
+  // to left (the old test looked for a key ending in "Arrow", which no arrow key does).
+  assert.match(theme, /const dir = rtl && \/Left\|Right\/\.test\(e\.key\) \? -step : step;/);
+  assert.doesNotMatch(theme, /endsWith\("Arrow"\)/);
+  // A choice in the preview applies to that view and returns before anything is stored.
+  const pick = theme.slice(theme.indexOf("const pick = "), theme.indexOf("const move = "));
+  const guard = pick.indexOf('hasAttribute("data-preview")');
+  assert.ok(guard > 0, "the preview guard");
+  assert.ok(guard < pick.indexOf("localStorage"), "the guard comes before storage");
+  assert.match(pick.slice(guard, pick.indexOf("localStorage")), /return;/);
+  // The preview's <html> carries the attribute; the published site's does not.
+  assert.match(read("app", "site-preview", "[locale]", "[token]", "layout.tsx"), /data-preview=""/);
+  assert.doesNotMatch(read("app", "[locale]", "layout.tsx"), /data-preview/);
+});

@@ -9,7 +9,7 @@ import { Ic } from "./icons";
  * The visitor's light / dark control (canvas SiteThemeSwitch): a segmented control, System / Light
  * / Dark, each with its icon and its word. In the footer it sits beside the languages; on a phone it
  * is the menu's full-width row. The choice is kept in this browser only (localStorage, never a
- * cookie, nothing sent) and applied to <html>; `lib/site-theme.ts` applies it before first paint on
+ * cookie, nothing sent, never from the editor's preview) and applied to <html>; `lib/site-theme.ts` applies it before first paint on
  * the next visit. Shown only while the academy's mode follows the visitor (the server decides).
  * It renders with System selected and reads the stored choice once mounted.
  */
@@ -84,6 +84,12 @@ export function ThemeSwitch({
   const pick = (next: Choice) => {
     visit = next;
     apply(next);
+    // The editor's preview (`data-preview` on <html>) shows the draft only: a choice there is for
+    // this view alone and never lands in the academy site's storage (ACA-995).
+    if (document.documentElement.hasAttribute("data-preview")) {
+      listeners.forEach((notify) => notify());
+      return;
+    }
     try {
       if (next === "system") window.localStorage.removeItem(KEY);
       else window.localStorage.setItem(KEY, next);
@@ -96,8 +102,9 @@ export function ThemeSwitch({
     const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
     if (!step) return;
     e.preventDefault();
+    // Left and right follow the reading direction: in Arabic the next choice sits to the left.
     const rtl = getComputedStyle(e.currentTarget).direction === "rtl";
-    const dir = rtl && e.key.endsWith("Arrow") && /Left|Right/.test(e.key) ? -step : step;
+    const dir = rtl && /Left|Right/.test(e.key) ? -step : step;
     const next = ORDER[(ORDER.indexOf(choice) + dir + ORDER.length) % ORDER.length]!;
     pick(next);
     e.currentTarget.querySelector<HTMLButtonElement>(`[data-choice="${next}"]`)?.focus();

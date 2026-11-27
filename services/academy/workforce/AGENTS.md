@@ -24,6 +24,10 @@ endpoints). Server only, behind the `workforce` module flag.
   at the clock event only and reduced to `at_venue` (yes / no / null) and `distance_m`; the
   latitude and longitude of a phone are never stored, logged, audited or returned. No trail, no
   biometrics. `proof` stays `{}` until W5.
+- Timesheets are never stored: `rules-timesheet.ts` pairs them from the clock on every read
+  (`api-timesheet.ts`). The internal contract calls (`timesheets`, `onDuty`, shapes in
+  `services/lib/contracts/workforce.ts`) take the tenant from the calling service's AuthData; that
+  service authorises its own reader. Change a contract shape only with its version and its readers.
 - Audit (through `audit-publish.ts`): `workforce_shift.created | assigned | confirmed | cancelled`,
   `workforce_swap.asked | accepted | declined | cancelled | approved | rejected`,
   `workforce_availability.saved`, `workforce_leave.requested | approved | declined | cancelled`,

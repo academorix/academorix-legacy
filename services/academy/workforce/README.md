@@ -56,6 +56,9 @@ with `cursor` / `limit` (`@academorix/db` cursors, 1 to 100, default 50).
 |                                  | GET    | `/workforce/clock`                      | view / self        | `exceptions` filter (events with flags) |
 | insight board (api-insight-board) | GET   | `/workforce/insight/today`              | view / manage      | W13: who is in by venue, who is late, shifts nobody holds, first aider and safeguarding lead on site (first aiders in as ids), minutes worked so far against the day's plan; `date?` |
 |                                  | GET    | `/workforce/insight/period`             | view / manage      | W13: hours clocked against planned, punctuality, swaps asked and filled, empty shifts, credentials about to lapse; `from`, `to` (92 days at most) |
+| `readTimesheet` (api-timesheet)  | GET    | `/workforce/timesheet`                  | view / self        | `from`, `to` (local dates, at most 62 days), `staffId`; paired from the clock, never stored; venue reach as the clock log |
+| `timesheets` (api-timesheet)     | POST   | `/internal/workforce/timesheets`        | internal           | the contract's hours read for money/finance payroll (finance authorises its reader) |
+| `onDuty` (api-timesheet)         | POST   | `/internal/workforce/on-duty`           | internal           | the contract's rota + clock read: on a shift now (with margins), clocked in |
 
 The insight board (W13, ACA-1358) is read only, ids, counts and whole minutes. Its pure rules are in
 `rules-insight-board.ts`; the cover facts come from safety's internal `staffCover` (by user id: a valid
@@ -73,6 +76,7 @@ reads `/insight/today` and resolves names only from the staff list the viewer ma
 | `authz.ts`                           | `selfCaller`, `viewerCaller`, `managerCaller`, `readerCaller`, `venueReach` / `loadVenueReach` / `assertVenueReach`, `assertModuleOn`, ids and paging; signatures in its header comment |
 | `rules.ts`, `rules-eligibility.ts`   | pure rules: overlap, haversine, minute windows, date counting, availability semantics |
 | `rules-reach.ts`, `rules-clock.ts` | pure venue reach (`workforce.rota.branchManagersSeeAll`) and the clock rules |
+| `rules-timesheet.ts`, `api-timesheet.ts` | timesheets paired from the clock and the on-duty read; the contract's provider side |
 | `eligibility.ts`                     | `assertCanWork`: leave, availability and overlap for assigning or approving a swap |
 | `venues.ts`                          | the academy's venues, pins and time zone, read from scheduling's internal `occupancy` |
 | `wire.ts`                            | wire types and entity mappers for every area |
@@ -102,3 +106,24 @@ own `plot.pin` is not read.
 | `workforce.rota.branchManagersSeeAll` | true    |           | true: managers and viewers reach the whole academy's rota; false: only the venues inside their scope (lockable by Ops) |
 
 Scopes: platform and academy; written with `workforce.manage`. Read with `workforceSettings(tenantId)`.
+
+## The contract (`services/lib/contracts/workforce.ts`)
+
+The typed interface other services build to (CTO ruling 26 Nov, ACA-1339): rota, clock, timesheet and
+tasks. Workforce is the only store; a reader never keeps a copy.
+
+| Area      | Call                                      | Reader                                           |
+| --------- | ----------------------------------------- | ------------------------------------------------ |
+| rota      | `workforce.onDuty` (`duties`, `onDuty`)   | care/safety (on-duty coach window), the inspection handshake |
+| clock     | `workforce.onDuty` (`clockedIn`)          | the same readers                                 |
+| timesheet | `workforce.timesheets`                    | money/finance payroll: hours only, pay stays in finance |
+| tasks     | `WorkforceTaskWire` (shape, version 1)    | the duty-tasks slice builds the store and endpoints to it |
+
+A timesheet entry pairs an `in` with the next `out` (local date of the in, academy time zone, whole
+minutes). A second `in` closes the first as `missing_out`; an `out` with nothing open is `missing_in`;
+an unclosed `in` is `in_progress` until its shift ends plus two hours (16 hours with no shift); an
+assigned shift that ended with no event is `no_clock`. Flags carry the clock's own words (`late`,
+`early`, `offline`, `off_site`, `remote`, `no_shift`), `manual` for a manager's entry, `not_at_venue`
+for a phone event away from the venue and `overtime` beyond the shift's length. No coordinate,
+distance, note or reason reaches a timesheet. Both internal calls answer `moduleOn: false` and
+nothing else while the module is off.

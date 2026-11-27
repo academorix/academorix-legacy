@@ -74,5 +74,6 @@ export function LoopDemo({
     onStep: (n) => setStep(n),
   });
   const frame = demo.reduced ? loopFrame(settled, frames) : loopFrame(step, frames);
+  // oxlint-disable-next-line react/refs -- the ref is handed to the element as its ref prop, not read while rendering
   return createElement(as, { ...rest, ref, "data-frame": frame }, children(frame, demo));
 }

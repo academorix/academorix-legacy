@@ -66,6 +66,7 @@ export function DictationButton({
   });
   const session = useMemo(
     () =>
+      // oxlint-disable-next-line react/refs -- the dictation session's callbacks read the latest refs when speech arrives, never while rendering
       createDictation(engine, {
         onText: (next) => onTextRef.current(next),
         onState: (s) => {

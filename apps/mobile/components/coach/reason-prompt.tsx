@@ -27,6 +27,7 @@ export function ReasonPrompt({
   const { t } = useI18n();
   const [reason, setReason] = useState("");
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- closing the prompt clears the typed reason so the next one starts empty
     if (!open) setReason("");
   }, [open]);
   const reasonLabel = t("mobile.ui.reason.label");

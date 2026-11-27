@@ -1,0 +1,338 @@
+{
+  "service": "comms/marketing",
+  "reviewed": {
+    "by": "second-agent review",
+    "on": "2026-11-17"
+  },
+  "modules": [
+    {
+      "name": "campaigns",
+      "summary": "Marketing campaigns and single sends with their saved audiences (guardians and adult athletes only), versioned templates with allow-listed personalisation, automations, the dispatcher that hands recipient x channel intents to notifications, results and reports, and the academy's marketing settings.",
+      "pii": [
+        "Recipient ids per send, status, reason",
+        "Unsubscribe token",
+        "Campaign / template content",
+        "Audience filters",
+        "Automation content + enrolments",
+        "Recipient first name, language, team"
+      ]
+    },
+    {
+      "name": "consent",
+      "summary": "The append-only marketing consent ledger (opt-in and opt-out per person and channel), the person's own consent view, the public unsubscribe link and the inbound STOP keywords, each mirrored to notifications' second consent layer.",
+      "pii": [
+        "Consent records (user, channel, value, source, text version, actor, evidence)",
+        "Unsubscribe token"
+      ]
+    },
+    {
+      "name": "referrals",
+      "summary": "The family referral programme: a family's invite code, one referral per new family, qualification on the first paid invoice and the owed / applied reward states.",
+      "pii": [
+        "Referrals (referrer / referee user ids, placed athlete id, code, status, reward states)"
+      ]
+    },
+    {
+      "name": "conversions",
+      "summary": "Attribution of results to marketing: last-touch campaign conversions from sign-ups and paid invoices, and the server-side ad conversions relayed to Meta, GA4 and Google Ads for Academorix's own sign-ups.",
+      "pii": [
+        "Conversions (user id, campaign / send id, kind, source id, amount)",
+        "Server-side ad conversions (row 20.16)"
+      ]
+    },
+    {
+      "name": "short_links",
+      "summary": "Academy short links with UTM tags, signed codes, per-day scan counts and the public resolver that redirects a code.",
+      "pii": [
+        "Short links (label, target URL with UTM, expiry, revocation, creator user id) and scan counts per UTC day"
+      ]
+    },
+    {
+      "name": "website_leads",
+      "summary": "The landing's website form fallback and its hand-off of demo and DPA requests to the self-hosted Twenty CRM, both with retry jobs and a 30-day purge.",
+      "pii": [
+        "Website form fallback (form kind, visitor name / email / answers, attempts)",
+        "Website leads for the CRM (demo / DPA only"
+      ]
+    },
+    {
+      "name": "site",
+      "summary": "The academy website: the classic and v2 editors, publish, revert and unpublish, the public resolve and live-data endpoints, draft previews, the shared live draft for co-editing, the 'shown on the website' references, and the cache purge when a site is published.",
+      "pii": [
+        "Academy website (draft + published `SiteDocument`, editor / publisher ids)",
+        "Website shared live draft (Stage 3b, plan sites-builder",
+        "Academy website live data (v2)",
+        "Website preview grants and view handles (Stage 3a, plan sites-builder"
+      ]
+    }
+  ],
+  "moves": [
+    {
+      "from": "api-campaigns.ts",
+      "to": "src/modules/campaigns/actions/campaigns.action.ts",
+      "purpose": "Declares the campaign endpoints (overview, list, detail, results, create, update, validate, schedule, approve, cancel, test send) and the internal dispatch run with its one-minute cron."
+    },
+    {
+      "from": "api-library.ts",
+      "to": "src/modules/campaigns/actions/library.action.ts",
+      "purpose": "Declares the audience, template (versions, restore, preview), report (JSON, CSV and queued export job) and marketing settings endpoints."
+    },
+    {
+      "from": "api-automations.ts",
+      "to": "src/modules/campaigns/actions/automations.action.ts",
+      "purpose": "Declares the endpoints that list, create, edit and start or pause automations."
+    },
+    {
+      "from": "campaigns.ts",
+      "to": "src/modules/campaigns/services/campaigns.service.ts",
+      "purpose": "Loads campaigns and their results, renders each recipient's copy, and runs the dispatcher that creates sends, hands them to notifications and finishes campaigns and automations."
+    },
+    {
+      "from": "audiences.ts",
+      "to": "src/modules/campaigns/services/audiences.service.ts",
+      "purpose": "Cleans audience filters, resolves recipients through people and evaluates them against the consent ledger per channel."
+    },
+    {
+      "from": "readiness.ts",
+      "to": "src/modules/campaigns/functions/campaign-readiness.function.ts",
+      "purpose": "Computes the validation checks shown before a campaign is scheduled, without side effects."
+    },
+    {
+      "from": "settings.ts",
+      "to": "src/modules/campaigns/services/marketing-settings.service.ts",
+      "purpose": "Reads and writes the academy's marketing.* setting values through the Settings Service, including the move of the former settings row."
+    },
+    {
+      "from": "settings-definitions.ts",
+      "to": "src/modules/campaigns/campaigns.settings.ts",
+      "purpose": "Defines the marketing.* setting keys that the Settings Service registers."
+    },
+    {
+      "from": "events.ts",
+      "to": "src/modules/campaigns/events/marketing-topics.event.ts",
+      "purpose": "Declares the marketing-consent-changed, campaign-state-changed and marketing-job-requested topics."
+    },
+    {
+      "from": "job-ports.ts",
+      "to": "src/modules/campaigns/drivers/job-ports.driver.ts",
+      "purpose": "Binds the notifications and files clients that the queued export helper needs as plain functions."
+    },
+    {
+      "from": "shared.ts",
+      "to": "src/modules/campaigns/services/tenant-context.service.ts",
+      "purpose": "Gives handlers the tenant caller, a tenant-scoped ORM run and display-name lookup from identity."
+    },
+    {
+      "from": "tenant-sql.ts",
+      "to": "src/modules/campaigns/services/tenant-sql.service.ts",
+      "purpose": "Reads the tenant uuid of the current withTenant so every SQL statement can bind tenant_id explicitly."
+    },
+    {
+      "from": "entities.ts",
+      "to": "src/modules/campaigns/models/entities.model.ts",
+      "purpose": "Defines the ORM entities for every marketing table, including the website, short-link and lead tables."
+    },
+    {
+      "from": "wire.ts",
+      "to": "src/contracts/types/wire.type.ts",
+      "purpose": "Declares the wire types of the marketing endpoints, checked against the @academorix/api contract."
+    },
+    {
+      "from": "api-consent.ts",
+      "to": "src/modules/consent/actions/consent.action.ts",
+      "purpose": "Declares the consent endpoints (a person's ledger, record, my consent), the public unsubscribe link, and the subscriptions for delivery updates and inbound STOP keywords."
+    },
+    {
+      "from": "consent.ts",
+      "to": "src/modules/consent/services/consent-ledger.service.ts",
+      "purpose": "Appends consent records, reads the ledger and effective consent, mirrors changes to notifications and publishes the consent topic."
+    },
+    {
+      "from": "api-referrals.ts",
+      "to": "src/modules/referrals/actions/referrals.action.ts",
+      "purpose": "Declares the endpoints for a family's own referral code, the staff referral list and marking a reward applied."
+    },
+    {
+      "from": "referrals.ts",
+      "to": "src/modules/referrals/services/referrals.service.ts",
+      "purpose": "Creates referral codes, records a referral for a placed child, qualifies it on the first paid invoice, and subscribes to the events that trigger both."
+    },
+    {
+      "from": "conversions.ts",
+      "to": "src/modules/conversions/listeners/conversions.listener.ts",
+      "purpose": "Attributes sign-ups and paid invoices to the last campaign send that reached the person, from two subscriptions."
+    },
+    {
+      "from": "ad-conversions.ts",
+      "to": "src/modules/conversions/listeners/ad-conversions.listener.ts",
+      "purpose": "Subscribes to academy sign-ups and relays consented, hashed conversions to Meta, GA4 and Google Ads once per provider and event."
+    },
+    {
+      "from": "short-links.ts",
+      "to": "src/modules/short_links/actions/short-links.action.ts",
+      "purpose": "Declares the short-link endpoints (list, create, revoke, scans) and the two public redirect routes."
+    },
+    {
+      "from": "short-link-codes.ts",
+      "to": "src/modules/short_links/services/short-link-codes.service.ts",
+      "purpose": "Makes and verifies HMAC-signed short-link codes with the ShortLinkSigningKey application secret (a local development key under test)."
+    },
+    {
+      "from": "website-leads.ts",
+      "to": "src/modules/website_leads/actions/website-leads.action.ts",
+      "purpose": "Declares the public website lead endpoint, the lead policy, the email retry job and the visitor acknowledgement."
+    },
+    {
+      "from": "crm-twenty.ts",
+      "to": "src/modules/website_leads/actions/crm-twenty.action.ts",
+      "purpose": "Queues demo and DPA leads for the Twenty CRM and syncs them as a Person and an Opportunity from an internal endpoint with a cron."
+    },
+    {
+      "from": "site.ts",
+      "to": "src/modules/site/actions/site.action.ts",
+      "purpose": "Declares the classic website editor, save and publish endpoints and the public resolve endpoint."
+    },
+    {
+      "from": "site-v2.ts",
+      "to": "src/modules/site/actions/site-v2.action.ts",
+      "purpose": "Declares the v2 website editor, save, publish, revert and unpublish endpoints and the public live-data endpoint."
+    },
+    {
+      "from": "site-live.ts",
+      "to": "src/modules/site/actions/site-live.action.ts",
+      "purpose": "Declares the internal endpoints site-sync uses to check access to, load and save the shared live draft."
+    },
+    {
+      "from": "site-preview.ts",
+      "to": "src/modules/site/actions/site-preview.action.ts",
+      "purpose": "Declares the preview token, view handle and end endpoints and the public preview read, with their cache keyspaces."
+    },
+    {
+      "from": "site-references.ts",
+      "to": "src/modules/site/actions/site-references.action.ts",
+      "purpose": "Declares the endpoint that lists records the published site names, and the presence admission check for the site editor room."
+    },
+    {
+      "from": "site-purge.ts",
+      "to": "src/modules/site/services/site-purge.service.ts",
+      "purpose": "Asks the sites Worker to expire the cached website of every host of an academy after a publish."
+    },
+    {
+      "from": "site-sources.ts",
+      "to": "src/modules/site/listeners/site-sources.listener.ts",
+      "purpose": "Drops the cached live data when a team, session, trial or plan the published site chose has changed."
+    },
+    {
+      "from": "ad-conversions.test.ts",
+      "to": "src/modules/conversions/listeners/__tests__/ad-conversions.listener.test.ts",
+      "purpose": "Checks consent first, hashed ids only, one send per provider and event, and nothing personal in what leaves."
+    },
+    {
+      "from": "conversions.test.ts",
+      "to": "src/modules/conversions/listeners/__tests__/conversions.listener.test.ts",
+      "purpose": "Checks last-touch attribution of sign-ups and payments to campaign sends."
+    },
+    {
+      "from": "crm-twenty.test.ts",
+      "to": "src/modules/website_leads/actions/__tests__/crm-twenty.action.test.ts",
+      "purpose": "Checks the Twenty CRM sync against an in-memory fake, never the real CRM."
+    },
+    {
+      "from": "website-leads.test.ts",
+      "to": "src/modules/website_leads/actions/__tests__/website-leads.action.test.ts",
+      "purpose": "Checks the website lead fallback: kept until emailed, repeated ref is a no-op, honeypot, retry and purge."
+    },
+    {
+      "from": "erasure.test.ts",
+      "to": "src/__tests__/erasure.test.ts",
+      "purpose": "Checks that tenant erasure deletes every tenant-owned marketing table and is idempotent."
+    },
+    {
+      "from": "isolation.test.ts",
+      "to": "src/__tests__/isolation.test.ts",
+      "purpose": "Checks that one academy never sees another's marketing rows and that every SQL statement on a tenant table binds tenant_id."
+    },
+    {
+      "from": "migrations.test.ts",
+      "to": "src/__tests__/migrations.test.ts",
+      "purpose": "Checks the marketing migrations match the ORM entities."
+    },
+    {
+      "from": "live-publish.test.ts",
+      "to": "src/__tests__/live-publish.test.ts",
+      "purpose": "Checks, through the service clients, that campaign, audience, template and automation writes publish a record-changed notice."
+    },
+    {
+      "from": "marketing.test.ts",
+      "to": "src/modules/campaigns/services/__tests__/campaigns.service.test.ts",
+      "purpose": "Checks the send pipeline end to end: audiences, consent gates, opt-outs, one delivery per recipient and channel, approval, settings bounds and permissions."
+    },
+    {
+      "from": "readiness.test.ts",
+      "to": "src/modules/campaigns/functions/__tests__/campaign-readiness.function.test.ts",
+      "purpose": "Checks the campaign validation stage reports failing checks."
+    },
+    {
+      "from": "template-versions.test.ts",
+      "to": "src/modules/campaigns/actions/__tests__/library.action.test.ts",
+      "purpose": "Checks template versions: create, update, list, restore and preview."
+    },
+    {
+      "from": "referrals.test.ts",
+      "to": "src/modules/referrals/services/__tests__/referrals.service.test.ts",
+      "purpose": "Checks referral recording, qualification on first payment, reward states and academy isolation."
+    },
+    {
+      "from": "short-links.test.ts",
+      "to": "src/modules/short_links/actions/__tests__/short-links.action.test.ts",
+      "purpose": "Checks signed codes, UTM, per-day scans, revocation, expiry and academy isolation of short links."
+    },
+    {
+      "from": "site.test.ts",
+      "to": "src/modules/site/actions/__tests__/site.action.test.ts",
+      "purpose": "Checks the public favicon rule of the classic website."
+    },
+    {
+      "from": "site-v2.test.ts",
+      "to": "src/modules/site/actions/__tests__/site-v2.action.test.ts",
+      "purpose": "Checks the v2 website editor, publish and public live-data behaviour."
+    },
+    {
+      "from": "site-live.test.ts",
+      "to": "src/modules/site/actions/__tests__/site-live.action.test.ts",
+      "purpose": "Checks the shared live draft: access checks, optimistic save, merge and compaction."
+    },
+    {
+      "from": "site-preview.test.ts",
+      "to": "src/modules/site/actions/__tests__/site-preview.action.test.ts",
+      "purpose": "Checks preview grants, view handles, renewal and ending."
+    },
+    {
+      "from": "site-demo.test.ts",
+      "to": "src/__tests__/site-demo.test.ts",
+      "purpose": "Builds a demo academy through the services' own endpoints and dumps its public site answers for screenshots when SITES_DEMO_DUMP is set; skipped otherwise."
+    }
+  ],
+  "keep": [
+    "audit-publish.ts",
+    "cache.ts",
+    "db.ts",
+    "encore.service.ts",
+    "erasure.ts",
+    "migrations/10_erasure.up.sql",
+    "migrations/12_site_renderer.up.sql",
+    "migrations/13_site_live_documents.up.sql",
+    "migrations/14_crm_leads.up.sql",
+    "migrations/1_marketing.up.sql",
+    "migrations/2_automations.up.sql",
+    "migrations/3_conversions.up.sql",
+    "migrations/4_website_leads.up.sql",
+    "migrations/5_template_versions.up.sql",
+    "migrations/6_short_links.up.sql",
+    "migrations/7_site_documents.up.sql",
+    "migrations/8_referrals.up.sql",
+    "migrations/9_campaign_job.up.sql",
+    "orm.ts"
+  ],
+  "stubs": []
+}

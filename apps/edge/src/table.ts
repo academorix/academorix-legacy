@@ -38,8 +38,17 @@ export const ZONE = "academorix.com";
 export interface HostTable {
   /** Exact hosts → app. */
   readonly exact: Readonly<Record<string, AppKey>>;
-  /** `<one label>.<suffix>` → app (the `*.<suffix>` families, e.g. academy websites). */
-  readonly families: readonly { readonly suffix: string; readonly app: AppKey }[];
+  /**
+   * `<one label><join><suffix>` → app (academy websites). `join` "." (the default) is the
+   * `*.<suffix>` family, a host one level under `suffix`; `join` "-" is the single-level
+   * `*-<suffix>` family (`<slug>-sites-staging.academorix.com`, ACA-2171), which the Universal SSL
+   * certificate for `*.academorix.com` covers.
+   */
+  readonly families: readonly {
+    readonly suffix: string;
+    readonly app: AppKey;
+    readonly join?: "." | "-";
+  }[];
   /** Hosts nobody serves yet: 404 from the edge itself (support, crm, errors until their apps exist). */
   readonly reserved: readonly string[];
   /**
@@ -92,7 +101,14 @@ export const TABLES: Readonly<Record<EdgeEnv, HostTable>> = {
       "staging.help.academorix.com": "docs",
       "staging.ops.academorix.com": "ops",
     },
-    families: [{ suffix: "sites-staging.academorix.com", app: "sites" }],
+    // ACA-2171 (CTO decision 26 Nov): staging academy sites on the single-level host
+    // `<slug>-sites-staging.academorix.com`, covered by the Universal SSL `*.academorix.com`
+    // certificate. The two-level `<slug>.sites-staging.academorix.com` never had a certificate (no
+    // TLS handshake); it stays in the table only so its retired route resolves (ROUTES below).
+    families: [
+      { suffix: "sites-staging.academorix.com", app: "sites", join: "-" },
+      { suffix: "sites-staging.academorix.com", app: "sites" },
+    ],
     reserved: [],
     // Staging has no host map (the staging console's APEX is ""): no slug hosts, no custom domains.
     slugApp: null,
@@ -247,8 +263,9 @@ export function resolveHost(rawHost: string, table: HostTable): Resolution {
   const exact = table.exact[host];
   if (exact) return app("app", exact);
   for (const f of table.families) {
-    if (!host.endsWith(`.${f.suffix}`)) continue;
-    const label = host.slice(0, -(f.suffix.length + 1));
+    const tail = `${f.join ?? "."}${f.suffix}`;
+    if (!host.endsWith(tail)) continue;
+    const label = host.slice(0, -tail.length);
     return LABEL.test(label) ? app("app", f.app) : { kind: "unknown" };
   }
   if (host === ZONE || host.endsWith(`.${ZONE}`)) {
@@ -279,6 +296,12 @@ export interface EdgeRoute {
   readonly fallback: string | null;
   readonly probe: string;
   readonly expect: "2xx-3xx" | "404" | "below-500";
+  /**
+   * A route the edge must never own again (ACA-2171: a host no certificate covers). It stays listed
+   * only so tools/scripts/cf-edge-routes.mjs hands it back to `fallback` if it still points at the
+   * edge; src/owned.ts never names it.
+   */
+  readonly retired?: true;
 }
 
 export const ROUTES: Readonly<Record<EdgeEnv, readonly EdgeRoute[]>> = {
@@ -381,11 +404,24 @@ export const ROUTES: Readonly<Record<EdgeEnv, readonly EdgeRoute[]>> = {
       probe: "staging.help.academorix.com",
       expect: "2xx-3xx",
     },
+    // ACA-2171: staging academy sites, one label under the zone (`<slug>-sites-staging`), so
+    // Universal SSL covers them. No academy has the probe slug: the sites Worker answers its 404.
+    // A leading-wildcard pattern, more specific than production's `*.academorix.com/*`, so it wins.
+    {
+      pattern: "*-sites-staging.academorix.com/*",
+      fallback: "academorix-sites-staging",
+      probe: "edge-check-sites-staging.academorix.com",
+      expect: "below-500",
+    },
+    // Retired by ACA-2171: two levels deep, no certificate covers it (the TLS handshake fails).
+    // Never owned again (src/owned.ts); listed so cf-edge-routes hands the route back to the sites
+    // Worker instead of leaving it on the edge. The owner deletes the route (docs/runbooks/edge.md).
     {
       pattern: "*.sites-staging.academorix.com/*",
       fallback: "academorix-sites-staging",
       probe: "edge-check.sites-staging.academorix.com",
       expect: "below-500",
+      retired: true,
     },
     {
       pattern: "staging.ops.academorix.com/*",

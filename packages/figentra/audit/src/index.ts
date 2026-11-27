@@ -15,6 +15,7 @@ export {
   type FieldClass as DataFieldClass,
   type FieldClassTable,
 } from "./field-classes";
+export * from "./primitives";
 export * from "./query";
 export * from "./redaction";
 export * from "./retention";

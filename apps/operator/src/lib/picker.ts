@@ -4,6 +4,10 @@ export interface PickerOption {
   label: string;
   /** Extra words the search matches on. */
   textValue?: string;
+  /** Shown greyed and not selectable (a model that is not available yet). */
+  disabled?: boolean;
+  /** One line under the label, with an icon (the reason an entry is greyed). Part of the search. */
+  note?: string;
 }
 
 const normalize = (s: string) => s.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
@@ -12,5 +16,5 @@ const normalize = (s: string) => s.normalize("NFKD").replace(/\p{M}/gu, "").toLo
 export function matchesQuery(o: PickerOption, q: string): boolean {
   const needle = normalize(q.trim());
   if (!needle) return true;
-  return normalize(`${o.label} ${o.textValue ?? ""}`).includes(needle);
+  return normalize(`${o.label} ${o.textValue ?? ""} ${o.note ?? ""}`).includes(needle);
 }

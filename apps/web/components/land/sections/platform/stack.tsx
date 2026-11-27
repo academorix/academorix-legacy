@@ -7,32 +7,68 @@
  * only, ACA-2284); and the base layer's linked cards. On a phone the name goes above the content.
  * Server component.
  *
+ * The tree and the Assistant's line answer a press (ui.md "Frames", ACA-2302; local state only, back
+ * as drawn after 20 s untouched, kit/example-picture): the branches are a choice (a radio group, the
+ * chosen one tinted with a tick), and the draft chip answers with the example note. The providers'
+ * marks and their status chips are content, and the base layer's cards are real links.
+ *
  * Motion (5g.11): the layers rise 80 ms apart, once on view (the motion kit's stagger). Reduced
  * motion: still.
  */
-import type { PlatformLayer, PlatformStackSection } from "@/lib/marketing/content";
+import { Check } from "@gravity-ui/icons";
+import { cn } from "@heroui/styles";
+
+import type { PlatformLayer, PlatformPill, PlatformStackSection } from "@/lib/marketing/content";
 
 import { Icon } from "../../brand/icon";
 import { More, Section } from "../../kit/base";
+import { ExampleChoice } from "../../kit/example-controls";
+import { ExamplePicture, PicturePress } from "../../kit/example-picture";
 import { motion } from "../../kit/motion";
 import { ProviderTile, providerMarkFor } from "../../kit/provider";
 import { SmartLink } from "../../util/smart-link";
 import type { SectionProps } from "../types";
 import { SplitHead } from "./overview";
-import { Chip, Pill } from "./parts";
+import { Chip } from "./parts";
+
+/** The draft chip of the Assistant's line as a control of the example: a press shows the note. */
+function DraftChip({ pill }: { pill: PlatformPill }) {
+  return (
+    <PicturePress
+      className={cn(
+        pill.tone === "muted" ? "pf-cap" : "ld-st",
+        pill.tone === "ok" && "ok",
+        pill.tone === "new" && "new",
+      )}
+    >
+      {pill.check ? <Check aria-hidden="true" /> : null}
+      {pill.text}
+    </PicturePress>
+  );
+}
 
 function LayerBody({ layer }: { layer: PlatformLayer }) {
   switch (layer.kind) {
     case "tree":
       return (
         <>
-          <span aria-label={layer.treeLabel} className="pf-stk-tree" role="img">
-            <b>{layer.root}</b>
-            <span aria-hidden="true">
-              {layer.leaves.map((l) => (
-                <i key={l}>{l}</i>
-              ))}
-            </span>
+          <span className="pf-stk-tree">
+            <b aria-hidden="true">{layer.root}</b>
+            <ExampleChoice
+              className="pf-stk-leaves"
+              first=""
+              label={layer.treeLabel}
+              optionClassName="pf-stk-leaf"
+              options={layer.leaves.map((l) => ({
+                id: l,
+                content: (
+                  <>
+                    <Check aria-hidden="true" className="pf-stk-tick" />
+                    {l}
+                  </>
+                ),
+              }))}
+            />
           </span>
           <span className="pf-stk-side">
             {layer.chip ? <Chip chip={layer.chip} /> : null}
@@ -55,7 +91,7 @@ function LayerBody({ layer }: { layer: PlatformLayer }) {
               <Icon name="sparkles" />
             </span>
             <b>{layer.text}</b>
-            <Pill pill={layer.chip} />
+            <DraftChip pill={layer.pill} />
             <span className="pf-p">{layer.body}</span>
           </span>
           <More className="pf-stk-more" href={layer.link.href}>
@@ -112,9 +148,15 @@ export function PlatformStack({ section }: SectionProps<PlatformStackSection>) {
             className={`pf-stk-layer is-${l.kind}${i === 0 ? " is-top" : ""}${i === last ? " is-base" : ""}`}
           >
             <h3 className="pf-stk-name">{l.label}</h3>
-            <div className={`pf-stk-body is-${l.kind}`}>
-              <LayerBody layer={l} />
-            </div>
+            {l.kind === "tree" || l.kind === "ai" ? (
+              <ExamplePicture className={`pf-stk-body is-${l.kind}`} label={l.label}>
+                <LayerBody layer={l} />
+              </ExamplePicture>
+            ) : (
+              <div className={`pf-stk-body is-${l.kind}`}>
+                <LayerBody layer={l} />
+              </div>
+            )}
           </li>
         ))}
       </ol>

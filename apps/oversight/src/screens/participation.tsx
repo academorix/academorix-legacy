@@ -8,16 +8,18 @@ import {
   type ParticipationFilters,
   type ParticipationPeriod,
   type ParticipationView,
+  type ReportExport,
   type RetentionRow,
   type SportKey,
 } from "@academorix/oversight-api";
-import { useParticipation, useRecordReportExport } from "@academorix/oversight-api/react";
+import { useParticipation } from "@academorix/oversight-api/react";
 import { AreaChart } from "@heroui-pro/react/area-chart";
 import { Segment } from "@heroui-pro/react/segment";
 import { Button } from "@heroui/react";
 import { useSearchParams } from "react-router";
 
 import { OfficialLine } from "@/components/case-kit";
+import { ExportStatusSheet, useExportRun } from "@/components/export-run";
 import { ChartFigure } from "@/components/chart-figure";
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { useCursorList } from "@/components/kit-console/use-cursor-list";
@@ -38,7 +40,6 @@ import { Notice } from "@/components/notice";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
-import { notify } from "@/lib/notify";
 import { PathwayPanel } from "@/screens/pathway";
 
 /*
@@ -176,6 +177,15 @@ interface TableRow {
   total: Count;
 }
 
+/*
+ * The table cells that draw more than a word are components of their own, defined once here (a component defined
+ * inside a screen is a new component on every render).
+ */
+
+// Which age band a cell shows is the column's, so the cell is made for it once per column.
+const sportAgeCellOf = (index: number) => (r: TableRow) => <CountValue value={r.cells[index]!} />;
+const sportAgeTotalOf = (r: TableRow) => <CountValue value={r.total} />;
+
 function SportAgeTable({ view }: { view: ParticipationView }) {
   const { t } = useI18n();
   const { n } = useFmt();
@@ -201,13 +211,13 @@ function SportAgeTable({ view }: { view: ParticipationView }) {
       id: b,
       header: t(`oversight.age.${b}`),
       align: "end" as const,
-      cell: (r: TableRow) => <CountValue value={r.cells[i]!} />,
+      cell: sportAgeCellOf(i),
     })),
     {
       id: "total",
       header: t("oversight.participation.table.total"),
       align: "end",
-      cell: (r) => <CountValue value={r.total} />,
+      cell: sportAgeTotalOf,
     },
   ];
   const place = view.applied.scope
@@ -393,34 +403,42 @@ function Trend({ view }: { view: ParticipationView }) {
   );
 }
 
+type RetentionTableRow = Pick<RetentionRow, "joined" | "after6" | "after12"> & {
+  id: string;
+  label: string;
+};
+
+const retentionJoinedOf = (x: RetentionTableRow) => <CountValue value={x.joined} />;
+const retentionAfter6Of = (x: RetentionTableRow) => <RateValue value={x.after6} />;
+const retentionAfter12Of = (x: RetentionTableRow) => <RateValue value={x.after12} />;
+
 function Retention({ view }: { view: ParticipationView }) {
   const { t, format } = useI18n();
   const names = useNames();
   const r = view.retention;
-  type Row = Pick<RetentionRow, "joined" | "after6" | "after12"> & { id: string; label: string };
-  const rows: Row[] = [
+  const rows: RetentionTableRow[] = [
     ...r.rows.map((x) => ({ ...x, id: x.areaId, label: names.area(x.areaId) })),
     { ...r.all, id: "all", label: t("oversight.participation.retention.all") },
   ];
-  const columns: SummaryColumn<Row>[] = [
+  const columns: SummaryColumn<RetentionTableRow>[] = [
     { id: "region", header: t("oversight.participation.retention.region"), cell: (x) => x.label },
     {
       id: "joined",
       header: t("oversight.participation.retention.joined"),
       align: "end",
-      cell: (x) => <CountValue value={x.joined} />,
+      cell: retentionJoinedOf,
     },
     {
       id: "after6",
       header: t("oversight.participation.retention.after6"),
       align: "end",
-      cell: (x) => <RateValue value={x.after6} />,
+      cell: retentionAfter6Of,
     },
     {
       id: "after12",
       header: t("oversight.participation.retention.after12"),
       align: "end",
-      cell: (x) => <RateValue value={x.after12} />,
+      cell: retentionAfter12Of,
     },
   ];
   return (
@@ -440,6 +458,8 @@ function Retention({ view }: { view: ParticipationView }) {
     </Panel>
   );
 }
+
+const exporterOf = (r: ReportExport) => <OfficialLine official={r.by} />;
 
 function Exports({ session }: { session: OversightSession }) {
   const { t, td, text } = useI18n();
@@ -463,11 +483,7 @@ function Exports({ session }: { session: OversightSession }) {
       header: t("oversight.reports.exports.col.when"),
       cell: (r) => t("oversight.reports.when", { date: date(r.at), time: time(r.at) }),
     },
-    {
-      id: "who",
-      header: t("oversight.reports.exports.col.who"),
-      cell: (r) => <OfficialLine official={r.by} />,
-    },
+    { id: "who", header: t("oversight.reports.exports.col.who"), cell: exporterOf },
     {
       id: "format",
       header: t("oversight.reports.exports.col.format"),
@@ -522,7 +538,10 @@ export function ParticipationScreen({ session }: { session: OversightSession }) 
   const { date } = useFmt();
   const offices = useOffices(session);
   const [params, setParams] = useSearchParams();
-  const record = useRecordReportExport();
+  const exportRun = useExportRun(
+    "participation_sport_age",
+    td("oversight.report.participation_sport_age.title", "participation_sport_age"),
+  );
   const pathway = params.get("view") === "pathway";
   const period = PERIODS.find((p) => p === params.get("period")) ?? "30d";
   const sport = SPORTS.find((s) => s === params.get("sport"));
@@ -687,31 +706,23 @@ export function ParticipationScreen({ session }: { session: OversightSession }) 
                   }
                 />
                 {view.can.export ? (
-                  <Button
-                    className="ms-auto"
-                    isPending={record.isPending}
-                    size="sm"
-                    variant="secondary"
-                    onPress={() =>
-                      record.mutate(
-                        { reportId: "participation_sport_age", format: "csv" },
-                        {
-                          onSuccess: () =>
-                            notify.success(
-                              t("oversight.participation.export.recorded", {
-                                report: td(
-                                  "oversight.report.participation_sport_age.title",
-                                  "participation_sport_age",
-                                ),
-                              }),
-                            ),
-                          onError: () => notify.error(t("oversight.participation.export.failed")),
-                        },
-                      )
-                    }
-                  >
-                    {t("oversight.participation.export")}
-                  </Button>
+                  <span className="ms-auto flex flex-wrap items-center gap-3">
+                    {sport || age || gender || through ? (
+                      <span className="text-xs text-muted">
+                        {t("oversight.participation.exportScope")}
+                      </span>
+                    ) : null}
+                    <Button
+                      isPending={exportRun.isPending}
+                      size="sm"
+                      variant="secondary"
+                      onPress={() =>
+                        exportRun.start("csv", { filters: scope ? { scope } : undefined })
+                      }
+                    >
+                      {t("oversight.participation.export")}
+                    </Button>
+                  </span>
                 ) : null}
               </div>
               <p className="text-xs text-muted">{t("oversight.participation.once")}</p>
@@ -724,6 +735,7 @@ export function ParticipationScreen({ session }: { session: OversightSession }) 
               </div>
               <Retention view={view} />
               <Exports session={session} />
+              <ExportStatusSheet run={exportRun} />
             </>
           )}
         </QueryState>

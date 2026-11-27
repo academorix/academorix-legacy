@@ -10,17 +10,45 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 
 /*
  * Ops console i18n: the shared catalogs (`ops.*` keys), language per browser. English ships in
- * the entry chunk; Arabic and Russian load on demand.
+ * the entry chunk; the other fourteen languages load on demand.
  */
 
 const LOCALE_KEY = "academorix.ops.locale";
-export const OPS_LOCALES = ["en", "ar", "ru"] as const satisfies readonly AcademorixLocale[];
+export const OPS_LOCALES = [
+  "en",
+  "ar",
+  "hi",
+  "ur",
+  "bn",
+  "ml",
+  "fil",
+  "fa",
+  "ru",
+  "zh-Hans",
+  "fr",
+  "es",
+  "pt-BR",
+  "de",
+  "tr",
+] as const satisfies readonly AcademorixLocale[];
 
 export const { useI18n, useT } = createI18nHooks<AcademorixMessageKey, AcademorixLocale>();
 
 const LOADERS: Record<string, () => Promise<Record<string, string>>> = {
   ar: () => import("@academorix/i18n/locales/ar.json").then((m) => m.default),
+  hi: () => import("@academorix/i18n/locales/hi.json").then((m) => m.default),
+  ur: () => import("@academorix/i18n/locales/ur.json").then((m) => m.default),
+  bn: () => import("@academorix/i18n/locales/bn.json").then((m) => m.default),
+  ml: () => import("@academorix/i18n/locales/ml.json").then((m) => m.default),
+  fil: () => import("@academorix/i18n/locales/fil.json").then((m) => m.default),
+  fa: () => import("@academorix/i18n/locales/fa.json").then((m) => m.default),
   ru: () => import("@academorix/i18n/locales/ru.json").then((m) => m.default),
+  "zh-Hans": () => import("@academorix/i18n/locales/zh-Hans.json").then((m) => m.default),
+  fr: () => import("@academorix/i18n/locales/fr.json").then((m) => m.default),
+  es: () => import("@academorix/i18n/locales/es.json").then((m) => m.default),
+  "pt-BR": () => import("@academorix/i18n/locales/pt-BR.json").then((m) => m.default),
+  de: () => import("@academorix/i18n/locales/de.json").then((m) => m.default),
+  tr: () => import("@academorix/i18n/locales/tr.json").then((m) => m.default),
 };
 
 const store = createWebSafeStore("local");

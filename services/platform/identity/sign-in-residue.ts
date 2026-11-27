@@ -28,7 +28,10 @@ import { codeBrowserIdentifier, codeIdentifier } from "./sign-in-code-rule";
  *      rows go at once, so its address, number or id is not left behind for up to their lifetime.
  */
 
-/** How long after its expiry a row is kept (in-flight requests finish against the live row). */
+/**
+ * How long after its expiry a row is kept (in-flight requests finish against the live row). Sent as
+ * text and cast in SQL (`::text::interval`): the Encore runtime cannot bind a parameter typed `interval`.
+ */
 export const RESIDUE_GRACE = "1 hour";
 
 /** `POST /internal/identity/purge-sign-in-residue` — the daily sweep (cron only). */
@@ -38,13 +41,13 @@ export const purgeSignInResidue = api(
     const verification = await db.queryRow<{ n: number }>`
       WITH gone AS (
         DELETE FROM verification
-        WHERE "expiresAt" < now() - ${RESIDUE_GRACE}::interval
+        WHERE "expiresAt" < now() - ${RESIDUE_GRACE}::text::interval
         RETURNING 1)
       SELECT count(*)::int AS n FROM gone`;
     const operatorRequests = await db.queryRow<{ n: number }>`
       WITH gone AS (
         DELETE FROM operator_sign_in_requests
-        WHERE expires_at < now() - ${RESIDUE_GRACE}::interval
+        WHERE expires_at < now() - ${RESIDUE_GRACE}::text::interval
         RETURNING 1)
       SELECT count(*)::int AS n FROM gone`;
     const out = { verification: verification?.n ?? 0, operatorRequests: operatorRequests?.n ?? 0 };

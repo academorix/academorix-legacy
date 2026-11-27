@@ -5,8 +5,12 @@
  * tick in 400 ms apart, the bar fills in five steps, then the mark lands. It plays once each time it
  * comes into view (`useDemoInView`, `useLoop` with a step count: never a loop) and "Play again"
  * replays it. Before it starts, and under reduced motion, it shows the settled frame (5 of 5 and the
- * mark, and no button). The picture is `role="img"` with one line in words; the button sits outside
- * it so it keeps its name and its focus.
+ * mark, and no button). The button sits outside the picture so it keeps its name and its focus.
+ *
+ * The picture answers a press (ui.md "Frames"; `kit/example-picture`, a group named by its one line
+ * in words): each step is a row that opens its detail (its status, its place in the five) in a drawer
+ * over the window; Escape or Close shuts it and the focus goes back to the row. An open detail closes
+ * after 20 s untouched. Local state only.
  */
 import { Button } from "@heroui/react";
 import { ArrowRotateLeft, Check } from "@gravity-ui/icons";
@@ -15,6 +19,7 @@ import { useRef, useState, type CSSProperties } from "react";
 
 import type { VerifyChecksDemo } from "@/lib/marketing/content";
 
+import { ExamplePicture, PictureOpen } from "../../kit/example-picture";
 import { useDemoInView, useLoop, useReducedMotion } from "../../kit/in-view";
 import { WindowFrame } from "../../kit/frames";
 import { VerifyMark } from "./mark";
@@ -33,30 +38,54 @@ function Run({ demo }: { demo: VerifyChecksDemo }) {
   const shown = view.reduced || !view.entered ? STEPS : step;
   const done = Math.min(shown, ROWS);
   return (
-    <div ref={ref} aria-label={demo.label} className="vf-console" role="img">
+    <div ref={ref} className="vf-console">
       <WindowFrame title={demo.bar}>
-        <div aria-hidden="true" className="vf-console-body">
+        <ExamplePicture className="vf-console-body" label={demo.label}>
           <div className="vf-steps-head">
             <b>{demo.steps}</b>
-            <span className={cn("ld-small text-muted vf-fade", done < ROWS && "is-off")}>
+            <span
+              aria-hidden={done < ROWS || undefined}
+              className={cn("ld-small text-muted vf-fade", done < ROWS && "is-off")}
+            >
               {demo.done}
             </span>
           </div>
-          <span className="vf-progress">
+          <span aria-hidden="true" className="vf-progress">
             <i style={{ "--vf-p": done / ROWS } as CSSProperties} />
           </span>
           <ul className="vf-srows">
             {demo.rows.map((r, i) => (
-              <li key={r.label} className={cn("vf-srow", i < done ? "is-done" : "is-wait")}>
-                <span className="vf-tick">
-                  <Check aria-hidden="true" />
-                </span>
-                <span className="min-w-0 flex-1">{r.label}</span>
-                <span className="vf-st">{r.status}</span>
+              <li key={r.label} className="flex min-w-0">
+                <PictureOpen
+                  className={cn("vf-srow w-full text-start", i < done ? "is-done" : "is-wait")}
+                  detail={
+                    <span className="flex flex-col items-start gap-2.5">
+                      <span className="flex flex-wrap items-center gap-2">
+                        <span className="vf-tick">
+                          <Check aria-hidden="true" />
+                        </span>
+                        <span className="vf-st">{r.status}</span>
+                      </span>
+                      <span className="ld-small text-muted tabular-nums">
+                        {demo.steps} · {i + 1} / {demo.rows.length}
+                      </span>
+                    </span>
+                  }
+                  title={r.label}
+                >
+                  <span aria-hidden="true" className="vf-tick">
+                    <Check />
+                  </span>
+                  <span className="min-w-0 flex-1">{r.label}</span>
+                  <span className="vf-st">{r.status}</span>
+                </PictureOpen>
               </li>
             ))}
           </ul>
-          <div className={cn("vf-markon", shown < STEPS && "is-off")}>
+          <div
+            aria-hidden={shown < STEPS || undefined}
+            className={cn("vf-markon", shown < STEPS && "is-off")}
+          >
             <VerifyMark kind="academy" size={36} />
             <div className="flex min-w-0 flex-col">
               <b>{demo.mark}</b>
@@ -64,7 +93,7 @@ function Run({ demo }: { demo: VerifyChecksDemo }) {
             </div>
           </div>
           <span className="vf-sample">{demo.sample}</span>
-        </div>
+        </ExamplePicture>
       </WindowFrame>
     </div>
   );

@@ -17,7 +17,7 @@ import { useT } from "@/lib/i18n";
 
 import { ConfirmDialog } from "../crud";
 import { formatDate } from "../format";
-import { describeError } from "../refine/http-error";
+import { describeError } from "../refine";
 import { Panel } from "../ui";
 import {
   TERM_DRAFT_MAX,

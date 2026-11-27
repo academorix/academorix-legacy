@@ -160,6 +160,31 @@ function branchOr404(x: Academy, scopeId: string) {
   return b;
 }
 
+/**
+ * Authorise before the idempotency helper (C-37): a replay never runs the callback. The caller
+ * needs `structure.edit` on the branch; the branch's path is returned so the write can refuse a
+ * branch that moved in between (`samePlace`).
+ */
+async function editableBranch(a: Caller, scopeId: string) {
+  const x = await withTenant(await getOrm(), a, (em) => loadAcademy(em, a.tenantID));
+  const b = branchOr404(x, scopeId);
+  if (!can(a, "structure.edit", b.path))
+    throw coded.permissionDenied(
+      "tenancy_missing_permission_structure_edit",
+      "missing permission structure.edit",
+    );
+  return b.path;
+}
+
+/** Inside the write: the branch is still where it was when the caller was authorised. */
+function samePlace(now: string | undefined, held: string | undefined) {
+  if (now !== held)
+    throw coded.aborted(
+      "tenancy_structure_changed_reload",
+      "The structure changed. Reload and try again.",
+    );
+}
+
 function staffOr404(x: Academy, staffId: string) {
   fromPublicId("staff", staffId);
   const s = x.staff.find((z) => z.staffId === staffId && z.status === "active");
@@ -293,6 +318,7 @@ export const assignStaff = api(
     guard(async () => {
       const a = tenantCaller();
       fromPublicId("scope", req.branchScopeId);
+      const held = await editableBranch(a, req.branchScopeId);
       return idempotent(
         idempotencyStore,
         {
@@ -306,11 +332,7 @@ export const assignStaff = api(
             const x = await loadAcademy(em, a.tenantID);
             const s = staffOr404(x, req.staffId);
             const branch = branchOr404(x, req.branchScopeId);
-            if (!can(a, "structure.edit", branch.path))
-              throw coded.permissionDenied(
-                "tenancy_missing_permission_structure_edit",
-                "missing permission structure.edit",
-              );
+            samePlace(branch.path, held);
             const h = await history(em, req.staffId);
             const why = checkFirstAssignment({
               assignments: h.assignments,
@@ -366,6 +388,7 @@ export const requestStaffTransfer = api(
     guard(async () => {
       const a = tenantCaller();
       fromPublicId("scope", req.toBranchScopeId);
+      const held = await editableBranch(a, req.toBranchScopeId);
       return idempotent(
         idempotencyStore,
         {
@@ -379,11 +402,7 @@ export const requestStaffTransfer = api(
             const x = await loadAcademy(em, a.tenantID);
             const s = staffOr404(x, req.staffId);
             const to = branchOr404(x, req.toBranchScopeId);
-            if (!can(a, "structure.edit", to.path))
-              throw coded.permissionDenied(
-                "tenancy_missing_permission_structure_edit",
-                "missing permission structure.edit",
-              );
+            samePlace(to.path, held);
             const h = await history(em, req.staffId);
             const current = assignmentOn(h.assignments, today());
             const why = checkStaffTransferRequest({
@@ -472,6 +491,33 @@ export const decideStaffTransfer = api(
           "tenancy_keep_note_under_500_characters",
           "keep the note under 500 characters",
         );
+      // Authorise before the helper (C-37): a replay never runs the callback. Cancel: the
+      // requester or `structure.edit` on either branch; approve / reject: on the destination.
+      const branchesOf = (x: Academy, t: StaffTransfer) => ({
+        to: x.branches.find((b) => b.scopeId === t.toBranchScopeId),
+        from: x.branches.find((b) => b.scopeId === t.fromBranchScopeId),
+      });
+      const held = await withTenant(await getOrm(), a, async (em) => {
+        const x = await loadAcademy(em, a.tenantID);
+        const [row] = await em.execute<TransferRow[]>(
+          `SELECT ${T_COLS} FROM staff_transfers WHERE id = ?::uuid`,
+          [transferUuid],
+        );
+        if (!row) throw coded.notFound("tenancy_transfer_not_found", "transfer not found");
+        const t = transferOf(row);
+        const { to, from } = branchesOf(x, t);
+        const allowed =
+          req.decision === "cancel"
+            ? t.requestedBy === a.userID ||
+              [to, from].some((b) => b && can(a, "structure.edit", b.path))
+            : !!to && can(a, "structure.edit", to.path);
+        if (!allowed)
+          throw coded.permissionDenied(
+            "tenancy_missing_permission_structure_edit",
+            "missing permission structure.edit",
+          );
+        return { to: to?.path, from: from?.path };
+      });
       return idempotent(
         idempotencyStore,
         {
@@ -487,22 +533,14 @@ export const decideStaffTransfer = api(
               `SELECT ${T_COLS} FROM staff_transfers WHERE id = ?::uuid FOR UPDATE`,
               [transferUuid],
             );
+            // idem-sweep: checked. Authorised above; the not-found is the transfer's existence.
             if (!row) throw coded.notFound("tenancy_transfer_not_found", "transfer not found");
             const t = transferOf(row);
             const s = x.staff.find((z) => z.staffId === t.staffId);
-            const to = x.branches.find((b) => b.scopeId === t.toBranchScopeId);
-            const from = x.branches.find((b) => b.scopeId === t.fromBranchScopeId);
+            const { to, from } = branchesOf(x, t);
+            samePlace(to?.path, held.to);
+            samePlace(from?.path, held.from);
             const target = DECISION_STATUS[req.decision];
-            const allowed =
-              req.decision === "cancel"
-                ? t.requestedBy === a.userID ||
-                  [to, from].some((b) => b && can(a, "structure.edit", b.path))
-                : !!to && can(a, "structure.edit", to.path);
-            if (!allowed)
-              throw coded.permissionDenied(
-                "tenancy_missing_permission_structure_edit",
-                "missing permission structure.edit",
-              );
             const base = { t, s, scopePath: to?.path ?? x.root.path };
             if (t.status === target)
               return {
@@ -547,6 +585,65 @@ export const decideStaffTransfer = api(
           return out.v;
         },
       );
+    }),
+);
+
+export interface StaffTransferInboxItemWire extends StaffTransferWire {
+  staffName: string;
+  /** The caller may approve or reject it (structure.edit on the target branch). */
+  canDecide: boolean;
+  /** The caller may cancel it (the requester, or structure.edit on either branch). */
+  canCancel: boolean;
+}
+export interface StaffTransferInboxWire {
+  /** Waiting for a decision, oldest request first. */
+  requested: StaffTransferInboxItemWire[];
+  /** Approved and waiting for their date, soonest first. */
+  approved: StaffTransferInboxItemWire[];
+}
+
+/**
+ * `GET /tenancy/staff-transfers/inbox` — the academy's staff transfer approvals inbox (row 2.13):
+ * open requests and approved moves waiting for their date, narrowed to transfers that touch a
+ * branch the caller holds `structure.edit` on (or that they requested). Staff who left and
+ * archived target branches still show, so a stale request can be cancelled.
+ */
+export const staffTransferInbox = api(
+  { expose: true, auth: true, method: "GET", path: "/tenancy/staff-transfers/inbox" },
+  async (): Promise<StaffTransferInboxWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      needView(a);
+      return read(a, async (em, x) => {
+        const rows = await em.execute<TransferRow[]>(
+          `SELECT ${T_COLS} FROM staff_transfers
+            WHERE status IN ('requested', 'approved')
+            ORDER BY effective_on ASC, requested_at ASC
+            LIMIT 500`,
+        );
+        const edits = (scopeId: string) => {
+          const b = x.branches.find((z) => z.scopeId === scopeId);
+          return !!b && can(a, "structure.edit", b.path);
+        };
+        const out: StaffTransferInboxWire = { requested: [], approved: [] };
+        for (const r of rows) {
+          const t = transferOf(r);
+          const canDecide = edits(t.toBranchScopeId);
+          const canCancel = t.requestedBy === a.userID || canDecide || edits(t.fromBranchScopeId);
+          if (!canCancel) continue;
+          const item: StaffTransferInboxItemWire = {
+            ...t,
+            fromBranchName: branchName(x, t.fromBranchScopeId),
+            toBranchName: branchName(x, t.toBranchScopeId),
+            staffName: x.staff.find((z) => z.staffId === t.staffId)?.name ?? "Unknown",
+            canDecide: canDecide && t.status === "requested",
+            canCancel,
+          };
+          (t.status === "requested" ? out.requested : out.approved).push(item);
+        }
+        out.requested.sort((p, q) => p.requestedAt.localeCompare(q.requestedAt));
+        return out;
+      });
     }),
 );
 

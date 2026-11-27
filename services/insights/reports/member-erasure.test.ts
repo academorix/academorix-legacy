@@ -35,6 +35,9 @@ const [tA, tB, tC] = [newPublicId("tenant"), newPublicId("tenant"), newPublicId(
 const member = newPublicId("user");
 const other = newPublicId("user");
 const adultSelf = newPublicId("athlete"); // the member's own login, 24
+// The same member's own adult row in academy C: athlete ids are minted per academy (people's
+// `athletes.id` and reports' `rpt_athletes.id` are primary keys on their own), never shared.
+const adultSelfC = newPublicId("athlete");
 const minorSelf = newPublicId("athlete"); // the member's own login, 15: the guardians' child
 const child = newPublicId("athlete"); // the member is a guardian: not the member
 const NAME = "Rania Haddad";
@@ -52,7 +55,7 @@ const linkTable: Record<string, Awaited<ReturnType<typeof safety.memberErasureLi
         guardedAthleteIds: [child],
       },
       // Only safety knows the member here: reports holds nothing of them but the athlete row.
-      { tenantId: tC, selfAthletes: [{ athleteId: adultSelf, age: 24 }], guardedAthleteIds: [] },
+      { tenantId: tC, selfAthletes: [{ athleteId: adultSelfC, age: 24 }], guardedAthleteIds: [] },
     ],
   };
 
@@ -130,7 +133,7 @@ beforeAll(async () => {
   );
   // Academy B: only the directory row (a payer). Academy C: only the athlete row.
   await person(tB, member, NAME, EMAIL);
-  await athlete(tC, adultSelf, "Rania", "Haddad");
+  await athlete(tC, adultSelfC, "Rania", "Haddad");
 });
 
 describe("reports member erasure", () => {
@@ -183,7 +186,7 @@ describe("reports member erasure", () => {
     await person(tA, member, NAME, EMAIL);
     await person(tB, member, NAME, EMAIL);
     await athlete(tA, adultSelf, "Rania", "Haddad");
-    await athlete(tC, adultSelf, "Rania", "Haddad");
+    await athlete(tC, adultSelfC, "Rania", "Haddad");
     for (const t of [tA, tB, tC]) expect(leaks(await snapshot(t))).toBe(false);
   });
 });

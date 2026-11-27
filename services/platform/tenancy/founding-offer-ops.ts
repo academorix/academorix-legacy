@@ -1,18 +1,22 @@
 import { confinedRole, tryFromPublicId, withTenant } from "@academorix/db";
-import { foundingOffer } from "@academorix/domain";
+import {
+  TRIAL_DAYS,
+  foundingOffer,
+  isFoundingOfferKey,
+  offerLockedUntil,
+} from "@academorix/domain";
 import { api } from "encore.dev/api";
 import type { EntityManager } from "@mikro-orm/postgresql";
 
 import { coded, guard } from "../../lib/errors";
-import { billingCatalogue } from "./billing-catalogue";
 import {
   assertGrantable,
   clearTenantGrant,
   recordGrant,
   withOfferLock,
   type GrantTx,
-  offerNow,
 } from "./founding-grants";
+import { foundingTerms } from "./founding-terms";
 import { getOrm } from "./orm";
 import { offerWire, planOf, pricingQuoteOf } from "./plans";
 import { subscriptionRow } from "./subscription-row";
@@ -28,9 +32,12 @@ import { subscriptionRow } from "./subscription-row";
  *   PUT  /internal/ops/tenancy/:id/founding-offer  set or clear the offer on an academy that has
  *                                                  not yet paid through checkout
  *
- * Setting checks the key against the catalogue and the cap and deadline under the offer's lock
+ * Setting checks the key and the places (`foundingOffer.places`, ACA-2135) under the offer's lock
  * (`withOfferLock`, the same lock invites and redemptions take), then writes the plan record and a
- * grant row in that one transaction. Clearing removes both in the same way. Setting the key the
+ * grant row in that one transaction. A trialing (or lapsed, read-only) academy becomes a founding
+ * academy as sign-up makes one: the offer's plan, a trial to the end of its free months (never
+ * shortened), no card asked for. Clearing removes both; a trial then ends at most the standard
+ * trial length from now. Setting the key the
  * academy already holds changes nothing: the grant time, and so the 12-month lock, never restarts.
  * Amounts are integer minor units for the academy's own market; nothing here takes a price.
  */
@@ -38,17 +45,19 @@ import { subscriptionRow } from "./subscription-row";
 /** The operator's view of an academy's founding offer. */
 export interface OpsFoundingOfferStatus {
   key: string;
-  /** True only while the offer prices a checkout now (a price for the market, inside the lock). */
+  /** True only while the offer applies to a checkout now (inside its free months). */
   applies: boolean;
   /**
    * Why it does not apply: `no_price_for_market` (no founding price set for this currency yet;
    * the academy is charged list price) or `lock_ended`; null when it applies.
    */
   notApplicable: "no_price_for_market" | "lock_ended" | null;
-  /** ISO time the promised price ends (grant + lockMonths); null without a grant time. */
+  /** ISO time the free months end (grant + `foundingOffer.freeMonths`); null without a grant time. */
   lockedUntil: string | null;
-  /** The monthly founding price for the academy's market (minor units), or null without one. */
+  /** The monthly price during the offer (minor units; 0 while free), or null without one. */
   monthly: { amountMinor: number; currency: string } | null;
+  /** ACA-2135: when the first charge at list price falls (ISO), or null without a start date. */
+  firstChargeAt: string | null;
   /** A subscription, or a checkout opened in the last 24 hours: the offer can't change now. */
   firstCheckoutDone: boolean;
 }
@@ -62,7 +71,10 @@ export async function offerStatusOf(
   if (!s?.offer) return null;
   const sub = await subscriptionRow(em);
   const quote = await pricingQuoteOf(em, sub, now);
-  const w = offerWire(s.offer, quote, s.offerGrantedAt ?? null, now, await billingCatalogue(now));
+  const w = offerWire(s.offer, quote, s.offerGrantedAt ?? null, now, await foundingTerms(), {
+    noticeSentAt: s.offerNoticeSentAt ?? null,
+    trialEnd: sub?.status === "trialing" ? (sub.trial_end ?? null) : null,
+  });
   if (!w) return null;
   return {
     key: w.key,
@@ -70,6 +82,7 @@ export async function offerStatusOf(
     notApplicable: w.notApplicable,
     lockedUntil: w.lockedUntil,
     monthly: w.monthly,
+    firstChargeAt: w.firstChargeAt,
     // L13 confirming read: a subscription, or a checkout opened in the last 24 hours (an open
     // Stripe Checkout session keeps its price that long). An abandoned checkout no longer blocks.
     firstCheckoutDone: checkoutHoldsPrice(sub, now),
@@ -115,6 +128,31 @@ export function checkoutHoldsPrice(
   return now.getTime() - new Date(sub.checkout_opened_at).getTime() < CHECKOUT_HOLD_MS;
 }
 
+export const COUPON_CHECKOUT_OPEN_MESSAGE =
+  "This academy opened a subscription checkout in the last 24 hours that has not finished, and that checkout would not carry the coupon. Apply the coupon once the checkout has finished, or 24 hours after it was opened.";
+
+/**
+ * ACA-2135 / ACA-2161: why an operator's coupon can't be applied now, or null. A checkout session
+ * that is already open was created without the coupon, yet the subscription it makes would mark the
+ * coupon as applied. A coupon during a free trial is NOT refused: a Stripe `repeating` coupon counts
+ * its months from when it is applied, so it waits on the billing record and goes onto the
+ * subscription when the trial ends and charging starts (`couponDueAtTrialEnd`, billing.ts).
+ */
+export function couponRefusal(
+  sub: {
+    subscription_ref?: string | null;
+    checkout_opened_at?: Date | string | null;
+  } | null,
+  now: Date,
+): {
+  code: "tenancy_coupon_checkout_open";
+  message: string;
+} | null {
+  if (sub && !sub.subscription_ref && checkoutHoldsPrice(sub, now))
+    return { code: "tenancy_coupon_checkout_open", message: COUPON_CHECKOUT_OPEN_MESSAGE };
+  return null;
+}
+
 /**
  * Enter the academy on a raw tenancy transaction (tenant_plans and tenant_subscriptions are RLS
  * ENABLE + FORCE). Encore's own pool is not confined by `@academorix/db`, so where the platform
@@ -129,7 +167,7 @@ async function enterTenant(tx: GrantTx, uuid: string): Promise<void> {
 
 export interface SetFoundingOfferRequest {
   id: string;
-  /** A catalogue key (`@academorix/domain` FOUNDING_OFFERS) to set, or null to clear. */
+  /** The founding offer key (`@academorix/domain` FOUNDING_OFFER_KEY) to set, or null to clear. */
   offer: string | null;
   /** The operator (`usr_…`), set by the Support Service from its own session. */
   operatorId: string;
@@ -151,7 +189,7 @@ export const opsSetFoundingOffer = api(
     guard(async () => {
       const uuid = tenantUuid(req.id);
       const key = req.offer ?? null;
-      if (key !== null && !foundingOffer(key, (await billingCatalogue()).foundingOffers))
+      if (key !== null && !isFoundingOfferKey(key))
         throw coded.invalidArgument("tenancy_unknown_founding_offer", "unknown founding offer");
       if (!req.operatorId)
         throw coded.invalidArgument("tenancy_operator_is_required", "the operator is required");
@@ -197,7 +235,7 @@ async function setInLock(
   }>`
     SELECT subscription_ref, checkout_opened_at FROM tenant_subscriptions
      WHERE tenant_id = ${uuid}::uuid`;
-  // The real time, not the offer clock (a test seam for the cap and deadline only).
+  // The real time, not the offer clock (a test seam for the offer's months only).
   if (checkoutHoldsPrice(sub, new Date()))
     throw coded.failedPrecondition(
       "tenancy_founding_offer_ops_failed_precondition",
@@ -207,16 +245,23 @@ async function setInLock(
   // The same key again: nothing changes, and the grant time (the lock's start) is kept.
   if (before === key) return { before, after: key, changed: false };
   if (key === null) {
+    // ACA-2135: the free period goes with the offer; a trial ends at most the standard trial
+    // length from now, and a later grant sends its notice again.
     await tx.exec`
-      UPDATE tenant_plans SET offer = NULL, offer_granted_at = NULL, updated_at = now()
+      UPDATE tenant_plans
+         SET offer = NULL, offer_granted_at = NULL, offer_notice_sent_at = NULL,
+             trial_ends_at = CASE WHEN status = 'trialing'
+                                  THEN LEAST(trial_ends_at, now() + make_interval(days => ${TRIAL_DAYS}))
+                                  ELSE trial_ends_at END,
+             updated_at = now()
        WHERE tenant_id = ${uuid}::uuid`;
     await clearTenantGrant(tx, tenantId);
     return { before, after: null, changed: true };
   }
-  if (!foundingOffer(key, (await billingCatalogue()).foundingOffers))
+  if (!isFoundingOfferKey(key))
     throw coded.invalidArgument("tenancy_unknown_founding_offer", "unknown founding offer");
-  // The cap counts every other holder and open offer invite; this academy's own grant is left out.
-  await assertGrantable(tx, key, offerNow(), { tenantId });
+  // The places count every other holder and open offer invite; this academy's own grant is left out.
+  await assertGrantable(tx, key, await foundingTerms(), { tenantId });
   // Moving from another offer: its place is freed first (one live grant per academy).
   if (before !== null) await clearTenantGrant(tx, tenantId);
   // L13 review: clearing and setting the same offer again never restarts the 12-month lock; the
@@ -226,8 +271,21 @@ async function setInLock(
      WHERE tenant_id = ${tenantId} AND offer = ${key}`;
   // Raw SQL hands timestamptz back as text: a Date, and the same instant on both rows.
   const grantedAt = first?.at ? new Date(first.at) : new Date();
+  const terms = await foundingTerms();
+  // ACA-2135: a trialing or lapsed academy (no subscription: refused above otherwise) gets the free
+  // period on the offer's plan, as at sign-up; an academy an operator put on an active plan keeps it.
+  const freeUntil = offerLockedUntil(terms, grantedAt);
   await tx.exec`
-    UPDATE tenant_plans SET offer = ${key}, offer_granted_at = ${grantedAt}, updated_at = now()
+    UPDATE tenant_plans
+       SET offer = ${key}, offer_granted_at = ${grantedAt},
+           plan = CASE WHEN status IN ('trialing', 'read_only') THEN ${terms.plan} ELSE plan END,
+           trial_ends_at = CASE WHEN status IN ('trialing', 'read_only')
+                                THEN GREATEST(COALESCE(trial_ends_at, ${freeUntil}::timestamptz), ${freeUntil}::timestamptz)
+                                ELSE trial_ends_at END,
+           trial_reminder_day = CASE WHEN status IN ('trialing', 'read_only') THEN NULL
+                                     ELSE trial_reminder_day END,
+           status = CASE WHEN status IN ('trialing', 'read_only') THEN 'trialing' ELSE status END,
+           updated_at = now()
      WHERE tenant_id = ${uuid}::uuid`;
   try {
     await recordGrant(tx, { key, by: operatorId, tenantId, at: grantedAt });

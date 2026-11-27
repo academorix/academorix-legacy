@@ -10,13 +10,28 @@ writes, one file per action or query. Nothing in these files is run: the generat
 
 | File                           | Holds                                                                                                                                       |
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `service.declaration.ts`       | `defineService({...})`: name, middlewares, database, entities, idempotency, audit, erasure, topics/subscriptions/cron, `handWritten`, `order` |
+| `service.declaration.ts`       | `defineService({...})`: name, `preset`, middlewares, database, entities, idempotency, audit, erasure, topics/subscriptions/cron, `workflows`, `handWritten`, `order` |
 | `actions/<name>.action.ts`     | one write: `export const <camelName> = defineAction({...})`                                                                                 |
 | `queries/<name>.query.ts`      | one read: `export const <camelName> = defineQuery({...})`                                                                                   |
 | the handlers, wire types, ...  | plain TypeScript, hand-written; handlers are plain functions `(ctx, req, prepared) => { out, audit }` and import nothing from `encore.dev` |
 
 An older single-file form (`endpoints: [...]` inside `service.declaration.ts`) is still read until every service has moved; mixing
 the two in one service is refused (G18).
+
+## App presets, workflow triggers and event versions (row 14.22, ACA-201)
+
+- **Presets.** `services/app.declaration.ts` holds `export const declaration = defineApp({ presets: { <name>: {...} } })`. A service
+  that writes `preset: "<name>"` takes the preset's `middlewares`, `idempotency`, `audit`, `topics.delivery` and `subscriptions`
+  (`ackDeadline`, `maxConcurrency`, `retryPolicy`) wherever it declares none itself; `idempotency` and `audit` only when it has a
+  keyed or an audited write. The preset's values are part of the hashed model, so changing a preset makes its services stale until
+  they are generated again. The gateway and CORS are not presets: they stay in `services/encore.app` (one gateway per product) and
+  the app declaration refuses them (G24).
+- **`workflows: true`** (or `{ title, every, maxConcurrency }`) writes `workflow-triggers.ts`: the `<name>-workflow-tick` topic
+  (an internal job) and its subscription, the `POST /internal/<name>/workflows/tick` sweeper and the `<name>-workflows` cron, the
+  shape tenancy and notifications write by hand. The engine stays the service's own `workflows()` in `./workflows` (G23).
+- **Event versions.** A generated topic declares `version: N` (its payload's literal `version: N`, checked in the file the payload
+  is imported from), a version 2 or later lives on `<name>-vN` and names its predecessor with `supersedes`, and `internalJob: true`
+  is exempt: the rules of `docs/standards/event-versioning.md`, applied from the declaration (G22).
 
 ## One worked example (`academy/structure`, `createCustomAttribute`)
 
@@ -61,7 +76,7 @@ must skip them (they are rewritten by `gen-service`, not moved) and must leave t
 
 `encore.service.ts`, `db.ts`, `orm.ts`, `cache.ts`, `audit-publish.ts`, `support-recorder.ts` (only with
 `impersonationGuard(supportRecorder)`), `erasure.ts` (standard mode), `api.ts`, and when the declaration asks: `topics.ts`,
-`subscriptions.ts`, `cron.ts`.
+`subscriptions.ts`, `cron.ts`, `workflow-triggers.ts` (`workflows: true`).
 
 Also stay at the root, by Encore's rules (the typed client names a type by the directory that declares it, so moving a file that
 declares an endpoint-signature type changes the client): `service.declaration.ts`, `entities.ts` (the generator reads it), `migrations/`,

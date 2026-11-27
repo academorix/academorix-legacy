@@ -816,9 +816,9 @@ export function V2Section({ s, ctx, first }: { s: PublicSiteSection; ctx: V2Ctx;
                       <div className="v2-card-body">
                         <h3 className="v2-h">{t(ctx, it.label)}</h3>
                         {sports.length ? (
-                          <ul aria-label={ctx.v2.sports} className="v2-chips">
+                          <ul aria-label={ctx.v2.sports} className="v2-tags">
                             {sports.map((n) => (
-                              <li className="v2-chip" key={n}>
+                              <li className="v2-tag" key={n}>
                                 {n}
                               </li>
                             ))}

@@ -1,10 +1,16 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { codeCells, codeGroups, withSeparators } from "./code.ts";
+import { codeCells, codeGroups, groupStarts, withSeparators } from "./code.ts";
 
 test("a code is split into the groups it is written in", () => {
   assert.deepEqual(codeGroups("NYSA-DEMO-•••• 41K"), ["NYSA", "DEMO", "••••", "41K"]);
+});
+
+test("each group starts where the one before it ended", () => {
+  assert.deepEqual(groupStarts(["NYSA", "DEMO", "••••", "41K"]), [0, 4, 8, 12]);
+  assert.deepEqual(groupStarts(codeGroups("ABC-DE")), [0, 3]);
+  assert.deepEqual(groupStarts([]), []);
 });
 
 test("the cells are the letters and digits, in capitals", () => {

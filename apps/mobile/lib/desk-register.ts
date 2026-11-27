@@ -57,6 +57,12 @@ export function stepIssues(
   return out;
 }
 
+/**
+ * The quick-add's write options (ACA-722, MB-7): tried at once even when the phone thinks it is
+ * offline, so a desk on a flaky connection sees the error instead of a write paused and sent later.
+ */
+export const QUICK_ADD_WRITE = { networkMode: "always" } as const;
+
 /** The quick-add request body for a complete draft. */
 export function quickAddBody(d: RegisterDraft) {
   const first = d.guardianFirstName.trim();

@@ -2255,7 +2255,7 @@
     gap: 10px;
   }
   .pf-stk-tree > b,
-  .pf-stk-tree i {
+  .pf-stk-leaf {
     padding: 8px 12px;
     border-radius: var(--radius);
     font: 600 13px/1 var(--font-sans);
@@ -2265,7 +2265,7 @@
     background: var(--foreground);
     color: var(--background);
   }
-  .pf-stk-tree > span {
+  .pf-stk-leaves {
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
@@ -2273,10 +2273,27 @@
     padding-block-start: 12px;
     border-block-start: 1.5px solid var(--border);
   }
-  .pf-stk-tree i {
+  /* a branch of the example (kit/example-controls ExampleChoice): the chosen one is tinted, ringed and
+     ticked, so the colour is never the only signal */
+  .pf-stk-leaf {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     background: var(--surface);
     box-shadow: var(--surface-shadow);
     font-weight: 500;
+  }
+  .pf-stk-leaf.on {
+    background: var(--accent-soft);
+    color: var(--accent-soft-foreground);
+    box-shadow: inset 0 0 0 1.5px var(--accent);
+  }
+  .pf-stk-tick {
+    inline-size: 12px;
+    block-size: 12px;
+  }
+  .pf-stk-leaf:not(.on) .pf-stk-tick {
+    display: none;
   }
   .pf-stk-side {
     display: flex;
@@ -2393,7 +2410,7 @@
     box-shadow: 0 0 0 2px var(--mark);
     outline: none;
   }
-  [lang="ar"] :is(.pf-stk-tree, .pf-stk-ai, .pf-stk-prov, .pf-stk-card b) {
+  [lang="ar"] :is(.pf-stk-tree, .pf-stk-leaf, .pf-stk-ai, .pf-stk-prov, .pf-stk-card b) {
     font-family: var(--font-arabic);
   }
 
@@ -2604,5 +2621,69 @@
   100% {
     inset-inline-start: 0;
     opacity: 0;
+  }
+}
+
+/* ── a hero tile's moment drawn still (sections/platform/parts.tsx `Moment still`): inside a link tile
+   nothing looks pressable. The site's button is a plain accent bar; a toggle is its state mark, a tick
+   when on and an empty ring when off (the mark, not only the colour, says which). ── */
+@layer components {
+  .pf-site-bar {
+    display: block;
+    width: 38%;
+    height: 8px;
+    margin-block-start: 4px;
+    border-radius: 4px;
+    background: var(--accent);
+  }
+  .pf-tog.still .pf-tog-mark {
+    display: grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: none;
+    box-shadow: inset 0 0 0 1.5px var(--border);
+    color: var(--foreground);
+  }
+  .pf-tog.still .pf-tog-mark::after {
+    content: none;
+  }
+  .pf-tog.still .pf-tog-mark.on {
+    background: var(--mark);
+    box-shadow: none;
+    color: var(--background);
+  }
+  .pf-tog.still .pf-tog-mark > svg {
+    width: 12px;
+    height: 12px;
+  }
+}
+
+/* ── the duo's phone answers a press (sections/platform/phone-screen-client.tsx): its button keeps the
+   drawn look, its tabs are a radio group; the chosen tab gets the mark tint as well as its weight ── */
+@layer components {
+  .pf-ps-tabs.live > .pf-ps-tab {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1cqw;
+    padding: 1.2cqw 2.6cqw;
+    border-radius: 9999px;
+    color: var(--muted);
+  }
+  .pf-ps-tabs.live > .pf-ps-tab > i {
+    inline-size: 1.8cqw;
+    block-size: 1.8cqw;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .pf-ps-tabs.live > .pf-ps-tab.on {
+    background: color-mix(in oklch, var(--mark) 18%, transparent);
+    color: var(--foreground);
+    font-weight: 600;
+  }
+  button.pf-ps-btn {
+    inline-size: 100%;
   }
 }

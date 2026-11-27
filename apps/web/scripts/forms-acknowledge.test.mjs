@@ -107,3 +107,15 @@ test("the contact message and the newsletter sign-up are not acknowledged", () =
     null,
   );
 });
+
+test("the Oversight briefing request is not acknowledged by the lead template (a person answers it)", () => {
+  assert.equal(
+    buildAcknowledgement(
+      "oversight",
+      { name: "Huda", email: "huda@authority.example", organization: "Authority" },
+      "ref00001",
+      "en",
+    ),
+    null,
+  );
+});

@@ -9,7 +9,7 @@ The shared logic without UI. Every app wrote small pieces of it for itself (the 
 | Entry                     | What it gives                                                                                                  |
 | ------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | `@academorix/logic`       | Everything in `./model`                                                                                        |
-| `@academorix/logic/react` | `useDebounced`, `useMediaQuery`, `useReducedMotion`, `prefersReducedMotion`, `useInView`, `useCopy`, `copyText`, `webStorageBackend`, `createWebSafeStore` |
+| `@academorix/logic/react` | `useDebounced`, `useMediaQuery`, `useReducedMotion`, `prefersReducedMotion`, `useInView`, `useCopy`, `copyText`, `useNow`, `webStorageBackend`, `createWebSafeStore` |
 | `@academorix/logic/native` | `asyncStorageBackend(AsyncStorage)`, `secureStoreBackend(SecureStore)` (the modules are passed in; no dependency on them) |
 | `@academorix/logic/model` | `statusTone(kind, value)`, `statusTones(kind)`, `toWebTone`, `fromWebTone`, `STATUS_TONE_DRIFT`, `initialsOf`, `humanId`, `capitalise`, `firstNameOnly`, `parseMinor`, `minorToInput`, `sumByCurrency`, `formatTotals`, `pad2`, `localIsoDate`, `todayIn`, `hhmmToMinutes`, `minutesToHhmm`, the domain's day maths re-exported (`daysBetween`, `addDays`, `localDateOf`, `utcToLocal` ...), `isEmail`, `isPhone`, `PHONE`, `createSafeStore`, `createAsyncSafeStore`, `memoryBackend`, `allowed`, `allAllowed`, `writeFailureOf`, `needsReload`, `isStepUpFailure`, `knownFields` |
 

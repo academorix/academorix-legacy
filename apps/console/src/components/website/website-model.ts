@@ -209,6 +209,47 @@ export function addPage(
   };
 }
 
+/**
+ * A policy page (privacy, terms, cookies, refunds …) at its fixed `path`, titled in every language
+ * the catalogue has, with one empty text section (the editor asks for the text before publishing)
+ * and a footer link when the footer has room. Null when that path is taken or at the page limit.
+ * The same page the retired classic editor added (`addPolicyPage` in `@academorix/domain`, v1).
+ */
+export function addPolicyPage(
+  doc: SiteDocumentV2,
+  policy: { path: string; title: SiteText },
+  limits: { pages: number; menuLinks: number },
+  tag?: string,
+  taken?: ReadonlySet<string>,
+): { doc: SiteDocumentV2; pageId: string } | null {
+  if (doc.pages.length >= limits.pages || doc.pages.some((p) => p.path === policy.path))
+    return null;
+  const pageId = freeId(doc, "page", tag, taken);
+  const withPage: SiteDocumentV2 = {
+    ...doc,
+    pages: [
+      ...doc.pages,
+      { id: pageId, path: policy.path, title: { ...policy.title }, sections: [] },
+    ],
+  };
+  const sectionId = freeId(withPage, "text", tag, taken);
+  const footer = doc.footer.links;
+  const link =
+    footer.length < limits.menuLinks && !footer.some((l) => l.href === policy.path)
+      ? [...footer, { label: { ...policy.title }, href: policy.path }]
+      : footer;
+  return {
+    doc: {
+      ...withPage,
+      footer: { ...doc.footer, links: link },
+      pages: withPage.pages.map((p) =>
+        p.id === pageId ? { ...p, sections: [newSection("text", sectionId)] } : p,
+      ),
+    },
+    pageId,
+  };
+}
+
 export function updatePage(
   doc: SiteDocumentV2,
   pageId: string,

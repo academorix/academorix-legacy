@@ -1,5 +1,5 @@
 import { ChevronRight } from "@gravity-ui/icons";
-import Link from "next/link";
+import Link from "@/components/land/kit/page-link";
 
 import { localePath } from "@/lib/i18n/locale";
 import { getPage, pathOf, type RoleHeroSection } from "@/lib/marketing/content";

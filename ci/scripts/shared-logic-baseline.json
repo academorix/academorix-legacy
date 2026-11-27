@@ -113,7 +113,6 @@
     "packages/figentra/pdf/src/index.ts": 2
   },
   "money-div-100": {
-    "apps/console/src/components/dashboard/audit/kit.tsx": 1,
     "apps/operator/src/lib/website/prices.ts": 1,
     "packages/academorix/venue/src/planner/pack.ts": 1
   }

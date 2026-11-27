@@ -4,9 +4,9 @@
  "totals": {
   "services": 47,
   "sourceFiles": 1940,
-  "sourceLines": 404416,
+  "sourceLines": 404433,
   "testFiles": 1097,
-  "testLines": 241966,
+  "testLines": 242026,
   "endpoints": 2338
  },
  "casts": {
@@ -364,8 +364,8 @@
    }
   },
   "ai": {
-   "sourceLines": 7646,
-   "testLines": 6665,
+   "sourceLines": 7663,
+   "testLines": 6725,
    "casts": {
     "asAny": 0,
     "asNever": 1,

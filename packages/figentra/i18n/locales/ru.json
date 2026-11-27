@@ -9727,7 +9727,7 @@
   "console.website.invoice.sample": "Образец счёта",
   "console.website.invoice.title": "Предпросмотр счёта",
   "console.website.invoice.total": "Итого",
-  "console.website.invoice.trn": "TRN {trn}",
+  "console.website.invoice.trn": "Налоговый номер (TRN) {trn}",
   "console.website.invoice.vat": "НДС 5%",
   "console.website.kind.app": "Скачать приложение",
   "console.website.kind.branches": "Филиалы",

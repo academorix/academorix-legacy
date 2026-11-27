@@ -640,6 +640,12 @@ export interface NotificationPayloads {
     /** Someone was added to or removed from the organization. */
     organization_member_changed: { change: "added" | "removed"; role?: string };
     /**
+     * Academorix asked the academy for a document (ACA-2444, the requirement register): to owners
+     * and admins. The requirement id and its kind only: never a value, a document or the reviewer's
+     * reason.
+     */
+    requirement_requested: { requirementId: string; kind: string };
+    /**
      * Academorix AI (ADR 0038, `ai.credits.tokenPriced`): the academy used 80% of this month's AI
      * credits. To owners / admins who can edit academy settings or billing; in-app and email,
      * never push; numbers only (never a member, a question or a child). Once per month.
@@ -1559,6 +1565,10 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
   "account.job_finished": (d) => ({ mobile: "/notifications", console: jobLink(d.link) }),
   "account.job_failed": (d) => ({ mobile: "/notifications", console: jobLink(d.link) }),
   "account.file_quarantined": () => ({ mobile: "/notifications", console: "/settings/audit" }),
+  "account.requirement_requested": () => ({
+    mobile: "/notifications",
+    console: "/settings/requirements",
+  }),
   // Marketing (048): the preference link every promotional push / in-app message carries (6.2).
   "marketing.promotion": () => ({
     mobile: "/notifications/preferences",
@@ -1779,6 +1789,7 @@ export const NEEDS_YOU: {
     invite_accepted: false,
     invite_expiring: { deadline: "expiresAt" },
     organization_member_changed: false,
+    requirement_requested: true, // send the document the academy was asked for
     ai_credits_low: false,
     ai_credits_used_up: false,
     ai_video_low: false,

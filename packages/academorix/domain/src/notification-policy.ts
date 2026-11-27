@@ -65,6 +65,7 @@ export const KIND_CHANNELS: Readonly<Partial<Record<NotificationKindKey, Channel
   "account.invite_accepted": I,
   "account.invite_expiring": I,
   "account.organization_member_changed": IE,
+  "account.requirement_requested": IE,
 };
 
 /** New kinds that carry special-category facts (a status word at most): never an email. */
@@ -266,6 +267,7 @@ export const TEXT_POLICY: Readonly<Record<NotificationKindKey, TextPolicy>> = {
   "account.invite_accepted": NONE,
   "account.invite_expiring": NONE,
   "account.organization_member_changed": NONE,
+  "account.requirement_requested": NONE,
   // Academorix AI credits (ADR 0038): owners / admins, in-app and email only.
   "account.ai_credits_low": NONE,
   "account.ai_credits_used_up": NONE,

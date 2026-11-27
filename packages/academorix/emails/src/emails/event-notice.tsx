@@ -31,6 +31,7 @@ export const EVENT_NOTICE_KINDS = [
   "organization_added",
   "organization_removed",
   "lead_received",
+  "requirement_requested",
 ] as const;
 export type EventNoticeKind = (typeof EVENT_NOTICE_KINDS)[number];
 
@@ -189,6 +190,13 @@ const en: Table = {
     eyebrow: "Contact",
     body: "Thanks for getting in touch. We'll reply by email soon.",
   },
+  requirement_requested: {
+    subject: "A document is needed for your academy",
+    eyebrow: "Requirements",
+    body: "Academorix asked your academy for a document. Upload it in Settings, Requirements, and we'll review it.",
+    detailLabel: "Document",
+    cta: "Open requirements",
+  },
 };
 
 const ar: Table = {
@@ -323,6 +331,13 @@ const ar: Table = {
     eyebrow: "التواصل",
     body: "شكراً لتواصلك معنا. سنرد عليك بالبريد قريباً.",
   },
+  requirement_requested: {
+    subject: "مطلوب مستند لأكاديميتك",
+    eyebrow: "المتطلبات",
+    body: "طلبت Academorix من أكاديميتك مستنداً. ارفعه من الإعدادات، المتطلبات، وسنراجعه.",
+    detailLabel: "المستند",
+    cta: "فتح المتطلبات",
+  },
 };
 
 const ru: Table = {
@@ -456,6 +471,13 @@ const ru: Table = {
     subject: "Мы получили ваше сообщение",
     eyebrow: "Контакты",
     body: "Спасибо, что написали. Скоро ответим по почте.",
+  },
+  requirement_requested: {
+    subject: "Для академии нужен документ",
+    eyebrow: "Требования",
+    body: "Academorix запросила у вашей академии документ. Загрузите его в разделе «Настройки», «Требования», и мы его проверим.",
+    detailLabel: "Документ",
+    cta: "Открыть требования",
   },
 };
 

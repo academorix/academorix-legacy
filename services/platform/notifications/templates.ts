@@ -399,6 +399,14 @@ export const NOTIFICATION_TEMPLATES: readonly (Omit<
     emailTemplate: "event-notice",
   },
   {
+    key: "account.requirement_requested",
+    category: "account",
+    name: "Document asked for",
+    description: "Owners and admins: Academorix asked the academy for a document (the kind only)",
+    channels: ["in_app", "email"],
+    emailTemplate: "event-notice",
+  },
+  {
     key: "staff.approval_requested",
     category: "staff",
     name: "Approval requested",

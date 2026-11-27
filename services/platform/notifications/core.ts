@@ -699,6 +699,32 @@ function money(data: Record<string, unknown>, digits: Digits = "latn") {
 
 const str = (v: unknown): string | null => (typeof v === "string" && v ? v : null);
 
+/** A requirement kind in the reader's language (ACA-2444): a system value, never typed text. */
+const REQUIREMENT_WORDS: Record<EmailLocale, Readonly<Record<string, string>>> = {
+  en: {
+    trade_licence: "Trade licence",
+    proof_of_address: "Proof of address",
+    background_check: "Background check",
+    sms_sender_letter: "Sender name letter",
+  },
+  ar: {
+    trade_licence: "الرخصة التجارية",
+    proof_of_address: "إثبات العنوان",
+    background_check: "فحص السجل",
+    sms_sender_letter: "خطاب اسم المرسل",
+  },
+  ru: {
+    trade_licence: "Торговая лицензия",
+    proof_of_address: "Подтверждение адреса",
+    background_check: "Проверка биографии",
+    sms_sender_letter: "Письмо об имени отправителя",
+  },
+};
+const requirementWord = (v: unknown, locale: EmailLocale): string | null => {
+  const kind = str(v);
+  return kind ? (REQUIREMENT_WORDS[locale][kind] ?? REQUIREMENT_WORDS.en[kind] ?? null) : null;
+};
+
 /** A date-only ISO string as "8 Oct 2026" / "٨ أكتوبر ٢٠٢٦"; anything else unchanged. */
 function day(v: unknown, locale: EmailLocale, digits: Digits = "latn"): string {
   const s = str(v);
@@ -844,6 +870,7 @@ export const NO_EMAIL_OVERRIDE: ReadonlySet<string> = new Set([
   "account.closure_update",
   "account.role_changed",
   "account.organization_member_changed",
+  "account.requirement_requested",
   "payments.dispute_opened",
   "payments.invoice_voided",
   "payments.plan_cancelled",
@@ -921,6 +948,14 @@ export function eventNoticeOf(
       return d.change === "removed"
         ? { kind: "organization_removed", detail: null, path: "/", mandatory: true }
         : { kind: "organization_added", detail: role, path: "/", mandatory: true };
+    case "account.requirement_requested":
+      // The kind of document asked for (a system value), never the reviewer's reason.
+      return {
+        kind: "requirement_requested",
+        detail: requirementWord(d.kind, locale),
+        path: "/settings/requirements",
+        mandatory: false,
+      };
     case "payments.dispute_opened":
       return {
         kind: "dispute_opened",
@@ -1152,6 +1187,7 @@ export async function emailFor(
     case "account.closure_update":
     case "account.role_changed":
     case "account.organization_member_changed":
+    case "account.requirement_requested":
     case "payments.dispute_opened":
     case "payments.invoice_voided":
     case "payments.plan_cancelled":

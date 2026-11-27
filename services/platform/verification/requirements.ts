@@ -1,9 +1,10 @@
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import { requirementRequestedIntents } from "@academorix/domain";
 import { LockMode } from "@mikro-orm/core";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header } from "encore.dev/api";
 import { error as logError } from "encore.dev/log";
-import { files, support } from "~encore/clients";
+import { files, iam, notifications, support, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { tenantCaller } from "../../lib/authz";
@@ -20,6 +21,8 @@ import { getOrm } from "./orm";
 import {
   academyReason,
   academyView,
+  askAudit,
+  askRecipients,
   AWAITING_REVIEW,
   DECIDED_ACTIONS,
   decideRequirement,
@@ -31,6 +34,7 @@ import {
   maskReference,
   needsAcademyReason,
   OPEN_FOR_UPLOAD,
+  OPEN_STATES,
   openingAudit,
   revealAudit,
   startOfUtcDay,
@@ -76,6 +80,13 @@ import { reviewer, withPrivileged } from "./review";
  *   GET  /verification/review/requirement-decisions      the "Decided" view: reviewer decisions
  *                                                        across academies, newest first, ids and
  *                                                        kinds only, with the total
+ *   POST /verification/review/academies/:id/requirement-asks
+ *                                                        ask an academy for a document (a kind and
+ *                                                        requester): step-up and a typed reason;
+ *                                                        audited (who, when, why, the kind) and in
+ *                                                        the trail; the requirement opens as
+ *                                                        `asked`; the academy's owners and admins
+ *                                                        get a notice naming the kind only
  *
  * Never a document's bytes or a public URL (the file stays in the private bucket and is signed per
  * opening); a reference is masked to its last 4 everywhere but the reveal, and never reaches an
@@ -181,7 +192,8 @@ export interface RequirementHistoryEntry {
   id: string;
   actorUserId: string;
   actorKind: "reviewer" | "academy";
-  action: "submit" | RequirementDecision;
+  /** `ask`: a reviewer asked the academy for it; `submit`: the academy sent a document. */
+  action: "ask" | "submit" | RequirementDecision;
   /** Shown to the academy (reject / send again). */
   academyReason: string | null;
   /** The reviewer's typed reason: reviewers only. */
@@ -216,7 +228,7 @@ async function loadReview(em: EntityManager, id: string): Promise<RequirementRev
       id: h.id as string,
       actorUserId: h.actorUserId as string,
       actorKind: h.actorKind as "reviewer" | "academy",
-      action: h.action as "submit" | RequirementDecision,
+      action: h.action as RequirementHistoryEntry["action"],
       academyReason: h.academyReason ?? null,
       operatorReason: h.operatorReason ?? null,
       stateBefore: (h.stateBefore as RequirementState | null) ?? null,
@@ -732,6 +744,184 @@ export const decideRequirementReview = api(
                 error: e instanceof Error ? e.name : "unknown",
               }),
             );
+          return withPrivileged((em) => loadReview(em, id));
+        },
+      );
+    }),
+);
+
+interface AskRequirementRequest {
+  idempotencyKey: Header<"Idempotency-Key">;
+  /** The academy asked (ten_…), in the path. Ops works across academies; the review gate decides. */
+  id: string;
+  kind: string;
+  /** Who needs it; the kind's usual requester when left out. */
+  requester?: string;
+  /** Why (the live operator reason rule, 10–500 by default); kept in the audit record. */
+  reason: string;
+}
+
+/**
+ * Tell the academy's owners and admins that a document was asked for: the kind only. Best effort:
+ * the requirement and its audit record stand whatever happens here; a failure is logged with ids.
+ */
+async function noticeAsked(tenantId: string, rootPath: string, id: string, kind: RequirementKind) {
+  const as = authAs({ tenantID: tenantId, name: "Verification" });
+  try {
+    const { holders } = await iam.pathHolders({ scopePath: rootPath }, { authData: as });
+    const intents = requirementRequestedIntents({
+      requirementId: id,
+      kind,
+      recipientUserIds: askRecipients(holders),
+      at: new Date().toISOString(),
+    });
+    if (intents.length === 0) return;
+    await notifications.emitIntents(
+      {
+        intents: intents.map((i) => ({
+          category: i.category,
+          kind: i.kind,
+          dedupeKey: i.dedupeKey,
+          recipientUserId: i.recipientUserId,
+          athleteId: null,
+          title: i.title,
+          body: i.body,
+          createdAt: i.createdAt,
+          data: i.data as unknown as Record<string, string | number | boolean | null>,
+        })),
+      },
+      { authData: as },
+    );
+  } catch (e) {
+    logError("verification: requirement ask notice not handed off", {
+      requirement: id,
+      error: e instanceof Error ? e.name : "unknown",
+    });
+  }
+}
+
+export const askRequirement = api(
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/verification/review/academies/:id/requirement-asks",
+  },
+  async (req: AskRequirementRequest): Promise<RequirementReviewWire> =>
+    guard(async () => {
+      const a = await reviewer();
+      // Asking is a write on another academy's register: a second factor proved in the last few
+      // minutes, after the capability and before anything is read.
+      requireOperatorStepUp(a);
+      try {
+        fromPublicId("tenant", req.id);
+      } catch {
+        throw coded.invalidArgument("verification_not_tenant_id", "not an academy id");
+      }
+      const tenantId = req.id;
+      if (!isRequirementKind(req.kind))
+        throw coded.invalidArgument("verification_unknown_requirement_kind", "unknown kind");
+      const kind = req.kind;
+      const requester = req.requester ?? DEFAULT_REQUESTER[kind];
+      if (!isRequirementRequester(requester))
+        throw coded.invalidArgument(
+          "verification_unknown_requirement_requester",
+          "unknown requester",
+        );
+      const reason = await operatorReason(req.reason);
+      return idempotent(
+        idempotencyStore,
+        {
+          tenant: null,
+          actor: idempotencyActor(a),
+          op: `requirement:ask:${tenantId}:${kind}:${requester}:${a.userID}`,
+          key: req.idempotencyKey,
+        },
+        async () => {
+          // The academy's root (its audit scope); an unknown academy answers not_found.
+          const root = await tenancy.rootScope({
+            authData: authAs({ tenantID: tenantId, name: "Verification" }),
+          });
+          const id = newPublicId("requirement");
+          await withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
+            // Two reviewers asking at once for the same kind and requester: one waits, then sees
+            // the other's open requirement.
+            await em.execute("SELECT pg_advisory_xact_lock(hashtext(?))", [
+              `requirement-ask:${tenantId}:${kind}:${requester}`,
+            ]);
+            const open = await em.count(RequirementRow, {
+              kind,
+              requester,
+              state: { $in: [...OPEN_STATES] },
+            });
+            if (open > 0)
+              throw coded.failedPrecondition(
+                "verification_requirement_already_open",
+                "this academy already has this requirement open",
+              );
+            const now = new Date();
+            em.create(RequirementRow, {
+              id: id as never,
+              tenantId: tenantId as never,
+              rootPath: root.path,
+              kind,
+              requester,
+              state: "asked",
+              documentFileId: null,
+              reference: null,
+              sentBy: null,
+              sentAt: null,
+              caseId: null,
+              academyReason: null,
+              createdBy: a.userID as never,
+              createdAt: now,
+              updatedAt: now,
+              decidedAt: null,
+              escalatedAt: null,
+            });
+            em.create(RequirementDecisionRow, {
+              id: newPublicId("requirementDecision") as never,
+              tenantId: tenantId as never,
+              requirementId: id as never,
+              actorUserId: a.userID as never,
+              actorKind: "reviewer",
+              action: "ask",
+              fileId: null,
+              academyReason: null,
+              operatorReason: reason,
+              stateBefore: null,
+              stateAfter: "asked",
+              decidedAt: now,
+            });
+            await em.flush();
+          });
+          const facts = { id, kind, requester, rootPath: root.path };
+          await recordAudit(a, tenantId, {
+            ...askAudit(facts, reason),
+            idempotencyKey: req.idempotencyKey,
+          });
+          // Committed with its audit record: a trail or notice failure is logged, never thrown
+          // back (the reviewer must not ask twice).
+          await support
+            .recordOperatorAction(
+              {
+                tenantId,
+                action: "requirement.asked",
+                body: trailBody(facts, "asked", reason),
+                key: "requirement.state",
+                before: null,
+                after: "asked",
+              },
+              { authData: a },
+            )
+            .catch((e: unknown) =>
+              logError("verification: requirement ask not in the operator trail", {
+                requirement: id,
+                operator: a.userID,
+                error: e instanceof Error ? e.name : "unknown",
+              }),
+            );
+          await noticeAsked(tenantId, root.path, id, kind);
           return withPrivileged((em) => loadReview(em, id));
         },
       );

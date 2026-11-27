@@ -43,6 +43,39 @@ export const appealCaseFixture: Res<verification.ServiceClient, "appealCase"> = 
   verifiedAt: null,
 };
 
+/** `POST /verification/review/academies/:id/requirement-asks` (verification.askRequirement) */
+export const askRequirementFixture: Res<verification.ServiceClient, "askRequirement"> = {
+  academySees: {
+    status: "asked",
+    reason: null,
+  },
+  history: [
+    {
+      id: "id",
+      actorUserId: "actorUserId",
+      actorKind: "reviewer",
+      action: "ask",
+      academyReason: null,
+      operatorReason: null,
+      stateBefore: null,
+      stateAfter: "asked",
+      decidedAt: "decidedAt",
+    },
+  ],
+  id: "id",
+  tenantId: "tenantId",
+  kind: "trade_licence",
+  requester: "stripe",
+  state: "asked",
+  referenceMasked: null,
+  hasDocument: false,
+  caseId: null,
+  sentAt: null,
+  createdAt: "createdAt",
+  updatedAt: "updatedAt",
+  escalated: false,
+};
+
 /** `GET /verification/badges` (verification.badges) */
 export const badgesFixture: Res<verification.ServiceClient, "badges"> = {
   items: [
@@ -98,7 +131,7 @@ export const decideCaseFixture: Res<verification.ServiceClient, "decideCase"> = 
 /** `POST /verification/review/requirements/:id/decision` (verification.decideRequirementReview) */
 export const decideRequirementReviewFixture: Res<verification.ServiceClient, "decideRequirementReview"> = {
   academySees: {
-    status: "in_review",
+    status: "asked",
     reason: null,
   },
   history: [
@@ -106,11 +139,11 @@ export const decideRequirementReviewFixture: Res<verification.ServiceClient, "de
       id: "id",
       actorUserId: "actorUserId",
       actorKind: "reviewer",
-      action: "submit",
+      action: "ask",
       academyReason: null,
       operatorReason: null,
       stateBefore: null,
-      stateAfter: "submitted",
+      stateAfter: "asked",
       decidedAt: "decidedAt",
     },
   ],
@@ -118,7 +151,7 @@ export const decideRequirementReviewFixture: Res<verification.ServiceClient, "de
   tenantId: "tenantId",
   kind: "trade_licence",
   requester: "stripe",
-  state: "submitted",
+  state: "asked",
   referenceMasked: null,
   hasDocument: false,
   caseId: null,
@@ -170,7 +203,7 @@ export const listRequirementsFixture: Res<verification.ServiceClient, "listRequi
       id: "id",
       kind: "trade_licence",
       requester: "stripe",
-      status: "in_review",
+      status: "asked",
       reason: null,
       referenceMasked: null,
       hasDocument: false,
@@ -265,7 +298,7 @@ export const requirementQueueFixture: Res<verification.ServiceClient, "requireme
       tenantId: "tenantId",
       kind: "trade_licence",
       requester: "stripe",
-      state: "submitted",
+      state: "asked",
       referenceMasked: null,
       hasDocument: false,
       caseId: null,
@@ -281,7 +314,7 @@ export const requirementQueueFixture: Res<verification.ServiceClient, "requireme
 /** `GET /verification/review/requirements/:id` (verification.requirementReview) */
 export const requirementReviewFixture: Res<verification.ServiceClient, "requirementReview"> = {
   academySees: {
-    status: "in_review",
+    status: "asked",
     reason: null,
   },
   history: [
@@ -289,11 +322,11 @@ export const requirementReviewFixture: Res<verification.ServiceClient, "requirem
       id: "id",
       actorUserId: "actorUserId",
       actorKind: "reviewer",
-      action: "submit",
+      action: "ask",
       academyReason: null,
       operatorReason: null,
       stateBefore: null,
-      stateAfter: "submitted",
+      stateAfter: "asked",
       decidedAt: "decidedAt",
     },
   ],
@@ -301,7 +334,7 @@ export const requirementReviewFixture: Res<verification.ServiceClient, "requirem
   tenantId: "tenantId",
   kind: "trade_licence",
   requester: "stripe",
-  state: "submitted",
+  state: "asked",
   referenceMasked: null,
   hasDocument: false,
   caseId: null,
@@ -394,7 +427,7 @@ export const submitRequirementFixture: Res<verification.ServiceClient, "submitRe
   id: "id",
   kind: "trade_licence",
   requester: "stripe",
-  status: "in_review",
+  status: "asked",
   reason: null,
   referenceMasked: null,
   hasDocument: false,
@@ -407,6 +440,7 @@ export const submitRequirementFixture: Res<verification.ServiceClient, "submitRe
 export const verificationFixtures = {
   "verification.addBusinessParty": { method: "POST", path: "/verification/business/parties", response: addBusinessPartyFixture },
   "verification.appealCase": { method: "POST", path: "/verification/cases/:id/appeal", response: appealCaseFixture },
+  "verification.askRequirement": { method: "POST", path: "/verification/review/academies/:id/requirement-asks", response: askRequirementFixture },
   "verification.badges": { method: "GET", path: "/verification/badges", response: badgesFixture },
   "verification.decideCase": { method: "POST", path: "/verification/review/cases/:id/decision", response: decideCaseFixture },
   "verification.decideRequirementReview": { method: "POST", path: "/verification/review/requirements/:id/decision", response: decideRequirementReviewFixture },

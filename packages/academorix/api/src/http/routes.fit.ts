@@ -481,6 +481,7 @@ export const ROUTE_SERVES = {
     fits<Serves<Wire<"verification", "decideRequirementReview">, Out<"decideRequirement">>>(true),
   decidedRequirements:
     fits<Serves<Wire<"verification", "decidedRequirements">, Out<"decidedRequirements">>>(true),
+  askRequirement: fits<Serves<Wire<"verification", "askRequirement">, Out<"askRequirement">>>(true),
   saveMyAppearance:
     fits<Serves<Wire<"identity", "saveMyAppearance">, Out<"saveMyAppearance">>>(true),
   switchTenant: fits<Serves<Wire<"identity", "switchTenant">, Out<"switchTenant">>>(true),

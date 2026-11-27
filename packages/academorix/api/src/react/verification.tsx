@@ -25,11 +25,12 @@ import { usePageWrite } from "./page-write";
  * `useRequirementReview` (audited read), `useOpenRequirementDocument` (a 5-minute signed link:
  * open it at once, never keep it), `useRequirementOpenings`, `useRevealRequirementReference`
  * (step-up + reason; keep the value in component state only) and `useDecideRequirement`,
- * `useDecidedRequirements`.
+ * `useDecidedRequirements`, `useAskRequirement` (ask an academy for a document: step-up + reason).
  */
 
 export {
   useAcademyRequirements,
+  useAskRequirementMutation as useAskRequirement,
   useAddBusinessVerificationPartyMutation as useAddBusinessVerificationParty,
   useAppealVerificationCaseMutation as useAppealVerificationCase,
   useBusinessVerification,

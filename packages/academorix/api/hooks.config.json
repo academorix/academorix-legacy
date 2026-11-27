@@ -723,6 +723,10 @@
         "verification.decideRequirementReview": {
           "hooks": [{ "name": "useDecideRequirementMutation", "call": "decideRequirement" }]
         },
+        "verification.askRequirement": {
+          "op": "create",
+          "hooks": [{ "name": "useAskRequirementMutation", "call": "askRequirement" }]
+        },
         "verification.decidedRequirements": {
           "hooks": [
             {

@@ -183,6 +183,7 @@ export function createFixtureClient(
     archiveStudioItem: (...args) => run("archiveStudioItem", args),
     archiveStudioProp: (...args) => run("archiveStudioProp", args),
     archiveThread: (...args) => run("archiveThread", args),
+    askRequirement: (...args) => run("askRequirement", args),
     assessTrialVideo: (...args) => run("assessTrialVideo", args),
     assignCases: (...args) => run("assignCases", args),
     assignForm: (...args) => run("assignForm", args),

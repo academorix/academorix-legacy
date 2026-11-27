@@ -235,6 +235,17 @@ export const VERIFICATION_ROUTES: HttpRoutes = {
         academyReason: i.academyReason,
       })) as RequirementReview,
   },
+  askRequirement: {
+    service: "verification",
+    endpoint: "POST /verification/review/academies/:id/requirement-asks",
+    impl: (c) => async (i) =>
+      (await c.enc.verification.askRequirement(i.academyId, {
+        idempotencyKey: i.idempotencyKey,
+        kind: i.kind,
+        requester: i.requester,
+        reason: i.reason,
+      })) as RequirementReview,
+  },
   decidedRequirements: {
     service: "verification",
     endpoint: "GET /verification/review/requirement-decisions",

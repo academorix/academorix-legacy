@@ -22,6 +22,15 @@ Product-agnostic: it returns a result, the domain service decides what it permit
   Decisions need step-up and an operator reason; reject / send again also carry the reason the
   academy sees. The operator's reason never reaches the academy. Stripe's "currently due" items are
   not copied here: the board reads them from commerce (keys only, never a value).
+- Asking an academy for a document (`askRequirement`, `POST /verification/review/academies/:id/requirement-asks`):
+  the review gate, step-up and an operator reason; the path names the academy asked (Ops works
+  across academies, as support's `/support/operator/tenants/:id/…` do), and the academy's root comes from tenancy as that academy. The requirement opens
+  as `asked` (not in the review queue until the academy sends), the history records `ask` with the
+  reason (reviewers only), the audit record is `requirement.asked` (who, when, why, kind, requester)
+  and the trail has a line. The academy's owners and admins (iam holders at the root) get
+  `account.requirement_requested`, in-app and email, naming the kind only: never a value, a document
+  or the reason. The academy answers with its own upload (`submitRequirement`), which joins the asked
+  requirement. Asking again while the same kind and requester is open is refused.
 
 ## PII
 
@@ -35,4 +44,5 @@ Product-agnostic: it returns a result, the domain service decides what it permit
 | KYB parties (business case, member user id or null, role, required, linked case, source, opaque `person_ref` for provider-named people) | `verification_parties` | owner / admin only; no name, DOB or ownership share; `person_ref` is a keyed hash, not reversible to a name; the matching email is used transiently and never stored |
 | Webhook ledger (provider event key) | `verification_webhook_events` | global, no personal data |
 | Requirements (kind, requester, state, document file id, reference, sender, academy-facing reason) | `requirements` | the academy's owners / admins and Ops reviewers (`verification_review`); the reference is shown masked (last 4) and revealed in full only with step-up + reason, audited without the value; the document stays in the private bucket and is signed for 5 minutes per audited opening |
-| Requirement history (actor, action, file id, academy reason, operator reason, state before / after) | `requirement_decisions` | append-only; the operator's reason is for reviewers only and never reaches the academy |
+| Requirement history (actor, action, file id, academy reason, operator reason, state before / after) | `requirement_decisions` | append-only; the operator's reason is for reviewers only and never reaches the academy; an `ask` entry carries the asking reviewer and their reason, no file |
+| "Document asked for" notice (requirement id, kind) | `platform/notifications` inbox + the `event-notice` email | the academy's owners and admins; the kind only, never a value, a document or the reviewer's reason |

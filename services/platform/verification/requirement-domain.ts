@@ -42,12 +42,14 @@ export const DEFAULT_REQUESTER: Record<RequirementKind, RequirementRequester> = 
 };
 
 export type RequirementState =
+  | "asked"
   | "submitted"
   | "reupload_requested"
   | "approved"
   | "rejected"
   | "escalated";
 export const REQUIREMENT_STATES: readonly RequirementState[] = [
+  "asked",
   "submitted",
   "reupload_requested",
   "approved",
@@ -58,8 +60,28 @@ export const REQUIREMENT_STATES: readonly RequirementState[] = [
 /** Waiting for a reviewer: the queue (escalated = the senior reviewers' queue). */
 export const AWAITING_REVIEW: readonly RequirementState[] = ["submitted", "escalated"];
 
-/** The academy may send (again): asked to send again, or rejected and trying once more. */
-export const OPEN_FOR_UPLOAD: readonly RequirementState[] = ["reupload_requested", "rejected"];
+/**
+ * The academy may send (again): Ops asked for it (`asked`), asked to send again, or rejected and
+ * trying once more.
+ */
+export const OPEN_FOR_UPLOAD: readonly RequirementState[] = [
+  "asked",
+  "reupload_requested",
+  "rejected",
+];
+
+/** Open: waiting for the academy or for a reviewer. Ops can't ask again for one of these. */
+export const OPEN_STATES: readonly RequirementState[] = [...OPEN_FOR_UPLOAD, ...AWAITING_REVIEW];
+
+/** Who hears that Academorix asked the academy for a document: its owners and admins. */
+export const ASK_RECIPIENT_ROLES: readonly string[] = ["owner", "admin"];
+
+/** The owners and admins among an academy's role holders, once each (ids only). */
+export function askRecipients(holders: readonly { userId: string; role: string }[]): string[] {
+  return [
+    ...new Set(holders.filter((h) => ASK_RECIPIENT_ROLES.includes(h.role)).map((h) => h.userId)),
+  ];
+}
 
 export type RequirementDecision = "approve" | "request_reupload" | "reject" | "escalate";
 export const REQUIREMENT_DECISIONS: readonly RequirementDecision[] = [
@@ -135,8 +157,16 @@ export function maskReference(ref: string | null | undefined): string | null {
   return compact.length <= 4 ? "••••" : `•••• ${compact.slice(-4)}`;
 }
 
-/** What the academy sees of a requirement: escalation is internal, so it reads "in review". */
-export type AcademyRequirementStatus = "in_review" | "reupload_requested" | "approved" | "rejected";
+/**
+ * What the academy sees of a requirement: escalation is internal, so it reads "in review"; a
+ * requirement Ops asked for and the academy has not sent yet reads "asked".
+ */
+export type AcademyRequirementStatus =
+  | "asked"
+  | "in_review"
+  | "reupload_requested"
+  | "approved"
+  | "rejected";
 
 export function academyStatus(state: RequirementState): AcademyRequirementStatus {
   return state === "submitted" || state === "escalated" ? "in_review" : state;
@@ -194,18 +224,39 @@ export function revealAudit(r: AuditFacts, reason: string): AuditInput {
   };
 }
 
-/** The operator trail line for an opening / a reveal / a decision: ids, kinds and the reason. */
+/**
+ * The academy's audit record of an Ops reviewer asking it for a document (`requirement.asked`):
+ * who (the actor), when (the record's time), why (the reviewer's reason), the kind and who it is
+ * for. Nothing was sent yet, so there is no value or file to leave out.
+ */
+export function askAudit(r: AuditFacts, reason: string): AuditInput {
+  return {
+    action: "requirement.asked",
+    scopePath: r.rootPath,
+    target: { type: "requirement", id: r.id, label: r.kind },
+    changes: [
+      { field: "state", before: null, after: "asked", class: "public" },
+      { field: "kind", after: r.kind, class: "public" },
+      { field: "requester", after: r.requester, class: "public" },
+    ],
+    reason,
+  };
+}
+
+/** The operator trail line for an ask / an opening / a reveal / a decision: ids, kinds, reason. */
 export function trailBody(
   r: Pick<AuditFacts, "id" | "kind">,
-  what: "opened" | "revealed" | RequirementDecision,
+  what: "asked" | "opened" | "revealed" | RequirementDecision,
   reason?: string,
 ): string {
   const head = `Requirement ${r.id} (${r.kind})`;
   const verb =
-    what === "opened"
-      ? "document opened"
-      : what === "revealed"
-        ? "reference revealed"
-        : `decision ${what}`;
+    what === "asked"
+      ? "asked of the academy"
+      : what === "opened"
+        ? "document opened"
+        : what === "revealed"
+          ? "reference revealed"
+          : `decision ${what}`;
   return reason ? `${head}: ${verb} — ${reason}` : `${head}: ${verb}`;
 }

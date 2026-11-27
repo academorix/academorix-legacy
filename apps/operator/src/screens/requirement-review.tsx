@@ -60,6 +60,7 @@ type T = ReturnType<typeof useI18n>["t"];
 
 /** Each register state as a tone and an icon, so no two read the same without colour. */
 const STATE_STYLE: Record<RequirementReviewState, { tone: ChipTone; icon: ChipIcon }> = {
+  asked: { tone: "default", icon: Hourglass },
   submitted: { tone: "accent", icon: ArrowUpFromLine },
   reupload_requested: { tone: "warning", icon: FileArrowUp },
   approved: { tone: "success", icon: CircleCheck },
@@ -69,6 +70,7 @@ const STATE_STYLE: Record<RequirementReviewState, { tone: ChipTone; icon: ChipIc
 
 /** What the academy sees, the same way: tone, icon and the word. */
 const ACADEMY_STYLE: Record<AcademyRequirementStatus, { tone: ChipTone; icon: ChipIcon }> = {
+  asked: { tone: "warning", icon: FileArrowUp },
   in_review: { tone: "accent", icon: Hourglass },
   reupload_requested: { tone: "warning", icon: FileArrowUp },
   approved: { tone: "success", icon: CircleCheck },

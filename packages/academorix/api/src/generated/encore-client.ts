@@ -48192,9 +48192,10 @@ export namespace tenancy {
  */
 export namespace verification {
     /**
-     * What the academy sees of a requirement: escalation is internal, so it reads "in review".
+     * What the academy sees of a requirement: escalation is internal, so it reads "in review"; a
+     * requirement Ops asked for and the academy has not sent yet reads "asked".
      */
-    export type AcademyRequirementStatus = "in_review" | "reupload_requested" | "approved" | "rejected"
+    export type AcademyRequirementStatus = "asked" | "in_review" | "reupload_requested" | "approved" | "rejected"
 
     /**
      * What the academy sees of one requirement.
@@ -48235,6 +48236,20 @@ export namespace verification {
          * director | officer | shareholder | ubo | authorized_representative
          */
         role: string
+    }
+
+    export interface AskRequirementRequest {
+        idempotencyKey: string
+        kind: string
+        /**
+         * Who needs it; the kind's usual requester when left out.
+         */
+        requester?: string
+
+        /**
+         * Why (the live operator reason rule, 10–500 by default); kept in the audit record.
+         */
+        reason: string
     }
 
     export interface BadgesRequest {
@@ -48377,7 +48392,11 @@ export namespace verification {
         id: string
         actorUserId: string
         actorKind: "reviewer" | "academy"
-        action: "submit" | RequirementDecision
+        /**
+         * `ask`: a reviewer asked the academy for it; `submit`: the academy sent a document.
+         */
+        action: "ask" | "submit" | RequirementDecision
+
         /**
          * Shown to the academy (reject / send again).
          */
@@ -48474,7 +48493,7 @@ export namespace verification {
         escalated: boolean
     }
 
-    export type RequirementState = "submitted" | "reupload_requested" | "approved" | "rejected" | "escalated"
+    export type RequirementState = "asked" | "submitted" | "reupload_requested" | "approved" | "rejected" | "escalated"
 
     /**
      * Literal union: the Encore parser rejects `(typeof X)[number]` in API types.
@@ -48654,6 +48673,7 @@ export namespace verification {
             this.baseClient = baseClient
             this.addBusinessParty = this.addBusinessParty.bind(this)
             this.appealCase = this.appealCase.bind(this)
+            this.askRequirement = this.askRequirement.bind(this)
             this.badges = this.badges.bind(this)
             this.createSession = this.createSession.bind(this)
             this.decideCase = this.decideCase.bind(this)
@@ -48713,6 +48733,24 @@ export namespace verification {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/verification/cases/${encodeURIComponent(id)}/appeal`, undefined, {headers})
             return await resp.json() as VerificationCaseWire
+        }
+
+        public async askRequirement(id: string, params: AskRequirementRequest): Promise<RequirementReviewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                kind:      params.kind,
+                reason:    params.reason,
+                requester: params.requester,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/verification/review/academies/${encodeURIComponent(id)}/requirement-asks`, JSON.stringify(body), {headers})
+            return await resp.json() as RequirementReviewWire
         }
 
         /**

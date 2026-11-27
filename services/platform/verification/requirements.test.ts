@@ -1,6 +1,14 @@
-import { fromPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
-import { files, identity, support, tenancy, verification } from "~encore/clients";
+import {
+  files,
+  iam,
+  identity,
+  notifications,
+  support,
+  tenancy,
+  verification,
+} from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
@@ -29,6 +37,7 @@ const code = async (p: Promise<unknown>) => {
 interface Academy {
   tenantId: string;
   rootPath: string;
+  rootScopeId: string;
   owner: AuthData;
   coach: AuthData;
 }
@@ -49,6 +58,7 @@ async function academy(tag: string): Promise<Academy> {
   return {
     tenantId: t.tenantId,
     rootPath: t.rootPath,
+    rootScopeId: t.rootScopeId,
     owner: authAs({ tenantID: t.tenantId, grants: [grant("owner", t.rootPath)] }),
     coach: authAs({ tenantID: t.tenantId, grants: [grant("coach", t.rootPath)] }),
   };
@@ -381,6 +391,144 @@ describe("requirement register", () => {
         "tenantId",
       ]);
     expect(JSON.stringify(page)).not.toContain(LICENCE);
+  });
+
+  describe("asking an academy for a document", () => {
+    // Real grants (iam rows): the notice goes to the academy's owners and admins as iam has them.
+    const admin = newPublicId("user");
+    const coach = newPublicId("user");
+    const ASK_REASON = "Stripe needs the trade licence before payouts";
+
+    beforeAll(async () => {
+      for (const [userId, role] of [
+        [admin, "admin"],
+        [coach, "coach"],
+      ] as const) {
+        await identity.addMembership({
+          userId,
+          tenantId: B.tenantId,
+          personas: [],
+          requireVerified: false,
+        });
+        await iam.createGrant(
+          { idempotencyKey: idem(), subjectUserId: userId, role, scopeId: B.rootScopeId },
+          { authData: B.owner },
+        );
+      }
+    });
+
+    const ask = (who: AuthData, over: Record<string, unknown> = {}) =>
+      verification.askRequirement(
+        {
+          idempotencyKey: idem(),
+          id: B.tenantId,
+          kind: "proof_of_address",
+          reason: ASK_REASON,
+          ...over,
+        } as never,
+        { authData: who },
+      );
+
+    const inbox = async (userId: string, requirementId: string) =>
+      (
+        await notifications.notifications(
+          { category: "account" },
+          { authData: authAs({ tenantID: B.tenantId, userID: userId, name: "Staff" }) },
+        )
+      ).items.filter((n) => n.data.requirementId === requirementId);
+
+    it("the gate: no capability or an academy member is not_found; a stale factor is refused", async () => {
+      for (const who of [await operatorWith(null), await operatorWith(["support"]), B.owner])
+        expect(await code(ask(who))).toBe("not_found");
+      expect(await code(ask(await operatorWith(["verification_review"], false)))).toBe(
+        "permission_denied",
+      );
+    });
+
+    it("needs a reason, a known kind and an academy id", async () => {
+      expect(await code(ask(reviewer, { reason: "why" }))).toBe("invalid_argument");
+      expect(await code(ask(reviewer, { kind: "passport" }))).toBe("invalid_argument");
+      expect(await code(ask(reviewer, { requester: "someone" }))).toBe("invalid_argument");
+      expect(await code(ask(reviewer, { id: "usr_not_an_academy" }))).toBe("invalid_argument");
+      expect(await code(ask(reviewer, { id: newPublicId("tenant") }))).toBe("not_found");
+    });
+
+    it("opens the requirement as asked; the academy sees it and answers it", async () => {
+      const asked = await ask(reviewer);
+      expect(asked).toMatchObject({
+        tenantId: B.tenantId,
+        kind: "proof_of_address",
+        requester: "stripe",
+        state: "asked",
+        hasDocument: false,
+        academySees: { status: "asked", reason: null },
+      });
+      expect(asked.history.map((h) => [h.action, h.actorKind, h.stateAfter])).toEqual([
+        ["ask", "reviewer", "asked"],
+      ]);
+      // Not in the reviewers' queue until the academy sends something.
+      const queue = await verification.requirementQueue({ limit: 100 }, { authData: reviewer });
+      expect(queue.items.map((i) => i.id)).not.toContain(asked.id);
+      // The academy reads it, without the reviewer's reason; another academy doesn't.
+      const mine = (await verification.listRequirements({ authData: B.owner })).items.find(
+        (i) => i.id === asked.id,
+      );
+      expect(mine).toMatchObject({ status: "asked", reason: null, hasDocument: false });
+      expect(JSON.stringify(mine)).not.toContain(ASK_REASON);
+      expect(
+        (await verification.listRequirements({ authData: A.owner })).items.map((i) => i.id),
+      ).not.toContain(asked.id);
+      // Asking again for the same kind and requester while it is open is refused.
+      expect(await code(ask(reviewer))).toBe("failed_precondition");
+      // The academy's upload answers the asked requirement (the same id), now waiting for review.
+      const sent = await verification.submitRequirement(
+        { idempotencyKey: idem(), kind: "proof_of_address", fileId: await cleanUpload(B) },
+        { authData: B.owner },
+      );
+      expect(sent).toMatchObject({ id: asked.id, status: "in_review", hasDocument: true });
+      const review = await verification.requirementReview({ id: asked.id }, { authData: reviewer });
+      expect(review.history.map((h) => h.action)).toEqual(["ask", "submit"]);
+    });
+
+    it("tells the owners and admins the kind only; never the reason; not a coach", async () => {
+      const asked = await ask(reviewer, { kind: "background_check" });
+      const mine = await inbox(admin, asked.id);
+      expect(mine).toHaveLength(1);
+      expect(mine[0]).toMatchObject({
+        kind: "requirement_requested",
+        title: "Document needed: background check",
+      });
+      expect(mine[0]!.data).toMatchObject({ requirementId: asked.id, kind: "background_check" });
+      expect(JSON.stringify(mine[0])).not.toContain(ASK_REASON);
+      expect(await inbox(coach, asked.id)).toHaveLength(0);
+    });
+
+    it("is idempotent: the same key asks once", async () => {
+      const key = idem();
+      const once = await verification.askRequirement(
+        {
+          idempotencyKey: key,
+          id: B.tenantId,
+          kind: "trade_licence",
+          reason: ASK_REASON,
+        } as never,
+        { authData: reviewer },
+      );
+      const twice = await verification.askRequirement(
+        {
+          idempotencyKey: key,
+          id: B.tenantId,
+          kind: "trade_licence",
+          reason: ASK_REASON,
+        } as never,
+        { authData: reviewer },
+      );
+      expect(twice.id).toBe(once.id);
+      const rows = await withTenant(await getOrm(), { tenantID: B.tenantId }, (em) =>
+        em.count(RequirementRow, { kind: "trade_licence", state: "asked" }),
+      );
+      expect(rows).toBe(1);
+    });
   });
 
   it("the history is append-only", async () => {

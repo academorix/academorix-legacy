@@ -273,6 +273,12 @@ describe("requirement register routes (ACA-2444)", () => {
       revealRequirementReference: vi.fn(async () => ({ reference: "CN-1" })),
       decideRequirementReview: vi.fn(async () => ({ ...review, state: "approved" })),
       decidedRequirements: vi.fn(async () => ({ items: [], nextCursor: null, total: 0 })),
+      askRequirement: vi.fn(async () => ({
+        ...review,
+        state: "asked",
+        hasDocument: false,
+        academySees: { status: "asked", reason: null },
+      })),
     };
     const c = {
       enc: { verification },
@@ -345,6 +351,23 @@ describe("requirement register routes (ACA-2444)", () => {
       academyReason: "The licence has expired.",
     });
     expect(r.state).toBe("approved");
+  });
+
+  it("ask: the academy in the path; kind, requester, reason and key in the body", async () => {
+    const { c, v } = reqCtx();
+    const r = await VERIFICATION_ROUTES.askRequirement!.impl(c)({
+      idempotencyKey: "k5",
+      academyId: "ten_1",
+      kind: "proof_of_address",
+      reason: "Stripe needs proof of address",
+    });
+    expect(v.askRequirement).toHaveBeenCalledWith("ten_1", {
+      idempotencyKey: "k5",
+      kind: "proof_of_address",
+      requester: undefined,
+      reason: "Stripe needs proof of address",
+    });
+    expect(r).toMatchObject({ state: "asked", academySees: { status: "asked", reason: null } });
   });
 
   it("decided: forwards the page and keeps the total", async () => {

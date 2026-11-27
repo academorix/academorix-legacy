@@ -1407,6 +1407,15 @@
     "invalidates": ["verification"],
     "idempotent": true
   },
+  "verification.askRequirement": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/verification/review/academies/:id/requirement-asks",
+    "resource": "verification",
+    "invalidates": ["verification"],
+    "idempotent": true
+  },
   "verification.badges": {
     "expose": true,
     "auth": true,

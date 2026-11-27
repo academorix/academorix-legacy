@@ -4,12 +4,16 @@ import {
   academyReason,
   academyStatus,
   academyView,
+  askAudit,
+  askRecipients,
   DECIDED_ACTIONS,
   decideRequirement,
   DEFAULT_REQUESTER,
   DOCUMENT_LINK_TTL_S,
   maskReference,
   needsAcademyReason,
+  OPEN_FOR_UPLOAD,
+  OPEN_STATES,
   openingAudit,
   REQUIREMENT_DECISIONS,
   REQUIREMENT_KINDS,
@@ -62,6 +66,52 @@ describe("requirement decisions", () => {
 
   it("every kind has a usual requester", () => {
     for (const k of REQUIREMENT_KINDS) expect(DEFAULT_REQUESTER[k]).toBeTruthy();
+  });
+});
+
+describe("asking an academy for a document", () => {
+  it("an asked requirement waits for the academy, not a reviewer", () => {
+    expect(OPEN_FOR_UPLOAD).toContain("asked");
+    expect(OPEN_STATES).toEqual(
+      expect.arrayContaining(["asked", "reupload_requested", "rejected", "submitted", "escalated"]),
+    );
+    expect(OPEN_STATES).not.toContain("approved");
+    for (const action of REQUIREMENT_DECISIONS)
+      expect(decideRequirement("asked", action)).toBeNull();
+    expect(academyStatus("asked")).toBe("asked");
+    expect(academyView({ state: "asked", academyReason: "left over" })).toEqual({
+      status: "asked",
+      reason: null,
+    });
+  });
+
+  it("only owners and admins hear about it, once each", () => {
+    expect(
+      askRecipients([
+        { userId: "usr_o", role: "owner" },
+        { userId: "usr_a", role: "admin" },
+        { userId: "usr_a", role: "admin" },
+        { userId: "usr_c", role: "coach" },
+        { userId: "usr_f", role: "finance" },
+      ]),
+    ).toEqual(["usr_o", "usr_a"]);
+    expect(askRecipients([])).toEqual([]);
+  });
+
+  it("the audit record names who, why, the kind and the requester; no value or file", () => {
+    const input = askAudit(facts, "Stripe needs the licence for payouts");
+    expect(input.action).toBe("requirement.asked");
+    expect(input.reason).toBe("Stripe needs the licence for payouts");
+    expect(input.target).toEqual({ type: "requirement", id: "vrq_test", label: "trade_licence" });
+    expect(input.changes?.map((c) => [c.field, c.after])).toEqual([
+      ["state", "asked"],
+      ["kind", "trade_licence"],
+      ["requester", "academorix"],
+    ]);
+    expect(JSON.stringify(input)).not.toMatch(/fil_|https?:/);
+    expect(trailBody(facts, "asked", "Payouts")).toBe(
+      "Requirement vrq_test (trade_licence): asked of the academy — Payouts",
+    );
   });
 });
 

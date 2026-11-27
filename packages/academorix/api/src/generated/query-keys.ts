@@ -2102,6 +2102,15 @@ export const endpointSpecs = {
       invalidates: ["verification", "admin", "audit"],
       idempotent: true,
     },
+    /** `POST /verification/review/academies/:id/requirement-asks` (verification.askRequirement) */
+    askRequirement: {
+      resource: "verification",
+      op: "create",
+      method: "POST",
+      params: ["id", "kind", "reason", "requester"],
+      invalidates: ["verification", "admin", "audit"],
+      idempotent: true,
+    },
     /** `POST /verification/review/cases/:id/decision` (verification.decideCase) */
     decideVerificationCase: {
       resource: "verification",

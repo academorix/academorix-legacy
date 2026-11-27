@@ -239,15 +239,25 @@ export const REQUIREMENT_REQUESTERS = [
 ] as const;
 export type RequirementRequester = (typeof REQUIREMENT_REQUESTERS)[number];
 
+/** `asked`: Ops asked the academy for it and nothing was sent yet (not in the review queue). */
 export type RequirementReviewState =
+  | "asked"
   | "submitted"
   | "reupload_requested"
   | "approved"
   | "rejected"
   | "escalated";
 
-/** What the academy sees: escalation is internal, so it reads `in_review`. */
-export type AcademyRequirementStatus = "in_review" | "reupload_requested" | "approved" | "rejected";
+/**
+ * What the academy sees: escalation is internal, so it reads `in_review`; `asked` is a document
+ * Academorix asked for that the academy has not sent yet.
+ */
+export type AcademyRequirementStatus =
+  | "asked"
+  | "in_review"
+  | "reupload_requested"
+  | "approved"
+  | "rejected";
 
 export const REQUIREMENT_DECISIONS = ["approve", "request_reupload", "reject", "escalate"] as const;
 export type RequirementDecisionAction = (typeof REQUIREMENT_DECISIONS)[number];
@@ -288,7 +298,8 @@ export interface RequirementHistoryEntry {
   id: string;
   actorUserId: string;
   actorKind: "reviewer" | "academy";
-  action: "submit" | RequirementDecisionAction;
+  /** `ask`: a reviewer asked the academy for it; `submit`: the academy sent a document. */
+  action: "ask" | "submit" | RequirementDecisionAction;
   /** Shown to the academy (reject / send again). */
   academyReason: string | null;
   /** The reviewer's typed reason: reviewers only. */
@@ -373,6 +384,21 @@ export interface VerificationApi {
       reason: string;
       /** Required to reject or ask for a new upload: what the academy reads (10–500). */
       academyReason?: string;
+    },
+  ): Promise<RequirementReview>;
+  /**
+   * `POST /verification/review/academies/:id/requirement-asks` — ask an academy for a document (reviewer only,
+   * step-up + reason; audited). The requirement opens as `asked`; its owners and admins get a
+   * notice naming the kind only. Refused while the same kind and requester is still open.
+   */
+  askRequirement(
+    input: Idempotent & {
+      /** The academy asked (in the path, as every Ops call on one academy). */
+      academyId: string;
+      kind: RequirementDocumentKind;
+      /** The kind's usual requester when left out. */
+      requester?: RequirementRequester;
+      reason: string;
     },
   ): Promise<RequirementReview>;
   /** `GET /verification/review/requirement-decisions` — the "Decided" view, newest first. */

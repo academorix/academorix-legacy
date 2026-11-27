@@ -614,6 +614,38 @@ export function organizationMemberIntent(input: {
   });
 }
 
+/** The words for a requirement kind in a notice (ACA-2444); an unknown kind reads "document". */
+const REQUIREMENT_KIND_WORDS: Readonly<Record<string, string>> = {
+  trade_licence: "trade licence",
+  proof_of_address: "proof of address",
+  background_check: "background check",
+  sms_sender_letter: "sender name letter",
+};
+
+/**
+ * Academorix asked the academy for a document (ACA-2444): one notice per owner / admin, in-app and
+ * email. The kind only: never a value, a document or the reviewer's reason (free text that could
+ * carry personal data stays in the audit log).
+ */
+export function requirementRequestedIntents(input: {
+  requirementId: string;
+  kind: string;
+  recipientUserIds: readonly string[];
+  at: Iso;
+}): NotificationIntent[] {
+  const what = REQUIREMENT_KIND_WORDS[input.kind] ?? "document";
+  return [...new Set(input.recipientUserIds)].map((recipientUserId) =>
+    notificationIntent("account", "requirement_requested", {
+      recipientUserId,
+      dedupeKey: `requirement-requested:${input.requirementId}:${recipientUserId}`,
+      createdAt: input.at,
+      title: `Document needed: ${what}`,
+      body: "Academorix asked your academy for a document. Open Settings, then Requirements, to send it.",
+      data: { requirementId: input.requirementId, kind: input.kind },
+    }),
+  );
+}
+
 /** A transfer to another team was requested or decided: the team name only. */
 export function transferIntents(input: {
   transferId: string;

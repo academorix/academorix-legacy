@@ -307,6 +307,7 @@ export const CONTRACT_METHODS = {
   archiveStudioItem: { part: "StudioApi", service: "studio", endpoint: "PUT /studio/items/:kind/:id/archive", encore: ["studio.archiveStudioItem"], idempotent: true, resource: null, sensitive: false },
   archiveStudioProp: { part: "StudioApi", service: "studio", endpoint: "PUT /studio/props/:id/archive", encore: ["studio.archiveStudioProp"], idempotent: true, resource: null, sensitive: false },
   archiveThread: { part: "MessagingApi", service: "messaging", endpoint: "PUT /messages/threads/:threadId/archive", encore: ["messaging.archiveThread"], idempotent: true, resource: null, sensitive: false },
+  askRequirement: { part: "VerificationApi", service: "verification", endpoint: "POST /verification/review/academies/:id/requirement-asks", encore: ["verification.askRequirement"], idempotent: true, resource: "verification", sensitive: false },
   assessTrialVideo: { part: "TrialVideoApi", service: "video-analysis", endpoint: "POST /video/trials/sessions/:id/assess", encore: ["video_analysis.assessTrialVideo"], idempotent: true, resource: null, sensitive: false },
   assignCases: { part: "CommerceApi", service: "commerce", endpoint: "POST /commerce/admin/cases/assign", encore: ["commerce.assignCases"], idempotent: true, resource: null, sensitive: false },
   assignForm: { part: "FormsApi", service: "forms", endpoint: "PUT /forms/targets/:target", encore: ["forms.assignForm"], idempotent: true, resource: "forms", sensitive: false },

@@ -21905,6 +21905,7 @@
   "mobile.video.review.cancel": "Cancel",
   "mobile.video.review.gone": "This player is no longer on the list.",
   "mobile.video.summary.footnote": "Measured from the match video, shared on {date}. Only {name}'s numbers.",
+  "mobile.video.summary.footnoteBy": "Measured from the match video, shared by {coach} on {date}. Only {name}'s numbers.",
   "mobile.video.summary.clipsLine": "{clips, plural, one {# clip} other {# clips}} · {seconds} s",
   "mobile.video.ask.action": "Ask about this match",
   "mobile.viz.attendance": "Attendance",

@@ -1,7 +1,7 @@
 import { newPublicId, withTenant } from "@academorix/db";
 import { VIDEO_FAKE_RESULT_V1 } from "@academorix/domain";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { config, files, safety, video_analysis } from "~encore/clients";
+import { config, files, identity, safety, video_analysis } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
 import { MetricReadingRow } from "../development/entities";
@@ -285,6 +285,38 @@ describe("coach review", () => {
     expect(coach.matches[0]!.athletes.map((x) => x.athleteId).sort()).toEqual(
       [w.p[2]!, w.p[3]!].sort(),
     );
+  });
+
+  it("the family footnote names who shared the numbers: the approver's name, nothing else", async () => {
+    const g3 = { authData: w.g3 };
+    // The world's coach has no identity account: no name, the footnote says "shared on <date>".
+    const before = await video_analysis.videoSummary({ fixtureId: w.fixtureId }, g3);
+    expect(before.matches[0]!.sharedBy).toBeNull();
+    const u = await identity.createUser({
+      email: `vid-coach-${idem()}@example.test`,
+      name: "Maya Coach",
+      password: null,
+      givenName: "Maya",
+      familyName: "Coach",
+    });
+    const id = before.matches[0]!.matchId;
+    const setApprover = async (userId: string | null) =>
+      withTenant(await getOrm(), { tenantID: w.tenantId }, async (em) => {
+        const row = await em.findOneOrFail(VideoMatchRow, { id: id as never });
+        const was = row.approvedBy as string | null;
+        row.approvedBy = userId as never;
+        await em.flush();
+        return was;
+      });
+    const was = await setApprover(u.userId);
+    try {
+      const after = await video_analysis.videoSummary({ fixtureId: w.fixtureId }, g3);
+      expect(after.matches[0]!.sharedBy).toBe("Maya Coach");
+      // Name only: the directory's email never reaches the family.
+      expect(JSON.stringify(after)).not.toContain("@example.test");
+    } finally {
+      await setApprover(was);
+    }
   });
 
   it("a result is loaded once and must match the shared schema", async () => {

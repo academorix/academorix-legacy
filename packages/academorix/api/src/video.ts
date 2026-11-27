@@ -216,6 +216,8 @@ export interface VideoSummary {
     matchId: Id<"videoMatch">;
     sportKey: string;
     approvedAt: Iso;
+    /** Who shared the numbers (the approving staff member's display name); null when unknown. */
+    sharedBy: string | null;
     athletes: readonly {
       athleteId: Id<"athlete">;
       firstName: string;

@@ -20360,6 +20360,12 @@ export namespace video_analysis {
             matchId: string
             sportKey: string
             approvedAt: string
+            /**
+             * The display name of the staff member who approved and shared the numbers (identity's
+             * directory, name only); null when that account is gone or the directory did not answer.
+             */
+            sharedBy: string | null
+
             athletes: VideoSummaryAthleteWire[]
         }[]
     }

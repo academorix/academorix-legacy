@@ -48,6 +48,7 @@ import {
   startWorkflow,
 } from "./pipeline";
 import { runnerFor } from "./runner";
+import { sharedByNames } from "./shared-by";
 import type {
   VideoCalibrationPointWire,
   VideoCalibrationWire,
@@ -605,7 +606,9 @@ export const deleteVideoMatch = api(
 /**
  * Approved video numbers for one fixture, per persona: a guardian sees their own children, an
  * adult athlete themself, the coach of the team every identified player. Only consented,
- * coach-confirmed athletes and only numbers at or above the family threshold.
+ * coach-confirmed athletes and only numbers at or above the family threshold. Each match names
+ * who shared it (the approving staff member's display name from identity, V23), read once for
+ * the matches answered and only after the visibility checks.
  */
 export async function summaryFor(a: Caller, fixtureId: string): Promise<VideoSummaryWire> {
   fromPublicId("fixture", fixtureId);
@@ -624,8 +627,10 @@ export async function summaryFor(a: Caller, fixtureId: string): Promise<VideoSum
   if (coach)
     visible = new Map(coach.roster.map((r) => [r.athleteId, r.name.split(" ")[0] ?? r.name]));
   else visible = await familyAthletes(a);
-  return withTenant(await getOrm(), a, async (em) => {
-    const out: VideoSummaryWire["matches"] = [];
+  const shown = await withTenant(await getOrm(), a, async (em) => {
+    const out: (Omit<VideoSummaryWire["matches"][number], "sharedBy"> & {
+      approvedBy: string | null;
+    })[] = [];
     for (const m of matches) {
       if (coach && coach.teamId !== m.teamId) continue;
       const linked = await em.find(VideoTrackIdentityRow, {
@@ -657,11 +662,20 @@ export async function summaryFor(a: Caller, fixtureId: string): Promise<VideoSum
           matchId: m.id,
           sportKey: m.sportKey,
           approvedAt: (m.approvedAt ?? m.createdAt).toISOString(),
+          approvedBy: (m.approvedBy as string | null) ?? null,
           athletes,
         });
     }
-    return { fixtureId, matches: out };
+    return out;
   });
+  const names = await sharedByNames(shown.flatMap((m) => (m.approvedBy ? [m.approvedBy] : [])));
+  return {
+    fixtureId,
+    matches: shown.map(({ approvedBy, ...m }) => ({
+      ...m,
+      sharedBy: (approvedBy && names.get(approvedBy)) || null,
+    })),
+  };
 }
 
 export const videoSummary = api(

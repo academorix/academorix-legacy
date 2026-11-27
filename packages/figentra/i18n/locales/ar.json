@@ -21905,6 +21905,7 @@
   "mobile.video.review.cancel": "إلغاء",
   "mobile.video.review.gone": "لم يعد هذا اللاعب في القائمة.",
   "mobile.video.summary.footnote": "قيست من فيديو المباراة، وشاركها المدرّب في {date}. أرقام {name} فقط.",
+  "mobile.video.summary.footnoteBy": "قيست من فيديو المباراة، وتمّت مشاركتها من قِبل {coach} في {date}. أرقام {name} فقط.",
   "mobile.video.summary.clipsLine": "{clips, plural, one {مقطع واحد} two {مقطعان} few {# مقاطع} many {# مقطعًا} other {# مقطع}} · {seconds} ث",
   "mobile.video.ask.action": "اسأل عن هذه المباراة",
   "mobile.viz.attendance": "الحضور",

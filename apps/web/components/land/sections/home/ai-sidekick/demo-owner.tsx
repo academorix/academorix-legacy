@@ -18,6 +18,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
 import { AiMark } from "@/components/land/brand/ai-mark";
+import { LandPerson } from "@/components/land/kit/land-person";
 import { intlTag, isLocale } from "@/lib/i18n/locale";
 import {
   ownerCopy,
@@ -31,7 +32,6 @@ import {
   OWNER_ACADEMY,
   OWNER_BRANCHES,
   OWNER_CURRENCY,
-  OWNER_INITIALS,
   OWNER_INVOICE_COUNTS,
   OWNER_INVOICES,
   OWNER_KPIS,
@@ -396,9 +396,8 @@ export function OwnerDemo({
               {copy.frame.searchKey}
             </span>
           </span>
-          <span aria-label={copy.frame.signedIn} className="aiso-av" role="img">
-            {OWNER_INITIALS}
-          </span>
+          {/* The signed-in owner: their cast character, never initials (CTO, 27 Nov). */}
+          <LandPerson className="aiso-av" demoId="ai-sidekick-owner" name={copy.frame.signedIn} />
         </div>
 
         <div className="aiso-body">

@@ -14,9 +14,8 @@ export interface Named {
   ar: string;
 }
 
-/** The invented academy on the console's top bar, and the owner's initials. */
+/** The invented academy on the console's top bar. */
 export const OWNER_ACADEMY: Named = { en: "Desert Falcons Academy", ar: "أكاديمية صقور الصحراء" };
-export const OWNER_INITIALS = "MK";
 
 /** The month's figures on the Money page (minor units). */
 export const OWNER_KPIS = {

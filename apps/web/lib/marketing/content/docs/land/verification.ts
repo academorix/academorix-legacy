@@ -288,7 +288,7 @@ const HOW_ACADEMIES_ARE_VERIFIED: PageDoc = {
             { name: "Sara Nasser", role: "Coach", chip: "Verified coach" },
             { name: "Leila Farouk", role: "Coach" },
           ],
-          sample: "Example academy · sample names · photos drawn as initials",
+          sample: "Example academy · sample names · people drawn as cast characters",
           notes: [
             {
               kind: "academy",

@@ -2174,15 +2174,14 @@
     align-items: center;
     gap: 12px;
   }
-  .ao-bg-who i {
+  /* the person's face (LandPerson: their cast character, never initials) */
+  .ao-bg-who .ao-bg-av {
     display: grid;
     place-items: center;
     inline-size: 38px;
     block-size: 38px;
     border-radius: 50%;
     background: var(--surface-tertiary);
-    font: 600 13px/1 var(--font-sans);
-    font-style: normal;
   }
   .ao-bg-who b {
     display: block;
@@ -2312,7 +2311,7 @@
     align-items: center;
     gap: 12px;
   }
-  .ao-bg-p > i {
+  .ao-bg-p > .ao-bg-av {
     display: grid;
     flex: none;
     place-items: center;
@@ -2320,9 +2319,6 @@
     block-size: 34px;
     border-radius: 50%;
     background: var(--accent-soft);
-    color: var(--accent-soft-foreground);
-    font: 600 12px/1 var(--font-sans);
-    font-style: normal;
   }
   .ao-bg-p > span {
     display: flex;

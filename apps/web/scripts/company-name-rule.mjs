@@ -19,7 +19,8 @@
  *   - its sources and the modules generated from them (`EMIRATE_ONLY`): a line fails only when it
  *     holds a company form (`COMPANY_FORMS`);
  *   - a dictionary entry whose English key is exactly a string of that text, in a dictionary file
- *     (`LEGAL_TEXT_PATHS`), with its translation, unless the line holds a company form;
+ *     (`LEGAL_TEXT_PATHS`), with its translation, unless the line holds a company form; the
+ *     translation may name the emirate only where its English key does (ACA-2174);
  *   - in a Sanity document, a string that is exactly a string of that text, inside the terms,
  *     privacy or DPA document itself (`isLegalTextDocument`), unless it holds a company form.
  *
@@ -51,6 +52,9 @@ const COMPANY_PATTERNS = [
   "Al Hulaila",
   // A free zone (where the former company was licensed).
   String.raw`\bfree[- ]?zones?\b`,
+  // ... in Arabic: "المنطقة الحرة", "منطقة حرة", "بالمناطق الحرة", with or without vowel marks
+  // (ACA-2174). Never "ركلة حرة" (a free kick) or "منطقة الجزاء" (the penalty area).
+  String.raw`(?:منطق[ةه]|مناطق)[\u064B-\u0652]*[\s\u200c]+(?:ال)?حر[\u064B-\u0652]*[ةه](?!\p{L})`,
 ];
 
 /** The former company's emirate, Ras Al Khaimah, as the site's languages write it. */
@@ -71,6 +75,9 @@ const EMIRATE_PATTERNS = [
  */
 export const COMPANY_FORMS = new RegExp(COMPANY_PATTERNS.join("|"), "iu");
 
+/** The former emirate, in the site's languages (a governing law in legal text v1.0). */
+export const EMIRATE = new RegExp(EMIRATE_PATTERNS.join("|"), "iu");
+
 /** Everything the rule forbids: a company form or the former emirate. */
 export const FORBIDDEN = new RegExp([...COMPANY_PATTERNS, ...EMIRATE_PATTERNS].join("|"), "iu");
 
@@ -87,9 +94,9 @@ export const SCOPE = [
   "REMAINING-TASKS.md",
 ];
 
-/** The file types the rule reads (by name). */
+/** The file types the rule reads (by name): scripts (shell, Python, Go) too (ACA-2174). */
 export const TEXT =
-  /(\.(ts|tsx|mts|cts|mjs|js|cjs|json|md|mdx|txt|css|html|xml|svg|yml|yaml|webmanifest|ndjson|sql|toml|plist|strings|swift|kt|rs)|^LICENSE)$/;
+  /(\.(ts|tsx|mts|cts|mjs|js|cjs|json|md|mdx|txt|css|html|xml|svg|yml|yaml|webmanifest|ndjson|sql|toml|plist|strings|swift|kt|rs|sh|bash|zsh|py|go)|^LICENSE)$/;
 
 /** Paths (or folders, ending in "/") the rule does not read, each with its reason. */
 export const ALLOWLIST = {
@@ -169,9 +176,22 @@ const LITERAL = /"((?:[^"\\]|\\.)*)"/g;
 const I18N = "apps/web/public/i18n";
 
 /**
+ * Whether `value`, the translation of the dictionary key `key`, may stand as legal text v1.0: the
+ * key is exactly a string of that text and the translation holds no company form, and names the
+ * former emirate only where the key does (ACA-2174). A translation can add nothing the English
+ * sentence does not say.
+ */
+export function isLegalTranslation(key, value, legal) {
+  if (typeof key !== "string" || typeof value !== "string" || !legal.has(key)) return false;
+  if (COMPANY_FORMS.test(value)) return false;
+  return EMIRATE.test(key) || !EMIRATE.test(value);
+}
+
+/**
  * Every string of legal text v1.0 as the generated modules hold it (English and Arabic), plus the
  * translation of each such string in the language dictionaries (`public/i18n/*.json`; Arabic and
- * Russian are generated from their TypeScript sources), e.g. a document's summary in its hero.
+ * Russian are generated from their TypeScript sources), e.g. a document's summary in its hero,
+ * when it passes `isLegalTranslation`.
  */
 export function legalTextStrings() {
   const out = new Set();
@@ -180,11 +200,13 @@ export function legalTextStrings() {
       const s = JSON.parse(`"${m[1]}"`);
       if (s.length > 20) out.add(s);
     }
+  const translations = [];
   for (const f of readdirSync(resolve(ROOT, I18N)).filter((n) => n.endsWith(".json"))) {
     const { strings = {} } = JSON.parse(readFileSync(resolve(ROOT, I18N, f), "utf8"));
     for (const [key, value] of Object.entries(strings))
-      if (out.has(key) && typeof value === "string") out.add(value);
+      if (isLegalTranslation(key, value, out)) translations.push(value);
   }
+  for (const value of translations) out.add(value);
   return out;
 }
 
@@ -200,8 +222,8 @@ const literals = (line) => [...line.matchAll(LITERAL)].map((m) => JSON.parse(`"$
  * in `EMIRATE_ONLY` may name the former emirate (a governing law), so a line there breaks the rule
  * only when it holds a company form. Only in a dictionary file (`LEGAL_TEXT_PATHS`) is a line of
  * an entry whose English key is exactly a string of legal text v1.0 exempt, again only for the
- * emirate: the key on the same line (`"key": "value"`) or on the line before (`"key":` then the
- * value).
+ * emirate and only when that key names it (a translation never adds the emirate, ACA-2174): the
+ * key on the same line (`"key": "value"`) or on the line before (`"key":` then the value).
  */
 export function violations(text, legal, path) {
   const exempt = holdsLegalText(path);
@@ -217,13 +239,11 @@ export function violations(text, legal, path) {
     // Only the emirate is left on this line.
     if (emirateOnly) return;
     if (exempt) {
-      const key = literals(line)[0];
-      if (key !== undefined && legal.has(key)) return;
+      // The entry's English key: on the line before when this line is its value (`"key":` then
+      // the value), else the first string on this line. Never the value itself.
       const before = i > 0 ? lines[i - 1].trimEnd() : "";
-      if (before.endsWith(":")) {
-        const prev = literals(before)[0];
-        if (prev !== undefined && legal.has(prev)) return;
-      }
+      const key = literals(before.endsWith(":") ? before : line)[0];
+      if (key !== undefined && legal.has(key) && EMIRATE.test(key)) return;
     }
     found.push(i + 1);
   });

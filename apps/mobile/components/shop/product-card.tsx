@@ -50,7 +50,7 @@ export function ProductCard({
           : t("mobile.shop.productA11y", { name: product.name, price })
       }
       onPress={onPress}
-      className={`${product.soldOut ? "opacity-80" : ""} ${className}`}
+      className={className}
     />
   );
 }

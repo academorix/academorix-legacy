@@ -747,6 +747,9 @@ Emoji picker (community reactions): built from HeroUI components (search field +
     the week, perfect attendance and champion are drawn and wait for the awards system.
   - **Initials** only where the row is not one person (a household): pass `initials` (two characters
     at most) for the lettered tile. A person never gets initials instead of a character.
+    The lettered tile is the tinted ground, the sport's surface lines and the letters, nothing else: no
+    slash or other mark beside the letters, which reads as punctuation ("RH,"; owner screenshot, 27 Nov
+    2026). Letters from a name come from `initialsOf` (letters only, never a comma or the article "ال").
   - **Sizes and masks:** 24, 32, 40 and 64 px (console `size-6 · 8 · 10 · 16`; mobile `sm · md · lg ·
     xl`), larger in the builder. Rounded square by default; `shape="circle"` where the row's photos
     are round. Status that is not a badge goes beside the avatar as a chip.

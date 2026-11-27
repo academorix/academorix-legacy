@@ -98,6 +98,9 @@ export const RESERVED_WORKSPACE_SLUGS: ReadonlySet<string> = new Set([
   "dashboard",
   "demo",
   "dev",
+  // The developer portal and the internal hub: hosts of the domain map, never a workspace.
+  "developer",
+  "developers",
   "docs",
   // The download host (installers, the updater feed) and the media host are ours.
   "download",

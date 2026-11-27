@@ -31,6 +31,7 @@ export {
   type NotifyLabels,
   type NotifyOptions,
   type NotifyRegionProps,
+  type NotifyUndo,
 } from "./notify";
 export { PersonAvatar } from "./person-avatar";
 export {

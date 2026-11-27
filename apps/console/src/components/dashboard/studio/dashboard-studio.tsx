@@ -239,9 +239,9 @@ function useLayoutReset(dashboardId: string, userValue: unknown, userVersion: nu
   const reset = useResetSetting();
   const done = (onDone?: () => void) => (saved: { overridden: boolean; rowVersion: number }) => {
     notify.success(t("console.home.resetDone"), {
-      action: {
-        label: t("console.home.undo"),
-        onPress: () =>
+      undo: {
+        label: t("console.home.undoA11y"),
+        onUndo: () =>
           save.mutate(
             {
               scope: "user",

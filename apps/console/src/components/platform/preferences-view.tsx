@@ -261,7 +261,12 @@ export function PreferencesView({
             onChange={(mode) =>
               mode === output.mode
                 ? undefined
-                : saveWithUndo((m) => setAppearance({ mode: m }), output.mode, mode, undoCopy)
+                : saveWithUndo(
+                    (m) => setAppearance({ mode: m }),
+                    output.mode,
+                    mode,
+                    undoCopy(t("theming.mode.label")),
+                  )
             }
           />
         </Row>
@@ -284,7 +289,7 @@ export function PreferencesView({
               preview: <DensityPreview density={id} />,
             }))}
             value={prefs.density}
-            onChange={(v) => setPreference("density", v)}
+            onChange={(v) => setPreference("density", v, t("setting.appearance.density"))}
           />
         </Row>
         <Row
@@ -301,7 +306,7 @@ export function PreferencesView({
               preview: <SidebarPreview mode={id} />,
             }))}
             value={prefs.sidebar}
-            onChange={(v) => setPreference("sidebar", v)}
+            onChange={(v) => setPreference("sidebar", v, t("setting.appearance.sidebar"))}
           />
         </Row>
         <Row
@@ -324,7 +329,7 @@ export function PreferencesView({
               preview: <NavigationPreview style={id} />,
             }))}
             value={prefs.navigation}
-            onChange={(v) => setPreference("navigation", v)}
+            onChange={(v) => setPreference("navigation", v, t("setting.appearance.navigation"))}
           />
         </Row>
         {sidePanelFits ? (
@@ -342,7 +347,9 @@ export function PreferencesView({
               }))}
               size="sm"
               value={prefs.recordsOpenIn}
-              onChange={(v) => setPreference("recordsOpenIn", v)}
+              onChange={(v) =>
+                setPreference("recordsOpenIn", v, t("setting.appearance.recordOpen"))
+              }
             />
           </Row>
         ) : null}
@@ -359,7 +366,9 @@ export function PreferencesView({
             size="sm"
             value={digits}
             onChange={(v) =>
-              v === digits ? undefined : saveWithUndo(setDigits, digits, v, undoCopy)
+              v === digits
+                ? undefined
+                : saveWithUndo(setDigits, digits, v, undoCopy(t("setting.appearance.digits")))
             }
           />
         </Row>
@@ -382,7 +391,13 @@ export function PreferencesView({
                   : numberExample(id, formatLocale),
             }))}
             value={prefs.numberFormat}
-            onChange={(v) => setPreference("numberFormat", (v ?? "locale") as NumberFormat)}
+            onChange={(v) =>
+              setPreference(
+                "numberFormat",
+                (v ?? "locale") as NumberFormat,
+                t("setting.locale.numberFormat"),
+              )
+            }
           />
         </Row>
         <Row
@@ -403,7 +418,13 @@ export function PreferencesView({
                   : previewDate(sampleIso, id, formatLocale),
             }))}
             value={prefs.dateFormat}
-            onChange={(v) => setPreference("dateFormat", (v ?? "locale") as DateFormat)}
+            onChange={(v) =>
+              setPreference(
+                "dateFormat",
+                (v ?? "locale") as DateFormat,
+                t("setting.locale.dateFormat"),
+              )
+            }
           />
         </Row>
         <Row
@@ -429,7 +450,7 @@ export function PreferencesView({
             }))}
             size="sm"
             value={prefs.timeFormat}
-            onChange={(v) => setPreference("timeFormat", v)}
+            onChange={(v) => setPreference("timeFormat", v, t("setting.locale.timeFormat"))}
           />
         </Row>
         <Row
@@ -445,7 +466,9 @@ export function PreferencesView({
             label={t("setting.locale.timezone")}
             options={zoneOptions}
             value={prefs.timezone}
-            onChange={(id) => setPreference("timezone", id ?? "academy")}
+            onChange={(id) =>
+              setPreference("timezone", id ?? "academy", t("setting.locale.timezone"))
+            }
           />
         </Row>
         <Row
@@ -474,7 +497,7 @@ export function PreferencesView({
             })}
             size="sm"
             value={prefs.weekStart}
-            onChange={(v) => setPreference("weekStart", v)}
+            onChange={(v) => setPreference("weekStart", v, t("setting.locale.weekStart"))}
           />
         </Row>
         <Row
@@ -493,7 +516,7 @@ export function PreferencesView({
             }))}
             size="sm"
             value={prefs.autoClose}
-            onChange={(v) => setPreference("autoClose", v)}
+            onChange={(v) => setPreference("autoClose", v, t("console.prefs.autoClose"))}
           />
         </Row>
         <SettingSwitch
@@ -502,7 +525,9 @@ export function PreferencesView({
           icon={Keyboard}
           isSelected={prefs.singleKeyShortcuts === "on"}
           label={t("console.prefs.singleKey")}
-          onChange={(on) => setPreference("singleKeyShortcuts", on ? "on" : "off")}
+          onChange={(on) =>
+            setPreference("singleKeyShortcuts", on ? "on" : "off", t("console.prefs.singleKey"))
+          }
         />
         <SettingSwitch
           className="py-3"
@@ -514,7 +539,12 @@ export function PreferencesView({
           onChange={(on) =>
             on === (pictures.value === "on")
               ? undefined
-              : saveWithUndo(pictures.set, !on, on, undoCopy)
+              : saveWithUndo(
+                  pictures.set,
+                  !on,
+                  on,
+                  undoCopy(t("setting.appearance.settingsPictures")),
+                )
           }
         />
         <PrinterPreferences />
@@ -537,7 +567,7 @@ export function PreferencesView({
                     () => track("tours_autoplay_changed", { surface: "console", enabled: value }),
                     (e: unknown) => notify.apiError(e),
                   );
-                saveWithUndo(apply, !on, on, undoCopy);
+                saveWithUndo(apply, !on, on, undoCopy(t("tours.prefs.autoplay")));
               }}
             />
             <Row hint={t("tours.prefs.replay.hint")} label={t("tours.prefs.title")}>

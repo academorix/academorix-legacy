@@ -412,6 +412,34 @@ describe("the real bucket's seam over an in-memory S3", () => {
     expect(fake.objects.size).toBe(keep.length);
   });
 
+  it("counts one academy's video prefixes and in-flight uploads exactly as erasure removes them", async () => {
+    const fake = newFake();
+    fake.pageSize = 2;
+    const s = storageOver(fake, { privacySigned: false });
+    const t = tenantUuid();
+    const other = tenantUuid();
+    const mine = [keyFor(t), keyFor(t), keyFor(t, "skills")];
+    const keep = [keyFor(other), keyFor(other, "skills"), `${t}/video-jobs/j1/result.json`];
+    for (const k of [...mine, ...keep]) fake.objects.set(k, { size: 1, etag: "x" });
+    await storageOver(fake).createUpload({
+      objectKey: keyFor(t, "skills"),
+      mime: "video/mp4",
+      sizeBytes: 10,
+    });
+    // Every page, both prefixes, the in-flight upload; never another academy or another folder.
+    expect(await s.countTenantObjects(t)).toBe(mine.length + 1);
+    expect(await s.countTenantObjects(other)).toBe(2);
+    await s.removeTenantObjects(t);
+    expect(await s.countTenantObjects(t)).toBe(0);
+    for (const bad of ["", "abc", `${t}/`, "../", "*"])
+      expect(await code(s.countTenantObjects(bad))).not.toBe("ok");
+    // No bucket: the one refusal; a mapped bucket with unreadable keys: an error (retried).
+    expect(await refusal(storageOver(fake, { target: null }).countTenantObjects(t))).toBe(REFUSED);
+    await expect(
+      storageOver(fake, { target: null, bucketMapped: true }).countTenantObjects(t),
+    ).rejects.toThrow(/unreadable/);
+  });
+
   it("never stages a file locally, even when open", async () => {
     const s = storageOver(newFake());
     expect(await code(s.stageLocal(keyFor(tenantUuid()), 10, 64 * MIB, "mp4"))).toBe(
@@ -636,6 +664,7 @@ describe("deleting video reaches the real bucket whatever the provider flag says
       readUrls: () => Promise.resolve([]),
       remove: async () => void calls.push("remove"),
       removeTenantObjects: async () => (calls.push("tenant"), 0),
+      countTenantObjects: async () => 0,
     };
     // Provider rolled back to fake, privacy switch off: the real bucket is still swept.
     const closed = storageOver(fake, { privacySigned: false });
@@ -664,6 +693,7 @@ describe("deleting video reaches the real bucket whatever the provider flag says
       readUrls: () => Promise.resolve([]),
       remove: () => Promise.resolve(),
       removeTenantObjects: () => Promise.resolve(0),
+      countTenantObjects: () => Promise.resolve(0),
     };
     const unset = withRealBucketDeletion(primary, storageOver(newFake(), { target: null }));
     await unset.remove(keyFor(tenantUuid()), 10, 8 * MIB);

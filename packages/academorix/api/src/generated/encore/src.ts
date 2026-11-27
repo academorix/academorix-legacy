@@ -334,6 +334,45 @@ export namespace src {
     }
 
     /**
+     * A call to action: a label per language and where it goes (an https address or an app path).
+     */
+    export interface InAppCta {
+        label: {
+            en?: string
+            ar?: string
+            ru?: string
+        }
+        url: string
+    }
+
+    /**
+     * Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types.
+     */
+    export type InAppFormat = "inbox_card" | "banner" | "popup" | "website_bar"
+
+    /**
+     * How and when an in-app campaign shows. Times are ISO instants.
+     */
+    export interface InAppSpec {
+        format: InAppFormat
+        /**
+         * When it starts showing (null = from its send time).
+         */
+        startsAt: Iso | null
+
+        /**
+         * When it stops showing. Required except for an inbox card (which stays in the inbox).
+         */
+        endsAt: Iso | null
+
+        cta: InAppCta | null
+        /**
+         * A pop-up and the website bar are always dismissible.
+         */
+        dismissible: boolean
+    }
+
+    /**
      * ISO-8601 timestamp (UTC).
      */
     export type Iso = string

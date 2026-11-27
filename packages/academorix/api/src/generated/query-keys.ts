@@ -1119,6 +1119,109 @@ export const endpointSpecs = {
       key: ["goals", "team"],
     },
   },
+  hire: {
+    /** `POST /facilities/hire/extras` (facilities.createHireExtra) */
+    createHireExtra: {
+      resource: "hireExtras",
+      op: "create",
+      method: "POST",
+      invalidates: ["hireExtras", "facilities", "audit"],
+      idempotent: true,
+    },
+    /** `POST /facilities/hire/quotes` (facilities.createHireQuote) */
+    createHireQuote: {
+      resource: "hireQuotes",
+      op: "create",
+      method: "POST",
+      invalidates: ["hireQuotes", "facilities", "audit"],
+      idempotent: true,
+      sensitive: true,
+    },
+    /** `GET /facilities/hire/extras` (facilities.hireExtras) */
+    hireExtras: {
+      resource: "hireExtras",
+      op: "list",
+      method: "GET",
+    },
+    /** `GET /facilities/hire/quotes/:quoteId` (facilities.hireQuote) */
+    hireQuote: {
+      resource: "hireQuotes",
+      op: "get",
+      method: "GET",
+      params: ["quoteId"],
+      sensitive: true,
+    },
+    /** `GET /facilities/hire/quotes` (facilities.hireQuotes) */
+    hireQuotes: {
+      resource: "hireQuotes",
+      op: "list",
+      method: "GET",
+      params: ["kind", "status"],
+      sensitive: true,
+    },
+    /** `GET /facilities/hire/terms` (facilities.hireTerms) */
+    hireTerms: {
+      resource: "hireTerms",
+      op: "list",
+      method: "GET",
+    },
+    /** `POST /facilities/hire/quotes/:quoteId/replace` (facilities.replaceHireQuote) */
+    replaceHireQuote: {
+      resource: "hireQuotes",
+      op: "action",
+      method: "POST",
+      params: ["quoteId"],
+      invalidates: ["hireQuotes", "facilities", "audit"],
+      idempotent: true,
+      sensitive: true,
+    },
+    /** `PUT /facilities/hire/extras/:extraId/active` (facilities.setHireExtraActive) */
+    setHireExtraActive: {
+      resource: "hireExtras",
+      op: "action",
+      method: "PUT",
+      params: ["extraId"],
+      invalidates: ["hireExtras", "facilities", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /facilities/hire/quotes/:quoteId/status` (facilities.setHireQuoteStatus) */
+    setHireQuoteStatus: {
+      resource: "hireQuotes",
+      op: "action",
+      method: "PUT",
+      params: ["quoteId"],
+      invalidates: ["hireQuotes", "facilities", "audit"],
+      idempotent: true,
+      sensitive: true,
+    },
+    /** `PUT /facilities/hire/terms/:spaceId` (facilities.setHireTerms) */
+    setHireTerms: {
+      resource: "hireTerms",
+      op: "update",
+      method: "PUT",
+      params: ["spaceId"],
+      invalidates: ["hireTerms", "facilities", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /facilities/hire/terms/:spaceId/off` (facilities.setHireTermsOff) */
+    setHireTermsOff: {
+      resource: "hireTerms",
+      op: "action",
+      method: "PUT",
+      params: ["spaceId"],
+      invalidates: ["hireTerms", "facilities", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /facilities/hire/extras/:extraId` (facilities.updateHireExtra) */
+    updateHireExtra: {
+      resource: "hireExtras",
+      op: "update",
+      method: "PUT",
+      params: ["extraId"],
+      invalidates: ["hireExtras", "facilities", "audit"],
+      idempotent: true,
+    },
+  },
   identity: {
     /** `GET /identity/me/data-export` (identity.dataExportStatus) */
     dataExportStatus: {
@@ -2025,6 +2128,13 @@ export const endpointSpecs = {
       invalidates: ["staffAssignments", "admin"],
       idempotent: true,
     },
+    /** `GET /tenancy/staff/me/photo/elsewhere` (tenancy.photosElsewhere) */
+    staffPhotosElsewhere: {
+      resource: "staffPhoto",
+      op: "get",
+      method: "GET",
+      key: ["staffPhoto", "elsewhere"],
+    },
     /** `DELETE /tenancy/staff/me/photo` (tenancy.removeMyStaffPhoto) */
     removeMyStaffPhoto: {
       resource: "staffPhoto",
@@ -2040,6 +2150,15 @@ export const endpointSpecs = {
       method: "POST",
       params: ["staffId", "effectiveOn", "reason", "role", "toBranchScopeId"],
       invalidates: ["staffAssignments", "admin"],
+      idempotent: true,
+    },
+    /** `POST /tenancy/staff/me/photo/reuse` (tenancy.reuseMyStaffPhoto) */
+    reuseMyStaffPhoto: {
+      resource: "staffPhoto",
+      op: "action",
+      method: "POST",
+      params: ["consent", "fromAcademyId"],
+      invalidates: ["staffPhoto", "admin"],
       idempotent: true,
     },
     /** `POST /tenancy/scopes` (tenancy.saveScopeNode) */
@@ -3095,6 +3214,12 @@ export const endpointKeys = {
     goalSettings: () => endpointKey(endpointSpecs.goals.goalSettings),
     teamGoals: (params: object = {}) => endpointKey(endpointSpecs.goals.teamGoals, params),
   },
+  hire: {
+    hireExtras: () => endpointKey(endpointSpecs.hire.hireExtras),
+    hireQuote: (quoteId: unknown) => endpointKey(endpointSpecs.hire.hireQuote, { quoteId }),
+    hireQuotes: (params: object = {}) => endpointKey(endpointSpecs.hire.hireQuotes, params),
+    hireTerms: () => endpointKey(endpointSpecs.hire.hireTerms),
+  },
   identity: {
     dataExportStatus: () => endpointKey(endpointSpecs.identity.dataExportStatus),
   },
@@ -3167,6 +3292,7 @@ export const endpointKeys = {
     closureCertificateLink: () => endpointKey(endpointSpecs.tenancy.closureCertificateLink),
     academyClosure: () => endpointKey(endpointSpecs.tenancy.academyClosure),
     tenancy: () => endpointKey(endpointSpecs.tenancy.tenancy),
+    staffPhotosElsewhere: () => endpointKey(endpointSpecs.tenancy.staffPhotosElsewhere),
     staffAssignments: (staffId: unknown) => endpointKey(endpointSpecs.tenancy.staffAssignments, { staffId }),
     staffTransferInbox: () => endpointKey(endpointSpecs.tenancy.staffTransferInbox),
   },
@@ -3251,6 +3377,9 @@ export const resourceRoots = {
   forms: ["forms"],
   gateCredentials: ["gateCredentials"],
   goals: ["goals"],
+  hireExtras: ["hireExtras"],
+  hireQuotes: ["hireQuotes"],
+  hireTerms: ["hireTerms"],
   invites: ["invites"],
   medical: ["medical"],
   memberships: ["memberships"],
@@ -3273,6 +3402,7 @@ export const resourceRoots = {
   security: ["security"],
   shares: ["shares"],
   staffAssignments: ["staffAssignments"],
+  staffPhoto: ["staffPhoto"],
   tenancy: ["tenancy"],
   trials: ["trials"],
   verification: ["verification"],

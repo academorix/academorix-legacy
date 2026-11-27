@@ -193,6 +193,11 @@ export namespace marketing {
          */
         abTest: src.AbTest | null
 
+        /**
+         * In-app format and window (row R1-100); null for an ordinary campaign.
+         */
+        inApp: src.InAppSpec | null
+
         id: string
         name: string
         kind: string
@@ -220,6 +225,11 @@ export namespace marketing {
          */
         abTest?: src.AbTest | null
 
+        /**
+         * An in-app format (row R1-100): the in-app channel only; null / absent = an ordinary campaign.
+         */
+        inApp?: src.InAppSpec | null
+
         idempotencyKey: string
     }
 
@@ -235,6 +245,11 @@ export namespace marketing {
          * null removes the A/B test; absent leaves it as it is.
          */
         abTest?: src.AbTest | null
+
+        /**
+         * null makes it an ordinary campaign; absent leaves it as it is.
+         */
+        inApp?: src.InAppSpec | null
 
         idempotencyKey: string
     }
@@ -518,6 +533,74 @@ export namespace marketing {
         idempotencyKey: string
     }
 
+    export interface InAppCampaignRowWire {
+        id: string
+        name: string
+        format: string
+        state: string
+        /**
+         * Showing now (sent and inside its window).
+         */
+        live: boolean
+
+        startsAt: string | null
+        endsAt: string | null
+        recipients: number
+        createdByName: string
+        createdAt: string
+    }
+
+    export interface InAppCampaignsWire {
+        formats: InAppFormatSummaryWire[]
+        items: InAppCampaignRowWire[]
+    }
+
+    export interface InAppEventInputWire {
+        /**
+         * seen | clicked | dismissed
+         */
+        kind: string
+
+        idempotencyKey: string
+    }
+
+    export interface InAppFormatSummaryWire {
+        format: string
+        live: number
+        scheduled: number
+        drafts: number
+    }
+
+    /**
+     * Counts only, never a person.
+     */
+    export interface InAppResultsWire {
+        campaignId: string
+        format: string
+        state: string
+        live: boolean
+        startsAt: string | null
+        endsAt: string | null
+        sentAt: string | null
+        recipients: number
+        delivered: number
+        skipped: number
+        /**
+         * Members whose app showed it at least once.
+         */
+        seen: number
+
+        impressions: number
+        clicked: number
+        dismissed: number
+        /**
+         * False: a website bar counts no visitor (nobody is tracked).
+         */
+        countsVisitors: boolean
+
+        updatedAt: string
+    }
+
     export type LeadKind = "demo" | "waitlist" | "dpa" | "beta"
 
     /**
@@ -576,6 +659,32 @@ export namespace marketing {
             en: string
             ar: string
         }
+    }
+
+    /**
+     * The signed-in member's active banner or pop-up (their language; their own first name only).
+     */
+    export interface MyInAppMessageWire {
+        sendId: string
+        /**
+         * banner | popup
+         */
+        format: string
+
+        title: string
+        body: string
+        cta: {
+            label: string
+            url: string
+        } | null
+        dismissible: boolean
+        /**
+         * How to turn marketing messages off (6.2).
+         */
+        footnote: string
+
+        locale: string
+        endsAt: string | null
     }
 
     /**
@@ -1130,6 +1239,26 @@ export namespace marketing {
          * answers a permanent redirect to `primaryHost` instead of the page.
          */
         moved: boolean
+    }
+
+    /**
+     * The academy website's live bar (public): the campaign's own words, no field, no person.
+     */
+    export interface PublicWebsiteBarWire {
+        id: string
+        title: string
+        body: string
+        cta: {
+            label: string
+            url: string
+        } | null
+        dismissible: boolean
+        endsAt: string | null
+        locale: string
+        /**
+         * ltr | rtl
+         */
+        dir: string
     }
 
     export interface PublishPolicyTemplateRequest {
@@ -2708,6 +2837,8 @@ export namespace marketing {
             this.draftSiteTranslation = this.draftSiteTranslation.bind(this)
             this.endSitePreview = this.endSitePreview.bind(this)
             this.importContacts = this.importContacts.bind(this)
+            this.inAppCampaigns = this.inAppCampaigns.bind(this)
+            this.inAppResults = this.inAppResults.bind(this)
             this.includeInSiteSchedule = this.includeInSiteSchedule.bind(this)
             this.listSavedWidgets = this.listSavedWidgets.bind(this)
             this.listSiteDownloads = this.listSiteDownloads.bind(this)
@@ -2723,6 +2854,7 @@ export namespace marketing {
             this.mintPreviewDocument = this.mintPreviewDocument.bind(this)
             this.mintPreviewView = this.mintPreviewView.bind(this)
             this.mintSitePreview = this.mintSitePreview.bind(this)
+            this.myInAppMessage = this.myInAppMessage.bind(this)
             this.myMarketingConsent = this.myMarketingConsent.bind(this)
             this.myQuoteAsk = this.myQuoteAsk.bind(this)
             this.myQuoteAsks = this.myQuoteAsks.bind(this)
@@ -2775,6 +2907,7 @@ export namespace marketing {
             this.publishSitePolicy = this.publishSitePolicy.bind(this)
             this.publishSiteTeams = this.publishSiteTeams.bind(this)
             this.publishSiteV2 = this.publishSiteV2.bind(this)
+            this.recordInAppEvent = this.recordInAppEvent.bind(this)
             this.recordMarketingConsent = this.recordMarketingConsent.bind(this)
             this.referrals = this.referrals.bind(this)
             this.registerSiteDownload = this.registerSiteDownload.bind(this)
@@ -2852,6 +2985,7 @@ export namespace marketing {
             this.useSiteTemplate = this.useSiteTemplate.bind(this)
             this.validateCampaignReadiness = this.validateCampaignReadiness.bind(this)
             this.viewSiteForm = this.viewSiteForm.bind(this)
+            this.websiteBar = this.websiteBar.bind(this)
             this.widgetAccess = this.widgetAccess.bind(this)
             this.widgetConnectionLeft = this.widgetConnectionLeft.bind(this)
             this.widgetSeen = this.widgetSeen.bind(this)
@@ -3360,6 +3494,7 @@ export namespace marketing {
                 audienceId: params.audienceId,
                 channels:   params.channels,
                 content:    params.content,
+                inApp:      params.inApp,
                 kind:       params.kind,
                 name:       params.name,
                 templateId: params.templateId,
@@ -3697,6 +3832,25 @@ export namespace marketing {
         }
 
         /**
+         * `GET /marketing/in-app` — in-app campaigns (newest 200) and live / scheduled / draft per format.
+         */
+        public async inAppCampaigns(): Promise<InAppCampaignsWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/marketing/in-app`)
+            return await resp.json() as InAppCampaignsWire
+        }
+
+        /**
+         * `GET /marketing/campaigns/:campaignId/in-app-results` — counts only (delivered, seen,
+         * impressions, clicks, dismissals). A website bar counts no visitor: nobody is tracked.
+         */
+        public async inAppResults(campaignId: string): Promise<InAppResultsWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/marketing/campaigns/${encodeURIComponent(campaignId)}/in-app-results`)
+            return await resp.json() as InAppResultsWire
+        }
+
+        /**
          * `POST /marketing/site/v2/schedule/include` — "Include them": the current draft, same time.
          */
         public async includeInSiteSchedule(params: {
@@ -3934,6 +4088,26 @@ export namespace marketing {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/marketing/site/v2/preview`, undefined, {headers})
             return await resp.json() as SitePreviewTokenWire
+        }
+
+        /**
+         * `GET /me/marketing/in-app?format=` — the member's newest active banner or pop-up, or null.
+         */
+        public async myInAppMessage(params: {
+    format?: string
+}): Promise<{
+    message: MyInAppMessageWire | null
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                format: params.format,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/me/marketing/in-app`, undefined, {query})
+            return await resp.json() as {
+    message: MyInAppMessageWire | null
+}
         }
 
         /**
@@ -4904,6 +5078,31 @@ export namespace marketing {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/marketing/site/v2/publish`, JSON.stringify(body), {headers})
             return await resp.json() as SitePublishV2Wire
+        }
+
+        /**
+         * `POST /me/marketing/in-app/:sendId/events` — the member's app marks its own message: `seen`
+         * counts an impression (first one = opened), `clicked` the button, `dismissed` hides it for good.
+         * Only the caller's own send; anyone else's is not found. Counts and times only.
+         */
+        public async recordInAppEvent(sendId: string, params: InAppEventInputWire): Promise<{
+    recorded: boolean
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                kind: params.kind,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/me/marketing/in-app/${encodeURIComponent(sendId)}/events`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    recorded: boolean
+}
         }
 
         /**
@@ -6131,6 +6330,7 @@ export namespace marketing {
                 audienceId: params.audienceId,
                 channels:   params.channels,
                 content:    params.content,
+                inApp:      params.inApp,
                 name:       params.name,
                 templateId: params.templateId,
                 version:    params.version,
@@ -6258,6 +6458,32 @@ export namespace marketing {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/sites/forms/view`, JSON.stringify(body), {headers})
             return await resp.json() as src.SiteFormStepResult
+        }
+
+        /**
+         * `GET /sites/bar?host=&locale=` — PUBLIC on purpose, like `/sites/resolve`: the live website
+         * bar of the academy the host resolves to (the tenant comes from that lookup, never the
+         * request), in the asked language. Only the campaign's own words: no personalisation field is
+         * ever filled, nobody is targeted, nothing about the visitor is read or stored. `bar` is null
+         * when nothing is showing; a host that isn't an academy site is `not_found`. Rate-limited per IP.
+         */
+        public async websiteBar(params: {
+    host: string
+    locale?: string
+}): Promise<{
+    bar: PublicWebsiteBarWire | null
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                host:   params.host,
+                locale: params.locale,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/sites/bar`, undefined, {query})
+            return await resp.json() as {
+    bar: PublicWebsiteBarWire | null
+}
         }
 
         /**

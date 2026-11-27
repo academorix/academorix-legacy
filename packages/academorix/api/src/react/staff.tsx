@@ -225,24 +225,11 @@ export const useSubmitMyStaffPhoto = () => {
 
 /**
  * Remove one's own approved official photo (SP-8: any time, no reviewer step; the file is deleted
- * at once). A waiting photo stays waiting. Refreshes the photo reads (links included, so every
- * avatar falls back to the character) and the admin reads.
+ * at once). A waiting photo stays waiting. Generated (`generated/hooks/tenancy.ts`): refreshes the
+ * photo reads (`staffPhoto`, links included, so every avatar falls back to the character) and the
+ * admin reads; call it with `{}` (the idempotency key is added there).
  */
-export const useRemoveMyStaffPhoto = () => {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (input: WithKey<object> | void): ReturnType<StaffApi["removeMyStaffPhoto"]> =>
-      api.removeMyStaffPhoto({
-        idempotencyKey: (input ? input.idempotencyKey : undefined) ?? newIdempotencyKey(),
-      }),
-    onSettled: () =>
-      Promise.all([
-        qc.invalidateQueries({ queryKey: staffPhotoKeys.all }),
-        qc.invalidateQueries({ queryKey: ["admin"] }),
-      ]),
-  });
-};
+export { useRemoveMyStaffPhotoMutation as useRemoveMyStaffPhoto } from "../generated/hooks/tenancy";
 
 /** The review queue (`staff.photos.review`), with counts; `status` defaults to `needed`. */
 export const useStaffPhotoQueue = (status: StaffPhotoQueueFilter = "needed", enabled = true) => {

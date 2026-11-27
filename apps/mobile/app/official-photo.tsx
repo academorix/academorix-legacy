@@ -202,7 +202,7 @@ function Body({ data, refetch }: { data: MyStaffPhoto; refetch: () => Promise<un
   const removeApproved = async () => {
     setBusy("remove");
     try {
-      await remove.mutateAsync();
+      await remove.mutateAsync({});
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       toast.show({ variant: "success", label: t("mobile.staffPhoto.removed") });
     } catch (e) {

@@ -132,7 +132,7 @@ export function OfficialPhotoPanel({
   const withdraw = () => submit.mutate({ fileId: null }, { onError: (e) => notify.apiError(e) });
   const removeApproved = async () => {
     try {
-      await remove.mutateAsync();
+      await remove.mutateAsync({});
       notify.success(t("console.staffPhoto.removed"));
     } catch (e) {
       notify.apiError(e);

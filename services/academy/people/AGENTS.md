@@ -47,10 +47,10 @@ deletes a row because it is old, and there is no academy retention setting yet. 
 
 - **Website-lead purge** (`crm/website-lead.ts` `purgeWebsiteLeadsOf`, daily cron
   `people-website-leads-purge`): deletes an unconverted website lead, its activity and the child's
-  name on its trial bookings 12 months after the lead's last change of stage (a lead with a
-  registration, or won, is never deleted; the rows are locked first, and the audit line
-  `website_lead.purged` is sent inside the transaction, before the commit, so a failed send rolls the
-  delete back).
+  name on its trial bookings 12 months (the platform setting `people.leads.retentionMonths`, 1 to
+  12, never more) after the lead's last change of stage (a lead with a registration, or won, is
+  never deleted; the rows are locked first, and the audit line `website_lead.purged` is sent inside
+  the transaction, before the commit, so a failed send rolls the delete back).
 
 - **Archive** (`athletes.ts` `changeStatus`) is a status, not a deletion: it ends the athlete's
   active enrollments and keeps the athlete, guardians, links, consents, documents and the

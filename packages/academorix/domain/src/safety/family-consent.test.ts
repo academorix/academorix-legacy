@@ -7,7 +7,10 @@ import {
   FAMILY_CONSENT_KIND,
   FAMILY_CONSENT_VERSION,
   familyConsentBlocks,
+  familyConsentChildView,
+  familyConsentDocumentUrl,
   familyConsentGrantCurrent,
+  familyConsentStepMode,
   familyConsentUnlocked,
   guardianFamilyConsent,
   isFamilyConsentChannel,
@@ -116,5 +119,64 @@ describe("first-use family consent (owner decision 27 Nov 2026)", () => {
       row("ath_1", "usr_a", "2026-11-27T12:00:00Z", false),
     ];
     expect(guardianFamilyConsent(entries, "usr_a", ["ath_1"]).state).toBe("required");
+  });
+});
+
+describe("what the apps draw from the server's family consent answer", () => {
+  const status = (over: Partial<Parameters<typeof familyConsentStepMode>[0]> = {}) => ({
+    state: "required" as const,
+    blocking: true,
+    canRecord: true,
+    ...over,
+  });
+
+  it("blocks with the first step before consent, and with the new version after a bump", () => {
+    expect(familyConsentStepMode(status())).toBe("first");
+    expect(familyConsentStepMode(status({ state: "ask_again" }))).toBe("again");
+  });
+
+  it("stops blocking once consent is given, and never blocks a member with no child", () => {
+    expect(familyConsentStepMode(status({ state: "given", blocking: false }))).toBe("given");
+    expect(familyConsentStepMode(status({ state: "not_needed", blocking: false }))).toBe(
+      "not_needed",
+    );
+  });
+
+  it("explains instead of trapping the guardian while the academy is read-only", () => {
+    expect(familyConsentStepMode(status({ canRecord: false }))).toBe("read_only");
+  });
+
+  it("follows the server's per-child answer for the gated features", () => {
+    const s = {
+      canRecord: true,
+      children: [
+        { athleteId: "ath_on", unlocked: true, pending: false },
+        { athleteId: "ath_give", unlocked: false, pending: true },
+        { athleteId: "ath_wait", unlocked: false, pending: false },
+      ],
+    };
+    expect(familyConsentChildView(s, "ath_on")).toBe("on");
+    expect(familyConsentChildView(s, "ath_give")).toBe("give");
+    expect(familyConsentChildView(s, "ath_wait")).toBe("waiting");
+    // Not the caller's child (staff, another family): the feature's own refusal is shown.
+    expect(familyConsentChildView(s, "ath_other")).toBe("not_family");
+    expect(familyConsentChildView(undefined, "ath_on")).toBe("not_family");
+    expect(familyConsentChildView({ ...s, canRecord: false }, "ath_give")).toBe("read_only");
+    // An unlocked child stays on even while the academy is read-only.
+    expect(familyConsentChildView({ ...s, canRecord: false }, "ath_on")).toBe("on");
+  });
+
+  it("links the published documents, in Arabic for an Arabic reader", () => {
+    const dpa = FAMILY_CONSENT_DOCUMENTS.find((d) => d.kind === "sub_processors")!;
+    expect(dpa.path).toBe("/legal/dpa#annex-c");
+    expect(familyConsentDocumentUrl("/legal/privacy", "en")).toBe(
+      "https://academorix.com/legal/privacy",
+    );
+    expect(familyConsentDocumentUrl("/legal/dpa", "ar")).toBe(
+      "https://academorix.com/ar/legal/dpa",
+    );
+    expect(familyConsentDocumentUrl("legal/dpa", "ru", "https://example.test/")).toBe(
+      "https://example.test/legal/dpa",
+    );
   });
 });

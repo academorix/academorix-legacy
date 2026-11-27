@@ -34,7 +34,10 @@ export const FAMILY_CONSENT_CHANNELS: readonly FamilyConsentChannel[] = ["mobile
 export const isFamilyConsentChannel = (v: unknown): v is FamilyConsentChannel =>
   typeof v === "string" && (FAMILY_CONSENT_CHANNELS as readonly string[]).includes(v);
 
-/** The approved documents the step links to (public pages; the version is the legal version). */
+/**
+ * The approved documents the step links to (public pages; the version is the legal version). The
+ * sub-processors are the DPA's Annex C (`/legal/dpa#annex-c`), the one published list.
+ */
 export type FamilyConsentDocumentKind = "privacy_notice" | "dpa" | "sub_processors";
 export interface FamilyConsentDocument {
   kind: FamilyConsentDocumentKind;
@@ -44,7 +47,7 @@ export interface FamilyConsentDocument {
 export const FAMILY_CONSENT_DOCUMENTS: readonly FamilyConsentDocument[] = [
   { kind: "privacy_notice", version: LEGAL_VERSION, path: "/legal/privacy" },
   { kind: "dpa", version: LEGAL_VERSION, path: "/legal/dpa" },
-  { kind: "sub_processors", version: LEGAL_VERSION, path: "/trust/subprocessors" },
+  { kind: "sub_processors", version: LEGAL_VERSION, path: "/legal/dpa#annex-c" },
 ];
 
 /**
@@ -167,3 +170,70 @@ export function guardianFamilyConsent(
 /** Does this state block the guardian's app until they answer? */
 export const familyConsentBlocks = (s: FamilyConsentState): boolean =>
   s === "required" || s === "ask_again";
+
+// --- what the apps draw from the server's answer (never recomputed on a device, AGENTS rule 5) ---
+
+/** The part of `GET /safety/family-consent` the apps' views read. */
+export interface FamilyConsentStatusView {
+  state: FamilyConsentState;
+  blocking: boolean;
+  canRecord: boolean;
+  children: readonly { athleteId: string; unlocked: boolean; pending: boolean }[];
+}
+
+/**
+ * Which consent step the app shows:
+ *  - `first`: the guardian has not answered (or withdrew): the step blocks the app;
+ *  - `again`: the version changed since their yes: the step blocks the app with the new version;
+ *  - `read_only`: the step would block, but the academy is read-only so no answer can be recorded:
+ *    the app explains and lets the guardian go on with the gated features off;
+ *  - `given`: their consent stands (Settings shows it with a way to withdraw);
+ *  - `not_needed`: no child under 18 here.
+ */
+export type FamilyConsentStepMode = "first" | "again" | "read_only" | "given" | "not_needed";
+
+export function familyConsentStepMode(
+  s: Pick<FamilyConsentStatusView, "state" | "blocking" | "canRecord">,
+): FamilyConsentStepMode {
+  if (s.blocking) return !s.canRecord ? "read_only" : s.state === "ask_again" ? "again" : "first";
+  return s.state === "given" ? "given" : "not_needed";
+}
+
+/**
+ * What a screen shows where video analysis, Academorix AI or wearables would work on one child:
+ *  - `on`: the family consent stands for the child (the server says `unlocked`);
+ *  - `give`: off, and the caller can give it (a path to the consent step);
+ *  - `waiting`: off, the caller already said yes, and another guardian's later withdrawal stands;
+ *  - `read_only`: off, and no answer can be recorded while the academy is read-only;
+ *  - `not_family`: the caller is not this child's guardian (staff, an adult athlete): the server's
+ *    refusal on the feature itself is what the screen shows.
+ */
+export type FamilyConsentChildView = "on" | "give" | "waiting" | "read_only" | "not_family";
+
+export function familyConsentChildView(
+  s: Pick<FamilyConsentStatusView, "canRecord" | "children"> | null | undefined,
+  athleteId: string,
+): FamilyConsentChildView {
+  const child = s?.children.find((c) => c.athleteId === athleteId);
+  if (!s || !child) return "not_family";
+  if (child.unlocked) return "on";
+  if (!s.canRecord) return "read_only";
+  return child.pending ? "give" : "waiting";
+}
+
+/** The public site the legal documents are published on (the marketing site, apps/web). */
+export const LEGAL_SITE_ORIGIN = "https://academorix.com";
+
+/**
+ * The address of a document the step links to, in the reader's language where the site has it
+ * (the legal pages are published in English and Arabic: `/ar/legal/…`).
+ */
+export function familyConsentDocumentUrl(
+  path: string,
+  locale: string,
+  origin: string = LEGAL_SITE_ORIGIN,
+): string {
+  const base = origin.replace(/\/+$/, "");
+  const rel = path.startsWith("/") ? path : `/${path}`;
+  return `${base}${locale === "ar" ? "/ar" : ""}${rel}`;
+}

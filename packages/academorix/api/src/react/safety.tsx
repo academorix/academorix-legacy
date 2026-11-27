@@ -19,6 +19,7 @@ export const safetyKeys = {
   tracker: (athleteId: string) => ["safety", "tracker", athleteId] as const,
   consents: (athleteId: string) => ["safety", "consents", athleteId] as const,
   accessLog: (athleteId: string) => ["safety", "accessLog", athleteId] as const,
+  familyConsent: ["safety", "familyConsent"] as const,
   medical: (athleteId: string, eventId?: string) =>
     ["safety", "medical", athleteId, eventId ?? null] as const,
   medicalPrompts: ["safety", "medicalPrompts"] as const,
@@ -41,6 +42,7 @@ export const safetyKeys = {
   pickupEvents: (q?: { from?: string; to?: string; scopePath?: string; athleteId?: string }) =>
     ["safety", "admin", "pickupEvents", q ?? {}] as const,
   consentReport: ["safety", "admin", "consentReport"] as const,
+  familyConsentReport: ["safety", "admin", "familyConsentReport"] as const,
   adminAccessLog: (q?: AccessLogQuery) => ["safety", "admin", "accessLog", q ?? {}] as const,
   adminIncidents: ["safety", "admin", "incidents"] as const,
   adminIncidentReporting: ["safety", "admin", "incidents", "reporting"] as const,
@@ -56,10 +58,13 @@ type Arg<K extends keyof AcademorixClient> = AcademorixClient[K] extends (
   : never;
 type WithoutKey<T> = Omit<T, "idempotencyKey"> & { idempotencyKey?: string };
 
-/** A safety write: adds an idempotency key, refreshes every "safety" read (and `extra` roots). */
+/**
+ * A safety write: adds an idempotency key, refreshes every "safety" read (and `extra` roots), or
+ * every read at all with `"all"` (a write that changes what the caller may see everywhere).
+ */
 function useSafetyWrite<K extends keyof AcademorixClient>(
   method: K,
-  extra: readonly string[] = [],
+  extra: readonly string[] | "all" = [],
 ) {
   const api = useApi();
   const qc = useQueryClient();
@@ -83,11 +88,38 @@ function useSafetyWrite<K extends keyof AcademorixClient>(
       )(full);
     },
     onSettled: () =>
-      Promise.all(
-        ["safety", "notifications", ...extra].map((r) => qc.invalidateQueries({ queryKey: [r] })),
-      ),
+      extra === "all"
+        ? qc.invalidateQueries()
+        : Promise.all(
+            ["safety", "notifications", ...extra].map((r) =>
+              qc.invalidateQueries({ queryKey: [r] }),
+            ),
+          ),
   });
 }
+
+// --- first-use family consent (owner decision of 27 Nov 2026) --------------------------------
+
+/**
+ * The caller's first-use family consent. The apps follow `blocking` (the consent step first) and
+ * `children[].unlocked` (video analysis, AI and wearables for that child) as the server answers
+ * them; nothing is recomputed on the device. Pass `false` until a member is signed in.
+ */
+export const useFamilyConsentStatus = (enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: safetyKeys.familyConsent,
+    queryFn: () => api.familyConsentStatus(),
+    enabled,
+  });
+};
+
+/**
+ * Give or withdraw the family consent. The answer changes what every gated read may show (video,
+ * AI, wearables) for the caller's children, so every read is refreshed, not only safety's.
+ */
+export const useGiveFamilyConsent = () => useSafetyWrite("giveFamilyConsent", "all");
+export const useWithdrawFamilyConsent = () => useSafetyWrite("withdrawFamilyConsent", "all");
 
 // --- family reads ---------------------------------------------------------------------------
 export const useFamilySafety = () => {
@@ -306,6 +338,14 @@ export const useAdminPickupEvents = (q?: {
 export const useConsentReport = () => {
   const api = useApi();
   return useQuery({ queryKey: safetyKeys.consentReport, queryFn: () => api.consentReport() });
+};
+/** Every family's first-use consent (console, read-only). */
+export const useFamilyConsentReport = () => {
+  const api = useApi();
+  return useQuery({
+    queryKey: safetyKeys.familyConsentReport,
+    queryFn: () => api.familyConsentReport(),
+  });
 };
 export const useAdminAccessLog = (q?: AccessLogQuery) => {
   const api = useApi();

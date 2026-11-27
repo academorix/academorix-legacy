@@ -28,6 +28,8 @@ import {
   type Id,
   type Iso,
   type Money,
+  type PlatformTour,
+  type PlatformTourRecord,
   type StructureDraft,
   type UiActionName,
   type UiApp,
@@ -533,6 +535,38 @@ export interface AssistantApi extends AiCreditsApi {
   savedGuides(input: { app: UiApp }): Promise<{ guides: readonly SavedGuide[] }>;
   /** Save a reviewed AI guide as a curated walkthrough (owners / admins; anchors checked). */
   saveGuide(input: SaveGuideInput): Promise<{ guide: SavedGuide }>;
+  /**
+   * The PLATFORM scope of the guides store (ACA-1540): the tours Ops manages for every academy, for
+   * one app; the switched-off ones as `enabled: false` with no slides, so the apps hide them. Any
+   * signed-in person of an academy; not an AI feature (no flag). The apps merge them over their code
+   * catalogues and keep the code's tour where there is no record.
+   */
+  platformGuides(input: { app: UiApp }): Promise<{ tours: readonly PlatformTour[] }>;
+  /** Ops: every tour, the code seed overlaid with the stored records (operators; `canEdit` = `platform_config`). */
+  operatorPlatformGuides(): Promise<{ tours: readonly PlatformTourRecord[]; canEdit: boolean }>;
+  /** Ops: save one tour (`platform_config`, a fresh second factor, a reason of 10–500 characters). */
+  savePlatformGuide(input: SavePlatformGuideInput): Promise<PlatformTourRecord>;
+  /** Ops: give a tour back to the code (deletes its record; a tour the code lacks disappears). */
+  resetPlatformGuide(input: ResetPlatformGuideInput): Promise<{ tour: PlatformTourRecord | null }>;
+  /** Ops: store every code tour that has no record yet (never overwrites a record). */
+  seedPlatformGuides(input: {
+    idempotencyKey: string;
+    reason: string;
+  }): Promise<{ added: number; total: number }>;
+}
+
+export interface SavePlatformGuideInput {
+  idempotencyKey: string;
+  /** The tour's id (the address); it must equal `tour.id`. */
+  id: string;
+  tour: PlatformTour;
+  reason: string;
+}
+
+export interface ResetPlatformGuideInput {
+  idempotencyKey: string;
+  id: string;
+  reason: string;
 }
 
 /** An AI guide the guide player runs (manifest anchors and route ids only; `@academorix/domain`). */

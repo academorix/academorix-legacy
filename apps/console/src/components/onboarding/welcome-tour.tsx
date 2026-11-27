@@ -1,21 +1,27 @@
-import { useDismissals, useJourney, useOnboardingSummary } from "@academorix/api/react";
-import { TOUR_SKIPPED, tourDone } from "@academorix/domain";
+import {
+  useDismissals,
+  useJourney,
+  useOnboardingSummary,
+  usePlatformGuides,
+} from "@academorix/api/react";
+import { TOUR_SKIPPED, tourDone, welcomeOverride } from "@academorix/domain";
 import { useActiveScope } from "@academorix/tenancy";
 import { Button } from "@heroui/react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useLocation } from "react-router";
 
 import { useMediaQuery } from "@/components/dashboard/crud";
 import { OPEN_HELP_EVENT, OPEN_PALETTE_EVENT, SHORTCUTS, ShortcutKbd } from "@/components/platform";
 import { useShellV2 } from "@/components/platform/page-info/shell-v2";
 import { useConsoleSession } from "@/lib/console-session";
-import { useT } from "@/lib/i18n";
+import { useI18n, useT } from "@/lib/i18n";
 import { GuidePlayer } from "@/walkthroughs/guide-player";
 import type { PlayerStep } from "@/walkthroughs/guide-player-model";
 
 import { browserJourneyCache, journeyScope } from "./local-cache";
 import {
   mayShowTour,
+  readsSettled,
   tourProgress,
   tourStepKey,
   tourSteps,
@@ -51,7 +57,19 @@ export function WelcomeTour() {
   const { pathname } = useLocation();
   const wide = useMediaQuery("(min-width: 1024px)");
   const v2 = useShellV2();
-  const steps = tourSteps({ hasScopeSwitcher: options.length >= 2 });
+  const { locale } = useI18n();
+  // The welcome tour Ops manages (`welcome.console`): it can switch the tour off, reword a step and
+  // take a step out. The tour waits for the answer (so an Off tour never flashes); an error, or no
+  // record, leaves the app's own tour. Not gated by the walkthroughs flag: the welcome tour is onboarding.
+  const platform = usePlatformGuides("console");
+  const platformTours = platform.data?.tours;
+  const override = useMemo(
+    () => welcomeOverride(platformTours, { app: "console", locale }),
+    [platformTours, locale],
+  );
+  const steps = tourSteps({ hasScopeSwitcher: options.length >= 2 }).filter(
+    (s) => !override || override.steps.length === 0 || override.steps.includes(s),
+  );
   const progress = tourProgress(steps, dismissals.isDismissed);
   const [index, setIndex] = useState<number | null>(null);
 
@@ -66,13 +84,16 @@ export function WelcomeTour() {
   const legacyDone = dismissals.isDismissed(TOUR_DONE_KEY);
   const allowed = mayShowTour({
     dismissalsReady: dismissals.ready,
-    summaryReady: data !== undefined,
+    summaryReady: readsSettled({
+      summaryLoaded: data !== undefined,
+      platformPending: platform.isPending,
+    }),
     runReady: journey.run?.runId != null,
     journeyPending: Boolean(data?.academy?.autoOpen || data?.personal.autoOpen),
     onOnboardingRoute: pathname.startsWith("/onboarding"),
     wide,
     modalOpen: false,
-    done: progress.done || legacyDone || tourDone(journey.run),
+    done: progress.done || legacyDone || tourDone(journey.run) || override?.enabled === false,
   });
 
   // Open a moment after the page settles, and only if nothing else is on top.
@@ -106,8 +127,8 @@ export function WelcomeTour() {
     kind: "spotlight",
     path: null,
     anchor: TOUR_ANCHOR[s],
-    title: t.dynamic(`console.welcome.${s}.title`, ""),
-    body: t.dynamic(`console.welcome.${s}.body`, ""),
+    title: override?.words.get(s)?.title ?? t.dynamic(`console.welcome.${s}.title`, ""),
+    body: override?.words.get(s)?.body ?? t.dynamic(`console.welcome.${s}.body`, ""),
   }));
   return (
     <GuidePlayer

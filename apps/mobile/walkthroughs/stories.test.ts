@@ -3,7 +3,9 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { FIRST_TAB_STORIES, MOBILE_STORIES, STORY_ROUTES } from "./stories";
+import { PLATFORM_TOURS_SEED } from "../../../services/insights/assistant/generated/platform-tours-seed";
+import { illustrationFor } from "./story-art";
+import { FIRST_TAB_STORIES, MOBILE_STORIES, STORY_ROUTES, mobileStoriesWith } from "./stories";
 
 const locales = Object.fromEntries(
   ["en", "ar", "ru"].map((l) => [
@@ -49,5 +51,59 @@ describe("mobile story catalogue", () => {
     );
     for (const href of hrefs) expect(STORY_ROUTES).toContain(href);
     for (const id of FIRST_TAB_STORIES) expect(MOBILE_STORIES.get(id)).toBeDefined();
+  });
+});
+
+describe("platform tours on mobile (ACA-1540)", () => {
+  const seed = PLATFORM_TOURS_SEED.filter((t) => t.app === "mobile" && t.kind === "story");
+
+  it("plays the code catalogue when there are no records", () => {
+    expect(mobileStoriesWith(undefined, "en")).toBe(MOBILE_STORIES);
+    expect(mobileStoriesWith([], "ar")).toBe(MOBILE_STORIES);
+  });
+
+  it("merges the seed into the same 14 stories, each slide keeping its own picture and CTA", () => {
+    expect(seed).toHaveLength(14);
+    const merged = mobileStoriesWith(seed, "en");
+    expect(merged.stories).toHaveLength(MOBILE_STORIES.stories.length);
+    for (const code of MOBILE_STORIES.stories) {
+      const s = merged.get(code.id)!;
+      expect(s.slides).toHaveLength(code.slides.length);
+      expect(s.slides.map((x) => x.picture)).toEqual(
+        code.slides.map((x) => illustrationFor(x.illustration)),
+      );
+      expect(s.slides.map((x) => x.cta?.kind)).toEqual(code.slides.map((x) => x.cta?.kind));
+    }
+  });
+
+  it("hides a story switched off and ignores a record whose route this build lacks", () => {
+    const off = mobileStoriesWith(
+      seed.map((t) => (t.id === "mobile.coach.today" ? { ...t, enabled: false } : t)),
+      "en",
+    );
+    expect(off.get("mobile.coach.today")).toBeUndefined();
+    // As the server serves it: switched off, no words.
+    const served = mobileStoriesWith(
+      seed.map((t) => (t.id === "mobile.coach.today" ? { ...t, enabled: false, slides: [] } : t)),
+      "en",
+    );
+    expect(served.get("mobile.coach.today")).toBeUndefined();
+    expect(served.stories).toHaveLength(MOBILE_STORIES.stories.length - 1);
+    const bad = mobileStoriesWith(
+      seed.map((t) =>
+        t.id === "mobile.coach.today"
+          ? {
+              ...t,
+              slides: t.slides.map((sl, i) =>
+                i === t.slides.length - 1 && sl.cta?.kind === "route"
+                  ? { ...sl, cta: { ...sl.cta, href: "/nowhere" } }
+                  : sl,
+              ),
+            }
+          : t,
+      ),
+      "en",
+    );
+    expect(bad.get("mobile.coach.today")).toBe(MOBILE_STORIES.get("mobile.coach.today"));
   });
 });

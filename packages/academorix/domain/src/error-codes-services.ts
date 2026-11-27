@@ -991,6 +991,8 @@ export const SERVICE_ERROR_CODES = [
   "assistant_only_this_teams_coaches_draft_match_reports",
   "assistant_open_match_first_then_ask_about_it",
   "assistant_operator_factor_required",
+  "assistant_platform_guide_invalid",
+  "assistant_platform_guide_not_found",
   "assistant_platform_operators_only",
   "assistant_step_is_not_in_app",
   "assistant_stories_never_name_other_team",

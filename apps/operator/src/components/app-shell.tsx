@@ -5,6 +5,7 @@ import {
   Clock,
   Comment,
   CreditCard,
+  CirclePlay,
   Cubes3,
   CircleDollar,
   Envelope,
@@ -77,6 +78,7 @@ const ICONS: Record<NavIcon, Icon> = {
   operators: ShieldKeyhole,
   history: Clock,
   ai: AiMark,
+  tours: CirclePlay,
   website: LayoutHeader,
 };
 

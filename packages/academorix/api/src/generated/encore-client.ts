@@ -31402,6 +31402,12 @@ export namespace assistant {
         guide: GuideWire
     }
 
+    export interface SavePlatformGuideRequest {
+        idempotencyKey: string
+        tour: walkthroughs.PlatformTour
+        reason: string
+    }
+
     export interface SavedGuideWire {
         id: string
         app: src.UiApp
@@ -31506,13 +31512,18 @@ export namespace assistant {
             this.matchReports = this.matchReports.bind(this)
             this.mcp = this.mcp.bind(this)
             this.myAssistantJobs = this.myAssistantJobs.bind(this)
+            this.operatorPlatformGuides = this.operatorPlatformGuides.bind(this)
+            this.platformGuides = this.platformGuides.bind(this)
             this.publicHelp = this.publicHelp.bind(this)
             this.publicHelpStatus = this.publicHelpStatus.bind(this)
             this.renameAssistantThread = this.renameAssistantThread.bind(this)
             this.resetAiHints = this.resetAiHints.bind(this)
+            this.resetPlatformGuide = this.resetPlatformGuide.bind(this)
             this.revokeConnectorGrant = this.revokeConnectorGrant.bind(this)
             this.saveGuide = this.saveGuide.bind(this)
+            this.savePlatformGuide = this.savePlatformGuide.bind(this)
             this.savedGuides = this.savedGuides.bind(this)
+            this.seedPlatformGuides = this.seedPlatformGuides.bind(this)
             this.setAcademyAiFeatures = this.setAcademyAiFeatures.bind(this)
             this.setAiPermissions = this.setAiPermissions.bind(this)
             this.setAiPreferences = this.setAiPreferences.bind(this)
@@ -32042,6 +32053,35 @@ export namespace assistant {
 }
         }
 
+        public async operatorPlatformGuides(): Promise<{
+    tours: walkthroughs.PlatformTourRecord[]
+    canEdit: boolean
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/assistant/operator/guides`)
+            return await resp.json() as {
+    tours: walkthroughs.PlatformTourRecord[]
+    canEdit: boolean
+}
+        }
+
+        public async platformGuides(params: {
+    app: string
+}): Promise<{
+    tours: walkthroughs.PlatformTour[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                app: params.app,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/assistant/guides/platform`, undefined, {query})
+            return await resp.json() as {
+    tours: walkthroughs.PlatformTour[]
+}
+        }
+
         public async publicHelp(params: {
     question: string
     locale?: string
@@ -32096,6 +32136,29 @@ export namespace assistant {
             return await resp.json() as AiHintsWire
         }
 
+        public async resetPlatformGuide(id: string, params: {
+    idempotencyKey: string
+    reason: string
+}): Promise<{
+    tour: walkthroughs.PlatformTourRecord | null
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reason: params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/assistant/operator/guides/${encodeURIComponent(id)}/reset`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    tour: walkthroughs.PlatformTourRecord | null
+}
+        }
+
         public async revokeConnectorGrant(id: string): Promise<{
     grant: ConnectorGrantWire
 }> {
@@ -32127,6 +32190,23 @@ export namespace assistant {
 }
         }
 
+        public async savePlatformGuide(id: string, params: SavePlatformGuideRequest): Promise<walkthroughs.PlatformTourRecord> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reason: params.reason,
+                tour:   params.tour,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/assistant/operator/guides/${encodeURIComponent(id)}`, JSON.stringify(body), {headers})
+            return await resp.json() as walkthroughs.PlatformTourRecord
+        }
+
         public async savedGuides(params: {
     app: string
 }): Promise<{
@@ -32141,6 +32221,31 @@ export namespace assistant {
             const resp = await this.baseClient.callTypedAPI("GET", `/assistant/guides`, undefined, {query})
             return await resp.json() as {
     guides: SavedGuideWire[]
+}
+        }
+
+        public async seedPlatformGuides(params: {
+    idempotencyKey: string
+    reason: string
+}): Promise<{
+    added: number
+    total: number
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reason: params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/assistant/operator/guide-seed`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    added: number
+    total: number
 }
         }
 
@@ -68423,6 +68528,174 @@ export namespace trials {
          * needs the current one; a refusal or withdrawal never does.
          */
         textVersion?: string
+    }
+}
+
+export namespace walkthroughs {
+    export interface PlatformTour {
+        /**
+         * "console.overview.coach", "mobile.family.home", "whats-new.console", "welcome.console".
+         */
+        id: string
+
+        kind: PlatformTourKind
+        app: PlatformTourApp
+        /**
+         * The section the story belongs to (console surface, `mobile:<persona>:<tab>`); "" for the others.
+         */
+        surface: string
+
+        /**
+         * Bump to show the tour again to everyone who saw an older one.
+         */
+        version: number
+
+        module: string | null
+        /**
+         * Empty = everyone who can open the surface. Presentation only: the server decides access.
+         */
+        audience: string[]
+
+        /**
+         * Position in the Ops list and the replay list (lower first).
+         */
+        order: number
+
+        enabled: boolean
+        href: string | null
+        release: PlatformTourRelease | null
+        slides: PlatformTourSlide[]
+    }
+
+    export type PlatformTourApp = "console" | "mobile"
+
+    export type PlatformTourCta = {
+        id: string
+        kind: "route"
+        href: string
+        label: TourLabel
+        labelKey: string | null
+    } | {
+        id: string
+        kind: "action"
+        action: string
+        label: TourLabel
+        labelKey: string | null
+    }
+
+    export type PlatformTourKind = "story" | "whats_new" | "welcome"
+
+    /**
+     * What the server returns to Ops: the code seed overlaid with the stored records.
+     */
+    export interface PlatformTourRecord {
+        /**
+         * A record exists (an operator changed or adopted it); false = the app shows its own code tour.
+         */
+        stored: boolean
+
+        /**
+         * When the record last changed; null while it is only the code seed.
+         */
+        updatedAt: string | null
+
+        /**
+         * "console.overview.coach", "mobile.family.home", "whats-new.console", "welcome.console".
+         */
+        id: string
+
+        kind: PlatformTourKind
+        app: PlatformTourApp
+        /**
+         * The section the story belongs to (console surface, `mobile:<persona>:<tab>`); "" for the others.
+         */
+        surface: string
+
+        /**
+         * Bump to show the tour again to everyone who saw an older one.
+         */
+        version: number
+
+        module: string | null
+        /**
+         * Empty = everyone who can open the surface. Presentation only: the server decides access.
+         */
+        audience: string[]
+
+        /**
+         * Position in the Ops list and the replay list (lower first).
+         */
+        order: number
+
+        enabled: boolean
+        href: string | null
+        release: PlatformTourRelease | null
+        slides: PlatformTourSlide[]
+    }
+
+    export interface PlatformTourRelease {
+        /**
+         * Increases by one per release (the Seen Record's version).
+         */
+        number: number
+
+        /**
+         * The changelog's version ("1.0.0").
+         */
+        version: string
+
+        /**
+         * ISO date.
+         */
+        date: string
+    }
+
+    export interface PlatformTourSlide {
+        /**
+         * Stable inside the tour ("s1", "scope"); the editor keeps it when slides are reordered.
+         */
+        key: string
+
+        /**
+         * A brand illustration name: one picture for this slide, no words in it.
+         */
+        picture: string | null
+
+        /**
+         * The slide's StoryScene key (apps ignore a key they do not know).
+         */
+        scene: string | null
+
+        /**
+         * The control or anchor the player rings on this slide (a guide anchor, a header control).
+         */
+        spotlight: string | null
+
+        text: TourWords
+        /**
+         * The code message keys this slide was seeded from; cleared when the words are rewritten.
+         */
+        keys: {
+            title: string
+            body: string
+        } | null
+
+        cta: PlatformTourCta | null
+    }
+
+    export interface TourLabel {
+        en: string
+        ar: string
+    }
+
+    export interface TourText {
+        title: string
+        body: string
+    }
+
+    export interface TourWords {
+        en: TourText
+        ar: TourText
     }
 }
 

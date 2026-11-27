@@ -49,6 +49,8 @@
     "merge:tools:test": "node --test tools/scripts/json-merge.test.mjs tools/scripts/regen-after-merge.test.mjs tools/scripts/catalogize.test.mjs",
     "regen:after-merge": "node tools/scripts/regen-after-merge.mjs",
     "gen:hooks": "pnpm --filter @academorix/api gen:hooks",
+    "tours:seed:gen": "node --no-warnings --experimental-transform-types --import ./tools/scripts/ts-resolve.mjs tools/scripts/tours-seed-gen.ts",
+    "tours:seed:gen:check": "node --no-warnings --experimental-transform-types --import ./tools/scripts/ts-resolve.mjs tools/scripts/tours-seed-gen.ts --check",
     "gen:hooks:check": "pnpm --filter @academorix/api gen:hooks:check",
     "gen:service": "node tools/scripts/gen-service.mjs --all",
     "gen:service:check": "node tools/scripts/gen-service.mjs --all --check",

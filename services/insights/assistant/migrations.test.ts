@@ -34,6 +34,14 @@ describe("assistant migrations", () => {
       });
   });
 
+  it("assistant_platform_guides is global by design (platform tours, code-enforced access): no tenant, no RLS", async () => {
+    const s = await rlsState(await getOrm());
+    expect(s.get("assistant_platform_guides")).toMatchObject({
+      enabled: false,
+      has_tenant_id: false,
+    });
+  });
+
   it("entities and migrations agree", async () => {
     expect(await schemaDrift(await getOrm())).toBe("");
   });

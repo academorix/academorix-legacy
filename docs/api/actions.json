@@ -11973,7 +11973,7 @@
    },
    "output": {
     "type": "OpeningBalancesResultWire",
-    "hash": "c3b0f672db82"
+    "hash": "54be5be8aa25"
    },
    "source": "services/money/commerce/api-opening-balances.ts"
   },

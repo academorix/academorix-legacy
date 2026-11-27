@@ -8041,6 +8041,7 @@
   "console.finance.memberships.why.cantChangePlan": "Una membresía cancelada no puede cambiar de plan.",
   "console.finance.memberships.why.cantPause": "No se puede pausar una membresía en estado {status}.",
   "console.finance.memberships.why.cantResume": "Solo se puede reanudar una membresía pausada.",
+  "console.finance.openingBalances.chargedTo": "A cargo de {name}",
   "console.finance.openingBalances.confirmNote": "Un importe positivo se convierte en una factura “Saldo inicial” sin pagar para el pagador del deportista, sin IVA. Un importe negativo se convierte en crédito del monedero. No se cuenta nada como ingreso. Usa el ID de deportista de la exportación de deportistas.",
   "console.finance.openingBalances.credit": "A favor {amount}",
   "console.finance.openingBalances.description": "Trae el saldo de cada familia desde tu sistema anterior.",

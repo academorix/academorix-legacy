@@ -8029,6 +8029,7 @@
   "console.finance.memberships.why.cantChangePlan": "لا يمكن تغيير باقة اشتراك ملغى.",
   "console.finance.memberships.why.cantPause": "لا يمكن إيقاف اشتراك حالته «{status}» مؤقتًا.",
   "console.finance.memberships.why.cantResume": "يمكن استئناف الاشتراك الموقوف مؤقتًا فقط.",
+  "console.finance.openingBalances.chargedTo": "على حساب {name}",
   "console.finance.openingBalances.confirmNote": "المبلغ الموجب يصبح فاتورة «رصيد افتتاحي» غير مدفوعة على الدافع عن الرياضي، دون ضريبة القيمة المضافة. والمبلغ السالب يصبح رصيدًا في المحفظة. لا يُحتسب أي منهما إيرادًا. استخدم معرّف الرياضي من ملف تصدير الرياضيين.",
   "console.finance.openingBalances.credit": "رصيد دائن {amount}",
   "console.finance.openingBalances.description": "انقل رصيد كل عائلة من نظامك السابق.",

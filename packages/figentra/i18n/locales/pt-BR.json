@@ -8040,6 +8040,7 @@
   "console.finance.memberships.why.cantChangePlan": "Um plano cancelado não pode mudar de plano.",
   "console.finance.memberships.why.cantPause": "Um plano com situação {status} não pode ser pausado.",
   "console.finance.memberships.why.cantResume": "Só um plano pausado pode ser retomado.",
+  "console.finance.openingBalances.chargedTo": "Cobrado de {name}",
   "console.finance.openingBalances.confirmNote": "Um valor positivo vira uma fatura em aberto de “Saldo inicial” para o pagador do atleta, sem IVA. Um valor negativo vira crédito na carteira. Nada é contado como receita. Use o ID do atleta da exportação de atletas.",
   "console.finance.openingBalances.credit": "Em crédito {amount}",
   "console.finance.openingBalances.description": "Traga o saldo de cada família do seu sistema anterior.",

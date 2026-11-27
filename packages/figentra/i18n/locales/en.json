@@ -8029,6 +8029,7 @@
   "console.finance.memberships.why.cantChangePlan": "A cancelled membership can't change plan.",
   "console.finance.memberships.why.cantPause": "A {status} membership can't be paused.",
   "console.finance.memberships.why.cantResume": "Only a paused membership can be resumed.",
+  "console.finance.openingBalances.chargedTo": "Charged to {name}",
   "console.finance.openingBalances.confirmNote": "A positive amount becomes an unpaid “Opening balance” invoice for the athlete's payer, without VAT. A negative amount becomes wallet credit. Nothing is counted as revenue. Use the athlete ID from the athletes export.",
   "console.finance.openingBalances.credit": "In credit {amount}",
   "console.finance.openingBalances.description": "Bring each family's balance over from your previous system.",

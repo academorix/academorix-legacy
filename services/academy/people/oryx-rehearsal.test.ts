@@ -638,6 +638,8 @@ describe("Oryx rehearsal: the four imports end to end", { timeout: 300_000 }, ()
     // a file's guardian never becomes a permanent payer. The opening balance falls back to the first guardian
     // whose link is active, that is a family that has accepted its invite (commerce api-opening-balances.ts).
     expect(dry.valid).toBe(1);
+    // Finance reads who is charged before pressing Import: the guardian who accepted the invite, by name.
+    expect(dry.rows[0]!.payerName).toBe(guardian.name);
   });
 });
 

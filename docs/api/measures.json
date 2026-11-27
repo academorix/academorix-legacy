@@ -4,9 +4,9 @@
  "totals": {
   "services": 47,
   "sourceFiles": 1941,
-  "sourceLines": 404942,
+  "sourceLines": 404953,
   "testFiles": 1098,
-  "testLines": 242264,
+  "testLines": 242266,
   "endpoints": 2343
  },
  "casts": {
@@ -509,7 +509,7 @@
    }
   },
   "commerce": {
-   "sourceLines": 39074,
+   "sourceLines": 39085,
    "testLines": 21831,
    "casts": {
     "asAny": 1,
@@ -1090,7 +1090,7 @@
   },
   "people": {
    "sourceLines": 20300,
-   "testLines": 10391,
+   "testLines": 10393,
    "casts": {
     "asAny": 1,
     "asNever": 419,

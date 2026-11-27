@@ -28885,6 +28885,10 @@
          "type": "string",
          "nullable": true
         },
+        "payerName": {
+         "type": "string",
+         "nullable": true
+        },
         "amount": {
          "type": "object",
          "properties": {
@@ -28938,6 +28942,7 @@
         "raw",
         "athleteId",
         "athleteName",
+        "payerName",
         "amount",
         "kind",
         "dueOn",
@@ -28975,7 +28980,7 @@
     ],
     "name": "OpeningBalancesResultWire"
    },
-   "source": "services/money/commerce/api-opening-balances.ts:270"
+   "source": "services/money/commerce/api-opening-balances.ts:281"
   },
   {
    "service": "commerce",
@@ -59155,7 +59160,7 @@
    "response": {
     "type": "void"
    },
-   "source": "services/money/commerce/api-opening-balances.ts:352"
+   "source": "services/money/commerce/api-opening-balances.ts:363"
   },
   {
    "service": "commerce",

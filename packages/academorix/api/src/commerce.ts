@@ -659,6 +659,8 @@ export interface OpeningBalanceRow {
   raw: Readonly<Record<string, string>>;
   athleteId: Id<"athlete"> | null;
   athleteName: string | null;
+  /** Who the balance is charged to or credited to (name only), shown before posting; null with no payer. */
+  payerName: string | null;
   /** Positive = the family owes (invoice); negative = the academy owes (wallet credit). */
   amount: Money | null;
   kind: "invoice" | "credit" | null;

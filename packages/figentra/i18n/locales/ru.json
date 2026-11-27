@@ -8030,6 +8030,7 @@
   "console.finance.memberships.why.cantChangePlan": "У отменённого абонемента нельзя сменить тариф.",
   "console.finance.memberships.why.cantPause": "Абонемент со статусом «{status}» нельзя приостановить.",
   "console.finance.memberships.why.cantResume": "Возобновить можно только приостановленный абонемент.",
+  "console.finance.openingBalances.chargedTo": "Плательщик: {name}",
   "console.finance.openingBalances.confirmNote": "Положительная сумма становится неоплаченным счётом «Начальный остаток» для плательщика спортсмена, без НДС. Отрицательная — кредитом в кошельке. В выручку ничего не попадает. Используйте ID спортсмена из выгрузки спортсменов.",
   "console.finance.openingBalances.credit": "Переплата {amount}",
   "console.finance.openingBalances.description": "Перенесите остаток каждой семьи из прежней системы.",

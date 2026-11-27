@@ -6,9 +6,8 @@ terraform {
       version = "~> 8.10.0"
     }
   }
-  # Per environment, a versioned bucket in that environment's own project:
-  #   staging:    academorix-ops-staging-tfstate (the ops staging project's own bucket)
-  #   production: academorix-ops-tfstate (the ops project's own bucket, never academorix-prod's)
-  #   terraform init -backend-config=envs/<env>.gcs.tfbackend
+  # Production only (owner decision 27 Nov: no staging ops infra): a versioned bucket in the ops project,
+  # academorix-ops-tfstate (never academorix-prod's).
+  #   terraform init -backend-config=envs/production.gcs.tfbackend
   backend "gcs" {}
 }

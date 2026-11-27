@@ -87,10 +87,13 @@ test("two shared policies: Allow for @figentra.com and @academorix.com, and a By
   );
 });
 
-for (const [env, suffix, sub] of [
-  ["production", "", ""],
-  ["staging", " staging", "-staging"],
-]) {
+// Production only (owner decision 27 Nov): no staging hosts and no staging applications.
+test("no staging application, host or DNS record", () => {
+  assert.ok(bodies.every((b) => !/staging/i.test(JSON.stringify(b))));
+  assert.doesNotMatch(section(runbook, "## 5. DNS records"), /staging \|/);
+});
+
+for (const [env, suffix, sub] of [["production", "", ""]]) {
   const host = (h) => `${h}${sub}.academorix.com`;
   const allow = (b) =>
     assert.deepEqual(b.policies, [{ id: "STAFF_POLICY_ID", precedence: 1 }], b.name);
@@ -175,14 +178,7 @@ test("the widget path table cites the Chatwoot v4.19.1 source for every bypassed
 
 test("DNS: every host named, proxied, its target read from the root's outputs", () => {
   const dns = section(runbook, "## 5. DNS records");
-  for (const name of [
-    "errors",
-    "support",
-    "crm",
-    "errors-staging",
-    "support-staging",
-    "crm-staging",
-  ])
+  for (const name of ["errors", "support", "crm"])
     assert.match(dns, new RegExp(`^\\| \`${name}\` \\|`, "m"), name);
   assert.match(dns, /\*\*Proxied\*\*/);
   const outputs = read("infra/gcp-ops/outputs.tf");

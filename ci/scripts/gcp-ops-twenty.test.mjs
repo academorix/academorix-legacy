@@ -40,7 +40,7 @@ const worker = block(main, 'module "worker"');
 const env = block(main, "\n  env = {");
 const secretEnv = block(main, "\n  secret_env = {");
 const twentyModule = block(rootMain, 'module "twenty"');
-const tfvars = ["production", "staging"].map((f) => [f, read(`infra/gcp-ops/envs/${f}.tfvars`)]);
+const tfvars = ["production"].map((f) => [f, read(`infra/gcp-ops/envs/${f}.tfvars`)]);
 const everything = [
   ["twenty/main.tf", main],
   ["twenty/variables.tf", stripComments(tvars)],
@@ -165,10 +165,6 @@ test("telemetry off, no AI provider and no outside processor configured", () => 
   assert.match(
     read("infra/gcp-ops/envs/production.tfvars"),
     /^twenty_public_url\s*=\s*"https:\/\/crm\.academorix\.com"$/m,
-  );
-  assert.match(
-    read("infra/gcp-ops/envs/staging.tfvars"),
-    /^twenty_public_url\s*=\s*"https:\/\/crm-staging\.academorix\.com"$/m,
   );
 });
 
@@ -298,7 +294,8 @@ test("CI plans, applies and drift-checks the root holding twenty; production onl
   const wf = parse(read(".github/workflows/infra-gcp.yml"));
   for (const id of ["plan", "drift"])
     assert.ok(wf.jobs[id].strategy.matrix.root.includes("gcp-ops"), id);
-  assert.equal(wf.jobs["apply-ops-staging"].environment, "staging");
+  // production only (owner decision 27 Nov): no staging ops apply job
+  assert.equal(wf.jobs["apply-ops-staging"], undefined);
   assert.equal(wf.jobs["apply-ops-production"].environment, "production");
   assert.deepEqual([].concat(wf.jobs["apply-ops-production"].needs), ["approve-ops-production"]);
 });

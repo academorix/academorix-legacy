@@ -18,16 +18,17 @@ subpaths; a wildcard in a path does not cover the parent path; query strings are
 
 ## 1. The applications
 
-| Application name | Type | Domain (production) | Domain (staging) | Paths | Session | Policy | When |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `GlitchTip (web UI)` | `self_hosted` | `errors.academorix.com` | `errors-staging.academorix.com` | the whole host | `24h` | Allow: emails ending `@figentra.com`, `@academorix.com` | before the first DSN points at the host |
-| `GlitchTip (SDK ingest)` | `self_hosted` | `errors.academorix.com` | `errors-staging.academorix.com` | the seven ingest paths of `gcp-glitchtip.md` §2 | `24h` | Bypass: everyone | with the web UI application |
-| `Chatwoot (support)` | `self_hosted` | `support.academorix.com` | `support-staging.academorix.com` | the whole host | `24h` | Allow: emails ending `@figentra.com`, `@academorix.com` | now: before `chatwoot_public_access = true` |
-| `Chatwoot (widget)` | `self_hosted` | `support.academorix.com` | `support-staging.academorix.com` | the widget paths of section 4 | `24h` | Bypass: everyone | **later**: only when `support.chat.provider` turns to `chatwoot` (a CTO yes) |
-| `Twenty (CRM)` | `self_hosted` | `crm.academorix.com` | `crm-staging.academorix.com` | the whole host | `24h` | Allow: emails ending `@figentra.com`, `@academorix.com` | before `twenty_public_access = true` |
+| Application name | Type | Domain | Paths | Session | Policy | When |
+| --- | --- | --- | --- | --- | --- | --- |
+| `GlitchTip (web UI)` | `self_hosted` | `errors.academorix.com` | the whole host | `24h` | Allow: emails ending `@figentra.com`, `@academorix.com` | before the first DSN points at the host |
+| `GlitchTip (SDK ingest)` | `self_hosted` | `errors.academorix.com` | the seven ingest paths of `gcp-glitchtip.md` §2 | `24h` | Bypass: everyone | with the web UI application |
+| `Chatwoot (support)` | `self_hosted` | `support.academorix.com` | the whole host | `24h` | Allow: emails ending `@figentra.com`, `@academorix.com` | now: before `chatwoot_public_access = true` |
+| `Chatwoot (widget)` | `self_hosted` | `support.academorix.com` | the widget paths of section 4 | `24h` | Bypass: everyone | **later**: only when `support.chat.provider` turns to `chatwoot` (a CTO yes) |
+| `Twenty (CRM)` | `self_hosted` | `crm.academorix.com` | the whole host | `24h` | Allow: emails ending `@figentra.com`, `@academorix.com` | before `twenty_public_access = true` |
 
-Staging applications carry the same names with `staging` after the product (`GlitchTip staging (web UI)` and
-so on), so the two environments never share an application.
+There are **no staging applications and no staging hosts** (owner decision 27 Nov: the ops tools run in
+production only). Staging apps use the production hosts: they send errors to GlitchTip's staging project's DSN,
+and the staging support widget, when switched on, uses a separate Chatwoot test inbox on the same instance.
 
 ## 2. The two policies (made once, shared by every application)
 
@@ -98,40 +99,6 @@ ids from section 2 in place of `STAFF_POLICY_ID` / `BYPASS_POLICY_ID`. `destinat
 }
 ```
 
-### GlitchTip, staging
-
-```json
-{
-  "name": "GlitchTip staging (web UI)",
-  "type": "self_hosted",
-  "domain": "errors-staging.academorix.com",
-  "destinations": [{ "type": "public", "uri": "errors-staging.academorix.com" }],
-  "session_duration": "24h",
-  "app_launcher_visible": true,
-  "policies": [{ "id": "STAFF_POLICY_ID", "precedence": 1 }]
-}
-```
-
-```json
-{
-  "name": "GlitchTip staging (SDK ingest)",
-  "type": "self_hosted",
-  "domain": "errors-staging.academorix.com/api/*/store/",
-  "destinations": [
-    { "type": "public", "uri": "errors-staging.academorix.com/api/*/store/" },
-    { "type": "public", "uri": "errors-staging.academorix.com/api/*/envelope/" },
-    { "type": "public", "uri": "errors-staging.academorix.com/api/*/security/" },
-    { "type": "public", "uri": "errors-staging.academorix.com/api/*/minidump/" },
-    { "type": "public", "uri": "errors-staging.academorix.com/api/embed/error-page/" },
-    { "type": "public", "uri": "errors-staging.academorix.com/v1/logs" },
-    { "type": "public", "uri": "errors-staging.academorix.com/_health/" }
-  ],
-  "session_duration": "24h",
-  "app_launcher_visible": false,
-  "policies": [{ "id": "BYPASS_POLICY_ID", "precedence": 1 }]
-}
-```
-
 ### Chatwoot, production (Allow now; the widget Bypass only later, section 4)
 
 ```json
@@ -146,20 +113,6 @@ ids from section 2 in place of `STAFF_POLICY_ID` / `BYPASS_POLICY_ID`. `destinat
 }
 ```
 
-### Chatwoot, staging
-
-```json
-{
-  "name": "Chatwoot staging (support)",
-  "type": "self_hosted",
-  "domain": "support-staging.academorix.com",
-  "destinations": [{ "type": "public", "uri": "support-staging.academorix.com" }],
-  "session_duration": "24h",
-  "app_launcher_visible": true,
-  "policies": [{ "id": "STAFF_POLICY_ID", "precedence": 1 }]
-}
-```
-
 ### Twenty, production
 
 ```json
@@ -168,20 +121,6 @@ ids from section 2 in place of `STAFF_POLICY_ID` / `BYPASS_POLICY_ID`. `destinat
   "type": "self_hosted",
   "domain": "crm.academorix.com",
   "destinations": [{ "type": "public", "uri": "crm.academorix.com" }],
-  "session_duration": "24h",
-  "app_launcher_visible": true,
-  "policies": [{ "id": "STAFF_POLICY_ID", "precedence": 1 }]
-}
-```
-
-### Twenty, staging
-
-```json
-{
-  "name": "Twenty staging (CRM)",
-  "type": "self_hosted",
-  "domain": "crm-staging.academorix.com",
-  "destinations": [{ "type": "public", "uri": "crm-staging.academorix.com" }],
   "session_duration": "24h",
   "app_launcher_visible": true,
   "policies": [{ "id": "STAFF_POLICY_ID", "precedence": 1 }]
@@ -256,31 +195,6 @@ answers signed, expiring ids only.
 }
 ```
 
-### Chatwoot widget, staging (later)
-
-```json
-{
-  "name": "Chatwoot staging (widget)",
-  "type": "self_hosted",
-  "domain": "support-staging.academorix.com/packs/js/sdk.js",
-  "destinations": [
-    { "type": "public", "uri": "support-staging.academorix.com/packs/js/sdk.js" },
-    { "type": "public", "uri": "support-staging.academorix.com/widget" },
-    { "type": "public", "uri": "support-staging.academorix.com/api/v1/widget/*" },
-    { "type": "public", "uri": "support-staging.academorix.com/cable" },
-    { "type": "public", "uri": "support-staging.academorix.com/vite/assets/*" },
-    { "type": "public", "uri": "support-staging.academorix.com/rails/active_storage/*" },
-    { "type": "public", "uri": "support-staging.academorix.com/assets/images/chatwoot_bot.png" },
-    { "type": "public", "uri": "support-staging.academorix.com/assets/images/typing.gif" },
-    { "type": "public", "uri": "support-staging.academorix.com/audio/widget/ding.mp3" },
-    { "type": "public", "uri": "support-staging.academorix.com/brand-assets/logo_thumbnail.svg" }
-  ],
-  "session_duration": "24h",
-  "app_launcher_visible": false,
-  "policies": [{ "id": "BYPASS_POLICY_ID", "precedence": 1 }]
-}
-```
-
 After a Chatwoot upgrade (a new tag and digest in `images.json`) this list is read again from the new tag's
 source, in the same pull request.
 
@@ -293,9 +207,6 @@ Access only sees traffic that passes through Cloudflare, so every record is prox
 | `errors` | production | see below | GlitchTip's service, output `glitchtip_url` of `infra/gcp-ops` |
 | `support` | production | see below | Chatwoot's web service, output `chatwoot_url` |
 | `crm` | production | see below | Twenty's server, output `twenty_url` |
-| `errors-staging` | staging | see below | output `glitchtip_url` (staging state) |
-| `support-staging` | staging | see below | output `chatwoot_url` (staging state) |
-| `crm-staging` | staging | see below | output `twenty_url` (staging state) |
 
 **What the Terraform produces today: the `*.run.app` address only.** The root's outputs `glitchtip_url`,
 `chatwoot_url` and `twenty_url` are each Cloud Run service's generated `https://….run.app` address (`null`
@@ -310,10 +221,6 @@ Rules", read 27 Nov 2026). So the record's type and target come from the **domai
   "Mapping custom domains", read 27 Nov 2026), so the domain step is a global external Application Load
   Balancer with a serverless NEG per service; each record is then an **`A` record to the load balancer's
   address** (an output the domain step adds).
-- **Staging (`europe-west1`)**: domain mappings are offered there but are Preview ("not recommended for
-  production"); with one, each record is exactly what the mapping lists under `resourceRecords`, and
-  Cloudflare's **Always Use HTTPS** stays off until its certificate is issued (same docs). The load balancer
-  of production works here too.
 
 The domain step also closes the `*.run.app` address (`default_uri_disabled = true`), which otherwise reaches
 the services without Access once they are public (`gcp-glitchtip.md` §2). Until it lands, Idris creates the
@@ -327,7 +234,6 @@ Access applications (they protect nothing yet, and cost nothing) but no DNS reco
   widget Bypass does not exist, `https://support.academorix.com/packs/js/sdk.js` → `302` too. Once it exists:
   `sdk.js` → `200`, `/app` still `302`.
 - `https://crm.academorix.com/` → `302`.
-- The same on the `-staging` hosts.
 
 ## 7. Then the tfvars (each a pull request, applied by CI)
 

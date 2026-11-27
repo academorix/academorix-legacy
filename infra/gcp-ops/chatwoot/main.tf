@@ -119,10 +119,10 @@ locals {
     memory                   = var.cloud_sql.proxy_memory
   }
 
-  # Cost lever 3 (CTO 27 Nov): staging serves only while it is checked, so turning serve off must delete
-  # the running services there; production keeps deletion protection. The data (module.base) never
-  # depends on serve.
-  deletion_protection = var.environment == "production"
+  # Production only (owner decision 27 Nov: no staging ops infra): the running services keep deletion
+  # protection, so turning an app off first needs a reviewed change to this line. The data (module.base)
+  # never depends on serve.
+  deletion_protection = true
 
   # The image's entrypoint waits for the database (pg_isready on POSTGRES_HOST) before it runs anything.
   entrypoint = ["docker/entrypoints/rails.sh"]
@@ -131,7 +131,7 @@ locals {
   # Chatwoot v4.19.1 (lib/redis/config.rb, config/cable.yml) verifies the peer (REDIS_OPENSSL_VERIFY_MODE is
   # never set to none) against OpenSSL's default store. That store reads SSL_CERT_FILE, so a small shim
   # copies the image's system bundle (mail and webhooks still need it), adds the instance's CA from
-  # REDIS_CA_PEM (public, not a secret) and runs the image's entrypoint. Without TLS (staging) nothing changes.
+  # REDIS_CA_PEM (public, not a secret) and runs the image's entrypoint. Without TLS nothing changes.
   redis_tls_env = var.redis_ca_pem == "" ? {} : { REDIS_CA_PEM = var.redis_ca_pem }
   run_env       = merge(local.env, local.redis_tls_env)
   redis_tls_shim = join("\n", [

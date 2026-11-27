@@ -6,16 +6,16 @@
 #
 #   infra/gcp-bootstrap.sh --env staging    [--care-files-bucket <bucket>] [--dry-run]
 #   infra/gcp-bootstrap.sh --env production [--care-files-bucket <bucket>] [--dry-run]
-#   infra/gcp-bootstrap.sh --root gcp-ops --env staging    [--dry-run]
-#   infra/gcp-bootstrap.sh --root gcp-ops --env production [--dry-run]
+#   infra/gcp-bootstrap.sh --root gcp-ops --env production [--dry-run]   (gcp-ops has no staging)
 #   (--project / --region override the environment's defaults; --root gcp-app is the default.)
 #
 # Projects: gcp-app    staging academorix-staging (europe-west1), production academorix-prod (me-central1)
-#           gcp-ops    staging academorix-ops-staging, production academorix-ops, both in Doha (me-central1):
-#                      the ops tools' OWN projects, which the owner creates by hand (step 0, printed only).
-#                      CTO ruling 27 Nov: Cloud Run takes no resource-name IAM condition, so the project is
-#                      the boundary; each ops project holds the ops tools only. gcp-ops refuses any other
-#                      project (never academorix-prod or academorix-staging).
+#           gcp-ops    production academorix-ops in Doha (me-central1) ONLY (owner decision 27 Nov: no
+#                      staging ops infra; --env staging is refused): the ops tools' OWN project, which the
+#                      owner creates by hand (step 0, printed only). CTO ruling 27 Nov: Cloud Run takes no
+#                      resource-name IAM condition, so the project is the boundary; the ops project holds
+#                      the ops tools only. gcp-ops refuses any other project (never academorix-prod or
+#                      academorix-staging).
 #
 # What it makes, in the project, idempotently (an existing item is left as it is):
 #   0. gcp-ops: nothing. It prints the owner's project creation and billing link, and stops (outside a
@@ -106,7 +106,7 @@ done
 
 case "$ROOT" in
   gcp-app) STAGING_PROJECT="academorix-staging"; STAGING_REGION="europe-west1"; PROD_PROJECT="academorix-prod" ;;
-  gcp-ops) STAGING_PROJECT="academorix-ops-staging"; STAGING_REGION="me-central1"; PROD_PROJECT="academorix-ops" ;;
+  gcp-ops) STAGING_PROJECT=""; STAGING_REGION=""; PROD_PROJECT="academorix-ops" ;;
   *) echo "--root must be gcp-app or gcp-ops" >&2; exit 2 ;;
 esac
 case "$ENV_NAME" in
@@ -114,15 +114,21 @@ case "$ENV_NAME" in
   production) PROJECT="${PROJECT:-$PROD_PROJECT}"; REGION="${REGION:-me-central1}" ;;
   *) echo "--env must be staging or production" >&2; usage ;;
 esac
+if [ "$ROOT" = gcp-ops ] && [ "$ENV_NAME" = staging ]; then
+  # Owner decision 27 Nov: the ops tools run in production only; staging apps use the same instances (a
+  # GlitchTip project per environment, a separate Chatwoot test inbox). Nothing is made for staging.
+  echo "--root gcp-ops has no staging environment (production only, owner decision 27 Nov): run --env production" >&2
+  exit 2
+fi
 if [ "$ROOT" = gcp-ops ]; then
   # CTO rulings 1 and 27 Nov: the ops tools never share a project with the apps (academorix-prod holds the
   # children's data; academorix-staging holds Encore and the scanner). tf-ops-deploy gets an UNCONDITIONED
-  # run.admin, so the project must be the ops tools' own: exactly academorix-ops-staging / academorix-ops.
-  [ "$PROJECT" = "$([ "$ENV_NAME" = production ] && echo "$PROD_PROJECT" || echo "$STAGING_PROJECT")" ] || {
-    echo "gcp-ops ${ENV_NAME} goes into its own project only ($([ "$ENV_NAME" = production ] && echo "$PROD_PROJECT" || echo "$STAGING_PROJECT")), never ${PROJECT}" >&2
+  # run.admin, so the project must be the ops tools' own: exactly academorix-ops.
+  [ "$PROJECT" = "$PROD_PROJECT" ] || {
+    echo "gcp-ops ${ENV_NAME} goes into its own project only (${PROD_PROJECT}), never ${PROJECT}" >&2
     exit 2
   }
-  [ "$REGION" = me-central1 ] || { echo "gcp-ops lives in me-central1 (Doha) in both environments, not ${REGION}" >&2; exit 2; }
+  [ "$REGION" = me-central1 ] || { echo "gcp-ops lives in me-central1 (Doha), not ${REGION}" >&2; exit 2; }
   [ -z "$CARE_BUCKET" ] || { echo "--care-files-bucket belongs to --root gcp-app only" >&2; exit 2; }
 fi
 
@@ -197,7 +203,7 @@ exists() {
 
 if [ "$ROOT" = gcp-ops ]; then
   echo "## 0. Project ${PROJECT} (OWNER, by hand, once; this script never creates a project)"
-  echo "   gcloud projects create ${PROJECT} --name='$([ "$ENV_NAME" = production ] && echo "Academorix ops" || echo "Academorix ops staging")' --organization=<ORGANIZATION_ID>"
+  echo "   gcloud projects create ${PROJECT} --name='Academorix ops' --organization=<ORGANIZATION_ID>"
   echo "   gcloud billing projects link ${PROJECT} --billing-account=<BILLING_ACCOUNT_ID>"
   echo "   Then run this script again without --dry-run."
 fi

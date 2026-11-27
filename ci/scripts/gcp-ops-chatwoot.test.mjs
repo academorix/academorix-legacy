@@ -57,8 +57,7 @@ test("web is the shared cloud-run-service module, the worker the shared worker-p
     assert.match(b, /count\s*=\s*var\.serve \? 1 : 0/, name);
   assert.match(rootMain, /serve\s*=\s*lookup\(var\.serve, "chatwoot", false\)/);
   assert.doesNotMatch(main, /resource "google_cloud_run_v2_(service|worker_pool)"/);
-  for (const f of ["production", "staging"])
-    assert.match(read(`infra/gcp-ops/envs/${f}.tfvars`), /^serve\s*=\s*\{\}$/m, f);
+  assert.match(read("infra/gcp-ops/envs/production.tfvars"), /^serve\s*=\s*\{\}$/m);
 });
 
 test("the Sidekiq worker: min instances 1, a fixed count that never reaches zero, nobody can call it", () => {
@@ -104,7 +103,7 @@ test("private until behind Cloudflare Access (CTO 27 Nov), never serving without
     access,
     /condition\s*=\s*var\.chatwoot_behind_cloudflare_access \|\| var\.chatwoot_public_access != true/,
   );
-  for (const f of ["production", "staging"]) {
+  for (const f of ["production"]) {
     const t = stripComments(read(`infra/gcp-ops/envs/${f}.tfvars`));
     assert.match(t, /^chatwoot_public_access\s*=\s*false$/m, f);
     assert.match(t, /^chatwoot_behind_cloudflare_access\s*=\s*false$/m, f);
@@ -139,19 +138,19 @@ const consoleWith = (vars) => {
   }
 };
 const base = {
-  environment: "staging",
-  project: "academorix-ops-staging",
+  environment: "production",
+  project: "academorix-ops",
   region: "me-central1",
-  glitchtip_public_url: "https://errors-staging.academorix.com",
-  chatwoot_public_url: "https://support-staging.academorix.com",
-  twenty_public_url: "https://crm-staging.academorix.com",
+  glitchtip_public_url: "https://errors.academorix.com",
+  chatwoot_public_url: "https://support.academorix.com",
+  twenty_public_url: "https://crm.academorix.com",
   public_ingestion: "true",
   chatwoot_retention_days: "730",
-  db_tier: "db-custom-1-3840",
-  db_high_availability: "false",
-  redis_tier: "BASIC",
-  redis_transit_encryption_mode: "DISABLED",
-  cloud_sql_proxy_cpu: "0.25",
+  db_tier: "db-custom-2-7680",
+  db_high_availability: "true",
+  redis_tier: "STANDARD_HA",
+  redis_transit_encryption_mode: "SERVER_AUTHENTICATION",
+  cloud_sql_proxy_cpu: "1",
   cloud_sql_proxy_memory: "256Mi",
 };
 
@@ -194,7 +193,7 @@ test("a public Chatwoot never serves before the owner has made the super admin p
     made,
     /var\.chatwoot_super_admin_made \|\| var\.chatwoot_public_access != true \|\| !lookup\(var\.serve, "chatwoot", false\)/,
   );
-  for (const f of ["production", "staging"])
+  for (const f of ["production"])
     assert.doesNotMatch(
       stripComments(read(`infra/gcp-ops/envs/${f}.tfvars`)),
       /chatwoot_super_admin_made/,
@@ -256,10 +255,6 @@ test("telemetry and hub push off, sign-up closed, Rack::Attack on", () => {
     read("infra/gcp-ops/envs/production.tfvars"),
     /^chatwoot_public_url\s*=\s*"https:\/\/support\.academorix\.com"$/m,
   );
-  assert.match(
-    read("infra/gcp-ops/envs/staging.tfvars"),
-    /^chatwoot_public_url\s*=\s*"https:\/\/support-staging\.academorix\.com"$/m,
-  );
 });
 
 test("mail through Resend SMTP only, its key from the shared secret", () => {
@@ -314,8 +309,10 @@ test("retention per privacy policy v1.0: at most 24 months after the last contac
   const setting = block(rootVars, 'variable "chatwoot_retention_days"');
   assert.doesNotMatch(setting, /default\s*=/);
   assert.match(setting, /var\.chatwoot_retention_days <= 730/);
-  for (const f of ["production", "staging"])
-    assert.match(read(`infra/gcp-ops/envs/${f}.tfvars`), /^chatwoot_retention_days\s*=\s*730$/m, f);
+  assert.match(
+    read("infra/gcp-ops/envs/production.tfvars"),
+    /^chatwoot_retention_days\s*=\s*730$/m,
+  );
   assert.doesNotMatch(block(cvars, 'variable "retention_days"'), /730/);
   assert.match(rootMain, /retention_days\s*=\s*var\.chatwoot_retention_days/);
   const script = read("infra/gcp-ops/chatwoot/main.tf").match(/<<-RUBY\n([\s\S]*?)\n\s*RUBY/)?.[1];
@@ -393,7 +390,8 @@ test("CI plans, applies and drift-checks the root holding chatwoot; production o
   const wf = parse(read(".github/workflows/infra-gcp.yml"));
   for (const id of ["plan", "drift"])
     assert.ok(wf.jobs[id].strategy.matrix.root.includes("gcp-ops"), id);
-  assert.equal(wf.jobs["apply-ops-staging"].environment, "staging");
+  // production only (owner decision 27 Nov): no staging ops apply job
+  assert.equal(wf.jobs["apply-ops-staging"], undefined);
   assert.equal(wf.jobs["apply-ops-production"].environment, "production");
   assert.deepEqual([].concat(wf.jobs["apply-ops-production"].needs), ["approve-ops-production"]);
 });

@@ -86,8 +86,7 @@ test("attachments live in the app's private bucket and expire with the events", 
 test("public_ingestion has no default; the CTO's yes (ruling 1, 27 Nov) is written in both tfvars", () => {
   const v = block(vars, 'variable "public_ingestion"');
   assert.doesNotMatch(v, /default\s*=/);
-  for (const f of ["production", "staging"])
-    assert.match(read(`envs/${f}.tfvars`), /^public_ingestion\s*=\s*true$/m, f);
+  assert.match(read("envs/production.tfvars"), /^public_ingestion\s*=\s*true$/m);
 });
 
 test("the web UI goes behind Cloudflare Access with every ingest path left out (runbook section 2)", () => {

@@ -117,10 +117,10 @@ locals {
     memory                   = var.cloud_sql.proxy_memory
   }
 
-  # Cost lever 3 (CTO 27 Nov): staging serves only while it is checked, so turning serve off must delete
-  # the running services there; production keeps deletion protection. The data (module.base) never
-  # depends on serve.
-  deletion_protection = var.environment == "production"
+  # Production only (owner decision 27 Nov: no staging ops infra): the running services keep deletion
+  # protection, so turning an app off first needs a reviewed change to this line. The data (module.base)
+  # never depends on serve.
+  deletion_protection = true
 
   # The image's entrypoint migrates the database, runs Twenty's upgrade command and registers the cron
   # jobs (each unless switched off), then runs its arguments.
@@ -130,7 +130,7 @@ locals {
   # redis-client.service.ts: cache, pub/sub and the BullMQ queues) opens with TLS and Node's default
   # verification. Node adds NODE_EXTRA_CA_CERTS to its built-in roots when it starts, so a small shim writes
   # the instance's CA from REDIS_CA_PEM (public, not a secret) to a file and runs the image's entrypoint;
-  # every node process it starts inherits the variable. Without TLS (staging) nothing changes.
+  # every node process it starts inherits the variable. Without TLS nothing changes.
   redis_tls_env = var.redis_ca_pem == "" ? {} : { REDIS_CA_PEM = var.redis_ca_pem }
   run_env       = merge(local.env, local.redis_tls_env)
   redis_tls_shim = join("\n", [

@@ -3,11 +3,13 @@
 # (ACA-2121, ACA-2119, ACA-2122). Same commands as infra/gcp-app/scripts/ci.sh, so the plan and drift
 # matrices call either root the same way; testable without a cloud (ci/scripts/infra-gcp.test.mjs).
 #
+# PRODUCTION ONLY (owner decision 27 Nov): <env> must be production; staging is refused (exit 2).
+#
 #   ci.sh ready <env>          exit 0 if envs/<env>.tfvars can plan (project, region, the decisions the root
 #                              has no default for); else print why
-#   ci.sh ready-apply <env>    `ready`, plus what an APPLY needs; production: also the owner's hold
-#                              switch GCP_OPS_PRODUCTION_APPLY_OK=true (set after the owner's cost yes,
-#                              docs/runbooks/gcp-ops-cost.md)
+#   ci.sh ready-apply <env>    `ready`, plus what an APPLY needs: the owner's apply switch GCP_OPS_APPLY=true
+#                              (the repository variable, set after the owner's cost yes,
+#                              docs/runbooks/gcp-ops-cost.md; the workflow passes it in)
 #   ci.sh registry <env>       print the environment's Artifact Registry host
 #   ci.sh images <env>         print "<source>@<digest> <copy>:<tag> <digest>" per image of images.json
 #   ci.sh mirror <env>         copy each pinned upstream image unchanged (same digest) into the environment's
@@ -20,7 +22,11 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cmd="${1:-}"
 env_name="${2:-}"
-case "$env_name" in staging | production) ;; *) echo "usage: ci.sh <cmd> staging|production" >&2; exit 2 ;; esac
+case "$env_name" in
+  production) ;;
+  staging) echo "gcp-ops has no staging environment (production only, owner decision 27 Nov): staging apps use the production instances" >&2; exit 2 ;;
+  *) echo "usage: ci.sh <cmd> production" >&2; exit 2 ;;
+esac
 shift 2
 TFVARS="$ROOT_DIR/envs/${env_name}.tfvars"
 IMAGES="$ROOT_DIR/images.json"
@@ -48,9 +54,9 @@ case "$cmd" in
     why=()
     project="$(tfvar project)"
     region="$(tfvar region)"
-    # Each environment's ops tools have their OWN project, both in Doha (CTO ruling 27 Nov: the project is
-    # the IAM boundary); never an app project (academorix-prod, academorix-staging).
-    want_project="$([ "$env_name" = production ] && echo academorix-ops || echo academorix-ops-staging)"
+    # The ops tools have their OWN project in Doha (CTO ruling 27 Nov: the project is the IAM boundary);
+    # never an app project (academorix-prod, academorix-staging).
+    want_project="academorix-ops"
     want_region="me-central1"
     [ "$project" = "$want_project" ] || why+=("project must be ${want_project}, not \"${project}\" (CTO rulings 1 and 27 Nov)")
     [ "$region" = "$want_region" ] || why+=("region must be ${want_region}, not \"${region}\"")
@@ -65,11 +71,10 @@ case "$cmd" in
   ready-apply)
     why=()
     if ! ready_out="$("$0" ready "$env_name")"; then why+=("$ready_out"); fi
-    if [ "$env_name" = production ]; then
-      # The owner's hold: no production ops apply until the owner's cost yes (docs/runbooks/gcp-ops-cost.md)
-      # and the repository variable set by the owner. Agents never set it; anything but "true" refuses.
-      [ "${GCP_OPS_PRODUCTION_APPLY_OK:-}" = "true" ] || why+=("the production gcp-ops apply is held: after the cost yes (docs/runbooks/gcp-ops-cost.md) the owner sets the repository variable GCP_OPS_PRODUCTION_APPLY_OK to true")
-    fi
+    # The owner's apply switch: no ops apply until the owner's cost yes (docs/runbooks/gcp-ops-cost.md) and
+    # the repository variable set by the owner. The jobs are already skipped without it; this repeats the
+    # check inside the job. Agents never set it; anything but exactly "true" refuses.
+    [ "${GCP_OPS_APPLY:-}" = "true" ] || why+=("the gcp-ops apply is off: after the cost yes (docs/runbooks/gcp-ops-cost.md) the owner sets the repository variable GCP_OPS_APPLY to true")
     if [ ${#why[@]} -gt 0 ]; then
       printf '%s\n' "${why[@]}" | sed 's/^/- /'
       exit 1

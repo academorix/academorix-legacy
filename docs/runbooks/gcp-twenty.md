@@ -1,8 +1,8 @@
 # Twenty on Google Cloud (plan, ACA-2122)
 
 Status: **built, not applied.** The code is `infra/gcp-ops/twenty/`, one of the three app modules of the ops root
-`infra/gcp-ops/` (GlitchTip, Chatwoot, Twenty; one Terraform root, one state per environment). CI plans it on pull requests and applies it from `main` once the owner has run the bootstrap (`docs/runbooks/gcp-infra.md` §13); production only after its approval and the owner's hold. Nothing is created yet. Production lives in the ops tools' own project `academorix-ops` in Doha
-(`me-central1`); staging in its own project `academorix-ops-staging`, also `me-central1` (fake data only). The shared platform
+`infra/gcp-ops/` (GlitchTip, Chatwoot, Twenty; one Terraform root, production only: no staging ops infra). CI plans it on pull requests and applies it from `main` once the owner has run the bootstrap (`docs/runbooks/gcp-infra.md` §13); production only after its approval, while the owner's apply switch `GCP_OPS_APPLY` is on. Nothing is created yet. Production lives in the ops tools' own project `academorix-ops` in Doha
+(`me-central1`); there is no staging ops infra (owner decision 27 Nov). The shared platform
 (network, Cloud SQL, Memorystore, the Resend key) is described in `docs/runbooks/gcp-glitchtip.md` section 1.
 
 Twenty is the **free self-hosted edition** only (CTO ruling 4; owner, 17 Nov: no payment to Twenty). No
@@ -12,14 +12,14 @@ When Twenty serves in `academorix-ops`, the Twenty evidence line in
 `services/platform/website/provider-catalogue.ts` ("Self-hosted (crm.academorix.com, UAE)") changes to say
 Doha (Head of Engineering, ACA-2125, 23 Nov; comment on ACA-2122).
 
-## 1. What a plan creates (per environment)
+## 1. What a plan creates (production only)
 
 Always (the data layer, also while Twenty does not serve):
 
 | Resource | Notes |
 | --- | --- |
-| Database `twenty` and IAM user `academorix-twenty@<project>.iam` on the shared Cloud SQL | no password: the Cloud SQL Auth Proxy sidecar signs in with the runtime account (`--auto-iam-authn`, private IP); `PG_DATABASE_URL` points at the sidecar on `127.0.0.1:5432` with no password in it. Production (CTO ruling 4): the user owns `twenty` only and is not in `cloudsqlsuperuser` (the owner's SQL step, `docs/runbooks/gcp-infra.md` §13.6, before Twenty serves), so it cannot reach the GlitchTip or Chatwoot databases; staging keeps `cloudsqlsuperuser` |
-| Redis database index 2 on the shared Memorystore `academorix-ops` | BullMQ queues and the cache (`noeviction`, which BullMQ requires). Production over TLS (CTO ruling 3): `rediss://` (ioredis verifies the server), the instance's CA given to Node through `NODE_EXTRA_CA_CERTS` by a start-up shim (`local.redis_tls_shim`); staging plain `redis://` (`docs/runbooks/gcp-infra.md` §13.4) |
+| Database `twenty` and IAM user `academorix-twenty@<project>.iam` on the shared Cloud SQL | no password: the Cloud SQL Auth Proxy sidecar signs in with the runtime account (`--auto-iam-authn`, private IP); `PG_DATABASE_URL` points at the sidecar on `127.0.0.1:5432` with no password in it. Production (CTO ruling 4): the user owns `twenty` only and is not in `cloudsqlsuperuser` (the owner's SQL step, `docs/runbooks/gcp-infra.md` §13.6, before Twenty serves), so it cannot reach the GlitchTip or Chatwoot databases |
+| Redis database index 2 on the shared Memorystore `academorix-ops` | BullMQ queues and the cache (`noeviction`, which BullMQ requires). Production over TLS (CTO ruling 3): `rediss://` (ioredis verifies the server), the instance's CA given to Node through `NODE_EXTRA_CA_CERTS` by a start-up shim (`local.redis_tls_shim`) (`docs/runbooks/gcp-infra.md` §13.5) |
 | Bucket `<project>-twenty-storage` | private, versioned, in the data region; Twenty's files (attachments, avatars), mounted at Twenty's local storage folder (section 4) |
 | Secrets (names only) | `twenty-app-secret` (`APP_SECRET`), `twenty-encryption-key` (`ENCRYPTION_KEY`); plus read access to the shared `ops-resend-smtp-key`. Values are set in Infisical by the owner |
 
@@ -41,7 +41,7 @@ workspace creation limited to server admins, one workspace). The first account, 
 admin and makes the one workspace, is made in a **setup window** only the owner can reach:
 `twenty_setup_window = true` opens sign-up and points `SERVER_URL` at the owner's local proxy.
 
-**The safe default is in both `envs/*.tfvars`:** `twenty_public_access = false` and `twenty_setup_window =
+**The safe default is in `envs/production.tfvars`:** `twenty_public_access = false` and `twenty_setup_window =
 true` (nothing serves until `serve.twenty`). Three validations in `variables.tf` hold the order:
 
 - `twenty_setup_window` is refused unless `twenty_public_access = false` (sign-up is never open on a public
@@ -61,8 +61,8 @@ The order (each step a tfvars pull request applied by CI; no hand applies):
 4. The owner puts the host behind Cloudflare Access (Zero Trust → Access → Applications → Self-hosted,
    domain `crm.academorix.com`, the whole host, no bypass path; policy **Allow**, include *Emails ending in*
    `@figentra.com` and `@academorix.com`, the same identity provider as the Ops hosts,
-   `docs/runbooks/ops-access.md`; staging: `crm-staging.academorix.com`). The repository does not manage
-   Access in code, so this is an owner step: Idris creates `Twenty (CRM)` and its staging twin through the
+   `docs/runbooks/ops-access.md`; there is no staging host). The repository does not manage
+   Access in code, so this is an owner step: Idris creates `Twenty (CRM)` through the
    Cloudflare API with the bodies in `docs/runbooks/gcp-ops-cloudflare-access.md` (section 3; DNS in
    section 5). Check: an anonymous request to `https://crm.academorix.com/`
    is sent to the Access sign-in.
@@ -118,15 +118,10 @@ the private bucket is mounted with Cloud Storage FUSE at `/app/packages/twenty-s
 (Twenty's default `STORAGE_LOCAL_PATH`) on the server and the worker, using the runtime account's own
 identity, with `uid=1000,gid=1000` because the image runs as uid 1000. No key exists.
 
-## 5. Check on staging before production
+## 5. Checks on the first serve (production; there is no staging ops infra)
 
-**On staging (cost lever 3, CTO 27 Nov):** `serve` is `{}` by default, so Twenty runs on staging only while it
-is checked. To check it: set `serve = { twenty = true }` in `infra/gcp-ops/envs/staging.tfvars` in a pull
-request, merge it (`GCP_OPS_APPLY` on, so `apply-ops-staging` applies), run the checks, then set `serve = {}`
-again and merge so the apply removes the running services. The database, bucket and secret names stay
-(`docs/runbooks/gcp-infra.md` §13.7). Memorystore is created for the check and deleted with it unless Chatwoot
-still serves: let the BullMQ queues drain before turning it off. A 20-hour check costs about $4.78 plus $1.02
-of Redis (`docs/runbooks/gcp-ops-cost.md` section 7).
+There is no staging Twenty (owner decision 27 Nov: production only). The checks below run on the first
+production serve, while Twenty is still private (`twenty_public_access = false`, the setup window).
 
 Check:
 
@@ -148,7 +143,8 @@ jobs, not records.
 new instance (clone at a point in time), `pg_dump` the `twenty` database from it, stop writes (Cloudflare
 Access narrowed to the owner and the worker pool held, both by the owner; `serve.twenty` off would not work,
 since the services carry deletion protection), drop and reload `twenty` on the shared instance, then open
-again. Files: restore object versions in `<project>-twenty-storage`. Practise it on staging first.
+again. Files: restore object versions in `<project>-twenty-storage`. Practise it on a temporary restored
+instance first (there is no staging ops infra).
 
 **Rotation.** Each value is read as `latest` when an instance starts, so a rotation is a new value in
 Infisical (synced to Secret Manager) and then a new revision of the server and the worker.

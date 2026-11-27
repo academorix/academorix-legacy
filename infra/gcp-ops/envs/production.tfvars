@@ -1,7 +1,8 @@
 # production-gcp-ops (academorix-ops, Doha me-central1): the ops tools' OWN project, apart from
-# academorix-prod and its children's data (CTO ruling 1, 27 Nov). PLAN ONLY: nothing here is applied until
-# the bootstrap has run and the owner approves the production run; an app serves only after the owner's
-# cost yes for it (docs/runbooks/gcp-ops-cost.md).
+# academorix-prod and its children's data (CTO ruling 1, 27 Nov). The ONLY environment of this root (owner
+# decision 27 Nov: no staging ops infra). Nothing here is applied until the bootstrap has run, the owner has
+# set the apply switch after the cost yes and approved the production run; an app serves only after the
+# owner's cost yes for it (docs/runbooks/gcp-ops-cost.md).
 environment = "production"
 project     = "academorix-ops"
 region      = "me-central1"
@@ -19,8 +20,8 @@ redis_memory_gb      = 1
 # Chatwoot or Twenty serves (cost lever 2, DECIDED, CTO 27 Nov).
 redis_transit_encryption_mode = "SERVER_AUTHENTICATION"
 
-# The Cloud SQL Auth Proxy sidecar stays at 1 vCPU here; a quarter vCPU (cost lever 1) comes as a separate,
-# later change once staging has proved it (docs/runbooks/gcp-ops-cost.md section 8).
+# The Cloud SQL Auth Proxy sidecar stays at 1 vCPU; a quarter vCPU (cost lever 1) would be a separate, later
+# change (docs/runbooks/gcp-ops-cost.md section 8).
 cloud_sql_proxy_cpu    = "1"
 cloud_sql_proxy_memory = "256Mi"
 

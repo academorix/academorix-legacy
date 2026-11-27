@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* ACA-2121 / ACA-2119 / ACA-2122: the shared rules of the ops Terraform root (infra/gcp-ops), read from the
-   files (CTO rulings 1-2 and the project-boundary ruling, 27 Nov): each environment in the ops tools' own
-   project in Doha (academorix-ops-staging, academorix-ops), one module per app, one shared private Cloud
+   files (CTO rulings 1-2 and the project-boundary ruling, 27 Nov): production only (owner decision 27 Nov:
+   no staging ops infra) in the ops tools' own project in Doha (academorix-ops), one module per app, one shared private Cloud
    SQL with a database and IAM user per app, one shared private Redis for Chatwoot and Twenty on separate
    indexes, one private bucket per app, Secret Manager names only (no value, no
    password anywhere), images pinned by digest from this project's Artifact Registry. */
@@ -43,23 +43,25 @@ const apps = ["glitchtip", "chatwoot", "twenty"];
 const all = tfFiles().map((f) => [f, stripComments(read(f))]);
 const vars = read("variables.tf");
 
-test("each environment has the ops tools' own project in me-central1: academorix-ops-staging / academorix-ops", () => {
-  // CTO ruling 27 Nov: Cloud Run takes no resource-name IAM condition, so the project is the boundary
-  assert.match(vars, /staging = "academorix-ops-staging", production = "academorix-ops"/);
+test("production only, in the ops tools' own project in me-central1: academorix-ops", () => {
+  // owner decision 27 Nov: no staging ops infra; CTO ruling 27 Nov: the project is the boundary
+  assert.match(
+    block(vars, 'variable "environment"'),
+    /condition\s*=\s*var\.environment == "production"/,
+  );
+  assert.match(vars, /condition\s*=\s*var\.project == "academorix-ops"/);
   assert.match(vars, /condition\s*=\s*var\.region == "me-central1"/);
   const prod = read("envs/production.tfvars");
+  assert.match(prod, /^environment\s*=\s*"production"$/m);
   assert.match(prod, /^project\s*=\s*"academorix-ops"$/m);
   assert.match(prod, /^region\s*=\s*"me-central1"$/m);
-  const st = read("envs/staging.tfvars");
-  assert.match(st, /^project\s*=\s*"academorix-ops-staging"$/m);
-  assert.match(st, /^region\s*=\s*"me-central1"$/m);
+  assert.deepEqual(readdirSync(join(root, "envs")).sort(), [
+    "production.gcs.tfbackend",
+    "production.tfvars",
+  ]);
   assert.equal(
     read("envs/production.gcs.tfbackend"),
     'bucket = "academorix-ops-tfstate"\nprefix = "gcp-ops"\n',
-  );
-  assert.equal(
-    read("envs/staging.gcs.tfbackend"),
-    'bucket = "academorix-ops-staging-tfstate"\nprefix = "gcp-ops"\n',
   );
   // neither app project (academorix-prod: children's data; academorix-staging: Encore and the scanner)
   for (const [f, t] of all) assert.doesNotMatch(t, /"academorix-(prod|staging)[-"]/, f);
@@ -108,12 +110,10 @@ test("a database and an IAM database user per app, with no password", () => {
   );
 });
 
-test("cloudsqlsuperuser on staging only; production serves no app before the ownership step (CTO ruling 4)", () => {
+test("no database role for an app user (no cloudsqlsuperuser); nothing serves before the ownership step (CTO ruling 4)", () => {
   const user = block(stripComments(read("app-base/main.tf")), 'resource "google_sql_user" "this"');
-  assert.match(
-    user,
-    /database_roles\s*=\s*var\.environment == "production" \? \[\] : \["cloudsqlsuperuser"\]/,
-  );
+  assert.match(user, /database_roles\s*=\s*\[\]/);
+  for (const [f, text] of all) assert.doesNotMatch(text, /"cloudsqlsuperuser"/, f);
   // no other database user or role grant anywhere in the root
   for (const [f, text] of all)
     if (f !== join("app-base", "main.tf"))
@@ -123,11 +123,10 @@ test("cloudsqlsuperuser on staging only; production serves no app before the own
   assert.match(done, /default\s*=\s*false/);
   assert.match(
     done,
-    /var\.db_ownership_done \|\| var\.environment != "production" \|\| length\(\[for app, on in var\.serve : app if on\]\) == 0/,
+    /var\.db_ownership_done \|\| length\(\[for app, on in var\.serve : app if on\]\) == 0/,
   );
   // committed as not done: the owner flips it in a pull request after the SQL step and its check
   assert.match(read("envs/production.tfvars"), /^db_ownership_done\s*=\s*false$/m);
-  assert.doesNotMatch(stripComments(read("envs/staging.tfvars")), /db_ownership_done/);
   // the runbook writes the SQL out for every app: ownership, no superuser, extensions, and the check
   const runbook = readFileSync(join(repo, "docs/runbooks/gcp-infra.md"), "utf8");
   const s = runbook.slice(runbook.indexOf("### 13.6"));
@@ -157,8 +156,8 @@ test("one shared Redis for Chatwoot and Twenty, private only, on separate indexe
   assert.match(redis, /connect_mode\s*=\s*"PRIVATE_SERVICE_ACCESS"/);
   assert.match(redis, /authorized_network\s*=\s*google_compute_network\.ops\.id/);
   assert.match(redis, /"maxmemory-policy"\s*=\s*"noeviction"/);
-  // deletion protection in production only: staging lets Terraform delete it with the last app (lever 2 + 3)
-  assert.match(redis, /deletion_protection\s*=\s*var\.environment == "production"/);
+  // production only: deletion protection always on (lever 2 still creates it only when needed)
+  assert.match(redis, /deletion_protection\s*=\s*true/);
   const main = stripComments(read("main.tf"));
   const idx = block(main, "redis_db = {");
   const chat = Number(idx.match(/chatwoot\s*=\s*(\d+)/)?.[1]);
@@ -175,7 +174,7 @@ test("one shared Redis for Chatwoot and Twenty, private only, on separate indexe
   assert.match(main, /for app, db in local\.redis_db :/);
 });
 
-test("Redis (CTO ruling 3): AUTH off, TLS on in production with the instance's own CA, staging may stay plain", () => {
+test("Redis (CTO ruling 3): AUTH off, TLS on with the instance's own CA", () => {
   const redis = stripComments(read("redis.tf"));
   assert.match(redis, /auth_enabled\s*=\s*false/);
   assert.match(redis, /transit_encryption_mode\s*=\s*var\.redis_transit_encryption_mode/);
@@ -183,17 +182,12 @@ test("Redis (CTO ruling 3): AUTH off, TLS on in production with the instance's o
   assert.doesNotMatch(mode, /default\s*=/);
   assert.match(
     mode,
-    /contains\(\["DISABLED", "SERVER_AUTHENTICATION"\], var\.redis_transit_encryption_mode\)/,
-  );
-  assert.match(
-    mode,
-    /var\.environment != "production" \|\| var\.redis_transit_encryption_mode == "SERVER_AUTHENTICATION"/,
+    /condition\s*=\s*var\.redis_transit_encryption_mode == "SERVER_AUTHENTICATION"/,
   );
   assert.match(
     read("envs/production.tfvars"),
     /^redis_transit_encryption_mode\s*=\s*"SERVER_AUTHENTICATION"$/m,
   );
-  assert.match(read("envs/staging.tfvars"), /^redis_transit_encryption_mode\s*=\s*"DISABLED"$/m);
   const main = stripComments(read("main.tf"));
   assert.match(main, /redis_scheme\s*=\s*local\.redis_tls \? "rediss" : "redis"/);
   assert.match(main, /local\.redis\.server_ca_certs/);
@@ -301,8 +295,7 @@ test("images: pinned by digest, mirrored into this project's registry, the same 
 test("nothing serves by accident: serve defaults to none and the committed tfvars name no app", () => {
   const serve = block(vars, 'variable "serve"');
   assert.match(serve, /default\s*=\s*\{\}/);
-  for (const f of ["production", "staging"])
-    assert.match(read(`envs/${f}.tfvars`), /^serve\s*=\s*\{\}$/m, f);
+  assert.match(read("envs/production.tfvars"), /^serve\s*=\s*\{\}$/m);
   for (const name of [
     "db_tier",
     "db_high_availability",
@@ -312,11 +305,8 @@ test("nothing serves by accident: serve defaults to none and the committed tfvar
   ])
     assert.doesNotMatch(block(vars, `variable "${name}"`), /default\s*=/, name);
   const prod = read("envs/production.tfvars");
-  const staging = read("envs/staging.tfvars");
   assert.match(prod, /^db_high_availability\s*=\s*true$/m);
   assert.match(prod, /^redis_tier\s*=\s*"STANDARD_HA"$/m);
-  assert.match(staging, /^db_high_availability\s*=\s*false$/m);
-  assert.match(staging, /^redis_tier\s*=\s*"BASIC"$/m);
 });
 
 test("the shared Cloud Run module: allUsers only through public_invoker; the proxy signs in with IAM over the private address", () => {
@@ -363,7 +353,7 @@ const consoleWith = (env, expr, cli = {}) => {
     writeFileSync(join(dir, "levers.tf"), `locals {\n${redisNeededLine}\n}\n`);
     writeFileSync(join(dir, "env.tfvars"), read(`envs/${env}.tfvars`));
     const args = ["console", "-input=false", "-var-file=env.tfvars"];
-    if (env === "production") args.push("-var=db_ownership_done=true");
+    args.push("-var=db_ownership_done=true");
     for (const [k, v] of Object.entries(cli)) args.push(`-var=${k}=${v}`);
     const r = spawnSync("terraform", [`-chdir=${dir}`, ...args], {
       encoding: "utf8",
@@ -430,7 +420,7 @@ test(
       ["{twenty=true}", "true"],
       ["{glitchtip=true,chatwoot=true,twenty=true}", "true"],
     ];
-    for (const env of ["staging", "production"])
+    for (const env of ["production"])
       for (const [serve, want] of cases) {
         const r = consoleWith(env, "local.redis_needed", { serve });
         assert.equal(r.status, 0, r.out);
@@ -440,14 +430,12 @@ test(
   },
 );
 
-test("cost lever 1 (CTO 27 Nov): the Auth Proxy sidecar's size is per environment, a quarter vCPU on staging", () => {
+test("cost lever 1: the Auth Proxy sidecar's size is in the tfvars, 1 vCPU in production", () => {
   for (const name of ["cloud_sql_proxy_cpu", "cloud_sql_proxy_memory"])
     assert.doesNotMatch(block(vars, `variable "${name}"`), /default\s*=/, name);
-  const staging = stripComments(read("envs/staging.tfvars"));
   const prod = stripComments(read("envs/production.tfvars"));
-  assert.match(staging, /^cloud_sql_proxy_cpu\s*=\s*"0\.25"$/m);
   assert.match(prod, /^cloud_sql_proxy_cpu\s*=\s*"1"$/m);
-  for (const t of [staging, prod]) assert.match(t, /^cloud_sql_proxy_memory\s*=\s*"256Mi"$/m);
+  assert.match(prod, /^cloud_sql_proxy_memory\s*=\s*"256Mi"$/m);
   assert.match(main, /proxy_cpu\s*=\s*var\.cloud_sql_proxy_cpu/);
   assert.match(main, /proxy_memory\s*=\s*var\.cloud_sql_proxy_memory/);
   // every sidecar of every app takes the root's size: services, worker pools and Chatwoot's job
@@ -479,7 +467,7 @@ test(
       ["0.5", "1024Mi"],
       ["1", "256Mi"],
     ]) {
-      const r = consoleWith("staging", expr, {
+      const r = consoleWith("production", expr, {
         cloud_sql_proxy_cpu: cpu,
         cloud_sql_proxy_memory: mem,
       });
@@ -492,7 +480,7 @@ test(
       ["1.5", "256Mi", /Cloud Run's CPU limits/],
       ["0.25", "0.25Gi", /whole number of Mi/],
     ]) {
-      const r = consoleWith("staging", expr, {
+      const r = consoleWith("production", expr, {
         cloud_sql_proxy_cpu: cpu,
         cloud_sql_proxy_memory: mem,
       });
@@ -500,14 +488,14 @@ test(
       assert.match(r.flat, why, `${cpu}/${mem}`);
     }
     // the committed values pass
-    for (const env of ["staging", "production"]) {
+    for (const env of ["production"]) {
       const r = consoleWith(env, expr);
       assert.doesNotMatch(r.out, /Error:/, `${env}: ${r.out}`);
     }
   },
 );
 
-test("cost lever 3 (CTO 27 Nov): turning an app off deletes only its running services, never its data", () => {
+test("turning an app off touches only its running services, never its data; production keeps deletion protection", () => {
   // the data layer (database, IAM user, bucket, secrets) is the app-base module, created whatever serves
   const base = stripComments(read("app-base/main.tf"));
   assert.doesNotMatch(base, /serve/);
@@ -521,20 +509,12 @@ test("cost lever 3 (CTO 27 Nov): turning an app off deletes only its running ser
       if (r[2] === "base") continue;
       assert.match(block(m, r[0]), /count\s*=\s*var\.serve \? 1 : 0/, `${app}: ${r[0]}`);
     }
-    // staging must be able to delete the running services when serve goes off; production keeps protection
-    assert.match(
-      m,
-      /deletion_protection\s*=\s*(local\.deletion_protection|var\.environment == "production")/,
-      app,
-    );
-    assert.doesNotMatch(m, /deletion_protection\s*=\s*true/, app);
+    // production only (owner decision 27 Nov): the running services keep deletion protection
+    assert.match(m, /deletion_protection\s*=\s*(local\.deletion_protection|true)/, app);
+    assert.doesNotMatch(m, /deletion_protection\s*=\s*var\.environment/, app);
   }
-  // staging's default is nothing serving, and the runbook carries the on / check / off steps
-  assert.match(read("envs/staging.tfvars"), /^serve\s*=\s*\{\}$/m);
-  const runbook = readFileSync(join(repo, "docs/runbooks/gcp-infra.md"), "utf8");
-  const s = runbook.slice(runbook.indexOf("### 13.7"));
-  assert.match(s, /GCP_OPS_APPLY/);
-  assert.match(s, /turn it off/i);
+  for (const app of ["chatwoot", "twenty"])
+    assert.match(stripComments(read(`${app}/main.tf`)), /^\s*deletion_protection = true$/m, app);
   // Cloud SQL, the buckets and the secrets keep their deletion protection whatever serves
   assert.match(stripComments(read("database.tf")), /deletion_protection\s*=\s*true/);
   assert.match(block(base, 'resource "google_storage_bucket" "this"'), /force_destroy\s*=\s*false/);

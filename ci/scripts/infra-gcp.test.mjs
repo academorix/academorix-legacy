@@ -2,11 +2,12 @@
 /* ACA-2103 piece 2: the shape rules of .github/workflows/infra-gcp.yml (GCP Terraform): hosted
    runners only, SHA-pinned actions, id-token only where Google auth happens, no JSON keys, and
    production applied only after approve-production inside Environment `production`.
-   gcp-ops (ACA-2121, ACA-2119, ACA-2122): the root in the plan / apply / drift jobs with its own
-   identities, its own approval and hold, the digest-preserving image mirror, infra/gcp-ops/scripts/ci.sh
-   and the bootstrap's --root gcp-ops (run with --dry-run only: it prints the commands, changes nothing).
-   ACA-2121 apply switch: the gcp-ops apply jobs run only while vars.GCP_OPS_APPLY == 'true' (the owner's
-   step after the cost yes); otherwise ops-apply-off plans read-only and says why in the job summary. */
+   gcp-ops (ACA-2121, ACA-2119, ACA-2122): PRODUCTION ONLY (owner decision 27 Nov, no staging ops path
+   anywhere); the root in the plan / apply / drift jobs with its own identities, its own approval, the
+   digest-preserving image mirror, infra/gcp-ops/scripts/ci.sh and the bootstrap's --root gcp-ops (run with
+   --dry-run only: it prints the commands, changes nothing). ACA-2121 apply switch: the gcp-ops apply jobs run
+   only while vars.GCP_OPS_APPLY == 'true' (the owner's step after the cost yes) and the production approval;
+   otherwise ops-apply-off plans read-only and says why in the job summary. */
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -83,11 +84,33 @@ test("pull requests and drift use the read-only plan identity, never the deploy 
 
 // --- gcp-ops ---------------------------------------------------------------------------------------
 
-test("gcp-ops is a root of the test, plan and drift matrices", () => {
+test("gcp-ops is a root of the test, plan and drift matrices, production only (no staging ops infra)", () => {
   for (const id of ["test", "plan", "drift"])
     assert.deepEqual(wf.jobs[id].strategy.matrix.root, ["gcp-app", "gcp-ops"], id);
-  for (const id of ["plan", "drift"])
+  for (const id of ["plan", "drift"]) {
     assert.deepEqual(wf.jobs[id].strategy.matrix.env, ["staging", "production"], id);
+    // owner decision 27 Nov: the ops root has no staging, so its staging leg is excluded
+    assert.deepEqual(
+      wf.jobs[id].strategy.matrix.exclude,
+      [{ root: "gcp-ops", env: "staging" }],
+      id,
+    );
+  }
+});
+
+test("no staging ops path anywhere: no staging ops job, variable, tfvars or bootstrap run", () => {
+  assert.equal(wf.jobs["apply-ops-staging"], undefined);
+  assert.doesNotMatch(
+    text,
+    /GCP_OPS_STAGING_|--root gcp-ops --env staging|gcp-ops\/scripts\/ci\.sh \S+ "?staging/,
+  );
+  for (const [id, job] of Object.entries(wf.jobs))
+    if (/ops/.test(id)) assert.doesNotMatch(JSON.stringify(job), /staging/, id);
+  assert.throws(() => readFileSync(join(repo, "infra/gcp-ops/envs/staging.tfvars")), /ENOENT/);
+  assert.throws(
+    () => readFileSync(join(repo, "infra/gcp-ops/envs/staging.gcs.tfbackend")),
+    /ENOENT/,
+  );
 });
 
 test("plan and drift take each root's own read-only identity (GCP_OPS_* for gcp-ops, never a fallback)", () => {
@@ -110,17 +133,11 @@ test("plan and drift take each root's own read-only identity (GCP_OPS_* for gcp-
   }
 });
 
-test("gcp-ops applies staging on main, then production only after its own approval in Environment production", () => {
-  const st = wf.jobs["apply-ops-staging"];
-  assert.equal(st.environment, "staging");
-  assert.deepEqual([].concat(st.needs), ["test"]);
-  assert.match(st.if, /github\.ref == 'refs\/heads\/main'/);
-  assert.equal(st.env.DEPLOY_SA, "${{ vars.GCP_OPS_STAGING_DEPLOY_SA }}");
-  assert.equal(st.env.WIF_PROVIDER, "${{ vars.GCP_OPS_STAGING_WIF_PROVIDER }}");
+test("gcp-ops applies production only after its own approval, in Environment production, behind the switch", () => {
   const approve = wf.jobs["approve-ops-production"];
   assert.equal(approve.uses, "./.github/workflows/approve-production.yml");
-  assert.deepEqual([].concat(approve.needs), ["apply-ops-staging"]);
-  assert.match(approve.if, /needs\.apply-ops-staging\.outputs\.applied == 'true'/);
+  assert.deepEqual([].concat(approve.needs), ["test"]);
+  assert.match(approve.if, /github\.ref == 'refs\/heads\/main'/);
   assert.equal(approve.with.track, "gcp-ops");
   assert.match(approve.with.what, /academorix-ops/);
   const prod = wf.jobs["apply-ops-production"];
@@ -132,41 +149,31 @@ test("gcp-ops applies staging on main, then production only after its own approv
     "the switch only, no always(): a refused or expired approval stops it",
   );
   assert.equal(prod.env.DEPLOY_SA, "${{ vars.GCP_OPS_PRODUCTION_DEPLOY_SA }}");
-  assert.equal(prod.env.GCP_OPS_PRODUCTION_APPLY_OK, "${{ vars.GCP_OPS_PRODUCTION_APPLY_OK }}");
+  assert.equal(prod.env.GCP_OPS_APPLY, "${{ vars.GCP_OPS_APPLY }}", "repeated inside the job");
   assert.match(
     steps(prod).find((s) => s.id === "ready").run,
     /gcp-ops\/scripts\/ci\.sh ready-apply production/,
   );
-  // the hold variable appears only as that env key and its vars reference (and in comments)
-  const uses = text
-    .split("\n")
-    .filter((l) => !/^\s*#/.test(l) && /GCP_OPS_PRODUCTION_APPLY_OK/.test(l));
-  assert.equal(uses.length, 1, uses.join("\n"));
+  // the old second hold is folded into the one switch
+  assert.doesNotMatch(text, /GCP_OPS_PRODUCTION_APPLY_OK/);
 });
 
 test("the two roots never use each other's deploy identity", () => {
   for (const id of ["apply-staging", "apply-production"])
     assert.doesNotMatch(JSON.stringify(wf.jobs[id]), /GCP_OPS_|gcp-ops/, id);
-  for (const id of ["apply-ops-staging", "apply-ops-production"]) {
-    const job = JSON.stringify(wf.jobs[id]);
-    assert.doesNotMatch(job, /vars\.GCP_(STAGING|PRODUCTION)_|infra\/gcp-app/, id);
-  }
+  const job = JSON.stringify(wf.jobs["apply-ops-production"]);
+  assert.doesNotMatch(job, /vars\.GCP_(STAGING|PRODUCTION)_|infra\/gcp-app/);
 });
 
-test("the image mirror runs in the ops apply jobs only, after Google auth and before terraform apply", () => {
-  for (const [id, env] of [
-    ["apply-ops-staging", "staging"],
-    ["apply-ops-production", "production"],
-  ]) {
-    const s = steps(wf.jobs[id]);
-    const auth = s.findIndex((x) => String(x.uses ?? "").startsWith("google-github-actions/auth@"));
-    const mirror = s.findIndex((x) => new RegExp(`ci\\.sh mirror ${env}`).test(x.run ?? ""));
-    const apply = s.findIndex((x) => new RegExp(`ci\\.sh apply ${env}`).test(x.run ?? ""));
-    assert.ok(auth >= 0 && auth < mirror && mirror < apply, `${id}: ${auth} ${mirror} ${apply}`);
-    assert.match(s[mirror].run, /skopeo login -u oauth2accesstoken --password-stdin/);
-  }
+test("the image mirror runs in the ops apply job only, after Google auth and before terraform apply", () => {
+  const s = steps(wf.jobs["apply-ops-production"]);
+  const auth = s.findIndex((x) => String(x.uses ?? "").startsWith("google-github-actions/auth@"));
+  const mirror = s.findIndex((x) => /ci\.sh mirror production/.test(x.run ?? ""));
+  const apply = s.findIndex((x) => /ci\.sh apply production/.test(x.run ?? ""));
+  assert.ok(auth >= 0 && auth < mirror && mirror < apply, `${auth} ${mirror} ${apply}`);
+  assert.match(s[mirror].run, /skopeo login -u oauth2accesstoken --password-stdin/);
   for (const [id, job] of Object.entries(wf.jobs))
-    if (!["apply-ops-staging", "apply-ops-production"].includes(id))
+    if (id !== "apply-ops-production")
       assert.doesNotMatch(JSON.stringify(job), /ci\.sh mirror/, id);
 });
 
@@ -174,7 +181,7 @@ test("the image mirror runs in the ops apply jobs only, after Google auth and be
 
 const SWITCH = "vars.GCP_OPS_APPLY == 'true'";
 const OFF = "vars.GCP_OPS_APPLY != 'true'";
-const OPS_APPLY_JOBS = ["apply-ops-staging", "approve-ops-production", "apply-ops-production"];
+const OPS_APPLY_JOBS = ["approve-ops-production", "apply-ops-production"];
 const SUMMARY =
   "gcp-ops apply is off: GCP_OPS_APPLY is not 'true' (the owner sets it after the cost yes; see docs/runbooks/gcp-infra.md)";
 const ifOf = (job) =>
@@ -212,30 +219,24 @@ test("every gcp-ops apply job runs only while vars.GCP_OPS_APPLY == 'true' (a to
   // whatever job applies or mirrors gcp-ops, or takes its deploy identity, is one of them
   for (const [id, job] of Object.entries(wf.jobs)) {
     const s = JSON.stringify(job);
-    if (/gcp-ops\/scripts\/ci\.sh (apply|mirror)|GCP_OPS_(STAGING|PRODUCTION)_DEPLOY_SA/.test(s))
+    if (/gcp-ops\/scripts\/ci\.sh (apply|mirror)|GCP_OPS_PRODUCTION_DEPLOY_SA/.test(s))
       assert.ok(OPS_APPLY_JOBS.includes(id), `${id} applies gcp-ops outside the switch`);
   }
 });
 
-test("with the switch off, ops-apply-off plans gcp-ops read-only and writes why in the job summary", () => {
+test("with the switch off, ops-apply-off plans gcp-ops production read-only and writes why in the job summary", () => {
   const off = wf.jobs["ops-apply-off"];
-  const staging = wf.jobs["apply-ops-staging"];
+  const approve = wf.jobs["approve-ops-production"];
   assert.deepEqual([].concat(off.needs), ["test"]);
-  // the exact complement of the staging apply's condition: same trigger, switch negated
+  // the exact complement of the approval's condition: same trigger, switch negated
   assert.deepEqual(
     conjuncts(off),
-    conjuncts(staging).map((c) => (c === SWITCH ? OFF : c)),
+    conjuncts(approve).map((c) => (c === SWITCH ? OFF : c)),
   );
   assert.equal(off.environment, undefined, "no Environment: never the deploy identity");
-  assert.deepEqual(off.strategy.matrix.env, ["staging", "production"]);
-  assert.deepEqual(Object.keys(off.strategy.matrix), ["env"], "gcp-ops only");
-  for (const k of ["WIF_PROVIDER", "PLAN_SA"])
-    assert.ok(
-      off.env[k].includes(
-        `vars[format('GCP_OPS_{0}_${k}', matrix.env == 'production' && 'PRODUCTION' || 'STAGING')]`,
-      ),
-      `${k}: ${off.env[k]}`,
-    );
+  assert.equal(off.strategy, undefined, "production only: no matrix");
+  assert.equal(off.env.WIF_PROVIDER, "${{ vars.GCP_OPS_PRODUCTION_WIF_PROVIDER }}");
+  assert.equal(off.env.PLAN_SA, "${{ vars.GCP_OPS_PRODUCTION_PLAN_SA }}");
   const s = steps(off);
   const why = s[0];
   assert.equal(why.if, undefined, "always written first, bootstrapped or not");
@@ -243,7 +244,7 @@ test("with the switch off, ops-apply-off plans gcp-ops read-only and writes why 
   assert.match(why.run, />> "\$GITHUB_STEP_SUMMARY"/);
   const plan = s.find((x) => /ci\.sh"? plan|"\$s" plan/.test(x.run ?? ""));
   assert.ok(plan, "a plan step");
-  assert.match(plan.run, /-lock=false/);
+  assert.match(plan.run, /"\$s" plan production -lock=false/);
   assert.match(plan.run, /GITHUB_STEP_SUMMARY/);
   const job = JSON.stringify(off);
   assert.doesNotMatch(job, /ci\.sh apply|ci\.sh mirror|DEPLOY_SA|gcp-app|approve-production/);
@@ -266,6 +267,11 @@ test("plan-on-PR, drift and every gcp-app job carry no apply switch; the gcp-app
     ifOf(wf.jobs["apply-staging"]),
     "github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.action == 'apply'))",
   );
+  assert.deepEqual(
+    conjuncts(wf.jobs["approve-ops-production"]).filter((c) => c !== SWITCH),
+    conjuncts(wf.jobs["apply-staging"]),
+    "the ops approval takes the same main-only trigger as the gcp-app apply",
+  );
   assert.equal(
     ifOf(wf.jobs["approve-production"]),
     "needs.apply-staging.outputs.applied == 'true'",
@@ -281,15 +287,15 @@ test("the runbook gives the owner the switch: GCP_OPS_APPLY=true after the cost 
   assert.match(rb, /`ops-apply-off`/);
 });
 
-test("the no-cloud test job shellchecks the ops script and dry-runs the ops bootstrap", () => {
+test("the no-cloud test job shellchecks the ops script and dry-runs the ops bootstrap (production only)", () => {
   const t = steps(wf.jobs.test);
   assert.match(
     t.find((s) => (s.run ?? "").startsWith("shellcheck")).run,
     /infra\/gcp-ops\/scripts\/ci\.sh/,
   );
   const dry = t.find((s) => /bootstrap/.test(s.name ?? "")).run;
-  for (const env of ["staging", "production"])
-    assert.match(dry, new RegExp(`--root gcp-ops --env ${env} --dry-run`));
+  assert.match(dry, /--root gcp-ops --env production --dry-run/);
+  assert.doesNotMatch(dry, /--root gcp-ops --env staging/);
 });
 
 // --- infra/gcp-ops/scripts/ci.sh, run for real against copies of the env files ---------------------
@@ -312,89 +318,94 @@ function ops(cmd, env, tfvars, vars = {}) {
   }
 }
 const committed = (env) => readFileSync(join(repo, "infra/gcp-ops/envs", `${env}.tfvars`), "utf8");
-// The committed files carry the CTO's access rulings (27 Nov); `undecided` drops GlitchTip's decision again.
+// The committed file carries the CTO's access rulings (27 Nov); `undecided` drops GlitchTip's decision again.
 const decided = (env) => committed(env);
 const undecided = (env) => committed(env).replace(/^public_ingestion\s*=.*$/m, "");
 
-test("ops ci.sh ready: the committed files are ready (CTO ruling 1); without public_ingestion they say why", () => {
-  for (const env of ["staging", "production"]) {
-    const r = ops("ready", env);
-    assert.equal(r.status, 0, r.out);
-    const u = ops("ready", env, undecided(env));
-    assert.equal(u.status, 1, u.out);
-    assert.match(u.out, /public_ingestion is not decided/);
-    // CTO 27 Nov: Chatwoot's Cloudflare Access decision has no default either
-    const c = ops(
-      "ready",
-      env,
-      committed(env).replace(/^chatwoot_behind_cloudflare_access\s*=.*$/m, ""),
-    );
-    assert.equal(c.status, 1, c.out);
-    assert.match(c.out, /chatwoot_behind_cloudflare_access is not decided/);
+test("ops ci.sh refuses staging for every command: the ops root is production only", () => {
+  for (const cmd of [
+    "ready",
+    "ready-apply",
+    "registry",
+    "images",
+    "mirror",
+    "init",
+    "plan",
+    "apply",
+  ]) {
+    const r = ops(cmd, "staging", undefined, { GCP_OPS_APPLY: "true" });
+    assert.equal(r.status, 2, `${cmd}: ${r.out}`);
+    assert.match(r.out, /no staging environment \(production only/, cmd);
   }
 });
 
-test("ops ci.sh ready refuses a project or region outside the rulings (never an app project)", () => {
-  const prod = decided("production").replace(
-    'project     = "academorix-ops"',
-    'project = "academorix-prod"',
+test("ops ci.sh ready: the committed file is ready (CTO ruling 1); without public_ingestion it says why", () => {
+  const r = ops("ready", "production");
+  assert.equal(r.status, 0, r.out);
+  const u = ops("ready", "production", undecided("production"));
+  assert.equal(u.status, 1, u.out);
+  assert.match(u.out, /public_ingestion is not decided/);
+  // CTO 27 Nov: Chatwoot's Cloudflare Access decision has no default either
+  const c = ops(
+    "ready",
+    "production",
+    committed("production").replace(/^chatwoot_behind_cloudflare_access\s*=.*$/m, ""),
   );
-  const r = ops("ready", "production", prod);
-  assert.equal(r.status, 1);
-  assert.match(r.out, /project must be academorix-ops/);
-  // staging is the ops tools' own project too (CTO ruling 27 Nov), never the app project academorix-staging
-  const shared = decided("staging").replace(
-    'project     = "academorix-ops-staging"',
-    'project = "academorix-staging"',
-  );
-  const s = ops("ready", "staging", shared);
-  assert.equal(s.status, 1);
-  assert.match(s.out, /project must be academorix-ops-staging/);
-  const st = decided("staging").replace('region      = "me-central1"', 'region = "europe-west1"');
-  assert.match(ops("ready", "staging", st).out, /region must be me-central1/);
+  assert.equal(c.status, 1, c.out);
+  assert.match(c.out, /chatwoot_behind_cloudflare_access is not decided/);
 });
 
-test("ops ci.sh ready-apply: production is held until the owner sets GCP_OPS_PRODUCTION_APPLY_OK=true", () => {
+test("ops ci.sh ready refuses a project or region outside the rulings (never an app project)", () => {
+  for (const other of ["academorix-prod", "academorix-staging", "academorix-ops-staging"]) {
+    const prod = decided("production").replace(
+      'project     = "academorix-ops"',
+      `project = "${other}"`,
+    );
+    const r = ops("ready", "production", prod);
+    assert.equal(r.status, 1, other);
+    assert.match(r.out, /project must be academorix-ops,/, other);
+  }
+  const reg = decided("production").replace(
+    'region      = "me-central1"',
+    'region = "europe-west1"',
+  );
+  assert.match(ops("ready", "production", reg).out, /region must be me-central1/);
+});
+
+test("ops ci.sh ready-apply: refused unless the owner's switch GCP_OPS_APPLY is exactly true", () => {
   for (const v of [undefined, "", "TRUE", "1", "yes", "false"]) {
     const r = ops(
       "ready-apply",
       "production",
       decided("production"),
-      v === undefined ? {} : { GCP_OPS_PRODUCTION_APPLY_OK: v },
+      v === undefined ? {} : { GCP_OPS_APPLY: v },
     );
     assert.equal(r.status, 1, String(v));
-    assert.match(r.out, /GCP_OPS_PRODUCTION_APPLY_OK/);
+    assert.match(r.out, /GCP_OPS_APPLY/);
   }
-  const ok = ops("ready-apply", "production", decided("production"), {
-    GCP_OPS_PRODUCTION_APPLY_OK: "true",
-  });
+  const ok = ops("ready-apply", "production", decided("production"), { GCP_OPS_APPLY: "true" });
   assert.equal(ok.status, 0, ok.out);
-  // the hold does not hide the other reasons
+  // the switch does not hide the other reasons
   const both = ops("ready-apply", "production", undecided("production"), {});
   assert.match(both.out, /public_ingestion/);
-  assert.match(both.out, /GCP_OPS_PRODUCTION_APPLY_OK/);
-  assert.equal(ops("ready-apply", "staging", decided("staging")).status, 0);
+  assert.match(both.out, /GCP_OPS_APPLY/);
 });
 
-test("ops ci.sh images: every images.json pin goes to the environment's own registry with the SAME digest", () => {
+test("ops ci.sh images: every images.json pin goes to the ops registry with the SAME digest", () => {
   const pins = JSON.parse(readFileSync(join(repo, "infra/gcp-ops/images.json"), "utf8")).images;
-  for (const [env, reg] of [
-    ["staging", "me-central1-docker.pkg.dev/academorix-ops-staging"],
-    ["production", "me-central1-docker.pkg.dev/academorix-ops"],
-  ]) {
-    const r = ops("images", env);
-    assert.equal(r.status, 0, r.out);
-    const lines = r.out.trim().split("\n");
-    assert.equal(lines.length, Object.keys(pins).length);
-    for (const p of Object.values(pins))
-      assert.ok(
-        lines.includes(
-          `${p.source}@${p.digest} ${reg}/${p.repository}/${p.name}:${p.tag} ${p.digest}`,
-        ),
-        `${env}: ${p.source}`,
-      );
-    assert.equal(ops("registry", env).out.trim(), reg.split("/")[0]);
-  }
+  const reg = "me-central1-docker.pkg.dev/academorix-ops";
+  const r = ops("images", "production");
+  assert.equal(r.status, 0, r.out);
+  const lines = r.out.trim().split("\n");
+  assert.equal(lines.length, Object.keys(pins).length);
+  for (const p of Object.values(pins))
+    assert.ok(
+      lines.includes(
+        `${p.source}@${p.digest} ${reg}/${p.repository}/${p.name}:${p.tag} ${p.digest}`,
+      ),
+      p.source,
+    );
+  assert.equal(ops("registry", "production").out.trim(), reg.split("/")[0]);
   const script = readFileSync(join(repo, "infra/gcp-ops/scripts/ci.sh"), "utf8");
   assert.match(script, /skopeo copy --all --preserve-digests/);
   assert.match(script, /\[ "\$got" = "\$digest" \]/);
@@ -411,11 +422,8 @@ const bootstrap = (...args) => {
 };
 const cmds = (out) => out.split("\n").filter((l) => l.startsWith("+ "));
 
-test("bootstrap gcp-ops: each environment's own ops project in Doha, created by the owner, never by the script", () => {
-  for (const [env, project] of [
-    ["production", "academorix-ops"],
-    ["staging", "academorix-ops-staging"],
-  ]) {
+test("bootstrap gcp-ops: the ops tools' own project in Doha, created by the owner, never by the script", () => {
+  for (const [env, project] of [["production", "academorix-ops"]]) {
     const r = bootstrap("--root", "gcp-ops", "--env", env, "--dry-run");
     assert.equal(r.status, 0, r.out);
     assert.match(r.out, new RegExp(`## 0\\. Project ${project} \\(OWNER`));
@@ -444,8 +452,8 @@ test("bootstrap gcp-ops: each environment's own ops project in Doha, created by 
 });
 
 test("bootstrap gcp-ops enables the root's APIs (Direct VPC egress: no connector)", () => {
-  const api = cmds(bootstrap("--root", "gcp-ops", "--env", "staging", "--dry-run").out).find((l) =>
-    l.includes("services enable"),
+  const api = cmds(bootstrap("--root", "gcp-ops", "--env", "production", "--dry-run").out).find(
+    (l) => l.includes("services enable"),
   );
   for (const a of [
     "run",
@@ -494,7 +502,7 @@ test("bootstrap gcp-ops: WIF pool github for this repository only; its own plan 
 });
 
 test("bootstrap gcp-ops: no broad role, no secret value, and the state grants cover the gcp-ops/ prefix only", () => {
-  for (const env of ["staging", "production"]) {
+  for (const env of ["production"]) {
     const c = cmds(bootstrap("--root", "gcp-ops", "--env", env, "--dry-run").out);
     const all = c.join("\n");
     assert.doesNotMatch(
@@ -503,7 +511,7 @@ test("bootstrap gcp-ops: no broad role, no secret value, and the state grants co
     );
     assert.doesNotMatch(all, /secrets versions|secretmanager\.versions|--data-file|keys create/);
     const state = c.filter((l) =>
-      /buckets add-iam-policy-binding gs:\/\/academorix-ops(-staging)?-tfstate/.test(l),
+      /buckets add-iam-policy-binding gs:\/\/academorix-ops-tfstate/.test(l),
     );
     assert.equal(state.length, 2);
     for (const l of state) assert.match(l, /objects\/gcp-ops\//);
@@ -511,8 +519,8 @@ test("bootstrap gcp-ops: no broad role, no secret value, and the state grants co
 });
 
 test("bootstrap gcp-ops: Cloud Run by the project boundary; everything else held to the ops resources by name", () => {
-  const c = cmds(bootstrap("--root", "gcp-ops", "--env", "staging", "--dry-run").out);
-  const P = "academorix-ops-staging";
+  const c = cmds(bootstrap("--root", "gcp-ops", "--env", "production", "--dry-run").out);
+  const P = "academorix-ops";
   const grants = (member, role) =>
     c.filter((l) =>
       l.includes(
@@ -522,7 +530,7 @@ test("bootstrap gcp-ops: Cloud Run by the project boundary; everything else held
   const cond = (member, role) => grants(member, role)[0]?.match(/--condition=(.*) --quiet$/)?.[1];
   assert.match(
     cond("tf-ops-deploy", "roles/cloudsql.admin"),
-    /projects\/academorix-ops-staging\/instances\/academorix-ops/,
+    /projects\/academorix-ops\/instances\/academorix-ops"/,
   );
   // CTO ruling 27 Nov: Cloud Run is not among the services that give resource.name to IAM conditions, so
   // run.admin / run.viewer are UNCONDITIONED on the ops project (one binding each), which holds the ops tools only
@@ -539,7 +547,7 @@ test("bootstrap gcp-ops: Cloud Run by the project boundary; everything else held
   );
   assert.match(
     cond("tf-ops-deploy", `projects/${P}/roles/academorixOpsBucketAdmin`),
-    /buckets\/academorix-ops-staging-glitchtip-/,
+    /buckets\/academorix-ops-glitchtip-/,
   );
   assert.equal(cond("tf-ops-deploy", `projects/${P}/roles/academorixOpsCreate`), "None");
   const roles = c
@@ -612,29 +620,45 @@ test("bootstrap gcp-ops: runtime accounts, Cloud SQL on the ops instance only, a
   }
 });
 
-test("bootstrap refuses gcp-ops anywhere but its own projects in Doha, and the care-files flag", () => {
-  for (const [env, project] of [
-    ["production", "academorix-prod"],
-    ["staging", "academorix-staging"],
-    ["staging", "academorix-ops"],
-    ["production", "academorix-ops-staging"],
+test("bootstrap refuses gcp-ops staging outright: production only, nothing printed or made", () => {
+  for (const extra of [
+    [],
+    ["--project", "academorix-ops"],
+    ["--project", "academorix-ops-staging"],
   ]) {
-    const r = bootstrap("--root", "gcp-ops", "--env", env, "--project", project, "--dry-run");
-    assert.equal(r.status, 2, `${env} ${project}`);
+    const r = bootstrap("--root", "gcp-ops", "--env", "staging", ...extra, "--dry-run");
+    assert.equal(r.status, 2, extra.join(" "));
+    assert.match(r.out, /--root gcp-ops has no staging environment \(production only/);
+    assert.deepEqual(cmds(r.out), [], "no command printed");
+  }
+});
+
+test("bootstrap refuses gcp-ops anywhere but its own project in Doha, and the care-files flag", () => {
+  for (const project of ["academorix-prod", "academorix-staging", "academorix-ops-staging"]) {
+    const r = bootstrap(
+      "--root",
+      "gcp-ops",
+      "--env",
+      "production",
+      "--project",
+      project,
+      "--dry-run",
+    );
+    assert.equal(r.status, 2, project);
     assert.match(r.out, /goes into its own project only/);
   }
   assert.equal(
-    bootstrap("--root", "gcp-ops", "--env", "staging", "--region", "europe-west1", "--dry-run")
+    bootstrap("--root", "gcp-ops", "--env", "production", "--region", "europe-west1", "--dry-run")
       .status,
     2,
   );
   assert.equal(
-    bootstrap("--root", "gcp-ops", "--env", "staging", "--care-files-bucket", "x", "--dry-run")
+    bootstrap("--root", "gcp-ops", "--env", "production", "--care-files-bucket", "x", "--dry-run")
       .status,
     2,
   );
-  assert.equal(bootstrap("--root", "gcp-nope", "--env", "staging", "--dry-run").status, 2);
-  for (const env of ["staging", "production"]) {
+  assert.equal(bootstrap("--root", "gcp-nope", "--env", "production", "--dry-run").status, 2);
+  for (const env of ["production"]) {
     const out = bootstrap("--root", "gcp-ops", "--env", env, "--dry-run").out;
     assert.doesNotMatch(out, /is shared with/, env);
     assert.match(out, /holds the ops tools only/, env);
@@ -702,7 +726,6 @@ test("bootstrap gcp-app: its pair, the scanner's Cloud Run grants on the service
 // --- IAM condition grammar, Cloud Run names, propagation waits (owner's staging run, 27 Nov) ----------
 
 const BOOT_RUNS = [
-  ["--root", "gcp-ops", "--env", "staging", "--dry-run"],
   ["--root", "gcp-ops", "--env", "production", "--dry-run"],
   ["--env", "staging", "--care-files-bucket", "example-bucket", "--dry-run"],
   ["--env", "production", "--care-files-bucket", "example-bucket", "--dry-run"],
@@ -758,7 +781,7 @@ test("bootstrap: conditions only on Cloud SQL, Secret Manager and Storage names;
 
 // Item 2 of the ruling: the run roles of the ops root are unconditioned and exist ONLY in the two ops projects;
 // gcp-app never gets a project-level Cloud Run role (the scanner's are on the service itself).
-test("bootstrap: project-level Cloud Run roles are unconditioned and only in academorix-ops / academorix-ops-staging", () => {
+test("bootstrap: project-level Cloud Run roles are unconditioned and only in academorix-ops", () => {
   for (const args of BOOT_RUNS) {
     const c = cmds(bootstrap(...args).out);
     const run = c.filter(
@@ -772,7 +795,7 @@ test("bootstrap: project-level Cloud Run roles are unconditioned and only in aca
     for (const l of run) {
       assert.match(
         l,
-        /^\+ gcloud projects add-iam-policy-binding (academorix-ops|academorix-ops-staging) --member=serviceAccount:tf-ops-(deploy|plan)@\1\.iam\.gserviceaccount\.com --role=roles\/run\.(admin|viewer) --condition=None --quiet$/,
+        /^\+ gcloud projects add-iam-policy-binding academorix-ops --member=serviceAccount:tf-ops-(deploy|plan)@academorix-ops\.iam\.gserviceaccount\.com --role=roles\/run\.(admin|viewer) --condition=None --quiet$/,
       );
     }
   }
@@ -836,7 +859,7 @@ test("bootstrap --dry-run runs no gcloud and never sleeps", () => {
 
 // A real (not dry) run against a stub gcloud: new accounts answer "missing" twice, every binding first
 // answers "does not exist". The script waits, retries each binding once, and finishes.
-const stubRun = (mode, args = ["--root", "gcp-ops", "--env", "staging"], scanExists = false) => {
+const stubRun = (mode, args = ["--root", "gcp-ops", "--env", "production"], scanExists = false) => {
   const dir = mkdtempSync(join(tmpdir(), "gcp-boot-real-"));
   const log = join(dir, "gcloud.log");
   const sleeps = join(dir, "sleep.log");
@@ -908,7 +931,7 @@ test("bootstrap (stub gcloud): an account that never appears stops the run after
   assert.equal(r.status, 1);
   assert.match(
     r.out,
-    /service account tf-ops-plan@academorix-ops-staging\.iam\.gserviceaccount\.com is still not visible after 60 s/,
+    /service account tf-ops-plan@academorix-ops\.iam\.gserviceaccount\.com is still not visible after 60 s/,
   );
   assert.match(r.out, /it is idempotent/);
   assert.equal(r.sleeps.filter((s) => s === "3").length, 20);

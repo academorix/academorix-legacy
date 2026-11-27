@@ -1,10 +1,11 @@
 # infra-gcp — Terraform for Academorix on Google Cloud (ACA-2103). Runbook: docs/runbooks/gcp-infra.md.
 # Roots: infra/gcp-app (the app projects academorix-staging / academorix-prod) and infra/gcp-ops (the ops
-# tools GlitchTip, Chatwoot and Twenty: academorix-ops-staging / academorix-ops, their OWN projects, both in
-# me-central1; the project is the IAM boundary, CTO ruling 27 Nov; ACA-2121, ACA-2119, ACA-2122). Each root is one `root` in the test, plan and drift matrices and has its
-# own apply jobs. Shared modules: infra/gcp-modules. Nobody applies by hand; the owner's only manual step
-# is the one-time infra/gcp-bootstrap.sh per project and root (plus, for gcp-ops, the GCP_OPS_APPLY switch
-# after the cost yes), and the only human click per release is the production approval
+# tools GlitchTip, Chatwoot and Twenty in their OWN project academorix-ops, me-central1; PRODUCTION ONLY,
+# owner decision 27 Nov: no staging ops infra; the project is the IAM boundary, CTO ruling 27 Nov; ACA-2121,
+# ACA-2119, ACA-2122). Each root is one `root` in the test, plan and drift matrices (gcp-ops: production
+# only) and has its own apply jobs. Shared modules: infra/gcp-modules. Nobody applies by hand; the owner's
+# only manual step is the one-time infra/gcp-bootstrap.sh per project and root (plus, for gcp-ops, the
+# GCP_OPS_APPLY switch after the cost yes), and the only human click per release is the production approval
 # (`approve-production` for gcp-app, `approve-ops-production` for gcp-ops).
 #
 #   pull_request       → test (fmt, validate, image unit tests, image build + smoke; no cloud)
@@ -15,15 +16,13 @@
 #                        → approve-production (reusable approve-production.yml, one 60-minute leg)
 #                        → apply production (Environment `production`): build + push to
 #                          academorix-prod's registry only now, then `terraform apply`
-#                      gcp-ops, side by side, ONLY while the repository variable GCP_OPS_APPLY is 'true'
-#                          (the owner sets it after the cost yes; runbook §13.3):
-#                          apply-ops-staging (mirror the images.json pins into academorix-ops-staging's
-#                          registry, same digests, then `terraform apply`)
-#                        → approve-ops-production → apply-ops-production (Environment `production`;
-#                          refused unless the owner's GCP_OPS_PRODUCTION_APPLY_OK is true; mirror into
-#                          academorix-ops's registry only now, then `terraform apply`)
-#                      GCP_OPS_APPLY unset or anything else: those three are skipped and ops-apply-off
-#                          runs instead: a read-only plan per environment and the reason in the summary
+#                      gcp-ops, side by side, production only, ONLY while the repository variable
+#                          GCP_OPS_APPLY is 'true' (the owner sets it after the cost yes; runbook §13.3):
+#                          approve-ops-production → apply-ops-production (Environment `production`;
+#                          the ready step repeats the switch; mirror the images.json pins into
+#                          academorix-ops's registry, same digests, then `terraform apply`)
+#                      GCP_OPS_APPLY unset or anything else: those two are skipped and ops-apply-off
+#                          runs instead: a read-only production plan and the reason in the summary
 #   schedule (nightly) → drift: `terraform plan -detailed-exitcode` per environment; a difference
 #                          (drift, or a change on main not yet applied) opens / updates an issue
 #                          labelled infra-drift and fails the job
@@ -36,8 +35,7 @@
 # (read-only) by any job of the repository. Repository VARIABLES (not secrets), printed by the bootstrap:
 #   GCP_STAGING_WIF_PROVIDER, GCP_STAGING_DEPLOY_SA, GCP_STAGING_PLAN_SA                 (gcp-app)
 #   GCP_PRODUCTION_WIF_PROVIDER, GCP_PRODUCTION_DEPLOY_SA, GCP_PRODUCTION_PLAN_SA
-#   GCP_OPS_STAGING_WIF_PROVIDER, GCP_OPS_STAGING_DEPLOY_SA, GCP_OPS_STAGING_PLAN_SA     (gcp-ops)
-#   GCP_OPS_PRODUCTION_WIF_PROVIDER, GCP_OPS_PRODUCTION_DEPLOY_SA, GCP_OPS_PRODUCTION_PLAN_SA
+#   GCP_OPS_PRODUCTION_WIF_PROVIDER, GCP_OPS_PRODUCTION_DEPLOY_SA, GCP_OPS_PRODUCTION_PLAN_SA (gcp-ops)
 # The plan and drift matrices read `vars[GCP_<OPS_?><ENV>_*]` by root and environment.
 # Until an environment is bootstrapped (variables unset) or its envs/<env>.tfvars lacks a required
 # value, its plan / apply / drift steps are skipped with a notice instead of failing.
@@ -114,7 +112,6 @@ jobs:
         run: |
           infra/gcp-bootstrap.sh --env staging --dry-run > /dev/null
           infra/gcp-bootstrap.sh --env production --care-files-bucket example-bucket --dry-run > /dev/null
-          infra/gcp-bootstrap.sh --root gcp-ops --env staging --dry-run > /dev/null
           infra/gcp-bootstrap.sh --root gcp-ops --env production --dry-run > /dev/null
       - name: scanner unit tests (GCS and clamd stubbed)
         if: matrix.root == 'gcp-app'
@@ -136,6 +133,9 @@ jobs:
       matrix:
         root: [gcp-app, gcp-ops]
         env: [staging, production]
+        exclude: # gcp-ops is production only (owner decision 27 Nov): no staging ops infra
+          - root: gcp-ops
+            env: staging
     permissions:
       contents: read
       id-token: write # Workload Identity Federation → tf-plan (read-only)
@@ -365,82 +365,19 @@ jobs:
           echo "production scan_url: $url (goes into GCP_SCANNER_BY_ENV_NAME; runbook §6)" >> "$GITHUB_STEP_SUMMARY"
 
   # --- gcp-ops (ACA-2121, ACA-2119, ACA-2122): the ops tools, side by side with gcp-app ------------------
-  # The apply switch: apply-ops-staging, approve-ops-production and apply-ops-production run only while the
-  # repository variable GCP_OPS_APPLY is 'true', which the owner sets after the cost yes (runbook §13.3). Unset
-  # or anything else, they show as skipped and ops-apply-off (below) plans instead and says why. A first
-  # apply creates Cloud SQL and Memorystore, which are billed from that minute (gcp-ops-cost.md §3).
-  apply-ops-staging:
-    name: apply staging (gcp-ops)
+  # PRODUCTION ONLY (owner decision 27 Nov): no staging ops infra, so no staging apply. The apply switch:
+  # approve-ops-production and apply-ops-production run only while the repository variable GCP_OPS_APPLY is
+  # 'true', which the owner sets after the cost yes (runbook §13.3); the apply also needs the owner's
+  # production approval and runs in Environment `production`. Unset or anything else, they show as skipped
+  # and ops-apply-off (below) plans instead and says why. A first apply creates Cloud SQL, which is billed
+  # from that minute (gcp-ops-cost.md §3).
+  # The owner's explicit yes for the ops project, its own approval history (track gcp-ops).
+  approve-ops-production:
     needs: [test]
     if: >-
       vars.GCP_OPS_APPLY == 'true' &&
       github.ref == 'refs/heads/main' &&
       (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.action == 'apply'))
-    runs-on: ubuntu-latest
-    timeout-minutes: 75 # a first Cloud SQL + Memorystore create takes most of it
-    environment: staging
-    concurrency:
-      group: infra-gcp-apply-ops-staging
-      cancel-in-progress: false # never cancel a half-done apply
-    permissions:
-      contents: read
-      id-token: write # Workload Identity Federation → tf-ops-deploy@academorix-ops-staging
-    outputs:
-      applied: ${{ steps.apply.outputs.applied }}
-    env:
-      WIF_PROVIDER: ${{ vars.GCP_OPS_STAGING_WIF_PROVIDER }}
-      DEPLOY_SA: ${{ vars.GCP_OPS_STAGING_DEPLOY_SA }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - id: ready
-        name: Bootstrapped and configured?
-        run: |
-          set -euo pipefail
-          if [ -z "$WIF_PROVIDER" ] || [ -z "$DEPLOY_SA" ]; then
-            echo "::notice::gcp-ops staging not bootstrapped (GCP_OPS_STAGING_* variables unset); nothing applied"
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-          elif ! why="$(infra/gcp-ops/scripts/ci.sh ready staging)"; then
-            echo "::notice::gcp-ops staging skipped: $why"
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "ready=true" >> "$GITHUB_OUTPUT"
-          fi
-      - if: steps.ready.outputs.ready == 'true'
-        id: auth
-        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
-        with:
-          workload_identity_provider: ${{ env.WIF_PROVIDER }}
-          service_account: ${{ env.DEPLOY_SA }}
-          token_format: access_token # for the image mirror only
-      - if: steps.ready.outputs.ready == 'true'
-        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
-        with:
-          terraform_version: ${{ env.TF_VERSION }}
-          terraform_wrapper: false
-      - name: Mirror the pinned images (staging registry, same digests)
-        if: steps.ready.outputs.ready == 'true'
-        env:
-          TOKEN: ${{ steps.auth.outputs.access_token }}
-        run: |
-          set -euo pipefail
-          registry="$(infra/gcp-ops/scripts/ci.sh registry staging)"
-          printf '%s' "$TOKEN" | skopeo login -u oauth2accesstoken --password-stdin "$registry"
-          infra/gcp-ops/scripts/ci.sh mirror staging
-      - name: terraform apply (staging)
-        id: apply
-        if: steps.ready.outputs.ready == 'true'
-        run: |
-          set -euo pipefail
-          infra/gcp-ops/scripts/ci.sh init staging
-          infra/gcp-ops/scripts/ci.sh apply staging
-          echo "applied=true" >> "$GITHUB_OUTPUT"
-
-  # The owner's explicit yes for the ops project, its own approval history (track gcp-ops).
-  approve-ops-production:
-    needs: [apply-ops-staging]
-    if: vars.GCP_OPS_APPLY == 'true' && needs.apply-ops-staging.outputs.applied == 'true'
     uses: ./.github/workflows/approve-production.yml
     permissions:
       contents: read
@@ -466,8 +403,8 @@ jobs:
     env:
       WIF_PROVIDER: ${{ vars.GCP_OPS_PRODUCTION_WIF_PROVIDER }}
       DEPLOY_SA: ${{ vars.GCP_OPS_PRODUCTION_DEPLOY_SA }}
-      # The owner's hold switch: set to "true" only after the owner's cost yes (docs/runbooks/gcp-ops-cost.md).
-      GCP_OPS_PRODUCTION_APPLY_OK: ${{ vars.GCP_OPS_PRODUCTION_APPLY_OK }}
+      # The owner's apply switch, repeated inside the job by `ci.sh ready-apply` (docs/runbooks/gcp-ops-cost.md).
+      GCP_OPS_APPLY: ${{ vars.GCP_OPS_APPLY }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -507,10 +444,10 @@ jobs:
           infra/gcp-ops/scripts/ci.sh apply production
 
   # The other side of the switch: where the ops apply jobs would run but GCP_OPS_APPLY is not 'true', a
-  # read-only plan of gcp-ops per environment (tf-ops-plan, no Environment, no lock) and the reason in the
+  # read-only plan of gcp-ops production (tf-ops-plan, no Environment, no lock) and the reason in the
   # job summary, so the run shows what an apply would do and why it did not.
   ops-apply-off:
-    name: apply off (gcp-ops, ${{ matrix.env }}; plan only)
+    name: apply off (gcp-ops, production; plan only)
     needs: [test]
     if: >-
       vars.GCP_OPS_APPLY != 'true' &&
@@ -518,16 +455,12 @@ jobs:
       (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.action == 'apply'))
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        env: [staging, production]
     permissions:
       contents: read
       id-token: write # Workload Identity Federation → tf-ops-plan (read-only)
     env:
-      WIF_PROVIDER: ${{ vars[format('GCP_OPS_{0}_WIF_PROVIDER', matrix.env == 'production' && 'PRODUCTION' || 'STAGING')] }}
-      PLAN_SA: ${{ vars[format('GCP_OPS_{0}_PLAN_SA', matrix.env == 'production' && 'PRODUCTION' || 'STAGING')] }}
+      WIF_PROVIDER: ${{ vars.GCP_OPS_PRODUCTION_WIF_PROVIDER }}
+      PLAN_SA: ${{ vars.GCP_OPS_PRODUCTION_PLAN_SA }}
     steps:
       - name: Why nothing is applied
         run: |
@@ -543,10 +476,10 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "$WIF_PROVIDER" ] || [ -z "$PLAN_SA" ]; then
-            echo "::notice::gcp-ops ${{ matrix.env }} not bootstrapped (GCP_OPS_* variables unset); no plan"
+            echo "::notice::gcp-ops production not bootstrapped (GCP_OPS_PRODUCTION_* variables unset); no plan"
             echo "ready=false" >> "$GITHUB_OUTPUT"
-          elif ! why="$(infra/gcp-ops/scripts/ci.sh ready "${{ matrix.env }}")"; then
-            echo "::notice::gcp-ops ${{ matrix.env }}: $why; no plan"
+          elif ! why="$(infra/gcp-ops/scripts/ci.sh ready production)"; then
+            echo "::notice::gcp-ops production: $why; no plan"
             echo "ready=false" >> "$GITHUB_OUTPUT"
           else
             echo "ready=true" >> "$GITHUB_OUTPUT"
@@ -566,9 +499,9 @@ jobs:
         run: |
           set -euo pipefail
           s="infra/gcp-ops/scripts/ci.sh"
-          "$s" init "${{ matrix.env }}" > /dev/null
+          "$s" init production > /dev/null
           set +e
-          "$s" plan "${{ matrix.env }}" -lock=false > plan.txt 2>&1
+          "$s" plan production -lock=false > plan.txt 2>&1
           code=$?
           set -e
           { echo; echo '```'; tail -c 30000 plan.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
@@ -584,6 +517,9 @@ jobs:
       matrix:
         root: [gcp-app, gcp-ops]
         env: [staging, production]
+        exclude: # gcp-ops is production only (owner decision 27 Nov): no staging ops infra
+          - root: gcp-ops
+            env: staging
     permissions:
       contents: read
       id-token: write # Workload Identity Federation → tf-plan (read-only)

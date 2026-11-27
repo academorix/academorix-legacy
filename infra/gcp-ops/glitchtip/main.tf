@@ -47,9 +47,9 @@ module "service" {
   health_path   = "/_health/"
   # 24 x 10 s = 240 s, the most Cloud Run accepts for a startup probe; migrations run at first start
   startup_failure_threshold = 24
-  # Cost lever 3 (CTO 27 Nov): staging serves only while it is checked, so turning serve off must delete
-  # the service there; production keeps deletion protection (data stays in module.base either way).
-  deletion_protection = var.environment == "production"
+  # Production only (owner decision 27 Nov): deletion protection on; turning GlitchTip off first needs a
+  # reviewed change to this line (data stays in module.base either way).
+  deletion_protection = true
 
   vpc_egress = var.vpc_egress
   cloud_sql_proxy = {

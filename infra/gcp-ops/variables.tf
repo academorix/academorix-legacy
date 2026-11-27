@@ -1,32 +1,32 @@
 variable "environment" {
-  description = "staging or production."
+  description = "production. There is no staging ops infra (owner decision 27 Nov): staging apps use the production instances (a GlitchTip project per environment, a separate Chatwoot test inbox)."
   type        = string
   validation {
-    condition     = contains(["staging", "production"], var.environment)
-    error_message = "environment must be staging or production."
+    condition     = var.environment == "production"
+    error_message = "environment must be production: the ops root has no staging (owner decision 27 Nov)."
   }
 }
 
 variable "project" {
-  description = "The ops tools' OWN project per environment (CTO rulings 1 and 27 Nov): staging academorix-ops-staging (fake data only), production academorix-ops. Never an app project (academorix-prod, academorix-staging): the project is the IAM boundary."
+  description = "The ops tools' OWN project (CTO rulings 1 and 27 Nov): academorix-ops. Never an app project (academorix-prod, academorix-staging): the project is the IAM boundary."
   type        = string
   validation {
-    condition     = var.project == lookup({ staging = "academorix-ops-staging", production = "academorix-ops" }, var.environment, "")
-    error_message = "project must be academorix-ops-staging for staging and academorix-ops for production (never academorix-prod or academorix-staging)."
+    condition     = var.project == "academorix-ops"
+    error_message = "project must be academorix-ops (never academorix-prod or academorix-staging)."
   }
 }
 
 variable "region" {
-  description = "The data region, Doha (me-central1) in both environments: the databases, buckets, secrets and backups never leave it."
+  description = "The data region, Doha (me-central1): the databases, buckets, secrets and backups never leave it."
   type        = string
   validation {
     condition     = var.region == "me-central1"
-    error_message = "region must be me-central1 for staging and for production."
+    error_message = "region must be me-central1."
   }
 }
 
 variable "serve" {
-  description = "The apps that run a Cloud Run service, e.g. { glitchtip = true }. An app's service is created only after the owner's yes for that app (its cost line in docs/runbooks/gcp-ops-cost.md) and once its secret values are set in Infisical. Absent means false: the database, bucket and secret names still exist, and turning an app off deletes only its running services (Cloud Run service, worker pool, job, scheduler), never its data. Staging (cost lever 3, DECIDED, CTO 27 Nov): every app off by default; an app is turned on to be checked and off again after (docs/runbooks/gcp-infra.md section 13.7). Memorystore exists only while chatwoot or twenty is true (cost lever 2)."
+  description = "The apps that run a Cloud Run service, e.g. { glitchtip = true }. An app's service is created only after the owner's yes for that app (its cost line in docs/runbooks/gcp-ops-cost.md) and once its secret values are set in Infisical. Absent means false: the database, bucket and secret names still exist, and turning an app off deletes only its running services (Cloud Run service, worker pool, job, scheduler), never its data (and the running services keep deletion protection, so turning an app off first needs a reviewed change). Memorystore exists only while chatwoot or twenty is true (cost lever 2)."
   type        = map(bool)
   default     = {}
   validation {
@@ -45,7 +45,7 @@ variable "glitchtip_public_url" {
 }
 
 variable "public_ingestion" {
-  description = "True lets the internet reach GlitchTip (roles/run.invoker for allUsers): error SDKs cannot sign in. No default: a security decision, made by the CTO on 27 Nov (true in both tfvars; the web UI goes behind Cloudflare Access with the ingest paths left out, docs/runbooks/gcp-glitchtip.md section 2). False leaves nobody able to call it."
+  description = "True lets the internet reach GlitchTip (roles/run.invoker for allUsers): error SDKs cannot sign in. No default: a security decision, made by the CTO on 27 Nov (true in the tfvars; the web UI goes behind Cloudflare Access with the ingest paths left out, docs/runbooks/gcp-glitchtip.md section 2). False leaves nobody able to call it."
   type        = bool
 }
 
@@ -59,7 +59,7 @@ variable "chatwoot_public_url" {
 }
 
 variable "chatwoot_public_access" {
-  description = "True lets the internet reach Chatwoot's web service (roles/run.invoker for allUsers; agents' and customers' browsers have no Google identity). False: only the project's owners, through `gcloud run services proxy`. CTO (27 Nov, replacing ruling 1's \"public for the widget and the API\"): false in both tfvars, and true only once support.<domain> is behind Cloudflare Access (chatwoot_behind_cloudflare_access). Chatwoot cannot serve while it is null."
+  description = "True lets the internet reach Chatwoot's web service (roles/run.invoker for allUsers; agents' and customers' browsers have no Google identity). False: only the project's owners, through `gcloud run services proxy`. CTO (27 Nov, replacing ruling 1's \"public for the widget and the API\"): false in the tfvars, and true only once support.<domain> is behind Cloudflare Access (chatwoot_behind_cloudflare_access). Chatwoot cannot serve while it is null."
   type        = bool
   default     = null
   validation {
@@ -69,7 +69,7 @@ variable "chatwoot_public_access" {
 }
 
 variable "chatwoot_behind_cloudflare_access" {
-  description = "True once the owner has put Chatwoot's whole host behind the Cloudflare Access Allow application (@figentra.com and @academorix.com only; docs/runbooks/gcp-ops-cloudflare-access.md). CTO (27 Nov): Chatwoot is public ONLY behind Access, so chatwoot_public_access = true needs it; the widget paths get a Bypass application only when the widget is switched on. No default: written in each tfvars."
+  description = "True once the owner has put Chatwoot's whole host behind the Cloudflare Access Allow application (@figentra.com and @academorix.com only; docs/runbooks/gcp-ops-cloudflare-access.md). CTO (27 Nov): Chatwoot is public ONLY behind Access, so chatwoot_public_access = true needs it; the widget paths get a Bypass application only when the widget is switched on. No default: written in the tfvars."
   type        = bool
   validation {
     condition     = var.chatwoot_behind_cloudflare_access || var.chatwoot_public_access != true
@@ -88,7 +88,7 @@ variable "chatwoot_super_admin_made" {
 }
 
 variable "chatwoot_retention_days" {
-  description = "Chatwoot keeps a support conversation this many days after its last activity, then the daily job deletes it. A setting, no default: written in each tfvars. 730 today, from privacy policy v1.0 section 11 \"demo and contact requests: up to 24 months after our last contact\"; no clause names support conversations, so the owner and counsel confirm the period (CTO ruling 6, docs/runbooks/gcp-chatwoot.md section 5). The ceiling is that clause: a longer period needs the policy changed first."
+  description = "Chatwoot keeps a support conversation this many days after its last activity, then the daily job deletes it. A setting, no default: written in the tfvars. 730 today, from privacy policy v1.0 section 11 \"demo and contact requests: up to 24 months after our last contact\"; no clause names support conversations, so the owner and counsel confirm the period (CTO ruling 6, docs/runbooks/gcp-chatwoot.md section 5). The ceiling is that clause: a longer period needs the policy changed first."
   type        = number
   validation {
     condition     = var.chatwoot_retention_days >= 30 && var.chatwoot_retention_days <= 730 && floor(var.chatwoot_retention_days) == var.chatwoot_retention_days
@@ -106,7 +106,7 @@ variable "twenty_public_url" {
 }
 
 variable "twenty_public_access" {
-  description = "True lets the internet reach Twenty's server (roles/run.invoker for allUsers; staff browsers have no Google identity). False: only the project's owners, through `gcloud run services proxy`. CTO ruling 1 (27 Nov): false at first (both tfvars), and true only once crm.<domain> is behind Cloudflare Access (twenty_behind_cloudflare_access). Twenty cannot serve while it is null."
+  description = "True lets the internet reach Twenty's server (roles/run.invoker for allUsers; staff browsers have no Google identity). False: only the project's owners, through `gcloud run services proxy`. CTO ruling 1 (27 Nov): false at first (the tfvars), and true only once crm.<domain> is behind Cloudflare Access (twenty_behind_cloudflare_access). Twenty cannot serve while it is null."
   type        = bool
   default     = null
   validation {
@@ -142,7 +142,7 @@ variable "twenty_logic_function_type" {
 }
 
 variable "db_tier" {
-  description = "Cloud SQL machine tier of the shared instance (production larger, staging smaller)."
+  description = "Cloud SQL machine tier of the shared instance."
   type        = string
 }
 
@@ -152,39 +152,35 @@ variable "db_high_availability" {
 }
 
 variable "redis_tier" {
-  description = "Memorystore tier: STANDARD_HA (a replica in a second zone) for production, BASIC for staging."
+  description = "Memorystore tier: STANDARD_HA (a replica in a second zone)."
   type        = string
   validation {
-    condition     = contains(["BASIC", "STANDARD_HA"], var.redis_tier)
-    error_message = "redis_tier must be BASIC or STANDARD_HA."
+    condition     = var.redis_tier == "STANDARD_HA"
+    error_message = "redis_tier must be STANDARD_HA (production only)."
   }
 }
 
 variable "db_ownership_done" {
-  description = "Production only (CTO ruling 4, 27 Nov): true once the owner has run the SQL step in docs/runbooks/gcp-infra.md section 13.6 on the shared instance (each app's IAM user owns its own database only, the extensions made by postgres, no app user in cloudsqlsuperuser). Production serves no app before it. Staging keeps cloudsqlsuperuser and ignores this."
+  description = "Production only (CTO ruling 4, 27 Nov): true once the owner has run the SQL step in docs/runbooks/gcp-infra.md section 13.6 on the shared instance (each app's IAM user owns its own database only, the extensions made by postgres, no app user in cloudsqlsuperuser). Production serves no app before it."
   type        = bool
   default     = false
   validation {
-    condition     = var.db_ownership_done || var.environment != "production" || length([for app, on in var.serve : app if on]) == 0
+    condition     = var.db_ownership_done || length([for app, on in var.serve : app if on]) == 0
     error_message = "production serves no app before the database ownership step (CTO ruling 4): run the SQL in docs/runbooks/gcp-infra.md section 13.6, check it, then set db_ownership_done = true in envs/production.tfvars."
   }
 }
 
 variable "redis_transit_encryption_mode" {
-  description = "Memorystore in-transit encryption (CTO ruling 3, 27 Nov): SERVER_AUTHENTICATION (TLS on port 6378; Chatwoot and Twenty connect with rediss:// and the instance's own CA) in production; staging may stay DISABLED. Fixed when the instance is created: a change replaces it. No default: written in each tfvars."
+  description = "Memorystore in-transit encryption (CTO ruling 3, 27 Nov): SERVER_AUTHENTICATION (TLS on port 6378; Chatwoot and Twenty connect with rediss:// and the instance's own CA). Fixed when the instance is created: a change replaces it. No default: written in the tfvars."
   type        = string
   validation {
-    condition     = contains(["DISABLED", "SERVER_AUTHENTICATION"], var.redis_transit_encryption_mode)
-    error_message = "redis_transit_encryption_mode must be DISABLED or SERVER_AUTHENTICATION."
-  }
-  validation {
-    condition     = var.environment != "production" || var.redis_transit_encryption_mode == "SERVER_AUTHENTICATION"
-    error_message = "production's Redis takes TLS (CTO ruling 3): redis_transit_encryption_mode = \"SERVER_AUTHENTICATION\"."
+    condition     = var.redis_transit_encryption_mode == "SERVER_AUTHENTICATION"
+    error_message = "the ops Redis takes TLS (CTO ruling 3): redis_transit_encryption_mode = \"SERVER_AUTHENTICATION\"."
   }
 }
 
 variable "cloud_sql_proxy_cpu" {
-  description = "CPU limit of the Cloud SQL Auth Proxy sidecar on every ops service, worker pool and job (cost lever 1, DECIDED, CTO 27 Nov). No default: written in each tfvars. Staging \"0.25\" first; production stays \"1\" until staging has proved a quarter vCPU holds the connections (a later, separate change). Cloud Run takes 1, 2, 4, 6 or 8, or 0.08 to under 1 in steps of 0.01 (https://cloud.google.com/run/docs/configuring/services/cpu); the app container stays at 1 vCPU, so the instance keeps at least 1 vCPU in all."
+  description = "CPU limit of the Cloud SQL Auth Proxy sidecar on every ops service, worker pool and job (cost lever 1, DECIDED, CTO 27 Nov). No default: written in the tfvars. Production stays \"1\"; a quarter vCPU would be a later, separate change (there is no staging ops infra to prove it first). Cloud Run takes 1, 2, 4, 6 or 8, or 0.08 to under 1 in steps of 0.01 (https://cloud.google.com/run/docs/configuring/services/cpu); the app container stays at 1 vCPU, so the instance keeps at least 1 vCPU in all."
   type        = string
   validation {
     condition     = contains(["1", "2", "4", "6", "8"], var.cloud_sql_proxy_cpu) || (can(tonumber(var.cloud_sql_proxy_cpu)) && try(tonumber(var.cloud_sql_proxy_cpu) >= 0.08 && tonumber(var.cloud_sql_proxy_cpu) < 1, false))
@@ -193,7 +189,7 @@ variable "cloud_sql_proxy_cpu" {
 }
 
 variable "cloud_sql_proxy_memory" {
-  description = "Memory limit of the Cloud SQL Auth Proxy sidecar, in Mi. No default: written in each tfvars (256Mi in both). Cloud Run allows at most 512 MiB below 0.5 vCPU and at most 1 GiB below 1 vCPU (https://cloud.google.com/run/docs/configuring/services/cpu)."
+  description = "Memory limit of the Cloud SQL Auth Proxy sidecar, in Mi. No default: written in the tfvars (256Mi). Cloud Run allows at most 512 MiB below 0.5 vCPU and at most 1 GiB below 1 vCPU (https://cloud.google.com/run/docs/configuring/services/cpu)."
   type        = string
   validation {
     condition     = can(regex("^[1-9][0-9]*Mi$", var.cloud_sql_proxy_memory))

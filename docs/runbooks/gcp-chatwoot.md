@@ -1,8 +1,8 @@
 # Chatwoot on Google Cloud (plan, ACA-2119)
 
 Status: **built, not applied.** The code is `infra/gcp-ops/chatwoot/`, one of the three app modules of the ops root
-`infra/gcp-ops/` (GlitchTip, Chatwoot, Twenty; one Terraform root, one state per environment). CI plans it on pull requests and applies it from `main` once the owner has run the bootstrap (`docs/runbooks/gcp-infra.md` §13); production only after its approval and the owner's hold. Nothing is created yet. Production lives in the ops tools' own project `academorix-ops` in Doha
-(`me-central1`); staging in its own project `academorix-ops-staging`, also `me-central1` (fake data only). The shared platform
+`infra/gcp-ops/` (GlitchTip, Chatwoot, Twenty; one Terraform root, production only: no staging ops infra). CI plans it on pull requests and applies it from `main` once the owner has run the bootstrap (`docs/runbooks/gcp-infra.md` §13); production only after its approval, while the owner's apply switch `GCP_OPS_APPLY` is on. Nothing is created yet. Production lives in the ops tools' own project `academorix-ops` in Doha
+(`me-central1`); there is no staging ops infra (owner decision 27 Nov). The shared platform
 (network, Cloud SQL, Memorystore, the Resend key) is described in `docs/runbooks/gcp-glitchtip.md` section 1.
 Today Chatwoot runs on AWS (`infra/platform`, `docs/runbooks/ops-integrations-uae.md`).
 
@@ -12,14 +12,14 @@ repository sets it to `chatwoot`, so no widget is live. Nothing in this root cha
 chat on is the separate step in `docs/runbooks/ops-integrations-uae.md` section 1, after a CTO yes, and the
 widget's Cloudflare Access Bypass comes first (section 2).
 
-## 1. What a plan creates (per environment)
+## 1. What a plan creates (production only)
 
 Always (the data layer, also while Chatwoot does not serve):
 
 | Resource | Notes |
 | --- | --- |
 | Database `chatwoot` and IAM user `academorix-chatwoot@<project>.iam` on the shared Cloud SQL | no password: the Cloud SQL Auth Proxy sidecar signs in with the runtime account (`--auto-iam-authn`, private IP) |
-| Redis database index 1 on the shared Memorystore `academorix-ops` | Sidekiq queues, Action Cable, caches. Production over TLS (CTO ruling 3): `rediss://`, the peer verified, the instance's CA added to the system bundle through `SSL_CERT_FILE` by a start-up shim (`local.redis_tls_shim`); staging plain `redis://` (`docs/runbooks/gcp-infra.md` §13.4) |
+| Redis database index 1 on the shared Memorystore `academorix-ops` | Sidekiq queues, Action Cable, caches. Production over TLS (CTO ruling 3): `rediss://`, the peer verified, the instance's CA added to the system bundle through `SSL_CERT_FILE` by a start-up shim (`local.redis_tls_shim`) (`docs/runbooks/gcp-infra.md` §13.5) |
 | Bucket `<project>-chatwoot-storage` | private, versioned, in the data region; Active Storage files, mounted at `/app/storage` (section 4) |
 | Secrets (names only) | `chatwoot-secret-key-base`, `chatwoot-hmac-token`, `chatwoot-ar-encryption-primary-key`, `chatwoot-ar-encryption-deterministic-key`, `chatwoot-ar-encryption-key-derivation-salt`; plus read access to the shared `ops-resend-smtp-key`. Values are set in Infisical by the owner |
 
@@ -27,12 +27,9 @@ Only with `serve = { chatwoot = true }` (the owner's cost yes, the secret values
 Serving Chatwoot also creates the shared Memorystore if Twenty does not serve yet (cost lever 2, CTO 27 Nov:
 no Redis while neither serves).
 
-**On staging (cost lever 3, CTO 27 Nov):** `serve` is `{}` by default, so Chatwoot runs on staging only while
-it is checked. To check it: set `serve = { chatwoot = true }` in `infra/gcp-ops/envs/staging.tfvars` in a pull
-request, merge it (`GCP_OPS_APPLY` on, so `apply-ops-staging` applies), run the checks, then set `serve = {}`
-again and merge so the apply removes the running services. The database, bucket and secret names stay
-(`docs/runbooks/gcp-infra.md` §13.7). Memorystore is created for the check and deleted with it unless Twenty
-still serves: let the Sidekiq queues drain before turning it off.
+**No staging Chatwoot** (owner decision 27 Nov: production only). The staging support widget, when it is
+switched on, uses a **separate test inbox** on this instance (its own website inbox and website token, set in
+the staging backend's `support.chatwoot.websiteToken`; section 2), never the production inbox.
 
 | Resource | Notes |
 | --- | --- |
@@ -48,7 +45,7 @@ identity validation) and its copy for the backend lives in Infisical `/services/
 ## 2. Access (CTO, 27 Nov): the whole host behind Cloudflare Access
 
 **Decided** (replaces ruling 1's "`chatwoot_public_access = true` for the widget and the API"). The whole of
-`support.academorix.com` (staging: `support-staging.academorix.com`) sits behind a Cloudflare Access **Allow**
+`support.academorix.com` (the only host: there is no staging host) sits behind a Cloudflare Access **Allow**
 application for emails ending `@figentra.com` and `@academorix.com`. No widget is live today
 (`support.chat.provider` is `none`), so nothing is bypassed. The exact application bodies, the DNS records
 and the checks are in `docs/runbooks/gcp-ops-cloudflare-access.md`; Idris creates them through the Cloudflare
@@ -67,7 +64,7 @@ switch). Three validations in `variables.tf` hold the order:
 
 - `serve.chatwoot` is refused while `chatwoot_public_access` is unset;
 - `chatwoot_public_access = true` is refused unless `chatwoot_behind_cloudflare_access = true` (public
-  **only** behind Access; `chatwoot_behind_cloudflare_access` has no default and is `false` in both tfvars);
+  **only** behind Access; `chatwoot_behind_cloudflare_access` has no default and is `false` in the tfvars);
 - a public Chatwoot is refused until `chatwoot_super_admin_made = true` (Chatwoot gives the first super
   admin to whoever opens the installation screen first).
 
@@ -80,7 +77,7 @@ The order, each step a tfvars pull request applied by CI:
    installation screen.
 2. The owner turns on two-step sign-in for that account (section 3) and checks that sign-up is closed
    (Super Admin → Settings → `ENABLE_ACCOUNT_SIGNUP` is `false`).
-3. Idris creates `Chatwoot (support)` (and its staging twin) and, once the domain step exists, the DNS
+3. Idris creates `Chatwoot (support)` and, once the domain step exists, the DNS
    record (`gcp-ops-cloudflare-access.md` sections 3 and 5). Check: an anonymous request to
    `https://support.academorix.com/app` is sent to the Access sign-in.
 4. `chatwoot_behind_cloudflare_access = true`, `chatwoot_public_access = true` and
@@ -133,7 +130,7 @@ Also on: `FORCE_SSL=true` (Cloud Run ends TLS and sends `X-Forwarded-Proto`), `E
   agent sets two-step up again before working.
 
 The three encryption keys are made once by the owner, 32 random characters each, for example
-`LC_ALL=C tr -dc 'A-Za-z0-9' </dev/urandom | head -c 32`, one per secret, different per environment. They
+`LC_ALL=C tr -dc 'A-Za-z0-9' </dev/urandom | head -c 32`, one per secret. They
 encrypt each agent's two-step secret: a lost key means every agent sets up two-step sign-in again, so they
 are kept in Infisical like any production secret and never rotated casually.
 
@@ -193,21 +190,19 @@ cycle, as the policy says. Each run prints one JSON line with the counts to Clou
    conversations; is 730 days after the last activity (the contact line) the right period, and does an
    account's closure (deleted within 90 days) also delete its support conversations? The three questions and
    the verbatim clauses are in section 5; the answer is the `chatwoot_retention_days` line in the tfvars.
-2. Cloud Run worker pools: confirm on staging that `me-central1` serves them at the GA launch stage; if
+2. Cloud Run worker pools: confirm on the first serve that `me-central1` serves them at the GA launch stage; if
    the API asks for `launch_stage = "BETA"`, the module sets it.
 3. Cloud Scheduler in `me-central1`: confirm it is offered there (otherwise the scheduler job runs in a
    nearby region and still starts the job in `me-central1`; no data moves).
-4. The FUSE mount: confirm on staging that Chatwoot's user in the image can write `/app/storage`
+4. The FUSE mount: confirm on the first serve that Chatwoot's user in the image can write `/app/storage`
    (otherwise `uid=`/`gid=` mount options), and that an upload, a download and a purge work end to end.
 5. The version check to Chatwoot's hub (section 3): accept it (no personal data) or block it with an
    egress firewall rule (needs all egress through the VPC and Cloud NAT; a cost line).
-6. First start: `db:chatwoot_prepare` must load the schema inside the 240 s startup window; confirm on
-   staging (the extensions `vector`, `pg_trgm`, `pgcrypto`, `pg_stat_statements` are created by the
-   migrations with the IAM user's `cloudsqlsuperuser`, which staging only has). In production (CTO ruling 4)
-   the user has no such role: `postgres` creates those four extensions and makes the user the owner of
+6. First start: `db:chatwoot_prepare` must load the schema inside the 240 s startup window; confirm on the
+   first serve. The user has no `cloudsqlsuperuser` (CTO ruling 4; there is no staging ops infra): `postgres` creates those four extensions and makes the user the owner of
    `chatwoot` in the SQL step of `docs/runbooks/gcp-infra.md` §13.6, and Chatwoot does not serve before
    `db_ownership_done = true`.
-7. Rack::Attack counts by client IP: confirm on staging that Rails sees the caller's address (Cloud Run's
+7. Rack::Attack counts by client IP: confirm on the first serve that Rails sees the caller's address (Cloud Run's
    `X-Forwarded-For`), not one shared front-end address, before relying on its per-IP limits.
 8. The in-app chat pin (`services/platform/support/settings.ts`) accepts `support.academorix.com` but not
    `support-staging.academorix.com` (the known gap G11 in `docs/runbooks/uae-environment-checklist.md`);
@@ -225,7 +220,7 @@ cycle, as the policy says. Each run prints one JSON line with the counts to Clou
 - The secret values in Infisical (section 1 and 3) and the Resend key.
 - The owner's cost yes for Chatwoot (`docs/runbooks/gcp-ops-cost.md` sections 5 and 7: about $188 a month in a
   working month, $281 at the ceiling, in production, plus Memorystore about $57 if Twenty does not serve yet;
-  on staging about $4.89 plus $1.02 of Redis per 20-hour check), then section 2's order.
+  no staging line), then section 2's order.
 
 ## 8. Backup, restore, token rotation, upgrade
 
@@ -254,7 +249,8 @@ Twenty, so Chatwoot is restored on its own:
 6. Open again, resume the Scheduler job, delete the temporary instance. A restored conversation older than
    the retention window is deleted again by the next run, as the privacy policy says.
 
-Practise it on staging first and write down how long each step took.
+Practise it on a temporary restored instance first (there is no staging ops infra) and write down how long
+each step took.
 
 **Token rotation.** Each Secret Manager value is read as `latest` when an instance starts (the retention
 job at each run), so a rotation is a new value in Infisical (synced to Secret Manager), then a new revision
@@ -276,9 +272,9 @@ worker pool (it `depends_on` the web module). Before the pull request:
 - read Chatwoot's release notes for every version in between (some need a manual step, for example a
   reindex or a changed environment variable);
 - check that `local.retention_script` still matches Chatwoot's models (`Conversation`, `Contact`), and run
-  the retention job once on staging after the upgrade;
+  the retention job once by hand right after the upgrade;
 - check after the upgrade that sign-up is still closed (Super Admin → Settings), that `DISABLE_TELEMETRY`
   and `ENABLE_PUSH_RELAY_SERVER` still exist under those names, and that two-step sign-in still works;
-- staging first, then production, with an on-demand backup taken just before.
+- an on-demand backup taken just before (there is no staging ops infra to try it on first).
 
 Migrations only go forward: rolling back after one has run means a restore (above), not a revert of the pin.

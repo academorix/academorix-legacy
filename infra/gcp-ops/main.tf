@@ -1,11 +1,11 @@
 # infra/gcp-ops: the self-hosted operations tools on Google Cloud, one module per app (CTO rulings 1-2,
 # 27 Nov): GlitchTip (errors, ACA-2121), Chatwoot (support, ACA-2119) and Twenty (CRM, ACA-2122).
 #
-# Production lives in its OWN project, academorix-ops, in Doha (me-central1): apart from academorix-prod,
-# which holds children's data, with no shared IAM and no shared network. Staging has its own project too,
-# academorix-ops-staging in Doha (fake data only; CTO ruling 27 Nov: the project is the IAM boundary, so each
-# ops project holds the ops tools only). One state per environment (envs/<env>.gcs.tfbackend +
-# envs/<env>.tfvars); no workspaces.
+# PRODUCTION ONLY (owner decision 27 Nov): no staging ops infra. It lives in its OWN project,
+# academorix-ops, in Doha (me-central1): apart from academorix-prod, which holds children's data, with no
+# shared IAM and no shared network (CTO ruling 27 Nov: the project is the IAM boundary, so it holds the ops
+# tools only). One state (envs/production.gcs.tfbackend + envs/production.tfvars); no workspaces. Staging
+# apps use the same instances: GlitchTip has a project per environment, Chatwoot a separate test inbox.
 #
 # Shared by the apps: the network (network.tf), one Cloud SQL instance with a database and an IAM database
 # user per app (database.tf), one Memorystore Redis for Chatwoot and Twenty on separate database indexes,
@@ -47,7 +47,7 @@ locals {
     twenty   = 2
   }
 
-  # Redis in-transit encryption (CTO ruling 3, 27 Nov): TLS in production, plain on staging. With TLS the
+  # Redis in-transit encryption (CTO ruling 3, 27 Nov): TLS (production only). With TLS the
   # apps use rediss:// and verify the instance's own server CA. Every CA the instance lists is passed (a CA
   # rotation lists the new one beside the old for five years), as a plain value: a CA certificate is public.
   #
@@ -70,8 +70,8 @@ locals {
     egress     = "PRIVATE_RANGES_ONLY"
   }
 
-  # The Auth Proxy sidecar's size comes from the environment's tfvars (cost lever 1, DECIDED, CTO 27 Nov):
-  # a quarter vCPU on staging first; production stays at 1 until staging has proved it (a later change).
+  # The Auth Proxy sidecar's size comes from the tfvars (cost lever 1): production stays at 1 vCPU; a
+  # quarter vCPU would be a later, separate change (there is no staging ops infra to prove it first).
   cloud_sql = {
     instance                 = google_sql_database_instance.ops.name
     instance_connection_name = google_sql_database_instance.ops.connection_name

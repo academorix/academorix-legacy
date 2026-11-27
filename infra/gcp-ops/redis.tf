@@ -8,17 +8,15 @@
 #     Manager from Terraform, against "names only"). The private network is the boundary: the only clients
 #     are the ops Cloud Run services on academorix-ops-run.
 #   - In-transit TLS is ON in production (SERVER_AUTHENTICATION: port 6378, the instance's own CA, which
-#     main.tf hands to Chatwoot and Twenty with rediss:// URLs); staging stays DISABLED. Memorystore sets
+#     main.tf hands to Chatwoot and Twenty with rediss:// URLs). There is no staging ops infra. Memorystore sets
 #     this only when the instance is created: a change replaces the instance, which deletion_protection
 #     refuses in production, so it is decided before the first apply (variables.tf refuses anything else in
 #     production). No extra charge for TLS (docs/runbooks/gcp-ops-cost.md).
 #
 # Cost lever 2 (DECIDED, CTO 27 Nov): the instance exists only while Chatwoot or Twenty serves
 # (local.redis_needed in main.tf). GlitchTip alone, or nothing serving, creates no Redis and bills none.
-# Staging (lever 3: an app serves only while it is being checked) lets Terraform delete it again when the
-# last of the two stops serving: its queues hold fake data only, so staging has no deletion protection.
-# Production keeps deletion protection: turning both apps off there never deletes a running Redis; that
-# takes a reviewed change to this line first.
+# Deletion protection is on (production only, owner decision 27 Nov): turning both apps off never deletes a
+# running Redis; that takes a reviewed change to this line first.
 #
 # noeviction: BullMQ refuses any other policy, and Sidekiq jobs must never be evicted.
 
@@ -35,7 +33,7 @@ resource "google_redis_instance" "ops" {
   connect_mode            = "PRIVATE_SERVICE_ACCESS"
   auth_enabled            = false
   transit_encryption_mode = var.redis_transit_encryption_mode
-  deletion_protection     = var.environment == "production"
+  deletion_protection     = true
   labels                  = local.labels
 
   redis_configs = {

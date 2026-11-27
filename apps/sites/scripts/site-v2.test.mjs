@@ -727,3 +727,44 @@ test("states and motion (ACA-1044): motion tokens by name, no control scales, mo
   // Nothing of it costs the site's sheet: the prefs rules are not in it.
   assert.doesNotMatch(site, /prefers-contrast|forced-colors: active\)\{\.ax \.st-btn/);
 });
+
+test("a select is the phone's own picker in the common field look (ACA-1019): no chrome, the chevron at the end, 44 px on touch", () => {
+  const fields = read("public", "v3", "generated", "fields.css");
+  // The native control (works without script, a phone opens its own wheel or sheet), no platform
+  // chrome, room for the drawn chevron at the inline end.
+  assert.match(fields, /\.ax select\.input\{appearance:none;padding-inline-end:36px;/);
+  assert.match(fields, /background-position:calc\(100% - 19px\) 50%,calc\(100% - 14px\) 50%/);
+  // In Arabic the chevron sits at the left, the start of the line's end.
+  assert.match(fields, /\.ax\[dir="rtl"\] select\.input\{background-position:14px 50%,19px 50%\}/);
+  // The chevron is drawn in the muted words' colour, so it follows light, dark and the academy.
+  assert.match(fields, /linear-gradient\(45deg,transparent 50%,var\(--muted\) 50%\)/);
+  // Touch: 44 px and 16 px words (a phone zooms into smaller words); forced colours: the system arrow.
+  assert.match(
+    fields,
+    /@media \(pointer: coarse\)\{\.ax \.bf select\.input,\.ax \.bf select\.input\.sm\{height:44px;font-size:16px\}\}/,
+  );
+  assert.match(
+    fields,
+    /@media \(forced-colors: active\)\{\.ax select\.input\{appearance:auto;background-image:none\}\}/,
+  );
+  // Every component that draws a select links the sheet (once in the head, however many ask).
+  const bits = read("components", "site", "booking-forms", "form-bits.tsx");
+  assert.match(
+    bits,
+    /href="\/v3\/generated\/fields\.css\?v=\d+" precedence="default" rel="stylesheet"/,
+  );
+  const walk = (dir) =>
+    readdirSync(join(SITES, dir), { withFileTypes: true }).flatMap((e) =>
+      e.isDirectory()
+        ? walk(join(dir, e.name))
+        : e.name.endsWith(".tsx")
+          ? [join(dir, e.name)]
+          : [],
+    );
+  const drawing = walk(join("components", "site")).filter((f) => /<select\b/.test(read(f)));
+  assert.ok(drawing.length >= 3, drawing.join(", "));
+  for (const f of drawing) {
+    assert.match(read(f), /<FieldsSheet \/>/, f);
+    assert.match(read(f), /<select\s+className="input/, `${f}: a select wears the field look`);
+  }
+});

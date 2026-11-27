@@ -12,7 +12,7 @@ import { sendDetails, type DetailsState } from "./actions";
 import { scripted, useMoveOn } from "./move-on";
 import { Challenge, type CheckState } from "./challenge";
 import { DayCard, type DayOption } from "./day-card";
-import { CallBlock, FieldError, fieldErrors, StepHead } from "./form-bits";
+import { CallBlock, FieldError, fieldErrors, FieldsSheet, StepHead } from "./form-bits";
 import { SiteNavLink } from "../nav-link";
 
 /*
@@ -168,6 +168,7 @@ export function DetailsForm(p: DetailsFormProps) {
           }}
           ref={form}
         >
+          <FieldsSheet />
           {p.notice}
           {p.picked}
           {Object.entries(p.hidden).map(([k, v]) => (

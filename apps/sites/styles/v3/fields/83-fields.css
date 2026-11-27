@@ -1,0 +1,42 @@
+/* The form fields' own rules (sites look C-list; built into public/v3/generated/fields.css and linked
+   by the forms that draw them, FieldsSheet in components/site/booking-forms/form-bits.tsx, so the
+   site's sheet keeps its budget). */
+
+/* A select (ACA-1019, SITE-T26): the phone's own picker (a native <select>, the platform's wheel or
+   sheet) in the common field look, C2: the field surface with one edge, no platform chrome, the
+   chevron at the inline end in either direction, the focus ring of every field. */
+.ax select.input {
+  appearance: none;
+  padding-inline-end: 36px;
+  text-overflow: ellipsis;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+    linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position:
+    calc(100% - 19px) 50%,
+    calc(100% - 14px) 50%;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+  cursor: pointer;
+}
+.ax[dir="rtl"] select.input {
+  background-position:
+    14px 50%,
+    19px 50%;
+}
+/* On a touch screen the field is 44 px tall and its words 16 px (a phone zooms into anything
+   smaller when it opens the picker). */
+@media (pointer: coarse) {
+  .ax .bf select.input,
+  .ax .bf select.input.sm {
+    height: 44px;
+    font-size: 16px;
+  }
+}
+/* Forced colours drop the drawn chevron: the platform's own arrow comes back. */
+@media (forced-colors: active) {
+  .ax select.input {
+    appearance: auto;
+    background-image: none;
+  }
+}

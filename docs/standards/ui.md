@@ -2489,6 +2489,10 @@ a later decision differ, the later one is written there.
   focused field or the primary. **SHOULD** Fields carry the right `autocomplete` and keyboard type (name, email,
   tel, one-time-code).
 - **Size.** **SHOULD** At most about 8 fields a step; a longer form is steps (5g.5 "Which overlay").
+- **Academy websites** (`apps/sites`, server-rendered, no component library). **MUST** A select is the phone's own
+  picker, a native `<select className="input">`, in the one field look: no platform chrome, the chevron drawn at the
+  inline end in the muted colour (mirrored in Arabic), 44 px and 16 px words on a touch screen, the system arrow under
+  forced colours (`styles/v3/fields`, linked by each form through `FieldsSheet`; ACA-1019).
 
 ### 5g.7 Data display
 
@@ -3014,6 +3018,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 
 | Date | Change |
 | --- | --- |
+| 27 Nov 2026 | Academy websites: a select is the phone's own picker in the one field look (5g.6, SITE-T26, ACA-1019) |
 | 27 Nov 2026 | Academy websites on the kept renderer: motion tokens by name, no control scales, more contrast and forced colours in a media-linked sheet (5g.11, SITE-T32, ACA-1044) |
 | 26 Nov 2026 | Component language (C, the ledge): C1 to C10 in one table under 5g.4, each rule in one line with the section that holds it and its date (ACA-1783) |
 | 26 Nov 2026 | The landing's top stack (banner, header, sub-nav: one controller, fixed order, transform-only hide with hysteresis) and its adaptive glass by section tone (5e "The landing's top stack", ACA-2449) |

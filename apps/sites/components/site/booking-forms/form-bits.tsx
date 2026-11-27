@@ -10,6 +10,15 @@ import { Ic } from "../icons";
  * "by phone" block of a paused or refused request. No hooks: usable on both sides.
  */
 
+/**
+ * The form fields' sheet (styles/v3/fields: the select look, ACA-1019), linked by every form that
+ * can draw one of those fields; React puts it in the head once, however many ask. Bump `v` when the
+ * sheet changes.
+ */
+export function FieldsSheet() {
+  return <link href="/v3/generated/fields.css?v=1" precedence="default" rel="stylesheet" />;
+}
+
 export function StepHead({
   s,
   n,

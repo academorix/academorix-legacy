@@ -11,7 +11,7 @@ import { Ic } from "../icons";
 import { sendDetails, type DetailsState } from "./actions";
 import { scripted, useMoveOn } from "./move-on";
 import { Challenge, type CheckState } from "./challenge";
-import { CallBlock, FieldError, fieldErrors } from "./form-bits";
+import { CallBlock, FieldError, fieldErrors, FieldsSheet } from "./form-bits";
 import { SiteNavLink } from "../nav-link";
 
 /*
@@ -105,6 +105,7 @@ export function EnquiryForm(p: {
       }}
       ref={form}
     >
+      <FieldsSheet />
       {Object.entries(p.hidden).map(([k, v]) => (
         <input key={k} name={k} type="hidden" value={v} />
       ))}

@@ -385,7 +385,6 @@ export const STRINGS: Record<string, string> = {
     "نجيب عن استبيانات الأمن عند الطلب. أحضِر استبيانك إلى عرض توضيحي وسنراجعه معك، سطراً بسطر.",
   "Application hosting, databases, file storage and backups":
     "استضافة التطبيق وقواعد البيانات وتخزين الملفات والنسخ الاحتياطية",
-  "EU (Ireland)": "الاتحاد الأوروبي (أيرلندا)",
   "UAE (me-central-1)": "الإمارات (me-central-1)",
   "Amazon Web Services (AWS)": "Amazon Web Services (AWS)",
   "Deployment and tracing of the application": "نشر التطبيق وتتبّع أدائه",

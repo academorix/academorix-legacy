@@ -40,6 +40,7 @@
   // The base domain of the host map (worker/hosts.ts): `<slug>.`, `app.`, `auth.`, `console.`, `go.`.
   // Must match the build's VITE_CONSOLE_APEX (src/lib/workspace-host.ts).
   // API_ORIGIN: the API academy custom domains proxy to at `/api` (worker/custom-host.ts; not a secret).
+  // Production never sets DEV_TOOLS_PROXY (scripts/dev-tools-proxy.test.mjs).
   "vars": { "APEX": "academorix.com", "API_ORIGIN": "https://api.academorix.com" },
   "routes": [
     { "pattern": "app.academorix.com", "custom_domain": true },
@@ -63,7 +64,13 @@
       // ADR 0014 §3: no host map until staging has its own domain. Once academorix.dev exists:
       // APEX "academorix.dev", build with VITE_CONSOLE_APEX=academorix.dev, and add the
       // app. / auth. / go. Custom Domains plus a `*.academorix.dev/*` route on that zone.
-      "vars": { "APEX": "", "API_ORIGIN": "https://staging.api.academorix.com" },
+      // DEV_TOOLS_PROXY: Dev tools' two prefixes (/api/dev/*, /api/auth/dev/*) go to API_ORIGIN
+      // with the Cloudflare Access token; nothing else is forwarded (worker/dev-tools-proxy.ts).
+      "vars": {
+        "APEX": "",
+        "API_ORIGIN": "https://staging.api.academorix.com",
+        "DEV_TOOLS_PROXY": "on",
+      },
       "routes": [{ "pattern": "staging.console.academorix.com", "custom_domain": true }],
     },
     // staging-aws (UAE): the production host map on academorix.online (owner direction
@@ -72,7 +79,11 @@
     "staging-aws": {
       "name": "academorix-console-staging-aws",
       "account_id": "8c6048c0174bc3ae148c88792e7db5a9",
-      "vars": { "APEX": "academorix.online", "API_ORIGIN": "https://api.academorix.online" },
+      "vars": {
+        "APEX": "academorix.online",
+        "API_ORIGIN": "https://api.academorix.online",
+        "DEV_TOOLS_PROXY": "on",
+      },
       "routes": [
         { "pattern": "app.academorix.online/*", "zone_name": "academorix.online" },
         { "pattern": "auth.academorix.online/*", "zone_name": "academorix.online" },

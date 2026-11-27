@@ -1,3 +1,5 @@
+import { randomBytes } from "node:crypto";
+
 import { hashClientHint } from "@academorix/audit";
 import { toPublicId } from "@academorix/db";
 import { normalizeEmail } from "@academorix/identity";
@@ -12,6 +14,7 @@ import { DEMO_ACCOUNTS } from "../../lib/seed/demo-accounts";
 import { systemAuditMessage } from "../../lib/system-audit";
 import { CF_ACCESS_JWT_HEADER, testEnvOnly, type TestEnvAccess } from "../../lib/test-env-only";
 import { auditRecorded, type AuditRecordedV1 } from "../audit/events";
+import { handoffHash } from "./console-handoff-redeem";
 import { db } from "./db";
 import { activeMembershipsOf } from "./membership-store";
 import { authSecret } from "./secrets";
@@ -36,10 +39,34 @@ import { authSecret } from "./secrets";
  * Every use is audited as `auth.dev_sign_in` in each academy the account belongs to, with the
  * environment and a salted hash of the Access identity (the Access email, or a service token's
  * client id) — never the email itself, never a token.
+ *
+ * `handoff: true` (the staging console, whose Worker forwards this route from its own origin with
+ * the Access token, apps/console/worker/dev-tools-proxy.ts): no cookie is set on that origin. The
+ * answer carries a one-time console hand-off instead (`console_handoff_tokens`, 60 s, once, only
+ * its SHA-256 stored), which the SPA redeems at the API's own host through the existing
+ * `POST /auth/console-handoff/redeem` (console-handoff-redeem.ts), so the session cookie is set by
+ * the API host, host-only as after a typed code.
  */
 
 /** The Better Auth path (mounted under `/auth`). */
 export const SEED_SIGN_IN_PATH = "/dev/seed-sign-in";
+
+/** How long a seed sign-in's console hand-off may be redeemed (as "Open in console"). */
+export const SEED_HANDOFF_TTL_MS = 60_000;
+
+/**
+ * A one-time console hand-off for a seed session just minted (`handoff: true`): redeemed once,
+ * within 60 s, by `POST /auth/console-handoff/redeem`, which makes the browser's session (a child
+ * of this one) in `tenantId`. Only the token's SHA-256 is stored; the token itself is returned.
+ */
+export async function seedHandoff(sessionId: string, tenantId: string): Promise<string> {
+  const token = randomBytes(32).toString("base64url");
+  await db.exec`
+    INSERT INTO console_handoff_tokens (token_hash, session_id, tenant_id, expires_at)
+    VALUES (${handoffHash(token)}, ${sessionId}, ${tenantId},
+      ${new Date(Date.now() + SEED_HANDOFF_TTL_MS)})`;
+  return token;
+}
 
 const SEED_ACCOUNTS = new Map(DEMO_ACCOUNTS.map((a) => [normalizeEmail(a.email), a]));
 
@@ -186,7 +213,10 @@ export function devSeedSignInPlugin() {
     endpoints: {
       devSeedSignIn: createAuthEndpoint(
         SEED_SIGN_IN_PATH,
-        { method: "POST", body: z.object({ email: z.string().max(320) }) },
+        {
+          method: "POST",
+          body: z.object({ email: z.string().max(320), handoff: z.boolean().optional() }),
+        },
         async (c) => {
           const access = await testEnvOnly(
             appMeta().environment,
@@ -199,6 +229,15 @@ export function devSeedSignInPlugin() {
           } catch (e) {
             if (e instanceof SeedSignInRefused) throw refusal(e.reason);
             throw e;
+          }
+          if (c.body.handoff === true) {
+            // Through the staging console's Worker: no cookie on that origin, a hand-off instead.
+            const handoff = await seedHandoff(out.sessionId, out.tenantIds[0]!).catch(async () => {
+              await db.exec`DELETE FROM "session" WHERE id = ${out.sessionId}`;
+              return null;
+            });
+            if (!handoff) throw refusal("not_recorded");
+            return c.json({ ok: true, userId: out.userId, handoff });
           }
           const found = await c.context.internalAdapter.findSession(out.token);
           if (!found) throw refusal("not_recorded");

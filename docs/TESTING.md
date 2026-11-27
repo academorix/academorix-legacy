@@ -175,6 +175,11 @@ and staging-gcp / staging-aws, never production; outside a local run each call n
 fails closed). The ACA-2189 check (`services/lib/dev-endpoints-local-only.test.ts`) requires every `/dev/` endpoint to
 call one of the two guards first.
 
+On staging the console is behind Access and the API is not, so the staging console Worker forwards only `/api/dev/*`
+and `/api/auth/dev/*` to the API, with the Access token (`apps/console/worker/dev-tools-proxy.ts`, `DEV_TOOLS_PROXY` in
+`wrangler.jsonc`; never production). There "Sign in now" asks for a one-time console hand-off (`handoff: true`) and
+redeems it at the API's own host (`POST /auth/console-handoff/redeem`), so the session cookie belongs to the API host.
+
 | Hook | Used by |
 | --- | --- |
 | `POST /dev/expire-trial` (`services/platform/tenancy/plans.ts`): ends the caller's academy trial now (status `read_only`) | `journeys/05-trial-expiry` — expiry → read-only → choose plan → writes work |

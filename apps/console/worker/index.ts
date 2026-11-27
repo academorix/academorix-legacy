@@ -4,8 +4,11 @@
 // noindex + generic card. Before that it applies the production host map and adds the security
 // headers (hosts.ts, ADR 0014 §1 / §9). On an academy's custom domain it also runs the PKCE
 // sign-in and the same-origin API proxy (custom-host.ts, ADR 0014 §4). On workers.dev (dev and
-// pull-request previews) it serves the API under its own origin (same-origin-api.ts).
+// pull-request previews) it serves the API under its own origin (same-origin-api.ts). On staging it
+// forwards only Dev tools' two prefixes to the API, with the Cloudflare Access token
+// (dev-tools-proxy.ts); production forwards neither.
 import { customHostRoute } from "./custom-host.ts";
+import { devToolsProxy, devToolsProxyOn } from "./dev-tools-proxy.ts";
 import {
   APEX,
   appHostRedirect,
@@ -30,6 +33,8 @@ interface Env {
   API_ORIGIN?: string;
   /** "same-origin": serve the API at `/api` on this host (dev and previews on workers.dev only). */
   API_PROXY?: string;
+  /** "on": forward only `/api/dev/*` and `/api/auth/dev/*` to API_ORIGIN (staging, dev-tools-proxy.ts). */
+  DEV_TOOLS_PROXY?: string;
   /** Worker secret binding, set by the owner: proves to the API that a forwarded client IP is ours. */
   EDGE_WORKER_SHARED_SECRET?: string;
 }
@@ -99,6 +104,9 @@ export default {
       const proxied = await sameOriginApi(req, url, env.API_ORIGIN, env.EDGE_WORKER_SHARED_SECRET);
       // A WebSocket upgrade can't be re-wrapped; it passes through untouched.
       if (proxied) return proxied.status === 101 ? proxied : secured(proxied);
+    } else if (devToolsProxyOn(env.DEV_TOOLS_PROXY, env.API_ORIGIN)) {
+      const proxied = await devToolsProxy(req, url, env.API_ORIGIN, env.EDGE_WORKER_SHARED_SECRET);
+      if (proxied) return secured(proxied);
     }
     const stripe = stripeConnectReturn(url, env.API_ORIGIN);
     if (stripe) return secured(Response.redirect(stripe.location, stripe.status));

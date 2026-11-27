@@ -14,9 +14,11 @@ import {
 import { auditRecorded, type AuditRecordedV1 } from "../audit/events";
 import { getAuth } from "./better-auth";
 import { db } from "./db";
+import { handoffHash } from "./console-handoff-redeem";
 import {
   accessIdentityHash,
   isSeedAccount,
+  SEED_HANDOFF_TTL_MS,
   SEED_SIGN_IN_PATH,
   seedSignIn,
   SeedSignInRefused,
@@ -202,14 +204,16 @@ describe("Dev tools seed sign-in: who may be signed in", () => {
 });
 
 describe("POST /auth/dev/seed-sign-in (the route the drawer calls)", () => {
-  const call = (email: string) =>
+  const post = (path: string, body: unknown) =>
     getAuth().handler(
-      new Request(`${envConfig().apiBaseUrl.replace(/\/$/, "")}/auth${SEED_SIGN_IN_PATH}`, {
+      new Request(`${envConfig().apiBaseUrl.replace(/\/$/, "")}/auth${path}`, {
         method: "POST",
         headers: { "content-type": "application/json", origin: WEB },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify(body),
       }),
     );
+  const call = (email: string, extra: { handoff?: boolean } = {}) =>
+    post(SEED_SIGN_IN_PATH, { email, ...extra });
 
   it("sets a session cookie for a seed account", async () => {
     const spy = vi.spyOn(auditRecorded, "publish");
@@ -218,6 +222,34 @@ describe("POST /auth/dev/seed-sign-in (the route the drawer calls)", () => {
     expect(await res.json()).toEqual({ ok: true, userId: seedUserId });
     expect(res.headers.get("set-cookie") ?? "").toMatch(/session_token=/);
     expect(devSignIns(spy).some((m) => m.tenantId === tenantId)).toBe(true);
+  });
+
+  it("handoff (the staging console's Worker): no cookie, a one-time token redeemed once at the API", async () => {
+    const res = await call(SEED.email, { handoff: true });
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { ok: boolean; userId: string; handoff: string };
+    expect(body).toMatchObject({ ok: true, userId: seedUserId });
+    expect(body.handoff).toMatch(/^[\w-]{40,}$/);
+    expect(res.headers.get("set-cookie") ?? "").not.toMatch(/session_token=/);
+    expect(res.headers.get("set-auth-token")).toBeNull();
+    // Only the token's hash is stored, for 60 s at most.
+    const row = await db.queryRow<{ n: number; ttl: number }>`
+      SELECT count(*)::int AS n,
+        max(extract(epoch FROM expires_at - now()))::float AS ttl
+      FROM console_handoff_tokens WHERE token_hash = ${handoffHash(body.handoff)}`;
+    expect(row!.n).toBe(1);
+    expect(row!.ttl).toBeLessThanOrEqual(SEED_HANDOFF_TTL_MS / 1000);
+    expect(
+      (await db.queryRow<{ n: number }>`
+        SELECT count(*)::int AS n FROM console_handoff_tokens WHERE token_hash = ${body.handoff}`)!
+        .n,
+    ).toBe(0);
+
+    const first = await post("/console-handoff/redeem", { token: body.handoff });
+    expect(first.status).toBe(200);
+    expect(first.headers.get("set-cookie") ?? "").toMatch(/session_token=/);
+    const again = await post("/console-handoff/redeem", { token: body.handoff });
+    expect(again.status).toBe(403);
   });
 
   it("refuses any other address (403, no cookie)", async () => {

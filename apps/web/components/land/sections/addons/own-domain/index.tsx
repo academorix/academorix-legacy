@@ -13,6 +13,13 @@
  *                 marker sweep stays a one-time reveal).
  *   DomainShows   lime stage, where the address shows: console, family sign-up, an email.
  *
+ * The screens answer a press (ui.md "Frames"; `kit/example-picture`): the hero's address field, the
+ * address input, the records' Copy buttons, the address bars, the sign-up fields and button and the
+ * email's link show the example note; the step's console / website segment switches
+ * (`./seg-client`); a record and a console row open their detail. Back as drawn after 20 s
+ * untouched; local state only. The check's progress and the certificate have no controls and stay
+ * pictures.
+ *
  * "What you need", price by plan, questions, related and the closing band are the shared ones
  * (`../shared`). CSS: `styles/land/addons-own-domain.css`, every class `.ao-od-`. No ambient loop on
  * this page; the two demos replay on the kit's in-view rule (pause on hover, focus, a hidden tab).
@@ -29,10 +36,13 @@ import type {
 } from "@/lib/marketing/content";
 
 import { Head } from "../../../kit/base";
+import { ExampleRow } from "../../../kit/example-controls";
+import { ExamplePicture, PicturePress } from "../../../kit/example-picture";
 import { LoopStage } from "../../../kit/loop-stage";
 import type { SectionProps } from "../../types";
 import { AoCrest } from "../brand/crest";
 import { AddOnHeroShell } from "../shared/hero";
+import { DomainSeg } from "./seg-client";
 
 type Vars = CSSProperties & Record<`--${string}`, string | number | undefined>;
 
@@ -54,14 +64,14 @@ export function DomainHero({ section: s, site }: SectionProps<AoDomainHeroSectio
   const to = parts(s.to);
   return (
     <AddOnHeroShell className="ao-od-hero" section={s} site={site}>
-      <LoopStage aria-label={s.alt} className="ao-od-field" dir="ltr" every={9000} role="img">
-        <div aria-hidden="true" className="contents">
-          <span className="ao-od-lock">
+      <LoopStage className="ao-od-field" dir="ltr" every={9000}>
+        <ExamplePicture className="contents" label={s.alt}>
+          <span aria-hidden="true" className="ao-od-lock">
             <LockOpen className="ao-od-lo" />
             <Lock className="ao-od-lc" />
           </span>
-          <span className="ao-od-txt">
-            <span className="ao-od-old">
+          <PicturePress className="ao-od-txt ao-od-x" label={s.to.join("")}>
+            <span aria-hidden="true" className="ao-od-old">
               {s.from.map((p, i) => (
                 <span className="ao-od-part" key={p}>
                   <span className="ao-od-sel" style={from[i]}>
@@ -70,7 +80,7 @@ export function DomainHero({ section: s, site }: SectionProps<AoDomainHeroSectio
                 </span>
               ))}
             </span>
-            <span className="ao-od-new">
+            <span aria-hidden="true" className="ao-od-new">
               {s.to.map((p, i) => (
                 <span className="ao-od-part" key={p}>
                   <span className="ao-od-typed" style={to[i]}>
@@ -79,8 +89,8 @@ export function DomainHero({ section: s, site }: SectionProps<AoDomainHeroSectio
                 </span>
               ))}
             </span>
-          </span>
-          <span className="ao-od-stat">
+          </PicturePress>
+          <span aria-hidden="true" className="ao-od-stat">
             <span className="ao-od-chip ao-od-chk">
               <Clock />
               {s.checking}
@@ -90,7 +100,7 @@ export function DomainHero({ section: s, site }: SectionProps<AoDomainHeroSectio
               {s.verified}
             </span>
           </span>
-        </div>
+        </ExamplePicture>
       </LoopStage>
       <p className="ao-od-note">{s.note}</p>
     </AddOnHeroShell>
@@ -161,57 +171,67 @@ export function DomainThread({ section: s }: SectionProps<AoDomainThreadSection>
 function StepAdd({ s }: { s: AoDomainThreadSection }) {
   const a = s.add;
   return (
-    <div aria-label={a.alt} className="ao-od-frame ao-od-f1" role="img">
-      <div aria-hidden="true" className="contents">
-        <span className="ao-od-in">
-          <span className="ao-od-mono">{a.address}</span>
-        </span>
-        <span className="ao-od-seg">
-          <i className="on">{a.console}</i>
-          <i>{a.website}</i>
-        </span>
-        <span className="ld-st ok">
-          <CircleCheck />
-          {a.added}
-        </span>
-      </div>
-    </div>
+    <ExamplePicture className="ao-od-frame ao-od-f1" label={a.alt}>
+      <PicturePress className="ao-od-in ao-od-x">
+        <span className="ao-od-mono">{a.address}</span>
+      </PicturePress>
+      <DomainSeg items={[a.console, a.website]} />
+      <span className="ld-st ok">
+        <CircleCheck aria-hidden="true" />
+        {a.added}
+      </span>
+    </ExamplePicture>
   );
 }
 
 function StepRecords({ s }: { s: AoDomainThreadSection }) {
   const r = s.records;
   return (
-    <div aria-label={r.alt} className="ao-od-frame" role="img">
-      <div aria-hidden="true" className="contents">
-        {r.items.map((it, i) => (
-          <div className="ao-od-rec" key={it.type} style={{ "--k": i } as Vars}>
-            <span className="ao-od-rt">
-              <b className="ao-od-ty">{it.type}</b>
-              <span className="ao-od-rs">
-                <span className="ld-st warn ao-od-nf">{r.notFound}</span>
-                <span className="ld-st ok ao-od-fd">
-                  <Check />
+    <ExamplePicture className="ao-od-frame" label={r.alt}>
+      {r.items.map((it, i) => (
+        <div className="ao-od-rec" key={it.type} style={{ "--k": i } as Vars}>
+          <ExampleRow
+            className="ao-od-rt ao-od-x"
+            detail={
+              <>
+                <dl>
+                  <dt>{r.nameLabel}</dt>
+                  <dd className="ao-od-mono">{it.name}</dd>
+                  <dt>{r.valueLabel}</dt>
+                  <dd className="ao-od-mono">{it.value}</dd>
+                </dl>
+                <span className="ld-st ok">
+                  <Check aria-hidden="true" />
                   {r.found}
                 </span>
+              </>
+            }
+            title={it.type}
+          >
+            <b className="ao-od-ty">{it.type}</b>
+            <span aria-hidden="true" className="ao-od-rs">
+              <span className="ld-st warn ao-od-nf">{r.notFound}</span>
+              <span className="ld-st ok ao-od-fd">
+                <Check />
+                {r.found}
               </span>
             </span>
-            <span className="ao-od-kv">
-              <i>{r.nameLabel}</i>
-              <span className="ao-od-mono">{it.name}</span>
-            </span>
-            <span className="ao-od-kv">
-              <i>{r.valueLabel}</i>
-              <span className="ao-od-mono">{it.value}</span>
-              <span className="ao-od-copy">
-                <Copy />
-                {r.copy}
-              </span>
-            </span>
-          </div>
-        ))}
-      </div>
-    </div>
+          </ExampleRow>
+          <span className="ao-od-kv">
+            <i>{r.nameLabel}</i>
+            <span className="ao-od-mono">{it.name}</span>
+          </span>
+          <span className="ao-od-kv">
+            <i>{r.valueLabel}</i>
+            <span className="ao-od-mono">{it.value}</span>
+            <PicturePress className="ao-od-copy ao-od-x" label={`${r.copy} ${it.type}`}>
+              <Copy aria-hidden="true" />
+              {r.copy}
+            </PicturePress>
+          </span>
+        </div>
+      ))}
+    </ExamplePicture>
   );
 }
 
@@ -275,17 +295,17 @@ function StepCheck({ s }: { s: AoDomainThreadSection }) {
 
 /* ─── where it shows ────────────────────────────────────────────────────────────────────── */
 
-/** The address bar of one frame: lock, the address, Verified. */
+/** The address bar of one frame: lock, the address, Verified; a press shows the example note. */
 function Pill({ address, verified }: { address: string; verified: string }) {
   return (
-    <span className="ao-od-pill" dir="ltr">
-      <Lock />
+    <PicturePress className="ao-od-pill ao-od-x" label={address}>
+      <Lock aria-hidden="true" />
       <span className="ao-od-mono">{address}</span>
       <span className="ld-st ok">
-        <Check />
+        <Check aria-hidden="true" />
         {verified}
       </span>
-    </span>
+    </PicturePress>
   );
 }
 
@@ -301,6 +321,18 @@ function Mini({ academy, children }: { academy: string; children: React.ReactNod
   );
 }
 
+type ConsoleRow = AoDomainShowsSection["console"]["rows"][number];
+
+function Row({ row: r }: { row: ConsoleRow }) {
+  return (
+    <>
+      <i aria-hidden="true" className={cn("ao-od-stripe", `ao-od-t-${r.tone}`)} />
+      <b>{r.time}</b>
+      {r.name}
+    </>
+  );
+}
+
 export function DomainShows({ section: s }: SectionProps<AoDomainShowsSection>) {
   const id = `${s._key}-h`;
   return (
@@ -313,65 +345,68 @@ export function DomainShows({ section: s }: SectionProps<AoDomainShowsSection>) 
               <b>{s.console.title}</b>
               <span>{s.console.text}</span>
             </figcaption>
-            <div aria-label={s.console.alt} className="ao-od-sfr light" role="img">
-              <div aria-hidden="true" className="contents">
-                <Pill address={s.console.address} verified={s.verified} />
-                <Mini academy={s.academy}>
-                  <b className="ao-od-pt">{s.console.heading}</b>
-                  {s.console.rows.map((r) => (
-                    <span className="ao-od-row" key={r.time}>
-                      <i className={cn("ao-od-stripe", `ao-od-t-${r.tone}`)} />
-                      <b>{r.time}</b>
-                      {r.name}
-                    </span>
-                  ))}
-                </Mini>
-              </div>
-            </div>
+            <ExamplePicture className="ao-od-sfr light" label={s.console.alt}>
+              <Pill address={s.console.address} verified={s.verified} />
+              <Mini academy={s.academy}>
+                <b className="ao-od-pt">{s.console.heading}</b>
+                {s.console.rows.map((r) => (
+                  <ExampleRow
+                    className="ao-od-row ao-od-x"
+                    detail={
+                      <span className="ao-od-row">
+                        <Row row={r} />
+                      </span>
+                    }
+                    key={r.time}
+                    title={`${r.time} ${r.name}`}
+                  >
+                    <Row row={r} />
+                  </ExampleRow>
+                ))}
+              </Mini>
+            </ExamplePicture>
           </figure>
           <figure className="ao-od-sf">
             <figcaption>
               <b>{s.signup.title}</b>
               <span>{s.signup.text}</span>
             </figcaption>
-            <div aria-label={s.signup.alt} className="ao-od-sfr light" role="img">
-              <div aria-hidden="true" className="contents">
-                <Pill address={s.signup.address} verified={s.verified} />
-                <Mini academy={s.academy}>
-                  <b className="ao-od-pt">{s.signup.heading}</b>
-                  {s.signup.fields.map((f) => (
-                    <span className="ao-od-fld" key={f}>
-                      {f}
-                    </span>
-                  ))}
-                  <span className="ao-od-pbtn">{s.signup.button}</span>
-                </Mini>
-              </div>
-            </div>
+            <ExamplePicture className="ao-od-sfr light" label={s.signup.alt}>
+              <Pill address={s.signup.address} verified={s.verified} />
+              <Mini academy={s.academy}>
+                <b className="ao-od-pt">{s.signup.heading}</b>
+                {s.signup.fields.map((f) => (
+                  <PicturePress className="ao-od-fld ao-od-x" key={f}>
+                    {f}
+                  </PicturePress>
+                ))}
+                <PicturePress className="ao-od-pbtn ao-od-x">{s.signup.button}</PicturePress>
+              </Mini>
+            </ExamplePicture>
           </figure>
           <figure className="ao-od-sf">
             <figcaption>
               <b>{s.email.title}</b>
               <span>{s.email.text}</span>
             </figcaption>
-            <div aria-label={s.email.alt} className="ao-od-sfr light" role="img">
-              <div aria-hidden="true" className="contents">
-                <span className="ao-od-mini">
-                  <span className="ao-od-mh">
-                    <span className="ao-od-mc">
-                      <b>{s.email.from}</b>
-                      <span>{s.email.subject}</span>
-                    </span>
-                    <span className="ao-od-mt">{s.email.time}</span>
+            <ExamplePicture className="ao-od-sfr light" label={s.email.alt}>
+              <span className="ao-od-mini">
+                <span className="ao-od-mh">
+                  <span className="ao-od-mc">
+                    <b>{s.email.from}</b>
+                    <span>{s.email.subject}</span>
                   </span>
-                  <i className="ao-od-ln" style={{ "--w": "92%" } as Vars} />
-                  <i className="ao-od-ln" style={{ "--w": "70%" } as Vars} />
-                  <span className="ao-od-link ao-od-mono">{s.email.link}</span>
-                  <i className="ao-od-ln" style={{ "--w": "44%" } as Vars} />
+                  <span className="ao-od-mt">{s.email.time}</span>
                 </span>
-                <Pill address={s.email.address} verified={s.verified} />
-              </div>
-            </div>
+                <i aria-hidden="true" className="ao-od-ln" style={{ "--w": "92%" } as Vars} />
+                <i aria-hidden="true" className="ao-od-ln" style={{ "--w": "70%" } as Vars} />
+                <PicturePress className="ao-od-link ao-od-mono ao-od-x">
+                  {s.email.link}
+                </PicturePress>
+                <i aria-hidden="true" className="ao-od-ln" style={{ "--w": "44%" } as Vars} />
+              </span>
+              <Pill address={s.email.address} verified={s.verified} />
+            </ExamplePicture>
           </figure>
         </div>
         <p className="ao-od-auth">{s.note}</p>

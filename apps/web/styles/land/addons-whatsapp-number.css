@@ -917,3 +917,43 @@
     }
   }
 }
+
+/* ── the pictures answer a press (ui.md "Frames"; kit/example-picture, ACA-2302) ──────────────── */
+/* the chat header's icons are buttons (whatsapp-number/chat-client.tsx): a 36 px target around the
+   drawn 22 px icon, the row keeps its spacing (the negative margin gives the 14 px back) */
+.ao-wa-icb {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 36px;
+  block-size: 36px;
+  margin: -7px;
+  border-radius: 50%;
+  color: var(--chalk);
+}
+/* a template card is a button that opens its detail: the example layer's hover and pressed tint is
+   a box shadow, so the card keeps its ring and its lift beside it */
+@media (hover: hover) {
+  .ao-wa-card.ld-ex-row[data-hovered] {
+    box-shadow:
+      inset 0 0 0 999px color-mix(in oklab, currentColor 6%, transparent),
+      0 0 0 1px var(--border),
+      0 6px 14px -10px color-mix(in oklch, var(--ink) 35%, transparent);
+  }
+}
+.ao-wa-card.ld-ex-row[data-pressed] {
+  box-shadow:
+    inset 0 0 0 999px color-mix(in oklab, currentColor 12%, transparent),
+    0 0 0 1px var(--border),
+    0 6px 14px -10px color-mix(in oklch, var(--ink) 35%, transparent);
+}
+/* the cards stack up to z-index 10 on the way across: the drawer and the note sit over them */
+.ao-wa-board > .ld-ex-scrim {
+  z-index: 20;
+}
+.ao-wa-board > .ld-ex-drawer {
+  z-index: 21;
+}
+.ao-wa-board > .ld-fc-hint {
+  z-index: 22;
+}

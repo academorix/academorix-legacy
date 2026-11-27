@@ -63,7 +63,7 @@
    },
    "apps/web": {
     "asAny": 3,
-    "asNever": 4,
+    "asNever": 5,
     "asUnknownAs": 26
    },
    "packages/academorix/api": {

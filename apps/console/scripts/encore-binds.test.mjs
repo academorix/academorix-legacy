@@ -1,6 +1,7 @@
 /** The console build drops the generated Encore client's method binds; nothing may need them. */
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
@@ -13,10 +14,14 @@ import {
 
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
 const GENERATED = here("../../../packages/academorix/api/src/generated/encore-client.ts");
+/** The split client (services/scripts/gen-client.mjs): the service clients and their binds live here. */
+const SPLIT = here("../../../packages/academorix/api/src/generated/encore/");
 
 test("only the generated client is transformed", () => {
   assert.equal(isEncoreClient(GENERATED), true);
   assert.equal(isEncoreClient(`${GENERATED}?v=1`), true);
+  // The split client: the service clients (and their binds) live in one file per service.
+  assert.equal(isEncoreClient(GENERATED.replace(/encore-client\.ts$/, "encore/people.ts")), true);
   assert.equal(isEncoreClient(here("../src/main.tsx")), false);
 });
 
@@ -44,7 +49,11 @@ test("the binds go, line for line; nothing else changes", () => {
 });
 
 test("the generated client loses every service bind and still reads no method off `this`", () => {
-  const code = readFileSync(GENERATED, "utf8");
+  const code = readdirSync(SPLIT)
+    .filter((f) => f.endsWith(".ts"))
+    .sort()
+    .map((f) => readFileSync(join(SPLIT, f), "utf8"))
+    .join("\n");
   const out = stripServiceBinds(code);
   assert.ok(code.length - out.length > 50_000, "the generator's bind lines were not found");
   assert.equal(out.split("\n").length, code.split("\n").length);

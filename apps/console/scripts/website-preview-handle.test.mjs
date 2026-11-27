@@ -47,7 +47,7 @@ test("every (re)load mints a fresh handle; no 'reload' message is sent any more"
   // the address or the body).
   assert.match(routes, /c\.enc\.marketing\.mintSitePreview\(\{ current: renewToken/);
   assert.match(routes, /c\.enc\.marketing\.mintPreviewView\(\{ token \}\)/);
-  const client = read("../../../packages/academorix/api/src/generated/encore-client.ts");
+  const client = read("../../../packages/academorix/api/src/generated/encore/marketing.ts");
   assert.match(client, /"x-preview-token": params\.current,/);
   assert.match(client, /"x-preview-token": params\.token,/);
 });

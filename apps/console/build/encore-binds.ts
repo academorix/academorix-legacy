@@ -13,9 +13,12 @@ import { join } from "node:path";
 /** One generated bind line: `this.<m> = this.<m>.bind(this)` (its line break is kept). */
 const BIND_LINE = /^[ \t]*this\.(\w+) = this\.\1\.bind\(this\)[ \t]*$/gm;
 
-/** The generated client this applies to (any other module is left alone). */
+/**
+ * The generated client this applies to: the barrel and its per-service files (`generated/encore/`,
+ * where the service clients and their binds are). Any other module is left alone.
+ */
 export const isEncoreClient = (id: string): boolean =>
-  /[\\/]generated[\\/]encore-client\.ts(\?.*)?$/.test(id);
+  /[\\/]generated[\\/](?:encore-client|encore[\\/]\w+)\.ts(\?.*)?$/.test(id);
 
 /** The generated client without its constructor binds (blank lines left, so source maps hold). */
 export function stripServiceBinds(code: string): string {

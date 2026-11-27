@@ -19,6 +19,8 @@ export const WORKFORCE_TABLES = [
   "workforce_leave_requests",
   "workforce_leave_balances",
   "workforce_shifts",
+  "workforce_shift_template_slots",
+  "workforce_shift_templates",
 ] as const;
 
 export interface SeededAcademy {
@@ -41,6 +43,10 @@ export interface SeededAcademy {
   shiftTaskId: string;
   /** A duty task on the past shift for whoever was on it, ticked by `staff`. */
   doneTaskId: string;
+  /** A shift template for the venue, made by `manager` (ACA-1340). */
+  templateId: string;
+  /** Its one slot (Saturday morning, a coach). */
+  templateSlotId: string;
 }
 
 /**
@@ -48,7 +54,8 @@ export interface SeededAcademy {
  * `colleague` (a user uuid) named in the swap: a future assigned shift, a past one, a live swap,
  * a weekly availability window, a waiting and an approved leave request, a balance, an own-phone
  * clock-in with a place result, a manager-entered clock-out with a reason, and three duty tasks (one
- * given to the person, one on the future shift naming them, one on the past shift they ticked).
+ * given to the person, one on the future shift naming them, one on the past shift they ticked),
+ * and a shift template with one slot for the venue.
  */
 export async function seedAcademy(
   orm: MikroORM,
@@ -71,6 +78,8 @@ export async function seedAcademy(
     taskId: randomUUID(),
     shiftTaskId: randomUUID(),
     doneTaskId: randomUUID(),
+    templateId: randomUUID(),
+    templateSlotId: randomUUID(),
   };
   const venue = randomUUID();
   await withTenant(orm, { tenantID: tenantId }, async (em) => {
@@ -143,6 +152,16 @@ export async function seedAcademy(
         staff,
         manager,
       ],
+    );
+    await em.execute(
+      `INSERT INTO workforce_shift_templates (id, tenant_id, name, venue_id, note, created_by, created_at, updated_at)
+       VALUES (?::uuid, ?::uuid, 'A normal Saturday', ?::uuid, NULL, ?::uuid, now(), now())`,
+      [ids.templateId, t, venue, manager],
+    );
+    await em.execute(
+      `INSERT INTO workforce_shift_template_slots (id, tenant_id, template_id, weekday, start_minute, end_minute, role, required_staff, created_at)
+       VALUES (?::uuid, ?::uuid, ?::uuid, 6, 540, 720, 'Coach', 1, now())`,
+      [ids.templateSlotId, t, ids.templateId],
     );
   });
   return { tenantId, ...ids };

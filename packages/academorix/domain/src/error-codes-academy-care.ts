@@ -713,4 +713,7 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "workforce_task_not_found",
   "workforce_task_closed",
   "workforce_task_target_required",
+  "workforce_template_not_found",
+  "workforce_template_archived",
+  "workforce_publish_blocked",
 ] as const;

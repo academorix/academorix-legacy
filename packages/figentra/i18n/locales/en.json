@@ -29530,5 +29530,9 @@
   "console.sportsMap.result.times": "Times",
   "console.care.care.messages.unarchivedDone": "Back in your list",
   "console.website.shareImage.added": "Sharing image added. Link previews show it once you publish.",
-  "console.sportsSettings.rules.surface.football-11": "Full pitch · 11-a-side"
+  "console.sportsSettings.rules.surface.football-11": "Full pitch · 11-a-side",
+  "setting.workforce.rota.minRestHours": "Rest between shifts",
+  "setting.workforce.rota.minRestHours.description": "The least rest a person gets between two shifts. A shorter gap stops the rota being published until a manager gives a reason. An academy can raise the platform value, never lower it.",
+  "setting.workforce.rota.maxWeeklyHours": "Most hours in a week",
+  "setting.workforce.rota.maxWeeklyHours.description": "The most hours one person may be planned in a week (Monday to Sunday). More stops the rota being published until a manager gives a reason. An academy can lower the platform value, never raise it."
 }

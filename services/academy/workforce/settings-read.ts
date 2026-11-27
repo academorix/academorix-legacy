@@ -39,6 +39,8 @@ export const SETTING_KEYS = {
   noticeDays: "workforce.leave.noticeDays",
   missingLocation: "workforce.clock.missingLocation",
   branchManagersSeeAll: "workforce.rota.branchManagersSeeAll",
+  minRestHours: "workforce.rota.minRestHours",
+  maxWeeklyHours: "workforce.rota.maxWeeklyHours",
 } as const;
 
 /** What a phone clock-in with no location reading at all does: flag it, or refuse it. */
@@ -59,6 +61,10 @@ export interface WorkforceSettings {
   missingLocation: MissingLocation;
   /** Managers and viewers reach the whole academy's rota (default true); false: their own venues. */
   branchManagersSeeAll: boolean;
+  /** Hours of rest between one person's shifts the plan check wants (0..24, default 11). */
+  minRestHours: number;
+  /** Hours one person may be planned in a local week (1..84, default 48). */
+  maxWeeklyHours: number;
 }
 
 export const DEFAULT_SETTINGS: WorkforceSettings = {
@@ -69,6 +75,8 @@ export const DEFAULT_SETTINGS: WorkforceSettings = {
   noticeDays: 0,
   missingLocation: "flag",
   branchManagersSeeAll: true,
+  minRestHours: 11,
+  maxWeeklyHours: 48,
 };
 
 const whole = (v: unknown, min: number, max: number, fallback: number): number =>
@@ -90,8 +98,12 @@ export const missingLocationOf = (v: unknown): MissingLocation =>
 /** A stored value that isn't true or false falls back to the default (the whole academy's rota). */
 export const branchManagersSeeAllOf = (v: unknown): boolean =>
   typeof v === "boolean" ? v : DEFAULT_SETTINGS.branchManagersSeeAll;
+export const minRestHoursOf = (v: unknown): number =>
+  whole(v, 0, 24, DEFAULT_SETTINGS.minRestHours);
+export const maxWeeklyHoursOf = (v: unknown): number =>
+  whole(v, 1, 84, DEFAULT_SETTINGS.maxWeeklyHours);
 
-/** All seven values for an academy (`tenantId` = `a.tenantID`), each inside its bounds. */
+/** All nine values for an academy (`tenantId` = `a.tenantID`), each inside its bounds. */
 export async function workforceSettings(tenantId: string): Promise<WorkforceSettings> {
   const c = await getClient();
   const [
@@ -102,6 +114,8 @@ export async function workforceSettings(tenantId: string): Promise<WorkforceSett
     noticeDays,
     missingLocation,
     branchManagersSeeAll,
+    minRestHours,
+    maxWeeklyHours,
   ] = await Promise.all([
     c.value(tenantId, SETTING_KEYS.needApproval),
     c.value(tenantId, SETTING_KEYS.graceMinutes),
@@ -110,6 +124,8 @@ export async function workforceSettings(tenantId: string): Promise<WorkforceSett
     c.value(tenantId, SETTING_KEYS.noticeDays),
     c.value(tenantId, SETTING_KEYS.missingLocation),
     c.value(tenantId, SETTING_KEYS.branchManagersSeeAll),
+    c.value(tenantId, SETTING_KEYS.minRestHours),
+    c.value(tenantId, SETTING_KEYS.maxWeeklyHours),
   ]);
   return {
     needApproval: needApprovalOf(needApproval),
@@ -119,5 +135,7 @@ export async function workforceSettings(tenantId: string): Promise<WorkforceSett
     noticeDays: noticeDaysOf(noticeDays),
     missingLocation: missingLocationOf(missingLocation),
     branchManagersSeeAll: branchManagersSeeAllOf(branchManagersSeeAll),
+    minRestHours: minRestHoursOf(minRestHours),
+    maxWeeklyHours: maxWeeklyHoursOf(maxWeeklyHours),
   };
 }

@@ -25,8 +25,8 @@ import { getOrm } from "./orm";
  *   TASKS      a duty task given to the person with no shift is deleted (a personal to-do); an open
  *              shift task naming them is cancelled; then their name and their tick (`done_by`) are
  *              cleared on every task (the task, its date and state stay as the shift's record).
- *   KEPT       `workforce_shifts.created_by` and `workforce_tasks.created_by` (ids that now point at
- *              the anonymised user).
+ *   KEPT       `workforce_shifts.created_by` / `published_by`, `workforce_tasks.created_by` and
+ *              `workforce_shift_templates.created_by` (ids that now point at the anonymised user).
  * Idempotent: a redelivery changes nothing (every statement is guarded by the link it clears).
  * Where something changed, one `workforce_member.erased` audit event (ids and counts only) is
  * published inside the academy's transaction, before it commits, with a stable dedupeKey.

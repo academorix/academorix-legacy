@@ -29530,5 +29530,9 @@
   "console.ops.reports.view.update": "تحديث",
   "console.playerCard.share.minorNote": "تعرض البطاقةُ المشاركة الاسم الأول فقط ({name})، دون المجموعة أو المدرسة أو المكان، ودون أي صورة.",
   "ops.leads.view.list": "قائمة",
-  "setting.retention.leads.days.description": "عدد الأيام التي ينتظر فيها طلب العرض التجريبي أو معالجة البيانات في قائمة CRM ثم يُحذف."
+  "setting.retention.leads.days.description": "عدد الأيام التي ينتظر فيها طلب العرض التجريبي أو معالجة البيانات في قائمة CRM ثم يُحذف.",
+  "setting.workforce.rota.minRestHours": "الراحة بين المناوبات",
+  "setting.workforce.rota.minRestHours.description": "أقل مدة راحة يحصل عليها الشخص بين مناوبتين. إذا كانت الفترة أقصر يتوقف نشر الجدول إلى أن يذكر المدير سببًا. يمكن للأكاديمية رفع قيمة المنصة ولا يمكنها خفضها.",
+  "setting.workforce.rota.maxWeeklyHours": "أقصى عدد ساعات في الأسبوع",
+  "setting.workforce.rota.maxWeeklyHours.description": "أقصى عدد ساعات يمكن تخطيطه لشخص واحد في الأسبوع (من الإثنين إلى الأحد). إذا زاد يتوقف نشر الجدول إلى أن يذكر المدير سببًا. يمكن للأكاديمية خفض قيمة المنصة ولا يمكنها رفعها."
 }

@@ -70,6 +70,9 @@ html[data-site="v2"] {
   --v2-radius-control: 4px;
   --v2-radius-chip: 999px;
   --v2-gap: 72px;
+  /* One frame (ui.md L17): the content width and the side gutter every part of a page shares. */
+  --v2-frame: 1200px;
+  --v2-gutter: 24px;
   --v2-heading: "Barlow Condensed", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif;
   --v2-body: "Barlow", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   color-scheme: light;
@@ -161,10 +164,15 @@ html[data-site="v2"] :focus-visible {
   outline: 3px solid var(--v2-link);
   outline-offset: 2px;
 }
+/* One frame for a page (ui.md L17): the announcement, the header, every section, the footer and
+   the not-found page hold their content in `.v2-wrap`, so they share the same left and right
+   edges at every width. Only this rule sets the frame; a narrower block (prose, a section's
+   heading) starts at the frame's edge and never re-centres. Bands and the hero's ground run edge
+   to edge behind it; nothing reaches past it with a negative margin or a viewport width. */
 .v2-wrap {
-  max-width: 1200px;
+  max-width: var(--v2-frame);
   margin-inline: auto;
-  padding-inline: 24px;
+  padding-inline: var(--v2-gutter);
 }
 .v2-skip {
   position: absolute;
@@ -248,7 +256,7 @@ html[data-site="v2"]:lang(ru) .v2-h {
   color: var(--v2-on-band);
   font-size: 15px;
   text-align: center;
-  padding: 10px 16px;
+  padding-block: 10px;
 }
 html[data-site="v2"] .v2-announce a {
   color: inherit;
@@ -394,7 +402,7 @@ html[data-site="v2"][dir="rtl"] .v2-nav a[aria-current]::after {
     position: absolute;
     inset-inline: 0;
     z-index: 5;
-    padding: 8px 16px 16px;
+    padding: 8px var(--v2-gutter) 16px;
     background: var(--v2-ground);
     border-block-end: 1px solid var(--v2-line);
   }
@@ -572,7 +580,6 @@ html[data-site="v2"][dir="rtl"] .v2-pick-list a[aria-current="true"]::before {
   flex-direction: column;
   gap: 22px;
   padding-block: clamp(56px, 9vw, 96px);
-  max-width: 1200px;
 }
 .v2-hero[data-layout="center"] .v2-wrap {
   align-items: center;

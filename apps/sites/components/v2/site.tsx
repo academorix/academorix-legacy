@@ -181,8 +181,10 @@ export function V2Header({ ctx, languages }: { ctx: V2Ctx; languages: SiteLocale
     <>
       {a && t(ctx, a.text) ? (
         <div className="v2-announce">
-          <span>{t(ctx, a.text)}</span>
-          <V2Link ctx={ctx} link={a.link} />
+          <div className="v2-wrap">
+            <span>{t(ctx, a.text)}</span>
+            <V2Link ctx={ctx} link={a.link} />
+          </div>
         </div>
       ) : null}
       <header className="v2-header">

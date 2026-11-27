@@ -671,3 +671,52 @@ test("one height per row (L16): controls side by side share one height, the decl
   assert.equal(height("a.v2-chip", ".v2-chip"), 44);
   assert.equal(height(".v2-footer li a"), 44);
 });
+
+test("one frame (L17): announcement, header, sections, footer and not-found share one set of edges", () => {
+  const css = read("public", "v2", "site.css");
+  const site = read("components", "v2", "site.tsx");
+  const missing = read("components", "v2", "not-found.tsx");
+  const rule = (sel) => {
+    const at = css.indexOf(`\n${sel} {`);
+    assert.ok(at >= 0, sel);
+    return css.slice(at, css.indexOf("}", at));
+  };
+  // The frame is declared once: the content width and the gutter, as tokens.
+  assert.match(css, /--v2-frame: 1200px;/);
+  assert.match(css, /--v2-gutter: 24px;/);
+  const wrap = rule(".v2-wrap");
+  assert.match(wrap, /max-width: var\(--v2-frame\);/);
+  assert.match(wrap, /margin-inline: auto;/);
+  assert.match(wrap, /padding-inline: var\(--v2-gutter\);/);
+  // No other rule sets the frame's width, and nothing reaches past it.
+  assert.equal(css.match(/max-width: (?:1200px|var\(--v2-frame\))/g)?.length, 1);
+  assert.doesNotMatch(css, /margin-inline(?:-start|-end)?: -|100vw/);
+  // Narrower blocks start at the frame's edge (no re-centring).
+  for (const sel of [".v2-prose", ".v2-section-head"]) {
+    assert.doesNotMatch(rule(sel), /margin-inline/, sel);
+  }
+  // Each part of a page holds its content in the frame.
+  assert.match(
+    site,
+    /<div className="v2-announce">\s*<div className="v2-wrap">/,
+    "the announcement",
+  );
+  assert.doesNotMatch(rule(".v2-announce"), /padding(?:-inline)?: \d+px \d+px|padding-inline/);
+  assert.match(site, /<header className="v2-header">\s*<div className="v2-wrap">/, "the header");
+  assert.match(site, /<footer className="v2-footer">\s*<div className="v2-wrap">/, "the footer");
+  assert.match(missing, /<main className="v2-not-found" id="content">\s*<div className="v2-wrap">/);
+  assert.match(
+    site,
+    /className="v2-hero"[\s\S]*?<\/div>\s*\) : null\}\s*<div className="v2-wrap">/,
+    "the hero",
+  );
+  // Every section shell opens straight into the frame.
+  const shells = [...site.matchAll(/<Shell\b[^>]*?>\s*(<[a-zA-Z]+[^>]*>)/g)];
+  assert.ok(shells.length >= 10, `found ${shells.length} section shells`);
+  for (const [, child] of shells) assert.match(child, /^<div className="v2-wrap[" ]/, child);
+  // The phone menu opens below the header at the frame's gutter, so its rows line up with the brand.
+  assert.match(
+    css,
+    /\.v2-menu\[open\] \.v2-menu-panel \{[^}]*padding: 8px var\(--v2-gutter\) 16px;/,
+  );
+});

@@ -27,6 +27,13 @@ import {
 } from "./rail-model";
 import { Chip, PinAction, RailPip } from "./rail-parts";
 import { SectionFlyout } from "./section-flyout";
+import {
+  closeFlyout,
+  flyoutStart,
+  pressFlyout,
+  shownFlyout,
+  syncFlyout,
+} from "./rail-flyout-model";
 import { accordionOpen, listing, loadOpen, openHolder, saveOpen } from "./rail-open-model";
 
 /*
@@ -110,15 +117,21 @@ export function GroupedRail({
     return next;
   };
 
-  // Folded: one flyout for the whole rail, anchored to the pressed section's icon.
+  // Folded: one flyout for the whole rail, anchored to the pressed section's icon. It lives only while
+  // the rail stays folded on this route (rail-flyout-model.ts): unfolding, a new route or the section
+  // leaving the rail closes it, so a refold never re-opens it by itself.
   const anchor = useRef<HTMLElement | null>(null);
   const anchors = useRef(new Map<string, HTMLElement>());
-  const [pressed, setFlyout] = useState<string | null>(null);
-  const flyout = folded ? pressed : null;
-  const flyoutSection =
-    flyout === null
-      ? null
-      : (groups.flatMap((g) => g.sections).find((s) => s.id === flyout) ?? null);
+  const sections = groups.flatMap((g) => g.sections);
+  const [drawnFlyout, setFlyout] = useState(() => flyoutStart(folded, routeKey));
+  const fly = syncFlyout(drawnFlyout, {
+    folded,
+    route: routeKey,
+    has: (id) => sections.some((s) => s.id === id),
+  });
+  if (fly !== drawnFlyout) setFlyout(fly);
+  const flyout = shownFlyout(fly, folded);
+  const flyoutSection = flyout === null ? null : (sections.find((s) => s.id === flyout) ?? null);
 
   const sectionName = (s: RailSection) => t.dynamic(`nav.section.${s.id}`, s.id);
   // Folded, the label is hidden, which would leave the row without a name for assistive technology.
@@ -207,7 +220,7 @@ export function GroupedRail({
           tooltip={text}
           onAction={() => {
             anchor.current = anchors.current.get(s.id) ?? null;
-            setFlyout((f) => (f === s.id ? null : s.id));
+            setFlyout((f) => pressFlyout(f, s.id));
           }}
         >
           {icon}
@@ -303,13 +316,14 @@ export function GroupedRail({
           </Sidebar.MenuSection>
         ) : null}
       </Sidebar.Menu>
-      {folded ? (
+      {/* Mounted only while a section's flyout shows on the folded rail, never hidden in place. */}
+      {flyoutSection ? (
         <SectionFlyout
           anchor={anchor}
           currentPage={position?.pageId}
           section={flyoutSection}
-          title={flyoutSection ? sectionName(flyoutSection) : ""}
-          onClose={() => setFlyout(null)}
+          title={sectionName(flyoutSection)}
+          onClose={() => setFlyout(closeFlyout)}
         />
       ) : null}
     </>

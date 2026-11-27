@@ -102,6 +102,12 @@ test.describe("self-serve sign-up (15-day trial)", () => {
     });
 
     await test.step("3 · academy details with the live slug check", async () => {
+      // ACA-2135: this spec walks the standard 15-day trial (as once founding places are used up):
+      // the local-only hook picks it for this address only, used once by its sign-up.
+      const choice = await page.request.post(`${API_URL}/dev/tenancy/founding-choice`, {
+        data: { email, founding: false },
+      });
+      expect(choice.ok(), `POST /dev/tenancy/founding-choice: ${choice.status()}`).toBe(true);
       await expect(page.getByRole("heading", { name: "Tell us about your academy" })).toBeVisible();
       await expect(page.getByText("Step 3 of 4")).toBeVisible();
       await page.getByLabel("Academy name").fill(academyName);

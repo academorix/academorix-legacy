@@ -519,6 +519,9 @@ describe("replaceRequest on a plain Node request", () => {
     req.method = "POST";
     req.url = CONFIRM_ROUTE;
     req.rawHeaders = ["host", "api.test", "origin", "null", "content-type", "text/plain"];
+    // As the HTTP parser leaves a request: Node 24.22 builds `headers` from `rawHeaders` only up to
+    // the header count the parser recorded, so a hand-made request sets the parsed view too.
+    req.headers = { host: "api.test", origin: "null", "content-type": "text/plain" };
     expect(req.headers.origin).toBe("null");
     replaceRequest(req, {
       method: "GET",

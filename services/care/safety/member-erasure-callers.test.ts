@@ -8,15 +8,20 @@ import { describe, expect, it } from "vitest";
  * Who may call safety's `memberErasureLinks` (ACA-2020, item 4). The endpoint answers, for any
  * user id, how that user is linked to athletes in every academy: ids only, but it is the key to
  * "whose adult athlete is this". Encore does not tell an endpoint which service called it, so the
- * allow-list is enforced here, in the source: only medical's erasure handler calls it, and only
- * safety defines it. A new caller fails this test until it is argued for in the PR and added to
- * the list below, with the reason.
+ * allow-list is enforced here, in the source: only the account-erased handlers listed below call
+ * it, and only safety defines it. A new caller fails this test until it is argued for in the PR
+ * and added to the list below, with the reason.
  */
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const ALLOWED = new Set([
   "care/safety/member-erasure.ts", // the definition
-  "care/medical/member-erasure.ts", // the one caller: which athlete is the erased user themself
+  "care/medical/member-erasure.ts", // which athlete is the erased user themself
+  // ACA-2104 (186565ebac): reports masks an erased adult athlete's own `rpt_athletes` row (name,
+  // photo) and needs the same link; it uses ids and ages only, from its account-erased handler.
+  "insights/reports/member-erasure.ts",
 ]);
+/** The callers (everything allowed but the definition): each is an account-erased handler. */
+const CALLERS = [...ALLOWED].filter((f) => f !== "care/safety/member-erasure.ts");
 const SKIP_DIRS = new Set(["node_modules", "encore.gen", ".encore", "dist", ".turbo"]);
 
 function sources(dir: string, out: string[] = []): string[] {
@@ -29,7 +34,7 @@ function sources(dir: string, out: string[] = []): string[] {
 }
 
 describe("memberErasureLinks callers", () => {
-  it("only medical's erasure handler reads it, and only safety defines it", () => {
+  it("only the account-erased handlers read it, and only safety defines it", () => {
     const found = sources(ROOT)
       .filter((f) => /\bmemberErasureLinks\b/.test(readFileSync(f, "utf8")))
       .map((f) => relative(ROOT, f).split("\\").join("/"))
@@ -37,9 +42,13 @@ describe("memberErasureLinks callers", () => {
     expect(found).toEqual([...ALLOWED].sort());
   });
 
-  it("the one caller is the account-erased handler, never a request path", () => {
-    const medical = readFileSync(join(ROOT, "care/medical/member-erasure.ts"), "utf8");
-    expect(medical.match(/memberErasureLinks\(/g)).toHaveLength(1);
-    expect(medical).toContain("new Subscription(accountErased");
-  });
+  it.each(CALLERS)(
+    "%s calls it once, from its account-erased handler, never a request path",
+    (f) => {
+      const src = readFileSync(join(ROOT, f), "utf8");
+      expect(src.match(/memberErasureLinks\(/g)).toHaveLength(1);
+      expect(src).toContain("new Subscription(accountErased");
+      expect(src).not.toMatch(/\bapi\s*[(<.]/);
+    },
+  );
 });

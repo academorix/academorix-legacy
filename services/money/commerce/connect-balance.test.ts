@@ -146,9 +146,11 @@ describe("Stripe's payout words", () => {
     });
     expect(d).toEqual({
       bank: { last4: "3456", bankName: "Emirates NBD" },
+      // No currency on the listed banks: none is listed per currency (CN-17).
+      banks: [],
       schedule: { interval: "weekly", delayDays: 7, weeklyAnchor: "friday", monthlyAnchor: null },
     });
-    expect(payoutDetailsOf({})).toEqual({ bank: null, schedule: null });
+    expect(payoutDetailsOf({})).toEqual({ bank: null, banks: [], schedule: null });
     expect(
       payoutDetailsOf({
         settings: { payouts: { schedule: { interval: "manual", delay_days: 2 } } },
@@ -175,7 +177,8 @@ describe("support sessions and logging (static)", () => {
     const around = src.slice(src.lastIndexOf("api(", at), at + 400);
     expect(around).not.toMatch(/tags: \["financial"\]/);
     // ...and an operator acting for the member never gets the payout bank or schedule.
-    expect(src).toMatch(/a\.actingFor\s*\?\s*withPayout\(full, null\)/);
+    // CN-17: the status says the bank was withheld, not that there is none.
+    expect(src).toMatch(/a\.actingFor\s*\?\s*withPayout\(full, null, "withheld"\)/);
   });
 
   for (const path of ["/commerce/admin/connect/payouts", "/commerce/admin/connect/balance"])

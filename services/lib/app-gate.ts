@@ -15,14 +15,46 @@ import { withCode } from "./errors";
  * `await assertApp("<app>", () => tenancy.academyPlan())` in the service's own api.ts. The
  * tenant is the session's (tenancy.academyPlan reads it from AuthData), never client input.
  *
+ * Which plans include an app (lead row PL-5c): the code catalogue (`ADD_ONS[app].perPlan`) unless
+ * the caller passes `sources.catalogue`, the catalogue in force as the website service resolves it
+ * (`catalogueInForce`: the approved version while `billing.catalogue.fromRecord` is on, else the
+ * code book). Only an answer marked `source: "record"` changes the inclusion, and only with a
+ * known kind for this app on this plan; a reader that throws, an answer that does not parse, or a
+ * record without the app falls back to the code book, never to "admit". The reader is passed in
+ * like `readPlan`, for the same reason. Launch state and the DPIA rule stay the code's.
+ *
+ * An unrecognised plan (lead row PL-5a): tenancy answers `plan: null` with `status:
+ * "unknown_plan"` when the plan record names a plan id this build does not know. The gate refuses
+ * it (`unknown_plan`); a plain `plan: null` (no record, provisioned by sales) is still admitted.
+ *
  * A refusal is `failed_precondition` with the field error `{ field: "plan_feature", message:
  * "<app>" }` and the stable code `plan_feature_not_included`, which the apps already turn into
  * the upgrade prompt (lib/plan-limits.ts uses the same shape).
  */
 
-/** The academy's plan as `tenancy.academyPlan` answers it; `plan: null` = provisioned by sales. */
+/** Tenancy's plan status for a plan record whose plan id this build does not know (PL-5a). */
+export const UNKNOWN_PLAN_STATUS = "unknown_plan";
+
+/**
+ * The academy's plan as `tenancy.academyPlan` answers it: `plan: null` = provisioned by sales,
+ * unless `status` is `unknown_plan` (a record with a plan id this build does not know).
+ */
 export interface PlanAnswer {
   plan: string | null;
+  status?: string | null;
+}
+
+/** How one add-on stands on each plan, as a catalogue holds it (`kind`: included, price, ...). */
+export type PerPlanKinds = Readonly<Record<string, { kind: string } | undefined>>;
+
+/**
+ * The catalogue in force, as much of it as the gate reads: whether it is the approved record or
+ * the code book, and each add-on's standing per plan (the shape of the website catalogue wire).
+ */
+export interface CatalogueAnswer {
+  /** "record" = an approved version in force (flag on); anything else = the code book. */
+  source: string;
+  addOns: readonly { id: string; perPlan: PerPlanKinds }[];
 }
 
 /** How else an academy may hold an app. Each answers false until its source is built. */
@@ -30,6 +62,8 @@ export interface AppSources {
   purchased?: (app: AddOnId) => Promise<boolean>;
   trial?: (app: AddOnId) => Promise<boolean>;
   operatorGrant?: (app: AddOnId) => Promise<boolean>;
+  /** The catalogue in force (PL-5c); without it the code catalogue decides. */
+  catalogue?: () => Promise<CatalogueAnswer>;
 }
 
 /**
@@ -86,10 +120,23 @@ export function sourcesFromHoldings(
 
 export type AppGateAnswer =
   | { ok: true; via: "provisioned" | "plan" | "purchased" | "trial" | "operator_grant" }
-  | { ok: false; reason: "unknown_app" | "not_included" | "not_launched" };
+  | { ok: false; reason: "unknown_app" | "not_included" | "not_launched" | "unknown_plan" };
+
+export interface PlanInclusionOptions {
+  /** The plan record names a plan id this build does not know: refused (PL-5a). */
+  unknownPlan?: boolean;
+  /** The app's standing per plan from the approved catalogue record; null = the code catalogue. */
+  recordPerPlan?: PerPlanKinds | null;
+}
+
+const KINDS: readonly string[] = ["included", "price", "contract", "not_sold"];
 
 /** Pure: does this plan include the app? `null` (no plan record) never blocks, as plan limits. */
-export function appIncludedInPlan(app: AddOnId, plan: string | null): AppGateAnswer {
+export function appIncludedInPlan(
+  app: AddOnId,
+  plan: string | null,
+  opts: PlanInclusionOptions = {},
+): AppGateAnswer {
   const def = ADD_ONS[app];
   if (!def) return { ok: false, reason: "unknown_app" };
   // An app that is not launched, or that must be named in a signed DPIA before it is sold (ADD_ONS launchState,
@@ -97,28 +144,79 @@ export function appIncludedInPlan(app: AddOnId, plan: string | null): AppGateAns
   // that lists a feature does not launch it (a `soon` app included on Enterprise, live streaming with no signed DPIA).
   if (def.launchState !== "live" || def.needsDpia === true)
     return { ok: false, reason: "not_launched" };
+  if (opts.unknownPlan) return { ok: false, reason: "unknown_plan" };
   if (plan === null) return { ok: true, via: "provisioned" };
   if (!isAcademyPlanId(plan)) return { ok: false, reason: "not_included" };
-  return def.perPlan[plan].kind === "included"
-    ? { ok: true, via: "plan" }
-    : { ok: false, reason: "not_included" };
+  // The record's kind counts only when it is one the catalogue knows; anything else is the code book's.
+  const recorded = opts.recordPerPlan?.[plan]?.kind;
+  const kind =
+    recorded !== undefined && KINDS.includes(recorded) ? recorded : def.perPlan[plan].kind;
+  return kind === "included" ? { ok: true, via: "plan" } : { ok: false, reason: "not_included" };
 }
 
-/** The whole answer: the plan first, then each seam in a fixed order. */
+/**
+ * The app's standing per plan from the approved catalogue record, or null for the code book: no
+ * reader, the flag off (a code answer), a reader that throws or answers something unreadable, or
+ * a record without this app. Faults are logged value-free.
+ */
+async function recordPerPlanOf(
+  app: AddOnId,
+  read: AppSources["catalogue"],
+): Promise<PerPlanKinds | null> {
+  if (!read) return null;
+  try {
+    const answer = await read();
+    if (answer.source !== "record") return null;
+    const perPlan = answer.addOns.find((a) => a.id === app)?.perPlan;
+    if (perPlan && typeof perPlan === "object") return perPlan;
+    logWarn("app gate: the catalogue record has no entry for the app; the code book decides", {
+      app,
+    });
+    return null;
+  } catch (e: unknown) {
+    logWarn("app gate: the catalogue record could not be read; the code book decides", {
+      app,
+      error: e instanceof Error ? e.name : "unknown",
+    });
+    return null;
+  }
+}
+
+/**
+ * The whole answer: the plan first (from the catalogue record when one is passed and in force),
+ * then each seam in a fixed order.
+ */
 export async function appGate(
   app: AddOnId,
   readPlan: () => Promise<PlanAnswer>,
   sources: AppSources = {},
 ): Promise<AppGateAnswer> {
-  const byPlan = appIncludedInPlan(app, (await readPlan()).plan);
-  // The seams (purchase, trial, operator grant) only widen "not included"; an unknown or not launched app stays refused.
-  if (byPlan.ok || byPlan.reason === "unknown_app" || byPlan.reason === "not_launched")
-    return byPlan;
+  const answer = await readPlan();
+  const unknownPlan = answer.status === UNKNOWN_PLAN_STATUS;
+  let byPlan = appIncludedInPlan(app, answer.plan, { unknownPlan });
+  // An unknown app, one not launched, an unknown plan and a provisioned academy are settled without the catalogue;
+  // only a known plan is looked up in the record (and the record is read only then).
+  const lookedUp = byPlan.ok ? byPlan.via === "plan" : byPlan.reason === "not_included";
+  if (lookedUp && answer.plan !== null && isAcademyPlanId(answer.plan)) {
+    const recordPerPlan = await recordPerPlanOf(app, sources.catalogue);
+    if (recordPerPlan) byPlan = appIncludedInPlan(app, answer.plan, { recordPerPlan });
+  }
+  // The seams (purchase, trial, operator grant) only widen "not included"; an unknown or not launched app and an
+  // unknown plan stay refused.
+  if (byPlan.ok || byPlan.reason !== "not_included") return byPlan;
   if (await sources.purchased?.(app)) return { ok: true, via: "purchased" };
   if (await sources.trial?.(app)) return { ok: true, via: "trial" };
   if (await sources.operatorGrant?.(app)) return { ok: true, via: "operator_grant" };
   return byPlan;
 }
+
+const REFUSAL: Record<Exclude<AppGateAnswer, { ok: true }>["reason"], (app: AddOnId) => string> = {
+  unknown_app: (app) => `unknown app "${app}"`,
+  not_launched: (app) => `${ADD_ONS[app].name} is not available yet`,
+  unknown_plan: (app) =>
+    `your academy's plan is not recognised, so ${ADD_ONS[app].name} is not available`,
+  not_included: (app) => `your plan does not include ${ADD_ONS[app].name}`,
+};
 
 /** Throw the upgrade prompt unless the academy has the app. */
 export async function assertApp(
@@ -129,13 +227,9 @@ export async function assertApp(
   const answer = await appGate(app, readPlan, sources);
   if (answer.ok) return;
   throw withCode(
-    APIError.failedPrecondition(
-      answer.reason === "unknown_app"
-        ? `unknown app "${app}"`
-        : answer.reason === "not_launched"
-          ? `${ADD_ONS[app].name} is not available yet`
-          : `your plan does not include ${ADD_ONS[app].name}`,
-    ).withDetails({ fields: [{ field: PLAN_FEATURE_FIELD, message: app }] }),
+    APIError.failedPrecondition(REFUSAL[answer.reason](app)).withDetails({
+      fields: [{ field: PLAN_FEATURE_FIELD, message: app }],
+    }),
     "plan_feature_not_included",
   );
 }

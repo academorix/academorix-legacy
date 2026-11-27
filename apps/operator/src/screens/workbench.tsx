@@ -2,16 +2,18 @@ import type {
   OperatorBackgroundJob,
   OperatorChange,
   OperatorDeadLetter,
+  OperatorRequestLogEntry,
   OperatorTicket,
 } from "@academorix/api";
 import {
+  useInfiniteOperatorTenantRequests,
+  useInfiniteOperatorTickets,
   useOperatorChangeHistory,
   useOperatorJobs,
   useOperatorTenant,
-  useOperatorTickets,
 } from "@academorix/api/react";
 import { TriangleExclamation } from "@gravity-ui/icons";
-import { Button, Chip, Skeleton } from "@heroui/react";
+import { Button, buttonVariants, Chip, Skeleton } from "@heroui/react";
 import { useMemo, useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router";
 
@@ -45,15 +47,19 @@ import {
  * against limits, flag overrides, open support access, deliveries and background jobs, support
  * requests (codes and app version, never the text), flag changes and the operator trail's codes.
  *
- * Everything comes from reads the console already has: the academy's detail, Jobs and crons, the
- * support inbox's newest page and the flag Change history, each cut to this academy. A side read
+ * Everything comes from reads the console already has: the academy's detail, Jobs and crons, this
+ * academy's support requests (all of them, page by page), the requests support opened here during
+ * support sessions (the request log, ACA-2445: methods, routes and outcomes; special-category
+ * routes show only their service) and the flag Change history, each cut to this academy. A side read
  * that fails (or that this operator's roster does not reach) shows its own retry and leaves the
  * rest of the page standing. Copy diagnostics leaves out every name, address and free text, so
  * it is safe in a ticket (lib/workbench.ts, tested).
  */
 
-/** The support inbox page the workbench reads (the server's limit). */
+/** One page of this academy's support requests (the server's limit). */
 const TICKET_PAGE = 100;
+/** One page of this academy's request log. */
+const REQUEST_PAGE = 50;
 /** Flag changes shown for one academy. */
 const CHANGE_LIMIT = 50;
 
@@ -68,13 +74,14 @@ export function WorkbenchScreen() {
   const { id = "" } = useParams();
   const q = useOperatorTenant(id);
   const jobs = useOperatorJobs();
-  const tickets = useOperatorTickets({ limit: TICKET_PAGE });
+  const tickets = useInfiniteOperatorTickets({ academy: id, limit: TICKET_PAGE });
+  const requests = useInfiniteOperatorTenantRequests({ id, limit: REQUEST_PAGE });
   const changes = useOperatorChangeHistory({ source: "flags", tenantId: id, limit: CHANGE_LIMIT });
   const [copied, setCopied] = useState<"idle" | "done" | "failed">("idle");
   const reads: WorkbenchReads = useMemo(
     () => ({
       jobs: jobs.data ?? null,
-      tickets: tickets.data?.items ?? null,
+      tickets: tickets.data ? tickets.data.pages.flatMap((p) => p.items) : null,
       changes: changes.data?.entries ?? null,
     }),
     [jobs.data, tickets.data, changes.data],
@@ -107,6 +114,7 @@ export function WorkbenchScreen() {
     void q.refetch();
     void jobs.refetch();
     void tickets.refetch();
+    void requests.refetch();
     void changes.refetch();
   };
   const copy = () => {
@@ -261,6 +269,64 @@ export function WorkbenchScreen() {
       cell: (x: OperatorTicket) => date(x.updatedAt),
     },
   ];
+  const requestColumns = [
+    { id: "at", header: t("ops.workbench.when"), cell: (r: OperatorRequestLogEntry) => date(r.at) },
+    {
+      id: "method",
+      header: t("ops.workbench.col.method"),
+      cell: (r: OperatorRequestLogEntry) => code(r.method),
+    },
+    {
+      id: "service",
+      header: t("ops.workbench.col.service"),
+      cell: (r: OperatorRequestLogEntry) => code(r.service),
+    },
+    {
+      id: "route",
+      header: t("ops.workbench.col.route"),
+      cell: (r: OperatorRequestLogEntry) => (
+        <span className="inline-flex flex-wrap items-center gap-1">
+          <span className="block max-w-[320px] truncate" dir="ltr" title={r.route}>
+            <code>{r.route}</code>
+          </span>
+          {r.redacted ? (
+            <Chip size="sm" variant="soft">
+              {t("ops.workbench.redacted")}
+            </Chip>
+          ) : null}
+        </span>
+      ),
+    },
+    {
+      id: "outcome",
+      header: t("ops.workbench.col.outcome"),
+      cell: (r: OperatorRequestLogEntry) =>
+        r.outcome === null ? (
+          <span className="text-muted">{t("ops.workbench.running")}</span>
+        ) : (
+          <code className={r.outcome === "ok" ? undefined : "text-danger"} dir="ltr">
+            {r.outcome}
+          </code>
+        ),
+    },
+    {
+      id: "duration",
+      header: t("ops.workbench.col.duration"),
+      align: "end" as const,
+      cell: (r: OperatorRequestLogEntry) =>
+        r.endedAt
+          ? t("ops.workbench.durationMs", {
+              ms: Math.max(0, Date.parse(r.endedAt) - Date.parse(r.at)),
+            })
+          : "—",
+    },
+    {
+      id: "session",
+      header: t("ops.workbench.col.session"),
+      cell: (r: OperatorRequestLogEntry) => code(r.sessionId),
+    },
+  ];
+  const requestRows = requests.data ? requests.data.pages.flatMap((p) => p.entries) : null;
   const changeColumns = [
     { id: "at", header: t("ops.workbench.when"), cell: (c: OperatorChange) => date(c.at) },
     { id: "key", header: t("ops.workbench.col.key"), cell: (c: OperatorChange) => code(c.key) },
@@ -280,14 +346,21 @@ export function WorkbenchScreen() {
           <>
             <RefreshAction
               isPending={
-                q.isFetching || jobs.isFetching || tickets.isFetching || changes.isFetching
+                q.isFetching ||
+                jobs.isFetching ||
+                tickets.isFetching ||
+                requests.isFetching ||
+                changes.isFetching
               }
               onRefresh={refreshAll}
             />
             <Button size="sm" variant="secondary" onPress={copy}>
               {t("ops.workbench.copy")}
             </Button>
-            <Link className="button button--secondary button--sm" to={`/tenants/${id}`}>
+            <Link
+              className={buttonVariants({ variant: "secondary", size: "sm" })}
+              to={`/tenants/${id}`}
+            >
               {t("ops.workbench.back")}
             </Link>
           </>
@@ -431,9 +504,7 @@ export function WorkbenchScreen() {
       </Section>
 
       <Section title={t("ops.workbench.tickets")}>
-        <p className="text-xs text-muted">
-          {t("ops.workbench.ticketsNote", { count: TICKET_PAGE })}
-        </p>
+        <p className="text-xs text-muted">{t("ops.workbench.ticketsNote")}</p>
         {tickets.isPending ? (
           <Block />
         ) : tickets.isError || lists.tickets === null ? (
@@ -449,6 +520,37 @@ export function WorkbenchScreen() {
             rows={lists.tickets}
           />
         )}
+        {tickets.hasNextPage ? (
+          <MoreButton
+            isPending={tickets.isFetchingNextPage}
+            onPress={() => void tickets.fetchNextPage()}
+          />
+        ) : null}
+      </Section>
+
+      <Section title={t("ops.workbench.requests")}>
+        <p className="text-xs text-muted">{t("ops.workbench.requestsNote")}</p>
+        {requests.isPending ? (
+          <Block />
+        ) : requests.isError || requestRows === null ? (
+          <LoadError size="sm" onRetry={() => void requests.refetch()} />
+        ) : requestRows.length === 0 ? (
+          <p className="text-sm text-muted">{t("ops.workbench.requestsEmpty")}</p>
+        ) : (
+          <SummaryTable
+            caption={t("ops.workbench.requests")}
+            columns={requestColumns}
+            getRowId={(r) => r.id}
+            minWidth={820}
+            rows={requestRows}
+          />
+        )}
+        {requests.hasNextPage ? (
+          <MoreButton
+            isPending={requests.isFetchingNextPage}
+            onPress={() => void requests.fetchNextPage()}
+          />
+        ) : null}
       </Section>
 
       <Section
@@ -506,6 +608,15 @@ function errText(e: string | null): ReactNode {
     </span>
   ) : (
     "—"
+  );
+}
+
+function MoreButton({ isPending, onPress }: { isPending: boolean; onPress: () => void }) {
+  const { t } = useI18n();
+  return (
+    <Button isPending={isPending} size="sm" variant="secondary" onPress={onPress}>
+      {t("ops.workbench.loadMore")}
+    </Button>
   );
 }
 

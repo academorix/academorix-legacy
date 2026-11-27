@@ -2,7 +2,7 @@
 
 Manual checks the Maestro suite cannot do (spec 050 groups M1-M6). A release candidate needs the
 `e2e` workflow green and every row below signed. Copy this file per release into
-`docs/releases/` and fill the table columns; never record a password or token.
+`docs/release/` and fill the table columns; never record a password or token.
 
 Columns for every row: **who** / **device** / **OS** / **build** / **result** (pass, fail + issue) / **date**.
 

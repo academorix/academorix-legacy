@@ -9,8 +9,7 @@ import { ContextMenu, type ContextMenuSpec } from "@/components/platform/context
 import { CopyId } from "@/components/platform/copy-id";
 import { useT } from "@/lib/i18n";
 
-import { ResourceDrawer, type DrawerAction } from "../drawer";
-import { useOptionalOverlayLayer } from "../drawer/layer";
+import { type DrawerAction, ResourceDrawer, useOptionalOverlayLayer } from "../drawer";
 import { RoleAvatar } from "../role-avatar";
 import { VerifiedPhotoMark } from "../staff-avatar";
 import { person360ContextActions } from "./person-360-menu";

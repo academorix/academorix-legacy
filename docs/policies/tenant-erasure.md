@@ -8,7 +8,7 @@ An academy (tenant) is the isolation boundary. Closing it removes its data in a 
 
 | Initiator | Requirement |
 | --- | --- |
-| Academy owner | `settings.ownership.transfer` (owner only), a fresh second factor (proved in the last 10 minutes: a sign-in with TOTP, a backup code or a passkey, or `POST /identity/me/step-up` with an authenticator or backup code; `services/lib/step-up.ts`), and the academy name typed exactly. |
+| Academy owner | `settings.ownership.transfer` (owner only), a fresh second factor (proved in the last 10 minutes: a sign-in with TOTP, a backup code or a passkey, or `POST /identity/me/step-up` with an authenticator or backup code; `services/lib/step-up.ts`), and the academy name typed exactly. The code emailed to the member's own address (`POST /identity/me/step-up/code`, board EditorStepUp) is NOT accepted for closing the academy (recorded 17 Nov 2026, check finding): it confirms only the site editor's steps (take the site offline, back to the classic site, revoke a widget key). Closing needs a factor from an authenticator app, a backup code or a passkey; a member with none is refused with `step_up_authenticator_required` ("turn on an authenticator app or a passkey first"). An operator never confirms by email either. No ownership-transfer endpoint exists yet: when one is built it must call `requireFreshStrongSecondFactor` as closing does. |
 | Platform operator | On the support roster with the `support` capability, a fresh second factor, a written reason and the academy name typed exactly (`POST /support/operator/tenants/:id/erasure`, `services/platform/support/erasure-ops.ts`); written to the operator trail and audited as `tenant.closure_requested`. `GET` on the same path shows the state, the dates and which services have reported. |
 
 ### Exit at the end of an agreement (pilot agreement v1.3 clause 9.3, ACA-2110)
@@ -34,6 +34,25 @@ When an academy's agreement ends and it does not continue, the operator starts e
 Periods are set in the console (Settings → Data & privacy). Platform defaults above are floors (financial records: five years after the end of their VAT period): an academy may lengthen a period but never shorten it below the statutory minimum.
 
 3. **`erased`.** Tenancy records a receipt per service (`tenant_erasure_receipts`, against the list in `erasure-services.ts`). When every service has reported, the tenant row flips `erasing` → `erased` (audited as `tenant.erased`, idempotent on redelivery; the hourly sweep also finishes an academy whose receipts are all in). `GET /tenancy/close` reports `erased`. The carve-outs below stay until their periods end.
+
+   **Files are confirmed gone first (C-12).** An academy reaches `erased` only after its stored files are confirmed gone from both buckets: the files service removes every object of the academy (each file's keys, then whatever is left under the academy's own prefix, except the certificate of erasure below) and reports its receipt only when the final listing is empty. A failed deletion keeps the academy `erasing`; the event is retried, and an operator sees it (`docs/runbooks/file-cleanup.md`). A deletion that fails outside erasure is retried by the hourly cleanup sweep until it succeeds.
+
+## Certificate of erasure (ACA-854)
+
+Once an academy is `erased`, tenancy issues one **certificate of erasure**: a factual PDF that states the academy name,
+the stage dates (closing started, erasure started, erasure completed), each service's receipt date and the carve-outs that
+remain (service and table names, with their retention periods). It holds **no personal data** (no name, email or
+person, user or athlete id) and **no warranty or legal-attestation wording**: it records what the system did.
+
+| Topic | Rule |
+| --- | --- |
+| Owner | The user who held the owner role when closing started (`tenants.closure_owner_user_id`, recorded by `POST /tenancy/close`; for an operator closure, the holder of `settings.ownership.transfer` then). Every read is checked against this id, not against a grant: the academy's grants are erased with it. |
+| Making | `erasure-certificate-model.ts` (the content, pure and tested) and `erasure-certificate-pdf.tsx`; issued right after the `erasing` → `erased` flip, or by the daily sweep when that run was lost. Idempotent: one certificate per academy (tenant row + files' `erasure_certificates` table). |
+| Storage | Through platform/files (`storeErasureCertificate`): the private `care-files` bucket, signed URLs only. Its row is in `erasure_certificates` (RLS ENABLE + FORCE), a table files' own tenant erasure keeps, so a redelivered `due` can't remove it. |
+| Reading | `GET /tenancy/close` answers the receipts (`erasing` / `erased`) and, to the recorded owner only, the certificate's file id and issue date. `GET /tenancy/close/certificate` gives that owner a five-minute link; anyone else gets `not_found`. The console shows both under Settings → Data & privacy → Close academy. |
+| Email | `tenancy.erasure-certificate-issued` v1 (ids and dates only) → identity mails the recorded owner a **seven-day signed link**, never an attachment, from Academorix (`event-notice` kind `erasure_certificate_issued`). An anonymised address is never mailed. |
+| Audit | `erasure_certificate.issued` (once) and `erasure_certificate.deleted`, system actor, on the academy's own (kept) audit chain. |
+| Retention | Kept for the academy's `retention.audit.years` snapshotted when erasure began (never below 7), counted from `erased_at`. The daily `tenancy-erasure-certificate-sweep` then deletes the file and its row and records `erasure_certificate_deleted_at`; it is never issued again. |
 
 ## Carve-out retention sweeps
 

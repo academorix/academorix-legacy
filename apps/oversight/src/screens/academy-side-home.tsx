@@ -1,11 +1,11 @@
 import type { ActivityItem } from "@academorix/oversight-api";
 import { ArrowRight } from "@gravity-ui/icons";
+import { ListBox } from "@heroui/react";
 
 import { useAcademyLine, useAcademySideContext } from "@/components/academy-side-kit";
 import { EmptyState } from "@/components/kit-console/empty-state";
 import { PageHeader } from "@/components/kit-console/page-header";
 import { Panel } from "@/components/kit";
-import { Pressable } from "@/components/pressable";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 
@@ -23,32 +23,40 @@ export function targetHref(target: ActivityItem["target"]): string {
     : `${base}?open=${target.id}`;
 }
 
-function ActivityList({ items, empty }: { items: readonly ActivityItem[]; empty: string }) {
+function ActivityList({
+  items,
+  empty,
+  label,
+}: {
+  items: readonly ActivityItem[];
+  empty: string;
+  label: string;
+}) {
   const line = useAcademyLine();
   const { date } = useFmt();
   const { td } = useI18n();
   if (items.length === 0) return <p className="text-sm text-muted">{empty}</p>;
   return (
-    <ul className="flex flex-col gap-1">
+    <ListBox aria-label={label} className="flex flex-col gap-1" selectionMode="none">
       {items.map((item) => (
-        <li key={item.id}>
-          <Pressable
-            className="flex w-full items-center justify-between gap-3 rounded-control px-3 py-2.5 text-start"
-            href={targetHref(item.target)}
-            look="row"
-          >
-            <span className="min-w-0">
-              <span className="block text-sm font-medium">{line(item.line)}</span>
-              <span className="block text-xs text-muted">
-                {td(`oversight.academySide.nav.${item.target.page}`, "")} · {date(item.on)}
-                {item.time ? ` · ${item.time}` : ""}
-              </span>
+        <ListBox.Item
+          key={item.id}
+          className="flex w-full items-center justify-between gap-3 px-3 py-2.5 text-start"
+          href={targetHref(item.target)}
+          id={item.id}
+          textValue={line(item.line)}
+        >
+          <span className="min-w-0">
+            <span className="block text-sm font-medium">{line(item.line)}</span>
+            <span className="block text-xs text-muted">
+              {td(`oversight.academySide.nav.${item.target.page}`, "")} · {date(item.on)}
+              {item.time ? ` · ${item.time}` : ""}
             </span>
-            <ArrowRight aria-hidden className="size-4 shrink-0 rtl:-scale-x-100" />
-          </Pressable>
-        </li>
+          </span>
+          <ArrowRight aria-hidden className="size-4 shrink-0 rtl:-scale-x-100" />
+        </ListBox.Item>
       ))}
-    </ul>
+    </ListBox>
   );
 }
 
@@ -75,10 +83,18 @@ export function AcademySideHomeScreen() {
             aside={<span className="text-sm text-muted">{needsYou.length}</span>}
             title={t("oversight.academySide.home.needsYou")}
           >
-            <ActivityList empty={t("oversight.academySide.home.nothing")} items={needsYou} />
+            <ActivityList
+              empty={t("oversight.academySide.home.nothing")}
+              items={needsYou}
+              label={t("oversight.academySide.home.needsYou")}
+            />
           </Panel>
           <Panel title={t("oversight.academySide.home.updates")}>
-            <ActivityList empty={t("oversight.academySide.home.nothing")} items={updates} />
+            <ActivityList
+              empty={t("oversight.academySide.home.nothing")}
+              items={updates}
+              label={t("oversight.academySide.home.updates")}
+            />
           </Panel>
         </div>
       )}

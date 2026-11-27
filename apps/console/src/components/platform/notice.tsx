@@ -1,4 +1,5 @@
 import {
+  Bulb,
   CircleCheck,
   CircleExclamation,
   CircleInfo,
@@ -6,60 +7,53 @@ import {
   TriangleExclamation,
   Xmark,
 } from "@gravity-ui/icons";
-import { Button } from "@heroui/react";
+import { Alert, Button, Spinner } from "@heroui/react";
 import type { ComponentType, ReactNode, SVGProps } from "react";
 
 import { useT } from "@/lib/i18n";
 
+import { noticeRole, type NoticeKind } from "./feedback-rules";
+
+export type { NoticeKind } from "./feedback-rules";
+
 /*
- * Notice: the one visual language for tips, inline notices and shell banners. Five kinds, each
- * with its own icon and a tinted surface from the semantic soft pairs (the foreground is the
- * pair's own, so text meets AA in light and dark; the contrast gate is `status-tokens`):
+ * Notice: the one visual language for tips, inline notices and shell banners. It is HeroUI's `Alert`,
+ * drawn by the shared feedback layer (`@academorix/ui/feedback.css`, docs/standards/ui.md "Feedback"):
+ * a soft tint, one 1 px edge all the way round, the surface corner, one icon and one word per status.
+ * The six statuses of the feedback family, plus the tip:
  *
- *   tip      accent soft      a "Get started" hint, a nudge to try something
- *   info     neutral          something to know, nothing to do
+ *   info     neutral          something to know, nothing to do (never lime, never blue)
+ *   tip      neutral          a "Get started" hint, with a light bulb (the sparkle belongs to AI only)
  *   success  success soft     it worked / it is on
  *   warning  warning soft     needs attention soon
  *   danger   danger soft      broken or blocked
+ *   ai       neutral          Academorix AI: the AI mark and the AI edge, no colour of its own
+ *   loading  neutral          work in progress, with a spinner that tracks the real work
  *
- * The icon and the first words say the kind, never the tint alone. `layout="banner"` is a
+ * The icon and the word say the status, never the tint alone: the word is read first by a screen
+ * reader (the icon is decorative). `layout="banner"` is a
  * full-bleed strip under the top bar (shell-wide state); `layout="card"` sits in a page. A notice
  * that can be dismissed shows one close button with an accessible name; what dismiss means
- * (remember per person, hide for the session) is the caller's.
+ * (remember per person, hide for the session) is the caller's. Only danger interrupts a screen
+ * reader (`role="alert"`); every other kind is `role="status"` (`feedback-rules.ts`).
  */
-
-export type NoticeKind = "tip" | "info" | "success" | "warning" | "danger";
 
 type Icon = ComponentType<SVGProps<SVGSVGElement>>;
 
+/** HeroUI's Alert status for each kind: info, tip, AI and loading take the neutral recipe. */
+type AlertStatus = "default" | "success" | "warning" | "danger";
+
 export const NOTICE_KINDS: Readonly<
-  Record<NoticeKind, { icon: Icon; surface: string; border: string }>
+  Record<NoticeKind, { icon: Icon | null; status: AlertStatus; feedback: string }>
 > = {
-  tip: {
-    icon: Sparkles,
-    surface: "bg-accent-soft text-accent-soft-foreground",
-    border: "border-accent-soft-foreground/25",
-  },
-  info: {
-    icon: CircleInfo,
-    surface: "bg-surface-secondary text-surface-secondary-foreground",
-    border: "border-separator",
-  },
-  success: {
-    icon: CircleCheck,
-    surface: "bg-success-soft text-success-soft-foreground",
-    border: "border-success-soft-foreground/25",
-  },
-  warning: {
-    icon: TriangleExclamation,
-    surface: "bg-warning-soft text-warning-soft-foreground",
-    border: "border-warning-soft-foreground/30",
-  },
-  danger: {
-    icon: CircleExclamation,
-    surface: "bg-danger-soft text-danger-soft-foreground",
-    border: "border-danger-soft-foreground/30",
-  },
+  tip: { icon: Bulb, status: "default", feedback: "neutral" },
+  info: { icon: CircleInfo, status: "default", feedback: "neutral" },
+  success: { icon: CircleCheck, status: "success", feedback: "success" },
+  warning: { icon: TriangleExclamation, status: "warning", feedback: "warning" },
+  danger: { icon: CircleExclamation, status: "danger", feedback: "danger" },
+  ai: { icon: Sparkles, status: "default", feedback: "ai" },
+  // Loading draws a spinner in place of an icon.
+  loading: { icon: null, status: "default", feedback: "neutral" },
 };
 
 export interface NoticeProps {
@@ -99,34 +93,41 @@ export function Notice({
   const IconCmp = icon ?? spec.icon;
   const banner = layout === "banner";
   return (
-    <div
+    <Alert
       className={[
-        "flex items-center gap-3",
-        spec.surface,
-        banner
-          ? `border-b px-4 py-2 sm:px-6 ${spec.border}`
-          : `rounded-surface border p-3 ${spec.border}`,
+        "items-center gap-3",
+        // The banner is a full-bleed strip: no corner, only the bottom edge.
+        banner ? "rounded-none border-x-0 border-t-0 px-4 py-2 sm:px-6" : "p-3",
         className ?? "",
       ].join(" ")}
+      data-feedback={spec.feedback}
       data-kind={kind}
       data-testid={testId}
-      role={role ?? (kind === "danger" ? "alert" : "status")}
+      role={role ?? noticeRole(kind)}
+      status={spec.status}
     >
-      <IconCmp aria-hidden className="size-5 shrink-0" />
+      <Alert.Indicator className="shrink-0 p-0">
+        {IconCmp ? <IconCmp aria-hidden className="size-5" /> : <Spinner aria-hidden size="sm" />}
+      </Alert.Indicator>
       {/* Text and actions share one wrapping row between the icon and the close button. The text
           asks for 14rem before it gives way, so on a phone the actions drop below it instead of
           squeezing it to one word per line; on a wide screen everything stays on one line. */}
-      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2">
+      <Alert.Content className="min-w-0 flex-1 flex-row flex-wrap items-center gap-x-3 gap-y-2">
         <div className="type-small min-w-0 grow basis-56" data-slot="notice-body">
-          {title ? <p className="font-semibold">{title}</p> : null}
-          {children}
+          <span className="sr-only" data-slot="notice-word">
+            {t(`console.notice.word.${kind}`)}
+          </span>
+          {title ? <Alert.Title className="leading-5">{title}</Alert.Title> : null}
+          {/* The body may hold paragraphs and lists, so it is a block in the description's style
+              (Alert.Description is a span). */}
+          {children ? <div className="alert__description">{children}</div> : null}
         </div>
         {actions ? (
           <div className="flex flex-wrap items-center gap-2" data-slot="notice-actions">
             {actions}
           </div>
         ) : null}
-      </div>
+      </Alert.Content>
       {onDismiss ? (
         <Button
           isIconOnly
@@ -139,6 +140,6 @@ export function Notice({
           <Xmark aria-hidden className="size-4" />
         </Button>
       ) : null}
-    </div>
+    </Alert>
   );
 }

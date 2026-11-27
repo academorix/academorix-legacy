@@ -5,11 +5,13 @@ import { CircleCheck, CircleXmark } from "@gravity-ui/icons";
 import { ColorSwatchPicker } from "@heroui/react";
 import { parseColor as parseSwatch, type Color } from "react-aria-components";
 import { cn } from "@heroui/styles";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { WlColour, WlMockSite, WlTrySection } from "@/lib/marketing/content";
 
 import { Cap } from "../../kit/base";
+import { ExamplePicture } from "../../kit/example-picture";
+import { useIdleReset } from "../../kit/example-press";
 import { BrowserFrame } from "../../kit/frames";
 import { MiniSite } from "./mock";
 
@@ -95,6 +97,10 @@ function Bold({ text, mark }: { text: string; mark: string }) {
 /**
  * Try your colour: a library colour swatch picker of academy colours, the contrast check for the one picked, and the
  * academy site in that colour with the text colour the check chose. Saves nothing.
+ *
+ * The site answers a press (ui.md "Frames"; `kit/example-picture`): its buttons, menu and the cards'
+ * links show the example note. A colour a visitor picked goes back to the first one after 20 s
+ * untouched (`useIdleReset`; never while the pointer or the focus is on the picker or the site).
  */
 export function TryColour({
   colours,
@@ -117,6 +123,12 @@ export function TryColour({
 }) {
   const [picked, setPicked] = useState<WlColour>(initial);
   const [ratios, setRatios] = useState<Ratios | null>(null);
+  // the idle reset: the pointer or the focus on the block holds it, every pick restarts its clock
+  const box = useRef<HTMLDivElement>(null);
+  const [held, setHeld] = useState(false);
+  const [beat, setBeat] = useState(0);
+  const back = useCallback(() => setPicked(initial), [initial]);
+  useIdleReset(picked !== initial, held, beat, back);
 
   // Measured once the page's stylesheet has painted (the tokens live there).
   useEffect(() => {
@@ -130,7 +142,21 @@ export function TryColour({
   const fmt = (n: number) => `${(Math.floor(n * 10) / 10).toFixed(1)} : 1`;
 
   return (
-    <div className="grid items-start gap-(--ld-col-gap) min-[1000px]:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
+    <div
+      ref={box}
+      className="grid items-start gap-(--ld-col-gap) min-[1000px]:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]"
+      onBlur={(e) => {
+        if (!(e.relatedTarget instanceof Node && box.current?.contains(e.relatedTarget)))
+          setHeld(false);
+      }}
+      onFocus={() => setHeld(true)}
+      onPointerEnter={(e) => {
+        if (e.pointerType === "mouse") setHeld(true);
+      }}
+      onPointerLeave={() => {
+        if (!box.current?.contains(document.activeElement)) setHeld(false);
+      }}
+    >
       <div className="flex min-w-0 flex-col gap-5">
         <fieldset className="m-0 flex flex-col border-0 p-0">
           <legend className="ld-label mb-3 text-muted">{legend}</legend>
@@ -141,7 +167,10 @@ export function TryColour({
             value={SWATCH[picked]}
             onChange={(c) => {
               const key = swatchKey(c, colours);
-              if (key) setPicked(key);
+              if (key) {
+                setPicked(key);
+                setBeat((b) => b + 1);
+              }
             }}
           >
             {colours.map((c) => (
@@ -206,7 +235,7 @@ export function TryColour({
       </div>
 
       <figure className="ld-shot min-w-0">
-        <div aria-label={alt} role="img">
+        <ExamplePicture label={alt}>
           <BrowserFrame url={site.url}>
             <div
               className={cn(
@@ -214,10 +243,10 @@ export function TryColour({
                 white === null ? null : white ? "wl-on-white" : "wl-on-dark",
               )}
             >
-              <MiniSite site={site} />
+              <MiniSite live site={site} />
             </div>
           </BrowserFrame>
-        </div>
+        </ExamplePicture>
         {caption ? <Cap>{caption}</Cap> : null}
       </figure>
     </div>

@@ -6,7 +6,7 @@ import { error } from "encore.dev/log";
 import { development, documents, messaging, people, settings } from "~encore/clients";
 
 import { coversPath } from "../../lib/relations";
-import { CONSOLE, recipientAccess } from "./api";
+import { CONSOLE, recipientAccess } from "./endpoints";
 import { loadStore, ownerSnapshot, type Store } from "./engine";
 import { RptPersonRow, RptSettingsRow } from "./entities";
 import { weeklyDigestRequested, type WeeklyDigestRequestedV1 } from "./events";

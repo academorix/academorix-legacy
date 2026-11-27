@@ -392,3 +392,71 @@
     }
   }
 }
+
+/* ── the board answers a press (kit/kanban.tsx, kit/example-picture.tsx): a card is a button that opens
+   its detail; a column's head and its "more" line show the example note. The card keeps its look and
+   gets every state (ui.md 5e): the row tint on hover devices, the press scale for a pressable card,
+   the focus ring. ── */
+@layer components {
+  button.kb-card {
+    inline-size: 100%;
+    margin: 0;
+    border: 0;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: var(--cursor-interactive, pointer);
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      background-color var(--motion-quick, 140ms) ease,
+      scale var(--motion-quick, 140ms) ease;
+  }
+  @media (hover: hover) {
+    button.kb-card[data-hovered]:not(.is-lifted, .is-landing) {
+      background: color-mix(in oklch, var(--accent) 6%, var(--surface));
+    }
+  }
+  button.kb-card[data-pressed]:not(.is-lifted, .is-landing) {
+    scale: var(--press-scale, 0.97);
+    background: color-mix(in oklch, var(--accent) 10%, var(--surface));
+  }
+  button.kb-card[data-focus-visible] {
+    outline: 2px solid var(--focus, var(--accent));
+    outline-offset: 2px;
+  }
+  button.kb-head {
+    inline-size: 100%;
+    border-radius: var(--radius, 8px);
+  }
+  button.kb-more {
+    inline-size: fit-content;
+    border-radius: var(--radius, 8px);
+  }
+  .kb-detail {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .kb-d-col {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font: 600 13px / 1.3 var(--font-sans);
+  }
+  .kb-d-col > i {
+    inline-size: 3px;
+    block-size: 16px;
+    border-radius: 2px;
+    background: var(--kb-c, var(--muted));
+  }
+  .kb-d-meta {
+    font: 400 13px / 1.4 var(--font-sans);
+    color: var(--muted);
+  }
+  .kb-d-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+}

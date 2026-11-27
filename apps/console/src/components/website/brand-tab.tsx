@@ -3,7 +3,7 @@ import { useTenant } from "@academorix/tenancy";
 import { Button, Description, Input, Label, Spinner, TextField } from "@heroui/react";
 import { useEffect, useId, useState } from "react";
 
-import { ConfirmDialog } from "@/components/dashboard/crud/confirm-dialog";
+import { ConfirmDialog } from "@/components/dashboard/crud";
 import {
   ColorControl,
   controlOf,

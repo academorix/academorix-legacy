@@ -28,7 +28,9 @@ const typeCode = async (body: { email: string; code: string; verifier: string })
   try {
     const r = (await api().operatorSignInWithCode!({ body, asResponse: true })) as Response;
     const cookie = r.headers.getSetCookie().some((x) => /session_token=/.test(x));
-    return { status: r.status, code: null as string | null, cookie };
+    // With `asResponse` Better Auth answers a refusal as a Response (its JSON body carries the code).
+    const code = r.ok ? null : (((await r.json()) as { code?: string }).code ?? null);
+    return { status: r.status, code, cookie };
   } catch (e) {
     const err = e as { statusCode?: number; body?: { code?: string } };
     if (typeof err.statusCode !== "number") throw e;

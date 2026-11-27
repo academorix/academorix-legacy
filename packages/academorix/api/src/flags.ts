@@ -225,6 +225,11 @@ export const MODULE_FLAGS = {
   },
   reports: { label: "Reports & exports", pilot: true },
   frontDesk: { label: "Front desk", pilot: true },
+  workforce: {
+    label: "Workforce (duty rota, swaps, leave, clocking)",
+    pilot: false,
+    note: "server only so far (services/academy/workforce): off for the pilot. An operator turns it on for one academy with a tenant override; the endpoints answer failed_precondition workforce_module_off while it is off.",
+  },
 } as const satisfies Record<string, ModuleFlag>;
 
 export type ModuleKey = keyof typeof MODULE_FLAGS;
@@ -234,7 +239,8 @@ export type ModuleKey = keyof typeof MODULE_FLAGS;
  * the 2026-11-14 launch-scope decision switched those on; decision D2 (2026-11-21, ACA-2011) cut the
  * Oryx pilot back: messaging and the money, booking, development, competition, enrolment and
  * marketing modules are off by default, and `community`, `globalIds` and `wearables` stay off as
- * before. Staging keeps them on (bar `globalIds` / `wearables`) so testers still see them. Each entry
+ * before; `workforce` (server only for now) joins them. Staging keeps them on (bar `globalIds` /
+ * `wearables`) so testers still see them. Each entry
  * here must be `pilot: false` above, so a change to either is a test failure until both agree.
  */
 export const PILOT_OFF_MODULES = [
@@ -258,6 +264,7 @@ export const PILOT_OFF_MODULES = [
   "community",
   "globalIds",
   "identityDocuments",
+  "workforce",
 ] as const satisfies readonly ModuleKey[];
 
 export const MODULE_KEYS = Object.keys(MODULE_FLAGS) as readonly ModuleKey[];
@@ -405,6 +412,23 @@ export const ANTHROPIC_MODEL_ID = "^claude-[a-z0-9]+(?:[.-][a-z0-9]+){0,11}$";
  * contacted, so the flag refuses it at the door too.
  */
 export const BEDROCK_MODEL_ID = "^zai\\.glm-5$";
+/**
+ * The web search domains `ai.webSearch.allowedDomains` starts with (ACA-1423, AI-D25): the
+ * rule-makers' and federations' sites for the sports Academorix serves, plus the WHO. Operators
+ * edit the list in Ops; the format still caps it at 20 plain hostnames.
+ */
+export const WEB_SEARCH_SEED_DOMAINS = [
+  "theifab.com",
+  "fifa.com",
+  "the-afc.com",
+  "uaefa.ae",
+  "fiba.basketball",
+  "worldathletics.org",
+  "worldaquatics.com",
+  "itftennis.com",
+  "padelfip.com",
+  "who.int",
+].join(", ");
 /** AI capability keys on a switch list (`parseCapabilitySwitches` in @academorix/domain). */
 export const CAPABILITY_KEY = "^[a-z][a-z0-9.-]{0,59}$";
 
@@ -1042,14 +1066,19 @@ export const CAPABILITY_FLAGS = {
   /**
    * The public domains web search may open, a comma list ("fifa.com, uefa.com"). Empty = web
    * search stays off even with `ai.webSearch` on. Plain hostnames only (no scheme, path, IP or
-   * localhost; anything else is ignored), at most 20. Global only. Left empty at launch (the owner
-   * has not named the domains), so web search stays off even though `ai.webSearch` is on.
+   * localhost; anything else is ignored), at most 20. Global only, editable by operators. Seeded
+   * with the rule-makers' and federations' sites (ACA-1423, AI-D25: the CTO's decision of 26 Nov on
+   * the owner's "apply all recommendations"); web questions still run in the no-record mode only.
    */
   "ai.webSearch.allowedDomains": {
     label: "Academorix AI: web search domains (comma list)",
     kind: "capability",
     type: "string",
-    default: { development: "", staging: "", production: "" },
+    default: {
+      development: WEB_SEARCH_SEED_DOMAINS,
+      staging: WEB_SEARCH_SEED_DOMAINS,
+      production: WEB_SEARCH_SEED_DOMAINS,
+    },
     format: { kind: "domains", max: 20 },
     tenantOverridable: false,
     userOverridable: false,

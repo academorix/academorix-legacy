@@ -536,9 +536,17 @@ export const pricingFounding = defineSection(
       [
         str("plan", { required: true }),
         str("chip", { required: true }),
-        str("price", { required: true, description: "From the offer in code." }),
-        str("perMonth", { required: true }),
-        str("note", { required: true }),
+        str("price", {
+          required: true,
+          description:
+            'The large figure: "{months}" (the free months, filled from the offer\'s settings).',
+        }),
+        str("perMonth", { required: true, description: 'Beside it: "months free".' }),
+        str("note", {
+          required: true,
+          description:
+            "Founding {tokens} ({months}, {places}, {noticeDays}, {trialDays}, {plan}) and price tokens.",
+        }),
         objList(
           "rows",
           "pricingFoundingRow",
@@ -551,7 +559,8 @@ export const pricingFounding = defineSection(
   ],
   {
     requireTitle: true,
-    description: "The founding offer beside its plan card; drawn only while the offer is open.",
+    description:
+      "The founding offer beside its plan card; drawn only while places remain. Words may carry {months}, {places}, {noticeDays}, {trialDays}, {plan}.",
   },
 );
 

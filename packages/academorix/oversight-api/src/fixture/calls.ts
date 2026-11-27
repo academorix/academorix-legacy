@@ -146,6 +146,10 @@ function deskOf(rt: FixtureRuntime, caller: Caller): CallDeskState {
     provider: { status: provider, checkedAt: iso(now) },
     agent: { official: world.officialRef(official.key), availability },
     queue,
+    waiting: {
+      count: queue.length,
+      oldestWaitSeconds: queue.length ? Math.max(...queue.map((c) => c.elapsedSeconds)) : null,
+    },
     session: mine ?? null,
     recent,
     retryAfterSeconds: provider === "down" ? 15 : queue.length || mine ? 2 : 5,

@@ -160,6 +160,26 @@ export function DemoMenu() {
           ))}
         </Dropdown.Section>
         <Separator />
+        {/* Whether governed actions are held for approval: on a real server this is always on and
+            there is no such call, so the item exists only here, in the demo. */}
+        <Dropdown.Section
+          selectedKeys={new Set(demo.approvals?.enforced ? ["approvals"] : [])}
+          selectionMode="multiple"
+          onSelectionChange={(keys) => {
+            const on = keys === "all" || keys.has("approvals");
+            if (on === Boolean(demo.approvals?.enforced)) return;
+            demo.setApprovals.mutate(
+              { enforced: on },
+              { onError: () => notify.error(t("oversight.demo.show.failed")) },
+            );
+          }}
+        >
+          <Dropdown.Item id="approvals" textValue={t("oversight.demo.approvals.label")}>
+            <Dropdown.ItemIndicator />
+            <Label>{t("oversight.demo.approvals.label")}</Label>
+          </Dropdown.Item>
+        </Dropdown.Section>
+        <Separator />
         <Dropdown.Section>
           <Dropdown.Item
             id="public-register"

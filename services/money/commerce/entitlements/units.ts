@@ -259,42 +259,57 @@ export async function priceInEffect(
   );
 }
 
+const POLICY_PATH = /^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)*$/;
+
 /**
- * The academy-wide booking-policy version in effect on `on`, or null when none is published.
- * shortcut: academy-wide (tenant root, one-label path) versions only, as policies.ts publishes
- * them; per-scope versions come with the pricing screens.
+ * The booking-policy version in effect on `on` for a session on `scopePath` (its programme), or
+ * null when none is published. The most specific published path that holds the session wins: a
+ * programme version (policies.ts, `scopePath`) over the academy-wide one (the tenant root, a
+ * one-label path). With no `scopePath` (or a malformed one) only academy-wide versions count.
  */
 export async function policyInEffect(
   em: EntityManager,
   on: string,
+  scopePath?: string | null,
 ): Promise<{ id: string; policy: BookingPolicy } | null> {
+  const path =
+    scopePath && scopePath.length <= 500 && POLICY_PATH.test(scopePath) ? scopePath : null;
   const rows = await em.execute<
     {
       id: string;
       version: number;
+      depth: number;
       effective_from: string;
       effective_until: string | null;
       terms: Record<string, unknown>;
     }[]
   >(
-    `SELECT id::text AS id, version, effective_from::text AS effective_from,
+    `SELECT id::text AS id, version, nlevel(scope_path) AS depth,
+            effective_from::text AS effective_from,
             effective_until::text AS effective_until, terms
        FROM policy_versions
       WHERE tenant_id = ${T} AND archived_at IS NULL AND effective_from <= ?
-        AND nlevel(scope_path) = 1`,
-    [on],
+        AND (nlevel(scope_path) = 1 ${path ? "OR scope_path @> ?::ltree" : ""})`,
+    path ? [on, path] : [on],
   );
-  const v = versionInEffect(
-    rows.map((r) => ({
-      id: r.id,
-      version: r.version,
-      effectiveFrom: r.effective_from,
-      effectiveUntil: r.effective_until,
-      terms: r.terms,
-    })),
-    on,
-  );
-  return v ? { id: v.id, policy: bookingPolicy(v.terms) } : null;
+  // Deepest path first: a programme's own line, then its parents, then the academy-wide line.
+  const depths = [...new Set(rows.map((r) => Number(r.depth)))].sort((x, y) => y - x);
+  for (const depth of depths) {
+    const v = versionInEffect(
+      rows
+        .filter((r) => Number(r.depth) === depth)
+        .map((r) => ({
+          id: r.id,
+          version: r.version,
+          effectiveFrom: r.effective_from,
+          effectiveUntil: r.effective_until,
+          terms: r.terms,
+        })),
+      on,
+    );
+    if (v) return { id: v.id, policy: bookingPolicy(v.terms) };
+  }
+  return null;
 }
 
 const int = (v: unknown, min: number): number | null =>

@@ -443,7 +443,7 @@ HeroUI v3), so one component API serves Academorix and Stackra's other apps and 
 Fixed choices: lists → `ResourceTable` (mobile: a list that grows with the academy — roster, register,
 schedule, messages, notifications, orders — is a virtualised `ListScreen` from `components/ui/screen`,
 not `Screen` + `.map()`); fixed small tables → `SummaryTable`; create/edit → `CreateFlow`
-+ route drawers (narrow 560, standard 760, wide 1040, full: 5g.5; the old `sm` 440 goes with the revamp); the last step of a drawer or wizard → `SuccessState` (§5); toasts → `notify`; tips, inline notices and shell banners → `Notice` (kind `tip · info · success · warning · danger`, icon + soft tint, optional dismiss; `info` is the neutral
++ route drawers (narrow 560, standard 760, wide 1040, full: 5g.5; the old `sm` 440 goes with the revamp); the last step of a drawer or wizard → `SuccessState` (§5); toasts → `notify`; tips, inline notices and shell banners → `Notice` (a HeroUI `Alert` in the shared feedback look; kind `tip · info · success · warning · danger · ai · loading`, icon + word + soft tint and one fine edge, never a bar, optional dismiss; `info`, the light-bulb `tip`, `ai` (the sparkle) and `loading` (a spinner) are the neutral
 surface with an icon, never a colour of its own (owner decision 14 Nov, on recommendation); never a hand-styled `bg-*-soft` strip); status → `LifecycleChip` / `EligibilityChip` /
 `AttentionChip`; dashboards → `DashboardStudio` (widget registry + grid + customiser, per-widget data `settings` such as a period, layouts in the
 `dashboard.layouts` setting), never a fixed per-role layout; empty/error → `EmptyState` / `ErrorState`; confirm → by cost, see "Confirming" in §5 (`ConfirmDialog` for irreversible, `ConfirmPressButton` for cheap discards); KPI rows (figures over a list, usage, a log) → `KpiGroup` + `Kpi` or `ResourceKpis` (HeroUI Pro KPI), never hand-made tiles; an academy-default page with a personal twin (notifications, appearance and language) → `AudienceNote` on both; wall-screen / TV view of a page → `FocusModeShell` (roster, registers, fixture day only); shortcuts →
@@ -1032,6 +1032,101 @@ passes its own words and the choice (`value`, `onChange`); it never draws its ow
 - **Keyboard and screen readers.** Arrow keys move, Enter selects, Esc closes. A screen reader hears the native
   name, then the translated name, then "selected".
 
+### Shared parts (owner feedback, 19 Nov 2026)
+
+One set of parts for the landing AND the console, in `packages/academorix/ui` (`@academorix/ui/web`, styles
+`@academorix/ui/parts.css`, imported after the HeroUI styles and the theming layer). Fix a cause here, never page
+by page. The words always come from the app.
+
+- **B1 Header over a hero.** A hero declares its tone (`data-hero-tone`, `HeaderToneProvider`, `ImmersiveHero`).
+  At the top, both bars (the main bar and the product sub-bar) are transparent over the hero and use its text
+  colours; once the hero has scrolled away they both become the solid header of the page theme. There is never a
+  grey sub-bar: the sub-bar follows the main bar. The app's header reads `useHeaderMode()` and sets
+  `data-header-mode` (`over-hero` | `solid`) and `data-header-tone` (`dark` | `light`) on its root.
+- **C1 Segmented and radio groups.** Concentric radii: the inner radius is the outer radius minus the inset, with a
+  2 to 3 px inset (`--seg-inset`, 3 px) on every side, so the selected pill never touches the group's edge. A group
+  we draw carries `data-segmented`; the Pro `Segment` parts follow the same rule.
+- **C2 Select-like triggers** (select, dropdown, language, date, combo, autocomplete): the default is the white
+  `surface` with ONE edge. Hover: the edge strengthens, the fill stays white. Pressed or open: the accent focus
+  ring, and the chevron turns. Disabled: muted text, the edge does not change.
+- **C3 `ArrowLink`.** The one text link with an arrow. Hover and focus: the arrow moves 4 px in the reading
+  direction (150 ms ease-out; mirrored in Arabic) and the text gains an underline with a 4 px offset. The colour does
+  not change (colour is never the only signal). Reduced motion: the underline only.
+- **C4 `Callout`.** One family for info, warning, danger and success: the same radius, padding, icon slot, tint and
+  edge rule; the tone changes two variables only. A warning in a frame and a callout in the text are the same part;
+  "The pain" is one of them, never a red-edged box of its own.
+- **G `ImmersiveHero`** (approved by the lead; the page wiring waits for the concept board). Full bleed, starting under
+  the header, which is transparent on it (B1); the copy stays on the page grid and the picture uses the whole width.
+  Motion with meaning: its pieces arrive in reading order (`heroStep(n)`), it replays when it scrolls into view,
+  rests after about 6 s (never an endless loop), and under reduced motion, and with no script, the final still frame
+  shows.
+- **I1 `LogoMarquee`** ("Works with"). One row, a continuous slow scroll of about 40 s a loop, paused on hover and
+  focus, faded edges; real logos at one height on the ground in monochrome, each vendor's own mark under its brand
+  terms, no boxes and no letter avatars, accessible text on every logo; a logo that is not available yet carries a
+  small "Coming" chip inline; reduced motion shows a still, wrapped row; Arabic scrolls the other way. Limits: only
+  providers we really integrate with in code (the services inventory is the source), and NEVER a customer's or an
+  academy's logo (no customer logos or figures).
+- **I2 `FeatureThumb`.** A composed miniature, not a crop of a full screen: ONE focal element of the screen (a card,
+  a list or a chart), whole and centred, at the section-card scale (type 13 px, never larger than the page's body
+  text); at most one edge fades, and nothing is cut mid-word or mid-button (text ends in an ellipsis); a white surface
+  with one edge on the ground ("Surfaces"); "Coming" chips sit inside the padding, never on the frame edge. A
+  placeholder (a dashed poster box, grey bars) is never a thumbnail: it gets real demo-world content or goes. Each
+  thumbnail is rendered per language.
+- **M2 `ProofPoints`.** The one row of short facts ("One owner and one due date per case"). It replaces every
+  tiny-check row on the site and in the product pages: a 20 px icon (the check unless the point brings its own) in
+  a 32 px tile tinted with the brand colour, then the sentence at body size, 16 px, never a caption and never under
+  15 px, left-aligned (start in Arabic). Two or four columns on a desktop, two on a tablet, one on a phone. The
+  icon is decoration (`aria-hidden`); the sentence is the content; the row is a list. A fact that needs more than
+  two lines is a card, not a point. The words come from the page.
+- **J `PersonAvatar`** (owner, 19 Nov: every avatar changes to the cast; lead ruling). The one picture of a person
+  on the web (`@academorix/ui/web`, rules in `person-avatar-model.ts`). An **athlete** is the 3D head of the cast
+  (`castId` = the image's file stem, `char-zayd`, `char-lib-07`; `castImageUrl(id, size, base)` builds the address,
+  webp as shipped, and refuses anything that is not a lowercase id); nothing is drawn per athlete. A **guardian** is a
+  neutral initials chip (no colour per person, never the old flat avatar) until adult heads exist. **Staff** show the
+  approved official photo the app hands over as a signed URL (never built from a name or an id), with the verified
+  mark (`verified` + the app's own `verifiedLabel`), and the initials chip until there is one. Round, one edge,
+  five sizes: xs 24, sm 32, md 40, lg 56, xl 80. The name is the accessible name (`alt` on the image, `aria-label` on
+  the chip); initials are the first and last word's first letter, the Arabic article "ال" never one. Where this
+  conflicts with the older "Avatars" rules in 5f (drawn avatars for athletes and families), this entry wins and 5f is
+  updated when the products have switched.
+
+### Feedback: toasts, alerts and notices (owner OK, 19 Nov 2026)
+
+One look for every message a screen gives back, on the web in `@academorix/ui` (`@academorix/ui/feedback.css`,
+imported after the HeroUI styles; `notify` and `NotifyRegion` from `@academorix/ui/web`) and on the phone through
+HeroUI Native `Alert` and `useToast` with the same words and durations. It is HeroUI `Toast`, `Alert` and
+`AlertDialog` themed once; no app writes its own toast, banner or notice box. The proposal and its boards:
+`FEEDBACK-PATTERNS-PROPOSAL.md`.
+
+- **The recipe.** A soft tint of the status, ONE 1 px edge all the way round, the Surface corner (6 px), no bar on
+  any side, an icon at the start (20 px in an alert, 16 px in a toast), the title (14 px, 600), one line of body
+  (14 px, 13 px in a toast), at most one action, then close. An alert in the page is flat; only a floating toast and
+  a dialog carry the one soft shadow. The same recipe in dark: the dark soft token as the fill, the icon in the base
+  status colour, the title in the normal text colour. The academy's brand colour never changes it.
+- **Six statuses.** Neutral (this is `info`; it is not lime and not blue), success, warning, danger, Academorix AI
+  (the AI mark and the AI edge on a neutral fill, no colour of its own) and loading (a spinner that tracks real
+  work). A status is never colour alone: icon and words. The tip is neutral with a light bulb (the sparkle belongs to
+  AI only).
+- **Time.** `notify`: success and info 4 s, warning 6 s, a toast with an action 8 s, danger and loading until they
+  are done or dismissed; hover or focus pauses; a danger toast is never pushed out by a newer success. "Keep
+  messages on screen longer" multiplies the times (`scale`) and never shortens them.
+- **Place.** Web: bottom centre, 460 px wide (the screen minus 2 rem when narrower), at most three visible, older
+  ones wait. Phone: at the top under the status bar, two visible, swipe away.
+- **Loading, then the result.** `notify.promise(promise, { loading, success, error })`, our own: the loading toast
+  closes and the result is a new toast, success for 4 s or a danger that STAYS. The library's own `toast.promise`
+  lets an error leave after 4 s and is not used.
+- **Action.** One flat secondary small button ("View", "Undo", "Reload"). The ledge key belongs to the main action of
+  a view and to the confirm of a dangerous dialog (the red key on its ledge on the web, solid red with no ledge on
+  the phone). Undo's accessible name says what it undoes.
+- **Announced.** Only danger is `role="alert"` (an inline danger alert also moves focus to the first wrong field);
+  warning, success and info are `role="status"`. The web toast keeps the library's assertive announcement.
+- **Field messages** are text under the field, not a box: a hint in muted, an error in danger with its icon and words
+  that say how to fix it (12 px, `.field-error`); the field takes the danger edge.
+- **The story callout.** A sentence in website copy ("Saturday, 18:05. The drawer is short...") is content, not a
+  status: neutral fill, the one edge, no bar, no red; the time sits above as a small muted eyebrow. Red is for errors.
+- **One per level.** App strip, page, section, overlay, field, toast: Notices ("Where a notice may appear") stays the
+  rule; this section only changes how each one looks.
+
 ### Choosing how something looks: picture choices
 
 A choice that changes how something looks or is laid out is offered as picture choice cards (owner
@@ -1438,6 +1533,21 @@ corners and a 2 px focus ring in the focus colour, in both themes and inside an 
 values live in the theme, not in an app stylesheet. A mistake turns the edge to the danger colour with the
 message under the field. No raw `<input>`, `<textarea>` or look-alike `<button>` in a screen: use the HeroUI
 part or the shared wrapper.
+
+#### Compound parts draw one edge and one focus ring (L14)
+
+**MUST** on every surface and every board (owner, 18 Nov 2026). A compound field is an input with an
+icon, a prefix or suffix, a key hint or a button inside one frame. It has ONE 1 px edge and ONE 2 px focus
+ring, both on the outer frame, shown while anything inside has focus (`:focus-within`, or the component's own
+group state). The parts inside draw no edge and no ring of their own: the input is borderless and ringless
+inside the frame, and an icon, a prefix, a hint or a button sits in the frame without a frame of its own.
+
+A segmented switch follows the same rule: the group draws the edge, and the chosen item shows by fill and
+weight, never by a second edge.
+
+Use the library's own grouped field (HeroUI on the web, HeroUI Native on the phone) rather than one field
+nested in another. Review BLOCK: two edges or two rings on one field, a ring on the inner input while the
+frame shows none, a chosen segment drawn with its own edge.
 
 ### Spacing scale
 
@@ -2434,15 +2544,22 @@ one target (HeroUI `Card` pressable) with no second button inside it; cards in a
 
 - **Toasts.** **MUST** Through `notify` only (success, info, warning, danger, `apiError`); success and info stay
   4 s, warning 6 s, danger until dismissed (D11); one sentence and at most one action; for the result of what the
-  person just did, never for something to read later (5e notice table). Read by screen readers through a polite
-  live region without moving focus. On the phone the same times hold through `useToast` (`apps/mobile/lib/toast.ts`):
-  it fills in each toast's duration from its variant and action (`lib/toast-rules.ts`: danger `'persistent'`, a
+  person just did, never for something to read later (5e notice table). The web toast keeps the library's
+  announcement (assertive, no focus move); the full recipe is "Feedback: toasts, alerts and notices" (Shared parts).
+  On the phone the same times hold through `useToast` (`apps/mobile/lib/toast.ts`):
+  it fills in each toast's duration from its variant and action (`@academorix/ui/feedback`, the same rules as the
+  web `notify`: danger `'persistent'`, a
   toast with an action 8 s) unless the caller passes its own, and announces it to the screen reader.
   The times are settings, not constants: the numbers above are the defaults; Ops sets the platform defaults
   (`ui.feedback.toastMs.success` / `.info` / `.warning` / `.withAction`, bounded 2–10 s, 2–10 s, 3–15 s and 4–20 s)
   and a member may turn on "Keep messages on screen longer" (`accessibility.keepMessagesLonger`, Appearance), which
   doubles every time and never shortens one. A missing or out-of-bounds value is its default (`feedbackSettingsFrom`).
 - **Notices.** Places and levels: 5e "Where a notice may appear"; component: `Notice` (section 3).
+- **The family.** **MUST** Six statuses, each with one icon and one word (never the tint alone): neutral (info and
+  the tip), success, warning, danger, Academorix AI, loading. A soft tint and ONE fine edge all the way round, never
+  a bar on one side; info is never lime. Only danger is `role="alert"`; every other status is `role="status"`. Web
+  toasts sit bottom centre, at most three at once (the shared `NotifyRegion`). Console rules: `apps/console/src/components/platform/feedback-rules.ts`
+  (the times in force, handed to the shared `notify` as its `timeout`), gated by `scripts/feedback-family.test.mjs`.
 - **Progress.** **MUST** Progress and meters are the slanted speed bar (`ProgressBar` / `Meter` styled by the
   theme), with their value as text. Work over about a second shows progress in words ("Importing 120 of 400");
   long work runs as a job and tells the person when done.

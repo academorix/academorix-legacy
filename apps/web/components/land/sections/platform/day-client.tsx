@@ -13,6 +13,9 @@
  * - Every panel is mounted and stacked in one cell, so the box keeps the tallest panel's height and
  *   changing tabs never moves the page.
  * - Under reduced motion (and before hydration) it stays on the first tab with manual tabs only.
+ * - A moment's detail (`kit/example-region`, ACA-2302) opens in a popover outside the box in the page:
+ *   the focus inside it still holds the showcase (React's focus events reach the box through the
+ *   portal), so the panel never moves away from an open detail.
  */
 import { Tabs } from "@heroui/react";
 import { useRef, useState, type ReactNode } from "react";
@@ -48,29 +51,43 @@ export function DayTabs({
 }) {
   const box = useRef<HTMLDivElement>(null);
   const demo = useDemoInView(box);
+  // the focus in a portal of the box (a moment's open detail) holds it too
+  const [inside, setInside] = useState(false);
+  const running = demo.running && !inside;
   const [index, setIndex] = useState(0);
   const count = tabs.length;
 
   // The loop's wait restarts in full on every resume (useLoop); the progress line restarts with it.
   // Adjusting state during render is React's own pattern for state derived from a changing input.
   const [resume, setResume] = useState({ running: false, n: 0 });
-  if (resume.running !== demo.running) {
-    setResume({ running: demo.running, n: demo.running ? resume.n + 1 : resume.n });
+  if (resume.running !== running) {
+    setResume({ running, n: running ? resume.n + 1 : resume.n });
   }
 
-  useLoop(demo, {
-    every: HOLD_MS,
-    // the progress line is the first visible change, from the start; the move comes after a full hold
-    first: HOLD_MS,
-    onStep: () => setIndex((i) => (i + 1) % count),
-  });
+  useLoop(
+    { ...demo, running },
+    {
+      every: HOLD_MS,
+      // the progress line is the first visible change, from the start; the move comes after a full hold
+      first: HOLD_MS,
+      onStep: () => setIndex((i) => (i + 1) % count),
+    },
+  );
 
   const current = tabs[index] ?? tabs[0];
   if (!current) return null;
   const auto = !demo.reduced && count > 1;
 
   return (
-    <div ref={box} className="pf-day">
+    <div
+      ref={box}
+      className="pf-day"
+      onBlur={(e) => {
+        if (!(e.relatedTarget instanceof Node && box.current?.contains(e.relatedTarget)))
+          setInside(false);
+      }}
+      onFocus={() => setInside(true)}
+    >
       <Tabs
         className="pf-day-tabs"
         selectedKey={current.key}
@@ -89,7 +106,7 @@ export function DayTabs({
                   <TabProgress
                     key={`${t.key}-${index}-${resume.n}`}
                     holdMs={HOLD_MS}
-                    run={demo.running}
+                    run={running}
                     state={tabProgressState(i, index)}
                   />
                 ) : null}

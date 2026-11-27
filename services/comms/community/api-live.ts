@@ -178,8 +178,13 @@ export const liveSession = api(
           ? null
           : l.state === "live"
             ? l.streamRef
-            : // M4: a replay is read only while no consent was withdrawn for its audience.
-              l.state === "ended" && !l.noReplay && l.replayUntil && l.replayUntil > new Date()
+            : // M4: a replay is read only while no consent was withdrawn for its audience. A
+              // recording kept as evidence has no window until the lead closes its review
+              // (N1, ACA-988): until then it is the lead's to watch.
+              l.state === "ended" &&
+                !l.noReplay &&
+                ((l.replayUntil && l.replayUntil > new Date()) ||
+                  (c.canOversee && liveEvidenceHeld(l)))
               ? l.replayAssetRef
               : null;
         const playback =

@@ -1,4 +1,5 @@
 import { withGlobal } from "@academorix/db";
+import { errorCodeOf } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 import { settings, tenancy } from "~encore/clients";
 
@@ -18,6 +19,16 @@ const code = async (p: Promise<unknown>) => {
   }
 };
 
+/** The stable code of a refusal (`details.fields[code]`), for the cases the coarse code can't tell apart. */
+const stable = async (p: Promise<unknown>) => {
+  try {
+    await p;
+    return "ok";
+  } catch (e) {
+    return errorCodeOf((e as { details?: unknown }).details) ?? String(e);
+  }
+};
+
 async function academy(tag: string) {
   const t = await tenancy.provisionTenant({
     accountId: null,
@@ -32,11 +43,25 @@ async function academy(tag: string) {
     scopeConfig: { enabled: ["academy", "branch", "team"] },
   });
   const signedIn = authAs({ tenantID: t.tenantId, grants: [grant("owner", t.rootPath)] });
-  // The owner proved a second factor a minute ago (lib/step-up.ts); `stale` did not recently.
-  const owner = { ...signedIn, secondFactorAt: new Date(Date.now() - 60_000).toISOString() };
-  const stale = { ...signedIn, secondFactorAt: new Date(Date.now() - 3_600_000).toISOString() };
+  // The owner proved a second factor a minute ago with an authenticator app (lib/step-up.ts);
+  // `stale` did not recently; `byEmail` confirmed with a code mailed to their own address.
+  const owner = {
+    ...signedIn,
+    secondFactor: "totp" as const,
+    secondFactorAt: new Date(Date.now() - 60_000).toISOString(),
+  };
+  const stale = {
+    ...signedIn,
+    secondFactor: "totp" as const,
+    secondFactorAt: new Date(Date.now() - 3_600_000).toISOString(),
+  };
+  const byEmail = {
+    ...signedIn,
+    secondFactor: "email_code" as const,
+    secondFactorAt: new Date(Date.now() - 60_000).toISOString(),
+  };
   const admin = authAs({ tenantID: t.tenantId, grants: [grant("admin", t.rootPath)] });
-  return { ...t, owner, stale, signedIn, admin, name: `${tag} academy` };
+  return { ...t, owner, stale, byEmail, signedIn, admin, name: `${tag} academy` };
 }
 
 describe("tenant closure", () => {
@@ -58,7 +83,7 @@ describe("tenant closure", () => {
         ),
       ),
     ).toBe("invalid_argument");
-    for (const authData of [A.signedIn, A.stale])
+    for (const authData of [A.signedIn, A.stale, A.byEmail])
       expect(
         await code(
           tenancy.closeAcademy({ idempotencyKey: idem(), academyName: A.name }, { authData }),
@@ -78,8 +103,38 @@ describe("tenant closure", () => {
     expect(await tenancy.closureStatus({ authData: A.owner })).toEqual(closed);
 
     const back = await tenancy.cancelClosing({ idempotencyKey: idem() }, { authData: A.owner });
-    expect(back).toEqual({ status: "active", closingAt: null, eraseAfter: null });
+    expect(back).toMatchObject({ status: "active", closingAt: null, eraseAfter: null });
     expect(await tenancy.planState({ tenantId: A.tenantId })).toEqual({ readOnly: false });
+  });
+
+  it("a code mailed to the owner's own address does not confirm closing, and the refusal says what to turn on", async () => {
+    const A = await academy("closemail");
+    // The synthetic owner has no authenticator app and no passkey: told to turn one on.
+    expect(
+      await stable(
+        tenancy.closeAcademy(
+          { idempotencyKey: idem(), academyName: A.name },
+          { authData: A.byEmail },
+        ),
+      ),
+    ).toBe("step_up_authenticator_required");
+    // No proof at all, or a stale one, is the plain "confirm again" for someone with a factor and
+    // "turn one on" for someone with none; either way the academy is not closed.
+    expect(
+      await stable(
+        tenancy.closeAcademy(
+          { idempotencyKey: idem(), academyName: A.name },
+          { authData: A.signedIn },
+        ),
+      ),
+    ).toBe("step_up_authenticator_required");
+    expect(await tenancy.closureStatus({ authData: A.owner })).toMatchObject({ closingAt: null });
+    // The same owner with a fresh authenticator code closes it.
+    const closed = await tenancy.closeAcademy(
+      { idempotencyKey: idem(), academyName: A.name },
+      { authData: A.owner },
+    );
+    expect(closed.status).toBe("closing");
   });
 
   it("an operator closure needs a reason", async () => {
@@ -105,8 +160,10 @@ describe("operator exit erasure (ACA-2110, pilot agreement clause 9.3)", () => {
   });
 
   it("brings due forward so the 90-day deadline holds, never sooner than a day", () => {
-    const ended = new Date("2027-03-14T00:00:00Z");
+    // 46 days before `now`: ended + 60 days (2027-04-15) comes before the usual grace ends.
+    const ended = new Date("2027-02-14T00:00:00Z");
     const after = exitEraseAfter(now, ended);
+    expect(after.getTime()).toBeLessThan(now.getTime() + GRACE_DAYS * DAY);
     expect(after.getTime()).toBe(ended.getTime() + 60 * DAY);
     expect(after.getTime()).toBeLessThanOrEqual(exitDeadline(ended).getTime() - 30 * DAY);
     const long = new Date("2026-12-01T00:00:00Z");

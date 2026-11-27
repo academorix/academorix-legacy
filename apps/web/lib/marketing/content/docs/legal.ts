@@ -19,6 +19,8 @@
  * boxed review notice and "The short version". Every numbered clause after them carries an
  * anchor, so the contents list links to it.
  */
+import { RETENTION_WINDOWS } from "@academorix/domain";
+
 import type { LegalDoc, ProseBlock } from "../schema";
 
 import { LEGAL_V1, type LegalV1Doc } from "./legal-v1.generated";
@@ -26,6 +28,14 @@ import { LEGAL_V1, type LegalV1Doc } from "./legal-v1.generated";
 const UPDATED = "2026-09-29";
 /** The day the owner approved v1.0 (the sitemap's `lastmod`; the effective date is in the text). */
 const UPDATED_V1 = "2026-11-23";
+
+/**
+ * Days between a deletion request and the erasure: the registry default of the platform setting
+ * `retention.account.deletionGraceDays` (an operator may only lengthen it). The Arabic and Russian
+ * texts are keyed by this English sentence, so a changed default fails their coverage test until
+ * the text is reviewed and translated again.
+ */
+const ACCOUNT_GRACE_DAYS = RETENTION_WINDOWS["retention.account.deletionGraceDays"].default;
 
 /** Owner decisions (2026-09-29) and the placeholders still open (listed in the drafting report). */
 const CONTACT_EMAIL = "legal@academorix.com";
@@ -308,7 +318,7 @@ const DELETE_ACCOUNT = legal({
   shortVersion: [
     "In the app: Me → Settings → Delete account.",
     `Without the app: write to ${CONTACT_EMAIL} from the email address on your account.`,
-    "Sign-in stops at once. We erase your account data 30 days later.",
+    `Sign-in stops at once. We erase your account data ${ACCOUNT_GRACE_DAYS} days later.`,
     "Records an academy keeps, such as invoices, attendance and safeguarding records, stay with the academy.",
   ],
   clauses: [
@@ -336,7 +346,7 @@ const DELETE_ACCOUNT = legal({
       anchor: "what-is-deleted",
       heading: "What we delete",
       body: [
-        "When you ask, we end all your sessions and refuse new sign-ins. 30 days later we erase your account data:",
+        `When you ask, we end all your sessions and refuse new sign-ins. ${ACCOUNT_GRACE_DAYS} days later we erase your account data:`,
         [
           "your name is replaced with “Deleted user” and your email address with an address that cannot receive mail;",
           "your profile photo is removed;",

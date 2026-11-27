@@ -38,27 +38,13 @@ function saveView(view: LeadsView) {
   }
 }
 
-/*
- * Leads (feedback #62): academies that signed up and are not paying yet, by stage — sign-up not
- * finished, trial without athletes, trial in use, trial ended. Demo requests from the website go
- * to the team inbox (they are not stored here). Counts and academy names only.
- *
- * The pipeline board (R1-32b, `OpsPipeline`) is the same rows as one column per stage, in funnel
- * order, the lead that needs a call first at the top (`lib/pipeline.ts`). The stage is the server's,
- * so cards are not dragged; a card opens the academy.
- */
-export function LeadsScreen() {
-  const { t, format } = useI18n();
-  const q = useOperatorLeads();
-  const [search, setSearch] = useState("");
-  const [view, setView] = useState<LeadsView>(readView);
-  if (q.isPending) return <Loading />;
-  if (q.isError) return <LoadError onRetry={() => void q.refetch()} />;
-  const leads = q.data;
-  const shown = leads.filter((l) => matchesAcademy(search, l));
+type Format = ReturnType<typeof useI18n>;
+
+/** The leads grid's columns. A module-level function, not a component's local: its cells are not components defined during render. */
+function leadColumns({ t, format }: Pick<Format, "t" | "format">): DataGridColumn<OperatorLead>[] {
   const count = (n: number | null) => (n === null ? "—" : format.number(n));
 
-  const columns: DataGridColumn<OperatorLead>[] = [
+  return [
     {
       id: "name",
       header: t("ops.tenants.col.name"),
@@ -92,6 +78,28 @@ export function LeadsScreen() {
       cell: (l) => count(l.staffLogins),
     },
   ];
+}
+
+/*
+ * Leads (feedback #62): academies that signed up and are not paying yet, by stage — sign-up not
+ * finished, trial without athletes, trial in use, trial ended. Demo requests from the website go
+ * to the team inbox (they are not stored here). Counts and academy names only.
+ *
+ * The pipeline board (R1-32b, `OpsPipeline`) is the same rows as one column per stage, in funnel
+ * order, the lead that needs a call first at the top (`lib/pipeline.ts`). The stage is the server's,
+ * so cards are not dragged; a card opens the academy.
+ */
+export function LeadsScreen() {
+  const { t, format } = useI18n();
+  const q = useOperatorLeads();
+  const [search, setSearch] = useState("");
+  const [view, setView] = useState<LeadsView>(readView);
+  if (q.isPending) return <Loading />;
+  if (q.isError) return <LoadError onRetry={() => void q.refetch()} />;
+  const leads = q.data;
+  const shown = leads.filter((l) => matchesAcademy(search, l));
+
+  const columns = leadColumns({ t, format });
 
   return (
     <ListScreen

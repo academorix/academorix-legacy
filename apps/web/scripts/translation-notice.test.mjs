@@ -83,6 +83,14 @@ test("English settings word the cookie notice 'Pending legal review'", () => {
   assert.equal(text.title, "Pending legal review");
 });
 
+test("an empty or missing translationFinal list keeps the Draft notice (ACA-2158)", () => {
+  assert.equal(noticeKind({ _type: "legal", translationFinal: [] }), "legalDraft");
+  assert.equal(noticeKind({ _type: "legal", translationFinal: null }), "legalDraft");
+  assert.equal(noticeKind({ _type: "legal" }), "legalDraft");
+  assert.equal(noticeKind({ _type: "legal", translationFinal: ["ar"] }), "legalTranslation");
+  assert.equal(noticeKind({ _type: "page", translationFinal: ["ar"] }), "pending");
+});
+
 test("a TypeScript dictionary entry for the sentence translates it", () => {
   const text = noticeText("legalTranslation", LOCAL_SITE_SETTINGS.notices, {
     [NEW_LABEL]: "Перевод готовится. Приоритет имеет английская версия.",

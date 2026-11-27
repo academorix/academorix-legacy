@@ -23,10 +23,11 @@ import {
   type NotificationCategory,
   type StepId,
 } from "@academorix/domain";
-import { ACADEMORIX_LOCALES, type AcademorixLocale } from "@academorix/i18n/definitions/locales";
+import type { AcademorixLocale } from "@academorix/i18n/definitions/locales";
 import * as Haptics from "@/lib/haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button, ListGroup } from "heroui-native";
+import { LanguageSwitcher } from "@/components/ui/language-switcher";
 import { Fingerprint, KeyRound } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -252,7 +253,6 @@ export default function OnboardingScreen() {
 
 function LanguageStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
   const { t, locale, setLocale } = useI18n();
-  const languages = ACADEMORIX_LOCALES.list({ includeQa: false });
   const [choice, setChoice] = useState<AcademorixLocale>(
     (str(ctx.answers, "locale") as AcademorixLocale | null) ?? locale,
   );
@@ -267,21 +267,14 @@ function LanguageStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
         if (choice !== locale) setLocale(choice);
       }}
     >
-      <ListGroup className="rounded-md">
-        {languages.map((l) => (
-          <OptionRow
-            key={l.code}
-            testID={`onboarding.language.${l.code}`}
-            title={l.nativeLabel}
-            description={l.beta ? t("common.languageBeta") : undefined}
-            selected={choice === l.code}
-            onPress={() => {
-              setChoice(l.code as AcademorixLocale);
-              ctx.setAnswers({ locale: l.code });
-            }}
-          />
-        ))}
-      </ListGroup>
+      <LanguageSwitcher
+        testID="onboarding.language"
+        value={choice}
+        onSelect={(code) => {
+          setChoice(code as AcademorixLocale);
+          ctx.setAnswers({ locale: code });
+        }}
+      />
     </StepShell>
   );
 }

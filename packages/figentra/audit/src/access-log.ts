@@ -4,16 +4,37 @@
  * safety module's existing `AccessLogEntry` shape — the one type the family app
  * and the console access log already render — instead of a second log.
  */
-import {
-  guardianAccessView,
-  type AccessLogEntry,
-  type AccessResource,
-  type Id,
-  type Role,
-} from "@academorix/domain";
-
 import type { AuditTargetType } from "./actions";
 import type { AuditEvent } from "./event";
+import type { AuditId as Id, AuditIso, AuditRole } from "./primitives";
+
+/** The record kinds an access-log line names (the product's access-log resources). */
+export type AuditAccessResource =
+  | "profile"
+  | "medical_card"
+  | "photos"
+  | "documents"
+  | "incident"
+  | "safeguarding_case"
+  | "ai_draft";
+
+/** One access-log line: the same shape the family app and the console access log render. */
+export interface AuditAccessEntry {
+  id: string;
+  athleteId: Id<"athlete">;
+  actorUserId: Id<"user">;
+  actorName: string;
+  actorRole: AuditRole;
+  resource: AuditAccessResource;
+  action: "view" | "export" | "edit";
+  at: AuditIso;
+  reason: string;
+  /** The session that opened the medical window, when there was one. */
+  eventId: Id<"event"> | null;
+}
+
+type AccessLogEntry = AuditAccessEntry;
+type AccessResource = AuditAccessResource;
 
 /** Audit target types that map onto an access-log resource. */
 export const ACCESS_RESOURCE_BY_TARGET: Partial<Record<AuditTargetType, AccessResource>> = {
@@ -32,7 +53,7 @@ export const TARGET_BY_ACCESS_RESOURCE: Record<AccessResource, AuditTargetType> 
   documents: "document",
   incident: "incident",
   safeguarding_case: "safeguarding_case",
-  // Academorix AI drafted from the child's data (the line names the member it drafted for).
+  // The product's AI drafted from the child's data (the line names the member it drafted for).
   ai_draft: "athlete",
 };
 
@@ -61,7 +82,7 @@ export function toAccessLogEntry(e: AuditEvent): AccessLogEntry | null {
     athleteId: athleteId as Id<"athlete">,
     actorUserId: e.actor.userId,
     actorName: e.actor.name,
-    actorRole: e.actor.role as Role,
+    actorRole: e.actor.role,
     resource,
     action,
     at: e.occurredAt,
@@ -78,10 +99,12 @@ export function projectAccessLog(events: readonly AuditEvent[]): AccessLogEntry[
     .sort((a, b) => b.at.localeCompare(a.at));
 }
 
-/** The guardian's slice — safeguarding reads withheld (domain rule, reused). */
+/** The guardian's slice: their child's lines only, safeguarding reads withheld (newest first). */
 export function guardianAccessLog(
   events: readonly AuditEvent[],
   athleteId: string,
 ): AccessLogEntry[] {
-  return guardianAccessView(projectAccessLog(events), athleteId);
+  return projectAccessLog(events).filter(
+    (e) => e.athleteId === athleteId && e.resource !== "safeguarding_case",
+  );
 }

@@ -1,17 +1,51 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import type { AcademorixGrant } from "../academorix";
-import { Can, IamProvider, useCan, useCanFn, useExplain } from "./index";
+import { defineConditions, intersects, type IamSubject } from "../core/conditions";
+import type { Grant } from "../core/grants";
+import { createIam } from "../core/iam";
+import { definePermissions } from "../core/permissions";
+import { defineRoles } from "../core/roles";
+import { createIamReact } from "./index";
+
+/*
+ * The bindings on a small, made-up catalog — they pin the factory; a product's own package
+ * tests its bound set.
+ */
+
+const catalog = definePermissions({
+  "notes.read": { group: "Notes", label: "Read notes" },
+  "notes.write": { group: "Notes", label: "Write notes" },
+});
+
+interface Subject extends IamSubject {
+  teamIds?: readonly string[];
+}
+
+const conditions = defineConditions({
+  "own-teams": {
+    label: "their own teams",
+    test: (s: Subject, o) => intersects(s.teamIds, o.ownerIds),
+  },
+});
+
+const roles = defineRoles(catalog, conditions, {
+  writer: {
+    label: "Writer",
+    permissions: ["notes.read", { permission: "notes.write", when: "own-teams" }],
+  },
+});
+
+const iam = createIam({ permissions: catalog, roles, conditions });
+const { IamProvider, useCan, useCanFn, useExplain, Can } = createIamReact(iam);
 
 const NOW = new Date("2026-09-28T09:00:00Z");
-const grants: AcademorixGrant[] = [
-  { id: "c", subjectId: "usr_omar", role: "coach", scopePath: "elite.fc.jbr.u12" },
-  { id: "d", subjectId: "usr_omar", role: "front_desk", scopePath: "elite.fc.jbr" },
+const grants: Grant<"writer", "notes.read" | "notes.write", "own-teams">[] = [
+  { id: "g", subjectId: "alice", role: "writer", scopePath: "org.a" },
 ];
-const subject = { id: "usr_omar", teamIds: ["team_u12"] };
-const own = { type: "event", id: "e1", scopePath: "elite.fc.jbr.u12", ownerIds: ["team_u12"] };
-const foreign = { ...own, ownerIds: ["team_u14"] };
+const subject: Subject = { id: "alice", teamIds: ["team_a"] };
+const own = { type: "note", id: "n1", scopePath: "org.a.x", ownerIds: ["team_a"] };
+const foreign = { ...own, ownerIds: ["team_b"] };
 
 const render = (node: React.ReactNode, scopePath: string | null = null, who = subject) =>
   renderToStaticMarkup(
@@ -24,41 +58,42 @@ function Probe({ p, on }: { p: Parameters<typeof useCan>[0]; on?: Parameters<typ
   return <>{String(useCan(p, on))}</>;
 }
 
-describe("React bindings", () => {
+describe("createIamReact", () => {
   it("useCan checks objects, the active scope, or anywhere", () => {
-    expect(render(<Probe on={own} p="attendance.take" />)).toBe("true");
-    expect(render(<Probe on={foreign} p="attendance.take" />)).toBe("false");
-    expect(render(<Probe p="athletes.create" />)).toBe("true");
-    expect(render(<Probe p="athletes.create" />, "elite.fc.marina")).toBe("false");
-    expect(render(<Probe p="athletes.create" />, "elite.fc.jbr.u12")).toBe("true");
-    expect(render(<Probe on={{ scopePath: "elite.other" }} p="athletes.create" />)).toBe("false");
+    expect(render(<Probe on={own} p="notes.write" />)).toBe("true");
+    expect(render(<Probe on={foreign} p="notes.write" />)).toBe("false");
+    expect(render(<Probe p="notes.read" />)).toBe("true");
+    expect(render(<Probe p="notes.read" />, "org.b")).toBe("false");
+    expect(render(<Probe p="notes.read" />, "org.a.x")).toBe("true");
+    expect(render(<Probe on={{ scopePath: "org.b" }} p="notes.read" />)).toBe("false");
   });
 
   it("fails closed without a provider or subject", () => {
-    expect(renderToStaticMarkup(<Probe p="athletes.create" />)).toBe("false");
-    expect(render(<Probe p="athletes.create" />, null, null as never)).toBe("false");
+    expect(renderToStaticMarkup(<Probe p="notes.read" />)).toBe("false");
+    expect(render(<Probe p="notes.read" />, null, null as never)).toBe("false");
   });
 
   it("<Can> renders children or the fallback", () => {
     const ui = (
-      <Can I="events.manage" fallback={<i>no</i>}>
+      <Can I="notes.write" on={foreign} fallback={<i>no</i>}>
         <b>yes</b>
       </Can>
     );
     expect(render(ui)).toBe("<i>no</i>");
-    expect(render(<Can I="athletes.create">{() => <b>yes</b>}</Can>)).toBe("<b>yes</b>");
+    expect(render(<Can I="notes.read">{() => <b>yes</b>}</Can>)).toBe("<b>yes</b>");
   });
 
   it("useCanFn and useExplain", () => {
     function Rows() {
       const can = useCanFn();
-      const why = useExplain("attendance.take", foreign);
+      const why = useExplain("notes.write", foreign);
       return (
         <>
-          {[own, foreign].map((o) => String(can("attendance.take", o))).join(",")}|{why?.summary}
+          {[own, foreign].map((o) => String(can("notes.write", o))).join(",")}|
+          {why?.allowed ? "allowed" : "denied"}
         </>
       );
     }
-    expect(render(<Rows />)).toBe("true,false|Denied: Coach allows this only for their own teams.");
+    expect(render(<Rows />)).toBe("true,false|denied");
   });
 });

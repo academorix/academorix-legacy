@@ -26,7 +26,6 @@ export function CalmNotice({
     <Notice
       tone={kind}
       icon={kind === "warning" ? ShieldCheck : undefined}
-      radius="lg"
       bordered={false}
       calm
       role={kind === "danger" ? "alert" : "none"}

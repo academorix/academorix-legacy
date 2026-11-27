@@ -15,9 +15,11 @@ import type {
 } from "../contracts/academy-record";
 import type { LocalizedText } from "../contracts/common";
 import { ApiError } from "../core/errors";
+import { pdfBytes } from "../core/pdf";
 import { staffOf, LINKED_ON } from "./academies-data";
 import { branchesOf, staffMembers, staffSummary } from "./academies";
 import { recordAudit } from "./admin-state";
+import { storeSystemFile } from "./files";
 import { ACADEMY_STANDING, LOCAL_NOW, LOCAL_TODAY, type AcademyKey } from "./base";
 import { privacyFor } from "./privacy";
 import { academyInReach, addDays } from "./reach";
@@ -570,6 +572,17 @@ export function academyRecordFixture(rt: FixtureRuntime): AcademyRecordApi {
           at: caller.world.now,
           lastsSeconds: LINK_SECONDS,
           by: caller.world.officialRef(caller.official.key),
+          fileId: storeSystemFile(
+            rt,
+            "evidence_document",
+            `${doc.kind}${doc.version ? `-v${doc.version}` : ""}.pdf`,
+            "application/pdf",
+            pdfBytes(`${doc.kind}${doc.version ? `, version ${doc.version}` : ""}`, [
+              "Sample document of the demonstration.",
+              "It stands in for the file the academy sent. No real record, no person, no child.",
+            ]),
+            [caller.official.id],
+          ).id,
         };
       }),
 

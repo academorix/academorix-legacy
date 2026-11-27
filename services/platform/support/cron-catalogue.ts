@@ -76,6 +76,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "insights/assistant",
   },
   {
+    name: "attendance-outbox-relay",
+    title: "Relay attendance outcomes (recorded / corrected) left in the outbox",
+    schedule: "every 1m",
+    service: "academy/attendance",
+  },
+  {
     name: "audit-retention-sweep",
     title: "Purge an erased academy's audit log once retention.audit.years ends",
     schedule: "every 24h",
@@ -199,6 +205,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "platform/files",
   },
   {
+    name: "files-object-cleanup",
+    title: "Retry object removals that failed, and flag the stuck ones",
+    schedule: "every 1h",
+    service: "platform/files",
+  },
+  {
     name: "files-scan-sweep",
     title: "Read virus-scan verdicts for queued uploads; alert when one is overdue",
     schedule: "every 1m",
@@ -254,6 +266,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "platform/identity",
   },
   {
+    name: "identity-purge-sign-in-residue",
+    title: "Delete expired sign-in links, codes and Ops sign-in requests",
+    schedule: "37 3 * * *",
+    service: "platform/identity",
+  },
+  {
     name: "identity-security-events-purge",
     title: "Purge security events older than two years",
     schedule: "every 24h",
@@ -263,6 +281,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     name: "identity-sso-domain-sweep",
     title: "Re-check single-sign-on email domains",
     schedule: "every 24h",
+    service: "platform/identity",
+  },
+  {
+    name: "identity-verify-code-length",
+    title: "Check the SMS Verify code length is six",
+    schedule: "11 * * * *",
     service: "platform/identity",
   },
   {
@@ -282,6 +306,13 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     title: "Email website form submissions the landing could not deliver (retry + 30-day purge)",
     schedule: "every 5m",
     service: "comms/marketing",
+  },
+  {
+    name: "medical-alert-flag-republish",
+    title:
+      "Medical alert flag: republish records still on an older rule (emergency information only)",
+    schedule: "15 * * * *",
+    service: "care/medical",
   },
   {
     name: "medical-clearance-lifecycle",
@@ -392,6 +423,13 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "care/safety",
   },
   {
+    name: "safety-emergency-sweep",
+    title:
+      "Emergency alerts: stage the hand-off again for sends that were interrupted, page on-call when one gives up",
+    schedule: "every 1m",
+    service: "care/safety",
+  },
+  {
     name: "safety-late-pickups",
     title: "Late pickup: children still waiting after their session ended (count only)",
     schedule: "every 5m",
@@ -471,8 +509,20 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "platform/tenancy",
   },
   {
+    name: "tenancy-erasure-certificate-sweep",
+    title: "Issue missed certificates of erasure and delete those past their audit retention",
+    schedule: "every 24h",
+    service: "platform/tenancy",
+  },
+  {
     name: "tenancy-erasure-sweep",
     title: "Publish erasure `due` once a closing academy's grace period ends",
+    schedule: "every 1h",
+    service: "platform/tenancy",
+  },
+  {
+    name: "tenancy-founding-notice-sweep",
+    title: "Founding academies: notice of the first charge before the free months end",
     schedule: "every 1h",
     service: "platform/tenancy",
   },

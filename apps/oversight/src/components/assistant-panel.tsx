@@ -22,6 +22,7 @@ import {
   ListUl,
   PaperPlane,
   Pencil,
+  Stop,
   Xmark,
 } from "@gravity-ui/icons";
 import { ChatMessage } from "@heroui-pro/react/chat-message";
@@ -38,7 +39,8 @@ import { OfficialLine } from "@/components/case-kit";
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { EntityLink } from "@/components/entity-link";
 import { CountedText } from "@/components/fields";
-import { CountValue, Loading, LoadError, RateValue, SafetyValue, ToneChip } from "@/components/kit";
+import { CountValue, Loading, LoadError, RateValue, SafetyValue } from "@/components/kit";
+import { StatusChip } from "@/components/kit-console/status-chip";
 import { Notice } from "@/components/notice";
 import { OverlayConfirm } from "@/components/overlay";
 import {
@@ -46,13 +48,16 @@ import {
   useAssistantPanel,
   useSay,
   type AssistantProblem,
+  type AssistantTurn,
 } from "@/lib/assistant";
 import { useDrawers } from "@/lib/drawer";
 import { useFmt } from "@/lib/format";
 import { IconButton } from "@/components/kit-console/icon-button";
 import { useI18n, type AppKey } from "@/lib/i18n";
+import { phaseOf, canStop, limitLeft, writtenBlocks } from "@/lib/assistant-run";
 import { useAlertText, useNames } from "@/lib/names";
 import { isBuilt, locate } from "@/lib/nav";
+import { useTick } from "@/lib/use-tick";
 
 /*
  * The Assistant's docked panel (design canvas, board CcAiAssist; ui.md "The Assistant's fixed
@@ -162,8 +167,45 @@ function Marks({ ids }: { ids: readonly number[] }) {
 type TableBlock = Extract<AssistantBlock, { kind: "table" }>;
 type TableRow = TableBlock["rows"][number] & { id: string };
 
+/*
+ * The answer tables' cells that draw markup are components of their own, defined once here (a component
+ * defined inside a screen is a new component on every render). The value cell takes its place among the
+ * value columns from a small function made per render.
+ */
+
+function LabelCell({ row }: { row: TableRow }) {
+  return (
+    <>
+      <RowLabel label={row.label} />
+      <Marks ids={row.sourceIds} />
+    </>
+  );
+}
+const labelOf = (row: TableRow) => <LabelCell row={row} />;
+
+function ValueCell({ row, index, count }: { row: TableRow; index: number; count: number }) {
+  const { t } = useI18n();
+  const last = index === count - 1;
+  const cells = last ? row.cells.slice(index) : row.cells.slice(index, index + 1);
+  const [first, second] = cells;
+  if (!first) return null;
+  if (second && first.type === "number" && second.type === "number")
+    return (
+      <>
+        {t("oversight.assistant.of", {
+          x: first.n,
+          y: second.n,
+        })}
+      </>
+    );
+  return <Cell cell={first} />;
+}
+const valueOf = (index: number, count: number) => (row: TableRow) => (
+  <ValueCell count={count} index={index} row={row} />
+);
+
 function Blocks({ blocks, caption }: { blocks: readonly AssistantBlock[]; caption: string }) {
-  const { t, td } = useI18n();
+  const { td } = useI18n();
   const say = useSay();
   const columnsOf = (block: TableBlock): SummaryColumn<TableRow>[] => {
     // A row with more cells than columns keeps its last cells together ("207 of 214").
@@ -172,33 +214,13 @@ function Blocks({ blocks, caption }: { blocks: readonly AssistantBlock[]; captio
       {
         id: "label",
         header: td(`oversight.assistantColumn.${block.columnKeys[0] ?? ""}`, ""),
-        cell: (row) => (
-          <>
-            <RowLabel label={row.label} />
-            <Marks ids={row.sourceIds} />
-          </>
-        ),
+        cell: labelOf,
       },
       ...valueColumns.map((key, i): SummaryColumn<TableRow> => ({
         id: key,
         header: td(`oversight.assistantColumn.${key}`, key),
         align: "end",
-        cell: (row) => {
-          const last = i === valueColumns.length - 1;
-          const cells = last ? row.cells.slice(i) : row.cells.slice(i, i + 1);
-          const [first, second] = cells;
-          if (!first) return null;
-          if (second && first.type === "number" && second.type === "number")
-            return (
-              <>
-                {t("oversight.assistant.of", {
-                  x: first.n,
-                  y: second.n,
-                })}
-              </>
-            );
-          return <Cell cell={first} />;
-        },
+        cell: valueOf(i, valueColumns.length),
       })),
     ];
   };
@@ -416,14 +438,18 @@ function Draft({
       <div className="space-y-2">
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
           {sentAt ? (
-            <ToneChip
+            <StatusChip
               icon={CircleCheck}
               label={t("oversight.assistant.draft.sent", { to, time: time(sentAt) })}
               tone="success"
             />
           ) : (
             <>
-              <ToneChip icon={FilePlus} label={t("oversight.assistant.draftTag")} tone="warning" />
+              <StatusChip
+                icon={FilePlus}
+                label={t("oversight.assistant.draftTag")}
+                tone="warning"
+              />
               <span>{t("oversight.assistant.draft.notSent")}</span>
             </>
           )}
@@ -713,6 +739,92 @@ function focusComposer() {
   target?.focus({ preventScroll: true });
 }
 
+/** What one turn shows, by where its run stands: blocks as they arrive, Stop, a stop, a failure, a lost connection. */
+function TurnBody({ turn, session }: { turn: AssistantTurn; session: OversightSession }) {
+  const { t } = useI18n();
+  const { stop, isStopping, askAgain, reconnect } = useAssistantPanel();
+  const phase = phaseOf(turn);
+  if (turn.answer && (phase === "answered" || phase === "refused"))
+    return <Answer answer={turn.answer} session={session} />;
+  const blocks = writtenBlocks(turn);
+  const sources = turn.run?.lookingAt ?? [];
+  const writing = phase === "starting" || phase === "running";
+  return (
+    <div aria-busy={writing} className="space-y-3">
+      {blocks.length ? <Blocks blocks={blocks} caption={t("oversight.assistant.answer")} /> : null}
+      {sources.length ? <Sources sources={sources} /> : null}
+      {writing ? (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="flex items-center gap-2 text-muted" role="status">
+            <AiMark className="h-3.5 w-auto motion-safe:animate-pulse" />
+            {t(blocks.length ? "oversight.assistant.writing" : "oversight.assistant.thinking")}
+          </p>
+          {canStop(turn) ? (
+            <Button
+              isPending={isStopping}
+              size="sm"
+              variant="secondary"
+              onPress={() => stop(turn.id)}
+            >
+              <Stop aria-hidden className="size-4" />
+              {t("oversight.assistant.stop")}
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+      {turn.lost && writing ? (
+        <Notice kind="warning" role="status" title={t("oversight.assistant.lost.title")}>
+          <span className="flex flex-wrap items-center justify-between gap-2">
+            <span>{t("oversight.assistant.lost.body")}</span>
+            <Button size="sm" variant="secondary" onPress={() => reconnect(turn.id)}>
+              {t("oversight.assistant.lost.reconnect")}
+            </Button>
+          </span>
+        </Notice>
+      ) : null}
+      {phase === "stopped" ? (
+        <Notice role="status" title={t("oversight.assistant.stopped")}>
+          {blocks.length
+            ? t("oversight.assistant.stopped.kept")
+            : t("oversight.assistant.stopped.nothing")}
+        </Notice>
+      ) : null}
+      {phase === "failed" ? (
+        <Notice kind="danger" role="alert" title={t("oversight.assistant.failed.title")}>
+          <span className="flex flex-wrap items-center justify-between gap-2">
+            <span>
+              {blocks.length
+                ? t("oversight.assistant.failed.kept")
+                : t("oversight.assistant.failed.body")}
+            </span>
+            <Button size="sm" variant="secondary" onPress={() => askAgain(turn.id)}>
+              {t("oversight.assistant.failed.again")}
+            </Button>
+          </span>
+        </Notice>
+      ) : null}
+    </div>
+  );
+}
+
+/** The server's rate limit, counted down: nothing is asked until it ends. */
+function Limited({ until }: { until: number }) {
+  const { t } = useI18n();
+  const { n } = useFmt();
+  const { clearLimit } = useAssistantPanel();
+  const now = useTick(true);
+  const left = limitLeft(until, now);
+  useEffect(() => {
+    if (left === 0) clearLimit();
+  }, [left, clearLimit]);
+  if (left === 0) return null;
+  return (
+    <Notice kind="warning" role="status" title={t("oversight.assistant.limited.title")}>
+      {t("oversight.assistant.limited.body", { seconds: n(left) })}
+    </Notice>
+  );
+}
+
 function Conversation({
   availability,
   session,
@@ -723,13 +835,13 @@ function Conversation({
   const { t } = useI18n();
   const { n } = useFmt();
   const { pathname } = useLocation();
-  const { turns, isAsking, problem, askSuggestion, words } = useAssistantPanel();
+  const { turns, isAsking, problem, askSuggestion, words, limitUntil } = useAssistantPanel();
   const newest = useRef<HTMLLIElement>(null);
 
   // The newest question comes to the top of the panel as it is asked and as it is answered, and
   // focus never falls out of the panel when the control that asked goes away.
   const last = turns[turns.length - 1];
-  const mark = last ? `${last.id}:${last.answer ? 1 : 0}` : "";
+  const mark = last ? `${last.id}:${last.answer ? 1 : 0}:${last.run?.blocks.length ?? 0}` : "";
   useEffect(() => {
     if (!mark) return;
     // Only the panel scrolls: the page beside it stays where the official left it.
@@ -772,14 +884,7 @@ function Conversation({
               <ChatMessage.Assistant>
                 <ChatMessage.Body className="min-w-0 flex-1 space-y-2">
                   <div aria-live="polite" className="text-sm">
-                    {turn.answer ? (
-                      <Answer answer={turn.answer} session={session} />
-                    ) : (
-                      <p className="flex items-center gap-2 text-muted" role="status">
-                        <AiMark className="h-3.5 w-auto motion-safe:animate-pulse" />
-                        {t("oversight.assistant.thinking")}
-                      </p>
-                    )}
+                    <TurnBody session={session} turn={turn} />
                   </div>
                 </ChatMessage.Body>
               </ChatMessage.Assistant>
@@ -800,6 +905,8 @@ function Conversation({
         />
       ) : null}
 
+      {limitUntil !== null ? <Limited until={limitUntil} /> : null}
+
       {fitting.length ? (
         <PromptSuggestion className="gap-2">
           <h3 className="text-xs font-semibold text-muted">
@@ -811,7 +918,7 @@ function Conversation({
             {fitting.map((s) => (
               <PromptSuggestion.Item
                 key={s.id}
-                isDisabled={isAsking}
+                isDisabled={isAsking || limitUntil !== null}
                 onPress={() => {
                   askSuggestion(s.id);
                   focusComposer();
@@ -850,7 +957,7 @@ function Composer({
   session: OversightSession;
 }) {
   const { t, text } = useI18n();
-  const { isAsking, askText } = useAssistantPanel();
+  const { isAsking, askText, limitUntil } = useAssistantPanel();
   const [draft, setDraft] = useState("");
   return (
     <div className="space-y-2 border-t border-separator p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
@@ -860,7 +967,8 @@ function Composer({
         value={draft}
         onSubmit={() => {
           const question = draft.trim();
-          if (!question) return;
+          // While the server's limit runs nothing is asked, and what was typed stays.
+          if (!question || limitUntil !== null) return;
           setDraft("");
           askText(question);
         }}
@@ -895,7 +1003,7 @@ function Composer({
 /** The panel's three parts: the head, the conversation that scrolls, the composer at the foot. */
 function PanelParts({ session, heading }: { session: OversightSession; heading: ReactNode }) {
   const { t } = useI18n();
-  const { availability, isLoading, isError, retry, close } = useAssistantPanel();
+  const { availability, isLoading, isError, error, retry, close } = useAssistantPanel();
   const lookingAt = useLookingAt(session);
   return (
     <>
@@ -905,7 +1013,7 @@ function PanelParts({ session, heading }: { session: OversightSession; heading: 
           <div className="flex flex-wrap items-center gap-2">
             {heading}
             {availability && !availability.enabled ? (
-              <ToneChip
+              <StatusChip
                 icon={CircleQuestion}
                 label={t("oversight.assistant.off.chip")}
                 tone="default"
@@ -923,7 +1031,7 @@ function PanelParts({ session, heading }: { session: OversightSession; heading: 
         data-assistant-scroll=""
       >
         {isError ? (
-          <LoadError onRetry={retry} />
+          <LoadError error={error} onRetry={retry} />
         ) : isLoading || !availability ? (
           <Loading rows={5} />
         ) : availability.enabled ? (

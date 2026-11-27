@@ -58,6 +58,11 @@ function wordsOf(
         title: t("console.ops.reports.home.pnlTitle"),
         description: t("console.ops.reports.home.pnlDescription"),
       };
+    case "financeTab":
+      return {
+        title: t(`console.reports.finance.tab.${e.tab}`),
+        description: t(`console.reports.finance.index.${e.tab}`),
+      };
   }
 }
 

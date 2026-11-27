@@ -1834,12 +1834,19 @@
   padding: 22px 18px 28px;
 }
 .hsc-item {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 16px;
   margin: 0;
   scroll-snap-align: start;
+}
+/* the shelf card's progress line (sport-cards-client.tsx ShelfProgress, WEB-T29): the card's width,
+   under its venue pill, inside the row's bottom padding */
+.hsc-item .ld-tabprog {
+  inset-inline: 0;
+  inset-block-end: -14px;
 }
 .hsc-item .pc {
   --w: 236px;

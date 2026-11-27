@@ -4,6 +4,7 @@ import {
   type DecidedRequirement,
   type RequirementDecisionAction,
   type RequirementDocumentKind,
+  type RequirementHistoryEntry,
   type RequirementRequester,
   type RequirementReview,
   type RequirementReviewState,
@@ -16,6 +17,7 @@ import {
   useRequirementReview,
   useRevealRequirementReference,
 } from "@academorix/api/react";
+import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import {
   ArrowUpFromLine,
   CircleCheck,
@@ -29,9 +31,8 @@ import {
   Hourglass,
 } from "@gravity-ui/icons";
 import { type DataGridColumn } from "@heroui-pro/react/data-grid";
-import { Button, Description, FieldError, Label, TextArea, TextField } from "@heroui/react";
+import { Button, Description, FieldError, Label, Link, TextArea, TextField } from "@heroui/react";
 import { useState } from "react";
-import { Link } from "react-router";
 
 import { OpsGrid } from "@/components/ops-grid";
 import { Picker } from "@/components/picker";
@@ -79,6 +80,16 @@ const ACADEMY_STYLE: Record<AcademyRequirementStatus, { tone: ChipTone; icon: Ch
   reupload_requested: { tone: "warning", icon: FileArrowUp },
   approved: { tone: "success", icon: CircleCheck },
   rejected: { tone: "danger", icon: CircleXmark },
+};
+
+/** The word for each step in a requirement's history; a Decided row's action is one of them. */
+const ACTION_KEY: Record<RequirementHistoryEntry["action"], AcademorixMessageKey> = {
+  ask: "ops.requirements.action.ask",
+  submit: "ops.requirements.action.submit",
+  approve: "ops.requirements.action.approve",
+  request_reupload: "ops.requirements.action.request_reupload",
+  reject: "ops.requirements.action.reject",
+  escalate: "ops.requirements.action.escalate",
 };
 
 export const documentLabel = (t: T, kind: RequirementDocumentKind | string): string =>
@@ -173,11 +184,7 @@ function ItemFacts({ r, name }: { r: RequirementReview; name: string }) {
       items={[
         {
           label: t("ops.requirements.doc.academy"),
-          value: (
-            <Link className="text-link hover:underline" to={`/tenants/${r.tenantId}`}>
-              {name}
-            </Link>
-          ),
+          value: <Link href={`/tenants/${r.tenantId}`}>{name}</Link>,
         },
         { label: t("ops.requirements.doc.kind"), value: documentLabel(t, r.kind) },
         { label: t("ops.requirements.doc.requester"), value: requesterLabel(t, r.requester) },
@@ -374,7 +381,7 @@ function History({ r }: { r: RequirementReview }) {
           render={(e) => (
             <>
               <p>
-                {t(`ops.requirements.action.${e.action}` as Parameters<T>[0])}
+                {t(ACTION_KEY[e.action])}
                 <span className="text-muted">
                   {" "}
                   · {t(`ops.requirements.actor.${e.actorKind}` as Parameters<T>[0])} ·{" "}
@@ -541,9 +548,9 @@ export function DecidedView({ nameOf }: { nameOf: (tenantId: string) => string }
       id: "academy",
       header: t("ops.requirements.decided.col.academy"),
       isRowHeader: true,
-      cell: (d) => (
+      cell: (d: DecidedRequirement) => (
         <div className="min-w-0 space-y-0.5">
-          <Link className="font-medium text-link hover:underline" to={`/tenants/${d.tenantId}`}>
+          <Link className="font-medium" href={`/tenants/${d.tenantId}`}>
             {nameOf(d.tenantId)}
           </Link>
           <p className="text-xs text-muted">
@@ -555,11 +562,11 @@ export function DecidedView({ nameOf }: { nameOf: (tenantId: string) => string }
     {
       id: "decision",
       header: t("ops.requirements.decided.col.decision"),
-      cell: (d) => (
+      cell: (d: DecidedRequirement) => (
         <ToneChip
           className="whitespace-nowrap"
           icon={DECIDED_STYLE[d.action]?.icon}
-          label={t(`ops.requirements.action.${d.action}`)}
+          label={t(ACTION_KEY[d.action])}
           tone={DECIDED_STYLE[d.action]?.tone ?? "default"}
         />
       ),
@@ -567,13 +574,13 @@ export function DecidedView({ nameOf }: { nameOf: (tenantId: string) => string }
     {
       id: "by",
       header: t("ops.requirements.decided.col.by"),
-      cell: (d) => <code dir="ltr">{d.actorUserId}</code>,
+      cell: (d: DecidedRequirement) => <code dir="ltr">{d.actorUserId}</code>,
     },
     {
       id: "when",
       header: t("ops.requirements.decided.col.when"),
       cellClassName: "whitespace-nowrap tabular-nums",
-      cell: (d) => format.dateTime(d.decidedAt),
+      cell: (d: DecidedRequirement) => format.dateTime(d.decidedAt),
     },
   ];
   return (
@@ -583,7 +590,7 @@ export function DecidedView({ nameOf }: { nameOf: (tenantId: string) => string }
         columns={columns}
         contentClassName="min-w-[760px]"
         data={q.data.items}
-        getRowId={(d) => d.decisionId}
+        getRowId={(d: DecidedRequirement) => d.decisionId}
       />
       {cursors.length > 0 || q.data.nextCursor ? (
         <nav aria-label={t("ops.requirements.decided.paging")} className="flex items-center gap-3">

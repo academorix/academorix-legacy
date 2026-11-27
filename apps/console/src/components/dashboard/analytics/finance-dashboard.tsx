@@ -6,7 +6,7 @@ import { Kpi } from "@/components/platform/kpi";
 import { SummaryTable } from "@/components/platform/summary-table";
 import { useI18n } from "@/lib/i18n";
 
-import { GetAppsCard } from "@/components/dashboard/apps/get-apps";
+import { useGetAppsCard } from "@/components/dashboard/apps/get-apps";
 import { useAssistantContext } from "../assistant";
 import { formatWeekday } from "../format";
 import { DashboardStudio, type DashboardWidget } from "../studio/dashboard-studio";
@@ -46,6 +46,8 @@ const DEFAULT_LAYOUT: readonly DashboardWidgetInstance[] = [
 
 export function FinanceDashboard() {
   const { t } = useI18n();
+  // Decided once, before the body paints (dashboard-studio, first-run-model).
+  const firstRun = [useGetAppsCard()];
   useAssistantContext({
     kind: "dashboard",
     recordId: null,
@@ -131,10 +133,9 @@ export function FinanceDashboard() {
         />
       )}
       links={[{ id: "open", label: t("console.analytics.finance.pnl"), to: "/finance/overview" }]}
+      firstRun={firstRun}
       widgets={widgets}
-    >
-      <GetAppsCard />
-    </DashboardStudio>
+    />
   );
 }
 

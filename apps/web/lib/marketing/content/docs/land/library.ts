@@ -39,7 +39,7 @@ import type {
   ProductShot,
   ResourceDoc,
 } from "../../schema";
-import { LEGAL, legalCardBadge, legalCardSummary, legalHubIntro } from "../legal";
+import { LEGAL, legalCardSummary, legalHubIntro } from "../legal";
 import { RESOURCES } from "../resources";
 
 /** How many items a collection has in the snapshot (the seed), in English. */
@@ -929,9 +929,6 @@ const LEGAL_HUB: PageDoc = {
           body: legalCardSummary(l),
           href: `/legal/${l.slug}`,
           icon: "file" as const,
-          // v1.0 (terms, privacy, DPA) is approved and a draft confirmed on ACA-2326 is final:
-          // only a document still in review says Draft.
-          ...legalCardBadge(l),
         })),
         {
           title: "Trust center",

@@ -37,7 +37,7 @@ import {
 import { Button, Checkbox, Dropdown, Label } from "@heroui/react";
 import { clsx } from "clsx";
 import { DRAG_HANDLE_DRAGGING, DRAG_HANDLE_STATES } from "@/components/platform/drag-handle";
-import { useMemo, useState, type ReactNode } from "react";
+import { Fragment, useMemo, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 
 import { OverlaySheet, ResourceDrawer } from "@/components/dashboard/drawer";
@@ -50,7 +50,14 @@ import { useT } from "@/lib/i18n";
 
 import { RowsSkeleton } from "../ui";
 import { EmptyState } from "@/components/platform/empty-state";
-import { BackToMyHome, RoleHomeBand, RolePicker, WidgetNoAccess, useRoleHome } from "./role-home";
+import {
+  BackToMyHome,
+  RoleHomeBand,
+  RolePicker,
+  WidgetNoAccess,
+  useFirstRunDecision,
+  useRoleHome,
+} from "./role-home";
 import { DashboardKiosk } from "./dashboard-kiosk";
 import { ShareDashboardDialog } from "./dashboard-share";
 import {
@@ -59,6 +66,7 @@ import {
   type DashboardLink,
   type StudioMenuItem,
 } from "./header-menu-model";
+import type { FirstRunCard } from "./first-run-model";
 import { kioskLayout } from "./kiosk-model";
 import { widgetsWithoutAccess } from "./role-home-model";
 
@@ -111,7 +119,7 @@ export function DashboardStudio({
   defaults,
   header,
   links = [],
-  children,
+  firstRun = [],
 }: {
   dashboardId: string;
   /** Only the widgets this caller may see. */
@@ -124,8 +132,11 @@ export function DashboardStudio({
   header: (customize: ReactNode) => ReactNode;
   /** Pages this dashboard leads to (its own page, Reports & exports): rows of the `•••` menu, never bare text links among the buttons. */
   links?: readonly DashboardLink[];
-  /** Fixed content between the header and the grid (first-run cards). */
-  children?: ReactNode;
+  /**
+   * First-run cards between the band and the grid, in order. Each is decided once, when the body
+   * first paints (`first-run-model.ts`): their reads are waited for with the role home's boot.
+   */
+  firstRun?: readonly FirstRunCard[];
 }) {
   const t = useT();
   const home = useRoleHome();
@@ -238,11 +249,28 @@ export function DashboardStudio({
     </>
   );
 
+  // The body waits (briefly) for what decides its shape: set-up mode and the Today card (the role
+  // home's boot), the first-run cards and the person's layout, all within the one boot wait. The
+  // cards are decided at that moment and kept, so nothing painted moves after.
+  const cards = useFirstRunDecision(firstRun, !user.isPending);
+  if (!cards)
+    return (
+      <div className="space-y-6">
+        {header(customize)}
+        <RowsSkeleton rows={4} />
+      </div>
+    );
   return (
     <div className="space-y-6">
       {header(customize)}
       <RoleHomeBand />
-      {children}
+      {firstRun
+        .filter((c) => cards[c.id])
+        .map((c) => (
+          <Fragment key={c.id}>{c.render()}</Fragment>
+        ))}
+      {/* Only when the wait ran out before the person's layout answered: the grid is the last
+          thing on the page, so its skeleton giving way moves nothing painted. */}
       {user.isPending ? (
         <RowsSkeleton rows={4} />
       ) : shown.length ? (

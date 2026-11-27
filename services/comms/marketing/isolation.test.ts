@@ -66,6 +66,7 @@ const TENANT_TABLES = [
   "site_template_uses",
   "site_trial_terms",
   "site_word_overrides",
+  "site_preview_grants",
 ];
 
 const code = async (p: Promise<unknown>) => {

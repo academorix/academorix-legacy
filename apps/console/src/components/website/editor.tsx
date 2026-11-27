@@ -142,6 +142,10 @@ export interface WebsiteEditorProps {
 
 const MOD_Z = { mod: true, key: "Z", whileTyping: true } as const;
 const MOD_SHIFT_Z = { mod: true, shift: true, key: "Z", whileTyping: true } as const;
+/** The preview could not be ended (`marketing_preview_could_not_be_ended`): its coded sentence. */
+const reportPreviewEndFailed = (e: unknown) => {
+  notify.apiError(e);
+};
 
 /** The key the editor has always remembered its panels under (a person's saved widths stay). */
 const EDITOR_PANEL_KEY = "academorix.website.editor.panel";
@@ -284,7 +288,8 @@ function EditorBody({
     setAssistantDock({ open: assistantShowing });
     return () => setAssistantDock({ open: false });
   }, [assistantShowing]);
-  const preview = useSitePreview(!!siteOrigin);
+  // Ending the token when the editor closes is fire-and-forget; a failure is a danger toast (ACA-2463).
+  const preview = useSitePreview(!!siteOrigin, { onEndFailed: reportPreviewEndFailed });
   const RowMarker = useRowMarker(slots.SectionMarker);
   const siteHost = siteOrigin ? new URL(siteOrigin).host : null;
   const template = useDesignTemplate(view.template, doc, lang);

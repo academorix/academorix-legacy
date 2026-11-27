@@ -46,7 +46,10 @@
   images are `staff_official_photo` files owned by the staff record. Tenancy decides every read:
   links are signed per request with `files.ownedFileUrls` (derived copy only, 5 minutes); read
   models carry no file id or URL. Adding one's own photo needs any staff role; approving needs
-  `staff.photos.review` and never one's own photo unless the caller is the only reviewer. Leavers
+  `staff.photos.review` and never one's own photo unless the caller is the only reviewer. Its owner
+  removes their approved photo at any time with no reviewer step (`DELETE /tenancy/staff/me/photo`,
+  SP-8): the file is deleted at once, the audit (`staff_photo.removed`, `byOwner`) carries ids only,
+  and a new photo is reviewed again. Leavers
   (`iam.grant-changed`, no staff role left) stop showing at once and are purged 30 days later
   (`tenancy-staff-photo-purge`, schedule in the global `staff_photo_purge_schedule`). No face
   detection, recognition or matching, ever.

@@ -12,7 +12,8 @@ import { setupProgress, nextStep, showSetupMode } from "./setup-model";
 export function useSetup() {
   const { me } = useConsoleSession();
   const manage = roleCan(me?.consoleRole ?? null, "settings.tenant.edit");
-  const readiness = useReadiness(Boolean(me) && manage);
+  const enabled = Boolean(me) && manage;
+  const readiness = useReadiness(enabled);
   const data = readiness.data;
   const steps = data?.steps ?? [];
   return {
@@ -20,6 +21,8 @@ export function useSetup() {
     data,
     steps,
     manage,
+    /** The read has answered (a failure too), or is not made for this person: `active` is final. */
+    settled: !enabled || readiness.status !== "pending",
     active: showSetupMode(data?.live, Boolean(data)),
     progress: setupProgress(steps),
     next: nextStep(steps),

@@ -2,10 +2,17 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import {
+  ASSISTANT_PROMPT_BODY_HEIGHT,
+  decidePrompt,
+  HOME_BOOT_CLOSED,
   HOME_KINDS,
   HOME_KIND_DEFS,
   greetingPeriod,
+  homeBandRowClass,
+  homeBootOpen,
   homeKindForRole,
+  latchHomeBoot,
+  needsYouView,
   isHomeKind,
   isBriefFor,
   needsYouRows,
@@ -150,5 +157,87 @@ describe("needsYouRows", () => {
     };
     assert.equal(isBriefFor(todays, "2026-11-27"), true);
     assert.equal(isBriefFor(todays, null), false);
+  });
+});
+
+describe("the home's boot (P1: the top section paints in its final shape)", () => {
+  const open = (o: Partial<Parameters<typeof homeBootOpen>[0]>) =>
+    homeBootOpen({ enabled: true, setupSettled: true, todaySettled: true, waited: false, ...o });
+
+  it("holds the header (and the set-up card above it) until the set-up read answers", () => {
+    assert.deepEqual(open({ setupSettled: false }), { header: false, body: false });
+    assert.deepEqual(open({ todaySettled: false }), { header: true, body: false });
+    assert.deepEqual(open({}), { header: true, body: true });
+  });
+
+  it("holds nothing once the wait ran out, or without a role home", () => {
+    const none = { setupSettled: false, todaySettled: false };
+    assert.deepEqual(open({ ...none, waited: true }), { header: true, body: true });
+    assert.deepEqual(open({ ...none, enabled: false }), { header: true, body: true });
+  });
+
+  it("decides set-up mode when the header opens and keeps it: the band never changes height", () => {
+    // Render by render: the read answers "set-up mode", the header and body open in that frame.
+    let boot = latchHomeBoot(HOME_BOOT_CLOSED, open({ setupSettled: false }), false);
+    assert.equal(boot, HOME_BOOT_CLOSED);
+    boot = latchHomeBoot(boot, open({}), true);
+    assert.deepEqual(boot, { header: true, body: true, setupActive: true });
+    const first = homeBandRowClass(boot.setupActive);
+    assert.match(first, /\bmin-h-30\b/);
+    // The academy goes live, the read refetches, the reads flap: nothing painted changes.
+    for (const [o, active] of [
+      [{}, false],
+      [{ setupSettled: false, todaySettled: false }, false],
+      [{}, true],
+    ] as const) {
+      const next = latchHomeBoot(boot, open(o), active);
+      assert.equal(next, boot);
+      assert.equal(homeBandRowClass(next.setupActive), first);
+    }
+  });
+
+  it("never opens the body before the header, and a header opened by the wait stays without set-up mode", () => {
+    assert.deepEqual(
+      latchHomeBoot(HOME_BOOT_CLOSED, { header: false, body: true }, true),
+      HOME_BOOT_CLOSED,
+    );
+    // The wait ran out before the read: no card, the short band, kept when the read answers late.
+    const timedOut = latchHomeBoot(
+      HOME_BOOT_CLOSED,
+      open({ setupSettled: false, waited: true }),
+      false,
+    );
+    assert.deepEqual(timedOut, { header: true, body: true, setupActive: false });
+    assert.equal(latchHomeBoot(timedOut, open({}), true), timedOut);
+    assert.match(homeBandRowClass(timedOut.setupActive), /\bmin-h-16\b/);
+  });
+});
+
+describe("Needs you body (P2: one fixed height in every state)", () => {
+  it("names its view from the reads", () => {
+    assert.equal(needsYouView({ failed: true, pending: true, rows: 2 }), "error");
+    assert.equal(needsYouView({ failed: false, pending: true, rows: 0 }), "skeleton");
+    assert.equal(needsYouView({ failed: false, pending: false, rows: 2 }), "rows");
+    assert.equal(needsYouView({ failed: false, pending: false, rows: 0 }), "empty");
+  });
+});
+
+describe("the Assistant prompt's form (decided once, one box for both)", () => {
+  it("waits for the availability answer", () => {
+    assert.equal(decidePrompt(null, { settled: false, notForRole: false }), null);
+  });
+
+  it("takes the first answer: not for this role, or ask (a failed read asks)", () => {
+    assert.equal(decidePrompt(null, { settled: true, notForRole: true }), "notForRole");
+    assert.equal(decidePrompt(null, { settled: true, notForRole: false }), "ask");
+  });
+
+  it("keeps it: a later answer never swaps the form after paint", () => {
+    assert.equal(decidePrompt("ask", { settled: true, notForRole: true }), "ask");
+    assert.equal(decidePrompt("notForRole", { settled: true, notForRole: false }), "notForRole");
+  });
+
+  it("has one fixed height token", () => {
+    assert.match(ASSISTANT_PROMPT_BODY_HEIGHT, /^h-\d+$/);
   });
 });

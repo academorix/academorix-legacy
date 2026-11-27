@@ -1,5 +1,17 @@
 # Consent wording draft: "Ask about this match" and match summaries (DRAFT)
 
+> **Decided 26 Nov 2026 (CTO, on the owner's "apply all recommendations"; ACA-1422).** Video
+> questions are allowed for academies outside the US. `ai.video.ask.outsideUs` is an academy
+> setting (not an operator flag), off by default; an owner or admin turns it on in Settings → AI
+> after accepting the academy-facing words `setting.ai.video.ask.outsideUs.description` (en, ar, ru,
+> plus fr, es, pt-BR; version `VIDEO_OUTSIDE_US_WORDING_VERSION` in
+> `services/platform/ai/settings-read.ts`). Per-child guardian consent is required (the AI yes and
+> the Video analysis yes, already checked per call). Video summaries wait behind the same setting.
+> The family passage in section 2 is the drafted en / ar / ru wording; wiring it into the consent
+> texts (section 4, step 2) is the consent lane's change. Its storage sentence must follow the
+> hosting text of ACA-2125 (no "stored in the UAE" while data is hosted elsewhere). Video AI stays
+> off in production until a real video runner exists.
+
 Status: **draft for the owner's reading. Not signed, not in code.** Nothing here is wired into the
 live consent texts (`CONSENT_CENTER_LABELS` in `packages/academorix/domain/src/safety/consent.ts`,
 the mobile strings `mobile.safety.consentKind.ai.*`) and **no text version has been changed**. It

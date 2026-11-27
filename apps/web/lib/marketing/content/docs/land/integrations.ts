@@ -194,7 +194,7 @@ const connectorShot: ProductShot = {
   src: "/shots/integrations/connector-footbar.webp",
   width: 1600,
   height: 726,
-  url: "app.academorix.com",
+  url: "console.academorix.com",
   bar: "address",
   alt: "A connector's own page: what it can see and change, who connected it, and what stops and what stays if it is disconnected",
   caption:

@@ -35,7 +35,8 @@ import { marketingKeys } from "./marketing";
  *   useSitePreview()       a short-lived preview token for the iframe: minted on mount, renewed
  *                          before it expires, ended on unmount (and at sign-out:
  *                          `endSitePreviewIfOpen`); a renewal sends the held token so the same
- *                          grant is extended
+ *                          grant is extended; a failed end is handed to the caller's
+ *                          `onEndFailed` (the console toasts it), never thrown
  *   useMintPreviewView()   a one-minute frame handle for the held token: the iframe's address is
  *                          `/~preview/<handle>/…`, so the token itself never appears in a URL
  *
@@ -224,8 +225,47 @@ const RENEW_BEFORE_MS = 90_000;
 /** Never renew more often than this, whatever the clock says. */
 const MIN_RENEW_MS = 30_000;
 
-/** True while an editor holds a preview token in this tab (so sign-out knows to end it). */
-let previewOpen = false;
+/**
+ * Told once when ending the preview fails (`DELETE /sites/preview` refused or unreachable). The
+ * console shows it as a danger toast (`notify.apiError`, rule 4); this package has no toasts.
+ */
+export type SitePreviewEndFailed = (error: unknown) => void;
+
+/**
+ * Whether this tab holds a preview token (so sign-out knows to end it), and the one way to end
+ * it: `opened()` after a mint, `endIfOpen` sends the DELETE at most once per opening (after
+ * `onEnding`, which forgets the tab's shared token). Exported
+ * as a factory so its rules are tested without a renderer; the tab uses one instance.
+ */
+export function createSitePreviewTracker(onEnding?: () => void) {
+  let open = false;
+  return {
+    opened: () => {
+      open = true;
+    },
+    /**
+     * Never rejects and never waits on the report: sign-out and navigation go on either way (the
+     * token expires on its own within 10 minutes). A failure reaches `onFailed` exactly once.
+     */
+    endIfOpen: async (api: AcademorixClient, onFailed?: SitePreviewEndFailed): Promise<void> => {
+      if (!open) return;
+      open = false;
+      // Forget the tab's shared token first: the next mount mints a new one.
+      onEnding?.();
+      try {
+        await api.endSitePreview();
+      } catch (error) {
+        try {
+          onFailed?.(error);
+        } catch {
+          // A report that throws must not turn into a failed sign-out.
+        }
+      }
+    },
+  };
+}
+
+const tabPreview = createSitePreviewTracker(() => resetSharedPreview());
 /**
  * Editors mounted in this tab. An editor that remounts (a reload after a conflict) keeps the
  * token: ending it on the way out would race the new mount's renewal and could end the new one.
@@ -277,13 +317,18 @@ export function resetSharedPreview(): void {
 
 /**
  * End the preview token if an editor opened one. Called by sign-out while the session still
- * works; failures are ignored (the token expires on its own within 10 minutes).
+ * works; a failure is handed to `onFailed` (the console toasts it) and never rejects.
  */
-export async function endSitePreviewIfOpen(api: AcademorixClient): Promise<void> {
-  if (!previewOpen) return;
-  previewOpen = false;
-  resetSharedPreview();
-  await api.endSitePreview().catch(() => undefined);
+export function endSitePreviewIfOpen(
+  api: AcademorixClient,
+  onFailed?: SitePreviewEndFailed,
+): Promise<void> {
+  return tabPreview.endIfOpen(api, onFailed);
+}
+
+export interface SitePreviewOptions {
+  /** Ending the token when the last editor closes failed (the console toasts it). */
+  onEndFailed?: SitePreviewEndFailed;
 }
 
 export interface SitePreviewState {
@@ -307,8 +352,16 @@ export function previewRenewIn(expiresAt: string, now: number): number {
  * when the tab comes back after it ran out, ended when the editor closes. The token is bound
  * server-side to this academy, this person and this console origin; it is never stored.
  */
-export function useSitePreview(enabled: boolean): SitePreviewState {
+export function useSitePreview(
+  enabled: boolean,
+  options: SitePreviewOptions = {},
+): SitePreviewState {
   const api = useApi();
+  // The latest report, read when the editor closes (not a reason to mint again).
+  const onEndFailed = useRef(options.onEndFailed);
+  useEffect(() => {
+    onEndFailed.current = options.onEndFailed;
+  }, [options.onEndFailed]);
   const [state, setState] = useState<Omit<SitePreviewState, "renew">>({
     token: null,
     expiresAt: null,
@@ -327,7 +380,7 @@ export function useSitePreview(enabled: boolean): SitePreviewState {
         // a mint already running (another mount) is joined, so the two never end each other.
         const t: SitePreviewToken = await mintSharedPreview(api);
         if (!alive) return;
-        previewOpen = true;
+        tabPreview.opened();
         expires.current = t.expiresAt;
         setState({ token: t.token, expiresAt: t.expiresAt, error: null });
         clearTimeout(timer);
@@ -354,7 +407,7 @@ export function useSitePreview(enabled: boolean): SitePreviewState {
       holders--;
       // After this commit: a remount has registered by then and keeps the token.
       setTimeout(() => {
-        if (holders === 0) void endSitePreviewIfOpen(api);
+        if (holders === 0) void endSitePreviewIfOpen(api, onEndFailed.current);
       }, 0);
     };
   }, [api, enabled]);

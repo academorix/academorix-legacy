@@ -477,7 +477,7 @@
         "ai.aiSettings": { "op": "get", "hooks": [{ "gate": true, "staleTime": 60000 }] },
         "ai.updateAiSettings": { "op": "update", "hooks": [{}] },
         "ai.checkAiProvider": { "op": "action", "hooks": [{}] },
-        "assistant.myAssistantJobs": { "op": "list", "hooks": [{ "retry": false }] },
+        "assistant.myAssistantJobs": { "op": "list", "hooks": [{ "gate": true, "retry": false }] },
         "assistant.assistantRun": { "op": "action", "hooks": [{}] }
       }
     },
@@ -792,7 +792,7 @@
       }
     },
     "tenancy": {
-      "resources": ["tenancy", "academyClosure", "staffAssignments"],
+      "resources": ["tenancy", "academyClosure", "staffAssignments", "staffPhoto"],
       "endpoints": {
         "tenancy.context": {
           "op": "get",
@@ -863,6 +863,10 @@
           "hooks": [{ "legacyInvalidates": ["admin"] }]
         },
         "tenancy.decideStaffTransfer": {
+          "op": "action",
+          "hooks": [{ "legacyInvalidates": ["admin"] }]
+        },
+        "tenancy.removeMyStaffPhoto": {
           "op": "action",
           "hooks": [{ "legacyInvalidates": ["admin"] }]
         }

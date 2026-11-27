@@ -63,6 +63,7 @@ export const DECLARED_SECRET_NAMES: readonly string[] = [
   "OcrAwsSecretAccessKey",
   "OpsBootstrapOperators",
   "OpsClaimSecret",
+  "PhoneHashKey",
   "PickupCodePepper",
   "PlayServiceAccountKey",
   "ProviderCredentialKey",

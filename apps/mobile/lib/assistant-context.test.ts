@@ -328,3 +328,26 @@ describe("buildAssistantContext — private routes remain private", () => {
     expect(ctx.screen.key).toBe("private");
   });
 });
+
+describe("the shared refusal list (FS-5)", () => {
+  it("strips a medical key in English and in Arabic, at any depth", () => {
+    expect(
+      stripSensitive({
+        name: "x",
+        medicalNote: "a",
+        تقرير_طبي: "b",
+        nested: { allergy: "c", ok: 1 },
+      }),
+    ).toEqual({
+      name: "x",
+      nested: { ok: 1 },
+    });
+  });
+
+  it("drops a label that reads as medical in Arabic", () => {
+    expect(toAssistantRecord({ kind: "athlete", id: "ath_1", label: "تقرير طبي" })).toEqual({
+      kind: "athlete",
+      id: "ath_1",
+    });
+  });
+});

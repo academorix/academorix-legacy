@@ -50,6 +50,7 @@ import { authAs } from "../../lib/synthetic-auth";
 import { sha256Hex } from "@academorix/backend-kit/token-crypto";
 import { sendEmail, sendPush, type SendOutcome } from "./channels";
 import { emailHash, emailSuppressed } from "./suppressions";
+import { textSuppressed } from "./text-suppressions";
 import { ERASED, linkContact, recipientErased } from "./contact-members";
 import { deliveryUpdated, type DeliveryUpdatedV1 } from "./events";
 import { ProviderError } from "./providers/sms";
@@ -1909,7 +1910,9 @@ async function attemptSms(
   dl.toHash = sha256Hex(to);
   // The member ↔ number link outlives a fallback hop that replaces this hash (ACA-2211).
   await linkContact(em, "sms", dl.toHash, dl.recipientUserId);
-  if (await smsStopped(em, dl.toHash))
+  // The suppression list (ACA-2203: kept through any member's erasure), then the contact row's STOP
+  // (one recorded before the list existed).
+  if ((await textSuppressed(em, "sms", to)) || (await smsStopped(em, dl.toHash)))
     return { status: "skipped", error: "recipient replied STOP by SMS" };
   const provider = smsProvider(cfg.provider);
   dl.provider = cfg.provider;

@@ -44,6 +44,7 @@ import { clearMemberCaches, setLiveMember } from "./remote-config";
 import { dropSupportToken, endSupportSession, readSupportToken } from "./support-session";
 import { clearAcademyBrand } from "./theme";
 import { clearRecents } from "@/components/platform/command-center/recents";
+import { notify } from "@/components/platform/notify";
 import { takeUaePassLogout } from "./uae-pass-session";
 import { APP_ENV } from "./config";
 import { unsubscribeWebPush } from "./web-push";
@@ -442,8 +443,9 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
     clearRecents();
     // This browser's push subscription goes too (row 11.17), revoked while the session still works.
     await unsubscribeWebPush((token) => api.unregisterPushDevice({ token })).catch(() => undefined);
-    // A Website editor preview token this tab holds ends with the session (sites-builder §10).
-    await endSitePreviewIfOpen(api);
+    // A Website editor preview token this tab holds ends with the session (sites-builder §10). A
+    // failed end is a danger toast (ACA-2463, rule 4); sign-out goes on either way.
+    await endSitePreviewIfOpen(api, (e) => notify.apiError(e));
     try {
       await endSession();
     } finally {

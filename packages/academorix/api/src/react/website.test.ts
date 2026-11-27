@@ -3,12 +3,25 @@ import { describe, expect, it, vi } from "vitest";
 import type { AcademorixClient } from "../client";
 import { marketingKeys } from "./marketing";
 import {
+  createSitePreviewTracker,
   endSitePreviewIfOpen,
   mintSharedPreview,
   previewRenewIn,
   resetSharedPreview,
   websiteKeys,
 } from "./website";
+
+/** A client whose `DELETE /sites/preview` answers ok, or refuses with the coded error. */
+const clientEnding = (outcome: "ok" | "fails") => {
+  const refusal = Object.assign(new Error("The website preview couldn't be ended. Try again."), {
+    code: "unavailable",
+    details: { code: "marketing_preview_could_not_be_ended" },
+  });
+  const endSitePreview = vi.fn(async () => {
+    if (outcome === "fails") throw refusal;
+  });
+  return { api: { endSitePreview } as unknown as AcademorixClient, endSitePreview, refusal };
+};
 
 describe("Website editor hooks (sites-builder §3, §10)", () => {
   it("keeps the editor's key under marketing, so any marketing write refreshes it", () => {
@@ -26,9 +39,48 @@ describe("Website editor hooks (sites-builder §3, §10)", () => {
   });
 
   it("ends no preview at sign-out when none was opened in this tab", async () => {
-    const endSitePreview = vi.fn(async () => undefined);
-    await endSitePreviewIfOpen({ endSitePreview } as unknown as AcademorixClient);
+    const { api, endSitePreview } = clientEnding("ok");
+    const toast = vi.fn();
+    await endSitePreviewIfOpen(api, toast);
     expect(endSitePreview).not.toHaveBeenCalled();
+    expect(toast).not.toHaveBeenCalled();
+  });
+});
+
+describe("ending the preview surfaces a failure once (ACA-2463, rule 4)", () => {
+  it("a failing DELETE reaches the toast exactly once, with the server's coded error", async () => {
+    const preview = createSitePreviewTracker();
+    const { api, endSitePreview, refusal } = clientEnding("fails");
+    const toast = vi.fn();
+    preview.opened();
+    // Sign-out and the editor closing both ask; the DELETE is sent once and reported once.
+    await expect(preview.endIfOpen(api, toast)).resolves.toBeUndefined();
+    await preview.endIfOpen(api, toast);
+    expect(endSitePreview).toHaveBeenCalledTimes(1);
+    expect(toast).toHaveBeenCalledTimes(1);
+    expect(toast).toHaveBeenCalledWith(refusal);
+  });
+
+  it("a successful DELETE shows no toast", async () => {
+    const preview = createSitePreviewTracker();
+    const { api, endSitePreview } = clientEnding("ok");
+    const toast = vi.fn();
+    preview.opened();
+    await preview.endIfOpen(api, toast);
+    expect(endSitePreview).toHaveBeenCalledTimes(1);
+    expect(toast).not.toHaveBeenCalled();
+  });
+
+  it("never rejects, so sign-out and navigation go on (with no report, or a report that throws)", async () => {
+    const preview = createSitePreviewTracker();
+    preview.opened();
+    await expect(preview.endIfOpen(clientEnding("fails").api)).resolves.toBeUndefined();
+    preview.opened();
+    const throwing = vi.fn(() => {
+      throw new Error("toast region gone");
+    });
+    await expect(preview.endIfOpen(clientEnding("fails").api, throwing)).resolves.toBeUndefined();
+    expect(throwing).toHaveBeenCalledTimes(1);
   });
 
   it("two mounts minting at once share one token: the second joins the mint in flight", async () => {

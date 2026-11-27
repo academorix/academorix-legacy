@@ -13,14 +13,18 @@ import { opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
 import { sendLimits } from "./cache";
 import { namedRefs } from "./site-references";
 import { DATA_TENANT } from "./site-v2";
+import type { Caller } from "./shared";
 import {
   DOCUMENT_HANDLE_TTL_SECONDS,
   PREVIEW_TTL_SECONDS,
   VIEW_HANDLE_TTL_SECONDS,
+  endMemberPreview,
   previewConsoleOrigin,
   previewGrants,
+  previewOfMember,
   previewViews,
   tokenHash,
+  type PreviewCacheOps,
   type PreviewGrant,
 } from "./site-preview";
 import { publishSiteV2 } from "./test-fixtures";
@@ -447,6 +451,133 @@ describe("preview view handles (review H1)", () => {
     expect(renewed.token).toBe(token);
     const blind = await mint(A.admin);
     expect(blind.token).not.toBe(token);
+  });
+});
+
+/*
+ * ACA-2463: ending a preview is fail-closed. The stored grant (`site_preview_grants`) is the source
+ * of truth and DELETE finds it by the member, never through the member-index cache key; a cache
+ * error is an error to the caller, never "ok"; and once ended, nothing opens the link again.
+ */
+describe("DELETE ends the preview fail-closed (ACA-2463)", () => {
+  let R: World;
+  const memberOf = (w: World) => ({ tenant: w.tenantId, user: w.admin.userID });
+  const boom = () => Promise.reject(new Error("cache unavailable"));
+  /** The real cache steps, as `endSitePreview` uses them. */
+  const real: PreviewCacheOps = {
+    readMember: (m) => previewOfMember.get(m),
+    deleteGrant: (hash) => previewGrants.delete({ hash }),
+    deleteMember: (m) => previewOfMember.delete(m),
+  };
+
+  beforeAll(async () => {
+    R = await world("pvr");
+    await saveDraft(R, "R's draft");
+  });
+
+  it("ends the stored grant when the member-index cache key is missing, or names another grant", async () => {
+    // Missing: the index key was evicted before DELETE.
+    const first = await mint(R.admin);
+    const a = await view(R.admin, first.token);
+    expect((await rawPreview(R.host, a.handle)).renderer).toBe("v2");
+    await previewOfMember.delete(memberOf(R));
+    await marketing.endSitePreview({ authData: R.admin });
+    expect(await code(rawPreview(R.host, a.handle))).toBe("not_found");
+    expect(await code(view(R.admin, first.token))).toBe("not_found");
+    // Its cache copy went too: the store named it, the index did not have to.
+    expect(await previewGrants.get({ hash: tokenHash(first.token) })).toBeUndefined();
+
+    // Stale: the index names a hash that is not the live grant's.
+    const second = await mint(R.admin);
+    const b = await view(R.admin, second.token);
+    expect((await rawPreview(R.host, b.handle)).renderer).toBe("v2");
+    await previewOfMember.set(memberOf(R), { hash: tokenHash("s".repeat(43)) });
+    await marketing.endSitePreview({ authData: R.admin });
+    expect(await code(rawPreview(R.host, b.handle))).toBe("not_found");
+    expect(await code(view(R.admin, second.token))).toBe("not_found");
+  });
+
+  it("a cache error makes DELETE fail, never ok, and the link still refuses (the store ended it)", async () => {
+    const { token } = await mint(R.admin);
+    const h = await view(R.admin, token);
+    expect((await rawPreview(R.host, h.handle)).renderer).toBe("v2");
+    let tries = 0;
+    const down: PreviewCacheOps = {
+      readMember: boom,
+      deleteGrant: () => {
+        tries++;
+        return boom();
+      },
+      deleteMember: boom,
+    };
+    expect(await code(endMemberPreview(R.admin as Caller, down))).toBe("unavailable");
+    expect(tries).toBe(2); // one retry, then the error
+    // Nothing was cleared from the cache: the grant's copy is still there ...
+    expect(await previewGrants.get({ hash: tokenHash(token) })).toBeTruthy();
+    // ... yet the stored grant has ended, so the handle, a new handle and the token all refuse.
+    expect(await code(rawPreview(R.host, h.handle))).toBe("not_found");
+    expect(await code(preview(R.host, token))).toBe("not_found");
+    expect(await code(view(R.admin, token))).toBe("not_found");
+
+    // Only the index delete failing is not ok either.
+    const next = await mint(R.admin);
+    expect(await code(endMemberPreview(R.admin as Caller, { ...real, deleteMember: boom }))).toBe(
+      "unavailable",
+    );
+    expect(await code(view(R.admin, next.token))).toBe("not_found");
+
+    // A step that fails once and then works is retried, and DELETE answers ok.
+    const third = await mint(R.admin);
+    let failed = false;
+    const flaky: PreviewCacheOps = {
+      ...real,
+      deleteGrant: (hash) => {
+        if (!failed) {
+          failed = true;
+          return boom();
+        }
+        return real.deleteGrant(hash);
+      },
+    };
+    await endMemberPreview(R.admin as Caller, flaky);
+    expect(failed).toBe(true);
+    expect(await previewGrants.get({ hash: tokenHash(third.token) })).toBeUndefined();
+    expect(await code(view(R.admin, third.token))).toBe("not_found");
+
+    // Through the API, with the cache working again, DELETE is ok.
+    expect(await code(marketing.endSitePreview({ authData: R.admin }))).toBe("ok");
+  });
+
+  it("after DELETE the preview link is refused, even if a cached copy of the grant comes back", async () => {
+    const { token } = await mint(R.admin);
+    const h = await view(R.admin, token);
+    expect((await rawPreview(R.host, h.handle)).renderer).toBe("v2");
+    await marketing.endSitePreview({ authData: R.admin });
+    expect(await code(rawPreview(R.host, h.handle))).toBe("not_found");
+    expect(await code(preview(R.host, token))).toBe("not_found");
+    expect(await code(view(R.admin, token))).toBe("not_found");
+    // A cached copy put back (a stale replica, a race with DELETE) opens nothing: the store decides.
+    await previewGrants.set(
+      { hash: tokenHash(token) },
+      {
+        tenant: R.tenantId,
+        user: R.admin.userID,
+        consoleOrigin: CONSOLE,
+        since: "",
+        salt: "salt",
+        expiresAt: Date.now() + 60_000,
+      },
+    );
+    await previewOfMember.set(memberOf(R), { hash: tokenHash(token) });
+    expect(await code(preview(R.host, token))).toBe("not_found");
+    expect(await code(view(R.admin, token))).toBe("not_found");
+    // A renewal presenting the ended token never brings the grant back: a new token instead.
+    const again = await mint(R.admin, CONSOLE, token);
+    expect(again.token).not.toBe(token);
+    expect(await code(view(R.admin, token))).toBe("not_found");
+    // DELETE with nothing open is ok, every time.
+    await marketing.endSitePreview({ authData: R.admin });
+    expect(await code(marketing.endSitePreview({ authData: R.admin }))).toBe("ok");
   });
 });
 

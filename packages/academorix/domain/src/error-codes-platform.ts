@@ -169,6 +169,9 @@ export const PLATFORM_ERROR_CODES = [
   "identity_sso_certificate_invalid",
   "identity_sso_changed",
   "identity_sso_connect_first",
+  "identity_sso_academy_no_groups",
+  "identity_sign_in_policy_on_or_off",
+  "identity_sign_in_policy_invalid",
   "identity_sso_domain_invalid",
   "identity_sso_domain_limit",
   "identity_sso_domain_not_found",
@@ -758,6 +761,8 @@ export const PLATFORM_ERROR_CODES = [
   "ai_model_check_never_runs_in_tests",
   "ai_model_unavailable",
   "ai_notice_required",
+  // ACA-1422: match video AI outside the US turned on without the current words accepted.
+  "ai_video_wording_required",
   "ai_operator_factor_required",
   "ai_platform_off",
   "ai_platform_operators_only",

@@ -1,5 +1,10 @@
 import type { MyStaffPhoto } from "@academorix/api";
-import { useFileUpload, useMyStaffPhoto, useSubmitMyStaffPhoto } from "@academorix/api/react";
+import {
+  useFileUpload,
+  useMyStaffPhoto,
+  useRemoveMyStaffPhoto,
+  useSubmitMyStaffPhoto,
+} from "@academorix/api/react";
 import { avatarRoleForAny, type Id } from "@academorix/domain";
 import { Button } from "heroui-native";
 import { Camera, ImagePlus, SearchX, Send } from "lucide-react-native";
@@ -41,7 +46,8 @@ const CHECK_POLL_MAX = 30;
  * or chooses a square photo, sends it for approval (upload purpose `staff_official_photo`, then
  * `PUT /tenancy/staff/me/photo`), and sees it being checked, waiting, failed, rejected with the
  * reviewer's reason, or approved. A waiting photo can be withdrawn; the approved one keeps showing
- * until a new one is approved. Links are 5-minute signed copies the hook renews; nothing is stored
+ * until a new one is approved, and its owner can remove it at any time with no reviewer step (SP-8:
+ * `DELETE /tenancy/staff/me/photo`, the file is deleted at once and the character shows). Links are 5-minute signed copies the hook renews; nothing is stored
  * and images stay in memory only.
  */
 export default function OfficialPhotoSheet() {
@@ -61,13 +67,14 @@ function Body({ data, refetch }: { data: MyStaffPhoto; refetch: () => Promise<un
   const online = useIsOnline();
   const upload = useFileUpload({ purpose: "staff_official_photo" });
   const submit = useSubmitMyStaffPhoto();
+  const remove = useRemoveMyStaffPhoto();
   const v = myStaffPhotoView(data);
 
   // A photo picked on this phone (`file://` in pending-uploads) until it is sent.
   const [picked, setPicked] = useState<string | null>(null);
   // The upload of `picked`, kept so a retry after a refused send does not upload it again.
   const [uploaded, setUploaded] = useState<{ uri: string; id: Id<"file"> } | null>(null);
-  const [busy, setBusy] = useState<"pick" | "send" | "withdraw" | null>(null);
+  const [busy, setBusy] = useState<"pick" | "send" | "withdraw" | "remove" | null>(null);
   const [primer, setPrimer] = useState(false);
 
   // The picked copy never outlives the sheet.
@@ -192,6 +199,19 @@ function Body({ data, refetch }: { data: MyStaffPhoto; refetch: () => Promise<un
     }
   };
 
+  const removeApproved = async () => {
+    setBusy("remove");
+    try {
+      await remove.mutateAsync({});
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      toast.show({ variant: "success", label: t("mobile.staffPhoto.removed") });
+    } catch (e) {
+      fail(e);
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const discardPick = () => {
     discardLocal(picked);
     setPicked(null);
@@ -224,7 +244,7 @@ function Body({ data, refetch }: { data: MyStaffPhoto; refetch: () => Promise<un
         </View>
       </Rise>
 
-      {!online && (picked || v.canWithdraw) ? (
+      {!online && (picked || v.canWithdraw || data.approved) ? (
         <Text testID="officialPhoto.offline" className="font-body text-sm text-muted">
           {t("mobile.offline.needsConnection")}
         </Text>
@@ -326,6 +346,19 @@ function Body({ data, refetch }: { data: MyStaffPhoto; refetch: () => Promise<un
             confirmLabel={t("mobile.staffPhoto.withdraw")}
             keepLabel={t("mobile.ui.reason.keep")}
             onConfirm={() => void withdraw()}
+          />
+        ) : null}
+        {data.approved && !picked ? (
+          // Deletes the approved file at once; a new one needs approval again: asks first.
+          <MorphConfirmButton
+            testID="officialPhoto.remove"
+            direction="top"
+            isDisabled={disabled || !online}
+            label={t("mobile.staffPhoto.remove")}
+            prompt={t("mobile.staffPhoto.removePrompt")}
+            confirmLabel={t("mobile.staffPhoto.remove")}
+            keepLabel={t("mobile.ui.reason.keep")}
+            onConfirm={() => void removeApproved()}
           />
         ) : null}
       </Rise>

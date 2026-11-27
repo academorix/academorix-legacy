@@ -31,7 +31,14 @@ export const endpointSpecs = {
       resource: "assistant",
       op: "update",
       method: "PUT",
-      params: ["acceptedNotice", "enabled", "monthlyCap", "provider"],
+      params: [
+        "acceptedNotice",
+        "acceptedVideoWording",
+        "enabled",
+        "monthlyCap",
+        "provider",
+        "videoOutsideUs",
+      ],
       invalidates: ["assistant"],
       idempotent: true,
     },
@@ -2014,6 +2021,14 @@ export const endpointSpecs = {
       method: "PUT",
       params: ["transferId", "decision", "note"],
       invalidates: ["staffAssignments", "admin"],
+      idempotent: true,
+    },
+    /** `DELETE /tenancy/staff/me/photo` (tenancy.removeMyStaffPhoto) */
+    removeMyStaffPhoto: {
+      resource: "staffPhoto",
+      op: "action",
+      method: "DELETE",
+      invalidates: ["staffPhoto", "admin"],
       idempotent: true,
     },
     /** `POST /tenancy/staff/:staffId/transfers` (tenancy.requestStaffTransfer) */

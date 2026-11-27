@@ -9,11 +9,12 @@ import { identity } from "~encore/clients";
 
 import { envConfig } from "../../lib/env-config";
 import { recordSystemAudit } from "./audit-publish";
+import { verificationPolicy } from "./policy-read";
 import {
   aggregateKyb,
   canTransition,
   isTerminal,
-  KYB_REQUIRED_ROLES,
+  kybRequiredRoles,
   MAX_ATTEMPTS,
   type CaseStatus,
   type IndividualVerificationProvider,
@@ -121,6 +122,7 @@ async function syncKybPeople(
   people: readonly KybPerson[],
   members: ReadonlyMap<string, string>,
   now: Date,
+  requiredRoles: readonly PartyRole[],
 ): Promise<AddedParty[]> {
   const added: AddedParty[] = [];
   for (const person of people) {
@@ -137,7 +139,7 @@ async function syncKybPeople(
       }))
     )
       continue;
-    const required = KYB_REQUIRED_ROLES.includes(person.role);
+    const required = requiredRoles.includes(person.role);
     let linkedCaseId: string | null = null;
     if (required && userId) {
       const open = await em.findOne(VerificationCaseRow, {
@@ -338,6 +340,8 @@ export async function handleVerificationWebhook(
     for (const m of (await identity.matchMembersByEmail({ tenantId: tenantId!, emails })).matches)
       members.set(m.email, m.userId);
   let added: AddedParty[] = [];
+  // Which named people need their own check: the academy's live policy (ACA-704).
+  const requiredRoles = people.length ? kybRequiredRoles(await verificationPolicy(tenantId!)) : [];
 
   const evidenceDays = await retentionWindowDays("retention.verification.evidenceDays");
   const changes = await withTenant(orm, { tenantID: tenantId! }, async (em) => {
@@ -368,7 +372,8 @@ export async function handleVerificationWebhook(
       attempt.reason = ev.reason;
       attempt.completedAt = ev.occurredAt;
     }
-    if (org && people.length) added = await syncKybPeople(em, c, people, members, now);
+    if (org && people.length)
+      added = await syncKybPeople(em, c, people, members, now, requiredRoles);
     // A business case also waits for its required people (aggregateKyb).
     const target = org
       ? aggregateKyb(ev.status, ev.reason, await partyStates(em, caseId!))

@@ -1042,9 +1042,11 @@ export const operatorHealth = api(
     guard(async () => {
       await operatorFor(false);
       const meta = appMeta();
-      const [now, review] = await Promise.all([
+      const [now, review, smsCode] = await Promise.all([
         currentHealth(),
         tenancy.latestReviewRun().catch(() => null),
+        // ACA-721: the SMS Verify code length check (identity reads it; lengths only, no secret).
+        identity.verifyCodeLengthStatus().catch(() => null),
       ]);
       return {
         environment: meta.environment.name,
@@ -1053,6 +1055,7 @@ export const operatorHealth = api(
         checkedAt: new Date().toISOString(),
         ...now,
         reviewSeed: review?.run ?? null,
+        smsCode,
       };
     }),
 );

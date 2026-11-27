@@ -24,6 +24,7 @@ No translation was written or changed by this work: every row is read from the r
 | --- | --- |
 | `make.mjs`, `lib.mjs`, `risk.mjs`, `terms.json` | The generator. It reads the catalogs and writes the sheets. Same input gives the same output. |
 | `apply.mjs` | Puts the reader's corrections back into the catalogs, emails, deck and website dictionaries. Dry run by default. |
+| `shots.json` (optional, not committed until a capture exists) | Screenshot links from a capture run: `{ "shots": [ { "match": "<key, key prefix, or text in Where>", "lang": "ar", "url": "…" } ] }`. The longest match wins; `lang` is optional. |
 | `sheets/<code>/tier1-…csv`, `tier2-…csv` | Arabic and Russian: tiers 1 and 2, all surfaces. |
 | `sheets/<code>/priority.csv` | The twelve Beta languages: medical, safeguarding, consent and payment rows only. |
 | `sheets/<code>/glossary.md` | One glossary per language: the decided words, how the catalog writes each term today, and a column for the reader's approved word. |
@@ -41,7 +42,9 @@ One row per string. Columns, in order:
 | Tier, Risk | How careful to be. See "Tiers". |
 | English | The source. |
 | Current translation | What the product shows today. |
-| Where it appears | The screen or file. Blank for a key built at run time. |
+| Where it appears | The screen, email, deck slide or film, then the file. A mobile or console screen is named by its route (`mobile /consent`, `console /settings`). Blank for a key built at run time. |
+| Screenshot link | Where to see the string in place. A deck row opens its slide on the live deck (`https://pitch.academorix.com/<ar or ru>/#<slide>`). An email row opens the template in the local email preview (`pnpm --filter @academorix/emails preview`, then `http://localhost:3300/preview/<template>`). A row matched in `shots.json`, or an extra row with a `shot`, links to that capture. Blank when nothing has been captured: nothing is invented. |
+| Character limit | The most characters the translation should use, or blank when the text wraps freely. See "Character limits". |
 | Glossary hint | The word the glossary or the catalog already uses for a term in this string. |
 | Machine flags | What the script noticed. See "Flags". A flag is a question, not a verdict. |
 | **Verdict (OK / Fix)** | The reader fills this: `OK` or `Fix`. |
@@ -59,6 +62,19 @@ One row per string. Columns, in order:
 
 A reader who stops after tier 1 has still read the worst wording.
 
+### Character limits
+
+Worked out by `charLimit` in `risk.mjs`, in this order:
+
+| Row | Limit |
+| --- | --- |
+| An `extra/*.json` row with `limit` | That number (a film caption or a brand-kit field has a fixed box). |
+| Email subject | 78 (what mail apps show before cutting). |
+| Email preview line | 90. |
+| Push notification title / body | 50 / 150. |
+| Any other English of 60 characters or less with no placeholder | 1.5 × the English length + 4, at least 12. |
+| Longer English, a placeholder, or text built in code | No limit: it wraps, or its length is only known at run time. |
+
 ### Flags
 
 | Flag | Means |
@@ -73,6 +89,9 @@ A reader who stops after tier 1 has still read the worst wording.
 | `register-informal`, `register-formal` | Russian only. The string uses ты where most of the product uses вы, or the reverse. |
 | `addresses-you` | The English says "you". Check gender and register. |
 | `long` | Much longer than the English. It may not fit a button. |
+| `over-limit` | Longer than the row's **Character limit**. Shorten it, or say in the note that the screen has room. |
+| `gender-agreement` | Arabic and Russian. The English names one person through a placeholder (`{name}`, `{athlete}`, `{coach}` …), or, in Russian, speaks as "I", and the translation uses a word that fixes that person's gender (Russian согласен, присоединился, добавлен; Arabic هو، له، عنها …). The product does not know the person's gender: rewrite so it reads right for anyone, or write both forms (`согласен(а)`). |
+| `vowels-possessive` | Arabic voice and film rows only (an `extra/*.json` source or row marked `voice`). A word with an attached possessive (ـك، ـكم، ـه، ـها، ـنا …) has no vowel marks. Mark every vowel in Suggested text before anyone records it (owner rule). |
 
 ## How a reader works (one page to send with the sheet)
 
@@ -110,6 +129,8 @@ Sources, all read only: `packages/figentra/i18n/locales/{en,ar,ru}.json` and `lo
 `extra/*.json`.
 
 Counts today (rows): see `sheets/SUMMARY.md` and `sheets/SUMMARY-beta.md`. The committed sheets are about 18 MB in all.
+The Arabic and Russian sheets carry the Screenshot link and Character limit columns; the Beta `priority.csv` sheets get
+them the next time they are made (`apply.mjs` finds every column by its heading, so both shapes apply).
 The Beta catalogs of bn, ml, fil, fa, zh-Hans, es, pt-BR, de and tr hold only the family-facing part (about 6,100 strings);
 console and help were deferred by the owner on 16 Nov (`packages/figentra/i18n/locales/beta/README.md`). Their sheets
 therefore have fewer product rows than hi, ur and fr, which hold the whole catalog.
@@ -129,7 +150,8 @@ node docs/reviews/language-review/apply.mjs ru returned/ru-tier1.csv returned/ru
 ```
 
 What it checks and writes is documented at the top of `apply.mjs`. In short: it stops a row whose placeholders differ
-from the English or that writes the brand in Arabic script; it warns on odd digits and avoided words; it writes
+from the English or that writes the brand in Arabic script; it warns on odd digits, avoided words, a text over the
+row's Character limit, a word that fixes a person's gender, and an Arabic voice line with unmarked possessives; it writes
 catalog and website-dictionary fixes directly, fixes an email or deck string only when the old text is one exact literal,
 and lists anything else under MANUAL. After `--write`, run:
 

@@ -13,6 +13,7 @@ import { settings } from "~encore/clients";
 
 import { legacySettingsDeleteOn, unsavedLegacyRows } from "../../lib/legacy-settings";
 import { settingsChanged } from "../../platform/settings/events";
+import { dropConsentPolicy } from "./consent-policy";
 import { getOrm } from "./orm";
 
 /*
@@ -47,6 +48,8 @@ export const _safetySettingsCache = new Subscription(settingsChanged, "safety-se
   handler: async (e) => {
     if (e.tenantId === null) cache.clear();
     else cache.delete(e.tenantId);
+    // consent.photo.reaskUnversioned (ACA-1883) is read through the same event.
+    dropConsentPolicy(e.tenantId);
   },
 });
 

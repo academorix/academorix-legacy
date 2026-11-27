@@ -13740,9 +13740,16 @@ export namespace safety {
         /**
          * ACA-2125: the latest decision is a yes to an older wording (ai, video_analysis,
          * skills_challenges). The feature is paused for the athlete until it is answered again; the app
-         * asks again. Nothing is deleted.
+         * asks again. Nothing is deleted. ACA-1883: also a photo yes with no wording version while the
+         * academy asks it again (`consent.photo.reaskUnversioned`).
          */
         askAgain?: boolean
+
+        /**
+         * ACA-1883: a photo yes with no wording version that is asked again still counts until this
+         * time, then counts as no until it is answered again. Absent otherwise.
+         */
+        graceUntil?: string | null
     }
 
     export interface CredentialBoardWire {
@@ -26954,6 +26961,8 @@ export namespace marketing {
         /**
          * `DELETE /marketing/site/v2/preview` — end the caller's preview grant now (sign-out, closing the
          * editor); the view handles minted from it stop resolving. Needs no permission or flag: ending your own access must always work.
+         * Fail-closed (ACA-2463, `endMemberPreview`): ok only once the stored grant and every cache entry
+         * are gone; otherwise `unavailable` (`marketing_preview_could_not_be_ended`) or the store's error.
          */
         public async endSitePreview(): Promise<void> {
             await this.baseClient.callTypedAPI("DELETE", `/marketing/site/v2/preview`)
@@ -41054,6 +41063,20 @@ export namespace ai {
         canManage: boolean
 
         /**
+         * Match video AI outside the US (`ai.video.ask.outsideUs`, CTO decision 26 Nov 2026 on
+         * ACA-1422): "Ask about this match" and video summaries for an academy whose data region is not
+         * the US. Off by default; an owner or admin turns it on after reading the words
+         * (`setting.ai.video.ask.outsideUs.description`) by sending `acceptedVideoWording` equal to
+         * `wordingVersion`. `on` is the effective answer (switch on AND the current words accepted);
+         * `wordingOutdated`: switched on, but older words accepted (paused until the new ones are).
+         */
+        videoOutsideUs: {
+            on: boolean
+            wordingVersion: string
+            wordingOutdated: boolean
+        }
+
+        /**
          * The provider calls run on now (provider-policy.ts: Bedrock off → the Claude API). This and
          * the rest are for staff with settings.tenant.view; null / [] / false for everyone else.
          */
@@ -41349,6 +41372,17 @@ export namespace ai {
          * Turning AI on: the version of the notice the admin accepted (AI_NOTICE_VERSION).
          */
         acceptedNotice?: string | null
+
+        /**
+         * Match video AI outside the US (`ai.video.ask.outsideUs`, ACA-1422). Absent or null: keep what
+         * is stored. Turning it on needs `acceptedVideoWording`.
+         */
+        videoOutsideUs?: boolean | null
+
+        /**
+         * Turning it on: the words version the admin accepted (`videoOutsideUs.wordingVersion`).
+         */
+        acceptedVideoWording?: string | null
     }
 
     export interface VideoMeterWire {
@@ -41498,10 +41532,12 @@ export namespace ai {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                acceptedNotice: params.acceptedNotice,
-                enabled:        params.enabled,
-                monthlyCap:     params.monthlyCap,
-                provider:       params.provider,
+                acceptedNotice:       params.acceptedNotice,
+                acceptedVideoWording: params.acceptedVideoWording,
+                enabled:              params.enabled,
+                monthlyCap:           params.monthlyCap,
+                provider:             params.provider,
+                videoOutsideUs:       params.videoOutsideUs,
             }
 
             // Now make the actual call to the API
@@ -42754,6 +42790,15 @@ export namespace iam {
  * link, JWT/JWKS, bearer), persons and academy memberships, and the app's single authHandler.
  */
 export namespace identity {
+    export interface AcademySignIn {
+        /**
+         * The academy turned `security.signIn.*` on; until then its older settings apply.
+         */
+        optedIn: boolean
+
+        policy: src.SignInPolicy
+    }
+
     export interface AcademySignInWire {
         /**
          * The member who signed in (`usr_…`) and their display name.
@@ -43782,6 +43827,7 @@ export namespace identity {
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
             this.academySignIns = this.academySignIns.bind(this)
+            this.academySsoDomain = this.academySsoDomain.bind(this)
             this.acceptAuthorityInvitation = this.acceptAuthorityInvitation.bind(this)
             this.authorityInvitation = this.authorityInvitation.bind(this)
             this.authorityMe = this.authorityMe.bind(this)
@@ -43804,6 +43850,7 @@ export namespace identity {
             this.exchangeDesktop = this.exchangeDesktop.bind(this)
             this.exchangeRealmHostCodeApi = this.exchangeRealmHostCodeApi.bind(this)
             this.forgotPassword = this.forgotPassword.bind(this)
+            this.getAcademySso = this.getAcademySso.bind(this)
             this.getAuthoritySso = this.getAuthoritySso.bind(this)
             this.getOrganizationSso = this.getOrganizationSso.bind(this)
             this.inviteAuthorityMember = this.inviteAuthorityMember.bind(this)
@@ -43831,6 +43878,7 @@ export namespace identity {
             this.resetPassword = this.resetPassword.bind(this)
             this.revokeApiKey = this.revokeApiKey.bind(this)
             this.rotateApiKey = this.rotateApiKey.bind(this)
+            this.saveAcademySso = this.saveAcademySso.bind(this)
             this.saveAuthoritySso = this.saveAuthoritySso.bind(this)
             this.saveMyAppearance = this.saveMyAppearance.bind(this)
             this.saveMyAvatar = this.saveMyAvatar.bind(this)
@@ -43839,6 +43887,7 @@ export namespace identity {
             this.scimApi = this.scimApi.bind(this)
             this.seedAuthority = this.seedAuthority.bind(this)
             this.sendStepUpCode = this.sendStepUpCode.bind(this)
+            this.setAcademySignInPolicy = this.setAcademySignInPolicy.bind(this)
             this.signOutDesktop = this.signOutDesktop.bind(this)
             this.signupAvailability = this.signupAvailability.bind(this)
             this.signupOutbox = this.signupOutbox.bind(this)
@@ -43849,6 +43898,7 @@ export namespace identity {
             this.ssoStart = this.ssoStart.bind(this)
             this.stepUp = this.stepUp.bind(this)
             this.switchTenant = this.switchTenant.bind(this)
+            this.testAcademySso = this.testAcademySso.bind(this)
             this.testAuthoritySso = this.testAuthoritySso.bind(this)
             this.testOrganizationSso = this.testOrganizationSso.bind(this)
         }
@@ -43869,6 +43919,15 @@ export namespace identity {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/identity/security/sign-ins`, undefined, {query})
             return await resp.json() as AcademySignInsResponse
+        }
+
+        public async academySsoDomain(params: {
+    action: "add" | "verify" | "remove"
+    domain: string
+}): Promise<SsoConnectionWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/academy/sso/domains`, JSON.stringify(params))
+            return await resp.json() as SsoConnectionWire
         }
 
         /**
@@ -44155,6 +44214,16 @@ export namespace identity {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/identity/password/forgot`, JSON.stringify(body), {headers})
             return await resp.json() as ForgotPasswordResponse
+        }
+
+        public async getAcademySso(): Promise<{
+    connection: SsoConnectionWire | null
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/identity/academy/sso`)
+            return await resp.json() as {
+    connection: SsoConnectionWire | null
+}
         }
 
         public async getAuthoritySso(): Promise<{
@@ -44532,6 +44601,51 @@ export namespace identity {
 }
         }
 
+        public async saveAcademySso(params: {
+    revision: number
+    protocol: "saml" | "oidc"
+    label: string
+    saml?: {
+        entityId: string
+        signInUrl: string
+        certificate?: string
+    }
+    oidc?: {
+        issuer: string
+        clientId: string
+        clientSecret?: string
+    }
+    attributeMap?: {
+        email?: string
+        name?: string
+        groups?: string
+    }
+    jit: boolean
+    groupToRole: GroupRoleWire[]
+    idempotencyKey: string
+}): Promise<SsoConnectionWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                attributeMap: params.attributeMap,
+                groupToRole:  params.groupToRole,
+                jit:          params.jit,
+                label:        params.label,
+                oidc:         params.oidc,
+                protocol:     params.protocol,
+                revision:     params.revision,
+                saml:         params.saml,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/identity/academy/sso`, JSON.stringify(body), {headers})
+            return await resp.json() as SsoConnectionWire
+        }
+
         public async saveAuthoritySso(params: {
     revision: number
     protocol: "saml" | "oidc"
@@ -44713,6 +44827,21 @@ export namespace identity {
         }
 
         /**
+         * `PUT /identity/academy/sign-in-policy` — the academy (the session's, never a parameter) turns
+         * its own sign-in policy on or off. On: its older settings are copied into the new keys first,
+         * each only where it is stricter, then the switch is set, all recorded in the settings history as
+         * the member who did it. Off: the academy goes back to its older settings; the new keys keep
+         * their values for the next time.
+         */
+        public async setAcademySignInPolicy(params: {
+    on: boolean
+}): Promise<AcademySignIn> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/identity/academy/sign-in-policy`, JSON.stringify(params))
+            return await resp.json() as AcademySignIn
+        }
+
+        /**
          * `POST /identity/desktop/sign-out` — the app ends its own session: the row is deleted (the
          * token stops working at once) and the academy's audit log records it. Only the desktop app's
          * own session (the one this service created, `client = 'desktop'` on the row): the browser and
@@ -44817,6 +44946,16 @@ export namespace identity {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/identity/switch-tenant`, JSON.stringify(body), {headers})
             return await resp.json() as contracts.TenancySnapshotWire
+        }
+
+        public async testAcademySso(): Promise<{
+    startUrl: string
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/academy/sso/test`)
+            return await resp.json() as {
+    startUrl: string
+}
         }
 
         public async testAuthoritySso(): Promise<{
@@ -48316,6 +48455,18 @@ export namespace support {
                 ok: boolean
                 detail: string
             }[]
+        } | null
+
+        /**
+         * ACA-721: the SMS Verify code length identity last read (start-up + hourly), what the phone
+         * sign-in expects (six) and what the code fields are told; null when identity did not answer.
+         */
+        smsCode: {
+            codeLength: number | null
+            expected: number
+            matches: boolean | null
+            announced: number
+            checkedAt: string | null
         } | null
     }
 
@@ -52093,6 +52244,10 @@ export namespace tenancy {
         }
     }
 
+    export interface Idem {
+        idempotencyKey: string
+    }
+
     export interface ImportTeamsRequest {
         idempotencyKey: string
         csv: string
@@ -53566,6 +53721,7 @@ export namespace tenancy {
             this.policyVersions = this.policyVersions.bind(this)
             this.publishPolicy = this.publishPolicy.bind(this)
             this.removeCustomDomain = this.removeCustomDomain.bind(this)
+            this.removeMyStaffPhoto = this.removeMyStaffPhoto.bind(this)
             this.removeOrgHubDomain = this.removeOrgHubDomain.bind(this)
             this.removeOrganizationHost = this.removeOrganizationHost.bind(this)
             this.removeOrganizationMember = this.removeOrganizationMember.bind(this)
@@ -55282,6 +55438,27 @@ export namespace tenancy {
         }
 
         /**
+         * `DELETE /tenancy/staff/me/photo` — the caller removes their own approved official photo here, at
+         * any time and with no reviewer step (CTO decision on SP-8, 2026-11-26, the more protective
+         * choice). The approved file is deleted at once and everyone sees the person's character again. A
+         * photo still waiting for approval stays waiting (withdraw it with `PUT … { fileId: null }`); a new
+         * photo is reviewed as before. No staff role is needed: someone who has left can delete theirs
+         * before the 30-day purge. Nothing to remove answers the photo as it is. Audited
+         * `staff_photo.removed` with `byOwner`, ids and status words only (no name, never a file id).
+         * The answer is always the caller's photo as it is now, a retry included.
+         */
+        public async removeMyStaffPhoto(params: Idem): Promise<MyStaffPhotoWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/tenancy/staff/me/photo`, undefined, {headers})
+            return await resp.json() as MyStaffPhotoWire
+        }
+
+        /**
          * `DELETE /organizations/:id/website-hub/domains/:domainId` — the hub goes back to its address.
          */
         public async removeOrgHubDomain(id: string, domainId: string, params: {
@@ -56218,8 +56395,9 @@ export namespace tenancy {
          * uploaded with purpose `staff_official_photo`), replacing any photo still waiting; or withdraw
          * the waiting photo (`null`). Needs a staff role here (iam's answer: custom roles count, grant
          * dates apply); the staff record is made on the first photo if there is none (a founding owner).
-         * The approved photo keeps showing until a new one is approved, and its owner can't remove it (a
-         * reviewer can). The answer is always the caller's photo as it is now, a retry included.
+         * The approved photo keeps showing until a new one is approved; its owner removes it with
+         * `DELETE /tenancy/staff/me/photo`. The answer is always the caller's photo as it is now, a retry
+         * included.
          */
         public async submitMyStaffPhoto(params: {
     idempotencyKey: string
@@ -56824,7 +57002,7 @@ export namespace verification {
         businessCase: VerificationCaseWire | null
         parties: VerificationPartyWire[]
         /**
-         * Required roles (KYB_REQUIRED_ROLES) with no academy member linked yet: the owner / admin
+         * Required roles (`kybRequiredRoles`) with no academy member linked yet: the owner / admin
          * must invite and link someone, or link a registry-named person to a member.
          */
         missingRoles: PartyRole[]

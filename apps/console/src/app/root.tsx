@@ -31,6 +31,7 @@ import { ConsoleRefine } from "@/components/dashboard/refine";
 import { RouteGate } from "@/components/dashboard/route-gate";
 import { SpotIllustration } from "@/components/dashboard/spot-illustration";
 import { ConsoleShell } from "@/components/dashboard/shell";
+import { SetupVisitProvider } from "@/components/dashboard/setup/setup-visit";
 import { setMemoryScope } from "@/components/dashboard/crud";
 import { FeedbackSettingsSync, PreferencesSync, TableLayoutSync } from "@/components/platform";
 import { DesktopWelcomeGate } from "@/components/onboarding/desktop-welcome-gate";
@@ -244,13 +245,19 @@ export function ConsoleGate() {
               <JourneyAutoOpen />
               {/* One page-help drawer for the console (PageHelp ⓘ, FieldHelp "Learn more"). */}
               <PageHelpProvider>
-                {shellV2 ? (
-                  <Suspense fallback={<FullScreenSpinner />}>
-                    <ConsoleShellV2>{routes}</ConsoleShellV2>
-                  </Suspense>
-                ) : (
-                  <ConsoleShell>{routes}</ConsoleShell>
-                )}
+                {/* Set-up mode, one decision per page visit; the first is waited for (at most
+                    the boot wait) here, so the shell paints with its set-up strip in place. */}
+                <SetupVisitProvider
+                  hold={<FullScreenSpinner label={t("console.common.loading.console")} />}
+                >
+                  {shellV2 ? (
+                    <Suspense fallback={<FullScreenSpinner />}>
+                      <ConsoleShellV2>{routes}</ConsoleShellV2>
+                    </Suspense>
+                  ) : (
+                    <ConsoleShell>{routes}</ConsoleShell>
+                  )}
+                </SetupVisitProvider>
               </PageHelpProvider>
             </UiToolsProvider>
           </AssistantProvider>

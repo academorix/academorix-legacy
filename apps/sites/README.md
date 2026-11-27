@@ -317,8 +317,8 @@ the academy, the member and one console origin; ended on sign-out, Publish and a
   **and** a 200 answer: `frame-ancestors <console origin>` in place of `'none'`, no
   `X-Frame-Options`, `Cache-Control: no-store` and `X-Robots-Tag: noindex, nofollow` (in production
   too). The origin is the `data-console-origin` the page was rendered with (from the API answer),
-  re-checked in the Worker against the environment's consoles: production `app.` / `console.` /
-  `<slug>.academorix.com`, staging `staging.console.academorix.com`, development
+  re-checked in the Worker against the environment's consoles: production `console.` /
+  `<slug>.academorix.com` (the retired `app.` only redirects, so it never frames a preview), staging `staging.console.academorix.com`, development
   `http://localhost:<port>`. Never a site host, a path or a wildcard; anything else leaves the page
   unframable. Every other path and status keeps exactly today's headers (`custom-worker.mjs` sends
   preview paths down their own branch).

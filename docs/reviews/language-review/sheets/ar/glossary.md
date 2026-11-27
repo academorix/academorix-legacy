@@ -12,26 +12,26 @@ Academorix stays in Latin script, also inside Arabic sentences.
 | English term | Group | Decided | Used today (count) | Also used | Avoid | Note | Approved term (reviewer) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | athlete | people | رياضي / رياضيون | Athlete: الرياضي (32); Athletes: الرياضيون (21) | Athlete: رياضي (8); Athlete: اللاعب (3); Athletes: الرياضيين (1); Athletes: رياضيين (1) | لاعب | Where a sport's own terminology says player (football, basketball) that word wins inside that sport's screens. |  |
-| coach | people |  | Coach: المدرب (10); Coaches: المدربون (15) | Coach: مدرب (9); Coach: المدرّب (1) |  |  |  |
+| coach | people |  | Coach: المدرب (11); Coaches: المدربون (15) | Coach: مدرب (9); Coach: المدرّب (2) |  |  |  |
 | guardian | people | ولي الأمر / أولياء الأمور | Guardian: ولي أمر (8); Guardians: أولياء الأمور (7) | Guardian: ولي الأمر (8); Guardian: وليّ الأمر (3) |  |  |  |
 | parent | people |  | Parent: أحد الوالدين (1) |  |  |  |  |
-| family | people |  | Family: العائلة (8); Families: العائلات (4) | Family: عائلة (1) |  |  |  |
+| family | people |  | Family: العائلة (8); Families: العائلات (4) | Family: الأسرة (1); Family: عائلة (1) |  |  |  |
 | staff | people |  | Staff: الموظفون (16) | Staff: الطاقم (8); Staff: الفريق (1) |  |  |  |
-| owner | people |  | Owner: المالك (3) | Owner: المسؤول (3); Owner: مالك (1) |  |  |  |
+| owner | people |  | Owner: المالك (4) | Owner: المسؤول (3); Owner: مالك (1) |  |  |  |
 | academy | product |  | Academy: الأكاديمية (29); Academies: الأكاديميات (9) | Academy: أكاديمية (1); Academies: أكاديميات (1) |  |  |  |
-| team | product |  | Team: الفريق (31); Teams: الفرق (24) | Team: فريق (5); Teams: فرق (2) |  |  |  |
-| session | product | حصة / حصص | Session: الحصة (9); Sessions: الجلسات (8) | Session: جلسة (4); Session: حصة (4); Sessions: الحصص (7); Sessions: حصص (2) |  | A training session. Not a sign-in session. |  |
+| team | product |  | Team: الفريق (33); Teams: الفرق (24) | Team: فريق (5); Teams: فرق (2) |  |  |  |
+| session | product | حصة / حصص | Session: الحصة (9); Sessions: الجلسات (9) | Session: الجلسة (4); Session: جلسة (4); Sessions: الحصص (7); Sessions: حصص (2) |  | A training session. Not a sign-in session. |  |
 | register (attendance) | product | سجل الحضور | Register: السجل (1) | Register: سجل الحضور (1) |  |  |  |
 | submit the register | product | إرسال السجل | Submit register: إرسال السجل (2) |  | تسليم السجل |  |  |
-| attendance | product |  | Attendance: الحضور (22) |  |  |  |  |
+| attendance | product |  | Attendance: الحضور (23) |  |  |  |  |
 | check-in | product | تسجيل الحضور | Check in: تسجيل الحضور (5) | Check in: تسجيل التقدّم (1); Check in: سجّل تقدّمك (1) | تسجيل الوصول | Arrival at a session or the gate. Not sign-in. |  |
 | sign in | account | تسجيل الدخول | Sign in: تسجيل الدخول (12) |  |  | Account sign-in only. |  |
 | sign out | account |  | Sign out: تسجيل الخروج (8) | Sign out: تسجيل المغادرة (1) |  |  |  |
 | push notifications | account | الإشعارات الفورية | Push notifications: الإشعارات الفورية (2) |  | إشعارات الدفع | Short channel label: إشعارات فورية. The avoided form reads as payment notifications. |  |
 | notification | account |  | Notification: الإشعار (2); Notifications: الإشعارات (9) |  |  |  |  |
-| message | account |  | Message: الرسالة (11); Messages: الرسائل (17) | Message: رسالة (2); Message: مراسلة (2) |  |  |  |
-| settings | account |  | Settings: الإعدادات (20) |  |  |  |  |
-| invoice | money | فاتورة | Invoice: الفاتورة (12); Invoices: الفواتير (11) | Invoice: فاتورة (3) |  |  |  |
+| message | account |  | Message: الرسالة (12); Messages: الرسائل (17) | Message: رسالة (2); Message: مراسلة (2) |  |  |  |
+| settings | account |  | Settings: الإعدادات (21) |  |  |  |  |
+| invoice | money | فاتورة | Invoice: الفاتورة (12); Invoices: الفواتير (12) | Invoice: فاتورة (3) |  |  |  |
 | payment | money |  | Payment: الدفع (6); Payments: المدفوعات (15) | Payment: دفعة (1) |  |  |  |
 | refund | money | استرداد | Refund: استرداد (8); Refunds: المبالغ المستردة (10) | Refund: الاسترداد (1) |  |  |  |
 | wallet | money | المحفظة | Wallet: المحفظة (3) |  |  |  |  |
@@ -44,7 +44,7 @@ Academorix stays in Latin script, also inside Arabic sentences.
 | membership | money |  | Membership: عضوية (2); Memberships: العضويات (6) | Membership: اشتراك (1); Membership: الاشتراك (1); Memberships: الاشتراكات (1) |  |  |  |
 | subscription | money |  | Subscription: الاشتراك (2); Subscriptions: الاشتراكات (1) |  |  |  |  |
 | plan | money |  | Plan: الباقة (9); Plans: الخطط (7) | Plan: الخطة (6); Plan: المخطط (3) |  |  |  |
-| founding offer | money | عرض التأسيس | Founding offer: عرض التأسيس (1) | Founding offer: عرض المؤسسين (1) |  |  |  |
+| founding offer | money | عرض التأسيس | Founding offer: عرض المؤسسين (2) | Founding offer: عرض التأسيس (1) |  |  |  |
 | registration | enrolment |  | Registration: التسجيل (5); Registrations: التسجيلات (3) | Registration: تسجيل (1); Registrations: طلبات التسجيل (3) |  |  |  |
 | trial | enrolment |  | Trial: تجربة (5); Trials: الاختبارات التجريبية (3) | Trial: التجربة (2); Trial: تجربة أداء (1); Trials: التجارب (3) |  |  |  |
 | waitlist | enrolment |  | Waitlist: قائمة الانتظار (6) |  |  |  |  |

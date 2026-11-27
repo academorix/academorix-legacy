@@ -24326,6 +24326,7 @@
   "error.code.marketing_campaign_changed_reload_and_try_again": "कैंपेन बदल गया है। पेज दोबारा लोड करें और फिर कोशिश करें।",
   "error.code.marketing_settings_changed_reload_and_try_again": "सेटिंग्स बदल गई हैं। पेज दोबारा लोड करें और फिर कोशिश करें।",
   "error.code.marketing_website_changed_reload_and_try_again": "वेबसाइट बदल गई है। पेज दोबारा लोड करें और फिर कोशिश करें।",
+  "error.code.marketing_preview_could_not_be_ended": "वेबसाइट प्रीव्यू पूरी तरह बंद नहीं हो सका। यह 10 मिनट के भीतर अपने आप बंद हो जाएगा।",
   "error.code.notifications_sms_settings_changed_reload_and_try": "SMS सेटिंग्स बदल गई हैं। पेज दोबारा लोड करें और फिर कोशिश करें।",
   "error.code.development_card_changed_since_you_opened_it": "आपके खोलने के बाद कार्ड बदल गया है। पेज दोबारा लोड करें और फिर कोशिश करें।",
   "error.code.development_grading_changed_since_you_opened_it_reload": "आपके खोलने के बाद ग्रेडिंग बदल गई है। पेज दोबारा लोड करें और फिर कोशिश करें।",

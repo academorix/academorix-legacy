@@ -48,7 +48,7 @@ const STATUS: PageDoc = {
         services: [
           {
             name: "Console",
-            detail: "app.academorix.com and the desktop app",
+            detail: "console.academorix.com and the desktop app",
             state: "ok",
             chip: "Working",
             uptime: "99.98% uptime",

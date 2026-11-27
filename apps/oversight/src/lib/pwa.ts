@@ -68,7 +68,7 @@ export interface WatchedContainer {
 /**
  * Whether the "new version is ready" notice may be offered on this page. Never inside the inspector's app
  * (`/inspector`, a visit may be under way and its outbox is working: the person has not left it yet); the
- * notice comes once they are on any other page. What is unsent lives in IndexedDB and survives a reload
+ * notice comes once they are on any other page. What is unsent lives in the device vault and survives a reload
  * either way. Pure.
  */
 export const updateOfferedOn = (pathname: string): boolean => !/^\/inspector(\/|$)/.test(pathname);

@@ -1435,6 +1435,102 @@
           ]
         }
       }
+    },
+    "workforce": {
+      "resources": [
+        "workforceTasks",
+        "workforceTaskTemplates",
+        "workforceChecklists",
+        "workforceShifts",
+        "workforceInsight"
+      ],
+      "endpoints": {
+        "workforce.listTasks": {
+          "hooks": [{ "name": "useWorkforceTasks", "call": "workforceTasks", "infinite": false }]
+        },
+        "workforce.createTask": {
+          "hooks": [{ "name": "useCreateWorkforceTaskMutation", "call": "createWorkforceTask" }]
+        },
+        "workforce.updateTask": {
+          "hooks": [{ "name": "useUpdateWorkforceTaskMutation", "call": "updateWorkforceTask" }]
+        },
+        "workforce.completeTask": {
+          "hooks": [{ "name": "useCompleteWorkforceTaskMutation", "call": "completeWorkforceTask" }]
+        },
+        "workforce.reopenTask": {
+          "hooks": [{ "name": "useReopenWorkforceTaskMutation", "call": "reopenWorkforceTask" }]
+        },
+        "workforce.cancelTask": {
+          "hooks": [{ "name": "useCancelWorkforceTaskMutation", "call": "cancelWorkforceTask" }]
+        },
+        "workforce.listTaskTemplates": {
+          "hooks": [
+            {
+              "name": "useWorkforceTaskTemplates",
+              "call": "workforceTaskTemplates",
+              "infinite": false
+            }
+          ]
+        },
+        "workforce.createTaskTemplate": {
+          "hooks": [
+            {
+              "name": "useCreateWorkforceTaskTemplateMutation",
+              "call": "createWorkforceTaskTemplate"
+            }
+          ]
+        },
+        "workforce.updateTaskTemplate": {
+          "hooks": [
+            {
+              "name": "useUpdateWorkforceTaskTemplateMutation",
+              "call": "updateWorkforceTaskTemplate"
+            }
+          ]
+        },
+        "workforce.archiveTaskTemplate": {
+          "hooks": [
+            {
+              "name": "useArchiveWorkforceTaskTemplateMutation",
+              "call": "archiveWorkforceTaskTemplate"
+            }
+          ]
+        },
+        "workforce.applyTaskTemplate": {
+          "hooks": [
+            {
+              "name": "useApplyWorkforceTaskTemplateMutation",
+              "call": "applyWorkforceTaskTemplate"
+            }
+          ]
+        },
+        "workforce.listChecklists": {
+          "hooks": [{ "name": "useWorkforceChecklists", "call": "workforceChecklists" }]
+        },
+        "workforce.listShifts": {
+          "hooks": [{ "name": "useWorkforceShifts", "call": "workforceShifts", "infinite": false }]
+        },
+        "workforce.workforceInsight": {
+          "hooks": [
+            {
+              "name": "useWorkforceInsight",
+              "call": "workforceInsight",
+              "nullable": true,
+              "key": ["workforceInsight", "overview"]
+            }
+          ]
+        },
+        "workforce.hoursToPay": {
+          "hooks": [
+            {
+              "name": "useWorkforceHoursToPay",
+              "call": "workforceHoursToPay",
+              "nullable": true,
+              "key": ["workforceInsight", "hours"]
+            }
+          ]
+        }
+      }
     }
   }
 }

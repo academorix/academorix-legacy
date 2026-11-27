@@ -252,7 +252,7 @@ export interface Ctx {
   depositsOn: boolean;
 }
 
-function profileOf(p: Profile): FacilityProfile {
+export function profileOf(p: Profile): FacilityProfile {
   return {
     resourceId: p.resourceId as Id<"resource">,
     openingHours: (p.openingHours ?? null) as WeeklyHours | null,

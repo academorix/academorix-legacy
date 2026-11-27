@@ -44,6 +44,7 @@ table: [`AGENTS.md`](./AGENTS.md).
 | `revokeCalendarFeed`   | PUT    | `/calendar/feeds/:id/revoke`              | yes      | idempotent                                                                                |
 | `calendarFeedIcs`      | GET    | `/feeds/:feedId/:file`                    | token    | public `api.raw` ICS download, authorised by the feed token in the URL                    |
 | `sync*`, `*Info`, …    | POST   | `/internal/scheduling/*`                  | internal | read-model backfill, busy blocks, leave, occupancy, session info for other services       |
+| `siteSpaceOccupancy`   | POST   | `/internal/scheduling/site-space-occupancy` | internal, no caller | V18: an academy's spaces, session times + head counts and closed days over ≤ 32 days, keyed by the tenant id facilities passes; no title, team, coach or person |
 
 **Events.** Publishes `session-changed` v1 after every write (notifications, calendar-sync and
 insights/reports subscribe), `trial-session-changed`, `session-booking-changed` (a seat booked /

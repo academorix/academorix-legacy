@@ -269,10 +269,10 @@ function Calibration({ matchId, sportKey }: { matchId: Id<"videoMatch">; sportKe
                       const gap = fit.gaps.find((g) => g.landmark === l.key)?.metres ?? 0;
                       return (
                         <li key={l.key}>
-                          <button
-                            className="flex w-full items-center gap-3 rounded-surface border border-border px-3 py-2 text-start"
-                            type="button"
-                            onClick={() => {
+                          <Button
+                            className="h-auto w-full justify-start gap-3 rounded-surface border border-border px-3 py-2 text-start"
+                            variant="tertiary"
+                            onPress={() => {
                               setLandmark(l.key);
                               setTab("mark");
                             }}
@@ -284,7 +284,7 @@ function Calibration({ matchId, sportKey }: { matchId: Id<"videoMatch">; sportKe
                             <span className="type-small ms-auto tabular-nums text-muted">
                               {t("console.video.calibration.checkMetres", { metres: metres(gap) })}
                             </span>
-                          </button>
+                          </Button>
                         </li>
                       );
                     })}
@@ -344,25 +344,28 @@ function Calibration({ matchId, sportKey }: { matchId: Id<"videoMatch">; sportKe
                       key={l.key}
                     >
                       <span className="w-5 text-center font-semibold tabular-nums">{number}</span>
-                      <button
-                        className="text-start font-medium"
-                        disabled={!src}
-                        type="button"
-                        onClick={() => setLandmark(l.key)}
+                      <Button
+                        className="h-auto justify-start px-1 text-start font-medium"
+                        isDisabled={!src}
+                        size="sm"
+                        variant="tertiary"
+                        onPress={() => setLandmark(l.key)}
                       >
                         {label(l.key)}
-                      </button>
+                      </Button>
                       <span className="type-small text-muted">{atWords(l)}</span>
-                      <button
+                      <Button
+                        isIconOnly
                         aria-label={t("console.video.calibration.remove", {
                           landmark: label(l.key),
                         })}
-                        className="ms-auto inline-flex"
-                        type="button"
-                        onClick={() => setPoints((ps) => ps.filter((x) => x.landmark !== l.key))}
+                        className="ms-auto"
+                        size="sm"
+                        variant="tertiary"
+                        onPress={() => setPoints((ps) => ps.filter((x) => x.landmark !== l.key))}
                       >
                         <Xmark aria-hidden className="size-4" />
-                      </button>
+                      </Button>
                     </li>
                   ))}
                 </ul>
@@ -382,15 +385,15 @@ function Calibration({ matchId, sportKey }: { matchId: Id<"videoMatch">; sportKe
                 <ul className="flex flex-col gap-1.5">
                   {free.map((l) => (
                     <li key={l.key}>
-                      <button
-                        className={`flex w-full items-center gap-3 rounded-control border px-3 py-2 text-start ${landmark === l.key ? "border-accent" : "border-border"}`}
-                        disabled={!src}
-                        type="button"
-                        onClick={() => setLandmark(l.key)}
+                      <Button
+                        className={`h-auto w-full justify-start gap-3 rounded-control border px-3 py-2 text-start ${landmark === l.key ? "border-accent" : "border-border"}`}
+                        isDisabled={!src}
+                        variant="tertiary"
+                        onPress={() => setLandmark(l.key)}
                       >
                         <span className="font-medium">{label(l.key)}</span>
                         <span className="type-small ms-auto text-muted">{atWords(l)}</span>
-                      </button>
+                      </Button>
                     </li>
                   ))}
                 </ul>

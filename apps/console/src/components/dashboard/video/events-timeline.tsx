@@ -360,18 +360,20 @@ function Timeline({ match: m, view }: { match: VideoMatchView; view: VideoEvents
             role="group"
           >
             {view.events.map((e) => (
-              <button
+              <Button
                 key={e.id}
+                isIconOnly
                 aria-label={t("console.video.events.markLabel", {
                   kind: kindLabel(e.kind),
                   time: videoClock(e.tMs),
                 })}
-                className={`absolute top-1 h-6 w-1.5 rounded-control ${e.id === selected ? "bg-accent" : "bg-foreground/50"} ${filter && e.kind !== filter ? "opacity-20" : ""}`}
+                className={`absolute top-1 h-6 w-1.5 min-w-0 rounded-control p-0 ${e.id === selected ? "bg-accent" : "bg-foreground/50"} ${filter && e.kind !== filter ? "opacity-20" : ""}`}
+                size="sm"
                 style={{
                   insetInlineStart: `${Math.min(99, (e.tMs / (view.durationS! * 1000)) * 100)}%`,
                 }}
-                type="button"
-                onClick={() => jump(e)}
+                variant="ghost"
+                onPress={() => jump(e)}
               />
             ))}
           </div>
@@ -419,13 +421,14 @@ function Timeline({ match: m, view }: { match: VideoMatchView; view: VideoEvents
                 className={`flex flex-wrap items-center gap-x-4 gap-y-1 rounded-surface border px-3 py-2 ${e.id === selected ? "border-accent" : "border-border"}`}
                 key={e.id}
               >
-                <button
-                  className="w-16 text-start font-medium tabular-nums"
-                  type="button"
-                  onClick={() => jump(e)}
+                <Button
+                  className="h-auto w-16 justify-start px-1 text-start font-medium tabular-nums"
+                  size="sm"
+                  variant="tertiary"
+                  onPress={() => jump(e)}
                 >
                   {videoClock(e.tMs)}
-                </button>
+                </Button>
                 <span className="min-w-24 font-medium">{kindLabel(e.kind)}</span>
                 <span className="type-small min-w-40 text-muted">{who(e.trackId)}</span>
                 <span

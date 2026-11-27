@@ -17,7 +17,7 @@ export const OVERLAY = "src-tauri/tauri.signing.conf.json";
 // Every OS: the updater's minisign public key (a repository variable, compiled in by src/lib.rs).
 const COMMON = ["ACADEMORIX_UPDATER_PUBKEY"];
 
-/** Names each OS needs. Tauri's CLI and appimagetool read these from the environment. */
+/** Names each OS needs. Tauri's CLI and the workflow's Linux signing step read these from the environment. */
 export const REQUIRED = {
   // Developer ID Application certificate (.p12, base64) + notarisation with an app-specific password.
   macos: [
@@ -38,8 +38,10 @@ export const REQUIRED = {
     "AZURE_TRUSTED_SIGNING_ACCOUNT",
     "AZURE_TRUSTED_SIGNING_PROFILE",
   ],
-  // AppImage signed by appimagetool with the release GPG key (imported by the workflow).
-  linux: ["LINUX_GPG_PRIVATE_KEY", "LINUX_GPG_PASSPHRASE", "LINUX_GPG_KEY_ID"],
+  // The Linux release GPG key (ACA-1225): an armored (or base64) secret key without a passphrase,
+  // placed once by the owner. The workflow writes a detached `.asc` next to the AppImage and the
+  // .deb and publishes the public key beside them.
+  linux: ["LinuxReleaseGpgKey"],
 };
 
 /** OSes whose code signing is optional in production, with the decision that says so. */

@@ -451,6 +451,16 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "POST /tenancy/billing/subscribe",
     impl: (c) => (input) => wire(c.enc.tenancy.subscribeAcademyPlan({ ...input })),
   },
+  academyAddOnStacking: {
+    service: "tenancy",
+    endpoint: "GET /tenancy/add-ons/stacking",
+    impl: (c) => (input) =>
+      wire(
+        c.enc.tenancy.academyAddOnStacking(
+          input?.adding?.length ? { adding: [...input.adding] } : {},
+        ),
+      ),
+  },
   academyBillingPortal: {
     service: "tenancy",
     endpoint: "POST /tenancy/billing/portal",

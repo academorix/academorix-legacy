@@ -19,6 +19,7 @@ import {
   LIVE_MAIL_RETRY_HOURS,
   liveMailRetryOpen,
   normaliseHostname,
+  ownDomainRefusal,
   recordsOf,
   refreshDomain,
   stageOf,
@@ -331,7 +332,30 @@ describe("custom domains: the steps mail is never a relay", () => {
 });
 
 describe("custom domains: plan entitlement (row 20.40)", () => {
-  it("a plan without customDomains is refused with the upgrade prompt; Pro can add (D1–D29)", async () => {
+  it("the refusal rule: Business and Enterprise include it, Starter and Pro need the add-on (ACA-750)", () => {
+    expect(ownDomainRefusal("business", false)).toBeNull();
+    expect(ownDomainRefusal("enterprise", false)).toBeNull();
+    expect(ownDomainRefusal(null, false)).toBeNull();
+    expect(ownDomainRefusal("starter", true)).toBeNull();
+    expect(ownDomainRefusal("pro", true)).toBeNull();
+    for (const plan of ["starter", "pro"]) {
+      const e = ownDomainRefusal(plan, false) as {
+        code?: string;
+        message?: string;
+        details?: { fields?: { field: string; message: string }[] };
+      } | null;
+      expect(e?.code).toBe("failed_precondition");
+      expect(e?.message).toBe(
+        "Your own domain is an add-on on your plan: add the Own domain add-on to connect one. Business and up include it.",
+      );
+      expect(e?.details?.fields).toEqual([
+        { field: "plan_feature", message: "customDomains" },
+        { field: "code", message: "plan_feature_not_included" },
+      ]);
+    }
+  });
+
+  it("a plan without customDomains is refused with the upgrade prompt; the own-domain add-on or Business connects (ACA-750)", async () => {
     const C = await academy("dp");
     await tenancy.setAcademyPlan({ plan: "starter", status: "active" }, C.owner);
     const host = `portal-${testSlug("dp")}.example.com`;
@@ -360,9 +384,48 @@ describe("custom domains: plan entitlement (row 20.40)", () => {
       "Your own domain can be connected once you choose a plan. During the free trial your academy uses its academorix.com address.",
     );
 
+    // Pro no longer includes it (owner 15 Nov item 7): refused until the add-on runs.
     await tenancy.setAcademyPlan({ plan: "pro", status: "active" }, C.owner);
+    const pro = await tenancy
+      .addCustomDomain({ idempotencyKey: idem(), hostname: host }, C.owner)
+      .then(
+        () => null,
+        (e: { code?: string; details?: { fields?: { field: string; message: string }[] } }) => e,
+      );
+    expect(pro?.code).toBe("failed_precondition");
+    expect(pro?.details?.fields?.[0]).toEqual({ field: "plan_feature", message: "customDomains" });
+
+    // The add-on running (here an Ops grant) opens it on Pro, and on Starter.
+    await tenancy.startAddOn({ tenantId: C.tenantId, addOn: "own_domain", source: "operator" });
     const d = await tenancy.addCustomDomain({ idempotencyKey: idem(), hostname: host }, C.owner);
     expect(d.status).toBe("pending");
+    await tenancy.setAcademyPlan({ plan: "starter", status: "active" }, C.owner);
+    const second = await tenancy.addCustomDomain(
+      { idempotencyKey: idem(), hostname: `www-${testSlug("dp")}.example.com` },
+      C.owner,
+    );
+    expect(second.status).toBe("pending");
+
+    // Ended, it refuses a NEW domain; the ones already connected stay.
+    await tenancy.endAddOn({ tenantId: C.tenantId, addOn: "own_domain" });
+    expect(
+      await code(
+        tenancy.addCustomDomain(
+          { idempotencyKey: idem(), hostname: `app-${testSlug("dp")}.example.com` },
+          C.owner,
+        ),
+      ),
+    ).toBe("failed_precondition");
+    expect((await tenancy.customDomains(C.owner)).domains.map((x) => x.hostname)).toContain(host);
+
+    // Business includes it: no add-on needed.
+    const B = await academy("db");
+    await tenancy.setAcademyPlan({ plan: "business", status: "active" }, B.owner);
+    const biz = await tenancy.addCustomDomain(
+      { idempotencyKey: idem(), hostname: `portal-${testSlug("db")}.example.com` },
+      B.owner,
+    );
+    expect(biz.status).toBe("pending");
   });
 
   it("the own-domain add-on opens it on a plan that does not include it (owner 15 Nov: AED 29 on every plan)", async () => {

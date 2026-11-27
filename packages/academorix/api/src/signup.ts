@@ -314,6 +314,33 @@ export interface AcademyBillingView {
 }
 
 /** A top-up pack on sale in the academy's billing currency. */
+/** One higher plan that includes some of the academy's paid add-ons (stacking governance, ACA-769). */
+export interface AddOnStackingOffer {
+  /** The higher plan that includes them. */
+  plan: AcademyPlanId;
+  /** The academy's add-ons that plan includes (catalogue ids, catalogue order). */
+  addOns: readonly string[];
+  /** What those add-ons cost a month on the academy's plan, integer minor units. */
+  stackedMonthlyMinor: number;
+  /** How much more the higher plan costs a month, integer minor units. */
+  gapMonthlyMinor: number;
+  /** The higher plan's monthly price as quoted to the academy. */
+  planMonthlyMinor: number;
+  /** True when the add-ons cost at least the step up: upgrading is the better deal. */
+  passesGap: boolean;
+  currency: string;
+}
+
+/** What the academy's add-ons cost against the plan that includes them (`GET /tenancy/add-ons/stacking`). */
+export interface AddOnStackingView {
+  /** The plan the add-ons are priced on; null when there is nothing to compare. */
+  plan: string | null;
+  /** The comparison to show, or null. */
+  offer: AddOnStackingOffer | null;
+  /** Every higher self-serve plan that includes at least one of the add-ons, cheapest first. */
+  offers: readonly AddOnStackingOffer[];
+}
+
 export interface AiTopUpPackOffer {
   /** An old answer pack (`ai_…`) or, with Sidekick packs on sale, a credit pack (`sidekick_…`). */
   id: AiCreditPackId;
@@ -457,6 +484,12 @@ export interface SignupApi {
     successUrl: string;
     cancelUrl: string;
   }): Promise<SubscribeAcademyPlanResult>;
+  /**
+   * `GET /tenancy/add-ons/stacking` — what the academy's running add-ons (plus `adding`, the ones
+   * about to be bought) cost a month against the self-serve plan that includes them: "These
+   * add-ons cost X a month; Business includes them for Y more." `settings.billing.manage`.
+   */
+  academyAddOnStacking(input?: { adding?: readonly string[] }): Promise<AddOnStackingView>;
   /** `POST /tenancy/billing/portal` — Stripe's hosted portal (card, invoices, cancel). */
   academyBillingPortal(input: { returnUrl: string }): Promise<{ url: string }>;
   /**

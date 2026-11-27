@@ -12,5 +12,6 @@ export * from "../ai-credits";
 export * from "../organization-billing";
 export * from "../addons";
 export * from "../pricing-catalogue";
+export * from "../add-on-stacking";
 export * from "../billing-catalogue";
 export * from "../resident-pricing";

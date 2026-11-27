@@ -30,6 +30,7 @@ import { flowReturnUrl } from "@/lib/return-origin";
 
 import { useCheckoutReturn } from "../settings/plan-shared";
 import { PlanCompare, type CompareColumn } from "./plan-compare";
+import { StackingNotice } from "./stacking-notice";
 import {
   changeDirection,
   downgradeStops,
@@ -207,6 +208,12 @@ export function PlanChangeFlow({ view }: { view: AcademyPlanView }) {
           <p className="type-small text-muted">
             {t("console.plans.r171.currency", { currency: view.pricing.currency })}
           </p>
+          <StackingNotice
+            busy={choose.isPending || subscribe.isPending}
+            currentPlan={currentPlan}
+            enabled={view.canManageBilling === true}
+            onChoose={setPicked}
+          />
           <PlanCompare
             busy={choose.isPending || subscribe.isPending}
             columns={columns}

@@ -2,6 +2,12 @@ import { randomBytes } from "node:crypto";
 import { promises as dns } from "node:dns";
 
 import { fromPublicId, toPublicId, uuidv7, withGlobal, withTenant } from "@academorix/db";
+import {
+  ACADEMY_PLANS,
+  PLAN_FEATURE_FIELD,
+  planHasFeature,
+  plansWithFeature,
+} from "@academorix/domain";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
@@ -13,7 +19,6 @@ import { envConfig } from "../../lib/env-config";
 import { coded, guard, withCode } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { hit, type RateLimitRule } from "../../lib/rate-limit";
-import { assertPlanFeature } from "../../lib/plan-limits";
 import { hasAddOn } from "./add-ons";
 import { authAs } from "../../lib/synthetic-auth";
 import { recordAudit } from "./audit-publish";
@@ -68,6 +73,26 @@ export const watchDays = () =>
   platformInteger("tenancy.domains.watchDays", WATCH_DAYS, { min: 7, max: 30 });
 export const graceDays = () =>
   platformInteger("tenancy.domains.graceDays", GRACE_DAYS, { min: 1, max: 14 });
+
+/**
+ * Connecting an own domain (ACA-750, owner 15 Nov item 7: a priced add-on on every plan, Business
+ * and Enterprise included). Allowed on a plan with `customDomains` (Business, Enterprise, or no
+ * plan record) or while the `own_domain` add-on runs (`tenant_add_ons`: a purchase, an Ops grant,
+ * a contract or a trial). Otherwise the upgrade prompt every surface knows: `failed_precondition`,
+ * code `plan_feature_not_included`, field `plan_feature` = `customDomains`, with a message naming
+ * the add-on and the plan that includes it. Domains already connected are never cut off.
+ */
+export function ownDomainRefusal(plan: string | null, addOnRunning: boolean): APIError | null {
+  if (addOnRunning || planHasFeature(plan, "customDomains")) return null;
+  const from = plansWithFeature("customDomains")[0];
+  const included = from ? ` ${ACADEMY_PLANS[from].name} and up include it.` : "";
+  return withCode(
+    APIError.failedPrecondition(
+      `Your own domain is an add-on on your plan: add the Own domain add-on to connect one.${included}`,
+    ).withDetails({ fields: [{ field: PLAN_FEATURE_FIELD, message: "customDomains" }] }),
+    "plan_feature_not_included",
+  );
+}
 
 /** `taken`: an organization or authority holds the host (sign-in by realm, realms.ts). */
 export type DomainProblem = "txt_missing" | "txt_mismatch" | "not_routed" | "taken";
@@ -772,6 +797,7 @@ export const addCustomDomain = api(
         async () => {
           // The own-domain add-on (AED 29 a month, owner 15 Nov: on every plan), or until every plan
           // prices it a plan that includes it (`customDomains`): same rule as a hub's own domain.
+          // Read before the plan's transaction; any doubt reads as not running (fails closed).
           const addOn = await hasAddOn(a.tenantID, "own_domain");
           const row = await withTenant(await getOrm(), a, async (em) => {
             const state = await planOf(em);
@@ -782,7 +808,8 @@ export const addCustomDomain = api(
                 "tenancy_custom_domain_after_trial",
                 "Your own domain can be connected once you choose a plan. During the free trial your academy uses its academorix.com address.",
               );
-            if (!addOn) assertPlanFeature(state?.plan ?? null, "customDomains");
+            const refusal = ownDomainRefusal(state?.plan ?? null, addOn);
+            if (refusal) throw refusal;
             return insertDomain(em, a, { hostname, purpose });
           });
           await recordAudit(a, a.tenantID, {

@@ -412,13 +412,21 @@ export const ADD_ONS: Readonly<Record<AddOnId, AddOnDefinition>> = {
     rule: null,
     fairUse: "500 envelopes a month",
   }),
+  // Owner 15 Nov, item 7 (ACA-750, row 0.14): AED 29 a month on every plan below Business;
+  // Business and Enterprise include it. Connecting a domain checks the running add-on
+  // (tenancy `tenant_add_ons`) or a plan with `customDomains`.
   own_domain: addOn({
     id: "own_domain",
     name: "Own domain",
     kind: "feature",
     billing: "plan_interval",
     minimumPlan: "starter",
-    perPlan: { starter: sold(same(2_900, 900)), pro: inc(), business: inc(), enterprise: inc() },
+    perPlan: {
+      starter: sold(same(2_900, 900)),
+      pro: sold(same(2_900, 900)),
+      business: inc(),
+      enterprise: inc(),
+    },
   }),
   // D26: from Pro; Business includes it.
   white_label: addOn({

@@ -15,8 +15,8 @@ import {
   type SiteLocale,
   type SiteSectionV2,
 } from "@academorix/domain";
-import { withTenant } from "@academorix/db";
-import { api, type Header, type Query } from "encore.dev/api";
+import { fromPublicId, withTenant } from "@academorix/db";
+import { APIError, api, type Header, type Query } from "encore.dev/api";
 import { StructKeyspace, expireInSeconds } from "encore.dev/storage/cache";
 import { commerce, config, files, iam, scheduling, tenancy } from "~encore/clients";
 
@@ -25,7 +25,7 @@ import { can, requirePermission } from "../../lib/authz";
 import { cluster } from "../../lib/cache-cluster";
 import type { TenantThemeInputWire } from "../../lib/contracts/tenancy";
 import { ALL_SITE_APEXES, envConfig, type EnvConfig } from "../../lib/env-config";
-import { coded, guard } from "../../lib/errors";
+import { coded, guard, withCode } from "../../lib/errors";
 import { hit, hitIp } from "../../lib/rate-limit";
 import { isSiteUrl } from "../../lib/site-hosts";
 import { sendLimits } from "./cache";
@@ -62,6 +62,13 @@ import { tid } from "./tenant-sql";
  * only, and `GET /sites/preview` refuses anything but a live handle (a raw token is `not_found`).
  * No plaintext token or handle is stored anywhere, and nothing here logs one or a path. Mint, view
  * and read are all `sensitive: true`: Encore traces hold no payload or header of them.
+ *
+ * The grant is also STORED (`site_preview_grants`, migration 44, ACA-2463), and the stored row is
+ * the source of truth: the view trade and the public read both refuse a grant without its row, and
+ * DELETE ends the grant by deleting the member's rows (found by tenant + user, never through the
+ * cache index) before it clears the cache entries. DELETE answers ok only when every cache entry
+ * is cleared too; a cache error is an error to the caller (the stored grant has ended by then, so
+ * the link refuses either way). The cache can lose a grant, never keep one alive.
  */
 
 /** How long a token lives; a renewal starts the 10 minutes again. */
@@ -88,15 +95,16 @@ export const previewGrants = new StructKeyspace<{ hash: string }, PreviewGrant>(
 /**
  * The hash of the member's current token, so a renewal (which presents the token) can be matched
  * and DELETE can end the grant without the client sending anything back. Lives exactly as long
- * as the grant; holds no usable token (review L1).
+ * as the grant; holds no usable token (review L1). Only an index: DELETE never depends on it
+ * (the stored grant is found by the member). Exported for the tests (an evicted key is deleted).
  */
-const previewOfMember = new StructKeyspace<{ tenant: string; user: string }, { hash: string }>(
-  cluster,
-  {
-    keyPattern: "marketing/site-preview-member/:tenant/:user",
-    defaultExpiry: expireInSeconds(PREVIEW_TTL_SECONDS),
-  },
-);
+export const previewOfMember = new StructKeyspace<
+  { tenant: string; user: string },
+  { hash: string }
+>(cluster, {
+  keyPattern: "marketing/site-preview-member/:tenant/:user",
+  defaultExpiry: expireInSeconds(PREVIEW_TTL_SECONDS),
+});
 
 /** How long a view handle lives; one render makes several calls inside it. */
 export const VIEW_HANDLE_TTL_SECONDS = 60;
@@ -248,26 +256,171 @@ export const mintSitePreview = api(
         held.expiresAt > Date.now()
           ? { token: presented, salt: held.salt }
           : null;
-      if (current && !kept) await endGrant(current.hash);
 
-      const token = kept?.token ?? randomBytes(32).toString("base64url");
+      // The store first: renew the kept grant's row (only while it still stands), else add a new
+      // one; either way every other grant of this member ends here, whatever the cache holds.
+      const fresh = randomBytes(32).toString("base64url");
+      const { renewed, ended } = await storeMint(
+        a,
+        kept ? tokenHash(kept.token) : null,
+        tokenHash(fresh),
+        expiresAt,
+      );
+      const token = renewed && kept ? kept.token : fresh;
+      const hash = tokenHash(token);
+      // Their cache copies go too; the stored rows are gone already, so a miss here refuses anyway.
+      const stale = new Set(ended);
+      if (current && current.hash !== hash) stale.add(current.hash);
+      for (const h of stale) await previewGrants.delete({ hash: h }).catch(() => undefined);
+
       const grant: PreviewGrant = {
         tenant: a.tenantID,
         user: a.userID,
         consoleOrigin,
         since,
-        salt: kept?.salt ?? randomBytes(24).toString("base64url"),
+        salt: renewed && kept ? kept.salt : randomBytes(24).toString("base64url"),
         expiresAt,
       };
-      await previewGrants.set({ hash: tokenHash(token) }, grant);
-      await previewOfMember.set(member, { hash: tokenHash(token) });
+      await previewGrants.set({ hash }, grant);
+      await previewOfMember.set(member, { hash });
       return { token, expiresAt: new Date(expiresAt).toISOString() };
     }),
 );
 
-/** Ends a grant by its hash; its view handles stop resolving with it. */
-async function endGrant(hash: string): Promise<void> {
-  await previewGrants.delete({ hash }).catch(() => undefined);
+// --- the stored grant (ACA-2463): the source of truth ---------------------------------------------
+
+/** A member's id as the store keeps it, or null when it is not a user id (nothing can match). */
+function userUuid(id: string): string | null {
+  try {
+    return fromPublicId("user", id);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Mint in the store, in the caller's tenant (AuthData, never request input): renew `keptHash`'s
+ * row while it still stands, else add `freshHash`'s; then delete every other row of the member.
+ * Answers whether the kept grant was renewed and the hashes of the grants that ended.
+ */
+async function storeMint(
+  a: Caller,
+  keptHash: string | null,
+  freshHash: string,
+  expiresAt: number,
+): Promise<{ renewed: boolean; ended: string[] }> {
+  const until = new Date(expiresAt).toISOString();
+  return inTenant(a, async (em) => {
+    const user = fromPublicId("user", a.userID);
+    const renewed =
+      keptHash !== null &&
+      (
+        await em.execute<{ token_hash: string }[]>(
+          `UPDATE site_preview_grants SET expires_at = ?::timestamptz
+            WHERE tenant_id = ?::uuid AND user_id = ?::uuid AND token_hash = ? AND expires_at > now()
+            RETURNING token_hash`,
+          [until, tid(em), user, keptHash],
+        )
+      ).length > 0;
+    const hash = renewed && keptHash ? keptHash : freshHash;
+    const ended = await em.execute<{ token_hash: string }[]>(
+      `DELETE FROM site_preview_grants
+        WHERE tenant_id = ?::uuid AND user_id = ?::uuid AND token_hash <> ?
+        RETURNING token_hash`,
+      [tid(em), user, hash],
+    );
+    if (!renewed)
+      await em.execute(
+        `INSERT INTO site_preview_grants (token_hash, tenant_id, user_id, expires_at, created_at)
+         VALUES (?, ?::uuid, ?::uuid, ?::timestamptz, now())`,
+        [hash, tid(em), user, until],
+      );
+    return { renewed, ended: ended.map((r) => r.token_hash) };
+  });
+}
+
+/**
+ * Whether the stored grant behind `hash` still stands for the grant's own tenant and member and
+ * has not ended. A grant found only in the cache (evicted from the store, ended, or never stored)
+ * is no grant. Errors are not swallowed: a failed read is never a yes.
+ */
+async function storedGrantStands(hash: string, g: PreviewGrant): Promise<boolean> {
+  const user = userUuid(g.user);
+  if (!user) return false;
+  return withTenant(await getOrm(), { tenantID: g.tenant }, async (em) => {
+    const [row] = await em.execute<{ ok: number }[]>(
+      `SELECT 1 AS ok FROM site_preview_grants
+        WHERE tenant_id = ?::uuid AND token_hash = ? AND user_id = ?::uuid AND expires_at > now()`,
+      [tid(em), hash, user],
+    );
+    return !!row;
+  });
+}
+
+/** The cache steps of ending a preview; the tests hand in failing ones. */
+export interface PreviewCacheOps {
+  /** The member index (only a hint: a failed read is "nothing more to clear"). */
+  readMember(member: { tenant: string; user: string }): Promise<{ hash: string } | undefined>;
+  deleteGrant(hash: string): Promise<unknown>;
+  deleteMember(member: { tenant: string; user: string }): Promise<unknown>;
+}
+
+const previewCache: PreviewCacheOps = {
+  readMember: (m) => previewOfMember.get(m),
+  deleteGrant: (hash) => previewGrants.delete({ hash }),
+  deleteMember: (m) => previewOfMember.delete(m),
+};
+
+/** One retry, then false: a cache step that fails twice is reported, never taken for done. */
+async function twice(step: () => Promise<unknown>): Promise<boolean> {
+  for (let i = 0; i < 2; i++) {
+    try {
+      await step();
+      return true;
+    } catch {
+      // try once more
+    }
+  }
+  return false;
+}
+
+const notEnded = () =>
+  withCode(
+    APIError.unavailable("The website preview couldn't be ended. Try again."),
+    "marketing_preview_could_not_be_ended",
+  );
+
+/**
+ * End the caller's preview, fail-closed (ACA-2463). The caller is the session's member (tenant and
+ * user from AuthData, rule 10). First the store: every grant row of the member is deleted, found
+ * by tenant + user, never through the cache index, so from here on no check of the token or its
+ * handles can pass. Then the cache: the grants the store named, the one the index names (if it is
+ * readable), and the index itself, each step tried twice. Resolves only when all of that is done;
+ * a store error or a cache step that still fails throws, so the caller is never told "ok" falsely.
+ */
+export async function endMemberPreview(
+  a: Caller,
+  ops: PreviewCacheOps = previewCache,
+): Promise<void> {
+  const member = { tenant: a.tenantID, user: a.userID };
+  const user = userUuid(a.userID);
+  const ended = user
+    ? await inTenant(a, (em) =>
+        em.execute<{ token_hash: string }[]>(
+          `DELETE FROM site_preview_grants WHERE tenant_id = ?::uuid AND user_id = ?::uuid
+           RETURNING token_hash`,
+          [tid(em), user],
+        ),
+      )
+    : [];
+  const hashes = new Set(ended.map((r) => r.token_hash));
+  const indexed = await ops.readMember(member).catch(() => undefined);
+  if (indexed?.hash) hashes.add(indexed.hash);
+  const done = await Promise.all([
+    ...[...hashes].map((hash) => twice(() => ops.deleteGrant(hash))),
+    twice(() => ops.deleteMember(member)),
+  ]);
+  if (done.includes(false)) throw notEnded();
 }
 
 const VIEW = { bucket: "site-preview-view", max: 600, windowMs: 600_000 };
@@ -303,6 +456,7 @@ export const mintPreviewView = api(
       const g = await previewGrants.get({ hash }).catch(() => undefined);
       if (!g || g.expiresAt <= Date.now() || g.tenant !== a.tenantID || g.user !== a.userID)
         throw notFound();
+      if (!(await storedGrantStands(hash, g))) throw notFound();
       if (!can(a, "site.content.edit", null)) throw notFound();
       if (!(await config.capabilityFlag({ key: "sites.builder" })).on) throw notFound();
       const handle = randomBytes(24).toString("base64url");
@@ -364,17 +518,12 @@ export const mintPreviewDocument = api(
 /**
  * `DELETE /marketing/site/v2/preview` — end the caller's preview grant now (sign-out, closing the
  * editor); the view handles minted from it stop resolving. Needs no permission or flag: ending your own access must always work.
+ * Fail-closed (ACA-2463, `endMemberPreview`): ok only once the stored grant and every cache entry
+ * are gone; otherwise `unavailable` (`marketing_preview_could_not_be_ended`) or the store's error.
  */
 export const endSitePreview = api(
   { expose: true, auth: true, method: "DELETE", path: "/marketing/site/v2/preview" },
-  async (): Promise<void> =>
-    guard(async () => {
-      const a = me();
-      const member = { tenant: a.tenantID, user: a.userID };
-      const current = await previewOfMember.get(member).catch(() => undefined);
-      if (current) await endGrant(current.hash);
-      await previewOfMember.delete(member).catch(() => undefined);
-    }),
+  async (): Promise<void> => guard(() => endMemberPreview(me())),
 );
 
 // --- the public read (the sites Worker) ----------------------------------------------------------
@@ -603,6 +752,8 @@ export const sitePreview = api(
       if (!view || view.expiresAt <= Date.now()) throw notFound();
       const g = await previewGrants.get({ hash: view.grant }).catch(() => undefined);
       if (!g || g.expiresAt <= Date.now()) throw notFound();
+      // The stored grant decides (ACA-2463): an ended preview refuses even while a copy is cached.
+      if (!(await storedGrantStands(view.grant, g))) throw notFound();
       // The host's academy must be the token's: tenant from the host lookup, never the request.
       const { academy } = await tenancy.academyProfile({ siteHost: host });
       if (!academy || academy.id !== g.tenant) throw notFound();

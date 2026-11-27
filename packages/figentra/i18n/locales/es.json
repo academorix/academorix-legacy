@@ -31065,6 +31065,7 @@
   "error.code.marketing_campaign_changed_reload_and_try_again": "La campaña cambió. Recarga e inténtalo de nuevo.",
   "error.code.marketing_settings_changed_reload_and_try_again": "Los ajustes cambiaron. Recarga e inténtalo de nuevo.",
   "error.code.marketing_website_changed_reload_and_try_again": "El sitio web cambió. Recarga e inténtalo de nuevo.",
+  "error.code.marketing_preview_could_not_be_ended": "No pudimos terminar de cerrar la vista previa del sitio web. Se cerrará sola en un máximo de 10 minutos.",
   "error.code.marketing_single_send_cannot_be_ab_test": "Un envío único no puede ser una prueba A/B.",
   "error.code.marketing_ab_test_is_sent_once": "Una prueba A/B se envía una sola vez. Elige ahora o una fecha.",
   "error.code.marketing_import_evidence_5_to_200_characters": "Indica dónde dieron su consentimiento estas personas, en 5 a 200 caracteres, sin datos personales.",

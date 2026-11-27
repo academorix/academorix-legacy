@@ -29161,6 +29161,7 @@
   "error.code.marketing_campaign_changed_reload_and_try_again": "تغيّرت الحملة. أعد التحميل وحاول مجدداً.",
   "error.code.marketing_settings_changed_reload_and_try_again": "تغيّرت الإعدادات. أعد التحميل وحاول مجدداً.",
   "error.code.marketing_website_changed_reload_and_try_again": "تغيّر الموقع الإلكتروني. أعد التحميل وحاول مجدداً.",
+  "error.code.marketing_preview_could_not_be_ended": "تعذّر إكمال إغلاق معاينة الموقع الإلكتروني. ستُغلق تلقائياً خلال 10 دقائق.",
   "error.code.marketing_single_send_cannot_be_ab_test": "لا يمكن أن يكون الإرسال الفردي اختبار A/B.",
   "error.code.marketing_ab_test_is_sent_once": "يُرسَل اختبار A/B مرة واحدة. اختر الآن أو تاريخاً.",
   "error.code.marketing_import_evidence_5_to_200_characters": "اذكر أين وافق هؤلاء الأشخاص، في 5 إلى 200 حرف، دون أي تفاصيل شخصية.",

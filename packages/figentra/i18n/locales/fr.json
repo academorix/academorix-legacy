@@ -16552,6 +16552,7 @@
   "error.code.marketing_missing_permission_marketing_view": "Vous n'avez pas l'autorisation de consulter le marketing.",
   "error.code.marketing_settings_changed_reload_and_try_again": "Les paramètres ont changé. Rechargez la page et réessayez.",
   "error.code.marketing_website_changed_reload_and_try_again": "Le site web a changé. Rechargez la page et réessayez.",
+  "error.code.marketing_preview_could_not_be_ended": "Nous n'avons pas pu terminer la fermeture de l'aperçu du site web. Il se fermera de lui-même d'ici 10 minutes.",
   "error.code.marketing_single_send_cannot_be_ab_test": "Un envoi unique ne peut pas être un test A/B.",
   "error.code.marketing_ab_test_is_sent_once": "Un test A/B est envoyé une seule fois. Choisissez maintenant ou une date.",
   "error.code.marketing_import_evidence_5_to_200_characters": "Indiquez où ces personnes ont donné leur accord, en 5 à 200 caractères, sans données personnelles.",

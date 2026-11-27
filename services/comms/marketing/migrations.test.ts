@@ -68,6 +68,7 @@ describe("marketing migrations", () => {
       "site_branded_apps",
       "site_demo_marks",
       "site_staff_declarations",
+      "site_preview_grants",
     ];
     for (const t of tenantOwned)
       expect(s.get(t), t).toMatchObject({

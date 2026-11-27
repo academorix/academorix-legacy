@@ -121,6 +121,7 @@ import { moneyTotals } from "./labels";
 import { SportTag } from "./programme";
 import { SpotIllustration } from "./spot-illustration";
 import { RoleAvatar } from "./role-avatar";
+import { BALANCE_MIN_WIDTH, BalanceCell } from "./athletes/balance-cell";
 import { ErrorNote, RowsSkeleton } from "./ui";
 import { useAllOfLevel } from "@academorix/tenancy";
 
@@ -328,13 +329,9 @@ const makeColumns = (t: T): readonly ResourceColumn<AdminAthleteRow>[] => [
     id: "balance",
     header: t("console.athletes.profile.billing.balance"),
     align: "end",
+    minWidth: BALANCE_MIN_WIDTH,
     value: (r) => (r.balance ? formatMoney(r.balance) : ""),
-    cell: (r) =>
-      r.balance ? (
-        <span className="type-data">{formatMoney(r.balance)}</span>
-      ) : (
-        <span className="text-muted">{t("console.athletes.profile.billing.nothingDue")}</span>
-      ),
+    cell: (r) => <BalanceCell balance={r.balance} t={t} />,
   },
   {
     id: "lastAttended",

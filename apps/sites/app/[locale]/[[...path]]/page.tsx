@@ -22,6 +22,7 @@ import {
   ogLocale,
   pageLocales,
   pageUrl,
+  shareCardUrl,
   shareImage,
   siteOrigin,
 } from "@/lib/seo";
@@ -103,10 +104,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   // Every absolute URL is on the primary host, whichever host was asked (audit C1).
   const origin = siteOrigin(found.primaryHost);
   const url = pageUrl(origin, page.path, locale, fallback);
+  // The academy's own share image, else this page's generated card (SEO-T09).
   const image = shareImage({
     ogImage: httpsUrl(seo.ogImage),
-    logo: httpsUrl(found.academy.logoUrl),
-    origin,
+    generated: shareCardUrl({ origin, path: page.path, locale, publishedAt: found.publishedAt }),
   });
   const languages = pageLocales(page, fallback);
   return {
@@ -131,7 +132,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
         .filter((l) => l !== locale)
         .map((l) => ogLocale(l, found.academy.country)),
       url,
-      images: [{ url: image.url, width: image.width, height: image.height }],
+      images: [
+        { url: image.url, width: image.width, height: image.height, alt: found.academy.name },
+      ],
     },
     twitter: {
       card: image.card,

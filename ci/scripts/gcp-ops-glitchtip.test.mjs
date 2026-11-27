@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* ACA-2121: safety rules of GlitchTip in the ops Terraform root (infra/gcp-ops/glitchtip), read from the
-   files. The root is plan-only: no workflow applies it, and nothing may make it public or serve it by
-   accident. The shared platform (Cloud SQL, Redis, network, images) is checked in gcp-ops-root.test.mjs. */
+   files. CI plans, applies and drift-checks the root (production only after the approval and the owner's
+   hold), and nothing may make it public or serve it by accident. The shared platform (Cloud SQL, Redis, network, images) is checked in gcp-ops-root.test.mjs. */
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -103,14 +103,19 @@ test("the image is the digest-pinned copy in this project's academorix-glitchtip
   assert.match(rootMain, /"academorix-\$\{app\}@\$\{var\.project\}\.iam\.gserviceaccount\.com"/);
 });
 
-test("no workflow applies this root yet; the runbook exists", () => {
-  // only the no-cloud test job (fmt + validate) names the root; plan, apply and drift keep [gcp-app]
+test("only infra-gcp.yml runs this root: plan, drift and its own apply jobs; the runbook exists", () => {
   const wf = parse(readFileSync(join(repo, ".github/workflows/infra-gcp.yml"), "utf8"));
-  assert.deepEqual(wf.jobs.test.strategy.matrix.root, ["gcp-app", "gcp-ops"]);
-  for (const id of ["plan", "drift"])
-    assert.deepEqual(wf.jobs[id].strategy.matrix.root, ["gcp-app"], id);
+  for (const id of ["test", "plan", "drift"])
+    assert.deepEqual(wf.jobs[id].strategy.matrix.root, ["gcp-app", "gcp-ops"], id);
   for (const id of ["apply-staging", "apply-production"])
     assert.doesNotMatch(JSON.stringify(wf.jobs[id]), /gcp-ops/, id);
+  assert.deepEqual([].concat(wf.jobs["apply-ops-production"].needs), ["approve-ops-production"]);
+  assert.match(JSON.stringify(wf.jobs["apply-ops-production"]), /ci\.sh ready-apply production/);
+  // its runtime account and repository come from the owner's bootstrap, never from Terraform
+  const boot = readFileSync(join(repo, "infra/gcp-bootstrap.sh"), "utf8");
+  assert.match(boot, /local APPS=\(glitchtip chatwoot twenty\)/);
+  assert.match(boot, /academorix-glitchtip /);
+  assert.doesNotMatch(main, /google_service_account"|google_artifact_registry_repository/);
   for (const f of readdirSync(join(repo, ".github/workflows")))
     if (f !== "infra-gcp.yml")
       assert.doesNotMatch(

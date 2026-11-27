@@ -12,9 +12,11 @@ is `services/platform/files/scan-gcp.ts`).
 
 ```
 infra/
-  gcp-bootstrap.sh              owner, once per project (§3); --dry-run prints the commands only
-  gcp-modules/                  modules shared by every GCP root (gcp-app now, gcp-ops later)
+  gcp-bootstrap.sh              owner, once per project and root (§3 gcp-app, §13 --root gcp-ops); --dry-run prints only
+  gcp-modules/                  modules shared by every GCP root (gcp-app, gcp-ops)
     cloud-run-service/          Cloud Run v2 service, IAM required, authoritative run.invoker
+    cloud-run-worker-pool/      Cloud Run v2 worker pool (background workers: Sidekiq, Twenty's worker)
+  gcp-ops/                      root: the ops tools GlitchTip, Chatwoot, Twenty (§13; own project in production)
   gcp-app/                      root: resources in the app projects
     versions.tf                 Terraform 1.17.1 (mise.toml), google provider ~> 8.10.0 (.terraform.lock.hcl)
     envs/staging.tfvars         academorix-staging, europe-west1
@@ -251,3 +253,96 @@ gcloud run services describe <encore service> --project academorix-prod --region
 ```
 
 Write the answer here when it is known. Until then treat 100 s as the limit for anything a person waits for.
+
+## 13. The ops root (`gcp-ops`: GlitchTip, Chatwoot, Twenty)
+
+ACA-2121 (GlitchTip), ACA-2119 (Chatwoot), ACA-2122 (Twenty); CTO rulings 1, 5 and 6 (27 Nov). The code is
+`infra/gcp-ops/`, one module per app on a shared platform (network, one Cloud SQL instance, one Memorystore,
+the Resend key's secret). Each app has its own runbook: `gcp-glitchtip.md`, `gcp-chatwoot.md`,
+`gcp-twenty.md`. Costs: `gcp-ops-cost.md`.
+
+| Environment | Project | Region | State |
+| --- | --- | --- | --- |
+| staging | `academorix-staging` (shared with gcp-app and Encore; fake data only) | `europe-west1` | `gs://academorix-staging-tfstate/gcp-ops` (the bucket gcp-app made) |
+| production | **`academorix-ops`**, the ops tools' own project (never `academorix-prod`) | `me-central1` | `gs://academorix-ops-tfstate/gcp-ops` |
+
+### 13.1 What `infra/gcp-bootstrap.sh --root gcp-ops` makes
+
+Idempotent; `--dry-run` prints every command and changes nothing (CI runs it that way on every PR). The
+script refuses `--project academorix-prod` for this root and never creates a project.
+
+| Step | What | Why |
+| --- | --- | --- |
+| 0 (production only) | Prints the owner's `gcloud projects create academorix-ops` and `gcloud billing projects link` lines, then stops if the project is not there | The project is the boundary from the children's data: no shared IAM, no shared network |
+| 1 | APIs: run, sqladmin, redis, secretmanager, artifactregistry, compute, servicenetworking, cloudscheduler, iam, iamcredentials, sts, storage, cloudresourcemanager | Cloud Run reaches the private network by **Direct VPC egress**, so no `vpcaccess` connector (nothing to pay for or patch) |
+| 2 | State bucket `<project>-tfstate`: versioned, uniform access, public access prevention | Staging reuses gcp-app's bucket under the `gcp-ops/` prefix |
+| 3 | WIF pool `github`, provider `academorix-legacy`: this repository only; `attribute.gate = apply-<env>` only for a job of `infra-gcp.yml` on `main` in that GitHub Environment | The same pool and mapping as gcp-app; in staging the script updates the existing provider to the same values |
+| 4 | `tf-ops-plan@` (any job of the repo) and `tf-ops-deploy@` (gate `apply-<env>` only); no keys | Their own pair: the ops root never uses gcp-app's `tf-plan` / `tf-deploy` and the other way round |
+| 5 | Runtime accounts `academorix-{glitchtip,chatwoot,twenty}@` with `roles/cloudsql.client` + `roles/cloudsql.instanceUser` on the `academorix-ops` instance only (IAM condition) | The Cloud SQL Auth Proxy sidecar signs in as the account (IAM database auth, no password) |
+| 5 | Artifact Registry `academorix-glitchtip`, `academorix-chatwoot`, `academorix-twenty`, `academorix-ops-shared` (docker, immutable tags, **no cleanup policy**); writer = `tf-ops-deploy` only | The image mirror's targets (`images.json`); every pinned digest stays there for a rollback |
+| 5 | `tf-ops-deploy` grants, below | Scoped to the ops apps' names wherever Google takes a condition |
+
+`tf-ops-deploy` (the plan identity gets the matching viewer role under the same condition):
+
+| Role | Scope |
+| --- | --- |
+| `roles/cloudsql.admin` | the `academorix-ops` instance, its databases and users only |
+| `roles/run.admin` | Cloud Run services, worker pools and jobs whose name contains `academorix-glitchtip`, `academorix-chatwoot` or `academorix-twenty` |
+| custom `academorixOpsSecretNames` | secrets `glitchtip-*`, `chatwoot-*`, `twenty-*`, `ops-*`: metadata and IAM only. **No** `versions.add` or `versions.access`: CI can never write or read a secret value |
+| custom `academorixOpsBucketAdmin` | buckets `<project>-glitchtip-*`, `-chatwoot-*`, `-twenty-*`: settings and IAM, no object access |
+| `roles/storage.objectAdmin` | the state bucket's `gcp-ops/` prefix only |
+| `roles/iam.serviceAccountUser` | the three runtime accounts only (Cloud Run, the worker pools and the Scheduler job run as them) |
+| `roles/artifactregistry.writer` | the four ops repositories only |
+| custom `academorixOpsCreate` (project, unconditioned) | `run.services/workerpools/jobs.create`, `run.operations.get`, `cloudsql.instances.create`, `secretmanager.secrets.create`, `storage.buckets.create`: a create is checked before the resource has a name to match |
+| `roles/redis.admin`, `roles/cloudscheduler.admin`, `roles/compute.networkAdmin`, `roles/servicenetworking.networksAdmin` (project, unconditioned) | Memorystore, Cloud Scheduler and VPC networks take no resource-name condition |
+
+Known limits, accepted (CTO ruling 1 is what makes them acceptable):
+
+- In `academorix-ops` the project is the boundary: it holds the ops tools only, so the four unconditioned
+  roles reach nothing else. In `academorix-staging` they reach every Memorystore instance, Scheduler job and
+  VPC network of the staging project (fake data only); the script prints this warning.
+- In staging both roots' deploy identities accept the same gate (`apply-staging`): GitHub's token names the
+  workflow and environment but not the job, so any `infra-gcp.yml` job on `main` in Environment `staging` may
+  take either. The workflow picks one per job and the test (`ci/scripts/infra-gcp.test.mjs`) checks that no
+  job takes the other root's identity. Production has no overlap: the two roots live in different projects.
+- Not granted on purpose: `roles/owner`, `editor`, `secretmanager.admin` / `secretAccessor` / `secretVersionAdder`,
+  `storage.admin`, `iam.serviceAccountAdmin`, project IAM admin. The deploy identity never creates a service
+  account or a project grant; the runtime accounts and their Cloud SQL roles come from this script.
+
+To prove on the **first staging apply** (each is a one-line fix in the script if it fails):
+the Cloud SQL, Secret Manager and bucket conditions are accepted with these resource names; worker pools and
+Cloud Scheduler are available in the region; `academorixOpsCreate` covers every create the plan makes.
+
+### 13.2 CI (`infra-gcp.yml`)
+
+| Job | gcp-ops |
+| --- | --- |
+| `test` | matrix root `gcp-ops`: fmt, `validate -backend=false`, shellcheck of `infra/gcp-ops/scripts/ci.sh`, the bootstrap dry runs |
+| `plan` (PR) | matrix `gcp-ops` × staging / production with `GCP_OPS_<ENV>_PLAN_SA`, `-lock=false`, one sticky comment each |
+| `apply-ops-staging` (main) | Environment `staging`, `tf-ops-deploy`: mirror the `images.json` pins (skopeo, `--all --preserve-digests`, digest re-checked), then `terraform apply` |
+| `approve-ops-production` | `approve-production.yml`, its own `track: gcp-ops`, only after a staging apply |
+| `apply-ops-production` | Environment `production`; refused unless the repository variable `GCP_OPS_PRODUCTION_APPLY_OK` is `true` (set by the owner after the cost yes); then the mirror into `academorix-ops`'s registry and `terraform apply` |
+| `drift` (nightly) | matrix `gcp-ops` × staging / production, read-only; a difference opens the `infra-drift` issue |
+
+Until an environment is bootstrapped (its `GCP_OPS_<ENV>_*` variables unset) or its tfvars lack a decision
+(today: GlitchTip's `public_ingestion`), its plan, apply and drift steps are skipped with a notice.
+`infra/gcp-ops/scripts/ci.sh ready <env>` prints why.
+
+### 13.3 Owner checklist (about 15 minutes; staging first, then ops)
+
+1. **Read the dry runs** (2 min): `infra/gcp-bootstrap.sh --root gcp-ops --env staging --dry-run` and the same
+   with `--env production`. Nothing is changed.
+2. **Staging** (4 min): `infra/gcp-bootstrap.sh --root gcp-ops --env staging`, answer `y`. Set the three
+   `gh variable set GCP_OPS_STAGING_*` lines it prints and record them in Infisical. The next merge that touches
+   `infra/gcp-*` (or `workflow_dispatch` action=apply) plans and applies staging.
+3. **Create `academorix-ops`** (3 min): the two lines from step 0 (`gcloud projects create academorix-ops …`,
+   `gcloud billing projects link …`) with the organization and billing account ids.
+4. **Ops** (4 min), after the first staging ops apply is green: `infra/gcp-bootstrap.sh --root gcp-ops --env
+   production`, answer `y`, set the three `GCP_OPS_PRODUCTION_*` variables, record them in Infisical.
+5. **Values and yes** (2 min, when each app is to serve): the secret values in Infisical (GlitchTip secret key,
+   Chatwoot `SECRET_KEY_BASE`, HMAC token and the three `chatwoot-ar-encryption-*`, Twenty `APP_SECRET` and
+   `ENCRYPTION_KEY`, the Resend SMTP key); the cost yes per app (`gcp-ops-cost.md`); then
+   `gh variable set GCP_OPS_PRODUCTION_APPLY_OK --body true`. DNS for `errors.`, `support.` and
+   `crm.academorix.com` once each app serves.
+
+Rollback, drift and the hold work as for gcp-app (§9, §10, §5a); never apply, import or delete by hand.

@@ -1,0 +1,105 @@
+#!/usr/bin/env bash
+# infra/gcp-ops/scripts/ci.sh: the shell behind the gcp-ops jobs of .github/workflows/infra-gcp.yml
+# (ACA-2121, ACA-2119, ACA-2122). Same commands as infra/gcp-app/scripts/ci.sh, so the plan and drift
+# matrices call either root the same way; testable without a cloud (ci/scripts/infra-gcp.test.mjs).
+#
+#   ci.sh ready <env>          exit 0 if envs/<env>.tfvars can plan (project, region, the decisions the root
+#                              has no default for); else print why
+#   ci.sh ready-apply <env>    `ready`, plus what an APPLY needs; production: academorix-ops / me-central1
+#                              and the owner's hold switch GCP_OPS_PRODUCTION_APPLY_OK=true (set after the
+#                              owner's cost yes, docs/runbooks/gcp-ops-cost.md)
+#   ci.sh registry <env>       print the environment's Artifact Registry host
+#   ci.sh images <env>         print "<source>@<digest> <copy>:<tag> <digest>" per image of images.json
+#   ci.sh mirror <env>         copy each pinned upstream image unchanged (same digest) into the environment's
+#                              registry, if not there yet; a tag already holding another digest fails
+#   ci.sh init <env>           terraform init against <env>'s state (envs/<env>.gcs.tfbackend)
+#   ci.sh plan <env> [args]    terraform plan (extra args passed through)
+#   ci.sh apply <env>          terraform apply
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cmd="${1:-}"
+env_name="${2:-}"
+case "$env_name" in staging | production) ;; *) echo "usage: ci.sh <cmd> staging|production" >&2; exit 2 ;; esac
+shift 2
+TFVARS="$ROOT_DIR/envs/${env_name}.tfvars"
+IMAGES="$ROOT_DIR/images.json"
+
+tfvar() { # name → string value from the env's tfvars (uncommented lines only)
+  sed -n -E "s/^[[:space:]]*$1[[:space:]]*=[[:space:]]*\"([^\"]*)\".*/\1/p" "$TFVARS" | tail -1
+}
+
+tfbool() { # name → true / false from the env's tfvars (uncommented lines only)
+  sed -n -E "s/^[[:space:]]*$1[[:space:]]*=[[:space:]]*(true|false)[[:space:]]*(#.*)?$/\1/p" "$TFVARS" | tail -1
+}
+
+registry() { echo "$(tfvar region)-docker.pkg.dev"; }
+
+images() {
+  local project
+  project="$(tfvar project)"
+  jq -r --arg reg "$(registry)/${project}" \
+    '.images | to_entries[] | .value | "\(.source)@\(.digest) \($reg)/\(.repository)/\(.name):\(.tag) \(.digest)"' \
+    "$IMAGES"
+}
+
+case "$cmd" in
+  ready)
+    why=()
+    project="$(tfvar project)"
+    region="$(tfvar region)"
+    want_project="$([ "$env_name" = production ] && echo academorix-ops || echo academorix-staging)"
+    want_region="$([ "$env_name" = production ] && echo me-central1 || echo europe-west1)"
+    [ "$project" = "$want_project" ] || why+=("project must be ${want_project}, not \"${project}\" (CTO ruling 1)")
+    [ "$region" = "$want_region" ] || why+=("region must be ${want_region}, not \"${region}\"")
+    # The root has no default for these on purpose: a plan refuses without them.
+    [ -n "$(tfbool public_ingestion)" ] || why+=("public_ingestion is not decided (a CTO decision: docs/runbooks/gcp-glitchtip.md section 2)")
+    if [ ${#why[@]} -gt 0 ]; then
+      echo "envs/${env_name}.tfvars: $(printf '%s; ' "${why[@]}" | sed 's/; $//')"
+      exit 1
+    fi
+    ;;
+  ready-apply)
+    why=()
+    if ! ready_out="$("$0" ready "$env_name")"; then why+=("$ready_out"); fi
+    if [ "$env_name" = production ]; then
+      # The owner's hold: no production ops apply until the owner's cost yes (docs/runbooks/gcp-ops-cost.md)
+      # and the repository variable set by the owner. Agents never set it; anything but "true" refuses.
+      [ "${GCP_OPS_PRODUCTION_APPLY_OK:-}" = "true" ] || why+=("the production gcp-ops apply is held: after the cost yes (docs/runbooks/gcp-ops-cost.md) the owner sets the repository variable GCP_OPS_PRODUCTION_APPLY_OK to true")
+    fi
+    if [ ${#why[@]} -gt 0 ]; then
+      printf '%s\n' "${why[@]}" | sed 's/^/- /'
+      exit 1
+    fi
+    ;;
+  registry) registry ;;
+  images) images ;;
+  mirror)
+    command -v skopeo >/dev/null || { echo "skopeo is not installed" >&2; exit 1; }
+    images | while read -r src dst digest; do
+      repo="${dst%:*}"
+      if skopeo inspect --raw "docker://${repo}@${digest}" >/dev/null 2>&1; then
+        echo "already mirrored: ${dst} (${digest})"
+        continue
+      fi
+      # --all keeps the multi-platform index; --preserve-digests refuses any rewrite of a manifest.
+      skopeo copy --all --preserve-digests --retry-times 3 "docker://${src}" "docker://${dst}"
+      got="sha256:$(skopeo inspect --raw "docker://${dst}" | sha256sum | cut -d' ' -f1)"
+      [ "$got" = "$digest" ] || { echo "mirror of ${src} has digest ${got}, not ${digest}" >&2; exit 1; }
+      echo "mirrored: ${dst} (${digest})"
+    done
+    ;;
+  init)
+    cd "$ROOT_DIR"
+    terraform init -input=false -backend-config="envs/${env_name}.gcs.tfbackend"
+    ;;
+  plan)
+    cd "$ROOT_DIR"
+    terraform plan -input=false -no-color -var-file="envs/${env_name}.tfvars" "$@"
+    ;;
+  apply)
+    cd "$ROOT_DIR"
+    terraform apply -input=false -auto-approve -no-color -var-file="envs/${env_name}.tfvars"
+    ;;
+  *) echo "unknown command: $cmd" >&2; exit 2 ;;
+esac

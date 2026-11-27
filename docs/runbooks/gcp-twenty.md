@@ -1,8 +1,7 @@
 # Twenty on Google Cloud (plan, ACA-2122)
 
-Status: **plan only.** The code is `infra/gcp-ops/twenty/`, one of the three app modules of the ops root
-`infra/gcp-ops/` (GlitchTip, Chatwoot, Twenty; one Terraform root, one state per environment). No workflow
-applies it and nothing is created. Production lives in the ops tools' own project `academorix-ops` in Doha
+Status: **built, not applied.** The code is `infra/gcp-ops/twenty/`, one of the three app modules of the ops root
+`infra/gcp-ops/` (GlitchTip, Chatwoot, Twenty; one Terraform root, one state per environment). CI plans it on pull requests and applies it from `main` once the owner has run the bootstrap (`docs/runbooks/gcp-infra.md` §13); production only after its approval and the owner's hold. Nothing is created yet. Production lives in the ops tools' own project `academorix-ops` in Doha
 (`me-central1`); staging in `academorix-staging` (`europe-west1`, fake data only). The shared platform
 (network, Cloud SQL, Memorystore, the Resend key) is described in `docs/runbooks/gcp-glitchtip.md` section 1.
 

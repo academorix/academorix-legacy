@@ -5,10 +5,12 @@
    per privacy policy v1.0, nothing public or serving by accident, and support.chat.provider still `none`.
    The shared platform (Cloud SQL, Redis, buckets, secrets, images) is checked in gcp-ops-root.test.mjs. */
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { parse } from "yaml";
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const read = (p) => readFileSync(join(repo, p), "utf8");
@@ -190,4 +192,56 @@ test("support.chat.provider stays none: the platform default is unchanged", () =
   const entry = settings.slice(settings.indexOf('"support.chat.provider"'));
   assert.match(entry.slice(0, 600), /default:\s*"none"/);
   assert.doesNotMatch(main, /support\.chat\.provider/);
+});
+
+test("the owner's bootstrap makes the chatwoot runtime account and its repository; the deploy identity may act as it", () => {
+  const r = spawnSync(
+    "bash",
+    [join(repo, "infra/gcp-bootstrap.sh"), "--root", "gcp-ops", "--env", "production", "--dry-run"],
+    { encoding: "utf8", env: { PATH: process.env.PATH } },
+  );
+  assert.equal(r.status, 0, r.stderr);
+  const c = r.stdout.split("\n").filter((l) => l.startsWith("+ "));
+  const sa = "academorix-chatwoot@academorix-ops.iam.gserviceaccount.com";
+  assert.ok(c.some((l) => l.includes("service-accounts create academorix-chatwoot ")));
+  assert.ok(c.some((l) => l.includes("artifacts repositories create academorix-chatwoot ")));
+  for (const role of ["roles/cloudsql.client", "roles/cloudsql.instanceUser"])
+    assert.ok(
+      c.some((l) =>
+        l.includes(
+          `--member=serviceAccount:${sa} --role=${role} --condition=expression=resource.name == "projects/academorix-ops/instances/academorix-ops"`,
+        ),
+      ),
+      role,
+    );
+  assert.ok(
+    c.some((l) =>
+      l.includes(
+        `add-iam-policy-binding ${sa} --member=serviceAccount:tf-ops-deploy@academorix-ops.iam.gserviceaccount.com --role=roles/iam.serviceAccountUser`,
+      ),
+    ),
+  );
+  // its Cloud Run names fall inside the deploy identity's run.admin condition
+  const run = c.find((l) =>
+    l.includes("tf-ops-deploy@academorix-ops.iam.gserviceaccount.com --role=roles/run.admin "),
+  );
+  assert.match(run, /resource\.name\.contains\("\/academorix-chatwoot"\)/);
+  for (const m of read("infra/gcp-ops/chatwoot/main.tf").matchAll(
+    /^\s*name\s*=\s*"(academorix-chatwoot[^"]*)"/gm,
+  ))
+    assert.ok(m[1].startsWith("academorix-chatwoot"), m[1]);
+  // its secrets fall inside the secret-names condition (never a value)
+  const sec = c.find((l) =>
+    l.includes("--role=projects/academorix-ops/roles/academorixOpsSecretNames "),
+  );
+  assert.match(sec, /secrets\/chatwoot-/);
+});
+
+test("CI plans, applies and drift-checks the root holding chatwoot; production only behind its approval", () => {
+  const wf = parse(read(".github/workflows/infra-gcp.yml"));
+  for (const id of ["plan", "drift"])
+    assert.ok(wf.jobs[id].strategy.matrix.root.includes("gcp-ops"), id);
+  assert.equal(wf.jobs["apply-ops-staging"].environment, "staging");
+  assert.equal(wf.jobs["apply-ops-production"].environment, "production");
+  assert.deepEqual([].concat(wf.jobs["apply-ops-production"].needs), ["approve-ops-production"]);
 });

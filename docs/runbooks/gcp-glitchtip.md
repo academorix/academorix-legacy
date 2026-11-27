@@ -1,8 +1,8 @@
 # GlitchTip on Google Cloud (plan, ACA-2121)
 
-Status: **plan only.** The code is `infra/gcp-ops/glitchtip/`, one of the three app modules of the ops
+Status: **built, not applied.** The code is `infra/gcp-ops/glitchtip/`, one of the three app modules of the ops
 root `infra/gcp-ops/` (GlitchTip, Chatwoot, Twenty; one Terraform root, one state per environment).
-No workflow applies it, nothing is created, and nothing reads it yet. Today GlitchTip runs on AWS
+CI plans it on pull requests and applies it from `main` once the owner has run the bootstrap (`docs/runbooks/gcp-infra.md` §13); production only after its approval and the owner's hold. Nothing is created yet. Today GlitchTip runs on AWS
 (`infra/platform`, `docs/runbooks/glitchtip-errors.md`); this plan is its Google Cloud home. Production
 lives in the ops tools' **own project, `academorix-ops`, in Doha (`me-central1`)**, apart from
 `academorix-prod` and its children's data (no shared IAM, no shared network; CTO ruling 1, 27 Nov).
@@ -101,9 +101,9 @@ list; public calls are its separate `public_invoker` switch, which GlitchTip set
   Cloud SQL Auth Proxy) pushed by CI, unchanged, into the environment's registry.
 - The value of `glitchtip-secret-key` set in Infisical by the owner (synced to Secret Manager), and
   then `serve = { glitchtip = true }` in the environment's tfvars, after the owner's cost yes.
-- A workflow like `infra-gcp.yml`: plan on pull requests with the read-only identity, apply on main
-  after `approve-production` for production, and the same `ready-apply` hard conditions as the
-  scanner (ACA-2149), including a held production switch.
+- The workflow exists (`infra-gcp.yml`, root `gcp-ops`; `gcp-infra.md` §13.2): plan on pull requests
+  with the read-only identity, apply on main, production after `approve-ops-production` and only while
+  the owner's `GCP_OPS_PRODUCTION_APPLY_OK` is `true`.
 - The Head of Engineering and CTO sequence: staging first, one error from the console, then production.
 
 ## 5. Moving from AWS (after the apply, not part of this plan)

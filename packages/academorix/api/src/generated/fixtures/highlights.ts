@@ -42,6 +42,7 @@ export const approveHighlightFixture: Res<video_analysis.ServiceClient, "approve
       wholeBlurs: 1,
     },
   ],
+  sample: false,
 };
 
 /** `POST /video/matches/:id/highlights` (video-analysis.cutMatchHighlights) */
@@ -85,6 +86,7 @@ export const fixtureHighlightReelsFixture: Res<video_analysis.ServiceClient, "fi
           wholeBlurs: 1,
         },
       ],
+      sample: false,
     },
   ],
 };
@@ -121,6 +123,7 @@ export const highlightQueueFixture: Res<video_analysis.ServiceClient, "highlight
           wholeBlurs: 1,
         },
       ],
+      sample: false,
     },
   ],
 };
@@ -156,6 +159,7 @@ export const highlightReviewFixture: Res<video_analysis.ServiceClient, "highligh
         wholeBlurs: 1,
       },
     ],
+    sample: false,
   },
   approvalToken: null,
   approvalExpiresAt: null,
@@ -191,6 +195,7 @@ export const rejectHighlightFixture: Res<video_analysis.ServiceClient, "rejectHi
       wholeBlurs: 1,
     },
   ],
+  sample: false,
 };
 
 /** Every fixture of the domain by registry name, with the route that returns it. */

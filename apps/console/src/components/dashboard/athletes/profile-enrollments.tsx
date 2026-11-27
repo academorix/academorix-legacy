@@ -29,7 +29,7 @@ import { useNavigate } from "react-router";
 
 import { useI18n, useT } from "@/lib/i18n";
 
-import type { FieldValue } from "../crud/types";
+import type { FieldValue } from "../crud";
 import { useStackedOverlay } from "../drawer";
 import { CreateFlow } from "../flows/create-flow";
 import { defineCreateFlow, type StepRenderProps } from "../flows/types";

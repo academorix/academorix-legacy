@@ -1,8 +1,10 @@
+import { fromPublicId, withTenant } from "@academorix/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { commerce } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
 import { fakeStripe } from "./fake-stripe";
+import { getOrm } from "./orm";
 import { makeWorld, type World } from "./test-world";
 
 /*
@@ -68,6 +70,15 @@ async function saveCard(who: World["family"], ref: string, last4: string, expYea
   );
 }
 
+/** A saved card whose expiry has passed since it was saved (an expired card can't be saved). */
+async function expire(w: World, paymentMethodId: string) {
+  await withTenant(await getOrm(), { tenantID: w.tenantId }, (em) =>
+    em.execute(`UPDATE payment_methods SET exp_month = 12, exp_year = 2020 WHERE id = ?::uuid`, [
+      fromPublicId("paymentMethod", paymentMethodId),
+    ]),
+  );
+}
+
 beforeAll(async () => {
   A = await makeWorld("dcard-a");
   B = await makeWorld("dcard-b");
@@ -115,7 +126,8 @@ describe("desk card on file", () => {
 
   it("refuses an expired card and another payer's card", async () => {
     const o = await order(A, kit);
-    const old = await saveCard(A.family, "pm_desk_old", "1111", 2020);
+    const old = await saveCard(A.family, "pm_desk_old", "1111");
+    await expire(A, old.id);
     const other = await saveCard(A.family2, "pm_desk_other", "2222");
     const listed = await commerce.deskSavedCards({ id: o.id }, { authData: A.frontDesk });
     expect(listed.cards.find((c) => c.id === old.id)?.blocked).toBe("expired");

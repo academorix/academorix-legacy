@@ -58,6 +58,8 @@ import {
 } from "./lib/gen-service/write-format.mjs";
 import { renderSurface, surfaceOf } from "./lib/gen-service/surface.mjs";
 import { mergeRegistry, registryKey, registryRows } from "./lib/gen-service/registry-rows.mjs";
+import { applyPreset } from "./lib/gen-service/app.mjs";
+import { checkTopics, parseTopics } from "./event-versions.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "../..");
@@ -5377,7 +5379,7 @@ describe("task G: new-service needs (keyless writes, internal endpoints, tags, t
   // ---- (d) generated.topics[].file --------------------------------------------------------------
 
   const topic = (name, exp, fileName) =>
-    `      { name: "${name}", export: "${exp}", payload: "ThingWire", typeImports: [{ from: "./wire", names: ["ThingWire"] }]${fileName === undefined ? "" : `, file: ${JSON.stringify(fileName)}`} },`;
+    `      { name: "${name}", export: "${exp}", payload: "ThingWire", version: 1, typeImports: [{ from: "./wire", names: ["ThingWire"] }]${fileName === undefined ? "" : `, file: ${JSON.stringify(fileName)}`} },`;
   const TOPICS =
     (...list) =>
     (t) =>
@@ -5483,7 +5485,7 @@ describe("task G: new-service needs (keyless writes, internal endpoints, tags, t
       rejects(
         (t) =>
           TOPICS(
-            `      { name: "thing-changed", export: "thingChanged", payload: "ThingWire", typeImports: [{ from: "./wire", names: ["ThingWire"] }], file: ${bad} },`,
+            `      { name: "thing-changed", export: "thingChanged", payload: "ThingWire", version: 1, typeImports: [{ from: "./wire", names: ["ThingWire"] }], file: ${bad} },`,
           )(t),
         "file is",
         "shape",
@@ -6069,5 +6071,441 @@ describe("golden: the committed generated files of the repository", () => {
       0,
       `${x.stdout}${x.stderr}\nrun: node tools/scripts/gen-service.mjs --all`,
     );
+  });
+});
+
+// ---- row 14.22 (ACA-201): presets, workflows: true, event versions ---------------------------------
+// The four manifest additions of docs/plans/define-app.md on the Academorix generator (ADR 0050, amendment of
+// 26 Nov 2026): a service takes defaults from a preset of services/app.declaration.ts (G24, which also
+// refuses the gateway and CORS: they stay in services/encore.app), `workflows: true` writes the engine's
+// triggers (G23), and generated topics carry their event version (G22). The endpoint registry rows are the
+// `--registry` tests above.
+
+describe("row 14.22: presets, workflows: true and event versions", () => {
+  const WIDGETS = "academy/widgets";
+  const DECL = `services/${WIDGETS}/service.declaration.ts`;
+  const EVENTS = `services/${WIDGETS}/events.ts`;
+  const APP_FILE = "services/app.declaration.ts";
+  /** The widgets fixture with `[file, from, to]` edits and extra files, generated. */
+  const run = (edits = [], files = {}) => {
+    const r = goodRoot();
+    for (const [rel, from, to] of edits) {
+      const f = join(r, rel);
+      const src = read(f);
+      assert.ok(src.includes(from), `${rel} has ${JSON.stringify(from)}`);
+      writeFileSync(f, src.replace(from, to));
+    }
+    for (const [rel, content] of Object.entries(files)) put(r, rel, content);
+    return { r, g: generate({ root: r, id: WIDGETS, ts }) };
+  };
+  const gen = (edits, files) => run(edits, files).g;
+  const text = (g, name) => g.files.find((f) => f.name === name)?.text;
+  const body = (g, name) => text(g, name).split("\n").slice(2).join("\n");
+  const refusedWith = (g, rule, word) => {
+    assert.deepEqual(g.files, [], `${rule} ${word}: no file is written`);
+    assert.ok(
+      g.findings.some((f) => f.rule === rule && f.message.includes(word)),
+      `${rule} ${word}: ${g.findings.map((f) => `${f.rule} ${f.message}`).join(" | ")}`,
+    );
+  };
+
+  // ---- G22 event versions ---------------------------------------------------------------------------
+
+  const V1 = "        version: 1,\n";
+  const addTopic = (fields) => [
+    DECL,
+    "    ],\n    subscriptions: [",
+    `      { name: "widget-archived-v2", export: "widgetArchivedV2", payload: "WidgetArchivedV2", typeImports: [{ from: "./events", names: ["WidgetArchivedV2"] }]${fields} },\n    ],\n    subscriptions: [`,
+  ];
+  const V2_PAYLOAD = "export interface WidgetArchivedV2 {\n  version: 2;\n  widgetId: string;\n}\n";
+  const V2_EVENTS = [
+    EVENTS,
+    "export const widgetChanged",
+    `${V2_PAYLOAD}\nexport const widgetChanged`,
+  ];
+
+  test("G22 a generated topic declares its version, or is an internal job", () => {
+    refusedWith(gen([[DECL, V1, ""]]), "G22", "every event carries a version");
+    refusedWith(gen([[DECL, V1, "        version: 0,\n"]]), "G22", "whole number, 1 or more");
+    refusedWith(
+      gen([[DECL, V1, `${V1}        supersedes: "widget-old",\n`]]),
+      "G22",
+      "a v1 topic has no predecessor",
+    );
+    const job = gen([[DECL, V1, "        internalJob: true,\n"]]);
+    assert.deepEqual(job.findings, []);
+    assert.match(
+      text(job, "topics.ts"),
+      /\/\*\* @internal-job — only this service publishes and subscribes\. \*\/\nexport const widgetArchived = new Topic/,
+    );
+    refusedWith(
+      gen([[DECL, V1, `        internalJob: true,\n        supersedes: "widget-old",\n`]]),
+      "G22",
+      "names no predecessor",
+    );
+    // a v1 topic is written exactly as before: no tag
+    assert.match(text(gen(), "topics.ts"), /\n\nexport const widgetArchived = new Topic/);
+  });
+
+  test("G22 the payload carries the declared version, in a file of the service", () => {
+    const payload = "export interface WidgetArchivedV1 {\n  version: 1;";
+    refusedWith(
+      gen([[EVENTS, payload, "export interface WidgetArchivedV1 {"]]),
+      "G22",
+      "has no literal `version: 1`",
+    );
+    refusedWith(
+      gen([[EVENTS, payload, "export interface WidgetArchivedV1 {\n  version?: 1;"]]),
+      "G22",
+      "has no literal `version: 1`",
+    );
+    refusedWith(
+      gen([[EVENTS, payload, "export interface WidgetArchivedV1 {\n  version: 3;"]]),
+      "G22",
+      "carries `version: 3`",
+    );
+    refusedWith(
+      gen([
+        [
+          DECL,
+          `typeImports: [{ from: "./events", names: ["WidgetArchivedV1"] }]`,
+          `typeImports: [{ from: "@academorix/widget-events", names: ["WidgetArchivedV1"] }]`,
+        ],
+      ]),
+      "G22",
+      "declare it in a file of the service",
+    );
+  });
+
+  test("G22 a v2 is a topic of its own that names its v1 (written as @supersedes)", () => {
+    const g = gen([addTopic(`, version: 2, supersedes: "widget-archived"`), V2_EVENTS]);
+    assert.deepEqual(g.findings, []);
+    const topics = text(g, "topics.ts");
+    assert.match(
+      topics,
+      /\/\*\* @supersedes widget-archived \*\/\nexport const widgetArchivedV2 = new Topic<WidgetArchivedV2>\("widget-archived-v2"/,
+    );
+    // the interim check (event-versions.mjs) reads the generated file the same way, payloads in ./events
+    const events = `${read(join(fixtures, "good/services/academy/widgets/events.ts"))}\n${V2_PAYLOAD}`;
+    assert.deepEqual(checkTopics(parseTopics(topics, () => events)), []);
+
+    refusedWith(gen([addTopic(`, version: 2`), V2_EVENTS]), "G22", "names its predecessor");
+    refusedWith(
+      gen([addTopic(`, version: 2, supersedes: "widget-gone"`), V2_EVENTS]),
+      "G22",
+      "is not a generated topic of this declaration",
+    );
+    refusedWith(
+      gen([
+        addTopic(`, version: 2, supersedes: { name: "widget-archived", removed: true }`),
+        V2_EVENTS,
+      ]),
+      "G22",
+      "still declared but marked removed",
+    );
+    refusedWith(
+      gen([addTopic(`, version: 3, supersedes: "widget-archived"`), V2_EVENTS]),
+      "G22",
+      "ends in -v2 but version is 3",
+    );
+    refusedWith(
+      gen([
+        addTopic(`, version: 2, supersedes: { name: "widget-archived", gone: true }`),
+        V2_EVENTS,
+      ]),
+      "G22",
+      "supersedes is the predecessor's topic name",
+    );
+    // a version 2 on a name without -v2 is refused
+    refusedWith(
+      gen([
+        [DECL, `name: "widget-archived",`, `name: "widget-archived-again",`],
+        [DECL, V1, "        version: 2,\n"],
+      ]),
+      "G22",
+      "a new topic named `<name>-v2`",
+    );
+    // once v1 is gone: `removed`, written as the tag the standard's step 3 uses
+    const gone = gen([
+      addTopic(`, version: 2, supersedes: { name: "widget-gone", removed: true }`),
+      V2_EVENTS,
+    ]);
+    assert.deepEqual(gone.findings, []);
+    assert.match(text(gone, "topics.ts"), /\/\*\* @supersedes widget-gone removed \*\/\n/);
+  });
+
+  // ---- G23 workflows: true ----------------------------------------------------------------------------
+
+  const ENGINE = {
+    [`services/${WIDGETS}/workflows.ts`]:
+      "export function workflows(): Promise<{ tickUntilIdle(): Promise<number> }> {\n  return Promise.resolve({ tickUntilIdle: async () => 0 });\n}\n",
+  };
+  const WF = (value = "true") => [DECL, "  generated: {", `  workflows: ${value},\n  generated: {`];
+
+  test("G23 workflows: true writes the engine's two triggers into workflow-triggers.ts", () => {
+    const plain = gen([], ENGINE);
+    const g = gen([WF()], ENGINE);
+    assert.deepEqual(g.findings, []);
+    assert.deepEqual(
+      g.files.map((f) => f.name),
+      [...plain.files.map((f) => f.name), "workflow-triggers.ts"],
+    );
+    assert.notEqual(g.hash, plain.hash);
+    const w = text(g, "workflow-triggers.ts");
+    assert.ok(w.startsWith(header(g.hash)));
+    assert.equal(headerHash(w), g.hash);
+    assert.match(w, /import \{ workflows \} from "\.\/workflows";/);
+    assert.match(w, /export interface WorkflowTickV1 \{\n {2}version: 1;\n {2}at: string;\n\}/);
+    assert.match(
+      w,
+      /\/\*\* @internal-job — only widgets publishes and subscribes\. \*\/\nexport const workflowTick = new Topic<WorkflowTickV1>\("widgets-workflow-tick", \{\n {2}deliveryGuarantee: "at-least-once",\n\}\);/,
+    );
+    assert.match(
+      w,
+      /export const _workflowTick = new Subscription\(workflowTick, "widgets-workflow-tick", \{/,
+    );
+    assert.match(
+      w,
+      /await \(await workflows\(\)\)\.tickUntilIdle\(\);\n {2}\},\n {2}maxConcurrency: 2,\n\}\);/,
+    );
+    assert.match(w, /export const runWorkflows = api\(/);
+    assert.match(
+      w,
+      /\{ expose: false, method: "POST", path: "\/internal\/widgets\/workflows\/tick" \}/,
+    );
+    assert.match(w, /export const _workflows = new CronJob\("widgets-workflows", \{/);
+    assert.match(w, /every: "1m",\n {2}endpoint: runWorkflows,\n\}\);/);
+    // the interim event check accepts the tick topic as it stands (payload in the same file, internal job)
+    assert.deepEqual(checkTopics(parseTopics(w)), []);
+    // the same declaration twice: byte-identical
+    assert.deepEqual(gen([WF()], ENGINE).files, g.files);
+  });
+
+  test("G23 the cron's title and period and the poke's concurrency can be set; nothing else", () => {
+    const g = gen(
+      [WF(`{ title: "Run the widget workflows", every: "5m", maxConcurrency: 4 }`)],
+      ENGINE,
+    );
+    assert.deepEqual(g.findings, []);
+    const w = text(g, "workflow-triggers.ts");
+    assert.match(w, /title: "Run the widget workflows",\n {2}every: "5m",/);
+    assert.match(w, /maxConcurrency: 4,/);
+    refusedWith(gen([WF(`{ every: "soon" }`)], ENGINE), "shape", "workflows.every");
+    refusedWith(gen([WF(`{ maxConcurrency: 0 }`)], ENGINE), "shape", "workflows.maxConcurrency");
+    refusedWith(
+      gen([WF(`{ schedule: "* * * * *" }`)], ENGINE),
+      "shape",
+      "workflows.schedule cannot be declared",
+    );
+    refusedWith(gen([WF("false")], ENGINE), "shape", "workflows is true");
+  });
+
+  test("G23 the engine must exist, and no other file or resource may hold a trigger", () => {
+    refusedWith(gen([WF()]), "G9", "workflows: true engine: ./workflows does not exist");
+    refusedWith(
+      gen([WF()], { [`services/${WIDGETS}/workflows.ts`]: "export const engine = 1;\n" }),
+      "G9",
+      "does not export workflows",
+    );
+    refusedWith(
+      gen([WF(), [DECL, `export: "_sweep"`, `export: "_workflows"`]], ENGINE),
+      "G23",
+      "_workflows is written by workflows: true",
+    );
+    refusedWith(
+      gen([WF(), [DECL, `name: "widgets-sweep"`, `name: "widgets-workflows"`]], ENGINE),
+      "G23",
+      "is the workflow trigger",
+    );
+    refusedWith(
+      gen(
+        [
+          WF(),
+          [
+            EVENTS,
+            "export const widgetChanged",
+            "export const workflowTick = 1;\nexport const widgetChanged",
+          ],
+        ],
+        ENGINE,
+      ),
+      "G23",
+      "still declares workflowTick",
+    );
+    refusedWith(
+      gen([WF()], {
+        ...ENGINE,
+        [`services/${WIDGETS}/old-jobs.ts`]: `export const tickName = "widgets-workflow-tick";\n`,
+      }),
+      "G23",
+      "still names a workflow trigger",
+    );
+    refusedWith(
+      gen([WF()], {
+        ...ENGINE,
+        [`services/${WIDGETS}/workflow-triggers.ts`]: "export const x = 1;\n",
+      }),
+      "G23",
+      "is hand-written",
+    );
+  });
+
+  test("G23 --check is clean after a write; dropping workflows leaves an orphan, not a G7", () => {
+    const { r, g } = run([WF()], ENGINE);
+    writeFiles({ root: r, id: WIDGETS, generated: g, adopt: true });
+    const again = generate({ root: r, id: WIDGETS, ts });
+    assert.deepEqual(again.findings, []);
+    assert.deepEqual(checkFolder({ root: r, id: WIDGETS, generated: again }), []);
+    const f = join(r, DECL);
+    writeFileSync(f, read(f).replace("  workflows: true,\n", ""));
+    const without = generate({ root: r, id: WIDGETS, ts });
+    assert.deepEqual(without.findings, []);
+    const found = checkFolder({ root: r, id: WIDGETS, generated: without });
+    assert.ok(
+      found.some((x) => x.rule === "orphan" && x.path.endsWith("/workflow-triggers.ts")),
+      JSON.stringify(found),
+    );
+  });
+
+  // ---- G24 the app declaration and presets ------------------------------------------------------------
+
+  const APP = (value) => ({
+    [APP_FILE]: `import { defineApp } from "./lib/kit/declaration";\n\nexport const declaration = defineApp(${value});\n`,
+  });
+  const MIDDLEWARES_TEXT =
+    '  middlewares: [\n    "principalGuard",\n    "readOnlyAuthExposed",\n    "readOnlyAuthInternal",\n    "readOnlyGuard",\n    "impersonationGuard(supportRecorder)",\n  ],\n';
+  const MIDDLEWARES_LIST =
+    '["principalGuard", "readOnlyAuthExposed", "readOnlyAuthInternal", "readOnlyGuard", "impersonationGuard(supportRecorder)"]';
+  const IDEM_AUDIT =
+    '  idempotency: { keyspace: "idempotencyStore", hours: 24 },\n  audit: { recorders: ["recordAudit", "recordSystemAudit"] },\n';
+  const TAKE = [DECL, MIDDLEWARES_TEXT, '  preset: "standard",\n'];
+  const STANDARD = `{ presets: { standard: { middlewares: ${MIDDLEWARES_LIST}, topics: { delivery: "exactly-once" }, subscriptions: { maxConcurrency: 8, retryPolicy: { maxRetries: 3 } } } } }`;
+
+  test("G24 a preset fills what the declaration leaves out, its own values win, and it is hashed", () => {
+    const plain = gen();
+    const g = gen([TAKE], APP(STANDARD));
+    assert.deepEqual(g.findings, []);
+    assert.equal(body(g, "encore.service.ts"), body(plain, "encore.service.ts"));
+    assert.match(text(g, "topics.ts"), /deliveryGuarantee: "exactly-once"/);
+    const subs = text(g, "subscriptions.ts");
+    assert.match(subs, /maxConcurrency: 4,/, "the subscription's own value wins");
+    assert.match(subs, /retryPolicy: \{ maxRetries: 3 \}/);
+    assert.notEqual(g.hash, plain.hash);
+    assert.notEqual(
+      gen([TAKE], APP(STANDARD.replace("maxRetries: 3", "maxRetries: 5"))).hash,
+      g.hash,
+    );
+    // a topic's own delivery wins too
+    const own = gen(
+      [
+        TAKE,
+        [DECL, `export: "widgetArchived",`, `export: "widgetArchived", delivery: "at-least-once",`],
+      ],
+      APP(STANDARD),
+    );
+    assert.match(text(own, "topics.ts"), /deliveryGuarantee: "at-least-once"/);
+  });
+
+  test("G24 idempotency and audit come from a preset only to a service that writes with them", () => {
+    const plain = gen();
+    const g = gen(
+      [TAKE, [DECL, IDEM_AUDIT, ""]],
+      APP(
+        `{ presets: { standard: { middlewares: ${MIDDLEWARES_LIST}, idempotency: { keyspace: "idempotencyStore", hours: 24 }, audit: { recorders: ["recordAudit", "recordSystemAudit"] } } } }`,
+      ),
+    );
+    assert.deepEqual(g.findings, []);
+    assert.deepEqual(
+      g.files.map((f) => f.name),
+      plain.files.map((f) => f.name),
+    );
+    for (const f of plain.files) assert.equal(body(g, f.name), body(plain, f.name), f.name);
+    // a service with no write takes neither, so no cache.ts or audit-publish.ts appears for it
+    const d = { name: "reads", preset: "standard", endpoints: [{ kind: "query", name: "q" }] };
+    const app = {
+      app: {
+        presets: {
+          standard: {
+            middlewares: ["principalGuard"],
+            idempotency: { keyspace: "idempotencyStore", hours: 24 },
+            audit: { recorders: ["recordAudit"] },
+          },
+        },
+      },
+      locs: new Map([["presets.standard.middlewares", { file: APP_FILE, line: 4 }]]),
+      findings: [],
+      exists: true,
+    };
+    const locs = new Map();
+    assert.deepEqual(applyPreset(d, locs, app, DECL), []);
+    assert.deepEqual(d.middlewares, ["principalGuard"]);
+    assert.equal(d.idempotency, undefined);
+    assert.equal(d.audit, undefined);
+    assert.deepEqual(locs.get("middlewares"), { file: APP_FILE, line: 4 });
+  });
+
+  test("G24 refusals: no app declaration, an unknown preset, the gateway or CORS, a key a preset cannot hold", () => {
+    refusedWith(gen([TAKE]), "G24", "services/app.declaration.ts does not exist");
+    refusedWith(
+      gen([TAKE], APP("{ presets: { other: {} } }")),
+      "G24",
+      'preset "standard" is not declared',
+    );
+    for (const key of ["global_cors", "gateway"])
+      refusedWith(
+        gen(
+          [TAKE],
+          APP(`{ ${key}: {}, presets: { standard: { middlewares: ${MIDDLEWARES_LIST} } } }`),
+        ),
+        "G24",
+        "stays in services/encore.app",
+      );
+    refusedWith(
+      gen([TAKE], APP("{ presets: { standard: { database: {} } } }")),
+      "G24",
+      "cannot be preset",
+    );
+    refusedWith(gen([TAKE], APP("{ presets: { Standard: {} } }")), "shape", "lower kebab case");
+    refusedWith(
+      gen([TAKE], APP('{ presets: { standard: { middlewares: ["nope"] } } }')),
+      "G3",
+      "unknown middleware",
+    );
+    refusedWith(
+      gen([TAKE], APP('{ presets: { standard: { topics: { delivery: "twice" } } } }')),
+      "shape",
+      "delivery",
+    );
+    refusedWith(
+      gen([TAKE], { [APP_FILE]: "export const declaration = { presets: {} };\n" }),
+      "G24",
+      "defineApp",
+    );
+    refusedWith(
+      gen([TAKE], APP("{ presets: { standard: { middlewares: MIDDLEWARES } } }")),
+      "G8",
+      "only literals",
+    );
+    // the preset gives no middlewares and the declaration has none: the usual refusal
+    refusedWith(
+      gen([TAKE], APP("{ presets: { standard: {} } }")),
+      "shape",
+      "middlewares must be a list",
+    );
+    // a service that names no preset never reads the app declaration
+    assert.deepEqual(gen([], APP("{ gateway: {} }")).findings, []);
+  });
+
+  test("G24 --all checks the app declaration once, even when no service names a preset", () => {
+    const r = goodRoot();
+    for (const [rel, content] of Object.entries(APP("{ global_cors: {} }"))) put(r, rel, content);
+    const res = spawnSync(
+      process.execPath,
+      [join(here, "gen-service.mjs"), "--all", "--check", "--root", r, "--format", "json"],
+      { encoding: "utf8" },
+    );
+    assert.equal(res.status, 1, res.stderr);
+    const out = `${res.stdout}${res.stderr}`;
+    assert.equal(out.split("stays in services/encore.app").length - 1, 1, out);
   });
 });

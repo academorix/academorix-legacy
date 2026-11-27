@@ -2,11 +2,12 @@ import {
   academorixPayFee,
   CONNECT_COUNTRIES,
   CONNECT_COUNTRY_UNAVAILABLE_KEY,
-  isConnectCountry,
   isSignupCountry,
+  localDateIn,
   payFeeBpsFor,
+  timezoneForCountry,
 } from "@academorix/domain";
-import { fromPublicId, withGlobal } from "@academorix/db";
+import { fromPublicId, toPublicId, withGlobal } from "@academorix/db";
 import { randomBytes } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { EntityManager } from "@mikro-orm/postgresql";
@@ -18,10 +19,11 @@ import { envConfig } from "../../lib/env-config";
 import { coded, guard, withCode } from "../../lib/errors";
 import { requireEnrolledSecondFactor } from "../../lib/step-up";
 import { authAs } from "../../lib/synthetic-auth";
+import { connectCountries, connectCountryOn } from "./connect-countries";
 import { resolveIssuer } from "./issuer";
 import { DERIVED, tenantRoot, userActor, writeOp } from "./op";
 import { getOrm } from "./orm";
-import { me, read, staff } from "./shared";
+import { me, read, readScoped, staff } from "./shared";
 import {
   connectClientId,
   isProduction,
@@ -31,9 +33,13 @@ import {
   type ChargeAccount,
   type ConnectAccountState,
   type ConnectPayout,
+  type PayoutBank,
   type PayoutDetails,
   type PayoutFailureCode,
   type PayoutSchedule,
+  type PayoutTransaction,
+  type PayoutTransactionKind,
+  PAYOUT_REF,
 } from "./stripe";
 
 /*
@@ -92,11 +98,22 @@ export interface ConnectStatusWire {
   payoutBank: { last4: string; bankName: string | null } | null;
   /** The payout schedule (read only; changed on Stripe); null as for `payoutBank`. */
   payoutSchedule: PayoutSchedule | null;
+  /** One payout bank per currency (last 4 and bank name), read as `payoutBank`; empty otherwise. */
+  payoutBanks: PayoutBank[];
+  /**
+   * Why `payoutBank` is what it is (CN-17), so a failed read never reads as "no bank":
+   * `read` Stripe answered (a null bank then really means none is attached), `failed` Stripe
+   * could not be read, `withheld` the caller may not see it (no second factor, or a support
+   * session), `not_read` this response does not read it (or the academy is not connected).
+   */
+  payoutRead: PayoutRead;
 }
 
+export type PayoutRead = "read" | "failed" | "withheld" | "not_read";
+
 /** The refusal for a country without Stripe Connect: before any provider call. */
-export function assertConnectCountry(country: string): void {
-  if (!isConnectCountry(country))
+export async function assertConnectCountry(country: string): Promise<void> {
+  if (!(await connectCountryOn(country)))
     throw withCode(
       APIError.failedPrecondition(
         "Card payments are not available in your country yet. You can still record cash and bank transfer payments.",
@@ -148,6 +165,8 @@ export function statusWire(r: Row | null): ConnectStatusWire {
       connectCountries: [...CONNECT_COUNTRIES],
       payoutBank: null,
       payoutSchedule: null,
+      payoutBanks: [],
+      payoutRead: "not_read",
     };
   const state =
     r.charges_enabled && r.payouts_enabled
@@ -170,12 +189,41 @@ export function statusWire(r: Row | null): ConnectStatusWire {
     connectCountries: [...CONNECT_COUNTRIES],
     payoutBank: null,
     payoutSchedule: null,
+    payoutBanks: [],
+    payoutRead: "not_read",
   };
 }
 
-/** The status with the payout bank and schedule of this response (never stored). */
-export function withPayout(w: ConnectStatusWire, p: PayoutDetails | null): ConnectStatusWire {
-  return { ...w, payoutBank: p?.bank ?? null, payoutSchedule: p?.schedule ?? null };
+/**
+ * The status with the payout bank and schedule of this response (never stored). `state` says why
+ * they are null when they are: by default `read` with details, `not_read` without.
+ */
+export function withPayout(
+  w: ConnectStatusWire,
+  p: PayoutDetails | null,
+  state: PayoutRead = p ? "read" : "not_read",
+): ConnectStatusWire {
+  return {
+    ...w,
+    payoutBank: p?.bank ?? null,
+    payoutSchedule: p?.schedule ?? null,
+    payoutBanks: p?.banks ?? [],
+    payoutRead: w.connected ? state : "not_read",
+  };
+}
+
+/**
+ * The payout bank of one currency (CN-17): the listed bank for it, or, when the provider listed
+ * no banks per currency, the account's one bank. Null when there is none in that currency.
+ */
+export function payoutBankFor(
+  p: PayoutDetails | null,
+  currency: string,
+): { last4: string; bankName: string | null } | null {
+  if (!p) return null;
+  if (!p.banks) return p.bank;
+  const b = p.banks.find((x) => x.currency === currency.toLowerCase());
+  return b ? { last4: b.last4, bankName: b.bankName } : null;
 }
 
 /** Store the flags of an Account object (status refresh or the verified webhook). */
@@ -305,21 +353,25 @@ export const connectStatus = api(
     guard(async () => {
       const a = me();
       staff(a, "finance.manage");
-      const full = await connectStatusOf(a);
+      // The countries in force (the platform setting), not the code's seed.
+      const full = {
+        ...(await connectStatusOf(a)),
+        connectCountries: [...(await connectCountries())],
+      };
       // The payout bank follows the rule of GET …/connect/payouts: with no passkey or two-step
       // verification on the account the status still answers, without the bank and schedule.
       // An operator acting for this member in a support session never gets the bank or schedule.
       const wire = a.actingFor
-        ? withPayout(full, null)
+        ? withPayout(full, null, "withheld")
         : await requireEnrolledSecondFactor(a, () => identity.secondFactorEnrolled()).then(
             () => full,
-            () => withPayout(full, null),
+            () => withPayout(full, null, "withheld"),
           );
       // Not connected and the academy's country has no Stripe Connect yet: the console hides the
       // Connect button and says cash / bank transfer recording still works.
       return wire.connected
         ? wire
-        : { ...wire, cardsAvailable: isConnectCountry(await defaultCountry(a)) };
+        : { ...wire, cardsAvailable: await connectCountryOn(await defaultCountry(a)) };
     }),
 );
 
@@ -343,13 +395,14 @@ async function connectStatusOf(a: ReturnType<typeof me>): Promise<ConnectStatusW
       );
     return withPayout(statusWire(row), payout);
   } catch (e) {
-    // Stripe unreachable: show what we last knew (the reason is logged, backlog E8).
+    // Stripe unreachable: show what we last knew (the reason is logged, backlog E8), and say the
+    // bank could not be read rather than that there is none (CN-17).
     warn("commerce: connect account refresh failed", {
       code: e instanceof APIError ? e.code : "error",
       reason: e instanceof Error ? e.message.slice(0, 120) : "unknown",
     });
   }
-  return statusWire(row);
+  return withPayout(statusWire(row), null, "failed");
 }
 
 interface OnboardingRequest extends Idem {
@@ -399,7 +452,7 @@ export const startConnectOnboarding = api(
         );
       const country = req.country ?? (await defaultCountry(a));
       // No provider call (and no account row) for a country Stripe Connect is not available in.
-      assertConnectCountry(country);
+      await assertConnectCountry(country);
       if (!sandbox) await assertKybForNewAccount((await read(a, connectRow)) !== null);
       const accountRef = await writeOp(
         userActor(a),
@@ -510,7 +563,7 @@ export const startConnectOAuth = api(
       staff(a, "finance.manage");
       // Row 20.7: a money moment needs a passkey or two-step verification on the account.
       await requireEnrolledSecondFactor(a, () => identity.secondFactorEnrolled());
-      assertConnectCountry(await defaultCountry(a));
+      await assertConnectCountry(await defaultCountry(a));
       const back = new URL(checkUrl(req.redirectUri, "redirectUri"));
       for (const k of OAUTH_RETURN_PARAMS) back.searchParams.delete(k);
       if (await read(a, connectRow))
@@ -716,6 +769,17 @@ export interface ConnectPayoutWire {
   createdAt: string;
   /** Why a failed payout failed: Stripe's code as a fixed union; null when it did not fail. */
   failureCode: PayoutFailureCode | null;
+  /**
+   * The payout bank for this payout's own currency (last 4, bank name; CN-17), read with the
+   * list for this response only. Null when Stripe holds no bank in that currency or the bank
+   * read failed (`status.payoutRead` tells which).
+   */
+  bank: { last4: string; bankName: string | null } | null;
+  /**
+   * The bank's own reference for this payout (Stripe's trace id; M5, R1-35), only where the bank
+   * returned one; null while it is pending or where the bank gives none.
+   */
+  bankReference: string | null;
 }
 
 /** `GET /commerce/admin/connect/payouts` — the connected account's recent payouts (from Stripe). */
@@ -745,6 +809,8 @@ export const connectPayouts = api(
         });
         throw e;
       });
+      // The bank and schedule are a second, best-effort read: the list still answers without them.
+      const details = await readPayoutDetails(provider, row.account_ref);
       return {
         payouts: list.map((p) => ({
           id: p.id,
@@ -753,10 +819,130 @@ export const connectPayouts = api(
           arrivalDate: p.arrivalDate,
           createdAt: p.createdAt,
           failureCode: p.failureCode ?? null,
+          bank: payoutBankFor(details, p.currency),
+          bankReference: p.bankReference ?? null,
         })),
-        // The bank and schedule are a second, best-effort read: the list still answers without them.
-        status: withPayout(statusWire(row), await readPayoutDetails(provider, row.account_ref)),
+        status: withPayout(statusWire(row), details, details ? "read" : "failed"),
       };
+    }),
+);
+
+/** One money movement inside a payout (M4, R1-35), matched to its invoice where we hold one. */
+export interface PayoutPaymentWire {
+  /** Stripe's balance transaction id. */
+  id: string;
+  kind: PayoutTransactionKind;
+  /** Signed, minor units: a payment positive, a refund or dispute negative. */
+  gross: { amountMinor: number; currency: string };
+  /** Stripe's fees on it, minor units (positive: taken from the academy). */
+  fee: { amountMinor: number; currency: string };
+  /** What the payout carried for it: gross − fee. */
+  net: { amountMinor: number; currency: string };
+  createdAt: string;
+  /**
+   * The invoice this payment or refund was for, when it was paid in Academorix and the caller's
+   * grants reach it; null otherwise (a payment taken in the Stripe Dashboard, a fee line).
+   */
+  invoice: { id: string; number: string } | null;
+}
+
+/** How many movements one read answers; a longer payout says `hasMore`. */
+export const PAYOUT_PAYMENTS_LIMIT = 100;
+
+/** The per-kind count and the net total of a payout's movements (integer minor units). */
+export function payoutPaymentsSummary(rows: readonly PayoutPaymentWire[]): {
+  count: number;
+  paymentCount: number;
+  netMinor: number;
+} {
+  let netMinor = 0;
+  let paymentCount = 0;
+  for (const r of rows) {
+    netMinor += r.net.amountMinor;
+    if (r.kind === "payment") paymentCount += 1;
+  }
+  return { count: rows.length, paymentCount, netMinor };
+}
+
+/** Stripe's movements + the PaymentIntent → invoice map → the wire rows. */
+export function payoutPaymentsWire(
+  txs: readonly PayoutTransaction[],
+  invoices: ReadonlyMap<string, { id: string; number: string }>,
+): PayoutPaymentWire[] {
+  return txs.map((t) => ({
+    id: t.id,
+    kind: t.kind,
+    gross: { amountMinor: t.grossMinor, currency: t.currency },
+    fee: { amountMinor: t.feeMinor, currency: t.currency },
+    net: { amountMinor: t.netMinor, currency: t.currency },
+    createdAt: t.createdAt,
+    invoice: (t.paymentIntentRef && invoices.get(t.paymentIntentRef)) || null,
+  }));
+}
+
+/**
+ * `GET /commerce/admin/connect/payouts/:payoutId/payments` — the payments, refunds, disputes and
+ * fees one payout carried (M4, R1-35), read from Stripe per request (a second call per payout,
+ * so only when a payout is opened) and matched to invoices through our PaymentIntents. Never
+ * stored or cached; amounts and ids only, no payer name or card detail.
+ */
+export const connectPayoutPayments = api(
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/commerce/admin/connect/payouts/:payoutId/payments",
+    tags: ["financial"],
+  },
+  async ({
+    payoutId,
+  }: {
+    payoutId: string;
+  }): Promise<{
+    payments: PayoutPaymentWire[];
+    count: number;
+    paymentCount: number;
+    netMinor: number;
+    /** True when the payout carried more than this read answers. */
+    hasMore: boolean;
+  }> =>
+    guard(async () => {
+      const a = me();
+      staff(a, "finance.manage");
+      await requireEnrolledSecondFactor(a, () => identity.secondFactorEnrolled());
+      // A malformed id is answered like an unknown one: nothing reaches Stripe.
+      if (!PAYOUT_REF.test(payoutId))
+        throw coded.notFound("commerce_payout_not_found", "Payout not found");
+      const row = await read(a, connectRow);
+      if (!row) throw coded.notFound("commerce_payout_not_found", "Payout not found");
+      const provider = await paymentProviderFor(a.tenantID);
+      const r = await provider
+        .listPayoutTransactions(row.account_ref, payoutId, PAYOUT_PAYMENTS_LIMIT)
+        .catch((e: unknown) => {
+          warn("commerce: payout payments read failed", {
+            code: e instanceof APIError ? e.code : "error",
+          });
+          throw e;
+        });
+      const refs = [
+        ...new Set(r.transactions.map((t) => t.paymentIntentRef).filter((x): x is string => !!x)),
+      ];
+      const invoices = new Map<string, { id: string; number: string }>();
+      if (refs.length > 0) {
+        const found = await readScoped(a, (em) =>
+          em.execute<{ provider_ref: string; id: string; number: string }[]>(
+            `SELECT pi.provider_ref, i.id, i.number
+               FROM payment_intents pi
+               JOIN invoices i ON i.id = pi.invoice_id AND i.tenant_id = pi.tenant_id
+              WHERE pi.provider_ref = ANY(?)`,
+            [refs],
+          ),
+        );
+        for (const f of found)
+          invoices.set(f.provider_ref, { id: toPublicId("invoice", f.id), number: f.number });
+      }
+      const payments = payoutPaymentsWire(r.transactions, invoices);
+      return { payments, ...payoutPaymentsSummary(payments), hasMore: r.hasMore };
     }),
 );
 
@@ -852,16 +1038,57 @@ export function monthBoundsUtc(now: Date): { start: Date; end: Date } {
   return { start, end };
 }
 
+/** The instant a calendar day starts (00:00) in `timeZone` (DST-safe: the offset is read at that instant). */
+function startOfDayIn(year: number, month0: number, timeZone: string): Date {
+  const guess = Date.UTC(year, month0, 1);
+  const offsetAt = (at: number): number => {
+    const p = new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      hourCycle: "h23",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+    }).formatToParts(new Date(at));
+    const n = (t: string) => Number(p.find((x) => x.type === t)!.value);
+    return Date.UTC(n("year"), n("month") - 1, n("day"), n("hour"), n("minute"), n("second")) - at;
+  };
+  const first = guess - offsetAt(guess);
+  return new Date(guess - offsetAt(first));
+}
+
+/**
+ * The statement month containing `now` in the ACADEMY's time zone: `[start, end)` are the instants of local
+ * midnight on the 1st and on the 1st of the next month, and `startDay` / `endDay` the local dates for the
+ * statement's labels. A payment at 01:00 on the 1st (local) belongs to the new month, not the previous one.
+ */
+export function monthBoundsIn(
+  now: Date,
+  timeZone: string,
+): { start: Date; end: Date; startDay: string; endDay: string } {
+  const [y, m] = localDateIn(now, timeZone).split("-").map(Number) as [number, number];
+  const next = m === 12 ? { y: y + 1, m0: 0 } : { y, m0: m };
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return {
+    start: startOfDayIn(y, m - 1, timeZone),
+    end: startOfDayIn(next.y, next.m0, timeZone),
+    startDay: `${y}-${pad(m)}-01`,
+    endDay: `${next.y}-${pad(next.m0 + 1)}-01`,
+  };
+}
+
 /** Per-currency period statements from the ledger sums (minor units; integers only). */
 export function statementsFrom(
   rows: readonly StatementRow[],
   heldByCurrency: ReadonlyMap<string, number>,
-  bounds: { start: Date; end: Date },
+  bounds: { start: Date; end: Date; startDay?: string; endDay?: string },
 ): Map<string, PeriodStatement> {
   const out = new Map<string, PeriodStatement>();
   const blank = (currency: string): PeriodStatement => ({
-    periodStart: DAY(bounds.start),
-    periodEnd: DAY(bounds.end),
+    periodStart: bounds.startDay ?? DAY(bounds.start),
+    periodEnd: bounds.endDay ?? DAY(bounds.end),
     openingMinor: 0,
     collectedMinor: 0,
     feesMinor: 0,
@@ -903,6 +1130,47 @@ export function statementsFrom(
   return out;
 }
 
+/** The cumulative ledger figures of one currency (the wallet's headline numbers). */
+export interface LedgerTotals {
+  balanceMinor: number;
+  collectedMinor: number;
+  feesMinor: number;
+  stripeFeesMinor: number;
+  refundedMinor: number;
+  paidOutMinor: number;
+}
+
+/**
+ * The cumulative ledger figures per currency, from the SAME rows the statement is built from (both
+ * buckets: before the month and in it). One set of sums feeds the balance and the statement, so the
+ * balance always equals the statement's closing: they were two reads before (CN-14), and a payment
+ * posted between them showed two different numbers.
+ */
+export function totalsFrom(rows: readonly StatementRow[]): Map<string, LedgerTotals> {
+  const out = new Map<string, LedgerTotals>();
+  for (const r of rows) {
+    const t = out.get(r.currency) ?? {
+      balanceMinor: 0,
+      collectedMinor: 0,
+      feesMinor: 0,
+      stripeFeesMinor: 0,
+      refundedMinor: 0,
+      paidOutMinor: 0,
+    };
+    out.set(r.currency, t);
+    const n = Number(r.s);
+    if (r.account === "platform_fees") t.feesMinor += n;
+    else if (r.account === "processing_fees") t.stripeFeesMinor += n;
+    else {
+      t.balanceMinor += n;
+      if (r.kind === "card_payment") t.collectedMinor += n;
+      else if (r.kind === "refund_to_card") t.refundedMinor -= n;
+      else if (r.kind === "payout" || r.kind === "payout_reversed") t.paidOutMinor -= n;
+    }
+  }
+  return out;
+}
+
 /** The earliest payout in `currency` that has not been paid (pending or in transit), or null. */
 export function nextPayoutOf(
   payouts: readonly ConnectPayout[],
@@ -937,15 +1205,10 @@ export const connectBalance = api(
     guard(async () => {
       const a = me();
       staff(a, "finance.manage");
-      const bounds = monthBoundsUtc(new Date());
-      const { rows, period, held } = await read(a, async (em) => ({
-        rows: await em.execute<{ currency: string; kind: string; account: string; s: string }[]>(
-          `SELECT e.currency, t.kind, e.account, SUM(e.amount_minor)::text AS s
-             FROM ledger_entries e JOIN ledger_transactions t ON t.id = e.txn_id
-            WHERE e.tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
-              AND e.account IN ('cash', 'platform_fees', 'processing_fees')
-            GROUP BY e.currency, t.kind, e.account`,
-        ),
+      // The statement month is the academy's own (its business country's time zone), not UTC.
+      const bounds = monthBoundsIn(new Date(), timezoneForCountry(await defaultCountry(a)));
+      // ONE ledger read: the balance and the statement are both built from these rows (CN-14).
+      const { period, held } = await read(a, async (em) => ({
         period: await em.execute<StatementRow[]>(
           `SELECT e.currency, t.kind, e.account,
                   CASE WHEN t.at < ? THEN 'before' ELSE 'in' END AS bucket,
@@ -990,18 +1253,7 @@ export const connectBalance = api(
         by.set(currency, b);
         return b;
       };
-      for (const r of rows) {
-        const b = entry(r.currency);
-        const n = Number(r.s);
-        if (r.account === "platform_fees") b.feesMinor += n;
-        else if (r.account === "processing_fees") b.stripeFeesMinor += n;
-        else {
-          b.balanceMinor += n;
-          if (r.kind === "card_payment") b.collectedMinor += n;
-          else if (r.kind === "refund_to_card") b.refundedMinor -= n;
-          else if (r.kind === "payout" || r.kind === "payout_reversed") b.paidOutMinor -= n;
-        }
-      }
+      for (const [currency, t] of totalsFrom(period)) Object.assign(entry(currency), t);
       for (const currency of heldBy.keys()) entry(currency);
       for (const [currency, run] of await read(a, latestReconciliation)) {
         const b = by.get(currency);

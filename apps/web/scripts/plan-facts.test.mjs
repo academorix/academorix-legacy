@@ -226,7 +226,10 @@ test("the tables are not empty and cover every plan id of the price book", () =>
   assert.ok(Object.keys(facts.PACKS).length >= 1, "no packs");
   assert.ok(Object.keys(facts.VIDEO_PACKS).length >= 1, "no video packs");
   assert.ok(Object.keys(facts.SIDEKICK_PACKS).length >= 1, "no assistant packs");
-  assert.ok(Object.keys(facts.FOUNDING_OFFERS).length >= 1, "no founding offer");
+  assert.ok(
+    facts.FOUNDING_OFFER_KEY && facts.FOUNDING_OFFER_DEFAULTS.maxGrants >= 1,
+    "no founding offer",
+  );
   assert.ok(Number.isInteger(facts.TRIAL_DAYS) && facts.TRIAL_DAYS > 0);
   assert.ok(facts.AI_TRIAL_TOKEN_CREDITS > 0);
   assert.ok(facts.VIDEO_MINUTES_PER_UNIT > 0);

@@ -16,6 +16,7 @@ export const ACADEMY_PAGE_IDS = [
   "money",
   "messages",
   "assistant",
+  "modules",
   "apps",
   "data",
   "plan",
@@ -85,6 +86,8 @@ export const ACADEMY_PAGES: readonly AcademyPage[] = [
   },
   { id: "messages", items: ["notifications"], links: [{ navId: "marketing-settings" }] },
   { id: "assistant", items: ["ai"], links: [] },
+  // K3 (ACA-1202): one page per module.
+  { id: "modules", items: ["modules"], links: [] },
   { id: "apps", items: ["integrations", "calendar"], links: [] },
   { id: "data", items: ["privacy", "audit", "documents", "safeguarding"], links: [] },
   { id: "plan", items: ["plan"], links: [] },

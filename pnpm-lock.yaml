@@ -204,6 +204,15 @@ catalogs:
     '@expo-google-fonts/changa':
       specifier: 0.4.2
       version: 0.4.2
+    '@expo-google-fonts/noto-sans-bengali':
+      specifier: 0.4.4
+      version: 0.4.4
+    '@expo-google-fonts/noto-sans-devanagari':
+      specifier: 0.4.2
+      version: 0.4.2
+    '@expo-google-fonts/noto-sans-malayalam':
+      specifier: 0.4.2
+      version: 0.4.2
     '@expo-google-fonts/roboto':
       specifier: 0.4.3
       version: 0.4.3
@@ -219,6 +228,24 @@ catalogs:
     '@expo/ui':
       specifier: 58.0.29
       version: 58.0.29
+    '@fontsource-variable/noto-sans-arabic':
+      specifier: 5.3.0
+      version: 5.3.0
+    '@fontsource-variable/noto-sans-bengali':
+      specifier: 5.3.0
+      version: 5.3.0
+    '@fontsource-variable/noto-sans-devanagari':
+      specifier: 5.3.0
+      version: 5.3.0
+    '@fontsource-variable/noto-sans-malayalam':
+      specifier: 5.3.0
+      version: 5.3.0
+    '@fontsource-variable/noto-sans-sc':
+      specifier: 5.3.1
+      version: 5.3.1
+    '@fontsource-variable/vazirmatn':
+      specifier: 5.3.0
+      version: 5.3.0
     '@fontsource/barlow':
       specifier: 5.3.0
       version: 5.3.0
@@ -273,6 +300,9 @@ catalogs:
     '@internationalized/number':
       specifier: 3.6.9
       version: 3.6.9
+    '@maplibre/maplibre-react-native':
+      specifier: 11.5.1
+      version: 11.5.1
     '@mikro-orm/core':
       specifier: 7.2.10
       version: 7.2.10
@@ -484,6 +514,9 @@ catalogs:
       specifier: 58.0.3
       version: 58.0.3
     expo-localization:
+      specifier: 58.0.5
+      version: 58.0.5
+    expo-network:
       specifier: 58.0.5
       version: 58.0.5
     expo-notifications:
@@ -842,6 +875,9 @@ importers:
       '@academorix/collaboration':
         specifier: workspace:^
         version: link:../../packages/figentra/collaboration
+      '@academorix/console-kit':
+        specifier: workspace:^
+        version: link:../../packages/figentra/console-kit
       '@academorix/domain':
         specifier: workspace:^
         version: link:../../packages/academorix/domain
@@ -853,7 +889,7 @@ importers:
         version: link:../../packages/figentra/i18n
       '@academorix/iam':
         specifier: workspace:^
-        version: link:../../packages/figentra/iam
+        version: link:../../packages/academorix/iam
       '@academorix/identity':
         specifier: workspace:^
         version: link:../../packages/figentra/identity
@@ -866,9 +902,15 @@ importers:
       '@academorix/theming':
         specifier: workspace:^
         version: link:../../packages/figentra/theming
+      '@academorix/ui':
+        specifier: workspace:^
+        version: link:../../packages/academorix/ui
       '@academorix/venue':
         specifier: workspace:^
         version: link:../../packages/academorix/venue
+      '@academorix/web-ui':
+        specifier: workspace:^
+        version: link:../../packages/academorix/web-ui
       '@dnd-kit/core':
         specifier: 'catalog:'
         version: 6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -878,6 +920,24 @@ importers:
       '@dnd-kit/utilities':
         specifier: 'catalog:'
         version: 3.2.2(react@19.3.1)
+      '@fontsource-variable/noto-sans-arabic':
+        specifier: 'catalog:'
+        version: 5.3.0
+      '@fontsource-variable/noto-sans-bengali':
+        specifier: 'catalog:'
+        version: 5.3.0
+      '@fontsource-variable/noto-sans-devanagari':
+        specifier: 'catalog:'
+        version: 5.3.0
+      '@fontsource-variable/noto-sans-malayalam':
+        specifier: 'catalog:'
+        version: 5.3.0
+      '@fontsource-variable/noto-sans-sc':
+        specifier: 'catalog:'
+        version: 5.3.1
+      '@fontsource-variable/vazirmatn':
+        specifier: 'catalog:'
+        version: 5.3.0
       '@fontsource/barlow':
         specifier: 'catalog:'
         version: 5.3.0
@@ -1164,7 +1224,7 @@ importers:
         version: link:../../packages/figentra/i18n
       '@academorix/iam':
         specifier: workspace:^
-        version: link:../../packages/figentra/iam
+        version: link:../../packages/academorix/iam
       '@academorix/identity':
         specifier: workspace:^
         version: link:../../packages/figentra/identity
@@ -1177,6 +1237,9 @@ importers:
       '@academorix/theming':
         specifier: workspace:^
         version: link:../../packages/figentra/theming
+      '@academorix/ui':
+        specifier: workspace:^
+        version: link:../../packages/academorix/ui
       '@expo-google-fonts/barlow':
         specifier: 'catalog:'
         version: 0.4.1
@@ -1184,6 +1247,15 @@ importers:
         specifier: 'catalog:'
         version: 0.4.1
       '@expo-google-fonts/changa':
+        specifier: 'catalog:'
+        version: 0.4.2
+      '@expo-google-fonts/noto-sans-bengali':
+        specifier: 'catalog:'
+        version: 0.4.4
+      '@expo-google-fonts/noto-sans-devanagari':
+        specifier: 'catalog:'
+        version: 0.4.2
+      '@expo-google-fonts/noto-sans-malayalam':
         specifier: 'catalog:'
         version: 0.4.2
       '@expo-google-fonts/roboto':
@@ -1301,6 +1373,9 @@ importers:
         specifier: 'catalog:'
         version: 58.0.3(expo@58.0.25)
       expo-localization:
+        specifier: 'catalog:'
+        version: 58.0.5(expo@58.0.25)(react@19.3.1)
+      expo-network:
         specifier: 'catalog:'
         version: 58.0.5(expo@58.0.25)(react@19.3.1)
       expo-notifications:
@@ -1454,6 +1529,30 @@ importers:
       '@academorix/theming':
         specifier: workspace:^
         version: link:../../packages/figentra/theming
+      '@academorix/ui':
+        specifier: workspace:^
+        version: link:../../packages/academorix/ui
+      '@academorix/web-ui':
+        specifier: workspace:^
+        version: link:../../packages/academorix/web-ui
+      '@fontsource-variable/noto-sans-arabic':
+        specifier: 'catalog:'
+        version: 5.3.0
+      '@fontsource-variable/noto-sans-bengali':
+        specifier: 'catalog:'
+        version: 5.3.0
+      '@fontsource-variable/noto-sans-devanagari':
+        specifier: 'catalog:'
+        version: 5.3.0
+      '@fontsource-variable/noto-sans-malayalam':
+        specifier: 'catalog:'
+        version: 5.3.0
+      '@fontsource-variable/noto-sans-sc':
+        specifier: 'catalog:'
+        version: 5.3.1
+      '@fontsource-variable/vazirmatn':
+        specifier: 'catalog:'
+        version: 5.3.0
       '@fontsource/barlow':
         specifier: 'catalog:'
         version: 5.3.0
@@ -1521,6 +1620,9 @@ importers:
       '@academorix/brand':
         specifier: workspace:^
         version: link:../../packages/academorix/brand
+      '@academorix/console-kit':
+        specifier: workspace:^
+        version: link:../../packages/figentra/console-kit
       '@academorix/i18n':
         specifier: workspace:^
         version: link:../../packages/figentra/i18n
@@ -1606,6 +1708,142 @@ importers:
       wrangler:
         specifier: 'catalog:'
         version: 4.163.0(@types/node@20.19.43)
+
+  apps/oversight-mobile:
+    dependencies:
+      '@academorix/brand':
+        specifier: workspace:^
+        version: link:../../packages/academorix/brand
+      '@academorix/i18n':
+        specifier: workspace:^
+        version: link:../../packages/figentra/i18n
+      '@academorix/oversight-api':
+        specifier: workspace:^
+        version: link:../../packages/academorix/oversight-api
+      '@academorix/theming':
+        specifier: workspace:^
+        version: link:../../packages/figentra/theming
+      '@expo-google-fonts/barlow':
+        specifier: 'catalog:'
+        version: 0.4.1
+      '@expo-google-fonts/barlow-condensed':
+        specifier: 'catalog:'
+        version: 0.4.1
+      '@expo-google-fonts/changa':
+        specifier: 'catalog:'
+        version: 0.4.2
+      '@expo-google-fonts/roboto':
+        specifier: 'catalog:'
+        version: 0.4.3
+      '@expo-google-fonts/roboto-condensed':
+        specifier: 'catalog:'
+        version: 0.4.2
+      '@expo-google-fonts/tajawal':
+        specifier: 'catalog:'
+        version: 0.4.1
+      '@gorhom/bottom-sheet':
+        specifier: 'catalog:'
+        version: 5.2.14(2e43513ac5c5f8db0819c9cd23f2bc31)
+      '@maplibre/maplibre-react-native':
+        specifier: 'catalog:'
+        version: 11.5.1(@types/geojson@7946.0.16)(@types/react@19.3.0)(expo@58.0.25)(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.1)(supports-color@10.2.2))(react@19.3.1)
+      '@tanstack/react-query':
+        specifier: 'catalog:'
+        version: 5.107.1(@types/react@19.3.0)(react@19.3.1)
+      expo:
+        specifier: 'catalog:'
+        version: 58.0.25(e645b69c46cb25ace5329d033370237f)
+      expo-constants:
+        specifier: 'catalog:'
+        version: 58.0.16(expo@58.0.25)(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.1)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3)
+      expo-dev-client:
+        specifier: 'catalog:'
+        version: 58.0.20(expo@58.0.25)(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.1)(supports-color@10.2.2))
+      expo-font:
+        specifier: 'catalog:'
+        version: 58.0.12(expo@58.0.25)(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.1)(supports-color@10.2.2))(react@19.3.1)
+      expo-haptics:
+        specifier: 'catalog:'
+        version: 58.0.8(expo@58.0.25)
+      expo-linking:
+        specifier: 'catalog:'
+        version: 58.0.17(expo@58.0.25)(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.1)(supports-color@10.2.2))(react@19.3.1)(supports-color@10.2.2)(typescript@6.0.3)
+      expo-localization:
+        specifier: 'catalog:'
+        version: 58.0.5(expo@58.0.25)(react@19.3.1)
+      expo-router:
+        specifier: 'catalog:'
+        version: 58.0.31(3001caeb2defdd73ec51c2ece60250a6)
+      expo-secure-store:
+        specifier: 'catalog:'
+        version: 58.0.3(expo@58.0.25)
+      expo-splash-screen:
+        specifier: 'catalog:'
+        version: 58.0.14(expo@58.0.25)(supports-color@10.2.2)(typescript@6.0.3)
+      expo-status-bar:
+        specifier: 'catalog:'
+        version: 58.0.5(expo@58.0.25)(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.1)(supports-color@10.2.2))(react@19.3.1)
+      expo-updates:
+        specifier: 'catalog:'
+        version: 58.0.22(expo-dev-client@58.0.20(expo@58.0.25)(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.1)(supports-color@10.2.2)))(expo@58.0.25)(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.1)(supports-color@10.2.2))(react@19.3.1)(supports-color@10.2.2)
+      heroui-native:
+        specifier: 'catalog:'
+        version: 1.0.11(b25a30de805a3821a9c7fbad42e2e9f4)
+      lucide-react-native:
+        specifier: 'catalog:'
+        version: 1.73.0(@types/react@19.3.0)(react-native-svg@15.16.1(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.1)(supports-color@10.2.2))(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.1)(supports-color@10.2.2))(react@19.3.1)
+      react:
+        specifier: 'catalog:'
+        version: 19.3.1
+      react-native:
+        specifier: 'catalog:'
+        version: 0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.1)(supports-color@10.2.2)
+      react-native-gesture-handler:
+        specifier: 'catalog:'
+        version: 3.5.0(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.1)(supports-color@10.2.2))(react@19.3.1)
+      react-native-reanimated:
+        specifier: 'catalog:'
+        version: 4.7.1(react-native-worklets@0.13.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.1)(supports-color@10.2.2))(react@19.3.1)(supports-color@10.2.2))(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.1)(supports-color@10.2.2))(react@19.3.1)
+      react-native-safe-area-context:
+        specifier: 'catalog:'
+        version: 5.11.1(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.1)(supports-color@10.2.2))(react@19.3.1)
+      react-native-screens:
+        specifier: 'catalog:'
+        version: 4.30.1(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.1)(supports-color@10.2.2))(react@19.3.1)
+      react-native-svg:
+        specifier: 'catalog:'
+        version: 15.16.1(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.1)(supports-color@10.2.2))(react@19.3.1)
+      react-native-worklets:
+        specifier: 'catalog:'
+        version: 0.13.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.1)(supports-color@10.2.2))(react@19.3.1)(supports-color@10.2.2)
+      tailwind-merge:
+        specifier: 'catalog:'
+        version: 3.7.0
+      tailwind-variants:
+        specifier: catalog:heroui-native
+        version: 3.3.1(tailwind-merge@3.7.0)(tailwindcss@4.3.5)
+      tailwindcss:
+        specifier: 'catalog:'
+        version: 4.3.5
+      uniwind:
+        specifier: 'catalog:'
+        version: uniwind-pro@1.7.0(@expo/metro-config@58.0.22(expo@58.0.25)(supports-color@10.2.2)(typescript@6.0.3))(@types/node@26.6.6)(metro-cache@0.87.3(supports-color@10.2.2))(metro-transform-worker@0.84.6(supports-color@10.2.2))(metro@0.87.3(supports-color@10.2.2))
+    devDependencies:
+      '@types/geojson':
+        specifier: 'catalog:'
+        version: 7946.0.16
+      '@types/react':
+        specifier: 'catalog:'
+        version: 19.3.0
+      babel-preset-expo:
+        specifier: 'catalog:'
+        version: 58.0.25(@babel/core@7.29.7(supports-color@10.2.2))(@babel/runtime@7.29.10)(expo@58.0.25)(react-refresh@0.14.2)(supports-color@10.2.2)
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.0(@types/node@26.6.6)(jsdom@29.1.1(@noble/hashes@2.4.0))(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1))
 
   apps/pitch:
     devDependencies:
@@ -1916,7 +2154,7 @@ importers:
         version: link:../domain
       '@academorix/iam':
         specifier: workspace:^
-        version: link:../../figentra/iam
+        version: link:../iam
       '@academorix/venue':
         specifier: workspace:^
         version: link:../venue
@@ -2030,6 +2268,37 @@ importers:
         specifier: 'catalog:'
         version: 5.1.0(@types/node@26.6.6)(jsdom@29.1.1(@noble/hashes@2.4.0))(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1))
 
+  packages/academorix/iam:
+    dependencies:
+      '@academorix/domain':
+        specifier: workspace:^
+        version: link:../domain
+      '@academorix/iam-core':
+        specifier: workspace:^
+        version: link:../../figentra/iam
+    devDependencies:
+      '@types/react':
+        specifier: 'catalog:'
+        version: 19.3.0
+      '@types/react-dom':
+        specifier: 'catalog:'
+        version: 19.3.0(@types/react@19.3.0)
+      react:
+        specifier: 'catalog:'
+        version: 19.3.1
+      react-dom:
+        specifier: 'catalog:'
+        version: 19.3.1(react@19.3.1)
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.23.7(typescript@6.0.3)
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.0(@types/node@26.6.6)(jsdom@29.1.1(@noble/hashes@2.4.0))(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1))
+
   packages/academorix/oversight-api:
     dependencies:
       '@academorix/domain':
@@ -2048,6 +2317,39 @@ importers:
       react:
         specifier: 'catalog:'
         version: 19.3.1
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.23.7(typescript@6.0.3)
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.0(@types/node@20.19.43)(jsdom@29.1.1(@noble/hashes@2.4.0))(vite@8.3.8(@types/node@20.19.43)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1))
+
+  packages/academorix/ui:
+    devDependencies:
+      '@gravity-ui/icons':
+        specifier: 'catalog:'
+        version: 2.23.1(react@19.3.1)
+      '@heroui/react':
+        specifier: 'catalog:'
+        version: 3.2.8(@internationalized/date@3.12.4)(@react-aria/ssr@3.10.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@react-aria/utils@3.34.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@react-spectrum/provider@3.11.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-aria-components@1.22.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-aria@3.53.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)
+      '@types/node':
+        specifier: 'catalog:'
+        version: 20.19.43
+      '@types/react':
+        specifier: 'catalog:'
+        version: 19.3.0
+      '@types/react-dom':
+        specifier: 'catalog:'
+        version: 19.3.0(@types/react@19.3.0)
+      react:
+        specifier: 'catalog:'
+        version: 19.3.1
+      react-dom:
+        specifier: 'catalog:'
+        version: 19.3.1(react@19.3.1)
       tsdown:
         specifier: 'catalog:'
         version: 0.23.7(typescript@6.0.3)
@@ -2085,6 +2387,31 @@ importers:
       vite:
         specifier: 'catalog:'
         version: 8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1)
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.0(@types/node@26.6.6)(jsdom@29.1.1(@noble/hashes@2.4.0))(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1))
+
+  packages/academorix/web-ui:
+    dependencies:
+      '@academorix/brand':
+        specifier: workspace:^
+        version: link:../brand
+      clsx:
+        specifier: 'catalog:'
+        version: 2.1.1
+    devDependencies:
+      '@types/react':
+        specifier: 'catalog:'
+        version: 19.3.0
+      react:
+        specifier: 'catalog:'
+        version: 19.3.1
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.23.7(typescript@6.0.3)
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
       vitest:
         specifier: 'catalog:'
         version: 5.1.0(@types/node@26.6.6)(jsdom@29.1.1(@noble/hashes@2.4.0))(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1))
@@ -2127,10 +2454,6 @@ importers:
         version: 5.1.0(@types/node@26.6.6)(jsdom@29.1.1(@noble/hashes@2.4.0))(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1))
 
   packages/figentra/audit:
-    dependencies:
-      '@academorix/domain':
-        specifier: workspace:^
-        version: link:../../academorix/domain
     devDependencies:
       tsdown:
         specifier: 'catalog:'
@@ -2144,9 +2467,6 @@ importers:
 
   packages/figentra/backend-kit:
     dependencies:
-      '@academorix/brand':
-        specifier: workspace:^
-        version: link:../../academorix/brand
       '@academorix/db':
         specifier: workspace:^
         version: link:../db
@@ -2179,6 +2499,24 @@ importers:
         specifier: 'catalog:'
         version: 13.6.33
     devDependencies:
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.23.7(typescript@6.0.3)
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.0(@types/node@26.6.6)(jsdom@29.1.1(@noble/hashes@2.4.0))(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1))
+
+  packages/figentra/console-kit:
+    devDependencies:
+      '@types/react':
+        specifier: 'catalog:'
+        version: 19.3.0
+      react:
+        specifier: 'catalog:'
+        version: 19.3.1
       tsdown:
         specifier: 'catalog:'
         version: 0.23.7(typescript@6.0.3)
@@ -2310,10 +2648,6 @@ importers:
         version: 5.1.0(@types/node@20.19.43)(jsdom@29.1.1(@noble/hashes@2.4.0))(vite@8.3.8(@types/node@20.19.43)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1))
 
   packages/figentra/iam:
-    dependencies:
-      '@academorix/domain':
-        specifier: workspace:^
-        version: link:../../academorix/domain
     devDependencies:
       '@types/react':
         specifier: 'catalog:'
@@ -2548,7 +2882,7 @@ importers:
         version: link:../packages/figentra/forms
       '@academorix/iam':
         specifier: workspace:^
-        version: link:../packages/figentra/iam
+        version: link:../packages/academorix/iam
       '@academorix/identity':
         specifier: workspace:^
         version: link:../packages/figentra/identity
@@ -4611,6 +4945,15 @@ packages:
   '@expo-google-fonts/changa@0.4.2':
     resolution: {integrity: sha512-RY8L/Fej6xm0R5LU3QL2CJ1W6vLVhhl2ZE5DJIdBOLS1jCKx4AwZFwRRkD8gMgPP4x6H7ZHAKKBPgnKX5PjcGw==}
 
+  '@expo-google-fonts/noto-sans-bengali@0.4.4':
+    resolution: {integrity: sha512-Ya58tLTEdP4P5EF3ZXTM829/g57mbfW8OrD16MMZr2sC3nIKItl/3J9tZlk1nrtqfFGzIgxb+zt/hLjAaTAQgQ==}
+
+  '@expo-google-fonts/noto-sans-devanagari@0.4.2':
+    resolution: {integrity: sha512-tYN501LDwk9bVc4HlHjAG2l2du08rvjexMdf3bO6u4idUk4mI1QxdnCaOfBq+U27RHM33CR5PmYfXcgEHXrovg==}
+
+  '@expo-google-fonts/noto-sans-malayalam@0.4.2':
+    resolution: {integrity: sha512-TZfS4nKhsQftD4nJr5R4fOO7EKe0L5RAscmYehignHr5JJVzW49Nxom0w0rnmHDU2iV3zWIOeyx3rN3bkHGI0A==}
+
   '@expo-google-fonts/roboto-condensed@0.4.2':
     resolution: {integrity: sha512-O4fsLz/61XD6sY9HEmNpjNh0GNOagmEIWh+F7l+CocU0FSBq5MK1Ipzklsec7i4LQk1fWKF7AdOnOn6QhHQowg==}
 
@@ -4854,6 +5197,24 @@ packages:
 
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
+
+  '@fontsource-variable/noto-sans-arabic@5.3.0':
+    resolution: {integrity: sha512-Rz8+DBzza3//cmN+DBQajJhx3x+Dx12eUgnQsTOgPWbOT0+In6APmE8z4I/QQnUWfAx+s8l93+60qDT5vJH1sA==}
+
+  '@fontsource-variable/noto-sans-bengali@5.3.0':
+    resolution: {integrity: sha512-035m0mzOcsVC1GHFH1ioeXjIFqVhuflGvnn8Xvr6esaZlGErNe1d+Jx2sEN/2WGPhjrT+5wwKPPSO8rbBeQo3w==}
+
+  '@fontsource-variable/noto-sans-devanagari@5.3.0':
+    resolution: {integrity: sha512-52XBcJS3jRvZ5ugFXJvdKgffXPYnN08LeodXkgCbepOdMKVRVTQu1yj071cq8S3zmUwT6w6XKKXRSQlQkwwNNg==}
+
+  '@fontsource-variable/noto-sans-malayalam@5.3.0':
+    resolution: {integrity: sha512-SKo5dwznLLyLC97M3d8FVmgUylNzI3TkVUshjFM1InaRvRI9S/GGRfWzSs2DlL/9tZU1/fU1GsQi+PjkQlMQGQ==}
+
+  '@fontsource-variable/noto-sans-sc@5.3.1':
+    resolution: {integrity: sha512-UB96JJ17HyD5ehEU7Em0hDdh7fvTMB4B4Hzmq5c4QaNwwSLqTrdM2S+coySeBqCkXwh0DxqXT0b0wMrmzorFpQ==}
+
+  '@fontsource-variable/vazirmatn@5.3.0':
+    resolution: {integrity: sha512-ZA68W8JHbMdNzzwjYHUWKB2PH22QpxNEnk0ukcXM+XiqYMV6ZWJZAKuNXcrMR2JjuIAwsfAU3KknCXPI6wXUvw==}
 
   '@fontsource/barlow-condensed@5.3.0':
     resolution: {integrity: sha512-RA7MmIx0v3eQ6Gcf74qLVLOwLB0GpPOzx+eU9iG/AmCnSJGcIWYeU8y6CEMGZ210MGwGg5CZhzLkkvyZdTTk1g==}
@@ -5522,9 +5883,29 @@ packages:
   '@maplibre/geojson-vt@6.3.1':
     resolution: {integrity: sha512-743sKqGQPU35Vgdjw0GFk58mUdKlxI3c36vvUvrU9qBx7EdWGSXagLU5yNlOTP12WADo+foDyP5vtlDJjzlvHw==}
 
+  '@maplibre/maplibre-gl-style-spec@26.4.4':
+    resolution: {integrity: sha512-hG4RZR4PBd/+6A3ODdZ3AnQRF106ZQk1y3bhwDg8bH/A4Oz2tnRUJVVWs9BZa6gXZ1d3UKe89C+Mm+olGBELvA==}
+    hasBin: true
+
   '@maplibre/maplibre-gl-style-spec@26.8.0':
     resolution: {integrity: sha512-EClj+0m624zGw5gdCOsI5f88bYzkXfgoP2Sj5VGs2AYg9hZaPxvCumX5KDDs6aKFwl2ut+3jAeLhvrSz7hEsBQ==}
     hasBin: true
+
+  '@maplibre/maplibre-react-native@11.5.1':
+    resolution: {integrity: sha512-RtHdbPzVSgDvH8JBMfX8ND5Qmkx0mhmk6hpLEuv+I/NbP3DTp3W8KOGrNTpmx3CkZ/SMaJyNP11FulBCRIkKSQ==}
+    peerDependencies:
+      '@types/geojson': ^7946.0.0
+      '@types/react': '>=19.1.0'
+      expo: '>=54.0.0'
+      react: '>=19.1.0'
+      react-native: '>=0.80.0'
+    peerDependenciesMeta:
+      '@types/geojson':
+        optional: true
+      '@types/react':
+        optional: true
+      expo:
+        optional: true
 
   '@maplibre/mlt@1.3.0':
     resolution: {integrity: sha512-7M2O7ABM80Oi8XPkfkrjKB8mOBIxGoVgkA52Mu4RMWoBvvMdagQ522+WxVYujZsMpqIr3BpzrTbXrm4k8lCzCQ==}
@@ -9127,6 +9508,24 @@ packages:
     cpu: [arm64]
     os: [win32]
 
+  '@turf/distance@7.4.0':
+    resolution: {integrity: sha512-ODkopQDG1m/U6Mx7OMmShncaCvneomwX3lZY1CDA7x40bhDdTTRYP/n/6LicZVyIO4/oK+aXkov4NOtWYthA2g==}
+
+  '@turf/helpers@7.4.0':
+    resolution: {integrity: sha512-7PAwLZqOdRzTI5g9bHvUwlloAXPDH/mlajtryk0tw4ZwGMtmXsAyF4QundsAMfy4u48Fyd3AUqMXY0SMxqJGWg==}
+
+  '@turf/invariant@7.4.0':
+    resolution: {integrity: sha512-OAsc3qdNx+tRqzWmMNFMnVlWWACIqnYqIejZKvb2oKkKPYJJrURPXZ6OdrGD58ljJMolLoqwIZGSx3VndaEjxg==}
+
+  '@turf/length@7.4.0':
+    resolution: {integrity: sha512-vQsJLuL7uy8m6HAMuJJKoiOHYY1de1Hd6mY/fM90qfu2RyIrkoF8J4bRUb72XZNCVnvob/eHpUMdhZeoUhSyfQ==}
+
+  '@turf/meta@7.4.0':
+    resolution: {integrity: sha512-3cLUvlEyDuSnMSzrjhaLAEiYR8xhbfWyTVQlrlEw40xL81d4KF4PqUWbjTXKpXZStdYbet2GCurl79KMypNw6g==}
+
+  '@turf/nearest-point-on-line@7.4.0':
+    resolution: {integrity: sha512-eKTKf/qODIsPankYMZrNfI3LjLaVtQvYV/1hcj9kH/Zr3GfLUszevjhTRDZtMgTFrv8+awW3+MyhmN+PJGuLdQ==}
+
   '@tweenjs/tween.js@23.1.3':
     resolution: {integrity: sha512-vJmvvwFxYuGnF2axRtPYocag6Clbb5YS7kLL+SO/TeVFzHqDIWrNKYtcsPMibjDx9O+bu+psAy9NKfWklassUA==}
 
@@ -11246,6 +11645,12 @@ packages:
 
   expo-modules-macros@0.33.0:
     resolution: {integrity: sha512-ddrT2jbYPYmiHmzcYOixRemFUUK9qQEb5pOBWgoFoW0gj3sGld1CZX0GwblUXeZMyEX65S9vc1bEhIAGVDRA9w==}
+
+  expo-network@58.0.5:
+    resolution: {integrity: sha512-/0F4WsFgJK9/wBzVd8ai/tUHpOROG3dbI4Azu89PQZnC7uohmm7/ruwK5VaTBumPh3hBMANXnww3WFAaMA1gOA==}
+    peerDependencies:
+      expo: '*'
+      react: '*'
 
   expo-notifications@58.1.9:
     resolution: {integrity: sha512-Zhixn1+3hdd+XqwAwnNqggePs+/fcwERoBxrxTaJjfEMA0N9Q4RPm2iIsBuzKxrccRBJz0BMF2QULQXoA5yGtw==}
@@ -19941,6 +20346,12 @@ snapshots:
 
   '@expo-google-fonts/changa@0.4.2': {}
 
+  '@expo-google-fonts/noto-sans-bengali@0.4.4': {}
+
+  '@expo-google-fonts/noto-sans-devanagari@0.4.2': {}
+
+  '@expo-google-fonts/noto-sans-malayalam@0.4.2': {}
+
   '@expo-google-fonts/roboto-condensed@0.4.2': {}
 
   '@expo-google-fonts/roboto@0.4.3': {}
@@ -20502,6 +20913,18 @@ snapshots:
       react-dom: 19.3.1(react@19.3.1)
 
   '@floating-ui/utils@0.2.12': {}
+
+  '@fontsource-variable/noto-sans-arabic@5.3.0': {}
+
+  '@fontsource-variable/noto-sans-bengali@5.3.0': {}
+
+  '@fontsource-variable/noto-sans-devanagari@5.3.0': {}
+
+  '@fontsource-variable/noto-sans-malayalam@5.3.0': {}
+
+  '@fontsource-variable/noto-sans-sc@5.3.1': {}
+
+  '@fontsource-variable/vazirmatn@5.3.0': {}
 
   '@fontsource/barlow-condensed@5.3.0': {}
 
@@ -21206,6 +21629,15 @@ snapshots:
     dependencies:
       kdbush: 4.1.0
 
+  '@maplibre/maplibre-gl-style-spec@26.4.4':
+    dependencies:
+      '@mapbox/jsonlint-lines-primitives': 2.0.3
+      '@mapbox/unitbezier': 1.0.0
+      json-stringify-pretty-compact: 4.0.0
+      minimist: 1.2.8
+      quickselect: 3.0.0
+      tinyqueue: 3.0.0
+
   '@maplibre/maplibre-gl-style-spec@26.8.0':
     dependencies:
       '@mapbox/jsonlint-lines-primitives': 2.0.3
@@ -21214,6 +21646,20 @@ snapshots:
       minimist: 1.2.8
       quickselect: 3.0.0
       tinyqueue: 3.0.0
+
+  '@maplibre/maplibre-react-native@11.5.1(@types/geojson@7946.0.16)(@types/react@19.3.0)(expo@58.0.25)(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.1)(supports-color@10.2.2))(react@19.3.1)':
+    dependencies:
+      '@maplibre/maplibre-gl-style-spec': 26.4.4
+      '@turf/distance': 7.4.0
+      '@turf/helpers': 7.4.0
+      '@turf/length': 7.4.0
+      '@turf/nearest-point-on-line': 7.4.0
+      react: 19.3.1
+      react-native: 0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.1)(supports-color@10.2.2)
+    optionalDependencies:
+      '@types/geojson': 7946.0.16
+      '@types/react': 19.3.0
+      expo: 58.0.25(e645b69c46cb25ace5329d033370237f)
 
   '@maplibre/mlt@1.3.0':
     dependencies:
@@ -25552,6 +25998,47 @@ snapshots:
   '@turbo/windows-arm64@2.11.11':
     optional: true
 
+  '@turf/distance@7.4.0':
+    dependencies:
+      '@turf/helpers': 7.4.0
+      '@turf/invariant': 7.4.0
+      '@types/geojson': 7946.0.16
+      tslib: 2.8.1
+
+  '@turf/helpers@7.4.0':
+    dependencies:
+      '@types/geojson': 7946.0.16
+      tslib: 2.8.1
+
+  '@turf/invariant@7.4.0':
+    dependencies:
+      '@turf/helpers': 7.4.0
+      '@types/geojson': 7946.0.16
+      tslib: 2.8.1
+
+  '@turf/length@7.4.0':
+    dependencies:
+      '@turf/distance': 7.4.0
+      '@turf/helpers': 7.4.0
+      '@turf/meta': 7.4.0
+      '@types/geojson': 7946.0.16
+      tslib: 2.8.1
+
+  '@turf/meta@7.4.0':
+    dependencies:
+      '@turf/helpers': 7.4.0
+      '@types/geojson': 7946.0.16
+      tslib: 2.8.1
+
+  '@turf/nearest-point-on-line@7.4.0':
+    dependencies:
+      '@turf/distance': 7.4.0
+      '@turf/helpers': 7.4.0
+      '@turf/invariant': 7.4.0
+      '@turf/meta': 7.4.0
+      '@types/geojson': 7946.0.16
+      tslib: 2.8.1
+
   '@tweenjs/tween.js@23.1.3': {}
 
   '@tybys/wasm-util@0.10.4':
@@ -27842,6 +28329,11 @@ snapshots:
       '@expo/modules-macros-linux-x64': 0.33.0
       '@expo/modules-macros-win32-arm64': 0.33.0
       '@expo/modules-macros-win32-x64': 0.33.0
+
+  expo-network@58.0.5(expo@58.0.25)(react@19.3.1):
+    dependencies:
+      expo: 58.0.25(e645b69c46cb25ace5329d033370237f)
+      react: 19.3.1
 
   expo-notifications@58.1.9(expo@58.0.25)(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.1)(supports-color@10.2.2))(react@19.3.1)(supports-color@10.2.2)(typescript@6.0.3):
     dependencies:
@@ -31988,7 +32480,7 @@ snapshots:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
       socket.io: 4.8.4(supports-color@10.2.2)
-      tailwindcss: 4.3.3
+      tailwindcss: 4.3.5
       tsconfig-paths: 4.2.0
     transitivePeerDependencies:
       - bufferutil

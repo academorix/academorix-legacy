@@ -1,14 +1,14 @@
-import { VisualEditing } from "next-sanity/visual-editing";
 import type { ReactNode } from "react";
 
 import { Providers } from "@/app/providers";
 import { HelpChat } from "@/components/land/help-chat";
-import { DraftModeToolbar } from "@/components/sanity/draft-mode-toolbar";
+import { DraftTools } from "@/components/sanity/draft-tools";
 import { LOCALE_META, type Locale } from "@/lib/i18n/locale";
 import { getLibrary, getNavigation, getSiteSettings } from "@/lib/marketing/content";
 import { organizationId, websiteLd } from "@/lib/marketing/ld";
 import { organizationLd, pricingCountries } from "@/lib/marketing/seo";
 import { SITE_NAME, SITE_URL } from "@/lib/marketing/site";
+import { manifestPath } from "@/lib/marketing/web-app";
 import { visualEditingEnabled } from "@/lib/sanity/fetch";
 
 import { MotionRuntime } from "../kit/motion";
@@ -20,7 +20,9 @@ import { LandFooter } from "./footer";
 import { FontPreload } from "./font-preload";
 import { LandHeader, type HeaderPage } from "./header";
 import { FeatureCard, MegaPanel, MenuBanner, MenuFoot, type LatestChange } from "./mega-panel";
+import { PageNav, PageTransition } from "./page-nav";
 import { ProductBar } from "./product-bar";
+import { TopStack } from "./top-stack";
 
 /**
  * The document for one locale: `<html lang dir>`, fonts, providers and the site shell (skip link,
@@ -56,13 +58,18 @@ export async function RootShell({ locale, children }: { locale: Locale; children
         <MegaPanel key={m.key} latest={latest} locale={locale} menu={m} settings={settings} />,
       ]),
   );
-  // The phone menu: a menu's feature card and footer row close its section; the second-product
-  // band follows the Pricing row as one taller row (LandOversightIdentity b).
+  // The phone menu: a menu's second-product card (the Oversight row, LandOversightIdentity b),
+  // feature card and footer row close its section, so the Oversight card sits inside the Product
+  // list and every top-level row stays one tap (CTO decision on ACA-2359).
   const phonePanels: Record<string, ReactNode> = {};
   for (const m of nav.menus) {
-    if (m.feature || m.foot?.length) {
+    const band = m.banners?.find((b) => b.visual === "oversight");
+    if (band || m.feature || m.foot?.length) {
       phonePanels[m.key] = (
         <div className="flex flex-col gap-3">
+          {band ? (
+            <MenuBanner banner={band} locale={locale} placement="row" settings={settings} />
+          ) : null}
           {m.feature ? (
             <FeatureCard
               className="row"
@@ -74,12 +81,6 @@ export async function RootShell({ locale, children }: { locale: Locale; children
           ) : null}
           {m.foot?.length ? <MenuFoot foot={m.foot} latest={latest} /> : null}
         </div>
-      );
-    }
-    const band = m.banners?.find((b) => b.visual === "oversight");
-    if (band) {
-      phonePanels["after:pricing"] = (
-        <MenuBanner banner={band} locale={locale} placement="row" settings={settings} />
       );
     }
   }
@@ -95,6 +96,13 @@ export async function RootShell({ locale, children }: { locale: Locale; children
   const headerNav = { ...nav, productBar: undefined };
   return (
     <html suppressHydrationWarning dir={meta.dir} lang={meta.htmlLang}>
+      <head>
+        {/* The page's one manifest link (metadata sets `manifest: null`). Browsers fetch a
+            manifest without cookies unless told otherwise; behind Cloudflare Access (previews)
+            that request is sent to the login page and fails CORS. Same origin and no Access in
+            production, so the credentials mode changes nothing there. */}
+        <link crossOrigin="use-credentials" href={manifestPath(locale)} rel="manifest" />
+      </head>
       {/* Browser extensions (Grammarly and similar) add attributes to <body> before React
           hydrates; this only silences attribute mismatches on this one element. */}
       <body
@@ -115,18 +123,26 @@ export async function RootShell({ locale, children }: { locale: Locale; children
                 >
                   {settings.chrome.skipToContent}
                 </a>
-                {/* Order of a page: announcement bar, header, hero (PAGE-TYPES section 11). */}
-                <AnnouncementBar locale={locale} />
-                <LandHeader
-                  locale={locale}
-                  nav={headerNav}
-                  pages={pages}
-                  panels={panels}
-                  phonePanels={phonePanels}
-                />
+                {/* Order of a page: announcement bar, header, hero (PAGE-TYPES section 11). The bar
+                    and the header are one sticky stack with one controller; the page's sub-nav pins
+                    under it (top-stack.tsx; ui.md, "The landing's top stack"; ACA-2449). */}
+                <TopStack>
+                  <AnnouncementBar locale={locale} />
+                  <LandHeader
+                    locale={locale}
+                    nav={headerNav}
+                    pages={pages}
+                    panels={panels}
+                    phonePanels={phonePanels}
+                  />
+                </TopStack>
+                {/* Page changes and section links (ui.md 5g.3 "Landing navigation"): before <main>,
+                    so the new page is put at its top before the page's own layout effects. */}
+                <PageNav />
                 <main className="flex-1 focus:outline-none" id="main" tabIndex={-1}>
                   <ProductBar nav={nav} settings={settings} />
-                  {children}
+                  {/* only the page's own content cross-fades; the header and the bar stay */}
+                  <PageTransition>{children}</PageTransition>
                 </main>
                 <LandFooter
                   darkPaths={darkPaths}
@@ -145,12 +161,7 @@ export async function RootShell({ locale, children }: { locale: Locale; children
                     publisherId: organizationId(SITE_URL),
                   })}
                 />
-                {editing && (
-                  <>
-                    <VisualEditing />
-                    <DraftModeToolbar />
-                  </>
-                )}
+                <DraftTools editing={Boolean(editing)} />
               </div>
             </Providers>
           </SliderLocale>

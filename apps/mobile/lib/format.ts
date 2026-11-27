@@ -1,11 +1,8 @@
 import { bindMoneyLocale } from "@academorix/domain";
 import { createI18n, type Digits } from "@academorix/i18n";
-import {
-  ACADEMORIX_CATALOGS,
-  ACADEMORIX_LOCALES,
-  type AcademorixLocale,
-  type AcademorixMessageKey,
-} from "@academorix/i18n/definitions";
+import { ACADEMORIX_LOCALES, type AcademorixLocale } from "@academorix/i18n/definitions/locales";
+import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
+import { MOBILE_CATALOGS } from "./catalogs";
 
 import {
   dateByPref,
@@ -37,7 +34,7 @@ function makeEnv(locale: AcademorixLocale, digits: Digits): Env {
   const lang = ACADEMORIX_LOCALES.get(locale).catalog;
   const i18n = createI18n<AcademorixLocale, AcademorixMessageKey>({
     locales: ACADEMORIX_LOCALES,
-    catalogs: ACADEMORIX_CATALOGS,
+    catalogs: MOBILE_CATALOGS,
     locale,
     digits,
   });

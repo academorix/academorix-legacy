@@ -34,7 +34,7 @@
 
   /* ── anchors land under the header and the 56 px product bar ─────────────────────────────────── */
   .mod-anchor {
-    scroll-margin-top: calc(var(--ld-header-h) + 56px);
+    scroll-margin-top: calc(var(--ld-stack-h) + 56px);
   }
 
   /* ── small parts ─────────────────────────────────────────────────────────────────────────────── */
@@ -145,7 +145,7 @@
     /* the product bar (56 px) sits in the top padding, as on the board */
     padding: calc(56px + 56px) var(--ld-gutter) 0;
     background: var(--background);
-    scroll-margin-top: var(--ld-header-h);
+    scroll-margin-top: var(--ld-stack-h);
   }
   .mod-hero-t {
     display: flex;
@@ -182,10 +182,11 @@
     aspect-ratio: auto;
   }
   /* the scene runs to the window's edges (the board's `lm-bleed`): the shot is the whole 1440 px
-     window, drawn 1 to 1 up to 1440 px and centred beyond; the hero's bottom cuts it */
+     window, drawn 1 to 1 up to 1440 px and centred beyond; at 1440 px or less it runs from the window's edge
+     to the window's edge (a negative gutter margin); the hero's bottom cuts it */
   .mod-hero-scene.is-bleed {
     inline-size: min(1440px, calc(100% + var(--ld-gutter) * 2));
-    margin-inline: auto;
+    margin-inline: max(calc(var(--ld-gutter) * -1), calc((100% - 1440px) / 2));
   }
 
   /* ── section head ────────────────────────────────────────────────────────────────────────────── */

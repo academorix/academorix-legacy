@@ -109,8 +109,8 @@ function Contents({ authority }: { authority: string }) {
           {BLOCKS.map(([id, key], i) => (
             <li key={id}>
               <Pressable
-                className="w-full rounded-control px-2.5 py-1.5 text-start text-sm"
-                look="row"
+                className="w-full rounded-control px-2.5 py-1.5 text-start text-sm transition-colors hover:bg-surface-secondary"
+                look="bare"
                 onPress={() => land(id)}
               >
                 <span className="flex min-h-6 items-center gap-2.5">

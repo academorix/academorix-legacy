@@ -678,6 +678,56 @@ describe("a succeeded payment that cannot be matched (audit 1, B2)", () => {
     const summary = await commerce.adminLedgerSummary({ authData: A.finance });
     for (const x of summary.summaries) expect(x.net.amountMinor).toBe(0);
   });
+
+  it("a payment in another currency than its invoice's is not applied: an alert, no money moved (F-09)", async () => {
+    const ref = await accountRef(A);
+    const kit = await commerce.upsertProduct(
+      {
+        idempotencyKey: idem(),
+        kind: "kit",
+        name: "Currency kit",
+        description: "x",
+        priceMinor: 10_000,
+        currency: "AED",
+        returnWindowDays: 30,
+        variants: [],
+        sessions: null,
+        active: true,
+      },
+      { authData: A.owner },
+    );
+    const o = await commerce.createOrderEndpoint(
+      {
+        idempotencyKey: idem(),
+        payerUserId: A.family.userID,
+        scopeId: A.dubai.id,
+        lines: [{ productId: kit.id, quantity: 1 }],
+        submit: true,
+      },
+      { authData: A.owner },
+    );
+    const paid = await commerce.payWithSplit(
+      { idempotencyKey: idem(), orderId: o.id, walletMinor: 0, paymentMethodId: null },
+      { authData: A.family },
+    );
+    const before = (await commerce.wallet({}, { authData: A.family })).balance.amountMinor;
+    const evt = {
+      id: paid.paymentIntent!.providerRef,
+      amount: 10_500,
+      currency: "usd",
+      metadata: { tenant_id: A.tenantId, invoice_id: paid.invoice.id },
+    };
+    expect(await send(ref, evt)).toMatchObject({ status: 200, outcome: "ignored" });
+    // A redelivery (a new event id) raises nothing twice.
+    expect(await send(ref, evt)).toMatchObject({ status: 200, outcome: "ignored" });
+    expect((await commerce.order({ id: o.id }, { authData: A.family })).status).not.toBe("paid");
+    expect((await commerce.wallet({}, { authData: A.family })).balance.amountMinor).toBe(before);
+    expect(await alerts(A, paid.paymentIntent!.providerRef)).toEqual([
+      { kind: "currency_mismatch", amount_minor: "10500" },
+    ]);
+    for (const x of (await commerce.adminLedgerSummary({ authData: A.finance })).summaries)
+      expect(x.net.amountMinor).toBe(0);
+  });
 });
 
 /*

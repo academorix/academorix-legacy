@@ -55,4 +55,42 @@ describe("demo world for the mobile journeys", () => {
     expect(w.guardians.filter((g) => g.userId === user!.id)).toEqual([]);
     expect(w.personas.get(user!.id)).toEqual(["family"]);
   });
+
+  it("gives Ace Tennis Club its own admin and an adult athlete with a record (CTO ruling 27 Nov)", () => {
+    const ace = w.tenancy.tenants.find((t) => t.slug === "ace")!;
+    const members = w.tenancy.memberships.filter((m) => m.tenantId === ace.id);
+    const roleOf = (userId: string) =>
+      members.find((m) => m.userId === userId)?.grants.map((g) => [g.role, g.scopePath]);
+    expect(roleOf("usr_yasmin")).toEqual([["admin", "ace"]]);
+    expect(roleOf("usr_sami")).toEqual([["athlete", "ace"]]);
+    expect(members.find((m) => m.userId === "usr_sami")?.personas).toEqual(["athlete"]);
+
+    const athletes = (w.tenancy.athletes ?? []).filter((a) => a.tenantId === ace.id);
+    expect(athletes.map((a) => [a.userId, `${a.firstName} ${a.lastName}`])).toEqual([
+      ["usr_sami", "Sami Nassar"],
+    ]);
+    expect(
+      NOW.getUTCFullYear() - Number(athletes[0]!.dateOfBirth.slice(0, 4)),
+    ).toBeGreaterThanOrEqual(18);
+
+    // Each is a sign-in account (the seed gives a world user a demo account's address by name)
+    // and belongs to Ace only.
+    for (const [userId, email] of [
+      ["usr_yasmin", "yasmin@ace.elite.academy"],
+      ["usr_sami", "sami@ace.elite.academy"],
+    ] as const) {
+      const u = w.users.find((x) => x.id === userId)!;
+      const account = DEMO_ACCOUNTS.find((a) => a.name === `${u.firstName} ${u.lastName}`);
+      expect(account?.email).toBe(email);
+      expect(u.email).toBe(email);
+      expect(w.personas.has(userId)).toBe(false);
+      expect(w.consoleRoles.has(userId)).toBe(false);
+    }
+    expect(DEMO_ACCOUNTS.find((a) => a.email === "yasmin@ace.elite.academy")?.consoleRole).toBe(
+      "admin",
+    );
+    expect(DEMO_ACCOUNTS.find((a) => a.email === "sami@ace.elite.academy")?.personas).toEqual([
+      "athlete",
+    ]);
+  });
 });

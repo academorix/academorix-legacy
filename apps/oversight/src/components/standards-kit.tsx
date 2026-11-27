@@ -9,7 +9,6 @@ import { Tabs } from "@heroui/react";
 import type { ReactNode } from "react";
 import { useNavigate } from "react-router";
 
-import { ToneChip } from "@/components/kit";
 import { LifecycleChip, StatusChip, type Lifecycle } from "@/components/kit-console/status-chip";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
@@ -44,7 +43,9 @@ export function PackStatusChip({ status }: { status: PackStatus }) {
 /** A standard changed in the draft against the version in force. */
 export function ChangedChip() {
   const { t } = useI18n();
-  return <ToneChip icon={PencilToSquare} label={t("oversight.standards.changed")} tone="accent" />;
+  return (
+    <StatusChip icon={PencilToSquare} label={t("oversight.standards.changed")} tone="accent" />
+  );
 }
 
 export function useStandardWords() {

@@ -1,7 +1,10 @@
+import { demoAssertionOf, handshakeCodeOf } from "./fixture/demo-proofs";
 import { SCAN_MS } from "./fixture/files";
+import { publicCodeOf } from "./fixture/handshake";
+import { licenceCodeOf } from "./fixture/presence";
 import type { OversightMethod } from "./http/routes";
 import { sha256Hex, uploadBytes } from "./index";
-import { makeWorld, signIn, type Actor, type World } from "./http-parity-kit";
+import { actorsFor, makeWorld, signIn, type Actor, type World } from "./http-parity-kit";
 
 /*
  * What each call is made with in the parity harness (not a test file). A call with no entry is made
@@ -26,7 +29,8 @@ export interface Case {
   scrub?: (value: unknown) => unknown;
 }
 
-type Api = any; // the harness reads and prepares through the fixture's own adapter: loose on purpose
+// oxlint-disable-next-line typescript/no-explicit-any -- the parity harness reads and prepares through the fixture's own adapter, where ids and shapes are found at run time, not typed: loose on purpose
+type Api = any;
 /** A world whose direct adapter is read loosely (ids and shapes are found, not typed). */
 type W = Omit<World, "api"> & { api: Api };
 
@@ -140,6 +144,150 @@ const POLYGON = [
   [55.2, 25.3],
   [55.2, 25.2],
 ];
+
+/* ---- the inspection spine ---- */
+
+const SPINE = {
+  /** On site, Ace Tennis, inspector B's. */
+  onSite: "ins_today_3",
+  /** Not started, Falcons, inspector C's. */
+  next: "ins_today_4",
+  /** Done, Elite, inspector B's: a renewal and a routine one. */
+  renewal: "ins_2025_0131",
+  routine: "ins_2026_0142",
+  phone: "dev_inspector_b_phone",
+  rep: { role: "manager", displayName: "Khalid" },
+  window: { from: "2026-11-16T08:00:00+04:00", to: "2026-11-17T20:00:00+04:00" },
+  scenarioAnswers: [
+    { itemKey: "visitor_asked_who", value: { kind: "yes_no", yes: true } },
+    { itemKey: "visitor_signed_in", value: { kind: "yes_no", yes: true } },
+    { itemKey: "licence_displayed", value: { kind: "yes_no", yes: true } },
+    { itemKey: "coach_with_group", value: { kind: "yes_no", yes: true } },
+    { itemKey: "stranger_reach_pitches", value: { kind: "yes_no", yes: false } },
+  ],
+};
+const INSPECTOR_B: Actor[] = [{ kind: "official", role: "inspector" }];
+const INSPECTOR_C: Actor[] = [{ kind: "official", role: "inspector", nth: 1 }];
+const HEAD: Actor[] = [{ kind: "official", role: "head_of_licensing" }];
+const ACE_TENNIS: Actor[] = [{ kind: "portal", academyId: "aca_ace_tennis" }];
+const SWIM_NEW: Actor[] = [{ kind: "portal", academyId: "aca_swim_new" }];
+const iso = (w: W) => new Date(w.clock.now).toISOString();
+
+/** Runs `fn` as the `nth` sample official of a role, then signs the actor back in. */
+async function asNth(
+  w: W,
+  role: string,
+  nth: number,
+  fn: (api: Api) => Promise<Api>,
+): Promise<Api> {
+  const demo = w.api.demo!;
+  const who = (await demo.listDemoOfficials()).filter((o: Api) => o.role === role)[nth]!;
+  await demo.signInAs({
+    officialId: who.id,
+    idempotencyKey: `${role}${nth}-prep-${Math.random()}`,
+  });
+  try {
+    return await fn(w.api);
+  } finally {
+    await signIn(w as World, w.actor);
+  }
+}
+
+const spinePlace = async (w: W) => {
+  const pack = await w.api.getVisitPack({ inspectionId: SPINE.onSite });
+  return { at: pack.place.at, accuracyM: 8 };
+};
+
+/** A start stamp of the on-site visit: a challenge, then the simulated passkey's signature. */
+async function stampInput(w: W, key: string, over: Record<string, unknown> = {}) {
+  const ch = await w.api.issuePresenceChallenge({
+    purpose: "start",
+    inspectionId: SPINE.onSite,
+    idempotencyKey: `${key}-c`,
+  });
+  return {
+    inspectionId: SPINE.onSite,
+    kind: "start",
+    challengeId: ch.challengeId,
+    assertion: demoAssertionOf(ch.challenge, SPINE.phone),
+    place: await spinePlace(w),
+    method: "position",
+    deviceTime: iso(w),
+    seq: 1,
+    idempotencyKey: key,
+    ...over,
+  };
+}
+
+/** A photo of a place, uploaded by whoever is signed in now. */
+const placePhoto = (w: W, key: string, name: string) =>
+  upload(w, "visit_photo", name, "image/jpeg", `place ${name}`, key);
+
+/** An exception raised by the inspector, for the office to decide. */
+const raisedException = (w: W, key: string) =>
+  asNth(w, "inspector", 0, (api) =>
+    api.reportVisitException({
+      inspectionId: SPINE.onSite,
+      kind: "entry_refused",
+      refusedByRole: "reception",
+      idempotencyKey: `${key}-raise`,
+    }),
+  );
+
+/** A mystery visit, planned by the supervisor and carried as far as `upTo`. */
+async function mysteryFlow(w: W, key: string, upTo: "planned" | "left" | "submitted" | "revealed") {
+  const plan = await asNth(w, "head_of_licensing", 0, (api) =>
+    api.planMysteryVisit({
+      academyId: "aca_swim_new",
+      branchId: "br_swim_new_1",
+      scenarioKey: "parent_trial",
+      window: SPINE.window,
+      inspectorId: A.inspector,
+      idempotencyKey: `${key}-plan`,
+    }),
+  );
+  if (upTo === "planned") return plan.id as string;
+  await asNth(w, "inspector", 0, async (api) => {
+    for (const kind of ["start", "close"] as const) {
+      const ch = await api.issuePresenceChallenge({
+        purpose: kind,
+        inspectionId: plan.id,
+        idempotencyKey: `${key}-c-${kind}`,
+      });
+      await api.stampVisit({
+        inspectionId: plan.id,
+        kind,
+        challengeId: ch.challengeId,
+        assertion: demoAssertionOf(ch.challenge, SPINE.phone),
+        placeDeclined: { reason: "indoors" },
+        method: "position",
+        deviceTime: iso(w),
+        seq: 1,
+        silent: true,
+        idempotencyKey: `${key}-s-${kind}`,
+      });
+    }
+    if (upTo !== "left")
+      await api.submitMysteryChecklist({
+        visitId: plan.id,
+        answers: SPINE.scenarioAnswers,
+        idempotencyKey: `${key}-submit`,
+      });
+  });
+  if (upTo === "revealed")
+    await asNth(w, "head_of_licensing", 0, (api) =>
+      api.revealMystery({ visitId: plan.id, idempotencyKey: `${key}-reveal` }),
+    );
+  return plan.id as string;
+}
+
+/** The seed of a handshake the inspector began on the on-site visit, and the code it shows now. */
+async function handshakeFor(w: W, key: string) {
+  const seed = await asNth(w, "inspector", 0, (api) =>
+    api.beginHandshake({ inspectionId: SPINE.onSite, phase: "start", idempotencyKey: `${key}-hs` }),
+  );
+  return { seed, code: handshakeCodeOf(seed.seed, w.clock.now) };
+}
 
 export const CASES: Partial<Record<OversightMethod, Case>> = {
   /* ---- session and sign-in ---- */
@@ -314,6 +462,7 @@ export const CASES: Partial<Record<OversightMethod, Case>> = {
       sports: ["swimming"],
       areaId: A.area,
       contactRole: "owner",
+      reportsThrough: "import",
       idempotencyKey: key,
     }),
   },
@@ -409,20 +558,13 @@ export const CASES: Partial<Record<OversightMethod, Case>> = {
       idempotencyKey: key,
     }),
   },
-  checkVisitPhoto: {
-    as: [{ kind: "official", role: "inspector" }],
-    input: async (w, key) => ({
-      inspectionId: "ins_today_3",
-      fileName: "entrance-hall.jpg",
-      idempotencyKey: key,
-    }),
-  },
   recordFinding: {
     as: [{ kind: "official", role: "inspector" }],
     input: async (w, key) => ({
       inspectionId: "ins_today_3",
       itemId: await itemOf(w),
-      severity: "minor",
+      // Never below the pack's floor, whatever the item's: the highest severity.
+      severity: "critical",
       what: "The first aid box was empty.",
       idempotencyKey: key,
     }),
@@ -448,9 +590,6 @@ export const CASES: Partial<Record<OversightMethod, Case>> = {
   },
   runProvisioningSync: {
     skip: "demoOnly: the provider pushes (SCIM); the HTTP adapter rejects it with NotAvailableError and sends nothing",
-  },
-  setInspectorDeviceOffline: {
-    skip: "demoOnly: the HTTP adapter rejects it with NotAvailableError and sends nothing (own test)",
   },
   saveQuickNote: {
     input: (_w, key) => ({
@@ -561,6 +700,11 @@ export const CASES: Partial<Record<OversightMethod, Case>> = {
   },
   logSafetyCall: { input: (_w, key) => ({ handling: "transferred", idempotencyKey: key }) },
 
+  /* ---- approvals ---- */
+  listApprovals: {
+    input: () => ({ scope: "requested", subjectKind: "case", subjectId: "CC-2026-001" }),
+  },
+
   /* ---- reports ---- */
   getReport: { input: () => ({ reportId: A.reportId }) },
   recordReportExport: {
@@ -575,12 +719,31 @@ export const CASES: Partial<Record<OversightMethod, Case>> = {
       return {
         reportId: A.reportId,
         schedule: { every: "week", weekday: 1, time: "07:00" },
-        recipientIds: [opts.recipients[0].id],
+        recipients: [{ kind: "official", id: opts.recipients[0].id }],
         format: "csv",
         editions: ["en"],
         idempotencyKey: key,
       };
     },
+  },
+  updateReportSchedule: {
+    input: async (w, key) => {
+      const line = (await w.api.listReports()).scheduled.find(
+        (s: Api) => s.id === "sch_licences_expiring",
+      )!;
+      return {
+        scheduleId: line.id,
+        revision: line.revision,
+        schedule: { every: "week", weekday: 3, time: "08:00" },
+        recipients: [{ kind: "role", role: "head_of_licensing" }],
+        format: "csv",
+        editions: ["en"],
+        idempotencyKey: key,
+      };
+    },
+  },
+  sendReportNow: {
+    input: (_w, key) => ({ scheduleId: "sch_licences_expiring", idempotencyKey: key }),
   },
   removeReportSchedule: {
     input: (_w, key) => ({ scheduleId: "sch_minister_monthly", idempotencyKey: key }),
@@ -679,7 +842,7 @@ export const CASES: Partial<Record<OversightMethod, Case>> = {
   },
   fileAppealAsAcademy: {
     input: async (w, key) => {
-      const hit = (await w.api.listPortalCases()).cases.find((c: Api) => c.appealable !== null);
+      const hit = (await w.api.listPortalCases()).items.find((c: Api) => c.appealable !== null);
       if (!hit) throw new Error("this academy has no case it may appeal");
       return {
         caseId: hit.caseId,
@@ -690,7 +853,7 @@ export const CASES: Partial<Record<OversightMethod, Case>> = {
   },
   getPortalAppeal: {
     input: async (w, key) => {
-      const hit = (await w.api.listPortalCases()).cases.find((c: Api) => c.appealable !== null);
+      const hit = (await w.api.listPortalCases()).items.find((c: Api) => c.appealable !== null);
       if (!hit) throw new Error("this academy has no case it may appeal");
       await w.api.fileAppealAsAcademy({
         caseId: hit.caseId,
@@ -754,8 +917,9 @@ export const CASES: Partial<Record<OversightMethod, Case>> = {
   updateOfficial: {
     as: [{ kind: "official", role: "head_of_licensing" }],
     input: async (w, key) => ({
-      officialId: (await w.api.getAccess()).officials.find((o: Api) => o.role === "analyst")
-        .official.id,
+      officialId: (await w.api.listMembers({ limit: 100 })).items.find(
+        (o: Api) => o.role === "analyst",
+      ).official.id,
       suspended: true,
       idempotencyKey: key,
     }),
@@ -782,8 +946,66 @@ export const CASES: Partial<Record<OversightMethod, Case>> = {
         extraRoles: [],
         idempotencyKey: `${key}-invite`,
       });
-      const view = await w.api.getAccess();
-      const invited = view.officials.find((o: Api) => o.status !== "active");
+      const members = await w.api.listMembers({ limit: 100 });
+      const invited = members.items.find((o: Api) => o.status !== "active");
+      return { officialId: invited.official.id, idempotencyKey: key };
+    },
+  },
+  listMembers: {
+    as: [{ kind: "official", role: "head_of_licensing" }],
+    input: () => ({ state: "active", q: "a", limit: 3 }),
+  },
+  getMember: {
+    as: [{ kind: "official", role: "head_of_licensing" }],
+    input: async (w) => ({
+      officialId: (await w.api.listMembers({ limit: 100 })).items.find(
+        (o: Api) => o.role === "analyst",
+      ).official.id,
+    }),
+  },
+  getReachOptions: { as: [{ kind: "official", role: "head_of_licensing" }] },
+  getMyOfficialPhoto: { as: [{ kind: "official", role: "inspector" }] },
+  submitOfficialPhoto: {
+    as: [{ kind: "official", role: "inspector" }],
+    input: async (w, key) => ({
+      fileId: (await upload(w, "official_photo", "me.jpg", "image/jpeg", "an official photo", key))
+        .fileId,
+      idempotencyKey: key,
+    }),
+  },
+  listOfficialPhotoReviews: { as: [{ kind: "official", role: "head_of_licensing" }] },
+  decideOfficialPhoto: {
+    as: [{ kind: "official", role: "head_of_licensing" }],
+    input: async (w, key) => {
+      const officialId = await asOfficial(w, "inspector", async (api) => {
+        const file = await upload(
+          w,
+          "official_photo",
+          "me.jpg",
+          "image/jpeg",
+          "a photo",
+          `${key}-up`,
+        );
+        await api.submitOfficialPhoto({ fileId: file.fileId, idempotencyKey: `${key}-send` });
+        return (await api.getMyOfficialPhoto()).officialId;
+      });
+      return { officialId, decision: "approve", idempotencyKey: key };
+    },
+  },
+  resendInvitation: {
+    as: [{ kind: "official", role: "head_of_licensing" }],
+    input: async (w, key) => {
+      const email = `resend.person@${(await w.api.getAccess()).invite.emailDomains[0]}`;
+      const invited = await w.api.inviteOfficial({
+        email,
+        role: "inspector",
+        admin: false,
+        reach: ALL,
+        extraRoles: [],
+        idempotencyKey: `${key}-invite`,
+      });
+      // Ten minutes on both worlds' clocks, so the first message is old enough to send again.
+      w.clock.now += 10 * 60 * 1000 + 1;
       return { officialId: invited.official.id, idempotencyKey: key };
     },
   },
@@ -955,6 +1177,29 @@ export const CASES: Partial<Record<OversightMethod, Case>> = {
       const added = await w.api.addConnection({
         name: "Municipal pools registry",
         purpose: "Checks that a pool is inspected each year",
+        mode: "check",
+        idempotencyKey: `${key}-add`,
+      });
+      w.clock.now += 10 * 60_000;
+      return { id: added.id, idempotencyKey: key };
+    },
+  },
+  disconnectConnection: {
+    input: async (w, key) => {
+      const added = await w.api.addConnection({
+        name: "Retired pools registry",
+        purpose: "Checks that a pool is inspected each year",
+        mode: "check",
+        idempotencyKey: `${key}-add`,
+      });
+      return { id: added.id, idempotencyKey: key };
+    },
+  },
+  reconnectConnection: {
+    input: async (w, key) => {
+      const added = await w.api.addConnection({
+        name: "Expired lifeguard registry",
+        purpose: "Checks that a lifeguard certificate is in date",
         mode: "check",
         idempotencyKey: `${key}-add`,
       });
@@ -1195,6 +1440,22 @@ export const CASES: Partial<Record<OversightMethod, Case>> = {
       idempotencyKey: key,
     }),
   },
+  createPreview: {
+    as: [{ kind: "official", role: "head_of_licensing" }],
+    input: async (w, key) => ({
+      fileId: (
+        await upload(
+          w,
+          "brand_logo_light",
+          "logo.svg",
+          "image/svg+xml",
+          '<svg xmlns="http://www.w3.org/2000/svg"><circle r="4"/></svg>',
+          key,
+        )
+      ).fileId,
+      idempotencyKey: key,
+    }),
+  },
   deleteFile: {
     as: [{ kind: "official", role: "head_of_licensing" }],
     input: async (w, key) => ({
@@ -1214,7 +1475,9 @@ export const CASES: Partial<Record<OversightMethod, Case>> = {
   requestExport: {
     input: (_w, key) => ({ surface: "export_register", format: "csv", idempotencyKey: key }),
   },
+  // The job of an official: the academy's own are `requestOpeningsExport`'s and have their own test.
   getExport: {
+    as: actorsFor("official"),
     input: async (w, key) => {
       const job = await w.api.requestExport({
         surface: "export_register",
@@ -1225,6 +1488,7 @@ export const CASES: Partial<Record<OversightMethod, Case>> = {
     },
   },
   createExportDownload: {
+    as: actorsFor("official"),
     input: async (w, key) => {
       const job = await w.api.requestExport({
         surface: "export_register",
@@ -1236,6 +1500,7 @@ export const CASES: Partial<Record<OversightMethod, Case>> = {
     },
   },
   cancelExport: {
+    as: actorsFor("official"),
     input: async (w, key) => {
       const job = await w.api.requestExport({
         surface: "export_register",
@@ -1244,6 +1509,9 @@ export const CASES: Partial<Record<OversightMethod, Case>> = {
       });
       return { exportId: job.exportId, idempotencyKey: key };
     },
+  },
+  requestOpeningsExport: {
+    input: (_w, key) => ({ format: "csv", idempotencyKey: key }),
   },
   retryDelivery: {
     input: async (w, key) => {
@@ -1440,6 +1708,9 @@ export const CASES: Partial<Record<OversightMethod, Case>> = {
       return { linkId: optional?.id ?? "lnk_federation", idempotencyKey: key };
     },
   },
+  getVisitInspectorPhoto: {
+    input: async (w) => ({ visitId: (await w.api.getAcademyVisits()).visits[0].id }),
+  },
   confirmVisit: {
     input: async (w, key) => ({
       visitId: (await w.api.getAcademyVisits()).visits[0].id,
@@ -1485,13 +1756,6 @@ export const CASES: Partial<Record<OversightMethod, Case>> = {
       const f = (await w.api.getAcademyFindings()).findings[0];
       if (!f) throw new Error("this academy has no finding");
       return { findingId: f.id };
-    },
-  },
-  checkFindingPhoto: {
-    input: async (w, key) => {
-      const f = (await w.api.getAcademyFindings()).findings[0];
-      if (!f) throw new Error("this academy has no finding");
-      return { findingId: f.id, fileName: "fixed-door.jpg", idempotencyKey: key };
     },
   },
   replyToFinding: {
@@ -1555,6 +1819,415 @@ export const CASES: Partial<Record<OversightMethod, Case>> = {
       );
       if (!row) throw new Error("this academy shared nothing");
       return { requestId: row.id, idempotencyKey: key };
+    },
+  },
+
+  /* ---- the inspection spine: packs ---- */
+  getChecklistPack: { input: () => ({ packId: "pack_routine" }) },
+  getChecklistDiff: { input: () => ({ packId: "pack_routine", from: 2, to: 3 }) },
+  getVisitPackProposal: {
+    as: HEAD,
+    input: () => ({
+      academyId: A.academy,
+      branchId: A.branch,
+      kind: "routine",
+      date: "2026-12-02",
+      removeModules: ["sport:football"],
+    }),
+  },
+  getVisitPack: { as: INSPECTOR_B, input: () => ({ inspectionId: SPINE.onSite }) },
+  drawSample: {
+    as: INSPECTOR_B,
+    input: (_w, key) => ({
+      inspectionId: SPINE.renewal,
+      itemKey: "staff_file_sample",
+      idempotencyKey: key,
+    }),
+  },
+  submitItemAnswer: {
+    as: INSPECTOR_B,
+    input: async (w, key) => {
+      const pack = await w.api.getVisitPack({ inspectionId: SPINE.onSite });
+      return {
+        inspectionId: SPINE.onSite,
+        itemKey: "fence_no_gap",
+        packVersionId: pack.packRef.packVersionId,
+        value: { kind: "outcome", answer: "met" },
+        seq: 1,
+        capturedAt: "2026-11-14T16:41:00+04:00",
+        idempotencyKey: key,
+      };
+    },
+  },
+  attachEvidence: {
+    as: INSPECTOR_B,
+    input: async (w, key) => {
+      const file = await placePhoto(w, key, "fence.jpg");
+      return {
+        inspectionId: SPINE.onSite,
+        itemKey: "fence_no_gap",
+        fileId: file.fileId,
+        sha256: sha256Hex(new TextEncoder().encode("place fence.jpg")),
+        capturedAt: "2026-11-14T16:42:00+04:00",
+        idempotencyKey: key,
+      };
+    },
+  },
+  getVisitClosePreview: { as: INSPECTOR_B, input: () => ({ inspectionId: SPINE.onSite }) },
+  amendVisit: {
+    as: INSPECTOR_B,
+    input: (_w, key) => ({
+      inspectionId: SPINE.routine,
+      itemKey: "trade_licence",
+      newValue: { kind: "on_file", state: "confirmed" },
+      reason: "The register was checked again after the visit.",
+      idempotencyKey: key,
+    }),
+  },
+  /* ---- presence ---- */
+  issuePresenceChallenge: {
+    as: INSPECTOR_B,
+    input: (_w, key) => ({ purpose: "start", inspectionId: SPINE.onSite, idempotencyKey: key }),
+  },
+  stampVisit: { as: INSPECTOR_B, input: (w, key) => stampInput(w, key) },
+  checkPlace: {
+    as: INSPECTOR_B,
+    input: async (w) => ({ inspectionId: SPINE.onSite, place: await spinePlace(w) }),
+  },
+  confirmPlaceByCode: {
+    as: INSPECTOR_B,
+    input: (w, key) => ({
+      inspectionId: SPINE.onSite,
+      code: licenceCodeOf({ academy: "ace_tennis", branch: 0 }, w.clock.now),
+      idempotencyKey: key,
+    }),
+  },
+  proposeVisitPlace: {
+    as: INSPECTOR_B,
+    input: async (w, key) => ({
+      inspectionId: SPINE.onSite,
+      place: { at: [55.31, 25.21], accuracyM: 10 },
+      signFileId: (await placePhoto(w, key, "sign.jpg")).fileId,
+      idempotencyKey: key,
+    }),
+  },
+  decideVisitPlace: {
+    as: HEAD,
+    input: async (w, key) => {
+      const proposal = await asNth(w, "inspector", 0, async (api) =>
+        api.proposeVisitPlace({
+          inspectionId: SPINE.onSite,
+          place: { at: [55.31, 25.21], accuracyM: 10 },
+          signFileId: (await placePhoto(w, `${key}-p`, "sign.jpg")).fileId,
+          idempotencyKey: `${key}-propose`,
+        }),
+      );
+      // Accepting a place needs a reason (10 to 500 characters).
+      return {
+        proposalId: proposal.proposalId,
+        decision: "accept",
+        reason: "The branch moved and the new address is on file.",
+        idempotencyKey: key,
+      };
+    },
+  },
+  recordAttemptedVisit: {
+    as: INSPECTOR_B,
+    input: async (w, key) => ({
+      inspectionId: SPINE.onSite,
+      gateFileId: (await placePhoto(w, key, "gate.jpg")).fileId,
+      reason: "closed_gate",
+      idempotencyKey: key,
+    }),
+  },
+  reportVisitException: {
+    as: INSPECTOR_B,
+    input: (_w, key) => ({
+      inspectionId: SPINE.onSite,
+      kind: "entry_refused",
+      refusedByRole: "reception",
+      idempotencyKey: key,
+    }),
+  },
+  listVisitExceptions: { as: HEAD },
+  getVisitExceptionCounts: { as: HEAD },
+  decideVisitException: {
+    as: HEAD,
+    input: async (w, key) => {
+      const e = await raisedException(w, key);
+      return { exceptionId: e.id, decision: "acknowledge", idempotencyKey: key };
+    },
+  },
+  cannotMakeVisit: {
+    as: INSPECTOR_C,
+    input: (_w, key) => ({
+      inspectionId: SPINE.next,
+      reason: "illness",
+      safetyAcknowledged: true,
+      idempotencyKey: key,
+    }),
+  },
+  declareConflict: {
+    as: INSPECTOR_B,
+    input: (_w, key) => ({ inspectionId: SPINE.onSite, kind: "family", idempotencyKey: key }),
+  },
+  requestSupervisorApproval: {
+    as: INSPECTOR_C,
+    input: (_w, key) => ({
+      inspectionId: SPINE.next,
+      reason: "The signal is weak and the place is hard to reach.",
+      idempotencyKey: key,
+    }),
+  },
+  approveVisitStart: {
+    as: HEAD,
+    input: async (w, key) => {
+      const e = await asNth(w, "inspector", 1, (api) =>
+        api.requestSupervisorApproval({
+          inspectionId: SPINE.next,
+          reason: "The signal is weak and the place is hard to reach.",
+          idempotencyKey: `${key}-ask`,
+        }),
+      );
+      return {
+        exceptionId: e.id,
+        reason: "Confirmed with the academy by telephone.",
+        idempotencyKey: key,
+      };
+    },
+  },
+  rescheduleVisit: {
+    as: HEAD,
+    input: (_w, key) => ({
+      inspectionId: SPINE.next,
+      date: "2026-11-15",
+      time: "10:00",
+      reason: "other",
+      idempotencyKey: key,
+    }),
+  },
+  listBoundDevices: { as: HEAD },
+  beginDeviceBinding: {
+    as: HEAD,
+    input: (_w, key) => ({ name: "iPad", kind: "native", platform: "ios", idempotencyKey: key }),
+  },
+  completeDeviceBinding: {
+    as: HEAD,
+    input: async (w, key) => {
+      const b = await w.api.beginDeviceBinding({
+        name: "iPad",
+        kind: "native",
+        platform: "ios",
+        idempotencyKey: `${key}-begin`,
+      });
+      return {
+        bindingId: b.bindingId,
+        publicKeyId: "key_new_1",
+        attestation: "ok",
+        idempotencyKey: key,
+      };
+    },
+  },
+  requestRebind: {
+    as: INSPECTOR_B,
+    input: (_w, key) => ({ deviceId: SPINE.phone, reason: "new_phone", idempotencyKey: key }),
+  },
+  approveRebind: {
+    as: HEAD,
+    input: async (w, key) => {
+      const r = await asNth(w, "inspector", 0, (api) =>
+        api.requestRebind({
+          deviceId: SPINE.phone,
+          reason: "new_phone",
+          idempotencyKey: `${key}-ask`,
+        }),
+      );
+      return { rebindId: r.id, decision: "approve", idempotencyKey: key };
+    },
+  },
+  /* ---- visit mode ---- */
+  recordVisitEvents: {
+    as: INSPECTOR_B,
+    input: (w, key) => ({
+      inspectionId: SPINE.onSite,
+      events: [{ seq: 1, at: iso(w), kind: "section_opened", ref: "licensing" }],
+      idempotencyKey: key,
+    }),
+  },
+  pauseVisit: {
+    as: INSPECTOR_B,
+    input: (_w, key) => ({ inspectionId: SPINE.onSite, reason: "break", idempotencyKey: key }),
+  },
+  resumeVisit: {
+    as: INSPECTOR_B,
+    input: async (w, key) => {
+      await w.api.pauseVisit({
+        inspectionId: SPINE.onSite,
+        reason: "break",
+        idempotencyKey: `${key}-p`,
+      });
+      return { inspectionId: SPINE.onSite, idempotencyKey: key };
+    },
+  },
+  requestHelp: {
+    as: INSPECTOR_B,
+    input: (_w, key) => ({ inspectionId: SPINE.onSite, idempotencyKey: key }),
+  },
+  getVisitTimeline: { as: HEAD, input: () => ({ inspectionId: SPINE.onSite }) },
+  getVisitTime: { as: INSPECTOR_B, input: () => ({ inspectionId: SPINE.onSite }) },
+  listVisitTimes: { as: HEAD },
+  getInspectorTimes: { as: HEAD },
+  reportIncident: {
+    as: INSPECTOR_B,
+    input: (w, key) => ({
+      inspectionId: SPINE.onSite,
+      kind: "injury",
+      actionTaken: ["first_aid_given"],
+      involved: ["athlete"],
+      ageBand: "8_11",
+      at: iso(w),
+      where: "pitch",
+      idempotencyKey: key,
+    }),
+  },
+  /* ---- rules and reviews ---- */
+  listVisitReviews: { as: HEAD },
+  decideVisitReview: {
+    as: HEAD,
+    input: async (w, key) => {
+      // Every clean visit is in the sample too, so the queue has rows whatever the sample world's flags are.
+      const rules = await w.api.getVisitRules();
+      await w.api.saveVisitRules({
+        revision: rules.revision,
+        reviewSamplePct: 100,
+        idempotencyKey: `${key}-rules`,
+      });
+      const page = await w.api.listVisitReviews({ state: "waiting" });
+      const row = page.items[0];
+      if (!row) throw new Error("no visit waits for review");
+      return { reviewId: row.id, decision: "accepted", idempotencyKey: key };
+    },
+  },
+  getVisitRules: { as: HEAD },
+  saveVisitRules: {
+    as: HEAD,
+    input: async (w, key) => ({
+      revision: (await w.api.getVisitRules()).revision,
+      placeMarginMeters: 200,
+      reviewSamplePct: 20,
+      idempotencyKey: key,
+    }),
+  },
+  /* ---- handshake and receipt ---- */
+  beginHandshake: {
+    as: INSPECTOR_B,
+    input: (_w, key) => ({ inspectionId: SPINE.onSite, phase: "start", idempotencyKey: key }),
+  },
+  skipHandshake: {
+    as: INSPECTOR_B,
+    input: (_w, key) => ({
+      inspectionId: SPINE.onSite,
+      phase: "start",
+      reason: "academy_off_system",
+      idempotencyKey: key,
+    }),
+  },
+  lookupHandshake: {
+    as: ACE_TENNIS,
+    input: async (w, key) => ({ code: (await handshakeFor(w, key)).code, idempotencyKey: key }),
+  },
+  confirmHandshake: {
+    as: ACE_TENNIS,
+    input: async (w, key) => ({
+      code: (await handshakeFor(w, key)).code,
+      representative: SPINE.rep,
+      idempotencyKey: key,
+    }),
+  },
+  refuseHandshake: {
+    as: ACE_TENNIS,
+    input: async (w, key) => ({
+      code: (await handshakeFor(w, key)).code,
+      reason: "cannot_verify",
+      idempotencyKey: key,
+    }),
+  },
+  requestPublicHandshakeCode: {
+    as: PUBLIC,
+    input: async (w, key) => {
+      const { seed } = await handshakeFor(w, key);
+      return { token: seed.publicToken, idempotencyKey: key };
+    },
+  },
+  completePublicHandshake: {
+    as: PUBLIC,
+    input: async (w, key) => {
+      const { seed } = await handshakeFor(w, key);
+      await w.api.requestPublicHandshakeCode({
+        token: seed.publicToken,
+        idempotencyKey: `${key}-ask`,
+      });
+      return {
+        token: seed.publicToken,
+        code: publicCodeOf(seed.handshakeId),
+        representative: SPINE.rep,
+        idempotencyKey: key,
+      };
+    },
+  },
+  getVisitReceipt: { as: ACE_TENNIS, input: () => ({ visitId: SPINE.onSite }) },
+  signReceived: {
+    as: ACE_TENNIS,
+    input: (_w, key) => ({
+      visitId: SPINE.onSite,
+      decision: "received",
+      representative: SPINE.rep,
+      idempotencyKey: key,
+    }),
+  },
+  /* ---- mystery ---- */
+  listMysteryScenarios: { as: HEAD },
+  listMysteryVisits: { as: HEAD },
+  planMysteryVisit: {
+    as: HEAD,
+    input: (_w, key) => ({
+      academyId: "aca_swim_new",
+      branchId: "br_swim_new_1",
+      scenarioKey: "parent_trial",
+      window: SPINE.window,
+      inspectorId: A.inspector,
+      idempotencyKey: key,
+    }),
+  },
+  submitMysteryChecklist: {
+    as: INSPECTOR_B,
+    input: async (w, key) => ({
+      visitId: await mysteryFlow(w, key, "left"),
+      answers: SPINE.scenarioAnswers,
+      idempotencyKey: key,
+    }),
+  },
+  extendMysteryChecklist: {
+    as: HEAD,
+    input: async (w, key) => ({
+      visitId: await mysteryFlow(w, key, "left"),
+      minutes: 15,
+      reason: "The inspector's phone lost its signal on site.",
+      idempotencyKey: key,
+    }),
+  },
+  revealMystery: {
+    as: HEAD,
+    input: async (w, key) => ({
+      visitId: await mysteryFlow(w, key, "submitted"),
+      idempotencyKey: key,
+    }),
+  },
+  getMysteryReveal: {
+    as: SWIM_NEW,
+    input: async (w, key) => {
+      await mysteryFlow(w, key, "revealed");
+      return undefined;
     },
   },
 };

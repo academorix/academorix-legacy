@@ -8,19 +8,19 @@ import {
   noteSessionEnded,
   OversightApiProvider,
   refreshOversight,
-  useBetaAccess,
   useSession,
   useSessionEndReason,
   useSignInContext,
 } from "@academorix/oversight-api/react";
-import { RouterProvider as AriaRouter, Toast } from "@heroui/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { RouterProvider as AriaRouter } from "@heroui/react";
+import { MutationCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   createBrowserRouter,
   Navigate,
   Outlet,
   RouterProvider,
+  useLocation,
   useNavigate,
   useSearchParams,
   type RouteObject,
@@ -28,7 +28,12 @@ import {
 
 import { LocalizedAriaDefaults } from "./components/aria-defaults";
 import { AppShell } from "./components/app-shell";
-import { BetaStrip } from "./components/beta-strip";
+import { LiveProvider } from "./components/live-feed";
+import { EnvironmentStrip } from "./components/environment-strip";
+import { FailureHost } from "./components/failure-host";
+import { UpdateHost } from "./components/update-host";
+import { OfflineStrip, useOfflineBanner } from "./components/offline-strip";
+import { OfflineState } from "./components/stale-line";
 import { LoadError, Loading } from "./components/kit";
 import { PublicLayout } from "./components/public-layout";
 import { RouteError } from "./components/route-error";
@@ -37,13 +42,20 @@ import { StepUpHost } from "./components/step-up";
 import { dataMode, setUnauthenticatedHandler } from "./lib/backend";
 import { endedKey } from "./lib/auth-errors";
 import { BrandProvider, useMode } from "./lib/brand";
+import { useDemoGateLocked } from "./lib/demo-gate";
 import { DRAWER_PARAM } from "./lib/drawer";
+import { failureBus } from "./lib/failure-bus";
+import { InspectorOutboxProvider } from "./lib/inspector-outbox";
+import { warmInspector } from "./lib/inspector-warm";
 import { OversightI18n } from "./lib/i18n";
+import { isDemo } from "./lib/mode";
+import { MUTATION_NETWORK_MODE, QUERY_NETWORK_MODE } from "./lib/network";
 import { homeFor, NAV_ITEMS } from "./lib/nav";
+import { NotifyRegion } from "./lib/notify";
 import { useSessionContext } from "./lib/session";
-import { NotInBetaScreen } from "./screens/not-in-beta";
+import { NotAvailableScreen } from "./screens/not-available";
 import { InvitationScreen } from "./screens/invitation";
-import { AuthoritySignInScreen, SignInScreen } from "./screens/sign-in";
+import { AuthoritySignInScreen } from "./screens/sign-in";
 import { SignedOutScreen } from "./screens/signed-out";
 import { UnknownHostScreen } from "./screens/unknown-host";
 
@@ -57,6 +69,12 @@ const WallScreen = lazy(async () => ({
 const AcademiesScreen = lazy(async () => ({
   default: (await import("./screens/academies")).AcademiesScreen,
 }));
+const ApplicationsScreen = lazy(async () => ({
+  default: (await import("./screens/applications")).ApplicationsScreen,
+}));
+const ApplicationScreen = lazy(async () => ({
+  default: (await import("./screens/application")).ApplicationScreen,
+}));
 const AcademyScreen = lazy(async () => ({
   default: (await import("./screens/academy")).AcademyScreen,
 }));
@@ -65,6 +83,15 @@ const InspectionsScreen = lazy(async () => ({
 }));
 const InspectionRouteScreen = lazy(async () => ({
   default: (await import("./screens/inspection-route")).InspectionRouteScreen,
+}));
+const VisitExceptionsScreen = lazy(async () => ({
+  default: (await import("./screens/visit-exceptions")).VisitExceptionsScreen,
+}));
+const VisitTimesScreen = lazy(async () => ({
+  default: (await import("./screens/visit-times")).VisitTimesScreen,
+}));
+const VisitReviewsScreen = lazy(async () => ({
+  default: (await import("./screens/visit-reviews")).VisitReviewsScreen,
 }));
 const VisitChecklistScreen = lazy(async () => ({
   default: (await import("./screens/visit-checklist")).VisitChecklistScreen,
@@ -163,62 +190,93 @@ const RequestScreen = lazy(async () => ({
 const RequestViewScreen = lazy(async () => ({
   default: (await import("./screens/request-view")).RequestViewScreen,
 }));
+const ApprovalsScreen = lazy(async () => ({
+  default: (await import("./screens/approvals")).ApprovalsScreen,
+}));
 const AssistantScreen = lazy(async () => ({
   default: (await import("./screens/assistant")).AssistantScreen,
 }));
-const BetaAccessScreen = lazy(async () => ({
-  default: (await import("./screens/beta")).BetaAccessScreen,
+const RequestAccessScreen = lazy(async () => ({
+  default: (await import("./screens/request-access")).RequestAccessScreen,
 }));
-const BetaRequestScreen = lazy(async () => ({
-  default: (await import("./screens/beta")).BetaRequestScreen,
+const AccessInvitationScreen = lazy(async () => ({
+  default: (await import("./screens/request-access")).AccessInvitationScreen,
 }));
-const BetaInvitationScreen = lazy(async () => ({
-  default: (await import("./screens/beta")).BetaInvitationScreen,
-}));
-const AcademySideLayout = lazy(async () => ({
-  default: (await import("./components/academy-side-kit")).AcademySideLayout,
-}));
-const AcademySideHomeScreen = lazy(async () => ({
-  default: (await import("./screens/academy-side-home")).AcademySideHomeScreen,
-}));
-const AcademySideRequirementsScreen = lazy(async () => ({
-  default: (await import("./screens/academy-side-requirements")).AcademySideRequirementsScreen,
-}));
-const AcademySideShareScreen = lazy(async () => ({
-  default: (await import("./screens/academy-side-share")).AcademySideShareScreen,
-}));
-const AcademySideLinksScreen = lazy(async () => ({
-  default: (await import("./screens/academy-side-share")).AcademySideLinksScreen,
-}));
-const AcademySideVisitsScreen = lazy(async () => ({
-  default: (await import("./screens/academy-side-visits")).AcademySideVisitsScreen,
-}));
-const AcademySideFindingsScreen = lazy(async () => ({
-  default: (await import("./screens/academy-side-findings")).AcademySideFindingsScreen,
-}));
-const AcademySideFindingScreen = lazy(async () => ({
-  default: (await import("./screens/academy-side-findings")).AcademySideFindingScreen,
-}));
-const AcademySideRequestsScreen = lazy(async () => ({
-  default: (await import("./screens/academy-side-requests")).AcademySideRequestsScreen,
-}));
-const AcademySideRequestScreen = lazy(async () => ({
-  default: (await import("./screens/academy-side-requests")).AcademySideRequestScreen,
-}));
-const AcademySideBadgeScreen = lazy(async () => ({
-  default: (await import("./screens/academy-side-requests")).AcademySideBadgeScreen,
-}));
+
+/*
+ * The demo's own screens (VITE_OVERSIGHT_MODE=demo, `lib/mode.ts`): the invitation-code page, the sample
+ * sign-in and the academy's side as a sample owner. Each is created only inside the `isDemo` branch, so a
+ * production build drops the `lazy` call and the dynamic import with it: there is no chunk to load and no route
+ * that names one (the routes below spread the same constants). Nothing else may import these files.
+ */
+const DemoAccessScreen = isDemo
+  ? lazy(async () => ({ default: (await import("./screens/demo-access")).DemoAccessScreen }))
+  : null;
+const DemoSignInScreen = isDemo
+  ? lazy(async () => ({ default: (await import("./screens/demo-sign-in")).SignInScreen }))
+  : null;
+const AcademySide = isDemo
+  ? {
+      Layout: lazy(async () => ({
+        default: (await import("./components/academy-side-kit")).AcademySideLayout,
+      })),
+      Home: lazy(async () => ({
+        default: (await import("./screens/academy-side-home")).AcademySideHomeScreen,
+      })),
+      Requirements: lazy(async () => ({
+        default: (await import("./screens/academy-side-requirements"))
+          .AcademySideRequirementsScreen,
+      })),
+      Share: lazy(async () => ({
+        default: (await import("./screens/academy-side-share")).AcademySideShareScreen,
+      })),
+      Links: lazy(async () => ({
+        default: (await import("./screens/academy-side-share")).AcademySideLinksScreen,
+      })),
+      Visits: lazy(async () => ({
+        default: (await import("./screens/academy-side-visits")).AcademySideVisitsScreen,
+      })),
+      Findings: lazy(async () => ({
+        default: (await import("./screens/academy-side-findings")).AcademySideFindingsScreen,
+      })),
+      Finding: lazy(async () => ({
+        default: (await import("./screens/academy-side-findings")).AcademySideFindingScreen,
+      })),
+      Requests: lazy(async () => ({
+        default: (await import("./screens/academy-side-requests")).AcademySideRequestsScreen,
+      })),
+      Request: lazy(async () => ({
+        default: (await import("./screens/academy-side-requests")).AcademySideRequestScreen,
+      })),
+      Badge: lazy(async () => ({
+        default: (await import("./screens/academy-side-requests")).AcademySideBadgeScreen,
+      })),
+      Handshake: lazy(async () => ({
+        default: (await import("./screens/academy-side-handshake")).AcademySideHandshakeScreen,
+      })),
+    }
+  : null;
 const PortalApiScreen = lazy(async () => ({
   default: (await import("./screens/portal-api")).PortalApiScreen,
 }));
 const PublicRegisterScreen = lazy(async () => ({
   default: (await import("./screens/public-register")).PublicRegisterScreen,
 }));
+// The public page an academy off Academorix confirms an inspector on (no session; the token is in the fragment).
+const PublicHandshakeScreen = lazy(async () => ({
+  default: (await import("./screens/public-handshake")).PublicHandshakeScreen,
+}));
 const PublicAcademyScreen = lazy(async () => ({
   default: (await import("./screens/public-academy")).PublicAcademyScreen,
 }));
 const PortalHomeScreen = lazy(async () => ({
   default: (await import("./screens/portal-home")).PortalHomeScreen,
+}));
+const PortalCasesScreen = lazy(async () => ({
+  default: (await import("./screens/portal-cases")).PortalCasesScreen,
+}));
+const PortalAppealScreen = lazy(async () => ({
+  default: (await import("./screens/portal-appeal")).PortalAppealScreen,
 }));
 const PortalReportScreen = lazy(async () => ({
   default: (await import("./screens/portal-report")).PortalReportScreen,
@@ -256,8 +314,21 @@ const OverviewScreen = lazy(async () => ({
  * their own layout and open light, while the officials' screens open dark.
  */
 
+/*
+ * One behaviour offline and for a refused write, for every screen (`lib/network.ts`, `lib/failure-bus.ts`):
+ *   reads    pause while the browser is offline and run again by themselves when it returns; the screens
+ *            say "waiting for a connection" or show how old their rows are
+ *   writes   are never queued: a write with no network fails at once and says so (`FailureHost`), the
+ *            person presses again, with the form's own idempotency key, when they are back
+ *   a refused write reaches the failure bus before the screen's own `onError`: the app says what every
+ *            screen says the same way (no connection, wait, not available) and hushes the screen's toast
+ */
 const queryClient = new QueryClient({
-  defaultOptions: { queries: { refetchOnWindowFocus: false } },
+  mutationCache: new MutationCache({ onError: (error) => failureBus.failed(error) }),
+  defaultOptions: {
+    queries: { refetchOnWindowFocus: false, networkMode: QUERY_NETWORK_MODE },
+    mutations: { networkMode: MUTATION_NETWORK_MODE },
+  },
 });
 
 /**
@@ -324,9 +395,10 @@ function Links() {
 }
 
 function Splash({ children }: { children: ReactNode }) {
+  const offline = useOfflineBanner() !== null;
   return (
     <div className="flex min-h-screen flex-col">
-      <BetaStrip />
+      {offline ? <OfflineStrip /> : <EnvironmentStrip />}
       <div className="mx-auto w-full max-w-xl flex-1 px-6 py-16">{children}</div>
     </div>
   );
@@ -336,20 +408,21 @@ function Splash({ children }: { children: ReactNode }) {
 function Gate() {
   const context = useSignInContext(pageHost());
   const session = useSession();
-  const beta = useBetaAccess();
+  // The demo's invitation-code gate; a production build has none and this is always false.
+  const demoLocked = useDemoGateLocked();
   const { preferMode } = useMode();
   // Why the last session ended (a real server only), and whether this page ever had one.
   const endReason = useSessionEndReason();
   const [hadSession, setHadSession] = useState(false);
-  useEffect(() => {
-    if (session.data) setHadSession(true);
-  }, [session.data]);
+  if (session.data && !hadSession) setHadSession(true);
   // Officials' screens open dark unless the person chose a mode on this browser.
   useEffect(() => preferMode("dark"), [preferMode]);
   if (context.isError || session.isError)
     return (
       <Splash>
         <LoadError
+          // The session's own failure is the one that says why (not available, no connection, a wait).
+          error={session.error ?? context.error}
           onRetry={() => {
             void context.refetch();
             void session.refetch();
@@ -360,27 +433,45 @@ function Gate() {
   if (!context.data || session.isPending)
     return (
       <Splash>
-        <Loading rows={4} />
+        {/* No network at the very start: say so, never a skeleton that does not end. */}
+        {context.fetchStatus === "paused" || session.fetchStatus === "paused" ? (
+          <OfflineState
+            onRetry={() => {
+              void context.refetch();
+              void session.refetch();
+            }}
+          />
+        ) : (
+          <Loading rows={4} />
+        )}
       </Splash>
     );
-  // The beta gate is a demo flag: while it is locked the demo asks for its invitation code first.
-  if (!session.data && beta.data?.gate === "locked")
+  // The invitation-code gate is a demo flag: while it is locked the demo asks for its code first.
+  if (!session.data && demoLocked && DemoAccessScreen)
     return (
       <Suspense fallback={<Loading rows={4} />}>
-        <BetaAccessScreen />
+        <DemoAccessScreen />
       </Suspense>
     );
   // A host no authority serves is a state of the answer, not an error: the plain page says so.
   if (!session.data)
     return context.data.outcome !== "found" ? (
       <UnknownHostScreen />
-    ) : dataMode === "http" ? (
+    ) : dataMode === "http" || !DemoSignInScreen ? (
       // A real server: no password, no demo: the Worker's sign-in round trip (spec 7.8.2).
       <AuthoritySignInScreen context={context.data} ended={endedKey(endReason, hadSession)} />
     ) : (
-      <SignInScreen context={context.data} />
+      <Suspense fallback={<Loading rows={4} />}>
+        <DemoSignInScreen context={context.data} />
+      </Suspense>
     );
-  return <Outlet context={session.data} />;
+  // An official who makes visits keeps an outbox on this device for as long as the app is open: what they do
+  // in a visit is written here first and sent in order (lib/inspector-outbox.tsx).
+  return (
+    <InspectorOutboxProvider session={session.data}>
+      <Outlet context={session.data} />
+    </InspectorOutboxProvider>
+  );
 }
 
 // The record drawers (and the charts and figures inside them) load when an address first names a
@@ -404,10 +495,13 @@ function DrawersWhenAsked() {
 function InShell() {
   const session = useSessionContext();
   return (
-    <AppShell session={session}>
-      <Outlet context={session} />
-      <DrawersWhenAsked />
-    </AppShell>
+    // The change feed and the surfaces' freshness are followed once, for the whole shell.
+    <LiveProvider>
+      <AppShell session={session}>
+        <Outlet context={session} />
+        <DrawersWhenAsked />
+      </AppShell>
+    </LiveProvider>
   );
 }
 
@@ -430,7 +524,7 @@ function Section({
       );
     const home = homeFor(session.can.sections);
     const mine = NAV_ITEMS.find((i) => i.section === section)?.to;
-    return home === mine ? <NotInBetaScreen /> : <Navigate replace to={home} />;
+    return home === mine ? <NotAvailableScreen kind="forbidden" /> : <Navigate replace to={home} />;
   }
   return <Suspense fallback={<Loading rows={8} />}>{children(session)}</Suspense>;
 }
@@ -444,6 +538,9 @@ function AnyOfficial({ children }: { children: (session: OversightSession) => Re
 /** The inspector app: its own frame and tab bar, outside the officials' shell. */
 function InspectorHost() {
   const session = useSessionContext();
+  useEffect(() => {
+    if (typeof navigator !== "undefined" && navigator.onLine) void warmInspector();
+  }, []);
   return (
     <Suspense fallback={<Loading rows={8} />}>
       <InspectorLayout session={session} />
@@ -469,6 +566,12 @@ function guarded(routes: RouteObject[]): RouteObject[] {
   return routes.map((r) => (r.errorElement ? r : { ...r, errorElement: section }));
 }
 
+/** An address that moved: the same query and fragment, the new path (`/beta/request` is `/request-access`). */
+function Moved({ to }: { to: string }) {
+  const { search, hash } = useLocation();
+  return <Navigate replace to={{ pathname: to, search, hash }} />;
+}
+
 const router = createBrowserRouter([
   {
     element: <Links />,
@@ -478,50 +581,71 @@ const router = createBrowserRouter([
       // what an invitation link says.
       { path: "/signed-out", element: <SignedOutScreen /> },
       { path: "/invitation/:token", element: <InvitationScreen /> },
+      // Request access (neutral, both modes). The beta's own addresses still arrive here.
+      {
+        path: "/request-access",
+        element: (
+          <Suspense fallback={<Loading rows={4} />}>
+            <RequestAccessScreen />
+          </Suspense>
+        ),
+      },
+      {
+        path: "/request-access/invitation",
+        element: (
+          <Suspense fallback={<Loading rows={4} />}>
+            <AccessInvitationScreen />
+          </Suspense>
+        ),
+      },
+      { path: "/beta/request", element: <Moved to="/request-access" /> },
+      { path: "/beta/invitation", element: <Moved to="/request-access/invitation" /> },
+      // The demo host's invitation-code page; a production build has none and sends the address home.
       {
         path: "/beta",
-        element: (
+        element: DemoAccessScreen ? (
           <Suspense fallback={<Loading rows={4} />}>
-            <BetaAccessScreen />
+            <DemoAccessScreen />
           </Suspense>
+        ) : (
+          <Moved to="/" />
         ),
       },
+      // The academy's side as a sample owner: the demo only (a real academy signs in to its own console).
+      ...(AcademySide
+        ? [
+            {
+              path: "/academy-side",
+              element: (
+                <Suspense fallback={<Loading rows={6} />}>
+                  <AcademySide.Layout />
+                </Suspense>
+              ),
+              children: guarded([
+                { index: true, element: <AcademySide.Home /> },
+                { path: "requirements", element: <AcademySide.Requirements /> },
+                { path: "share", element: <AcademySide.Share /> },
+                { path: "links", element: <AcademySide.Links /> },
+                { path: "visits", element: <AcademySide.Visits /> },
+                { path: "findings", element: <AcademySide.Findings /> },
+                { path: "findings/:findingId", element: <AcademySide.Finding /> },
+                { path: "requests", element: <AcademySide.Requests /> },
+                { path: "requests/:requestId", element: <AcademySide.Request /> },
+                { path: "badge", element: <AcademySide.Badge /> },
+                { path: "handshake", element: <AcademySide.Handshake /> },
+              ]),
+            },
+          ]
+        : []),
+      // The handshake's public page: no session, no register chrome, never listed by a search engine.
       {
-        path: "/beta/request",
+        path: "/confirm-visit",
         element: (
           <Suspense fallback={<Loading rows={4} />}>
-            <BetaRequestScreen />
+            <PublicHandshakeScreen />
           </Suspense>
         ),
-      },
-      {
-        path: "/beta/invitation",
-        element: (
-          <Suspense fallback={<Loading rows={4} />}>
-            <BetaInvitationScreen />
-          </Suspense>
-        ),
-      },
-      {
-        // The academy's side of the demo (sample pages of the academy's own console).
-        path: "/academy-side",
-        element: (
-          <Suspense fallback={<Loading rows={6} />}>
-            <AcademySideLayout />
-          </Suspense>
-        ),
-        children: guarded([
-          { index: true, element: <AcademySideHomeScreen /> },
-          { path: "requirements", element: <AcademySideRequirementsScreen /> },
-          { path: "share", element: <AcademySideShareScreen /> },
-          { path: "links", element: <AcademySideLinksScreen /> },
-          { path: "visits", element: <AcademySideVisitsScreen /> },
-          { path: "findings", element: <AcademySideFindingsScreen /> },
-          { path: "findings/:findingId", element: <AcademySideFindingScreen /> },
-          { path: "requests", element: <AcademySideRequestsScreen /> },
-          { path: "requests/:requestId", element: <AcademySideRequestScreen /> },
-          { path: "badge", element: <AcademySideBadgeScreen /> },
-        ]),
+        errorElement: <RouteError kind="section" />,
       },
       {
         element: <PublicLayout kind="register" />,
@@ -535,6 +659,8 @@ const router = createBrowserRouter([
         children: guarded([
           { path: "/portal", element: <PortalHomeScreen /> },
           { path: "/portal/report", element: <PortalReportScreen /> },
+          { path: "/portal/cases", element: <PortalCasesScreen /> },
+          { path: "/portal/cases/:caseId/appeal", element: <PortalAppealScreen /> },
           { path: "/portal/api", element: <PortalApiScreen /> },
         ]),
       },
@@ -593,6 +719,18 @@ const router = createBrowserRouter([
                 path: "/academies/compare",
                 element: (
                   <Section section="academies">{(s) => <CompareScreen session={s} />}</Section>
+                ),
+              },
+              {
+                path: "/academies/applications",
+                element: (
+                  <Section section="academies">{(s) => <ApplicationsScreen session={s} />}</Section>
+                ),
+              },
+              {
+                path: "/academies/applications/:applicationId",
+                element: (
+                  <Section section="academies">{(s) => <ApplicationScreen session={s} />}</Section>
                 ),
               },
               {
@@ -677,6 +815,28 @@ const router = createBrowserRouter([
                   <Section section="inspections">
                     {(s) => <InspectionRouteScreen session={s} />}
                   </Section>
+                ),
+              },
+              {
+                path: "/inspections/exceptions",
+                element: (
+                  <Section section="inspections">
+                    {(s) => <VisitExceptionsScreen session={s} />}
+                  </Section>
+                ),
+              },
+              {
+                path: "/inspections/reviews",
+                element: (
+                  <Section section="inspections">
+                    {(s) => <VisitReviewsScreen session={s} />}
+                  </Section>
+                ),
+              },
+              {
+                path: "/inspections/time",
+                element: (
+                  <Section section="inspections">{(s) => <VisitTimesScreen session={s} />}</Section>
                 ),
               },
               {
@@ -782,6 +942,12 @@ const router = createBrowserRouter([
                 ),
               },
               {
+                path: "/approvals",
+                element: (
+                  <Section section="approvals">{(s) => <ApprovalsScreen session={s} />}</Section>
+                ),
+              },
+              {
                 path: "/pilot/setup/:step?",
                 element: (
                   <Section section="settings">{(s) => <PilotSetupScreen session={s} />}</Section>
@@ -796,7 +962,7 @@ const router = createBrowserRouter([
                   <Section section="assistant">{(s) => <AssistantScreen session={s} />}</Section>
                 ),
               },
-              { path: "*", element: <NotInBetaScreen /> },
+              { path: "*", element: <NotAvailableScreen kind="unknown" /> },
               // A development-only way to see the error boundaries (`/__error`, `/__error-chunk`).
               ...(import.meta.env.DEV
                 ? [
@@ -818,7 +984,8 @@ export function App({ api }: { api: OversightApi }) {
   useEffect(() => {
     setUnauthenticatedHandler((reason) => {
       noteSessionEnded(queryClient, reason);
-      void refreshOversight(queryClient, ["session"]);
+      // The officials' session and the academy portal's are two roots: both are asked again.
+      void refreshOversight(queryClient, ["session", "portal"]);
     });
     return () => setUnauthenticatedHandler(() => undefined);
   }, []);
@@ -828,8 +995,10 @@ export function App({ api }: { api: OversightApi }) {
         <Host>
           <RouterProvider router={router} />
           <StepUpHost />
+          <FailureHost />
+          <UpdateHost router={router} />
           <SessionEndingNotice />
-          <Toast.Provider placement="bottom" />
+          <NotifyRegion />
         </Host>
       </OversightApiProvider>
     </QueryClientProvider>

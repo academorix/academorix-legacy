@@ -1,20 +1,26 @@
 import { toPublicId } from "@academorix/db";
+import { RETENTION_WINDOWS } from "@academorix/domain";
 import { api } from "encore.dev/api";
 import { error } from "encore.dev/log";
 
 import { db } from "./db";
 import { sendDeletionMail, type DeletionContact } from "./account-deletion-mail";
 import { accountErased } from "./events";
+import { retentionWindowDays } from "./retention-window";
 import { eraseSignInResidue } from "./sign-in-residue";
 import { UAE_PASS_PROVIDER_ID } from "./uae-pass";
 
-/** Days between a deletion request and the erasure (the grace period to change one's mind). */
-export const ERASE_AFTER_DAYS = 30;
+/**
+ * Days between a deletion request and the erasure (the grace period to change one's mind): the
+ * platform setting `retention.account.deletionGraceDays`, never below this default. The privacy
+ * notice and the apps state the same number.
+ */
+export const ERASE_AFTER_DAYS = RETENTION_WINDOWS["retention.account.deletionGraceDays"].default;
 
 /**
  * Cron: erase-deleted-accounts (daily).
  *
- * For each user whose deletion was requested more than 30 days ago and who is not erased yet,
+ * For each user whose deletion was requested more than the grace period ago (30 days by default) and who is not erased yet,
  * in ONE transaction:
  * - name → "Deleted user", email → deleted+<usr_…>@invalid.academorix.com, image cleared;
  * - accounts (passwords, OAuth), passkeys, 2FA and any session deleted;
@@ -34,7 +40,8 @@ export const ERASE_AFTER_DAYS = 30;
 export const eraseDeletedAccounts = api(
   { expose: false, method: "POST", path: "/internal/identity/erase-deleted-accounts" },
   async (): Promise<{ erased: number }> => {
-    const threshold = new Date(Date.now() - ERASE_AFTER_DAYS * 86_400_000);
+    const graceDays = await retentionWindowDays("retention.account.deletionGraceDays");
+    const threshold = new Date(Date.now() - graceDays * 86_400_000);
 
     const ids: string[] = [];
     for await (const row of db.query<{ id: string }>`

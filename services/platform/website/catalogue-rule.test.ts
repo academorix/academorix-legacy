@@ -130,7 +130,9 @@ describe("validation", () => {
     expect(chargedFromCodeProblems(b, NOW, false).join()).toContain("charged: pro USD");
     const f = book();
     (f.foundingOffers.founding_2026 as { maxGrants: number }).maxGrants = 20;
-    expect(chargedFromCodeProblems(f, NOW, false).join()).toContain("founding offers");
+    expect(chargedFromCodeProblems(f, NOW, false).join()).toContain(
+      "founding offer is enforced from its Ops settings",
+    );
     const t = book();
     (t.trial as { days: number }).days = 30;
     expect(chargedFromCodeProblems(t, NOW, false).join()).toContain("trial");

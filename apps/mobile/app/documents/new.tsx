@@ -13,8 +13,9 @@ import {
   useReplaceDocument,
 } from "@academorix/api/react";
 import {
+  defaultDocumentType,
   DOCUMENT_TYPES,
-  isIdentityDocumentType,
+  offeredDocumentTypes,
   toIsoDate,
   validateDocumentDraft,
   type DocumentType,
@@ -39,6 +40,7 @@ import { FormScreen } from "@/components/ui/form-screen";
 import { Title } from "@/components/ui/typography";
 import { useI18n } from "@/lib/i18n";
 import { useModuleOn } from "@/lib/modules";
+import { useHiddenDocumentTypes } from "@/lib/use-hidden-document-types";
 import { validationMessage } from "@/lib/validation-messages";
 import { FormError, FormField } from "@/components/ui/form-field";
 
@@ -75,12 +77,13 @@ export default function NewDocument() {
   // academies); a copy replacing one keeps its type.
   const identityOn = useModuleOn("identityDocuments");
   const keptType = replacedType && replacedType in DOCUMENT_TYPES ? replacedType : null;
+  // Types the academy hides (`documents.hiddenTypes`) are left out too; a replaced copy keeps its own.
+  const hiddenTypes = useHiddenDocumentTypes();
+  const offered = offeredDocumentTypes(identityOn, hiddenTypes);
   const typeOptions = DOCUMENT_TYPE_OPTIONS.filter(
-    (o) => identityOn || !isIdentityDocumentType(o.type) || o.type === keptType,
+    (o) => offered.includes(o.type) || o.type === keptType,
   );
-  const [type, setType] = useState<DocumentType>(
-    keptType ?? (identityOn ? "passport" : "medical_form"),
-  );
+  const [type, setType] = useState<DocumentType>(keptType ?? defaultDocumentType(offered));
   const [label, setLabel] = useState("");
   const [number, setNumber] = useState("");
   const [issuedOn, setIssuedOn] = useState("");

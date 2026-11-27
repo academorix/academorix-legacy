@@ -66,6 +66,8 @@
 /ar/integrations/zendesk
 /ar/integrations/zendesk/opengraph-image
 /ar/legal
+/ar/legal/child-safety
+/ar/legal/child-safety/opengraph-image
 /ar/legal/cookies
 /ar/legal/cookies/opengraph-image
 /ar/legal/delete-account
@@ -78,6 +80,7 @@
 /ar/legal/terms
 /ar/legal/terms/opengraph-image
 /ar/manifest.webmanifest
+/ar/more
 /ar/opengraph-image
 /ar/oversight
 /ar/oversight/opengraph-image
@@ -298,6 +301,8 @@
 /integrations/zendesk
 /integrations/zendesk/opengraph-image
 /legal
+/legal/child-safety
+/legal/child-safety/opengraph-image
 /legal/cookies
 /legal/cookies/opengraph-image
 /legal/delete-account
@@ -311,6 +316,7 @@
 /legal/terms/opengraph-image
 /llms.txt
 /manifest.webmanifest
+/more
 /opengraph-image
 /oversight
 /oversight/opengraph-image
@@ -477,6 +483,8 @@
 /ru/integrations/zendesk
 /ru/integrations/zendesk/opengraph-image
 /ru/legal
+/ru/legal/child-safety
+/ru/legal/child-safety/opengraph-image
 /ru/legal/cookies
 /ru/legal/cookies/opengraph-image
 /ru/legal/delete-account
@@ -489,6 +497,7 @@
 /ru/legal/terms
 /ru/legal/terms/opengraph-image
 /ru/manifest.webmanifest
+/ru/more
 /ru/opengraph-image
 /ru/oversight
 /ru/oversight/opengraph-image

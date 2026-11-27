@@ -3,7 +3,7 @@ import { isBaselineInput } from "@academorix/theming";
 import { clsx } from "clsx";
 import type { CSSProperties } from "react";
 
-import { Wordmark } from "@/components/dashboard/wordmark";
+import { Wordmark } from "@academorix/web-ui";
 import { useI18n } from "@/lib/i18n";
 import { lastAcademyIsBranded, useTheme } from "@/lib/theme";
 

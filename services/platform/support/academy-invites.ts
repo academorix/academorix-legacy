@@ -1,6 +1,7 @@
 import { api, APIError } from "encore.dev/api";
 import { info, warn } from "encore.dev/log";
 import { notifications, tenancy } from "~encore/clients";
+import { FOUNDING_OFFER_KEY } from "@academorix/domain";
 import { emailLocale, renderEmail, type EmailLocale } from "@academorix/emails";
 
 import type { AuthData } from "../../lib/auth-data";
@@ -8,7 +9,7 @@ import { envConfig } from "../../lib/env-config";
 import { coded, guard } from "../../lib/errors";
 import { operatorWith } from "./authority";
 import { operatorReason } from "./settings-read";
-import { logOperatorAction } from "./trail";
+import { logOperatorAction, trailPlacesRefusal } from "./trail";
 
 /*
  * Operator-issued academy invites (invite-only sign-up, row sec-invite-only). Same gate as the
@@ -79,7 +80,7 @@ interface IssueInviteRequest {
   ttlDays?: number;
   /** The language of the founder's email: `en` (default), `ar` or `ru`. */
   language?: string;
-  /** A founding offer key (L13, `@academorix/domain` FOUNDING_OFFERS); tenancy checks it. */
+  /** The founding offer key (L13, `@academorix/domain` FOUNDING_OFFER_KEY); tenancy checks it. */
   offer?: string | null;
 }
 
@@ -143,13 +144,19 @@ export const issueAcademyInvite = api(
           "support_enter_founder_email_address_their_account",
           "Enter the founder's email address: their account is created from it and they sign in with a link to it",
         );
-      const r = await tenancy.opsIssueAcademyInvite({
-        operatorId,
-        email: req.email,
-        note: req.note,
-        ttlDays: req.ttlDays,
-        offer: req.offer ?? null,
-      });
+      const r = await tenancy
+        .opsIssueAcademyInvite({
+          operatorId,
+          email: req.email,
+          note: req.note,
+          ttlDays: req.ttlDays,
+          offer: req.offer ?? null,
+        })
+        .catch(async (e: unknown) => {
+          // ACA-2135: a founding offer invite refused because the places are used up is recorded.
+          await trailPlacesRefusal(a, null, e, req.note?.trim() || "Founding offer invite");
+          throw e;
+        });
       try {
         await trailOfferInvite(a, r.invite);
       } catch (e) {
@@ -185,6 +192,44 @@ export const issueAcademyInvite = api(
         emailSent,
       });
       return { ...r, emailSent };
+    }),
+);
+
+/** The Founding Academies offer as the operator sees it (ACA-2135): places and the terms in force. */
+export interface FoundingPlacesWire {
+  key: string;
+  /** Places used: academies holding the offer plus open invites carrying it. */
+  used: number;
+  /** Places in total (`foundingOffer.places`). */
+  total: number;
+  /** True when no place remains: a grant or an offer invite is refused. */
+  full: boolean;
+  /** The plan the offer covers, its free months, the price during it (minor units) and the notice. */
+  plan: string;
+  freeMonths: number;
+  monthlyPriceMinor: number;
+  noticeDays: number;
+}
+
+/** `GET /support/operator/founding-places` — places used / places total and the offer's terms. */
+export const operatorFoundingPlaces = api(
+  { expose: true, auth: true, method: "GET", path: "/support/operator/founding-places" },
+  async (): Promise<FoundingPlacesWire> =>
+    guard(async () => {
+      await gate();
+      const r = await tenancy.foundingPlaces({ key: FOUNDING_OFFER_KEY });
+      if (r.maxGrants === null || r.held === null || !r.terms)
+        throw coded.notFound("support_founding_offer_not_found", "founding offer not found");
+      return {
+        key: r.key,
+        used: r.held,
+        total: r.maxGrants,
+        full: !r.open,
+        plan: r.terms.plan,
+        freeMonths: r.terms.freeMonths,
+        monthlyPriceMinor: r.terms.monthlyPriceMinor,
+        noticeDays: r.terms.noticeDays,
+      };
     }),
 );
 

@@ -114,6 +114,32 @@ en ar hi ur bn ml fil fa ru zh-hans fr es pt-br de tr; every one but en and ar i
    history is left as it is (ACA-1092).
 7. `7_sport_ai_topics_live.up.sql`: the ten `/sports/<sport>#ai-and-analysis` topic chips become Live where
    `changed_by IS NULL` and the status is still Coming.
+8. `8_sport_ai_topics_history.up.sql` (ACA-1309): the history migration 7 left out. One `website_changes` row
+   per chip still as migration 7 left it (action `owner_decision`, coming to live, the nil user as actor since no
+   operator made it, the owner's decision as reason and approval, dated with the chip's `changed_at`), and the
+   same reason on the chip where it was empty. Only the ten keys; idempotent; an edited chip is left alone.
+10. `10_provider_locations.up.sql`: the processing locations of Resend, WhatsApp and Google Calendar, read from
+   each provider's own page (ACA-1088), written only where `changed_by IS NULL` and no location is set. The text,
+   source pages and read date are `LOCATION_FROM_SOURCE` (`provider-locations.ts`); its test keeps the two equal.
+   (Migration 9, `9_founding_offer_free_months.up.sql`, is the founding offer's, ACA-2135.)
+
+## Provider processing locations (`provider-locations.ts`, ACA-1088)
+
+CTO decision of 26 Nov 2026 (the owner's "apply all recommendations"; the CTO confirms in place of the owner):
+each location comes from the provider's published data-location or sub-processor page plus our own account's
+region; where a region can be chosen, the one closest to the UAE is recorded, with a follow-up when our account
+is not shown to be on it. `GET /website/operator/providers` returns `locationSource` (pages, read date, region
+choice, follow-up) next to the location while the row still says the read text; an operator's own location
+claims no source. Read on 27 Nov 2026:
+
+| Provider | Location | Source | Follow-up |
+| --- | --- | --- | --- |
+| Resend | United States (account data and logs); email sent from Ireland (AWS eu-west-1) | https://resend.com/docs/dashboard/domains/regions | confirm our verified domain's sending region is eu-west-1 (set in the Resend dashboard, not in this repo) |
+| WhatsApp (Meta Cloud API) | UAE with Cloud API local storage (AE); contact data and transit in Meta's data centres | https://developers.facebook.com/docs/whatsapp/cloud-api/overview/local-storage, https://developers.facebook.com/docs/whatsapp/cloud-api/reference/registration | register our number with `data_localization_region` AE (WhatsApp is Coming, no number yet) |
+| Google Calendar | Google's global data centres (no region choice for Calendar) | https://cloud.google.com/terms/data-processing-addendum/ (section 10.1), https://www.google.com/about/datacenters/locations/ | none |
+| Intercom (no provider row) | EU (Dublin, Ireland, AWS eu-west-1) | https://www.intercom.com/legal/subprocessors | none: `support.intercom.region` defaults to `eu` |
+
+The same list feeds the sub-processor list (ACA-105, `docs/policies/sub-processors.md`).
 
 ## Provider catalogue (`provider-catalogue.ts`, 31 providers, no Intercom)
 
@@ -129,7 +155,8 @@ accounting, support desks, sign-in, automation, AI, infrastructure.
 - Intercom: not in the catalogue, no seeded row (migration 6), never named on the site.
 - Subprocessors from the code (`SUBPROCESSOR_FROM_CODE`): Unifonic and Twilio yes (managed accounts), Chatwoot, Twenty and
   GlitchTip never (self-hosted). The seeds add Anthropic, Amazon Bedrock, Expo, Resend, AWS, Stripe and Cloudflare. Where
-  Stripe, Cloudflare and Resend process is not known yet and stays empty.
+  Stripe and Cloudflare process is not known yet and stays empty; Resend, WhatsApp and Google Calendar carry the
+  location read from the provider's own page (migration 10, ACA-1088).
 
 ## Status chips (76 seeded: 75 Live, 1 Beta by invitation, none Coming)
 
@@ -142,11 +169,8 @@ accounting, support desks, sign-in, automation, AI, infrastructure.
 - The ten sport topics `/sports/<sport>#ai-and-analysis`: Live (migration 7; full AI scope is day one).
 - Coming today: nothing seeded. A chip is Coming only when an operator sets it, or when the code ceiling says so
   (`codeCeiling` in `status-rule.ts`: a chip tied by `ADD_ON_CHIPS` to an add-on whose `launchState` is `soon` or
-  `after_launch`). Every key of `ADD_ON_CHIPS` is also in `OWNER_LIVE_OVERRIDES`, so the ceiling forces nothing today.
-- `OWNER_LIVE_OVERRIDES` (`status-rule.ts`, 20 keys: the 16 add-on pages and the 4 add-on topics): keys the ceiling lets
-  stay Live while the price book still says `soon` or has no entry (video analysis, Showcase studio, Shop, Workforce).
-  When an entry's add-on is `live` in the code, `staleOverrides()` names it and `status-rule.test.ts` fails until it is
-  deleted. The landing reads the chip over the price book.
+  `after_launch`). Every add-on is `live` in the price book (ACA-1542; the two SMS sender IDs too, at price on
+  request), so the ceiling forces nothing today. The landing reads the chip over the price book.
 
 ## Rules
 
@@ -194,8 +218,9 @@ counting POSTs described under the content bridge. The PII table (including the 
 4. The flag `billing.catalogue.fromRecord` is ON in staging and production since ACA-1543 (OFF in
    development). It decides for both the public site and billing (tenancy), and changes nothing until step 3
    is done: the import equals the code (parity test `billing-catalogue.test.ts` in the domain package).
-5. Provider site fields (Unifonic and Twilio are subprocessors because the code sends through Academorix's managed accounts; the self-hosted support tools are locked to "never"; both are shown locked in Ops): seeds mark Anthropic, Amazon Bedrock, Expo, Resend and AWS as subprocessors. Resend
-   has no processing location yet. Owner answers of 2026-11-16 (migration 5): Stripe and Cloudflare are
+5. Provider site fields (Unifonic and Twilio are subprocessors because the code sends through Academorix's managed accounts; the self-hosted support tools are locked to "never"; both are shown locked in Ops): seeds mark Anthropic, Amazon Bedrock, Expo, Resend and AWS as subprocessors. Resend,
+   WhatsApp and Google Calendar have the location read from the provider's page (migration 10, ACA-1088; the
+   CTO confirmed it, and Ops shows the source and read date next to it). Owner answers of 2026-11-16 (migration 5): Stripe and Cloudflare are
    subprocessors (yes) but where they process is NOT known, so their locations stay empty and they stay in the
    Ops "owner gaps" report until the owner fills them (never guess one). Resend is our own email provider
    (Live, a subprocessor); "connect your own Resend" is the separate `resend_byo` entry (Coming). WhatsApp is
@@ -206,10 +231,9 @@ counting POSTs described under the content bridge. The PII table (including the 
    are seeded Live, as are the topic chips that stand for an add-on (`/white-label#white-label`,
    `/white-label#own-email-sender`, `/product/marketing#ads`, `/product/setup#guided-onboarding`,
    `/product/staff#{rota,tasks-and-checklists,inventory}`), `/product/shop` and `/status` (a real page, no chip
-   next to it in the footer); migration 7 adds the ten sport AI topics. `OWNER_LIVE_OVERRIDES` (`status-rule.ts`) lets the ceiling guard honour that while
-   the price book still says `soon` or has no add-on (video analysis, Showcase, Shop, Workforce). When the build
-   lane sets `launchState: "live"` an entry is redundant: `status-rule.test.ts` fails until it is deleted. The
-   landing reads them over the price book. The founding bar never shows on the page its link
+   next to it in the footer); migration 7 adds the ten sport AI topics. The price book now says `launchState: "live"` for every add-on (ACA-1542; the two SMS sender IDs are
+   Live at "price on request", D4), so `OWNER_LIVE_OVERRIDES` is gone and no chip has a ceiling; the "not built" ceiling in
+   `status-rule.ts` stays for an add-on that ships later. The landing reads them over the price book. The founding bar never shows on the page its link
    leads to (`/founding`): the seed excludes it and `public.ts` drops a bar whose link equals the page.
 
 ## Billing reads the stored catalogue (ACA-1543, move 1)

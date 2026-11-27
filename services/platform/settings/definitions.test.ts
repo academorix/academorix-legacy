@@ -1,4 +1,10 @@
-import { buildRegistry, lessStrict } from "@academorix/settings";
+import {
+  buildRegistry,
+  checkValue,
+  lessStrict,
+  resolveKey,
+  type Layer,
+} from "@academorix/settings";
 import { describe, expect, it } from "vitest";
 
 import { DEFAULT_QUIET_HOURS, ONBOARDING_QUIET_HOURS } from "@academorix/domain";
@@ -141,5 +147,64 @@ describe("sales & billing v1.0 keys", () => {
       ),
     ).not.toBeNull();
     expect(reg["payments.methods"]!.validate!([], ctx)).not.toBeNull();
+  });
+});
+
+// ACA-2039 (ui.md "Feedback"): the toast times Ops sets and the member's "keep messages longer".
+describe("feedback keys", () => {
+  const reg = buildRegistry(DEFINITION_FILES);
+  const times = {
+    success: [4000, 2000, 10000],
+    info: [4000, 2000, 10000],
+    warning: [6000, 3000, 15000],
+    withAction: [8000, 4000, 20000],
+  } as const;
+
+  it("declares the four toast times with their defaults and bounds, set by Ops on the platform", () => {
+    for (const [kind, [def, min, max]] of Object.entries(times)) {
+      const d = reg[`ui.feedback.toastMs.${kind}`];
+      expect(d, kind).toBeDefined();
+      expect(d!.type, kind).toBe("integer");
+      expect(d!.default, kind).toBe(def);
+      expect(d!.ui, kind).toMatchObject({ min, max });
+      expect(d!.scopes, kind).toEqual(["platform"]);
+      expect(d!.operatorOnly, kind).toBe(true);
+    }
+  });
+
+  it("declares the member's own switch, off by default", () => {
+    const d = reg["accessibility.keepMessagesLonger"]!;
+    expect(d).toBeDefined();
+    expect(d.type).toBe("boolean");
+    expect(d.default).toBe(false);
+    expect(d.scopes).toEqual(["user"]);
+    expect(d.surfaces).toEqual(["console", "mobile"]);
+  });
+
+  it("refuses an out-of-range time and reads a stored one at the nearest bound", () => {
+    const d = reg["ui.feedback.toastMs.success"]!;
+    expect(checkValue(d, 500)).not.toBeNull();
+    expect(checkValue(d, 60000)).not.toBeNull();
+    expect(checkValue(d, 4500.5)).not.toBeNull();
+    expect(checkValue(d, 5000)).toBeNull();
+    const platform = (value: number): Layer => ({
+      scope: "platform",
+      ref: null,
+      values: { [d.key]: { value, enforced: false } },
+    });
+    expect(resolveKey(d, []).value).toBe(4000);
+    expect(resolveKey(d, [platform(5000)]).value).toBe(5000);
+    expect(resolveKey(d, [platform(500)]).value).toBe(2000);
+    expect(resolveKey(d, [platform(60000)]).value).toBe(10000);
+    const warning = reg["ui.feedback.toastMs.warning"]!;
+    expect(
+      resolveKey(warning, [
+        {
+          scope: "platform",
+          ref: null,
+          values: { [warning.key]: { value: 99999, enforced: false } },
+        },
+      ]).value,
+    ).toBe(15000);
   });
 });

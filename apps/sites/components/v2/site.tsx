@@ -69,7 +69,8 @@ export function V2Link({
   link: SiteLink | null | undefined;
   ctx: V2Ctx;
   className?: string;
-  current?: boolean;
+  /** "page": this link is the page shown; "true": the page shown sits under it (where you are). */
+  current?: "page" | "true";
 }) {
   if (!link) return null;
   const label = t(ctx, link.label);
@@ -81,7 +82,7 @@ export function V2Link({
       <span className="v2-visually-hidden"> {ctx.v2.newTab}</span>
     </a>
   ) : (
-    <a aria-current={current ? "page" : undefined} className={className} href={href}>
+    <a aria-current={current} className={className} href={href}>
       {label}
     </a>
   );
@@ -101,21 +102,76 @@ function Mark({ ctx }: { ctx: V2Ctx }) {
   );
 }
 
-export function V2Header({ ctx, otherLocale }: { ctx: V2Ctx; otherLocale: SiteLocale | null }) {
+/** A line icon of the frame: decorative, the words beside it carry the meaning. */
+function Ic({ d, className }: { d: string; className?: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      className={className}
+      fill="none"
+      focusable="false"
+      height="16"
+      stroke="currentColor"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeWidth="2"
+      viewBox="0 0 24 24"
+      width="16"
+    >
+      <path d={d} />
+    </svg>
+  );
+}
+const GLOBE =
+  "M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20M2 12h20M12 2a15 15 0 0 1 0 20a15 15 0 0 1 0-20";
+const CHECK = "M20 6 9 17l-5-5";
+
+/** A language name is written in its own script and direction (ui.md "Language switcher", Row). */
+const dirOf = (l: SiteLocale) => (l === "ar" ? "rtl" : "ltr");
+
+/**
+ * The rows of a pick menu (ui.md "Language switcher", "Stacked items never touch"): links with
+ * the native name in its own `lang` and `dir`; the current one has `aria-current`, a check at the
+ * end and the slanted bar at the start, never colour alone. The branch switcher takes the same
+ * classes (`v2-pick`, `v2-pick-list`) when a site gets one.
+ */
+function LanguageRows({ ctx, languages }: { ctx: V2Ctx; languages: SiteLocale[] }) {
+  return (
+    <ul className="v2-pick-list">
+      {languages.map((l) => (
+        <li key={l}>
+          <a
+            aria-current={l === ctx.locale ? "true" : undefined}
+            href={localizeHref(ctx.page.path, l, ctx.fallback)}
+            hrefLang={l}
+            lang={l}
+          >
+            <span dir={dirOf(l)}>{LANGUAGE_NAMES[l]}</span>
+            {l === ctx.locale ? <Ic className="v2-pick-check" d={CHECK} /> : null}
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/**
+ * Where you are (ui.md 5g.3 "Current place"): a header link to the page shown is the current page;
+ * a link to a page the shown one sits under (`/programs` on `/programs/u10`) marks the section.
+ * A link to a place on a page (`/#trial`) and the home page as a parent mark nothing.
+ */
+export function wherePage(href: string, path: string): "page" | "true" | undefined {
+  if (href.includes("#") || !href.startsWith("/")) return undefined;
+  if (href === path) return "page";
+  return href !== "/" && path.startsWith(`${href}/`) ? "true" : undefined;
+}
+
+export function V2Header({ ctx, languages }: { ctx: V2Ctx; languages: SiteLocale[] }) {
   const { doc, page } = ctx;
   const a = doc.announcement;
-  const isCurrent = (href: string) =>
-    !ctx.missing && href.split("#")[0] === page.path && !href.includes("#");
-  const lang = otherLocale ? (
-    <a
-      className="v2-lang"
-      href={localizeHref(page.path, otherLocale, ctx.fallback)}
-      hrefLang={otherLocale}
-      lang={otherLocale}
-    >
-      {LANGUAGE_NAMES[otherLocale]}
-    </a>
-  ) : null;
+  const isCurrent = (href: string) => (ctx.missing ? undefined : wherePage(href, page.path));
+  // A choice only when there is one: a site in one language shows no language menu.
+  const langs = languages.length > 1 ? languages : null;
   const links = doc.header.links.map((l, i) => (
     <li key={i}>
       <V2Link ctx={ctx} current={isCurrent(l.href)} link={l} />
@@ -125,8 +181,10 @@ export function V2Header({ ctx, otherLocale }: { ctx: V2Ctx; otherLocale: SiteLo
     <>
       {a && t(ctx, a.text) ? (
         <div className="v2-announce">
-          <span>{t(ctx, a.text)}</span>
-          <V2Link ctx={ctx} link={a.link} />
+          <div className="v2-wrap">
+            <span>{t(ctx, a.text)}</span>
+            <V2Link ctx={ctx} link={a.link} />
+          </div>
         </div>
       ) : null}
       <header className="v2-header">
@@ -135,30 +193,52 @@ export function V2Header({ ctx, otherLocale }: { ctx: V2Ctx; otherLocale: SiteLo
             <Mark ctx={ctx} />
             <span className="v2-brand-name">{ctx.academy.name}</span>
           </a>
-          {links.length || lang ? (
+          {links.length ? (
             <nav aria-label={ctx.labels.headerNav} className="v2-nav">
-              <ul>
-                {links}
-                {lang ? <li>{lang}</li> : null}
-              </ul>
+              <ul>{links}</ul>
             </nav>
           ) : null}
           <div className="v2-header-tools">
+            {langs ? (
+              // The quiet trigger: a globe and the current language in its own name, never the
+              // brand fill; the list floats below it, lined up with its end edge.
+              <details className="v2-pick v2-langmenu">
+                <summary>
+                  <Ic d={GLOBE} />
+                  <span className="v2-visually-hidden">{ctx.labels.languages} </span>
+                  <span dir={dirOf(ctx.locale)} lang={ctx.locale}>
+                    {LANGUAGE_NAMES[ctx.locale]}
+                  </span>
+                </summary>
+                <nav aria-label={ctx.labels.languages}>
+                  <LanguageRows ctx={ctx} languages={langs} />
+                </nav>
+              </details>
+            ) : null}
             <V2Link className="v2-btn v2-btn--brand" ctx={ctx} link={doc.header.button} />
-            {links.length || lang ? (
+            {links.length || langs || doc.header.button ? (
               <details className="v2-menu">
                 <summary>{ctx.v2.menu}</summary>
-                <nav aria-label={ctx.labels.headerNav}>
-                  <ul>
-                    {links}
-                    {lang ? <li>{lang}</li> : null}
-                    {doc.header.button ? (
-                      <li>
-                        <V2Link ctx={ctx} link={doc.header.button} />
-                      </li>
-                    ) : null}
-                  </ul>
-                </nav>
+                {/* Phones get no floating menu: the languages are a group inside the phone menu. */}
+                <div className="v2-menu-panel">
+                  {links.length || doc.header.button ? (
+                    <nav aria-label={ctx.labels.headerNav}>
+                      <ul>
+                        {links}
+                        {doc.header.button ? (
+                          <li>
+                            <V2Link ctx={ctx} link={doc.header.button} />
+                          </li>
+                        ) : null}
+                      </ul>
+                    </nav>
+                  ) : null}
+                  {langs ? (
+                    <nav aria-label={ctx.labels.languages}>
+                      <LanguageRows ctx={ctx} languages={langs} />
+                    </nav>
+                  ) : null}
+                </div>
               </details>
             ) : null}
           </div>
@@ -201,7 +281,8 @@ export function V2Footer({ ctx, languages }: { ctx: V2Ctx; languages: SiteLocale
                       hrefLang={l}
                       lang={l}
                     >
-                      {LANGUAGE_NAMES[l]}
+                      <span dir={dirOf(l)}>{LANGUAGE_NAMES[l]}</span>
+                      {l === ctx.locale ? <Ic className="v2-pick-check" d={CHECK} /> : null}
                     </a>
                   </li>
                 ))}
@@ -271,8 +352,33 @@ function Shell({
   );
 }
 
+/**
+ * A list that can't load: the feedback family's neutral notice (owner, 19 Nov): the card with one
+ * fine edge all round, the theme's corners, flat, an icon AND words; never a one-sided bar or a
+ * grey band. Not an alert (only a danger notice is announced), so it stays a plain paragraph.
+ */
 function Unavailable({ ctx }: { ctx: V2Ctx }) {
-  return <p className="v2-unavailable v2-muted">{ctx.v2.unavailable}</p>;
+  return (
+    <p className="v2-notice v2-unavailable">
+      <svg
+        aria-hidden="true"
+        className="v2-notice-ic"
+        fill="none"
+        focusable="false"
+        height="16"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="2"
+        viewBox="0 0 24 24"
+        width="16"
+      >
+        <circle cx="12" cy="12" r="10" />
+        <path d="M12 16v-4M12 8h.01" />
+      </svg>
+      <span>{ctx.v2.unavailable}</span>
+    </p>
+  );
 }
 
 /** A sport's name in the visited language, from the registry; null for a key it doesn't know. */
@@ -321,7 +427,8 @@ function Programme({
           <div className="v2-card-foot">
             {item.fee ? <span className="v2-price">{money(ctx, item.fee)}</span> : <span />}
             {register && item.availability !== "full" ? (
-              <V2Link className="v2-btn v2-btn--ink" ctx={ctx} link={register} />
+              // A card's own action is outlined: the fill is the one main action of a view (L10).
+              <V2Link className="v2-btn v2-btn--outline" ctx={ctx} link={register} />
             ) : null}
           </div>
         ) : null}
@@ -650,7 +757,8 @@ export function V2Section({ s, ctx, first }: { s: PublicSiteSection; ctx: V2Ctx;
                         {it.bookable ? <span className="v2-chip">{ctx.v2.bookable}</span> : null}
                       </div>
                       {it.bookable ? (
-                        <V2Link className="v2-btn v2-btn--brand" ctx={ctx} link={s.booking} />
+                        // One per row, so outlined: the fill is the view's one main action (L10).
+                        <V2Link className="v2-btn v2-btn--outline" ctx={ctx} link={s.booking} />
                       ) : null}
                     </li>
                   );
@@ -708,9 +816,9 @@ export function V2Section({ s, ctx, first }: { s: PublicSiteSection; ctx: V2Ctx;
                       <div className="v2-card-body">
                         <h3 className="v2-h">{t(ctx, it.label)}</h3>
                         {sports.length ? (
-                          <ul aria-label={ctx.v2.sports} className="v2-chips">
+                          <ul aria-label={ctx.v2.sports} className="v2-tags">
                             {sports.map((n) => (
-                              <li className="v2-chip" key={n}>
+                              <li className="v2-tag" key={n}>
                                 {n}
                               </li>
                             ))}
@@ -791,8 +899,9 @@ function V2TypedEvents({
                   ) : null}
                 </div>
                 {e.bookingUrl && !e.cancelled ? (
+                  // One per row, so outlined: the fill is the view's one main action (L10).
                   <V2Link
-                    className="v2-btn v2-btn--brand"
+                    className="v2-btn v2-btn--outline"
                     ctx={ctx}
                     link={{ label: { [ctx.locale]: ctx.labels.eventBook }, href: e.bookingUrl }}
                   />

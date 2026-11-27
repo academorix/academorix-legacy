@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import {
+  inboxDecisions,
   openStaffTransfer,
   staffDecisionCost,
   staffRequestCost,
@@ -48,5 +49,18 @@ describe("openStaffTransfer", () => {
     const rows = [{ status: "completed" as const }, { status: "requested" as const }];
     assert.equal(openStaffTransfer(rows), rows[1]);
     assert.equal(openStaffTransfer([{ status: "rejected" as const }]), null);
+  });
+});
+
+describe("inboxDecisions", () => {
+  it("follows the server: approve / reject only with canDecide, cancel only with canCancel", () => {
+    const r = { status: "requested" as const };
+    assert.deepEqual(inboxDecisions({ ...r, canDecide: true, canCancel: true }), [
+      "approve",
+      "reject",
+      "cancel",
+    ]);
+    assert.deepEqual(inboxDecisions({ ...r, canDecide: false, canCancel: true }), ["cancel"]);
+    assert.deepEqual(inboxDecisions({ status: "approved", canDecide: true, canCancel: false }), []);
   });
 });

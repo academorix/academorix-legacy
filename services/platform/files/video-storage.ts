@@ -132,6 +132,10 @@ const partKey = (objectKey: string, n: number) => `${objectKey}/p/${n}`;
 const partBytes = (sizeBytes: number, partSize: number, n: number) =>
   n < partCount(sizeBytes, partSize) ? partSize : sizeBytes - partSize * (n - 1);
 
+/** The bucket keys of every part of a stored video (what `remove` deletes), for the cleanup outbox. */
+export const videoPartKeys = (objectKey: string, sizeBytes: number, partSize: number): string[] =>
+  Array.from({ length: partCount(sizeBytes, partSize) }, (_, i) => partKey(objectKey, i + 1));
+
 export class LocalFakeVideoStorage implements MatchVideoStorage {
   readonly name = "fake" as const;
 
@@ -512,4 +516,34 @@ export function withRealBucketDeletion(
       return a + ((await alsoReal(() => real.removeTenantObjects(tenantUuid))) ?? 0);
     },
   };
+}
+
+/**
+ * Remove a stored video from the real bucket only, whichever way the provider flag points (or
+ * from a test's storage), with that bucket's own part layout (K10). The local fake's parts in
+ * `care-files` are not touched here: the callers remove those key by key (`videoPartKeys`) and
+ * record a delete that still fails for the cleanup sweep (C-12, object-cleanup.ts). A real bucket
+ * that is not set up has nothing to delete, so its refusal is skipped unless the provider flag
+ * picks it; any other error throws, so the caller keeps its rows and retries.
+ */
+export async function removeFromVideoBucket(objectKey: string, sizeBytes: number): Promise<void> {
+  if (testStorage) {
+    await testStorage.remove(objectKey, sizeBytes, testStorage.partSizeFor(sizeBytes));
+    return;
+  }
+  let primaryIsReal = false;
+  try {
+    primaryIsReal = (await videoStorage()).name === "s3";
+  } catch (e) {
+    // Deletion never depends on the flag being readable: sweep the real bucket as the fallback does.
+    warn("files: the video provider flag is unreadable; deleting through both storages", {
+      error: e instanceof Error ? e.message : String(e),
+    });
+  }
+  const real = (s3 ??= new S3MultipartVideoStorage());
+  try {
+    await real.remove(objectKey, sizeBytes, real.partSizeFor(sizeBytes));
+  } catch (e) {
+    if (primaryIsReal || !isVideoStorageRefusal(e)) throw e;
+  }
 }

@@ -29,6 +29,7 @@ import {
   renderEmail,
   type Academy,
   type AcademyContact,
+  type EmailCopy,
   type EmailLocale,
   type EventNoticeKind,
   type RenderedEmail,
@@ -58,7 +59,13 @@ import { DEFAULT_SENDING_STUCK_MINUTES, SENDING_STUCK_MINUTES_RANGE } from "./se
 import { fixedTextWording, managedQuotaReached, unmetered } from "./quota";
 import { MESSAGE_LINK_DAYS, shorten } from "./short-links";
 import { renderCopy } from "./copy";
-import { DEFAULT_TIME_ZONE, familyCopy, hasFamilyCopy, type FamilyContext } from "./family-copy";
+import {
+  DEFAULT_TIME_ZONE,
+  familyCopy,
+  hasFamilyCopy,
+  inLocale,
+  type FamilyContext,
+} from "./family-copy";
 import { staffCopy } from "./templates";
 import { smsText, textNotice } from "./text-copy";
 import { financeEmailPolicyFrom } from "./finance-email";
@@ -71,6 +78,7 @@ import {
   type NotificationE,
 } from "./entities";
 import { announce, memberChange } from "../../lib/realtime/changes";
+import { batchScope } from "./batch-reads";
 import { recordChanged } from "../live/events";
 import { getOrm } from "./orm";
 import { driveFallbacks, startFallbackIn, registerFallbackHops } from "./workflows";
@@ -166,7 +174,15 @@ export async function preferenceOf(em: EntityManager, userId: string): Promise<P
     `SELECT preference FROM preferences WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid AND user_id = ?`,
     [fromPublicId("user", userId)],
   );
-  const own = rows[0]?.preference;
+  return mergePreference(d, rows[0]?.preference, userId);
+}
+
+/** Pure: a user's stored preference (absent = none) over the academy's defaults. */
+export function mergePreference(
+  d: AcademyDefaults,
+  own: Partial<Preference> | undefined,
+  userId: string,
+): Preference {
   const matrix = { ...d.matrix } as Preference["matrix"];
   for (const c of NOTIFICATION_CATEGORIES) matrix[c] = { ...d.matrix[c], ...own?.matrix?.[c] };
   return {
@@ -213,8 +229,18 @@ export interface DeliverResult {
  * A sandbox academy (tenancy/sandbox.ts, row 20.28) or one still in setup mode (not live yet) sends outside the inbox only to its staff —
  * a recipient holding a console role there. A live academy answers false without asking iam.
  */
-async function sandboxNonStaffRecipient(tenantId: string, userId: string): Promise<boolean> {
-  const t = (await tenancy.tenantSummaries({ ids: [tenantId] })).tenants[0];
+export async function sandboxNonStaffRecipient(tenantId: string, userId: string): Promise<boolean> {
+  // One request's batch reads the academy's row once (batch-reads.ts); otherwise one call each.
+  const scope = batchScope(tenantId);
+  const t = scope
+    ? await (scope.summary ??= tenancy
+        .tenantSummaries({ ids: [tenantId] })
+        .then((r) => r.tenants[0])
+        .catch((e: unknown) => {
+          scope.summary = undefined; // a failed read is not kept: the next recipient asks again
+          throw e;
+        }))
+    : (await tenancy.tenantSummaries({ ids: [tenantId] })).tenants[0];
   if (!t?.sandbox && !t?.setupMode) return false;
   return consoleRoleOf(await iam.resolve({ userID: userId, tenantID: tenantId })) === null;
 }
@@ -315,17 +341,33 @@ export function academySwitchesFrom(entries: { key: string; value: unknown }[]):
  * The academy's switches, read only for an intent they govern. Unreadable settings keep today's
  * behaviour: urgent notices go through, family invites stay off (fail closed).
  */
-async function academySwitches(
+export async function academySwitches(
   tenantId: string,
   intent: NotificationIntent,
 ): Promise<AcademySwitches | null> {
   const invite =
     textRule(intent, "sms") === "academy" || textRule(intent, "whatsapp") === "academy";
   if (!invite && !quietHoursGoverned(intent)) return null;
-  return settings
-    .effectiveInternal({ scope: "tenant" }, { authData: system(tenantId) })
-    .then((r) => academySwitchesFrom(r.entries))
+  return tenantSettingEntries(tenantId)
+    .then((entries) => academySwitchesFrom(entries))
     .catch(() => academySwitchesFrom([]));
+}
+
+/**
+ * The academy's effective tenant-scope settings (entries). Inside one request's batch it is read
+ * once and shared (batch-reads.ts); a failed read is not kept, so the next caller asks again.
+ */
+function tenantSettingEntries(tenantId: string): Promise<{ key: string; value: unknown }[]> {
+  const read = () =>
+    settings
+      .effectiveInternal({ scope: "tenant" }, { authData: system(tenantId) })
+      .then((r) => r.entries);
+  const scope = batchScope(tenantId);
+  if (!scope) return read();
+  return (scope.settings ??= read().catch((e: unknown) => {
+    scope.settings = undefined;
+    throw e;
+  }));
 }
 
 /** Record an intent for its recipient (inbox + delivery rows) and dispatch what is due now. */
@@ -480,8 +522,33 @@ export interface AcademyInfo {
 const FALLBACK_ACADEMY: AcademyInfo = { name: "Your academy", logoUrl: null, defaultLocale: null };
 /** Spec 057 §4.2: branding that doesn't answer in time gives the Academorix frame; the send goes on. */
 const BRANDING_DEADLINE_MS = 2_000;
+/**
+ * How long one batch keeps a branding read that fell back before it asks again: as long as one
+ * read may wait, so a single slow answer leaves only the sends of the next two seconds unbranded,
+ * not a whole alert run, and a tenancy that stays slow costs at most half the time in waiting.
+ */
+const FALLBACK_KEPT_MS = BRANDING_DEADLINE_MS;
 
-export async function academyOf(tenantId: string): Promise<AcademyInfo> {
+export function academyOf(tenantId: string): Promise<AcademyInfo> {
+  // One request's batch frames every send with the same branding: read it once (batch-reads.ts).
+  const scope = batchScope(tenantId);
+  if (!scope) return readAcademy(tenantId);
+  if (scope.academy) return scope.academy;
+  const read = readAcademy(tenantId);
+  scope.academy = read;
+  // A read that fell back (slow or failed) is kept for a short while only: the sends of the next
+  // FALLBACK_KEPT_MS use the plain frame without waiting again, then the batch asks once more.
+  // One timer per read, set where the read starts.
+  void read.then((a) => {
+    if (a !== FALLBACK_ACADEMY) return;
+    setTimeout(() => {
+      if (scope.academy === read) scope.academy = undefined;
+    }, FALLBACK_KEPT_MS).unref();
+  });
+  return read;
+}
+
+async function readAcademy(tenantId: string): Promise<AcademyInfo> {
   try {
     const { branding: b } = await Promise.race([
       tenancy.brandingFor({ tenantId }),
@@ -516,6 +583,20 @@ export function academyInfoOf(b: Branding | null): AcademyInfo {
     shortName: b.academy.shortName ?? b.academy.name,
     pushAcademyName: b.pushAcademyName,
   };
+}
+
+/**
+ * ACA-2179: the Reply-To on a marketing campaign email. The campaign's `marketing.emailReplyTo`
+ * is honoured only when it is the address the academy verified by code (`verified`, branding's
+ * `email.replyTo`, which tenancy answers only after the V.7 verification); any other address is
+ * dropped for the verified one, else none. An unverified address never becomes a Reply-To.
+ */
+export function marketingReplyTo(requested: string | null, verified: string | null): string | null {
+  if (!verified) return null;
+  if (!requested) return verified;
+  return requested.trim().toLowerCase() === verified.trim().toLowerCase()
+    ? requested.trim()
+    : verified;
 }
 
 /** #65: the email frame for an academy — logo pair, palette and footer contact, one shape everywhere. */
@@ -567,7 +648,16 @@ export function applyDigits(text: string, digits: Digits): string {
 }
 
 /** The recipient's effective `appearance.digits` (theirs, else the academy's); Latin when unreadable. */
-async function recipientDigits(tenantId: string, userId: string): Promise<Digits> {
+export function recipientDigits(tenantId: string, userId: string): Promise<Digits> {
+  // Read once per recipient inside one request's batch (batch-reads.ts).
+  const scope = batchScope(tenantId);
+  if (!scope) return readRecipientDigits(tenantId, userId);
+  let p = scope.digits.get(userId);
+  if (!p) scope.digits.set(userId, (p = readRecipientDigits(tenantId, userId)));
+  return p;
+}
+
+async function readRecipientDigits(tenantId: string, userId: string): Promise<Digits> {
   try {
     const set = await settings.effectiveInternal(
       { scope: "user" },
@@ -592,12 +682,19 @@ export async function emailRecipient(
   academy: AcademyInfo,
 ): Promise<EmailRecipient | null> {
   const as = { authData: system(tenantId) };
-  const c = (await identity.contacts({ userIds: [userId] }, as)).contacts[0];
+  // Inside one request's batch the contacts and languages of its recipients were read in one
+  // call each (fanout.ts); a recipient not in those maps is read here, one by one, as always.
+  const scope = batchScope(tenantId);
+  const c = scope?.contacts?.has(userId)
+    ? scope.contacts.get(userId)
+    : (await identity.contacts({ userIds: [userId] }, as)).contacts[0];
   if (!c) return null;
-  const guardian = await people
-    .contactLanguages({ userIds: [userId] }, as)
-    .then((r) => r.languages[0]?.language ?? null)
-    .catch(() => null);
+  const guardian = scope?.languages?.has(userId)
+    ? scope.languages.get(userId)!
+    : await people
+        .contactLanguages({ userIds: [userId] }, as)
+        .then((r) => r.languages[0]?.language ?? null)
+        .catch(() => null);
   return {
     email: c.email,
     name: c.name,
@@ -613,16 +710,21 @@ export async function recipientLocale(
   academy: AcademyInfo,
 ): Promise<EmailLocale> {
   const as = { authData: system(tenantId) };
-  const guardian = await people
-    .contactLanguages({ userIds: [userId] }, as)
-    .then((r) => r.languages[0]?.language ?? null)
-    .catch(() => null);
+  const scope = batchScope(tenantId);
+  const guardian = scope?.languages?.has(userId)
+    ? scope.languages.get(userId)!
+    : await people
+        .contactLanguages({ userIds: [userId] }, as)
+        .then((r) => r.languages[0]?.language ?? null)
+        .catch(() => null);
   const account = guardian
     ? null
-    : await identity
-        .contacts({ userIds: [userId] }, as)
-        .then((r) => r.contacts[0]?.locale ?? null)
-        .catch(() => null);
+    : scope?.contacts?.has(userId)
+      ? (scope.contacts.get(userId)?.locale ?? null)
+      : await identity
+          .contacts({ userIds: [userId] }, as)
+          .then((r) => r.contacts[0]?.locale ?? null)
+          .catch(() => null);
   return emailLocale(guardian ?? account ?? academy.defaultLocale);
 }
 
@@ -662,7 +764,7 @@ export async function familyContext(
 }
 
 /** The built-in family wording for an intent, in its recipient's language; null = keep the producer's. */
-async function familyWords(
+export async function familyWords(
   tenantId: string,
   intent: NotificationIntent,
 ): Promise<{ title: string; body: string } | null> {
@@ -715,8 +817,9 @@ function day(v: unknown, locale: EmailLocale, digits: Digits = "latn"): string {
   );
 }
 
-const FAMILY = { en: "your family", ar: "عائلتك", ru: "ваша семья" } as const;
-const CHILD = { en: "your child", ar: "طفلك", ru: "ваш ребёнок" } as const;
+// English is what a language without its own words reads (ACA-2072).
+const FAMILY: EmailCopy<string> = { en: "your family", ar: "عائلتك", ru: "ваша семья" };
+const CHILD: EmailCopy<string> = { en: "your child", ar: "طفلك", ru: "ваш ребёнок" };
 
 /**
  * The email for a notification: a purpose-built template where one fits, else the announcement
@@ -887,6 +990,13 @@ export function eventNoticeOf(
           path: "/settings/billing",
           mandatory: true,
         };
+      if (action === "founding_first_charge")
+        return {
+          kind: "founding_first_charge",
+          detail: str(d.trialEndsAt) ? day(d.trialEndsAt, locale, digits) : null,
+          path: "/settings/billing",
+          mandatory: true,
+        };
       if (action === "credit_applied")
         return {
           kind: "credit_applied",
@@ -894,6 +1004,17 @@ export function eventNoticeOf(
           path: "/settings/billing",
           mandatory: true,
         };
+      // ACA-2165: a requirement was decided; the detail is the item's name from a fixed key, never
+      // the reviewer's reason, and the button opens that item on the Requirements page.
+      if (action === "requirement_approved" || action === "requirement_changes") {
+        const requirement = str(d.requirement);
+        return {
+          kind: action === "requirement_approved" ? "requirement_approved" : "requirement_changes",
+          detail: requirement ? requirement.replace(/_/g, " ") : null,
+          path: `/settings/requirements${requirement ? `#${requirement}` : ""}`,
+          mandatory: true,
+        };
+      }
       return { kind: "went_live", detail: null, path: "/", mandatory: true };
     }
     case "account.closure_update":
@@ -967,7 +1088,7 @@ export async function emailFor(
         ...frame,
         payerFirstName: first,
         invoiceNumber: String(d.number ?? d.invoiceId ?? ""),
-        athleteName: str(d.athleteName) ?? FAMILY[locale],
+        athleteName: str(d.athleteName) ?? inLocale(FAMILY, locale),
         amount: money(d, digits),
         // Billing day 1 (item 10, review L3): the due date before it is overdue ("due soon",
         // "due today"); the "Pay by" day (due + grace) only once it is overdue — as the push says.
@@ -985,7 +1106,7 @@ export async function emailFor(
         ...frame,
         payerFirstName: first,
         invoiceNumber: String(d.number ?? d.invoiceId ?? ""),
-        athleteName: str(d.athleteName) ?? FAMILY[locale],
+        athleteName: str(d.athleteName) ?? inLocale(FAMILY, locale),
         amount: money(d, digits),
         reason:
           str(d.reason) ??
@@ -1039,7 +1160,7 @@ export async function emailFor(
       return renderEmail("session-change", {
         ...frame,
         change: n.kind === "session_cancelled" ? "cancelled" : "moved",
-        athleteName: str(d.athleteName) ?? CHILD[locale],
+        athleteName: str(d.athleteName) ?? inLocale(CHILD, locale),
         sessionTitle: String(d.title ?? n.title),
         when: String(d.startsAt ?? ""),
         previousWhen: str(d.previousStartsAt),
@@ -1060,7 +1181,7 @@ export async function emailFor(
             : n.kind === "document_rejected"
               ? "rejected"
               : "signature",
-        athleteFirstName: str(d.athleteFirstName) ?? CHILD[locale],
+        athleteFirstName: str(d.athleteFirstName) ?? inLocale(CHILD, locale),
         documentLabel: str(d.documentLabel) ?? n.title,
         dateLabel:
           n.kind === "document_expiring"
@@ -1075,7 +1196,7 @@ export async function emailFor(
     case "safeguarding.pickup_notice":
       return renderEmail("pickup-notice", {
         ...frame,
-        athleteName: str(d.athleteFirstName) ?? CHILD[locale],
+        athleteName: str(d.athleteFirstName) ?? inLocale(CHILD, locale),
         collectedBy: String(d.pickupBy ?? ""),
         at: str(d.localTime) ?? String(d.at ?? "").slice(11, 16),
         url,
@@ -1372,7 +1493,7 @@ export function pushData(
     persona: notificationPersona(n.category as Parameters<typeof notificationPersona>[0], n.kind),
   };
 }
-registerFallbackHops(fallbackAfterAsyncFailure);
+registerFallbackHops(fallbackAfterAsyncFailure, (em) => takeAfterSend(em));
 
 const attempt = async (
   em: EntityManager,
@@ -1483,9 +1604,8 @@ async function attemptOn(
     const d = n.data as Record<string, unknown>;
     const unsubscribe = n.category === "marketing" ? str(d.unsubscribeUrl) : null;
     // Registry policy (tenant scope; shortcut: no branch override): a failed read = no copy + PDF.
-    const fin = await settings
-      .effectiveInternal({ scope: "tenant" }, { authData: system(tenantId) })
-      .then((r) => financeEmailPolicyFrom(r.entries, n, c.email))
+    const fin = await tenantSettingEntries(tenantId)
+      .then((entries) => financeEmailPolicyFrom(entries, n, c.email))
       .catch(() => financeEmailPolicyFrom([], n, c.email));
     return sendEmail({
       to: c.email,
@@ -1507,11 +1627,12 @@ async function attemptOn(
       // Sender class (ACA-2163): academy mail leaves from the sending subdomain; Academorix's own
       // `account` notices (trial, subscription, operator) stay on the root domain.
       sender: n.category === "account" ? "account" : "academy",
-      // The academy's verified reply-to (spec 057); marketing carries its own. None: the sender
-      // class falls back to notifications@<root> (providers/email.ts `replyToFor`).
+      // The academy's verified reply-to (spec 057). Marketing may name its own, but only the
+      // address the academy proved by code is used (ACA-2179, `marketingReplyTo`). None: the
+      // sender class falls back to notifications@<root> (providers/email.ts `replyToFor`).
       replyTo:
         n.category === "marketing"
-          ? str(d.replyTo)
+          ? marketingReplyTo(str(d.replyTo), academy.replyTo ?? null)
           : n.category === "account"
             ? null
             : (academy.replyTo ?? null),
@@ -1652,7 +1773,9 @@ type TextNotice = Pick<NotificationE, "category" | "kind"> | null;
 /**
  * SMS through the academy's provider (the SMS port). Not configured / not verified / paused ⇒
  * skipped. A BYO authentication failure pauses the channel and tells the admin who set it up
- * (7.7); nothing more is sent on SMS until it is verified again. Over the managed monthly
+ * (7.7); nothing more is sent on SMS until it is verified again. The admin's notice is a send of
+ * its own, so it is never made here, inside the send's transaction (ACA-2272): it is handed to
+ * `afterSend` and the caller makes it once that transaction is over. Over the managed monthly
  * allowance ⇒ skipped, except a never-metered notice (safety, check-in; quota.ts).
  */
 async function attemptSms(
@@ -1700,7 +1823,8 @@ async function attemptSms(
     if (!(e instanceof ProviderError)) return { status: "failed", error: `${cfg.provider}:error` };
     if (e.code === "AUTH" && cfg.accountModel === "byo") {
       await setSmsStatus(em, "paused", e.providerCode);
-      await notifyProviderPaused(tenantId, cfg.updatedBy, cfg.provider);
+      const { updatedBy, provider: name } = cfg;
+      afterSend(em, () => notifyProviderPaused(tenantId, updatedBy, name));
     }
     if (e.code === "RECIPIENT_INVALID") return { status: "bounced", error: e.providerCode };
     return { status: "failed", error: e.providerCode };
@@ -1739,6 +1863,33 @@ async function attemptWhatsApp(
   // Kept apart from the row: an email fallback hop replaces `to_hash` (ACA-2211).
   await linkContact(em, "whatsapp", r.toHash, dl.recipientUserId);
   return r.outcome;
+}
+
+/**
+ * Work a send hands on until its transaction is over (ACA-2272). A send runs holding its row lock,
+ * its database connection and its send slot; a notice made from there (`deliverIntent`) needs a
+ * connection and a send of its own, so a burst of sends failing together (a BYO provider refusing
+ * the academy's credentials fails every one of them) could hold every connection while each waits
+ * for one more. Kept per transaction (`em`), taken by the caller once the send is recorded.
+ */
+const pendingAfterSend = new WeakMap<EntityManager, Array<() => Promise<void>>>();
+
+function afterSend(em: EntityManager, task: () => Promise<void>): void {
+  const tasks = pendingAfterSend.get(em);
+  if (tasks) tasks.push(task);
+  else pendingAfterSend.set(em, [task]);
+}
+
+/**
+ * Take what the sends in this transaction handed on; the caller runs the returned function after
+ * the transaction is over (never inside it). Each task reports its own failure (it never throws).
+ */
+export function takeAfterSend(em: EntityManager): () => Promise<void> {
+  const tasks = pendingAfterSend.get(em) ?? [];
+  pendingAfterSend.delete(em);
+  return async () => {
+    for (const task of tasks) await task();
+  };
 }
 
 async function notifyProviderPaused(
@@ -1868,13 +2019,15 @@ interface Claimed {
  * for. `deliveryId` names one row to retry whatever its schedule; otherwise a row is due when it
  * is queued (not a digest) and its time has come, or failed and its retry is due.
  *
- * The claim time is the database's clock (`now()`), the same clock the reaper's cutoff is taken
- * on, so a dispatcher whose clock runs behind never makes a fresh claim look interrupted
- * (ACA-1157). `now` only decides what is due.
+ * The claim time is the database's clock, the same clock the reaper's cutoff is taken on, so a
+ * dispatcher whose clock runs behind never makes a fresh claim look interrupted (ACA-1157). It is
+ * `clock_timestamp()`, the moment the row is taken, not `now()` (the transaction's start) nor the
+ * run's start time, so the reaper's stuck window counts from the claim itself (ACA-2187). `now`
+ * only decides what is due.
  */
 async function claimDue(
   tenantId: string,
-  opts: { notificationId?: string; deliveryId?: string },
+  opts: { notificationId?: string; notificationIds?: readonly string[]; deliveryId?: string },
   now: Date,
   seen: readonly string[],
   limit: number,
@@ -1897,22 +2050,39 @@ async function claimDue(
   if (opts.notificationId) {
     due += " AND notification_id = ?::uuid";
     params.push(fromPublicId("notification", opts.notificationId));
+  } else if (opts.notificationIds?.length) {
+    due += " AND notification_id = ANY(?::uuid[])";
+    params.push(
+      `{${opts.notificationIds.map((id) => fromPublicId("notification", id)).join(",")}}`,
+    );
   }
   params.push(limit);
   const rows = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
-    em.execute<{ id: string; prior: string; send_at: Date }[]>(
+    em.execute<{ id: string; prior: string; send_at: Date; notification_id: string }[]>(
       `WITH due AS (
          SELECT id, status, send_at FROM deliveries
           WHERE tenant_id = ?::uuid AND ${due}
           ORDER BY send_at ASC LIMIT ? FOR UPDATE SKIP LOCKED)
-       UPDATE deliveries d SET status = 'sending', updated_at = now(), provider_call_at = NULL
+       UPDATE deliveries d SET status = 'sending', updated_at = clock_timestamp(), provider_call_at = NULL
          FROM due WHERE d.id = due.id
-       RETURNING d.id::text AS id, due.status AS prior, due.send_at AS send_at`,
+       RETURNING d.id::text AS id, due.status AS prior, due.send_at AS send_at,
+                 d.notification_id::text AS notification_id`,
       params,
     ),
   );
+  // A group is sent in the order of its list (the fan-out's recipient order), then by time.
+  const place = new Map(
+    (opts.notificationId ? [] : (opts.notificationIds ?? [])).map((id, i) => [
+      fromPublicId("notification", id),
+      i,
+    ]),
+  );
   return rows
-    .sort((x, y) => new Date(x.send_at).getTime() - new Date(y.send_at).getTime())
+    .sort(
+      (x, y) =>
+        (place.get(x.notification_id) ?? 0) - (place.get(y.notification_id) ?? 0) ||
+        new Date(x.send_at).getTime() - new Date(y.send_at).getTime(),
+    )
     .map((r) => ({ id: toPublicId("delivery", r.id), prior: r.prior as Claimed["prior"] }));
 }
 
@@ -1928,28 +2098,52 @@ async function claimDue(
  *
  * Scoped to one notification or one delivery, the claim takes every due row of it at once (one
  * per channel) and that is all there is to look for, so a send is two transactions, not one claim
- * and one probe per row. An unscoped run (the cron) claims one row at a time so a slow provider
- * never holds a batch of rows hostage.
+ * and one probe per row. A group of notifications (the emergency fan-out, `fanout.ts`) is scoped
+ * the same way: one claim for the group's due rows, then each row's own outcome transaction. An
+ * unscoped run (the cron) claims one row at a time so a slow provider never holds a batch of rows
+ * hostage.
  */
 export async function dispatchDue(
   tenantId: string,
-  opts: { notificationId?: string; now?: Date; deliveryId?: string } = {},
+  opts: {
+    notificationId?: string;
+    /**
+     * Several notifications of one request in ONE claim (fanout.ts): the same deliveries as one
+     * call per id, sent in the order of this list, each outcome still committed on its own.
+     */
+    notificationIds?: readonly string[];
+    now?: Date;
+    deliveryId?: string;
+  } = {},
 ): Promise<number> {
   const now = opts.now ?? new Date();
   const orm = await getOrm();
   const fallbacks: string[] = [];
-  const scoped = Boolean(opts.deliveryId || opts.notificationId);
+  // A group (fanout.ts) is scoped like one notification: one claim for all of its due rows.
+  const group = opts.notificationId ? undefined : opts.notificationIds;
+  if (group && !group.length) return 0; // an empty group is nothing to send, never the cron's run
+  const scoped = Boolean(opts.deliveryId || opts.notificationId || group);
   const seen: string[] = [];
   let n = 0;
   for (let i = 0; i < (scoped ? 1 : 200) && n < (opts.deliveryId ? 1 : 100); i++) {
-    const claimed = await claimDue(tenantId, opts, now, seen, scoped ? 50 : 1);
+    // A notification has at most one delivery per channel (and a few fallback hops): room for all.
+    const limit = group ? group.length * 10 : scoped ? 50 : 1;
+    const claimed = await claimDue(tenantId, { ...opts, notificationIds: group }, now, seen, limit);
     if (!claimed.length) break;
     for (const { id, prior } of claimed) {
       seen.push(id);
       // Set right before the send is attempted: until then a failure of this row's transaction
       // means nothing could have reached a provider, so the claim is handed back (ACA-1157).
       let reached = false;
+      // A safeguarding notice marks "the provider is about to be called" in its own committed
+      // transaction first: if this process dies from here on, the reaper knows whether the
+      // provider could have seen it (ACA-2185). It is marked before the send's transaction locks
+      // the row (ACA-2211): marked inside it, the mark's own update would wait for that lock, held
+      // by the transaction that waits for the mark, and the send would hang with the row locked.
+      let marked = false;
+      let afterCommit = null as (() => Promise<void>) | null;
       try {
+        marked = await markProviderCall(tenantId, id, now);
         const sent = await withTenant(orm, { tenantID: tenantId }, async (em) => {
           // Locked for the send (ACA-2211): a member erasure waits for it, then clears what it
           // wrote; one that ran first left the row no longer `sending`, or the member erased.
@@ -1961,6 +2155,7 @@ export async function dispatchDue(
           if (!dl || dl.status !== "sending") return false;
           if (await recipientErased(em, dl.recipientUserId)) {
             applyOutcome(dl, { status: "skipped", error: ERASED }, now);
+            if (marked) dl.providerCallAt = null; // the provider is not called
             await em.flush();
             return false;
           }
@@ -1969,13 +2164,10 @@ export async function dispatchDue(
             // Nothing to send (or a lost-recipient placeholder, whose empty body must never go
             // out on any channel): give the row back unchanged.
             dl.status = prior;
+            if (marked) dl.providerCallAt = null; // the provider is not called
             await em.flush();
             return false;
           }
-          // A safeguarding notice marks "the provider is about to be called" in its own committed
-          // transaction first: if this process dies from here on, the reaper knows whether the
-          // provider could have seen it (ACA-2185).
-          if (note.category === "safeguarding") await markProviderCall(tenantId, id, now);
           let out: SendOutcome; // `sending` → the outcome is the domain's transition
           reached = true;
           try {
@@ -2000,15 +2192,19 @@ export async function dispatchDue(
             now,
           );
           await em.flush();
+          afterCommit = takeAfterSend(em);
           return true;
         });
         if (sent) n++;
+        // Committed and the connection given back: now the notices the send handed on (ACA-2272).
+        if (afterCommit) await afterCommit();
       } catch (e) {
         if (!reached) {
           // Nothing was attempted (the row or its notice could not be read, or the safeguarding
           // mark failed): hand the claim back to the status it was claimed from, so the next
-          // cycle sends it instead of the reaper failing it.
-          await releaseClaim(tenantId, id, prior);
+          // cycle sends it instead of the reaper failing it. A mark this process made is cleared
+          // with it: the provider was not called.
+          await releaseClaim(tenantId, id, prior, marked);
           warn("delivery claim released before the send", { deliveryId: id, error: errName(e) });
         } else {
           // The outcome could not be committed: the row stays `sending` (not re-sent); the reaper
@@ -2035,14 +2231,16 @@ async function releaseClaim(
   tenantId: string,
   deliveryId: string,
   prior: Claimed["prior"],
+  /** This process marked the provider call and then did not make it: the mark goes too. */
+  unmark = false,
 ): Promise<void> {
   try {
     await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
       em.execute(
-        `UPDATE deliveries SET status = ?, updated_at = now()
+        `UPDATE deliveries SET status = ?, updated_at = clock_timestamp(), provider_call_at = NULL
           WHERE tenant_id = ?::uuid AND id = ?::uuid AND status = 'sending'
-            AND provider_call_at IS NULL`,
-        [prior, fromPublicId("tenant", tenantId), fromPublicId("delivery", deliveryId)],
+            AND (provider_call_at IS NULL OR ?::boolean)`,
+        [prior, fromPublicId("tenant", tenantId), fromPublicId("delivery", deliveryId), unmark],
       ),
     );
   } catch (e) {
@@ -2092,15 +2290,22 @@ export function resetSendingStuckMinutesCache(): void {
   stuckMinutesCache = null;
 }
 
-/** Commit "the provider is about to be called" for one delivery, outside the send's transaction. */
-async function markProviderCall(tenantId: string, deliveryId: string, now: Date): Promise<void> {
-  await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
-    em.execute(
+/**
+ * Commit "the provider is about to be called" for one claimed delivery of a safeguarding notice,
+ * in its own transaction, before the send's transaction locks the row. Returns whether it marked
+ * (a row of any other category is left unmarked).
+ */
+async function markProviderCall(tenantId: string, deliveryId: string, now: Date): Promise<boolean> {
+  const rows = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
+    em.execute<{ id: string }[]>(
       `UPDATE deliveries SET provider_call_at = ?::timestamptz
-        WHERE tenant_id = ?::uuid AND id = ?::uuid AND status = 'sending'`,
+        WHERE tenant_id = ?::uuid AND id = ?::uuid AND status = 'sending'
+          AND notification_id IN (SELECT id FROM notifications WHERE category = 'safeguarding')
+        RETURNING id::text AS id`,
       [now.toISOString(), fromPublicId("tenant", tenantId), fromPublicId("delivery", deliveryId)],
     ),
   );
+  return rows.length > 0;
 }
 
 /**
@@ -2118,7 +2323,8 @@ async function markProviderCall(tenantId: string, deliveryId: string, now: Date)
  * whoever is on call is paged by the log alert. Returns how many rows were touched.
  */
 export async function reapInterruptedDeliveries(tenantId: string): Promise<number> {
-  // Both the claim time and this cutoff are the database's clock (ACA-1157).
+  // Both the claim time and this cutoff are the database's clock (ACA-1157); the claim stamps
+  // clock_timestamp(), so a cutoff taken later never sees a fresh claim as stale (ACA-2187).
   const minutes = await sendingStuckMinutes();
   const tenant = fromPublicId("tenant", tenantId);
   const stale = `updated_at < now() - make_interval(mins => ?::int)`;
@@ -2174,7 +2380,8 @@ export function digestText(
 /** Send every digest whose time has come: one message per recipient × channel × send time. */
 export async function sendDigests(tenantId: string, now = new Date()): Promise<number> {
   const orm = await getOrm();
-  return withTenant(orm, { tenantID: tenantId }, async (em) => {
+  let afterCommit = null as (() => Promise<void>) | null;
+  const digests = await withTenant(orm, { tenantID: tenantId }, async (em) => {
     // Locked (ACA-2211): a member erasure that cancels these rows first is waited for and its
     // rows drop out; one that comes later waits for this send and then clears what it wrote.
     const due = await em.find(
@@ -2292,8 +2499,12 @@ export async function sendDigests(tenantId: string, now = new Date()): Promise<n
       sent++;
     }
     await em.flush();
+    afterCommit = takeAfterSend(em);
     return sent;
   });
+  // Committed: the notices a digest's send handed on (ACA-2272).
+  if (afterCommit) await afterCommit();
+  return digests;
 }
 
 export async function knownTenants(): Promise<string[]> {

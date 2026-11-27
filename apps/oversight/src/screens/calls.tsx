@@ -10,34 +10,29 @@ import {
   useCallAcademy,
   useCallDesk,
   useCallLookup,
+  useIntentKey,
   useLogComplaint,
   useLogSafetyCall,
   useLogUnlicensedOperator,
 } from "@academorix/oversight-api/react";
 import { CircleCheck, Handset, TriangleExclamation } from "@gravity-ui/icons";
-import { Button, Checkbox, Input, Label, SearchField, TextField } from "@heroui/react";
+import { Button, Checkbox, Input, Label, ListBox, SearchField, TextField } from "@heroui/react";
 import { useDeferredValue, useState } from "react";
 
+import { AgentBar, DeskState, ProviderBanner, RecentCalls } from "@/components/call-desk";
 import { Ltr, OfficialLine } from "@/components/case-kit";
 import { FieldLabel } from "@/components/field-label";
 import { CountedText } from "@/components/fields";
-import {
-  BandChip,
-  Fact,
-  Facts,
-  LicenceChip,
-  Loading,
-  OrgTile,
-  Panel,
-  QueryState,
-  ToneChip,
-} from "@/components/kit";
+import { BandChip, Fact, Facts, LicenceChip, OrgTile, Panel, QueryState } from "@/components/kit";
+import { StatusChip } from "@/components/kit-console/status-chip";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
+import { LiveAsOf } from "@/components/live-feed";
 import { Notice } from "@/components/notice";
 import { Picker } from "@/components/picker";
-import { Pressable } from "@/components/pressable";
+import { deskMode, loggableCallId, mmss, secondsRunning } from "@/lib/call-desk";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import { useTick } from "@/lib/use-tick";
 import { useNames } from "@/lib/names";
 import { notify } from "@/lib/notify";
 import { isPersonRefusal } from "@/lib/person";
@@ -49,13 +44,14 @@ import { TextBlock } from "@/components/text-block";
  * could read on the public register, say what the register says, log a complaint, log an
  * operator the register does not know, and hand a safety concern to the child protection line.
  * No child's name goes in any of it; the server keeps no text and no number as typed.
+ *
+ * The desk above the lookup is the call's state machine (`components/call-desk.tsx`): the provider, the
+ * agent's availability, the queue, the call in hand and its wrap-up. While a call is open or being wrapped up,
+ * every log made here is linked to it by `callId`; outside a call the lookup and the logs work as before.
  */
 
 const TEXT_MAX = 1000;
 const DESCRIPTION_MAX = 500;
-
-const mmss = (seconds: number) =>
-  `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
 
 function Script({ view, authority }: { view: CallAcademy; authority: string }) {
   const { t, text } = useI18n();
@@ -183,7 +179,7 @@ function History({ view }: { view: CallAcademy }) {
                   })}
                 </span>
               </span>
-              <ToneChip
+              <StatusChip
                 icon={CircleCheck}
                 label={
                   c.closed ? t("oversight.calls.history.closed") : t("oversight.calls.history.open")
@@ -204,17 +200,22 @@ function ComplaintForm({
   view,
   session,
   startedAt,
+  callId,
   onSafety,
 }: {
   view: CallAcademy;
   session: OversightSession;
-  startedAt: string;
+  /** The call's start, while one is open or being wrapped up. */
+  startedAt: string | undefined;
+  /** The call this complaint is logged on (absent: logged outside a call). */
+  callId: string | undefined;
   onSafety: () => void;
 }) {
   const { t, text } = useI18n();
   const { n, time } = useFmt();
   const names = useNames();
   const log = useLogComplaint();
+  const intent = useIntentKey();
   const [relation, setRelation] = useState<CallerRelation | null>(null);
   const [topic, setTopic] = useState<ComplaintTopic | null>(null);
   const [body, setBody] = useState("");
@@ -235,7 +236,9 @@ function ComplaintForm({
     <Panel
       aside={
         <span className="text-xs text-muted">
-          {t("oversight.calls.complaint.sub", { time: time(startedAt) })}
+          {startedAt
+            ? t("oversight.calls.complaint.sub", { time: time(startedAt) })
+            : t("oversight.calls.complaint.noCall")}
         </span>
       }
       title={t("oversight.calls.complaint.title")}
@@ -249,6 +252,7 @@ function ComplaintForm({
           setRefused([]);
           log.mutate(
             {
+              ...(callId ? { callId } : {}),
               academyId: view.academy.id,
               relation: relation ?? ("" as CallerRelation),
               topic: topic ?? ("" as ComplaintTopic),
@@ -257,6 +261,7 @@ function ComplaintForm({
               academyMayBeTold: told,
             },
             {
+              intentKey: intent,
               onSuccess: (done) => {
                 notify.success(t("oversight.calls.complaint.logged", { id: done.id }));
                 reset();
@@ -265,6 +270,11 @@ function ComplaintForm({
                 if (isPersonRefusal(error)) setRefused(error.details.map((d) => d.field));
                 else if (isApiError(error, "invalid_argument"))
                   setErrors(error.details.map((d) => d.field));
+                else if (
+                  isApiError(error, "failed_precondition") &&
+                  error.reason === "call_not_open"
+                )
+                  notify.error(t("oversight.calls.refused.call_not_open"));
                 else notify.error(t("oversight.calls.complaint.error"));
               },
             },
@@ -375,10 +385,12 @@ function ComplaintForm({
 /** The safety concern (board CcCallCentre, third state): the caller is told, the line takes it. */
 function Safety({
   academyId,
+  callId,
   session,
   onBack,
 }: {
   academyId: string | undefined;
+  callId: string | undefined;
   session: OversightSession;
   onBack: () => void;
 }) {
@@ -386,13 +398,15 @@ function Safety({
   const { time } = useFmt();
   const desk = useCallDesk();
   const log = useLogSafetyCall();
+  const intent = useIntentKey();
   const [done, setDone] = useState<SafetyCallLogged | null>(null);
   const authority = text(session.authority.name);
   const number = session.profile.emergencyNumbers[0]?.number ?? "";
   const go = (handling: "transferred" | "self") =>
     log.mutate(
-      { handling, ...(academyId ? { academyId } : {}) },
+      { handling, ...(callId ? { callId } : {}), ...(academyId ? { academyId } : {}) },
       {
+        intentKey: intent,
         onSuccess: setDone,
         onError: () => notify.error(t("oversight.calls.safety.error")),
       },
@@ -458,16 +472,19 @@ function Safety({
 
 function NoMatch({
   query,
+  callId,
   session,
   onAgain,
 }: {
   query: string;
+  callId: string | undefined;
   session: OversightSession;
   onAgain: () => void;
 }) {
   const { t, text } = useI18n();
   const { n } = useFmt();
   const log = useLogUnlicensedOperator();
+  const intent = useIntentKey();
   const [open, setOpen] = useState(false);
   const [description, setDescription] = useState("");
   const [phone, setPhone] = useState("");
@@ -478,7 +495,7 @@ function NoMatch({
     <Panel title={t("oversight.calls.none.title")}>
       <div className="space-y-3 text-sm">
         <p className="flex flex-wrap items-center gap-2">
-          <ToneChip
+          <StatusChip
             icon={TriangleExclamation}
             label={t("oversight.calls.none.chip", { authority: text(session.authority.name) })}
             tone="warning"
@@ -498,8 +515,13 @@ function NoMatch({
               setBad(false);
               setPerson(false);
               log.mutate(
-                { description, ...(phone.trim() ? { callbackNumber: phone } : {}) },
                 {
+                  ...(callId ? { callId } : {}),
+                  description,
+                  ...(phone.trim() ? { callbackNumber: phone } : {}),
+                },
+                {
+                  intentKey: intent,
                   onSuccess: () => {
                     setDone(true);
                     notify.success(t("oversight.calls.none.logged"));
@@ -560,12 +582,14 @@ function NoMatch({
 
 function AcademyDesk({
   academyId,
+  callId,
   session,
   startedAt,
 }: {
   academyId: string;
+  callId: string | undefined;
   session: OversightSession;
-  startedAt: string;
+  startedAt: string | undefined;
 }) {
   const { text } = useI18n();
   const query = useCallAcademy(academyId);
@@ -581,9 +605,15 @@ function AcademyDesk({
           </div>
           <div className="space-y-4">
             {safety ? (
-              <Safety academyId={academyId} session={session} onBack={() => setSafety(false)} />
+              <Safety
+                academyId={academyId}
+                callId={callId}
+                session={session}
+                onBack={() => setSafety(false)}
+              />
             ) : (
               <ComplaintForm
+                callId={callId}
                 session={session}
                 startedAt={startedAt}
                 view={view}
@@ -600,6 +630,7 @@ function AcademyDesk({
 
 export function CallsScreen({ session }: { session: OversightSession }) {
   const { t, text } = useI18n();
+  // Read again at the pace the server asks for (`retryAfterSeconds`); paused by the browser in a hidden tab.
   const desk = useCallDesk();
   const [typed, setTyped] = useState("");
   const [chosen, setChosen] = useState<string | null>(null);
@@ -608,25 +639,53 @@ export function CallsScreen({ session }: { session: OversightSession }) {
   const matches = lookup.data?.matches ?? [];
   const academyId = chosen ?? (matches.length === 1 ? matches[0]!.academy.id : null);
   const found = lookup.data?.outcome === "found" && q.trim().length >= 2;
-
-  if (!desk.data) return <Loading rows={6} />;
   const d = desk.data;
+  // Timers run between two answers of the desk, on this device's clock from the moment the answer arrived.
+  const now = useTick(d !== undefined && deskMode(d) !== "idle");
+
+  if (!d)
+    return (
+      <PageShell variant="list">
+        <PageHeader
+          description={t("oversight.calls.subtitle")}
+          title={t("oversight.calls.title")}
+        />
+        <QueryState query={desk} rows={6}>
+          {() => null}
+        </QueryState>
+      </PageShell>
+    );
+  // The call every log made here is linked to: the agent's own, while it is open or being wrapped up.
+  const callId = loggableCallId(d.session);
+  const startedAt = callId ? d.session?.startedAt : undefined;
   return (
     <PageShell variant="list">
       <PageHeader
         actions={
           <span className="flex flex-wrap items-center gap-3 text-sm">
-            <ToneChip
-              icon={Handset}
-              label={t("oversight.calls.onCall", { time: mmss(d.call.elapsedSeconds) })}
-              tone="accent"
-            />
+            <LiveAsOf surface="calls" />
+            {d.session?.state === "open" ? (
+              <StatusChip
+                icon={Handset}
+                label={t("oversight.calls.onCall", {
+                  time: mmss(secondsRunning(d.session.elapsedSeconds, desk.dataUpdatedAt, now)),
+                })}
+                tone="accent"
+              />
+            ) : null}
             <OfficialLine official={d.operator} />
           </span>
         }
         description={t("oversight.calls.subtitle")}
         title={t("oversight.calls.title")}
       />
+      {/* A desk that could not be read again keeps its last state and says it is trying. */}
+      {desk.isError ? (
+        <Notice kind="warning" role="status" title={t("oversight.calls.refreshFailed")} />
+      ) : null}
+      <ProviderBanner provider={d.provider} />
+      <AgentBar desk={d} />
+      <DeskState answeredAt={desk.dataUpdatedAt} desk={d} now={now} />
       <SearchField
         aria-label={t("oversight.calls.search")}
         className="w-full sm:w-96"
@@ -649,6 +708,7 @@ export function CallsScreen({ session }: { session: OversightSession }) {
       ) : null}
       {lookup.data?.outcome === "none" && q.trim().length >= 2 ? (
         <NoMatch
+          callId={callId}
           query={lookup.data.query}
           session={session}
           onAgain={() => {
@@ -662,30 +722,32 @@ export function CallsScreen({ session }: { session: OversightSession }) {
           <p className="mb-2 text-xs text-muted">
             {t("oversight.calls.matches", { count: matches.length })}
           </p>
-          <ul className="space-y-1">
+          <ListBox aria-label={t("oversight.calls.pick")} selectionMode="none">
             {matches.map((m) => (
-              <li key={m.academy.id}>
-                <Pressable
-                  className="flex w-full items-center justify-between gap-3 rounded-control px-3 py-2 text-start"
-                  look="row"
-                  onPress={() => setChosen(m.academy.id)}
-                >
-                  <span>
-                    {text(m.academy.name)} · <Ltr>{m.licenceNumber}</Ltr>
-                  </span>
-                  <LicenceChip status={m.licenceStatus} />
-                </Pressable>
-              </li>
+              <ListBox.Item
+                key={m.academy.id}
+                id={m.academy.id}
+                textValue={`${text(m.academy.name)} ${m.licenceNumber}`}
+                onAction={() => setChosen(m.academy.id)}
+              >
+                <span className="min-w-0 flex-1">
+                  {text(m.academy.name)} · <Ltr>{m.licenceNumber}</Ltr>
+                </span>
+                <LicenceChip status={m.licenceStatus} />
+              </ListBox.Item>
             ))}
-          </ul>
+          </ListBox>
         </Panel>
       ) : null}
       {found && academyId ? (
-        <AcademyDesk academyId={academyId} session={session} startedAt={d.call.startedAt} />
+        <AcademyDesk
+          academyId={academyId}
+          callId={callId}
+          session={session}
+          startedAt={startedAt}
+        />
       ) : null}
-      <p className="text-xs text-muted">
-        {t("oversight.calls.logged", { complaints: d.logged.complaints })}
-      </p>
+      <RecentCalls desk={d} />
     </PageShell>
   );
 }

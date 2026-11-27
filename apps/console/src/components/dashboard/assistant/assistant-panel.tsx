@@ -85,6 +85,7 @@ import { useI18n, useT } from "@/lib/i18n";
 import { formatNumber } from "../datetime";
 import { OverlaySheet, StackedOverlayProvider } from "../drawer";
 import { AI_FAILURE_KEY, aiFailure, aiFailureOf, type AiFailure } from "./ai-errors";
+import { escapeFellToPage } from "./escape-model";
 import { AnswerBlocks } from "./answer-blocks";
 import { AnswerText } from "./answer-text";
 import { AssistantConsent, useAssistantConsent } from "./assistant-consent";
@@ -602,6 +603,29 @@ function AssistantSurface({ variant }: { variant: "sheet" | "slot" }) {
     const timer = window.setTimeout(focusComposer, 120);
     return () => window.clearTimeout(timer);
   }, [isOpen]);
+
+  // ACA-2188: focus can fall to the page body when the reply finishes (the element that held it
+  // is replaced), and the drawer's Escape only hears keys inside the dialog. Close from the window
+  // in that case, while this drawer is the top dialog.
+  useEffect(() => {
+    if (docked || !isOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target;
+      const dialog = panelRef.current?.closest('[role="dialog"]') ?? null;
+      const dialogs = document.querySelectorAll('[role="dialog"], [role="alertdialog"]');
+      const shouldClose = escapeFellToPage({
+        key: e.key,
+        defaultPrevented: e.defaultPrevented,
+        targetIsPage: !(target instanceof Element) || target === document.body,
+        panelOnTop: dialog !== null && dialogs[dialogs.length - 1] === dialog,
+      });
+      if (!shouldClose) return;
+      e.preventDefault();
+      close();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [docked, isOpen, close]);
 
   const copy = async (text: string) => {
     try {

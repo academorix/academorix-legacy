@@ -43,7 +43,7 @@ async function academies(t: T) {
   const found: { academyId: string; appealable?: PortalCase; other?: PortalCase }[] = [];
   for (const v of viewers) {
     await signInPortal(t, v.academyId);
-    const { cases } = await t.api.listPortalCases();
+    const { items: cases } = await t.api.listPortalCases();
     found.push({
       academyId: v.academyId,
       appealable: cases.find((c) => c.appealable !== null),
@@ -97,6 +97,28 @@ describe.each(AUTHORITIES)("the academy's own appeal (%s)", (authorityId) => {
     expect(isUnauthenticated(await failure(() => t.api.listPortalCases()))).toBe(true);
   });
 
+  it("pages the academy's cases by cursor: one at a time they add up to the whole list", async () => {
+    const t = makeAuth(authorityId);
+    const viewers = (await t.api.demo!.listAcademyViewers()).filter((v) => v.role === "owner");
+    for (const v of viewers) {
+      await signInPortal(t, v.academyId);
+      const whole = await t.api.listPortalCases({ limit: 100 });
+      expect(whole.items).toHaveLength(whole.total);
+      expect(whole.nextCursor).toBeUndefined();
+      const walked: string[] = [];
+      let cursor: string | undefined;
+      for (let pages = 0; pages < whole.total + 1; pages += 1) {
+        const page = await t.api.listPortalCases({ limit: 1, ...(cursor ? { cursor } : {}) });
+        expect(page.total).toBe(whole.total);
+        expect(page.items.length).toBeLessThanOrEqual(1);
+        walked.push(...page.items.map((c) => c.caseId));
+        cursor = page.nextCursor;
+        if (cursor === undefined) break;
+      }
+      expect(walked).toEqual(whole.items.map((c) => c.caseId));
+    }
+  });
+
   it("lists the academy's own cases only, and files an appeal once, with its documents", async () => {
     const t = makeAuth(authorityId);
     const all = await academies(t);
@@ -104,7 +126,7 @@ describe.each(AUTHORITIES)("the academy's own appeal (%s)", (authorityId) => {
     expect(mine, "a sample academy with an appealable case").toBeDefined();
     const target = mine!.appealable!;
     await signInPortal(t, mine!.academyId);
-    const listed = (await t.api.listPortalCases()).cases;
+    const listed = (await t.api.listPortalCases()).items;
     expect(listed.find((c) => c.caseId === target.caseId)!.appealable).toMatchObject({
       open: true,
     });
@@ -162,7 +184,7 @@ describe.each(AUTHORITIES)("the academy's own appeal (%s)", (authorityId) => {
     ).toBe("appeal_exists");
     expect(await t.api.getPortalAppeal({ caseId: target.caseId })).toEqual(filed);
     expect(
-      (await t.api.listPortalCases()).cases.find((c) => c.caseId === target.caseId)!.appeal,
+      (await t.api.listPortalCases()).items.find((c) => c.caseId === target.caseId)!.appeal,
     ).toMatchObject({
       status: filed.status,
     });

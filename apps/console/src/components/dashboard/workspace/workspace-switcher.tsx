@@ -14,11 +14,10 @@ import { DataRegionChip } from "@/components/platform/data-region";
 import { useShellV2 } from "@/components/platform/page-info/shell-v2";
 import { PhoneSheet } from "@/components/platform/shell/phone-sheet";
 
-import { useMediaQuery } from "../crud/use-media-query";
+import { useMediaQuery } from "../crud";
 
 import { OverlaySheet, ResourceDrawer, useOverlayLayer } from "../drawer";
-import { scopeSwitcherRows } from "../pickers/scope-rows";
-import { matchesQuery } from "../pickers/types";
+import { matchesQuery, scopeSwitcherRows } from "../pickers";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import {
   readChosenSeason,

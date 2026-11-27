@@ -77,6 +77,7 @@ test("account actions: only what the server accepts", () => {
     trial: true,
     plan: true,
     credit: false,
+    coupon: true,
     markLive: true,
     suspend: true,
     reinstate: false,

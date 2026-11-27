@@ -1,14 +1,20 @@
 import { readFileSync, readdirSync, statSync } from "fs";
 import { dirname, join } from "path";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 // Android's Fabric rejects a string `letterSpacing` (blank screen after sign-in, 2026-10-25) and
 // react-native-svg can't parse oklch: runtime variables and native colours must be RN-ready.
-const { calls, platform } = vi.hoisted(() => ({
+const { calls, platform, fontLoads } = vi.hoisted(() => ({
   calls: [] as Record<string, string | number>[],
   platform: { OS: "android" },
+  fontLoads: [] as Record<string, unknown>[],
 }));
 vi.mock("react-native", () => ({ Platform: platform }));
+vi.mock("expo-font", () => ({
+  loadAsync: async (map: Record<string, unknown>) => {
+    fontLoads.push(map);
+  },
+}));
 vi.mock("uniwind", () => ({
   Uniwind: { updateCSSVariables: (_: string, v: Record<string, string | number>) => calls.push(v) },
 }));
@@ -19,6 +25,11 @@ for (const m of [
   "@expo-google-fonts/roboto",
   "@expo-google-fonts/roboto-condensed",
   "@expo-google-fonts/tajawal",
+  ...["noto-sans-devanagari", "noto-sans-bengali", "noto-sans-malayalam"].flatMap((p) =>
+    ["400Regular", "500Medium", "600SemiBold", "700Bold"].map(
+      (w) => `@expo-google-fonts/${p}/${w}`,
+    ),
+  ),
 ])
   // Every font export is a stub asset id (the real ones require .ttf files).
   vi.doMock(
@@ -27,26 +38,42 @@ for (const m of [
       new Proxy({}, { has: (_, k) => k !== "then", get: (_, k) => (k === "then" ? undefined : 1) }),
   );
 
-const { applyScriptTypography } = await import("./typography");
+const { applyScriptTypography, loadScriptFonts, scriptFonts, startupFonts } =
+  await import("./typography");
+
+const SCRIPTS = [
+  "latin",
+  "arabic",
+  "cyrillic",
+  "devanagari",
+  "bengali",
+  "malayalam",
+  "han",
+] as const;
+type TestScript = (typeof SCRIPTS)[number];
 
 describe("applyScriptTypography on native", () => {
+  beforeAll(async () => {
+    // The Noto scripts load their faces first; the tests below read the loaded state.
+    for (const s of ["devanagari", "bengali", "malayalam"] as const) await loadScriptFonts(s);
+  });
   beforeEach(() => {
     calls.length = 0;
     platform.OS = "android";
   });
 
-  it.each(["latin", "arabic", "cyrillic"] as const)("%s: no unit strings, no oklch", (script) => {
+  it.each(SCRIPTS)("%s: no unit strings, no oklch", (script) => {
     applyScriptTypography(script);
     expect(calls).toHaveLength(2);
     for (const vars of calls)
       for (const [name, value] of Object.entries(vars)) {
-        expect(name.startsWith("--tracking-") ? typeof value : "number", name).toBe("number");
+        if (name.startsWith("--tracking-")) expect(typeof value, name).toBe("number");
         expect(String(value), name).not.toMatch(/em$|px$|oklch/);
       }
   });
 
   it("the four HeroUI weight variables follow the script (c-list 29)", () => {
-    const font = (script: "latin" | "arabic" | "cyrillic") => {
+    const font = (script: TestScript) => {
       calls.length = 0;
       applyScriptTypography(script);
       return calls[0] as Record<string, string>;
@@ -57,7 +84,11 @@ describe("applyScriptTypography on native", () => {
     expect(font("arabic")["--font-medium"]).toBe("Tajawal_500Medium");
     expect(font("cyrillic")["--font-normal"]).toBe("Roboto_400Regular");
     // Each equals its body role in every script.
-    for (const s of ["latin", "arabic", "cyrillic"] as const) {
+    expect(font("devanagari")["--font-body"]).toBe("NotoSansDevanagari_400Regular");
+    expect(font("bengali")["--font-semibold"]).toBe("NotoSansBengali_600SemiBold");
+    expect(font("malayalam")["--font-display"]).toBe("NotoSansMalayalam_700Bold");
+    expect(font("han")["--font-body"]).toBe("Roboto_400Regular");
+    for (const s of SCRIPTS) {
       const v = font(s);
       expect(v["--font-normal"]).toBe(v["--font-body"]);
       expect(v["--font-medium"]).toBe(v["--font-body-medium"]);
@@ -70,6 +101,40 @@ describe("applyScriptTypography on native", () => {
     applyScriptTypography("arabic");
     expect(calls[0]?.["--tracking-wide"]).toBe(0);
     expect(calls[0]?.["--tracking-tighter"]).toBe(0);
+  });
+
+  it("the Noto scripts are upright and untracked, with their own native header fonts", () => {
+    for (const s of ["devanagari", "bengali", "malayalam", "han"] as const) {
+      calls.length = 0;
+      applyScriptTypography(s);
+      expect(calls[0]?.["--tracking-wide"], s).toBe(0);
+    }
+    expect(scriptFonts("devanagari").title).toBe("NotoSansDevanagari_600SemiBold");
+    expect(scriptFonts("han").title).toBe("Roboto_600SemiBold");
+  });
+});
+
+// ACA-2070: the Noto faces load only for a member who reads that script.
+describe("script faces load on demand", () => {
+  it("start-up loads the app's faces plus only the stored language's script", () => {
+    applyScriptTypography("latin");
+    expect(Object.keys(startupFonts()).some((k) => k.startsWith("NotoSans"))).toBe(false);
+    applyScriptTypography("bengali");
+    const keys = Object.keys(startupFonts());
+    expect(keys.filter((k) => k.startsWith("NotoSans")).sort()).toEqual([
+      "NotoSansBengali_400Regular",
+      "NotoSansBengali_500Medium",
+      "NotoSansBengali_600SemiBold",
+      "NotoSansBengali_700Bold",
+    ]);
+    expect(keys).toContain("Barlow_400Regular");
+  });
+
+  it("loads each script's four faces once", async () => {
+    const before = fontLoads.length;
+    expect(await loadScriptFonts("devanagari")).toBe(true);
+    expect(await loadScriptFonts("latin")).toBe(true);
+    expect(fontLoads.length).toBe(before);
   });
 });
 

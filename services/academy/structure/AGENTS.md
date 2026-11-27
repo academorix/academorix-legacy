@@ -11,6 +11,17 @@
   `@academorix/domain` (`custom-attributes.ts`).
 - Secrets: none.
 
+## Generated files
+
+- The service is declared in `service.declaration.ts` (literals only; the generator reads it, never runs it).
+  `node tools/scripts/gen-service.mjs academy/structure` writes `encore.service.ts`, `db.ts`, `orm.ts`,
+  `cache.ts`, `audit-publish.ts`, `support-recorder.ts`, `erasure.ts` and `api.ts`; `--check` exits 1 when one is
+  stale, missing or edited by hand. **Never edit those eight files**: change the declaration and run the command.
+- A new endpoint is declared there too (its handler is a plain function in `tree.ts` or `custom-attributes.ts`:
+  `(ctx, req, prepared) => { out, audit }` for a write, `(ctx, req) => out` for a read); the hand-written
+  `demo-*.ts` endpoints are listed under `handWritten`. The order in the generated wrapper is fixed:
+  permission, input checks, key and replay, one transaction, audit.
+
 ## PII
 
 | Table / field | Class | Who reads it |

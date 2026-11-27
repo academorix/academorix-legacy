@@ -842,10 +842,11 @@ function emitHooks(d, paths) {
     const Out = `Out<"${h.call}">`;
     if (h.kind === "mutation") {
       used.add("useEndpointMutation");
+      used.add("type EndpointMutationOptions");
       body.push(
         `${doc}; the idempotency key is added here. Refreshes: ${h.refreshAll ? "every read" : h.invalidates.join(", ")}. */`,
-        `export const ${h.hookName} = () =>`,
-        `  useEndpointMutation(${spec}, (api, input: ${In}) => api.${h.call}(input));`,
+        `export const ${h.hookName} = (options?: EndpointMutationOptions) =>`,
+        `  useEndpointMutation(${spec}, (api, input: ${In}) => api.${h.call}(input), options);`,
         "",
       );
       continue;

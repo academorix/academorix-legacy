@@ -13,7 +13,7 @@ import { useLiveModulesVersion } from "@/lib/remote-config";
 import { hasCapability, type SettingsValues } from "@academorix/api";
 import { useLoadedMemberConfig } from "@academorix/api/react";
 
-import type { FormValues } from "../crud/types";
+import type { FormValues } from "../crud";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { ErrorNote, FormSkeleton } from "../ui";
 import {

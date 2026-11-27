@@ -1,10 +1,10 @@
-import { OCR_FIELD_RETENTION_DAYS } from "@academorix/domain";
 import { withGlobal } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 
 import { api } from "encore.dev/api";
 
 import { getOrm } from "./orm";
+import { retentionWindowDays } from "./retention-window";
 
 /*
  * The daily sweep (ADR 0024 decision 5, PII table): a review left open past `review_due_at` moves
@@ -42,7 +42,8 @@ export async function runOcrSweep(now: Date = new Date()): Promise<OcrSweepResul
       [at, at, at, SWEEP_BATCH],
     ),
   );
-  const cutoff = new Date(now.getTime() - OCR_FIELD_RETENTION_DAYS * DAY_MS).toISOString();
+  const fieldDays = await retentionWindowDays("retention.ocr.fieldDays");
+  const cutoff = new Date(now.getTime() - fieldDays * DAY_MS).toISOString();
   const purged = await withPrivileged((em) =>
     em.execute<{ job_id: string }[]>(
       `DELETE FROM ocr_fields

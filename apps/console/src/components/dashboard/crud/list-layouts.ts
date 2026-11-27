@@ -109,6 +109,92 @@ export function planBoardMove<T>(
   return reason ? { kind: "blocked", reason } : { kind: "move" };
 }
 
+// --- layouts every list gets -----------------------------------------------------------------
+
+/** The most columns an automatic board draws; a field with more values stays a grouping. */
+export const AUTO_BOARD_MAX_COLUMNS = 8;
+/** How many rows are looked at to decide whether a column holds dates. */
+const DATE_SAMPLE = 200;
+
+/** The bits of a list column the automatic layouts read. */
+export interface AutoLayoutColumn<T> {
+  id: string;
+  isPrimary?: boolean;
+  card?: string;
+  group?: (row: T) => string;
+  value?: (row: T) => string | number | null | undefined;
+  date?: (row: T) => string | null | undefined;
+}
+
+/**
+ * The field a list that declares no board is drawn as a board by: the groupable column shown as
+ * the card's status (a status chip) first, then any other groupable column that is not the title.
+ * It is offered only when the rows fall into 2 to `AUTO_BOARD_MAX_COLUMNS` groups; the columns are
+ * the groups in the order they first appear (an empty value gets its own column).
+ */
+export function autoBoard<T>(
+  columns: readonly AutoLayoutColumn<T>[],
+  rows: readonly T[],
+): { groupBy: string; groupOf: (row: T) => string; columns: string[] } | null {
+  const groupable = columns.filter((c) => c.group && !c.isPrimary);
+  const ordered = [
+    ...groupable.filter((c) => c.card === "status"),
+    ...groupable.filter((c) => c.card !== "status"),
+  ];
+  for (const c of ordered) {
+    const groupOf = (row: T) => c.group!(row).trim();
+    const seen: string[] = [];
+    for (const r of rows) {
+      const g = groupOf(r);
+      if (!seen.includes(g)) seen.push(g);
+      if (seen.length > AUTO_BOARD_MAX_COLUMNS) break;
+    }
+    if (seen.length >= 2 && seen.length <= AUTO_BOARD_MAX_COLUMNS) {
+      return { groupBy: c.id, groupOf, columns: seen };
+    }
+  }
+  return null;
+}
+
+/**
+ * The date field a list that declares no calendar is drawn on: a column that says it is a date
+ * (`date`), else the first column whose value is a real day (`YYYY-MM-DD…`) on every row that has
+ * one (looked at over the first rows), with at least one such row. Numbers never count.
+ */
+export function autoCalendar<T>(
+  columns: readonly AutoLayoutColumn<T>[],
+  rows: readonly T[],
+): { dateField: string; dateOf: (row: T) => string | null | undefined } | null {
+  const declared = columns.find((c) => c.date);
+  if (declared) return { dateField: declared.id, dateOf: declared.date! };
+  const sample = rows.slice(0, DATE_SAMPLE);
+  for (const c of columns) {
+    if (!c.value || c.isPrimary) continue;
+    const get = c.value;
+    let days = 0;
+    let other = false;
+    for (const r of sample) {
+      const v = get(r);
+      if (v === null || v === undefined || v === "") continue;
+      if (typeof v !== "string" || !dayOf(v)) {
+        other = true;
+        break;
+      }
+      days += 1;
+    }
+    if (!other && days > 0) {
+      return {
+        dateField: c.id,
+        dateOf: (row) => {
+          const v = get(row);
+          return typeof v === "string" ? v : null;
+        },
+      };
+    }
+  }
+  return null;
+}
+
 // --- calendar ---------------------------------------------------------------------------------
 
 export type CalendarMode = "week" | "month";

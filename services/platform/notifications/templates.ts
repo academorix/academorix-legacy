@@ -1,10 +1,12 @@
 import type { NotificationTemplate } from "@academorix/api";
-import type { EmailLocale, EmailTemplateName } from "@academorix/emails";
+import type { EmailCopy, EmailLocale, EmailTemplateName } from "@academorix/emails";
 import {
   STAFF_PUSH_COPY,
   type AnnouncementPersona,
   type StaffNotificationKind,
 } from "@academorix/domain";
+
+import { inLocale } from "./family-copy";
 
 /**
  * The template catalog (console Settings → Notifications, `GET /admin/notifications/settings`).
@@ -600,8 +602,7 @@ export const NOTIFICATION_TEMPLATES: readonly (Omit<
  * on the inbox row); push, SMS and WhatsApp send the recipient's language, and the `staff-task`
  * email carries the same words. An academy's published override (2.47) still wins.
  */
-export const STAFF_TEMPLATE_COPY: Record<
-  EmailLocale,
+export const STAFF_TEMPLATE_COPY: EmailCopy<
   Partial<Record<StaffNotificationKind, { title: string; body: string }>>
 > = {
   en: STAFF_PUSH_COPY,
@@ -696,7 +697,7 @@ export function staffCopy(
 ): { title: string; body: string } | null {
   if (category !== "staff" || !STAFF_KINDS.has(kind)) return null;
   // A kind with no translation here keeps its producer's text.
-  return STAFF_TEMPLATE_COPY[locale]?.[kind as StaffNotificationKind] ?? null;
+  return inLocale(STAFF_TEMPLATE_COPY, locale)[kind as StaffNotificationKind] ?? null;
 }
 
 /** Audience personas for announcements (labels shown in the console composer). */

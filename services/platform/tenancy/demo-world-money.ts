@@ -409,7 +409,7 @@ async function seedOverdue(
       owner,
     );
   await commerce.backdateDemoInvoice({ tenantId: ctx.tenantId, invoiceId: invoice.id, days: 9 });
-  const r = await commerce.runDunning({});
+  const r = await commerce.runDunning({ tenantIds: [ctx.tenantId] });
   return `overdue invoice (${r.stepsTaken} dunning steps, ${r.lateFees} late fee)`;
 }
 
@@ -878,7 +878,7 @@ async function seedFamilyInvoice(
       },
       karim,
     );
-  const r = await commerce.runDunning({});
+  const r = await commerce.runDunning({ tenantIds: [ctx.tenantId] });
   return `family invoice (${r.invoicesBilled} renewals billed)`;
 }
 

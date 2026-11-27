@@ -23,14 +23,27 @@ import { CopyValue, LifecycleChip, notify } from "@/components/platform";
 import { useI18n } from "@/lib/i18n";
 
 import { Bound } from "../../commerce/kit";
-import { ResourceTable } from "../../crud/resource-table";
-import { bulkConfirm, runBulk } from "../../crud/run-bulk";
-import type { FieldValue, FormField, FormValues, ResourceColumn } from "../../crud/types";
-import { useResource } from "../../crud/use-resource";
+import {
+  bulkConfirm,
+  type FieldValue,
+  type FormField,
+  type FormValues,
+  type ResourceColumn,
+  ResourceTable,
+  runBulk,
+  useResource,
+} from "../../crud";
 import { OverlayForm, OverlaySheet, ResourceDrawer } from "../../drawer";
 import { ErrorNote } from "../../ui";
 import { SettingsCard, SettingsPage } from "../kit";
-import { deliveryLifecycle, endpointInput, isReplayable } from "./webhooks-model";
+import {
+  deliveryLifecycle,
+  endpointHealth,
+  endpointInput,
+  isReplayable,
+  overallHealth,
+  type EndpointHealthState,
+} from "./webhooks-model";
 
 /*
  * /settings/integrations/webhooks/settings (rows 20.29 + 2.35, ADR 0022): the academy's webhook
@@ -232,6 +245,14 @@ function WebhooksPanels() {
             {t("console.settings.webhooks.copiedDone")}
           </Button>
         </div>
+      ) : null}
+
+      {endpoints.data && endpoints.data.items.length > 0 ? (
+        <EndpointHealthCard
+          deliveries={deliveries.data?.items}
+          endpoints={endpoints.data.items}
+          when={when}
+        />
       ) : null}
 
       <SettingsCard
@@ -545,5 +566,102 @@ function EndpointDrawer({
         </div>
       </OverlayForm>
     </ResourceDrawer>
+  );
+}
+
+/* ---- Developer workbench: endpoint health (R1-80) ---------------------------------------- */
+
+const HEALTH_CHIP: Record<
+  EndpointHealthState,
+  "active" | "pending" | "failed" | "draft" | "inactive"
+> = {
+  healthy: "active",
+  degraded: "pending",
+  failing: "failed",
+  quiet: "draft",
+  paused: "inactive",
+};
+
+/**
+ * How each endpoint is doing, read from the delivery log page already loaded (the last 100
+ * deliveries): its state in words and a chip, how many arrived, the median time and the newest
+ * failure's short code. Nothing new is fetched and no response body is shown.
+ */
+function EndpointHealthCard({
+  endpoints,
+  deliveries,
+  when,
+}: {
+  endpoints: readonly WebhookEndpointView[];
+  deliveries: readonly WebhookDeliveryView[] | undefined;
+  when: (iso: string | null) => string;
+}) {
+  const { t, formatLocale } = useI18n();
+  const num = new Intl.NumberFormat(formatLocale);
+  const rows = endpointHealth(endpoints, deliveries ?? []);
+  const overall = overallHealth(rows);
+  const urlOf = (id: string) => endpoints.find((e) => e.id === id)?.url ?? "—";
+  return (
+    <SettingsCard
+      action={
+        overall ? (
+          <LifecycleChip
+            label={t(`console.settings.webhooks.health.state.${overall}`)}
+            status={HEALTH_CHIP[overall]}
+          />
+        ) : null
+      }
+      flush
+      helper={t("console.settings.webhooks.health.helper")}
+      title={t("console.settings.webhooks.health.title")}
+    >
+      {deliveries === undefined ? (
+        <p className="type-small px-4 py-3 text-muted">
+          {t("console.settings.webhooks.health.loading")}
+        </p>
+      ) : (
+        <ul
+          aria-label={t("console.settings.webhooks.health.title")}
+          className="divide-y divide-separator"
+        >
+          {rows.map((r) => (
+            <li key={r.endpointId} className="flex flex-col gap-1.5 px-4 py-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <code className="min-w-0 truncate type-small font-medium" dir="ltr">
+                  {urlOf(r.endpointId)}
+                </code>
+                <LifecycleChip
+                  label={t(`console.settings.webhooks.health.state.${r.state}`)}
+                  status={HEALTH_CHIP[r.state]}
+                />
+              </div>
+              <p className="type-small text-muted">
+                {r.successPercent === null
+                  ? t("console.settings.webhooks.health.noneFinished")
+                  : t("console.settings.webhooks.health.arrived", {
+                      delivered: num.format(r.delivered),
+                      finished: num.format(r.finished),
+                      percent: num.format(r.successPercent),
+                    })}
+                {r.inFlight > 0
+                  ? ` · ${t("console.settings.webhooks.health.inFlight", { count: r.inFlight })}`
+                  : ""}
+                {r.medianMs !== null
+                  ? ` · ${t("console.settings.webhooks.health.median", { ms: num.format(r.medianMs) })}`
+                  : ""}
+              </p>
+              {r.lastFailure ? (
+                <p className="type-small text-muted">
+                  {t("console.settings.webhooks.health.lastFailure", {
+                    when: when(r.lastFailure.at),
+                  })}{" "}
+                  <code dir="ltr">{r.lastFailure.code}</code>
+                </p>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      )}
+    </SettingsCard>
   );
 }

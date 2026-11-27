@@ -3,8 +3,15 @@ import { test } from "node:test";
 
 import { canDo, capabilityFor, type OpsAction } from "./capabilities.ts";
 
-const BILLING: OpsAction[] = ["trial", "plan", "credit", "foundingOffer", "countryReview"];
-const CONFIG: OpsAction[] = ["flags", "announcement"];
+const BILLING: OpsAction[] = [
+  "trial",
+  "plan",
+  "credit",
+  "coupon",
+  "foundingOffer",
+  "countryReview",
+];
+const CONFIG: OpsAction[] = ["flags", "platformSettings", "announcement"];
 const SUPPORT: OpsAction[] = [
   "accessRequest",
   "ownerEmail",

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import { LanguageMenu, ThemeSegment } from "@/components/preferences";
-import { Wordmark } from "@/components/wordmark";
+import { Wordmark } from "@academorix/web-ui";
 import { useT } from "@/lib/i18n";
 
 /*

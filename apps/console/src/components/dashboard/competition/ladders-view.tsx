@@ -36,8 +36,7 @@ import { useNavigate, useParams } from "react-router";
 import { useT } from "@/lib/i18n";
 
 import { KpiStrip, MetricKpi } from "../analytics";
-import { ConfirmDialog } from "../crud/confirm-dialog";
-import { ResourceTable, useResource, type ResourceColumn } from "../crud";
+import { ConfirmDialog, type ResourceColumn, ResourceTable, useResource } from "../crud";
 import { DrawerFacts, DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { formatDate } from "../format";
@@ -158,6 +157,7 @@ export function LaddersView() {
               empty={{ title: t("console.ladders.empty") }}
               getRowId={(l) => l.id}
               resource={list}
+              // No selection (ACA-1221): a ladder only opens; there is nothing to do in bulk.
               selectable={false}
               onView={(l) => void navigate(l.id)}
             />

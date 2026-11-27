@@ -11,10 +11,11 @@ import {
 import { authTrustedOrigins, isUnlistedSignInUrl, unlistedRedirectIn } from "./sign-in-hosts";
 
 /*
- * Academy websites are never a trusted origin (ADR-0021 §4, review S1). While they live under
- * `academorix.com` (`<slug>.sites.academorix.com`) they are same-site with the API and fall
- * inside the `https://*.academorix.com` entries of Better Auth's `trustedOrigins` and of the
- * API's CORS list. A site is public, academy-written content, so:
+ * Academy websites are never a trusted origin (ADR-0021 §4, review S1). They live on domains of
+ * their own (`<slug>.academorix.site`, staging `<slug>.academorix.online`; ACA-2095), but the hosts
+ * they used to have under `academorix.com` (`<slug>.sites.academorix.com`, still redirecting) are
+ * same-site with the API and fall inside the `https://*.academorix.com` entries of Better Auth's
+ * `trustedOrigins` and of the API's CORS list. A site is public, academy-written content, so:
  *
  *   - a request whose `Origin` is a site host is refused by `/auth/*` and by the authHandler
  *     (every authenticated endpoint), whatever credential it carries; so is `Origin: null` sent

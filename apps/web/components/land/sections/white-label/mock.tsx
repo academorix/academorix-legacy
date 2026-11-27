@@ -3,14 +3,18 @@
  * look (`own={false}`: a plain crest and Powered by Academorix) or in the academy's own brand; and
  * its crest (also lifted in front of the phone in "One app that turns into yours"). Drawn from
  * tokens with plain elements inside the kit's frames; the academy's colour is `--wl-c` (styles/land/white-label.css), set by a `wl-c-*` class on
- * an ancestor. Pictures, not interface: the caller wraps each in `role="img"` with its words, and the
- * drawing itself is `aria-hidden`. No hooks, so server and client sections both use it.
+ * an ancestor. Drawn, they are pictures, not interface: the caller wraps each in `role="img"` with its
+ * words, and the drawing itself is `aria-hidden`. No hooks, so server and client sections both use it.
+ *
+ * `MiniSite live` answers a press (ui.md "Frames"; inside a `kit/example-picture` box, as the colour
+ * preview has it): the site's buttons, its menu and the programme cards' links show the example note.
  */
 import { cn } from "@heroui/styles";
 
 import type { WlMockSite } from "@/lib/marketing/content";
 
 import { Bars } from "../../kit/base";
+import { PicturePress } from "../../kit/example-picture";
 
 export type WlLook = "bold" | "clean" | "night";
 
@@ -42,27 +46,37 @@ export function MiniSite({
   site,
   look = "bold",
   own = true,
+  live,
 }: {
   site: WlMockSite;
   look?: WlLook;
   /** The academy's own brand; `false` draws the standard look with Powered by Academorix. */
   own?: boolean;
+  /** Its controls answer a press (inside an example picture); drawn and `aria-hidden` without. */
+  live?: boolean;
 }) {
+  /** A control of the site: a real button when `live`, the drawing's plain element otherwise. */
+  const press = (className: string, text: string) =>
+    live ? (
+      <PicturePress key={text} className={cn("wl-x", className)}>
+        {text}
+      </PicturePress>
+    ) : (
+      <span key={text} className={className}>
+        {text}
+      </span>
+    );
   return (
     <div
-      aria-hidden="true"
+      aria-hidden={live ? undefined : true}
       className={cn("wl-site", `wl-${look}`, look === "night" && "dark", own ? "wl-own" : "wl-gen")}
     >
       <div className="wl-sh">
         <Crest initial={site.initial} />
         <b>{site.name}</b>
-        <span className="wl-nav">
-          {site.nav.map((item) => (
-            <span key={item}>{item}</span>
-          ))}
-        </span>
+        <span className="wl-nav">{site.nav.map((item) => press("wl-navl", item))}</span>
         <span className="flex-1" />
-        <span className="wl-btn">{site.action}</span>
+        {press("wl-btn", site.action)}
       </div>
       <div className="wl-shero">
         <Bars />
@@ -70,8 +84,8 @@ export function MiniSite({
         <span className="wl-st">{site.title}</span>
         <p>{site.body}</p>
         <span className="flex flex-wrap gap-2">
-          <span className="wl-btn">{site.action}</span>
-          <span className="wl-btn gh">{site.secondary}</span>
+          {press("wl-btn", site.action)}
+          {press("wl-btn gh", site.secondary)}
         </span>
       </div>
       <div className="wl-cards">
@@ -83,7 +97,7 @@ export function MiniSite({
             <span className="pr">
               {p.price} <span className="font-normal text-muted">{p.per}</span>
             </span>
-            <span className="lk">{p.link}</span>
+            {press("lk", p.link)}
           </div>
         ))}
       </div>

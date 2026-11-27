@@ -1,6 +1,7 @@
 import type { CallOptions, OversightApi } from "../contracts/api";
 import { academiesFixture } from "./academies";
 import { academySideFixture } from "./academy-side";
+import { officialPhotoFixture } from "./official-photo";
 import { academyRecordFixture } from "./academy-record";
 import { accessFixture } from "./access";
 import { alertRulesFixture } from "./alertrules";
@@ -36,6 +37,11 @@ import { onboardingFixture } from "./onboarding";
 import { nationalFixture } from "./national";
 import { overviewFixture } from "./overview";
 import { quickNoteFixture } from "./quicknote";
+import { handshakeFixture } from "./handshake";
+import { mysteryFixture } from "./mystery";
+import { packsFixture } from "./packs";
+import { presenceFixture } from "./presence";
+import { visitModeFixture } from "./visit-mode";
 import { participationFixture } from "./participation";
 import { portalFixture } from "./portal";
 import { registerFixture } from "./register";
@@ -72,6 +78,11 @@ export function createFixtureOversightApi(options: FixtureOptions = {}): Oversig
     ...academiesFixture(rt),
     ...inspectionsFixture(rt),
     ...fieldFixture(rt),
+    ...packsFixture(rt),
+    ...presenceFixture(rt),
+    ...visitModeFixture(rt),
+    ...handshakeFixture(rt),
+    ...mysteryFixture(rt),
     ...quickNoteFixture(rt),
     ...casesFixture(rt),
     ...callsFixture(rt),
@@ -112,6 +123,7 @@ export function createFixtureOversightApi(options: FixtureOptions = {}): Oversig
     ...gisRulesFixture(rt),
     ...onboardingFixture(rt),
     ...academySideFixture(rt),
+    ...officialPhotoFixture(rt),
     demo: demoFixture(rt),
     buildSignInRedirect: null,
   };

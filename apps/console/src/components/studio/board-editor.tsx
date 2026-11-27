@@ -107,7 +107,7 @@ import { createRoot } from "react-dom/client";
 import { Link, useBlocker, useParams, useSearchParams } from "react-router";
 
 import { Mark } from "@/components/platform/mark";
-import { ConfirmDialog } from "@/components/dashboard/crud/confirm-dialog";
+import { ConfirmDialog } from "@/components/dashboard/crud";
 import { useDiscardSpec } from "@/components/dashboard/drawer";
 import { singleKeyShortcutsOn } from "@/components/platform/command-center/shortcuts";
 import { notify } from "@/components/platform/notify";

@@ -22,6 +22,8 @@ const repo = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
  * OAUTH      a protocol callback bound to a state the signed-in browser started (or the start of one).
  * WEBHOOK    a provider's subscription handshake.
  * DEV        not found outside local development and tests (devSignInAllowed).
+ * TEST_ENV   not found in production; local, dev, previews and staging only, behind a verified Cloudflare
+ *            Access token outside local (testEnvOnly, services/lib/test-env-only.ts). Never starts a session.
  */
 const PUBLIC_GET = {
   "* /auth/*path": [
@@ -50,7 +52,7 @@ const PUBLIC_GET = {
     "READ",
     "shows the amount due; the payment is a POST intent + signed webhook",
   ],
-  "GET /dev/demo-accounts": ["DEV", "demo sign-in list"],
+  "GET /dev/demo-accounts": ["TEST_ENV", "the seed account list of the Dev tools drawer"],
   "GET /dev/signup-outbox": ["DEV", "the last emailed link, for local tests"],
   "GET /signup/availability": ["READ", "whether self-serve sign-up is open"],
   "GET /signup/slug-availability": ["READ", "whether a workspace address is free"],
@@ -60,6 +62,10 @@ const PUBLIC_GET = {
   "GET /go/l/:code": ["READ", "marketing short link redirect, counts a scan (multi-use)"],
   "GET /health": ["READ", "health check"],
   "GET /health/deep": ["READ", "health check"],
+  "GET /iam/invites/pending": [
+    "READ",
+    "whether this browser holds an opened staff invite (httpOnly cookie); spends nothing, no session: accept is a signed-in POST",
+  ],
   "GET /integrations/calendar/google/callback": ["OAUTH", "calendar connect callback, state-bound"],
   "GET /integrations/calendar/microsoft/callback": [
     "OAUTH",
@@ -467,6 +473,19 @@ test("the DEV endpoints are refused outside local development and tests", () => 
     assert.match(
       src.slice(at, at + 400),
       /if \(!devSignInAllowed\(appMeta\(\)\.environment\)\)\s*throw/,
+      key,
+    );
+  }
+});
+
+test("the TEST_ENV endpoints check the environment and Cloudflare Access first", () => {
+  for (const [key, [kind]] of Object.entries(PUBLIC_GET)) {
+    if (kind !== "TEST_ENV") continue;
+    const src = readFileSync(join(repo, found.get(key)), "utf8");
+    const at = src.indexOf(`path: "${key.split(" ")[1]}"`);
+    assert.match(
+      src.slice(at, at + 600),
+      /const (\w+) = await testEnvOnly\(appMeta\(\)\.environment, requestAccessJwt\(\)\);\s*if \(!\1\) throw coded\.notFound\(/,
       key,
     );
   }

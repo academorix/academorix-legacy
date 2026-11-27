@@ -224,13 +224,13 @@ describe("platform tour endpoints", () => {
     expect(mergePlatformStories(code, served.tours, opts).get("console.people")).toBeUndefined();
 
     // What's new: the release keeps no console highlights, so it is no longer due.
-    expect(whatsNewDue("console", {}, RELEASE_NOTES)?.release).toBe(release.release!.number);
+    expect(whatsNewDue("console", {}, null, RELEASE_NOTES)?.release).toBe(release.release!.number);
     const notes = mergePlatformReleases(RELEASE_NOTES, served.tours, {
       app: "console",
       locale: "en",
     });
     expect(notes.find((n) => n.release === release.release!.number)?.items.console).toEqual([]);
-    expect(whatsNewDue("console", {}, notes)?.release).not.toBe(release.release!.number);
+    expect(whatsNewDue("console", {}, null, notes)?.release).not.toBe(release.release!.number);
 
     // The welcome tour is switched off.
     expect(welcomeOverride(served.tours, { app: "console", locale: "en" })?.enabled).toBe(false);

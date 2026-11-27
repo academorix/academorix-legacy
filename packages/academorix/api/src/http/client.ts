@@ -3,19 +3,21 @@ import type { Persona, Role } from "@academorix/domain";
 import type { AcademorixClient, DemoAccount } from "../client";
 import { ApiError, MaintenanceError, NotAvailableError, type ApiErrorCode } from "../errors";
 import { SESSION_METHODS } from "../generated/academorix-client";
-import Client from "../generated/encore-client";
+import type Client from "../generated/encore-client";
+import type { ClientOptions } from "../generated/encore/base";
 import type { TenancySnapshot } from "../tenancy";
 import { toApiError } from "./errors";
 import { retryingFetch, type RetryOptions, type UrlFetch } from "./retry";
 import { stepUpFetch, type StepUpOptions } from "./step-up";
 import { DEFAULT_HTTP_SERVICES, HTTP_ROUTES, type HttpRoutes, type RouteContext } from "./routes";
+import { lazyEncoreClient } from "./service-client";
 
 /*
  * `createHttpClient` — `AcademorixClient` over the Encore API, and nothing else:
  *
  *   - a method in `HTTP_ROUTES` whose service is switched on calls its endpoint through the
- *     generated client (`src/generated/encore-client.ts`,
- *     `pnpm --filter @academorix/backend gen:client`);
+ *     generated client (`src/generated/encore/`, `pnpm --filter @academorix/backend gen:client`),
+ *     each service's code loaded on its first call (`service-client.ts`);
  *   - every other method — unmapped, or mapped to a service that is switched off (the person
  *     registry until the data-residency decision) — rejects with `NotAvailableError`, without
  *     making a request. There is no fixture fallback: screens show "not available".
@@ -208,7 +210,7 @@ export function createHttpClient(opts: HttpClientOptions): HttpAcademorixClient 
     );
   };
 
-  const encOptions: ConstructorParameters<typeof Client>[1] = {
+  const encOptions: ClientOptions = {
     fetcher,
     requestInit: { credentials: auth.kind === "cookie" ? "include" : "omit" },
     auth: async () => {
@@ -221,7 +223,7 @@ export function createHttpClient(opts: HttpClientOptions): HttpAcademorixClient 
     },
   };
   const apiBase = opts.baseURL.replace(/\/$/, "");
-  const enc = new Client(apiBase, encOptions);
+  const enc = lazyEncoreClient(apiBase, encOptions);
 
   let snapshot: TenancySnapshot | null = null;
   /** Route state held per person or academy (e.g. the settings sets), dropped on a reset. */
@@ -301,7 +303,7 @@ export function createHttpClient(opts: HttpClientOptions): HttpAcademorixClient 
   const devBase = (opts.devToolsBaseURL ?? opts.baseURL).replace(/\/$/, "");
   const viaEdge = devBase !== apiBase;
   let devEnc: Client | null = null;
-  const devClient = () => (viaEdge ? (devEnc ??= new Client(devBase, encOptions)) : enc);
+  const devClient = () => (viaEdge ? (devEnc ??= lazyEncoreClient(devBase, encOptions)) : enc);
   out["demoAccounts"] = async (): Promise<readonly DemoAccount[]> => {
     if (!devTools) return [];
     try {

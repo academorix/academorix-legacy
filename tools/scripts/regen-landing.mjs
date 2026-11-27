@@ -51,12 +51,15 @@ export const GENERATORS = [
   },
   {
     name: "client",
-    what: "the typed Encore client (api generated/encore-client.ts)",
+    what: "the typed Encore client (api generated/encore-client.ts and its per-service encore/ files)",
     regen: ["node", "services/scripts/gen-client.mjs"],
     check: ["node", "services/scripts/gen-client.mjs", "--check"],
     heavy: true,
     needs: "encore",
-    writes: ["packages/academorix/api/src/generated/encore-client.ts"],
+    writes: [
+      "packages/academorix/api/src/generated/encore-client.ts",
+      "packages/academorix/api/src/generated/encore",
+    ],
   },
   {
     name: "contract",

@@ -10,8 +10,9 @@
 //      the narrowed signatures (branded ids, closed unions, screen-shaped read models) that the
 //      wire types of the generated Encore client widen;
 //   2. the method map: `src/http/routes*.ts` (`method: { service, endpoint, impl }`);
-//   3. the Encore client metadata: `src/generated/encore-client.ts` (service, function, verb,
-//      path, whether the call sends an `Idempotency-Key`);
+//   3. the Encore client metadata: `src/generated/encore-client.ts` and the per-service files it
+//      re-exports (`encore/<service>.ts`, read back in order by `readClientText`): service,
+//      function, verb, path, whether the call sends an `Idempotency-Key`;
 //   4. the endpoint registry `services/endpoints.json` when it exists (row 14.17): `resource`
 //      and `sensitive` per `service.function`.
 //
@@ -27,6 +28,8 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+
+import { readClientText } from "../../../../tools/scripts/lib/encore-client-split.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const pkg = resolve(here, "..");
@@ -245,7 +248,7 @@ const shape = (verb, path) =>
     .replace(/[:*]\w*/g, ":")}`;
 
 function readEncore() {
-  const text = readFileSync(CONFIG.encoreClient, "utf8");
+  const text = readClientText(CONFIG.encoreClient);
   const byShape = new Map();
   let count = 0;
   const spaces = [...text.matchAll(/^export namespace (\w+) \{/gm)];

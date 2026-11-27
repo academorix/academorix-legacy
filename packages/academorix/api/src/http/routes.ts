@@ -78,7 +78,10 @@ import { FORMS_ROUTES } from "./routes-forms";
  */
 
 export interface RouteContext {
-  /** The generated Encore client, already wired with auth, scope header, retries. */
+  /**
+   * The generated Encore client, already wired with auth, scope header, retries. Each service's
+   * code loads on its first call (`service-client.ts`): call methods on it in place.
+   */
   readonly enc: Client;
   /** The current time in ms. Wall clock in the apps; the contract test pins it to the recording. */
   now(): number;

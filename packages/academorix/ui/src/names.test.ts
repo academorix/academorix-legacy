@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { initialsOf } from "./names";
+import { initialOf, initialsOf } from "./names";
 
 // The one initials rule (ui.md "Avatars"): console tiles, mobile tiles, chips and crests read it.
 describe("initialsOf", () => {
@@ -33,5 +33,15 @@ describe("initialsOf", () => {
     expect(initialsOf("")).toBe("?");
     expect(initialsOf("   ")).toBe("?");
     expect(initialsOf("— , ;")).toBe("?");
+  });
+});
+
+describe("initialOf", () => {
+  it("is the first letter of initialsOf: the article and leading marks never count", () => {
+    expect(initialOf("الوصل")).toBe("و");
+    expect(initialOf("نادي الوصل")).toBe("ن");
+    expect(initialOf("  hawks academy")).toBe("H");
+    expect(initialOf("(Downtown) Park")).toBe("D");
+    expect(initialOf("")).toBe("?");
   });
 });

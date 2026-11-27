@@ -35,3 +35,11 @@ export function initialsOf(name: string): string {
     letters.length > 1 ? [letters[0], letters[letters.length - 1]] : letters.slice(0, 1);
   return picked.join("").toLocaleUpperCase() || "?";
 }
+
+/**
+ * One letter, for a tile too small for two (a crest, a chip, a map pin): the first of `initialsOf`,
+ * so it follows the same rule ("الوصل" gives "و", never the article's "ا"). "?" when there is none.
+ */
+export function initialOf(name: string): string {
+  return [...initialsOf(name)][0] ?? "?";
+}

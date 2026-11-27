@@ -49,5 +49,5 @@ export {
   type PersonSize,
 } from "./person-avatar-model";
 /** Letters for a tile that is NOT one person (a team, a branch, an academy): the one shared rule. */
-export { initialsOf } from "../names";
+export { initialOf, initialsOf } from "../names";
 export { ProofPoints, type ProofPoint } from "./proof-points";

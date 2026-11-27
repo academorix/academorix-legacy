@@ -86,6 +86,24 @@
   `/support/operator/requirements*` (Operator Flag + second factor + roster `verification_review`;
   step-up to decide). A decision sets or clears `tenants.verified_at` in the same transaction.
   Didit stays off until the owner says yes; a person decides every item.
+- Versioned acceptance (Legal & Compliance Framework v2.2, T16; migration 68, `agreement-records.ts`,
+  `agreement-proof.ts`): every acceptance also records its `method` (`click_through` on
+  `POST /tenancy/agreements/accept`, `sign_up` when the founder creates the academy: the DPA in force,
+  in the language the sign-up page linked), the `authority` the member accepted with
+  (`signatory_letter` while the `signatory_authority` item is approved, else `console_role` beside the
+  role word) and the `supersedes_version` a re-acceptance replaced; all decided by the server. The
+  version in force is `LEGAL_REGISTRY.inForce` in `@academorix/domain`: putting a new version in force
+  makes an older acceptance stop counting (the agreement's `renewal` names it, the gate asks again)
+  and never edits it. Moving `inForce` needs the new documents and hashes in the repository and the
+  effective date set; until then nothing is asked again. The privacy notice is an acknowledgement
+  (`acceptanceNatureOf`), never consent: family consents stay in their own services. Owners and admins
+  (`settings.tenant.edit`, never in a support session) read the archive
+  (`GET /tenancy/agreements/acceptances`, `/acceptances/:id`: another academy's id is
+  `tenancy_agreements_acceptance_not_found`) and export the proof (`GET /tenancy/agreements/proof`,
+  CSV or JSON with UTC times, document hashes and paths, and the file's own SHA-256); the export is
+  audited `agreement.proof_exported` with format, count, acceptance ids and file hash only. An academy
+  founded before sign-up acceptances were recorded shows its academy-record DPA (migration 65) as its
+  own entry (`foundingDpa`), never as an acceptance row.
 
 ## PII
 
@@ -107,7 +125,7 @@
 | Brand import preview (plan 2026-11-11 item 12, `brand-import.ts`, flag `branding.import.contextDev` off everywhere): the academy website's domain, and the brand proposal context.dev answers (site title, logo URLs, colours, font names) | not stored: the domain goes to context.dev only; the proposal goes back to the caller; audit `branding.import_previewed` names the domain only; per-academy rate counter in cache `tenancy/brand-import/…` (hashed key) | public | owners / admins (`settings.tenant.edit`); only a public hostname is accepted and only the bare domain is sent (never a path, id or person); every answer field re-checked (`brand-import-rule.ts`); `ContextDevApiKey` read through `readAppSecret`, value set by a human; not live until the owner signs `docs/policies/dpia-brand-import-context-dev.md` |
 | Academy data region (row 20.35, ADR 0046 Phase 0): a region id from the registry (`DATA_REGION_REGISTRY` in `@academorix/domain`; `uae` today) | `tenants.data_region` (CHECK = the registry ids, migration 43); returned as `dataRegion` on the tenancy snapshot, memberships, the organization's academy rows and roll-up, and the operator directory; named in the account and athlete data exports | public | set at creation only (`assertDataRegionServed`: this cell's own live region, anything else `tenancy_data_region_not_served`); never editable; no personal data |
 | Academy policy texts (row E10): terms, refund, privacy drafts and published versions; the author's display name and `usr_…` id per save / publish | `policy_drafts`, `policy_versions` (RLS ENABLE + FORCE; raw tables, policies.ts) | public (the published text) / internal (drafts, author name) | owners / admins (`settings.tenant.view` / `.edit`) read and write; the author name is a snapshot at write time; the audit records the kind and version number, never the text; starter texts are built from academy name, country, currency and contact email only, and served only while platform `policies.starterTemplates` is on (off until Figentra's counsel approves) |
-| Agreement acceptances (ACA-2165): kind, version, locale, document SHA-256, signer user id, typed name, role, time, order form flag | `agreement_acceptances` (append-only) | pii (the typed name) / internal | owners / admins (`settings.tenant.view`); audit names kind, version and hash only; retained after academy erasure for the contract's retention period; the typed name becomes `erased` on the signer's account erasure |
+| Agreement acceptances (ACA-2165, T16): kind, version, locale, document SHA-256, signer user id, typed name (the account name for a sign-up acceptance), role, authority, method, superseded version, time, order form flag | `agreement_acceptances` (append-only) | pii (the typed name) / internal | owners / admins (`settings.tenant.view` on the requirements page; `settings.tenant.edit` for the archive and the CSV / JSON proof export, never in a support session); audit names kind, version, hash, method and authority only, and the export audit ids, count and file hash only; retained after academy erasure for the contract's retention period; the typed name becomes `erased` on the signer's account erasure |
 | Requirement items + review trail (ACA-2165): document file ids, identity number last 4, SMS sender / signatory name, status, reviewer's reason, submitter / reviewer ids | `requirement_items`, `requirement_reviews` (append-only), `tenants.verified_at` | pii | owners / admins and the Ops reviewer (`verification_review`); documents through signed links only (5 minutes); never a full number or document content; the reason is shown to the academy and never audited; cleared on the submitter's account erasure, deleted with the academy |
 | Scope node names                                | `scopes`                                                    | public                                                                |                                                                              |
 | Staff name, title, work e-mail, login id        | `structure_staff`                                           | pii                                                                   | published on `staff-changed` (safety, calendar-sync, scheduling, reports)    |

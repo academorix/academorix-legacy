@@ -1,5 +1,14 @@
 import { fromPublicId, newPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
-import type { RequirementStatus, ReviewKey } from "@academorix/domain";
+import {
+  documentsInForce,
+  isAcceptanceAuthority,
+  isAcceptanceMethod,
+  isAgreementKind,
+  isLegalLocale,
+  type LegalLocale,
+  type RequirementStatus,
+  type ReviewKey,
+} from "@academorix/domain";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { warn } from "encore.dev/log";
 import { commerce, safety, settings } from "~encore/clients";
@@ -17,6 +26,7 @@ import {
   type PayFactsLite,
   type RequirementsInput,
   type SafetyFactsLite,
+  signerNameProblem,
 } from "./requirements-view";
 
 /*
@@ -137,14 +147,130 @@ export async function safetyFactsOf(): Promise<SafetyFactsLite | null> {
 }
 
 interface AcceptanceDbRow {
+  id: string;
   kind: string;
   version: string;
   locale: string;
   document_sha256: string;
+  signer_user_id: string;
   signer_name: string;
   signer_role: string;
+  method: string;
+  authority: string;
+  supersedes_version: string | null;
   accepted_at: Date;
   order_form: boolean;
+}
+
+/** The columns of `agreement_acceptances` as `AcceptanceDbRow` reads them (uuids as text). */
+const ACCEPTANCE_COLUMNS = `id::text AS id, kind, version, locale, document_sha256,
+  signer_user_id::text AS signer_user_id, signer_name, signer_role, method, authority,
+  supersedes_version, accepted_at, order_form`;
+
+/**
+ * A stored acceptance with public ids and a UTC ISO time. The table's CHECKs allow only known words;
+ * a row with any other is reported and left out rather than shown as something it is not.
+ */
+function toAcceptanceRecord(r: AcceptanceDbRow): AcceptanceRecord | null {
+  if (
+    !isAgreementKind(r.kind) ||
+    !isLegalLocale(r.locale) ||
+    !isAcceptanceMethod(r.method) ||
+    !isAcceptanceAuthority(r.authority)
+  ) {
+    warn("tenancy: an agreement acceptance has an unknown word", { id: r.id });
+    return null;
+  }
+  return {
+    id: toPublicId("agreementAcceptance", r.id),
+    kind: r.kind,
+    version: r.version,
+    locale: r.locale,
+    documentSha256: r.document_sha256,
+    signerUserId: toPublicId("user", r.signer_user_id),
+    signerName: r.signer_name,
+    signerRole: r.signer_role,
+    method: r.method,
+    authority: r.authority,
+    supersedesVersion: r.supersedes_version,
+    acceptedAt: new Date(r.accepted_at).toISOString(),
+    orderForm: r.order_form,
+  };
+}
+
+/**
+ * Every acceptance the academy recorded, oldest first (the archive keeps older versions: the table is
+ * append-only). Runs on the caller's tenant transaction (RLS) and names the academy too.
+ */
+export async function acceptancesOf(
+  em: EntityManager,
+  tenantUuid: string,
+): Promise<AcceptanceRecord[]> {
+  const rows = await em.execute<AcceptanceDbRow[]>(
+    `SELECT ${ACCEPTANCE_COLUMNS} FROM agreement_acceptances
+      WHERE tenant_id = ?::uuid ORDER BY accepted_at, id`,
+    [tenantUuid],
+  );
+  return rows.map(toAcceptanceRecord).filter((r): r is AcceptanceRecord => r !== null);
+}
+
+/**
+ * The founder's DPA acceptance at sign-up (T16, method `sign_up`), written in the founding transaction:
+ * the DPA version in force, the text in the language the sign-up page showed (English when that
+ * language has none), the founder, the name on their account and their role. Returns what was recorded,
+ * or null when nothing was (a name that can't be a signer's, or a replayed sign-up); the academy record
+ * keeps the version, time and founder either way (migration 65).
+ */
+export async function insertSignUpDpaAcceptance(
+  em: EntityManager,
+  input: {
+    tenantId: string;
+    userId: string;
+    signerName: string;
+    signerRole: string;
+    locale: LegalLocale;
+  },
+): Promise<{ id: string; version: string; locale: LegalLocale; sha256: string } | null> {
+  const cur = documentsInForce("dpa");
+  const doc =
+    cur?.documents.find((d) => d.locale === input.locale) ??
+    cur?.documents.find((d) => d.locale === "en");
+  const name = input.signerName.trim();
+  if (!cur || !doc || signerNameProblem(name)) return null;
+  const id = newPublicId("agreementAcceptance");
+  const rows = await em.execute<{ id: string }[]>(
+    `INSERT INTO agreement_acceptances
+       (id, tenant_id, kind, version, locale, document_sha256, signer_user_id, signer_name, signer_role,
+        order_form, method, authority, supersedes_version)
+     VALUES (?::uuid, ?::uuid, 'dpa', ?, ?, ?, ?::uuid, ?, ?, false, 'sign_up', 'console_role', NULL)
+     ON CONFLICT (tenant_id, kind, version) DO NOTHING
+     RETURNING id::text AS id`,
+    [
+      fromPublicId("agreementAcceptance", id),
+      fromPublicId("tenant", input.tenantId),
+      cur.version,
+      doc.locale,
+      doc.sha256,
+      fromPublicId("user", input.userId),
+      name,
+      input.signerRole,
+    ],
+  );
+  return rows.length ? { id, version: cur.version, locale: doc.locale, sha256: doc.sha256 } : null;
+}
+
+/** One acceptance by its uuid, or null when the caller's academy has none with it (RLS + the academy). */
+export async function acceptanceOf(
+  em: EntityManager,
+  tenantUuid: string,
+  id: string,
+): Promise<AcceptanceRecord | null> {
+  const [row] = await em.execute<AcceptanceDbRow[]>(
+    `SELECT ${ACCEPTANCE_COLUMNS} FROM agreement_acceptances
+      WHERE tenant_id = ?::uuid AND id = ?::uuid`,
+    [tenantUuid, id],
+  );
+  return row ? toAcceptanceRecord(row) : null;
 }
 
 /**
@@ -170,11 +296,7 @@ export async function loadRequirementsInput(
       `SELECT ${ITEM_COLUMNS} FROM requirement_items WHERE tenant_id = ?::uuid ORDER BY key`,
       [tenantUuid],
     ),
-    acceptances: await em.execute<AcceptanceDbRow[]>(
-      `SELECT kind, version, locale, document_sha256, signer_name, signer_role, accepted_at, order_form
-         FROM agreement_acceptances WHERE tenant_id = ?::uuid ORDER BY accepted_at`,
-      [tenantUuid],
-    ),
+    acceptances: await acceptancesOf(em, tenantUuid),
   }));
   const [payFacts, safetyFacts, founding] = await Promise.all([
     pay === undefined ? payFactsOf() : Promise.resolve(pay),
@@ -187,16 +309,7 @@ export async function loadRequirementsInput(
     cardPayments: tenant.flags?.onlinePayments !== false,
     foundingOffer: local.offer != null,
     items: local.items.map(toItemRecord),
-    acceptances: local.acceptances.map((r): AcceptanceRecord => ({
-      kind: r.kind as AcceptanceRecord["kind"],
-      version: r.version,
-      locale: r.locale as AcceptanceRecord["locale"],
-      documentSha256: r.document_sha256,
-      signerName: r.signer_name,
-      signerRole: r.signer_role,
-      acceptedAt: new Date(r.accepted_at).toISOString(),
-      orderForm: r.order_form,
-    })),
+    acceptances: local.acceptances,
     founding,
     pay: payFacts,
     safety: safetyFacts,

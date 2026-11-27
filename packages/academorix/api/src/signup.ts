@@ -121,6 +121,11 @@ export interface CreateAcademyInput {
   inviteCode?: string;
   /** Ad attribution from the sign-up page; the server ignores it without `advertising: true`. */
   attribution?: SignupAttribution;
+  /**
+   * The language of the DPA the page linked (T16): founding the academy accepts that text, and the
+   * server records its hash. Omitted: Arabic for an Arabic academy, otherwise English.
+   */
+  documentLocale?: "en" | "ar";
 }
 
 /** `GET /signup/data-regions`: the cell's region and whether sign-up shows the region choice. */

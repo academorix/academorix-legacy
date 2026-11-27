@@ -1642,6 +1642,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "session.no_show": a("Private session marked no-show", "scheduling", "session", "transition"),
   "session.requested": a("Private session requested", "scheduling", "session", "create"),
   "session.proposed": a("Private session time proposed", "scheduling", "session", "transition"),
+  "session.picture_saved": a("Session picture saved", "scheduling", "session", "update"),
   "resource.saved": a("Resource saved", "scheduling", "resource", "update"),
   "rsvp.answered": a("RSVP answered", "scheduling", "rsvp", "transition"),
   "session.booking_settings_saved": a(

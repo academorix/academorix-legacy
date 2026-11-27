@@ -85,6 +85,7 @@
 | Coach availability + hourly rate  | `private_coach_profiles` | internal | weekly windows (branch-local) and the rate in minor units |
 | Session bookings (athlete, booker, cancel reason) | `session_bookings` | internal | athlete / user ids only; families see their own children's bookings, `events.manage` sees all |
 | Session waitlist places (athlete, joiner, offer expiry) | `session_waitlist` | internal | athlete / user ids only (spec 058 E.39); families see their own children's places, `events.manage` the whole line; offer notifications carry the session title, never a child's name |
+| Session picture (ACA-706) | `events.picture_file_id` | internal | the fil_ id of a manager's own `event_picture` image upload (never SVG, bytes or a URL), attached to the session; `PUT /events/:id/picture` (`events.manage`) replaces it and removes the old file; `GET /events/:id` signs only the derived EXIF / GPS-free 1024 px copy (`ownedFileUrls`), never the original, for whoever may see the session; audit `session.picture_saved` carries ids only; files must list the `event_picture` purpose (upload + derive) before one can be attached |
 
 ## Tests
 

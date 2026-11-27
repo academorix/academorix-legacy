@@ -1,7 +1,8 @@
 # Ops tools on Google Cloud: bill of materials and cost (ACA-2121, ACA-2119, ACA-2122)
 
 Status: **costed plan, nothing applied.** This is the bill of materials for the ops root `infra/gcp-ops`
-(CTO rulings 1–2 and 7, 27 Nov), sized from the code on `feat/infra-gcp-ops-apps-2026-11-27`:
+(CTO rulings 1–2 and 7, 27 Nov; the later access, Redis and database rulings of 27 Nov change no figure, see
+the note before section 3), sized from the code on `feat/infra-gcp-ops-apps-2026-11-27`:
 GlitchTip (d569a2f4f7), Chatwoot (0ec89d7be1), Twenty (c80354b073), bootstrap and CI (936c82b276). It
 covers the shared platform (network, one Cloud SQL instance, one Memorystore Redis, the Resend key) and,
 per app, the database, bucket, secret names and the Cloud Run services an app gets with `serve.<app> = true`.
@@ -51,7 +52,15 @@ Notes on the sources:
   to `/memorystore/redis/pricing`, which answers "404. Page Not Found". The rates above come from the same
   official page as archived by the Internet Archive on 20 May 2026
   (`web.archive.org/web/20260520212115/https://cloud.google.com/memorystore/docs/redis/pricing`). They are
-  the only rates in this file not read live on 27 Nov; the apply request re-reads them (section 7).
+  the only rates in this file not read live on 27 Nov; the apply request re-reads them (section 9).
+  **Re-read for the CTO's ruling 5, 27 Nov about 11:20 UTC: the live page still fails.**
+  `/memorystore/docs/redis/pricing`, its `?hl=en` and `?hl=en-GB` forms and `/memorystore/pricing` all land on
+  "404. Page Not Found" (the `docs.cloud.google.com` address redirects to the same). The pages that do load
+  are other products (Memorystore for Valkey, Memorystore for Redis Cluster: node-based prices, not M1). The
+  Cloud Billing Catalog API needs an API key or a signed-in identity, which this read does not use, and the
+  public SKU explorer renders its table in the browser. So U11 stays on the archived rates, and **the
+  Memorystore Standard M1 (Doha) and Basic M1 (Belgium) rates must be re-read live before the owner's cost
+  yes** (section 9), from the Billing Catalog with the read-only plan identity if the page is still down.
 - **Cloud Run in Doha is not a flat 1.2 × Belgium.** Instance-based billing and jobs are 1.2 ×, but
   request-based billing is 1.4 × (active) and worker pools 1.2 ×. An earlier draft of this page (commits
   1606fffd87 and 8b9ff16845 on `feat/decided-ops-infra-release-qa-r2-2026-11-26`) estimated every Doha
@@ -64,6 +73,11 @@ Notes on the sources:
   the higher figure.
 - Free tiers (Cloud Run, Secret Manager, Scheduler, Artifact Registry) are per billing account and already
   partly used by the scanner and gcp-app, so they are left out. They are worth about $5–15 a month.
+
+- **Redis in-transit TLS (CTO ruling 3) adds no charge.** The pricing page's own list of price components
+  (archived copy above) is service tier, provisioned capacity, region and replicas; in-transit encryption is
+  not one. Google's in-transit encryption pages (read live 27 Nov) mention only processing overhead and a
+  per-connection resource cost inside the instance, not a price. Re-check this line with U11 before the yes.
 
 ## 2. Assumptions
 
@@ -86,6 +100,13 @@ Notes on the sources:
   replies, Resend) and Cloud Logging stay small; each app carries $0.50–1.00 for them.
 - **Secrets:** one version each, replicated in the data region only (one location). Accesses happen when an
   instance starts: far below 10,000 a month.
+
+**What the CTO's rulings of 27 Nov change in the money: nothing.** Ruling 1 (access) adds Cloudflare Access
+applications on hosts the owner's Zero Trust account already covers (no Google Cloud line; the same staff
+seats as the Ops hosts) and a few seconds to Chatwoot's daily job (the access check, inside C5). Ruling 2
+(Twenty logic functions `LOCAL`) is no change. Ruling 3 (Redis TLS in production, AUTH off) has no charge
+(section 1). Ruling 4 (database ownership in production) is a one-off SQL step by the owner. The totals in
+section 7 therefore stand as computed on 27 Nov, with U11 still to be re-read live.
 
 ## 3. The shared platform (paid from the first apply, whatever serves)
 
@@ -195,17 +216,31 @@ The yes the owner gives per app (production):
 
 ## 8. Ways to lower it (each a later, separate change; none is decided here)
 
+The levers stay **undecided** (the owner's and the CTO's call). Each carries the builder's recommendation,
+for the decision only.
+
 1. **Sidecar CPU.** Every Auth Proxy sidecar asks for a whole vCPU. At `cloud_sql_proxy.cpu = "0.25"` the
    production month drops by about $158 (working month; GlitchTip $42.57, Chatwoot web $31.28 and worker
    $26.59, Twenty the same) and staging by about $124. Staging proves first that a quarter vCPU is accepted
    beside each app and holds the connections; the design does not change.
+   *Recommendation: yes, the largest saving with no design change. Try it on staging with the first app,
+   watch the proxy's startup probe and connection errors for a week, then the same value in production.*
 2. **Redis only when needed.** `redis.tf` has no `count`, so a GlitchTip-only apply pays P4 ($56.76 / $37.23)
    with no user. Gating it on `serve.chatwoot || serve.twenty` removes that until the second app serves.
+   *Recommendation: yes only if GlitchTip goes live more than about a month before Chatwoot or Twenty;
+   otherwise no (one more condition in the code for a saving under $60). TLS is unaffected: it is fixed when
+   the instance is created, whenever that is. Never as a way to delete a running Redis (deletion protection
+   stays on).*
 3. **Staging serves only while it is being checked.** Staging's app lines exist only with `serve.<app>`; turning
    an app off in staging after its checks saves its whole staging line (GlitchTip $102, Chatwoot $143–210,
    Twenty $143–209) and keeps its database, bucket and secret names.
+   *Recommendation: yes for Chatwoot and Twenty once their staging checks pass (turned on again for each
+   upgrade rehearsal); keep staging GlitchTip on while the staging apps send it their errors.*
 4. **Committed use** once the sizes are proven: Cloud SQL 1 year saves 25 % of P1 (about $60), Cloud Run 1 year
    about 17 % (the "Cloud Run CUD - 1 Year" column on the same pricing page).
+   *Recommendation: not yet. After two to three months of production use, a 1-year Cloud SQL commitment on
+   the size actually used (the single biggest line); no Cloud Run commitment until lever 1 is settled and the
+   working-month hours are measured.*
 
 ## 9. Before the production apply
 

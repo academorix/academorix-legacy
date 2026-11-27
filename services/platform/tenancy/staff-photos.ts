@@ -12,6 +12,7 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header, type Query } from "encore.dev/api";
 import { error, warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
+import { getAuthData } from "~encore/auth";
 import { files, iam, identity, settings } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
@@ -36,6 +37,7 @@ import {
 } from "./console";
 import { ScopeRow } from "./entities";
 import { getOrm } from "./orm";
+import { noticePhotoDecided, noticePhotoWaiting } from "./staff-photo-notices";
 
 /*
  * Staff official photos (owner decision 2026-11-14; docs/standards/ui.md "Avatars" › "Staff
@@ -338,22 +340,52 @@ async function modeOf(tenantId: string): Promise<StaffPhotoMode> {
 }
 
 /**
+ * A link signed a moment ago is handed out again until `REUSE_MARGIN_MS` before it expires (PL-6):
+ * the picture is the same for everyone who may see it, so each screen refresh no longer makes a new
+ * link (and a new browser download). The links stay 5-minute links to the derived copy and are only
+ * given out after the caller's own checks; a link is never kept past its own expiry, and the cache
+ * is per academy, file and size, in this instance only.
+ */
+const REUSE_MARGIN_MS = 30_000;
+const LINK_CACHE_MAX = 2_000;
+const linkCache = new Map<string, { url: string; expiresAt: string }>();
+const linkKey = (tenantId: string, fileId: string, size: Size) => `${tenantId}|${fileId}|${size}`;
+
+/** Tests: forget every reusable link. */
+export const _resetStaffPhotoLinks = () => linkCache.clear();
+
+/**
  * Signed derived copies for (file, staff record) pairs: file id → link. Never the original.
- * In batches of the files service's own limit, so no picture is silently left out.
+ * In batches of the files service's own limit, so no picture is silently left out. A link still
+ * good for more than `REUSE_MARGIN_MS` is reused (see above).
  */
 async function sign(items: { fileId: string; ownerId: string }[], size: Size, as?: AuthData) {
+  const tenantId = (as ?? (getAuthData() as AuthData | null))?.tenantID ?? null;
+  const out = new Map<string, { url: string; expiresAt: string }>();
+  const fresh: typeof items = [];
+  const now = Date.now();
+  for (const it of items) {
+    const hit = tenantId ? linkCache.get(linkKey(tenantId, it.fileId, size)) : undefined;
+    if (hit && new Date(hit.expiresAt).getTime() - now > REUSE_MARGIN_MS) out.set(it.fileId, hit);
+    else fresh.push(it);
+  }
   const batches: (typeof items)[] = [];
-  for (let i = 0; i < items.length; i += SIGN_BATCH) batches.push(items.slice(i, i + SIGN_BATCH));
+  for (let i = 0; i < fresh.length; i += SIGN_BATCH) batches.push(fresh.slice(i, i + SIGN_BATCH));
   const answers = await Promise.all(
     batches.map((batch) =>
       files.ownedFileUrls({ items: batch, purpose: STAFF_PHOTO_PURPOSE, variant: size }, opts(as)),
     ),
   );
-  return new Map(
-    answers.flatMap(({ urls }) =>
-      urls.map((u) => [u.fileId, { url: u.url, expiresAt: u.expiresAt }]),
-    ),
-  );
+  for (const { urls } of answers)
+    for (const u of urls) {
+      const link = { url: u.url, expiresAt: u.expiresAt };
+      out.set(u.fileId, link);
+      if (tenantId) {
+        if (linkCache.size >= LINK_CACHE_MAX) linkCache.delete(linkCache.keys().next().value!);
+        linkCache.set(linkKey(tenantId, u.fileId, size), link);
+      }
+    }
+  return out;
 }
 
 /** Which of these users hold a staff role here now, as iam resolves it. */
@@ -709,6 +741,13 @@ async function submit(a: Caller, id: string, idempotencyKey: string) {
     ],
     idempotencyKey,
   });
+  // ACA-1470: the reviewers (never the person who added it) hear a photo waits.
+  await noticePhotoWaiting(a.tenantID, {
+    staffId,
+    fileId: id,
+    addedBy: a.userID,
+    rootPath: out.path,
+  });
 }
 
 async function withdraw(a: Caller, idempotencyKey: string) {
@@ -971,6 +1010,14 @@ async function decide(
     reason: rejectReason,
     idempotencyKey: req.idempotencyKey,
   });
+  // ACA-1470: the staff member hears the outcome (the reason stays on their own profile).
+  await noticePhotoDecided(a.tenantID, {
+    staffId: s.staffId,
+    fileId: req.pendingFileId,
+    ownerUserId: s.userId ?? null,
+    decidedBy: a.userID,
+    outcome: req.decision === "approve" ? "approved" : "rejected",
+  });
   return { staffId: s.staffId };
 }
 
@@ -1122,6 +1169,15 @@ async function addForStaff(
       { field: "selfApproved", after: selfApproved, class: "public" },
     ],
     idempotencyKey: key,
+  });
+  // ACA-1470: a photo set by a reviewer is approved at once (nothing waits for the other
+  // reviewers); the staff member hears that their photo was added and approved.
+  await noticePhotoDecided(a.tenantID, {
+    staffId: s.staffId,
+    fileId: id,
+    ownerUserId: s.userId,
+    decidedBy: a.userID,
+    outcome: "approved",
   });
 }
 

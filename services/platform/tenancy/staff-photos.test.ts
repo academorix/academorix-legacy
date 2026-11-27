@@ -14,6 +14,7 @@ import { recordChanged } from "../live/events";
 import { getOrm } from "./orm";
 import {
   MAX_LINK_USER_IDS,
+  _resetStaffPhotoLinks,
   _staffPhotoRace,
   onStaffPhotoAccountErased,
   onStaffPhotoGrantChanged,
@@ -296,6 +297,23 @@ describe("review, links and the audit", () => {
     expect(approve.changes).toContainEqual(
       expect.objectContaining({ field: "selfApproved", after: false }),
     );
+  });
+
+  it("a link still good for more than 30 seconds is handed out again; a forgotten one is signed anew (PL-6)", async () => {
+    // The approved photo of `desk` (the test above approved the first one).
+    _resetStaffPhotoLinks();
+    const one = (await links(guardianA, [desk.userId]))[0]!;
+    const two = (await links(guardianA, [desk.userId]))[0]!;
+    // Same link and the same expiry: the screen refresh did not sign again.
+    expect(two.url).toBe(one.url);
+    expect(two.expiresAt).toBe(one.expiresAt);
+    // It is still a short link: five minutes at most.
+    expect(new Date(one.expiresAt).getTime() - Date.now()).toBeLessThanOrEqual(5 * 60_000 + 2000);
+    // Forgotten (or expired), it is signed again.
+    // (The local bucket's links carry no time, so the new expiry is what shows it.)
+    await new Promise((r) => setTimeout(r, 10));
+    _resetStaffPhotoLinks();
+    expect((await links(guardianA, [desk.userId]))[0]!.expiresAt).not.toBe(one.expiresAt);
   });
 
   it("reject needs a reason and deletes the waiting file; the approved photo stays", async () => {

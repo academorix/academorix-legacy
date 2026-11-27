@@ -33,6 +33,7 @@ import { ViewSegment } from "@/components/ui/view-segment";
 import { SwitchRow } from "@/components/ui/switch-row";
 import { toastFailure } from "@/components/commerce/feedback";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { useAvatarPage } from "@/lib/avatar-page";
 import { useIsOnline } from "@/lib/connectivity";
 import * as Haptics from "@/lib/haptics";
 import { useT } from "@/lib/i18n";
@@ -120,7 +121,11 @@ function Builder({
   const [saved, setSaved] = useState<AvatarConfig | null>(stored);
   const [step, setStep] = useState<AvatarBuilderStep>("look");
   const character = avatarCharacter({ role, seed, sportKey, avatar: draft });
-  const controls = avatarBuilderControls(audience, character).filter((c) => c.step === step);
+  // The club colours are offered only while the academy has them on and a theme to draw them in.
+  const { club } = useAvatarPage();
+  const controls = avatarBuilderControls(audience, character, {
+    club: !!club && club.enabled !== false,
+  }).filter((c) => c.step === step);
   const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
   const art = { role, seed, sportKey, name };
 

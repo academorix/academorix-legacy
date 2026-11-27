@@ -135,7 +135,8 @@ export function avatarTint(seed: string | null | undefined, role: AvatarRole): A
 // ── Characters ───────────────────────────────────────────────────────────────────────────────
 
 export type AvatarHairTone = "black" | "espresso" | "brown" | "auburn" | "blonde" | "grey";
-export type AvatarColourway = "home" | "away" | "third";
+/** `club`: the academy's theme colours (the brand resolves it and falls back to home). */
+export type AvatarColourway = "home" | "away" | "third" | "club";
 export type AvatarBelt = "white" | "yellow" | "orange" | "green" | "blue" | "brown" | "black";
 export type AvatarBeard = "full" | "stubble" | "moustache";
 export type AvatarGlasses = "round" | "square";

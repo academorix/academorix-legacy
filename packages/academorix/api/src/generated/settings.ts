@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1qxp4th";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1a9zggy";
 
 export type SettingKey =
   | "accessibility.keepMessagesLonger"
@@ -45,6 +45,7 @@ export type SettingKey =
   | "attendance.defaultStatus"
   | "attendance.lateAfterMinutes"
   | "attendance.offline"
+  | "avatars.kitsInOurColours"
   | "avatars.seasonal.anniversary"
   | "avatars.seasonal.enabled"
   | "avatars.seasonal.themes"
@@ -410,6 +411,7 @@ export interface SettingValues {
   "attendance.defaultStatus": "rsvp" | "present" | "absent";
   "attendance.lateAfterMinutes": number;
   "attendance.offline": boolean;
+  "avatars.kitsInOurColours": boolean;
   "avatars.seasonal.anniversary": string;
   "avatars.seasonal.enabled": boolean;
   "avatars.seasonal.themes": ("new-year" | "national-day" | "season-kickoff" | "anniversary" | "ramadan" | "eid" | "halloween" | "winter-holidays")[];
@@ -2273,6 +2275,45 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "lockable": false,
     "stricterOnly": null,
     "perTenantUser": true,
+    "operatorOnly": false
+  },
+  "avatars.kitsInOurColours": {
+    "key": "avatars.kitsInOurColours",
+    "module": "config",
+    "type": "boolean",
+    "default": true,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.avatars.kitsInOurColours",
+    "description": "setting.avatars.kitsInOurColours.description",
+    "keywords": [
+      "avatar",
+      "kit",
+      "colours",
+      "club",
+      "theme",
+      "primary",
+      "accent"
+    ],
+    "page": "general",
+    "group": "avatars",
+    "order": 4,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console",
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
     "operatorOnly": false
   },
   "avatars.seasonal.anniversary": {
@@ -14996,7 +15037,8 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "keys": [
           "avatars.seasonal.enabled",
           "avatars.seasonal.themes",
-          "avatars.seasonal.anniversary"
+          "avatars.seasonal.anniversary",
+          "avatars.kitsInOurColours"
         ]
       },
       {
@@ -15860,6 +15902,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.attendance.lateAfterMinutes.description",
   "setting.attendance.offline",
   "setting.attendance.offline.description",
+  "setting.avatars.kitsInOurColours",
+  "setting.avatars.kitsInOurColours.description",
   "setting.avatars.seasonal.anniversary",
   "setting.avatars.seasonal.anniversary.description",
   "setting.avatars.seasonal.enabled",

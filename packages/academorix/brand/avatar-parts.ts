@@ -21,8 +21,9 @@ export interface AvatarTone {
 
 /**
  * Which colour family a shape wears. Resolved per character: `skin` is the chosen skin tone,
- * `hair` the chosen hair colour, `kit` the academy's colour, `trim` its contrast, `bg` the
- * background. The rest are fixed brand colours.
+ * `hair` the chosen hair colour, `kit` the academy's colour, `trim` its contrast, `club` and
+ * `clubTrim` the academy's primary and accent (the `club` colourway), `bg` the background. The
+ * rest are fixed brand colours.
  */
 export type AvatarFamily =
   | "skin"
@@ -34,6 +35,8 @@ export type AvatarFamily =
   | "accent"
   | "kit"
   | "trim"
+  | "club"
+  | "clubTrim"
   | "belt"
   | "bg";
 
@@ -235,6 +238,28 @@ export function avatarKitPalette(colour?: string | null): AvatarKitPalette {
       deep: mixHex(base, "#0b1407", 0.34),
     },
     trim: dark ? AVATAR_FIXED_TONES.light : AVATAR_FIXED_TONES.ink,
+  };
+}
+
+/** True for `#rgb` / `#rrggbb` only: nothing else is ever put into a drawing. */
+export const isAvatarHex = (colour: unknown): colour is string =>
+  typeof colour === "string" && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(colour);
+
+/** The WCAG contrast ratio of two sRGB hex colours (1 to 21). */
+export function hexContrast(a: string, b: string): number {
+  const [x, y] = [hexLuminance(a), hexLuminance(b)];
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+}
+
+/**
+ * The `club` colourway's two families: the academy's primary as the kit body (shaded like the
+ * home kit) and its accent as the trim. Both must be hex (`colourwayColours` checks them first).
+ */
+export function avatarClubPalette(primary: string, accent: string): AvatarKitPalette {
+  const base = mixHex(primary, "#000000", 0);
+  return {
+    kit: { light: mixHex(base, "#ffffff", 0.36), base, deep: mixHex(base, "#0b1407", 0.34) },
+    trim: tone(mixHex(accent, "#000000", 0)),
   };
 }
 
@@ -736,7 +761,9 @@ export type AvatarKit =
   | "training"
   | "fitness";
 
-type Body = "kit" | "trim" | "light" | "garment" | "ink";
+/** A family a kit can be drawn in (its body or its trim). */
+export type AvatarKitPart = "kit" | "trim" | "light" | "garment" | "ink" | "club" | "clubTrim";
+type Body = AvatarKitPart;
 const deep = (f: Body): AvatarMaterial => `${f}.deep`;
 
 /**
@@ -875,14 +902,75 @@ export const AVATAR_KITS: Readonly<Record<AvatarKit, (K: Body, T: Body) => Avata
 };
 export const AVATAR_KIT_NAMES = Object.keys(AVATAR_KITS) as AvatarKit[];
 
-/** Which colours a kit is drawn in: body, then trim. */
-export type AvatarColourway = "home" | "away" | "third";
-export const AVATAR_COLOURWAYS: Readonly<Record<AvatarColourway, readonly [Body, Body]>> = {
+/**
+ * Which colours a kit is drawn in: body, then trim. `club` is the academy's own pair (its theme's
+ * primary as the body, its accent as the trim) and has no fixed pair: `colourwayColours` resolves it.
+ */
+export type AvatarColourway = "home" | "away" | "third" | "club";
+/** The colourways drawn in a fixed pair of families. */
+export type AvatarFixedColourway = Exclude<AvatarColourway, "club">;
+export const AVATAR_COLOURWAYS: Readonly<Record<AvatarFixedColourway, readonly [Body, Body]>> = {
   home: ["kit", "trim"],
   away: ["light", "kit"],
   third: ["ink", "kit"],
 };
-export const AVATAR_COLOURWAY_NAMES = Object.keys(AVATAR_COLOURWAYS) as AvatarColourway[];
+export const AVATAR_COLOURWAY_NAMES: readonly AvatarColourway[] = [
+  ...(Object.keys(AVATAR_COLOURWAYS) as AvatarFixedColourway[]),
+  "club",
+];
+
+/** Below this contrast (body against trim, body against the ground) a club kit is drawn as home. */
+export const AVATAR_CLUB_MIN_CONTRAST = 3;
+
+/**
+ * The academy's colours for the `club` colourway, read from the tenant theme the app already loads
+ * (`GET /tenancy/theme`, converted to hex by the app), never from a request field.
+ */
+export interface AvatarClubTheme {
+  /** The theme's primary, `#rgb` / `#rrggbb`; null when the academy has not set one. */
+  primary: string | null;
+  /** The theme's accent, `#rgb` / `#rrggbb`; null when the academy has not set one. */
+  accent: string | null;
+  /** The academy setting `avatars.kitsInOurColours` (default on). Off draws the home kit. */
+  enabled?: boolean;
+}
+
+/** What a colourway is drawn in. */
+export interface AvatarKitColours {
+  /** The colourway drawn: `club` that cannot be drawn falls back to `home`. */
+  colourway: AvatarColourway;
+  /** The families: body, then trim. */
+  parts: readonly [AvatarKitPart, AvatarKitPart];
+  /** `club` only: the academy's body and trim colours. */
+  colours: readonly [primary: string, accent: string] | null;
+}
+
+/**
+ * The colours of a colourway. `home`, `away` and `third` are their fixed pair. `club` is the
+ * academy's primary and accent from `theme`; it falls back to `home` when there is no theme (or
+ * either colour is not hex), when the setting is off, or when the body is below 3:1 against the
+ * trim or against `ground` (the avatar's background colour, when known).
+ */
+export function colourwayColours(
+  colourway: AvatarColourway | null | undefined,
+  theme?: AvatarClubTheme | null,
+  ground?: string | null,
+): AvatarKitColours {
+  const home: AvatarKitColours = {
+    colourway: "home",
+    parts: AVATAR_COLOURWAYS.home,
+    colours: null,
+  };
+  if (!colourway || colourway === "home") return home;
+  if (colourway !== "club")
+    return { colourway, parts: AVATAR_COLOURWAYS[colourway], colours: null };
+  if (!theme || theme.enabled === false) return home;
+  const { primary, accent } = theme;
+  if (!isAvatarHex(primary) || !isAvatarHex(accent)) return home;
+  if (hexContrast(primary, accent) < AVATAR_CLUB_MIN_CONTRAST) return home;
+  if (isAvatarHex(ground) && hexContrast(primary, ground) < AVATAR_CLUB_MIN_CONTRAST) return home;
+  return { colourway: "club", parts: ["club", "clubTrim"], colours: [primary, accent] };
+}
 
 /** The soft shadow the bust casts on the ground (`soft3d`). */
 export const AVATAR_GROUND_SHADOW: AvatarSpec = E(200, 392, 170, 26, "shadow", SOFT);

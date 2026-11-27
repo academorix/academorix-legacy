@@ -108,12 +108,13 @@ export function RoleAvatar({
             mask: shape,
             detail: px !== null && px < AVATAR_SMALL_BELOW ? "small" : "full",
             kitColour: page.kitColour,
+            club: page.club,
             season: theme,
             badge: earned,
             border: theme || earned ? undefined : border,
           }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [key, a.initials, id, shape, px, page.kitColour, theme, earned, border],
+    [key, a.initials, id, shape, px, page.kitColour, page.club, theme, earned, border],
   );
   return (
     <View

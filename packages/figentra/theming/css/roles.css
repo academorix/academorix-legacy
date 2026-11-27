@@ -1478,3 +1478,35 @@
   --font-sans: "IBM Plex Sans Arabic", "Tajawal", "Barlow", system-ui, "Segoe UI", "Tahoma", sans-serif;
   --font-display: "IBM Plex Sans Arabic", "Changa", "Tajawal", system-ui, "Segoe UI", "Tahoma", sans-serif;
 }
+
+/* The other scripts of LANGUAGES-15.md: their own faces, after the academy fonts. */
+
+:root:lang(ur) {
+  --font-sans: "Noto Sans Arabic Variable", "Noto Sans Arabic", "Noto Nastaliq Urdu", "Tajawal", "Barlow", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Noto Sans Arabic Variable", "Noto Sans Arabic", "Tajawal", "Barlow Condensed", ui-sans-serif, system-ui, sans-serif;
+}
+
+:root:lang(fa) {
+  --font-sans: "Vazirmatn Variable", "Vazirmatn", "Noto Sans Arabic Variable", "Tajawal", "Barlow", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Vazirmatn Variable", "Vazirmatn", "Noto Sans Arabic Variable", "Tajawal", "Barlow Condensed", ui-sans-serif, system-ui, sans-serif;
+}
+
+:root:lang(hi) {
+  --font-sans: "Noto Sans Devanagari Variable", "Noto Sans Devanagari", "Kohinoor Devanagari", "Nirmala UI", "Barlow", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Noto Sans Devanagari Variable", "Noto Sans Devanagari", "Kohinoor Devanagari", "Nirmala UI", "Barlow Condensed", ui-sans-serif, system-ui, sans-serif;
+}
+
+:root:lang(bn) {
+  --font-sans: "Noto Sans Bengali Variable", "Noto Sans Bengali", "Kohinoor Bangla", "Nirmala UI", "Barlow", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Noto Sans Bengali Variable", "Noto Sans Bengali", "Kohinoor Bangla", "Nirmala UI", "Barlow Condensed", ui-sans-serif, system-ui, sans-serif;
+}
+
+:root:lang(ml) {
+  --font-sans: "Noto Sans Malayalam Variable", "Noto Sans Malayalam", "Malayalam Sangam MN", "Nirmala UI", "Barlow", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Noto Sans Malayalam Variable", "Noto Sans Malayalam", "Malayalam Sangam MN", "Nirmala UI", "Barlow Condensed", ui-sans-serif, system-ui, sans-serif;
+}
+
+:root:lang(zh) {
+  --font-sans: "Noto Sans SC Variable", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", "Barlow", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Noto Sans SC Variable", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", "Barlow Condensed", ui-sans-serif, system-ui, sans-serif;
+}

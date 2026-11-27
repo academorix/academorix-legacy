@@ -95,7 +95,12 @@ export function GoalsList({
               ))}
             </View>
           ) : (
-            <Text className="px-1 font-body text-sm text-muted">{t("mobile.goals.noCurrent")}</Text>
+            <Empty
+              compact
+              pictogram="next"
+              testID="goals.current.empty"
+              title={t("mobile.goals.noCurrent")}
+            />
           )}
         </Section>
       </Rise>

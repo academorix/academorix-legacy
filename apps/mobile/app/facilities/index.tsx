@@ -232,9 +232,12 @@ function Booker({ facilities }: { facilities: readonly PublicFacilityView[] }) {
                 ))}
               </View>
             ) : (
-              <Text className="font-body text-sm text-muted">
-                {t("mobile.facilities.nothingFree")}
-              </Text>
+              <Empty
+                compact
+                pictogram="venue"
+                testID="facilities.slots.empty"
+                title={t("mobile.facilities.nothingFree")}
+              />
             )}
           </View>
         </View>

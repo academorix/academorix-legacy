@@ -4,6 +4,7 @@ import { router } from "expo-router";
 import { LinkButton } from "heroui-native";
 import { Text, View } from "react-native";
 
+import { Empty } from "@/components/ui/empty";
 import { Section } from "@/components/ui/section";
 import { StatTile } from "@/components/ui/stat-tile";
 import { useIsOnline } from "@/lib/connectivity";
@@ -84,9 +85,12 @@ function TodayAcademyBody() {
           />
         ) : null}
         {d && d.sessions === 0 ? (
-          <Text className="font-body text-sm text-muted" testID="staffToday.academy.none">
-            {t("mobile.staff.today.academy.noSessions")}
-          </Text>
+          <Empty
+            compact
+            pictogram="schedule"
+            testID="staffToday.academy.none"
+            title={t("mobile.staff.today.academy.noSessions")}
+          />
         ) : null}
         {d && d.sessions > 0 && d.expected === 0 ? (
           <Text className="font-body text-sm text-muted" testID="staffToday.academy.noneExpected">

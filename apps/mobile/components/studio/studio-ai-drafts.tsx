@@ -22,6 +22,7 @@ import { AiAction } from "@/components/ui/ai-action";
 import { AiDraftLabel } from "@/components/ui/ai-draft-label";
 import { AiMark } from "@/components/ui/ai-mark";
 import { AiThinking } from "@/components/ui/ai-thinking";
+import { Empty } from "@/components/ui/empty";
 import { Icon } from "@/components/ui/icon";
 import { Card } from "@/components/ui/section";
 import { useIsOnline } from "@/lib/connectivity";
@@ -216,9 +217,12 @@ export function StudioAiDrafts({
       {pending ? <AiThinking /> : <AiResult state={state} onRetry={() => last.current()} />}
 
       {noOps && !pending && !open.length ? (
-        <Text testID="studio.ai.noChanges" className="font-body text-sm text-muted">
-          {t("mobile.studio.ai.empty")}
-        </Text>
+        <Empty
+          compact
+          pictogram="session"
+          testID="studio.ai.noChanges"
+          title={t("mobile.studio.ai.empty")}
+        />
       ) : null}
 
       {open.map((d) => {

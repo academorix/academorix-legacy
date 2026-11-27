@@ -22,6 +22,7 @@ import { memberText } from "@/lib/member-text";
 import { useToast } from "@/lib/toast";
 import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { Empty } from "@/components/ui/empty";
 import { Icon } from "@/components/ui/icon";
 import { Rise } from "@/components/ui/rise";
 import { Card, Section } from "@/components/ui/section";
@@ -214,9 +215,12 @@ export function GoalDetailBody({ goal }: { goal: GoalDetail }) {
               ))}
             </View>
           ) : (
-            <Text className="px-1 font-body text-sm text-muted">
-              {t("mobile.goals.detail.noCheckIns")}
-            </Text>
+            <Empty
+              compact
+              pictogram="attendance"
+              testID="goal.checkIns.empty"
+              title={t("mobile.goals.detail.noCheckIns")}
+            />
           )}
         </Section>
       </Rise>
@@ -244,9 +248,12 @@ export function GoalDetailBody({ goal }: { goal: GoalDetail }) {
               ))}
             </View>
           ) : (
-            <Text className="px-1 font-body text-sm text-muted">
-              {t("mobile.goals.detail.noCheers")}
-            </Text>
+            <Empty
+              compact
+              pictogram="message"
+              testID="goal.cheers.empty"
+              title={t("mobile.goals.detail.noCheers")}
+            />
           )}
         </Section>
       </Rise>

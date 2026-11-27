@@ -578,6 +578,7 @@ const BASE: NavigationDoc = {
     { title: "Terms", href: "/legal/terms" },
     { title: "Cookies", href: "/legal/cookies" },
     { title: "Delete account", href: "/legal/delete-account" },
+    { title: "Child safety", href: "/legal/child-safety" },
   ],
   productBar: PRODUCT_BAR_PAGES.map(bar),
 };

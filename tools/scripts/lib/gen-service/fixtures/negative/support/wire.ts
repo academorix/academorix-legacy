@@ -1,6 +1,8 @@
 import type { Header } from "encore.dev/api";
 
 export interface ThingWire {
+  /** The topic tests publish it as a v1 event (G22). */
+  version: 1;
   id: string;
 }
 

@@ -14,10 +14,13 @@ import {
  * framed (`PageShell` does it for you); the shell sizes its content area to match and,
  * for a canvas page in Focus, collapses the primary sidebar to its icon rail.
  *
- *   page      — legacy frame: centred max-w-7xl column with padding (unmigrated pages)
+ *   page      — legacy frame: centred column, at most 1600px, with padding (unmigrated pages)
  *   document  — same frame; PageShell narrows its own column to ≤720px
- *   list      — wide frame (max 1600px) so tables breathe
+ *   list      — same frame (max 1600px) so tables breathe
  *   canvas    — no frame: full-bleed, exactly the viewport height under the top bar
+ *
+ * The top bar is never capped: it spans the whole width beside the rail while the framed
+ * content under it stops at 1600px (`max-w-content`, THEME-W, ACA-1011).
  */
 export type ShellChrome = "page" | "document" | "list" | "canvas";
 

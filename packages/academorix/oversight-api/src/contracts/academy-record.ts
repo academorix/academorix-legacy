@@ -94,6 +94,11 @@ export interface DocumentOpening {
   at: IsoDateTime;
   lastsSeconds: number;
   by: OfficialRef;
+  /**
+   * The stored file behind the opening, readable by the opener only: `createDownload({ fileId })`
+   * answers the signed link (5 minutes, a new one per press, never cached).
+   */
+  fileId?: string;
 }
 
 export interface RegistryCheck {

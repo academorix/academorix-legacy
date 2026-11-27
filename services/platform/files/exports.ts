@@ -5,8 +5,8 @@ import { api } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
 import { warn } from "encore.dev/log";
 
-import { careFiles } from "./bucket";
-import { removeVariants } from "./derive";
+import { careFiles, errorClass, isObjectNotFound, variantKey } from "./bucket";
+import { isVariant } from "./derive";
 import { FileRow } from "./entities";
 import { getOrm } from "./orm";
 import { dequeueScan } from "./scan";
@@ -63,21 +63,34 @@ export async function purgeExpiredExports(now = new Date()): Promise<{ removed: 
     const tenantId = toPublicId("tenant", r.tenant_id);
     const fileId = toPublicId("file", r.file_id);
     try {
-      await withTenant(orm, { tenantID: tenantId }, async (em) => {
+      const kept = await withTenant(orm, { tenantID: tenantId }, async (em) => {
         const f = await em.findOne(FileRow, { id: fileId as never, purpose: EXPORT_PURPOSE });
-        // The object goes first: if that fails the row stays and the next sweep tries again.
-        await careFiles.remove(r.object_key).catch((e: unknown) => {
-          // An object already gone (quarantined, or removed by an earlier, interrupted sweep).
-          warn("files: export object not removed", {
-            fileId,
-            error: e instanceof Error ? e.message : "unknown",
-          });
-        });
-        if (f) {
-          await removeVariants(f.objectKey, f.variants);
-          await em.nativeDelete(FileRow, { id: f.id });
+        // The object goes first: if that fails the row and the expiry entry stay and the next
+        // sweep tries again (C-12). An object already gone (quarantined, or removed by an
+        // earlier, interrupted sweep) counts as removed. The log line carries the error class
+        // name only, never a message, key or file name.
+        const keys = [
+          r.object_key,
+          ...(f ? f.variants.filter(isVariant).map((v) => variantKey(f.objectKey, v)) : []),
+        ];
+        let failed = false;
+        for (const key of keys) {
+          try {
+            await careFiles.remove(key);
+          } catch (e) {
+            if (isObjectNotFound(e)) continue;
+            warn("files: export object not removed; kept for the next sweep", {
+              fileId,
+              error: errorClass(e),
+            });
+            failed = true;
+          }
         }
+        if (failed) return true;
+        if (f) await em.nativeDelete(FileRow, { id: f.id });
+        return false;
       });
+      if (kept) continue;
       await dequeueScan(r.object_key);
       await withGlobal(orm, (em) =>
         em.execute("DELETE FROM export_expiry WHERE object_key = ?", [r.object_key]),
@@ -86,7 +99,7 @@ export async function purgeExpiredExports(now = new Date()): Promise<{ removed: 
     } catch (e) {
       warn("files: export purge failed; it is retried on the next sweep", {
         fileId,
-        error: e instanceof Error ? e.message : "unknown",
+        error: errorClass(e),
       });
     }
   }

@@ -1,7 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
-
+import { join, resolve } from "node:path";
 import { rlsState, schemaDrift } from "@academorix/backend-kit/schema-checks";
 import { withGlobal } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
@@ -88,6 +87,20 @@ describe("website migrations", () => {
       );
       expect(versions[0]!.n).toBeGreaterThanOrEqual(0);
     });
+  });
+
+  it("the founding bar announcement (migration 9) is open to everyone: it never says 'by invitation'", () => {
+    // ACA-2135: anyone may found an academy while places last. Only the SET text is checked: the
+    // WHERE guard names migration 2's old seed text, which did say it.
+    const sql = readFileSync(
+      resolve(__dirname, "migrations/9_founding_offer_free_months.up.sql"),
+      "utf8",
+    );
+    const set = /SET copy = '(.*)',\n/.exec(sql)?.[1];
+    expect(set).toBeDefined();
+    const text = (JSON.parse(set!) as { en: { text: string } }).en.text;
+    expect(text).toContain("{months} months free on {plan}");
+    expect(text).not.toMatch(/invit/i);
   });
 
   it("seeds: Stripe and Cloudflare are subprocessors with no location (an owner gap), Resend is ours, and there is no intercom provider", async () => {
@@ -293,7 +306,7 @@ describe("website migrations", () => {
     expect(after).toEqual([]);
   });
 
-  it("migration 7's public claim is the owner's decision, written in the migration (no history row by design)", () => {
+  it("migration 7's public claim is the owner's decision, written in the migration (its history row is migration 8's)", () => {
     const sql = readFileSync(
       join(__dirname, "migrations", "7_sport_ai_topics_live.up.sql"),
       "utf8",
@@ -304,5 +317,94 @@ describe("website migrations", () => {
     // It is the ONLY statement: it writes to no history table.
     expect(sql).not.toMatch(/website_changes\s*\(/);
     expect(sql.match(/\b(INSERT|UPDATE|DELETE)\b/g)).toEqual(["UPDATE"]);
+  });
+
+  /* ACA-1309 (WEB-T18): migration 8 writes the history row, reason and approver migration 7 left out. */
+  const NIL_UUID = "00000000-0000-0000-0000-000000000000";
+  const migration8 = () =>
+    readFileSync(join(__dirname, "migrations", "8_sport_ai_topics_history.up.sql"), "utf8");
+  const ownerDecisionRows = (em: EntityManager, keys: string[]) =>
+    em.execute<
+      {
+        subject_key: string;
+        from_state: string | null;
+        to_state: string | null;
+        fields: string[];
+        reason: string | null;
+        actor_user_id: string;
+      }[]
+    >(
+      `SELECT subject_key, from_state, to_state, fields, reason, actor_user_id::text AS actor_user_id
+         FROM website_changes
+        WHERE subject = 'status' AND action = 'owner_decision'
+          AND subject_key IN (${keys.map(() => "?").join(", ")})`,
+      keys,
+    );
+
+  it("migration 8: each of the ten sport AI chips has one owner-decision history row and a reason", async () => {
+    const keys = SPORTS.map((s) => `/sports/${s}#ai-and-analysis`);
+    let rows: Awaited<ReturnType<typeof ownerDecisionRows>> = [];
+    let chips: { key: string; reason: string | null }[] = [];
+    await inRollback(async (em) => {
+      rows = await ownerDecisionRows(em, keys);
+      chips = await em.execute<{ key: string; reason: string | null }[]>(
+        `SELECT key, reason FROM website_status_chips WHERE key IN (${keys.map(() => "?").join(", ")}) AND changed_by IS NULL`,
+        keys,
+      );
+    });
+    // Every chip still as migration 7 left it has exactly one row; none of the ten was edited by an operator here.
+    expect(chips.map((c) => c.key).sort()).toEqual([...keys].sort());
+    expect(rows.map((r) => r.subject_key).sort()).toEqual([...keys].sort());
+    for (const r of rows) {
+      expect(r, r.subject_key).toMatchObject({
+        from_state: "coming",
+        to_state: "live",
+        fields: ["status"],
+        actor_user_id: NIL_UUID,
+      });
+      expect(r.reason, r.subject_key).toMatch(
+        /^Owner decision .*the owner's decision is the approval\.$/,
+      );
+    }
+    for (const c of chips) expect(c.reason, c.key).toMatch(/^Owner decision /);
+  });
+
+  it("migration 8 is idempotent and never touches a chip an operator edited (rolled back after)", async () => {
+    const keys = SPORTS.map((s) => `/sports/${s}#ai-and-analysis`);
+    const edited = keys[0]!;
+    let before = 0;
+    let after = 0;
+    let editedReason: string | null | undefined;
+    await inRollback(async (em) => {
+      before = (await ownerDecisionRows(em, keys)).length;
+      await em.execute(migration8());
+      await em.execute(migration8());
+      after = (await ownerDecisionRows(em, keys)).length;
+      // An operator edits one chip (their own reason); a re-run leaves it exactly so.
+      await em.execute(
+        `UPDATE website_status_chips SET changed_by = gen_random_uuid(), reason = 'operator reason' WHERE key = ?`,
+        [edited],
+      );
+      await em.execute(migration8());
+      editedReason = (
+        await em.execute<{ reason: string | null }[]>(
+          `SELECT reason FROM website_status_chips WHERE key = ?`,
+          [edited],
+        )
+      )[0]?.reason;
+      expect((await ownerDecisionRows(em, keys)).length).toBe(after);
+    });
+    expect(before).toBe(keys.length);
+    expect(after).toBe(before);
+    expect(editedReason).toBe("operator reason");
+  });
+
+  it("migration 8 names only the ten keys and keeps the operator guard", () => {
+    const sql = migration8().replace(/--.*$/gm, "");
+    expect(sql).not.toMatch(/LIKE/);
+    expect(sql.match(/changed_by IS NULL/g)).toHaveLength(2);
+    for (const s of SPORTS)
+      expect(sql.match(new RegExp(`/sports/${s}#ai-and-analysis`, "g"))).toHaveLength(2);
+    expect(sql.match(/\b(INSERT|UPDATE|DELETE)\b/g)).toEqual(["INSERT", "UPDATE"]);
   });
 });

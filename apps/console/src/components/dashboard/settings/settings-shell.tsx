@@ -19,7 +19,7 @@ import { moduleOn } from "@/lib/config";
 import { useLiveModulesVersion } from "@/lib/remote-config";
 import { useI18n, useLabel, useT } from "@/lib/i18n";
 
-import { useMediaQuery } from "../crud/use-media-query";
+import { useMediaQuery } from "../crud";
 import { initialsOf } from "../labels";
 import { TitleWithHelp } from "../help/page-help";
 import { InitialsAvatar, FormSkeleton } from "../ui";
@@ -86,8 +86,8 @@ function ItemLink({ item, onNavigate }: { item: SettingsItem; onNavigate?: () =>
         aria-current={active ? "page" : undefined}
         className={clsx(
           "flex items-start gap-3 rounded-control px-2.5 py-2 type-small",
-          "hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus",
-          active ? "bg-surface-secondary font-semibold" : "text-foreground",
+          "hover:bg-surface-row-hover focus-visible:outline-2 focus-visible:outline-focus",
+          active ? "bg-accent-soft font-semibold" : "text-foreground",
         )}
         state={item.href ? FROM_SETTINGS : undefined}
         to={href}
@@ -114,7 +114,7 @@ function IndexRow({ item }: { item: SettingsItem }) {
   return (
     <li className="border-t border-separator first:border-t-0">
       <Link
-        className="flex items-center gap-3 px-4 py-3 hover:bg-surface-secondary"
+        className="flex items-center gap-3 px-4 py-3 hover:bg-surface-row-hover"
         state={item.href ? FROM_SETTINGS : undefined}
         to={settingsHref(item)}
       >
@@ -172,7 +172,7 @@ function GroupDisclosure({
           <ChevronRight
             aria-hidden
             className={clsx(
-              "size-3.5 shrink-0 transition-transform duration-[var(--motion-quick,140ms)] motion-reduce:transition-none rtl:-scale-x-100",
+              "size-3.5 shrink-0 transition-transform duration-(--motion-collapse) ease-collapse motion-reduce:transition-none rtl:-scale-x-100",
               open && "rotate-90 rtl:rotate-90",
             )}
           />
@@ -180,7 +180,7 @@ function GroupDisclosure({
       </h2>
       <div
         className={clsx(
-          "grid transition-[grid-template-rows] duration-[var(--motion-quick,140ms)] motion-reduce:transition-none",
+          "grid transition-[grid-template-rows] duration-(--motion-collapse) ease-collapse motion-reduce:transition-none",
           open ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
         )}
         id={panel}
@@ -263,7 +263,7 @@ function SettingsNav({ variant }: { variant: "sidebar" | "index" }) {
       )}
     >
       <Link
-        className="type-small inline-flex w-fit items-center gap-1.5 rounded-control px-1 py-0.5 font-semibold hover:bg-surface-secondary"
+        className="type-small inline-flex w-fit items-center gap-1.5 rounded-control px-1 py-0.5 font-semibold hover:bg-surface-row-hover"
         to={lastRoute()}
       >
         <ArrowLeft aria-hidden className="size-4 rtl:-scale-x-100" />
@@ -378,7 +378,7 @@ function SettingsNav({ variant }: { variant: "sidebar" | "index" }) {
             {hits.map((h) => (
               <li key={h.key}>
                 <Link
-                  className="block rounded-control px-2.5 py-1.5 type-small hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus"
+                  className="block rounded-control px-2.5 py-1.5 type-small hover:bg-surface-row-hover focus-visible:outline-2 focus-visible:outline-focus"
                   to={`/settings/${settingsRouteOf(h.page)}#setting-${h.key}`}
                 >
                   <span className="block truncate">{h.label}</span>

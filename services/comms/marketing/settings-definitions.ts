@@ -159,6 +159,31 @@ export default defineSettings("marketing", {
         : "The confirmation link works for 1 to 30 days",
     ui: { control: "number", min: 1, max: 30 },
   },
+  /*
+   * The member's own yes to the academy's public website (FA-12g, ACA-714): a staff member's
+   * approved official photo may appear on the academy's site only while this is on. Per academy
+   * (`perTenantUser`), off until the person turns it on, and only the person sets it (user scope;
+   * nobody can turn it on for them). The key's history is the consent record (who, when,
+   * before -> after); a site block that shows staff reads it per person and leaves the photo out
+   * when it is off.
+   */
+  "privacy.website.staffPhoto": {
+    type: "boolean",
+    default: false,
+    scopes: ["user"],
+    permission: {},
+    perTenantUser: true,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.privacy.website.staffPhoto",
+      description: "setting.privacy.website.staffPhoto.description",
+    },
+    keywords: ["website", "photo", "consent", "privacy", "public"],
+    page: "privacy",
+    group: "websitePhoto",
+    order: 1,
+    surfaces: ["mobile"],
+  },
   // Referral programme (row 15.25): plain settings, edited on the console's Referrals page.
   "marketing.referralsEnabled": {
     type: "boolean",

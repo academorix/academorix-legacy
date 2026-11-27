@@ -44,6 +44,7 @@ export const FILES = {
   topics: "topics.ts",
   subscriptions: "subscriptions.ts",
   cron: "cron.ts",
+  workflows: "workflow-triggers.ts",
 };
 
 export const HTTP_METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"];
@@ -148,6 +149,8 @@ export const TOP_KEYS = [
   "handWritten",
   "gate",
   "edgeProof",
+  "preset",
+  "workflows",
 ];
 export const QUERY_KEYS = [
   "kind",
@@ -300,7 +303,78 @@ export const GENERATED_TOPIC_KEYS = [
   "typeImports",
   "delivery",
   "file",
+  "version",
+  "supersedes",
+  "internalJob",
 ];
+
+/**
+ * Event versions of a generated topic (row 14.20, docs/standards/event-versioning.md; G22): `version` is the
+ * payload's literal `version: N`; a topic named `<base>-vN` carries version N, and version N >= 2 lives on
+ * `<base>-vN` and names its predecessor (`supersedes: "<topic of version N-1>"`, or `{ name, removed: true }`
+ * once that topic is gone). `internalJob: true` (only the owning service subscribes) is exempt.
+ */
+export const TOPIC_VERSION_SUFFIX = /-v(\d+)$/;
+export const SUPERSEDES_KEYS = ["name", "removed"];
+
+/**
+ * `workflows: true` (rows 14.15 and 14.22): the durable-workflow engine's two triggers, written into
+ * `workflow-triggers.ts`. The engine itself is the service's own `workflows()` in `./workflows`
+ * (packages/figentra/workflows). The names are the ones the hand-written services (tenancy,
+ * notifications) already use, so a converted service keeps its Encore resources.
+ */
+export const WORKFLOW_KEYS = ["title", "every", "maxConcurrency"];
+export const WORKFLOW_ENGINE = { file: "./workflows", export: "workflows" };
+export const WORKFLOW_DEFAULTS = {
+  title: "Run due workflow steps: timers, retries, crashed-worker leases and outbox leftovers",
+  every: "1m",
+  maxConcurrency: 2,
+};
+/** The exports `workflow-triggers.ts` writes; none of them may be declared anywhere else in the service. */
+export const WORKFLOW_EXPORTS = {
+  payload: "WorkflowTickV1",
+  topic: "workflowTick",
+  subscription: "_workflowTick",
+  endpoint: "runWorkflows",
+  cron: "_workflows",
+};
+/** The Encore names of a service's workflow triggers (topic, subscription, cron, internal path). */
+export const workflowNames = (service) => ({
+  topic: `${service}-workflow-tick`,
+  subscription: `${service}-workflow-tick`,
+  cron: `${service}-workflows`,
+  path: `/internal/${service}/workflows/tick`,
+});
+
+/**
+ * The app declaration (`services/app.declaration.ts`, `defineApp({...})`: the `kind-encore-app` presets of
+ * docs/plans/define-app.md). `presets` is the only key: service defaults a declaration takes by naming
+ * `preset`. The gateway and CORS stay in `services/encore.app` (one gateway per product): those keys are
+ * refused with that answer, never written.
+ */
+export const APP_FILE = "services/app.declaration.ts";
+export const APP_KEYS = ["presets"];
+export const APP_ENCORE_KEYS = [
+  "id",
+  "lang",
+  "global_cors",
+  "globalCors",
+  "cors",
+  "gateway",
+  "gateways",
+  "build",
+];
+/**
+ * What a preset may hold: the service keys it defaults, and the defaults of generated topics and subscriptions.
+ * A service's own value always wins; `idempotency` and `audit` are taken only by a service that has a write
+ * needing them (a keyed write, an audited write), so a preset never adds a file a service does not use.
+ * Rate limits are the `retryAfterHeader` middleware, the event delivery guarantee is `topics.delivery`.
+ */
+export const PRESET_KEYS = ["middlewares", "idempotency", "audit", "topics", "subscriptions"];
+export const PRESET_TOPIC_KEYS = ["delivery"];
+export const PRESET_SUBSCRIPTION_KEYS = ["ackDeadline", "maxConcurrency", "retryPolicy"];
+/** A preset name: lower kebab case. */
+export const PRESET_NAME = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 /** `generated.topics[].file`: `./<stem>`, one segment of the service folder, no extension. */
 export const TOPIC_FILE = /^\.\/[A-Za-z][A-Za-z0-9-]*$/;
 /** The default generated topics file (`FILES.topics`) without extension. */

@@ -66,6 +66,8 @@
 /ar/integrations/zendesk
 /ar/integrations/zendesk/opengraph-image
 /ar/legal
+/ar/legal/child-safety
+/ar/legal/child-safety/opengraph-image
 /ar/legal/cookies
 /ar/legal/cookies/opengraph-image
 /ar/legal/delete-account
@@ -299,6 +301,8 @@
 /integrations/zendesk
 /integrations/zendesk/opengraph-image
 /legal
+/legal/child-safety
+/legal/child-safety/opengraph-image
 /legal/cookies
 /legal/cookies/opengraph-image
 /legal/delete-account
@@ -479,6 +483,8 @@
 /ru/integrations/zendesk
 /ru/integrations/zendesk/opengraph-image
 /ru/legal
+/ru/legal/child-safety
+/ru/legal/child-safety/opengraph-image
 /ru/legal/cookies
 /ru/legal/cookies/opengraph-image
 /ru/legal/delete-account

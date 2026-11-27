@@ -9,6 +9,8 @@ import type {
   IsoDateTime,
   LicenceStatus,
   LocalizedText,
+  Page,
+  PageQuery,
   PersonPicture,
   SportKey,
   TextRef,
@@ -353,9 +355,10 @@ export interface PortalApi {
   submitPortalReport(input: SubmitPortalReportInput): Promise<PortalReceipt>;
   /**
    * The cases against the academy signed in to the portal (portal session; `unauthenticated`
-   * without one), newest first, each with the step an appeal may be filed against.
+   * without one), newest first, each with the step an appeal may be filed against; paged by cursor
+   * like every other list (`total` counts all of the academy's cases).
    */
-  listPortalCases(): Promise<{ cases: readonly PortalCase[] }>;
+  listPortalCases(query?: PageQuery): Promise<Page<PortalCase>>;
   /**
    * The academy files its appeal through its own portal session (owner or admin; the academy comes
    * from the session, never from the request). Academy-scoped: a case of another academy is

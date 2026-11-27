@@ -9,7 +9,7 @@ import { notify } from "@/components/platform/notify";
 import { useT } from "@/lib/i18n";
 
 import { formatDate, formatNumber } from "../format";
-import { SelectField } from "../pickers/select-field";
+import { SelectField } from "../pickers";
 import { ErrorNote, Panel } from "../ui";
 import { Mark } from "@/components/platform/mark";
 

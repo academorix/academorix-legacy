@@ -84,8 +84,10 @@ describe("price catalogue", () => {
     });
     const pub = await website.publicWebsiteCatalogue();
     expect(pub.cacheControl).toBe("public, max-age=60");
-    const { cacheControl: _c, ...body } = JSON.parse(JSON.stringify(pub));
+    const { cacheControl: _c, signup, ...body } = JSON.parse(JSON.stringify(pub));
     void _c;
+    // ACA-2135: the sign-up policy rides along (the Ops setting, off by default: open).
+    expect(signup).toEqual({ inviteOnly: false });
     const places = Object.fromEntries(pub.foundingOffers.map((o) => [o.key, o.placesLeft]));
     expect(body).toEqual(codeWire(places));
     expect(pub.source).toBe("code");

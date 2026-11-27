@@ -26,6 +26,11 @@ section 10). So "changes since the last read" below means:
 | 3 | Data processing agreement | 1.0, effective 1 December 2026 | `/legal/dpa` | none |
 | 4 | Cookie policy | draft of 29 September 2026, no version | `/legal/cookies` | Draft |
 | 5 | Delete your account | draft of 10 October 2026, no version | `/legal/delete-account` | Draft |
+| 6 | Child safety standards | draft of 26 November 2026, no version | `/legal/child-safety` | Draft |
+
+The child safety standards (ACA-971) reached /legal on the same train as this pack and are not
+reviewed in it; they have their own `LEGAL_CONFIRMED` entry and stay a draft until confirmed the
+same way.
 
 Terms, privacy and DPA lost their Draft badge on 23 November, when the owner approved v1.0. The
 cookie policy and the delete-account page still open with "Pending legal review — English
@@ -146,7 +151,8 @@ English version prevails."
 The change is prepared in the code and stays off until you answer (ACA-2326):
 
 - `apps/web/lib/marketing/content/docs/legal.ts` has one entry per draft document in
-  `LEGAL_CONFIRMED` (cookie policy, delete-account page). Each is `null` today.
+  `LEGAL_CONFIRMED` (cookie policy, delete-account page, child safety standards). Each is `null`
+  today.
 - When you confirm a document on ACA-2326, the build session sets its entry to the date of your
   comment and the languages whose translation you confirmed, for example
   `cookies: { on: "2026-12-02", translations: ["ar"] }`. One document at a time is fine.

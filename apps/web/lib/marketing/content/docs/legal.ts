@@ -1,6 +1,7 @@
 /**
  * `legal` documents: terms of service, privacy policy, data processing agreement, cookie policy,
- * and how to delete an account (the Play / App Store account-deletion page).
+ * how to delete an account (the Play / App Store account-deletion page) and the child safety
+ * standards (the Google Play child-safety standards page, ACA-971).
  *
  * Terms, privacy and DPA are version 1.0, effective 1 December 2026, approved by the owner in
  * English and Arabic on 23 November 2026 (ACA-2108). Their text is NOT written here: it comes from
@@ -8,10 +9,11 @@
  * page shows the approved text exactly. They are indexed, and final in Arabic (`translationFinal`);
  * in every other language they stay a draft (notice, noindex: English prevails).
  *
- * The cookie policy and the delete-account page are still DRAFTS FOR COUNSEL REVIEW (2026-09-29):
- * they open with the "Pending legal review — English prevails" notice, carry the Draft badge on
- * /legal and stay noindex, until Qossai confirms each one in writing on ACA-2326 and its entry in
- * `LEGAL_CONFIRMED` is set (the review pack: `docs/legal/review-pack-aca-2326.md`). Bracketed
+ * The cookie policy and the delete-account page (2026-09-29) and the child safety standards
+ * (2026-11-26) are still DRAFTS FOR COUNSEL REVIEW: they open with the "Pending legal review —
+ * English prevails" notice, carry the Draft badge on /legal and stay noindex, until Qossai
+ * confirms each one in writing on ACA-2326 and its entry in `LEGAL_CONFIRMED` is set (the review
+ * pack: `docs/legal/review-pack-aca-2326.md`). Bracketed
  * `[… — to be provided / confirm]` markers are deliberate placeholders for facts the owner has not
  * supplied yet; search for "[" before publishing a final version.
  *
@@ -20,6 +22,8 @@
  * boxed review notice and "The short version". Every numbered clause after them carries an
  * anchor, so the contents list links to it.
  */
+import { RETENTION_WINDOWS } from "@academorix/domain";
+
 import type { LegalDoc, ProseBlock } from "../schema";
 
 import { LEGAL_V1, type LegalV1Doc } from "./legal-v1.generated";
@@ -27,6 +31,14 @@ import { LEGAL_V1, type LegalV1Doc } from "./legal-v1.generated";
 const UPDATED = "2026-09-29";
 /** The day the owner approved v1.0 (the sitemap's `lastmod`; the effective date is in the text). */
 const UPDATED_V1 = "2026-11-23";
+
+/**
+ * Days between a deletion request and the erasure: the registry default of the platform setting
+ * `retention.account.deletionGraceDays` (an operator may only lengthen it). The Arabic and Russian
+ * texts are keyed by this English sentence, so a changed default fails their coverage test until
+ * the text is reviewed and translated again.
+ */
+const ACCOUNT_GRACE_DAYS = RETENTION_WINDOWS["retention.account.deletionGraceDays"].default;
 
 /** Owner decisions (2026-09-29) and the placeholders still open (listed in the drafting report). */
 const CONTACT_EMAIL = "legal@academorix.com";
@@ -37,8 +49,15 @@ const ENTITY =
 
 const ADDRESS = "Figentra Technologies LLC, United Arab Emirates.";
 
-/** The two documents still drafted here, outside v1.0. */
-export type DraftLegalSlug = "cookies" | "delete-account";
+/**
+ * The designated child-safety point of contact Google Play asks for (child safety standards,
+ * ACA-971): the legal mailbox until the owner names a dedicated one. Change it here only; the
+ * Arabic and Russian dictionaries repeat every sentence that names it.
+ */
+const CHILD_SAFETY_EMAIL = CONTACT_EMAIL;
+
+/** The documents still drafted here, outside v1.0. */
+export type DraftLegalSlug = "cookies" | "delete-account" | "child-safety";
 
 /** A draft document's written legal confirmation (ACA-2326). */
 export interface LegalConfirmation {
@@ -47,6 +66,12 @@ export interface LegalConfirmation {
   /** The locales whose translation he confirmed too; `[]` confirms the English text only. */
   translations: readonly string[];
 }
+
+/**
+ * The base locale a confirmed document lists first in `translationFinal`: an empty list reads as a
+ * draft (ACA-2158), so a document confirmed in English only still names a final language.
+ */
+const CONFIRMED_BASE_LOCALE = "en";
 
 /**
  * Which draft documents have their written legal confirmation (ACA-2326). `null`: still a draft
@@ -60,6 +85,7 @@ export interface LegalConfirmation {
 export const LEGAL_CONFIRMED: Readonly<Record<DraftLegalSlug, LegalConfirmation | null>> = {
   cookies: null,
   "delete-account": null,
+  "child-safety": null,
 };
 
 /** A paragraph, or a bullet list that belongs to the paragraph before it. */
@@ -100,36 +126,41 @@ interface LegalSource {
   summary: string;
   shortVersion: string[];
   clauses: Clause[];
+  /** The draft's date (ISO) and how the notice writes it; default the 2026-09-29 drafts. */
+  updated?: { iso: string; label: string };
 }
 
-/** The review notice a draft opens with. */
-const REVIEW_NOTICE: ProseBlock = {
+/** The review notice a draft opens with, dated as the draft. */
+const reviewNotice = (updatedLabel: string): ProseBlock => ({
   heading: "Pending legal review — English prevails",
   boxed: true,
   paragraphs: [
     `This document is a draft prepared for review by our legal counsel. We publish it so academies and families can see how we intend to work. It may change before it takes effect on ${EFFECTIVE}.`,
-    "Until then, any signed order form or agreement between your academy and us governs. If a translation differs from the English version, the English version prevails. Last updated: 29 September 2026.",
+    `Until then, any signed order form or agreement between your academy and us governs. If a translation differs from the English version, the English version prevails. Last updated: ${updatedLabel}.`,
   ],
-};
+});
 
 function legal(
   opts: LegalSource,
   confirmed: LegalConfirmation | null = LEGAL_CONFIRMED[opts.slug],
 ): LegalDoc {
   const { slug, title, summary } = opts;
+  const updated = opts.updated ?? { iso: UPDATED, label: "29 September 2026" };
   // Confirmed (ACA-2326): the v1.0 "English prevails" line in place of the review notice.
-  const opening: ProseBlock = confirmed ? { paragraphs: [LEGAL_V1.terms.prevails] } : REVIEW_NOTICE;
+  const opening: ProseBlock = confirmed
+    ? { paragraphs: [LEGAL_V1.terms.prevails] }
+    : reviewNotice(updated.label);
   return {
     _type: "legal",
     _id: `legal-${slug}`,
     slug,
     title,
     summary,
-    updated: confirmed?.on ?? UPDATED,
+    updated: confirmed?.on ?? updated.iso,
     seo: confirmed
       ? { title, description: summary }
       : { title, description: summary, noIndex: true },
-    ...(confirmed ? { translationFinal: [...confirmed.translations] } : {}),
+    ...(confirmed ? { translationFinal: [CONFIRMED_BASE_LOCALE, ...confirmed.translations] } : {}),
     sections: [
       {
         _type: "hero",
@@ -338,7 +369,7 @@ const DELETE_ACCOUNT_SOURCE: LegalSource = {
   shortVersion: [
     "In the app: Me → Settings → Delete account.",
     `Without the app: write to ${CONTACT_EMAIL} from the email address on your account.`,
-    "Sign-in stops at once. We erase your account data 30 days later.",
+    `Sign-in stops at once. We erase your account data ${ACCOUNT_GRACE_DAYS} days later.`,
     "Records an academy keeps, such as invoices, attendance and safeguarding records, stay with the academy.",
   ],
   clauses: [
@@ -366,7 +397,7 @@ const DELETE_ACCOUNT_SOURCE: LegalSource = {
       anchor: "what-is-deleted",
       heading: "What we delete",
       body: [
-        "When you ask, we end all your sessions and refuse new sign-ins. 30 days later we erase your account data:",
+        `When you ask, we end all your sessions and refuse new sign-ins. ${ACCOUNT_GRACE_DAYS} days later we erase your account data:`,
         [
           "your name is replaced with “Deleted user” and your email address with an address that cannot receive mail;",
           "your profile photo is removed;",
@@ -403,9 +434,130 @@ const DELETE_ACCOUNT_SOURCE: LegalSource = {
   ],
 };
 
+/* -------------------------------------------------------- child safety */
+
+/**
+ * The published standards Google Play's Child Safety Standards policy asks of apps in its Social
+ * and Dating categories (ACA-971; Play Console shows the declaration when it applies): CSAE named,
+ * the in-app report, CSAM removal and reporting, the laws followed and a designated contact. Facts from `services/comms/messaging` (families
+ * message staff only, a guardian copied on every staff ↔ under-18 thread, no staff delete, 7-year
+ * retention, Report → `safety.raiseConcern`), `services/comms/community` (photo consent at read,
+ * contact-seeking held, report), `services/care/safety` (DSL rota, pickup codes). The owner
+ * confirms the contact and enters `https://academorix.com/legal/child-safety` in Play Console.
+ */
+const CHILD_SAFETY_SOURCE: LegalSource = {
+  slug: "child-safety",
+  title: "Child safety standards",
+  summary:
+    "Our standards against child sexual abuse and exploitation (CSAE) in the Academorix apps, console and website: what we prohibit, how to report a concern, what we do about it and who to contact.",
+  updated: { iso: "2026-11-26", label: "26 November 2026" },
+  shortVersion: [
+    "We do not tolerate child sexual abuse and exploitation (CSAE) or child sexual abuse material (CSAM) anywhere in Academorix.",
+    "In the app, press and hold a message and choose “Report to the safeguarding lead”.",
+    `Without the app, or if your concern is about an academy or its staff, write to ${CHILD_SAFETY_EMAIL}.`,
+    "We remove CSAM as soon as we know of it, suspend the accounts involved and report it to the authorities.",
+    "If a child is in immediate danger, call the police first: 999 in the United Arab Emirates.",
+  ],
+  clauses: [
+    {
+      anchor: "scope",
+      heading: "What these standards cover",
+      body: [
+        `These standards apply to the Academorix apps for coaches, families and athletes on Google Play and the App Store, to the Academorix console and to academorix.com. ${ENTITY}`,
+        "Sports academies use Academorix to run their programmes, so many of the people it serves are children and their guardians. Keeping those children safe comes before every other feature.",
+      ],
+    },
+    {
+      anchor: "prohibited",
+      heading: "What we prohibit",
+      body: [
+        "Child sexual abuse and exploitation is prohibited on Academorix in every form. Nobody may use Academorix to:",
+        [
+          "create, upload, store, share or ask for child sexual abuse material (CSAM), including drawn, edited or AI-generated images;",
+          "groom a child: build a child's or a family's trust in order to abuse or exploit the child;",
+          "sexualise a child in words, pictures or video, including comments on a child's photos or clips;",
+          "ask a child for private photos or contact details, or to keep a conversation secret or move it off Academorix;",
+          "threaten or pressure a child with images or information about them (sextortion);",
+          "offer, advertise or arrange a child for sexual purposes, or traffic a child.",
+        ],
+        "These rules apply to everyone: academy staff and coaches, guardians, athletes and our own team.",
+      ],
+    },
+    {
+      anchor: "safeguards",
+      heading: "How Academorix protects children",
+      body: [
+        "Academorix is built so that unsafe contact with a child is hard and is seen:",
+        [
+          "families message the academy's staff, never each other, and never see other children's details;",
+          "when a staff member and an athlete under 18 talk, a guardian is copied on the conversation and cannot be removed from it;",
+          "staff cannot delete messages: conversations are kept as safeguarding evidence, for seven years when a child is in them;",
+          "each academy names safeguarding leads; only they read safeguarding cases, and every read is logged;",
+          "where an academy turns on its community feed, a child's photo is shown only while their guardian's photo consent stands, and posts or comments that seek private contact with a child are held for review;",
+          "children are released only to people their guardians approved, checked with a one-time code.",
+        ],
+      ],
+    },
+    {
+      anchor: "report",
+      heading: "How to report a concern",
+      body: [
+        "In the app, press and hold the message and choose “Report to the safeguarding lead”. In the academy community, use Report on the post or comment. The report reaches the academy's safeguarding lead as a safeguarding concern, and you get a receipt.",
+        `Without the app, or if your concern is about an academy, its staff or Academorix itself, write to ${CHILD_SAFETY_EMAIL}. Tell us what happened, when, and who was involved. Never send us an image of a child that may be abuse material: describe it instead.`,
+        "If a child is in immediate danger, call the police first: 999 in the United Arab Emirates, or the local emergency number where you are.",
+      ],
+    },
+    {
+      anchor: "action",
+      heading: "What we do when we learn of abuse",
+      body: [
+        "When we learn of CSAE or CSAM on Academorix, from a report or in any other way, we:",
+        [
+          "remove the material, or block access to it, at once;",
+          "suspend the accounts involved while we look into it, and close them when the concern is confirmed;",
+          "keep the evidence securely, open only to the people who must see it, for as long as the law and any investigation require;",
+          "report confirmed CSAM, and any child at risk, to the competent law-enforcement authorities and, where appropriate, to the National Center for Missing & Exploited Children (NCMEC);",
+          "tell the academy's safeguarding lead, unless the authorities ask us not to or the concern is about the academy itself;",
+          "co-operate fully with the police and the other authorities.",
+        ],
+        "We never warn the person reported.",
+      ],
+    },
+    {
+      anchor: "academies",
+      heading: "What we expect of academies",
+      body: [
+        "Each academy is responsible for safeguarding in its own programmes. Our terms require it to use Academorix lawfully and safely, and we expect it to:",
+        [
+          "name at least one safeguarding lead in Academorix and keep the list up to date;",
+          "check its staff before they work with children, and keep those checks current;",
+          "act on every concern raised with it, and report to the authorities as local law requires.",
+        ],
+        "We may suspend an academy that does not act on a confirmed concern.",
+      ],
+    },
+    {
+      anchor: "law",
+      heading: "The law we follow",
+      body: [
+        "We comply with the child-protection laws that apply to us, including UAE Federal Law No. 3 of 2016 on Child Rights (Wadeema's Law) and Federal Decree-Law No. 34 of 2021 on Combating Rumours and Cybercrimes, and with the law of each country where an academy uses Academorix.",
+        "We publish these standards as Google Play's Child Safety Standards policy requires.",
+      ],
+    },
+    {
+      anchor: "contact",
+      heading: "Child-safety contact",
+      body: [
+        `Our designated child-safety contact handles reports from families, academies, app stores and law enforcement, and can speak to how we prevent CSAM: ${CHILD_SAFETY_EMAIL}. ${ADDRESS}`,
+      ],
+    },
+  ],
+};
+
 const DRAFT_SOURCES: Readonly<Record<DraftLegalSlug, LegalSource>> = {
   cookies: COOKIES_SOURCE,
   "delete-account": DELETE_ACCOUNT_SOURCE,
+  "child-safety": CHILD_SAFETY_SOURCE,
 };
 
 /**
@@ -419,8 +571,12 @@ export const draftLegalDoc = (
 
 const COOKIES = draftLegalDoc("cookies");
 const DELETE_ACCOUNT = draftLegalDoc("delete-account");
+const CHILD_SAFETY = draftLegalDoc("child-safety");
 
-export const LEGAL: LegalDoc[] = [TERMS, PRIVACY, DPA, COOKIES, DELETE_ACCOUNT];
+/** Exported on its own so the redesign serves it before the dataset has a copy (`docs/land`). */
+export { CHILD_SAFETY };
+
+export const LEGAL: LegalDoc[] = [TERMS, PRIVACY, DPA, COOKIES, DELETE_ACCOUNT, CHILD_SAFETY];
 
 /**
  * What a document's card on the /legal hub says (and `/llms.txt`, which reads the cards). The v1.0
@@ -439,9 +595,11 @@ export const legalCardSummary = (l: LegalDoc): string => CARD_SUMMARY[l.slug] ??
 
 /**
  * Whether a legal document is still a draft awaiting legal review: not v1.0 and not confirmed on
- * ACA-2326 (neither lists `translationFinal`).
+ * ACA-2326 (neither lists `translationFinal`). An empty list names no final translation and is a
+ * draft too (ACA-2158).
  */
-export const isDraftLegal = (l: Pick<LegalDoc, "translationFinal">): boolean => !l.translationFinal;
+export const isDraftLegal = (l: Pick<LegalDoc, "translationFinal">): boolean =>
+  !l.translationFinal?.length;
 
 /** The /legal hub card's badge: "Draft" while the document awaits legal review, none after. */
 export const legalCardBadge = (l: Pick<LegalDoc, "translationFinal">): { badge?: string } =>

@@ -1,8 +1,9 @@
 /**
  * The Draft badges on /legal come off only with a written legal confirmation (ACA-2326).
  *
- *   1. today the cookie policy and the delete-account page are drafts: review notice, noindex,
- *      the Draft badge, and the /legal intro names the badge; terms, privacy and DPA carry none;
+ *   1. today the cookie policy, the delete-account page and the child safety standards are
+ *      drafts: review notice, noindex, the Draft badge, and the /legal intro names the badge;
+ *      terms, privacy and DPA carry none;
  *   2. a confirmed document (`draftLegalDoc(slug, { on, translations })`, what setting its
  *      `LEGAL_CONFIRMED` entry does) opens with the "English prevails" line, is indexed, loses the
  *      badge and is final in the confirmed locales only;
@@ -32,11 +33,11 @@ const { noticeKind } = await import("../lib/marketing/translation-notice.ts");
 const { AR } = await import(`${C}/ar/index.ts`);
 const { RU } = await import(`${C}/ru/index.ts`);
 
-const DRAFTS = ["cookies", "delete-account"];
+const DRAFTS = ["cookies", "delete-account", "child-safety"];
 const doc = (slug) => LEGAL.find((d) => d.slug === slug);
 const firstBlock = (d) => d.sections.find((s) => s._type === "prose").blocks[0];
 
-test("1: cookie policy and delete-account stay drafts until confirmed on ACA-2326", () => {
+test("1: cookie policy, delete-account and child safety stay drafts until confirmed on ACA-2326", () => {
   for (const slug of DRAFTS) {
     assert.equal(LEGAL_CONFIRMED[slug], null, `${slug} must stay null until Qossai confirms`);
     const d = doc(slug);

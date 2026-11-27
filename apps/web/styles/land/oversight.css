@@ -14,7 +14,7 @@
     overflow-x: clip;
     padding: 48px var(--ld-gutter);
     /* the header and the product bar (56 px) sit above an anchored section */
-    scroll-margin-top: calc(var(--ld-header-h) + 56px);
+    scroll-margin-top: calc(var(--ld-stack-h) + 56px);
   }
   @media (min-width: 768px) {
     .ov-sec {
@@ -26,7 +26,7 @@
     z-index: 1;
   }
   .ov-next > .lk-next {
-    scroll-margin-top: calc(var(--ld-header-h) + 56px);
+    scroll-margin-top: calc(var(--ld-stack-h) + 56px);
   }
 
   /* wide or phone picture of the same screen: CSS decides at first paint, nothing moves */
@@ -486,7 +486,7 @@
     }
     .ov-act-head {
       position: sticky;
-      top: calc(var(--ld-header-h) + 56px + 24px);
+      top: calc(var(--ld-stack-h) + 56px + 24px);
     }
   }
   @media (min-width: 768px) {
@@ -1198,7 +1198,7 @@
      land.css 0d) with a Paper form card; the card's own button stays ink as the slab's (PAGE-TYPES 11) */
   .ov-slab {
     padding: 48px var(--ld-gutter);
-    scroll-margin-top: calc(var(--ld-header-h) + 56px);
+    scroll-margin-top: calc(var(--ld-stack-h) + 56px);
   }
   @media (min-width: 768px) {
     .ov-slab {

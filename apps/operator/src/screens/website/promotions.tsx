@@ -1,5 +1,6 @@
 import type { PromotionKind, PromotionShownState, WebsitePromotion } from "@academorix/api";
 import { FitSegment } from "@/components/fit-segment";
+import { Panel } from "@/components/panel";
 import { OpsGrid } from "@/components/ops-grid";
 import {
   useEndWebsitePromotion,
@@ -428,10 +429,7 @@ function PromotionsBoard({
         />
       ) : null}
 
-      <section
-        aria-label={w("listTitle")}
-        className="space-y-3 rounded-surface border border-separator bg-surface p-4"
-      >
+      <Panel aria-label={w("listTitle")} className="gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 font-heading text-lg font-bold uppercase">
             <Megaphone aria-hidden className="size-4 text-accent" />
@@ -458,7 +456,7 @@ function PromotionsBoard({
             getRowId={(p) => p.id}
           />
         )}
-      </section>
+      </Panel>
 
       <EightWeeks clashes={clashes} rows={rows} win={win} />
 
@@ -800,10 +798,7 @@ function EightWeeks({
   const ticks = timelineTicks(win);
   const first = clashes[0];
   return (
-    <section
-      aria-label={w("timelineTitle")}
-      className="space-y-3 rounded-surface border border-separator bg-surface p-4"
-    >
+    <Panel aria-label={w("timelineTitle")} className="gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 font-heading text-lg font-bold uppercase">
           <Calendar aria-hidden className="size-4 text-accent" />
@@ -939,6 +934,6 @@ function EightWeeks({
           </p>
         </div>
       ) : null}
-    </section>
+    </Panel>
   );
 }

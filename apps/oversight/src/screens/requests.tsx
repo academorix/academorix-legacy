@@ -2,10 +2,12 @@ import type { OversightSession, RequestRow, RequestTab } from "@academorix/overs
 import { Button } from "@heroui/react";
 import { useNavigate, useSearchParams } from "react-router";
 
+import { ApprovalStateChip } from "@/components/approval-kit";
 import { Ltr, OfficialLine } from "@/components/case-kit";
 import { EntityLink } from "@/components/entity-link";
 import { Panel } from "@/components/kit";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
+import { LiveAsOf } from "@/components/live-feed";
 import {
   ResourceTable,
   type ResourceColumn,
@@ -99,6 +101,7 @@ function useColumns(): ResourceColumn<RequestRow>[] {
       cell: (r) => (
         <span className="flex max-w-52 flex-col items-start gap-1">
           <RequestStatusChip status={r.status} />
+          {r.pendingApprovalId ? <ApprovalStateChip state="pending" /> : null}
           <span className="text-xs text-muted">
             {r.status === "awaiting_approval"
               ? t("oversight.requests.line.academyNext")
@@ -234,11 +237,14 @@ export function RequestsScreen({
     <PageShell variant="list">
       <PageHeader
         actions={
-          session.can.requestRecords ? (
-            <Button size="sm" variant="primary" onPress={() => void navigate("/requests/new")}>
-              {t("oversight.requests.ask")}
-            </Button>
-          ) : undefined
+          <div className="flex flex-wrap items-center gap-3">
+            <LiveAsOf surface="requests" />
+            {session.can.requestRecords ? (
+              <Button size="sm" variant="primary" onPress={() => void navigate("/requests/new")}>
+                {t("oversight.requests.ask")}
+              </Button>
+            ) : null}
+          </div>
         }
         description={t("oversight.requests.subtitle", { authority: session.authority.shortName })}
         title={t("oversight.requests.title")}

@@ -22,7 +22,7 @@ import { radiusStep } from "@/lib/v2-view";
  */
 
 /** = V2_STYLESHEET in app/[locale]/layout.tsx (scripts/site-preview.test.mjs keeps them equal). */
-const V2_STYLESHEET = "/v2/site.css?v=4";
+const V2_STYLESHEET = "/v2/site.css?v=5";
 
 type Props = { children: ReactNode; params: Promise<{ locale: string; token: string }> };
 

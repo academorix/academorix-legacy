@@ -12,6 +12,11 @@
  *                  one step after another. One slow pulse on the step being built.
  *   StoreListing   a Night stage: the store texts in English and Arabic side by side.
  *
+ * The hero's two pictures answer a press (ui.md "Frames"; `kit/example-picture`, each a labelled
+ * group, local state only): on the home screen every app and the academy's own icon show the example
+ * note (the dock stays drawn); on the store page the Get button and the screenshots show it. The
+ * stepped track has no control and stays a picture.
+ *
  * Shared parts (needs, price by plan, questions, related, the closing band): `../shared`.
  * CSS: `styles/land/addons-sms-sender.css`, prefixed `.ao-sa-`.
  */
@@ -45,6 +50,7 @@ import type {
 } from "@/lib/marketing/content";
 
 import { Chip, Eyebrow, Head, Title } from "../../../kit/base";
+import { ExamplePicture, PicturePress } from "../../../kit/example-picture";
 import { LoopStage } from "../../../kit/loop-stage";
 import type { SectionProps } from "../../types";
 import { AddOnHeroShell } from "../shared/hero";
@@ -76,7 +82,7 @@ const APP_ICON: Record<string, Icon> = {
 function Tile({ icon }: { icon: string }) {
   const I = APP_ICON[icon] ?? Gear;
   return (
-    <span className="ao-sa-t">
+    <span aria-hidden="true" className="ao-sa-t">
       <I />
     </span>
   );
@@ -92,10 +98,10 @@ export function StoreHero({ section: s, site }: SectionProps<AoStoreHeroSection>
   return (
     <AddOnHeroShell className="ao-sa-hero ao-panel" section={s} site={site}>
       <LoopStage className="ao-sa-stage" every={5500}>
-        <div aria-label={s.alt} className="ao-sa-pwrap" role="img">
-          <div aria-hidden="true" className="ao-sa-phone">
+        <div className="ao-sa-pwrap">
+          <ExamplePicture noteTop className="ao-sa-phone" label={s.alt}>
             <div className="ao-sa-scr">
-              <div className="ao-sa-st">
+              <div aria-hidden="true" className="ao-sa-st">
                 <span>{h.time}</span>
                 <span className="ao-sa-sig">
                   <i style={{ blockSize: 6 }} />
@@ -106,91 +112,93 @@ export function StoreHero({ section: s, site }: SectionProps<AoStoreHeroSection>
               </div>
               <div className="ao-sa-grid">
                 {before.map((a) => (
-                  <span className="ao-sa-app" key={a.label}>
+                  <PicturePress className="ao-sa-app rounded-[14px]" key={a.label}>
                     <Tile icon={a.icon} />
                     <span className="ao-sa-al">{a.label}</span>
-                  </span>
+                  </PicturePress>
                 ))}
-                <span className="ao-sa-app">
-                  <span className="ao-sa-gh" />
-                  <span className="ao-sa-own">
+                <PicturePress className="ao-sa-app rounded-[14px]" label={h.own}>
+                  <span aria-hidden="true" className="ao-sa-gh" />
+                  <span aria-hidden="true" className="ao-sa-own">
                     <span className="ao-crest" />
                   </span>
-                  <span className="ao-sa-al n">{h.own}</span>
-                </span>
+                  <span aria-hidden="true" className="ao-sa-al n">
+                    {h.own}
+                  </span>
+                </PicturePress>
                 {after.map((a) => (
-                  <span className="ao-sa-app" key={a.label}>
+                  <PicturePress className="ao-sa-app rounded-[14px]" key={a.label}>
                     <Tile icon={a.icon} />
                     <span className="ao-sa-al">{a.label}</span>
-                  </span>
+                  </PicturePress>
                 ))}
               </div>
-              <div className="ao-sa-dock">
+              <div aria-hidden="true" className="ao-sa-dock">
                 {h.dock.map((d) => (
                   <Tile icon={d} key={d} />
                 ))}
               </div>
             </div>
-          </div>
+          </ExamplePicture>
         </div>
-        <div aria-label={s.listingAlt} className="ao-sa-store light" role="img">
-          <div aria-hidden="true" className="contents">
-            <Chip className="ao-sa-pv">{l.preview}</Chip>
-            <div className="ao-sa-sh">
-              <span className="ao-sa-ic72">
-                <span className="ao-crest" />
-              </span>
-              <span>
-                <b>{l.name}</b>
-                <small>{l.by}</small>
-                <small>{l.line}</small>
-              </span>
-              <span className="ao-sa-get">{l.get}</span>
-            </div>
-            <div className="ao-sa-facts">
-              {l.facts.map((f) => (
-                <span key={f.label}>
-                  {f.label}
-                  <b>{f.value}</b>
-                </span>
-              ))}
-            </div>
-            <div className="ao-sa-shots">
-              {l.shots.map((sh) => (
-                <span className="ao-sa-shot" key={sh.title}>
-                  <b>{sh.title}</b>
-                  {sh.kind === "today" ? (
-                    <>
-                      <span className="row2">
-                        <span className="dot" />
-                        <i style={{ flex: 1 }} />
-                      </span>
-                      <span className="row2">
-                        <span className="dot" />
-                        <i style={{ flex: 1 }} />
-                      </span>
-                      <i style={{ inlineSize: "60%" }} />
-                    </>
-                  ) : sh.kind === "fees" ? (
-                    <>
-                      <span className="amt">{sh.amount}</span>
-                      <i style={{ inlineSize: "70%" }} />
-                      <span className="bar" style={{ marginBlockStart: "auto" }} />
-                    </>
-                  ) : (
-                    <>
-                      <i style={{ inlineSize: "100%" }} />
-                      <i style={{ inlineSize: "84%" }} />
-                      <i style={{ inlineSize: "92%" }} />
-                      <i style={{ inlineSize: "48%" }} />
-                    </>
-                  )}
-                </span>
-              ))}
-            </div>
-            <p className="ao-sa-desc">{l.text}</p>
+        <ExamplePicture className="ao-sa-store light" label={s.listingAlt}>
+          <Chip className="ao-sa-pv">{l.preview}</Chip>
+          <div className="ao-sa-sh">
+            <span aria-hidden="true" className="ao-sa-ic72">
+              <span className="ao-crest" />
+            </span>
+            <span>
+              <b>{l.name}</b>
+              <small>{l.by}</small>
+              <small>{l.line}</small>
+            </span>
+            <PicturePress className="ao-sa-get" label={`${l.get}: ${l.name}`}>
+              {l.get}
+            </PicturePress>
           </div>
-        </div>
+          <div className="ao-sa-facts">
+            {l.facts.map((f) => (
+              <span key={f.label}>
+                {f.label}
+                <b>{f.value}</b>
+              </span>
+            ))}
+          </div>
+          <div className="ao-sa-shots">
+            {l.shots.map((sh) => (
+              <PicturePress className="ao-sa-shot text-start" key={sh.title}>
+                <b>{sh.title}</b>
+                {sh.kind === "today" ? (
+                  <>
+                    <span className="row2">
+                      <span className="dot" />
+                      <i style={{ flex: 1 }} />
+                    </span>
+                    <span className="row2">
+                      <span className="dot" />
+                      <i style={{ flex: 1 }} />
+                    </span>
+                    <i style={{ inlineSize: "60%" }} />
+                  </>
+                ) : sh.kind === "fees" ? (
+                  <>
+                    <span className="amt">{sh.amount}</span>
+                    <i style={{ inlineSize: "70%" }} />
+                    <span className="bar" style={{ marginBlockStart: "auto" }} />
+                  </>
+                ) : (
+                  <>
+                    <i style={{ inlineSize: "100%" }} />
+                    <i style={{ inlineSize: "84%" }} />
+                    <i style={{ inlineSize: "92%" }} />
+                    <i style={{ inlineSize: "48%" }} />
+                  </>
+                )}
+              </PicturePress>
+            ))}
+          </div>
+          <p className="ao-sa-desc">{l.text}</p>
+        </ExamplePicture>
       </LoopStage>
     </AddOnHeroShell>
   );

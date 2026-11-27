@@ -11,6 +11,7 @@ import {
 import {
   DATA_REGION_HELP_URL,
   DEFAULT_RETENTION,
+  RETENTION_WINDOWS,
   VISITOR_RETENTION_DAYS,
   dataRegion,
   dataRegionHosting,
@@ -163,6 +164,10 @@ export function DataExportBody() {
  */
 export function CloseAcademyBody() {
   const { t } = useI18n();
+  // The registry default of `retention.academy.erasureGraceDays`: the same number the notice states.
+  const period = t("retention.period.days", {
+    count: RETENTION_WINDOWS["retention.academy.erasureGraceDays"].default,
+  });
   const academy = useTenant().tenant?.name ?? "";
   const closure = useAcademyClosure();
   const close = useCloseAcademy();
@@ -223,7 +228,9 @@ export function CloseAcademyBody() {
 
   return (
     <div className="space-y-3">
-      <p className="type-small text-muted">{t("console.settings.privacy.close.body")}</p>
+      <p className="type-small text-muted">
+        {t("console.settings.privacy.close.body", { period })}
+      </p>
       <Button
         variant="danger"
         onPress={() => {
@@ -234,7 +241,7 @@ export function CloseAcademyBody() {
         {t("console.settings.privacy.close.action")}
       </Button>
       <ReasonDialog
-        body={t("console.settings.privacy.close.confirmBody")}
+        body={t("console.settings.privacy.close.confirmBody", { period })}
         confirmLabel={t("console.settings.privacy.close.action")}
         extra={
           // A fresh second factor (lib/step-up.ts); the server decides whether it is needed.
@@ -252,7 +259,7 @@ export function CloseAcademyBody() {
         onConfirm={async (name) => {
           if (code.trim()) await stepUp.mutateAsync({ code: code.trim() });
           await close.mutateAsync({ academyName: name });
-          notify.success(t("console.settings.privacy.close.started"));
+          notify.success(t("console.settings.privacy.close.started", { period }));
         }}
         onOpenChange={setConfirm}
       />

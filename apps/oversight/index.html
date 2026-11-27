@@ -4,9 +4,15 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Oversight</title>
-    <!-- Officials only, and a demo on sample data: never indexed, never previewed. -->
-    <meta name="robots" content="noindex, nofollow" />
+    <!-- Indexing is decided per host and page by the Worker (`X-Robots-Tag`, worker/headers.ts): officials' pages
+         are never indexed; the public register is indexable only where the authority chose it. No robots tag here:
+         a tag in the page would override the choice. -->
+    <meta name="oversight-build" content="__BUILD_ID__" />
     <meta name="theme-color" content="#090b08" />
+    <!-- The installable app (public/manifest.webmanifest, public/sw.js; registered by a production build only). -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <!-- The brand kit's Arabic faces (Tajawal, Changa), as in the console. -->

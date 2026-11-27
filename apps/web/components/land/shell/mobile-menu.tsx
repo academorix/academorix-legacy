@@ -3,7 +3,7 @@
 import { ArrowRight, Bars, ChevronDown, Xmark } from "@gravity-ui/icons";
 import { Button, Modal } from "@heroui/react";
 import { cn } from "@heroui/styles";
-import Link from "next/link";
+import Link from "@/components/land/kit/page-link";
 import { useEffect, useId, useState, type ReactNode } from "react";
 
 import { localePath, type Locale } from "@/lib/i18n/locale";
@@ -14,6 +14,7 @@ import { AiMark } from "../brand/ai-mark";
 import { Wordmark } from "../brand/wordmark";
 import { More } from "../kit/base";
 import { Cta } from "../kit/cta";
+import { chosenLink } from "../util/menu-link";
 import { isActiveHref } from "../util/nav-utils";
 import { CurrencyPicker, LanguageSwitch } from "../util/preferences";
 import { useSiteCopy } from "../util/site-copy";
@@ -123,6 +124,24 @@ export function MobileMenu({
       else a.removeAttribute("aria-current");
     }
   }, [open, dialog, pathname]);
+  // Choosing any link in the menu closes it, also one to the page being read (a hash or the same
+  // path: no route change follows; ACA-2443). The Modal hands focus back to the menu button. The
+  // press is read in the capture phase (React Aria links, the actions, stop its propagation) and
+  // acted on once it is over: closing at once would take the link out of the page before it
+  // handles the press, and the browser would load the page in full.
+  useEffect(() => {
+    if (!open || !dialog) return;
+    let later: ReturnType<typeof setTimeout> | undefined;
+    const within = dialog.closest('[role="dialog"]') ?? dialog;
+    const onClick = (e: MouseEvent) => {
+      if (chosenLink(e, within)) later = setTimeout(() => setOpen(false));
+    };
+    document.addEventListener("click", onClick, true);
+    return () => {
+      clearTimeout(later);
+      document.removeEventListener("click", onClick, true);
+    };
+  }, [open, dialog]);
 
   return (
     <>
@@ -180,6 +199,8 @@ export function MobileMenu({
               </ul>
             </nav>
             <div className="flex shrink-0 flex-col gap-3 border-t border-separator px-(--ld-gutter) pt-4 pb-[max(16px,env(safe-area-inset-bottom))]">
+              {/* ACA-2135: with sign-up by invitation only, the trial reads "Book a demo"
+                  (lib/website/signup-gate.ts); no other demo button sits here, so it shows once. */}
               {signedIn ? (
                 <Cta block href={nav.ctas.dashboard.href} size="lg" track="cta.menu.dashboard">
                   {nav.ctas.dashboard.label}
@@ -226,26 +247,21 @@ function MenuRow({
   pathname: string;
   extra?: ReactNode;
 }) {
+  if (menu.groups) return <MenuSection extra={extra} menu={menu} />;
   return (
-    <>
-      {menu.groups ? (
-        <MenuSection extra={extra} menu={menu} />
-      ) : (
-        <li className="border-b border-separator">
-          <Link
-            aria-current={isActiveHref(pathname, menu.href ?? "") ? "page" : undefined}
-            className={cn(rowCls, "aria-[current=page]:text-mark")}
-            href={menu.href ?? "/"}
-          >
-            <span className="flex items-center gap-2">
-              {menu.key === "ai" ? <AiMark className="size-5 text-(--ai-ink)" /> : null}
-              {menu.title}
-            </span>
-            {/* rtl-physical: mirrored with rtl:-scale-x-100 */}
-            <ArrowRight aria-hidden="true" className="size-4 text-muted rtl:-scale-x-100" />
-          </Link>
-        </li>
-      )}
-    </>
+    <li className="border-b border-separator">
+      <Link
+        aria-current={isActiveHref(pathname, menu.href ?? "") ? "page" : undefined}
+        className={cn(rowCls, "aria-[current=page]:text-mark")}
+        href={menu.href ?? "/"}
+      >
+        <span className="flex items-center gap-2">
+          {menu.key === "ai" ? <AiMark className="size-5 text-(--ai-ink)" /> : null}
+          {menu.title}
+        </span>
+        {/* rtl-physical: mirrored with rtl:-scale-x-100 */}
+        <ArrowRight aria-hidden="true" className="size-4 text-muted rtl:-scale-x-100" />
+      </Link>
+    </li>
   );
 }

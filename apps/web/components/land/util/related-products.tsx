@@ -9,7 +9,7 @@
  * nothing for a page without a sibling group. Server component.
  */
 import { cn } from "@heroui/styles";
-import Link from "next/link";
+import Link from "@/components/land/kit/page-link";
 
 import { stripLocale, type Locale } from "@/lib/i18n/locale";
 import { getNavigation, getSiteSettings } from "@/lib/marketing/content";
@@ -92,8 +92,8 @@ export async function relatedFor({ path, locale, id }: RelatedForProps) {
     const s = list[(at + n) % list.length]!;
     others.push({ name: s.name, href: s.href, brief: s.brief ?? barOf(bars, s.href)?.brief });
   }
-  // The founding offer's line carries tokens (plan, price, months, places): filled from the price
-  // book, never typed.
+  // The founding offer's line carries tokens (plan, months, places): filled from the offer's
+  // terms, never typed.
   const values = await offerValuesNow(locale);
   const items = others.map((card) =>
     card.brief?.includes("{") ? { ...card, brief: fill(card.brief, values) } : card,

@@ -53,7 +53,13 @@ function SpSection({
   children: ReactNode;
 }) {
   return (
-    <section aria-labelledby={labelledBy} className={cn("sp-sec", dark && "dark ld-band")} id={id}>
+    <section
+      aria-labelledby={labelledBy}
+      className={cn("sp-sec", dark && "dark ld-band")}
+      // the tone the top stack's glass reads over this section (shell/top-stack.tsx)
+      data-tone={dark ? "dark" : undefined}
+      id={id}
+    >
       <div className="ld-wrap">{children}</div>
     </section>
   );

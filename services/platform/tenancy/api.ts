@@ -1,4 +1,5 @@
 import { fromPublicId, withTenant } from "@academorix/db";
+import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header } from "encore.dev/api";
 import { identity } from "~encore/clients";
 
@@ -51,6 +52,32 @@ export const saveScopeNode = api(
   async (req: SaveScopeNodeRequest): Promise<ScopeNodeWire> =>
     guard(async () => {
       const a = tenantCaller();
+      const orm = await getOrm();
+      const tenantUuid = fromPublicId("tenant", a.tenantID);
+      const pathOf = async (em: EntityManager, id: string | null | undefined) =>
+        id
+          ? ((
+              await em.execute<{ path: string }[]>(
+                "SELECT path::text AS path FROM scopes WHERE tenant_id = ?::uuid AND id = ?",
+                [tenantUuid, idOf(id)],
+              )
+            )[0]?.path ?? null)
+          : null;
+      const pathsOf = (em: EntityManager) =>
+        Promise.all([
+          pathOf(em, req.id ?? req.parentId),
+          req.id && req.parentId ? pathOf(em, req.parentId) : Promise.resolve(null),
+        ]);
+      // Authorise before the helper (C-37): a replay never runs the callback. `structure.edit` on
+      // the node (rename / move) or the parent (create), and on the destination of a move.
+      const [target, dest] = await withTenant(orm, a, pathsOf);
+      if ((req.id || req.parentId) && !target)
+        throw coded.notFound("tenancy_scope_not_found", "scope not found");
+      requirePermission(a, "structure.edit", target);
+      if (req.id && req.parentId) {
+        if (!dest) throw coded.notFound("tenancy_parent_scope_not_found", "parent scope not found");
+        requirePermission(a, "structure.edit", dest);
+      }
       return idempotent(
         idempotencyStore,
         {
@@ -60,26 +87,14 @@ export const saveScopeNode = api(
           key: req.idempotencyKey,
         },
         async () => {
-          const orm = await getOrm();
           const result = await withTenant(orm, a, async (em) => {
-            // Authorise against the tree as it is now.
-            const tenantUuid = fromPublicId("tenant", a.tenantID);
-            const [target] = await em.execute<{ path: string }[]>(
-              "SELECT path::text AS path FROM scopes WHERE tenant_id = ?::uuid AND id = ?",
-              [tenantUuid, req.id ? idOf(req.id) : req.parentId ? idOf(req.parentId) : null],
-            );
-            if ((req.id || req.parentId) && !target)
-              throw coded.notFound("tenancy_scope_not_found", "scope not found");
-            requirePermission(a, "structure.edit", target?.path ?? null);
-            if (req.id && req.parentId) {
-              const [dest] = await em.execute<{ path: string }[]>(
-                "SELECT path::text AS path FROM scopes WHERE tenant_id = ?::uuid AND id = ?",
-                [tenantUuid, idOf(req.parentId)],
+            // The check above held for the tree as it was; a node moved in between is refused.
+            const [nowTarget, nowDest] = await pathsOf(em);
+            if (nowTarget !== target || nowDest !== dest)
+              throw coded.aborted(
+                "tenancy_structure_changed_reload",
+                "The structure changed. Reload and try again.",
               );
-              if (!dest)
-                throw coded.notFound("tenancy_parent_scope_not_found", "parent scope not found");
-              requirePermission(a, "structure.edit", dest.path);
-            }
             // The academy's plan caps its branches (Free: 1) — checked in the same transaction.
             if (!req.id && req.type === "branch") await assertBranchRoom(em);
             const saved = await saveNode(em, a.tenantID, {

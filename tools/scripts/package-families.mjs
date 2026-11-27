@@ -14,7 +14,7 @@ export const FIGENTRA = [
   "tenancy",
   "theming",
 ];
-export const ACADEMORIX = ["api", "brand", "domain", "emails", "footbar"];
+export const ACADEMORIX = ["api", "brand", "domain", "emails", "footbar", "iam"];
 
 /** "figentra" | "academorix" | null for a repo-relative package dir like packages/iam or packages/figentra/iam. */
 export function familyOf(relDir) {
@@ -26,7 +26,10 @@ export function familyOf(relDir) {
   return null;
 }
 
-/** True for @academorix/<name> specifiers that belong to the academorix family. */
+/**
+ * True for @academorix/<name> specifiers that belong to the academorix family. `iam` is the
+ * product's bound catalog (packages/academorix/iam); its factory is `iam-core` (figentra).
+ */
 export function isAcademorixSpecifier(spec) {
   const m = /^@academorix\/([^/]+)/.exec(spec);
   return !!m && (ACADEMORIX.includes(m[1]) || m[1].startsWith("domain-"));

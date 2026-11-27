@@ -248,6 +248,7 @@ export function HireSeriesView() {
           }}
           getRowId={(s) => s.id}
           resource={resource}
+          // No selection (ACA-1221): a recurring hire is billed money, handled one at a time.
           selectable={false}
           onView={(s) => void navigate(s.id)}
         />

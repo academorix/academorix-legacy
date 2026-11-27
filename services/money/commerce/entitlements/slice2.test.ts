@@ -1143,6 +1143,17 @@ describe("final review 5: who pays as themself", () => {
           { authData: authAs({ tenantID: P.tenantId, userID: userId, name: "Caller" }) },
         ),
       );
+    // G-1: the draft athlete is 9, and an own login under 13 pays for nothing.
+    expect((await quote(own)).code).toBe("permission_denied");
+    const born = new Date();
+    born.setUTCFullYear(born.getUTCFullYear() - 14);
+    await withTenant(await peopleOrm(), { tenantID: P.tenantId }, (em) =>
+      em.nativeUpdate(
+        AthleteRow,
+        { id: athleteId } as never,
+        { dateOfBirth: born.toISOString().slice(0, 10) } as never,
+      ),
+    );
     expect((await quote(own)).code).toBe("ok");
     expect((await quote(newPublicId("user"))).code).toBe("permission_denied");
     // A guardian whose link is still pending (invite not claimed) pays as themself.

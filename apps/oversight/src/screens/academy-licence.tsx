@@ -31,10 +31,11 @@ import {
   PersonLine,
   Panel,
   QueryState,
-  ToneChip,
 } from "@/components/kit";
+import { StatusChip } from "@/components/kit-console/status-chip";
 import { LazyOversightMap, type MapPin } from "@/components/map";
 import { Picker } from "@/components/picker";
+import { useLinkWords, useSignedLink } from "@/components/signed-link";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
@@ -80,7 +81,7 @@ export function DocStatusChip({ status }: { status: AcademyDocument["status"] })
     missing: { tone: "danger", icon: FileText },
   } as const;
   return (
-    <ToneChip
+    <StatusChip
       icon={look[status].icon}
       label={t(`oversight.docStatus.${status}`)}
       tone={look[status].tone}
@@ -100,111 +101,175 @@ function SentBy({ date, by }: { date?: string; by?: RecordPerson }) {
   );
 }
 
+/*
+ * The table cells that draw more than a word are components of their own, defined once here (a component defined
+ * inside a screen is a new component on every render). Each cell reads its words and formats where it is drawn.
+ */
+
+function DocumentCell({ row }: { row: AcademyDocument }) {
+  const { text } = useI18n();
+  const words = useDocumentWords();
+  return (
+    <span className="block space-y-0.5">
+      <span className="block font-medium">{words.title(row)}</span>
+      <span className="block text-xs font-normal text-muted">
+        {[words.note(row), row.issuedBy ? text(row.issuedBy) : ""].filter(Boolean).join(" · ")}
+      </span>
+    </span>
+  );
+}
+const documentOf = (d: AcademyDocument) => <DocumentCell row={d} />;
+
+function DocumentForCell({ row }: { row: AcademyDocument }) {
+  const words = useDocumentWords();
+  return <span className="text-sm">{words.pillar(row.pillar)}</span>;
+}
+const documentForOf = (d: AcademyDocument) => <DocumentForCell row={d} />;
+
+function DocumentBranchCell({
+  row,
+  branches,
+}: {
+  row: AcademyDocument;
+  branches: AcademyPage["branches"];
+}) {
+  const { t, text } = useI18n();
+  const id = row.branchId;
+  return (
+    <span className="text-sm">
+      {id === null
+        ? t("oversight.record.documents.allBranches")
+        : text(branches.find((b) => b.id === id)?.name ?? { en: "" })}
+    </span>
+  );
+}
+// The branches are the page's, so the cell is made for them once per page.
+const documentBranchOf = (branches: AcademyPage["branches"]) => (d: AcademyDocument) => (
+  <DocumentBranchCell branches={branches} row={d} />
+);
+
+const documentStatusOf = (d: AcademyDocument) => <DocStatusChip status={d.status} />;
+
+function ValidToCell({ row }: { row: AcademyDocument }) {
+  const { t } = useI18n();
+  const { date } = useFmt();
+  return (
+    <span className="block space-y-0.5 text-sm">
+      <span className="block whitespace-nowrap">
+        {row.validTo
+          ? date(row.validTo)
+          : row.reviewBy
+            ? t("oversight.record.documents.reviewBy", { date: date(row.reviewBy) })
+            : row.endedOn
+              ? t("oversight.record.documents.ended", { date: date(row.endedOn) })
+              : t("oversight.record.documents.notYet")}
+      </span>
+      {row.expiresInDays !== undefined ? (
+        <span className="block text-xs text-warning-text">
+          {t("oversight.record.documents.expiresIn", { days: row.expiresInDays })}
+        </span>
+      ) : null}
+    </span>
+  );
+}
+const validToOf = (d: AcademyDocument) => <ValidToCell row={d} />;
+
+const sentByOf = (d: AcademyDocument) => <SentBy by={d.sentBy} date={d.sentOn} />;
+
+/** What the "Open" button of a row needs from the page: the one opening, the signed link, which row is opening. */
+interface OpenDocumentContext {
+  opening: ReturnType<typeof useOpenAcademyDocument>;
+  link: ReturnType<typeof useSignedLink>;
+  openId: string | null;
+  setOpenId: (id: string) => void;
+  academyId: string;
+}
+
+function OpenDocumentCell({
+  row,
+  context,
+}: {
+  row: AcademyDocument;
+  context: OpenDocumentContext;
+}) {
+  const { t } = useI18n();
+  const { n } = useFmt();
+  const words = useDocumentWords();
+  const { opening, link, openId, setOpenId, academyId } = context;
+  return row.canOpen ? (
+    <Button
+      aria-label={t("oversight.record.documents.openFor", { title: words.title(row) })}
+      isPending={opening.isPending && openId === row.id}
+      size="sm"
+      variant="secondary"
+      onPress={() => {
+        setOpenId(row.id);
+        opening.mutate(
+          { academyId, documentId: row.id },
+          {
+            onSuccess: (result) => {
+              notify.success(
+                t("oversight.record.documents.opened", {
+                  minutes: n(Math.round(result.lastsSeconds / 60)),
+                }),
+              );
+              if (result.fileId) void link.open(result.fileId);
+            },
+            onError: () => notify.error(t("oversight.record.documents.openError")),
+          },
+        );
+      }}
+    >
+      {t("oversight.record.documents.open")}
+    </Button>
+  ) : null;
+}
+// What opening needs is the page's, so the cell is made for it once per page.
+const openDocumentOf = (context: OpenDocumentContext) => (d: AcademyDocument) => (
+  <OpenDocumentCell context={context} row={d} />
+);
+
 function Documents({ page }: { page: AcademyPage }) {
   const { t, text } = useI18n();
-  const { n, date } = useFmt();
+  const { n } = useFmt();
   const words = useDocumentWords();
   const session = useSession();
   const [pillar, setPillar] = useState<string>(ALL);
   const [show, setShow] = useState<"all" | "current">("all");
   const opening = useOpenAcademyDocument();
+  // The opening is recorded first; its file is then opened through a signed link in a new tab.
+  const link = useSignedLink();
+  const linkWords = useLinkWords();
   const [openId, setOpenId] = useState<string | null>(null);
   const docs = useAcademyDocuments({
     academyId: page.academy.id,
     ...(pillar !== ALL ? { pillar: pillar as PillarKey } : {}),
     show,
   });
-  const branch = (id: string | null) =>
-    id === null
-      ? t("oversight.record.documents.allBranches")
-      : text(page.branches.find((b) => b.id === id)?.name ?? { en: "" });
   const authority = session.data?.authority.shortName ?? "";
 
   const columns: SummaryColumn<AcademyDocument>[] = [
-    {
-      id: "document",
-      header: t("oversight.record.documents.col.document"),
-      cell: (d) => (
-        <span className="block space-y-0.5">
-          <span className="block font-medium">{words.title(d)}</span>
-          <span className="block text-xs font-normal text-muted">
-            {[words.note(d), d.issuedBy ? text(d.issuedBy) : ""].filter(Boolean).join(" · ")}
-          </span>
-        </span>
-      ),
-    },
-    {
-      id: "for",
-      header: t("oversight.record.documents.col.for"),
-      cell: (d) => <span className="text-sm">{words.pillar(d.pillar)}</span>,
-    },
+    { id: "document", header: t("oversight.record.documents.col.document"), cell: documentOf },
+    { id: "for", header: t("oversight.record.documents.col.for"), cell: documentForOf },
     {
       id: "branch",
       header: t("oversight.record.documents.col.branch"),
-      cell: (d) => <span className="text-sm">{branch(d.branchId)}</span>,
+      cell: documentBranchOf(page.branches),
     },
-    {
-      id: "status",
-      header: t("oversight.record.documents.col.status"),
-      cell: (d) => <DocStatusChip status={d.status} />,
-    },
-    {
-      id: "validTo",
-      header: t("oversight.record.documents.col.validTo"),
-      cell: (d) => (
-        <span className="block space-y-0.5 text-sm">
-          <span className="block whitespace-nowrap">
-            {d.validTo
-              ? date(d.validTo)
-              : d.reviewBy
-                ? t("oversight.record.documents.reviewBy", { date: date(d.reviewBy) })
-                : d.endedOn
-                  ? t("oversight.record.documents.ended", { date: date(d.endedOn) })
-                  : t("oversight.record.documents.notYet")}
-          </span>
-          {d.expiresInDays !== undefined ? (
-            <span className="block text-xs text-warning-text">
-              {t("oversight.record.documents.expiresIn", { days: d.expiresInDays })}
-            </span>
-          ) : null}
-        </span>
-      ),
-    },
-    {
-      id: "sent",
-      header: t("oversight.record.documents.col.sent"),
-      cell: (d) => <SentBy by={d.sentBy} date={d.sentOn} />,
-    },
+    { id: "status", header: t("oversight.record.documents.col.status"), cell: documentStatusOf },
+    { id: "validTo", header: t("oversight.record.documents.col.validTo"), cell: validToOf },
+    { id: "sent", header: t("oversight.record.documents.col.sent"), cell: sentByOf },
     {
       id: "open",
       header: t("oversight.record.documents.col.open"),
       align: "end",
-      cell: (d) =>
-        d.canOpen ? (
-          <Button
-            aria-label={t("oversight.record.documents.openFor", { title: words.title(d) })}
-            isPending={opening.isPending && openId === d.id}
-            size="sm"
-            variant="secondary"
-            onPress={() => {
-              setOpenId(d.id);
-              opening.mutate(
-                { academyId: page.academy.id, documentId: d.id },
-                {
-                  onSuccess: (result) =>
-                    notify.success(
-                      t("oversight.record.documents.opened", {
-                        minutes: n(Math.round(result.lastsSeconds / 60)),
-                      }),
-                    ),
-                  onError: () => notify.error(t("oversight.record.documents.openError")),
-                },
-              );
-            }}
-          >
-            {t("oversight.record.documents.open")}
-          </Button>
-        ) : null,
+      cell: openDocumentOf({
+        opening,
+        link,
+        openId,
+        setOpenId,
+        academyId: page.academy.id,
+      }),
     },
   ];
 
@@ -242,6 +307,13 @@ function Documents({ page }: { page: AcademyPage }) {
           <Segment.Item id="current">{t("oversight.record.documents.showCurrent")}</Segment.Item>
         </Segment>
       </div>
+      <p
+        aria-live="polite"
+        className={link.state.phase === "failed" ? "mb-3 text-xs text-danger" : "sr-only"}
+        role="status"
+      >
+        {linkWords(link.state)}
+      </p>
       {docs.data ? (
         <p className="mb-3 text-xs text-muted">
           {t("oversight.record.documents.note", {
@@ -495,7 +567,7 @@ function Branch({ b }: { b: FacilityBranch }) {
       {b.checks ? (
         <p className="flex flex-wrap items-center gap-2 text-sm">
           <span className="font-medium">{t(`oversight.facilityCheck.title.${b.checks.kind}`)}</span>
-          <ToneChip
+          <StatusChip
             icon={b.checks.status === "met" ? CircleCheck : Clock}
             label={t(`oversight.facilityCheck.status.${b.checks.status}`)}
             tone={b.checks.status === "met" ? "success" : "warning"}

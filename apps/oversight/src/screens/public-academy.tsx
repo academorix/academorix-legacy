@@ -16,6 +16,7 @@ import { ActionLink } from "@/components/pressable";
 import { Ltr } from "@/components/public-layout";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import { isDemo } from "@/lib/mode";
 import { useNames } from "@/lib/names";
 import { usePublicContext, usePublicWords } from "@/lib/public";
 import { useTextRef } from "@/lib/text-ref";
@@ -106,7 +107,9 @@ function Worried({ entry }: { entry: PublicRegisterEntry }) {
           {t("oversight.public.academy.worried.write")} <Ltr>{context.contact.email}</Ltr>
         </p>
       </div>
-      <Notice kind="info" title={t("oversight.public.academy.worried.demo")} />
+      {isDemo && context.environment === "beta" ? (
+        <Notice kind="info" title={t("oversight.demo.worriedNotice")} />
+      ) : null}
     </section>
   );
 }
@@ -530,7 +533,8 @@ export function PublicAcademyScreen() {
           </EmptyState.Content>
         </EmptyState>
       );
-    if (entry.isError) return <LoadError onRetry={() => void entry.refetch()} />;
+    if (entry.isError)
+      return <LoadError error={entry.error} onRetry={() => void entry.refetch()} />;
     return <Loading rows={8} />;
   }
   return <Entry entry={entry.data} />;

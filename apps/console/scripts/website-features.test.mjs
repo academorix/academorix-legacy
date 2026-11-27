@@ -9,7 +9,7 @@
  * filled.
  */
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { brandChanges, brandSettled } from "../src/components/website/brand-model.ts";
@@ -221,17 +221,29 @@ test("the pickers list through the owning services' own console hooks, never fet
   assert.ok(s.includes("isRequired"), "the public label is required");
 });
 
-test("the old pages add one Notice only while sites.builder is on", () => {
+test("the old Branding page adds one Notice only while sites.builder is on", () => {
   const n = src("components/website/old-page-notice.tsx");
   assert.match(n, /useFlag\("sites\.builder"\)/);
   assert.match(n, /if \(!on \|\| !canOpen\("\/website"\)\) return null;/);
   assert.match(
-    src("components/dashboard/settings/website-editor.tsx"),
-    /<WebsiteEditorNotice [^>]*page="website" \/>/,
-  );
-  assert.match(
     src("components/dashboard/settings/branding-page.tsx"),
     /<WebsiteEditorNotice page="branding" \/>/,
+  );
+});
+
+test("Settings → Website only points at the editor; the classic editor retired (ACA-1189)", () => {
+  const card = src("components/dashboard/settings/website-link.tsx");
+  assert.match(card, /useFlag\("sites\.builder"\)/);
+  assert.match(card, /canOpen\("\/website"\)/);
+  assert.match(card, /navigate\("\/website"\)/);
+  assert.match(
+    src("components/dashboard/settings/specs.tsx"),
+    /render: \(\) => <WebsiteEditorLink \/>/,
+  );
+  assert.ok(
+    !existsSync(
+      new URL("../src/components/dashboard/settings/website-editor.tsx", import.meta.url),
+    ),
   );
 });
 

@@ -11,7 +11,7 @@
  */
 import { useT } from "@/lib/i18n";
 import { useConsoleSession } from "@/lib/console-session";
-import { useMediaQuery } from "@/components/dashboard/crud/use-media-query";
+import { useMediaQuery } from "@/components/dashboard/crud";
 import { useShellChrome } from "@/components/dashboard/layout/shell-layout";
 import { singleKeyShortcutsOn } from "@/components/platform/command-center/shortcuts";
 import { Button, Kbd, Tabs, Tooltip } from "@heroui/react";

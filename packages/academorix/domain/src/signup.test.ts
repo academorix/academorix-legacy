@@ -96,6 +96,14 @@ describe("workspace slugs", () => {
     expect(workspaceSlugProblem("downloads-fc")).toBe(null);
   });
 
+  it("no academy can take the developer portal, developers or hub host", () => {
+    // docs. and help. were already ours; developers., developer. and hub. are hosts of the domain map.
+    for (const s of ["docs", "help", "developers", "developer", "hub"])
+      expect(workspaceSlugProblem(s)).toBe("reserved");
+    expect(workspaceSlugProblem("developers-fc")).toBe(null);
+    expect(workspaceSlugProblem("hubs-fc")).toBe(null);
+  });
+
   it("suggests a slug from a name", () => {
     expect(suggestWorkspaceSlug("Al Noor FC")).toBe("al-noor-fc");
     expect(suggestWorkspaceSlug("  Élite Sports!! ")).toBe("elite-sports");
@@ -145,7 +153,7 @@ describe("academy plan limits", () => {
   it("a trial runs on Pro limits and stops at the athlete allowance", () => {
     expect(planLimitFailure(TRIAL_PLAN, "athletes", 199, 1, "trialing")).toBeNull();
     expect(planLimitFailure(TRIAL_PLAN, "athletes", 200, 1, "trialing")).toMatch(
-      /15-day trial includes 200 athletes\. Choose a plan/,
+      /The free trial includes 200 athletes\. Choose a plan/,
     );
     expect(planLimitFailure(TRIAL_PLAN, "branches", 2, 1, "trialing")).not.toBeNull();
   });

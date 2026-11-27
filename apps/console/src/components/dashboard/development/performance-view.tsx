@@ -44,8 +44,13 @@ import { TeamCombobox, type TeamPickerTeam } from "../pickers";
 import { BandChip, PickSelect, Sparkline, TrendMark } from "./kit";
 import { GradingHistory } from "./gradings-view";
 import { FromTo } from "../from-to";
-import { ConfirmDialog, ResourceTable, useResource, type ResourceColumn } from "../crud";
-import { useParamPatch } from "../crud/use-sheet-target";
+import {
+  ConfirmDialog,
+  type ResourceColumn,
+  ResourceTable,
+  useParamPatch,
+  useResource,
+} from "../crud";
 import {
   draftFromRows,
   draftKey,

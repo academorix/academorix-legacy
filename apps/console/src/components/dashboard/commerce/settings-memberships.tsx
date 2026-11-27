@@ -7,7 +7,7 @@ import { Link } from "react-router";
 
 import { useT } from "@/lib/i18n";
 
-import type { FieldValue, FormField, FormValues } from "../crud/types";
+import type { FieldValue, FormField, FormValues } from "../crud";
 import {
   ContextualSaveBar,
   ReadOnlyNote,

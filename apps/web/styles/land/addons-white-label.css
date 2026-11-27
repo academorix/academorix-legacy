@@ -43,7 +43,8 @@
     --c2: var(--k-c2);
   }
 
-  .ao-wl-k-e {
+  .ao-wl-k-e,
+  .ao-wl-hero[data-pick="e"] {
     --k-bg: #0b1f3a;
     --k-bg2: #12305a;
     --k-fg: #f2f7fb;
@@ -72,7 +73,8 @@
     --c2: var(--k-c2);
   }
 
-  .ao-wl-k-c {
+  .ao-wl-k-c,
+  .ao-wl-hero[data-pick="c"] {
     --k-bg: #f4745b;
     --k-bg2: #f78f78;
     --k-fg: #2a120b;
@@ -95,7 +97,8 @@
     --c2: var(--k-c2);
   }
 
-  .ao-wl-k-n {
+  .ao-wl-k-n,
+  .ao-wl-hero[data-pick="n"] {
     --k-bg: #123d2b;
     --k-bg2: #1a573e;
     --k-fg: #f5efdd;
@@ -502,7 +505,7 @@
   .ao-wl-night {
     position: relative;
     padding: clamp(52px, 6vw, 80px) var(--ld-gutter);
-    scroll-margin-block-start: var(--ld-header-h);
+    scroll-margin-block-start: var(--ld-stack-h);
   }
   .ao-wl-night .ld-head {
     margin-block-end: 48px;
@@ -689,7 +692,7 @@
     display: flex;
     gap: 8px;
   }
-  .ao-wl-days i {
+  .ao-wl-days > :is(i, label) {
     flex: 1;
     display: grid;
     place-items: center;
@@ -701,7 +704,7 @@
     font: 500 13px/1 var(--font-sans);
     font-style: normal;
   }
-  .ao-wl-days i.on {
+  .ao-wl-days > :is(i, label).on {
     background: var(--k-acc);
     color: var(--k-accfg);
     border-color: transparent;
@@ -1515,4 +1518,62 @@
   :root[data-motion-ready] .ao-wl-sa .ao-wl-pw {
     animation: ao-wl-pw 0.8s ease var(--d2) both;
   }
+}
+
+/* ── the pictures answer a press (ui.md "Frames"; white-label/stage-client.tsx, ACA-2302) ─────────── */
+/* A visitor picked an academy on the hero's tabs: the stage stops on it. `data-pick` on the hero takes
+   that academy's skin (the skin rules above), every layer and tab stops its loop and rests on the
+   academy picked. No motion here, so the same under reduced motion; the loop comes back when the pick
+   goes (20 s untouched). */
+:root .ao-wl-hero.ao-wl-hero[data-pick],
+:root .ao-wl-hero[data-pick] .ao-wl-L,
+:root .ao-wl-hero[data-pick] .ao-wl-tabs .ao-wl-tab,
+:root .ao-wl-hero[data-pick] .ao-wl-tabs .ao-wl-tab::before {
+  animation: none;
+}
+:root .ao-wl-hero[data-pick] :is(.ao-wl-l-c, .ao-wl-l-n, .ao-wl-l-e2) {
+  --ao-wp: -600px;
+}
+:root .ao-wl-hero[data-pick="c"] .ao-wl-l-c,
+:root .ao-wl-hero[data-pick="n"] .ao-wl-l-n {
+  --ao-wp: 100%;
+}
+:root .ao-wl-hero[data-pick] .ao-wl-tabs .ao-wl-tab {
+  --tc: var(--stage-fg);
+  --tb: var(--stage-bg);
+}
+:root .ao-wl-hero[data-pick] .ao-wl-tabs .ao-wl-tab::before {
+  opacity: 0;
+}
+/* the tab picked: its academy's fill and a full ring (the colour is never the only signal) */
+:root .ao-wl-hero[data-pick] .ao-wl-tabs .ao-wl-tab.on {
+  --tc: var(--k-accfg);
+  --tb: var(--k-acc);
+  box-shadow: inset 0 0 0 3px currentColor;
+}
+:root .ao-wl-hero[data-pick] .ao-wl-tabs .ao-wl-tab.on::before {
+  opacity: 1;
+}
+/* the tabs sit on the stage's foot: the focus ring inside the tab */
+.ao-wl-tab.ld-ex-opt[data-focus-visible] {
+  outline-offset: -4px;
+}
+/* without a pick the band's top layer answers the keyboard: while the focus is in the band it holds
+   that layer wiped in, so the focus ring is always seen */
+:root .ao-wl-hero:not([data-pick]) .ao-wl-band:focus-within .ao-wl-l-e2 {
+  animation: none;
+  --ao-wp: 100%;
+}
+/* the band's field keeps its ring beside the example layer's hover and pressed tint */
+@media (hover: hover) {
+  .ao-wl-pfld.ld-ex-press[data-hovered] {
+    box-shadow:
+      inset 0 0 0 1.5px color-mix(in oklch, var(--k-fg) 45%, transparent),
+      inset 0 0 0 999px color-mix(in oklab, currentColor 8%, transparent);
+  }
+}
+.ao-wl-pfld.ld-ex-press[data-pressed] {
+  box-shadow:
+    inset 0 0 0 1.5px color-mix(in oklch, var(--k-fg) 45%, transparent),
+    inset 0 0 0 999px color-mix(in oklab, currentColor 14%, transparent);
 }

@@ -1,7 +1,16 @@
 import { describe, expect, it } from "vitest";
 
 import type { ChangeFeed, LiveStatus } from "./contracts/live";
-import { changeFeedStep, changeFeedDelayMs, surfaceIsStale, worstConnection } from "./react/live";
+import {
+  changeFeedBackoffMs,
+  changeFeedDelayMs,
+  changeFeedNext,
+  changeFeedStep,
+  INITIAL_CHANGE_FEED,
+  liveStatusPaceMs,
+  surfaceIsStale,
+  worstConnection,
+} from "./react/live";
 
 /*
  * The pure decisions of the live hooks (`useChanges`, `useLiveStatus`): what a feed answer asks of a
@@ -102,5 +111,76 @@ describe("staleness", () => {
         ["calls", "alerts"],
       ),
     ).toBe("offline");
+  });
+});
+
+describe("the wait after the feed could not be asked", () => {
+  it("is the normal wait while asks are answered", () => {
+    expect(changeFeedBackoffMs(5000, 0)).toBe(5000);
+  });
+  it("doubles for each failure in a row and never passes a minute", () => {
+    expect(changeFeedBackoffMs(5000, 1)).toBe(10_000);
+    expect(changeFeedBackoffMs(5000, 2)).toBe(20_000);
+    expect(changeFeedBackoffMs(5000, 3)).toBe(40_000);
+    expect(changeFeedBackoffMs(5000, 4)).toBe(60_000);
+    expect(changeFeedBackoffMs(5000, 40)).toBe(60_000);
+  });
+});
+
+describe("the pace of the status poll", () => {
+  it("follows the server's hint, within five seconds and five minutes", () => {
+    expect(liveStatusPaceMs(30)).toBe(30_000);
+    expect(liveStatusPaceMs(45)).toBe(45_000);
+    expect(liveStatusPaceMs(1)).toBe(5_000);
+    expect(liveStatusPaceMs(0)).toBe(5_000);
+    expect(liveStatusPaceMs(3600)).toBe(300_000);
+  });
+
+  it("waits half a minute until the server has said", () => {
+    expect(liveStatusPaceMs(undefined)).toBe(30_000);
+    expect(liveStatusPaceMs(Number.NaN)).toBe(30_000);
+  });
+});
+
+describe("what the feed hook keeps between two asks", () => {
+  it("starts with no cursor, the five-second wait and no failures", () => {
+    expect(INITIAL_CHANGE_FEED).toEqual({ cursor: undefined, delay: 5000, failures: 0 });
+  });
+
+  it("counts a failed ask and keeps the cursor and the wait it had", () => {
+    const held = { cursor: "ch1.4", delay: 7000, failures: 1 };
+    expect(changeFeedNext(held, { failed: true })).toEqual({
+      cursor: "ch1.4",
+      delay: 7000,
+      failures: 2,
+    });
+  });
+
+  it("takes the cursor and the wait from an answer and puts the failures back to none", () => {
+    const held = { cursor: "ch1.4", delay: 40_000, failures: 3 };
+    expect(
+      changeFeedNext(held, { feed: feed({ cursor: "ch1.9", retryAfterSeconds: 12 }) }),
+    ).toEqual({
+      cursor: "ch1.9",
+      delay: 12_000,
+      failures: 0,
+    });
+  });
+
+  it("asks again at once when more changes wait, and a failure then an answer ends at none", () => {
+    const failed = changeFeedNext(INITIAL_CHANGE_FEED, { failed: true });
+    expect(failed.failures).toBe(1);
+    expect(changeFeedNext(failed, { feed: feed({ hasMore: true }) })).toEqual({
+      cursor: "ch1.5",
+      delay: 250,
+      failures: 0,
+    });
+  });
+
+  it("does not change the state it was given", () => {
+    const held = { cursor: "ch1.4", delay: 7000, failures: 1 };
+    changeFeedNext(held, { failed: true });
+    changeFeedNext(held, { feed: feed() });
+    expect(held).toEqual({ cursor: "ch1.4", delay: 7000, failures: 1 });
   });
 });

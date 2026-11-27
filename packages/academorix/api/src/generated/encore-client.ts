@@ -52265,7 +52265,8 @@ export namespace verification {
         reason: string
 
         /**
-         * What the academy reads, 10–500 characters: required to reject or ask for a new upload.
+         * What the academy reads, 10–500 characters: required to reject or ask for a new upload. Like
+         * `reason`, refused when it carries the reference (`verification_reason_contains_reference`).
          */
         academyReason?: string
     }

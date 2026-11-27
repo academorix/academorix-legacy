@@ -22535,6 +22535,7 @@
   "ops.requirements.decide.option.escalate": "Escalader",
   "ops.requirements.decide.academyReason": "Motif que voit l'académie",
   "ops.requirements.decide.academyReasonHint": "Affiché aux propriétaires et administrateurs de l'académie : dites ce qu'il faut corriger. 10 à 500 caractères, sans données personnelles.",
+  "ops.requirements.decide.academyReasonNoNumber": "Décrivez le problème ; ne saisissez pas le numéro.",
   "ops.requirements.decide.academyReasonError": "Écrivez 10 à 500 caractères pour l'académie.",
   "ops.requirements.decide.reason": "Votre motif",
   "ops.requirements.decide.reasonHint": "Enregistré avec la décision dans le journal d'audit et votre historique. L'académie ne le voit jamais.",

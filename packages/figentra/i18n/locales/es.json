@@ -22948,6 +22948,7 @@
   "ops.requirements.decide.option.escalate": "Escalar",
   "ops.requirements.decide.academyReason": "Motivo que ve la academia",
   "ops.requirements.decide.academyReasonHint": "Se muestra a los propietarios y administradores de la academia: di qué hay que corregir. De 10 a 500 caracteres, sin datos personales.",
+  "ops.requirements.decide.academyReasonNoNumber": "Describe el problema; no escribas el número.",
   "ops.requirements.decide.academyReasonError": "Escribe de 10 a 500 caracteres para la academia.",
   "ops.requirements.decide.reason": "Tu motivo",
   "ops.requirements.decide.reasonHint": "Se registra con la decisión en el registro de auditoría y en tu historial. La academia nunca lo ve.",

@@ -22850,6 +22850,7 @@
   "ops.requirements.decide.option.escalate": "Передать старшему",
   "ops.requirements.decide.academyReason": "Причина для академии",
   "ops.requirements.decide.academyReasonHint": "Видят владельцы и администраторы академии: напишите, что исправить. От 10 до 500 символов, без личных данных.",
+  "ops.requirements.decide.academyReasonNoNumber": "Опишите проблему; не вводите сам номер.",
   "ops.requirements.decide.academyReasonError": "Напишите для академии от 10 до 500 символов.",
   "ops.requirements.decide.reason": "Ваша причина",
   "ops.requirements.decide.reasonHint": "Записывается вместе с решением в журнал аудита и ваш журнал. Академия её не видит.",

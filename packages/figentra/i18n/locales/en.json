@@ -22850,6 +22850,7 @@
   "ops.requirements.decide.option.escalate": "Escalate",
   "ops.requirements.decide.academyReason": "Reason the academy sees",
   "ops.requirements.decide.academyReasonHint": "Shown to the academy's owners and admins: say what to fix. 10 to 500 characters, no personal details.",
+  "ops.requirements.decide.academyReasonNoNumber": "Describe the problem; don't type the number.",
   "ops.requirements.decide.academyReasonError": "Write 10 to 500 characters for the academy.",
   "ops.requirements.decide.reason": "Your reason",
   "ops.requirements.decide.reasonHint": "Recorded with the decision in the audit log and your trail. The academy never sees it.",

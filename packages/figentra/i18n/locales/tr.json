@@ -21580,6 +21580,7 @@
   "ops.leads.stage.activated": "Deneme kullanımda",
   "ops.leads.stage.lapsed": "Deneme sona erdi",
   "ops.requirements.doc.revealBody": "Tam referansa neden ihtiyacınız olduğunu yazın. Gösterme işlemi adınız, saat ve gerekçenizle kaydedilir; değerin kendisi asla kaydedilmez. Referansı gerekçeye yapıştırmayın.",
+  "ops.requirements.decide.academyReasonNoNumber": "Sorunu açıklayın; numarayı yazmayın.",
   "ops.limits.note": "Yayımlanmış plan kataloğu. Kurumsal fiyatlar, satışla kararlaştırılan bir başlangıç noktasıdır.",
   "ops.limits.price": "Aylık fiyat",
   "ops.limits.title": "Plan limitleri",

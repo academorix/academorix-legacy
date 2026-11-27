@@ -273,13 +273,14 @@ describe("requirement register", () => {
     // A reviewer of its own, so the trail count below is this test's alone.
     const who = await operatorWith(["verification_review"]);
     const since = new Date(Date.now() - 1000).toISOString();
-    const trail = async () =>
-      (
-        await support.operatorActionCount(
-          { action: "requirement.reference_revealed", since },
-          { authData: who },
-        )
-      ).count;
+    const trailOf = async (action: string) =>
+      (await support.operatorActionCount({ action, since }, { authData: who })).count;
+    const trail = () => trailOf("requirement.reference_revealed");
+    const history = async () =>
+      withTenant(await getOrm(), { tenantID: A.tenantId }, (em) =>
+        em.count(RequirementDecisionRow, { requirementId: reqA as never }),
+      );
+    const historyBefore = await history();
     const audits = vi.spyOn(auditRecorded, "publish");
     const ours = () => audits.mock.calls.map(([m]) => m).filter((m) => m.target.id === reqA);
     try {
@@ -316,8 +317,28 @@ describe("requirement register", () => {
           ),
         ),
       ).toBe(CARRIES);
+      // So is the reason the academy reads on a rejection or a request to send again.
+      for (const action of ["reject", "request_reupload"])
+        expect(
+          await stableCode(
+            verification.decideRequirementReview(
+              {
+                id: reqA,
+                idempotencyKey: idem(),
+                action,
+                reason: REASON,
+                academyReason: "The licence number CN 9876-543210 does not match the document",
+              },
+              { authData: who },
+            ),
+          ),
+        ).toBe(CARRIES);
       expect(ours()).toHaveLength(0);
       expect(await trail()).toBe(0);
+      expect(await trailOf("requirement.review_reject")).toBe(0);
+      expect(await trailOf("requirement.review_request_reupload")).toBe(0);
+      expect(await trailOf("requirement.review_escalate")).toBe(0);
+      expect(await history()).toBe(historyBefore);
       const review = await verification.requirementReview({ id: reqA }, { authData: who });
       expect(review.state).toBe("submitted");
 

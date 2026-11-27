@@ -22850,6 +22850,7 @@
   "ops.requirements.decide.option.escalate": "تصعيد",
   "ops.requirements.decide.academyReason": "السبب الذي تراه الأكاديمية",
   "ops.requirements.decide.academyReasonHint": "يظهر لمالكي الأكاديمية ومسؤوليها: اذكر ما يجب إصلاحه. من 10 إلى 500 حرف، دون بيانات شخصية.",
+  "ops.requirements.decide.academyReasonNoNumber": "صِف المشكلة، ولا تكتب الرقم.",
   "ops.requirements.decide.academyReasonError": "اكتب من 10 إلى 500 حرف للأكاديمية.",
   "ops.requirements.decide.reason": "سببك",
   "ops.requirements.decide.reasonHint": "يُسجَّل مع القرار في سجل التدقيق وفي سجلك. لا تراه الأكاديمية أبدًا.",

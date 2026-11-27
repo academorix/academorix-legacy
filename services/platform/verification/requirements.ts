@@ -78,7 +78,8 @@ import { reviewer, withPrivileged } from "./review";
  *                                                        escalate: step-up and a typed reason (no
  *                                                        reference in it either); a
  *                                                        rejection or a new-upload request carries
- *                                                        the reason the academy sees
+ *                                                        the reason the academy sees (no reference
+ *                                                        in it either)
  *   GET  /verification/review/requirement-decisions      the "Decided" view: reviewer decisions
  *                                                        across academies, newest first, ids and
  *                                                        kinds only, with the total
@@ -635,7 +636,10 @@ interface RequirementDecisionRequest {
   action: string;
   /** The reviewer's typed reason (live operator rule): the audit record and the trail. */
   reason: string;
-  /** What the academy reads, 10–500 characters: required to reject or ask for a new upload. */
+  /**
+   * What the academy reads, 10–500 characters: required to reject or ask for a new upload. Like
+   * `reason`, refused when it carries the reference (`verification_reason_contains_reference`).
+   */
   academyReason?: string;
 }
 
@@ -677,9 +681,11 @@ export const decideRequirementReview = api(
             em.findOne(RequirementRow, { id: id as never }, NO_TENANT_FILTER),
           );
           if (!target) throw notFound();
-          // The reviewer's reason goes into the decision row, the audit record and the trail:
-          // refused before any of them when it carries the requirement's reference.
+          // The reviewer's reason goes into the decision row, the audit record and the trail, and
+          // the academy's reason into the row and the audit record: either is refused before any
+          // of them when it carries the requirement's reference.
           reasonWithoutReference(reason, target.reference);
+          if (forAcademy !== null) reasonWithoutReference(forAcademy, target.reference);
           const tenantId = target.tenantId as string;
           const done = await withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
             // Locked: two reviewers deciding at once cannot both apply.

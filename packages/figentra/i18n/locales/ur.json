@@ -20754,6 +20754,7 @@
   "ops.requirements.identityError": "شناخت کے کیس لوڈ نہیں ہو سکے",
   "ops.requirements.identityErrorBody": "دوبارہ کوشش کے لیے ریفریش کریں۔ نیچے دیگر تقاضے متاثر نہیں۔",
   "ops.requirements.doc.revealBody": "بتائیں کہ آپ کو پورا حوالہ کیوں چاہیے۔ اسے دکھانا آپ کے نام، وقت اور آپ کی وجہ کے ساتھ ریکارڈ ہوتا ہے؛ قدر خود کبھی ریکارڈ نہیں ہوتی۔ حوالہ وجہ میں پیسٹ نہ کریں۔",
+  "ops.requirements.decide.academyReasonNoNumber": "مسئلہ بیان کریں؛ نمبر نہ لکھیں۔",
   "ops.limits.note": "شائع شدہ پلان کیٹلاگ۔ Enterprise کی قیمتیں سیلز کے ساتھ طے ہونے والی ابتدائی قیمتیں ہیں۔",
   "ops.limits.price": "ماہانہ قیمت",
   "ops.limits.title": "پلان کی حدیں",

@@ -20754,6 +20754,7 @@
   "ops.requirements.identityError": "पहचान मामले लोड नहीं हो सके",
   "ops.requirements.identityErrorBody": "फिर से कोशिश करने के लिए रीफ़्रेश करें। नीचे की अन्य आवश्यकताएँ प्रभावित नहीं हैं।",
   "ops.requirements.doc.revealBody": "बताएँ कि आपको पूरा संदर्भ क्यों चाहिए। इसे दिखाना आपके नाम, समय और आपके कारण के साथ दर्ज होता है; मान स्वयं कभी दर्ज नहीं होता। संदर्भ को कारण में पेस्ट न करें।",
+  "ops.requirements.decide.academyReasonNoNumber": "समस्या बताएँ; नंबर न लिखें।",
   "ops.limits.note": "प्रकाशित प्लान सूची। Enterprise की कीमतें एक शुरुआती बिंदु हैं, जो सेल्स के साथ तय होती हैं।",
   "ops.limits.price": "मासिक कीमत",
   "ops.limits.title": "प्लान सीमाएँ",

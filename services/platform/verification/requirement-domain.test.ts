@@ -187,6 +187,13 @@ describe("a reason never carries the reference", () => {
   it("lets a normal reason through, and a part of the reference", () => {
     expect(reasonCarriesReference("Checking the licence against the registry", ref)).toBe(false);
     expect(reasonCarriesReference("The masked view ends 3210, checking it", ref)).toBe(false);
+    // The academy's reason: say what is wrong without the number.
+    expect(
+      reasonCarriesReference("The licence number does not match the document, send it again", ref),
+    ).toBe(false);
+    expect(
+      reasonCarriesReference("The licence number CN 9876-543210 does not match the document", ref),
+    ).toBe(true);
   });
 
   it("does not look for a reference under 4 characters once compacted, or none", () => {

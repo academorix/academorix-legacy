@@ -1174,7 +1174,7 @@ const PRICING: PageDoc = {
       ],
       shot: {
         frame: "browser",
-        url: "app.academorix.com",
+        url: "console.academorix.com",
         tray: true,
         flush: ["b"],
         src: "/shots/pricing/billing-usage.webp",
@@ -1371,7 +1371,7 @@ const PRICING_ADD_ONS: PageDoc = {
       chipsLabel: "How add-ons are bought",
       shot: {
         frame: "browser",
-        url: "app.academorix.com",
+        url: "console.academorix.com",
         tray: true,
         src: "/shots/pricing/apps-add-ons.webp",
         width: 1600,

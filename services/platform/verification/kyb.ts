@@ -12,7 +12,7 @@ import { roleKeys, rootPathOf, seesAll, wire } from "./cases";
 import {
   evaluatePolicy,
   isPartyRole,
-  KYB_REQUIRED_ROLES,
+  kybRequiredRoles,
   MAX_ATTEMPTS,
   missingRequiredRoles,
   POLICY_VERSION,
@@ -23,6 +23,8 @@ import {
 import { VerificationCaseRow, VerificationPartyRow, type VerificationCaseEntity } from "./entities";
 import { getOrm } from "./orm";
 import { openOrReuse } from "./open";
+import type { KybGate } from "./policy";
+import { verificationPolicy } from "./policy-read";
 import type { VerificationCaseWire } from "./wire";
 
 /*
@@ -38,7 +40,8 @@ import type { VerificationCaseWire } from "./wire";
  *                                          named (no member matched) to an academy member
  *
  * Consent and the provider session use the ordinary case routes (`/verification/cases/:id/…`).
- * Each required person (KYB_REQUIRED_ROLES) verifies through their own `business_payouts` KYC
+ * Each required person (`kybRequiredRoles`: signatories and payout beneficiaries while the
+ * `verification.kyc.subjects` setting names them, ACA-704) verifies through their own `business_payouts` KYC
  * case; the webhook aggregates (domain.ts `aggregateKyb`). A verified business never grants a
  * role or permission.
  */
@@ -61,7 +64,7 @@ export interface BusinessCaseWire {
   businessCase: VerificationCaseWire | null;
   parties: VerificationPartyWire[];
   /**
-   * Required roles (KYB_REQUIRED_ROLES) with no academy member linked yet: the owner / admin
+   * Required roles (`kybRequiredRoles`) with no academy member linked yet: the owner / admin
    * must invite and link someone, or link a registry-named person to a member.
    */
   missingRoles: PartyRole[];
@@ -84,6 +87,7 @@ async function businessWire(
   c: VerificationCaseEntity | null,
 ): Promise<BusinessCaseWire> {
   if (!c) return { businessCase: null, parties: [], missingRoles: [] };
+  const required = kybRequiredRoles(await verificationPolicy(a.tenantID));
   return withTenant(await getOrm(), a, async (em) => {
     const parties = await em.find(
       VerificationPartyRow,
@@ -99,6 +103,7 @@ async function businessWire(
       businessCase: await wire(em, c),
       missingRoles: missingRequiredRoles(
         parties.map((p) => ({ role: p.role as PartyRole, hasSubject: !!p.subjectUserId })),
+        required,
       ),
       parties: parties.map((p) => ({
         id: p.id as string,
@@ -121,7 +126,7 @@ async function linkParty(
   role: PartyRole,
   idempotencyKey: string,
 ): Promise<void> {
-  const required = KYB_REQUIRED_ROLES.includes(role);
+  const required = kybRequiredRoles(await verificationPolicy(a.tenantID)).includes(role);
   const orm = await getOrm();
   const exists = await withTenant(orm, a, (em) =>
     em.count(VerificationPartyRow, {
@@ -272,12 +277,15 @@ async function requireVerifiableMember(
   const subject = await iam.resolve({ userID: subjectUserId, tenantID: a.tenantID });
   if (subject.grants.length === 0)
     throw coded.notFound("verification_member_not_found", "member not found");
-  const decision = evaluatePolicy({
-    purpose: "business_payouts",
-    roles: roleKeys(subject),
-    subjectIsMinor: false,
-    country: null,
-  });
+  const decision = evaluatePolicy(
+    {
+      purpose: "business_payouts",
+      roles: roleKeys(subject),
+      subjectIsMinor: false,
+      country: null,
+    },
+    await verificationPolicy(a.tenantID),
+  );
   if (!decision.allowed)
     throw coded.failedPrecondition(
       "verification_is_not_available",
@@ -337,9 +345,15 @@ export const addBusinessParty = api(
  */
 export const businessVerified = api(
   { expose: false, auth: true, method: "GET", path: "/internal/verification/business-verified" },
-  async (): Promise<{ verified: boolean; status: CaseStatus | null }> =>
+  async (): Promise<{
+    verified: boolean;
+    status: CaseStatus | null;
+    /** ACA-704: the moments KYB is required before (`verification.kyb.requiredBefore`). */
+    requiredBefore: KybGate[];
+  }> =>
     guard(async () => {
       const a = tenantCaller();
+      const requiredBefore = [...(await verificationPolicy(a.tenantID)).kybRequiredBefore];
       const c = await withTenant(await getOrm(), a, (em) =>
         em.findOne(
           VerificationCaseRow,
@@ -348,7 +362,7 @@ export const businessVerified = api(
         ),
       );
       const status = (c?.status as CaseStatus | undefined) ?? null;
-      return { verified: status === "verified", status };
+      return { verified: status === "verified", status, requiredBefore };
     }),
 );
 

@@ -33,6 +33,7 @@
     "people.submitPublicRegistration": "An academy's public registration form, filled by a family that has no account yet; the academy reviews every request.",
     "support.devAddOperator": "Local-only roster seed: anywhere but Encore's local cloud it answers not_found (lib/dev-only.ts).",
     "tenancy.devFoundingChoice": "Local-only dev switch with no sign-in: anywhere but Encore's local cloud it answers not_found (localDevOnly in founding-places.ts), so there is no caller to hold a permission.",
+    "tenancy.removeMyStaffPhoto": "The caller removes their own approved official photo (SP-8, CTO decision 2026-11-26: any time, no reviewer step): the staff record is read from the session, never the request, and only that record's approved file is deleted.",
     "tenancy.resetDemo": "Demo reset for non-production clouds: refused in production in code, and needs the environment's SeedKey secret in X-Seed-Key plus a confirm body (demo-ops.ts); no member session is involved.",
     "tenancy.seed": "Dev seed guarded by assertSeedAllowed: never in production, and the caller has no session to hold a permission.",
     "tenancy.seedDemo": "Demo trigger for non-production clouds: refused in production in code, and needs the environment's SeedKey secret in X-Seed-Key plus a confirm body (demo-ops.ts); no member session is involved.",

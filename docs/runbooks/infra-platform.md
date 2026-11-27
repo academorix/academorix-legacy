@@ -197,6 +197,7 @@ the cache token, the CI cache tokens). These hold a random placeholder until you
 | `STATUS_SMTP_PASSWORD` | `academorix/status/smtp-password` | eu-west-1 | a second Resend sending key (status alerts) |
 | `STATUS_SLACK_WEBHOOK_URL` (optional) | `academorix/status/slack-webhook-url` | eu-west-1 | Slack incoming-webhook URL; leave unset to skip Slack |
 | `CI_CACHE_TUNNEL_TOKEN` | `academorix/ci-cache/cloudflare-tunnel-token` | me-central-1 | token of tunnel `academorix-ci-cache` |
+| `BETTERSTACK_CLOUDWATCH_URL` | `academorix/alerts/betterstack-cloudwatch-url` | me-central-1 | the SNS endpoint of Better Stack's **Amazon CloudWatch** integration (Better Stack → Integrations → Amazon CloudWatch → copy the HTTPS endpoint). Once set, the next deploy subscribes it to `academorix-infra-alerts` in place of the alert email (ACA-8, `docs/runbooks/incident.md` §1) |
 | `DOCKERHUB_PULL_CREDENTIALS` | `ecr-pullthroughcache/docker-hub` | me-central-1 | `{"username":"<docker hub user>","accessToken":"<token>"}` |
 | `OPS_STAGING_TUNNEL_TOKEN`, `OPS_STAGING_SMTP_PASSWORD` | `academorix/ops/staging/…` | me-central-1 | only with `OPS_APPS_STAGING=true` |
 

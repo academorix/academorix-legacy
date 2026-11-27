@@ -1,6 +1,7 @@
 import { newPublicId, withTenant } from "@academorix/db";
 import {
   AI_CONSENT_TEXT_VERSION,
+  PHOTO_CONSENT_TEXT_VERSION,
   SKILLS_CHALLENGES_CONSENT_TEXT_VERSION,
   VIDEO_ANALYSIS_CONSENT_TEXT_VERSION,
 } from "@academorix/domain";
@@ -465,9 +466,11 @@ describe("consent center + access log", () => {
     expect((await rowsOf("skills_challenges")).map((h) => h.textVersion)).toEqual([
       SKILLS_CHALLENGES_CONSENT_TEXT_VERSION,
     ]);
-    // An unversioned kind records none.
+    // Photo is versioned since ACA-1883; an unversioned kind records none.
     await decide("photo", true);
-    expect((await rowsOf("photo")).map((h) => h.textVersion)).toEqual([null]);
+    expect((await rowsOf("photo")).map((h) => h.textVersion)).toEqual([PHOTO_CONSENT_TEXT_VERSION]);
+    await decide("video", true);
+    expect((await rowsOf("video")).map((h) => h.textVersion)).toEqual([null]);
   });
 
   it("a yes to an older wording asks again for ai, video_analysis and skills_challenges (ACA-2125)", async () => {
@@ -608,9 +611,9 @@ describe("consent center + access log", () => {
     rows = (await decide("ai", false)).history.filter((h) => h.kind === "ai");
     expect(rows[0]).toMatchObject({ granted: false, textVersion: AI_CONSENT_TEXT_VERSION });
     expect(rows).toHaveLength(3);
-    // A kind without a versioned text records none.
-    const photo = (await decide("photo", true)).history.find((h) => h.kind === "photo");
-    expect(photo?.textVersion).toBeNull();
+    // A kind without a versioned text records none (photo carries its own since ACA-1883).
+    const video = (await decide("video", true)).history.find((h) => h.kind === "video");
+    expect(video?.textVersion).toBeNull();
     // Stored on the row itself, so it survives any wire change.
     const stored = await withTenant(await getOrm(), w.owner, (em) =>
       em.find(ConsentRow, { athleteId: id as never, kind: "ai" }, { orderBy: { at: "asc" } }),

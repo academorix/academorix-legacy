@@ -26,6 +26,9 @@ export const STEPS = [
   // The public id kinds (id-types.ts) before the generators that read the packages that import them.
   { id: "id-types", pkg: null, gen: "ids:types", check: "ids:types:check" },
   { id: "settings", pkg: null, gen: "settings:gen", check: "settings:gen:check" },
+  // The services' generated files from each service.declaration.ts, before the Encore client and the inventory
+  // that read their endpoints (ACA-2464).
+  { id: "service-declarations", pkg: null, gen: "gen:service", check: "gen:service:check" },
   { id: "encore-client", pkg: null, gen: "gen:client", check: "gen:client:check" },
   { id: "contract-client", pkg: null, gen: "gen:contract", check: "gen:contract:check" },
   { id: "contract-parts", pkg: null, gen: "gen:contract-part", check: "gen:contract-part:check" },

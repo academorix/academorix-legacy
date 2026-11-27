@@ -162,7 +162,7 @@ const FOUNDING: PageDoc = {
         width: 1600,
         height: 1234,
         theme: "light",
-        url: "app.academorix.com",
+        url: "console.academorix.com",
         tray: true,
         bar: "none",
         alt: `The plan step in set-up: ${PLAN} with your founding offer, ${OFFER.lockMonths} months free before the first charge`,
@@ -280,6 +280,7 @@ const FOUNDING: PageDoc = {
         privacy: { label: "privacy notice", href: "/legal/privacy" },
         close: "Close",
         noMatches: "No matches for “{query}”",
+        clearSearch: "Clear search",
       },
       success: {
         chip: "Application received",

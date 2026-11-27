@@ -298,6 +298,8 @@ describe("production data is protected", () => {
     expect(db.Properties.DBSubnetGroupName).toBeDefined();
     const [, cache] = resources(prod, "AWS::ElastiCache::ReplicationGroup")[0]!;
     expect(cache.Properties.NumCacheClusters).toBe(1);
+    // me-central-1 offers no cache.t4g.*; cache.t3.micro is the size the UAE one-pager priced.
+    expect(cache.Properties.CacheNodeType).toBe("cache.t3.micro");
     expect(cache.Properties.AutomaticFailoverEnabled).toBe(false);
     for (const [id, b] of resources(prod, "AWS::S3::Bucket"))
       expect(b.DeletionPolicy, id).toBe("Retain");
@@ -700,6 +702,21 @@ describe("security baseline", () => {
       });
       sec.hasResourceProperties("AWS::SNS::Topic", { TopicName: "academorix-infra-alerts" });
     }).not.toThrow();
+  });
+
+  it("alarms go to Better Stack's CloudWatch endpoint once filled, never to an inbox (ACA-8)", () => {
+    // Before the owner fills the endpoint: the alert email (asserted above), no HTTPS subscription.
+    sec.resourceCountIs("AWS::SNS::Subscription", 1);
+    sec.hasResourceProperties("AWS::SecretsManager::Secret", {
+      Name: "academorix/alerts/betterstack-cloudwatch-url",
+      Description: Match.stringLikeRegexp("^OWNER FILLS"),
+    });
+    const on = synth({ "alerts.betterStack": "true" });
+    const tpl = on.t(on.security);
+    const subsOn = resources(tpl, "AWS::SNS::Subscription");
+    expect(subsOn.map(([, r]) => r.Properties.Protocol)).toEqual(["https"]);
+    // A {{resolve:secretsmanager:…}} reference, never the URL itself.
+    expect(JSON.stringify(subsOn[0]![1].Properties.Endpoint)).toContain("resolve:secretsmanager");
   });
 
   it("AWS Config and the GuardDuty detector can be switched off by flag", () => {

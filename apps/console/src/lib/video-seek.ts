@@ -30,6 +30,28 @@ export function seekVideo(tMs: number): void {
   for (const seek of players) seek(tMs);
 }
 
+let currentMs: number | null = null;
+const timeWatchers = new Set<() => void>();
+
+/** The player says where it is now (the Add form's "Use 12:40 from the video"). null = no player. */
+export function reportVideoTime(tMs: number | null): void {
+  if (currentMs === tMs) return;
+  currentMs = tMs;
+  timeWatchers.forEach((w) => w());
+}
+
+/** React: the player's current time in ms, or null when no player is on the page. */
+export function useVideoTime(): number | null {
+  return useSyncExternalStore(
+    (cb) => {
+      timeWatchers.add(cb);
+      return () => timeWatchers.delete(cb);
+    },
+    () => currentMs,
+    () => null,
+  );
+}
+
 /** React: re-renders when a player appears or goes. */
 export function useHasVideoPlayer(): boolean {
   return useSyncExternalStore(

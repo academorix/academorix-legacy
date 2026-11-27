@@ -1,0 +1,68 @@
+/*
+ * The one moving code field (owner rule, 15 Nov night: "motion all otp fields in all apps and all
+ * screens"). HeroUI's InputOTP does the typing; this file adds what the rule asks for:
+ *   - digits arrive 90 ms apart when several come at once (paste, autofill, a code shown);
+ *   - a caret in the next cell (HeroUI's, kept steady under reduced motion);
+ *   - a success wave across the cells, then they stay settled in the success colour;
+ *   - one shake when the code is wrong.
+ * Reduced motion shows the settled state: no wave, no shake, no arrival delay.
+ */
+.code-field .input-otp__slot-value {
+  animation-delay: var(--code-arrive, 0ms);
+}
+
+.code-field[data-success="true"] .input-otp__slot {
+  border-color: var(--success);
+  animation: code-field-wave var(--motion-sweep, 420ms) var(--ease-burst, ease-out) both;
+  animation-delay: calc(var(--code-slot, 0) * 60ms);
+}
+
+.code-field[data-shake="true"] .input-otp {
+  animation: code-field-shake var(--motion-sweep, 420ms) var(--ease-burst, ease-out) 1 both;
+}
+
+@keyframes code-field-wave {
+  0% {
+    transform: translateY(0);
+  }
+  40% {
+    transform: translateY(-6px);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+/* Mirrored in neither direction on purpose: the digits run left to right in every language. */
+@keyframes code-field-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-6px);
+  }
+  40% {
+    transform: translateX(5px);
+  }
+  60% {
+    transform: translateX(-4px);
+  }
+  80% {
+    transform: translateX(2px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .code-field .input-otp__slot-value {
+    animation: none;
+  }
+  .code-field[data-success="true"] .input-otp__slot,
+  .code-field[data-shake="true"] .input-otp {
+    animation: none;
+  }
+  .code-field .input-otp__caret {
+    animation: none;
+    opacity: 0.7;
+  }
+}

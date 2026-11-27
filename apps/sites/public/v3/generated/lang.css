@@ -9,3 +9,7 @@
 .ax .st-langmenu .menu-i[aria-current]{font-weight:600}
 .ax .st-menu-lg>.st-menu-l{padding-inline-start:36px}
 .ax .st-menu-lg .st-menu-l a[aria-current="true"]{font-weight:600}
+.ax .st-langmenu .menu-i[aria-current],.ax .st-menu-lg .st-menu-l a[aria-current]{position:relative}
+.ax .st-langmenu .menu-i[aria-current]::before,.ax .st-menu-lg .st-menu-l a[aria-current]::before{content:"";position:absolute;inset-inline-start:2px;inset-block:10px;width:3px;border-radius:var(--radius-sm);background:var(--link);transform:skewX(var(--lean))}
+.ax [dir="rtl"] .st-langmenu .menu-i[aria-current]::before,.ax [dir="rtl"] .st-menu-lg .st-menu-l a[aria-current]::before{transform:skewX(calc(-1 * var(--lean)))}
+.ax .st-langmenu .st-lang-tick,.ax .st-menu-lg a .st-lang-tick{flex:none;margin-inline-start:auto;color:var(--link)}

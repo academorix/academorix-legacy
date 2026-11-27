@@ -423,6 +423,7 @@ export function FoundingApplyForm({
         ).map(([key, label, options, required]) => (
           <Picker
             key={key}
+            clearSearchLabel={form.clearSearch}
             closeLabel={form.close}
             error={errors[key]}
             field={key}

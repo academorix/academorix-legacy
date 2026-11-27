@@ -10,7 +10,9 @@
  *   <out>/1-versioned/   releases/<version>/<file>      every installer, updater bundle and .sig;
  *                                                       never overwritten, cached for a year
  *   <out>/2-stable/      mac/Academorix.dmg …           the addresses that never change (the
- *                                                       landing's buttons), short cache
+ *                                                       landing's buttons), short cache; Linux:
+ *                                                       linux/Academorix.AppImage, linux/Academorix.deb,
+ *                                                       each with its `.asc`, and the release key
  *   <out>/3-manifests/   updates/latest.json            the updater's feed (Tauri v2 format)
  *                        release.json                   what /download shows: version, files, SHA-256
  *                        SHA256SUMS.txt
@@ -32,6 +34,12 @@ import { pathToFileURL } from "node:url";
 
 export const DOWNLOADS_URL = "https://downloads.academorix.com";
 
+/**
+ * The public half of the Linux release key (ACA-1225), written by the Linux build next to the
+ * packages so anyone can check a package's detached `.asc` signature with `gpg --verify`.
+ */
+export const RELEASE_KEY_NAME = "Academorix-release-key.asc";
+
 /** Where a channel lives on the host: production at the root, staging under `staging/`. */
 export const channelPrefix = (channel) => {
   if (channel === "production") return "";
@@ -45,13 +53,31 @@ export const channelPrefix = (channel) => {
  *   ….app.tar.gz                           the Mac updater bundle
  *   …_x64-setup.exe / …_arm64-setup.exe    the Windows setup program (also the updater's file)
  *   …_x64_en-US.msi / …_arm64_en-US.msi    the Windows MSI
+ *   …_amd64.AppImage                       the Linux AppImage (also the updater's file)
+ *   …_amd64.deb                            the Debian / Ubuntu package
  *   <any of them>.sig                      the updater signature of that file
+ *   <a Linux package>.asc                  its detached GPG signature (LinuxReleaseGpgKey)
+ *   Academorix-release-key.asc             the public key those `.asc` files verify against
  * Anything else (a stray log, latest.json from the action) is ignored: `null`.
  */
 export function classify(name) {
+  if (name === RELEASE_KEY_NAME)
+    return {
+      os: "linux",
+      arch: "any",
+      kind: "gpg-key",
+      installer: false,
+      stable: `linux/${RELEASE_KEY_NAME}`,
+    };
   if (name.endsWith(".sig")) {
     const of = classify(name.slice(0, -4));
     return of ? { ...of, kind: "signature", of: of.kind, installer: false, stable: null } : null;
+  }
+  if (name.endsWith(".asc")) {
+    const of = classify(name.slice(0, -4));
+    return of?.installer && of.os === "linux"
+      ? { ...of, kind: "gpg-signature", of: of.kind, installer: false, stable: `${of.stable}.asc` }
+      : null;
   }
   const arm = /(^|[_.-])(arm64|aarch64)([_.-]|$)/i.test(name);
   if (name.endsWith(".dmg"))
@@ -80,6 +106,22 @@ export function classify(name) {
       installer: true,
       stable: arm ? "windows/Academorix-arm64.msi" : "windows/Academorix.msi",
     };
+  if (/\.appimage$/i.test(name))
+    return {
+      os: "linux",
+      arch: "x64",
+      kind: "appimage",
+      installer: true,
+      stable: "linux/Academorix.AppImage",
+    };
+  if (name.endsWith(".deb"))
+    return {
+      os: "linux",
+      arch: "x64",
+      kind: "deb",
+      installer: true,
+      stable: "linux/Academorix.deb",
+    };
   return null;
 }
 
@@ -94,7 +136,8 @@ const url = (key) => `${DOWNLOADS_URL}/${key}`;
 /**
  * The updater's feed (https://v2.tauri.app/plugin/updater/#static-json-file). Each platform points
  * at the immutable, versioned file with its signature inline. The universal Mac bundle serves
- * both Mac architectures; Windows updates with the setup program.
+ * both Mac architectures; Windows updates with the setup program; Linux with the AppImage, or with
+ * the .deb for an app installed from it (the updater tries `<os>-<arch>-<bundle>` first).
  *
  * @param {{ name: string, signature?: string }[]} files  every built file, `.sig` text attached
  */
@@ -116,17 +159,21 @@ export function updaterManifest({ version, channel, publishedAt, notes, files })
   add(["darwin-aarch64", "darwin-x86_64"], of("mac-updater"));
   add(["windows-x86_64"], of("setup", "x64"));
   add(["windows-aarch64"], of("setup", "arm64"));
+  add(["linux-x86_64", "linux-x86_64-appimage"], of("appimage", "x64"));
+  add(["linux-x86_64-deb"], of("deb", "x64"));
   return { version, notes, pub_date: publishedAt, platforms };
 }
 
 /**
  * What the landing's /download reads (apps/web/lib/marketing/desktop-release.ts): the version
- * and each installer at its versioned address with its SHA-256.
+ * and each installer at its versioned address with its SHA-256; a Linux package also names its
+ * detached GPG signature (`gpgSignature`), and the release names the key that checks it.
  *
  * @param {{ name: string, sha256: string }[]} files
  */
 export function releaseManifest({ version, channel, publishedAt, files }) {
   const order = ["macos", "windows", "linux"];
+  const names = new Set(files.map((f) => f.name));
   const installers = files
     .map((f) => ({ f, c: classify(f.name) }))
     .filter(({ c }) => c?.installer)
@@ -136,6 +183,9 @@ export function releaseManifest({ version, channel, publishedAt, files }) {
       name: storedName(f.name),
       url: url(versionedKey(channel, version, f.name)),
       sha256: f.sha256,
+      ...(names.has(`${f.name}.asc`)
+        ? { gpgSignature: url(versionedKey(channel, version, `${f.name}.asc`)) }
+        : {}),
     }))
     // Code-unit order, not the machine's locale: the manifest is the same wherever it is built.
     .sort(
@@ -143,7 +193,10 @@ export function releaseManifest({ version, channel, publishedAt, files }) {
         order.indexOf(a.os) - order.indexOf(b.os) ||
         (a.name < b.name ? -1 : a.name > b.name ? 1 : 0),
     );
-  return { version, publishedAt, installers };
+  const releaseKey = names.has(RELEASE_KEY_NAME)
+    ? { releaseKey: url(`${channelPrefix(channel)}linux/${RELEASE_KEY_NAME}`) }
+    : {};
+  return { version, publishedAt, installers, ...releaseKey };
 }
 
 /** `sha256sum`-style lines for the installers, by stored name. */
@@ -158,6 +211,9 @@ export const sumsFile = (files) =>
  * A production release must carry the signed, notarised Mac image and its updater bundle; this
  * is the last check before anything is uploaded (the Mac job has already verified the signature
  * itself). Windows ships unsigned at launch (owner decision 2026-11-11), so it is only reported.
+ * Linux is optional (it is built once the owner has placed LinuxReleaseGpgKey, ACA-1225), but a
+ * production Linux package is never published without its detached GPG signature, the public key
+ * beside it and a signed AppImage for the updater.
  * Returns the reasons the release cannot be published; empty = it can.
  */
 export function releaseProblems({ channel, files }) {
@@ -172,6 +228,19 @@ export function releaseProblems({ channel, files }) {
     problems.push("the Mac updater bundle or its signature is missing");
   if (channel === "production" && !kinds.get("setup:x64")?.signature)
     problems.push("the Windows x64 setup program or its updater signature is missing");
+  const linux = files.filter((f) => {
+    const c = classify(f.name);
+    return c?.installer && c.os === "linux";
+  });
+  if (channel === "production" && linux.length) {
+    const names = new Set(files.map((f) => f.name));
+    for (const f of linux)
+      if (!names.has(`${f.name}.asc`))
+        problems.push(`the Linux package ${f.name} has no detached GPG signature`);
+    if (!names.has(RELEASE_KEY_NAME)) problems.push("the Linux release key is missing");
+    if (!kinds.get("appimage:x64")?.signature)
+      problems.push("the Linux AppImage or its updater signature is missing");
+  }
   return problems;
 }
 

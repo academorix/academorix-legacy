@@ -102,7 +102,9 @@ unavailable everywhere (`channelAvailability`) and a send fails `not configured:
   `New message from {{1}}: {{2}}` — {{1}} academy name, {{2}} the notification text (one line).
 - Consent as for SMS: preferences, the marketing second layer, the CRM contact blocker for lead
   messages, and STOP / إيقاف from the number stops every WhatsApp message from that academy
-  (confirmed once) until START. `whatsapp_contacts` keeps the window and opt-out per SHA-256.
+  (confirmed once) until START. `whatsapp_contacts` keeps the window and opt-out per SHA-256;
+  the STOP is also kept on the suppression list `text_suppressions` (an HMAC of the number, no
+  member link, ACA-2203), which every WhatsApp and SMS send checks first and only START clears.
   A STOP is an upsert, as the SMS STOP is: it is recorded in every academy, so it holds even if
   the academy's row was deleted (a member's erasure deletes it) and a co-holder of the number, such
   as the other guardian, is refused afterwards. Only an academy that held the number (a contact row

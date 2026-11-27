@@ -179,6 +179,7 @@ describe("sync-secrets.sh", () => {
       ...ownerFilledSecrets("production").statusOptional.map((id) => ({ id, region: "eu-west-1" })),
       ...ownerFilledSecrets("production").ciCache.map((id) => ({ id, region: "me-central-1" })),
       ...ownerFilledSecrets("production").registry.map((id) => ({ id, region: "me-central-1" })),
+      ...ownerFilledSecrets("production").alerts.map((id) => ({ id, region: "me-central-1" })),
     ];
     expect(rows.sort((a, b) => a.id!.localeCompare(b.id!))).toEqual(
       expected.sort((a, b) => a.id.localeCompare(b.id)),
@@ -245,6 +246,16 @@ describe("ci-context.sh", { timeout: 120_000 }, () => {
       ssm: { ...base.ssm, "/academorix/infra/registry-verified": "true" },
     });
     expect(ctxOf(run("ci-context.sh", [], flagOnly).stdout)["registry.ready"]).toBe("false");
+  });
+
+  it("sends alarms to Better Stack only once the owner filled its CloudWatch endpoint", () => {
+    const none = ctxOf(run("ci-context.sh", [], fakeAws(base)).stdout);
+    expect(none["alerts.betterStack"]).toBe("false");
+    const filledUrl = fakeAws({
+      ...base,
+      secrets: { "academorix/alerts/betterstack-cloudwatch-url": 2 },
+    });
+    expect(ctxOf(run("ci-context.sh", [], filledUrl).stdout)["alerts.betterStack"]).toBe("true");
   });
 
   it("passes the owner's security flags and fails without the alert email", () => {

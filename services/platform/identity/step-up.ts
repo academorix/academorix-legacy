@@ -13,6 +13,7 @@ import { recordAudit } from "./audit-publish";
 import { idempotencyStore, signupAttempts, stepUpCodes } from "./cache";
 import { db } from "./db";
 import { sendAuthEmail } from "./mailer";
+import { platformInteger } from "./platform-settings";
 import { lockOperatorSession } from "./operator-session";
 import { authSecret, isLocal } from "./secrets";
 import { recordSecurityEvent } from "./security-events-store";
@@ -66,6 +67,9 @@ export const STEP_UP_LIMIT = {
 
 /** The emailed code: how long it works, how many may be sent, how many wrong guesses it survives. */
 export const STEP_UP_CODE_TTL_MINUTES = 10;
+/** The platform setting `identity.stepUp.codeMinutes` (Ops; default 10, 5 to 15), read once per send. */
+const stepUpCodeMinutes = () =>
+  platformInteger("identity.stepUp.codeMinutes", STEP_UP_CODE_TTL_MINUTES, { min: 5, max: 15 });
 export const STEP_UP_CODE_ATTEMPTS = 5;
 /** Asking again within this many seconds sends nothing new (the first mail is on its way). */
 export const STEP_UP_CODE_RESEND_SECONDS = 30;
@@ -198,9 +202,11 @@ export const stepUp = api(
               ? await stepUpCodes.get({ user: a.userID })
               : null;
           if (pending) {
-            // The code dies STEP_UP_CODE_TTL_MINUTES after it was sent, whatever the guesses: a wrong
+            // The code dies its own TTL (the setting when it was sent) after it was sent, whatever the guesses: a wrong
             // guess rewrites the entry, and the cache's own expiry would start again with it.
-            const expired = Date.now() - pending.sentAt > STEP_UP_CODE_TTL_MINUTES * 60_000;
+            const expired =
+              Date.now() - pending.sentAt >
+              (pending.ttlMinutes ?? STEP_UP_CODE_TTL_MINUTES) * 60_000;
             // And only the session that asked for it can use it: another session of the member (a
             // stolen one) neither confirms nor burns it.
             const mine = pending.session === a.sessionID;
@@ -372,9 +378,10 @@ export const sendStepUpCode = api(
               "identity_step_up_code_not_for_enrolled",
               STEP_UP_CODE_ENROLLED,
             );
+          const ttlMinutes = await stepUpCodeMinutes();
           const answer: SendStepUpCodeResponse = {
             sentTo: maskEmail(user.email),
-            expiresInMinutes: STEP_UP_CODE_TTL_MINUTES,
+            expiresInMinutes: ttlMinutes,
             resendAfterSeconds: STEP_UP_CODE_RESEND_SECONDS,
           };
           const live = await stepUpCodes.get({ user: a.userID });
@@ -384,14 +391,15 @@ export const sendStepUpCode = api(
             live.session === a.sessionID &&
             Date.now() - live.sentAt < STEP_UP_CODE_RESEND_SECONDS * 1000
           )
-            return answer;
+            // The mail on its way keeps the time it was sent with.
+            return { ...answer, expiresInMinutes: live.ttlMinutes ?? STEP_UP_CODE_TTL_MINUTES };
           // One live code per member, and only the session that asked can replace it while it lives: another
           // session (a stolen one) must not overwrite the legitimate session's code and spend the member's
           // send allowance.
           if (
             live &&
             live.session !== a.sessionID &&
-            Date.now() - live.sentAt <= STEP_UP_CODE_TTL_MINUTES * 60_000
+            Date.now() - live.sentAt <= (live.ttlMinutes ?? STEP_UP_CODE_TTL_MINUTES) * 60_000
           )
             throw coded.permissionDenied(
               "identity_step_up_code_waiting_elsewhere",
@@ -407,6 +415,7 @@ export const sendStepUpCode = api(
               attempts: 0,
               sentAt,
               session: a.sessionID!,
+              ttlMinutes,
             },
           );
           if (isLocal()) devCodes.set(a.userID, code);
@@ -414,7 +423,7 @@ export const sendStepUpCode = api(
             kind: "step_up_code",
             to: user.email,
             code,
-            expiresInMinutes: STEP_UP_CODE_TTL_MINUTES,
+            expiresInMinutes: ttlMinutes,
             dedupe: `${a.userID}:${sentAt}`,
             locale: user.locale,
           });

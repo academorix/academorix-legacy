@@ -10,7 +10,7 @@ import type { PageDoc } from "../schema";
 import { SPORTS_FAQ_ANSWER } from "../sport-counts";
 import { ABOUT } from "./about";
 import { AI_HOME_SECTION } from "./ai";
-import { LEGAL, legalCardBadge, legalCardSummary, legalHubIntro } from "./legal";
+import { LEGAL, legalCardSummary, legalHubIntro } from "./legal";
 import { RESOURCES, RESOURCE_ICONS } from "./resources";
 import { SAFETY_HOME_SECTION } from "./safety";
 import { SPORT_DOCS } from "./sports";
@@ -464,9 +464,6 @@ const LEGAL_HUB: PageDoc = {
           body: legalCardSummary(l),
           href: `/legal/${l.slug}`,
           icon: "file" as const,
-          // v1.0 (terms, privacy, DPA) is approved and a draft confirmed on ACA-2326 is final:
-          // only a document still in review says Draft.
-          ...legalCardBadge(l),
         })),
         {
           title: "Trust center",

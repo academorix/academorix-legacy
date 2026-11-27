@@ -14,7 +14,6 @@ import {
 } from "@academorix/domain";
 import { APIError } from "encore.dev/api";
 import { error as logError, warn } from "encore.dev/log";
-import type { StructKeyspace } from "encore.dev/storage/cache";
 
 import type { AuthData } from "./auth-data";
 import { coded } from "./errors";
@@ -26,22 +25,26 @@ import { coded } from "./errors";
  *
  *   request   check the caller and the input → open a background job (notifications; refused
  *             with `job_already_running` / `job_scope_locked` and the running job's id while a job
- *             with the same `dedupeKey` / `lockKey` runs) → stash the input and the caller's
- *             AuthData in the service's cache → publish `<service>-job-requested` with that
- *             AuthData (captured server-side, never request input) → answer `{ jobId }`
+ *             with the same `dedupeKey` / `lockKey` runs) → store the input and the caller's
+ *             AuthData in the service's database (`job_inputs`, job-inputs.ts; ACA-2467: never
+ *             only in the cache, whose eviction lost queued jobs) → publish
+ *             `<service>-job-requested` with that AuthData (captured server-side, never request
+ *             input) → answer `{ jobId }`
  *   worker    the service's own Subscription calls the service's internal `run…Job` endpoint as
  *             that member (`{ authData: msg.actor }`), so every permission check, tenant filter
  *             and audit inside the work is the same as in a direct request
  *   run       lease the input for this attempt, do the work with progress and a heartbeat on the
  *             job, saving a checkpoint as it goes, then finish the job: done with a link / file
- *             (the input is deleted), or failed with an error summary (the input is kept for a
- *             retry). The finish puts a done / failed notification in the member's inbox.
+ *             (the input and its checkpoint are deleted then), or failed with an error summary
+ *             (both kept, at most 24 hours, for "Try again"; ACA-2467). The finish puts a done /
+ *             failed notification in the member's inbox.
  *   resume    (V2) a worker that died stops sending heartbeats; notifications' sweeper then
  *             publishes `background-job-resume` with the next attempt, and the service's resume
  *             subscription (`resumeQueuedJob`) runs the job again as the stashed member. The new
  *             attempt carries on from the last checkpoint; an older attempt that wakes up again
  *             is fenced off (its next progress answers a newer attempt and it stops). "Try again"
- *             on a failed job takes the same path.
+ *             on a failed job takes the same path; "Discard" sends the same message with
+ *             `discard: true`, and the service deletes the input and checkpoint instead.
  *
  * Checkpoints, per kind (what the code allows):
  *   per-row imports (athletes, guardians, teams, staff)   `RowRun`: every row up to a line is
@@ -59,15 +62,20 @@ import { coded } from "./errors";
  * The notifications / files clients are passed in by the calling service: Encore attributes a
  * `~encore/clients` call to the service whose file makes it, so this shared file can't.
  *
- * The stashed input may hold personal data (an import's CSV). It stays only while the job can still
- * run: deleted the moment the job finishes done, kept after a failure so "Try again" can carry on,
- * and gone with the keyspace's expiry (24 hours after the last write) either way. Never logged.
+ * The stored input may hold personal data (an import's CSV rows: athletes, guardians). It stays
+ * only while the job can still run (CTO, ACA-2467): deleted the moment the job finishes done
+ * (also when it couldn't be queued or its handler is unknown); after a failure kept for "Try
+ * again" — its day restarts at the failure, matching the retry window — until the first of a
+ * retry that finishes done, the member's "Discard", or the service's hourly
+ * `<service>-job-inputs-sweep`, which deletes every row 24 hours after its last write (also an
+ * orphan: a worker that died, a finish that wasn't recorded; job-inputs.ts). Never logged or
+ * audited: the runner's log lines carry the job id and an error's name or code, never its message
+ * (a parse or driver error can quote the input).
  */
 
 /**
- * `<service>/job-input/:tenant/:job`, `defaultExpiry: expireInHours(24)` — declared in each
- * producing service's cache.ts. The day-long expiry keeps the `claimed` marker for a late
- * redelivery; the input itself is gone at the claim.
+ * A stored input's key: the academy and the job (`job_inputs (tenant_id, job_id)` in the producing
+ * service's database; before ACA-2467 the cache key `<service>/job-input/:tenant/:job`).
  */
 export interface JobInputKey {
   tenant: string;
@@ -88,11 +96,19 @@ export interface JobInputRecord {
   attempt?: number;
 }
 
-export type JobInputStore = StructKeyspace<JobInputKey, JobInputRecord>;
+/**
+ * Where a service keeps its jobs' input: `durableJobInputs(...)` (job-inputs.ts) over the
+ * service's `job_inputs` table. A read that throws is a store failure, never "no input".
+ */
+export interface JobInputStore {
+  get(key: JobInputKey): Promise<JobInputRecord | undefined>;
+  set(key: JobInputKey, value: JobInputRecord): Promise<unknown>;
+  delete(...keys: JobInputKey[]): Promise<unknown>;
+}
 
 /**
  * `<service>-job-requested` v1 — internal to the publishing service (its own worker is the only
- * subscriber). Ids and the starter's AuthData only; the input itself is in the cache.
+ * subscriber). Ids and the starter's AuthData only; the input itself is in the service's database.
  */
 export interface JobRequestedV1 {
   version: 1;
@@ -253,10 +269,25 @@ export function failOnRunProblems(run: RowRun): void {
 
 const GENERIC = "Something went wrong. Try again.";
 
-/** The sentence the member reads; an unexpected error is logged, never shown. */
-function summary(e: unknown): string {
+/**
+ * What a log line may say about an error inside a job: its name and code, never its message. A
+ * job's work parses the stored input, and a parse or driver error quotes it (`JSON.parse` shows a
+ * slice of the text; a database error carries the statement with its parameters) — an import's
+ * CSV rows must never reach a log (ACA-2467).
+ */
+export function errorShape(e: unknown): { error: string; code?: string } {
+  if (!(e instanceof Error)) return { error: typeof e };
+  const code = (e as { code?: unknown }).code;
+  return {
+    error: e.name || "Error",
+    ...(typeof code === "string" && /^[\w.-]{1,64}$/.test(code) ? { code } : {}),
+  };
+}
+
+/** The sentence the member reads; an unexpected error is logged (its shape only), never shown. */
+function summary(e: unknown, jobId: string): string {
   if (e instanceof JobFailure || e instanceof APIError) return e.message.slice(0, 300) || GENERIC;
-  logError("background job failed", { error: e instanceof Error ? e.message : String(e) });
+  logError("background job failed", { jobId, ...errorShape(e) });
   return GENERIC;
 }
 
@@ -272,7 +303,7 @@ interface Attempt {
   attempt?: number;
   /** The checkpoint an earlier attempt saved. */
   resumed?: unknown;
-  /** Where checkpoints are saved (the service's cache), when the job can be resumed. */
+  /** Where checkpoints are saved (the service's job-input store), when the job can be resumed. */
   saveCheckpoint?: (checkpoint: unknown) => Promise<void>;
 }
 
@@ -292,9 +323,7 @@ function progressOn(jobs: JobsPort, jobId: string, at: Attempt, state: { superse
           ...(at.attempt === undefined ? {} : { attempt: at.attempt }),
         })
         .catch((e: unknown) => {
-          warn("background job: progress not recorded", {
-            error: e instanceof Error ? e.message : String(e),
-          });
+          warn("background job: progress not recorded", { jobId, ...errorShape(e) });
           return null;
         });
       if (supersededBy(answer, at.attempt)) {
@@ -312,9 +341,7 @@ function progressOn(jobs: JobsPort, jobId: string, at: Attempt, state: { superse
           state.superseded = true;
           throw e;
         }
-        warn("background job: checkpoint not saved", {
-          error: e instanceof Error ? e.message : String(e),
-        });
+        warn("background job: checkpoint not saved", { jobId, ...errorShape(e) });
       }
     },
   };
@@ -335,7 +362,7 @@ async function finish(
   },
 ): Promise<"closed" | "superseded" | "unknown"> {
   const answer = await jobs.updateBackgroundJob({ jobId, ...patch }).catch((e: unknown) => {
-    warn("background job: not closed", { error: e instanceof Error ? e.message : String(e) });
+    warn("background job: not closed", { jobId, ...errorShape(e) });
     return null;
   });
   if (answer === null) return "unknown";
@@ -376,7 +403,7 @@ export async function runJob(
     if (e instanceof JobSuperseded || state.superseded) return "superseded";
     const closed = await finish(jobs, jobId, {
       status: "failed",
-      error: summary(e),
+      error: summary(e, jobId),
       ...(opts.attempt === undefined ? {} : { attempt: opts.attempt }),
     });
     if (opts.rethrow) throw e;
@@ -465,14 +492,19 @@ export async function queueJob(o: QueueJobInput): Promise<string> {
   const jobId = started.jobId;
   // A replay: the first call already stashed the input and published the work.
   if (started.replayed) return jobId;
+  const key = { tenant: o.actor.tenantID, job: jobId };
   try {
-    await o.store.set(
-      { tenant: o.actor.tenantID, job: jobId },
-      { op: o.op, body: JSON.stringify(o.input ?? null), actor: o.actor, attempt: 0 },
-    );
+    await o.store.set(key, {
+      op: o.op,
+      body: JSON.stringify(o.input ?? null),
+      actor: o.actor,
+      attempt: 0,
+    });
     await o.publish({ version: 1, tenantId: o.actor.tenantID, jobId, actor: o.actor });
   } catch (e) {
-    // Nothing will ever run it: close the job now so it doesn't sit "Running" until it goes stale.
+    // Nothing will ever run it: delete what was stored (ACA-2467; the sweep is the backstop when
+    // this delete fails too) and close the job now so it doesn't sit "Running" until it goes stale.
+    await o.store.delete(key).catch(() => undefined);
     await finish(o.jobs, jobId, {
       status: "failed",
       error: "It couldn't be queued. Try again.",
@@ -508,17 +540,16 @@ export async function runQueuedJob(o: {
 }): Promise<void> {
   const attempt = o.attempt ?? 1;
   const key = { tenant: o.actor.tenantID, job: o.jobId };
-  let input: JobInputRecord | undefined;
-  try {
-    input = await o.store.get(key);
-  } catch {
-    input = undefined;
-  }
+  // A store that can't be read throws here (ACA-2467): the job is left running, not failed as
+  // "waited too long", so notifications' sweeper resumes it once the store answers again.
+  const input: JobInputRecord | undefined = await o.store.get(key);
   if (input?.op === "claimed") return;
   // This attempt (or a newer one) already has it: a redelivery.
   if (input && (input.attempt ?? 0) >= attempt) return;
   const handler = input ? o.handlers[input.op] : undefined;
   if (!input || !handler) {
+    // Nothing this service can run: whatever is stored for it goes now (ACA-2467).
+    if (input) await o.store.delete(key, checkpointKey(key.tenant, key.job)).catch(() => undefined);
     await finish(o.jobs, o.jobId, {
       status: "failed",
       error:
@@ -532,22 +563,35 @@ export async function runQueuedJob(o: {
   }
   await o.store.set(key, { ...input, attempt }).catch(() => undefined);
   const cpKey = checkpointKey(key.tenant, key.job);
-  const readCheckpoint = async (): Promise<{ attempt: number; at: unknown } | null> => {
+  /** The saved checkpoint, null when there is none, "unreadable" when the store didn't answer. */
+  const readCheckpoint = async (): Promise<
+    { attempt: number; at: unknown } | null | "unreadable"
+  > => {
     try {
       const rec = await o.store.get(cpKey);
       if (rec?.op !== "checkpoint") return null;
       const v = JSON.parse(rec.body) as { attempt?: unknown; at?: unknown };
       return { attempt: typeof v.attempt === "number" ? v.attempt : 0, at: v.at ?? null };
     } catch {
-      return null;
+      return "unreadable";
     }
   };
-  const writeCheckpoint = (at: unknown) =>
-    o.store.set(cpKey, { op: "checkpoint", body: JSON.stringify({ attempt, at: at ?? null }) });
+  // Whether this attempt has a checkpoint stored: once it has, a checkpoint that is gone means the
+  // job finished (done or failed) and its input was deleted — this attempt is stale and must not
+  // write it back (ACA-2467: no orphan left for the sweep).
+  let wrote = false;
+  const writeCheckpoint = async (at: unknown) => {
+    await o.store.set(cpKey, {
+      op: "checkpoint",
+      body: JSON.stringify({ attempt, at: at ?? null }),
+    });
+    wrote = true;
+  };
   // A resume carries on from the last checkpoint and claims it, so an older attempt that wakes
   // up can no longer overwrite it.
   const earlier = attempt > 1 ? await readCheckpoint() : null;
-  const resumed = earlier && earlier.attempt <= attempt ? earlier.at : null;
+  const resumed =
+    earlier && earlier !== "unreadable" && earlier.attempt <= attempt ? earlier.at : null;
   if (attempt > 1) await writeCheckpoint(resumed).catch(() => undefined);
   const body = input.body;
   const ended = await runJob(o.jobs, o.jobId, (progress) => handler(body, progress), {
@@ -555,14 +599,26 @@ export async function runQueuedJob(o: {
     resumed,
     saveCheckpoint: async (cp) => {
       const held = await readCheckpoint();
-      if (held && held.attempt > attempt) throw new JobSuperseded();
+      if (held === null ? wrote : held !== "unreadable" && held.attempt > attempt)
+        throw new JobSuperseded();
       await writeCheckpoint(cp);
     },
   });
-  // Done: the input (and its checkpoint) leave the cache now. Failed: kept for "Try again".
-  // Unknown (the finish wasn't recorded): kept, so the resume finishes it from the checkpoint.
-  if (ended === "done")
+  // Done (a first run or a retry): the input and its checkpoint are deleted now (ACA-2467).
+  if (ended === "done") {
     await o.store.delete(key, checkpointKey(key.tenant, key.job)).catch(() => undefined);
+    return;
+  }
+  // Failed: both kept for "Try again", rewritten so their day starts at the failure (the retry
+  // window is a day from the finish). Discard or the hourly sweep deletes them.
+  if (ended === "failed") {
+    await o.store.set(key, { ...input, attempt }).catch(() => undefined);
+    const held = await readCheckpoint();
+    if (held && held !== "unreadable" && held.attempt === attempt)
+      await writeCheckpoint(held.at).catch(() => undefined);
+  }
+  // Unknown (the finish wasn't recorded): kept, so the resume finishes it from the checkpoint.
+  // Superseded: the newer attempt owns it.
 }
 
 /** `background-job-resume` v1 (notifications/events.ts), as a producer's subscription sees it. */
@@ -571,13 +627,16 @@ export interface JobResumeMessage {
   jobId: string;
   service: string;
   attempt: number;
+  /** The member discarded the failed job (ACA-2467): delete what is stored, run nothing. */
+  discard?: boolean;
 }
 
 /**
  * A producer's resume subscription (V2): when the message is for this service, run the job's
  * next attempt as the member who started it (read from the stash, never from the message).
  * Nothing stashed (it expired, or it was an in-request job): nothing to run, and notifications
- * fails the job once its attempts are used up.
+ * fails the job once its attempts are used up. A discard deletes the stored input and checkpoint
+ * instead (a failed delete throws, so the message is delivered again).
  */
 export async function resumeQueuedJob(o: {
   service: string;
@@ -586,6 +645,13 @@ export async function resumeQueuedJob(o: {
   run: (actor: AuthData, req: { jobId: string; attempt: number }) => Promise<unknown>;
 }): Promise<void> {
   if (o.msg.service !== o.service) return;
+  if (o.msg.discard) {
+    await o.store.delete(
+      { tenant: o.msg.tenantId, job: o.msg.jobId },
+      checkpointKey(o.msg.tenantId, o.msg.jobId),
+    );
+    return;
+  }
   let input: JobInputRecord | undefined;
   try {
     input = await o.store.get({ tenant: o.msg.tenantId, job: o.msg.jobId });

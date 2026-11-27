@@ -16,7 +16,7 @@ describe("avatar builder", () => {
     for (const audience of ["member", "athlete"] as const)
       for (const sportKey of ["football", "karate", null]) {
         const before = avatarCharacter({ role: role(audience), seed: "usr_9f3c2a", sportKey });
-        for (const control of avatarBuilderControls(audience, before)) {
+        for (const control of avatarBuilderControls(audience, before, { club: true })) {
           expect(AVATAR_BUILDER_STEPS).toContain(control.step);
           const options =
             control.kind === "switch" ? ["on", "off"] : control.options.map((o) => o.id);
@@ -47,5 +47,21 @@ describe("avatar builder", () => {
     expect(ids("athlete", avatarCharacter({ role: "athlete", sportKey: "tennis" }))).not.toContain(
       "belt",
     );
+  });
+
+  it("offers the club colours only while the academy has kits in its colours on", () => {
+    const kid = avatarCharacter({ role: "athlete", sportKey: "football" });
+    const kit = (club?: boolean) =>
+      avatarBuilderControls("athlete", kid, club === undefined ? undefined : { club })
+        .find((x) => x.id === "kit")!
+        .options.map((o) => o.id);
+    expect(kit()).toEqual(["home", "away", "third"]);
+    expect(kit(false)).toEqual(["home", "away", "third"]);
+    expect(kit(true)).toEqual(["home", "away", "third", "club"]);
+    const control = avatarBuilderControls("athlete", kid, { club: true }).find(
+      (x) => x.id === "kit",
+    )!;
+    expect(control.options.at(-1)!.label).toBe("avatar.option.kit.club");
+    expect(applyAvatarOption(null, control, "club")).toEqual({ extras: ["kit-club"] });
   });
 });

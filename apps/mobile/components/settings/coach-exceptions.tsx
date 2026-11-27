@@ -14,6 +14,7 @@ import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
 import { GoalDateField } from "@/components/goals/goal-date-field";
 import { isoDay } from "@/components/goals/labels";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { Empty } from "@/components/ui/empty";
 import { QueryState } from "@/components/ui/screen";
 import { Eyebrow } from "@/components/ui/typography";
 import * as Haptics from "@/lib/haptics";
@@ -106,9 +107,12 @@ export function CoachExceptions({ staffId }: { staffId: Id<"staff"> }) {
               })}
             </ListGroup>
           ) : (
-            <Text className="px-1 font-body text-sm text-muted">
-              {t("mobile.availability.exceptions.empty")}
-            </Text>
+            <Empty
+              compact
+              pictogram="schedule"
+              testID="availability.exceptions.empty"
+              title={t("mobile.availability.exceptions.empty")}
+            />
           )
         }
       </QueryState>

@@ -20,15 +20,17 @@ export const CHOICE_FIELDS: Record<SiteLiveKind, readonly ChoiceField[]> = {
   trials: ["place"],
   fees: ["description"],
   branches: ["address"],
+  coaches: ["description"],
 };
 
 /** The kind of record each live section chooses from. */
-export const CHOICE_SOURCE: Record<SiteLiveKind, "team" | "trial" | "plan" | "branch"> = {
+export const CHOICE_SOURCE: Record<SiteLiveKind, "team" | "trial" | "plan" | "branch" | "staff"> = {
   programmes: "team",
   schedule: "team",
   trials: "trial",
   fees: "plan",
   branches: "branch",
+  coaches: "staff",
 };
 
 const setText = (t: SiteText | undefined, lang: SiteLocale, value: string): SiteText => {

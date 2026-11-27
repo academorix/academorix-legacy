@@ -31,7 +31,14 @@ export const endpointSpecs = {
       resource: "assistant",
       op: "update",
       method: "PUT",
-      params: ["acceptedNotice", "enabled", "monthlyCap", "provider"],
+      params: [
+        "acceptedNotice",
+        "acceptedVideoWording",
+        "enabled",
+        "monthlyCap",
+        "provider",
+        "videoOutsideUs",
+      ],
       invalidates: ["assistant"],
       idempotent: true,
     },
@@ -1112,6 +1119,109 @@ export const endpointSpecs = {
       key: ["goals", "team"],
     },
   },
+  hire: {
+    /** `POST /facilities/hire/extras` (facilities.createHireExtra) */
+    createHireExtra: {
+      resource: "hireExtras",
+      op: "create",
+      method: "POST",
+      invalidates: ["hireExtras", "facilities", "audit"],
+      idempotent: true,
+    },
+    /** `POST /facilities/hire/quotes` (facilities.createHireQuote) */
+    createHireQuote: {
+      resource: "hireQuotes",
+      op: "create",
+      method: "POST",
+      invalidates: ["hireQuotes", "facilities", "audit"],
+      idempotent: true,
+      sensitive: true,
+    },
+    /** `GET /facilities/hire/extras` (facilities.hireExtras) */
+    hireExtras: {
+      resource: "hireExtras",
+      op: "list",
+      method: "GET",
+    },
+    /** `GET /facilities/hire/quotes/:quoteId` (facilities.hireQuote) */
+    hireQuote: {
+      resource: "hireQuotes",
+      op: "get",
+      method: "GET",
+      params: ["quoteId"],
+      sensitive: true,
+    },
+    /** `GET /facilities/hire/quotes` (facilities.hireQuotes) */
+    hireQuotes: {
+      resource: "hireQuotes",
+      op: "list",
+      method: "GET",
+      params: ["kind", "status"],
+      sensitive: true,
+    },
+    /** `GET /facilities/hire/terms` (facilities.hireTerms) */
+    hireTerms: {
+      resource: "hireTerms",
+      op: "list",
+      method: "GET",
+    },
+    /** `POST /facilities/hire/quotes/:quoteId/replace` (facilities.replaceHireQuote) */
+    replaceHireQuote: {
+      resource: "hireQuotes",
+      op: "action",
+      method: "POST",
+      params: ["quoteId"],
+      invalidates: ["hireQuotes", "facilities", "audit"],
+      idempotent: true,
+      sensitive: true,
+    },
+    /** `PUT /facilities/hire/extras/:extraId/active` (facilities.setHireExtraActive) */
+    setHireExtraActive: {
+      resource: "hireExtras",
+      op: "action",
+      method: "PUT",
+      params: ["extraId"],
+      invalidates: ["hireExtras", "facilities", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /facilities/hire/quotes/:quoteId/status` (facilities.setHireQuoteStatus) */
+    setHireQuoteStatus: {
+      resource: "hireQuotes",
+      op: "action",
+      method: "PUT",
+      params: ["quoteId"],
+      invalidates: ["hireQuotes", "facilities", "audit"],
+      idempotent: true,
+      sensitive: true,
+    },
+    /** `PUT /facilities/hire/terms/:spaceId` (facilities.setHireTerms) */
+    setHireTerms: {
+      resource: "hireTerms",
+      op: "update",
+      method: "PUT",
+      params: ["spaceId"],
+      invalidates: ["hireTerms", "facilities", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /facilities/hire/terms/:spaceId/off` (facilities.setHireTermsOff) */
+    setHireTermsOff: {
+      resource: "hireTerms",
+      op: "action",
+      method: "PUT",
+      params: ["spaceId"],
+      invalidates: ["hireTerms", "facilities", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /facilities/hire/extras/:extraId` (facilities.updateHireExtra) */
+    updateHireExtra: {
+      resource: "hireExtras",
+      op: "update",
+      method: "PUT",
+      params: ["extraId"],
+      invalidates: ["hireExtras", "facilities", "audit"],
+      idempotent: true,
+    },
+  },
   identity: {
     /** `GET /identity/me/data-export` (identity.dataExportStatus) */
     dataExportStatus: {
@@ -2016,6 +2126,14 @@ export const endpointSpecs = {
       invalidates: ["staffAssignments", "admin"],
       idempotent: true,
     },
+    /** `DELETE /tenancy/staff/me/photo` (tenancy.removeMyStaffPhoto) */
+    removeMyStaffPhoto: {
+      resource: "staffPhoto",
+      op: "action",
+      method: "DELETE",
+      invalidates: ["staffPhoto", "admin"],
+      idempotent: true,
+    },
     /** `POST /tenancy/staff/:staffId/transfers` (tenancy.requestStaffTransfer) */
     requestStaffTransfer: {
       resource: "staffAssignments",
@@ -2130,6 +2248,15 @@ export const endpointSpecs = {
       invalidates: ["verification", "admin", "audit"],
       idempotent: true,
     },
+    /** `POST /verification/review/academies/:id/requirement-asks` (verification.askRequirement) */
+    askRequirement: {
+      resource: "verification",
+      op: "create",
+      method: "POST",
+      params: ["id", "kind", "reason", "requester"],
+      invalidates: ["verification", "admin", "audit"],
+      idempotent: true,
+    },
     /** `POST /verification/review/cases/:id/decision` (verification.decideCase) */
     decideVerificationCase: {
       resource: "verification",
@@ -2139,12 +2266,37 @@ export const endpointSpecs = {
       invalidates: ["verification", "admin", "audit"],
       idempotent: true,
     },
+    /** `POST /verification/review/requirements/:id/decision` (verification.decideRequirementReview) */
+    decideRequirement: {
+      resource: "verification",
+      op: "action",
+      method: "POST",
+      params: ["id", "academyReason", "action", "reason"],
+      invalidates: ["verification", "admin", "audit"],
+      idempotent: true,
+    },
+    /** `GET /verification/review/requirement-decisions` (verification.decidedRequirements) */
+    decidedRequirements: {
+      resource: "verification",
+      op: "list",
+      method: "GET",
+      params: ["cursor", "limit"],
+      paginated: "cursor",
+      key: ["verification", "decided"],
+    },
     /** `GET /verification/business` (verification.getBusinessCase) */
     businessVerification: {
       resource: "verification",
       op: "get",
       method: "GET",
       key: ["verification", "business"],
+    },
+    /** `GET /verification/requirements` (verification.listRequirements) */
+    academyRequirements: {
+      resource: "verification",
+      op: "list",
+      method: "GET",
+      key: ["verification", "requirements"],
     },
     /** `GET /verification/mine` (verification.myCases) */
     myVerificationChecks: {
@@ -2160,6 +2312,16 @@ export const endpointSpecs = {
       method: "POST",
       invalidates: ["verification", "admin", "audit"],
       idempotent: true,
+    },
+    /** `POST /verification/review/requirements/:id/open` (verification.openRequirementDocument) */
+    openRequirementDocument: {
+      resource: "verification",
+      op: "action",
+      method: "POST",
+      params: ["id"],
+      invalidates: ["verification", "admin", "audit"],
+      idempotent: true,
+      sensitive: true,
     },
     /** `POST /verification/cases/:id/consent` (verification.recordConsent) */
     startVerificationCheck: {
@@ -2178,6 +2340,41 @@ export const endpointSpecs = {
       params: ["purpose", "subjectUserId"],
       invalidates: ["verification", "admin", "audit"],
       idempotent: true,
+    },
+    /** `GET /verification/review/requirement-openings` (verification.requirementOpenings) */
+    requirementOpenings: {
+      resource: "verification",
+      op: "list",
+      method: "GET",
+      key: ["verification", "openings"],
+    },
+    /** `GET /verification/review/requirements` (verification.requirementQueue) */
+    requirementQueue: {
+      resource: "verification",
+      op: "list",
+      method: "GET",
+      params: ["cursor", "escalated", "limit"],
+      paginated: "cursor",
+      key: ["verification", "requirementQueue"],
+    },
+    /** `GET /verification/review/requirements/:id` (verification.requirementReview) */
+    requirementReview: {
+      resource: "verification",
+      op: "get",
+      method: "GET",
+      params: ["id"],
+      sensitive: true,
+      key: ["verification", "requirement"],
+    },
+    /** `POST /verification/review/requirements/:id/reveal` (verification.revealRequirementReference) */
+    revealRequirementReference: {
+      resource: "verification",
+      op: "action",
+      method: "POST",
+      params: ["id", "reason"],
+      invalidates: ["verification", "admin", "audit"],
+      idempotent: true,
+      sensitive: true,
     },
     /** `GET /verification/review/cases/:id` (verification.reviewCase) */
     verificationReviewCase: {
@@ -2203,6 +2400,15 @@ export const endpointSpecs = {
       op: "list",
       method: "GET",
       key: ["verification", "usage"],
+    },
+    /** `POST /verification/requirements` (verification.submitRequirement) */
+    submitRequirement: {
+      resource: "verification",
+      op: "create",
+      method: "POST",
+      params: ["caseId", "fileId", "kind", "reference", "requester"],
+      invalidates: ["verification", "admin", "audit"],
+      idempotent: true,
     },
   },
   walletPasses: {
@@ -2914,6 +3120,24 @@ export const endpointSpecs = {
       key: ["websiteStructure", "websiteStructureCheck"],
     },
   },
+  workforceBoard: {
+    /** `GET /workforce/insight/period` (workforce.insightPeriod) */
+    workforcePeriod: {
+      resource: "workforceBoard",
+      op: "list",
+      method: "GET",
+      params: ["from", "to"],
+      key: ["workforceBoard", "period"],
+    },
+    /** `GET /workforce/insight/today` (workforce.insightToday) */
+    workforceToday: {
+      resource: "workforceBoard",
+      op: "list",
+      method: "GET",
+      params: ["date"],
+      key: ["workforceBoard", "today"],
+    },
+  },
 } as const satisfies Record<string, Record<string, EndpointSpec>>;
 
 export const endpointKeys = {
@@ -2971,6 +3195,12 @@ export const endpointKeys = {
     goalOptions: (athleteId: unknown) => endpointKey(endpointSpecs.goals.goalOptions, { athleteId }),
     goalSettings: () => endpointKey(endpointSpecs.goals.goalSettings),
     teamGoals: (params: object = {}) => endpointKey(endpointSpecs.goals.teamGoals, params),
+  },
+  hire: {
+    hireExtras: () => endpointKey(endpointSpecs.hire.hireExtras),
+    hireQuote: (quoteId: unknown) => endpointKey(endpointSpecs.hire.hireQuote, { quoteId }),
+    hireQuotes: (params: object = {}) => endpointKey(endpointSpecs.hire.hireQuotes, params),
+    hireTerms: () => endpointKey(endpointSpecs.hire.hireTerms),
   },
   identity: {
     dataExportStatus: () => endpointKey(endpointSpecs.identity.dataExportStatus),
@@ -3051,8 +3281,15 @@ export const endpointKeys = {
     trialBoard: () => endpointKey(endpointSpecs.trials.trialBoard),
   },
   verification: {
+    decidedRequirements: (params: object = {}) => endpointKey(endpointSpecs.verification.decidedRequirements, params),
+    infiniteDecidedRequirements: (params: object = {}) => infiniteKey(endpointSpecs.verification.decidedRequirements, params),
     businessVerification: () => endpointKey(endpointSpecs.verification.businessVerification),
+    academyRequirements: () => endpointKey(endpointSpecs.verification.academyRequirements),
     myVerificationChecks: () => endpointKey(endpointSpecs.verification.myVerificationChecks),
+    requirementOpenings: () => endpointKey(endpointSpecs.verification.requirementOpenings),
+    requirementQueue: (params: object = {}) => endpointKey(endpointSpecs.verification.requirementQueue, params),
+    infiniteRequirementQueue: (params: object = {}) => infiniteKey(endpointSpecs.verification.requirementQueue, params),
+    requirementReview: (id: unknown) => endpointKey(endpointSpecs.verification.requirementReview, { id }),
     verificationReviewCase: (id: unknown) => endpointKey(endpointSpecs.verification.verificationReviewCase, { id }),
     verificationReviewQueue: (params: object = {}) => endpointKey(endpointSpecs.verification.verificationReviewQueue, params),
     infiniteVerificationReviewQueue: (params: object = {}) => infiniteKey(endpointSpecs.verification.verificationReviewQueue, params),
@@ -3101,6 +3338,10 @@ export const endpointKeys = {
     websiteStructure: () => endpointKey(endpointSpecs.websiteContent.websiteStructure),
     websiteStructureCheck: () => endpointKey(endpointSpecs.websiteContent.websiteStructureCheck),
   },
+  workforceBoard: {
+    workforcePeriod: (params: object = {}) => endpointKey(endpointSpecs.workforceBoard.workforcePeriod, params),
+    workforceToday: (params: object = {}) => endpointKey(endpointSpecs.workforceBoard.workforceToday, params),
+  },
 } as const;
 
 /** Query-key roots the reads of each generated resource live under (what a write must refresh). */
@@ -3117,6 +3358,9 @@ export const resourceRoots = {
   forms: ["forms"],
   gateCredentials: ["gateCredentials"],
   goals: ["goals"],
+  hireExtras: ["hireExtras"],
+  hireQuotes: ["hireQuotes"],
+  hireTerms: ["hireTerms"],
   invites: ["invites"],
   medical: ["medical"],
   memberships: ["memberships"],
@@ -3155,4 +3399,5 @@ export const resourceRoots = {
   websiteRedirects: ["websiteRedirects"],
   websiteStatus: ["websiteStatus"],
   websiteStructure: ["websiteStructure"],
+  workforceBoard: ["workforceBoard"],
 } as const;

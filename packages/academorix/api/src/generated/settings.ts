@@ -6,11 +6,12 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1qxp4th";
+export const SETTINGS_REGISTRY_FINGERPRINT = "zawy35";
 
 export type SettingKey =
   | "accessibility.keepMessagesLonger"
   | "ai.academy.features"
+  | "ai.academyKey.anthropic"
   | "ai.consent.answeredAt"
   | "ai.credits.memberCap"
   | "ai.dictation"
@@ -24,6 +25,8 @@ export type SettingKey =
   | "ai.preferences.length"
   | "ai.preferences.tone"
   | "ai.provider"
+  | "ai.video.ask.outsideUs"
+  | "ai.video.ask.outsideUs.wordingAccepted"
   | "appearance.appIcon"
   | "appearance.density"
   | "appearance.digits"
@@ -45,6 +48,7 @@ export type SettingKey =
   | "attendance.defaultStatus"
   | "attendance.lateAfterMinutes"
   | "attendance.offline"
+  | "avatars.kitsInOurColours"
   | "avatars.seasonal.anniversary"
   | "avatars.seasonal.enabled"
   | "avatars.seasonal.themes"
@@ -94,6 +98,7 @@ export type SettingKey =
   | "community.posting.guardians"
   | "community.preModeration"
   | "community.reportThreshold"
+  | "consent.photo.reaskUnversioned"
   | "console.autoClose"
   | "console.singleKeyShortcuts"
   | "credits.excusedMakeUp"
@@ -104,6 +109,7 @@ export type SettingKey =
   | "dashboard.layouts"
   | "development.goalLimit"
   | "development.hideNumbersUnderAge"
+  | "documentExpiry.reminderDays"
   | "documents.hiddenTypes"
   | "documents.pdf.footerText"
   | "documents.policies.refund"
@@ -138,6 +144,7 @@ export type SettingKey =
   | "frontDesk.sharedDesk.unlock"
   | "frontDesk.till.varianceReviewMinor"
   | "funding.parentOverride"
+  | "identity.stepUp.codeMinutes"
   | "invoicing.dueDays"
   | "invoicing.family.consolidate"
   | "invoicing.lateFee.amountMinor"
@@ -170,6 +177,8 @@ export type SettingKey =
   | "marketing.referralRewardMonths"
   | "marketing.referralsEnabled"
   | "marketing.timezone"
+  | "marketing.website.connect.maxPendingPerShop"
+  | "marketing.website.showMe"
   | "markets.connect.countries"
   | "memberships.cancel.effective"
   | "memberships.cancel.noticeDays"
@@ -274,6 +283,7 @@ export type SettingKey =
   | "payments.instalments.max"
   | "payments.methods"
   | "payments.receipts.email"
+  | "people.leads.retentionMonths"
   | "platform.legacySettings.delete.enabled"
   | "platform.release.policy"
   | "platform.residency.enforce"
@@ -323,6 +333,13 @@ export type SettingKey =
   | "security.password.breachCheck"
   | "security.password.minLength"
   | "security.session.maxAgeHours"
+  | "security.signIn.absoluteHours"
+  | "security.signIn.idleMinutes"
+  | "security.signIn.methods"
+  | "security.signIn.realmPolicy"
+  | "security.signIn.secondFactor"
+  | "security.signIn.sso.required"
+  | "security.signIn.stepUpMinutes"
   | "security.signup.newAccountsPerHour"
   | "security.staff.requireVerifiedIdentity"
   | "security.turnstile.enforce"
@@ -354,6 +371,9 @@ export type SettingKey =
   | "tax.rounding"
   | "tax.showTaxNumber"
   | "tax.vat.period"
+  | "tenancy.domains.graceDays"
+  | "tenancy.domains.unknownFlagDays"
+  | "tenancy.domains.watchDays"
   | "tours.autoplay"
   | "tours.seen"
   | "trial.sessions"
@@ -365,6 +385,14 @@ export type SettingKey =
   | "ui.onboardingChecklist.dismissed"
   | "ui.supportNotice.dismissed"
   | "units.system"
+  | "verification.countries.enabled"
+  | "verification.idTypes.ae"
+  | "verification.idTypes.sa"
+  | "verification.kyb.requiredBefore"
+  | "verification.kyc.childContactStaff"
+  | "verification.kyc.subjects"
+  | "video.teamAccess.ownerAdminView"
+  | "website.editor.panels"
   | "workforce.clock.earlyMinutes"
   | "workforce.clock.graceMinutes"
   | "workforce.clock.missingLocation"
@@ -376,6 +404,7 @@ export type SettingKey =
 export interface SettingValues {
   "accessibility.keepMessagesLonger": boolean;
   "ai.academy.features": unknown;
+  "ai.academyKey.anthropic": string | null;
   "ai.consent.answeredAt": string;
   "ai.credits.memberCap": number;
   "ai.dictation": boolean;
@@ -389,6 +418,8 @@ export interface SettingValues {
   "ai.preferences.length": "short" | "detailed";
   "ai.preferences.tone": "friendly" | "formal";
   "ai.provider": "default" | "anthropic" | "bedrock";
+  "ai.video.ask.outsideUs": boolean;
+  "ai.video.ask.outsideUs.wordingAccepted": string;
   "appearance.appIcon": "default" | "paper" | "night" | "mono";
   "appearance.density": "comfortable" | "compact" | "dense";
   "appearance.digits": "latn" | "arab";
@@ -410,6 +441,7 @@ export interface SettingValues {
   "attendance.defaultStatus": "rsvp" | "present" | "absent";
   "attendance.lateAfterMinutes": number;
   "attendance.offline": boolean;
+  "avatars.kitsInOurColours": boolean;
   "avatars.seasonal.anniversary": string;
   "avatars.seasonal.enabled": boolean;
   "avatars.seasonal.themes": ("new-year" | "national-day" | "season-kickoff" | "anniversary" | "ramadan" | "eid" | "halloween" | "winter-holidays")[];
@@ -459,6 +491,7 @@ export interface SettingValues {
   "community.posting.guardians": boolean;
   "community.preModeration": boolean;
   "community.reportThreshold": number;
+  "consent.photo.reaskUnversioned": boolean;
   "console.autoClose": "off" | "5" | "10" | "20";
   "console.singleKeyShortcuts": "on" | "off";
   "credits.excusedMakeUp": boolean;
@@ -469,6 +502,7 @@ export interface SettingValues {
   "dashboard.layouts": unknown;
   "development.goalLimit": number;
   "development.hideNumbersUnderAge": number;
+  "documentExpiry.reminderDays": unknown;
   "documents.hiddenTypes": ("passport" | "national_id" | "emirates_id" | "gcc_id" | "medical_form" | "birth_certificate" | "photo_consent")[];
   "documents.pdf.footerText": unknown;
   "documents.policies.refund": unknown;
@@ -503,6 +537,7 @@ export interface SettingValues {
   "frontDesk.sharedDesk.unlock": "biometricOrPasscode" | "biometricOnly";
   "frontDesk.till.varianceReviewMinor": number;
   "funding.parentOverride": boolean;
+  "identity.stepUp.codeMinutes": number;
   "invoicing.dueDays": number;
   "invoicing.family.consolidate": boolean;
   "invoicing.lateFee.amountMinor": number;
@@ -535,6 +570,8 @@ export interface SettingValues {
   "marketing.referralRewardMonths": number;
   "marketing.referralsEnabled": boolean;
   "marketing.timezone": string;
+  "marketing.website.connect.maxPendingPerShop": number;
+  "marketing.website.showMe": boolean;
   "markets.connect.countries": ("AE" | "SA" | "BH" | "KW" | "OM" | "QA")[];
   "memberships.cancel.effective": "periodEnd" | "immediate";
   "memberships.cancel.noticeDays": number;
@@ -639,6 +676,7 @@ export interface SettingValues {
   "payments.instalments.max": number;
   "payments.methods": ("card" | "applePay" | "cash" | "terminal" | "payLink" | "bankTransfer" | "wallet")[];
   "payments.receipts.email": boolean;
+  "people.leads.retentionMonths": number;
   "platform.legacySettings.delete.enabled": boolean;
   "platform.release.policy": unknown;
   "platform.residency.enforce": boolean;
@@ -688,6 +726,13 @@ export interface SettingValues {
   "security.password.breachCheck": boolean;
   "security.password.minLength": number;
   "security.session.maxAgeHours": number;
+  "security.signIn.absoluteHours": number;
+  "security.signIn.idleMinutes": number;
+  "security.signIn.methods": ("email_link" | "email_code" | "password" | "passkey" | "google" | "apple" | "uae_pass" | "sso")[];
+  "security.signIn.realmPolicy": boolean;
+  "security.signIn.secondFactor": "everyone" | "staff" | "off";
+  "security.signIn.sso.required": boolean;
+  "security.signIn.stepUpMinutes": number;
   "security.signup.newAccountsPerHour": number;
   "security.staff.requireVerifiedIdentity": boolean;
   "security.turnstile.enforce": boolean;
@@ -719,6 +764,9 @@ export interface SettingValues {
   "tax.rounding": "line" | "document";
   "tax.showTaxNumber": boolean;
   "tax.vat.period": "quarterly" | "monthly";
+  "tenancy.domains.graceDays": number;
+  "tenancy.domains.unknownFlagDays": number;
+  "tenancy.domains.watchDays": number;
   "tours.autoplay": boolean;
   "tours.seen": unknown;
   "trial.sessions": unknown;
@@ -730,6 +778,14 @@ export interface SettingValues {
   "ui.onboardingChecklist.dismissed": boolean;
   "ui.supportNotice.dismissed": string[];
   "units.system": "metric" | "imperial";
+  "verification.countries.enabled": ("AE" | "SA")[];
+  "verification.idTypes.ae": ("emirates_id" | "passport_visa")[];
+  "verification.idTypes.sa": ("national_id" | "iqama")[];
+  "verification.kyb.requiredBefore": ("first_payout" | "connect_paid_plan")[];
+  "verification.kyc.childContactStaff": boolean;
+  "verification.kyc.subjects": ("academy_owner" | "payout_beneficiary" | "signatory")[];
+  "video.teamAccess.ownerAdminView": "owner_admin_logged" | "coaches_and_families_only";
+  "website.editor.panels": string;
   "workforce.clock.earlyMinutes": number;
   "workforce.clock.graceMinutes": number;
   "workforce.clock.missingLocation": "refuse" | "flag";
@@ -838,6 +894,42 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "order": 8,
     "control": "custom",
     "customPage": "sidekick",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "ai.academyKey.anthropic": {
+    "key": "ai.academyKey.anthropic",
+    "module": "ai",
+    "type": "string",
+    "default": null,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "secret",
+    "label": "setting.ai.academyKey.anthropic",
+    "description": "setting.ai.academyKey.description",
+    "keywords": [
+      "ai",
+      "api key",
+      "claude",
+      "provider",
+      "own key"
+    ],
+    "page": "ai",
+    "group": "engine",
+    "order": 5,
+    "control": "custom",
+    "customPage": "ai",
     "options": [],
     "min": null,
     "max": null,
@@ -1353,6 +1445,76 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "i18n": "setting.option.aiProvider.bedrock"
       }
     ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "ai.video.ask.outsideUs": {
+    "key": "ai.video.ask.outsideUs",
+    "module": "ai",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.ai.video.ask.outsideUs",
+    "description": "setting.ai.video.ask.outsideUs.description",
+    "keywords": [
+      "ai",
+      "video",
+      "match",
+      "region",
+      "consent"
+    ],
+    "page": "ai",
+    "group": "engine",
+    "order": 5,
+    "control": "custom",
+    "customPage": "ai",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "ai.video.ask.outsideUs.wordingAccepted": {
+    "key": "ai.video.ask.outsideUs.wordingAccepted",
+    "module": "ai",
+    "type": "string",
+    "default": "",
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.ai.video.ask.outsideUs.wordingAccepted",
+    "description": "setting.ai.video.ask.outsideUs.wordingAccepted.description",
+    "keywords": [
+      "ai",
+      "video",
+      "consent"
+    ],
+    "page": "ai",
+    "group": "engine",
+    "order": 6,
+    "control": "custom",
+    "customPage": "ai",
+    "options": [],
     "min": null,
     "max": null,
     "unit": null,
@@ -2273,6 +2435,45 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "lockable": false,
     "stricterOnly": null,
     "perTenantUser": true,
+    "operatorOnly": false
+  },
+  "avatars.kitsInOurColours": {
+    "key": "avatars.kitsInOurColours",
+    "module": "config",
+    "type": "boolean",
+    "default": true,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.avatars.kitsInOurColours",
+    "description": "setting.avatars.kitsInOurColours.description",
+    "keywords": [
+      "avatar",
+      "kit",
+      "colours",
+      "club",
+      "theme",
+      "primary",
+      "accent"
+    ],
+    "page": "general",
+    "group": "avatars",
+    "order": 4,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console",
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
     "operatorOnly": false
   },
   "avatars.seasonal.anniversary": {
@@ -4101,6 +4302,42 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "consent.photo.reaskUnversioned": {
+    "key": "consent.photo.reaskUnversioned",
+    "module": "safety",
+    "type": "boolean",
+    "default": true,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.consent.photo.reaskUnversioned",
+    "description": "setting.consent.photo.reaskUnversioned.description",
+    "keywords": [
+      "consent",
+      "photo",
+      "wording",
+      "version",
+      "ask again"
+    ],
+    "page": "privacy",
+    "group": "consent",
+    "order": 0,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "console.autoClose": {
     "key": "console.autoClose",
     "module": "identity",
@@ -4470,6 +4707,50 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "options": [],
     "min": -1,
     "max": 18,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "documentExpiry.reminderDays": {
+    "key": "documentExpiry.reminderDays",
+    "module": "documents",
+    "type": "json",
+    "default": [
+      "30",
+      "14",
+      "7",
+      "0"
+    ],
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.documentExpiry.reminderDays",
+    "description": "setting.documentExpiry.reminderDays.description",
+    "keywords": [
+      "document",
+      "expiry",
+      "reminder",
+      "guardian",
+      "days",
+      "passport",
+      "medical"
+    ],
+    "page": "notifications",
+    "group": "documentExpiry",
+    "order": 1,
+    "control": "custom",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
     "unit": null,
     "surfaces": [
       "console"
@@ -5803,6 +6084,43 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "identity.stepUp.codeMinutes": {
+    "key": "identity.stepUp.codeMinutes",
+    "module": "identity",
+    "type": "integer",
+    "default": 10,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.identity.stepUp.codeMinutes",
+    "description": "setting.identity.stepUp.codeMinutes.description",
+    "keywords": [
+      "step-up",
+      "code",
+      "email",
+      "second factor",
+      "expiry",
+      "security"
+    ],
+    "page": "platform",
+    "group": "security",
+    "order": 1,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 5,
+    "max": 15,
+    "unit": "setting.unit.minutes",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
   "invoicing.dueDays": {
     "key": "invoicing.dueDays",
     "module": "commerce",
@@ -7006,6 +7324,80 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "stricterOnly": null,
     "perTenantUser": false,
     "operatorOnly": true
+  },
+  "marketing.website.connect.maxPendingPerShop": {
+    "key": "marketing.website.connect.maxPendingPerShop",
+    "module": "marketing",
+    "type": "integer",
+    "default": 5,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.marketing.website.connect.maxPendingPerShop",
+    "description": "setting.marketing.website.connect.maxPendingPerShop.description",
+    "keywords": [
+      "connect",
+      "shop",
+      "widget",
+      "request",
+      "limit",
+      "wordpress",
+      "shopify"
+    ],
+    "page": "platform",
+    "group": "websites",
+    "order": 1,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 20,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "marketing.website.showMe": {
+    "key": "marketing.website.showMe",
+    "module": "marketing",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.marketing.website.showMe",
+    "description": "setting.marketing.website.showMe.description",
+    "keywords": [
+      "website",
+      "coach",
+      "public",
+      "profile",
+      "privacy"
+    ],
+    "page": "privacy",
+    "group": "website",
+    "order": 1,
+    "control": "custom",
+    "customPage": "profile",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": true,
+    "operatorOnly": false
   },
   "markets.connect.countries": {
     "key": "markets.connect.countries",
@@ -10957,6 +11349,43 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": true,
     "operatorOnly": false
   },
+  "people.leads.retentionMonths": {
+    "key": "people.leads.retentionMonths",
+    "module": "people",
+    "type": "integer",
+    "default": 12,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.people.leads.retentionMonths",
+    "description": "setting.people.leads.retentionMonths.description",
+    "keywords": [
+      "lead",
+      "website lead",
+      "retention",
+      "privacy",
+      "purge",
+      "months"
+    ],
+    "page": "platform",
+    "group": "retention",
+    "order": 3,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 12,
+    "unit": "setting.unit.months",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
   "platform.legacySettings.delete.enabled": {
     "key": "platform.legacySettings.delete.enabled",
     "module": "config",
@@ -12817,6 +13246,307 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "security.signIn.absoluteHours": {
+    "key": "security.signIn.absoluteHours",
+    "module": "identity",
+    "type": "integer",
+    "default": 720,
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.security.signIn.absoluteHours",
+    "description": "setting.security.signIn.absoluteHours.description",
+    "keywords": [
+      "session",
+      "sign out"
+    ],
+    "page": "security",
+    "group": "signIn",
+    "order": 6,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 720,
+    "unit": "setting.unit.hours",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": "max",
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "security.signIn.idleMinutes": {
+    "key": "security.signIn.idleMinutes",
+    "module": "identity",
+    "type": "integer",
+    "default": 10080,
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.security.signIn.idleMinutes",
+    "description": "setting.security.signIn.idleMinutes.description",
+    "keywords": [
+      "idle",
+      "inactivity",
+      "timeout"
+    ],
+    "page": "security",
+    "group": "signIn",
+    "order": 5,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 5,
+    "max": 10080,
+    "unit": "setting.unit.minutes",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": "max",
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "security.signIn.methods": {
+    "key": "security.signIn.methods",
+    "module": "identity",
+    "type": "string[]",
+    "default": [
+      "email_link",
+      "email_code",
+      "password",
+      "passkey",
+      "google",
+      "apple",
+      "uae_pass",
+      "sso"
+    ],
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.security.signIn.methods",
+    "description": "setting.security.signIn.methods.description",
+    "keywords": [
+      "sign-in",
+      "passkey",
+      "password",
+      "sso"
+    ],
+    "page": "security",
+    "group": "signIn",
+    "order": 2,
+    "control": "multiselect",
+    "customPage": null,
+    "options": [
+      {
+        "id": "email_link",
+        "i18n": "setting.option.signInMethod.email_link"
+      },
+      {
+        "id": "email_code",
+        "i18n": "setting.option.signInMethod.email_code"
+      },
+      {
+        "id": "password",
+        "i18n": "setting.option.signInMethod.password"
+      },
+      {
+        "id": "passkey",
+        "i18n": "setting.option.signInMethod.passkey"
+      },
+      {
+        "id": "google",
+        "i18n": "setting.option.signInMethod.google"
+      },
+      {
+        "id": "apple",
+        "i18n": "setting.option.signInMethod.apple"
+      },
+      {
+        "id": "uae_pass",
+        "i18n": "setting.option.signInMethod.uae_pass"
+      },
+      {
+        "id": "sso",
+        "i18n": "setting.option.signInMethod.sso"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "security.signIn.realmPolicy": {
+    "key": "security.signIn.realmPolicy",
+    "module": "identity",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.security.signIn.realmPolicy",
+    "description": "setting.security.signIn.realmPolicy.description",
+    "keywords": [
+      "sign-in",
+      "sso",
+      "single sign-on",
+      "policy"
+    ],
+    "page": "security",
+    "group": "signIn",
+    "order": 1,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "security.signIn.secondFactor": {
+    "key": "security.signIn.secondFactor",
+    "module": "identity",
+    "type": "enum",
+    "default": "off",
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.security.signIn.secondFactor",
+    "description": "setting.security.signIn.secondFactor.description",
+    "keywords": [
+      "2fa",
+      "passkey",
+      "two-factor"
+    ],
+    "page": "security",
+    "group": "signIn",
+    "order": 4,
+    "control": "select",
+    "customPage": null,
+    "options": [
+      {
+        "id": "everyone",
+        "i18n": "setting.option.signInFactor.everyone"
+      },
+      {
+        "id": "staff",
+        "i18n": "setting.option.signInFactor.staff"
+      },
+      {
+        "id": "off",
+        "i18n": "setting.option.signInFactor.off"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": "rank",
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "security.signIn.sso.required": {
+    "key": "security.signIn.sso.required",
+    "module": "identity",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.security.signIn.sso.required",
+    "description": "setting.security.signIn.sso.required.description",
+    "keywords": [
+      "sso",
+      "single sign-on",
+      "saml",
+      "oidc"
+    ],
+    "page": "security",
+    "group": "signIn",
+    "order": 3,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": "true",
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "security.signIn.stepUpMinutes": {
+    "key": "security.signIn.stepUpMinutes",
+    "module": "identity",
+    "type": "integer",
+    "default": 10,
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.security.signIn.stepUpMinutes",
+    "description": "setting.security.signIn.stepUpMinutes.description",
+    "keywords": [
+      "step-up",
+      "confirm",
+      "sensitive"
+    ],
+    "page": "security",
+    "group": "signIn",
+    "order": 7,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 60,
+    "unit": "setting.unit.minutes",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": "max",
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "security.signup.newAccountsPerHour": {
     "key": "security.signup.newAccountsPerHour",
     "module": "identity",
@@ -13999,6 +14729,114 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "tenancy.domains.graceDays": {
+    "key": "tenancy.domains.graceDays",
+    "module": "tenancy",
+    "type": "integer",
+    "default": 7,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.tenancy.domains.graceDays",
+    "description": "setting.tenancy.domains.graceDays.description",
+    "keywords": [
+      "domain",
+      "custom domain",
+      "grace",
+      "hostname",
+      "dns"
+    ],
+    "page": "platform",
+    "group": "domains",
+    "order": 1,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 14,
+    "unit": "setting.unit.days",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "tenancy.domains.unknownFlagDays": {
+    "key": "tenancy.domains.unknownFlagDays",
+    "module": "tenancy",
+    "type": "integer",
+    "default": 3,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.tenancy.domains.unknownFlagDays",
+    "description": "setting.tenancy.domains.unknownFlagDays.description",
+    "keywords": [
+      "domain",
+      "custom domain",
+      "unknown",
+      "health check",
+      "flag"
+    ],
+    "page": "platform",
+    "group": "domains",
+    "order": 3,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 14,
+    "unit": "setting.unit.days",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "tenancy.domains.watchDays": {
+    "key": "tenancy.domains.watchDays",
+    "module": "tenancy",
+    "type": "integer",
+    "default": 14,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.tenancy.domains.watchDays",
+    "description": "setting.tenancy.domains.watchDays.description",
+    "keywords": [
+      "domain",
+      "custom domain",
+      "watch",
+      "health",
+      "dns"
+    ],
+    "page": "platform",
+    "group": "domains",
+    "order": 2,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 7,
+    "max": 30,
+    "unit": "setting.unit.days",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
   "tours.autoplay": {
     "key": "tours.autoplay",
     "module": "identity",
@@ -14393,6 +15231,367 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "verification.countries.enabled": {
+    "key": "verification.countries.enabled",
+    "module": "verification",
+    "type": "string[]",
+    "default": [
+      "AE"
+    ],
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.verification.countries.enabled",
+    "description": "setting.verification.countries.enabled.description",
+    "keywords": [
+      "kyc",
+      "identity",
+      "country",
+      "uae",
+      "saudi"
+    ],
+    "page": "platform",
+    "group": "verification",
+    "order": 1,
+    "control": "multiselect",
+    "customPage": null,
+    "options": [
+      {
+        "id": "AE",
+        "i18n": "setting.option.verificationCountry.AE"
+      },
+      {
+        "id": "SA",
+        "i18n": "setting.option.verificationCountry.SA"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "verification.idTypes.ae": {
+    "key": "verification.idTypes.ae",
+    "module": "verification",
+    "type": "string[]",
+    "default": [
+      "emirates_id",
+      "passport_visa"
+    ],
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.verification.idTypes.ae",
+    "description": "setting.verification.idTypes.ae.description",
+    "keywords": [
+      "kyc",
+      "identity",
+      "document",
+      "id"
+    ],
+    "page": "platform",
+    "group": "verification",
+    "order": 2,
+    "control": "multiselect",
+    "customPage": null,
+    "options": [
+      {
+        "id": "emirates_id",
+        "i18n": "setting.option.verificationIdType.emirates_id"
+      },
+      {
+        "id": "passport_visa",
+        "i18n": "setting.option.verificationIdType.passport_visa"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "verification.idTypes.sa": {
+    "key": "verification.idTypes.sa",
+    "module": "verification",
+    "type": "string[]",
+    "default": [
+      "national_id",
+      "iqama"
+    ],
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.verification.idTypes.sa",
+    "description": "setting.verification.idTypes.sa.description",
+    "keywords": [
+      "kyc",
+      "identity",
+      "document",
+      "id"
+    ],
+    "page": "platform",
+    "group": "verification",
+    "order": 3,
+    "control": "multiselect",
+    "customPage": null,
+    "options": [
+      {
+        "id": "national_id",
+        "i18n": "setting.option.verificationIdType.national_id"
+      },
+      {
+        "id": "iqama",
+        "i18n": "setting.option.verificationIdType.iqama"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "verification.kyb.requiredBefore": {
+    "key": "verification.kyb.requiredBefore",
+    "module": "verification",
+    "type": "string[]",
+    "default": [
+      "first_payout",
+      "connect_paid_plan"
+    ],
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.verification.kyb.requiredBefore",
+    "description": "setting.verification.kyb.requiredBefore.description",
+    "keywords": [
+      "kyb",
+      "business",
+      "payout",
+      "connect"
+    ],
+    "page": "platform",
+    "group": "verification",
+    "order": 11,
+    "control": "multiselect",
+    "customPage": null,
+    "options": [
+      {
+        "id": "first_payout",
+        "i18n": "setting.option.kybGate.first_payout"
+      },
+      {
+        "id": "connect_paid_plan",
+        "i18n": "setting.option.kybGate.connect_paid_plan"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "verification.kyc.childContactStaff": {
+    "key": "verification.kyc.childContactStaff",
+    "module": "verification",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.verification.kyc.childContactStaff",
+    "description": "setting.verification.kyc.childContactStaff.description",
+    "keywords": [
+      "kyc",
+      "identity",
+      "staff",
+      "coach",
+      "safeguarding"
+    ],
+    "page": "security",
+    "group": "verification",
+    "order": 1,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "verification.kyc.subjects": {
+    "key": "verification.kyc.subjects",
+    "module": "verification",
+    "type": "string[]",
+    "default": [
+      "academy_owner",
+      "payout_beneficiary",
+      "signatory"
+    ],
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.verification.kyc.subjects",
+    "description": "setting.verification.kyc.subjects.description",
+    "keywords": [
+      "kyc",
+      "identity",
+      "owner",
+      "beneficiary",
+      "signatory"
+    ],
+    "page": "platform",
+    "group": "verification",
+    "order": 10,
+    "control": "multiselect",
+    "customPage": null,
+    "options": [
+      {
+        "id": "academy_owner",
+        "i18n": "setting.option.kycSubject.academy_owner"
+      },
+      {
+        "id": "payout_beneficiary",
+        "i18n": "setting.option.kycSubject.payout_beneficiary"
+      },
+      {
+        "id": "signatory",
+        "i18n": "setting.option.kycSubject.signatory"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "video.teamAccess.ownerAdminView": {
+    "key": "video.teamAccess.ownerAdminView",
+    "module": "video-analysis",
+    "type": "enum",
+    "default": "owner_admin_logged",
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.video.teamAccess.ownerAdminView",
+    "description": "setting.video.teamAccess.ownerAdminView.description",
+    "keywords": [
+      "video",
+      "owner",
+      "admin",
+      "access",
+      "privacy",
+      "team",
+      "log"
+    ],
+    "page": "privacy",
+    "group": "video",
+    "order": 1,
+    "control": "select",
+    "customPage": null,
+    "options": [
+      {
+        "id": "owner_admin_logged",
+        "i18n": "setting.option.videoTeamAccess.owner_admin_logged"
+      },
+      {
+        "id": "coaches_and_families_only",
+        "i18n": "setting.option.videoTeamAccess.coaches_and_families_only"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "website.editor.panels": {
+    "key": "website.editor.panels",
+    "module": "marketing",
+    "type": "string",
+    "default": "",
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.website.editor.panels",
+    "description": "setting.website.editor.panels.description",
+    "keywords": [
+      "website",
+      "editor",
+      "panels",
+      "layout",
+      "sidebar"
+    ],
+    "page": "website",
+    "group": "editorLayout",
+    "order": 1,
+    "control": "text",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "workforce.clock.earlyMinutes": {
     "key": "workforce.clock.earlyMinutes",
     "module": "workforce",
@@ -14677,7 +15876,10 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
           "ai.enabled",
           "ai.provider",
           "ai.monthlyCap",
-          "ai.noticeAccepted"
+          "ai.noticeAccepted",
+          "ai.academyKey.anthropic",
+          "ai.video.ask.outsideUs",
+          "ai.video.ask.outsideUs.wordingAccepted"
         ]
       }
     ]
@@ -14996,7 +16198,8 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "keys": [
           "avatars.seasonal.enabled",
           "avatars.seasonal.themes",
-          "avatars.seasonal.anniversary"
+          "avatars.seasonal.anniversary",
+          "avatars.kitsInOurColours"
         ]
       },
       {
@@ -15235,6 +16438,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         ]
       },
       {
+        "id": "documentExpiry",
+        "keys": [
+          "documentExpiry.reminderDays"
+        ]
+      },
+      {
         "id": "familyInvites",
         "keys": [
           "notifications.familyInvites.sms",
@@ -15396,7 +16605,10 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
       {
         "id": "domains",
         "keys": [
-          "domains.connect.providers"
+          "domains.connect.providers",
+          "tenancy.domains.graceDays",
+          "tenancy.domains.watchDays",
+          "tenancy.domains.unknownFlagDays"
         ]
       },
       {
@@ -15464,6 +16676,7 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
           "retention.purge.enabled",
           "studio.eventMaps.purge.enabled",
           "files.cleanup.stuckAttempts",
+          "people.leads.retentionMonths",
           "retention.account.deletionGraceDays",
           "retention.academy.erasureGraceDays",
           "retention.ai.workingCopyDays",
@@ -15472,6 +16685,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
           "retention.ocr.fieldDays",
           "retention.verification.evidenceDays",
           "retention.leads.days"
+        ]
+      },
+      {
+        "id": "security",
+        "keys": [
+          "identity.stepUp.codeMinutes"
         ]
       },
       {
@@ -15485,6 +16704,22 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "keys": [
           "platform.status",
           "platform.status.message"
+        ]
+      },
+      {
+        "id": "verification",
+        "keys": [
+          "verification.countries.enabled",
+          "verification.idTypes.ae",
+          "verification.idTypes.sa",
+          "verification.kyc.subjects",
+          "verification.kyb.requiredBefore"
+        ]
+      },
+      {
+        "id": "websites",
+        "keys": [
+          "marketing.website.connect.maxPendingPerShop"
         ]
       }
     ]
@@ -15513,6 +16748,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
           "community.live.replayDays",
           "community.externalPublishing",
           "community.externalPublishing.buffer.token"
+        ]
+      },
+      {
+        "id": "consent",
+        "keys": [
+          "consent.photo.reaskUnversioned"
         ]
       },
       {
@@ -15557,6 +16798,18 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "keys": [
           "skills.leaderboard.showNames",
           "skills.clips.retentionDays"
+        ]
+      },
+      {
+        "id": "video",
+        "keys": [
+          "video.teamAccess.ownerAdminView"
+        ]
+      },
+      {
+        "id": "website",
+        "keys": [
+          "marketing.website.showMe"
         ]
       },
       {
@@ -15665,6 +16918,18 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         ]
       },
       {
+        "id": "signIn",
+        "keys": [
+          "security.signIn.realmPolicy",
+          "security.signIn.methods",
+          "security.signIn.sso.required",
+          "security.signIn.secondFactor",
+          "security.signIn.idleMinutes",
+          "security.signIn.absoluteHours",
+          "security.signIn.stepUpMinutes"
+        ]
+      },
+      {
         "id": "signup",
         "keys": [
           "security.turnstile.enforce",
@@ -15676,6 +16941,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "id": "staffIdentity",
         "keys": [
           "security.staff.requireVerifiedIdentity"
+        ]
+      },
+      {
+        "id": "verification",
+        "keys": [
+          "verification.kyc.childContactStaff"
         ]
       }
     ]
@@ -15740,6 +17011,17 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
     ]
   },
   {
+    "id": "website",
+    "groups": [
+      {
+        "id": "editorLayout",
+        "keys": [
+          "website.editor.panels"
+        ]
+      }
+    ]
+  },
+  {
     "id": "workforce",
     "groups": [
       {
@@ -15796,6 +17078,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.accessibility.keepMessagesLonger.description",
   "setting.ai.academy.features",
   "setting.ai.academy.features.description",
+  "setting.ai.academyKey.anthropic",
+  "setting.ai.academyKey.description",
   "setting.ai.consent.answeredAt",
   "setting.ai.consent.answeredAt.description",
   "setting.ai.credits.memberCap",
@@ -15821,6 +17105,10 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.ai.preferences.tone.description",
   "setting.ai.provider",
   "setting.ai.provider.description",
+  "setting.ai.video.ask.outsideUs",
+  "setting.ai.video.ask.outsideUs.description",
+  "setting.ai.video.ask.outsideUs.wordingAccepted",
+  "setting.ai.video.ask.outsideUs.wordingAccepted.description",
   "setting.appearance.appIcon",
   "setting.appearance.appIcon.description",
   "setting.appearance.density",
@@ -15860,6 +17148,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.attendance.lateAfterMinutes.description",
   "setting.attendance.offline",
   "setting.attendance.offline.description",
+  "setting.avatars.kitsInOurColours",
+  "setting.avatars.kitsInOurColours.description",
   "setting.avatars.seasonal.anniversary",
   "setting.avatars.seasonal.anniversary.description",
   "setting.avatars.seasonal.enabled",
@@ -15955,6 +17245,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.community.preModeration.description",
   "setting.community.reportThreshold",
   "setting.community.reportThreshold.description",
+  "setting.consent.photo.reaskUnversioned",
+  "setting.consent.photo.reaskUnversioned.description",
   "setting.console.autoClose",
   "setting.console.autoClose.description",
   "setting.console.singleKeyShortcuts",
@@ -15974,6 +17266,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.development.goalLimit.description",
   "setting.development.hideNumbersUnderAge",
   "setting.development.hideNumbersUnderAge.description",
+  "setting.documentExpiry.reminderDays",
+  "setting.documentExpiry.reminderDays.description",
   "setting.documents.hiddenTypes",
   "setting.documents.hiddenTypes.description",
   "setting.documents.pdf.footerText",
@@ -16042,6 +17336,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.frontDesk.till.varianceReviewMinor.description",
   "setting.funding.parentOverride",
   "setting.funding.parentOverride.description",
+  "setting.identity.stepUp.codeMinutes",
+  "setting.identity.stepUp.codeMinutes.description",
   "setting.invoicing.dueDays",
   "setting.invoicing.dueDays.description",
   "setting.invoicing.family.consolidate",
@@ -16082,6 +17378,10 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.locale.timezone.description",
   "setting.locale.weekStart",
   "setting.locale.weekStart.description",
+  "setting.marketing.website.connect.maxPendingPerShop",
+  "setting.marketing.website.connect.maxPendingPerShop.description",
+  "setting.marketing.website.showMe",
+  "setting.marketing.website.showMe.description",
   "setting.markets.connect.countries",
   "setting.markets.connect.countries.description",
   "setting.memberships.cancel.effective",
@@ -16261,6 +17561,11 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.intercomRegion.au",
   "setting.option.intercomRegion.eu",
   "setting.option.intercomRegion.us",
+  "setting.option.kybGate.connect_paid_plan",
+  "setting.option.kybGate.first_payout",
+  "setting.option.kycSubject.academy_owner",
+  "setting.option.kycSubject.payout_beneficiary",
+  "setting.option.kycSubject.signatory",
   "setting.option.lateFeeMode.fixed",
   "setting.option.lateFeeMode.off",
   "setting.option.lateFeeMode.percent",
@@ -16339,6 +17644,17 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.sidebar.auto",
   "setting.option.sidebar.collapsed",
   "setting.option.sidebar.expanded",
+  "setting.option.signInFactor.everyone",
+  "setting.option.signInFactor.off",
+  "setting.option.signInFactor.staff",
+  "setting.option.signInMethod.apple",
+  "setting.option.signInMethod.email_code",
+  "setting.option.signInMethod.email_link",
+  "setting.option.signInMethod.google",
+  "setting.option.signInMethod.passkey",
+  "setting.option.signInMethod.password",
+  "setting.option.signInMethod.sso",
+  "setting.option.signInMethod.uae_pass",
   "setting.option.singleKeyShortcuts.off",
   "setting.option.singleKeyShortcuts.on",
   "setting.option.sites.forms.botCheck.firstParty",
@@ -16358,6 +17674,14 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.timeFormat.locale",
   "setting.option.units.imperial",
   "setting.option.units.metric",
+  "setting.option.verificationCountry.AE",
+  "setting.option.verificationCountry.SA",
+  "setting.option.verificationIdType.emirates_id",
+  "setting.option.verificationIdType.iqama",
+  "setting.option.verificationIdType.national_id",
+  "setting.option.verificationIdType.passport_visa",
+  "setting.option.videoTeamAccess.coaches_and_families_only",
+  "setting.option.videoTeamAccess.owner_admin_logged",
   "setting.option.visibility.academy",
   "setting.option.visibility.private",
   "setting.option.visibility.team",
@@ -16411,6 +17735,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.payments.methods.description",
   "setting.payments.receipts.email",
   "setting.payments.receipts.email.description",
+  "setting.people.leads.retentionMonths",
+  "setting.people.leads.retentionMonths.description",
   "setting.platform.legacySettings.delete.enabled",
   "setting.platform.legacySettings.delete.enabled.description",
   "setting.platform.release.policy",
@@ -16502,6 +17828,20 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.security.password.minLength.description",
   "setting.security.session.maxAgeHours",
   "setting.security.session.maxAgeHours.description",
+  "setting.security.signIn.absoluteHours",
+  "setting.security.signIn.absoluteHours.description",
+  "setting.security.signIn.idleMinutes",
+  "setting.security.signIn.idleMinutes.description",
+  "setting.security.signIn.methods",
+  "setting.security.signIn.methods.description",
+  "setting.security.signIn.realmPolicy",
+  "setting.security.signIn.realmPolicy.description",
+  "setting.security.signIn.secondFactor",
+  "setting.security.signIn.secondFactor.description",
+  "setting.security.signIn.sso.required",
+  "setting.security.signIn.sso.required.description",
+  "setting.security.signIn.stepUpMinutes",
+  "setting.security.signIn.stepUpMinutes.description",
   "setting.security.signup.newAccountsPerHour",
   "setting.security.signup.newAccountsPerHour.description",
   "setting.security.staff.requireVerifiedIdentity",
@@ -16558,6 +17898,12 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.tax.showTaxNumber.description",
   "setting.tax.vat.period",
   "setting.tax.vat.period.description",
+  "setting.tenancy.domains.graceDays",
+  "setting.tenancy.domains.graceDays.description",
+  "setting.tenancy.domains.unknownFlagDays",
+  "setting.tenancy.domains.unknownFlagDays.description",
+  "setting.tenancy.domains.watchDays",
+  "setting.tenancy.domains.watchDays.description",
   "setting.tours.autoplay",
   "setting.tours.autoplay.description",
   "setting.tours.seen",
@@ -16587,6 +17933,22 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.unit.years",
   "setting.units.system",
   "setting.units.system.description",
+  "setting.verification.countries.enabled",
+  "setting.verification.countries.enabled.description",
+  "setting.verification.idTypes.ae",
+  "setting.verification.idTypes.ae.description",
+  "setting.verification.idTypes.sa",
+  "setting.verification.idTypes.sa.description",
+  "setting.verification.kyb.requiredBefore",
+  "setting.verification.kyb.requiredBefore.description",
+  "setting.verification.kyc.childContactStaff",
+  "setting.verification.kyc.childContactStaff.description",
+  "setting.verification.kyc.subjects",
+  "setting.verification.kyc.subjects.description",
+  "setting.video.teamAccess.ownerAdminView",
+  "setting.video.teamAccess.ownerAdminView.description",
+  "setting.website.editor.panels",
+  "setting.website.editor.panels.description",
   "setting.workforce.clock.earlyMinutes",
   "setting.workforce.clock.earlyMinutes.description",
   "setting.workforce.clock.graceMinutes",

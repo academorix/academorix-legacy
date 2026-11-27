@@ -1,5 +1,5 @@
 import { notificationIntent } from "@academorix/domain";
-import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, tryFromPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { APIError } from "encore.dev/api";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -743,11 +743,23 @@ describe("dispatchDue commits each row alone and marks it sending first (ACA-212
 
   it("the row is sending during the provider call, a throw fails only that row, and two dispatchers send each row once", async () => {
     const notes = await queueThree();
-    let calls = 0;
+    // ACA-2186: dispatchDue sends every queued delivery of this test academy, so a row another
+    // test left queued is sent here too. Judge by delivery id (the sender's idempotency key),
+    // not by a global call count: each of OUR three rows is sent exactly once, and no row at all
+    // is sent twice by the two dispatchers.
+    const ours = new Set((await statuses(notes)).map((r) => r.id));
+    expect(ours.size).toBe(3);
+    /** Every delivery id the provider was called for, one entry per call. */
+    const sent: string[] = [];
+    let ourCalls = 0;
     const sendingAtCall: number[] = [];
-    overrideEmailSender(async () => {
-      calls++;
-      const mine = calls;
+    overrideEmailSender(async (input) => {
+      // A digest key is not a delivery id: it is never one of ours and is not recorded.
+      const id = tryFromPublicId("delivery", input.idempotencyKey);
+      if (id) sent.push(id);
+      if (!id || !ours.has(id)) return { status: "sent", providerRef: `other_${sent.length}` };
+      ourCalls++;
+      const mine = ourCalls;
       const [n] = await inTenant(W.tenantId, (em) =>
         em.execute<{ n: number }[]>(
           `SELECT count(*)::int AS n FROM deliveries WHERE status = 'sending' AND channel = 'email'`,
@@ -762,7 +774,10 @@ describe("dispatchDue commits each row alone and marks it sending first (ACA-212
     } finally {
       overrideEmailSender(null);
     }
-    expect(calls).toBe(3); // each of the three rows was sent once, never twice
+    // Each of the three rows was sent once, never twice.
+    for (const id of ours) expect(sent.filter((k) => k === id)).toHaveLength(1);
+    expect(new Set(sent).size).toBe(sent.length);
+    expect(sendingAtCall).toHaveLength(3);
     for (const n of sendingAtCall) expect(n).toBeGreaterThanOrEqual(1);
     const rows = await statuses(notes);
     expect(rows.map((r) => r.status).sort()).toEqual(["failed", "sent", "sent"]);

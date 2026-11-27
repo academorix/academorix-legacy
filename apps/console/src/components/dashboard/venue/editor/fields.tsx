@@ -73,6 +73,7 @@ export function NameField({
   testId?: string;
 }) {
   const [text, setText] = useState(value);
+  // oxlint-disable-next-line react/set-state-in-effect -- a value changed elsewhere (undo, another field) replaces the text being typed
   useEffect(() => setText(value), [value]);
   const commit = () => {
     const next = text.trim();

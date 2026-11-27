@@ -53,5 +53,8 @@ test("production stops for an unsigned Mac or a missing updater key, not for uns
   assert.equal(blocksProduction("windows", REQUIRED.windows), false);
   // …but never the updater key.
   assert.equal(blocksProduction("windows", ["ACADEMORIX_UPDATER_PUBKEY"]), true);
-  assert.equal(blocksProduction("linux", ["LINUX_GPG_KEY_ID"]), true);
+  // Linux is never published unsigned (ACA-1225): the workflow skips the Linux build in
+  // production while LinuxReleaseGpgKey is absent, and stops if it gets here without it.
+  assert.equal(blocksProduction("linux", ["LinuxReleaseGpgKey"]), true);
+  assert.deepEqual(REQUIRED.linux, ["LinuxReleaseGpgKey"]);
 });

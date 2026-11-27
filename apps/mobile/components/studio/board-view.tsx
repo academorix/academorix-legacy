@@ -129,6 +129,7 @@ function TokenView({
   // A committed move re-bases the token; clear the gesture offset once the new position lands.
   useEffect(() => {
     resetOffset(dx, dy);
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- `token.x` / `token.y` are the trigger: a committed move re-bases the token, so the gesture offset resets
   }, [token.x, token.y, dx, dy]);
 
   const size = radius * 2 * scale;
@@ -316,6 +317,7 @@ export function BoardView({
     if (!playing || !total) {
       cancelAnimation(progress);
       progress.value = 0;
+      // oxlint-disable-next-line react/set-state-in-effect -- stopping playback resets the shown keyframe together with the animation value
       setKeyframe(Number.MAX_SAFE_INTEGER);
       return;
     }

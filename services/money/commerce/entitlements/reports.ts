@@ -5,6 +5,8 @@ import { scheduling, tenancy } from "~encore/clients";
 
 import { guard, coded } from "../../../lib/errors";
 import { me, read, staff } from "../shared";
+import { recordAudit } from "../report-audit";
+import { REPORT_PARTS, sessionReportCsv, type SessionReportPart } from "./report-csv";
 
 /*
  * Spec 058 E.41 — session reports for finance (entitlements.view), all SUMs over commerce's own
@@ -119,11 +121,10 @@ const IN_WINDOW = `COALESCE(f.session_starts_at, f.created_at) >= ?::date
 
 const num = (v: unknown) => Number(v ?? 0);
 
-/** `GET /commerce/admin/reports/sessions?from=&to=&by=` — entitlements.view. */
-export const sessionReport = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/admin/reports/sessions" },
-  async (req: ReportRequest): Promise<SessionReportWire> =>
-    guard(async () => {
+/** The report for a window (entitlements.view): the JSON endpoint and the CSV export both build it here. */
+async function buildSessionReport(req: ReportRequest): Promise<SessionReportWire> {
+  {
+    {
       const a = me();
       staff(a, "entitlements.view");
       const from = parseIsoDate(req.from, "from");
@@ -325,5 +326,54 @@ export const sessionReport = api(
         })),
         truncated,
       };
+    }
+  }
+}
+
+/** `GET /commerce/admin/reports/sessions?from=&to=&by=` — entitlements.view. */
+export const sessionReport = api(
+  { expose: true, auth: true, method: "GET", path: "/commerce/admin/reports/sessions" },
+  async (req: ReportRequest): Promise<SessionReportWire> =>
+    guard(async () => buildSessionReport(req)),
+);
+
+interface ReportCsvRequest extends ReportRequest {
+  /** utilisation | rollforward | sessions (default utilisation). */
+  part?: Query<string>;
+}
+
+/**
+ * `GET /commerce/admin/reports/sessions/csv?from=&to=&by=&part=` — the session report as a CSV file (spec 058
+ * E.41). `entitlements.view` to read it and `reports.export` to take it away, audited as `report.exported`
+ * with the part and the row count only (never a row). `truncated` says the sessions part was cut at 5,000.
+ */
+export const sessionReportCsvExport = api(
+  { expose: true, auth: true, method: "GET", path: "/commerce/admin/reports/sessions/csv" },
+  async (req: ReportCsvRequest): Promise<SessionReportCsvWire> =>
+    guard(async () => {
+      const a = me();
+      staff(a, "reports.export");
+      const part = (req.part ?? "utilisation") as SessionReportPart;
+      if (!REPORT_PARTS.includes(part))
+        throw coded.invalidArgument(
+          "commerce_utilisation_rollforward_or_sessions",
+          "part: utilisation, rollforward or sessions",
+        );
+      const report = await buildSessionReport(req);
+      const out = sessionReportCsv(report, part);
+      await recordAudit(a, a.tenantID, {
+        action: "report.exported",
+        scopePath: a.grantedPaths[0] ?? "",
+        target: { type: "report", id: `session-report-${part}`, label: out.filename },
+        changes: [{ field: "rows", after: out.rows, class: "internal" }],
+      });
+      return { ...out, truncated: report.truncated && part === "sessions" };
     }),
 );
+
+export interface SessionReportCsvWire {
+  filename: string;
+  csv: string;
+  rows: number;
+  truncated: boolean;
+}

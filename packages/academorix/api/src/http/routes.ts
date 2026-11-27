@@ -38,6 +38,12 @@ import { SUPPORT_ROUTES } from "./routes-support";
 import { WEBSITE_ROUTES } from "./routes-website";
 import { WEBSITE_CONTENT_ROUTES } from "./routes-website-content";
 import { MARKETING_ROUTES } from "./routes-marketing";
+import { SITE_REVAMP_ROUTES } from "./routes-site-revamp";
+import { OPS_WEBSITE_ROUTES } from "./routes-ops-website";
+import { SITE_OFFERS_ROUTES } from "./routes-site-offers";
+import { SITE_TEAMS_ROUTES } from "./routes-site-teams";
+import { WEBSITE_ASKS_ROUTES } from "./routes-website-asks";
+import { WEBSITE_WORDS_ROUTES } from "./routes-website-words";
 import { INVITES_ROUTES } from "./routes-invites";
 import { TRIALS_ROUTES } from "./routes-trials";
 import { WEARABLES_ROUTES } from "./routes-wearables";
@@ -49,8 +55,10 @@ import { VERIFICATION_ROUTES } from "./routes-verification";
 import { WORKFLOW_ROUTES } from "./routes-workflows";
 import { OCR_ROUTES } from "./routes-ocr";
 import { WALLET_ROUTES } from "./routes-wallet";
+import { WORKFORCE_BOARD_ROUTES } from "./routes-workforce-board";
 import { WEBHOOKS_ROUTES } from "./routes-webhooks";
 import { FORMS_ROUTES } from "./routes-forms";
+import { HIRE_ROUTES } from "./routes-hire";
 
 /*
  * The method map: which contract methods are served by an Encore endpoint. A method listed
@@ -258,6 +266,12 @@ export const HTTP_ROUTES: HttpRoutes = {
     service: "identity",
     endpoint: "POST /identity/me/step-up",
     impl: (c) => (input) => wire(c.enc.identity.stepUp({ ...input })),
+  },
+  requestSecondFactorCode: {
+    service: "identity",
+    endpoint: "POST /identity/me/step-up/code",
+    impl: (c) => (input) =>
+      wire(c.enc.identity.sendStepUpCode({ idempotencyKey: input.idempotencyKey })),
   },
   lockOperatorSession: {
     service: "identity",
@@ -1801,6 +1815,12 @@ export const HTTP_ROUTES: HttpRoutes = {
   // History import for a migrating academy: sessions, attendance, held invites, bulk season.
   ...HISTORY_IMPORT_ROUTES,
   ...MARKETING_ROUTES,
+  ...SITE_REVAMP_ROUTES,
+  ...OPS_WEBSITE_ROUTES,
+  ...SITE_OFFERS_ROUTES,
+  ...SITE_TEAMS_ROUTES,
+  ...WEBSITE_ASKS_ROUTES,
+  ...WEBSITE_WORDS_ROUTES,
 
   // Development beyond goals: tests, pathways, scouting, awards, player card extras (DEVELOP).
   ...DEVELOPMENT_ROUTES,
@@ -1841,8 +1861,11 @@ export const HTTP_ROUTES: HttpRoutes = {
   ...WORKFLOW_ROUTES,
   ...OCR_ROUTES,
   ...WALLET_ROUTES,
+  ...WORKFORCE_BOARD_ROUTES,
   ...WEBHOOKS_ROUTES,
   ...FORMS_ROUTES,
+  // Venue income (V24): hire terms, extras and quotes (services/academy/facilities).
+  ...HIRE_ROUTES,
 };
 
 const DAY_MS = 86_400_000;

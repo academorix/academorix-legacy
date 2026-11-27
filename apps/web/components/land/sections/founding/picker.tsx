@@ -94,6 +94,7 @@ export function Picker({
   field,
   closeLabel,
   noMatchesLabel,
+  clearSearchLabel,
 }: {
   label: string;
   /** "(optional)" after the label, for a field that may stay empty. */
@@ -113,6 +114,11 @@ export function Picker({
   closeLabel: string;
   /** What a searched list says when nothing matches the typed text ("No matches for “{query}”"). */
   noMatchesLabel: string;
+  /**
+   * Accessible name of the search field's icon-only clear button ("Clear search"), from the
+   * dictionary: the library's own name is English on every page.
+   */
+  clearSearchLabel: string;
 }) {
   const phone = usePhone();
   const [open, setOpen] = useState(false);
@@ -183,7 +189,7 @@ export function Picker({
                     <SearchField.Group>
                       <SearchField.SearchIcon />
                       <SearchField.Input className="text-base" placeholder={placeholder} />
-                      <SearchField.ClearButton />
+                      <SearchField.ClearButton aria-label={clearSearchLabel} />
                     </SearchField.Group>
                   </SearchField>
                 </div>
@@ -262,7 +268,7 @@ export function Picker({
                 <SearchField.Group>
                   <SearchField.SearchIcon />
                   <SearchField.Input className="text-base sm:text-sm" placeholder={placeholder} />
-                  <SearchField.ClearButton />
+                  <SearchField.ClearButton aria-label={clearSearchLabel} />
                 </SearchField.Group>
               </SearchField>
               <ListBox

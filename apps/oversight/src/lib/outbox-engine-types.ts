@@ -103,6 +103,11 @@ export interface OutboxEngine {
   browserChanged(): void;
   /** The day was read: these visits are cancelled or given to someone else. */
   applySync(gone: ReadonlySet<string>): void;
+  /**
+   * The store says a write did not reach the device's storage (it keeps what it holds for this page only): the
+   * screen is told once (`storage_error`) and the snapshot stops claiming that the queue is kept.
+   */
+  storageLost(): void;
   /** Forgets what is on the phone for this owner, only when nothing waits. Answers whether it did. */
   purgeDevice(): Promise<boolean>;
   /**

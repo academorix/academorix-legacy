@@ -19,7 +19,7 @@ Draft for ACA-2193 (pilot gate). Written 24 Nov 2026 from `origin/main` at commi
 
 | What | Where | How often | How long |
 | --- | --- | --- | --- |
-| Postgres (all service databases in the instance) | Cloud SQL automated backups, tier STANDARD, location `me-central1` | Daily, window starts 04:00 UTC | 30 backups, kept by count |
+| Postgres (all service databases in the instance) | Cloud SQL automated backups, tier STANDARD, location `me-central1` | Daily, window starts 04:00 UTC | 30 backups, kept by count (one a day, so 30 days) |
 | Postgres changes between backups | Point-in-time recovery (PITR), transaction logs | Continuous | 7 days |
 
 Source: owner's check, 24 Nov. The repo declares one database per service (`services/**/db.ts`, for example `tenancy`, `people`, `medical`, `commerce`, `identity`).
@@ -156,7 +156,7 @@ After the first run, fill the blank in section 3 and tell the owner whether RTO 
 - Secrets and keys.
 - The move to AWS UAE. Its backups differ (see `docs/adr/0044-platform-infrastructure-self-hosted-ops.md` for the ops stack). This file needs a rewrite after the move.
 - Switching the app to a restored instance (5c).
-- Tenant erasure: backups roll off on their normal cycle (`docs/policies/tenant-erasure.md`; DPA section 11).
+- Tenant erasure: backups roll off on their normal cycle, 30 days with 30 daily backups (`docs/policies/tenant-erasure.md`; DPA section 11).
 
 ## Unverified
 

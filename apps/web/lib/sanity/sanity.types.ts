@@ -780,6 +780,7 @@ export type Form = {
   privacy: LinkRef;
   close: string;
   noMatches: string;
+  clearSearch: string;
 };
 
 export type Success = {

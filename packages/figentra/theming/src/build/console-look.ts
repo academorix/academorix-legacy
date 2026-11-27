@@ -306,12 +306,16 @@ const AGENDA_RULES = `/* Agenda: readable today, month and all-day pills (colour
   color: var(--foreground);
 }`;
 
-/** `isPending` only blocks presses in HeroUI v3; it draws nothing. A pending button shows a spinner. */
-const BUTTON_RULES = `/* Press feedback: a button with isPending shows a spinner before its label (icon-only: instead of its icon). */
+/**
+ * `isPending` only blocks presses in HeroUI v3; it draws nothing. A pending button shows a spinner, unless it already
+ * draws its own (`@stackra/ui`'s Button with `isLoading`, or a `<Spinner>` child): one loader, never two (ACA-2448).
+ */
+const BUTTON_RULES = `/* Press feedback: a button with isPending shows a spinner before its label (icon-only: instead of its icon),
+   unless it already holds a spinner of its own (@stackra/ui's Button with isLoading): one loader, never two. */
 .button[data-pending] {
   cursor: progress;
 }
-.button[data-pending]::before {
+.button[data-pending]:not(:has(.spinner))::before {
   content: "";
   flex: none;
   width: 1em;
@@ -321,11 +325,11 @@ const BUTTON_RULES = `/* Press feedback: a button with isPending shows a spinner
   border-radius: var(--radius-pill);
   animation: button-pending-spin 0.7s linear infinite;
 }
-.button--icon-only[data-pending] > * {
+.button--icon-only[data-pending] > :not(.spinner) {
   display: none;
 }
 @media (prefers-reduced-motion: reduce) {
-  .button[data-pending]::before {
+  .button[data-pending]:not(:has(.spinner))::before {
     animation-duration: 2s;
   }
 }`;

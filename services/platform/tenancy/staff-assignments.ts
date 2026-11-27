@@ -12,16 +12,25 @@ import {
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api } from "encore.dev/api";
+import { APIError, api } from "encore.dev/api";
 import { error, warn } from "encore.dev/log";
+import { scheduling } from "~encore/clients";
 
 import { can, tenantCaller } from "../../lib/authz";
-import { coded, guard } from "../../lib/errors";
+import { coded, guard, withCode } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
-import { recordAudit } from "./audit-publish";
+import { recordAudit, recordSystemAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { loadAcademy, needView, read, type Academy, type Caller, type Idem } from "./console";
+import { ScopeRow } from "./entities";
+import { staffTransferCompleted } from "./events";
 import { getOrm } from "./orm";
+import {
+  dropCoachUnderBranch,
+  publishRepointedTeams,
+  staffUserId,
+  type RepointedTeam,
+} from "./structure";
 
 /*
  * Staff assignments and transfers (row 2.13, M8, gap audit G4, blueprint §9.1). A staff member's
@@ -30,6 +39,12 @@ import { getOrm } from "./orm";
  * `structure.edit` on the TARGET branch; cancelling needs it on either branch (or being the
  * requester). An approved transfer whose date has come completes at once on approval, otherwise
  * the `tenancy-staff-transfer-sweep` cron completes it. Tenant from AuthData; RLS on both tables.
+ *
+ * ACA-448: approving first runs the D3 schedule clash check against the new branch's sessions
+ * (scheduling) and refuses with the clash list. Completing takes the staff member off the coach
+ * lists of the old branch's teams in the same transaction, then publishes the team snapshots and
+ * `staff-transfer-completed` (iam re-points their coach grants to the new branch). The sweep's
+ * completion is audited as the system, with ids only.
  */
 
 // shortcut: "today" is the UTC calendar date; switch to the academy's timezone once a staff
@@ -234,18 +249,38 @@ async function reschedule(em: EntityManager, tenantId: string) {
   else await em.execute(`DELETE FROM staff_transfer_schedule WHERE tenant_id = ?::uuid`, [uuid]);
 }
 
+/** What a completion changed, for the work that runs once its transaction commits. */
+interface Completed {
+  transfer: StaffTransfer;
+  userId: string | null;
+  fromBranch: { scopeId: string; path: string } | null;
+  toBranch: { scopeId: string; path: string } | null;
+  teams: RepointedTeam[];
+  completedAt: string;
+}
+
+async function branchRef(em: EntityManager, scopeId: string) {
+  const node = await em.findOne(ScopeRow, { id: scopeId as never });
+  return node ? { scopeId, path: node.path } : null;
+}
+
 /**
  * Completes one approved, due transfer inside the caller's tenant transaction: the source
- * assignment closes the day before, the new one opens. Returns false when not due.
+ * assignment closes the day before, the new one opens, and the staff member leaves the coach
+ * lists of the old branch's teams (ACA-448). Returns null when not due.
  */
-async function completeIn(em: EntityManager, tenantId: string, transferUuid: string) {
+async function completeIn(
+  em: EntityManager,
+  tenantId: string,
+  transferUuid: string,
+): Promise<Completed | null> {
   const [row] = await em.execute<TransferRow[]>(
     `SELECT ${T_COLS} FROM staff_transfers WHERE id = ?::uuid FOR UPDATE`,
     [transferUuid],
   );
   if (!row) throw coded.notFound("tenancy_transfer_not_found", "transfer not found");
   const t = transferOf(row);
-  if (!staffTransferDue(t, today())) return false;
+  if (!staffTransferDue(t, today())) return null;
   const [fromRow] = await em.execute<AssignmentRow[]>(
     `SELECT ${A_COLS} FROM staff_assignments WHERE id = ?::uuid FOR UPDATE`,
     [row.from_assignment_id],
@@ -278,11 +313,75 @@ async function completeIn(em: EntityManager, tenantId: string, transferUuid: str
       row.id,
     ],
   );
-  await em.execute(
-    `UPDATE staff_transfers SET status = 'completed', completed_at = now() WHERE id = ?::uuid`,
+  const [done] = await em.execute<{ completed_at: Date | string }[]>(
+    `UPDATE staff_transfers SET status = 'completed', completed_at = now() WHERE id = ?::uuid
+     RETURNING completed_at`,
     [row.id],
   );
-  return true;
+  const fromBranch = await branchRef(em, t.fromBranchScopeId);
+  const toBranch = await branchRef(em, t.toBranchScopeId);
+  const teams = fromBranch
+    ? await dropCoachUnderBranch(em, tenantId, t.staffId, fromBranch.path)
+    : [];
+  return {
+    transfer: t,
+    userId: await staffUserId(em, tenantId, t.staffId),
+    fromBranch,
+    toBranch,
+    teams,
+    completedAt: iso(done?.completed_at ?? new Date())!,
+  };
+}
+
+/**
+ * After a completion commits: the old branch's team snapshots (iam revokes the team grants) and
+ * `staff-transfer-completed` (iam re-points the branch coach grants). Each is idempotent for its
+ * subscriber (team revision; grants given before `completedAt`), so a retry is safe.
+ */
+async function afterCompletion(tenantId: string, c: Completed): Promise<void> {
+  await publishRepointedTeams(tenantId, c.transfer.staffId, c.teams);
+  await staffTransferCompleted.publish({
+    version: 1,
+    dedupeKey: `staff-transfer:${c.transfer.id}`,
+    tenantId,
+    transferId: c.transfer.id,
+    staffId: c.transfer.staffId,
+    userId: c.userId,
+    fromBranch: c.fromBranch,
+    toBranch: c.toBranch,
+    role: c.transfer.role,
+    effectiveOn: c.transfer.effectiveOn,
+    completedAt: c.completedAt,
+    occurredAt: new Date().toISOString(),
+  });
+}
+
+/** How many clashes the refusal message names (the details carry the rest, up to 50). */
+const CLASHES_NAMED = 5;
+const when = (isoTime: string) => `${isoTime.slice(0, 10)} ${isoTime.slice(11, 16)} UTC`;
+
+/**
+ * The D3 clash check (2.68 / G.39) before an approval: the moving coach's sessions in the new
+ * branch from the effective date on that overlap sessions they still coach in another branch.
+ * Any clash refuses the approval with the list (message for the toast, `clashes` in the details).
+ */
+async function refuseOnClash(t: StaffTransfer): Promise<void> {
+  const { clashes, total } = await scheduling.staffTransferClashesFor({
+    staffId: t.staffId,
+    toBranchScopeId: t.toBranchScopeId,
+    effectiveOn: t.effectiveOn,
+  });
+  if (total === 0) return;
+  const named = clashes
+    .slice(0, CLASHES_NAMED)
+    .map((c) => `${c.title} ${when(c.startsAt)} overlaps ${c.otherTitle} ${when(c.otherStartsAt)}`)
+    .join("; ");
+  const more = total > CLASHES_NAMED ? `; and ${total - CLASHES_NAMED} more` : "";
+  const message = `The move clashes with ${total} session${total === 1 ? "" : "s"} they still coach in another branch: ${named}${more}. Move or reassign those sessions first.`;
+  throw withCode(
+    APIError.failedPrecondition(message).withDetails({ clashes, total }),
+    "tenancy_staff_transfer_schedule_clash",
+  );
 }
 
 // --- endpoints ---------------------------------------------------------------------------------
@@ -516,8 +615,11 @@ export const decideStaffTransfer = api(
             "tenancy_missing_permission_structure_edit",
             "missing permission structure.edit",
           );
-        return { to: to?.path, from: from?.path };
+        return { to: to?.path, from: from?.path, t };
       });
+      // ACA-448: an approval is refused while the move would double-book the coach (D3). A
+      // replay of an approval already made finds the transfer past `requested` and skips it.
+      if (req.decision === "approve" && held.t.status === "requested") await refuseOnClash(held.t);
       return idempotent(
         idempotencyStore,
         {
@@ -546,7 +648,7 @@ export const decideStaffTransfer = api(
               return {
                 ...base,
                 changed: false,
-                completed: false,
+                completed: null,
                 v: await view(a, em, x, t.staffId),
               };
             const why = checkStaffTransferTransition(t, target);
@@ -568,10 +670,11 @@ export const decideStaffTransfer = api(
               [target, fromPublicId("user", a.userID), note, transferUuid],
             );
             const completed =
-              req.decision === "approve" && (await completeIn(em, a.tenantID, transferUuid));
+              req.decision === "approve" ? await completeIn(em, a.tenantID, transferUuid) : null;
             await reschedule(em, a.tenantID);
             return { ...base, changed: true, completed, v: await view(a, em, x, t.staffId) };
           });
+          if (out.completed) await afterCompletion(a.tenantID, out.completed);
           const status = out.completed ? "completed" : DECISION_STATUS[req.decision];
           if (out.changed)
             await recordAudit(a, a.tenantID, {
@@ -671,10 +774,26 @@ export const staffTransferSweep = api(
           );
           for (const { id } of ids) {
             try {
-              if (
-                await withTenant(orm, { tenantID: tenantId }, (em) => completeIn(em, tenantId, id))
-              )
-                out.completed++;
+              const done = await withTenant(orm, { tenantID: tenantId }, (em) =>
+                completeIn(em, tenantId, id),
+              );
+              if (!done) continue;
+              out.completed++;
+              await afterCompletion(tenantId, done);
+              // ACA-448: the sweep's completion is audited as the system, ids only (no names).
+              const scopePath = done.toBranch?.path ?? done.fromBranch?.path;
+              if (scopePath)
+                await recordSystemAudit(tenantId, "Staff transfers", {
+                  action: "staff_transfer.completed",
+                  scopePath,
+                  target: { type: "staff", id: done.transfer.staffId },
+                  changes: [
+                    { field: "status", before: "approved", after: "completed", class: "public" },
+                    { field: "transferId", after: done.transfer.id, class: "internal" },
+                    { field: "effectiveOn", after: done.transfer.effectiveOn, class: "public" },
+                  ],
+                  dedupeKey: `staff_transfer.completed:${done.transfer.id}`,
+                });
             } catch (e) {
               warn("staff transfer auto-complete skipped", {
                 transferId: toPublicId("staffTransfer", id),

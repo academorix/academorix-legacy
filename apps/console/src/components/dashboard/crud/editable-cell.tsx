@@ -58,9 +58,9 @@ export function EditableCell<T>({
     try {
       const saved = await edit.save(row, value);
       notify.success(edit.done?.(value) ?? t("console.lists.r134.saved"), {
-        action: {
-          label: t("console.lists.r134.undo"),
-          onPress: () => {
+        undo: {
+          label: t("console.lists.r134.undoA11y"),
+          onUndo: () => {
             edit.undo(row, original, saved).then(
               () => notify.info(t("console.lists.r134.undone")),
               (e: unknown) => notify.apiError(e),

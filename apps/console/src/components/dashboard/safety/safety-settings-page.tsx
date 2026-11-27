@@ -155,6 +155,7 @@ function RatioCard({ settings, canEdit }: { settings: SafetySettings; canEdit: b
   const [rules, setRules] = useState<RatioRule[]>(() => [...settings.ratioRules]);
   const [submitted, setSubmitted] = useState(false);
   const baseline = JSON.stringify(settings.ratioRules);
+  // oxlint-disable-next-line react/set-state-in-effect -- a saved change from the server resets the editable copy to the new baseline
   useEffect(() => setRules(JSON.parse(baseline) as RatioRule[]), [baseline]);
   const fe = useFieldErrors(["label", "underAge", "athletesPerStaff", "minStaff"]);
 
@@ -402,6 +403,7 @@ function PickupCard({ settings, canEdit }: { settings: SafetySettings; canEdit: 
   const save = useSavePickupPolicy();
   const baseline = JSON.stringify(settings.pickupPolicy);
   const [policy, setPolicy] = useState(settings.pickupPolicy);
+  // oxlint-disable-next-line react/set-state-in-effect -- a saved change from the server resets the editable copy to the new baseline
   useEffect(() => setPolicy(JSON.parse(baseline) as SafetySettings["pickupPolicy"]), [baseline]);
   const fe = useFieldErrors(["requireCodeForNonGuardians", "codeTtlMinutes", "alertUserId"]);
   const dirty = JSON.stringify(policy) !== baseline;
@@ -587,6 +589,7 @@ function PickupLogCard() {
         cell: (e) => <span className="type-small">{e.verifiedByName}</span>,
       },
     ],
+    // oxlint-disable-next-line react/memo-dependencies, react-hooks/exhaustive-deps -- `methodLabel` is made from `t`, which is listed: the columns change only with the language
     [t],
   );
 
@@ -674,6 +677,7 @@ function AutonomyCard({ settings, canEdit }: { settings: SafetySettings; canEdit
   const saved = policies.find((p) => p.region === region);
   const baseline = JSON.stringify(saved ?? { region, bands: DEFAULT_AUTONOMY_POLICY.bands });
   const [draft, setDraft] = useState<AutonomyPolicy>(() => JSON.parse(baseline) as AutonomyPolicy);
+  // oxlint-disable-next-line react/set-state-in-effect -- a saved change from the server resets the editable copy to the new baseline
   useEffect(() => setDraft(JSON.parse(baseline) as AutonomyPolicy), [baseline]);
   const fe = useFieldErrors(["fromAge", "level"]);
 

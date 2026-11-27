@@ -239,6 +239,12 @@ export const useMarkNotifications = () => {
  */
 export const useRetryBackgroundJob = () =>
   useNotificationWrite("retryBackgroundJob", ["notifications"]);
+/**
+ * "Discard" on a failed queued job (ACA-2467): the input kept for "Try again" is deleted and the
+ * job no longer offers it.
+ */
+export const useDiscardBackgroundJob = () =>
+  useNotificationWrite("discardBackgroundJob", ["notifications"]);
 /** RSVP answers also refresh schedule reads. */
 export const useActOnNotification = () =>
   useNotificationWrite("actOnNotification", ["notifications", "events", "event", "family"]);

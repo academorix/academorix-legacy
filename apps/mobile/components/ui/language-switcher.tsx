@@ -5,14 +5,18 @@ import {
   type LanguageRow,
 } from "@academorix/i18n";
 import { ACADEMORIX_LOCALES } from "@academorix/i18n/definitions/locales";
+import { BottomSheetSectionList } from "@gorhom/bottom-sheet";
 import { getLocales } from "expo-localization";
-import { Check, ChevronRight, Globe } from "lucide-react-native";
+import { BottomSheet } from "heroui-native";
+import { Check, ChevronRight, Globe, Search } from "lucide-react-native";
 import { useMemo, useState } from "react";
-import { I18nManager, Modal, Pressable, SectionList, Text, TextInput, View } from "react-native";
+import { I18nManager, Text, TextInput, View } from "react-native";
 
+import { useSheetAnnouncement } from "@/lib/announce";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
 
+import { Empty } from "./empty";
 import { Icon } from "./icon";
 import { PressableScale } from "./press";
 
@@ -25,6 +29,8 @@ import { PressableScale } from "./press";
  * translated name muted. The current row carries the lime check at the end and the slanted lime bar at the
  * start, the only lime in the list. No flags, no regions, no "Beta". Choosing is immediate and closes the
  * sheet; the direction change and reload are `setLocale`'s (lib/i18n.tsx), the choice is saved there.
+ * The sheet is HeroUI Native's BottomSheet (spring in, drag to dismiss, interruptible), not React
+ * Native's Modal (4.34: no new RN Modal sheets).
  */
 
 type Section = { key: "suggested" | "all"; title: string; data: LanguageRow[] };
@@ -80,6 +86,7 @@ export function LanguageSwitcher({
     setOpen(false);
     setQuery("");
   };
+  useSheetAnnouncement(open, t("mobile.settings.language"));
 
   return (
     <>
@@ -100,91 +107,104 @@ export function LanguageSwitcher({
         <Icon as={ChevronRight} color="muted" mirror size={18} />
       </PressableScale>
 
-      <Modal
-        animationType="slide"
-        presentationStyle="pageSheet"
-        visible={open}
-        onRequestClose={close}
+      <BottomSheet
+        isOpen={open}
+        onOpenChange={(next) => {
+          if (next) setOpen(true);
+          else close();
+        }}
       >
-        <View className="flex-1 bg-background">
-          <View className="flex-row items-center gap-3 px-4 pt-4 pb-2">
-            <TextInput
-              accessibilityLabel={t("mobile.language.search")}
-              autoCapitalize="none"
-              autoCorrect={false}
-              className="min-h-11 flex-1 rounded-md border border-separator bg-surface px-3 font-body text-base text-foreground"
-              placeholder={t("mobile.language.search")}
-              returnKeyType="search"
-              value={query}
-              onChangeText={setQuery}
-            />
-            <Pressable
-              accessibilityLabel={t("mobile.language.close")}
-              accessibilityRole="button"
-              className="min-h-11 justify-center px-2 active:opacity-70"
-              onPress={close}
-            >
-              <Text className="font-body-semibold text-base text-foreground">
-                {t("mobile.language.close")}
-              </Text>
-            </Pressable>
-          </View>
-          <SectionList
-            keyboardShouldPersistTaps="handled"
-            sections={sections}
-            keyExtractor={(r, i) => `${r.code}-${i}`}
-            ListEmptyComponent={
-              <Text className="px-4 py-6 font-body text-sm text-muted" accessibilityRole="text">
-                {t("mobile.picker.noMatches")}
-              </Text>
-            }
-            renderSectionHeader={({ section }) => (
-              <View className="flex-row items-center gap-1.5 bg-background px-4 pt-3 pb-1">
-                <Text className="font-body-semibold text-xs text-accent">/</Text>
-                <Text className="font-body-semibold text-xs tracking-widest text-muted uppercase">
-                  {section.title}
-                </Text>
-              </View>
-            )}
-            renderItem={({ item }) => (
+        <BottomSheet.Portal>
+          <BottomSheet.Overlay />
+          <BottomSheet.Content snapPoints={["92%"]} enableDynamicSizing={false}>
+            <BottomSheet.Title className="pb-2 font-heading-semibold text-xl">
+              {t("mobile.settings.language")}
+            </BottomSheet.Title>
+            <View className="flex-row items-center gap-3 pb-2">
+              <TextInput
+                accessibilityLabel={t("mobile.language.search")}
+                autoCapitalize="none"
+                autoCorrect={false}
+                className="min-h-11 flex-1 rounded-md border border-separator bg-surface px-3 font-body text-base text-foreground"
+                placeholder={t("mobile.language.search")}
+                returnKeyType="search"
+                value={query}
+                onChangeText={setQuery}
+              />
               <PressableScale
-                accessibilityLabel={languageSpeech(item, t("mobile.language.selected"))}
-                accessibilityRole="radio"
-                accessibilityState={{ selected: item.current }}
-                className="min-h-14 flex-row items-center gap-3 border-b border-separator px-4 py-2"
-                testID={`${testID ?? "language"}.${item.code}`}
-                onPress={() => {
-                  void Haptics.selectionAsync();
-                  close();
-                  if (item.code === locale) return;
-                  if (onSelect) onSelect(item.code);
-                  else setLocale(item.code as typeof locale);
-                }}
+                accessibilityLabel={t("mobile.language.close")}
+                accessibilityRole="button"
+                className="min-h-11 justify-center px-2"
+                testID={`${testID ?? "language"}.close`}
+                onPress={close}
               >
-                {item.current ? (
-                  <View
-                    className="absolute inset-y-2 start-0 w-1 rounded-full bg-accent"
-                    style={{ transform: [{ skewX: lean }] }}
-                  />
-                ) : null}
-                <View className="flex-1">
-                  <Text
-                    className="font-body text-base text-foreground"
-                    lang={item.code}
-                    style={{ writingDirection: item.dir }}
-                  >
-                    {item.native}
-                  </Text>
-                  {item.translated ? (
-                    <Text className="font-body text-sm text-muted">{item.translated}</Text>
-                  ) : null}
-                </View>
-                {item.current ? <Icon as={Check} color="accent" size={18} /> : null}
+                <Text className="font-body-semibold text-base text-foreground">
+                  {t("mobile.language.close")}
+                </Text>
               </PressableScale>
-            )}
-          />
-        </View>
-      </Modal>
+            </View>
+            <BottomSheetSectionList
+              keyboardShouldPersistTaps="handled"
+              stickySectionHeadersEnabled={false}
+              showsVerticalScrollIndicator={false}
+              sections={sections}
+              keyExtractor={(r, i) => `${r.code}-${i}`}
+              ListEmptyComponent={
+                <Empty
+                  compact
+                  icon={Search}
+                  testID="picker.language.empty"
+                  title={t("mobile.picker.noMatches")}
+                />
+              }
+              renderSectionHeader={({ section }) => (
+                <View className="flex-row items-center gap-1.5 px-1 pt-3 pb-1">
+                  <Text className="font-body-semibold text-xs text-accent">/</Text>
+                  <Text className="font-body-semibold text-xs tracking-widest text-muted uppercase">
+                    {section.title}
+                  </Text>
+                </View>
+              )}
+              renderItem={({ item }) => (
+                <PressableScale
+                  accessibilityLabel={languageSpeech(item, t("mobile.language.selected"))}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: item.current }}
+                  className="min-h-14 flex-row items-center gap-3 border-b border-separator px-3 py-2"
+                  testID={`${testID ?? "language"}.${item.code}`}
+                  onPress={() => {
+                    void Haptics.selectionAsync();
+                    close();
+                    if (item.code === locale) return;
+                    if (onSelect) onSelect(item.code);
+                    else setLocale(item.code as typeof locale);
+                  }}
+                >
+                  {item.current ? (
+                    <View
+                      className="absolute inset-y-2 start-0 w-1 rounded-full bg-accent"
+                      style={{ transform: [{ skewX: lean }] }}
+                    />
+                  ) : null}
+                  <View className="flex-1">
+                    <Text
+                      className="font-body text-base text-foreground"
+                      lang={item.code}
+                      style={{ writingDirection: item.dir }}
+                    >
+                      {item.native}
+                    </Text>
+                    {item.translated ? (
+                      <Text className="font-body text-sm text-muted">{item.translated}</Text>
+                    ) : null}
+                  </View>
+                  {item.current ? <Icon as={Check} color="accent" size={18} /> : null}
+                </PressableScale>
+              )}
+            />
+          </BottomSheet.Content>
+        </BottomSheet.Portal>
+      </BottomSheet>
     </>
   );
 }

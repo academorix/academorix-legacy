@@ -753,12 +753,17 @@ export const devExpireTrial = api(
  * ACA-2135: the kind of trial a plan record runs. A trialing academy that holds a founding offer is
  * in its free months (sign-up or an operator's grant made the trial those months); any other
  * trialing academy is on the standard 15-day trial.
+ *
+ * ACA-2189: "holds a founding offer" means the catalogue still recognises the stored key, the same
+ * test `offerStatusOf` / `offerWire` make (`foundingOffer`). A retired or unknown key falls back to
+ * the normal trial kind, so the banner, the onboarding copy and the sweep's reminders never promise
+ * founding months the Ops view and checkout no longer honour.
  */
 export function trialKindOf(
   s: Pick<PlanState, "status" | "offer"> | null | undefined,
 ): "trial" | "founding" | null {
   if (s?.status !== "trialing") return null;
-  return s.offer ? "founding" : "trial";
+  return foundingOffer(s.offer ?? null) ? "founding" : "trial";
 }
 
 /**

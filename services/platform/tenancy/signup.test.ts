@@ -1,11 +1,13 @@
-import { PLAN_LIMIT_FIELD } from "@academorix/domain";
+import { DPA_VERSION, PLAN_LIMIT_FIELD } from "@academorix/domain";
 import { withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { iam, identity, tenancy } from "~encore/clients";
+import { files, iam, identity, tenancy } from "~encore/clients";
 
 import { envConfig } from "../../lib/env-config";
 import type { RateLimitKey } from "../../lib/rate-limit";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
+import { FileRow } from "../files/entities";
+import { getOrm as filesOrm } from "../files/orm";
 import { fakeEmail } from "../notifications/providers/fake-email";
 import { signupCounters } from "./cache";
 import { ScopeRow, TenantPlanRow, TenantRow } from "./entities";
@@ -54,11 +56,13 @@ describe("POST /signup/academy", () => {
   let founder: Awaited<ReturnType<typeof account>>;
   let created: Awaited<ReturnType<typeof tenancy.createAcademy>>;
   let slug: string;
+  let request: ReturnType<typeof input>;
 
   beforeAll(async () => {
     founder = await account("founder");
     slug = `al-noor-${testSlug("s")}`;
-    created = await tenancy.createAcademy(input(slug), { authData: founder.auth });
+    request = input(slug);
+    created = await tenancy.createAcademy(request, { authData: founder.auth });
   });
 
   it("creates an academy on a 15-day Pro trial: tenant, academy → one branch, the plan", async () => {
@@ -102,12 +106,79 @@ describe("POST /signup/academy", () => {
     });
   });
 
+  it("records the DPA the founder accepted for the academy: version, time, the founder (finding 2)", async () => {
+    const orm = await getOrm();
+    const tenant = await orm.em.fork().findOneOrFail(TenantRow, { id: created.tenantId as never });
+    expect(tenant).toMatchObject({
+      dpaVersionAccepted: DPA_VERSION,
+      dpaAcceptedBy: founder.userId,
+    });
+    expect(DPA_VERSION).toBe("v1.0");
+    expect(
+      Math.abs((tenant.dpaAcceptedAt?.getTime() ?? 0) - tenant.createdAt.getTime()),
+    ).toBeLessThan(1000);
+  });
+
   it("counts plan usage from people (athletes) and iam (staff logins) (S.68)", async () => {
     const plan = await tenancy.academyPlan({
       authData: authAs({ tenantID: created.tenantId, userID: founder.userId }),
     });
     // The founder's owner grant is the one staff login; no athletes yet.
     expect(plan.usage).toEqual({ branches: 1, athletes: 0, staffLogins: 1 });
+  });
+
+  it("makes the founder's staff record in the sign-up commit; a retry or a photo submit adds none (ACA-1472)", async () => {
+    const orm = await getOrm();
+    const founderRows = async () =>
+      (
+        await withTenant(orm, { tenantID: created.tenantId }, (em) =>
+          em.execute<{ staff_id: string }[]>(
+            `SELECT staff_id::text AS staff_id FROM structure_staff WHERE profile->>'userId' = ?`,
+            [founder.userId],
+          ),
+        )
+      ).map((r) => r.staff_id);
+    const [staffId] = await founderRows();
+    expect(await founderRows()).toEqual([staffId]);
+
+    // The staff-photo queue counts the founder as staff needing a photo from day one.
+    const { grants } = await iam.resolve({ userID: founder.userId, tenantID: created.tenantId });
+    const owner = authAs({
+      tenantID: created.tenantId,
+      userID: founder.userId,
+      grants,
+      name: "Layla Haddad",
+    });
+    const q = await tenancy.staffPhotoQueue({ status: "needed" }, { authData: owner });
+    expect(q.counts.staff).toBe(1);
+    expect(q.counts.needed).toBe(1);
+
+    // The same sign-up again (a retry) answers the same academy and makes no second record.
+    const again = await tenancy.createAcademy(request, { authData: founder.auth });
+    expect(again.tenantId).toBe(created.tenantId);
+    expect(await founderRows()).toEqual([staffId]);
+
+    // The founder's first photo submit finds the record made at sign-up.
+    const up = await files.requestUpload(
+      {
+        idempotencyKey: idem(),
+        purpose: "staff_official_photo",
+        name: "me.png",
+        mime: "image/png",
+        sizeBytes: 4,
+      },
+      { authData: owner },
+    );
+    await withTenant(await filesOrm(), owner, async (em) => {
+      const row = await em.findOneOrFail(FileRow, { id: up.file.id as never });
+      row.status = "clean";
+      row.variants = ["256", "1024"];
+    });
+    await tenancy.submitMyStaffPhoto(
+      { idempotencyKey: idem(), fileId: up.file.id },
+      { authData: owner },
+    );
+    expect(await founderRows()).toEqual([staffId]);
   });
 
   it("makes the founder a member and the owner of the root", async () => {

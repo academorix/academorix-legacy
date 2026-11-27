@@ -106,7 +106,7 @@ export function BrandingEditor({ saved, canEdit }: { saved: TenantThemeInput; ca
     save.mutateAsync({ theme: toWire(draft) }).then(
       () => {
         notify.success(t("theming.branding.saved"), {
-          action: { label: t("console.brand.r128.save.undo"), onPress: undo },
+          undo: { label: t("console.brand.r128.save.undoA11y"), onUndo: undo },
         });
         track("branding_saved", {
           has_logo_dark: !!draft.logo.dark,

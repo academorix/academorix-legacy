@@ -14,7 +14,9 @@ export type AccessResource =
   | "incident"
   | "safeguarding_case"
   /** Academorix AI drafted from the child's data for a member (phase 4 access-log line). */
-  | "ai_draft";
+  | "ai_draft"
+  /** An owner or admin opened the child's team's match video (`video.teamAccess.ownerAdminView`). */
+  | "video_match";
 
 export const ACCESS_RESOURCE_LABELS: Record<AccessResource, string> = {
   profile: "Profile",
@@ -24,6 +26,7 @@ export const ACCESS_RESOURCE_LABELS: Record<AccessResource, string> = {
   incident: "Incident report",
   safeguarding_case: "Safeguarding record",
   ai_draft: "Academorix AI draft",
+  video_match: "Team match video",
 };
 
 export type AccessAction = "view" | "edit" | "export";

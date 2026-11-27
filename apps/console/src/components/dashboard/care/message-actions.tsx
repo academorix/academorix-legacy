@@ -24,8 +24,13 @@ import { clsx } from "clsx";
 import { errorSentence, notify } from "@/components/platform/notify";
 import { useT } from "@/lib/i18n";
 
-/** One click each from the message menu; the server accepts any single emoji (three per member). */
-export const QUICK_REACTIONS = ["👍", "❤️", "😂", "😮", "🙏", "👏"] as const;
+import {
+  type ComposerModeValue,
+  listToggle,
+  menuAction,
+  messageMenuItems,
+  shownReactions,
+} from "./message-actions-model";
 
 /** The message being answered, quoted above the reply (the server's own preview text). */
 export function ReplyQuoteLine({ quote }: { quote: ReplyQuote }) {
@@ -58,7 +63,7 @@ export function ReactionChips({
   onToggle: (emoji: string, on: boolean) => void;
 }) {
   const tr = useT();
-  const shown = reactions.filter((r) => r.count > 0);
+  const shown = shownReactions(reactions);
   if (!shown.length) return null;
   return (
     <div
@@ -126,7 +131,7 @@ export function MessageMenu({
   onReact: (emoji: string) => void;
 }) {
   const tr = useT();
-  const mine = new Set(m.reactions.filter((r) => r.mine).map((r) => r.emoji));
+  const items = messageMenuItems(m);
   return (
     <Dropdown>
       <Button
@@ -143,33 +148,43 @@ export function MessageMenu({
         <Dropdown.Menu
           aria-label={tr("console.care.care.messages.messageActionsShort")}
           onAction={(k) => {
-            const key = String(k);
-            if (key === "reply") onReply();
-            else if (key === "edit") onEdit();
-            else if (key.startsWith("react:")) onReact(key.slice(6));
+            const a = menuAction(String(k));
+            if (a?.kind === "reply") onReply();
+            else if (a?.kind === "edit") onEdit();
+            else if (a?.kind === "react") onReact(a.emoji);
           }}
         >
-          <Dropdown.Item id="reply" textValue={tr("console.care.care.messages.replyAction")}>
-            <ArrowShapeTurnUpLeft aria-hidden className="size-4 rtl:-scale-x-100" />
-            <Label>{tr("console.care.care.messages.replyAction")}</Label>
-          </Dropdown.Item>
-          {m.canEdit ? (
-            <Dropdown.Item id="edit" textValue={tr("console.care.care.messages.editAction")}>
-              <Pencil aria-hidden className="size-4" />
-              <Label>{tr("console.care.care.messages.editAction")}</Label>
-            </Dropdown.Item>
-          ) : null}
-          {QUICK_REACTIONS.map((emoji) => {
-            const label = mine.has(emoji)
-              ? tr("console.care.care.messages.reactRemove", { emoji })
-              : tr("console.care.care.messages.reactAdd", { emoji });
+          {items.map((item) => {
+            if (!("emoji" in item))
+              return item.id === "reply" ? (
+                <Dropdown.Item
+                  key="reply"
+                  id="reply"
+                  textValue={tr("console.care.care.messages.replyAction")}
+                >
+                  <ArrowShapeTurnUpLeft aria-hidden className="size-4 rtl:-scale-x-100" />
+                  <Label>{tr("console.care.care.messages.replyAction")}</Label>
+                </Dropdown.Item>
+              ) : (
+                <Dropdown.Item
+                  key="edit"
+                  id="edit"
+                  textValue={tr("console.care.care.messages.editAction")}
+                >
+                  <Pencil aria-hidden className="size-4" />
+                  <Label>{tr("console.care.care.messages.editAction")}</Label>
+                </Dropdown.Item>
+              );
+            const label = item.mine
+              ? tr("console.care.care.messages.reactRemove", { emoji: item.emoji })
+              : tr("console.care.care.messages.reactAdd", { emoji: item.emoji });
             return (
-              <Dropdown.Item key={emoji} id={`react:${emoji}`} textValue={label}>
+              <Dropdown.Item key={item.id} id={item.id} textValue={label}>
                 <span aria-hidden className="w-4 text-center">
-                  {emoji}
+                  {item.emoji}
                 </span>
                 <Label>{label}</Label>
-                {mine.has(emoji) ? <Check aria-hidden className="ms-auto size-3" /> : null}
+                {item.mine ? <Check aria-hidden className="ms-auto size-3" /> : null}
               </Dropdown.Item>
             );
           })}
@@ -184,7 +199,7 @@ export function ComposerMode({
   mode,
   onCancel,
 }: {
-  mode: { kind: "reply"; m: MessageView } | { kind: "edit"; m: MessageView };
+  mode: ComposerModeValue;
   onCancel: () => void;
 }) {
   const tr = useT();
@@ -252,7 +267,7 @@ export function ThreadListActions({ t }: { t: ThreadDetail }) {
         variant="ghost"
         onPress={() =>
           void run(
-            pin.mutateAsync({ threadId: t.id, on: !t.pinned }),
+            pin.mutateAsync(listToggle(t, "pin")),
             tr("console.care.care.messages.pinnedDone"),
             tr("console.care.care.messages.unpinnedDone"),
           )
@@ -272,7 +287,7 @@ export function ThreadListActions({ t }: { t: ThreadDetail }) {
         variant="ghost"
         onPress={() =>
           void run(
-            archive.mutateAsync({ threadId: t.id, on: !t.archived }),
+            archive.mutateAsync(listToggle(t, "archive")),
             tr("console.care.care.messages.archivedDone"),
             tr("console.care.care.messages.unarchivedDone"),
           )

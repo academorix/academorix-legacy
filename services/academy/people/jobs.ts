@@ -8,7 +8,7 @@ import { backgroundJobResume } from "../../platform/notifications/events";
 import { resumeQueuedJob, runQueuedJob } from "../../lib/queued-jobs";
 import { jobs } from "./job-ports";
 import { runAthleteImportJob } from "./athletes";
-import { jobInputs } from "./cache";
+import { jobInputs } from "./job-inputs";
 import { peopleJobRequested } from "./events";
 import { runGuardianImportJob } from "./guardians-import";
 

@@ -10,16 +10,16 @@
  ],
  "summary": {
   "services": 42,
-  "servicesWithClasses": 5,
-  "entities": 363,
-  "fields": 4213,
-  "classed": 451,
+  "servicesWithClasses": 6,
+  "entities": 366,
+  "fields": 4262,
+  "classed": 553,
   "missing": 0,
   "unknown": 0,
   "byClass": {
    "public": 6,
-   "internal": 389,
-   "personal": 26,
+   "internal": 485,
+   "personal": 32,
    "special": 28,
    "secret": 2
   }
@@ -380,7 +380,7 @@
   "academy/people": {
    "file": null,
    "entities": 21,
-   "fields": 313
+   "fields": 314
   },
   "academy/planner": {
    "file": null,
@@ -390,7 +390,7 @@
   "academy/scheduling": {
    "file": null,
    "entities": 16,
-   "fields": 203
+   "fields": 204
   },
   "academy/structure": {
    "file": null,
@@ -691,14 +691,173 @@
    "fields": 118
   },
   "coaching/video-analysis": {
-   "file": null,
-   "entities": 8,
-   "fields": 97
+   "file": "services/coaching/video-analysis/field-classes.ts",
+   "entities": {
+    "VideoEventRow": {
+     "table": "video_events",
+     "fields": {
+      "confidence": "internal",
+      "editedAt": "internal",
+      "editedBy": "internal",
+      "id": "internal",
+      "jobId": "internal",
+      "kind": "internal",
+      "matchId": "internal",
+      "removedAt": "internal",
+      "removedBy": "internal",
+      "source": "internal",
+      "tMs": "internal",
+      "tenantId": "internal",
+      "trackId": "internal",
+      "xM": "internal",
+      "yM": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "VideoJobRow": {
+     "table": "video_jobs",
+     "fields": {
+      "attempts": "internal",
+      "createdAt": "internal",
+      "credits": "internal",
+      "deadlineAt": "internal",
+      "errorCode": "internal",
+      "externalId": "internal",
+      "finishedAt": "internal",
+      "gpuSeconds": "internal",
+      "id": "internal",
+      "matchId": "internal",
+      "outputsClearedAt": "internal",
+      "rosterSnapshot": "personal",
+      "runner": "internal",
+      "stage": "internal",
+      "startedAt": "internal",
+      "startedBy": "internal",
+      "status": "internal",
+      "tenantId": "internal",
+      "workerSpec": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "VideoMatchRow": {
+     "table": "video_matches",
+     "fields": {
+      "approvedAt": "internal",
+      "approvedBy": "internal",
+      "createdAt": "internal",
+      "createdBy": "internal",
+      "durationS": "internal",
+      "fileId": "internal",
+      "fixtureId": "internal",
+      "id": "internal",
+      "objectKey": "internal",
+      "pitchLengthM": "internal",
+      "pitchWidthM": "internal",
+      "retentionUntil": "internal",
+      "sportKey": "internal",
+      "startsAt": "internal",
+      "status": "internal",
+      "teamId": "internal",
+      "teamSide": "internal",
+      "tenantId": "internal",
+      "uploadedAt": "internal",
+      "videoState": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "VideoPlayerMetricRow": {
+     "table": "video_player_metrics",
+     "fields": {
+      "athleteId": "internal",
+      "confidence": "internal",
+      "id": "internal",
+      "jobId": "internal",
+      "matchId": "internal",
+      "metric": "internal",
+      "tenantId": "internal",
+      "trackId": "internal",
+      "value": "personal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "VideoTrackHeatmapRow": {
+     "table": "video_track_heatmaps",
+     "fields": {
+      "cells": "personal",
+      "cols": "internal",
+      "id": "internal",
+      "jobId": "internal",
+      "matchId": "internal",
+      "rows": "internal",
+      "tenantId": "internal",
+      "trackId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "VideoTrackIdentityRow": {
+     "table": "video_track_identities",
+     "fields": {
+      "athleteId": "internal",
+      "avgXM": "personal",
+      "avgYM": "personal",
+      "confirmedAt": "internal",
+      "confirmedBy": "internal",
+      "id": "internal",
+      "matchId": "internal",
+      "numberConfidence": "internal",
+      "role": "internal",
+      "shirtNumber": "personal",
+      "suggestedAthleteId": "internal",
+      "teamSide": "internal",
+      "tenantId": "internal",
+      "trackId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "VideoTrackPathRow": {
+     "table": "video_track_paths",
+     "fields": {
+      "id": "internal",
+      "jobId": "internal",
+      "matchId": "internal",
+      "stepMs": "internal",
+      "tenantId": "internal",
+      "trackId": "internal",
+      "xy": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "VideoVenueCalibrationRow": {
+     "table": "video_venue_calibrations",
+     "fields": {
+      "id": "internal",
+      "pitchLengthM": "internal",
+      "pitchWidthM": "internal",
+      "points": "internal",
+      "setAt": "internal",
+      "setBy": "internal",
+      "sportKey": "internal",
+      "tenantId": "internal",
+      "venueKey": "internal",
+      "venueLabel": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    }
+   },
+   "unknownEntities": []
   },
   "coaching/wearables": {
    "file": null,
    "entities": 5,
-   "fields": 68
+   "fields": 69
   },
   "comms/community": {
    "file": null,
@@ -707,8 +866,8 @@
   },
   "comms/marketing": {
    "file": null,
-   "entities": 21,
-   "fields": 217
+   "entities": 22,
+   "fields": 224
   },
   "comms/messaging": {
    "file": "services/comms/messaging/field-classes.ts",
@@ -897,7 +1056,7 @@
   "platform/files": {
    "file": null,
    "entities": 1,
-   "fields": 18
+   "fields": 20
   },
   "platform/forms": {
    "file": null,
@@ -942,12 +1101,12 @@
   "platform/tenancy": {
    "file": null,
    "entities": 9,
-   "fields": 106
+   "fields": 109
   },
   "platform/verification": {
    "file": null,
-   "entities": 7,
-   "fields": 71
+   "entities": 9,
+   "fields": 100
   },
   "platform/wallet": {
    "file": null,

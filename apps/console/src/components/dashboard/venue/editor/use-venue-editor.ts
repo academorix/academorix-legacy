@@ -128,6 +128,7 @@ export function useVenueEditor(venueId: Id<"resource">): VenueEditor {
   useEffect(() => {
     const d = shape.data;
     if (!d || d.venueId !== venueId || loadedFor === venueId) return;
+    // oxlint-disable-next-line react/set-state-in-effect -- the first server answer for this venue starts the draft, once per venue
     setLoadedFor(venueId);
     versionRef.current = d.draftVersion;
     // edits this browser kept after a failed save, sitting on top of the server's draft: offer them
@@ -222,8 +223,10 @@ export function useVenueEditor(venueId: Id<"resource">): VenueEditor {
 
   // the flush is the pure helper in save-flush.ts, reading the latest refs and the latest saveOnce
   const saveOnceRef = useRef(saveOnce);
+  // oxlint-disable-next-line react/refs -- latest-value ref: the flush reads the newest save when it runs, never while rendering
   saveOnceRef.current = saveOnce;
   const flushRef = useRef<(() => Promise<boolean>) | null>(null);
+  // oxlint-disable-next-line react/refs -- the flusher is made once and reads the refs when a save is flushed, never while rendering
   flushRef.current ??= createFlusher<VenueModel>({
     conflict: () => conflictRef.current !== null,
     present: () => historyRef.current?.present ?? null,

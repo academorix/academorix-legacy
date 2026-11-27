@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-import { storageRefusalBytes, validateFile } from "@academorix/domain";
+import { SITE_IMAGE_MIMES, storageRefusalBytes, validateFile } from "@academorix/domain";
 import { fromPublicId, newPublicId, tryFromPublicId, withTenant } from "@academorix/db";
 import { LockMode } from "@mikro-orm/core";
 import type { EntityManager } from "@mikro-orm/postgresql";
@@ -22,7 +22,7 @@ import {
   SITE_SHARE_IMAGE_PURPOSE,
 } from "./brand-assets";
 import { careFiles, variantKey } from "./bucket";
-import { isDerivable, isVariant } from "./derive";
+import { SITE_IMAGE_VARIANTS, VARIANTS, isDerivable, isVariant } from "./derive";
 import { idempotencyStore } from "./cache";
 import { FileRow, type FileEntity } from "./entities";
 import { fileDerive, fileUploaded, type FileUploadedV1 } from "./events";
@@ -33,9 +33,17 @@ import { isReusable, reuseFingerprint, reuseSince, sha256Of } from "./reuse";
 import { dequeueScan, enqueueScan, SCANNING_UNAVAILABLE_MESSAGE, scanAvailable } from "./scan";
 import { isSanitizedSvg, MAX_SVG_BYTES, SVG_MIME } from "./svg-sanitize";
 import { issueUploadUrl } from "./upload";
+import { hasPdfMagic, needsPdfMagic, NOT_A_PDF_CODE, NOT_A_PDF_MESSAGE } from "./pdf-magic";
+import { SITE_DOWNLOAD_MIME, SITE_DOWNLOAD_PURPOSE } from "./site-download-purpose";
+import { SITE_IMAGE_PURPOSE } from "./site-image-purpose";
 import { SKILL_CLIP_PURPOSE } from "./skill-clip-purpose";
 import { REMOVING_STATUS, withStorageRetry } from "./storage-retry";
-import { FAKE_PART_BYTES, MATCH_VIDEO_PURPOSE, videoPartKeys } from "./video-storage";
+import {
+  FAKE_PART_BYTES,
+  MATCH_VIDEO_PURPOSE,
+  removeFromVideoBucket,
+  videoPartKeys,
+} from "./video-storage";
 
 /** Highlight clips and reels (video.highlights): private, signed only through their owner. */
 export const HIGHLIGHT_PURPOSES: ReadonlySet<string> = new Set([
@@ -114,17 +122,40 @@ const PURPOSES = [
   // signs only the derived copy through `ownedFileUrl(s)`; never readable through `downloadUrl`
   // except by its uploader.
   "staff_official_photo",
-  // tenancy (ACA-2165): a document an academy sends Academorix for review on its Requirements page
-  // (trade licence, owner / coach identity, a signatory's authority letter). Private, scanned. Tenancy
-  // attaches it to the requirement item; the uploader and, once attached, the academy's owners / admins
-  // read it, and tenancy signs the reviewer's links as the academy (`ownedFileUrl`, the file's owner and
-  // purpose must match). Never public, never a variant, deleted with the item.
+  // A document an academy sends for review of a requirement. Private, scanned, never public, never a
+  // variant; once attached it belongs to that one record for good (ONE_OWNER_PURPOSES) and is
+  // deleted with it. `downloadUrl` answers its uploader and, once attached, the academy's owners /
+  // admins (`mayRead`); reviewers get it only through the owner service's `ownedFileUrl` (the file's
+  // owner and purpose must match). Two owner services attach it:
+  // - tenancy (ACA-2165): the Requirements page's items (trade licence, owner / coach identity, a
+  //   signatory's authority letter); tenancy signs the reviewer's links as the academy.
+  // - verification (ACA-2444): the requirement register (trade licence, proof of address,
+  //   background check, sender name letter); Ops reviewers get a 5-minute link, every opening
+  //   audited.
   "requirement_document",
   // marketing (ACA-712, SEO audit A5): the website's share image (link previews). Marketing
   // attaches it to the academy (`attachSiteShareImage`, `site.content.edit`); only its EXIF-free
   // 1024 px copy then goes to the public bucket (`brand-assets.ts`). Images only.
   SITE_SHARE_IMAGE_PURPOSE,
+  // marketing (sites revamp, content contract §2): a picture on the academy's public website.
+  // JPEG / PNG / WebP only; marketing attaches it to the site and signs only its EXIF-free
+  // derived widths (192 / 480 / 750 / 960 / 1600) for `GET /sites/image`, after its own consent check.
+  SITE_IMAGE_PURPOSE,
+  // marketing (sites revamp wave 3f): a PDF on the academy's public website (a download
+  // section). PDF only; marketing attaches it to the site and signs it for
+  // `GET /sites/download/:key` only while a visitor can see the section.
+  SITE_DOWNLOAD_PURPOSE,
 ] as const;
+
+/**
+ * Purposes whose original is never signed by `ownedFileUrl`: only a derived variant, so EXIF /
+ * GPS never leaves (community photos, staff official photos, website pictures).
+ */
+const VARIANT_ONLY: ReadonlySet<string> = new Set([
+  "community_media",
+  "staff_official_photo",
+  SITE_IMAGE_PURPOSE,
+]);
 
 /**
  * Safety records (owner rule, November 2026: child safety is never metered and never locked by a
@@ -284,6 +315,10 @@ async function reuseEarlier(
   try {
     const bytes = await careFiles.download(src.objectKey);
     if (bytes.length !== req.sizeBytes || sha256Of(bytes) !== sha) return null;
+    // The earlier verdict was for another purpose: a purpose with a content rule (a website
+    // download must be a PDF) checks the identical bytes again before the copy is made.
+    if (needsPdfMagic(req.purpose) && !hasPdfMagic(bytes))
+      throw coded.invalidArgument(NOT_A_PDF_CODE, NOT_A_PDF_MESSAGE);
     const f = await withTenant(orm, a, async (em) => {
       if (allowance !== null)
         assertRoomFor(req.purpose, allowance, await storedBytes(em), req.sizeBytes);
@@ -366,6 +401,18 @@ export const requestUpload = api(
         throw readOnlyError();
       if (!(PURPOSES as readonly string[]).includes(req.purpose))
         throw coded.invalidArgument("files_unknown_purpose", "unknown purpose");
+      // A website picture is a JPEG, PNG or WebP photo (no PDF, HEIC, SVG or audio).
+      if (
+        req.purpose === SITE_IMAGE_PURPOSE &&
+        !(SITE_IMAGE_MIMES as readonly string[]).includes(req.mime)
+      )
+        throw coded.invalidArgument(
+          "files_invalid_argument",
+          "A website picture must be a JPEG, PNG or WebP image",
+        );
+      // A website download is a PDF (canvas EditorEmbedBlocks).
+      if (req.purpose === SITE_DOWNLOAD_PURPOSE && req.mime !== SITE_DOWNLOAD_MIME)
+        throw coded.invalidArgument("files_invalid_argument", "A website download must be a PDF");
       // Audio is admitted only as a message's voice note (≤ 5 MB, ≤ 5 minutes); it takes the
       // same scan queue as every upload and is not attachable or downloadable before a verdict.
       // An SVG only as the academy logo, behind the flag (V10); off, it is refused as before.
@@ -546,6 +593,11 @@ export const completeUpload = api(
             "files_uploaded_file_does_not_match_what",
             "The uploaded file doesn't match what was declared",
           );
+        }
+        if (needsPdfMagic(f.purpose) && !hasPdfMagic(await careFiles.download(f.objectKey))) {
+          // Finding 47: a website download declared as a PDF must start like one (size is checked above).
+          await careFiles.remove(f.objectKey).catch(() => undefined);
+          throw coded.invalidArgument(NOT_A_PDF_CODE, NOT_A_PDF_MESSAGE);
         }
         f.status = "scanning";
         f.uploadedAt = new Date();
@@ -740,6 +792,8 @@ const ONE_OWNER_PURPOSES: ReadonlySet<string> = new Set([
   "staff_official_photo",
   // An identity or licence document belongs to one requirement item for good (ACA-2165).
   "requirement_document",
+  SITE_IMAGE_PURPOSE,
+  SITE_DOWNLOAD_PURPOSE,
 ]);
 
 /**
@@ -752,19 +806,32 @@ const ONE_OWNER_PURPOSES: ReadonlySet<string> = new Set([
 const STRICT_REMOVAL_PURPOSES: ReadonlySet<string> = new Set([
   "staff_official_photo",
   "pickup_photo",
+  // A website picture may show children and is deleted when photo consent is withdrawn: the
+  // original and every width must be gone, or the row stays and the removal is retried.
+  SITE_IMAGE_PURPOSE,
 ]);
 
 /**
- * Remove a strict purpose's objects (the original and its derived variants) and its scan queue
+ * Every width a strict-removal purpose can have, recorded on the row or not: a derive that failed
+ * or crashed between two uploads leaves widths in the bucket while the row's list is still short,
+ * so the strict path deletes by the full list, as tenant erasure does (erasure.ts). An absent
+ * width counts as removed (`withStorageRetry`), so this is idempotent.
+ */
+const STRICT_REMOVAL_WIDTHS: readonly string[] = [
+  ...new Set<string>([...VARIANTS, ...SITE_IMAGE_VARIANTS]),
+];
+
+/**
+ * Remove a strict purpose's objects (the original and every width it can have) and its scan queue
  * entry. Runs with no transaction open; each delete is retried (storage-retry.ts) and an object
  * already gone counts as removed. A delete that still fails throws, so the rows stay `removing`
  * for the owner's retry (review 2026-11-14, H4).
  */
 async function removeStrictFile(f: FileEntity): Promise<void> {
-  for (const key of [
-    f.objectKey,
-    ...f.variants.filter(isVariant).map((v) => variantKey(f.objectKey, v)),
-  ])
+  // Every possible width, not only the recorded ones: an unrecorded orphan of a child's picture
+  // must not outlive the row (the recorded list can be shorter than the bucket).
+  const widths = new Set<string>([...STRICT_REMOVAL_WIDTHS, ...f.variants.filter(isVariant)]);
+  for (const key of [f.objectKey, ...[...widths].map((v) => variantKey(f.objectKey, v))])
     await withStorageRetry(() => careFiles.remove(key));
   await dequeueScan(f.objectKey);
 }
@@ -857,7 +924,8 @@ export const attachFiles = api(
           // of that post's purge and publish it again. Indistinguishable from a missing file.
           // A staff official photo likewise belongs to one staff record (review 2026-11-14, M3):
           // re-attached elsewhere it would stop signing for the first record while that record
-          // still counted as having an approved photo. A second record needs its own upload.
+          // still counted as having an approved photo. A second record needs its own upload. A
+          // website picture belongs to its academy's site for good.
           if (ONE_OWNER_PURPOSES.has(f.purpose) && f.ownerId && f.ownerId !== req.ownerId)
             throw coded.notFound("files_file_not_found", "file not found");
           f.ownerId = req.ownerId;
@@ -942,6 +1010,11 @@ export const removeOwnedFiles = api(
       // keys whose delete still failed, for the sweep (C-12).
       const left: CleanupKey[] = [];
       for (const f of rows) {
+        // A video's copy in the real bucket goes with that bucket's own part layout (K10); its parts
+        // in care-files (the local fake) are among `fileObjectKeys`. A real bucket error throws:
+        // the rows stay `removing` for the owner's retry.
+        if (f.purpose === MATCH_VIDEO_PURPOSE || f.purpose === SKILL_CLIP_PURPOSE)
+          await removeFromVideoBucket(f.objectKey, f.sizeBytes);
         if (STRICT_REMOVAL_PURPOSES.has(f.purpose)) await removeStrictFile(f);
         else {
           left.push(...(await tryRemoveObjects(fileObjectKeys(f))));
@@ -1039,6 +1112,10 @@ const GENERATED: Record<string, readonly string[]> = {
   // permission bypass), and removed after a day (`exports.ts`).
   export: ["text/csv", "text/plain"],
   link_preview: ["image/jpeg", "image/png", "image/webp"],
+  // Sites revamp wave 3f: the picture of a video or social post on an academy's website, copied
+  // by marketing under the SSRF guard (never hotlinked). Owned by the site (`site`) like an
+  // uploaded website picture; only its EXIF-free derived widths are ever signed.
+  [SITE_IMAGE_PURPOSE]: ["image/jpeg", "image/png", "image/webp"],
   // Brand import (safety finding #26): the website's logo, downloaded by tenancy under its SSRF
   // guard. Stored UNATTACHED (ownerId null) for its uploader, exactly like a member's upload:
   // the theme save attaches it, and only then does it go public. Never SVG.
@@ -1157,16 +1234,23 @@ export const storeGenerated = api(
  * photos for whoever may see the goal (row 2.33). The caller's own check happens there.
  */
 export const ownedFileUrl = api(
-  { expose: false, auth: true, method: "POST", path: "/internal/files/owned-url" },
+  {
+    expose: false,
+    auth: true,
+    sensitive: true, // the response is a signed link to a child's photo, reel or clip: never in a trace
+    method: "POST",
+    path: "/internal/files/owned-url",
+  },
   async (req: {
     fileId: string;
     ownerId: string;
     purpose: string;
     /**
      * A derived size ("256" | "1024": WebP, EXIF / GPS stripped) where the file has one; the
-     * original is signed while it has none. A community photo (`community_media`) and a staff
-     * official photo (`staff_official_photo`) are the exception: only ever a variant, so while it
-     * isn't made yet (or none is asked for) the answer is `failed_precondition`, never the
+     * original is signed while it has none. A community photo (`community_media`), a staff
+     * official photo (`staff_official_photo`) and a website picture (`site_image`) are the
+     * exception: only ever a variant, so while it isn't made yet (or none is asked for) the
+     * answer is `failed_precondition`, never the
      * original's URL.
      */
     variant?: string;
@@ -1190,9 +1274,9 @@ export const ownedFileUrl = api(
       if (req.variant == null && f.purpose === "staff_official_photo")
         throw coded.failedPrecondition("files_this_file_is_not_ready", "This file is not ready");
       if (
-        req.variant != null &&
-        (f.purpose === "community_media" || f.purpose === "staff_official_photo") &&
-        !f.variants.includes(req.variant)
+        (req.variant != null && VARIANT_ONLY.has(f.purpose) && !f.variants.includes(req.variant)) ||
+        // A website picture is signed only as one of its widths, never as the original.
+        (req.variant == null && f.purpose === SITE_IMAGE_PURPOSE)
       )
         throw coded.failedPrecondition("files_this_file_is_not_ready", "This file is not ready");
       const key =
@@ -1213,7 +1297,13 @@ export const ownedFileUrl = api(
  * made yet is left out, never answered with its original. At most 300 files per call.
  */
 export const ownedFileUrls = api(
-  { expose: false, auth: true, method: "POST", path: "/internal/files/owned-urls" },
+  {
+    expose: false,
+    auth: true,
+    sensitive: true, // the response is signed links to children's files: never in a trace
+    method: "POST",
+    path: "/internal/files/owned-urls",
+  },
   async (req: {
     items: { fileId: string; ownerId: string }[];
     purpose: string;

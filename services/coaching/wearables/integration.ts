@@ -1,11 +1,21 @@
+// Academorix file contract:
+// Purpose: integration, part of this unit.
+// Boundary: what integration declares and nothing the rest of this unit owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 import { fromPublicId, toPublicId, withGlobal } from "@academorix/db";
 import { EPTS_PRICE_MINOR, WEARABLE_PROVIDERS } from "@academorix/domain";
 import { scheduling } from "~encore/clients";
 
 import type { ActionContext } from "../../lib/kit/action";
-import { footbarConfig, footbarWebhookToken, type FootbarConfig } from "./config";
+import {
+  footbarConfig,
+  footbarWebhookToken,
+  type FootbarConfig,
+} from "./src/modules/wearables/services/footbar-config.service";
 import { PlacementRow, type Placement } from "./entities";
-import { budgetNow } from "./footbar";
+import { budgetNow } from "./src/modules/wearables/services/footbar-client.service";
 import { getOrm } from "./orm";
 import { names } from "./sessions";
 

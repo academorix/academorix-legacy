@@ -75,18 +75,12 @@ export function SafeguardingDashboard() {
       defaults={DEFAULT_LAYOUT}
       header={(customize) => (
         <PageHeader
-          actions={
-            <>
-              <Link className={link} to={PAGE}>
-                {t("console.home.safeguarding.openLink")}
-              </Link>
-              {customize}
-            </>
-          }
+          actions={customize}
           description={formatWeekday(new Date())}
           title={t("console.home.safeguarding.title")}
         />
       )}
+      links={[{ id: "open", label: t("console.home.safeguarding.openLink"), to: PAGE }]}
       widgets={widgets}
     />
   );

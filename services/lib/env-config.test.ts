@@ -197,6 +197,20 @@ describe("academy website hosts (ADR-0021 §4, ACA-2095: academorix.site, stagin
     );
   });
 
+  it("only a developer's machine reads <slug>.localhost, and it is never a trusted-origin apex", () => {
+    expect(configFor("local", API).sites.localApex).toBe("localhost");
+    expect(configFor("test", API).sites.localApex).toBe("localhost");
+    expect(configFor("staging", API, "staging").sites.localApex).toBe("");
+    expect(configFor("staging", API, "staging-aws").sites.localApex).toBe("");
+    expect(
+      configFor("production", "https://api.academorix.com/", "production").sites.localApex,
+    ).toBe("");
+    expect(configFor("staging", API, "dev").sites.localApex).toBe("");
+    expect(configFor("staging", API, "pr12", true).sites.localApex).toBe("");
+    // The console itself runs on localhost: it must stay a trusted sign-in origin.
+    expect(ALL_SITE_APEXES).not.toContain("localhost");
+  });
+
   it("staging and production serve slug hosts on their own domains; the interim apexes redirect", () => {
     const prod = configFor("production", "https://api.academorix.com/", "production").sites;
     expect(prod).toMatchObject({ apex: "academorix.site", formerApexes: ["sites.academorix.com"] });
@@ -299,6 +313,7 @@ describe("host sets (owner direction 2026-11-13, docs/runbooks/review-loop.md)",
         formerApexes: ["sites-staging.academorix.com"],
         domainTarget: "",
         purgeOrigin: "",
+        localApex: "",
       },
       shortLinkOrigin: "",
       footbarRedirect: "https://staging.api.academorix.com/integrations/footbar/callback",

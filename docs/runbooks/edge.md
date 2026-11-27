@@ -93,9 +93,11 @@ Every answer the edge hands on carries `X-Academorix-Edge: <app>`. Its own 404s 
    route is created; an exclusion or app route is pointed at the edge). Each route of the table that
    is not owned but still points at the edge goes back to its fallback;
 4. `node tools/scripts/edge-host-check.mjs <env>`: for each owned host, waits for the edge header,
-   then sends 10 requests. It fails on an answer that is not 2xx or 3xx (404 for reserved hosts;
-   below 500 for website slug families), on an answer without the edge header, on a median over
-   800 ms, or on a slowest request over 3000 ms;
+   sends one warm-up request that is not judged (a cold isolate or origin connection), then sends
+   10 requests. It fails on an answer that is not 2xx or 3xx (404 for reserved hosts; below 500 for
+   website slug families), on an answer without the edge header, on a 90th percentile over 1500 ms
+   (`--budget-ms`), or on a slowest request over 6000 ms (`--max-ms`). One slow request in ten is
+   tolerated by the p90; a hang is still caught by the slowest (ACA-2183);
 5. `node tools/scripts/cf-host-routes.mjs academorix.com --check-only`: the ACA-2032 host check. No
    app host answers with the console.
 

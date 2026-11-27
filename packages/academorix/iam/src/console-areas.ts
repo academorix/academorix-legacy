@@ -177,6 +177,13 @@ export const CONSOLE_AREAS: readonly ConsoleArea[] = [
     paths: ["/people/staff", "/people/coaches"],
     anyOf: ["structure.view", "iam.grants.view"],
   },
+  // The staff transfer approvals inbox (row 2.13, ACA-448): deciding a move is `structure.edit`.
+  {
+    id: "staff-transfers",
+    what: "staff transfers",
+    paths: ["/people/staff-transfers"],
+    anyOf: ["structure.edit"],
+  },
   // Household details (addresses, family links): owner, admin, branch manager, front desk only
   // (owner decisions 2026-10-18); finance and medical lose Families.
   { id: "families", what: "families", paths: ["/people/guardians"], anyOf: ["households.view"] },

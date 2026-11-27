@@ -70,6 +70,14 @@ import {
   ThreadListActions,
   useToggleReaction,
 } from "./message-actions";
+import {
+  canActOn,
+  canSaveEdit,
+  type ComposerModeValue,
+  composerRequest,
+  reactionToggle,
+  replyClearsComposer,
+} from "./message-actions-model";
 import { DeliveryTicks, LinkCard, MessageAttachments, MessageBubble } from "./message-parts";
 import {
   avatarRoleOf,
@@ -802,11 +810,9 @@ function Conversation({
   const reactions = useToggleReaction();
   const report = useReportMessage();
   // The next send answers a message (a quote) or rewrites the caller's own (the original is kept).
-  const [mode, setMode] = useState<
-    { kind: "reply"; m: MessageView } | { kind: "edit"; m: MessageView } | null
-  >(null);
+  const [mode, setMode] = useState<ComposerModeValue | null>(null);
   // Members act on messages; an oversight read and a thread they can't post in only read.
-  const canAct = !t.oversight && t.postBlocked === null;
+  const canAct = canActOn(t);
   const typing = useThreadTyping(t.id);
   // Who else has this conversation open now; an oversight read joins no room.
   const presence = useThreadPresence(t.id, !t.oversight);
@@ -866,20 +872,19 @@ function Conversation({
 
   const submit = async () => {
     try {
-      if (mode?.kind === "edit") {
-        await edit.mutateAsync({ messageId: mode.m.id, body });
+      const r = composerRequest(mode, {
+        threadId: t.id,
+        body,
+        attachments: files,
+        mentions: mentionTargets(chips, body, t.members, myUserId),
+      });
+      if (r.kind === "edit") {
+        await edit.mutateAsync(r.input);
         clearComposer();
         typing.setTyping(false);
         return;
       }
-      const mentions = mentionTargets(chips, body, t.members, myUserId);
-      await send.mutateAsync({
-        threadId: t.id,
-        body,
-        attachments: files,
-        mentions,
-        ...(mode?.kind === "reply" ? { replyToMessageId: mode.m.id } : {}),
-      });
+      await send.mutateAsync(r.input);
       setMode(null);
       setBody("");
       setChips([]);
@@ -897,12 +902,13 @@ function Conversation({
     setSendingVoice(true);
     try {
       const ref = await voiceUpload.upload(file, { durationSeconds: seconds });
-      await send.mutateAsync({
+      // A voice message never edits: while editing it is sent as a plain message.
+      const r = composerRequest(mode?.kind === "reply" ? mode : null, {
         threadId: t.id,
         body: "",
         attachments: [ref],
-        ...(mode?.kind === "reply" ? { replyToMessageId: mode.m.id } : {}),
       });
+      if (r.kind === "send") await send.mutateAsync(r.input);
       if (mode?.kind === "reply") setMode(null);
     } catch (e) {
       notify.danger(errorSentence(e));
@@ -1049,15 +1055,12 @@ function Conversation({
                             setFiles([]);
                             setAttaching(false);
                           }}
-                          onReact={(emoji) =>
-                            void reactions.toggle(
-                              m.id,
-                              emoji,
-                              !m.reactions.some((r) => r.emoji === emoji && r.mine),
-                            )
-                          }
+                          onReact={(emoji) => {
+                            const r = reactionToggle(m.reactions, emoji);
+                            void reactions.toggle(m.id, r.emoji, r.on);
+                          }}
                           onReply={() => {
-                            if (mode?.kind === "edit") clearComposer();
+                            if (replyClearsComposer(mode)) clearComposer();
                             setMode({ kind: "reply", m });
                           }}
                         />
@@ -1187,7 +1190,7 @@ function Conversation({
                 <Button
                   isDisabled={
                     (mode?.kind === "edit"
-                      ? isEmpty || edit.isPending || body === mode.m.body
+                      ? !canSaveEdit(mode, { body, isEmpty, pending: edit.isPending })
                       : !canSend({
                           isEmpty,
                           files: files.length,

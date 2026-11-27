@@ -17,6 +17,7 @@ import { messagingOnForAcademy } from "./gate";
 import { MemberRow, MessageRow, ThreadRow } from "./entities";
 import { asAcademy, lapsedAthleteMembers } from "./own-member";
 import { getOrm } from "./orm";
+import { unarchiveForNewMessage } from "./unarchive";
 
 /*
  * Inbound WhatsApp (backlog 13.6). A reply from a guardian / adult athlete is appended to the
@@ -63,6 +64,8 @@ export async function onWhatsappInbound(msg: WhatsAppInboundV1): Promise<void> {
     t.lastMessageAt = at;
     me.lastReadAt = at;
     const members = await em.find(MemberRow, { threadId: t.id as never });
+    // A reply brings the thread back for every member who archived it (ACA-449).
+    const unarchived = unarchiveForNewMessage(members);
     const gone = await lapsedAthleteMembers(members, as);
     await em.flush();
     // Content is not copied into the audit chain: the message store is the evidence.
@@ -79,6 +82,9 @@ export async function onWhatsappInbound(msg: WhatsAppInboundV1): Promise<void> {
       changes: [
         { field: "channel", after: "whatsapp", class: "internal" },
         { field: "length", after: m.body.length, class: "internal" },
+        ...(unarchived
+          ? [{ field: "unarchived", after: unarchived, class: "internal" as const }]
+          : []),
       ],
     });
     return messageIntents({

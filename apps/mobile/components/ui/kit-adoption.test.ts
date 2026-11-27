@@ -146,16 +146,35 @@ describe("designed empties, not bare text (4.24, audit #27)", () => {
     "../../app/studio/lineup/[id].tsx": "mobile.studio.lineup.noSubs",
     "../../app/private-sessions/availability.tsx": "mobile.availability.none",
     "../../app/studio/event-map/[eventId].tsx": "console.studio.eventMap.noAthletes",
+    // Third pass (ACA-314): the inline empties left in other groups' screens.
+    "../../app/development/skills/[challengeId].tsx": "mobile.skills.boardEmpty",
+    "../goals/goals-list.tsx": "mobile.goals.noCurrent",
+    "../settings/coach-exceptions.tsx": "mobile.availability.exceptions.empty",
+    "../shop/loyalty-panel.tsx": "mobile.loyalty.empty.title",
+    "../studio/studio-ai.tsx": "mobile.studio.ai.empty",
+    "../studio/studio-ai-drafts.tsx": "mobile.studio.ai.empty",
+    "../coach/trial-sessions.tsx": "mobile.coach.today.trialsNone",
+    "../staff/today-academy.tsx": "mobile.staff.today.academy.noSessions",
+    "../../app/facilities/index.tsx": "mobile.facilities.nothingFree",
+    "./language-switcher.tsx": "mobile.picker.noMatches",
   };
+  // A file with more than one designed empty lists its other keys here.
+  const MORE: Record<string, string[]> = {
+    "../goals/goal-detail.tsx": ["mobile.goals.detail.noCheckIns", "mobile.goals.detail.noCheers"],
+  };
+  const pairs = [
+    ...Object.entries(EMPTIES),
+    ...Object.entries(MORE).flatMap(([f, keys]) => keys.map((k) => [f, k] as const)),
+  ];
   it("each listed empty message is drawn by <Empty compact>", () => {
-    for (const [f, key] of Object.entries(EMPTIES)) {
+    for (const [f, key] of pairs) {
       const s = read(f);
-      expect(s, f).toMatch(
-        new RegExp(`<Empty compact[^>]*title=\\{t\\("${key.replace(/\./g, "\\.")}"\\)\\}`),
+      const k = key.replace(/\./g, "\\.");
+      // Props may sit on one line or one per line (oxfmt wraps a long element).
+      expect(s, `${f} ${key}`).toMatch(
+        new RegExp(`<Empty\\s+compact\\b[^>]*title=\\{t\\("${k}"\\)\\}`),
       );
-      expect(s, f).not.toMatch(
-        new RegExp(`<Text[^>]*>\\{t\\("${key.replace(/\./g, "\\.")}"\\)\\}`),
-      );
+      expect(s, `${f} ${key}`).not.toMatch(new RegExp(`<Text[^>]*>\\s*\\{t\\("${k}"\\)\\}`));
     }
   });
 

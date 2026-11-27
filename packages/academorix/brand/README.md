@@ -114,7 +114,8 @@ Files:
   (`skin`, `hair`, `kit` …) that the style turns into a gradient or a flat colour, so every part
   exists in both looks by construction. Heads (4), skins (6, each a flat and a shaded pair),
   expressions (4), hair and headwear (18), hair colours (6), facial hair (3) and glasses (2),
-  role outfits (5), sport kits (12) in three colourways, belts (7), backgrounds (6).
+  role outfits (5), sport kits (12) in four colourways (home, away, third, club), belts (7),
+  backgrounds (6).
 - `avatar-overlays.ts`: seasonal themes (9) and badges (6: a ring frame and a corner ribbon).
 - `avatars.ts`: `avatarDrawing()` (gradients, masked body and unmasked frame as plain nodes),
   `avatarPageDefs()` (every gradient, for a page to define once), `avatarSvg()` (standalone
@@ -128,6 +129,12 @@ picks one by the rendered width (the avatar is a size container).
 The kit colour is the academy's brand colour (`kitColour`, any `#rgb` / `#rrggbb`; anything else
 is the brand green) with a chalk or ink trim that keeps a 3:1 contrast. Members' outfits never
 take the academy colour.
+
+The `club` colourway draws the kit in the academy's theme primary (body) and accent (trim), passed
+as `club` (hex; the app converts the theme it already loads). `colourwayColours()` resolves every
+colourway: `club` falls back to the home kit when there is no theme, when the academy setting
+`avatars.kitsInOurColours` is off, or when the body is below 3:1 against the trim or the avatar's
+background.
 
 Which parts a person wears, what they may choose and when a theme or badge shows is decided in
 `@academorix/domain` (`avatar-config.ts`, `default-avatars.ts`, `avatar-seasons.ts`); the id lists

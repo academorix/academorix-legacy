@@ -6,3 +6,5 @@ export * from "./person-link-request";
 export * from "./development";
 export * from "./registration-request";
 export * from "./region";
+export * from "./raise-concern";
+export * from "./team-change-field";

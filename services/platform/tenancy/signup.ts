@@ -1,5 +1,6 @@
 import {
   ACADEMORIX_SCOPE_PRESETS,
+  DPA_VERSION,
   SIGNUP_COUNTRY_CURRENCY,
   FOUNDING_OFFER_KEY,
   TRIAL_PLAN,
@@ -33,6 +34,7 @@ import { authAs, grant } from "../../lib/synthetic-auth";
 import { currentRegion, envConfig } from "../../lib/env-config";
 import { redeemAcademyInvite, releaseAcademyInvite } from "./academy-invites";
 import { billingCatalogue } from "./billing-catalogue";
+import { ensureOwnStaffRecord, type Caller } from "./console";
 import { isInviteRefusal } from "./invite-refusal";
 import {
   attachClaimToTenant,
@@ -63,7 +65,8 @@ import { slugHeld } from "./workspace-slug";
  *   GET  /signup/slug-availability   public, rate-limited: is `<slug>.academorix.com` free?
  *   POST /signup/academy             a signed-in, VERIFIED account founds an academy:
  *     1. tenant (country, language, currency, sports) + scope levels academy → branch → team
- *        and the root node (provisionTenant);
+ *        and the root node (provisionTenant); the record keeps the data processing agreement the
+ *        founder accepts for the academy by founding it (`DPA_VERSION`, when, the founder's id);
  *     2. one branch (named after the academy) and the plan record — no card, no checkout:
  *        while founding places remain (ACA-2135, `foundingOffer.places`) a founding academy, on the
  *        offer's plan with its free months running from now (a trial to the end of them, never
@@ -74,7 +77,7 @@ import { slugHeld } from "./workspace-slug";
  *     3. the founder's membership (identity) and owner grant on the root (iam.grantFounder —
  *        only possible while the academy has no grants);
  *     4. the session enters the new academy (identity.switchTenant, membership-checked);
- *     5. audit: academy.created, plan.changed;
+ *     5. audit: academy.created (with the DPA version the founder accepted), plan.changed;
  *     6. only with the visitor's Advertising yes: `academy-signed-up` for server-side ad
  *        conversions (hashed email, click cookies; signup-conversion.ts).
  *   The call is deduped by its Idempotency-Key per user (a replay returns the first result).
@@ -335,6 +338,8 @@ export async function foundAcademy(
       defaultLocale: req.language,
       dataRegion,
       setupMode: true,
+      // The founder accepts the DPA for the academy by founding it (the sign-up page says so).
+      dpaAcceptance: { version: DPA_VERSION, acceptedBy: a.userID },
     });
   } catch (e) {
     if (founding.claimId) await releaseClaim(founding.claimId);
@@ -414,6 +419,17 @@ export async function foundAcademy(
     ).node;
     // BL 14.15: the branch's provisioning run (announce, activate, announce) starts in this commit.
     await startProvisionIn(em, t.tenantId, a.userID, node.id);
+    // ACA-1472: a self-serve founder is staff from day one. Their owner grant is made with this
+    // academy (the founder's AuthData carries it), so their staff record is made in the same
+    // commit: "photo needed" and the staff counts include them at once. ensureOwnStaffRecord finds
+    // the record by user, so a retried sign-up or a first photo submit makes no second one.
+    if (!opts.organizationId)
+      await ensureOwnStaffRecord(
+        em,
+        founder as Caller,
+        { name: a.displayName, title: "admin", email: null, office: true },
+        { staffVerified: true },
+      );
     return node;
   });
   await driveProvision(branch.id);
@@ -437,6 +453,7 @@ export async function foundAcademy(
       { field: "language", after: req.language, class: "public" },
       { field: "sports", after: req.sports, class: "public" },
       { field: "dataRegion", after: dataRegion, class: "public" },
+      { field: "dpaVersionAccepted", after: DPA_VERSION, class: "public" },
     ],
     idempotencyKey: req.idempotencyKey,
   });

@@ -15,11 +15,13 @@ import { withCode } from "./errors";
  * `await assertApp("<app>", () => tenancy.academyPlan())` in the service's own api.ts. The
  * tenant is the session's (tenancy.academyPlan reads it from AuthData), never client input.
  *
- * Which plans include an app (lead row PL-5c): the code catalogue (`ADD_ONS[app].perPlan`) unless
- * the caller passes `sources.catalogue`, the catalogue in force as the website service resolves it
- * (`catalogueInForce`: the approved version while `billing.catalogue.fromRecord` is on, else the
- * code book). Only an answer marked `source: "record"` changes the inclusion, and only with a
- * known kind for this app on this plan; a reader that throws, an answer that does not parse, or a
+ * Which plans include an app (lead row PL-5c, ACA-984: the plan-to-app table is a setting): the code
+ * catalogue (`ADD_ONS[app].perPlan`) unless the caller passes `sources.catalogue`, the table in force
+ * as tenancy answers it (`{ catalogue: () => tenancy.planAppTableInternal() }`: the approved
+ * catalogue version in force while `billing.catalogue.fromRecord` is on, else the code book; the
+ * same table tenancy's own add-on trial and downgrade rules read). Only an answer marked
+ * `source: "record"` changes the inclusion, and only with a known kind for this app on this plan;
+ * a reader that throws, an answer that does not parse, or a
  * record without the app falls back to the code book, never to "admit". The reader is passed in
  * like `readPlan`, for the same reason. Launch state and the DPIA rule stay the code's.
  *

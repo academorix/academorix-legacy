@@ -23,7 +23,8 @@ import {
 } from "../../lib/queued-jobs";
 import { jobs } from "./job-ports";
 import { athleteReach, visibleAthletes } from "./access";
-import { idempotencyStore, jobInputs } from "./cache";
+import { idempotencyStore } from "./cache";
+import { jobInputs } from "./job-inputs";
 import { GuardianLinkRow, GuardianRow } from "./entities";
 import { peopleJobRequested } from "./events";
 import { checkLinkInput, saveGuardianLinkAs } from "./guardians";

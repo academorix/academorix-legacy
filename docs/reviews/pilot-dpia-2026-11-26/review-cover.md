@@ -36,7 +36,7 @@ them. The engineer who lands the branch applies the accepted ones.
 | C3 | DPIA §5 (owner decisions) | No line for decision D3 of 21 Nov (the family app hides consent kinds of features that are off). | **TO CONFIRM (engineering):** the consent screen lists every kind that has a label (`apps/mobile/components/safety/domain-labels.ts:81`, `phoneConsentKinds`). No filter by module state was found. Either point to the code that does it, or record D3 as not built. | ACA-105 comment, 21 Nov |
 | C4 | DPIA §1 (messaging out of scope) | Off in the pilot (agreement clause 3.6). | The server refuses messaging while the module is off (`services/comms/messaging/gate.ts`, D2, ACA-2011). The store labels now **declare** messaging (owner, 25 Nov: "Declare it"), and "no academy gets messaging" is no longer a commitment. So: not processed in the pilot **while the module stays off**. If any pilot academy turns it on, the DPIA needs the messaging rows (7-year / 2-year retention, guardian copy). | `.claude/launch-store/privacy-labels-1.1.0.md` (25 Nov decisions) |
 | C5 | Sub-processors §1 | No row for UAE PASS. | The 25 Nov store decisions list UAE PASS among the processors (sign-in). **For the DPO:** a sub-processor, or an independent controller the member chooses to sign in with? | Same file |
-| C6 | DPIA §7, R9; DPA v1.1 §11 | 14 daily backups, 7-day PITR. | Unchanged as the target. **TO CONFIRM (infra):** production still kept 30 backups on 24 Nov; the setting must be 14 before DPA v1.1 says 14. | `docs/runbooks/backups-and-restore.md` §1 |
+| C6 | DPIA §7, R9; DPA v1.1 §11 | 30 daily backups (30 days), 7-day PITR (changed on 27 Nov from 14). | Matches production: 30 backups kept on 24 Nov. No infra change. The owner's 26 Nov target was 14; lowering the setting means changing DPIA §7, R9 and DPA v1.1 §11, Annex B and Annex D back to 14 together. | `docs/runbooks/backups-and-restore.md` §1 |
 | C7 | Sub-processors, "Location" column | Four cells "ACA-1088: to confirm"; DPA links written from memory. | **TO CONFIRM (ACA-1088):** each location and DPA link read from the provider's page, with the date read. | ACA-1088 |
 
 Suggested text for C1, DPIA §6 (replaces the "US AI inference addendum" paragraph):
@@ -63,7 +63,7 @@ Suggested text for C1, DPA v1.1 §8 (replaces its AI paragraph):
    academy.
 3. Each AI provider's retention and training terms (DPIA §9.3; addendum §6).
 4. The four open provider locations (C7).
-5. Production checks: backups 14, PITR 7 days, location `me-central1`, a restore rehearsal done (C6).
+5. Production checks: backups 30, PITR 7 days, location `me-central1`, a restore rehearsal done (C6).
 6. The pilot threat model's HIGH items (ACA-106) closed before the pilot.
 7. UAE PASS role (C5) and D3 (C3).
 8. Article numbers in DPA v1.1 Annex D checked against the official texts.

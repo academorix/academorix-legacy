@@ -9,6 +9,11 @@ import { describe, expect, it } from "vitest";
 
 import { DEFAULT_QUIET_HOURS, ONBOARDING_QUIET_HOURS } from "@academorix/domain";
 
+import {
+  DEFAULT_EXPIRY_REMINDER_DAYS,
+  expiryReminderDaysError,
+  expiryReminderDaysOf,
+} from "../../care/documents/settings-definitions";
 import { DEFINITION_FILES } from "./definitions";
 
 // Spec 057 V.23: notification preferences are 049 keys on the notifications page.
@@ -206,5 +211,39 @@ describe("feedback keys", () => {
         },
       ]).value,
     ).toBe(15000);
+  });
+});
+
+// ACA-1867 (hardcoded-scan move 9a): document expiry reminder days are a platform setting.
+describe("documentExpiry.reminderDays", () => {
+  const reg = buildRegistry(DEFINITION_FILES);
+  const def = reg["documentExpiry.reminderDays"]!;
+
+  it("is a platform value an academy may override, defaulting to the code's days", () => {
+    expect(def).toBeDefined();
+    expect(def.scopes).toEqual(["platform", "tenant"]);
+    expect(DEFAULT_EXPIRY_REMINDER_DAYS).toEqual([30, 14, 7, 0]);
+    expect(def.default).toEqual(["30", "14", "7", "0"]);
+    expect(def.validate!(def.default, { parent: null })).toBeNull();
+    expect(def.validate!(["30", "30"], { parent: null })).not.toBeNull();
+    expect(checkValue(def, def.default)).toBeNull();
+  });
+
+  it("checks a stored list of days", () => {
+    expect(expiryReminderDaysError(["60", "3"])).toBeNull();
+    expect(expiryReminderDaysError([])).toMatch(/at least one/);
+    expect(expiryReminderDaysError("30")).not.toBeNull();
+    expect(expiryReminderDaysError(["30", "30"])).toMatch(/only once/);
+    expect(expiryReminderDaysError(["-1"])).toMatch(/whole number/);
+    expect(expiryReminderDaysError(["366"])).toMatch(/whole number/);
+    expect(expiryReminderDaysError(["1.5"])).toMatch(/whole number/);
+    expect(expiryReminderDaysError([14])).not.toBeNull();
+    expect(expiryReminderDaysError(["1", "2", "3", "4", "5", "6", "7"])).toMatch(/at most/);
+  });
+
+  it("reads the days widest first and falls back to the code's days, never throwing", () => {
+    expect(expiryReminderDaysOf(["7", "30", "0"])).toEqual([30, 7, 0]);
+    for (const bad of [undefined, null, "x", [], ["a"], ["30", "30"], { days: ["7"] }])
+      expect(expiryReminderDaysOf(bad)).toEqual([30, 14, 7, 0]);
   });
 });

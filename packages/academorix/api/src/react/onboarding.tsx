@@ -527,6 +527,15 @@ export const useConnectPayouts = (enabled = true) => {
   });
 };
 
+/**
+ * The recent payouts as a CSV (spec 058 E.41). A mutation: every export is audited on the
+ * server, so it is taken on a press, never on mount, and never cached.
+ */
+export const useConnectPayoutsCsv = () => {
+  const api = useApi();
+  return useMutation({ mutationFn: () => api.connectPayoutsCsv(), gcTime: 0 });
+};
+
 /** The Academorix Pay merchant wallet (ledger-derived balance per currency). */
 export const useConnectBalance = (enabled = true) => {
   const api = useApi();
@@ -538,18 +547,21 @@ export const useConnectBalance = (enabled = true) => {
   });
 };
 
+/** The hosted onboarding link is a bearer link: cache time zero, never kept once unused (ACA-676). */
 export const useStartConnectOnboarding = () => {
   const api = useApi();
   return useMutation({
+    gcTime: 0,
     mutationFn: (input: { returnUrl: string; refreshUrl: string; country?: string | null }) =>
       api.startConnectOnboarding({ ...input, idempotencyKey: newIdempotencyKey() }),
   });
 };
 
-/** "I already have a Stripe account": the Stripe OAuth URL to send the owner to. */
+/** "I already have a Stripe account": the Stripe OAuth URL to send the owner to (one-time; cache time zero). */
 export const useStartConnectOAuth = () => {
   const api = useApi();
   return useMutation({
+    gcTime: 0,
     mutationFn: (input: { redirectUri: string }) => api.startConnectOAuth(input),
   });
 };

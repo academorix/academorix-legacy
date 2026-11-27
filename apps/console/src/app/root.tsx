@@ -20,7 +20,7 @@ import {
   type NavigateOptions,
 } from "react-router";
 
-import { BootSplash, type SplashAcademy } from "@/components/boot-splash";
+import { BootSplash } from "@/components/boot-splash";
 import { ConfigGate, MemberConfigSync } from "@/components/config-gate";
 import { AssistantProvider } from "@/components/dashboard/assistant";
 import { UiToolsProvider } from "@/components/platform/ui-tools/runner";
@@ -31,6 +31,7 @@ import { ConsoleRefine } from "@/components/dashboard/refine";
 import { RouteGate } from "@/components/dashboard/route-gate";
 import { SpotIllustration } from "@/components/dashboard/spot-illustration";
 import { ConsoleShell } from "@/components/dashboard/shell";
+import { SetupVisitProvider } from "@/components/dashboard/setup/setup-visit";
 import { setMemoryScope } from "@/components/dashboard/crud";
 import { FeedbackSettingsSync, PreferencesSync, TableLayoutSync } from "@/components/platform";
 import { DesktopWelcomeGate } from "@/components/onboarding/desktop-welcome-gate";
@@ -54,7 +55,8 @@ import {
 } from "@/lib/kiosk-guard";
 import { identity } from "@/lib/identity";
 import { ConsoleSessionProvider, useConsoleSession } from "@/lib/console-session";
-import { cachedBootstrap, useLiveModulesVersion } from "@/lib/remote-config";
+import { useLiveModulesVersion } from "@/lib/remote-config";
+import { BOOT_ACADEMY } from "@/lib/boot-academy";
 import { ConsoleTenancy } from "@/lib/tenancy";
 import { useAppActivityPing, useFlag } from "@academorix/api/react";
 import { useTenant } from "@academorix/tenancy";
@@ -155,18 +157,6 @@ function ConfiguredRoot() {
   );
 }
 
-/**
- * The academy for the loading screen: the Bootstrap Config this browser had stored when the page
- * started, which is what the page's own boot markup read (index.html). Taken once, so the screen
- * shows the same academy (or Academorix) from first paint until the console is ready.
- */
-const BOOT_ACADEMY: SplashAcademy | null = (() => {
-  const a = cachedBootstrap()?.payload.academy;
-  if (!a?.name) return null;
-  const https = (v: string | null | undefined) => (v?.startsWith("https://") ? v : null);
-  return { name: a.name, light: https(a.logo?.light), dark: https(a.logo?.dark) };
-})();
-
 // The new console frame (R1-04, R1-05) is its own chunk, loaded only when `console.shell.v2` is on;
 // the old shell stays in the entry chunk until the gate (R1-16) removes it.
 const ConsoleShellV2 = lazy(() => import("@/components/platform/shell/console-shell-v2"));
@@ -255,13 +245,19 @@ export function ConsoleGate() {
               <JourneyAutoOpen />
               {/* One page-help drawer for the console (PageHelp ⓘ, FieldHelp "Learn more"). */}
               <PageHelpProvider>
-                {shellV2 ? (
-                  <Suspense fallback={<FullScreenSpinner />}>
-                    <ConsoleShellV2>{routes}</ConsoleShellV2>
-                  </Suspense>
-                ) : (
-                  <ConsoleShell>{routes}</ConsoleShell>
-                )}
+                {/* Set-up mode, one decision per page visit; the first is waited for (at most
+                    the boot wait) here, so the shell paints with its set-up strip in place. */}
+                <SetupVisitProvider
+                  hold={<FullScreenSpinner label={t("console.common.loading.console")} />}
+                >
+                  {shellV2 ? (
+                    <Suspense fallback={<FullScreenSpinner />}>
+                      <ConsoleShellV2>{routes}</ConsoleShellV2>
+                    </Suspense>
+                  ) : (
+                    <ConsoleShell>{routes}</ConsoleShell>
+                  )}
+                </SetupVisitProvider>
               </PageHelpProvider>
             </UiToolsProvider>
           </AssistantProvider>

@@ -455,6 +455,7 @@ export function TwoFactorCard() {
     await run(flow.action, password);
   }
 
+  // oxlint-disable-next-line no-shadow -- the password passed in is the one being confirmed; the field state is left as it is (2FA: logic left as it is)
   async function run(action: "enable" | "disable" | "regenerate", password: string): Promise<void> {
     setBusy(true);
     setError(null);

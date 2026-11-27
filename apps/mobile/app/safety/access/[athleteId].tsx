@@ -47,6 +47,7 @@ const RESOURCE_KEYS: Record<AccessResource, AcademorixMessageKey> = {
   incident: "mobile.safety.access.resource.incident",
   safeguarding_case: "mobile.safety.access.resource.safeguardingCase",
   ai_draft: "mobile.safety.access.resource.aiDraft",
+  video_match: "mobile.safety.access.resource.videoMatch",
 };
 
 /** "Who viewed my child's data": a summary by person, then every entry with its reason. */

@@ -6,6 +6,7 @@ import { commerce, marketing, scheduling, tenancy } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
 import { dayFromNow, opsWorld, weekdayOf } from "../../academy/scheduling/test-world";
+import { publishSiteV2 } from "./test-fixtures";
 
 /*
  * Not a check: the demo academy for the Stage 1 screenshots (plan sites-builder §14). Skipped
@@ -432,10 +433,7 @@ describe.skipIf(!DUMP)("demo site for screenshots", () => {
       { idempotencyKey: idem(), version: 0, draft: doc },
       { authData: w.owner },
     );
-    await marketing.publishSiteV2(
-      { idempotencyKey: idem(), version: saved.version },
-      { authData: w.owner },
-    );
+    await publishSiteV2({ idempotencyKey: idem(), version: saved.version }, { authData: w.owner });
     const resolve = await marketing.resolveSite({ host, accept: "v2" });
     const data = await marketing.siteData({ host });
     expect(resolve.renderer).toBe("v2");

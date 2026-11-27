@@ -87,6 +87,7 @@ const PUBLIC_GET = {
   "GET /public/sso/saml/metadata/:id": ["READ", "SAML SP metadata"],
   "GET /public/sso/start": ["OAUTH", "starts SSO with a fresh state"],
   "GET /public/tenancy/slug-moves/:slug": ["READ", "old workspace address to new"],
+  "GET /sites/bar": ["READ", "academy website bar: a campaign's public words, no person"],
   "GET /sites/data": ["READ", "academy website data"],
   "GET /sites/preview": ["READ", "academy website preview"],
   "GET /sites/resolve": ["READ", "academy website host lookup"],

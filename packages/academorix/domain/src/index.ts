@@ -97,6 +97,7 @@ export * from "./onboarding";
 export * from "./journey-engine";
 export * from "./onboarding-guide";
 export * from "./marketing";
+export * from "./marketing-in-app";
 export * from "./site";
 export * from "./site-v2";
 export * from "./coach-insights";

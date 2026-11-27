@@ -23,6 +23,8 @@ import type {
   ConsentValue,
   EffectiveConsentValue,
   Id,
+  InAppFormat,
+  InAppSpec,
   Iso,
   MarketingChannel,
   MarketingContent,
@@ -90,6 +92,8 @@ export interface CampaignDetail extends CampaignSummary {
   can: CampaignCan;
   /** A/B test (row 2.74): variants, share, metric, wait and — once picked — the winner. */
   abTest: AbTest | null;
+  /** In-app format and window (row R1-100); null for an ordinary campaign. */
+  inApp: InAppSpec | null;
 }
 
 export interface CampaignQuery {
@@ -115,6 +119,8 @@ export interface CampaignInput extends Idempotent {
   content: MarketingContent;
   /** Test variants first (bulk, one-off sends only). */
   abTest?: AbTest | null;
+  /** An in-app format (row R1-100): channels must be `in_app` only; null = an ordinary campaign. */
+  inApp?: InAppSpec | null;
 }
 
 export interface CampaignPatch extends Idempotent {
@@ -128,6 +134,8 @@ export interface CampaignPatch extends Idempotent {
   content?: MarketingContent;
   /** null removes the A/B test; absent leaves it. */
   abTest?: AbTest | null;
+  /** null makes it an ordinary campaign; absent leaves it. */
+  inApp?: InAppSpec | null;
 }
 
 export interface CampaignScheduleInput extends Idempotent {
@@ -182,6 +190,80 @@ export interface CampaignResultsView {
     decideAt: Iso | null;
     variants: readonly (AbVariantStats & { rate: number })[];
   } | null;
+}
+
+// ───────────────────────────── in-app messages (row R1-100) ─────────────────────────────
+
+/**
+ * The signed-in member's active banner or pop-up: their language, their own first name only
+ * (never a child's), shown while they hold an in-app opt-in in both consent layers.
+ */
+export interface MyInAppMessage {
+  sendId: Id<"marketingSend">;
+  format: "banner" | "popup";
+  title: string;
+  body: string;
+  cta: { label: string; url: string } | null;
+  dismissible: boolean;
+  /** How to turn marketing messages off (6.2) — shown under the message. */
+  footnote: string;
+  locale: MarketingLocale;
+  endsAt: Iso | null;
+}
+
+export type InAppEventKind = "seen" | "clicked" | "dismissed";
+
+export interface InAppEventInput extends Idempotent {
+  sendId: Id<"marketingSend">;
+  kind: InAppEventKind;
+}
+
+export interface InAppCampaignRow {
+  id: Id<"campaign">;
+  name: string;
+  format: InAppFormat;
+  state: CampaignState;
+  /** Showing now (sent and inside its window) — the server's answer. */
+  live: boolean;
+  startsAt: Iso | null;
+  endsAt: Iso | null;
+  recipients: number;
+  createdByName: string;
+  createdAt: Iso;
+}
+
+export interface InAppFormatSummary {
+  format: InAppFormat;
+  live: number;
+  scheduled: number;
+  drafts: number;
+}
+
+export interface InAppCampaigns {
+  formats: readonly InAppFormatSummary[];
+  /** Newest first (≤ 200). */
+  items: readonly InAppCampaignRow[];
+}
+
+/** Counts only, never a person. A website bar counts no visitor (`countsVisitors: false`). */
+export interface InAppResults {
+  campaignId: Id<"campaign">;
+  format: InAppFormat;
+  state: CampaignState;
+  live: boolean;
+  startsAt: Iso | null;
+  endsAt: Iso | null;
+  sentAt: Iso | null;
+  recipients: number;
+  delivered: number;
+  skipped: number;
+  /** Members whose app showed it at least once. */
+  seen: number;
+  impressions: number;
+  clicked: number;
+  dismissed: number;
+  countsVisitors: boolean;
+  updatedAt: Iso;
 }
 
 // ───────────────────────────── contact import (row 2.75) ─────────────────────────────
@@ -735,6 +817,14 @@ export interface MarketingApi {
   cancelCampaign(input: CampaignTransitionInput): Promise<CampaignDetail>;
   testSendCampaign(input: TestSendInput): Promise<TestSendResult>;
   campaignResults(campaignId: Id<"campaign">): Promise<CampaignResultsView>;
+  // in-app messages (row R1-100)
+  /** In-app campaigns and live / scheduled / draft counts per format (`marketing.view`). */
+  inAppCampaigns(): Promise<InAppCampaigns>;
+  inAppResults(campaignId: Id<"campaign">): Promise<InAppResults>;
+  /** The caller's own active banner or pop-up (null = nothing to show). */
+  myInAppMessage(format?: "banner" | "popup"): Promise<{ message: MyInAppMessage | null }>;
+  /** The caller marks their own message seen, clicked or dismissed. */
+  recordInAppEvent(input: InAppEventInput): Promise<{ recorded: boolean }>;
   // contact import with double opt-in (row 2.75)
   contactImports(): Promise<{ items: readonly ContactImport[] }>;
   importContacts(input: ContactImportInput): Promise<ContactImport>;

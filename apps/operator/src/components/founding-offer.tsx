@@ -10,7 +10,6 @@ import {
 import {
   AlertDialog,
   Button,
-  Chip,
   Description,
   FieldError,
   Label,
@@ -33,6 +32,7 @@ import {
   type OfferNoticeKey,
   type PlacesInput,
 } from "@/lib/founding-offer";
+import { ToneChip } from "@/components/tone-chip";
 import { useI18n } from "@/lib/i18n";
 import { useReasonRule } from "@/components/reason-rule";
 import { ActionError, Choice, Facts, Section } from "@/ui";
@@ -113,17 +113,14 @@ export function FoundingOfferSection({ detail }: { detail: OperatorTenantDetail 
             {
               label: t("ops.detail.offer.status"),
               value: (
-                <Chip
-                  color={status.kind === "applies" ? "success" : "warning"}
-                  size="sm"
-                  variant="soft"
-                >
-                  <Chip.Label>
-                    {status.kind === "applies"
+                <ToneChip
+                  label={
+                    status.kind === "applies"
                       ? t("ops.detail.offer.applies")
-                      : t("ops.detail.offer.notApplied")}
-                  </Chip.Label>
-                </Chip>
+                      : t("ops.detail.offer.notApplied")
+                  }
+                  tone={status.kind === "applies" ? "success" : "warning"}
+                />
               ),
             },
             { label: t("ops.detail.offer.monthly"), value: price(status.monthly) },
@@ -283,7 +280,7 @@ function OfferDialog({
             <ActionError error={act.error} />
           </AlertDialog.Body>
           <AlertDialog.Footer>
-            <Button slot="close" variant="tertiary">
+            <Button slot="close" variant="secondary">
               {t("ops.tenants.cancel")}
             </Button>
             <Button

@@ -1,3 +1,4 @@
+import type { Translate } from "@academorix/i18n";
 import type {
   CatalogueKeyChange,
   CatalogueOverview,
@@ -35,10 +36,11 @@ import {
   Plus,
   Xmark,
 } from "@gravity-ui/icons";
-import { Button, Input, Label, Tabs, TextField, ToggleButton } from "@heroui/react";
+import { Button, buttonVariants, Input, Label, Tabs, TextField, ToggleButton } from "@heroui/react";
 import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 
+import { Panel } from "@/components/panel";
 import { DetailDrawer } from "@/components/detail-drawer";
 import { KpiTile, KpiTiles } from "@/components/kpi-tiles";
 import { Picker } from "@/components/picker";
@@ -111,6 +113,8 @@ import {
   WriteError,
   type DiffRow,
 } from "./ui";
+
+type PricesKey = keyof (typeof pricesStrings)["en"];
 
 /*
  * Ops > Website > Prices: the versioned price catalogue (board OpsPricesCatalogue).
@@ -459,11 +463,13 @@ function currencyColumns<T>(
   }));
 }
 
-function PlansPanel({ book }: { book: PriceBook }) {
-  const w = useWebsiteT(pricesStrings);
-  const cells = useCells();
-  const ids = orderKeys(Object.keys(book.plans), ACADEMY_PLAN_IDS);
-  const columns: SummaryColumn<string>[] = [
+/** The plans table's columns. A module-level function, so its cells are not components defined during render. */
+function plansColumns(
+  w: Translate<PricesKey>,
+  book: PriceBook,
+  changes: Cells["changes"],
+): SummaryColumn<string>[] {
+  return [
     {
       id: "plan",
       header: w("colPlan"),
@@ -501,10 +507,16 @@ function PlansPanel({ book }: { book: PriceBook }) {
     {
       id: "change",
       header: w("colChange"),
-      cell: (id) =>
-        touched(cells.changes, `plans.${id}.`) ? <ChangeMark changed /> : <LockedMark />,
+      cell: (id) => (touched(changes, `plans.${id}.`) ? <ChangeMark changed /> : <LockedMark />),
     },
   ];
+}
+
+function PlansPanel({ book }: { book: PriceBook }) {
+  const w = useWebsiteT(pricesStrings);
+  const cells = useCells();
+  const ids = orderKeys(Object.keys(book.plans), ACADEMY_PLAN_IDS);
+  const columns = plansColumns(w, book, cells.changes);
   return (
     <div className="space-y-3">
       <h3 className="font-heading text-base font-bold uppercase">{w("plansTitle")}</h3>
@@ -523,14 +535,13 @@ function PlansPanel({ book }: { book: PriceBook }) {
   );
 }
 
-function AddOnsPanel({ book, version }: { book: PriceBook; version: number }) {
-  const w = useWebsiteT(pricesStrings);
-  const cells = useCells();
-  const plans = orderKeys(Object.keys(book.plans), ACADEMY_PLAN_IDS);
-  const [picked, setPicked] = useState<string | null>(null);
-  const plan = picked && plans.includes(picked) ? picked : (plans[0] ?? "");
-  const ids = orderKeys(Object.keys(book.addOns), ADD_ON_IDS);
-  const changedRows = ids.filter((id) => touched(cells.changes, `addOns.${id}.perPlan.${plan}.`));
+/** The add-ons table's columns for one plan. A module-level function, so its cells are not components defined during render. */
+function addOnColumns(
+  w: Translate<PricesKey>,
+  book: PriceBook,
+  plan: string,
+  changedRows: readonly string[],
+): SummaryColumn<string>[] {
   const billingWord = (a: BookAddOn): string | null => {
     const key = BILLING_WORD[a.billing ?? ""];
     return key ? w(key as "billingYear") : null;
@@ -576,7 +587,7 @@ function AddOnsPanel({ book, version }: { book: PriceBook; version: number }) {
       </span>
     );
   };
-  const columns: SummaryColumn<string>[] = [
+  return [
     {
       id: "item",
       header: w("colItem"),
@@ -598,6 +609,17 @@ function AddOnsPanel({ book, version }: { book: PriceBook; version: number }) {
       cell: (id) => <ChangeMark changed={changedRows.includes(id)} />,
     },
   ];
+}
+
+function AddOnsPanel({ book, version }: { book: PriceBook; version: number }) {
+  const w = useWebsiteT(pricesStrings);
+  const cells = useCells();
+  const plans = orderKeys(Object.keys(book.plans), ACADEMY_PLAN_IDS);
+  const [picked, setPicked] = useState<string | null>(null);
+  const plan = picked && plans.includes(picked) ? picked : (plans[0] ?? "");
+  const ids = orderKeys(Object.keys(book.addOns), ADD_ON_IDS);
+  const changedRows = ids.filter((id) => touched(cells.changes, `addOns.${id}.perPlan.${plan}.`));
+  const columns = addOnColumns(w, book, plan, changedRows);
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -630,15 +652,14 @@ function AddOnsPanel({ book, version }: { book: PriceBook; version: number }) {
   );
 }
 
-function PacksPanel({ book }: { book: PriceBook }) {
-  const w = useWebsiteT(pricesStrings);
-  const cells = useCells();
-  const words = useKeyWords(book);
-  const packIds = orderKeys(Object.keys(book.packs), PACK_IDS);
-  const meterIds = orderKeys(Object.keys(book.meters), METER_KEYS).filter(
-    (id) => book.meters[id]?.overage,
-  );
-  const packColumns: SummaryColumn<string>[] = [
+/** The packs table's columns. A module-level function, so its cells are not components defined during render. */
+function packTableColumns(
+  w: Translate<PricesKey>,
+  book: PriceBook,
+  words: ReturnType<typeof useKeyWords>,
+  changes: Cells["changes"],
+): SummaryColumn<string>[] {
+  return [
     {
       id: "item",
       header: w("colItem"),
@@ -667,10 +688,18 @@ function PacksPanel({ book }: { book: PriceBook }) {
     {
       id: "change",
       header: w("colChange"),
-      cell: (id) => <ChangeMark changed={touched(cells.changes, `packs.${id}.`)} />,
+      cell: (id) => <ChangeMark changed={touched(changes, `packs.${id}.`)} />,
     },
   ];
-  const meterColumns: SummaryColumn<string>[] = [
+}
+
+/** The usage (meter) table's columns. A module-level function, so its cells are not components defined during render. */
+function meterTableColumns(
+  w: Translate<PricesKey>,
+  book: PriceBook,
+  changes: Cells["changes"],
+): SummaryColumn<string>[] {
+  return [
     {
       id: "item",
       header: w("colItem"),
@@ -696,9 +725,21 @@ function PacksPanel({ book }: { book: PriceBook }) {
     {
       id: "change",
       header: w("colChange"),
-      cell: (id) => <ChangeMark changed={touched(cells.changes, `meters.${id}.`)} />,
+      cell: (id) => <ChangeMark changed={touched(changes, `meters.${id}.`)} />,
     },
   ];
+}
+
+function PacksPanel({ book }: { book: PriceBook }) {
+  const w = useWebsiteT(pricesStrings);
+  const cells = useCells();
+  const words = useKeyWords(book);
+  const packIds = orderKeys(Object.keys(book.packs), PACK_IDS);
+  const meterIds = orderKeys(Object.keys(book.meters), METER_KEYS).filter(
+    (id) => book.meters[id]?.overage,
+  );
+  const packColumns = packTableColumns(w, book, words, cells.changes);
+  const meterColumns = meterTableColumns(w, book, cells.changes);
   return (
     <div className="space-y-5">
       <div className="space-y-3">
@@ -736,6 +777,28 @@ interface TrialRow {
   note: string;
   value: ReactNode;
   changed: boolean;
+}
+
+/** The trial and founding-offer table's columns. A module-level function, so its cells are not components defined during render. */
+function trialColumns(w: Translate<PricesKey>): SummaryColumn<TrialRow>[] {
+  return [
+    {
+      id: "item",
+      header: w("colItem"),
+      cell: (r) => (
+        <span className="block">
+          <span className="block">{r.label}</span>
+          <span className="block text-xs font-normal text-muted">{r.note}</span>
+        </span>
+      ),
+    },
+    { id: "value", header: w("colValue"), cell: (r) => r.value },
+    {
+      id: "change",
+      header: w("colChange"),
+      cell: (r) => (r.changed ? <ChangeMark changed /> : <LockedMark />),
+    },
+  ];
 }
 
 function TrialPanel({ book }: { book: PriceBook }) {
@@ -780,24 +843,7 @@ function TrialPanel({ book }: { book: PriceBook }) {
         changed: false,
       });
   }
-  const columns: SummaryColumn<TrialRow>[] = [
-    {
-      id: "item",
-      header: w("colItem"),
-      cell: (r) => (
-        <span className="block">
-          <span className="block">{r.label}</span>
-          <span className="block text-xs font-normal text-muted">{r.note}</span>
-        </span>
-      ),
-    },
-    { id: "value", header: w("colValue"), cell: (r) => r.value },
-    {
-      id: "change",
-      header: w("colChange"),
-      cell: (r) => (r.changed ? <ChangeMark changed /> : <LockedMark />),
-    },
-  ];
+  const columns = trialColumns(w);
   return (
     <div className="space-y-3">
       <div className="space-y-1">
@@ -1142,10 +1188,7 @@ function VersionView({
                 }}
               />
             ) : null}
-            <section
-              aria-label={w("title")}
-              className="space-y-3 rounded-surface border border-separator bg-surface p-4"
-            >
+            <Panel aria-label={w("title")} className="gap-3">
               <p className="text-xs text-muted">
                 {overview.canEdit ? w(EDIT_HINT[phase] as "editHintDraft") : w("editHintRead")}
               </p>
@@ -1183,7 +1226,7 @@ function VersionView({
                   </Tabs.Panel>
                 </Tabs>
               )}
-            </section>
+            </Panel>
             <Section title={w("whereTitle")}>
               <p className="text-xs text-muted">{w("whereNote")}</p>
               <Facts
@@ -1722,13 +1765,16 @@ function ChecksPanel({
 
 const DRY_ROWS_SHOWN = 8;
 
-function StripePanel({ dry }: { dry: ReturnType<typeof useWebsiteCatalogueStripeDryRun> }) {
-  const w = useWebsiteT(pricesStrings);
-  const money = useMoney();
-  const data = dry.data;
-  const creates = data ? data.items.filter((i) => i.action === "create") : [];
-  const shown = creates.slice(0, DRY_ROWS_SHOWN);
-  const columns: SummaryColumn<(typeof shown)[number]>[] = [
+type StripeDryItem = NonNullable<
+  ReturnType<typeof useWebsiteCatalogueStripeDryRun>["data"]
+>["items"][number];
+
+/** The Stripe dry run's columns. A module-level function, so its cells are not components defined during render. */
+function stripeColumns(
+  w: Translate<PricesKey>,
+  money: ReturnType<typeof useMoney>,
+): SummaryColumn<StripeDryItem>[] {
+  return [
     {
       id: "object",
       header: w("stripeObject"),
@@ -1751,6 +1797,15 @@ function StripePanel({ dry }: { dry: ReturnType<typeof useWebsiteCatalogueStripe
     },
     { id: "result", header: w("stripeResult"), cell: () => w("stripeWouldCreate") },
   ];
+}
+
+function StripePanel({ dry }: { dry: ReturnType<typeof useWebsiteCatalogueStripeDryRun> }) {
+  const w = useWebsiteT(pricesStrings);
+  const money = useMoney();
+  const data = dry.data;
+  const creates = data ? data.items.filter((i) => i.action === "create") : [];
+  const shown = creates.slice(0, DRY_ROWS_SHOWN);
+  const columns = stripeColumns(w, money);
   return (
     <Section
       actions={
@@ -2044,7 +2099,10 @@ export function WebsitePricesScreen() {
               <Clock aria-hidden className="size-4" />
               {w("versionHistory")}
             </Button>
-            <Link className="button button--primary button--sm" to="/website/approvals">
+            <Link
+              className={buttonVariants({ variant: "primary", size: "sm" })}
+              to="/website/approvals"
+            >
               {w("reviewApprovals")}
             </Link>
           </>

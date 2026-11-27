@@ -528,6 +528,23 @@ export namespace entitlements {
         priceVersionId: string | null
     }
 
+    export interface PauseSuggestion {
+        /**
+         * Suggest an injury pause (from the medical status word only).
+         */
+        suggestInjuryPause: boolean
+
+        /**
+         * The calendar year `daysUsedThisYear` counts (today's).
+         */
+        year: number
+
+        /**
+         * Freeze days this membership already used in `year`; injury pauses not counted (ACA-671).
+         */
+        daysUsedThisYear: number
+    }
+
     export interface PlanOfferWire {
         /**
          * pln_…
@@ -583,6 +600,17 @@ export namespace entitlements {
         extrasThisMonth: number
     }
 
+    export interface ReportCsvRequest {
+        /**
+         * utilisation | rollforward | sessions (default utilisation).
+         */
+        part?: string
+
+        from: string
+        to: string
+        by?: string
+    }
+
     export interface ReportRequest {
         from: string
         to: string
@@ -634,6 +662,13 @@ export namespace entitlements {
     export interface SessionMoneyWire {
         currency: string
         amountMinor: number
+    }
+
+    export interface SessionReportCsvWire {
+        filename: string
+        csv: string
+        rows: number
+        truncated: boolean
     }
 
     export type SessionReportGroup = "programme" | "coach" | "venue" | "kind"

@@ -401,6 +401,15 @@ export namespace commerce {
         bankReference: string | null
     }
 
+    export interface ConnectPayoutsCsvWire {
+        filename: string
+        csv: string
+        /**
+         * Data rows, header excluded.
+         */
+        rows: number
+    }
+
     export interface ConnectStatusWire {
         connected: boolean
         /**
@@ -2411,6 +2420,7 @@ export namespace commerce {
             this.connectOAuthReturn = this.connectOAuthReturn.bind(this)
             this.connectPayoutPayments = this.connectPayoutPayments.bind(this)
             this.connectPayouts = this.connectPayouts.bind(this)
+            this.connectPayoutsCsv = this.connectPayoutsCsv.bind(this)
             this.connectStatus = this.connectStatus.bind(this)
             this.createCardSetup = this.createCardSetup.bind(this)
             this.createCase = this.createCase.bind(this)
@@ -2496,6 +2506,7 @@ export namespace commerce {
             this.searchCommerce = this.searchCommerce.bind(this)
             this.seedCommerce = this.seedCommerce.bind(this)
             this.sessionReport = this.sessionReport.bind(this)
+            this.sessionReportCsvExport = this.sessionReportCsvExport.bind(this)
             this.setAutopay = this.setAutopay.bind(this)
             this.setDefaultPaymentMethod = this.setDefaultPaymentMethod.bind(this)
             this.setDiscountsActive = this.setDiscountsActive.bind(this)
@@ -3351,6 +3362,17 @@ export namespace commerce {
         }
 
         /**
+         * `GET /commerce/admin/connect/payouts/csv` — the recent payouts as a CSV file (spec 058 E.41).
+         * `finance.manage` and an enrolled second factor to read them, `reports.export` to take them away,
+         * audited as `report.exported` with the row count only (never a row).
+         */
+        public async connectPayoutsCsv(): Promise<ConnectPayoutsCsvWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/connect/payouts/csv`)
+            return await resp.json() as ConnectPayoutsCsvWire
+        }
+
+        /**
          * `GET /commerce/admin/connect` — the academy's Connect status, refreshed from Stripe when connected.
          */
         public async connectStatus(): Promise<ConnectStatusWire> {
@@ -4199,18 +4221,16 @@ export namespace commerce {
         }
 
         /**
-         * `GET /commerce/admin/memberships/:id/pause-suggestion` — whether to suggest an injury pause:
-         * only the medical status word ("injured") is read, never a diagnosis or note, and only for a
-         * running membership. The desk decides.
+         * `GET /commerce/admin/memberships/:id/pause-suggestion` — what the desk needs before a pause:
+         * whether to suggest an injury pause (only the medical status word "injured" is read, never a
+         * diagnosis or note, and only for a running membership) and the freeze days the membership already
+         * used this year, so the review can say what is left of the yearly allowance (ACA-671). The desk
+         * decides.
          */
-        public async membershipPauseSuggestion(id: string): Promise<{
-    suggestInjuryPause: boolean
-}> {
+        public async membershipPauseSuggestion(id: string): Promise<entitlements.PauseSuggestion> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/memberships/${encodeURIComponent(id)}/pause-suggestion`)
-            return await resp.json() as {
-    suggestInjuryPause: boolean
-}
+            return await resp.json() as entitlements.PauseSuggestion
         }
 
         /**
@@ -5147,6 +5167,25 @@ export namespace commerce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/reports/sessions`, undefined, {query})
             return await resp.json() as entitlements.SessionReportWire
+        }
+
+        /**
+         * `GET /commerce/admin/reports/sessions/csv?from=&to=&by=&part=` — the session report as a CSV file (spec 058
+         * E.41). `entitlements.view` to read it and `reports.export` to take it away, audited as `report.exported`
+         * with the part and the row count only (never a row). `truncated` says the sessions part was cut at 5,000.
+         */
+        public async sessionReportCsvExport(params: entitlements.ReportCsvRequest): Promise<entitlements.SessionReportCsvWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                by:   params.by,
+                from: params.from,
+                part: params.part,
+                to:   params.to,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/reports/sessions/csv`, undefined, {query})
+            return await resp.json() as entitlements.SessionReportCsvWire
         }
 
         /**

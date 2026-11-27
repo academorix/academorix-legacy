@@ -486,6 +486,11 @@ export namespace scheduling {
         resourceIds: string[]
         coachStaffIds: string[]
         version: number
+        /**
+         * The session's picture (ACA-706), for everyone who may see the session; null = none.
+         */
+        picture: EventPictureWire | null
+
         event: ScheduledEventWire
         team: TeamRefWire
         branchName: string
@@ -521,6 +526,29 @@ export namespace scheduling {
          * Staff only (families never see conflicts).
          */
         conflicts?: ConflictWire[]
+    }
+
+    export interface EventPictureResult {
+        eventId: string
+        picture: EventPictureWire | null
+        version: number
+    }
+
+    /**
+     * A session's picture (ACA-706): the derived copy, signed for this read (5 min).
+     */
+    export interface EventPictureWire {
+        /**
+         * fil_…
+         */
+        fileId: string
+
+        /**
+         * null while the scan runs or the derived copy isn't made yet.
+         */
+        url: string | null
+
+        expiresAt: string | null
     }
 
     export interface EventSummaryWire {
@@ -1148,6 +1176,19 @@ export namespace scheduling {
         entries: SessionWaitlistEntryWire[]
     }
 
+    export interface SetEventPictureRequest {
+        idempotencyKey: string
+        /**
+         * fil_… of the caller's own `event_picture` image upload; null clears the picture.
+         */
+        fileId: string | null
+
+        /**
+         * Optimistic lock: the session's `version` the screen showed.
+         */
+        expectedVersion?: number
+    }
+
     export interface TeamRefWire {
         id: string
         name: string
@@ -1202,6 +1243,7 @@ export namespace scheduling {
             this.sessionBookings = this.sessionBookings.bind(this)
             this.sessionFillForecast = this.sessionFillForecast.bind(this)
             this.sessionWaitlist = this.sessionWaitlist.bind(this)
+            this.setEventPicture = this.setEventPicture.bind(this)
             this.setScheduleCalendar = this.setScheduleCalendar.bind(this)
             this.setSessionBooking = this.setSessionBooking.bind(this)
         }
@@ -2000,6 +2042,28 @@ export namespace scheduling {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/events/${encodeURIComponent(id)}/waitlist`)
             return await resp.json() as SessionWaitlistWire
+        }
+
+        /**
+         * `PUT /events/:id/picture` — set, replace or clear a session's picture. `events.manage` on the
+         * session (staff who only see it: permission_denied; anyone else: not_found). Not on a cancelled
+         * or completed session. Audited as `session.picture_saved` with ids only.
+         */
+        public async setEventPicture(id: string, params: SetEventPictureRequest): Promise<EventPictureResult> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                expectedVersion: params.expectedVersion,
+                fileId:          params.fileId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/events/${encodeURIComponent(id)}/picture`, JSON.stringify(body), {headers})
+            return await resp.json() as EventPictureResult
         }
 
         /**

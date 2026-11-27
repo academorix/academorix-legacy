@@ -185,6 +185,8 @@ export namespace workforce {
 
     export type ClockWord = ClockFlag | "duplicate_in" | "no_open_in" | "weak_location"
 
+    export type CoverGap = "first_aider" | "safeguarding_lead"
+
     export interface CreateShiftRequest {
         idempotencyKey: string
         /**
@@ -280,6 +282,46 @@ export namespace workforce {
          */
         staffId?: string
     }
+
+    export interface InsightPeriodWire {
+        from: string
+        to: string
+        timeZone: string
+        coverChecked: boolean
+        /**
+         * True when the period held more shifts or events than the read cap, so the figures are partial.
+         */
+        truncated: boolean
+
+        board: PeriodBoard
+    }
+
+    export interface InsightTodayWire {
+        /**
+         * The academy-local date the board is for.
+         */
+        date: string
+
+        timeZone: string
+        /**
+         * The instant the board was worked out at.
+         */
+        asOf: string
+
+        /**
+         * False when safety did not answer: the cover answers are null.
+         */
+        coverChecked: boolean
+
+        /**
+         * True when the day held more shifts or events than the read cap, so the figures are partial.
+         */
+        truncated: boolean
+
+        board: TodayBoard
+    }
+
+    export type LapsingStatus = "expiring" | "expired"
 
     /**
      * An entitlement with the days used (approved requests of that year and kind) and what is left.
@@ -504,6 +546,55 @@ export namespace workforce {
         limit?: number
     }
 
+    export interface PeriodBoard {
+        plannedMinutes: number
+        workedMinutes: number
+        /**
+         * Worked against planned, whole per-mille (null when nothing was planned).
+         */
+        workedShare: number | null
+
+        byVenue: PeriodVenue[]
+        arrivals: number
+        lateArrivals: number
+        earlyArrivals: number
+        /**
+         * Arrivals that were not late, whole per-mille (null with no arrivals).
+         */
+        onTimeShare: number | null
+
+        flaggedEvents: number
+        manualEvents: number
+        openIns: number
+        strayOuts: number
+        emptyShifts: number
+        swapsAsked: number
+        swapsFilled: number
+        /**
+         * Cover and swaps asked that were approved, whole per-mille.
+         */
+        filledShare: number | null
+
+        lapsing: PeriodLapsing[]
+    }
+
+    export interface PeriodLapsing {
+        staffId: string
+        kind: string
+        status: LapsingStatus
+        expiresOn: string
+    }
+
+    export interface PeriodVenue {
+        /**
+         * null: hours clocked with no shift attached.
+         */
+        venueId: string | null
+
+        plannedMinutes: number
+        workedMinutes: number
+    }
+
     export interface RequestLeaveRequest {
         idempotencyKey: string
         /**
@@ -596,6 +687,87 @@ export namespace workforce {
         updatedAt: string
     }
 
+    export interface TodayBoard {
+        venues: TodayVenue[]
+        totals: {
+            expected: number
+            inCount: number
+            lateCount: number
+            emptyShifts: number
+            liveShifts: number
+            plannedMinutes: number
+            workedMinutes: number
+            /**
+             * Worked so far against the day's plan, whole per-mille (null when nothing is planned).
+             */
+            workedShare: number | null
+
+            /**
+             * Venues with a live shift and a cover gap, by gap (null when safety was not asked).
+             */
+            venuesWithoutFirstAider: number | null
+
+            venuesWithoutSafeguardingLead: number | null
+        }
+    }
+
+    export interface TodayVenue {
+        venueId: string
+        /**
+         * People on a live or coming shift today.
+         */
+        expected: number
+
+        /**
+         * People whose last clock event today is an `in`, at this venue.
+         */
+        inCount: number
+
+        inStaffIds: string[]
+        /**
+         * People on a live shift with no clock event after the grace.
+         */
+        lateCount: number
+
+        lateStaffIds: string[]
+        /**
+         * People who clocked in with the `late` flag today.
+         */
+        arrivedLate: number
+
+        liveShifts: number
+        /**
+         * Shifts not cancelled, not over, that nobody holds.
+         */
+        emptyShiftIds: string[]
+
+        /**
+         * null = not asked (safety did not answer); else whether anyone in here has it.
+         */
+        firstAiderOnSite: boolean | null
+
+        /**
+         * The people in here who hold a valid first-aid credential (ids only; empty when not asked).
+         */
+        firstAiderStaffIds: string[]
+
+        safeguardingLeadOnSite: boolean | null
+        /**
+         * Closed words: a live shift here with nobody in who holds the cover.
+         */
+        coverGaps: CoverGap[]
+
+        /**
+         * The day's held shift minutes here (each person on a shift counts its length).
+         */
+        plannedMinutes: number
+
+        /**
+         * Minutes clocked here so far today: closed pairs, plus an open `in` up to now.
+         */
+        workedMinutes: number
+    }
+
     export class ServiceClient {
         private baseClient: BaseClient
 
@@ -616,6 +788,8 @@ export namespace workforce {
             this.declineLeave = this.declineLeave.bind(this)
             this.declineSwap = this.declineSwap.bind(this)
             this.getAvailability = this.getAvailability.bind(this)
+            this.insightPeriod = this.insightPeriod.bind(this)
+            this.insightToday = this.insightToday.bind(this)
             this.listClock = this.listClock.bind(this)
             this.listLeave = this.listLeave.bind(this)
             this.listLeaveBalances = this.listLeaveBalances.bind(this)
@@ -875,6 +1049,34 @@ export namespace workforce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/workforce/availability`, undefined, {query})
             return await resp.json() as AvailabilityList
+        }
+
+        public async insightPeriod(params: {
+    from: string
+    to: string
+}): Promise<InsightPeriodWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                from: params.from,
+                to:   params.to,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/workforce/insight/period`, undefined, {query})
+            return await resp.json() as InsightPeriodWire
+        }
+
+        public async insightToday(params: {
+    date?: string
+}): Promise<InsightTodayWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                date: params.date,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/workforce/insight/today`, undefined, {query})
+            return await resp.json() as InsightTodayWire
         }
 
         public async listClock(params: ListClockRequest): Promise<{

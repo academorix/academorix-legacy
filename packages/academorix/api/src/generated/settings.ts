@@ -6,11 +6,12 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "ejd0eo";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1gj5vg1";
 
 export type SettingKey =
   | "accessibility.keepMessagesLonger"
   | "ai.academy.features"
+  | "ai.academyKey.anthropic"
   | "ai.consent.answeredAt"
   | "ai.credits.memberCap"
   | "ai.dictation"
@@ -47,6 +48,7 @@ export type SettingKey =
   | "attendance.defaultStatus"
   | "attendance.lateAfterMinutes"
   | "attendance.offline"
+  | "avatars.kitsInOurColours"
   | "avatars.seasonal.anniversary"
   | "avatars.seasonal.enabled"
   | "avatars.seasonal.themes"
@@ -107,6 +109,7 @@ export type SettingKey =
   | "dashboard.layouts"
   | "development.goalLimit"
   | "development.hideNumbersUnderAge"
+  | "documentExpiry.reminderDays"
   | "documents.hiddenTypes"
   | "documents.pdf.footerText"
   | "documents.policies.refund"
@@ -323,6 +326,7 @@ export type SettingKey =
   | "revenue.recognition"
   | "rsvp.smartReminder.hoursBefore"
   | "safety.autonomy"
+  | "safety.emergency.firstChunkSize"
   | "safety.pickupPolicy"
   | "safety.ratioRules"
   | "safety.region"
@@ -402,6 +406,7 @@ export type SettingKey =
 export interface SettingValues {
   "accessibility.keepMessagesLonger": boolean;
   "ai.academy.features": unknown;
+  "ai.academyKey.anthropic": string | null;
   "ai.consent.answeredAt": string;
   "ai.credits.memberCap": number;
   "ai.dictation": boolean;
@@ -438,6 +443,7 @@ export interface SettingValues {
   "attendance.defaultStatus": "rsvp" | "present" | "absent";
   "attendance.lateAfterMinutes": number;
   "attendance.offline": boolean;
+  "avatars.kitsInOurColours": boolean;
   "avatars.seasonal.anniversary": string;
   "avatars.seasonal.enabled": boolean;
   "avatars.seasonal.themes": ("new-year" | "national-day" | "season-kickoff" | "anniversary" | "ramadan" | "eid" | "halloween" | "winter-holidays")[];
@@ -498,6 +504,7 @@ export interface SettingValues {
   "dashboard.layouts": unknown;
   "development.goalLimit": number;
   "development.hideNumbersUnderAge": number;
+  "documentExpiry.reminderDays": unknown;
   "documents.hiddenTypes": ("passport" | "national_id" | "emirates_id" | "gcc_id" | "medical_form" | "birth_certificate" | "photo_consent")[];
   "documents.pdf.footerText": unknown;
   "documents.policies.refund": unknown;
@@ -714,6 +721,7 @@ export interface SettingValues {
   "revenue.recognition": "consumption" | "invoice";
   "rsvp.smartReminder.hoursBefore": number;
   "safety.autonomy": unknown;
+  "safety.emergency.firstChunkSize": number;
   "safety.pickupPolicy": unknown;
   "safety.ratioRules": unknown;
   "safety.region": string;
@@ -890,6 +898,42 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "order": 8,
     "control": "custom",
     "customPage": "sidekick",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "ai.academyKey.anthropic": {
+    "key": "ai.academyKey.anthropic",
+    "module": "ai",
+    "type": "string",
+    "default": null,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "secret",
+    "label": "setting.ai.academyKey.anthropic",
+    "description": "setting.ai.academyKey.description",
+    "keywords": [
+      "ai",
+      "api key",
+      "claude",
+      "provider",
+      "own key"
+    ],
+    "page": "ai",
+    "group": "engine",
+    "order": 5,
+    "control": "custom",
+    "customPage": "ai",
     "options": [],
     "min": null,
     "max": null,
@@ -2395,6 +2439,45 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "lockable": false,
     "stricterOnly": null,
     "perTenantUser": true,
+    "operatorOnly": false
+  },
+  "avatars.kitsInOurColours": {
+    "key": "avatars.kitsInOurColours",
+    "module": "config",
+    "type": "boolean",
+    "default": true,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.avatars.kitsInOurColours",
+    "description": "setting.avatars.kitsInOurColours.description",
+    "keywords": [
+      "avatar",
+      "kit",
+      "colours",
+      "club",
+      "theme",
+      "primary",
+      "accent"
+    ],
+    "page": "general",
+    "group": "avatars",
+    "order": 4,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console",
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
     "operatorOnly": false
   },
   "avatars.seasonal.anniversary": {
@@ -4628,6 +4711,50 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "options": [],
     "min": -1,
     "max": 18,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "documentExpiry.reminderDays": {
+    "key": "documentExpiry.reminderDays",
+    "module": "documents",
+    "type": "json",
+    "default": [
+      "30",
+      "14",
+      "7",
+      "0"
+    ],
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.documentExpiry.reminderDays",
+    "description": "setting.documentExpiry.reminderDays.description",
+    "keywords": [
+      "document",
+      "expiry",
+      "reminder",
+      "guardian",
+      "days",
+      "passport",
+      "medical"
+    ],
+    "page": "notifications",
+    "group": "documentExpiry",
+    "order": 1,
+    "control": "custom",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
     "unit": null,
     "surfaces": [
       "console"
@@ -12833,6 +12960,42 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": true
   },
+  "safety.emergency.firstChunkSize": {
+    "key": "safety.emergency.firstChunkSize",
+    "module": "safety",
+    "type": "integer",
+    "default": 50,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.safety.emergency.firstChunkSize",
+    "description": "setting.safety.emergency.firstChunkSize.description",
+    "keywords": [
+      "emergency",
+      "alert",
+      "delivery",
+      "chunk",
+      "batch"
+    ],
+    "page": "platform",
+    "group": "delivery",
+    "order": 0,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 10,
+    "max": 200,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
   "safety.pickupPolicy": {
     "key": "safety.pickupPolicy",
     "module": "safety",
@@ -15791,6 +15954,7 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
           "ai.provider",
           "ai.monthlyCap",
           "ai.noticeAccepted",
+          "ai.academyKey.anthropic",
           "ai.video.ask.outsideUs",
           "ai.video.ask.outsideUs.wordingAccepted"
         ]
@@ -16111,7 +16275,8 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "keys": [
           "avatars.seasonal.enabled",
           "avatars.seasonal.themes",
-          "avatars.seasonal.anniversary"
+          "avatars.seasonal.anniversary",
+          "avatars.kitsInOurColours"
         ]
       },
       {
@@ -16350,6 +16515,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         ]
       },
       {
+        "id": "documentExpiry",
+        "keys": [
+          "documentExpiry.reminderDays"
+        ]
+      },
+      {
         "id": "familyInvites",
         "keys": [
           "notifications.familyInvites.sms",
@@ -16505,6 +16676,7 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
       {
         "id": "delivery",
         "keys": [
+          "safety.emergency.firstChunkSize",
           "notifications.sending.stuckMinutes"
         ]
       },
@@ -16985,6 +17157,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.accessibility.keepMessagesLonger.description",
   "setting.ai.academy.features",
   "setting.ai.academy.features.description",
+  "setting.ai.academyKey.anthropic",
+  "setting.ai.academyKey.description",
   "setting.ai.consent.answeredAt",
   "setting.ai.consent.answeredAt.description",
   "setting.ai.credits.memberCap",
@@ -17053,6 +17227,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.attendance.lateAfterMinutes.description",
   "setting.attendance.offline",
   "setting.attendance.offline.description",
+  "setting.avatars.kitsInOurColours",
+  "setting.avatars.kitsInOurColours.description",
   "setting.avatars.seasonal.anniversary",
   "setting.avatars.seasonal.anniversary.description",
   "setting.avatars.seasonal.enabled",
@@ -17169,6 +17345,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.development.goalLimit.description",
   "setting.development.hideNumbersUnderAge",
   "setting.development.hideNumbersUnderAge.description",
+  "setting.documentExpiry.reminderDays",
+  "setting.documentExpiry.reminderDays.description",
   "setting.documents.hiddenTypes",
   "setting.documents.hiddenTypes.description",
   "setting.documents.pdf.footerText",
@@ -17718,6 +17896,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.rsvp.smartReminder.hoursBefore",
   "setting.rsvp.smartReminder.hoursBefore.description",
   "setting.safety.autonomy",
+  "setting.safety.emergency.firstChunkSize",
+  "setting.safety.emergency.firstChunkSize.description",
   "setting.safety.pickupPolicy",
   "setting.safety.ratioRules",
   "setting.safety.region",

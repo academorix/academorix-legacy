@@ -304,7 +304,8 @@ export namespace messaging {
         }
 
         /**
-         * Archived threads leave the inbox (still searchable, still notified unless muted).
+         * Archived threads leave the inbox (still searchable, still notified unless muted). A new message
+         * in the thread brings it back for every member who archived it (`unarchiveForNewMessage`).
          */
         public async archiveThread(threadId: string, params: {
     idempotencyKey: string

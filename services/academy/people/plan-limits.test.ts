@@ -53,7 +53,7 @@ describe("trial: 200 athletes", () => {
     await fillTo(200);
     const e = await create().catch((x: unknown) => x);
     expect(e).toMatchObject({ code: "failed_precondition" });
-    expect((e as Error).message).toMatch(/15-day trial includes 200 athletes\. Choose a plan/);
+    expect((e as Error).message).toMatch(/The free trial includes 200 athletes\. Choose a plan/);
     expect(fields(e)).toEqual([{ field: PLAN_LIMIT_FIELD, message: "athletes" }]);
 
     // Archiving frees a place; reactivating needs one back.

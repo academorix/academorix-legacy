@@ -22,6 +22,9 @@ const domains = [
   "components/dashboard/reports",
   "components/dashboard/analytics",
   "components/dashboard/settings",
+  // ACA-312: flows and workflow runs.
+  "components/dashboard/flows",
+  "components/dashboard/workflows",
   // ACA-312: Studio, auth and onboarding.
   "components/studio",
   "components/dashboard/studio",
@@ -50,6 +53,25 @@ const walk = (dir) =>
   });
 const files = domains.flatMap((d) => walk(join(root, d))).map((p) => p.slice(root.length));
 const read = (f) => readFileSync(join(root, f), "utf8");
+// Self-closing JSX elements named `name`, whole: a `/>` inside a `{…}` prop (an icon, a link)
+// does not end the element, so props after it are still seen.
+const elements = (src, name) => {
+  const out = [];
+  const re = new RegExp(`<(?:${name})\\b`, "g");
+  for (const m of src.matchAll(re)) {
+    let depth = 0;
+    for (let i = m.index + m[0].length; i < src.length; i++) {
+      const c = src[i];
+      if (c === "{") depth++;
+      else if (c === "}") depth--;
+      else if (depth === 0 && c === ">") {
+        out.push(src.slice(m.index, i + 1));
+        break;
+      }
+    }
+  }
+  return out;
+};
 
 test("the guard sees every domain", () => {
   for (const d of domains) {
@@ -62,8 +84,8 @@ test("the guard sees every domain", () => {
 
 test("load errors offer a retry", () => {
   for (const f of files) {
-    for (const m of read(f).matchAll(/<(?:ErrorNote|ErrorState)\b[\s\S]*?\/>/g)) {
-      assert.match(m[0], /onRetry=/, `${f}: error without onRetry`);
+    for (const el of elements(read(f), "ErrorNote|ErrorState")) {
+      assert.match(el, /onRetry=/, `${f}: error without onRetry`);
     }
   }
 });
@@ -78,8 +100,8 @@ test("empty lists use EmptyState with a why line", () => {
         `${f}: bare empty line; use EmptyState`,
       );
     }
-    for (const m of src.matchAll(/<EmptyState\b[\s\S]*?\/>/g)) {
-      assert.match(m[0], /\bwhy=/, `${f}: EmptyState without a why line`);
+    for (const el of elements(src, "EmptyState")) {
+      assert.match(el, /\bwhy=/, `${f}: EmptyState without a why line`);
     }
     // A table's empty slot is the same EmptyState, so it carries the why line too.
     for (const m of src.matchAll(/\bempty=\{\{[\s\S]*?\}\}/g)) {

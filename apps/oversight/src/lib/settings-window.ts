@@ -17,8 +17,14 @@ export const SETTINGS_SECTIONS = [
   "sign-in",
   "brand",
   "connections",
+  // Keys for what talks to the authority without a person (`manageSettings`).
+  "api-keys",
   "boundaries",
+  // The presence lock and the numbers beside it (`manageSettings`: an administrator's).
+  "visit-rules",
   "audit",
+  // The identity service's security log: an administrator's, said again by the page (`getAuthorityPrincipal`).
+  "security",
   "plan",
   // Every official's own: where they are signed in (spec 7.8.6). Not behind a capability.
   "devices",
@@ -37,9 +43,11 @@ export function settingsSectionsFor(can: Capabilities): SettingsSection[] {
           ? can.viewAccess
           : s === "audit"
             ? can.viewAudit
-            : s === "plan"
-              ? can.managePlan
-              : can.manageSettings,
+            : s === "security"
+              ? can.viewAudit || can.manageSettings
+              : s === "plan"
+                ? can.managePlan
+                : can.manageSettings,
   );
 }
 

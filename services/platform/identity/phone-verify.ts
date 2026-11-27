@@ -37,6 +37,59 @@ async function call(path: string, form: Record<string, string>, f: Fetch) {
   return { ok: res.ok, body: (await res.json().catch(() => ({}))) as { status?: string } };
 }
 
+/*
+ * ACA-721 (ID-D25): the code's length is the Verify service's setting (`code_length`), not ours.
+ * Identity reads it itself (verify-code-length.ts: at start-up and hourly), alerts when it is not
+ * six, and hands the length it last read to the phone challenge (`codeLength` on send-otp), so the
+ * apps' code fields follow the service. Until a read succeeds the length is the default, six.
+ */
+
+/** The length the phone sign-in expects; the fields' default while nothing was read. */
+export const DEFAULT_PHONE_CODE_LENGTH = 6;
+
+/** Verify accepts 4 to 10 digits; anything else in an answer is not a length. */
+export function parseCodeLength(body: unknown): number | null {
+  const v = (body as { code_length?: unknown } | null)?.code_length;
+  return typeof v === "number" && Number.isInteger(v) && v >= 4 && v <= 10 ? v : null;
+}
+
+let lastReadLength: number | null = null;
+
+/** The length the phone challenge announces: the last one read from Verify, else six. */
+export function phoneCodeLength(): number {
+  return lastReadLength ?? DEFAULT_PHONE_CODE_LENGTH;
+}
+
+/** Tests only: forget the length read so far. */
+export function _resetPhoneCodeLength(): void {
+  lastReadLength = null;
+}
+
+/**
+ * Read `code_length` from the Verify service (`GET /v2/Services/{sid}`). Null when Verify is not
+ * configured, the call fails or the answer holds no length; the preview's fake Verify is six.
+ * A length read is kept for `phoneCodeLength`. The credentials are never logged.
+ */
+export async function readVerifyCodeLength(f: Fetch = fetch): Promise<number | null> {
+  if (fakeProviders()) return (lastReadLength = DEFAULT_PHONE_CODE_LENGTH);
+  const c = twilioVerify();
+  if (!c) return null;
+  try {
+    const res = await f(`${API}/${c.serviceSid}`, {
+      method: "GET",
+      headers: {
+        authorization: `Basic ${Buffer.from(`${c.accountSid}:${c.authToken}`).toString("base64")}`,
+      },
+    });
+    if (!res.ok) return null;
+    const length = parseCodeLength(await res.json().catch(() => null));
+    if (length !== null) lastReadLength = length;
+    return length;
+  } catch {
+    return null;
+  }
+}
+
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 
 /** Wrong guesses a preview code survives before it is burnt (Verify allows 5). */
@@ -44,7 +97,10 @@ export const PREVIEW_CODE_ATTEMPTS = 5;
 
 /** The preview's fake Verify: issue a code and record it in the inbox. */
 async function startPreviewCode(to: string): Promise<void> {
-  const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
+  const code = String(randomInt(0, 10 ** DEFAULT_PHONE_CODE_LENGTH)).padStart(
+    DEFAULT_PHONE_CODE_LENGTH,
+    "0",
+  );
   await previewPhoneCodes.set({ phone: sha(to) }, { codeHash: sha(`${to}:${code}`), attempts: 0 });
   await notifications.recordTestOutbox({
     tenantId: null,

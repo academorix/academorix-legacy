@@ -126,11 +126,18 @@ export const ROUTE_SHEETS = [
   "change-standard",
   "record-appeal",
   "open-case",
-  "add-academy",
+  "start-registration",
+  // Over an application (`?sheet=decide-application&ref=<applicationId>`).
+  "decide-application",
+  // The academy files its appeal from the portal (`?sheet=portal-appeal&ref=<caseId>`).
+  "portal-appeal",
+  "request-information",
   "alert-rules",
   "standard-versions",
   "report-schedule",
   "lead-contact",
+  // One approval over the inbox (`?sheet=approval&ref=<approvalId>`).
+  "approval",
 ] as const;
 export type RouteSheetName = (typeof ROUTE_SHEETS)[number];
 export type RouteSheet = { name: RouteSheetName; academyId: string | null; ref: string | null };

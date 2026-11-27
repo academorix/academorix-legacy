@@ -4,6 +4,13 @@
 @import "@heroui-pro/react/css";
 @import "@academorix/brand/tokens.css";
 @import "@academorix/theming/theme.css";
+/* The theme layer, as in the console and Ops (docs/standards/theming.md; ACA-1021): corner roles, the one
+   field look, fonts, density and the component layer, then the C look and the surface ladder, in this order.
+   Oversight's own rules below come later, so where they differ they win by order. */
+@import "@academorix/theming/roles.css";
+@import "@academorix/theming/controls.css";
+@import "@academorix/theming/controls-rows.css";
+@import "@academorix/theming/surfaces.css";
 @import "@academorix/brand/illustrations.css";
 /* The Assistant's mark keeps the Academorix lime in every authority's brand. */
 @import "@academorix/brand/ai.css";
@@ -14,22 +21,11 @@
 
 /*
  * Radius roles (docs/standards/ui.md "Radius roles"; docs/plans/radius-and-field-unification.md).
- * THE one place Oversight sets a corner: mark 2 px, control 4 px, surface 6 px, pill full. A screen
- * writes only `rounded-control`, `rounded-surface` or `rounded-full` (`rounded-mark` is for the
+ * The values (mark 2 px, control 4 px, surface 6 px, pill full) come from `@academorix/theming/roles.css`.
+ * A screen writes only `rounded-control`, `rounded-surface` or `rounded-full` (`rounded-mark` is for the
  * shared kit's bars, tracks and legend swatches); a HeroUI or HeroUI Pro part takes its corner
  * from the rules below, never from a class. Avatars, switches, radio dots and status dots stay round.
  */
-:root,
-.light,
-.dark,
-[data-theme="light"],
-[data-theme="dark"] {
-  --radius-mark: 2px;
-  --radius: 0.25rem;
-  --field-radius: var(--radius);
-  --radius-surface-size: 6px;
-  --radius-pill: 9999px;
-}
 /* The role utilities, and HeroUI's multiplier steps folded onto the roles (nearest value). */
 @theme inline {
   --radius-mark: var(--radius-mark);
@@ -516,15 +512,6 @@ body {
 .sidebar__menu-item[data-pressed="true"]:not([data-current="true"]) .sidebar__menu-item-content {
   background-color: var(--default-hover);
 }
-.sidebar__menu-item[data-current="true"]::before {
-  content: "";
-  position: absolute;
-  inset-block: 0.375rem;
-  inset-inline-start: 0;
-  width: 3px;
-  border-radius: 9999px;
-  background: var(--mark);
-}
 
 /* The sticky top bar is glass (one of the three places); solid where the person asked for less
    transparency. */
@@ -596,10 +583,20 @@ body {
       padding-inline: var(--density-cell-px);
       font-size: var(--density-text);
     }
-    /* Controls: text fields, selects and buttons share one height (icon-only keep their square). */
+    /* Controls: text fields, selects and buttons share one type step (icon-only keep their square). */
     :is(.input, .select__trigger, .button:not(.button--icon-only)) {
-      min-height: var(--density-control-h);
       font-size: var(--density-text);
+    }
+    .input,
+    .select__trigger {
+      min-height: var(--density-control-h);
+    }
+    /* Buttons shrink to the density height with a fine pointer only; a touch screen keeps the
+       44 px target (ui.md C9) at every density. */
+    @media (pointer: fine) {
+      .button:not(.button--icon-only) {
+        min-height: var(--density-control-h);
+      }
     }
     /* Cards. */
     .card {
@@ -848,10 +845,11 @@ body {
     }
   }
 
-  /* A row, a tile or a card that is one target. */
-  .pressable.pressable.pressable:is(.pressable--row, .pressable--card) {
+  /* A card that is one target. */
+  .pressable.pressable.pressable.pressable--card {
     display: block;
     width: 100%;
+    border-radius: var(--radius-surface-size);
     @media (hover: hover) {
       &[data-hovered="true"] {
         background-color: var(--pressable-hover);
@@ -870,9 +868,6 @@ body {
         background-color: var(--accent-soft-hover);
       }
     }
-  }
-  .pressable.pressable.pressable.pressable--card {
-    border-radius: var(--radius-surface-size);
     @media (prefers-reduced-motion: no-preference) {
       &[data-pressed="true"] {
         transform: scale(var(--press-scale, 0.97));
@@ -924,34 +919,6 @@ body {
   .table__row .row-quick:focus-visible,
   .table__row .row-quick[data-pending="true"] {
     opacity: 1;
-  }
-
-  /* A page in a bar of pages: the open one carries the accent line and the strong weight. */
-  .pressable.pressable.pressable.pressable--nav {
-    display: inline-flex;
-    min-height: calc(var(--spacing) * 11);
-    align-items: center;
-    padding-inline: calc(var(--spacing) * 3);
-    border-radius: var(--radius) var(--radius) 0 0;
-    box-shadow: inset 0 -2px 0 transparent;
-    color: var(--muted);
-    font-size: var(--text-sm);
-    font-weight: 500;
-    @media (hover: hover) {
-      &[data-hovered="true"] {
-        color: var(--foreground);
-        background-color: var(--pressable-hover);
-      }
-    }
-    &[data-pressed="true"] {
-      color: var(--foreground);
-      background-color: var(--pressable-pressed);
-    }
-    &[data-selected="true"] {
-      color: var(--foreground);
-      font-weight: 600;
-      box-shadow: inset 0 -2px 0 var(--mark);
-    }
   }
 }
 

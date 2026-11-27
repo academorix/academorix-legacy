@@ -3,7 +3,7 @@ import { useConnectStatus } from "@academorix/api/react";
 import { isCapabilityUnlocked, stripeIntegrationState } from "@academorix/domain";
 import { CircleCheck, CircleExclamation, CircleInfo, CircleXmark, Clock } from "@gravity-ui/icons";
 import { Stepper } from "@heroui-pro/react/stepper";
-import { Chip } from "@heroui/react";
+import { Button, Chip } from "@heroui/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 
@@ -19,6 +19,7 @@ import {
   setupSteps,
   STEP_IDS,
   STEP_VIEW,
+  type BankShown,
   type StatusIconName,
   type StatusView,
 } from "./pay-model";
@@ -199,4 +200,56 @@ export function SetupSteps({ status }: { status: ConnectStatus }) {
       </p>
     </div>
   );
+}
+
+/**
+ * The payout bank as Stripe reported it, or why it is not shown (CN-17, ACA-1067): a failed read
+ * says so with a retry (never "no bank"), a withheld one says a second factor is needed or a
+ * support session hides it. `row` words "none" for one payout's currency.
+ */
+export function PayoutBankText({
+  shown,
+  onRetry,
+  row = false,
+}: {
+  shown: BankShown;
+  onRetry?: () => void;
+  row?: boolean;
+}) {
+  const t = useT();
+  switch (shown.kind) {
+    case "bank":
+      return (
+        <span className="inline-flex flex-wrap items-baseline gap-x-2">
+          <span className="type-data font-medium" dir="ltr">
+            {t("console.money.r117.bank.masked", { last4: shown.last4 })}
+          </span>
+          {shown.bankName ? <span className="text-muted">{shown.bankName}</span> : null}
+        </span>
+      );
+    case "failed":
+      return (
+        <span className="inline-flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1 text-danger">
+            <CircleExclamation aria-hidden className="size-4 shrink-0" />
+            {t("console.money.payoutBank.failed")}
+          </span>
+          {onRetry ? (
+            <Button size="sm" variant="secondary" onPress={onRetry}>
+              {t("console.money.payoutBank.retry")}
+            </Button>
+          ) : null}
+        </span>
+      );
+    case "withheld":
+      return <span className="text-muted">{t("console.money.payoutBank.withheld")}</span>;
+    case "none":
+      return (
+        <span className="text-muted">
+          {row ? t("console.money.payoutBank.rowNone") : t("console.money.payoutBank.none")}
+        </span>
+      );
+    default:
+      return <span className="text-muted">{t("console.money.r117.notRead")}</span>;
+  }
 }

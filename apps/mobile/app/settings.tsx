@@ -20,7 +20,7 @@ import { DataExportRow } from "@/components/settings/data-export-row";
 import { SharedDeskSettings } from "@/components/settings/shared-desk-settings";
 import { ToursSettings } from "@/components/settings/tours-settings";
 import { USER_SETTING_GROUPS, UserSettings } from "@/components/settings/user-settings";
-import { LanguageList } from "@/components/onboarding/language-picker";
+import { LanguageSwitcher } from "@/components/ui/language-switcher";
 import { PersonalSetupRow } from "@/components/onboarding/onboarding-cards";
 import { ExternalMark } from "@/components/ui/external-mark";
 import { NavRow as ListNavRow } from "@/components/ui/nav-row";
@@ -207,8 +207,7 @@ export default function Settings() {
           fallback={
             <>
               <View className="gap-3">
-                <Eyebrow className="px-1">{t("mobile.settings.language")}</Eyebrow>
-                <LanguageList testIDPrefix="settings.language" />
+                <LanguageSwitcher testID="settings.language" />
               </View>
 
               <View className="gap-3">

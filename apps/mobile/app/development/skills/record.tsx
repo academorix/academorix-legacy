@@ -38,6 +38,7 @@ import { useI18n } from "@/lib/i18n";
 import { memberText } from "@/lib/member-text";
 import { programmeOf } from "@/lib/programme";
 import { useToast } from "@/lib/toast";
+import { uploadsUnavailableText } from "@/lib/uploads-unavailable";
 
 /**
  * Record a skills challenge attempt (AI scope wave 2; behind `video.skillsChallenges`): film up to
@@ -86,7 +87,13 @@ export default function RecordSkillAttempt() {
       setResult(done);
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch (e) {
-      toastFailure(toast, t("mobile.skills.uploadFailed"), e);
+      // No scanner here (ACA-2192): the clip is the point, so say it can't be sent yet, in the
+      // member's language (ACA-2224), not the generic "carry on without one".
+      const unavailable = uploadsUnavailableText(t, e, t("mobile.skills.uploadsUnavailable"));
+      if (unavailable) {
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+        toast.show({ variant: "warning", label: unavailable });
+      } else toastFailure(toast, t("mobile.skills.uploadFailed"), e);
     } finally {
       setProgress(null);
     }

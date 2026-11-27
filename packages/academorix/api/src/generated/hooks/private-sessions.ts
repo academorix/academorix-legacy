@@ -3,7 +3,7 @@
 // Regenerate with `pnpm gen:hooks`; `pnpm gen:hooks:check` fails on drift.
 
 import type { AcademorixClient } from "../../client";
-import { useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
+import { type EndpointMutationOptions, useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
 import { endpointSpecs } from "../query-keys";
 
 /*
@@ -16,49 +16,49 @@ type Out<K extends keyof AcademorixClient> = AcademorixClient[K] extends (...arg
 const E = endpointSpecs.privateSessions;
 
 /** `PUT /private-sessions/bookings/:id/accept` (scheduling.acceptPrivateSession); the idempotency key is added here. Refreshes: privateSessions, admin, audit, commerce. */
-export const useAcceptPrivateSessionMutation = () =>
-  useEndpointMutation(E.acceptPrivateSession, (api, input: In<"acceptPrivateSession">) => api.acceptPrivateSession(input));
+export const useAcceptPrivateSessionMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.acceptPrivateSession, (api, input: In<"acceptPrivateSession">) => api.acceptPrivateSession(input), options);
 
 /** `POST /private-sessions/coaches/:staffId/exceptions` (scheduling.addAvailabilityException); the idempotency key is added here. Refreshes: privateSessions, admin, audit, schedule. */
-export const useAddAvailabilityExceptionMutation = () =>
-  useEndpointMutation(E.addAvailabilityException, (api, input: In<"addAvailabilityException">) => api.addAvailabilityException(input));
+export const useAddAvailabilityExceptionMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.addAvailabilityException, (api, input: In<"addAvailabilityException">) => api.addAvailabilityException(input), options);
 
 /** `GET /private-sessions/coaches/:staffId/exceptions` (scheduling.availabilityExceptions). Pass null (or undefined) until ready. */
 export const useAvailabilityExceptions = (params: NonNullable<In<"availabilityExceptions">> | null | undefined) =>
   useEndpointQuery<object, Out<"availabilityExceptions">>(E.availabilityExceptions, params ?? {}, (api) => api.availabilityExceptions(params as In<"availabilityExceptions">), { enabled: params != null });
 
 /** `PUT /private-sessions/bookings/:id/cancel` (scheduling.cancelPrivateBooking); the idempotency key is added here. Refreshes: privateSessions, admin, audit, commerce. */
-export const useCancelPrivateBookingMutation = () =>
-  useEndpointMutation(E.cancelPrivateBooking, (api, input: In<"cancelPrivateBooking">) => api.cancelPrivateBooking(input));
+export const useCancelPrivateBookingMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.cancelPrivateBooking, (api, input: In<"cancelPrivateBooking">) => api.cancelPrivateBooking(input), options);
 
 /** `POST /private-sessions/bookings` (scheduling.createPrivateBooking); the idempotency key is added here. Refreshes: privateSessions, admin, audit, commerce. */
-export const useCreatePrivateBookingMutation = () =>
-  useEndpointMutation(E.createPrivateBooking, (api, input: In<"createPrivateBooking">) => api.createPrivateBooking(input));
+export const useCreatePrivateBookingMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.createPrivateBooking, (api, input: In<"createPrivateBooking">) => api.createPrivateBooking(input), options);
 
 /** `PUT /private-sessions/bookings/:id/no-show` (scheduling.markPrivateNoShow); the idempotency key is added here. Refreshes: privateSessions, admin, audit, commerce. */
-export const useMarkPrivateNoShowMutation = () =>
-  useEndpointMutation(E.markPrivateNoShow, (api, input: In<"markPrivateNoShow">) => api.markPrivateNoShow(input));
+export const useMarkPrivateNoShowMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.markPrivateNoShow, (api, input: In<"markPrivateNoShow">) => api.markPrivateNoShow(input), options);
 
 /** `GET /private-sessions` (scheduling.privateSessions). */
 export const usePrivateSessions = () =>
   useEndpointQuery(E.privateSessions, {}, (api) => api.privateSessions());
 
 /** `PUT /private-sessions/bookings/:id/propose` (scheduling.proposePrivateSession); the idempotency key is added here. Refreshes: privateSessions, admin, audit. */
-export const useProposePrivateSessionMutation = () =>
-  useEndpointMutation(E.proposePrivateSession, (api, input: In<"proposePrivateSession">) => api.proposePrivateSession(input));
+export const useProposePrivateSessionMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.proposePrivateSession, (api, input: In<"proposePrivateSession">) => api.proposePrivateSession(input), options);
 
 /** `DELETE /private-sessions/coaches/:staffId/exceptions/:id` (scheduling.removeAvailabilityException); the idempotency key is added here. Refreshes: privateSessions, admin, audit, schedule. */
-export const useRemoveAvailabilityExceptionMutation = () =>
-  useEndpointMutation(E.removeAvailabilityException, (api, input: In<"removeAvailabilityException">) => api.removeAvailabilityException(input));
+export const useRemoveAvailabilityExceptionMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.removeAvailabilityException, (api, input: In<"removeAvailabilityException">) => api.removeAvailabilityException(input), options);
 
 /** `POST /private-sessions/requests` (scheduling.requestPrivateSession); the idempotency key is added here. Refreshes: privateSessions, admin, audit. */
-export const useRequestPrivateSessionMutation = () =>
-  useEndpointMutation(E.requestPrivateSession, (api, input: In<"requestPrivateSession">) => api.requestPrivateSession(input));
+export const useRequestPrivateSessionMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.requestPrivateSession, (api, input: In<"requestPrivateSession">) => api.requestPrivateSession(input), options);
 
 /** `PUT /private-sessions/coaches/:staffId/availability` (scheduling.savePrivateAvailability); the idempotency key is added here. Refreshes: privateSessions, admin, audit. */
-export const useSavePrivateAvailabilityMutation = () =>
-  useEndpointMutation(E.savePrivateAvailability, (api, input: In<"savePrivateAvailability">) => api.savePrivateAvailability(input));
+export const useSavePrivateAvailabilityMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.savePrivateAvailability, (api, input: In<"savePrivateAvailability">) => api.savePrivateAvailability(input), options);
 
 /** `PUT /private-sessions/coaches/:staffId` (scheduling.savePrivateCoach); the idempotency key is added here. Refreshes: privateSessions, admin, audit. */
-export const useSavePrivateCoachMutation = () =>
-  useEndpointMutation(E.savePrivateCoach, (api, input: In<"savePrivateCoach">) => api.savePrivateCoach(input));
+export const useSavePrivateCoachMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.savePrivateCoach, (api, input: In<"savePrivateCoach">) => api.savePrivateCoach(input), options);

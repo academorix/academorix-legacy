@@ -27,6 +27,31 @@ export const operatorJobsFixture: Res<support.ServiceClient, "operatorJobs"> = {
   canRetry: false,
 };
 
+/** `GET /support/operator/releases/live` (support.operatorLiveReleases) */
+export const operatorLiveReleasesFixture: Res<support.ServiceClient, "operatorLiveReleases"> = {
+  sources: [
+    {
+      source: "app_store",
+      platform: null,
+      state: "ok",
+      liveVersion: null,
+      entries: [
+        {
+          kind: "store_live",
+          name: null,
+          version: null,
+          build: null,
+          status: null,
+          detail: null,
+          platforms: ["platforms"],
+          at: null,
+        },
+      ],
+      checkedAt: "checkedAt",
+    },
+  ],
+};
+
 /** `GET /support/operator/releases` (support.operatorReleases) */
 export const operatorReleasesFixture: Res<support.ServiceClient, "operatorReleases"> = {
   releases: [
@@ -90,6 +115,25 @@ export const operatorRosterFixture: Res<support.ServiceClient, "operatorRoster">
       invitedUntil: null,
     },
   ],
+};
+
+/** `GET /support/operator/tenants/:id/requests` (support.operatorTenantRequests) */
+export const operatorTenantRequestsFixture: Res<support.ServiceClient, "operatorTenantRequests"> = {
+  entries: [
+    {
+      id: "id",
+      at: "at",
+      endedAt: null,
+      method: "method",
+      service: "service",
+      route: "route",
+      outcome: null,
+      redacted: false,
+      sessionId: "sessionId",
+      grantId: "grantId",
+    },
+  ],
+  nextCursor: null,
 };
 
 /** `GET /support/operator/tickets/:id` (support.operatorTicket) */
@@ -191,11 +235,13 @@ export const setOperatorRosterFixture: Res<support.ServiceClient, "setOperatorRo
 /** Every fixture of the domain by registry name, with the route that returns it. */
 export const opsConsoleFixtures = {
   "support.operatorJobs": { method: "GET", path: "/support/operator/jobs", response: operatorJobsFixture },
+  "support.operatorLiveReleases": { method: "GET", path: "/support/operator/releases/live", response: operatorLiveReleasesFixture },
   "support.operatorReleases": { method: "GET", path: "/support/operator/releases", response: operatorReleasesFixture },
   "support.operatorReply": { method: "POST", path: "/support/operator/tickets/:id/messages", response: operatorReplyFixture },
   "support.operatorResolveTicket": { method: "PUT", path: "/support/operator/tickets/:id/resolve", response: operatorResolveTicketFixture },
   "support.operatorRetryDeadLetter": { method: "POST", path: "/support/operator/jobs/dead-letters/:id/retry", response: operatorRetryDeadLetterFixture },
   "support.operatorRoster": { method: "GET", path: "/support/operator/roster", response: operatorRosterFixture },
+  "support.operatorTenantRequests": { method: "GET", path: "/support/operator/tenants/:id/requests", response: operatorTenantRequestsFixture },
   "support.operatorTicket": { method: "GET", path: "/support/operator/tickets/:id", response: operatorTicketFixture },
   "support.operatorTickets": { method: "GET", path: "/support/operator/tickets", response: operatorTicketsFixture },
   "support.operatorTrail": { method: "GET", path: "/support/operator/trail", response: operatorTrailFixture },

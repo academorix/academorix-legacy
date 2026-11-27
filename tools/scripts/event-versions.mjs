@@ -7,19 +7,51 @@
 //  - a vN topic (N ≥ 2) names its predecessor with `@supersedes <topic>` in its JSDoc; the predecessor
 //    is declared in the same file with version N-1, or the tag says `removed` once it is gone.
 // Internal job topics (only the owning service subscribes) are exempt with `@internal-job` in the JSDoc.
+// A payload imported from a sibling file (`import type { X } from "./events"`, as a topics file written by
+// tools/scripts/gen-service.mjs imports it) is read in that file.
 import { readdirSync, readFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const TOPIC_RE =
   /((?:\/\*\*(?:(?!\*\/)[\s\S])*\*\/\s*)?)export const \w+\s*=\s*new Topic<(\w+)>\(\s*"([^"]+)"/g;
 
-/** The topics declared in one source file, with what the check needs to know about each. */
-export function parseTopics(source) {
+const interfaceBody = (source, type) =>
+  new RegExp(`interface ${type}\\b[^{]*\\{([\\s\\S]*?)\\n\\}`).exec(source)?.[1];
+
+/**
+ * The relative module a type is imported from in `source` (`import type { X } from "./events"`), or null.
+ * Only a relative module: a payload is declared inside the service.
+ */
+export function typeImportFrom(source, type) {
+  for (const m of source.matchAll(
+    /import\s+(?:type\s+)?\{([^}]*)\}\s+from\s+["'](\.{1,2}\/[^"']+)["']/g,
+  )) {
+    const names = m[1].split(",").map(
+      (n) =>
+        n
+          .trim()
+          .replace(/^type\s+/, "")
+          .split(/\s+as\s+/)[0],
+    );
+    if (names.includes(type)) return m[2];
+  }
+  return null;
+}
+
+/**
+ * The topics declared in one source file, with what the check needs to know about each. `lookup(type)`
+ * returns the text of the file a payload declared elsewhere is imported from (or undefined).
+ */
+export function parseTopics(source, lookup = () => undefined) {
   const topics = [];
   for (const m of source.matchAll(TOPIC_RE)) {
     const [, doc, type, name] = m;
-    const body = new RegExp(`interface ${type}\\b[^{]*\\{([\\s\\S]*?)\\n\\}`).exec(source)?.[1];
+    let body = interfaceBody(source, type);
+    if (body === undefined) {
+      const other = lookup(type);
+      if (other !== undefined) body = interfaceBody(other, type);
+    }
     const version = body ? /^\s*version:\s*(\d+);/m.exec(body)?.[1] : undefined;
     const supersedes = /@supersedes\s+([\w-]+)(\s+removed\b)?/.exec(doc);
     topics.push({
@@ -91,7 +123,18 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   for (const file of tsFiles(join(root, "services"))) {
     const source = readFileSync(file, "utf8");
     if (!source.includes("new Topic<")) continue;
-    const topics = parseTopics(source);
+    const lookup = (type) => {
+      const from = typeImportFrom(source, type);
+      if (from === null) return undefined;
+      for (const candidate of [`${from}.ts`, join(from, "index.ts")])
+        try {
+          return readFileSync(join(dirname(file), candidate), "utf8");
+        } catch {
+          // try the next form
+        }
+      return undefined;
+    };
+    const topics = parseTopics(source, lookup);
     count += topics.length;
     for (const p of checkTopics(topics)) {
       failures++;

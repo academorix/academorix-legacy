@@ -1,7 +1,8 @@
 # 0050 — API catalogue from code; `defineEndpoint` with `run` for new endpoints
 
 - Status: Accepted for path A (owner, 16 Nov 2026, relayed by the design lane). Amended 17 Nov 2026: decisions 2 and 3 and the first
-  Rejected item are replaced by the section "Amendment of 17 Nov 2026" below (owner chose option B). Built state in `STATE.md`.
+  Rejected item are replaced by the section "Amendment of 17 Nov 2026" below (owner chose option B). Amended 26 Nov 2026: the manifest
+  additions of row 14.22 are built into the generator ("Amendment of 26 Nov 2026"). Built state in `STATE.md`.
 - Date: 2026-11-16
 - Deciders: the owner (path A in full); Claude (design)
 - Supersedes: ADR 0019 (`defineEndpoint()` and one registry emitted by encore-compose); ADR 0018 in part (the
@@ -87,3 +88,32 @@ Source: `docs/plans/encore-generator-study-2026-11.md` (study and pilot), owner 
   except `source`; the surface script equal; migrations, `encore.app` and the auth handler untouched; one reversible commit per service.
 - **Not changed**: the catalogue, `pnpm api:compat`, the risk policy, tenant and scope rules, money, the PII table. `defineEntity` stays
   MikroORM's (no new function; the erasure class of each field stays in `field-classes.ts`).
+
+## Amendment of 26 Nov 2026: the manifest additions of row 14.22 (ACA-201)
+
+Source: Linear ACA-201 (row 14.22, "the manifest additions" of `docs/plans/define-app.md`), CTO ruling of 26 Nov: we build it
+ourselves, on this generator. The additions were asked of a `figentra.yaml` compose (ADR 0019); compose stays withdrawn, so each one
+is built into `service.declaration.ts` and `tools/scripts/gen-service.mjs`. This amendment adds to the one of 17 Nov and replaces
+nothing in it.
+
+- **Endpoint options and `services/endpoints.json`.** The `defineEndpoint()` options are the `endpoint` of `defineAction` /
+  `defineQuery` (method, path, expose, auth, tags), already written as the literal `api()` options; `gen-service.mjs --all --registry`
+  emits the declared services' rows of `services/endpoints.json` (resource, invalidates, idempotent, permission, audit, sensitive) and
+  `--check` keeps them fresh. The rows of services that are not declared stay hand-written until they are.
+- **Presets.** `services/app.declaration.ts` (`defineApp({ presets })`, read like a service declaration, never run) holds the service
+  defaults that `defineApp({ defaults })` was meant for: middlewares (rate limits are the `retryAfterHeader` middleware), the
+  idempotency store, the audit recorders, the event delivery guarantee and subscription defaults. A declaration takes one with
+  `preset: "<name>"`; its own values win, and idempotency and audit are taken only by a service with a keyed or audited write. The
+  preset's values are hashed with the service, so a changed preset makes its services stale. Refusal G24.
+- **`workflows: true`** writes `workflow-triggers.ts`: the `<service>-workflow-tick` topic (an internal job) and its subscription, the
+  `POST /internal/<service>/workflows/tick` sweeper and the `<service>-workflows` cron, with the export and resource names tenancy and
+  notifications use by hand today, so a converted service keeps its Encore resources. The engine stays the service's own `workflows()`
+  (ADR 0016). Refusal G23 (a trigger name taken elsewhere, a hand-written triggers file); the engine's export is G9.
+- **Event version validation.** A generated topic declares `version` and, from version 2, `supersedes`; the generator applies
+  `docs/standards/event-versioning.md` from the declaration and reads the payload's literal `version: N` (refusal G22).
+  `tools/scripts/event-versions.mjs` stays the gate for hand-written topics and now follows a payload's relative type import, so a
+  generated topics file passes it too.
+- **Gateway and CORS** stay in `services/encore.app`, the one file Encore reads them from (one gateway per product). The app
+  declaration refuses `global_cors`, `gateway` and the other `encore.app` keys instead of writing them.
+- **Not changed**: the proof gate for a converted service, the catalogue, `pnpm api:compat`, tenant and scope rules. No service in the
+  repository names a preset or `workflows: true` yet, so no generated file changes.

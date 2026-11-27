@@ -25,12 +25,14 @@ import {
 import { useAvatarSeason } from "@academorix/api/react";
 import { useTenant } from "@academorix/tenancy";
 import clsx from "clsx";
+import { characterArt } from "./character-art";
 import {
   createContext,
   createElement,
   useContext,
   useId,
   useMemo,
+  useState,
   type ReactNode,
   type SVGProps,
 } from "react";
@@ -109,6 +111,8 @@ export interface RoleAvatarProps extends DefaultAvatarInput {
   joinedOn?: string | null;
   /** The academy's colour for the kit; the page's by default. */
   kitColour?: string | null;
+  /** The avatar's size in CSS pixels, to pick a library character's crop (AC-3); 32 by default. */
+  px?: number;
 }
 
 /**
@@ -134,15 +138,21 @@ export function RoleAvatar({
   dateOfBirth,
   joinedOn,
   kitColour,
+  px = 32,
 }: RoleAvatarProps) {
   const id = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const page = useContext(AvatarPageContext);
+  const [failedArt, setFailedArt] = useState<string | null>(null);
   const input = { role, seed, sportKey, initials, avatar, choice };
   const base = defaultAvatar(input);
-  // An athlete shows initials until a character is picked (AC-8); a stored builder config is ignored.
+  // An athlete shows initials until a character is picked from the library (AC-8, AC-1); a stored
+  // builder config is ignored. A pick is drawn from the brand pack (AC-3); without the pack, or
+  // when its file does not load, the initials tile stands in.
   const face = athleteFace(input);
+  const picked = face.kind === "library" && !base.initials ? characterArt(face.id, px) : null;
+  const art = picked && picked.src !== failedArt ? picked : null;
   const a =
-    face.kind === "initials" && !base.initials ? { ...base, initials: nameInitials(name) } : base;
+    face.kind !== "character" && !base.initials ? { ...base, initials: nameInitials(name) } : base;
   const theme = a.seasonOff ? null : season === undefined ? page.season : season;
   const earned =
     badge !== undefined
@@ -170,6 +180,34 @@ export function RoleAvatar({
     "aria-label": decorative ? undefined : name,
     role: decorative ? undefined : "img",
   };
+
+  if (art) {
+    const B = AVATAR_BOX;
+    return (
+      <svg {...svgProps} className={clsx("size-8 shrink-0", className)} viewBox={`0 0 ${B} ${B}`}>
+        <clipPath id={`${id}-mask`}>
+          {shape === "circle" ? (
+            <circle cx={B / 2} cy={B / 2} r={B / 2} />
+          ) : (
+            <rect height={B} rx={AVATAR_RADIUS} width={B} />
+          )}
+        </clipPath>
+        <g clipPath={`url(#${id}-mask)`}>
+          <rect fill={`var(${a.tint.ground.token})`} height={B} width={B} />
+          <image
+            height={B}
+            href={
+              typeof window !== "undefined" && window.devicePixelRatio > 1 ? art.src2x : art.src
+            }
+            onError={() => setFailedArt(art.src)}
+            preserveAspectRatio="xMidYMax slice"
+            width={B}
+          />
+        </g>
+        <Hairline box={B} radius={AVATAR_RADIUS} shape={shape} />
+      </svg>
+    );
+  }
 
   if (drawing) {
     const B = AVATAR_BOX;

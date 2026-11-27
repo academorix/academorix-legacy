@@ -15,8 +15,7 @@ import { useT } from "@/lib/i18n";
 
 import { useAllowed } from "../athletes/use-allowed";
 import { Bound } from "../commerce/kit";
-import { ConfirmDialog } from "../crud/confirm-dialog";
-import type { FieldValue, FormField, FormValues } from "../crud/types";
+import { ConfirmDialog, type FieldValue, type FormField, type FormValues } from "../crud";
 import { OverlayForm, OverlaySheet, ResourceDrawer } from "../drawer";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { SettingsCard, SettingsRow, SettingsRows } from "./kit";

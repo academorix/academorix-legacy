@@ -12,6 +12,9 @@
  *                once; one slow pulse on "Tracking".
  *   VideoCheck   a Night stage: the clip timeline (footage, shots, sprints, press), a Football /
  *                Basketball switch (the library Segment in `sport-card.tsx`, which holds the chosen sport) and the three approval steps.
+ *                A picture that answers a press (ui.md "Frames", `kit/example-picture`): the switch
+ *                changes the sport, a clip mark opens its detail in the card's drawer, the step's
+ *                button shows the example note; local state only, back as drawn after 20 s untouched.
  *   VideoShare   the lime stage: Upload and Share side by side, each with a live console screen.
  *
  * The shared parts (needs, price by plan, questions, related, the closing band) are in `../shared`.
@@ -34,6 +37,8 @@ import type {
 } from "@/lib/marketing/content";
 
 import { Eyebrow, Head, Title } from "../../../kit/base";
+import { ExampleRow } from "../../../kit/example-controls";
+import { PicturePress } from "../../../kit/example-picture";
 import { LoopStage } from "../../../kit/loop-stage";
 import { FitBox } from "../../../kit/fit-scale";
 import { Roll } from "../../../kit/motion";
@@ -357,15 +362,43 @@ export function VideoHero({ section: s, site }: SectionProps<AoVideoHeroSection>
 
 /* ─── the clip timeline, the switch, the three steps ────────────────────────────────────── */
 
-function Mark({ m, lane }: { m: AoVideoMark; lane: "shots" | "sprints" | "press" }) {
+/** A clip mark on its lane: a press opens its detail (the lane, the time, approved or waiting). */
+function Mark({
+  m,
+  lane,
+  label,
+  legend,
+}: {
+  m: AoVideoMark;
+  lane: "shots" | "sprints" | "press";
+  /** The lane's name. */
+  label: string;
+  legend: AoVideoCheckSection["card"]["legend"];
+}) {
+  const ok = m.state === "ok";
   return (
-    <span
-      className={cn("ao-va-mk", m.state === "ok" ? "ok" : "tc", m.selected && "sel")}
+    <ExampleRow
+      className={cn("ao-va-mk", ok ? "ok" : "tc", m.selected && "sel")}
+      detail={
+        <>
+          <dl>
+            <dt>{label}</dt>
+            <dd>
+              <span dir="ltr">{m.at}</span>
+            </dd>
+          </dl>
+          <p className="inline-flex items-center gap-1.5">
+            {ok ? <Check aria-hidden="true" /> : null}
+            {ok ? legend.ok : legend.wait}
+          </p>
+        </>
+      }
       style={{ "--at": `${m.pct}%` } as Vars}
+      title={`${label} ${m.at}`}
     >
       <Ic name={lane === "shots" ? "shot" : lane === "sprints" ? "sprint" : "press"} />
       <span className="t">{m.at}</span>
-    </span>
+    </ExampleRow>
   );
 }
 
@@ -466,7 +499,7 @@ function StepBlock({ step: st, i, join }: { step: Step; i: number; join: boolean
             </span>
           </span>
         ) : null}
-        {st.action ? <span className="ao-va-btn">{st.action}</span> : null}
+        {st.action ? <PicturePress className="ao-va-btn">{st.action}</PicturePress> : null}
         {st.card ? (
           <span className="ao-va-pc">
             <span className="ao-va-pc-h">
@@ -496,6 +529,7 @@ export function VideoCheck({ section: s }: SectionProps<AoVideoCheckSection>) {
       <div className="ld-wrap">
         <Head eyebrow={s.label} id={id} lede={s.body} mark={s.titleMark} title={s.title ?? ""} />
         <VideoSportCard
+          alt={c.alt}
           head={
             <span className="ao-va-card-t">
               <b>{c.title}</b>
@@ -505,15 +539,19 @@ export function VideoCheck({ section: s }: SectionProps<AoVideoCheckSection>) {
           label={c.sportsLabel}
           sports={c.sports.map((sp) => ({ key: sp.key, tab: sp.tab, icon: <Ic name={sp.key} /> }))}
         >
-          <div aria-label={c.alt} role="img">
-            <div aria-hidden="true" className="contents">
+          <div>
+            <div className="contents">
               <div className="ao-va-tracks">
                 {sel ? (
-                  <div className="ao-va-ph" style={{ "--p": sel.pct / 100 } as Vars}>
+                  <div
+                    aria-hidden="true"
+                    className="ao-va-ph"
+                    style={{ "--p": sel.pct / 100 } as Vars}
+                  >
                     <b>{sel.at}</b>
                   </div>
                 ) : null}
-                <div className="ao-va-lane ao-va-ruler">
+                <div aria-hidden="true" className="ao-va-lane ao-va-ruler">
                   <span className="ao-va-ln" />
                   <span className="ao-va-lt">
                     {c.ruler.map((r, i) => (
@@ -552,7 +590,15 @@ export function VideoCheck({ section: s }: SectionProps<AoVideoCheckSection>) {
                           <Wave />
                         </span>
                       ) : (
-                        lane.marks.map((m) => <Mark key={m.at} lane={lane.kind as "shots"} m={m} />)
+                        lane.marks.map((m) => (
+                          <Mark
+                            key={m.at}
+                            label={lane.label}
+                            lane={lane.kind as "shots"}
+                            legend={c.legend}
+                            m={m}
+                          />
+                        ))
                       )}
                     </span>
                   </div>
@@ -560,7 +606,7 @@ export function VideoCheck({ section: s }: SectionProps<AoVideoCheckSection>) {
               </div>
               <div className="ao-va-legend">
                 <span className="ao-va-mk ok">
-                  <Check />
+                  <Check aria-hidden="true" />
                   {c.legend.ok}
                 </span>
                 <span className="ao-va-mk tc">{c.legend.wait}</span>

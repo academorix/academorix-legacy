@@ -34,3 +34,17 @@ describe("minorToInput and halfOf", () => {
     expect(halfOf(1)).toBe(0);
   });
 });
+
+describe("minorToInput on a bad server amount (follow-up 9)", () => {
+  it("fills an empty field instead of throwing", () => {
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, 12.5, 2 ** 60]) {
+      expect(minorToInput(bad, "AED"), String(bad)).toBe("");
+    }
+  });
+
+  it("still prints a good amount, including zero and a negative", () => {
+    expect(minorToInput(0, "AED")).toBe("0.00");
+    expect(minorToInput(5, "AED")).toBe("0.05");
+    expect(minorToInput(-1250, "AED")).toBe("-12.50");
+  });
+});

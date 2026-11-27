@@ -13,7 +13,7 @@ import { Outlet } from "react-router";
 
 import type { SettingsValues } from "@academorix/api";
 
-import type { FieldValue } from "../crud/types";
+import type { FieldValue } from "../crud";
 import { useConsoleList } from "../refine";
 import { ErrorNote, FormSkeleton } from "../ui";
 import { FrameworkCards } from "./framework/framework-page";

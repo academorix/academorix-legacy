@@ -1,0 +1,45 @@
+{
+  "description": "A 200 stream that sends some text, then an error object (throttled).",
+  "source": "hand-written from the Amazon Bedrock Mantle (OpenAI-compatible Chat Completions) documentation; NOT a recording; the in-stream error object is the OpenAI-compatible one, a guess for Mantle",
+  "status": 200,
+  "events": [
+    {
+      "id": "chatcmpl-0b7e",
+      "object": "chat.completion.chunk",
+      "created": 1795700000,
+      "model": "zai.glm-5",
+      "choices": [
+        {
+          "index": 0,
+          "delta": {
+            "role": "assistant",
+            "content": ""
+          },
+          "finish_reason": null
+        }
+      ]
+    },
+    {
+      "id": "chatcmpl-0b7e",
+      "object": "chat.completion.chunk",
+      "created": 1795700000,
+      "model": "zai.glm-5",
+      "choices": [
+        {
+          "index": 0,
+          "delta": {
+            "content": "Start with"
+          },
+          "finish_reason": null
+        }
+      ]
+    },
+    {
+      "error": {
+        "message": "Too many requests, please wait before trying again.",
+        "type": "rate_limit_error",
+        "code": "429"
+      }
+    }
+  ]
+}

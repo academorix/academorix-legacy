@@ -193,6 +193,24 @@ describe("staff assignments", () => {
     const after = await tenancy.staffAssignments({ staffId }, as);
     expect(after.transfers[0]!.status).toBe("approved");
   });
+
+  it("the approvals inbox lists open and approved transfers the caller may act on", async () => {
+    const inbox = await tenancy.staffTransferInbox({ authData: A.owner });
+    expect(inbox.requested).toHaveLength(0);
+    expect(inbox.approved).toHaveLength(1);
+    expect(inbox.approved[0]).toMatchObject({
+      staffId,
+      staffName: "Omar Head",
+      toBranchName: "North",
+      status: "approved",
+      canDecide: false,
+      canCancel: true,
+    });
+    expect(await tenancy.staffTransferInbox({ authData: B.owner })).toEqual({
+      requested: [],
+      approved: [],
+    });
+  });
 });
 
 describe("staff assignments isolation", () => {

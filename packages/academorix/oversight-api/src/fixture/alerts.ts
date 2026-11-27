@@ -15,6 +15,7 @@ import { PACK } from "./academies-data";
 import { recordAudit } from "./admin-state";
 import {
   ALERT_SEEDS,
+  raisedSeed,
   isDismissed,
   seedLeaf,
   type AlertSeed,
@@ -45,8 +46,10 @@ const REASONS: readonly AlertDismissReason[] = [
 const NOTE_MIN = 20;
 
 /** The alerts this authority's links can raise: none about a triage time where it is not shared. */
-const raisable = (state: FixtureState) =>
-  triageTimesShared(state) ? ALERT_SEEDS : ALERT_SEEDS.filter((a) => !a.triageTime);
+const raisable = (state: FixtureState): readonly AlertSeed[] => [
+  ...(triageTimesShared(state) ? ALERT_SEEDS : ALERT_SEEDS.filter((a) => !a.triageTime)),
+  ...(state.raisedAlerts ?? []).map(raisedSeed),
+];
 
 const storedOf = (state: FixtureState, id: string): StoredAlert => state.alerts[id] ?? {};
 

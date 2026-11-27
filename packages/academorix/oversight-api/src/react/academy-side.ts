@@ -49,7 +49,6 @@ export const useAcademyFinding = (id: string | null) =>
     { findingId: id ?? "" },
     { enabled: id !== null },
   );
-export const useCheckFindingPhoto = () => useOversightWrite("checkFindingPhoto", []);
 /** A reply moves the officials' corrective action to replied. */
 export const useReplyToFinding = () =>
   useOversightWrite("replyToFinding", ["academySide", "inspections", "overview"]);

@@ -114,6 +114,10 @@ en ar hi ur bn ml fil fa ru zh-hans fr es pt-br de tr; every one but en and ar i
    history is left as it is (ACA-1092).
 7. `7_sport_ai_topics_live.up.sql`: the ten `/sports/<sport>#ai-and-analysis` topic chips become Live where
    `changed_by IS NULL` and the status is still Coming.
+8. `8_sport_ai_topics_history.up.sql` (ACA-1309): the history migration 7 left out. One `website_changes` row
+   per chip still as migration 7 left it (action `owner_decision`, coming to live, the nil user as actor since no
+   operator made it, the owner's decision as reason and approval, dated with the chip's `changed_at`), and the
+   same reason on the chip where it was empty. Only the ten keys; idempotent; an edited chip is left alone.
 
 ## Provider catalogue (`provider-catalogue.ts`, 31 providers, no Intercom)
 
@@ -142,11 +146,8 @@ accounting, support desks, sign-in, automation, AI, infrastructure.
 - The ten sport topics `/sports/<sport>#ai-and-analysis`: Live (migration 7; full AI scope is day one).
 - Coming today: nothing seeded. A chip is Coming only when an operator sets it, or when the code ceiling says so
   (`codeCeiling` in `status-rule.ts`: a chip tied by `ADD_ON_CHIPS` to an add-on whose `launchState` is `soon` or
-  `after_launch`). Every key of `ADD_ON_CHIPS` is also in `OWNER_LIVE_OVERRIDES`, so the ceiling forces nothing today.
-- `OWNER_LIVE_OVERRIDES` (`status-rule.ts`, 20 keys: the 16 add-on pages and the 4 add-on topics): keys the ceiling lets
-  stay Live while the price book still says `soon` or has no entry (video analysis, Showcase studio, Shop, Workforce).
-  When an entry's add-on is `live` in the code, `staleOverrides()` names it and `status-rule.test.ts` fails until it is
-  deleted. The landing reads the chip over the price book.
+  `after_launch`). Every add-on is `live` in the price book (ACA-1542; the two SMS sender IDs too, at price on
+  request), so the ceiling forces nothing today. The landing reads the chip over the price book.
 
 ## Rules
 
@@ -206,10 +207,9 @@ counting POSTs described under the content bridge. The PII table (including the 
    are seeded Live, as are the topic chips that stand for an add-on (`/white-label#white-label`,
    `/white-label#own-email-sender`, `/product/marketing#ads`, `/product/setup#guided-onboarding`,
    `/product/staff#{rota,tasks-and-checklists,inventory}`), `/product/shop` and `/status` (a real page, no chip
-   next to it in the footer); migration 7 adds the ten sport AI topics. `OWNER_LIVE_OVERRIDES` (`status-rule.ts`) lets the ceiling guard honour that while
-   the price book still says `soon` or has no add-on (video analysis, Showcase, Shop, Workforce). When the build
-   lane sets `launchState: "live"` an entry is redundant: `status-rule.test.ts` fails until it is deleted. The
-   landing reads them over the price book. The founding bar never shows on the page its link
+   next to it in the footer); migration 7 adds the ten sport AI topics. The price book now says `launchState: "live"` for every add-on (ACA-1542; the two SMS sender IDs are
+   Live at "price on request", D4), so `OWNER_LIVE_OVERRIDES` is gone and no chip has a ceiling; the "not built" ceiling in
+   `status-rule.ts` stays for an add-on that ships later. The landing reads them over the price book. The founding bar never shows on the page its link
    leads to (`/founding`): the seed excludes it and `public.ts` drops a bar whose link equals the page.
 
 ## Billing reads the stored catalogue (ACA-1543, move 1)

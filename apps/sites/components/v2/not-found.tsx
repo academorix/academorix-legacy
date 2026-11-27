@@ -51,7 +51,7 @@ export function V2NotFound({
       <a className="v2-skip" href="#content">
         {labels.skip}
       </a>
-      <V2Header ctx={ctx} otherLocale={languages.find((l) => l !== locale) ?? null} />
+      <V2Header ctx={ctx} languages={languages} />
       <main className="v2-not-found" id="content">
         <div className="v2-wrap">
           <h1 className="v2-h">{labels.notFoundTitle}</h1>

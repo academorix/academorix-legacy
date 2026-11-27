@@ -18,10 +18,11 @@ import {
   TriangleExclamation,
 } from "@gravity-ui/icons";
 import { EmptyState } from "@heroui-pro/react/empty-state";
-import { Button, Popover } from "@heroui/react";
+import { Button, buttonVariants, Popover } from "@heroui/react";
 import { useCallback, type ReactNode } from "react";
 import { Link } from "react-router";
 
+import { TagChip } from "@/components/tag-chip";
 import { ToneChip } from "@/components/tone-chip";
 import { useI18n } from "@/lib/i18n";
 import { contentPartsStrings, type ContentPartsKey } from "@/lib/website/content-parts-strings";
@@ -279,11 +280,7 @@ export function PageStatusChip({
 /** The kind of page ("Landing", "Sport"): a tag, which says what kind; a chip says what state. */
 export function KindTag({ kind }: { kind: WebsitePageKind }) {
   const { kindName } = useContentWords();
-  return (
-    <span className="inline-flex items-center rounded-control bg-surface-secondary px-1.5 py-0.5 text-xs font-medium text-muted">
-      {kindName(kind)}
-    </span>
-  );
+  return <TagChip>{kindName(kind)}</TagChip>;
 }
 
 /** A path or address in the mono type; always left to right, even in Arabic. */
@@ -343,7 +340,7 @@ export function ExternalLink({
       className={
         look === "link"
           ? "inline-flex items-center gap-1 text-sm font-medium text-link"
-          : `button button--${variant} button--sm`
+          : buttonVariants({ variant, size: "sm" })
       }
     >
       {children}
@@ -446,7 +443,7 @@ export function NoAccess({ title }: { title: string }) {
         <EmptyState.Description>{p("noAccessBody")}</EmptyState.Description>
       </EmptyState.Header>
       <EmptyState.Content>
-        <Link className="button button--secondary button--sm" to="/health">
+        <Link className={buttonVariants({ variant: "secondary", size: "sm" })} to="/health">
           {p("backToHealth")}
         </Link>
       </EmptyState.Content>

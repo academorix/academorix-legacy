@@ -117,7 +117,6 @@ export const SignatureRow = defineEntity({
   },
 });
 
-export const ENTITIES = [DocRow, TemplateRow, VersionRow, RequestRow, SignatureRow];
 export type Doc = InferEntity<typeof DocRow>;
 export type Template = InferEntity<typeof TemplateRow>;
 export type Version = InferEntity<typeof VersionRow>;

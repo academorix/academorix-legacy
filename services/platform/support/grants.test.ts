@@ -291,7 +291,13 @@ describe("support grants", () => {
     };
     try {
       await settings.putValue(
-        { idempotencyKey: idem(), scope: "platform", key, value: "https://docs.example.test" },
+        {
+          idempotencyKey: idem(),
+          scope: "platform",
+          key,
+          value: "https://docs.example.test",
+          reason: "Help Centre test",
+        },
         { authData: W.operator },
       );
       const h = await until((r) => r.helpCentreUrl !== "");

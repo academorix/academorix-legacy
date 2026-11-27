@@ -61,13 +61,73 @@ const LANG_NAME: Record<FamilyLang, { short: string; label: string }> = {
 
 /* ------------------------------------------------------------------ words and numbers */
 
-/** Dates read "Mon 23 Nov" in English (day before month, ui.md 5g.9) and Latin digits in Arabic. */
-const DATE_TAG: Record<FamilyLang, string> = { en: "en-GB-u-nu-latn", ar: intlTag("ar") };
+/**
+ * Dates read "Mon 23 Nov" in English (day before month, ui.md 5g.9) and "الاثنين 23 نوفمبر" in Arabic,
+ * with Latin digits. They are spelled from fixed names, not `Intl.DateTimeFormat`: the server's and
+ * the browser's engines punctuate the same date differently ("Mon, 23 Nov" against "Mon 23 Nov"),
+ * which broke hydration; this gives one text everywhere. Arabic has one width for both.
+ */
+const AR_DAYS = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"] as const;
+const AR_MONTHS = [
+  "يناير",
+  "فبراير",
+  "مارس",
+  "أبريل",
+  "مايو",
+  "يونيو",
+  "يوليو",
+  "أغسطس",
+  "سبتمبر",
+  "أكتوبر",
+  "نوفمبر",
+  "ديسمبر",
+] as const;
+const DAY_NAMES: Record<FamilyLang, { short: readonly string[]; long: readonly string[] }> = {
+  en: {
+    short: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+    long: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+  },
+  ar: { short: AR_DAYS, long: AR_DAYS },
+};
+const MONTH_NAMES: Record<FamilyLang, { short: readonly string[]; long: readonly string[] }> = {
+  en: {
+    short: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+    long: [
+      "January",
+      "February",
+      "March",
+      "April",
+      "May",
+      "June",
+      "July",
+      "August",
+      "September",
+      "October",
+      "November",
+      "December",
+    ],
+  },
+  ar: { short: AR_MONTHS, long: AR_MONTHS },
+};
 
-function dateText(iso: string, lang: FamilyLang, opts: Intl.DateTimeFormatOptions): string {
-  return new Intl.DateTimeFormat(DATE_TAG[lang], { ...opts, timeZone: "UTC" }).format(
-    new Date(`${iso}T12:00:00Z`),
-  );
+type DateParts = { weekday: "short" | "long"; day?: true; month?: "short" | "long" };
+
+/** An ISO date ("2026-11-23") as its weekday, then the day and month when asked for. */
+function dateText(iso: string, lang: FamilyLang, parts: DateParts): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  const date = new Date(Date.UTC(y ?? 1970, (m ?? 1) - 1, d ?? 1));
+  const words = [DAY_NAMES[lang][parts.weekday][date.getUTCDay()]];
+  if (parts.day) words.push(String(date.getUTCDate()));
+  if (parts.month) words.push(MONTH_NAMES[lang][parts.month][date.getUTCMonth()]);
+  return words.join(" ");
+}
+
+/** "A and B" / "A وB", spelled the same way on the server and in the browser. */
+function listText(items: readonly string[], lang: FamilyLang): string {
+  if (items.length < 2) return items.join("");
+  const head = items.slice(0, -1).join(lang === "ar" ? "، " : ", ");
+  const last = items[items.length - 1];
+  return lang === "ar" ? `${head} و${last}` : `${head} and ${last}`;
 }
 
 /** Everything the answer says about the week, formatted for the answer's language. */
@@ -89,15 +149,15 @@ function weekVars(f: FamilyFixture, lang: FamilyLang): FamilyWeekVars {
     ),
     dueLong: dateText(f.invoice.due, lang, {
       weekday: "long",
-      day: "numeric",
+      day: true,
       month: lang === "ar" ? "long" : "short",
     }),
     dueShort: dateText(f.invoice.due, lang, {
       weekday: lang === "ar" ? "long" : "short",
-      day: "numeric",
+      day: true,
       month: lang === "ar" ? "long" : "short",
     }),
-    slots: new Intl.ListFormat(DATE_TAG[lang], { type: "conjunction" }).format(ahead.map(slot)),
+    slots: listText(ahead.map(slot), lang),
   };
 }
 
@@ -485,7 +545,7 @@ export function FamilyDemo({
                               <small>
                                 {dateText(s.date, talk, {
                                   weekday: talk === "ar" ? "long" : "short",
-                                  day: "numeric",
+                                  day: true,
                                   month: talk === "ar" ? "long" : "short",
                                 })}
                               </small>

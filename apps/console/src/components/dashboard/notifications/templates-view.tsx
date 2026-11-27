@@ -217,6 +217,7 @@ export function NotificationTemplatesView() {
           },
         ]}
         getRowId={(r) => r.key}
+        // Single-row only (ACA-1221): a template's wording is edited one at a time.
         rowActions={[
           {
             id: "wording",

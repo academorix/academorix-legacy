@@ -136,6 +136,26 @@ describe.each(AUTHORITIES)("API keys (%s)", (authorityId) => {
     expect(reasonOf(person)).toBe("person_in_text");
   });
 
+  it("records a refusal of text that names a person in the audit log, never the text", async () => {
+    const t = make(authorityId);
+    await t.signInAs("chairman");
+    const before = (await t.api.listAuditEntries({ kind: "refused" })).total;
+    await t.signInAs("head_of_licensing");
+    await failure(() =>
+      t.api.createApiKey({
+        name: "For ATH-•••• 7731 and his phone 0501234567",
+        scopes: ["map_exchange" as const],
+        idempotencyKey: key(),
+      }),
+    );
+    await t.signInAs("chairman");
+    const after = await t.api.listAuditEntries({ kind: "refused", limit: 5 });
+    expect(after.total).toBe(before + 1);
+    expect(after.items[0]!.what.key).toBe("refused_person_in_text");
+    expect(JSON.stringify(after.items[0])).not.toContain("7731");
+    expect(JSON.stringify(after.items[0])).not.toContain("0501234567");
+  });
+
   it("revokes for good, once, and says who and when", async () => {
     const t = make(authorityId);
     await t.signInAs("head_of_licensing");

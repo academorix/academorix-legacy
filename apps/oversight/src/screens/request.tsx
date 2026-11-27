@@ -1,16 +1,19 @@
-import type { OversightSession, RequestEntity } from "@academorix/oversight-api";
-import { isApiError } from "@academorix/oversight-api";
+import type { OversightSession, PendingAction, RequestEntity } from "@academorix/oversight-api";
+import { isApiError, isPendingApproval } from "@academorix/oversight-api";
 import {
   useApproveRequest,
   useDeclineRequest,
   useEntity,
+  useIntentKey,
   useRequestOpenings,
 } from "@academorix/oversight-api/react";
 import { Button } from "@heroui/react";
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router";
 
+import { ApprovalPendingNotice, ApprovalSent, approvalHref } from "@/components/approval-kit";
 import { EmptyState } from "@/components/kit-console/empty-state";
+import { ActionLink } from "@/components/pressable";
 import { Ltr, OfficialLine } from "@/components/case-kit";
 import { EntityLink } from "@/components/entity-link";
 import { CountedText } from "@/components/fields";
@@ -35,7 +38,12 @@ import { TextBlock } from "@/components/text-block";
  */
 
 const NOTE_MAX = 500;
-const REFUSALS = ["not_awaiting_approval", "own_request", "senior_approver_required"];
+const REFUSALS = [
+  "not_awaiting_approval",
+  "own_request",
+  "senior_approver_required",
+  "approval_pending",
+];
 
 /** The facts of a request, shared by its page and its drawer. */
 export function RequestFacts({
@@ -155,34 +163,40 @@ function Decision({ r }: { r: RequestEntity }) {
   const { n } = useFmt();
   const approve = useApproveRequest();
   const decline = useDeclineRequest();
+  // One intent per decision: a retry after a lost answer replays the first attempt, and approving
+  // and declining are different requests with their own keys.
+  const approveKey = useIntentKey();
+  const declineKey = useIntentKey();
   const [note, setNote] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
+  // The approval was held by a chain of the authority's own: the request stays as it is until it decides.
+  const [held, setHeld] = useState<PendingAction | null>(null);
 
   const run = (which: "approve" | "decline") => {
     setProblem(null);
-    (which === "approve" ? approve : decline).mutate(
-      { requestId: r.id, ...(note.trim() ? { reason: note } : {}) },
-      {
-        onSuccess: () =>
-          notify.success(
-            t(
-              which === "approve" ? "oversight.request.approved" : "oversight.request.declinedDone",
-              {
-                id: r.id,
-              },
-            ),
-          ),
-        onError: (error) => {
-          if (isPersonRefusal(error)) setProblem("person");
-          else if (isApiError(error, "invalid_argument")) setProblem("reason");
-          else if (isApiError(error, "failed_precondition") && error.reason)
-            setProblem(error.reason);
-          else if (isApiError(error, "permission_denied")) setProblem("permission_denied");
-          else notify.error(t("oversight.request.error.generic"));
-        },
+    const input = { requestId: r.id, ...(note.trim() ? { reason: note } : {}) };
+    const handlers = {
+      onSuccess: (answer: unknown) => {
+        if (isPendingApproval(answer)) return setHeld(answer.approval);
+        notify.success(
+          t(which === "approve" ? "oversight.request.approved" : "oversight.request.declinedDone", {
+            id: r.id,
+          }),
+        );
       },
-    );
+      onError: (error: unknown) => {
+        if (isPersonRefusal(error)) setProblem("person");
+        else if (isApiError(error, "invalid_argument")) setProblem("reason");
+        else if (isApiError(error, "failed_precondition") && error.reason) setProblem(error.reason);
+        else if (isApiError(error, "permission_denied")) setProblem("permission_denied");
+        else notify.error(t("oversight.request.error.generic"));
+      },
+    };
+    if (which === "approve") approve.mutate(input, { ...handlers, intentKey: approveKey });
+    else decline.mutate(input, { ...handlers, intentKey: declineKey });
   };
+
+  if (held) return <ApprovalSent approval={held} />;
 
   return (
     <div className="space-y-4">
@@ -195,7 +209,20 @@ function Decision({ r }: { r: RequestEntity }) {
               ? td(`oversight.request.error.${problem}`, t("oversight.request.error.generic"))
               : t("oversight.request.error.generic")
           }
-        />
+        >
+          {problem === "approval_pending" ? (
+            // The request's own approval, when the page knows it; the inbox only when it does not.
+            <ActionLink
+              href={r.pendingApprovalId ? approvalHref(r.pendingApprovalId) : "/approvals"}
+            >
+              {t(
+                r.pendingApprovalId
+                  ? "oversight.approvals.sent.link"
+                  : "oversight.approvals.openInbox",
+              )}
+            </ActionLink>
+          ) : null}
+        </Notice>
       ) : null}
       <CountedText
         counter={t("oversight.request.noteCounter", { count: n(note.length), max: n(NOTE_MAX) })}
@@ -255,7 +282,17 @@ function Openings({ requestId }: { requestId: string }) {
   const { t, td, text } = useI18n();
   const words = useRequestWords();
   const openings = useRequestOpenings(requestId);
-  if (!openings.data) return null;
+  // This part has its own read: its failure, wait or absence of network is its own, the page stays.
+  if (!openings.data)
+    return (
+      <Panel title={t("oversight.request.openings.title")}>
+        {openings.isError ? (
+          <LoadError error={openings.error} onRetry={() => void openings.refetch()} />
+        ) : (
+          <Loading rows={2} />
+        )}
+      </Panel>
+    );
   return (
     <Panel title={t("oversight.request.openings.title")}>
       {openings.data.length ? (
@@ -294,7 +331,7 @@ export function RequestScreen({ session }: { session: OversightSession }) {
   const r = entity.data?.kind === "request" ? entity.data : null;
   if (!r) {
     if (entity.isError && !isApiError(entity.error, "not_found"))
-      return <LoadError onRetry={() => void entity.refetch()} />;
+      return <LoadError error={entity.error} onRetry={() => void entity.refetch()} />;
     if (entity.isPending) return <Loading rows={8} />;
     return (
       <div className="space-y-4">
@@ -328,6 +365,13 @@ export function RequestScreen({ session }: { session: OversightSession }) {
           </p>
         </div>
       </header>
+
+      {r.pendingApprovalId ? (
+        <ApprovalPendingNotice
+          approvalId={r.pendingApprovalId}
+          what={t("oversight.approvals.pending.request")}
+        />
+      ) : null}
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="space-y-5">

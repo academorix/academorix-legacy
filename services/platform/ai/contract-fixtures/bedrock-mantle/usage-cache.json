@@ -1,0 +1,90 @@
+{
+  "description": "Usage with prompt-cache reads in prompt_tokens_details.cached_tokens; prompt_tokens is the TOTAL (612 uncached + 4,000 cached). Bedrock gets no cache markers today: this pins how the SDK would read them if GLM-5 ever reports some.",
+  "source": "hand-written from the Amazon Bedrock Mantle (OpenAI-compatible Chat Completions) documentation; NOT a recording; a guess to confirm at the first live run (whether GLM-5 on Mantle reports cached_tokens at all)",
+  "status": 200,
+  "completion": {
+    "id": "chatcmpl-0b7e",
+    "object": "chat.completion",
+    "created": 1795700000,
+    "model": "zai.glm-5",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "Start with rondos."
+        },
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "prompt_tokens": 4612,
+      "completion_tokens": 85,
+      "total_tokens": 4697,
+      "prompt_tokens_details": {
+        "cached_tokens": 4000
+      }
+    }
+  },
+  "events": [
+    {
+      "id": "chatcmpl-0b7e",
+      "object": "chat.completion.chunk",
+      "created": 1795700000,
+      "model": "zai.glm-5",
+      "choices": [
+        {
+          "index": 0,
+          "delta": {
+            "role": "assistant",
+            "content": ""
+          },
+          "finish_reason": null
+        }
+      ]
+    },
+    {
+      "id": "chatcmpl-0b7e",
+      "object": "chat.completion.chunk",
+      "created": 1795700000,
+      "model": "zai.glm-5",
+      "choices": [
+        {
+          "index": 0,
+          "delta": {
+            "content": "Start with rondos."
+          },
+          "finish_reason": null
+        }
+      ]
+    },
+    {
+      "id": "chatcmpl-0b7e",
+      "object": "chat.completion.chunk",
+      "created": 1795700000,
+      "model": "zai.glm-5",
+      "choices": [
+        {
+          "index": 0,
+          "delta": {},
+          "finish_reason": "stop"
+        }
+      ]
+    },
+    {
+      "id": "chatcmpl-0b7e",
+      "object": "chat.completion.chunk",
+      "created": 1795700000,
+      "model": "zai.glm-5",
+      "choices": [],
+      "usage": {
+        "prompt_tokens": 4612,
+        "completion_tokens": 85,
+        "total_tokens": 4697,
+        "prompt_tokens_details": {
+          "cached_tokens": 4000
+        }
+      }
+    }
+  ]
+}

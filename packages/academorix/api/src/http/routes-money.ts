@@ -219,7 +219,7 @@ export const MONEY_ROUTES: HttpRoutes = {
   sessionReportCsv: {
     service: "commerce",
     endpoint: "GET /commerce/admin/reports/sessions/csv",
-    impl: (c) => (q) => wire(c.enc.commerce.sessionReportCsv(q)),
+    impl: (c) => (q) => wire(c.enc.commerce.sessionReportCsvExport(q)),
   },
   fxRates: {
     service: "commerce",

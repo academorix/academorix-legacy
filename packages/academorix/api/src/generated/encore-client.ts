@@ -29474,6 +29474,15 @@ export namespace commerce {
         bankReference: string | null
     }
 
+    export interface ConnectPayoutsCsvWire {
+        filename: string
+        csv: string
+        /**
+         * Data rows, header excluded.
+         */
+        rows: number
+    }
+
     export interface ConnectStatusWire {
         connected: boolean
         /**
@@ -31484,6 +31493,7 @@ export namespace commerce {
             this.connectOAuthReturn = this.connectOAuthReturn.bind(this)
             this.connectPayoutPayments = this.connectPayoutPayments.bind(this)
             this.connectPayouts = this.connectPayouts.bind(this)
+            this.connectPayoutsCsv = this.connectPayoutsCsv.bind(this)
             this.connectStatus = this.connectStatus.bind(this)
             this.createCardSetup = this.createCardSetup.bind(this)
             this.createCase = this.createCase.bind(this)
@@ -31569,6 +31579,7 @@ export namespace commerce {
             this.searchCommerce = this.searchCommerce.bind(this)
             this.seedCommerce = this.seedCommerce.bind(this)
             this.sessionReport = this.sessionReport.bind(this)
+            this.sessionReportCsvExport = this.sessionReportCsvExport.bind(this)
             this.setAutopay = this.setAutopay.bind(this)
             this.setDefaultPaymentMethod = this.setDefaultPaymentMethod.bind(this)
             this.setDiscountsActive = this.setDiscountsActive.bind(this)
@@ -32421,6 +32432,17 @@ export namespace commerce {
     payouts: ConnectPayoutWire[]
     status: ConnectStatusWire
 }
+        }
+
+        /**
+         * `GET /commerce/admin/connect/payouts/csv` — the recent payouts as a CSV file (spec 058 E.41).
+         * `finance.manage` and an enrolled second factor to read them, `reports.export` to take them away,
+         * audited as `report.exported` with the row count only (never a row).
+         */
+        public async connectPayoutsCsv(): Promise<ConnectPayoutsCsvWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/connect/payouts/csv`)
+            return await resp.json() as ConnectPayoutsCsvWire
         }
 
         /**
@@ -34220,6 +34242,25 @@ export namespace commerce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/reports/sessions`, undefined, {query})
             return await resp.json() as entitlements.SessionReportWire
+        }
+
+        /**
+         * `GET /commerce/admin/reports/sessions/csv?from=&to=&by=&part=` — the session report as a CSV file (spec 058
+         * E.41). `entitlements.view` to read it and `reports.export` to take it away, audited as `report.exported`
+         * with the part and the row count only (never a row). `truncated` says the sessions part was cut at 5,000.
+         */
+        public async sessionReportCsvExport(params: entitlements.ReportCsvRequest): Promise<entitlements.SessionReportCsvWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                by:   params.by,
+                from: params.from,
+                part: params.part,
+                to:   params.to,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/reports/sessions/csv`, undefined, {query})
+            return await resp.json() as entitlements.SessionReportCsvWire
         }
 
         /**
@@ -57098,6 +57139,17 @@ export namespace entitlements {
         extrasThisMonth: number
     }
 
+    export interface ReportCsvRequest {
+        /**
+         * utilisation | rollforward | sessions (default utilisation).
+         */
+        part?: string
+
+        from: string
+        to: string
+        by?: string
+    }
+
     export interface ReportRequest {
         from: string
         to: string
@@ -57149,6 +57201,13 @@ export namespace entitlements {
     export interface SessionMoneyWire {
         currency: string
         amountMinor: number
+    }
+
+    export interface SessionReportCsvWire {
+        filename: string
+        csv: string
+        rows: number
+        truncated: boolean
     }
 
     export type SessionReportGroup = "programme" | "coach" | "venue" | "kind"

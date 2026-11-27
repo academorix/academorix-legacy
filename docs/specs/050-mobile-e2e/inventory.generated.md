@@ -112,7 +112,7 @@
 | `/match/[fixtureId]/summary` | Flag, MatchReports, VideoMatches | competition | ApproveMatchReport, DiscardMatchReport, GenerateMatchReports |
 | `/match/[fixtureId]/video-results` | AssistantAvailability, Fixture, Flag, MatchCalibration, MatchIdentities, MatchMoment, VideoMatches | competition | OpenMomentInStudio |
 | `/match/[fixtureId]/video-summary` | Fixture, FixtureHighlights, Flag, VideoSummary | competition | — |
-| `/match/[fixtureId]/video-who` | MatchIdentities, VideoMatch | competition | SetTrackIdentity |
+| `/match/[fixtureId]/video-who` | Flag, MatchIdentities, VideoMatch | competition | SetTrackIdentity |
 | `/match/highlights-queue` | Flag, HighlightQueue, HighlightReview, StaffPhoto | competition | ApproveHighlight, PlayHighlight, RejectHighlight |
 | `/medical/[athleteId]` | FileDownloadUrl, MedicalProfile, StaffPhoto | medicalRecords | — |
 | `/medical/team` | MyTeams, StaffPhoto, TeamMedicalStatus | medical | — |
@@ -124,7 +124,7 @@
 | `/notifications/preferences` | MyMarketingConsent, NotificationPreferences | announcements | SetMyMarketingConsent, UpdateNotificationPreferences |
 | `/notifications/push` | NotificationPreferences | announcements | RegisterPushDevice |
 | `/notifications` | AiHints, AssistantAvailability, NotificationPreferences, Notifications | announcements | ActOnNotification, AiHintPress, MarkNotifications |
-| `/official-photo` | FileUpload, MyStaffPhoto | — | RemoveMyStaffPhoto, SubmitMyStaffPhoto |
+| `/official-photo` | FileUpload, MyStaffPhoto | — | SubmitMyStaffPhoto |
 | `/onboarding` | Athlete, CoachToday, Family, FootbarStatus, Journey, MySecurity, MyStaffPhoto, MyTeams, NotificationPreferences, OnboardingSummary, PrivateSessions, StaffPhoto | — | DisconnectFootbar, RegisterPushDevice, SaveMyProfile, SavePrivateAvailability, UpdateNotificationPreferences |
 | `/orders/[id]` | Order, Wallet | payments | — |
 | `/orders` | MyOrders | payments | — |

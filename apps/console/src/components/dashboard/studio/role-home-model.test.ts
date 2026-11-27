@@ -7,6 +7,7 @@ import {
   greetingPeriod,
   homeKindForRole,
   isHomeKind,
+  isBriefFor,
   needsYouRows,
   pickerKinds,
   widgetsWithoutAccess,
@@ -119,6 +120,35 @@ describe("needsYouRows", () => {
     assert.equal(more, 1);
   });
   it("is empty when nothing waits", () => {
-    assert.deepEqual(needsYouRows([], 3), { rows: [], more: 0 });
+    assert.deepEqual(needsYouRows([], 3), { rows: [], more: 0, covered: 0 });
+  });
+  it("leaves out the brief the Today card already shows, and only that one", () => {
+    const brief = (id: string, periodKey: string) =>
+      n(id, "2026-11-27T03:00:00Z", null, {
+        category: "schedule",
+        kind: "ai_brief_ready",
+        data: { draftId: `d-${id}`, periodKey },
+      });
+    const items = [
+      brief("today", "2026-11-27"),
+      brief("older", "2026-11-21"),
+      n("invoice", "2026-11-26T09:00:00Z", null, { category: "billing", kind: "invoice_due" }),
+    ];
+    const shown = needsYouRows(items, 3, "2026-11-27");
+    assert.deepEqual(
+      shown.rows.map((r) => r.id),
+      ["older", "invoice"],
+    );
+    assert.equal(shown.covered, 1);
+    // No Today brief (AI off, or none today): every waiting row stays.
+    assert.equal(needsYouRows(items, 3).rows.length, 3);
+    assert.equal(needsYouRows(items, 3).covered, 0);
+    const todays = {
+      category: "schedule",
+      kind: "ai_brief_ready",
+      data: { periodKey: "2026-11-27" },
+    };
+    assert.equal(isBriefFor(todays, "2026-11-27"), true);
+    assert.equal(isBriefFor(todays, null), false);
   });
 });

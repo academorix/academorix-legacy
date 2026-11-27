@@ -1,5 +1,5 @@
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from "jose";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { identity, tenancy } from "~encore/clients";
 
 import { envConfig } from "../../lib/env-config";
@@ -14,9 +14,12 @@ import {
 import { auditRecorded, type AuditRecordedV1 } from "../audit/events";
 import { getAuth } from "./better-auth";
 import { db } from "./db";
+import { handoffHash } from "./console-handoff-redeem";
 import {
   accessIdentityHash,
   isSeedAccount,
+  onlyDemoAcademies,
+  SEED_HANDOFF_TTL_MS,
   SEED_SIGN_IN_PATH,
   seedSignIn,
   SeedSignInRefused,
@@ -46,6 +49,42 @@ const sessionCount = async (userUuid: string) =>
     SELECT count(*)::int AS n FROM "session" WHERE "userId" = ${userUuid}`)!.n;
 const devSignIns = (spy: { mock: { calls: unknown[][] } }) =>
   spy.mock.calls.map((c) => c[0] as AuditRecordedV1).filter((m) => m.action === "auth.dev_sign_in");
+
+/** Tenancy answers these as the demo seed's academies (a seeded database's answer). */
+const asDemo = (...tenantIds: string[]) =>
+  vi.spyOn(tenancy, "demoTenantIds").mockResolvedValue({ tenantIds });
+
+/** A test academy (a fresh slug: never one of the demo world's). */
+const provision = async (label: string) =>
+  (
+    await tenancy.provisionTenant({
+      businessType: "academy",
+      brandColor: "#123456",
+      reportingCurrency: "AED",
+      sports: [],
+      flags: {},
+      scopeConfig: { enabled: ["academy", "team"] },
+      accountId: null,
+      accountName: "Seed sign-in group",
+      slug: testSlug(label),
+      name: "Seed Sign-in Academy",
+    })
+  ).tenantId;
+
+/** A seed account's user, made as the seed makes it. */
+const ensureSeedUser = async (seed: (typeof DEMO_ACCOUNTS)[number]) => {
+  const [givenName, ...rest] = seed.name.split(" ");
+  return (
+    await identity.ensureDemoAccount({
+      email: seed.email,
+      name: seed.name,
+      givenName: givenName ?? seed.name,
+      familyName: rest.join(" ") || seed.name,
+      password: null,
+      useDemoPasswordSecret: false,
+    })
+  ).userId;
+};
 
 let tenantId = "";
 let seedUserId = "";
@@ -92,6 +131,11 @@ beforeAll(async () => {
     .setAudience("aud-console")
     .setExpirationTime("5m")
     .sign(privateKey);
+});
+
+// The test academy stands in for a seeded demo academy; a test that needs otherwise says so.
+beforeEach(() => {
+  asDemo(tenantId);
 });
 
 afterEach(() => {
@@ -193,6 +237,57 @@ describe("Dev tools seed sign-in: who may be signed in", () => {
     expect(JSON.stringify(row)).not.toContain(out.token);
   });
 
+  it("refuses a seed account in an academy the demo seed did not create (CTO ruling 27 Nov)", async () => {
+    const spy = vi.spyOn(auditRecorded, "publish");
+    const before = await sessionCount(seedUuid);
+    // Tenancy says the demo academies are others.
+    asDemo("ten_someone_else");
+    expect(await refusalOf(seedSignIn(LOCAL, SEED.email, await adapter()))).toBe(
+      "not_demo_academy",
+    );
+    // Tenancy's own answer: a fresh test slug is not one of the demo world's academies.
+    vi.mocked(tenancy.demoTenantIds).mockRestore();
+    expect(await refusalOf(seedSignIn(LOCAL, SEED.email, await adapter()))).toBe(
+      "not_demo_academy",
+    );
+    // Tenancy refusing or failing refuses too (fail closed).
+    vi.spyOn(tenancy, "demoTenantIds").mockRejectedValue(new Error("tenancy down"));
+    expect(await refusalOf(seedSignIn(LOCAL, SEED.email, await adapter()))).toBe(
+      "not_demo_academy",
+    );
+    expect(
+      await refusalOf(
+        seedSignIn(LOCAL, SEED.email, await adapter(), { demoTenantIds: async () => [] }),
+      ),
+    ).toBe("not_demo_academy");
+    expect(await sessionCount(seedUuid)).toBe(before);
+    expect(devSignIns(spy)).toEqual([]);
+  });
+
+  it("refuses a seed account that is also in a non-demo academy; all demo signs in", async () => {
+    const other = DEMO_ACCOUNTS.find(
+      (a) => a.email !== SEED.email && a.email !== "reem@elite.academy",
+    )!;
+    const otherId = await ensureSeedUser(other);
+    const real = await provision("seedsi-real");
+    await identity.addMembership({ userId: otherId, tenantId, personas: ["family"] });
+    await identity.addMembership({ userId: otherId, tenantId: real, personas: ["family"] });
+    const demoOf = (ids: string[]) => ({ demoTenantIds: async () => ids });
+    expect(
+      await refusalOf(seedSignIn(LOCAL, other.email, await adapter(), demoOf([tenantId]))),
+    ).toBe("not_demo_academy");
+    const out = await seedSignIn(LOCAL, other.email, await adapter(), demoOf([tenantId, real]));
+    expect([...out.tenantIds].sort()).toEqual([tenantId, real].sort());
+  });
+
+  it("onlyDemoAcademies: at least one academy, and every one a demo academy", () => {
+    expect(onlyDemoAcademies(["ten_a"], ["ten_a", "ten_b"])).toBe(true);
+    expect(onlyDemoAcademies(["ten_a", "ten_b"], ["ten_a", "ten_b"])).toBe(true);
+    expect(onlyDemoAcademies(["ten_a", "ten_c"], ["ten_a", "ten_b"])).toBe(false);
+    expect(onlyDemoAcademies([], ["ten_a"])).toBe(false);
+    expect(onlyDemoAcademies(["ten_a"], [])).toBe(false);
+  });
+
   it("if the audit entry can't be published, the session is deleted and the sign-in refused", async () => {
     const before = await sessionCount(seedUuid);
     vi.spyOn(auditRecorded, "publish").mockRejectedValueOnce(new Error("audit down"));
@@ -202,14 +297,16 @@ describe("Dev tools seed sign-in: who may be signed in", () => {
 });
 
 describe("POST /auth/dev/seed-sign-in (the route the drawer calls)", () => {
-  const call = (email: string) =>
+  const post = (path: string, body: unknown) =>
     getAuth().handler(
-      new Request(`${envConfig().apiBaseUrl.replace(/\/$/, "")}/auth${SEED_SIGN_IN_PATH}`, {
+      new Request(`${envConfig().apiBaseUrl.replace(/\/$/, "")}/auth${path}`, {
         method: "POST",
         headers: { "content-type": "application/json", origin: WEB },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify(body),
       }),
     );
+  const call = (email: string, extra: { handoff?: boolean } = {}) =>
+    post(SEED_SIGN_IN_PATH, { email, ...extra });
 
   it("sets a session cookie for a seed account", async () => {
     const spy = vi.spyOn(auditRecorded, "publish");
@@ -218,6 +315,45 @@ describe("POST /auth/dev/seed-sign-in (the route the drawer calls)", () => {
     expect(await res.json()).toEqual({ ok: true, userId: seedUserId });
     expect(res.headers.get("set-cookie") ?? "").toMatch(/session_token=/);
     expect(devSignIns(spy).some((m) => m.tenantId === tenantId)).toBe(true);
+  });
+
+  it("handoff (the staging console's Worker): no cookie, a one-time token redeemed once at the API", async () => {
+    const res = await call(SEED.email, { handoff: true });
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { ok: boolean; userId: string; handoff: string };
+    expect(body).toMatchObject({ ok: true, userId: seedUserId });
+    expect(body.handoff).toMatch(/^[\w-]{40,}$/);
+    expect(res.headers.get("set-cookie") ?? "").not.toMatch(/session_token=/);
+    expect(res.headers.get("set-auth-token")).toBeNull();
+    // Only the token's hash is stored, for 60 s at most.
+    const row = await db.queryRow<{ n: number; ttl: number }>`
+      SELECT count(*)::int AS n,
+        max(extract(epoch FROM expires_at - now()))::float AS ttl
+      FROM console_handoff_tokens WHERE token_hash = ${handoffHash(body.handoff)}`;
+    expect(row!.n).toBe(1);
+    expect(row!.ttl).toBeLessThanOrEqual(SEED_HANDOFF_TTL_MS / 1000);
+    expect(
+      (await db.queryRow<{ n: number }>`
+        SELECT count(*)::int AS n FROM console_handoff_tokens WHERE token_hash = ${body.handoff}`)!
+        .n,
+    ).toBe(0);
+
+    const first = await post("/console-handoff/redeem", { token: body.handoff });
+    expect(first.status).toBe(200);
+    expect(first.headers.get("set-cookie") ?? "").toMatch(/session_token=/);
+    const again = await post("/console-handoff/redeem", { token: body.handoff });
+    expect(again.status).toBe(403);
+  });
+
+  it("refuses a seed account outside the demo academies with the same 403 (no cookie)", async () => {
+    asDemo("ten_someone_else");
+    const res = await call(SEED.email);
+    expect(res.status).toBe(403);
+    expect(((await res.json()) as { code?: string }).code).toBe("NOT_A_SEED_ACCOUNT");
+    expect(res.headers.get("set-cookie") ?? "").not.toMatch(/session_token=/);
+    const handoff = await call(SEED.email, { handoff: true });
+    expect(handoff.status).toBe(403);
+    expect(((await handoff.json()) as { handoff?: string }).handoff).toBeUndefined();
   });
 
   it("refuses any other address (403, no cookie)", async () => {

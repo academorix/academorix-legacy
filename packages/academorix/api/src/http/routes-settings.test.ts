@@ -163,3 +163,83 @@ describe("effectiveSettings over http", () => {
     expect((await api.effectiveSettings("user")).entries[0]!.value).toBe(false);
   });
 });
+
+/*
+ * An operator write carries a free-text `reason`. A PUT has a body for it; a reset is a DELETE, whose
+ * only other place would be the query string (URLs reach access logs), so a reset WITH a reason is a
+ * POST with the reason in the body and one without stays a DELETE. A refactor that folds the two back
+ * into one call must fail here.
+ */
+describe("operator writes carry the reason in a body", () => {
+  function writes() {
+    const calls: { method: string; path: string; search: string; body: unknown }[] = [];
+    const fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(String(input));
+      calls.push({
+        method: init?.method ?? "GET",
+        path: url.pathname,
+        search: url.search,
+        body: typeof init?.body === "string" ? JSON.parse(init.body) : undefined,
+      });
+      return new Response(JSON.stringify({ key: "k", value: 1, source: "platform" }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    }) as unknown as typeof globalThis.fetch;
+    return { fetch, calls };
+  }
+  const platform = (w: ReturnType<typeof writes>) =>
+    createHttpClient({ baseURL: BASE, auth: { kind: "cookie" }, fetch: w.fetch, services: "all" });
+  const reason = "Raised after the March review of failed sign-ins";
+
+  it("a reset with a reason is a POST with the reason in the body, never in the query string", async () => {
+    const w = writes();
+    await platform(w).resetSetting({
+      idempotencyKey: "idem-1",
+      scope: "platform",
+      key: "security.password.minLength",
+      expectedVersion: 3,
+      reason,
+    });
+    const call = w.calls.find((c) => c.path.startsWith("/settings/values"))!;
+    expect(call.method).toBe("POST");
+    expect(call.path).toBe("/settings/values/reset");
+    expect(call.search).toBe("");
+    expect(JSON.stringify(call)).not.toContain("?");
+    expect(call.body).toMatchObject({
+      scope: "platform",
+      key: "security.password.minLength",
+      expectedVersion: 3,
+      reason,
+    });
+  });
+
+  it("a reset without a reason stays a DELETE", async () => {
+    const w = writes();
+    await platform(w).resetSetting({
+      idempotencyKey: "idem-2",
+      scope: "user",
+      key: "tours.autoplay",
+    });
+    const call = w.calls.find((c) => c.path.startsWith("/settings/values"))!;
+    expect(call.method).toBe("DELETE");
+    expect(call.path).toBe("/settings/values");
+    expect(call.search).not.toContain("reason");
+  });
+
+  it("a save with a reason sends it in the PUT body", async () => {
+    const w = writes();
+    await platform(w).putSetting({
+      idempotencyKey: "idem-3",
+      scope: "platform",
+      key: "security.password.minLength",
+      value: 12,
+      expectedVersion: 3,
+      reason,
+    });
+    const call = w.calls.find((c) => c.path.startsWith("/settings/values"))!;
+    expect(call.method).toBe("PUT");
+    expect(call.search).toBe("");
+    expect(call.body).toMatchObject({ key: "security.password.minLength", value: 12, reason });
+  });
+});

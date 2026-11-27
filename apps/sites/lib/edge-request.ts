@@ -2,9 +2,12 @@
  * The edge of the academy-sites Worker (ADR-0021 §4, owner decision 2026-11-11). Pure and
  * dependency-free, so scripts/site-edge.test.mjs loads this file directly.
  *
- * While slug hosts live under `academorix.com` (`<slug>.sites.academorix.com`), a signed-in
- * visitor's browser sends the console session cookie (`Domain=academorix.com`) to every academy
- * site. A public site has no use for it. So before the app sees a request, the Worker drops
+ * Slug hosts are on domains of their own (`<slug>.academorix.site`, staging
+ * `<slug>.academorix.online`; ACA-2095), but the hosts they used to have under `academorix.com`
+ * (`<slug>.sites.academorix.com`, and staging's `<slug>-sites-staging.academorix.com`) still reach
+ * this Worker, and a signed-in visitor's browser sends the console session cookie
+ * (`Domain=academorix.com`) to those. A public site has no use for it in any case. So before the
+ * app sees a request, the Worker drops
  * `Cookie` and `Authorization`: nothing downstream can read, forward, log or cache by them.
  *
  * One exception: `POST /api/revalidate` is the publish purge and authenticates with a bearer

@@ -12,7 +12,7 @@ import { test } from "node:test";
 const read = (rel) => readFileSync(new URL(rel, import.meta.url), "utf8");
 
 test("console wordmark fills the A mark from the fixed --brand-mark", () => {
-  const src = read("../src/components/dashboard/wordmark.tsx");
+  const src = read("../../../packages/academorix/web-ui/src/wordmark.tsx");
   assert.match(src, /fill="var\(--brand-mark\)"/);
   assert.doesNotMatch(src, /var\(--mark\)/);
   assert.match(src, /ACADEMORIX_FONT_BASELINE\.display/);

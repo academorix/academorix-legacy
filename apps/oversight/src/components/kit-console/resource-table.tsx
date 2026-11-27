@@ -33,7 +33,7 @@ import { usePublishListOrder } from "./record-pager";
 import { LoadMoreFoot, PageSizePicker } from "./load-more-foot";
 import { useTableMemory } from "./table-memory";
 import type { CursorPaging } from "./use-cursor-list";
-import { useIsDesktopTable } from "./use-media-query";
+import { useIsDesktopTable } from "@academorix/console-kit";
 
 /*
  * Oversight's list view, after the console's `ResourceTable`: the HeroUI Table from 768 px and

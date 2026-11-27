@@ -57,8 +57,10 @@ describe("workspace slugs", () => {
   });
 
   it("no academy can take the academy-website apex labels (ADR-0021 §4)", () => {
-    // `<slug>.sites.academorix.com` is an academy's public site: `sites` itself is ours.
-    for (const s of ["sites", "sites-staging"]) {
+    // Academy sites are `<slug>.academorix.site` (ACA-2095); `sites` and `sites-staging` are the
+    // former apexes under academorix.com (their hosts still redirect), and `www` stays ours on
+    // every apex: no academy can take any of them.
+    for (const s of ["sites", "sites-staging", "www"]) {
       expect(RESERVED_WORKSPACE_SLUGS.has(s)).toBe(true);
       expect(workspaceSlugProblem(s)).toBe("reserved");
     }
@@ -94,6 +96,14 @@ describe("workspace slugs", () => {
     for (const s of ["downloads", "download", "media"])
       expect(workspaceSlugProblem(s)).toBe("reserved");
     expect(workspaceSlugProblem("downloads-fc")).toBe(null);
+  });
+
+  it("no academy can take the developer portal, developers or hub host", () => {
+    // docs. and help. were already ours; developers., developer. and hub. are hosts of the domain map.
+    for (const s of ["docs", "help", "developers", "developer", "hub"])
+      expect(workspaceSlugProblem(s)).toBe("reserved");
+    expect(workspaceSlugProblem("developers-fc")).toBe(null);
+    expect(workspaceSlugProblem("hubs-fc")).toBe(null);
   });
 
   it("suggests a slug from a name", () => {

@@ -772,7 +772,11 @@ describe("balances", () => {
     expect(await fail(setBalance(mgr, lina.userID, 2031, 1.5))).toEqual(bad);
     expect(await fail(setBalance(mgr, lina.userID, 2031, 400))).toEqual(bad);
     expect(await fail(setBalance(mgr, lina.userID, 1999, 10))).toEqual(bad);
-    expect(await fail(setBalance(mgr, lina.userID, 2031, 10, "holiday" as never))).toEqual(bad);
+    // Encore's own request validation refuses a kind outside the explicit union before the handler
+    // runs, so there is no workforce_* code on it: the status is the contract (as for a request).
+    expect(await fail(setBalance(mgr, lina.userID, 2031, 10, "holiday" as never))).toMatchObject({
+      status: "invalid_argument",
+    });
     expect(await fail(setBalance(mgr, "not-a-user", 2031, 10))).toMatchObject({
       status: "invalid_argument",
     });

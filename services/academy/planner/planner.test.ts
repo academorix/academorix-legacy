@@ -133,7 +133,9 @@ describe("create, read, list (P3)", () => {
       "invalid_argument",
       "planner_invalid_input",
     ]);
-    expect(await outcome(create(w, { plot: { w: Number.NaN, d: 60 } }))).toEqual([
+    // JSON has no NaN: a client's NaN arrives as null over HTTP (and the in-process client cannot encode
+    // NaN at all: it fails with "InvalidArg" before the handler runs). NaN itself is refused in plan-input.test.ts.
+    expect(await outcome(create(w, { plot: { w: null, d: 60 } }))).toEqual([
       "invalid_argument",
       "planner_invalid_input",
     ]);

@@ -74,3 +74,25 @@ export function withoutSetCookie(res) {
   out.headers.delete("set-cookie");
   return out;
 }
+
+/** The host that serves the Help Centre, and the host that forwards to it. */
+export const HELP_HOST = "help.academorix.com";
+export const DOCS_HOST = "docs.academorix.com";
+
+/**
+ * docs.academorix.com has no site of its own yet (ADR 0014 gives it to a public API reference that
+ * does not exist): it answers a 301 to the same path and query on help. The answer is cached for an
+ * hour only, so the host can be handed to the reference later without browsers keeping the move.
+ * Any other host: null.
+ */
+export function docsRedirect(request) {
+  const url = new URL(request.url);
+  if (url.hostname.toLowerCase() !== DOCS_HOST) return null;
+  return new Response(null, {
+    status: 301,
+    headers: {
+      Location: `https://${HELP_HOST}${url.pathname}${url.search}`,
+      "Cache-Control": "public, max-age=3600",
+    },
+  });
+}

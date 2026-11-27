@@ -77,18 +77,12 @@ export function MarketingDashboard() {
       defaults={DEFAULT_LAYOUT}
       header={(customize) => (
         <PageHeader
-          actions={
-            <>
-              <Link className={link} to={CAMPAIGNS}>
-                {t("console.home.marketing.open")}
-              </Link>
-              {customize}
-            </>
-          }
+          actions={customize}
           description={formatWeekday(new Date())}
           title={t("console.home.marketing.title")}
         />
       )}
+      links={[{ id: "open", label: t("console.home.marketing.open"), to: CAMPAIGNS }]}
       widgets={widgets}
     />
   );

@@ -674,14 +674,17 @@ describe("the list", () => {
   });
 
   it("a staff member sees their own requests and the open offers they could take, not their own offer", async () => {
-    const lina = C.person("Lina");
-    const omar = C.person("Omar");
-    const nour = C.person("Nour");
-    const busy = C.person("Busy");
-    const shift = await shiftFor(C, lina, { startsInMin: 8 * DAY });
-    const open = await ask(C, lina, { shiftId: shift, kind: "cover" });
-    const toOmar = await ask(C, lina, {
-      shiftId: await shiftFor(C, lina, { startsInMin: 9 * DAY }),
+    // An academy of its own: the manager test above leaves an open cover offer in C that a free
+    // staff member here could take, and it would be listed too.
+    const E = await academy("swe", true);
+    const lina = E.person("Lina");
+    const omar = E.person("Omar");
+    const nour = E.person("Nour");
+    const busy = E.person("Busy");
+    const shift = await shiftFor(E, lina, { startsInMin: 8 * DAY });
+    const open = await ask(E, lina, { shiftId: shift, kind: "cover" });
+    const toOmar = await ask(E, lina, {
+      shiftId: await shiftFor(E, lina, { startsInMin: 9 * DAY }),
       kind: "swap",
       toStaffId: omar.userID,
     });
@@ -693,10 +696,10 @@ describe("the list", () => {
     // Nour is free: she sees the open offer, not the request named for Omar.
     expect(await idsFor(nour)).toEqual([open.id]);
     // Someone with a clashing shift can't take the offer, so it isn't listed.
-    await shiftFor(C, busy, { startsInMin: 8 * DAY + 30 });
+    await shiftFor(E, busy, { startsInMin: 8 * DAY + 30 });
     expect(await idsFor(busy)).toEqual([]);
     // A guardian has no access to the list at all.
-    expect((await fail(workforce.listSwaps({}, { authData: C.guardian }))).status).toBe(
+    expect((await fail(workforce.listSwaps({}, { authData: E.guardian }))).status).toBe(
       "permission_denied",
     );
   });
@@ -909,19 +912,22 @@ describe("paging and state filters", () => {
   });
 
   it("the shift window filter pages through every request (no cap) and keeps its cursor honest", async () => {
-    const lina = D.person("Window");
+    // An academy of its own: the offers the test above leaves in D are older rows, and a page that
+    // stops before them rightly carries a cursor.
+    const W = await academy("sww", true);
+    const lina = W.person("Window");
     const ids: string[] = [];
     for (const day of [20, 21, 22]) {
-      const shiftId = await shiftFor(D, lina, { startsInMin: day * DAY });
-      ids.push((await ask(D, lina, { shiftId, kind: "cover" })).id);
+      const shiftId = await shiftFor(W, lina, { startsInMin: day * DAY });
+      ids.push((await ask(W, lina, { shiftId, kind: "cover" })).id);
     }
     const from = minutesFromNow(20 * DAY - 60).toISOString();
     const to = minutesFromNow(22 * DAY - 60).toISOString();
-    const first = await workforce.listSwaps({ from, to, limit: 1 }, { authData: D.owner });
+    const first = await workforce.listSwaps({ from, to, limit: 1 }, { authData: W.owner });
     expect(first.items.map((i) => i.id)).toEqual([ids[1]]);
     const second = await workforce.listSwaps(
       { from, to, limit: 1, cursor: first.nextCursor! },
-      { authData: D.owner },
+      { authData: W.owner },
     );
     expect(second.items.map((i) => i.id)).toEqual([ids[0]]);
     expect(second.nextCursor).toBeNull();

@@ -68,8 +68,13 @@ export const RESERVED_WORKSPACE_SLUGS: ReadonlySet<string> = new Set([
   "send",
   "bounce",
   "preview",
-  // Academy website apexes (ADR-0021 §4): `<slug>.sites.academorix.com`; the staging sites are
-  // `<slug>-sites-staging.academorix.com` (ACA-2171), reserved by the `-staging` pattern below.
+  // The retired staging console host (`staging-app.`, docs/runbooks/review-loop.md, owner decision
+  // 2026-10-03): ours, never an academy (lead F45, Wave 6).
+  "staging-app",
+  // Academy websites (ADR-0021 §4): `<slug>.academorix.site`, staging `<slug>.academorix.online`
+  // (ACA-2095, 25 Nov). `sites` and `sites-staging` are the former apexes under academorix.com
+  // (`<slug>.sites.academorix.com`, still redirecting); staging's one-label hosts
+  // `<slug>-sites-staging.academorix.com` (ACA-2171) are reserved by the `-staging` pattern below.
   "sites",
   "sites-staging",
   "sso",
@@ -95,6 +100,9 @@ export const RESERVED_WORKSPACE_SLUGS: ReadonlySet<string> = new Set([
   "dashboard",
   "demo",
   "dev",
+  // The developer portal and the internal hub: hosts of the domain map, never a workspace.
+  "developer",
+  "developers",
   "docs",
   // The download host (installers, the updater feed) and the media host are ours.
   "download",

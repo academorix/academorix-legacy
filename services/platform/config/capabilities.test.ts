@@ -61,6 +61,22 @@ describe("capabilityFlags", () => {
   });
 });
 
+describe("platformCapabilityText (a platform-wide text switch, no caller)", () => {
+  it("answers the catalogue default for a global-only string flag, with the store as its source", async () => {
+    expect(await config.platformCapabilityText({ key: "video.storage.provider" })).toEqual({
+      value: "fake",
+      source: "store",
+    });
+  });
+
+  it("refuses a boolean flag, an academy-overridable string flag and an unknown key", async () => {
+    for (const key of ["video.privacy.assessmentSigned", "ai.capabilities.off", "nope", "schedule"])
+      await expect(config.platformCapabilityText({ key })).rejects.toMatchObject({
+        code: "invalid_argument",
+      });
+  });
+});
+
 describe("capabilityNumber (an academy's contracted AI allowance)", () => {
   let A: ConfigAcademy;
   let B: ConfigAcademy;

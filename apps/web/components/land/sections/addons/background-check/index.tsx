@@ -12,6 +12,12 @@
  *                   reminder, what Academorix keeps and what stays in the document store.
  *   BgPrivacy       paper: only the last four of a reference are kept.
  *
+ * The pictures answer a press (ui.md "Frames"; `kit/example-picture`, local state only, back as drawn
+ * after 20 s untouched): the hero's card turns over on a press (./flip-client); in the credentials
+ * list each person opens their row's detail in a drawer over the list and each action button shows
+ * the example note, as the reminder's button does. The privacy field has no control and stays a
+ * picture.
+ *
  * Shared parts are in `../shared`. CSS: `styles/land/addons-developer-tools.css`, every class `.ao-bg-`.
  */
 import { Bell, Check, Lock, ShieldCheck } from "@gravity-ui/icons";
@@ -26,19 +32,24 @@ import type {
 } from "@/lib/marketing/content";
 
 import { Head } from "../../../kit/base";
+import { ExamplePicture, PictureOpen, PicturePress } from "../../../kit/example-picture";
 import { LiveMoment } from "../../../kit/motion";
 import type { SectionProps } from "../../types";
 import { AddOnHeroShell } from "../shared/hero";
 import { ToneChip } from "../tone";
+import { FlipCard } from "./flip-client";
 
 type Vars = CSSProperties & Record<`--${string}`, string | number | undefined>;
 
 /* ─── hero ──────────────────────────────────────────────────────────────────────────────── */
 
-/** One face of the card: the person, and either the requested or the cleared state. */
+/**
+ * One face of the card: the person, and either the requested or the cleared state. Drawn: the card's
+ * name says the face it shows (./flip-client).
+ */
 function Face({ s, back }: { s: AoBgHeroSection["card"]; back?: boolean }) {
   return (
-    <span className={cn("ao-bg-face", back && "b")}>
+    <span aria-hidden="true" className={cn("ao-bg-face", back && "b")}>
       <span className="ao-bg-ch">
         <span className="ao-bg-shield">
           <ShieldCheck />
@@ -77,12 +88,12 @@ export function BgHero({ section: s, site }: SectionProps<AoBgHeroSection>) {
   return (
     <AddOnHeroShell className="ao-bg-hero" section={s} site={site}>
       <div className="ld-wrap ao-bg-stage">
-        <LiveMoment className="ao-bg-scene" duration={4800} label={s.alt}>
-          <div aria-hidden="true" className="contents">
+        <LiveMoment className="ao-bg-scene" duration={4800}>
+          <div className="contents">
             <ol className="ao-bg-tl">
               {s.timeline.map((t, i) => (
                 <li key={t.title} style={{ "--k": i } as Vars}>
-                  <span className="ao-bg-pt">
+                  <span aria-hidden="true" className="ao-bg-pt">
                     <Check />
                   </span>
                   <span>
@@ -92,12 +103,15 @@ export function BgHero({ section: s, site }: SectionProps<AoBgHeroSection>) {
                 </li>
               ))}
             </ol>
-            <div className="ao-bg-card">
-              <div className="ao-bg-flip">
+            <ExamplePicture className="ao-bg-card" label={s.alt}>
+              <FlipCard
+                backLabel={`${s.card.title} · ${s.card.person}: ${s.card.back.status}, ${s.card.back.valid}`}
+                frontLabel={`${s.card.title} · ${s.card.person}: ${s.card.front.status}`}
+              >
                 <Face s={s.card} />
                 <Face back s={s.card} />
-              </div>
-            </div>
+              </FlipCard>
+            </ExamplePicture>
           </div>
         </LiveMoment>
       </div>
@@ -107,15 +121,48 @@ export function BgHero({ section: s, site }: SectionProps<AoBgHeroSection>) {
 
 /* ─── credentials ───────────────────────────────────────────────────────────────────────── */
 
-function Cell({ c, label }: { c: AoCredCell; label: string }) {
+function Cell({ c, label, who }: { c: AoCredCell; label: string; who: string }) {
   return (
     <span className="ao-bg-cell" data-label={label}>
       <span className="ao-bg-cs">
         <ToneChip tone={c.tone}>{c.text}</ToneChip>
-        {c.action ? <span className="ao-bg-btn">{c.action}</span> : null}
+        {c.action ? (
+          <PicturePress className="ao-bg-btn" label={`${c.action}: ${who} · ${label}`}>
+            {c.action}
+          </PicturePress>
+        ) : null}
       </span>
       {c.note ? <small>{c.note}</small> : null}
       {c.extra ? <b className="ao-bg-extra">{c.extra}</b> : null}
+    </span>
+  );
+}
+
+/** A person's row as its detail: role, flag, and each credential with its note. */
+function RowDetail({
+  r,
+  c,
+}: {
+  r: AoBgCredentialsSection["rows"][number];
+  c: AoBgCredentialsSection["columns"];
+}) {
+  const cells = [
+    [c.check, r.check],
+    [c.licence, r.licence],
+    [c.firstAid, r.firstAid],
+  ] as const;
+  return (
+    <span className="flex flex-col items-start gap-3">
+      <span className="text-muted">{r.role}</span>
+      {r.flag ? <ToneChip tone="bad">{r.flag}</ToneChip> : null}
+      {cells.map(([label, cell]) => (
+        <span key={label} className="flex flex-col items-start gap-1">
+          <small className="text-muted">{label}</small>
+          <ToneChip tone={cell.tone}>{cell.text}</ToneChip>
+          {cell.note ? <small>{cell.note}</small> : null}
+          {cell.extra ? <b>{cell.extra}</b> : null}
+        </span>
+      ))}
     </span>
   );
 }
@@ -134,53 +181,53 @@ export function BgCredentials({ section: s }: SectionProps<AoBgCredentialsSectio
           <Head eyebrow={s.label} id={id} mark={s.titleMark} title={s.title ?? ""} />
           <p className="ld-lead text-muted">{s.body}</p>
         </div>
-        <div aria-label={s.alt} className="ao-bg-list" role="img">
-          <div aria-hidden="true" className="contents">
-            <ul className="ao-bg-stats">
-              {s.stats.map((t) => (
-                <li className={`ao-bg-stat ${t.tone}`} key={t.label}>
-                  <b>{t.n}</b>
-                  <span>{t.label}</span>
-                  <small>{t.text}</small>
-                </li>
-              ))}
-            </ul>
-            <div className="ao-bg-table">
-              <div className="ao-bg-th">
-                <span>{c.person}</span>
-                <span>{c.check}</span>
-                <span>{c.licence}</span>
-                <span>{c.firstAid}</span>
-              </div>
-              {s.rows.map((r) => (
-                <div className={cn("ao-bg-tr", r.selected && "sel")} key={r.name}>
-                  <span className="ao-bg-p">
-                    <i>{r.initials}</i>
-                    <span>
-                      <b>{r.name}</b>
-                      <small>{r.role}</small>
-                      {r.flag ? <ToneChip tone="bad">{r.flag}</ToneChip> : null}
-                    </span>
-                  </span>
-                  <Cell c={r.check} label={c.check} />
-                  <Cell c={r.licence} label={c.licence} />
-                  <Cell c={r.firstAid} label={c.firstAid} />
-                </div>
-              ))}
+        <ExamplePicture className="ao-bg-list" label={s.alt}>
+          <ul className="ao-bg-stats">
+            {s.stats.map((t) => (
+              <li className={`ao-bg-stat ${t.tone}`} key={t.label}>
+                <b>{t.n}</b>
+                <span>{t.label}</span>
+                <small>{t.text}</small>
+              </li>
+            ))}
+          </ul>
+          <div className="ao-bg-table">
+            <div className="ao-bg-th">
+              <span>{c.person}</span>
+              <span>{c.check}</span>
+              <span>{c.licence}</span>
+              <span>{c.firstAid}</span>
             </div>
+            {s.rows.map((r) => (
+              <div className={cn("ao-bg-tr", r.selected && "sel")} key={r.name}>
+                <PictureOpen
+                  className="ao-bg-p rounded-(--radius) text-start"
+                  detail={<RowDetail c={c} r={r} />}
+                  title={r.name}
+                >
+                  <i aria-hidden="true">{r.initials}</i>
+                  <span>
+                    <b>{r.name}</b>
+                    <small>{r.role}</small>
+                    {r.flag ? <ToneChip tone="bad">{r.flag}</ToneChip> : null}
+                  </span>
+                </PictureOpen>
+                <Cell c={r.check} label={c.check} who={r.name} />
+                <Cell c={r.licence} label={c.licence} who={r.name} />
+                <Cell c={r.firstAid} label={c.firstAid} who={r.name} />
+              </div>
+            ))}
           </div>
-        </div>
+        </ExamplePicture>
         <div className="ao-bg-three">
-          <div className="ao-bg-rem">
+          <ExamplePicture className="ao-bg-rem">
             <span className="ao-bg-remt">
               <Bell aria-hidden="true" />
               <b>{s.reminder.title}</b>
             </span>
             <p>{s.reminder.text}</p>
-            <span aria-hidden="true" className="ao-bg-btn">
-              {s.reminder.action}
-            </span>
-          </div>
+            <PicturePress className="ao-bg-btn self-start">{s.reminder.action}</PicturePress>
+          </ExamplePicture>
           <div className="ao-bg-keeps">
             <small>{s.keeps.label}</small>
             <span className="ao-bg-l4">

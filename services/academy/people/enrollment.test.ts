@@ -3,6 +3,9 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { commerce, forms, people } from "~encore/clients";
 
 import { authAs, grant } from "../../lib/testing";
+// The MS-4 chain runs on Pub/Sub: a subscription exists in this test process only once its module is loaded.
+import "../../money/commerce/subscriptions";
+import "./subscriptions";
 import { OfferRow } from "./entities";
 import { applyTrialSession } from "./internal";
 import { getOrm } from "./orm";
@@ -22,13 +25,26 @@ const code = (p: Promise<unknown>) =>
   );
 
 let W: TestWorld;
+/**
+ * The squad every `family()` child joins. Its own, roomy one: the file makes 21 families and the world's
+ * swim squad holds 20, so the 21st (since the MS-4 test, 21dc7e2e66) was refused as "full".
+ */
+let familySquad: TestTeam;
+
 beforeAll(async () => {
   W = await buildTestWorld("enr");
+  familySquad = await W.addTeam({
+    name: "Family Squad",
+    sportKey: "swimming",
+    ageGroup: "Open",
+    ageRule: null,
+    capacity: 200,
+  });
 });
 
-/** A family (guardian account + one child on the swim squad). */
+/** A family (guardian account + one child on the family squad). */
 async function family() {
-  const r = await people.createAthlete(draft(W.teams.swim.id) as never, { authData: W.frontDesk });
+  const r = await people.createAthlete(draft(familySquad.id) as never, { authData: W.frontDesk });
   const userId = r.guardians[0]!.userId;
   await W.claim(userId); // spec 052: a claimed family, so its next child's link is active at once
   return { userId, auth: W.guardianAuth(userId, "Mona Nasser"), athleteId: r.athlete.id };

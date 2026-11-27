@@ -58,13 +58,18 @@ export async function RootShell({ locale, children }: { locale: Locale; children
         <MegaPanel key={m.key} latest={latest} locale={locale} menu={m} settings={settings} />,
       ]),
   );
-  // The phone menu: a menu's feature card and footer row close its section; the second-product
-  // band follows the Pricing row as one taller row (LandOversightIdentity b).
+  // The phone menu: a menu's second-product card (the Oversight row, LandOversightIdentity b),
+  // feature card and footer row close its section, so the Oversight card sits inside the Product
+  // list and every top-level row stays one tap (CTO decision on ACA-2359).
   const phonePanels: Record<string, ReactNode> = {};
   for (const m of nav.menus) {
-    if (m.feature || m.foot?.length) {
+    const band = m.banners?.find((b) => b.visual === "oversight");
+    if (band || m.feature || m.foot?.length) {
       phonePanels[m.key] = (
         <div className="flex flex-col gap-3">
+          {band ? (
+            <MenuBanner banner={band} locale={locale} placement="row" settings={settings} />
+          ) : null}
           {m.feature ? (
             <FeatureCard
               className="row"
@@ -76,12 +81,6 @@ export async function RootShell({ locale, children }: { locale: Locale; children
           ) : null}
           {m.foot?.length ? <MenuFoot foot={m.foot} latest={latest} /> : null}
         </div>
-      );
-    }
-    const band = m.banners?.find((b) => b.visual === "oversight");
-    if (band) {
-      phonePanels["after:pricing"] = (
-        <MenuBanner banner={band} locale={locale} placement="row" settings={settings} />
       );
     }
   }

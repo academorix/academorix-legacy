@@ -33,6 +33,7 @@ export const EVENT_NOTICE_KINDS = [
   "organization_added",
   "organization_removed",
   "lead_received",
+  "requirement_requested",
   "requirement_approved",
   "requirement_changes",
 ] as const;
@@ -207,6 +208,13 @@ const en: Table = {
     eyebrow: "Contact",
     body: "Thanks for getting in touch. We'll reply by email soon.",
   },
+  requirement_requested: {
+    subject: "A document is needed for your academy",
+    eyebrow: "Requirements",
+    body: "Academorix asked your academy for a document. Upload it in Settings, Requirements, and we'll review it.",
+    detailLabel: "Document",
+    cta: "Open requirements",
+  },
   requirement_approved: {
     subject: "A requirement was approved",
     eyebrow: "Setup",
@@ -369,6 +377,13 @@ const ar: Table = {
     eyebrow: "التواصل",
     body: "شكراً لتواصلك معنا. سنرد عليك بالبريد قريباً.",
   },
+  requirement_requested: {
+    subject: "مطلوب مستند لأكاديميتك",
+    eyebrow: "المتطلبات",
+    body: "طلبت Academorix من أكاديميتك مستنداً. ارفعه من الإعدادات، المتطلبات، وسنراجعه.",
+    detailLabel: "المستند",
+    cta: "فتح المتطلبات",
+  },
   requirement_approved: {
     subject: "تمت الموافقة على أحد المتطلبات",
     eyebrow: "الإعداد",
@@ -530,6 +545,13 @@ const ru: Table = {
     subject: "Мы получили ваше сообщение",
     eyebrow: "Контакты",
     body: "Спасибо, что написали. Скоро ответим по почте.",
+  },
+  requirement_requested: {
+    subject: "Для академии нужен документ",
+    eyebrow: "Требования",
+    body: "Academorix запросила у вашей академии документ. Загрузите его в разделе «Настройки», «Требования», и мы его проверим.",
+    detailLabel: "Документ",
+    cta: "Открыть требования",
   },
   requirement_approved: {
     subject: "Требование одобрено",
@@ -707,6 +729,13 @@ const hi: Table = {
     detailLabel: "बदलाव ज़रूरी",
     cta: "आवश्यकताएँ खोलें",
   },
+  requirement_requested: {
+    subject: "आपकी अकादमी के लिए एक दस्तावेज़ चाहिए",
+    eyebrow: "आवश्यकताएँ",
+    body: "Academorix ने आपकी अकादमी से एक दस्तावेज़ माँगा है। इसे सेटिंग्स, आवश्यकताएँ में अपलोड करें, और हम इसकी समीक्षा करेंगे।",
+    detailLabel: "दस्तावेज़",
+    cta: "आवश्यकताएँ खोलें",
+  },
 };
 
 const ur: Table = {
@@ -867,6 +896,13 @@ const ur: Table = {
     eyebrow: "سیٹ اپ",
     body: "Academorix نے آپ کی بھیجی ہوئی چیز کا جائزہ لیا ہے اور منظوری سے پہلے تبدیلیاں درکار ہیں۔ جائزہ لینے والے کا نوٹ تقاضوں کے صفحے پر ہے۔",
     detailLabel: "تبدیلیاں درکار",
+    cta: "تقاضے کھولیں",
+  },
+  requirement_requested: {
+    subject: "آپ کی اکیڈمی کے لیے ایک دستاویز درکار ہے",
+    eyebrow: "تقاضے",
+    body: "Academorix نے آپ کی اکیڈمی سے ایک دستاویز مانگی ہے۔ اسے سیٹنگز، تقاضے میں اپ لوڈ کریں، اور ہم اس کا جائزہ لیں گے۔",
+    detailLabel: "دستاویز",
     cta: "تقاضے کھولیں",
   },
 };
@@ -1031,6 +1067,13 @@ const bn: Table = {
     detailLabel: "পরিবর্তন দরকার",
     cta: "প্রয়োজনীয়তা খুলুন",
   },
+  requirement_requested: {
+    subject: "আপনার একাডেমির জন্য একটি নথি প্রয়োজন",
+    eyebrow: "প্রয়োজনীয়তা",
+    body: "Academorix আপনার একাডেমির কাছে একটি নথি চেয়েছে। সেটিংস, প্রয়োজনীয়তা-তে এটি আপলোড করুন, আমরা এটি পর্যালোচনা করব।",
+    detailLabel: "নথি",
+    cta: "প্রয়োজনীয়তা খুলুন",
+  },
 };
 
 const ml: Table = {
@@ -1191,6 +1234,13 @@ const ml: Table = {
     eyebrow: "സജ്ജീകരണം",
     body: "നിങ്ങൾ അയച്ചത് Academorix പരിശോധിച്ചു, അംഗീകരിക്കുന്നതിന് മുമ്പ് മാറ്റങ്ങൾ ആവശ്യമാണ്. പരിശോധകന്റെ കുറിപ്പ് ആവശ്യകതകൾ പേജിലുണ്ട്.",
     detailLabel: "മാറ്റങ്ങൾ ആവശ്യമാണ്",
+    cta: "ആവശ്യകതകൾ തുറക്കുക",
+  },
+  requirement_requested: {
+    subject: "നിങ്ങളുടെ അക്കാദമിക്ക് ഒരു രേഖ ആവശ്യമാണ്",
+    eyebrow: "ആവശ്യകതകൾ",
+    body: "Academorix നിങ്ങളുടെ അക്കാദമിയോട് ഒരു രേഖ ആവശ്യപ്പെട്ടു. ക്രമീകരണങ്ങൾ, ആവശ്യകതകൾ എന്നതിൽ അത് അപ്‌ലോഡ് ചെയ്യുക, ഞങ്ങൾ അത് പരിശോധിക്കും.",
+    detailLabel: "രേഖ",
     cta: "ആവശ്യകതകൾ തുറക്കുക",
   },
 };
@@ -1355,6 +1405,13 @@ const fil: Table = {
     detailLabel: "Kailangan ng pagbabago",
     cta: "Buksan ang Requirements",
   },
+  requirement_requested: {
+    subject: "Kailangan ng isang dokumento para sa iyong academy",
+    eyebrow: "Requirements",
+    body: "Humingi ang Academorix ng isang dokumento sa iyong academy. I-upload ito sa Settings, Requirements, at susuriin namin ito.",
+    detailLabel: "Dokumento",
+    cta: "Buksan ang Requirements",
+  },
 };
 
 const fa: Table = {
@@ -1515,6 +1572,13 @@ const fa: Table = {
     eyebrow: "راه‌اندازی",
     body: "Academorix آنچه فرستادید را بررسی کرد و پیش از تأیید به تغییراتی نیاز است. یادداشت بررسی‌کننده در صفحه الزامات است.",
     detailLabel: "نیازمند تغییر",
+    cta: "باز کردن الزامات",
+  },
+  requirement_requested: {
+    subject: "یک سند برای آکادمی شما لازم است",
+    eyebrow: "الزامات",
+    body: "Academorix از آکادمی شما یک سند خواسته است. آن را در تنظیمات، الزامات بارگذاری کنید تا آن را بررسی کنیم.",
+    detailLabel: "سند",
     cta: "باز کردن الزامات",
   },
 };
@@ -1679,6 +1743,13 @@ const zhHans: Table = {
     detailLabel: "需要修改",
     cta: "打开“要求”",
   },
+  requirement_requested: {
+    subject: "你的学院需要提交一份文件",
+    eyebrow: "要求",
+    body: "Academorix 请你的学院提交一份文件。请在“设置”中的“要求”页面上传，我们会进行审核。",
+    detailLabel: "文件",
+    cta: "打开“要求”",
+  },
 };
 
 const fr: Table = {
@@ -1839,6 +1910,13 @@ const fr: Table = {
     eyebrow: "Configuration",
     body: "Academorix a examiné ce que vous avez envoyé : des modifications sont nécessaires avant l'approbation. La note du vérificateur se trouve sur la page Exigences.",
     detailLabel: "Modifications nécessaires",
+    cta: "Ouvrir Exigences",
+  },
+  requirement_requested: {
+    subject: "Un document est nécessaire pour votre académie",
+    eyebrow: "Exigences",
+    body: "Academorix a demandé un document à votre académie. Téléversez-le dans Paramètres, Exigences, et nous l'examinerons.",
+    detailLabel: "Document",
     cta: "Ouvrir Exigences",
   },
 };
@@ -2003,6 +2081,13 @@ const es: Table = {
     detailLabel: "Necesita cambios",
     cta: "Abrir Requisitos",
   },
+  requirement_requested: {
+    subject: "Tu academia necesita enviar un documento",
+    eyebrow: "Requisitos",
+    body: "Academorix pidió un documento a tu academia. Súbelo en Configuración, Requisitos, y lo revisaremos.",
+    detailLabel: "Documento",
+    cta: "Abrir Requisitos",
+  },
 };
 
 const ptBR: Table = {
@@ -2163,6 +2248,13 @@ const ptBR: Table = {
     eyebrow: "Configuração",
     body: "A Academorix analisou o que você enviou e são necessárias alterações antes da aprovação. A observação do revisor está na página Requisitos.",
     detailLabel: "Precisa de alterações",
+    cta: "Abrir Requisitos",
+  },
+  requirement_requested: {
+    subject: "Sua academia precisa enviar um documento",
+    eyebrow: "Requisitos",
+    body: "A Academorix pediu um documento à sua academia. Envie-o em Configurações, Requisitos, e nós vamos analisá-lo.",
+    detailLabel: "Documento",
     cta: "Abrir Requisitos",
   },
 };
@@ -2328,6 +2420,13 @@ const de: Table = {
     detailLabel: "Änderungen nötig",
     cta: "Anforderungen öffnen",
   },
+  requirement_requested: {
+    subject: "Für Ihre Akademie wird ein Dokument benötigt",
+    eyebrow: "Anforderungen",
+    body: "Academorix hat Ihre Akademie um ein Dokument gebeten. Laden Sie es unter Einstellungen, Anforderungen hoch, und wir prüfen es.",
+    detailLabel: "Dokument",
+    cta: "Anforderungen öffnen",
+  },
 };
 
 const tr: Table = {
@@ -2488,6 +2587,13 @@ const tr: Table = {
     eyebrow: "Kurulum",
     body: "Academorix gönderdiğinizi inceledi; onaylanmadan önce değişiklik gerekiyor. İnceleyenin notu Gereksinimler sayfasında.",
     detailLabel: "Değişiklik gerekiyor",
+    cta: "Gereksinimleri açın",
+  },
+  requirement_requested: {
+    subject: "Akademiniz için bir belge gerekiyor",
+    eyebrow: "Gereksinimler",
+    body: "Academorix akademinizden bir belge istedi. Belgeyi Ayarlar, Gereksinimler bölümünden yükleyin; biz de inceleyelim.",
+    detailLabel: "Belge",
     cta: "Gereksinimleri açın",
   },
 };

@@ -4,7 +4,7 @@ import {
   languageSpeech,
   type LanguageRow,
 } from "@academorix/i18n";
-import { ACADEMORIX_LOCALES } from "@academorix/i18n/definitions";
+import { ACADEMORIX_LOCALES } from "@academorix/i18n/definitions/locales";
 import { getLocales } from "expo-localization";
 import { Check, ChevronRight, Globe } from "lucide-react-native";
 import { useMemo, useState } from "react";
@@ -14,6 +14,7 @@ import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
 
 import { Icon } from "./icon";
+import { PressableScale } from "./press";
 
 /*
  * THE language switcher on the phone (lead, 19 Nov, spec LANGUAGE-SWITCHER-SPEC.md; docs/standards/ui.md
@@ -82,11 +83,11 @@ export function LanguageSwitcher({
 
   return (
     <>
-      <Pressable
+      <PressableScale
         accessibilityLabel={t("mobile.language.of", { language: current?.native ?? locale })}
         accessibilityRole="button"
         className="min-h-12 flex-row items-center gap-3 rounded-md bg-surface px-4 py-3"
-        testID={testID}
+        testID={testID ?? "language"}
         onPress={() => setOpen(true)}
       >
         <Icon as={Globe} color="muted" size={20} />
@@ -97,7 +98,7 @@ export function LanguageSwitcher({
           {current?.native ?? locale}
         </Text>
         <Icon as={ChevronRight} color="muted" mirror size={18} />
-      </Pressable>
+      </PressableScale>
 
       <Modal
         animationType="slide"
@@ -120,7 +121,7 @@ export function LanguageSwitcher({
             <Pressable
               accessibilityLabel={t("mobile.language.close")}
               accessibilityRole="button"
-              className="min-h-11 justify-center px-2"
+              className="min-h-11 justify-center px-2 active:opacity-70"
               onPress={close}
             >
               <Text className="font-body-semibold text-base text-foreground">
@@ -146,7 +147,7 @@ export function LanguageSwitcher({
               </View>
             )}
             renderItem={({ item }) => (
-              <Pressable
+              <PressableScale
                 accessibilityLabel={languageSpeech(item, t("mobile.language.selected"))}
                 accessibilityRole="radio"
                 accessibilityState={{ selected: item.current }}
@@ -179,7 +180,7 @@ export function LanguageSwitcher({
                   ) : null}
                 </View>
                 {item.current ? <Icon as={Check} color="accent" size={18} /> : null}
-              </Pressable>
+              </PressableScale>
             )}
           />
         </View>

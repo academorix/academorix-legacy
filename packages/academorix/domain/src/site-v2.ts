@@ -15,6 +15,7 @@ import {
   SITE_LIMITS,
   SITE_LOCALES,
   isSiteEventTime,
+  searchConsoleToken,
   type SiteDocument,
   type SiteEventItem,
   type SiteFeatureItem,
@@ -545,6 +546,12 @@ export function siteV2Problems(doc: SiteDocumentV2, opts: { complete: boolean })
       out.push(`${where}.ogImage: must be an https:// image address`);
     if (s.noIndex !== undefined && typeof s.noIndex !== "boolean")
       out.push(`${where}.noIndex: must be yes or no`);
+    if (
+      s.googleVerification !== undefined &&
+      s.googleVerification !== null &&
+      searchConsoleToken(s.googleVerification) !== s.googleVerification
+    )
+      out.push(`${where}.googleVerification: paste the code Google Search Console gives`);
   };
 
   // size: everything after this walks the document, so refuse a huge one first
@@ -955,7 +962,8 @@ export function publicSiteView(doc: SiteDocumentV2): PublicSiteDocument {
           !s.hidden && PUBLIC_KEYS[s.kind] ? [cleanSection(s)] : [],
         ),
       })),
-    seo: only(doc.seo ?? {}, ["title", "description", "ogImage", "noIndex"]),
+    // The site-level Search Console code (SEO-T11) is public by design: it is a <meta> tag.
+    seo: only(doc.seo ?? {}, ["title", "description", "ogImage", "noIndex", "googleVerification"]),
   };
 }
 

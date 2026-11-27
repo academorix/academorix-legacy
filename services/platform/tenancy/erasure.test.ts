@@ -160,8 +160,10 @@ describe("operator exit erasure (ACA-2110, pilot agreement clause 9.3)", () => {
   });
 
   it("brings due forward so the 90-day deadline holds, never sooner than a day", () => {
-    const ended = new Date("2027-03-14T00:00:00Z");
+    // 46 days before `now`: ended + 60 days (2027-04-15) comes before the usual grace ends.
+    const ended = new Date("2027-02-14T00:00:00Z");
     const after = exitEraseAfter(now, ended);
+    expect(after.getTime()).toBeLessThan(now.getTime() + GRACE_DAYS * DAY);
     expect(after.getTime()).toBe(ended.getTime() + 60 * DAY);
     expect(after.getTime()).toBeLessThanOrEqual(exitDeadline(ended).getTime() - 30 * DAY);
     const long = new Date("2026-12-01T00:00:00Z");

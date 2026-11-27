@@ -1,5 +1,8 @@
 import {
   BOOKING_POLICY_LIMITS as LIMITS,
+  CONNECT_COUNTRIES,
+  CONNECT_COUNTRY_CATALOGUE,
+  connectCountriesProblem,
   DEFAULT_BOOKING_POLICY as POLICY,
   DEFAULT_DUNNING_POLICY,
   DEFAULT_GRACE_DAYS,
@@ -773,5 +776,32 @@ export default defineSettings("commerce", {
     validate: trialSessionsError,
     i18n: label("trial.sessions"),
     keywords: ["trial", "free", "taster", "first session"],
+  },
+  // Move 10 (Markets), piece A: where card payments (Stripe Connect) are offered. The code's list
+  // (`CONNECT_COUNTRIES`, the UAE) is the seed and the fallback; the owner re-checks Stripe's list
+  // before an operator adds a country. Never empty, only countries we sell in.
+  "markets.connect.countries": {
+    type: "string[]",
+    default: [...CONNECT_COUNTRIES],
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    validate: connectCountriesProblem,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.markets.connect.countries",
+      description: "setting.markets.connect.countries.description",
+    },
+    keywords: ["markets", "card payments", "stripe", "connect", "countries"],
+    page: "platform",
+    group: "markets",
+    order: 1,
+    ui: {
+      options: CONNECT_COUNTRY_CATALOGUE.map((id) => ({
+        id,
+        i18n: `setting.option.country.${id}`,
+      })),
+    },
+    surfaces: ["console"],
   },
 });

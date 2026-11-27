@@ -8,6 +8,7 @@ import commerce from "../../money/commerce/settings-definitions";
 import community from "../../comms/community/settings-definitions";
 import config from "../config/settings";
 import facilities from "../../academy/facilities/settings-definitions";
+import files from "../files/settings-definitions";
 import development from "../../coaching/development/settings-definitions";
 import finance from "../../money/finance/settings-definitions";
 import forms from "../forms/settings-definitions";
@@ -63,4 +64,6 @@ export const DEFINITION_FILES: readonly DefinitionsFile[] = [
   workforce,
   // KYC / KYB policy (ACA-704, ID-D18).
   verification,
+  // C-12's object_cleanup stuck threshold (platform only).
+  files,
 ];

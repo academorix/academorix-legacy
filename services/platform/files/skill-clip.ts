@@ -13,6 +13,7 @@ import { getOrm } from "./orm";
 import { SKILL_CLIP_PURPOSE } from "./skill-clip-purpose";
 import {
   completeStoredUpload,
+  createLinksOrDropRow,
   dropVideoRows,
   insertPendingUpload,
   removePending,
@@ -33,7 +34,6 @@ import { videoStorage, type VideoUploadPart } from "./video-storage";
  */
 
 export { SKILL_CLIP_PURPOSE };
-const UPLOAD_TTL_S = 15 * 60;
 
 async function storedBytes(em: EntityManager): Promise<number> {
   const [r] = await em.execute<{ used: string }[]>(
@@ -59,6 +59,7 @@ export const requestSkillClipUpload = api(
     auth: true,
     method: "POST",
     path: "/internal/files/skill-clips",
+    sensitive: true, // the response carries signed links to a child's clip
     tags: ["writes-as-caller"],
   },
   async (req: {
@@ -83,16 +84,17 @@ export const requestSkillClipUpload = api(
           "The clip is too large: record up to 60 seconds",
         );
       const name = (req.name ?? "").trim().slice(0, 200) || "skills clip";
-      const storage = videoStorage();
+      const storage = await videoStorage();
       const allowance = storageRefusalBytes((await tenancy.planLimits()).plan);
       const id = newPublicId("file");
       const objectKey = `${fromPublicId("tenant", a.tenantID)}/skills/${fromPublicId("file", id)}`;
+      await storage.assertReady();
       // A pending clip for the same attempt is replaced, its uploaded parts with it; before the
       // new row's transaction, so no storage call runs inside it (F34).
       await removePending(a, req.ownerId, SKILL_CLIP_PURPOSE);
       const f = await insertPendingUpload(a, req.ownerId, SKILL_CLIP_PURPOSE, async (em) => {
         if (allowance !== null) assertStorageRoom(allowance, await storedBytes(em), req.sizeBytes);
-        return em.create(FileRow, {
+        const row = em.create(FileRow, {
           id: id as never,
           tenantId: a.tenantID as never,
           purpose: SKILL_CLIP_PURPOSE,
@@ -111,20 +113,15 @@ export const requestSkillClipUpload = api(
           uploadedAt: null,
           scannedAt: null,
         });
+        return row;
       });
-      const up = await storage.createUpload({
-        objectKey,
-        mime: req.mime,
-        sizeBytes: req.sizeBytes,
-        fileId: f.id as string,
-        tenantId: a.tenantID,
-      });
+      const up = await createLinksOrDropRow(a, storage, f);
       return {
         file: fileWire(f),
         uploadId: up.uploadId,
         partSize: up.partSize,
         parts: up.parts,
-        expiresAt: new Date(Date.now() + UPLOAD_TTL_S * 1000).toISOString(),
+        expiresAt: new Date(Date.now() + up.ttlSeconds * 1000).toISOString(),
       };
     }),
 );
@@ -170,7 +167,8 @@ export const purgeSkillClip = api(
       fromPublicId("tenant", req.tenantId);
       fromPublicId("skillAttempt", req.ownerId);
       // Read the rows, remove their parts, then delete the rows: no storage call inside an open
-      // transaction (F34). If the storage fails the rows stay and the next run retries.
+      // transaction (F34). A part whose delete still fails is recorded for the cleanup sweep in
+      // the transaction that drops the rows (C-12).
       const orm = await getOrm();
       const tenant = { tenantID: req.tenantId };
       const rows = await withTenant(orm, tenant, async (em) =>
@@ -179,8 +177,8 @@ export const purgeSkillClip = api(
         ),
       );
       if (!rows.length) return { removed: 0 };
-      await removeVideoObjects(rows);
-      await withTenant(orm, tenant, (em) => dropVideoRows(em, rows));
+      const left = await removeVideoObjects(rows);
+      await withTenant(orm, tenant, (em) => dropVideoRows(em, req.tenantId, rows, left));
       return { removed: rows.length };
     }),
 );

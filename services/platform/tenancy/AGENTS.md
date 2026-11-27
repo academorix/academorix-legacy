@@ -5,6 +5,11 @@
 - `accounts` and `tenants` are the global registry (no RLS): a tenant row IS the tenant.
   `custom_domain_index` (hostname → tenant) is global routing data too; every read of it is
   confirmed against the tenant-owned `custom_domains` row under withTenant.
+- Custom domains are a platform mechanism and stay here when the products separate (lead ruling
+  19 Nov, move-window decision 7, PL-8k / ACA-1026): `domains.ts`, `domain-connect.ts`, the health
+  and erasure jobs and both tables. A product that serves hosts (Sites today) is a client: it calls
+  `domain-lookup.ts` (`verifiedDomainTenant`, `verifiedDomainsOf`) and never reads the tables;
+  `site-host.test.ts` holds that line for `site-host.ts`.
   `tenants.previous_slug` (old slug, 90 days after a workspace address change) is routing data
   too: the console Worker 301s the old host via `GET /public/tenancy/slug-moves/:slug`.
   Every other table is tenant-owned (RLS ENABLE + FORCE). `business_entities` is account-owned:
@@ -107,5 +112,6 @@
 | Scope node names                                | `scopes`                                                    | public                                                                |                                                                              |
 | Staff name, title, work e-mail, login id        | `structure_staff`                                           | pii                                                                   | published on `staff-changed` (safety, calendar-sync, scheduling, reports)    |
 | Staff official photos (status, reviewer, reason; file ids) | `staff_official_photos` | pii | signed per read through ownedFileUrls; ids and words only in audit; purged 30 days after the last staff role |
+| Starter policy texts (move 6): per kind a draft and approved versions of the template, change note, the operators who edited it and who recorded counsel's approval, counsel's name and a reference | `starter_policy_versions` (global by design, code-enforced: `starter-policies.ts` only, behind the Support Service's operator gate) | internal | Academorix's own wording, no academy or member data; the code's `SEED_TEMPLATES` stays the seed and the fallback; the not-legal-advice notice is added by the code and cannot be removed; academies get the newest approved version only (`approvedTemplate`); another operator than the last editor records counsel's approval (`assertDifferentOperator`); approved versions are never deleted or edited; the operator trail records kind, version and the note, never the text |
 | Team profiles, seasons, settings pages          | `structure_teams`, `structure_seasons`, Setting Values `pages.<page>` (retired `scope_settings`) | public / internal                                                     | coach names travel in `team-changed` snapshots                               |
 | Workflow runs (BL 14.15, `provision-scope-node`) | `workflow_runs`, `workflow_steps`, `workflow_outbox` (RLS ENABLE + FORCE), `workflow_queue` (global: ids and times) | internal | scope id in, node id / type / path / status out, actor user id; outbox holds `scope-changed` + live notices (no personal data); runs view shows names, states and codes only |

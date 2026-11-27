@@ -15344,6 +15344,339 @@
     }
    }
   },
+  "/authority/me/official-photo": {
+   "get": {
+    "operationId": "getMyOfficialPhoto",
+    "tags": [
+     "access",
+     "service:identity"
+    ],
+    "summary": "The caller's own photo standing.",
+    "description": "the member's own official photo: `state` (none, pending, approved, refused), whether an approved one is in use, when it was sent and decided, a refusal's reason\n\nContract: The caller's own photo standing.\n\nWho: any signed-in official (their own). Levels: B.",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/RequestId"
+     },
+     {
+      "$ref": "#/components/parameters/AcceptLanguage"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "The call's result, no envelope.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OfficialPhotoStatus"
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/Error400"
+     },
+     "401": {
+      "$ref": "#/components/responses/Error401"
+     },
+     "403": {
+      "$ref": "#/components/responses/Error403"
+     },
+     "404": {
+      "$ref": "#/components/responses/Error404"
+     },
+     "5XX": {
+      "$ref": "#/components/responses/Error5XX"
+     }
+    },
+    "security": [
+     {
+      "officialSession": []
+     }
+    ],
+    "x-oversight": {
+     "level": "B",
+     "levels": "B",
+     "who": "any signed-in official (their own)",
+     "session": "official",
+     "idempotent": false,
+     "stepUp": null,
+     "service": "identity"
+    }
+   },
+   "post": {
+    "operationId": "submitOfficialPhoto",
+    "tags": [
+     "access",
+     "service:identity"
+    ],
+    "summary": "Sends the caller's uploaded photo for approval.",
+    "description": "sends the member's uploaded photo (purpose `official_photo`, private, `clean`) for an administrator's approval; replaces a waiting one; an approved one stays in use until the new one is approved. A file not the caller's own is `not_found`; another purpose `invalid_argument` reason `wrong_purpose`\n\nContract: Sends the caller's uploaded photo for approval. `not_found` for a file that is not the caller's own; `invalid_argument` (`fileId`, reason `wrong_purpose`) for another purpose; `failed_precondition` `scan_pending` while it is checked.\n\nWho: any signed-in official (their own). Levels: B.",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/OversightRequest"
+     },
+     {
+      "$ref": "#/components/parameters/IdempotencyKey"
+     },
+     {
+      "$ref": "#/components/parameters/RequestId"
+     },
+     {
+      "$ref": "#/components/parameters/AcceptLanguage"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "fileId": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "fileId"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "The call's result, no envelope.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OfficialPhotoStatus"
+        }
+       }
+      },
+      "headers": {
+       "Idempotency-Replayed": {
+        "$ref": "#/components/headers/IdempotencyReplayed"
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/Error400"
+     },
+     "401": {
+      "$ref": "#/components/responses/Error401"
+     },
+     "403": {
+      "$ref": "#/components/responses/Error403"
+     },
+     "404": {
+      "$ref": "#/components/responses/Error404"
+     },
+     "409": {
+      "$ref": "#/components/responses/Error409"
+     },
+     "429": {
+      "$ref": "#/components/responses/Error429"
+     },
+     "5XX": {
+      "$ref": "#/components/responses/Error5XX"
+     }
+    },
+    "security": [
+     {
+      "officialSession": []
+     }
+    ],
+    "x-oversight": {
+     "level": "B",
+     "levels": "B",
+     "who": "any signed-in official (their own)",
+     "session": "official",
+     "idempotent": true,
+     "stepUp": null,
+     "service": "identity"
+    }
+   }
+  },
+  "/authority/official-photos/waiting": {
+   "get": {
+    "operationId": "listOfficialPhotoReviews",
+    "tags": [
+     "access",
+     "service:identity"
+    ],
+    "summary": "The photos waiting for a decision.",
+    "description": "the photos waiting for a decision: the member, when it was sent and the private file to open with `createDownload` (recorded)\n\nContract: The photos waiting for a decision. `permission_denied` for anyone but an administrator.\n\nWho: an administrator (`can.manageAccess`). Levels: B.",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/RequestId"
+     },
+     {
+      "$ref": "#/components/parameters/AcceptLanguage"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "The call's result, no envelope.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "items": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/OfficialPhotoReview"
+           }
+          }
+         },
+         "required": [
+          "items"
+         ],
+         "additionalProperties": false
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/Error400"
+     },
+     "401": {
+      "$ref": "#/components/responses/Error401"
+     },
+     "403": {
+      "$ref": "#/components/responses/Error403"
+     },
+     "404": {
+      "$ref": "#/components/responses/Error404"
+     },
+     "5XX": {
+      "$ref": "#/components/responses/Error5XX"
+     }
+    },
+    "security": [
+     {
+      "officialSession": []
+     }
+    ],
+    "x-oversight": {
+     "level": "B",
+     "levels": "B",
+     "who": "an administrator (`can.manageAccess`)",
+     "session": "official",
+     "idempotent": false,
+     "stepUp": null,
+     "service": "identity"
+    }
+   }
+  },
+  "/authority/official-photos/{officialId}/decision": {
+   "post": {
+    "operationId": "decideOfficialPhoto",
+    "tags": [
+     "access",
+     "service:identity"
+    ],
+    "summary": "Approves or refuses a waiting photo.",
+    "description": "approves or refuses the waiting photo. Their own photo `permission_denied` reason `own_photo`; nothing waiting `failed_precondition` reason `nothing_waiting`; a refusal needs a `reason` of 10 to 300 characters\n\nContract: Approves or refuses a waiting photo. `permission_denied` for anyone but an administrator, and for their own photo (reason `own_photo`); `failed_precondition` `nothing_waiting`; `invalid_argument` (`reason`) for a refusal without a reason of 10 to 300 characters.\n\nWho: an administrator (`can.manageAccess`), never for their own photo. Levels: B.",
+    "parameters": [
+     {
+      "name": "officialId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "$ref": "#/components/parameters/OversightRequest"
+     },
+     {
+      "$ref": "#/components/parameters/IdempotencyKey"
+     },
+     {
+      "$ref": "#/components/parameters/RequestId"
+     },
+     {
+      "$ref": "#/components/parameters/AcceptLanguage"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "decision": {
+          "$ref": "#/components/schemas/OfficialPhotoDecision"
+         },
+         "reason": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "decision"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "The call's result, no envelope.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OfficialPhotoStatus"
+        }
+       }
+      },
+      "headers": {
+       "Idempotency-Replayed": {
+        "$ref": "#/components/headers/IdempotencyReplayed"
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/Error400"
+     },
+     "401": {
+      "$ref": "#/components/responses/Error401"
+     },
+     "403": {
+      "$ref": "#/components/responses/Error403"
+     },
+     "404": {
+      "$ref": "#/components/responses/Error404"
+     },
+     "409": {
+      "$ref": "#/components/responses/Error409"
+     },
+     "429": {
+      "$ref": "#/components/responses/Error429"
+     },
+     "5XX": {
+      "$ref": "#/components/responses/Error5XX"
+     }
+    },
+    "security": [
+     {
+      "officialSession": []
+     }
+    ],
+    "x-oversight": {
+     "level": "B",
+     "levels": "B",
+     "who": "an administrator (`can.manageAccess`), never for their own photo",
+     "session": "official",
+     "idempotent": true,
+     "stepUp": null,
+     "service": "identity"
+    }
+   }
+  },
   "/authority/reach-options": {
    "get": {
     "operationId": "getReachOptions",
@@ -23611,6 +23944,73 @@
     }
    }
   },
+  "/academy/visits/{visitId}/inspector-photo": {
+   "get": {
+    "operationId": "getVisitInspectorPhoto",
+    "tags": [
+     "academySide"
+    ],
+    "summary": "The academy's side: the assigned inspector of one of its visits, with their approved photo signed for this read.",
+    "description": "the assigned inspector's name, the authority and the approved official photo as a link signed for this read (60 seconds; never a public URL), or `photo: null` while none is approved. Only for a visit of the caller's academy, from the visit notice (an unannounced one from the arrival) until the visit closes; anything else `not_found`. The page draws it at once and keeps nothing\n\nContract: The academy's side: the assigned inspector of one of its visits, with their approved photo signed for this read. `not_found` outside the window (another academy's visit, before the notice, after the close).\n\nWho: owner, admin of the visited academy. Levels: B.",
+    "parameters": [
+     {
+      "name": "visitId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "$ref": "#/components/parameters/RequestId"
+     },
+     {
+      "$ref": "#/components/parameters/AcceptLanguage"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "The call's result, no envelope.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/VisitInspectorPhoto"
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/Error400"
+     },
+     "401": {
+      "$ref": "#/components/responses/Error401"
+     },
+     "403": {
+      "$ref": "#/components/responses/Error403"
+     },
+     "404": {
+      "$ref": "#/components/responses/Error404"
+     },
+     "5XX": {
+      "$ref": "#/components/responses/Error5XX"
+     }
+    },
+    "security": [
+     {
+      "portalSession": []
+     }
+    ],
+    "x-oversight": {
+     "level": "B",
+     "levels": "B",
+     "who": "owner, admin of the visited academy",
+     "session": "portal",
+     "idempotent": false,
+     "stepUp": null,
+     "service": "oversight"
+    }
+   }
+  },
   "/academy/visits/{visitId}/confirmation": {
    "post": {
     "operationId": "confirmVisit",
@@ -25013,7 +25413,8 @@
            "quick_note_photo",
            "boundary_import",
            "portal_import",
-           "directory_metadata"
+           "directory_metadata",
+           "official_photo"
           ]
          },
          "fileName": {
@@ -50588,7 +50989,8 @@
        "quick_note_photo",
        "boundary_import",
        "portal_import",
-       "directory_metadata"
+       "directory_metadata",
+       "official_photo"
       ]
      },
      "fileName": {
@@ -51054,6 +51456,30 @@
      "caseId",
      "outcome",
      "reason",
+     "idempotencyKey"
+    ],
+    "additionalProperties": false
+   },
+   "DecideOfficialPhotoInput": {
+    "type": "object",
+    "properties": {
+     "officialId": {
+      "type": "string"
+     },
+     "decision": {
+      "$ref": "#/components/schemas/OfficialPhotoDecision"
+     },
+     "reason": {
+      "type": "string",
+      "description": "Needed to refuse: 10 to 300 characters, shown to the member."
+     },
+     "idempotencyKey": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "officialId",
+     "decision",
      "idempotencyKey"
     ],
     "additionalProperties": false
@@ -54311,7 +54737,8 @@
        "quick_note_photo",
        "boundary_import",
        "portal_import",
-       "directory_metadata"
+       "directory_metadata",
+       "official_photo"
       ]
      }
     },
@@ -61435,6 +61862,92 @@
     ],
     "additionalProperties": false,
     "description": "A unit of the authority's own organisation. It covers areas, and an authority may reorganise\nits offices without the geography changing."
+   },
+   "OfficialPhotoDecision": {
+    "type": "string",
+    "enum": [
+     "approve",
+     "refuse"
+    ]
+   },
+   "OfficialPhotoReview": {
+    "type": "object",
+    "properties": {
+     "official": {
+      "$ref": "#/components/schemas/OfficialRef"
+     },
+     "submittedAt": {
+      "type": "string"
+     },
+     "fileId": {
+      "type": "string",
+      "description": "The private file (purpose `official_photo`); opened with `createDownload`."
+     }
+    },
+    "required": [
+     "official",
+     "submittedAt",
+     "fileId"
+    ],
+    "additionalProperties": false,
+    "description": "A photo waiting for an administrator."
+   },
+   "OfficialPhotoState": {
+    "type": "string",
+    "enum": [
+     "none",
+     "refused",
+     "approved",
+     "pending"
+    ]
+   },
+   "OfficialPhotoStatus": {
+    "type": "object",
+    "properties": {
+     "officialId": {
+      "type": "string"
+     },
+     "state": {
+      "$ref": "#/components/schemas/OfficialPhotoState"
+     },
+     "approvedInUse": {
+      "type": "boolean",
+      "description": "An approved photo is in use (also while a newer one waits)."
+     },
+     "submittedAt": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "decidedAt": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "refusedReason": {
+      "type": "string",
+      "description": "The administrator's reason (`refused` only), 10 to 300 characters."
+     }
+    },
+    "required": [
+     "officialId",
+     "state",
+     "approvedInUse",
+     "submittedAt",
+     "decidedAt"
+    ],
+    "additionalProperties": false,
+    "description": "The member's own photo, as they and the administrators see its standing."
    },
    "OfficialRef": {
     "type": "object",
@@ -82713,6 +83226,23 @@
     ],
     "additionalProperties": false
    },
+   "SubmitOfficialPhotoInput": {
+    "type": "object",
+    "properties": {
+     "fileId": {
+      "type": "string",
+      "description": "An uploaded file of the caller's own, purpose `official_photo`, `clean`."
+     },
+     "idempotencyKey": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "fileId",
+     "idempotencyKey"
+    ],
+    "additionalProperties": false
+   },
    "SubmitPortalReportInput": {
     "type": "object",
     "properties": {
@@ -84191,6 +84721,82 @@
      "photoList"
     ],
     "additionalProperties": false
+   },
+   "VisitInspectorPhoto": {
+    "type": "object",
+    "properties": {
+     "visitId": {
+      "type": "string"
+     },
+     "inspector": {
+      "type": "object",
+      "properties": {
+       "name": {
+        "$ref": "#/components/schemas/LocalizedText"
+       },
+       "initials": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "name",
+       "initials"
+      ],
+      "additionalProperties": false
+     },
+     "authority": {
+      "type": "object",
+      "properties": {
+       "name": {
+        "$ref": "#/components/schemas/LocalizedText"
+       },
+       "shortName": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "name",
+       "shortName"
+      ],
+      "additionalProperties": false
+     },
+     "photo": {
+      "anyOf": [
+       {
+        "type": "object",
+        "properties": {
+         "url": {
+          "type": "string"
+         },
+         "expiresAt": {
+          "type": "string"
+         },
+         "lastsSeconds": {
+          "type": "number"
+         }
+        },
+        "required": [
+         "url",
+         "expiresAt",
+         "lastsSeconds"
+        ],
+        "additionalProperties": false
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The approved photo, signed for this read only; `null` while none is approved."
+     }
+    },
+    "required": [
+     "visitId",
+     "inspector",
+     "authority",
+     "photo"
+    ],
+    "additionalProperties": false,
+    "description": "What the visited academy sees of the inspector coming to it."
    },
    "VisitKindOption": {
     "type": "object",

@@ -108,9 +108,13 @@ async function viewFor(
 /** LOCAL ONLY: the last code per academy, because a local run delivers no mail. */
 const devCodes = new Map<string, string>();
 
-/** Mail the code. Never throws for a delivery problem: the member can ask for a new code. */
+/**
+ * Mail the code. Never throws for a delivery problem: the member can ask for a new code.
+ * The local dev store gets the code only once the mail has been handed over (or failed): whoever
+ * reads it can count on the code's mail being done, so it can't land in a later step (a test's
+ * email fake, a local inbox read) after the code was already used.
+ */
 async function mailCode(tenantId: string, address: string, code: string, salt: string) {
-  if (localDevOnly(appMeta().environment)) devCodes.set(tenantId, code);
   try {
     const t = await withGlobal(await getOrm(), (em) =>
       em.findOne(TenantRow, { id: tenantId as never }),
@@ -134,6 +138,7 @@ async function mailCode(tenantId: string, address: string, code: string, salt: s
       error: e instanceof Error ? e.message : "unknown",
     });
   }
+  if (localDevOnly(appMeta().environment)) devCodes.set(tenantId, code);
 }
 
 /**

@@ -101,6 +101,8 @@ export const DECLARED_SECRET_NAMES: readonly string[] = [
   "UaePassClientSecret",
   "UnifonicAppSid",
   "UnifonicWebhookSecret",
+  "VideoBucketAwsAccessKeyId",
+  "VideoBucketAwsSecretAccessKey",
   "VideoWorkerCallbackSecret",
   "WebhookSecretKeyring",
   "WebPushVapidPrivateKey",

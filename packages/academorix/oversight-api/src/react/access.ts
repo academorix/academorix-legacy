@@ -38,3 +38,12 @@ export const useRemindOfficial = () => useOversightWrite("remindOfficial", CHANG
 export const useUpdateOfficial = () => useOversightWrite("updateOfficial", CHANGED);
 export const useRemoveOfficial = () => useOversightWrite("removeOfficial", CHANGED);
 export const useDelegateApprovals = () => useOversightWrite("delegateApprovals", CHANGED);
+
+/** The signed-in member's own official photo standing (ACA-1479). */
+export const useMyOfficialPhoto = (enabled = true) =>
+  useOversightRead("access", "getMyOfficialPhoto", undefined, { enabled });
+/** The official photos waiting for an administrator's decision. */
+export const useOfficialPhotoReviews = (enabled = true) =>
+  useOversightRead("access", "listOfficialPhotoReviews", undefined, { enabled });
+export const useSubmitOfficialPhoto = () => useOversightWrite("submitOfficialPhoto", ["access"]);
+export const useDecideOfficialPhoto = () => useOversightWrite("decideOfficialPhoto", ["access"]);

@@ -802,6 +802,104 @@ function money(data: Record<string, unknown>, digits: Digits = "latn") {
 
 const str = (v: unknown): string | null => (typeof v === "string" && v ? v : null);
 
+/** A requirement kind in the reader's language (ACA-2444): a system value, never typed text. */
+const REQUIREMENT_WORDS: Record<EmailLocale, Readonly<Record<string, string>>> = {
+  en: {
+    trade_licence: "Trade licence",
+    proof_of_address: "Proof of address",
+    background_check: "Background check",
+    sms_sender_letter: "Sender name letter",
+  },
+  ar: {
+    trade_licence: "الرخصة التجارية",
+    proof_of_address: "إثبات العنوان",
+    background_check: "فحص السجل",
+    sms_sender_letter: "خطاب اسم المرسل",
+  },
+  ru: {
+    trade_licence: "Торговая лицензия",
+    proof_of_address: "Подтверждение адреса",
+    background_check: "Проверка биографии",
+    sms_sender_letter: "Письмо об имени отправителя",
+  },
+  hi: {
+    trade_licence: "ट्रेड लाइसेंस",
+    proof_of_address: "पते का प्रमाण",
+    background_check: "पृष्ठभूमि जाँच",
+    sms_sender_letter: "प्रेषक नाम पत्र",
+  },
+  ur: {
+    trade_licence: "تجارتی لائسنس",
+    proof_of_address: "پتے کا ثبوت",
+    background_check: "پس منظر کی جانچ",
+    sms_sender_letter: "بھیجنے والے کے نام کا خط",
+  },
+  bn: {
+    trade_licence: "ট্রেড লাইসেন্স",
+    proof_of_address: "ঠিকানার প্রমাণ",
+    background_check: "পটভূমি যাচাই",
+    sms_sender_letter: "প্রেরকের নামের চিঠি",
+  },
+  ml: {
+    trade_licence: "ട്രേഡ് ലൈസൻസ്",
+    proof_of_address: "വിലാസത്തിന്റെ തെളിവ്",
+    background_check: "പശ്ചാത്തല പരിശോധന",
+    sms_sender_letter: "അയയ്ക്കുന്നയാളുടെ പേരിനുള്ള കത്ത്",
+  },
+  fil: {
+    trade_licence: "Trade license",
+    proof_of_address: "Patunay ng address",
+    background_check: "Background check",
+    sms_sender_letter: "Sulat para sa sender name",
+  },
+  fa: {
+    trade_licence: "مجوز تجاری",
+    proof_of_address: "مدرک نشانی",
+    background_check: "بررسی سوابق",
+    sms_sender_letter: "نامه نام فرستنده",
+  },
+  "zh-Hans": {
+    trade_licence: "营业执照",
+    proof_of_address: "地址证明",
+    background_check: "背景调查",
+    sms_sender_letter: "发件人名称函",
+  },
+  fr: {
+    trade_licence: "Licence commerciale",
+    proof_of_address: "Justificatif de domicile",
+    background_check: "Vérification des antécédents",
+    sms_sender_letter: "Lettre de nom d'expéditeur",
+  },
+  es: {
+    trade_licence: "Licencia comercial",
+    proof_of_address: "Comprobante de domicilio",
+    background_check: "Verificación de antecedentes",
+    sms_sender_letter: "Carta de nombre de remitente",
+  },
+  "pt-BR": {
+    trade_licence: "Licença comercial",
+    proof_of_address: "Comprovante de endereço",
+    background_check: "Verificação de antecedentes",
+    sms_sender_letter: "Carta de nome do remetente",
+  },
+  de: {
+    trade_licence: "Gewerbelizenz",
+    proof_of_address: "Adressnachweis",
+    background_check: "Hintergrundprüfung",
+    sms_sender_letter: "Schreiben zum Absendernamen",
+  },
+  tr: {
+    trade_licence: "Ticari lisans",
+    proof_of_address: "Adres belgesi",
+    background_check: "Geçmiş taraması",
+    sms_sender_letter: "Gönderici adı yazısı",
+  },
+};
+const requirementWord = (v: unknown, locale: EmailLocale): string | null => {
+  const kind = str(v);
+  return kind ? (REQUIREMENT_WORDS[locale][kind] ?? REQUIREMENT_WORDS.en[kind] ?? null) : null;
+};
+
 /** A date-only ISO string as "8 Oct 2026" / "٨ أكتوبر ٢٠٢٦"; anything else unchanged. */
 function day(v: unknown, locale: EmailLocale, digits: Digits = "latn"): string {
   const s = str(v);
@@ -948,6 +1046,7 @@ export const NO_EMAIL_OVERRIDE: ReadonlySet<string> = new Set([
   "account.closure_update",
   "account.role_changed",
   "account.organization_member_changed",
+  "account.requirement_requested",
   "payments.dispute_opened",
   "payments.invoice_voided",
   "payments.plan_cancelled",
@@ -1043,6 +1142,14 @@ export function eventNoticeOf(
       return d.change === "removed"
         ? { kind: "organization_removed", detail: null, path: "/", mandatory: true }
         : { kind: "organization_added", detail: role, path: "/", mandatory: true };
+    case "account.requirement_requested":
+      // The kind of document asked for (a system value), never the reviewer's reason.
+      return {
+        kind: "requirement_requested",
+        detail: requirementWord(d.kind, locale),
+        path: "/settings/requirements",
+        mandatory: false,
+      };
     case "payments.dispute_opened":
       return {
         kind: "dispute_opened",
@@ -1274,6 +1381,7 @@ export async function emailFor(
     case "account.closure_update":
     case "account.role_changed":
     case "account.organization_member_changed":
+    case "account.requirement_requested":
     case "payments.dispute_opened":
     case "payments.invoice_voided":
     case "payments.plan_cancelled":
@@ -1479,18 +1587,19 @@ export async function channelText(
  * A push's `data` (spec 050 16.4, spec 054 B5): ids only, never a name. The app opens
  * `deepLink`; `tenantId` is the academy it came from (the app switches to it only when the
  * member belongs there, checked against `/identity/me` and again by `identity.switchTenant`) and
- * `persona` the experience that owns the screen (`staff` for a staff kind).
+ * `persona` the experience that owns the screen (`staff` for a staff kind, none for a video
+ * analysis notice: a coach opens it in the persona they are in).
  */
 export function pushData(
   tenantId: string,
-  n: Pick<NotificationE, "id" | "category" | "deepLink">,
+  n: Pick<NotificationE, "id" | "category" | "kind" | "deepLink">,
 ): Record<string, string | null> {
   return {
     notificationId: n.id,
     deepLink: n.deepLink?.mobile ?? null,
     consoleLink: n.deepLink?.console ?? null,
     tenantId,
-    persona: notificationPersona(n.category as Parameters<typeof notificationPersona>[0]),
+    persona: notificationPersona(n.category as Parameters<typeof notificationPersona>[0], n.kind),
   };
 }
 registerFallbackHops(fallbackAfterAsyncFailure, (em) => takeAfterSend(em));
@@ -2137,8 +2246,15 @@ export async function dispatchDue(
       // Set right before the send is attempted: until then a failure of this row's transaction
       // means nothing could have reached a provider, so the claim is handed back (ACA-1157).
       let reached = false;
+      // A safeguarding notice marks "the provider is about to be called" in its own committed
+      // transaction first: if this process dies from here on, the reaper knows whether the
+      // provider could have seen it (ACA-2185). It is marked before the send's transaction locks
+      // the row (ACA-2211): marked inside it, the mark's own update would wait for that lock, held
+      // by the transaction that waits for the mark, and the send would hang with the row locked.
+      let marked = false;
       let afterCommit = null as (() => Promise<void>) | null;
       try {
+        marked = await markProviderCall(tenantId, id, now);
         const sent = await withTenant(orm, { tenantID: tenantId }, async (em) => {
           // Locked for the send (ACA-2211): a member erasure waits for it, then clears what it
           // wrote; one that ran first left the row no longer `sending`, or the member erased.
@@ -2150,6 +2266,7 @@ export async function dispatchDue(
           if (!dl || dl.status !== "sending") return false;
           if (await recipientErased(em, dl.recipientUserId)) {
             applyOutcome(dl, { status: "skipped", error: ERASED }, now);
+            if (marked) dl.providerCallAt = null; // the provider is not called
             await em.flush();
             return false;
           }
@@ -2158,13 +2275,10 @@ export async function dispatchDue(
             // Nothing to send (or a lost-recipient placeholder, whose empty body must never go
             // out on any channel): give the row back unchanged.
             dl.status = prior;
+            if (marked) dl.providerCallAt = null; // the provider is not called
             await em.flush();
             return false;
           }
-          // A safeguarding notice marks "the provider is about to be called" in its own committed
-          // transaction first: if this process dies from here on, the reaper knows whether the
-          // provider could have seen it (ACA-2185).
-          if (note.category === "safeguarding") await markProviderCall(tenantId, id, now);
           let out: SendOutcome; // `sending` → the outcome is the domain's transition
           reached = true;
           try {
@@ -2199,8 +2313,9 @@ export async function dispatchDue(
         if (!reached) {
           // Nothing was attempted (the row or its notice could not be read, or the safeguarding
           // mark failed): hand the claim back to the status it was claimed from, so the next
-          // cycle sends it instead of the reaper failing it.
-          await releaseClaim(tenantId, id, prior);
+          // cycle sends it instead of the reaper failing it. A mark this process made is cleared
+          // with it: the provider was not called.
+          await releaseClaim(tenantId, id, prior, marked);
           warn("delivery claim released before the send", { deliveryId: id, error: errName(e) });
         } else {
           // The outcome could not be committed: the row stays `sending` (not re-sent); the reaper
@@ -2227,14 +2342,16 @@ async function releaseClaim(
   tenantId: string,
   deliveryId: string,
   prior: Claimed["prior"],
+  /** This process marked the provider call and then did not make it: the mark goes too. */
+  unmark = false,
 ): Promise<void> {
   try {
     await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
       em.execute(
-        `UPDATE deliveries SET status = ?, updated_at = clock_timestamp()
+        `UPDATE deliveries SET status = ?, updated_at = clock_timestamp(), provider_call_at = NULL
           WHERE tenant_id = ?::uuid AND id = ?::uuid AND status = 'sending'
-            AND provider_call_at IS NULL`,
-        [prior, fromPublicId("tenant", tenantId), fromPublicId("delivery", deliveryId)],
+            AND (provider_call_at IS NULL OR ?::boolean)`,
+        [prior, fromPublicId("tenant", tenantId), fromPublicId("delivery", deliveryId), unmark],
       ),
     );
   } catch (e) {
@@ -2284,15 +2401,22 @@ export function resetSendingStuckMinutesCache(): void {
   stuckMinutesCache = null;
 }
 
-/** Commit "the provider is about to be called" for one delivery, outside the send's transaction. */
-async function markProviderCall(tenantId: string, deliveryId: string, now: Date): Promise<void> {
-  await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
-    em.execute(
+/**
+ * Commit "the provider is about to be called" for one claimed delivery of a safeguarding notice,
+ * in its own transaction, before the send's transaction locks the row. Returns whether it marked
+ * (a row of any other category is left unmarked).
+ */
+async function markProviderCall(tenantId: string, deliveryId: string, now: Date): Promise<boolean> {
+  const rows = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
+    em.execute<{ id: string }[]>(
       `UPDATE deliveries SET provider_call_at = ?::timestamptz
-        WHERE tenant_id = ?::uuid AND id = ?::uuid AND status = 'sending'`,
+        WHERE tenant_id = ?::uuid AND id = ?::uuid AND status = 'sending'
+          AND notification_id IN (SELECT id FROM notifications WHERE category = 'safeguarding')
+        RETURNING id::text AS id`,
       [now.toISOString(), fromPublicId("tenant", tenantId), fromPublicId("delivery", deliveryId)],
     ),
   );
+  return rows.length > 0;
 }
 
 /**

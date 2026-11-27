@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { isPolicyKind, POLICY_KINDS, STARTER_NOTICE, starterText } from "./policy-templates";
+import {
+  isPolicyKind,
+  PLACEHOLDERS,
+  POLICY_KINDS,
+  renderTemplate,
+  SEED_TEMPLATES,
+  STARTER_NOTICE,
+  starterText,
+  unknownPlaceholders,
+} from "./policy-templates";
 
 const facts = {
   name: "Northside Football Academy",
@@ -37,5 +46,39 @@ describe("starter policy texts", () => {
   it("knows its kinds", () => {
     expect(isPolicyKind("terms")).toBe(true);
     expect(isPolicyKind("cookies")).toBe(false);
+  });
+});
+
+describe("starter policy templates (move 6)", () => {
+  it("the seed uses only words the code fills, in every kind", () => {
+    for (const kind of POLICY_KINDS) expect(unknownPlaceholders(SEED_TEMPLATES[kind])).toEqual([]);
+    expect(PLACEHOLDERS).toEqual(["academyName", "inCountry", "currency", "contactLine"]);
+  });
+
+  it("fills the words once and never fills a word an academy's own name carries", () => {
+    const out = renderTemplate(
+      "Hello {academyName}{inCountry}, fees in {currency}. {contactLine}",
+      {
+        ...facts,
+        name: "Odd {currency} Club",
+      },
+    );
+    expect(out).toBe(
+      "Hello Odd {currency} Club in United Arab Emirates, fees in AED. Questions about this policy: hello@northside.example.",
+    );
+  });
+
+  it("leaves a word it does not know as typed and reports it", () => {
+    expect(renderTemplate("a {nope} b", facts)).toBe("a {nope} b");
+    expect(unknownPlaceholders("{academyName} {nope} {nope} {x}")).toEqual(["nope", "x"]);
+  });
+
+  it("serves an approved template instead of the seed, notice first, and the seed without one", () => {
+    const approved = starterText("refund", facts, "Counsel's refund text for {academyName}.");
+    expect(approved).toBe(
+      `${STARTER_NOTICE}\n\nCounsel's refund text for Northside Football Academy.`,
+    );
+    expect(starterText("refund", facts, null)).toBe(starterText("refund", facts));
+    expect(starterText("refund", facts)).toContain("Refund policy of Northside Football Academy");
   });
 });

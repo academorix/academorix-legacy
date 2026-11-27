@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "fnf821";
+export const SETTINGS_REGISTRY_FINGERPRINT = "nsr7gl";
 
 export type SettingKey =
   | "accessibility.keepMessagesLonger"
@@ -105,6 +105,7 @@ export type SettingKey =
   | "dashboard.layouts"
   | "development.goalLimit"
   | "development.hideNumbersUnderAge"
+  | "documents.hiddenTypes"
   | "documents.pdf.footerText"
   | "documents.policies.refund"
   | "domains.connect.providers"
@@ -113,8 +114,10 @@ export type SettingKey =
   | "extras.mode"
   | "facilities.currency"
   | "facilities.publicBooking.enabled"
+  | "files.cleanup.stuckAttempts"
   | "finance.expenses.approvalThresholdMinor"
   | "finance.expenses.receiptRequiredOverMinor"
+  | "finance.expenses.vendorClaimsNeedView"
   | "finance.payroll.wpsEmployerId"
   | "finance.payroll.wpsEmployerRoutingCode"
   | "foundingOffer.freeMonths"
@@ -168,6 +171,7 @@ export type SettingKey =
   | "marketing.referralRewardMonths"
   | "marketing.referralsEnabled"
   | "marketing.timezone"
+  | "markets.connect.countries"
   | "memberships.cancel.effective"
   | "memberships.cancel.noticeDays"
   | "memberships.freeze.policy"
@@ -375,6 +379,7 @@ export type SettingKey =
   | "verification.kyb.requiredBefore"
   | "verification.kyc.childContactStaff"
   | "verification.kyc.subjects"
+  | "video.teamAccess.ownerAdminView"
   | "workforce.clock.earlyMinutes"
   | "workforce.clock.graceMinutes"
   | "workforce.clock.missingLocation"
@@ -405,7 +410,7 @@ export interface SettingValues {
   "appearance.haptics": boolean;
   "appearance.layout": unknown;
   "appearance.layout.roleDefaults": unknown;
-  "appearance.locale": "en" | "ar" | "ru";
+  "appearance.locale": "en" | "ar" | "ru" | "hi" | "ur" | "bn" | "ml" | "fil" | "fa" | "zh-Hans" | "fr" | "es" | "pt-BR" | "de" | "tr";
   "appearance.mode": string;
   "appearance.navigation": "grouped" | "two-level" | "workspace";
   "appearance.pinned": unknown;
@@ -480,6 +485,7 @@ export interface SettingValues {
   "dashboard.layouts": unknown;
   "development.goalLimit": number;
   "development.hideNumbersUnderAge": number;
+  "documents.hiddenTypes": ("passport" | "national_id" | "emirates_id" | "gcc_id" | "medical_form" | "birth_certificate" | "photo_consent")[];
   "documents.pdf.footerText": unknown;
   "documents.policies.refund": unknown;
   "domains.connect.providers": unknown;
@@ -488,8 +494,10 @@ export interface SettingValues {
   "extras.mode": "preauthorized" | "review" | "strict";
   "facilities.currency": string;
   "facilities.publicBooking.enabled": boolean;
+  "files.cleanup.stuckAttempts": number;
   "finance.expenses.approvalThresholdMinor": number;
   "finance.expenses.receiptRequiredOverMinor": number;
+  "finance.expenses.vendorClaimsNeedView": boolean;
   "finance.payroll.wpsEmployerId": string;
   "finance.payroll.wpsEmployerRoutingCode": string;
   "foundingOffer.freeMonths": number;
@@ -543,6 +551,7 @@ export interface SettingValues {
   "marketing.referralRewardMonths": number;
   "marketing.referralsEnabled": boolean;
   "marketing.timezone": string;
+  "markets.connect.countries": ("AE" | "SA" | "BH" | "KW" | "OM" | "QA")[];
   "memberships.cancel.effective": "periodEnd" | "immediate";
   "memberships.cancel.noticeDays": number;
   "memberships.freeze.policy": unknown;
@@ -750,6 +759,7 @@ export interface SettingValues {
   "verification.kyb.requiredBefore": ("first_payout" | "connect_paid_plan")[];
   "verification.kyc.childContactStaff": boolean;
   "verification.kyc.subjects": ("academy_owner" | "payout_beneficiary" | "signatory")[];
+  "video.teamAccess.ownerAdminView": "owner_admin_logged" | "coaches_and_families_only";
   "workforce.clock.earlyMinutes": number;
   "workforce.clock.graceMinutes": number;
   "workforce.clock.missingLocation": "refuse" | "flag";
@@ -1649,7 +1659,19 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "language",
       "arabic",
       "english",
-      "russian"
+      "russian",
+      "hindi",
+      "urdu",
+      "bengali",
+      "malayalam",
+      "filipino",
+      "persian",
+      "chinese",
+      "french",
+      "spanish",
+      "portuguese",
+      "german",
+      "turkish"
     ],
     "page": "appearance",
     "group": "language",
@@ -1668,6 +1690,54 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       {
         "id": "ru",
         "i18n": "setting.option.locale.ru"
+      },
+      {
+        "id": "hi",
+        "i18n": "setting.option.locale.hi"
+      },
+      {
+        "id": "ur",
+        "i18n": "setting.option.locale.ur"
+      },
+      {
+        "id": "bn",
+        "i18n": "setting.option.locale.bn"
+      },
+      {
+        "id": "ml",
+        "i18n": "setting.option.locale.ml"
+      },
+      {
+        "id": "fil",
+        "i18n": "setting.option.locale.fil"
+      },
+      {
+        "id": "fa",
+        "i18n": "setting.option.locale.fa"
+      },
+      {
+        "id": "zh-Hans",
+        "i18n": "setting.option.locale.zh-Hans"
+      },
+      {
+        "id": "fr",
+        "i18n": "setting.option.locale.fr"
+      },
+      {
+        "id": "es",
+        "i18n": "setting.option.locale.es"
+      },
+      {
+        "id": "pt-BR",
+        "i18n": "setting.option.locale.pt-BR"
+      },
+      {
+        "id": "de",
+        "i18n": "setting.option.locale.de"
+      },
+      {
+        "id": "tr",
+        "i18n": "setting.option.locale.tr"
       }
     ],
     "min": null,
@@ -4476,6 +4546,73 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "documents.hiddenTypes": {
+    "key": "documents.hiddenTypes",
+    "module": "people",
+    "type": "string[]",
+    "default": [],
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.documents.hiddenTypes",
+    "description": "setting.documents.hiddenTypes.description",
+    "keywords": [
+      "documents",
+      "types",
+      "hide",
+      "passport",
+      "id",
+      "medical form"
+    ],
+    "page": "privacy",
+    "group": "documents",
+    "order": 1,
+    "control": "multiselect",
+    "customPage": null,
+    "options": [
+      {
+        "id": "passport",
+        "i18n": "setting.option.documentType.passport"
+      },
+      {
+        "id": "national_id",
+        "i18n": "setting.option.documentType.national_id"
+      },
+      {
+        "id": "emirates_id",
+        "i18n": "setting.option.documentType.emirates_id"
+      },
+      {
+        "id": "gcc_id",
+        "i18n": "setting.option.documentType.gcc_id"
+      },
+      {
+        "id": "medical_form",
+        "i18n": "setting.option.documentType.medical_form"
+      },
+      {
+        "id": "birth_certificate",
+        "i18n": "setting.option.documentType.birth_certificate"
+      },
+      {
+        "id": "photo_consent",
+        "i18n": "setting.option.documentType.photo_consent"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console",
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "documents.pdf.footerText": {
     "key": "documents.pdf.footerText",
     "module": "commerce",
@@ -4773,6 +4910,43 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "files.cleanup.stuckAttempts": {
+    "key": "files.cleanup.stuckAttempts",
+    "module": "files",
+    "type": "integer",
+    "default": 5,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.files.cleanup.stuckAttempts",
+    "description": "setting.files.cleanup.stuckAttempts.description",
+    "keywords": [
+      "file",
+      "delete",
+      "cleanup",
+      "stuck",
+      "bucket",
+      "retention"
+    ],
+    "page": "platform",
+    "group": "retention",
+    "order": 3,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 2,
+    "max": 20,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
   "finance.expenses.approvalThresholdMinor": {
     "key": "finance.expenses.approvalThresholdMinor",
     "module": "finance",
@@ -4828,6 +5002,43 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "finance",
     "group": "expenses",
     "order": 2,
+    "control": "custom",
+    "customPage": "finance",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "finance.expenses.vendorClaimsNeedView": {
+    "key": "finance.expenses.vendorClaimsNeedView",
+    "module": "finance",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.finance.expenses.vendorClaimsNeedView",
+    "description": "setting.finance.expenses.vendorClaimsNeedView.description",
+    "keywords": [
+      "expense",
+      "vendor",
+      "claim",
+      "branch",
+      "staff"
+    ],
+    "page": "finance",
+    "group": "expenses",
+    "order": 3,
     "control": "custom",
     "customPage": "finance",
     "options": [],
@@ -6850,6 +7061,69 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "control": "text",
     "customPage": null,
     "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "markets.connect.countries": {
+    "key": "markets.connect.countries",
+    "module": "commerce",
+    "type": "string[]",
+    "default": [
+      "AE"
+    ],
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.markets.connect.countries",
+    "description": "setting.markets.connect.countries.description",
+    "keywords": [
+      "markets",
+      "card payments",
+      "stripe",
+      "connect",
+      "countries"
+    ],
+    "page": "platform",
+    "group": "markets",
+    "order": 1,
+    "control": "multiselect",
+    "customPage": null,
+    "options": [
+      {
+        "id": "AE",
+        "i18n": "setting.option.country.AE"
+      },
+      {
+        "id": "SA",
+        "i18n": "setting.option.country.SA"
+      },
+      {
+        "id": "BH",
+        "i18n": "setting.option.country.BH"
+      },
+      {
+        "id": "KW",
+        "i18n": "setting.option.country.KW"
+      },
+      {
+        "id": "OM",
+        "i18n": "setting.option.country.OM"
+      },
+      {
+        "id": "QA",
+        "i18n": "setting.option.country.QA"
+      }
+    ],
     "min": null,
     "max": null,
     "unit": null,
@@ -14763,6 +15037,54 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": true
   },
+  "video.teamAccess.ownerAdminView": {
+    "key": "video.teamAccess.ownerAdminView",
+    "module": "video-analysis",
+    "type": "enum",
+    "default": "owner_admin_logged",
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.video.teamAccess.ownerAdminView",
+    "description": "setting.video.teamAccess.ownerAdminView.description",
+    "keywords": [
+      "video",
+      "owner",
+      "admin",
+      "access",
+      "privacy",
+      "team",
+      "log"
+    ],
+    "page": "privacy",
+    "group": "video",
+    "order": 1,
+    "control": "select",
+    "customPage": null,
+    "options": [
+      {
+        "id": "owner_admin_logged",
+        "i18n": "setting.option.videoTeamAccess.owner_admin_logged"
+      },
+      {
+        "id": "coaches_and_families_only",
+        "i18n": "setting.option.videoTeamAccess.coaches_and_families_only"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "workforce.clock.earlyMinutes": {
     "key": "workforce.clock.earlyMinutes",
     "module": "workforce",
@@ -15273,7 +15595,8 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "id": "expenses",
         "keys": [
           "finance.expenses.approvalThresholdMinor",
-          "finance.expenses.receiptRequiredOverMinor"
+          "finance.expenses.receiptRequiredOverMinor",
+          "finance.expenses.vendorClaimsNeedView"
         ]
       },
       {
@@ -15796,6 +16119,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         ]
       },
       {
+        "id": "markets",
+        "keys": [
+          "markets.connect.countries"
+        ]
+      },
+      {
         "id": "operators",
         "keys": [
           "ops.reason.minLength",
@@ -15826,6 +16155,7 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
           "platform.legacySettings.delete.enabled",
           "retention.purge.enabled",
           "studio.eventMaps.purge.enabled",
+          "files.cleanup.stuckAttempts",
           "retention.account.deletionGraceDays",
           "retention.academy.erasureGraceDays",
           "retention.ai.workingCopyDays",
@@ -15901,6 +16231,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         ]
       },
       {
+        "id": "documents",
+        "keys": [
+          "documents.hiddenTypes"
+        ]
+      },
+      {
         "id": "minors",
         "keys": [
           "minor.ownLogin.minAge",
@@ -15929,6 +16265,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "keys": [
           "skills.leaderboard.showNames",
           "skills.clips.retentionDays"
+        ]
+      },
+      {
+        "id": "video",
+        "keys": [
+          "video.teamAccess.ownerAdminView"
         ]
       },
       {
@@ -16366,6 +16708,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.development.goalLimit.description",
   "setting.development.hideNumbersUnderAge",
   "setting.development.hideNumbersUnderAge.description",
+  "setting.documents.hiddenTypes",
+  "setting.documents.hiddenTypes.description",
   "setting.documents.pdf.footerText",
   "setting.documents.pdf.footerText.description",
   "setting.documents.policies.refund",
@@ -16382,10 +16726,14 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.facilities.currency.description",
   "setting.facilities.publicBooking.enabled",
   "setting.facilities.publicBooking.enabled.description",
+  "setting.files.cleanup.stuckAttempts",
+  "setting.files.cleanup.stuckAttempts.description",
   "setting.finance.expenses.approvalThresholdMinor",
   "setting.finance.expenses.approvalThresholdMinor.description",
   "setting.finance.expenses.receiptRequiredOverMinor",
   "setting.finance.expenses.receiptRequiredOverMinor.description",
+  "setting.finance.expenses.vendorClaimsNeedView",
+  "setting.finance.expenses.vendorClaimsNeedView.description",
   "setting.finance.payroll.wpsEmployerId",
   "setting.finance.payroll.wpsEmployerId.description",
   "setting.finance.payroll.wpsEmployerRoutingCode",
@@ -16468,6 +16816,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.locale.timezone.description",
   "setting.locale.weekStart",
   "setting.locale.weekStart.description",
+  "setting.markets.connect.countries",
+  "setting.markets.connect.countries.description",
   "setting.memberships.cancel.effective",
   "setting.memberships.cancel.effective.description",
   "setting.memberships.cancel.noticeDays",
@@ -16614,6 +16964,12 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.coachLead.240",
   "setting.option.coachLead.30",
   "setting.option.coachLead.60",
+  "setting.option.country.AE",
+  "setting.option.country.BH",
+  "setting.option.country.KW",
+  "setting.option.country.OM",
+  "setting.option.country.QA",
+  "setting.option.country.SA",
   "setting.option.dateFormat.dMonY",
   "setting.option.dateFormat.dmy",
   "setting.option.dateFormat.locale",
@@ -16622,6 +16978,13 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.density.comfortable",
   "setting.option.density.compact",
   "setting.option.density.dense",
+  "setting.option.documentType.birth_certificate",
+  "setting.option.documentType.emirates_id",
+  "setting.option.documentType.gcc_id",
+  "setting.option.documentType.medical_form",
+  "setting.option.documentType.national_id",
+  "setting.option.documentType.passport",
+  "setting.option.documentType.photo_consent",
   "setting.option.extrasMode.preauthorized",
   "setting.option.extrasMode.review",
   "setting.option.extrasMode.strict",
@@ -16641,8 +17004,20 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.lateFeeMode.off",
   "setting.option.lateFeeMode.percent",
   "setting.option.locale.ar",
+  "setting.option.locale.bn",
+  "setting.option.locale.de",
   "setting.option.locale.en",
+  "setting.option.locale.es",
+  "setting.option.locale.fa",
+  "setting.option.locale.fil",
+  "setting.option.locale.fr",
+  "setting.option.locale.hi",
+  "setting.option.locale.ml",
+  "setting.option.locale.pt-BR",
   "setting.option.locale.ru",
+  "setting.option.locale.tr",
+  "setting.option.locale.ur",
+  "setting.option.locale.zh-Hans",
   "setting.option.membershipCancelEffective.immediate",
   "setting.option.membershipCancelEffective.periodEnd",
   "setting.option.membershipUpgradeEffective.immediate",
@@ -16739,6 +17114,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.verificationIdType.iqama",
   "setting.option.verificationIdType.national_id",
   "setting.option.verificationIdType.passport_visa",
+  "setting.option.videoTeamAccess.coaches_and_families_only",
+  "setting.option.videoTeamAccess.owner_admin_logged",
   "setting.option.visibility.academy",
   "setting.option.visibility.private",
   "setting.option.visibility.team",
@@ -16994,6 +17371,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.verification.kyc.childContactStaff.description",
   "setting.verification.kyc.subjects",
   "setting.verification.kyc.subjects.description",
+  "setting.video.teamAccess.ownerAdminView",
+  "setting.video.teamAccess.ownerAdminView.description",
   "setting.workforce.clock.earlyMinutes",
   "setting.workforce.clock.earlyMinutes.description",
   "setting.workforce.clock.graceMinutes",

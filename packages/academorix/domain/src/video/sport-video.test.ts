@@ -44,6 +44,22 @@ describe("checkVideoCalibration", () => {
     expect(checkVideoCalibration("football", four)).toBeNull();
   });
 
+  it("accepts every landmark the sport defines (football has more than twelve)", () => {
+    const all = videoLandmarks("football");
+    expect(all.length).toBeGreaterThan(12);
+    // The pitch seen from one side: a plane map of the metres into shares of the picture.
+    const points = all.map((l) => {
+      const w = 1 + 0.002 * l.xM - 0.003 * l.yM;
+      return {
+        landmark: l.key,
+        u: (0.05 + 0.008 * l.xM + 0.001 * l.yM) / w,
+        v: (0.05 + 0.002 * l.xM + 0.008 * l.yM) / w,
+      };
+    });
+    expect(points.every((p) => p.u >= 0 && p.u <= 1 && p.v >= 0 && p.v <= 1)).toBe(true);
+    expect(checkVideoCalibration("football", points)).toBeNull();
+  });
+
   it("refuses too few, repeated, unknown, outside or collinear points", () => {
     expect(checkVideoCalibration("football", four.slice(0, 3))).toMatch(/four/);
     expect(checkVideoCalibration("football", [...four.slice(0, 3), four[0]!])).toMatch(/once/);

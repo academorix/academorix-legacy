@@ -1435,6 +1435,15 @@
     "invalidates": ["verification"],
     "idempotent": true
   },
+  "verification.askRequirement": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/verification/review/academies/:id/requirement-asks",
+    "resource": "verification",
+    "invalidates": ["verification"],
+    "idempotent": true
+  },
   "verification.badges": {
     "expose": true,
     "auth": true,
@@ -1451,11 +1460,34 @@
     "invalidates": ["verification"],
     "idempotent": true
   },
+  "verification.decideRequirementReview": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/verification/review/requirements/:id/decision",
+    "resource": "verification",
+    "invalidates": ["verification"],
+    "idempotent": true
+  },
+  "verification.decidedRequirements": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/verification/review/requirement-decisions",
+    "resource": "verification"
+  },
   "verification.getBusinessCase": {
     "expose": true,
     "auth": true,
     "method": "GET",
     "path": "/verification/business",
+    "resource": "verification"
+  },
+  "verification.listRequirements": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/verification/requirements",
     "resource": "verification"
   },
   "verification.myCases": {
@@ -1474,6 +1506,16 @@
     "invalidates": ["verification"],
     "idempotent": true
   },
+  "verification.openRequirementDocument": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/verification/review/requirements/:id/open",
+    "resource": "verification",
+    "invalidates": ["verification"],
+    "idempotent": true,
+    "sensitive": true
+  },
   "verification.recordConsent": {
     "expose": true,
     "auth": true,
@@ -1491,6 +1533,38 @@
     "resource": "verification",
     "invalidates": ["verification"],
     "idempotent": true
+  },
+  "verification.requirementOpenings": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/verification/review/requirement-openings",
+    "resource": "verification"
+  },
+  "verification.requirementQueue": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/verification/review/requirements",
+    "resource": "verification"
+  },
+  "verification.requirementReview": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/verification/review/requirements/:id",
+    "resource": "verification",
+    "sensitive": true
+  },
+  "verification.revealRequirementReference": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/verification/review/requirements/:id/reveal",
+    "resource": "verification",
+    "invalidates": ["verification"],
+    "idempotent": true,
+    "sensitive": true
   },
   "verification.reviewCase": {
     "expose": true,
@@ -1513,6 +1587,15 @@
     "method": "GET",
     "path": "/verification/review/usage",
     "resource": "verification"
+  },
+  "verification.submitRequirement": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/verification/requirements",
+    "resource": "verification",
+    "invalidates": ["verification"],
+    "idempotent": true
   },
   "wallet.issuePass": {
     "expose": true,

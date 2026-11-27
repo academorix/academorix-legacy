@@ -3,6 +3,7 @@ export * from "./academies";
 export * from "./academy-record";
 export * from "./access";
 export * from "./academy-side";
+export * from "./official-photo";
 export * from "./alertrules";
 export * from "./alerts";
 export * from "./api";

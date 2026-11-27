@@ -969,6 +969,10 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "grant.given": a("Access given", "access", "grant", "create", "security"),
   "grant.changed": a("Access changed", "access", "grant", "update", "security"),
   "grant.revoked": a("Access revoked", "access", "grant", "transition", "security"),
+  // the emailed step-up code (identity step-up.ts): ids and the way only. step_up.succeeded / failed
+  // are identity security events (security-events-store.ts), not audit lines.
+  "step_up.code_sent": a("Confirmation code emailed", "access", "user", "create", "security"),
+  "step_up.confirmed": a("Identity confirmed again", "access", "user", "transition", "security"),
   "custom_role.created": a("Custom role created", "access", "custom_role", "create", "security"),
   "custom_role.changed": a("Custom role changed", "access", "custom_role", "update", "security"),
   "custom_role.deleted": a("Custom role deleted", "access", "custom_role", "delete", "security"),
@@ -1172,6 +1176,9 @@ export const AUDIT_ACTIONS = defineAuditActions({
   // self-serve sign-up: the founder creates the academy; its Academorix plan
   "academy.created": a("Academy created", "settings", "settings", "create"),
   "plan.changed": a("Plan changed", "settings", "settings", "update"),
+  // the add-ons an academy has (Apps marketplace; tenancy add-ons.ts, ACA-764): the add-on id and source only
+  "add_on.started": a("Add-on started", "settings", "settings", "create"),
+  "add_on.ended": a("Add-on ended", "settings", "settings", "transition"),
   // A subscription checkout was opened (L13 review): plan, interval and the amount Stripe will
   // charge, with the founding offer that priced it. The webhook's plan.changed follows on payment.
   "plan.checkout_started": a("Subscription checkout started", "settings", "settings", "create"),
@@ -1777,6 +1784,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "credential.expired": a("Staff credential expired", "safety", "credential", "transition"),
   "file.uploaded": a("File uploaded", "athletes", "file", "create"),
   "file.scanned": a("File scanned", "athletes", "file", "transition", "security"),
+  // Written by the virus scan when an upload is infected or unscannable (files/scan.ts).
   "file.quarantined": a("File quarantined", "athletes", "file", "transition", "security"),
   // C-12: an object removal that kept failing (object key + attempts, never a file name).
   "file.object_cleanup_stuck": a(

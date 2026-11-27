@@ -1,4 +1,6 @@
 import type { WebsiteStatus, WebsiteStatusChip } from "@academorix/api";
+import type { Translate } from "@academorix/i18n";
+import { TagChip } from "@/components/tag-chip";
 import { OpsGrid } from "@/components/ops-grid";
 import {
   useSetWebsiteStatus,
@@ -37,6 +39,8 @@ import { statusStrings } from "@/lib/website/status-strings";
 import { Choice, PageHeader, SearchBox, StatusNote, Trail } from "@/ui";
 
 import { ActionDialog, FrameEmpty, QueryGate, ReadOnlyNote, SiteStatusChip, toastDone } from "./ui";
+
+type StatusKey = keyof (typeof statusStrings)["en"];
 
 /*
  * Website > Status chips (board OpsStatusChips): every capability and page with its chip (Live,
@@ -105,36 +109,25 @@ function ExportButton({ list }: { list: readonly WebsiteStatusChip[] }) {
 /* The list                                                                                   */
 /* ------------------------------------------------------------------------------------------ */
 
-function Loaded({
-  list,
-  canEdit,
-  onSaved,
-}: {
-  list: readonly WebsiteStatusChip[];
+interface StatusColumnsInput {
+  w: Translate<StatusKey>;
+  names: ReturnType<typeof useOperatorNames>;
+  formatLocale: string;
   canEdit: boolean;
-  onSaved: (message: string) => void;
-}) {
-  const w = useWebsiteT(statusStrings);
-  const c = useWebsiteT(commonStrings);
-  const { formatLocale } = useI18n();
-  const names = useOperatorNames();
-  const [query, setQuery] = useState("");
-  const [kind, setKind] = useState<KindFilter>("all");
-  const [status, setStatus] = useState<StatusFilter>("all");
-  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
-  const [changing, setChanging] = useState<WebsiteStatusChip[] | null>(null);
-  const [history, setHistory] = useState<WebsiteStatusChip | null>(null);
+  setChanging: (items: WebsiteStatusChip[] | null) => void;
+  setHistory: (item: WebsiteStatusChip | null) => void;
+}
 
-  const counts = useMemo(() => statusCounts(list), [list]);
-  const rows = useMemo(
-    () => filterStatuses(list, { query, kind, status }),
-    [list, query, kind, status],
-  );
-  const num = (n: number) => new Intl.NumberFormat(formatLocale).format(n);
-  const picked = list.filter((s) => selected.has(s.key));
-  const filtered = query !== "" || kind !== "all" || status !== "all";
-
-  const columns: DataGridColumn<WebsiteStatusChip>[] = [
+/** The chips grid's columns. A module-level function, so its cells are not components defined during render. */
+function statusColumns({
+  w,
+  names,
+  formatLocale,
+  canEdit,
+  setChanging,
+  setHistory,
+}: StatusColumnsInput): DataGridColumn<WebsiteStatusChip>[] {
+  return [
     {
       id: "item",
       header: w("colItem"),
@@ -145,9 +138,7 @@ function Loaded({
             {s.label}
           </p>
           <p className="flex flex-wrap items-center gap-2 text-xs text-muted">
-            <span className="rounded-control bg-surface-secondary px-1.5 py-0.5">
-              {s.kind === "page" ? w("kindPage") : w("kindCapability")}
-            </span>
+            <TagChip>{s.kind === "page" ? w("kindPage") : w("kindCapability")}</TagChip>
             <code dir="ltr">{s.key}</code>
           </p>
         </div>
@@ -210,6 +201,45 @@ function Loaded({
       ),
     },
   ];
+}
+
+function Loaded({
+  list,
+  canEdit,
+  onSaved,
+}: {
+  list: readonly WebsiteStatusChip[];
+  canEdit: boolean;
+  onSaved: (message: string) => void;
+}) {
+  const w = useWebsiteT(statusStrings);
+  const c = useWebsiteT(commonStrings);
+  const { formatLocale } = useI18n();
+  const names = useOperatorNames();
+  const [query, setQuery] = useState("");
+  const [kind, setKind] = useState<KindFilter>("all");
+  const [status, setStatus] = useState<StatusFilter>("all");
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+  const [changing, setChanging] = useState<WebsiteStatusChip[] | null>(null);
+  const [history, setHistory] = useState<WebsiteStatusChip | null>(null);
+
+  const counts = useMemo(() => statusCounts(list), [list]);
+  const rows = useMemo(
+    () => filterStatuses(list, { query, kind, status }),
+    [list, query, kind, status],
+  );
+  const num = (n: number) => new Intl.NumberFormat(formatLocale).format(n);
+  const picked = list.filter((s) => selected.has(s.key));
+  const filtered = query !== "" || kind !== "all" || status !== "all";
+
+  const columns = statusColumns({
+    w,
+    names,
+    formatLocale,
+    canEdit,
+    setChanging,
+    setHistory,
+  });
 
   return (
     <div className="space-y-4">

@@ -25,6 +25,7 @@ import type { FinanceSettings } from "./present";
 const KEYS = {
   approvalThresholdMinor: "finance.expenses.approvalThresholdMinor",
   receiptRequiredOverMinor: "finance.expenses.receiptRequiredOverMinor",
+  vendorClaimsNeedView: "finance.expenses.vendorClaimsNeedView",
   wpsEmployerId: "finance.payroll.wpsEmployerId",
   wpsEmployerRoutingCode: "finance.payroll.wpsEmployerRoutingCode",
 } as const satisfies Record<keyof FinanceSettings, string>;
@@ -47,6 +48,8 @@ export function settingsFrom(entries: readonly { key: string; value: unknown }[]
       v(KEYS.receiptRequiredOverMinor),
       DEFAULT_EXPENSE_POLICY.receiptRequiredOverMinor,
     ),
+    // The platform default (Ops) is already folded in by `tenantValuesInternal`.
+    vendorClaimsNeedView: v(KEYS.vendorClaimsNeedView) === true,
     wpsEmployerId: text(v(KEYS.wpsEmployerId)),
     wpsEmployerRoutingCode: text(v(KEYS.wpsEmployerRoutingCode)),
   };

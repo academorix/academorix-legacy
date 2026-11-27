@@ -303,11 +303,6 @@
   .ov-sticky:not([data-show]) {
     display: none;
   }
-  @media (max-width: 767px) {
-    body:has(.ov-sticky[data-show]) .ld-footer {
-      padding-block-end: 96px;
-    }
-  }
 
   /* ── today: three boxed statements ───────────────────────────────────────────────────────────── */
   .ov-sec-pain {

@@ -9,9 +9,14 @@ import type { T } from "@/lib/message";
  * and a record whose photo or file is optional still saves without it.
  */
 
-/** The catalogue sentence when an upload was refused for want of a scanner, else null. */
-export function uploadsUnavailableText(t: T, e: unknown): string | null {
-  return isUploadsUnavailable(e) ? t("error.code.files_scanning_unavailable") : null;
+/**
+ * The catalogue sentence when an upload was refused for want of a scanner, else null. A surface
+ * where the upload is the point (the official photo, reading a document, a skills clip) passes its
+ * own `line`: "You can carry on without one" would be wrong there (ACA-2224).
+ */
+export function uploadsUnavailableText(t: T, e: unknown, line?: string): string | null {
+  if (!isUploadsUnavailable(e)) return null;
+  return line ?? t("error.code.files_scanning_unavailable");
 }
 
 /**

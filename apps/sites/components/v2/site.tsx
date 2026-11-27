@@ -69,7 +69,8 @@ export function V2Link({
   link: SiteLink | null | undefined;
   ctx: V2Ctx;
   className?: string;
-  current?: boolean;
+  /** "page": this link is the page shown; "true": the page shown sits under it (where you are). */
+  current?: "page" | "true";
 }) {
   if (!link) return null;
   const label = t(ctx, link.label);
@@ -81,7 +82,7 @@ export function V2Link({
       <span className="v2-visually-hidden"> {ctx.v2.newTab}</span>
     </a>
   ) : (
-    <a aria-current={current ? "page" : undefined} className={className} href={href}>
+    <a aria-current={current} className={className} href={href}>
       {label}
     </a>
   );
@@ -154,11 +155,21 @@ function LanguageRows({ ctx, languages }: { ctx: V2Ctx; languages: SiteLocale[] 
   );
 }
 
+/**
+ * Where you are (ui.md 5g.3 "Current place"): a header link to the page shown is the current page;
+ * a link to a page the shown one sits under (`/programs` on `/programs/u10`) marks the section.
+ * A link to a place on a page (`/#trial`) and the home page as a parent mark nothing.
+ */
+export function wherePage(href: string, path: string): "page" | "true" | undefined {
+  if (href.includes("#") || !href.startsWith("/")) return undefined;
+  if (href === path) return "page";
+  return href !== "/" && path.startsWith(`${href}/`) ? "true" : undefined;
+}
+
 export function V2Header({ ctx, languages }: { ctx: V2Ctx; languages: SiteLocale[] }) {
   const { doc, page } = ctx;
   const a = doc.announcement;
-  const isCurrent = (href: string) =>
-    !ctx.missing && href.split("#")[0] === page.path && !href.includes("#");
+  const isCurrent = (href: string) => (ctx.missing ? undefined : wherePage(href, page.path));
   // A choice only when there is one: a site in one language shows no language menu.
   const langs = languages.length > 1 ? languages : null;
   const links = doc.header.links.map((l, i) => (
@@ -170,8 +181,10 @@ export function V2Header({ ctx, languages }: { ctx: V2Ctx; languages: SiteLocale
     <>
       {a && t(ctx, a.text) ? (
         <div className="v2-announce">
-          <span>{t(ctx, a.text)}</span>
-          <V2Link ctx={ctx} link={a.link} />
+          <div className="v2-wrap">
+            <span>{t(ctx, a.text)}</span>
+            <V2Link ctx={ctx} link={a.link} />
+          </div>
         </div>
       ) : null}
       <header className="v2-header">
@@ -414,7 +427,8 @@ function Programme({
           <div className="v2-card-foot">
             {item.fee ? <span className="v2-price">{money(ctx, item.fee)}</span> : <span />}
             {register && item.availability !== "full" ? (
-              <V2Link className="v2-btn v2-btn--ink" ctx={ctx} link={register} />
+              // A card's own action is outlined: the fill is the one main action of a view (L10).
+              <V2Link className="v2-btn v2-btn--outline" ctx={ctx} link={register} />
             ) : null}
           </div>
         ) : null}
@@ -743,7 +757,8 @@ export function V2Section({ s, ctx, first }: { s: PublicSiteSection; ctx: V2Ctx;
                         {it.bookable ? <span className="v2-chip">{ctx.v2.bookable}</span> : null}
                       </div>
                       {it.bookable ? (
-                        <V2Link className="v2-btn v2-btn--brand" ctx={ctx} link={s.booking} />
+                        // One per row, so outlined: the fill is the view's one main action (L10).
+                        <V2Link className="v2-btn v2-btn--outline" ctx={ctx} link={s.booking} />
                       ) : null}
                     </li>
                   );
@@ -884,8 +899,9 @@ function V2TypedEvents({
                   ) : null}
                 </div>
                 {e.bookingUrl && !e.cancelled ? (
+                  // One per row, so outlined: the fill is the view's one main action (L10).
                   <V2Link
-                    className="v2-btn v2-btn--brand"
+                    className="v2-btn v2-btn--outline"
                     ctx={ctx}
                     link={{ label: { [ctx.locale]: ctx.labels.eventBook }, href: e.bookingUrl }}
                   />

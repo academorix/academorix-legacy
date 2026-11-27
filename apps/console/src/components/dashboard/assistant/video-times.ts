@@ -43,10 +43,14 @@ export function rowVideoTimes(item: AssistantBlockItem): {
   return { label: textHasVideoTimes(item.label), sub: textHasVideoTimes(item.sub), at };
 }
 
-/** Whether any record_list / timeline row of the blocks can jump (for the one hint under the answer). */
+/**
+ * Whether any record_list row of the blocks can jump (for the one hint under the answer). Only
+ * what can really be clicked counts: a timeline block shows its times as text, so it never
+ * promises a jump.
+ */
 export function blocksHaveVideoTimes(blocks: readonly AssistantBlock[] | undefined): boolean {
   for (const b of blocks ?? []) {
-    if (b.kind !== "record_list" && b.kind !== "timeline") continue;
+    if (b.kind !== "record_list") continue;
     for (const it of b.items ?? []) {
       const r = rowVideoTimes(it);
       if (r.label || r.sub || r.at) return true;

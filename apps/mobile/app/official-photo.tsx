@@ -117,7 +117,7 @@ function Body({ data, refetch }: { data: MyStaffPhoto; refetch: () => Promise<un
 
   const fail = (e: unknown) => {
     // No scanner here (ACA-2192): the photo can't be sent yet; say so plainly.
-    const unavailable = uploadsUnavailableText(t, e);
+    const unavailable = uploadsUnavailableText(t, e, t("mobile.staffPhoto.uploadsUnavailable"));
     if (unavailable) {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
       return void toast.show({ variant: "warning", label: unavailable });

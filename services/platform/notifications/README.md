@@ -108,8 +108,9 @@ unavailable everywhere (`channelAvailability`) and a send fails `not configured:
   A STOP is an upsert, as the SMS STOP is: it is recorded in every academy, so it holds even if
   the academy's row was deleted (a member's erasure deletes it) and a co-holder of the number, such
   as the other guardian, is refused afterwards. Only an academy that held the number (a contact row
-  or a WhatsApp delivery to its hash) sends the confirmation (`delivery-channels.test.ts`,
-  deleted-row test).
+  from a message it sent, or a WhatsApp delivery to its hash) sends the confirmation; a row an
+  earlier STOP wrote does not count, so a repeat STOP is never confirmed by academies that never
+  messaged the number (`delivery-channels.test.ts`, deleted-row test).
 - Webhook: callback `https://<api host>/notifications/webhooks/whatsapp`, verify token =
   `WhatsAppWebhookVerifyToken`, subscribe to `messages`. Statuses `delivered` / `read` / `failed`
   update the delivery and publish `delivery-updated` (read → opened).

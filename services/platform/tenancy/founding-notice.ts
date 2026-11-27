@@ -13,6 +13,7 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 
 import { guard } from "../../lib/errors";
 import { publishAccountNotice } from "./account-notices";
+import { billingCatalogue } from "./billing-catalogue";
 import { TenantPlanRow, TenantRow } from "./entities";
 import { offerNow } from "./founding-grants";
 import { foundingTerms } from "./founding-terms";
@@ -99,12 +100,14 @@ async function dueNotice(em: EntityManager, now: Date): Promise<FoundingNotice |
     if (now.getTime() >= endsAt.getTime()) return null;
     if (!offerNoticeDue(o, endsAt, null, now)) return null;
     const quote = await pricingQuoteOf(em, sub, now);
+    // ACA-1543: priced from the billing catalogue the quote came from, never the code's books.
+    const cat = await billingCatalogue(now);
     // The plan's monthly list price: what a monthly subscription charges first.
     return {
       firstChargeAt: endsAt,
       plan,
       interval: null,
-      amountMinor: quotedPeriodMinor(quote, plan, "month"),
+      amountMinor: quotedPeriodMinor(quote, plan, "month", cat.versions),
       currency: quote.currency,
     };
   }
@@ -118,12 +121,13 @@ async function dueNotice(em: EntityManager, now: Date): Promise<FoundingNotice |
   if (now.getTime() >= firstChargeAt.getTime()) return null;
   if (!offerNoticeDue(o, firstChargeAt, null, now)) return null;
   const quote = await pricingQuoteOf(em, sub, now);
+  const cat = await billingCatalogue(now);
   const interval = sub.billing_interval ?? null;
   return {
     firstChargeAt,
     plan,
     interval,
-    amountMinor: interval ? quotedPeriodMinor(quote, plan, interval) : null,
+    amountMinor: interval ? quotedPeriodMinor(quote, plan, interval, cat.versions) : null,
     currency: quote.currency,
   };
 }

@@ -260,12 +260,15 @@ describe("clock from the phone", () => {
   it("a phone that is out of reach even at its best accuracy is refused, not unknown", async () => {
     const who = person(A, "Faraway Coach");
     await shiftFor(A, who);
-    await expect(
-      workforce.clock(
-        { idempotencyKey: idem(), kind: "in", ...north(2_000), accuracyM: 800 },
-        { authData: who },
+    // The stable code rides in the error details; the APIError code is the status.
+    expect(
+      await fail(
+        workforce.clock(
+          { idempotencyKey: idem(), kind: "in", ...north(2_000), accuracyM: 800 },
+          { authData: who },
+        ),
       ),
-    ).rejects.toMatchObject({ code: "workforce_not_at_venue" });
+    ).toEqual({ status: "failed_precondition", code: "workforce_not_at_venue" });
   });
 
   it("a venue with no pin is recorded as unknown with no_venue_pin", async () => {
@@ -447,12 +450,17 @@ describe("a manager's entry", () => {
   });
 
   it("needs a reason of 10 to 500 characters", async () => {
-    for (const reason of ["", "too short", undefined]) {
+    for (const reason of ["", "too short"]) {
       expect(await fail(workforce.clockManual(entry({ reason }), { authData: A.owner }))).toEqual({
         status: "invalid_argument",
         code: "workforce_reason_required",
       });
     }
+    // No reason at all: Encore's own request validation refuses the missing field before the
+    // handler runs, so there is no workforce_* code on it: the status is the contract.
+    expect(
+      await fail(workforce.clockManual(entry({ reason: undefined }), { authData: A.owner })),
+    ).toMatchObject({ status: "invalid_argument" });
     const long = await fail(
       workforce.clockManual(entry({ reason: "x".repeat(501) }), { authData: A.owner }),
     );
@@ -510,7 +518,7 @@ describe("the log", () => {
         { idempotencyKey: idem(), kind, shiftId, ...north(10), accuracyM: 5 },
         { authData: who },
       );
-    // A flagged one (no shift) for the exceptions filter, and one for someone else.
+    // A flagged one (no location reading: weak_location) for the exceptions filter, and one for someone else.
     await workforce.clock({ idempotencyKey: idem(), kind: "in" }, { authData: who });
     await workforce.clock({ idempotencyKey: idem(), kind: "in" }, { authData: other });
   });
@@ -541,7 +549,9 @@ describe("the log", () => {
   it("exceptions=true returns only events with flags", async () => {
     const page = await workforce.listClock({ exceptions: true }, { authData: who });
     expect(page.items).toHaveLength(1);
-    expect(page.items[0]?.flags).toContain("no_shift");
+    // The shift is still on, so the bare clock-in is matched to it (pickShift); with no reading
+    // it carries weak_location.
+    expect(page.items[0]?.flags).toEqual(["weak_location"]);
   });
 
   it("pages with a cursor and never repeats an event", async () => {

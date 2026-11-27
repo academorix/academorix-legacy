@@ -1772,6 +1772,7 @@ export const NEEDS_YOU: {
     document_rejected: true,
     signature_requested: { deadline: "dueOn" },
     document_update: false,
+    quote_permission_asked: true, // the academy asks: say yes, choose the name, or say no
   },
   messages: { message: false, mention: false },
   community: {
@@ -1801,6 +1802,8 @@ export const NEEDS_YOU: {
     expense_paid: false,
     card_suggestion_proposed: true,
     message_reported: true,
+    website_profile_asked: true, // the academy asks the member to show their profile
+    website_quote_answered: false,
   },
   safeguarding: {
     pickup_notice: true, // Acknowledge

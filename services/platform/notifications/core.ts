@@ -760,7 +760,7 @@ export async function familyContext(
     recipientDigits(tenantId, userId),
     academyZone(tenantId),
   ]);
-  return { locale: familyLocale(locale), digits, timeZone };
+  return { locale, digits, timeZone };
 }
 
 /** The built-in family wording for an intent, in its recipient's language; null = keep the producer's. */
@@ -1464,7 +1464,7 @@ export async function channelText(
     if (!hasFamilyCopy(n.category, n.kind)) return copy;
     const c = await context();
     const family = familyCopy(n.category, n.kind, n.data, {
-      locale: familyLocale(c.locale),
+      locale: c.locale,
       timeZone: c.timeZone ?? DEFAULT_TIME_ZONE,
       digits: c.digits ?? "latn",
     });

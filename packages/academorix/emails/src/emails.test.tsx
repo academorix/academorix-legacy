@@ -284,7 +284,7 @@ describe("templates", () => {
     expect(isRtl(undefined)).toBe(false);
   });
 
-  it("the one-time-code mail in each of the fifteen languages: its direction, its language tag and the code, English words until wave 9 fills words-15.ts", async () => {
+  it("the one-time-code mail in each of the fifteen languages: its direction, its language tag, the code and its own words (ACA-2072)", async () => {
     const en = await renderEmail("one-time-code", {
       ...preview("one-time-code"),
       locale: "en",
@@ -298,26 +298,9 @@ describe("templates", () => {
       expect(out.html, locale).toContain(`dir="${isRtl(locale) ? "rtl" : "ltr"}"`);
       expect(out.subject, locale).toContain("123456");
       expect(out.text, locale).toContain("123456");
-      // The twelve new languages read English until their words are written (a word at a time):
-      // for the three written by hand the subject differs from English, for the rest it is the same.
-      const written = ["en", "ar", "ru"].includes(locale);
-      expect(out.subject === en.subject, locale).toBe(locale === "en" || !written);
-      expect(out.html.includes("the operating system for sports academies"), locale).toBe(
-        locale === "en" || !written,
-      );
+      // Every language has its own words (ACA-2072): only English reads the English subject.
+      expect(out.subject === en.subject, locale).toBe(locale === "en");
     }
-  });
-
-  it("a word written in the table of the twelve languages wins over English, one word at a time", async () => {
-    const { withBeta } = await import("./i18n");
-    const t = withBeta(
-      { en: { a: "A", b: "B" }, ar: { a: "ا", b: "ب" }, ru: { a: "А", b: "Б" } },
-      { de: { a: "Ä" } },
-    );
-    expect(t("de")).toEqual({ a: "Ä", b: "B" });
-    expect(t("hi")).toEqual({ a: "A", b: "B" });
-    expect(t("ar")).toEqual({ a: "ا", b: "ب" });
-    expect(t()).toEqual({ a: "A", b: "B" });
   });
 
   it("reset-password email in Russian contains Cyrillic and is LTR", async () => {

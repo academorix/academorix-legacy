@@ -30,14 +30,6 @@ export const inLocale = <T>(table: EmailCopy<T>, locale: EmailLocale): T =>
 /** The languages this catalogue is written in; any other recipient reads English (dates and plurals too). */
 const WRITTEN: EmailCopy<EmailLocale> = { en: "en", ar: "ar", ru: "ru" };
 
-/**
- * The family wording exists in English, Arabic and Russian (the platform words in the other twelve
- * languages arrive with wave 9): any other language's recipient reads English, in that language's
- * mail frame. One place, so the day a language's family copy lands only this changes.
- */
-export const familyLocale = (l: string | null | undefined): FamilyLocale =>
-  l === "ar" || l === "ru" ? l : "en";
-
 export interface FamilyContext {
   locale: EmailLocale;
   /** The academy's IANA time zone (a bad one falls back to `DEFAULT_TIME_ZONE`). */

@@ -1,0 +1,56 @@
+/*
+ * The home's words-beside-a-picture bands on a phone (ACA-2364, CTO 26 Nov): the picture first,
+ * then the title and one short line, the rest behind a "More" tap (PhoneFold,
+ * components/land/sections/home/phone-fold.tsx). `.home-pfirst` marks a band's feature row,
+ * `.home-fold` the words that fold.
+ *
+ * The fold applies only on a phone screen and only where script runs (`scripting: enabled`),
+ * because only then can the button open it: no script, paper ("Save as PDF") and browsers without
+ * the feature show every word. The button is hidden everywhere else; that is the one rule outside
+ * the phone query, and it touches nothing that existed on desktop.
+ */
+.home-fold-btn {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  /* the picture first, the words under it (desktop keeps its side-by-side row and its .flip) */
+  .home-pfirst > .ld-ftext {
+    order: 2;
+  }
+}
+
+@media screen and (max-width: 767px) and (scripting: enabled) {
+  .home-fold-btn {
+    display: inline-flex;
+    min-height: 44px;
+    gap: 6px;
+    margin-inline-start: -12px;
+    font-weight: 600;
+    color: var(--foreground);
+  }
+  .home-fold-chev {
+    color: var(--mark);
+    transition: rotate 160ms var(--ease-burst, ease-out);
+  }
+  .home-fold-btn[aria-expanded="true"] .home-fold-chev {
+    rotate: 180deg;
+  }
+  /* closed: the lead's first two lines, nothing else */
+  .home-fold:not([data-open]) > .home-fold-lead > * {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+  }
+  .home-fold:not([data-open]) > :not(.home-fold-lead) {
+    display: none;
+  }
+}
+
+@media screen and (max-width: 767px) and (scripting: enabled) and (prefers-reduced-motion: reduce) {
+  .home-fold-chev {
+    transition: none;
+  }
+}

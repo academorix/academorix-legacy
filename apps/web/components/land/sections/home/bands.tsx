@@ -28,11 +28,21 @@ import { Lift, PhoneCrop } from "../../kit/frames";
 import { SiteLink } from "../../kit/link";
 import { MotionRuntime, Roll, motion } from "../../kit/motion";
 import { Shot } from "../../kit/shot";
-import type { SectionProps } from "../types";
+import type { SectionProps, SiteContext } from "../types";
+import { PhoneFold } from "./phone-fold";
 import { ShotScreen } from "./shot-parts";
 
 /** A leading "✦ " the earlier AI badge carried; the AI mark is drawn instead. */
 const stripSparkle = (s: string) => s.replace(/^\s*✦\s*/u, "");
+
+/**
+ * The phone fold's words (ACA-2364: picture first, one short line and a More tap). A settings
+ * document from before the fold reads the product bar's "More" and "Close".
+ */
+const foldWords = (site: SiteContext) => ({
+  more: site.settings.land.fold?.more ?? site.settings.land.pbar.more,
+  less: site.settings.land.fold?.less ?? site.settings.land.pbar.close,
+});
 
 /**
  * `safetyHighlight` — guardian safety on night in both themes: the promise, three points, the line
@@ -42,30 +52,35 @@ export function SafetyHighlight({ section, site }: SectionProps<SafetyHighlightS
   const id = section.anchor ?? section._key;
   return (
     <Section head={false} id={id} tone={section.tone ?? "night"}>
-      <div className={cn(section.shot && "ld-frow")}>
+      <div className={cn(section.shot && "ld-frow home-pfirst")}>
         <div className="ld-ftext">
           {section.eyebrow ? <Eyebrow>{section.eyebrow}</Eyebrow> : null}
           <Title id={`${id}-heading`} mark={section.titleMark} size="h1">
             {section.title ?? ""}
           </Title>
-          {section.lede ? <p className="ld-lead text-muted">{section.lede}</p> : null}
-          <ul className="flex w-full flex-col gap-5">
-            {section.points.map((p) => (
-              <li key={p.title} className="flex flex-col gap-1.5">
-                <span className="flex items-center gap-3">
-                  <Picto icon={p.icon} size="sm" />
-                  <h3 className="ld-h4">{p.title}</h3>
-                </span>
-                <p className="ld-small text-muted">{p.body}</p>
-              </li>
-            ))}
-          </ul>
-          {section.note ? (
-            <p className="flex items-start gap-2 text-[14px] text-muted">
-              <Shield aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-mark" />
-              {section.note}
-            </p>
-          ) : null}
+          <PhoneFold
+            describedBy={`${id}-heading`}
+            lead={section.lede ? <p className="ld-lead text-muted">{section.lede}</p> : null}
+            {...foldWords(site)}
+          >
+            <ul className="flex w-full flex-col gap-5">
+              {section.points.map((p) => (
+                <li key={p.title} className="flex flex-col gap-1.5">
+                  <span className="flex items-center gap-3">
+                    <Picto icon={p.icon} size="sm" />
+                    <h3 className="ld-h4">{p.title}</h3>
+                  </span>
+                  <p className="ld-small text-muted">{p.body}</p>
+                </li>
+              ))}
+            </ul>
+            {section.note ? (
+              <p className="flex items-start gap-2 text-[14px] text-muted">
+                <Shield aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-mark" />
+                {section.note}
+              </p>
+            ) : null}
+          </PhoneFold>
           <More href={section.link.href}>{section.link.label}</More>
         </div>
         {section.shot ? (
@@ -113,7 +128,7 @@ export function AcademyCharts({ section, site }: SectionProps<AcademyChartsSecti
   const id = section.anchor ?? section._key;
   return (
     <Section head={false} id={id} tone={section.tone} tight>
-      <div className={cn(section.shot && "ld-frow flip")}>
+      <div className={cn(section.shot && "ld-frow flip home-pfirst")}>
         <div className="ld-ftext">
           {section.eyebrow ? <Eyebrow>{section.eyebrow}</Eyebrow> : null}
           <Title id={`${id}-heading`} mark={section.titleMark} size="h2">
@@ -200,14 +215,19 @@ export function RtlDemo({ section, site }: SectionProps<RtlDemoSection>) {
   const id = section.anchor ?? section._key;
   return (
     <Section head={false} id={id} tone={section.tone} tight>
-      <div className={cn(section.shot && "ld-frow")}>
+      <div className={cn(section.shot && "ld-frow home-pfirst")}>
         <div className="ld-ftext">
           {section.eyebrow ? <Eyebrow>{section.eyebrow}</Eyebrow> : null}
           <Title id={`${id}-heading`} mark={section.titleMark} size="h2">
             {section.title ?? ""}
           </Title>
-          {section.lede ? <p className="ld-body text-muted">{section.lede}</p> : null}
-          <Checks items={section.points} />
+          <PhoneFold
+            describedBy={`${id}-heading`}
+            lead={section.lede ? <p className="ld-body text-muted">{section.lede}</p> : null}
+            {...foldWords(site)}
+          >
+            <Checks items={section.points} />
+          </PhoneFold>
         </div>
         {section.shot ? (
           <Shot
@@ -284,30 +304,35 @@ export function HomeSafety({ section, site, doc }: SectionProps<HomeSafetySectio
   const shot = section.shot;
   return (
     <Section head={false} id={id} tone={section.tone ?? "default"}>
-      <div className="ld-frow">
+      <div className="ld-frow home-pfirst">
         <div className="ld-ftext">
           {section.eyebrow ? <Eyebrow>{section.eyebrow}</Eyebrow> : null}
           <Title id={`${id}-heading`} mark={section.titleMark} size="h1">
             {section.title ?? ""}
           </Title>
-          {section.lede ? <p className="ld-lead text-muted">{section.lede}</p> : null}
-          <ul className="flex w-full flex-col gap-5">
-            {section.points.map((p) => (
-              <li key={p.title} className="flex flex-col gap-1.5">
-                <span className="flex items-center gap-3">
-                  <Picto icon={p.icon} size="sm" />
-                  <h3 className="ld-h4">{p.title}</h3>
-                </span>
-                <p className="ld-small text-muted">{p.body}</p>
-              </li>
-            ))}
-          </ul>
-          {section.note ? (
-            <p className="flex items-start gap-2 text-[14px] text-muted">
-              <Shield aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-mark" />
-              {section.note}
-            </p>
-          ) : null}
+          <PhoneFold
+            describedBy={`${id}-heading`}
+            lead={section.lede ? <p className="ld-lead text-muted">{section.lede}</p> : null}
+            {...foldWords(site)}
+          >
+            <ul className="flex w-full flex-col gap-5">
+              {section.points.map((p) => (
+                <li key={p.title} className="flex flex-col gap-1.5">
+                  <span className="flex items-center gap-3">
+                    <Picto icon={p.icon} size="sm" />
+                    <h3 className="ld-h4">{p.title}</h3>
+                  </span>
+                  <p className="ld-small text-muted">{p.body}</p>
+                </li>
+              ))}
+            </ul>
+            {section.note ? (
+              <p className="flex items-start gap-2 text-[14px] text-muted">
+                <Shield aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-mark" />
+                {section.note}
+              </p>
+            ) : null}
+          </PhoneFold>
           <More href={section.link.href}>{section.link.label}</More>
         </div>
         <figure className="ld-shot hz-figure">
@@ -385,27 +410,32 @@ export function HomeFeature({ section, site }: SectionProps<HomeFeatureSection>)
   const words = site.settings.land.status;
   return (
     <Section head={false} id={id} tone={section.tone} tight>
-      <div className={cn("ld-frow", section.flip && "flip")}>
+      <div className={cn("ld-frow home-pfirst", section.flip && "flip")}>
         <div className="ld-ftext">
           {section.eyebrow ? <Eyebrow>{section.eyebrow}</Eyebrow> : null}
           <Title id={`${id}-heading`} mark={section.titleMark} size="h2">
             {section.title ?? ""}
           </Title>
-          {section.body ? <p className="ld-body text-muted">{section.body}</p> : null}
-          {section.checks?.length ? (
-            <ul className="ld-checks">
-              {section.checks.map((c) => (
-                <li key={c.text}>
-                  <span className="inline-flex flex-wrap items-center gap-2">
-                    {c.text}
-                    {c.status === "coming" || c.status === "beta" ? (
-                      <Status kind={c.status}>{words[c.status]}</Status>
-                    ) : null}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          ) : null}
+          <PhoneFold
+            describedBy={`${id}-heading`}
+            lead={section.body ? <p className="ld-body text-muted">{section.body}</p> : null}
+            {...foldWords(site)}
+          >
+            {section.checks?.length ? (
+              <ul className="ld-checks">
+                {section.checks.map((c) => (
+                  <li key={c.text}>
+                    <span className="inline-flex flex-wrap items-center gap-2">
+                      {c.text}
+                      {c.status === "coming" || c.status === "beta" ? (
+                        <Status kind={c.status}>{words[c.status]}</Status>
+                      ) : null}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </PhoneFold>
           {section.link ? <More href={section.link.href}>{section.link.label}</More> : null}
         </div>
         <Shot shot={section.shot} sizes="(max-width: 899px) 92vw, 620px" words={words} />

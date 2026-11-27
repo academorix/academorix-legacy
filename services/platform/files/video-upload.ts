@@ -15,11 +15,13 @@ import { guard, coded } from "../../lib/errors";
 import { assertStorageRoom } from "../../lib/plan-limits";
 import { fileWire, type StoredFileWire } from "./api";
 import { FileRow, type FileEntity } from "./entities";
+import { cleanupRows, recordCleanup, tryRemoveObjects, type CleanupKey } from "./object-cleanup";
 import { getOrm } from "./orm";
 import { SKILL_CLIP_PURPOSE } from "./skill-clip-purpose";
 import {
   FAKE_PART_BYTES,
   MATCH_VIDEO_PURPOSE,
+  videoPartKeys,
   videoStorage,
   type VideoUploadPart,
 } from "./video-storage";
@@ -87,24 +89,46 @@ async function findPending(
 }
 
 /**
- * Remove the stored parts of some video rows. Called with no transaction open (F34): a storage
- * round trip never holds a database connection and its row locks. A missing part is ignored.
+ * The care-files keys of a stored video's parts, as cleanup keys: the parts sit under
+ * `<objectKey>/p/<n>` (the local fake, the only storage before the video DPIA, video-storage.ts).
+ * A part that never arrived counts as already gone.
  */
-export async function removeVideoObjects(rows: StoredObjectRef[]): Promise<void> {
-  const storage = videoStorage();
-  for (const f of rows) await storage.remove(f.objectKey, f.sizeBytes, FAKE_PART_BYTES);
+export const videoPartCleanup = (f: { objectKey: string; sizeBytes: number }): CleanupKey[] =>
+  videoPartKeys(f.objectKey, f.sizeBytes, FAKE_PART_BYTES).map((objectKey) => ({
+    bucket: "care-files" as const,
+    objectKey,
+  }));
+
+/**
+ * Remove the stored parts of some video rows. Called with no transaction open (F34): a storage
+ * round trip never holds a database connection and its row locks. Each delete is retried and a
+ * missing part counts as removed. Returns the part keys that still failed, for `dropVideoRows` to
+ * record in `object_cleanup` (C-12), so the hourly sweep retries them.
+ */
+export async function removeVideoObjects(rows: StoredObjectRef[]): Promise<CleanupKey[]> {
+  return tryRemoveObjects(rows.flatMap(videoPartCleanup));
 }
 
-/** Delete the rows whose objects were removed (inside `withTenant`). */
-export async function dropVideoRows(em: EntityManager, rows: StoredObjectRef[]): Promise<void> {
+/**
+ * Delete the rows whose parts were removed and record the parts left behind (reason
+ * `video_purge`) in the same transaction (inside `withTenant`), so the row and the record of its
+ * leftover parts commit together (C-12, ACA-1779).
+ */
+export async function dropVideoRows(
+  em: EntityManager,
+  tenantId: string,
+  rows: StoredObjectRef[],
+  left: readonly CleanupKey[],
+): Promise<void> {
+  await recordCleanup(em, cleanupRows(tenantId, "video_purge", left));
   if (rows.length) await em.nativeDelete(FileRow, { id: { $in: rows.map((f) => f.id as never) } });
 }
 
 /**
  * Remove the owner's pending uploads of one purpose, parts and rows, in three steps so no
  * storage call runs inside an open transaction (F34): read the rows, remove their parts, then
- * delete the rows. If the storage fails the rows stay and the next run retries; parts are never
- * left with no row to find them by.
+ * delete the rows, recording any part whose delete still failed for the cleanup sweep (C-12), so
+ * parts are never left with nothing to find them by.
  */
 export async function removePending(
   a: { tenantID: string },
@@ -117,8 +141,8 @@ export async function removePending(
     findPending(em, ownerId, purpose, createdBefore),
   );
   if (!rows.length) return 0;
-  await removeVideoObjects(rows);
-  await withTenant(orm, a as never, (em) => dropVideoRows(em, rows));
+  const left = await removeVideoObjects(rows);
+  await withTenant(orm, a as never, (em) => dropVideoRows(em, a.tenantID, rows, left));
   return rows.length;
 }
 
@@ -147,8 +171,10 @@ export async function insertPendingUpload(
   });
   if (superseded.length) {
     try {
-      await removeVideoObjects(superseded);
-      await withTenant(await getOrm(), a as never, (em) => dropVideoRows(em, superseded));
+      const left = await removeVideoObjects(superseded);
+      await withTenant(await getOrm(), a as never, (em) =>
+        dropVideoRows(em, a.tenantID, superseded, left),
+      );
     } catch {
       // The superseded row stays pending (its links already fail); the pending purge retries.
     }
@@ -410,8 +436,8 @@ export const purgeMatchVideo = api(
       if (before)
         return { removed: await removePending(tenant, req.ownerId, MATCH_VIDEO_PURPOSE, before) };
       // Three steps, so no storage call runs inside an open transaction (F34): read the rows,
-      // remove their parts, then delete the rows. If the storage fails the rows stay and the next
-      // run retries; parts are never left with no row to find them by.
+      // remove their parts, then delete the rows and record any part whose delete still failed
+      // for the cleanup sweep (C-12); parts are never left with nothing to find them by.
       const orm = await getOrm();
       const rows = await withTenant(orm, tenant, async (em) =>
         (await em.find(FileRow, { ownerId: req.ownerId, purpose: MATCH_VIDEO_PURPOSE })).map(
@@ -419,8 +445,8 @@ export const purgeMatchVideo = api(
         ),
       );
       if (!rows.length) return { removed: 0 };
-      await removeVideoObjects(rows);
-      await withTenant(orm, tenant, (em) => dropVideoRows(em, rows));
+      const left = await removeVideoObjects(rows);
+      await withTenant(orm, tenant, (em) => dropVideoRows(em, req.tenantId, rows, left));
       return { removed: rows.length };
     }),
 );

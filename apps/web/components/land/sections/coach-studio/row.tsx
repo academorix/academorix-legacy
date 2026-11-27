@@ -8,6 +8,7 @@ import type {
 } from "@/lib/marketing/content";
 
 import { Section } from "../../kit/base";
+import { ExamplePicture } from "../../kit/example-picture";
 import type { SectionProps } from "../types";
 import { Block } from "./parts";
 import { Stack, type Pose } from "./stack";
@@ -62,6 +63,10 @@ export function wordsOf(doc: AnyDoc) {
  * carries the layer's number. On a wide screen the stack stands beside the words (`flip`: on the end
  * side); below 1024 px the words come first, then the stack, then the product pieces; on a phone
  * the stack is the phone board's still.
+ *
+ * The product pieces answer a press (ui.md "Frames"; `kit/example-picture`, `Block live`): a chip with
+ * a state flips, the step chips switch, the card's buttons and plain chips show the example note; a
+ * change goes back after 20 s untouched. The stack is a drawing of layers, not a screen.
  */
 export function StudioLayerRow({ section, doc, site }: SectionProps<StudioLayerRowSection>) {
   const id = section.anchor ?? section._key;
@@ -130,12 +135,12 @@ export function StudioLayerRow({ section, doc, site }: SectionProps<StudioLayerR
         {section.lede ? <p className="ld-lead m-0">{section.lede}</p> : null}
       </div>
       {section.blocks?.length || section.note ? (
-        <div className="csl-extra">
+        <ExamplePicture className="csl-extra" label={section.title}>
           {section.blocks?.map((b) => (
-            <Block key={b._key} block={b} locale={site.locale} words={words} />
+            <Block key={b._key} live block={b} locale={site.locale} words={words} />
           ))}
           {section.note ? <p className="ld-small m-0 text-muted">{section.note}</p> : null}
-        </div>
+        </ExamplePicture>
       ) : null}
     </Section>
   );

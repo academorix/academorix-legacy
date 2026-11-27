@@ -33,6 +33,8 @@ const base = {
   mysteryRevealDays: 14,
   mysteryChecklistMinutes: 30,
   timeAccountingMonths: 12,
+  immediateMeasureHours: 4,
+  reportDays: 5,
 };
 
 describe("what weakens the rules for visits", () => {
@@ -55,6 +57,8 @@ describe("what weakens the rules for visits", () => {
       { mysteryRevealDays: 13 },
       { mysteryChecklistMinutes: 31 },
       { timeAccountingMonths: 11 },
+      { immediateMeasureHours: 3 },
+      { reportDays: 6 },
     ])
       expect(weakensVisitRules(base, { ...base, ...change }), JSON.stringify(change)).toBe(true);
   });
@@ -76,6 +80,8 @@ describe("what weakens the rules for visits", () => {
       { mysteryRevealDays: 21 },
       { mysteryChecklistMinutes: 20 },
       { timeAccountingMonths: 24 },
+      { immediateMeasureHours: 8 },
+      { reportDays: 3 },
     ])
       expect(weakensVisitRules(base, { ...base, ...change }), JSON.stringify(change)).toBe(false);
   });
@@ -291,5 +297,19 @@ describe.each(AUTHORITIES)("the policy numbers are settings with defaults (%s)",
       idempotencyKey: key(),
     });
     expect(later.mysteryRevealDays).toBe(30);
+    // A measure that ends sooner and a report that may come later are loosenings too.
+    for (const change of [{ immediateMeasureHours: 2 }, { reportDays: 10 }]) {
+      const refused = await failure(() =>
+        t.api.saveVisitRules({ revision: later.revision, ...change, idempotencyKey: key() }),
+      );
+      expect(isReauthRequired(refused), JSON.stringify(change)).toBe(true);
+    }
+    const stronger = await t.api.saveVisitRules({
+      revision: later.revision,
+      immediateMeasureHours: 8,
+      reportDays: 3,
+      idempotencyKey: key(),
+    });
+    expect(stronger).toMatchObject({ immediateMeasureHours: 8, reportDays: 3 });
   });
 });

@@ -1394,3 +1394,43 @@
     }
   }
 }
+
+/* ── the screens of "Where each mark shows" answer a press (sections/verification/places.tsx): a coach
+   and a session are buttons that open their detail, the links and the release row show the example
+   note. Their look stays (`.ld-ex-row` / `.ld-ex-press` add the states); a link underlines on hover. ── */
+@layer components {
+  .vf-site-links > .vf-ex-link {
+    border-radius: 4px;
+  }
+  @media (hover: hover) {
+    .vf-site-links > .vf-ex-link[data-hovered],
+    .vf-pop-link.ld-ex-press[data-hovered] {
+      box-shadow: none;
+      color: var(--foreground);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+  }
+  .vf-pop-link.ld-ex-press {
+    justify-self: start;
+    border-radius: 4px;
+  }
+  button.vf-coach,
+  button.vf-app-item {
+    inline-size: 100%;
+    text-align: center;
+  }
+  button.vf-app-item {
+    text-align: start;
+  }
+  button.vf-release-row {
+    inline-size: 100%;
+    border-radius: var(--radius);
+    text-align: start;
+  }
+  .vf-d-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+}

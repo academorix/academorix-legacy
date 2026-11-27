@@ -6,6 +6,10 @@
  * draws one small moment of sample data; on a phone the moment gives way to its one-chip summary.
  * Server component.
  *
+ * The tiles are links, so the moment inside one is drawn still (`Moment still`): no drawn button or
+ * switch in a link (ui.md "Frames": a picture that cannot answer is drawn without controls). The
+ * tile itself answers a press: it opens the capability's page.
+ *
  * Motion (PAGE-TYPES 8 and 13): the display line lands, the actions rise, the tiles of the platform
  * map rise 60 ms apart and each draws its moment once (bars grow from the baseline, the level and
  * progress bars fill, the board's run is drawn); `styles/land/platform.css`.
@@ -50,7 +54,7 @@ function TileCard({ tile, locale }: { tile: PlatformTile; locale: Locale }) {
         {tile.chip ? <Chip chip={tile.chip} /> : null}
       </span>
       <span className="pf-tm">
-        <Moment locale={locale} moment={tile.moment} />
+        <Moment still locale={locale} moment={tile.moment} />
       </span>
       <Pill className="pf-one" pill={tile.summary} />
     </>

@@ -7,14 +7,14 @@ import {
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import { randomToken, sha256Hex } from "@academorix/backend-kit/token-crypto";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import { error, warn } from "encore.dev/log";
 import { identity, notifications, people } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { envConfig } from "../../lib/env-config";
 import { requirePermission } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { hit, hitIp, retryAfterOf } from "../../lib/rate-limit";
 import { authAs } from "../../lib/synthetic-auth";
@@ -219,17 +219,24 @@ export const importContacts = api(
           c === "email" || c === "push" || c === "in_app" || c === "sms",
       );
       if (channels.length === 0 || channels.length !== new Set(req.channels).size)
-        throw APIError.invalidArgument("Pick at least one channel: email, push, in-app or SMS");
+        throw coded.invalidArgument(
+          "marketing_pick_at_least_one_channel_email_push",
+          "Pick at least one channel: email, push, in-app or SMS",
+        );
       const evidence = req.evidence.trim();
       if (evidence.length < 5 || evidence.length > 200)
-        throw APIError.invalidArgument(
+        throw coded.invalidArgument(
+          "marketing_import_evidence_5_to_200_characters",
           "Say where these people agreed (5 to 200 characters, no personal details)",
         );
-      if (req.csv.length > MAX_CSV_CHARS) throw APIError.invalidArgument("The file is too large");
+      if (req.csv.length > MAX_CSV_CHARS)
+        throw coded.invalidArgument("marketing_import_file_too_large", "The file is too large");
       const parsed = parseContactCsv(req.csv);
-      if (parsed.rows === 0) throw APIError.invalidArgument("The file has no rows");
+      if (parsed.rows === 0)
+        throw coded.invalidArgument("marketing_import_file_has_no_rows", "The file has no rows");
       if (parsed.rows > CONTACT_IMPORT_MAX_ROWS)
-        throw APIError.invalidArgument(
+        throw coded.invalidArgument(
+          "marketing_import_too_many_rows",
           `Import at most ${CONTACT_IMPORT_MAX_ROWS} rows at a time — split the file`,
         );
       await hit(sendLimits, IMPORT_LIMIT, a.tenantID);

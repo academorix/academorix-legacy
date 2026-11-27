@@ -409,7 +409,8 @@ describe("the medical card", () => {
     const emergencyOnly = (v: Awaited<ReturnType<typeof medical.medicalCard>>) => {
       expect(v.access).toMatchObject({ allowed: true, basis: "on_duty" });
       expect(v.cardScope).toBe("emergency");
-      expect(v.access.reason).toContain("Medical sharing");
+      // ACA-2151: the reason is the server basis alone; the held-back line is gone, clients word cardScope.
+      expect(v.access.reason).toBe("On duty for this session");
       expect(v.card?.allergies.map((x) => x.name)).toEqual(["Peanuts"]);
       expect(v.card?.allergies[0]?.action).toBe("Adrenaline pen in the kit bag");
       expect(v.card?.emergencyContacts.map((x) => x.name)).toEqual(["Sara Parent"]);

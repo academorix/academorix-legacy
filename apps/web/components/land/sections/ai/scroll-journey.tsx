@@ -25,6 +25,10 @@
  * `START.journeyIdleMs` later), never on mount, so a plain article (no stage) never makes it; it
  * pauses when no part of the stage is on screen or the tab is hidden, and draws each picture at once
  * under reduced motion. The scroll itself, not a timer, moves the bars.
+ *
+ * The stage's pieces sit in a `kit/example-picture` box (ui.md "Frames": every product picture
+ * answers a press), so its switches, segment and buttons answer and go back after 20 s untouched;
+ * the canvas and the scan are pictures only (`aria-hidden`), as are the pieces without a control.
  */
 import type { IllustrationShape } from "@academorix/brand/illustrations";
 import { cn } from "@heroui/styles";
@@ -33,6 +37,8 @@ import { Link, RouterProvider } from "react-aria-components";
 
 import type { AiSceneKey } from "@/lib/marketing/content/schema/land/ai";
 
+import { ExamplePicture } from "../../kit/example-picture";
+import { useExampleWords } from "../../kit/example-press";
 import { useDemoInView, useTabHidden } from "../../kit/in-view";
 import { Field, readPalette, type Formation } from "./field";
 import { formationsFor, type PhotoGrid } from "./formations";
@@ -165,6 +171,7 @@ export function ScrollJourney({
   /** The match photo's brightness, once sampled: the vision chapter's frame forms from it. */
   const [photo, setPhoto] = useState<PhotoGrid | null>(null);
   const t = useMemo(() => (k: string) => stageText[k] ?? "", [stageText]);
+  const words = useExampleWords();
   // The one in-view rule (no hold: the scroll is the person's own, a hover holds nothing here).
   const demo = useDemoInView(stage, { hold: false });
   const hidden = useTabHidden();
@@ -445,24 +452,26 @@ export function ScrollJourney({
           ))}
         </div>
 
-        <div aria-hidden="true" className="sj-stage-wrap">
+        <div className="sj-stage-wrap">
           <div
             ref={stage}
             className="aj-stage sj-stage"
             data-ready={bars ? "" : undefined}
             data-scene={scene ?? "none"}
           >
-            <canvas ref={canvas} className="aj-canvas" />
-            <Scenes
-              photoSrc={photoOn ? photoSrc : ""}
-              scene={(scene ?? "none") as AiSceneKey}
-              t={t}
-              onPhoto={(img) => {
-                if (!photo) setPhoto(sampleGrid(img));
-              }}
-            />
+            <canvas ref={canvas} aria-hidden="true" className="aj-canvas" />
+            <ExamplePicture label={words.console} style={{ position: "absolute", inset: 0 }}>
+              <Scenes
+                photoSrc={photoOn ? photoSrc : ""}
+                scene={(scene ?? "none") as AiSceneKey}
+                t={t}
+                onPhoto={(img) => {
+                  if (!photo) setPhoto(sampleGrid(img));
+                }}
+              />
+            </ExamplePicture>
             {/* The AI scan: one sweep across the picture each time it changes. */}
-            <i key={active} className="sj-scan" />
+            <i key={active} aria-hidden="true" className="sj-scan" />
           </div>
         </div>
 

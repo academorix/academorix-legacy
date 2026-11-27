@@ -98,6 +98,14 @@ describe("workspace slugs", () => {
     expect(workspaceSlugProblem("downloads-fc")).toBe(null);
   });
 
+  it("no academy can take the developer portal, developers or hub host", () => {
+    // docs. and help. were already ours; developers., developer. and hub. are hosts of the domain map.
+    for (const s of ["docs", "help", "developers", "developer", "hub"])
+      expect(workspaceSlugProblem(s)).toBe("reserved");
+    expect(workspaceSlugProblem("developers-fc")).toBe(null);
+    expect(workspaceSlugProblem("hubs-fc")).toBe(null);
+  });
+
   it("suggests a slug from a name", () => {
     expect(suggestWorkspaceSlug("Al Noor FC")).toBe("al-noor-fc");
     expect(suggestWorkspaceSlug("  Élite Sports!! ")).toBe("elite-sports");

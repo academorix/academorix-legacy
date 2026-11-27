@@ -83,10 +83,9 @@ describe("rule book (P2, loaded from a published source)", () => {
       change(book);
       const parsed = ruleBookFrom(book);
       expect(parsed.ok, code).toBe(false);
-      if (!parsed.ok) {
-        expect(parsed.error.code).toBe(code);
-        expect(parsed.error.message.length).toBeGreaterThan(0);
-      }
+      if (parsed.ok) throw new Error(`expected the book to be refused with ${code}`);
+      expect(parsed.error.code).toBe(code);
+      expect(parsed.error.message.length).toBeGreaterThan(0);
     }
     expect(parseRuleBook("{ not json").ok).toBe(false);
     expect(ruleBookFrom([BOOK]).ok).toBe(false);
@@ -116,7 +115,8 @@ describe("rule book (P2, loaded from a published source)", () => {
   it("uses the brief's samples only while nothing is published, and says so", async () => {
     const loaded = await loadRuleBook(async () => null);
     expect(loaded).toMatchObject({ ok: true, origin: "sample", hash: null });
-    if (loaded.ok) expect(loaded.rules.sets).toBe(RULE_SETS);
+    if (!loaded.ok) throw new Error("expected the sample book");
+    expect(loaded.rules.sets).toBe(RULE_SETS);
     expect(rulesOf(SAMPLE_RULE_BOOK).sets).toBe(RULE_SETS);
   });
 

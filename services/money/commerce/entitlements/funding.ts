@@ -601,26 +601,39 @@ function quoteWire(q: Quoted, startsAt: string, policy: BookingPolicy): FundingQ
   };
 }
 
-/** The policy a quote shows: the published version in effect today, else the settings. */
-async function currentPolicy(em: EntityManager, tenantId: string): Promise<BookingPolicy> {
+/**
+ * The policy a quote shows: the published version in effect today for the session's programme
+ * (its own version, else the academy-wide one), else the settings.
+ */
+async function currentPolicy(
+  em: EntityManager,
+  tenantId: string,
+  scopePath: string,
+): Promise<BookingPolicy> {
   const today = new Date().toISOString().slice(0, 10);
-  return (await policyInEffect(em, today))?.policy ?? (await bookingPolicySettings(tenantId));
+  return (
+    (await policyInEffect(em, today, scopePath))?.policy ?? (await bookingPolicySettings(tenantId))
+  );
 }
 
 /**
- * The version a booking locks. With none published yet, the academy's settings are snapshotted
- * as a new academy-wide version (same lock and numbering as policies.ts), so every booking
- * references an immutable policy.
+ * The version a booking locks: the session programme's own version in effect, else the
+ * academy-wide one. With none published yet, the academy's settings are snapshotted as a new
+ * academy-wide version (same lock and numbering as policies.ts), so every booking references an
+ * immutable policy.
  */
-async function lockedPolicy(tx: Tx): Promise<{ id: string; policy: BookingPolicy }> {
-  const found = await policyInEffect(tx.em, tx.today);
+async function lockedPolicy(
+  tx: Tx,
+  scopePath: string,
+): Promise<{ id: string; policy: BookingPolicy }> {
+  const found = await policyInEffect(tx.em, tx.today, scopePath);
   if (found) return found;
   const policy = await bookingPolicySettings(tx.tenantID);
   const root = await tenantRoot(tx);
   await tx.em.execute(`SELECT pg_advisory_xact_lock(hashtextextended(?, 0))`, [
     `${tx.tenantID}|policy_versions`,
   ]);
-  const again = await policyInEffect(tx.em, tx.today);
+  const again = await policyInEffect(tx.em, tx.today, scopePath);
   if (again) return again;
   const id = fromPublicId("policyVersion", newPublicId("policyVersion"));
   await tx.em.execute(
@@ -830,7 +843,7 @@ export const quoteFunding = api(
       await checkPayer(a, req);
       const billing = await mayIssueNewInvoices(a.tenantID);
       const quote = await withTenant(await getOrm(), a, async (em) => {
-        const policy = await currentPolicy(em, a.tenantID);
+        const policy = await currentPolicy(em, a.tenantID, req.session.scopePath);
         return quoteWire(
           await quoteWith(em, a.tenantID, req, policy, false, billing),
           req.session.startsAt,
@@ -968,7 +981,7 @@ export const reserveFunding = api(
             await tx.em.execute(`SELECT pg_advisory_xact_lock(hashtextextended(?, 0))`, [
               `${tx.tenantID}|promo|${normalizePromoCode(req.promoCode)}`,
             ]);
-          const { id: policyId, policy } = await lockedPolicy(tx);
+          const { id: policyId, policy } = await lockedPolicy(tx, req.session.scopePath);
           const q = await quoteWith(
             tx.em,
             tx.tenantID,

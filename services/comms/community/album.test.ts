@@ -18,7 +18,10 @@ import { acceptRules, communityWorld, post, type CommunityWorld } from "./test-w
 let W: CommunityWorld;
 const as = (authData: AuthData) => ({ authData });
 
-/** A scanned-clean community photo uploaded by `who`. */
+/**
+ * A community photo uploaded by `who`, scanned clean and with its derived sizes made, as the files
+ * pipeline leaves it: only a derived size is ever signed (`ownedFileUrls`).
+ */
 async function photo(who: AuthData) {
   const r = await files.requestUpload(
     {
@@ -33,6 +36,7 @@ async function photo(who: AuthData) {
   await withTenant(await filesOrm(), who, async (em) => {
     const row = await em.findOneOrFail(FileRow, { id: r.file.id as never });
     row.status = "clean";
+    row.variants = ["256", "1024"];
   });
   return r.file.id;
 }

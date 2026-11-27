@@ -134,15 +134,27 @@ export async function onAccountErased(msg: AccountErasedV1): Promise<{
         const contactLinks = await n(
           `DELETE FROM contact_members WHERE tenant_id = ?::uuid AND user_id = ?::uuid`,
         );
-        const hashes = await n(
-          `UPDATE deliveries SET to_hash = NULL
-            WHERE tenant_id = ?::uuid AND recipient_user_id = ?::uuid AND to_hash IS NOT NULL`,
+        // Hash and provider id in one statement, each counted from the row as it was: the
+        // `deliveries_forget_erased` trigger (the member is marked above) clears both on any update
+        // of either, so two updates in a row would count the second as nothing changed.
+        const [cleared] = await em.execute<{ hashes: number; refs: number }[]>(
+          `WITH d AS (
+             UPDATE deliveries x
+                SET to_hash = NULL,
+                    provider_ref = CASE WHEN x.channel <> 'in_app' THEN NULL ELSE x.provider_ref END
+               FROM (SELECT id, to_hash IS NOT NULL AS h,
+                            channel <> 'in_app' AND provider_ref IS NOT NULL AS r
+                       FROM deliveries
+                      WHERE tenant_id = ?::uuid AND recipient_user_id = ?::uuid) o
+              WHERE x.id = o.id AND x.tenant_id = ?::uuid AND (o.h OR o.r)
+             RETURNING o.h, o.r)
+           SELECT (count(*) FILTER (WHERE h))::int AS hashes,
+                  (count(*) FILTER (WHERE r))::int AS refs
+             FROM d`,
+          [t, u, t],
         );
-        const providerRefs = await n(
-          `UPDATE deliveries SET provider_ref = NULL
-            WHERE tenant_id = ?::uuid AND recipient_user_id = ?::uuid
-              AND channel <> 'in_app' AND provider_ref IS NOT NULL`,
-        );
+        const hashes = cleared?.hashes ?? 0;
+        const providerRefs = cleared?.refs ?? 0;
         out.devices += devices;
         out.consents += consents;
         out.cancelled += cancelled;

@@ -61,6 +61,8 @@ export const UPLOAD_PURPOSES = [
   "community_media",
   // tenancy (2026-11-14): a staff member's official photo (signed only through tenancy).
   "staff_official_photo",
+  // verification (ACA-2444): a document an academy sends for a requirement (signed only for Ops).
+  "requirement_document",
 ] as const;
 export type UploadPurpose = (typeof UPLOAD_PURPOSES)[number];
 

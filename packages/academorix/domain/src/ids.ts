@@ -363,6 +363,10 @@ export const ID_PREFIX = {
   verificationReview: "vrv",
   /** Verification: a person linked to a business (KYB) case — representative, director, UBO … */
   verificationParty: "vpt",
+  /** Verification: a document an academy sends for a provider, the law or Academorix (ACA-2444). */
+  requirement: "vrq",
+  /** Verification: one submission or reviewer decision on a requirement (append-only). */
+  requirementDecision: "vrd",
   // --- wallet passes (row 2.21) ---
   /** Wallet: an Apple / Google Wallet pass whose QR is a revocable opaque token. */
   walletPass: "wps",

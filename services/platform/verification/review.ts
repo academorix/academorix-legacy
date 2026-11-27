@@ -50,7 +50,8 @@ import { publishChanges, reaggregateParents } from "./webhook";
  * `withTenant` in the case's own academy.
  */
 
-async function reviewer(): Promise<AuthData> {
+/** The reviewer gate; the requirement register (requirements.ts) uses the same one. */
+export async function reviewer(): Promise<AuthData> {
   const a = caller();
   if (a.operator !== true || a.actingFor)
     throw coded.notFound("verification_not_found", "not found");
@@ -62,8 +63,11 @@ async function reviewer(): Promise<AuthData> {
   return a;
 }
 
-/** Cross-academy access for the reviewer queue and case lookup only (bypass clause). */
-async function withPrivileged<T>(fn: (em: EntityManager) => Promise<T>): Promise<T> {
+/**
+ * Cross-academy access for the reviewer queues and item lookups only (bypass clause): cases here,
+ * requirements in requirements.ts.
+ */
+export async function withPrivileged<T>(fn: (em: EntityManager) => Promise<T>): Promise<T> {
   return withGlobal(await getOrm(), async (em) => {
     await em.execute("select set_config('app.bypass_rls', 'on', true)");
     return fn(em);

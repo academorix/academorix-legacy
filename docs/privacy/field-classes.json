@@ -11,8 +11,8 @@
  "summary": {
   "services": 40,
   "servicesWithClasses": 4,
-  "entities": 351,
-  "fields": 4042,
+  "entities": 353,
+  "fields": 4071,
   "classed": 306,
   "missing": 0,
   "unknown": 0,
@@ -720,8 +720,8 @@
   },
   "platform/verification": {
    "file": null,
-   "entities": 7,
-   "fields": 71
+   "entities": 9,
+   "fields": 100
   },
   "platform/wallet": {
    "file": null,

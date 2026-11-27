@@ -108,6 +108,11 @@ const PURPOSES = [
   // signs only the derived copy through `ownedFileUrl(s)`; never readable through `downloadUrl`
   // except by its uploader.
   "staff_official_photo",
+  // verification (ACA-2444): a document an academy sends for a requirement (trade licence, proof
+  // of address, background check, sender name letter). Verification attaches it to the
+  // requirement; Ops reviewers get it only through `ownedFileUrl` (5 minutes, every opening
+  // audited). `downloadUrl` answers its uploader only.
+  "requirement_document",
 ] as const;
 
 /**

@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1fbs2r7";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1lgcx8w";
 
 export type SettingKey =
   | "accessibility.keepMessagesLonger"
@@ -24,6 +24,8 @@ export type SettingKey =
   | "ai.preferences.length"
   | "ai.preferences.tone"
   | "ai.provider"
+  | "ai.video.ask.outsideUs"
+  | "ai.video.ask.outsideUs.wordingAccepted"
   | "appearance.appIcon"
   | "appearance.density"
   | "appearance.digits"
@@ -398,6 +400,8 @@ export interface SettingValues {
   "ai.preferences.length": "short" | "detailed";
   "ai.preferences.tone": "friendly" | "formal";
   "ai.provider": "default" | "anthropic" | "bedrock";
+  "ai.video.ask.outsideUs": boolean;
+  "ai.video.ask.outsideUs.wordingAccepted": string;
   "appearance.appIcon": "default" | "paper" | "night" | "mono";
   "appearance.density": "comfortable" | "compact" | "dense";
   "appearance.digits": "latn" | "arab";
@@ -1371,6 +1375,76 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "i18n": "setting.option.aiProvider.bedrock"
       }
     ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "ai.video.ask.outsideUs": {
+    "key": "ai.video.ask.outsideUs",
+    "module": "ai",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.ai.video.ask.outsideUs",
+    "description": "setting.ai.video.ask.outsideUs.description",
+    "keywords": [
+      "ai",
+      "video",
+      "match",
+      "region",
+      "consent"
+    ],
+    "page": "ai",
+    "group": "engine",
+    "order": 5,
+    "control": "custom",
+    "customPage": "ai",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "ai.video.ask.outsideUs.wordingAccepted": {
+    "key": "ai.video.ask.outsideUs.wordingAccepted",
+    "module": "ai",
+    "type": "string",
+    "default": "",
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.ai.video.ask.outsideUs.wordingAccepted",
+    "description": "setting.ai.video.ask.outsideUs.wordingAccepted.description",
+    "keywords": [
+      "ai",
+      "video",
+      "consent"
+    ],
+    "page": "ai",
+    "group": "engine",
+    "order": 6,
+    "control": "custom",
+    "customPage": "ai",
+    "options": [],
     "min": null,
     "max": null,
     "unit": null,
@@ -15035,7 +15109,9 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
           "ai.enabled",
           "ai.provider",
           "ai.monthlyCap",
-          "ai.noticeAccepted"
+          "ai.noticeAccepted",
+          "ai.video.ask.outsideUs",
+          "ai.video.ask.outsideUs.wordingAccepted"
         ]
       }
     ]
@@ -16218,6 +16294,10 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.ai.preferences.tone.description",
   "setting.ai.provider",
   "setting.ai.provider.description",
+  "setting.ai.video.ask.outsideUs",
+  "setting.ai.video.ask.outsideUs.description",
+  "setting.ai.video.ask.outsideUs.wordingAccepted",
+  "setting.ai.video.ask.outsideUs.wordingAccepted.description",
   "setting.appearance.appIcon",
   "setting.appearance.appIcon.description",
   "setting.appearance.density",

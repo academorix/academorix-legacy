@@ -41056,6 +41056,20 @@ export namespace ai {
         canManage: boolean
 
         /**
+         * Match video AI outside the US (`ai.video.ask.outsideUs`, CTO decision 26 Nov 2026 on
+         * ACA-1422): "Ask about this match" and video summaries for an academy whose data region is not
+         * the US. Off by default; an owner or admin turns it on after reading the words
+         * (`setting.ai.video.ask.outsideUs.description`) by sending `acceptedVideoWording` equal to
+         * `wordingVersion`. `on` is the effective answer (switch on AND the current words accepted);
+         * `wordingOutdated`: switched on, but older words accepted (paused until the new ones are).
+         */
+        videoOutsideUs: {
+            on: boolean
+            wordingVersion: string
+            wordingOutdated: boolean
+        }
+
+        /**
          * The provider calls run on now (provider-policy.ts: Bedrock off → the Claude API). This and
          * the rest are for staff with settings.tenant.view; null / [] / false for everyone else.
          */
@@ -41351,6 +41365,17 @@ export namespace ai {
          * Turning AI on: the version of the notice the admin accepted (AI_NOTICE_VERSION).
          */
         acceptedNotice?: string | null
+
+        /**
+         * Match video AI outside the US (`ai.video.ask.outsideUs`, ACA-1422). Absent or null: keep what
+         * is stored. Turning it on needs `acceptedVideoWording`.
+         */
+        videoOutsideUs?: boolean | null
+
+        /**
+         * Turning it on: the words version the admin accepted (`videoOutsideUs.wordingVersion`).
+         */
+        acceptedVideoWording?: string | null
     }
 
     export interface VideoMeterWire {
@@ -41500,10 +41525,12 @@ export namespace ai {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                acceptedNotice: params.acceptedNotice,
-                enabled:        params.enabled,
-                monthlyCap:     params.monthlyCap,
-                provider:       params.provider,
+                acceptedNotice:       params.acceptedNotice,
+                acceptedVideoWording: params.acceptedVideoWording,
+                enabled:              params.enabled,
+                monthlyCap:           params.monthlyCap,
+                provider:             params.provider,
+                videoOutsideUs:       params.videoOutsideUs,
             }
 
             // Now make the actual call to the API

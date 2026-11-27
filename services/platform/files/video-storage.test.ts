@@ -710,4 +710,17 @@ describe("deleting video reaches the real bucket whatever the provider flag says
     // A file that never had fake parts (uploaded straight to the real bucket): nothing to skip over.
     await expect(s.remove(keyFor(tenantUuid()), 100 * MIB, 64 * MIB)).resolves.toBeUndefined();
   });
+
+  it("a fake-stored file of several parts loses every part when the provider is s3 (K10)", async () => {
+    const real = storageOver(newFake());
+    const s = withRealBucketDeletion(real, new LocalFakeVideoStorage());
+    const key = keyFor(tenantUuid());
+    // 20 MiB under the fake is three 8 MiB parts; under the real layout it is one 64 MiB part, so
+    // a removal that used the caller's (the real) part size would remove only part 1.
+    const size = 20 * MIB;
+    for (const n of [1, 2, 3])
+      await careFiles.upload(`${key}/p/${n}`, Buffer.alloc(10), { contentType: "video/mp4" });
+    await s.remove(key, size, s.partSizeFor(size));
+    for (const n of [1, 2, 3]) expect(await careFiles.exists(`${key}/p/${n}`)).toBe(false);
+  });
 });

@@ -501,7 +501,10 @@ export function withRealBucketDeletion(
     readUrls: (k, size, part, ttl) => primary.readUrls(k, size, part, ttl),
     async remove(k, size, part) {
       await primary.remove(k, size, part);
-      await alsoReal(() => real.remove(k, size, part));
+      // The other storage removes with ITS OWN part layout: the fake keeps 8 MiB parts, the real
+      // bucket 64 MiB or more, so the caller's part size (the primary's) would leave most of a
+      // fake-stored file's parts behind when the provider is s3 (K10).
+      await alsoReal(() => real.remove(k, size, real.partSizeFor(size)));
     },
     async removeTenantObjects(tenantUuid) {
       const a = await primary.removeTenantObjects(tenantUuid);

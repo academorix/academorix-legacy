@@ -17,6 +17,7 @@ const LINK_ENDPOINTS: [file: string, path: string][] = [
   ["coaching/video-analysis/skills-api.ts", "/video/skills/attempts/:id/upload"],
   ["coaching/video-analysis/trial-day-api.ts", "/video/trials/sessions/:id/upload"],
   ["coaching/video-analysis/highlights-api.ts", "/video/highlights/:id/play"],
+  ["coaching/video-analysis/trial-day-api.ts", "/video/trials/clips/:id/play"],
   ["platform/files/video-upload.ts", "/internal/files/video-uploads"],
   ["platform/files/video-upload.ts", "/internal/files/video-uploads/resign"],
   ["platform/files/skill-clip.ts", "/internal/files/skill-clips"],

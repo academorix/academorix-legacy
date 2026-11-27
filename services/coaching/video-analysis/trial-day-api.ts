@@ -178,7 +178,13 @@ export const trialistVideo = api(
 
 /** A five-minute signed link to one trialist clip (re-checks permission and consent). */
 export const playTrialClipLink = api(
-  { expose: true, auth: true, method: "POST", path: "/video/trials/clips/:id/play" },
+  {
+    expose: true,
+    auth: true,
+    sensitive: true, // the response is a signed link to a trialist's clip
+    method: "POST",
+    path: "/video/trials/clips/:id/play",
+  },
   async ({ id }: { id: string }): Promise<TrialClipPlayWire> =>
     guard(async () => playTrialClip(await caller(), id)),
 );

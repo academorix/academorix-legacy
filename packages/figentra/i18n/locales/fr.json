@@ -30441,7 +30441,7 @@
   "console.familyConsent.status": "Statut",
   "console.familyConsent.children": "Enfants",
   "console.familyConsent.given": "Donné",
-  "console.familyConsent.askAgain": "À redemander",
+  "console.familyConsent.askAgain": "Nouvelle réponse requise",
   "console.familyConsent.required": "Non donné",
   "console.familyConsent.givenOn": "{date} · version {version}",
   "console.familyConsent.childOn": "{name} : vidéo, IA et objets connectés activés",

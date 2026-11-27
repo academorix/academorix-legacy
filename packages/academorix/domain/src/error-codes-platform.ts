@@ -800,6 +800,10 @@ export const PLATFORM_ERROR_CODES = [
   // added for the AI phase 4 branch (video, skills, stories, guides, connectors, credits)
   "ai_bedrock_model_refused",
   "ai_bedrock_region_refused",
+  // the Ops provider switch (ACA-1386)
+  "ai_bedrock_model_not_in_region",
+  "ai_provider_switch_capability_invalid",
+  "ai_provider_switch_stale",
   "ai_cap_must_be_whole_number_from_0",
   "ai_credits_paused",
   "ai_gpu_not_priced",

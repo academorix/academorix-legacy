@@ -1,0 +1,259 @@
+/*
+ * The Ops provider switch (ACA-1386, AI-D8): what a Platform Operator may set for Academorix AI's
+ * provider, as ONE audited change over the global flags `provider-policy.ts` already reads per
+ * call. Pure (no database, flag service or provider), so every rule is tested without Encore.
+ *
+ *   bedrock          `ai.provider.bedrock`: Amazon Bedrock may be used at all. Off everywhere by
+ *                    default. Turning it on is REFUSED while the current AI notice does not name
+ *                    Bedrock (`noticeNamesBedrock`): nothing goes to a processor or a country the
+ *                    academies and the guardians were never told about. Even when on, the
+ *                    provider policy still checks the notice on every call (`bedrock_off`).
+ *   platformDefault  `ai.provider.default` ("anthropic" | "bedrock"); null = no override, so the
+ *                    environment's default applies (`environmentDefaultProvider`, ACA-2132).
+ *   byCapability     `ai.provider.byCapability`, product capability → provider; empty = none.
+ *   bedrockModel     `ai.bedrock.model`; null = the default (GLM-5).
+ *   bedrockRegion    `ai.bedrock.region`; null = the default (eu-north-1).
+ *
+ * The model and the Region must be on the ACA-1383 allow-list (bedrock-policy.ts `BEDROCK_OFFERS`)
+ * and the model must be offered in that Region, whether Bedrock is on or not: a value the engine
+ * would refuse on every call is refused when it is saved instead. There is no second spend cap
+ * here: spend stays ACA-2132's budget.
+ *
+ * The order of the writes is part of the rule: switching Bedrock OFF is written first and ON last,
+ * so a half-applied change (one flag write failed) never runs Bedrock on a model, Region or
+ * default the operator had not finished choosing.
+ */
+import type { ErrorCode } from "@academorix/domain";
+import { createHash } from "node:crypto";
+
+import {
+  bedrockModelFrom,
+  bedrockModelRefused,
+  bedrockOffered,
+  bedrockOfferRefused,
+  bedrockRegionFrom,
+  bedrockRegionRefused,
+  BEDROCK_MODEL,
+  BEDROCK_REGION,
+} from "./bedrock-policy";
+import {
+  byCapabilityFrom,
+  CAPABILITY_KEY,
+  MAX_CAPABILITY_OVERRIDES,
+  noticeNamesBedrock,
+  providerOf,
+  type AiProviderId,
+} from "./provider-policy";
+
+/** A global flag the switch writes (written out: it travels on the wire). */
+export type SwitchKey =
+  | "ai.provider.bedrock"
+  | "ai.provider.default"
+  | "ai.provider.byCapability"
+  | "ai.bedrock.model"
+  | "ai.bedrock.region";
+
+/** The flags the switch writes, in the order they are listed on the screen. */
+export const SWITCH_KEYS: readonly SwitchKey[] = [
+  "ai.provider.bedrock",
+  "ai.provider.default",
+  "ai.provider.byCapability",
+  "ai.bedrock.model",
+  "ai.bedrock.region",
+];
+
+/** The switch as stored: the global overrides of `SWITCH_KEYS` (null = no override). */
+export interface OpsProviderSwitch {
+  /** `ai.provider.bedrock` is on (an override of true; anything else is off). */
+  bedrock: boolean;
+  /** `ai.provider.default`, or null to follow the environment's default. */
+  platformDefault: AiProviderId | null;
+  /** `ai.provider.byCapability`: capability → provider (empty = none). */
+  byCapability: Record<string, AiProviderId>;
+  /** `ai.bedrock.model`, or null for the default model. */
+  bedrockModel: string | null;
+  /** `ai.bedrock.region`, or null for the default Region. */
+  bedrockRegion: string | null;
+}
+
+/** One flag write of a change: a value, or null to remove the override. */
+export interface SwitchFlagWrite {
+  key: SwitchKey;
+  value: boolean | string | null;
+}
+
+/** One line of the audit diff: ids and enums only (a provider, a model id, a Region, a capability). */
+export interface SwitchChange {
+  field: SwitchKey;
+  before: boolean | string | null;
+  after: boolean | string | null;
+}
+
+/**
+ * What `switchProblems` checks: a switch whose provider values are still unchecked text (a write
+ * body as it arrived). Every `OpsProviderSwitch` is one.
+ */
+export type SwitchInput = Omit<OpsProviderSwitch, "platformDefault" | "byCapability"> & {
+  platformDefault: string | null;
+  byCapability: Readonly<Record<string, string>>;
+};
+
+/** Why a switch is refused (a stable code each; `switchRefusal` words it). */
+export type SwitchProblem =
+  | "bedrock_notice_first"
+  | "model_refused"
+  | "region_refused"
+  | "model_not_in_region"
+  | "default_invalid"
+  | "capability_invalid";
+
+const text = (v: unknown): string | null =>
+  typeof v === "string" && v.trim() !== "" ? v.trim() : null;
+
+/** The stored switch from the global overrides (`config.listFlagOverrides({ layer: "global" })`). */
+export function switchFromOverrides(
+  overrides: readonly { key: string; value: boolean | number | string | null }[],
+): OpsProviderSwitch {
+  const v = new Map(overrides.map((o) => [o.key, o.value]));
+  const byCapability = v.get("ai.provider.byCapability");
+  return {
+    bedrock: v.get("ai.provider.bedrock") === true,
+    platformDefault: providerOf(v.get("ai.provider.default")),
+    byCapability: byCapabilityFrom(typeof byCapability === "string" ? byCapability : ""),
+    bedrockModel: text(v.get("ai.bedrock.model")),
+    bedrockRegion: text(v.get("ai.bedrock.region")),
+  };
+}
+
+/** The per-capability map as the flag stores it: keys sorted, "" for none. */
+export function byCapabilityText(map: Readonly<Record<string, string>>): string {
+  const keys = Object.keys(map).sort();
+  return keys.length === 0 ? "" : JSON.stringify(Object.fromEntries(keys.map((k) => [k, map[k]])));
+}
+
+/** Each flag's value in the switch (`null` = no override). */
+function valuesOf(s: OpsProviderSwitch): Record<SwitchKey, boolean | string | null> {
+  return {
+    "ai.provider.bedrock": s.bedrock,
+    "ai.provider.default": s.platformDefault,
+    "ai.provider.byCapability": byCapabilityText(s.byCapability) || null,
+    "ai.bedrock.model": text(s.bedrockModel),
+    "ai.bedrock.region": text(s.bedrockRegion),
+  };
+}
+
+/**
+ * An opaque version of the stored switch (optimistic lock): a write names the version it was made
+ * from, and a stale one answers `aborted` so the screen reloads instead of overwriting a colleague.
+ */
+export function switchVersion(s: OpsProviderSwitch): string {
+  const v = valuesOf(s);
+  return createHash("sha256")
+    .update(JSON.stringify(SWITCH_KEYS.map((k) => v[k])))
+    .digest("hex")
+    .slice(0, 16);
+}
+
+/**
+ * What is wrong with `next`, in the order the screen shows it (empty = it may be saved).
+ * `noticeVersion` is the AI notice in force (`AI_NOTICE_VERSION`).
+ */
+export function switchProblems(
+  next: SwitchInput,
+  noticeVersion: string | null | undefined,
+): SwitchProblem[] {
+  const problems: SwitchProblem[] = [];
+  if (next.bedrock && !noticeNamesBedrock(noticeVersion)) problems.push("bedrock_notice_first");
+  const model = bedrockModelFrom(next.bedrockModel);
+  const region = bedrockRegionFrom(next.bedrockRegion);
+  if (model === null) problems.push("model_refused");
+  if (region === null) problems.push("region_refused");
+  if (model !== null && region !== null && !bedrockOffered(model, region))
+    problems.push("model_not_in_region");
+  if (next.platformDefault !== null && providerOf(next.platformDefault) === null)
+    problems.push("default_invalid");
+  const entries = Object.entries(next.byCapability);
+  if (
+    entries.length > MAX_CAPABILITY_OVERRIDES ||
+    entries.some(([k, p]) => !CAPABILITY_KEY.test(k) || providerOf(p) === null)
+  )
+    problems.push("capability_invalid");
+  return problems;
+}
+
+/** The refusal's stable error code and its English sentence (the screen words its own). */
+export function switchRefusal(
+  problem: SwitchProblem,
+  next: OpsProviderSwitch,
+): { code: ErrorCode; message: string } {
+  const model = next.bedrockModel ?? BEDROCK_MODEL;
+  const region = next.bedrockRegion ?? BEDROCK_REGION;
+  switch (problem) {
+    case "bedrock_notice_first":
+      return { code: "ai_bedrock_notice_first", message: BEDROCK_SWITCH_NOTICE_FIRST };
+    case "model_refused":
+      return { code: "ai_bedrock_model_refused", message: bedrockModelRefused(model) };
+    case "region_refused":
+      return { code: "ai_bedrock_region_refused", message: bedrockRegionRefused(region) };
+    case "model_not_in_region":
+      return {
+        code: "ai_bedrock_model_not_in_region",
+        message: bedrockOfferRefused(model, region),
+      };
+    case "default_invalid":
+      return {
+        code: "ai_provider_must_be_bedrock_or_anthropic",
+        message: "the platform provider must be anthropic or bedrock",
+      };
+    case "capability_invalid":
+      return {
+        code: "ai_provider_switch_capability_invalid",
+        message: `per-capability providers: at most ${MAX_CAPABILITY_OVERRIDES} capabilities, each a lowercase name mapped to anthropic or bedrock`,
+      };
+  }
+}
+
+/** Switching Bedrock on while the AI notice does not name it. */
+export const BEDROCK_SWITCH_NOTICE_FIRST =
+  "Amazon Bedrock can't be switched on until the Academorix AI notice names it: Academorix AI runs on the Claude API";
+
+/**
+ * The flag writes that turn `before` into `next`, only the keys that change, in a safe order:
+ * Bedrock OFF first, Bedrock ON last. Switching Bedrock off writes an explicit false, so the
+ * switch stays off whatever a catalogue default later says.
+ */
+export function switchWrites(
+  before: OpsProviderSwitch,
+  next: OpsProviderSwitch,
+): SwitchFlagWrite[] {
+  const b = valuesOf(before);
+  const n = valuesOf(next);
+  const rest = SWITCH_KEYS.filter((k) => k !== "ai.provider.bedrock" && b[k] !== n[k]).map(
+    (key): SwitchFlagWrite => ({ key, value: n[key] }),
+  );
+  if (before.bedrock === next.bedrock) return rest;
+  const flip: SwitchFlagWrite = { key: "ai.provider.bedrock", value: next.bedrock };
+  return next.bedrock ? [...rest, flip] : [flip, ...rest];
+}
+
+/** The audit diff of a change: one line per flag that changes, ids and enums only. */
+export function switchChanges(before: OpsProviderSwitch, next: OpsProviderSwitch): SwitchChange[] {
+  const b = valuesOf(before);
+  const n = valuesOf(next);
+  return SWITCH_KEYS.filter((k) => b[k] !== n[k]).map((field) => ({
+    field,
+    before: b[field],
+    after: n[field],
+  }));
+}
+
+/** The switch a write body describes, trimmed (an empty model or Region is the default). */
+export function switchOf(body: OpsProviderSwitch): OpsProviderSwitch {
+  return {
+    bedrock: body.bedrock === true,
+    platformDefault: body.platformDefault ?? null,
+    byCapability: { ...body.byCapability },
+    bedrockModel: text(body.bedrockModel),
+    bedrockRegion: text(body.bedrockRegion),
+  };
+}

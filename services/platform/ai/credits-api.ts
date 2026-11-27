@@ -430,7 +430,8 @@ export const setMemberAiCap = api(
 
 // --- GET /ai/operator/spend ------------------------------------------------------------------
 
-function operatorOnly(): void {
+/** Platform operators only: the roster flag and a second factor, never inside a support session. */
+export function operatorOnly(): void {
   const a = getAuthData() as AuthData | null;
   if (!a?.operator || a.actingFor)
     throw coded.permissionDenied("ai_platform_operators_only", "platform operators only");

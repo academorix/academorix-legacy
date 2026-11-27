@@ -76,6 +76,12 @@
 - Per-capability switch: `ai.capabilities.off` (comma list, parents cover children) is read in
   `gate()` for every generate / stream / step; a listed capability answers `AI_PLATFORM_OFF` before
   anything is spent.
+- The Ops provider switch (ACA-1386): `provider-switch.ts` (pure rules) + `ai.aiProviderSwitchPlan`
+  (internal, operators only) plan the global flag writes for support's
+  `GET` / `PUT /support/operator/ai/provider-switch`. Bedrock stays off by default; switching it on is
+  refused while the AI notice does not name it (`noticeNamesBedrock`); the model and Region must be on
+  the ACA-1383 allow-list (`BEDROCK_OFFERS`). Bedrock off is written first and on last. Never add a
+  second spend cap or a model catalogue here: spend is ACA-2132's budget.
 - Operator views (`ai.aiOperatorSpend`, internal; the operator app reads it through support as
   `GET /support/operator/ai/spend`, because this service answers an operator `not_found` outside a
   session) need the roster flag and a second factor and are never

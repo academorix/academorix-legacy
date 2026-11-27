@@ -1472,9 +1472,11 @@ parts it adds, and the next editor of the kind reuses them rather than drawing i
   - The status words say where **this member's** work stands: "Connecting…", "Saving…" (their edits
     are not in the stored draft yet), "Saved", "Reconnecting…", "Not connected". There is no
     conflict reload: edits merge.
-  - Each section row's marker slot shows a 20 px initials avatar per other member on that section
-    and the word "Editing", with a screen-reader sentence ("Sara is editing this section"). Only a
-    section id travels; no carets or cursors anywhere, nothing drawn in the preview.
+  - Each section row's marker slot shows a 20 px `PersonAvatar` per other member on that section
+    (their cast character from their public id, never initials: CTO, 27 Nov) and the word
+    "Editing", with a screen-reader sentence ("Sara is editing this section"). Only a section id
+    travels; no carets or cursors anywhere. The preview's co-edit mark carries the first member's
+    cast id (never letters, a name or the member's id) and draws that head.
   - Undo / Redo undo only this member's own steps.
   - While the connection is down, editing pauses behind a warning `Notice` ("Reconnecting…, editing
     is paused") and the editor rejoins with the latest copy. When the server ends the session (the
@@ -1774,7 +1776,8 @@ is shown. A design board of a screen has no frame: the board is the screen.
   flow shows the scrolled state with the edge blur.
 - **Real people, never stand-ins** (owner, 14 Nov). Everything we show or design (product screens, design boards,
   captured shots, frames, decks, emails, the 360, demos) draws each person as the product would: staff with
-  their approved official photo, families and athletes with their drawn cast avatar, a household with initials,
+  their approved official photo, families and athletes with their drawn cast avatar, a household with its paying
+  guardian's `PersonAvatar` (never initials, CTO 27 Nov),
   every name and line of text real-looking fixture copy. A grey bar, grey circle, generic person glyph or
   "Lorem" line standing in for a person or their words is a defect, wherever it is. The only grey shapes allowed
   are a loading skeleton shown as the loading state. A board that still has stand-ins is fixed in the next sweep.
@@ -2990,7 +2993,7 @@ Owner, 15 and 16 Nov 2026; the revamp built from it was approved by the owner as
   Typed and shown codes there use the calm variants. `apps/mobile/components/ui/calm-screens.test.ts` fails if a listed
   calm route imports a banned piece.
 - **MUST** Always dark. Story, highlights, live video, camera and scanner screens are dark whatever the device theme.
-- **MUST** Children and pictures. A child is shown as the drawn character or initials, never a bundled photo. Staff show
+- **MUST** Children and pictures. A child is shown as the drawn character (`PersonAvatar`; never initials, CTO 27 Nov), never a bundled photo. Staff show
   the approved official photo with the verified mark. A picture of a person that is personal or special category (a
   receipt, a pickup photo, a private message picture, an incident photo, a story) is never written to the disk image
   cache.

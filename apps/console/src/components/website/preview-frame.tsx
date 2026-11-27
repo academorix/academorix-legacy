@@ -1,7 +1,7 @@
 import { isApiError, type SitePreviewView } from "@academorix/api";
 import { useMintPreviewView, type SitePreviewState } from "@academorix/api/react";
 import type { SiteLocale } from "@academorix/domain";
-import { initialsOf } from "@academorix/ui/web";
+import { defaultCastId } from "@academorix/ui/web";
 import { Button, Spinner } from "@heroui/react";
 import { clsx } from "clsx";
 import { useEffect, useRef, useState } from "react";
@@ -226,7 +226,7 @@ export function PreviewFrame({
           more > 0
             ? t("console.website.coedit.editingSectionMore", { names, count: more })
             : t("console.website.coedit.editingSection", { names, count }),
-        initialsOf,
+        defaultCastId,
       )
     : [];
   const marksKey = JSON.stringify(marks);

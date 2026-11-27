@@ -1,35 +1,30 @@
 import { type usePresenceRoom } from "@academorix/api/react";
 import { Text, View } from "react-native";
 
+import { PersonAvatar } from "@/components/ui/person-avatar";
 import { useI18n } from "@/lib/i18n";
 
 /*
  * Who else is here (spec 047, 1.3): up to four avatars plus "+N", the name on accessibility,
  * and editing shown in words (never colour alone). While the connection is down the row says
- * "Presence unknown" (1.7); unavailable renders nothing.
+ * "Presence unknown" (1.7); unavailable renders nothing. Each person is their `PersonAvatar`
+ * (ui.md entry J) inside a ring of their presence colour: never letters.
  */
 
-/** Participant colours (index = `colour` from the server; slot 0–7). */
-const COLOURS = [
-  "bg-blue-500",
-  "bg-green-500",
-  "bg-amber-500",
-  "bg-purple-500",
-  "bg-cyan-500",
-  "bg-rose-500",
-  "bg-lime-500",
-  "bg-orange-500",
+/** Participant ring colours (index = `colour` from the server; slot 0–7). */
+const RINGS = [
+  "border-blue-500",
+  "border-green-500",
+  "border-amber-500",
+  "border-purple-500",
+  "border-cyan-500",
+  "border-rose-500",
+  "border-lime-500",
+  "border-orange-500",
 ] as const;
 
-function colourClass(i: number): string {
-  return COLOURS[((i % COLOURS.length) + COLOURS.length) % 8] ?? "bg-muted";
-}
-
-function splitName(name: string): { firstName: string; lastName: string } {
-  const parts = name.trim().split(/\s+/);
-  if (parts.length === 0) return { firstName: "?", lastName: "" };
-  if (parts.length === 1) return { firstName: parts[0]!, lastName: "" };
-  return { firstName: parts[0]!, lastName: parts.slice(1).join(" ") };
+function ringClass(i: number): string {
+  return RINGS[((i % RINGS.length) + RINGS.length) % RINGS.length] ?? "border-border";
 }
 
 const SHOWN = 4;
@@ -92,21 +87,19 @@ export function PresenceAvatars({ view }: { view: RoomView }) {
 }
 
 function ParticipantAvatar({ p, t }: { p: Participant; t: ReturnType<typeof useI18n>["t"] }) {
-  const { firstName, lastName } = splitName(p.name);
   const editing = p.state === "editing";
   const label = editing
     ? `${p.name} (${t("mobile.presence.editingLabel")})`
     : `${p.name} (${t("mobile.presence.viewingLabel")})`;
   return (
     <View
-      className={`${colourClass(p.colour)} size-8 items-center justify-center rounded-full`}
+      className={`${ringClass(p.colour)} size-8 items-center justify-center rounded-full border-2`}
       accessibilityRole="image"
       accessibilityLabel={label}
     >
-      <Text className="font-body-semibold text-xs text-foreground">
-        {firstName.charAt(0)}
-        {lastName.charAt(0)}
-      </Text>
+      {/* A person, so their cast character from their public id (CTO, 27 Nov); the ring keeps
+          their presence colour, and the label above names them. */}
+      <PersonAvatar decorative kind="staff" name={p.name} publicId={p.userId} size={28} />
       {editing ? (
         <Text
           className="absolute -bottom-1 rounded bg-warning px-1 text-[9px] font-semibold text-warning-foreground"

@@ -115646,7 +115646,7 @@
      "categories"
     ]
    },
-   "source": "services/money/finance/api.ts:264"
+   "source": "services/money/finance/api.ts:267"
   },
   {
    "service": "finance",
@@ -115746,7 +115746,7 @@
     ],
     "name": "ExpenseCategoryWire"
    },
-   "source": "services/money/finance/api.ts:279"
+   "source": "services/money/finance/api.ts:282"
   },
   {
    "service": "finance",
@@ -116046,7 +116046,7 @@
     ],
     "name": "ExpenseViewWire"
    },
-   "source": "services/money/finance/api.ts:502"
+   "source": "services/money/finance/api.ts:505"
   },
   {
    "service": "finance",
@@ -116138,7 +116138,7 @@
     ],
     "name": "BulkResultWire"
    },
-   "source": "services/money/finance/api.ts:770"
+   "source": "services/money/finance/api.ts:784"
   },
   {
    "service": "finance",
@@ -116213,7 +116213,7 @@
     ],
     "name": "BulkResultWire"
    },
-   "source": "services/money/finance/api.ts:849"
+   "source": "services/money/finance/api.ts:863"
   },
   {
    "service": "finance",
@@ -116531,7 +116531,7 @@
      "expenses"
     ]
    },
-   "source": "services/money/finance/api.ts:465"
+   "source": "services/money/finance/api.ts:468"
   },
   {
    "service": "finance",
@@ -116988,7 +116988,7 @@
     ],
     "name": "ExpenseViewWire"
    },
-   "source": "services/money/finance/api.ts:539"
+   "source": "services/money/finance/api.ts:542"
   },
   {
    "service": "finance",
@@ -117555,7 +117555,7 @@
      "profiles"
     ]
    },
-   "source": "services/money/finance/api.ts:927"
+   "source": "services/money/finance/api.ts:941"
   },
   {
    "service": "finance",
@@ -117963,7 +117963,7 @@
     ],
     "name": "PayProfileViewWire"
    },
-   "source": "services/money/finance/api.ts:970"
+   "source": "services/money/finance/api.ts:984"
   },
   {
    "service": "finance",
@@ -118628,7 +118628,7 @@
     ],
     "name": "PayRunViewWire"
    },
-   "source": "services/money/finance/api.ts:1348"
+   "source": "services/money/finance/api.ts:1362"
   },
   {
    "service": "finance",
@@ -119255,7 +119255,7 @@
     ],
     "name": "PayRunViewWire"
    },
-   "source": "services/money/finance/api.ts:1461"
+   "source": "services/money/finance/api.ts:1475"
   },
   {
    "service": "finance",
@@ -119320,7 +119320,7 @@
     ],
     "name": "QueuedJob"
    },
-   "source": "services/money/finance/api.ts:1591"
+   "source": "services/money/finance/api.ts:1605"
   },
   {
    "service": "finance",
@@ -119947,7 +119947,7 @@
     ],
     "name": "PayRunViewWire"
    },
-   "source": "services/money/finance/api.ts:1716"
+   "source": "services/money/finance/api.ts:1730"
   },
   {
    "service": "finance",
@@ -120563,7 +120563,7 @@
     ],
     "name": "PayRunViewWire"
    },
-   "source": "services/money/finance/api.ts:1260"
+   "source": "services/money/finance/api.ts:1274"
   },
   {
    "service": "finance",
@@ -120701,7 +120701,7 @@
      "runs"
     ]
    },
-   "source": "services/money/finance/api.ts:1245"
+   "source": "services/money/finance/api.ts:1259"
   },
   {
    "service": "finance",
@@ -121335,7 +121335,7 @@
     ],
     "name": "PayRunViewWire"
    },
-   "source": "services/money/finance/api.ts:1272"
+   "source": "services/money/finance/api.ts:1286"
   },
   {
    "service": "finance",
@@ -121724,7 +121724,7 @@
      "payslips"
     ]
    },
-   "source": "services/money/finance/api.ts:1226"
+   "source": "services/money/finance/api.ts:1240"
   },
   {
    "service": "finance",
@@ -121916,7 +121916,7 @@
      "expensesByCategory"
     ]
    },
-   "source": "services/money/finance/api.ts:1788"
+   "source": "services/money/finance/api.ts:1802"
   },
   {
    "service": "finance",
@@ -122452,6 +122452,9 @@
      "receiptRequiredOverMinor": {
       "type": "number"
      },
+     "vendorClaimsNeedView": {
+      "type": "boolean"
+     },
      "wpsEmployerId": {
       "type": "string",
       "nullable": true
@@ -122464,12 +122467,13 @@
     "required": [
      "approvalThresholdMinor",
      "receiptRequiredOverMinor",
+     "vendorClaimsNeedView",
      "wpsEmployerId",
      "wpsEmployerRoutingCode"
     ],
     "name": "FinanceSettings"
    },
-   "source": "services/money/finance/api.ts:139"
+   "source": "services/money/finance/api.ts:140"
   },
   {
    "service": "finance",
@@ -122509,6 +122513,9 @@
        "receiptRequiredOverMinor": {
         "type": "number"
        },
+       "vendorClaimsNeedView": {
+        "type": "boolean"
+       },
        "wpsEmployerId": {
         "type": "string",
         "nullable": true
@@ -122530,6 +122537,9 @@
      "receiptRequiredOverMinor": {
       "type": "number"
      },
+     "vendorClaimsNeedView": {
+      "type": "boolean"
+     },
      "wpsEmployerId": {
       "type": "string",
       "nullable": true
@@ -122542,12 +122552,13 @@
     "required": [
      "approvalThresholdMinor",
      "receiptRequiredOverMinor",
+     "vendorClaimsNeedView",
      "wpsEmployerId",
      "wpsEmployerRoutingCode"
     ],
     "name": "FinanceSettings"
    },
-   "source": "services/money/finance/api.ts:150"
+   "source": "services/money/finance/api.ts:151"
   },
   {
    "service": "finance",
@@ -122801,7 +122812,7 @@
     ],
     "name": "FinanceSetupWire"
    },
-   "source": "services/money/finance/api.ts:195"
+   "source": "services/money/finance/api.ts:198"
   },
   {
    "service": "finance",
@@ -124407,7 +124418,7 @@
      "vendors"
     ]
    },
-   "source": "services/money/finance/api.ts:360"
+   "source": "services/money/finance/api.ts:363"
   },
   {
    "service": "finance",
@@ -124549,7 +124560,7 @@
     ],
     "name": "VendorViewWire"
    },
-   "source": "services/money/finance/api.ts:379"
+   "source": "services/money/finance/api.ts:382"
   },
   {
    "service": "finance",
@@ -124836,7 +124847,7 @@
      "remaining"
     ]
    },
-   "source": "services/money/finance/settings.ts:131"
+   "source": "services/money/finance/settings.ts:134"
   },
   {
    "service": "finance",
@@ -166879,6 +166890,10 @@
             },
             "noIndex": {
              "type": "boolean"
+            },
+            "googleVerification": {
+             "type": "string",
+             "nullable": true
             }
            },
            "name": "SiteSeo"
@@ -166929,6 +166944,10 @@
          },
          "noIndex": {
           "type": "boolean"
+         },
+         "googleVerification": {
+          "type": "string",
+          "nullable": true
          }
         },
         "name": "SiteSeo"
@@ -167118,6 +167137,10 @@
             },
             "noIndex": {
              "type": "boolean"
+            },
+            "googleVerification": {
+             "type": "string",
+             "nullable": true
             }
            },
            "name": "SiteSeo"
@@ -167168,6 +167191,10 @@
          },
          "noIndex": {
           "type": "boolean"
+         },
+         "googleVerification": {
+          "type": "string",
+          "nullable": true
          }
         },
         "name": "SiteSeo"
@@ -167918,6 +167945,10 @@
             },
             "noIndex": {
              "type": "boolean"
+            },
+            "googleVerification": {
+             "type": "string",
+             "nullable": true
             }
            },
            "name": "SiteSeo"
@@ -167969,6 +168000,10 @@
          },
          "noIndex": {
           "type": "boolean"
+         },
+         "googleVerification": {
+          "type": "string",
+          "nullable": true
          }
         },
         "name": "SiteSeo"
@@ -168353,6 +168388,10 @@
             },
             "noIndex": {
              "type": "boolean"
+            },
+            "googleVerification": {
+             "type": "string",
+             "nullable": true
             }
            },
            "name": "SiteSeo"
@@ -168404,6 +168443,10 @@
          },
          "noIndex": {
           "type": "boolean"
+         },
+         "googleVerification": {
+          "type": "string",
+          "nullable": true
          }
         },
         "name": "SiteSeo"
@@ -168866,6 +168909,10 @@
             },
             "noIndex": {
              "type": "boolean"
+            },
+            "googleVerification": {
+             "type": "string",
+             "nullable": true
             }
            },
            "name": "SiteSeo"
@@ -168917,6 +168964,10 @@
          },
          "noIndex": {
           "type": "boolean"
+         },
+         "googleVerification": {
+          "type": "string",
+          "nullable": true
          }
         },
         "name": "SiteSeo"
@@ -169301,6 +169352,10 @@
             },
             "noIndex": {
              "type": "boolean"
+            },
+            "googleVerification": {
+             "type": "string",
+             "nullable": true
             }
            },
            "name": "SiteSeo"
@@ -169352,6 +169407,10 @@
          },
          "noIndex": {
           "type": "boolean"
+         },
+         "googleVerification": {
+          "type": "string",
+          "nullable": true
          }
         },
         "name": "SiteSeo"
@@ -169803,6 +169862,10 @@
             },
             "noIndex": {
              "type": "boolean"
+            },
+            "googleVerification": {
+             "type": "string",
+             "nullable": true
             }
            },
            "name": "SiteSeo"
@@ -169854,6 +169917,10 @@
          },
          "noIndex": {
           "type": "boolean"
+         },
+         "googleVerification": {
+          "type": "string",
+          "nullable": true
          }
         },
         "name": "SiteSeo"
@@ -170238,6 +170305,10 @@
             },
             "noIndex": {
              "type": "boolean"
+            },
+            "googleVerification": {
+             "type": "string",
+             "nullable": true
             }
            },
            "name": "SiteSeo"
@@ -170289,6 +170360,10 @@
          },
          "noIndex": {
           "type": "boolean"
+         },
+         "googleVerification": {
+          "type": "string",
+          "nullable": true
          }
         },
         "name": "SiteSeo"
@@ -170751,6 +170826,10 @@
             },
             "noIndex": {
              "type": "boolean"
+            },
+            "googleVerification": {
+             "type": "string",
+             "nullable": true
             }
            },
            "name": "SiteSeo"
@@ -170802,6 +170881,10 @@
          },
          "noIndex": {
           "type": "boolean"
+         },
+         "googleVerification": {
+          "type": "string",
+          "nullable": true
          }
         },
         "name": "SiteSeo"
@@ -171200,6 +171283,10 @@
             },
             "noIndex": {
              "type": "boolean"
+            },
+            "googleVerification": {
+             "type": "string",
+             "nullable": true
             }
            },
            "name": "SiteSeo"
@@ -171251,6 +171338,10 @@
          },
          "noIndex": {
           "type": "boolean"
+         },
+         "googleVerification": {
+          "type": "string",
+          "nullable": true
          }
         },
         "name": "SiteSeo"
@@ -171635,6 +171726,10 @@
             },
             "noIndex": {
              "type": "boolean"
+            },
+            "googleVerification": {
+             "type": "string",
+             "nullable": true
             }
            },
            "name": "SiteSeo"
@@ -171686,6 +171781,10 @@
          },
          "noIndex": {
           "type": "boolean"
+         },
+         "googleVerification": {
+          "type": "string",
+          "nullable": true
          }
         },
         "name": "SiteSeo"
@@ -171947,6 +172046,10 @@
             },
             "noIndex": {
              "type": "boolean"
+            },
+            "googleVerification": {
+             "type": "string",
+             "nullable": true
             }
            },
            "name": "SiteSeo"
@@ -171997,6 +172100,10 @@
          },
          "noIndex": {
           "type": "boolean"
+         },
+         "googleVerification": {
+          "type": "string",
+          "nullable": true
          }
         },
         "name": "SiteSeo"
@@ -172186,6 +172293,10 @@
             },
             "noIndex": {
              "type": "boolean"
+            },
+            "googleVerification": {
+             "type": "string",
+             "nullable": true
             }
            },
            "name": "SiteSeo"
@@ -172236,6 +172347,10 @@
          },
          "noIndex": {
           "type": "boolean"
+         },
+         "googleVerification": {
+          "type": "string",
+          "nullable": true
          }
         },
         "name": "SiteSeo"
@@ -172486,6 +172601,10 @@
             },
             "noIndex": {
              "type": "boolean"
+            },
+            "googleVerification": {
+             "type": "string",
+             "nullable": true
             }
            },
            "name": "SiteSeo"
@@ -172536,6 +172655,10 @@
          },
          "noIndex": {
           "type": "boolean"
+         },
+         "googleVerification": {
+          "type": "string",
+          "nullable": true
          }
         },
         "name": "SiteSeo"
@@ -172739,6 +172862,10 @@
             },
             "noIndex": {
              "type": "boolean"
+            },
+            "googleVerification": {
+             "type": "string",
+             "nullable": true
             }
            },
            "name": "SiteSeo"
@@ -172789,6 +172916,10 @@
          },
          "noIndex": {
           "type": "boolean"
+         },
+         "googleVerification": {
+          "type": "string",
+          "nullable": true
          }
         },
         "name": "SiteSeo"
@@ -172978,6 +173109,10 @@
             },
             "noIndex": {
              "type": "boolean"
+            },
+            "googleVerification": {
+             "type": "string",
+             "nullable": true
             }
            },
            "name": "SiteSeo"
@@ -173028,6 +173163,10 @@
          },
          "noIndex": {
           "type": "boolean"
+         },
+         "googleVerification": {
+          "type": "string",
+          "nullable": true
          }
         },
         "name": "SiteSeo"
@@ -180602,6 +180741,10 @@
             },
             "noIndex": {
              "type": "boolean"
+            },
+            "googleVerification": {
+             "type": "string",
+             "nullable": true
             }
            },
            "name": "SiteSeo"
@@ -180653,6 +180796,10 @@
          },
          "noIndex": {
           "type": "boolean"
+         },
+         "googleVerification": {
+          "type": "string",
+          "nullable": true
          }
         },
         "name": "SiteSeo"
@@ -181115,6 +181262,10 @@
               },
               "noIndex": {
                "type": "boolean"
+              },
+              "googleVerification": {
+               "type": "string",
+               "nullable": true
               }
              },
              "name": "SiteSeo"
@@ -181165,6 +181316,10 @@
            },
            "noIndex": {
             "type": "boolean"
+           },
+           "googleVerification": {
+            "type": "string",
+            "nullable": true
            }
           },
           "name": "SiteSeo"
@@ -181505,6 +181660,10 @@
               },
               "noIndex": {
                "type": "boolean"
+              },
+              "googleVerification": {
+               "type": "string",
+               "nullable": true
               }
              },
              "name": "SiteSeo"
@@ -181556,6 +181715,10 @@
            },
            "noIndex": {
             "type": "boolean"
+           },
+           "googleVerification": {
+            "type": "string",
+            "nullable": true
            }
           },
           "name": "SiteSeo"
@@ -286976,7 +287139,7 @@
     ],
     "name": "SeedResult"
    },
-   "source": "services/platform/tenancy/dev-seed.ts:97"
+   "source": "services/platform/tenancy/dev-seed.ts:98"
   },
   {
    "service": "tenancy",
@@ -294712,7 +294875,7 @@
     ],
     "name": "SeedTestAcademyResult"
    },
-   "source": "services/platform/tenancy/dev-seed.ts:442"
+   "source": "services/platform/tenancy/dev-seed.ts:502"
   },
   {
    "service": "tenancy",
@@ -339958,7 +340121,7 @@
      "changes"
     ]
    },
-   "source": "services/platform/website/providers.ts:220"
+   "source": "services/platform/website/providers.ts:227"
   },
   {
    "service": "website",
@@ -340143,6 +340306,36 @@
       "type": "string",
       "nullable": true
      },
+     "locationSource": {
+      "type": "object",
+      "properties": {
+       "sources": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "readOn": {
+        "type": "string"
+       },
+       "regionChoice": {
+        "type": "string",
+        "nullable": true
+       },
+       "followUp": {
+        "type": "string",
+        "nullable": true
+       }
+      },
+      "required": [
+       "sources",
+       "readOn",
+       "regionChoice",
+       "followUp"
+      ],
+      "name": "LocationSourceWire",
+      "nullable": true
+     },
      "purpose": {
       "type": "object",
       "properties": {
@@ -340180,13 +340373,14 @@
      "subprocessorLock",
      "subprocessorEvidence",
      "processingLocation",
+     "locationSource",
      "purpose",
      "changedBy",
      "changedAt"
     ],
     "name": "ProviderWire"
    },
-   "source": "services/platform/website/providers.ts:129"
+   "source": "services/platform/website/providers.ts:136"
   },
   {
    "service": "website",
@@ -340284,6 +340478,36 @@
          "type": "string",
          "nullable": true
         },
+        "locationSource": {
+         "type": "object",
+         "properties": {
+          "sources": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           }
+          },
+          "readOn": {
+           "type": "string"
+          },
+          "regionChoice": {
+           "type": "string",
+           "nullable": true
+          },
+          "followUp": {
+           "type": "string",
+           "nullable": true
+          }
+         },
+         "required": [
+          "sources",
+          "readOn",
+          "regionChoice",
+          "followUp"
+         ],
+         "name": "LocationSourceWire",
+         "nullable": true
+        },
         "purpose": {
          "type": "object",
          "properties": {
@@ -340321,6 +340545,7 @@
         "subprocessorLock",
         "subprocessorEvidence",
         "processingLocation",
+        "locationSource",
         "purpose",
         "changedBy",
         "changedAt"
@@ -340365,7 +340590,7 @@
      "canEdit"
     ]
    },
-   "source": "services/platform/website/providers.ts:100"
+   "source": "services/platform/website/providers.ts:107"
   },
   {
    "service": "website",

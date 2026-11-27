@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1k7e21";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1qxp4th";
 
 export type SettingKey =
   | "accessibility.keepMessagesLonger"
@@ -104,6 +104,7 @@ export type SettingKey =
   | "dashboard.layouts"
   | "development.goalLimit"
   | "development.hideNumbersUnderAge"
+  | "documents.hiddenTypes"
   | "documents.pdf.footerText"
   | "documents.policies.refund"
   | "domains.connect.providers"
@@ -115,6 +116,7 @@ export type SettingKey =
   | "files.cleanup.stuckAttempts"
   | "finance.expenses.approvalThresholdMinor"
   | "finance.expenses.receiptRequiredOverMinor"
+  | "finance.expenses.vendorClaimsNeedView"
   | "finance.payroll.wpsEmployerId"
   | "finance.payroll.wpsEmployerRoutingCode"
   | "foundingOffer.freeMonths"
@@ -168,6 +170,7 @@ export type SettingKey =
   | "marketing.referralRewardMonths"
   | "marketing.referralsEnabled"
   | "marketing.timezone"
+  | "markets.connect.countries"
   | "memberships.cancel.effective"
   | "memberships.cancel.noticeDays"
   | "memberships.freeze.policy"
@@ -466,6 +469,7 @@ export interface SettingValues {
   "dashboard.layouts": unknown;
   "development.goalLimit": number;
   "development.hideNumbersUnderAge": number;
+  "documents.hiddenTypes": ("passport" | "national_id" | "emirates_id" | "gcc_id" | "medical_form" | "birth_certificate" | "photo_consent")[];
   "documents.pdf.footerText": unknown;
   "documents.policies.refund": unknown;
   "domains.connect.providers": unknown;
@@ -477,6 +481,7 @@ export interface SettingValues {
   "files.cleanup.stuckAttempts": number;
   "finance.expenses.approvalThresholdMinor": number;
   "finance.expenses.receiptRequiredOverMinor": number;
+  "finance.expenses.vendorClaimsNeedView": boolean;
   "finance.payroll.wpsEmployerId": string;
   "finance.payroll.wpsEmployerRoutingCode": string;
   "foundingOffer.freeMonths": number;
@@ -530,6 +535,7 @@ export interface SettingValues {
   "marketing.referralRewardMonths": number;
   "marketing.referralsEnabled": boolean;
   "marketing.timezone": string;
+  "markets.connect.countries": ("AE" | "SA" | "BH" | "KW" | "OM" | "QA")[];
   "memberships.cancel.effective": "periodEnd" | "immediate";
   "memberships.cancel.noticeDays": number;
   "memberships.freeze.policy": unknown;
@@ -4474,6 +4480,73 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "documents.hiddenTypes": {
+    "key": "documents.hiddenTypes",
+    "module": "people",
+    "type": "string[]",
+    "default": [],
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.documents.hiddenTypes",
+    "description": "setting.documents.hiddenTypes.description",
+    "keywords": [
+      "documents",
+      "types",
+      "hide",
+      "passport",
+      "id",
+      "medical form"
+    ],
+    "page": "privacy",
+    "group": "documents",
+    "order": 1,
+    "control": "multiselect",
+    "customPage": null,
+    "options": [
+      {
+        "id": "passport",
+        "i18n": "setting.option.documentType.passport"
+      },
+      {
+        "id": "national_id",
+        "i18n": "setting.option.documentType.national_id"
+      },
+      {
+        "id": "emirates_id",
+        "i18n": "setting.option.documentType.emirates_id"
+      },
+      {
+        "id": "gcc_id",
+        "i18n": "setting.option.documentType.gcc_id"
+      },
+      {
+        "id": "medical_form",
+        "i18n": "setting.option.documentType.medical_form"
+      },
+      {
+        "id": "birth_certificate",
+        "i18n": "setting.option.documentType.birth_certificate"
+      },
+      {
+        "id": "photo_consent",
+        "i18n": "setting.option.documentType.photo_consent"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console",
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "documents.pdf.footerText": {
     "key": "documents.pdf.footerText",
     "module": "commerce",
@@ -4863,6 +4936,43 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "finance",
     "group": "expenses",
     "order": 2,
+    "control": "custom",
+    "customPage": "finance",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "finance.expenses.vendorClaimsNeedView": {
+    "key": "finance.expenses.vendorClaimsNeedView",
+    "module": "finance",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.finance.expenses.vendorClaimsNeedView",
+    "description": "setting.finance.expenses.vendorClaimsNeedView.description",
+    "keywords": [
+      "expense",
+      "vendor",
+      "claim",
+      "branch",
+      "staff"
+    ],
+    "page": "finance",
+    "group": "expenses",
+    "order": 3,
     "control": "custom",
     "customPage": "finance",
     "options": [],
@@ -6885,6 +6995,69 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "control": "text",
     "customPage": null,
     "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "markets.connect.countries": {
+    "key": "markets.connect.countries",
+    "module": "commerce",
+    "type": "string[]",
+    "default": [
+      "AE"
+    ],
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.markets.connect.countries",
+    "description": "setting.markets.connect.countries.description",
+    "keywords": [
+      "markets",
+      "card payments",
+      "stripe",
+      "connect",
+      "countries"
+    ],
+    "page": "platform",
+    "group": "markets",
+    "order": 1,
+    "control": "multiselect",
+    "customPage": null,
+    "options": [
+      {
+        "id": "AE",
+        "i18n": "setting.option.country.AE"
+      },
+      {
+        "id": "SA",
+        "i18n": "setting.option.country.SA"
+      },
+      {
+        "id": "BH",
+        "i18n": "setting.option.country.BH"
+      },
+      {
+        "id": "KW",
+        "i18n": "setting.option.country.KW"
+      },
+      {
+        "id": "OM",
+        "i18n": "setting.option.country.OM"
+      },
+      {
+        "id": "QA",
+        "i18n": "setting.option.country.QA"
+      }
+    ],
     "min": null,
     "max": null,
     "unit": null,
@@ -14730,7 +14903,8 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "id": "expenses",
         "keys": [
           "finance.expenses.approvalThresholdMinor",
-          "finance.expenses.receiptRequiredOverMinor"
+          "finance.expenses.receiptRequiredOverMinor",
+          "finance.expenses.vendorClaimsNeedView"
         ]
       },
       {
@@ -15253,6 +15427,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         ]
       },
       {
+        "id": "markets",
+        "keys": [
+          "markets.connect.countries"
+        ]
+      },
+      {
         "id": "operators",
         "keys": [
           "ops.reason.minLength",
@@ -15340,6 +15520,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "keys": [
           "privacy.dataExport.cooldownHours",
           "privacy.dataExport.linkHours"
+        ]
+      },
+      {
+        "id": "documents",
+        "keys": [
+          "documents.hiddenTypes"
         ]
       },
       {
@@ -15788,6 +15974,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.development.goalLimit.description",
   "setting.development.hideNumbersUnderAge",
   "setting.development.hideNumbersUnderAge.description",
+  "setting.documents.hiddenTypes",
+  "setting.documents.hiddenTypes.description",
   "setting.documents.pdf.footerText",
   "setting.documents.pdf.footerText.description",
   "setting.documents.policies.refund",
@@ -15810,6 +15998,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.finance.expenses.approvalThresholdMinor.description",
   "setting.finance.expenses.receiptRequiredOverMinor",
   "setting.finance.expenses.receiptRequiredOverMinor.description",
+  "setting.finance.expenses.vendorClaimsNeedView",
+  "setting.finance.expenses.vendorClaimsNeedView.description",
   "setting.finance.payroll.wpsEmployerId",
   "setting.finance.payroll.wpsEmployerId.description",
   "setting.finance.payroll.wpsEmployerRoutingCode",
@@ -15892,6 +16082,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.locale.timezone.description",
   "setting.locale.weekStart",
   "setting.locale.weekStart.description",
+  "setting.markets.connect.countries",
+  "setting.markets.connect.countries.description",
   "setting.memberships.cancel.effective",
   "setting.memberships.cancel.effective.description",
   "setting.memberships.cancel.noticeDays",
@@ -16038,6 +16230,12 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.coachLead.240",
   "setting.option.coachLead.30",
   "setting.option.coachLead.60",
+  "setting.option.country.AE",
+  "setting.option.country.BH",
+  "setting.option.country.KW",
+  "setting.option.country.OM",
+  "setting.option.country.QA",
+  "setting.option.country.SA",
   "setting.option.dateFormat.dMonY",
   "setting.option.dateFormat.dmy",
   "setting.option.dateFormat.locale",
@@ -16046,6 +16244,13 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.density.comfortable",
   "setting.option.density.compact",
   "setting.option.density.dense",
+  "setting.option.documentType.birth_certificate",
+  "setting.option.documentType.emirates_id",
+  "setting.option.documentType.gcc_id",
+  "setting.option.documentType.medical_form",
+  "setting.option.documentType.national_id",
+  "setting.option.documentType.passport",
+  "setting.option.documentType.photo_consent",
   "setting.option.extrasMode.preauthorized",
   "setting.option.extrasMode.review",
   "setting.option.extrasMode.strict",

@@ -34444,12 +34444,12 @@ export namespace finance {
         status: string
         submittedByName: string
         /**
-         * The submitter's public user id (`usr_…`): who raised the claim, never matched by name.
+         * The submitter's public user id (`usr_…`): who raised the claim, never matched by name; with `mine`, a screen can tell the caller's own claims apart.
          */
         submittedById: string
 
         /**
-         * True when the caller submitted this claim (the server's answer, ACA-763).
+         * True when the caller submitted this claim (the server's answer, ACA-763: the screen never compares ids itself).
          */
         mine: boolean
 
@@ -34532,6 +34532,12 @@ export namespace finance {
     export interface FinanceSettings {
         approvalThresholdMinor: number
         receiptRequiredOverMinor: number
+        /**
+         * MS-3 (ACA-814): naming a vendor on a claim needs expenses.view, and a branch manager names
+         * only staff in their grants. Off by default; Ops sets the default, the academy may override.
+         */
+        vendorClaimsNeedView: boolean
+
         wpsEmployerId: string | null
         wpsEmployerRoutingCode: string | null
     }
@@ -35864,6 +35870,7 @@ export namespace finance {
     patch: {
         approvalThresholdMinor?: number
         receiptRequiredOverMinor?: number
+        vendorClaimsNeedView?: boolean
         wpsEmployerId?: string | null
         wpsEmployerRoutingCode?: string | null
     }
@@ -52817,6 +52824,16 @@ export namespace website {
         ru?: string
     }
 
+    /**
+     * What Ops shows next to a provider's location: its source, only while the row still says the read value.
+     */
+    export interface LocationSourceWire {
+        sources: string[]
+        readOn: string
+        regionChoice: string | null
+        followUp: string | null
+    }
+
     export interface PackWire {
         id: string
         meter: string
@@ -53031,6 +53048,12 @@ export namespace website {
         subprocessorEvidence: string | null
 
         processingLocation: string | null
+        /**
+         * Where `processingLocation` was read (ACA-1088): the provider's pages and the day they were read, while
+         * the row still says exactly that text. Null for a location an operator wrote, or none at all.
+         */
+        locationSource: LocationSourceWire | null
+
         purpose: LocaleText
         changedBy: string | null
         changedAt: string | null
@@ -58914,6 +58937,13 @@ export namespace src {
          * Ask search engines not to index (a page, or the whole site when set on the site).
          */
         noIndex?: boolean
+
+        /**
+         * Site-level only (SEO-T11): the Google Search Console HTML-tag code, published as
+         * `<meta name="google-site-verification">` so an academy on its slug host can verify it owns
+         * the site. A public string, not a secret; ignored on a page.
+         */
+        googleVerification?: string | null
     }
 
     /**

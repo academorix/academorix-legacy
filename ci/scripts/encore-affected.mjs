@@ -116,6 +116,8 @@ export const ALWAYS = [
   "care/safety/video-consent-text.test.ts",
   // Scans every service's sources for who calls safety's memberErasureLinks (ACA-2020).
   "care/safety/member-erasure-callers.test.ts",
+  // Reads the endpoint files of video-analysis and platform/files: a link to a child's video must stay sensitive.
+  "coaching/video-analysis/sensitive-links.test.ts",
   "insights/assistant/help-corpus.test.ts",
   // Pins services/encore.app (CORS). Both it and services/lib are foundations (full suite), so this
   // entry only keeps the test with every other selection.

@@ -21938,6 +21938,7 @@
   "mobile.video.review.cancel": "Отмена",
   "mobile.video.review.gone": "Этого игрока больше нет в списке.",
   "mobile.video.summary.footnote": "Измерено по видео матча, тренер поделился им {date}. Только цифры игрока {name}.",
+  "mobile.video.summary.footnoteBy": "Измерено по видео матча; данные отправлены {date}, отправитель: {coach}. Только цифры игрока {name}.",
   "mobile.video.summary.clipsLine": "{clips, plural, one {# клип} few {# клипа} many {# клипов} other {# клипа}} · {seconds} с",
   "mobile.video.ask.action": "Спросить об этом матче",
   "mobile.viz.attendance": "Посещаемость",

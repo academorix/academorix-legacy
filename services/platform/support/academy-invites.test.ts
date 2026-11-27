@@ -51,9 +51,10 @@ describe("emailAcademyInvite", () => {
     expect(m.idempotencyKey).not.toContain(CODE);
   });
 
-  it("follows the language: Arabic and Russian, unknown falls back to English", async () => {
+  it("follows the language: Arabic, Russian and French, unknown falls back to English", async () => {
     const subjects: Record<string, string> = {};
-    for (const lang of ["ar", "ru", "fr", undefined]) {
+    // `fr` is one of the fifteen email languages (ACA-2072); `ja` is not.
+    for (const lang of ["ar", "ru", "fr", "ja", undefined]) {
       await emailAcademyInvite(invite, CODE, lang, async (r) => {
         subjects[String(lang)] = r.subject;
         return { status: "sent" };
@@ -61,8 +62,9 @@ describe("emailAcademyInvite", () => {
     }
     expect(subjects.ar).toBe("تمت دعوتك لإعداد أكاديميتك على Academorix");
     expect(subjects.ru).toBe("Вас приглашают создать свою академию в Academorix");
-    expect(subjects.fr).toBe("You're invited to set up your academy on Academorix");
-    expect(subjects.undefined).toBe(subjects.fr);
+    expect(subjects.fr).toBe("Vous êtes invité à configurer votre académie sur Academorix");
+    expect(subjects.ja).toBe("You're invited to set up your academy on Academorix");
+    expect(subjects.undefined).toBe(subjects.ja);
   });
 
   it("a failed or skipped send answers false and does not throw", async () => {

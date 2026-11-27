@@ -8,8 +8,10 @@
  * - `declined`   the link is live and Stripe came back with a failed payment (`requires_payment_method`,
  *                `failed`): the card step again with the decline line (the card step shows the same line
  *                itself when `confirmPayment` answers an error without leaving the page).
- * - `paid`       Stripe says `succeeded`.
- * - `processing` Stripe says `processing` (the bank is still confirming).
+ * - `paid`       Stripe says `succeeded` and the link no longer resolves (the invoice settled and closed it).
+ * - `processing` Stripe says `processing` (the bank is still confirming), or says `succeeded` while the
+ *                link still resolves: the webhook has not settled the invoice yet, so the page claims no
+ *                more than "confirming". A query value anyone can type never shows "paid" on a live link.
  * - `gone`       commerce no longer resolves the link: paid, cancelled, expired or replaced all come back
  *                as one answer, so one state.
  * - `error`      a `redirect_status` this page does not know: never guessed at, never "paid".
@@ -26,7 +28,7 @@ export function redirectStatusOf(value: string | string[] | undefined): string |
 }
 
 export function payState(returned: string | null, linkLive: boolean): PayState {
-  if (returned === "succeeded") return "paid";
+  if (returned === "succeeded") return linkLive ? "processing" : "paid";
   if (returned === "processing") return "processing";
   if (returned !== null && !NOT_CHARGED.has(returned)) return "error";
   if (!linkLive) return "gone";

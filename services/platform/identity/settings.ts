@@ -28,6 +28,27 @@ import { DEFAULT_APPEARANCE, MODE_PREFERENCES, TEXT_SIZES } from "@academorix/th
 import { VENDORED_PRESETS } from "@academorix/theming/presets";
 
 /*
+ * The emailed step-up code's numbers (ID-D11, ACA-1447): platform settings, never an academy override
+ * (a security rule is not loosened by an academy). The constants in step-up.ts are the SEED and the
+ * FALLBACK; `step-up-policy.ts` reads the settings. A stored value outside these bounds reads as the
+ * seed. Resend wait: asking again inside it sends nothing new. Send limit: codes one person may be sent
+ * in 15 minutes. (The code's life, `identity.stepUp.codeMinutes`, is its own setting, ACA-1104.)
+ */
+export const STEP_UP_NUMBERS = {
+  resendSeconds: { default: 30, min: 10, max: 300 },
+  sendLimit: { default: 3, min: 1, max: 10 },
+} as const;
+export type StepUpNumber = keyof typeof STEP_UP_NUMBERS;
+
+/** Why `v` is not an allowed value (null = allowed): a whole number inside the bounds. */
+export function stepUpNumberProblem(name: StepUpNumber, v: unknown): string | null {
+  const n = STEP_UP_NUMBERS[name];
+  return typeof v === "number" && Number.isInteger(v) && v >= n.min && v <= n.max
+    ? null
+    : `Choose a whole number from ${n.min} to ${n.max}`;
+}
+
+/*
  * identity's settings (spec 049 Definitions File — data and pure validators only, never an
  * Encore primitive; the Settings Service and `pnpm settings:gen` import it).
  *
@@ -1201,6 +1222,54 @@ export default defineSettings("identity", {
       min: STEP_UP_CODE_MINUTES_MIN,
       max: STEP_UP_CODE_MINUTES_MAX,
       unit: "setting.unit.minutes",
+    },
+    surfaces: ["console"],
+  },
+  "identity.stepUp.resendSeconds": {
+    type: "integer",
+    default: STEP_UP_NUMBERS.resendSeconds.default,
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    validate: (v) => stepUpNumberProblem("resendSeconds", v),
+    sensitivity: "public",
+    i18n: {
+      label: "setting.identity.stepUp.resendSeconds",
+      description: "setting.identity.stepUp.resendSeconds.description",
+    },
+    keywords: ["step-up", "code", "email", "resend", "wait", "security"],
+    page: "platform",
+    group: "security",
+    order: 2,
+    ui: {
+      control: "number",
+      min: STEP_UP_NUMBERS.resendSeconds.min,
+      max: STEP_UP_NUMBERS.resendSeconds.max,
+      unit: "setting.unit.seconds",
+    },
+    surfaces: ["console"],
+  },
+  "identity.stepUp.sendLimit": {
+    type: "integer",
+    default: STEP_UP_NUMBERS.sendLimit.default,
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    validate: (v) => stepUpNumberProblem("sendLimit", v),
+    sensitivity: "public",
+    i18n: {
+      label: "setting.identity.stepUp.sendLimit",
+      description: "setting.identity.stepUp.sendLimit.description",
+    },
+    keywords: ["step-up", "code", "email", "send", "limit", "security"],
+    page: "platform",
+    group: "security",
+    order: 3,
+    ui: {
+      control: "number",
+      min: STEP_UP_NUMBERS.sendLimit.min,
+      max: STEP_UP_NUMBERS.sendLimit.max,
+      unit: "setting.unit.sends",
     },
     surfaces: ["console"],
   },

@@ -110,6 +110,67 @@ export const addCompetitionEntryFixture: Res<competition.ServiceClient, "addComp
   ],
 };
 
+/** `POST /competition/ladders/:id/players` (competition.addLadderPlayer) */
+export const addLadderPlayerFixture: Res<competition.ServiceClient, "addLadderPlayer"> = {
+  ladder: {
+    id: "id",
+    name: "name",
+    sportKey: "sportKey",
+    status: "status",
+    rules: {
+      challengeRange: 1,
+      responseDays: 1,
+      rematchDays: 1,
+      maxOpen: 1,
+      onWin: "onWin",
+    },
+    createdAt: "createdAt",
+    version: 1,
+    players: 1,
+    openChallenges: 1,
+    leader: null,
+    canManage: false,
+  },
+  players: [
+    {
+      id: "id",
+      ladderId: "ladderId",
+      athleteId: "athleteId",
+      athleteName: "athleteName",
+      position: 1,
+      joinedAt: "joinedAt",
+      mine: false,
+      played: 1,
+      won: 1,
+      canChallenge: ["canChallenge"],
+    },
+  ],
+  challenges: [
+    {
+      id: "id",
+      ladderId: "ladderId",
+      challengerId: "challengerId",
+      defenderId: "defenderId",
+      challengerName: "challengerName",
+      defenderName: "defenderName",
+      challengerPosition: 1,
+      defenderPosition: 1,
+      status: "status",
+      playBy: "playBy",
+      result: null,
+      winner: null,
+      scoreLabel: null,
+      createdAt: "createdAt",
+      decidedAt: null,
+      version: 1,
+      overdue: false,
+      canEnterResult: false,
+      canWithdraw: false,
+    },
+  ],
+  canEnterResults: false,
+};
+
 /** `PUT /competition/competitions/:id/archive` (competition.archiveCompetition) */
 export const archiveCompetitionFixture: Res<competition.ServiceClient, "archiveCompetition"> = {
   competition: {
@@ -208,6 +269,67 @@ export const archiveCompetitionFixture: Res<competition.ServiceClient, "archiveC
   ],
 };
 
+/** `PUT /competition/ladders/:id/archive` (competition.archiveLadder) */
+export const archiveLadderFixture: Res<competition.ServiceClient, "archiveLadder"> = {
+  ladder: {
+    id: "id",
+    name: "name",
+    sportKey: "sportKey",
+    status: "status",
+    rules: {
+      challengeRange: 1,
+      responseDays: 1,
+      rematchDays: 1,
+      maxOpen: 1,
+      onWin: "onWin",
+    },
+    createdAt: "createdAt",
+    version: 1,
+    players: 1,
+    openChallenges: 1,
+    leader: null,
+    canManage: false,
+  },
+  players: [
+    {
+      id: "id",
+      ladderId: "ladderId",
+      athleteId: "athleteId",
+      athleteName: "athleteName",
+      position: 1,
+      joinedAt: "joinedAt",
+      mine: false,
+      played: 1,
+      won: 1,
+      canChallenge: ["canChallenge"],
+    },
+  ],
+  challenges: [
+    {
+      id: "id",
+      ladderId: "ladderId",
+      challengerId: "challengerId",
+      defenderId: "defenderId",
+      challengerName: "challengerName",
+      defenderName: "defenderName",
+      challengerPosition: 1,
+      defenderPosition: 1,
+      status: "status",
+      playBy: "playBy",
+      result: null,
+      winner: null,
+      scoreLabel: null,
+      createdAt: "createdAt",
+      decidedAt: null,
+      version: 1,
+      overdue: false,
+      canEnterResult: false,
+      canWithdraw: false,
+    },
+  ],
+  canEnterResults: false,
+};
+
 /** `PUT /competition/fixtures/:fixtureId/cancel` (competition.cancelFixture) */
 export const cancelFixtureFixture: Res<competition.ServiceClient, "cancelFixture"> = {
   scorers: [
@@ -276,6 +398,67 @@ export const cancelFixtureFixture: Res<competition.ServiceClient, "cancelFixture
   scoreLabel: null,
   outcome: null,
   canEnterResult: false,
+};
+
+/** `POST /competition/ladders/:id/challenges` (competition.challengeLadderPlayer) */
+export const challengeLadderPlayerFixture: Res<competition.ServiceClient, "challengeLadderPlayer"> = {
+  ladder: {
+    id: "id",
+    name: "name",
+    sportKey: "sportKey",
+    status: "status",
+    rules: {
+      challengeRange: 1,
+      responseDays: 1,
+      rematchDays: 1,
+      maxOpen: 1,
+      onWin: "onWin",
+    },
+    createdAt: "createdAt",
+    version: 1,
+    players: 1,
+    openChallenges: 1,
+    leader: null,
+    canManage: false,
+  },
+  players: [
+    {
+      id: "id",
+      ladderId: "ladderId",
+      athleteId: "athleteId",
+      athleteName: "athleteName",
+      position: 1,
+      joinedAt: "joinedAt",
+      mine: false,
+      played: 1,
+      won: 1,
+      canChallenge: ["canChallenge"],
+    },
+  ],
+  challenges: [
+    {
+      id: "id",
+      ladderId: "ladderId",
+      challengerId: "challengerId",
+      defenderId: "defenderId",
+      challengerName: "challengerName",
+      defenderName: "defenderName",
+      challengerPosition: 1,
+      defenderPosition: 1,
+      status: "status",
+      playBy: "playBy",
+      result: null,
+      winner: null,
+      scoreLabel: null,
+      createdAt: "createdAt",
+      decidedAt: null,
+      version: 1,
+      overdue: false,
+      canEnterResult: false,
+      canWithdraw: false,
+    },
+  ],
+  canEnterResults: false,
 };
 
 /** `GET /competition/competitions/:id` (competition.competition) */
@@ -510,6 +693,67 @@ export const createCompetitionFixture: Res<competition.ServiceClient, "createCom
   ],
 };
 
+/** `POST /competition/ladders` (competition.createLadder) */
+export const createLadderFixture: Res<competition.ServiceClient, "createLadder"> = {
+  ladder: {
+    id: "id",
+    name: "name",
+    sportKey: "sportKey",
+    status: "status",
+    rules: {
+      challengeRange: 1,
+      responseDays: 1,
+      rematchDays: 1,
+      maxOpen: 1,
+      onWin: "onWin",
+    },
+    createdAt: "createdAt",
+    version: 1,
+    players: 1,
+    openChallenges: 1,
+    leader: null,
+    canManage: false,
+  },
+  players: [
+    {
+      id: "id",
+      ladderId: "ladderId",
+      athleteId: "athleteId",
+      athleteName: "athleteName",
+      position: 1,
+      joinedAt: "joinedAt",
+      mine: false,
+      played: 1,
+      won: 1,
+      canChallenge: ["canChallenge"],
+    },
+  ],
+  challenges: [
+    {
+      id: "id",
+      ladderId: "ladderId",
+      challengerId: "challengerId",
+      defenderId: "defenderId",
+      challengerName: "challengerName",
+      defenderName: "defenderName",
+      challengerPosition: 1,
+      defenderPosition: 1,
+      status: "status",
+      playBy: "playBy",
+      result: null,
+      winner: null,
+      scoreLabel: null,
+      createdAt: "createdAt",
+      decidedAt: null,
+      version: 1,
+      overdue: false,
+      canEnterResult: false,
+      canWithdraw: false,
+    },
+  ],
+  canEnterResults: false,
+};
+
 /** `POST /competition/fixtures/:fixtureId/result` (competition.enterFixtureResult) */
 export const enterFixtureResultFixture: Res<competition.ServiceClient, "enterFixtureResult"> = {
   fixture: {
@@ -591,6 +835,67 @@ export const enterFixtureResultFixture: Res<competition.ServiceClient, "enterFix
       improvement: null,
     },
   ],
+};
+
+/** `POST /competition/ladder-challenges/:challengeId/result` (competition.enterLadderResult) */
+export const enterLadderResultFixture: Res<competition.ServiceClient, "enterLadderResult"> = {
+  ladder: {
+    id: "id",
+    name: "name",
+    sportKey: "sportKey",
+    status: "status",
+    rules: {
+      challengeRange: 1,
+      responseDays: 1,
+      rematchDays: 1,
+      maxOpen: 1,
+      onWin: "onWin",
+    },
+    createdAt: "createdAt",
+    version: 1,
+    players: 1,
+    openChallenges: 1,
+    leader: null,
+    canManage: false,
+  },
+  players: [
+    {
+      id: "id",
+      ladderId: "ladderId",
+      athleteId: "athleteId",
+      athleteName: "athleteName",
+      position: 1,
+      joinedAt: "joinedAt",
+      mine: false,
+      played: 1,
+      won: 1,
+      canChallenge: ["canChallenge"],
+    },
+  ],
+  challenges: [
+    {
+      id: "id",
+      ladderId: "ladderId",
+      challengerId: "challengerId",
+      defenderId: "defenderId",
+      challengerName: "challengerName",
+      defenderName: "defenderName",
+      challengerPosition: 1,
+      defenderPosition: 1,
+      status: "status",
+      playBy: "playBy",
+      result: null,
+      winner: null,
+      scoreLabel: null,
+      createdAt: "createdAt",
+      decidedAt: null,
+      version: 1,
+      overdue: false,
+      canEnterResult: false,
+      canWithdraw: false,
+    },
+  ],
+  canEnterResults: false,
 };
 
 /** `GET /competition/fixtures/:id` (competition.fixture) */
@@ -700,6 +1005,275 @@ export const fixturesFixture: Res<competition.ServiceClient, "fixtures"> = {
   ],
 };
 
+/** `PUT /competition/ladder-challenges/:challengeId/forfeit` (competition.forfeitLadderChallenge) */
+export const forfeitLadderChallengeFixture: Res<competition.ServiceClient, "forfeitLadderChallenge"> = {
+  ladder: {
+    id: "id",
+    name: "name",
+    sportKey: "sportKey",
+    status: "status",
+    rules: {
+      challengeRange: 1,
+      responseDays: 1,
+      rematchDays: 1,
+      maxOpen: 1,
+      onWin: "onWin",
+    },
+    createdAt: "createdAt",
+    version: 1,
+    players: 1,
+    openChallenges: 1,
+    leader: null,
+    canManage: false,
+  },
+  players: [
+    {
+      id: "id",
+      ladderId: "ladderId",
+      athleteId: "athleteId",
+      athleteName: "athleteName",
+      position: 1,
+      joinedAt: "joinedAt",
+      mine: false,
+      played: 1,
+      won: 1,
+      canChallenge: ["canChallenge"],
+    },
+  ],
+  challenges: [
+    {
+      id: "id",
+      ladderId: "ladderId",
+      challengerId: "challengerId",
+      defenderId: "defenderId",
+      challengerName: "challengerName",
+      defenderName: "defenderName",
+      challengerPosition: 1,
+      defenderPosition: 1,
+      status: "status",
+      playBy: "playBy",
+      result: null,
+      winner: null,
+      scoreLabel: null,
+      createdAt: "createdAt",
+      decidedAt: null,
+      version: 1,
+      overdue: false,
+      canEnterResult: false,
+      canWithdraw: false,
+    },
+  ],
+  canEnterResults: false,
+};
+
+/** `GET /competition/ladders/:id` (competition.ladder) */
+export const ladderFixture: Res<competition.ServiceClient, "ladder"> = {
+  ladder: {
+    id: "id",
+    name: "name",
+    sportKey: "sportKey",
+    status: "status",
+    rules: {
+      challengeRange: 1,
+      responseDays: 1,
+      rematchDays: 1,
+      maxOpen: 1,
+      onWin: "onWin",
+    },
+    createdAt: "createdAt",
+    version: 1,
+    players: 1,
+    openChallenges: 1,
+    leader: null,
+    canManage: false,
+  },
+  players: [
+    {
+      id: "id",
+      ladderId: "ladderId",
+      athleteId: "athleteId",
+      athleteName: "athleteName",
+      position: 1,
+      joinedAt: "joinedAt",
+      mine: false,
+      played: 1,
+      won: 1,
+      canChallenge: ["canChallenge"],
+    },
+  ],
+  challenges: [
+    {
+      id: "id",
+      ladderId: "ladderId",
+      challengerId: "challengerId",
+      defenderId: "defenderId",
+      challengerName: "challengerName",
+      defenderName: "defenderName",
+      challengerPosition: 1,
+      defenderPosition: 1,
+      status: "status",
+      playBy: "playBy",
+      result: null,
+      winner: null,
+      scoreLabel: null,
+      createdAt: "createdAt",
+      decidedAt: null,
+      version: 1,
+      overdue: false,
+      canEnterResult: false,
+      canWithdraw: false,
+    },
+  ],
+  canEnterResults: false,
+};
+
+/** `GET /competition/ladders` (competition.ladders) */
+export const laddersFixture: Res<competition.ServiceClient, "ladders"> = {
+  ladders: [
+    {
+      id: "id",
+      name: "name",
+      sportKey: "sportKey",
+      status: "status",
+      rules: {
+        challengeRange: 1,
+        responseDays: 1,
+        rematchDays: 1,
+        maxOpen: 1,
+        onWin: "onWin",
+      },
+      createdAt: "createdAt",
+      version: 1,
+      players: 1,
+      openChallenges: 1,
+      leader: null,
+      canManage: false,
+    },
+  ],
+};
+
+/** `PUT /competition/ladders/:id/players/:playerId/remove` (competition.removeLadderPlayer) */
+export const removeLadderPlayerFixture: Res<competition.ServiceClient, "removeLadderPlayer"> = {
+  ladder: {
+    id: "id",
+    name: "name",
+    sportKey: "sportKey",
+    status: "status",
+    rules: {
+      challengeRange: 1,
+      responseDays: 1,
+      rematchDays: 1,
+      maxOpen: 1,
+      onWin: "onWin",
+    },
+    createdAt: "createdAt",
+    version: 1,
+    players: 1,
+    openChallenges: 1,
+    leader: null,
+    canManage: false,
+  },
+  players: [
+    {
+      id: "id",
+      ladderId: "ladderId",
+      athleteId: "athleteId",
+      athleteName: "athleteName",
+      position: 1,
+      joinedAt: "joinedAt",
+      mine: false,
+      played: 1,
+      won: 1,
+      canChallenge: ["canChallenge"],
+    },
+  ],
+  challenges: [
+    {
+      id: "id",
+      ladderId: "ladderId",
+      challengerId: "challengerId",
+      defenderId: "defenderId",
+      challengerName: "challengerName",
+      defenderName: "defenderName",
+      challengerPosition: 1,
+      defenderPosition: 1,
+      status: "status",
+      playBy: "playBy",
+      result: null,
+      winner: null,
+      scoreLabel: null,
+      createdAt: "createdAt",
+      decidedAt: null,
+      version: 1,
+      overdue: false,
+      canEnterResult: false,
+      canWithdraw: false,
+    },
+  ],
+  canEnterResults: false,
+};
+
+/** `PUT /competition/ladders/:id/order` (competition.reorderLadder) */
+export const reorderLadderFixture: Res<competition.ServiceClient, "reorderLadder"> = {
+  ladder: {
+    id: "id",
+    name: "name",
+    sportKey: "sportKey",
+    status: "status",
+    rules: {
+      challengeRange: 1,
+      responseDays: 1,
+      rematchDays: 1,
+      maxOpen: 1,
+      onWin: "onWin",
+    },
+    createdAt: "createdAt",
+    version: 1,
+    players: 1,
+    openChallenges: 1,
+    leader: null,
+    canManage: false,
+  },
+  players: [
+    {
+      id: "id",
+      ladderId: "ladderId",
+      athleteId: "athleteId",
+      athleteName: "athleteName",
+      position: 1,
+      joinedAt: "joinedAt",
+      mine: false,
+      played: 1,
+      won: 1,
+      canChallenge: ["canChallenge"],
+    },
+  ],
+  challenges: [
+    {
+      id: "id",
+      ladderId: "ladderId",
+      challengerId: "challengerId",
+      defenderId: "defenderId",
+      challengerName: "challengerName",
+      defenderName: "defenderName",
+      challengerPosition: 1,
+      defenderPosition: 1,
+      status: "status",
+      playBy: "playBy",
+      result: null,
+      winner: null,
+      scoreLabel: null,
+      createdAt: "createdAt",
+      decidedAt: null,
+      version: 1,
+      overdue: false,
+      canEnterResult: false,
+      canWithdraw: false,
+    },
+  ],
+  canEnterResults: false,
+};
+
 /** `PUT /competition/fixtures/:fixtureId/schedule` (competition.rescheduleFixture) */
 export const rescheduleFixtureFixture: Res<competition.ServiceClient, "rescheduleFixture"> = {
   scorers: [
@@ -768,6 +1342,67 @@ export const rescheduleFixtureFixture: Res<competition.ServiceClient, "reschedul
   scoreLabel: null,
   outcome: null,
   canEnterResult: false,
+};
+
+/** `PUT /competition/ladders/:id` (competition.updateLadder) */
+export const updateLadderFixture: Res<competition.ServiceClient, "updateLadder"> = {
+  ladder: {
+    id: "id",
+    name: "name",
+    sportKey: "sportKey",
+    status: "status",
+    rules: {
+      challengeRange: 1,
+      responseDays: 1,
+      rematchDays: 1,
+      maxOpen: 1,
+      onWin: "onWin",
+    },
+    createdAt: "createdAt",
+    version: 1,
+    players: 1,
+    openChallenges: 1,
+    leader: null,
+    canManage: false,
+  },
+  players: [
+    {
+      id: "id",
+      ladderId: "ladderId",
+      athleteId: "athleteId",
+      athleteName: "athleteName",
+      position: 1,
+      joinedAt: "joinedAt",
+      mine: false,
+      played: 1,
+      won: 1,
+      canChallenge: ["canChallenge"],
+    },
+  ],
+  challenges: [
+    {
+      id: "id",
+      ladderId: "ladderId",
+      challengerId: "challengerId",
+      defenderId: "defenderId",
+      challengerName: "challengerName",
+      defenderName: "defenderName",
+      challengerPosition: 1,
+      defenderPosition: 1,
+      status: "status",
+      playBy: "playBy",
+      result: null,
+      winner: null,
+      scoreLabel: null,
+      createdAt: "createdAt",
+      decidedAt: null,
+      version: 1,
+      overdue: false,
+      canEnterResult: false,
+      canWithdraw: false,
+    },
+  ],
+  canEnterResults: false,
 };
 
 /** `PUT /competition/competitions/:id/entries/:entryId/withdraw` (competition.withdrawCompetitionEntry) */
@@ -868,17 +1503,90 @@ export const withdrawCompetitionEntryFixture: Res<competition.ServiceClient, "wi
   ],
 };
 
+/** `PUT /competition/ladder-challenges/:challengeId/withdraw` (competition.withdrawLadderChallenge) */
+export const withdrawLadderChallengeFixture: Res<competition.ServiceClient, "withdrawLadderChallenge"> = {
+  ladder: {
+    id: "id",
+    name: "name",
+    sportKey: "sportKey",
+    status: "status",
+    rules: {
+      challengeRange: 1,
+      responseDays: 1,
+      rematchDays: 1,
+      maxOpen: 1,
+      onWin: "onWin",
+    },
+    createdAt: "createdAt",
+    version: 1,
+    players: 1,
+    openChallenges: 1,
+    leader: null,
+    canManage: false,
+  },
+  players: [
+    {
+      id: "id",
+      ladderId: "ladderId",
+      athleteId: "athleteId",
+      athleteName: "athleteName",
+      position: 1,
+      joinedAt: "joinedAt",
+      mine: false,
+      played: 1,
+      won: 1,
+      canChallenge: ["canChallenge"],
+    },
+  ],
+  challenges: [
+    {
+      id: "id",
+      ladderId: "ladderId",
+      challengerId: "challengerId",
+      defenderId: "defenderId",
+      challengerName: "challengerName",
+      defenderName: "defenderName",
+      challengerPosition: 1,
+      defenderPosition: 1,
+      status: "status",
+      playBy: "playBy",
+      result: null,
+      winner: null,
+      scoreLabel: null,
+      createdAt: "createdAt",
+      decidedAt: null,
+      version: 1,
+      overdue: false,
+      canEnterResult: false,
+      canWithdraw: false,
+    },
+  ],
+  canEnterResults: false,
+};
+
 /** Every fixture of the domain by registry name, with the route that returns it. */
 export const competitionFixtures = {
   "competition.addCompetitionEntry": { method: "POST", path: "/competition/competitions/:id/entries", response: addCompetitionEntryFixture },
+  "competition.addLadderPlayer": { method: "POST", path: "/competition/ladders/:id/players", response: addLadderPlayerFixture },
   "competition.archiveCompetition": { method: "PUT", path: "/competition/competitions/:id/archive", response: archiveCompetitionFixture },
+  "competition.archiveLadder": { method: "PUT", path: "/competition/ladders/:id/archive", response: archiveLadderFixture },
   "competition.cancelFixture": { method: "PUT", path: "/competition/fixtures/:fixtureId/cancel", response: cancelFixtureFixture },
+  "competition.challengeLadderPlayer": { method: "POST", path: "/competition/ladders/:id/challenges", response: challengeLadderPlayerFixture },
   "competition.competition": { method: "GET", path: "/competition/competitions/:id", response: competitionFixture },
   "competition.competitions": { method: "GET", path: "/competition/competitions", response: competitionsFixture },
   "competition.createCompetition": { method: "POST", path: "/competition/competitions", response: createCompetitionFixture },
+  "competition.createLadder": { method: "POST", path: "/competition/ladders", response: createLadderFixture },
   "competition.enterFixtureResult": { method: "POST", path: "/competition/fixtures/:fixtureId/result", response: enterFixtureResultFixture },
+  "competition.enterLadderResult": { method: "POST", path: "/competition/ladder-challenges/:challengeId/result", response: enterLadderResultFixture },
   "competition.fixture": { method: "GET", path: "/competition/fixtures/:id", response: fixtureFixture },
   "competition.fixtures": { method: "GET", path: "/competition/fixtures", response: fixturesFixture },
+  "competition.forfeitLadderChallenge": { method: "PUT", path: "/competition/ladder-challenges/:challengeId/forfeit", response: forfeitLadderChallengeFixture },
+  "competition.ladder": { method: "GET", path: "/competition/ladders/:id", response: ladderFixture },
+  "competition.ladders": { method: "GET", path: "/competition/ladders", response: laddersFixture },
+  "competition.removeLadderPlayer": { method: "PUT", path: "/competition/ladders/:id/players/:playerId/remove", response: removeLadderPlayerFixture },
+  "competition.reorderLadder": { method: "PUT", path: "/competition/ladders/:id/order", response: reorderLadderFixture },
   "competition.rescheduleFixture": { method: "PUT", path: "/competition/fixtures/:fixtureId/schedule", response: rescheduleFixtureFixture },
+  "competition.updateLadder": { method: "PUT", path: "/competition/ladders/:id", response: updateLadderFixture },
   "competition.withdrawCompetitionEntry": { method: "PUT", path: "/competition/competitions/:id/entries/:entryId/withdraw", response: withdrawCompetitionEntryFixture },
+  "competition.withdrawLadderChallenge": { method: "PUT", path: "/competition/ladder-challenges/:challengeId/withdraw", response: withdrawLadderChallengeFixture },
 } as const;

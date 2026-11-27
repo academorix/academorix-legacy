@@ -12,13 +12,14 @@ import {
   type ReactNode,
 } from "react";
 import type { Key } from "react-aria-components";
-import { Link, useMatches } from "react-router";
+import { Link, useLocation, useMatches } from "react-router";
 
 import { useDeferredCatalog, useI18n } from "@/lib/i18n";
 import { scrollBehavior } from "@/lib/reduced-motion";
 
 import { InlineHelp } from "../../platform/inline-help";
 import { useShellV2 } from "../../platform/page-info/shell-v2";
+import { useStories } from "../../platform/story-host";
 import { useOptionalAssistant } from "../assistant";
 import { useOverlayPlacement } from "../drawer/sizes";
 import { PageTipsBlock, useGetStartedTips } from "./page-tips";
@@ -98,11 +99,17 @@ export function PageHelpProvider({
   );
 }
 
-/** The ⓘ button beside a page title. */
+/**
+ * The ⓘ button beside a page title. Its card's "Learn more" replays the section's story when it
+ * has one (spec 053), and otherwise opens the page's help drawer.
+ */
 export function PageHelpButton({ page, className }: { page: PageHelpId; className?: string }) {
   const { t } = useI18n();
   const shared = useOpenPageHelp();
   const local = useHelpDrawerState();
+  const stories = useStories();
+  const { pathname } = useLocation();
+  const story = stories?.enabled ? stories.storyFor(pathname) : null;
   const title = t.dynamic(pageTitleKey(page), page);
   // New shell: the page's "Get started" tips sit in this card (ui.md "Notices"), not on the page.
   const v2 = useShellV2();
@@ -119,7 +126,12 @@ export function PageHelpButton({ page, className }: { page: PageHelpId; classNam
         cueLabel={tips?.title}
         extra={tips ? <PageTipsBlock tips={tips} /> : undefined}
         label={title}
-        learnMore={{ onPress: () => (shared ?? local.open)({ page }) }}
+        learnMore={{
+          onPress: () =>
+            story && stories
+              ? stories.open(story, "info_button")
+              : (shared ?? local.open)({ page }),
+        }}
         testId="page-help-button"
         whatItIs={t.dynamic(overviewKey(page, 1), "") || undefined}
         onOpen={tips?.markSeen}

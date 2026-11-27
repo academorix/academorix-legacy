@@ -29,6 +29,12 @@ export type StickyWatch = {
   getSnapshot(): boolean;
 };
 
+/**
+ * The id of the footer's legal row (`shell/footer.tsx`). Every phone sticky bar watches it: the bar
+ * hides once the legal line is in view, so it never covers the page's last line (ACA-2360).
+ */
+export const FOOTER_LEGAL_ID = "ld-foot-legal";
+
 /** The real page. Only called in the browser (inside `subscribe`). */
 export const browserEnv: WatchEnv = {
   getElementById: (id) => document.getElementById(id),
@@ -42,22 +48,26 @@ export const browserEnv: WatchEnv = {
 };
 
 /**
- * The bar shows once the hero (`heroId`) is above the viewport and the target (`targetId`, if any)
- * is not on screen. A missing hero counts as scrolled away. `firstEntryOnly` reads only the first
- * entry of each observer batch (the home bar, which watches one element).
+ * The bar shows once the hero (`heroId`) is above the viewport and no target (`targetId`: one id, a
+ * list or none) is on screen. A missing hero counts as scrolled away; a missing target is never on
+ * screen. `firstEntryOnly` reads only the first entry of each observer batch (a bar that watches the
+ * hero alone).
  */
 export function createStickyWatch(
   env: WatchEnv,
   heroId: string,
-  targetId: string | null,
+  targetId: string | readonly string[] | null,
   firstEntryOnly = false,
 ): StickyWatch {
   let heroGone = false;
-  let targetOn = false;
+  const targetIds: readonly string[] =
+    targetId === null ? [] : typeof targetId === "string" ? [targetId] : targetId;
+  /** The targets on screen now. */
+  const onScreen = new Set<unknown>();
   let shown = false;
   const listeners = new Set<() => void>();
   const update = () => {
-    const next = heroGone && !targetOn;
+    const next = heroGone && onScreen.size === 0;
     if (next === shown) return;
     shown = next;
     for (const l of listeners) l();
@@ -65,17 +75,22 @@ export function createStickyWatch(
   let stop: (() => void) | null = null;
   const start = () => {
     const hero = env.getElementById(heroId);
-    const target = targetId ? env.getElementById(targetId) : null;
+    const targets: unknown[] = targetIds
+      .map((id) => env.getElementById(id))
+      .filter((el) => el != null);
     const io = env.observer((entries) => {
       for (const e of firstEntryOnly ? entries.slice(0, 1) : entries) {
         if (e.target === hero) heroGone = !e.isIntersecting && e.boundingClientRect.top < 0;
-        else if (e.target === target) targetOn = e.isIntersecting;
+        else if (targets.includes(e.target)) {
+          if (e.isIntersecting) onScreen.add(e.target);
+          else onScreen.delete(e.target);
+        }
       }
       update();
     });
     if (hero) io.observe(hero);
     else heroGone = true;
-    if (target) io.observe(target);
+    for (const t of targets) io.observe(t);
     stop = () => io.disconnect();
     update();
   };

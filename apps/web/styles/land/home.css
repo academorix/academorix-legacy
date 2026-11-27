@@ -114,10 +114,6 @@
       background: var(--surface);
       box-shadow: var(--surface-shadow);
     }
-    /* the page's last lines stay clear of the sticky bar */
-    body:has(.home-sticky[data-show]) .ld-footer {
-      padding-block-end: 96px;
-    }
   }
 
   /* ══ persona cards (board LandPersonasRich) ═════════════════════════════════════════════════════ */

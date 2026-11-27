@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 
 import { getOrm } from "./orm";
 import { PROVIDERS } from "./provider-catalogue";
+import { LOCATION_FROM_SOURCE } from "./provider-locations";
 import { codeCeiling } from "./status-rule";
 import { isTestKey } from "./test-world";
 
@@ -110,8 +111,15 @@ describe("website migrations", () => {
           `SELECT key, subprocessor, processing_location FROM website_providers`,
         );
       const by = Object.fromEntries(rows.map((r) => [r.key, r]));
-      for (const k of ["stripe", "cloudflare", "resend"])
+      for (const k of ["stripe", "cloudflare"])
         expect(by[k], k).toMatchObject({ subprocessor: true, processing_location: null });
+      // ACA-1088 (migration 10): the locations read from the providers' own pages.
+      expect(by.resend).toMatchObject({
+        subprocessor: true,
+        processing_location: LOCATION_FROM_SOURCE.resend!.location,
+      });
+      for (const k of ["whatsapp", "google_calendar"])
+        expect(by[k]!.processing_location, k).toBe(LOCATION_FROM_SOURCE[k]!.location);
       expect(by.intercom).toBeUndefined();
       expect(by.resend_byo).toMatchObject({ subprocessor: false });
     });

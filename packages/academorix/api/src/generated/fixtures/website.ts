@@ -704,6 +704,7 @@ export const setWebsiteProviderFixture: Res<website.ServiceClient, "setWebsitePr
   subprocessorLock: null,
   subprocessorEvidence: null,
   processingLocation: null,
+  locationSource: null,
   purpose: {
     en: "en",
     ar: "ar",
@@ -1251,6 +1252,7 @@ export const websiteProvidersFixture: Res<website.ServiceClient, "websiteProvide
       subprocessorLock: null,
       subprocessorEvidence: null,
       processingLocation: null,
+      locationSource: null,
       purpose: {
         en: "en",
         ar: "ar",

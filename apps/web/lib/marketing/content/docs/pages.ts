@@ -10,7 +10,7 @@ import type { PageDoc } from "../schema";
 import { SPORTS_FAQ_ANSWER } from "../sport-counts";
 import { ABOUT } from "./about";
 import { AI_HOME_SECTION } from "./ai";
-import { LEGAL, legalCardSummary } from "./legal";
+import { LEGAL, legalCardBadge, legalCardSummary, legalHubIntro } from "./legal";
 import { RESOURCES, RESOURCE_ICONS } from "./resources";
 import { SAFETY_HOME_SECTION } from "./safety";
 import { SPORT_DOCS } from "./sports";
@@ -451,7 +451,7 @@ const LEGAL_HUB: PageDoc = {
       tone: "default",
       eyebrow: "Company",
       title: "Legal",
-      body: "Terms, privacy, data processing and cookies from Figentra Technologies LLC, which operates Academorix. The terms, privacy policy and data processing agreement are version 1.0, effective 1 December 2026; a document marked Draft is still awaiting legal review. If a translation differs from the English version, the English version prevails.",
+      body: legalHubIntro(),
       visual: "none",
     },
     {
@@ -464,8 +464,9 @@ const LEGAL_HUB: PageDoc = {
           body: legalCardSummary(l),
           href: `/legal/${l.slug}`,
           icon: "file" as const,
-          // v1.0 (terms, privacy, DPA) is approved: only a document still in review says Draft.
-          ...(l.translationFinal?.length ? {} : { badge: "Draft" }),
+          // v1.0 (terms, privacy, DPA) is approved and a draft confirmed on ACA-2326 is final:
+          // only a document still in review says Draft.
+          ...legalCardBadge(l),
         })),
         {
           title: "Trust center",

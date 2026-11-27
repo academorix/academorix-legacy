@@ -5,6 +5,7 @@ import { config } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, idem } from "../../lib/testing";
 import { getOrm } from "./orm";
+import { LOCATION_FROM_SOURCE } from "./provider-locations";
 import { operatorWithCapabilities } from "../support/test-world";
 
 /*
@@ -80,13 +81,14 @@ export async function restoreChip(key: string, status: "live" | "beta_invite" | 
   );
 }
 
-/** Put the seeded Resend provider row back (no location, the migration 5 wording, unedited). */
+/** Put the seeded Resend provider row back (the migration 10 location, the migration 5 wording, unedited). */
 export async function restoreResendProvider() {
   await withGlobal(await getOrm(), (em) =>
     em
       .getConnection()
       .execute(
-        `UPDATE website_providers SET wording = '{"en":"Our email provider: sends Academorix email."}', processing_location = NULL, changed_by = NULL WHERE key = 'resend'`,
+        `UPDATE website_providers SET wording = '{"en":"Our email provider: sends Academorix email."}', processing_location = ?, changed_by = NULL WHERE key = 'resend'`,
+        [LOCATION_FROM_SOURCE.resend!.location],
       ),
   );
 }

@@ -7,7 +7,7 @@ import Link from "@/components/land/kit/page-link";
 import { useEffect, useId, useState, type ReactNode } from "react";
 
 import { localePath, type Locale } from "@/lib/i18n/locale";
-import type { LinkRef, NavMenu, NavigationDoc } from "@/lib/marketing/content";
+import type { NavMenu, NavigationDoc } from "@/lib/marketing/content";
 import { CONSOLE_AVAILABLE } from "@/lib/marketing/site";
 
 import { AiMark } from "../brand/ai-mark";
@@ -24,38 +24,33 @@ import { ThemeSwitch } from "./theme-switch";
 const rowCls =
   "lk-prow flex min-h-14 w-full items-center justify-between gap-3 rounded-(--radius) text-start text-[17px] font-semibold hover:bg-default active:bg-surface-tertiary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus";
 
-/** One menu as an accordion row: its groups (a labelled list each), then the menu's extras. */
-function MenuSection({
-  menu,
-  pathname,
-  extra,
-}: {
-  menu: NavMenu;
-  pathname: string;
-  extra?: ReactNode;
-}) {
+/**
+ * One menu as an accordion row: its groups (a labelled list each), then the menu's extras. Every
+ * row starts closed, the page's own menu too (ACA-2359): the first screen is the short list of
+ * rows and the two pinned actions, and a tap opens a row in place (no drill-down).
+ */
+function MenuSection({ menu, extra }: { menu: NavMenu; extra?: ReactNode }) {
   const { land } = useSiteCopy().settings;
-  const active = menu.groups?.some((g) => g.items.some((i) => isActiveHref(pathname, i.href)));
-  const [open, setOpen] = useState(Boolean(active));
+  const [expanded, setExpanded] = useState(false);
   const id = useId();
   return (
     <li className="border-b border-separator">
       <h2>
         <button
           aria-controls={id}
-          aria-expanded={open}
+          aria-expanded={expanded}
           className={rowCls}
           type="button"
-          onClick={() => setOpen((o) => !o)}
+          onClick={() => setExpanded((o) => !o)}
         >
           {menu.title}
           <ChevronDown
             aria-hidden="true"
-            className={cn("size-4 text-muted", open && "rotate-180 text-mark")}
+            className={cn("size-4 text-muted", expanded && "rotate-180 text-mark")}
           />
         </button>
       </h2>
-      <div className={cn("flex-col gap-5 pb-5", open ? "flex" : "hidden")} id={id}>
+      <div className={cn("flex-col gap-5 pb-5", expanded ? "flex" : "hidden")} id={id}>
         {menu.groups?.map((group) => (
           <div key={group.key} className="flex flex-col gap-1">
             {group.title ? <p className="ld-label lk-mlabel px-1.5 pb-1">{group.title}</p> : null}
@@ -81,29 +76,29 @@ function MenuSection({
 }
 
 /**
- * The full-screen menu below 1100px (board LandNavMegaPhone), in the page's theme: every header
- * menu as an accordion, the direct links (AI with its mark), the Oversight row after Pricing, then
- * the two actions and language, currency and theme. A full-size library `Modal` (React Aria): it
- * traps focus, closes on Escape and makes the page behind inert; focus returns to the menu button.
+ * The full-screen menu below 1100px (board LandNavMegaPhone), in the page's theme. Its structure
+ * (CTO decision on ACA-2359, 26 Nov): the header menus as collapsible rows, closed by default, with
+ * no drill-down and no parallax (Product, Solutions, Sports, Pricing, Resources); the Oversight card
+ * sits inside the Product list. Pinned to the bottom: a signed-out visitor gets "Start free trial"
+ * (primary) and "Sign in" (secondary); a signed-in one gets "Open dashboard". Language, currency
+ * and theme sit below the buttons. A full-size library `Modal` (React Aria): it traps focus, closes
+ * on Escape and makes the page behind inert; focus returns to the menu button.
  */
 export function MobileMenu({
   nav,
   pathname,
   locale,
-  demo,
   signedIn = false,
   panels = {},
 }: {
   nav: NavigationDoc;
   pathname: string;
   locale: Locale;
-  /** The page's lime action (Book a demo, or the page's own). */
-  demo?: LinkRef;
-  /** The console's signed-in hint: `demo` is then "Open dashboard"; Sign in and the trial step aside. */
+  /** The console's signed-in hint: "Open dashboard" takes the place of the trial and Sign in. */
   signedIn?: boolean;
   /**
    * Server-rendered extras by menu key: `<key>` closes that menu's section (the Product menu's
-   * feature card and footer row); `after:<key>` follows that menu's row (the Oversight row).
+   * Oversight card, feature card and footer row).
    */
   panels?: Readonly<Record<string, ReactNode>>;
 }) {
@@ -111,7 +106,6 @@ export function MobileMenu({
   /** The open menu's nav element (set by its ref), for marking the page being read. */
   const [dialog, setDialog] = useState<HTMLElement | null>(null);
   const { chrome } = useSiteCopy().settings;
-  const action = demo ?? nav.ctas.demo;
 
   // A route change closes it (reset while rendering, so the menu never shows a frame on the new page).
   const [openedAt, setOpenedAt] = useState(pathname);
@@ -177,17 +171,7 @@ export function MobileMenu({
               >
                 <Wordmark className="h-6 w-auto" locale={locale} />
               </Link>
-              {CONSOLE_AVAILABLE && !signedIn ? (
-                <Link
-                  className="ms-auto inline-flex h-11 items-center rounded-(--radius) px-2.5 text-[15px] font-medium hover:bg-default active:bg-surface-tertiary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-                  data-cta="cta.menu.signIn"
-                  href={nav.ctas.signIn.href}
-                >
-                  {nav.ctas.signIn.label}
-                </Link>
-              ) : (
-                <span className="ms-auto" />
-              )}
+              <span className="ms-auto" />
               <Button
                 isIconOnly
                 aria-label={chrome.closeMenu}
@@ -207,7 +191,6 @@ export function MobileMenu({
                 {nav.menus.map((menu) => (
                   <MenuRow
                     key={menu.key}
-                    after={panels[`after:${menu.key}`]}
                     extra={panels[menu.key]}
                     menu={menu}
                     pathname={pathname}
@@ -216,26 +199,29 @@ export function MobileMenu({
               </ul>
             </nav>
             <div className="flex shrink-0 flex-col gap-3 border-t border-separator px-(--ld-gutter) pt-4 pb-[max(16px,env(safe-area-inset-bottom))]">
-              <Cta
-                block
-                href={action.href}
-                size="lg"
-                track={signedIn ? "cta.menu.dashboard" : "cta.menu.demo"}
-              >
-                {action.label}
-              </Cta>
-              {/* ACA-2135: with sign-up by invitation only, the trial reads "Book a demo" too
-                  (lib/website/signup-gate.ts): one button is enough then. */}
-              {signedIn || nav.ctas.startTrial.href === action.href ? null : (
-                <Cta
-                  block
-                  href={nav.ctas.startTrial.href}
-                  size="lg"
-                  track="cta.menu.trial"
-                  variant="secondary"
-                >
-                  {nav.ctas.startTrial.label}
+              {/* ACA-2135: with sign-up by invitation only, the trial reads "Book a demo"
+                  (lib/website/signup-gate.ts); no other demo button sits here, so it shows once. */}
+              {signedIn ? (
+                <Cta block href={nav.ctas.dashboard.href} size="lg" track="cta.menu.dashboard">
+                  {nav.ctas.dashboard.label}
                 </Cta>
+              ) : (
+                <>
+                  <Cta block href={nav.ctas.startTrial.href} size="lg" track="cta.menu.trial">
+                    {nav.ctas.startTrial.label}
+                  </Cta>
+                  {CONSOLE_AVAILABLE ? (
+                    <Cta
+                      block
+                      href={nav.ctas.signIn.href}
+                      size="lg"
+                      track="cta.menu.signIn"
+                      variant="secondary"
+                    >
+                      {nav.ctas.signIn.label}
+                    </Cta>
+                  ) : null}
+                </>
               )}
               <div className="flex flex-wrap items-center gap-2">
                 {/* The shared language switcher, the bordered control beside the currency. */}
@@ -256,34 +242,26 @@ function MenuRow({
   menu,
   pathname,
   extra,
-  after,
 }: {
   menu: NavMenu;
   pathname: string;
   extra?: ReactNode;
-  after?: ReactNode;
 }) {
+  if (menu.groups) return <MenuSection extra={extra} menu={menu} />;
   return (
-    <>
-      {menu.groups ? (
-        <MenuSection extra={extra} menu={menu} pathname={pathname} />
-      ) : (
-        <li className="border-b border-separator">
-          <Link
-            aria-current={isActiveHref(pathname, menu.href ?? "") ? "page" : undefined}
-            className={cn(rowCls, "aria-[current=page]:text-mark")}
-            href={menu.href ?? "/"}
-          >
-            <span className="flex items-center gap-2">
-              {menu.key === "ai" ? <AiMark className="size-5 text-(--ai-ink)" /> : null}
-              {menu.title}
-            </span>
-            {/* rtl-physical: mirrored with rtl:-scale-x-100 */}
-            <ArrowRight aria-hidden="true" className="size-4 text-muted rtl:-scale-x-100" />
-          </Link>
-        </li>
-      )}
-      {after ? <li className="border-b border-separator py-3">{after}</li> : null}
-    </>
+    <li className="border-b border-separator">
+      <Link
+        aria-current={isActiveHref(pathname, menu.href ?? "") ? "page" : undefined}
+        className={cn(rowCls, "aria-[current=page]:text-mark")}
+        href={menu.href ?? "/"}
+      >
+        <span className="flex items-center gap-2">
+          {menu.key === "ai" ? <AiMark className="size-5 text-(--ai-ink)" /> : null}
+          {menu.title}
+        </span>
+        {/* rtl-physical: mirrored with rtl:-scale-x-100 */}
+        <ArrowRight aria-hidden="true" className="size-4 text-muted rtl:-scale-x-100" />
+      </Link>
+    </li>
   );
 }

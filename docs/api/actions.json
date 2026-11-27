@@ -99298,7 +99298,7 @@
     "type": null,
     "hash": "74234e98afe7"
    },
-   "source": "services/coaching/wearables/webhook.ts"
+   "source": "services/coaching/wearables/src/modules/wearables/actions/footbar-webhook.action.ts"
   },
   {
    "key": "wearables.purgeAll",
@@ -99342,7 +99342,7 @@
     "type": "PurgeAllResponse",
     "hash": "e97a31c806b8"
    },
-   "source": "services/coaching/wearables/demo-purge.ts"
+   "source": "services/coaching/wearables/src/modules/wearables/actions/demo-purge.action.ts"
   },
   {
    "key": "wearables.purgeReviewTenant",
@@ -99384,7 +99384,7 @@
     "type": "PurgeAllResponse",
     "hash": "e97a31c806b8"
    },
-   "source": "services/coaching/wearables/demo-purge.ts"
+   "source": "services/coaching/wearables/src/modules/wearables/actions/demo-purge.action.ts"
   },
   {
    "key": "wearables.purgeSample",
@@ -99426,7 +99426,7 @@
     "type": "PurgeSampleResponse",
     "hash": "1a394e1dfa49"
    },
-   "source": "services/coaching/wearables/demo-purge.ts"
+   "source": "services/coaching/wearables/src/modules/wearables/actions/demo-purge.action.ts"
   },
   {
    "key": "wearables.quoteEpts",

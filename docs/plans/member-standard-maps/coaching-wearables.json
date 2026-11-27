@@ -37,11 +37,6 @@
       "purpose": "Seals and opens tokens at rest, holds the cross-instance refresh lock, builds the per-tenant token manager and API client, and keeps the weekly request meter."
     },
     {
-      "from": "names.ts",
-      "to": "src/modules/wearables/services/display-names.service.ts",
-      "purpose": "Resolves user, academy and scheduled-session display names from identity, tenancy and scheduling at read time, degrading to neutral labels and storing nothing."
-    },
-    {
       "from": "readmodel.ts",
       "to": "src/modules/wearables/listeners/placements-read-model.listener.ts",
       "purpose": "Handles enrollment-changed and scope-changed messages to keep the athlete-to-team placements read model current, ignoring out-of-order redeliveries."
@@ -82,6 +77,11 @@
       "purpose": "Checks the schema has no drift from the entities and that row level security is enabled and forced."
     },
     {
+      "from": "events-subscribers.test.ts",
+      "to": "src/__tests__/events-subscribers.test.ts",
+      "purpose": "Checks by a static read of the source that every topic wearables declares keeps its subscriber (finance, development, notifications and the two internal queues)."
+    },
+    {
       "from": "order.test.ts",
       "to": "src/__tests__/order.test.ts",
       "purpose": "Pins the order of checks, transaction, publish and audit of the generated writes and reads as a caller, the topics and the audit topic see them."
@@ -112,7 +112,13 @@
     "epts-view.ts",
     "integration.ts",
     "demo-data.ts",
-    "migrations/1_wearables.up.sql"
+    "migrations/1_wearables.up.sql",
+    "names.ts"
   ],
-  "stubs": []
+  "stubs": [],
+  "keptAtRootForTheClient": ["names.ts"],
+  "applied": {
+    "on": "2026-11-27",
+    "by": "move-wave"
+  }
 }

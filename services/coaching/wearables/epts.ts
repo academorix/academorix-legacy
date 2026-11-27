@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: epts, part of this unit.
+// Boundary: what epts declares and nothing the rest of this unit owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { checkEptsEligible, EPTS_PRICE_MINOR, type WearableActivity } from "@academorix/domain";
 import {
@@ -15,13 +21,21 @@ import { tenantCaller } from "../../lib/authz";
 import { guard, coded } from "../../lib/errors";
 import { randomToken, safeEqual, sha256Hex } from "@academorix/backend-kit/token-crypto";
 import type { ActionContext, ActionResult } from "../../lib/kit/action";
-import { allowedForAthlete, athleteAccess, requireForAthlete } from "./access";
+import {
+  allowedForAthlete,
+  athleteAccess,
+  requireForAthlete,
+} from "./src/modules/wearables/access/athlete-access.policy";
 import { recordSystemAudit } from "./audit-publish";
-import { footbarConfig } from "./config";
+import { footbarConfig } from "./src/modules/wearables/services/footbar-config.service";
 import { ConnectionRow, EptsRow, SessionRow, type EptsSummary } from "./entities";
 import { eptsView, eptsWire, type EptsTimelineWire } from "./epts-view";
-import { eptsJobRequested, wearableCostIncurred, type EptsJob } from "./events";
-import { clientFor } from "./footbar";
+import {
+  eptsJobRequested,
+  wearableCostIncurred,
+  type EptsJob,
+} from "./src/modules/wearables/events/wearable-events.event";
+import { clientFor } from "./src/modules/wearables/services/footbar-client.service";
 import { getOrm } from "./orm";
 
 /*

@@ -1,4 +1,4 @@
-# The buckets. All three: in me-central1, CMEK, uniform bucket-level access, public access prevention
+# The buckets. All three: in me-central1 (var.region; the GPU job in the EU stores nothing there), CMEK, uniform bucket-level access, public access prevention
 # enforced (no allUsers / allAuthenticatedUsers can ever be granted, no public URL), force_destroy off.
 #
 # The two buckets that may hold children's footage (video, eval) keep no deleted copy: versioning off
@@ -96,6 +96,8 @@ resource "google_storage_bucket" "video" {
 #     delete its jobs' outputs under derived/ (the cleanup when a job settles, ADR 0045 section 2).
 #   - the worker (only while the job exists): read under raw/, create under derived/. Create only: an
 #     attempt writes under its own attempt prefix and can never overwrite or delete anything.
+#   - the GPU job's account (only while a GPU job exists): create under derived/ (result.json back to Doha),
+#     nothing else. It reads NO video: the worker gets one object by a short-lived signed URL (gpu.tf).
 locals {
   video_bindings = concat(
     [
@@ -123,6 +125,14 @@ locals {
         role       = "roles/storage.objectCreator"
         member     = local.worker_member
         title      = "worker writes job outputs only"
+        expression = local.under.derived
+      },
+    ] : [],
+    var.enable_gpu_job ? [
+      {
+        role       = "roles/storage.objectCreator"
+        member     = local.gpu_member
+        title      = "gpu job writes job outputs only"
         expression = local.under.derived
       },
     ] : [],
@@ -244,15 +254,23 @@ resource "google_storage_bucket" "models" {
   depends_on = [google_kms_crypto_key_iam_policy.bucket_key]
 }
 
-# The worker reads the weights (only while the job exists); nobody else is bound. The owner uploads the
-# file with their own project rights (runbook section 6).
+# The worker and the GPU job read the weights (each only while its job exists); nobody else is bound.
+# Weights are not personal data; the GPU job reads them from Doha. The owner uploads the file with their
+# own project rights (runbook section 6).
+locals {
+  models_readers = concat(
+    var.enable_worker_job ? [local.worker_member] : [],
+    var.enable_gpu_job ? [local.gpu_member] : [],
+  )
+}
+
 data "google_iam_policy" "models" {
   count = var.enable_models_bucket ? 1 : 0
   dynamic "binding" {
-    for_each = var.enable_worker_job ? [local.worker_member] : []
+    for_each = length(local.models_readers) > 0 ? [local.models_readers] : []
     content {
       role    = "roles/storage.objectViewer"
-      members = [binding.value]
+      members = binding.value
     }
   }
 }

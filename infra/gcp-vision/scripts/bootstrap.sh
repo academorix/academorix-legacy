@@ -7,7 +7,8 @@
 #   infra/gcp-vision/scripts/bootstrap.sh --env production [--dry-run]
 #
 # Projects: staging academorix-staging, production academorix-prod. Region: me-central1 (Doha) in both,
-# fixed: there is no option to change it.
+# fixed: there is no option to change it. The GPU job's repository is in europe-west4 (owner decision
+# 27 Nov: GPU processing in the EU; storage stays in Doha), also fixed.
 # Needs first: infra/gcp-bootstrap.sh --env <env> (gcp-app), which made the state bucket and the
 # Workload Identity pool "github" this script reuses.
 #
@@ -19,12 +20,13 @@
 #      that runs in that GitHub Environment, otherwise "vision-plan". The values never overlap the
 #      gcp-app / gcp-ops gates ("apply-<env>", "plan"), so neither root can take the other's identity.
 #   3. Service accounts, no keys: tf-vision-plan (read-only; pull requests, apply-off plans),
-#      tf-vision-deploy (apply only) and academorix-vision-worker (the job's runtime identity, with NO
-#      role here: Terraform grants it object access on one bucket prefix and the models bucket only).
+#      tf-vision-deploy (apply only), academorix-vision-worker (the CPU job's runtime identity) and
+#      academorix-vision-gpu (the GPU jobs' runtime identity), both with NO role here: Terraform grants
+#      them object access on one bucket prefix and the models bucket only.
 #   4. Custom roles with exact permission lists, and the CI identities' grants, each limited by an IAM
 #      condition to this root's resources (buckets <project>-vision-*, key ring academorix-vision,
-#      repository academorix-vision, job academorix-vision-worker) and the state bucket's gcp-vision/
-#      prefix. The three runtime roles Terraform binds on single resources:
+#      repositories academorix-vision (me-central1) and academorix-vision-gpu (europe-west4), jobs
+#      academorix-vision-worker and academorix-vision-gpu) and the state bucket's gcp-vision/ prefix. The three runtime roles Terraform binds on single resources:
 #        academorixVisionJobRunner   run.jobs.runWithOverrides, run.executions.get, run.executions.list
 #        academorixVisionApiUploads  storage.objects.create, .get, .delete, .list
 #        academorixVisionApiResults  storage.objects.get, .delete
@@ -37,6 +39,7 @@ WORKFLOW="${REPO}/.github/workflows/infra-gcp-vision.yml@refs/heads/main"
 POOL="github"
 PROVIDER="academorix-vision"
 REGION="me-central1"
+GPU_REGION="europe-west4"
 ENV_NAME=""
 DRY_RUN=0
 
@@ -62,6 +65,7 @@ STATE_BUCKET="${PROJECT}-tfstate"
 PLAN_SA="tf-vision-plan@${PROJECT}.iam.gserviceaccount.com"
 DEPLOY_SA="tf-vision-deploy@${PROJECT}.iam.gserviceaccount.com"
 WORKER_SA="academorix-vision-worker@${PROJECT}.iam.gserviceaccount.com"
+GPU_SA="academorix-vision-gpu@${PROJECT}.iam.gserviceaccount.com"
 
 # Print every command; run it unless --dry-run.
 run() {
@@ -125,15 +129,18 @@ sa_create() { # name display-name
 sa_create tf-vision-plan "Terraform plan (infra-gcp-vision.yml, read-only)"
 sa_create tf-vision-deploy "Terraform apply (infra-gcp-vision.yml, gcp-vision resources only)"
 sa_create academorix-vision-worker "Vision worker job runtime (no role; bucket-prefix grants from Terraform)"
+sa_create academorix-vision-gpu "Vision GPU job runtime, EU (no role; bucket-prefix grants from Terraform)"
 run gcloud iam service-accounts add-iam-policy-binding "$PLAN_SA" --role=roles/iam.workloadIdentityUser \
   --member="principalSet://iam.googleapis.com/${POOL_ID}/attribute.gate/vision-plan" "${G[@]}"
 run gcloud iam service-accounts add-iam-policy-binding "$DEPLOY_SA" --role=roles/iam.workloadIdentityUser \
   --member="principalSet://iam.googleapis.com/${POOL_ID}/attribute.gate/vision-apply-${ENV_NAME}" "${G[@]}"
-# The deploy identity sets the worker account as the job's identity; the plan identity reads it.
-run gcloud iam service-accounts add-iam-policy-binding "$WORKER_SA" \
-  --member="serviceAccount:${DEPLOY_SA}" --role=roles/iam.serviceAccountUser "${G[@]}"
-run gcloud iam service-accounts add-iam-policy-binding "$WORKER_SA" \
-  --member="serviceAccount:${PLAN_SA}" --role=roles/iam.serviceAccountViewer "${G[@]}"
+# The deploy identity sets the runtime accounts as the jobs' identities; the plan identity reads them.
+for runtime_sa in "$WORKER_SA" "$GPU_SA"; do
+  run gcloud iam service-accounts add-iam-policy-binding "$runtime_sa" \
+    --member="serviceAccount:${DEPLOY_SA}" --role=roles/iam.serviceAccountUser "${G[@]}"
+  run gcloud iam service-accounts add-iam-policy-binding "$runtime_sa" \
+    --member="serviceAccount:${PLAN_SA}" --role=roles/iam.serviceAccountViewer "${G[@]}"
+done
 
 echo "## 4. Custom roles and the CI identities' grants (gcp-vision resources only)"
 role() { # id title permissions
@@ -167,8 +174,8 @@ role academorixVisionProjectView "Read the project (its number, for the Cloud St
 B="projects/_/buckets/${PROJECT}-vision-"
 BUCKETS_ONLY="expression=resource.name.startsWith(\"${B}\"),title=gcp-vision buckets only"
 KMS_ONLY="expression=resource.name.startsWith(\"projects/${PROJECT}/locations/${REGION}/keyRings/academorix-vision\"),title=gcp-vision key ring only"
-AR_ONLY="expression=resource.name.startsWith(\"projects/${PROJECT}/locations/${REGION}/repositories/academorix-vision\"),title=gcp-vision repository only"
-RUN_ONLY="expression=resource.name.endsWith(\"/jobs/academorix-vision-worker\") || resource.name.contains(\"/jobs/academorix-vision-worker/\"),title=gcp-vision job only"
+AR_ONLY="expression=resource.name.startsWith(\"projects/${PROJECT}/locations/${REGION}/repositories/academorix-vision\") || resource.name.startsWith(\"projects/${PROJECT}/locations/${GPU_REGION}/repositories/academorix-vision-gpu\"),title=gcp-vision repositories only"
+RUN_ONLY="expression=resource.name.endsWith(\"/jobs/academorix-vision-worker\") || resource.name.contains(\"/jobs/academorix-vision-worker/\") || resource.name.endsWith(\"/jobs/academorix-vision-gpu\") || resource.name.contains(\"/jobs/academorix-vision-gpu/\"),title=gcp-vision jobs only"
 STATE_ONLY="expression=resource.name == \"projects/_/buckets/${STATE_BUCKET}\" || resource.name.startsWith(\"projects/_/buckets/${STATE_BUCKET}/objects/gcp-vision/\"),title=gcp-vision state only"
 
 D="serviceAccount:${DEPLOY_SA}"

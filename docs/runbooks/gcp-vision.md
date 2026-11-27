@@ -1,16 +1,21 @@
-# Vision engine on Google Cloud: video store and CPU job in Doha (ACA-847, ACA-841)
+# Vision engine on Google Cloud: video store and CPU job in Doha, GPU job in the EU (ACA-847, ACA-841, ACA-2269)
 
 Status: **code only, nothing applied, every switch off.** The Terraform root `infra/gcp-vision` describes
 the match video store and the CPU analysis job for phase 2 of the vision engine (CTO ruling, 27 Nov; the
 phase-1 report's gaps G-1, G-2 and G-12). Nothing exists in any project until the owner has run the
 bootstrap (section 3), set the switch `GCP_VISION_APPLY` (section 5) and, for production, signed the video
-DPIA and answered `/approve`.
+DPIA and answered `/approve`. The GPU job in the EU (section 10, owner decision 27 Nov, FIG-88) follows the same
+gate and needs, in production, the owner's signed EU / US processing addendum as well.
 
 Binding rules this root keeps (and `ci/scripts/infra-gcp-vision.test.mjs` plus
 `infra/gcp-vision/tests/vision.tftest.hcl` check):
 
-- **Doha only.** Children's footage is stored and processed in GCP `me-central1`, nowhere else. The root
-  refuses any other region in every environment, staging included, and the bootstrap has no region option.
+- **Stored in Doha only.** Children's footage, job outputs, weights and keys are stored in GCP `me-central1`,
+  nowhere else. The root refuses any other storage region in every environment, staging included, and the
+  bootstrap has no region option.
+- **Processed in Doha (CPU) or the EU (GPU).** Owner decision 27 Nov (FIG-88): GPU processing outside the
+  Middle East is allowed and **always disclosed**. The GPU job runs in `europe-west4` only, with
+  `us-central1` as the one declared fallback (off by default). It stores nothing there (section 10).
 - **Off by default.** Every resource sits behind an `enable_*` switch that defaults to `false` and is
   `false` in both tfvars. Production creates nothing before `assessment_signed = true` (the owner's signed
   video DPIA).
@@ -27,6 +32,9 @@ Binding rules this root keeps (and `ci/scripts/infra-gcp-vision.test.mjs` plus
 | `enable_registry` | Artifact Registry `academorix-vision` (docker, me-central1, immutable tags) | cleanup: keep the 10 newest, delete others after 30 days |
 | `enable_models_bucket` | bucket `<project>-vision-models` (versioned), KMS key `vision-models` | the weights file, uploaded by the owner (section 6) |
 | `enable_worker_job` | Cloud Run job `academorix-vision-worker`, its IAM policy, the worker's grants | needs the four switches above, an image by digest, the callback URL and the weights |
+| `enable_gpu_registry` | Artifact Registry `academorix-vision-gpu` (docker, **europe-west4**, immutable tags) | the GPU image: code only, no footage, no weights |
+| `enable_gpu_job` | Cloud Run job `academorix-vision-gpu` in **europe-west4** (NVIDIA L4), its IAM policy, the GPU account's grants | needs `enable_worker_job` (the CPU job stays as the second runner), the GPU registry and `gpu_worker_image` by digest |
+| `enable_gpu_us_fallback` | the same job in **us-central1** | off by default; needs `enable_gpu_job` |
 
 The key ring `academorix-vision` (me-central1) exists while any bucket does.
 
@@ -61,9 +69,13 @@ derived/<academy>/<job>/<attempt>/<file>   one attempt's outputs (result.json on
 | worker | video bucket | `roles/storage.objectCreator` (create only: no overwrite, no delete) | `derived/` only |
 | worker | models bucket | `roles/storage.objectViewer` | the bucket holds weights only |
 | Cloud Storage service agent | each bucket key | `roles/cloudkms.cryptoKeyEncrypterDecrypter` | that key only |
+| API | the GPU jobs `academorix-vision-gpu` (EU, and US when on) | `academorixVisionJobRunner` | each job (resource-level policy) |
+| GPU account `academorix-vision-gpu@` | video bucket (Doha) | `roles/storage.objectCreator` (create only) | `derived/` only: `result.json` comes back to Doha. **No read of `raw/`.** |
+| GPU account | models bucket (Doha) | `roles/storage.objectViewer` | the bucket holds weights only (not personal data) |
 
-The worker's account is made by the owner's bootstrap **with no role**; everything it has is in the table.
-The API's grants exist from `enable_video_store`; the worker's only with `enable_worker_job`.
+The worker's and the GPU account are made by the owner's bootstrap **with no role**; everything they have is
+in the table. The API's grants exist from `enable_video_store`; the worker's only with `enable_worker_job`;
+the GPU account's only with `enable_gpu_job`.
 
 ### The job
 
@@ -118,11 +130,13 @@ cd ~/Projects/figentra/products/academorix-legacy && infra/gcp-vision/scripts/bo
 cd ~/Projects/figentra/products/academorix-legacy && infra/gcp-vision/scripts/bootstrap.sh --env production
 ```
 
-It enables the APIs, makes the WIF provider, the three service accounts (`tf-vision-plan`,
-`tf-vision-deploy`, `academorix-vision-worker`), the custom roles and the CI identities' grants (each limited
-by an IAM condition to `<project>-vision-*` buckets, the `academorix-vision` key ring and repository, the
-`academorix-vision-worker` job and the state bucket's `gcp-vision/` prefix), and prints three repository
-variables per environment. Record them in Infisical, then set them:
+It enables the APIs, makes the WIF provider, the four service accounts (`tf-vision-plan`,
+`tf-vision-deploy`, `academorix-vision-worker`, `academorix-vision-gpu`), the custom roles and the CI
+identities' grants (each limited by an IAM condition to `<project>-vision-*` buckets, the `academorix-vision`
+key ring, the repositories `academorix-vision` (me-central1) and `academorix-vision-gpu` (europe-west4), the
+jobs `academorix-vision-worker` and `academorix-vision-gpu`, and the state bucket's `gcp-vision/` prefix), and
+prints three repository variables per environment. (Re-run it once on a project bootstrapped before the GPU
+job: it adds the GPU account and widens the two conditions; everything else is left as it is.) Record them in Infisical, then set them:
 
 ```bash
 cd ~/Projects/figentra/products/academorix-legacy && gh variable set GCP_VISION_STAGING_WIF_PROVIDER --repo academorix/academorix-legacy --body '<printed value>'
@@ -140,13 +154,16 @@ allowed to change:
 1. **Data Access audit logs for Cloud Storage** in `academorix-prod` (who read or wrote which object):
    enable `DATA_READ` and `DATA_WRITE` for `storage.googleapis.com` in IAM → Audit Logs (console), or with
    `gcloud projects get-iam-policy` / `set-iam-policy` and an `auditConfigs` entry.
-2. **Resource location policy:** limit `academorix-prod` to `me-central1`:
+2. **Resource location policy:** limit `academorix-prod` to `me-central1`, plus the GPU job's regions
+   once the GPU job is turned on (a Cloud Run job is a located resource):
 
    ```bash
    cd ~/Projects/figentra/products/academorix-legacy && gcloud resource-manager org-policies allow gcp.resourceLocations in:me-central1-locations --project academorix-prod
    ```
 
-   (Check that the value group `in:me-central1-locations` is offered before running it.) Staging runs the app in europe-west1, so this policy cannot go on `academorix-staging`; there the root's
+   (Check that the value group `in:me-central1-locations` is offered before running it. With the GPU job,
+   also allow `in:europe-west4-locations`, and `in:us-central1-locations` only if the US fallback is on. A
+   bucket in those regions stays impossible through this root's validation and tests.) Staging runs the app in europe-west1, so this policy cannot go on `academorix-staging`; there the root's
    own validation is the guard (and staging never holds a child's footage).
 3. **VPC Service Controls** perimeter around `academorix-prod` with `storage.googleapis.com`,
    `run.googleapis.com`, `artifactregistry.googleapis.com` and `cloudkms.googleapis.com` restricted (phase-1
@@ -175,6 +192,10 @@ in `envs/production.tfvars` (`encore-47f7290a@academorix-prod.iam.gserviceaccoun
 4. Production, only after the owner has signed the video DPIA (Doha only): `assessment_signed = true`, then
    the same switches in the same order. Every production apply waits for the owner's `/approve`.
 5. `enable_eval_bucket` goes on with the evaluation job (G-12), under its own consent purpose and DPIA row.
+6. The GPU job, after the CPU job works in that environment (section 10): `enable_gpu_registry`; the GPU image
+   pushed; `gpu_worker_image` and `enable_gpu_job`. `enable_gpu_us_fallback` only if the EU lacks capacity.
+   In production, first `gpu_transfer_assessed = true` (the owner's signed EU / US processing addendum, and the
+   disclosure live in the product).
 
 The app keeps the fake runner and fake storage until its own flags change (`video.storage.provider`,
 `video.analysis.runner`); this root does not switch anything in the app.
@@ -205,6 +226,11 @@ the owner's Mac.
   `resourcemanager.projects.get`).
 - That the CORS response headers suffice for a resumable upload resumed from the browser (G-1 tests this).
 - Whether Cloud KMS offers HSM keys in me-central1 (`kms_protection_level` stays `SOFTWARE` until checked).
+- GPU job (section 10): that a 2-hour GPU task timeout is accepted without a launch-stage annotation (Google
+  marks long-running GPU jobs, up to 12 hours, as preview); that the in-memory `empty_dir` volume with
+  `size_limit` is accepted on a GPU job; that a signed-URL GET started before expiry finishes after it; that
+  the US job imports the EU image at deploy (Google's deploy page says Cloud Run keeps its own copy of the
+  image, so a cross-region repository should only cost the import).
 
 ## 8. Turning things off
 
@@ -232,3 +258,104 @@ US$0.06 per active key version a month, US$0.03 per 10,000 operations.
 
 Read the current rates (pricing calculator or the billing export) and measure the CPU time on the licensed
 adult clip (G-4) before the owner's cost yes.
+
+## 10. The GPU job in the EU (owner decision 27 Nov, FIG-88; ACA-2269)
+
+GPU processing outside the Middle East is **allowed and always disclosed**; **stored** data stays in Doha
+(`me-central1`). The GPU job is a faster first runner; the CPU job in Doha stays as the second runner.
+
+### Disclosure (product wording)
+
+- Default: **"Analysed on secure servers in the EU. Your videos are stored only in Doha (Qatar)."**
+- With the US fallback on: **"Analysed on secure servers in the EU, or in the US when EU capacity is short.
+  Your videos are stored only in Doha (Qatar)."**
+
+The wording goes wherever the video consent and the privacy notice describe analysis; the production switch
+`gpu_transfer_assessed` stays `false` until the owner has signed the DPIA addendum naming the EU and the US
+fallback and the disclosure is live. The result screen can name the runner's region
+(`VISION_PROCESSING_REGION` in the job's environment).
+
+### Data flow: signed URL, nothing at rest outside Doha
+
+Choice: **a short-lived signed URL from the Doha bucket**, not a transient EU bucket.
+
+1. The API starts one execution of `academorix-vision-gpu` (EU; US only when the EU run cannot start) with
+   the per-job values, as for the CPU job.
+2. The worker asks the API, with its per-job enrol token, for a V4 signed URL of the one `raw/` object
+   (ADR 0045 section 2: the worker fetches signed URLs from the API), valid for minutes, minted per attempt (a
+   retry gets a fresh one).
+3. It reads the video into `/scratch`, an in-memory `empty_dir` (`gpu_scratch_gib`, 12 GiB of the job's
+   32 GiB; RAM, never a disk), analyses on the L4, writes `result.json` under `derived/` in Doha (create
+   only), calls back, and deletes `/scratch`. The instance's end clears it in any case.
+4. The API deletes the outputs when the job settles; the Doha lifecycle rules are the backstop.
+
+Why not a transient EU bucket: it would put footage **at rest** outside Doha (up to its 1-day lifecycle),
+need its own CMEK key ring in the EU, a copy step and a second deletion path, and give the GPU account
+read access to stored footage. With a signed URL the GPU account reads **no** video by itself (it has no
+grant on `raw/`), each URL covers one object for minutes, and there is nothing in the EU to expire, leak or
+forget. The tests pin it: the only buckets are the three Doha ones, the GPU file creates no bucket, key or
+disk, and the GPU account's only video grant is `objectCreator` on `derived/`.
+
+Needed outside this root: the GCS adapter (G-1) mints V4 signed URLs as Encore's runtime account, which
+needs `iam.serviceAccounts.signBlob` on itself when it has no key (owner step below, **unverified** whether
+Encore already has it); the engine branch reads `VIDEO_SOURCE=signed-url` and deletes `/scratch` at the end.
+
+### The job (Google's docs, read 27 Nov 2026)
+
+| Setting | Value | Source |
+| --- | --- | --- |
+| GPU | NVIDIA L4 (`nvidia-l4`, 24 GB), one per task | GPU jobs page: L4 offered in `asia-southeast1`, `asia-south1` (invitation), `europe-west1`, **`europe-west4`**, **`us-central1`**, `us-east4` |
+| CPU / memory | 8 vCPU / 32 GiB (minimum with an L4: 4 vCPU / 16 GiB; Google recommends 8 / 32) | GPU jobs and GPU services pages |
+| Zonal redundancy | off (`gpu_zonal_redundancy_disabled = true`): required for GPU jobs; failover best-effort | GPU jobs page |
+| Task timeout | `gpu_task_timeout_hours`, 2 by default, never above 12 (the maximum for a task with a GPU, preview) | task timeout page |
+| Retries | `max_retries` (1). GPU tasks are not live-migrated: maintenance ends them | task timeout page |
+| Image | `europe-west4-docker.pkg.dev/<project>/academorix-vision-gpu/worker-gpu@sha256:<digest>`, both jobs | deploy page (Artifact Registry recommended; Cloud Run keeps its own copy of the image) |
+| Weights | read from the Doha models bucket (not personal data) | |
+| Driver | NVIDIA 580.x (CUDA 13.0), mounted at `/usr/local/nvidia/lib64` | GPU jobs page |
+
+Pages read on 27 Nov 2026 (no "last updated" date shown on any of them):
+
+- <https://docs.cloud.google.com/run/docs/configuring/jobs/gpu>
+- <https://docs.cloud.google.com/run/docs/configuring/services/gpu>
+- <https://docs.cloud.google.com/run/docs/configuring/task-timeout>
+- <https://docs.cloud.google.com/run/docs/deploying>
+- <https://docs.cloud.google.com/run/docs/configuring/services/gpu-best-practices>
+
+### Cost (estimate, **unverified**)
+
+L4 without zonal redundancy: about **US$0.0001867 per GPU-second, about US$0.67 per hour**, as read on 27 Nov
+2026 from a mirror of <https://cloud.google.com/run/pricing> (the table cells did not name a region; confirm
+the `europe-west4` row before the owner's cost yes). CPU and memory are billed on top for the whole instance
+life (8 vCPU and 32 GiB at roughly the section 9 rates: about US$0.70 to 0.90 an hour). Egress of the match
+video from Doha to the EU is extra (inter-region rates, not read; a 4 GB match at about US$0.08 to 0.12 per
+GiB would be about US$0.30 to 0.50).
+
+| Item | Estimate |
+| --- | --- |
+| GPU job hour (L4 + 8 vCPU + 32 GiB) | about US$1.40 to 1.60 |
+| One 60-minute match (GPU time never measured; assume 0.25 to 1 hour) | about US$0.70 to 2.10 with egress |
+| EU image storage (up to 10 versions of a GPU image of about 8 GB) | about US$8 a month |
+
+Measure the GPU time on the licensed adult clip in staging before the owner's cost yes.
+
+### Owner steps
+
+1. **GPU quota in `europe-west4`** (and `us-central1` only if the fallback goes on): Google grants new
+   projects 3 L4 GPUs per region (without zonal redundancy); check in IAM & Admin → Quotas (service Cloud Run
+   Admin API, the L4 GPU quota without zonal redundancy, region `europe-west4`) and request more if a match
+   load needs more than 3 at once. The job runs one task per match, so the quota is the number of matches
+   analysed at the same time.
+2. Re-run the bootstrap for each project (section 3): it adds `academorix-vision-gpu` and widens the CI
+   conditions to the EU repository and the GPU job.
+3. The signing permission for Encore's runtime account, if the G-1 adapter needs it (check first):
+
+   ```bash
+   cd ~/Projects/figentra/products/academorix-legacy && gcloud iam service-accounts add-iam-policy-binding encore-47f7290a@academorix-prod.iam.gserviceaccount.com --member=serviceAccount:encore-47f7290a@academorix-prod.iam.gserviceaccount.com --role=roles/iam.serviceAccountTokenCreator --project academorix-prod
+   ```
+
+4. Production only: sign the DPIA addendum (EU processing, US fallback, nothing stored there), make the
+   disclosure live, then a pull request sets `gpu_transfer_assessed = true`.
+5. The location policy (section 3.1, item 2) gains `europe-west4` (and `us-central1` only with the
+   fallback).
+6. The cost yes on the measured GPU time (above).
+

@@ -28,6 +28,9 @@ run "everything_is_off_by_default" {
       length(google_artifact_registry_repository.worker) == 0,
       length(google_cloud_run_v2_job.worker) == 0,
       length(google_cloud_run_v2_job_iam_policy.worker) == 0,
+      length(google_artifact_registry_repository.gpu) == 0,
+      length(google_cloud_run_v2_job.gpu) == 0,
+      length(google_cloud_run_v2_job_iam_policy.gpu) == 0,
     ])
     error_message = "with every switch off, the root creates nothing"
   }
@@ -238,5 +241,208 @@ run "the_whole_stack_has_the_ruled_shape" {
   assert {
     condition     = length(data.google_iam_policy.eval[0].binding) == 0
     error_message = "nobody is bound on the eval bucket until the evaluation job exists"
+  }
+}
+
+# --- the GPU job (owner decision 27 Nov: processing in the EU, US fallback; storage stays in Doha) ---------
+
+run "the_gpu_job_runs_in_europe_west4_only" {
+  command = plan
+  variables {
+    gpu_region = "europe-west1"
+  }
+  expect_failures = [var.gpu_region]
+}
+
+run "the_gpu_job_never_runs_in_doha_either" {
+  command = plan
+  variables {
+    gpu_region = "me-central1"
+  }
+  expect_failures = [var.gpu_region]
+}
+
+run "the_us_fallback_is_us_central1_only" {
+  command = plan
+  variables {
+    gpu_fallback_region = "us-east4"
+  }
+  expect_failures = [var.gpu_fallback_region]
+}
+
+run "the_us_fallback_needs_the_eu_job" {
+  command = plan
+  variables {
+    enable_gpu_us_fallback = true
+  }
+  expect_failures = [var.enable_gpu_us_fallback]
+}
+
+run "the_gpu_job_needs_the_cpu_job_registry_and_image" {
+  command = plan
+  variables {
+    enable_gpu_job = true
+  }
+  expect_failures = [var.enable_gpu_job]
+}
+
+run "production_creates_no_gpu_resource_before_the_transfer_addendum" {
+  command = plan
+  variables {
+    environment            = "production"
+    project                = "academorix-prod"
+    encore_service_account = "encore-47f7290a@academorix-prod.iam.gserviceaccount.com"
+    assessment_signed      = true
+    enable_gpu_registry    = true
+  }
+  expect_failures = [var.gpu_transfer_assessed]
+}
+
+run "a_gpu_image_from_doha_is_refused" {
+  command = plan
+  variables {
+    gpu_worker_image = "me-central1-docker.pkg.dev/academorix-staging/academorix-vision-gpu/worker-gpu@sha256:1111111111111111111111111111111111111111111111111111111111111111"
+  }
+  expect_failures = [var.gpu_worker_image]
+}
+
+run "a_gpu_image_by_tag_is_refused" {
+  command = plan
+  variables {
+    gpu_worker_image = "europe-west4-docker.pkg.dev/academorix-staging/academorix-vision-gpu/worker-gpu:latest"
+  }
+  expect_failures = [var.gpu_worker_image]
+}
+
+run "a_gpu_task_above_twelve_hours_is_refused" {
+  command = plan
+  variables {
+    gpu_task_timeout_hours = 13
+  }
+  expect_failures = [var.gpu_task_timeout_hours]
+}
+
+run "the_gpu_stack_has_the_ruled_shape" {
+  command = plan
+  variables {
+    encore_service_account = "encore-test@academorix-staging.iam.gserviceaccount.com"
+    upload_origins         = ["https://staging.console.academorix.com"]
+    enable_video_store     = true
+    enable_registry        = true
+    enable_models_bucket   = true
+    enable_worker_job      = true
+    enable_gpu_registry    = true
+    enable_gpu_job         = true
+    worker_image           = "me-central1-docker.pkg.dev/academorix-staging/academorix-vision/worker@sha256:1111111111111111111111111111111111111111111111111111111111111111"
+    gpu_worker_image       = "europe-west4-docker.pkg.dev/academorix-staging/academorix-vision-gpu/worker-gpu@sha256:3333333333333333333333333333333333333333333333333333333333333333"
+    callback_url           = "https://api.staging.example.test/video/worker/callback"
+    weights_key            = "models/rf-detr-small/rf-detr-small.pth"
+    weights_sha256         = "2222222222222222222222222222222222222222222222222222222222222222"
+  }
+
+  # The US fallback is off unless switched on: one GPU job, in the EU.
+  assert {
+    condition     = keys(google_cloud_run_v2_job.gpu) == ["eu"] && google_cloud_run_v2_job.gpu["eu"].location == "europe-west4"
+    error_message = "with the fallback off there is exactly one GPU job, in europe-west4"
+  }
+
+  # Storage stays in Doha: every bucket and the key ring in me-central1; the CPU job too.
+  assert {
+    condition = alltrue(concat(
+      [for b in concat(google_storage_bucket.video, google_storage_bucket.models) : b.location == "me-central1"],
+      [google_kms_key_ring.vision[0].location == "me-central1", google_cloud_run_v2_job.worker[0].location == "me-central1"],
+    ))
+    error_message = "every bucket, the key ring and the CPU job stay in me-central1"
+  }
+
+  # The job: NVIDIA L4, one GPU, 8 vCPU / 32 GiB, no zonal redundancy, a task within the GPU limit.
+  assert {
+    condition = alltrue([
+      google_cloud_run_v2_job.gpu["eu"].template[0].task_count == 1,
+      google_cloud_run_v2_job.gpu["eu"].template[0].template[0].node_selector[0].accelerator == "nvidia-l4",
+      google_cloud_run_v2_job.gpu["eu"].template[0].template[0].gpu_zonal_redundancy_disabled,
+      google_cloud_run_v2_job.gpu["eu"].template[0].template[0].timeout == "7200s",
+      google_cloud_run_v2_job.gpu["eu"].template[0].template[0].service_account == "academorix-vision-gpu@academorix-staging.iam.gserviceaccount.com",
+      google_cloud_run_v2_job.gpu["eu"].template[0].template[0].containers[0].resources[0].limits["nvidia.com/gpu"] == "1",
+      google_cloud_run_v2_job.gpu["eu"].template[0].template[0].containers[0].resources[0].limits.cpu == "8",
+      google_cloud_run_v2_job.gpu["eu"].template[0].template[0].containers[0].resources[0].limits.memory == "32Gi",
+    ])
+    error_message = "the GPU job is one L4 task, 8 vCPU / 32 GiB, no zonal redundancy, 2 hours, as the GPU account"
+  }
+
+  # The transient copy lives in RAM only.
+  assert {
+    condition = (
+      google_cloud_run_v2_job.gpu["eu"].template[0].template[0].volumes[0].empty_dir[0].medium == "MEMORY" &&
+      google_cloud_run_v2_job.gpu["eu"].template[0].template[0].volumes[0].empty_dir[0].size_limit == "12Gi"
+    )
+    error_message = "the GPU job's only working space is a 12 GiB in-memory volume"
+  }
+
+  # The EU registry holds the image.
+  assert {
+    condition     = google_artifact_registry_repository.gpu[0].location == "europe-west4" && google_artifact_registry_repository.gpu[0].repository_id == "academorix-vision-gpu"
+    error_message = "the GPU image repository is academorix-vision-gpu in europe-west4"
+  }
+
+  # Least privilege: only the API runs the GPU job; the GPU account creates under derived/ in Doha and
+  # reads the weights, and reads no video at all.
+  assert {
+    condition = (
+      length(data.google_iam_policy.gpu_job[0].binding) == 1 &&
+      alltrue([for b in data.google_iam_policy.gpu_job[0].binding :
+        b.role == "projects/academorix-staging/roles/academorixVisionJobRunner" &&
+      b.members == toset(["serviceAccount:encore-test@academorix-staging.iam.gserviceaccount.com"])])
+    )
+    error_message = "only the API may run the GPU job, through the runner role"
+  }
+  assert {
+    condition = (
+      length(data.google_iam_policy.video[0].binding) == 5 &&
+      [for b in data.google_iam_policy.video[0].binding : b.role if contains(b.members, "serviceAccount:academorix-vision-gpu@academorix-staging.iam.gserviceaccount.com")] == ["roles/storage.objectCreator"] &&
+      alltrue([for b in data.google_iam_policy.video[0].binding : one(b.condition).expression == "resource.name.startsWith(\"projects/_/buckets/academorix-staging-vision-video/objects/derived/\")" if contains(b.members, "serviceAccount:academorix-vision-gpu@academorix-staging.iam.gserviceaccount.com")])
+    )
+    error_message = "the GPU account only creates job outputs under derived/ in the Doha bucket (no read of raw/)"
+  }
+  assert {
+    condition = (
+      length(data.google_iam_policy.models[0].binding) == 1 &&
+      alltrue([for b in data.google_iam_policy.models[0].binding : b.role == "roles/storage.objectViewer" && b.members == toset([
+        "serviceAccount:academorix-vision-worker@academorix-staging.iam.gserviceaccount.com",
+        "serviceAccount:academorix-vision-gpu@academorix-staging.iam.gserviceaccount.com",
+      ])])
+    )
+    error_message = "the CPU and GPU accounts read the weights, nobody else"
+  }
+}
+
+run "the_us_fallback_is_the_same_job_in_us_central1" {
+  command = plan
+  variables {
+    encore_service_account = "encore-test@academorix-staging.iam.gserviceaccount.com"
+    upload_origins         = ["https://staging.console.academorix.com"]
+    enable_video_store     = true
+    enable_registry        = true
+    enable_models_bucket   = true
+    enable_worker_job      = true
+    enable_gpu_registry    = true
+    enable_gpu_job         = true
+    enable_gpu_us_fallback = true
+    worker_image           = "me-central1-docker.pkg.dev/academorix-staging/academorix-vision/worker@sha256:1111111111111111111111111111111111111111111111111111111111111111"
+    gpu_worker_image       = "europe-west4-docker.pkg.dev/academorix-staging/academorix-vision-gpu/worker-gpu@sha256:3333333333333333333333333333333333333333333333333333333333333333"
+    callback_url           = "https://api.staging.example.test/video/worker/callback"
+    weights_key            = "models/rf-detr-small/rf-detr-small.pth"
+    weights_sha256         = "2222222222222222222222222222222222222222222222222222222222222222"
+  }
+
+  assert {
+    condition = (
+      keys(google_cloud_run_v2_job.gpu) == ["eu", "us"] &&
+      google_cloud_run_v2_job.gpu["us"].location == "us-central1" &&
+      google_cloud_run_v2_job.gpu["us"].template[0].template[0].containers[0].image == google_cloud_run_v2_job.gpu["eu"].template[0].template[0].containers[0].image &&
+      keys(google_cloud_run_v2_job_iam_policy.gpu) == ["eu", "us"] &&
+      length(google_artifact_registry_repository.gpu) == 1
+    )
+    error_message = "the fallback is the same job and image in us-central1, with its own runner-only policy, and no second repository"
   }
 }

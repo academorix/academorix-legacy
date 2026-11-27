@@ -291707,7 +291707,7 @@
      "checked"
     ]
    },
-   "source": "services/platform/tenancy/domains.ts:638"
+   "source": "services/platform/tenancy/domains.ts:667"
   },
   {
    "service": "tenancy",
@@ -291746,7 +291746,7 @@
      "tenantId"
     ]
    },
-   "source": "services/platform/tenancy/domains.ts:628"
+   "source": "services/platform/tenancy/domains.ts:657"
   },
   {
    "service": "tenancy",
@@ -306138,7 +306138,7 @@
     ],
     "name": "CustomDomainView"
    },
-   "source": "services/platform/tenancy/domains.ts:509"
+   "source": "services/platform/tenancy/domains.ts:538"
   },
   {
    "service": "tenancy",
@@ -306187,7 +306187,7 @@
      "removed"
     ]
    },
-   "source": "services/platform/tenancy/domains.ts:547"
+   "source": "services/platform/tenancy/domains.ts:576"
   },
   {
    "service": "tenancy",
@@ -306366,7 +306366,7 @@
     ],
     "name": "CustomDomainList"
    },
-   "source": "services/platform/tenancy/domains.ts:370"
+   "source": "services/platform/tenancy/domains.ts:396"
   },
   {
    "service": "tenancy",
@@ -306549,7 +306549,7 @@
     ],
     "name": "CustomDomainView"
    },
-   "source": "services/platform/tenancy/domains.ts:396"
+   "source": "services/platform/tenancy/domains.ts:422"
   },
   {
    "service": "tenancy",

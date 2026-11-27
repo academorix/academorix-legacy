@@ -25,14 +25,18 @@ export function ConsoleRefine({ children }: { children: ReactNode }) {
 
   // Providers are created once; they read the live session through a ref.
   const live = useRef<ConsoleSessionView>(session);
+  // oxlint-disable-next-line react/refs -- latest-session ref: the providers are made once and read the live session when Refine asks (auth: logic left as it is)
   live.current = session;
 
   const providers = useMemo(
     () => ({
       data: createDataProvider(api),
+      // oxlint-disable-next-line react/refs -- the auth provider reads the session ref when Refine calls it, never while rendering (auth: logic left as it is)
       auth: createAuthProvider(() => live.current),
+      // oxlint-disable-next-line react/refs -- access control reads the session ref when Refine asks `can()`, never while rendering (auth: logic left as it is)
       access: createAccessControlProvider(() => live.current.me),
     }),
+    // oxlint-disable-next-line react/memo-dependencies -- `live` is a ref, stable for the component's life: the providers are made once per client (auth: logic left as it is)
     [api],
   );
 
@@ -40,6 +44,7 @@ export function ConsoleRefine({ children }: { children: ReactNode }) {
   const role = session.me?.consoleRole ?? null;
   useEffect(() => {
     void qc.invalidateQueries({ queryKey: ["access"] });
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- `role` is the trigger: cached can() answers are dropped when the signed-in role changes (auth: logic left as it is)
   }, [qc, role]);
 
   // Cross-resource consistency: a write anywhere refreshes both caches. Writes that land in the

@@ -34,7 +34,7 @@ function TodayQueueBody() {
   const t = useT();
   const workflows = useAssistantWorkflows();
   const jobs = useMyAssistantJobs();
-  const list = jobs.data?.jobs ?? [];
+  const list = useMemo(() => jobs.data?.jobs ?? [], [jobs.data]);
   const kinds = useMemo(
     () => new Set((workflows.data?.workflows ?? []).filter((w) => w.available).map((w) => w.kind)),
     [workflows.data],

@@ -417,6 +417,7 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
     statusDef("reactivate"),
     statusDef("archive"),
   ];
+  // oxlint-disable-next-line react/refs -- the menu's actions read the edit ref when one is picked, never while rendering
   const menu = recordMenu({
     defs: actionDefs,
     label: tr("console.people360.actions", { name }),

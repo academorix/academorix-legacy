@@ -31,11 +31,13 @@ function open(): Promise<IDBDatabase | null> {
           db.close();
           opened = null;
         };
+        // oxlint-disable-next-line unicorn/prefer-add-event-listener -- one handler per IndexedDB object, set as the IDB API documents it
         db.onclose = () => {
           opened = null;
         };
         resolve(db);
       };
+      // oxlint-disable-next-line unicorn/prefer-add-event-listener -- one handler per IndexedDB request, set as the IDB API documents it
       req.onerror = () => resolve(null);
       req.onblocked = () => resolve(null);
     } catch {
@@ -63,7 +65,9 @@ async function run<T>(
         const tx = db.transaction(STORE, mode);
         const req = make(tx.objectStore(STORE));
         tx.oncomplete = () => resolve(req ? req.result : (done as T));
+        // oxlint-disable-next-line unicorn/prefer-add-event-listener -- one handler per IndexedDB transaction, set as the IDB API documents it
         tx.onerror = () => resolve(fail);
+        // oxlint-disable-next-line unicorn/prefer-add-event-listener -- one handler per IndexedDB transaction, set as the IDB API documents it
         tx.onabort = () => resolve(fail);
       } catch {
         resolve(fail);

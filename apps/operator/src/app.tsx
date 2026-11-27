@@ -236,6 +236,7 @@ function Shell() {
   useEffect(() => {
     if (signedIn) {
       wasSignedIn.current = true;
+      // oxlint-disable-next-line react/set-state-in-effect -- the session answer decides how the last session ended; signing in again clears it (auth: logic left as it is)
       setEnd(null);
     } else if (!session.isPending && wasSignedIn.current) {
       setEnd(

@@ -31,6 +31,7 @@ export function CardPaymentsProvider({ children }: { children: ReactNode }) {
       urlScheme="academorix"
       {...(APPLE_MERCHANT_ID ? { merchantIdentifier: APPLE_MERCHANT_ID } : {})}
     >
+      {/* oxlint-disable-next-line react/jsx-no-useless-fragment -- StripeProvider's children prop takes a single element; the fragment wraps any node */}
       <>{children}</>
     </StripeProvider>
   );

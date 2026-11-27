@@ -127,6 +127,7 @@ export function ConfirmFactor({
     autoStarted.current = true;
     void confirmWithPasskey(true);
     // Once per mount: the factors do not change while this shows.
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies, react-hooks/exhaustive-deps -- once per mount on purpose: re-running would open the passkey prompt again (step-up: logic left as it is)
   }, []);
 
   const confirm = (value: string) =>

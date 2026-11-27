@@ -107,6 +107,7 @@ export default function Live3DPane(p: Live3DPaneProps) {
       map.clear();
       latest.current.onView(null);
     };
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- the 3D view is made once per mount; it reads the latest props through `latest`
   }, []);
 
   // the shape: rebuild the scene, put the sun over the real place, then show what is on again
@@ -120,12 +121,15 @@ export default function Live3DPane(p: Live3DPaneProps) {
     v.setLevels(latest.current.levels);
     v.setLive(latest.current.live);
     buildChips();
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- a new model is the trigger for a rebuild; the chip builder reads the latest props
   }, [p.model]);
 
   // the place and the date shown (the data's own instant): the sun follows
   useEffect(() => {
     const v = view.current;
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- the sun moves only when the date or offset changes, not on every new place object
     if (v && p.place) v.setPlace({ pin: p.model.plot.pin, ...p.place });
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- the sun moves only when the date or offset changes, not on every new place object
   }, [p.place?.date, p.place?.utcOffset, p.model]);
 
   // what is on: outlines, floodlights and the chips' words. The page polls every few seconds and most answers say the
@@ -134,11 +138,14 @@ export default function Live3DPane(p: Live3DPaneProps) {
   const liveSig = liveSignature(p.live);
   useEffect(() => {
     view.current?.setLive(p.live);
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- the live signature and `detailOf` are the triggers; the chip builder reads the latest props
     buildChips();
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- the live signature stands for `p.live`: an unchanged poll skips the rebuild
   }, [liveSig, p.detailOf]);
 
   useEffect(() => view.current?.setTime(p.hour), [p.hour]);
   useEffect(() => view.current?.setQuality(p.quality), [p.quality]);
+  // oxlint-disable-next-line react/exhaustive-effect-dependencies, react-hooks/exhaustive-deps -- levels apply only when explode or isolate changes, not on every new levels object
   useEffect(() => view.current?.setLevels(p.levels), [p.levels.explode, p.levels.isolate]);
   useEffect(() => {
     const v = view.current;

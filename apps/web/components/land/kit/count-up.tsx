@@ -59,6 +59,7 @@ export function CountUp({
   useEffect(() => {
     if (!entered || played.current || !armed.current) return;
     if (reduced) {
+      // oxlint-disable-next-line react/set-state-in-effect -- reduced motion is known only after mount; the count shows its final value at once
       setShown(null);
       return;
     }

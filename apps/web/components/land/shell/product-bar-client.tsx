@@ -343,6 +343,7 @@ function Bar({
       window.removeEventListener(NAV_SCROLL_END, onScroll);
     };
     // Read again when the bar pins or lets go: its own position moves the line.
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- `stuck` is the trigger: the bar pinning or letting go moves the line, so it is measured again
   }, [anchorKey, stuck]);
 
   // More: topics that wrapped onto the (hidden) second line of the desktop list.

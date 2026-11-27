@@ -70,6 +70,7 @@ export function AuthFrame({
         primary: academy.brandColor,
       }),
     });
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- `resets` is the trigger: a brand reset feeds the academy theme again (auth: logic left as it is)
   }, [academy, feed, resets]);
   const slides = useSignInSlides(context === "signup" ? "signup" : "signin");
   const [interacted, setInteracted] = useState(false);

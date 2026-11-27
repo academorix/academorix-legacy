@@ -5,6 +5,7 @@ import { warn } from "encore.dev/log";
 import { publishBrandAsset } from "./brand-assets";
 import { SITE_IMAGE_PURPOSE } from "./site-image-purpose";
 import { careFiles, variantKey, variantMime } from "./bucket";
+import { HEIC_BRANDS } from "./content-sniff";
 import { FileRow, type FileEntity } from "./entities";
 import { fileDerive, type FileDeriveV1 } from "./events";
 import { getOrm } from "./orm";
@@ -112,9 +113,6 @@ export const renderPixelsVariant = async (p: Pixels, px: number): Promise<Buffer
     .toBuffer();
 
 // --- HEIC --------------------------------------------------------------------------------------------
-
-// ISO-BMFF major brands meaning HEIC / HEIF (https://github.com/strukturag/libheif/issues/83).
-const HEIC_BRANDS = new Set(["mif1", "msf1", "heic", "heix", "hevc", "hevx", "heim", "heis"]);
 
 /**
  * A HEIC upload: declared so, or the bytes say so (`ftyp` box's major brand) — iOS sometimes

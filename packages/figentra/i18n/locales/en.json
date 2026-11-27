@@ -33436,5 +33436,9 @@
   "help.page.staff-transfers.howTo.s3": "If the approval names clashing sessions, move or reassign them in the schedule, then approve again.",
   "console.staff.inbox.noAccessWhy": "Approving or cancelling a move needs permission to edit the academy structure where the staff member is moving. Ask an owner or admin.",
   "help.page.staff-transfers.faq.f1.q": "When does a move take effect?",
-  "console.staff.timeline.transferred": "Moved from {from} to {to} as {role}"
+  "console.staff.timeline.transferred": "Moved from {from} to {to} as {role}",
+  "setting.documentExpiry.reminderDays": "Document expiry reminders",
+  "ops.settings.group.notifications.documentExpiry": "Document expiry",
+  "setting.documentExpiry.reminderDays.description": "The days before a document expires on which its guardians are reminded, as whole numbers, with 0 for the day it expires. Each day is sent once. The standard is 30, 14, 7 and 0.",
+  "settingGroup.documentExpiry": "Document expiry"
 }

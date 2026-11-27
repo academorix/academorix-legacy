@@ -6,6 +6,7 @@ import { api } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 
 import { careFiles } from "./bucket";
+import { CONTENT_MISMATCH_MESSAGE, contentMatchesType } from "./content-sniff";
 import { FileRow } from "./entities";
 import { getOrm } from "./orm";
 import { uploadSlots, type UploadSlot } from "./cache";
@@ -73,6 +74,10 @@ export async function storeUpload(
     return { status: 415, message: "The file type doesn't match what was declared" };
   if (!body || body.length !== slot.sizeBytes)
     return { status: 400, message: "The uploaded file doesn't match what was declared" };
+  // ACA-2218 (F-15): the declared type is a claim; the magic bytes must agree (content-sniff.ts).
+  // A refusal stores nothing and keeps the token, like the type and size checks above.
+  if (!contentMatchesType(slot.mime, body))
+    return { status: 415, message: CONTENT_MISMATCH_MESSAGE };
   let bytes = body;
   if (slot.mime === SVG_MIME) {
     // Backlog V10: an SVG is never stored as sent. What lands in the bucket is the sanitiser's

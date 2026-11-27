@@ -33436,5 +33436,9 @@
   "help.page.staff-transfers.howTo.s2": "وافق عليه أو ارفضه من هنا. يتطلب الرفض ملاحظة.",
   "help.related.staff-transfers.desc": "التنقلات بين أقسام الأكاديمية التي تنتظر قرارًا.",
   "console.staff.inbox.noAccessWhy": "تتطلب الموافقة على النقل أو إلغاؤه صلاحية تعديل هيكل الأكاديمية حيث ينتقل الموظف. اطلب ذلك من المالك أو المسؤول.",
-  "help.page.staff-transfers.title": "تنقلات الموظفين"
+  "help.page.staff-transfers.title": "تنقلات الموظفين",
+  "setting.documentExpiry.reminderDays": "تذكيرات انتهاء المستندات",
+  "ops.settings.group.notifications.documentExpiry": "انتهاء المستندات",
+  "settingGroup.documentExpiry": "انتهاء المستندات",
+  "setting.documentExpiry.reminderDays.description": "الأيام التي تسبق انتهاء المستند ويُذكَّر فيها أولياء الأمور، بأعداد صحيحة، والصفر ليوم الانتهاء نفسه. يُرسَل التذكير مرة واحدة لكل يوم. المعتاد 30 و14 و7 و0."
 }

@@ -1,3 +1,5 @@
+import { localDateOf } from "@academorix/domain";
+
 /*
  * Dates on the Website pages, as the boards write them: "10 Nov" for a day, "21 Oct 15:12" for a
  * moment, "Today 09:20" for one today, all in Dubai time (the platform's clock). Pure: the caller
@@ -15,7 +17,8 @@ type Format = {
 export const shortDay = (format: Format, at: string): string =>
   `${format.date(at, { day: "numeric", timeZone: DUBAI })} ${format.date(at, { month: "short", timeZone: DUBAI })}`;
 
-const dayKey = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: DUBAI });
+/** The calendar day in Dubai (`YYYY-MM-DD`), through the shared zone helper. */
+const dayKey = (d: Date) => localDateOf(d, DUBAI);
 
 /** "21 Oct 15:12", or `today(time)` when the moment is on today's date in Dubai. */
 export function moment(

@@ -1,6 +1,6 @@
 import { ArrowRotateRight, ArrowUpRightFromSquare } from "@gravity-ui/icons";
 import { EmptyState } from "@heroui-pro/react/empty-state";
-import { Button, buttonVariants, Skeleton } from "@heroui/react";
+import { Button, buttonVariants, Link, Skeleton } from "@heroui/react";
 
 import { requestIdOf } from "@academorix/api";
 import { useOpsRosterAdmins } from "@academorix/api/react";
@@ -82,7 +82,7 @@ export function NoWebsiteAccess({ title }: { title: string }) {
       <EmptyState.Content>
         <div className="flex flex-wrap items-center justify-center gap-3">
           {first?.email ? (
-            <a
+            <Link
               className={buttonVariants({ size: "sm", variant: "outline" })}
               href={accessMailto(
                 first.email,
@@ -94,7 +94,7 @@ export function NoWebsiteAccess({ title }: { title: string }) {
               {/* The mail leaves Ops: the external mark after the words, and what it does said aloud. */}
               <ArrowUpRightFromSquare aria-hidden className="size-3.5 shrink-0 rtl:-scale-x-100" />
               <span className="sr-only">{t("ops.website.askOpensMail")}</span>
-            </a>
+            </Link>
           ) : first ? (
             <p className="type-small font-semibold">
               {t("ops.website.askFor", { names: first.name })}

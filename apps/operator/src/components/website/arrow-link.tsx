@@ -1,13 +1,13 @@
 import { ArrowRight } from "@gravity-ui/icons";
+import { Link } from "@heroui/react";
 import type { ReactNode } from "react";
-import { Link } from "react-router";
 
 /*
  * The standalone arrow link of the Ops Website pages (owner rule, 15 Nov night): the words, then an
  * arrow. Only the arrow moves, 4 px toward where it points, on hover and keyboard focus (the other
  * way in right-to-left, where it is also mirrored); the words get no underline. Reduced motion keeps
  * it still. `ArrowMark` is the same arrow for a ghost button that reads as a link: give the button
- * `className="group"`.
+ * `className="group"`. HeroUI's Link with `href`: the shell's router navigates.
  */
 
 export function ArrowMark() {
@@ -33,7 +33,7 @@ export function ArrowLink({
   return (
     <Link
       className={`group inline-flex min-h-9 items-center gap-1 type-small font-semibold no-underline focus-visible:rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${className ?? ""}`}
-      to={to}
+      href={to}
     >
       {children}
       <ArrowMark />

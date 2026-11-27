@@ -1,3 +1,5 @@
+import { localDateOf } from "@academorix/domain";
+
 /*
  * The record of a native reader's read of one language (Ops → Website → Words → Languages): the
  * pure rules for what the operator may enter. The server checks the same (a name, a day that is not
@@ -10,7 +12,7 @@ export type ReadProblem = "reader_missing" | "reader_long" | "day_invalid" | "da
 
 /** Today's date in Dubai (the platform's clock) as `YYYY-MM-DD`. */
 export function dubaiToday(now: Date = new Date()): string {
-  return now.toLocaleDateString("en-CA", { timeZone: "Asia/Dubai" });
+  return localDateOf(now, "Asia/Dubai");
 }
 
 const DAY = /^(\d{4})-(\d{2})-(\d{2})$/;

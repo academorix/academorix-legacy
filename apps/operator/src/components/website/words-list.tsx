@@ -1,11 +1,13 @@
 import { Pencil, TriangleExclamation } from "@gravity-ui/icons";
 import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
 import { Button, Chip } from "@heroui/react";
+import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 
 import { useI18n } from "@/lib/i18n";
 
 import { Tag } from "./controls";
-import { isChanged, type WordRow } from "@/lib/words-view";
+import type { WordLocale } from "@/lib/words-text";
+import { isChanged, type WordGroup, type WordRow } from "@/lib/words-view";
 
 type I18n = Pick<ReturnType<typeof useI18n>, "t" | "format">;
 
@@ -25,6 +27,35 @@ export const LIST_CLASS =
   "[&_tr[aria-selected=true]_td:first-child]:before:absolute [&_tr[aria-selected=true]_td:first-child]:before:inset-y-0 " +
   "[&_tr[aria-selected=true]_td:first-child]:before:start-0 [&_tr[aria-selected=true]_td:first-child]:before:w-[3px] " +
   "[&_tr[aria-selected=true]_td:first-child]:before:bg-mark [&_tr[aria-selected=true]_td:first-child]:before:content-['']";
+
+/** A phrase group's name for one phrase (a closed set, so every group has its catalogue key). */
+const GROUP_KEY: Record<WordGroup, AcademorixMessageKey> = {
+  button: "ops.words.group.button.one",
+  eyebrow: "ops.words.group.eyebrow.one",
+  sticky: "ops.words.group.sticky.one",
+  form: "ops.words.group.form.one",
+  email: "ops.words.group.email.one",
+  other: "ops.words.group.other.one",
+};
+
+/** A language's name (a closed set, so every language has its catalogue key). */
+const LANGUAGE_KEY: Record<WordLocale, AcademorixMessageKey> = {
+  en: "ops.words.lang.en",
+  ar: "ops.words.lang.ar",
+  ru: "ops.words.lang.ru",
+  hi: "ops.words.lang.hi",
+  ur: "ops.words.lang.ur",
+  bn: "ops.words.lang.bn",
+  ml: "ops.words.lang.ml",
+  fil: "ops.words.lang.fil",
+  fa: "ops.words.lang.fa",
+  "zh-Hans": "ops.words.lang.zh-Hans",
+  fr: "ops.words.lang.fr",
+  es: "ops.words.lang.es",
+  "pt-BR": "ops.words.lang.pt-BR",
+  de: "ops.words.lang.de",
+  tr: "ops.words.lang.tr",
+};
 
 /** The list's columns. Built at module scope: the cell renderers are not components of the list. */
 function wordColumns({ t, format }: I18n): DataGridColumn<WordRow>[] {
@@ -51,7 +82,7 @@ function wordColumns({ t, format }: I18n): DataGridColumn<WordRow>[] {
                   <TriangleExclamation aria-hidden className="size-3" />
                   <Chip.Label>
                     {missing.length === 1
-                      ? t("ops.words.noLanguage", { language: t(`ops.words.lang.${missing[0]!}`) })
+                      ? t("ops.words.noLanguage", { language: t(LANGUAGE_KEY[missing[0]!]) })
                       : t("ops.words.noLanguages", { count: missing.length })}
                   </Chip.Label>
                 </Chip>
@@ -70,7 +101,7 @@ function wordColumns({ t, format }: I18n): DataGridColumn<WordRow>[] {
           <Tag>
             {r.usedIn[0]
               ? t.dynamic(`ops.words.place.${r.usedIn[0]}`, r.usedIn[0])
-              : t(`ops.words.group.${r.group}.one`)}
+              : t(GROUP_KEY[r.group])}
           </Tag>
           {r.usedIn.length > 1 ? (
             <Tag>

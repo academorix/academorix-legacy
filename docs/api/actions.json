@@ -51619,7 +51619,7 @@
    },
    "output": {
     "type": "MedicalProfileViewWire",
-    "hash": "14837eb132f8"
+    "hash": "836297413a39"
    },
    "source": "services/care/medical/api.ts"
   },
@@ -51845,7 +51845,7 @@
    },
    "output": {
     "type": "MedicalProfileViewWire",
-    "hash": "14837eb132f8"
+    "hash": "836297413a39"
    },
    "source": "services/care/medical/api.ts"
   },
@@ -52116,7 +52116,7 @@
    },
    "output": {
     "type": "MedicalProfileViewWire",
-    "hash": "14837eb132f8"
+    "hash": "836297413a39"
    },
    "source": "services/care/medical/api.ts"
   },
@@ -52169,7 +52169,7 @@
    },
    "output": {
     "type": "MedicalProfileViewWire",
-    "hash": "14837eb132f8"
+    "hash": "836297413a39"
    },
    "source": "services/care/medical/api.ts"
   },
@@ -52323,7 +52323,9 @@
    "guards": [],
    "risk": null,
    "idempotency": "none",
-   "audit": [],
+   "audit": [
+    "record.viewed"
+   ],
    "resource": "medical",
    "invalidates": [],
    "app": null,
@@ -52437,7 +52439,7 @@
    },
    "output": {
     "type": "MedicalProfileViewWire",
-    "hash": "14837eb132f8"
+    "hash": "836297413a39"
    },
    "source": "services/care/medical/api.ts"
   },

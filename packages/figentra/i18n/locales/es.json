@@ -30796,6 +30796,8 @@
   "setting.safety.pickupPolicy": "Política de recogida",
   "setting.safety.autonomy": "Recogida independiente por edad",
   "setting.safety.region": "Región de autonomía",
+  "setting.safety.emergency.firstChunkSize": "Alertas de emergencia: personas alcanzadas en el primer paso",
+  "setting.safety.emergency.firstChunkSize.description": "Cuántos destinatarios alcanza a la vez el primer paso de una nueva alerta de emergencia (de 10 a 200). Su entrega activa la alerta; el resto sigue de 25 en 25. Se aplica a todas las academias.",
   "setting.payg.mode": "Pago por uso",
   "setting.payg.mode.description": "Cuándo se paga una sesión de pago por uso: en línea al reservar, en recepción al llegar, o con una factura enviada después de la sesión.",
   "setting.option.paygMode.online": "Pagar en línea al reservar",

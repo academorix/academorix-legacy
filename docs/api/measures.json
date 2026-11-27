@@ -3,16 +3,16 @@
  "version": 1,
  "totals": {
   "services": 47,
-  "sourceFiles": 1940,
-  "sourceLines": 404416,
-  "testFiles": 1097,
-  "testLines": 241966,
+  "sourceFiles": 1941,
+  "sourceLines": 404611,
+  "testFiles": 1099,
+  "testLines": 242206,
   "endpoints": 2338
  },
  "casts": {
   "services": {
    "asAny": 6,
-   "asNever": 3590,
+   "asNever": 3591,
    "asUnknownAs": 101
   },
   "workspaces": {
@@ -944,11 +944,11 @@
    }
   },
   "medical": {
-   "sourceLines": 2885,
-   "testLines": 2004,
+   "sourceLines": 3000,
+   "testLines": 2151,
    "casts": {
     "asAny": 0,
-    "asNever": 71,
+    "asNever": 72,
     "asUnknownAs": 3
    },
    "ceremony": {
@@ -968,7 +968,7 @@
    "handlers": {
     "endpoints": 20,
     "median": 37,
-    "p90": 89,
+    "p90": 84,
     "max": 120
    }
   },
@@ -1234,8 +1234,8 @@
    }
   },
   "safety": {
-   "sourceLines": 10695,
-   "testLines": 7135,
+   "sourceLines": 10775,
+   "testLines": 7228,
    "casts": {
     "asAny": 0,
     "asNever": 259,

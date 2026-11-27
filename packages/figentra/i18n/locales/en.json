@@ -28664,6 +28664,8 @@
   "setting.safety.pickupPolicy": "Pickup policy",
   "setting.safety.autonomy": "Independent pickup by age",
   "setting.safety.region": "Autonomy region",
+  "setting.safety.emergency.firstChunkSize": "Emergency alerts: people reached in the first step",
+  "setting.safety.emergency.firstChunkSize.description": "How many recipients the first step of a new emergency alert reaches at once (10 to 200). Its delivery makes the alert live; the rest follow 25 at a time. Applies to every academy.",
   "setting.payg.mode": "Pay-as-you-go payment",
   "setting.payg.mode.description": "When a pay-as-you-go session is paid: online while booking, at the desk on arrival, or on an invoice sent after the session.",
   "setting.option.paygMode.online": "Pay online when booking",

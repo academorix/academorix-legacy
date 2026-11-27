@@ -6,14 +6,15 @@ import { idem } from "../../lib/testing";
 import { soonSession } from "../../academy/scheduling/test-world";
 import { getOrm as notificationsOrm } from "../../platform/notifications/orm";
 import { intentsPort } from "./core";
-import { HANDOFF_CHUNK } from "./emergency-handoff";
+import { chunksFor, handedOffAfter } from "./emergency-handoff";
 import { emergencyHandoff } from "./events";
 import { careWorld, code, settled, type CareWorld } from "./test-world";
 
 /*
  * An emergency alert reaches EVERY recipient, however many: the request only stores the alert and
  * answers ("Sending to N"); the `emergency-handoff` job hands the recipients to notifications in
- * chunks of HANDOFF_CHUNK, each keyed per recipient (ACA-2190). A failure in a chunk is retried by
+ * chunks (the platform's first chunk, default 50, then HANDOFF_CHUNK), each keyed per recipient
+ * (ACA-2190, ACA-911). A failure in a chunk is retried by
  * the job itself and the per-recipient dedupe keys keep it at exactly one alert each.
  */
 
@@ -109,7 +110,7 @@ describe("an alert to more than 1,000 recipients", () => {
     try {
       const b = await safety.sendEmergencyBroadcast(req, { authData: w.owner });
       const n = b.recipients.length;
-      expect(n).toBeGreaterThan(2 * HANDOFF_CHUNK);
+      expect(n).toBeGreaterThan(handedOffAfter(2));
       // Once the first chunk is confirmed the alert is live for staff, and it can't be discarded.
       await vi.waitFor(
         async () =>
@@ -130,7 +131,7 @@ describe("an alert to more than 1,000 recipients", () => {
       await settled(w, b.id, 540_000);
       expect(await delivered(b.id)).toEqual({ alerts: n, people: n, ours: GUARDIANS });
       // One emit per chunk, plus the failed one sent again.
-      expect(calls).toBeGreaterThanOrEqual(Math.ceil(n / HANDOFF_CHUNK) + 1);
+      expect(calls).toBeGreaterThanOrEqual(chunksFor(n) + 1);
     } finally {
       spy.mockRestore();
     }
@@ -182,14 +183,14 @@ describe("an alert to more than 1,000 recipients", () => {
         async () =>
           expect(
             (await safety.emergencyBroadcast({ id: b.id }, { authData: w.owner })).handedOff,
-          ).toBe(2 * HANDOFF_CHUNK),
+          ).toBe(handedOffAfter(2)),
         { timeout: 150_000, interval: 200 },
       );
       await new Promise((r) => setTimeout(r, 3_000));
       const now = await safety.emergencyBroadcast({ id: b.id }, { authData: w.owner });
-      expect(now.handedOff).toBe(2 * HANDOFF_CHUNK);
+      expect(now.handedOff).toBe(handedOffAfter(2));
       expect(now.handoffCompletedAt).toBeNull();
-      expect((await delivered(b.id)).alerts).toBe(2 * HANDOFF_CHUNK);
+      expect((await delivered(b.id)).alerts).toBe(handedOffAfter(2));
       expect(calls).toBe(2);
     } finally {
       release();

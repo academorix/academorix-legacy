@@ -1212,6 +1212,7 @@ export const endpointSpecs = {
       op: "list",
       method: "GET",
       params: ["q", "teamId"],
+      sensitive: true,
       key: ["medical", "roster"],
     },
     /** `POST /medical/clearances` (medical.recordClearance) */
@@ -1247,6 +1248,7 @@ export const endpointSpecs = {
       op: "list",
       method: "GET",
       params: ["teamId"],
+      sensitive: true,
       key: ["medical", "team"],
     },
     /** `PUT /medical/profiles/:athleteId` (medical.updateMedicalProfile) */

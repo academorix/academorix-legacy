@@ -241176,7 +241176,7 @@
      "athletes"
     ]
    },
-   "source": "services/care/medical/api.ts:1263"
+   "source": "services/care/medical/api.ts:1301"
   },
   {
    "service": "medical",
@@ -241505,7 +241505,7 @@
     ],
     "name": "MedicalCardViewWire"
    },
-   "source": "services/care/medical/api.ts:455"
+   "source": "services/care/medical/api.ts:492"
   },
   {
    "service": "medical",
@@ -241835,7 +241835,7 @@
     ],
     "name": "MedicalCardViewWire"
    },
-   "source": "services/care/medical/api.ts:600"
+   "source": "services/care/medical/api.ts:637"
   },
   {
    "service": "medical",
@@ -242241,6 +242241,13 @@
         },
         "expired": {
          "type": "boolean"
+        },
+        "replacedBy": {
+         "type": "string",
+         "nullable": true
+        },
+        "inForce": {
+         "type": "boolean"
         }
        },
        "required": [
@@ -242257,7 +242264,9 @@
         "recordedAt",
         "issuedByName",
         "injuryLabel",
-        "expired"
+        "expired",
+        "replacedBy",
+        "inForce"
        ],
        "name": "ClearanceViewWire"
       }
@@ -242384,7 +242393,7 @@
     ],
     "name": "MedicalProfileViewWire"
    },
-   "source": "services/care/medical/api.ts:881"
+   "source": "services/care/medical/api.ts:919"
   },
   {
    "service": "medical",
@@ -242762,6 +242771,13 @@
         },
         "expired": {
          "type": "boolean"
+        },
+        "replacedBy": {
+         "type": "string",
+         "nullable": true
+        },
+        "inForce": {
+         "type": "boolean"
         }
        },
        "required": [
@@ -242778,7 +242794,9 @@
         "recordedAt",
         "issuedByName",
         "injuryLabel",
-        "expired"
+        "expired",
+        "replacedBy",
+        "inForce"
        ],
        "name": "ClearanceViewWire"
       }
@@ -242905,7 +242923,7 @@
     ],
     "name": "MedicalProfileViewWire"
    },
-   "source": "services/care/medical/api.ts:1039"
+   "source": "services/care/medical/api.ts:1077"
   },
   {
    "service": "medical",
@@ -243272,6 +243290,13 @@
         },
         "expired": {
          "type": "boolean"
+        },
+        "replacedBy": {
+         "type": "string",
+         "nullable": true
+        },
+        "inForce": {
+         "type": "boolean"
         }
        },
        "required": [
@@ -243288,7 +243313,9 @@
         "recordedAt",
         "issuedByName",
         "injuryLabel",
-        "expired"
+        "expired",
+        "replacedBy",
+        "inForce"
        ],
        "name": "ClearanceViewWire"
       }
@@ -243415,7 +243442,7 @@
     ],
     "name": "MedicalProfileViewWire"
    },
-   "source": "services/care/medical/api.ts:972"
+   "source": "services/care/medical/api.ts:1010"
   },
   {
    "service": "medical",
@@ -243765,6 +243792,13 @@
         },
         "expired": {
          "type": "boolean"
+        },
+        "replacedBy": {
+         "type": "string",
+         "nullable": true
+        },
+        "inForce": {
+         "type": "boolean"
         }
        },
        "required": [
@@ -243781,7 +243815,9 @@
         "recordedAt",
         "issuedByName",
         "injuryLabel",
-        "expired"
+        "expired",
+        "replacedBy",
+        "inForce"
        ],
        "name": "ClearanceViewWire"
       }
@@ -243908,7 +243944,7 @@
     ],
     "name": "MedicalProfileViewWire"
    },
-   "source": "services/care/medical/api.ts:736"
+   "source": "services/care/medical/api.ts:774"
   },
   {
    "service": "medical",
@@ -244429,6 +244465,13 @@
         },
         "expired": {
          "type": "boolean"
+        },
+        "replacedBy": {
+         "type": "string",
+         "nullable": true
+        },
+        "inForce": {
+         "type": "boolean"
         }
        },
        "required": [
@@ -244445,7 +244488,9 @@
         "recordedAt",
         "issuedByName",
         "injuryLabel",
-        "expired"
+        "expired",
+        "replacedBy",
+        "inForce"
        ],
        "name": "ClearanceViewWire"
       }
@@ -244572,7 +244617,7 @@
     ],
     "name": "MedicalProfileViewWire"
    },
-   "source": "services/care/medical/api.ts:760"
+   "source": "services/care/medical/api.ts:798"
   },
   {
    "service": "medical",
@@ -244716,7 +244761,7 @@
     ],
     "name": "MedicalRosterWire"
    },
-   "source": "services/care/medical/api.ts:1126"
+   "source": "services/care/medical/api.ts:1164"
   },
   {
    "service": "medical",
@@ -244796,7 +244841,7 @@
      "athletes"
     ]
    },
-   "source": "services/care/medical/api.ts:1217"
+   "source": "services/care/medical/api.ts:1246"
   },
   {
    "service": "messaging",

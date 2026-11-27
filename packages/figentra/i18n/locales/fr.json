@@ -26040,6 +26040,8 @@
   "setting.safety.pickupPolicy": "Règles de récupération",
   "setting.safety.ratioRules": "Ratios entraîneur-athlètes",
   "setting.safety.region": "Région d'autonomie",
+  "setting.safety.emergency.firstChunkSize": "Alertes d'urgence : personnes jointes à la première étape",
+  "setting.safety.emergency.firstChunkSize.description": "Nombre de destinataires que la première étape d'une nouvelle alerte d'urgence atteint en même temps (de 10 à 200). Sa remise rend l'alerte active ; les autres suivent par 25. S'applique à toutes les académies.",
   "setting.security.factor.graceDays": "Jours pour le configurer",
   "setting.security.factor.graceDays.description": "Le délai dont dispose le nouveau personnel avant que la connexion en deux étapes devienne obligatoire.",
   "setting.security.factor.requireFor": "Exiger la connexion en deux étapes pour",

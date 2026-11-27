@@ -28925,6 +28925,8 @@
   "setting.safety.pickupPolicy": "Política de retirada",
   "setting.safety.autonomy": "Retirada independente por idade",
   "setting.safety.region": "Região de autonomia",
+  "setting.safety.emergency.firstChunkSize": "Alertas de emergência: pessoas alcançadas na primeira etapa",
+  "setting.safety.emergency.firstChunkSize.description": "Quantos destinatários a primeira etapa de um novo alerta de emergência alcança de uma vez (de 10 a 200). A entrega dela ativa o alerta; os demais seguem de 25 em 25. Vale para todas as academias.",
   "setting.payg.mode": "Pagamento avulso",
   "setting.payg.mode.description": "Quando uma sessão avulsa é paga: on-line na reserva, na recepção na chegada ou em uma fatura enviada após a sessão.",
   "setting.option.paygMode.online": "Pagar on-line na reserva",

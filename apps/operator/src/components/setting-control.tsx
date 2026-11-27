@@ -182,7 +182,7 @@ function ListControl({
       ) : (
         <ul
           aria-label={label}
-          className="divide-y divide-separator rounded-lg border border-separator"
+          className="divide-y divide-separator rounded-surface border border-separator"
         >
           {value.map((item) => (
             <li key={item} className="flex items-center justify-between gap-2 px-3 py-1.5">

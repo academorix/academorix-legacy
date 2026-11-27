@@ -4,8 +4,8 @@
  "totals": {
   "topics": 125,
   "subscriptions": 280,
-  "cronJobs": 115,
-  "services": 47
+  "cronJobs": 116,
+  "services": 48
  },
  "topics": [
   {
@@ -3658,6 +3658,13 @@
    "schedule": null,
    "every": "10m",
    "source": "services/platform/support/jobs.ts"
+  },
+  {
+   "name": "oversight-figures",
+   "service": "oversight",
+   "schedule": null,
+   "every": "1h",
+   "source": "services/oversight/oversight/figures-job.ts"
   },
   {
    "name": "people-enrollment-sweep",

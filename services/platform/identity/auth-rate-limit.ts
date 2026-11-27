@@ -237,6 +237,12 @@ export type PhoneSendUserLimits = typeof PHONE_SEND_USER_LIMITS;
  */
 export type PhoneSendCap = "codes" | "numbers" | "unavailable";
 
+/**
+ * Every cap a `PHONE_CODE_CAP_REACHED` line can carry: the per-user ones above, and `global`, the platform-wide hourly
+ * ceiling on paid sends (`capPhoneSendGlobal`, ACA-2225).
+ */
+export type PhoneSendCapTag = PhoneSendCap | "global";
+
 /** The log message a per-user send-otp refusal writes (warn level): the alert matches on it. */
 export const PHONE_CODE_CAP_REACHED = "phone code cap reached";
 
@@ -413,6 +419,51 @@ export async function capPhoneSend(
   const d = await consumePhoneSend(counter, opts.userId, opts.number, limits, rateLimitNow());
   if (d.allowed) return;
   warn(PHONE_CODE_CAP_REACHED, { cap: d.cap, userId: opts.userId });
+  throw new APIError("TOO_MANY_REQUESTS", tooManyBody(), {
+    "retry-after": String(d.retryAfter),
+  });
+}
+
+/**
+ * A platform-wide ceiling on paid phone code sends (ACA-2225): the per-user caps above stop one account, but nothing
+ * else stops many accounts (open sign-up) or many known numbers from adding up to a large Twilio bill. Counted for
+ * every send-otp that reaches the paid send, signed in or not, after the per-user cap (a request that cap refuses
+ * never spends the platform's budget), as one fixed clock-hour window over a single key.
+ *
+ * Generous on purpose: at launch scale the busiest hour is far below it, so only a run of abuse reaches it, and then
+ * the alert on `PHONE_CODE_CAP_REACHED` with the cap `global` fires. Email sign-in (magic link, password) is untouched
+ * by it, so nobody is locked out of their account while it holds.
+ *
+ * Fails OPEN on a cache error (logged by `consume`): a signed-in caller is already refused by the per-user cap, which
+ * fails closed, and refusing every phone code platform-wide during a cache blip would be the larger harm.
+ */
+export const PHONE_SEND_GLOBAL_LIMIT: RateLimitRule = {
+  bucket: "auth-phone-send-global",
+  max: 500,
+  windowMs: HOUR,
+};
+
+/** The single key the platform-wide count is kept under (one bucket for everyone). */
+const PHONE_SEND_GLOBAL_KEY = "all";
+
+/**
+ * The platform-wide send-otp ceiling, applied by the phone plugin's `sendOTP` (better-auth.ts) right before the paid
+ * send, for every HTTP caller (`fromHttp`). Throws the backend's standard 429 (`resource_exhausted`, `Retry-After`: the
+ * end of the clock hour) when the hour's budget is spent, and writes one `PHONE_CODE_CAP_REACHED` warn line with the
+ * cap `global` and the user id when there is a session, never the number.
+ */
+export async function capPhoneSendGlobal(
+  counter: IntKeyspace<RateLimitKey>,
+  opts: { enabled: boolean; fromHttp: boolean; userId?: string },
+  rule: RateLimitRule = PHONE_SEND_GLOBAL_LIMIT,
+): Promise<void> {
+  if (!opts.enabled || !opts.fromHttp) return;
+  const d = await consume(counter, rule, PHONE_SEND_GLOBAL_KEY, rateLimitNow());
+  if (d.allowed) return;
+  warn(PHONE_CODE_CAP_REACHED, {
+    cap: "global" satisfies PhoneSendCapTag,
+    ...(opts.userId ? { userId: opts.userId } : {}),
+  });
   throw new APIError("TOO_MANY_REQUESTS", tooManyBody(), {
     "retry-after": String(d.retryAfter),
   });

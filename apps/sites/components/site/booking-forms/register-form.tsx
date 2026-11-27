@@ -377,7 +377,7 @@ export function RegisterForm(p: {
       <h2 className="st-h3">{s.beforeSend}</h2>
       {who === "child" ? (
         <div className="col g6">
-          <label className="st-check">
+          <label className="st-check st-consent">
             <input className="sr" name="consent" type="checkbox" value="guardian" />
             <span aria-hidden="true" className="cbx">
               <Ic className="bf-tick" name="check" size={12} />
@@ -388,7 +388,7 @@ export function RegisterForm(p: {
         </div>
       ) : null}
       {legal.length ? (
-        <label className="st-check">
+        <label className="st-check st-consent">
           <input className="sr" name="consent" type="checkbox" value="terms" />
           <span aria-hidden="true" className="cbx">
             <Ic className="bf-tick" name="check" size={12} />

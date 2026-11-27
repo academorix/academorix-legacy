@@ -3,3 +3,4 @@
 .ax[dir="rtl"] select.input{background-position:14px 50%,19px 50%}
 @media (pointer: coarse){.ax .bf select.input,.ax .bf select.input.sm{height:44px;font-size:16px}}
 @media (forced-colors: active){.ax select.input{appearance:auto;background-image:none}}
+.ax label.st-consent{min-block-size:44px;padding-block:12px}

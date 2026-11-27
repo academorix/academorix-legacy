@@ -11,12 +11,12 @@ import { Ic } from "../icons";
  */
 
 /**
- * The form fields' sheet (styles/v3/fields: the select look, ACA-1019), linked by every form that
- * can draw one of those fields; React puts it in the head once, however many ask. Bump `v` when the
- * sheet changes.
+ * The form fields' sheet (styles/v3/fields: the select look, ACA-1019; the consent line,
+ * ACA-1022), linked by every form that can draw one of those fields; React puts it in the head
+ * once, however many ask. Bump `v` when the sheet changes.
  */
 export function FieldsSheet() {
-  return <link href="/v3/generated/fields.css?v=1" precedence="default" rel="stylesheet" />;
+  return <link href="/v3/generated/fields.css?v=2" precedence="default" rel="stylesheet" />;
 }
 
 export function StepHead({

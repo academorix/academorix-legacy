@@ -2493,6 +2493,9 @@ a later decision differ, the later one is written there.
   picker, a native `<select className="input">`, in the one field look: no platform chrome, the chevron drawn at the
   inline end in the muted colour (mirrored in Arabic), 44 px and 16 px words on a touch screen, the system arrow under
   forced colours (`styles/v3/fields`, linked by each form through `FieldsSheet`; ACA-1019).
+  **MUST** A consent line is the checkbox's own label (`label.st-check.st-consent` around the box and the sentence),
+  unticked until the visitor ticks it, the wording unchanged; a 44 px target, the box on the first line of a
+  sentence that wraps, a policy link inside it underlined in the link colour (ACA-1022).
 
 ### 5g.7 Data display
 
@@ -3018,6 +3021,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 
 | Date | Change |
 | --- | --- |
+| 27 Nov 2026 | Academy websites: a consent line is the checkbox's own label, unticked, a 44 px target, the policy link underlined (5g.6, SITE-T27, ACA-1022) |
 | 27 Nov 2026 | Academy websites: a select is the phone's own picker in the one field look (5g.6, SITE-T26, ACA-1019) |
 | 27 Nov 2026 | Academy websites on the kept renderer: motion tokens by name, no control scales, more contrast and forced colours in a media-linked sheet (5g.11, SITE-T32, ACA-1044) |
 | 26 Nov 2026 | Component language (C, the ledge): C1 to C10 in one table under 5g.4, each rule in one line with the section that holds it and its date (ACA-1783) |

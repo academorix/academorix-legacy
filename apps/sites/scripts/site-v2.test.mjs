@@ -768,3 +768,30 @@ test("a select is the phone's own picker in the common field look (ACA-1019): no
     assert.match(read(f), /<select\s+className="input/, `${f}: a select wears the field look`);
   }
 });
+
+test("a consent line takes the common look (ACA-1022, look only): its own label, unticked, 44 px, the link underlined", () => {
+  const form = read("components", "site", "booking-forms", "register-form.tsx");
+  const boxes = [
+    ...form.matchAll(/<label className="([^"]+)">\s*<input ([^>]*name="consent"[^>]*)\/>/g),
+  ];
+  assert.equal(boxes.length, 2, "the guardian line and the terms line");
+  for (const [, cls, input] of boxes) {
+    // The sentence is the label around the box: a tap on the words ticks it, and it is the name.
+    assert.equal(cls, "st-check st-consent");
+    assert.match(input, /type="checkbox"/);
+    // Unticked until the visitor ticks it, whatever the form remembers.
+    assert.doesNotMatch(input, /defaultChecked|checked=/);
+  }
+  // The policy links sit inside the terms sentence as underlined words in the link colour; a tap on a
+  // link inside a label opens it and never ticks the box (HTML label activation).
+  assert.match(form, /<SiteNavLink className="st-ilink" href=\{p\.termsHref\}/);
+  const site = read("public", "v3", "site.css");
+  assert.match(site, /\.ax \.st-ilink\{color:var\(--link\);text-decoration:underline;/);
+  // The box on the first line of a sentence that wraps.
+  assert.match(site, /\.ax \.st-check\{display:flex;align-items:flex-start;/);
+  assert.match(site, /\.ax \.st-check \.cbx\{margin-block-start:2px\}/);
+  // The whole line is a 44 px target (the fields sheet, linked by the form).
+  const fields = read("public", "v3", "generated", "fields.css");
+  assert.match(fields, /\.ax label\.st-consent\{min-block-size:44px;padding-block:12px\}/);
+  assert.match(form, /<FieldsSheet \/>/);
+});

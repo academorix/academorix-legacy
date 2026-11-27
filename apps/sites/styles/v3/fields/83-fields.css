@@ -40,3 +40,13 @@
     background-image: none;
   }
 }
+
+/* A consent line (ACA-1022, SITE-T27; look only): the sentence is the checkbox's own label, so a tap
+   on the words ticks it and it is the box's accessible name; unticked until the visitor ticks it.
+   The whole line is a 44 px target, the box sits on the first line of a sentence that wraps, and the
+   policy link inside it (st-ilink) is in the link colour and always underlined; a tap on the link
+   opens it and never ticks the box. */
+.ax label.st-consent {
+  min-block-size: 44px;
+  padding-block: 12px;
+}

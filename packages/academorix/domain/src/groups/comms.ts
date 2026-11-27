@@ -5,6 +5,7 @@ export * from "../stories";
 export * from "../messaging";
 export * from "../community";
 export * from "../marketing";
+export * from "../marketing-in-app";
 export * from "../site";
 export * from "../site-v2";
 export * from "../site-locales";

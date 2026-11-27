@@ -160,6 +160,10 @@ const PAGES: Readonly<Record<string, readonly [string, readonly string[]]>> = {
     "/marketing/short-links",
     ["marketing-campaigns", "marketing-reports", "marketing-settings"],
   ],
+  "marketing-in-app": [
+    "/marketing/in-app",
+    ["marketing-campaigns", "marketing-audiences", "marketing-settings"],
+  ],
   reports: ["/reports", ["finance-overview", "attendance-analytics", "marketing-reports"]],
   "onboarding-funnel": ["/reports/onboarding", ["reports", "staff", "settings"]],
   // Row 2.34 pages (help-content.test: every live top-level page has a help page).

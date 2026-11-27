@@ -19,6 +19,7 @@ import {
   deliverIntent,
   emailAcademy,
   emailRecipient,
+  marketingConsentOf,
   rememberTenant,
   smsCallbackUrl,
 } from "./core";
@@ -37,6 +38,7 @@ import { textSuppressed } from "./text-suppressions";
  *   syncMarketingConsent   keeps the second consent layer's read model (marketing_consents)
  *   deliverMarketing       hands recipient × channel intents (category `marketing`, one
  *                          dedupeKey per pair) to the pipeline and answers each decision
+ *   myMarketingConsentLayer  the CALLER's own channels opted in on this layer (in-app reads, R1-100)
  *   sendMarketingTest      a test send to the CALLER only — their own address, devices and
  *                          number, taken from their session, never from the request (2.4)
  */
@@ -79,6 +81,29 @@ export const syncMarketingConsent = api(
         }
       });
       return { applied };
+    }),
+);
+
+/**
+ * The caller's own opted-in channels on the second consent layer (marketing's in-app read checks
+ * both layers before it shows a banner or pop-up, R1-100). The user is the session's, never input.
+ */
+export const myMarketingConsentLayer = api(
+  {
+    expose: false,
+    auth: true,
+    method: "GET",
+    path: "/internal/notifications/marketing-consent/mine",
+  },
+  async (): Promise<{ optedIn: string[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const layer = await withTenant(await getOrm(), a, (em) => marketingConsentOf(em, a.userID));
+      return {
+        optedIn: Object.entries(layer)
+          .filter(([, on]) => on === true)
+          .map(([channel]) => channel),
+      };
     }),
 );
 

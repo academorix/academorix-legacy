@@ -1,0 +1,79 @@
+// Types for monitoring.mjs (plain ESM so CI runs it with any Node, no build step).
+
+export type Env = "prod" | "staging";
+export type Surface = "web" | "console" | "api" | "ops" | "help" | "sites";
+export type MonitorType = "status" | "keyword" | "expected_status_code";
+
+export interface Notify {
+  call: boolean;
+  sms: boolean;
+  email: boolean;
+  push: boolean;
+}
+
+export interface AlertPolicy {
+  regions: string[];
+  checkFrequency: number;
+  requestTimeout: number;
+  recoveryPeriod: number;
+  confirmationPeriod: number;
+  notify: Record<Env, Notify>;
+}
+
+export interface Monitor {
+  key: string;
+  env: Env;
+  surface: Surface;
+  name: string;
+  url: string;
+  type: MonitorType;
+  keyword?: string;
+  expectedStatusCodes?: number[];
+}
+
+export interface Heartbeat {
+  name: string;
+  secret: string;
+  period: number;
+  grace: number;
+}
+
+export interface MonitoringConfig {
+  alertPolicy: AlertPolicy;
+  monitors: Monitor[];
+  heartbeats: Heartbeat[];
+}
+
+export interface ApiRecord {
+  id: string;
+  attributes: Record<string, unknown>;
+}
+
+export type SyncStep =
+  | { action: "create"; name: string; attributes: Record<string, unknown> }
+  | { action: "update"; id: string; name: string; changes: Record<string, unknown> }
+  | { action: "ok"; id: string; name: string };
+
+export const CONFIG_PATH: URL;
+export const ENVS: Env[];
+export const SURFACES: Surface[];
+export const TYPES: MonitorType[];
+
+export function loadMonitoring(path?: URL | string): MonitoringConfig;
+export function validateMonitoring(cfg: MonitoringConfig): string[];
+export function monitorAttributes(m: Monitor, policy: AlertPolicy): Record<string, unknown>;
+export function attributeChanges(
+  want: Record<string, unknown>,
+  have: Record<string, unknown> | undefined,
+): Record<string, unknown>;
+export function planSync(
+  cfg: MonitoringConfig,
+  existing: ApiRecord[],
+  opts?: { env?: Env },
+): { steps: SyncStep[]; unmanaged: { id: string; name: unknown; url: unknown }[] };
+export function heartbeatDrift(
+  cfg: MonitoringConfig,
+  existing: ApiRecord[],
+): { name: string; problem: string }[];
+export function smokeTargets(cfg: MonitoringConfig, env: string, surfaces?: string[]): Monitor[];
+export function judgeProbe(m: Monitor, status: number, body?: string): string | null;

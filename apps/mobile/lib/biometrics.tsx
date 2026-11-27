@@ -224,6 +224,7 @@ export function BiometricLock({
         <View
           className="absolute inset-0 items-center justify-center gap-5 bg-background px-8"
           accessibilityViewIsModal
+          testID="biometricLock.cover"
         >
           <View className="size-16 items-center justify-center rounded-full bg-accent-soft">
             <Icon as={LockKeyhole} size={30} />

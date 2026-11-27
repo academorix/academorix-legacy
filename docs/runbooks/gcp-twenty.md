@@ -61,6 +61,10 @@ The order (each step a tfvars pull request applied by CI; no hand applies):
 2. The owner runs `gcloud run services proxy figentra-twenty --region <region> --project <project>
    --port 8080`, opens `http://localhost:8080`, makes the first account and the workspace (name
    "Academorix"), and turns on two-step sign-in for it if the version offers it.
+   **Open (CTO), before the first serve:** LB-only ingress (CTO 27 Nov) closes this path: `gcloud run
+   services proxy` calls the `*.run.app` address from the owner's machine, which ingress now refuses. The
+   step needs a ruling on its private path first (`figentra-ops-cloudflare-access.md` §5, "Private setup
+   steps").
 3. `twenty_setup_window = false`: sign-up closes, `SERVER_URL` is the public address again. Twenty stays
    private (owners through the proxy only).
 4. The owner puts the host behind Cloudflare Access (Zero Trust → Access → Applications → Self-hosted,
@@ -74,11 +78,9 @@ The order (each step a tfvars pull request applied by CI; no hand applies):
 5. `twenty_behind_cloudflare_access = true` and `twenty_public_access = true` in one pull request. From here
    Access is the first gate and Twenty's own sign-in (invitation only) the second.
 
-The generated `*.run.app` address does not pass through Cloudflare, so once Twenty is public it is reachable
-there without Access until the domain step closes it (the same open item as GlitchTip,
-`docs/runbooks/gcp-glitchtip.md` section 2 and section 3 question 9). Until then Twenty's own sign-in
-(sign-up closed, invitation only) is the only gate on that address; the CTO decides whether step 5 waits for
-the domain step.
+The generated `*.run.app` address is **closed** (CTO, 27 Nov): ingress is `INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER`,
+so `crm.figentra.com` through Cloudflare, Access and the load balancer (Cloud Armor: Cloudflare's ranges only)
+is the only way in (`infra/figentra-ops/lb.tf`).
 
 ## 3. Settings (CTO ruling 4)
 

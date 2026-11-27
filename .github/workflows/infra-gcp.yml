@@ -109,6 +109,10 @@ jobs:
       - name: terraform validate (no backend, no cloud)
         working-directory: infra/${{ matrix.root }}
         run: terraform init -backend=false -input=false && terraform validate
+      - name: terraform test (mocked provider, no cloud)
+        if: matrix.root == 'figentra-ops'
+        working-directory: infra/${{ matrix.root }}
+        run: terraform test -var-file=envs/production.tfvars
       - name: shellcheck
         run: shellcheck infra/gcp-bootstrap.sh infra/gcp-app/scripts/ci.sh infra/figentra-ops/scripts/ci.sh infra/gcp-app/scan/image/entrypoint.sh
       - name: bootstrap dry run (prints the commands only)

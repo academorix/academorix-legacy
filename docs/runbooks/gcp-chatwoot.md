@@ -75,13 +75,17 @@ switch). Three validations in `variables.tf` hold the order:
 - a public Chatwoot is refused until `chatwoot_super_admin_made = true` (Chatwoot gives the first super
   admin to whoever opens the installation screen first).
 
-Both `envs/*.tfvars` hold `chatwoot_public_access = false` and `chatwoot_behind_cloudflare_access = false`.
+`envs/production.tfvars` holds `chatwoot_public_access = false` and `chatwoot_behind_cloudflare_access = false`.
 The order, each step a tfvars pull request applied by CI:
 
 1. `serve.chatwoot = true`. Nobody but the project's owners (who hold `run.routes.invoke` through
    `roles/owner`) can reach the service. The owner opens it through `gcloud run services proxy
    figentra-chatwoot --region <region> --project <project>` and creates the super admin on the
    installation screen.
+   **Open (CTO), before the first serve:** LB-only ingress (CTO 27 Nov) closes this path: `gcloud run
+   services proxy` calls the `*.run.app` address from the owner's machine, which ingress now refuses. The
+   step needs a ruling on its private path first (`figentra-ops-cloudflare-access.md` §5, "Private setup
+   steps").
 2. The owner turns on two-step sign-in for that account (section 3) and checks that sign-up is closed
    (Super Admin → Settings → `ENABLE_ACCOUNT_SIGNUP` is `false`).
 3. Idris creates `Figentra Desk (agents)` and, once the domain step exists, the DNS
@@ -99,10 +103,9 @@ without it, and the policy is unchanged.
 **What Access changes for agents.** The Chatwoot mobile app signs in with an API token, not a browser, so it
 cannot pass Access; agents use the web dashboard (mobile push relay is off anyway, section 3).
 
-The generated `*.run.app` address is reachable too once `chatwoot_public_access = true`, and it does not pass
-through Cloudflare (neither Access nor the edge rate limit covers it) until the domain step closes it (the
-same window as GlitchTip, `docs/runbooks/gcp-glitchtip.md` section 2 and section 3 question 9); Chatwoot's
-own sign-in and Rack::Attack cover that address. The CTO decides whether step 4 waits for the domain step.
+The generated `*.run.app` address is **closed** (CTO, 27 Nov): ingress is `INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER`,
+so `desk.figentra.com` through Cloudflare, Access and the load balancer (Cloud Armor: Cloudflare's ranges only)
+is the only way in (`infra/figentra-ops/lb.tf`).
 
 ## 3. Settings (CTO ruling 3)
 

@@ -195,7 +195,7 @@ module "web" {
   image                 = var.image
   service_account_email = var.service_account_email
   deletion_protection   = local.deletion_protection
-  ingress               = "INGRESS_TRAFFIC_ALL"
+  ingress               = var.ingress # LB only (CTO 27 Nov): *.run.app closed, the root refuses anything else while serving
   invoker_members       = []
   # Agents sign in from browsers with no Google identity, so a usable Chatwoot is public; Chatwoot's own
   # sign-in (two-step, sign-up closed) is then the gate. A CTO decision with no default (the root refuses

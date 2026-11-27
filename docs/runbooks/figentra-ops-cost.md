@@ -99,7 +99,7 @@ Notes on the sources:
 - **Images:** GlitchTip 6.2.6, Chatwoot v4.19.1, Twenty v2.57.1 and Cloud SQL Proxy 2.28.0 (`images.json`),
   about 2.3 GiB in all.
 - **Network:** Direct VPC egress, private services access, no NAT, no public IP on Cloud SQL or Redis
-  (`network.tf`, `database.tf`, `redis.tf`): nothing billed. Internet egress (staff browsers, SDK replies,
+  (`network.tf`, `database.tf`, `redis.tf`): nothing billed. The public way in is the load balancer (section 3a). Internet egress (staff browsers, SDK replies,
   Resend) and Cloud Logging stay small; each app carries $0.50–1.00 for them.
 - **Secrets:** one version each, replicated in the data region only (one location). Accesses happen when an
   instance starts: far below 10,000 a month.
@@ -126,6 +126,30 @@ charge (section 1). Ruling 4 (database ownership) is a one-off SQL step by the o
 
 Cloud SQL is 97 % of the platform without Redis, 79 % with it. One HA instance carries all three databases
 (ruling 2), so GlitchTip, Chatwoot and Twenty do not each pay for a database server.
+
+## 3a. The load-balancer path (CTO, 27 Nov): estimates, **unverified**
+
+`infra/figentra-ops/lb.tf`: one global external HTTPS load balancer for all three hosts, Cloud Armor allowing
+Cloudflare's ranges only, a Google-managed certificate per host. The rows below are **estimates from list
+prices as remembered, not read from the pricing pages on 27 Nov**; the apply request re-reads them (section 9)
+from [Cloud Load Balancing pricing][lbp], [Cloud Armor pricing][armor] and [Certificate Manager pricing][cm].
+
+| # | Resource | Production (Doha), estimate | USD, **unverified** |
+| --- | --- | --- | --- |
+| L1 | Global forwarding rule `figentra-ops-https` (`EXTERNAL_MANAGED`, the first 5 rules are one price) | 730 × about 0.025 per hour | about 18.25 |
+| L2 | Load balancer data processing (inbound and outbound through the proxy) | about 50 GiB a month × about 0.008–0.012 per GiB | about 0.60 |
+| L3 | Cloud Armor (Standard): one policy, four rules (three allow, one deny), requests | about 5 + 4 × 1, plus about 0.75 per million requests | about 10.00 |
+| L4 | Certificate Manager: three Google-managed certificates and DNS authorizations | at most about 0.20 each a month, possibly inside a free allowance | at most 0.60 |
+| L5 | Global static IPv4 address `figentra-ops-lb` | no charge while a forwarding rule uses it | 0.00 |
+| | **Load-balancer path** | from the first app that serves (L4 from the first apply) | **about 29** |
+
+L1–L3 and L5 exist only while at least one app serves (`local.lb_on`), so a first apply with nothing serving
+bills L4 only. Cloudflare's side (proxied DNS, Access) is on the Figentra Cloudflare account and adds no
+Google Cloud line.
+
+[lbp]: https://cloud.google.com/vpc/network-pricing#lb
+[armor]: https://cloud.google.com/armor/pricing
+[cm]: https://cloud.google.com/certificate-manager/pricing
 
 ## 4. GlitchTip (ACA-2121)
 
@@ -206,12 +230,12 @@ Each cell is the full sum of its rows: the platform (with Redis only when Chatwo
 app's data rows from the first apply** (buckets, secrets, database growth: $5.19) and the serving rows of the
 apps named.
 
-| What serves | Production, ceiling | Production, working month |
-| --- | --- | --- |
-| Nothing (the first apply) | 251 | 251 |
-| GlitchTip | 373 | 373 |
-| GlitchTip + Chatwoot | 708 | 615 |
-| GlitchTip + Chatwoot + Twenty | **986** | **800** |
+| What serves | Production, ceiling | Production, working month | With the load-balancer path (section 3a, unverified) |
+| --- | --- | --- | --- |
+| Nothing (the first apply) | 251 | 251 | 252 |
+| GlitchTip | 373 | 373 | about 402 |
+| GlitchTip + Chatwoot | 708 | 615 | about 737 / 644 |
+| GlitchTip + Chatwoot + Twenty | **986** | **800** | **about 1,015 / 829** |
 
 How they are worked: platform without Redis 246.00 + data rows 5.19 = 251.19; GlitchTip's serving rows (G1,
 G2, G5) 121.91; Chatwoot brings Redis 56.76 and C1–C6 + C10 278.52 ceiling / 185.33 working; Twenty T1–T4 + T8
@@ -223,7 +247,7 @@ The yes the owner gives per app:
 
 | Yes for | Adds per month | Covers |
 | --- | --- | --- |
-| The first app (any) | platform without Redis and the data rows, about $251 | section 3 |
+| The first app (any) | platform without Redis and the data rows, about $251, plus the load-balancer path, about $29 (unverified) | sections 3 and 3a |
 | GlitchTip | about $122 | section 4 |
 | Chatwoot | about $188 (working month) to $281 (ceiling), plus Redis $57 if Twenty does not serve yet | section 5 |
 | Twenty | about $187 (working month) to $280 (ceiling), plus Redis $57 if Chatwoot does not serve yet | section 6 |
@@ -258,6 +282,7 @@ The apply request (CI, `infra-gcp.yml`, job `approve-ops-production`) carries th
 day from the pricing pages above or the Cloud Billing Catalog API with the read-only plan identity, for:
 Cloud Run instance-based, request-based (active and idle), jobs and worker pools; Cloud SQL Enterprise HA
 vCPU, memory, SSD and backups; Memorystore Standard M1 (live page, not the archive); Cloud Storage Standard;
-Secret Manager; Cloud Scheduler. If an app's total moves by more than 10 % from section 7, the request says so
+Secret Manager; Cloud Scheduler; and section 3a's estimates (global forwarding rule, load balancer data
+processing, Cloud Armor policy, rules and requests, Certificate Manager), which are not yet verified. If an app's total moves by more than 10 % from section 7, the request says so
 and waits for the owner's word again. The owner sets `FIGENTRA_OPS_APPLY` only after his yes
 (`docs/runbooks/gcp-infra.md` §13.3).

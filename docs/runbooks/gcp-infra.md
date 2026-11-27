@@ -349,7 +349,7 @@ project.
 | Step | What | Why |
 | --- | --- | --- |
 | 0 | Prints the owner's `gcloud projects create <project>` and `gcloud billing projects link` lines, then stops if the project is not there | The project is the boundary: no shared IAM, no shared network with an app project |
-| 1 | APIs: run, sqladmin, redis, secretmanager, artifactregistry, compute, servicenetworking, cloudscheduler, iam, iamcredentials, sts, storage, cloudresourcemanager | Cloud Run reaches the private network by **Direct VPC egress**, so no `vpcaccess` connector (nothing to pay for or patch) |
+| 1 | APIs: run, sqladmin, redis, secretmanager, artifactregistry, compute, servicenetworking, cloudscheduler, iam, iamcredentials, sts, storage, cloudresourcemanager, certificatemanager | Cloud Run reaches the private network by **Direct VPC egress**, so no `vpcaccess` connector (nothing to pay for or patch) |
 | 2 | State bucket `<project>-tfstate`: versioned, uniform access, public access prevention; the ops identities reach its `figentra-ops/` prefix only | The project's own bucket |
 | 3 | WIF pool `github`, provider `academorix-legacy`: this repository only; `attribute.gate = apply-production` only for a job of `infra-gcp.yml` on `main` in that GitHub Environment | The same mapping as gcp-app, in the ops project's own pool |
 | 4 | `tf-ops-plan@` (any job of the repo) and `tf-ops-deploy@` (gate `apply-production` only); no keys | Their own pair in their own project: the ops root never uses gcp-app's `tf-plan` / `tf-deploy` and the other way round |
@@ -370,6 +370,7 @@ project.
 | `roles/artifactregistry.writer` | the four ops repositories only |
 | custom `figentraOpsCreate` (project, unconditioned) | `cloudsql.instances.create`, `secretmanager.secrets.create`, `storage.buckets.create`: a create is checked before the resource has a name to match (the Cloud Run creates come with `run.admin`) |
 | `roles/redis.admin`, `roles/cloudscheduler.admin`, `roles/compute.networkAdmin`, `roles/servicenetworking.networksAdmin` (project, unconditioned) | Memorystore, Cloud Scheduler and VPC networks take no resource-name condition |
+| `roles/compute.loadBalancerAdmin`, `roles/compute.securityAdmin`, `roles/certificatemanager.editor` (project, unconditioned; plan: `compute.networkViewer`, `certificatemanager.viewer`) | the load-balancer path (`lb.tf`, CTO 27 Nov): serverless NEGs, backend services, URL map, HTTPS proxy, SSL policy, forwarding rule and address; the Cloud Armor policy; Google-managed certificates. None takes a resource-name condition |
 
 Known limits, accepted (the project boundary is what makes them acceptable):
 
@@ -386,8 +387,19 @@ Known limits, accepted (the project boundary is what makes them acceptable):
 **With no staging, the first production apply is the proof** (each is a one-line fix in the script if it
 fails): the Cloud SQL, Secret Manager and bucket conditions are accepted with these resource names; worker pools
 and Cloud Scheduler are available in `me-central1`; `figentraOpsCreate` plus `run.admin` cover every create
-the plan makes. The first apply runs with `serve = {}` (platform and data layer only), so a refusal there
+the plan makes; the load-balancer roles cover `lb.tf` (with Cloud Run's `run.admin` for the NEG's service). The
+first apply runs with `serve = {}` (platform, data layer and the three certificates only), so a refusal there
 touches no running app.
+
+**The way in: the load-balancer path** (CTO, 27 Nov; `infra/figentra-ops/lb.tf`). Every ops service runs with
+ingress `INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER`, so its `*.run.app` address is closed; the only way in is
+Cloudflare (proxied DNS on `figentra.com`, Access) → a global external HTTPS load balancer whose Cloud Armor
+policy admits Cloudflare's published ranges only (`cloudflare_ip_ranges` in the tfvars, copied from
+<https://www.cloudflare.com/ips/>, never fetched at plan time) → a serverless NEG per serving app. Each host has a
+Google-managed certificate (Certificate Manager, DNS authorization). Variable validation refuses any serving or
+public app unless the ingress is LB-only, the load balancer is on and the Cloudflare list is not empty, and
+`terraform test` (`infra/figentra-ops/tests/lb.tftest.hcl`, mocked provider, run in CI's `test` job) proves both
+the refusals and the happy path. DNS and certificate records: `figentra-ops-cloudflare-access.md` §5.
 
 ### 13.2 CI (`infra-gcp.yml`)
 
@@ -453,9 +465,12 @@ so a bootstrapped production plans and applies its data layer; nothing serves un
 5. **Values and yes** (2 min, when each app is to serve): the secret values in Infisical (GlitchTip secret key,
    Chatwoot `SECRET_KEY_BASE`, HMAC token and the three `chatwoot-ar-encryption-*`, Twenty `APP_SECRET` and
    `ENCRYPTION_KEY`, the Resend SMTP key, a Resend key whose account has `figentra.com` verified: the apps
-   send as `errors@`, `desk@` and `crm@figentra.com`); the cost yes per app (`figentra-ops-cost.md` §7). DNS
-   for `errors.`, `desk.` and `crm.figentra.com` in the FIGENTRA Cloudflare account once each app serves and
-   the domain step exists (`figentra-ops-cloudflare-access.md` §5).
+   send as `errors@`, `desk@` and `crm@figentra.com`); the cost yes per app (`figentra-ops-cost.md` §7). DNS in
+   the FIGENTRA Cloudflare account (CTO, `figentra-ops-cloudflare-access.md` §5): the three `_acme-challenge`
+   CNAMEs (output `certificate_dns_records`, DNS only) right after the first apply, and the proxied `A`
+   records `errors`, `desk`, `crm` to `load_balancer_ip` once the first app serves. Before Chatwoot or Twenty
+   first serves: the CTO's ruling on their private setup path (LB-only ingress closes `gcloud run services
+   proxy`; the same §5).
 6. **Cloudflare Access** (CTO, 27 Nov; Idris through the Cloudflare API after the first ops apply, not in
    code; the exact bodies and DNS records in `figentra-ops-cloudflare-access.md`): GlitchTip's web UI with the
    ingest paths bypassed (`gcp-glitchtip.md` §2) before the first DSN; Chatwoot's whole host before

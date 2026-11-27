@@ -207,31 +207,47 @@ source, in the same pull request.
 
 ## 5. DNS records (FIGENTRA account, zone `figentra.com`, all **Proxied**)
 
-Access only sees traffic that passes through Cloudflare, so every record is proxied (orange cloud).
+**The load-balancer path (CTO, 27 Nov).** Every request comes in through Cloudflare (proxied DNS and Access) to
+a global external HTTPS load balancer (`infra/figentra-ops/lb.tf`), whose Cloud Armor policy admits
+**Cloudflare's published ranges only**; a serverless NEG per app hands the request to Cloud Run, whose ingress is
+`INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER`, so the `*.run.app` addresses are **closed** to the internet. Variable
+validation refuses any serving or public app without that whole path (LB-only ingress, the load balancer on, a
+non-empty Cloudflare list), and `terraform_data.lb_guard` repeats the check against the plan's own resources.
 
-| Name | Environment | Type | Target |
+| Name | Type | Proxy | Target |
 | --- | --- | --- | --- |
-| `errors` | production | see below | GlitchTip's service, output `glitchtip_url` of `infra/figentra-ops` |
-| `desk` | production | see below | Chatwoot's web service, output `chatwoot_url` |
-| `crm` | production | see below | Twenty's server, output `twenty_url` |
+| `errors` | `A` | **Proxied** | the root's output `load_balancer_ip` (Figentra Errors) |
+| `desk` | `A` | **Proxied** | output `load_balancer_ip` (Figentra Desk) |
+| `crm` | `A` | **Proxied** | output `load_balancer_ip` (Figentra CRM) |
+| `_acme-challenge.errors`, `_acme-challenge.desk`, `_acme-challenge.crm` | `CNAME` | DNS only | output `certificate_dns_records` (name, type and data per host) |
 
-**What the Terraform produces today: the `*.run.app` address only.** The root's outputs `glitchtip_url`,
-`chatwoot_url` and `twenty_url` are each Cloud Run service's generated `https://….run.app` address (`null`
-until the app serves). The root makes **no domain mapping and no load balancer** (no
-`google_cloud_run_domain_mapping`, URL map or serverless NEG in `infra/figentra-ops` or `infra/gcp-modules`). A
-proxied `CNAME support → <chatwoot_url host>` does not serve: Google's front end routes by the `Host` header,
-and Cloudflare's Host-header override (Origin Rules) is Enterprise only (developers.cloudflare.com, "Origin
-Rules", read 27 Nov 2026). So the record's type and target come from the **domain step**, still open
-(`gcp-glitchtip.md` §3 question 9, the CTO's call):
-
-- **Production (`me-central1`)**: Cloud Run domain mappings are not offered in `me-central1` (Cloud Run docs,
-  "Mapping custom domains", read 27 Nov 2026), so the domain step is a global external Application Load
-  Balancer with a serverless NEG per service; each record is then an **`A` record to the load balancer's
-  address** (an output the domain step adds).
-
-The domain step also closes the `*.run.app` address (`default_uri_disabled = true`), which otherwise reaches
-the services without Access once they are public (`gcp-glitchtip.md` §2). Until it lands, Idris creates the
-Access applications (they protect nothing yet, and cost nothing) but no DNS record.
+- **Certificates.** Each host has a **Google-managed certificate** in Certificate Manager, validated by a DNS
+  authorization: the three `CNAME` records above (DNS only; Cloudflare cannot proxy them anyway). They exist
+  from the first apply with the load balancer on, so the CTO adds them before any app serves; the certificate
+  issues within minutes to hours and renews on its own while the hosts stay proxied (a certificate validated
+  through the load balancer could not: Cloudflare answers for the proxied name).
+- **The `A` records** exist once the first app serves (`load_balancer_ip` is `null` before: no address, URL
+  map, proxy, forwarding rule or Cloud Armor policy is made, or billed, while nothing serves). A host whose app
+  does not serve yet is redirected to `https://figentra.com` by the load balancer, never to another app.
+- **Cloudflare SSL/TLS mode: Full (strict)** for the three hosts (a Configuration Rule on `errors.`, `desk.` and
+  `crm.figentra.com` if the zone default is lower): the load balancer presents its valid Google-managed
+  certificate. **Always Use HTTPS** on: the load balancer listens on 443 only.
+- **Cloud Armor's list** is `cloudflare_ip_ranges` in `infra/figentra-ops/envs/production.tfvars`, copied by hand
+  from <https://www.cloudflare.com/ips/> (`https://www.cloudflare.com/ips-v4` and `/ips-v6`; 15 IPv4 and 7 IPv6
+  ranges, read 27 Nov 2026), never fetched at plan time. When Cloudflare announces a change, a pull request
+  updates the tfvars and the list in `ci/scripts/figentra-ops-root.test.mjs` together; CI plans it, the
+  production approval applies it. A request from anywhere else (including the `*.run.app` address, which
+  ingress closes first) never reaches an app.
+- **Private setup steps (open, a CTO ruling).** LB-only ingress also closes `gcloud run services proxy`, which
+  calls the `*.run.app` address from the owner's machine. Chatwoot's super-admin step and Twenty's setup
+  window (`gcp-chatwoot.md` §2, `gcp-twenty.md` §2) used it while the app was private (no `allUsers`
+  invoker), and a private app cannot be reached through the load balancer either, since a browser carries no
+  Google identity. So before Chatwoot or Twenty first serves, the CTO rules on their private path.
+  Recommendation: for that one step, make the app reachable through the load balancer (`*_public_access =
+  true` with `*_behind_cloudflare_access = true`) while its Access application allows **the owner's email
+  only**, then widen the policy to the staff domains once the step is done. That needs a change to the
+  validations that keep a public Chatwoot from serving before its super admin exists, so it is not made here.
+  GlitchTip needs no such step.
 
 ## 6. Checks (anonymous, after the DNS records exist)
 
@@ -241,6 +257,9 @@ Access applications (they protect nothing yet, and cost nothing) but no DNS reco
   widget Bypass does not exist, `https://desk.figentra.com/packs/js/sdk.js` → `302` too. Once it exists:
   `sdk.js` → `200`, `/app` still `302`.
 - `https://crm.figentra.com/` → `302`.
+- The `*.run.app` addresses (outputs `glitchtip_url`, `chatwoot_url`, `twenty_url`) answer `404` or `403` from
+  Google's front end (ingress closed); a request straight to `load_balancer_ip` with a `Host` header, from
+  outside Cloudflare, gets `403` from Cloud Armor.
 
 ## 7. Then the tfvars (each a pull request, applied by CI)
 

@@ -22,8 +22,9 @@
 #   0. figentra-ops: nothing. It prints the owner's project creation and billing link, and stops (outside a
 #      dry run) if the project does not exist yet. This script never creates a project.
 #   1. APIs of the root (gcp-app: run, artifactregistry, iam, iamcredentials, sts, storage,
-#      cloudresourcemanager; figentra-ops adds sqladmin, redis, secretmanager, compute, servicenetworking and
-#      cloudscheduler. Cloud Run reaches the private network by Direct VPC egress: no vpcaccess connector).
+#      cloudresourcemanager; figentra-ops adds sqladmin, redis, secretmanager, compute, servicenetworking,
+#      cloudscheduler and certificatemanager. Cloud Run reaches the private network by Direct VPC egress: no
+#      vpcaccess connector; the public way in is the external HTTPS load balancer, infra/figentra-ops/lb.tf).
 #   2. Terraform state bucket <project>-tfstate in the project's region: versioned, uniform
 #      access, public access prevention enforced (figentra-ops keeps its state under the figentra-ops/ prefix).
 #   3. Workload Identity Federation: pool "github", provider "academorix-legacy" (GitHub OIDC),
@@ -72,10 +73,13 @@
 #              checked before the resource has a name to match) and, because Memorystore, Cloud Scheduler
 #              and VPC networks do not take resource-name conditions, roles/redis.admin,
 #              roles/cloudscheduler.admin, roles/compute.networkAdmin and
-#              roles/servicenetworking.networksAdmin on the project.
+#              roles/servicenetworking.networksAdmin on the project; for the load-balancer path (lb.tf)
+#              roles/compute.loadBalancerAdmin, roles/compute.securityAdmin (Cloud Armor) and
+#              roles/certificatemanager.editor on the project (none takes a resource-name condition).
 #              roles/iam.serviceAccountUser on the three runtime accounts only;
 #              roles/artifactregistry.writer on the four ops repositories only (the image mirror).
-#   tf-ops-plan: roles/run.viewer on the project, unconditioned; the matching read-only roles under the
+#   tf-ops-plan: roles/run.viewer and roles/certificatemanager.viewer on the project, unconditioned; the
+#              matching read-only roles under the
 #              same conditions; roles/storage.objectViewer on the state bucket's figentra-ops/ prefix. Plans run
 #              with -lock=false.
 set -euo pipefail
@@ -151,7 +155,7 @@ else
   APIS=(run.googleapis.com sqladmin.googleapis.com redis.googleapis.com secretmanager.googleapis.com
     artifactregistry.googleapis.com compute.googleapis.com servicenetworking.googleapis.com
     cloudscheduler.googleapis.com iam.googleapis.com iamcredentials.googleapis.com sts.googleapis.com
-    storage.googleapis.com cloudresourcemanager.googleapis.com)
+    storage.googleapis.com cloudresourcemanager.googleapis.com certificatemanager.googleapis.com)
 fi
 PLAN_SA="${PLAN_NAME}@${PROJECT}.iam.gserviceaccount.com"
 DEPLOY_SA="${DEPLOY_NAME}@${PROJECT}.iam.gserviceaccount.com"
@@ -433,6 +437,14 @@ ops_root() {
   project_grant "$P" roles/compute.networkViewer None
   project_grant "$D" roles/servicenetworking.networksAdmin None
   project_grant "$P" "projects/${PROJECT}/roles/figentraOpsNetworkView" None
+  # The load-balancer path (CTO 27 Nov, infra/figentra-ops/lb.tf): serverless NEGs, backend services, the URL
+  # map, the HTTPS proxy, the SSL policy, the forwarding rule and its address; Cloud Armor; Google-managed
+  # certificates in Certificate Manager. None takes a resource-name condition: project-wide, in the ops-only
+  # project. The plan identity reads them through compute.networkViewer (above) and certificatemanager.viewer.
+  project_grant "$D" roles/compute.loadBalancerAdmin None
+  project_grant "$D" roles/compute.securityAdmin None
+  project_grant "$D" roles/certificatemanager.editor None
+  project_grant "$P" roles/certificatemanager.viewer None
   echo "# ${PROJECT} holds the ops tools only: the project-wide roles above reach nothing else (runbook §13)."
 }
 

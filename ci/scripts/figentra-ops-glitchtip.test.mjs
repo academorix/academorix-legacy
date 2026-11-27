@@ -44,7 +44,9 @@ test("allUsers never appears in the module: public calls only through public_inv
   assert.doesNotMatch(main, /allUsers|allAuthenticatedUsers/);
   assert.match(service, /public_invoker\s*=\s*var\.public_ingestion/);
   assert.match(service, /invoker_members\s*=\s*\[\]/);
-  assert.match(service, /ingress\s*=\s*"INGRESS_TRAFFIC_ALL"/);
+  // LB only (CTO 27 Nov): the ingress comes from the root, which takes INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER
+  assert.match(service, /ingress\s*=\s*var\.ingress/);
+  assert.doesNotMatch(main, /INGRESS_TRAFFIC_ALL"/);
 });
 
 test("exactly one instance (all_in_one runs the periodic jobs in the web process), registration off", () => {

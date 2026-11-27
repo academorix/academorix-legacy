@@ -107,6 +107,7 @@ module "glitchtip" {
   region                = var.region
   environment           = var.environment
   serve                 = lookup(var.serve, "glitchtip", false)
+  ingress               = var.run_ingress
   public_url            = var.glitchtip_public_url
   image                 = local.images["glitchtip"]
   service_account_email = local.service_accounts["glitchtip"]
@@ -123,6 +124,7 @@ module "chatwoot" {
   region                = var.region
   environment           = var.environment
   serve                 = lookup(var.serve, "chatwoot", false)
+  ingress               = var.run_ingress
   public_url            = var.chatwoot_public_url
   public_access         = var.chatwoot_public_access
   retention_days        = var.chatwoot_retention_days
@@ -142,6 +144,7 @@ module "twenty" {
   region                = var.region
   environment           = var.environment
   serve                 = lookup(var.serve, "twenty", false)
+  ingress               = var.run_ingress
   public_url            = var.twenty_public_url
   public_access         = var.twenty_public_access
   setup_window          = var.twenty_setup_window

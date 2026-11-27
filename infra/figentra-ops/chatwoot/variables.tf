@@ -83,3 +83,12 @@ variable "smtp_secret_id" {
   description = "The shared Resend SMTP key's secret (name only)."
   type        = string
 }
+
+variable "ingress" {
+  description = "Cloud Run ingress of the public service, from the root's run_ingress. CTO (27 Nov): INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER, so the *.run.app address is closed and the only way in is the external HTTPS load balancer behind Cloudflare (../lb.tf); the root refuses any other value while an app serves or is public."
+  type        = string
+  validation {
+    condition     = contains(["INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER", "INGRESS_TRAFFIC_INTERNAL_ONLY", "INGRESS_TRAFFIC_ALL"], var.ingress)
+    error_message = "ingress must be a Cloud Run v2 ingress value."
+  }
+}

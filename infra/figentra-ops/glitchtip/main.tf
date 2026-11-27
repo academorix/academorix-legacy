@@ -31,7 +31,7 @@ module "service" {
   name                  = "figentra-glitchtip"
   image                 = var.image
   service_account_email = var.service_account_email
-  ingress               = "INGRESS_TRAFFIC_ALL"
+  ingress               = var.ingress # LB only (CTO 27 Nov): *.run.app closed, the root refuses anything else while serving
   invoker_members       = []
   public_invoker        = var.public_ingestion
 

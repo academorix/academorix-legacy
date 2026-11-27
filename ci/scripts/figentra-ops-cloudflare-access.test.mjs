@@ -177,22 +177,37 @@ test("the widget path table cites the Chatwoot v4.19.1 source for every bypassed
   assert.match(widget, /\*\*Not now\.\*\*/);
 });
 
-test("DNS: every host named, proxied, its target read from the root's outputs", () => {
+test("DNS: every host proxied to the load balancer; the certificate CNAMEs DNS only; Cloudflare-only Armor", () => {
   const dns = section(runbook, "## 5. DNS records");
+  assert.match(dns, /FIGENTRA account, zone `figentra\.com`/);
   for (const name of ["errors", "desk", "crm"])
-    assert.match(dns, new RegExp(`^\\| \`${name}\` \\|`, "m"), name);
-  assert.match(dns, /\*\*Proxied\*\*/);
-  const outputs = read("infra/figentra-ops/outputs.tf");
-  for (const o of ["glitchtip_url", "chatwoot_url", "twenty_url"]) {
-    assert.match(outputs, new RegExp(`output "${o}"`), o);
-    assert.match(dns, new RegExp(`\`${o}\``), o);
-  }
-  // the root makes no domain mapping or load balancer yet: the runbook says so instead of guessing
-  for (const f of ["main.tf", "outputs.tf", "network.tf"])
-    assert.doesNotMatch(
-      read(`infra/figentra-ops/${f}`),
-      /google_cloud_run_domain_mapping|google_compute_url_map|serverless_deployment/,
-      f,
+    assert.match(
+      dns,
+      new RegExp(
+        `^\\| \`${name}\` \\| \`A\` \\| \\*\\*Proxied\\*\\* \\| .*\`load_balancer_ip\``,
+        "m",
+      ),
+      name,
     );
-  assert.match(dns, /no domain mapping and no load balancer/);
+  assert.match(
+    dns,
+    /`_acme-challenge\.errors`, `_acme-challenge\.desk`, `_acme-challenge\.crm` \| `CNAME` \| DNS only \| output `certificate_dns_records`/,
+  );
+  assert.match(dns, /Full \(strict\)/);
+  assert.match(dns, /https:\/\/www\.cloudflare\.com\/ips\//);
+  assert.match(dns, /`INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER`/);
+  const outputs = read("infra/figentra-ops/outputs.tf");
+  for (const o of ["load_balancer_ip", "certificate_dns_records"])
+    assert.match(outputs, new RegExp(`output "${o}"`), o);
+  // the root builds the load balancer (no Cloud Run domain mapping: not offered in me-central1)
+  const lb = read("infra/figentra-ops/lb.tf");
+  for (const r of [
+    "google_compute_url_map",
+    "google_compute_region_network_endpoint_group",
+    "google_compute_security_policy",
+    "google_certificate_manager_certificate",
+    "google_compute_global_forwarding_rule",
+  ])
+    assert.match(lb, new RegExp(`resource "${r}"`), r);
+  assert.doesNotMatch(lb, /google_cloud_run_domain_mapping/);
 });

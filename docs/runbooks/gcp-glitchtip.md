@@ -96,13 +96,12 @@ section 5); the steps below are the same in the dashboard.
    302 to the Access sign-in, `https://errors.figentra.com/_health/` answers 200, and one test event from
    the console's SDK arrives (section 4).
 
-**The `run.app` address.** The `allUsers` grant makes the whole service public on its generated `*.run.app`
-address too (ingress `INGRESS_TRAFFIC_ALL`), and that address does not pass through Cloudflare, so Access and
-the edge rate limits do not cover it. Until the domain step closes it (`default_uri_disabled = true` with a
-Cloud Run domain mapping or a load balancer in front, or ingress `INTERNAL_AND_CLOUD_LOAD_BALANCING`; Cloud
-Run domain mappings are not offered in every region, so check `me-central1` first), GlitchTip's own sign-in
-(registration and organization creation off) is the UI's gate on that address. That is an open item for the
-CTO (section 3, question 9), not something this step can close.
+**The `run.app` address is closed** (CTO, 27 Nov). The service's ingress is
+`INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER`: the only way in is `errors.figentra.com` through Cloudflare and the
+external HTTPS load balancer, whose Cloud Armor policy admits Cloudflare's ranges only
+(`infra/figentra-ops/lb.tf`, `figentra-ops-cloudflare-access.md` §5). The `allUsers` invoker grant stays: the
+load balancer forwards requests without a Google identity, and Access plus GlitchTip's own sign-in are the
+gates.
 
 Also kept: Cloudflare rate limiting on the ingest paths (as for the AWS stack), and the DPA note as in ADR
 0008: no user, IP, screenshots or replay are sent by the SDKs.
@@ -133,9 +132,9 @@ Also kept: Cloudflare rate limiting on the ingest paths (as for the AWS stack), 
 8. Decided (cost lever 1): the proxy sidecar takes `cloud_sql_proxy_cpu` / `cloud_sql_proxy_memory` from the
    tfvars, 1 vCPU / 256 MiB; a quarter vCPU would be a later pull request (`docs/runbooks/figentra-ops-cost.md`
    section 8).
-9. The `*.run.app` address bypasses Cloudflare Access (section 2). Closing it needs the domain step
-   (domain mapping or load balancer, then `default_uri_disabled`); until then the UI on that address is
-   gated by GlitchTip's own sign-in only. CTO: accept that window, or make the domain step come first.
+9. Decided (CTO, 27 Nov): the load-balancer path. Ingress LB-only (`*.run.app` closed), a serverless NEG
+   behind a global external HTTPS load balancer, Cloud Armor allowing Cloudflare's ranges only, a
+   Google-managed certificate for `errors.figentra.com` (`infra/figentra-ops/lb.tf`).
 
 ## 4. What the apply needs first (none of it exists yet)
 

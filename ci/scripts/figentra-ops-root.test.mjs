@@ -519,3 +519,165 @@ test("turning an app off touches only its running services, never its data; prod
   assert.match(stripComments(read("database.tf")), /deletion_protection\s*=\s*true/);
   assert.match(block(base, 'resource "google_storage_bucket" "this"'), /force_destroy\s*=\s*false/);
 });
+
+// --- the load-balancer path (CTO, 27 Nov): lb.tf ---------------------------------------------------------
+
+// Cloudflare's published ranges, https://www.cloudflare.com/ips-v4 and https://www.cloudflare.com/ips-v6, read
+// 27 Nov 2026. The tfvars copy them by hand (never fetched at plan time); a change there changes this list too.
+const CLOUDFLARE = [
+  "173.245.48.0/20",
+  "103.21.244.0/22",
+  "103.22.200.0/22",
+  "103.31.4.0/22",
+  "141.101.64.0/18",
+  "108.162.192.0/18",
+  "190.93.240.0/20",
+  "188.114.96.0/20",
+  "197.234.240.0/22",
+  "198.41.128.0/17",
+  "162.158.0.0/15",
+  "104.16.0.0/13",
+  "104.24.0.0/14",
+  "172.64.0.0/13",
+  "131.0.72.0/22",
+  "2400:cb00::/32",
+  "2606:4700::/32",
+  "2803:f800::/32",
+  "2405:b500::/32",
+  "2405:8100::/32",
+  "2a06:98c0::/29",
+  "2c0f:f248::/32",
+];
+const lb = stripComments(read("lb.tf"));
+
+test("LB only: every ops service takes the root's run_ingress, INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER; *.run.app closed", () => {
+  for (const [f, text] of all) assert.doesNotMatch(text, /"INGRESS_TRAFFIC_ALL"\s*$/m, f);
+  const ingress = block(vars, 'variable "run_ingress"');
+  assert.match(ingress, /default\s*=\s*"INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER"/);
+  const rootMain = stripComments(read("main.tf"));
+  for (const app of apps) {
+    assert.match(block(rootMain, `module "${app}"`), /ingress\s*=\s*var\.run_ingress/, app);
+    assert.match(stripComments(read(`${app}/main.tf`)), /^\s*ingress\s*=\s*var\.ingress$/m, app);
+    assert.match(read(`${app}/variables.tf`), /variable "ingress"/, app);
+  }
+  // the committed tfvars never open it
+  assert.doesNotMatch(
+    stripComments(read("envs/production.tfvars")),
+    /run_ingress|load_balancer_enabled/,
+  );
+});
+
+test("validation refuses any serving or public app without LB-only ingress, the load balancer or the Cloudflare list", () => {
+  const anyOn =
+    /length\(\[for app, on in var\.serve : app if on\]\) == 0 && !var\.public_ingestion && var\.chatwoot_public_access != true && var\.twenty_public_access != true/;
+  const ingress = block(vars, 'variable "run_ingress"');
+  assert.match(ingress, /var\.run_ingress == "INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER" \|\| \(/);
+  assert.match(ingress, anyOn);
+  const on = block(vars, 'variable "load_balancer_enabled"');
+  assert.match(on, /default\s*=\s*true/);
+  assert.match(on, /var\.load_balancer_enabled \|\| \(/);
+  assert.match(on, anyOn);
+  const cf = block(vars, 'variable "cloudflare_ip_ranges"');
+  assert.doesNotMatch(cf, /default\s*=/);
+  assert.match(cf, /length\(var\.cloudflare_ip_ranges\) > 0 \|\| \(/);
+  assert.match(cf, anyOn);
+  assert.match(cf, /can\(cidrhost\(r, 0\)\) && r != "0\.0\.0\.0\/0" && r != "::\/0"/);
+  assert.match(cf, /https:\/\/www\.cloudflare\.com\/ips\//);
+  // and the plan's own resources are checked per serving app (lb_guard)
+  const guard = block(lb, 'resource "terraform_data" "lb_guard"');
+  assert.match(guard, /for_each\s*=\s*local\.serving/);
+  for (const need of [
+    /var\.run_ingress == "INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER"/,
+    /contains\(keys\(google_compute_region_network_endpoint_group\.app\), each\.key\)/,
+    /contains\(keys\(google_compute_backend_service\.app\), each\.key\)/,
+    /length\(google_compute_security_policy\.cloudflare_only\) == 1/,
+    /length\(google_compute_target_https_proxy\.ops\) == 1/,
+    /contains\(keys\(google_certificate_manager_certificate\.host\), each\.key\)/,
+  ])
+    assert.match(guard, need);
+});
+
+test("Cloud Armor admits Cloudflare's published ranges only (from the tfvars, 10 per rule) and denies the rest", () => {
+  const tfvars = stripComments(read("envs/production.tfvars"));
+  const list = JSON.parse(
+    tfvars.match(/^cloudflare_ip_ranges\s*=\s*(\[[\s\S]*?\])/m)[1].replace(/,\s*\]/, "]"),
+  );
+  assert.deepEqual(list, CLOUDFLARE);
+  assert.match(read("envs/production.tfvars"), /https:\/\/www\.cloudflare\.com\/ips-v4/);
+  assert.match(read("envs/production.tfvars"), /https:\/\/www\.cloudflare\.com\/ips-v6/);
+  // never fetched at plan time: no http data source anywhere in the root
+  for (const [f, text] of all) assert.doesNotMatch(text, /data "http"|hashicorp\/http/, f);
+  const armor = block(lb, 'resource "google_compute_security_policy" "cloudflare_only"');
+  assert.match(lb, /cf_chunks\s*=\s*chunklist\(var\.cloudflare_ip_ranges, 10\)/);
+  assert.match(armor, /for_each\s*=\s*local\.cf_chunks/);
+  assert.match(armor, /action\s*=\s*"allow"/);
+  assert.match(armor, /src_ip_ranges\s*=\s*rule\.value/);
+  assert.match(armor, /action\s*=\s*"deny\(403\)"\s*priority\s*=\s*2147483647/);
+  assert.match(armor, /src_ip_ranges\s*=\s*\["\*"\]/);
+  assert.equal((lb.match(/action\s*=\s*"allow"/g) ?? []).length, 1, "one allow rule template");
+});
+
+test("external HTTPS load balancer: serverless NEG and Cloud Armor per serving app, a managed certificate per host", () => {
+  const neg = block(lb, 'resource "google_compute_region_network_endpoint_group" "app"');
+  assert.match(neg, /for_each\s*=\s*local\.lb_apps/);
+  assert.match(neg, /network_endpoint_type\s*=\s*"SERVERLESS"/);
+  assert.match(neg, /cloud_run \{\s*service\s*=\s*local\.lb_services\[each\.key\]/);
+  const be = block(lb, 'resource "google_compute_backend_service" "app"');
+  assert.match(be, /load_balancing_scheme\s*=\s*"EXTERNAL_MANAGED"/);
+  assert.match(
+    be,
+    /security_policy\s*=\s*google_compute_security_policy\.cloudflare_only\[0\]\.id/,
+  );
+  assert.match(
+    be,
+    /group\s*=\s*google_compute_region_network_endpoint_group\.app\[each\.key\]\.id/,
+  );
+  // the NEG names match the services the modules make
+  for (const app of apps) {
+    assert.match(lb, new RegExp(`${app}\\s*=\\s*"figentra-${app}"`), app);
+    assert.match(
+      stripComments(read(`${app}/main.tf`)),
+      new RegExp(`name\\s*=\\s*"figentra-${app}"`),
+      app,
+    );
+  }
+  const cert = block(lb, 'resource "google_certificate_manager_certificate" "host"');
+  assert.match(cert, /managed \{\s*domains\s*=\s*\[each\.value\]/);
+  assert.match(
+    cert,
+    /dns_authorizations\s*=\s*\[google_certificate_manager_dns_authorization\.host\[each\.key\]\.id\]/,
+  );
+  const proxy = block(lb, 'resource "google_compute_target_https_proxy" "ops"');
+  assert.match(
+    proxy,
+    /certificate_map\s*=\s*"\/\/certificatemanager\.googleapis\.com\/\$\{google_certificate_manager_certificate_map\.ops\[0\]\.id\}"/,
+  );
+  assert.match(proxy, /ssl_policy\s*=\s*google_compute_ssl_policy\.ops\[0\]\.id/);
+  assert.match(
+    block(lb, 'resource "google_compute_ssl_policy" "ops"'),
+    /min_tls_version\s*=\s*"TLS_1_2"/,
+  );
+  const fr = block(lb, 'resource "google_compute_global_forwarding_rule" "https"');
+  assert.match(fr, /port_range\s*=\s*"443"/);
+  assert.match(fr, /load_balancing_scheme\s*=\s*"EXTERNAL_MANAGED"/);
+  const um = block(lb, 'resource "google_compute_url_map" "ops"');
+  assert.match(um, /default_url_redirect \{\s*host_redirect\s*=\s*"figentra\.com"/);
+  assert.doesNotMatch(um, /^ {2}default_service\s*=/m, "an unknown Host never reaches an app");
+  // hosts on figentra.com
+  const prod = read("envs/production.tfvars");
+  assert.match(prod, /^glitchtip_public_url\s*=\s*"https:\/\/errors\.figentra\.com"$/m);
+  assert.match(prod, /^chatwoot_public_url\s*=\s*"https:\/\/desk\.figentra\.com"$/m);
+  assert.match(prod, /^twenty_public_url\s*=\s*"https:\/\/crm\.figentra\.com"$/m);
+  const out = stripComments(read("outputs.tf"));
+  assert.match(out, /output "load_balancer_ip"/);
+  assert.match(out, /output "certificate_dns_records"/);
+});
+
+test("terraform test covers the LB path with a mocked provider: the refusals and the happy path", () => {
+  const t = read("tests/lb.tftest.hcl");
+  assert.match(t, /mock_provider "google" \{\}/);
+  assert.doesNotMatch(t, /command\s*=\s*apply/, "plan only");
+  for (const v of ["run_ingress", "load_balancer_enabled", "cloudflare_ip_ranges"])
+    assert.match(t, new RegExp(`expect_failures = \\[var\\.${v}\\]`), v);
+  assert.match(t, /run "a_serving_app_is_reached_only_through_the_load_balancer_and_cloud_armor"/);
+});

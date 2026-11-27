@@ -216,3 +216,46 @@ variable "event_life_days" {
   type        = number
   default     = 90
 }
+
+# --- the load-balancer path (CTO, 27 Nov): lb.tf ---------------------------------------------------------
+# Every way in is Cloudflare (proxied DNS, Access) → the external HTTPS load balancer (Cloud Armor allows
+# Cloudflare's published ranges only) → a serverless NEG → the Cloud Run service, whose ingress admits
+# internal and Cloud Load Balancing traffic only, so the *.run.app address is closed. The three validations
+# below refuse any app that serves, and any public switch, without that whole path.
+
+variable "run_ingress" {
+  description = "Cloud Run ingress of every ops service (GlitchTip, Chatwoot web, Twenty server). INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER (the default and the CTO's ruling, 27 Nov): the *.run.app address is closed and the load balancer is the only way in. Any other value is refused while an app serves or a public switch is on."
+  type        = string
+  default     = "INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER"
+  validation {
+    condition     = contains(["INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER", "INGRESS_TRAFFIC_INTERNAL_ONLY", "INGRESS_TRAFFIC_ALL"], var.run_ingress)
+    error_message = "run_ingress must be a Cloud Run v2 ingress value."
+  }
+  validation {
+    condition     = var.run_ingress == "INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER" || (length([for app, on in var.serve : app if on]) == 0 && !var.public_ingestion && var.chatwoot_public_access != true && var.twenty_public_access != true)
+    error_message = "an app serves or is public only with run_ingress = \"INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER\" (CTO 27 Nov: *.run.app closed, the load balancer behind Cloudflare is the only way in; docs/runbooks/figentra-ops-cloudflare-access.md section 5)."
+  }
+}
+
+variable "load_balancer_enabled" {
+  description = "The external HTTPS load balancer (lb.tf): a serverless NEG and backend service per serving app, Cloud Armor allowing Cloudflare's ranges only, a Google-managed certificate per host. True by default; false is refused while an app serves or a public switch is on."
+  type        = bool
+  default     = true
+  validation {
+    condition     = var.load_balancer_enabled || (length([for app, on in var.serve : app if on]) == 0 && !var.public_ingestion && var.chatwoot_public_access != true && var.twenty_public_access != true)
+    error_message = "an app serves or is public only behind the load balancer: load_balancer_enabled must be true (CTO 27 Nov)."
+  }
+}
+
+variable "cloudflare_ip_ranges" {
+  description = "Cloudflare's published edge ranges, the ONLY sources Cloud Armor admits (CTO 27 Nov). Copied by hand from https://www.cloudflare.com/ips/ (the lists https://www.cloudflare.com/ips-v4 and https://www.cloudflare.com/ips-v6), never fetched at plan time; a change is a reviewed pull request (docs/runbooks/figentra-ops-cloudflare-access.md section 5). No default: written in the tfvars."
+  type        = list(string)
+  validation {
+    condition     = alltrue([for r in var.cloudflare_ip_ranges : can(cidrhost(r, 0)) && r != "0.0.0.0/0" && r != "::/0"])
+    error_message = "cloudflare_ip_ranges must be CIDR ranges (never 0.0.0.0/0 or ::/0)."
+  }
+  validation {
+    condition     = length(var.cloudflare_ip_ranges) > 0 || (length([for app, on in var.serve : app if on]) == 0 && !var.public_ingestion && var.chatwoot_public_access != true && var.twenty_public_access != true)
+    error_message = "an app serves or is public only with Cloud Armor's Cloudflare allow list: cloudflare_ip_ranges must not be empty (CTO 27 Nov)."
+  }
+}

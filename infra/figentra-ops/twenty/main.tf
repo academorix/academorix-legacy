@@ -153,7 +153,7 @@ module "server" {
   image                 = var.image
   service_account_email = var.service_account_email
   deletion_protection   = local.deletion_protection
-  ingress               = "INGRESS_TRAFFIC_ALL"
+  ingress               = var.ingress # LB only (CTO 27 Nov): *.run.app closed, the root refuses anything else while serving
   invoker_members       = []
   # Staff sign in from browsers with no Google identity, so a usable Twenty is public; Twenty's own sign-in
   # (invitation only, sign-up closed) is then the gate. A CTO decision with no default (the root refuses

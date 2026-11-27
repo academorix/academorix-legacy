@@ -485,9 +485,41 @@ test("bootstrap figentra-ops enables the root's APIs (Direct VPC egress: no conn
     "iamcredentials",
     "sts",
     "storage",
+    "certificatemanager",
   ])
     assert.match(api, new RegExp(` ${a}\\.googleapis\\.com`), a);
   assert.doesNotMatch(api, /vpcaccess/);
+});
+
+test("bootstrap figentra-ops: the load-balancer path's roles, project-wide in the ops project only", () => {
+  const c = cmds(bootstrap("--root", "figentra-ops", "--env", "production", "--dry-run").out);
+  const P = "figentra-ops";
+  for (const [member, role] of [
+    ["tf-ops-deploy", "roles/compute.loadBalancerAdmin"],
+    ["tf-ops-deploy", "roles/compute.securityAdmin"],
+    ["tf-ops-deploy", "roles/certificatemanager.editor"],
+    ["tf-ops-plan", "roles/certificatemanager.viewer"],
+  ])
+    assert.ok(
+      c.includes(
+        `+ gcloud projects add-iam-policy-binding ${P} --member=serviceAccount:${member}@${P}.iam.gserviceaccount.com --role=${role} --condition=None --quiet`,
+      ),
+      `${member} ${role}`,
+    );
+  // gcp-app never gets them (Encore's project)
+  const app = cmds(
+    bootstrap("--env", "production", "--care-files-bucket", "example-bucket", "--dry-run").out,
+  ).join("\n");
+  assert.doesNotMatch(app, /loadBalancerAdmin|compute\.securityAdmin|certificatemanager/);
+});
+
+test("the no-cloud test job runs the figentra-ops terraform test (mocked provider) after validate", () => {
+  const t = steps(wf.jobs.test);
+  const i = t.findIndex((s) => /terraform test/.test(s.run ?? ""));
+  assert.ok(i > t.findIndex((s) => /terraform validate/.test(s.run ?? "")), "after validate");
+  assert.equal(t[i].if, "matrix.root == 'figentra-ops'");
+  assert.equal(t[i].run, "terraform test -var-file=envs/production.tfvars");
+  assert.equal(t[i]["working-directory"], "infra/${{ matrix.root }}");
 });
 
 test("bootstrap figentra-ops: WIF pool github for this repository only; its own plan / deploy pair", () => {

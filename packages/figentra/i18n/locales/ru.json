@@ -25167,6 +25167,7 @@
   "setting.option.videoTeamAccess.owner_admin_logged": "Владельцы и администраторы, каждый просмотр записывается",
   "setting.option.videoTeamAccess.coaches_and_families_only": "Только тренеры и семьи",
   "settingGroup.skills": "Челленджи по навыкам",
+  "settingGroup.video": "Видео матчей",
   "console.skills.title": "Челленджи по навыкам",
   "console.skills.link": "Челленджи по навыкам",
   "console.skills.description": "Задайте челлендж, семьи снимут его на телефон, а счёт или время попадут в прогресс и таблицу лидеров команды.",

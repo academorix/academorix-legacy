@@ -25167,6 +25167,7 @@
   "setting.option.videoTeamAccess.owner_admin_logged": "المالكون والمديرون، مع تسجيل كل مشاهدة",
   "setting.option.videoTeamAccess.coaches_and_families_only": "المدرّبون والعائلات فقط",
   "settingGroup.skills": "تحديات المهارات",
+  "settingGroup.video": "فيديو المباريات",
   "console.skills.title": "تحديات المهارات",
   "console.skills.link": "تحديات المهارات",
   "console.skills.description": "حدّد تحديًا، تصوّره العائلات بهواتفها، ويُضاف العدد أو الوقت إلى التقدم ولوحة صدارة الفريق.",

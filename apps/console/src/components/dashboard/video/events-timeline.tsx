@@ -20,7 +20,8 @@ import {
 } from "@academorix/api/react";
 import { Pencil, Plus, TrashBin } from "@gravity-ui/icons";
 import { Button, Chip, Input, Label, TextField } from "@heroui/react";
-import { useRef, useState, type MouseEvent } from "react";
+import { useRef, useState } from "react";
+import { usePress } from "react-aria";
 
 import { notify } from "@/components/platform/notify";
 import { Notice } from "@/components/platform/notice";
@@ -94,16 +95,15 @@ function PitchPlan({
   label: string;
 }) {
   const box = useRef<SVGSVGElement>(null);
-  const pick = (e: MouseEvent<SVGSVGElement>) => {
-    const r = box.current?.getBoundingClientRect();
-    if (!r) return;
-    onPick(
-      spotFromClick(
-        { x: e.clientX - r.left, y: e.clientY - r.top, width: r.width, height: r.height },
-        pitch,
-      ),
-    );
-  };
+  // React Aria's press (ui.md: the shared pressable's hooks): `x` / `y` are relative to the pitch.
+  // Only a pointer names a spot; the keyboard path is the event's own fields.
+  const { pressProps } = usePress({
+    onPress: (e) => {
+      const r = box.current?.getBoundingClientRect();
+      if (!r || e.pointerType === "keyboard" || e.pointerType === "virtual") return;
+      onPick(spotFromClick({ x: e.x, y: e.y, width: r.width, height: r.height }, pitch));
+    },
+  });
   const { lengthM: L, widthM: W } = pitch;
   const line = { stroke: "currentColor", strokeOpacity: 0.4, strokeWidth: 0.4, fill: "none" };
   // The pitch is a place, not text: it is drawn left to right in Arabic too.
@@ -115,7 +115,7 @@ function PitchPlan({
         className="h-auto w-full max-w-md cursor-crosshair rounded-control bg-surface-secondary"
         role="img"
         viewBox={`0 0 ${L} ${W}`}
-        onClick={pick}
+        {...pressProps}
       >
         <rect height={W - 1} width={L - 1} x={0.5} y={0.5} {...line} />
         <line x1={L / 2} x2={L / 2} y1={0.5} y2={W - 0.5} {...line} />

@@ -23327,6 +23327,7 @@
   "setting.skills.clips.retentionDays": "Beceri kliplerini şu süre sakla",
   "setting.skills.clips.retentionDays.description": "Kaydedilen bir beceri klibinin sayıldıktan sonra saklandığı gün sayısı, en fazla 30. Sonuç oyuncunun gelişiminde kalır.",
   "settingGroup.skills": "Beceri mücadeleleri",
+  "settingGroup.video": "Maç videosu",
   "console.skills.title": "Beceri mücadeleleri",
   "console.skills.link": "Beceri mücadeleleri",
   "console.skills.description": "Bir mücadele belirleyin, aileler telefonlarıyla filme alsın; sayı veya süre gelişime ve takım sıralamasına işlensin.",

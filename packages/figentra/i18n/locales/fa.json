@@ -23327,6 +23327,7 @@
   "setting.skills.clips.retentionDays": "نگه‌داری کلیپ‌های مهارت به مدت",
   "setting.skills.clips.retentionDays.description": "تعداد روزهایی که کلیپ مهارت ضبط‌شده پس از شمارش نگه داشته می‌شود، حداکثر 30. نتیجه در پیشرفت بازیکن می‌ماند.",
   "settingGroup.skills": "چالش‌های مهارت",
+  "settingGroup.video": "ویدیوی مسابقه",
   "console.skills.title": "چالش‌های مهارت",
   "console.skills.link": "چالش‌های مهارت",
   "console.skills.description": "یک چالش تعیین کنید، خانواده‌ها با گوشی خود فیلم می‌گیرند و تعداد یا زمان در پیشرفت و جدول برترین‌های تیم ثبت می‌شود.",

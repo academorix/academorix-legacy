@@ -22994,6 +22994,7 @@
   "setting.skills.clips.retentionDays": "स्किल्स क्लिप कितने समय रखें",
   "setting.skills.clips.retentionDays.description": "रिकॉर्ड की गई स्किल्स क्लिप को गिने जाने के बाद कितने दिन रखा जाए, अधिकतम 30। नतीजा खिलाड़ी की प्रगति में बना रहता है।",
   "settingGroup.skills": "स्किल्स चैलेंज",
+  "settingGroup.video": "मैच वीडियो",
   "console.skills.title": "स्किल्स चैलेंज",
   "console.skills.link": "स्किल्स चैलेंज",
   "console.skills.description": "एक चैलेंज सेट करें, परिवार उसे अपने फ़ोन पर फ़िल्माते हैं, और गिनती या समय प्रगति और टीम लीडरबोर्ड में जुड़ जाता है।",

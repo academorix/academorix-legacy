@@ -432,7 +432,12 @@ export const purgeMatchVideo = api(
     tenantId: string;
     ownerId: string;
     pendingBefore?: string;
-  }): Promise<{ removed: number }> =>
+    /**
+     * Only files started before this time go, whatever their status (pending or stored): the
+     * retention rule for a match that never stored its video. A younger file is never touched.
+     */
+    startedBefore?: string;
+  }): Promise<{ removed: number; fileIds: string[] }> =>
     guard(async () => {
       fromPublicId("tenant", req.tenantId);
       checkVideoOwner(req.ownerId);
@@ -442,22 +447,38 @@ export const purgeMatchVideo = api(
           "files_pendingbefore_must_be_date",
           "pendingBefore must be a date",
         );
-      const tenant = { tenantID: req.tenantId };
-      if (before)
-        return { removed: await removePending(tenant, req.ownerId, MATCH_VIDEO_PURPOSE, before) };
+      const started = req.startedBefore ? new Date(req.startedBefore) : null;
+      if (started && Number.isNaN(started.getTime()))
+        throw coded.invalidArgument(
+          "files_pendingbefore_must_be_date",
+          "startedBefore must be a date",
+        );
       // Three steps, so no storage call runs inside an open transaction (F34): read the rows,
       // remove their parts, then delete the rows. If the storage fails the rows stay and the next
       // run retries; parts are never left with no row to find them by.
+      const tenant = { tenantID: req.tenantId };
       const orm = await getOrm();
       const rows = await withTenant(orm, tenant, async (em) =>
-        (await em.find(FileRow, { ownerId: req.ownerId, purpose: MATCH_VIDEO_PURPOSE })).map(
-          objectRef,
-        ),
+        (
+          await em.find(
+            FileRow,
+            started
+              ? { ownerId: req.ownerId, purpose: MATCH_VIDEO_PURPOSE, createdAt: { $lt: started } }
+              : before
+                ? {
+                    ownerId: req.ownerId,
+                    purpose: MATCH_VIDEO_PURPOSE,
+                    status: "pending",
+                    createdAt: { $lt: before },
+                  }
+                : { ownerId: req.ownerId, purpose: MATCH_VIDEO_PURPOSE },
+          )
+        ).map(objectRef),
       );
-      if (!rows.length) return { removed: 0 };
+      if (!rows.length) return { removed: 0, fileIds: [] };
       await removeVideoObjects(rows);
       await withTenant(orm, tenant, (em) => dropVideoRows(em, rows));
-      return { removed: rows.length };
+      return { removed: rows.length, fileIds: rows.map((f) => f.id) };
     }),
 );
 

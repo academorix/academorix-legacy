@@ -122,20 +122,20 @@ export async function runRetention(now: Date = new Date()): Promise<{ purged: nu
         em.find(VideoMatchRow, { videoState: "none", fileId: { $ne: null } }),
       );
       for (const m of pending) {
-        // A match that still has no stored video 30 days after it was made is abandoned: every
-        // file it owns goes, even one the files service marked stored when the second step of
-        // `matchUploaded` (the match's own state) never happened. A younger one loses only the
-        // uploads that were started and never completed.
-        const stuck = m.createdAt.getTime() <= now.getTime() - RAW_RETENTION_MS;
-        const { removed } = await files.purgeMatchVideo({
+        // Keyed on the FILE's age, never the match record's: for a match that still has no stored
+        // video, every file started 30 days ago or more goes, pending or stored (a file the files
+        // service marked stored when the second step of `matchUploaded` never happened). A
+        // younger file is never touched, so a coach uploading to an old match keeps the upload.
+        const { removed, fileIds } = await files.purgeMatchVideo({
           tenantId,
           ownerId: m.id,
-          ...(stuck ? {} : { pendingBefore: abandonedBefore }),
+          startedBefore: abandonedBefore,
         });
         if (!removed) continue;
         await inTenant(tenantId, async (em) => {
           const row = await em.findOne(VideoMatchRow, { id: m.id as never });
-          if (!row || row.videoState !== "none") return;
+          // Only when the purged file is the one the match points at: a newer upload stays linked.
+          if (!row || row.videoState !== "none" || !fileIds.includes(row.fileId as string)) return;
           row.fileId = null;
           await em.flush();
         });

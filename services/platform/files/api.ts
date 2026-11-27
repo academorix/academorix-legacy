@@ -219,7 +219,7 @@ export const fileWire = (f: FileEntity): StoredFileWire => ({
  * Bytes the academy keeps (inside `withTenant`); quarantined files were removed from the bucket,
  * and an export's file is gone within a day, so neither counts against the plan.
  */
-async function storedBytes(em: EntityManager): Promise<number> {
+export async function storedBytes(em: EntityManager): Promise<number> {
   const [r] = await em.execute<{ used: string }[]>(
     `SELECT COALESCE(SUM(size_bytes), 0)::text AS used FROM files
       WHERE status NOT IN ('infected', 'unscannable')
@@ -658,7 +658,10 @@ function mayRead(a: AuthData, f: FileEntity): boolean {
     // uploader.
     HIGHLIGHT_PURPOSES.has(f.purpose) ||
     // A skills challenge clip is sealed the same way (only the worker reads it).
-    f.purpose === SKILL_CLIP_PURPOSE;
+    f.purpose === SKILL_CLIP_PURPOSE ||
+    // A media item taken down (ACA-893: staff with media.manage, or a consent withdrawal) is
+    // signed for nobody, its uploader included, from the moment it is hidden.
+    f.hiddenAt != null;
   return allowed && !sealed;
 }
 
@@ -830,7 +833,8 @@ export const attachFiles = api(
           );
           // Only the uploader's own files can be attached by their request.
           // A file being removed (removeOwnedFiles, erasure) is as good as gone.
-          if (!f || f.uploadedBy !== a.userID || f.status === REMOVING_STATUS)
+          // A media item taken down (ACA-893) is gone for every new record too.
+          if (!f || f.uploadedBy !== a.userID || f.status === REMOVING_STATUS || f.hiddenAt)
             throw coded.notFound("files_file_not_found", "file not found");
           if (req.purposes && !req.purposes.includes(f.purpose))
             throw coded.invalidArgument(
@@ -1013,7 +1017,7 @@ export const fileContent = api(
       const f = await withTenant(await getOrm(), a, (em) =>
         em.findOne(FileRow, { id: req.fileId as never }),
       );
-      if (!f || f.uploadedBy !== req.uploadedBy)
+      if (!f || f.uploadedBy !== req.uploadedBy || f.hiddenAt)
         throw coded.notFound("files_file_not_found", "file not found");
       if (f.status !== "clean")
         throw coded.failedPrecondition("files_this_file_is_not_ready", "This file is not ready");
@@ -1183,7 +1187,8 @@ export const ownedFileUrl = api(
           purpose: req.purpose,
         }),
       );
-      if (!f) throw coded.notFound("files_file_not_found", "file not found");
+      // Taken down (ACA-893): hidden from every surface at once.
+      if (!f || f.hiddenAt) throw coded.notFound("files_file_not_found", "file not found");
       if (f.status !== "clean")
         throw coded.failedPrecondition("files_this_file_is_not_ready", "This file is not ready");
       // A staff official photo is only ever its derived copy, never the original.
@@ -1234,7 +1239,7 @@ export const ownedFileUrls = api(
       const expiresAt = new Date(Date.now() + DOWNLOAD_TTL_S * 1000).toISOString();
       const urls: { fileId: string; url: string; expiresAt: string }[] = [];
       for (const f of rows) {
-        if (f.ownerId !== owners.get(f.id) || f.status !== "clean") continue;
+        if (f.ownerId !== owners.get(f.id) || f.status !== "clean" || f.hiddenAt) continue;
         if (!f.variants.includes(req.variant)) continue;
         const signed = await careFiles.signedDownloadUrl(variantKey(f.objectKey, req.variant), {
           ttl: DOWNLOAD_TTL_S,

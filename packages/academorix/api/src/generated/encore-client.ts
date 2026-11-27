@@ -37125,6 +37125,41 @@ export namespace config {
  * logo, copied to the `brand-assets` bucket for emails and signed-out screens.
  */
 export namespace files {
+    /**
+     * One library item, as staff see it: no file name, no uploader, no owner record.
+     */
+    export interface MediaItemWire {
+        id: string
+        purpose: string
+        mime: string
+        uploadedAt: string
+        /**
+         * The EXIF-free 256 px copy, signed for 5 minutes.
+         */
+        thumbnailUrl: string
+
+        /**
+         * The EXIF-free 1024 px copy (the 256 px one until it is made), signed for 5 minutes.
+         */
+        previewUrl: string
+
+        expiresAt: string
+    }
+
+    export interface MediaTakedownWire {
+        id: string
+        hiddenAt: string
+        /**
+         * When the objects are deleted (the files retention window after the take-down).
+         */
+        deleteAfter: string
+
+        /**
+         * Copies made from this item that went with it.
+         */
+        copies: number
+    }
+
     export interface StoredFileWire {
         id: string
         name: string
@@ -37154,9 +37189,12 @@ export namespace files {
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
             this.completeUpload = this.completeUpload.bind(this)
+            this.copyLibraryMedia = this.copyLibraryMedia.bind(this)
             this.downloadUrl = this.downloadUrl.bind(this)
             this.fileStatus = this.fileStatus.bind(this)
+            this.mediaLibrary = this.mediaLibrary.bind(this)
             this.requestUpload = this.requestUpload.bind(this)
+            this.takeDownMedia = this.takeDownMedia.bind(this)
             this.uploadContent = this.uploadContent.bind(this)
         }
 
@@ -37171,6 +37209,35 @@ export namespace files {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/files/${encodeURIComponent(fileId)}/complete`, undefined, {headers})
             return await resp.json() as StoredFileWire
+        }
+
+        /**
+         * `POST /files/media/:fileId/copy` — copy a library item into a new file of `purpose` for the
+         * caller (the MediaPicker of an upload slot that may take library media). The copy is the item's
+         * EXIF-free 1024 px WebP (else the 256 px one), already clean, owned by nobody until the slot's
+         * service attaches it, and remembers its source so a take-down reaches it.
+         */
+        public async copyLibraryMedia(fileId: string, params: {
+    idempotencyKey: string
+    purpose: string
+}): Promise<{
+    file: StoredFileWire
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                purpose: params.purpose,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/files/media/${encodeURIComponent(fileId)}/copy`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    file: StoredFileWire
+}
         }
 
         public async downloadUrl(fileId: string, params: {
@@ -37209,6 +37276,34 @@ export namespace files {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/files/${encodeURIComponent(fileId)}/status`)
             return await resp.json() as StoredFileWire
+        }
+
+        /**
+         * `GET /files/media` — the academy's media library, newest first, for `media.manage`. A purpose
+         * outside the three is refused. A page may hold fewer than `limit` items (an owner check left some
+         * out); follow `nextCursor` until it is null.
+         */
+        public async mediaLibrary(params: {
+    purpose?: string
+    cursor?: string
+    limit?: number
+}): Promise<{
+    items: MediaItemWire[]
+    nextCursor: string | null
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                cursor:  params.cursor,
+                limit:   params.limit === undefined ? undefined : String(params.limit),
+                purpose: params.purpose,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/files/media`, undefined, {query})
+            return await resp.json() as {
+    items: MediaItemWire[]
+    nextCursor: string | null
+}
         }
 
         public async requestUpload(params: {
@@ -37265,6 +37360,30 @@ export namespace files {
      */
     reused?: boolean
 }
+        }
+
+        /**
+         * `POST /files/media/:fileId/takedown` — staff with `media.manage` take an item down: hidden at
+         * once everywhere, audited (actor, reason, item id), deleted after the retention window. A second
+         * take-down of the same item answers as the first did.
+         */
+        public async takeDownMedia(fileId: string, params: {
+    idempotencyKey: string
+    reason: string
+}): Promise<MediaTakedownWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reason: params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/files/media/${encodeURIComponent(fileId)}/takedown`, JSON.stringify(body), {headers})
+            return await resp.json() as MediaTakedownWire
         }
 
         /**

@@ -185,6 +185,15 @@ export const ACADEMORIX_PERMISSIONS = definePermissions({
     restricted: true,
   },
 
+  // media library (ACA-893): consented photos the academy already holds (community, goals,
+  // staff photos); owners and admins only, through "*".
+  "media.manage": {
+    group: "Community",
+    label: "Browse the media library and take photos down",
+    description:
+      "Lists only photos the academy holds with consent. A take-down hides the photo everywhere at once, is recorded in the audit log and deletes it after the retention period.",
+  },
+
   // --- guardian safety -----------------------------------------------------------------------
   "safety.manage": {
     group: "Safety",

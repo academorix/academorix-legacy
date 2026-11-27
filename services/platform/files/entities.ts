@@ -30,6 +30,10 @@ export const FileRow = defineEntity({
     createdAt: ts(),
     uploadedAt: ts().nullable(),
     scannedAt: ts().nullable(),
+    /** ACA-893: taken down from the media library; signed for nobody from then on. */
+    hiddenAt: ts().nullable(),
+    /** ACA-893: the library item this file was copied from (a take-down reaches the copy). */
+    mediaSourceId: publicIdRef("file").nullable(),
   },
 });
 

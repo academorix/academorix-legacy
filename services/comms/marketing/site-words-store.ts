@@ -447,6 +447,11 @@ export async function reseedCatalogue(): Promise<{
 // --- the live catalogue ---------------------------------------------------------------------------
 
 export interface LiveCatalogue {
+  /**
+   * The version number of the newest publication. Numbers are taken when a draft is opened, so this
+   * can be lower than an earlier live version (an older draft approved after a seed version); it
+   * changes on every publish and a number is never reused.
+   */
   version: number;
   /** Every phrase's live text (the `.free` forms included). */
   words: Record<string, SiteWordText>;
@@ -461,10 +466,20 @@ export function resetCatalogueMemory(): void {
   ensured = null;
 }
 
-/** The catalogue's live version: the newest published one (0 before the first). */
-async function liveVersion(em: EntityManager): Promise<number> {
+/** Forget the in-process copy so the next read loads the catalogue again (called after a publish). */
+export function forgetLiveCatalogue(): void {
+  memory = null;
+}
+
+/**
+ * The catalogue's live version: the most recently PUBLISHED one (0 before the first), not the
+ * highest number. Version numbers are taken when a draft is created, so a draft opened before a
+ * seed version and approved after it is live with the lower number.
+ */
+export async function liveVersion(em: EntityManager): Promise<number> {
   const [r] = await em.execute<{ v: string }[]>(
-    `SELECT coalesce(max(version), 0)::text AS v FROM site_word_versions WHERE status = 'published'`,
+    `SELECT version::text AS v FROM site_word_versions WHERE status = 'published'
+      ORDER BY published_at DESC NULLS LAST, version DESC LIMIT 1`,
   );
   return Number(r?.v ?? 0);
 }
@@ -522,18 +537,41 @@ export async function liveCatalogue(): Promise<LiveCatalogue> {
 }
 
 /**
- * The catalogue as it stood at version `v`: every published version up to it applied in order
- * (pure; exported for tests). A restore of version 13 is a draft that changes the live phrases
- * to this.
+ * The catalogue as it stood right after version `v` was published: every published version applied
+ * in publication order (by `publishedAt`, then by number), stopping after `v` (pure; exported for
+ * tests). Versions without a publication time come first. When `v` is not in the list, every
+ * version numbered up to it is applied in number order. A restore of version 13 is a draft that
+ * changes the live phrases to this.
  */
 export function replayVersions(
-  published: readonly { version: number; changes: Record<string, SiteWordText> }[],
+  published: readonly {
+    version: number;
+    publishedAt?: Date | string | null;
+    changes: Record<string, SiteWordText>;
+  }[],
   upTo: number,
 ): Record<string, SiteWordText> {
   const out: Record<string, SiteWordText> = {};
-  for (const v of [...published].sort((a, b) => a.version - b.version)) {
-    if (v.version > upTo) break;
-    for (const [key, text] of Object.entries(v.changes)) out[key] = { ...out[key], ...text };
+  const apply = (changes: Record<string, SiteWordText>) => {
+    for (const [key, text] of Object.entries(changes)) out[key] = { ...out[key], ...text };
+  };
+  if (!published.some((v) => v.version === upTo)) {
+    for (const v of [...published].sort((a, b) => a.version - b.version)) {
+      if (v.version > upTo) break;
+      apply(v.changes);
+    }
+    return out;
+  }
+  const at = (d: Date | string | null | undefined) => {
+    const t = d === null || d === undefined ? Number.NaN : new Date(d).getTime();
+    return Number.isNaN(t) ? Number.NEGATIVE_INFINITY : t;
+  };
+  const ordered = [...published].sort(
+    (a, b) => at(a.publishedAt) - at(b.publishedAt) || a.version - b.version,
+  );
+  for (const v of ordered) {
+    apply(v.changes);
+    if (v.version === upTo) break;
   }
   return out;
 }

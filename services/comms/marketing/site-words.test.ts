@@ -10,6 +10,7 @@ import {
   type SiteWordLocale,
   type SiteWordText,
 } from "@academorix/domain";
+import { withGlobal } from "@academorix/db";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { commerce, marketing, support, tenancy } from "~encore/clients";
 
@@ -18,7 +19,8 @@ import type { AuthData } from "../../lib/auth-data";
 import { authAs, idem } from "../../lib/testing";
 import { asOperator } from "../../platform/settings/test-fixtures";
 import { dropWordsExtras } from "./site-words-cache";
-import { effectiveOverrides, servedTerms, siteExtrasFor } from "./site-words";
+import { getOrm } from "./orm";
+import { effectiveOverrides, platformExtras, servedTerms, siteExtrasFor } from "./site-words";
 import {
   RETIRED_WORD_KEYS,
   catalogueSeed,
@@ -215,6 +217,25 @@ describe("effective words (pure)", () => {
     expect(replayVersions(vs, 2)).toEqual({ a: { en: "1", ar: "١" }, b: { en: "2" } });
     expect(replayVersions(vs, 3).a).toEqual({ en: "3", ar: "١" });
   });
+  it("replays in publication order and stops right after the version asked for", () => {
+    const when = (min: number) => new Date(Date.UTC(2026, 10, 25, 9, min));
+    // v2 was a draft opened before the v3 seed version and approved after it.
+    const vs: {
+      version: number;
+      publishedAt: Date | string | null;
+      changes: Record<string, SiteWordText>;
+    }[] = [
+      { version: 1, publishedAt: when(1), changes: { a: { en: "1" } } },
+      { version: 3, publishedAt: when(2).toISOString(), changes: { a: { en: "3" } } },
+      { version: 2, publishedAt: when(3), changes: { a: { en: "2" } } },
+    ];
+    expect(replayVersions(vs, 3).a).toEqual({ en: "3" });
+    expect(replayVersions(vs, 2).a).toEqual({ en: "2" });
+    expect(replayVersions(vs, 1).a).toEqual({ en: "1" });
+    // A version with no publication time counts as the earliest.
+    const undated = [{ version: 4, publishedAt: null, changes: { b: { en: "4" } } }, ...vs];
+    expect(replayVersions(undated, 1)).toEqual({ a: { en: "1" }, b: { en: "4" } });
+  });
 });
 
 describe("Ops: the two-operator flow", () => {
@@ -398,6 +419,52 @@ describe("Ops: the two-operator flow", () => {
         ),
       ),
     ).toBe("marketing_words_version_not_found");
+    await marketing.opsDiscardSiteWords({ idempotencyKey: idem() }, { authData: lina });
+  });
+
+  it("an approval after a seed version goes live everywhere and is marked live", async () => {
+    await edit(lina, { en: "Try a session with us" });
+    await submit(lina);
+    const d = (await marketing.opsSiteWordsDraft({ authData: omar })).draft!.version;
+    // A seed version is published while the draft waits: it takes a higher number.
+    const [seed] = await withGlobal(await getOrm(), (em) =>
+      em.execute<{ version: string }[]>(
+        `INSERT INTO site_word_versions (status, author_name, note, changes, created_at, updated_at, submitted_at, decided_name, decided_at, published_at)
+         VALUES ('published', 'Academorix', 'Seed update', '{}'::jsonb, now(), now(), now(), 'Academorix', now(), now())
+         RETURNING version::text AS version`,
+      ),
+    );
+    const s = Number(seed!.version);
+    expect(s).toBeGreaterThan(d);
+    // This process holds the catalogue at the seed version.
+    const warm = await liveCatalogue();
+    expect(warm.version).toBe(s);
+    const beforeD = warm.words[KEY]!;
+    expect(beforeD.en).not.toBe("Try a session with us");
+
+    await marketing.opsApproveSiteWords({ idempotencyKey: idem() }, { authData: omar });
+    // No reset of the memory: the approval itself makes the new words live.
+    const now = await liveCatalogue();
+    expect(now.version).toBe(d);
+    expect(now.words[KEY]!.en).toBe("Try a session with us");
+    expect((await platformExtras()).words.version).toBe(`${d}.platform`);
+    expect((await marketing.opsSiteWords({ limit: 1 }, { authData: lina })).liveVersion).toBe(d);
+    const versions = (await marketing.opsSiteWordVersions({ authData: omar })).versions;
+    expect(versions.find((v) => v.version === d)).toMatchObject({
+      status: "published",
+      live: true,
+    });
+    expect(versions.find((v) => v.version === s)).toMatchObject({
+      status: "published",
+      live: false,
+    });
+
+    // Restoring the seed version goes back to the words as they stood right after it: before D.
+    await marketing.opsRestoreSiteWords({ idempotencyKey: idem(), version: s }, { authData: lina });
+    const diff = await marketing.opsSiteWordsDraft({ authData: lina });
+    expect(diff.draft).toMatchObject({ status: "draft", restoredFrom: s });
+    const en = diff.changes.find((c) => c.key === KEY)?.locales.find((l) => l.locale === "en");
+    expect(en).toMatchObject({ live: "Try a session with us", draft: beforeD.en });
     await marketing.opsDiscardSiteWords({ idempotencyKey: idem() }, { authData: lina });
   });
 });

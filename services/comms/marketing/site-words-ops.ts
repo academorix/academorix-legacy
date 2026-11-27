@@ -35,7 +35,9 @@ import {
 } from "./site-ops-auth";
 import {
   ensureCatalogue,
+  forgetLiveCatalogue,
   liveCatalogue,
+  liveVersion,
   replayVersions,
   reseedCatalogue,
   reseedPreview,
@@ -126,6 +128,7 @@ const iso = (d: Date | null) => (d ? new Date(d).toISOString() : null);
 
 /** A new version of the catalogue is live: this process drops its composed words, every site's edge copy expires. */
 async function wordsPublished(): Promise<void> {
+  forgetLiveCatalogue();
   wordsMemo.clear();
   await purgeWordsCache();
 }
@@ -404,7 +407,7 @@ export interface OpsWordVersionView {
   at: string;
   changes: number;
   restoredFrom: number | null;
-  /** The newest published version. */
+  /** The most recently published version. */
   live: boolean;
   rejectReason: string | null;
 }
@@ -415,12 +418,12 @@ export const opsSiteWordVersions = api(
     opsGuard(async () => {
       await websiteOperator();
       await ensureCatalogue();
-      const rows = await withGlobal(await getOrm(), (em) =>
-        em.execute<VersionRow[]>(
+      const { rows, liveV } = await withGlobal(await getOrm(), async (em) => ({
+        rows: await em.execute<VersionRow[]>(
           `SELECT ${VERSION_COLUMNS} FROM site_word_versions ORDER BY version DESC LIMIT 60`,
         ),
-      );
-      const live = rows.find((r) => r.status === "published");
+        liveV: await liveVersion(em),
+      }));
       return {
         versions: rows.map((r) => ({
           version: Number(r.version),
@@ -431,7 +434,7 @@ export const opsSiteWordVersions = api(
           at: new Date(r.published_at ?? r.updated_at).toISOString(),
           changes: Object.keys(r.changes).length,
           restoredFrom: r.restored_from === null ? null : Number(r.restored_from),
-          live: live !== undefined && r.version === live.version,
+          live: r.status === "published" && Number(r.version) === liveV,
           rejectReason: r.reject_reason,
         })),
       };
@@ -867,8 +870,14 @@ export const opsRestoreSiteWords = api(
               `SELECT pg_advisory_xact_lock(hashtext('marketing.site_words.draft'))`,
             );
             const published = await em.execute<
-              { version: string | number; changes: Record<string, SiteWordText> }[]
-            >(`SELECT version, changes FROM site_word_versions WHERE status = 'published'`);
+              {
+                version: string | number;
+                published_at: Date | string | null;
+                changes: Record<string, SiteWordText>;
+              }[]
+            >(
+              `SELECT version, published_at, changes FROM site_word_versions WHERE status = 'published'`,
+            );
             const target = Number(req.version);
             if (!published.some((p) => Number(p.version) === target))
               throw coded.notFound(
@@ -876,7 +885,11 @@ export const opsRestoreSiteWords = api(
                 "no such published version",
               );
             const old = replayVersions(
-              published.map((p) => ({ version: Number(p.version), changes: p.changes })),
+              published.map((p) => ({
+                version: Number(p.version),
+                publishedAt: p.published_at,
+                changes: p.changes,
+              })),
               target,
             );
             const open = await openDraft(em, true);

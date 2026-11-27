@@ -9461,7 +9461,7 @@
   "console.video.unit.km/h": "كم/س",
   "console.video.unit.m": "م",
   "console.video.uploadFailed": "لم يكتمل الرفع. حاول مرة أخرى.",
-  "console.video.uploadHelp": "MP4 أو MOV، حتى 2 غيغابايت. يُرفع الفيديو مباشرة إلى تخزين خاص.",
+  "console.video.uploadHelp": "MP4 أو MOV، حتى 8 غيغابايت (مباراة كاملة بدقة 1080p نحو 3 غيغابايت). يُرفع الفيديو مباشرة إلى تخزين خاص.",
   "console.video.uploadPick": "اختر الفيديو",
   "console.video.uploadProgress": "تقدّم الرفع",
   "console.video.uploadTitle": "ارفع المباراة",

@@ -571,14 +571,14 @@ describe("through the files endpoints", () => {
     expect(await rowsOf(ownerId)).toBe(0);
   });
 
-  it("a video over 2 GB is refused plainly (the size column is 32 bits) and leaves no row", async () => {
+  it("a video over 8 GB is refused plainly and leaves no row", async () => {
     setVideoStorageForTests(storageOver(newFake()));
     const as = { authData: w.headCoach };
     const ownerId = newPublicId("videoMatch");
     expect(
       await code(
         files.requestVideoUpload(
-          { ownerId, name: "big.mp4", mime: "video/mp4", sizeBytes: 3 * GIB },
+          { ownerId, name: "big.mp4", mime: "video/mp4", sizeBytes: 8 * GIB + 1 },
           as,
         ),
       ),

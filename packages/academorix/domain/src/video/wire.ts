@@ -36,12 +36,11 @@ export type VideoJobStatus = (typeof VIDEO_JOB_STATUSES)[number];
 export const VIDEO_RAW_RETENTION_DAYS = 30;
 
 /**
- * The largest recorded match a coach may upload (bytes): 2 GB minus one byte, the most the files
- * service's 32-bit `size_bytes` column holds (about 1 h at 1080p). The upload path itself is built
- * for 8 GB; the number goes back up in the same change that widens that column (its own reviewed
- * migration).
+ * The largest recorded match a coach may upload (bytes): 8 GB (about 2 h at 1080p). The files
+ * service's `size_bytes` is a 64-bit column since its migration 9; the upload path is built for
+ * this size (64 MiB parts, at most 9000 of them).
  */
-export const VIDEO_MAX_UPLOAD_BYTES = 2_147_483_647;
+export const VIDEO_MAX_UPLOAD_BYTES = 8 * 1024 * 1024 * 1024;
 
 /** Video types accepted for upload. */
 export const VIDEO_UPLOAD_MIMES = ["video/mp4", "video/quicktime"] as const;

@@ -1,8 +1,8 @@
 # Match video storage (the real bucket) — owner and operator runbook
 
-Where a coach's recorded match is stored when it is uploaded from the browser (the contract's cap is
-8 GB, but the server refuses anything over 2 GiB minus one byte until `files.size_bytes` is widened
-from 32 bits: a 2 GiB match is 32 parts of 64 MiB). Code: `services/platform/files/video-storage.ts`
+Where a coach's recorded match is stored when it is uploaded from the browser (up to 8 GB; a 3 GB
+match is 48 parts of 64 MiB; `files.size_bytes` is a 64-bit column since the files service's
+migration 9). Code: `services/platform/files/video-storage.ts`
 (`S3MultipartVideoStorage`), `s3-multipart.ts`, `video-bucket.ts`. Design: ADR 0041; the GPU worker
 reads the video through presigned links, never with credentials (ADR 0045).
 

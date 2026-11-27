@@ -38,9 +38,6 @@ import {
  * from the storage (`createUpload` returns it), so `expiresAt` is always the real expiry.
  */
 
-/** The largest value `files.size_bytes` (a 32-bit integer) holds. */
-export const FILES_SIZE_COLUMN_MAX = 2_147_483_647;
-
 /**
  * The slot's owner: a match under analysis (`vmt_`) or, for trial-day assessment
  * (video.trialDay), a trial session's video (`vts_`). Both are video-analysis records; anything
@@ -274,13 +271,10 @@ export const requestVideoUpload = api(
           "files_sizebytes_must_be_positive_whole_number",
           "sizeBytes must be a positive whole number",
         );
-      // `files.size_bytes` is a 32-bit column: a bigger video would fail inside the database.
-      // Refused plainly until the column is widened (HIGH RISK migration, the lead's word); the
-      // shared `VIDEO_MAX_UPLOAD_BYTES` says the same number to the console.
-      if (req.sizeBytes > Math.min(VIDEO_MAX_UPLOAD_BYTES, FILES_SIZE_COLUMN_MAX))
+      if (req.sizeBytes > VIDEO_MAX_UPLOAD_BYTES)
         throw coded.invalidArgument(
           "files_video_is_larger_than_8_gb",
-          "Videos larger than 2 GB can't be uploaded yet",
+          "The video is larger than 8 GB",
         );
       const name = (req.name ?? "").trim().slice(0, 200) || "match video";
       const storage = await videoStorage();

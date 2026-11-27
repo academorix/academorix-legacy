@@ -88,6 +88,10 @@ const StaffTransfer = named(
   () => import("@/components/dashboard/staff/staff-assignment-flows"),
   "StaffTransferRoute",
 );
+const StaffTransfers = named(
+  () => import("@/components/dashboard/staff/staff-transfers-view"),
+  "StaffTransfersView",
+);
 const StaffEdit = named(
   () => import("@/components/dashboard/staff/staff-edit-flow"),
   "StaffEditRoute",
@@ -1137,6 +1141,10 @@ export const routes: RouteObject[] = [
               { path: "new", element: <LadderCreate /> },
               { path: ":ladderId", element: <LadderDetail /> },
             ],
+          },
+          {
+            path: "people/staff-transfers",
+            element: page("nav.item.staff-transfers", <StaffTransfers />),
           },
           {
             path: "people/coaches",

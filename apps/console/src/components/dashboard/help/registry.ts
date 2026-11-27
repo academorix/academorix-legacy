@@ -48,6 +48,7 @@ const PAGES: Readonly<Record<string, readonly [string, readonly string[]]>> = {
   families: ["/people/guardians", ["athletes", "invoices", "consents"]],
   staff: ["/people/staff", ["coaches", "background-checks", "payroll"]],
   coaches: ["/people/coaches", ["staff", "teams", "background-checks"]],
+  "staff-transfers": ["/people/staff-transfers", ["staff", "coaches", "teams"]],
   "global-ids": ["/people/global-id", ["athletes", "families", "consents"]],
   documents: ["/people/documents", ["athletes", "consents", "registrations"]],
   teams: ["/teams", ["rosters", "trials", "seasons"]],

@@ -1,12 +1,13 @@
 import type { PrivateCoachView } from "@academorix/api";
 import { usePrivateSessions, useSavePrivateAvailability } from "@academorix/api/react";
 import { availabilityProblems, type WeeklyWindow } from "@academorix/domain";
-import { Button, Input, ListGroup, Switch } from "heroui-native";
+import { Button, Input, ListGroup } from "heroui-native";
 import { useState } from "react";
 import { Text, View } from "react-native";
 
 import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { SwitchRow } from "@/components/ui/switch-row";
 import * as Haptics from "@/lib/haptics";
 import { LTR_INPUT, useI18n } from "@/lib/i18n";
 import { useRouteOn } from "@/lib/modules";
@@ -82,91 +83,85 @@ function Editor({ coach, named }: { coach: PrivateCoachView; named: boolean }) {
           const mine = windows.flatMap((w, i) => (w.weekday === day ? [{ w, i }] : []));
           const name = t(key);
           return (
-            <ListGroup.Item key={day} testID={`arrival.roster.availability.${day}`}>
-              <ListGroup.ItemContent>
-                <ListGroup.ItemTitle className="font-body-semibold">{name}</ListGroup.ItemTitle>
-                {mine.length ? (
-                  <View className="gap-2 pt-2">
-                    {mine.map(({ w, i }) => (
-                      <View key={i} className="flex-row items-center gap-2">
-                        <Input
-                          value={w.from}
-                          onChangeText={(v) => setWindows((xs) => setWindowTime(xs, i, "from", v))}
-                          maxLength={5}
-                          keyboardType="numbers-and-punctuation"
-                          accessibilityLabel={t("mobile.arrival.roster.availability.fromA11y", {
+            <SwitchRow
+              key={day}
+              testID={`arrival.roster.availability.${day}`}
+              title={name}
+              description={mine.length ? undefined : t("mobile.arrival.roster.availability.off")}
+              selected={mine.length > 0}
+              disabled={save.isPending}
+              onSelectedChange={(on) => {
+                void Haptics.selectionAsync();
+                setWindows((xs) => toggleDay(xs, day, on));
+              }}
+              accessibilityLabel={t("mobile.arrival.roster.availability.dayA11y", {
+                day: name,
+              })}
+            >
+              {mine.length ? (
+                <View className="gap-2 pt-2">
+                  {mine.map(({ w, i }) => (
+                    <View key={i} className="flex-row items-center gap-2">
+                      <Input
+                        value={w.from}
+                        onChangeText={(v) => setWindows((xs) => setWindowTime(xs, i, "from", v))}
+                        maxLength={5}
+                        keyboardType="numbers-and-punctuation"
+                        accessibilityLabel={t("mobile.arrival.roster.availability.fromA11y", {
+                          day: name,
+                        })}
+                        className="flex-1 font-body"
+                        style={LTR_INPUT}
+                      />
+                      <Text className="font-body text-sm text-muted">–</Text>
+                      <Input
+                        value={w.to}
+                        onChangeText={(v) => setWindows((xs) => setWindowTime(xs, i, "to", v))}
+                        maxLength={5}
+                        keyboardType="numbers-and-punctuation"
+                        accessibilityLabel={t("mobile.arrival.roster.availability.toA11y", {
+                          day: name,
+                        })}
+                        className="flex-1 font-body"
+                        style={LTR_INPUT}
+                      />
+                      {mine.length > 1 ? (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          isDisabled={save.isPending}
+                          accessibilityLabel={t("mobile.arrival.roster.availability.removeA11y", {
                             day: name,
+                            from: w.from,
+                            to: w.to,
                           })}
-                          className="flex-1 font-body"
-                          style={LTR_INPUT}
-                        />
-                        <Text className="font-body text-sm text-muted">–</Text>
-                        <Input
-                          value={w.to}
-                          onChangeText={(v) => setWindows((xs) => setWindowTime(xs, i, "to", v))}
-                          maxLength={5}
-                          keyboardType="numbers-and-punctuation"
-                          accessibilityLabel={t("mobile.arrival.roster.availability.toA11y", {
-                            day: name,
-                          })}
-                          className="flex-1 font-body"
-                          style={LTR_INPUT}
-                        />
-                        {mine.length > 1 ? (
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            isDisabled={save.isPending}
-                            accessibilityLabel={t("mobile.arrival.roster.availability.removeA11y", {
-                              day: name,
-                              from: w.from,
-                              to: w.to,
-                            })}
-                            onPress={() => setWindows((xs) => removeWindow(xs, i))}
-                          >
-                            <Button.Label className="font-body">
-                              {t("mobile.arrival.roster.availability.remove")}
-                            </Button.Label>
-                          </Button>
-                        ) : null}
-                      </View>
-                    ))}
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="self-start"
-                      isDisabled={save.isPending}
-                      testID={`arrival.roster.availability.${day}.add`}
-                      accessibilityLabel={t("mobile.arrival.roster.availability.addA11y", {
-                        day: name,
-                      })}
-                      onPress={() => setWindows((xs) => addWindow(xs, day))}
-                    >
-                      <Button.Label className="font-body">
-                        {t("mobile.arrival.roster.availability.add")}
-                      </Button.Label>
-                    </Button>
-                  </View>
-                ) : (
-                  <ListGroup.ItemDescription className="font-body">
-                    {t("mobile.arrival.roster.availability.off")}
-                  </ListGroup.ItemDescription>
-                )}
-              </ListGroup.ItemContent>
-              <ListGroup.ItemSuffix>
-                <Switch
-                  isSelected={mine.length > 0}
-                  isDisabled={save.isPending}
-                  onSelectedChange={(on) => {
-                    void Haptics.selectionAsync();
-                    setWindows((xs) => toggleDay(xs, day, on));
-                  }}
-                  accessibilityLabel={t("mobile.arrival.roster.availability.dayA11y", {
-                    day: name,
-                  })}
-                />
-              </ListGroup.ItemSuffix>
-            </ListGroup.Item>
+                          onPress={() => setWindows((xs) => removeWindow(xs, i))}
+                        >
+                          <Button.Label className="font-body">
+                            {t("mobile.arrival.roster.availability.remove")}
+                          </Button.Label>
+                        </Button>
+                      ) : null}
+                    </View>
+                  ))}
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="self-start"
+                    isDisabled={save.isPending}
+                    testID={`arrival.roster.availability.${day}.add`}
+                    accessibilityLabel={t("mobile.arrival.roster.availability.addA11y", {
+                      day: name,
+                    })}
+                    onPress={() => setWindows((xs) => addWindow(xs, day))}
+                  >
+                    <Button.Label className="font-body">
+                      {t("mobile.arrival.roster.availability.add")}
+                    </Button.Label>
+                  </Button>
+                </View>
+              ) : null}
+            </SwitchRow>
           );
         })}
       </ListGroup>

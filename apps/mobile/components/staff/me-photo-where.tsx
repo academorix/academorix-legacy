@@ -1,4 +1,3 @@
-import { Switch } from "heroui-native";
 import { BadgeCheck, Globe, MailX, Users, Waypoints, type LucideIcon } from "lucide-react-native";
 import { Text, View } from "react-native";
 
@@ -6,6 +5,7 @@ import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
 import { Rise } from "@/components/ui/rise";
 import { Section } from "@/components/ui/section";
+import { SwitchRow } from "@/components/ui/switch-row";
 import { useI18n } from "@/lib/i18n";
 import type { AcademorixMessageKey } from "@/lib/message";
 
@@ -108,29 +108,25 @@ export function MePhotoWhere({
           ))}
           {website ? (
             <View className="gap-2 px-4 py-3" testID="staffMe.where.website">
-              <View className="min-h-11 flex-row items-center gap-3">
-                <View className="size-9 items-center justify-center rounded-full bg-surface-secondary">
-                  <Icon as={Globe} size={18} color="muted" />
-                </View>
-                <View className="min-w-0 flex-1 gap-0.5">
-                  <Text
-                    maxFontSizeMultiplier={1.4}
-                    className="font-body-semibold text-base text-foreground"
-                  >
-                    {t("mobile.staff.me.where.website.title")}
-                  </Text>
-                  <Text maxFontSizeMultiplier={1.4} className="font-body text-sm text-muted">
-                    {t("mobile.staff.me.where.website.detail")}
-                  </Text>
-                </View>
-                <Switch
-                  testID="staffMe.where.website.switch"
-                  accessibilityLabel={t("mobile.staff.me.where.website.switch")}
-                  isSelected={website.shown}
-                  isDisabled={website.pending}
-                  onSelectedChange={website.onChange}
-                />
-              </View>
+              <SwitchRow
+                variant="plain"
+                switchTestID="staffMe.where.website.switch"
+                title={t("mobile.staff.me.where.website.title")}
+                description={t("mobile.staff.me.where.website.detail")}
+                selected={website.shown}
+                disabled={website.pending}
+                onSelectedChange={website.onChange}
+                accessibilityLabel={t("mobile.staff.me.where.website.switch")}
+                leading={
+                  <View className="size-9 items-center justify-center rounded-full bg-surface-secondary">
+                    <Icon as={Globe} size={18} color="muted" />
+                  </View>
+                }
+                maxFontSizeMultiplier={1.4}
+                className="min-h-11"
+                titleClassName="font-body-semibold text-base text-foreground"
+                descriptionClassName="font-body text-sm text-muted"
+              />
               <View className="flex-row ps-12">
                 <Pill
                   label={t(

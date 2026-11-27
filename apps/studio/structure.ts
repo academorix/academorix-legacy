@@ -102,7 +102,7 @@ export const structure: StructureResolver = (S) =>
       typeGroup(S, "sport", "Sports", StarIcon),
       typeGroup(S, "solution", "Solutions", UsersIcon),
       typeGroup(S, "resource", "Resources", RocketIcon),
-      typeGroup(S, "legal", "Legal", DocumentTextIcon),
+      typeGroup(S, "legal", "Legal (read-only, from repo)", DocumentTextIcon),
       S.divider(),
       S.listItem()
         .id("library")

@@ -1042,7 +1042,7 @@ const SECURITY: PageDoc = {
 
 /**
  * `/trust/data-residency` (board LandDataResidency, canvas v43; anchors from the product bar's
- * `pages.json`): where academy data is stored, the regions, what leaves the UAE and why, who can
+ * `pages.json`): where academy data is stored, the regions, what leaves the hosting region and why, who can
  * see it, AI processing, the data tools and the questions procurement asks. A light page; its own
  * hero is the map with the UAE lit, and its one lime action is "Request our DPA" (the closing
  * band's actions are an outline and a ghost button).

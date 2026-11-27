@@ -1,0 +1,35 @@
+/**
+ * The legal pages are pinned to the repository: Sanity never serves legal text (27 Nov 2026).
+ *
+ * Every `legal` document (terms, privacy, DPA, cookie policy, delete-account page, child safety
+ * standards) and the /legal index page are served from the local snapshot (`./local.ts`), in every
+ * language and on every deployment:
+ *   - terms, privacy and DPA are the owner-approved `docs/legal/v1.0/*.md`, generated into
+ *     `./docs/legal-v1.generated.ts` (English) and `./ar/legal-v1.generated.ts` (Arabic) by
+ *     `tools/scripts/legal-v1.mjs`, whose `--check` fails when the Markdown no longer matches its
+ *     SHA256SUMS or a generated module is stale;
+ *   - the drafts (cookies, delete-account, child safety) are written in `./docs/legal.ts`;
+ *   - every other language is the same document drafted by its dictionary, as for any snapshot
+ *     document (`public/i18n/<locale>.json`; Arabic is final for v1.0, the rest show English).
+ *
+ * Why: legal text is versioned in the repository, and a change to it is a new `docs/legal/vX`
+ * approved by the owner, never a CMS edit. The dataset's copies went stale once already (after
+ * v1.0 they still named a former company form and an earlier hosting region), and the content shape
+ * check (`./shape.ts`) only asks whether a document can be drawn, not whether its words are current.
+ * So the loader (`./index.ts`) never serves a pinned document from Sanity: the `legal` type and the
+ * /legal index are never fetched, in English or another language; a list of `page` documents read
+ * from the dataset has its /legal index swapped for the repo's. `scripts/legal-pages-pinned.test.mjs`
+ * holds this, through the real loader with a Sanity stub that answers stale legal text.
+ */
+import type { DocType } from "./schema";
+
+/** The slug of the `page` document served at `/legal`: the index of the legal documents. */
+export const LEGAL_INDEX_SLUG = "legal";
+
+/**
+ * True when Sanity must never serve the document: every `legal` document (with no `slug`: the whole
+ * type) and the /legal index page.
+ */
+export function isPinned(type: DocType, slug?: string): boolean {
+  return type === "legal" || (type === "page" && slug === LEGAL_INDEX_SLUG);
+}

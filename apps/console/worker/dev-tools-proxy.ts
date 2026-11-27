@@ -18,7 +18,16 @@
 // On only where the Worker's `DEV_TOOLS_PROXY` var is "on" (wrangler.jsonc env.staging and
 // env.staging-aws), and never towards the production API, whatever the var says. Dev and previews
 // keep their whole same-origin `/api` (same-origin-api.ts); production has neither.
+//
+// The Worker never relies on the edge alone (CTO, 27 Nov): before anything is forwarded it verifies
+// the Access token itself (access-jwt.ts) against `CF_ACCESS_TEAM_DOMAIN` (wrangler.jsonc) and
+// `CF_ACCESS_AUD`, which only the deploy sets (Infisical `/ci`, `--var`, env.staging only; never in
+// wrangler.jsonc). A missing or invalid token, unset config (missing, empty or `__unset__`) or an
+// unreachable key endpoint answers 404 `not_found`, as the API's own refusal does, and nothing is
+// forwarded.
+// The token is still passed on as sent, so the API verifies it again.
 
+import { verifyAccessJwt, type AccessJwtConfig } from "./access-jwt.ts";
 import { EDGE_PROOF_HEADER } from "./custom-host.ts";
 import { localLocation, SAME_ORIGIN_API_PREFIX } from "./same-origin-api.ts";
 
@@ -69,15 +78,41 @@ export function cookieForHost(header: string, host: string): string | null {
   return domain !== undefined && domainCovers(domain, host) ? header : null;
 }
 
-/** Dev tools' paths → the API (prefix removed), or null for any other path (the SPA). */
+/** The refusal for a request without a valid Access token: the API's `not_found`, never cached. */
+export function notFound(): Response {
+  return new Response(JSON.stringify({ code: "not_found", message: "not found", details: null }), {
+    status: 404,
+    headers: { "content-type": "application/json", "cache-control": "no-store" },
+  });
+}
+
+/** The Access check's settings and, for tests, its clock. */
+export interface DevToolsAccess extends AccessJwtConfig {
+  /** Tests: the clock (ms). */
+  nowMs?: number;
+}
+
+/**
+ * Dev tools' paths → the API (prefix removed), or null for any other path (the SPA). The Access
+ * token is verified first (`access`; unset = refused); `f` fetches both the team's keys and the API.
+ */
 export async function devToolsProxy(
   req: Request,
   url: URL,
   apiOrigin: string | undefined,
   edgeProof?: string,
   f: typeof fetch = fetch,
+  access: DevToolsAccess = {},
 ): Promise<Response | null> {
   if (!devToolsPath(url.pathname)) return null;
+  // The Worker's own check, before anything else is answered (fails closed).
+  const checked = await verifyAccessJwt(
+    req.headers.get(CF_ACCESS_JWT_HEADER),
+    access,
+    f,
+    access.nowMs,
+  );
+  if (!checked.ok) return notFound();
   if (!apiOrigin) return new Response(null, { status: 503 });
   // Two JSON calls; a WebSocket has no business here.
   if (req.headers.get("upgrade")) return new Response(null, { status: 400 });
@@ -85,7 +120,7 @@ export async function devToolsProxy(
   const origin = req.headers.get("origin");
   if (!["GET", "HEAD", "OPTIONS"].includes(req.method) && origin && origin !== url.origin)
     return new Response(null, { status: 403 });
-  // As sent: cookies, Origin, and the Access token Access put on this request.
+  // As sent: cookies, Origin, and the Access token Access put on this request (the API checks it again).
   const headers = new Headers(req.headers);
   headers.delete("host");
   headers.delete("referer");

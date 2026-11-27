@@ -40,7 +40,8 @@
   // The base domain of the host map (worker/hosts.ts): `<slug>.`, `app.`, `auth.`, `console.`, `go.`.
   // Must match the build's VITE_CONSOLE_APEX (src/lib/workspace-host.ts).
   // API_ORIGIN: the API academy custom domains proxy to at `/api` (worker/custom-host.ts; not a secret).
-  // Production never sets DEV_TOOLS_PROXY (scripts/dev-tools-proxy.test.mjs).
+  // Production never sets DEV_TOOLS_PROXY, CF_ACCESS_TEAM_DOMAIN or CF_ACCESS_AUD, and no env here
+  // sets CF_ACCESS_AUD at all (scripts/dev-tools-proxy.test.mjs).
   "vars": { "APEX": "academorix.com", "API_ORIGIN": "https://api.academorix.com" },
   "routes": [
     { "pattern": "app.academorix.com", "custom_domain": true },
@@ -66,16 +67,27 @@
       // app. / auth. / go. Custom Domains plus a `*.academorix.dev/*` route on that zone.
       // DEV_TOOLS_PROXY: Dev tools' two prefixes (/api/dev/*, /api/auth/dev/*) go to API_ORIGIN
       // with the Cloudflare Access token; nothing else is forwarded (worker/dev-tools-proxy.ts).
+      // The Worker verifies that token itself first (worker/access-jwt.ts) against
+      // CF_ACCESS_TEAM_DOMAIN and CF_ACCESS_AUD, the AUD tag of the Access app "Academorix console
+      // dev routes (staging)", which covers /api/dev/* and /api/auth/dev/* on
+      // staging.console.academorix.com (CTO / Idris, 27 Nov). CF_ACCESS_AUD is never in this file:
+      // tools/scripts/deploy-frontends.sh reads it from Infisical /ci (staging) and passes it as
+      // `--var CF_ACCESS_AUD:…` at deploy time (CTO, 27 Nov). Missing, empty or __unset__ = every
+      // such call refused (scripts/dev-tools-proxy.test.mjs).
       "vars": {
         "APEX": "",
         "API_ORIGIN": "https://staging.api.academorix.com",
         "DEV_TOOLS_PROXY": "on",
+        "CF_ACCESS_TEAM_DOMAIN": "academorix.cloudflareaccess.com",
       },
       "routes": [{ "pattern": "staging.console.academorix.com", "custom_domain": true }],
     },
     // staging-aws (UAE): the production host map on academorix.online (owner direction
     // 2026-11-13; docs/runbooks/review-loop.md). Deployed only once the repository variable
     // STAGING_ENCORE_ENV=staging-aws is set. ZONE routes only, never `custom_domain`.
+    // No CF_ACCESS_AUD on purpose (the deploy passes one for `staging` only): the staging Access app
+    // covers staging.console.academorix.com only, not these academorix.online hosts, so Dev tools'
+    // proxy here refuses every call (fails closed) until an Access app for them exists.
     "staging-aws": {
       "name": "academorix-console-staging-aws",
       "account_id": "8c6048c0174bc3ae148c88792e7db5a9",
@@ -83,6 +95,7 @@
         "APEX": "academorix.online",
         "API_ORIGIN": "https://api.academorix.online",
         "DEV_TOOLS_PROXY": "on",
+        "CF_ACCESS_TEAM_DOMAIN": "academorix.cloudflareaccess.com",
       },
       "routes": [
         { "pattern": "app.academorix.online/*", "zone_name": "academorix.online" },

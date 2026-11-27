@@ -39,6 +39,14 @@ const COACH_ALLOWED = [
   "/development/assessments/ath_adam",
   "/communication/messages",
   "/me",
+  // "Your settings" are every member's (owner test, 27 Nov 2026): the window, then their own pages.
+  "/settings",
+  "/settings/you",
+  "/settings/you/profile",
+  "/settings/you/security",
+  "/settings/you/appearance",
+  "/settings/you/notifications",
+  "/settings/you/privacy",
   "/apps",
   "/ai",
   "/ai/coach",
@@ -68,9 +76,12 @@ const COACH_DENIED = [
   "/settings/billing",
   "/settings/plan",
   "/settings/invoicing",
-  // settings (everything but their profile)
-  "/settings",
+  // academy settings (everything but "Your settings")
   "/settings/profile", // the academy profile, not the coach's own
+  "/settings/privacy", // the academy's data and privacy, not the coach's own choices
+  "/settings/notifications",
+  "/settings/security",
+  "/settings/appearance",
   "/settings/general",
   "/settings/users",
   "/settings/organization",
@@ -166,9 +177,19 @@ describe("the coach console", () => {
       expect(consoleRoleCanOpen(role, "/finance/invoices")).toBe(false);
   });
 
+  it("opens 'Your settings' for every console role, academy settings only by permission", () => {
+    for (const role of CONSOLE_ROLE_KEYS)
+      for (const path of ["/settings", "/settings/you/profile", "/settings/you/privacy"])
+        expect([role, path, consoleRoleCanOpen(role, path)]).toEqual([role, path, true]);
+    expect(consoleRoleCanOpen("coach", "/settings/general")).toBe(false);
+    expect(consoleRoleCanOpen("owner", "/settings/general")).toBe(true);
+  });
+
   it("opens nothing for families, athletes or no role", () => {
-    for (const role of ["guardian", "parent_guardian", "athlete", null, "nobody"])
+    for (const role of ["guardian", "parent_guardian", "athlete", null, "nobody"]) {
       expect(consoleRoleCanOpen(role, "/")).toBe(false);
+      expect(consoleRoleCanOpen(role, "/settings/you/profile")).toBe(false);
+    }
   });
 
   it("matches the most specific area", () => {
@@ -180,6 +201,11 @@ describe("the coach console", () => {
     expect(consoleAreaFor("/people/athletes/ath_1/transfer")?.id).toBe("athletes-admin");
     expect(consoleAreaFor("/finance")?.id).toBe("finance");
     expect(consoleAreaFor("/settings/languages")?.id).toBe("settings-academy");
+    expect(consoleAreaFor("/settings")?.id).toBe("settings-index");
+    expect(consoleAreaFor("/settings/")?.id).toBe("settings-index");
+    expect(consoleAreaFor("/settings/you/privacy")?.id).toBe("settings-you");
+    expect(consoleAreaFor("/settings/general")?.id).toBe("settings");
+    expect(consoleAreaFor("/settings/appearance")?.id).toBe("settings");
     expect(consoleAreaFor("/some-new-module")).toBeNull();
   });
 

@@ -399,15 +399,21 @@ function SettingsNav({ variant }: { variant: "sidebar" | "index" }) {
   );
 }
 
+/**
+ * `/settings` itself: the academy block for whom the server answers `tenant-settings`, else General
+ * where the person's grants open it, else their own settings (`/me`): every member opens `/settings`,
+ * a coach included (owner test, 27 Nov 2026).
+ */
 function FirstItemRedirect() {
   const tenantAccess = useCan({ resource: "tenant-settings", action: "list" });
+  const canOpen = useCanOpen();
   if (tenantAccess.isPending) return null;
-  return (
-    <Navigate
-      replace
-      to={tenantAccess.data?.can ? "/settings/organization" : "/settings/general"}
-    />
-  );
+  const to = tenantAccess.data?.can
+    ? "/settings/organization"
+    : canOpen("/settings/general")
+      ? "/settings/general"
+      : "/me";
+  return <Navigate replace to={to} />;
 }
 
 function ContentSkeleton() {

@@ -100,7 +100,7 @@ export const CampaignRow = defineEntity({
     updatedAt: ts(),
     version: p.integer(),
     abTest: p.json<AbTest>().nullable(),
-    /** In-app format and window (row R1-100, migration 16), or null. */
+    /** In-app format and window (row R1-100, migration 47), or null. */
     inApp: p.json<InAppSpec>().nullable(),
   },
 });

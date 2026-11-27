@@ -28,13 +28,14 @@ import {
   FieldError,
   Input,
   Label,
+  Link,
   Switch,
   Tabs,
   TextArea,
   TextField,
 } from "@heroui/react";
 import { useMemo, useState } from "react";
-import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router";
+import { Navigate, useNavigate, useParams, useSearchParams } from "react-router";
 
 import { Notice, SubPageHeader } from "@/components/platform";
 import { ChoiceCards, type ChoiceCardOption } from "@/components/platform/choice-cards";
@@ -183,7 +184,7 @@ export function InAppMessagesView() {
       sortable: true,
       value: (r) => r.name,
       cell: (r) => (
-        <Link className="font-semibold text-link" to={`/marketing/in-app/${r.id}`}>
+        <Link className="font-semibold text-link" href={`/marketing/in-app/${r.id}`}>
           {r.name}
         </Link>
       ),

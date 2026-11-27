@@ -24,12 +24,12 @@ import "@fontsource/roboto-condensed/900.css";
 import "@fontsource/roboto-condensed/900-italic.css";
 // Self-hosted variable faces for the scripts of the newer languages (ur, fa, hi, bn, ml, zh-Hans): the
 // per-script stacks in styles.css name them first; unicode-range keeps other pages from fetching them.
+// Noto Sans SC's 101 rules (~31 KiB gzip) are not here: they load with the zh-Hans catalogue (lib/i18n.tsx).
 import "@fontsource-variable/noto-sans-arabic/wght.css";
 import "@fontsource-variable/vazirmatn/wght.css";
 import "@fontsource-variable/noto-sans-devanagari/wght.css";
 import "@fontsource-variable/noto-sans-bengali/wght.css";
 import "@fontsource-variable/noto-sans-malayalam/wght.css";
-import "@fontsource-variable/noto-sans-sc/wght.css";
 import "./styles.css";
 
 import { StrictMode } from "react";

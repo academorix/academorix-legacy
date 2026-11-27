@@ -6,10 +6,11 @@ import {
   type AcademorixLocale,
   type AcademorixMessageKey,
 } from "@academorix/i18n/definitions";
-import en from "@academorix/i18n/locales/en.json";
 import { createI18nHooks, I18nOverrides, I18nProvider } from "@academorix/i18n/react";
 import { useScopeLevels } from "@academorix/tenancy";
+import { BootSplash } from "@/components/boot-splash";
 import { setFormatLocale } from "@/components/dashboard/datetime";
+import { BOOT_ACADEMY } from "@/lib/boot-academy";
 import { fromUserEntries, toWrites } from "@/lib/locale-sync-model";
 import {
   createContext,
@@ -59,11 +60,18 @@ export const { useI18n, useT, T } = createI18nHooks<AcademorixMessageKey, Academ
 
 type Catalogs = Record<string, Record<string, string>>;
 
+/** Every key's fallback: loaded with whichever language is active. */
+const SOURCE_CATALOG = "en";
+
 /*
- * English ships in the entry chunk (the source catalog and every key's fallback); the other
- * catalogs (≈1 MB each) load on demand, so the first load doesn't carry every language.
+ * Every catalogue loads on demand (≈1 MB raw each), English included (27 Nov 2026, bundle budget):
+ * the first load carries no language. The console loads the active language and English (the
+ * source catalogue and every key's fallback; a translation is laid out against English's keys,
+ * so its chunk imports English's anyway) and paints once both are in. Until then the boot splash
+ * the page already shows stays up (`ConsoleI18n`).
  */
 const LOADERS: Record<string, () => Promise<Record<string, string>>> = {
+  en: () => import("@academorix/i18n/locales/en.json").then((m) => m.default),
   ar: () => import("@academorix/i18n/locales/ar.json").then((m) => m.default),
   hi: () => import("@academorix/i18n/locales/hi.json").then((m) => m.default),
   ur: () => import("@academorix/i18n/locales/ur.json").then((m) => m.default),
@@ -72,13 +80,39 @@ const LOADERS: Record<string, () => Promise<Record<string, string>>> = {
   fil: () => import("@academorix/i18n/locales/fil.json").then((m) => m.default),
   fa: () => import("@academorix/i18n/locales/fa.json").then((m) => m.default),
   ru: () => import("@academorix/i18n/locales/ru.json").then((m) => m.default),
-  "zh-Hans": () => import("@academorix/i18n/locales/zh-Hans.json").then((m) => m.default),
+  // The Noto Sans SC faces (101 unicode-range rules, ~31 KiB gzip of the first-load stylesheet) come
+  // with the catalogue: only `:root:lang(zh)` names them (styles.css), and the console paints nothing
+  // in Chinese before this resolves. A failed stylesheet leaves the system's own face (PingFang SC …).
+  "zh-Hans": () =>
+    Promise.all([
+      import("@academorix/i18n/locales/zh-Hans.json"),
+      import("@fontsource-variable/noto-sans-sc/wght.css").catch(() => undefined),
+    ]).then(([m]) => m.default),
   fr: () => import("@academorix/i18n/locales/fr.json").then((m) => m.default),
   es: () => import("@academorix/i18n/locales/es.json").then((m) => m.default),
   "pt-BR": () => import("@academorix/i18n/locales/pt-BR.json").then((m) => m.default),
   de: () => import("@academorix/i18n/locales/de.json").then((m) => m.default),
   tr: () => import("@academorix/i18n/locales/tr.json").then((m) => m.default),
 };
+
+/** The catalogues fetched so far (module state): a later mount starts with them, no splash. */
+const loaded: Catalogs = {};
+const pending = new Map<string, Promise<Record<string, string>>>();
+
+/**
+ * Fetches one language's catalogue, once. Offline / chunk gone: an empty catalogue, so a
+ * translation shows the English fallback and English the code's own fallbacks, never a blank
+ * console. Exported for tests and stories that render `ConsoleI18n` without effects (SSR).
+ */
+export function loadCatalog(catalog: string): Promise<Record<string, string>> {
+  let p = pending.get(catalog);
+  if (!p) {
+    const load = LOADERS[catalog];
+    p = (load ? load() : Promise.resolve({})).catch(() => ({})).then((c) => (loaded[catalog] = c));
+    pending.set(catalog, p);
+  }
+  return p;
+}
 
 /*
  * The help copy (`help.*`) and the walkthrough stories (`story.*`) are not in the entry's
@@ -212,19 +246,20 @@ export function ConsoleI18n({ children }: { children: ReactNode }) {
   const setPersist = useCallback((cb: PersistCallback | null) => {
     persist.current = cb;
   }, []);
-  const [catalogs, setCatalogs] = useState<Catalogs>({ en });
+  const [catalogs, setCatalogs] = useState<Catalogs>(() => ({ ...loaded }));
   const needed = ACADEMORIX_LOCALES.get(locale).catalog;
+  // English (the fallback) and the active language; a switch adds its language.
   useEffect(() => {
-    if (catalogs[needed] || !LOADERS[needed]) return;
     let live = true;
-    LOADERS[needed]()
-      .then((c) => live && setCatalogs((prev) => ({ ...prev, [needed]: c })))
-      // Offline / chunk gone: stay on the English fallback rather than a blank console.
-      .catch(() => live && setCatalogs((prev) => ({ ...prev, [needed]: {} })));
+    for (const cat of new Set([SOURCE_CATALOG, needed]))
+      if (LOADERS[cat])
+        void loadCatalog(cat).then((c) => {
+          if (live) setCatalogs((prev) => (prev[cat] === c ? prev : { ...prev, [cat]: c }));
+        });
     return () => {
       live = false;
     };
-  }, [needed, catalogs]);
+  }, [needed]);
   // Deferred namespaces (help / story): requested by screens, fetched for the active language and
   // English, merged into the catalogues below. Keys are `<ns>:<catalog>`.
   const [wanted, setWanted] = useState<ReadonlySet<DeferredNamespace>>(() => new Set());
@@ -267,7 +302,8 @@ export function ConsoleI18n({ children }: { children: ReactNode }) {
   );
   // Keep showing the last ready language while the next one loads (no English flash).
   const [shown, setShown] = useState<AcademorixLocale | null>(null);
-  const ready = Boolean(catalogs[needed]) || !LOADERS[needed];
+  const ready =
+    Boolean(catalogs[SOURCE_CATALOG]) && (Boolean(catalogs[needed]) || !LOADERS[needed]);
   if (ready && shown !== locale) setShown(locale); // derived state, updated during render
   const activeLocale = ready ? locale : shown;
   const digitsValue = useMemo(
@@ -278,8 +314,9 @@ export function ConsoleI18n({ children }: { children: ReactNode }) {
     [digits, setDigits],
   );
   const persistValue = useMemo(() => ({ setPersist, hydrate }), [setPersist, hydrate]);
-  // First paint in a language still loading: wait (index.html already set lang / dir).
-  if (!activeLocale) return null;
+  // First paint in a language still loading: the page's own loading screen stays (W1, ui.md);
+  // index.html already set lang / dir.
+  if (!activeLocale) return <BootSplash academy={BOOT_ACADEMY} />;
   return (
     <LocalePersistContext.Provider value={persistValue}>
       <DigitsContext.Provider value={digitsValue}>

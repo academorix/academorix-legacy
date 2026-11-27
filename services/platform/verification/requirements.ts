@@ -396,6 +396,10 @@ export const submitRequirement = api(
                 escalatedAt: null,
               });
             }
+            // Write the requirement before its history entry: requirement_decisions.requirement_id
+            // references requirements(id), and the ids are plain columns (no ORM relation), so one
+            // flush has no insert order between the two tables and puts the later-created row first.
+            await em.flush();
             em.create(RequirementDecisionRow, {
               id: newPublicId("requirementDecision") as never,
               tenantId: a.tenantID as never,
@@ -879,6 +883,8 @@ export const askRequirement = api(
               decidedAt: null,
               escalatedAt: null,
             });
+            // The requirement first: its history entry references it (see submitRequirement).
+            await em.flush();
             em.create(RequirementDecisionRow, {
               id: newPublicId("requirementDecision") as never,
               tenantId: tenantId as never,

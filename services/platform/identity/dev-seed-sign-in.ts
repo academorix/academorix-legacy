@@ -9,6 +9,7 @@ import { setSessionCookie } from "better-auth/cookies";
 import { appMeta } from "encore.dev";
 import { info } from "encore.dev/log";
 import * as z from "zod";
+import { tenancy } from "~encore/clients";
 
 import { DEMO_ACCOUNTS } from "../../lib/seed/demo-accounts";
 import { systemAuditMessage } from "../../lib/system-audit";
@@ -34,6 +35,11 @@ import { authSecret } from "./secrets";
  *   - an address that is not a seed account (`DEMO_ACCOUNTS`, the seed's own list): refused
  *     whoever asks — a real account can never be entered without its credential;
  *   - a seed account the seed has not created here, or that belongs to no academy: refused;
+ *   - a seed account that belongs to any academy the demo seed did not create (CTO ruling 27 Nov):
+ *     refused with the same 403 as a non-seed address. Every one of its academies must be a demo
+ *     academy of this database (`tenancy.demoTenantIds`: a demo-world slug carrying the seed's
+ *     `demoWorld` flag), so an account someone registered with a seed address, or a seed account
+ *     invited into a real academy, is never entered without its credential;
  *   - the audit entry can't be published: the session is deleted and the sign-in refused.
  *
  * Every use is audited as `auth.dev_sign_in` in each academy the account belongs to, with the
@@ -86,7 +92,11 @@ export function accessIdentityHash(identity: string | null): string | null {
   return hashClientHint(identity.trim().toLowerCase(), salt);
 }
 
-export type SeedSignInRefusal = "not_seed_account" | "not_seeded" | "not_recorded";
+export type SeedSignInRefusal =
+  | "not_seed_account"
+  | "not_demo_academy"
+  | "not_seeded"
+  | "not_recorded";
 
 export class SeedSignInRefused extends Error {
   constructor(readonly reason: SeedSignInRefusal) {
@@ -141,6 +151,27 @@ export function devSignInAuditMessage(
   return { ...msg, actor: { ...actor, onBehalfOf: null } };
 }
 
+/** What the sign-in asks other services (tests pass their own). */
+export interface SeedSignInDeps {
+  /** The demo academies of this database; [] (refuse) when the seed policy answers no. */
+  demoTenantIds?: () => Promise<readonly string[]>;
+}
+
+/** The demo seed's academies here, from tenancy; none when tenancy refuses or fails (fail closed). */
+async function demoTenantIdsHere(): Promise<readonly string[]> {
+  try {
+    return (await tenancy.demoTenantIds()).tenantIds;
+  } catch {
+    return [];
+  }
+}
+
+/** Whether every academy in `tenantIds` (at least one) is one of `demo`. */
+export function onlyDemoAcademies(tenantIds: readonly string[], demo: readonly string[]): boolean {
+  const known = new Set(demo);
+  return tenantIds.length > 0 && tenantIds.every((t) => known.has(t));
+}
+
 /**
  * Signs a seed account in for a caller that passed `testEnvOnly` (the `access` it returned).
  * Throws `SeedSignInRefused` for anything else (see the header).
@@ -149,6 +180,7 @@ export async function seedSignIn(
   access: TestEnvAccess,
   rawEmail: string,
   sessions: SessionMinter,
+  deps: SeedSignInDeps = {},
 ): Promise<SeedSignedIn> {
   const email = normalizeEmail(rawEmail ?? "");
   const seed = SEED_ACCOUNTS.get(email);
@@ -159,6 +191,8 @@ export async function seedSignIn(
   const userId = toPublicId("user", user.id);
   const tenantIds = [...new Set((await activeMembershipsOf(userId)).map((m) => m.tenantId))];
   if (tenantIds.length === 0) throw new SeedSignInRefused("not_seeded");
+  const demo = await (deps.demoTenantIds ?? demoTenantIdsHere)().catch(() => []);
+  if (!onlyDemoAcademies(tenantIds, demo)) throw new SeedSignInRefused("not_demo_academy");
   const session = await sessions.createSession(user.id).catch(() => null);
   if (!session) throw new SeedSignInRefused("not_recorded");
   const actor: Actor = {
@@ -185,6 +219,12 @@ const REFUSALS: Record<
   { status: "FORBIDDEN" | "NOT_FOUND"; code: string; message: string }
 > = {
   not_seed_account: {
+    status: "FORBIDDEN",
+    code: "NOT_A_SEED_ACCOUNT",
+    message: "only seed accounts can sign in from Dev tools",
+  },
+  // The same answer as a non-seed address: nothing says which academies the account is in.
+  not_demo_academy: {
     status: "FORBIDDEN",
     code: "NOT_A_SEED_ACCOUNT",
     message: "only seed accounts can sign in from Dev tools",

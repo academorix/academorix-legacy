@@ -298,6 +298,21 @@ export interface OperatorHealth {
   openTickets: number | null;
   /** The latest App Store review academy run; null when none ran (or it could not be read). */
   reviewSeed: OperatorReviewSeedRun | null;
+  /** ACA-721: the SMS Verify code length check; null when it could not be read. */
+  smsCode: OperatorSmsCodeCheck | null;
+}
+
+/** The SMS Verify code length identity last read (ACA-721). Lengths and a time only. */
+export interface OperatorSmsCodeCheck {
+  /** The length read from SMS Verify; null before a read succeeded. */
+  codeLength: number | null;
+  /** What the phone sign-in expects (six). */
+  expected: number;
+  /** Whether the length read is the expected one; null while nothing was read. */
+  matches: boolean | null;
+  /** The length the phone challenge tells the apps' code fields. */
+  announced: number;
+  checkedAt: Iso | null;
 }
 
 /** One review-academy seed run: progress, each step's summary, and the error (no personal data). */

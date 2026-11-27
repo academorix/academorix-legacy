@@ -29852,5 +29852,14 @@
   "console.reports.finance.budgets.totals": "Итого бюджет {budget} · факт {actual} · отклонение {variance}",
   "console.reports.finance.currencies.description": "Суммы в других валютах пересчитываются по курсу ЕЦБ на их дату. Для валюты, которую ЕЦБ не публикует, используется курс, введённый финансовым отделом.",
   "console.reports.finance.budgets.noAccess": "У вас нет доступа к бюджетам",
-  "console.reports.finance.tab.currencies": "Валюты"
+  "console.reports.finance.tab.currencies": "Валюты",
+  "ops.health.smsCode.title": "Код входа по SMS",
+  "ops.health.smsCode.state.ok": "Шесть цифр, как ожидалось",
+  "ops.health.smsCode.state.mismatch": "Не шесть цифр",
+  "ops.health.smsCode.state.unread": "Ещё не прочитано",
+  "ops.health.smsCode.read": "Цифр в SMS Verify",
+  "ops.health.smsCode.expected": "Цифр ожидает вход по телефону",
+  "ops.health.smsCode.announced": "Цифр в полях кода",
+  "ops.health.smsCode.unavailable": "Проверка SMS-кода сейчас недоступна.",
+  "ops.health.smsCode.hint": "Сервис идентификации считывает длину кода из SMS Verify при запуске и каждый час и поднимает оповещение, если она не равна шести. Поля кода в приложениях следуют считанной длине."
 }

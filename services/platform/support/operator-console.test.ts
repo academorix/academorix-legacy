@@ -212,6 +212,8 @@ describe("ops console (operator-console.ts)", () => {
     expect(flags.length).toBeGreaterThan(0);
     const h = await support.operatorHealth(as);
     expect(h.deliveries).not.toBeNull();
+    // ACA-721: the SMS Verify code length check rides along (lengths only).
+    expect(h.smsCode).toMatchObject({ expected: 6 });
     const { leads } = await support.operatorLeads(as);
     expect(Array.isArray(leads)).toBe(true);
   });

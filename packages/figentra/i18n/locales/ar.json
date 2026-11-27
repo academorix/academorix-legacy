@@ -29852,5 +29852,14 @@
   "console.reports.finance.ledger.historyEmptyWhy": "تظهر كل عملية تصدير هنا بعد تنفيذها.",
   "console.reports.finance.currencies.waitingColumn": "بانتظار سعر الصرف",
   "console.reports.finance.budgets.emptyWhy": "حدّد ميزانية لفئة ما في المالية لمقارنتها بما أُنفق.",
-  "console.reports.finance.budgets.exportAria": "نزّل الميزانية مقابل الفعلي لهذه الفترة كملف CSV"
+  "console.reports.finance.budgets.exportAria": "نزّل الميزانية مقابل الفعلي لهذه الفترة كملف CSV",
+  "ops.health.smsCode.title": "رمز تسجيل الدخول عبر الرسائل النصية",
+  "ops.health.smsCode.state.ok": "ستة أرقام كما هو متوقع",
+  "ops.health.smsCode.state.mismatch": "ليس ستة أرقام",
+  "ops.health.smsCode.state.unread": "لم تتم قراءته بعد",
+  "ops.health.smsCode.read": "عدد الأرقام في خدمة التحقق عبر الرسائل",
+  "ops.health.smsCode.expected": "عدد الأرقام الذي يتوقعه تسجيل الدخول بالهاتف",
+  "ops.health.smsCode.announced": "عدد الأرقام في حقول الرمز",
+  "ops.health.smsCode.unavailable": "فحص رمز الرسائل النصية غير متاح الآن.",
+  "ops.health.smsCode.hint": "تقرأ خدمة الهوية طول الرمز من خدمة التحقق عبر الرسائل عند التشغيل وكل ساعة، وتُطلق تنبيهًا إذا لم يكن ستة أرقام. تتبع حقول الرمز في التطبيقات الطول المقروء."
 }

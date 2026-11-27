@@ -43551,6 +43551,18 @@ export namespace support {
                 detail: string
             }[]
         } | null
+
+        /**
+         * ACA-721: the SMS Verify code length identity last read (start-up + hourly), what the phone
+         * sign-in expects (six) and what the code fields are told; null when identity did not answer.
+         */
+        smsCode: {
+            codeLength: number | null
+            expected: number
+            matches: boolean | null
+            announced: number
+            checkedAt: string | null
+        } | null
     }
 
     export interface OperatorJobsWire {

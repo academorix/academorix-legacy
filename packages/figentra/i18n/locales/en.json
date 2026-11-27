@@ -29852,5 +29852,14 @@
   "console.reports.finance.ledger.description": "Every ledger entry for the period in one CSV file, ready for your accountant.",
   "console.reports.finance.budgets.noAccess": "You can't read budgets",
   "console.reports.finance.budgets.empty": "No budgets for this period",
-  "console.reports.finance.period": "Period"
+  "console.reports.finance.period": "Period",
+  "ops.health.smsCode.title": "SMS sign-in code",
+  "ops.health.smsCode.state.ok": "Six digits, as expected",
+  "ops.health.smsCode.state.mismatch": "Not six digits",
+  "ops.health.smsCode.state.unread": "Not read yet",
+  "ops.health.smsCode.read": "Digits in SMS Verify",
+  "ops.health.smsCode.expected": "Digits phone sign-in expects",
+  "ops.health.smsCode.announced": "Digits the code fields show",
+  "ops.health.smsCode.unavailable": "The SMS code check is not available right now.",
+  "ops.health.smsCode.hint": "Identity reads the code length from SMS Verify at start-up and every hour, and raises an alert when it is not six. The apps' code fields follow the length read."
 }

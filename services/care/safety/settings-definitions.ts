@@ -23,6 +23,25 @@ import { defineSettings } from "@academorix/settings";
 
 const OWNED = { operatorOnly: true, permission: { tenant: "settings.tenant.edit" } } as const;
 
+/*
+ * `safety.emergency.firstChunkSize` (lead ruling EM-4, ACA-911): how many recipients the FIRST
+ * chunk of a fresh emergency alert hands to notifications (./emergency-handoff.ts). That chunk's
+ * confirmation makes the alert live for staff and runs the cancel step, so it reaches more people
+ * at once; every later chunk is HANDOFF_CHUNK (25). A platform setting: no academy or member can
+ * change it (a delivery safeguard is not tuned per academy). Kept between 10 and 200 so one chunk
+ * stays far inside the 2-minute heartbeat of an attempt (about 5 seconds per 25 recipients).
+ */
+export const FIRST_CHUNK_DEFAULT = 50;
+export const FIRST_CHUNK_MIN = 10;
+export const FIRST_CHUNK_MAX = 200;
+export const FIRST_CHUNK_KEY = "safety.emergency.firstChunkSize";
+
+/** A stored value as the first chunk's size: the default for anything that is not a whole number. */
+export function firstChunkFrom(v: unknown): number {
+  if (typeof v !== "number" || !Number.isInteger(v) || v <= 0) return FIRST_CHUNK_DEFAULT;
+  return Math.min(FIRST_CHUNK_MAX, Math.max(FIRST_CHUNK_MIN, v));
+}
+
 const asList = (v: unknown): unknown[] | null => (Array.isArray(v) ? v : null);
 
 export default defineSettings("safety", {
@@ -91,5 +110,26 @@ export default defineSettings("safety", {
     ui: { customPage: "safety" },
     validate: (v) =>
       /^(default|[A-Z]{2})$/.test(String(v)) ? null : "Use a two-letter region code or default",
+  },
+  [FIRST_CHUNK_KEY]: {
+    type: "integer",
+    default: FIRST_CHUNK_DEFAULT,
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    sensitivity: "public",
+    validate: (v) =>
+      Number.isInteger(v) && Number(v) >= FIRST_CHUNK_MIN && Number(v) <= FIRST_CHUNK_MAX
+        ? null
+        : `Choose ${FIRST_CHUNK_MIN} to ${FIRST_CHUNK_MAX}`,
+    i18n: {
+      label: "setting.safety.emergency.firstChunkSize",
+      description: "setting.safety.emergency.firstChunkSize.description",
+    },
+    keywords: ["emergency", "alert", "delivery", "chunk", "batch"],
+    page: "platform",
+    group: "delivery",
+    ui: { min: FIRST_CHUNK_MIN, max: FIRST_CHUNK_MAX },
+    surfaces: ["console"],
   },
 });

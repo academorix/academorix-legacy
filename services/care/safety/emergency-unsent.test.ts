@@ -9,7 +9,7 @@ import { soonSession } from "../../academy/scheduling/test-world";
 import { idempotencyStore } from "./cache";
 import { emitIntentsOrThrow, intentsPort } from "./core";
 import { cancelAfterAlert, runCancelIfDue } from "./emergency-cancel";
-import { HANDOFF_CHUNK, handoffHooks, onEmergencyHandoff } from "./emergency-handoff";
+import { chunksFor, handoffHooks, onEmergencyHandoff } from "./emergency-handoff";
 import { emergencyHandoff } from "./events";
 import { BroadcastRow } from "./entities";
 import { getOrm } from "./orm";
@@ -470,7 +470,7 @@ describe("review of de33507fa: running markers, confirm and crashed attempts", (
       const now = await settled(w, b.id);
       expect(now.discardedAt).toBeNull();
       expect(now.notifiedAt).not.toBeNull();
-      expect(calls).toBe(Math.ceil(b.recipients.length / HANDOFF_CHUNK));
+      expect(calls).toBe(chunksFor(b.recipients.length));
     } finally {
       release();
       spy.mockRestore();

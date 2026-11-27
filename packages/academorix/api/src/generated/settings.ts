@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1qxp4th";
+export const SETTINGS_REGISTRY_FINGERPRINT = "12v85bw";
 
 export type SettingKey =
   | "accessibility.keepMessagesLonger"
@@ -315,6 +315,7 @@ export type SettingKey =
   | "revenue.recognition"
   | "rsvp.smartReminder.hoursBefore"
   | "safety.autonomy"
+  | "safety.emergency.firstChunkSize"
   | "safety.pickupPolicy"
   | "safety.ratioRules"
   | "safety.region"
@@ -680,6 +681,7 @@ export interface SettingValues {
   "revenue.recognition": "consumption" | "invoice";
   "rsvp.smartReminder.hoursBefore": number;
   "safety.autonomy": unknown;
+  "safety.emergency.firstChunkSize": number;
   "safety.pickupPolicy": unknown;
   "safety.ratioRules": unknown;
   "safety.region": string;
@@ -12490,6 +12492,42 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": true
   },
+  "safety.emergency.firstChunkSize": {
+    "key": "safety.emergency.firstChunkSize",
+    "module": "safety",
+    "type": "integer",
+    "default": 50,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.safety.emergency.firstChunkSize",
+    "description": "setting.safety.emergency.firstChunkSize.description",
+    "keywords": [
+      "emergency",
+      "alert",
+      "delivery",
+      "chunk",
+      "batch"
+    ],
+    "page": "platform",
+    "group": "delivery",
+    "order": 0,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 10,
+    "max": 200,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
   "safety.pickupPolicy": {
     "key": "safety.pickupPolicy",
     "module": "safety",
@@ -15390,6 +15428,7 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
       {
         "id": "delivery",
         "keys": [
+          "safety.emergency.firstChunkSize",
           "notifications.sending.stuckMinutes"
         ]
       },
@@ -16489,6 +16528,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.rsvp.smartReminder.hoursBefore",
   "setting.rsvp.smartReminder.hoursBefore.description",
   "setting.safety.autonomy",
+  "setting.safety.emergency.firstChunkSize",
+  "setting.safety.emergency.firstChunkSize.description",
   "setting.safety.pickupPolicy",
   "setting.safety.ratioRules",
   "setting.safety.region",

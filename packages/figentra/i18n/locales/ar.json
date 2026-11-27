@@ -25942,6 +25942,8 @@
   "setting.safety.pickupPolicy": "سياسة الاستلام",
   "setting.safety.autonomy": "الاستلام المستقل حسب العمر",
   "setting.safety.region": "منطقة الاستقلالية",
+  "setting.safety.emergency.firstChunkSize": "تنبيهات الطوارئ: عدد من تصلهم الدفعة الأولى",
+  "setting.safety.emergency.firstChunkSize.description": "عدد المستلمين الذين تصلهم الدفعة الأولى من تنبيه طوارئ جديد معًا (من 10 إلى 200). بتسليمها يصبح التنبيه فعّالًا، ثم يُرسَل إلى الباقين 25 في كل مرة. ينطبق على كل الأكاديميات.",
   "setting.payg.mode": "دفع الحصة الواحدة",
   "setting.payg.mode.description": "متى تُدفع الحصة بالدفع لكل حصة: عبر الإنترنت عند الحجز، أو عند الوصول في مكتب الاستقبال، أو بفاتورة تُرسل بعد الحصة.",
   "setting.option.paygMode.online": "الدفع عبر الإنترنت عند الحجز",

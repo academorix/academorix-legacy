@@ -505,6 +505,31 @@ export const NOTIFICATION_TEMPLATES: readonly (Omit<
     emailTemplate: null,
   },
   {
+    key: "staff.staff_photo_waiting",
+    category: "staff",
+    name: "Staff photo to review",
+    description:
+      "Photo reviewers, not the person who added it: a staff photo waits. No image or name",
+    channels: ["in_app", "push"],
+    emailTemplate: null,
+  },
+  {
+    key: "staff.staff_photo_approved",
+    category: "staff",
+    name: "Staff photo approved",
+    description: "The staff member: their official photo was approved. No image",
+    channels: ["in_app", "push"],
+    emailTemplate: null,
+  },
+  {
+    key: "staff.staff_photo_rejected",
+    category: "staff",
+    name: "Staff photo not approved",
+    description: "The staff member: their photo was not approved; the reason is on their profile",
+    channels: ["in_app", "push"],
+    emailTemplate: null,
+  },
+  {
     key: "schedule.private_session_update",
     category: "schedule",
     name: "Private session update",
@@ -680,6 +705,18 @@ export const STAFF_TEMPLATE_COPY: EmailCopy<
       title: "لم يكتمل تحليل الفيديو",
       body: "تعذّر إكمال التحليل. افتح المباراة وحاول مرة أخرى.",
     },
+    staff_photo_waiting: {
+      title: "صورة موظف للمراجعة",
+      body: "هناك صورة موظف بانتظار مراجعتك.",
+    },
+    staff_photo_approved: {
+      title: "تم اعتماد صورتك",
+      body: "تم اعتماد صورتك الرسمية كموظف.",
+    },
+    staff_photo_rejected: {
+      title: "لم تُعتمد صورتك",
+      body: "لم تُعتمد صورتك الرسمية. افتح ملفك لمعرفة السبب وإضافة صورة أخرى.",
+    },
   },
   ru: {
     approval_requested: { title: "Нужно одобрение", body: "Запрос ожидает вашего решения." },
@@ -728,6 +765,18 @@ export const STAFF_TEMPLATE_COPY: EmailCopy<
     video_analysis_failed: {
       title: "Видеоанализ не завершён",
       body: "Не удалось завершить анализ. Откройте матч и повторите попытку.",
+    },
+    staff_photo_waiting: {
+      title: "Фото сотрудника на проверку",
+      body: "Фото сотрудника ожидает вашей проверки.",
+    },
+    staff_photo_approved: {
+      title: "Фото одобрено",
+      body: "Ваше официальное фото сотрудника одобрено.",
+    },
+    staff_photo_rejected: {
+      title: "Фото не одобрено",
+      body: "Ваше официальное фото не одобрено. Откройте профиль, чтобы узнать причину и добавить другое.",
     },
   },
 };

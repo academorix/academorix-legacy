@@ -64,6 +64,10 @@ export const KIND_CHANNELS: Readonly<Partial<Record<NotificationKindKey, Channel
   // "Analysis ready": in-app only (the coach is usually looking at the match page); a failure also pushes.
   "staff.video_analysis_ready": I,
   "staff.video_analysis_failed": IP,
+  // Staff official photos (ACA-1470): a photo to review, and the person's own outcome.
+  "staff.staff_photo_waiting": IP,
+  "staff.staff_photo_approved": IP,
+  "staff.staff_photo_rejected": IP,
   "account.trial_ended": IE,
   "account.subscription_payment_failed": IE,
   "account.operator_action": IE,
@@ -254,6 +258,9 @@ export const TEXT_POLICY: Readonly<Record<NotificationKindKey, TextPolicy>> = {
   "staff.website_quote_answered": NONE,
   "staff.video_analysis_ready": NONE, // capped to in-app
   "staff.video_analysis_failed": NONE, // capped to in-app + push
+  "staff.staff_photo_waiting": NONE, // capped to in-app + push
+  "staff.staff_photo_approved": NONE,
+  "staff.staff_photo_rejected": NONE,
   "staff.incident_reported_staff": SAFETY, // incident to the welfare lead
   "safeguarding.pickup_notice": SAFETY, // pickup release
   "safeguarding.pickup_blocked": SAFETY,

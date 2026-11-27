@@ -474,12 +474,19 @@ export interface EmergencyRecipientWire {
   role: string;
   athleteIds: string[];
   ack: { at: string; status: string; note: string | null } | null;
+  /**
+   * "not_delivered": the alert could not be delivered to this recipient (ACA-2242: their emergency
+   * push failed, the one automatic re-send too) and they have not acknowledged. Null otherwise.
+   */
+  delivery?: "not_delivered" | null;
 }
 
 export interface RollCallWire {
   total: number;
   acknowledged: number;
   needHelp: number;
+  /** Recipients the alert could not be delivered to who have not acknowledged (ACA-2242). */
+  notDelivered?: number;
   pending: EmergencyRecipientWire[];
   rate: number;
 }

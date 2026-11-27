@@ -227,6 +227,12 @@ type PushInput = {
   platforms?: Record<string, string>;
   /** Whose push this is: a preview files it in that academy's recorded inbox under the user. */
   inbox?: { tenantId: string; userId: string };
+  /**
+   * One key per recipient × channel (the delivery id; the same on the reaper's one re-send of an
+   * emergency push, ACA-2242). Expo and Web Push take no idempotency key, so it travels in the
+   * message data as `deliveryId` (a repeat is recognisable on the device) and in a preview's record.
+   */
+  idempotencyKey?: string;
 };
 
 /**
@@ -257,7 +263,11 @@ export async function sendPush(input: PushInput): Promise<PushOutcome> {
         channel: "push",
         recipient: input.inbox?.userId ?? pushRecipient(input.tokens),
         body: `${input.title}\n${input.body}`,
-        metadata: { devices: input.tokens.length, academyLabel: input.academyLabel ?? null },
+        metadata: {
+          devices: input.tokens.length,
+          academyLabel: input.academyLabel ?? null,
+          idempotencyKey: input.idempotencyKey ?? null,
+        },
       });
       return { status: "sent", providerRef: id, deadTokens: [] };
     } catch {
@@ -335,7 +345,9 @@ async function sendExpoPush(input: PushInput): Promise<PushOutcome> {
           to,
           ...brandPush(input.title, input.academyLabel, input.platforms?.[to]),
           body: input.body,
-          data: input.data,
+          data: input.idempotencyKey
+            ? { ...input.data, deliveryId: input.idempotencyKey }
+            : input.data,
           sound: "default",
         })),
       ),

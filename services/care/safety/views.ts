@@ -397,6 +397,9 @@ export function recipientWire(r: Recipient) {
     ack: r.ackAt
       ? { at: iso(r.ackAt)!, status: r.ackStatus ?? "safe", note: r.ackNote ?? null }
       : null,
+    // ACA-2242: the alert could not be delivered to them (notifications' one re-send failed too).
+    // An acknowledgement answers it: whoever acknowledged has the alert.
+    delivery: r.undeliveredAt && !r.ackAt ? ("not_delivered" as const) : null,
   };
 }
 
@@ -408,6 +411,9 @@ export async function broadcastView(em: Em, b: Broadcast): Promise<EmergencyBroa
   const rc = b.notifiedAt
     ? rollCall({ recipients: recipients as never })
     : { total: 0, acknowledged: 0, needHelp: 0, pending: [], rate: 0 };
+  const notDelivered = b.notifiedAt
+    ? recipients.filter((r) => r.delivery === "not_delivered").length
+    : 0;
   return {
     id: b.id,
     kind: b.kind,
@@ -438,6 +444,7 @@ export async function broadcastView(em: Em, b: Broadcast): Promise<EmergencyBroa
     cancelRunning: cancelRunning(b),
     rollCall: {
       ...rc,
+      notDelivered,
       pending: rc.pending.map((p) => ({ ...p, athleteIds: [...p.athleteIds] })),
     } as never,
     sessions: b.sessions,

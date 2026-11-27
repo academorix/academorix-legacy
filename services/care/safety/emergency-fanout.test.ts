@@ -7,6 +7,7 @@ import { soonSession } from "../../academy/scheduling/test-world";
 import { getOrm as notificationsOrm } from "../../platform/notifications/orm";
 import { intentsPort } from "./core";
 import { HANDOFF_CHUNK } from "./emergency-handoff";
+import { getOrm as safetyOrm } from "./orm";
 import { emergencyHandoff } from "./events";
 import { careWorld, code, settled, type CareWorld } from "./test-world";
 
@@ -25,7 +26,9 @@ const many = Array.from({ length: GUARDIANS }, () => newPublicId("user"));
 beforeAll(async () => {
   w = await careWorld("fanout");
   adam = w.u10.athletes[0]!;
-  // One child with 1,200 guardians: the alert's audience, without 1,200 rosters.
+  // One child with 1,200 guardians: the alert's audience, without 1,200 rosters. The child is synced
+  // with its first guardian; the other 1,199 links are written in one statement each table
+  // (`linkGuardian` is about eight statements per guardian, ~10,000 round trips for 1,200).
   await safety.syncAthlete(
     {
       athleteId: adam,
@@ -34,15 +37,31 @@ beforeAll(async () => {
       lastName: "Haddad",
       dateOfBirth: `${new Date().getUTCFullYear() - 9}-01-15`,
       athleteUserId: null,
-      guardians: many.map((userId, i) => ({ userId, name: `Guardian ${i}`, isPrimary: i === 0 })),
+      guardians: [{ userId: many[0]!, name: "Guardian 0", isPrimary: true }],
       teams: [{ teamId: w.u10.id, teamName: "U10 Boys", teamPath: w.u10.path }],
     },
     { authData: w.owner },
   );
-  // Linking a guardian is about eight statements (guardian row, directory, pickup authorisation), so
-  // 1,200 of them are ~10,000 round trips: a minute on an idle box, over two on a loaded one. That is
-  // the set-up's real length, not a stall, so it gets the room instead of the product code a rewrite.
-}, 300_000);
+  const rest = many.slice(1);
+  const users = `{${rest.map((u) => fromPublicId("user", u)).join(",")}}`;
+  const names = `{${rest.map((_, i) => `"Guardian ${i + 1}"`).join(",")}}`;
+  const tenant = fromPublicId("tenant", w.tenantId);
+  await withTenant(await safetyOrm(), w.owner, async (em) => {
+    await em.execute(
+      `INSERT INTO athlete_guardians (athlete_id, user_id, tenant_id, is_primary, updated_at)
+       SELECT ?::uuid, u, ?::uuid, false, now() FROM unnest(?::uuid[]) AS u
+       ON CONFLICT DO NOTHING`,
+      [fromPublicId("athlete", adam), tenant, users],
+    );
+    await em.execute(
+      `INSERT INTO directory (tenant_id, user_id, name, kind, office, updated_at)
+       SELECT ?::uuid, u, n, 'guardian', false, now()
+         FROM unnest(?::uuid[], ?::text[]) AS t(u, n)
+       ON CONFLICT DO NOTHING`,
+      [tenant, users, names],
+    );
+  });
+}, 60_000);
 
 // A test that times out never reaches its `finally`; restoring here keeps its spy from leaking into the next
 // test (which would capture the spy as the "original" and recurse until the stack overflows).
@@ -89,7 +108,7 @@ describe("an alert to more than 1,000 recipients", () => {
     expect(b.restQueued).toBe(true);
     await vi.waitFor(
       async () => expect(await delivered(b.id)).toEqual({ alerts: n, people: n, ours: GUARDIANS }),
-      { timeout: 420_000, interval: 500 },
+      { timeout: 60_000, interval: 500 },
     );
     const done = await settled(w, b.id, 20_000);
     expect(done.handedOff).toBe(n);
@@ -134,7 +153,7 @@ describe("an alert to more than 1,000 recipients", () => {
     } finally {
       spy.mockRestore();
     }
-  }, 600_000); // 1,200 alerts one at a time (about 4 minutes idle) plus the failed chunk's retry
+  }, 90_000); // three batches of alerts plus the failed chunk's retry (Pub/Sub backoff from 5 s)
 
   it("the job can't be staged: the answer says so and the alert keeps 'Sending' for the sweeper (L1)", async () => {
     const spy = vi

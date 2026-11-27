@@ -16,13 +16,13 @@ import { sendEmail, sendPush } from "./channels";
 import {
   academyOf,
   APP_URL,
-  deliverIntent,
   emailAcademy,
   emailRecipient,
   rememberTenant,
   smsCallbackUrl,
 } from "./core";
 import { linkContact } from "./contact-members";
+import { deliverIntents } from "./fanout";
 import { PushDeviceRow } from "./entities";
 import { getOrm } from "./orm";
 import { smsProvider } from "./providers/registry";
@@ -112,34 +112,50 @@ export const deliverMarketing = api(
   async (req: { intents: MarketingIntentWire[] }): Promise<{ results: MarketingDecisionWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
-      const results: MarketingDecisionWire[] = [];
-      for (const i of req.intents.slice(0, 500)) {
+      const batch = req.intents.slice(0, 500);
+      for (const i of batch)
         if (!isMarketingChannel(i.channel))
           throw coded.invalidArgument("notifications_unknown_channel", "unknown channel");
-        const intent = {
+      const createdAt = new Date().toISOString();
+      const intentOf = (i: MarketingIntentWire) =>
+        ({
           category: "marketing",
           kind: "promotion",
           dedupeKey: i.dedupeKey,
           recipientUserId: i.recipientUserId,
           title: i.title,
           body: i.body,
-          createdAt: new Date().toISOString(),
+          createdAt,
           channels: [i.channel],
           data: i.data,
-        } as unknown as NotificationIntent;
-        const r = await deliverIntent(
+        }) as unknown as NotificationIntent;
+      // ACA-2242: one batch per send time (a campaign usually has one), not one call per person;
+      // the sends go to the bulk dispatch lane.
+      const bySendAt = new Map<string, number[]>();
+      for (const [k, i] of batch.entries()) {
+        const key = i.sendAt ?? "";
+        bySendAt.set(key, [...(bySendAt.get(key) ?? []), k]);
+      }
+      const results = Array.from<MarketingDecisionWire>({ length: batch.length });
+      for (const [sendAt, idx] of bySendAt) {
+        const out = await deliverIntents(
           a.tenantID,
-          intent,
-          i.sendAt ? new Date(i.sendAt) : new Date(),
+          idx.map((k) => intentOf(batch[k]!)),
+          sendAt ? new Date(sendAt) : new Date(),
+          { lanes: true },
         );
-        const d = r.decisions.find((x) => x.channel === i.channel);
-        results.push({
-          dedupeKey: i.dedupeKey,
-          notificationId: r.notificationId,
-          duplicate: r.duplicate,
-          action: d?.action ?? "skip",
-          reason: d?.reason ?? "not_requested",
-        });
+        for (const [j, k] of idx.entries()) {
+          const i = batch[k]!;
+          const r = out[j]!;
+          const d = r.decisions.find((x) => x.channel === i.channel);
+          results[k] = {
+            dedupeKey: i.dedupeKey,
+            notificationId: r.notificationId,
+            duplicate: r.duplicate,
+            action: d?.action ?? "skip",
+            reason: d?.reason ?? "not_requested",
+          };
+        }
       }
       return { results };
     }),

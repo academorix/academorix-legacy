@@ -153,8 +153,20 @@
     "setting.option.locale.fil",
     "setting.option.locale.fr",
     "setting.option.locale.pt-BR",
-    "setting.option.locale.tr"
+    "setting.option.locale.tr",
+    "console.notice.word.ai",
+    "console.setup.requirements.documents.requester.academorix",
+    "console.setup.requirements.documents.requester.stripe",
+    "ops.requirements.requester.academorix",
+    "ops.requirements.requester.stripe"
   ],
+  "allowIdenticalWhy": {
+    "console.notice.word.ai": "brand mark: \"Academorix AI\" is the product's AI mark and name (docs/standards/ui.md line 576, \"Academorix AI\"; an image alone is named \"Academorix AI\", lines 601-602)",
+    "console.setup.requirements.documents.requester.academorix": "brand name",
+    "console.setup.requirements.documents.requester.stripe": "brand name",
+    "ops.requirements.requester.academorix": "brand name",
+    "ops.requirements.requester.stripe": "brand name"
+  },
   "allow": [
     "Academorix",
     "K",

@@ -9,6 +9,7 @@ import { tenancy } from "~encore/clients";
 import { coded, guard } from "../../../lib/errors";
 import { idempotent } from "../../../lib/idempotency";
 import { authAs } from "../../../lib/synthetic-auth";
+import { auditValuesPurgeRequested } from "../../platform/audit/events";
 import { recordSystemAudit } from "../audit-publish";
 import { idempotencyStore } from "../cache";
 import { rememberRoot, tenantRoot, type Actor, type ScopeRef } from "../core";
@@ -459,6 +460,20 @@ export async function purgeWebsiteLeadsOf(tenantId: string): Promise<number> {
           { field: "retentionMonths", after: RETENTION_MONTHS, class: "internal" },
         ],
         dedupeKey: `website-lead-purge:${tenantId}:${new Date().toISOString().slice(0, 10)}`,
+      });
+    // The audit lines about the purged leads (who, when, which fields) keep the event but lose their
+    // personal values (SITE-T06: platform/audit value-purge). Ids only, 100 to a message, inside the
+    // same transaction like the line above: a rolled-back delete clears values the next run clears again.
+    const day = new Date().toISOString().slice(0, 10);
+    for (let i = 0; i < removed.length; i += 100)
+      await auditValuesPurgeRequested.publish({
+        version: 1,
+        dedupeKey: `website-lead-values-purge:${tenantId}:${day}:${i / 100}`,
+        tenantId,
+        targetType: "lead",
+        targetIds: removed.slice(i, i + 100).map((r) => toPublicId("lead", r.id)),
+        reason: "lead_retention",
+        occurredAt: new Date().toISOString(),
       });
     return removed.length;
   });

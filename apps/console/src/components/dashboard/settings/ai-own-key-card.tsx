@@ -190,7 +190,7 @@ function ProviderKey({
   return (
     <section
       aria-label={row.label}
-      className="space-y-3 rounded-md border border-separator p-3"
+      className="space-y-3 rounded-surface border border-separator p-3"
       data-testid={`ai-own-key-${row.id}`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">

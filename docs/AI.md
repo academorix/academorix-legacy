@@ -1189,7 +1189,14 @@ the call was admitted with. **Both attempts are metered and audited**: the faile
 provider, model and Region, with `fallbackFrom` and `fallbackTrigger` on its `ai.generated` audit
 record. Every row counts toward the academy's cap and credits whichever provider ran it, since
 both run on the platform's own keys. Turning `ai.provider.bedrock` off stops every fallback.
-`ai.step` (the agent loop) does not fall back yet.
+
+`ai.step` (one step of the agent loop) falls back the same way, once per step, only while no part
+of that step's answer has reached the product: the stream's opening parts (`stream-start`,
+`response-metadata`) are held until the first part of the answer, so the product never sees two
+answers to one step. A provider error part inside the stream counts by its type
+(`overloaded_error`, `api_error`). The failed attempt is an `error` row on the step that keeps the
+question's credit hold; the next step is admitted on the question's own provider again. Web mode
+needs web search, so a web step never moves to a provider without it.
 
 ### 11.2 Capability matrix (enforced on the server, shown in Settings → AI)
 

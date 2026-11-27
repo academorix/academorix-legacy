@@ -47,6 +47,13 @@ describe("fallbackTrigger: only a timeout, an overload or a server error moves a
     expect(fallbackTrigger(apiError(503, "ServiceUnavailableException"))).toBe("server_error");
   });
 
+  it("reads a stream's error part (no status) by its type", () => {
+    expect(fallbackTrigger({ type: "overloaded_error", message: "Overloaded" })).toBe("overload");
+    expect(fallbackTrigger({ type: "api_error", message: "Internal error" })).toBe("server_error");
+    expect(fallbackTrigger({ type: "rate_limit_error", message: "slow down" })).toBeNull();
+    expect(fallbackTrigger({ type: "invalid_request_error", message: "bad" })).toBeNull();
+  });
+
   it("reads through the SDK's RetryError to the last attempt", () => {
     expect(fallbackTrigger(retried(apiError(529, "overloaded_error")))).toBe("overload");
     expect(fallbackTrigger(retried(apiError(502)))).toBe("server_error");

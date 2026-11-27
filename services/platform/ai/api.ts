@@ -915,9 +915,10 @@ const NO_USAGE: EngineUsage = { inputTokens: 0, outputTokens: 0 };
  * with: the redacted text, its credit hold and the rate limits it already spent. Both attempts
  * get their own `ai_usage` row and `ai.generated` audit record (the fallback's names the provider
  * it moved from and why), and both count toward the academy's cap and credits whichever provider
- * ran them, since both run on the platform's own keys.
+ * ran them, since both run on the platform's own keys. `ai.step` (step.ts) takes it too, before
+ * any part of the step's answer reached the product.
  */
-async function fallbackFor(
+export async function fallbackFor(
   x: Admitted,
   e: unknown,
   capability: string,

@@ -35,6 +35,8 @@ type Raised = {
   code?: unknown;
   statusCode?: unknown;
   responseBody?: unknown;
+  /** A provider's error part inside a stream (`{ type: "overloaded_error" }`): no status. */
+  type?: unknown;
   lastError?: unknown;
   cause?: unknown;
   reason?: unknown;
@@ -61,10 +63,13 @@ function linkTrigger(e: Raised): FallbackTrigger | "never" | null {
   if (name === "TimeoutError") return "timeout";
   if (typeof e.code === "string" && TIMEOUT_CODES.has(e.code)) return "timeout";
   const status = typeof e.statusCode === "number" ? e.statusCode : 0;
-  if (status === 529 || bodyType(e.responseBody) === "overloaded_error") return "overload";
+  const type = bodyType(e.responseBody) ?? (typeof e.type === "string" ? e.type : null);
+  if (status === 529 || type === "overloaded_error") return "overload";
   if (status >= 500 && status <= 599) return "server_error";
   // Any other answer from the provider (4xx) is about the request or the account.
   if (status >= 400) return "never";
+  // A stream's error part has no status: Anthropic's `api_error` is its 500.
+  if (type === "api_error") return "server_error";
   return null;
 }
 

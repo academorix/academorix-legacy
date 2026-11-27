@@ -37,8 +37,9 @@ its first delta, run once more on the other provider when the first fails with a
 overload (529) or a 5xx, only while both providers are allowed and never onto a provider the
 academy turned down, through the same checks as the first pick (`pickFor`). The failed attempt is
 metered `error` (its hold kept), the fallback metered and audited on its own provider with
-`fallbackFrom` / `fallbackTrigger`; both count toward the academy's cap. `ai.step` does not fall
-back yet.
+`fallbackFrom` / `fallbackTrigger`; both count toward the academy's cap. `ai.step` falls back the
+same way while no part of the step's answer has reached the product (its opening parts are held
+until the first part of the answer).
 
 Model routing and caching (plan item 8, every flag off by default): `tier: "small"` on
 `ai.generate` or a step runs on `ai.anthropic.smallModel` / `ai.bedrock.smallModel` only while

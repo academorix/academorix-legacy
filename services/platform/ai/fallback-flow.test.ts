@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+
 import { newPublicId, withTenant } from "@academorix/db";
 import { AI_NOTICE_VERSION } from "@academorix/domain";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
@@ -155,5 +157,74 @@ describe("provider fallback (AI-D9)", () => {
     } finally {
       await globalFlag("ai.provider.bedrock", true);
     }
+  });
+});
+
+/** One ai.step frame for a fresh question (the buffered twin: `encore test` can't open the stream). */
+const stepOf = (a: AuthData, turnId: string, step: number, question: string) =>
+  ai.stepOnce(
+    {
+      t: "step",
+      capability: "assistant.chat",
+      turnId,
+      step,
+      call: JSON.stringify({
+        prompt: [
+          { role: "system", content: "Answer briefly." },
+          { role: "user", content: [{ type: "text", text: question }] },
+        ],
+      }),
+    },
+    { authData: a },
+  );
+
+const partsOf = (frames: readonly { t: string; part?: string }[]) =>
+  frames.filter((f) => f.t === "part").map((f) => JSON.parse(f.part ?? "{}") as { type: string });
+
+describe("provider fallback in the agent step (AI-D9, ai.step)", () => {
+  it("an overloaded step runs once more on the other provider; the product sees one answer", async () => {
+    llm.scriptBedrock([{ text: "Start with rondos." }]);
+    llm.scriptSteps([{ fail: 529 }]);
+    const turnId = randomUUID();
+    const before = (await usage(D.tenantId)).length;
+    const { frames } = await stepOf(D.coach, turnId, 1, "Plan Tuesday's warm-up");
+    expect(frames.some((f) => f.t === "error")).toBe(false);
+    expect(frames.at(-1)).toMatchObject({ t: "done", model: "zai.glm-5" });
+    const parts = partsOf(frames);
+    // The failed attempt sent nothing: one stream opening, the fallback's.
+    expect(parts.filter((x) => x.type === "stream-start")).toHaveLength(1);
+    expect(JSON.stringify(parts)).toContain("Start with rondos.");
+    expect(llm.bedrockCalls()).toHaveLength(1);
+    expect(JSON.stringify(llm.bedrockCalls()[0]?.body)).toContain("Plan Tuesday's warm-up");
+    const rows = (await usage(D.tenantId)).slice(before);
+    expect(rows.map((x) => x.outcome).sort()).toEqual(["error", "ok"]);
+    expect(rows.find((x) => x.outcome === "ok")).toMatchObject({
+      provider: "bedrock",
+      region: "eu-north-1",
+    });
+    expect(rows.find((x) => x.outcome === "error")?.credits).toBe(0);
+    // Both rows are step 1, so the question's next step is still admitted in order.
+    const next = await stepOf(D.coach, turnId, 2, "And the cool-down?");
+    expect(next.frames.at(-1)).toMatchObject({ t: "done" });
+  });
+
+  it("never moves the step of an academy that chose its provider", async () => {
+    llm.scriptBedrock([]);
+    llm.scriptSteps([{ fail: 529 }]);
+    const { frames } = await stepOf(A.coach, randomUUID(), 1, "Plan Tuesday's warm-up");
+    expect(frames.at(-1)).toMatchObject({
+      t: "error",
+      code: "unavailable",
+      message: PROVIDER_FAILED,
+    });
+    expect(llm.bedrockCalls()).toHaveLength(0);
+  });
+
+  it("never falls back on a rate limit", async () => {
+    llm.scriptBedrock([]);
+    llm.scriptSteps([{ fail: 429 }]);
+    const { frames } = await stepOf(D.coach, randomUUID(), 1, "Plan Tuesday's warm-up");
+    expect(frames.at(-1)).toMatchObject({ t: "error", code: "unavailable" });
+    expect(llm.bedrockCalls()).toHaveLength(0);
   });
 });

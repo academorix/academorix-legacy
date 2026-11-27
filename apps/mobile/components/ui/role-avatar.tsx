@@ -16,10 +16,9 @@ import {
   type AvatarShape,
   type DefaultAvatarInput,
 } from "@academorix/domain";
-import { initialsOf } from "@academorix/ui/names";
 import { useThemeColor } from "heroui-native";
 import { useId, useMemo, useState } from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 import Svg, {
   Circle,
   ClipPath,
@@ -31,7 +30,6 @@ import Svg, {
   Text as SvgText,
 } from "react-native-svg";
 
-import { programmeTone } from "@/components/brand/programme-tone";
 import { useAvatarPage } from "@/lib/avatar-page";
 
 const BOX = ROLE_AVATAR_BOX;
@@ -62,8 +60,9 @@ export interface RoleAvatarProps extends DefaultAvatarInput {
  * The default avatar for a person without a photo (`docs/standards/ui.md` "Avatars"): their
  * character (`@academorix/brand/avatars`, drawn with react-native-svg from the same parts as the
  * console), built by them (`avatar`) or picked from their stable id (`seed`). Under 40 points the
- * simplified drawing is used. A row that is not one person passes `initials` and gets the
- * lettered tile. The art is decorative; the image is named by the person. Same props as the
+ * simplified drawing is used. The avatar builder's preview; a person in a list is `PersonAvatar`
+ * (`./person-avatar`, never initials). A row that is not one person passes `initials` and gets
+ * the lettered tile. The art is decorative; the image is named by the person. Same props as the
  * console's `RoleAvatar`.
  */
 export function RoleAvatar({
@@ -187,63 +186,6 @@ export function RoleAvatar({
           )}
         </Svg>
       )}
-    </View>
-  );
-}
-
-export interface InitialsTileProps {
-  /** The person's name: the accessible name, and the source of the letters unless `initials` is given. */
-  name: string;
-  /** Up to two letters; default from the name (`initialsOf`, the shared rule in `@academorix/ui`). */
-  initials?: string | null;
-  /** A sport key or a programme name for the tone; none = the accent (academy-wide). */
-  programme?: string | null | undefined;
-  /** Round by default (a household member); `squircle` is the athlete's kit tile. */
-  shape?: AvatarShape;
-  /** The rendered size in points (24, 32, 40, 64 ...): sets the tile and the letters. */
-  size: number;
-  /** Pass when it sits inside a labelled avatar or row. */
-  decorative?: boolean;
-}
-
-/**
- * Initials on a programme-toned tile: a household member, or an athlete whose character is not
- * shown. The tone's soft fill with its own foreground for the letters (contrast pair from the
- * tokens), so colour is never the only signal: the letters and the name are. Not a likeness and
- * not drawn from anything but the name the screen already shows.
- */
-export function InitialsTile({
-  name,
-  initials,
-  programme,
-  shape = "circle",
-  size,
-  decorative = false,
-}: InitialsTileProps) {
-  const tone = programmeTone(programme);
-  const letters = [...(initials ?? initialsOf(name)).trim()].slice(0, 2).join("");
-  return (
-    <View
-      accessible={!decorative}
-      accessibilityRole={decorative ? undefined : "image"}
-      accessibilityLabel={decorative ? undefined : name}
-      accessibilityElementsHidden={decorative}
-      importantForAccessibility={decorative ? "no-hide-descendants" : "yes"}
-      className={`items-center justify-center overflow-hidden ${tone.soft}`}
-      style={{
-        width: size,
-        height: size,
-        borderRadius: shape === "circle" ? size / 2 : (size * ROLE_AVATAR_RADIUS) / BOX,
-      }}
-    >
-      <Text
-        className={`font-heading-bold ${tone.onSoft}`}
-        style={{ fontSize: Math.round(size * 0.4), lineHeight: Math.round(size * 0.5) }}
-        maxFontSizeMultiplier={1}
-        numberOfLines={1}
-      >
-        {letters}
-      </Text>
     </View>
   );
 }

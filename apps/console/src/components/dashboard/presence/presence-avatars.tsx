@@ -1,6 +1,6 @@
 import { useT } from "@/lib/i18n";
 import type { ParticipantWire, RoomView } from "@academorix/collaboration";
-import { initialsOf } from "@academorix/ui/web";
+import { PersonAvatar } from "@academorix/ui/web";
 import { Tooltip } from "@heroui/react";
 
 /*
@@ -87,12 +87,13 @@ function ParticipantAvatar({ p }: { p: ParticipantWire }) {
         aria-label={`${p.name}${editing ? ", editing" : ", viewing"}`}
         className="relative inline-flex rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
       >
+        {/* A person, so their cast character (CTO, 27 Nov); the ring keeps their presence colour. */}
         <span
           aria-hidden
-          className="inline-flex size-8 items-center justify-center rounded-full type-caption font-semibold text-white ring-2 ring-background"
-          style={{ background: participantColour(p.colour) }}
+          className="inline-flex size-8 rounded-full"
+          style={{ boxShadow: `0 0 0 2px ${participantColour(p.colour)}` }}
         >
-          {initialsOf(p.name)}
+          <PersonAvatar decorative kind="staff" name={p.name} publicId={p.userId} size="sm" />
         </span>
         {editing ? (
           <span

@@ -47,6 +47,7 @@ import { notify } from "@/components/platform/notify";
 import { DisplayId } from "@/components/platform/records/display-id";
 import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
 import { EmptyState } from "@heroui-pro/react/empty-state";
+import { PersonAvatar } from "@academorix/ui/web";
 import { clsx } from "clsx";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { useNavigate, useSearchParams } from "react-router";
@@ -120,7 +121,7 @@ import { formatDate, percent } from "./format";
 import { moneyTotals } from "./labels";
 import { SportTag } from "./programme";
 import { SpotIllustration } from "./spot-illustration";
-import { RoleAvatar } from "./role-avatar";
+import { pickedFace } from "./person-face";
 import { BalanceCell, balanceMinWidth } from "./athletes/balance-cell";
 import { ErrorNote, RowsSkeleton } from "./ui";
 import { useAllOfLevel } from "@academorix/tenancy";
@@ -196,23 +197,21 @@ function docNote(t: T, r: AdminAthleteRow): string | null {
   return parts.length ? t("console.athletes.list.docNote", { parts: parts.join(", ") }) : null;
 }
 
+/**
+ * The athlete's face in the list (CTO, 27 Nov): `PersonAvatar`, never an initials tile. Their photo
+ * where the server sends one (photo consent), else the character they picked, else their default
+ * cast character from their public id.
+ */
 function Photo({ row, size = "size-8" }: { row: AdminAthleteRow; size?: string }) {
-  return row.athlete.photoUrl ? (
-    <img
-      alt=""
-      className={clsx(size, "shrink-0 rounded-full object-cover")}
-      src={row.athlete.photoUrl}
-    />
-  ) : (
-    <RoleAvatar
-      className={size}
+  return (
+    <PersonAvatar
+      {...pickedFace(row.athlete.avatar, 64)}
+      className={clsx(size, "shrink-0")}
+      kind="athlete"
       name={fullName(row.athlete)}
-      avatar={row.athlete.avatar}
-      dateOfBirth={row.athlete.dateOfBirth}
-      joinedOn={row.athlete.joinedOn}
-      role="athlete"
-      seed={row.athlete.id}
-      sportKey={row.sports[0]}
+      photoUrl={row.athlete.photoUrl}
+      publicId={row.athlete.id}
+      size="auto"
     />
   );
 }

@@ -465,6 +465,7 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
         avatarRole="athlete"
         avatarSeed={d.athlete.id}
         avatarSportKey={d.enrollments[0]?.sportKey}
+        storedAvatar={d.athlete.avatar}
         name={name}
         organization={tenant?.name}
         publicId={d.athlete.id}

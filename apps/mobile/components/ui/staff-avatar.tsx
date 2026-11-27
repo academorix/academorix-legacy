@@ -17,8 +17,9 @@ import { Avatar, type AvatarProps, type FaceSize } from "./avatar";
  *   character shows, so a guardian who is also staff keeps their character in family views.
  * - `useStaffPhoto` batches every avatar on a screen into one request and renews the 5-minute
  *   link itself; the link is never stored, and the image is kept in memory only.
- * - The character shows while there is no approved photo, while the link loads, and when the
- *   image fails to load. Never another picture (a social sign-in image is not an official photo).
+ * - Their cast character (`PersonAvatar`) shows while there is no approved photo, while the link
+ *   loads, and when the image fails to load. Never another picture (a social sign-in image is not
+ *   an official photo) and never initials.
  * - A staff role is round with or without a photo (ui.md: round mask, as in the console); a
  *   guardian or athlete drawn here keeps the default shape.
  */
@@ -74,13 +75,15 @@ export type FaceProps = Omit<
 };
 
 /**
- * One call for the right face (docs/standards/ui.md "Avatars"), in the kit's four sizes:
- * - `staff`: the approved official photo, round, with the verified mark; else their character.
- * - `athlete`: their drawn character on the kit tile (initials on a programme tile with
- *   `face="initials"`); a photo only where the caller already may show one. An athlete with a
- *   `sportKey` (or `programme`) gets that programme's ring by default, as the kit's face does.
- * - `guardian`: their drawn avatar, never a photo.
- * - `household`: initials on a round tile (a household member, a person with no character).
+ * One call for the right face (docs/standards/ui.md "J PersonAvatar"), in the kit's four sizes.
+ * Every kind is a person, so every kind is `PersonAvatar`: never initials (CTO, 27 Nov).
+ * - `staff`: the approved official photo, round, with the verified mark; else their cast character.
+ * - `athlete`: the cast character they picked, else their default one from their public id; a
+ *   photo only where the caller already may show one. An athlete with a `sportKey` (or
+ *   `programme`) gets that programme's ring by default, as the kit's face does.
+ * - `guardian`: their cast character, never a photo.
+ * - `household`: a household member or another adult with no account (a pickup person, a
+ *   visitor): a cast character like a guardian's, from the id the row has.
  * Pass `programme` for a thin ring in the programme's tone. No second avatar: this is `Avatar`.
  */
 export function Face({
@@ -107,7 +110,7 @@ export function Face({
     );
   }
   if (kind === "guardian") return <Avatar {...rest} role="guardian" size={size} />;
-  return <Avatar {...rest} role="guardian" size={size} face="initials" shape="circle" />;
+  return <Avatar {...rest} role="guardian" size={size} />;
 }
 
 export interface AvatarGroupPerson extends Omit<FaceProps, "size" | "kind"> {

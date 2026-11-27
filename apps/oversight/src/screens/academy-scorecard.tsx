@@ -9,15 +9,8 @@ import { GateChip, Ltr, OfficialLine, useCaseWords } from "@/components/case-kit
 import { ChartFigure } from "@/components/chart-figure";
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { EntityLink } from "@/components/entity-link";
-import {
-  AsOfLine,
-  BandChip,
-  Panel,
-  PillarLine,
-  QueryState,
-  SafetyValue,
-  ToneChip,
-} from "@/components/kit";
+import { AsOfLine, BandChip, Panel, PillarLine, QueryState, SafetyValue } from "@/components/kit";
+import { StatusChip } from "@/components/kit-console/status-chip";
 import { Notice } from "@/components/notice";
 import { ActionLink, Pressable } from "@/components/pressable";
 import { useFmt } from "@/lib/format";
@@ -55,7 +48,7 @@ function useStandardColumns(): SummaryColumn<ScorecardStandard>[] {
           )}
           {s.gate ? <GateChip failed={s.gateFailed} /> : null}
           {s.selfDeclared ? (
-            <ToneChip
+            <StatusChip
               icon={CircleInfo}
               label={t("oversight.register.selfDeclared", { count: 0 })}
               tone="default"
@@ -316,7 +309,7 @@ function Card({ card }: { card: ScorecardView }) {
                   <span className="text-sm">{t(`oversight.pillar.${p.key}`)}</span>
                   <span className="flex flex-wrap items-center gap-2 text-xs text-muted">
                     <span>{sentence("oversight.provisionalNote.", p.note)}</span>
-                    <ToneChip
+                    <StatusChip
                       icon={p.state === "collecting" ? Clock : CircleDashed}
                       label={t(`oversight.scorecard.state.${p.state}`)}
                       tone="default"

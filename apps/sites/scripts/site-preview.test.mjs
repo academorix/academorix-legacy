@@ -107,6 +107,9 @@ test("console origins: exactly this environment's consoles, never a site, a path
     "https://sites-staging.academorix.com",
     // ACA-2171: a staging academy site, one label under the zone; never a console.
     "https://falcons-sites-staging.academorix.com",
+    // The sites' own domain (ACA-2095): never a console.
+    "https://academorix.site",
+    "https://falcons.academorix.site",
     "https://support-staging.academorix.com",
     "https://api.academorix.com",
     "https://auth.academorix.com",
@@ -143,6 +146,8 @@ test("console origins: exactly this environment's consoles, never a site, a path
     "https://falcons.academorix.com",
     "https://falcons.sites.academorix.online",
     "https://sites.academorix.online",
+    "https://falcons.academorix.site",
+    "https://academorix.site",
     "https://api.academorix.online",
     "https://x.staging.console.academorix.com",
     "http://localhost:3200",
@@ -239,6 +244,7 @@ test("R1: a 200 without a valid console origin stays unframable", async () => {
     previewHtml("*"),
     previewHtml("https://falcons.sites-staging.academorix.com"),
     previewHtml("https://falcons-sites-staging.academorix.com"),
+    previewHtml("https://falcons.academorix.online"),
     previewHtml("https://console.academorix.com"), // production's console, but this is staging
     '<!DOCTYPE html><html lang="en"><body></body></html>',
   ]) {

@@ -38,7 +38,7 @@ export interface WorkspaceSlugChange {
  * inside its redirect window; or by an organisation hub (published or only saved: the hub page
  * is served at `<slug>.<sites apex>`, the same namespace). Sign-up, provisioning, this change
  * and the hub's own save all ask the same question. Hub rows of other organisations are hidden
- * by RLS, so the hub side reads them through the slug lookup policy (migration 49): one
+ * by RLS, so the hub side reads them through the slug lookup policy (migration 61): one
  * column, one address.
  */
 /** Serialise every write to the shared slug namespace until the transaction ends. */

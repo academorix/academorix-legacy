@@ -35,6 +35,7 @@ import { type DataGridColumn } from "@heroui-pro/react/data-grid";
 import { Button, Description, FieldError, Label, TextArea, TextField } from "@heroui/react";
 import { useState } from "react";
 
+import { Panel } from "@/components/panel";
 import { OpsGrid } from "@/components/ops-grid";
 import { Picker } from "@/components/picker";
 import { ToneChip, type ChipIcon, type ChipTone } from "@/components/tone-chip";
@@ -46,34 +47,17 @@ type T = ReturnType<typeof useI18n>["t"];
 
 const ALL = "all";
 
-/*
- * Identity review (backlog 17.5): cases the provider handed to a human, across academies,
- * oldest first. The server decides who may see this (Operator Flag + second factor + the roster
- * capability `verification_review`) and answers `not_found` to everyone else; rows carry ids,
- * statuses and codes only — never a name, document or image. Opening a case is audited.
- */
-export function VerificationScreen() {
-  const { t, format } = useI18n();
-  const [escalated, setEscalated] = useState(false);
-  const [purpose, setPurpose] = useState<string>(ALL);
-  const [open, setOpen] = useState<string | null>(null);
-  // Cursor stack: the last entry is the current page's cursor; a filter change starts over.
-  const [cursors, setCursors] = useState<string[]>([]);
-  const q = useVerificationReviewQueue({
-    escalated: escalated || undefined,
-    purpose: purpose === ALL ? undefined : purpose,
-    cursor: cursors.at(-1),
-    limit: 100,
-  });
-
-  if (q.isError && isApiError(q.error, "not_found")) {
-    return <Notice title={t("ops.verify.noAccess")} body={t("ops.verify.noAccessBody")} />;
-  }
-  if (q.isError && isApiError(q.error, "permission_denied")) {
-    return <Notice title={t("ops.gate.factorRequired")} body={t("ops.gate.factorBody")} />;
-  }
-
-  const columns: DataGridColumn<ReviewQueueItem>[] = [
+/** The grid's columns. A module-level function, not a component's local: its cells are not components defined during render. */
+function queueColumns({
+  t,
+  format,
+  open,
+  setOpen,
+}: Pick<I18n, "t" | "format"> & {
+  open: string | null;
+  setOpen: (id: string) => void;
+}): DataGridColumn<ReviewQueueItem>[] {
+  return [
     {
       id: "id",
       header: t("ops.verify.col.case"),
@@ -112,8 +96,9 @@ export function VerificationScreen() {
       cell: (c) => (
         <Button
           aria-label={t("ops.verify.openCase", { id: c.id })}
+          aria-pressed={open === c.id}
           size="sm"
-          variant={open === c.id ? "primary" : "secondary"}
+          variant="secondary"
           onPress={() => setOpen(c.id)}
         >
           {t("ops.verify.open")}
@@ -121,6 +106,36 @@ export function VerificationScreen() {
       ),
     },
   ];
+}
+
+/*
+ * Identity review (backlog 17.5): cases the provider handed to a human, across academies,
+ * oldest first. The server decides who may see this (Operator Flag + second factor + the roster
+ * capability `verification_review`) and answers `not_found` to everyone else; rows carry ids,
+ * statuses and codes only — never a name, document or image. Opening a case is audited.
+ */
+export function VerificationScreen() {
+  const { t, format } = useI18n();
+  const [escalated, setEscalated] = useState(false);
+  const [purpose, setPurpose] = useState<string>(ALL);
+  const [open, setOpen] = useState<string | null>(null);
+  // Cursor stack: the last entry is the current page's cursor; a filter change starts over.
+  const [cursors, setCursors] = useState<string[]>([]);
+  const q = useVerificationReviewQueue({
+    escalated: escalated || undefined,
+    purpose: purpose === ALL ? undefined : purpose,
+    cursor: cursors.at(-1),
+    limit: 100,
+  });
+
+  if (q.isError && isApiError(q.error, "not_found")) {
+    return <Notice title={t("ops.verify.noAccess")} body={t("ops.verify.noAccessBody")} />;
+  }
+  if (q.isError && isApiError(q.error, "permission_denied")) {
+    return <Notice title={t("ops.gate.factorRequired")} body={t("ops.gate.factorBody")} />;
+  }
+
+  const columns = queueColumns({ t, format, open, setOpen });
 
   return (
     <div className="space-y-6">
@@ -207,15 +222,14 @@ export function VerificationScreen() {
   );
 }
 
-/*
- * Provider sessions started per month (17.7 cost view). Each session is one billable check on
- * the provider's rate card; the price lives with the provider contract, not here.
- */
-function UsagePanel() {
-  const { t, format } = useI18n();
-  const q = useVerificationUsage();
-  if (q.isError || q.data?.items.length === 0) return null;
-  const columns: DataGridColumn<VerificationUsageRow>[] = [
+type I18n = ReturnType<typeof useI18n>;
+
+/** The grid's columns. A module-level function, not a component's local: its cells are not components defined during render. */
+function usageColumns({
+  t,
+  format,
+}: Pick<I18n, "t" | "format">): DataGridColumn<VerificationUsageRow>[] {
+  return [
     {
       id: "month",
       header: t("ops.verify.usage.month"),
@@ -236,6 +250,17 @@ function UsagePanel() {
       cell: (r) => format.number(r.sessions),
     },
   ];
+}
+
+/*
+ * Provider sessions started per month (17.7 cost view). Each session is one billable check on
+ * the provider's rate card; the price lives with the provider contract, not here.
+ */
+function UsagePanel() {
+  const { t, format } = useI18n();
+  const q = useVerificationUsage();
+  if (q.isError || q.data?.items.length === 0) return null;
+  const columns = usageColumns({ t, format });
   return (
     <section aria-labelledby="verify-usage" className="space-y-2">
       <h2 id="verify-usage" className="font-semibold">
@@ -260,10 +285,7 @@ export function CasePanel({ id, onClose }: { id: string; onClose: () => void }) 
   const { t, format } = useI18n();
   const q = useVerificationReviewCase(id);
   return (
-    <section
-      aria-label={t("ops.verify.caseTitle", { id })}
-      className="space-y-4 rounded-surface border border-separator bg-surface p-4"
-    >
+    <Panel aria-label={t("ops.verify.caseTitle", { id })} className="gap-4">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="type-h2 font-heading! font-extrabold uppercase">
           {t("ops.verify.case")} <code dir="ltr">{id}</code>
@@ -328,7 +350,7 @@ export function CasePanel({ id, onClose }: { id: string; onClose: () => void }) 
           <DecisionForm c={q.data} onDecided={onClose} />
         </div>
       )}
-    </section>
+    </Panel>
   );
 }
 

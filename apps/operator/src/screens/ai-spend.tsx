@@ -32,14 +32,17 @@ type Months = "1" | "3" | "6" | "12";
 /** Micro-US$ → integer US cents for the money formatter. */
 const cents = (micros: number) => Math.round(micros / 10_000);
 
-export function AiSpendScreen() {
-  const { t, format } = useI18n();
-  const [months, setMonths] = useState<Months>("3");
-  const [search, setSearch] = useState("");
-  const q = useAiOperatorSpend(Number(months));
-  const usd = (micros: number) => format.money({ amountMinor: cents(micros), currency: "USD" });
+type I18n = ReturnType<typeof useI18n>;
 
-  const columns: DataGridColumn<AiSpendRow>[] = [
+/** The grid's columns. A module-level function, not a component's local: its cells are not components defined during render. */
+function spendColumns({
+  t,
+  format,
+  usd,
+}: Pick<I18n, "t" | "format"> & {
+  usd: (micros: number) => string;
+}): DataGridColumn<AiSpendRow>[] {
+  return [
     {
       id: "academy",
       header: t("ops.ai.spend.col.academy"),
@@ -74,6 +77,16 @@ export function AiSpendScreen() {
       cell: (r) => <span className="tabular-nums">{format.number(r.calls)}</span>,
     },
   ];
+}
+
+export function AiSpendScreen() {
+  const { t, format } = useI18n();
+  const [months, setMonths] = useState<Months>("3");
+  const [search, setSearch] = useState("");
+  const q = useAiOperatorSpend(Number(months));
+  const usd = (micros: number) => format.money({ amountMinor: cents(micros), currency: "USD" });
+
+  const columns = spendColumns({ t, format, usd });
 
   return (
     <div className="space-y-6">

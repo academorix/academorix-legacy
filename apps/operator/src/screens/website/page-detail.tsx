@@ -28,11 +28,13 @@ import {
   Pencil,
   TriangleExclamation,
 } from "@gravity-ui/icons";
-import { Button, Description, Input, Label, TextField } from "@heroui/react";
+import { Button, buttonVariants, Description, Input, Label, TextField } from "@heroui/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useParams } from "react-router";
 
 import { FitSegment } from "@/components/fit-segment";
+import { Panel } from "@/components/panel";
+import { TagChip } from "@/components/tag-chip";
 import { Picker } from "@/components/picker";
 import { ToneChip } from "@/components/tone-chip";
 import { useI18n } from "@/lib/i18n";
@@ -408,9 +410,7 @@ function SectionsCard({ data }: { data: WebsitePageDetail }) {
             <span className="font-medium" dir="auto">
               {s.label}
             </span>
-            <span className="rounded-control bg-surface-secondary px-1.5 py-0.5 text-xs text-muted">
-              {s.type}
-            </span>
+            <TagChip>{s.type}</TagChip>
           </div>
           {s.source ? (
             <p className="text-xs text-muted">
@@ -446,10 +446,7 @@ function SectionsCard({ data }: { data: WebsitePageDetail }) {
     },
   ];
   return (
-    <section
-      aria-label={w("sectionsTitle")}
-      className="space-y-3 rounded-surface border border-separator bg-surface p-4"
-    >
+    <Panel aria-label={w("sectionsTitle")} className="gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-heading text-lg font-bold uppercase">{w("sectionsTitle")}</h2>
         <ExternalButton href={page.editUrl}>{w("reorder")}</ExternalButton>
@@ -473,7 +470,7 @@ function SectionsCard({ data }: { data: WebsitePageDetail }) {
           rows={data.sections}
         />
       )}
-    </section>
+    </Panel>
   );
 }
 
@@ -511,11 +508,7 @@ function HistoryCard({
     other: "default",
   };
   return (
-    <section
-      aria-label={w("historyTitle")}
-      className="space-y-3 rounded-surface border border-separator bg-surface p-4"
-      id="history"
-    >
+    <Panel aria-label={w("historyTitle")} className="gap-3" id="history">
       <h2 className="font-heading text-lg font-bold uppercase">{w("historyTitle")}</h2>
       {history.length === 0 ? (
         <p className="text-sm text-muted">{w("historyEmpty")}</p>
@@ -571,7 +564,7 @@ function HistoryCard({
           {all ? w("historyLess") : w("historyAll", { count: history.length })}
         </Button>
       ) : null}
-    </section>
+    </Panel>
   );
 }
 
@@ -716,10 +709,7 @@ function PreviewCard({
   }, [src, attempt]);
 
   return (
-    <section
-      aria-label={w("previewTitle")}
-      className="space-y-3 rounded-surface border border-separator bg-surface p-4"
-    >
+    <Panel aria-label={w("previewTitle")} className="gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 font-heading text-lg font-bold uppercase">
           <Eye aria-hidden className="size-4" />
@@ -793,7 +783,7 @@ function PreviewCard({
               </Button>
               {liveUrl ? (
                 <a
-                  className="button button--secondary button--sm"
+                  className={buttonVariants({ variant: "secondary", size: "sm" })}
                   href={liveUrl}
                   rel="noopener noreferrer"
                   target="_blank"
@@ -845,7 +835,7 @@ function PreviewCard({
         ) : null}
       </div>
       <p className="text-xs text-muted">{w("previewNote")}</p>
-    </section>
+    </Panel>
   );
 }
 
@@ -1000,10 +990,7 @@ function PublishCard({
   const may = canPublishNow(publish, canEdit);
 
   return (
-    <section
-      aria-label={w("publishTitle")}
-      className="space-y-3 rounded-surface border border-separator bg-surface p-4"
-    >
+    <Panel aria-label={w("publishTitle")} className="gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 font-heading text-lg font-bold uppercase">
           <CircleCheck aria-hidden className="size-4" />
@@ -1058,7 +1045,7 @@ function PublishCard({
           ) : null}
         </div>
       ) : null}
-    </section>
+    </Panel>
   );
 }
 

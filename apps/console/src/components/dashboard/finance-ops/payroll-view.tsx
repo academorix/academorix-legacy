@@ -222,6 +222,7 @@ function RunsTab() {
         getRowId={(r) => r.id}
         initialSort={{ column: "period", direction: "descending" }}
         resource={resource}
+        // Single-row only (ACA-1221): a payroll run only opens; pay is money, never done in bulk.
         rowActions={[
           {
             id: "open",
@@ -358,6 +359,7 @@ function ProfilesTab() {
       }}
       getRowId={(p) => p.id}
       resource={resource}
+      // Single-row only (ACA-1221): a pay profile only opens to edit; pay is money, never done in bulk.
       rowActions={
         manage.can
           ? [

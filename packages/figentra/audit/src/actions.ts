@@ -979,6 +979,10 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "grant.given": a("Access given", "access", "grant", "create", "security"),
   "grant.changed": a("Access changed", "access", "grant", "update", "security"),
   "grant.revoked": a("Access revoked", "access", "grant", "transition", "security"),
+  // the emailed step-up code (identity step-up.ts): ids and the way only. step_up.succeeded / failed
+  // are identity security events (security-events-store.ts), not audit lines.
+  "step_up.code_sent": a("Confirmation code emailed", "access", "user", "create", "security"),
+  "step_up.confirmed": a("Identity confirmed again", "access", "user", "transition", "security"),
   "custom_role.created": a("Custom role created", "access", "custom_role", "create", "security"),
   "custom_role.changed": a("Custom role changed", "access", "custom_role", "update", "security"),
   "custom_role.deleted": a("Custom role deleted", "access", "custom_role", "delete", "security"),
@@ -1087,9 +1091,6 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "custom_domain.added": a("Custom domain added", "settings", "custom_domain", "create"),
   "custom_domain.verified": a("Custom domain verified", "settings", "custom_domain", "transition"),
   "custom_domain.removed": a("Custom domain removed", "settings", "custom_domain", "delete"),
-  // the add-ons an academy has (Apps marketplace; tenancy add-ons.ts): the add-on id and source only
-  "add_on.started": a("Add-on started", "settings", "settings", "create"),
-  "add_on.ended": a("Add-on ended", "settings", "settings", "transition"),
   // a custom domain taken out of service by the daily health run (tenancy domain-health.ts): ids only
   "custom_domain.taken_out_of_service": a(
     "Custom domain taken out of service",
@@ -1192,6 +1193,9 @@ export const AUDIT_ACTIONS = defineAuditActions({
   // self-serve sign-up: the founder creates the academy; its Academorix plan
   "academy.created": a("Academy created", "settings", "settings", "create"),
   "plan.changed": a("Plan changed", "settings", "settings", "update"),
+  // the add-ons an academy has (Apps marketplace; tenancy add-ons.ts, ACA-764): the add-on id and source only
+  "add_on.started": a("Add-on started", "settings", "settings", "create"),
+  "add_on.ended": a("Add-on ended", "settings", "settings", "transition"),
   // A subscription checkout was opened (L13 review): plan, interval and the amount Stripe will
   // charge, with the founding offer that priced it. The webhook's plan.changed follows on payment.
   "plan.checkout_started": a("Subscription checkout started", "settings", "settings", "create"),
@@ -1258,6 +1262,19 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "tenant.closure_cancelled": a("Academy closure cancelled", "settings", "settings", "transition"),
   // every service reported its erasure: erasing -> erased
   "tenant.erased": a("Academy erased", "settings", "settings", "transition"),
+  // the certificate of erasure (ACA-854): issued once erased, deleted after retention.audit.years
+  "erasure_certificate.issued": a(
+    "Certificate of erasure issued",
+    "settings",
+    "settings",
+    "create",
+  ),
+  "erasure_certificate.deleted": a(
+    "Certificate of erasure deleted",
+    "settings",
+    "settings",
+    "delete",
+  ),
   // a Platform Operator suspended / reinstated the academy (row 2.41), with a reason
   "tenant.suspended": a("Academy suspended", "settings", "settings", "transition"),
   "tenant.reinstated": a("Academy reinstated", "settings", "settings", "transition"),
@@ -1784,7 +1801,16 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "credential.expired": a("Staff credential expired", "safety", "credential", "transition"),
   "file.uploaded": a("File uploaded", "athletes", "file", "create"),
   "file.scanned": a("File scanned", "athletes", "file", "transition", "security"),
+  // Written by the virus scan when an upload is infected or unscannable (files/scan.ts).
   "file.quarantined": a("File quarantined", "athletes", "file", "transition", "security"),
+  // C-12: an object removal that kept failing (object key + attempts, never a file name).
+  "file.object_cleanup_stuck": a(
+    "File cleanup stuck",
+    "athletes",
+    "file",
+    "transition",
+    "security",
+  ),
   "message.purged": a(
     "Messages purged (retention)",
     "communication",
@@ -2380,9 +2406,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "site.template_used": a("Website started from a template", "settings", "site", "create"),
   "site_form.sent": a("Website form request sent", "enrollment", "site", "create"),
   "team.website_updated": a("Team website switches changed", "structure", "team", "update"),
-  // sites revamp (merge of 16 Nov): the emailed step-up code, the Teams page publish and a hub's main address
-  "step_up.code_sent": a("Confirmation code emailed", "access", "user", "create", "security"),
-  "step_up.confirmed": a("Identity confirmed again", "access", "user", "transition", "security"),
+  // sites revamp (merge of 16 Nov): the Teams page publish and a hub's main address
   "site.teams_published": a("Website team switches published", "settings", "site", "update"),
   "custom_domain.made_main": a(
     "Main website address set",

@@ -1,3 +1,5 @@
+import { ToneChip } from "@/components/tone-chip";
+import { OpsDialogFrame } from "@/components/ops-dialog";
 import { OpsGrid } from "@/components/ops-grid";
 import {
   FLAG_CATALOGUE,
@@ -24,17 +26,7 @@ import {
   type AcademyPlanId,
 } from "@academorix/domain";
 import { type DataGridColumn } from "@heroui-pro/react/data-grid";
-import {
-  AlertDialog,
-  Button,
-  Description,
-  FieldError,
-  Input,
-  Label,
-  Chip,
-  TextArea,
-  TextField,
-} from "@heroui/react";
+import { Button, Description, FieldError, Input, Label, TextArea, TextField } from "@heroui/react";
 import { useState } from "react";
 
 import { Picker } from "@/components/picker";
@@ -55,34 +47,20 @@ import {
   type SummaryColumn,
 } from "@/ui";
 
-/*
- * Feature flags and plan limits (feedback #62). Flags: the catalogue with this environment's
- * default and the platform-wide override; setting one needs a reason (config keeps the history).
- * An academy's own overrides are on its page. Plan limits are the published plan catalogue.
- *
- * Every operator reads the list; changing a flag needs the roster's `platform_config` (the
- * controls are hidden without it and the server refuses anyway) and a fresh second factor (the
- * "Confirm it's you" dialog opens by itself when the server asks). A text flag that is really a
- * value — a model id, a token cap, a domain list — says what it takes and is checked before it is
- * sent; the server checks again. A flag that allows it can also be set for one account.
- */
-export function FlagsScreen() {
-  const { t, format } = useI18n();
-  const q = useOperatorFlags();
-  const canEdit = canDo(useSupportSession().data?.capabilities, "flags");
-  const [target, setTarget] = useState<OperatorFlag | null>(null);
-  const [userFlags, setUserFlags] = useState(false);
-  const show = (v: boolean | number | string | null) =>
-    v === null
-      ? "—"
-      : typeof v === "boolean"
-        ? v
-          ? t("ops.flags.on")
-          : t("ops.flags.off")
-        : String(v);
-  const limit = (n: number | null) => (n === null ? t("ops.detail.unlimited") : format.number(n));
+type I18n = ReturnType<typeof useI18n>;
 
-  const columns: DataGridColumn<OperatorFlag>[] = [
+/** The grid's columns. A module-level function, not a component's local: its cells are not components defined during render. */
+function flagColumns({
+  t,
+  canEdit,
+  setTarget,
+  show,
+}: Pick<I18n, "t"> & {
+  canEdit: boolean;
+  setTarget: (flag: OperatorFlag) => void;
+  show: (v: boolean | number | string | null) => string;
+}): DataGridColumn<OperatorFlag>[] {
+  return [
     {
       id: "key",
       header: t("ops.flags.col.flag"),
@@ -124,6 +102,36 @@ export function FlagsScreen() {
         ]
       : []),
   ];
+}
+
+/*
+ * Feature flags and plan limits (feedback #62). Flags: the catalogue with this environment's
+ * default and the platform-wide override; setting one needs a reason (config keeps the history).
+ * An academy's own overrides are on its page. Plan limits are the published plan catalogue.
+ *
+ * Every operator reads the list; changing a flag needs the roster's `platform_config` (the
+ * controls are hidden without it and the server refuses anyway) and a fresh second factor (the
+ * "Confirm it's you" dialog opens by itself when the server asks). A text flag that is really a
+ * value — a model id, a token cap, a domain list — says what it takes and is checked before it is
+ * sent; the server checks again. A flag that allows it can also be set for one account.
+ */
+export function FlagsScreen() {
+  const { t, format } = useI18n();
+  const q = useOperatorFlags();
+  const canEdit = canDo(useSupportSession().data?.capabilities, "flags");
+  const [target, setTarget] = useState<OperatorFlag | null>(null);
+  const [userFlags, setUserFlags] = useState(false);
+  const show = (v: boolean | number | string | null) =>
+    v === null
+      ? "—"
+      : typeof v === "boolean"
+        ? v
+          ? t("ops.flags.on")
+          : t("ops.flags.off")
+        : String(v);
+  const limit = (n: number | null) => (n === null ? t("ops.detail.unlimited") : format.number(n));
+
+  const columns = flagColumns({ t, canEdit, setTarget, show });
 
   return (
     <div className="space-y-6">
@@ -241,80 +249,60 @@ function FlagDialog({ flag, onClose }: { flag: OperatorFlag | null; onClose: () 
     set.mutate({ key: flag.key, value, reason: reason.trim() }, { onSuccess: close });
   };
   return (
-    <AlertDialog.Backdrop isOpen={!!flag} onOpenChange={(o) => (o ? null : close())}>
-      <AlertDialog.Container>
-        <AlertDialog.Dialog className="sm:max-w-[480px]">
-          <AlertDialog.Header>
-            <AlertDialog.Icon status="accent" />
-            <AlertDialog.Heading>
-              {t("ops.flags.dialogTitle", { name: flag?.label ?? "" })}
-            </AlertDialog.Heading>
-          </AlertDialog.Header>
-          <AlertDialog.Body className="space-y-3">
-            <p className="type-small text-muted">{t("ops.flags.dialogBody")}</p>
-            <Picker
-              isRequired
-              label={t("ops.flags.col.override")}
-              options={[
-                ...(boolean
-                  ? [
-                      { id: "on", label: t("ops.flags.on") },
-                      { id: "off", label: t("ops.flags.off") },
-                    ]
-                  : [{ id: "value", label: t("ops.flags.value") }]),
-                // Back to the default only undoes an override; with none it would change nothing.
-                ...(hasOverride(flag) ? [{ id: "default", label: t("ops.flags.useDefault") }] : []),
-              ]}
-              value={pick}
-              onChange={(id) => {
-                if (id === "on" || id === "off" || id === "default" || id === "value") setPick(id);
-              }}
-            />
-            {pick === "value" ? (
-              <TextField
-                isInvalid={tried && !!problem}
-                name="value"
-                value={text}
-                onChange={setText}
-              >
-                <Label>{t("ops.flags.value")}</Label>
-                <Input dir="ltr" />
-                {hint ? <Description>{t(hint.key, hint.values)}</Description> : null}
-                <FieldError>
-                  <span dir="auto">{problem}</span>
-                </FieldError>
-              </TextField>
-            ) : null}
-            <TextField
-              isInvalid={tried && !reasonOk}
-              isRequired
-              name="reason"
-              value={reason}
-              onChange={setReason}
-            >
-              <Label>{t("ops.tenants.reason")}</Label>
-              <TextArea maxLength={rule.max} rows={3} />
-              <Description>{t("ops.tenants.reasonHint")}</Description>
-              <FieldError>{t("ops.detail.reasonShort", { min: rule.min })}</FieldError>
-            </TextField>
-            <ActionError error={set.error} />
-          </AlertDialog.Body>
-          <AlertDialog.Footer>
-            <Button slot="close" variant="tertiary">
-              {t("ops.tenants.cancel")}
-            </Button>
-            <Button
-              isDisabled={value === undefined}
-              isPending={set.isPending}
-              variant="primary"
-              onPress={confirm}
-            >
-              {t("ops.flags.save")}
-            </Button>
-          </AlertDialog.Footer>
-        </AlertDialog.Dialog>
-      </AlertDialog.Container>
-    </AlertDialog.Backdrop>
+    <OpsDialogFrame
+      canConfirm={value !== undefined}
+      cancelLabel={t("ops.tenants.cancel")}
+      confirmLabel={t("ops.flags.save")}
+      isOpen={!!flag}
+      isPending={set.isPending}
+      maxWidth="sm:max-w-[480px]"
+      title={t("ops.flags.dialogTitle", { name: flag?.label ?? "" })}
+      onClose={close}
+      onConfirm={confirm}
+    >
+      <p className="type-small text-muted">{t("ops.flags.dialogBody")}</p>
+      <Picker
+        isRequired
+        label={t("ops.flags.col.override")}
+        options={[
+          ...(boolean
+            ? [
+                { id: "on", label: t("ops.flags.on") },
+                { id: "off", label: t("ops.flags.off") },
+              ]
+            : [{ id: "value", label: t("ops.flags.value") }]),
+          // Back to the default only undoes an override; with none it would change nothing.
+          ...(hasOverride(flag) ? [{ id: "default", label: t("ops.flags.useDefault") }] : []),
+        ]}
+        value={pick}
+        onChange={(id) => {
+          if (id === "on" || id === "off" || id === "default" || id === "value") setPick(id);
+        }}
+      />
+      {pick === "value" ? (
+        <TextField isInvalid={tried && !!problem} name="value" value={text} onChange={setText}>
+          <Label>{t("ops.flags.value")}</Label>
+          <Input dir="ltr" />
+          {hint ? <Description>{t(hint.key, hint.values)}</Description> : null}
+          <FieldError>
+            <span dir="auto">{problem}</span>
+          </FieldError>
+        </TextField>
+      ) : null}
+      <TextField
+        isInvalid={tried && !reasonOk}
+        isRequired
+        name="reason"
+        value={reason}
+        onChange={setReason}
+      >
+        <Label>{t("ops.tenants.reason")}</Label>
+        <TextArea maxLength={rule.max} rows={3} />
+        <Description>{t("ops.tenants.reasonHint")}</Description>
+        <FieldError>{t("ops.detail.reasonShort", { min: rule.min })}</FieldError>
+      </TextField>
+      <ActionError error={set.error} />
+    </OpsDialogFrame>
   );
 }
 
@@ -347,129 +335,115 @@ function UserFlagDialog({ onClose }: { onClose: () => void }) {
     set.mutate({ userId, key, value, reason: reason.trim() }, { onSuccess: onClose });
   };
   return (
-    <AlertDialog.Backdrop isOpen onOpenChange={(o) => (o ? null : onClose())}>
-      <AlertDialog.Container>
-        <AlertDialog.Dialog className="sm:max-w-[520px]">
-          <AlertDialog.Header>
-            <AlertDialog.Icon status="accent" />
-            <AlertDialog.Heading>{t("ops.flags.user.title")}</AlertDialog.Heading>
-          </AlertDialog.Header>
-          <AlertDialog.Body className="space-y-3">
-            <p className="type-small text-muted">{t("ops.flags.user.body")}</p>
-            <div className="flex flex-wrap items-end gap-2">
-              <TextField
-                className="min-w-0 flex-1"
-                isInvalid={tried && !idOk}
-                isRequired
-                name="userId"
-                value={typed}
-                onChange={(v) => {
-                  setTyped(v);
-                  setUserId(null);
-                  setPick(null);
-                }}
-              >
-                <Label>{t("ops.flags.user.id")}</Label>
-                <Input dir="ltr" placeholder="usr_…" />
-                <FieldError>{t("ops.flags.user.idInvalid")}</FieldError>
-              </TextField>
-              <Button
-                isDisabled={!idOk}
-                isPending={current.isFetching}
-                variant="secondary"
-                onPress={() => setUserId(typed.trim())}
-              >
-                {t("ops.flags.user.look")}
-              </Button>
-            </div>
-            {userId && current.isError ? (
-              <p className="type-small text-danger" role="alert">
-                {t("ops.flags.user.notFound")}
-              </p>
-            ) : null}
-            {userId && current.data ? (
-              <>
-                <div className="space-y-1 type-small" role="status">
-                  <p className="font-medium">{t("ops.flags.user.current")}</p>
-                  {current.data.overrides.length === 0 ? (
-                    <p className="text-muted">{t("ops.flags.user.none")}</p>
-                  ) : (
-                    <ul className="space-y-1">
-                      {current.data.overrides.map((o) => (
-                        <li key={o.key} className="flex flex-wrap justify-between gap-2">
-                          <code className="type-caption" dir="ltr">
-                            {o.key}
-                          </code>
-                          <span className="text-muted">
-                            {o.value === true
-                              ? t("ops.flags.on")
-                              : o.value === false
-                                ? t("ops.flags.off")
-                                : String(o.value)}
-                            {" · "}
-                            {format.date(o.updatedAt)}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-                <Picker
-                  isRequired
-                  label={t("ops.flags.col.flag")}
-                  options={keys}
-                  value={key}
-                  onChange={(id) => {
-                    setKey(id);
-                    setPick(null);
-                  }}
-                />
-                <Picker
-                  isRequired
-                  label={t("ops.flags.col.override")}
-                  options={[
-                    { id: "on", label: t("ops.flags.on") },
-                    { id: "off", label: t("ops.flags.off") },
-                    // Removing only undoes an override; with none it would change nothing.
-                    ...(has(key) ? [{ id: "default", label: t("ops.flags.user.remove") }] : []),
-                  ]}
-                  value={pick}
-                  onChange={(id) => {
-                    if (id === "on" || id === "off" || id === "default") setPick(id);
-                  }}
-                />
-                <TextField
-                  isInvalid={tried && !reasonOk}
-                  isRequired
-                  name="reason"
-                  value={reason}
-                  onChange={setReason}
-                >
-                  <Label>{t("ops.tenants.reason")}</Label>
-                  <TextArea maxLength={rule.max} rows={3} />
-                  <Description>{t("ops.tenants.reasonHint")}</Description>
-                  <FieldError>{t("ops.detail.reasonShort", { min: rule.min })}</FieldError>
-                </TextField>
-              </>
-            ) : null}
-            <ActionError error={set.error} />
-          </AlertDialog.Body>
-          <AlertDialog.Footer>
-            <Button slot="close" variant="tertiary">
-              {t("ops.tenants.cancel")}
-            </Button>
-            <Button
-              isDisabled={!userId || !current.data || !key || value === undefined}
-              isPending={set.isPending}
-              variant="primary"
-              onPress={confirm}
-            >
-              {t("ops.flags.save")}
-            </Button>
-          </AlertDialog.Footer>
-        </AlertDialog.Dialog>
-      </AlertDialog.Container>
-    </AlertDialog.Backdrop>
+    <OpsDialogFrame
+      canConfirm={!!userId && !!current.data && !!key && value !== undefined}
+      cancelLabel={t("ops.tenants.cancel")}
+      confirmLabel={t("ops.flags.save")}
+      isOpen
+      isPending={set.isPending}
+      title={t("ops.flags.user.title")}
+      onClose={onClose}
+      onConfirm={confirm}
+    >
+      <p className="type-small text-muted">{t("ops.flags.user.body")}</p>
+      <div className="flex flex-wrap items-end gap-2">
+        <TextField
+          className="min-w-0 flex-1"
+          isInvalid={tried && !idOk}
+          isRequired
+          name="userId"
+          value={typed}
+          onChange={(v) => {
+            setTyped(v);
+            setUserId(null);
+            setPick(null);
+          }}
+        >
+          <Label>{t("ops.flags.user.id")}</Label>
+          <Input dir="ltr" placeholder="usr_…" />
+          <FieldError>{t("ops.flags.user.idInvalid")}</FieldError>
+        </TextField>
+        <Button
+          isDisabled={!idOk}
+          isPending={current.isFetching}
+          variant="secondary"
+          onPress={() => setUserId(typed.trim())}
+        >
+          {t("ops.flags.user.look")}
+        </Button>
+      </div>
+      {userId && current.isError ? (
+        <p className="type-small text-danger" role="alert">
+          {t("ops.flags.user.notFound")}
+        </p>
+      ) : null}
+      {userId && current.data ? (
+        <>
+          <div className="space-y-1 type-small" role="status">
+            <p className="font-medium">{t("ops.flags.user.current")}</p>
+            {current.data.overrides.length === 0 ? (
+              <p className="text-muted">{t("ops.flags.user.none")}</p>
+            ) : (
+              <ul className="space-y-1">
+                {current.data.overrides.map((o) => (
+                  <li key={o.key} className="flex flex-wrap justify-between gap-2">
+                    <code className="type-caption" dir="ltr">
+                      {o.key}
+                    </code>
+                    <span className="text-muted">
+                      {o.value === true
+                        ? t("ops.flags.on")
+                        : o.value === false
+                          ? t("ops.flags.off")
+                          : String(o.value)}
+                      {" · "}
+                      {format.date(o.updatedAt)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+          <Picker
+            isRequired
+            label={t("ops.flags.col.flag")}
+            options={keys}
+            value={key}
+            onChange={(id) => {
+              setKey(id);
+              setPick(null);
+            }}
+          />
+          <Picker
+            isRequired
+            label={t("ops.flags.col.override")}
+            options={[
+              { id: "on", label: t("ops.flags.on") },
+              { id: "off", label: t("ops.flags.off") },
+              // Removing only undoes an override; with none it would change nothing.
+              ...(has(key) ? [{ id: "default", label: t("ops.flags.user.remove") }] : []),
+            ]}
+            value={pick}
+            onChange={(id) => {
+              if (id === "on" || id === "off" || id === "default") setPick(id);
+            }}
+          />
+          <TextField
+            isInvalid={tried && !reasonOk}
+            isRequired
+            name="reason"
+            value={reason}
+            onChange={setReason}
+          >
+            <Label>{t("ops.tenants.reason")}</Label>
+            <TextArea maxLength={rule.max} rows={3} />
+            <Description>{t("ops.tenants.reasonHint")}</Description>
+            <FieldError>{t("ops.detail.reasonShort", { min: rule.min })}</FieldError>
+          </TextField>
+        </>
+      ) : null}
+      <ActionError error={set.error} />
+    </OpsDialogFrame>
   );
 }
 
@@ -510,11 +484,10 @@ function CapabilitySwitches({ flags }: { flags: readonly OperatorFlag[] }) {
           <li key={c} className="flex flex-wrap items-center justify-between gap-2 py-2">
             <div className="flex items-center gap-2">
               <code dir="ltr">{c}</code>
-              <Chip color={isOff(c) ? "danger" : "success"} size="sm" variant="soft">
-                <Chip.Label>
-                  {isOff(c) ? t("ops.ai.switches.off") : t("ops.ai.switches.on")}
-                </Chip.Label>
-              </Chip>
+              <ToneChip
+                label={isOff(c) ? t("ops.ai.switches.off") : t("ops.ai.switches.on")}
+                tone={isOff(c) ? "danger" : "success"}
+              />
             </div>
             <Button
               aria-label={

@@ -118,6 +118,24 @@ export const DEMO_ACCOUNTS: readonly DemoAccount[] = [
       "Parent, no children yet · the deletable account: the account-deletion journey deletes it (re-seed to restore)",
     personas: ["family"],
   },
+  // Ace Tennis Club (the second academy of the Elite Group): its own admin and an adult athlete
+  // with a record there, so the one-level club can be tested from the console and the app without
+  // a cross-academy account (CTO ruling 27 Nov).
+  {
+    email: "yasmin@ace.elite.academy",
+    name: "Yasmin Farouk",
+    description:
+      "Academy admin, Ace Tennis Club only · the console for a club with squads, no branches",
+    personas: [],
+    consoleRole: "admin",
+  },
+  {
+    email: "sami@ace.elite.academy",
+    name: "Sami Nassar",
+    description:
+      "Adult athlete, 24 · Ace Tennis Club, Adult cardio squad — his own login, no guardians",
+    personas: ["athlete"],
+  },
 ];
 
 /**

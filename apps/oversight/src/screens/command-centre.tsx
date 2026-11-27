@@ -1,14 +1,14 @@
 import type { AlertSummary, OversightSession, WallView } from "@academorix/oversight-api";
 import { useWall } from "@academorix/oversight-api/react";
 import { Display, ListCheck, TriangleExclamation, Xmark } from "@gravity-ui/icons";
-import { Segment } from "@heroui-pro/react/segment";
 import { Button } from "@heroui/react";
 import { clsx } from "clsx";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 
+import { ScopeSwitch } from "@/components/scope-switch";
 import { AuthorityMark } from "@/components/authority-mark";
-import { BetaStrip } from "@/components/beta-strip";
+import { EnvironmentStrip } from "@/components/environment-strip";
 import {
   AsOfLine,
   BandShape,
@@ -25,6 +25,8 @@ import {
 import { EntityLink } from "@/components/entity-link";
 import { KpiTile, KpiTiles } from "@/components/kpi";
 import { Notice } from "@/components/notice";
+import { OfflineStrip, useOfflineBanner } from "@/components/offline-strip";
+import { Widget } from "@/components/widget";
 import { ActionLink } from "@/components/pressable";
 import { LazyOversightMap, type MapCluster, type MapPin } from "@/components/map";
 import { OfficeBandKey } from "@/components/map/office-key";
@@ -521,41 +523,6 @@ function Trouble({ data }: { data: WallView }) {
   );
 }
 
-/** The scope filter: every office in reach (two to five view options stay a segmented control). */
-function ScopeSegment({
-  session,
-  value,
-  onChange,
-}: {
-  session: OversightSession;
-  value: string;
-  onChange: (scope: string) => void;
-}) {
-  const { t, text } = useI18n();
-  const offices = session.profile.organisation.offices.filter(
-    (o) => session.reach.all || session.reach.officeIds.includes(o.id),
-  );
-  // One office in reach: there is nothing to choose between.
-  if (offices.length < 2) return null;
-  return (
-    <div className="max-w-full overflow-x-auto">
-      <Segment
-        aria-label={t("oversight.scope.label")}
-        selectedKey={value}
-        size="sm"
-        onSelectionChange={(key) => onChange(String(key))}
-      >
-        <Segment.Item id={ALL}>{t("oversight.scope.all")}</Segment.Item>
-        {offices.map((o) => (
-          <Segment.Item key={o.id} id={o.id}>
-            {text(o.name)}
-          </Segment.Item>
-        ))}
-      </Segment>
-    </div>
-  );
-}
-
 /** The command centre inside the shell (a laptop). */
 export function CommandCentreScreen({ session }: { session: OversightSession }) {
   const { t } = useI18n();
@@ -574,7 +541,7 @@ export function CommandCentreScreen({ session }: { session: OversightSession }) 
       <PageHeader
         actions={
           <div className="flex max-w-full min-w-0 flex-wrap items-center gap-3">
-            <ScopeSegment session={session} value={scope} onChange={setScope} />
+            <ScopeSwitch session={session} value={scope} onChange={setScope} />
             <Button size="sm" variant="secondary" onPress={() => void navigate("/wall")}>
               <Display aria-hidden className="size-4" />
               {t("oversight.wall.openWall")}
@@ -591,7 +558,7 @@ export function CommandCentreScreen({ session }: { session: OversightSession }) 
         }
         title={t("oversight.wall.title")}
       />
-      <QueryState query={wall} rows={8}>
+      <QueryState query={wall} rows={8} surface="wall">
         {(data) => (
           <WallBody
             data={data}
@@ -647,37 +614,55 @@ function WallBody({
       // The wall is one fixed picture on a large screen; on a narrower one it becomes a page that scrolls.
       <div className="grid gap-4 xl:min-h-0 xl:flex-1 xl:grid-rows-[minmax(0,1fr)_auto]">
         <div className="grid gap-4 xl:min-h-0 xl:grid-cols-[minmax(0,22rem)_minmax(0,1fr)_minmax(0,32rem)]">
-          <Counters data={data} wall />
-          {map}
+          <Widget>
+            <Counters data={data} wall />
+          </Widget>
+          <Widget>{map}</Widget>
           <div className="flex flex-col gap-4 xl:min-h-0">
-            <AlertsFeed data={data} now={session.now} wall />
-            <InspectionsToday data={data} wall />
+            <Widget>
+              <AlertsFeed data={data} now={session.now} wall />
+            </Widget>
+            <Widget>
+              <InspectionsToday data={data} wall />
+            </Widget>
           </div>
         </div>
-        <Headline data={data} wall />
+        <Widget>
+          <Headline data={data} wall />
+        </Widget>
       </div>
     );
   }
   return (
     <div className="space-y-4">
-      <Trouble data={data} />
+      <Widget>
+        <Trouble data={data} />
+      </Widget>
       <div className="flex items-center justify-end">
         <AsOfLine at={data.asOf.at}>{updated}</AsOfLine>
       </div>
-      <Counters data={data} wall={false} />
+      <Widget>
+        <Counters data={data} wall={false} />
+      </Widget>
       <div className="grid gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        {map}
+        <Widget>{map}</Widget>
         <div className="space-y-4">
-          <AlertsFeed
-            data={data}
-            now={session.now}
-            seeAll={session.can.sections.includes("alerts")}
-            wall={false}
-          />
-          <InspectionsToday data={data} wall={false} />
+          <Widget>
+            <AlertsFeed
+              data={data}
+              now={session.now}
+              seeAll={session.can.sections.includes("alerts")}
+              wall={false}
+            />
+          </Widget>
+          <Widget>
+            <InspectionsToday data={data} wall={false} />
+          </Widget>
         </div>
       </div>
-      <Headline data={data} wall={false} />
+      <Widget>
+        <Headline data={data} wall={false} />
+      </Widget>
     </div>
   );
 }
@@ -691,9 +676,15 @@ export function WallScreen({ session }: { session: OversightSession }) {
   const { longDate, time, ago } = useFmt();
   const navigate = useNavigate();
   const wall = useWall();
+  const offline = useOfflineBanner() !== null;
   return (
     <div className="wall flex min-h-screen flex-col xl:h-screen xl:min-h-[67.5rem] xl:max-[1699px]:min-h-[78rem]">
-      {session.environment === "beta" ? <BetaStrip large /> : null}
+      {/* One strip: no connection is the more severe and takes the place of the beta notice. */}
+      {offline ? (
+        <OfflineStrip large />
+      ) : session.environment === "beta" ? (
+        <EnvironmentStrip environment={session.environment} large />
+      ) : null}
       <div className="flex flex-1 flex-col gap-4 p-4 sm:p-5 xl:min-h-0">
         <header className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex min-w-0 items-center gap-4">

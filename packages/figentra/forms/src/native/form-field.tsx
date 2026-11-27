@@ -1,6 +1,6 @@
 import { Controller, type Control, type FieldValues } from "react-hook-form";
 
-import type { FieldDef } from "../core/fields";
+import type { FieldDef, FormValuesShape } from "../core/fields";
 import { errorAt } from "../core/resolver";
 import { NativeFieldControl, type NativeFieldSlots, type NativeFieldValue } from "./field-control";
 
@@ -10,15 +10,20 @@ import { NativeFieldControl, type NativeFieldSlots, type NativeFieldValue } from
  * `showError` = false keeps a field's message out of the UI (a sheet that shows one
  * form-level message instead).
  */
-export function NativeFormField<V extends FieldValues>({
+export function NativeFormField<
+  V extends FieldValues,
+  TContext = unknown,
+  TOutput = V,
+  F extends FormValuesShape = FormValuesShape,
+>({
   control,
   field: f,
   slots,
   className,
   showError = true,
 }: {
-  control: Control<V, any, any>;
-  field: FieldDef<any>;
+  control: Control<V, TContext, TOutput>;
+  field: FieldDef<F>;
   slots?: NativeFieldSlots;
   className?: string;
   showError?: boolean;
@@ -31,7 +36,8 @@ export function NativeFormField<V extends FieldValues>({
         <NativeFieldControl
           className={className}
           error={showError ? errorAt(formState.errors, f.name) : undefined}
-          field={f}
+          // The control only renders the field; its value-typed callbacks stay with the form.
+          field={f as FieldDef}
           slots={slots}
           value={(field.value ?? null) as NativeFieldValue}
           onBlur={field.onBlur}

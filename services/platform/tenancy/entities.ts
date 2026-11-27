@@ -121,6 +121,13 @@ export const TenantRow = defineEntity({
     retentionVatPeriod: p.text().nullable(),
     retentionSafeguardingYears: p.integer().nullable(),
     retentionAuditYears: p.integer().nullable(),
+    /** The user who held the owner role when closing started: the certificate's only reader (ACA-854). */
+    closureOwnerUserId: publicIdRef("user").nullable(),
+    /** The certificate of erasure (platform/files `erasure_certificates`), once issued. */
+    erasureCertificateFileId: publicIdRef("file").nullable(),
+    erasureCertificateIssuedAt: p.datetime().columnType("timestamptz").nullable(),
+    /** When the daily sweep deleted the certificate (end of `retention.audit.years`). */
+    erasureCertificateDeletedAt: p.datetime().columnType("timestamptz").nullable(),
     /** Where a self-served academy is based (ISO 3166-1 alpha-2); null when we provisioned it. */
     country: p.text().nullable(),
     /** The language a self-served academy started in (en | ar). */

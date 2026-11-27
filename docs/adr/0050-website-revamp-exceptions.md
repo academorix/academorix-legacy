@@ -65,7 +65,7 @@ A hub's address (`<slug>.<sites apex>`) shares the workspace namespace and is ch
 provisioning, an address change and the hub save all ask `slugHeld`. An academy's current slug **and** an old
 slug inside its 90-day redirect window refuse a hub; a hub's saved or published address (any
 organisation's, hidden by RLS) refuses an academy, through the read-only lookup policy
-`org_site_hubs_slug_lookup` (migration 49; `app.hub_slug_lookup`, set only inside `slugHeld`). Academies are
+`org_site_hubs_slug_lookup` (migration 61; `app.hub_slug_lookup`, set only inside `slugHeld`). Academies are
 checked against hubs both ways. An organisation's own realm address (`<slug>.<realm apex>`, `realms.ts`) lives under a
 different apex from a hub (`<slug>.<sites apex>`), so the two never make the same host: a check made for an
 organisation (`ignoreOrganizations`) leaves hubs out on purpose, and the hub save asks only academies. A region id
@@ -117,7 +117,7 @@ real Turnstile when `TurnstileSecretKey` is set, a recording fake with `override
 
 The base now keeps add-on manifests (`packages/academorix/domain/src/addons`, ADR 0053: a catalogue row and one
 server gate); no website add-on has one yet. Recorded so the move is a small one: `tenant_add_ons` (tenancy
-migration 47) is the core entitlement record for every add-on id of the catalogue
+migration 48) is the core entitlement record for every add-on id of the catalogue
 (`@academorix/domain` `ADD_ONS`), and stays in the core as the entitlement gate ADR 0047 describes; the
 branded app's catalogue id `branded_app` is read by marketing (`site-app.ts`, through tenancy's
 `academyAddOnsInternal`) and its store listing is kept in `site_branded_apps` (migration 27): the site promotes

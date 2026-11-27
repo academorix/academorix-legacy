@@ -8,6 +8,7 @@ import { ErrorState } from "@/components/kit-console/error-state";
 import { ActionLink } from "@/components/pressable";
 import { reportError } from "@/lib/error-reporting";
 import { useI18n } from "@/lib/i18n";
+import { buildId } from "@/lib/mode";
 import { isChunkLoadError, requestIdOf } from "@/lib/route-error";
 
 /*
@@ -70,6 +71,10 @@ export function RouteError({ kind }: { kind: "app" | "section" }) {
             </span>
           </p>
         ) : null}
+        {/* The build that drew this page: what support asks for first, beside the call's reference. */}
+        <p className="text-xs text-muted">
+          {t("oversight.build.label", { id: `\u2066${buildId}\u2069` })}
+        </p>
         <ActionLink href="/">{t("oversight.routeError.home")}</ActionLink>
       </div>
     </main>

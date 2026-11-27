@@ -7,7 +7,7 @@ import { type EndpointMutationOptions, useEndpointMutation, useEndpointQuery } f
 import { endpointSpecs } from "../query-keys";
 
 /*
- * tenancy: hooks for 12 registry endpoint(s). Tenant and scope are never parameters
+ * tenancy: hooks for 13 registry endpoint(s). Tenant and scope are never parameters
  * (the session decides them); writes add their idempotency key and refresh what they declare.
  * No hook for identity.switchTenant: react/tenancy.tsx's useSwitchTenant resets every academy read (not an invalidation: nothing from the previous academy may show while the next one loads) and writes the new snapshot.
  * No hook for tenancy.setScopeLevels: react/tenancy.tsx's useSetScopeLevels refreshes the structure only when the change was applied (a dry run changes nothing).
@@ -27,6 +27,10 @@ export const useCancelAcademyClosureMutation = (options?: EndpointMutationOption
 /** `POST /tenancy/close` (tenancy.closeAcademy); the idempotency key is added here. Refreshes: academyClosure. */
 export const useCloseAcademyMutation = (options?: EndpointMutationOptions) =>
   useEndpointMutation(E.closeAcademy, (api, input: In<"closeAcademy">) => api.closeAcademy(input), options);
+
+/** `GET /tenancy/close/certificate` (tenancy.closureCertificate). Idle while `enabled` is false. */
+export const useClosureCertificateLink = (enabled = true) =>
+  useEndpointQuery(E.closureCertificateLink, {}, (api) => api.closureCertificate(), { enabled });
 
 /** `GET /tenancy/close` (tenancy.closureStatus). Idle while `enabled` is false. */
 export const useAcademyClosure = (enabled = true) =>

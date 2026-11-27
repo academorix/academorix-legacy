@@ -1630,3 +1630,19 @@
     }
   }
 }
+
+/* A sample card's outline button answers a press (kit/example-picture `PicturePress`): the example
+   layer's hover and pressed tint is a box shadow, so here it keeps the button's ring beside it.
+   Unlayered, like the layer's own rule (styles/land/live-frame.css). */
+@media (hover: hover) {
+  .dt-gal-btn.ld-ex-press:not(.solid)[data-hovered] {
+    box-shadow:
+      inset 0 0 0 1px var(--border),
+      inset 0 0 0 999px color-mix(in oklab, currentColor 8%, transparent);
+  }
+}
+.dt-gal-btn.ld-ex-press:not(.solid)[data-pressed] {
+  box-shadow:
+    inset 0 0 0 1px var(--border),
+    inset 0 0 0 999px color-mix(in oklab, currentColor 14%, transparent);
+}

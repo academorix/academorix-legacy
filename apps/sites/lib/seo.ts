@@ -133,14 +133,36 @@ export function ogLocale(locale: SiteLocale, country: string | null | undefined)
   return /^[A-Z]{2}$/.test(cc) ? `${usual.split("_")[0]}_${cc}` : usual;
 }
 
-/** The frame's own fallback share image (the Academorix mark; no academy content, no person). */
-export const DEFAULT_SHARE_IMAGE = "/share-default.png";
 /**
- * The academy's generated share card (app/og.png/route.tsx): its own name and brand colour, drawn
- * from the public site data on its own host. The path has a dot, so the catch-all page rewrite
- * (next.config.mjs) leaves it alone, as it does robots.txt.
+ * The frame's own fallback share image (the Academorix mark; no academy content, no person),
+ * answered when the generated card cannot be drawn.
  */
-export const GENERATED_SHARE_IMAGE = "/og.png";
+export const DEFAULT_SHARE_IMAGE = "/share-default.png";
+
+/**
+ * The generated share card of a page (SEO-T09, app/share-image.png). The dot in the address keeps
+ * it out of next.config's page rewrite, which only takes dotless paths.
+ */
+export const SHARE_CARD_PATH = "/share-image.png";
+
+/** Open Graph's large card: 1200 x 630. */
+export const SHARE_CARD_SIZE = { width: 1200, height: 630 } as const;
+
+/**
+ * The generated card's address for a page in a language, on the primary host. `v` follows the
+ * publish time, so a publish gives scrapers a new address instead of their cached card.
+ */
+export function shareCardUrl(o: {
+  origin: string;
+  path: string;
+  locale: SiteLocale;
+  publishedAt: string | null;
+}): string {
+  const q = new URLSearchParams({ p: o.path, l: o.locale });
+  const at = o.publishedAt ? Date.parse(o.publishedAt) : Number.NaN;
+  if (Number.isFinite(at)) q.set("v", at.toString(36));
+  return `${o.origin}${SHARE_CARD_PATH}?${q}`;
+}
 /** The frame's own neutral tab icon, for an academy with no favicon and no logo. */
 export const DEFAULT_ICON = "/icon-default.svg";
 
@@ -157,15 +179,15 @@ export const SHARE_PICTURE_WIDTH = 1600;
 
 /**
  * The picture a shared link shows: the academy's own website picture it chose (`ogImageKey`, the
- * same-origin `/~img/` address at 1600 on the primary host), else the https address it set, else
- * its logo, else the academy's generated card (its name on its brand colour). `ogImage` and `logo`
- * are already checked https (`httpsUrl`). A key the public site no longer carries (the picture was
- * removed, withdrawn or never public) simply is not here, so the page falls to the next choice.
+ * same-origin `/~img/` address at 1600 on the primary host), else the https address it set
+ * (already checked by `httpsUrl`), else the page's generated card (`shareCardUrl`: name, logo,
+ * brand colour). A key the public site no longer carries (the picture was removed, withdrawn or
+ * never public) simply is not here, so the page falls to the next choice.
  */
 export function shareImage(o: {
   ogImageKey?: string | null;
   ogImage: string | null;
-  logo: string | null;
+  generated: string;
   origin: string;
 }): ShareImage {
   // Only the academy's own pictures (`img_`), never a coach's photo key (`stf_`).
@@ -173,54 +195,49 @@ export function shareImage(o: {
     return {
       url: `${o.origin.replace(/\/+$/, "")}${siteImageSrc(o.ogImageKey, SHARE_PICTURE_WIDTH)}`,
       card: "summary_large_image",
-      width: 1200,
-      height: 630,
+      ...SHARE_CARD_SIZE,
     };
-  if (o.ogImage) return { url: o.ogImage, card: "summary_large_image", width: 1200, height: 630 };
-  if (o.logo) return { url: o.logo, card: "summary" };
-  return {
-    url: `${o.origin}${GENERATED_SHARE_IMAGE}`,
-    card: "summary_large_image",
-    width: 1200,
-    height: 630,
-  };
+  return { url: o.ogImage ?? o.generated, card: "summary_large_image", ...SHARE_CARD_SIZE };
 }
 
-/** Letters the card's built-in font can draw: Latin script with numbers, marks and spaces. */
-const DRAWABLE = /^[\p{Script=Latin}\p{N}\p{P}\p{S}\p{Z}]+$/u;
+/** Scripts the card has faces for (Latin, Cyrillic, Arabic), plus digits, punctuation and marks. */
+const DRAWABLE =
+  /^[\p{Script=Latin}\p{Script=Cyrillic}\p{Script=Arabic}\p{Script=Common}\p{Script=Inherited}\s]*$/u;
 
-/** The card's own ground when the academy has no usable brand colour. */
-const CARD_GROUND = "#1b1d18";
-
-export interface ShareCard {
-  /** The line drawn large: the academy's name, or its address when the name can't be drawn. */
-  title: string;
-  /** The address under the name; empty when the title already is the address. */
-  subtitle: string;
-  background: string;
-  foreground: string;
-  /** Pixels; shorter names are set larger. */
-  titleSize: number;
+/** Cuts `text` to `max` characters at a word boundary, with an ellipsis; never mid-word. */
+export function clipText(text: string, max: number): string {
+  const t = text.replace(/\s+/g, " ").trim();
+  if (t.length <= max) return t;
+  const room = t.slice(0, max - 1);
+  const at = room.lastIndexOf(" ");
+  return `${(at > max * 0.5 ? room.slice(0, at) : room).replace(/[\s,.;:–—،؛-]+$/u, "")}…`;
 }
 
 /**
- * What the generated share card says (1200 × 630): the academy's name on its brand colour, in the
- * colour (white or ink) that reads on it, with the site address under it. Public site data only,
- * no picture is fetched and no person appears. The card's font draws Latin script only, so a name
- * in another script is replaced by the address rather than drawn as boxes.
+ * What the generated card says: the academy's name and, below it, the page's title (never on the
+ * home page, never twice). Text the academy published only, never a person's picture. A text in a
+ * script the card has no face for is left out rather than drawn as empty boxes; emoji are dropped.
  */
-export function shareCard(o: { name: string; host: string; brand: string | null }): ShareCard {
-  const name = o.name.replace(/\s+/g, " ").trim().slice(0, 80);
-  const named = !!name && DRAWABLE.test(name);
-  const fill = parseColor(o.brand);
-  const title = named ? name : o.host;
-  return {
-    title,
-    subtitle: named ? o.host : "",
-    background: fill ? toHex(fill) : CARD_GROUND,
-    foreground: toHex(fill ? textOn(fill) : [255, 255, 255]),
-    titleSize: title.length <= 14 ? 128 : title.length <= 28 ? 96 : title.length <= 48 ? 72 : 56,
+export function shareCardText(o: { name: string; pageTitle: string; home: boolean }): {
+  name: string | null;
+  title: string | null;
+} {
+  const tidy = (t: string, max: number): string | null => {
+    const s = clipText(t.replace(/\p{Extended_Pictographic}|‍|️/gu, ""), max);
+    return s && DRAWABLE.test(s) ? s : null;
   };
+  const name = tidy(o.name, 60);
+  const title = o.home ? null : tidy(o.pageTitle, 80);
+  return { name, title: title && title !== name ? title : null };
+}
+
+/** The card's ground when the academy's brand colour can't be read: the frame's dark ink. */
+const NEUTRAL_GROUND = "#14161a";
+
+/** The card's colours: the brand colour as the ground, white or ink text, whichever reads better. */
+export function shareCardColors(brand: string | null | undefined): { ground: string; ink: string } {
+  const ground = parseColor(brand) ?? parseColor(NEUTRAL_GROUND)!;
+  return { ground: toHex(ground), ink: toHex(textOn(ground)) };
 }
 
 /** The tab icon: the academy's favicon, else its logo, else the neutral default. */

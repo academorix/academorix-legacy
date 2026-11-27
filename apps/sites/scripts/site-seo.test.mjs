@@ -14,7 +14,6 @@ import {
   AI_CRAWLERS,
   DEFAULT_ICON,
   DEFAULT_SHARE_IMAGE,
-  GENERATED_SHARE_IMAGE,
   SHARE_PICTURE_WIDTH,
   googleVerificationFor,
   indexableEnv,
@@ -25,13 +24,18 @@ import {
   pageLocales,
   pageUrl,
   robotsFile,
-  shareCard,
+  SHARE_CARD_PATH,
+  clipText,
+  shareCardColors,
+  shareCardText,
+  shareCardUrl,
   shareImage,
   siteIcon,
   siteOpen,
   siteOrigin,
   sitemapEntries,
 } from "../lib/seo.ts";
+import { render as renderShareFonts } from "./gen-share-fonts.mjs";
 
 const SITES = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (...p) => readFileSync(join(SITES, ...p), "utf8");
@@ -167,83 +171,69 @@ test("og:locale is language_COUNTRY from the academy's country (L9)", () => {
   assert.equal(ogLocale("en", "not a country"), "en_AE");
 });
 
-test("share image: the academy's image, else its logo, else its generated card (L7, A2)", () => {
-  const logo = "https://cdn.example/logo.png";
-  assert.deepEqual(shareImage({ ogImage: "https://cdn.example/og.png", logo, origin: ORIGIN }), {
-    url: "https://cdn.example/og.png",
+test("share image: the academy's image, else the page's generated card (L7, SEO-T09)", () => {
+  const generated = shareCardUrl({
+    origin: ORIGIN,
+    path: "/programs",
+    locale: "ar",
+    publishedAt: "2026-11-20T10:00:00.000Z",
+  });
+  assert.deepEqual(
+    shareImage({ ogImage: "https://cdn.example/og.png", generated, origin: ORIGIN }),
+    {
+      url: "https://cdn.example/og.png",
+      card: "summary_large_image",
+      width: 1200,
+      height: 630,
+    },
+  );
+  assert.deepEqual(shareImage({ ogImage: null, generated }), {
+    url: generated,
     card: "summary_large_image",
     width: 1200,
     height: 630,
   });
-  assert.deepEqual(shareImage({ ogImage: null, logo, origin: ORIGIN }), {
-    url: logo,
-    card: "summary",
-  });
-  assert.equal(
-    shareImage({ ogImage: null, logo: null, origin: ORIGIN }).url,
-    `${ORIGIN}${GENERATED_SHARE_IMAGE}`,
-  );
-  assert.equal(
-    shareImage({ ogImage: null, logo: null, origin: ORIGIN }).card,
-    "summary_large_image",
-  );
-  // The card's address has a dot, so the catch-all page rewrite leaves it to its own route.
-  assert.match(GENERATED_SHARE_IMAGE, /\./);
-  assert.ok(existsSync(join(SITES, "app", "og.png", "route.tsx")));
 });
 
 test("share image: the academy's own website picture wins, same-origin at 1600 (SEO-T10)", () => {
-  const logo = "https://cdn.example/logo.png";
+  const generated = shareCardUrl({ origin: ORIGIN, path: "/", locale: "en", publishedAt: null });
   const key = "img_0000000009";
   assert.equal(SHARE_PICTURE_WIDTH, 1600);
-  // The picture beats the pasted address and the logo; the card is the large one.
+  // The picture beats the pasted address and the generated card; the card is the large one.
   assert.deepEqual(
-    shareImage({ ogImageKey: key, ogImage: "https://cdn.example/og.png", logo, origin: ORIGIN }),
+    shareImage({
+      ogImageKey: key,
+      ogImage: "https://cdn.example/og.png",
+      generated,
+      origin: ORIGIN,
+    }),
     { url: `${ORIGIN}/~img/${key}?w=1600`, card: "summary_large_image", width: 1200, height: 630 },
   );
   // A trailing slash on the origin never doubles up.
   assert.equal(
-    shareImage({ ogImageKey: key, ogImage: null, logo: null, origin: `${ORIGIN}/` }).url,
+    shareImage({ ogImageKey: key, ogImage: null, generated, origin: `${ORIGIN}/` }).url,
     `${ORIGIN}/~img/${key}?w=1600`,
   );
-  // Fallbacks: no key (the public site dropped a removed picture) -> the address -> the logo -> the card.
+  // Fallbacks: no key (the public site dropped a removed picture) -> the address -> the card.
   assert.equal(
-    shareImage({ ogImageKey: null, ogImage: "https://cdn.example/og.png", logo, origin: ORIGIN })
-      .url,
+    shareImage({
+      ogImageKey: null,
+      ogImage: "https://cdn.example/og.png",
+      generated,
+      origin: ORIGIN,
+    }).url,
     "https://cdn.example/og.png",
   );
-  assert.equal(shareImage({ ogImage: null, logo, origin: ORIGIN }).url, logo);
   assert.equal(
-    shareImage({ ogImageKey: undefined, ogImage: null, logo: null, origin: ORIGIN }).url,
-    `${ORIGIN}${GENERATED_SHARE_IMAGE}`,
+    shareImage({ ogImageKey: undefined, ogImage: null, generated, origin: ORIGIN }).url,
+    generated,
   );
   // Never a coach's photo key, a malformed key or an address passed as a key.
   for (const bad of ["stf_0000000001", "img_x", "https://evil.example/x.png", "../etc"])
     assert.equal(
-      shareImage({ ogImageKey: bad, ogImage: null, logo: null, origin: ORIGIN }).url,
-      `${ORIGIN}${GENERATED_SHARE_IMAGE}`,
+      shareImage({ ogImageKey: bad, ogImage: null, generated, origin: ORIGIN }).url,
+      generated,
     );
-});
-
-test("share card: the name on the brand colour, readable, Latin names only (A2)", () => {
-  const dark = shareCard({ name: "  Falcons   FC ", host: PRIMARY, brand: "#1b2a6b" });
-  assert.equal(dark.title, "Falcons FC");
-  assert.equal(dark.subtitle, PRIMARY);
-  assert.equal(dark.background, "#1b2a6b");
-  assert.equal(dark.foreground, "#ffffff");
-  const pale = shareCard({ name: "Falcons FC", host: PRIMARY, brand: "#f5e663" });
-  assert.notEqual(pale.foreground, "#ffffff");
-  // No colour (or a bad one): the card's own ground, never an unchecked value.
-  for (const brand of [null, "red; background:url(x)"])
-    assert.equal(shareCard({ name: "Falcons FC", host: PRIMARY, brand }).background, "#1b1d18");
-  // The card's font draws Latin script: another script is replaced by the address, not boxes.
-  const arabic = shareCard({ name: "أكاديمية الصقور", host: PRIMARY, brand: "#1b2a6b" });
-  assert.equal(arabic.title, PRIMARY);
-  assert.equal(arabic.subtitle, "");
-  assert.ok(
-    shareCard({ name: "A".repeat(80), host: PRIMARY, brand: null }).titleSize <
-      shareCard({ name: "Falcons", host: PRIMARY, brand: null }).titleSize,
-  );
 });
 
 test("one switch closes search engines, AI crawlers and llms.txt together", () => {
@@ -372,33 +362,14 @@ test("llms.txt names no person and publishes no phone, email or price (A10)", ()
   assert.equal(classic.includes("## Branches"), false);
 });
 
-test("the llms.txt and share card routes ask for the site by host, like robots.txt", () => {
-  for (const file of [
-    ["app", "llms.txt", "route.ts"],
-    ["app", "og.png", "route.tsx"],
-  ]) {
-    const src = read(...file);
-    assert.match(src, /currentSite\(\)/);
-    assert.equal(/requestHost|searchParams|cookies\(/.test(src), false, file.join("/"));
-  }
-  assert.match(read("app", "llms.txt", "route.ts"), /siteOpen\(/);
+test("the llms.txt route asks for the site by host, like robots.txt", () => {
+  const src = read("app", "llms.txt", "route.ts");
+  assert.match(src, /currentSite\(\)/);
+  assert.equal(/requestHost|searchParams|cookies\(/.test(src), false);
+  assert.match(src, /siteOpen\(/);
 });
 
-test("the share card route degrades to the frame's PNG, never a 500 or an SVG (A2)", () => {
-  // `next/og` is unverified on the Worker (wasm + font size, not covered by check-worker-entry):
-  // the module is loaded, the card drawn and read to the end inside one try, and any failure is
-  // a redirect to the shipped PNG, so the og:image URL always answers an image crawlers read.
-  const src = read("app", "og.png", "route.tsx");
-  assert.match(src, /await import\("next\/og"\)/);
-  assert.equal(/^import .* from "next\/og"/m.test(src), false, "next/og is imported lazily");
-  assert.match(src, /await image\.arrayBuffer\(\)/);
-  assert.match(src, /catch \{[\s\S]*status: 302[\s\S]*Location: DEFAULT_SHARE_IMAGE/);
-  assert.match(src, /"Content-Type": "image\/png"/);
-  assert.equal(/image\/svg/.test(src), false, "crawlers do not read an SVG og:image");
-  assert.ok(existsSync(join(SITES, "public", DEFAULT_SHARE_IMAGE)));
-});
-
-test("the share card route is the only user of next/og, so the wasm weight has one owner (A2)", () => {
+test("the generated card is the only user of next/og, so the wasm weight has one owner (A2)", () => {
   const users = [];
   const walk = (dir) => {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -411,10 +382,70 @@ test("the share card route is the only user of next/og, so the wasm weight has o
     }
   };
   for (const dir of ["app", "lib", "components"]) walk(join(SITES, dir));
-  assert.deepEqual(
-    users.map((p) => p.slice(SITES.length + 1)),
-    [join("app", "og.png", "route.tsx")],
-  );
+  const rel = users.map((p) => p.slice(SITES.length + 1));
+  assert.ok(rel.length > 0);
+  for (const p of rel) assert.ok(p.startsWith(join("app", "share-image.png")), p);
+  // A card that can't be drawn answers the frame's own PNG, never a 500 or an SVG.
+  const route = read("app", "share-image.png", "route.tsx");
+  assert.match(route, /catch \{[\s\S]*Response\.redirect\([\s\S]*DEFAULT_SHARE_IMAGE/);
+  assert.equal(/image\/svg/.test(route), false, "crawlers do not read an SVG og:image");
+  assert.ok(existsSync(join(SITES, "public", DEFAULT_SHARE_IMAGE)));
+});
+
+test("generated card: on the primary host, per page and language, new address per publish", () => {
+  const at = (publishedAt) =>
+    new URL(shareCardUrl({ origin: ORIGIN, path: "/programs", locale: "ar", publishedAt }));
+  const u = at("2026-11-20T10:00:00.000Z");
+  assert.equal(u.origin, ORIGIN);
+  assert.equal(u.pathname, SHARE_CARD_PATH);
+  assert.equal(u.searchParams.get("p"), "/programs");
+  assert.equal(u.searchParams.get("l"), "ar");
+  assert.notEqual(u.searchParams.get("v"), at("2026-11-21T10:00:00.000Z").searchParams.get("v"));
+  assert.equal(at(null).searchParams.has("v"), false);
+  assert.equal(at("not a date").searchParams.has("v"), false);
+  // The dot keeps the card out of the page rewrite (next.config takes dotless paths only).
+  assert.ok(SHARE_CARD_PATH.includes("."));
+  assert.ok(existsSync(join(SITES, "app", SHARE_CARD_PATH.slice(1), "route.tsx")));
+});
+
+test("generated card text: name, the page title off the home page, nothing undrawable", () => {
+  assert.deepEqual(shareCardText({ name: "Falcons FC", pageTitle: "Falcons FC", home: true }), {
+    name: "Falcons FC",
+    title: null,
+  });
+  assert.deepEqual(shareCardText({ name: "Falcons FC", pageTitle: "Programs", home: false }), {
+    name: "Falcons FC",
+    title: "Programs",
+  });
+  // The same words twice are said once.
+  assert.equal(shareCardText({ name: "Falcons", pageTitle: "Falcons", home: false }).title, null);
+  // Arabic and Cyrillic have faces; emoji are dropped; a script without a face is left out.
+  assert.equal(shareCardText({ name: "الصقور", pageTitle: "", home: true }).name, "الصقور");
+  assert.equal(shareCardText({ name: "Соколы ⚽", pageTitle: "", home: true }).name, "Соколы");
+  assert.equal(shareCardText({ name: "猎鹰", pageTitle: "", home: true }).name, null);
+  assert.equal(clipText("one two three four five", 12), "one two…");
+  assert.ok(shareCardText({ name: "x ".repeat(80), pageTitle: "", home: true }).name.length <= 60);
+});
+
+test("generated card colours: the brand ground with readable text, a neutral ground otherwise", () => {
+  assert.deepEqual(shareCardColors("#ffeb3b"), { ground: "#ffeb3b", ink: "#14161a" });
+  assert.deepEqual(shareCardColors("#0b3d91"), { ground: "#0b3d91", ink: "#ffffff" });
+  assert.deepEqual(shareCardColors(null), { ground: "#14161a", ink: "#ffffff" });
+  assert.deepEqual(shareCardColors("not a colour"), shareCardColors(null));
+});
+
+test("generated card: text and the academy's logo only, fonts embedded and current", () => {
+  const card = read("app", "share-image.png", "card.tsx");
+  const route = read("app", "share-image.png", "route.tsx");
+  // The logo is fetched by the route as a checked https address, redirects not followed.
+  assert.match(route, /httpsUrl\(found\.academy\.logoUrl\)/);
+  assert.match(route, /redirect: "manual"/);
+  // The host decides the academy; the route never reads a cookie or a visitor.
+  assert.equal(/cookies\(|requestHost/.test(route), false);
+  // The only picture on the card is the logo.
+  assert.equal((card.match(/<img/g) ?? []).length, 1);
+  // The embedded fonts match the generator (rerun scripts/gen-share-fonts.mjs after a change).
+  assert.equal(read("app", "share-image.png", "fonts.embedded.ts"), renderShareFonts());
 });
 
 test("icon: favicon, else logo, else the neutral default; both fallbacks ship (L8)", () => {
@@ -441,17 +472,19 @@ test("routes use the primary host and the environment, never the request host", 
   }
   assert.match(page, /seo\.noIndex \|\| !siteIndexable\(\)/);
   assert.match(page, /twitter:/);
+  // The academy's Search Console code reaches the head only through `googleVerificationFor`: the
+  // primary host of an open site, the domain's strict reader (SEO-T11).
+  assert.match(page, /googleVerificationFor\(\{/);
+  assert.match(page, /verification: \{ google: googleCode \}/);
   assert.match(read("app", "[locale]", "layout.tsx"), /themeColor: brand/);
 });
 
 test("a host under an apex the sites left redirects to the same path on the primary host", () => {
-  const found = { moved: true, primaryHost: "falcons.academorix.example" };
+  // The production move of ACA-2095: the interim host answers with the academorix.site host.
+  const found = { moved: true, primaryHost: "falcons.academorix.site" };
   const old = "falcons.sites.academorix.com";
-  assert.equal(movedTo(found, old, "/"), "https://falcons.academorix.example");
-  assert.equal(
-    movedTo(found, old, "/ar/programs"),
-    "https://falcons.academorix.example/ar/programs",
-  );
+  assert.equal(movedTo(found, old, "/"), "https://falcons.academorix.site");
+  assert.equal(movedTo(found, old, "/ar/programs"), "https://falcons.academorix.site/ar/programs");
   // Not moved, an unknown host, or already the primary host: no redirect (never a loop).
   assert.equal(movedTo({ ...found, moved: false }, old, "/"), null);
   assert.equal(movedTo(found, null, "/"), null);

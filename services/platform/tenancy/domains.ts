@@ -179,7 +179,7 @@ export interface DomainRow {
   grace_until: Date | null;
   live_notified_at: Date | null;
   attention_notified_at: Date | null;
-  /** First day of the current run of unknown daily looks (migration 52); null after a look that answered. */
+  /** First day of the current run of unknown daily looks (migration 64); null after a look that answered. */
   health_unknown_since: Date | null;
   /** The background check runs until then (custom_domain_index). */
   watch_until: Date | null;
@@ -578,7 +578,7 @@ export async function refreshDomain(
       ],
     );
     // The daily health sweep's due-row marker: a live domain is due (now, once, when it goes live);
-    // anything else is not (finding 87, migration 50).
+    // anything else is not (finding 87, migration 62).
     await em.execute(
       `UPDATE custom_domain_index SET health_due_at = CASE WHEN ? THEN COALESCE(health_due_at, now()) ELSE NULL END
         WHERE domain_id = ?`,

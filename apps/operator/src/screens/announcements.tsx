@@ -1,17 +1,9 @@
 import { useOperatorAnnouncement, useSetAnnouncement } from "@academorix/api/react";
-import {
-  AlertDialog,
-  Button,
-  Description,
-  FieldError,
-  Input,
-  Label,
-  TextArea,
-  TextField,
-} from "@heroui/react";
+import { Button, Description, FieldError, Input, Label, TextArea, TextField } from "@heroui/react";
 import type { OperatorAnnouncement } from "@academorix/api";
 import { useState } from "react";
 
+import { OpsDialogFrame } from "@/components/ops-dialog";
 import { Picker } from "@/components/picker";
 import { useI18n } from "@/lib/i18n";
 import { publishNeedsConfirm, somethingShowing } from "@/lib/platform";
@@ -152,7 +144,7 @@ function AnnouncementForm({
         <div className="flex flex-wrap gap-2">
           <Button
             isPending={save.isPending}
-            variant={state === "maintenance" ? "danger" : "primary"}
+            variant={state === "maintenance" ? "danger-soft" : "primary"}
             onPress={() => {
               setTried(true);
               if (!reasonOk) return;
@@ -171,30 +163,20 @@ function AnnouncementForm({
           ) : null}
         </div>
       </Section>
-      <AlertDialog.Backdrop
+      <OpsDialogFrame
+        cancelLabel={t("ops.tenants.cancel")}
+        canConfirm
+        confirmLabel={t("ops.announce.confirm")}
+        danger
         isOpen={confirming}
-        onOpenChange={(o) => (o ? null : setConfirming(false))}
+        isPending={save.isPending}
+        maxWidth="sm:max-w-[460px]"
+        title={t("ops.announce.confirmTitle")}
+        onClose={() => setConfirming(false)}
+        onConfirm={() => submit(false)}
       >
-        <AlertDialog.Container>
-          <AlertDialog.Dialog className="sm:max-w-[460px]">
-            <AlertDialog.Header>
-              <AlertDialog.Icon status="danger" />
-              <AlertDialog.Heading>{t("ops.announce.confirmTitle")}</AlertDialog.Heading>
-            </AlertDialog.Header>
-            <AlertDialog.Body>
-              <p className="text-sm text-muted">{t("ops.announce.confirmBody")}</p>
-            </AlertDialog.Body>
-            <AlertDialog.Footer>
-              <Button slot="close" variant="tertiary">
-                {t("ops.tenants.cancel")}
-              </Button>
-              <Button isPending={save.isPending} variant="danger" onPress={() => submit(false)}>
-                {t("ops.announce.confirm")}
-              </Button>
-            </AlertDialog.Footer>
-          </AlertDialog.Dialog>
-        </AlertDialog.Container>
-      </AlertDialog.Backdrop>
+        <p className="text-sm text-muted">{t("ops.announce.confirmBody")}</p>
+      </OpsDialogFrame>
     </div>
   );
 }

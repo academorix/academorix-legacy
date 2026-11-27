@@ -36,8 +36,13 @@ describe("audit catalogue coverage", () => {
       const src = readFileSync(file, "utf8");
       if (!/recordAudit|recordSystemAudit|auditRecorded|systemAuditMessage|\.audit\(/.test(src))
         continue;
-      for (const m of src.matchAll(ACTION))
+      for (const m of src.matchAll(ACTION)) {
+        // An identity security event (`recordSecurityEvent({ action })`, typed by SECURITY_ACTIONS,
+        // its own table) is not an audit line, even in a file that also records audit.
+        if (/recordSecurityEvent\(\{\s*$/.test(src.slice(Math.max(0, m.index - 40), m.index)))
+          continue;
         for (const action of [m[1], m[2]]) if (action && !known.has(action)) missing.add(action);
+      }
       // A helper that takes the action as a typed parameter (`action: "a.b" | "c.d",`).
       for (const m of src.matchAll(UNION))
         for (const action of m[0].match(/"[a-z_]+\.[a-z_.]+"/g) ?? [])

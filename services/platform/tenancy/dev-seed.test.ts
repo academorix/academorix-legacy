@@ -36,8 +36,30 @@ describe("dev seed", () => {
       registers: 2,
       arrivals: 4,
     });
-    for (const email of ["farah@elite.academy", "karim@elite.academy", "maya@elite.academy"])
+    for (const email of [
+      "farah@elite.academy",
+      "karim@elite.academy",
+      "maya@elite.academy",
+      "yasmin@ace.elite.academy",
+      "sami@ace.elite.academy",
+    ])
       expect(first.users.map((u) => u.email)).toContain(email);
+
+    // Ace Tennis Club has its own admin and an adult athlete with a record and the `athlete`
+    // role (CTO ruling 27 Nov); neither is a member of Elite.
+    const aceTenant = first.tenants.find((t) => t.slug === "ace")!;
+    const userOf = (email: string) => first.users.find((u) => u.email === email)!.userId;
+    const yasmin = userOf("yasmin@ace.elite.academy");
+    const sami = userOf("sami@ace.elite.academy");
+    expect(
+      (await iam.resolve({ userID: yasmin, tenantID: aceTenant.tenantId })).grants.map(
+        (g) => g.role,
+      ),
+    ).toContain("admin");
+    expect(
+      (await iam.resolve({ userID: sami, tenantID: aceTenant.tenantId })).grants.map((g) => g.role),
+    ).toContain("athlete");
+    expect(await aceAthletes(aceTenant.tenantId)).toEqual(["Sami Nassar"]);
 
     const reem = first.users.find((u) => u.email === "reem@elite.academy")!;
     const r = await iam.resolve({ userID: reem.userId, tenantID: elite.tenantId });
@@ -115,6 +137,17 @@ describe("dev seed", () => {
       ),
     ).rejects.toMatchObject({ code: "not_found" });
 
+    // A finished Ace is topped up with what is missing: Yasmin's admin grant, revoked here, comes
+    // back; nothing is added twice (one athlete record, one live grant per person and role).
+    const aceOwner = {
+      authData: authAs({ tenantID: aceTenant.tenantId, grants: [grant("owner", "ace")] }),
+    };
+    const yasminGrants = async () =>
+      (await iam.listGrants({ limit: 100 }, aceOwner)).items.filter(
+        (g) => g.subjectUserId === yasmin,
+      );
+    for (const g of await yasminGrants()) await iam.revokeGrant({ id: g.id }, aceOwner);
+    expect(await yasminGrants()).toEqual([]);
     const again = await tenancy.seed({});
     expect(again.organization).toMatchObject({ hub: "saved", moved: [], accountId });
     expect(again.tenants.every((t) => !t.created)).toBe(true);
@@ -124,6 +157,12 @@ describe("dev seed", () => {
     );
     expect(again.users.map((u) => u.userId).sort()).toEqual(
       first.users.map((u) => u.userId).sort(),
+    );
+    expect(await yasminGrants()).toHaveLength(1);
+    expect(await aceAthletes(aceTenant.tenantId)).toEqual(["Sami Nassar"]);
+    const aceGrants = (await iam.listGrants({ limit: 100 }, aceOwner)).items;
+    expect(new Set(aceGrants.map((g) => `${g.subjectUserId}|${g.role}|${g.scopeId}`)).size).toBe(
+      aceGrants.length,
     );
 
     // A run that died mid-way (the staging instance was replaced mid-seed, 2026-10-21) leaves
@@ -242,6 +281,13 @@ function expectEliteExtras(
     .announcement;
   expect(bar?.text.en).toMatch(/^Early bird: winter camp until \d+ \w+\.$/);
   expect(bar?.offer).toBe(fees.offers!.find((o) => o.offer?.type === "early_bird")!.key);
+}
+
+/** The names on Ace's athlete records. */
+async function aceAthletes(tenantId: string): Promise<string[]> {
+  const as = { authData: authAs({ tenantID: tenantId, grants: [grant("owner", "ace")] }) };
+  const page = await people.listAthletes({ status: "all", limit: 100 }, as);
+  return page.items.map((r) => `${r.athlete.firstName} ${r.athlete.lastName}`).sort();
 }
 
 /** Elite's records a resume must not duplicate. */

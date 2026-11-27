@@ -5,7 +5,7 @@ import { CircleCheck, Lock, TriangleExclamation } from "@gravity-ui/icons";
 import { Button, ColorSwatch, Description, Input, Label, Spinner, TextField } from "@heroui/react";
 import { useEffect, useId, useState } from "react";
 
-import { ConfirmDialog } from "@/components/dashboard/crud/confirm-dialog";
+import { ConfirmDialog } from "@/components/dashboard/crud";
 import {
   ColorControl,
   controlOf,

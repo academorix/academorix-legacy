@@ -1,4 +1,5 @@
 import type { AppealView } from "../contracts/appeals";
+import type { Page } from "../contracts/common";
 import type { PortalApi, PortalAppeal, PortalCase } from "../contracts/portal";
 import { ApiError } from "../core/errors";
 import { appealOf, fileAppealCore } from "./appeals";
@@ -6,6 +7,7 @@ import { authStateOf } from "./auth-data";
 import { LOCAL_TODAY, type AcademyKey } from "./base";
 import { caseIdOf, caseTimeline } from "./cases";
 import { caseStanding, seedsOf } from "./cases-data";
+import { decodeCursor, encodeCursor } from "./paging";
 import { addDays, notFound } from "./reach";
 import type { Caller, FixtureRuntime } from "./runtime";
 import { opsOf } from "./ops-state";
@@ -93,8 +95,8 @@ export function portalAppealsFixture(
   rt: FixtureRuntime,
 ): Pick<PortalApi, "listPortalCases" | "fileAppealAsAcademy" | "getPortalAppeal"> {
   return {
-    listPortalCases: () =>
-      rt.read("listPortalCases", () => {
+    listPortalCases: (query = {}) =>
+      rt.read("listPortalCases", (): Page<PortalCase> => {
         const { key } = sessionAcademy(rt);
         const caller = standIn(rt);
         const cases: PortalCase[] = seedsOf(rt.state)
@@ -126,7 +128,13 @@ export function portalAppealsFixture(
               appeal: c.appeal ? { status: c.appeal.status, filedOn: c.appeal.filedOn } : null,
             };
           });
-        return { cases };
+        const limit = Math.min(100, Math.max(1, query.limit ?? 25));
+        const offset = decodeCursor(query.cursor, cases.length);
+        return {
+          items: cases.slice(offset, offset + limit),
+          ...(offset + limit < cases.length ? { nextCursor: encodeCursor(offset + limit) } : {}),
+          total: cases.length,
+        };
       }),
 
     fileAppealAsAcademy: ({ idempotencyKey, ...input }) =>

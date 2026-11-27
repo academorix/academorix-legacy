@@ -21,6 +21,7 @@ import { recoverDemoSeed } from "./demo-ops";
 import { dunningSweep } from "./dunning";
 import { foundingNoticeSweep } from "./founding-notice";
 import { erasureSweep } from "./erasure";
+import { erasureCertificateSweep } from "./erasure-certificate";
 import { trialSweep } from "./plans";
 import { staffTransferSweep } from "./staff-assignments";
 import { staffPhotoPurgeSweep } from "./staff-photos";
@@ -60,6 +61,13 @@ export const _erasureSweep = new CronJob("tenancy-erasure-sweep", {
   title: "Publish erasure `due` once a closing academy's grace period ends",
   every: "1h",
   endpoint: erasureSweep,
+});
+
+/** Certificates of erasure (ACA-854): issue a missed one; delete each after retention.audit.years. */
+export const _erasureCertificateSweep = new CronJob("tenancy-erasure-certificate-sweep", {
+  title: "Issue missed certificates of erasure and delete those past their audit retention",
+  every: "24h",
+  endpoint: erasureCertificateSweep,
 });
 
 /** Custom domains not live yet: DNS + certificate re-check every 5 min for 14 days (ADR 0014 §7). */

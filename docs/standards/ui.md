@@ -389,6 +389,8 @@ CTO decision on the owner's "for all revamp or redesign we need to sync with the
 | Surface | Components | Styling | Never |
 | --- | --- | --- | --- |
 | Console + desktop (`apps/console`, `apps/operator`) | Console: base components from `@stackra/ui` (see "Base components" below), the rest `@heroui/react` v3 + `@heroui-pro/react`, wrapped by `components/platform/*`; Ops: `@heroui/react` v3 + `@heroui-pro/react` | Tailwind v4, tokens from `styles.css` / brand `tokens.css` (+ `stackra-bridge.css` in the console) | another UI kit, raw `<table>`/HeroUI `Table` for lists, inline styles for colour, Stackra's own theme (`@stackra/tokens/themes/*`) |
+| Shared console parts (`packages/figentra/console-kit`, `@academorix/console-kit`) | the product-neutral parts every web console uses (console, Oversight, Ops): the list order for record pagers and the media queries today, then the table, filter, header and state parts as they move one at a time (ACA-1292); an app keeps only a thin wrapper for routing or its own API | HeroUI v3 + HeroUI Pro, tokens from `@academorix/theming`; text through props or `@academorix/i18n` keys | Refine or routing, `@academorix/domain` / `@academorix/api`, product words, a second copy of a kit part in an app |
+| Academorix parts of the console and Ops (`packages/academorix/web-ui`, `@academorix/web-ui`) | the parts both apps draw, written once: the lockup today, then the auth frame, boot splash, tone chip, password and code fields and the Ops parts that do a console part's job, one per commit (ACA-1252; list in its `AGENTS.md`) | HeroUI v3 + HeroUI Pro, `@academorix/brand` tokens; the console's behaviour kept, a prop added where Ops needs one | `@stackra/ui`, a local twin left in either app |
 | Landing (`apps/web`) | `@heroui/react` + `@heroui-pro/react` | brand `tokens.css`, `patterns.css` | a different type scale or palette from the console |
 | Help Centre (`apps/docs`, help.academorix.com) | Fumadocs UI (layout, search, sidebar, callouts, cards) + MDX articles | every `--color-fd-*` mapped to brand `tokens.css` + theming `theme.css` in `styles/globals.css`; brand fonts from `@fontsource`; brand wordmark and illustration set | Fumadocs' own colour presets (`neutral.css` …), hex values, another icon or illustration set, analytics or cookies |
 | Mobile (`apps/mobile`) | `heroui-native` + `heroui-native-pro` | Uniwind, tokens from `global.css` / brand `native.css` | web components, hard-coded colours, custom pickers when Pro has one |
@@ -444,7 +446,7 @@ HeroUI v3), so one component API serves Academorix and Stackra's other apps and 
 Fixed choices: lists → `ResourceTable` (mobile: a list that grows with the academy — roster, register,
 schedule, messages, notifications, orders — is a virtualised `ListScreen` from `components/ui/screen`,
 not `Screen` + `.map()`); fixed small tables → `SummaryTable`; create/edit → `CreateFlow`
-+ route drawers (narrow 560, standard 760, wide 1040, full: 5g.5; the old `sm` 440 goes with the revamp); the last step of a drawer or wizard → `SuccessState` (§5); toasts → `notify`; tips, inline notices and shell banners → `Notice` (a HeroUI `Alert` in the shared feedback look; kind `tip · info · success · warning · danger · ai · loading`, icon + soft tint, optional dismiss; `info` is the neutral
++ route drawers (narrow 560, standard 760, wide 1040, full: 5g.5; the old `sm` 440 goes with the revamp); the last step of a drawer or wizard → `SuccessState` (§5); toasts → `notify`; tips, inline notices and shell banners → `Notice` (a HeroUI `Alert` in the shared feedback look; kind `tip · info · success · warning · danger · ai · loading`, icon + word + soft tint and one fine edge, never a bar, optional dismiss; `info`, the light-bulb `tip`, `ai` (the sparkle) and `loading` (a spinner) are the neutral
 surface with an icon, never a colour of its own (owner decision 14 Nov, on recommendation); never a hand-styled `bg-*-soft` strip); status → `LifecycleChip` / `EligibilityChip` /
 `AttentionChip`; dashboards → `DashboardStudio` (widget registry + grid + customiser, per-widget data `settings` such as a period, layouts in the
 `dashboard.layouts` setting), never a fixed per-role layout; empty/error → `EmptyState` / `ErrorState`; confirm → by cost, see "Confirming" in §5 (`ConfirmDialog` for irreversible, `ConfirmPressButton` for cheap discards); KPI rows (figures over a list, usage, a log) → `KpiGroup` + `Kpi` or `ResourceKpis` (HeroUI Pro KPI), never hand-made tiles; an academy-default page with a personal twin (notifications, appearance and language) → `AudienceNote` on both; wall-screen / TV view of a page → `FocusModeShell` (roster, registers, fixture day only); shortcuts →
@@ -2342,6 +2344,25 @@ How the public site moves between pages and to sections. Built in
 - **MUST** Right-click and long-press open a `ContextMenu` with the same actions as the visible `•••` menu
   (section 3). Row swipe exists on phones only (5f).
 
+#### Component language (C, the ledge)
+
+The ten rules of the component language (owner, 17 Nov 2026: "main only", "we are not gonna create custom
+components"), one line each. The section in the last column holds the rule and wins; where the 17 Nov wording and
+a later decision differ, the later one is written there.
+
+| Rule | In one line | Held in | Date |
+| --- | --- | --- | --- |
+| C1 | The one main action of a view is a key with the ledge and travels down it when pressed; nothing else has a ledge, and the phone's main action has none | [5g.4](#5g4-actions), [States](#every-interactive-element-has-every-state-owner-14-nov) | 17 Nov 2026; the Primary's alone 26 Nov 2026 (ACA-2350) |
+| C2 | What is chosen is lit and flat: a pale accent tint, a 1 px ring and the strong text; the hover stays neutral and never looks chosen | [Stacked items never touch](#stacked-items-never-touch), [5g.4](#5g4-actions) | 17 Nov 2026; the selected look 26 Nov 2026 (ACA-2350) |
+| C3 | A view switch is one bordered group of two to four options with the chosen one lit and no bar under it | [Tabs or segments](#tabs-or-segments) | 17 Nov 2026 |
+| C4 | Fields are wells: flat, one even 1 px edge, the field fill, 4 px corners, no shadow, never a ledge | [One field look](#one-field-look) | 17 Nov 2026 |
+| C5 | The accent means go, on or chosen: solid for the main action and an on state, the tint for a chosen item; the sport never colours a control | [Accent and sport](#accent-and-sport) | 17 Nov 2026 |
+| C6 | Buttons are the kinds of the 5g.4 table: one Primary per view, then secondary, quiet, and danger outlined at rest and solid only inside the confirm step | [5g.4](#5g4-actions), [Danger actions](#danger-actions) | 17 Nov 2026 |
+| C7 | A ledge says "press me", one soft shadow says "I float" (menus, toasts, dialogs), flat with one edge says "read me" (cards, chips, tables) | [Surfaces](#surfaces) | 17 Nov 2026; the surface ladder 19 Nov 2026 |
+| C8 | Every change of state moves, on the motion tokens, one thing at a time, transform and opacity only, and at once under reduced motion | [5g.11](#5g11-motion) | 17 Nov 2026 |
+| C9 | Unchanged: 4 px controls, 6 px surfaces, pills for chips; the 2 px focus ring; 44 px touch targets; status never colour alone | [Radius roles](#radius-roles), [5g.10](#5g10-accessibility) | 17 Nov 2026 |
+| C10 | No custom components: the stack's own parts, theme tokens and the theme's component layer; a wrapper may fix props, labels or a haptic but never draws | [§2](#2-one-stack-per-surface), [§3](#3-choosing-a-component-stop-at-the-first-that-fits) | 17 Nov 2026; console base components 25 Nov 2026 (ADR 0071) |
+
 ### 5g.5 Overlays and layering
 
 **Which overlay** (owner decisions 5f; design canvas STANDARDS-4).
@@ -2556,6 +2577,11 @@ one target (HeroUI `Card` pressable) with no second button inside it; cards in a
   and a member may turn on "Keep messages on screen longer" (`accessibility.keepMessagesLonger`, Appearance), which
   doubles every time and never shortens one. A missing or out-of-bounds value is its default (`feedbackSettingsFrom`).
 - **Notices.** Places and levels: 5e "Where a notice may appear"; component: `Notice` (section 3).
+- **The family.** **MUST** Six statuses, each with one icon and one word (never the tint alone): neutral (info and
+  the tip), success, warning, danger, Academorix AI, loading. A soft tint and ONE fine edge all the way round, never
+  a bar on one side; info is never lime. Only danger is `role="alert"`; every other status is `role="status"`. Web
+  toasts sit bottom centre, at most three at once (the shared `NotifyRegion`). Console rules: `apps/console/src/components/platform/feedback-rules.ts`
+  (the times in force, handed to the shared `notify` as its `timeout`), gated by `scripts/feedback-family.test.mjs`.
 - **Progress.** **MUST** Progress and meters are the slanted speed bar (`ProgressBar` / `Meter` styled by the
   theme), with their value as text. Work over about a second shows progress in words ("Importing 120 of 400");
   long work runs as a job and tells the person when done.
@@ -2978,6 +3004,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 
 | Date | Change |
 | --- | --- |
+| 26 Nov 2026 | Component language (C, the ledge): C1 to C10 in one table under 5g.4, each rule in one line with the section that holds it and its date (ACA-1783) |
 | 26 Nov 2026 | The landing's top stack (banner, header, sub-nav: one controller, fixed order, transform-only hide with hysteresis) and its adaptive glass by section tone (5e "The landing's top stack", ACA-2449) |
 | 26 Nov 2026 | Landing navigation: another page opens at its top before paint, section links scroll smoothly below the stuck stack, a 160 ms cross-fade of the main content only, focus to the new `h1` (5g.3) |
 | 26 Nov 2026 | Every product picture on the landing answers a press, captured or hand-built; local state only, reset after 20 s idle; a picture that cannot answer is drawn without controls (5e Frames, ACA-2302) |

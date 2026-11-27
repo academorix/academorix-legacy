@@ -1,0 +1,28 @@
+# @academorix/web-ui — agent rules
+
+The Academorix parts that the console (`apps/console`) and Ops (`apps/operator`) both draw, written
+once (ACA-1252). Listed in `docs/standards/ui.md` §2. Product-neutral parts every console shares go
+to `@academorix/console-kit` instead; this package may say "Academorix".
+
+- HeroUI v3 and HeroUI Pro, `@academorix/brand` and `@academorix/theming` tokens. Never
+  `@stackra/ui` here.
+- One part per commit: the console's behaviour is kept, a prop is added where Ops needs one, both
+  apps switch to the package and their local copies are deleted. No local twin stays in either app.
+- Text through props or `@academorix/i18n` keys the caller passes; light, dark and right to left.
+- Never import from `apps/` or `services/`.
+
+## The duplicate list (from the code, 27 Nov 2026)
+
+| Part | Console | Ops | State |
+| --- | --- | --- | --- |
+| Wordmark (the lockup) | `components/dashboard/wordmark.tsx` | `components/wordmark.tsx` | moved: `src/wordmark.tsx` |
+| Auth frame | `components/auth/auth-frame.tsx` | `components/auth-frame.tsx` | to move |
+| Boot splash | `components/boot-splash.tsx` | `components/boot-splash.tsx` | to move |
+| Tone chip | `components/dashboard/tone-chip.tsx` | `components/tone-chip.tsx` | to move |
+| Password field | `components/password-field.tsx` | `components/password-field.tsx` | to move |
+| Code field | `components/platform/code-field.tsx` | `components/code-field.tsx` + `lib/code-field.ts` | to move |
+| Same job, another name | console list, drawer, KPI, picker, page actions, step-up and idle parts | `list-screen`, `detail-drawer`, `kpi-tiles`, `picker`, `page-actions`, `step-up-dialog`, `idle-lock` | to compare one by one |
+
+## PII
+
+None. The parts draw what the caller passes; nothing is stored or sent.

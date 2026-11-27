@@ -22,7 +22,7 @@ import {
   type ReactNode,
 } from "react";
 
-import { useMediaQuery } from "@/components/dashboard/crud/use-media-query";
+import { useMediaQuery } from "@/components/dashboard/crud";
 import { OverlaySheet } from "@/components/dashboard/drawer";
 import {
   AiMark,

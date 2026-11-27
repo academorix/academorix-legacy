@@ -1,6 +1,6 @@
 // Local copy: to be replaced by the shared UI kit after launch (see apps/console/src/components/dashboard/crud/filter-bar.tsx and the FiltersPopover of apps/console/src/components/dashboard/layout/page-shell.tsx)
 import { Sliders } from "@gravity-ui/icons";
-import { Button, Popover, Tag, TagGroup } from "@heroui/react";
+import { Button, Chip, Popover, Tag, TagGroup } from "@heroui/react";
 import { clsx } from "clsx";
 import { useState } from "react";
 
@@ -45,9 +45,9 @@ function FilterLabel({ count }: { count: number }) {
       <Sliders aria-hidden className="size-4" />
       <span>{t("oversight.kit.filters.label")}</span>
       {count ? (
-        <span className="ms-0.5 rounded-full bg-accent px-1 text-xs leading-4 font-semibold text-accent-foreground tabular-nums">
-          {count}
-        </span>
+        <Chip className="ms-0.5" color="accent" size="sm" variant="primary">
+          <Chip.Label>{count}</Chip.Label>
+        </Chip>
       ) : null}
     </>
   );

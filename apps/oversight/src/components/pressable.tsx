@@ -32,12 +32,8 @@ export type PressableLook =
   | "text"
   /** A standalone link: quiet, with an icon; never underlined (`ActionLink`). */
   | "action"
-  /** A whole row or tile: the surface steps on hover and press. */
-  | "row"
-  /** A card that is one target: as a row, and it scales when pressed. */
-  | "card"
-  /** A page in a bar of pages: the current one carries the accent line and the strong weight. */
-  | "nav";
+  /** A card that is one target: the surface steps on hover and press, and it scales when pressed. */
+  | "card";
 
 export interface PressableProps {
   look?: PressableLook;

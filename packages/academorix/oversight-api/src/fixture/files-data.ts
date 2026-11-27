@@ -64,6 +64,8 @@ export interface StoredFile {
   scan: { state: "clean" } | { state: "rejected"; reason: UploadRefusal };
   /** Records that refer to the file (`brand:<authority>`, `appeal:<case>`, ...). */
   attachedTo: string[];
+  /** Officials (ids) other than the uploader who may read it: the one who opened a document the server holds. */
+  readers?: string[];
   deleted?: true;
 }
 
@@ -107,8 +109,10 @@ export interface StoredExportJob {
   filters: Record<string, unknown>;
   columns?: string[];
   language: string;
-  /** The official who asked (a job is its asker's only). */
+  /** The official who asked (a job is its asker's only), or `academy:<key>` for an academy's own export. */
   by: string;
+  /** The academy that asked (`requestOpeningsExport`): the job is that academy's only. */
+  academy?: string;
   authorityId: string;
   requestedAt: number;
   cancelledAt?: number;
@@ -186,6 +190,8 @@ export class FixtureObjectStore implements ObjectTransport {
   readonly host = `store-${(storeCount += 1)}`;
   private readonly open = new Map<string, OpenUpload>();
   private readonly objects = new Map<string, Uint8Array>();
+  /** Links made so far: each link carries its own number, so two presses never give one address. */
+  private links = 0;
 
   constructor(private readonly rt: FixtureRuntime) {
     registerFixtureObjectStore(this.host, this);
@@ -195,7 +201,7 @@ export class FixtureObjectStore implements ObjectTransport {
   sign(kind: ObjectKind, id: string, seconds: number): { url: string; expiresAt: number } {
     const expiresAt = this.rt.now() + seconds * 1000;
     return {
-      url: `fixture-object://${this.host}/${kind}/${id}?exp=${expiresAt}&sig=${signature(this.host, kind, id, expiresAt)}`,
+      url: `fixture-object://${this.host}/${kind}/${id}?exp=${expiresAt}&sig=${signature(this.host, kind, id, expiresAt)}&n=${(this.links += 1)}`,
       expiresAt,
     };
   }

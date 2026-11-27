@@ -1,3 +1,5 @@
+import { readGoogleVerification } from "./site-google-verification";
+
 // ───────────────────────────── academy website (ADR-0021, row 15.22) ─────────────────────────────
 //
 // The public academy website is a schema-driven page model: menus, pages made of allow-listed
@@ -275,6 +277,17 @@ export interface SiteSeo {
   googleVerification?: string;
 }
 
+/**
+ * The Search Console code from what an owner pastes (the code itself, or the whole
+ * `<meta name="google-site-verification" content="…">` tag Search Console shows), or null when it
+ * is neither, so nothing else ever reaches the page head. One rule for every caller: the strict
+ * reader of `site-google-verification.ts` (SEO-T11).
+ */
+export function searchConsoleToken(raw: string | null | undefined): string | null {
+  const read = readGoogleVerification(raw);
+  return read.ok ? read.code : null;
+}
+
 export interface SitePage {
   /** `/` for home, else lowercase segments: `/programs`, `/about/coaches`. */
   path: string;
@@ -543,6 +556,8 @@ export function validateSite(doc: SiteDocument): string[] {
       (!/^https:\/\/[^\s<>"']+$/.test(s.ogImage) || s.ogImage.length > SITE_LIMITS.url)
     )
       out.push(`${where}.ogImage: must be an https:// image address`);
+    if (s.googleVerification && searchConsoleToken(s.googleVerification) !== s.googleVerification)
+      out.push(`${where}.googleVerification: paste the code Google Search Console gives`);
   }
 
   function country(where: string, c: string | null | undefined) {

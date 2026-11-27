@@ -152,7 +152,7 @@ describe("getRun / finishRun", () => {
     expect(stored?.startedAt).toBe(claimed.startedAt);
   });
 
-  it("a top-up run is stored and read back (migration 51 widens the mode CHECK to 'top-up')", async () => {
+  it("a top-up run is stored and read back (migration 63 widens the mode CHECK to 'top-up')", async () => {
     const { r, q } = await queue("top-up");
     expect(q.queued).toBe(true);
     const claimed = (await claimRun(r.runId))!;

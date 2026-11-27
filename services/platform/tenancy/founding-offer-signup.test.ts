@@ -295,7 +295,11 @@ describe("ACA-2135: open sign-up (invite-only off) and automatic founding", () =
   });
 
   it("self-serve sign-up works with no invitation, and the academy is founding: Pro free for 12 months, no card", async () => {
-    expect(await identity.signupAvailability()).toEqual({ open: true });
+    // ACA-2170 added `captcha` (Turnstile) to the answer; this file pins `open` and the shape.
+    expect(await identity.signupAvailability()).toEqual({
+      open: true,
+      captcha: expect.any(Boolean),
+    });
     const f = await selfServeFounder("open1");
     billing = fakeStripeBilling();
     const publish = vi.spyOn(auditRecorded, "publish");
@@ -352,9 +356,11 @@ describe("ACA-2135: open sign-up (invite-only off) and automatic founding", () =
   });
 
   it("ACA-2175: a used code is ignored: the academy is founded, on the standard trial", async () => {
-    await takePlaces(10);
+    // The offer invite is issued while a place is free (issuing one past the places is refused),
+    // then spent by someone else; only then are the places used up, so this sign-up can't found.
     const f = await invitedFounder("used", KEY);
     await db.exec`UPDATE academy_invites SET redeemed_at = now(), redeemed_by = 'usr_other' WHERE id = ${f.invite.id}`;
+    await takePlaces(10);
     const created = await tenancy.createAcademy(
       {
         idempotencyKey: idem(),
@@ -587,7 +593,10 @@ describe("ACA-2135: invite-only on (the Ops setting)", () => {
   });
 
   it("refuses a new account with the closed message, and an academy without a code", async () => {
-    expect(await identity.signupAvailability()).toEqual({ open: false });
+    expect(await identity.signupAvailability()).toEqual({
+      open: false,
+      captcha: expect.any(Boolean),
+    });
     await expect(
       identity.registerAccount({
         email: `${testSlug("closed")}@example.test`,

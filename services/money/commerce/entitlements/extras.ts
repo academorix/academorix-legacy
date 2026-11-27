@@ -305,9 +305,11 @@ export interface ExtraMark {
 
 const CHARGEABLE = new Set(["present", "late"]);
 
-async function currentMode(tx: Tx): Promise<ExtrasMode> {
+/** The extras mode in effect for the session's programme (its own policy, else the academy's). */
+async function currentMode(tx: Tx, scopePath: string): Promise<ExtrasMode> {
   const p =
-    (await policyInEffect(tx.em, tx.today))?.policy ?? (await bookingPolicySettings(tx.tenantID));
+    (await policyInEffect(tx.em, tx.today, scopePath))?.policy ??
+    (await bookingPolicySettings(tx.tenantID));
   return p.extrasMode;
 }
 
@@ -340,7 +342,7 @@ export async function applyExtraMark(
   const attendedOn = m.occurredAt.slice(0, 10);
   const payer = await payerOfAthlete(tx, athlete);
   const price = await extraPrice(tx, m.scopePath, attendedOn);
-  const mode = await currentMode(tx);
+  const mode = await currentMode(tx, m.scopePath);
   const authorizations = payer
     ? await authorizationsOf(tx, athlete, payer, attendedOn.slice(0, 7))
     : [];

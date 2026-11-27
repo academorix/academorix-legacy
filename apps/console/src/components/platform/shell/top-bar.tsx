@@ -5,8 +5,8 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate, useNavigationType } from "react-router";
 
 import { useAssistant } from "@/components/dashboard/assistant";
-import { useMediaQuery } from "@/components/dashboard/crud/use-media-query";
-import { PHONE_QUERY } from "@/components/dashboard/drawer/drawer-model";
+import { useMediaQuery } from "@/components/dashboard/crud";
+import { PHONE_QUERY } from "@/components/dashboard/drawer";
 import { NAV, currentNavItem, groupOf, navItemById } from "@/components/dashboard/nav";
 import { HelpButton } from "@/components/help/help-panel";
 import { useCanOpen } from "@/lib/access";

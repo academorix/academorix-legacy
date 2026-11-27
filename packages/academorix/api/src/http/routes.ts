@@ -309,6 +309,11 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "POST /tenancy/close/cancel",
     impl: (c) => (input) => wire(c.enc.tenancy.cancelClosing({ ...input })),
   },
+  closureCertificate: {
+    service: "tenancy",
+    endpoint: "GET /tenancy/close/certificate",
+    impl: (c) => () => wire(c.enc.tenancy.closureCertificate()),
+  },
   saveScopeNode: {
     service: "tenancy",
     endpoint: "POST /tenancy/scopes",

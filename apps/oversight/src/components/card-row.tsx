@@ -1,12 +1,12 @@
+import { Button } from "@heroui/react";
 import { useEffect, useRef, type ReactNode } from "react";
 
-import { Pressable } from "@/components/pressable";
 import { useT } from "@/lib/i18n";
 
 /*
  * One row of a list drawn as a card (a phone, a tablet, a docked Assistant) that opens its target
  * as a whole, as the table's row does at desktop width: a press, Enter or Space anywhere on the
- * card, with hover, pressed and focus looks. The press target is one `Pressable` that covers the
+ * card, with hover, pressed and focus looks. The press target is one library ghost `Button` that covers the
  * card behind its content; the card's own controls (the name button, a checkbox, the row menu)
  * stay buttons of their own on top of it, and text lets a tap through to it, so one tap fires one
  * target. A card with no target (`opens` false) is plain.
@@ -43,14 +43,12 @@ export function CardRow({
   return (
     <li ref={li} className="relative isolate text-sm">
       {opens && onOpen ? (
-        <Pressable
-          className="absolute inset-0"
-          label={t("oversight.kit.table.open", { name: title })}
-          look="row"
+        <Button
+          aria-label={t("oversight.kit.table.open", { name: title })}
+          className="absolute inset-0 h-full min-h-0 w-full min-w-0 rounded-none p-0"
+          variant="ghost"
           onPress={onOpen}
-        >
-          <span />
-        </Pressable>
+        />
       ) : null}
       <div
         className={

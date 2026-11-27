@@ -74,7 +74,7 @@ const AssistantPanel = lazy(() =>
 const VatBanner = lazy(() =>
   import("./settings/vat-status").then((m) => ({ default: m.VatBanner })),
 );
-import { useMediaQuery } from "./crud/use-media-query";
+import { useMediaQuery } from "./crud";
 import { NAV, currentNavItem, groupOf } from "./nav";
 import { NavTree } from "./nav-tree";
 import { NotificationBell } from "./notifications/bell";
@@ -83,7 +83,7 @@ import { rememberRoute } from "./settings/last-route";
 import { AvatarDefs } from "./role-avatar";
 import { StaffAvatar } from "./staff-avatar";
 import { ShellLayoutProvider, useShellLayout, useShellLayoutState } from "./layout/shell-layout";
-import { Wordmark } from "./wordmark";
+import { Wordmark } from "@academorix/web-ui";
 import { AiMark } from "@/components/platform/ai-mark";
 import { GuideAnchor } from "@/components/platform/guide-anchor";
 import { OPEN_ACADEMY_SWITCHER_EVENT } from "@/components/platform/ui-tools/runner-model";

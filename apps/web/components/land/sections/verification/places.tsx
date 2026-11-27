@@ -1,9 +1,14 @@
 /**
  * `verifyPlaces` — "Where each mark shows" (design section 6): tabs over three drawn screens (the
  * academy's own site in a `BrowserFrame` with its address, the family app in a `PhoneFrame`, the
- * staff view in a bare `BrowserFrame`), each a picture with one line in words (`role="img"`) and
- * the side notes beside it carrying the words; then the table of every mark, the same facts for
- * reading and for screen readers (stacked as cards under 600 px).
+ * staff view in a bare `BrowserFrame`), each a picture named by one line in words and the side
+ * notes beside it carrying the words; then the table of every mark, the same facts for reading and
+ * for screen readers (stacked as cards under 600 px).
+ *
+ * Each screen answers a press (ui.md "Frames"; `kit/example-picture`, the screen is a labelled
+ * group): a coach on the site and a session in the app open their detail in a drawer over the
+ * screen; the site's links, the pop-over's link, the staff view's release row and code show the
+ * example note. A drawer closes after 20 s untouched. Local state only.
  *
  * The screens are samples: the academy is labelled as an example, people are board sample names
  * drawn as initials (never a photo), a family is a drawn avatar and a child never carries a mark.
@@ -20,6 +25,7 @@ import type {
 } from "@/lib/marketing/content";
 
 import { Section } from "../../kit/base";
+import { ExamplePicture, PictureOpen, PicturePress } from "../../kit/example-picture";
 import { BrowserFrame, PhoneFrame } from "../../kit/frames";
 import type { SectionProps } from "../types";
 import { Crest } from "./hero";
@@ -63,14 +69,16 @@ function MarkChip({ kind, name }: { kind: "academy" | "identity" | "guardian"; n
 function SiteScreen({ tab }: { tab: VerifyPlaceSite }) {
   return (
     <BrowserFrame bar="address" url={tab.url}>
-      <div className="vf-site">
+      <ExamplePicture className="vf-site" label={tab.alt}>
         <div className="vf-site-nav">
           <Crest size={30} />
           <span className="vf-site-name">{tab.academy}</span>
           <MarkChip kind="academy" name={tab.chip} />
           <span className="vf-site-links">
             {tab.nav.map((n) => (
-              <span key={n}>{n}</span>
+              <PicturePress key={n} className="vf-ex-link">
+                {n}
+              </PicturePress>
             ))}
           </span>
         </div>
@@ -83,21 +91,34 @@ function SiteScreen({ tab }: { tab: VerifyPlaceSite }) {
                 <span className="text-muted">{tab.popBody}</span>
               </div>
             </div>
-            <span className="vf-pop-link">{tab.popLink}</span>
+            <PicturePress className="vf-pop-link">{tab.popLink}</PicturePress>
           </div>
           <div className="vf-coaches">
             {tab.coaches.map((c) => (
-              <div key={c.name} className="vf-coach">
+              <PictureOpen
+                key={c.name}
+                className="vf-coach"
+                detail={
+                  <>
+                    <span className="vf-d-row">
+                      <Initials marked={Boolean(c.chip)} name={c.name} size={40} />
+                      <span className="text-muted">{c.role}</span>
+                    </span>
+                    {c.chip ? <span className="vf-chip self-start">{c.chip}</span> : null}
+                  </>
+                }
+                title={c.name}
+              >
                 <Initials marked={Boolean(c.chip)} name={c.name} />
                 <b>{c.name}</b>
                 <span className="text-muted">{c.role}</span>
                 {c.chip ? <span className="vf-chip">{c.chip}</span> : null}
-              </div>
+              </PictureOpen>
             ))}
           </div>
           <span className="vf-sample">{tab.sample}</span>
         </div>
-      </div>
+      </ExamplePicture>
     </BrowserFrame>
   );
 }
@@ -105,7 +126,7 @@ function SiteScreen({ tab }: { tab: VerifyPlaceSite }) {
 function AppScreen({ tab }: { tab: VerifyPlaceApp }) {
   return (
     <PhoneFrame className="vf-phone">
-      <div className="vf-app">
+      <ExamplePicture className="vf-app" label={tab.alt}>
         <div className="vf-app-head">
           <b>{tab.academy}</b>
           <MarkChip kind="academy" name={tab.chip} />
@@ -113,7 +134,20 @@ function AppScreen({ tab }: { tab: VerifyPlaceApp }) {
         </div>
         <div className="vf-app-list">
           {tab.sessions.map((s) => (
-            <div key={s.title} className="vf-app-item">
+            <PictureOpen
+              key={s.title}
+              className="vf-app-item"
+              detail={
+                <>
+                  <span>{s.line}</span>
+                  <span className="vf-d-row">
+                    <Initials marked name={s.coach} size={32} />
+                    <b>{s.coach}</b>
+                  </span>
+                </>
+              }
+              title={s.title}
+            >
               <Initials marked name={s.coach} size={36} />
               <span className="flex min-w-0 flex-col">
                 <b>{s.title}</b>
@@ -121,7 +155,7 @@ function AppScreen({ tab }: { tab: VerifyPlaceApp }) {
                   {s.line} · {s.coach}
                 </span>
               </span>
-            </div>
+            </PictureOpen>
           ))}
         </div>
         <div className="vf-app-step">
@@ -129,7 +163,7 @@ function AppScreen({ tab }: { tab: VerifyPlaceApp }) {
           <span>{tab.step}</span>
         </div>
         <span className="vf-sample">{tab.sample}</span>
-      </div>
+      </ExamplePicture>
     </PhoneFrame>
   );
 }
@@ -146,7 +180,7 @@ function Avatar() {
 function StaffScreen({ tab }: { tab: VerifyPlaceStaff }) {
   return (
     <BrowserFrame bar="none">
-      <div className="vf-staff">
+      <ExamplePicture className="vf-staff" label={tab.alt}>
         <span className="vf-label">{tab.bar}</span>
         <div className="vf-staff-h">
           <Avatar />
@@ -169,16 +203,16 @@ function StaffScreen({ tab }: { tab: VerifyPlaceStaff }) {
         </dl>
         <div className="vf-release">
           <span className="vf-label">{tab.release.label}</span>
-          <div className="vf-release-row">
+          <PicturePress className="vf-release-row" label={`${tab.name} · ${tab.release.chip}`}>
             <VerifyMark kind="guardian" size={18} />
             <b>{tab.name}</b>
             <span className="vf-chip">{tab.release.chip}</span>
             <span className="vf-code vf-end">••• •••</span>
-          </div>
+          </PicturePress>
           <span className="text-muted">{tab.release.note}</span>
         </div>
         <span className="vf-sample">{tab.sample}</span>
-      </div>
+      </ExamplePicture>
     </BrowserFrame>
   );
 }
@@ -192,10 +226,8 @@ function Screen({ tab }: { tab: VerifyPlace }) {
 function Pane({ tab }: { tab: VerifyPlace }) {
   return (
     <div className="vf-panel">
-      <div aria-label={tab.alt} className={`vf-shot is-${tab.frame}`} role="img">
-        <div aria-hidden="true" className="contents">
-          <Screen tab={tab} />
-        </div>
+      <div className={`vf-shot is-${tab.frame}`}>
+        <Screen tab={tab} />
       </div>
       <ul className="vf-notes">
         {tab.notes.map((n) => (

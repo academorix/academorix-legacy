@@ -132,3 +132,43 @@ export const useMarkAcademyLive = () =>
   useEndpointMutation(opsMarkLive, (api, i: Parameters<typeof api.markAcademyLive>[0]) =>
     api.markAcademyLive(i),
   );
+
+/*
+ * Starter policy texts (Ops > Starter policies; roster `platform_config` writes, every operator
+ * reads). The list is refreshed by every write, and the trail with it. Never kept across mounts:
+ * the screen asks "what is the text now".
+ */
+const opsStarterPolicies: EndpointSpec = {
+  resource: "opsStarterPolicies",
+  op: "list",
+  method: "GET",
+};
+const opsStarterPolicyWrite: EndpointSpec = {
+  resource: "opsStarterPolicies",
+  op: "action",
+  method: "POST",
+  invalidates: ["opsStarterPolicies", "opsTrail"],
+};
+
+export const useOperatorStarterPolicies = () =>
+  useEndpointQuery(opsStarterPolicies, {}, (api) => api.operatorStarterPolicies());
+
+export const useSaveOperatorStarterDraft = () =>
+  useEndpointMutation(
+    opsStarterPolicyWrite,
+    (api, i: Parameters<typeof api.saveOperatorStarterDraft>[0]) => api.saveOperatorStarterDraft(i),
+  );
+
+export const useDiscardOperatorStarterDraft = () =>
+  useEndpointMutation(
+    opsStarterPolicyWrite,
+    (api, i: Parameters<typeof api.discardOperatorStarterDraft>[0]) =>
+      api.discardOperatorStarterDraft(i),
+  );
+
+export const useApproveOperatorStarterVersion = () =>
+  useEndpointMutation(
+    opsStarterPolicyWrite,
+    (api, i: Parameters<typeof api.approveOperatorStarterVersion>[0]) =>
+      api.approveOperatorStarterVersion(i),
+  );

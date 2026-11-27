@@ -45,7 +45,7 @@ import { academySlugHeld, lockSlugNamespace, otherOrganizationSlugHeld } from ".
  *                                                a slug host, or null
  *   POST /internal/tenancy/org-hub-facts         a listed academy's sports and branch towns
  *
- * Storage: `org_site_hubs` (migration 46), account-owned under RLS like business_entities. The
+ * Storage: `org_site_hubs` (migration 58), account-owned under RLS like business_entities. The
  * caller's organisation role comes from `account_members` by their own user id, never from input;
  * the row is read and written acting in ONE academy of the organisation (RLS through that
  * academy's account: an account-wide policy for the organisation's own row, and no policy across

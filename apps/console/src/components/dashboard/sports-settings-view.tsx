@@ -7,7 +7,7 @@ import { Button, Card, Chip, Skeleton } from "@heroui/react";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 
-import { useMediaQuery } from "./crud/use-media-query";
+import { useMediaQuery } from "./crud";
 import { PageTabs, useUrlView } from "./layout";
 
 import { CustomFieldsPanel } from "./custom-fields";

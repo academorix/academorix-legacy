@@ -246,6 +246,26 @@ export default defineSettings("tenancy", {
     order: 1,
     surfaces: ["console"],
   },
+  // ACA-193: the residency guard (lib/region-guard.ts). Off: a cross-region request is logged
+  // (region and cell, no tenant). On: it is refused. Dev and staging may turn it on; production
+  // only through the owner's production approval.
+  "platform.residency.enforce": {
+    type: "boolean",
+    default: false,
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.platform.residency.enforce",
+      description: "setting.platform.residency.enforce.description",
+    },
+    keywords: ["residency", "data region", "cell", "cross-region", "kill switch"],
+    page: "platform",
+    group: "residency",
+    order: 1,
+    surfaces: ["console"],
+  },
   "branding.email.fromName": {
     type: "string",
     default: "", // "" = the academy name

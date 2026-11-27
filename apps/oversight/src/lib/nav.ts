@@ -20,6 +20,7 @@ export type NavIcon =
   | "inspections"
   | "cases"
   | "requests"
+  | "approvals"
   | "standards"
   | "evidence"
   | "safeguarding"
@@ -45,7 +46,7 @@ export interface NavItem {
    */
   workspace?: true;
   /** Which of the session's open counts shows as the item's badge. */
-  count?: "alerts" | "evidence" | "cases" | "requests";
+  count?: "alerts" | "evidence" | "cases" | "requests" | "approvals";
   /** Addresses outside `to` that are views of this item (corrective actions, under Inspections). */
   also?: readonly string[];
 }
@@ -135,6 +136,15 @@ export const NAV: readonly NavGroup[] = [
         labelKey: "oversight.nav.requests",
         icon: "requests",
         count: "requests",
+      },
+      {
+        // The inbox of the approvals engine: what waits for this official's decision (the count),
+        // what they asked for, and for whoever may see them all, everyone's.
+        section: "approvals",
+        to: "/approvals",
+        labelKey: "oversight.nav.approvals",
+        icon: "approvals",
+        count: "approvals",
       },
     ],
   },

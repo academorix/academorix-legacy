@@ -496,20 +496,31 @@ const CLOUDFLARE_ZONE_ID = {
  * applications. Not secrets: a team name and Access application AUD tags (Zero Trust → Access →
  * Applications → <app> → Overview → "Application Audience (AUD) Tag").
  *
- * Config keys (filled by Idris / the owner; "" or [] = unset, and an unset value FAILS CLOSED: every
+ * Config keys (set by Idris / the owner; "" or [] = unset, and an unset value FAILS CLOSED: every
  * such call answers `not_found`):
  *   - `cfAccess.teamDomain`         the Zero Trust team, `<team>` of `<team>.cloudflareaccess.com`
  *   - `cfAccess.audiences.dev`      AUD tags of the dev console / ops console Access apps
  *   - `cfAccess.audiences.preview`  AUD tags of the preview consoles' Access apps
  *   - `cfAccess.audiences.staging`  AUD tags of the staging (staging-gcp, staging-aws) console / ops apps
  * Production has no key on purpose: these endpoints never answer there, whatever is presented.
+ *
+ * Set by the CTO / Idris, 27 Nov (public AUD tags, not secrets):
+ *   - staging: Access app "Academorix console dev routes (staging)", covering `/api/dev/*` and
+ *     `/api/auth/dev/*` on staging.console.academorix.com. Both staging environments (`staging-gcp`,
+ *     `staging-aws`) resolve to this key (`testEnvKind` → "staging").
+ *   - preview: none (CTO, 27 Nov: previews are retiring), so previews have no Dev tools: every
+ *     call there fails closed.
+ *   - dev: none yet (local only), so a dev call outside a local run fails closed.
+ * The staging console Worker checks the same staging AUD itself before forwarding
+ * (apps/console/worker/access-jwt.ts; its `CF_ACCESS_AUD` var comes from Infisical `/ci` at deploy
+ * time, tools/scripts/deploy-frontends.sh); the API checks again.
  */
-export const CF_ACCESS_TEAM_DOMAIN = "";
+export const CF_ACCESS_TEAM_DOMAIN = "academorix.cloudflareaccess.com";
 export type CfAccessEnvKey = "dev" | "preview" | "staging";
 export const CF_ACCESS_AUDIENCES: Readonly<Record<CfAccessEnvKey, readonly string[]>> = {
   dev: [],
   preview: [],
-  staging: [],
+  staging: ["4d0495d8462c3f90da96c761e2d2c4e9b32056fcbf3480144c28e14d100ab668"],
 };
 
 /** The Access verification settings of a test environment (`cfAccess.*` above). */
@@ -526,14 +537,17 @@ export function cfAccessConfig(key: CfAccessEnvKey): CfAccessConfig {
 }
 
 /**
- * Academy website hosts (ADR-0021 §4). Owner decision 2026-11-11: until the separate registrable
- * domain is bought, slug hosts live under `academorix.com` — `<slug>.sites.academorix.com` in
- * production, `<slug>.sites-staging.academorix.com` in staging. The labels `sites` and
- * `sites-staging` are reserved workspace slugs, and `apps/sites` drops Cookie / Authorization at
- * its edge (production's session cookie is `Domain=academorix.com`).
+ * Academy website hosts (ADR-0021 §4). Slug hosts live on domains of their own (owner decision A,
+ * 22 Nov, ACA-2095; moved at the 25 Nov launch): `<slug>.academorix.site` in production and
+ * `<slug>.academorix.online` in staging, so a public site shares no cookie or wildcard with the
+ * signed-in console. The interim hosts of 2026-11-11 under `academorix.com`
+ * (`<slug>.sites.academorix.com`, `<slug>.sites-staging.academorix.com`) are the `formerApexes`:
+ * they still find the academy and answer a permanent redirect to the new host. Their labels
+ * `sites` and `sites-staging` stay reserved workspace slugs, and `apps/sites` still drops Cookie /
+ * Authorization at its edge (the former hosts sit inside production's `Domain=academorix.com`).
  *
- * Moving to the separate domain later: set `apex` to the new one and add the old one to
- * `formerApexes`; old hosts then redirect permanently and `primaryHost` names the new host.
+ * Moving again: set `apex` to the new one and add the old one to `formerApexes`; old hosts then
+ * redirect permanently and `primaryHost` names the new host.
  */
 const SITES = {
   local: {

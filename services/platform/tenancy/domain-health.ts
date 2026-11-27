@@ -301,7 +301,7 @@ export interface HealthCursor {
 
 /**
  * One page of the live domains whose daily look is due at `now`, after `cursor` (a pair on
- * `(health_due_at, domain_id)`; migration 50 and its partial index). Exported for tests.
+ * `(health_due_at, domain_id)`; migration 62 and its partial index). Exported for tests.
  */
 export async function dueHealthDomains(
   now: Date,

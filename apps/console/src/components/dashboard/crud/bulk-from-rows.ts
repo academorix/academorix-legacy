@@ -32,9 +32,17 @@ export function liftRowActions<T>(
   for (const a of rowActions) {
     if (!a.bulk || taken.has(a.id)) continue;
     const label = (typeof a.bulk === "object" && a.bulk.label) || a.label;
+    const own = typeof a.bulk === "object" ? a.bulk.confirm : undefined;
+    const write = typeof a.bulk === "object" ? a.bulk.write : undefined;
     const applies = a.isAvailable;
     const asks = a.tone === "danger" || a.confirm !== undefined;
     const none = selected.length > 0 && applies !== undefined && !selected.some(applies);
+    const countConfirm = asks
+      ? (rows: readonly T[]) => {
+          const count = applies ? rows.filter(applies).length : rows.length;
+          return deps.confirm(label, count, a.tone === "danger" ? "danger" : "default");
+        }
+      : undefined;
     lifted.push({
       id: a.id,
       label,
@@ -47,16 +55,12 @@ export function liftRowActions<T>(
         deps.run(
           rows,
           async (row) => {
-            await a.onAction(row);
+            await (write ? write(row) : a.onAction(row));
           },
           applies,
         ),
-      confirm: asks
-        ? (rows) => {
-            const count = applies ? rows.filter(applies).length : rows.length;
-            return deps.confirm(label, count, a.tone === "danger" ? "danger" : "default");
-          }
-        : undefined,
+      // The list's own confirm sees only the rows the action applies to; otherwise the count confirm.
+      confirm: own ? (rows) => own(applies ? rows.filter(applies) : rows) : countConfirm,
     });
   }
   return [...declared, ...lifted];

@@ -8,7 +8,7 @@ import { useNavigate } from "react-router";
 import { useT } from "@/lib/i18n";
 import { landingUrl } from "@/lib/landing";
 
-import { isHttpError } from "../refine/http-error";
+import { isHttpError } from "../refine";
 import { Notice } from "@/components/platform";
 
 /*

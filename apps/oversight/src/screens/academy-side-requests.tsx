@@ -10,6 +10,7 @@ import {
   useAcademyRequest,
   useAcademyRequests,
   useAskRequestQuestion,
+  useIntentKey,
   useRefuseRequest,
   useSaveAcademyBadge,
   useShareRequest,
@@ -37,6 +38,7 @@ import {
   useAcademyLine,
   useAcademySideContext,
 } from "@/components/academy-side-kit";
+import { useEditGuard } from "@/components/conflict-guard";
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { CountedText } from "@/components/fields";
 import { Fact, Facts, LicenceChip, Panel, PersonLine, QueryState } from "@/components/kit";
@@ -47,6 +49,7 @@ import { Notice } from "@/components/notice";
 import { OverlayCancel, OverlayConfirm, OverlaySheet } from "@/components/overlay";
 import { Pressable } from "@/components/pressable";
 import { useRequestWords } from "@/components/request-kit";
+import { RateLimitNotice, useRetryAfter } from "@/components/retry-after";
 import { SuccessState } from "@/components/success-state";
 import { VerifiedMark } from "@/components/verified-mark";
 import { useFmt } from "@/lib/format";
@@ -88,31 +91,52 @@ function RequestChip({ state }: { state: AcademyRequestRow["state"] }) {
   );
 }
 
+/*
+ * The table cells that draw markup are components of their own, defined once here (a component defined
+ * inside a screen is a new component on every render). Each cell reads its words where it is drawn.
+ */
+
+function RequestCell({ row }: { row: AcademyRequestRow }) {
+  const words = useRequestWords();
+  return (
+    <Pressable
+      className="block min-w-0 text-start font-medium"
+      href={`/academy-side/requests/${row.id}`}
+      look="text"
+    >
+      <Code>{row.id}</Code>
+      <span className="block text-xs font-normal text-muted">{words.kind(row.recordKind)}</span>
+    </Pressable>
+  );
+}
+const requestOf = (r: AcademyRequestRow) => <RequestCell row={r} />;
+const askedByOf = (r: AcademyRequestRow) => <PersonLine person={r.askedBy} />;
+const requestStateOf = (r: AcademyRequestRow) => <RequestChip state={r.state} />;
+
+function AthleteRefCell({ row }: { row: { athleteRef: string } }) {
+  return (
+    <bdi className="font-mono" dir="ltr">
+      {row.athleteRef}
+    </bdi>
+  );
+}
+const athleteRefOf = (r: { athleteRef: string }) => <AthleteRefCell row={r} />;
+
 export function AcademySideRequestsScreen() {
   const { t, text } = useI18n();
   const { date, time } = useFmt();
-  const words = useRequestWords();
   const query = useAcademyRequests();
   const side = useAcademySideContext();
   const columns: SummaryColumn<AcademyRequestRow>[] = [
     {
       id: "request",
       header: t("oversight.academySide.requests.col.request"),
-      cell: (r) => (
-        <Pressable
-          className="block min-w-0 text-start font-medium"
-          href={`/academy-side/requests/${r.id}`}
-          look="text"
-        >
-          <Code>{r.id}</Code>
-          <span className="block text-xs font-normal text-muted">{words.kind(r.recordKind)}</span>
-        </Pressable>
-      ),
+      cell: requestOf,
     },
     {
       id: "from",
       header: t("oversight.academySide.requests.col.from"),
-      cell: (r) => <PersonLine person={r.askedBy} />,
+      cell: askedByOf,
     },
     {
       id: "received",
@@ -127,7 +151,7 @@ export function AcademySideRequestsScreen() {
     {
       id: "state",
       header: t("oversight.academySide.requests.col.status"),
-      cell: (r) => <RequestChip state={r.state} />,
+      cell: requestStateOf,
     },
   ];
   return (
@@ -172,6 +196,10 @@ function ShareSheet({ request, onClose }: { request: AcademyRequest; onClose: ()
   const { n } = useFmt();
   const line = useAcademyLine();
   const share = useShareRequest();
+  // A refusal that named a wait is counted down and the action waits for it.
+  const wait = useRetryAfter(share.error);
+  // One intent per open sheet: a retry after a lost answer replays the first attempt.
+  const intent = useIntentKey();
   const asked = request.records.filter((r) => r.asked);
   const [chosen, setChosen] = useState<string[]>(asked.map((r) => r.id));
   const [step, setStep] = useState(0);
@@ -185,11 +213,7 @@ function ShareSheet({ request, onClose }: { request: AcademyRequest; onClose: ()
     {
       id: "athlete",
       header: t("oversight.academySide.requests.preview.athlete"),
-      cell: (r) => (
-        <bdi className="font-mono" dir="ltr">
-          {r.athleteRef}
-        </bdi>
-      ),
+      cell: athleteRefOf,
     },
     {
       id: "attendance",
@@ -322,10 +346,11 @@ function ShareSheet({ request, onClose }: { request: AcademyRequest; onClose: ()
               </Button>
             ) : (
               <>
-                <Button size="sm" variant="tertiary" onPress={() => setStep(0)}>
+                <Button size="sm" variant="ghost" onPress={() => setStep(0)}>
                   {t("oversight.pilot.back")}
                 </Button>
                 <Button
+                  isDisabled={wait.waiting}
                   isPending={share.isPending}
                   size="sm"
                   variant="primary"
@@ -333,6 +358,7 @@ function ShareSheet({ request, onClose }: { request: AcademyRequest; onClose: ()
                     share.mutate(
                       { requestId: request.id, recordIds: chosen },
                       {
+                        intentKey: intent,
                         onSuccess: () => setDone(true),
                         onError: () => notify.error(t("oversight.state.error.title")),
                       },
@@ -350,6 +376,7 @@ function ShareSheet({ request, onClose }: { request: AcademyRequest; onClose: ()
       title={t("oversight.academySide.requests.share.title", { id: request.id })}
       onClose={onClose}
     >
+      <RateLimitNotice error={share.error} />
       {body}
     </OverlaySheet>
   );
@@ -359,6 +386,10 @@ function RefuseSheet({ request, onClose }: { request: AcademyRequest; onClose: (
   const { t } = useI18n();
   const { n } = useFmt();
   const refuse = useRefuseRequest();
+  // A refusal that named a wait is counted down and the action waits for it.
+  const wait = useRetryAfter(refuse.error);
+  // One intent per open sheet: a retry after a lost answer replays the first attempt.
+  const intent = useIntentKey();
   const [reason, setReason] = useState("");
   const [invalid, setInvalid] = useState(false);
   const [person, setPerson] = useState(false);
@@ -371,6 +402,7 @@ function RefuseSheet({ request, onClose }: { request: AcademyRequest; onClose: (
         <>
           <OverlayCancel>{t("oversight.pilot.back")}</OverlayCancel>
           <Button
+            isDisabled={wait.waiting}
             isPending={refuse.isPending}
             size="sm"
             variant="danger"
@@ -380,6 +412,7 @@ function RefuseSheet({ request, onClose }: { request: AcademyRequest; onClose: (
               refuse.mutate(
                 { requestId: request.id, reason },
                 {
+                  intentKey: intent,
                   onSuccess: () => {
                     notify.success(t("oversight.academySide.requests.refuse.done"));
                     onClose();
@@ -401,6 +434,7 @@ function RefuseSheet({ request, onClose }: { request: AcademyRequest; onClose: (
       title={t("oversight.academySide.requests.refuse.title", { id: request.id })}
       onClose={onClose}
     >
+      <RateLimitNotice error={refuse.error} />
       <CountedText
         counter={t("oversight.academySide.requests.refuse.counter", {
           count: n(reason.trim().length),
@@ -435,6 +469,10 @@ function QuestionSheet({ request, onClose }: { request: AcademyRequest; onClose:
   const { t, text } = useI18n();
   const { date } = useFmt();
   const ask = useAskRequestQuestion();
+  // A refusal that named a wait is counted down and the action waits for it.
+  const wait = useRetryAfter(ask.error);
+  // One intent per open sheet: a retry after a lost answer replays the first attempt.
+  const intent = useIntentKey();
   const [question, setQuestion] = useState("");
   const [invalid, setInvalid] = useState(false);
   const [person, setPerson] = useState(false);
@@ -446,6 +484,7 @@ function QuestionSheet({ request, onClose }: { request: AcademyRequest; onClose:
         <>
           <OverlayCancel>{t("oversight.overlay.cancel")}</OverlayCancel>
           <Button
+            isDisabled={wait.waiting}
             isPending={ask.isPending}
             size="sm"
             variant="primary"
@@ -454,6 +493,7 @@ function QuestionSheet({ request, onClose }: { request: AcademyRequest; onClose:
               ask.mutate(
                 { requestId: request.id, question },
                 {
+                  intentKey: intent,
                   onSuccess: () => {
                     notify.success(t("oversight.academySide.requests.question.done"));
                     onClose();
@@ -471,6 +511,7 @@ function QuestionSheet({ request, onClose }: { request: AcademyRequest; onClose:
       title={t("oversight.academySide.requests.question.title", { authority })}
       onClose={onClose}
     >
+      <RateLimitNotice error={ask.error} />
       <TextField
         isRequired
         className="w-full"
@@ -514,6 +555,9 @@ function RequestBody({ request }: { request: AcademyRequest }) {
   const line = useAcademyLine();
   const side = useAcademySideContext();
   const withdraw = useWithdrawRequestShare();
+  const withdrawKey = useIntentKey();
+  // A refusal that named a wait is counted down and the action waits for it.
+  const withdrawWait = useRetryAfter(withdraw.error);
   const [sheet, setSheet] = useState<"share" | "ask" | "refuse" | null>(null);
   const [withdrawing, setWithdrawing] = useState(false);
   const authority = side.authority.shortName;
@@ -690,8 +734,14 @@ function RequestBody({ request }: { request: AcademyRequest }) {
               })}
             </p>
             <SidePerson person={request.shared.by} />
+            <RateLimitNotice error={withdraw.error} />
             {request.can.withdraw ? (
-              <Button size="sm" variant="secondary" onPress={() => setWithdrawing(true)}>
+              <Button
+                isDisabled={withdrawWait.waiting}
+                size="sm"
+                variant="secondary"
+                onPress={() => setWithdrawing(true)}
+              >
                 {t("oversight.academySide.requests.shared.withdraw")}
               </Button>
             ) : null}
@@ -733,6 +783,7 @@ function RequestBody({ request }: { request: AcademyRequest }) {
           withdraw.mutate(
             { requestId: request.id },
             {
+              intentKey: withdrawKey,
               onSuccess: () => {
                 setWithdrawing(false);
                 notify.success(t("oversight.academySide.requests.shared.withdrawn"));
@@ -797,19 +848,49 @@ function BadgeMock({ badge, shown }: { badge: BadgeView; shown: boolean }) {
   );
 }
 
+function BadgeThenCell({ row }: { row: BadgeView["rows"][number] }) {
+  const { t, td } = useI18n();
+  return (
+    <span className="block">
+      <SideState
+        label={
+          row.shown
+            ? t("oversight.academySide.badge.shown")
+            : t("oversight.academySide.badge.notShownShort")
+        }
+        tone={row.shown ? "done" : "quiet"}
+      />
+      <span className="mt-1 block text-xs font-normal text-muted">
+        {td(`oversight.academySide.badge.case.${row.case}`, "")}
+      </span>
+    </span>
+  );
+}
+const badgeThenOf = (r: BadgeView["rows"][number]) => <BadgeThenCell row={r} />;
+
 function BadgeBody({ badge }: { badge: BadgeView }) {
   const { t, text, band, td } = useI18n();
   const { date } = useFmt();
   const side = useAcademySideContext();
   const save = useSaveAcademyBadge();
+  // A refusal that named a wait is counted down and the action waits for it.
+  const wait = useRetryAfter(save.error);
+  // One intent per open editor (renewed by each save); the badge is saved as the editor saw it
+  // (its revision): a badge another person of the academy saved meanwhile is "This changed while
+  // you were editing", the choices kept.
+  const intent = useIntentKey();
+  const record = useAcademyBadge();
+  const guard = useEditGuard({
+    revision: badge.revision,
+    reload: async () => (await record.refetch()).data?.revision,
+    intent,
+  });
   const [show, setShow] = useState(badge.settings.show);
   const [places, setPlaces] = useState<string[]>([...badge.settings.places]);
   const dirty =
     show !== badge.settings.show ||
     places.slice().sort().join() !== [...badge.settings.places].sort().join();
   const authority = side.authority.shortName;
-  const rowWord = (c: BadgeView["rows"][number]["case"]) =>
-    td(`oversight.academySide.badge.case.${c}`, "");
   const columns: SummaryColumn<BadgeView["rows"][number]>[] = [
     {
       id: "licence",
@@ -824,23 +905,12 @@ function BadgeBody({ badge }: { badge: BadgeView }) {
     {
       id: "then",
       header: t("oversight.academySide.badge.col.then"),
-      cell: (r) => (
-        <span className="block">
-          <SideState
-            label={
-              r.shown
-                ? t("oversight.academySide.badge.shown")
-                : t("oversight.academySide.badge.notShownShort")
-            }
-            tone={r.shown ? "done" : "quiet"}
-          />
-          <span className="mt-1 block text-xs font-normal text-muted">{rowWord(r.case)}</span>
-        </span>
-      ),
+      cell: badgeThenOf,
     },
   ];
   return (
     <div className="space-y-5">
+      {guard.notice}
       {badge.cameOff ? (
         <Notice
           kind="warning"
@@ -926,18 +996,26 @@ function BadgeBody({ badge }: { badge: BadgeView }) {
                   : td(`oversight.academySide.badge.when.${badge.whyNot ?? "off"}`, "")}
               </p>
             </section>
+            <RateLimitNotice error={save.error} />
             <Button
               fullWidth
-              isDisabled={!dirty}
+              isDisabled={!dirty || guard.changed || wait.waiting}
               isPending={save.isPending}
               size="sm"
               variant="primary"
               onPress={() =>
                 save.mutate(
-                  { show, places: places as BadgePlace[] },
+                  { show, places: places as BadgePlace[], ...guard.field },
                   {
-                    onSuccess: () => notify.success(t("oversight.academySide.badge.saved")),
-                    onError: () => notify.error(t("oversight.academySide.badge.error")),
+                    intentKey: intent,
+                    onSuccess: (saved) => {
+                      guard.saved(saved.revision);
+                      notify.success(t("oversight.academySide.badge.saved"));
+                    },
+                    onError: (error) => {
+                      if (!guard.failed(error))
+                        notify.error(t("oversight.academySide.badge.error"));
+                    },
                   },
                 )
               }

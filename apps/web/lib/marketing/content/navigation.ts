@@ -28,7 +28,14 @@ import {
 } from "../product-bar";
 import { COLLECTIONS, HELP_CENTRE_URL, hubHref, itemsOf } from "./collections";
 import { LOCAL_LIBRARY } from "./library";
-import type { LibraryDoc, NavItem, NavProductBar, NavigationDoc } from "./schema";
+import type {
+  LibraryDoc,
+  NavItem,
+  NavPhoneFooter,
+  NavPhoneGroup,
+  NavProductBar,
+  NavigationDoc,
+} from "./schema";
 
 /* ------------------------------------------------------------------------- Product menu */
 
@@ -377,7 +384,7 @@ function bar(p: ProductBarPage): NavProductBar {
 /** Footer-safe copy of an item list (title + href, with its badge). */
 const links = (items: NavItem[]) => items.map(({ title, href, badge }) => ({ title, href, badge }));
 
-export const NAVIGATION: NavigationDoc = {
+const BASE: NavigationDoc = {
   _type: "navigation",
   _id: "navigation",
   ctas: {
@@ -575,3 +582,115 @@ export const NAVIGATION: NavigationDoc = {
   ],
   productBar: PRODUCT_BAR_PAGES.map(bar),
 };
+
+/* ------------------------------------------------------------------------- Phone footer (ACA-2360) */
+
+/** The most links a phone footer group shows before its "All <group>" link. */
+export const PHONE_FOOTER_MAX = 6;
+
+/**
+ * The phone footer (ACA-2360; CTO decision on the owner's "apply all recommendations", 26 Nov):
+ * four groups, closed at rest. Scale folds into Product, Sports into Solutions, Trust into Company.
+ * Each group shows the links picked here (at most six), then "All <group>" to the More page, which
+ * lists every link of the group's desktop columns. Rule for new links: a new page goes into its
+ * desktop column, so the More page lists it; it reaches the phone footer only by replacing one of
+ * the picks below.
+ */
+const PHONE_GROUPS: {
+  key: NavPhoneGroup["key"];
+  heading: string;
+  all: string;
+  /** The desktop columns (English headings) folded into the group. */
+  columns: string[];
+  /** The hrefs of the links the phone shows, in order; each one is in `columns`. */
+  picks: string[];
+}[] = [
+  {
+    key: "product",
+    heading: "Product",
+    all: "All product pages",
+    columns: ["Product", "Scale"],
+    picks: [
+      "/product",
+      "/pricing",
+      "/enterprise",
+      "/product/branches",
+      "/integrations",
+      DOWNLOAD_HREF,
+    ],
+  },
+  {
+    key: "solutions",
+    heading: "Solutions",
+    all: "All solutions",
+    columns: ["Solutions", "Sports"],
+    picks: [
+      "/solutions/academy-owners",
+      "/solutions/coaches",
+      "/solutions/families",
+      "/solutions/sports-academies",
+      "/solutions/clubs",
+      "/sports",
+    ],
+  },
+  {
+    key: "resources",
+    heading: "Resources",
+    all: "All resources",
+    columns: ["Resources"],
+    picks: [
+      listed("blog"),
+      listed("guides"),
+      listed("templates"),
+      HELP_CENTRE_URL,
+      listed("changelog"),
+    ],
+  },
+  {
+    key: "company",
+    heading: "Company",
+    all: "All company pages",
+    columns: ["Company", "Trust"],
+    picks: ["/about", "/contact", DEMO_HREF, "/trust", "/security", STATUS_URL],
+  },
+];
+
+/** The phone footer and the More page, from the footer columns (a link is listed once). */
+export function phoneFooter(footer: NavigationDoc["footer"]): NavPhoneFooter {
+  const listedOnce = new Set<string>();
+  const groups = PHONE_GROUPS.map((g): NavPhoneGroup => {
+    const all = footer
+      .filter((c) => g.columns.includes(c.heading))
+      .flatMap((c) => [...c.items, ...(c.extra ?? [])]);
+    const more = all.filter((i) => {
+      if (listedOnce.has(i.href)) return false;
+      listedOnce.add(i.href);
+      return true;
+    });
+    if (g.picks.length > PHONE_FOOTER_MAX)
+      throw new Error(`[navigation] the phone footer's ${g.heading} group has over six links`);
+    const items = g.picks.map((href) => {
+      const hit = all.find((i) => i.href === href);
+      if (!hit)
+        throw new Error(`[navigation] phone footer: ${href} is not in ${g.columns.join(", ")}`);
+      return hit;
+    });
+    return {
+      key: g.key,
+      heading: g.heading,
+      items,
+      all: { title: g.all, href: `/more#${g.key}` },
+      more,
+    };
+  });
+  return {
+    page: {
+      title: "All pages",
+      description:
+        "Every page of the Academorix site in one list: product, solutions, resources and company.",
+    },
+    groups,
+  };
+}
+
+export const NAVIGATION: NavigationDoc = { ...BASE, phoneFooter: phoneFooter(BASE.footer) };

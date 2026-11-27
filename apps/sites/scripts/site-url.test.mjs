@@ -87,6 +87,9 @@ test("an academy image never points at one of our own hosts (review S4)", () => 
     "https://academorix.com/logo.png",
     "https://falcons.academorix.com/a.png",
     "https://other.sites.academorix.com/a.png",
+    // The sites' own domain (ACA-2095) is ours too.
+    "https://academorix.site/a.png",
+    "https://falcons.academorix.site/a.png",
     "https://API.Academorix.com/a.png",
     "https://api.academorix.com./a.png",
     "https://x.academorix.app/a.png",

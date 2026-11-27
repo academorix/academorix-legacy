@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
 import { withGlobal, withTenant } from "@academorix/db";
 import { describe, expect, it } from "vitest";
 import { tenancy } from "~encore/clients";
@@ -11,6 +14,17 @@ import { parseSiteHost, primarySiteHost } from "./site-host";
  * resolve to an academy; pending and console domains never do; the lookup policy only opens
  * verified rows inside its own transaction.
  */
+
+describe("custom domains stay in the platform (PL-8k, ACA-1026)", () => {
+  // Lead ruling 19 Nov: the Sites product is a client of tenancy's custom domains. The website
+  // host file (carved into Sites in the move window) reads them through domain-lookup.ts only.
+  it("site-host.ts never reads the domain tables or opens the lookup policy itself", () => {
+    const src = readFileSync(resolve(__dirname, "site-host.ts"), "utf8");
+    expect(src).not.toMatch(/\bcustom_domain(s|_index)\b/);
+    expect(src).not.toContain("app.domain_lookup");
+    expect(src).toContain('from "./domain-lookup"');
+  });
+});
 
 describe("parseSiteHost", () => {
   const apex = "sites.academorix.test";
@@ -78,6 +92,25 @@ describe("parseSiteHost", () => {
     expect(
       parseSiteHost("falcons.sites-staging.academorix.com", "sites.academorix.com"),
     ).toBeNull();
+  });
+
+  it("the sites' own domains: slug hosts of both environments, the interim hosts as former apexes (ACA-2095)", () => {
+    const prod = ["academorix.site", ["sites.academorix.com"]] as const;
+    const staging = ["academorix.online", ["sites-staging.academorix.com"]] as const;
+    expect(parseSiteHost("falcons.academorix.site", ...prod)).toEqual({ slug: "falcons" });
+    expect(parseSiteHost("Falcons.Academorix.Site:443", ...prod)).toEqual({ slug: "falcons" });
+    expect(parseSiteHost("falcons.sites.academorix.com", ...prod)).toEqual({ slug: "falcons" });
+    expect(parseSiteHost("falcons.academorix.online", ...staging)).toEqual({ slug: "falcons" });
+    expect(parseSiteHost("falcons.sites-staging.academorix.com", ...staging)).toEqual({
+      slug: "falcons",
+    });
+    // Two labels under an apex are no academy, and neither are our own labels.
+    expect(parseSiteHost("a.b.academorix.site", ...prod)).toBeNull();
+    for (const label of ["www", "sites", "sites-staging", "api"])
+      expect(parseSiteHost(`${label}.academorix.site`, ...prod)).toBeNull();
+    // The internal hosts on the staging apex (behind Access) are never an academy site.
+    for (const label of ["360", "pitch", "design", "brand", "hub"])
+      expect(parseSiteHost(`${label}.academorix.online`, ...staging)).toBeNull();
   });
 
   it("with no apex configured, slug hosts are custom-domain candidates only", () => {

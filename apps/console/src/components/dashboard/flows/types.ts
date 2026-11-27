@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import type { FormField, FormValues } from "../crud/types";
+import type { FormField, FormValues } from "../crud";
 import type { FieldHelpRef } from "../help/registry";
 import type { ModuleId } from "../nav";
 

@@ -32,7 +32,7 @@ import { useAcademyDefaults } from "@/lib/use-academy-defaults";
 import { WORKSPACE_HINT } from "@/lib/workspace-hint";
 
 import { useAllowed } from "../athletes/use-allowed";
-import { useMediaQuery } from "../crud/use-media-query";
+import { useMediaQuery } from "../crud";
 import { ALL } from "../filters";
 import { DateNav, PageShell, ViewSwitcher, type ViewOption } from "../layout";
 import { ErrorNote, RowsSkeleton } from "../ui";

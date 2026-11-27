@@ -185,6 +185,40 @@ and staging-gcp / staging-aws, never production; outside a local run each call n
 fails closed). The ACA-2189 check (`services/lib/dev-endpoints-local-only.test.ts`) requires every `/dev/` endpoint to
 call one of the two guards first.
 
+On staging the console is behind Access and the API is not, so the staging console Worker forwards only `/api/dev/*`
+and `/api/auth/dev/*` to the API, with the Access token (`apps/console/worker/dev-tools-proxy.ts`, `DEV_TOOLS_PROXY` in
+`wrangler.jsonc`; never production). There "Sign in now" asks for a one-time console hand-off (`handoff: true`) and
+redeems it at the API's own host (`POST /auth/console-handoff/redeem`), so the session cookie belongs to the API host.
+
+Where each environment's Access settings come from (CTO, 27 Nov):
+
+| Environment | Access app (AUD) | Dev tools |
+| --- | --- | --- |
+| staging (`staging.console.academorix.com`; API `staging-gcp` / `staging-aws`) | "Academorix console dev routes (staging)", covering `/api/dev/*` and `/api/auth/dev/*` | on, behind Access |
+| staging-aws console hosts (`*.academorix.online`) | none until its own Access app exists | the Worker refuses every call |
+| previews (retiring) | none (`cfAccess.audiences.preview` is empty) | none: every call `not_found` |
+| dev | none yet | none outside a local run |
+| production | never | never |
+
+- **Team domain**: `academorix.cloudflareaccess.com`, for both the API (`cfAccess.teamDomain` in
+  `services/lib/env-config.ts`) and the console Worker (`CF_ACCESS_TEAM_DOMAIN` in `apps/console/wrangler.jsonc`).
+- **The API's AUD tags** are config in `services/lib/env-config.ts` (`cfAccess.audiences.*`; empty = fails closed).
+- **The staging console Worker's AUD** is never in `wrangler.jsonc`: it lives in Infisical `/ci` as `CF_ACCESS_AUD`,
+  per environment, and `tools/scripts/deploy-frontends.sh` (run by `frontends.yml`) passes it to the staging deploy as
+  `--var CF_ACCESS_AUD:<value>`. `--ensure-keys` creates the key as `__unset__`; missing, empty or `__unset__` means no
+  AUD, and the Worker then refuses every Dev tools call. staging-aws shares staging's `/ci` but gets no `--var` (its
+  hosts are not in that Access app).
+- **The Worker's own check** (`apps/console/worker/access-jwt.ts`), before anything is forwarded: RS256 only, a `kid`
+  from the team's `/cdn-cgi/access/certs`, a valid signature, `iss` = `https://academorix.cloudflareaccess.com`,
+  `aud` = the configured AUD, `exp` in the future (plus sane `nbf` / `iat`), and a person or service token. It fails
+  closed: no token, a bad token, unset config or an unreachable key endpoint answers `404 not_found` and nothing reaches
+  the API. The API verifies the same token again (`services/lib/cf-access.ts`).
+
+**Owner step** (once, before Dev tools work on staging): set `CF_ACCESS_AUD` in Infisical `/ci` for **staging** =
+`4d0495d8462c3f90da96c761e2d2c4e9b32056fcbf3480144c28e14d100ab668` (the AUD tag of "Academorix console dev routes
+(staging)"; public, not a secret), and let it sync to the `staging` GitHub Environment. The next staging frontends
+deploy picks it up.
+
 | Hook | Used by |
 | --- | --- |
 | `POST /dev/expire-trial` (`services/platform/tenancy/plans.ts`): ends the caller's academy trial now (status `read_only`) | `journeys/05-trial-expiry` — expiry → read-only → choose plan → writes work |

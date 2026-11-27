@@ -12,6 +12,10 @@ import type { ComponentType, ReactNode, SVGProps } from "react";
 
 import { useT } from "@/lib/i18n";
 
+import { noticeRole, type NoticeKind } from "./feedback-rules";
+
+export type { NoticeKind } from "./feedback-rules";
+
 /*
  * Notice: the one visual language for tips, inline notices and shell banners. It is HeroUI's `Alert`,
  * drawn by the shared feedback layer (`@academorix/ui/feedback.css`, docs/standards/ui.md "Feedback"):
@@ -26,14 +30,13 @@ import { useT } from "@/lib/i18n";
  *   ai       neutral          Academorix AI: the AI mark and the AI edge, no colour of its own
  *   loading  neutral          work in progress, with a spinner that tracks the real work
  *
- * The icon and the first words say the kind, never the tint alone. `layout="banner"` is a
+ * The icon and the word say the status, never the tint alone: the word is read first by a screen
+ * reader (the icon is decorative). `layout="banner"` is a
  * full-bleed strip under the top bar (shell-wide state); `layout="card"` sits in a page. A notice
  * that can be dismissed shows one close button with an accessible name; what dismiss means
  * (remember per person, hide for the session) is the caller's. Only danger interrupts a screen
- * reader (`role="alert"`); every other kind is `role="status"`.
+ * reader (`role="alert"`); every other kind is `role="status"` (`feedback-rules.ts`).
  */
-
-export type NoticeKind = "tip" | "info" | "success" | "warning" | "danger" | "ai" | "loading";
 
 type Icon = ComponentType<SVGProps<SVGSVGElement>>;
 
@@ -100,7 +103,7 @@ export function Notice({
       data-feedback={spec.feedback}
       data-kind={kind}
       data-testid={testId}
-      role={role ?? (kind === "danger" ? "alert" : "status")}
+      role={role ?? noticeRole(kind)}
       status={spec.status}
     >
       <Alert.Indicator className="shrink-0 p-0">
@@ -111,6 +114,9 @@ export function Notice({
           squeezing it to one word per line; on a wide screen everything stays on one line. */}
       <Alert.Content className="min-w-0 flex-1 flex-row flex-wrap items-center gap-x-3 gap-y-2">
         <div className="type-small min-w-0 grow basis-56" data-slot="notice-body">
+          <span className="sr-only" data-slot="notice-word">
+            {t(`console.notice.word.${kind}`)}
+          </span>
           {title ? <Alert.Title className="leading-5">{title}</Alert.Title> : null}
           {/* The body may hold paragraphs and lists, so it is a block in the description's style
               (Alert.Description is a span). */}

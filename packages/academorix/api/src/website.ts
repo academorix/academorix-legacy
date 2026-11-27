@@ -379,6 +379,16 @@ export interface WebsiteProvider {
   subprocessorLock: "never" | "from_code" | null;
   subprocessorEvidence: string | null;
   processingLocation: string | null;
+  /**
+   * Where the location was read (ACA-1088): the provider's pages, the day they were read, the region
+   * choice and what is left to check in our account. Null once an operator writes their own location; absent from older servers.
+   */
+  locationSource?: {
+    sources: string[];
+    readOn: string;
+    regionChoice: string | null;
+    followUp: string | null;
+  } | null;
   purpose: Partial<Record<WebsiteLocale, string>>;
   changedBy: string | null;
   changedAt: string | null;

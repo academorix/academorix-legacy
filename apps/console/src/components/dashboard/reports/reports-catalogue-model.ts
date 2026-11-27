@@ -53,7 +53,27 @@ export type CatalogueEntry =
       source: "attendance" | "eventMaps" | "onboarding" | "pnl";
       href: string | null;
       lock: CatalogueLock;
+    }
+  | {
+      id: string;
+      group: CatalogueGroup;
+      source: "financeTab";
+      /** The tab of /reports/finance this card opens (R1-77). */
+      tab: FinanceReportTab;
+      href: string | null;
+      lock: CatalogueLock;
     };
+
+/** The finance reports gathered on /reports/finance (R1-77, ACA-848), one tab each. */
+export type FinanceReportTab = "sessions" | "budgets" | "ledger" | "currencies";
+
+/** The /reports/finance tabs as catalogue cards: card id and tab, in the order they show. */
+export const FINANCE_REPORT_TABS: readonly { id: string; tab: FinanceReportTab }[] = [
+  { id: "sessionFunding", tab: "sessions" },
+  { id: "budgets", tab: "budgets" },
+  { id: "ledgerExport", tab: "ledger" },
+  { id: "currencies", tab: "currencies" },
+];
 
 export interface CatalogueSection {
   group: CatalogueGroup;
@@ -109,6 +129,17 @@ export function groupCatalogue(input: CatalogueInput): CatalogueSection[] {
     href: input.can.finance ? "/finance/overview" : null,
     lock: input.can.finance ? null : { kind: "finance" },
   });
+  // R1-77 (ACA-848): the finance reports, one tab each on /reports/finance; they follow the
+  // server's finance answer like the profit and loss card.
+  for (const f of FINANCE_REPORT_TABS)
+    entries.push({
+      id: f.id,
+      group: "finance",
+      source: "financeTab",
+      tab: f.tab,
+      href: input.can.finance ? `/reports/finance?tab=${f.tab}` : null,
+      lock: input.can.finance ? null : { kind: "finance" },
+    });
   if (input.onboarding)
     entries.push({
       id: "onboarding",

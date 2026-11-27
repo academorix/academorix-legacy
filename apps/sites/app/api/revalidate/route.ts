@@ -10,16 +10,58 @@
  * shared token — a Worker secret a human sets (`wrangler secret put SITES_REVALIDATE_TOKEN`),
  * the same value as the API's `secret("SitesRevalidateToken")`. Unset ⇒ 503. The body names
  * hosts only; a purge can never change what a host shows, only make it ask the API again.
+ *
+ * After the answer (SEO-T14): each primary host's indexable pages are sent to IndexNow, so Bing
+ * and Yandex recrawl the published site at once (lib/indexnow.ts). Production only, best effort,
+ * never slows or fails the purge; nothing is logged (this app never logs).
  */
 import { revalidateTag } from "next/cache";
-import { type NextRequest, NextResponse } from "next/server";
+import { after, type NextRequest, NextResponse } from "next/server";
 
+import { indexNowSubmission } from "@/lib/indexnow";
 import { bearerMatches, hostsFrom, siteTag, wantsWords, WORDS_TAG } from "@/lib/revalidate";
+import { sitemapEntries } from "@/lib/seo";
+import { getSite, siteIndexable } from "@/lib/site";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
 const refuse = (message: string, status: number) =>
   NextResponse.json({ message }, { status, headers: NO_STORE });
+
+const PING_TIMEOUT_MS = 5_000;
+
+/** Tell IndexNow about the published pages of each academy behind `hosts`, once per site. */
+async function pingSearchEngines(hosts: readonly string[], token: string): Promise<void> {
+  if (!siteIndexable()) return;
+  const done = new Set<string>();
+  for (const host of hosts) {
+    try {
+      const found = await getSite(host);
+      if (!found || done.has(found.primaryHost)) continue;
+      done.add(found.primaryHost);
+      const submission = indexNowSubmission({
+        token,
+        primaryHost: found.primaryHost,
+        urls: sitemapEntries({
+          site: found.site,
+          primaryHost: found.primaryHost,
+          publishedAt: found.publishedAt,
+          indexable: true,
+        }).map((e) => e.url),
+      });
+      if (!submission) continue;
+      // A refusal changes nothing for the site: the sitemap carries the change regardless.
+      await fetch(submission.url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json; charset=utf-8" },
+        body: submission.body,
+        signal: AbortSignal.timeout(PING_TIMEOUT_MS),
+      });
+    } catch {
+      // Best effort: the sitemap still carries the change on the next crawl.
+    }
+  }
+}
 
 export async function POST(req: NextRequest) {
   const token = process.env.SITES_REVALIDATE_TOKEN;
@@ -37,5 +79,6 @@ export async function POST(req: NextRequest) {
   if (wantsWords(body)) revalidateTag(WORDS_TAG, { expire: 0 });
   // `expire: 0`: a publish is shown on the very next visit, not after one more stale render.
   for (const host of hosts) revalidateTag(siteTag(host), { expire: 0 });
+  after(() => pingSearchEngines(hosts, token));
   return NextResponse.json({ revalidated: hosts.map(siteTag) }, { headers: NO_STORE });
 }

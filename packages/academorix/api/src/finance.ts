@@ -101,9 +101,9 @@ export interface ExpenseView {
   receipt: FileRef | null;
   status: ExpenseStatus;
   submittedByName: string;
-  /** The submitter's public user id: whose claim this is, never matched by display name. */
-  submittedById: string;
-  /** Server's answer: the caller submitted this claim. */
+  /** The submitter's public user id (`usr_…`): whose claim this is, never matched by display name. */
+  submittedById: Id<"user">;
+  /** The caller submitted this claim (the server's answer). */
   mine: boolean;
   submittedAt: Iso;
   decidedByName: string | null;

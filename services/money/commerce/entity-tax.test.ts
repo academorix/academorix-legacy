@@ -166,7 +166,10 @@ describe("an incomplete invoicing entity cannot issue", () => {
       { idempotencyKey: idem(), id: e.id, patch: { assignedScopeIds: [X.rootScopeId] } },
       { authData: X.owner },
     );
-    await commerce.runDunning({ day: new Date().toISOString().slice(0, 10) });
+    await commerce.runDunning({
+      day: new Date().toISOString().slice(0, 10),
+      tenantIds: [X.tenantId],
+    });
     const alerts = (await commerce.financeAlerts({ authData: X.finance })).alerts;
     expect(
       alerts.some((a) => a.kind === "issuing_blocked" && a.detail.includes("Daily Blocked LLC")),

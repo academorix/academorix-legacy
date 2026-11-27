@@ -16,7 +16,7 @@ import {
 } from "@academorix/api/react";
 import { CircleCheck, CircleExclamation, CircleMinus, Clock } from "@gravity-ui/icons";
 import { type DataGridColumn } from "@heroui-pro/react/data-grid";
-import { Button, Label, TextArea, TextField } from "@heroui/react";
+import { Button, buttonVariants, Label, TextArea, TextField } from "@heroui/react";
 import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router";
 
@@ -52,27 +52,22 @@ const TICKET_STATUS_STYLE: Record<SupportTicketStatus, { tone: ChipTone; icon: C
   closed: { tone: "default", icon: CircleMinus },
 };
 
-export function TicketsScreen() {
-  const { t, format } = useI18n();
-  const [status, setStatus] = useState<SupportTicketStatus | "all">("open");
-  const q = useOperatorTickets(status === "all" ? {} : { status });
-  const [search, setSearch] = useState("");
-  const [category, setCategory] = useState("all");
-  const [viewing, setViewing] = useState<OperatorTicket | null>(null);
-  const tenants = useOperatorTenants();
-  // Academy names for the ids (counts-level data the operator already reads); the id stays the fallback.
-  const names = useMemo(
-    () => new Map((tenants.data ?? []).map((a) => [a.id, a.name])),
-    [tenants.data],
-  );
-  const categories = distinctSorted((q.data?.items ?? []).map((x) => x.category));
-  const shown = (q.data?.items ?? []).filter(
-    (x) =>
-      (category === "all" || x.category === category) &&
-      matchesText(search, x.preview, x.category, x.tenantId, names.get(x.tenantId)),
-  );
+type Translate = ReturnType<typeof useI18n>["t"];
+type Format = ReturnType<typeof useI18n>["format"];
 
-  const columns: DataGridColumn<OperatorTicket>[] = [
+/** The tickets grid's columns. Module-level: its cells are not components defined during render. */
+function ticketColumns({
+  t,
+  format,
+  names,
+  onView,
+}: {
+  t: Translate;
+  format: Format;
+  names: ReadonlyMap<string, string>;
+  onView: (x: OperatorTicket) => void;
+}): DataGridColumn<OperatorTicket>[] {
+  return [
     {
       id: "preview",
       header: t("ops.tickets.col.request"),
@@ -116,13 +111,36 @@ export function TicketsScreen() {
           aria-label={t("ops.tickets.detailsOf", { request: x.preview || x.id })}
           size="sm"
           variant="secondary"
-          onPress={() => setViewing(x)}
+          onPress={() => onView(x)}
         >
           {t("ops.drawer.details")}
         </Button>
       ),
     },
   ];
+}
+
+export function TicketsScreen() {
+  const { t, format } = useI18n();
+  const [status, setStatus] = useState<SupportTicketStatus | "all">("open");
+  const q = useOperatorTickets(status === "all" ? {} : { status });
+  const [search, setSearch] = useState("");
+  const [category, setCategory] = useState("all");
+  const [viewing, setViewing] = useState<OperatorTicket | null>(null);
+  const tenants = useOperatorTenants();
+  // Academy names for the ids (counts-level data the operator already reads); the id stays the fallback.
+  const names = useMemo(
+    () => new Map((tenants.data ?? []).map((a) => [a.id, a.name])),
+    [tenants.data],
+  );
+  const categories = distinctSorted((q.data?.items ?? []).map((x) => x.category));
+  const shown = (q.data?.items ?? []).filter(
+    (x) =>
+      (category === "all" || x.category === category) &&
+      matchesText(search, x.preview, x.category, x.tenantId, names.get(x.tenantId)),
+  );
+
+  const columns = ticketColumns({ t, format, names, onView: setViewing });
 
   return (
     <ListScreen
@@ -131,7 +149,10 @@ export function TicketsScreen() {
           eyebrow={viewing ? t(`ops.tickets.status.${viewing.status}`) : undefined}
           footer={
             viewing ? (
-              <Link className="button button--primary button--sm" to={`/tickets/${viewing.id}`}>
+              <Link
+                className={buttonVariants({ variant: "primary", size: "sm" })}
+                to={`/tickets/${viewing.id}`}
+              >
                 {t("ops.tickets.openThread")}
               </Link>
             ) : null

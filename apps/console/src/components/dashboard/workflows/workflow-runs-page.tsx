@@ -20,8 +20,13 @@ import { notify } from "@/components/platform/notify";
 import { useI18n } from "@/lib/i18n";
 
 import { formatWhen } from "../audit/kit";
-import { ConfirmDialog, ResourceTable, useResource, type ResourceColumn } from "../crud";
-import { errorMessage } from "../crud/use-resource";
+import {
+  ConfirmDialog,
+  errorMessage,
+  type ResourceColumn,
+  ResourceTable,
+  useResource,
+} from "../crud";
 import { DrawerFacts, DrawerSection, OverlaySheet, ResourceDrawer } from "../drawer";
 import { ErrorNote } from "../ui";
 

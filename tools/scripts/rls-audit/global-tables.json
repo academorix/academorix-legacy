@@ -5,7 +5,7 @@
   "community": ["known_tenants"],
   "development": ["known_tenants", "share_tokens"],
   "documents": ["known_tenants"],
-  "files": ["scan_queue"],
+  "files": ["export_expiry", "object_cleanup", "scan_queue"],
   "finance": ["known_tenants"],
   "frontdesk": ["desk_tenants"],
   "marketing": ["known_tenants", "site_connect_requests", "site_schedule_due"],

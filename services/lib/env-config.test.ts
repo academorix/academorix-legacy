@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 
-import { DATA_REGION_REGISTRY } from "@academorix/domain";
+import { DATA_REGION_REGISTRY, workspaceSlugProblem } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -171,7 +171,7 @@ describe("native passkey origins", () => {
   });
 });
 
-describe("academy website hosts (ADR-0021 §4, owner decision 2026-11-11)", () => {
+describe("academy website hosts (ADR-0021 §4, ACA-2095: academorix.site, staging academorix.online)", () => {
   it("website custom domains stay off in staging and production (review S2)", () => {
     // tenancy refuses `purpose: "website"` while the target is empty: an academy's own domain
     // is not routed to the sites Worker yet.
@@ -221,6 +221,20 @@ describe("academy website hosts (ADR-0021 §4, owner decision 2026-11-11)", () =
     });
     // The two never share an apex: a staging site can't answer on a production host.
     expect(prod.apex.endsWith(staging.apex) || staging.apex.endsWith(prod.apex)).toBe(false);
+  });
+
+  it("no academy can take the label of a former apex under academorix.com (ACA-2095)", () => {
+    // `<slug>.academorix.com` is a workspace host, and `<label>.academorix.com` for a former
+    // apex still answers its academies' redirects: that label is ours in every environment.
+    for (const env of ["production", "staging"] as const) {
+      const api = env === "production" ? "https://api.academorix.com/" : API;
+      for (const former of configFor(env, api, env).sites.formerApexes) {
+        expect(former.endsWith(".academorix.com")).toBe(true);
+        const label = former.slice(0, -".academorix.com".length);
+        expect(label).not.toContain(".");
+        expect(workspaceSlugProblem(label)).toBe("reserved");
+      }
+    }
   });
 });
 

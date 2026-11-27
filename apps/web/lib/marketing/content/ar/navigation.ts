@@ -174,6 +174,12 @@ export const STRINGS: Record<string, string> = {
   Apps: "التطبيقات",
   "iPhone, Android, Mac and Windows": "iPhone وAndroid وMac وWindows",
   "Download the apps": "نزّل التطبيقات",
+  // The phone footer and the More page (ACA-2360).
+  "All product pages": "كل صفحات المنتج",
+  "All company pages": "كل صفحات الشركة",
+  "All pages": "كل الصفحات",
+  "Every page of the Academorix site in one list: product, solutions, resources and company.":
+    "كل صفحات موقع Academorix في قائمة واحدة: المنتج والحلول والموارد والشركة.",
 };
 
 /** English title → Arabic `titleMark` (a substring of the Arabic title). */

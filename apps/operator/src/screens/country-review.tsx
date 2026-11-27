@@ -1,8 +1,9 @@
 import { COUNTRY_REVIEW_ACTIONS, type CountryReviewAction } from "@academorix/api";
 import { useResolveCountryReview } from "@academorix/api/react";
-import { Button, Chip, FieldError, Input, Label, TextField } from "@heroui/react";
+import { Button, FieldError, Input, Label, TextField } from "@heroui/react";
 import { useState } from "react";
 
+import { ToneChip } from "@/components/tone-chip";
 import { useI18n } from "@/lib/i18n";
 import { Choice, ReasonDialog } from "@/ui";
 
@@ -25,11 +26,7 @@ export function hasCountryMismatch(
 /** The warning chip (the label carries the meaning; colour is not the only signal). */
 export function CountryMismatchChip() {
   const { t } = useI18n();
-  return (
-    <Chip color="warning" size="sm" variant="soft">
-      <Chip.Label>{t("ops.subs.flag.countryMismatch")}</Chip.Label>
-    </Chip>
-  );
+  return <ToneChip label={t("ops.subs.flag.countryMismatch")} tone="warning" />;
 }
 
 /**

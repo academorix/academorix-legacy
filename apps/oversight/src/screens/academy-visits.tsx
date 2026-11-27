@@ -21,14 +21,8 @@ import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summa
 import { EntityLink } from "@/components/entity-link";
 import { EmptyState } from "@/components/kit-console/empty-state";
 import { useCursorList } from "@/components/kit-console/use-cursor-list";
-import {
-  Panel,
-  PersonLine,
-  QueryState,
-  ToneChip,
-  useFindingsText,
-  VisitChip,
-} from "@/components/kit";
+import { Panel, PersonLine, QueryState, useFindingsText, VisitChip } from "@/components/kit";
+import { StatusChip } from "@/components/kit-console/status-chip";
 import { ActionLink } from "@/components/pressable";
 import { useRouteSheet } from "@/lib/drawer";
 import { useFmt } from "@/lib/format";
@@ -83,7 +77,7 @@ function useVisitColumns(): SummaryColumn<InspectionRow>[] {
         <span className="flex flex-col items-start gap-1">
           <VisitChip status={row.status} />
           {row.problem ? (
-            <ToneChip
+            <StatusChip
               icon={CircleCheck}
               label={t(`oversight.academy.visits.problem.${row.problem}`)}
               tone="warning"

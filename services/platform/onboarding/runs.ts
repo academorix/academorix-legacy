@@ -27,6 +27,7 @@ import { retryOnConflict } from "@academorix/backend-kit/retry";
 import { JourneyRunRow, type JourneyRun } from "./entities";
 import { getOrm } from "./orm";
 import { coded } from "../../lib/errors";
+import type { AnswersWire, DraftWire, JourneyRunWire } from "./wire";
 
 /*
  * Journey runs: load-or-create, access, the domain reducer applied under a row lock, and the
@@ -35,37 +36,6 @@ import { coded } from "../../lib/errors";
  * the academy run belongs to the tenant and needs `settings.tenant.edit`. Anything else is
  * `not_found` (no existence leak).
  */
-
-export type AnswerValue = string | number | boolean | string[] | null;
-export type AnswersWire = Record<string, AnswerValue>;
-
-export interface DraftWire {
-  stepId: string;
-  answers: AnswersWire;
-  updatedAt: string;
-  device: "console" | "mobile";
-}
-
-export interface JourneyRunWire {
-  id: string;
-  journey: JourneyId;
-  status: RunStatus;
-  currentStep: string | null;
-  /** The step the member last had on screen (resume); null until one is recorded. */
-  lastStep: string | null;
-  /** The journey's steps, in order. */
-  steps: string[];
-  completed: string[];
-  skipped: string[];
-  /** Finished steps' answers, by step id. */
-  answers: Record<string, AnswersWire>;
-  draft: DraftWire | null;
-  deferredAt: string | null;
-  autoOpen: boolean;
-  startedAt: string | null;
-  completedAt: string | null;
-  updatedAt: string;
-}
 
 /** Answers must stay small and plain: no credential-like keys, ≤ 50 keys, ≤ 16 KB. */
 const SECRETISH = /(password|passcode|secret|token|otp|backupcodes?|cardnumber|iban|cvc|cvv|pin)$/i;
@@ -206,73 +176,74 @@ export async function startRun(a: AuthData & { tenantID: string }, journey: Jour
   );
 }
 
-export async function readRun(a: AuthData & { tenantID: string }, runId: string) {
-  return withTenant(await getOrm(), a, async (em) => {
-    const row = await em.findOne(JourneyRunRow, { id: runId });
-    if (!row) throw coded.notFound("onboarding_journey_run_not_found", "journey run not found");
-    assertAccess(a, row);
-    return toWire(row);
-  });
+/** The run `runId` for the caller, or `not_found`. Runs inside the caller's transaction. */
+export async function readRunIn(
+  a: AuthData,
+  em: EntityManager,
+  runId: string,
+): Promise<JourneyRunWire> {
+  const row = await em.findOne(JourneyRunRow, { id: runId });
+  if (!row) throw coded.notFound("onboarding_journey_run_not_found", "journey run not found");
+  assertAccess(a, row);
+  return toWire(row);
 }
 
 /**
  * Record the step on screen. Touches `lastStep` only: status, steps, answers, draft, `deferredAt`
  * and `updatedAt` stay as they were. A complete run ignores it (returned unchanged), as drafts do.
+ * Runs inside the caller's transaction.
  */
-export async function savePosition(
-  a: AuthData & { tenantID: string },
+export async function savePositionIn(
+  a: AuthData,
+  em: EntityManager,
   runId: string,
   step: string,
 ): Promise<JourneyRunWire> {
-  return withTenant(await getOrm(), a, async (em) => {
-    const row = await em.findOne(
-      JourneyRunRow,
-      { id: runId },
-      { lockMode: LockMode.PESSIMISTIC_WRITE },
-    );
-    if (!row) throw coded.notFound("onboarding_journey_run_not_found", "journey run not found");
-    assertAccess(a, row);
-    const stepId = stepIdOf(row.journey as JourneyId, step);
-    if (row.status !== "complete" && row.lastStep !== stepId) {
-      row.lastStep = stepId;
-      await em.flush();
-    }
-    return toWire(row);
-  });
+  const row = await em.findOne(
+    JourneyRunRow,
+    { id: runId },
+    { lockMode: LockMode.PESSIMISTIC_WRITE },
+  );
+  if (!row) throw coded.notFound("onboarding_journey_run_not_found", "journey run not found");
+  assertAccess(a, row);
+  const stepId = stepIdOf(row.journey as JourneyId, step);
+  if (row.status !== "complete" && row.lastStep !== stepId) {
+    row.lastStep = stepId;
+    await em.flush();
+  }
+  return toWire(row);
 }
 
-/** Lock the run, check access, apply `change`, persist. */
-export async function mutateRun(
-  a: AuthData & { tenantID: string },
+/** Lock the run, check access, apply `change`, persist. Runs inside the caller's transaction. */
+export async function mutateRunIn(
+  a: AuthData,
+  em: EntityManager,
   runId: string,
   change: (row: JourneyRun, em: EntityManager) => RunState | null,
-): Promise<{ wire: JourneyRunWire; before: RunStatus }> {
-  return withTenant(await getOrm(), a, async (em) => {
-    const row = await em.findOne(
-      JourneyRunRow,
-      { id: runId },
-      { lockMode: LockMode.PESSIMISTIC_WRITE },
-    );
-    if (!row) throw coded.notFound("onboarding_journey_run_not_found", "journey run not found");
-    assertAccess(a, row);
-    const before = row.status as RunStatus;
-    const next = change(row, em);
-    if (next) {
-      const now = new Date();
-      row.status = next.status;
-      row.currentStep = next.currentStep;
-      row.completedSteps = [...next.completed];
-      row.skippedSteps = [...next.skipped];
-      row.answers = { ...next.answers };
-      row.draft = next.draft;
-      row.deferredAt = next.deferredAt ? new Date(next.deferredAt) : null;
-      if (next.status !== "not_started" && !row.startedAt) row.startedAt = now;
-      if (next.status === "complete" && !row.completedAt) row.completedAt = now;
-      row.updatedAt = now;
-      await em.flush();
-    }
-    return { wire: toWire(row), before };
-  });
+): Promise<JourneyRunWire> {
+  const row = await em.findOne(
+    JourneyRunRow,
+    { id: runId },
+    { lockMode: LockMode.PESSIMISTIC_WRITE },
+  );
+  if (!row) throw coded.notFound("onboarding_journey_run_not_found", "journey run not found");
+  assertAccess(a, row);
+  const next = change(row, em);
+  if (next) {
+    const now = new Date();
+    row.status = next.status;
+    row.currentStep = next.currentStep;
+    row.completedSteps = [...next.completed];
+    row.skippedSteps = [...next.skipped];
+    row.answers = { ...next.answers };
+    row.draft = next.draft;
+    row.deferredAt = next.deferredAt ? new Date(next.deferredAt) : null;
+    if (next.status !== "not_started" && !row.startedAt) row.startedAt = now;
+    if (next.status === "complete" && !row.completedAt) row.completedAt = now;
+    row.updatedAt = now;
+    await em.flush();
+  }
+  return toWire(row);
 }
 
 export function applyAction(row: JourneyRun, action: RunAction): RunState {

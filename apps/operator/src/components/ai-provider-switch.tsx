@@ -343,7 +343,7 @@ export function AiProviderSwitch(props: AiProviderSwitchProps) {
             <ConfirmNotes changes={changes} view={view} />
             {aborted ? (
               <Button size="sm" variant="secondary" onPress={onReload}>
-                <ArrowRotateRight aria-hidden className="size-4" />
+                <ArrowRotateRight aria-hidden className="size-4 rtl:-scale-x-100" />
                 {w("reload")}
               </Button>
             ) : null}
@@ -423,7 +423,7 @@ function RecheckBar({
         variant="secondary"
         onPress={onRecheck}
       >
-        <ArrowRotateRight aria-hidden className="size-4" />
+        <ArrowRotateRight aria-hidden className="size-4 rtl:-scale-x-100" />
         {isRechecking ? w("rechecking") : w("recheck")}
       </Button>
       <span className="text-muted">

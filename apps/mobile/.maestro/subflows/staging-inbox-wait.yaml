@@ -1,0 +1,23 @@
+# Waits for the next sign-in link mailed to INBOX_EMAIL (ACA-278): checks the e2e inbox about every
+# 5 s until a link this run has not used arrives, then leaves its token in output.inboxToken. The
+# script gives up after three minutes and fails the flow. The token never reaches a log line here.
+#
+# env: INBOX_EMAIL (the throwaway address); E2E_INBOX_API_KEY comes from the run (-e, Infisical /ci).
+appId: app.academorix.mobile
+---
+- evalScript: ${output.inboxToken = null}
+- evalScript: ${output.inboxTries = 0}
+- repeat:
+    while:
+      true: ${!output.inboxToken}
+    commands:
+      # A pause between checks: nothing has this id, so the wait always runs its full 5 s.
+      - extendedWaitUntil:
+          visible:
+            id: "e2e.inbox.pause"
+          timeout: 5000
+          optional: true
+      - runScript:
+          file: ../scripts/staging-inbox.js
+          env:
+            INBOX_EMAIL: ${INBOX_EMAIL}

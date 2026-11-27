@@ -23,6 +23,11 @@ catalog:
   "@expo-google-fonts/barlow": 0.4.1
   "@expo-google-fonts/barlow-condensed": 0.4.1
   "@expo-google-fonts/changa": 0.4.2
+  # The phone's self-hosted faces for Bengali, Devanagari (hi) and Malayalam (ACA-2070): loaded only when the
+  # language in that script is chosen (lib/typography.ts), so other members never load them.
+  "@expo-google-fonts/noto-sans-bengali": 0.4.4
+  "@expo-google-fonts/noto-sans-devanagari": 0.4.2
+  "@expo-google-fonts/noto-sans-malayalam": 0.4.2
   "@expo-google-fonts/roboto": 0.4.3
   "@expo-google-fonts/roboto-condensed": 0.4.2
   "@expo-google-fonts/tajawal": 0.4.1

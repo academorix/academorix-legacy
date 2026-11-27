@@ -18,7 +18,7 @@ import {
   useRevokeWalletPass,
   useWalletPasses,
 } from "@academorix/api/react";
-import { ACADEMORIX_LOCALES } from "@academorix/i18n/definitions";
+import { ACADEMORIX_LOCALES } from "@academorix/i18n/definitions/locales";
 import type { Id } from "@academorix/domain";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";

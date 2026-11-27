@@ -23,7 +23,7 @@ import {
   type NotificationCategory,
   type StepId,
 } from "@academorix/domain";
-import { ACADEMORIX_LOCALES, type AcademorixLocale } from "@academorix/i18n/definitions";
+import { ACADEMORIX_LOCALES, type AcademorixLocale } from "@academorix/i18n/definitions/locales";
 import * as Haptics from "@/lib/haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button, ListGroup } from "heroui-native";

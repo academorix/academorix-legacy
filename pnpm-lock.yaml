@@ -204,6 +204,15 @@ catalogs:
     '@expo-google-fonts/changa':
       specifier: 0.4.2
       version: 0.4.2
+    '@expo-google-fonts/noto-sans-bengali':
+      specifier: 0.4.4
+      version: 0.4.4
+    '@expo-google-fonts/noto-sans-devanagari':
+      specifier: 0.4.2
+      version: 0.4.2
+    '@expo-google-fonts/noto-sans-malayalam':
+      specifier: 0.4.2
+      version: 0.4.2
     '@expo-google-fonts/roboto':
       specifier: 0.4.3
       version: 0.4.3
@@ -1223,6 +1232,15 @@ importers:
         specifier: 'catalog:'
         version: 0.4.1
       '@expo-google-fonts/changa':
+        specifier: 'catalog:'
+        version: 0.4.2
+      '@expo-google-fonts/noto-sans-bengali':
+        specifier: 'catalog:'
+        version: 0.4.4
+      '@expo-google-fonts/noto-sans-devanagari':
+        specifier: 'catalog:'
+        version: 0.4.2
+      '@expo-google-fonts/noto-sans-malayalam':
         specifier: 'catalog:'
         version: 0.4.2
       '@expo-google-fonts/roboto':
@@ -4670,6 +4688,15 @@ packages:
 
   '@expo-google-fonts/changa@0.4.2':
     resolution: {integrity: sha512-RY8L/Fej6xm0R5LU3QL2CJ1W6vLVhhl2ZE5DJIdBOLS1jCKx4AwZFwRRkD8gMgPP4x6H7ZHAKKBPgnKX5PjcGw==}
+
+  '@expo-google-fonts/noto-sans-bengali@0.4.4':
+    resolution: {integrity: sha512-Ya58tLTEdP4P5EF3ZXTM829/g57mbfW8OrD16MMZr2sC3nIKItl/3J9tZlk1nrtqfFGzIgxb+zt/hLjAaTAQgQ==}
+
+  '@expo-google-fonts/noto-sans-devanagari@0.4.2':
+    resolution: {integrity: sha512-tYN501LDwk9bVc4HlHjAG2l2du08rvjexMdf3bO6u4idUk4mI1QxdnCaOfBq+U27RHM33CR5PmYfXcgEHXrovg==}
+
+  '@expo-google-fonts/noto-sans-malayalam@0.4.2':
+    resolution: {integrity: sha512-TZfS4nKhsQftD4nJr5R4fOO7EKe0L5RAscmYehignHr5JJVzW49Nxom0w0rnmHDU2iV3zWIOeyx3rN3bkHGI0A==}
 
   '@expo-google-fonts/roboto-condensed@0.4.2':
     resolution: {integrity: sha512-O4fsLz/61XD6sY9HEmNpjNh0GNOagmEIWh+F7l+CocU0FSBq5MK1Ipzklsec7i4LQk1fWKF7AdOnOn6QhHQowg==}
@@ -20024,6 +20051,12 @@ snapshots:
   '@expo-google-fonts/barlow@0.4.1': {}
 
   '@expo-google-fonts/changa@0.4.2': {}
+
+  '@expo-google-fonts/noto-sans-bengali@0.4.4': {}
+
+  '@expo-google-fonts/noto-sans-devanagari@0.4.2': {}
+
+  '@expo-google-fonts/noto-sans-malayalam@0.4.2': {}
 
   '@expo-google-fonts/roboto-condensed@0.4.2': {}
 

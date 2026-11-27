@@ -37,6 +37,11 @@
       "types": "./dist/definitions/index.d.mts",
       "default": "./dist/definitions/index.mjs"
     },
+    "./definitions/locales": {
+      "academorix-source": "./definitions/locales.ts",
+      "types": "./dist/definitions/locales.d.mts",
+      "default": "./dist/definitions/locales.mjs"
+    },
     "./locales/en.json": "./locales/en.json",
     "./locales/ar.json": "./locales/ar.json",
     "./locales/hi.json": "./locales/hi.json",

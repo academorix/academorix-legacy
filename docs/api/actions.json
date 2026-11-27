@@ -14,7 +14,7 @@
    "none": 319
   },
   "exposedWritesWithPermission": 394,
-  "exposedWritesWithGuardOnly": 172,
+  "exposedWritesWithGuardOnly": 173,
   "exposedWritesWithAudit": 448,
   "exposedWritesIdempotent": 723,
   "withRisk": 696,
@@ -22666,7 +22666,9 @@
    "permission": [],
    "permissionSource": "none",
    "permissionChecks": [],
-   "guards": [],
+   "guards": [
+    "requireFamilyConsent"
+   ],
    "risk": null,
    "idempotency": "required",
    "audit": [
@@ -90540,7 +90542,9 @@
    "permissionChecks": [
     "wearables.view"
    ],
-   "guards": [],
+   "guards": [
+    "requireFamilyConsent"
+   ],
    "risk": null,
    "idempotency": "none",
    "audit": [],
@@ -91120,6 +91124,7 @@
     "wearables.view"
    ],
    "guards": [
+    "requireFamilyConsent",
     "requireForAthlete"
    ],
    "risk": null,
@@ -91166,6 +91171,7 @@
     "wearables.view"
    ],
    "guards": [
+    "requireFamilyConsent",
     "requireForAthlete"
    ],
    "risk": null,

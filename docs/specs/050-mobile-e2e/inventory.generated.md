@@ -66,7 +66,7 @@
 | `/development/gradings` | Gradings | performance | — |
 | `/development/skills/[challengeId]` | Flag, SkillChallenge | performance | CloseSkillChallenge, DeleteSkillAttempt, ReviewSkillAttempt |
 | `/development/skills/new` | Flag, TeamSkillChallenges | performance | CreateSkillChallenge |
-| `/development/skills/record` | Flag, SkillChallenge | performance | RecordSkillAttempt |
+| `/development/skills/record` | FamilyConsentStatus, Flag, SkillChallenge | performance | RecordSkillAttempt |
 | `/development/skills` | Flag, SkillTeams, TeamSkillChallenges | performance | — |
 | `/documents/new` | Athlete, FileDownloadUrl, FileUpload, Flag, OcrJob | documents | AddDocument, AttachDocumentFile, ConfirmOcrJob, DiscardOcrJob, ReplaceDocument, RetryOcrJob, SubmitOcrJob |
 | `/documents/sign/[id]` | SignatureRequest | documents | DeclineSignature, SignDocument |

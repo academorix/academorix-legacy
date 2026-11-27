@@ -7,10 +7,17 @@
 - Webhook bodies are hints. Always re-fetch through the API. Never trust a body's metrics.
 - First-use family consent (owner decision 27 Nov 2026, `family-consent.ts`): nothing processes a
   child's data before their family has given it (`safety.familyConsents`, asked on every connect,
-  first sync, webhook import and paid EPTS fetch). Connect and EPTS fetch answer
+  first sync, webhook import, paid EPTS fetch, EPTS job run and read). Connect, EPTS fetch and the
+  one-athlete reads (`wearableSessions?athleteId`, `wearableSession`, `eptsTimeline`) answer
   `wearables_family_consent_required` (after the access check, so another family's child stays
-  not_found); imports skip the child (webhook outcome `skipped_family_consent`). Tests set the answer
-  with `setWorldFamilyConsent` (test-world.ts); a world's athlete starts with it given.
+  not_found); team / event reads (`wearableSessions?teamId`, `teamLoad`, `eventLoad`) leave the
+  child out; imports skip the child (webhook outcome `skipped_family_consent`); a job confirmed
+  before a withdrawal is skipped before any paid call (`epts_request.skipped`, ids only). A
+  `data_processing` withdrawal (`consent-changed`, subscription `wearables-family-consent`,
+  `family-withdrawal.ts`) pauses the child's live Footbar links through `purgeConnection`: tokens
+  deleted, the Footbar user mapping removed, the connector told; imported data stays under the
+  retention choice. Tests set the answer with `setWorldFamilyConsent` (test-world.ts); a world's
+  athlete starts with it given. `family-consent-safety.test.ts` is the one suite that calls safety.
 - EPTS: store aggregates only. Never repeat a billed tracking call (the aggregate is kept while events
   are pending). Publish the cost once (`cost_recorded_at` latch).
 - Display names in views (athlete, connected-by, consent-by, academy, matched session title) are

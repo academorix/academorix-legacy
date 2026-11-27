@@ -90,6 +90,13 @@ nothing. Idempotent: a redelivery deletes zero rows.`,
         handler: { file: "./webhook", export: "handleWebhookDelivery" }, // the inline arrow, named
         retryPolicy: { minBackoff: "30s", maxBackoff: "10m", maxRetries: 5 },
       },
+      {
+        // The first-use family consent withdrawn (27 Nov 2026): pause the link, delete its tokens.
+        name: "wearables-family-consent",
+        export: "_familyConsent",
+        topic: { file: "../../care/safety/events", export: "consentChanged" },
+        handler: { file: "./family-withdrawal", export: "handleFamilyConsentChanged" },
+      },
     ],
   },
   endpoints: [

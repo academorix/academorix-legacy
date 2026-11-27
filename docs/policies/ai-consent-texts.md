@@ -713,6 +713,33 @@ The live text is `CONSENT_CENTER_LABELS.skills_challenges` and `mobile.safety.co
 - Название: Челленджи по навыкам
 - Описание: Вы можете снимать на свой телефон, как ребёнок выполняет челлендж, заданный тренером (например, чеканку), — до 60 секунд за раз. В клипе может быть видна обстановка вашего дома. Звук удаляется до измерения, и его никто не слушает. Измеряется только количество или время — по движениям ребёнка и мячу, никогда по лицу или голосу. Тренеры ребёнка видят каждый результат. Семьи товарищей по команде видят результат вашего ребёнка только как анонимное место в таблице лидеров команды, а имя — только если вы также разрешите «Имя в таблицах лидеров по навыкам». Клипы хранятся только в ОАЭ; если их обрабатывают в Ирландии (ЕС), там ничего не сохраняется. Клипы удаляются в течение 30 дней.
 
+### B1 and B11, text version `2026-11-27.1` (CTO ruling of 27 Nov 2026)
+
+The live location sentence of both texts no longer names a country in the EU: it is the processing
+sentence of the first-use family consent (`familyConsent.point.processing.body`, "Video analysis
+runs on secure servers in the EU, or in the US if the EU is unavailable"). Both versions were bumped
+(`VIDEO_ANALYSIS_CONSENT_TEXT_VERSION`, `SKILLS_CHALLENGES_CONSENT_TEXT_VERSION` = `2026-11-27.1`), so
+a yes to `2026-11-23.1` is asked again. The live texts are `CONSENT_CENTER_LABELS` and the en / ar /
+ru catalogues (the twelve newer catalogues fall back to English, ACA-2125).
+
+- B1 (en): … Video is hosted on Google Cloud in Doha, Qatar. Video analysis runs on secure servers in
+  the EU, or in the US if the EU is unavailable, and nothing is kept there. Raw video is deleted
+  after 30 days.
+- B1 (ar): … يُستضاف الفيديو على Google Cloud في الدوحة، قطر. ويجري تحليل الفيديو على خوادم آمنة في
+  الاتحاد الأوروبي، أو في الولايات المتحدة إذا تعذّر ذلك في الاتحاد الأوروبي، ولا يُحتفَظ بشيء منه
+  هناك. …
+- B1 (ru): … Видео размещено в Google Cloud в Дохе, Катар. Видеоанализ выполняется на защищённых
+  серверах в ЕС, а если ЕС недоступен — в США; там ничего не сохраняется. …
+- B11 (en): … Clips are hosted on Google Cloud in Doha, Qatar. They are analysed on secure servers in
+  the EU, or in the US if the EU is unavailable, and nothing is kept there. Clips are deleted within
+  30 days.
+- B11 (ar): … تُستضاف المقاطع على Google Cloud في الدوحة، قطر. وتُحلَّل على خوادم آمنة في الاتحاد
+  الأوروبي، أو في الولايات المتحدة إذا تعذّر ذلك في الاتحاد الأوروبي، ولا يُحتفَظ بشيء منها هناك. …
+- B11 (ru): … Клипы размещены в Google Cloud в Дохе, Катар. Они анализируются на защищённых серверах
+  в ЕС, а если ЕС недоступен — в США; там ничего не сохраняется. …
+
+The older texts above (the UAE and Ireland wording) are kept as the record of what was shown before.
+
 ### B12. Video and your child: one guardian text for counsel (DRAFT, ACA-871)
 
 Status: **DRAFT for counsel's approval, not in code.** Written on 26 Nov 2026 on the CTO's
@@ -721,8 +748,9 @@ child, what B1, B3, B11 and the `leaderboard_name` text say in pieces: sound rem
 recognition, anonymous ranks, who sees what, how long things are kept, and how to withdraw. Every
 claim is mapped to the code that enforces it in
 `docs/reviews/video-consent-counsel-2026-11-26/README.md`. The facts match the live texts of
-version `2026-11-23.1` (Google Cloud in Doha, Qatar; processing may run in Ireland, where nothing is
-kept), not the UAE wording still shown in B1 to B3 above.
+version `2026-11-27.1` (Google Cloud in Doha, Qatar; analysed on secure servers in the EU, or in
+the US if the EU is unavailable, where nothing is kept), not the UAE wording still shown in B1 to B3
+above.
 
 Where it would go once approved: the guardian's "Learn more" for `video_analysis` and
 `skills_challenges` (it replaces B3 for a child; B2 and an adult's own text stay as they are). The
@@ -751,7 +779,8 @@ Trial-day video (B10) is a separate consent on the trial registration and is not
 - **How long.** Raw video is deleted 30 days after it is uploaded. Skills challenge clips are deleted
   within 30 days of being measured (the academy may choose sooner). Highlight clips are kept until
   the end of the season, or a year after the match if the season has no end date. Numbers are kept as long as the academy keeps performance records. Video is
-  hosted on Google Cloud in Doha, Qatar; if it is processed in Ireland (EU), nothing is kept there.
+  hosted on Google Cloud in Doha, Qatar. Video analysis runs on secure servers in the EU, or in the
+  US if the EU is unavailable, and nothing is kept there.
 - **Your choice, and how to withdraw.** No answer means no. At any time, open the Consent Centre in
   the app, choose your child and turn off Video analysis or Skills challenges. Your child's clips,
   highlight clips and numbers are deleted at once and can't be brought back, and your child is not
@@ -777,7 +806,8 @@ Trial-day video (B10) is a separate consent on the trial registration and is not
 - **مدة الحفظ.** يُحذف الفيديو الخام بعد ٣٠ يوماً من رفعه. وتُحذف مقاطع تحديات المهارات خلال ٣٠ يوماً
   من قياسها (ويمكن للأكاديمية أن تختار مدة أقصر). وتُحفظ مقاطع أبرز اللقطات حتى نهاية الموسم، أو لمدة سنة بعد المباراة إذا لم يكن للموسم تاريخ انتهاء. وتُحفظ
   الأرقام ما دامت الأكاديمية تحتفظ بسجلات الأداء. يُستضاف الفيديو على Google Cloud في الدوحة، قطر،
-  وإذا عُولِج في أيرلندا (الاتحاد الأوروبي) فلا يُحتفَظ بشيء منه هناك.
+  ويجري تحليل الفيديو على خوادم آمنة في الاتحاد الأوروبي، أو في الولايات المتحدة إذا تعذّر ذلك في
+  الاتحاد الأوروبي، ولا يُحتفَظ بشيء منه هناك.
 - **القرار لك، وكيف تسحب موافقتك.** عدم اتخاذ قرار يعني الرفض. افتح مركز الموافقات في التطبيق في أي
   وقت، واختر طفلك، وأوقف «تحليل الفيديو» أو «تحديات المهارات». تُحذف مقاطع طفلك ومقاطع أبرز لقطاته
   وأرقامه فوراً ولا يمكن استعادتها، ولا يُقاس طفلك في أي فيديو لاحق. قد يظل طفلك ظاهراً في الفيديو
@@ -805,8 +835,8 @@ Trial-day video (B10) is a separate consent on the trial registration and is not
 - **Сколько хранится.** Исходное видео удаляется через 30 дней после загрузки. Клипы челленджей
   удаляются в течение 30 дней после измерения (академия может выбрать срок короче). Клипы с лучшими
   моментами хранятся до конца сезона, а если дата окончания сезона не задана — год после матча. Числа хранятся столько же, сколько академия хранит данные о
-  результатах. Видео размещено в Google Cloud в Дохе, Катар; если его обрабатывают в Ирландии (ЕС),
-  там ничего не сохраняется.
+  результатах. Видео размещено в Google Cloud в Дохе, Катар. Видеоанализ выполняется на защищённых
+  серверах в ЕС, а если ЕС недоступен — в США; там ничего не сохраняется.
 - **Ваш выбор и как отозвать согласие.** Нет решения — значит нет. В любой момент откройте Центр
   согласий в приложении, выберите ребёнка и выключите «Видеоанализ» или «Челленджи по навыкам».
   Клипы, клипы с лучшими моментами и числа ребёнка сразу удаляются, восстановить их нельзя, и в

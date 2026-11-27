@@ -65,3 +65,22 @@ describe("the consent step sends nothing to analytics or notifications", () => {
     }
   });
 });
+
+describe("the step answers with the words this build carries (round-1 review D1)", () => {
+  const src = readFileSync(
+    fileURLToPath(new URL("../app/family-consent.tsx", import.meta.url)),
+    "utf8",
+  );
+
+  it("sends and shows the bundled FAMILY_CONSENT_VERSION, never the server's version", () => {
+    expect(src).toMatch(/version: FAMILY_CONSENT_VERSION, channel: "mobile"/);
+    expect(src).toMatch(/familyConsent\.step\.version", \{ version: FAMILY_CONSENT_VERSION \}/);
+    expect(src).not.toMatch(/version: s\.version/);
+  });
+
+  it("asks to update the app instead of offering Agree when the versions differ", () => {
+    expect(src).toMatch(/familyConsentAnswerMode\(s\.version\)/);
+    expect(src).toMatch(/familyConsent\.outdated\.appTitle/);
+    expect(src).toMatch(/blocking && !readOnly && !outdated/);
+  });
+});

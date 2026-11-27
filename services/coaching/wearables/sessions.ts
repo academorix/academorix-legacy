@@ -20,6 +20,7 @@ import { authAs } from "../../lib/synthetic-auth";
 import { allowedForAthlete, allowedForTeam, athleteAccess, requireForAthlete } from "./access";
 import { PlacementRow, SessionRow, type Connection, type WearableSessionEntity } from "./entities";
 import { wearableSessionImported, type SuggestionInputV1 } from "./events";
+import { familyConsented, requireFamilyConsent } from "./family-consent";
 import { getOrm } from "./orm";
 import type { SessionMatchWire, WearableMetricsWire } from "./wire";
 import { eptsView, type EptsTimelineWire } from "./epts-view";
@@ -288,6 +289,8 @@ export async function wearableSessionsHandler(
   if (q.athleteId) {
     fromPublicId("athlete", q.athleteId);
     await requireForAthlete(a, "wearables.view", await athleteAccess(em, q.athleteId));
+    // The child's data is served only while the family consent stands (as video and AI reads).
+    await requireFamilyConsent(a, q.athleteId);
     athleteIds = [q.athleteId];
   } else {
     fromPublicId("team", q.teamId!);
@@ -299,7 +302,10 @@ export async function wearableSessionsHandler(
     const path = placements[0]?.scopePath;
     if (!path || !allowedForTeam(a, "wearables.view", { id: q.teamId!, scopePath: path }))
       throw coded.notFound("wearables_team_not_found", "team not found");
-    athleteIds = placements.map((p) => p.athleteId);
+    // A team's list leaves out a child whose family consent does not stand.
+    const roster = placements.map((p) => p.athleteId);
+    const allowed = await familyConsented(a.tenantID, roster, a);
+    athleteIds = roster.filter((id) => allowed.has(id));
   }
   if (!athleteIds.length)
     return {
@@ -382,6 +388,8 @@ export async function wearableSessionHandler(
   if (!s) throw coded.notFound("wearables_session_not_found", "session not found");
   const acc = await athleteAccess(em, s.athleteId);
   await requireForAthlete(a, "wearables.view", acc);
+  // The child's data is served only while the family consent stands (as video and AI reads).
+  await requireFamilyConsent(a, s.athleteId);
   const canFetch = await allowedForAthlete(a, "wearables.epts.fetch", acc);
   return { tenantId: a.tenantID, s, canFetch, epts: await eptsView(em, s.id) };
 }
@@ -462,6 +470,9 @@ export function prepareTeamLoad(req: { teamId: string; weeks?: Query<number> }):
 /** What `teamLoadHandler` reads inside the transaction. */
 export interface TeamLoadRead extends TeamLoadWindow {
   tenantId: string;
+  /** Every athlete placed on the team. */
+  rosterCount: number;
+  /** The placed athletes whose family consent stands: the only ones whose data is read. */
   ids: string[];
   sessions: WearableSessionEntity[];
   conns: { athlete_id: string; status: string }[];
@@ -482,7 +493,10 @@ export async function teamLoadHandler(
   const path = placements[0]?.scopePath;
   if (!path || !allowedForTeam(a, "wearables.view", { id: teamId, scopePath: path }))
     throw coded.notFound("wearables_team_not_found", "team not found");
-  const ids = placements.map((p) => p.athleteId);
+  // The report leaves out a child whose family consent does not stand (no row, no data).
+  const roster = placements.map((p) => p.athleteId);
+  const allowed = await familyConsented(a.tenantID, roster, a);
+  const ids = roster.filter((id) => allowed.has(id));
   const sessions = ids.length
     ? await em.find(SessionRow, {
         athleteId: { $in: ids as never[] },
@@ -495,7 +509,7 @@ export async function teamLoadHandler(
         [pgArray(ids.map((i) => fromPublicId("athlete", i)))],
       )
     : [];
-  return { ...window, tenantId: a.tenantID, ids, sessions, conns };
+  return { ...window, tenantId: a.tenantID, rosterCount: roster.length, ids, sessions, conns };
 }
 
 /** After the transaction: the names, the weekly sums and the roster counts. */
@@ -527,7 +541,7 @@ export async function finishTeamLoad(data: TeamLoadRead): Promise<TeamLoadWire> 
     weeks: w,
     weekStarts:
       rows[0]?.weekly.map((x) => x.weekStart) ?? weeklyLoad([], now, w).map((x) => x.weekStart),
-    rosterCount: data.ids.length,
+    rosterCount: data.rosterCount,
     connectedCount: rows.filter((r) => r.connection === "connected").length,
     rows,
   };
@@ -567,7 +581,17 @@ export async function eventLoadHandler(
   );
   if (!p || !allowedForTeam(a, "wearables.view", { id: teamId, scopePath: p.scopePath }))
     throw coded.notFound("wearables_session_not_found", "session not found");
-  return { tenantId: a.tenantID, eventId, rows: sessions };
+  // A child whose family consent does not stand is left out.
+  const allowed = await familyConsented(
+    a.tenantID,
+    sessions.map((x) => x.athleteId),
+    a,
+  );
+  return {
+    tenantId: a.tenantID,
+    eventId,
+    rows: sessions.filter((x) => allowed.has(x.athleteId)),
+  };
 }
 
 /** After the transaction: names and the matched session's title. */

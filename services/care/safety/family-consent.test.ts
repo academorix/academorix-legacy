@@ -313,6 +313,48 @@ describe("console: every family's state, read-only, with the Consent Centre repo
     expect(report.totals.total).toBe(report.rows.length);
     expect((await refusal(safety.familyConsentReport(as(g))))[0]).toBe("permission_denied");
   });
+
+  it("lists a guardian blocked by a pending child, as the gate counts it; never an archived one", async () => {
+    const g = authAs({
+      tenantID: A.tenantId,
+      grants: [grant("guardian", A.rootPath)],
+      name: "Pia Pending",
+    });
+    const child = async (status: string) => {
+      const athleteId = newPublicId("athlete");
+      await safety.syncAthlete(
+        {
+          athleteId,
+          scopePath: A.u10.path,
+          firstName: `Noor${status}`,
+          lastName: "Pending",
+          dateOfBirth: `${new Date().getUTCFullYear() - 8}-04-01`,
+          athleteUserId: null,
+          status,
+          guardians: [{ userId: g.userID, name: "Pia Pending", isPrimary: true }],
+          teams: [{ teamId: A.u10.id, teamName: "U10 Boys", teamPath: A.u10.path }],
+        },
+        as(A.owner),
+      );
+      return athleteId;
+    };
+    const pending = await child("pending");
+    await child("archived");
+    // The guardian's own gate blocks them for the pending child.
+    expect(await safety.familyConsentStatus(as(g))).toMatchObject({
+      state: "required",
+      blocking: true,
+      children: [{ athleteId: pending, unlocked: false, pending: true }],
+    });
+    // The console report shows the same family, with the pending child only.
+    const row = (await safety.familyConsentReport(as(A.owner))).rows.find(
+      (r) => r.guardianUserId === g.userID,
+    );
+    expect(row).toMatchObject({
+      state: "required",
+      children: [{ athleteId: pending, unlocked: false }],
+    });
+  });
 });
 
 describe("tenant isolation", () => {

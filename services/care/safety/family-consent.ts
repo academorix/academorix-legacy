@@ -301,8 +301,9 @@ async function announceWithdrawal(tenantId: string, athleteId: string, at: strin
 /**
  * Every family's first-use consent state, read-only, for console staff whose grants cover the
  * child (the Consent Centre report's permission, `console.access`; no new permission). One row per
- * guardian of an active child under 18 in reach: their state, their latest current yes (time,
- * version, channel) and, per child, whether the gated features may run.
+ * guardian of a child under 18 in reach who is not archived (pending children included, the same
+ * children the guardian's own gate counts in `childrenOf`): their state, their latest current yes
+ * (time, version, channel) and, per child, whether the gated features may run.
  */
 export const familyConsentReport = api(
   { expose: true, auth: true, method: "GET", path: "/safety/admin/family-consents" },
@@ -311,7 +312,7 @@ export const familyConsentReport = api(
       const a = tenantCaller();
       requirePermission(a, "console.access", null);
       return read(a, async (em) => {
-        const kids = (await em.find(AthleteRow, { status: "active" })).filter(
+        const kids = (await em.find(AthleteRow, { status: { $ne: "archived" } })).filter(
           (x) => consoleCovers(a, x.scopePath) && isChild(x),
         );
         const ids = kids.map((x) => x.id as string);

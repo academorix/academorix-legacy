@@ -189,11 +189,19 @@ export async function familyConsentEntries(
   athleteIds: readonly string[],
 ): Promise<FamilyConsentEntry[]> {
   if (athleteIds.length === 0) return [];
-  const rows = await em.find(ConsentRow, {
-    athleteId: { $in: [...new Set(athleteIds)] as never[] },
-    kind: FAMILY_CONSENT_KIND,
-  });
+  // A fixed order (time, then id): with the domain's tie-break (`latestFamilyConsent`: a
+  // withdrawal stands over a yes at the same instant, then the greater id) the standing decision
+  // never depends on the order the database returns rows in.
+  const rows = await em.find(
+    ConsentRow,
+    {
+      athleteId: { $in: [...new Set(athleteIds)] as never[] },
+      kind: FAMILY_CONSENT_KIND,
+    },
+    { orderBy: { at: "asc", id: "asc" } },
+  );
   return rows.map((r) => ({
+    id: r.id as string,
     athleteId: r.athleteId as string,
     granted: r.granted,
     by: r.byUser as string,

@@ -34,12 +34,16 @@
   `consents` as kind `data_processing` (one row per child under 18, by the guardian, with
   `text_version` = `FAMILY_CONSENT_VERSION` and `channel` mobile | console; never the text) and is
   NOT a Consent Centre kind (`consentEntries` reads only those; `familyConsentEntries` reads it).
-  The latest decision for a child stands; a yes to an older version is "ask again". Until it is a
+  The latest decision for a child stands (read in a fixed order, time then id; at the same instant a
+  withdrawal stands over a yes, then the greater id); a yes to an older version is "ask again". The
+  apps send the version bundled with their words, never the one the status reports, and offer
+  "update the app" / "reload" instead of Agree when the two differ. Until it is a
   current yes, `aiConsents`, `videoConsents`, `skillsConsents` and `familyConsents` answer no for
   the child (an adult athlete is never gated), so video analysis, Academorix AI and wearables never
   process the child's data. `GET /safety/family-consent` is the caller's own state (`blocking` is
   the answer the apps rely on); `GET /safety/admin/family-consents` is read-only for console staff
-  (`console.access`, scoped by the child's node). Give and withdraw are not `safety-always`: while
+  (`console.access`, scoped by the child's node) and lists the same children the gate counts (every
+  child under 18 not archived, pending ones included). Give and withdraw are not `safety-always`: while
   the academy is read-only they get the read-only answer and the status says `canRecord: false`.
   - `sendEmergencyBroadcast` sends the alert (intents + `safety-alert`) BEFORE any session is
     cancelled, in every state. Cancelling is best effort per session (a refusal is listed in

@@ -14649,8 +14649,9 @@ export namespace safety {
         /**
          * Every family's first-use consent state, read-only, for console staff whose grants cover the
          * child (the Consent Centre report's permission, `console.access`; no new permission). One row per
-         * guardian of an active child under 18 in reach: their state, their latest current yes (time,
-         * version, channel) and, per child, whether the gated features may run.
+         * guardian of a child under 18 in reach who is not archived (pending children included, the same
+         * children the guardian's own gate counts in `childrenOf`): their state, their latest current yes
+         * (time, version, channel) and, per child, whether the gated features may run.
          */
         public async familyConsentReport(): Promise<FamilyConsentReportWire> {
             // Now make the actual call to the API
@@ -16994,7 +16995,8 @@ export namespace development {
 
         /**
          * Make (or remake) the athlete's stylised avatar. The athlete's coaches or guardians, only while
-         * photo consent is granted — the same rule as the card photo.
+         * photo consent is granted — the same rule as the card photo — and, for a child, once the family
+         * has given the first-use consent (`development_family_consent_required` until then).
          */
         public async createCardAvatar(athleteId: string, params: CreateCardAvatarRequest): Promise<CardAvatarWire> {
             // Convert our params into the objects we need for the request

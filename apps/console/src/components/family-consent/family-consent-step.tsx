@@ -1,6 +1,8 @@
 import { stableErrorCode, type FamilyConsentStatus } from "@academorix/api";
 import { useFamilyConsentStatus, useGiveFamilyConsent } from "@academorix/api/react";
 import {
+  FAMILY_CONSENT_VERSION,
+  familyConsentAnswerMode,
   familyConsentDocumentUrl,
   familyConsentStepMode,
   type FamilyConsentDocumentKind,
@@ -22,8 +24,11 @@ import { useI18n } from "@/lib/i18n";
  * whenever the consent version changes. It says what is processed and where (stored in Doha,
  * Qatar; AI and video in the EU or the United States), in the words of the approved legal
  * documents v1.0, and links the privacy notice, the DPA and its sub-processors. "Agree and
- * continue" records the answer through `useGiveFamilyConsent` (channel `console`); the server
- * decides when the step shows (`blocking`) and what the features may do, never this screen.
+ * continue" records the answer through `useGiveFamilyConsent` (channel `console`) with the version
+ * of the words this bundle carries (`FAMILY_CONSENT_VERSION`), never the server's: when the server
+ * asks for another version (a tab on an old bundle), the step asks to reload instead of offering
+ * Agree. The server decides when the step shows (`blocking`) and what the features may do, never
+ * this screen.
  * Until the guardian agrees, video analysis, Academorix AI and wearables stay off for their
  * children (enforced by the server). The step carries no child's name and sends no analytics.
  */
@@ -78,15 +83,18 @@ export function FamilyConsentStep({
   const mode = familyConsentStepMode(status);
   const again = mode === "again";
   const readOnly = mode === "read_only";
+  // The words on screen are this bundle's; a yes to another version would record unseen words.
+  const outdated = !readOnly && familyConsentAnswerMode(status.version) === "update";
 
   const submit = () => {
     give.mutate(
-      { version: status.version, channel: "console" },
+      { version: FAMILY_CONSENT_VERSION, channel: "console" },
       {
         onSuccess: () => notify.success(t("familyConsent.agree.saved")),
         onError: (e) => {
           notify.apiError(e);
-          // The words moved on while the step was open: show the new version (nothing was recorded).
+          // The words moved on while the step was open: nothing was recorded; the fresh answer
+          // shows the reload notice (this tab carries the older words).
           if (stableErrorCode(e) === "safety_family_consent_version_changed") {
             setAgreed(false);
             void status$.refetch();
@@ -158,7 +166,7 @@ export function FamilyConsentStep({
             ))}
           </ul>
           <p className="type-caption text-muted">
-            {t("familyConsent.step.version", { version: status.version })}
+            {t("familyConsent.step.version", { version: FAMILY_CONSENT_VERSION })}
           </p>
         </section>
 
@@ -168,6 +176,22 @@ export function FamilyConsentStep({
               {t("familyConsent.readOnly.continue")}
             </Button>
             <SignOut onPress={() => void signOut().then(() => navigate("/signed-out"))} />
+          </div>
+        ) : outdated ? (
+          <div className="space-y-4">
+            <Notice
+              kind="warning"
+              title={t("familyConsent.outdated.webTitle")}
+              data-testid="family-consent-outdated"
+            >
+              {t("familyConsent.outdated.webBody")}
+            </Notice>
+            <div className="flex flex-wrap gap-2">
+              <Button data-testid="family-consent-reload" onPress={() => window.location.reload()}>
+                {t("console.configGate.reload")}
+              </Button>
+              <SignOut onPress={() => void signOut().then(() => navigate("/signed-out"))} />
+            </div>
           </div>
         ) : (
           <div className="space-y-4">

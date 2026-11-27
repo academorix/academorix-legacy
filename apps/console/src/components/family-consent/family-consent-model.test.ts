@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 
 import {
   consoleFamilyConsentGate,
@@ -65,4 +67,17 @@ test("the report searches guardians and children, and counts who still has to an
     "Sara Haddad Omar H. Lina H.",
   );
   assert.equal(familyConsentOutstanding({ askAgain: 2, required: 3 }), 5);
+});
+
+test("the step answers with the words this bundle carries, and asks to reload otherwise", () => {
+  const src = readFileSync(
+    fileURLToPath(new URL("./family-consent-step.tsx", import.meta.url)),
+    "utf8",
+  );
+  assert.match(src, /version: FAMILY_CONSENT_VERSION, channel: "console"/);
+  assert.match(src, /familyConsent\.step\.version", \{ version: FAMILY_CONSENT_VERSION \}/);
+  assert.doesNotMatch(src, /version: status\.version/);
+  assert.match(src, /familyConsentAnswerMode\(status\.version\)/);
+  assert.match(src, /familyConsent\.outdated\.webTitle/);
+  assert.match(src, /window\.location\.reload\(\)/);
 });

@@ -24,9 +24,33 @@ export type FamilyConsentKind = typeof FAMILY_CONSENT_KIND;
 /**
  * The version of the family consent: the legal documents' version and the wording's date. Bump it
  * whenever the words, the processing locations or the legal documents change: every guardian is
- * then asked again on their next open and the gated features pause until they answer.
+ * then asked again on their next open and the gated features pause until they answer (legal v1.1
+ * later is such a bump). The apps carry the words in their catalogues and send THIS bundled value
+ * with a yes, never the version the server reports (see `familyConsentAnswerMode`), so the ledger
+ * only ever records a yes to the words the guardian was shown.
+ * 2026-11-27.2 (CTO ruling of 27 Nov 2026): the processing point reads "Video analysis runs on
+ * secure servers in the EU, or in the US if the EU is unavailable. Your data is stored in our
+ * hosting region." (2026-11-27.1 was never released.)
  */
-export const FAMILY_CONSENT_VERSION = `${LEGAL_VERSION}+2026-11-27.1`;
+export const FAMILY_CONSENT_VERSION = `${LEGAL_VERSION}+2026-11-27.2`;
+
+/**
+ * What the consent step offers, comparing the version the server asks for with the version of the
+ * words this app carries (`bundled`, normally `FAMILY_CONSENT_VERSION` from this package):
+ *  - `agree`: they match, so the guardian reads the current words and may agree;
+ *  - `update`: they differ (an older store build or OTA, a console tab on an old bundle, or an app
+ *    newer than the server): the app must not offer Agree. The phone asks to update the app, the
+ *    console to reload the page. A yes is only ever sent with `bundled`, and the server refuses it
+ *    when it is not the current version, so the ledger never records words that weren't shown.
+ */
+export type FamilyConsentAnswerMode = "agree" | "update";
+
+export function familyConsentAnswerMode(
+  serverVersion: string,
+  bundled: string = FAMILY_CONSENT_VERSION,
+): FamilyConsentAnswerMode {
+  return serverVersion === bundled ? "agree" : "update";
+}
 
 /** Where the guardian gave it. */
 export type FamilyConsentChannel = "mobile" | "console";
@@ -71,6 +95,8 @@ export const FAMILY_CONSENT_FEATURES: readonly FamilyConsentFeature[] = [
 
 /** One family consent decision for one child, as the ledger keeps it. */
 export interface FamilyConsentEntry {
+  /** The ledger row's id, when read from the ledger: the last tie-break between equal times. */
+  id?: string;
   athleteId: string;
   granted: boolean;
   /** The guardian who decided (a user id). */
@@ -88,12 +114,25 @@ export function familyConsentGrantCurrent(
   return !!e && e.granted && e.textVersion === FAMILY_CONSENT_VERSION;
 }
 
+/**
+ * Does `e` stand over `out`? The later time wins. Two decisions at the same instant are ordered
+ * the same way whatever order the rows were read in: a withdrawal stands over a yes (the safe
+ * answer), then the greater ledger id, then the later row read.
+ */
+function standsOver(e: FamilyConsentEntry, out: FamilyConsentEntry): boolean {
+  const at = Date.parse(e.at) - Date.parse(out.at);
+  if (at !== 0) return at > 0;
+  if (e.granted !== out.granted) return !e.granted;
+  if (e.id !== undefined && out.id !== undefined && e.id !== out.id) return e.id > out.id;
+  return true;
+}
+
 function latest(
   entries: readonly FamilyConsentEntry[],
   keep: (e: FamilyConsentEntry) => boolean,
 ): FamilyConsentEntry | null {
   let out: FamilyConsentEntry | null = null;
-  for (const e of entries) if (keep(e) && (out === null || e.at >= out.at)) out = e;
+  for (const e of entries) if (keep(e) && (out === null || standsOver(e, out))) out = e;
   return out;
 }
 

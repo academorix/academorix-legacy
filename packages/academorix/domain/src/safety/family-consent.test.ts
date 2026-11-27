@@ -6,6 +6,7 @@ import {
   FAMILY_CONSENT_FEATURES,
   FAMILY_CONSENT_KIND,
   FAMILY_CONSENT_VERSION,
+  familyConsentAnswerMode,
   familyConsentBlocks,
   familyConsentChildView,
   familyConsentDocumentUrl,
@@ -178,5 +179,44 @@ describe("what the apps draw from the server's family consent answer", () => {
     expect(familyConsentDocumentUrl("legal/dpa", "ru", "https://example.test/")).toBe(
       "https://example.test/legal/dpa",
     );
+  });
+});
+
+describe("two decisions at the same instant resolve the same way in any read order", () => {
+  const at = "2026-11-27T10:00:00.000Z";
+  const yes = { ...row("ath_1", "usr_a", at), id: "cen_1" };
+  const no = { ...row("ath_1", "usr_b", at, false), id: "cen_2" };
+
+  it("a withdrawal stands over a yes made at the same millisecond", () => {
+    expect(latestFamilyConsent([yes, no], "ath_1")?.granted).toBe(false);
+    expect(latestFamilyConsent([no, yes], "ath_1")?.granted).toBe(false);
+    expect(familyConsentUnlocked([no, yes], "ath_1")).toBe(false);
+  });
+
+  it("two equal answers at the same instant: the greater ledger id stands", () => {
+    const a = { ...row("ath_1", "usr_a", at), id: "cen_a", channel: "mobile" as const };
+    const b = { ...row("ath_1", "usr_a", at), id: "cen_b", channel: "console" as const };
+    expect(latestFamilyConsent([a, b], "ath_1")?.id).toBe("cen_b");
+    expect(latestFamilyConsent([b, a], "ath_1")?.id).toBe("cen_b");
+  });
+
+  it("times compare as instants, not as text", () => {
+    const later = row("ath_1", "usr_a", "2026-11-27T10:00:00.5Z", false);
+    const earlier = row("ath_1", "usr_a", "2026-11-27T10:00:00.400Z");
+    expect(latestFamilyConsent([later, earlier], "ath_1")?.granted).toBe(false);
+  });
+});
+
+describe("the app answers only with the words it carries (round-1 review D1)", () => {
+  it("offers Agree only when the server asks for the version bundled in the app", () => {
+    expect(familyConsentAnswerMode(FAMILY_CONSENT_VERSION)).toBe("agree");
+    expect(familyConsentAnswerMode(FAMILY_CONSENT_VERSION, FAMILY_CONSENT_VERSION)).toBe("agree");
+  });
+
+  it("an older app (or an app newer than the server) asks to update instead of agreeing", () => {
+    // The server moved on (a bump) while this build still carries the older words.
+    expect(familyConsentAnswerMode(`${LEGAL_VERSION}+2099-01-01.1`)).toBe("update");
+    // This build is ahead of the server it talks to.
+    expect(familyConsentAnswerMode(OLD)).toBe("update");
   });
 });

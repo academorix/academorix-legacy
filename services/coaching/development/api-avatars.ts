@@ -23,12 +23,15 @@ import { rootOf } from "./api-pathways";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { CardAvatarRow, DevAthleteRow, type CardAvatarRec } from "./entities";
+import { familyConsented, familyConsentRefusal, requireFamilyConsent } from "./family-consent";
 import { getOrm } from "./orm";
 
 /*
  * Stylised player avatars (row 12.25): the athlete's consented card photo → the avatar provider
  * → a rigged GLB + a PNG render stored as two private platform/files slots (owner = the athlete)
- * → one `card_avatars` row. A photo-consent withdrawal (people.athlete-updated) deletes both
+ * → one `card_avatars` row. A child's photo leaves for the provider only with the photo consent AND
+ * the first-use family consent (owner decision of 27 Nov 2026; asked again before the avatar is
+ * kept). A photo-consent withdrawal (people.athlete-updated) deletes both
  * files, the provider copy and the row (`withdrawCardAvatar`). A photoreal result is refused for
  * everyone (`checkAvatarResult`), so no age check can go stale.
  */
@@ -117,7 +120,8 @@ export interface CardAvatarWire {
 
 /**
  * Make (or remake) the athlete's stylised avatar. The athlete's coaches or guardians, only while
- * photo consent is granted — the same rule as the card photo.
+ * photo consent is granted — the same rule as the card photo — and, for a child, once the family
+ * has given the first-use consent (`development_family_consent_required` until then).
  */
 export const createCardAvatar = api(
   {
@@ -170,6 +174,10 @@ export const createCardAvatar = api(
               old: old ? stored(old) : null,
             };
           });
+
+          // The photo is about to leave for the provider: the family consent first (after the
+          // access check, so another family's child is still not_found).
+          await requireFamilyConsent(a, pre.athleteId);
 
           // Only the caller's own clean upload (files checks the uploader), never a URL.
           const photo = await files
@@ -240,6 +248,10 @@ export const createCardAvatar = api(
           };
 
           // Consent may have been withdrawn while the provider worked: re-check with the write.
+          if (!(await familyConsented(a, pre.athleteId))) {
+            await purge(avatar, undefined);
+            throw familyConsentRefusal();
+          }
           const kept = await withTenant(orm, a, async (em) => {
             const athlete = await em.findOne(DevAthleteRow, { id: pre.athleteId as never });
             if (!athlete?.photoConsent) return false;

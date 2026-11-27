@@ -349,6 +349,7 @@ export const SERVICE_ERROR_CODES = [
   "development_pathway_not_found",
   "development_pathways_are_for_academy_staff",
   "development_photo_consent_has_not_been_given",
+  "development_family_consent_required",
   "development_photo_is_not_ready_yet",
   "development_photofileid_must_be_file_id",
   "development_pick_later_due_date",

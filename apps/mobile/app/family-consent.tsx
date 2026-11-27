@@ -5,6 +5,8 @@ import {
 } from "@academorix/api/react";
 import { stableErrorCode } from "@academorix/api";
 import {
+  FAMILY_CONSENT_VERSION,
+  familyConsentAnswerMode,
   familyConsentDocumentUrl,
   familyConsentStepMode,
   type FamilyConsentDocumentKind,
@@ -69,7 +71,9 @@ const DOCUMENT_LABEL: Record<FamilyConsentDocumentKind, AcademorixMessageKey> = 
  * again whenever its version changes: what is processed, where it is stored and where AI and video
  * are processed (the catalogue's `familyConsent.point.*`), in the approved legal documents' words, with
  * the privacy notice, the DPA and its sub-processors linked. "Agree and continue" records it
- * through `useGiveFamilyConsent` (channel `mobile`). The server decides when this step blocks and
+ * through `useGiveFamilyConsent` (channel `mobile`) with the version of the words this build
+ * carries (`FAMILY_CONSENT_VERSION`), never the server's: when the server asks for another version
+ * (an older store build or update), the step asks to update the app instead of offering Agree. The server decides when this step blocks and
  * what the gated features may do (video analysis, Academorix AI, wearables); this screen only draws
  * its answer. Opened from Settings once given, it shows the consent with a way to withdraw.
  * No child's name, no analytics.
@@ -95,6 +99,8 @@ export default function FamilyConsentScreen() {
   const blocking = mode !== "given";
   const again = mode === "again";
   const readOnly = mode === "read_only";
+  // The words on screen are this build's; a yes to another version would record unseen words.
+  const outdated = blocking && !readOnly && familyConsentAnswerMode(s.version) === "update";
   const busy = give.isPending || withdraw.isPending;
 
   const agree = () => {
@@ -103,7 +109,7 @@ export default function FamilyConsentScreen() {
       return;
     }
     give.mutate(
-      { version: s.version, channel: "mobile" },
+      { version: FAMILY_CONSENT_VERSION, channel: "mobile" },
       {
         onSuccess: () => {
           void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -112,7 +118,8 @@ export default function FamilyConsentScreen() {
           router.replace("/");
         },
         onError: (e) => {
-          // The words moved on while the step was open: show the new version (nothing recorded).
+          // The words moved on while the step was open: nothing was recorded; the fresh answer
+          // shows the update notice (this build carries the older words).
           if (stableErrorCode(e) === "safety_family_consent_version_changed") {
             setAgreed(false);
             void status.refetch();
@@ -220,12 +227,21 @@ export default function FamilyConsentScreen() {
             />
           ))}
           <Text className="font-body text-xs text-muted">
-            {t("familyConsent.step.version", { version: s.version })}
+            {t("familyConsent.step.version", { version: FAMILY_CONSENT_VERSION })}
           </Text>
         </Rise>
 
         <Rise index={4} className="gap-3">
-          {blocking && !readOnly ? (
+          {outdated ? (
+            <Callout
+              tone="warning"
+              title={t("familyConsent.outdated.appTitle")}
+              testID="familyConsent.outdated"
+            >
+              {t("familyConsent.outdated.appBody")}
+            </Callout>
+          ) : null}
+          {blocking && !readOnly && !outdated ? (
             <>
               <CheckField
                 testID="familyConsent.agree"

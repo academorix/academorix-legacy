@@ -102,7 +102,10 @@ European region** (open question 6).
   stays on sample data until its own outbox uses this vault and `services/oversight` issues the key.
   On a shared phone (IN-6) the signed-in official is told how many sealed items of another official wait and
   the day they are deleted, never whose they are or what they hold; they can discard them sooner, unread, only
-  after a step-up (`security_setting`), and their own items stay.
+  after a step-up (`security_setting`), and their own items stay. The discard is audited on the server
+  (ACA-862): when next online the device sends one event with who discarded, the step-up id, the item count,
+  the other officials' ids and the deletion day, never an item or its content; the authority's audit log
+  holds it.
 - **The authority as a cross-tenant way in** (ADR 0030). An authority principal has no tenant. It reads only
   what academies report as aggregates and what an academy shares for an approved request; it never reads an
   academy's own database, and an academy never sees another academy's data.

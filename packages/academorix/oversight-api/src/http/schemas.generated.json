@@ -1441,6 +1441,72 @@
     "$ref": "#/$defs/InspectorDeviceKey"
    }
   },
+  "reportDeviceEvent": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": {
+    "event": true,
+    "clientEventId": true,
+    "actorId": true,
+    "stepUpId": true,
+    "count": true,
+    "officialIds": true,
+    "deletionDay": true,
+    "idempotencyKey": true
+   },
+   "input": {
+    "type": "object",
+    "properties": {
+     "event": {
+      "const": "inspection.foreign_unsent.discarded"
+     },
+     "clientEventId": {
+      "type": "string",
+      "description": "Made on the device at the discard (`dev_` and base64url): the event's own id."
+     },
+     "actorId": {
+      "type": "string",
+      "description": "The official who discarded them: the caller's own id, else `not_found`."
+     },
+     "stepUpId": {
+      "type": "string",
+      "description": "The step-up that allowed it: `stp_` and 32 hex digits of the session and its window's end."
+     },
+     "count": {
+      "type": "number",
+      "description": "How many items were deleted (1 to 10000)."
+     },
+     "officialIds": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "The officials whose items they were, each once (1 to 50), all of the caller's authority."
+     },
+     "deletionDay": {
+      "type": "string",
+      "description": "The day they were deleted from the device, in the server's clock of the step-up's answer."
+     },
+     "idempotencyKey": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "event",
+     "clientEventId",
+     "actorId",
+     "stepUpId",
+     "count",
+     "officialIds",
+     "deletionDay",
+     "idempotencyKey"
+    ],
+    "additionalProperties": false
+   },
+   "output": {
+    "$ref": "#/$defs/DeviceEventReceipt"
+   }
+  },
   "getVisitChecklist": {
    "deprecated": false,
    "inputOptional": false,
@@ -25866,6 +25932,29 @@
    ],
    "additionalProperties": false,
    "description": "The options a device needs to make its key (the shape of a WebAuthn creation request)."
+  },
+  "DeviceEventReceipt": {
+   "type": "object",
+   "properties": {
+    "clientEventId": {
+     "type": "string"
+    },
+    "auditId": {
+     "type": "string",
+     "description": "The audit line that records it."
+    },
+    "recorded": {
+     "type": "boolean",
+     "description": "`false` when the event was reported before: the first line stands and nothing is added."
+    }
+   },
+   "required": [
+    "clientEventId",
+    "auditId",
+    "recorded"
+   ],
+   "additionalProperties": false,
+   "description": "The server's receipt of a device audit event."
   },
   "DeviceKind": {
    "type": "string",

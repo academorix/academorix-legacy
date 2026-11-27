@@ -514,6 +514,52 @@ export interface DecideCorrectiveActionInput extends Idempotent {
   message?: string;
 }
 
+/**
+ * The audit events a device reports about itself once it is online (ACA-862). Today one: the
+ * signed-in official discarded another official's sealed items from a shared device (IN-6).
+ */
+export type DeviceAuditEventKind = "inspection.foreign_unsent.discarded";
+
+/** The fields a device audit event may carry, and no other: never an item, its content or a key. */
+export const DEVICE_AUDIT_EVENT_FIELDS = [
+  "event",
+  "clientEventId",
+  "actorId",
+  "stepUpId",
+  "count",
+  "officialIds",
+  "deletionDay",
+] as const;
+
+/**
+ * What the device queued when the signed-in official discarded another official's sealed items:
+ * who, the step-up that allowed it, how many, whose and the day. Ids, a count and a day only.
+ */
+export interface DeviceAuditEvent {
+  event: DeviceAuditEventKind;
+  /** Made on the device at the discard (`dev_` and base64url): the event's own id. */
+  clientEventId: string;
+  /** The official who discarded them: the caller's own id, else `not_found`. */
+  actorId: string;
+  /** The step-up that allowed it: `stp_` and 32 hex digits of the session and its window's end. */
+  stepUpId: string;
+  /** How many items were deleted (1 to 10000). */
+  count: number;
+  /** The officials whose items they were, each once (1 to 50), all of the caller's authority. */
+  officialIds: readonly string[];
+  /** The day they were deleted from the device, in the server's clock of the step-up's answer. */
+  deletionDay: IsoDate;
+}
+
+/** The server's receipt of a device audit event. */
+export interface DeviceEventReceipt {
+  clientEventId: string;
+  /** The audit line that records it. */
+  auditId: string;
+  /** `false` when the event was reported before: the first line stands and nothing is added. */
+  recorded: boolean;
+}
+
 export interface FieldApi {
   /** A day's visits as each inspector's route, with travel between the stops. */
   getInspectionRoute(query: RouteQuery): Promise<RouteView>;
@@ -528,6 +574,14 @@ export interface FieldApi {
    * caller's own key only. Never cached on the client (`gcTime: 0`).
    */
   getInspectorDeviceKey(): Promise<InspectorDeviceKey>;
+  /**
+   * Records an audit event the caller's device queued while offline (ACA-862): the discard of
+   * another official's sealed items. Needs `can.conductInspections`. Idempotent on
+   * `clientEventId`: a replay answers the first receipt with `recorded: false` and adds no line.
+   * Only `DEVICE_AUDIT_EVENT_FIELDS` are taken (`invalid_argument` names any other field); an actor
+   * other than the caller, or an official outside the caller's authority, is `not_found`.
+   */
+  reportDeviceEvent(input: DeviceAuditEvent & Idempotent): Promise<DeviceEventReceipt>;
   /** A visit's checklist. */
   getVisitChecklist(query: { inspectionId: string }): Promise<VisitChecklist>;
   /**

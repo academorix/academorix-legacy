@@ -55,9 +55,13 @@ export function ExternalLink({
   const newTab = t("console.parts.external.newTab");
   if (button)
     return (
-      <a
+      // HeroUI's Link drawn with the button variants (its styles hand `.link.button` to the
+      // button); `gap-2` keeps the button's own gap between the words and the mark.
+      <Link
         aria-label={ariaLabel ? `${ariaLabel} ${newTab}` : undefined}
-        className={[buttonVariants({ size, variant: button }), className].filter(Boolean).join(" ")}
+        className={[buttonVariants({ size, variant: button }), "gap-2", className]
+          .filter(Boolean)
+          .join(" ")}
         href={rest.href}
         rel="noopener noreferrer"
         target="_blank"
@@ -65,7 +69,7 @@ export function ExternalLink({
         {children}
         <ExternalMark className={markClassName} />
         <span className="sr-only">{newTab}</span>
-      </a>
+      </Link>
     );
   return (
     <Link

@@ -1,11 +1,12 @@
 import { clsx } from "clsx";
-import { useRef, type ComponentProps, type ReactNode } from "react";
-import { mergeProps, useButton, useFocusRing, useHover } from "react-aria";
+import type { ComponentProps, ReactNode } from "react";
+import { mergeProps, useFocusRing, useHover } from "react-aria";
+import { Button, ButtonContext } from "react-aria-components";
 
 /*
- * The shared pressable (ui.md "Every interactive element has every state"): a native <button> for
- * a row, a card or a tile that HeroUI's Button does not draw, built on React Aria so every state is
- * a data attribute, never a hand-written :hover or :active:
+ * The shared pressable (ui.md "Every interactive element has every state"): React Aria's unstyled
+ * Button (the one HeroUI's Button is built on) for a row, a card or a tile that HeroUI's Button does
+ * not draw, so every state is a data attribute, never a hand-written :hover or :active:
  *
  *   data-hovered         the pointer is over it (pointer devices only; touch never sets it)
  *   data-pressed         it is being pressed (0.98 scale; still under reduced motion)
@@ -49,23 +50,19 @@ export function Pressable({
   /** The chosen one of a list (it also sets `aria-current` / `aria-pressed` through the caller). */
   isSelected?: boolean;
 }) {
-  const ref = useRef<HTMLButtonElement>(null);
-  const { buttonProps, isPressed } = useButton({ ...aria, onPress, isDisabled }, ref);
-  const { hoverProps, isHovered } = useHover({ isDisabled });
-  const { focusProps, isFocusVisible } = useFocusRing();
   return (
-    <button
-      {...mergeProps(buttonProps, hoverProps, focusProps)}
-      ref={ref}
-      className={clsx(PRESSABLE, className)}
-      data-disabled={isDisabled || undefined}
-      data-focus-visible={isFocusVisible || undefined}
-      data-hovered={isHovered || undefined}
-      data-pressed={isPressed || undefined}
-      data-selected={isSelected || undefined}
-    >
-      {children}
-    </button>
+    // A plain press: an enclosing trigger (a disclosure, a dialog) never hands it its slot.
+    <ButtonContext.Provider value={null}>
+      <Button
+        {...aria}
+        className={clsx(PRESSABLE, className)}
+        data-selected={isSelected || undefined}
+        isDisabled={isDisabled}
+        onPress={onPress}
+      >
+        {children}
+      </Button>
+    </ButtonContext.Provider>
   );
 }
 

@@ -1,8 +1,7 @@
 import { ArrowRight } from "@gravity-ui/icons";
-import { Button } from "@heroui/react";
+import { Button, Link } from "@heroui/react";
 import { clsx } from "clsx";
 import type { ReactNode } from "react";
-import { Link } from "react-router";
 
 /*
  * A standalone arrow link (owner rule, 15 Nov night): the words, then an arrow. Only the arrow
@@ -10,6 +9,7 @@ import { Link } from "react-router";
  * right-to-left, where the arrow is also mirrored); the words never get an underline and the arrow
  * sits on the middle of the line. A link INSIDE a sentence is not this: it stays underlined.
  * Reduced motion keeps the arrow still. For a link that leaves the console use `ExternalLink`.
+ * HeroUI's Link with `href`: React Aria's RouterProvider (app/root.tsx) navigates in the app.
  */
 export function ArrowLink({
   to,
@@ -29,7 +29,7 @@ export function ArrowLink({
         size === "caption" ? "type-caption min-h-8" : "type-small min-h-9",
         className,
       )}
-      to={to}
+      href={to}
     >
       {children}
       <span

@@ -83,7 +83,7 @@ export function NoWebsiteAccess({ title }: { title: string }) {
         <div className="flex flex-wrap items-center justify-center gap-3">
           {first?.email ? (
             <Link
-              className={buttonVariants({ size: "sm", variant: "outline" })}
+              className={`${buttonVariants({ size: "sm", variant: "outline" })} gap-2`}
               href={accessMailto(
                 first.email,
                 t("ops.website.askMailSubject"),

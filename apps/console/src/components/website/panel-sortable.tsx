@@ -18,8 +18,9 @@ import { Bars } from "@gravity-ui/icons";
 import { clsx } from "clsx";
 import type { ReactNode } from "react";
 
-import { usePressableState } from "@/components/platform/pressable";
 import { useT } from "@/lib/i18n";
+
+import { SortHandle } from "./section-list";
 
 /*
  * The end panel's short lists you reorder by dragging (canvas EditorLiveSection "Programmes
@@ -120,7 +121,6 @@ function Row({ row, readOnly }: { row: SortableRow; readOnly?: boolean }) {
     transition,
     isDragging,
   } = useSortable({ id: row.id, disabled: readOnly });
-  const grip = usePressableState();
   return (
     <li
       ref={setNodeRef}
@@ -134,19 +134,16 @@ function Row({ row, readOnly }: { row: SortableRow; readOnly?: boolean }) {
       style={{ transform: CSS.Transform.toString(transform), transition }}
     >
       {readOnly ? null : (
-        // A native button: dnd-kit's pointer and key listeners need the element's own events
-        // (the section list's handle does the same). Every state is drawn here.
-        <button
-          ref={setActivatorNodeRef}
-          aria-label={t("console.website.panel.moveNamed", { name: row.name })}
-          className="flex size-8 shrink-0 cursor-grab touch-none items-center justify-center rounded-control text-muted outline-none transition-colors duration-(--motion-quick) data-[hovered=true]:bg-surface-secondary data-[hovered=true]:text-foreground data-[focus-visible=true]:outline-2 data-[focus-visible=true]:outline-offset-2 data-[focus-visible=true]:outline-focus active:cursor-grabbing"
-          type="button"
-          {...grip.props}
-          {...attributes}
-          {...listeners}
+        // The section list's handle: dnd-kit's listeners on the element, every state drawn there.
+        <SortHandle
+          activatorRef={setActivatorNodeRef}
+          attributes={attributes}
+          className="size-8 data-[hovered=true]:bg-surface-secondary"
+          label={t("console.website.panel.moveNamed", { name: row.name })}
+          listeners={listeners}
         >
           <Bars aria-hidden className="size-4" />
-        </button>
+        </SortHandle>
       )}
       <div className="min-w-0 flex-1">{row.content}</div>
       {row.end ? <div className="flex shrink-0 items-center gap-1">{row.end}</div> : null}

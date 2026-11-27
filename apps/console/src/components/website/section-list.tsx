@@ -304,7 +304,6 @@ function SectionRow({
 }) {
   const t = useT();
   const sortable = useSortable({ id: s.id, disabled: readOnly });
-  const grip = usePressableState();
   return (
     <li
       ref={sortable.setNodeRef}
@@ -327,18 +326,15 @@ function SectionRow({
       {readOnly ? (
         <span className="w-1 shrink-0" />
       ) : (
-        // A plain button: dnd-kit's pointer and key listeners go on the element itself.
-        <button
-          ref={sortable.setActivatorNodeRef}
-          aria-label={t("console.website.dragSection", { name })}
-          className="flex size-7 shrink-0 cursor-grab touch-none items-center justify-center rounded-control text-muted outline-none transition-colors duration-(--motion-quick) data-[hovered=true]:bg-surface-tertiary data-[hovered=true]:text-foreground data-[focus-visible=true]:outline-2 data-[focus-visible=true]:outline-offset-2 data-[focus-visible=true]:outline-focus active:cursor-grabbing"
-          type="button"
-          {...grip.props}
-          {...sortable.attributes}
-          {...sortable.listeners}
+        <SortHandle
+          activatorRef={sortable.setActivatorNodeRef}
+          attributes={sortable.attributes}
+          className="size-7 data-[hovered=true]:bg-surface-tertiary"
+          label={t("console.website.dragSection", { name })}
+          listeners={sortable.listeners}
         >
           <Grip aria-hidden className="size-4" />
-        </button>
+        </SortHandle>
       )}
       <Pressable
         aria-current={isSelected ? "true" : undefined}
@@ -427,5 +423,46 @@ export function ActionsMenu({
         </Dropdown.Menu>
       </Dropdown.Popover>
     </Dropdown>
+  );
+}
+
+type Sortable = ReturnType<typeof useSortable>;
+
+/**
+ * The drag handle of a sortable row (the section list's and the panel lists'): a plain button,
+ * because dnd-kit's pointer and key listeners go on the element itself. Hover and keyboard focus
+ * come from `usePressableState`; pressing is `:active` (the closed hand).
+ */
+export function SortHandle({
+  activatorRef,
+  attributes,
+  listeners,
+  label,
+  className,
+  children,
+}: {
+  activatorRef: Sortable["setActivatorNodeRef"];
+  attributes: Sortable["attributes"];
+  listeners: Sortable["listeners"];
+  label: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  const grip = usePressableState();
+  return (
+    <button
+      ref={activatorRef}
+      aria-label={label}
+      className={clsx(
+        "flex shrink-0 cursor-grab touch-none items-center justify-center rounded-control text-muted outline-none transition-colors duration-(--motion-quick) data-[hovered=true]:text-foreground data-[focus-visible=true]:outline-2 data-[focus-visible=true]:outline-offset-2 data-[focus-visible=true]:outline-focus active:cursor-grabbing",
+        className,
+      )}
+      type="button"
+      {...grip.props}
+      {...attributes}
+      {...listeners}
+    >
+      {children}
+    </button>
   );
 }

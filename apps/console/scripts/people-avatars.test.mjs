@@ -4,12 +4,14 @@
  * Source guard over the console's people lists: each draws a person through `PersonAvatar`
  * (`@academorix/ui/web`) or `StaffAvatar` (which draws PersonAvatar itself), and none draws the
  * lettered tile (`initials=`, `initialsOf(`, `InitialsAvatar`, a bare `RoleAvatar`). The cast heads
- * PersonAvatar draws from `/cast` are the landing's own files, byte for byte. Pure: reads files only.
+ * PersonAvatar draws from `/cast` are the landing's own files, byte for byte. A whole-tree scan
+ * then finds a person's letters in any other spelling, so a new screen or a co-edit mark (the r3
+ * verifier's D1 / D2) cannot draw them either. Pure: reads files only.
  *
  *   node --test scripts/people-avatars.test.mjs
  */
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -74,6 +76,111 @@ describe("people lists draw PersonAvatar, never the initials tile", () => {
       "components/dashboard/settings/branding-editor/preview-frame.tsx",
     ])
       assert.match(src(p), /import \{ initialsOf \} from "@academorix\/ui\/web";/, p);
+  });
+});
+
+/*
+ * The letters a person must never get, in any spelling (CTO, 27 Nov; the r3 verifier's D5): a
+ * name's first letter(s) (`charAt(0)`, `slice(0, 1 | 2)`, `substring(0, 1 | 2)`, `trim()[0]`,
+ * `[...name][0]`), the classic initials builder (words split, then each word's first letter), a
+ * stored `initials` field drawn as text, and the shared letters helper (`initialsOf` / `initialOf`)
+ * anywhere it is not listed below as a mark for something that is not one person. Comments are not
+ * read. A new lettered mark for a team, a branch, an academy or a venue is added to
+ * NON_PERSON_MARKS with what it marks; a person gets PersonAvatar.
+ */
+const NAMEISH = String.raw`[\w.?]*(?:name|Name|first|First|last|Last|label|Label|who|Who|person|Person|coach|Coach|guardian|Guardian|author|Author|member|Member|staff|Staff|owner|Owner|athlete|Athlete|player|Player|user|User|family|Family)\w*`;
+const FIRST_LETTERS = [
+  new RegExp(
+    String.raw`\b${NAMEISH}(?:\.trim\(\))?(?:\.charAt\(0\)|\.slice\(0,\s*[12]\)|\.substring\(0,\s*[12]\)|\.trim\(\)\[0\])`,
+  ),
+  new RegExp(String.raw`\[\.\.\.\s*${NAMEISH}(?:\.trim\(\))?\s*\]\[0\]`),
+  /\.split\([^)]*\)[\s\S]{0,120}?\.map\(\s*\(?\s*(\w+)\s*\)?\s*=>\s*\1(?:\[0\]|\.charAt\(0\)|\.at\(0\))/,
+  /\.map\(\s*\(?\s*(\w+)\s*\)?\s*=>\s*\1\.charAt\(0\)/,
+  /\{\s*[\w.?]+\.(?:initials|ini)\s*\}|\{\s*\w*INITIALS\s*\}/,
+];
+const LETTERS_HELPER = /\binitials?Of\b/; // a call, or the helper handed on by name
+
+/** Source without its comments (block, JSX and line comments; a `//` inside a URL is kept). */
+const code = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`\w])\/\/.*$/gm, "$1");
+
+/** What a source draws as a person's letters: the forms above, by name. */
+function personLetters(s, { helperAllowed = false } = {}) {
+  const c = code(s);
+  const hits = FIRST_LETTERS.filter((re) => re.test(c)).map(String);
+  if (!helperAllowed && LETTERS_HELPER.test(c)) hits.push("initialsOf / initialOf");
+  return hits;
+}
+
+/**
+ * Lettered marks for things that are not one person, each through the shared helper (so "الوصل"
+ * gives "و" everywhere, never the article's "ا"). An entry that no longer draws letters fails, so
+ * the list names only what is there.
+ */
+const NON_PERSON_MARKS = {
+  "components/auth/auth-frame.tsx": "the academy on the sign-in frame, before its logo loads",
+  "components/onboarding/academy-chip.tsx": "the academy being set up",
+  "components/dashboard/map/venue-map.tsx": "a venue or branch pin on the map",
+  "components/dashboard/community/stories.tsx":
+    "a story's audience: a team, a branch or the academy",
+  "components/dashboard/programme.tsx": "a team",
+  "components/dashboard/workspace/workspace-picker.tsx": "an academy",
+  "components/dashboard/settings/settings-shell.tsx": "a scope: a branch or the academy",
+  "components/dashboard/settings/branding-editor/preview-frame.tsx": "the academy in its preview",
+};
+
+/** Not read by the scan, on purpose (`@academorix/ui/names` header, ui.md "Avatars"). */
+const NOT_SCANNED = {
+  "components/studio/": "Coach Studio's board tokens: a shirt number or the token's own label",
+  "components/dashboard/role-avatar.tsx":
+    "the lettered tile for a team; a person is PersonAvatar (above)",
+};
+
+/** Every .ts / .tsx under src, tests aside, relative to src. */
+function sources(dir = "") {
+  return readdirSync(join(SRC, dir)).flatMap((name) => {
+    const p = dir ? `${dir}/${name}` : name;
+    if (statSync(join(SRC, p)).isDirectory()) return sources(p);
+    return /\.tsx?$/.test(name) && !/\.(test|d)\.tsx?$/.test(name) ? [p] : [];
+  });
+}
+
+describe("no screen draws a person's letters, in any spelling", () => {
+  const files = sources().filter((p) => !Object.keys(NOT_SCANNED).some((x) => p.startsWith(x)));
+
+  test("the scan reads the whole console", () => {
+    assert.ok(files.length > 500, `only ${files.length} files read`);
+    for (const p of [...PEOPLE_LISTS, "components/website/preview-frame.tsx"])
+      assert.ok(files.includes(p), `${p}: not read`);
+  });
+
+  test("no first letters of a name, no initials builder, no stored initials drawn", () => {
+    const found = files.flatMap((p) =>
+      personLetters(src(p), { helperAllowed: p in NON_PERSON_MARKS }).map((h) => `${p}: ${h}`),
+    );
+    assert.deepEqual(found, []);
+  });
+
+  test("a mark for a thing that is not one person uses the shared helper, nothing of its own", () => {
+    for (const p of Object.keys(NON_PERSON_MARKS)) {
+      const s = src(p);
+      assert.match(s, /import \{[^}]*\binitials?Of\b[^}]*\} from "@academorix\/ui\/web";/, p);
+      assert.match(code(s), LETTERS_HELPER, `${p}: listed, but draws no letters`);
+    }
+  });
+
+  test("the scan catches the regressions it is for (D1 / D2 forms)", () => {
+    for (const bad of [
+      "<Text>{firstName.charAt(0)}{lastName.charAt(0)}</Text>",
+      'initials: initialsOf(on[0]?.name ?? "").slice(0, 3),',
+      "{p.name.trim()[0]}",
+      "{[...member.name][0]}",
+      "{user.displayName.slice(0, 2).toUpperCase()}",
+      'name.split(/\\s+/).map((w) => w[0]).join("")',
+      '<span className="av">{r.initials}</span>',
+    ])
+      assert.notDeepEqual(personLetters(bad), [], bad);
+    // A comment that names the helper is not code.
+    assert.deepEqual(personLetters("// initialsOf(name) is for teams\n/* {r.initials} */"), []);
   });
 });
 

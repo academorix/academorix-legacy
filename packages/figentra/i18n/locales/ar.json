@@ -33479,5 +33479,9 @@
   "help.related.staff-transfers.label": "تنقلات الموظفين",
   "console.area.staff-transfers": "تنقلات الموظفين",
   "help.page.staff-transfers.faq.f1.a": "في تاريخه. الموافقة على نقل بتاريخ اليوم تُكمله فورًا، والتاريخ اللاحق يكتمل تلقائيًا في يومه.",
-  "help.related.staff-transfers.desc": "التنقلات بين أقسام الأكاديمية التي تنتظر قرارًا."
+  "help.related.staff-transfers.desc": "التنقلات بين أقسام الأكاديمية التي تنتظر قرارًا.",
+  "setting.documentExpiry.reminderDays": "تذكيرات انتهاء المستندات",
+  "settingGroup.documentExpiry": "انتهاء المستندات",
+  "setting.documentExpiry.reminderDays.description": "الأيام التي تسبق انتهاء المستند ويُذكَّر فيها أولياء الأمور، بأعداد صحيحة، والصفر ليوم الانتهاء نفسه. يُرسَل التذكير مرة واحدة لكل يوم. المعتاد 30 و14 و7 و0.",
+  "ops.settings.group.notifications.documentExpiry": "انتهاء المستندات"
 }

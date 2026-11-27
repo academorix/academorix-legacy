@@ -33479,5 +33479,9 @@
   "help.related.staff-transfers.desc": "Переводы между подразделениями академии, ожидающие решения.",
   "console.staff.timeline.transferred": "Переведён из {from} в {to}: {role}",
   "help.page.staff-transfers.overview.1": "В разделе «Переводы сотрудников» собраны все переводы сотрудников между подразделениями академии, ожидающие решения, и одобренные переводы, ожидающие своей даты.",
-  "console.staff.timeline.assigned": "Назначен в {branch}: {role}"
+  "console.staff.timeline.assigned": "Назначен в {branch}: {role}",
+  "setting.documentExpiry.reminderDays.description": "За сколько дней до истечения документа напоминать опекунам, целыми числами; 0 — в день истечения. Каждое напоминание отправляется один раз. Стандартно: 30, 14, 7 и 0.",
+  "ops.settings.group.notifications.documentExpiry": "Истечение документов",
+  "settingGroup.documentExpiry": "Истечение документов",
+  "setting.documentExpiry.reminderDays": "Напоминания об истечении документов"
 }

@@ -6,6 +6,7 @@ import { files } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
 import { opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
+import { careFiles } from "./bucket";
 import { FileRow } from "./entities";
 import { getOrm } from "./orm";
 import { onFileUploaded } from "./scan";
@@ -114,6 +115,17 @@ describe("site_download content check (%PDF- magic)", () => {
     if (!url) throw new Error("expected an upload URL for a fresh upload");
     return url.split("/").pop()!;
   };
+  /**
+   * ACA-2218: the upload link now refuses bytes that are not a PDF (content-sniff.ts). The checks
+   * below are the later defences, so such bytes go straight into the bucket, as for a file stored
+   * before the link checked them.
+   */
+  const storedBefore = async (fileId: string, bytes: Buffer) => {
+    const row = await withTenant(await getOrm(), w.owner, (em) =>
+      em.findOneOrFail(FileRow, { id: fileId as never }),
+    );
+    await careFiles.upload(row.objectKey, bytes, { contentType: "application/pdf" });
+  };
   const send = async (bytes: Buffer) => {
     const r = await files.requestUpload(
       {
@@ -125,7 +137,12 @@ describe("site_download content check (%PDF- magic)", () => {
       },
       { authData: w.owner },
     );
-    expect((await storeUpload(tokenOf(r.uploadUrl), "application/pdf", bytes)).status).toBe(200);
+    const put = await storeUpload(tokenOf(r.uploadUrl), "application/pdf", bytes);
+    if (hasPdfMagic(bytes)) expect(put.status).toBe(200);
+    else {
+      expect(put.status).toBe(415);
+      await storedBefore(r.file.id, bytes);
+    }
     return r;
   };
 
@@ -205,8 +222,9 @@ describe("site_download content check (%PDF- magic)", () => {
       );
     const first = await ask("document");
     expect((await storeUpload(tokenOf(first.uploadUrl), "application/pdf", bytes)).status).toBe(
-      200,
+      415,
     );
+    await storedBefore(first.file.id, bytes);
     await files.completeUpload(
       { idempotencyKey: idem(), fileId: first.file.id },
       { authData: w.owner },

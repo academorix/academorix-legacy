@@ -31,14 +31,15 @@ export const presenceLockMayBeOn = (proof: DeviceProofKind): boolean => proof ==
  *   reveal days         a mystery visit revealed to the academy sooner
  *   mystery checklist   a longer window to answer it after leaving
  *   time accounting     the detailed time kept for fewer months
+ *   immediate measure   a measure that ends sooner (it protects for less time)
+ *   report days         a report that may come later (the academy is told later)
  *
  * Every other field of `VisitRules` is a control by default: a field added later is a type error here until it is given
- * a direction (`DIRECTION`) or named in `NOT_CONTROLS`. Only the report days and the immediate measure's own
- * length are NOT controls (a later report or a longer measure loosens nothing); if one becomes a setting that loosens
- * something, it is moved out of `NOT_CONTROLS` and given a direction.
+ * a direction (`DIRECTION`) or named in `NOT_CONTROLS`. Nothing the authority sets is outside the table: only the
+ * revision, the right to edit and the kind of device proof are NOT controls.
  */
 
-type NotControls = "revision" | "canEdit" | "deviceProof" | "reportDays" | "immediateMeasureHours";
+type NotControls = "revision" | "canEdit" | "deviceProof";
 type Controls = Pick<VisitRules, Exclude<keyof VisitRules, NotControls>>;
 
 /** For each numeric control, which way is weaker. */
@@ -59,6 +60,8 @@ const DIRECTION: Record<Exclude<keyof Controls, "presenceLock">, "more" | "less"
   mysteryRevealDays: "less",
   mysteryChecklistMinutes: "more",
   timeAccountingMonths: "less",
+  immediateMeasureHours: "less",
+  reportDays: "more",
 };
 
 export const weakensVisitRules = (before: Controls, after: Controls): boolean => {

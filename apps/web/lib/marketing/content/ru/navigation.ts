@@ -157,6 +157,7 @@ export const STRINGS: Record<string, string> = {
   "Six weeks out, one calendar and a plan families can read.":
     "За шесть недель — один календарь и план, понятный семьям.",
   "Delete account": "Удалить аккаунт",
+  "Child safety": "Безопасность детей",
 
   // AI navigation entries
   "See what it does": "Посмотрите, что он делает",
@@ -170,6 +171,12 @@ export const STRINGS: Record<string, string> = {
   Apps: "Приложения",
   "iPhone, Android, Mac and Windows": "iPhone, Android, Mac и Windows",
   "Download the apps": "Скачать приложения",
+  // The phone footer and the More page (ACA-2360).
+  "All product pages": "Все страницы о продукте",
+  "All company pages": "Все страницы о компании",
+  "All pages": "Все страницы",
+  "Every page of the Academorix site in one list: product, solutions, resources and company.":
+    "Все страницы сайта Academorix в одном списке: продукт, решения, ресурсы и компания.",
 };
 
 /** English title → Russian `titleMark` (a substring of the Russian title). */

@@ -74,7 +74,7 @@ const AssistantPanel = lazy(() =>
 const VatBanner = lazy(() =>
   import("./settings/vat-status").then((m) => ({ default: m.VatBanner })),
 );
-import { useMediaQuery } from "./crud/use-media-query";
+import { useMediaQuery } from "./crud";
 import { NAV, currentNavItem, groupOf } from "./nav";
 import { NavTree } from "./nav-tree";
 import { NotificationBell } from "./notifications/bell";
@@ -83,7 +83,7 @@ import { rememberRoute } from "./settings/last-route";
 import { AvatarDefs } from "./role-avatar";
 import { StaffAvatar } from "./staff-avatar";
 import { ShellLayoutProvider, useShellLayout, useShellLayoutState } from "./layout/shell-layout";
-import { Wordmark } from "./wordmark";
+import { Wordmark } from "@academorix/web-ui";
 import { AiMark } from "@/components/platform/ai-mark";
 import { GuideAnchor } from "@/components/platform/guide-anchor";
 import { OPEN_ACADEMY_SWITCHER_EVENT } from "@/components/platform/ui-tools/runner-model";
@@ -668,7 +668,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
                         ? // Full-bleed, the rest of the viewport under the top bar (and the plan
                           // banner, when shown); the page scrolls inside.
                           "flex min-h-0 w-full flex-1 flex-col overflow-hidden"
-                        : `mx-auto w-full ${layout.chrome === "list" ? "max-w-[1600px]" : "max-w-7xl"} px-4 py-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-8 sm:py-6 lg:px-12`
+                        : `mx-auto w-full max-w-content px-4 py-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-8 sm:py-6 lg:px-12`
                     }
                     data-shell-chrome={layout.chrome}
                   >

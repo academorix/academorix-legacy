@@ -18,7 +18,9 @@ import { idempotencyStore } from "./cache";
 import { sweepCustomDomains } from "./domains";
 import { recoverDemoSeed } from "./demo-ops";
 import { dunningSweep } from "./dunning";
+import { foundingNoticeSweep } from "./founding-notice";
 import { erasureSweep } from "./erasure";
+import { erasureCertificateSweep } from "./erasure-certificate";
 import { trialSweep } from "./plans";
 import { staffTransferSweep } from "./staff-assignments";
 import { staffPhotoPurgeSweep } from "./staff-photos";
@@ -30,6 +32,13 @@ export const _trialSweep = new CronJob("tenancy-trial-sweep", {
   title: "Trial reminders on day 10 and 14; read-only after day 15",
   every: "1h",
   endpoint: trialSweep,
+});
+
+/** ACA-2135: founding academies hear of the first charge after their free months, once, in time. */
+export const _foundingNoticeSweep = new CronJob("tenancy-founding-notice-sweep", {
+  title: "Founding academies: notice of the first charge before the free months end",
+  every: "1h",
+  endpoint: foundingNoticeSweep,
 });
 
 /** A demo-world seed step whose message died with its instance is republished (demo-ops.ts). */
@@ -51,6 +60,13 @@ export const _erasureSweep = new CronJob("tenancy-erasure-sweep", {
   title: "Publish erasure `due` once a closing academy's grace period ends",
   every: "1h",
   endpoint: erasureSweep,
+});
+
+/** Certificates of erasure (ACA-854): issue a missed one; delete each after retention.audit.years. */
+export const _erasureCertificateSweep = new CronJob("tenancy-erasure-certificate-sweep", {
+  title: "Issue missed certificates of erasure and delete those past their audit retention",
+  every: "24h",
+  endpoint: erasureCertificateSweep,
 });
 
 /** Custom domains not live yet: DNS + certificate re-check for their first 72 h (ADR 0014 §7). */

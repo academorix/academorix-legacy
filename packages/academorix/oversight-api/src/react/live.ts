@@ -12,13 +12,32 @@ import { oversightReadOptions, refreshOversight, useOversightRead } from "./hook
  * only run them.
  */
 
-/** Polls the surfaces' freshness, by the server's hint (30 s). Pass `enabled: false` to pause (a hidden tab). */
-export const useLiveStatus = (options: { enabled?: boolean } = {}) =>
-  useOversightRead("live", "getLiveStatus", undefined, {
+/**
+ * How long to wait before reading the surfaces' status again: the server's hint (`retryAfterSeconds`), never
+ * under five seconds (it is a freshness read, not the feed) and never over five minutes. 30 seconds until the
+ * first answer. Pure.
+ */
+export function liveStatusPaceMs(retryAfterSeconds: number | undefined): number {
+  if (retryAfterSeconds === undefined || !Number.isFinite(retryAfterSeconds)) return 30_000;
+  return Math.min(300_000, Math.max(5_000, Math.round(retryAfterSeconds * 1000)));
+}
+
+/**
+ * Polls the surfaces' freshness at the pace the last answer asked for (`retryAfterSeconds`, held by
+ * `liveStatusPaceMs`; 30 seconds until the first answer). Pass `enabled: false` to pause (a hidden tab).
+ */
+export const useLiveStatus = (options: { enabled?: boolean } = {}) => {
+  const [pace, setPace] = useState(30_000);
+  const status = useOversightRead("live", "getLiveStatus", undefined, {
     enabled: options.enabled,
-    refetchInterval: 30_000,
-    staleTime: 10_000,
+    refetchInterval: pace,
+    staleTime: Math.min(10_000, pace),
   });
+  // The pace follows the server's hint (set while rendering, once per change of the answer).
+  const hint = status.data ? liveStatusPaceMs(status.data.retryAfterSeconds) : undefined;
+  if (hint !== undefined && hint !== pace) setPace(hint);
+  return status;
+};
 
 /** What one answer of the feed asks of a screen. Pure. */
 export interface ChangeFeedStep {
@@ -45,6 +64,40 @@ export function changeFeedDelayMs(
   if (!feed) return 5000;
   if (feed.hasMore) return 250;
   return Math.min(60_000, Math.max(1000, feed.retryAfterSeconds * 1000));
+}
+
+/**
+ * How long to wait after the feed could not be asked: the normal wait, doubled for each failure in a row,
+ * never over a minute. One answer puts it back (`failures` is 0). Pure.
+ */
+export function changeFeedBackoffMs(baseMs: number, failures: number): number {
+  if (failures <= 0) return baseMs;
+  return Math.min(60_000, baseMs * 2 ** Math.min(failures, 6));
+}
+
+/** What the feed hook keeps between two asks. */
+export interface ChangeFeedState {
+  /** The cursor to send next (none before the first answer). */
+  cursor: string | undefined;
+  /** The wait before the next ask, from the last answer (5 seconds until the first). */
+  delay: number;
+  /** Failed asks in a row (the wait before the next one grows with it). */
+  failures: number;
+}
+
+export const INITIAL_CHANGE_FEED: ChangeFeedState = { cursor: undefined, delay: 5000, failures: 0 };
+
+/** The state after the feed could not be asked, or after it answered. Pure. */
+export function changeFeedNext(
+  state: ChangeFeedState,
+  event: { failed: true } | { failed?: false; feed: ChangeFeed },
+): ChangeFeedState {
+  if (event.failed) return { ...state, failures: state.failures + 1 };
+  return {
+    cursor: changeFeedStep(event.feed).cursor,
+    delay: changeFeedDelayMs(event.feed),
+    failures: 0,
+  };
 }
 
 /** Whether a surface's figures are old: the server says `delayed` or `offline`, or its `asOf` is past `staleAfterSeconds`. */
@@ -79,26 +132,50 @@ export function worstConnection(
 export function useChanges(options: { enabled?: boolean } = {}) {
   const api = useOversightApi();
   const qc = useQueryClient();
-  const [cursor, setCursor] = useState<string | undefined>(undefined);
-  const [delay, setDelay] = useState(5000);
+  // The cursor, the wait and the failed asks in a row (the wait doubles, `changeFeedBackoffMs`, until one is answered).
+  const [held, setHeld] = useState(INITIAL_CHANGE_FEED);
+  const { cursor, delay, failures } = held;
   const feed = useQuery<ChangeFeed>(
     oversightReadOptions(
       api,
       "live",
       "listChanges",
       cursor === undefined ? {} : { sinceCursor: cursor },
-      { enabled: options.enabled, refetchInterval: delay, staleTime: 0, gcTime: 0 },
+      {
+        enabled: options.enabled,
+        refetchInterval: changeFeedBackoffMs(delay, failures),
+        staleTime: 0,
+        gcTime: 0,
+      },
     ),
   );
   const data = feed.data;
+  const failedAt = feed.errorUpdatedAt;
+  // Each failed ask and each answer is applied once, while rendering, in the order they came (a failure, then an answer).
+  const [seen, setSeen] = useState<{ failedAt: number; data: ChangeFeed | undefined }>({
+    failedAt: 0,
+    data: undefined,
+  });
+  if (seen.failedAt !== failedAt || seen.data !== data) {
+    setSeen({ failedAt, data });
+    let next = held;
+    if (seen.failedAt !== failedAt && failedAt > 0) next = changeFeedNext(next, { failed: true });
+    if (seen.data !== data && data) next = changeFeedNext(next, { feed: data });
+    if (next !== held) setHeld(next);
+  }
+  // What an answer made stale is read again, once for each answer.
   useEffect(() => {
     if (!data) return;
     const step = changeFeedStep(data);
-    setDelay(changeFeedDelayMs(data));
-    if (step.cursor !== cursor) setCursor(step.cursor);
     if (step.reset) void refreshOversight(qc, "all");
     else if (step.refresh.length) void refreshOversight(qc, step.refresh);
-    // The feed answered: what it said is applied once, for this answer.
-  }, [data]);
-  return { cursor, changes: data?.changes ?? [], isLoading: feed.isLoading, error: feed.error };
+  }, [data, qc]);
+  return {
+    cursor,
+    changes: data?.changes ?? [],
+    isLoading: feed.isLoading,
+    error: feed.error,
+    /** Failed asks in a row (the wait before the next one grows with it). */
+    failures,
+  };
 }

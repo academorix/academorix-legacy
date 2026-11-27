@@ -1,7 +1,15 @@
 import { ADD_ONS, type AddOnId } from "@academorix/domain";
 import { describe, expect, it, vi } from "vitest";
 
-import { appGate, appIncludedInPlan, assertApp } from "./app-gate";
+import {
+  UNKNOWN_PLAN_STATUS,
+  appGate,
+  appIncludedInPlan,
+  assertApp,
+  sourcesFromHoldings,
+  type CatalogueAnswer,
+  type HoldingsAnswer,
+} from "./app-gate";
 
 /*
  * The order of the app gate (ADR 0053, F13): unknown app, not launched, the plan, then the seams in a fixed order. The apps are
@@ -162,5 +170,216 @@ describe("assertApp", () => {
     if (!notLiveApp) return;
     const e = await assertApp(notLiveApp, async () => ({ plan: "enterprise" })).catch((x) => x);
     expect(String(e.message)).toContain("is not available yet");
+  });
+});
+
+describe("PL-5c: the per-plan inclusion from the approved catalogue record", () => {
+  const plan = (p: string | null) => async () => ({ plan: p });
+  /** A catalogue answer where `app` stands as `kind` on `on`, every other plan as the code says. */
+  const book =
+    (source: string, app: AddOnId, on: string, kind: string) =>
+    async (): Promise<CatalogueAnswer> => ({
+      source,
+      addOns: [{ id: app, perPlan: { ...ADD_ONS[app].perPlan, [on]: { kind } } }],
+    });
+
+  it("record in force: an approved version that includes the app admits it where the code does not", async () => {
+    const { app, plan: p } = notIncludedLive!;
+    expect(await appGate(app, plan(p), { catalogue: book("record", app, p, "included") })).toEqual({
+      ok: true,
+      via: "plan",
+    });
+  });
+  it("record in force: an approved version that sells the app refuses it where the code includes it, and the seams are asked", async () => {
+    const { app, plan: p } = includedLive!;
+    const seam = vi.fn(async () => false);
+    expect(
+      await appGate(app, plan(p), { catalogue: book("record", app, p, "price"), purchased: seam }),
+    ).toEqual({ ok: false, reason: "not_included" });
+    expect(seam).toHaveBeenCalledOnce();
+  });
+  it("flag off (a code answer): the code book decides, whatever the answer lists", async () => {
+    const inc = includedLive!;
+    const not = notIncludedLive!;
+    expect(
+      await appGate(inc.app, plan(inc.plan), {
+        catalogue: book("code", inc.app, inc.plan, "price"),
+      }),
+    ).toEqual({ ok: true, via: "plan" });
+    expect(
+      await appGate(not.app, plan(not.plan), {
+        catalogue: book("code", not.app, not.plan, "included"),
+      }),
+    ).toEqual({ ok: false, reason: "not_included" });
+  });
+  it("record unreadable: a reader that throws, a broken answer, a record without the app or an unknown kind fall to the code book, never admit", async () => {
+    const { app, plan: p } = notIncludedLive!;
+    const refused = { ok: false, reason: "not_included" };
+    const readers: (() => Promise<CatalogueAnswer>)[] = [
+      async () => {
+        throw new Error("website down");
+      },
+      async () => ({ source: "record" }) as unknown as CatalogueAnswer,
+      async () => ({ source: "record", addOns: [] }),
+      book("record", app, p, "free_for_all"),
+    ];
+    for (const catalogue of readers)
+      expect(await appGate(app, plan(p), { catalogue })).toEqual(refused);
+    const inc = includedLive!;
+    expect(
+      await appGate(inc.app, plan(inc.plan), {
+        catalogue: async () => {
+          throw new Error("website down");
+        },
+      }),
+    ).toEqual({ ok: true, via: "plan" });
+  });
+  it("the record is not read when the answer is settled without it (unknown app, not launched, provisioned, unknown plan)", async () => {
+    const read = vi.fn(book("record", includedLive!.app, "pro", "included"));
+    await appGate("no_such_app" as AddOnId, plan("pro"), { catalogue: read });
+    if (notLiveApp) await appGate(notLiveApp, plan("enterprise"), { catalogue: read });
+    await appGate(includedLive!.app, plan(null), { catalogue: read });
+    await appGate(includedLive!.app, async () => ({ plan: null, status: UNKNOWN_PLAN_STATUS }), {
+      catalogue: read,
+    });
+    expect(read).not.toHaveBeenCalled();
+  });
+  it("a record cannot open an app that is not launched", async () => {
+    if (!notLiveApp) return;
+    expect(
+      await appGate(notLiveApp, plan("enterprise"), {
+        catalogue: book("record", notLiveApp, "enterprise", "included"),
+      }),
+    ).toEqual({ ok: false, reason: "not_launched" });
+  });
+});
+
+describe("PL-5a: an unrecognised plan is refused, no plan record is still admitted", () => {
+  const unknown = async () => ({ plan: null, status: UNKNOWN_PLAN_STATUS });
+
+  it("tenancy's unknown_plan answer is refused, and no seam opens it", async () => {
+    const seam = vi.fn(async () => true);
+    expect(
+      await appGate(includedLive!.app, unknown, {
+        purchased: seam,
+        trial: seam,
+        operatorGrant: seam,
+      }),
+    ).toEqual({ ok: false, reason: "unknown_plan" });
+    expect(seam).not.toHaveBeenCalled();
+  });
+  it("a plain null plan (no record, provisioned by sales) is still admitted, with or without a null status", async () => {
+    for (const status of [undefined, null])
+      expect(await appGate(includedLive!.app, async () => ({ plan: null, status }))).toEqual({
+        ok: true,
+        via: "provisioned",
+      });
+  });
+  it("an app that is not launched stays not_launched for an unknown plan (the order holds)", () => {
+    if (!notLiveApp) return;
+    expect(appIncludedInPlan(notLiveApp, null, { unknownPlan: true })).toEqual({
+      ok: false,
+      reason: "not_launched",
+    });
+  });
+  it("assertApp refuses an unknown plan with the plan_feature field and says the plan is not recognised", async () => {
+    const e = await assertApp(includedLive!.app, unknown).catch((x) => x);
+    expect(e).toMatchObject({ code: "failed_precondition" });
+    expect(JSON.stringify(e)).toContain("plan_feature_not_included");
+    expect(String(e.message)).toContain("plan is not recognised");
+  });
+});
+
+describe("P21: the seams from the academy's add-ons", () => {
+  // An app no plan includes, so the plan never settles it and every seam is reachable.
+  const app = notIncludedLive!.app;
+  const plan = notIncludedLive!.plan;
+  const holdings = (source: string | null, active = true): HoldingsAnswer => ({
+    addOns: [{ id: app, active, source }],
+  });
+  const via = async (a: HoldingsAnswer) => {
+    const read = vi.fn(async () => a);
+    const answer = await appGate(app, async () => ({ plan }), sourcesFromHoldings(read));
+    return { answer, read };
+  };
+
+  it("a running purchase or order form opens it as purchased, a trial as trial, a grant as operator_grant", async () => {
+    expect((await via(holdings("purchase"))).answer).toEqual({ ok: true, via: "purchased" });
+    expect((await via(holdings("contract"))).answer).toEqual({ ok: true, via: "purchased" });
+    expect((await via(holdings("trial"))).answer).toEqual({ ok: true, via: "trial" });
+    expect((await via(holdings("operator"))).answer).toEqual({ ok: true, via: "operator_grant" });
+  });
+
+  it("an add-on that is not running, has no source, an unknown source or is another app's opens nothing", async () => {
+    for (const a of [
+      holdings("purchase", false),
+      holdings(null),
+      holdings("gift"),
+      { addOns: [{ id: "other_app", active: true, source: "purchase" }] },
+      { addOns: [] },
+    ])
+      expect((await via(a)).answer).toEqual({ ok: false, reason: "not_included" });
+  });
+
+  it("the add-ons are read once per gate call, and not at all when the plan already admits the app", async () => {
+    const r = await via(holdings("trial"));
+    expect(r.read).toHaveBeenCalledTimes(1);
+    const read = vi.fn(async () => holdings("trial"));
+    const admitted = await appGate(
+      includedLive!.app,
+      async () => ({ plan: includedLive!.plan }),
+      sourcesFromHoldings(read),
+    );
+    expect(admitted).toEqual({ ok: true, via: "plan" });
+    expect(read).not.toHaveBeenCalled();
+  });
+
+  it("a reader that throws or answers something that is not a list closes every seam, never admits", async () => {
+    for (const read of [
+      async () => {
+        throw new Error("tenancy down");
+      },
+      async () => ({ addOns: "x" }) as unknown as HoldingsAnswer,
+      async () => null as unknown as HoldingsAnswer,
+    ])
+      expect(await appGate(app, async () => ({ plan }), sourcesFromHoldings(read))).toEqual({
+        ok: false,
+        reason: "not_included",
+      });
+  });
+
+  it("a holding cannot open an app that is not launched, or an unknown one", async () => {
+    const read = vi.fn(async () => ({
+      addOns: [
+        { id: notLiveApp ?? "x", active: true, source: "purchase" },
+        { id: "no_such_app", active: true, source: "purchase" },
+      ],
+    }));
+    if (notLiveApp)
+      expect(await appGate(notLiveApp, async () => ({ plan }), sourcesFromHoldings(read))).toEqual({
+        ok: false,
+        reason: "not_launched",
+      });
+    expect(
+      await appGate("no_such_app" as AddOnId, async () => ({ plan }), sourcesFromHoldings(read)),
+    ).toEqual({ ok: false, reason: "unknown_app" });
+    expect(read).not.toHaveBeenCalled();
+  });
+
+  it("assertApp lets a trial in and still throws the upgrade prompt without a holding", async () => {
+    await expect(
+      assertApp(
+        app,
+        async () => ({ plan }),
+        sourcesFromHoldings(async () => holdings("trial")),
+      ),
+    ).resolves.toBeUndefined();
+    await expect(
+      assertApp(
+        app,
+        async () => ({ plan }),
+        sourcesFromHoldings(async () => ({ addOns: [] })),
+      ),
+    ).rejects.toMatchObject({ code: "failed_precondition" });
   });
 });

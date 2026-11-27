@@ -19,7 +19,9 @@
 #   pull requests             → previews.yml (one version alias per PR)
 #
 # Academy websites (apps/sites, ADR-0021) are their own target: `all` includes them on staging
-# only; production is `target: sites` on purpose until the sites apex and routes exist (row 3.14).
+# only; production is `target: sites` on purpose. They live on `<slug>.academorix.online` (staging)
+# and `<slug>.academorix.site` (production); after a sites deploy the script checks that zone's
+# wildcard route and a slug host (cf-host-routes.mjs --sites, ACA-2095).
 # Dev has none (workers.dev can't carry `<slug>.` hosts).
 #
 # The edge Worker (apps/edge, ACA-2088, docs/runbooks/edge.md) is the job `edge`: one Worker owns the zone
@@ -34,8 +36,10 @@
 # VITE_GOOGLE_CLIENT_ID, VITE_POSTHOG_KEY, VITE_POSTHOG_HOST, VITE_SENTRY_DSN, NEXT_PUBLIC_POSTHOG_KEY,
 # NEXT_PUBLIC_GA_ID, and the ad pixel ids VITE_META_PIXEL_ID, VITE_GOOGLE_ADS_ID,
 # VITE_GOOGLE_ADS_SIGNUP_LABEL, VITE_TURNSTILE_SITE_KEY (the public Cloudflare Turnstile site key), NEXT_PUBLIC_META_PIXEL_ID, NEXT_PUBLIC_GOOGLE_ADS_ID,
-# NEXT_PUBLIC_GOOGLE_ADS_SIGNUP_LABEL, and VITE_WEB_PUSH_PUBLIC_KEY (the VAPID public key matching the backend's
-# WebPushVapidPrivateKey; unset = no browser push). Without CLOUDFLARE_API_TOKEN the job skips with a notice.
+# NEXT_PUBLIC_GOOGLE_ADS_SIGNUP_LABEL, NEXT_PUBLIC_SNAP_PIXEL_ID, NEXT_PUBLIC_TIKTOK_PIXEL_ID,
+# NEXT_PUBLIC_LINKEDIN_PARTNER_ID, NEXT_PUBLIC_LINKEDIN_SIGNUP_CONVERSION_ID, and VITE_WEB_PUSH_PUBLIC_KEY (the VAPID public key matching the backend's
+# WebPushVapidPrivateKey; unset = no browser push), and CF_ACCESS_AUD (staging: the console Worker's Dev tools
+# Access AUD, passed at deploy; unset = Dev tools refused). Without CLOUDFLARE_API_TOKEN the job skips with a notice.
 name: frontends
 
 on:
@@ -55,6 +59,7 @@ on:
       - tools/scripts/cf-edge-routes.mjs
       - tools/scripts/edge-host-check.mjs
       - tools/scripts/cf-host-routes.mjs
+      - tools/scripts/lib/sites-routes.mjs
       - .github/workflows/frontends.yml
   workflow_dispatch:
     inputs:
@@ -148,6 +153,10 @@ jobs:
       VITE_TURNSTILE_SITE_KEY: ${{ secrets.VITE_TURNSTILE_SITE_KEY }}
       NEXT_PUBLIC_SENTRY_DSN: ${{ secrets.NEXT_PUBLIC_SENTRY_DSN }}
       NEXT_PUBLIC_GA_ID: ${{ secrets.NEXT_PUBLIC_GA_ID }}
+      # Staging only: the AUD tag of the Access app in front of Dev tools on staging.console (from
+      # Infisical /ci CF_ACCESS_AUD). deploy-frontends.sh passes it to the console Worker with
+      # `--var`; it is never in wrangler.jsonc. Unset = Dev tools on staging refuse every call.
+      CF_ACCESS_AUD: ${{ secrets.CF_ACCESS_AUD }}
       # Dev only: the API of the Encore dev environment (no custom domain).
       DEV_API_URL: https://${{ vars.DEV_ENCORE_ENV }}-academorix-xt52.encr.app
       DEV_ENCORE_ENV: ${{ vars.DEV_ENCORE_ENV }}

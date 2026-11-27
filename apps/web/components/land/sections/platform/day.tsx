@@ -6,6 +6,11 @@
  * Under the panels, the area's other capabilities as arrow links. Server component; the tabs and
  * their timing are the client island (`./day-client`).
  *
+ * The moment answers a press (ui.md "Frames", ACA-2302; local state only, back as drawn after 20 s
+ * untouched): it is drawn `live` inside a `MomentRegion` (./moment-live-client), so a row opens its
+ * detail, the stages of a flow are a segment that switches, a switch flips and the site's button
+ * answers with the example note. The panel is not a link, so nothing pressable sits inside one.
+ *
  * Motion (5g.11): the only auto-advancing showcase on the page, 6 s a tab, paused on hover, focus,
  * a hidden tab and off screen; reduced motion shows the first tab with manual tabs.
  */
@@ -14,6 +19,7 @@ import type { PlatformDaySection } from "@/lib/marketing/content";
 import { More, Section } from "../../kit/base";
 import type { SectionProps } from "../types";
 import { DayTabs } from "./day-client";
+import { MomentRegion } from "./moment-live-client";
 import { SplitHead } from "./overview";
 import { Moment } from "./parts";
 
@@ -45,9 +51,9 @@ export function PlatformDay({ section, site }: SectionProps<PlatformDaySection>)
               <p className="pf-p">{s.body}</p>
               <More href={s.href}>{s.link}</More>
             </div>
-            <div className="pf-mini">
-              <Moment locale={site.locale} moment={s.moment} />
-            </div>
+            <MomentRegion className="pf-mini">
+              <Moment live locale={site.locale} moment={s.moment} />
+            </MomentRegion>
           </div>
         ))}
         tabs={steps.map((s, i) => ({

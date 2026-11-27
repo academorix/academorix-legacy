@@ -178,8 +178,13 @@ export const liveSession = api(
           ? null
           : l.state === "live"
             ? l.streamRef
-            : // M4: a replay is read only while no consent was withdrawn for its audience.
-              l.state === "ended" && !l.noReplay && l.replayUntil && l.replayUntil > new Date()
+            : // M4: a replay is read only while no consent was withdrawn for its audience. A
+              // recording kept as evidence has no window until the lead closes its review
+              // (N1, ACA-988): until then it is the lead's to watch.
+              l.state === "ended" &&
+                !l.noReplay &&
+                ((l.replayUntil && l.replayUntil > new Date()) ||
+                  (c.canOversee && liveEvidenceHeld(l)))
               ? l.replayAssetRef
               : null;
         const playback =
@@ -381,7 +386,8 @@ export const endLiveSession = api(
                 l.replayAssetRef = ended.replayAssetRef;
                 l.replayUntil = null;
               } else if (l.reviewHold) {
-                // Reviewed and closed while it ran: the lead's copy goes after the usual 30 days.
+                // Its review was closed while it ran (a removal by the lead ends it first, so this
+                // is a safety net): the lead's copy goes after the usual 30 days.
                 l.replayAssetRef = ended.replayAssetRef;
                 l.replayUntil = new Date(
                   at.getTime() + COMMUNITY_LIMITS.removedMediaDays * 86_400_000,

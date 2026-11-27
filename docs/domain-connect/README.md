@@ -15,3 +15,12 @@ not work, so the console offers one-click setup only for providers listed in the
 the template. Manual records are always shown beside the offer.
 
 `domain-connect.test.ts` reads the template and checks it against the records the service asks for.
+
+## Where custom domains live
+
+Custom domains belong to the platform, not to one product (lead ruling 19 Nov 2026, PL-8k /
+ACA-1026). The hostnames, their checks, this template and the tables stay in
+`services/platform/tenancy` when the products separate. The academy website (Sites) and any later
+product that serves an academy's host read them as a client through
+`services/platform/tenancy/domain-lookup.ts`: which academy owns a verified host, and which verified
+hosts an academy has, each for one purpose (`console` or `website`).

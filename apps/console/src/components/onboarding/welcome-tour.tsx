@@ -5,7 +5,7 @@ import { Button } from "@heroui/react";
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router";
 
-import { useMediaQuery } from "@/components/dashboard/crud/use-media-query";
+import { useMediaQuery } from "@/components/dashboard/crud";
 import { OPEN_HELP_EVENT, OPEN_PALETTE_EVENT, SHORTCUTS, ShortcutKbd } from "@/components/platform";
 import { useShellV2 } from "@/components/platform/page-info/shell-v2";
 import { useConsoleSession } from "@/lib/console-session";

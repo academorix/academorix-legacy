@@ -3,7 +3,7 @@
 // Regenerate with `pnpm gen:hooks`; `pnpm gen:hooks:check` fails on drift.
 
 import type { AcademorixClient } from "../../client";
-import { useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
+import { type EndpointMutationOptions, useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
 import { endpointSpecs } from "../query-keys";
 
 /*
@@ -15,17 +15,17 @@ type In<K extends keyof AcademorixClient> = AcademorixClient[K] extends (input: 
 const E = endpointSpecs.invites;
 
 /** `PUT /people/invites/:id/paper` (people.confirmFamilyInviteOnPaper); the idempotency key is added here. Refreshes: invites, athletes, athlete, admin, audit. */
-export const useConfirmFamilyInviteOnPaperMutation = () =>
-  useEndpointMutation(E.confirmFamilyInviteOnPaper, (api, input: In<"confirmFamilyInviteOnPaper">) => api.confirmFamilyInviteOnPaper(input));
+export const useConfirmFamilyInviteOnPaperMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.confirmFamilyInviteOnPaper, (api, input: In<"confirmFamilyInviteOnPaper">) => api.confirmFamilyInviteOnPaper(input), options);
 
 /** `GET /people/invites/to-chase` (people.familiesToChase). Idle while `enabled` is false. */
 export const useFamiliesToChase = (enabled = true) =>
   useEndpointQuery(E.familiesToChase, {}, (api) => api.familiesToChase(), { enabled });
 
 /** `PUT /people/invites/:id/resend` (people.resendFamilyInvite); the idempotency key is added here. Refreshes: invites, admin, audit. */
-export const useResendFamilyInviteMutation = () =>
-  useEndpointMutation(E.resendFamilyInvite, (api, input: In<"resendFamilyInvite">) => api.resendFamilyInvite(input));
+export const useResendFamilyInviteMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.resendFamilyInvite, (api, input: In<"resendFamilyInvite">) => api.resendFamilyInvite(input), options);
 
 /** `PUT /people/invites/:id/revoke` (people.revokeFamilyInvite); the idempotency key is added here. Refreshes: invites, admin, audit. */
-export const useRevokeFamilyInviteMutation = () =>
-  useEndpointMutation(E.revokeFamilyInvite, (api, input: In<"revokeFamilyInvite">) => api.revokeFamilyInvite(input));
+export const useRevokeFamilyInviteMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.revokeFamilyInvite, (api, input: In<"revokeFamilyInvite">) => api.revokeFamilyInvite(input), options);

@@ -1,5 +1,5 @@
 import { appMeta } from "encore.dev";
-import { Bucket } from "encore.dev/storage/objects";
+import { Bucket, ObjectNotFound } from "encore.dev/storage/objects";
 
 /**
  * The care files bucket: private (no public URLs, no CDN). Provisioned in the app's region by
@@ -30,3 +30,11 @@ export const variantKey = (objectKey: string, size: string) =>
 /** A numbered variant ("256") is WebP; a named one ("favicon-32", "email": SVG logos) is PNG. */
 export const variantMime = (variant: string) =>
   /^\d+$/.test(variant) ? "image/webp" : "image/png";
+
+/** A bucket removal that found nothing: the object is already gone, which counts as removed. */
+export const isObjectNotFound = (e: unknown): boolean =>
+  e instanceof ObjectNotFound || (e as Error | undefined)?.name === "ObjectNotFound";
+
+/** The error's class name, for logs and failure counts (never its message, key or file name). */
+export const errorClass = (e: unknown): string =>
+  e instanceof Error && e.name ? e.name : "UnknownError";

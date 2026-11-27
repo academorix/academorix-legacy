@@ -69,23 +69,27 @@ export const SETTINGS_ROUTES: Routes = {
           ...(input.expectedVersion !== undefined
             ? { expectedVersion: input.expectedVersion }
             : {}),
+          ...(input.reason !== undefined ? { reason: input.reason } : {}),
         }),
       ),
   },
   resetSetting: {
     service: "settings",
-    endpoint: "DELETE /settings/values",
-    impl: (c) => async (input) =>
-      wire(
-        c.enc.settings.resetValue({
-          idempotencyKey: input.idempotencyKey,
-          scope: input.scope,
-          key: input.key,
-          ...(input.expectedVersion !== undefined
-            ? { expectedVersion: input.expectedVersion }
-            : {}),
-        }),
-      ),
+    endpoint: "DELETE /settings/values + POST /settings/values/reset",
+    impl: (c) => async (input) => {
+      const base = {
+        idempotencyKey: input.idempotencyKey,
+        scope: input.scope,
+        key: input.key,
+        ...(input.expectedVersion !== undefined ? { expectedVersion: input.expectedVersion } : {}),
+      };
+      // An operator reset carries a reason: it goes in a body (POST), never in the query string.
+      return wire(
+        input.reason !== undefined
+          ? c.enc.settings.resetValueWithReason({ ...base, reason: input.reason })
+          : c.enc.settings.resetValue(base),
+      );
+    },
   },
   settingsScopes: {
     service: "settings",

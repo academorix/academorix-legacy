@@ -21,11 +21,10 @@ ${DENSE} :is(.table__cell, .table__column) {
   padding-inline: var(--density-cell-px);
   font-size: var(--density-text);
 }
-/* Controls: text fields, selects and buttons share one height (icon-only keep their square). From
-   768 px up with a fine pointer only: on a phone or a touch tablet the C look keeps 44 px targets (controls.css, C9). */
+/* Controls: the type step only. Their height is the one desktop control height (32 px, THEME-H) at
+   every density (controls-rows.css); from 768 px up with a fine pointer only, as C9 keeps 44 px on touch. */
 @media (min-width: 768px) and (pointer: fine) {
   ${DENSE} :is(.input, .select__trigger, .button:not(.button--icon-only)) {
-    min-height: var(--density-control-h);
     font-size: var(--density-text);
   }
 }
@@ -221,7 +220,7 @@ const SIDEBAR_RULES = `/* Sidebar: width, rhythm, and the current page marked by
   width: 0.625rem;
   height: 0.625rem;
   flex: none;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-mark);
   background-color: var(--accent);
 }
 .sidebar[data-state="expanded"] .rail-pinned .sidebar__menu-item-content {
@@ -357,49 +356,46 @@ const TABLE_RULES = `/* Tables (secondary): body rows round like the header, and
 }`;
 
 /**
- * Toasts (spec 056 section 9). HeroUI colours only the title and icon per variant on a plain
- * surface, so a warning read as a neutral card: each variant tints the card with its soft pair and
- * carries a start-edge bar. The close button is always reachable (touch has no hover). The corner
- * is the surface role, from the map.
+ * Toasts (spec 056 section 9; the feedback family, ui.md 5g.8). HeroUI colours only the title and
+ * icon per variant on a plain surface, so a warning read as a neutral card: success, warning and
+ * danger tint the card with their soft pair and ONE fine edge all the way round, never a bar on one
+ * side. Info (HeroUI's accent toast) is neutral: there is no info colour, never lime. The close
+ * button is always reachable (touch has no hover). The corner is the surface role, from the map.
  */
-const TOAST_RULES = `/* Toasts: each variant tints the card with its soft pair and a start-edge bar. */
+const TOAST_RULES = `/* Toasts: success, warning and danger take their soft tint and one fine edge, never a bar; info is neutral. */
 .toast {
   border: 1px solid var(--border);
   gap: 0.5rem;
 }
-.toast--accent {
-  --toast-tone: var(--accent);
-  --toast-soft: var(--accent-soft);
-  --toast-soft-fg: var(--accent-soft-foreground);
-}
 .toast--success {
-  --toast-tone: var(--success);
   --toast-soft: var(--success-soft);
+  --toast-edge: color-mix(in oklch, var(--success-soft-foreground) 25%, transparent);
   --toast-soft-fg: var(--success-soft-foreground);
 }
 .toast--warning {
-  --toast-tone: var(--warning);
   --toast-soft: var(--warning-soft);
+  --toast-edge: color-mix(in oklch, var(--warning-soft-foreground) 30%, transparent);
   --toast-soft-fg: var(--warning-soft-foreground);
 }
 .toast--danger {
-  --toast-tone: var(--danger);
   --toast-soft: var(--danger-soft);
+  --toast-edge: color-mix(in oklch, var(--danger-soft-foreground) 30%, transparent);
   --toast-soft-fg: var(--danger-soft-foreground);
 }
-.toast--accent,
 .toast--success,
 .toast--warning,
 .toast--danger {
   background-color: var(--toast-soft);
-  border-color: var(--toast-tone);
-  border-inline-start-width: 4px;
+  border-color: var(--toast-edge);
 }
-.toast--accent .toast__description,
 .toast--success .toast__description,
 .toast--warning .toast__description,
 .toast--danger .toast__description {
   color: var(--toast-soft-fg);
+}
+.toast--accent .toast__title,
+.toast--accent .toast__indicator {
+  color: var(--overlay-foreground);
 }
 @media (hover: none) {
   .toast[data-frontmost="true"] .toast__close-button {

@@ -271,6 +271,7 @@ export const revokeRecordQr = api(
           key: req.idempotencyKey,
         },
         async () => {
+          // idem-sweep: checked. Authorised above; the not-found is the QR code's own existence.
           const { wire, changed } = await withTenant(await getOrm(), a, async (em) => {
             const row = await em.findOne(RecordQrRow, { id: req.id as never });
             if (!row) throw coded.notFound("activity_qr_code_not_found", "QR code not found");

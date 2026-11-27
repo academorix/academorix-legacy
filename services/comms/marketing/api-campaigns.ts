@@ -25,7 +25,7 @@ import {
   toPublicId,
 } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
 import { error, warn } from "encore.dev/log";
 import { notifications, tenancy } from "~encore/clients";
@@ -109,9 +109,14 @@ function checkContent(content: MarketingContent | null | undefined): MarketingCo
  */
 function checkAbTest(ab: AbTest | null | undefined, kind: string): AbTest | null {
   if (!ab) return null;
-  if (kind !== "bulk") throw APIError.invalidArgument("A single send can't be an A/B test");
+  if (kind !== "bulk")
+    throw coded.invalidArgument(
+      "marketing_single_send_cannot_be_ab_test",
+      "A single send can't be an A/B test",
+    );
   const problems = validateAbTest(ab);
-  if (problems.length) throw APIError.invalidArgument(problems[0]!);
+  if (problems.length)
+    throw coded.invalidArgument("marketing_api_campaigns_invalid_input", problems[0]!);
   return {
     variants: ab.variants.map((v) => ({
       key: v.key,
@@ -774,7 +779,10 @@ export const scheduleCampaign = api(
               );
             checkContent(c.content);
             if (c.abTest && req.schedule.kind === "weekly")
-              throw APIError.invalidArgument("An A/B test is sent once — pick now or a date");
+              throw coded.invalidArgument(
+                "marketing_ab_test_is_sent_once",
+                "An A/B test is sent once — pick now or a date",
+              );
             const settings = await readSettings(em);
             const ev = await evaluate(em, c.audience, allChannels(c), a);
             const reachable = new Set(ev.pairs.map((p) => p.recipient.userId)).size;

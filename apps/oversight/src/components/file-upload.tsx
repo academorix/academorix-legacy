@@ -2,7 +2,7 @@ import { UPLOAD_LIMITS, type FileRef, type UploadPurpose } from "@academorix/ove
 import { useDeleteFile, useOversightUpload } from "@academorix/oversight-api/react";
 import { ArrowUpFromLine, Camera } from "@gravity-ui/icons";
 import { DropZone, useDropZonePickerContext } from "@heroui-pro/react/drop-zone";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { useFmt } from "@/lib/format";
 import {
@@ -56,13 +56,27 @@ export interface FileUploadProps {
   hint?: ReactNode;
   /** A file the record already holds, drawn as done. */
   current?: { name: string; size: number } | null;
-  /** The clean file, or `null` when it is replaced or removed. */
-  onChange: (file: FileRef | null) => void;
+  /** The clean file, or `null` when it is replaced or removed. Not used by a deferred control. */
+  onChange?: (file: FileRef | null) => void;
+  /**
+   * Keep the chosen file on this device instead of sending it now (the inspector's photos: they wait in the
+   * outbox and go after the answer they belong to, with or without a connection). The file is checked
+   * against the purpose's limits as always; `onPicked` gets it, or `null` when it is replaced or removed.
+   */
+  deferred?: boolean;
+  onPicked?: (file: File | null) => void;
   isDisabled?: boolean;
   /** Offer paste (default: where it makes sense for the purpose). */
   paste?: boolean;
   /** Offer the camera (default: for a photo purpose). */
   camera?: boolean;
+  /**
+   * Told when a file starts or stops being sent, so a form can hold its own button while the file is
+   * on its way (a file that is not clean yet is not in the form's value).
+   */
+  onBusyChange?: (busy: boolean) => void;
+  /** Told the reason (`photo_refused`, `too_large`, ...) when a file is refused or fails, so a screen can say more. */
+  onFailed?: (reason: string) => void;
 }
 
 interface Shown {
@@ -72,8 +86,8 @@ interface Shown {
   reason: string | null;
   /** The sending's progress, while it is on its way. */
   progress: { sent: number; total: number } | null;
-  /** A file the record holds, or a refused one before sending: no retry of a send. */
-  kind: "upload" | "current" | "refused";
+  /** A file the record holds, a refused one before sending, or one kept on this device: no retry of a send. */
+  kind: "upload" | "current" | "refused" | "held";
 }
 
 export function FileUpload({
@@ -83,9 +97,13 @@ export function FileUpload({
   hint,
   current,
   onChange,
+  deferred = false,
+  onPicked,
   isDisabled = false,
   paste,
   camera,
+  onBusyChange,
+  onFailed,
 }: FileUploadProps) {
   const { t, td } = useI18n();
   const fmt = useFmt();
@@ -98,40 +116,52 @@ export function FileUpload({
   const canPaste = paste ?? pasteMakesSense(limit);
   const canCamera = camera ?? offersCamera(limit);
   const { state } = upload;
+  const [held, setHeld] = useState<{ name: string; size: number } | null>(null);
 
-  const shown: Shown | null = refused
+  const shown: Shown | null = held
     ? {
-        name: refused.name,
-        size: refused.size,
-        phase: "failed",
-        reason: refused.reason,
+        name: held.name,
+        size: held.size,
+        phase: "done",
+        reason: null,
         progress: null,
-        kind: "refused",
+        kind: "held",
       }
-    : state.phase !== "idle"
+    : refused
       ? {
-          name: state.file?.name ?? state.fileName ?? "",
-          size: state.file?.size ?? state.progress?.total ?? 0,
-          phase: state.phase,
-          reason: state.reason,
-          progress: state.progress,
-          kind: "upload",
+          name: refused.name,
+          size: refused.size,
+          phase: "failed",
+          reason: refused.reason,
+          progress: null,
+          kind: "refused",
         }
-      : current
+      : state.phase !== "idle"
         ? {
-            name: current.name,
-            size: current.size,
-            phase: "done",
-            reason: null,
-            progress: null,
-            kind: "current",
+            name: state.file?.name ?? state.fileName ?? "",
+            size: state.file?.size ?? state.progress?.total ?? 0,
+            phase: state.phase,
+            reason: state.reason,
+            progress: state.progress,
+            kind: "upload",
           }
-        : null;
+        : current
+          ? {
+              name: current.name,
+              size: current.size,
+              phase: "done",
+              reason: null,
+              progress: null,
+              kind: "current",
+            }
+          : null;
 
   const pick = (file: File | null | undefined) => {
     if (!file || isDisabled) return;
     // Choosing a file is replacing the one that stood here.
-    onChange(null);
+    onChange?.(null);
+    onPicked?.(null);
+    setHeld(null);
     setRefused(null);
     const found = isEmptyFile(file) ? "no_bytes" : precheck(file, limit);
     if (found) {
@@ -139,9 +169,14 @@ export function FileUpload({
       setRefused({ name: file.name, size: file.size, reason: found });
       return;
     }
+    if (deferred) {
+      setHeld({ name: file.name, size: file.size });
+      onPicked?.(file);
+      return;
+    }
     // The state of the hook shows the rest; a refused or broken send is not an error to catch here.
     upload.start(file).then(
-      (done) => onChange(done),
+      (done) => onChange?.(done),
       () => undefined,
     );
   };
@@ -150,7 +185,7 @@ export function FileUpload({
     if (action === "cancel") upload.cancel();
     else if (action === "retry")
       void upload.retry().then(
-        (done) => onChange(done),
+        (done) => onChange?.(done),
         () => undefined,
       );
     else if (action === "remove" || action === "choose_another") {
@@ -159,7 +194,9 @@ export function FileUpload({
       const sent = state.file?.fileId;
       upload.reset();
       setRefused(null);
-      onChange(null);
+      setHeld(null);
+      onChange?.(null);
+      onPicked?.(null);
       if (sent) remove.mutate({ fileId: sent }, { onError: () => undefined });
     }
   };
@@ -176,6 +213,7 @@ export function FileUpload({
   const live = shown ? liveText(shown) : "";
   function liveText(row: Shown): string {
     if (row.kind === "current") return "";
+    if (row.kind === "held") return `${row.name}: ${t("oversight.upload.held")}`;
     if (row.phase === "failed") return `${row.name}: ${reasonText(row.reason)}`;
     const line = phaseText(row);
     return line ? `${row.name}: ${line}` : "";
@@ -185,6 +223,7 @@ export function FileUpload({
     const size = fmt.size(row.size);
     if (row.phase === "failed" || row.phase === "cancelled") return size;
     if (row.kind === "current") return `${size} · ${t("oversight.upload.onRecord")}`;
+    if (row.kind === "held") return `${size} · ${t("oversight.upload.held")}`;
     return `${size} · ${phaseText(row)}`;
   }
   function phaseText(row: Shown): string {
@@ -205,8 +244,15 @@ export function FileUpload({
   }
 
   const busy = shown ? isBusy(shown.phase) : false;
+  useEffect(() => {
+    onBusyChange?.(busy);
+  }, [busy, onBusyChange]);
+  const failedReason = shown?.phase === "failed" ? (shown.reason ?? "unknown") : null;
+  useEffect(() => {
+    if (failedReason) onFailed?.(failedReason);
+  }, [failedReason, onFailed]);
   const action = shown
-    ? shown.kind === "current"
+    ? shown.kind === "current" || shown.kind === "held"
       ? "remove"
       : rowAction(shown.phase, shown.reason)
     : "none";

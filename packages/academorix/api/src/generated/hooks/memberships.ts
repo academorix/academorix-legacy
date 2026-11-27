@@ -3,7 +3,7 @@
 // Regenerate with `pnpm gen:hooks`; `pnpm gen:hooks:check` fails on drift.
 
 import type { AcademorixClient } from "../../client";
-import { useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
+import { type EndpointMutationOptions, useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
 import { endpointSpecs } from "../query-keys";
 
 /*
@@ -20,9 +20,9 @@ export const useAdminMemberships = (params?: In<"adminMemberships">) =>
   useEndpointQuery<NonNullable<In<"adminMemberships">>, Out<"adminMemberships">>(E.adminMemberships, params ?? {}, (api, p) => api.adminMemberships(p));
 
 /** `PUT /commerce/admin/memberships/:id/pause` (commerce.adminPauseMembership); the idempotency key is added here. Refreshes: memberships, commerce, admin, audit. */
-export const useAdminPauseMembershipMutation = () =>
-  useEndpointMutation(E.adminPauseMembership, (api, input: In<"adminPauseMembership">) => api.adminPauseMembership(input));
+export const useAdminPauseMembershipMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.adminPauseMembership, (api, input: In<"adminPauseMembership">) => api.adminPauseMembership(input), options);
 
 /** `PUT /commerce/admin/memberships/:id` (commerce.adminUpdateMembership); the idempotency key is added here. Refreshes: memberships, commerce, admin, audit. */
-export const useAdminUpdateMembershipMutation = () =>
-  useEndpointMutation(E.adminUpdateMembership, (api, input: In<"adminUpdateMembership">) => api.adminUpdateMembership(input));
+export const useAdminUpdateMembershipMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.adminUpdateMembership, (api, input: In<"adminUpdateMembership">) => api.adminUpdateMembership(input), options);

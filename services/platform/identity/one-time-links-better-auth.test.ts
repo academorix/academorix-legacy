@@ -462,10 +462,17 @@ const GET_ROUTES: Record<string, "CONSUMING" | "READ" | "OAUTH"> = {
 };
 
 describe("inventory of Better Auth GET routes", () => {
-  type Endpoint = { path?: string; options?: { method?: string | string[] } };
+  type Endpoint = {
+    path?: string;
+    options?: { method?: string | string[]; metadata?: { SERVER_ONLY?: boolean } };
+  };
   const endpoints = Object.values(getAuth().api as unknown as Record<string, Endpoint>);
+  // A server-only endpoint with no path (`createAuthEndpoint.serverOnly`, e.g. the emailOTP plugin's
+  // `getVerificationOTP`, ACA-1259) is never mounted on the router: only server code can call it, so
+  // it is no GET route. Any other endpoint without a path still shows as "?" and fails below.
   const gets = endpoints
     .filter((e) => [e.options?.method].flat().some((m) => m === "GET" || m === "*"))
+    .filter((e) => e.path !== undefined || e.options?.metadata?.SERVER_ONLY !== true)
     .map((e) => e.path ?? "?");
 
   it("finds the routes (the inventory is not empty)", () => {

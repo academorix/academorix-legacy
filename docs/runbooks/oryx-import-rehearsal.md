@@ -27,8 +27,8 @@ gender column, `example.test` addresses, amounts in two decimals.
 | 8 | Tenant isolation | another academy sees no athlete and no guardian; its guardian import is refused (`permission_denied`) |
 | 9 | Opening balances | amounts parse to whole minor units (450.00 → 45000, 1200.5 → 120050, −75.25 → −7525); 10.005 is refused (too many decimals); **before any family has accepted its invite no row can post: see G3** |
 | 10 | Opening balances after the family has accepted | the row is valid (`valid: 1`): the balance falls back to the first guardian whose invite has been accepted (G3) |
-| 11 | The whole path on one fresh academy in setup mode | staff 3, teams 6, athletes 8, a guardian linked by the athlete's full name; a membership (`startMembership`, the create flow's payer) makes the opening balance post (`valid: 1`); **Mark live is refused** until four settings steps are done: company info (legal name, address, trade licence or VAT number), profile, payments and payouts (this academy has online payments on, the default; the pilot does not: see 12) |
-| 12 | Mark live for an academy that does not take online payments (the pilot: fees at the desk, D2) | teams in the season, company info (a business entity with legal name, address and a CR or VAT number) and a saved theme leave no required step; `goLive` then flips the academy live (13 of 13). With online payments off the payments and payouts steps are not required, so there is no Stripe step on the day |
+| 11 | The whole path on one fresh academy in setup mode | staff 3, teams 6, athletes 8, a guardian linked by the athlete's full name; a membership (`startMembership`, the create flow's payer) makes the opening balance post (`valid: 1`); **Mark live is refused** until seven steps are done: company info (legal name, address, trade licence or VAT number), profile, verification, agreements, a safeguarding lead (the requirements gate, ACA-2165), payments and payouts (this academy has online payments on, the default; the pilot does not: see 12) |
+| 12 | Mark live for an academy that does not take online payments (the pilot: fees at the desk, D2) | teams in the season, company info (a business entity with legal name, address and a CR or VAT number), a saved theme and the requirements (the agreements accepted in the app, the trade licence and the owner's ID sent and approved by Academorix, someone on the safeguarding lead rota: ACA-2165) leave no required step; `goLive` then flips the academy live (13 of 13). With online payments off the payments and payouts steps are not required, so there is no Stripe step on the day |
 
 No personal data in logs: the rehearsal's whole captured log was searched for the made-up addresses and names:
 0 hits. Analytics: the importers publish no analytics event (not asserted by a test).
@@ -85,8 +85,11 @@ rehearsal files are **not** used on the day. Never send the export to anyone, ne
 9. **Look.** Open three families at random and compare with the old system: names, team, guardians, balance.
 10. **Mark live.** The pilot takes fees at the desk only (D2), so the academy runs with online payments off
     (`tenants.flags.onlinePayments: false`; an academy made through self-serve sign-up has it off already). Before the
-    academy can go live (Settings, then Go live) two settings steps must be done: company info and profile. Until then
-    Mark live answers "2 required steps left". Where each step is done (the page links the console's own "Go live"
+    academy can go live (Settings, then Go live) five steps must be done: company info, profile, and the three
+    requirements steps (ACA-2165) verification, agreements and safeguarding lead. Until then Mark live answers
+    "5 required steps left". The requirements steps link to `/settings/requirements`: accept the agreements there, send
+    the trade licence and your ID for review (Academorix approves them, so send them days before the import), and give
+    someone the safeguarding lead role. Where each step is done (the page links the console's own "Go live"
     checklist shows, taken from the server's readiness rules): company info at **Settings, then Invoicing**
     (`/settings/invoicing`: add the business entity with legal name, address, and a trade licence or VAT number);
     profile at **Settings, then Branding** (`/settings/branding`: add the logo and choose the sports); the plan step is

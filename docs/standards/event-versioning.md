@@ -37,8 +37,12 @@ subscribers column moves as they cut over).
   `removed`, or is marked `removed` while still declared, or is not version N-1;
 - a v1 topic with `@supersedes`.
 
-## encore-compose
+## Generated topics (row 14.22)
 
-When services move to `figentra.yaml` (`docs/plans/define-app.md` → "Manifest additions", row 14.22),
-compose applies the same validation from the manifest: each event declares `version`, and a version
-≥ 2 declares its predecessor. Until then this script is the gate.
+A topic written by `tools/scripts/gen-service.mjs` (`generated.topics` in a `service.declaration.ts`,
+ADR 0050) is checked from the declaration (refusal G22): it declares `version: N`, which must be the
+literal `version: N` of its payload in the service file the payload is imported from; a version ≥ 2 lives
+on `<name>-vN` and names its predecessor with `supersedes: "<topic>"` (or `{ name, removed: true }` once
+it is gone); `internalJob: true` is exempt. The generator writes the `@supersedes` / `@internal-job` tags
+above the topic, and this script follows the payload's relative type import, so a generated topics file
+passes the same check as a hand-written `events.ts`.

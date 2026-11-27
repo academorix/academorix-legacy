@@ -4,6 +4,7 @@
 - Date: 2026-10-17
 - Deciders: Claude (row 15.22); owner to confirm the host apex (row 3.14)
 - Amends: ADR-0014 §7 (custom domains gain a purpose); spec 051 §68 (Website / Tenant CMS)
+- Amended: 2026-11-26 §8 (the form bot check is a setting; Turnstile is an opt-in residency exception, ACA-1059)
 
 ## Context
 
@@ -138,6 +139,34 @@ separate sites domain is bought, slug hosts are `<slug>.sites.academorix.com` in
   and JSON-LD ids already come from `primaryHost`, so they switch with the config. Keep the old
   wildcard DNS and route until search engines have followed the redirects.
 
+**Amendment, 2026-11-26 — staging site hosts on `academorix.com` are one label (ACA-2171, CTO
+decision under the owner's "apply all recommendations").** `<slug>.sites-staging.academorix.com` is
+two levels under the zone. Universal SSL covers `academorix.com` and `*.academorix.com` only, so
+those hosts never completed a TLS handshake, and the edge host check failed on them. Staging
+academy sites on this zone move to the single-level host **`<slug>-sites-staging.academorix.com`**,
+which the free certificate covers. No Advanced Certificate is bought.
+
+- **Edge.** The staging edge Worker owns `*-sites-staging.academorix.com/*` (`apps/edge/src/owned.ts`)
+  and sends `<one label>-sites-staging.academorix.com` to the sites Worker (`apps/edge/src/table.ts`,
+  a `join: "-"` family). The leading-wildcard route is more specific than production's
+  `*.academorix.com/*`, so it wins; the edge host check probes
+  `edge-check-sites-staging.academorix.com` and proves it (the edge header, below 500). The
+  two-level route is retired: never owned again, handed back to `academorix-sites-staging` if it
+  still points at the edge, and deleted by the owner (`docs/runbooks/edge.md`).
+- **Reserved suffix.** A workspace slug ending in `-sites-staging` is refused (the `-staging`
+  pattern of `RESERVED_WORKSPACE_SLUG_PATTERNS`, `packages/academorix/domain`), so a production
+  academy host `<slug>.academorix.com` can never be a staging site host. The sites Worker's preview
+  check never treats a `-staging` label as a console origin.
+- **Production is unchanged:** `<slug>.academorix.site`, and `<slug>.sites.academorix.com`
+  redirecting to it.
+- **The cookie note above still holds.** `<slug>-sites-staging.academorix.com` is inside
+  production's cookie domain exactly like the two-level host was; the Worker wrapper and its build
+  gate stay the mitigation.
+- **Still to do (services).** The host → academy lookup (`parseSiteHost`, `envConfig().sites`,
+  `isSiteHost`) reads `<slug>.<apex>` forms only. Until it also reads
+  `<slug>-sites-staging.academorix.com`, such a host reaches the sites Worker and answers its 404
+  page; staging's primary site apex stays `academorix.online` (25 Nov).
+
 ### 5. Public surface
 
 `GET /sites/resolve` is `auth: false` by design (published site content), rate-limited per IP,
@@ -187,6 +216,55 @@ flags are off keeps exactly the behaviour above.
   changes at the source; the Worker never caches it.
 - **Unpublish** (`PUT /marketing/site/unpublish`, audited): the site answers `not_found` at once.
 - Migration: marketing 12 (11 is taken on remote branches).
+
+### 8. Amendment, 2026-11-26 — the form bot check is a setting; Turnstile is an opt-in residency exception (SITE-T35, ACA-1059)
+
+CTO decision under the owner's "apply all recommendations" (26 Nov). It replaces the plan's
+"Turnstile from day one" (`docs/plans/sites-builder-2026-11-12.md` §9.1, R6): a website form no
+longer sends every visitor to Cloudflare by default.
+
+- **The setting.** `sites.forms.botCheck` (platform and tenant scopes; the academy edits it with
+  `settings.tenant.edit` under Settings → Privacy → Website forms;
+  `services/platform/forms/settings-definitions.ts`). Ops holds the global value and an academy may
+  only tighten it (`stricterOnly: rank`, strictest first for residency): while the global value is
+  `first-party` no academy can switch Turnstile on; once counsel confirms the exception and Ops sets
+  the global value to `turnstile`, an academy may still keep the first-party check. There is no
+  "off" value, so no academy can switch the check off. Two values:
+  - **`first-party` (the default).** Everything runs on our own hosts (the region that holds academy
+    data, Doha, Qatar today; ACA-2125) and **no third party sees the visitor**:
+    a hidden honeypot field that must stay empty; a challenge signed per render and per host (HMAC
+    over host, issue time, nonce and difficulty; secret by name `SitesFormSigningKey`, value set by
+    the owner) that is refused when filled in under 3 s, older than 2 h or used before (the nonce is
+    claimed once); a small proof of work the page solves in the browser (SHA-256, 16 leading zero
+    bits); and rate limits per visitor network (5 / 10 min) and per site host (60 / h), taken
+    first. The page policy is unchanged (`script-src 'self'`).
+  - **`turnstile` (opt-in).** Cloudflare Turnstile replaces the proof of work; the honeypot, the
+    signed challenge, the timing, the nonce claim and the limits still run. It is the **one
+    residency exception** for the public site: Cloudflare sees the visitor's IP address and browser
+    signals in its network, and the server sends the token and the visitor's IP to Cloudflare's
+    `siteverify` (secret by name `TurnstileSecretKey`). Fail closed: no token, no verifier, a
+    failed check or an unreachable Cloudflare refuses the post.
+- **Form pages only.** With `turnstile`, only a page that draws a form adds
+  `https://challenges.cloudflare.com` to `script-src` and a `frame-src` for it
+  (`formPageContentSecurityPolicy`, `apps/sites/security-headers.mjs`); every other page keeps the
+  policy of §4, and `connect-src` stays `'self'` everywhere. The cookie-tossing note of the revamp
+  (script from that origin on a host under `academorix.com`) applies to those pages only, and only
+  for an academy that opted in.
+- **Cloudflare is named in the notice.** The notice above the send button says which check runs
+  (`apps/sites/lib/bot-check.ts`, en / ar / ru). With `turnstile` it names Cloudflare and says the IP
+  address and browser details go to Cloudflare's global network; with `first-party` it says
+  nothing leaves the academy's site. The console's setting text says the same before an academy switches.
+- **Unknown means first-party.** A missing, unreadable or unknown value reads as `first-party`
+  (`botCheckMode`, `siteBotCheck`), so an outage or a bad value never sends a visitor's data to a third party.
+- **Records.** The check is `services/platform/forms/bot-check.ts` (reason codes only; nothing it
+  sees is logged or stored besides the used nonce, for 2 h). The assessment, the transfer note and
+  the notice text are `docs/policies/dpia-sites-forms-bot-check.md`. Cloudflare is already a listed
+  sub-processor ("protection against attacks", "international networks") in the v1.0 privacy policy
+  and DPA Annex C, so no legal version changes; the opt-in is recorded per academy by the setting's
+  history (who and when).
+- **Still to build (Stage 4 forms).** The public form endpoint and the form section that call this
+  check and draw the notice; until they land, no academy site draws a form and neither value
+  changes what a visitor's browser loads.
 
 ## Consequences
 

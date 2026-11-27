@@ -20,8 +20,8 @@
 
     position: relative;
     container-type: inline-size;
+    /* the stage's cell (ai-sidekick-shell.css, --aisk-h); the conversation scrolls inside it */
     block-size: 100%;
-    min-block-size: 600px;
     min-inline-size: 0;
     color: var(--foreground);
   }
@@ -403,6 +403,8 @@
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-width: thin;
+    /* it grows as the answer arrives, so it never sizes the stage (ai-sidekick-shell.css) */
+    contain: size;
   }
 
   .aiso-greet {

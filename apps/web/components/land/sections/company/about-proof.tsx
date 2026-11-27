@@ -6,6 +6,10 @@
  * assistive technology (`alt`), except the player card, which is the kit's own control. Each plays
  * one small moment once in view (`AboutPlay`, `CardTurn`) and rests on its final state.
  *
+ * A screen that draws a control answers a press (ui.md "Frames"; `kit/example-picture`): it is a
+ * labelled group, and the pickup notice and the reminder button show the example note. The register,
+ * schedule and concern screens draw no control and stay pictures. Local state only.
+ *
  * - `pickup`: the family app on a phone, the notification and a one-time code (kit `Otp`);
  * - `register`, `schedule`: a screen of rows with their status chips;
  * - `invoices`: the overdue total, the reminder button and one invoice going Due → Reminded → Paid;
@@ -20,6 +24,7 @@ import { fillNodes } from "@/lib/marketing/copy";
 import { priceText } from "@/lib/marketing/prices/money";
 
 import { Cap } from "../../kit/base";
+import { ExamplePicture, PicturePress } from "../../kit/example-picture";
 import { PhoneFrame, Stage } from "../../kit/frames";
 import { Otp } from "../../kit/otp";
 import { PlayerCard, playerCardView } from "../../kit/player-card";
@@ -27,10 +32,21 @@ import { AboutChip, AboutRowView } from "./about-parts";
 import { AboutPlay } from "./about-play";
 import { CardTurn } from "./card-turn";
 
-/** A screen of the product without its device: the bar's words, the title, the rows. */
-function Screen({ proof, children }: { proof: AboutProof; children?: ReactNode }) {
-  return (
-    <div aria-label={proof.alt} className="co-ab-screen" role="img">
+/**
+ * A screen of the product without its device: the bar's words, the title, the rows. One picture
+ * (`role="img"`), or with `live` a labelled group whose controls answer a press.
+ */
+function Screen({
+  proof,
+  live,
+  children,
+}: {
+  proof: AboutProof;
+  live?: boolean;
+  children?: ReactNode;
+}) {
+  const body = (
+    <>
       {proof.bar ? (
         <span aria-hidden="true" className="co-ab-screen-bar">
           {proof.bar}
@@ -52,6 +68,15 @@ function Screen({ proof, children }: { proof: AboutProof; children?: ReactNode }
         ) : null}
         {children}
       </div>
+    </>
+  );
+  return live ? (
+    <ExamplePicture className="co-ab-screen" label={proof.alt}>
+      {body}
+    </ExamplePicture>
+  ) : (
+    <div aria-label={proof.alt} className="co-ab-screen" role="img">
+      {body}
     </div>
   );
 }
@@ -59,14 +84,14 @@ function Screen({ proof, children }: { proof: AboutProof; children?: ReactNode }
 function Pickup({ proof }: { proof: AboutProof }) {
   const { notice, code } = proof;
   return (
-    <div aria-label={proof.alt} className="co-ab-phone" role="img">
+    <ExamplePicture className="co-ab-phone" label={proof.alt}>
       <PhoneFrame>
         <div className="co-ab-phone-in">
           {notice ? (
-            <p className="co-ab-notice">
+            <PicturePress className="co-ab-notice">
               <b>{notice.title}</b>
               <span>{notice.detail}</span>
-            </p>
+            </PicturePress>
           ) : null}
           {code ? (
             <div className="co-ab-code">
@@ -77,7 +102,7 @@ function Pickup({ proof }: { proof: AboutProof }) {
           ) : null}
         </div>
       </PhoneFrame>
-    </div>
+    </ExamplePicture>
   );
 }
 
@@ -86,7 +111,7 @@ function Invoices({ proof }: { proof: AboutProof }) {
   const amount = (minor: number) => (m ? priceText(minor, m.currency) : "");
   const states = proof.states ?? [];
   return (
-    <Screen proof={proof}>
+    <Screen live proof={proof}>
       {proof.line && m ? (
         <p className="ld-small">
           {fillNodes(proof.line, {
@@ -98,11 +123,7 @@ function Invoices({ proof }: { proof: AboutProof }) {
           })}
         </p>
       ) : null}
-      {proof.action ? (
-        <span aria-hidden="true" className="co-ab-btn">
-          {proof.action}
-        </span>
-      ) : null}
+      {proof.action ? <PicturePress className="co-ab-btn">{proof.action}</PicturePress> : null}
       {proof.invoice ? (
         <div className="co-ab-inv">
           <span className="min-w-0">

@@ -36,6 +36,7 @@ import { tid } from "./tenant-sql";
  *   PUT /marketing/site            save the draft (validated; optimistic `version`; idempotent)
  *   PUT /marketing/site/publish    make the current draft live (idempotent; audited), then
  *                                  purge the academy's hosts from the apps/sites cache (site-purge.ts)
+ *   POST /marketing/site/share-image  attach an uploaded share image, answer its public address
  *   GET /sites/resolve?host&path   PUBLIC: the live site for a host (apps/sites calls it)
  *
  * The document is schema-driven (`SiteDocument`): menus, pages of allow-listed sections and
@@ -271,6 +272,59 @@ export const publishSite = api(
       // After the commit, and on a repeat too (it retries a purge that failed). Best effort.
       await purgeSiteCache(a.tenantID);
       return view;
+    }),
+);
+
+/** The files purpose of the website's share image (files `brand-assets.ts`). */
+const SHARE_IMAGE_PURPOSE = "site_share_image";
+
+export interface SiteShareImageWire {
+  /**
+   * The image's public https address (its EXIF-free 1024 px copy in the brand-assets bucket) for
+   * `seo.ogImage`. It answers once the virus scan and the copy are done, usually seconds.
+   */
+  url: string;
+}
+
+/**
+ * `POST /marketing/site/share-image` — the share image (ACA-712, SEO audit A5): the caller's own
+ * `site_share_image` upload is attached to the academy, which makes files publish its derived copy,
+ * and the address goes back for the editor to put in `seo.ogImage` (saved with the draft as any
+ * address, so the domain rule `https://` and the renderers stay as they were). Nothing changes for
+ * visitors until the site is published.
+ */
+export const attachSiteShareImage = api(
+  { expose: true, auth: true, method: "POST", path: "/marketing/site/share-image" },
+  async (req: Idem & { fileId: string }): Promise<SiteShareImageWire> =>
+    guard(async () => {
+      const a = editor();
+      if (typeof req.fileId !== "string" || !req.fileId.startsWith("fil_"))
+        throw coded.invalidArgument("marketing_site_invalid_input", "Upload the image first");
+      return idempotent(
+        idempotencyStore,
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "attachSiteShareImage",
+          key: req.idempotencyKey,
+        },
+        async () => {
+          // files refuses another member's upload (not_found) and any other purpose.
+          const { files: attached } = await files.attachFiles({
+            fileIds: [req.fileId],
+            ownerId: a.tenantID,
+            readers: [],
+            purposes: [SHARE_IMAGE_PURPOSE],
+          });
+          const url = attached[0]?.url;
+          if (!url)
+            throw coded.failedPrecondition(
+              "marketing_site_not_allowed_now",
+              "This image can't be used as the share image. Upload a JPEG, PNG or WebP picture.",
+            );
+          return { url };
+        },
+      );
     }),
 );
 

@@ -6,7 +6,7 @@
  * ("{count, plural, one {# unread} other {# unread}}").
  *
  * `ensurePluralRules()` installs a small `Intl.PluralRules` with the CLDR cardinal rules of the
- * product's languages (en, ar, ru) when the engine has none; English rules for any other
+ * product's fifteen languages (LANGUAGES-15.md) when the engine has none; English rules for any other
  * language. A real implementation is never replaced. Ordinals: English only (no catalog uses
  * `selectordinal` today); every other language answers `other`.
  */
@@ -53,6 +53,21 @@ export function pluralCategory(
     if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return "few";
     return "many";
   }
+  // Chinese has no plural forms.
+  if (lang === "zh") return "other";
+  const whole = Math.floor(abs);
+  const million = int && abs !== 0 && abs % 1_000_000 === 0;
+  // Hindi, Bengali and Persian: zero and one are singular ("0 items" reads like "1 item").
+  if (lang === "hi" || lang === "bn" || lang === "fa")
+    return whole === 0 || abs === 1 ? "one" : "other";
+  // French and Portuguese: 0 and 1 are singular; whole millions take `many` ("1 million de ...").
+  if (lang === "fr" || lang === "pt") return whole <= 1 ? "one" : million ? "many" : "other";
+  if (lang === "es") return abs === 1 ? "one" : million ? "many" : "other";
+  // Filipino: one for 1 to 3, and for any number whose last digit (of the fraction, if it has one) is not 4, 6 or 9.
+  if (lang === "fil") {
+    const last = Number(String(abs).split(".")[1]?.slice(-1) ?? whole % 10);
+    return (int && whole >= 1 && whole <= 3) || ![4, 6, 9].includes(last) ? "one" : "other";
+  }
   return abs === 1 && int ? "one" : "other";
 }
 
@@ -60,6 +75,10 @@ const CATEGORIES: Record<string, Record<PluralType, readonly PluralCategory[]>> 
   ar: { cardinal: ["zero", "one", "two", "few", "many", "other"], ordinal: ["other"] },
   ru: { cardinal: ["one", "few", "many", "other"], ordinal: ["other"] },
   en: { cardinal: ["one", "other"], ordinal: ["one", "two", "few", "other"] },
+  zh: { cardinal: ["other"], ordinal: ["other"] },
+  fr: { cardinal: ["one", "many", "other"], ordinal: ["other"] },
+  es: { cardinal: ["one", "many", "other"], ordinal: ["other"] },
+  pt: { cardinal: ["one", "many", "other"], ordinal: ["other"] },
 };
 
 /** The subset of `Intl.PluralRules` intl-messageformat (and the app) use. */

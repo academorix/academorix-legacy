@@ -138,14 +138,17 @@ function touchWhatsAppContact(em: TenantEm, hash: string, start: boolean, now: D
  * number may still belong to a co-holder such as the other guardian). It is written for every
  * academy, held or not: the number is a person's, the sending number is shared, and a later
  * message to any co-holder must be refused. `held` says whether this academy had the number
- * before the STOP (a contact row or a WhatsApp delivery to its hash): only then it confirms.
- * An existing row keeps `last_outbound_at`.
+ * before the STOP (a contact row from a message it sent, `last_outbound_at`, or a WhatsApp
+ * delivery to its hash): only then it confirms. A row an earlier STOP upserted into an academy
+ * that never messaged the number is not holding it, so a second STOP after START is not
+ * confirmed by every academy on the platform. An existing row keeps `last_outbound_at`.
  */
 function recordWhatsAppStop(em: TenantEm, hash: string, now: Date) {
   return em.execute<ContactHit>(
     `WITH held AS (
        SELECT (EXISTS (SELECT 1 FROM whatsapp_contacts c
-                        WHERE c.to_hash = ?::text AND c.tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
+                        WHERE c.to_hash = ?::text AND c.last_outbound_at IS NOT NULL
+                          AND c.tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
             OR EXISTS (SELECT 1 FROM deliveries d
                         WHERE d.channel = 'whatsapp' AND d.to_hash = ?::text AND d.tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)) AS held
      ), stopped AS (

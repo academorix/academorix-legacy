@@ -17,20 +17,39 @@
 //      (its X-Academorix-App: console header, or the console's page title), retrying for route
 //      propagation.
 //
-// Usage: node tools/scripts/cf-host-routes.mjs <zone> [--check-only]
+// Academy websites (ACA-2095): after a sites deploy, pass the sites zone and `--sites prod|staging`
+// (`academorix.site --sites prod`, `academorix.online --sites staging`). Then only the sites check
+// runs: the environment's wildcard route must exist and point at its own Worker
+// (`*.academorix.site/*` -> academorix-sites, `*.academorix.online/*` -> academorix-sites-staging;
+// a missing one is added unless --check-only, an existing one is never changed), and a slug host
+// (`routecheck.<apex>`) must answer from the sites Worker, not a console
+// (tools/scripts/lib/sites-routes.mjs). The Custom Domain pass above is for the console's
+// catch-all routes on academorix.com and does not run on a sites zone.
+//
+// Usage: node tools/scripts/cf-host-routes.mjs <zone> [--check-only] [--sites prod|staging]
 // Needs CLOUDFLARE_API_TOKEN (the deploy's own token: Zone read, Workers Routes edit, Workers Scripts read) and
 // CLOUDFLARE_ACCOUNT_ID (optional: the zone's account otherwise). Prints host names and route patterns only, never a token.
+import { SITES_ENVS, sitesProbeProblems, sitesRouteProblems } from "./lib/sites-routes.mjs";
+
 const API = "https://api.cloudflare.com/client/v4";
 const CONSOLE_WORKERS = /^academorix-console(-staging)?$/;
 const CONSOLE_TITLE = "<title>Academorix Console";
 const CONSOLE_HEADER = "x-academorix-app"; // every console Worker answer carries "console" (ACA-2032)
 
-const [zoneName, flag] = process.argv.slice(2);
-if (!zoneName) {
-  console.error("usage: cf-host-routes.mjs <zone> [--check-only]");
+const argv = process.argv.slice(2);
+const sitesAt = argv.indexOf("--sites");
+// The zone is the one argument that is neither a flag nor the value of --sites.
+const zoneName = argv.find((a, i) => !a.startsWith("--") && !(sitesAt >= 0 && i === sitesAt + 1));
+const sitesEnv = sitesAt >= 0 ? argv[sitesAt + 1] : null;
+if (!zoneName || (sitesAt >= 0 && !Object.hasOwn(SITES_ENVS, sitesEnv ?? ""))) {
+  console.error("usage: cf-host-routes.mjs <zone> [--check-only] [--sites prod|staging]");
   process.exit(2);
 }
-const checkOnly = flag === "--check-only";
+if (sitesEnv && zoneName !== SITES_ENVS[sitesEnv].zone) {
+  console.error(`cf-host-routes: --sites ${sitesEnv} is for the ${SITES_ENVS[sitesEnv].zone} zone`);
+  process.exit(2);
+}
+const checkOnly = argv.includes("--check-only");
 const token = process.env.CLOUDFLARE_API_TOKEN;
 let account = process.env.CLOUDFLARE_ACCOUNT_ID;
 if (!token) {
@@ -76,6 +95,52 @@ if (!zone) {
   process.exit(1);
 }
 account ||= zone.account?.id; // the zone's own account when CLOUDFLARE_ACCOUNT_ID is not set
+
+if (sitesEnv) {
+  // The academy-websites zone (ACA-2095): this environment's route exists and belongs to its
+  // Worker, then a slug host answers from that Worker. Only ever adds the route; never changes one.
+  const want = SITES_ENVS[sitesEnv];
+  const zoneRoutes = await all(`/zones/${zone.id}/workers/routes`);
+  let problems = sitesRouteProblems(sitesEnv, zoneRoutes);
+  let addedRoute = false;
+  if (problems.length && problems.every((p) => p.startsWith("missing zone route")) && !checkOnly) {
+    await cf("POST", `/zones/${zone.id}/workers/routes`, {
+      pattern: want.pattern,
+      script: want.worker,
+    });
+    zoneRoutes.push({ pattern: want.pattern, script: want.worker });
+    addedRoute = true;
+    console.log(`added zone route: ${want.pattern} -> ${want.worker}`);
+    problems = sitesRouteProblems(sitesEnv, zoneRoutes);
+  }
+  if (problems.length === 0) {
+    if (addedRoute) await sleep(30_000); // a route just added takes a little while to reach every edge
+    let res = null;
+    for (let attempt = 1; attempt <= 6; attempt++) {
+      try {
+        const r = await fetch(`https://${want.probeHost}/`, {
+          redirect: "manual",
+          signal: AbortSignal.timeout(15_000),
+        });
+        const body = r.status >= 300 && r.status < 400 ? "" : await r.text();
+        res = { status: r.status, appHeader: r.headers.get(CONSOLE_HEADER), body };
+      } catch {
+        res = null;
+      }
+      if (sitesProbeProblems(want.probeHost, res).length === 0 || attempt === 6) break;
+      await sleep(10_000);
+    }
+    problems = sitesProbeProblems(want.probeHost, res);
+  }
+  if (problems.length) {
+    console.error(`cf-host-routes: academy websites on ${zoneName}:\n  ${problems.join("\n  ")}`);
+    process.exit(1);
+  }
+  console.log(
+    `cf-host-routes: the ${sitesEnv} academy-website route on ${zoneName} and a slug host answer from ${want.worker}`,
+  );
+  process.exit(0);
+}
 
 const domains = (await all(`/accounts/${account}/workers/domains?zone_id=${zone.id}`)).filter(
   (d) => !CONSOLE_WORKERS.test(d.service),

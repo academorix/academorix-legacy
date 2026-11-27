@@ -783,6 +783,11 @@ export interface MarketingApi {
   siteEditor(): Promise<SiteEditorView>;
   saveSite(input: SaveSiteInput): Promise<SiteEditorView>;
   publishSite(input: Idempotent & { version: number }): Promise<SiteEditorView>;
+  /**
+   * Attach the caller's own `site_share_image` upload to the academy (ACA-712) and answer its
+   * public address for `seo.ogImage` (either editor; `site.content.edit`).
+   */
+  attachSiteShareImage(input: Idempotent & { fileId: string }): Promise<{ url: string }>;
   // the Website editor (v2, behind `sites.builder`; the server refuses with it off)
   siteEditorV2(): Promise<SiteEditorV2View>;
   saveSiteV2(input: SaveSiteV2Input): Promise<SiteEditorV2View>;

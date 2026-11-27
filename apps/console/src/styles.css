@@ -27,6 +27,10 @@
 @import "@academorix/brand/ai.css";
 /* The Stackra tokens @stackra/ui's components read, given Academorix values (ACA-2378, ADR 0071). */
 @import "./stackra-bridge.css";
+/* The feedback family (docs/standards/ui.md "Feedback"): toasts, the Notice (HeroUI Alert), dialogs and field
+   errors take ONE look shared with Ops, Oversight and the website. Last, after HeroUI and the theming layer, so
+   it wins by order; the console defines no toast or notice style of its own. */
+@import "@academorix/ui/feedback.css";
 
 @source "../node_modules/@heroui-pro/react/dist";
 /* @academorix/tenancy/web — the tenant and scope switchers style with these tokens. */
@@ -56,7 +60,65 @@
  * Brand scale colours as utilities. The theme's own colours (mark, surface-selected, certificate-*)
  * and the font families are mapped once, in @academorix/theming/roles.css.
  */
+
+/* The other scripts of LANGUAGES-15.md: the script's self-hosted variable face first (Noto, or Vazirmatn for fa;
+   imported in main.tsx, split per subset with unicode-range, so only a page in that script fetches it), then
+   the system's own face for it, so text never falls to a boxed glyph. */
+:root:lang(ur) {
+  --font-sans:
+    "Noto Sans Arabic Variable", "Noto Sans Arabic", "Noto Nastaliq Urdu", "Tajawal", "Barlow",
+    ui-sans-serif, system-ui, sans-serif;
+  --font-display:
+    "Noto Sans Arabic Variable", "Noto Sans Arabic", "Tajawal", "Barlow Condensed", ui-sans-serif,
+    system-ui, sans-serif;
+}
+:root:lang(fa) {
+  --font-sans:
+    "Vazirmatn Variable", "Vazirmatn", "Noto Sans Arabic Variable", "Tajawal", "Barlow",
+    ui-sans-serif, system-ui, sans-serif;
+  --font-display:
+    "Vazirmatn Variable", "Vazirmatn", "Noto Sans Arabic Variable", "Tajawal", "Barlow Condensed",
+    ui-sans-serif, system-ui, sans-serif;
+}
+:root:lang(hi) {
+  --font-sans:
+    "Noto Sans Devanagari Variable", "Noto Sans Devanagari", "Kohinoor Devanagari", "Nirmala UI",
+    "Barlow", ui-sans-serif, system-ui, sans-serif;
+  --font-display:
+    "Noto Sans Devanagari Variable", "Noto Sans Devanagari", "Kohinoor Devanagari", "Nirmala UI",
+    "Barlow Condensed", ui-sans-serif, system-ui, sans-serif;
+}
+:root:lang(bn) {
+  --font-sans:
+    "Noto Sans Bengali Variable", "Noto Sans Bengali", "Kohinoor Bangla", "Nirmala UI", "Barlow",
+    ui-sans-serif, system-ui, sans-serif;
+  --font-display:
+    "Noto Sans Bengali Variable", "Noto Sans Bengali", "Kohinoor Bangla", "Nirmala UI",
+    "Barlow Condensed", ui-sans-serif, system-ui, sans-serif;
+}
+:root:lang(ml) {
+  --font-sans:
+    "Noto Sans Malayalam Variable", "Noto Sans Malayalam", "Malayalam Sangam MN", "Nirmala UI",
+    "Barlow", ui-sans-serif, system-ui, sans-serif;
+  --font-display:
+    "Noto Sans Malayalam Variable", "Noto Sans Malayalam", "Malayalam Sangam MN", "Nirmala UI",
+    "Barlow Condensed", ui-sans-serif, system-ui, sans-serif;
+}
+:root:lang(zh) {
+  --font-sans:
+    "Noto Sans SC Variable", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", "Barlow",
+    ui-sans-serif, system-ui, sans-serif;
+  --font-display:
+    "Noto Sans SC Variable", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", "Barlow Condensed",
+    ui-sans-serif, system-ui, sans-serif;
+}
+
 @theme inline {
+  /* THEME-W (ACA-1011, lead's ruling 19 Nov 2026): the top bar spans the whole width beside the
+     rail; the page under it is capped at 1600 px (`max-w-content`). One value for every framed
+     page (`page`, `document`, `list`); a `document` page narrows its own column to 720. */
+  --container-content: 1600px;
+
   --color-volt: var(--volt);
   --color-volt-100: var(--volt-100);
   --color-volt-300: var(--volt-300);
@@ -84,6 +146,25 @@
 
   --ease-burst: var(--ease-burst);
   --ease-press: var(--ease-press);
+  --ease-collapse: var(--ease-collapse);
+}
+
+/*
+ * The named collapse motion (THEME-C, ACA-970; ui.md 5g.11): HeroUI Pro's sidebar (the rail folding
+ * to its strip, its labels fading) and the app layout's side panel collapse on the brand's
+ * `--motion-collapse` / `--ease-collapse` instead of their own 0.2 s `ease`. Same layer as HeroUI
+ * Pro's, later in the file, so this one wins; a utility (the panel edge's 0 s while dragged) still
+ * wins over it. The aside's curve is fixed by HeroUI Pro (`ease`); only its duration is a variable.
+ */
+@layer components {
+  .sidebar,
+  .sidebar__offcanvas-wrapper {
+    --sidebar-duration: var(--motion-collapse);
+    --sidebar-ease: var(--ease-collapse);
+  }
+  .app-layout__aside {
+    --app-layout-aside-duration: var(--motion-collapse);
+  }
 }
 
 body {
@@ -101,8 +182,8 @@ body {
   font: var(--display);
   letter-spacing: var(--display-letter-spacing);
   text-transform: uppercase;
-  /* Arabic: the display face (Changa via --font-display) upright — no case, no tracking, a taller line. */
-  &:lang(ar) {
+  /* Arabic and every other non-Latin script (LANGUAGES-15.md): the display face upright — no case, no tracking, a taller line. */
+  &:is(:lang(ar), :lang(ur), :lang(fa), :lang(hi), :lang(bn), :lang(ml), :lang(zh)) {
     font-style: normal;
     line-height: 1.3;
     text-transform: none;
@@ -113,8 +194,8 @@ body {
   font: var(--title);
   letter-spacing: var(--title-letter-spacing);
   text-transform: uppercase;
-  /* Arabic: the display face (Changa via --font-display) upright — no case, no tracking, a taller line. */
-  &:lang(ar) {
+  /* Arabic and every other non-Latin script (LANGUAGES-15.md): the display face upright — no case, no tracking, a taller line. */
+  &:is(:lang(ar), :lang(ur), :lang(fa), :lang(hi), :lang(bn), :lang(ml), :lang(zh)) {
     font-style: normal;
     line-height: 1.3;
     text-transform: none;

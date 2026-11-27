@@ -11,21 +11,29 @@
  *               steps pop in, the one in review pops in and rings slowly. Loops while on screen
  *               (`LoopStage`: pauses on hover, focus, a hidden tab; restarts on return).
  *
+ * Both pictures answer a press (ui.md "Frames"; `kit/example-picture`): a text on the lock screen
+ * opens its detail (the sender, when, the text) in a drawer over the phone; on the track the phase
+ * words are a segment (the steps outside the chosen phase fade) and every step opens its detail
+ * (`./track-client`). Back as drawn after 20 s untouched; local state only.
+ *
  * The shared parts (needs, price by plan, questions, related, the closing band) are in `../shared`.
  * CSS: `styles/land/addons-sms-sender.css`, prefixed `.ao-sms-`; every start state sits under
  * `:root[data-motion-ready]` and `:not([data-in])`, the plain CSS is the settled end state.
  */
-import { Check, Comment } from "@gravity-ui/icons";
+import { Comment } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
 import type { CSSProperties } from "react";
 
 import type { AoSmsHeroSection, AoSmsRequestSection } from "@/lib/marketing/content";
 
 import { Chip, Head } from "../../../kit/base";
+import { ExampleRow } from "../../../kit/example-controls";
+import { ExamplePicture } from "../../../kit/example-picture";
 import { LoopStage } from "../../../kit/loop-stage";
 import type { SectionProps } from "../../types";
 import { AddOnHeroShell } from "../shared/hero";
 import { AoMarked } from "../shared/marked";
+import { Dot, SmsTrackParts } from "./track-client";
 
 type Vars = CSSProperties & Record<`--${string}`, string | number | undefined>;
 
@@ -36,6 +44,22 @@ function splitTitle(title: string): [string, string] | null {
 }
 
 /* ─── hero ──────────────────────────────────────────────────────────────────────────────── */
+
+/** What a text's drawer shows: the sender as it now reads, when, and the text in full. */
+function NoticeDetail({ notice: n }: { notice: AoSmsHeroSection["notices"][number] }) {
+  return (
+    <>
+      <span className="ao-sms-drow">
+        <span aria-hidden="true" className="ao-sms-nic">
+          <Comment />
+        </span>
+        <b>{n.sender}</b>
+        <span className="ao-sms-nt">{n.when}</span>
+      </span>
+      <p className="ao-sms-dtx">{n.text}</p>
+    </>
+  );
+}
 
 export function SmsHero({ section: s, site }: SectionProps<AoSmsHeroSection>) {
   const parts = splitTitle(s.title);
@@ -55,50 +79,48 @@ export function SmsHero({ section: s, site }: SectionProps<AoSmsHeroSection>) {
       section={s}
       site={site}
     >
-      <LoopStage aria-label={s.alt} className="ao-sms-phone" every={6500} role="img">
-        <div aria-hidden="true" className="ao-sms-screen">
-          <span className="ao-sms-bars">
+      <ExamplePicture className="ao-sms-phone" label={s.alt}>
+        <LoopStage className="ao-sms-screen" every={6500}>
+          <span aria-hidden="true" className="ao-sms-bars">
             <i />
             <i />
             <i />
           </span>
-          <span className="ao-sms-island" />
-          <div className="ao-sms-clock">
+          <span aria-hidden="true" className="ao-sms-island" />
+          <div aria-hidden="true" className="ao-sms-clock">
             <b>{s.clock.time}</b>
             <span>{s.clock.date}</span>
           </div>
           <div className="ao-sms-stack">
             {s.notices.map((n, i) => (
-              <div className="ao-sms-n" key={n.number} style={{ "--i": i } as Vars}>
-                <div className="ao-sms-nh">
+              <ExampleRow
+                className="ao-sms-n"
+                detail={<NoticeDetail notice={n} />}
+                key={n.number}
+                style={{ "--i": i } as Vars}
+                title={`${n.sender}, ${n.when}`}
+              >
+                <span className="ao-sms-nh">
                   <span className="ao-sms-nic">
-                    <Comment />
+                    <Comment aria-hidden="true" />
                   </span>
                   <span className="ao-sms-flip">
                     <span className="ao-sms-fa">{n.number}</span>
                     <span className="ao-sms-fb">{n.sender}</span>
                   </span>
                   <span className="ao-sms-nt">{n.when}</span>
-                </div>
-                <p className="ao-sms-nb">{n.text}</p>
-              </div>
+                </span>
+                <span className="ao-sms-nb">{n.text}</span>
+              </ExampleRow>
             ))}
           </div>
-        </div>
-      </LoopStage>
+        </LoopStage>
+      </ExamplePicture>
     </AddOnHeroShell>
   );
 }
 
 /* ─── ask for the name, the providers, the request track ────────────────────────────────── */
-
-function Dot({ state }: { state: "done" | "now" | "todo" }) {
-  return (
-    <span className={cn("ao-sms-dot", state)}>
-      {state === "done" ? <Check aria-hidden="true" /> : null}
-    </span>
-  );
-}
 
 export function SmsRequest({ section: s }: SectionProps<AoSmsRequestSection>) {
   const id = `${s._key}-h`;
@@ -148,14 +170,8 @@ export function SmsRequest({ section: s }: SectionProps<AoSmsRequestSection>) {
           </div>
         </div>
 
-        <LoopStage
-          aria-label={t.alt}
-          className="ao-sms-track"
-          data-motion="live"
-          every={6000}
-          role="img"
-        >
-          <div aria-hidden="true" className="contents">
+        <ExamplePicture className="ao-sms-trackbox" label={t.alt}>
+          <LoopStage className="ao-sms-track" data-motion="live" every={6000}>
             <div className="ao-sms-th">
               <span>
                 <b>{t.title}</b>
@@ -163,44 +179,24 @@ export function SmsRequest({ section: s }: SectionProps<AoSmsRequestSection>) {
               </span>
               <Chip>{t.status}</Chip>
             </div>
-            <div className="ao-sms-phases">
-              {t.phases.map((p, i) => (
-                <span className={cn(i === 0 && "on")} key={p}>
-                  {p}
-                </span>
-              ))}
-            </div>
-            <div className="ao-sms-rail">
-              <span className="ao-sms-fill" />
-              <div className="ao-sms-nodes">
-                {t.steps.map((st, i) => (
-                  <span className="ao-sms-node" key={st.title} style={{ "--i": i } as Vars}>
-                    <Dot state={st.state} />
-                  </span>
-                ))}
-              </div>
-            </div>
-            <div className="ao-sms-steps">
-              {t.steps.map((st) => (
-                <div className={cn("ao-sms-step", st.state)} key={st.title}>
-                  <b>{st.title}</b>
-                  <span className="d">{st.text}</span>
+            <SmsTrackParts
+              phases={t.phases}
+              rail={
+                <div aria-hidden="true" className="ao-sms-rail">
+                  <span className="ao-sms-fill" />
+                  <div className="ao-sms-nodes">
+                    {t.steps.map((st, i) => (
+                      <span className="ao-sms-node" key={st.title} style={{ "--i": i } as Vars}>
+                        <Dot state={st.state} />
+                      </span>
+                    ))}
+                  </div>
                 </div>
-              ))}
-            </div>
-            <ul className="ao-sms-steplist">
-              {t.steps.map((st) => (
-                <li className={st.state} key={st.title}>
-                  <Dot state={st.state} />
-                  <span>
-                    <b>{st.title}</b>
-                    <span className="d">{st.text}</span>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </LoopStage>
+              }
+              steps={t.steps}
+            />
+          </LoopStage>
+        </ExamplePicture>
 
         <div className="ao-sms-facts">
           {s.facts.map((f) => (

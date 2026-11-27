@@ -14,6 +14,7 @@ import { useI18n } from "@/lib/i18n";
 import { useToast } from "@/lib/toast";
 import { useRequestAccountDeletion } from "@academorix/api/react";
 import { isApiError } from "@academorix/api";
+import { RETENTION_WINDOWS } from "@academorix/domain";
 import { consoleUrl } from "@/lib/console-url";
 import { AUTH_FORM_MAX_WIDTH } from "@/lib/layout";
 import { verticalScrollProps } from "@/lib/scroll";
@@ -42,6 +43,10 @@ const SHEET_CONTENT = {
  */
 export default function AccountDeletionScreen() {
   const { t } = useI18n();
+  // The registry default of `retention.account.deletionGraceDays`: the same number the privacy notice states.
+  const graceDays = t("retention.period.days", {
+    count: RETENTION_WINDOWS["retention.account.deletionGraceDays"].default,
+  });
   const { signOut } = useSession();
   const [confirmText, setConfirmText] = useState("");
   const { toast } = useToast();
@@ -109,8 +114,11 @@ export default function AccountDeletionScreen() {
       <View className="gap-4">
         <Title>{t("accountDeletion.title")}</Title>
         <View className="gap-2" testID="accountDeletion.consequences">
-          {/* The approved words, word for word (X8): sign-in stops and the 30-day statement are one sentence set. */}
-          <Consequence icon={Trash2} text={t("accountDeletion.explanation")} />
+          {/* The approved words, word for word (X8): sign-in stops and the grace-period statement are one sentence set; the days come from the registry. */}
+          <Consequence
+            icon={Trash2}
+            text={t("accountDeletion.explanation", { period: graceDays })}
+          />
           <Consequence icon={Archive} text={t("accountDeletion.retention")} />
         </View>
       </View>

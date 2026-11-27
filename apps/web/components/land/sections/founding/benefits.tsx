@@ -1,6 +1,6 @@
 /**
  * `foundingBenefits` — what founding academies get: plain cards (an icon on its tile, a title, a
- * sentence) beside a shot of the plan step showing the founding price before anything is paid.
+ * sentence) beside a shot of the plan step showing the free months before anything is paid.
  */
 import type { FoundingBenefitsSection } from "@/lib/marketing/content";
 import { hostingFlagLabel, showsHostingFlag } from "@/lib/marketing/hosting-flag";

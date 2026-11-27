@@ -104,6 +104,12 @@ export interface CallDeskState {
   agent: { official: OfficialRef; availability: AgentAvailability };
   /** Calls ringing in this queue now (not yet answered), oldest first. */
   queue: readonly CallSession[];
+  /**
+   * The queue as the server counts it, for an agent on a call (who is not offered the rows' Answer):
+   * how many calls ring now, and how many seconds the oldest has rung (`null` when none does).
+   * `queue` may list fewer calls than `count`; the number is the server's, never worked out from the list.
+   */
+  waiting: { count: number; oldestWaitSeconds: number | null };
   /** The call this agent has open or is wrapping up, or none. */
   session: CallSession | null;
   /** The agent's last finished calls, newest first (at most 5). */
@@ -255,7 +261,11 @@ export interface EndCallInput extends Idempotent {
 }
 
 export interface SetAgentAvailabilityInput extends Idempotent {
-  /** `busy` is the server's, never set. An agent who goes `away` or `offline` is offered no calls. */
+  /**
+   * `available`, `away` (a short break: still on the desk) or `offline` (off the desk). `busy` is the
+   * server's, never set. An agent who goes `away` or `offline` is offered no calls. While the agent is
+   * on a call the desk answers `busy` whatever was set; the choice is kept for after the call.
+   */
   availability: Exclude<AgentAvailability, "busy">;
 }
 

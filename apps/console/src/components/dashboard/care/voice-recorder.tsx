@@ -161,7 +161,7 @@ export function VoiceRecorder({
       </Button>
       <div
         aria-label={`${tr("console.care.care.messages.voice.recording")}. ${of}`}
-        className="flex min-w-0 flex-1 items-center gap-2 rounded-md bg-surface-secondary px-3 py-1.5"
+        className="flex min-w-0 flex-1 items-center gap-2 rounded-surface bg-surface-secondary px-3 py-1.5"
         role="timer"
       >
         <Microphone

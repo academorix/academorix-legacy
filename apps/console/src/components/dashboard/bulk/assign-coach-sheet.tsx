@@ -3,6 +3,7 @@ import { useAdminStaff, useAdminTeams, useSaveTeam } from "@academorix/api/react
 import type { CoachRole, Id } from "@academorix/domain";
 import { useState } from "react";
 
+import { ErrorState } from "@/components/platform/error-state";
 import { notify } from "@/components/platform/notify";
 import { useT } from "@/lib/i18n";
 
@@ -117,6 +118,17 @@ function Body({ target, title }: { target: AssignCoachTarget; title: string }) {
         isDirty={pick !== null}
         onSubmit={(e) => e.preventDefault()}
       >
+        {/* Both lists are needed to save: a failed one says so and retries (ACA-312). */}
+        {staff.isError || teams.isError ? (
+          <ErrorState
+            compact
+            error={staff.error ?? teams.error}
+            onRetry={() => {
+              if (staff.isError) void staff.refetch();
+              if (teams.isError) void teams.refetch();
+            }}
+          />
+        ) : null}
         {target.kind === "teams" ? (
           <EntityCombobox
             isRequired
@@ -133,6 +145,7 @@ function Body({ target, title }: { target: AssignCoachTarget; title: string }) {
         ) : (
           <TeamCombobox
             isRequired
+            isLoading={teams.isPending}
             label={t("console.bulk.assign.team")}
             teams={(teams.data ?? [])
               .filter((r) => r.team.status === "active")

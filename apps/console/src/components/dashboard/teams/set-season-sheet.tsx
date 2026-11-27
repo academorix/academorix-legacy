@@ -3,6 +3,7 @@ import { useAdminSeasons, useSetTeamsSeason } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
 import { useState } from "react";
 
+import { ErrorState } from "@/components/platform/error-state";
 import { notify } from "@/components/platform/notify";
 import { SuccessState } from "@/components/platform/success-state";
 import { useT } from "@/lib/i18n";
@@ -102,8 +103,12 @@ function Body({ teams }: { teams: readonly AdminTeamRow[] }) {
         isDirty={pick !== null}
         onSubmit={(e) => e.preventDefault()}
       >
+        {seasons.isError ? (
+          <ErrorState compact error={seasons.error} onRetry={() => void seasons.refetch()} />
+        ) : null}
         <EnumCombobox
           isRequired
+          isLoading={seasons.isPending}
           label={t("console.athletes.rosters.season")}
           options={options}
           value={pick}

@@ -1784,6 +1784,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "credential.expired": a("Staff credential expired", "safety", "credential", "transition"),
   "file.uploaded": a("File uploaded", "athletes", "file", "create"),
   "file.scanned": a("File scanned", "athletes", "file", "transition", "security"),
+  // Written by the virus scan when an upload is infected or unscannable (files/scan.ts).
   "file.quarantined": a("File quarantined", "athletes", "file", "transition", "security"),
   // C-12: an object removal that kept failing (object key + attempts, never a file name).
   "file.object_cleanup_stuck": a(

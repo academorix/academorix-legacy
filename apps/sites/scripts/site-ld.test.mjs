@@ -1,6 +1,6 @@
 /** Row 11.4: the academy site's JSON-LD (organization, location, breadcrumbs, events); SEO-T16: programmes, trials. */
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -18,6 +18,7 @@ import {
   trialEventsLd,
   typicalAgeRange,
 } from "../lib/ld.ts";
+import { faqLd as v2FaqLd, placesLd as v2PlacesLd } from "../lib/v2-view.ts";
 
 const site = (sections, pages = []) => ({
   defaultLocale: "en",
@@ -265,6 +266,10 @@ const REQUIRED = {
   GeoCoordinates: ["latitude", "longitude"],
   Offer: ["url", "price", "priceCurrency"],
   UnitPriceSpecification: ["price", "priceCurrency"],
+  // The v2 theme's own nodes (lib/v2-view.ts): the FAQ block; a branch pin is GeoCoordinates above.
+  FAQPage: ["mainEntity"],
+  Question: ["name", "acceptedAnswer"],
+  Answer: ["text"],
 };
 
 /** Every problem in a JSON-LD tree: unknown types, missing or empty required properties. */
@@ -871,4 +876,65 @@ test("past trials and sessions the events section already lists are left out (T1
     ]).length,
     2,
   );
+});
+
+test("the v2 theme's FAQ and branch nodes carry every required property", () => {
+  const org = { id: "https://falcons.example/#organization" };
+  const nodes = [
+    ...v2FaqLd([{ question: "What age?", answer: "From 5." }]),
+    ...v2PlacesLd(
+      [
+        { name: "North pitch", address: "1 Park Road", location: { lat: 25.2, lng: 55.27 } },
+        { name: "South pitch", address: "2 Park Road", location: null },
+      ],
+      org,
+    ),
+  ];
+  assert.equal(nodes.length, 3);
+  assert.equal(nodes[1].geo["@type"], "GeoCoordinates");
+  assert.equal("geo" in nodes[2], false);
+  assert.deepEqual(schemaErrors(nodes), []);
+});
+
+/**
+ * Every `@type` a source file of the academy site writes (lib, app) is a type the table above
+ * validates (SEO-T01): a new node type cannot reach a site before its required properties are
+ * listed. A `"@type": x ?? "Fallback"` counts its literal fallback. Tests are skipped.
+ */
+function emittedTypes(roots, base) {
+  const found = new Map();
+  const walk = (dir) => {
+    let entries;
+    try {
+      entries = readdirSync(new URL(`${dir}/`, base), { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const e of entries) {
+      const path = `${dir}/${e.name}`;
+      if (e.isDirectory()) {
+        if (e.name !== "node_modules" && !e.name.startsWith(".")) walk(path);
+      } else if (/\.(ts|tsx)$/.test(e.name) && !/\.test\./.test(e.name)) {
+        const src = readFileSync(new URL(path, base), "utf8");
+        for (const m of src.matchAll(/"@type":[^,\n{}]*?"([A-Z][A-Za-z]+)"/g))
+          found.set(m[1], path);
+      }
+    }
+  };
+  for (const r of roots) walk(r);
+  return found;
+}
+
+test("every JSON-LD @type the academy site emits has its required properties validated", () => {
+  const found = emittedTypes(["../lib", "../app"], import.meta.url);
+  for (const t of ["SportsOrganization", "Course", "SportsEvent", "GeoCoordinates", "FAQPage"])
+    assert.ok(found.has(t), `the scan sees ${t}`);
+  const missing = [...found].filter(([t]) => !(t in REQUIRED)).map(([t, f]) => `${t} (${f})`);
+  assert.deepEqual(missing, [], "add each type to REQUIRED with its required properties");
+});
+
+test("the type scan reads a typed fallback and skips nothing it should see", () => {
+  const src = '{ "@type": o.kind ?? "WebPage", x: { "@type": "Place" } }';
+  const types = [...src.matchAll(/"@type":[^,\n{}]*?"([A-Z][A-Za-z]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(types, ["WebPage", "Place"]);
 });

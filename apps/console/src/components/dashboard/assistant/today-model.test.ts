@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: pins the Home Today card: the brief once, earlier runs not under Today, grouping by real kind.
+// Purpose: pins the Home Today card: the brief once, earlier runs not under Today, grouping by real kind; presence decided once (no layout shift).
 // Boundary: pure functions only.
 // Runtime: node --test
 
@@ -10,9 +10,15 @@ import {
   briefPeriod,
   sameLocalDay,
   todayArea,
+  todayBootSettled,
   todayBrief,
   todayGroups,
+  todayPresence,
+  todaySlotView,
+  todayState,
   type TodayJob,
+  type TodayReads,
+  type TodayState,
 } from "./today-model.ts";
 
 // Midday local times, so the day is the same in every time zone the tests run in.
@@ -108,5 +114,85 @@ describe("today card", () => {
     assert.equal(sameLocalDay(at(26, 23), NOW), false);
     assert.equal(sameLocalDay("not a date", NOW), false);
     assert.equal(briefPeriod({ startedAt: "2026-11-27T03:00:00.000Z" }), "2026-11-27");
+  });
+});
+
+// --- the slot: presence decided once, never mount-then-unmount ----------------------------------
+
+const reads = (over: {
+  availability?: Partial<TodayReads["availability"]>;
+  workflows?: Partial<TodayReads["workflows"]>;
+  jobs?: Partial<TodayReads["jobs"]>;
+}): TodayReads => ({
+  availability: { settled: true, available: true, ...over.availability },
+  workflows: { settled: true, kinds: ALL, ...over.workflows },
+  jobs: { settled: true, failed: false, list: [], ...over.jobs },
+});
+
+const S = {
+  deciding: todayState(reads({ availability: { settled: false, available: false } }), NOW),
+  off: todayState(reads({ availability: { available: false } }), NOW),
+  loading: todayState(reads({ jobs: { settled: false } }), NOW),
+  failed: todayState(reads({ jobs: { failed: true } }), NOW),
+  empty: todayState(reads({ jobs: { list: [job("old", "term_report", "sent", at(26))] } }), NOW),
+  brief: todayState(reads({ jobs: { list: [job("b", "coach_brief", "sent", at(27, 6))] } }), NOW),
+  runs: todayState(reads({ jobs: { list: [job("t", "term_report", "pending", at(27, 8))] } }), NOW),
+} satisfies Record<string, TodayState>;
+
+describe("today slot", () => {
+  it("reads the state from the three answers, AI first", () => {
+    assert.equal(S.deciding.status, "deciding");
+    assert.equal(S.off.status, "off");
+    assert.equal(S.loading.status, "loading");
+    assert.equal(todayState(reads({ workflows: { settled: false } }), NOW).status, "loading");
+    assert.equal(S.failed.status, "failed");
+    assert.deepEqual(S.empty, { status: "known", brief: null, groups: [] });
+    assert.equal(S.brief.status === "known" && S.brief.brief?.job.id, "b");
+    // AI off wins over anything the runs say: no Today at all.
+    assert.equal(
+      todayState(reads({ availability: { available: false }, jobs: { failed: true } }), NOW).status,
+      "off",
+    );
+  });
+
+  it("holds the home body only while presence is unanswered", () => {
+    assert.equal(todayBootSettled(S.deciding), false);
+    assert.equal(todayBootSettled(S.loading), false);
+    for (const s of [S.off, S.failed, S.empty, S.brief, S.runs])
+      assert.equal(todayBootSettled(s), true);
+  });
+
+  it("paints nothing from the first render when today is known to be empty, or AI is off", () => {
+    assert.equal(todayPresence(S.empty), "none");
+    assert.equal(todayPresence(S.off), "none");
+    assert.equal(todaySlotView(todayPresence(S.empty), S.empty), "none");
+    assert.equal(todaySlotView(todayPresence(S.off), S.off), "none");
+  });
+
+  it("reserves the card when something waits today, while it loads, or when the read failed", () => {
+    assert.equal(todaySlotView(todayPresence(S.brief), S.brief), "card");
+    assert.equal(todaySlotView(todayPresence(S.runs), S.runs), "card");
+    assert.equal(todaySlotView(todayPresence(S.loading), S.loading), "skeleton");
+    assert.equal(todaySlotView(todayPresence(S.failed), S.failed), "error");
+  });
+
+  it("never mounts then unmounts, nor pops in later: presence is the first render's, kept", () => {
+    const all = Object.values(S);
+    for (const first of all) {
+      const presence = todayPresence(first);
+      const firstView = todaySlotView(presence, first);
+      for (const later of all) {
+        const view = todaySlotView(presence, later);
+        // Painted stays painted (same fixed-height panel); absent stays absent.
+        assert.equal(view === "none", firstView === "none", `${first.status} → ${later.status}`);
+      }
+    }
+    // A reserved card whose day turns out empty keeps its box: the compact line, not a collapse.
+    assert.equal(todaySlotView(todayPresence(S.loading), S.empty), "empty");
+    assert.equal(todaySlotView(todayPresence(S.brief), S.off), "empty");
+    // An absent one stays absent when a run arrives later (next visit, and Needs you, show it).
+    assert.equal(todaySlotView(todayPresence(S.empty), S.runs), "none");
+    // Not answered at first paint (the wait ran out): AI unknown is never guessed into a box.
+    assert.equal(todaySlotView(todayPresence(S.deciding), S.brief), "none");
   });
 });

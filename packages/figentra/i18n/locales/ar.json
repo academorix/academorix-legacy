@@ -991,6 +991,7 @@
   "console.home.today.brief.open": "اقرأ الموجز",
   "console.home.today.brief.ready": "موجزك الصباحي جاهز.",
   "console.home.today.description": "ما أعدّه المساعد لك. لا يُرسل شيء حتى توافق عليه.",
+  "console.home.today.empty": "لم يُجهَّز شيء لليوم.",
   "console.home.today.kind.coach_brief": "الموجز الصباحي",
   "console.home.today.kind.other": "أعدّه المساعد",
   "console.home.today.kind.term_report": "مسودات تقارير الفصل",

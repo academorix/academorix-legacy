@@ -994,6 +994,7 @@
   "console.home.today.brief.open": "Ler o resumo",
   "console.home.today.brief.ready": "Seu resumo da manhã está pronto.",
   "console.home.today.description": "O que o Assistente preparou para você. Nada é enviado até você aprovar.",
+  "console.home.today.empty": "Nada preparado para hoje.",
   "console.home.today.kind.coach_brief": "Resumo da manhã",
   "console.home.today.kind.other": "Preparado pelo Assistente",
   "console.home.today.kind.term_report": "Rascunhos de relatórios do período",

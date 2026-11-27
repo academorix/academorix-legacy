@@ -19,8 +19,11 @@ import { createContext, useContext, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 
 import { useOptionalAssistant } from "@/components/dashboard/assistant/assistant-context";
-import { briefPeriod } from "@/components/dashboard/assistant/today-model";
-import { TodayCard, useToday } from "@/components/dashboard/assistant/today-queue";
+import {
+  TodaySlot,
+  useTodayBoot,
+  useTodaySlot,
+} from "@/components/dashboard/assistant/today-queue";
 import { SelectField } from "@/components/dashboard/pickers";
 import { AiAction } from "@/components/platform/ai-action";
 import { AiMark } from "@/components/platform/ai-mark";
@@ -269,23 +272,31 @@ function AssistantPrompt({ kind }: { kind: Exclude<HomeKind, "medical"> }) {
 /**
  * The Assistant's "Today" card, then Needs you. The card lives here, in the page body under the
  * page header and the Assistant prompt, never above the page title. It reads the person's own
- * runs only while the server says AI is on for them.
+ * runs only while the server says AI is on for them. The band paints once `useRoleHomeReady` says
+ * so, so the card's presence is decided from answered reads and never shifts the page.
  */
 function TodayAndNeedsYou() {
-  const availability = useAssistantAvailability();
-  if (availability.data?.available !== true) return <NeedsYouCard coveredBrief={null} />;
-  return <TodayThenNeedsYou />;
-}
-
-function TodayThenNeedsYou() {
   const openedAt = useNow();
-  const today = useToday(openedAt);
+  const { coveredBrief, ...today } = useTodaySlot(openedAt);
   return (
     <>
-      <TodayCard today={today} />
-      <NeedsYouCard coveredBrief={today.brief ? briefPeriod(today.brief.job) : null} />
+      <TodaySlot {...today} />
+      <NeedsYouCard coveredBrief={coveredBrief} />
     </>
   );
+}
+
+/**
+ * Whether a dashboard may paint its body (band, first-run cards, widgets): at once without a role
+ * home band, else once the reads the Today card's presence depends on have answered (at most
+ * `TODAY_BOOT_WAIT_MS`). Until then the body is one skeleton below the page header, so nothing
+ * that is painted moves when Today's data arrives.
+ */
+export function useRoleHomeReady(): boolean {
+  const openedAt = useNow();
+  const home = useRoleHome();
+  const band = !!home && home.kind !== "medical" && HOME_KIND_DEFS[home.kind].band;
+  return useTodayBoot(band, openedAt);
 }
 
 /** What waits for this person (the Activity badge's count), the three most urgent, and the way to the rest. */

@@ -52,6 +52,8 @@ export interface HighlightReelView {
   decidedAt: Iso | null;
   retentionUntil: Iso | null;
   clips: readonly HighlightClipView[];
+  /** Server-set: made by the demo engine, not from the video. Show `SampleResultNotice`. */
+  sample: boolean;
 }
 
 export interface HighlightReview {

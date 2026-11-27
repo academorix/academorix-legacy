@@ -322112,6 +322112,9 @@
           ],
           "name": "HighlightClipWire"
          }
+        },
+        "sample": {
+         "type": "boolean"
         }
        },
        "required": [
@@ -322130,7 +322133,8 @@
         "createdAt",
         "decidedAt",
         "retentionUntil",
-        "clips"
+        "clips",
+        "sample"
        ],
        "name": "HighlightReelWire"
       }
@@ -322292,6 +322296,9 @@
        },
        "eventsLeftOut": {
         "type": "number"
+       },
+       "sample": {
+        "type": "boolean"
        }
       },
       "required": [
@@ -322302,7 +322309,8 @@
        "tracks",
        "events",
        "metrics",
-       "eventsLeftOut"
+       "eventsLeftOut",
+       "sample"
       ],
       "nullable": true
      }
@@ -322313,7 +322321,7 @@
     ],
     "name": "VideoMatchEventsWire"
    },
-   "source": "services/coaching/video-analysis/ask.ts:38"
+   "source": "services/coaching/video-analysis/ask.ts:39"
   },
   {
    "service": "video-analysis",
@@ -322387,13 +322395,17 @@
           ],
           "name": "VideoSummaryAthleteWire"
          }
+        },
+        "sample": {
+         "type": "boolean"
         }
        },
        "required": [
         "matchId",
         "sportKey",
         "approvedAt",
-        "athletes"
+        "athletes",
+        "sample"
        ]
       }
      }
@@ -322890,6 +322902,9 @@
           ],
           "name": "HighlightClipWire"
          }
+        },
+        "sample": {
+         "type": "boolean"
         }
        },
        "required": [
@@ -322908,7 +322923,8 @@
         "createdAt",
         "decidedAt",
         "retentionUntil",
-        "clips"
+        "clips",
+        "sample"
        ],
        "name": "HighlightReelWire"
       }
@@ -322996,13 +323012,17 @@
           ],
           "name": "VideoSummaryAthleteWire"
          }
+        },
+        "sample": {
+         "type": "boolean"
         }
        },
        "required": [
         "matchId",
         "sportKey",
         "approvedAt",
-        "athletes"
+        "athletes",
+        "sample"
        ]
       }
      }
@@ -323013,7 +323033,7 @@
     ],
     "name": "VideoSummaryWire"
    },
-   "source": "services/coaching/video-analysis/api.ts:667"
+   "source": "services/coaching/video-analysis/api.ts:669"
   },
   {
    "service": "video-analysis",
@@ -323156,6 +323176,9 @@
        ],
        "name": "HighlightClipWire"
       }
+     },
+     "sample": {
+      "type": "boolean"
      }
     },
     "required": [
@@ -323174,7 +323197,8 @@
      "createdAt",
      "decidedAt",
      "retentionUntil",
-     "clips"
+     "clips",
+     "sample"
     ],
     "name": "HighlightReelWire"
    },
@@ -323358,6 +323382,9 @@
        ],
        "name": "HighlightClipWire"
       }
+     },
+     "sample": {
+      "type": "boolean"
      }
     },
     "required": [
@@ -323376,7 +323403,8 @@
      "createdAt",
      "decidedAt",
      "retentionUntil",
-     "clips"
+     "clips",
+     "sample"
     ],
     "name": "HighlightReelWire"
    },
@@ -323508,6 +323536,9 @@
          ],
          "name": "HighlightClipWire"
         }
+       },
+       "sample": {
+        "type": "boolean"
        }
       },
       "required": [
@@ -323526,7 +323557,8 @@
        "createdAt",
        "decidedAt",
        "retentionUntil",
-       "clips"
+       "clips",
+       "sample"
       ],
       "name": "HighlightReelWire"
      },
@@ -323664,6 +323696,9 @@
           ],
           "name": "HighlightClipWire"
          }
+        },
+        "sample": {
+         "type": "boolean"
         }
        },
        "required": [
@@ -323682,7 +323717,8 @@
         "createdAt",
         "decidedAt",
         "retentionUntil",
-        "clips"
+        "clips",
+        "sample"
        ],
        "name": "HighlightReelWire"
       }
@@ -323912,6 +323948,9 @@
      },
      "confidenceThreshold": {
       "type": "number"
+     },
+     "sample": {
+      "type": "boolean"
      }
     },
     "required": [
@@ -323933,11 +323972,12 @@
      "lastTryAt",
      "creditsPerMatchMinute",
      "counts",
-     "confidenceThreshold"
+     "confidenceThreshold",
+     "sample"
     ],
     "name": "VideoMatchWire"
    },
-   "source": "services/coaching/video-analysis/api.ts:482"
+   "source": "services/coaching/video-analysis/api.ts:483"
   },
   {
    "service": "video-analysis",
@@ -324066,7 +324106,7 @@
     ],
     "name": "VideoCalibrationWire"
    },
-   "source": "services/coaching/video-analysis/api.ts:707"
+   "source": "services/coaching/video-analysis/api.ts:709"
   },
   {
    "service": "video-analysis",
@@ -324255,7 +324295,7 @@
     ],
     "name": "VideoCalibrationWire"
    },
-   "source": "services/coaching/video-analysis/api.ts:723"
+   "source": "services/coaching/video-analysis/api.ts:725"
   },
   {
    "service": "video-analysis",
@@ -324418,6 +324458,9 @@
      },
      "confidenceThreshold": {
       "type": "number"
+     },
+     "sample": {
+      "type": "boolean"
      }
     },
     "required": [
@@ -324439,11 +324482,12 @@
      "lastTryAt",
      "creditsPerMatchMinute",
      "counts",
-     "confidenceThreshold"
+     "confidenceThreshold",
+     "sample"
     ],
     "name": "VideoMatchWire"
    },
-   "source": "services/coaching/video-analysis/api.ts:342"
+   "source": "services/coaching/video-analysis/api.ts:343"
   },
   {
    "service": "video-analysis",
@@ -324539,7 +324583,7 @@
     ],
     "name": "VideoEventWire"
    },
-   "source": "services/coaching/video-analysis/events-api.ts:373"
+   "source": "services/coaching/video-analysis/events-api.ts:374"
   },
   {
    "service": "video-analysis",
@@ -324601,7 +324645,7 @@
      "ok"
     ]
    },
-   "source": "services/coaching/video-analysis/events-api.ts:341"
+   "source": "services/coaching/video-analysis/events-api.ts:342"
   },
   {
    "service": "video-analysis",
@@ -324745,7 +324789,7 @@
     ],
     "name": "VideoEventWire"
    },
-   "source": "services/coaching/video-analysis/events-api.ts:285"
+   "source": "services/coaching/video-analysis/events-api.ts:286"
   },
   {
    "service": "video-analysis",
@@ -324932,6 +324976,9 @@
      },
      "editable": {
       "type": "boolean"
+     },
+     "sample": {
+      "type": "boolean"
      }
     },
     "required": [
@@ -324941,7 +324988,8 @@
      "tracks",
      "events",
      "removed",
-     "editable"
+     "editable",
+     "sample"
     ],
     "name": "VideoEventsWire"
    },
@@ -325079,7 +325127,7 @@
     ],
     "name": "VideoEventWire"
    },
-   "source": "services/coaching/video-analysis/events-api.ts:225"
+   "source": "services/coaching/video-analysis/events-api.ts:226"
   },
   {
    "service": "video-analysis",
@@ -325317,7 +325365,7 @@
     ],
     "name": "VideoIdentityWire"
    },
-   "source": "services/coaching/video-analysis/api.ts:415"
+   "source": "services/coaching/video-analysis/api.ts:416"
   },
   {
    "service": "video-analysis",
@@ -325525,6 +325573,9 @@
      },
      "playerStats": {
       "type": "boolean"
+     },
+     "sample": {
+      "type": "boolean"
      }
     },
     "required": [
@@ -325534,11 +325585,12 @@
      "identities",
      "roster",
      "notConsented",
-     "playerStats"
+     "playerStats",
+     "sample"
     ],
     "name": "VideoIdentitiesWire"
    },
-   "source": "services/coaching/video-analysis/api.ts:394"
+   "source": "services/coaching/video-analysis/api.ts:395"
   },
   {
    "service": "video-analysis",
@@ -325618,7 +325670,7 @@
     ],
     "name": "VideoMomentBoardWire"
    },
-   "source": "services/coaching/video-analysis/moment.ts:128"
+   "source": "services/coaching/video-analysis/moment.ts:131"
   },
   {
    "service": "video-analysis",
@@ -325751,6 +325803,9 @@
         "kind"
        ]
       }
+     },
+     "sample": {
+      "type": "boolean"
      }
     },
     "required": [
@@ -325762,11 +325817,12 @@
      "surfaceId",
      "placements",
      "leftOut",
-     "keyMoments"
+     "keyMoments",
+     "sample"
     ],
     "name": "VideoMomentWire"
    },
-   "source": "services/coaching/video-analysis/moment.ts:114"
+   "source": "services/coaching/video-analysis/moment.ts:117"
   },
   {
    "service": "video-analysis",
@@ -325929,6 +325985,9 @@
      },
      "confidenceThreshold": {
       "type": "number"
+     },
+     "sample": {
+      "type": "boolean"
      }
     },
     "required": [
@@ -325950,11 +326009,12 @@
      "lastTryAt",
      "creditsPerMatchMinute",
      "counts",
-     "confidenceThreshold"
+     "confidenceThreshold",
+     "sample"
     ],
     "name": "VideoMatchWire"
    },
-   "source": "services/coaching/video-analysis/api.ts:270"
+   "source": "services/coaching/video-analysis/api.ts:271"
   },
   {
    "service": "video-analysis",
@@ -326117,6 +326177,9 @@
      },
      "confidenceThreshold": {
       "type": "number"
+     },
+     "sample": {
+      "type": "boolean"
      }
     },
     "required": [
@@ -326138,11 +326201,12 @@
      "lastTryAt",
      "creditsPerMatchMinute",
      "counts",
-     "confidenceThreshold"
+     "confidenceThreshold",
+     "sample"
     ],
     "name": "VideoMatchWire"
    },
-   "source": "services/coaching/video-analysis/api.ts:223"
+   "source": "services/coaching/video-analysis/api.ts:224"
   },
   {
    "service": "video-analysis",
@@ -326255,7 +326319,7 @@
     ],
     "name": "VideoUploadStartWire"
    },
-   "source": "services/coaching/video-analysis/api.ts:191"
+   "source": "services/coaching/video-analysis/api.ts:192"
   },
   {
    "service": "video-analysis",
@@ -326304,7 +326368,7 @@
      "ok"
     ]
    },
-   "source": "services/coaching/video-analysis/api.ts:575"
+   "source": "services/coaching/video-analysis/api.ts:576"
   },
   {
    "service": "video-analysis",
@@ -326458,6 +326522,9 @@
      },
      "confidenceThreshold": {
       "type": "number"
+     },
+     "sample": {
+      "type": "boolean"
      }
     },
     "required": [
@@ -326479,11 +326546,12 @@
      "lastTryAt",
      "creditsPerMatchMinute",
      "counts",
-     "confidenceThreshold"
+     "confidenceThreshold",
+     "sample"
     ],
     "name": "VideoMatchWire"
    },
-   "source": "services/coaching/video-analysis/api.ts:180"
+   "source": "services/coaching/video-analysis/api.ts:181"
   },
   {
    "service": "video-analysis",
@@ -326640,6 +326708,9 @@
         },
         "confidenceThreshold": {
          "type": "number"
+        },
+        "sample": {
+         "type": "boolean"
         }
        },
        "required": [
@@ -326661,7 +326732,8 @@
         "lastTryAt",
         "creditsPerMatchMinute",
         "counts",
-        "confidenceThreshold"
+        "confidenceThreshold",
+        "sample"
        ],
        "name": "VideoMatchWire"
       }
@@ -326671,7 +326743,7 @@
      "matches"
     ]
    },
-   "source": "services/coaching/video-analysis/api.ts:163"
+   "source": "services/coaching/video-analysis/api.ts:164"
   },
   {
    "service": "video-analysis",
@@ -326832,6 +326904,9 @@
      },
      "confidenceThreshold": {
       "type": "number"
+     },
+     "sample": {
+      "type": "boolean"
      }
     },
     "required": [
@@ -326853,11 +326928,12 @@
      "lastTryAt",
      "creditsPerMatchMinute",
      "counts",
-     "confidenceThreshold"
+     "confidenceThreshold",
+     "sample"
     ],
     "name": "VideoMatchWire"
    },
-   "source": "services/coaching/video-analysis/api.ts:104"
+   "source": "services/coaching/video-analysis/api.ts:105"
   },
   {
    "service": "video-analysis",
@@ -326956,6 +327032,9 @@
      },
      "canDelete": {
       "type": "boolean"
+     },
+     "sample": {
+      "type": "boolean"
      }
     },
     "required": [
@@ -326972,11 +327051,12 @@
      "createdAt",
      "scoredAt",
      "retentionUntil",
-     "canDelete"
+     "canDelete",
+     "sample"
     ],
     "name": "SkillAttemptWire"
    },
-   "source": "services/coaching/video-analysis/skills-api.ts:468"
+   "source": "services/coaching/video-analysis/skills-api.ts:469"
   },
   {
    "service": "video-analysis",
@@ -327066,6 +327146,9 @@
      },
      "canDelete": {
       "type": "boolean"
+     },
+     "sample": {
+      "type": "boolean"
      }
     },
     "required": [
@@ -327082,11 +327165,12 @@
      "createdAt",
      "scoredAt",
      "retentionUntil",
-     "canDelete"
+     "canDelete",
+     "sample"
     ],
     "name": "SkillAttemptWire"
    },
-   "source": "services/coaching/video-analysis/skills-api.ts:421"
+   "source": "services/coaching/video-analysis/skills-api.ts:422"
   },
   {
    "service": "video-analysis",
@@ -327208,7 +327292,7 @@
     ],
     "name": "SkillUploadStartWire"
    },
-   "source": "services/coaching/video-analysis/skills-api.ts:375"
+   "source": "services/coaching/video-analysis/skills-api.ts:376"
   },
   {
    "service": "video-analysis",
@@ -327257,7 +327341,7 @@
      "ok"
     ]
    },
-   "source": "services/coaching/video-analysis/skills-api.ts:517"
+   "source": "services/coaching/video-analysis/skills-api.ts:518"
   },
   {
    "service": "video-analysis",
@@ -327356,6 +327440,9 @@
      },
      "canDelete": {
       "type": "boolean"
+     },
+     "sample": {
+      "type": "boolean"
      }
     },
     "required": [
@@ -327372,11 +327459,12 @@
      "createdAt",
      "scoredAt",
      "retentionUntil",
-     "canDelete"
+     "canDelete",
+     "sample"
     ],
     "name": "SkillAttemptWire"
    },
-   "source": "services/coaching/video-analysis/skills-api.ts:315"
+   "source": "services/coaching/video-analysis/skills-api.ts:316"
   },
   {
    "service": "video-analysis",
@@ -327658,6 +327746,9 @@
        "name": "SkillBoardRowWire"
       }
      },
+     "sample": {
+      "type": "boolean"
+     },
      "attempts": {
       "type": "array",
       "items": {
@@ -327712,6 +327803,9 @@
         },
         "canDelete": {
          "type": "boolean"
+        },
+        "sample": {
+         "type": "boolean"
         }
        },
        "required": [
@@ -327728,7 +327822,8 @@
         "createdAt",
         "scoredAt",
         "retentionUntil",
-        "canDelete"
+        "canDelete",
+        "sample"
        ],
        "name": "SkillAttemptWire"
       }
@@ -327762,6 +327857,7 @@
      "coach",
      "showNames",
      "leaderboard",
+     "sample",
      "attempts",
      "recorders"
     ],
@@ -328354,6 +328450,9 @@
        },
        "createdAt": {
         "type": "string"
+       },
+       "sample": {
+        "type": "boolean"
        }
       },
       "required": [
@@ -328368,7 +328467,8 @@
        "gpuSeconds",
        "credits",
        "errorCode",
-       "createdAt"
+       "createdAt",
+       "sample"
       ],
       "name": "TrialVideoSessionWire",
       "nullable": true
@@ -328457,6 +328557,9 @@
           },
           "purgeAt": {
            "type": "string"
+          },
+          "sample": {
+           "type": "boolean"
           }
          },
          "required": [
@@ -328464,7 +328567,8 @@
           "status",
           "clipCount",
           "blurredTracks",
-          "purgeAt"
+          "purgeAt",
+          "sample"
          ],
          "name": "TrialAssessmentWire",
          "nullable": true
@@ -328538,6 +328642,9 @@
           ],
           "name": "TrialClipWire"
          }
+        },
+        "sample": {
+         "type": "boolean"
         }
        },
        "required": [
@@ -328550,7 +328657,8 @@
         "bibNumber",
         "assessment",
         "stats",
-        "clips"
+        "clips",
+        "sample"
        ],
        "name": "TrialistVideoWire"
       }
@@ -328656,6 +328764,9 @@
      },
      "createdAt": {
       "type": "string"
+     },
+     "sample": {
+      "type": "boolean"
      }
     },
     "required": [
@@ -328670,7 +328781,8 @@
      "gpuSeconds",
      "credits",
      "errorCode",
-     "createdAt"
+     "createdAt",
+     "sample"
     ],
     "name": "TrialVideoSessionWire"
    },
@@ -329026,6 +329138,9 @@
      },
      "createdAt": {
       "type": "string"
+     },
+     "sample": {
+      "type": "boolean"
      }
     },
     "required": [
@@ -329040,7 +329155,8 @@
      "gpuSeconds",
      "credits",
      "errorCode",
-     "createdAt"
+     "createdAt",
+     "sample"
     ],
     "name": "TrialVideoSessionWire"
    },
@@ -329131,6 +329247,9 @@
        },
        "createdAt": {
         "type": "string"
+       },
+       "sample": {
+        "type": "boolean"
        }
       },
       "required": [
@@ -329145,7 +329264,8 @@
        "gpuSeconds",
        "credits",
        "errorCode",
-       "createdAt"
+       "createdAt",
+       "sample"
       ],
       "name": "TrialVideoSessionWire",
       "nullable": true
@@ -329234,6 +329354,9 @@
           },
           "purgeAt": {
            "type": "string"
+          },
+          "sample": {
+           "type": "boolean"
           }
          },
          "required": [
@@ -329241,7 +329364,8 @@
           "status",
           "clipCount",
           "blurredTracks",
-          "purgeAt"
+          "purgeAt",
+          "sample"
          ],
          "name": "TrialAssessmentWire",
          "nullable": true
@@ -329315,6 +329439,9 @@
           ],
           "name": "TrialClipWire"
          }
+        },
+        "sample": {
+         "type": "boolean"
         }
        },
        "required": [
@@ -329327,7 +329454,8 @@
         "bibNumber",
         "assessment",
         "stats",
-        "clips"
+        "clips",
+        "sample"
        ],
        "name": "TrialistVideoWire"
       }
@@ -329447,6 +329575,9 @@
          },
          "purgeAt": {
           "type": "string"
+         },
+         "sample": {
+          "type": "boolean"
          }
         },
         "required": [
@@ -329454,7 +329585,8 @@
          "status",
          "clipCount",
          "blurredTracks",
-         "purgeAt"
+         "purgeAt",
+         "sample"
         ],
         "name": "TrialAssessmentWire",
         "nullable": true
@@ -329528,6 +329660,9 @@
          ],
          "name": "TrialClipWire"
         }
+       },
+       "sample": {
+        "type": "boolean"
        }
       },
       "required": [
@@ -329540,7 +329675,8 @@
        "bibNumber",
        "assessment",
        "stats",
-       "clips"
+       "clips",
+       "sample"
       ],
       "name": "TrialistVideoWire"
      }

@@ -17,6 +17,7 @@ import { ai, development, files } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { getOrm } from "./orm";
+import { isSampleResult } from "./sample-result";
 import { nameable, type SkillsTeam } from "./skills-access";
 import {
   SkillAttemptRow,
@@ -94,6 +95,7 @@ export function attemptWire(
     scoredAt: iso(x.scoredAt),
     retentionUntil: iso(x.retentionUntil),
     canDelete,
+    sample: isSampleResult(x.runner),
   };
 }
 
@@ -133,7 +135,7 @@ export async function leaderboardFor(
   c: SkillChallenge,
   team: SkillsTeam,
   allowed: ReadonlySet<string>,
-): Promise<{ rows: SkillBoardRowWire[]; showNames: boolean }> {
+): Promise<{ rows: SkillBoardRowWire[]; showNames: boolean; sample: boolean }> {
   const rows = (
     await inTenant(a.tenantID, (em) =>
       em.find(SkillAttemptRow, { challengeId: c.id as never, status: "scored" }),
@@ -158,10 +160,13 @@ export async function leaderboardFor(
     defOf(c).better,
   );
   const show = await showNames(a.tenantID);
+  // A board that ranks any score the demo engine made is labelled a sample as a whole.
+  const sample = rows.some((x) => isSampleResult(x.runner));
   if (team.coach || team.staff)
     return {
       rows: skillBoardFor(ranked, { kind: "coach" }, { showNames: show, named: new Set() }),
       showNames: show,
+      sample,
     };
   const own = new Set(team.own);
   // Consents are asked only while the academy shows names, and only for other children.
@@ -174,6 +179,7 @@ export async function leaderboardFor(
   return {
     rows: skillBoardFor(ranked, { kind: "family", own }, { showNames: show, named }),
     showNames: show,
+    sample,
   };
 }
 

@@ -42,6 +42,7 @@ import {
   excludeUnlinked,
   identitiesWire,
   linkTrack,
+  matchSample,
   matchWire,
   metricWire,
   RAW_RETENTION_MS,
@@ -658,6 +659,7 @@ export async function summaryFor(a: Caller, fixtureId: string): Promise<VideoSum
           sportKey: m.sportKey,
           approvedAt: (m.approvedAt ?? m.createdAt).toISOString(),
           athletes,
+          sample: await matchSample(em, m.id),
         });
     }
     return { fixtureId, matches: out };

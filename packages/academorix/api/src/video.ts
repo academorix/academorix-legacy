@@ -10,6 +10,17 @@ import type { Idempotent } from "./idempotency";
  * a URL to the raw video.
  */
 
+/**
+ * The "Sample result" label (vision engine G-15): true when the server marked any of these
+ * results as made by the demo engine (`sample` on every analysis read: match, identities, events,
+ * moment, family summary, highlight reels, skills attempts and boards, trial day). The marker is
+ * the server's; this only folds a list, so a screen that shows several results shows one label.
+ * A screen never works it out from a runner name.
+ */
+export const anySampleResult = (
+  results: readonly ({ readonly sample: boolean } | null | undefined)[] | null | undefined,
+): boolean => !!results?.some((r) => r?.sample === true);
+
 export type VideoMatchStatus = "awaiting_upload" | "processing" | "review" | "approved" | "failed";
 export type VideoState = "none" | "stored" | "purged";
 
@@ -103,6 +114,8 @@ export interface VideoEventsView {
   removed: readonly (VideoEventView & { removedAt: Iso | null })[];
   /** Edits are accepted only while the match waits for review. */
   editable: boolean;
+  /** Server-set: made by the demo engine, not from the video. Show `SampleResultNotice`. */
+  sample: boolean;
 }
 
 export interface VideoMatchView {
@@ -128,6 +141,11 @@ export interface VideoMatchView {
   creditsPerMatchMinute: number | null;
   counts: { tracks: number; identified: number; toConfirm: number };
   confidenceThreshold: number;
+  /**
+   * Server-set: the result was made by the demo engine (the fake runner), not from the video.
+   * Screens show the "Sample result" notice when true and never work it out from `job.runner`.
+   */
+  sample: boolean;
 }
 
 export interface VideoMetricView {
@@ -177,6 +195,8 @@ export interface VideoIdentities {
   notConsented: number;
   /** `video.analysis.playerStats` is on: minutes, involvements and heat maps are included. */
   playerStats: boolean;
+  /** Server-set: made by the demo engine, not from the video. Show `SampleResultNotice`. */
+  sample: boolean;
 }
 
 /** One marked landmark: where it sits in the video, as shares of the frame (0..1). */
@@ -221,6 +241,8 @@ export interface VideoSummary {
       firstName: string;
       metrics: readonly VideoMetricView[];
     }[];
+    /** Server-set: made by the demo engine, not from the video. Show `SampleResultNotice`. */
+    sample: boolean;
   }[];
 }
 
@@ -251,6 +273,8 @@ export interface VideoMoment {
   leftOut: number;
   /** Shots, as quick picks for a moment. */
   keyMoments: readonly { tMs: number; kind: string }[];
+  /** Server-set: made by the demo engine, not from the video. Show `SampleResultNotice`. */
+  sample: boolean;
 }
 
 export interface VideoMomentBoard {

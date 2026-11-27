@@ -19419,6 +19419,11 @@ export namespace video_analysis {
         decidedAt: string | null
         retentionUntil: string | null
         clips: HighlightClipWire[]
+        /**
+         * Made by the demo engine, not from the video (`sample-result.ts`): the clip runner was the fake
+         * or the match analysis it was cut from was a sample. The apps show "Sample result".
+         */
+        sample: boolean
     }
 
     export interface HighlightReviewWire {
@@ -19465,6 +19470,12 @@ export namespace video_analysis {
          * The recorder (or their family) or the coach may delete it.
          */
         canDelete: boolean
+
+        /**
+         * Scored by the demo engine, not from the clip (`sample-result.ts`): the apps show "Sample
+         * result". Server-set from the runner that scored it; a client never works it out.
+         */
+        sample: boolean
     }
 
     export interface SkillBoardRowWire {
@@ -19498,6 +19509,11 @@ export namespace video_analysis {
         showNames: boolean
 
         leaderboard: SkillBoardRowWire[]
+        /**
+         * The leaderboard ranks at least one score the demo engine made ("Sample result").
+         */
+        sample: boolean
+
         /**
          * Coaches: every attempt; families: their own athletes' attempts.
          */
@@ -19629,6 +19645,11 @@ export namespace video_analysis {
          * When these clips and stats are deleted (the trial's retention).
          */
         purgeAt: string
+
+        /**
+         * Cut by the demo engine or from a sample session ("Sample result"; `sample-result.ts`).
+         */
+        sample: boolean
     }
 
     export interface TrialClipPlayWire {
@@ -19685,6 +19706,10 @@ export namespace video_analysis {
         credits: number
         errorCode: string | null
         createdAt: string
+        /**
+         * The session's tracks and stats were made by the demo engine ("Sample result").
+         */
+        sample: boolean
     }
 
     export interface TrialVideoSettingsWire {
@@ -19764,6 +19789,11 @@ export namespace video_analysis {
         assessment: TrialAssessmentWire | null
         stats: TrialVideoStatWire[]
         clips: TrialClipWire[]
+        /**
+         * This trialist's stats or clips were made by the demo engine, not from the video
+         * (`sample-result.ts`): the apps show "Sample result". Server-set; a client never works it out.
+         */
+        sample: boolean
     }
 
     export interface VideoActivityJobWire {
@@ -19914,6 +19944,11 @@ export namespace video_analysis {
          * Whether the match is in review (the only state that accepts edits).
          */
         editable: boolean
+
+        /**
+         * Made by the demo engine, not from the video ("Sample result"; see `VideoMatchWire.sample`).
+         */
+        sample: boolean
     }
 
     export interface VideoHeatmapWire {
@@ -19940,6 +19975,11 @@ export namespace video_analysis {
          * `video.analysis.playerStats` is on: minutes, involvements and heat maps are part of the answer.
          */
         playerStats: boolean
+
+        /**
+         * Made by the demo engine, not from the video ("Sample result"; see `VideoMatchWire.sample`).
+         */
+        sample: boolean
     }
 
     export interface VideoIdentityWire {
@@ -20045,6 +20085,12 @@ export namespace video_analysis {
          * The family confidence threshold (numbers below it never reach families).
          */
         confidenceThreshold: number
+
+        /**
+         * Made by the demo engine, not from the video (`sample-result.ts`): the apps show "Sample result".
+         * Server-set from the runner that produced it; a client never works it out.
+         */
+        sample: boolean
     }
 
     export interface VideoMetricWire {
@@ -20116,6 +20162,11 @@ export namespace video_analysis {
             tMs: number
             kind: string
         }[]
+
+        /**
+         * Made by the demo engine, not from the video ("Sample result"; see `VideoMatchWire.sample`).
+         */
+        sample: boolean
     }
 
     export interface VideoOperatorRunsWire {
@@ -20258,6 +20309,10 @@ export namespace video_analysis {
             sportKey: string
             approvedAt: string
             athletes: VideoSummaryAthleteWire[]
+            /**
+             * Made by the demo engine, not from the video ("Sample result"; see `VideoMatchWire.sample`).
+             */
+            sample: boolean
         }[]
     }
 

@@ -21,6 +21,7 @@ import { onConsentChanged, runRetention } from "./internal";
 import { getOrm } from "./orm";
 import { BATCH_UNAVAILABLE } from "./batch-config";
 import { LocalFakeRunner, runnerFor } from "./runner";
+import { SAMPLE_RUNNER } from "./sample-result";
 import { setAi, setTenantFlag, videoWorld, type VideoWorld } from "./test-world";
 
 /*
@@ -161,6 +162,12 @@ describe("coach review", () => {
     expect(m.videoState).toBe("stored");
     expect(Date.parse(m.retentionUntil!) - Date.parse(m.uploadedAt!)).toBe(30 * 86_400_000);
     expect(m.job).toMatchObject({ runner: "fake", status: "succeeded", gpuSeconds: 900 });
+    // The fake's fixed result is marked a sample on every read of it (G-15): the match, the
+    // identities and stats, and the events timeline.
+    expect(m.sample).toBe(true);
+    expect((await video_analysis.videoMatch({ id: matchId }, as())).sample).toBe(true);
+    expect((await video_analysis.matchIdentities({ id: matchId }, as())).sample).toBe(true);
+    expect((await video_analysis.videoEvents({ id: matchId }, as())).sample).toBe(true);
     // Paid in Video Analytics videos, never in credits (and the fake is never metered): the GPU
     // seconds stay on the job for cost tracking only.
     expect(m.job!.credits).toBe(0);
@@ -271,6 +278,8 @@ describe("coach review", () => {
     expect(g3.matches).toHaveLength(1);
     expect(g3.matches[0]!.athletes.map((x) => x.athleteId)).toEqual([w.p[3]]);
     expect(g3.matches[0]!.athletes[0]!.metrics.every((x) => x.confident)).toBe(true);
+    // A family sees the "Sample result" label on the demo engine's numbers too (G-15).
+    expect(g3.matches[0]!.sample).toBe(true);
     // P4's numbers were all below the threshold: nothing to show; P0 was never identified.
     for (const who of [w.g4, w.guardian])
       expect(
@@ -387,6 +396,8 @@ describe("coach review", () => {
 describe("the runner seam", () => {
   it("the fake runs; batch is refused without its GPU stack; anything else is refused", () => {
     expect(runnerFor("fake")).toBeInstanceOf(LocalFakeRunner);
+    // The marker's rule names the fake by the same name the runner carries.
+    expect(new LocalFakeRunner().name).toBe(SAMPLE_RUNNER);
     // No batch runtime under `encore test` (no callback secret, no GPU stack for "test").
     expect(() => runnerFor("batch")).toThrow(BATCH_UNAVAILABLE);
     expect(() => runnerFor("gpu-cloud")).toThrow(/not a runner/);

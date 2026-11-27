@@ -4,6 +4,12 @@ import { Link } from "react-router";
 
 import { Notice } from "@/components/platform/notice";
 import type { StripRead } from "@/components/platform/shell/strip-model";
+import {
+  StripHold,
+  StripWords,
+  useStripShape,
+  type BannerRead,
+} from "@/components/platform/shell/strip-pending";
 import { useConsoleSession } from "@/lib/console-session";
 import { useI18n } from "@/lib/i18n";
 
@@ -41,29 +47,36 @@ export function useSupportAccessStripRead(): StripRead {
   };
 }
 
-/** Mounted for owners and admins only (it reads the academy's grants). */
-export function AcademyNotice() {
+/**
+ * Mounted for owners and admins only (it reads the academy's grants). In the app strip's slot
+ * (`slotted`) it keeps its box from the first paint (`strip-pending.tsx`).
+ */
+export function AcademyNotice({ slotted = false }: { slotted?: boolean }) {
   const role = useConsoleSession().me?.consoleRole ?? null;
-  if (!forAcademy(role)) return null;
-  return <AcademyNoticeInner />;
+  if (forAcademy(role)) return <AcademyNoticeInner slotted={slotted} />;
+  return slotted ? <AcademyNoticePending shape="kept" /> : null;
 }
 
-function AcademyNoticeInner() {
+const MANAGE =
+  "type-small inline-flex min-h-11 items-center font-semibold underline-offset-4 hover:underline sm:min-h-8";
+
+function AcademyNoticeInner({ slotted }: { slotted: boolean }) {
   const { t, format } = useI18n();
   const grants = useSupportGrants();
   const dismissals = useDismissals();
   const grant = activeAcademyGrant(grants.data, dismissals.isDismissed);
-  if (!grant || !dismissals.ready) return null;
+  const read: BannerRead =
+    grants.status === "pending" || !dismissals.ready ? "pending" : grant ? "show" : "hide";
+  const shape = useStripShape(slotted, read);
+  if (shape === "pending" || shape === "kept") return <AcademyNoticePending shape={shape} />;
+  if (shape === "none" || !grant) return null;
 
   const dismiss = () => void dismissals.dismiss(`support-notice:${grant.id}`);
 
   return (
     <Notice
       actions={
-        <Link
-          className="type-small inline-flex min-h-11 items-center font-semibold underline-offset-4 hover:underline sm:min-h-8"
-          to="/help/support-access"
-        >
+        <Link className={MANAGE} to="/help/support-access">
           {t("support.notice.manage")}
         </Link>
       }
@@ -82,3 +95,41 @@ function AcademyNoticeInner() {
     </Notice>
   );
 }
+
+/** A grant of a usual length: it sizes the pending notice's lines, never shown. */
+const SIZER = {
+  grantor: "Xxxxxx Xxxxxxx",
+  expiresAt: new Date(Date.UTC(2026, 8, 28, 18, 30)).toISOString(),
+  reason: "Xxxx xxxx xxx xxxxxxx xxxxxx",
+};
+
+/** The notice's frame, link, close button and lines while the grants are out. */
+function AcademyNoticePending({ shape }: { shape: "pending" | "kept" }) {
+  const { t, format } = useI18n();
+  return (
+    <StripHold shape={shape}>
+      <Notice
+        actions={
+          <Link className={MANAGE} to="/help/support-access">
+            {t("support.notice.manage")}
+          </Link>
+        }
+        dismissLabel={t("support.notice.dismiss")}
+        icon={LockOpen}
+        kind="warning"
+        layout="banner"
+        onDismiss={noop}
+      >
+        <StripWords>
+          {t("support.notice.academy", {
+            grantor: SIZER.grantor,
+            expiresAt: format.dateTime(SIZER.expiresAt),
+            reason: SIZER.reason,
+          })}
+        </StripWords>
+      </Notice>
+    </StripHold>
+  );
+}
+
+const noop = () => undefined;

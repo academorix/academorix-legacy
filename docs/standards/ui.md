@@ -1781,6 +1781,12 @@ only the most severe one that is true is drawn; the rest wait for the next page.
 - **Painted at once on repeat visits.** The last answer is kept on the device per member and academy (ids and
   enums only, never text) and the strip paints from it straight away. If the reads disagree within the boot
   wait, the strip is corrected in place (rare); past the wait nothing changes until the next page.
+- **Every banner keeps its box from the first paint.** The slot paints the kept banner before the banner's own
+  read answers, so each banner the slot can hold has a pending shape at its final size: the same frame,
+  controls and lines, its words under a skeleton, nothing in it reachable (`platform/shell/strip-pending.tsx`).
+  If the read then says the banner should not show, the box stays, empty, for the rest of the visit; the kept
+  answer is corrected for the next one. A count that answers after paint (held invites) shows on the next
+  page. The role home's set-up card holds its rows the same way while readiness is out.
 - **Only the first visit on a device waits**, at most the boot wait (1.2 s, behind the loading screen). After
   an academy switch the strip uses that academy's kept answer, or waits the same way when there is none.
 - A strip leaves when what it says stops being true (the person dismissed it, left the support session,

@@ -7,6 +7,12 @@ import { useNavigate } from "react-router";
 import { Notice } from "@/components/platform/notice";
 import { notify } from "@/components/platform/notify";
 import type { StripRead } from "@/components/platform/shell/strip-model";
+import {
+  StripHold,
+  StripWords,
+  useStripShape,
+  type BannerRead,
+} from "@/components/platform/shell/strip-pending";
 import { useConsoleSession } from "@/lib/console-session";
 import { useI18n } from "@/lib/i18n";
 
@@ -23,14 +29,38 @@ export function useSandboxStripRead(): StripRead {
   return { settled: !me || sandbox.status !== "pending", show: sandbox.data?.isSandbox === true };
 }
 
-export function SandboxBanner() {
+/** In the app strip's slot (`slotted`) it keeps its box from the first paint (`strip-pending.tsx`). */
+export function SandboxBanner({ slotted = false }: { slotted?: boolean }) {
   const { t } = useI18n();
   const { me } = useConsoleSession();
   const sandbox = useSandbox(Boolean(me));
   const { switchTenant, switching } = useTenant();
   const navigate = useNavigate();
   const s = sandbox.data;
-  if (!s?.isSandbox) return null;
+  const read: BannerRead =
+    me && sandbox.status === "pending" ? "pending" : s?.isSandbox ? "show" : "hide";
+  const shape = useStripShape(slotted, read);
+  if (shape === "pending" || shape === "kept")
+    return (
+      <StripHold shape={shape}>
+        <Notice
+          actions={
+            <Button size="sm" variant="secondary">
+              {t("console.sandbox.banner.goLive")}
+            </Button>
+          }
+          icon={Cube}
+          kind="warning"
+          layout="banner"
+        >
+          <StripWords>
+            <span className="font-medium">{t("console.sandbox.banner.title")}</span>{" "}
+            {t("console.sandbox.banner.text")}
+          </StripWords>
+        </Notice>
+      </StripHold>
+    );
+  if (shape === "none" || !s) return null;
   const live = s.live;
 
   async function goLive() {

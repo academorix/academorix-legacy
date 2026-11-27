@@ -1,10 +1,11 @@
 import { useExitSupportSession, useSupportSession } from "@academorix/api/react";
 import { ShieldExclamation, Eye } from "@gravity-ui/icons";
-import { Button, Skeleton } from "@heroui/react";
+import { Button } from "@heroui/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
 import type { StripRead } from "@/components/platform/shell/strip-model";
+import { StripWords } from "@/components/platform/shell/strip-pending";
 import { analytics } from "@/lib/analytics";
 import { notify } from "@/components/platform/notify";
 import { useI18n } from "@/lib/i18n";
@@ -69,6 +70,13 @@ export function ImpersonationBanner() {
 const BAR =
   "flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-danger/40 bg-danger-soft px-3 py-2 text-danger-soft-foreground sm:px-4";
 
+/** A member's name of a usual length: it sizes the waiting bar's line, never shown. */
+const SIZER_NAME = "Xxxxxx Xxxxxxxx";
+
+/**
+ * The bar while the session's details load: the real bar's rows (the "viewing as" line, the
+ * countdown, Exit) with their words under skeletons, so on a phone it wraps as the bar will.
+ */
 function BannerPending() {
   const { t } = useI18n();
   return (
@@ -79,9 +87,12 @@ function BannerPending() {
       data-testid="impersonation-banner"
     >
       <Eye aria-hidden className="size-4 shrink-0" />
-      <div className="type-small flex min-h-5 min-w-0 flex-1 items-center">
-        <Skeleton className="h-3 w-48 max-w-full rounded-control" />
+      <div className="type-small min-w-0 flex-1 font-medium">
+        <StripWords>{t("support.banner.text", { name: SIZER_NAME })}</StripWords>
       </div>
+      <span className="type-small tabular-nums">
+        <StripWords>{t("support.banner.countdown", { time: "0:00:00" })}</StripWords>
+      </span>
       <Button isDisabled className="min-h-11 sm:min-h-8" size="sm" variant="danger">
         {t("support.banner.exit")}
       </Button>

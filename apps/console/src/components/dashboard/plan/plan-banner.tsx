@@ -6,6 +6,12 @@ import { useNavigate } from "react-router";
 
 import { Notice } from "@/components/platform/notice";
 import type { StripRead } from "@/components/platform/shell/strip-model";
+import {
+  StripHold,
+  StripWords,
+  useStripShape,
+  type BannerRead,
+} from "@/components/platform/shell/strip-pending";
 import { useConsoleSession } from "@/lib/console-session";
 import { useI18n, useT } from "@/lib/i18n";
 
@@ -51,11 +57,54 @@ export function usePlanStripReads(): { billing: StripRead; trial: StripRead } {
   };
 }
 
-export function PlanBanner() {
+/**
+ * The plan's banner. In the app strip's slot (`slotted`: the banner the visit decided) it keeps its
+ * box from the first paint (`strip-pending.tsx`).
+ */
+export function PlanBanner({ slotted }: { slotted?: "billing" | "trial" }) {
   const role = useConsoleSession().me?.consoleRole ?? null;
   const plan = useAcademyPlan(role !== null);
-  if (!plan.data) return null;
-  return <PlanBannerView manager={plan.data.canManageBilling === true} view={plan.data} />;
+  const view = plan.data;
+  const read: BannerRead =
+    role !== null && plan.status === "pending"
+      ? "pending"
+      : view && planStripKind(view, view.canManageBilling === true)
+        ? "show"
+        : "hide";
+  const shape = useStripShape(slotted !== undefined, read);
+  if (shape === "show" && view)
+    return <PlanBannerView manager={view.canManageBilling === true} view={view} />;
+  if (shape === "pending" || shape === "kept")
+    return (
+      <StripHold shape={shape}>
+        <PlanBannerPending kind={slotted ?? "trial"} />
+      </StripHold>
+    );
+  return null;
+}
+
+/** The banner's frame, action and lines while the plan is out (as a billing manager sees it). */
+function PlanBannerPending({ kind }: { kind: "billing" | "trial" }) {
+  const t = useT();
+  const billing = kind === "billing";
+  return (
+    <Notice
+      actions={
+        <Button size="sm" variant={billing ? "primary" : "secondary"}>
+          {t("console.plan.choosePlan")}
+        </Button>
+      }
+      icon={billing ? Lock : Clock}
+      kind={billing ? "warning" : "tip"}
+      layout="banner"
+    >
+      <StripWords>
+        {billing
+          ? t("console.plan.readOnly.banner")
+          : t("console.plan.trial.banner", { days: t("console.plan.days", { count: 14 }) })}
+      </StripWords>
+    </Notice>
+  );
 }
 
 export function PlanBannerView({ view, manager }: { view: AcademyPlanView; manager: boolean }) {

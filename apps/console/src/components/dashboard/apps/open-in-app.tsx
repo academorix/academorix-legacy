@@ -16,6 +16,12 @@ import {
   withoutFromDesktop,
 } from "@/lib/app-promo";
 import type { StripRead } from "@/components/platform/shell/strip-model";
+import {
+  StripHold,
+  StripWords,
+  useStripShape,
+  type BannerRead,
+} from "@/components/platform/shell/strip-pending";
 import { isDesktop } from "@/lib/desktop-env";
 import { useI18n } from "@/lib/i18n";
 
@@ -173,22 +179,59 @@ export function OpenInAppHandoff(): ReactNode {
   );
 }
 
-/** The slim bar, in the app strip's one slot when no more severe banner is true. */
-export function OpenInApp(): ReactNode {
+const BAR =
+  "flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-separator bg-surface py-1.5 ps-4 pe-2";
+
+/**
+ * The slim bar, in the app strip's one slot when no more severe banner is true. In the slot
+ * (`slotted`) it keeps its box from the first paint (`strip-pending.tsx`).
+ */
+export function OpenInApp({ slotted = false }: { slotted?: boolean }): ReactNode {
   const { t } = useI18n();
-  const { os, ready, bar, always, fromDesktop, here, dismissals, setAlways } = useOpenInAppState();
-  if (!ready || !bar) return null;
+  const { os, eligible, ready, bar, always, fromDesktop, here, dismissals, setAlways } =
+    useOpenInAppState();
+  const read: BannerRead = !eligible ? "hide" : !ready ? "pending" : bar ? "show" : "hide";
+  const shape = useStripShape(slotted, read);
+  if (shape === "none") return null;
+  const body = fromDesktop
+    ? t("console.apps.open.backBody")
+    : t("console.apps.open.body", { platform: os ?? "Mac" });
+  const action = fromDesktop
+    ? t("console.apps.open.backAction")
+    : t("console.apps.open.action", { platform: os ?? "Mac" });
+  if (shape === "pending" || shape === "kept")
+    return (
+      <StripHold shape={shape}>
+        <aside className={BAR}>
+          <div className="min-w-0 flex-1 type-small">
+            <StripWords>{body}</StripWords>
+          </div>
+          {fromDesktop ? null : (
+            <Button size="sm" variant="ghost">
+              {t("console.apps.open.always")}
+            </Button>
+          )}
+          <Button size="sm" variant="primary">
+            {/* rtl-mirrored: the arrow points out of the page in both directions */}
+            <ArrowUpRightFromSquare aria-hidden className="size-4 rtl:-scale-x-100" />
+            {action}
+          </Button>
+          {fromDesktop ? null : (
+            <Button
+              isIconOnly
+              aria-label={t("console.apps.open.dismiss")}
+              size="sm"
+              variant="ghost"
+            >
+              <Xmark aria-hidden />
+            </Button>
+          )}
+        </aside>
+      </StripHold>
+    );
   return (
-    <aside
-      aria-label={t("console.apps.open.label")}
-      className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-separator bg-surface py-1.5 ps-4 pe-2"
-      data-testid="open-in-app-bar"
-    >
-      <p className="min-w-0 flex-1 type-small">
-        {fromDesktop
-          ? t("console.apps.open.backBody")
-          : t("console.apps.open.body", { platform: os })}
-      </p>
+    <aside aria-label={t("console.apps.open.label")} className={BAR} data-testid="open-in-app-bar">
+      <p className="min-w-0 flex-1 type-small">{body}</p>
       {fromDesktop ? null : always ? (
         <span className="type-small text-muted">{t("console.apps.open.alwaysOn")}</span>
       ) : (
@@ -199,9 +242,7 @@ export function OpenInApp(): ReactNode {
       <Button size="sm" variant="primary" onPress={() => openApp(here)}>
         {/* rtl-mirrored: the arrow points out of the page in both directions */}
         <ArrowUpRightFromSquare aria-hidden className="size-4 rtl:-scale-x-100" />
-        {fromDesktop
-          ? t("console.apps.open.backAction")
-          : t("console.apps.open.action", { platform: os })}
+        {action}
       </Button>
       {fromDesktop ? null : (
         <Button

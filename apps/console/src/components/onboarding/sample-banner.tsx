@@ -11,6 +11,12 @@ import { JobProgress } from "@/components/dashboard/notifications/running-jobs";
 import { Notice } from "@/components/platform/notice";
 import { notify } from "@/components/platform/notify";
 import type { StripRead } from "@/components/platform/shell/strip-model";
+import {
+  StripHold,
+  StripWords,
+  useStripShape,
+  type BannerRead,
+} from "@/components/platform/shell/strip-pending";
 import { useI18n } from "@/lib/i18n";
 
 /*
@@ -31,7 +37,8 @@ export function useSampleStripRead(): StripRead {
   };
 }
 
-export function SampleBanner() {
+/** In the app strip's slot (`slotted`) it keeps its box from the first paint (`strip-pending.tsx`). */
+export function SampleBanner({ slotted = false }: { slotted?: boolean }) {
   const { t } = useI18n();
   const { me } = useConsoleSession();
   const sample = useSampleData(Boolean(me));
@@ -42,6 +49,34 @@ export function SampleBanner() {
   const s = sample.data;
   const loading = s?.status === "loading";
   const jobs = useBackgroundJobs(loading);
+  const read: BannerRead =
+    me && sample.status === "pending"
+      ? "pending"
+      : loading || s?.status === "loaded"
+        ? "show"
+        : "hide";
+  const shape = useStripShape(slotted, read);
+  if (shape === "pending" || shape === "kept")
+    return (
+      <StripHold shape={shape}>
+        <Notice
+          actions={
+            canRemove ? (
+              <Button size="sm" variant="secondary">
+                {t("console.onb.banner.remove")}
+              </Button>
+            ) : null
+          }
+          icon={Flask}
+          kind="warning"
+          layout="banner"
+        >
+          <StripWords>
+            <span className="font-medium">{t("console.onb.banner.text")}</span>
+          </StripWords>
+        </Notice>
+      </StripHold>
+    );
   if (loading) {
     const job = jobs.data?.items.find((j) => j.kind === "sample_data" && j.status === "running");
     return (

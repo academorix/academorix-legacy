@@ -6,6 +6,12 @@ import { Navigate, useLocation, useNavigate } from "react-router";
 
 import { Notice } from "@/components/platform/notice";
 import type { StripRead } from "@/components/platform/shell/strip-model";
+import {
+  StripHold,
+  StripWords,
+  useStripShape,
+  type BannerRead,
+} from "@/components/platform/shell/strip-pending";
 import { useI18n } from "@/lib/i18n";
 
 /*
@@ -48,29 +54,54 @@ export function useFactorStripRead(): StripRead {
   };
 }
 
-/** The grace-period nudge in the app strip. */
-export function FactorBanner() {
+/** A date of a usual length: it sizes the pending banner's line, never shown. */
+const SIZER_DATE = new Date(Date.UTC(2026, 8, 28));
+
+/**
+ * The grace-period nudge in the app strip. In the slot (`slotted`) it keeps its box from the first
+ * paint (`strip-pending.tsx`).
+ */
+export function FactorBanner({ slotted = false }: { slotted?: boolean }) {
   const { t, locale } = useI18n();
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const s = useMySecurity().data;
-  if (!s?.graceEndsAt || !factorBannerDue(s, pathname)) return null;
-  const date = new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(
-    new Date(s.graceEndsAt),
-  );
+  const q = useMySecurity();
+  const s = q.data;
+  const read: BannerRead =
+    q.status === "pending" ? "pending" : s && factorBannerDue(s, pathname) ? "show" : "hide";
+  const shape = useStripShape(slotted, read);
+  if (shape === "none") return null;
+  const date = (iso: Date) => new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(iso);
+  if (shape === "show" && s?.graceEndsAt)
+    return (
+      <Notice
+        actions={
+          <Button size="sm" variant="primary" onPress={() => void navigate(SECURITY_PATH)}>
+            {t("auth.security.setUpNow")}
+          </Button>
+        }
+        data-testid="factor-grace-banner"
+        icon={ShieldCheck}
+        kind="warning"
+        layout="banner"
+      >
+        {t("auth.security.requiredBy", { date: date(new Date(s.graceEndsAt)) })}
+      </Notice>
+    );
   return (
-    <Notice
-      actions={
-        <Button size="sm" variant="primary" onPress={() => void navigate(SECURITY_PATH)}>
-          {t("auth.security.setUpNow")}
-        </Button>
-      }
-      data-testid="factor-grace-banner"
-      icon={ShieldCheck}
-      kind="warning"
-      layout="banner"
-    >
-      {t("auth.security.requiredBy", { date })}
-    </Notice>
+    <StripHold shape={shape === "kept" ? "kept" : "pending"}>
+      <Notice
+        actions={
+          <Button size="sm" variant="primary">
+            {t("auth.security.setUpNow")}
+          </Button>
+        }
+        icon={ShieldCheck}
+        kind="warning"
+        layout="banner"
+      >
+        <StripWords>{t("auth.security.requiredBy", { date: date(SIZER_DATE) })}</StripWords>
+      </Notice>
+    </StripHold>
   );
 }

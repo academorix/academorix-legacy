@@ -30,7 +30,10 @@ export function StripHost() {
   );
 }
 
-/** The one slot: the decided banner, or nothing. */
+/**
+ * The one slot: the decided banner, or nothing. A banner it holds keeps its box from the first
+ * paint, before its own read answers (`strip-pending.tsx`).
+ */
 export function StripSlot() {
   const kind = useStripDecision()?.kind ?? null;
   return (
@@ -46,18 +49,18 @@ function StripBanner({ kind }: { kind: StripKind }) {
       return <ImpersonationBanner />;
     case "billing":
     case "trial":
-      return <PlanBanner />;
+      return <PlanBanner slotted={kind} />;
     case "factor":
-      return <FactorBanner />;
+      return <FactorBanner slotted />;
     case "sandbox":
-      return <SandboxBanner />;
+      return <SandboxBanner slotted />;
     case "supportAccess":
-      return <AcademyNotice />;
+      return <AcademyNotice slotted />;
     case "sample":
-      return <SampleBanner />;
+      return <SampleBanner slotted />;
     case "setup":
-      return <SetupBanner />;
+      return <SetupBanner slotted />;
     case "openInApp":
-      return <OpenInApp />;
+      return <OpenInApp slotted />;
   }
 }

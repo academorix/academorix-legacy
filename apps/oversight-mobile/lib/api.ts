@@ -8,8 +8,9 @@ import { createFixtureOversightApi } from "@academorix/oversight-api/fixture";
  *
  * Today: the sample world (the fixture adapter), as the Oversight beta demo runs on the web. Demo
  * writes stay in memory for the life of the app (`storage: null`): the phone keeps no named record
- * on its disk (REMAINING-TASKS 21.6: "no named records on a phone unless the owner says so"). The
- * HTTP adapter and the encrypted store are M1 (ACA-1327).
+ * on its disk (REMAINING-TASKS 21.6: "no named records on a phone unless the owner says so"). What
+ * the phone keeps (the outbox, the synced records, files to send) is the data layer's, in the
+ * encrypted store (`lib/data/`), and the demo runs it with the fake device services.
  */
 export const api: OversightApi = createFixtureOversightApi({
   storage: null,
@@ -17,3 +18,6 @@ export const api: OversightApi = createFixtureOversightApi({
   idleTimeout: false,
   latencyMs: [120, 260],
 });
+
+/** The client is the demo's (it has the demo extension): the device services are the fakes. */
+export const API_IS_DEMO = api.demo !== null;

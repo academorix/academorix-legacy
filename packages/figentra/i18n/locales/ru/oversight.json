@@ -221,5 +221,8 @@
   "oversight.mobile.settings.sample": "Предварительная версия Oversight на демонстрационных данных.",
   "oversight.mobile.settings.mapData": "Данные карты: {attribution}",
   "oversight.mobile.settings.signOut": "Выйти",
-  "oversight.mobile.settings.signOutFailed": "Выйти не удалось. Повторите попытку."
+  "oversight.mobile.settings.signOutFailed": "Выйти не удалось. Повторите попытку.",
+  "oversight.mobile.settings.signOutHeldTitle": "Выход отложен",
+  "oversight.mobile.settings.signOutHeldBody": "{count, plural, one {# изменение на этом телефоне ещё не отправлено} few {# изменения на этом телефоне ещё не отправлены} many {# изменений на этом телефоне ещё не отправлено} other {# изменения на этом телефоне ещё не отправлены}}. Выйдите, когда у телефона снова будет связь: при выходе всё сохранённое на нём удаляется.",
+  "oversight.mobile.settings.signOutHeldOk": "Понятно"
 }

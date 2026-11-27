@@ -7,8 +7,10 @@ import {
   checkStaffTransferTransition,
   dayBefore,
   planStaffTransferCompletion,
+  staffTransferClashes,
   staffTransferDue,
   type StaffAssignment,
+  type TransferClashSession,
 } from "./staff-assignments";
 
 const north: StaffAssignment = {
@@ -120,5 +122,43 @@ describe("staff transfers", () => {
     });
     expect(assignmentOn([closed, opened], "2026-10-31")?.branchScopeId).toBe("scp_north");
     expect(assignmentOn([closed, opened], "2026-11-01")?.branchScopeId).toBe("scp_south");
+  });
+});
+
+describe("staffTransferClashes (D3, ACA-448)", () => {
+  const s = (id: string, start: string, end: string, inTarget: boolean): TransferClashSession => ({
+    id,
+    title: id,
+    start: `2026-12-01T${start}:00.000Z`,
+    end: `2026-12-01T${end}:00.000Z`,
+    inTarget,
+  });
+
+  it("pairs each new-branch session with the sessions elsewhere it overlaps, earliest first", () => {
+    const out = staffTransferClashes([
+      s("south-late", "16:00", "17:00", true),
+      s("south-early", "09:00", "10:00", true),
+      s("north-a", "09:30", "10:30", false),
+      s("north-b", "16:30", "18:00", false),
+    ]);
+    expect(out.map((c) => [c.session.id, c.other.id])).toEqual([
+      ["south-early", "north-a"],
+      ["south-late", "north-b"],
+    ]);
+  });
+
+  it("is empty when the times only touch, or every session is in one branch", () => {
+    expect(
+      staffTransferClashes([
+        s("south", "09:00", "10:00", true),
+        s("north", "10:00", "11:00", false),
+      ]),
+    ).toEqual([]);
+    expect(
+      staffTransferClashes([s("a", "09:00", "10:00", true), s("b", "09:00", "10:00", true)]),
+    ).toEqual([]);
+    expect(
+      staffTransferClashes([s("a", "09:00", "10:00", false), s("b", "09:00", "10:00", false)]),
+    ).toEqual([]);
   });
 });

@@ -256,6 +256,72 @@ export const saveTeam = api(
     }),
 );
 
+/** A team whose coach list a completed staff transfer changed, to publish after the commit. */
+export interface RepointedTeam {
+  snap: TeamSnapshotV1;
+  revision: number;
+}
+
+/**
+ * ACA-448 (row 2.13, G.1): a completed staff transfer takes the staff member off the coach lists
+ * of the active teams under the branch they left, inside the transfer's own transaction (`em`).
+ * Returns the snapshots to publish once it commits (`publishRepointedTeams`); iam's team-coach
+ * sync then revokes their grants on those teams. Teams in other branches keep them.
+ */
+export async function dropCoachUnderBranch(
+  em: EntityManager,
+  tenantId: string,
+  staffId: string,
+  branchPath: string,
+): Promise<RepointedTeam[]> {
+  const tenantUuid = fromPublicId("tenant", tenantId);
+  const out: RepointedTeam[] = [];
+  for (const { input } of await teamInputs(em, tenantUuid)) {
+    if (input.status !== "active" || !input.coaches.some((c) => c.staffId === staffId)) continue;
+    let before: TeamSnapshotV1;
+    try {
+      before = await snapshot(em, input, tenantUuid);
+    } catch {
+      continue; // a team whose node is gone: nothing to re-point
+    }
+    if (!before.scopePath.startsWith(`${branchPath}.`)) continue;
+    const next: TeamInput = {
+      ...input,
+      coaches: input.coaches.filter((c) => c.staffId !== staffId),
+    };
+    const w = await writeTeam(em, next, tenantUuid);
+    out.push({
+      snap: { ...before, coaches: before.coaches.filter((c) => c.staffId !== staffId) },
+      revision: w.revision,
+    });
+  }
+  return out;
+}
+
+/** After the transfer commits: each changed team's snapshot, then the staff member's teams. */
+export async function publishRepointedTeams(
+  tenantId: string,
+  staffId: string,
+  teams: readonly RepointedTeam[],
+): Promise<void> {
+  for (const t of teams) await publishTeam(tenantId, t.snap, t.revision, "updated");
+  if (teams.length)
+    await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
+      publishStaff(tenantId, em, staffId),
+    );
+}
+
+/** The staff member's login (public user id), or null without one. */
+export async function staffUserId(
+  em: EntityManager,
+  tenantId: string,
+  staffId: string,
+): Promise<string | null> {
+  return (
+    (await staffDirectory(em, fromPublicId("tenant", tenantId))).get(staffId)?.p.userId ?? null
+  );
+}
+
 /** Set or clear a team's age rule → `age-rule-changed` (+ the team snapshot). */
 export const setTeamAgeRule = api(
   { expose: false, auth: true, method: "POST", path: "/internal/tenancy/structure/age-rules" },

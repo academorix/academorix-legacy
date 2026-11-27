@@ -201,6 +201,15 @@ export const NAV: readonly NavEntry[] = [
         keywords: ["coaching", "assignments"],
       },
       {
+        id: "staff-transfers",
+        label: "Staff transfers", // i18n-ignore: English fallback, catalog key by id
+        href: `${D}/people/staff-transfers`,
+        pictogram: "coach",
+        module: "M8",
+        status: "live",
+        keywords: ["transfer", "move", "approvals", "inbox", "branch move"],
+      },
+      {
         id: "global-ids",
         label: "Global ID links", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/people/global-id`,
@@ -1410,7 +1419,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
     pages: [
       { id: "athletes", tabs: ["global-ids"] },
       { id: "families" },
-      { id: "staff", tabs: ["coaches", "background-checks"] },
+      { id: "staff", tabs: ["coaches", "staff-transfers", "background-checks"] },
       { id: "documents" },
       { id: "medical", tabs: ["injuries"] },
       { id: "consents", tabs: ["access-log"] },

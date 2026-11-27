@@ -1,4 +1,9 @@
-import { ACADEMY_PLANS, PLAN_STATUS_FIELD, READ_ONLY_REASON } from "@academorix/domain";
+import {
+  ACADEMY_PLANS,
+  FOUNDING_OFFER_KEY,
+  PLAN_STATUS_FIELD,
+  READ_ONLY_REASON,
+} from "@academorix/domain";
 import { withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -190,6 +195,18 @@ describe("trial reminders", () => {
     expect(trialKindOf({ status: "active", offer: "founding_2026" })).toBeNull();
     expect(trialKindOf({ status: "read_only", offer: "founding_2026" })).toBeNull();
     expect(trialKindOf(null)).toBeNull();
+  });
+
+  it("ACA-2189: founding only while the catalogue recognises the offer key; retired or unknown keys read as the normal trial", () => {
+    // A live key: the catalogue's founding offer.
+    expect(trialKindOf({ status: "trialing", offer: FOUNDING_OFFER_KEY })).toBe("founding");
+    // A retired key: an earlier founding round no longer in the catalogue (offerStatusOf answers null).
+    expect(trialKindOf({ status: "trialing", offer: "founding_2025" })).toBe("trial");
+    // An unknown key: anything the catalogue never had, including an empty string.
+    expect(trialKindOf({ status: "trialing", offer: "bogus_offer" })).toBe("trial");
+    expect(trialKindOf({ status: "trialing", offer: "" })).toBe("trial");
+    // Not trialing: no trial kind whatever the key.
+    expect(trialKindOf({ status: "active", offer: "founding_2025" })).toBeNull();
   });
 
   it("the sweep records the reminder once per day, and notifications delivers it", async () => {

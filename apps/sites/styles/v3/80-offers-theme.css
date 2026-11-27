@@ -1,6 +1,8 @@
 /* Offers in the fees section (canvas SiteOffers) and the visitor's light / dark control (canvas
    SiteThemeSwitch): the footer's segmented control beside the languages, the phone menu's full-width
-   row, and the footer's brand column widened to fit it (2.6fr). */
+   row, and the footer's brand column widened to fit it (2.6fr). The segmented control itself is the
+   theming package's (`@academorix/theming/site/segmented.css` + `segmented-hover.css`, ACA-995),
+   imported where its rules stand in the cascade and inlined by scripts/build-css.mjs. */
 .ax .st-offer {
   display: flex;
   align-items: flex-start;
@@ -16,64 +18,7 @@
 .ax .st-offer:target {
   box-shadow: inset 0 0 0 2px var(--link);
 }
-.ax .st-seg {
-  display: inline-flex;
-  gap: 2px;
-  padding: 2px;
-  border: 1px solid var(--separator);
-  border-radius: var(--radius);
-  flex: none;
-}
-.ax .st-seg > button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  height: 32px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: calc(var(--radius) - 2px);
-  background: transparent;
-  color: var(--muted);
-  font: 500 13px/1 var(--font-sans);
-  white-space: nowrap;
-  cursor: pointer;
-}
-.ax .st-seg .ic {
-  width: 14px;
-  height: 14px;
-}
-/* pressed: the chosen fill under the finger; a control never scales (ui.md States) */
-.ax .st-seg > button:active {
-  background: var(--default);
-}
-.ax .st-seg > button[aria-checked="true"] {
-  background: var(--default);
-  color: var(--foreground);
-  font-weight: 600;
-}
-.ax .st-seg-m {
-  display: flex;
-  width: 100%;
-}
-/* L21 at phone width: every option stays visible in equal parts and a long label wraps, it is never cut */
-.ax .st-seg-m > button {
-  flex: 1 1 0;
-  min-width: 0;
-  min-height: 44px;
-  height: auto;
-  padding-block: 6px;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  line-height: 1.15;
-  text-align: center;
-  font-size: 15px;
-  padding-inline: 6px;
-}
-.ax .st-seg-m .ic {
-  width: 16px;
-  height: 16px;
-}
+@import "@academorix/theming/site/segmented.css";
 .ax .st-ft {
   display: flex;
   flex-wrap: wrap;
@@ -95,13 +40,7 @@
 .ax .st-mth .st-menu-h {
   padding: 0;
 }
-@media (hover: hover) {
-  .ax .st-seg > button:hover:not([aria-checked="true"]),
-  .ax .st-seg-m > button:hover:not([aria-checked="true"]) {
-    background: color-mix(in oklab, var(--foreground) 12%, transparent);
-    color: var(--foreground);
-  }
-}
+@import "@academorix/theming/site/segmented-hover.css";
 @media (min-width: 768px) {
   .ax .st-foot-sw .st-foot-top {
     grid-template-columns: minmax(0, 2.6fr) repeat(3, minmax(0, 1fr));

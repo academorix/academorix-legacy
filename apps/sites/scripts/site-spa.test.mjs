@@ -311,3 +311,31 @@ test("the theme switch (ACA-995): arrows follow the reading direction, the edito
   assert.match(read("app", "site-preview", "[locale]", "[token]", "layout.tsx"), /data-preview=""/);
   assert.doesNotMatch(read("app", "[locale]", "layout.tsx"), /data-preview/);
 });
+
+test("the theme switch (ACA-995): its segmented control is the theming package's, inlined in the site's sheet", async () => {
+  const { inlineLibrary, librarySheet } = await import("./build-css.mjs");
+  const source = read("styles", "v3", "80-offers-theme.css");
+  for (const sheet of ["segmented.css", "segmented-hover.css"]) {
+    // exported by @academorix/theming (`./site/*`) and imported by the site's source, once
+    const lib = readFileSync(librarySheet(`site/${sheet}`), "utf8");
+    assert.match(lib, /\.ax \.st-seg(-m)? /);
+    assert.equal(source.split(`@import "@academorix/theming/site/${sheet}";`).length, 2, sheet);
+    // tokens only: no colour is written in the library sheet
+    assert.doesNotMatch(code(lib), /#[0-9a-f]{3,8}\b|rgb\(|oklch\(/i, sheet);
+  }
+  // the part's look is written nowhere in the site's own sources (state lists aside)
+  assert.doesNotMatch(source, /\.ax \.st-seg(-m)? (\{|> button \{|\.ic \{)/);
+  // the build reads the library in place: the switch's parts, the chosen one and hover reach site.css
+  const built = code(inlineLibrary(source));
+  for (const rule of [
+    ".ax .st-seg {",
+    ".ax .st-seg-m > button {",
+    '.ax .st-seg > button[aria-checked="true"] {',
+    "@media (hover: hover)",
+  ])
+    assert.ok(built.includes(rule), rule);
+  const css = read("public", "v3", "site.css");
+  assert.ok(css.includes(".ax .st-seg{"), "site.css holds the segmented control");
+  // the component draws the library's classes
+  assert.match(read("components", "site", "theme-switch.tsx"), /"st-seg st-seg-m" : "st-seg"/);
+});

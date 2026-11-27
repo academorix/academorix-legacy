@@ -948,6 +948,13 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "staff_photo.approved": a("Staff official photo approved", "structure", "staff", "transition"),
   "staff_photo.rejected": a("Staff official photo rejected", "structure", "staff", "transition"),
   "staff_photo.removed": a("Staff official photo removed", "structure", "staff", "transition"),
+  // ACA-1473: the person copied their own approved photo from another academy (ids only).
+  "staff_photo.reused": a(
+    "Staff official photo copied from another academy",
+    "structure",
+    "staff",
+    "update",
+  ),
   "staff.assigned": a("Staff assigned to a branch", "structure", "staff", "create"),
   "staff_transfer.requested": a("Staff transfer requested", "structure", "staff", "create"),
   "staff_transfer.approved": a("Staff transfer approved", "structure", "staff", "transition"),

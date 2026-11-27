@@ -105,6 +105,7 @@ export const PLATFORM_ERROR_CODES = [
   "files_failed_precondition",
   "files_file_has_not_been_uploaded_yet",
   "files_file_not_found",
+  "files_staff_photo_copy_same_academy",
   "files_erasure_certificate_is_not_a_pdf",
   "files_file_was_uploaded_for_something_else",
   "files_finish_uploading_file_first",
@@ -867,6 +868,10 @@ export const PLATFORM_ERROR_CODES = [
   "tenancy_staff_photo_reason_needed",
   "tenancy_staff_photo_still_checking",
   "tenancy_staff_photo_used_elsewhere",
+  // reusing one's own photo from another academy (ACA-1473, tenancy/staff-photo-reuse.ts)
+  "tenancy_staff_photo_reuse_consent_needed",
+  "tenancy_staff_photo_reuse_not_found",
+  "tenancy_staff_photo_reuse_same_academy",
   // self-service requirements (ACA-2165, tenancy/requirements.ts, requirements-ops.ts)
   "tenancy_requirements_agreement_unavailable",
   "tenancy_requirements_already_approved",

@@ -24,6 +24,7 @@ import { ConfirmDialog } from "../crud";
 import { RoleAvatar } from "../role-avatar";
 import { VerifiedPhotoMark } from "../staff-avatar";
 import { ErrorNote, Panel, RowsSkeleton } from "../ui";
+import { ReusePhotoStep } from "./reuse-photo-step";
 import { STATUS_KEY } from "./staff-photo";
 
 /** What the console takes for an official photo (the files service checks again). */
@@ -242,6 +243,8 @@ export function OfficialPhotoPanel({
         {view.blockNotice ? (
           <Notice kind="info">{t("console.staffPhoto.blockNotice")}</Notice>
         ) : null}
+        {/* ACA-1473: the person's own approved photo from another academy, copied on consent. */}
+        {view.pending ? null : <ReusePhotoStep disabled={submit.isPending} />}
         <FileDropzone
           key={round}
           accept={OFFICIAL_PHOTO_TYPES}

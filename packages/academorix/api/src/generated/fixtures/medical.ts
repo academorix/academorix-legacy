@@ -48,6 +48,8 @@ export const addInjuryEntryFixture: Res<medical.ServiceClient, "addInjuryEntry">
       issuedByName: "issuedByName",
       injuryLabel: null,
       expired: false,
+      replacedBy: null,
+      inForce: false,
     },
   ],
   injuries: [
@@ -116,6 +118,8 @@ export const medicalProfileFixture: Res<medical.ServiceClient, "medicalProfile">
       issuedByName: "issuedByName",
       injuryLabel: null,
       expired: false,
+      replacedBy: null,
+      inForce: false,
     },
   ],
   injuries: [
@@ -212,6 +216,8 @@ export const recordClearanceFixture: Res<medical.ServiceClient, "recordClearance
       issuedByName: "issuedByName",
       injuryLabel: null,
       expired: false,
+      replacedBy: null,
+      inForce: false,
     },
   ],
   injuries: [
@@ -280,6 +286,8 @@ export const recordInjuryFixture: Res<medical.ServiceClient, "recordInjury"> = {
       issuedByName: "issuedByName",
       injuryLabel: null,
       expired: false,
+      replacedBy: null,
+      inForce: false,
     },
   ],
   injuries: [
@@ -363,6 +371,8 @@ export const updateMedicalProfileFixture: Res<medical.ServiceClient, "updateMedi
       issuedByName: "issuedByName",
       injuryLabel: null,
       expired: false,
+      replacedBy: null,
+      inForce: false,
     },
   ],
   injuries: [

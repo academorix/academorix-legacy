@@ -589,7 +589,8 @@
     "auth": true,
     "method": "GET",
     "path": "/medical/roster",
-    "resource": "medical"
+    "resource": "medical",
+    "sensitive": true
   },
   "medical.recordClearance": {
     "expose": true,
@@ -614,7 +615,8 @@
     "auth": true,
     "method": "GET",
     "path": "/medical/teams/:teamId/status",
-    "resource": "medical"
+    "resource": "medical",
+    "sensitive": true
   },
   "medical.updateMedicalProfile": {
     "expose": true,

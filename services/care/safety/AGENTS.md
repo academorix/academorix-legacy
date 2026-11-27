@@ -36,7 +36,10 @@
     the safety list, even though a cancel gives units and money back. Remember: an internal call to
     another service's EXPOSED write runs that service's read-only guard with the caller's AuthData.
   - The hand-off (`emergency-handoff.ts`, ACA-2190) goes to notifications in recipient order, chunks
-    of 25 (`HANDOFF_CHUNK`), each keyed per broadcast and recipient. The request (send, Send
+    of 25 (`HANDOFF_CHUNK`), each keyed per broadcast and recipient. The FIRST chunk of a fresh alert
+    (nobody reached yet) is the platform setting `safety.emergency.firstChunkSize` (lead ruling EM-4,
+    ACA-911; default 50, 10 to 200, no academy or member override; the default whenever settings
+    can't answer), read once per attempt; a resumed hand-off goes on in chunks of 25. The request (send, Send
     again) NEVER hands off: it stores `handoff_requested_at` (with the alert, in the same
     transaction), stages the `emergency-handoff` job and answers at once ("Sending to N",
     `handedOff` 0, `restQueued`). It only runs the "cancel sessions" step with the caller's

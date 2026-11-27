@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 
+import { BEDROCK_MODEL_ID, FLAG_CATALOGUE } from "@academorix/api";
+
 import {
   BEDROCK_AREAS,
   BEDROCK_MODEL,
+  BEDROCK_MODELS,
   BEDROCK_OFFERS,
   BEDROCK_REGION,
   BEDROCK_REGIONS,
@@ -197,11 +200,13 @@ describe("Bedrock runs its allow-list only (AI-D7; today GLM-5 in eu-north-1)", 
       expect(bedrockModelFrom(v), v).toBeNull();
   });
 
-  it("allows eu-north-1 only; empty means eu-north-1; anything else is refused (null)", () => {
+  it("defaults to eu-north-1; allows the offered Regions; anything else is refused (null)", () => {
     expect(BEDROCK_REGION).toBe("eu-north-1");
     expect(bedrockRegionFrom("")).toBe("eu-north-1");
     expect(bedrockRegionFrom("eu-north-1")).toBe("eu-north-1");
-    for (const v of ["eu-west-1", "me-central-1", "us-east-1", "eu-west-2", "eu-north-2"])
+    for (const v of ["us-east-1", "us-east-2", "us-west-2"])
+      expect(bedrockRegionFrom(v), v).toBe(v);
+    for (const v of ["eu-west-1", "eu-central-1", "me-central-1", "eu-west-2", "eu-north-2"])
       expect(bedrockRegionFrom(v), v).toBeNull();
   });
 });
@@ -230,10 +235,22 @@ describe("the Bedrock allow-list (AI-D7, ACA-1383)", () => {
 
   it("a model runs only in a Region that offers it", () => {
     expect(bedrockOffered("zai.glm-5", "eu-north-1")).toBe(true);
-    expect(bedrockOffered("zai.glm-5", "us-east-1")).toBe(false);
+    expect(bedrockOffered("zai.glm-5", "us-west-2")).toBe(true);
+    expect(bedrockOffered("zai.glm-5", "eu-west-1")).toBe(false);
     expect(bedrockOffered("zai.glm-5.1", "eu-north-1")).toBe(false);
-    expect(bedrockOfferRefused("zai.glm-5", "us-east-1")).toContain("eu-north-1");
+    expect(bedrockOfferRefused("zai.glm-5", "eu-west-1")).toContain("eu-north-1");
     expect(bedrockOfferRefused("nope", "us-east-1")).toContain("no Region");
+  });
+
+  it("the flags' formats are derived from the same list (one source)", () => {
+    const region = FLAG_CATALOGUE["ai.bedrock.region"].format;
+    expect(region?.kind === "enum" ? [...region.values].sort() : null).toEqual(
+      [...BEDROCK_REGIONS].sort(),
+    );
+    const pattern = new RegExp(BEDROCK_MODEL_ID);
+    for (const m of BEDROCK_MODELS) expect(pattern.test(m), m).toBe(true);
+    for (const v of ["zai.glm-5.1", "xx.zai.glm-5", "zaixglm-5", "ZAI.GLM-5"])
+      expect(pattern.test(v), v).toBe(false);
   });
 });
 

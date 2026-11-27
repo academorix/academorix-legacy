@@ -35,6 +35,8 @@
 
 import { businessTypeOf, plansWithFeature, type FeatureKey } from "@academorix/domain";
 
+import { BEDROCK_MODEL_ID, BEDROCK_REGIONS } from "./bedrock-offers";
+
 export type AppEnv = "development" | "staging" | "production";
 
 /** `production` / `staging` from an app's `…_APP_ENV`; anything else is `development`. */
@@ -400,11 +402,11 @@ export type FlagFormat =
 /** Model ids on the Claude API: `claude-…`, lower case, digits, dots and dashes. */
 export const ANTHROPIC_MODEL_ID = "^claude-[a-z0-9]+(?:[.-][a-z0-9]+){0,11}$";
 /**
- * Model ids on Bedrock: Z.ai GLM-5 only (owner decision 2026-11-12; `BEDROCK_MODELS` in
- * services/platform/ai/bedrock-policy.ts). The server refuses any other id before Bedrock is
- * contacted, so the flag refuses it at the door too.
+ * Model ids on Bedrock: derived from the allow-list in bedrock-offers.ts (`BEDROCK_MODELS`, today
+ * Z.ai GLM-5 only), the same list the server checks (services/platform/ai/bedrock-policy.ts). The
+ * server refuses any other id before Bedrock is contacted, so the flag refuses it at the door too.
  */
-export const BEDROCK_MODEL_ID = "^zai\\.glm-5$";
+export { BEDROCK_MODEL_ID };
 /** AI capability keys on a switch list (`parseCapabilitySwitches` in @academorix/domain). */
 export const CAPABILITY_KEY = "^[a-z][a-z0-9.-]{0,59}$";
 
@@ -739,10 +741,11 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
-   * The model id Academorix AI calls on Amazon Bedrock (the Converse API on `bedrock-runtime`).
-   * Owner decision 2026-11-12: Z.ai GLM-5 ONLY. Locked to the allow-list ["zai.glm-5"]
-   * (services/platform/ai/bedrock-policy.ts): empty means GLM-5, and any other value makes every
-   * Bedrock call answer failed_precondition before Bedrock is contacted. Global only.
+   * The model id Academorix AI calls on Amazon Bedrock (the Chat Completions API on
+   * `bedrock-mantle`). Owner decision 2026-11-12: Z.ai GLM-5. Locked to the models of the
+   * allow-list (bedrock-offers.ts `BEDROCK_MODELS`, today ["zai.glm-5"]): empty means GLM-5, and
+   * any other value makes every Bedrock call answer failed_precondition before Bedrock is
+   * contacted. Global only.
    */
   "ai.bedrock.model": {
     label: "Academorix AI: Bedrock model id (zai.glm-5 only)",
@@ -754,17 +757,19 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
-   * The Amazon Bedrock Region (owner decision 2026-11-12: eu-north-1, Stockholm, ONLY). GLM-5 is
-   * In-Region only (no geo or global profile), so this is where every Bedrock request is
-   * processed. Locked to ["eu-north-1"]: any other value is refused on the server. Recorded on
-   * each `ai_usage` row. Global only.
+   * The Amazon Bedrock Region (owner decision 2026-11-12: eu-north-1, Stockholm, the default in
+   * every environment). GLM-5 is In-Region only (no geo or global profile), so this is where
+   * every Bedrock request is processed. The values are the Regions of the allow-list
+   * (bedrock-offers.ts `BEDROCK_REGIONS`): any other value is refused here and on the server, and
+   * the server also refuses a model not offered in the Region. Recorded on each `ai_usage` row.
+   * Global only.
    */
   "ai.bedrock.region": {
-    label: "Academorix AI: Bedrock Region (eu-north-1 only)",
+    label: "Academorix AI: Bedrock Region (allow-listed Regions only)",
     kind: "capability",
     type: "string",
     default: { development: "eu-north-1", staging: "eu-north-1", production: "eu-north-1" },
-    format: { kind: "enum", values: ["eu-north-1"], allowEmpty: true },
+    format: { kind: "enum", values: BEDROCK_REGIONS, allowEmpty: true },
     tenantOverridable: false,
     userOverridable: false,
   },

@@ -19864,6 +19864,8 @@
   "setting.ai.academy.features.description": "এই একাডেমির সবার জন্য চালু থাকা Academorix AI-এর ক্ষেত্রগুলো।",
   "setting.ai.credits.memberCap": "প্রতি সদস্যের মাসিক AI ক্রেডিট",
   "setting.ai.credits.memberCap.description": "প্রতিটি সদস্য এক ক্যালেন্ডার মাসে কতগুলো AI ক্রেডিট ব্যবহার করতে পারেন, অথবা সদস্যপ্রতি কোনো সীমা না চাইলে 0। কোনো একজন সদস্যের জন্য আলাদা সংখ্যা দিতে পারেন। কেনা ক্রেডিট এই সীমা কখনো বাড়ায় না।",
+  "setting.ai.academyKey.anthropic": "আপনার নিজস্ব Claude API কী",
+  "setting.ai.academyKey.description": "আপনার একাডেমির নিজস্ব Anthropic কী। তখন AI আপনার Anthropic অ্যাকাউন্টে চলে এবং বিল করে Anthropic, আপনার AI ক্রেডিট থেকে কাটা হয় না। এনক্রিপ্ট করে রাখা হয় এবং আর কখনো দেখানো হয় না।",
   "setting.ai.dictation": "ডিক্টেশন",
   "setting.ai.dictation.description": "AI কম্পোজারে মাইক্রোফোন দেখান। কথা আপনার ডিভাইসেই লেখায় বদলানো হয়; শুধু লেখাটি পাঠানো হয়।",
   "setting.ai.hints.state": "AI পরামর্শের কাউন্টার",

@@ -6,11 +6,12 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1qxp4th";
+export const SETTINGS_REGISTRY_FINGERPRINT = "lpyrtp";
 
 export type SettingKey =
   | "accessibility.keepMessagesLonger"
   | "ai.academy.features"
+  | "ai.academyKey.anthropic"
   | "ai.consent.answeredAt"
   | "ai.credits.memberCap"
   | "ai.dictation"
@@ -376,6 +377,7 @@ export type SettingKey =
 export interface SettingValues {
   "accessibility.keepMessagesLonger": boolean;
   "ai.academy.features": unknown;
+  "ai.academyKey.anthropic": string | null;
   "ai.consent.answeredAt": string;
   "ai.credits.memberCap": number;
   "ai.dictation": boolean;
@@ -838,6 +840,42 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "order": 8,
     "control": "custom",
     "customPage": "sidekick",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "ai.academyKey.anthropic": {
+    "key": "ai.academyKey.anthropic",
+    "module": "ai",
+    "type": "string",
+    "default": null,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "secret",
+    "label": "setting.ai.academyKey.anthropic",
+    "description": "setting.ai.academyKey.description",
+    "keywords": [
+      "ai",
+      "api key",
+      "claude",
+      "provider",
+      "own key"
+    ],
+    "page": "ai",
+    "group": "engine",
+    "order": 5,
+    "control": "custom",
+    "customPage": "ai",
     "options": [],
     "min": null,
     "max": null,
@@ -14677,7 +14715,8 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
           "ai.enabled",
           "ai.provider",
           "ai.monthlyCap",
-          "ai.noticeAccepted"
+          "ai.noticeAccepted",
+          "ai.academyKey.anthropic"
         ]
       }
     ]
@@ -15796,6 +15835,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.accessibility.keepMessagesLonger.description",
   "setting.ai.academy.features",
   "setting.ai.academy.features.description",
+  "setting.ai.academyKey.anthropic",
+  "setting.ai.academyKey.description",
   "setting.ai.consent.answeredAt",
   "setting.ai.consent.answeredAt.description",
   "setting.ai.credits.memberCap",

@@ -15,6 +15,7 @@ import {
   type MeterOptions,
 } from "./api";
 import { isTestEnv } from "./config";
+import { callKeyOf } from "./academy-keys";
 import { ModelRefusedError, stepModelFor, stepProviderOptions } from "./engine";
 import { flags, withFlagReads } from "./flag-reads";
 import { getOrm } from "./orm";
@@ -274,7 +275,7 @@ async function runStep(
       const caching = supports(y.provider, "promptCaching") && (await promptCaching());
       const sent = assembleStep(call, reference.text, caching);
       const tools = domains ? webTools(domains) : sent.tools;
-      const model = stepModelFor(y.provider, y.model, y.region ?? undefined);
+      const model = stepModelFor(y.provider, y.model, y.region ?? undefined, callKeyOf(y));
       engine.provider = model.provider === "test" ? "test" : y.provider;
       engine.model = model.modelId;
       const res = await model.doStream({
@@ -337,7 +338,7 @@ async function runStep(
           await meter(usage, "aborted");
           return;
         }
-        const err = logFailure(e, engine, req.capability);
+        const err = logFailure(e, engine, req.capability, y.keySource === "academy");
         // AI-D9: once, and only while the product has seen none of the answer; a fallback's own
         // failure is final.
         const fb = fellBack || answered > 0 ? null : await fallbackFor(x, e, req.capability);
@@ -353,7 +354,8 @@ async function runStep(
         fellBack = true;
       }
     }
-    void rememberModel(engine.provider, engine.model, "callable", 200);
+    if (y.keySource !== "academy")
+      void rememberModel(engine.provider, engine.model, "callable", 200);
     const row = await meter(usage, "ok");
     await send({ t: "done", id: row.id, model: engine.model, usage, credits: row.credits });
   } catch (e) {

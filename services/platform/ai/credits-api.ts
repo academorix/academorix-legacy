@@ -38,6 +38,7 @@ import type {
   AiSpendWire,
 } from "./credits-wire";
 import { aiConfig } from "./settings-read";
+import { ACADEMY_KEY_SOURCE } from "./academy-keys";
 import { CREDIT_ROWS } from "./usage-fold";
 
 export type {
@@ -124,7 +125,13 @@ export async function limitsOf(a: Tenant): Promise<Limits> {
 async function used(em: EntityManager, userId: string | null, tokenPriced: boolean) {
   if (tokenPriced) return creditsThisMonth(em, userId);
   const since = aiCreditPeriodStart();
-  const base = { createdAt: { $gte: since }, outcome: "ok", ...CREDIT_ROWS };
+  // A call on the academy's own key (AI-D11) is billed by its provider: never a credit.
+  const base = {
+    createdAt: { $gte: since },
+    outcome: "ok",
+    source: { $ne: ACADEMY_KEY_SOURCE },
+    ...CREDIT_ROWS,
+  };
   return {
     member: userId ? await em.count(AiUsageRow, { ...base, userId }) : 0,
     academy: await em.count(AiUsageRow, base),

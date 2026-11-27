@@ -20231,6 +20231,8 @@
   "setting.ai.academy.features.description": "Разделы Academorix AI, включённые для всех в этой академии.",
   "setting.ai.credits.memberCap": "ИИ-кредиты на участника в месяц",
   "setting.ai.credits.memberCap.description": "Сколько ИИ-кредитов каждый участник может использовать за календарный месяц, или 0 — без лимита. Для одного участника можно задать другое число. Купленные кредиты этот лимит не увеличивают.",
+  "setting.ai.academyKey.anthropic": "Собственный ключ Claude API",
+  "setting.ai.academyKey.description": "Собственный ключ Anthropic вашей академии. ИИ работает через ваш аккаунт Anthropic, счёт выставляет Anthropic, а ИИ-кредиты не списываются. Хранится в зашифрованном виде и больше не показывается.",
   "setting.ai.dictation": "Диктовка",
   "setting.ai.dictation.description": "Показывать микрофон в поле ввода ИИ. Речь превращается в текст на вашем устройстве; отправляется только текст.",
   "setting.ai.hints.state": "Счётчики подсказок ИИ",

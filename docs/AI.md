@@ -1198,6 +1198,38 @@ answers to one step. A provider error part inside the stream counts by its type
 question's credit hold; the next step is admitted on the question's own provider again. Web mode
 needs web search, so a web step never moves to a provider without it.
 
+### 11.1b The academy's own AI key (AI-D11, ACA-1390)
+
+Owner decision (19 Nov 2026): an academy may bring its own key, self-serve, stored like the SMS
+credentials, with every guard unchanged. Settings → AI → "Your own Claude API key"
+(`services/platform/ai/academy-key.ts`; the rules in `academy-keys.ts`):
+
+- **Sealed like the SMS credentials.** One settings `secret` key per provider
+  (`ai.academyKey.anthropic`), sealed by the settings service under the academy data key, readable
+  in plaintext by `ai` only (`settings.readSecret`, `caller: "ai"`). Write-only: no read, response,
+  log, trace (`sensitive: true`), event or audit record carries the value; the view says only
+  "set on <date> by <name>". `GET /ai/academy-key` (settings.tenant.view), `PUT /ai/academy-key`,
+  `POST /ai/academy-key/:provider/test` (one fixed word, no academy data, once a minute an academy,
+  never metered) and `DELETE /ai/academy-key/:provider` (settings.tenant.edit; idempotent; audited
+  `ai.academy_key_set` / `_tested` / `_removed`, the field name and status only).
+- **Billed by its provider.** A call whose provider has the academy's key runs on it and spends no
+  Academorix credit: no hold, plan allowance, top-up, academy cap or member cap (they all count
+  Academorix credits). Its `ai_usage` row says `source = 'academy_key'` (ai migration 10) with
+  `credits = 0` and `cost_micros = 0`, so it counts toward no credit total and never toward the
+  platform's spend or the platform cap (US$200 a month on the platform's own keys).
+- **Guards unchanged.** The platform kill switch, the academy's switch and accepted notice, the
+  capability switches, consent, the under-18 and special-category rules, PII redaction, the
+  provider policy (which provider, model, Region and `inference_geo`), the per-member and
+  per-academy rate limits, the metering row and the `ai.generated` audit record (now with
+  `keySource`) are exactly those of a call on the platform's keys. The key only changes whose
+  provider account pays.
+- **No fallback, no shared status.** A call on the academy's key never falls back to the platform's
+  keys (that would bill Academorix), and a rejected key, no credit or a model its account can't use
+  answers `ai_academy_key_failed` ("check it in Settings → AI") without marking the platform's
+  model as failing. A call admitted on the academy's key never silently runs on the platform's.
+- **The Claude API only.** Amazon Bedrock runs on the platform's AWS account in one Region
+  (11.1); an academy's own AWS account is not offered.
+
 ### 11.2 Capability matrix (enforced on the server, shown in Settings → AI)
 
 | | Claude API | Bedrock (GLM-5) |

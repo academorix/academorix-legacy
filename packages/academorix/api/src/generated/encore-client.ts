@@ -36322,6 +36322,40 @@ export namespace ai {
         }[]
     }
 
+    /**
+     * A literal union (not `typeof …[number]`): it is part of the API's wire types.
+     */
+    export type AcademyKeyProvider = "anthropic"
+
+    export interface AcademyKeyStatusWire {
+        provider: AcademyKeyProvider
+        set: boolean
+        setAt: string | null
+        /**
+         * The member who set it, by name (null when unknown or set by a system move).
+         */
+        setByName: string | null
+    }
+
+    /**
+     * What a test found (as the operator's model check says it, plus `not_set`).
+     */
+    export type AcademyKeyTestStatus = "callable" | "key_rejected" | "no_credit" | "not_callable" | "not_set" | "failed"
+
+    export interface AcademyKeyTestWire {
+        provider: AcademyKeyProvider
+        model: string
+        status: AcademyKeyTestStatus
+    }
+
+    export interface AcademyKeyViewWire {
+        keys: AcademyKeyStatusWire[]
+        /**
+         * The caller may store, test and remove keys (settings.tenant.edit).
+         */
+        canEdit: boolean
+    }
+
     export interface AiAllowancesWire {
         /**
          * YYYY-MM (UTC).
@@ -36690,6 +36724,16 @@ export namespace ai {
         providers: ProviderHealthLine[]
     }
 
+    export interface SetAcademyKeyRequest {
+        provider: string
+        /**
+         * The key itself: write-only, sealed by the settings service, never returned.
+         */
+        key: string
+
+        idempotencyKey: string
+    }
+
     export interface SetMemberCapRequest {
         idempotencyKey: string
         /**
@@ -36788,13 +36832,17 @@ export namespace ai {
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
             this.academyAiCredits = this.academyAiCredits.bind(this)
+            this.academyKey = this.academyKey.bind(this)
             this.aiAllowances = this.aiAllowances.bind(this)
             this.aiSettings = this.aiSettings.bind(this)
             this.checkAiProvider = this.checkAiProvider.bind(this)
             this.checkModels = this.checkModels.bind(this)
             this.myAiCredits = this.myAiCredits.bind(this)
             this.providerHealthLines = this.providerHealthLines.bind(this)
+            this.removeAcademyKey = this.removeAcademyKey.bind(this)
+            this.setAcademyKey = this.setAcademyKey.bind(this)
             this.setMemberAiCap = this.setMemberAiCap.bind(this)
+            this.testAcademyKey = this.testAcademyKey.bind(this)
             this.updateAiSettings = this.updateAiSettings.bind(this)
         }
 
@@ -36802,6 +36850,15 @@ export namespace ai {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/ai/credits/academy`)
             return await resp.json() as AcademyAiCreditsWire
+        }
+
+        /**
+         * `GET /ai/academy-key` — which of the academy's keys are set (never a value).
+         */
+        public async academyKey(): Promise<AcademyKeyViewWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/ai/academy-key`)
+            return await resp.json() as AcademyKeyViewWire
         }
 
         public async aiAllowances(): Promise<AiAllowancesWire> {
@@ -36868,6 +36925,43 @@ export namespace ai {
             return await resp.json() as ProviderHealthWire
         }
 
+        /**
+         * `DELETE /ai/academy-key/:provider` — remove the key; calls go back to Academorix credits.
+         */
+        public async removeAcademyKey(provider: string, params: {
+    idempotencyKey: string
+}): Promise<AcademyKeyViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/ai/academy-key/${encodeURIComponent(provider)}`, undefined, {headers})
+            return await resp.json() as AcademyKeyViewWire
+        }
+
+        /**
+         * `PUT /ai/academy-key` — store or replace the academy's key. `sensitive` keeps the request out
+         * of traces; the response and the audit event carry no value (field name only).
+         */
+        public async setAcademyKey(params: SetAcademyKeyRequest): Promise<AcademyKeyViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                key:      params.key,
+                provider: params.provider,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/ai/academy-key`, JSON.stringify(body), {headers})
+            return await resp.json() as AcademyKeyViewWire
+        }
+
         public async setMemberAiCap(userId: string, params: SetMemberCapRequest): Promise<MemberCapWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -36882,6 +36976,26 @@ export namespace ai {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/ai/credits/member-caps/${encodeURIComponent(userId)}`, JSON.stringify(body), {headers})
             return await resp.json() as MemberCapWire
+        }
+
+        /**
+         * `POST /ai/academy-key/:provider/test` — one tiny real call on the academy's key with the model
+         * calls use now and one fixed word (no academy data, no `ai_usage` row, no credit). The outcome
+         * is the academy's alone: it never changes the platform's remembered model status. Under
+         * `encore test` the fake answers, so nothing reaches a provider. The academy's AI switch may be
+         * off: testing comes before turning on.
+         */
+        public async testAcademyKey(provider: string, params: {
+    idempotencyKey: string
+}): Promise<AcademyKeyTestWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/ai/academy-key/${encodeURIComponent(provider)}/test`, undefined, {headers})
+            return await resp.json() as AcademyKeyTestWire
         }
 
         public async updateAiSettings(params: UpdateAiSettingsRequest): Promise<AiSettingsWire> {

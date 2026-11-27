@@ -19864,6 +19864,8 @@
   "setting.ai.academy.features.description": "Mga bahagi ng Academorix AI na naka-on para sa lahat sa akademyang ito.",
   "setting.ai.credits.memberCap": "Buwanang AI credit kada miyembro",
   "setting.ai.credits.memberCap.description": "Ilang AI credit ang puwedeng gamitin ng bawat miyembro sa isang kalendaryong buwan, o 0 kung walang limitasyon sa miyembro. Puwede kang magtakda ng ibang bilang para sa isang miyembro. Hindi ito tinataasan ng mga biniling credit.",
+  "setting.ai.academyKey.anthropic": "Sariling Claude API key",
+  "setting.ai.academyKey.description": "Ang sariling Anthropic key ng inyong akademya. Tatakbo ang AI sa inyong Anthropic account at ang Anthropic ang maniningil; hindi ito ibabawas sa inyong AI credits. Naka-encrypt na itinatago at hindi na muling ipapakita.",
   "setting.ai.dictation": "Dictation",
   "setting.ai.dictation.description": "Ipakita ang mikropono sa AI composer. Ginagawang text ang boses sa iyong device; text lang ang ipinapadala.",
   "setting.ai.hints.state": "Mga counter ng mungkahi ng AI",

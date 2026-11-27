@@ -18456,6 +18456,8 @@
   "setting.ai.academy.features.description": "Academorix AI کے وہ حصے جو اس اکیڈمی میں سب کے لیے آن ہیں۔",
   "setting.ai.credits.memberCap": "ہر رکن کے لیے ماہانہ AI کریڈٹس",
   "setting.ai.credits.memberCap.description": "ہر رکن ایک کیلنڈر مہینے میں کتنے AI کریڈٹس استعمال کر سکتا ہے، یا 0 اگر رکن کے لیے کوئی حد نہ ہو۔ آپ کسی ایک رکن کے لیے الگ تعداد مقرر کر سکتے ہیں۔ خریدے گئے کریڈٹس اس حد کو نہیں بڑھاتے۔",
+  "setting.ai.academyKey.anthropic": "آپ کی اپنی Claude API کلید",
+  "setting.ai.academyKey.description": "آپ کی اکیڈمی کی اپنی Anthropic کلید۔ پھر AI آپ کے Anthropic اکاؤنٹ پر چلتا ہے اور بل Anthropic بھیجتا ہے، آپ کے AI کریڈٹس سے نہیں کٹتا۔ خفیہ کر کے محفوظ کی جاتی ہے اور دوبارہ کبھی نہیں دکھائی جاتی۔",
   "setting.ai.dictation": "بول کر لکھنا",
   "setting.ai.dictation.description": "AI کمپوزر میں مائیکروفون دکھائیں۔ آواز آپ کے آلے پر ہی متن میں بدلتی ہے؛ صرف متن بھیجا جاتا ہے۔",
   "setting.ai.hints.state": "AI تجاویز کے کاؤنٹر",

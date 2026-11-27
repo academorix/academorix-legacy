@@ -1,4 +1,4 @@
-# Cloud Run service (v2) shared by the GCP roots (infra/gcp-app and infra/gcp-ops).
+# Cloud Run service (v2) shared by the GCP roots (infra/gcp-app and infra/figentra-ops).
 # IAM is always on (invoker_iam_disabled = false). run.invoker is set authoritatively to
 # var.invoker_members, plus allUsers only when the root passes public_invoker = true (an app that
 # browsers or phones call with no Google identity, such as GlitchTip's ingest). A member added by hand

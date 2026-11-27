@@ -1,2 +1,0 @@
-bucket = "academorix-ops-tfstate"
-prefix = "gcp-ops"

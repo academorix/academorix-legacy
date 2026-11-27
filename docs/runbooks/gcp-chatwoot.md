@@ -1,7 +1,14 @@
-# Chatwoot on Google Cloud (plan, ACA-2119)
+# Figentra Desk: Chatwoot on Google Cloud (plan, ACA-2119)
 
-Status: **built, not applied.** The code is `infra/gcp-ops/chatwoot/`, one of the three app modules of the ops root
-`infra/gcp-ops/` (GlitchTip, Chatwoot, Twenty; one Terraform root, production only: no staging ops infra). CI plans it on pull requests and applies it from `main` once the owner has run the bootstrap (`docs/runbooks/gcp-infra.md` §13); production only after its approval, while the owner's apply switch `GCP_OPS_APPLY` is on. Nothing is created yet. Production lives in the ops tools' own project `academorix-ops` in Doha
+**Figentra Desk** is Chatwoot run as a Figentra company-wide service (owner decision 27 Nov) at
+`https://desk.figentra.com`, in the project `figentra-ops`. The owner names the installation "Figentra Desk"
+(Super Admin → Settings → installation name and brand) after the first serve. Inside it, Academorix has the
+account "Academorix" with the website inbox **"Academorix Support"** (production) and a separate **test inbox**
+for staging (its own website token, set in the staging backend's `support.chatwoot.websiteToken`). The apps'
+base URL is `https://desk.figentra.com` (`CHATWOOT_PRODUCTION_ORIGIN` in `@academorix/api`).
+
+Status: **built, not applied.** The code is `infra/figentra-ops/chatwoot/`, one of the three app modules of the ops root
+`infra/figentra-ops/` (GlitchTip, Chatwoot, Twenty; one Terraform root, production only: no staging ops infra). CI plans it on pull requests and applies it from `main` once the owner has run the bootstrap (`docs/runbooks/gcp-infra.md` §13); production only after its approval, while the owner's apply switch `FIGENTRA_OPS_APPLY` is on. Nothing is created yet. Production lives in the ops tools' own project `figentra-ops` in Doha
 (`me-central1`); there is no staging ops infra (owner decision 27 Nov). The shared platform
 (network, Cloud SQL, Memorystore, the Resend key) is described in `docs/runbooks/gcp-glitchtip.md` section 1.
 Today Chatwoot runs on AWS (`infra/platform`, `docs/runbooks/ops-integrations-uae.md`).
@@ -18,8 +25,8 @@ Always (the data layer, also while Chatwoot does not serve):
 
 | Resource | Notes |
 | --- | --- |
-| Database `chatwoot` and IAM user `academorix-chatwoot@<project>.iam` on the shared Cloud SQL | no password: the Cloud SQL Auth Proxy sidecar signs in with the runtime account (`--auto-iam-authn`, private IP) |
-| Redis database index 1 on the shared Memorystore `academorix-ops` | Sidekiq queues, Action Cable, caches. Production over TLS (CTO ruling 3): `rediss://`, the peer verified, the instance's CA added to the system bundle through `SSL_CERT_FILE` by a start-up shim (`local.redis_tls_shim`) (`docs/runbooks/gcp-infra.md` §13.5) |
+| Database `chatwoot` and IAM user `figentra-chatwoot@<project>.iam` on the shared Cloud SQL | no password: the Cloud SQL Auth Proxy sidecar signs in with the runtime account (`--auto-iam-authn`, private IP) |
+| Redis database index 1 on the shared Memorystore `figentra-ops` | Sidekiq queues, Action Cable, caches. Production over TLS (CTO ruling 3): `rediss://`, the peer verified, the instance's CA added to the system bundle through `SSL_CERT_FILE` by a start-up shim (`local.redis_tls_shim`) (`docs/runbooks/gcp-infra.md` §13.5) |
 | Bucket `<project>-chatwoot-storage` | private, versioned, in the data region; Active Storage files, mounted at `/app/storage` (section 4) |
 | Secrets (names only) | `chatwoot-secret-key-base`, `chatwoot-hmac-token`, `chatwoot-ar-encryption-primary-key`, `chatwoot-ar-encryption-deterministic-key`, `chatwoot-ar-encryption-key-derivation-salt`; plus read access to the shared `ops-resend-smtp-key`. Values are set in Infisical by the owner |
 
@@ -33,9 +40,9 @@ the staging backend's `support.chatwoot.websiteToken`; section 2), never the pro
 
 | Resource | Notes |
 | --- | --- |
-| Cloud Run service `academorix-chatwoot` (web) | `infra/gcp-modules/cloud-run-service`; Rails and Action Cable; runs `db:chatwoot_prepare` before it serves; 1 to 2 instances, 1 vCPU / 2 GiB plus the proxy sidecar; request timeout 3600 s for websockets; probes on `/api` |
-| Cloud Run worker pool `academorix-chatwoot-worker` | `infra/gcp-modules/cloud-run-worker-pool`; Sidekiq, exactly one instance at all times (min instances 1, never zero), 1 vCPU / 2 GiB plus the proxy sidecar; no URL, no invoker: nothing can call it |
-| Cloud Run job `academorix-chatwoot-retention` and Cloud Scheduler job of the same name | daily at 03:30 Asia/Dubai; section 5 |
+| Cloud Run service `figentra-chatwoot` (web) | `infra/gcp-modules/cloud-run-service`; Rails and Action Cable; runs `db:chatwoot_prepare` before it serves; 1 to 2 instances, 1 vCPU / 2 GiB plus the proxy sidecar; request timeout 3600 s for websockets; probes on `/api` |
+| Cloud Run worker pool `figentra-chatwoot-worker` | `infra/gcp-modules/cloud-run-worker-pool`; Sidekiq, exactly one instance at all times (min instances 1, never zero), 1 vCPU / 2 GiB plus the proxy sidecar; no URL, no invoker: nothing can call it |
+| Cloud Run job `figentra-chatwoot-retention` and Cloud Scheduler job of the same name | daily at 03:30 Asia/Dubai; section 5 |
 | `roles/run.invoker` for `allUsers` on the web service | only when `chatwoot_public_access = true`, which needs `chatwoot_behind_cloudflare_access = true` (section 2) |
 
 `chatwoot-hmac-token` is not read by Chatwoot: the HMAC token is made by Chatwoot (the website inbox's
@@ -45,16 +52,16 @@ identity validation) and its copy for the backend lives in Infisical `/services/
 ## 2. Access (CTO, 27 Nov): the whole host behind Cloudflare Access
 
 **Decided** (replaces ruling 1's "`chatwoot_public_access = true` for the widget and the API"). The whole of
-`support.academorix.com` (the only host: there is no staging host) sits behind a Cloudflare Access **Allow**
+`desk.figentra.com` (the only host: there is no staging host) sits behind a Cloudflare Access **Allow**
 application for emails ending `@figentra.com` and `@academorix.com`. No widget is live today
 (`support.chat.provider` is `none`), so nothing is bypassed. The exact application bodies, the DNS records
-and the checks are in `docs/runbooks/gcp-ops-cloudflare-access.md`; Idris creates them through the Cloudflare
+and the checks are in `docs/runbooks/figentra-ops-cloudflare-access.md`; Idris creates them through the Cloudflare
 API after the first ops apply (agents never call Cloudflare; Access is not in code).
 
 **Later, when the widget is switched on**: one **Bypass** application for exactly the paths Chatwoot v4.19.1
 serves to the website widget (`/packs/js/sdk.js`, `/widget`, `/api/v1/widget/*`, `/cable`, `/vite/assets/*`,
 `/rails/active_storage/*`, two images, the widget sound and the footer logo), each cited to the pinned
-source in `gcp-ops-cloudflare-access.md` section 4. The dashboard (`/app`), `/auth`, `/super_admin`,
+source in `figentra-ops-cloudflare-access.md` section 4. The dashboard (`/app`), `/auth`, `/super_admin`,
 `/api/v1/accounts/*` and every other path stay behind the Allow application. The Bypass is created before
 `support.chat.provider` changes.
 
@@ -73,13 +80,13 @@ The order, each step a tfvars pull request applied by CI:
 
 1. `serve.chatwoot = true`. Nobody but the project's owners (who hold `run.routes.invoke` through
    `roles/owner`) can reach the service. The owner opens it through `gcloud run services proxy
-   academorix-chatwoot --region <region> --project <project>` and creates the super admin on the
+   figentra-chatwoot --region <region> --project <project>` and creates the super admin on the
    installation screen.
 2. The owner turns on two-step sign-in for that account (section 3) and checks that sign-up is closed
    (Super Admin → Settings → `ENABLE_ACCOUNT_SIGNUP` is `false`).
-3. Idris creates `Chatwoot (support)` and, once the domain step exists, the DNS
-   record (`gcp-ops-cloudflare-access.md` sections 3 and 5). Check: an anonymous request to
-   `https://support.academorix.com/app` is sent to the Access sign-in.
+3. Idris creates `Figentra Desk (agents)` and, once the domain step exists, the DNS
+   record (`figentra-ops-cloudflare-access.md` sections 3 and 5). Check: an anonymous request to
+   `https://desk.figentra.com/app` is sent to the Access sign-in.
 4. `chatwoot_behind_cloudflare_access = true`, `chatwoot_public_access = true` and
    `chatwoot_super_admin_made = true` in one pull request. From here Access is the first gate and Chatwoot's
    own sign-in (sign-up closed, two-step, Rack::Attack, the `chatwoot-sign-in` edge rate limit,
@@ -105,7 +112,7 @@ Set as environment variables on web, worker and the retention job (`local.env` i
 | --- | --- | --- |
 | Telemetry off | `DISABLE_TELEMETRY=true` | no instance metrics and no events to Chatwoot's hub. The daily version check still sends the install's id, version and host name (no metrics, no personal data): Chatwoot has no switch for it at v4.19.1 (`lib/chatwoot_hub.rb`). Stopping it needs an egress block on `hub.2.chatwoot.com`, an open question below |
 | Hub push off | `ENABLE_PUSH_RELAY_SERVER=false` | no mobile push is relayed through Chatwoot's servers. Agents get mail and browser notifications only |
-| Resend SMTP only | `SMTP_ADDRESS=smtp.resend.com`, port 587, STARTTLS, user `resend`, `SMTP_PASSWORD` from `ops-resend-smtp-key` | sender `Academorix Support <support@academorix.com>`; no other mail provider is configured |
+| Resend SMTP only | `SMTP_ADDRESS=smtp.resend.com`, port 587, STARTTLS, user `resend`, `SMTP_PASSWORD` from `ops-resend-smtp-key` | sender `Figentra Desk <desk@figentra.com>` (figentra.com verified in the Resend account of `ops-resend-smtp-key`; the "Academorix Support" inbox sets its own sender); no other mail provider is configured |
 | Sign-up closed | `ENABLE_ACCOUNT_SIGNUP=false` | also Chatwoot's installation default (`.env.example` at v4.19.1). The variable only seeds the installation setting; a super admin can change it in Super Admin → Settings, so the daily check below reports it |
 | Two-step sign-in, required for every agent (ruling 1) | `ACTIVE_RECORD_ENCRYPTION_*` from the three `chatwoot-ar-encryption-*` secrets | Chatwoot's MFA needs these keys. Chatwoot v4.19.1 has **no setting that forces two-step** (its self-hosted MFA guide covers opt-in only: Profile settings → Security), so it is required by policy and checked, below |
 | Arabic and English | `DEFAULT_LOCALE=en` | English for pages before sign-in; each account's language and each agent's interface language can be Arabic or English (Chatwoot ships both) |
@@ -117,7 +124,7 @@ Also on: `FORCE_SSL=true` (Cloud Run ends TLS and sends `X-Forwarded-Proto`), `E
 
 - Onboarding: the owner invites the agent; the agent's first task is Profile settings → Security → two-factor
   authentication. The owner confirms it before giving the agent an inbox. Super admins the same.
-- Daily check: after the retention run, the job `academorix-chatwoot-retention` prints one more JSON line,
+- Daily check: after the retention run, the job `figentra-chatwoot-retention` prints one more JSON line,
   `{"job":"chatwoot-access-check","account_signup":"false","users":N,"without_two_step":M}` (counts only,
   never a name: `local.retention_script`). It counts every user who belongs to an account or is a super admin
   and has `otp_required_for_login = false` (the `users` column at v4.19.1). In Cloud Logging, filter
@@ -171,14 +178,14 @@ That reading is **owner and counsel to confirm** before Chatwoot serves in produ
 
 **The period is a setting, not code.** `chatwoot_retention_days` has no default and is written in each
 `envs/*.tfvars` (730 today); the root's validation holds the only ceiling (the 24-month clause) and floor
-(30 days); the module and the job carry no number of their own (`ci/scripts/gcp-ops-chatwoot.test.mjs`).
+(30 days); the module and the job carry no number of their own (`ci/scripts/figentra-ops-chatwoot.test.mjs`).
 Counsel's answer is one line in the tfvars and, if the ceiling moves, the policy first.
 
 **What the job does with the setting**: a conversation is deleted with its messages and attachments
 `chatwoot_retention_days` after its last activity; a contact with no conversation left and no activity for as
 long is deleted too.
 
-The job `academorix-chatwoot-retention` runs `rails runner` with the script in `local.retention_script`
+The job `figentra-chatwoot-retention` runs `rails runner` with the script in `local.retention_script`
 (`chatwoot_retention_days` from the tfvars, 30 to 730 by the root's validation). It destroys through Chatwoot's
 own models, so Sidekiq purges the files from the bucket; the bucket then drops a deleted object's old version
 after 7 days. Cloud SQL backups (14 kept) and point-in-time recovery (7 days) roll over on their normal
@@ -204,28 +211,30 @@ cycle, as the policy says. Each run prints one JSON line with the counts to Clou
    `db_ownership_done = true`.
 7. Rack::Attack counts by client IP: confirm on the first serve that Rails sees the caller's address (Cloud Run's
    `X-Forwarded-For`), not one shared front-end address, before relying on its per-IP limits.
-8. The in-app chat pin (`services/platform/support/settings.ts`) accepts `support.academorix.com` but not
-   `support-staging.academorix.com` (the known gap G11 in `docs/runbooks/uae-environment-checklist.md`);
-   only relevant when `support.chat.provider` is turned on.
+8. The in-app chat pin (`pinnedChatwootOrigin` in `@academorix/api`, and the `support.chatwoot.baseUrl`
+   validator in `services/platform/support/settings.ts`) accepts exactly `https://desk.figentra.com`: staging
+   uses the same host with its test inbox's token, so the old staging-host gap (G11 in
+   `docs/runbooks/uae-environment-checklist.md`) no longer applies. Only relevant when
+   `support.chat.provider` is turned on.
 9. Alerting: no Monitoring alert exists on the services, the retention job or the daily access-check line
    (section 3). A log-based alert on `without_two_step > 0` or `account_signup != "false"` is the follow-up.
 
 ## 7. What the apply needs first
 
-- The owner's bootstrap (`infra/gcp-bootstrap.sh --root gcp-ops`): the runtime account
-  `academorix-chatwoot@<project>` with `roles/cloudsql.client` and `roles/cloudsql.instanceUser`, the
-  `academorix-chatwoot` Artifact Registry repository, and for the deploy identity Cloud Run (services,
+- The owner's bootstrap (`infra/gcp-bootstrap.sh --root figentra-ops`): the runtime account
+  `figentra-chatwoot@<project>` with `roles/cloudsql.client` and `roles/cloudsql.instanceUser`, the
+  `figentra-chatwoot` Artifact Registry repository, and for the deploy identity Cloud Run (services,
   worker pools, jobs), Cloud Scheduler (`cloudscheduler.googleapis.com`) and acting as the runtime account.
 - The digest-pinned Chatwoot v4.19.1 and Cloud SQL Auth Proxy copies mirrored into the environment's registry.
 - The secret values in Infisical (section 1 and 3) and the Resend key.
-- The owner's cost yes for Chatwoot (`docs/runbooks/gcp-ops-cost.md` sections 5 and 7: about $188 a month in a
+- The owner's cost yes for Chatwoot (`docs/runbooks/figentra-ops-cost.md` sections 5 and 7: about $188 a month in a
   working month, $281 at the ceiling, in production, plus Memorystore about $57 if Twenty does not serve yet;
   no staging line), then section 2's order.
 
 ## 8. Backup, restore, token rotation, upgrade
 
 **Backup.** The shared Cloud SQL instance keeps 14 daily backups and 7 days of point-in-time recovery, in
-the region (`infra/gcp-ops/database.tf`). The bucket `<project>-chatwoot-storage` is versioned: a deleted
+the region (`infra/figentra-ops/database.tf`). The bucket `<project>-chatwoot-storage` is versioned: a deleted
 or replaced file's old version is kept 7 days. Redis (index 1) holds Sidekiq queues, Action Cable and
 caches only: losing it loses queued mails and notifications, never a conversation. Before a production
 upgrade or a restore, the owner takes an on-demand Cloud SQL backup.
@@ -233,15 +242,15 @@ upgrade or a restore, the owner takes an on-demand Cloud SQL backup.
 **Restore.** A Cloud SQL backup restores a whole instance, and the instance is shared with GlitchTip and
 Twenty, so Chatwoot is restored on its own:
 
-1. The owner pauses the Scheduler job `academorix-chatwoot-retention`, so the retention job does not run
+1. The owner pauses the Scheduler job `figentra-chatwoot-retention`, so the retention job does not run
    halfway through.
 2. Clone the instance at the point in time wanted (a new, temporary instance), and `pg_dump` the
    `chatwoot` database from it.
-3. Stop writes: Cloudflare Access on `support.academorix.com` narrowed to the owner, and the worker pool
+3. Stop writes: Cloudflare Access on `desk.figentra.com` narrowed to the owner, and the worker pool
    held (both by the owner). `serve.chatwoot = false` does not work for this: the services carry deletion
    protection.
 4. Drop and reload `chatwoot` on the shared instance from the dump (the owner, through the Cloud SQL Auth
-   Proxy), keeping `academorix-chatwoot@<project>.iam` as the owner of its schema; the extensions
+   Proxy), keeping `figentra-chatwoot@<project>.iam` as the owner of its schema; the extensions
    `vector`, `pg_trgm`, `pgcrypto`, `pg_stat_statements` come back with the dump.
 5. Files: restore the needed object versions in `<project>-chatwoot-storage` (within 7 days of the
    deletion). Attachments of restored conversations older than 7 days are gone; the conversation text is
@@ -264,7 +273,7 @@ of the web service and the worker pool through CI.
 | `ops-resend-smtp-key` (shared with GlitchTip and Twenty) | mail stops until every app has the new key | new key in Resend, the value in Infisical, new revisions of all three apps, then revoke the old key in Resend |
 | an agent's API access token (inside Chatwoot, not in Secret Manager) | integrations using it stop | Profile settings → Access token → reset; at offboarding the owner deactivates the agent and resets the token |
 
-**Upgrade.** Change Chatwoot's tag and digest in `infra/gcp-ops/images.json` in a pull request (the same pin
+**Upgrade.** Change Chatwoot's tag and digest in `infra/figentra-ops/images.json` in a pull request (the same pin
 as the AWS stack, `infra/platform/src/constructs/images.ts`); the mirror copies it unchanged; the apply rolls
 a new web revision first, which runs `db:chatwoot_prepare` (the migrations) before it serves, then the
 worker pool (it `depends_on` the web module). Before the pull request:

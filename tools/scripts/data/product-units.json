@@ -492,7 +492,7 @@
       "product": "platform",
       "labels": ["os:unknown"]
     },
-    "infra/gcp-ops": {
+    "infra/figentra-ops": {
       "product": "platform",
       "labels": ["os:unknown"]
     },

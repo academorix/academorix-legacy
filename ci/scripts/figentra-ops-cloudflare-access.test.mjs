@@ -1,0 +1,198 @@
+#!/usr/bin/env node
+/* ACA-2119, ACA-2121, ACA-2122: the Cloudflare Access definitions for the ops hosts (CTO, 27 Nov), read from
+   docs/runbooks/figentra-ops-cloudflare-access.md: every host behind an Allow application for @figentra.com and
+   @academorix.com, GlitchTip's ingest paths bypassed (the list of gcp-glitchtip.md section 2), Chatwoot's
+   widget paths bypassed later, exactly the paths cited from the Chatwoot v4.19.1 source, and nothing of the
+   agent dashboard. Idris applies these bodies through the Cloudflare API; nothing here calls Cloudflare. */
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+
+const repo = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const read = (p) => readFileSync(join(repo, p), "utf8");
+const runbook = read("docs/runbooks/figentra-ops-cloudflare-access.md");
+const bodies = [...runbook.matchAll(/```json\n([\s\S]*?)\n```/g)].map((m) => JSON.parse(m[1]));
+const app = (name) => {
+  const found = bodies.filter((b) => b.name === name);
+  assert.equal(found.length, 1, name);
+  return found[0];
+};
+const section = (text, heading) => {
+  const from = text.indexOf(heading);
+  assert.ok(from >= 0, heading);
+  const next = text.indexOf("\n## ", from + heading.length);
+  return text.slice(from, next < 0 ? undefined : next);
+};
+const uris = (b) => b.destinations.map((d) => d.uri);
+
+// Chatwoot v4.19.1 (images.json pin), the website widget's public paths, each cited file:line in the runbook:
+// sdk loader, iframe page, widget API, Action Cable, Vite bundles, Active Storage, two images, sound, logo.
+const WIDGET_PATHS = [
+  "/packs/js/sdk.js",
+  "/widget",
+  "/api/v1/widget/*",
+  "/cable",
+  "/vite/assets/*",
+  "/rails/active_storage/*",
+  "/assets/images/chatwoot_bot.png",
+  "/assets/images/typing.gif",
+  "/audio/widget/ding.mp3",
+  "/brand-assets/logo_thumbnail.svg",
+];
+// Agent and owner paths that must never fall under a Bypass.
+const STAFF_ONLY = [
+  "/",
+  "/app",
+  "/app/accounts/1/dashboard",
+  "/auth/sign_in",
+  "/super_admin",
+  "/super_admin/settings",
+  "/monitoring/sidekiq",
+  "/installation/onboarding",
+  "/api/v1/accounts/1/conversations",
+  "/api/v1/profile",
+  "/api/v2/accounts/1/reports",
+  "/platform/api/v1/users",
+  "/public/api/v1/inboxes/x/contacts",
+  "/swagger",
+];
+// Access path matching: a path covers its subpaths; `*` matches one or more segments' characters.
+const covers = (pattern, path) => {
+  const re = new RegExp(
+    `^${pattern.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".+")}(/.*)?$`,
+  );
+  return re.test(path);
+};
+
+test("two shared policies: Allow for @figentra.com and @academorix.com, and a Bypass for everyone", () => {
+  const staff = bodies.filter((b) => b.decision === "allow");
+  assert.equal(staff.length, 1);
+  assert.deepEqual(staff[0].include, [
+    { email_domain: { domain: "figentra.com" } },
+    { email_domain: { domain: "academorix.com" } },
+  ]);
+  assert.equal(staff[0].session_duration, "24h");
+  const bypass = bodies.filter((b) => b.decision === "bypass");
+  assert.equal(bypass.length, 1);
+  assert.deepEqual(bypass[0].include, [{ everyone: {} }]);
+  assert.match(
+    runbook,
+    /POST https:\/\/api\.cloudflare\.com\/client\/v4\/accounts\/\{account_id\}\/access\/policies/,
+  );
+  assert.match(
+    runbook,
+    /POST https:\/\/api\.cloudflare\.com\/client\/v4\/accounts\/\{account_id\}\/access\/apps/,
+  );
+});
+
+// Production only (owner decision 27 Nov): no staging hosts and no staging applications.
+test("no staging application, host or DNS record", () => {
+  assert.ok(bodies.every((b) => !/staging/i.test(JSON.stringify(b))));
+  assert.doesNotMatch(section(runbook, "## 5. DNS records"), /staging \|/);
+});
+
+for (const env of ["production"]) {
+  // Figentra company-wide hosts on figentra.com (owner decision 27 Nov): Errors, Desk, CRM.
+  const host = (h) => `${h}.figentra.com`;
+  const allow = (b) =>
+    assert.deepEqual(b.policies, [{ id: "STAFF_POLICY_ID", precedence: 1 }], b.name);
+  const bypass = (b) =>
+    assert.deepEqual(b.policies, [{ id: "BYPASS_POLICY_ID", precedence: 1 }], b.name);
+  const common = (b) => {
+    assert.equal(b.type, "self_hosted", b.name);
+    assert.equal(b.session_duration, "24h", b.name);
+    assert.equal(b.domain, b.destinations[0].uri, b.name);
+    for (const d of b.destinations) assert.equal(d.type, "public", b.name);
+  };
+
+  test(`${env}: all three hosts behind an Allow application on the whole host`, () => {
+    for (const [name, h] of [
+      ["Figentra Errors (web UI)", "errors"],
+      ["Figentra Desk (agents)", "desk"],
+      ["Figentra CRM", "crm"],
+    ]) {
+      const b = app(name);
+      common(b);
+      allow(b);
+      assert.deepEqual(uris(b), [host(h)], name);
+    }
+  });
+
+  test(`${env}: GlitchTip's Bypass is exactly the ingest list of gcp-glitchtip.md section 2`, () => {
+    const listed = [
+      ...section(read("docs/runbooks/gcp-glitchtip.md"), "## 2. Access").matchAll(
+        /^\s*\| `errors\.figentra\.com(\/[^`]*)` \|/gm,
+      ),
+    ].map((m) => m[1]);
+    assert.equal(listed.length, 7);
+    const b = app("Figentra Errors (SDK ingest)");
+    common(b);
+    bypass(b);
+    assert.deepEqual(
+      uris(b),
+      listed.map((p) => host("errors") + p),
+    );
+    for (const p of ["/api/0/", "/admin/", "/accounts/login/", "/_allauth/", "/oauth/"])
+      assert.ok(!uris(b).some((u) => covers(u.slice(host("errors").length), p)), p);
+  });
+
+  test(`${env}: Chatwoot's widget Bypass is exactly the cited widget paths, and nothing of the dashboard`, () => {
+    const b = app("Figentra Desk (widget)");
+    common(b);
+    bypass(b);
+    const paths = uris(b).map((u) => {
+      assert.ok(u.startsWith(host("desk")), u);
+      return u.slice(host("desk").length);
+    });
+    assert.deepEqual(paths, WIDGET_PATHS);
+    for (const p of STAFF_ONLY)
+      assert.ok(!paths.some((w) => covers(w, p)), `${p} must stay behind the Allow application`);
+    for (const p of ["/widget", "/api/v1/widget/messages", "/cable", "/packs/js/sdk.js"])
+      assert.ok(
+        paths.some((w) => covers(w, p)),
+        p,
+      );
+  });
+}
+
+test("the widget path table cites the Chatwoot v4.19.1 source for every bypassed path", () => {
+  const widget = section(runbook, "## 4. Chatwoot's widget Bypass");
+  assert.match(widget, /tag\s+`v4\.19\.1`/);
+  const pin = JSON.parse(read("infra/figentra-ops/images.json")).images.chatwoot;
+  assert.equal(pin.tag, "v4.19.1");
+  assert.ok(widget.includes(pin.digest), "the runbook names the pinned digest");
+  const rows = [...widget.matchAll(/^\| `([^`]+)` \| [^|]+ \| ([^\n]+) \|$/gm)];
+  assert.deepEqual(
+    rows.map((r) => r[1]),
+    WIDGET_PATHS,
+  );
+  for (const [, path, source] of rows)
+    assert.match(source, /`[\w./-]+\.(rb|js|ts|vue|erb|json|yml):\d+(-\d+)?`/, path);
+  // later, not now: support.chat.provider is none, so no widget is live
+  const settings = read("services/platform/support/settings.ts");
+  const entry = settings.slice(settings.indexOf('"support.chat.provider"'));
+  assert.match(entry.slice(0, 200), /default:\s*"none"/);
+  assert.match(widget, /\*\*Not now\.\*\*/);
+});
+
+test("DNS: every host named, proxied, its target read from the root's outputs", () => {
+  const dns = section(runbook, "## 5. DNS records");
+  for (const name of ["errors", "desk", "crm"])
+    assert.match(dns, new RegExp(`^\\| \`${name}\` \\|`, "m"), name);
+  assert.match(dns, /\*\*Proxied\*\*/);
+  const outputs = read("infra/figentra-ops/outputs.tf");
+  for (const o of ["glitchtip_url", "chatwoot_url", "twenty_url"]) {
+    assert.match(outputs, new RegExp(`output "${o}"`), o);
+    assert.match(dns, new RegExp(`\`${o}\``), o);
+  }
+  // the root makes no domain mapping or load balancer yet: the runbook says so instead of guessing
+  for (const f of ["main.tf", "outputs.tf", "network.tf"])
+    assert.doesNotMatch(
+      read(`infra/figentra-ops/${f}`),
+      /google_cloud_run_domain_mapping|google_compute_url_map|serverless_deployment/,
+      f,
+    );
+  assert.match(dns, /no domain mapping and no load balancer/);
+});

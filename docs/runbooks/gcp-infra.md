@@ -3,7 +3,7 @@
 ACA-2103 piece 2. Everything Academorix runs on Google Cloud outside Encore is Terraform, applied by
 CI only (`.github/workflows/infra-gcp.yml`). Nobody applies by hand. The owner's only manual steps are
 the one-time bootstrap per project (§3) and the production approval per release; for the ops root
-(gcp-ops, production only) also the apply switch `GCP_OPS_APPLY`, set right after the cost yes (§13.2, §13.3).
+(figentra-ops, production only) also the apply switch `FIGENTRA_OPS_APPLY`, set right after the cost yes (§13.2, §13.3).
 
 The first resource is **academorix-scan**: ClamAV (clamd) on Cloud Run that scans uploads in the
 environment's own care-files bucket, in the same project and region (piece 1, the backend provider,
@@ -13,11 +13,11 @@ is `services/platform/files/scan-gcp.ts`).
 
 ```
 infra/
-  gcp-bootstrap.sh              owner, once per project and root (§3 gcp-app, §13 --root gcp-ops); --dry-run prints only
-  gcp-modules/                  modules shared by every GCP root (gcp-app, gcp-ops)
+  gcp-bootstrap.sh              owner, once per project and root (§3 gcp-app, §13 --root figentra-ops); --dry-run prints only
+  gcp-modules/                  modules shared by every GCP root (gcp-app, figentra-ops)
     cloud-run-service/          Cloud Run v2 service, IAM required, authoritative run.invoker
     cloud-run-worker-pool/      Cloud Run v2 worker pool (background workers: Sidekiq, Twenty's worker)
-  gcp-ops/                      root: the ops tools GlitchTip, Chatwoot, Twenty (§13; their own project, production only)
+  figentra-ops/                      root: the ops tools GlitchTip, Chatwoot, Twenty (§13; their own project, production only)
   gcp-app/                      root: resources in the app projects
     versions.tf                 Terraform 1.17.1 (mise.toml), google provider ~> 8.10.0 (.terraform.lock.hcl)
     envs/staging.tfvars         academorix-staging, europe-west1
@@ -269,7 +269,7 @@ scanner's read grant, drift shows it and the next apply restores it.
 
 The PR body carries the figure read from the Cloud Billing pricing API for me-central1.
 
-The ops root (§13) has its own bill of materials, `docs/runbooks/gcp-ops-cost.md`, priced per app from the GCP
+The ops root (§13) has its own bill of materials, `docs/runbooks/figentra-ops-cost.md`, priced per app from the GCP
 pricing pages (27 Nov 2026), production only (no staging ops infra). Production with all three apps is about
 $800 a month in a working month ($986 at the ceiling); the owner says yes per app before its production apply.
 
@@ -299,19 +299,30 @@ gcloud run services describe <encore service> --project academorix-prod --region
 
 Write the answer here when it is known. Until then treat 100 s as the limit for anything a person waits for.
 
-## 13. The ops root (`gcp-ops`: GlitchTip, Chatwoot, Twenty)
+## 13. The ops root (`figentra-ops`: Figentra Errors, Figentra Desk, Figentra CRM)
 
 ACA-2121 (GlitchTip), ACA-2119 (Chatwoot), ACA-2122 (Twenty); CTO rulings 1, 5 and 6, the project-boundary
-ruling (27 Nov) and the owner's **production-only** decision (27 Nov). The code is `infra/gcp-ops/`, one module
+ruling (27 Nov) and the owner's **production-only** and **Figentra-wide** decisions (27 Nov). The ops tools are
+**Figentra company-wide services** in the project **`figentra-ops`** (Figentra organization
+`organizations/289941899649`, a sibling of `figentra-tools`, region `me-central1`):
+
+| Service | Upstream | Host (FIGENTRA Cloudflare account, `figentra.com`) | Academorix inside it |
+| --- | --- | --- | --- |
+| **Figentra Errors** | GlitchTip 6.2.6 | `errors.figentra.com` (ingest paths Bypass) | an Errors project per Academorix app × environment |
+| **Figentra Desk** | Chatwoot v4.19.1 | `desk.figentra.com` (widget and API paths Bypass per the v4.19.1 list, later) | the inbox "Academorix Support" (and a staging test inbox) |
+| **Figentra CRM** | Twenty v2.57.1 | `crm.figentra.com` | the workspace "Academorix" |
+
+The root moved from `infra/gcp-ops` (`academorix-ops`) to `infra/figentra-ops` (`figentra-ops`) on 27 Nov with
+`git mv`, before anything was applied, so no state, project or resource is renamed in the cloud. The code is `infra/figentra-ops/`, one module
 per app on a shared platform (network, one Cloud SQL instance, one Memorystore, the Resend key's secret). Each
-app has its own runbook: `gcp-glitchtip.md`, `gcp-chatwoot.md`, `gcp-twenty.md`. Costs: `gcp-ops-cost.md`.
+app has its own runbook: `gcp-glitchtip.md`, `gcp-chatwoot.md`, `gcp-twenty.md`. Costs: `figentra-ops-cost.md`.
 
 | Environment | Project | Region | State |
 | --- | --- | --- | --- |
-| production (the only one) | **`academorix-ops`**, the ops tools' own project (never `academorix-prod`) | `me-central1` | `gs://academorix-ops-tfstate/gcp-ops` |
+| production (the only one) | **`figentra-ops`**, the ops tools' own project (never `academorix-prod`) | `me-central1` | `gs://figentra-ops-tfstate/figentra-ops` |
 
 **Production only (owner decision 27 Nov).** There is **no staging ops infra**: no staging tfvars, backend, CI
-job, repository variable or bootstrap run. `ci.sh` refuses `staging`, the bootstrap refuses `--root gcp-ops
+job, repository variable or bootstrap run. `ci.sh` refuses `staging`, the bootstrap refuses `--root figentra-ops
 --env staging`, and variable validation accepts `environment = "production"` only. Staging apps use the
 production instances:
 
@@ -325,25 +336,25 @@ production instances:
 condition (§3, "IAM condition grammar"), so the ops deploy identity's Cloud Run role cannot be narrowed to the
 ops apps' names inside a shared project. The ops project therefore holds the ops tools only, and
 `tf-ops-deploy` / `tf-ops-plan` get `run.admin` / `run.viewer` on it **unconditioned**. Variable validation,
-`ci.sh ready` and the bootstrap refuse any other project for this root: never `academorix-prod` (children's
-data) and never `academorix-staging` (Encore and the scanner). The owner's first run (27 Nov) targeted
+`ci.sh ready` and the bootstrap accept **exactly `figentra-ops`** for this root: never `academorix-prod`
+(children's data), never `academorix-staging` (Encore and the scanner), never the old `academorix-ops`. The owner's first run (27 Nov) targeted
 `academorix-staging` (`europe-west1`); what it left there is removed by §13.4.
 
-### 13.1 What `infra/gcp-bootstrap.sh --root gcp-ops --env production` makes
+### 13.1 What `infra/gcp-bootstrap.sh --root figentra-ops --env production` makes
 
 Idempotent; `--dry-run` prints every command and changes nothing (CI runs it that way on every PR). For this
-root the script accepts exactly `academorix-ops` in `me-central1`, refuses `--env staging`, and never creates a
+root the script accepts exactly `figentra-ops` in `me-central1`, refuses `--env staging`, and never creates a
 project.
 
 | Step | What | Why |
 | --- | --- | --- |
 | 0 | Prints the owner's `gcloud projects create <project>` and `gcloud billing projects link` lines, then stops if the project is not there | The project is the boundary: no shared IAM, no shared network with an app project |
 | 1 | APIs: run, sqladmin, redis, secretmanager, artifactregistry, compute, servicenetworking, cloudscheduler, iam, iamcredentials, sts, storage, cloudresourcemanager | Cloud Run reaches the private network by **Direct VPC egress**, so no `vpcaccess` connector (nothing to pay for or patch) |
-| 2 | State bucket `<project>-tfstate`: versioned, uniform access, public access prevention; the ops identities reach its `gcp-ops/` prefix only | The project's own bucket |
+| 2 | State bucket `<project>-tfstate`: versioned, uniform access, public access prevention; the ops identities reach its `figentra-ops/` prefix only | The project's own bucket |
 | 3 | WIF pool `github`, provider `academorix-legacy`: this repository only; `attribute.gate = apply-production` only for a job of `infra-gcp.yml` on `main` in that GitHub Environment | The same mapping as gcp-app, in the ops project's own pool |
 | 4 | `tf-ops-plan@` (any job of the repo) and `tf-ops-deploy@` (gate `apply-production` only); no keys | Their own pair in their own project: the ops root never uses gcp-app's `tf-plan` / `tf-deploy` and the other way round |
-| 5 | Runtime accounts `academorix-{glitchtip,chatwoot,twenty}@` with `roles/cloudsql.client` + `roles/cloudsql.instanceUser` on the `academorix-ops` instance only (IAM condition) | The Cloud SQL Auth Proxy sidecar signs in as the account (IAM database auth, no password) |
-| 5 | Artifact Registry `academorix-glitchtip`, `academorix-chatwoot`, `academorix-twenty`, `academorix-ops-shared` (docker, immutable tags, **no cleanup policy**); writer = `tf-ops-deploy` only | The image mirror's targets (`images.json`); every pinned digest stays there for a rollback |
+| 5 | Runtime accounts `figentra-{glitchtip,chatwoot,twenty}@` with `roles/cloudsql.client` + `roles/cloudsql.instanceUser` on the `figentra-ops` instance only (IAM condition) | The Cloud SQL Auth Proxy sidecar signs in as the account (IAM database auth, no password) |
+| 5 | Artifact Registry `figentra-glitchtip`, `figentra-chatwoot`, `figentra-twenty`, `figentra-ops-shared` (docker, immutable tags, **no cleanup policy**); writer = `tf-ops-deploy` only | The image mirror's targets (`images.json`); every pinned digest stays there for a rollback |
 | 5 | `tf-ops-deploy` grants, below | Cloud Run by the project; the rest scoped to the ops apps' names wherever Google takes a condition |
 
 `tf-ops-deploy` (the plan identity gets the matching viewer role, under the same condition where there is one):
@@ -351,13 +362,13 @@ project.
 | Role | Scope |
 | --- | --- |
 | `roles/run.admin` (plan: `roles/run.viewer`) | the ops project, **unconditioned**: Cloud Run takes no resource-name condition, and the project holds the ops tools only. It covers the services, worker pools and jobs, their creates and their `run.invoker` IAM |
-| `roles/cloudsql.admin` | the `academorix-ops` instance, its databases and users only |
-| custom `academorixOpsSecretNames` | secrets `glitchtip-*`, `chatwoot-*`, `twenty-*`, `ops-*`: metadata and IAM only. **No** `versions.add` or `versions.access`: CI can never write or read a secret value |
-| custom `academorixOpsBucketAdmin` | buckets `<project>-glitchtip-*`, `-chatwoot-*`, `-twenty-*`: settings and IAM, no object access |
-| `roles/storage.objectAdmin` | the state bucket's `gcp-ops/` prefix only |
+| `roles/cloudsql.admin` | the `figentra-ops` instance, its databases and users only |
+| custom `figentraOpsSecretNames` | secrets `glitchtip-*`, `chatwoot-*`, `twenty-*`, `ops-*`: metadata and IAM only. **No** `versions.add` or `versions.access`: CI can never write or read a secret value |
+| custom `figentraOpsBucketAdmin` | buckets `<project>-glitchtip-*`, `-chatwoot-*`, `-twenty-*`: settings and IAM, no object access |
+| `roles/storage.objectAdmin` | the state bucket's `figentra-ops/` prefix only |
 | `roles/iam.serviceAccountUser` | the three runtime accounts only (Cloud Run, the worker pools and the Scheduler job run as them) |
 | `roles/artifactregistry.writer` | the four ops repositories only |
-| custom `academorixOpsCreate` (project, unconditioned) | `cloudsql.instances.create`, `secretmanager.secrets.create`, `storage.buckets.create`: a create is checked before the resource has a name to match (the Cloud Run creates come with `run.admin`) |
+| custom `figentraOpsCreate` (project, unconditioned) | `cloudsql.instances.create`, `secretmanager.secrets.create`, `storage.buckets.create`: a create is checked before the resource has a name to match (the Cloud Run creates come with `run.admin`) |
 | `roles/redis.admin`, `roles/cloudscheduler.admin`, `roles/compute.networkAdmin`, `roles/servicenetworking.networksAdmin` (project, unconditioned) | Memorystore, Cloud Scheduler and VPC networks take no resource-name condition |
 
 Known limits, accepted (the project boundary is what makes them acceptable):
@@ -374,25 +385,25 @@ Known limits, accepted (the project boundary is what makes them acceptable):
 
 **With no staging, the first production apply is the proof** (each is a one-line fix in the script if it
 fails): the Cloud SQL, Secret Manager and bucket conditions are accepted with these resource names; worker pools
-and Cloud Scheduler are available in `me-central1`; `academorixOpsCreate` plus `run.admin` cover every create
+and Cloud Scheduler are available in `me-central1`; `figentraOpsCreate` plus `run.admin` cover every create
 the plan makes. The first apply runs with `serve = {}` (platform and data layer only), so a refusal there
 touches no running app.
 
 ### 13.2 CI (`infra-gcp.yml`)
 
-| Job | gcp-ops (production only) |
+| Job | figentra-ops (production only) |
 | --- | --- |
-| `test` | matrix root `gcp-ops`: fmt, `validate -backend=false`, shellcheck of `infra/gcp-ops/scripts/ci.sh`, the production bootstrap dry run |
-| `plan` (PR) | matrix `gcp-ops` × production (the staging leg is excluded) with `GCP_OPS_PRODUCTION_PLAN_SA`, `-lock=false`, one sticky comment |
-| `approve-ops-production` (main) | Only while `GCP_OPS_APPLY` is `true` (the switch below). `approve-production.yml`, its own `track: gcp-ops`: the owner's `/approve` |
-| `apply-ops-production` | Only while `GCP_OPS_APPLY` is `true`, after the approval. Environment `production`, `tf-ops-deploy`; `ci.sh ready-apply production` repeats the switch inside the job; then the mirror of the `images.json` pins into `academorix-ops`'s registry (skopeo, `--all --preserve-digests`, digest re-checked) and `terraform apply` |
-| `ops-apply-off` (main) | Only while `GCP_OPS_APPLY` is **not** `true`, in place of the two above: read-only `GCP_OPS_PRODUCTION_PLAN_SA`, `terraform plan -lock=false` into the job summary, under the line "gcp-ops apply is off: GCP_OPS_APPLY is not 'true' (the owner sets it after the cost yes; see docs/runbooks/gcp-infra.md)". Nothing is applied |
-| `drift` (nightly) | matrix `gcp-ops` × production, read-only; a difference opens the `infra-drift` issue |
+| `test` | matrix root `figentra-ops`: fmt, `validate -backend=false`, shellcheck of `infra/figentra-ops/scripts/ci.sh`, the production bootstrap dry run |
+| `plan` (PR) | matrix `figentra-ops` × production (the staging leg is excluded) with `FIGENTRA_OPS_PRODUCTION_PLAN_SA`, `-lock=false`, one sticky comment |
+| `approve-ops-production` (main) | Only while `FIGENTRA_OPS_APPLY` is `true` (the switch below). `approve-production.yml`, its own `track: figentra-ops`: the owner's `/approve` |
+| `apply-ops-production` | Only while `FIGENTRA_OPS_APPLY` is `true`, after the approval. Environment `production`, `tf-ops-deploy`; `ci.sh ready-apply production` repeats the switch inside the job; then the mirror of the `images.json` pins into `figentra-ops`'s registry (skopeo, `--all --preserve-digests`, digest re-checked) and `terraform apply` |
+| `ops-apply-off` (main) | Only while `FIGENTRA_OPS_APPLY` is **not** `true`, in place of the two above: read-only `FIGENTRA_OPS_PRODUCTION_PLAN_SA`, `terraform plan -lock=false` into the job summary, under the line "figentra-ops apply is off: FIGENTRA_OPS_APPLY is not 'true' (the owner sets it after the cost yes; see docs/runbooks/gcp-infra.md)". Nothing is applied |
+| `drift` (nightly) | matrix `figentra-ops` × production, read-only; a difference opens the `infra-drift` issue |
 
-**The apply switch (`GCP_OPS_APPLY`).** A first gcp-ops apply creates Cloud SQL, billed from that minute
-(`gcp-ops-cost.md` §3 and §7: about $251 a month with nothing serving); Memorystore follows only when Chatwoot or
-Twenty serves (cost lever 2, §13.7). So a push to `main` (or `workflow_dispatch` action=apply) applies gcp-ops
-only while the repository variable `GCP_OPS_APPLY` is `true` (set it as exactly `true`; GitHub's `==` ignores
+**The apply switch (`FIGENTRA_OPS_APPLY`).** A first figentra-ops apply creates Cloud SQL, billed from that minute
+(`figentra-ops-cost.md` §3 and §7: about $251 a month with nothing serving); Memorystore follows only when Chatwoot or
+Twenty serves (cost lever 2, §13.7). So a push to `main` (or `workflow_dispatch` action=apply) applies figentra-ops
+only while the repository variable `FIGENTRA_OPS_APPLY` is `true` (set it as exactly `true`; GitHub's `==` ignores
 case, and the job's own `ready-apply` check takes exactly `true`) **and** the owner approves the production run;
 unset or any other value, the approval and apply show as skipped and `ops-apply-off` plans instead and says why.
 The owner sets it right after the cost yes (§13.3 step 3); nobody else sets it, and no agent sets or reads it
@@ -400,49 +411,53 @@ through the API. Plan on pull requests and the nightly drift run whatever it say
 look at it.
 
 - **On:** GitHub → the repository → Settings → Secrets and variables → Actions → Variables → New repository
-  variable, name `GCP_OPS_APPLY`, value `true` (or `gh variable set GCP_OPS_APPLY --body true`). The next push
-  to `main` that touches `infra/gcp-*`, or `workflow_dispatch` action=apply, opens the approval and, after
+  variable, name `FIGENTRA_OPS_APPLY`, value `true` (or `gh variable set FIGENTRA_OPS_APPLY --body true`). The next push
+  to `main` that touches `infra/figentra-ops`, or `workflow_dispatch` action=apply, opens the approval and, after
   `/approve`, applies production.
-- **Off again:** delete the variable on the same page (or `gh variable delete GCP_OPS_APPLY`), or set it to
+- **Off again:** delete the variable on the same page (or `gh variable delete FIGENTRA_OPS_APPLY`), or set it to
   anything but `true`. The next run plans only. An apply already running is not cancelled (never cut a
   half-done apply); what exists stays and is billed until a reviewed change removes it, and the nightly drift
   keeps checking it. Turning the switch off stops new applies, it does not delete anything.
 
-Until production is bootstrapped (its `GCP_OPS_PRODUCTION_*` variables unset) or its tfvars lack a decision
+Until production is bootstrapped (its `FIGENTRA_OPS_PRODUCTION_*` variables unset) or its tfvars lack a decision
 (GlitchTip's `public_ingestion`), its plan, apply and drift steps are skipped with a notice.
-`infra/gcp-ops/scripts/ci.sh ready production` prints why. Since the CTO's access rulings (27 Nov) the committed
+`infra/figentra-ops/scripts/ci.sh ready production` prints why. Since the CTO's access rulings (27 Nov) the committed
 tfvars carry every decision (`public_ingestion = true`, `chatwoot_public_access = false` with
 `chatwoot_behind_cloudflare_access = false`, `twenty_public_access = false` with `twenty_setup_window = true`),
 so a bootstrapped production plans and applies its data layer; nothing serves until `serve` names an app.
 
 ### 13.3 Owner checklist (about 15 minutes; production only)
 
-1. **Read the dry run** (1 min): `infra/gcp-bootstrap.sh --root gcp-ops --env production --dry-run`. Nothing is
+1. **Read the dry run** (1 min): `infra/gcp-bootstrap.sh --root figentra-ops --env production --dry-run`. Nothing is
    changed.
-2. **Create `academorix-ops` and bootstrap it** (7 min): the two lines from step 0 (`gcloud projects create
-   academorix-ops …`, `gcloud billing projects link …`) with the organization and billing account ids, then
-   `infra/gcp-bootstrap.sh --root gcp-ops --env production`, answer `y`, set the three
-   `gh variable set GCP_OPS_PRODUCTION_*` lines it prints and record them in Infisical. If a step fails part
+2. **Create `figentra-ops` and bootstrap it** (7 min; OWNER steps): create the project in the Figentra
+   organization and link the billing account, the two lines from step 0 (`gcloud projects create figentra-ops
+   --name='Figentra ops' --organization=289941899649`, `gcloud billing projects link figentra-ops
+   --billing-account=<BILLING_ACCOUNT_ID>`; the billing account is the owner's choice), then
+   `infra/gcp-bootstrap.sh --root figentra-ops --env production`, answer `y`, set the three
+   `gh variable set FIGENTRA_OPS_PRODUCTION_*` lines it prints and record them in Infisical. If a step fails part
    way (for example a new account not visible yet), rerun the same command: it is idempotent and resumes. From
-   now on a merge that touches `infra/gcp-*` plans production (`ops-apply-off`) but applies nothing until step 3.
-3. **Cost yes, then the apply switch** (1 min): give the cost yes (`gcp-ops-cost.md` §3 and §7; the first
+   now on a merge that touches `infra/figentra-ops` plans production (`ops-apply-off`) but applies nothing until
+   step 3.
+3. **Cost yes, then the apply switch** (1 min): give the cost yes (`figentra-ops-cost.md` §3 and §7; the first
    apply bills the platform whatever serves). Right after it, set the repository variable
-   `GCP_OPS_APPLY=true`: GitHub → Settings → Secrets and variables → Actions → Variables → New repository
-   variable (or `gh variable set GCP_OPS_APPLY --body true`). The next merge that touches `infra/gcp-*` (or
+   `FIGENTRA_OPS_APPLY=true`: GitHub → Settings → Secrets and variables → Actions → Variables → New repository
+   variable (or `gh variable set FIGENTRA_OPS_APPLY --body true`). The next merge that touches `infra/figentra-ops` (or
    `workflow_dispatch` action=apply) opens the production approval; `/approve` applies. To turn it off again:
-   delete the variable there (or `gh variable delete GCP_OPS_APPLY`) or set any other value; the next run plans
+   delete the variable there (or `gh variable delete FIGENTRA_OPS_APPLY`) or set any other value; the next run plans
    only, an apply already running finishes, and nothing is deleted (§13.2, "The apply switch").
 4. **Clean up `academorix-staging`** (5 min), any time after step 2: §13.4 (the old first run's leftovers). §13.4
-   is kept exactly as written on 27 Nov; its precondition about an `academorix-ops-staging` bootstrap and
+   is kept exactly as written on 27 Nov; its precondition about an `figentra-ops-staging` bootstrap and
    staging variables is superseded by the production-only decision: there is no ops staging to wait for, so
    run it once step 2 is green (the two read-only checks at its start still come first).
 5. **Values and yes** (2 min, when each app is to serve): the secret values in Infisical (GlitchTip secret key,
    Chatwoot `SECRET_KEY_BASE`, HMAC token and the three `chatwoot-ar-encryption-*`, Twenty `APP_SECRET` and
-   `ENCRYPTION_KEY`, the Resend SMTP key); the cost yes per app (`gcp-ops-cost.md` §7). DNS for `errors.`,
-   `support.` and `crm.academorix.com` once each app serves and the domain step exists
-   (`gcp-ops-cloudflare-access.md` §5: the root outputs only the `*.run.app` addresses today).
+   `ENCRYPTION_KEY`, the Resend SMTP key, a Resend key whose account has `figentra.com` verified: the apps
+   send as `errors@`, `desk@` and `crm@figentra.com`); the cost yes per app (`figentra-ops-cost.md` §7). DNS
+   for `errors.`, `desk.` and `crm.figentra.com` in the FIGENTRA Cloudflare account once each app serves and
+   the domain step exists (`figentra-ops-cloudflare-access.md` §5).
 6. **Cloudflare Access** (CTO, 27 Nov; Idris through the Cloudflare API after the first ops apply, not in
-   code; the exact bodies and DNS records in `gcp-ops-cloudflare-access.md`): GlitchTip's web UI with the
+   code; the exact bodies and DNS records in `figentra-ops-cloudflare-access.md`): GlitchTip's web UI with the
    ingest paths bypassed (`gcp-glitchtip.md` §2) before the first DSN; Chatwoot's whole host before
    `chatwoot_public_access = true` (`gcp-chatwoot.md` §2; the widget paths bypassed only when the widget is
    switched on); Twenty's whole host before `twenty_public_access = true` (`gcp-twenty.md` §2).
@@ -551,7 +566,7 @@ are not affected.
 
 ### 13.5 Redis: AUTH off, TLS (CTO ruling 3, 27 Nov)
 
-| | Production (`academorix-ops`, the only environment) |
+| | Production (`figentra-ops`, the only environment) |
 | --- | --- |
 | AUTH | off |
 | In-transit encryption (`redis_transit_encryption_mode`) | `SERVER_AUTHENTICATION`: TLS on port 6378, server certificate from the instance's own CA (the only value `variables.tf` accepts) |
@@ -560,7 +575,7 @@ are not affected.
 
 - **Why AUTH stays off.** An AUTH string is a secret value: Terraform would hold it in state and would have to
   write it into Secret Manager, against "names only". The private network is the boundary (private services
-  access; the only clients are the ops Cloud Run services on `academorix-ops-run`).
+  access; the only clients are the ops Cloud Run services on `figentra-ops-run`).
 - **How the apps trust the CA.** Chatwoot v4.19.1 verifies the Redis peer unless `REDIS_OPENSSL_VERIFY_MODE=none`
   (never set) against OpenSSL's default store, which reads `SSL_CERT_FILE`: a start-up shim copies the image's
   system bundle (Resend and webhooks still need it), adds the Redis CA and runs the image's entrypoint. Twenty
@@ -574,7 +589,7 @@ are not affected.
 - **CA rotation.** A CA is valid 10 years; five years in, Memorystore lists a new CA beside the old one. The
   next apply (or the nightly drift, which then shows a difference) passes both, and a new revision trusts both.
   The server certificate itself rotates every 180 days with a few seconds' reconnect; both apps reconnect.
-- **Cost.** TLS adds no charge (`docs/runbooks/gcp-ops-cost.md`), only some CPU per connection.
+- **Cost.** TLS adds no charge (`docs/runbooks/figentra-ops-cost.md`), only some CPU per connection.
 - **Check after the first serve** (with no staging, this is the first place the path runs): the Chatwoot web
   and worker logs show no `SSL_connect` or `certificate verify failed`, an agent's dashboard updates live
   (Action Cable over Redis), a Sidekiq job runs (a test mail); Twenty's `/healthz` answers and a workflow run
@@ -582,14 +597,14 @@ are not affected.
 
 ### 13.6 Database ownership before production serves (CTO ruling 4, 27 Nov)
 
-No app user is ever in `cloudsqlsuperuser` (there is no staging ops infra). In production (`academorix-ops`)
+No app user is ever in `cloudsqlsuperuser` (there is no staging ops infra). In production (`figentra-ops`)
 the apps' IAM database users are created with no role (`database_roles = []` in `app-base`), and **production must not serve any app until
 the step below is done and checked**. Terraform holds the order: `db_ownership_done` defaults to `false`, and
 the root refuses any `serve` entry in production while it is `false` (a validation in `variables.tf`).
 
 Order: (1) the first production apply with `serve = {}` creates the instance, the three databases and the
 three IAM users; (2) the owner sets a password for the built-in `postgres` user in the console (Cloud SQL →
-`academorix-ops` → Users; kept in the owner's password manager, never in Infisical, the repository or chat);
+`figentra-ops` → Users; kept in the owner's password manager, never in Infisical, the repository or chat);
 (3) the owner runs the SQL below as `postgres` in Cloud SQL Studio (or `psql` through the Auth Proxy from a
 machine on the ops network); (4) the check below; (5) a pull request sets `db_ownership_done = true` in
 `envs/production.tfvars`; only then may `serve` name an app.
@@ -605,22 +620,22 @@ REVOKE ALL ON DATABASE twenty FROM PUBLIC;
 -- Each app's IAM user owns its own database only (and, through pg_database_owner, its public schema).
 -- ALTER DATABASE ... OWNER TO needs CREATEDB (postgres has it) and membership in the new owner, held
 -- only for the statement.
-GRANT "academorix-glitchtip@academorix-ops.iam" TO postgres;
-ALTER DATABASE glitchtip OWNER TO "academorix-glitchtip@academorix-ops.iam";
-REVOKE "academorix-glitchtip@academorix-ops.iam" FROM postgres;
+GRANT "figentra-glitchtip@figentra-ops.iam" TO postgres;
+ALTER DATABASE glitchtip OWNER TO "figentra-glitchtip@figentra-ops.iam";
+REVOKE "figentra-glitchtip@figentra-ops.iam" FROM postgres;
 
-GRANT "academorix-chatwoot@academorix-ops.iam" TO postgres;
-ALTER DATABASE chatwoot OWNER TO "academorix-chatwoot@academorix-ops.iam";
-REVOKE "academorix-chatwoot@academorix-ops.iam" FROM postgres;
+GRANT "figentra-chatwoot@figentra-ops.iam" TO postgres;
+ALTER DATABASE chatwoot OWNER TO "figentra-chatwoot@figentra-ops.iam";
+REVOKE "figentra-chatwoot@figentra-ops.iam" FROM postgres;
 
-GRANT "academorix-twenty@academorix-ops.iam" TO postgres;
-ALTER DATABASE twenty OWNER TO "academorix-twenty@academorix-ops.iam";
-REVOKE "academorix-twenty@academorix-ops.iam" FROM postgres;
+GRANT "figentra-twenty@figentra-ops.iam" TO postgres;
+ALTER DATABASE twenty OWNER TO "figentra-twenty@figentra-ops.iam";
+REVOKE "figentra-twenty@figentra-ops.iam" FROM postgres;
 
 -- No app user is in cloudsqlsuperuser (Terraform never grants it in production; this makes sure).
-REVOKE cloudsqlsuperuser FROM "academorix-glitchtip@academorix-ops.iam";
-REVOKE cloudsqlsuperuser FROM "academorix-chatwoot@academorix-ops.iam";
-REVOKE cloudsqlsuperuser FROM "academorix-twenty@academorix-ops.iam";
+REVOKE cloudsqlsuperuser FROM "figentra-glitchtip@figentra-ops.iam";
+REVOKE cloudsqlsuperuser FROM "figentra-chatwoot@figentra-ops.iam";
+REVOKE cloudsqlsuperuser FROM "figentra-twenty@figentra-ops.iam";
 ```
 
 Then the extensions, which in Cloud SQL only a `cloudsqlsuperuser` member may create. Each app's migrations
@@ -647,8 +662,8 @@ widen anything: instead give the app user full rights in its own database withou
 that database (`chatwoot` shown; the same for the other two):
 
 ```sql
-GRANT CONNECT, CREATE, TEMPORARY ON DATABASE chatwoot TO "academorix-chatwoot@academorix-ops.iam";
-GRANT ALL ON SCHEMA public TO "academorix-chatwoot@academorix-ops.iam";
+GRANT CONNECT, CREATE, TEMPORARY ON DATABASE chatwoot TO "figentra-chatwoot@figentra-ops.iam";
+GRANT ALL ON SCHEMA public TO "figentra-chatwoot@figentra-ops.iam";
 ```
 
 **Check** (as `postgres`, connected to `postgres`); production may serve only when all three hold:
@@ -675,7 +690,7 @@ for that database before the app serves again.
 ### 13.7 Cost levers (production only)
 
 The staging levers went with staging (owner decision 27 Nov: no staging ops infra). What stays, all in
-production; the money is in `gcp-ops-cost.md` §7 and §8:
+production; the money is in `figentra-ops-cost.md` §7 and §8:
 
 | Lever | Production |
 | --- | --- |

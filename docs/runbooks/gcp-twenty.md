@@ -1,15 +1,20 @@
-# Twenty on Google Cloud (plan, ACA-2122)
+# Figentra CRM: Twenty on Google Cloud (plan, ACA-2122)
 
-Status: **built, not applied.** The code is `infra/gcp-ops/twenty/`, one of the three app modules of the ops root
-`infra/gcp-ops/` (GlitchTip, Chatwoot, Twenty; one Terraform root, production only: no staging ops infra). CI plans it on pull requests and applies it from `main` once the owner has run the bootstrap (`docs/runbooks/gcp-infra.md` §13); production only after its approval, while the owner's apply switch `GCP_OPS_APPLY` is on. Nothing is created yet. Production lives in the ops tools' own project `academorix-ops` in Doha
+**Figentra CRM** is Twenty run as a Figentra company-wide service (owner decision 27 Nov) at
+`https://crm.figentra.com`, in the project `figentra-ops`. Inside it, Academorix has its own workspace
+**"Academorix"** (made by the owner in the setup window, section 2); other Figentra products get their own
+workspaces later. Mail goes out as `Figentra CRM <crm@figentra.com>`.
+
+Status: **built, not applied.** The code is `infra/figentra-ops/twenty/`, one of the three app modules of the ops root
+`infra/figentra-ops/` (GlitchTip, Chatwoot, Twenty; one Terraform root, production only: no staging ops infra). CI plans it on pull requests and applies it from `main` once the owner has run the bootstrap (`docs/runbooks/gcp-infra.md` §13); production only after its approval, while the owner's apply switch `FIGENTRA_OPS_APPLY` is on. Nothing is created yet. Production lives in the ops tools' own project `figentra-ops` in Doha
 (`me-central1`); there is no staging ops infra (owner decision 27 Nov). The shared platform
 (network, Cloud SQL, Memorystore, the Resend key) is described in `docs/runbooks/gcp-glitchtip.md` section 1.
 
 Twenty is the **free self-hosted edition** only (CTO ruling 4; owner, 17 Nov: no payment to Twenty). No
 `ENTERPRISE_KEY` exists anywhere, and Twenty's admin panel cannot set one (section 3).
 
-When Twenty serves in `academorix-ops`, the Twenty evidence line in
-`services/platform/website/provider-catalogue.ts` ("Self-hosted (crm.academorix.com, UAE)") changes to say
+When Twenty serves in `figentra-ops`, the Twenty evidence line in
+`services/platform/website/provider-catalogue.ts` ("Self-hosted (crm.figentra.com, UAE)") changes to say
 Doha (Head of Engineering, ACA-2125, 23 Nov; comment on ACA-2122).
 
 ## 1. What a plan creates (production only)
@@ -18,19 +23,19 @@ Always (the data layer, also while Twenty does not serve):
 
 | Resource | Notes |
 | --- | --- |
-| Database `twenty` and IAM user `academorix-twenty@<project>.iam` on the shared Cloud SQL | no password: the Cloud SQL Auth Proxy sidecar signs in with the runtime account (`--auto-iam-authn`, private IP); `PG_DATABASE_URL` points at the sidecar on `127.0.0.1:5432` with no password in it. Production (CTO ruling 4): the user owns `twenty` only and is not in `cloudsqlsuperuser` (the owner's SQL step, `docs/runbooks/gcp-infra.md` §13.6, before Twenty serves), so it cannot reach the GlitchTip or Chatwoot databases |
-| Redis database index 2 on the shared Memorystore `academorix-ops` | BullMQ queues and the cache (`noeviction`, which BullMQ requires). Production over TLS (CTO ruling 3): `rediss://` (ioredis verifies the server), the instance's CA given to Node through `NODE_EXTRA_CA_CERTS` by a start-up shim (`local.redis_tls_shim`) (`docs/runbooks/gcp-infra.md` §13.5) |
+| Database `twenty` and IAM user `figentra-twenty@<project>.iam` on the shared Cloud SQL | no password: the Cloud SQL Auth Proxy sidecar signs in with the runtime account (`--auto-iam-authn`, private IP); `PG_DATABASE_URL` points at the sidecar on `127.0.0.1:5432` with no password in it. Production (CTO ruling 4): the user owns `twenty` only and is not in `cloudsqlsuperuser` (the owner's SQL step, `docs/runbooks/gcp-infra.md` §13.6, before Twenty serves), so it cannot reach the GlitchTip or Chatwoot databases |
+| Redis database index 2 on the shared Memorystore `figentra-ops` | BullMQ queues and the cache (`noeviction`, which BullMQ requires). Production over TLS (CTO ruling 3): `rediss://` (ioredis verifies the server), the instance's CA given to Node through `NODE_EXTRA_CA_CERTS` by a start-up shim (`local.redis_tls_shim`) (`docs/runbooks/gcp-infra.md` §13.5) |
 | Bucket `<project>-twenty-storage` | private, versioned, in the data region; Twenty's files (attachments, avatars), mounted at Twenty's local storage folder (section 4) |
 | Secrets (names only) | `twenty-app-secret` (`APP_SECRET`), `twenty-encryption-key` (`ENCRYPTION_KEY`); plus read access to the shared `ops-resend-smtp-key`. Values are set in Infisical by the owner |
 
-Only with `serve = { twenty = true }` (the owner's cost yes, `docs/runbooks/gcp-ops-cost.md` section 6: about
+Only with `serve = { twenty = true }` (the owner's cost yes, `docs/runbooks/figentra-ops-cost.md` section 6: about
 $187 a month in a working month, $280 at the ceiling, in production, plus Memorystore about $57 if Chatwoot does
 not serve yet (cost lever 2: no Redis while neither serves); the secret values set; and section 2 decided):
 
 | Resource | Notes |
 | --- | --- |
-| Cloud Run service `academorix-twenty` (server) | `infra/gcp-modules/cloud-run-service`; API and web app; its entrypoint runs the migrations, `upgrade` and the cron job registration before it serves; exactly one instance (min 1, max 1: those steps must never run twice at once), 1 vCPU / 2 GiB plus the proxy sidecar; probes on `/healthz` |
-| Cloud Run worker pool `academorix-twenty-worker` | `infra/gcp-modules/cloud-run-worker-pool`; `yarn worker:prod`, exactly one instance at all times, 1 vCPU / 2 GiB plus the proxy sidecar; never migrates or registers cron jobs; no URL, no invoker |
+| Cloud Run service `figentra-twenty` (server) | `infra/gcp-modules/cloud-run-service`; API and web app; its entrypoint runs the migrations, `upgrade` and the cron job registration before it serves; exactly one instance (min 1, max 1: those steps must never run twice at once), 1 vCPU / 2 GiB plus the proxy sidecar; probes on `/healthz` |
+| Cloud Run worker pool `figentra-twenty-worker` | `infra/gcp-modules/cloud-run-worker-pool`; `yarn worker:prod`, exactly one instance at all times, 1 vCPU / 2 GiB plus the proxy sidecar; never migrates or registers cron jobs; no URL, no invoker |
 | `roles/run.invoker` for `allUsers` on the server | only when `twenty_public_access = true` (section 2) |
 
 ## 2. Access (CTO ruling 1, 27 Nov): private first, public only behind Cloudflare Access
@@ -53,18 +58,18 @@ true` (nothing serves until `serve.twenty`). Three validations in `variables.tf`
 The order (each step a tfvars pull request applied by CI; no hand applies):
 
 1. `serve.twenty = true`. Twenty serves privately with the setup window open.
-2. The owner runs `gcloud run services proxy academorix-twenty --region <region> --project <project>
+2. The owner runs `gcloud run services proxy figentra-twenty --region <region> --project <project>
    --port 8080`, opens `http://localhost:8080`, makes the first account and the workspace (name
    "Academorix"), and turns on two-step sign-in for it if the version offers it.
 3. `twenty_setup_window = false`: sign-up closes, `SERVER_URL` is the public address again. Twenty stays
    private (owners through the proxy only).
 4. The owner puts the host behind Cloudflare Access (Zero Trust → Access → Applications → Self-hosted,
-   domain `crm.academorix.com`, the whole host, no bypass path; policy **Allow**, include *Emails ending in*
+   domain `crm.figentra.com`, the whole host, no bypass path; policy **Allow**, include *Emails ending in*
    `@figentra.com` and `@academorix.com`, the same identity provider as the Ops hosts,
    `docs/runbooks/ops-access.md`; there is no staging host). The repository does not manage
-   Access in code, so this is an owner step: Idris creates `Twenty (CRM)` through the
-   Cloudflare API with the bodies in `docs/runbooks/gcp-ops-cloudflare-access.md` (section 3; DNS in
-   section 5). Check: an anonymous request to `https://crm.academorix.com/`
+   Access in code, so this is an owner step: Idris creates `Figentra CRM` through the
+   Cloudflare API with the bodies in `docs/runbooks/figentra-ops-cloudflare-access.md` (section 3; DNS in
+   section 5). Check: an anonymous request to `https://crm.figentra.com/`
    is sent to the Access sign-in.
 5. `twenty_behind_cloudflare_access = true` and `twenty_public_access = true` in one pull request. From here
    Access is the first gate and Twenty's own sign-in (invitation only) the second.
@@ -87,7 +92,7 @@ the domain step.
 | `CODE_INTERPRETER_TYPE` | `DISABLED` | the AI data-analysis sandbox; no AI provider is configured |
 | `TELEMETRY_ENABLED` | `false` | no usage data to Twenty |
 | `STORAGE_TYPE` | `local` | the bucket is mounted where local storage lives (section 4) |
-| `EMAIL_DRIVER` and `EMAIL_SMTP_*` | `smtp`, `smtp.resend.com:587` (STARTTLS), user `resend` | Resend only; the key is the shared `ops-resend-smtp-key`; sender `Academorix CRM <crm@academorix.com>` |
+| `EMAIL_DRIVER` and `EMAIL_SMTP_*` | `smtp`, `smtp.resend.com:587` (STARTTLS), user `resend` | Resend only; the key is the shared `ops-resend-smtp-key`; sender `Figentra CRM <crm@figentra.com>` |
 
 Not set on purpose: `ENTERPRISE_KEY`, any AI provider key (`OPENAI_API_KEY` and the rest), Google or
 Microsoft sign-in and mailbox or calendar sync (each would be a new outside processor; each needs a CTO yes
@@ -154,7 +159,7 @@ Infisical (synced to Secret Manager) and then a new revision of the server and t
   `twenty-encryption-key`, apply; once Twenty has re-encrypted, remove the fallback in a second pull request.
 - The Resend key: rotate `ops-resend-smtp-key` (shared with Chatwoot), then new revisions of both apps.
 
-**Upgrade.** Change Twenty's tag and digest in `infra/gcp-ops/images.json` (the same pin as the AWS stack,
+**Upgrade.** Change Twenty's tag and digest in `infra/figentra-ops/images.json` (the same pin as the AWS stack,
 `infra/platform/src/constructs/images.ts`) in a pull request; the mirror copies it; the apply rolls a new
 server revision, which runs the migrations and `upgrade` once (one instance), and the worker after it. Read
 Twenty's upgrade notes first: some versions must be passed through one at a time. Take an on-demand

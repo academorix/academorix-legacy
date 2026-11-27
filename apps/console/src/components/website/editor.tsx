@@ -92,6 +92,10 @@ export interface WebsiteEditorProps {
 
 const MOD_Z = { mod: true, key: "Z", whileTyping: true } as const;
 const MOD_SHIFT_Z = { mod: true, shift: true, key: "Z", whileTyping: true } as const;
+/** The preview could not be ended (`marketing_preview_could_not_be_ended`): its coded sentence. */
+const reportPreviewEndFailed = (e: unknown) => {
+  notify.apiError(e);
+};
 
 export function WebsiteEditor(props: WebsiteEditorProps) {
   return props.coedit ? <SharedWebsiteEditor {...props} /> : <LocalWebsiteEditor {...props} />;
@@ -160,7 +164,8 @@ function EditorBody({
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [publishOpen, setPublishOpen] = useState(false);
   const [libraryOpen, setLibraryOpen] = useState(false);
-  const preview = useSitePreview(!!siteOrigin);
+  // Ending the token when the editor closes is fire-and-forget; a failure is a danger toast (ACA-2463).
+  const preview = useSitePreview(!!siteOrigin, { onEndFailed: reportPreviewEndFailed });
 
   useShortcut(MOD_Z, draft.undo, !phone && draft.canUndo);
   useShortcut(MOD_SHIFT_Z, draft.redo, !phone && draft.canRedo);

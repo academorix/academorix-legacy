@@ -26514,6 +26514,7 @@
   "error.code.marketing_campaign_changed_reload_and_try_again": "A campanha foi alterada. Recarregue e tente de novo.",
   "error.code.marketing_settings_changed_reload_and_try_again": "As configurações foram alteradas. Recarregue e tente de novo.",
   "error.code.marketing_website_changed_reload_and_try_again": "O site foi alterado. Recarregue e tente de novo.",
+  "error.code.marketing_preview_could_not_be_ended": "Não conseguimos terminar de fechar a prévia do site. Ela fecha sozinha em até 10 minutos.",
   "error.code.marketing_single_send_cannot_be_ab_test": "Um envio único não pode ser um teste A/B.",
   "error.code.marketing_ab_test_is_sent_once": "Um teste A/B é enviado uma única vez. Escolha agora ou uma data.",
   "error.code.marketing_import_evidence_5_to_200_characters": "Informe onde essas pessoas concordaram, em 5 a 200 caracteres, sem dados pessoais.",

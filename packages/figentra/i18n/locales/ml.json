@@ -529,6 +529,7 @@
   "error.code.marketing_missing_permission_marketing_view": "മാർക്കറ്റിംഗ് കാണാൻ നിങ്ങൾക്ക് അനുമതിയില്ല.",
   "error.code.marketing_settings_changed_reload_and_try_again": "ക്രമീകരണങ്ങൾ മാറി. റീലോഡ് ചെയ്ത് വീണ്ടും ശ്രമിക്കുക.",
   "error.code.marketing_website_changed_reload_and_try_again": "വെബ്‌സൈറ്റ് മാറി. റീലോഡ് ചെയ്ത് വീണ്ടും ശ്രമിക്കുക.",
+  "error.code.marketing_preview_could_not_be_ended": "വെബ്‌സൈറ്റ് പ്രിവ്യൂ പൂർണ്ണമായി അടയ്ക്കാനായില്ല. 10 മിനിറ്റിനുള്ളിൽ അത് സ്വയം അടയും.",
   "error.code.messaging_conversation_not_found": "ആ സംഭാഷണം കണ്ടെത്തിയില്ല.",
   "error.code.messaging_missing_permission_messages_broadcast": "ബ്രോഡ്‌കാസ്റ്റുകൾ അയയ്ക്കാൻ നിങ്ങൾക്ക് അനുമതിയില്ല.",
   "error.code.missing_permission": "ഇത് ചെയ്യാൻ നിങ്ങൾക്ക് അനുമതിയില്ല.",

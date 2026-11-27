@@ -529,6 +529,7 @@
   "error.code.marketing_missing_permission_marketing_view": "Pazarlamayı görüntüleme izniniz yok.",
   "error.code.marketing_settings_changed_reload_and_try_again": "Ayarlar değişti. Sayfayı yenileyin ve tekrar deneyin.",
   "error.code.marketing_website_changed_reload_and_try_again": "Web sitesi değişti. Sayfayı yenileyin ve tekrar deneyin.",
+  "error.code.marketing_preview_could_not_be_ended": "Web sitesi önizlemesi tamamen kapatılamadı. 10 dakika içinde kendiliğinden kapanır.",
   "error.code.messaging_conversation_not_found": "Bu konuşma bulunamadı.",
   "error.code.messaging_missing_permission_messages_broadcast": "Toplu mesaj gönderme izniniz yok.",
   "error.code.missing_permission": "Bunu yapmaya yetkiniz yok.",

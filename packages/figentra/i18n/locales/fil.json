@@ -529,6 +529,7 @@
   "error.code.marketing_missing_permission_marketing_view": "Wala kang pahintulot na tumingin ng marketing.",
   "error.code.marketing_settings_changed_reload_and_try_again": "Nabago ang mga setting. I-reload at subukan ulit.",
   "error.code.marketing_website_changed_reload_and_try_again": "Nabago ang website. I-reload at subukan ulit.",
+  "error.code.marketing_preview_could_not_be_ended": "Hindi tuluyang naisara ang preview ng website. Kusa itong magsasara sa loob ng 10 minuto.",
   "error.code.messaging_conversation_not_found": "Hindi nahanap ang usapang iyon.",
   "error.code.messaging_missing_permission_messages_broadcast": "Wala kang pahintulot na magpadala ng mga broadcast.",
   "error.code.missing_permission": "Wala kang pahintulot na gawin ito.",

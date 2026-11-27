@@ -529,6 +529,7 @@
   "error.code.marketing_missing_permission_marketing_view": "您没有查看营销的权限。",
   "error.code.marketing_settings_changed_reload_and_try_again": "设置已更改。请重新加载后再试。",
   "error.code.marketing_website_changed_reload_and_try_again": "网站已更改。请重新加载后再试。",
+  "error.code.marketing_preview_could_not_be_ended": "未能完全关闭网站预览。它会在 10 分钟内自动关闭。",
   "error.code.messaging_conversation_not_found": "未找到该对话。",
   "error.code.messaging_missing_permission_messages_broadcast": "您没有群发消息的权限。",
   "error.code.missing_permission": "您没有权限执行此操作。",

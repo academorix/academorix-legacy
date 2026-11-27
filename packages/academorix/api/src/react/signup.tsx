@@ -212,6 +212,22 @@ export const useAcademyBilling = (enabled = true) => {
 };
 
 /**
+ * What the academy's add-ons (plus `adding`, a checkout's cart) cost against the self-serve plan
+ * that includes them (stacking governance, ACA-769). Only for `settings.billing.manage`: pass
+ * `enabled` from the plan view's `canManageBilling`. Under the billing key, so a plan change or a
+ * purchase refreshes it.
+ */
+export const useAcademyAddOnStacking = (enabled = true, adding: readonly string[] = []) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: [...signupKeys.billing, "stacking", ...adding] as const,
+    queryFn: () => api.academyAddOnStacking(adding.length ? { adding } : undefined),
+    enabled,
+    retry: false,
+  });
+};
+
+/**
  * Subscribe to / change the Academorix plan. The first time the answer carries a Stripe
  * Checkout link to open; a change on a live subscription applies at once (every query refetched,
  * like choosing a plan).

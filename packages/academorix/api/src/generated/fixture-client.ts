@@ -48,6 +48,7 @@ export function createFixtureClient(
 
   const client: AcademorixClient = {
     academyAddOns: (...args) => run("academyAddOns", args),
+    academyAddOnStacking: (...args) => run("academyAddOnStacking", args),
     academyAiCredits: (...args) => run("academyAiCredits", args),
     academyAiFeatures: (...args) => run("academyAiFeatures", args),
     academyBilling: (...args) => run("academyBilling", args),

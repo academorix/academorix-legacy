@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 
 import { useT } from "@/lib/i18n";
 
-import { useMediaQuery } from "../crud/use-media-query";
+import { useMediaQuery } from "../crud";
 import { OverlaySheet } from "../drawer";
 import { SessionPanel } from "./session-panel";
 

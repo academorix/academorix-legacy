@@ -54,6 +54,9 @@ export type AuditTargetType =
   | "custom_domain"
   | "verification_case"
   | "verification_evidence"
+  // Self-service requirements (ACA-2165, services/platform/tenancy)
+  | "agreement"
+  | "requirement"
   // OCR / document processing (services/platform/ocr)
   | "ocr_job"
   // wallet passes (services/platform/wallet)
@@ -139,6 +142,11 @@ export type AuditTargetType =
   | "facility_hire_series"
   // Venue in 3D: a venue's shape (ADR 0058)
   | "venue"
+  // Planner by Academorix: a plan for a new venue or a change (services/academy/planner)
+  | "venue_plan"
+  // Venue income (wave 6): the academy's hire extras and quotes (a quote holds a hirer's contact: never in a record)
+  | "hire_extra"
+  | "hire_quote"
   // integrations + Academorix ID registry (agent-be-integrations)
   | "wearable_connection"
   | "epts_request"
@@ -180,6 +188,13 @@ export type AuditTargetType =
   | "site"
   | "webhook_endpoint"
   | "form_definition"
+  // workforce: duty rota, swaps, availability, leave, clocking (services/academy/workforce)
+  | "workforce_shift"
+  | "workforce_swap"
+  | "workforce_availability"
+  | "workforce_leave"
+  | "workforce_leave_balance"
+  | "workforce_clock"
   // academy community (spec 055, services/comms/community)
   | "community_post"
   | "community_comment"
@@ -235,6 +250,8 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   custom_domain: "Custom domain",
   verification_case: "Identity check",
   verification_evidence: "Identity check evidence",
+  agreement: "Agreement",
+  requirement: "Requirement",
   ocr_job: "Document scan",
   wallet_pass: "Wallet pass",
   ai_call: "AI draft",
@@ -303,6 +320,9 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   ladder_challenge: "Ladder challenge",
   facility_hire_series: "Recurring hire",
   venue: "Venue",
+  venue_plan: "Venue plan",
+  hire_extra: "Hire extra",
+  hire_quote: "Hire quote",
   lineup: "Lineup",
   studio_formation: "Formation",
   studio_prop: "Studio prop",
@@ -336,6 +356,12 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   site: "Website",
   webhook_endpoint: "Webhook endpoint",
   form_definition: "Form",
+  workforce_shift: "Duty shift",
+  workforce_swap: "Shift swap",
+  workforce_availability: "Availability",
+  workforce_leave: "Leave request",
+  workforce_leave_balance: "Leave entitlement",
+  workforce_clock: "Clock event",
   community_post: "Community post",
   community_comment: "Community comment",
   community_live: "Community live stream",
@@ -548,6 +574,9 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "financial",
   ),
   "dispute.accepted": a("Dispute accepted", "billing", "dispute", "transition", "financial"),
+  // Shop collections (ACA-774, services/money/commerce/shop/collections.ts): ids and counts only
+  "shop.collection_saved": a("Shop collection saved", "billing", "settings", "update"),
+  "shop.collection_published": a("Shop collection published", "billing", "settings", "transition"),
   // money services (agent-be-money): the Encore commerce / notifications services
   "invoice.issued": a("Invoice issued", "billing", "invoice", "create", "financial"),
   "invoice.reminder_sent": a("Invoice reminder sent", "billing", "invoice", "update", "financial"),
@@ -1148,6 +1177,30 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "plan.checkout_started": a("Subscription checkout started", "settings", "settings", "create"),
   // setup mode (feedback #37 / #49): the owner pressed Go live
   "academy.went_live": a("Academy went live", "settings", "settings", "transition"),
+  // Self-service requirements (ACA-2165): ids, keys, versions and status words only; never a
+  // document, a number, a file name or the reviewer's free-text reason. An acceptance is a
+  // contractual record, kept like the financial ones.
+  "agreement.accepted": a("Agreement accepted", "settings", "agreement", "create", "financial"),
+  "requirement.submitted": a(
+    "Requirement submitted for review",
+    "settings",
+    "requirement",
+    "update",
+  ),
+  "requirement.decided": a("Requirement reviewed", "settings", "requirement", "transition"),
+  "requirement.document_viewed": a(
+    "Requirement document opened",
+    "settings",
+    "requirement",
+    "view",
+  ),
+  "requirement.review_viewed": a("Requirement review opened", "settings", "requirement", "view"),
+  "requirement_member.erased": a(
+    "Member's requirement details erased",
+    "settings",
+    "user",
+    "delete",
+  ),
   // AI top-up pack paid (row 20.32): pack, credits and amount only
   "ai_credits.purchased": a("AI credits purchased", "settings", "settings", "create"),
   // Video Analytics allowance (owner decision 2026-11-12): a pack paid; a job's videos reserved,
@@ -1185,12 +1238,26 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "tenant.closure_cancelled": a("Academy closure cancelled", "settings", "settings", "transition"),
   // every service reported its erasure: erasing -> erased
   "tenant.erased": a("Academy erased", "settings", "settings", "transition"),
+  // the certificate of erasure (ACA-854): issued once erased, deleted after retention.audit.years
+  "erasure_certificate.issued": a(
+    "Certificate of erasure issued",
+    "settings",
+    "settings",
+    "create",
+  ),
+  "erasure_certificate.deleted": a(
+    "Certificate of erasure deleted",
+    "settings",
+    "settings",
+    "delete",
+  ),
   // a Platform Operator suspended / reinstated the academy (row 2.41), with a reason
   "tenant.suspended": a("Academy suspended", "settings", "settings", "transition"),
   "tenant.reinstated": a("Academy reinstated", "settings", "settings", "transition"),
   // ops console (feedback #62): a Platform Operator's account actions, each with a reason
   "plan.trial_extended": a("Trial extended", "settings", "settings", "update"),
   "billing.credit_applied": a("Account credit applied", "settings", "settings", "update"),
+  "billing.coupon_applied": a("Coupon applied", "settings", "settings", "update"),
   "owner.verification_resent": a(
     "Owner verification email resent",
     "settings",
@@ -1332,6 +1399,27 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "venue.draft_saved": a("Venue plan draft saved", "facilities", "venue", "update"),
   "venue.published": a("Venue plan published", "facilities", "venue", "transition"),
   "venue.restored": a("Venue plan version restored", "facilities", "venue", "transition"),
+  // Venue income (wave 6; behind `facilities.hireIncome`): ids, words and numbers only, never a hirer's contact or a name
+  "hire.terms_set": a("Hire terms of a space set", "facilities", "facility", "update"),
+  "hire.terms_off": a("A space taken off hire", "facilities", "facility", "update"),
+  "hire.extra_created": a("Hire extra added", "facilities", "hire_extra", "create"),
+  "hire.extra_updated": a("Hire extra changed", "facilities", "hire_extra", "update"),
+  "hire.extra_switched": a("Hire extra switched on or off", "facilities", "hire_extra", "update"),
+  "hire.quote_created": a("Hire quote drafted", "facilities", "hire_quote", "create", "financial"),
+  "hire.quote_status": a(
+    "Hire quote status changed",
+    "facilities",
+    "hire_quote",
+    "transition",
+    "financial",
+  ),
+  "hire.quote_replaced": a(
+    "Hire quote replaced by a new version",
+    "facilities",
+    "hire_quote",
+    "transition",
+    "financial",
+  ),
   // Assistant draft from a description (E5): counts only, never the text; nothing is saved by it
   "venue.draft_suggested": a(
     "Venue plan draft suggested by the Assistant",
@@ -1339,6 +1427,10 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "venue",
     "view",
   ),
+  // Planner by Academorix: plans for a new venue or a change; records carry ids, versions and counts only
+  "venue_plan.created": a("Venue plan created", "facilities", "venue_plan", "create"),
+  "venue_plan.updated": a("Venue plan changed", "facilities", "venue_plan", "update"),
+  "venue_plan.archived": a("Venue plan archived", "facilities", "venue_plan", "transition"),
   // Academorix ID links (cross-academy)
   "person.looked_up": a("Academorix ID looked up", "access", "person_link", "view", "access"),
   "person_link.requested": a("Academorix ID link requested", "athletes", "person_link", "create"),
@@ -1658,6 +1750,14 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "transition",
     "safeguarding",
   ),
+  // A recipient's own answer to an alert ("safe" / "need help"), per child, status words only.
+  "emergency.acknowledged": a(
+    "Emergency alert answered",
+    "safety",
+    "emergency",
+    "transition",
+    "safeguarding",
+  ),
   // An alert stored but not handed to notifications (ids and counts only), and one staff discarded
   // instead of sending again. `emergency.sent` is recorded only once the hand-off succeeded.
   "emergency.send_failed": a(
@@ -1678,6 +1778,14 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "file.uploaded": a("File uploaded", "athletes", "file", "create"),
   "file.scanned": a("File scanned", "athletes", "file", "transition", "security"),
   "file.quarantined": a("File quarantined", "athletes", "file", "transition", "security"),
+  // C-12: an object removal that kept failing (object key + attempts, never a file name).
+  "file.object_cleanup_stuck": a(
+    "File cleanup stuck",
+    "athletes",
+    "file",
+    "transition",
+    "security",
+  ),
   "message.purged": a(
     "Messages purged (retention)",
     "communication",
@@ -2105,6 +2213,16 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "delete",
     "security",
   ),
+  // Dev tools "Sign in now" on a test environment (dev, preview, staging; never production): a
+  // seed account was signed in without its password (services/platform/identity/dev-seed-sign-in.ts).
+  // Ids, the environment and the salted hash of the Cloudflare Access identity only.
+  "auth.dev_sign_in": a(
+    "Seed account signed in from Dev tools",
+    "access",
+    "user",
+    "create",
+    "security",
+  ),
   // A scheduled AI workflow was handed a member's read-only AuthData (a system action,
   // services/platform/identity/member-auth.ts): the member id and the purpose only.
   "identity.member_auth_issued": a(
@@ -2208,6 +2326,52 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "delete",
   ),
   "form_definition.assigned": a("Form use changed", "settings", "form_definition", "update"),
+  // Workforce (services/academy/workforce): ids, states, kinds, flags and counts only. Never a
+  // coordinate, a note's text or a leave reason.
+  "workforce_shift.created": a("Duty shift created", "scheduling", "workforce_shift", "create"),
+  "workforce_shift.assigned": a("Duty shift assigned", "scheduling", "workforce_shift", "update"),
+  "workforce_shift.confirmed": a(
+    "Duty shift confirmed",
+    "scheduling",
+    "workforce_shift",
+    "transition",
+  ),
+  "workforce_shift.cancelled": a(
+    "Duty shift cancelled",
+    "scheduling",
+    "workforce_shift",
+    "transition",
+  ),
+  "workforce_swap.asked": a("Shift swap asked", "scheduling", "workforce_swap", "create"),
+  "workforce_swap.accepted": a("Shift swap accepted", "scheduling", "workforce_swap", "transition"),
+  "workforce_swap.declined": a("Shift swap declined", "scheduling", "workforce_swap", "transition"),
+  "workforce_swap.cancelled": a(
+    "Shift swap cancelled",
+    "scheduling",
+    "workforce_swap",
+    "transition",
+  ),
+  "workforce_swap.approved": a("Shift swap approved", "scheduling", "workforce_swap", "transition"),
+  "workforce_swap.rejected": a("Shift swap rejected", "scheduling", "workforce_swap", "transition"),
+  "workforce_availability.saved": a(
+    "Availability saved",
+    "scheduling",
+    "workforce_availability",
+    "update",
+  ),
+  "workforce_leave.requested": a("Leave requested", "scheduling", "workforce_leave", "create"),
+  "workforce_leave.approved": a("Leave approved", "scheduling", "workforce_leave", "transition"),
+  "workforce_leave.declined": a("Leave declined", "scheduling", "workforce_leave", "transition"),
+  "workforce_leave.cancelled": a("Leave cancelled", "scheduling", "workforce_leave", "transition"),
+  "workforce_leave_balance.set": a(
+    "Leave entitlement set",
+    "scheduling",
+    "workforce_leave_balance",
+    "update",
+  ),
+  "workforce_clock.recorded": a("Clock event recorded", "scheduling", "workforce_clock", "create"),
+  // A member's account erased: their link on workforce records cleared (ids and counts only).
+  "workforce_member.erased": a("Member's workforce records erased", "scheduling", "user", "delete"),
 });
 
 export type AuditAction = keyof typeof AUDIT_ACTIONS;

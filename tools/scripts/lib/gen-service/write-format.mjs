@@ -173,6 +173,7 @@ export function printEndpointFile(model, { serviceId, dir, key, comments, format
 const SERVICE_ORDER = [
   "name",
   "summary",
+  "preset",
   "middlewares",
   "edgeProof",
   "database",
@@ -182,6 +183,7 @@ const SERVICE_ORDER = [
   "erasure",
   "resources",
   "generated",
+  "workflows",
   "order",
   "handWritten",
 ];

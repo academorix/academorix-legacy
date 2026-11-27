@@ -218,3 +218,85 @@ describe("E.35 promotions on pay-as-you-go bookings", () => {
     expect(offDay.promotionMessage).toBe("This code doesn't apply to this session");
   });
 });
+
+describe("E.35 promotions on session packs", () => {
+  let packId = "";
+  const packCode = "PACK20";
+
+  beforeAll(async () => {
+    packId = (
+      await commerce.upsertProduct(
+        {
+          idempotencyKey: idem(),
+          kind: "session_pack",
+          name: "4-session pack",
+          description: "Four sessions",
+          priceMinor: 20_000,
+          currency: "AED",
+          returnWindowDays: null,
+          variants: [],
+          sessions: 4,
+          active: true,
+        },
+        { authData: W.owner },
+      )
+    ).id;
+    await commerce.upsertDiscount(
+      {
+        idempotencyKey: idem(),
+        name: "Pack welcome",
+        code: packCode,
+        kind: "percent",
+        value: 2_000,
+        currency: null,
+        appliesTo: ["session_pack"],
+        validFrom: null,
+        validUntil: null,
+        maxRedemptions: null,
+        perPayerLimit: 1,
+        minSubtotalMinor: 0,
+        active: true,
+      },
+      { authData: W.owner },
+    );
+  });
+
+  it("takes the code off the pack's order once, and the second use is refused with the reason", async () => {
+    const plain = await commerce.buyPack(
+      { idempotencyKey: idem(), id: packId, athleteId: W.athleteId },
+      { authData: W.family },
+    );
+    expect(plain.promotionMinor).toBe(0);
+    const key = idem();
+    const req = { idempotencyKey: key, id: packId, athleteId: W.athleteId, promoCode: "pack20" };
+    const coded = await commerce.buyPack(req, { authData: W.family });
+    expect(coded.promotionMinor).toBe(4_000);
+    expect(coded.amountMinor).toBeLessThan(plain.amountMinor);
+    // A retried tap answers the same order; the code is redeemed once.
+    expect(await commerce.buyPack(req, { authData: W.family })).toEqual(coded);
+    const redeemed = await withTenant(await getOrm(), W.owner, (em) =>
+      em.execute<{ n: number }[]>(
+        `SELECT COUNT(*)::int AS n FROM discount_redemptions r JOIN discounts d ON d.id = r.discount_id
+          WHERE r.tenant_id = ${T} AND d.code = ?`,
+        [packCode],
+      ),
+    );
+    expect(redeemed[0]!.n).toBe(1);
+    // Per family once: the next purchase with the code is refused, never silently full price.
+    await expect(
+      commerce.buyPack(
+        { idempotencyKey: idem(), id: packId, athleteId: W.athleteId, promoCode: packCode },
+        { authData: W.family },
+      ),
+    ).rejects.toMatchObject({ code: "invalid_argument" });
+  });
+
+  it("a code for pay as you go doesn't take anything off a pack", async () => {
+    await expect(
+      commerce.buyPack(
+        { idempotencyKey: idem(), id: packId, athleteId: W.athlete2Id, promoCode: "DROPIN20" },
+        { authData: W.family2 },
+      ),
+    ).rejects.toMatchObject({ code: "invalid_argument" });
+  });
+});

@@ -83,7 +83,7 @@ export function KioskStation({
   const t = useT();
   // Counts and expected ids only; the tenant and scope are the session's, not parameters.
   const board = useStationBoard();
-  const checkIn = useStationCheckIn();
+  const checkIn = useStationCheckIn({ networkMode: "always" });
   const resolve = useResolveRecord();
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [pickup, setPickup] = useState<PickupTarget | null>(null);
@@ -463,7 +463,7 @@ function Search({
 }) {
   const t = useT();
   const found = useStationLookup(q);
-  const checkIn = useStationCheckIn();
+  const checkIn = useStationCheckIn({ networkMode: "always" });
   // The search needs a first name and a last initial ("Sam K"); anything less finds nobody.
   const searching = parseStationQuery(q.trim()) !== null;
   const matches = found.data ?? [];

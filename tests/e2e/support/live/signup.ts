@@ -23,7 +23,20 @@ export interface NewAcademy {
   run: string;
 }
 
-export async function signUpAcademy(page: Page, prefix = "Falcon Swim"): Promise<NewAcademy> {
+/**
+ * Which sign-up path the new academy takes (ACA-2135): `founding` (a founding place, 12 months free
+ * on Pro) or `trial` (the standard 15-day trial, as when the places are used up). Set through the
+ * local-only `POST /dev/tenancy/founding-choice` for this run's address only, used once by its
+ * sign-up and forgotten after; no Ops setting is written, so parallel journeys never see it.
+ * Omitted, the backend's own rule applies (founding while places remain).
+ */
+export type SignupPath = "founding" | "trial";
+
+export async function signUpAcademy(
+  page: Page,
+  prefix = "Falcon Swim",
+  path?: SignupPath,
+): Promise<NewAcademy> {
   const run = `${Date.now().toString(36)}${randomUUID().slice(0, 4)}`;
   const created: NewAcademy = {
     email: `owner.${run}@falcon.example`,
@@ -32,7 +45,24 @@ export async function signUpAcademy(page: Page, prefix = "Falcon Swim"): Promise
     slug: `falcon-${run}`,
     run,
   };
+  if (!path) return signUpSteps(page, created);
+  await setFoundingChoice(page, created.email, path === "founding");
+  try {
+    return await signUpSteps(page, created);
+  } finally {
+    // Used by the sign-up already; forgotten here too when the sign-up stopped before it.
+    await setFoundingChoice(page, created.email, null);
+  }
+}
 
+async function setFoundingChoice(page: Page, email: string, founding: boolean | null) {
+  const r = await page.request.post(`${API_URL}/dev/tenancy/founding-choice`, {
+    data: { email, founding },
+  });
+  expect(r.ok(), `POST /dev/tenancy/founding-choice: ${r.status()}`).toBe(true);
+}
+
+async function signUpSteps(page: Page, created: NewAcademy): Promise<NewAcademy> {
   await test.step("sign up · account", async () => {
     await page.goto("/sign-up");
     await declineConsent(page);

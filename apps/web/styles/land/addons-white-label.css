@@ -505,7 +505,7 @@
   .ao-wl-night {
     position: relative;
     padding: clamp(52px, 6vw, 80px) var(--ld-gutter);
-    scroll-margin-block-start: var(--ld-header-h);
+    scroll-margin-block-start: var(--ld-stack-h);
   }
   .ao-wl-night .ld-head {
     margin-block-end: 48px;

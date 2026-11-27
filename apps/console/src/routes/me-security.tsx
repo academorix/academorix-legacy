@@ -37,7 +37,7 @@ import {
 import { UaePassButton } from "@/components/auth/uae-pass-button";
 import { notify } from "@/components/platform/notify";
 import { OtpField } from "@/components/auth/otp-field";
-import { ConfirmDialog } from "@/components/dashboard/crud/confirm-dialog";
+import { ConfirmDialog } from "@/components/dashboard/crud";
 import { DrawerFacts, OverlaySheet, ResourceDrawer } from "@/components/dashboard/drawer";
 import { PageShell } from "@/components/dashboard/layout";
 import { MyVerificationChecks } from "@/components/dashboard/people/verification-checks";

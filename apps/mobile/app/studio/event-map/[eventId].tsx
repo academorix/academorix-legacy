@@ -14,9 +14,18 @@ import { Text, View } from "react-native";
 
 import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
 import { EventMapView } from "@/components/studio/event-map-view";
+import { Empty } from "@/components/ui/empty";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Eyebrow } from "@/components/ui/typography";
-import { emptyHistory, pushTag, sessionClock, stepTag } from "@/lib/event-tagging";
+import {
+  emptyHistory,
+  periodOf,
+  pushTag,
+  sessionClock,
+  stepTag,
+  TAG_PERIODS,
+  type TagPeriod,
+} from "@/lib/event-tagging";
 import { useIsOnline } from "@/lib/connectivity";
 import { useI18n } from "@/lib/i18n";
 import { memberText } from "@/lib/member-text";
@@ -78,6 +87,7 @@ function Tagging({
   const [athleteId, setAthleteId] = useState<Id<"athlete"> | null>(null);
   const [kind, setKind] = useState(config?.kinds[0]?.key ?? "");
   const [target, setTarget] = useState<string | null>(null);
+  const [period, setPeriod] = useState<TagPeriod>("");
   const [history, setHistory] = useState(emptyHistory);
 
   const players = squad.data?.players ?? [];
@@ -104,7 +114,7 @@ function Tagging({
         target,
         result,
         t: sessionClock(session.startsAt, session.endsAt, at),
-        period: null,
+        period: periodOf(period),
       },
       {
         onSuccess: (v) => {
@@ -157,6 +167,8 @@ function Tagging({
               count: String(events.length),
             })}
             hint={canTag ? t("console.studio.eventMap.tagHint") : undefined}
+            pickZoneLabel={t("console.studio.eventMap.pickZone")}
+            zoneActionLabel={(zone) => t("console.studio.eventMap.zoneAction", { zone })}
             onTap={canTag ? setPending : undefined}
           />
         )}
@@ -175,9 +187,7 @@ function Tagging({
               {t("console.studio.eventMap.readOnly")}
             </Text>
           ) : !players.length ? (
-            <Text className="px-1 font-body text-sm text-muted">
-              {t("console.studio.eventMap.noAthletes")}
-            </Text>
+            <Empty compact pictogram="athlete" title={t("console.studio.eventMap.noAthletes")} />
           ) : (
             <View className="gap-4">
               <View
@@ -274,6 +284,17 @@ function Tagging({
                   onChange={(id) => setTarget(id || null)}
                 />
               ) : null}
+              <Choice
+                title={t("console.studio.eventMap.period")}
+                options={TAG_PERIODS.map((p) => ({
+                  id: p,
+                  label: p
+                    ? t("console.studio.eventMap.periodN", { n: p })
+                    : t("console.studio.eventMap.noPeriod"),
+                }))}
+                value={period}
+                onChange={(id) => setPeriod(id as TagPeriod)}
+              />
             </View>
           )
         }

@@ -1,7 +1,7 @@
 import type { Persona, Role } from "@academorix/domain";
 
 import type { AcademorixClient, DemoAccount } from "../client";
-import { ApiError, MaintenanceError, NotAvailableError } from "../errors";
+import { ApiError, MaintenanceError, NotAvailableError, type ApiErrorCode } from "../errors";
 import { SESSION_METHODS } from "../generated/academorix-client";
 import Client from "../generated/encore-client";
 import type { TenancySnapshot } from "../tenancy";
@@ -22,8 +22,9 @@ import { DEFAULT_HTTP_SERVICES, HTTP_ROUTES, type HttpRoutes, type RouteContext 
  *
  * Session plumbing is real or absent: signing in is Better Auth through `@academorix/identity`
  * (the console's HttpOnly cookie, the mobile app's bearer token); `me` is `GET /identity/me`;
- * `setToken` pins a bearer; `demoAccounts` lists the local dev seed's accounts
- * (`GET /dev/demo-accounts`, local backends only) and is `[]` everywhere else.
+ * `setToken` pins a bearer; `demoAccounts` lists the seed's accounts for Dev tools
+ * (`GET /dev/demo-accounts`, a local or test-environment build only) and is `[]` everywhere else;
+ * `devSeedSignIn` is Dev tools' "Sign in now" (`POST /auth/dev/seed-sign-in`, the same builds).
  *
  * Auth: `cookie` (console — `credentials: "include"`) or `bearer` (mobile — a session token or
  * JWT from secure storage, refreshed once on a 401). Every request carries `X-Scope-Path` from
@@ -75,6 +76,14 @@ export interface HttpClientOptions {
    */
   localDevelopment?: boolean;
   /**
+   * A test-environment build (local, dev, previews, staging; never production, where the console
+   * compiles Dev tools out): `demoAccounts` asks the backend for the seed accounts and
+   * `devSeedSignIn` may sign one in. The backend answers only on a test environment, behind
+   * Cloudflare Access outside a local run. Off (with `localDevelopment` off) = no seed list and no
+   * seed sign-in, without a request.
+   */
+  devTools?: boolean;
+  /**
    * Maintenance gate (spec 042, Requirement 1.3): while this returns a message (or "" for the
    * default one), every method except the `config` service's rejects with `MaintenanceError`
    * without making a request. The app wires it to its Bootstrap Config's platform status.
@@ -125,6 +134,16 @@ const ROLES = [
 ] as const satisfies readonly Role[];
 const asPersona = (x: string): Persona | undefined => PERSONAS.find((p) => p === x);
 const asRole = (x: string | null): Role | undefined => ROLES.find((r) => r === x);
+
+/** The contract code of a refused seed sign-in, from the Better Auth route's status. */
+function seedSignInRefusal(status: number): ApiErrorCode {
+  if (status === 403) return "permission_denied";
+  if (status === 404) return "not_found";
+  if (status === 401) return "unauthenticated";
+  if (status === 429) return "resource_exhausted";
+  if (status === 400 || status === 422) return "invalid_argument";
+  return "unavailable";
+}
 
 export function createHttpClient(opts: HttpClientOptions): HttpAcademorixClient {
   const routes = opts.routes ?? HTTP_ROUTES;
@@ -257,8 +276,9 @@ export function createHttpClient(opts: HttpClientOptions): HttpAcademorixClient 
     if (auth.kind === "bearer") auth.invalidate?.();
     resetSession();
   };
+  const devTools = !!(opts.localDevelopment || opts.devTools);
   out["demoAccounts"] = async (): Promise<readonly DemoAccount[]> => {
-    if (!opts.localDevelopment) return [];
+    if (!devTools) return [];
     try {
       const { accounts } = await enc.identity.demoAccounts();
       return accounts.map((a): DemoAccount => {
@@ -273,10 +293,37 @@ export function createHttpClient(opts: HttpClientOptions): HttpAcademorixClient 
       });
     } catch (e) {
       const err = toApiError(e);
-      // Not a local backend (the endpoint answers 404 outside Encore's local cloud): no demo list.
+      // Not a test environment, or no valid Access token (the endpoint answers 404): no list.
       if (err instanceof ApiError && err.code === "not_found") return [];
       throw err;
     }
+  };
+  out["devSeedSignIn"] = async (input: { email: string }): Promise<void> => {
+    if (!devTools) throw new NotAvailableError("devSeedSignIn");
+    let res: Response;
+    try {
+      // A Better Auth route (identity dev-seed-sign-in.ts): not in the generated Encore client.
+      res = await baseFetch(`${opts.baseURL.replace(/\/$/, "")}/auth/dev/seed-sign-in`, {
+        method: "POST",
+        credentials: auth.kind === "cookie" ? "include" : "omit",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ email: input.email }),
+      });
+    } catch (e) {
+      throw toApiError(e);
+    }
+    if (!res.ok) {
+      const body = (await res.json().catch(() => ({}))) as { message?: unknown };
+      throw new ApiError(
+        seedSignInRefusal(res.status),
+        typeof body.message === "string" && body.message
+          ? body.message
+          : `Seed sign-in refused (${res.status}).`,
+      );
+    }
+    // A bearer client (the mobile app) keeps the session token the server minted.
+    const minted = res.headers.get("set-auth-token");
+    if (minted && auth.kind === "bearer") await auth.onToken?.(minted);
   };
   for (const n of SESSION_METHODS) backing[n] = "session";
 

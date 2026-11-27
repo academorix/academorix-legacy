@@ -6,7 +6,6 @@ import { LockMode } from "@mikro-orm/core";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { warn } from "encore.dev/log";
-import { ObjectNotFound } from "encore.dev/storage/objects";
 import { config, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
@@ -16,9 +15,9 @@ import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { assertStorageRoom } from "../../lib/plan-limits";
 import { readOnlyError, suspendedError } from "../../lib/read-only";
 import { recordAudit } from "./audit-publish";
-import { brandAssetUrl, publishBrandAsset } from "./brand-assets";
+import { brandAssetUrl, publishBrandAsset, SITE_SHARE_IMAGE_PURPOSE } from "./brand-assets";
 import { careFiles, variantKey } from "./bucket";
-import { isDerivable, isVariant, removeVariants } from "./derive";
+import { isDerivable, isVariant } from "./derive";
 import { idempotencyStore } from "./cache";
 import { FileRow, type FileEntity } from "./entities";
 import { fileDerive, fileUploaded, type FileUploadedV1 } from "./events";
@@ -29,6 +28,7 @@ import { dequeueScan, enqueueScan, SCANNING_UNAVAILABLE_MESSAGE, scanAvailable }
 import { isSanitizedSvg, MAX_SVG_BYTES, SVG_MIME } from "./svg-sanitize";
 import { issueUploadUrl } from "./upload";
 import { SKILL_CLIP_PURPOSE } from "./skill-clip-purpose";
+import { REMOVING_STATUS, withStorageRetry } from "./storage-retry";
 import { FAKE_PART_BYTES, MATCH_VIDEO_PURPOSE, videoStorage } from "./video-storage";
 
 /** Highlight clips and reels (video.highlights): private, signed only through their owner. */
@@ -108,6 +108,16 @@ const PURPOSES = [
   // signs only the derived copy through `ownedFileUrl(s)`; never readable through `downloadUrl`
   // except by its uploader.
   "staff_official_photo",
+  // tenancy (ACA-2165): a document an academy sends Academorix for review on its Requirements page
+  // (trade licence, owner / coach identity, a signatory's authority letter). Private, scanned. Tenancy
+  // attaches it to the requirement item; the uploader and, once attached, the academy's owners / admins
+  // read it, and tenancy signs the reviewer's links as the academy (`ownedFileUrl`, the file's owner and
+  // purpose must match). Never public, never a variant, deleted with the item.
+  "requirement_document",
+  // marketing (ACA-712, SEO audit A5): the website's share image (link previews). Marketing
+  // attaches it to the academy (`attachSiteShareImage`, `site.content.edit`); only its EXIF-free
+  // 1024 px copy then goes to the public bucket (`brand-assets.ts`). Images only.
+  SITE_SHARE_IMAGE_PURPOSE,
 ] as const;
 
 /**
@@ -368,6 +378,12 @@ export const requestUpload = api(
         { voice: req.purpose === "message", allowSvg },
       );
       if (why) throw coded.invalidArgument("files_invalid_argument", why);
+      // A share image is a picture a link preview shows: never a PDF (ACA-712).
+      if (req.purpose === SITE_SHARE_IMAGE_PURPOSE && !req.mime.startsWith("image/"))
+        throw coded.invalidArgument(
+          "files_invalid_argument",
+          "The share image must be a picture (JPEG, PNG, WebP or HEIC)",
+        );
       // No scanner in this environment (ACA-2192): refuse before any row, link or object exists;
       // an upload stored here would sit in `scanning` forever and never be served.
       if (!scanAvailable())
@@ -582,12 +598,19 @@ function mayRead(a: AuthData, f: FileEntity): boolean {
     (f.purpose === "entity_document" &&
       f.ownerId !== null &&
       can(a, "settings.tenant.view", null)) ||
+    // A requirement document (ACA-2165: licence, identity, authority letter), once tenancy attached
+    // it to the requirement item: the academy's owners / admins who see its Requirements page.
+    (f.purpose === "requirement_document" &&
+      f.ownerId !== null &&
+      can(a, "settings.tenant.view", null)) ||
     // A staff profile photo, once its owner (tenancy's staff record) attached it, is shown
     // across the academy — rosters, the family app's coach card, the front desk — so any
     // member of the tenant may read it (`withTenant` above already bounds the tenant).
     (f.purpose === "profile_photo" && f.ownerId !== null) ||
     // The academy logo, once the saved theme attached it, brands every member's shell.
     (f.purpose === "brand_logo" && f.ownerId !== null) ||
+    // The website's share image, once marketing attached it to the academy: it is public anyway.
+    (f.purpose === SITE_SHARE_IMAGE_PURPOSE && f.ownerId !== null) ||
     // A stylised avatar's render / model (row 12.25), once development attached it to the
     // athlete: development only hands the id to members who can see that athlete.
     ((f.purpose === "avatar_render" || f.purpose === "avatar_model") && f.ownerId !== null) ||
@@ -651,7 +674,8 @@ export const downloadUrl = api(
       const f = await withTenant(await getOrm(), a, (em) =>
         em.findOne(FileRow, { id: fileId as never }),
       );
-      if (!f || !mayRead(a, f)) throw coded.notFound("files_file_not_found", "file not found");
+      if (!f || !mayRead(a, f) || f.status === REMOVING_STATUS)
+        throw coded.notFound("files_file_not_found", "file not found");
       if (f.status !== "clean")
         throw coded.failedPrecondition(
           "files_failed_precondition",
@@ -703,6 +727,8 @@ export const fileStatus = api(
 const ONE_OWNER_PURPOSES: ReadonlySet<string> = new Set([
   "community_media",
   "staff_official_photo",
+  // An identity or licence document belongs to one requirement item for good (ACA-2165).
+  "requirement_document",
 ]);
 
 /**
@@ -717,14 +743,28 @@ const STRICT_REMOVAL_PURPOSES: ReadonlySet<string> = new Set([
   "pickup_photo",
 ]);
 
-/** Remove one object; already gone counts as removed, anything else throws. */
-async function removeObjectStrict(key: string) {
-  try {
-    await careFiles.remove(key);
-  } catch (e) {
-    if (e instanceof ObjectNotFound || (e as Error | undefined)?.name === "ObjectNotFound") return;
-    throw e;
+/**
+ * Remove one file's objects (the original, its derived variants, a video's parts) and its scan
+ * queue entry. Runs with no transaction open; each delete is retried (storage-retry.ts) and an
+ * object already gone counts as removed. A strict purpose (and a video's parts) throws when a
+ * delete still fails; every other purpose logs it and carries on (best-effort, unchanged).
+ */
+async function removeStoredFile(f: FileEntity): Promise<void> {
+  // A match video or a skills clip is stored in parts (video-storage.ts).
+  if (f.purpose === MATCH_VIDEO_PURPOSE || f.purpose === SKILL_CLIP_PURPOSE)
+    await withStorageRetry(() => videoStorage().remove(f.objectKey, f.sizeBytes, FAKE_PART_BYTES));
+  const keys = [
+    f.objectKey,
+    ...f.variants.filter(isVariant).map((v) => variantKey(f.objectKey, v)),
+  ];
+  for (const key of keys) {
+    if (STRICT_REMOVAL_PURPOSES.has(f.purpose)) await withStorageRetry(() => careFiles.remove(key));
+    else
+      await withStorageRetry(() => careFiles.remove(key)).catch((e) =>
+        warn("files: remove failed", { fileId: f.id, error: String(e) }),
+      );
   }
+  await dequeueScan(f.objectKey);
 }
 
 /** Attach uploaded files to a record and grant its readers (messaging, documents). */
@@ -762,7 +802,8 @@ export const attachFiles = api(
             { lockMode: LockMode.PESSIMISTIC_WRITE },
           );
           // Only the uploader's own files can be attached by their request.
-          if (!f || f.uploadedBy !== a.userID)
+          // A file being removed (removeOwnedFiles, erasure) is as good as gone.
+          if (!f || f.uploadedBy !== a.userID || f.status === REMOVING_STATUS)
             throw coded.notFound("files_file_not_found", "file not found");
           if (req.purposes && !req.purposes.includes(f.purpose))
             throw coded.invalidArgument(
@@ -824,6 +865,14 @@ export const grantReaders = api(
  * business entity): the objects leave the bucket and the rows go, so no reader can download them
  * afterwards. Bounded to one purpose so an owner can only remove its own kind of file; `fileIds`
  * narrows it to some of them (absent = all).
+ *
+ * No storage call runs inside an open transaction (F34, ACA-1700): (1) a short transaction reads
+ * the rows and marks them `removing`, so from then on no URL is signed for them, they can't be
+ * attached and a scan verdict leaves them alone (it acts on `scanning` only); (2) the objects
+ * leave the bucket, each delete retried; (3) a second short transaction drops the rows. A strict
+ * purpose whose delete still fails throws and its rows stay `removing` (never served), so the
+ * owner keeps its record of the deletion and retries; an object already gone counts as removed,
+ * so the retry finishes.
  */
 export const removeOwnedFiles = api(
   {
@@ -842,34 +891,32 @@ export const removeOwnedFiles = api(
       const a = tenantCaller();
       if (req.fileIds?.length === 0) return { removed: 0 };
       for (const id of req.fileIds ?? []) fromPublicId("file", id);
-      return withTenant(await getOrm(), a, async (em) => {
-        const rows = await em.find(FileRow, {
+      const orm = await getOrm();
+      // (1) Read and mark, in one short transaction.
+      const rows = await withTenant(orm, a, async (em) => {
+        const found = await em.find(FileRow, {
           ownerId: req.ownerId,
           purpose: req.purpose,
           ...(req.fileIds ? { id: { $in: req.fileIds as never[] } } : {}),
         });
-        for (const f of rows) {
-          // A match video is stored in parts (video-storage.ts).
-          if (f.purpose === MATCH_VIDEO_PURPOSE || f.purpose === SKILL_CLIP_PURPOSE)
-            await videoStorage().remove(f.objectKey, f.sizeBytes, FAKE_PART_BYTES);
-          if (STRICT_REMOVAL_PURPOSES.has(f.purpose)) {
-            // Reported, not swallowed: the error rolls back and every row stays, so the owner
-            // keeps its record of the deletion and retries; an object already gone counts as
-            // removed, so the retry finishes (review 2026-11-14, H4).
-            await removeObjectStrict(f.objectKey);
-            for (const v of f.variants.filter(isVariant))
-              await removeObjectStrict(variantKey(f.objectKey, v));
-          } else {
-            await careFiles
-              .remove(f.objectKey)
-              .catch((e) => warn("files: remove failed", { fileId: f.id, error: String(e) }));
-            await removeVariants(f.objectKey, f.variants);
-          }
-          await dequeueScan(f.objectKey);
-        }
-        if (rows.length) await em.nativeDelete(FileRow, { id: { $in: rows.map((f) => f.id) } });
-        return { removed: rows.length };
+        if (found.length)
+          await em.nativeUpdate(
+            FileRow,
+            { id: { $in: found.map((f) => f.id) } },
+            { status: REMOVING_STATUS },
+          );
+        return found;
       });
+      if (!rows.length) return { removed: 0 };
+      // (2) The bucket, with no transaction open. A strict failure throws here: the rows stay
+      // `removing` for the owner's retry (review 2026-11-14, H4).
+      for (const f of rows) await removeStoredFile(f);
+      // (3) Drop the rows in a second short transaction. If it fails, the rows stay `removing`
+      // and the retry finds their objects already gone.
+      await withTenant(orm, a, (em) =>
+        em.nativeDelete(FileRow, { id: { $in: rows.map((f) => f.id) } }),
+      );
+      return { removed: rows.length };
     }),
 );
 

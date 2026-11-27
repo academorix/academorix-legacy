@@ -1,7 +1,13 @@
-import type { PackChange, PackPublishQuery, PackPublishView } from "@academorix/oversight-api";
-import { isApiError } from "@academorix/oversight-api";
+import type {
+  PackChange,
+  PackPublishQuery,
+  PackPublishView,
+  PendingAction,
+} from "@academorix/oversight-api";
+import { isApiError, isPendingApproval } from "@academorix/oversight-api";
 import {
   useApprovePackPublication,
+  useIntentKey,
   usePackPublish,
   useRequestPackPublication,
 } from "@academorix/oversight-api/react";
@@ -11,16 +17,20 @@ import { Button } from "@heroui/react";
 import { useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
 
+import { ApprovalSent } from "@/components/approval-kit";
 import { AuthorityMark } from "@/components/authority-mark";
 import { OfficialLine } from "@/components/case-kit";
+import { useEditGuard } from "@/components/conflict-guard";
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { ChoiceCards, DayField } from "@/components/fields";
-import { AsOfLine, Fact, Facts, Loading, ToneChip } from "@/components/kit";
+import { AsOfLine, Fact, Facts, Loading } from "@/components/kit";
+import { StatusChip } from "@/components/kit-console/status-chip";
 import { ErrorState } from "@/components/kit-console/error-state";
 import { KpiTile, KpiTiles } from "@/components/kpi";
 import { Notice } from "@/components/notice";
 import { OverlayConfirm, OverlaySheet } from "@/components/overlay";
 import { Picker } from "@/components/picker";
+import { RateLimitNotice, useRetryAfter } from "@/components/retry-after";
 import { useStandardWords } from "@/components/standards-kit";
 import { SuccessState } from "@/components/success-state";
 import { useFmt } from "@/lib/format";
@@ -47,22 +57,38 @@ type Step = (typeof STEPS)[number];
 /** The dates chosen so far: kept across closing and opening the drawer, gone on reload. */
 let kept: PackPublishQuery & { later?: boolean } = {};
 
+/*
+ * The changes table's cells that draw markup are components of their own, defined once here (a component
+ * defined inside a screen is a new component on every render). Each cell reads its words where it is drawn.
+ */
+
+function ChangedStandardCell({ change }: { change: PackChange }) {
+  const words = useStandardWords();
+  return (
+    <span className="block min-w-44">
+      {words.title(change)}
+      <span className="block font-mono text-xs font-normal text-muted" dir="ltr">
+        {change.key}
+      </span>
+    </span>
+  );
+}
+const changedStandardOf = (c: PackChange) => <ChangedStandardCell change={c} />;
+
+function ChangedAfterCell({ change }: { change: PackChange }) {
+  const sentence = useTextRef();
+  return <span className="font-medium">{sentence("oversight.standards.", change.after)}</span>;
+}
+const changedAfterOf = (c: PackChange) => <ChangedAfterCell change={c} />;
+
 function ChangesTable({ view }: { view: PackPublishView }) {
   const { t } = useI18n();
-  const words = useStandardWords();
   const sentence = useTextRef();
   const columns: SummaryColumn<PackChange>[] = [
     {
       id: "standard",
       header: t("oversight.cases.col.standard"),
-      cell: (c) => (
-        <span className="block min-w-44">
-          {words.title(c)}
-          <span className="block font-mono text-xs font-normal text-muted" dir="ltr">
-            {c.key}
-          </span>
-        </span>
-      ),
+      cell: changedStandardOf,
     },
     {
       id: "before",
@@ -72,7 +98,7 @@ function ChangesTable({ view }: { view: PackPublishView }) {
     {
       id: "after",
       header: t("oversight.standards.publish.versionCol", { version: view.pack.version }),
-      cell: (c) => <span className="font-medium">{sentence("oversight.standards.", c.after)}</span>,
+      cell: changedAfterOf,
     },
     {
       id: "effect",
@@ -307,7 +333,7 @@ function Review({ view }: { view: PackPublishView }) {
                   </span>
                 ) : null}
               </span>
-              <ToneChip
+              <StatusChip
                 icon={c.passed ? CircleCheck : CircleXmark}
                 label={
                   c.passed
@@ -358,8 +384,23 @@ export function PackPublishSheet({ onClose }: { onClose: () => void }) {
   });
   const request = useRequestPackPublication();
   const approve = useApprovePackPublication();
-  const [stale, setStale] = useState(false);
+  // A refusal that named a wait is counted down and the action that was refused waits for it.
+  const askWait = useRetryAfter(request.error);
+  const approveWait = useRetryAfter(approve.error);
+  // One intent per decision: asking and approving are different requests with their own keys, so
+  // a retry after a lost answer replays the first attempt. The publication is asked for on the
+  // draft as the person saw it (its revision): a draft saved meanwhile is "This changed while you
+  // were editing", the dates kept.
+  const askKey = useIntentKey();
+  const approveKey = useIntentKey();
+  const guard = useEditGuard({
+    revision: query.data?.revision,
+    reload: async () => (await query.refetch()).data?.revision,
+    intent: askKey,
+  });
   const [sent, setSent] = useState(false);
+  // Held for approval by a chain of the authority's own: nothing is asked for yet.
+  const [held, setHeld] = useState<PendingAction | null>(null);
   const [confirming, setConfirming] = useState(false);
 
   const view = query.data;
@@ -389,27 +430,48 @@ export function PackPublishSheet({ onClose }: { onClose: () => void }) {
       : text(view.pack.name);
 
   const submit = () => {
-    setStale(false);
     request.mutate(
       {
-        revision: view.revision,
+        revision: guard.revision ?? view.revision,
         takesEffect: plan.takesEffect,
         graceDays: plan.graceDays,
         noticeOn: plan.noticeOn,
       },
       {
-        onSuccess: () => {
+        intentKey: askKey,
+        onSuccess: (answer) => {
           kept = {};
-          setSent(true);
+          if (isPendingApproval(answer)) setHeld(answer.approval);
+          else setSent(true);
         },
         onError: (error) => {
-          if (isApiError(error, "aborted")) setStale(true);
-          else if (isApiError(error, "invalid_argument")) go("when");
+          if (guard.failed(error)) return;
+          if (isApiError(error, "invalid_argument")) go("when");
+          else if (isApiError(error, "failed_precondition") && error.reason === "approval_pending")
+            notify.error(t("oversight.standards.publish.approval_pending"));
           else notify.error(t("oversight.standards.publish.error"));
         },
       },
     );
   };
+
+  // Held by a chain: "Sent for approval", never "asked for", with a link to the approval.
+  if (held)
+    return (
+      <OverlaySheet
+        footer={
+          <Button size="sm" variant="primary" onPress={onClose}>
+            {t("oversight.success.finish")}
+          </Button>
+        }
+        kicker={kicker}
+        title={title}
+        width="wide"
+        onClose={onClose}
+      >
+        <ApprovalSent approval={held} onFinish={onClose} />
+      </OverlaySheet>
+    );
 
   // Asked for already: the drawer shows where the publication stands, and the approver's yes.
   if (publication || sent) {
@@ -422,7 +484,12 @@ export function PackPublishSheet({ onClose }: { onClose: () => void }) {
               {t("oversight.success.finish")}
             </Button>
           ) : (
-            <Button size="sm" variant="primary" onPress={() => setConfirming(true)}>
+            <Button
+              isDisabled={approveWait.waiting}
+              size="sm"
+              variant="primary"
+              onPress={() => setConfirming(true)}
+            >
               {t("oversight.standards.publish.approveAction", { version: view.pack.version })}
             </Button>
           )
@@ -432,6 +499,7 @@ export function PackPublishSheet({ onClose }: { onClose: () => void }) {
         width="wide"
         onClose={onClose}
       >
+        <RateLimitNotice error={approve.error} />
         {sent ? (
           <SuccessState
             next={t("oversight.standards.publish.sentNext", {
@@ -498,6 +566,7 @@ export function PackPublishSheet({ onClose }: { onClose: () => void }) {
             approve.mutate(
               {},
               {
+                intentKey: approveKey,
                 onSuccess: () => {
                   setConfirming(false);
                   notify.success(
@@ -545,7 +614,7 @@ export function PackPublishSheet({ onClose }: { onClose: () => void }) {
           ) : null}
           {last ? (
             <Button
-              isDisabled={blocked || !view.can.publish}
+              isDisabled={blocked || !view.can.publish || guard.changed || askWait.waiting}
               isPending={request.isPending}
               size="sm"
               variant="primary"
@@ -572,22 +641,12 @@ export function PackPublishSheet({ onClose }: { onClose: () => void }) {
       width="wide"
       onClose={onClose}
     >
-      {stale ? (
-        <Notice kind="warning" role="alert" title={t("oversight.standards.publish.stale")}>
-          <Button
-            size="sm"
-            variant="secondary"
-            onPress={() => {
-              setStale(false);
-              void query.refetch();
-            }}
-          >
-            {t("oversight.standards.publish.reload")}
-          </Button>
-        </Notice>
+      {guard.changed ? (
+        guard.notice
       ) : !view.can.publish ? (
         <Notice kind="info" title={t("oversight.standards.publish.readOnly")} />
       ) : null}
+      <RateLimitNotice error={request.error} />
 
       <Stepper
         aria-label={t("oversight.standards.publish.steps")}

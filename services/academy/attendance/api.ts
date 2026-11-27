@@ -12,6 +12,7 @@ import { allowedOn, hasRoleOn } from "../../lib/relations";
 import { recordAudit } from "./audit-publish";
 import { IdempotencyRow, MarkRow, RegisterRow, type Mark, type Register } from "./entities";
 import { absenceStreaks, streaksToAlert } from "./absence-streak";
+import { trainingStreak } from "./training-streak";
 import {
   attendanceConflictDetected,
   attendanceCorrected,
@@ -1259,6 +1260,45 @@ export const athleteAttendance = api(
           rate: seen === 0 ? null : Math.round(((counts.present + counts.late) / seen) * 100),
           counts,
         };
+      });
+    }),
+);
+
+/** How many confirmed registers the streak looks back over (newest first). */
+const STREAK_WINDOW = 200;
+
+/**
+ * `GET /attendance/me/streak` — the signed-in athlete's own training streak (FA-12d, ACA-702):
+ * sessions attended (present or late) in a row up to the latest confirmed register, and the best
+ * run in the last 200 registers; an excused session neither extends nor ends it. The athlete is
+ * the caller's own record in the active academy (people's answer, never a request parameter);
+ * `streak` is null when the caller has no athlete record here. Counts only, no other field.
+ */
+export const myTrainingStreak = api(
+  { expose: true, auth: true, method: "GET", path: "/attendance/me/streak" },
+  async (): Promise<{ streak: { current: number; best: number } | null }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const { athleteId } = await people.relationships();
+      if (!athleteId) return { streak: null };
+      return withTenant(await getOrm(), a, async (em) => {
+        const marks = await em.find(
+          MarkRow,
+          { athleteId: athleteId as never },
+          { filters: { scope: false } },
+        );
+        if (!marks.length) return { streak: { current: 0, best: 0 } };
+        const regs = await em.find(
+          RegisterRow,
+          { eventId: { $in: marks.map((m) => m.eventId) as never[] }, state: "confirmed" },
+          { orderBy: { createdAt: "desc" }, limit: STREAK_WINDOW, filters: { scope: false } },
+        );
+        const byEvent = new Map(marks.map((m) => [m.eventId as string, m.status]));
+        const statuses = regs.flatMap((r) => {
+          const s = byEvent.get(r.eventId as string);
+          return s === undefined ? [] : [s];
+        });
+        return { streak: trainingStreak(statuses) };
       });
     }),
 );

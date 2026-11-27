@@ -7,7 +7,7 @@
   .ig-sec {
     position: relative;
     padding: var(--ld-sec) var(--ld-gutter);
-    scroll-margin-top: calc(var(--ld-header-h) + 56px);
+    scroll-margin-top: calc(var(--ld-stack-h) + 56px);
   }
   .ig-hero {
     padding-block: 72px 64px;
@@ -410,8 +410,7 @@
   .ig-points b {
     font: 600 16px/1.35 var(--font-sans);
   }
-  .ig-points span,
-  .ov-aud > li > span:last-child {
+  .ig-points span {
     grid-column: 2;
     font-size: 14px;
     line-height: 1.45;
@@ -428,7 +427,7 @@
   }
   .ig-side {
     position: sticky;
-    top: calc(var(--ld-header-h) + 16px);
+    top: calc(var(--ld-stack-h) + 16px);
     align-self: start;
     display: flex;
     flex-direction: column;
@@ -504,7 +503,7 @@
     text-underline-offset: 3px;
   }
   .ig-catsec {
-    scroll-margin-top: calc(var(--ld-header-h) + 56px);
+    scroll-margin-top: calc(var(--ld-stack-h) + 56px);
   }
   .ig-cathead {
     display: flex;
@@ -1317,7 +1316,7 @@
   }
   .dt-side {
     position: sticky;
-    top: calc(var(--ld-header-h) + 24px);
+    top: calc(var(--ld-stack-h) + 24px);
     display: flex;
     flex-direction: column;
     gap: 16px;

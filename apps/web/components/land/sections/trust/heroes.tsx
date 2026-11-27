@@ -21,14 +21,12 @@ import type {
 
 import { Bars, Cap, Eyebrow, More, Picto, Status, Title } from "../../kit/base";
 import { Actions, Cta } from "../../kit/cta";
-import { FitBox } from "../../kit/fit-scale";
 import { Lift } from "../../kit/frames";
 import { Shot } from "../../kit/shot";
 import type { SectionProps } from "../types";
 import { CountryFlag as Flag, isCountryCode as isFlagCode } from "../../kit/country-flag";
 import { ResidencyHeroMap } from "./hero-map";
 import { HOME_MS, LATE_MS, PLACE_MS, arcArrive, delay } from "./map-motion";
-import { SceneLines } from "./map-drawing";
 import { ProviderName } from "./provider-name";
 import { TrustSceneFigure } from "./scene-motion";
 

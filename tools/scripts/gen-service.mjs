@@ -21,9 +21,10 @@
 // defineService({...})` made only of literals. It is READ with the TypeScript parser, never run.
 // From it the generator writes `encore.service.ts`, `db.ts`, `orm.ts`, `cache.ts`,
 // `audit-publish.ts`, `support-recorder.ts`, `erasure.ts` and `api.ts` (and `topics.ts`,
-// `subscriptions.ts`, `cron.ts` when the declaration generates those), each starting with a
-// GENERATED header that carries the declaration's hash, formatted by the repository's oxfmt.
-// Deterministic: no clock, no random value.
+// `subscriptions.ts`, `cron.ts`, `workflow-triggers.ts` when the declaration generates those), each
+// starting with a GENERATED header that carries the declaration's hash, formatted by the repository's
+// oxfmt. Deterministic: no clock, no random value. A declaration that names `preset` takes the
+// defaults of that preset in `services/app.declaration.ts` (`defineApp`) first.
 import { spawnSync } from "node:child_process";
 import {
   cpSync,
@@ -47,6 +48,7 @@ import {
   validateDeclaration,
   validateFolder,
 } from "./lib/gen-service/declaration.mjs";
+import { applyPreset, readApp } from "./lib/gen-service/app.mjs";
 import { emitAll } from "./lib/gen-service/emit.mjs";
 import { mergeRegistry, registryRows } from "./lib/gen-service/registry-rows.mjs";
 import { readServiceFrom } from "./lib/gen-service/read-service.mjs";
@@ -163,6 +165,11 @@ export function generate({
     list: () => list(serviceDir),
   });
   if (!parsed.value) return { findings: parsed.findings, files: [] };
+  // `preset: "<name>"`: the defaults of services/app.declaration.ts, written into the model (and so hashed)
+  if (parsed.value.preset !== undefined) {
+    const presetFindings = applyPreset(parsed.value, parsed.locs, readApp(ts, read), file);
+    if (presetFindings.length) return { findings: presetFindings, files: [] };
+  }
 
   const entitiesText = read(`${serviceDir}/entities.ts`);
   const entities =
@@ -440,6 +447,16 @@ function main(argv) {
   const ts = loadTypeScript(toolsRoot);
   const all = [];
   const generatedAll = [];
+  if (flag("--all")) {
+    const app = readApp(ts, (rel) => {
+      try {
+        return readFileSync(join(root, rel), "utf8");
+      } catch {
+        return undefined;
+      }
+    });
+    all.push(...app.findings);
+  }
   for (const id of ids) {
     const g = generate({ root, id, ts, unsplit: flag("--unsplit") });
     if (g.findings.length) {
@@ -489,6 +506,13 @@ function main(argv) {
     }
   }
   if (all.length) {
+    const seen = new Set();
+    const once = all.filter((f) => {
+      const k = JSON.stringify(f);
+      return seen.has(k) ? false : (seen.add(k), true);
+    });
+    all.length = 0;
+    all.push(...once);
     report(all, { argv });
     return summarize(all).error > 0 ? 1 : 0;
   }

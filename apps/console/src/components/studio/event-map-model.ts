@@ -1,3 +1,5 @@
+import { sport, type EventMapConfig } from "@academorix/domain";
+
 /*
  * Two-tap tagging (row 12.24): the undo / redo stack of the tags this coach made on this
  * screen, and the event clock. Undo and redo are server writes (`voidMapEvent`); this only
@@ -58,4 +60,25 @@ export function nudge(p: { x: number; y: number }, key: string): { x: number; y:
     default:
       return null;
   }
+}
+
+/** What `athleteEventMap` answers per sport, structurally (the profile map reads only these). */
+interface SportMapView {
+  sportKey: string;
+  events: readonly { voided?: boolean }[];
+}
+
+/**
+ * The maps an athlete's profile shows (ACA-315): sports that have an event map
+ * (`sport(key).studio.eventMap`) and at least one live (not voided) tag, with the voided tags left
+ * out. Who may read them is the server's answer; this only drops what there is nothing to draw for.
+ */
+export function profileEventMaps<V extends SportMapView>(
+  views: readonly V[],
+): { view: V; config: EventMapConfig; events: V["events"][number][] }[] {
+  return views.flatMap((view) => {
+    const config = sport(view.sportKey).studio.eventMap;
+    const events = view.events.filter((e) => !e.voided);
+    return config && events.length ? [{ view, config, events }] : [];
+  });
 }

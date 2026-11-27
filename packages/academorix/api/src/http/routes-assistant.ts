@@ -51,6 +51,12 @@ export const ASSISTANT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } 
     endpoint: "POST /ai/settings/check",
     impl: (c) => (i) => wire(c.enc.ai.checkAiProvider(i)),
   },
+  // Operator-only, tagged operator-system in ai, so it is reachable outside a support session.
+  aiProviderHealth: {
+    service: "ai",
+    endpoint: "GET /ai/operator/providers",
+    impl: (c) => () => wire(c.enc.ai.providerHealthLines()),
+  },
   myAiCredits: {
     service: "ai",
     endpoint: "GET /ai/credits/me",

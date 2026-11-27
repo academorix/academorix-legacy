@@ -310,7 +310,7 @@
     padding: clamp(52px, 6vw, 88px) var(--ld-gutter);
     background: var(--volt);
     color: var(--ink);
-    scroll-margin-block-start: var(--ld-header-h);
+    scroll-margin-block-start: var(--ld-stack-h);
   }
   .ao-em-sig {
     display: grid;

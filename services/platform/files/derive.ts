@@ -53,6 +53,8 @@ const DERIVED_PURPOSES: ReadonlySet<string> = new Set([
   "community_media",
   // A staff official photo (2026-11-14): shown only as its EXIF-free copy, signed by tenancy.
   "staff_official_photo",
+  // The website's share image (ACA-712): only its EXIF-free 1024 px copy is ever made public.
+  "site_share_image",
 ]);
 
 export const isDerivable = (f: Pick<FileEntity, "purpose" | "mime">): boolean =>

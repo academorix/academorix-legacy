@@ -65,7 +65,19 @@ type Catalogs = Record<string, Record<string, string>>;
  */
 const LOADERS: Record<string, () => Promise<Record<string, string>>> = {
   ar: () => import("@academorix/i18n/locales/ar.json").then((m) => m.default),
+  hi: () => import("@academorix/i18n/locales/hi.json").then((m) => m.default),
+  ur: () => import("@academorix/i18n/locales/ur.json").then((m) => m.default),
+  bn: () => import("@academorix/i18n/locales/bn.json").then((m) => m.default),
+  ml: () => import("@academorix/i18n/locales/ml.json").then((m) => m.default),
+  fil: () => import("@academorix/i18n/locales/fil.json").then((m) => m.default),
+  fa: () => import("@academorix/i18n/locales/fa.json").then((m) => m.default),
   ru: () => import("@academorix/i18n/locales/ru.json").then((m) => m.default),
+  "zh-Hans": () => import("@academorix/i18n/locales/zh-Hans.json").then((m) => m.default),
+  fr: () => import("@academorix/i18n/locales/fr.json").then((m) => m.default),
+  es: () => import("@academorix/i18n/locales/es.json").then((m) => m.default),
+  "pt-BR": () => import("@academorix/i18n/locales/pt-BR.json").then((m) => m.default),
+  de: () => import("@academorix/i18n/locales/de.json").then((m) => m.default),
+  tr: () => import("@academorix/i18n/locales/tr.json").then((m) => m.default),
 };
 
 /*
@@ -82,12 +94,36 @@ const DEFERRED_LOADERS: Record<
   help: {
     en: () => import("virtual:console-i18n/help-en").then((m) => m.default),
     ar: () => import("virtual:console-i18n/help-ar").then((m) => m.default),
+    hi: () => import("virtual:console-i18n/help-hi").then((m) => m.default),
+    ur: () => import("virtual:console-i18n/help-ur").then((m) => m.default),
+    bn: () => import("virtual:console-i18n/help-bn").then((m) => m.default),
+    ml: () => import("virtual:console-i18n/help-ml").then((m) => m.default),
+    fil: () => import("virtual:console-i18n/help-fil").then((m) => m.default),
+    fa: () => import("virtual:console-i18n/help-fa").then((m) => m.default),
     ru: () => import("virtual:console-i18n/help-ru").then((m) => m.default),
+    "zh-Hans": () => import("virtual:console-i18n/help-zh-Hans").then((m) => m.default),
+    fr: () => import("virtual:console-i18n/help-fr").then((m) => m.default),
+    es: () => import("virtual:console-i18n/help-es").then((m) => m.default),
+    "pt-BR": () => import("virtual:console-i18n/help-pt-BR").then((m) => m.default),
+    de: () => import("virtual:console-i18n/help-de").then((m) => m.default),
+    tr: () => import("virtual:console-i18n/help-tr").then((m) => m.default),
   },
   story: {
     en: () => import("virtual:console-i18n/story-en").then((m) => m.default),
     ar: () => import("virtual:console-i18n/story-ar").then((m) => m.default),
+    hi: () => import("virtual:console-i18n/story-hi").then((m) => m.default),
+    ur: () => import("virtual:console-i18n/story-ur").then((m) => m.default),
+    bn: () => import("virtual:console-i18n/story-bn").then((m) => m.default),
+    ml: () => import("virtual:console-i18n/story-ml").then((m) => m.default),
+    fil: () => import("virtual:console-i18n/story-fil").then((m) => m.default),
+    fa: () => import("virtual:console-i18n/story-fa").then((m) => m.default),
     ru: () => import("virtual:console-i18n/story-ru").then((m) => m.default),
+    "zh-Hans": () => import("virtual:console-i18n/story-zh-Hans").then((m) => m.default),
+    fr: () => import("virtual:console-i18n/story-fr").then((m) => m.default),
+    es: () => import("virtual:console-i18n/story-es").then((m) => m.default),
+    "pt-BR": () => import("virtual:console-i18n/story-pt-BR").then((m) => m.default),
+    de: () => import("virtual:console-i18n/story-de").then((m) => m.default),
+    tr: () => import("virtual:console-i18n/story-tr").then((m) => m.default),
   },
 };
 

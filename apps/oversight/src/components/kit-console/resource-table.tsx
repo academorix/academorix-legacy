@@ -21,6 +21,7 @@ import { selectionNote, skeletonRows } from "@/lib/cursor-list";
 import { useDensity } from "@/lib/density";
 import { useFmt } from "@/lib/format";
 import { useT } from "@/lib/i18n";
+import { OfflineState, StaleLine } from "@/components/stale-line";
 
 import { ColumnCustomizer } from "./column-customizer";
 import { EmptyState } from "./empty-state";
@@ -88,7 +89,14 @@ export interface RowAction<T> {
 export interface ResourceTableProps<T> {
   /** The read behind the list and the rows it answered (`undefined` until the first answer). */
   resource: {
-    query: { isError: boolean; error: unknown; isFetching: boolean; refetch: () => unknown };
+    query: {
+      isError: boolean;
+      error: unknown;
+      isFetching: boolean;
+      /** The read waits for the network (`fetchStatus === "paused"`). */
+      isPaused?: boolean;
+      refetch: () => unknown;
+    };
     rows: readonly T[] | undefined;
     /** Rows matching the query on the server, across every page. */
     total?: number;
@@ -337,6 +345,9 @@ export function ResourceTable<T>({
   let body: ReactNode;
   if (query.isError && !rows) {
     body = <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
+  } else if (!rows && query.isPaused) {
+    // No network and nothing to show: say so, never a skeleton that does not end.
+    body = <OfflineState onRetry={() => void query.refetch()} />;
   } else if (!rows) {
     body = <LoadingRows label={t("oversight.state.loading")} />;
   } else if (rows.length === 0) {
@@ -606,6 +617,11 @@ export function ResourceTable<T>({
           ) : null}
         </div>
       </div>
+      {query.isPaused && !query.isError && rows ? (
+        <div className="px-4 pb-1">
+          <StaleLine at={updatedAt ?? 0} kind="paused" onRefresh={() => void query.refetch()} />
+        </div>
+      ) : null}
       {query.isError && rows ? (
         <div
           className="flex flex-wrap items-center gap-2 px-4 pb-2 text-sm text-danger"

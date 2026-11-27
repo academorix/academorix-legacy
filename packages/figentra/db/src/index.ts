@@ -10,4 +10,4 @@ export {
   scopedColumns,
   withTenant,
   withScope,
-} from "./academorix";
+} from "./binding";

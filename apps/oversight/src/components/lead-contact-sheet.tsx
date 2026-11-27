@@ -1,20 +1,26 @@
 import type { TriageOverdue } from "@academorix/oversight-api";
 import { isApiError } from "@academorix/oversight-api";
-import { useContactSafeguardingLead, useSession } from "@academorix/oversight-api/react";
+import {
+  useContactSafeguardingLead,
+  useIntentKey,
+  useSession,
+} from "@academorix/oversight-api/react";
 import { Button } from "@heroui/react";
 import { useState } from "react";
 
 import { OverlayCancel, OverlaySheet } from "@/components/overlay";
+import { RateLimitNotice, useRetryAfter } from "@/components/retry-after";
 import { SuccessState } from "@/components/success-state";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import { isDemo } from "@/lib/mode";
 import { notify } from "@/lib/notify";
 
 /*
  * "Contact the academy's lead" (board CcSafeguarding): the message to the safeguarding lead of
  * an academy whose triage is past its time, drafted from the alert's own figures and shown whole
  * before it is sent. Counts and times only: it holds no record, category, note or name, and the
- * sheet has no field to write one. In the demo nothing leaves the page; the server keeps that it
+ * sheet has no field to write one. In the beta preview nothing leaves the page; the server keeps that it
  * was sent, by whom and when, and the alert says so afterwards.
  */
 
@@ -22,7 +28,14 @@ export function LeadContactSheet({ item, onClose }: { item: TriageOverdue; onClo
   const { t, text, inSentence } = useI18n();
   const { time } = useFmt();
   const send = useContactSafeguardingLead();
-  const authority = useSession().data?.authority.shortName ?? "";
+  const wait = useRetryAfter(send.error);
+  // One intent per open sheet: a retry after a lost answer replays the first attempt, so the lead
+  // is contacted once.
+  const intent = useIntentKey();
+  const session = useSession().data;
+  const authority = session?.authority.shortName ?? "";
+  // The preview says nothing leaves the page; a real environment says what the server keeps.
+  const preview = isDemo && session?.environment === "beta";
   const [sentAt, setSentAt] = useState<string | null>(null);
   const academy = item.academy ? text(item.academy.name) : "";
 
@@ -30,6 +43,7 @@ export function LeadContactSheet({ item, onClose }: { item: TriageOverdue; onClo
     send.mutate(
       { triageId: item.id },
       {
+        intentKey: intent,
         onSuccess: (contact) => setSentAt(contact.at),
         onError: (error) => {
           const reason = isApiError(error, "failed_precondition")
@@ -56,7 +70,13 @@ export function LeadContactSheet({ item, onClose }: { item: TriageOverdue; onClo
         ) : (
           <>
             <OverlayCancel>{t("oversight.plan.cancel")}</OverlayCancel>
-            <Button isPending={send.isPending} size="sm" variant="primary" onPress={submit}>
+            <Button
+              isDisabled={wait.waiting}
+              isPending={send.isPending}
+              size="sm"
+              variant="primary"
+              onPress={submit}
+            >
               {t("oversight.safeguarding.contact.send")}
             </Button>
           </>
@@ -66,6 +86,7 @@ export function LeadContactSheet({ item, onClose }: { item: TriageOverdue; onClo
       title={t("oversight.safeguarding.contact.title")}
       onClose={onClose}
     >
+      <RateLimitNotice error={send.error} />
       {sentAt ? (
         <SuccessState
           next={t("oversight.safeguarding.contact.doneNext", { time: sentAt })}
@@ -99,7 +120,13 @@ export function LeadContactSheet({ item, onClose }: { item: TriageOverdue; onClo
             <p className="text-muted">{t("oversight.safeguarding.contact.body.3")}</p>
           </section>
           <p className="text-sm">{t("oversight.safeguarding.contact.note")}</p>
-          <p className="text-xs text-muted">{t("oversight.safeguarding.contact.demo")}</p>
+          <p className="text-xs text-muted">
+            {t(
+              preview
+                ? "oversight.demo.safeguardingContact"
+                : "oversight.safeguarding.contact.kept",
+            )}
+          </p>
         </div>
       )}
     </OverlaySheet>

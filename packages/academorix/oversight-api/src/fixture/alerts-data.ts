@@ -320,6 +320,27 @@ export const ALERT_SEEDS: readonly AlertSeed[] = [
   },
 ];
 
+/**
+ * An alert raised while the demo runs: a worry about a child's safety reported on a visit. It carries a count and
+ * the academy and nothing of the child or the report (the report itself keeps only its fact and its time), and
+ * only the safeguarding role learns which academy (`safeguarding`).
+ */
+export interface RaisedAlert {
+  id: string;
+  serial: string;
+  level: AlertSeed["level"];
+  signal: AlertSeed["signal"];
+  academy: AcademyKey;
+  /** Local time, as the sample world's own. */
+  since: string;
+  params: Readonly<Record<string, string | number>>;
+  safeguarding: true;
+  assignedTo: OfficialKey;
+}
+
+/** A raised alert as the list reads every alert. */
+export const raisedSeed = (r: RaisedAlert): AlertSeed => ({ ...r, params: () => r.params });
+
 /** What the demo kept about each alert. Absent keys mean the seed's own answer. */
 export interface StoredAlert {
   acknowledged?: { by: string; at: string };

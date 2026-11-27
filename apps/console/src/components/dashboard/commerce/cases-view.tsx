@@ -33,11 +33,12 @@ import { FileLinkList } from "@/components/platform/files/file-link-list";
 import { useT } from "@/lib/i18n";
 
 import {
+  type BulkAction,
+  recordRouteGate,
+  type ResourceColumn,
   ResourcePageHeader,
   ResourceTable,
   useResource,
-  type BulkAction,
-  type ResourceColumn,
 } from "../crud";
 import {
   DrawerFacts,
@@ -52,7 +53,6 @@ import {
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { formatDate } from "../format";
 import { RowsSkeleton } from "../ui";
-import { recordRouteGate } from "../crud/record-route";
 import {
   Bound,
   CASE_STATUS,

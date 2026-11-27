@@ -82,3 +82,13 @@ Turn it on in production only after every gate item is ticked:
 - [ ] Cost: per-check price and monthly volume agreed; Didit console spend alert set. The ops console's
       Identity review page shows provider sessions per month × provider × KYC / KYB
       (`GET /verification/review/usage`, reviewers only) to compare against the rate card.
+
+## Generated files
+
+`service.declaration.ts` declares the service (name, middlewares, database, idempotency, audit, erasure, the evidence
+retention cron, the four generated endpoints). `node tools/scripts/gen-service.mjs platform/verification` turns it into
+`encore.service.ts`, `db.ts`, `orm.ts`, `cache.ts`, `audit-publish.ts`, `erasure.ts`, `cron.ts` and `api.ts`; add
+`--check` to verify them (exit 1 if one is stale, missing or edited by hand). These eight files are generated: edit
+the declaration, never them. The handlers of `myCases`, `getCase`, `recordConsent` and `appealCase` are in `cases.ts`,
+the wire types in `wire.ts`; every other endpoint is written by hand (`open.ts`, `badges.ts`, `session.ts`, `kyb.ts`,
+`review.ts`, `webhook.ts`, `retention.ts`).

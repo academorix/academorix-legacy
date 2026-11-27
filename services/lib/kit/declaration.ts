@@ -351,7 +351,13 @@ export interface ServiceDeclaration {
   name: string;
   /** The doc comment of encore.service.ts. */
   summary: string;
-  middlewares: readonly MiddlewareToken[];
+  /**
+   * A preset of `services/app.declaration.ts` (`defineApp`): its middlewares, idempotency, audit and the
+   * defaults of generated topics and subscriptions fill what this declaration leaves out (G24).
+   */
+  preset?: string;
+  /** Required unless the `preset` gives them. */
+  middlewares?: readonly MiddlewareToken[];
   database?: {
     name: string;
     migrations: "./migrations";
@@ -394,6 +400,18 @@ export interface ServiceDeclaration {
       typeImports?: readonly TypeImport[];
       delivery?: "at-least-once" | "exactly-once";
       /**
+       * The payload's literal `version: N` (docs/standards/event-versioning.md, G22). Required unless
+       * `internalJob`. A topic named `<name>-vN` has version N; a version 2 or later is a topic of its own.
+       */
+      version?: number;
+      /**
+       * A version 2 or later names the topic of version N-1, declared in this declaration, or
+       * `{ name, removed: true }` once that topic is gone. Written as the `@supersedes` JSDoc tag.
+       */
+      supersedes?: string | { name: string; removed?: true };
+      /** Only this service publishes and subscribes: exempt from versioning (`@internal-job`). */
+      internalJob?: true;
+      /**
        * The generated file this topic is written to: `./<name>` (no extension, one segment of the service
        * folder) writes `<name>.ts`; absent = `topics.ts`. Topics that name the same file share it. For a
        * service whose events other services already import (`./events`): the file is generated (header) and
@@ -420,6 +438,12 @@ export interface ServiceDeclaration {
     )[];
   };
   /**
+   * `true`: the durable workflow engine's triggers are generated into `workflow-triggers.ts` (G23): the
+   * `<name>-workflow-tick` topic and its subscription, the `POST /internal/<name>/workflows/tick` sweeper and
+   * the `<name>-workflows` cron. The engine is the service's own `workflows()` in `./workflows`.
+   */
+  workflows?: true | { title?: string; every?: string; maxConcurrency?: number };
+  /**
    * The inline format, until M2 removes it: absent in the split format, where each endpoint is its own
    * file. Both at once is refused (G18); after M2 this is refused (G19).
    */
@@ -435,6 +459,35 @@ export interface ServiceDeclaration {
 }
 
 export function defineService<const D extends ServiceDeclaration>(declaration: D): D {
+  return declaration;
+}
+
+/** The service defaults one preset gives (`services/app.declaration.ts`). A service's own value wins. */
+export interface ServicePreset {
+  middlewares?: readonly MiddlewareToken[];
+  /** Taken only by a service with a keyed write. */
+  idempotency?: { keyspace: "idempotencyStore"; hours: number };
+  /** Taken only by a service with an audited write. */
+  audit?: { recorders: readonly ("recordAudit" | "recordSystemAudit")[] };
+  /** The default of every generated topic. */
+  topics?: { delivery?: "at-least-once" | "exactly-once" };
+  /** The defaults of every generated subscription. */
+  subscriptions?: {
+    ackDeadline?: string;
+    maxConcurrency?: number;
+    retryPolicy?: { minBackoff?: string; maxBackoff?: string; maxRetries: number };
+  };
+}
+
+/**
+ * `services/app.declaration.ts`: the app's service presets, by lower kebab name. The gateway and CORS stay
+ * in `services/encore.app` (one gateway per product) and are refused here. Read by the generator, never run.
+ */
+export interface AppDeclaration {
+  presets?: Readonly<Record<string, ServicePreset>>;
+}
+
+export function defineApp<const D extends AppDeclaration>(declaration: D): D {
   return declaration;
 }
 

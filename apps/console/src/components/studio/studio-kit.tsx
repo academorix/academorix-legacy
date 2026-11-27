@@ -18,7 +18,7 @@ import { NavLink } from "react-router";
 
 import { useT } from "@/lib/i18n";
 
-import { errorMessage } from "@/components/dashboard/crud/use-resource";
+import { errorMessage } from "@/components/dashboard/crud";
 import { notify } from "@/components/platform/notify";
 import { formatShortDate, formatTimeRange } from "@/components/dashboard/format";
 import { EnumCombobox } from "@/components/dashboard/pickers";

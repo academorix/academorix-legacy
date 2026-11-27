@@ -17,7 +17,7 @@
 //                 `box-secrets --`. Read only: it never changes anything.
 //
 // What counts as ambiguous, for each owned pattern `<host>/*` (an owned wildcard host such as
-// `*.sites-staging.academorix.com/*` can only clash with a route of the same pattern):
+// `*-sites-staging.academorix.com/*` can only clash with a route of the same pattern):
 //   - a Custom Domain on <host> that belongs to a Worker other than the edge;
 //   - a route on <host> (any path pattern, including a no-Worker exclusion) other than the owned
 //     pattern itself, or the owned pattern pointing at a Worker other than the edge.

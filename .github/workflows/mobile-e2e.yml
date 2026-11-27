@@ -4,11 +4,15 @@
 # journeys on both (en, then ar for the full suite), compares screenshots when baselines exist,
 # and uploads reports, screenshots and diffs.
 #
-# Secrets by NAME only, read from repository / environment secrets (`secrets.*`; there is no vault
-# step in this workflow, a human sets each value): HEROUI_AUTH_TOKEN, UNIWIND_AUTH_TOKEN (licensed
-# installs), DEMO_PASSWORD, EMAIL_SARA, EMAIL_LINA, EMAIL_ZAIN, EMAIL_HESSA (staging persona
-# sign-in). Masked by GitHub, never echoed. A green run here does not open production.yml's gate
-# (that reads EAS runs).
+# Secrets by NAME only; a human sets every value, none is written in a file (spec 050 task 11.5):
+#   Infisical vault `/ci`, env `staging`, via GitHub OIDC (.github/actions/vault-secrets, needs the
+#   repository variables INFISICAL_IDENTITY_ID + INFISICAL_PROJECT_SLUG): HEROUI_AUTH_TOKEN,
+#   UNIWIND_AUTH_TOKEN (licensed installs), DEMO_PASSWORD, EMAIL_SARA, EMAIL_LINA, EMAIL_ZAIN,
+#   EMAIL_HESSA (staging persona sign-in). Masked in every log line, never echoed.
+#   Fallback while the vault is not wired: repository / environment secrets of the same names. A
+#   vault value always wins; the fallback only fills a name the vault left empty.
+# A green run here does not open production.yml's gate (that reads EAS runs); for a local release
+# build the runbook (docs/runbooks/mobile-release.md §4 step 2) accepts a green run of this workflow.
 #
 # External dependencies of this run (a slow or changed one fails or flakes it, which is not a bug in
 # the app): the STAGING API the app signs in to at test time (EXPO_PUBLIC_APP_ENV: staging), the
@@ -31,19 +35,16 @@ concurrency:
 
 permissions:
   contents: read
-  
+
 jobs:
   journeys:
     name: Maestro journeys (iPhone + iPad)
     runs-on: macos-15
     timeout-minutes: 120
+    permissions:
+      contents: read
+      id-token: write # vault OIDC (Infisical /ci)
     env:
-      # From repository / environment secrets (values set by a human; names only here).
-      DEMO_PASSWORD: ${{ secrets.DEMO_PASSWORD }}
-      EMAIL_SARA: ${{ secrets.EMAIL_SARA }}
-      EMAIL_LINA: ${{ secrets.EMAIL_LINA }}
-      EMAIL_ZAIN: ${{ secrets.EMAIL_ZAIN }}
-      EMAIL_HESSA: ${{ secrets.EMAIL_HESSA }}
       CI: "1"
       EXPO_PUBLIC_APP_ENV: staging
       IPHONE: iPhone 17
@@ -53,10 +54,34 @@ jobs:
       SUITE: ${{ inputs.suite }}
     steps:
       - uses: actions/checkout@v7
+      # Infisical /ci (staging) over OIDC: exports the licence tokens and the sign-in values to the
+      # job, masked. A no-op while vars.INFISICAL_IDENTITY_ID is unset.
+      - uses: ./.github/actions/vault-secrets
+        with:
+          identity-id: ${{ vars.INFISICAL_IDENTITY_ID }}
+          project-slug: ${{ vars.INFISICAL_PROJECT_SLUG }}
+          env-slug: staging
+      # Fallback: a repository / environment secret fills only a name the vault left empty.
+      - name: Fallback to repository secrets
+        env:
+          FALLBACK_DEMO_PASSWORD: ${{ secrets.DEMO_PASSWORD }}
+          FALLBACK_EMAIL_SARA: ${{ secrets.EMAIL_SARA }}
+          FALLBACK_EMAIL_LINA: ${{ secrets.EMAIL_LINA }}
+          FALLBACK_EMAIL_ZAIN: ${{ secrets.EMAIL_ZAIN }}
+          FALLBACK_EMAIL_HESSA: ${{ secrets.EMAIL_HESSA }}
+        run: |
+          for name in DEMO_PASSWORD EMAIL_SARA EMAIL_LINA EMAIL_ZAIN EMAIL_HESSA; do
+            fallback="FALLBACK_$name"
+            if [ -z "${!name:-}" ] && [ -n "${!fallback:-}" ]; then
+              echo "::add-mask::${!fallback}"
+              echo "$name=${!fallback}" >> "$GITHUB_ENV"
+              echo "::notice::$name from the repository secret (not in the vault)"
+            fi
+          done
       - name: Sign-in secrets present
         run: |
           for name in DEMO_PASSWORD EMAIL_SARA EMAIL_LINA EMAIL_ZAIN; do
-            test -n "${!name}" || { echo "::error::$name is not set as a repository or environment secret"; exit 1; }
+            test -n "${!name:-}" || { echo "::error::$name is in neither the Infisical vault /ci (staging) nor the repository secrets"; exit 1; }
           done
       - uses: ./.github/actions/setup
         with:

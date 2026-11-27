@@ -1,11 +1,12 @@
 import type { CustomConnectionMode, CustomConnectionsView } from "@academorix/oversight-api";
 import { isApiError } from "@academorix/oversight-api";
-import { useAddConnection } from "@academorix/oversight-api/react";
+import { useAddConnection, useIntentKey } from "@academorix/oversight-api/react";
 import { Button, Description, FieldError, Input, Label, TextField } from "@heroui/react";
 import { useState } from "react";
 
 import { Notice } from "@/components/notice";
 import { OverlayCancel } from "@/components/overlay";
+import { RateLimitNotice, useRetryAfter } from "@/components/retry-after";
 import { Picker } from "@/components/picker";
 import { SubSheet, useFail, useSettingsStack } from "@/components/settings/parts";
 import { useI18n } from "@/lib/i18n";
@@ -22,6 +23,10 @@ export function AddConnectionSheet({ options }: { options: CustomConnectionsView
   const { t } = useI18n();
   const { hide } = useSettingsStack();
   const add = useAddConnection();
+  const wait = useRetryAfter(add.error);
+  // One intent per open form: a retry after a lost answer replays the first attempt, so a
+  // connection is never added twice.
+  const intent = useIntentKey();
   const fail = useFail("oversight.settings.error.");
   const [name, setName] = useState("");
   const [purpose, setPurpose] = useState("");
@@ -35,6 +40,7 @@ export function AddConnectionSheet({ options }: { options: CustomConnectionsView
     add.mutate(
       { name, purpose, mode: mode ?? ("" as CustomConnectionMode) },
       {
+        intentKey: intent,
         onSuccess: (made) => {
           notify.success(t("oversight.settings.connections.add.done", { name: made.name }));
           hide();
@@ -55,7 +61,13 @@ export function AddConnectionSheet({ options }: { options: CustomConnectionsView
       footer={
         <>
           <OverlayCancel>{t("oversight.overlay.cancel")}</OverlayCancel>
-          <Button isPending={add.isPending} size="sm" variant="primary" onPress={save}>
+          <Button
+            isDisabled={wait.waiting}
+            isPending={add.isPending}
+            size="sm"
+            variant="primary"
+            onPress={save}
+          >
             {t("oversight.settings.connections.add.save")}
           </Button>
         </>
@@ -63,6 +75,7 @@ export function AddConnectionSheet({ options }: { options: CustomConnectionsView
       kicker={t("oversight.settings.nav.connections")}
       title={t("oversight.settings.connections.add.title")}
     >
+      <RateLimitNotice error={add.error} />
       <Notice title={t("oversight.settings.connections.add.asks")}>
         {t("oversight.settings.connections.add.asksBody")}
       </Notice>

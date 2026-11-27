@@ -10,6 +10,7 @@ import { EntityLink } from "@/components/entity-link";
 import { AsOfLine, DataBar, Fact, Facts, PersonAvatar } from "@/components/kit";
 import { useFail } from "@/components/settings/parts";
 import { useFmt } from "@/lib/format";
+import { DeliveryList } from "@/components/scheduled-runs";
 import { useI18n } from "@/lib/i18n";
 import { isBuilt } from "@/lib/nav";
 import { notify } from "@/lib/notify";
@@ -160,6 +161,9 @@ export function RequirementDrawerBody({ e }: { e: RequirementEntity }) {
               name: text(e.reminded.by.name),
             })}
           </p>
+        ) : null}
+        {e.reminded?.deliveries?.length ? (
+          <DeliveryList canExport deliveries={e.reminded.deliveries} />
         ) : null}
         {e.related
           .filter((r) => r.kind === "case")

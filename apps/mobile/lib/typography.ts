@@ -44,7 +44,12 @@ import { Uniwind } from "uniwind";
  * header / tab-bar fonts read `scriptFonts()`. Screens keep their classes.
  */
 
-export type Script = "latin" | "arabic" | "cyrillic";
+/**
+ * `complex` is Devanagari, Bengali, Malayalam and Han (hi, bn, ml, zh-Hans): Roboto for the Latin
+ * letters and digits inside the text, the system's own face for the script (it has all four),
+ * upright and untracked like Arabic. Self-hosted Noto faces for them are a follow-up.
+ */
+export type Script = "latin" | "arabic" | "cyrillic" | "complex";
 
 /** Every face the app loads (`useFonts` in app/_layout.tsx). */
 export const APP_FONTS = {
@@ -121,6 +126,22 @@ const ROLES: Record<Script, Record<string, FontName>> = {
     display: "RobotoCondensed_900Black_Italic",
     "display-upright": "RobotoCondensed_900Black",
   },
+  // Upright, no condensed italic: the display roles take the heaviest upright Roboto.
+  complex: {
+    body: "Roboto_400Regular",
+    "body-medium": "Roboto_500Medium",
+    "body-semibold": "Roboto_600SemiBold",
+    "body-bold": "Roboto_700Bold",
+    normal: "Roboto_400Regular",
+    medium: "Roboto_500Medium",
+    semibold: "Roboto_600SemiBold",
+    bold: "Roboto_700Bold",
+    heading: "Roboto_600SemiBold",
+    "heading-semibold": "Roboto_600SemiBold",
+    "heading-bold": "Roboto_700Bold",
+    display: "RobotoCondensed_900Black",
+    "display-upright": "RobotoCondensed_900Black",
+  },
 };
 
 /** Tailwind's letter-spacing scale (declared in global.css's `@theme static`) — web only, see below. */
@@ -160,6 +181,11 @@ const NATIVE_FONTS: Record<Script, ScriptFonts> = {
     pageTitle: "RobotoCondensed_800ExtraBold_Italic",
     tabLabel: undefined,
   },
+  complex: {
+    title: "Roboto_600SemiBold", // i18n-ignore: font family name
+    pageTitle: "RobotoCondensed_900Black",
+    tabLabel: undefined,
+  },
 };
 
 let current: Script = "latin";
@@ -184,7 +210,7 @@ export function applyScriptTypography(script: Script): void {
   // stylesheet's compiled em values; Arabic takes the number 0; an LTR <-> RTL switch reloads
   // the bundle on native, so nothing needs restoring. Web has no reload, so it restores strings.
   for (const [step, value] of Object.entries(TRACKING)) {
-    if (script === "arabic") vars[`--tracking-${step}`] = 0;
+    if (script === "arabic" || script === "complex") vars[`--tracking-${step}`] = 0;
     else if (Platform.OS === "web") vars[`--tracking-${step}`] = value;
   }
   try {
@@ -209,7 +235,7 @@ export function nativeTabsLabelStyle(script: Script) {
  * italic, a tight condensed line height). Empty for Latin.
  */
 export function arabicTextStyle(script: Script, lineHeight?: number) {
-  if (script !== "arabic") return null;
+  if (script !== "arabic" && script !== "complex") return null;
   return lineHeight === undefined
     ? { letterSpacing: 0, fontStyle: "normal" as const }
     : { letterSpacing: 0, fontStyle: "normal" as const, lineHeight };

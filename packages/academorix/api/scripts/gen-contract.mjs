@@ -40,7 +40,7 @@ const CONFIG = {
   /** Listed first in `extends`; the rest follow in name order. */
   firstPart: "CoreApi",
   /** Methods with no endpoint by design: the adapter's own session plumbing. */
-  sessionMethods: ["signIn", "signOut", "setToken", "demoAccounts"],
+  sessionMethods: ["signIn", "signOut", "setToken", "demoAccounts", "devSeedSignIn"],
   encoreClient: join(src, "generated/encore-client.ts"),
   routesDir: join(src, "http"),
   /** The table that spreads the per-area ones (`routes-*.ts`). */

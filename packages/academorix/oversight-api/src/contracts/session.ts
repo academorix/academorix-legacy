@@ -200,6 +200,12 @@ export type OversightSection =
   | "inspections"
   | "cases"
   | "requests"
+  /**
+   * The approvals engine's inbox (`contracts/approvals.ts`): for an official who asks for a governed
+   * action, decides a step of its chain or reads every approval. The server grants it; a screen never
+   * works it out from a role.
+   */
+  | "approvals"
   | "safeguarding"
   | "participation"
   | "reports"
@@ -235,6 +241,13 @@ export interface Capabilities {
   viewAccess: boolean;
   /** Invite officials, remind them and send a removal for approval. */
   manageAccess: boolean;
+  /**
+   * An administrator of the authority's sign-in and members: changes a member's role, reach and
+   * administration, suspends and lifts a suspension and makes another administrator. The identity
+   * service's own answer for the caller (`getAuthorityPrincipal().authority.admin`), carried here so a
+   * screen reads it from the session. Single sign-on, SCIM and a sync never give it.
+   */
+  administrator: boolean;
   /** Hand some of one's own approvals to another approver for a time. */
   delegateApprovals: boolean;
   /** Read the authority's audit log (AUDIT domain). */
@@ -257,6 +270,16 @@ export interface Capabilities {
   sitOnAppeals: boolean;
   /** Log a call: a complaint, an unlicensed operator or a safety concern (CALLS domain). */
   logCalls: boolean;
+  /**
+   * The office's side of visits: the review queue, a visit's timeline, the exceptions inbox (place
+   * decisions, start approvals, help requests, an immediate measure's second person), bound devices
+   * and rebinds. The supervisor right; `planInspections` does not imply it.
+   */
+  reviewVisits: boolean;
+  /** Plan, extend and reveal mystery visits. Restricted: not implied by `planInspections`. */
+  planMysteryVisits: boolean;
+  /** Decide that a place that appears permanently closed is closed (a licensing officer; never automatic). */
+  decideClosures: boolean;
 }
 
 export interface SessionOfficial {
@@ -292,6 +315,8 @@ export interface OversightSession {
     evidence: number | null;
     cases: number | null;
     requests: number | null;
+    /** Approvals waiting for this official's decision now (`listApprovals` scope `mine`). */
+    approvals: number | null;
   };
 }
 

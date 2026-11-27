@@ -25,7 +25,7 @@
 
   /* The Showcase hero is a Night stage on every theme, and the header is one surface with the hero
      while it rests at the top of the page (PAGE-TYPES 11): the flush header takes the Night tokens
-     for that moment. A stuck header already reads the stage under it (shell/stage-tone.ts). The
+     for that moment. A stuck header already reads the section under it (shell/top-stack.tsx). The
      shell should do this for any page whose first section is a `.dark` stage (reported). */
   .ld-page:has(#main .ao-ss-hero) .ld-header.ld-header-flush {
     --background: var(--night);
@@ -1279,7 +1279,7 @@
   .ao-sh-volt {
     position: relative;
     padding: 72px var(--ld-gutter);
-    scroll-margin-top: var(--ld-header-h);
+    scroll-margin-top: var(--ld-stack-h);
   }
   .ao-sh-vgrid {
     display: grid;
@@ -1937,7 +1937,7 @@
     padding: 96px var(--ld-gutter) 104px;
     background: var(--volt);
     color: var(--ink);
-    scroll-margin-top: var(--ld-header-h);
+    scroll-margin-top: var(--ld-stack-h);
   }
   /* the marked words on this stage are underlined, not slabbed (as the board draws them) */
   .ao-ops-volt .ld-hl {

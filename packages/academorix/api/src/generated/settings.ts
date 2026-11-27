@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "nhsmvj";
+export const SETTINGS_REGISTRY_FINGERPRINT = "gn8ldb";
 
 export type SettingKey =
   | "accessibility.keepMessagesLonger"
@@ -368,6 +368,12 @@ export type SettingKey =
   | "ui.onboardingChecklist.dismissed"
   | "ui.supportNotice.dismissed"
   | "units.system"
+  | "verification.countries.enabled"
+  | "verification.idTypes.ae"
+  | "verification.idTypes.sa"
+  | "verification.kyb.requiredBefore"
+  | "verification.kyc.childContactStaff"
+  | "verification.kyc.subjects"
   | "workforce.clock.earlyMinutes"
   | "workforce.clock.graceMinutes"
   | "workforce.clock.missingLocation"
@@ -736,6 +742,12 @@ export interface SettingValues {
   "ui.onboardingChecklist.dismissed": boolean;
   "ui.supportNotice.dismissed": string[];
   "units.system": "metric" | "imperial";
+  "verification.countries.enabled": ("AE" | "SA")[];
+  "verification.idTypes.ae": ("emirates_id" | "passport_visa")[];
+  "verification.idTypes.sa": ("national_id" | "iqama")[];
+  "verification.kyb.requiredBefore": ("first_payout" | "connect_paid_plan")[];
+  "verification.kyc.childContactStaff": boolean;
+  "verification.kyc.subjects": ("academy_owner" | "payout_beneficiary" | "signatory")[];
   "workforce.clock.earlyMinutes": number;
   "workforce.clock.graceMinutes": number;
   "workforce.clock.missingLocation": "refuse" | "flag";
@@ -14436,6 +14448,283 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "verification.countries.enabled": {
+    "key": "verification.countries.enabled",
+    "module": "verification",
+    "type": "string[]",
+    "default": [
+      "AE"
+    ],
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.verification.countries.enabled",
+    "description": "setting.verification.countries.enabled.description",
+    "keywords": [
+      "kyc",
+      "identity",
+      "country",
+      "uae",
+      "saudi"
+    ],
+    "page": "platform",
+    "group": "verification",
+    "order": 1,
+    "control": "multiselect",
+    "customPage": null,
+    "options": [
+      {
+        "id": "AE",
+        "i18n": "setting.option.verificationCountry.AE"
+      },
+      {
+        "id": "SA",
+        "i18n": "setting.option.verificationCountry.SA"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "verification.idTypes.ae": {
+    "key": "verification.idTypes.ae",
+    "module": "verification",
+    "type": "string[]",
+    "default": [
+      "emirates_id",
+      "passport_visa"
+    ],
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.verification.idTypes.ae",
+    "description": "setting.verification.idTypes.ae.description",
+    "keywords": [
+      "kyc",
+      "identity",
+      "document",
+      "id"
+    ],
+    "page": "platform",
+    "group": "verification",
+    "order": 2,
+    "control": "multiselect",
+    "customPage": null,
+    "options": [
+      {
+        "id": "emirates_id",
+        "i18n": "setting.option.verificationIdType.emirates_id"
+      },
+      {
+        "id": "passport_visa",
+        "i18n": "setting.option.verificationIdType.passport_visa"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "verification.idTypes.sa": {
+    "key": "verification.idTypes.sa",
+    "module": "verification",
+    "type": "string[]",
+    "default": [
+      "national_id",
+      "iqama"
+    ],
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.verification.idTypes.sa",
+    "description": "setting.verification.idTypes.sa.description",
+    "keywords": [
+      "kyc",
+      "identity",
+      "document",
+      "id"
+    ],
+    "page": "platform",
+    "group": "verification",
+    "order": 3,
+    "control": "multiselect",
+    "customPage": null,
+    "options": [
+      {
+        "id": "national_id",
+        "i18n": "setting.option.verificationIdType.national_id"
+      },
+      {
+        "id": "iqama",
+        "i18n": "setting.option.verificationIdType.iqama"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "verification.kyb.requiredBefore": {
+    "key": "verification.kyb.requiredBefore",
+    "module": "verification",
+    "type": "string[]",
+    "default": [
+      "first_payout",
+      "connect_paid_plan"
+    ],
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.verification.kyb.requiredBefore",
+    "description": "setting.verification.kyb.requiredBefore.description",
+    "keywords": [
+      "kyb",
+      "business",
+      "payout",
+      "connect"
+    ],
+    "page": "platform",
+    "group": "verification",
+    "order": 11,
+    "control": "multiselect",
+    "customPage": null,
+    "options": [
+      {
+        "id": "first_payout",
+        "i18n": "setting.option.kybGate.first_payout"
+      },
+      {
+        "id": "connect_paid_plan",
+        "i18n": "setting.option.kybGate.connect_paid_plan"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "verification.kyc.childContactStaff": {
+    "key": "verification.kyc.childContactStaff",
+    "module": "verification",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.verification.kyc.childContactStaff",
+    "description": "setting.verification.kyc.childContactStaff.description",
+    "keywords": [
+      "kyc",
+      "identity",
+      "staff",
+      "coach",
+      "safeguarding"
+    ],
+    "page": "security",
+    "group": "verification",
+    "order": 1,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "verification.kyc.subjects": {
+    "key": "verification.kyc.subjects",
+    "module": "verification",
+    "type": "string[]",
+    "default": [
+      "academy_owner",
+      "payout_beneficiary",
+      "signatory"
+    ],
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.verification.kyc.subjects",
+    "description": "setting.verification.kyc.subjects.description",
+    "keywords": [
+      "kyc",
+      "identity",
+      "owner",
+      "beneficiary",
+      "signatory"
+    ],
+    "page": "platform",
+    "group": "verification",
+    "order": 10,
+    "control": "multiselect",
+    "customPage": null,
+    "options": [
+      {
+        "id": "academy_owner",
+        "i18n": "setting.option.kycSubject.academy_owner"
+      },
+      {
+        "id": "payout_beneficiary",
+        "i18n": "setting.option.kycSubject.payout_beneficiary"
+      },
+      {
+        "id": "signatory",
+        "i18n": "setting.option.kycSubject.signatory"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
   "workforce.clock.earlyMinutes": {
     "key": "workforce.clock.earlyMinutes",
     "module": "workforce",
@@ -15521,6 +15810,16 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
           "platform.status",
           "platform.status.message"
         ]
+      },
+      {
+        "id": "verification",
+        "keys": [
+          "verification.countries.enabled",
+          "verification.idTypes.ae",
+          "verification.idTypes.sa",
+          "verification.kyc.subjects",
+          "verification.kyb.requiredBefore"
+        ]
       }
     ]
   },
@@ -15717,6 +16016,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "id": "staffIdentity",
         "keys": [
           "security.staff.requireVerifiedIdentity"
+        ]
+      },
+      {
+        "id": "verification",
+        "keys": [
+          "verification.kyc.childContactStaff"
         ]
       }
     ]
@@ -16281,6 +16586,11 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.intercomRegion.au",
   "setting.option.intercomRegion.eu",
   "setting.option.intercomRegion.us",
+  "setting.option.kybGate.connect_paid_plan",
+  "setting.option.kybGate.first_payout",
+  "setting.option.kycSubject.academy_owner",
+  "setting.option.kycSubject.payout_beneficiary",
+  "setting.option.kycSubject.signatory",
   "setting.option.lateFeeMode.fixed",
   "setting.option.lateFeeMode.off",
   "setting.option.lateFeeMode.percent",
@@ -16377,6 +16687,12 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.timeFormat.locale",
   "setting.option.units.imperial",
   "setting.option.units.metric",
+  "setting.option.verificationCountry.AE",
+  "setting.option.verificationCountry.SA",
+  "setting.option.verificationIdType.emirates_id",
+  "setting.option.verificationIdType.iqama",
+  "setting.option.verificationIdType.national_id",
+  "setting.option.verificationIdType.passport_visa",
   "setting.option.visibility.academy",
   "setting.option.visibility.private",
   "setting.option.visibility.team",
@@ -16620,6 +16936,18 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.unit.years",
   "setting.units.system",
   "setting.units.system.description",
+  "setting.verification.countries.enabled",
+  "setting.verification.countries.enabled.description",
+  "setting.verification.idTypes.ae",
+  "setting.verification.idTypes.ae.description",
+  "setting.verification.idTypes.sa",
+  "setting.verification.idTypes.sa.description",
+  "setting.verification.kyb.requiredBefore",
+  "setting.verification.kyb.requiredBefore.description",
+  "setting.verification.kyc.childContactStaff",
+  "setting.verification.kyc.childContactStaff.description",
+  "setting.verification.kyc.subjects",
+  "setting.verification.kyc.subjects.description",
   "setting.workforce.clock.earlyMinutes",
   "setting.workforce.clock.earlyMinutes.description",
   "setting.workforce.clock.graceMinutes",

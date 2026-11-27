@@ -317976,14 +317976,25 @@
        "verified"
       ],
       "nullable": true
+     },
+     "requiredBefore": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "connect_paid_plan",
+        "first_payout"
+       ]
+      }
      }
     },
     "required": [
      "verified",
-     "status"
+     "status",
+     "requiredBefore"
     ]
    },
-   "source": "services/platform/verification/kyb.ts:338"
+   "source": "services/platform/verification/kyb.ts:346"
   },
   {
    "service": "verification",
@@ -318292,7 +318303,7 @@
     ],
     "name": "BusinessCaseWire"
    },
-   "source": "services/platform/verification/kyb.ts:367"
+   "source": "services/platform/verification/kyb.ts:381"
   },
   {
    "service": "verification",
@@ -318503,7 +318514,7 @@
     ],
     "name": "BusinessCaseWire"
    },
-   "source": "services/platform/verification/kyb.ts:288"
+   "source": "services/platform/verification/kyb.ts:296"
   },
   {
    "service": "verification",
@@ -318686,7 +318697,7 @@
     ],
     "name": "BusinessCaseWire"
    },
-   "source": "services/platform/verification/kyb.ts:243"
+   "source": "services/platform/verification/kyb.ts:248"
   },
   {
    "service": "verification",
@@ -318879,7 +318890,7 @@
     ],
     "name": "BusinessCaseWire"
    },
-   "source": "services/platform/verification/kyb.ts:174"
+   "source": "services/platform/verification/kyb.ts:179"
   },
   {
    "service": "verification",
@@ -319419,7 +319430,7 @@
     ],
     "name": "VerificationCaseWire"
    },
-   "source": "services/platform/verification/open.ts:39"
+   "source": "services/platform/verification/open.ts:40"
   },
   {
    "service": "verification",
@@ -319642,7 +319653,7 @@
     ],
     "name": "VerificationCaseWire"
    },
-   "source": "services/platform/verification/open.ts:162"
+   "source": "services/platform/verification/open.ts:166"
   },
   {
    "service": "verification",
@@ -320452,7 +320463,7 @@
    "idempotencyKey": false,
    "fields": [],
    "response": null,
-   "source": "services/platform/verification/webhook.ts:414"
+   "source": "services/platform/verification/webhook.ts:419"
   },
   {
    "service": "video-analysis",

@@ -51667,7 +51667,7 @@ export namespace verification {
         businessCase: VerificationCaseWire | null
         parties: VerificationPartyWire[]
         /**
-         * Required roles (KYB_REQUIRED_ROLES) with no academy member linked yet: the owner / admin
+         * Required roles (`kybRequiredRoles`) with no academy member linked yet: the owner / admin
          * must invite and link someone, or link a registry-named person to a member.
          */
         missingRoles: PartyRole[]

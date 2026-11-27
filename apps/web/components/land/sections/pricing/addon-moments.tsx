@@ -5,16 +5,23 @@
  * (`styles/land/pricing.css`); every word is a sample text read by key from the document
  * (`moment.words`), never typed here. Decorative for the eye, named for a screen reader by `alt`.
  *
+ * A moment that draws a control answers a press (ui.md "Frames"; `live`): the strip is a labelled
+ * `kit/example-picture` box, its buttons, field, basket and play disc show the example note and the
+ * operations tasks tick and untick (`./addon-moments-client`), back after 20 s untouched. The others
+ * draw no control and stay one picture. The strip sits on the card, never inside its link.
+ *
  * No inline drawing is written here: icons are @gravity-ui, the crest is the add-on pages' CSS crest, the
  * signature is the e-signatures page's stroke, and the pitch and the shirt are CSS shapes.
  */
-import { ArrowRight, Check, Lock, Person, Play, ShoppingBag } from "@gravity-ui/icons";
+import { ArrowRight, Check, Lock, Person, ShoppingBag } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
 import type { CSSProperties, ReactNode } from "react";
 
 import { Status } from "../../kit/base";
+import { ExamplePicture, PicturePress } from "../../kit/example-picture";
 import { AoCrest } from "../addons/brand/crest";
 import { SignMark } from "../addons/e-signatures/sign-mark";
+import { MomentCheck, MomentPlay } from "./addon-moments-client";
 
 type W = (key: string) => string;
 
@@ -35,8 +42,17 @@ const Disc = () => (
 const dot = (left: string, top: string, dx: string, dy: string): CSSProperties =>
   ({ left, top, "--dx": dx, "--dy": dy }) as CSSProperties;
 
-/** One moment per add-on id; `end` marks a strip whose piece hangs from the top (a cut card). */
-export const MOMENTS: Record<string, { end?: boolean; draw: (w: W) => ReactNode }> = {
+/**
+ * One moment per add-on id; `end` marks a strip whose piece hangs from the top (a cut card), `live` one
+ * that draws a control and answers a press.
+ */
+interface Moment {
+  end?: boolean;
+  live?: boolean;
+  draw: (w: W) => ReactNode;
+}
+
+export const MOMENTS: Record<string, Moment> = {
   own_domain: {
     draw: (w) => (
       <span className="am-p" style={{ width: 304, gap: 8 }}>
@@ -55,12 +71,13 @@ export const MOMENTS: Record<string, { end?: boolean; draw: (w: W) => ReactNode 
   },
   white_label: {
     end: true,
+    live: true,
     draw: (w) => (
       <span className="am-p cut am-signin" style={{ width: 200, alignItems: "center", gap: 7 }}>
         <AoCrest size={26} />
         <b className="am-b13">{w("academy")}</b>
-        <span className="am-fld">{w("field")}</span>
-        <span className="am-bt">{w("button")}</span>
+        <PicturePress className="am-fld">{w("field")}</PicturePress>
+        <PicturePress className="am-bt">{w("button")}</PicturePress>
       </span>
     ),
   },
@@ -202,11 +219,10 @@ export const MOMENTS: Record<string, { end?: boolean; draw: (w: W) => ReactNode 
     ),
   },
   live_streaming: {
+    live: true,
     draw: (w) => (
       <span className="am-clip am-vid" style={{ width: 236 }}>
-        <span className="am-play">
-          <Play aria-hidden="true" />
-        </span>
+        <MomentPlay />
         <Status className="am-ov am-corner" kind="bad">
           {w("live")}
         </Status>
@@ -254,6 +270,7 @@ export const MOMENTS: Record<string, { end?: boolean; draw: (w: W) => ReactNode 
     ),
   },
   showcase: {
+    live: true,
     draw: (w) => (
       <span
         className="am-p"
@@ -266,12 +283,13 @@ export const MOMENTS: Record<string, { end?: boolean; draw: (w: W) => ReactNode 
         <span className="flex min-w-0 flex-col items-start gap-2">
           <b className="am-b13">{w("title")}</b>
           <span className="am-mut">{w("sub")}</span>
-          <span className="am-bt">{w("button")}</span>
+          <PicturePress className="am-bt">{w("button")}</PicturePress>
         </span>
       </span>
     ),
   },
   shop: {
+    live: true,
     draw: (w) => (
       <span
         className="am-p"
@@ -285,32 +303,20 @@ export const MOMENTS: Record<string, { end?: boolean; draw: (w: W) => ReactNode 
           <span className="num">{w("price")}</span>
         </span>
         <span className="flex-1" />
-        <span aria-label={w("basket")} className="ld-chip am-bag" role="img">
+        <PicturePress className="ld-chip am-bag" label={w("basket")}>
           <ShoppingBag aria-hidden="true" />
           {w("count")}
-        </span>
+        </PicturePress>
       </span>
     ),
   },
   operations: {
+    live: true,
     draw: (w) => (
       <span className="am-p" style={{ width: 268, gap: 6 }}>
-        <span className="am-r am-tk">
-          <span className="am-box on">
-            <Check aria-hidden="true" />
-          </span>
-          {w("t1")}
-        </span>
-        <span className="am-r am-tk">
-          <span className="am-box on">
-            <Check aria-hidden="true" />
-          </span>
-          {w("t2")}
-        </span>
-        <span className="am-r am-tk">
-          <span className="am-box" />
-          {w("t3")}
-        </span>
+        <MomentCheck first>{w("t1")}</MomentCheck>
+        <MomentCheck first>{w("t2")}</MomentCheck>
+        <MomentCheck first={false}>{w("t3")}</MomentCheck>
         <span className="am-r am-mut" style={{ paddingTop: 2 }}>
           {w("duty")}
         </span>
@@ -332,6 +338,13 @@ export function AddOnMoment({
   const m = MOMENTS[id];
   if (!m) return null;
   const w: W = (key) => words.find((x) => x.key === key)?.text ?? "";
+  if (m.live) {
+    return (
+      <ExamplePicture className={cn("am-moment", m.end && "end")} label={alt}>
+        {m.draw(w)}
+      </ExamplePicture>
+    );
+  }
   return (
     <div aria-label={alt} className={cn("am-moment", m.end && "end")} role="img">
       <span aria-hidden="true" className="contents">

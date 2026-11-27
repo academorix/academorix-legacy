@@ -396,6 +396,24 @@ export const moveAcademyToOrganization = api(
   async (req: Idem & { id: string; tenantId: string }): Promise<OrganizationWire> =>
     guard(async () => {
       const a = caller();
+      // Authorise before the helper (C-37): a replay never runs the callback. `move_academy` in
+      // the destination and, until the move is done, in the academy's current organization.
+      const target = await membership(a, req.id, "move_academy");
+      const orm = await getOrm();
+      const tenant = await withGlobal(orm, async (em) => {
+        try {
+          return await em.findOne(TenantRow, { id: req.tenantId as never });
+        } catch {
+          return null;
+        }
+      });
+      if (!tenant) throw coded.notFound("tenancy_academy_not_found", "academy not found");
+      const from = tenant.accountId as string;
+      const tenantId = tenant.id as string;
+      const source =
+        from === req.id ? null : await membership(a, from, "move_academy").catch(() => null);
+      if (from !== req.id && !source)
+        throw coded.notFound("tenancy_academy_not_found", "academy not found");
       return idempotent(
         idempotencyStore,
         {
@@ -405,21 +423,7 @@ export const moveAcademyToOrganization = api(
           key: req.idempotencyKey,
         },
         async () => {
-          const target = await membership(a, req.id, "move_academy");
-          const orm = await getOrm();
-          const tenant = await withGlobal(orm, async (em) => {
-            try {
-              return await em.findOne(TenantRow, { id: req.tenantId as never });
-            } catch {
-              return null;
-            }
-          });
-          if (!tenant) throw coded.notFound("tenancy_academy_not_found", "academy not found");
-          const from = tenant.accountId as string;
-          const tenantId = tenant.id as string;
-          if (from !== req.id) {
-            const source = await membership(a, from, "move_academy").catch(() => null);
-            if (!source) throw coded.notFound("tenancy_academy_not_found", "academy not found");
+          if (source) {
             await assertEntitiesMovable(tenantId, source.org.name);
             const previous = await organizationMembers(from);
             await withGlobal(orm, async (em) => {
@@ -589,6 +593,33 @@ export const addOrganizationMember = api(
           "enter a valid email address",
         );
       const name = cleanName(req.name, "member");
+      // Authorise before the helper (C-37): a replay never runs the callback.
+      const { me } = await membership(a, req.id, "manage_members");
+      // Sign-in by realm, step e: the organization's invitation domains, when it set some.
+      const { policy } = await profileOf("organization", fromPublicId("account", req.id));
+      if (!emailDomainAllowed(policy, email))
+        throw coded.failedPrecondition(
+          "tenancy_member_email_domain_refused",
+          "this organization adds addresses of its own domains only",
+        );
+      const members = await organizationMembers(req.id);
+      const owners = members.filter((m) => m.role === "owner").length;
+      const problem = memberChangeProblem({
+        actor: me.role as OrgRole,
+        self: false,
+        current: null,
+        next: role,
+        owners,
+      });
+      if (problem) throw coded.permissionDenied("tenancy_permission_denied", problem);
+      const all = (
+        await withGlobal(await getOrm(), (em) =>
+          em.find(TenantRow, { accountId: req.id as never }, { fields: ["id"] }),
+        )
+      ).map((t) => t.id as string);
+      const reach: OrgReach = { role, academyIds: req.academyIds ?? null };
+      const bad = reachProblem(reach, all);
+      if (bad) throw coded.invalidArgument("tenancy_invalid_argument", bad);
       return idempotent(
         idempotencyStore,
         {
@@ -598,33 +629,6 @@ export const addOrganizationMember = api(
           key: req.idempotencyKey,
         },
         async () => {
-          const { me } = await membership(a, req.id, "manage_members");
-          // Sign-in by realm, step e: the organization's invitation domains, when it set some.
-          const { policy } = await profileOf("organization", fromPublicId("account", req.id));
-          if (!emailDomainAllowed(policy, email))
-            throw coded.failedPrecondition(
-              "tenancy_member_email_domain_refused",
-              "this organization adds addresses of its own domains only",
-            );
-          const members = await organizationMembers(req.id);
-          const owners = members.filter((m) => m.role === "owner").length;
-          const problem = memberChangeProblem({
-            actor: me.role as OrgRole,
-            self: false,
-            current: null,
-            next: role,
-            owners,
-          });
-          if (problem) throw coded.permissionDenied("tenancy_permission_denied", problem);
-          const all = (
-            await withGlobal(await getOrm(), (em) =>
-              em.find(TenantRow, { accountId: req.id as never }, { fields: ["id"] }),
-            )
-          ).map((t) => t.id as string);
-          const reach: OrgReach = { role, academyIds: req.academyIds ?? null };
-          const bad = reachProblem(reach, all);
-          if (bad) throw coded.invalidArgument("tenancy_invalid_argument", bad);
-
           const [givenName, ...rest] = name.split(/\s+/);
           const user = await identity.createUser({
             email,
@@ -687,6 +691,35 @@ export const updateOrganizationMember = api(
     guard(async () => {
       const a = caller();
       const nextRole = req.role === undefined ? undefined : parseRole(req.role);
+      // Authorise before the helper (C-37): a replay never runs the callback.
+      const { me } = await membership(a, req.id, "manage_members");
+      const members = await organizationMembers(req.id);
+      const target = members.find((m) => m.userId === req.userId);
+      if (!target) throw coded.notFound("tenancy_member_not_found", "member not found");
+      const role = nextRole ?? (target.role as OrgRole);
+      const academyIds =
+        role === "owner"
+          ? null
+          : req.academyIds === undefined
+            ? (target.academyIds ?? null)
+            : req.academyIds;
+      const problem = memberChangeProblem({
+        actor: me.role as OrgRole,
+        self: target.userId === a.userID,
+        current: target.role as OrgRole,
+        next: role,
+        owners: members.filter((m) => m.role === "owner").length,
+      });
+      if (problem) throw coded.permissionDenied("tenancy_permission_denied", problem);
+      // An admin may only narrow or widen a viewer's reach; the role rule above covers it.
+      const all = await withGlobal(await getOrm(), async (em) =>
+        (await em.find(TenantRow, { accountId: req.id as never }, { fields: ["id"] })).map(
+          (t) => t.id as string,
+        ),
+      );
+      const reach: OrgReach = { role, academyIds: academyIds ? [...academyIds] : null };
+      const bad = reachProblem(reach, all);
+      if (bad) throw coded.invalidArgument("tenancy_invalid_argument", bad);
       return idempotent(
         idempotencyStore,
         {
@@ -696,34 +729,6 @@ export const updateOrganizationMember = api(
           key: req.idempotencyKey,
         },
         async () => {
-          const { me } = await membership(a, req.id, "manage_members");
-          const members = await organizationMembers(req.id);
-          const target = members.find((m) => m.userId === req.userId);
-          if (!target) throw coded.notFound("tenancy_member_not_found", "member not found");
-          const role = nextRole ?? (target.role as OrgRole);
-          const academyIds =
-            role === "owner"
-              ? null
-              : req.academyIds === undefined
-                ? (target.academyIds ?? null)
-                : req.academyIds;
-          const problem = memberChangeProblem({
-            actor: me.role as OrgRole,
-            self: target.userId === a.userID,
-            current: target.role as OrgRole,
-            next: role,
-            owners: members.filter((m) => m.role === "owner").length,
-          });
-          if (problem) throw coded.permissionDenied("tenancy_permission_denied", problem);
-          // An admin may only narrow or widen a viewer's reach; the role rule above covers it.
-          const all = await withGlobal(await getOrm(), async (em) =>
-            (await em.find(TenantRow, { accountId: req.id as never }, { fields: ["id"] })).map(
-              (t) => t.id as string,
-            ),
-          );
-          const reach: OrgReach = { role, academyIds: academyIds ? [...academyIds] : null };
-          const bad = reachProblem(reach, all);
-          if (bad) throw coded.invalidArgument("tenancy_invalid_argument", bad);
           const row = await withGlobal(await getOrm(), async (em) => {
             const r = await em.findOneOrFail(AccountMemberRow, {
               accountId: req.id as never,

@@ -9,32 +9,16 @@ import { OpsGrid } from "@/components/ops-grid";
 import { useI18n } from "@/lib/i18n";
 import { Choice, Section } from "@/ui";
 
-/*
- * AI feedback review (plan ai-full-scope §11; runbook docs/runbooks/ai-operator.md "Feedback
- * review"): per capability, model and price version, how many answers were rated useful and how
- * many down, by reason (wrong · not needed · tone), and how many drafts the checks held — counts
- * only, across academies. Draft text and the asker's note are never shown here: they appear only
- * inside a support session for one academy (spec 046), where each read is audited.
- */
+type I18n = ReturnType<typeof useI18n>;
 
-type Days = "7" | "30" | "90";
-
-const VERDICT: Record<string, AcademorixMessageKey> = {
-  useful: "ops.ai.feedback.verdict.useful",
-  wrong: "ops.ai.feedback.verdict.wrong",
-  not_needed: "ops.ai.feedback.verdict.notNeeded",
-  tone: "ops.ai.feedback.verdict.tone",
-};
-
-const rowId = (g: AiFeedbackGroup) => `${g.capability}|${g.model}|${g.priceVersion ?? ""}`;
-
-export function AiFeedbackScreen() {
-  const { t, format } = useI18n();
-  const [days, setDays] = useState<Days>("30");
-  const q = useAiOperatorFeedback(Number(days));
+/** The feedback grid's columns. A module-level function, not a component's local: its cells are not components defined during render. */
+function feedbackColumns({
+  t,
+  format,
+}: Pick<I18n, "t" | "format">): DataGridColumn<AiFeedbackGroup>[] {
   const n = (v: number) => <span className="tabular-nums">{format.number(v)}</span>;
 
-  const columns: DataGridColumn<AiFeedbackGroup>[] = [
+  return [
     {
       id: "capability",
       header: t("ops.ai.feedback.col.capability"),
@@ -96,6 +80,33 @@ export function AiFeedbackScreen() {
         ),
     },
   ];
+}
+
+/*
+ * AI feedback review (plan ai-full-scope §11; runbook docs/runbooks/ai-operator.md "Feedback
+ * review"): per capability, model and price version, how many answers were rated useful and how
+ * many down, by reason (wrong · not needed · tone), and how many drafts the checks held — counts
+ * only, across academies. Draft text and the asker's note are never shown here: they appear only
+ * inside a support session for one academy (spec 046), where each read is audited.
+ */
+
+type Days = "7" | "30" | "90";
+
+const VERDICT: Record<string, AcademorixMessageKey> = {
+  useful: "ops.ai.feedback.verdict.useful",
+  wrong: "ops.ai.feedback.verdict.wrong",
+  not_needed: "ops.ai.feedback.verdict.notNeeded",
+  tone: "ops.ai.feedback.verdict.tone",
+};
+
+const rowId = (g: AiFeedbackGroup) => `${g.capability}|${g.model}|${g.priceVersion ?? ""}`;
+
+export function AiFeedbackScreen() {
+  const { t, format } = useI18n();
+  const [days, setDays] = useState<Days>("30");
+  const q = useAiOperatorFeedback(Number(days));
+
+  const columns = feedbackColumns({ t, format });
 
   return (
     <ListScreen

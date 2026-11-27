@@ -162,6 +162,8 @@ export const stepUp = api(
           key: req.idempotencyKey,
         },
         async () => {
+          // idem-sweep: the check is the write. Verifying the code spends it (a backup code is
+          // single-use), so it cannot run in front of the helper; a replay is this session's own.
           await hit(signupAttempts, STEP_UP_LIMIT, a.userID);
           const uid = fromPublicId("user", a.userID);
           const row = await db.queryRow<{

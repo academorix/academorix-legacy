@@ -9,13 +9,13 @@
   "exports": {
     "./feedback": {
       "academorix-source": "./src/feedback.ts",
-      "types": "./dist/src/feedback.d.mts",
-      "default": "./dist/src/feedback.mjs"
+      "types": "./dist/feedback.d.mts",
+      "default": "./dist/feedback.mjs"
     },
     "./web": {
       "academorix-source": "./src/web/index.ts",
-      "types": "./dist/src/web/index.d.mts",
-      "default": "./dist/src/web/index.mjs"
+      "types": "./dist/web/index.d.mts",
+      "default": "./dist/web/index.mjs"
     },
     "./parts.css": "./css/parts.css",
     "./feedback.css": "./css/feedback.css"
@@ -48,6 +48,12 @@
   },
   "peerDependenciesMeta": {
     "@heroui/react": {
+      "optional": true
+    },
+    "@gravity-ui/icons": {
+      "optional": true
+    },
+    "react": {
       "optional": true
     }
   }

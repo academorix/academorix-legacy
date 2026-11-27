@@ -1,6 +1,6 @@
 /*
  * SchemaForm: render a `defineForm` definition (`@academorix/forms`) with the console's own parts.
- * Not yet re-exported from `@/components/platform` (see the wiring note); import from here.
+ * Re-exported from `@/components/platform` (ACA-166): screens import it from there.
  */
 export { SchemaField } from "./schema-field";
 export {

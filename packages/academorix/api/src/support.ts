@@ -208,11 +208,12 @@ export interface OperatorTenantDetail {
 }
 
 /**
- * An academy's founding offer as the operator sees it (L13). Amounts are integer minor units for the
- * academy's own market (show with `formatMoney`). `notApplicable`: `no_price_for_market` reads "no
- * founding price set for this currency yet" (the academy is charged list price); `lock_ended` means
- * the promised months are over. While `firstCheckoutDone` (a subscription, or a checkout opened in the
- * last 24 hours), the offer can't be set or cleared.
+ * An academy's founding offer as the operator sees it (L13, ACA-2135). `monthly` is the price during
+ * the offer in integer minor units (0 while it is free; show with `formatMoney`). `lockedUntil` is
+ * when the free months end and `firstChargeAt` when the first charge at list price falls.
+ * `notApplicable`: `lock_ended` means the free months are over (`no_price_for_market` is kept for
+ * older answers). While `firstCheckoutDone` (a subscription, or a checkout opened in the last 24
+ * hours), the offer can't be set or cleared.
  */
 export interface OperatorFoundingOffer {
   key: string;
@@ -220,7 +221,24 @@ export interface OperatorFoundingOffer {
   notApplicable: "no_price_for_market" | "lock_ended" | null;
   lockedUntil: Iso | null;
   monthly: { amountMinor: number; currency: string } | null;
+  firstChargeAt: Iso | null;
   firstCheckoutDone: boolean;
+}
+
+/**
+ * The Founding Academies offer for the operator (ACA-2135): places used / places total, whether a
+ * grant would be refused (`full`), and the terms in force (Ops-global settings).
+ */
+export interface OperatorFoundingPlaces {
+  key: string;
+  used: number;
+  total: number;
+  full: boolean;
+  plan: string;
+  freeMonths: number;
+  /** Monthly price during the offer, integer minor units of the academy's currency (0 = free). */
+  monthlyPriceMinor: number;
+  noticeDays: number;
 }
 
 export type OperatorLeadStage = "setup" | "exploring" | "activated" | "lapsed";
@@ -574,6 +592,40 @@ export interface OperatorRelease {
   updateUrl: string | null;
 }
 
+/** Where a "Live now" block on Ops → Releases reads from (ACA-2433). */
+export type OperatorLiveReleaseSource = "app_store" | "play" | "web" | "eas";
+
+/**
+ * One live line (ACA-2433), in the provider's words: the App Store's version on sale or in review,
+ * a Play track release, a Worker's active deployment, or an EAS channel's newest update.
+ */
+export interface OperatorLiveReleaseEntry {
+  kind: "store_live" | "store_review" | "play_track" | "web_worker" | "eas_channel";
+  /** The Play track, the Worker ("console" / "landing") or the EAS channel; null for the App Store. */
+  name: string | null;
+  /** Marketing version / version name / Worker tag / EAS runtime version. */
+  version: string | null;
+  /** Build number / version codes / Worker version id / EAS update group (short). */
+  build: string | null;
+  /** The provider's own state word (WAITING_FOR_REVIEW, completed, the EAS branch …). */
+  status: string | null;
+  /** Provider free text cut to one line, or a Play staged-rollout share. */
+  detail: string | null;
+  platforms: readonly string[];
+  at: string | null;
+}
+
+/** One source of the "Live now" blocks; `not_connected` = its credential isn't set (ACA-2433). */
+export interface OperatorLiveReleaseSourceStatus {
+  source: OperatorLiveReleaseSource;
+  platform: "ios" | "android" | "web" | null;
+  state: "ok" | "not_connected" | "unavailable";
+  /** The dotted version on sale (iOS, Android production), for "Set minimum to the live version". */
+  liveVersion: string | null;
+  entries: readonly OperatorLiveReleaseEntry[];
+  checkedAt: string;
+}
+
 /** One Encore cron (ACA-505 Technical ops); `schedule` is `every 5m` or a UTC cron expression. */
 export interface OperatorCron {
   name: string;
@@ -855,6 +907,15 @@ export interface SupportApi {
   applyAcademyCredit(
     input: OperatorTenantActionInput & { amountMinor: number },
   ): Promise<{ amountMinor: number; currency: string }>;
+  /**
+   * `POST /support/operator/tenants/:id/coupon` (ACA-2135) — `percentOff` (1–100) off the academy's
+   * Academorix subscription for `months` (1–24) months, a Stripe coupon. Roster `billing` and the
+   * second factor, a reason, audited. `appliesTo`: on the running subscription now, or on the
+   * academy's first checkout when it has none yet.
+   */
+  applyAcademyCoupon(
+    input: OperatorTenantActionInput & { percentOff: number; months: number },
+  ): Promise<{ percentOff: number; months: number; appliesTo: "subscription" | "checkout" }>;
   resendOwnerEmail(
     input: OperatorTenantActionInput & { userId: string },
   ): Promise<{ sent: boolean }>;
@@ -932,6 +993,8 @@ export interface SupportApi {
   }): Promise<SupportTicketMessage>;
   operatorResolveTicket(input: { idempotencyKey: string; id: string }): Promise<OperatorTicket>;
   operatorReleases(): Promise<{ releases: readonly OperatorRelease[]; canEdit: boolean }>;
+  /** What is live in the stores, on the Workers and on EAS Update (ACA-2433); read-only. */
+  operatorLiveReleases(): Promise<{ sources: readonly OperatorLiveReleaseSourceStatus[] }>;
   /** Roster `releases`; a reason (10–500) is required and lands in the operator trail. */
   setOperatorRelease(
     input: OperatorRelease & { idempotencyKey: string; reason: string },
@@ -988,6 +1051,8 @@ export interface SupportApi {
   markAcademyLive(input: OperatorTenantActionInput): Promise<{ liveAt: Iso; changed: boolean }>;
   /** Roster `support`: academy invites, newest first (at most 200). */
   operatorAcademyInvites(): Promise<readonly OperatorAcademyInvite[]>;
+  /** ACA-2135: the founding offer's places used / total and its terms. */
+  operatorFoundingPlaces(): Promise<OperatorFoundingPlaces>;
   /**
    * Roster `support`. The code is in this answer only: show it once, never store or log it. The
    * server takes no idempotency key here, so a repeat issues a second code. The founder is also

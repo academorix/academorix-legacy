@@ -37,6 +37,12 @@ const warn = (msg) => {
 
 const source = readJson(config.source);
 const partialTargets = config.partialTargets ?? [];
+// Keys a full target may leave to English on purpose (ACA-2125 hosting texts wait for a native reader).
+const fallback = config.fallbackToEnglish ?? { targets: [], keys: [] };
+const fallbackPattern = fallback.pattern ? new RegExp(fallback.pattern) : null;
+const fallsBack = (target, key) =>
+  (fallback.targets ?? []).includes(target) &&
+  ((fallback.keys ?? []).includes(key) || (fallbackPattern?.test(source[key]) ?? false));
 for (const file of [config.source, ...config.targets, ...partialTargets])
   for (const k of duplicateKeys(readFileSync(join(pkg, file), "utf8")))
     error(`${file}: duplicate key "${k}" (only the last value is kept)`);
@@ -52,7 +58,12 @@ for (const target of [...config.targets, ...partialTargets]) {
     console.log(
       `  ${target}: ${total - r.missing.length} of ${total} keys present (${r.missing.length} fall back to English), ${r.untranslated.length} identical to English`,
     );
-  } else for (const k of r.missing) error(`${target}: missing "${k}"`);
+  } else {
+    const kept = r.missing.filter((k) => fallsBack(target, k));
+    for (const k of r.missing) if (!kept.includes(k)) error(`${target}: missing "${k}"`);
+    if (kept.length)
+      console.log(`  ${target}: ${kept.length} hosting text(s) fall back to English (ACA-2125)`);
+  }
   for (const i of r.invalid)
     error(
       `${i.side === "source" ? config.source : target}: "${i.key}" is not valid ICU — ${i.error}`,
@@ -62,7 +73,9 @@ for (const target of [...config.targets, ...partialTargets]) {
       `${target}: "${m.key}" uses {${m.target.join(", ")}}, the source uses {${m.source.join(", ")}}`,
     );
   for (const k of r.extra) warn(`${target}: "${k}" is not in the source (stale?)`);
-  if (!partial)
+  // Identical-to-English is only a smell where the language shares no words with English (Arabic, Russian);
+  // French, Spanish, Portuguese and the like share many (Studio, Menu, Total), so `sharedWords` skips the warning.
+  if (!partial && !(config.sharedWords ?? []).includes(target))
     for (const k of r.untranslated) warn(`${target}: "${k}" is identical to the source`);
 }
 

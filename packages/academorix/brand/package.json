@@ -56,6 +56,11 @@
       "types": "./dist/ai-mark.d.mts",
       "default": "./dist/ai-mark.mjs"
     },
+    "./key-green": {
+      "academorix-source": "./key-green.ts",
+      "types": "./dist/key-green.d.mts",
+      "default": "./dist/key-green.mjs"
+    },
     "./ai-states": {
       "academorix-source": "./ai-states.ts",
       "types": "./dist/ai-states.d.mts",
@@ -67,6 +72,7 @@
   "scripts": {
     "build": "tsdown",
     "typecheck": "tsc --noEmit",
+    "test": "node --no-warnings --test key-green.test.mjs",
     "lint": "oxlint -c ../../../.oxlintrc.jsonc . && node ../../../ci/scripts/check-rtl.mjs .",
     "check:rtl": "node ../../../ci/scripts/check-rtl.mjs .",
     "format": "oxfmt -c ../../../.oxfmtrc.jsonc .",

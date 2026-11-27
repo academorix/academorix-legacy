@@ -616,7 +616,7 @@ export const seedRecords: DemoAreaSeed = async (ctx) => {
         overdue++;
       }
     }
-    if (overdue) await commerce.runDunning({});
+    if (overdue) await commerce.runDunning({ tenantIds: [ctx.tenantId] });
     return paid || overdue ? `${paid} paid, ${overdue} overdue` : null;
   });
 

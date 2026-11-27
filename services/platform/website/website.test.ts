@@ -126,6 +126,9 @@ describe("website control", () => {
       expect(seed.startsAt).toBeNull();
       expect(seed.kind).toBe("announcement_bar");
       expect(seed.copy.en!.text).toContain("{placesLeft} places left.");
+      // ACA-2135: the seed sells free months, never a founding price.
+      expect(seed.copy.en!.text).toContain("{months} months free on {plan}");
+      expect(seed.copy.en!.text).not.toContain("{price}");
       expect(seed.missingLocales).toEqual(["ar", "ru"]);
       const pub = await website.publicWebsitePromotions({ path: "/" });
       expect(pub.promotions.some((p) => p.key === "founding_announcement")).toBe(false);
@@ -534,7 +537,8 @@ describe("website control", () => {
     it("resolves the placeholders from the catalogue in force; placesLeft only with a number", async () => {
       const r = await website.websitePlaceholders({ currency: "AED" }, { authData: W.reader });
       expect(r).toMatchObject({ offerKey: "founding_2026", currency: "AED", source: "code" });
-      expect(r.values.price).toMatch(/249\.00/);
+      // ACA-2135: the offer is free months; its price during the offer is 0.
+      expect(r.values.price).toMatch(/(^|\D)0\.00$/);
       expect(r.values.months).toBe("12");
       const left = (await tenancy.foundingPlaces({ key: "founding_2026" })).left;
       if (left && left > 0) expect(r.values.placesLeft).toBe(String(left));

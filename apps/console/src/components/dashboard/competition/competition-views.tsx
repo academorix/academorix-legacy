@@ -11,17 +11,17 @@ import { useNavigate, useParams } from "react-router";
 
 import { KpiStrip, MetricKpi } from "../analytics";
 import { ResourceDrawer, RouteDrawer } from "../drawer";
-import { ConfirmDialog } from "../crud/confirm-dialog";
 import { formatDate } from "../format";
 import { PageShell, PageTabs } from "../layout";
 import { DetailSkeleton, ErrorNote } from "../ui";
 import {
+  type BulkAction,
   bulkConfirm,
+  ConfirmDialog,
+  type ResourceColumn,
   ResourceTable,
   runBulk,
   useResource,
-  type BulkAction,
-  type ResourceColumn,
 } from "../crud";
 import { useT } from "@/lib/i18n";
 import { formatLabel, sportLabel } from "../sports-labels";

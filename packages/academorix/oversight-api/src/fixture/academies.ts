@@ -65,6 +65,7 @@ import {
   nextAddedSerial,
   withAdded,
 } from "./academies-added";
+import { academiesWithPendingCase } from "./approvals";
 import { registerApplicant } from "./applications";
 import {
   refuseAPerson,
@@ -151,7 +152,7 @@ function placedIn(a: WorldAcademy, box: readonly number[]): boolean {
   );
 }
 
-function registerRow(caller: Caller, a: WorldAcademy): RegisterRow {
+function registerRow(caller: Caller, a: WorldAcademy, approvalPending = false): RegisterRow {
   // An academy added in the demo has no place in the sample tables below.
   if (isAdded(a)) return addedRegisterRow(caller, a);
   const { world, official } = caller;
@@ -178,6 +179,7 @@ function registerRow(caller: Caller, a: WorldAcademy): RegisterRow {
     selfDeclared: Boolean(a.selfDeclared),
     selfDeclaredItems: SELF_DECLARED[a.key]?.items,
     figuresFrom: a.figuresFrom,
+    approvalPending,
     canOpen: true,
     canPlanInspection: official.can.planInspections && a.licence.status !== "applicant",
   };
@@ -1033,8 +1035,11 @@ export function academiesFixture(rt: FixtureRuntime): AcademiesApi {
         const start = decodeCursor(cursor, named.length);
         // The academies added in the demo are counted once, whatever the filters keep of them.
         const kept = named.filter(isAdded).length;
+        const waiting = academiesWithPendingCase(rt, caller);
         return {
-          items: named.slice(start, start + limit).map((a) => registerRow(caller, a)),
+          items: named
+            .slice(start, start + limit)
+            .map((a) => registerRow(caller, a, waiting.has(a.key))),
           nextCursor: start + limit < named.length ? encodeCursor(start + limit) : undefined,
           // Every academy of the view counts; the sample world can name only some of them. A
           // search finds named academies only.

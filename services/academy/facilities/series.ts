@@ -46,7 +46,7 @@ import {
   type BookingViewWire,
   type Ctx,
   type CustomerInput,
-} from "./api";
+} from "./endpoints";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { BookingRow, HireSeriesRow, type Booking, type HireSeries } from "./entities";

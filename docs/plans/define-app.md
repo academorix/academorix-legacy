@@ -111,6 +111,13 @@ figentra.yaml (app + services) + defineEndpoint()  ──►  figentra encore co
 
 ## Manifest additions (asks for the CI agent's plan)
 
+> **Built 26 Nov 2026 (ACA-201) on the Academorix generator, not on a `figentra.yaml` compose** (ADR 0050, amendment of
+> 26 Nov 2026): (1) `defineAction` / `defineQuery` carry method, path, expose and auth, and `gen-service.mjs --all --registry`
+> emits the declared services' rows of `services/endpoints.json`; (2) presets live in `services/app.declaration.ts`
+> (`defineApp`) and a declaration takes one with `preset`; (3) `workflows: true` writes `workflow-triggers.ts`; (4) generated
+> topics carry `version` / `supersedes`, refusal G22; (5) the gateway and CORS stay in `services/encore.app`, and the app
+> declaration refuses them. The list below is the original ask.
+
 1. `kind-encore-service.encore.endpoints` points at `defineEndpoint()` exports; compose reads their options
    (method, path, auth, expose) instead of requiring them elsewhere, and emits `services/endpoints.json`.
 2. `kind-encore-app` holds service **defaults/presets**: middlewares, the idempotency store, rate limits, event

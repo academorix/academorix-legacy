@@ -2,7 +2,7 @@ import type { RequestRow, RequestStatus } from "@academorix/oversight-api";
 import { Check, CircleMinus, Clock, Eye, EyeSlash, Xmark } from "@gravity-ui/icons";
 import type { ComponentType, SVGProps } from "react";
 
-import { ToneChip } from "@/components/kit";
+import { StatusChip } from "@/components/kit-console/status-chip";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useTextRef } from "@/lib/text-ref";
@@ -30,7 +30,7 @@ const STATUS: Record<RequestStatus, { tone: Tone; icon: Icon }> = {
 export function RequestStatusChip({ status, size }: { status: RequestStatus; size?: "sm" | "lg" }) {
   const { t } = useI18n();
   return (
-    <ToneChip
+    <StatusChip
       icon={STATUS[status].icon}
       label={t(`oversight.requests.status.${status}`)}
       size={size}

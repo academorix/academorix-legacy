@@ -8,7 +8,7 @@ import {
 } from "@academorix/domain";
 import type { ComponentType } from "react";
 
-import { ConfirmDialog } from "@/components/dashboard/crud/confirm-dialog";
+import { ConfirmDialog } from "@/components/dashboard/crud";
 import { notify } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 

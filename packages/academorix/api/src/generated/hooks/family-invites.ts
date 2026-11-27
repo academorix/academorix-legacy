@@ -3,7 +3,7 @@
 // Regenerate with `pnpm gen:hooks`; `pnpm gen:hooks:check` fails on drift.
 
 import type { AcademorixClient } from "../../client";
-import { useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
+import { type EndpointMutationOptions, useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
 import { endpointSpecs } from "../query-keys";
 
 /*
@@ -15,12 +15,12 @@ type In<K extends keyof AcademorixClient> = AcademorixClient[K] extends (input: 
 const E = endpointSpecs.familyInvites;
 
 /** `PUT /people/invites/:id/accept` (people.acceptFamilyInvite); the idempotency key is added here. Refreshes: every read. */
-export const useAcceptFamilyInviteMutation = () =>
-  useEndpointMutation(E.acceptFamilyInvite, (api, input: In<"acceptFamilyInvite">) => api.acceptFamilyInvite(input));
+export const useAcceptFamilyInviteMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.acceptFamilyInvite, (api, input: In<"acceptFamilyInvite">) => api.acceptFamilyInvite(input), options);
 
 /** `PUT /people/invites/:id/decline` (people.declineFamilyInvite); the idempotency key is added here. Refreshes: every read. */
-export const useDeclineFamilyInviteMutation = () =>
-  useEndpointMutation(E.declineFamilyInvite, (api, input: In<"declineFamilyInvite">) => api.declineFamilyInvite(input));
+export const useDeclineFamilyInviteMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.declineFamilyInvite, (api, input: In<"declineFamilyInvite">) => api.declineFamilyInvite(input), options);
 
 /** `GET /people/invites/preview/:token` (people.previewFamilyInvite). Pass null (or undefined) until ready. */
 export const useFamilyInvitePreview = (token: In<"previewFamilyInvite"> | null | undefined) =>

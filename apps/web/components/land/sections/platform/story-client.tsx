@@ -6,11 +6,17 @@
  * has one auto-advancing showcase, the day; a second would be noise). Every screen is mounted and
  * stacked inside the phone, so changing chapters never moves the page; the change is a crossfade,
  * none under reduced motion (styles/land/platform.css). Arrow keys move between the chapters.
+ *
+ * The phone answers a press (ui.md "Frames"; `kit/example-picture`, a labelled group): the screen's
+ * button shows the example note and its tab bar switches (./phone-screen-client, as the duo's phone);
+ * a change goes back after 20 s untouched. Only the chosen chapter's screen takes a press (the others
+ * are inert).
  */
 import { Tabs } from "@heroui/react";
 import { useState, type ReactNode } from "react";
 import type { Key } from "react-aria-components";
 
+import { ExamplePicture } from "../../kit/example-picture";
 import { PhoneFrame } from "../../kit/frames";
 
 export interface StoryChapter {
@@ -52,7 +58,7 @@ export function StoryTabs({
           ))}
         </Tabs.List>
       </Tabs.ListContainer>
-      <div aria-label={phoneLabel} className="pf-story-phone" role="group">
+      <ExamplePicture className="pf-story-phone" label={phoneLabel}>
         <PhoneFrame>
           <span className="pf-story-screens">
             {chapters.map((c, i) => (
@@ -62,7 +68,7 @@ export function StoryTabs({
             ))}
           </span>
         </PhoneFrame>
-      </div>
+      </ExamplePicture>
     </Tabs>
   );
 }

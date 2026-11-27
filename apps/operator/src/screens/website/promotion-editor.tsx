@@ -48,6 +48,7 @@ import {
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 
+import { Panel } from "@/components/panel";
 import { Picker } from "@/components/picker";
 import { ToneChip } from "@/components/tone-chip";
 import { Wordmark } from "@/components/wordmark";
@@ -246,10 +247,7 @@ function NewEditor() {
     return (
       <div className="space-y-6">
         <PageHeader title={w("newTitle")} />
-        <section
-          aria-label={w("chooseKind")}
-          className="max-w-xl space-y-4 rounded-surface border border-separator bg-surface p-4"
-        >
+        <Panel aria-label={w("chooseKind")} className="max-w-xl gap-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-heading text-lg font-bold uppercase">{w("newTitle")}</h2>
             <span className="text-xs text-muted">{w("stepOf", { step: 1, total: 3 })}</span>
@@ -261,7 +259,7 @@ function NewEditor() {
               {w("continue")}
             </Button>
           </div>
-        </section>
+        </Panel>
       </div>
     );
   }

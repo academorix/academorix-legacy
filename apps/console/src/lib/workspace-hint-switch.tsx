@@ -2,7 +2,7 @@ import { useTenant } from "@academorix/tenancy";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 
-import { ConfirmDialog } from "@/components/dashboard/crud/confirm-dialog";
+import { ConfirmDialog } from "@/components/dashboard/crud";
 import { notify } from "@/components/platform/notify";
 import { useT } from "@/lib/i18n";
 

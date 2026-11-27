@@ -551,7 +551,7 @@ describe("promo codes, instalments, returns, dunning", () => {
     const day = new Date(Date.parse(`${due}T00:00:00Z`) + 3 * 86_400_000)
       .toISOString()
       .slice(0, 10);
-    const r1 = await commerce.runDunning({ day });
+    const r1 = await commerce.runDunning({ day, tenantIds: [W.tenantId] });
     expect(r1.stepsTaken).toBeGreaterThanOrEqual(1);
     const inv = await commerce.invoice({ id: o.invoiceId! }, { authData: W.family });
     expect(inv.status).toBe("overdue");
@@ -564,7 +564,7 @@ describe("promo codes, instalments, returns, dunning", () => {
     const taken = await steps();
     expect(taken).toBeGreaterThanOrEqual(1);
     // A replayed cron run (same day, same tenant) replays its result — no step taken twice.
-    const r2 = await commerce.runDunning({ day });
+    const r2 = await commerce.runDunning({ day, tenantIds: [W.tenantId] });
     expect(r2.stepsTaken).toBe(r1.stepsTaken);
     expect(await steps()).toBe(taken);
   });

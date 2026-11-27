@@ -607,11 +607,11 @@ describe("per-user caps on /phone-number/send-otp (ACA-2221)", () => {
       let failed = false;
       const counter = {
         async increment(k: RateLimitKey, by: number) {
-          const hit =
+          const trip =
             step === "numbers"
               ? k.bucket === limits.numbers.bucket && by === 1
               : k.bucket === limits.seen.bucket && by === PHONE_PAIR_ADMITTED;
-          if (hit && !failed) {
+          if (trip && !failed) {
             failed = true;
             throw new Error("cache unavailable");
           }

@@ -75,6 +75,8 @@ export const ID_PREFIX = {
   hireSeries: "fhs",
   /** Facilities: an extra an academy offers with a hire (floodlights, goods, a referee, a room). Wave 6. */
   hireExtra: "fhx",
+  /** Facilities: a quote for a hire, a sponsorship, a group deal or another one-off (QT-year-NNNN). Wave 6. */
+  hireQuote: "fhq",
   /** Competition: a ladder, a player's place on it, and a challenge between two players. */
   ladder: "ldr",
   ladderPlayer: "ldp",
@@ -193,6 +195,8 @@ export const ID_PREFIX = {
   debitNote: "dbn",
   /** Commerce: a catalogue product. */
   product: "prd",
+  /** Commerce: a Shop collection (a named, ordered group of catalogue products). */
+  shopCollection: "shc",
   /** Commerce: a saved card (brand / last4 / expiry + provider ref only). */
   paymentMethod: "pmt",
   /** Commerce: a provider payment attempt (Stripe PaymentIntent) for an invoice. */
@@ -365,6 +369,13 @@ export const ID_PREFIX = {
   verificationReview: "vrv",
   /** Verification: a person linked to a business (KYB) case — representative, director, UBO … */
   verificationParty: "vpt",
+  // --- self-service requirements (ACA-2165; services/platform/tenancy) ---
+  /** Requirements: one in-app acceptance of the Terms, DPA, privacy notice or founding agreement (append-only). */
+  agreementAcceptance: "agc",
+  /** Requirements: one item a person at Academorix reviews (licence, identity, authority letter, sender name). */
+  requirementItem: "rqi",
+  /** Requirements: one submission or decision on an item (append-only). */
+  requirementReview: "rqw",
   // --- wallet passes (row 2.21) ---
   /** Wallet: an Apple / Google Wallet pass whose QR is a revocable opaque token. */
   walletPass: "wps",
@@ -459,7 +470,7 @@ export const ID_PREFIX = {
   /** Video: one trial session's footage (a trial slot's video, its status and raw retention). */
   videoTrialSession: "vts",
   /** Video: one tracked person in trial footage (bib number, the trialist staff linked). */
-  videoTrialTrack: "vtk",
+  videoTrialTrack: "vtt",
   /** Video: one per-track metric from a trial session's analysis, with its confidence. */
   videoTrialMetric: "vtm",
   /** Video: one trialist's assessment from a trial session (their clips; purged per retention). */
@@ -471,6 +482,11 @@ export const ID_PREFIX = {
   skillChallenge: "skc",
   /** Skills: one recorded attempt at a challenge (a short clip, its scoring and result). */
   skillAttempt: "ska",
+  // --- Planner by Academorix (services/academy/planner) ---
+  /** Planner: a plan for a new venue or a change to one (plot, assumptions, options A / B / C). */
+  venuePlan: "vpl",
+  /** Planner: one layout option (A, B or C) of a plan: its spaces and their sizes. */
+  venuePlanOption: "vpo",
   // --- workforce: duty rota, swaps, availability, leave, clocking (services/academy/workforce) ---
   /** Workforce: one duty shift (venue, role, start, end). */
   workforceShift: "wsh",

@@ -6,7 +6,7 @@
   "accountDeletion.deleteButton": "删除账号",
   "accountDeletion.deleting": "正在删除…",
   "accountDeletion.error": "无法删除账号。请重试。",
-  "accountDeletion.explanation": "您的账号将被删除，之后无法再登录。您的数据会在 30 天后被清除。",
+  "accountDeletion.explanation": "您的账号将被删除，之后无法再登录。您的数据会在 {period}后被清除。",
   "accountDeletion.openConsole": "在控制台中打开",
   "accountDeletion.ownerRefused": "您拥有一个学院。请先在控制台中转让所有权，然后再删除账号。",
   "accountDeletion.placeholder": "DELETE",

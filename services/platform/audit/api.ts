@@ -258,19 +258,20 @@ export const revealAuditEvent = api(
       const reason = req.reason?.trim() ?? "";
       if (reason.length < 3)
         throw coded.invalidArgument("audit_reason_required", "a reason is required");
+      // Authorise before the helper (C-37): a replay never runs the callback.
+      const orm = await getOrm();
+      const e = await withScope(orm, a, async (em: EntityManager) => {
+        const row = await em.findOne(AuditEventRow, { id: req.eventId as never });
+        if (!row) throw coded.notFound("audit_event_not_found", "audit event not found");
+        // Not even its existence is told to a caller who may not read cases (ACA-2200).
+        if (!caseEventShown(row.event as AuditEvent, canReadCases(a)))
+          throw coded.notFound("audit_event_not_found", "audit event not found");
+        return row.event as AuditEvent;
+      });
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, actor: idempotencyActor(a), op: "reveal", key: req.idempotencyKey },
         async () => {
-          const orm = await getOrm();
-          const e = await withScope(orm, a, async (em: EntityManager) => {
-            const row = await em.findOne(AuditEventRow, { id: req.eventId as never });
-            if (!row) throw coded.notFound("audit_event_not_found", "audit event not found");
-            // Not even its existence is told to a caller who may not read cases (ACA-2200).
-            if (!caseEventShown(row.event as AuditEvent, canReadCases(a)))
-              throw coded.notFound("audit_event_not_found", "audit event not found");
-            return row.event as AuditEvent;
-          });
           await auditRecorded.publish({
             version: 1,
             dedupeKey: `reveal:${req.idempotencyKey}`,

@@ -1,10 +1,10 @@
 import type { MapAcademyRow } from "@academorix/oversight-api";
 import { isApiError } from "@academorix/oversight-api";
-import { useAskForLocation } from "@academorix/oversight-api/react";
+import { useAskForLocation, useIntentKey } from "@academorix/oversight-api/react";
 import { Clock } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 
-import { ToneChip } from "@/components/kit";
+import { StatusChip } from "@/components/kit-console/status-chip";
 import { Notice } from "@/components/notice";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
@@ -30,11 +30,14 @@ export function NotOnMapRow({ row }: { row: MapAcademyRow }) {
   const { t, text } = useI18n();
   const { day } = useFmt();
   const ask = useAskForLocation();
+  // One intent per academy row: a retry after a lost answer replays the first ask.
+  const intent = useIntentKey();
   const academy = text(row.academy.name);
   const send = () =>
     ask.mutate(
       { academyId: row.academy.id },
       {
+        intentKey: intent,
         onSuccess: () => notify.success(t("oversight.map.location.done", { academy })),
         onError: (error) => {
           const reason = isApiError(error, "failed_precondition")
@@ -55,7 +58,7 @@ export function NotOnMapRow({ row }: { row: MapAcademyRow }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 px-3 pb-2.5">
       <span className="flex flex-wrap items-center gap-2 text-xs text-muted">
-        <ToneChip icon={Clock} label={t("oversight.drawer.area.notOnMapChip")} tone="warning" />
+        <StatusChip icon={Clock} label={t("oversight.drawer.area.notOnMapChip")} tone="warning" />
         <span dir="ltr">
           {row.licence.date
             ? t("oversight.map.location.applied", {

@@ -1,6 +1,7 @@
 import {
   isApiError,
   type AgeBand,
+  type FileRef,
   type PortalAthleteRow,
   type PortalCredentialKey,
   type PortalIncidentFigures,
@@ -10,6 +11,7 @@ import {
   type SportKey,
 } from "@academorix/oversight-api";
 import {
+  useIntentKey,
   usePortalHome,
   usePortalReportForm,
   useSubmitPortalReport,
@@ -28,6 +30,8 @@ import {
 } from "@heroui/react";
 import { useState, type ReactNode } from "react";
 
+import { OptionalMark } from "@/components/field-label";
+import { FileUpload } from "@/components/file-upload";
 import { SummaryTable } from "@/components/kit-console/summary-table";
 import { CountValue, Fact, Facts, Panel, QueryState } from "@/components/kit";
 import { Notice } from "@/components/notice";
@@ -36,6 +40,7 @@ import { SuccessState } from "@/components/success-state";
 import { useFmt } from "@/lib/format";
 import { useI18n, type AppKey } from "@/lib/i18n";
 import { notify } from "@/lib/notify";
+import { importProblemsOf, shownProblems, type ImportProblem } from "@/lib/portal-import";
 import { usePublicContext, usePublicWords } from "@/lib/public";
 
 /*
@@ -113,6 +118,16 @@ function CountField({
   );
 }
 
+/*
+ * The cells of the "what the authority sees" table that draw markup are defined once here (a component
+ * defined inside a screen is a new component on every render).
+ */
+
+type Row = { id: string; label: string } & PortalReceipt["authoritySees"]["totals"];
+const girlsOf = (r: Row) => <CountValue value={r.girls} />;
+const boysOf = (r: Row) => <CountValue value={r.boys} />;
+const totalOf = (r: Row) => <CountValue value={r.total} />;
+
 function Done({
   receipt,
   form,
@@ -127,7 +142,6 @@ function Done({
   const { t, td } = useI18n();
   const { n, date, time } = useFmt();
   const sees = receipt.authoritySees;
-  type Row = { id: string; label: string } & PortalReceipt["authoritySees"]["totals"];
   const rows: Row[] = [
     ...sees.rows.map((r) => ({
       id: `band-${r.ageBand}`,
@@ -191,19 +205,19 @@ function Done({
                 id: "girls",
                 header: t("oversight.portal.report.athletes.girls"),
                 align: "end",
-                cell: (r: Row) => <CountValue value={r.girls} />,
+                cell: girlsOf,
               },
               {
                 id: "boys",
                 header: t("oversight.portal.report.athletes.boys"),
                 align: "end",
-                cell: (r: Row) => <CountValue value={r.boys} />,
+                cell: boysOf,
               },
               {
                 id: "total",
                 header: t("oversight.portal.report.athletes.total"),
                 align: "end",
-                cell: (r: Row) => <CountValue value={r.total} />,
+                cell: totalOf,
               },
             ]}
             getRowId={(r) => r.id}
@@ -252,6 +266,12 @@ function Report({ form }: { form: PortalReportForm }) {
   const [step, setStep] = useState(0);
   const [errors, setErrors] = useState<ReadonlyMap<string, string>>(new Map());
   const [namesField, setNamesField] = useState<string | null>(null);
+  // The CSV the figures came from (optional) and what the server found wrong in it.
+  const [importFile, setImportFile] = useState<FileRef | null>(null);
+  const [importBusy, setImportBusy] = useState(false);
+  const [importProblems, setImportProblems] = useState<readonly ImportProblem[]>([]);
+  // One key for this report: a press after a failure nobody saw replays the first, never sends twice.
+  const intent = useIntentKey();
   const [receipt, setReceipt] = useState<PortalReceipt | null>(null);
 
   const steps = form.steps;
@@ -269,6 +289,7 @@ function Report({ form }: { form: PortalReportForm }) {
   const send = () => {
     setErrors(new Map());
     setNamesField(null);
+    setImportProblems([]);
     submit.mutate(
       {
         athletes: { rows, total },
@@ -276,15 +297,26 @@ function Report({ form }: { form: PortalReportForm }) {
         incidents,
         // The server refuses a report that is not confirmed; the box is sent as it stands.
         declaration: { confirmed: confirmed as true, signedBy },
+        ...(importFile ? { importFileId: importFile.fileId } : {}),
       },
       {
+        intentKey: intent,
         onSuccess: (answer) => {
           // The last step says it once: no toast beside the success state.
           setReceipt(answer);
           window.scrollTo(0, 0);
         },
         onError: (error) => {
-          if (isApiError(error, "failed_precondition") && error.reason === "names_not_accepted") {
+          const problems = importProblemsOf(error);
+          if (problems.length) {
+            // The file is refused with its rows and columns; nothing from it is echoed back.
+            setImportProblems(problems);
+            setStep(Math.max(0, steps.indexOf("athletes")));
+            notify.error(t("oversight.portal.report.import.refused"));
+          } else if (
+            isApiError(error, "failed_precondition") &&
+            error.reason === "names_not_accepted"
+          ) {
             setNamesField(error.details[0]?.field ?? "");
             notify.error(t("oversight.portal.report.error.names.title"));
           } else if (isApiError(error, "invalid_argument") && error.details.length) {
@@ -359,6 +391,38 @@ function Report({ form }: { form: PortalReportForm }) {
           ))}
         </Stepper>
       </div>
+
+      {importProblems.length ? (
+        <Notice
+          kind="danger"
+          role="alert"
+          title={t("oversight.portal.report.import.problems.title")}
+        >
+          <ul className="mt-1 space-y-0.5">
+            {shownProblems(importProblems).shown.map((p, i) => (
+              <li key={`${p.reason}-${p.row ?? 0}-${i}`}>
+                {p.row !== undefined
+                  ? t("oversight.portal.report.import.problem.row", { row: n(p.row) })
+                  : null}
+                {p.column
+                  ? ` ${td(`oversight.portal.report.import.column.${p.column}`, p.column)}`
+                  : null}{" "}
+                {td(
+                  `oversight.portal.report.import.problem.${p.reason}`,
+                  t("oversight.portal.report.import.refused"),
+                )}
+              </li>
+            ))}
+          </ul>
+          {shownProblems(importProblems).more > 0 ? (
+            <p className="mt-1">
+              {t("oversight.portal.report.import.problem.more", {
+                count: shownProblems(importProblems).more,
+              })}
+            </p>
+          ) : null}
+        </Notice>
+      ) : null}
 
       {namesField !== null ? (
         <Notice kind="danger" role="alert" title={t("oversight.portal.report.error.names.title")}>
@@ -457,6 +521,24 @@ function Report({ form }: { form: PortalReportForm }) {
               kind="info"
               title={t("oversight.portal.report.athletes.floor", { authority, floor: form.floor })}
             />
+            <section aria-labelledby="portal-import" className="space-y-2">
+              <h3 className="font-semibold" id="portal-import">
+                {t("oversight.portal.report.import.title")}
+                <OptionalMark />
+              </h3>
+              <p className="text-sm text-muted">{t("oversight.portal.report.import.hint")}</p>
+              <FileUpload
+                hint={t("oversight.portal.report.import.columns")}
+                isDisabled={submit.isPending}
+                label={t("oversight.portal.report.import.label")}
+                purpose="portal_import"
+                onBusyChange={setImportBusy}
+                onChange={(file) => {
+                  setImportFile(file);
+                  setImportProblems([]);
+                }}
+              />
+            </section>
           </div>
         </Panel>
       ) : null}
@@ -637,6 +719,7 @@ function Report({ form }: { form: PortalReportForm }) {
           ) : (
             <Button
               className="min-h-11"
+              isDisabled={importBusy}
               isPending={submit.isPending}
               variant="primary"
               onPress={send}

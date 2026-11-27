@@ -1172,6 +1172,13 @@
     "path": "/support/operator/jobs",
     "resource": "opsJobs"
   },
+  "support.operatorLiveReleases": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/operator/releases/live",
+    "resource": "opsReleasesLive"
+  },
   "support.operatorReleases": {
     "expose": true,
     "auth": true,
@@ -1311,6 +1318,13 @@
     "resource": "academyClosure",
     "invalidates": ["academyClosure"],
     "idempotent": true
+  },
+  "tenancy.closureCertificate": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/tenancy/close/certificate",
+    "resource": "academyClosure"
   },
   "tenancy.closureStatus": {
     "expose": true,

@@ -667,15 +667,17 @@ describe("Enterprise terms and Stripe (D8, D19, D20, D21)", () => {
   });
 });
 
-describe("the founding offer is unchanged (Pro at 249 for 12 months), now also in USD", () => {
-  it("prices Pro at the offer in every Gulf currency, USD 70 on the Gulf book", () => {
+describe("the founding offer is 12 months free on Pro (ACA-2135), the list price after", () => {
+  it("sets no paid price: Pro is charged at list in every market, after the free months", () => {
     const offer = foundingOffer("founding_2026");
-    expect(offeredPeriodMinor(offer, "pro", "month", { book: "high", currency: "AED" })).toBe(
-      24_900,
-    );
-    expect(offeredPeriodMinor(offer, "pro", "month", { book: "high", currency: "USD" })).toBe(
-      7_000,
-    );
+    expect(offer).toMatchObject({
+      plan: "pro",
+      monthlyPriceMinor: 0,
+      lockMonths: 12,
+      maxGrants: 10,
+    });
+    expect(offeredPeriodMinor(offer, "pro", "month", { book: "high", currency: "AED" })).toBeNull();
+    expect(offeredPeriodMinor(offer, "pro", "year", { book: "high", currency: "USD" })).toBeNull();
     expect(
       offeredPeriodMinor(offer, "business", "month", { book: "high", currency: "AED" }),
     ).toBeNull();

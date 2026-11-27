@@ -25,7 +25,7 @@ const cursorOf = (seq: number) => `${PREFIX}${seq}`;
 
 interface Mapped {
   kind: ChangeKind;
-  needs: OversightSection | "access";
+  needs: OversightSection;
   refresh: readonly string[];
   counter?: LiveCounter;
 }
@@ -33,6 +33,9 @@ interface Mapped {
 const ALERTS = ["alerts", "session", "overview"] as const;
 const REQUESTS = ["requests", "session"] as const;
 const CASES = ["cases", "session", "overview"] as const;
+/** An approval asked for or decided: the inbox, the rail's badge and the record it is about. */
+const APPROVALS = ["access", "session"] as const;
+const DECIDED_APPROVAL = ["access", "session", "cases", "requests", "standards"] as const;
 
 /** What a write announces. A method not named here announces nothing. */
 const BY_METHOD: Record<string, readonly Mapped[]> = {
@@ -45,11 +48,13 @@ const BY_METHOD: Record<string, readonly Mapped[]> = {
   dismissAlert: [{ kind: "count.changed", needs: "alerts", refresh: ALERTS, counter: "alerts" }],
   createRequest: [
     { kind: "request.updated", needs: "requests", refresh: REQUESTS },
-    { kind: "approval.requested", needs: "access", refresh: ["access", "session"] },
+    { kind: "approval.requested", needs: "approvals", refresh: APPROVALS },
     { kind: "count.changed", needs: "requests", refresh: REQUESTS, counter: "requests" },
   ],
   approveRequest: [
     { kind: "request.updated", needs: "requests", refresh: REQUESTS },
+    // Where a chain governs the approval, the answer is an approval waiting: the inbox hears of it.
+    { kind: "approval.requested", needs: "approvals", refresh: APPROVALS },
     { kind: "count.changed", needs: "requests", refresh: REQUESTS, counter: "requests" },
   ],
   declineRequest: [
@@ -62,6 +67,7 @@ const BY_METHOD: Record<string, readonly Mapped[]> = {
   ],
   issueCaseStep: [
     { kind: "case.updated", needs: "cases", refresh: CASES },
+    { kind: "approval.requested", needs: "approvals", refresh: APPROVALS },
     { kind: "count.changed", needs: "cases", refresh: CASES, counter: "cases" },
   ],
   openCase: [
@@ -90,7 +96,29 @@ const BY_METHOD: Record<string, readonly Mapped[]> = {
     },
   ],
   requestPackPublication: [
-    { kind: "approval.requested", needs: "access", refresh: ["access", "standards", "session"] },
+    {
+      kind: "approval.requested",
+      needs: "approvals",
+      refresh: ["access", "standards", "session"],
+    },
+  ],
+  saveStandardChange: [{ kind: "approval.requested", needs: "approvals", refresh: APPROVALS }],
+  // A decision moves the badge of every approver and may apply the action it governs.
+  decideApproval: [
+    {
+      kind: "count.changed",
+      needs: "approvals",
+      refresh: DECIDED_APPROVAL,
+      counter: "approvals",
+    },
+  ],
+  withdrawApproval: [
+    {
+      kind: "count.changed",
+      needs: "approvals",
+      refresh: DECIDED_APPROVAL,
+      counter: "approvals",
+    },
   ],
 };
 
@@ -99,13 +127,13 @@ const APPROVAL_CALL = /^(request|submit|send)\w*Approval$/;
 
 const SURFACES: readonly {
   surface: LiveSurface;
-  needs: OversightSection | "access" | null;
+  needs: OversightSection | null;
   staleAfterSeconds: number;
 }[] = [
   { surface: "rail_counts", needs: null, staleAfterSeconds: 60 },
   { surface: "alerts", needs: "alerts", staleAfterSeconds: 60 },
   { surface: "requests", needs: "requests", staleAfterSeconds: 60 },
-  { surface: "approvals", needs: "access", staleAfterSeconds: 120 },
+  { surface: "approvals", needs: "approvals", staleAfterSeconds: 120 },
   { surface: "cases", needs: "cases", staleAfterSeconds: 120 },
   { surface: "evidence", needs: "evidence", staleAfterSeconds: 120 },
   { surface: "calls", needs: "calls", staleAfterSeconds: 10 },
@@ -113,10 +141,8 @@ const SURFACES: readonly {
 ];
 
 export function liveFixture(rt: FixtureRuntime): LiveApi {
-  const may = (
-    can: { sections: readonly OversightSection[]; viewAccess: boolean },
-    n: Mapped["needs"] | null,
-  ) => n === null || (n === "access" ? can.viewAccess : can.sections.includes(n));
+  const may = (can: { sections: readonly OversightSection[] }, n: Mapped["needs"] | null) =>
+    n === null || can.sections.includes(n);
 
   return {
     getLiveStatus: () =>
@@ -181,8 +207,8 @@ export function liveFixture(rt: FixtureRuntime): LiveApi {
               ? [
                   {
                     kind: "approval.requested",
-                    needs: "access",
-                    refresh: ["access", "session"],
+                    needs: "approvals",
+                    refresh: APPROVALS,
                   } as Mapped,
                 ]
               : []);

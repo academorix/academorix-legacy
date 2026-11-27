@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "2c0z8p";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1k7e21";
 
 export type SettingKey =
   | "accessibility.keepMessagesLonger"
@@ -112,10 +112,16 @@ export type SettingKey =
   | "extras.mode"
   | "facilities.currency"
   | "facilities.publicBooking.enabled"
+  | "files.cleanup.stuckAttempts"
   | "finance.expenses.approvalThresholdMinor"
   | "finance.expenses.receiptRequiredOverMinor"
   | "finance.payroll.wpsEmployerId"
   | "finance.payroll.wpsEmployerRoutingCode"
+  | "foundingOffer.freeMonths"
+  | "foundingOffer.monthlyPriceMinor"
+  | "foundingOffer.noticeDays"
+  | "foundingOffer.places"
+  | "foundingOffer.plan"
   | "frontDesk.defaultBranch"
   | "frontDesk.kiosk.autoSignOutMinutes"
   | "frontDesk.pickup.lateAlertMinutes"
@@ -141,6 +147,9 @@ export type SettingKey =
   | "invoicing.numbering.orderPrefix"
   | "invoicing.numbering.receiptPrefix"
   | "invoicing.numbering.sequence"
+  | "legal.foundingAgreement.path"
+  | "legal.foundingAgreement.sha256"
+  | "legal.foundingAgreement.version"
   | "locale.calendar"
   | "locale.dateFormat"
   | "locale.numberFormat"
@@ -264,6 +273,7 @@ export type SettingKey =
   | "payments.receipts.email"
   | "platform.legacySettings.delete.enabled"
   | "platform.release.policy"
+  | "platform.residency.enforce"
   | "platform.status"
   | "platform.status.message"
   | "platform.trademarks"
@@ -314,6 +324,8 @@ export type SettingKey =
   | "security.staff.requireVerifiedIdentity"
   | "security.turnstile.enforce"
   | "security.turnstile.nativeMagicLinksPerHour"
+  | "signup.inviteOnly"
+  | "sites.forms.botCheck"
   | "skills.clips.retentionDays"
   | "skills.leaderboard.showNames"
   | "staff.officialPhoto.missing"
@@ -462,10 +474,16 @@ export interface SettingValues {
   "extras.mode": "preauthorized" | "review" | "strict";
   "facilities.currency": string;
   "facilities.publicBooking.enabled": boolean;
+  "files.cleanup.stuckAttempts": number;
   "finance.expenses.approvalThresholdMinor": number;
   "finance.expenses.receiptRequiredOverMinor": number;
   "finance.payroll.wpsEmployerId": string;
   "finance.payroll.wpsEmployerRoutingCode": string;
+  "foundingOffer.freeMonths": number;
+  "foundingOffer.monthlyPriceMinor": number;
+  "foundingOffer.noticeDays": number;
+  "foundingOffer.places": number;
+  "foundingOffer.plan": "starter" | "pro" | "business" | "enterprise";
   "frontDesk.defaultBranch": string;
   "frontDesk.kiosk.autoSignOutMinutes": number;
   "frontDesk.pickup.lateAlertMinutes": number;
@@ -491,6 +509,9 @@ export interface SettingValues {
   "invoicing.numbering.orderPrefix": string;
   "invoicing.numbering.receiptPrefix": string;
   "invoicing.numbering.sequence": "tenant" | "entity" | "node";
+  "legal.foundingAgreement.path": string;
+  "legal.foundingAgreement.sha256": string;
+  "legal.foundingAgreement.version": string;
   "locale.calendar": "gregory" | "islamic-umalqura";
   "locale.dateFormat": "locale" | "d-mon-y" | "dmy" | "mdy" | "ymd";
   "locale.numberFormat": "locale" | "comma-dot" | "dot-comma" | "space-comma";
@@ -614,6 +635,7 @@ export interface SettingValues {
   "payments.receipts.email": boolean;
   "platform.legacySettings.delete.enabled": boolean;
   "platform.release.policy": unknown;
+  "platform.residency.enforce": boolean;
   "platform.status": "operational" | "maintenance";
   "platform.status.message": string;
   "platform.trademarks": unknown;
@@ -664,6 +686,8 @@ export interface SettingValues {
   "security.staff.requireVerifiedIdentity": boolean;
   "security.turnstile.enforce": boolean;
   "security.turnstile.nativeMagicLinksPerHour": number;
+  "signup.inviteOnly": boolean;
+  "sites.forms.botCheck": "first-party" | "turnstile";
   "skills.clips.retentionDays": number;
   "skills.leaderboard.showNames": boolean;
   "staff.officialPhoto.missing": "warn" | "block";
@@ -741,7 +765,7 @@ export interface SettingFormMeta {
 export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
   "accessibility.keepMessagesLonger": {
     "key": "accessibility.keepMessagesLonger",
-    "module": "settings",
+    "module": "config",
     "type": "boolean",
     "default": false,
     "scopes": [
@@ -752,12 +776,12 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "description": "setting.accessibility.keepMessagesLonger.description",
     "keywords": [
       "accessibility",
+      "message",
       "toast",
-      "messages",
-      "longer",
-      "time"
+      "time",
+      "longer"
     ],
-    "page": "appearance",
+    "page": "general",
     "group": "accessibility",
     "order": 1,
     "control": "switch",
@@ -4687,6 +4711,43 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "files.cleanup.stuckAttempts": {
+    "key": "files.cleanup.stuckAttempts",
+    "module": "files",
+    "type": "integer",
+    "default": 5,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.files.cleanup.stuckAttempts",
+    "description": "setting.files.cleanup.stuckAttempts.description",
+    "keywords": [
+      "file",
+      "delete",
+      "cleanup",
+      "stuck",
+      "bucket",
+      "retention"
+    ],
+    "page": "platform",
+    "group": "retention",
+    "order": 3,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 2,
+    "max": 20,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
   "finance.expenses.approvalThresholdMinor": {
     "key": "finance.expenses.approvalThresholdMinor",
     "module": "finance",
@@ -4815,6 +4876,191 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "control": "custom",
     "customPage": "finance",
     "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "foundingOffer.freeMonths": {
+    "key": "foundingOffer.freeMonths",
+    "module": "tenancy",
+    "type": "integer",
+    "default": 12,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.foundingOffer.freeMonths",
+    "description": "setting.foundingOffer.freeMonths.description",
+    "keywords": [
+      "founding",
+      "free",
+      "months"
+    ],
+    "page": "platform",
+    "group": "foundingOffer",
+    "order": 2,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 24,
+    "unit": "setting.unit.months",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "foundingOffer.monthlyPriceMinor": {
+    "key": "foundingOffer.monthlyPriceMinor",
+    "module": "tenancy",
+    "type": "integer",
+    "default": 0,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.foundingOffer.monthlyPriceMinor",
+    "description": "setting.foundingOffer.monthlyPriceMinor.description",
+    "keywords": [
+      "founding",
+      "price"
+    ],
+    "page": "platform",
+    "group": "foundingOffer",
+    "order": 3,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 0,
+    "max": 0,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "foundingOffer.noticeDays": {
+    "key": "foundingOffer.noticeDays",
+    "module": "tenancy",
+    "type": "integer",
+    "default": 30,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.foundingOffer.noticeDays",
+    "description": "setting.foundingOffer.noticeDays.description",
+    "keywords": [
+      "founding",
+      "notice",
+      "first charge"
+    ],
+    "page": "platform",
+    "group": "foundingOffer",
+    "order": 5,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 7,
+    "max": 90,
+    "unit": "setting.unit.days",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "foundingOffer.places": {
+    "key": "foundingOffer.places",
+    "module": "tenancy",
+    "type": "integer",
+    "default": 10,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.foundingOffer.places",
+    "description": "setting.foundingOffer.places.description",
+    "keywords": [
+      "founding",
+      "places",
+      "invitation"
+    ],
+    "page": "platform",
+    "group": "foundingOffer",
+    "order": 1,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 100,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "foundingOffer.plan": {
+    "key": "foundingOffer.plan",
+    "module": "tenancy",
+    "type": "enum",
+    "default": "pro",
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.foundingOffer.plan",
+    "description": "setting.foundingOffer.plan.description",
+    "keywords": [
+      "founding",
+      "plan"
+    ],
+    "page": "platform",
+    "group": "foundingOffer",
+    "order": 4,
+    "control": "select",
+    "customPage": null,
+    "options": [
+      {
+        "id": "starter",
+        "i18n": "setting.option.foundingOffer.plan.starter"
+      },
+      {
+        "id": "pro",
+        "i18n": "setting.option.foundingOffer.plan.pro"
+      },
+      {
+        "id": "business",
+        "i18n": "setting.option.foundingOffer.plan.business"
+      },
+      {
+        "id": "enterprise",
+        "i18n": "setting.option.foundingOffer.plan.enterprise"
+      }
+    ],
     "min": null,
     "max": null,
     "unit": null,
@@ -5805,6 +6051,116 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "stricterOnly": null,
     "perTenantUser": false,
     "operatorOnly": false
+  },
+  "legal.foundingAgreement.path": {
+    "key": "legal.foundingAgreement.path",
+    "module": "tenancy",
+    "type": "string",
+    "default": "",
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.legal.foundingAgreement.path",
+    "description": "setting.legal.foundingAgreement.path.description",
+    "keywords": [
+      "founding",
+      "agreement",
+      "order form",
+      "legal",
+      "link",
+      "path"
+    ],
+    "page": "platform",
+    "group": "legal",
+    "order": 3,
+    "control": "text",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "legal.foundingAgreement.sha256": {
+    "key": "legal.foundingAgreement.sha256",
+    "module": "tenancy",
+    "type": "string",
+    "default": "",
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.legal.foundingAgreement.sha256",
+    "description": "setting.legal.foundingAgreement.sha256.description",
+    "keywords": [
+      "founding",
+      "agreement",
+      "order form",
+      "legal",
+      "hash",
+      "sha256"
+    ],
+    "page": "platform",
+    "group": "legal",
+    "order": 2,
+    "control": "text",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "legal.foundingAgreement.version": {
+    "key": "legal.foundingAgreement.version",
+    "module": "tenancy",
+    "type": "string",
+    "default": "",
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.legal.foundingAgreement.version",
+    "description": "setting.legal.foundingAgreement.version.description",
+    "keywords": [
+      "founding",
+      "agreement",
+      "order form",
+      "legal",
+      "version"
+    ],
+    "page": "platform",
+    "group": "legal",
+    "order": 1,
+    "control": "text",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
   },
   "locale.calendar": {
     "key": "locale.calendar",
@@ -10447,6 +10803,42 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": true
   },
+  "platform.residency.enforce": {
+    "key": "platform.residency.enforce",
+    "module": "tenancy",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.platform.residency.enforce",
+    "description": "setting.platform.residency.enforce.description",
+    "keywords": [
+      "residency",
+      "data region",
+      "cell",
+      "cross-region",
+      "kill switch"
+    ],
+    "page": "platform",
+    "group": "residency",
+    "order": 1,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
   "platform.status": {
     "key": "platform.status",
     "module": "config",
@@ -12335,6 +12727,91 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": true
   },
+  "signup.inviteOnly": {
+    "key": "signup.inviteOnly",
+    "module": "identity",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.signup.inviteOnly",
+    "description": "setting.signup.inviteOnly.description",
+    "keywords": [
+      "sign-up",
+      "signup",
+      "invitation",
+      "invite only",
+      "trial",
+      "book a demo"
+    ],
+    "page": "platform",
+    "group": "signup",
+    "order": 1,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "sites.forms.botCheck": {
+    "key": "sites.forms.botCheck",
+    "module": "forms",
+    "type": "enum",
+    "default": "first-party",
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.sites.forms.botCheck",
+    "description": "setting.sites.forms.botCheck.description",
+    "keywords": [
+      "bot",
+      "spam",
+      "captcha",
+      "turnstile",
+      "cloudflare",
+      "website",
+      "form"
+    ],
+    "page": "privacy",
+    "group": "websiteForms",
+    "order": 0,
+    "control": "select",
+    "customPage": null,
+    "options": [
+      {
+        "id": "first-party",
+        "i18n": "setting.option.sites.forms.botCheck.firstParty"
+      },
+      {
+        "id": "turnstile",
+        "i18n": "setting.option.sites.forms.botCheck.turnstile"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": "rank",
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "skills.clips.retentionDays": {
     "key": "skills.clips.retentionDays",
     "module": "video-analysis",
@@ -13432,7 +13909,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
   },
   "ui.feedback.toastMs.info": {
     "key": "ui.feedback.toastMs.info",
-    "module": "settings",
+    "module": "config",
     "type": "integer",
     "default": 4000,
     "scopes": [
@@ -13442,11 +13919,11 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "label": "setting.ui.feedback.toastMs.info",
     "description": "setting.ui.feedback.toastMs.info.description",
     "keywords": [
-      "toast",
       "message",
-      "feedback",
-      "duration",
-      "time"
+      "toast",
+      "notice",
+      "time",
+      "info"
     ],
     "page": "platform",
     "group": "feedback",
@@ -13456,9 +13933,10 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "options": [],
     "min": 2000,
     "max": 10000,
-    "unit": null,
+    "unit": "setting.unit.milliseconds",
     "surfaces": [
-      "console"
+      "console",
+      "mobile"
     ],
     "planGate": null,
     "lockable": false,
@@ -13468,7 +13946,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
   },
   "ui.feedback.toastMs.success": {
     "key": "ui.feedback.toastMs.success",
-    "module": "settings",
+    "module": "config",
     "type": "integer",
     "default": 4000,
     "scopes": [
@@ -13478,11 +13956,11 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "label": "setting.ui.feedback.toastMs.success",
     "description": "setting.ui.feedback.toastMs.success.description",
     "keywords": [
-      "toast",
       "message",
-      "feedback",
-      "duration",
-      "time"
+      "toast",
+      "notice",
+      "time",
+      "success"
     ],
     "page": "platform",
     "group": "feedback",
@@ -13492,9 +13970,10 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "options": [],
     "min": 2000,
     "max": 10000,
-    "unit": null,
+    "unit": "setting.unit.milliseconds",
     "surfaces": [
-      "console"
+      "console",
+      "mobile"
     ],
     "planGate": null,
     "lockable": false,
@@ -13504,7 +13983,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
   },
   "ui.feedback.toastMs.warning": {
     "key": "ui.feedback.toastMs.warning",
-    "module": "settings",
+    "module": "config",
     "type": "integer",
     "default": 6000,
     "scopes": [
@@ -13514,11 +13993,11 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "label": "setting.ui.feedback.toastMs.warning",
     "description": "setting.ui.feedback.toastMs.warning.description",
     "keywords": [
-      "toast",
       "message",
-      "feedback",
-      "duration",
-      "time"
+      "toast",
+      "notice",
+      "time",
+      "warning"
     ],
     "page": "platform",
     "group": "feedback",
@@ -13528,9 +14007,10 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "options": [],
     "min": 3000,
     "max": 15000,
-    "unit": null,
+    "unit": "setting.unit.milliseconds",
     "surfaces": [
-      "console"
+      "console",
+      "mobile"
     ],
     "planGate": null,
     "lockable": false,
@@ -13540,7 +14020,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
   },
   "ui.feedback.toastMs.withAction": {
     "key": "ui.feedback.toastMs.withAction",
-    "module": "settings",
+    "module": "config",
     "type": "integer",
     "default": 8000,
     "scopes": [
@@ -13550,11 +14030,11 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "label": "setting.ui.feedback.toastMs.withAction",
     "description": "setting.ui.feedback.toastMs.withAction.description",
     "keywords": [
-      "toast",
       "message",
-      "feedback",
-      "duration",
-      "time"
+      "toast",
+      "notice",
+      "time",
+      "withAction"
     ],
     "page": "platform",
     "group": "feedback",
@@ -13564,9 +14044,10 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "options": [],
     "min": 4000,
     "max": 20000,
-    "unit": null,
+    "unit": "setting.unit.milliseconds",
     "surfaces": [
-      "console"
+      "console",
+      "mobile"
     ],
     "planGate": null,
     "lockable": false,
@@ -13972,12 +14453,6 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
     "id": "appearance",
     "groups": [
       {
-        "id": "accessibility",
-        "keys": [
-          "accessibility.keepMessagesLonger"
-        ]
-      },
-      {
         "id": "dashboards",
         "keys": [
           "dashboard.layouts"
@@ -14266,6 +14741,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
   {
     "id": "general",
     "groups": [
+      {
+        "id": "accessibility",
+        "keys": [
+          "accessibility.keepMessagesLonger"
+        ]
+      },
       {
         "id": "attendance",
         "keys": [
@@ -14694,6 +15175,24 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         ]
       },
       {
+        "id": "foundingOffer",
+        "keys": [
+          "foundingOffer.places",
+          "foundingOffer.freeMonths",
+          "foundingOffer.monthlyPriceMinor",
+          "foundingOffer.plan",
+          "foundingOffer.noticeDays"
+        ]
+      },
+      {
+        "id": "legal",
+        "keys": [
+          "legal.foundingAgreement.version",
+          "legal.foundingAgreement.sha256",
+          "legal.foundingAgreement.path"
+        ]
+      },
+      {
         "id": "operators",
         "keys": [
           "ops.reason.minLength",
@@ -14713,11 +15212,18 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         ]
       },
       {
+        "id": "residency",
+        "keys": [
+          "platform.residency.enforce"
+        ]
+      },
+      {
         "id": "retention",
         "keys": [
           "platform.legacySettings.delete.enabled",
           "retention.purge.enabled",
           "studio.eventMaps.purge.enabled",
+          "files.cleanup.stuckAttempts",
           "retention.account.deletionGraceDays",
           "retention.academy.erasureGraceDays",
           "retention.ai.workingCopyDays",
@@ -14726,6 +15232,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
           "retention.ocr.fieldDays",
           "retention.verification.evidenceDays",
           "retention.leads.days"
+        ]
+      },
+      {
+        "id": "signup",
+        "keys": [
+          "signup.inviteOnly"
         ]
       },
       {
@@ -14799,6 +15311,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "keys": [
           "skills.leaderboard.showNames",
           "skills.clips.retentionDays"
+        ]
+      },
+      {
+        "id": "websiteForms",
+        "keys": [
+          "sites.forms.botCheck"
         ]
       },
       {
@@ -15226,6 +15744,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.facilities.currency.description",
   "setting.facilities.publicBooking.enabled",
   "setting.facilities.publicBooking.enabled.description",
+  "setting.files.cleanup.stuckAttempts",
+  "setting.files.cleanup.stuckAttempts.description",
   "setting.finance.expenses.approvalThresholdMinor",
   "setting.finance.expenses.approvalThresholdMinor.description",
   "setting.finance.expenses.receiptRequiredOverMinor",
@@ -15234,6 +15754,16 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.finance.payroll.wpsEmployerId.description",
   "setting.finance.payroll.wpsEmployerRoutingCode",
   "setting.finance.payroll.wpsEmployerRoutingCode.description",
+  "setting.foundingOffer.freeMonths",
+  "setting.foundingOffer.freeMonths.description",
+  "setting.foundingOffer.monthlyPriceMinor",
+  "setting.foundingOffer.monthlyPriceMinor.description",
+  "setting.foundingOffer.noticeDays",
+  "setting.foundingOffer.noticeDays.description",
+  "setting.foundingOffer.places",
+  "setting.foundingOffer.places.description",
+  "setting.foundingOffer.plan",
+  "setting.foundingOffer.plan.description",
   "setting.frontDesk.defaultBranch",
   "setting.frontDesk.defaultBranch.description",
   "setting.frontDesk.kiosk.autoSignOutMinutes",
@@ -15284,6 +15814,12 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.invoicing.numbering.receiptPrefix.description",
   "setting.invoicing.numbering.sequence",
   "setting.invoicing.numbering.sequence.description",
+  "setting.legal.foundingAgreement.path",
+  "setting.legal.foundingAgreement.path.description",
+  "setting.legal.foundingAgreement.sha256",
+  "setting.legal.foundingAgreement.sha256.description",
+  "setting.legal.foundingAgreement.version",
+  "setting.legal.foundingAgreement.version.description",
   "setting.locale.calendar",
   "setting.locale.calendar.description",
   "setting.locale.dateFormat",
@@ -15453,6 +15989,10 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.extrasMode.preauthorized",
   "setting.option.extrasMode.review",
   "setting.option.extrasMode.strict",
+  "setting.option.foundingOffer.plan.business",
+  "setting.option.foundingOffer.plan.enterprise",
+  "setting.option.foundingOffer.plan.pro",
+  "setting.option.foundingOffer.plan.starter",
   "setting.option.intercomRegion.au",
   "setting.option.intercomRegion.eu",
   "setting.option.intercomRegion.us",
@@ -15524,6 +16064,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.sidebar.expanded",
   "setting.option.singleKeyShortcuts.off",
   "setting.option.singleKeyShortcuts.on",
+  "setting.option.sites.forms.botCheck.firstParty",
+  "setting.option.sites.forms.botCheck.turnstile",
   "setting.option.staffPhoto.block",
   "setting.option.staffPhoto.warn",
   "setting.option.taxDisplayPrices.exclusive",
@@ -15595,6 +16137,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.platform.legacySettings.delete.enabled",
   "setting.platform.legacySettings.delete.enabled.description",
   "setting.platform.release.policy",
+  "setting.platform.residency.enforce",
+  "setting.platform.residency.enforce.description",
   "setting.platform.status",
   "setting.platform.status.message",
   "setting.platform.trademarks",
@@ -15689,6 +16233,10 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.security.turnstile.enforce.description",
   "setting.security.turnstile.nativeMagicLinksPerHour",
   "setting.security.turnstile.nativeMagicLinksPerHour.description",
+  "setting.signup.inviteOnly",
+  "setting.signup.inviteOnly.description",
+  "setting.sites.forms.botCheck",
+  "setting.sites.forms.botCheck.description",
   "setting.skills.clips.retentionDays",
   "setting.skills.clips.retentionDays.description",
   "setting.skills.leaderboard.showNames",
@@ -15754,6 +16302,7 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.unit.days",
   "setting.unit.hours",
   "setting.unit.meters",
+  "setting.unit.milliseconds",
   "setting.unit.minorUnits",
   "setting.unit.minutes",
   "setting.unit.months",

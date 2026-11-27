@@ -7,7 +7,7 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useWorkSurface, type WorkSurfaceOptions } from "@/components/platform/shell/work-surface";
 import { useT } from "@/lib/i18n";
 
-import { useMediaQuery } from "../crud/use-media-query";
+import { useMediaQuery } from "../crud";
 
 /*
  * The shared work-surface frame for a map (UI standard, work surface W4 to W7, W10, W12): one

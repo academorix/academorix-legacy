@@ -1,13 +1,9 @@
 /*
- * The feedback rules that are the same on every surface (docs/standards/ui.md "Feedback"), as plain
- * values with no React and no library: the web `notify` (`@academorix/ui/web`) and the phone's
- * `useToast` (apps/mobile/lib/toast.ts) both read them, so a toast stays as long on a phone as it does
- * in the console.
- *
- * The times are SETTINGS, not constants (owner, 18 Nov): the numbers below are the defaults; Ops can set
- * the platform defaults (`ui.feedback.toastMs.*`) and a member can turn on "Keep messages on screen
- * longer" (`accessibility.keepMessagesLonger`). `feedbackSettingsFrom` reads both from the entries the
- * Settings Service already returns and clamps every value, so a bad row never breaks a toast.
+ * `@academorix/ui/feedback`: the feedback family's platform-free rules (docs/standards/ui.md 5g.8
+ * "Feedback"), one source for the web `notify` (src/web/notify.tsx) and the phone's `useToast`
+ * (apps/mobile/lib/toast.ts). Plain values, no React, no platform. Success and info 4 s, warning 6 s, a
+ * toast with an action 8 s, danger and loading until they are closed ('persistent' in heroui-native). A
+ * caller that passes its own `duration` keeps it. At most three toasts on the web, two on the phone.
  */
 export type FeedbackKind = "success" | "info" | "warning" | "danger";
 
@@ -17,6 +13,13 @@ export interface FeedbackDurations {
   warning: number;
   withAction: number;
 }
+
+/*
+ * The times are SETTINGS, not constants (owner, 18 Nov; ACA-1962): the numbers below are the defaults;
+ * Ops can set the platform defaults (`ui.feedback.toastMs.*`) and a member can turn on "Keep messages on
+ * screen longer" (`accessibility.keepMessagesLonger`). `feedbackSettingsFrom` reads both from the
+ * effective-settings entries and clamps every value, so a missing or bad row never breaks a toast.
+ */
 
 /** The default times in ms; danger and loading stay until they are closed and are not settings. */
 export const FEEDBACK_MS: Readonly<FeedbackDurations> = {
@@ -93,4 +96,52 @@ export function feedbackSettingsFrom(entries: readonly Entry[] | undefined): Fee
     },
     scale: get(K.keepLonger) === true ? KEEP_LONGER_SCALE : 1,
   };
+}
+
+/*
+ * The live settings the app handed over (the phone's `FeedbackSettingsBridge`, components/feedback-settings.tsx);
+ * until they arrive, or if the read fails, the built-in defaults hold.
+ */
+let live: { ms: Readonly<FeedbackDurations>; scale: number } = { ms: FEEDBACK_MS, scale: 1 };
+
+export function configureToastRules(settings: FeedbackSettings): void {
+  live = { ms: settings.ms, scale: settings.scale };
+}
+
+export type ToastDuration = number | "persistent";
+
+const KIND: Record<string, FeedbackKind> = {
+  default: "info",
+  accent: "info",
+  success: "success",
+  warning: "warning",
+  danger: "danger",
+};
+
+/** The heroui-native duration for a toast variant: a number of ms, or 'persistent' for danger. */
+export function toastDuration(
+  variant: string | undefined,
+  opts: { hasAction?: boolean; scale?: number } = {},
+): ToastDuration {
+  const ms = feedbackDuration(KIND[variant ?? "default"] ?? "info", {
+    ...opts,
+    scale: opts.scale ?? live.scale,
+    ms: live.ms,
+  });
+  return ms === 0 ? "persistent" : ms;
+}
+
+export interface RuledOptions {
+  variant?: string;
+  actionLabel?: string;
+  duration?: ToastDuration;
+}
+
+/** The options with the rule's `duration` filled in when the caller gave none; a string is left alone. */
+export function withToastRules<T extends string | RuledOptions>(options: T, scale?: number): T {
+  if (typeof options === "string") return options;
+  const o: RuledOptions = options;
+  if (o.duration !== undefined) return options;
+  const duration = toastDuration(o.variant, { hasAction: Boolean(o.actionLabel), scale });
+  return { ...(options as RuledOptions), duration } as T;
 }

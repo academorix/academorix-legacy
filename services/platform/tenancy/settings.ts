@@ -1,5 +1,9 @@
 import {
+  ACADEMY_PLAN_IDS,
   DEFAULT_TRADEMARKS,
+  FOUNDING_OFFER_BOUNDS,
+  FOUNDING_OFFER_DEFAULT_PLAN,
+  FOUNDING_OFFER_SETTING_KEYS,
   RETENTION_WINDOW_KEYS,
   RETENTION_WINDOWS,
   retentionWindowProblem,
@@ -233,6 +237,26 @@ export default defineSettings("tenancy", {
     order: 1,
     surfaces: ["console"],
   },
+  // ACA-193: the residency guard (lib/region-guard.ts). Off: a cross-region request is logged
+  // (region and cell, no tenant). On: it is refused. Dev and staging may turn it on; production
+  // only through the owner's production approval.
+  "platform.residency.enforce": {
+    type: "boolean",
+    default: false,
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.platform.residency.enforce",
+      description: "setting.platform.residency.enforce.description",
+    },
+    keywords: ["residency", "data region", "cell", "cross-region", "kill switch"],
+    page: "platform",
+    group: "residency",
+    order: 1,
+    surfaces: ["console"],
+  },
   "branding.email.fromName": {
     type: "string",
     default: "", // "" = the academy name
@@ -408,6 +432,51 @@ export default defineSettings("tenancy", {
     order: 2,
     surfaces: ["console"],
   },
+  // ACA-2135 (owner "founding yes", 23 Nov 2026): the Founding Academies offer's terms. Ops-global
+  // (platform scope, operators only); read by tenancy through `founding-terms.ts`. Defaults and
+  // bounds are `FOUNDING_OFFER_BOUNDS` in @academorix/domain (one list with the reader).
+  [FOUNDING_OFFER_SETTING_KEYS.places]: foundingNumber("places", 1, null, [
+    "founding",
+    "places",
+    "invitation",
+  ]),
+  [FOUNDING_OFFER_SETTING_KEYS.freeMonths]: foundingNumber("freeMonths", 2, "setting.unit.months", [
+    "founding",
+    "free",
+    "months",
+  ]),
+  [FOUNDING_OFFER_SETTING_KEYS.monthlyPriceMinor]: foundingNumber("monthlyPriceMinor", 3, null, [
+    "founding",
+    "price",
+  ]),
+  [FOUNDING_OFFER_SETTING_KEYS.plan]: {
+    type: "enum",
+    default: FOUNDING_OFFER_DEFAULT_PLAN,
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.foundingOffer.plan",
+      description: "setting.foundingOffer.plan.description",
+    },
+    keywords: ["founding", "plan"],
+    page: "platform",
+    group: "foundingOffer",
+    order: 4,
+    ui: {
+      options: ACADEMY_PLAN_IDS.map((id) => ({
+        id,
+        i18n: `setting.option.foundingOffer.plan.${id}`,
+      })),
+    },
+    surfaces: ["console"],
+  },
+  [FOUNDING_OFFER_SETTING_KEYS.noticeDays]: foundingNumber("noticeDays", 5, "setting.unit.days", [
+    "founding",
+    "notice",
+    "first charge",
+  ]),
   // Row E10: the starter policy texts (policies.ts). Off everywhere until Figentra's counsel has
   // approved the wording; an operator turns it on. Drafting and publishing never depend on it.
   "policies.starterTemplates": {
@@ -425,6 +494,73 @@ export default defineSettings("tenancy", {
     page: "platform",
     group: "policies",
     order: 1,
+    surfaces: ["console"],
+  },
+  // ACA-2165: the founding agreement (the order form) is signed in the app against these three
+  // values, which the owner sets when the signed-off text is published: its version, the SHA-256 of
+  // the approved file, and the page that shows it. None set = it cannot be accepted
+  // (`tenancy_requirements_agreement_unavailable`); the Terms, DPA and privacy notice live in code.
+  "legal.foundingAgreement.version": {
+    type: "string",
+    default: "",
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    validate: (v) =>
+      String(v).trim() === "" || (String(v).trim().length <= 40 && !/\s/.test(String(v).trim()))
+        ? null
+        : "Enter a version such as 1.5 (no spaces, at most 40 characters), or leave it empty",
+    sensitivity: "public",
+    i18n: {
+      label: "setting.legal.foundingAgreement.version",
+      description: "setting.legal.foundingAgreement.version.description",
+    },
+    keywords: ["founding", "agreement", "order form", "legal", "version"],
+    page: "platform",
+    group: "legal",
+    order: 1,
+    surfaces: ["console"],
+  },
+  "legal.foundingAgreement.sha256": {
+    type: "string",
+    default: "",
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    validate: (v) =>
+      String(v).trim() === "" || /^[0-9a-f]{64}$/.test(String(v).trim())
+        ? null
+        : "Enter the SHA-256 of the approved file: 64 lowercase hexadecimal characters, or leave it empty",
+    sensitivity: "public",
+    i18n: {
+      label: "setting.legal.foundingAgreement.sha256",
+      description: "setting.legal.foundingAgreement.sha256.description",
+    },
+    keywords: ["founding", "agreement", "order form", "legal", "hash", "sha256"],
+    page: "platform",
+    group: "legal",
+    order: 2,
+    surfaces: ["console"],
+  },
+  "legal.foundingAgreement.path": {
+    type: "string",
+    default: "",
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    validate: (v) =>
+      String(v).trim() === "" || /^(\/[A-Za-z0-9._~\-/]*|https:\/\/[^\s]+)$/.test(String(v).trim())
+        ? null
+        : "Enter a path on the site such as /legal/founding-agreement, or an https address, or leave it empty",
+    sensitivity: "public",
+    i18n: {
+      label: "setting.legal.foundingAgreement.path",
+      description: "setting.legal.foundingAgreement.path.description",
+    },
+    keywords: ["founding", "agreement", "order form", "legal", "link", "path"],
+    page: "platform",
+    group: "legal",
+    order: 3,
     surfaces: ["console"],
   },
   // Row 2.8 (spec 043 / 049): the academy's Tenant Theme Input (logo pair, tab icon, colours,
@@ -643,6 +779,38 @@ function retentionWindow(key: RetentionWindowKey, order: number) {
     ui: { control: "number", min: w.min, max: w.max, unit: "setting.unit.days" },
     surfaces: ["console"],
   } as const;
+}
+
+/** ACA-2135: one numeric founding offer setting (platform scope, operators only). */
+function foundingNumber(
+  name: keyof typeof FOUNDING_OFFER_BOUNDS,
+  order: number,
+  unit: string | null,
+  keywords: string[],
+) {
+  const b = FOUNDING_OFFER_BOUNDS[name];
+  return {
+    type: "integer" as const,
+    default: b.default,
+    scopes: ["platform" as const],
+    permission: {},
+    operatorOnly: true,
+    validate: (v: unknown) =>
+      Number.isInteger(v) && Number(v) >= b.min && Number(v) <= b.max
+        ? null
+        : `Choose ${b.min} to ${b.max}`,
+    sensitivity: "public" as const,
+    i18n: {
+      label: `setting.foundingOffer.${name}`,
+      description: `setting.foundingOffer.${name}.description`,
+    },
+    keywords,
+    page: "platform",
+    group: "foundingOffer",
+    order,
+    ui: { control: "number" as const, min: b.min, max: b.max, ...(unit ? { unit } : {}) },
+    surfaces: ["console" as const],
+  };
 }
 
 function creditCap(channel: "ai" | "sms" | "whatsapp" | "video", order: number) {

@@ -850,6 +850,7 @@ export const refundRouteAsPaidEndpoint = api(
     auth: true,
     method: "GET",
     path: "/commerce/admin/refunds/as-paid",
+    tags: ["read-only-exempt"],
   },
   async (req: {
     orderId?: Query<"orderId">;

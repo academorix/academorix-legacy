@@ -8,8 +8,10 @@ import commerce from "../../money/commerce/settings-definitions";
 import community from "../../comms/community/settings-definitions";
 import config from "../config/settings";
 import facilities from "../../academy/facilities/settings-definitions";
+import files from "../files/settings-definitions";
 import development from "../../coaching/development/settings-definitions";
 import finance from "../../money/finance/settings-definitions";
+import forms from "../forms/settings-definitions";
 import frontdesk from "../../academy/front-desk/settings-definitions";
 import identity from "../identity/settings";
 import marketing from "../../comms/marketing/settings-definitions";
@@ -18,7 +20,6 @@ import notifications from "../notifications/settings-definitions";
 import people from "../../academy/people/settings-definitions";
 import safety from "../../care/safety/settings-definitions";
 import scheduling from "../../academy/scheduling/settings-definitions";
-import settings from "./settings-definitions";
 import studio from "../../coaching/studio/settings-definitions";
 import support from "../support/settings";
 import tenancy from "../tenancy/settings";
@@ -57,7 +58,9 @@ export const DEFINITION_FILES: readonly DefinitionsFile[] = [
   safety,
   calendar,
   videoAnalysis,
+  // sites.forms.botCheck (ACA-1059).
+  forms,
   workforce,
-  // The feedback family's toast times and "keep messages longer" (ui.md "Feedback", ACA-2039).
-  settings,
+  // C-12's object_cleanup stuck threshold (platform only).
+  files,
 ];

@@ -7,7 +7,14 @@ import {
   type Id,
   type IsoDate,
 } from "@academorix/domain";
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type NetworkMode,
+  type QueryClient,
+} from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 
 import type { AcademorixClient } from "../client";
@@ -46,25 +53,38 @@ type Arg<K extends keyof AcademorixClient> = AcademorixClient[K] extends (
   : never;
 type WithoutKey<T> = Omit<T, "idempotencyKey"> & { idempotencyKey?: string };
 
-function useDeskWrite<K extends keyof AcademorixClient>(
+/** Options a screen may pass to a desk write (ACA-722, MB-7). */
+export interface DeskWriteOptions {
+  /**
+   * TanStack's `networkMode` for this write. The default ("online") PAUSES a write while the browser
+   * thinks it is offline, which a quick-add at a desk on a flaky connection must not wait on
+   * ("always" tries it and shows the error). Omitted = the library's default, as before.
+   */
+  networkMode?: NetworkMode;
+}
+
+interface DeskWriteConfig extends DeskWriteOptions {
+  /** A write that moves money: the reports (collected, KPI tiles) are looked at again as the projection catches up (ACA-1917). */
+  money?: boolean;
+}
+
+/**
+ * Pure: the mutation options of a desk write (`useDeskWrite` uses them; a test can read them).
+ * A set `networkMode` also turns the library retry off: a protective write (a pickup release) is
+ * tried at once and fails out loud, never paused by a connection guess and sent later (F40), so one
+ * press is one write.
+ */
+export function deskWriteOptions<K extends keyof AcademorixClient>(
+  api: AcademorixClient,
+  qc: Pick<QueryClient, "invalidateQueries">,
   method: K,
   extra: readonly string[] = [],
   /** 0 = the mutation (and what it answered) is dropped as soon as it settles. */
   gcTime?: number,
-  options: {
-    /** A write that moves money: the reports (collected, KPI tiles) are looked at again as the projection catches up (ACA-1917). */
-    money?: boolean;
-    /**
-     * "always": a protective write (a pickup release) is tried at once and fails out loud, never paused
-     * by a connection guess and sent later (F40); no library retry either, so one press is one write.
-     */
-    networkMode?: "always";
-  } = {},
+  options: DeskWriteConfig = {},
 ) {
-  const api = useApi();
-  const qc = useQueryClient();
   const { networkMode } = options;
-  return useMutation({
+  return {
     ...(gcTime !== undefined ? { gcTime } : {}),
     ...(networkMode ? { networkMode, retry: false } : {}),
     mutationFn: (input: WithoutKey<Arg<K>>) => {
@@ -84,7 +104,19 @@ function useDeskWrite<K extends keyof AcademorixClient>(
         ["frontDesk", "audit", ...extra].map((r) => qc.invalidateQueries({ queryKey: [r] })),
       );
     },
-  });
+  };
+}
+
+function useDeskWrite<K extends keyof AcademorixClient>(
+  method: K,
+  extra: readonly string[] = [],
+  /** 0 = the mutation (and what it answered) is dropped as soon as it settles. */
+  gcTime?: number,
+  options: DeskWriteConfig = {},
+) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation(deskWriteOptions(api, qc, method, extra, gcTime, options));
 }
 
 // --- reads ------------------------------------------------------------------------------------
@@ -274,19 +306,24 @@ export const useCheckInGates = (enabled = true) => {
 };
 
 // --- writes -----------------------------------------------------------------------------------
-export const useDeskCheckIn = () => useDeskWrite("deskCheckIn", ["safety", "coachToday", "event"]);
+export const useDeskCheckIn = (options?: DeskWriteOptions) =>
+  useDeskWrite("deskCheckIn", ["safety", "coachToday", "event"], undefined, options);
 /** A band / QR read at a gate (NFC or camera on the staff phone). */
-export const useGateCheckIn = () =>
-  useDeskWrite("gateCheckIn", ["safety", "coachToday", "event", "attendance"]);
+export const useGateCheckIn = (options?: DeskWriteOptions) =>
+  useDeskWrite("gateCheckIn", ["safety", "coachToday", "event", "attendance"], undefined, options);
 /** A check-in at the station: the answer is a short label and counts, not the roster. */
-export const useStationCheckIn = () =>
-  useDeskWrite("stationCheckIn", ["safety", "coachToday", "event"], 0);
+export const useStationCheckIn = (options?: DeskWriteOptions) =>
+  useDeskWrite("stationCheckIn", ["safety", "coachToday", "event"], 0, options);
 // A pickup's answer names the child and the collector: keep it in memory no longer than it is shown.
 export const useDeskVerifyPickup = () =>
   useDeskWrite("deskVerifyPickup", ["safety"], 0, { networkMode: "always" });
-export const useCheckInVisitor = () => useDeskWrite("checkInVisitor");
-export const useCheckOutVisitor = () => useDeskWrite("checkOutVisitor");
-export const useAssignVisitorEscort = () => useDeskWrite("assignVisitorEscort");
+// The pickup release above is always "always" (F40), so it takes no option a screen could weaken.
+export const useCheckInVisitor = (options?: DeskWriteOptions) =>
+  useDeskWrite("checkInVisitor", [], undefined, options);
+export const useCheckOutVisitor = (options?: DeskWriteOptions) =>
+  useDeskWrite("checkOutVisitor", [], undefined, options);
+export const useAssignVisitorEscort = (options?: DeskWriteOptions) =>
+  useDeskWrite("assignVisitorEscort", [], undefined, options);
 export const useSellDayPass = () => useDeskWrite("sellDayPass", ["admin", "commerce", "invoices"]);
 export const useRedeemDayPass = () => useDeskWrite("redeemDayPass");
 export const useOpenTill = () => useDeskWrite("openTill");

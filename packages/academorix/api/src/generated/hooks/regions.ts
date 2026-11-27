@@ -3,7 +3,7 @@
 // Regenerate with `pnpm gen:hooks`; `pnpm gen:hooks:check` fails on drift.
 
 import type { AcademorixClient } from "../../client";
-import { useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
+import { type EndpointMutationOptions, useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
 import { endpointSpecs } from "../query-keys";
 
 /*
@@ -19,17 +19,17 @@ export const useAdminRegions = () =>
   useEndpointQuery(E.adminRegions, {}, (api) => api.adminRegions());
 
 /** `PUT /tenancy/regions/:regionId/archive` (tenancy.archiveRegion); the idempotency key is added here. Refreshes: regions, tenancy, admin, audit. */
-export const useArchiveRegionMutation = () =>
-  useEndpointMutation(E.archiveRegion, (api, input: In<"archiveRegion">) => api.archiveRegion(input));
+export const useArchiveRegionMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.archiveRegion, (api, input: In<"archiveRegion">) => api.archiveRegion(input), options);
 
 /** `PUT /tenancy/regions/move` (tenancy.moveBranchToRegion); the idempotency key is added here. Refreshes: regions, tenancy, admin, audit, data. */
-export const useMoveBranchToRegionMutation = () =>
-  useEndpointMutation(E.moveBranchToRegion, (api, input: In<"moveBranchToRegion">) => api.moveBranchToRegion(input));
+export const useMoveBranchToRegionMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.moveBranchToRegion, (api, input: In<"moveBranchToRegion">) => api.moveBranchToRegion(input), options);
 
 /** `POST /tenancy/billing-regions` (tenancy.saveBillingRegion); the idempotency key is added here. Refreshes: regions, tenancy, admin, audit, data, commerce. */
-export const useSaveBillingRegionMutation = () =>
-  useEndpointMutation(E.saveBillingRegion, (api, input: In<"saveBillingRegion">) => api.saveBillingRegion(input));
+export const useSaveBillingRegionMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.saveBillingRegion, (api, input: In<"saveBillingRegion">) => api.saveBillingRegion(input), options);
 
 /** `PATCH /tenancy/regions/:regionId` (tenancy.updateRegion); the idempotency key is added here. Refreshes: regions, tenancy, admin, audit. */
-export const useUpdateRegionMutation = () =>
-  useEndpointMutation(E.updateRegion, (api, input: In<"updateRegion">) => api.updateRegion(input));
+export const useUpdateRegionMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.updateRegion, (api, input: In<"updateRegion">) => api.updateRegion(input), options);

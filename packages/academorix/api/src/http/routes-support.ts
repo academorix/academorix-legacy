@@ -156,6 +156,19 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
         }),
       ),
   },
+  applyAcademyCoupon: {
+    service: "support",
+    endpoint: "POST /support/operator/tenants/:id/coupon",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.applyTenantCoupon(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          reason: i.reason,
+          percentOff: i.percentOff,
+          months: i.months,
+        }),
+      ),
+  },
   resolveCountryReview: {
     service: "support",
     endpoint: "POST /support/operator/tenants/:id/billing-review",
@@ -321,6 +334,11 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
     endpoint: "GET /support/operator/releases",
     impl: (c) => () => wire(c.enc.support.operatorReleases()),
   },
+  operatorLiveReleases: {
+    service: "support",
+    endpoint: "GET /support/operator/releases/live",
+    impl: (c) => () => wire(c.enc.support.operatorLiveReleases()),
+  },
   setOperatorRelease: {
     service: "support",
     endpoint: "PUT /support/operator/releases/:platform",
@@ -403,6 +421,11 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
     service: "support",
     endpoint: "GET /support/operator/academy-invites",
     impl: (c) => async () => wire((await c.enc.support.operatorAcademyInvites()).invites),
+  },
+  operatorFoundingPlaces: {
+    service: "support",
+    endpoint: "GET /support/operator/founding-places",
+    impl: (c) => () => wire(c.enc.support.operatorFoundingPlaces()),
   },
   issueAcademyInvite: {
     service: "support",

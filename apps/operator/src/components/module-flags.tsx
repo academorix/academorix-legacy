@@ -18,6 +18,70 @@ import {
 } from "@/lib/module-flags";
 import { LoadError, Loading, ReasonDialog, SummaryTable } from "@/ui";
 
+type Translate = ReturnType<typeof useI18n>["t"];
+
+/** The module table's columns. Module-level: its cells are not components defined during render. */
+function flagColumns({
+  t,
+  stateText,
+  canEdit,
+  onSet,
+}: {
+  t: Translate;
+  stateText: (on: boolean) => string;
+  canEdit: boolean;
+  onSet: (r: ModuleRow) => void;
+}) {
+  return [
+    {
+      id: "module",
+      header: t("ops.module.col.module"),
+      cell: (r: ModuleRow) => (
+        <div>
+          <p className="font-medium">{r.label}</p>
+          <code className="text-xs text-muted" dir="ltr">
+            {r.key}
+          </code>
+        </div>
+      ),
+    },
+    {
+      id: "state",
+      header: t("ops.module.col.state"),
+      cell: (r: ModuleRow) => (
+        <ToneChip label={stateText(r.effective)} tone={r.effective ? "success" : "default"} />
+      ),
+    },
+    {
+      id: "source",
+      header: t("ops.module.col.source"),
+      cell: (r: ModuleRow) =>
+        r.override === null
+          ? t("ops.module.followsPlatform", { state: stateText(r.platform) })
+          : t("ops.module.override"),
+    },
+    ...(canEdit
+      ? [
+          {
+            id: "actions",
+            header: t("ops.tenants.col.actions"),
+            align: "end" as const,
+            cell: (r: ModuleRow) => (
+              <Button
+                aria-label={t("ops.flags.setOf", { name: r.label })}
+                size="sm"
+                variant="secondary"
+                onPress={() => onSet(r)}
+              >
+                {t("ops.flags.set")}
+              </Button>
+            ),
+          },
+        ]
+      : []),
+  ];
+}
+
 /*
  * One academy's module flags (gap C-15): what it gets now, whether that is its own override or the
  * platform setting, and a control to set it on, off, or back to the platform setting. Every change
@@ -51,6 +115,11 @@ export function ModuleFlags({
     setPick(null);
     act.reset();
   };
+  const onSet = (r: ModuleRow) => {
+    act.reset();
+    setPick(null);
+    setTarget(r);
+  };
   const options = (row: ModuleRow) => [
     { id: "on", label: t("ops.flags.on") },
     { id: "off", label: t("ops.flags.off") },
@@ -62,58 +131,7 @@ export function ModuleFlags({
     <>
       <SummaryTable
         caption={t("ops.detail.modules")}
-        columns={[
-          {
-            id: "module",
-            header: t("ops.module.col.module"),
-            cell: (r: ModuleRow) => (
-              <div>
-                <p className="font-medium">{r.label}</p>
-                <code className="text-xs text-muted" dir="ltr">
-                  {r.key}
-                </code>
-              </div>
-            ),
-          },
-          {
-            id: "state",
-            header: t("ops.module.col.state"),
-            cell: (r: ModuleRow) => (
-              <ToneChip label={stateText(r.effective)} tone={r.effective ? "success" : "default"} />
-            ),
-          },
-          {
-            id: "source",
-            header: t("ops.module.col.source"),
-            cell: (r: ModuleRow) =>
-              r.override === null
-                ? t("ops.module.followsPlatform", { state: stateText(r.platform) })
-                : t("ops.module.override"),
-          },
-          ...(canEdit
-            ? [
-                {
-                  id: "actions",
-                  header: t("ops.tenants.col.actions"),
-                  align: "end" as const,
-                  cell: (r: ModuleRow) => (
-                    <Button
-                      aria-label={t("ops.flags.setOf", { name: r.label })}
-                      size="sm"
-                      variant="secondary"
-                      onPress={() => {
-                        act.reset();
-                        setPick(null);
-                        setTarget(r);
-                      }}
-                    >
-                      {t("ops.flags.set")}
-                    </Button>
-                  ),
-                },
-              ]
-            : []),
-        ]}
+        columns={flagColumns({ t, stateText, canEdit, onSet })}
         getRowId={(r: ModuleRow) => r.key}
         minWidth={560}
         rows={rows}

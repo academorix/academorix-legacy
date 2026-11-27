@@ -60,7 +60,7 @@ Staging (`academorix-edge-staging`):
 | `staging.console.academorix.com` | console | `academorix-console-staging` (CONSOLE) |
 | `staging.help.academorix.com` | docs | `academorix-docs-staging` (DOCS) |
 | `staging.ops.academorix.com` | ops | `academorix-operator-staging` (OPS) |
-| `<slug>.sites-staging.academorix.com` (one label) | sites | `academorix-sites-staging` (SITES) |
+| `<slug>-sites-staging.academorix.com` (one label under the zone, ACA-2171) | sites | `academorix-sites-staging` (SITES) |
 | anything else | none: **404** | none |
 
 Staging has no oversight or pitch host on this zone: Oversight staging lives on
@@ -162,6 +162,23 @@ The old way of serving a host stays in place until the host has been verified th
   until it is done.
 - **Zone-route hosts:** the route object itself stays. Only its Worker changes, and the fallback in
   `ROUTES` is the way back. After 24 hours, nothing more to remove.
+
+### Staging academy sites: one label under the zone (ACA-2171)
+
+Universal SSL covers `academorix.com` and `*.academorix.com` only. The old staging site hosts
+`<slug>.sites-staging.academorix.com` are two levels deep, so no certificate covered them and the
+host check failed with a TLS handshake error. Staging site hosts on this zone are now
+`<slug>-sites-staging.academorix.com`: the edge owns `*-sites-staging.academorix.com/*` and the host
+check probes `edge-check-sites-staging.academorix.com` (below 500, the sites Worker's 404 page). The
+leading-wildcard route is more specific than production's `*.academorix.com/*`; if the check ever
+reports the host as served by the console, that precedence did not hold.
+
+The two-level route `*.sites-staging.academorix.com/*` is marked `retired` in `ROUTES` (src/table.ts):
+the edge never owns it again, and `cf-edge-routes.mjs` hands it back to `academorix-sites-staging`
+if it still points at the edge. No new DNS record is needed (the proxied `*.academorix.com`
+wildcard already covers the new hosts). Owner step, optional, Cloudflare dashboard: **Websites** →
+`academorix.com` → **Workers Routes**, delete `*.sites-staging.academorix.com/*`, and delete the
+proxied `*.sites-staging` DNS record if one exists.
 
 ### One host, one owner (ACA-2177)
 

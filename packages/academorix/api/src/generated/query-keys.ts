@@ -1349,6 +1349,12 @@ export const endpointSpecs = {
       op: "list",
       method: "GET",
     },
+    /** `GET /support/operator/releases/live` (support.operatorLiveReleases) */
+    operatorLiveReleases: {
+      resource: "opsReleasesLive",
+      op: "list",
+      method: "GET",
+    },
     /** `GET /support/operator/releases` (support.operatorReleases) */
     operatorReleases: {
       resource: "opsReleases",
@@ -1980,6 +1986,13 @@ export const endpointSpecs = {
       params: ["academyName"],
       invalidates: ["academyClosure"],
       idempotent: true,
+    },
+    /** `GET /tenancy/close/certificate` (tenancy.closureCertificate) */
+    closureCertificateLink: {
+      resource: "academyClosure",
+      op: "get",
+      method: "GET",
+      key: ["academyClosure", "certificate"],
     },
     /** `GET /tenancy/close` (tenancy.closureStatus) */
     academyClosure: {
@@ -2977,6 +2990,7 @@ export const endpointKeys = {
   },
   opsConsole: {
     operatorJobs: () => endpointKey(endpointSpecs.opsConsole.operatorJobs),
+    operatorLiveReleases: () => endpointKey(endpointSpecs.opsConsole.operatorLiveReleases),
     operatorReleases: () => endpointKey(endpointSpecs.opsConsole.operatorReleases),
     operatorRoster: () => endpointKey(endpointSpecs.opsConsole.operatorRoster),
     operatorTenantRequests: (params: object = {}) => endpointKey(endpointSpecs.opsConsole.operatorTenantRequests, params),
@@ -3027,6 +3041,7 @@ export const endpointKeys = {
     publicShare: (token: unknown) => endpointKey(endpointSpecs.shares.publicShare, { token }),
   },
   tenancy: {
+    closureCertificateLink: () => endpointKey(endpointSpecs.tenancy.closureCertificateLink),
     academyClosure: () => endpointKey(endpointSpecs.tenancy.academyClosure),
     tenancy: () => endpointKey(endpointSpecs.tenancy.tenancy),
     staffAssignments: (staffId: unknown) => endpointKey(endpointSpecs.tenancy.staffAssignments, { staffId }),
@@ -3108,6 +3123,7 @@ export const resourceRoots = {
   ocr: ["ocr"],
   opsJobs: ["opsJobs"],
   opsReleases: ["opsReleases"],
+  opsReleasesLive: ["opsReleasesLive"],
   opsRequests: ["opsRequests"],
   opsRoster: ["opsRoster"],
   opsTickets: ["opsTickets"],

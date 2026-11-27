@@ -37,8 +37,7 @@ import { moduleOn } from "@/lib/config";
 import { useT } from "@/lib/i18n";
 import { usePriceText } from "@/lib/price";
 
-import { Field } from "../crud/resource-form";
-import type { FieldValue, FormField, FormValues } from "../crud/types";
+import { Field, type FieldValue, type FormField, type FormValues } from "../crud";
 import { fieldHelp } from "../help/registry";
 import { useStackedOverlay } from "../drawer";
 import { CreateFlow } from "../flows/create-flow";

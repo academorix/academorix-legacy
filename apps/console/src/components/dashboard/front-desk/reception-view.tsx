@@ -280,7 +280,7 @@ function SessionCard({
   onPickup: (row: ArrivalRow | null) => void;
 }) {
   const t = useT();
-  const checkIn = useDeskCheckIn();
+  const checkIn = useDeskCheckIn({ networkMode: "always" });
   const mark = async (ids: readonly string[], stage: "arrived" | "checked_in") => {
     try {
       await checkIn.mutateAsync({ eventId: s.eventId, athleteIds: ids as Id<"athlete">[], stage });
@@ -470,7 +470,7 @@ function WalkIns({
   const t = useT();
   const navigate = useNavigate();
   const found = useWalkInLookup(q);
-  const checkIn = useDeskCheckIn();
+  const checkIn = useDeskCheckIn({ networkMode: "always" });
   const leads = useDeskCan("leads.manage");
   const doCheckIn = async (m: WalkInMatch) => {
     if (!m.todaySession) return;

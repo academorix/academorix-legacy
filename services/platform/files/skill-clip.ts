@@ -14,6 +14,7 @@ import { SKILL_CLIP_PURPOSE } from "./skill-clip-purpose";
 import {
   completeStoredUpload,
   dropVideoRows,
+  insertPendingUpload,
   removePending,
   objectRef,
   removeVideoObjects,
@@ -89,7 +90,7 @@ export const requestSkillClipUpload = api(
       // A pending clip for the same attempt is replaced, its uploaded parts with it; before the
       // new row's transaction, so no storage call runs inside it (F34).
       await removePending(a, req.ownerId, SKILL_CLIP_PURPOSE);
-      const f = await withTenant(await getOrm(), a, async (em) => {
+      const f = await insertPendingUpload(a, req.ownerId, SKILL_CLIP_PURPOSE, async (em) => {
         if (allowance !== null) assertStorageRoom(allowance, await storedBytes(em), req.sizeBytes);
         return em.create(FileRow, {
           id: id as never,
@@ -169,7 +170,8 @@ export const purgeSkillClip = api(
       fromPublicId("tenant", req.tenantId);
       fromPublicId("skillAttempt", req.ownerId);
       // Read the rows, remove their parts, then delete the rows: no storage call inside an open
-      // transaction (F34). If the storage fails the rows stay and the next run retries.
+      // transaction (F34). A part whose delete still fails is recorded for the cleanup sweep in
+      // the transaction that drops the rows (C-12).
       const orm = await getOrm();
       const tenant = { tenantID: req.tenantId };
       const rows = await withTenant(orm, tenant, async (em) =>
@@ -178,8 +180,8 @@ export const purgeSkillClip = api(
         ),
       );
       if (!rows.length) return { removed: 0 };
-      await removeVideoObjects(rows);
-      await withTenant(orm, tenant, (em) => dropVideoRows(em, rows));
+      const left = await removeVideoObjects(rows);
+      await withTenant(orm, tenant, (em) => dropVideoRows(em, req.tenantId, rows, left));
       return { removed: rows.length };
     }),
 );

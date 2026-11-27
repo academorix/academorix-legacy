@@ -29679,5 +29679,18 @@
   "settingGroup.rota": "График смен",
   "settingGroup.swaps": "Обмены и замены",
   "settingGroup.leave": "Отпуска",
-  "settingGroup.clock": "Отметка прихода и ухода"
+  "settingGroup.clock": "Отметка прихода и ухода",
+  "nav.item.workforce-rota": "График смен",
+  "console.workforce.rota.title": "График смен",
+  "console.workforce.rota.hint": "Смены на семь дней и кто работает на каждой. График планируется и публикуется по его шаблонам.",
+  "console.workforce.rota.from": "С",
+  "console.workforce.rota.empty": "В эти дни смен нет",
+  "console.workforce.rota.emptyHint": "С {from} по {to} в графике ничего нет.",
+  "console.workforce.rota.loading": "Загружаем график",
+  "console.workforce.rota.noShifts": "Смен нет",
+  "console.workforce.rota.status.cancelled": "Отменена",
+  "console.workforce.rota.status.open": "Свободна",
+  "console.workforce.rota.status.assigned": "Занята",
+  "console.workforce.rota.nobody": "Пока никого",
+  "console.workforce.rota.draft": "Черновик"
 }

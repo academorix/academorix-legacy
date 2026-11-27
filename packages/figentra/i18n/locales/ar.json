@@ -29679,5 +29679,18 @@
   "settingGroup.rota": "جدول المناوبات",
   "settingGroup.swaps": "التبديل والتغطية",
   "settingGroup.leave": "الإجازات",
-  "settingGroup.clock": "تسجيل الحضور والانصراف"
+  "settingGroup.clock": "تسجيل الحضور والانصراف",
+  "nav.item.workforce-rota": "جدول المناوبات",
+  "console.workforce.rota.title": "جدول المناوبات",
+  "console.workforce.rota.hint": "سبعة أيام من المناوبات ومن يعمل في كل منها. يُخطَّط جدول المناوبات ويُنشر من قوالبه.",
+  "console.workforce.rota.from": "من",
+  "console.workforce.rota.empty": "لا مناوبات في هذه الأيام",
+  "console.workforce.rota.emptyHint": "لا شيء في جدول المناوبات من {from} إلى {to}.",
+  "console.workforce.rota.loading": "جارٍ تحميل جدول المناوبات",
+  "console.workforce.rota.noShifts": "لا مناوبات",
+  "console.workforce.rota.status.cancelled": "ملغاة",
+  "console.workforce.rota.status.open": "شاغرة",
+  "console.workforce.rota.status.assigned": "مشغولة",
+  "console.workforce.rota.nobody": "لا أحد بعد",
+  "console.workforce.rota.draft": "مسودة"
 }

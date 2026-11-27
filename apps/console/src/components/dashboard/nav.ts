@@ -1062,6 +1062,15 @@ export const NAV: readonly NavEntry[] = [
         keywords: ["workforce", "hours", "hours to pay", "overtime", "rota", "staff"],
       },
       {
+        id: "workforce-rota",
+        label: "Duty rota", // i18n-ignore: English fallback, catalog key by id
+        href: `${D}/workforce/rota`,
+        pictogram: "schedule",
+        module: "M8",
+        status: "live",
+        keywords: ["rota", "shifts", "duty", "who is on"],
+      },
+      {
         id: "workforce-tasks",
         label: "Tasks today", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/workforce/tasks`,
@@ -1447,7 +1456,10 @@ export const NAV_SECTIONS: readonly NavSection[] = [
       { id: "athletes", tabs: ["global-ids"] },
       { id: "families" },
       { id: "staff", tabs: ["coaches", "background-checks"] },
-      { id: "workforce", tabs: ["workforce-tasks", "workforce-checklists", "workforce-templates"] },
+      {
+        id: "workforce",
+        tabs: ["workforce-rota", "workforce-tasks", "workforce-checklists", "workforce-templates"],
+      },
       { id: "documents" },
       { id: "medical", tabs: ["injuries"] },
       { id: "consents", tabs: ["access-log"] },

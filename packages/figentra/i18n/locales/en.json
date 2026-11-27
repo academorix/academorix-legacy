@@ -29679,5 +29679,18 @@
   "settingGroup.rota": "Duty rota",
   "settingGroup.swaps": "Swaps and cover",
   "settingGroup.leave": "Leave",
-  "settingGroup.clock": "Clocking in and out"
+  "settingGroup.clock": "Clocking in and out",
+  "nav.item.workforce-rota": "Duty rota",
+  "console.workforce.rota.title": "Duty rota",
+  "console.workforce.rota.hint": "Seven days of shifts and who is on each. The rota is planned and published from its templates.",
+  "console.workforce.rota.from": "From",
+  "console.workforce.rota.empty": "No shifts in these days",
+  "console.workforce.rota.emptyHint": "Nothing is on the rota from {from} to {to}.",
+  "console.workforce.rota.loading": "Loading the rota",
+  "console.workforce.rota.noShifts": "No shifts",
+  "console.workforce.rota.status.cancelled": "Cancelled",
+  "console.workforce.rota.status.open": "Open",
+  "console.workforce.rota.status.assigned": "Filled",
+  "console.workforce.rota.nobody": "Nobody yet",
+  "console.workforce.rota.draft": "Draft"
 }

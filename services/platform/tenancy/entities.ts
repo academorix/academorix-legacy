@@ -143,7 +143,7 @@ export const TenantRow = defineEntity({
     /**
      * The data processing agreement the academy accepted (`DPA_VERSION` in @academorix/domain, e.g.
      * "v1.0"), written at sign-up; "v1.0 (pre-record)" for academies founded before it was recorded
-     * (migration 48); null = none accepted (an academy we provision). Shown read-only in Ops.
+     * (migration 65); null = none accepted (an academy we provision). Shown read-only in Ops.
      */
     dpaVersionAccepted: p.text().nullable(),
     /** When the DPA was accepted; null for a pre-record academy or none. */

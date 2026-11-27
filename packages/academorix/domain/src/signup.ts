@@ -232,7 +232,7 @@ export function validateAcademySignup(d: AcademySignupDraft): SignupFieldError[]
 export const DPA_VERSION = "v1.0";
 
 /**
- * The version recorded for academies founded before acceptance was recorded (tenancy migration 48):
+ * The version recorded for academies founded before acceptance was recorded (tenancy migration 65):
  * they signed up under v1.0, but nobody recorded when or who, so both stay empty.
  */
 export const DPA_VERSION_PRE_RECORD = "v1.0 (pre-record)";

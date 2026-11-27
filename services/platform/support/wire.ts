@@ -499,7 +499,7 @@ export interface OperatorTenantDetailWire {
 }
 
 /**
- * The data processing agreement an academy accepted, as Ops shows it (read-only; tenancy migration 48).
+ * The data processing agreement an academy accepted, as Ops shows it (read-only; tenancy migration 65).
  * `version` is "v1.0", or "v1.0 (pre-record)" for an academy founded before acceptance was recorded
  * (`preRecord`; then `acceptedAt` and `acceptedByName` are null). `acceptedByName` is the member's
  * name, the same detail the page already shows for owners; null when the account no longer exists.

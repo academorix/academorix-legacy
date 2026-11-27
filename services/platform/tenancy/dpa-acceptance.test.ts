@@ -12,7 +12,7 @@ import { getOrm } from "./orm";
 
 /*
  * drafts-findings-5, finding 2: the academy record keeps the data processing agreement it accepted,
- * when and by whom (migration 48). Sign-up writes it (signup.test.ts checks the founder's record);
+ * when and by whom (migration 65). Sign-up writes it (signup.test.ts checks the founder's record);
  * `provisionTenant` writes it in the same insert; academies that existed before get
  * "v1.0 (pre-record)" with no time or person.
  */
@@ -33,8 +33,8 @@ const base = (label: string) => ({
 const rowOf = async (tenantId: string) =>
   withGlobal(await getOrm(), (em) => em.findOneOrFail(TenantRow, { id: tenantId as never }));
 
-/** Migration 48's backfill: its UPDATE statements, comments removed. */
-const backfill = readFileSync(join(__dirname, "migrations/48_dpa_acceptance.up.sql"), "utf8")
+/** Migration 65's backfill: its UPDATE statements, comments removed. */
+const backfill = readFileSync(join(__dirname, "migrations/65_dpa_acceptance.up.sql"), "utf8")
   .replace(/--.*$/gm, "")
   .split(";")
   .map((s) => s.trim())
@@ -63,7 +63,7 @@ describe("DPA acceptance on the academy record (provisionTenant)", () => {
   });
 });
 
-describe("migration 48: the backfill", () => {
+describe("migration 65: the backfill", () => {
   it("is one UPDATE that writes the pre-record version the domain names", () => {
     expect(backfill).toHaveLength(1);
     expect(backfill[0]).toContain(`'${DPA_VERSION_PRE_RECORD}'`);

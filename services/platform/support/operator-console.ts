@@ -150,7 +150,7 @@ async function staffOf(tenantId: string): Promise<OperatorStaffWire[]> {
 }
 
 /**
- * The DPA the academy accepted (tenancy migration 48), with the accepting member's name: the version,
+ * The DPA the academy accepted (tenancy migration 65), with the accepting member's name: the version,
  * the time and a name, never an address. Null when none is recorded. A failed name lookup leaves the
  * name out and still shows the version and the time.
  */

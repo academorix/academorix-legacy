@@ -30,7 +30,7 @@ export interface OperatorDirectoryEntry {
   dataRegion: string;
   createdAt: string;
   /**
-   * The data processing agreement the academy accepted (migration 48): the version ("v1.0", or
+   * The data processing agreement the academy accepted (migration 65): the version ("v1.0", or
    * "v1.0 (pre-record)" for an academy founded before it was recorded), when and by whom (a user
    * id; the Support Service resolves the name). Null = none recorded.
    */

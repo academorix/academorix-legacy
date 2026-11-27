@@ -1225,11 +1225,12 @@
     color: var(--foreground);
   }
 
-  /* Press feedback: a button with isPending shows a spinner before its label (icon-only: instead of its icon). */
+  /* Press feedback: a button with isPending shows a spinner before its label (icon-only: instead of its icon),
+     unless it already holds a spinner of its own (@stackra/ui's Button with isLoading): one loader, never two. */
   .button[data-pending] {
     cursor: progress;
   }
-  .button[data-pending]::before {
+  .button[data-pending]:not(:has(.spinner))::before {
     content: "";
     flex: none;
     width: 1em;
@@ -1239,11 +1240,11 @@
     border-radius: var(--radius-pill);
     animation: button-pending-spin 0.7s linear infinite;
   }
-  .button--icon-only[data-pending] > * {
+  .button--icon-only[data-pending] > :not(.spinner) {
     display: none;
   }
   @media (prefers-reduced-motion: reduce) {
-    .button[data-pending]::before {
+    .button[data-pending]:not(:has(.spinner))::before {
       animation-duration: 2s;
     }
   }

@@ -1,5 +1,6 @@
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
-import { beforeAll, describe, expect, it } from "vitest";
+import { ERROR_CODE_FIELD } from "@academorix/domain";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import {
   files,
   iam,
@@ -12,6 +13,7 @@ import {
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
+import { auditRecorded } from "../audit/events";
 import { careFiles } from "../files/bucket";
 import { onFileUploaded } from "../files/scan";
 import { RequirementDecisionRow, RequirementRow } from "./entities";
@@ -31,6 +33,18 @@ const code = async (p: Promise<unknown>) => {
     return "ok";
   } catch (e) {
     return (e as { code?: string }).code ?? String(e);
+  }
+};
+
+/** The refusal as `<encore code>/<stable code>`. */
+const stableCode = async (p: Promise<unknown>) => {
+  try {
+    await p;
+    return "ok";
+  } catch (e) {
+    const err = e as { code?: string; details?: { fields?: { field: string; message: string }[] } };
+    const stable = err.details?.fields?.find((f) => f.field === ERROR_CODE_FIELD)?.message;
+    return `${err.code}/${stable ?? "-"}`;
   }
 };
 
@@ -252,6 +266,103 @@ describe("requirement register", () => {
       { authData: reviewer },
     );
     expect(r.reference).toBe(LICENCE);
+  });
+
+  it("a reason that carries the reference is refused: nothing audited, trailed or returned", async () => {
+    const CARRIES = "invalid_argument/verification_reason_contains_reference";
+    // A reviewer of its own, so the trail count below is this test's alone.
+    const who = await operatorWith(["verification_review"]);
+    const since = new Date(Date.now() - 1000).toISOString();
+    const trailOf = async (action: string) =>
+      (await support.operatorActionCount({ action, since }, { authData: who })).count;
+    const trail = () => trailOf("requirement.reference_revealed");
+    const history = async () =>
+      withTenant(await getOrm(), { tenantID: A.tenantId }, (em) =>
+        em.count(RequirementDecisionRow, { requirementId: reqA as never }),
+      );
+    const historyBefore = await history();
+    const audits = vi.spyOn(auditRecorded, "publish");
+    const ours = () => audits.mock.calls.map(([m]) => m).filter((m) => m.target.id === reqA);
+    try {
+      for (const reason of [
+        // the exact reference
+        `Checking ${LICENCE} against the registry`,
+        // spaced, dashed, slashed and dotted variants
+        "Checking CN 9876 543 210 against the registry",
+        "Checking CN-98-76-54-32-10 against the registry",
+        "Checking cn/9876.543210 against the registry",
+        // another case
+        "Checking cn-9876543210 against the registry",
+        "CN9876543210",
+      ]) {
+        const refused = await stableCode(
+          verification.revealRequirementReference(
+            { id: reqA, idempotencyKey: idem(), reason },
+            { authData: who },
+          ),
+        );
+        expect(refused, reason).toBe(CARRIES);
+      }
+      // A decision's reason is held to the same rule, refused before the state moves.
+      expect(
+        await stableCode(
+          verification.decideRequirementReview(
+            {
+              id: reqA,
+              idempotencyKey: idem(),
+              action: "escalate",
+              reason: `Escalating, licence ${LICENCE.toLowerCase()} looks wrong`,
+            },
+            { authData: who },
+          ),
+        ),
+      ).toBe(CARRIES);
+      // So is the reason the academy reads on a rejection or a request to send again.
+      for (const action of ["reject", "request_reupload"])
+        expect(
+          await stableCode(
+            verification.decideRequirementReview(
+              {
+                id: reqA,
+                idempotencyKey: idem(),
+                action,
+                reason: REASON,
+                academyReason: "The licence number CN 9876-543210 does not match the document",
+              },
+              { authData: who },
+            ),
+          ),
+        ).toBe(CARRIES);
+      expect(ours()).toHaveLength(0);
+      expect(await trail()).toBe(0);
+      expect(await trailOf("requirement.review_reject")).toBe(0);
+      expect(await trailOf("requirement.review_request_reupload")).toBe(0);
+      expect(await trailOf("requirement.review_escalate")).toBe(0);
+      expect(await history()).toBe(historyBefore);
+      const review = await verification.requirementReview({ id: reqA }, { authData: who });
+      expect(review.state).toBe("submitted");
+
+      // A normal reason (a part of the number is not the number) passes: audited and trailed once.
+      const ok = await verification.revealRequirementReference(
+        {
+          id: reqA,
+          idempotencyKey: idem(),
+          reason: "Registry check, ends 3210 on the masked view",
+        },
+        { authData: who },
+      );
+      expect(ok.reference).toBe(LICENCE);
+      // (The review read above is audited too, as `requirement.review_viewed`.)
+      expect(
+        ours()
+          .map((m) => m.action)
+          .filter((x) => x !== "requirement.review_viewed"),
+      ).toEqual(["requirement.reference_revealed"]);
+      expect(JSON.stringify(ours())).not.toContain(LICENCE);
+      expect(await trail()).toBe(1);
+    } finally {
+      audits.mockRestore();
+    }
   });
 
   it("reject needs the academy's reason, and the academy reads it", async () => {

@@ -1222,6 +1222,17 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "view",
   ),
   "requirement.review_viewed": a("Requirement review opened", "settings", "requirement", "view"),
+  // Ops asks an academy for a document (ACA-2444, services/platform/verification): kind, requester
+  // and state only. A reveal is an operator's step-up read of the full reference (licence number):
+  // the record names the field and the reason, never the value, so there is nothing to mask.
+  "requirement.asked": a("Requirement asked of the academy", "settings", "requirement", "create"),
+  "requirement.reference_revealed": a(
+    "Requirement reference revealed",
+    "settings",
+    "requirement",
+    "view",
+    "access",
+  ),
   "requirement_member.erased": a(
     "Member's requirement details erased",
     "settings",
@@ -2020,6 +2031,19 @@ export const AUDIT_ACTIONS = defineAuditActions({
   ),
   "video_match.approved": a(
     "Match video results approved",
+    "development",
+    "video_match",
+    "transition",
+  ),
+  // A coach tries a failed analysis again, or cancels the run that is going: attempt and runner only.
+  "video_match.retried": a(
+    "Match video analysis tried again",
+    "development",
+    "video_match",
+    "transition",
+  ),
+  "video_match.cancelled": a(
+    "Match video analysis cancelled",
     "development",
     "video_match",
     "transition",

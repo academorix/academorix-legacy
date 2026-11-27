@@ -21596,6 +21596,8 @@
   "ops.leads.stage.exploring": "آزمایشی، بدون ورزشکار",
   "ops.leads.stage.activated": "آزمایشی در حال استفاده",
   "ops.leads.stage.lapsed": "دوره آزمایشی تمام شده",
+  "ops.requirements.doc.revealBody": "بنویسید چرا به شماره مرجع کامل نیاز دارید. نمایش آن با نام شما، زمان و دلیلتان ثبت می‌شود؛ خود مقدار هرگز ثبت نمی‌شود. شماره مرجع را در متن دلیل نچسبانید.",
+  "ops.requirements.decide.academyReasonNoNumber": "مشکل را شرح دهید؛ شماره را ننویسید.",
   "ops.limits.note": "فهرست منتشرشده طرح‌ها. قیمت‌های Enterprise نقطه شروعی است که با فروش توافق می‌شود.",
   "ops.limits.price": "قیمت ماهانه",
   "ops.limits.title": "محدودیت‌های طرح",

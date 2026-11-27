@@ -33099,7 +33099,7 @@
   "console.video.calibration.checkSummary": "{marked} marcados · {state}",
   "console.video.fail.willHold": "Esta ejecución reservará {time}.",
   "console.video.events.corrected": "Evento corregido.",
-  "ops.requirements.doc.revealBody": "Indica por qué necesitas la referencia completa. La consulta se registra con tu nombre, la hora y tu motivo; el valor en sí nunca se registra.",
+  "ops.requirements.doc.revealBody": "Indica por qué necesitas la referencia completa. La consulta se registra con tu nombre, la hora y tu motivo; el valor en sí nunca se registra. No pegues la referencia en el motivo.",
   "console.video.events.added": "Evento añadido.",
   "console.setup.requirements.documents.none": "No se solicita nada. Cuando Stripe, el regulador de telecomunicaciones o Academorix necesite un documento de tu academia, aparecerá aquí.",
   "console.video.fail.tried": "{count, plural, one {Intentado # vez.} many {Intentado # veces.} other {Intentado # veces.}}",
@@ -33363,5 +33363,6 @@
   "ops.detail.dpa.label": "Acuerdo de tratamiento de datos",
   "ops.detail.dpa.none": "No registrado",
   "mobile.footbar.connect.pointRating": "La valoración de partido propia de Footbar: una puntuación de 0 a 5 que Footbar calcula para cada partido que juega {name}. Es la evaluación de Footbar, no la de un entrenador.",
-  "console.signup.academy.dpa": "Al crear la academia, aceptas en su nombre el acuerdo de tratamiento de datos ({version})."
+  "console.signup.academy.dpa": "Al crear la academia, aceptas en su nombre el acuerdo de tratamiento de datos ({version}).",
+  "ops.requirements.decide.academyReasonNoNumber": "Describe el problema; no escribas el número."
 }

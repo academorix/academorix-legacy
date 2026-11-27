@@ -15,6 +15,7 @@ import {
   OPEN_FOR_UPLOAD,
   OPEN_STATES,
   openingAudit,
+  reasonCarriesReference,
   REQUIREMENT_DECISIONS,
   REQUIREMENT_KINDS,
   REQUIREMENT_STATES,
@@ -167,6 +168,39 @@ describe("audit facts", () => {
     expect(trailBody(facts, "revealed", "Registry check")).toBe(
       "Requirement vrq_test (trade_licence): reference revealed — Registry check",
     );
+  });
+});
+
+describe("a reason never carries the reference", () => {
+  const ref = "CN-9876543210";
+  it("matches the reference without case, whitespace or - / . separators", () => {
+    for (const reason of [
+      "Checking CN-9876543210 against the registry",
+      "Checking cn-9876543210 against the registry",
+      "Checking CN 9876 543 210 against the registry",
+      "Checking CN/98.76-54 32\t10 against the registry",
+      "CN9876543210",
+    ])
+      expect(reasonCarriesReference(reason, ref), reason).toBe(true);
+  });
+
+  it("lets a normal reason through, and a part of the reference", () => {
+    expect(reasonCarriesReference("Checking the licence against the registry", ref)).toBe(false);
+    expect(reasonCarriesReference("The masked view ends 3210, checking it", ref)).toBe(false);
+    // The academy's reason: say what is wrong without the number.
+    expect(
+      reasonCarriesReference("The licence number does not match the document, send it again", ref),
+    ).toBe(false);
+    expect(
+      reasonCarriesReference("The licence number CN 9876-543210 does not match the document", ref),
+    ).toBe(true);
+  });
+
+  it("does not look for a reference under 4 characters once compacted, or none", () => {
+    expect(reasonCarriesReference("Reason mentions A-1-2 in passing", "A-1-2")).toBe(false);
+    expect(reasonCarriesReference("Reason mentions AB12 in passing", "A-B.1/2")).toBe(true);
+    expect(reasonCarriesReference("Checking the licence against the registry", null)).toBe(false);
+    expect(reasonCarriesReference("", ref)).toBe(false);
   });
 });
 

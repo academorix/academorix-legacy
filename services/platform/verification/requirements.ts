@@ -16,7 +16,7 @@ import { rootPathOf, seesAll } from "./cases";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { RequirementDecisionRow, RequirementRow, type RequirementEntity } from "./entities";
-import { operatorReason } from "./operator-reason";
+import { operatorReason, reasonWithoutReference } from "./operator-reason";
 import { getOrm } from "./orm";
 import {
   academyReason,
@@ -71,12 +71,15 @@ import { reviewer, withPrivileged } from "./review";
  *   GET  /verification/review/requirement-openings       "Your openings today" (since 00:00 UTC,
  *                                                        read from the operator trail)
  *   POST /verification/review/requirements/:id/reveal    the full reference, once: step-up and a
- *                                                        typed reason; audited (who, when, why —
+ *                                                        typed reason that does not carry the
+ *                                                        reference; audited (who, when, why —
  *                                                        never the value)
  *   POST /verification/review/requirements/:id/decision  approve | request_reupload | reject |
- *                                                        escalate: step-up and a typed reason; a
+ *                                                        escalate: step-up and a typed reason (no
+ *                                                        reference in it either); a
  *                                                        rejection or a new-upload request carries
- *                                                        the reason the academy sees
+ *                                                        the reason the academy sees (no reference
+ *                                                        in it either)
  *   GET  /verification/review/requirement-decisions      the "Decided" view: reviewer decisions
  *                                                        across academies, newest first, ids and
  *                                                        kinds only, with the total
@@ -581,7 +584,10 @@ export const revealRequirementReference = api(
      * keep the value there): each call is a new reveal, audited.
      */
     idempotencyKey: Header<"Idempotency-Key">;
-    /** Why (the live operator reason rule, 10–500 by default); kept in the audit record. */
+    /**
+     * Why (the live operator reason rule, 10–500 by default); kept in the audit record. A reason
+     * that carries the reference is refused (`verification_reason_contains_reference`).
+     */
     reason: string;
   }): Promise<{ reference: string }> =>
     guard(async () => {
@@ -600,6 +606,9 @@ export const revealRequirementReference = api(
           "verification_requirement_has_no_reference",
           "this requirement has no reference",
         );
+      // The reason is kept in the audit record and the trail, which never hold the value: a reason
+      // that carries the reference is refused before anything is written or returned.
+      reasonWithoutReference(reason, r.reference);
       const tenantId = r.tenantId as string;
       const facts = {
         id,
@@ -627,7 +636,10 @@ interface RequirementDecisionRequest {
   action: string;
   /** The reviewer's typed reason (live operator rule): the audit record and the trail. */
   reason: string;
-  /** What the academy reads, 10–500 characters: required to reject or ask for a new upload. */
+  /**
+   * What the academy reads, 10–500 characters: required to reject or ask for a new upload. Like
+   * `reason`, refused when it carries the reference (`verification_reason_contains_reference`).
+   */
   academyReason?: string;
 }
 
@@ -669,6 +681,11 @@ export const decideRequirementReview = api(
             em.findOne(RequirementRow, { id: id as never }, NO_TENANT_FILTER),
           );
           if (!target) throw notFound();
+          // The reviewer's reason goes into the decision row, the audit record and the trail, and
+          // the academy's reason into the row and the audit record: either is refused before any
+          // of them when it carries the requirement's reference.
+          reasonWithoutReference(reason, target.reference);
+          if (forAcademy !== null) reasonWithoutReference(forAcademy, target.reference);
           const tenantId = target.tenantId as string;
           const done = await withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
             // Locked: two reviewers deciding at once cannot both apply.

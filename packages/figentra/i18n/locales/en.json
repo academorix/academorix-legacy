@@ -33352,7 +33352,7 @@
   "console.video.fail.footage.minutes": "{m} min",
   "ops.requirements.requester.stripe": "Stripe",
   "ops.requirements.action.submit": "Sent by the academy",
-  "ops.requirements.doc.revealBody": "Say why you need the full reference. The reveal is logged with your name, the time and your reason; the value itself is never logged.",
+  "ops.requirements.doc.revealBody": "Say why you need the full reference. The reveal is logged with your name, the time and your reason; the value itself is never logged. Don't paste the reference into the reason.",
   "console.video.events.kind.shot": "Shot",
   "console.pricing.allowance.firstFull": "A member who joins on {date} starts a full cycle on {start}.",
   "ops.requirements.decided.col.decision": "Decision",
@@ -33367,5 +33367,6 @@
   "ops.requirements.ask.academy": "Academy",
   "ops.settings.notEditable": "Not editable here",
   "ops.settings.list.empty": "No entries",
-  "ops.requirements.ask.confirm": "Ask the academy"
+  "ops.requirements.ask.confirm": "Ask the academy",
+  "ops.requirements.decide.academyReasonNoNumber": "Describe the problem; don't type the number."
 }

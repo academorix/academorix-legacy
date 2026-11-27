@@ -33204,7 +33204,7 @@
   "ops.requirements.decide.notWaiting": "Cet élément n'attend pas de décision.",
   "console.video.upload.refused.type": "Seules les vidéos MP4 ou MOV peuvent être importées. Choisissez un autre fichier.",
   "ops.requirements.decided.col.when": "Décidé",
-  "ops.requirements.doc.revealBody": "Indiquez pourquoi vous avez besoin de la référence complète. L'affichage est consigné avec votre nom, l'heure et votre motif ; la valeur elle-même n'est jamais consignée.",
+  "ops.requirements.doc.revealBody": "Indiquez pourquoi vous avez besoin de la référence complète. L'affichage est consigné avec votre nom, l'heure et votre motif ; la valeur elle-même n'est jamais consignée. Ne collez pas la référence dans le motif.",
   "console.video.calibration.checkLocal": "La grille n'est dessinée qu'ici. Rien n'est enregistré à part les repères.",
   "console.video.fail.leaveNote": "Vous pouvez quitter cette page. Nous vous prévenons quand c'est prêt, ou si cela n'aboutit pas.",
   "console.setup.requirements.documents.status.asked": "Demandé",
@@ -33345,5 +33345,6 @@
   "ops.detail.dpa.acceptedAt": "Accepté le {at}",
   "ops.detail.dpa.acceptedBy": "Accepté le {at} par {name}",
   "console.signup.academy.dpaLink": "Lire l’accord",
-  "console.signup.academy.dpa": "En créant l’académie, vous acceptez en son nom l’accord de traitement des données ({version})."
+  "console.signup.academy.dpa": "En créant l’académie, vous acceptez en son nom l’accord de traitement des données ({version}).",
+  "ops.requirements.decide.academyReasonNoNumber": "Décrivez le problème ; ne saisissez pas le numéro."
 }

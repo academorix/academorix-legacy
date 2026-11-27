@@ -469,7 +469,10 @@ function DecisionForm({ r, onDecided }: { r: RequirementReview; onDecided: () =>
         >
           <Label>{t("ops.requirements.decide.academyReason")}</Label>
           <TextArea className="w-full" maxLength={ACADEMY_REASON_MAX} rows={3} />
-          <Description>{t("ops.requirements.decide.academyReasonHint")}</Description>
+          <Description>
+            {t("ops.requirements.decide.academyReasonHint")}{" "}
+            {t("ops.requirements.decide.academyReasonNoNumber")}
+          </Description>
           <FieldError>{t("ops.requirements.decide.academyReasonError")}</FieldError>
         </TextField>
       ) : null}

@@ -33274,7 +33274,7 @@
   "ops.settings.group.branding.platform": "العلامة البديلة",
   "ops.settings.care.deletion": "تشغيل هذا الخيار يبدأ حذفًا نهائيًّا في كل الأكاديميات، بما فيه سجلات الأطفال، ولا يمكن التراجع عنه. لا تفعل ذلك إلا بتعليمات من المالك.",
   "ops.video.runs.status.succeeded": "تم",
-  "ops.requirements.doc.revealBody": "اذكر سبب حاجتك إلى الرقم المرجعي كاملًا. يُسجَّل الإظهار مع اسمك والوقت وسببك؛ ولا تُسجَّل القيمة نفسها أبدًا.",
+  "ops.requirements.doc.revealBody": "اذكر سبب حاجتك إلى الرقم المرجعي كاملًا. يُسجَّل الإظهار مع اسمك والوقت وسببك؛ ولا تُسجَّل القيمة نفسها أبدًا. لا تُلصِق الرقم المرجعي في نصّ السبب.",
   "console.video.events.kind.pass": "تمريرة",
   "settingGroup.video": "فيديو المباريات",
   "console.setup.requirements.documents.drawerTitle": "إرسال مستند",
@@ -33367,5 +33367,6 @@
   "setting.option.documentType.gcc_id": "الهوية الوطنية الخليجية",
   "notifications.staff.video_analysis_failed.body": "تعذّر إكمال التحليل. افتح المباراة وحاول مرة أخرى.",
   "console.video.events.kind.shot": "تسديدة",
-  "ops.requirements.reviewDocOf": "راجِع {document} من {name}"
+  "ops.requirements.reviewDocOf": "راجِع {document} من {name}",
+  "ops.requirements.decide.academyReasonNoNumber": "صِف المشكلة، ولا تكتب الرقم."
 }

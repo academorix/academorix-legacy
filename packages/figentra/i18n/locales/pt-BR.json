@@ -33143,7 +33143,7 @@
   "console.video.fail.newRun": "Uma nova execução começa do início com o mesmo vídeo. As horas de vídeo dela ficam reservadas enquanto ela roda e são devolvidas se não for concluída.",
   "ops.requirements.academyStatus.rejected": "Recusado",
   "console.video.calibration.stillToMark": "Ainda por marcar",
-  "ops.requirements.doc.revealBody": "Diga por que você precisa da referência completa. A revelação é registrada com seu nome, o horário e o seu motivo; o valor em si nunca é registrado.",
+  "ops.requirements.doc.revealBody": "Diga por que você precisa da referência completa. A revelação é registrada com seu nome, o horário e o seu motivo; o valor em si nunca é registrado. Não cole a referência no motivo.",
   "console.video.events.field.track": "Jogador",
   "console.video.events.field.kind": "O que aconteceu",
   "console.video.events.error.clock": "Digite um tempo como 12:34.",
@@ -33363,5 +33363,6 @@
   "console.signup.academy.dpaLink": "Ler o acordo",
   "ops.detail.dpa.label": "Acordo de tratamento de dados",
   "ops.detail.dpa.acceptedBy": "Aceito em {at} por {name}",
-  "mobile.footbar.connect.pointRating": "A nota de partida própria do Footbar: uma pontuação de 0 a 5 que o Footbar calcula para cada partida que {name} joga. É a avaliação do Footbar, não a de um treinador."
+  "mobile.footbar.connect.pointRating": "A nota de partida própria do Footbar: uma pontuação de 0 a 5 que o Footbar calcula para cada partida que {name} joga. É a avaliação do Footbar, não a de um treinador.",
+  "ops.requirements.decide.academyReasonNoNumber": "Descreva o problema; não digite o número."
 }

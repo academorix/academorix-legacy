@@ -33308,7 +33308,7 @@
   "ops.starter.counselName": "Имя юриста",
   "console.video.events.field.kind": "Что произошло",
   "ops.requirements.decide.academyReason": "Причина для академии",
-  "ops.requirements.doc.revealBody": "Укажите, зачем вам полный номер. Показ записывается с вашим именем, временем и причиной; само значение не записывается.",
+  "ops.requirements.doc.revealBody": "Укажите, зачем вам полный номер. Показ записывается с вашим именем, временем и причиной; само значение не записывается. Не вставляйте номер в текст причины.",
   "ops.requirements.decide.stepUp": "Перед решением нужно подтвердить, что это вы.",
   "console.video.calibration.checkSquares": "Клетки сетки",
   "ops.video.runs.status.cancelled": "Отменён",
@@ -33368,5 +33368,6 @@
   "console.setup.requirements.documents.approvedNote": "Этот документ одобрен. Больше ничего не нужно.",
   "ops.requirements.doc.panelOf": "Проверка документа: {document}, {name}",
   "ops.requirements.doc.file": "Файл документа",
-  "console.home.today.brief.preparing": "Ваша утренняя сводка готовится."
+  "console.home.today.brief.preparing": "Ваша утренняя сводка готовится.",
+  "ops.requirements.decide.academyReasonNoNumber": "Опишите проблему; не вводите сам номер."
 }

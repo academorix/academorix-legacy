@@ -21596,6 +21596,8 @@
   "ops.leads.stage.exploring": "Trial, walang atleta",
   "ops.leads.stage.activated": "Ginagamit ang trial",
   "ops.leads.stage.lapsed": "Tapos na ang trial",
+  "ops.requirements.doc.revealBody": "Sabihin kung bakit kailangan mo ang buong reference. Itinatala ang pag-reveal kasama ang iyong pangalan, ang oras at ang iyong dahilan; hindi kailanman itinatala ang mismong value. Huwag i-paste ang reference sa dahilan.",
+  "ops.requirements.decide.academyReasonNoNumber": "Ilarawan ang problema; huwag i-type ang numero.",
   "ops.limits.note": "Ang nailathalang catalogue ng plan. Ang mga presyo ng Enterprise ay panimulang halagang napagkasunduan sa sales.",
   "ops.limits.price": "Presyo kada buwan",
   "ops.limits.title": "Mga limitasyon ng plan",

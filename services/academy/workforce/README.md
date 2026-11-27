@@ -63,6 +63,14 @@ with `cursor` / `limit` (`@academorix/db` cursors, 1 to 100, default 50).
 | `updateTask` (api-tasks)         | PATCH  | `/workforce/tasks/:id`                  | manage             | an open task's title or person |
 | `completeTask` / `reopenTask` (api-tasks) | POST | `/workforce/tasks/:id/done`, `/reopen` | self (its person) or manage | tick / untick; someone else's task is `not_found` |
 | `cancelTask` (api-tasks)         | POST   | `/workforce/tasks/:id/cancel`           | manage             | withdraw an open task; cancelling a shift cancels its open tasks |
+| task templates (api-task-templates) | POST | `/workforce/task-templates`           | manage             | ACA-937: a named list of 1 to 30 task lines; kind `tasks`, `opening` or `closing` (a checklist names its venue) |
+|                                  | GET    | `/workforce/task-templates`             | view               | `kind`, `venueId`, `archived`, cursor; a venue's template by venue reach |
+|                                  | PATCH  | `/workforce/task-templates/:id`         | manage             | name, lines and / or venue; tasks already applied keep their words |
+|                                  | POST   | `/workforce/task-templates/:id/archive` | manage             | its tasks stay |
+|                                  | POST   | `/workforce/task-templates/:id/apply`   | manage             | one duty task per line on a live, future shift of the template's venue, for whoever is on it; once per shift while live |
+| `listChecklists` (api-checklists) | GET   | `/workforce/checklists`                 | view / self        | `on` (local date, default today), `venueId`, `kind`; each checklist with its lines, `total`, `done`, `complete`; self sees the shifts it is on |
+| `workforceInsight` (api-insight) | GET    | `/workforce/insight`                    | view               | `from`, `to` (at most 62 days): shifts, tasks, checklists, hours, waiting leave and swaps; counts and minutes only |
+| `hoursToPay` (api-insight)       | GET    | `/workforce/hours-to-pay`               | view               | `from`, `to`: worked, planned, overtime and outside-shift minutes per person, open entries, `ready`; HOURS ONLY, pay stays in money/finance |
 | templates (api-plan)             | POST   | `/workforce/templates`                  | manage             | W2: a named weekly pattern for one venue with its slots (weekday, local minutes, role, head count) |
 |                                  | GET    | `/workforce/templates`                  | view               | `venueId`, `includeArchived` |
 |                                  | PUT    | `/workforce/templates/:id`              | manage             | name / note and / or replace the slots |
@@ -87,6 +95,8 @@ with `cursor` / `limit` (`@academorix/db` cursors, 1 to 100, default 50).
 | `rules-reach.ts`, `rules-clock.ts` | pure venue reach (`workforce.rota.branchManagersSeeAll`) and the clock rules |
 | `rules-timesheet.ts`, `api-timesheet.ts` | timesheets paired from the clock and the on-duty read; the contract's provider side |
 | `rules-tasks.ts`, `api-tasks.ts`, `migrations/2_workforce_tasks.up.sql` | duty tasks (`workforce_tasks`): title, due date, open / done / cancelled, whose a task is |
+| `rules-task-templates.ts`, `api-task-templates.ts`, `api-checklists.ts`, `migrations/5_workforce_task_templates.up.sql` | ACA-937: task templates (`workforce_task_templates`) and the opening / closing checklists grouped from their lines |
+| `rules-insight.ts`, `api-insight.ts` | ACA-937: the insight numbers and hours to pay, read from the timesheets (minutes only) |
 | `rules-plan.ts`, `rules-templates.ts`, `api-plan.ts`, `migrations/3_workforce_plan.up.sql` | W2 planning: templates and their slots (`workforce_shift_templates`, `workforce_shift_template_slots`), the publish marks on shifts, the planning rules and the publish gate |
 | `events.ts`, `rota-notify.ts`        | `workforce-rota-published` (ids and counts only) for a publish and for a change to a published shift |
 | `eligibility.ts`                     | `assertCanWork`: leave, availability and overlap for assigning or approving a swap |

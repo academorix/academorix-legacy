@@ -11,15 +11,15 @@
  "summary": {
   "services": 42,
   "servicesWithClasses": 6,
-  "entities": 366,
-  "fields": 4226,
-  "classed": 490,
+  "entities": 368,
+  "fields": 4254,
+  "classed": 518,
   "missing": 0,
   "unknown": 0,
   "byClass": {
    "public": 6,
-   "internal": 427,
-   "personal": 24,
+   "internal": 453,
+   "personal": 26,
    "special": 28,
    "secret": 5
   }
@@ -414,6 +414,27 @@
      "missing": [],
      "unknown": []
     },
+    "DeviceRow": {
+     "table": "workforce_devices",
+     "fields": {
+      "createdAt": "internal",
+      "decidedAt": "internal",
+      "decidedBy": "internal",
+      "decisionNote": "personal",
+      "fingerprint": "internal",
+      "id": "internal",
+      "label": "personal",
+      "platform": "internal",
+      "publicKey": "internal",
+      "requestedAt": "internal",
+      "staffId": "internal",
+      "status": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
     "LeaveBalanceRow": {
      "table": "workforce_leave_balances",
      "fields": {
@@ -502,18 +523,39 @@
     "TaskRow": {
      "table": "workforce_tasks",
      "fields": {
+      "checklist": "internal",
       "createdAt": "internal",
       "createdBy": "internal",
       "doneAt": "internal",
       "doneBy": "internal",
       "dueOn": "internal",
       "id": "internal",
+      "position": "internal",
       "shiftId": "internal",
       "staffId": "internal",
       "state": "internal",
+      "templateId": "internal",
       "tenantId": "internal",
       "title": "internal",
       "updatedAt": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "TaskTemplateRow": {
+     "table": "workforce_task_templates",
+     "fields": {
+      "archivedAt": "internal",
+      "createdAt": "internal",
+      "createdBy": "internal",
+      "id": "internal",
+      "items": "internal",
+      "kind": "internal",
+      "name": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal",
+      "venueId": "internal",
+      "version": "internal"
      },
      "missing": [],
      "unknown": []

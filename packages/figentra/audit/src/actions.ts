@@ -193,6 +193,7 @@ export type AuditTargetType =
   | "workforce_leave_balance"
   | "workforce_clock"
   | "workforce_task"
+  | "workforce_task_template"
   | "workforce_device"
   // academy community (spec 055, services/comms/community)
   | "community_post"
@@ -361,6 +362,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   workforce_leave_balance: "Leave entitlement",
   workforce_clock: "Clock event",
   workforce_task: "Duty task",
+  workforce_task_template: "Task template",
   workforce_device: "Staff phone",
   community_post: "Community post",
   community_comment: "Community comment",
@@ -2339,6 +2341,31 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "scheduling",
     "workforce_task",
     "transition",
+  ),
+  // Task templates and checklists (ACA-937): ids, the kind, the venue and counts; never a name or a line.
+  "workforce_task_template.created": a(
+    "Task template created",
+    "scheduling",
+    "workforce_task_template",
+    "create",
+  ),
+  "workforce_task_template.updated": a(
+    "Task template changed",
+    "scheduling",
+    "workforce_task_template",
+    "update",
+  ),
+  "workforce_task_template.archived": a(
+    "Task template archived",
+    "scheduling",
+    "workforce_task_template",
+    "transition",
+  ),
+  "workforce_task_template.applied": a(
+    "Task template applied to a shift",
+    "scheduling",
+    "workforce_task_template",
+    "update",
   ),
   "workforce_device.requested": a(
     "Phone binding requested",

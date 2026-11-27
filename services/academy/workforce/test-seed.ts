@@ -13,6 +13,7 @@ import type { MikroORM } from "@mikro-orm/postgresql";
 export const WORKFORCE_TABLES = [
   "workforce_devices",
   "workforce_tasks",
+  "workforce_task_templates",
   "workforce_clock_events",
   "workforce_swaps",
   "workforce_assignments",
@@ -48,6 +49,10 @@ export interface SeededAcademy {
   templateId: string;
   /** Its one slot (Saturday morning, a coach). */
   templateSlotId: string;
+  /** An opening checklist template for the venue, made by `manager` (ACA-937). */
+  taskTemplateId: string;
+  /** Its first line, applied to the future shift for whoever is on it (open). */
+  checklistTaskId: string;
 }
 
 /**
@@ -56,7 +61,8 @@ export interface SeededAcademy {
  * a weekly availability window, a waiting and an approved leave request, a balance, an own-phone
  * clock-in with a place result, a manager-entered clock-out with a reason, and three duty tasks (one
  * given to the person, one on the future shift naming them, one on the past shift they ticked),
- * and a shift template with one slot for the venue.
+ * a shift template with one slot for the venue, and an opening checklist template with its first line
+ * applied to the future shift.
  */
 export async function seedAcademy(
   orm: MikroORM,
@@ -81,6 +87,8 @@ export async function seedAcademy(
     doneTaskId: randomUUID(),
     templateId: randomUUID(),
     templateSlotId: randomUUID(),
+    taskTemplateId: randomUUID(),
+    checklistTaskId: randomUUID(),
   };
   const venue = randomUUID();
   await withTenant(orm, { tenantID: tenantId }, async (em) => {
@@ -163,6 +171,16 @@ export async function seedAcademy(
       `INSERT INTO workforce_shift_template_slots (id, tenant_id, template_id, weekday, start_minute, end_minute, role, required_staff, created_at)
        VALUES (?::uuid, ?::uuid, ?::uuid, 6, 540, 720, 'Coach', 1, now())`,
       [ids.templateSlotId, t, ids.templateId],
+    );
+    await em.execute(
+      `INSERT INTO workforce_task_templates (id, tenant_id, name, kind, venue_id, items, created_by, created_at, updated_at)
+       VALUES (?::uuid, ?::uuid, 'Opening', 'opening', ?::uuid, ARRAY['Unlock the gate', 'Check the first-aid kit'], ?::uuid, now(), now())`,
+      [ids.taskTemplateId, t, venue, manager],
+    );
+    await em.execute(
+      `INSERT INTO workforce_tasks (id, tenant_id, shift_id, staff_id, title, due_on, state, template_id, checklist, position, created_by, created_at, updated_at)
+       VALUES (?::uuid, ?::uuid, ?::uuid, NULL, 'Unlock the gate', current_date + 1, 'open', ?::uuid, 'opening', 0, ?::uuid, now(), now())`,
+      [ids.checklistTaskId, t, ids.shiftId, ids.taskTemplateId, manager],
     );
   });
   return { tenantId, ...ids };

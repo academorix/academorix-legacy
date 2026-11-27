@@ -7,11 +7,13 @@ import type {
   ShiftEntity,
   SwapEntity,
   TaskEntity,
+  TaskTemplateEntity,
   TemplateEntity,
   TemplateSlotEntity,
 } from "./entities";
 import type { WorkforceTaskState, WorkforceTaskWire } from "../../lib/contracts/workforce";
 import type { PlanFindingKind, PlanSeverity } from "./rules-plan";
+import type { ChecklistKind, TaskTemplateKind } from "./rules-task-templates";
 import type { TemplateCredential } from "./rules-templates";
 import type {
   AssignmentStatus,
@@ -344,3 +346,53 @@ export const templateWire = (
     )
     .map(templateSlotWire),
 });
+
+/** A task template (ACA-937): the academy's own name and lines; never a person or a child. */
+export interface TaskTemplateWire {
+  id: string;
+  name: string;
+  kind: TaskTemplateKind;
+  /** The venue (`res_…`); always set on an opening or closing checklist. */
+  venueId: string | null;
+  /** The task lines, in order (1 to 30). */
+  items: string[];
+  archivedAt: string | null;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+  version: number;
+}
+
+export const taskTemplateWire = (r: TaskTemplateEntity): TaskTemplateWire => ({
+  id: r.id as string,
+  name: r.name,
+  kind: r.kind as TaskTemplateKind,
+  venueId: (r.venueId as string | null) ?? null,
+  items: [...r.items],
+  archivedAt: iso(r.archivedAt),
+  createdBy: r.createdBy as string,
+  createdAt: r.createdAt.toISOString(),
+  updatedAt: r.updatedAt.toISOString(),
+  version: r.version,
+});
+
+/** One opening or closing checklist: a template's lines on one shift, with their progress. */
+export interface ChecklistWire {
+  shiftId: string;
+  venueId: string;
+  /** The shift's role (the academy's word). */
+  role: string;
+  startsAt: string;
+  endsAt: string;
+  templateId: string;
+  /** The template's name; null when it can't be read. */
+  templateName: string | null;
+  checklist: ChecklistKind;
+  /** Live lines. */
+  total: number;
+  done: number;
+  /** Every live line is done. */
+  complete: boolean;
+  /** The live lines, in template order. */
+  tasks: WorkforceTaskWire[];
+}

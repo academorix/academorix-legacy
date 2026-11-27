@@ -1,6 +1,7 @@
 import { usePresenceRoom } from "@academorix/api/react";
 import { roomId, type RoomId, type RoomView } from "@academorix/collaboration";
 import { useTenant } from "@academorix/tenancy";
+import { initialsOf } from "@academorix/ui/web";
 import { Pencil } from "@gravity-ui/icons";
 import { Avatar, Chip } from "@heroui/react";
 import { createContext, useContext, type ReactNode } from "react";
@@ -8,7 +9,6 @@ import { createContext, useContext, type ReactNode } from "react";
 import { PresenceLiveRegion } from "@/components/dashboard/presence/live-region";
 import {
   PresenceAvatars,
-  initials,
   participantColour,
 } from "@/components/dashboard/presence/presence-avatars";
 import { useT } from "@/lib/i18n";
@@ -119,7 +119,7 @@ export function SiteSectionMarker({ sectionId }: { sectionId: string }) {
               className="type-caption font-semibold! text-accent-foreground"
               style={{ background: participantColour(p.colour) }}
             >
-              {initials(p.name)}
+              {initialsOf(p.name)}
             </Avatar.Fallback>
           </Avatar>
         ))}

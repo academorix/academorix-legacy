@@ -16,6 +16,7 @@ import {
   type AvatarShape,
   type DefaultAvatarInput,
 } from "@academorix/domain";
+import { initialsOf } from "@academorix/ui/names";
 import { useThemeColor } from "heroui-native";
 import { useId, useMemo, useState } from "react";
 import { Text, View } from "react-native";
@@ -190,18 +191,10 @@ export function RoleAvatar({
   );
 }
 
-/** Up to two letters for a tile: the first letter of the first two words (never a hash, never stored). */
-export function initialsOf(name: string): string {
-  const words = name.trim().split(/\s+/).filter(Boolean);
-  const first = words[0] ? [...words[0]][0] : "";
-  const second = words.length > 1 && words[1] ? [...words[1]][0] : "";
-  return `${first ?? ""}${second ?? ""}`.toLocaleUpperCase();
-}
-
 export interface InitialsTileProps {
   /** The person's name: the accessible name, and the source of the letters unless `initials` is given. */
   name: string;
-  /** Up to two letters; default from the name. */
+  /** Up to two letters; default from the name (`initialsOf`, the shared rule in `@academorix/ui`). */
   initials?: string | null;
   /** A sport key or a programme name for the tone; none = the accent (academy-wide). */
   programme?: string | null | undefined;

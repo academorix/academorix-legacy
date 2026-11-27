@@ -38,13 +38,12 @@ describe("the cast image address", () => {
 });
 
 describe("initials", () => {
-  it("first and last word, by letter, in any script", () => {
+  it("is the one shared rule (names.ts), re-exported for the web", async () => {
+    expect(initialsOf).toBe((await import("../names")).initialsOf);
     expect(initialsOf("Zayd Al Marri")).toBe("ZM");
-    expect(initialsOf("lina")).toBe("L");
-    expect(initialsOf("  Noura  ")).toBe("N");
     expect(initialsOf("نورة المري")).toBe("نم");
-    expect(initialsOf("")).toBe("");
-    expect(initialsOf("(Coach) Maya")).toBe("CM");
+    // No letter: "?" (the shared rule), so the chip never draws empty.
+    expect(initialsOf("")).toBe("?");
   });
 });
 

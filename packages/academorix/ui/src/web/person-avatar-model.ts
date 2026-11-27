@@ -32,21 +32,8 @@ export function castImageUrl(
   return `${base.replace(/\/+$/, "")}/${id}.webp`;
 }
 
-/** Up to two initials, by letter (Arabic and other scripts work: a letter is a letter). The Arabic
- *  article "ال" is not an initial: "المري" gives م. */
-export function initialsOf(name: string): string {
-  const words = name
-    .trim()
-    .split(/\s+/)
-    .filter((w) => /\p{L}/u.test(w));
-  const letters = words.map((w) => {
-    const bare = w.replace(/^[^\p{L}]+/u, "");
-    return [...(/^ال\p{L}{2,}/u.test(bare) ? bare.slice(2) : bare)][0] ?? "";
-  });
-  const picked =
-    letters.length > 1 ? [letters[0], letters[letters.length - 1]] : letters.slice(0, 1);
-  return picked.join("").toLocaleUpperCase();
-}
+/** The chip's letters: the one shared rule (`../names`, also `@academorix/ui/names` on mobile). */
+export { initialsOf } from "../names";
 
 /** What the part draws for a person: the picture it has, never a guess. */
 export function avatarSource(p: {

@@ -152,7 +152,7 @@ export function RoleAvatar({
   const picked = face.kind === "library" && !base.initials ? characterArt(face.id, px) : null;
   const art = picked && picked.src !== failedArt ? picked : null;
   const a =
-    face.kind !== "character" && !base.initials ? { ...base, initials: nameInitials(name) } : base;
+    face.kind !== "character" && !base.initials ? { ...base, initials: initialsOf(name) } : base;
   const theme = a.seasonOff ? null : season === undefined ? page.season : season;
   const earned =
     badge !== undefined
@@ -275,15 +275,6 @@ export function RoleAvatar({
       <Hairline box={BOX} radius={ROLE_AVATAR_RADIUS} shape={shape} />
     </svg>
   );
-}
-
-/**
- * Up to two letters from a name, for a tile with no given initials: the shared rule
- * (`initialsOf`, ui.md "PersonAvatar"): letters only, so "Hassan, Rami" never brings its comma,
- * and the Arabic article "ال" is never one. A name with no letter at all shows "?".
- */
-export function nameInitials(name: string): string {
-  return initialsOf(name) || "?";
 }
 
 /** The hairline `border` token around the tile, so a pale ground still reads on a light page. */

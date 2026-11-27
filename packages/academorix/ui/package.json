@@ -12,6 +12,11 @@
       "types": "./dist/feedback.d.mts",
       "default": "./dist/feedback.mjs"
     },
+    "./names": {
+      "academorix-source": "./src/names.ts",
+      "types": "./dist/names.d.mts",
+      "default": "./dist/names.mjs"
+    },
     "./web": {
       "academorix-source": "./src/web/index.ts",
       "types": "./dist/web/index.d.mts",

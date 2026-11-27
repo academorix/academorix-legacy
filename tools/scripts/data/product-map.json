@@ -31,7 +31,7 @@
       "files": 2067,
       "source": 1543,
       "tests": 418,
-      "lines": 361242,
+      "lines": 361250,
       "database": null,
       "tables": []
     },
@@ -350,10 +350,10 @@
       "product": null,
       "labels": [],
       "shell": false,
-      "files": 27,
-      "source": 14,
-      "tests": 6,
-      "lines": 2352,
+      "files": 29,
+      "source": 15,
+      "tests": 7,
+      "lines": 2417,
       "database": null,
       "tables": []
     },
@@ -1251,7 +1251,7 @@
       "files": 198,
       "source": 108,
       "tests": 58,
-      "lines": 31343,
+      "lines": 31347,
       "database": "assistant",
       "tables": [
         "ai_drafts",
@@ -1945,7 +1945,7 @@
         "files": 6435,
         "source": 3263,
         "tests": 1134,
-        "lines": 924039
+        "lines": 924048
       },
       "care": {
         "files": 420,
@@ -2017,7 +2017,7 @@
         "files": 703,
         "source": 373,
         "tests": 99,
-        "lines": 127686
+        "lines": 127689
       },
       "studio": {
         "files": 259,
@@ -2026,10 +2026,10 @@
         "lines": 51324
       },
       "unplaced": {
-        "files": 199,
-        "source": 122,
-        "tests": 43,
-        "lines": 22706
+        "files": 201,
+        "source": 123,
+        "tests": 44,
+        "lines": 22771
       },
       "venue": {
         "files": 264,
@@ -2175,7 +2175,7 @@
         "files": 12062,
         "source": 6348,
         "tests": 2154,
-        "lines": 1691959
+        "lines": 1691971
       },
       "os:verification": {
         "files": 48,
@@ -2205,7 +2205,7 @@
         "files": 432,
         "source": 262,
         "tests": 108,
-        "lines": 69098
+        "lines": 69102
       },
       "ui": {
         "files": 137,
@@ -38698,7 +38698,7 @@
     {
       "path": "apps/console/src/components/website/site-presence.tsx",
       "line": 9,
-      "lines": [9, 10, 11],
+      "lines": [9, 13, 14],
       "from": "apps/console",
       "to": "apps/console",
       "via": "relative",

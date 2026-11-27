@@ -8,7 +8,8 @@
  *   the sport's lines and the letters only, and the letters come from the shared `initialsOf`
  *   (letters only, never a separator; the Arabic article "ال" never one).
  * - The Balance column wrapped "Nothing due" onto two lines: the cell is now one line
- *   (`whitespace-nowrap`, a column minimum) and uses the Money screens' zero wording, "Nothing owed".
+ *   (`whitespace-nowrap`, a column minimum sized from the active locale's wording, so grouped mode
+ *   never clips "Nada pendiente de pago") and uses the Money screens' zero wording, "Nothing owed".
  *
  *   node --test scripts/athletes-list-cells.test.mjs
  */
@@ -28,9 +29,9 @@ let server;
 let React;
 let renderToStaticMarkup;
 let RoleAvatar;
-let nameInitials;
+let initialsOf;
 let BalanceCell;
-let BALANCE_MIN_WIDTH;
+let balanceMinWidth;
 
 before(async () => {
   server = await createServer({
@@ -56,8 +57,9 @@ before(async () => {
   const load = (id) => server.ssrLoadModule(id);
   React = await import("react");
   ({ renderToStaticMarkup } = await import("react-dom/server"));
-  ({ RoleAvatar, nameInitials } = await load("/src/components/dashboard/role-avatar.tsx"));
-  ({ BalanceCell, BALANCE_MIN_WIDTH } = await load(
+  ({ RoleAvatar } = await load("/src/components/dashboard/role-avatar.tsx"));
+  ({ initialsOf } = await load("@academorix/ui/names"));
+  ({ BalanceCell, balanceMinWidth } = await load(
     "/src/components/dashboard/athletes/balance-cell.tsx",
   ));
 });
@@ -90,19 +92,19 @@ function tileText(html) {
 }
 
 describe("athlete avatar initials (no stray mark)", () => {
-  test("initials: first and last word, letters only, never a separator", () => {
-    assert.equal(nameInitials("Rami Hassan"), "RH");
-    assert.equal(nameInitials("Hassan, Rami"), "HR");
-    assert.equal(nameInitials("Ana Maria da Silva"), "AS");
-    assert.equal(nameInitials("  amir  "), "A");
-    assert.equal(nameInitials("O'Brien, Sean"), "OS");
-    assert.equal(nameInitials("— , ;"), "?");
+  test("initials: the shared initialsOf, first and last word, letters only, never a separator", () => {
+    assert.equal(initialsOf("Rami Hassan"), "RH");
+    assert.equal(initialsOf("Hassan, Rami"), "HR");
+    assert.equal(initialsOf("Ana Maria da Silva"), "AS");
+    assert.equal(initialsOf("  amir  "), "A");
+    assert.equal(initialsOf("O'Brien, Sean"), "OS");
+    assert.equal(initialsOf("— , ;"), "?");
   });
 
   test("Arabic: a letter is a letter, and the article is never an initial", () => {
-    assert.equal(nameInitials("عمر المري"), "عم");
-    assert.equal(nameInitials("المري، عمر"), "مع");
-    assert.equal(nameInitials("يوسف"), "ي");
+    assert.equal(initialsOf("عمر المري"), "عم");
+    assert.equal(initialsOf("المري، عمر"), "مع");
+    assert.equal(initialsOf("يوسف"), "ي");
   });
 
   test("the tile draws the letters and nothing after them: no slash, no separator", () => {
@@ -137,6 +139,22 @@ describe("athlete avatar initials (no stray mark)", () => {
   });
 });
 
+const CONSOLE_LOCALES = [
+  "en",
+  "ar",
+  "ru",
+  "fr",
+  "de",
+  "es",
+  "hi",
+  "ur",
+  "tr",
+  "bn",
+  "fa",
+  "fil",
+  "pt-BR",
+];
+
 describe("athletes list Balance cell", () => {
   const t = (key, vars) => (vars ? `${key}:${JSON.stringify(vars)}` : key);
 
@@ -159,30 +177,38 @@ describe("athletes list Balance cell", () => {
     assert.match(html, /\btabular-nums\b/);
   });
 
-  test("the column is sized for its content and the list uses the cell", () => {
-    assert.ok(BALANCE_MIN_WIDTH >= 120, "a Balance column narrower than its words wraps them");
+  test("the column is sized from the active locale's words and the list uses the cell", () => {
     const view = readFileSync(join(SRC, "components", "dashboard", "athletes-view.tsx"), "utf8");
     const col = view.slice(view.indexOf('id: "balance"'), view.indexOf('id: "lastAttended"'));
-    assert.match(col, /minWidth: BALANCE_MIN_WIDTH/);
+    assert.match(
+      col,
+      /minWidth: balanceMinWidth\(t\("console\.athletes\.families\.nothingOwed"\)\)/,
+    );
     assert.match(col, /<BalanceCell balance=\{r\.balance\} t=\{t\} \/>/);
+    // "AED 12,345.00" is the floor: a short wording never narrows the column below an amount.
+    assert.equal(balanceMinWidth("Borç yok"), 136);
+  });
+
+  test("every locale's zero wording fits on one line, the longest (Spanish) included", () => {
+    // Grouped mode fixes the column at this minimum (crud/resource-table), so it must hold the
+    // whole wording: at least 7.7 px a character (over 1ch at 14 px) plus the cell's padding.
+    const fits = (label) => Math.ceil([...label].length * 7.7) + 24;
+    let longest = "";
+    for (const locale of CONSOLE_LOCALES) {
+      const catalog = JSON.parse(readFileSync(join(LOCALES, `${locale}.json`), "utf8"));
+      const v = catalog["console.athletes.families.nothingOwed"];
+      assert.ok(
+        balanceMinWidth(v) >= fits(v),
+        `${locale}: "${v}" clips at ${balanceMinWidth(v)}px`,
+      );
+      if ([...v].length > [...longest].length) longest = v;
+    }
+    assert.equal(longest, "Nada pendiente de pago");
+    assert.ok(balanceMinWidth(longest) > 136, "the English-sized width clipped Spanish");
   });
 
   test("the zero wording has the same key in every console locale", () => {
-    for (const locale of [
-      "en",
-      "ar",
-      "ru",
-      "fr",
-      "de",
-      "es",
-      "hi",
-      "ur",
-      "tr",
-      "bn",
-      "fa",
-      "fil",
-      "pt-BR",
-    ]) {
+    for (const locale of CONSOLE_LOCALES) {
       const catalog = JSON.parse(readFileSync(join(LOCALES, `${locale}.json`), "utf8"));
       const v = catalog["console.athletes.families.nothingOwed"];
       assert.equal(

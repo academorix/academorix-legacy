@@ -1,8 +1,8 @@
 import { Avatar, AvatarGroup } from "@heroui/react";
+import { initialsOf } from "@academorix/ui/web";
 
 import { useI18n } from "@/lib/i18n";
 
-import { initialsOf } from "../labels";
 import { StaffAvatar } from "../staff-avatar";
 
 /*

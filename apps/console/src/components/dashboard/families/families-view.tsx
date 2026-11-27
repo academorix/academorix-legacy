@@ -23,6 +23,7 @@ import {
   Megaphone,
 } from "@gravity-ui/icons";
 import { Chip, Input, Label, TextArea, TextField } from "@heroui/react";
+import { initialsOf } from "@academorix/ui/web";
 import { useQueries } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
@@ -192,7 +193,7 @@ export function FamiliesView() {
             <RoleAvatar
               decorative
               className="size-8"
-              initials={h.name.slice(0, 2).toUpperCase()}
+              initials={initialsOf(h.name)}
               name={h.name}
               role="guardian"
               seed={h.id}

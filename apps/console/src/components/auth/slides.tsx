@@ -1,4 +1,5 @@
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
+import { initialsOf } from "@academorix/ui/web";
 import { Check, Clock, CreditCard, Persons, ShieldCheck, Xmark } from "@gravity-ui/icons";
 import { Card, Chip } from "@heroui/react";
 import { clsx } from "clsx";
@@ -119,10 +120,7 @@ function Initials({ name, tone }: { name: string; tone: string }) {
         tone,
       )}
     >
-      {name
-        .split(" ")
-        .map((p) => p.charAt(0))
-        .join("")}
+      {initialsOf(name)}
     </span>
   );
 }

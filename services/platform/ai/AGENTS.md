@@ -79,7 +79,9 @@
 - Operator views (`ai.aiOperatorSpend`, internal; the operator app reads it through support as
   `GET /support/operator/ai/spend`, because this service answers an operator `not_found` outside a
   session) need the roster flag and a second factor and are never
-  served inside a support session. Counts and money only.
+  served inside a support session. Counts and money only. The spend view's `breakdown` (by month,
+  bucket, provider, model, capability) and `totals` (cost per credit, platform cost) add every
+  academy up and never name one (ACA-2268).
 - Web mode (`mode: "web"` on a step, plan item 11): the engine, never the product, adds the
   provider's web search + fetch (`webTools`, server tools the provider runs) limited to the
   operator's `ai.webSearch.allowedDomains`, and only while `ai.webSearch` is on for the academy

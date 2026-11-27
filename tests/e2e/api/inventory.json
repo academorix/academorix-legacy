@@ -2927,7 +2927,7 @@
     ],
     "name": "AcademyAiCreditsWire"
    },
-   "source": "services/platform/ai/credits-api.ts:275"
+   "source": "services/platform/ai/credits-api.ts:287"
   },
   {
    "service": "ai",
@@ -2983,7 +2983,7 @@
     ],
     "name": "MyAiCreditsWire"
    },
-   "source": "services/platform/ai/credits-api.ts:174"
+   "source": "services/platform/ai/credits-api.ts:186"
   },
   {
    "service": "ai",
@@ -3048,7 +3048,7 @@
     ],
     "name": "MemberCapWire"
    },
-   "source": "services/platform/ai/credits-api.ts:360"
+   "source": "services/platform/ai/credits-api.ts:372"
   },
   {
    "service": "ai",
@@ -4315,7 +4315,7 @@
      "calls"
     ]
    },
-   "source": "services/platform/ai/credits-api.ts:535"
+   "source": "services/platform/ai/credits-api.ts:652"
   },
   {
    "service": "ai",
@@ -4477,15 +4477,105 @@
        ],
        "name": "AiSpendRowWire"
       }
+     },
+     "totals": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "month": {
+         "type": "string"
+        },
+        "calls": {
+         "type": "number"
+        },
+        "credits": {
+         "type": "number"
+        },
+        "costMicros": {
+         "type": "number"
+        },
+        "costPerCreditMicros": {
+         "type": "number",
+         "nullable": true
+        },
+        "platformCostMicros": {
+         "type": "number"
+        }
+       },
+       "required": [
+        "month",
+        "calls",
+        "credits",
+        "costMicros",
+        "costPerCreditMicros",
+        "platformCostMicros"
+       ],
+       "name": "AiSpendMonthWire"
+      }
+     },
+     "breakdown": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "month": {
+         "type": "string"
+        },
+        "bucket": {
+         "type": "string"
+        },
+        "provider": {
+         "type": "string"
+        },
+        "model": {
+         "type": "string",
+         "nullable": true
+        },
+        "capability": {
+         "type": "string"
+        },
+        "calls": {
+         "type": "number"
+        },
+        "credits": {
+         "type": "number"
+        },
+        "costMicros": {
+         "type": "number"
+        },
+        "inputTokens": {
+         "type": "number"
+        },
+        "outputTokens": {
+         "type": "number"
+        }
+       },
+       "required": [
+        "month",
+        "bucket",
+        "provider",
+        "model",
+        "capability",
+        "calls",
+        "credits",
+        "costMicros",
+        "inputTokens",
+        "outputTokens"
+       ],
+       "name": "AiSpendBreakdownWire"
+      }
      }
     },
     "required": [
      "months",
-     "rows"
+     "rows",
+     "totals",
+     "breakdown"
     ],
     "name": "AiSpendWire"
    },
-   "source": "services/platform/ai/credits-api.ts:453"
+   "source": "services/platform/ai/credits-api.ts:555"
   },
   {
    "service": "ai",
@@ -4735,7 +4825,7 @@
     ],
     "name": "TurnCreditsWire"
    },
-   "source": "services/platform/ai/credits-api.ts:200"
+   "source": "services/platform/ai/credits-api.ts:212"
   },
   {
    "service": "ai",
@@ -277022,11 +277112,101 @@
        ],
        "name": "AiSpendRowWire"
       }
+     },
+     "totals": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "month": {
+         "type": "string"
+        },
+        "calls": {
+         "type": "number"
+        },
+        "credits": {
+         "type": "number"
+        },
+        "costMicros": {
+         "type": "number"
+        },
+        "costPerCreditMicros": {
+         "type": "number",
+         "nullable": true
+        },
+        "platformCostMicros": {
+         "type": "number"
+        }
+       },
+       "required": [
+        "month",
+        "calls",
+        "credits",
+        "costMicros",
+        "costPerCreditMicros",
+        "platformCostMicros"
+       ],
+       "name": "AiSpendMonthWire"
+      }
+     },
+     "breakdown": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "month": {
+         "type": "string"
+        },
+        "bucket": {
+         "type": "string"
+        },
+        "provider": {
+         "type": "string"
+        },
+        "model": {
+         "type": "string",
+         "nullable": true
+        },
+        "capability": {
+         "type": "string"
+        },
+        "calls": {
+         "type": "number"
+        },
+        "credits": {
+         "type": "number"
+        },
+        "costMicros": {
+         "type": "number"
+        },
+        "inputTokens": {
+         "type": "number"
+        },
+        "outputTokens": {
+         "type": "number"
+        }
+       },
+       "required": [
+        "month",
+        "bucket",
+        "provider",
+        "model",
+        "capability",
+        "calls",
+        "credits",
+        "costMicros",
+        "inputTokens",
+        "outputTokens"
+       ],
+       "name": "AiSpendBreakdownWire"
+      }
      }
     },
     "required": [
      "months",
-     "rows"
+     "rows",
+     "totals",
+     "breakdown"
     ],
     "name": "AiSpendWire"
    },

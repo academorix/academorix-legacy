@@ -62,8 +62,7 @@ const APPROVAL_OVER = aed(DEFAULT_EXPENSE_POLICY.approvalThresholdMinor);
 const PLAN = (id: AcademyPlanId) => ACADEMY_PLANS[id].name;
 
 /** Academorix Pay's fee on a family card payment, from the plan's basis points: "1.5%", "0.75%". */
-const payFee = (id: AcademyPlanId) =>
-  formatFeeBps(ACADEMY_PLANS[id].payFeeBps, { atLeastOneDecimal: true });
+const payFee = (id: AcademyPlanId) => formatFeeBps(ACADEMY_PLANS[id].payFeeBps);
 
 /** Employees included in payroll on a plan (the Payroll and WPS add-on, price book). */
 const payrollIncluded = (id: AcademyPlanId) => {

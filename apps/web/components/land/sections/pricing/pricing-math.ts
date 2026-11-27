@@ -46,9 +46,9 @@ export function billed(plan: PricingPlan, billing: Billing, currency: PricingCur
   };
 }
 
-/** A basis-point fee as a percentage with at least one decimal: 75 → "0.75%", 100 → "1.0%". */
+/** A basis-point fee as a percentage, the one fee wording (ACA-1376): 75 → "0.75%", 100 → "1%". */
 export function formatFee(bps: number, locale = "en") {
-  return formatFeeBps(bps, { atLeastOneDecimal: true, locale });
+  return formatFeeBps(bps, { locale });
 }
 
 export interface Quote {

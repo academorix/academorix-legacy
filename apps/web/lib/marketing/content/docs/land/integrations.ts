@@ -665,8 +665,7 @@ function accounting(e: IntegrationEntry): DetailWords {
 /** An amount of the sample screens, from integer minor units. */
 const aed = (minor: number) => formatPrice({ amountMinor: minor, currency: ACADEMY_PLAN_CURRENCY });
 const PAID_PLANS = ["starter", "pro", "business", "enterprise"] as const;
-const payFee = (id: AcademyPlanId) =>
-  formatFeeBps(ACADEMY_PLANS[id].payFeeBps, { atLeastOneDecimal: true });
+const payFee = (id: AcademyPlanId) => formatFeeBps(ACADEMY_PLANS[id].payFeeBps);
 
 /**
  * Stripe's page (ACA-2280): the console's Stripe and Connectors copy (`console.settings.connect.*`,

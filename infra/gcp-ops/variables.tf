@@ -74,6 +74,41 @@ variable "chatwoot_retention_days" {
   default     = 730
 }
 
+variable "twenty_public_url" {
+  description = "The https address Twenty's staff use (SERVER_URL): crm.academorix.com in production."
+  type        = string
+  validation {
+    condition     = can(regex("^https://[a-z0-9.-]+$", var.twenty_public_url))
+    error_message = "twenty_public_url must be an https origin with no path."
+  }
+}
+
+variable "twenty_public_access" {
+  description = "True lets the internet reach Twenty's server (roles/run.invoker for allUsers; staff browsers have no Google identity). False: only the project's owners, through `gcloud run services proxy`. A CTO decision (docs/runbooks/gcp-twenty.md section 2): null until decided, and Twenty cannot serve while it is null."
+  type        = bool
+  default     = null
+  validation {
+    condition     = var.twenty_public_access != null || !lookup(var.serve, "twenty", false)
+    error_message = "serve.twenty needs twenty_public_access set to true or false (a CTO decision: docs/runbooks/gcp-twenty.md section 2)."
+  }
+}
+
+variable "twenty_setup_window" {
+  description = "True only while the owner makes Twenty's first account (docs/runbooks/gcp-twenty.md section 2): sign-up open and SERVER_URL on the owner's local proxy. Allowed only with twenty_public_access = false, so nobody else can reach the open sign-up."
+  type        = bool
+  default     = false
+  validation {
+    condition     = !var.twenty_setup_window || var.twenty_public_access == false
+    error_message = "twenty_setup_window needs twenty_public_access = false: sign-up is never open on a public Twenty."
+  }
+}
+
+variable "twenty_logic_function_type" {
+  description = "Twenty's LOGIC_FUNCTION_TYPE. LOCAL (CTO ruling 4, ACA-2122 17 Nov demo findings): workflow code steps on, as the tax pack needs. DISABLED turns them off. Never LAMBDA (an outside processor)."
+  type        = string
+  default     = "LOCAL"
+}
+
 variable "db_tier" {
   description = "Cloud SQL machine tier of the shared instance (production larger, staging smaller)."
   type        = string

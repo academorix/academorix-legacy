@@ -161,7 +161,7 @@ test("Secret Manager holds names only: no version, no value, no generated passwo
       "chatwoot-ar-encryption-deterministic-key",
       "chatwoot-ar-encryption-key-derivation-salt",
     ],
-    twenty: ["twenty-app-secret"],
+    twenty: ["twenty-app-secret", "twenty-encryption-key"],
   };
   for (const app of apps) {
     const m = block(stripComments(read(`${app}/main.tf`)), 'module "base"');

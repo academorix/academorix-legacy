@@ -8,6 +8,7 @@ region      = "me-central1"
 
 glitchtip_public_url = "https://errors.academorix.com"
 chatwoot_public_url  = "https://support.academorix.com"
+twenty_public_url    = "https://crm.academorix.com"
 
 # The shared Cloud SQL instance (three databases) and Memorystore (Chatwoot and Twenty).
 db_tier              = "db-custom-2-7680"
@@ -21,3 +22,5 @@ serve = {}
 # Deliberately unset until decided (a plan refuses without it, on purpose):
 # public_ingestion = true   # DECISION (CTO): GlitchTip must take SDK events from the internet; see docs/runbooks/gcp-glitchtip.md section 2
 # chatwoot_public_access = true   # DECISION (CTO), needed before serve.chatwoot; see docs/runbooks/gcp-chatwoot.md section 2
+# twenty_public_access = true     # DECISION (CTO), needed before serve.twenty; see docs/runbooks/gcp-twenty.md section 2
+# twenty_setup_window = true      # first account only, with twenty_public_access = false; docs/runbooks/gcp-twenty.md section 2

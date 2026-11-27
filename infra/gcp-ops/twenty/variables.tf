@@ -2,6 +2,41 @@ variable "project" { type = string }
 variable "region" { type = string }
 variable "environment" { type = string }
 
+variable "serve" {
+  description = "Create the server service and the worker pool (the owner's cost yes for Twenty, its secret values set in Infisical, and public_access decided)."
+  type        = bool
+}
+
+variable "public_url" {
+  description = "The https address staff use (SERVER_URL), e.g. https://crm.academorix.com."
+  type        = string
+  validation {
+    condition     = can(regex("^https://[a-z0-9.-]+$", var.public_url))
+    error_message = "public_url must be an https origin with no path."
+  }
+}
+
+variable "public_access" {
+  description = "True lets the internet reach the server (roles/run.invoker for allUsers); false lets only holders of run.invoker (the project owners, through `gcloud run services proxy`) reach it. null while undecided; the root refuses to serve Twenty until it is set."
+  type        = bool
+  default     = null
+}
+
+variable "setup_window" {
+  description = "True only for the first account: sign-up open and SERVER_URL on the owner's `gcloud run services proxy` (http://localhost:8080). The root allows it only while public_access is false."
+  type        = bool
+  default     = false
+}
+
+variable "logic_function_type" {
+  description = "Twenty's LOGIC_FUNCTION_TYPE: LOCAL runs workflow code steps (our tax pack's functions, ACA-2122) on the worker; DISABLED turns them off. Never LAMBDA: that is an outside processor."
+  type        = string
+  validation {
+    condition     = contains(["LOCAL", "DISABLED"], var.logic_function_type)
+    error_message = "logic_function_type must be LOCAL or DISABLED (never LAMBDA)."
+  }
+}
+
 variable "image" {
   description = "Twenty from this project's academorix-twenty registry, pinned by digest (../images.json)."
   type        = string

@@ -1,3 +1,13 @@
+output "uri" {
+  description = "The server's Cloud Run address, or null while Twenty does not serve."
+  value       = one(module.server[*].uri)
+}
+
+output "worker_pool" {
+  description = "The worker pool, or null while Twenty does not serve."
+  value       = one(module.worker[*].name)
+}
+
 output "database" {
   value = module.base.database
 }
@@ -12,16 +22,4 @@ output "bucket" {
 
 output "secrets" {
   value = module.base.secrets
-}
-
-output "runtime" {
-  description = "What the server and worker services are built from (no secret values: names and addresses only)."
-  value = {
-    image        = var.image
-    database_url = module.base.database_url
-    redis_url    = var.redis_url
-    bucket       = module.base.bucket
-    cloud_sql    = var.cloud_sql
-    vpc_egress   = var.vpc_egress
-  }
 }

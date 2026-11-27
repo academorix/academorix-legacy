@@ -8,6 +8,11 @@ output "chatwoot_url" {
   value       = module.chatwoot.uri
 }
 
+output "twenty_url" {
+  description = "Twenty's server address (crm.academorix.com points here: docs/runbooks/gcp-twenty.md); null until Twenty serves."
+  value       = module.twenty.uri
+}
+
 output "database_instance" {
   description = "The shared Cloud SQL instance."
   value       = google_sql_database_instance.ops.name

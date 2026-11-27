@@ -114,6 +114,11 @@ module "twenty" {
   project               = var.project
   region                = var.region
   environment           = var.environment
+  serve                 = lookup(var.serve, "twenty", false)
+  public_url            = var.twenty_public_url
+  public_access         = var.twenty_public_access
+  setup_window          = var.twenty_setup_window
+  logic_function_type   = var.twenty_logic_function_type
   image                 = local.images["twenty"]
   service_account_email = local.service_accounts["twenty"]
   cloud_sql             = local.cloud_sql

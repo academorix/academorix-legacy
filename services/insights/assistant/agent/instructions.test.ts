@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { agentInstructions } from "./instructions";
+import { agentInstructions, DRAFT_LINE, draftSignOffLine } from "./instructions";
 import { NO_PROFILE } from "./profile";
 
 /*
@@ -51,5 +51,30 @@ describe("agent instructions with preferences", () => {
       "Write in Modern Standard Arabic.",
     );
     expect(agentInstructions({ ...base, locale: "ru" })).toContain("Write in Russian.");
+  });
+});
+
+describe("message drafts in the system text (owner screenshot, 27 Nov)", () => {
+  it("never invites a placeholder: no [date] / [time] gaps, optional lines left out", () => {
+    expect(DRAFT_LINE).not.toMatch(/put anything you don't know in square brackets/i);
+    expect(DRAFT_LINE).toContain("never contains placeholders or square brackets");
+    expect(DRAFT_LINE).toContain("leave out optional lines");
+  });
+
+  it("signs off with the tenant's academy name, only where drafts are on", () => {
+    const on = agentInstructions({ ...base, drafts: true, academyName: "Hawks Academy" });
+    expect(on).toContain(DRAFT_LINE);
+    expect(on).toContain(draftSignOffLine("Hawks Academy"));
+    expect(on).toContain('"Hawks Academy"');
+    // Drafts off: neither line, even with a name.
+    const off = agentInstructions({ ...base, academyName: "Hawks Academy" });
+    expect(off).not.toContain(DRAFT_LINE);
+    expect(off).not.toContain("Hawks Academy");
+    // No name: the draft line alone, and today's text otherwise.
+    expect(agentInstructions({ ...base, drafts: true })).not.toContain("Sign a message draft off");
+  });
+
+  it("the name goes in quoted, so it reads as the academy's name and nothing more", () => {
+    expect(draftSignOffLine('Hawks "Elite" Academy')).toContain('"Hawks \\"Elite\\" Academy"');
   });
 });

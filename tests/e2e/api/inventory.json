@@ -141406,7 +141406,7 @@
      "locked"
     ]
    },
-   "source": "services/platform/identity/step-up.ts:445"
+   "source": "services/platform/identity/step-up.ts:455"
   },
   {
    "service": "identity",
@@ -142040,7 +142040,7 @@
     ],
     "name": "SendStepUpCodeResponse"
    },
-   "source": "services/platform/identity/step-up.ts:319"
+   "source": "services/platform/identity/step-up.ts:324"
   },
   {
    "service": "identity",
@@ -142089,7 +142089,7 @@
      "confirmedAt"
     ]
    },
-   "source": "services/platform/identity/step-up.ts:142"
+   "source": "services/platform/identity/step-up.ts:147"
   },
   {
    "service": "identity",

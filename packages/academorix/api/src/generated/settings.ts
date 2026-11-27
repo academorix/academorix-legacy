@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "xls3gx";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1xvcbz2";
 
 export type SettingKey =
   | "accessibility.keepMessagesLonger"
@@ -142,6 +142,8 @@ export type SettingKey =
   | "frontDesk.till.varianceReviewMinor"
   | "funding.parentOverride"
   | "identity.stepUp.codeMinutes"
+  | "identity.stepUp.resendSeconds"
+  | "identity.stepUp.sendLimit"
   | "invoicing.dueDays"
   | "invoicing.family.consolidate"
   | "invoicing.lateFee.amountMinor"
@@ -532,6 +534,8 @@ export interface SettingValues {
   "frontDesk.till.varianceReviewMinor": number;
   "funding.parentOverride": boolean;
   "identity.stepUp.codeMinutes": number;
+  "identity.stepUp.resendSeconds": number;
+  "identity.stepUp.sendLimit": number;
   "invoicing.dueDays": number;
   "invoicing.family.consolidate": boolean;
   "invoicing.lateFee.amountMinor": number;
@@ -5987,6 +5991,80 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "min": 5,
     "max": 15,
     "unit": "setting.unit.minutes",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "identity.stepUp.resendSeconds": {
+    "key": "identity.stepUp.resendSeconds",
+    "module": "identity",
+    "type": "integer",
+    "default": 30,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.identity.stepUp.resendSeconds",
+    "description": "setting.identity.stepUp.resendSeconds.description",
+    "keywords": [
+      "step-up",
+      "code",
+      "email",
+      "resend",
+      "wait",
+      "security"
+    ],
+    "page": "platform",
+    "group": "security",
+    "order": 2,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 10,
+    "max": 300,
+    "unit": "setting.unit.seconds",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "identity.stepUp.sendLimit": {
+    "key": "identity.stepUp.sendLimit",
+    "module": "identity",
+    "type": "integer",
+    "default": 3,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.identity.stepUp.sendLimit",
+    "description": "setting.identity.stepUp.sendLimit.description",
+    "keywords": [
+      "step-up",
+      "code",
+      "email",
+      "send",
+      "limit",
+      "security"
+    ],
+    "page": "platform",
+    "group": "security",
+    "order": 3,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 10,
+    "unit": "setting.unit.sends",
     "surfaces": [
       "console"
     ],
@@ -16557,7 +16635,9 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
       {
         "id": "security",
         "keys": [
-          "identity.stepUp.codeMinutes"
+          "identity.stepUp.codeMinutes",
+          "identity.stepUp.resendSeconds",
+          "identity.stepUp.sendLimit"
         ]
       },
       {
@@ -17199,6 +17279,10 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.funding.parentOverride.description",
   "setting.identity.stepUp.codeMinutes",
   "setting.identity.stepUp.codeMinutes.description",
+  "setting.identity.stepUp.resendSeconds",
+  "setting.identity.stepUp.resendSeconds.description",
+  "setting.identity.stepUp.sendLimit",
+  "setting.identity.stepUp.sendLimit.description",
   "setting.invoicing.dueDays",
   "setting.invoicing.dueDays.description",
   "setting.invoicing.family.consolidate",
@@ -17790,6 +17874,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.unit.minorUnits",
   "setting.unit.minutes",
   "setting.unit.months",
+  "setting.unit.seconds",
+  "setting.unit.sends",
   "setting.unit.sessions",
   "setting.unit.years",
   "setting.units.system",

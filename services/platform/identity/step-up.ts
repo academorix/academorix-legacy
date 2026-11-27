@@ -14,6 +14,7 @@ import { idempotencyStore, signupAttempts, stepUpCodes } from "./cache";
 import { db } from "./db";
 import { sendAuthEmail } from "./mailer";
 import { platformInteger } from "./platform-settings";
+import { stepUpPolicy } from "./step-up-policy";
 import { lockOperatorSession } from "./operator-session";
 import { authSecret, isLocal } from "./secrets";
 import { recordSecurityEvent } from "./security-events-store";
@@ -65,7 +66,11 @@ export const STEP_UP_LIMIT = {
   windowMs: 15 * 60_000,
 } as const satisfies RateLimitRule;
 
-/** The emailed code: how long it works, how many may be sent, how many wrong guesses it survives. */
+/**
+ * The emailed code: how long it works, how many may be sent, how many wrong guesses it survives.
+ * The resend wait and the send limit are the SEEDS: the numbers in force are the platform settings
+ * `identity.stepUp.resendSeconds` and `identity.stepUp.sendLimit` (step-up-policy.ts, ACA-1447).
+ */
 export const STEP_UP_CODE_TTL_MINUTES = 10;
 /** The platform setting `identity.stepUp.codeMinutes` (Ops; default 10, 5 to 15), read once per send. */
 const stepUpCodeMinutes = () =>
@@ -379,17 +384,18 @@ export const sendStepUpCode = api(
               STEP_UP_CODE_ENROLLED,
             );
           const ttlMinutes = await stepUpCodeMinutes();
+          const policy = await stepUpPolicy();
           const answer: SendStepUpCodeResponse = {
             sentTo: maskEmail(user.email),
             expiresInMinutes: ttlMinutes,
-            resendAfterSeconds: STEP_UP_CODE_RESEND_SECONDS,
+            resendAfterSeconds: policy.resendSeconds,
           };
           const live = await stepUpCodes.get({ user: a.userID });
           // Asking again at once sends nothing new, but only for the session the mail is bound to.
           if (
             live &&
             live.session === a.sessionID &&
-            Date.now() - live.sentAt < STEP_UP_CODE_RESEND_SECONDS * 1000
+            Date.now() - live.sentAt < policy.resendSeconds * 1000
           )
             // The mail on its way keeps the time it was sent with.
             return { ...answer, expiresInMinutes: live.ttlMinutes ?? STEP_UP_CODE_TTL_MINUTES };
@@ -405,7 +411,11 @@ export const sendStepUpCode = api(
               "identity_step_up_code_waiting_elsewhere",
               "a code was already sent for another session of yours: use it there, or wait until it expires",
             );
-          await hit(signupAttempts, STEP_UP_CODE_SEND_LIMIT, a.userID);
+          await hit(
+            signupAttempts,
+            { ...STEP_UP_CODE_SEND_LIMIT, max: policy.sendLimit },
+            a.userID,
+          );
           const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
           const sentAt = Date.now();
           await stepUpCodes.set(

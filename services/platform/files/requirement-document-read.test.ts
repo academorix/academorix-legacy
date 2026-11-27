@@ -209,10 +209,7 @@ describe.each(Object.entries(OWNERS))("requirement_document read rule: %s", (_la
   });
 
   it("an operator is refused by the generic file read, with or without the academy as tenant", async () => {
-    expect(await reads(reviewer, fileA)).toEqual({
-      download: "failed_precondition",
-      status: "failed_precondition",
-    });
+    expect(await reads(reviewer, fileA)).toEqual(REFUSED);
     expect(await reads({ ...reviewer, tenantID: A.tenantId }, fileA)).toEqual(REFUSED);
   });
 });
@@ -241,9 +238,7 @@ describe("requirement_document: Ops read only through the owner service's audite
       { authData: A.owner },
     );
     // The generic read refuses the operator even now the file is attached.
-    expect(await code(files.downloadUrl({ fileId }, { authData: reviewer }))).toBe(
-      "failed_precondition",
-    );
+    expect(await code(files.downloadUrl({ fileId }, { authData: reviewer }))).toBe("not_found");
     const before = (await verification.requirementOpenings({ authData: reviewer })).count;
     audits = vi.spyOn(auditRecorded, "publish");
     const link = await verification.openRequirementDocument(
@@ -272,9 +267,7 @@ describe("requirement_document: Ops read only through the owner service's audite
       { idempotencyKey: idem(), key: "trade_licence", fileIds: [fileId] },
       { authData: A.owner },
     );
-    expect(await code(files.downloadUrl({ fileId }, { authData: reviewer }))).toBe(
-      "failed_precondition",
-    );
+    expect(await code(files.downloadUrl({ fileId }, { authData: reviewer }))).toBe("not_found");
     let itemId: string | undefined;
     let cursor: string | undefined;
     do {

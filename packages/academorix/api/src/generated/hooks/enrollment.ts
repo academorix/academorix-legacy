@@ -3,7 +3,7 @@
 // Regenerate with `pnpm gen:hooks`; `pnpm gen:hooks:check` fails on drift.
 
 import type { AcademorixClient } from "../../client";
-import { useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
+import { type EndpointMutationOptions, useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
 import { endpointSpecs } from "../query-keys";
 
 /*
@@ -16,16 +16,16 @@ type Out<K extends keyof AcademorixClient> = AcademorixClient[K] extends (...arg
 const E = endpointSpecs.enrollment;
 
 /** `POST /people/leads/:id/trial` (people.bookTrial); the idempotency key is added here. Refreshes: enrollment, admin, athlete, team, myTeams, family, invoices, invoice, commerce, audit. */
-export const useBookTrialMutation = () =>
-  useEndpointMutation(E.bookTrial, (api, input: In<"bookTrial">) => api.bookTrial(input));
+export const useBookTrialMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.bookTrial, (api, input: In<"bookTrial">) => api.bookTrial(input), options);
 
 /** `PUT /people/registrations/:id/decision` (people.decideRegistration); the idempotency key is added here. Refreshes: enrollment, admin, athlete, team, myTeams, family, invoices, invoice, commerce, audit. */
-export const useDecideRegistrationMutation = () =>
-  useEndpointMutation(E.decideRegistration, (api, input: In<"decideRegistration">) => api.decideRegistration(input));
+export const useDecideRegistrationMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.decideRegistration, (api, input: In<"decideRegistration">) => api.decideRegistration(input), options);
 
 /** `PUT /people/offers/:offerId/extend` (people.extendOffer); the idempotency key is added here. Refreshes: enrollment, admin, athlete, team, myTeams, family, invoices, invoice, commerce, audit. */
-export const useExtendOfferMutation = () =>
-  useEndpointMutation(E.extendOffer, (api, input: In<"extendOffer">) => api.extendOffer(input));
+export const useExtendOfferMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.extendOffer, (api, input: In<"extendOffer">) => api.extendOffer(input), options);
 
 /** `GET /people/family/enrollment` (people.familyEnrollment). Idle while `enabled` is false. */
 export const useFamilyEnrollment = (enabled = true) =>
@@ -40,8 +40,8 @@ export const useRegistrationDetail = (id: In<"adminRegistration"> | null | undef
   useEndpointQuery(E.registrationDetail, { id }, (api) => api.adminRegistration(id as In<"adminRegistration">), { enabled: id != null });
 
 /** `POST /people/waitlist` (people.joinWaitlist); the idempotency key is added here. Refreshes: enrollment, admin, athlete, team, myTeams, family, invoices, invoice, commerce, audit. */
-export const useJoinWaitlistMutation = () =>
-  useEndpointMutation(E.joinWaitlist, (api, input: In<"joinWaitlist">) => api.joinWaitlist(input));
+export const useJoinWaitlistMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.joinWaitlist, (api, input: In<"joinWaitlist">) => api.joinWaitlist(input), options);
 
 /** `GET /people/leads` (people.leadBoard). */
 export const useAdminLeads = (params?: In<"adminLeads">) =>
@@ -56,57 +56,57 @@ export const useAdminRegistrations = (params?: In<"adminRegistrations">) =>
   useEndpointQuery<NonNullable<In<"adminRegistrations">>, Out<"adminRegistrations">>(E.adminRegistrations, params ?? {}, (api, p) => api.adminRegistrations(p));
 
 /** `POST /people/leads/:id/activities` (people.logLeadActivity); the idempotency key is added here. Refreshes: enrollment, admin, athlete, team, myTeams, family, invoices, invoice, commerce, audit. */
-export const useLogLeadActivityMutation = () =>
-  useEndpointMutation(E.logLeadActivity, (api, input: In<"logLeadActivity">) => api.logLeadActivity(input));
+export const useLogLeadActivityMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.logLeadActivity, (api, input: In<"logLeadActivity">) => api.logLeadActivity(input), options);
 
 /** `POST /people/leads/message` (people.messageLeads); the idempotency key is added here. Refreshes: enrollment, admin, athlete, team, myTeams, family, invoices, invoice, commerce, audit. */
-export const useMessageLeadsMutation = () =>
-  useEndpointMutation(E.messageLeads, (api, input: In<"messageLeads">) => api.messageLeads(input));
+export const useMessageLeadsMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.messageLeads, (api, input: In<"messageLeads">) => api.messageLeads(input), options);
 
 /** `PUT /people/leads/:id/stage` (people.moveLead); the idempotency key is added here. Refreshes: enrollment, admin, athlete, team, myTeams, family, invoices, invoice, commerce, audit. */
-export const useMoveLeadMutation = () =>
-  useEndpointMutation(E.moveLead, (api, input: In<"moveLead">) => api.moveLead(input));
+export const useMoveLeadMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.moveLead, (api, input: In<"moveLead">) => api.moveLead(input), options);
 
 /** `PUT /people/trial-bookings/:bookingId` (people.recordTrial); the idempotency key is added here. Refreshes: enrollment, admin, athlete, team, myTeams, family, invoices, invoice, commerce, audit. */
-export const useRecordTrialMutation = () =>
-  useEndpointMutation(E.recordTrial, (api, input: In<"recordTrial">) => api.recordTrial(input));
+export const useRecordTrialMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.recordTrial, (api, input: In<"recordTrial">) => api.recordTrial(input), options);
 
 /** `GET /people/registration-options` (people.registrationOptions). */
 export const useRegistrationOptions = () =>
   useEndpointQuery(E.registrationOptions, {}, (api) => api.registrationOptions());
 
 /** `PUT /people/waitlist/:entryId/remove` (people.removeFromWaitlist); the idempotency key is added here. Refreshes: enrollment, admin, athlete, team, myTeams, family, invoices, invoice, commerce, audit. */
-export const useRemoveFromWaitlistMutation = () =>
-  useEndpointMutation(E.removeFromWaitlist, (api, input: In<"removeFromWaitlist">) => api.removeFromWaitlist(input));
+export const useRemoveFromWaitlistMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.removeFromWaitlist, (api, input: In<"removeFromWaitlist">) => api.removeFromWaitlist(input), options);
 
 /** `PUT /people/offers/:offerId/respond` (people.respondOffer); the idempotency key is added here. Refreshes: enrollment, admin, athlete, team, myTeams, family, invoices, invoice, commerce, audit. */
-export const useRespondOfferMutation = () =>
-  useEndpointMutation(E.respondOffer, (api, input: In<"respondOffer">) => api.respondOffer(input));
+export const useRespondOfferMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.respondOffer, (api, input: In<"respondOffer">) => api.respondOffer(input), options);
 
 /** `POST /people/waitlist/run` (people.runWaitlist); the idempotency key is added here. Refreshes: enrollment, admin, athlete, team, myTeams, family, invoices, invoice, commerce, audit. */
-export const useRunWaitlistMutation = () =>
-  useEndpointMutation(E.runWaitlist, (api, input: In<"runWaitlist">) => api.runWaitlist(input));
+export const useRunWaitlistMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.runWaitlist, (api, input: In<"runWaitlist">) => api.runWaitlist(input), options);
 
 /** `POST /people/waitlist/:entryId/offer` (people.sendOffer); the idempotency key is added here. Refreshes: enrollment, admin, athlete, team, myTeams, family, invoices, invoice, commerce, audit. */
-export const useSendOfferMutation = () =>
-  useEndpointMutation(E.sendOffer, (api, input: In<"sendOffer">) => api.sendOffer(input));
+export const useSendOfferMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.sendOffer, (api, input: In<"sendOffer">) => api.sendOffer(input), options);
 
 /** `POST /people/registrations` (people.submitRegistration); the idempotency key is added here. Refreshes: enrollment, admin, athlete, team, myTeams, family, invoices, invoice, commerce, audit. */
-export const useSubmitRegistrationMutation = () =>
-  useEndpointMutation(E.submitRegistration, (api, input: In<"submitRegistration">) => api.submitRegistration(input));
+export const useSubmitRegistrationMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.submitRegistration, (api, input: In<"submitRegistration">) => api.submitRegistration(input), options);
 
 /** `GET /people/trial-sessions` (people.trialSessions). Idle while `enabled` is false. */
 export const useTrialSessions = (enabled = true) =>
   useEndpointQuery(E.trialSessions, {}, (api) => api.trialSessions(), { enabled });
 
 /** `PATCH /people/leads/:id` (people.updateLead); the idempotency key is added here. Refreshes: enrollment, admin, athlete, team, myTeams, family, invoices, invoice, commerce, audit. */
-export const useUpdateLeadMutation = () =>
-  useEndpointMutation(E.updateLead, (api, input: In<"updateLead">) => api.updateLead(input));
+export const useUpdateLeadMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.updateLead, (api, input: In<"updateLead">) => api.updateLead(input), options);
 
 /** `GET /people/waitlist` (people.waitlistBoard). */
 export const useWaitlistBoard = (params?: In<"adminWaitlist">) =>
   useEndpointQuery<NonNullable<In<"adminWaitlist">>, Out<"adminWaitlist">>(E.waitlistBoard, params ?? {}, (api, p) => api.adminWaitlist(p), { refetchInterval: 60000 });
 
 /** `PUT /people/offers/:offerId/withdraw` (people.withdrawOffer); the idempotency key is added here. Refreshes: enrollment, admin, athlete, team, myTeams, family, invoices, invoice, commerce, audit. */
-export const useWithdrawOfferMutation = () =>
-  useEndpointMutation(E.withdrawOffer, (api, input: In<"withdrawOffer">) => api.withdrawOffer(input));
+export const useWithdrawOfferMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.withdrawOffer, (api, input: In<"withdrawOffer">) => api.withdrawOffer(input), options);

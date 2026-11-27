@@ -3,7 +3,7 @@
 // Regenerate with `pnpm gen:hooks`; `pnpm gen:hooks:check` fails on drift.
 
 import type { AcademorixClient } from "../../client";
-import { useEndpointInfiniteQuery, useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
+import { type EndpointMutationOptions, useEndpointInfiniteQuery, useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
 import { endpointSpecs } from "../query-keys";
 
 /*
@@ -17,16 +17,16 @@ type Out<K extends keyof AcademorixClient> = AcademorixClient[K] extends (...arg
 const E = endpointSpecs.verification;
 
 /** `POST /verification/business/parties` (verification.addBusinessParty); the idempotency key is added here. Refreshes: verification, admin, audit. */
-export const useAddBusinessVerificationPartyMutation = () =>
-  useEndpointMutation(E.addBusinessVerificationParty, (api, input: In<"addBusinessVerificationParty">) => api.addBusinessVerificationParty(input));
+export const useAddBusinessVerificationPartyMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.addBusinessVerificationParty, (api, input: In<"addBusinessVerificationParty">) => api.addBusinessVerificationParty(input), options);
 
 /** `POST /verification/cases/:id/appeal` (verification.appealCase); the idempotency key is added here. Refreshes: verification, admin, audit. */
-export const useAppealVerificationCaseMutation = () =>
-  useEndpointMutation(E.appealVerificationCase, (api, input: In<"appealVerificationCase">) => api.appealVerificationCase(input));
+export const useAppealVerificationCaseMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.appealVerificationCase, (api, input: In<"appealVerificationCase">) => api.appealVerificationCase(input), options);
 
 /** `POST /verification/review/cases/:id/decision` (verification.decideCase); the idempotency key is added here. Refreshes: verification, admin, audit. */
-export const useDecideVerificationCaseMutation = () =>
-  useEndpointMutation(E.decideVerificationCase, (api, input: In<"decideVerificationCase">) => api.decideVerificationCase(input));
+export const useDecideVerificationCaseMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.decideVerificationCase, (api, input: In<"decideVerificationCase">) => api.decideVerificationCase(input), options);
 
 /** `GET /verification/business` (verification.getBusinessCase). Idle while `enabled` is false. */
 export const useBusinessVerification = (enabled = true) =>
@@ -37,16 +37,16 @@ export const useMyVerificationChecks = () =>
   useEndpointQuery(E.myVerificationChecks, {}, (api) => api.myVerificationChecks());
 
 /** `POST /verification/business` (verification.openBusinessCase); the idempotency key is added here. Refreshes: verification, admin, audit. */
-export const useOpenBusinessVerificationMutation = () =>
-  useEndpointMutation(E.openBusinessVerification, (api, input: In<"openBusinessVerification">) => api.openBusinessVerification(input));
+export const useOpenBusinessVerificationMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.openBusinessVerification, (api, input: In<"openBusinessVerification">) => api.openBusinessVerification(input), options);
 
 /** `POST /verification/cases/:id/consent` (verification.recordConsent); the idempotency key is added here. Refreshes: verification, admin, audit. */
-export const useStartVerificationCheckMutation = () =>
-  useEndpointMutation(E.startVerificationCheck, (api, input: In<"startVerificationCheck">) => api.startVerificationCheck(input));
+export const useStartVerificationCheckMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.startVerificationCheck, (api, input: In<"startVerificationCheck">) => api.startVerificationCheck(input), options);
 
 /** `POST /verification/requests` (verification.requestCheck); the idempotency key is added here. Refreshes: verification, admin, audit. */
-export const useRequestVerificationMutation = () =>
-  useEndpointMutation(E.requestVerification, (api, input: In<"requestVerification">) => api.requestVerification(input));
+export const useRequestVerificationMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.requestVerification, (api, input: In<"requestVerification">) => api.requestVerification(input), options);
 
 /** `GET /verification/review/cases/:id` (verification.reviewCase). Never cached (gcTime 0). Pass null (or undefined) until ready. */
 export const useVerificationReviewCase = (id: In<"verificationReviewCase"> | null | undefined) =>

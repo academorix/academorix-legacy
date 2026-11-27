@@ -68,7 +68,11 @@ export const RESERVED_WORKSPACE_SLUGS: ReadonlySet<string> = new Set([
   "send",
   "bounce",
   "preview",
-  // Academy website apexes (ADR-0021 §4): `<slug>.sites.academorix.com`, `<slug>.sites-staging.…`.
+  // The retired staging console host (`staging-app.`, docs/runbooks/review-loop.md, owner decision
+  // 2026-10-03): ours, never an academy (lead F45, Wave 6).
+  "staging-app",
+  // Academy website apexes (ADR-0021 §4): `<slug>.sites.academorix.com`; the staging sites are
+  // `<slug>-sites-staging.academorix.com` (ACA-2171), reserved by the `-staging` pattern below.
   "sites",
   "sites-staging",
   "sso",
@@ -94,6 +98,9 @@ export const RESERVED_WORKSPACE_SLUGS: ReadonlySet<string> = new Set([
   "dashboard",
   "demo",
   "dev",
+  // The developer portal and the internal hub: hosts of the domain map, never a workspace.
+  "developer",
+  "developers",
   "docs",
   // The download host (installers, the updater feed) and the media host are ours.
   "download",
@@ -134,8 +141,9 @@ export const RESERVED_WORKSPACE_SLUGS: ReadonlySet<string> = new Set([
 /**
  * Families of our own host labels, reserved as patterns so a new one is covered before anyone
  * lists it: every `<name>-staging` host (the self-hosted apps' staging copies, `support-staging.`,
- * `crm-staging.`, `errors-staging.`, docs/runbooks/infra-platform.md) and the CI cache servers
- * (`turbo-cache.`, `turbo-cache-write.`). Lead F45, Wave 6.
+ * `crm-staging.`, `errors-staging.`, docs/runbooks/infra-platform.md; the staging academy sites
+ * `<slug>-sites-staging.`, ACA-2171, so no academy host can ever be a staging one) and the CI
+ * cache servers (`turbo-cache.`, `turbo-cache-write.`). Lead F45, Wave 6.
  */
 export const RESERVED_WORKSPACE_SLUG_PATTERNS: readonly RegExp[] = [/-staging$/, /^turbo-/];
 

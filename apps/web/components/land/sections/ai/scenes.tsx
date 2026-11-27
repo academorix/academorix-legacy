@@ -2,9 +2,15 @@
 
 /**
  * The interface pieces drawn over the Field on the stage: lane names, chips, the draft card, the
- * Sidekick panel, the video frame and its boxes, the switches. All of it is a picture (the stage is
- * `aria-hidden`); every step says the same in words in its card. Pieces are real content with the
- * fictional cast, never grey bars standing in for names.
+ * Sidekick panel, the video frame and its boxes, the switches. Every step says the same in words in
+ * its card, so a piece is a picture (`aria-hidden`), except the pieces that hold a control (`live`).
+ * Pieces are real content with the fictional cast, never grey bars standing in for names.
+ *
+ * The stage answers a press (ui.md "Frames", inside the journey's `kit/example-picture` box): the
+ * controls switches flip, the people segment and the Sidekick's two choices switch, and every other
+ * button (Edit, Use, Send, Stop, Approve, Not now) shows the example note. A live piece that is not
+ * shown is `inert`, so nothing faded out takes a press or the focus. Local state only, back as drawn
+ * after 20 s untouched.
  *
  * Each piece lists the scenes it shows in (`on`) and fades in and out with them. Positions come
  * from the layout in `./formations.ts`, as logical offsets, so the picture mirrors in right to left.
@@ -12,11 +18,14 @@
 import { ArrowRight, CircleCheck, Lock } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
 import Image from "next/image";
-import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { Radio, RadioGroup, Switch } from "react-aria-components";
 
 import type { AiSceneKey } from "@/lib/marketing/content/schema/land/ai";
 
 import { AiMark } from "../../brand/ai-mark";
+import { ExampleChoice } from "../../kit/example-controls";
+import { PicturePress, useExampleState } from "../../kit/example-picture";
 import { ARCS, L, PLACES, TRACKS, landDots } from "./formations";
 
 type Box = { x0: number; y0: number; x1: number; y1: number };
@@ -59,22 +68,117 @@ function On({
   scene,
   style,
   className,
+  live,
   children,
 }: {
   on: readonly AiSceneKey[];
   scene: AiSceneKey;
   style?: CSSProperties;
   className?: string;
+  /** The piece holds a control: read and reachable while shown, `inert` while not. */
+  live?: boolean;
   children?: ReactNode;
 }) {
+  const shown = on.includes(scene);
   return (
     <div
+      aria-hidden={live ? undefined : "true"}
       className={cn("aj-ov", className)}
-      data-shown={on.includes(scene) ? "" : undefined}
+      data-shown={shown ? "" : undefined}
+      inert={live ? !shown : undefined}
       style={style}
     >
       {children}
     </div>
+  );
+}
+
+/** A button of a piece: it keeps its look and answers a press with the example note. */
+function Btn({
+  className,
+  label,
+  children,
+}: {
+  className?: string;
+  /** A name when the content says more than the button (a press that shows its done state). */
+  label?: string;
+  children: ReactNode;
+}) {
+  return (
+    <PicturePress className={cn("aj-btn pointer-events-auto", className)} label={label}>
+      {children}
+    </PicturePress>
+  );
+}
+
+/**
+ * A switch of the controls scene that flips (React Aria `Switch`); its knob moves and its state word
+ * follows, so the colour is never the only signal. Once flipped by hand it shows its state at once
+ * (the scene's switch-on motion is for the drawn state only).
+ */
+function AiSwitch({
+  label,
+  first,
+  onWord,
+  offWord,
+}: {
+  label: string;
+  first: boolean;
+  onWord: string;
+  offWord: string;
+}) {
+  const [on, setOn] = useExampleState(first);
+  const [touched, setTouched] = useState(false);
+  const still = touched ? { animation: "none" } : undefined;
+  return (
+    <>
+      <Switch
+        aria-label={label}
+        className="ld-ex-press pointer-events-auto flex flex-none rounded-full"
+        isSelected={on}
+        onChange={(v) => {
+          setTouched(true);
+          setOn(v);
+        }}
+      >
+        <span className="aj-switch" data-on={on ? "" : undefined} style={still}>
+          <i style={still} />
+        </span>
+      </Switch>
+      <span className="aj-muted aj-small">{on ? onWord : offWord}</span>
+    </>
+  );
+}
+
+/** The people scene's segment: a radio group whose chosen option is lifted and bold, as drawn. */
+function AiSegment({
+  label,
+  options,
+  first,
+}: {
+  label: string;
+  options: readonly { id: string; label: string }[];
+  first: string;
+}) {
+  const [value, setValue] = useExampleState(first);
+  return (
+    <RadioGroup
+      aria-label={label}
+      className="aj-seg pointer-events-auto"
+      orientation="horizontal"
+      value={value}
+      onChange={setValue}
+    >
+      {options.map((o) => (
+        <Radio
+          key={o.id}
+          className="ld-ex-opt flex-1 rounded-[8px] p-[0.45em] text-center text-[0.88em] data-selected:bg-(--surface) data-selected:font-semibold data-selected:[box-shadow:var(--overlay-shadow)]"
+          value={o.id}
+        >
+          {o.label}
+        </Radio>
+      ))}
+    </RadioGroup>
   );
 }
 
@@ -229,7 +333,7 @@ function Engine({ scene, t }: SceneProps) {
         {t("held")}
       </On>
 
-      <On className="aj-card aj-draft" on={["engine-out"]} scene={scene} style={box(E.card)}>
+      <On live className="aj-card aj-draft" on={["engine-out"]} scene={scene} style={box(E.card)}>
         <div className="aj-card-head">
           <Mark />
           <strong>{t("card-title")}</strong>
@@ -243,8 +347,8 @@ function Engine({ scene, t }: SceneProps) {
           {t("card-label")}
         </p>
         <div className="aj-actions">
-          <span className="aj-btn">{t("card-edit")}</span>
-          <span className="aj-btn aj-btn-primary">{t("card-use")}</span>
+          <Btn>{t("card-edit")}</Btn>
+          <Btn className="aj-btn-primary">{t("card-use")}</Btn>
         </div>
       </On>
     </>
@@ -264,14 +368,20 @@ function Assistant({ scene, t }: SceneProps) {
   const focus = (s: AiSceneKey) => (scene === s ? "" : undefined);
   const blocks = scene === "assistant-blocks";
   return (
-    <On className="aj-card aj-panel" on={ASSISTANT} scene={scene} style={box(L.assistant.panel)}>
+    <On
+      live
+      className="aj-card aj-panel"
+      on={ASSISTANT}
+      scene={scene}
+      style={box(L.assistant.panel)}
+    >
       <div className="aj-card-head">
         <Mark />
         <strong>{t("sk-name")}</strong>
         <span className="aj-muted">{t("sk-hello")}</span>
       </div>
       <div className="aj-swap" data-alt={blocks ? "" : undefined}>
-        <div className="aj-swap-a">
+        <div className="aj-swap-a" inert={blocks}>
           <section className="aj-block" data-focus={focus("assistant-brief")}>
             <h4>{t("sk-today")}</h4>
             <ul>
@@ -295,18 +405,18 @@ function Assistant({ scene, t }: SceneProps) {
               {t("sk-p-label")}
             </p>
             <div className="aj-actions">
-              <span className="aj-btn">{t("sk-p-edit")}</span>
-              <span className="aj-btn aj-btn-primary aj-press">
+              <Btn>{t("sk-p-edit")}</Btn>
+              <Btn className="aj-btn-primary aj-press" label={t("sk-p-send")}>
                 <span>{t("sk-p-send")}</span>
                 <span>
                   <CircleCheck aria-hidden="true" />
                   {t("sk-sent")}
                 </span>
-              </span>
+              </Btn>
             </div>
           </section>
         </div>
-        <div className="aj-swap-b">
+        <div className="aj-swap-b" inert={!blocks}>
           <p className="aj-bubble">
             {t("sk-q")} <span className="aj-mention">{t("sk-mention")}</span>
           </p>
@@ -322,10 +432,16 @@ function Assistant({ scene, t }: SceneProps) {
             </div>
           </section>
           <p className="aj-muted aj-small">{t("sk-pick")}</p>
-          <div className="aj-actions aj-start">
-            <span className="aj-btn aj-btn-on">{t("sk-c1")}</span>
-            <span className="aj-btn">{t("sk-c2")}</span>
-          </div>
+          <ExampleChoice
+            className="aj-actions aj-start"
+            label={t("sk-pick")}
+            onClassName="aj-btn-on"
+            optionClassName="aj-btn pointer-events-auto"
+            options={[
+              { id: "c1", content: t("sk-c1") },
+              { id: "c2", content: t("sk-c2") },
+            ]}
+          />
           <p className="aj-composer">{t("sk-ask")}</p>
         </div>
       </div>
@@ -367,8 +483,8 @@ function Agents({ scene, t }: SceneProps) {
           <span className={i > 3 ? "aj-muted" : undefined}>{t(k)}</span>
         </On>
       ))}
-      <On className="aj-btn aj-stop" on={["agents-steps"]} scene={scene} style={at(0.78, 0.84)}>
-        {t("ag-stop")}
+      <On live on={["agents-steps"]} scene={scene} style={at(0.78, 0.84)}>
+        <Btn className="aj-stop">{t("ag-stop")}</Btn>
       </On>
 
       <On className="aj-label" on={["agents-schedule"]} scene={scene} style={at(0.08, 0.1)}>
@@ -408,18 +524,24 @@ function Agents({ scene, t }: SceneProps) {
         {t("ag-push")}
       </On>
 
-      <On className="aj-card aj-approve" on={["agents-decision"]} scene={scene} style={box(A.card)}>
+      <On
+        live
+        className="aj-card aj-approve"
+        on={["agents-decision"]}
+        scene={scene}
+        style={box(A.card)}
+      >
         <span className="aj-muted aj-small">{t("ag-wait")}</span>
         <strong>{t("ag-ask")}</strong>
         <div className="aj-actions">
-          <span className="aj-btn">{t("ag-not")}</span>
-          <span className="aj-btn aj-btn-primary aj-press">
+          <Btn>{t("ag-not")}</Btn>
+          <Btn className="aj-btn-primary aj-press" label={t("ag-approve")}>
             <span>{t("ag-approve")}</span>
             <span>
               <CircleCheck aria-hidden="true" />
               {t("ag-sent")}
             </span>
-          </span>
+          </Btn>
         </div>
       </On>
       <On className="aj-never-list" on={["agents-decision"]} scene={scene} style={at(0.08, 0.5)}>
@@ -621,6 +743,7 @@ function Vision({ scene, t, photoSrc, onPhoto }: SceneProps) {
         </On>
       ))}
       <On
+        live
         className="aj-card aj-suggest"
         on={["vision-suggest"]}
         scene={scene}
@@ -637,13 +760,13 @@ function Vision({ scene, t, photoSrc, onPhoto }: SceneProps) {
         <span className="aj-muted aj-small">{t("vis-src")}</span>
         <div className="aj-actions">
           <span className="aj-chip aj-wait">{t("vis-sug-wait")}</span>
-          <span className="aj-btn aj-btn-primary aj-press">
+          <Btn className="aj-btn-primary aj-press" label={t("vis-sug-approve")}>
             <span>{t("vis-sug-approve")}</span>
             <span>
               <CircleCheck aria-hidden="true" />
               {t("vis-sug-done")}
             </span>
-          </span>
+          </Btn>
         </div>
       </On>
     </>
@@ -697,31 +820,36 @@ function Controls({ scene, t }: SceneProps) {
         return (
           <On
             key={k}
+            live
             className={cn("aj-switch-row", i === 0 && "aj-master")}
             on={["controls-switches"]}
             scene={scene}
             style={{ ...at(0.2, C.switches[i]! - 0.032), insetInlineEnd: "6%", ...nth(i) }}
           >
             <span>{t(k)}</span>
-            <span className="aj-switch" data-on={off ? undefined : ""}>
-              <i />
-            </span>
-            <span className="aj-muted aj-small">{off ? t("ct-off") : t("ct-on")}</span>
+            <AiSwitch first={!off} label={t(k)} offWord={t("ct-off")} onWord={t("ct-on")} />
           </On>
         );
       })}
 
       <On
+        live
         className="aj-seg-wrap"
         on={["controls-people"]}
         scene={scene}
         style={{ ...at(0.06, 0.08), insetInlineEnd: "6%" }}
       >
-        <span className="aj-label aj-static">{t("ct-may")}</span>
-        <span className="aj-seg">
-          <span>{t("ct-ro")}</span>
-          <span data-on="">{t("ct-af")}</span>
+        <span aria-hidden="true" className="aj-label aj-static">
+          {t("ct-may")}
         </span>
+        <AiSegment
+          first="af"
+          label={t("ct-may")}
+          options={[
+            { id: "ro", label: t("ct-ro") },
+            { id: "af", label: t("ct-af") },
+          ]}
+        />
       </On>
       <On
         className="aj-label aj-strong-label"

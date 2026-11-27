@@ -56,6 +56,8 @@ html[data-site="v2"] {
   --v2-muted: #4a4f42;
   --v2-line: #d9dcd1;
   --v2-line-soft: #eceee6;
+  /* The surface a card sits on (ui.md "Surfaces"): white in light, a raised tone in dark. */
+  --v2-surface: #ffffff;
   --v2-band: #1b1d18;
   --v2-on-band: #ffffff;
   --v2-brand: var(--brand, #2563eb);
@@ -82,6 +84,7 @@ html[data-site="v2"][data-mode="dark"] {
   --v2-muted: #b9bfae;
   --v2-line: #2f342a;
   --v2-line-soft: #23271f;
+  --v2-surface: #1a1d17;
   --v2-band: #000000;
   --v2-brand: var(--accent-dark, #4a7eee);
   --v2-on-brand: var(--on-accent-dark, #14161a);
@@ -99,6 +102,7 @@ html[data-site="v2"][data-mode="dark"] {
     --v2-muted: #b9bfae;
     --v2-line: #2f342a;
     --v2-line-soft: #23271f;
+    --v2-surface: #1a1d17;
     --v2-band: #000000;
     --v2-brand: var(--accent-dark, #4a7eee);
     --v2-on-brand: var(--on-accent-dark, #14161a);
@@ -321,9 +325,6 @@ html[data-site="v2"]:lang(ar) .v2-brand-name {
 .v2-nav a[aria-current="page"] {
   border-block-end-color: var(--v2-brand);
 }
-.v2-nav .v2-lang {
-  color: var(--v2-muted);
-}
 .v2-header-tools {
   display: flex;
   align-items: center;
@@ -353,15 +354,25 @@ html[data-site="v2"]:lang(ar) .v2-brand-name {
   .v2-menu {
     display: block;
   }
-  .v2-menu[open] ul {
+  .v2-langmenu {
+    display: none;
+  }
+  .v2-menu[open] .v2-menu-panel {
     position: absolute;
     inset-inline: 0;
     z-index: 5;
-    flex-direction: column;
-    align-items: stretch;
     padding: 8px 16px 16px;
     background: var(--v2-ground);
     border-block-end: 1px solid var(--v2-line);
+  }
+  .v2-menu-panel ul {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .v2-menu-panel nav + nav {
+    margin-block-start: 8px;
+    padding-block-start: 8px;
+    border-block-start: 1px solid var(--v2-line-soft);
   }
   .v2-header {
     position: relative;
@@ -372,6 +383,98 @@ html[data-site="v2"]:lang(ar) .v2-brand-name {
   .v2-brand-name {
     font-size: 18px;
   }
+}
+
+/* pick menus: the language menu, and the branch switcher when a site has one (ui.md "Language
+   switcher", "Where a menu opens", "Stacked items never touch"). A quiet trigger (a globe and the
+   current language in its own name; never the brand fill), the list below it with an 8 px gap,
+   lined up with its end edge; the surface, one fine edge, the overlay shadow, 6 px round the rows
+   and 4 px between them. The current row: aria-current, a check at the end and the slanted bar at
+   the start, never colour alone; hover is only the lighter ground. On phones it is a group in the
+   phone menu (no floating menus). */
+.v2-pick {
+  position: relative;
+}
+.v2-pick summary {
+  list-style: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding-inline: 12px 14px;
+  border: 1px solid var(--v2-line);
+  border-radius: var(--v2-radius-control);
+  color: var(--v2-ink);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.v2-pick summary::-webkit-details-marker {
+  display: none;
+}
+.v2-pick summary svg {
+  flex: none;
+  color: var(--v2-muted);
+}
+.v2-pick summary:hover,
+.v2-pick[open] summary {
+  background: var(--v2-ground-2);
+}
+.v2-pick > nav {
+  position: absolute;
+  inset-block-start: calc(100% + 8px);
+  inset-inline-end: 0;
+  z-index: 6;
+  min-width: max(100%, 200px);
+  padding: 6px;
+  background: var(--v2-surface);
+  border: 1px solid var(--v2-line);
+  border-radius: var(--v2-radius);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+}
+.v2-pick-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.v2-pick-list a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding-inline: 16px 12px;
+  border: 0;
+  border-radius: var(--v2-radius-control);
+  color: var(--v2-ink);
+  font-weight: 400;
+  text-decoration: none;
+}
+.v2-pick-list a:hover {
+  background: var(--v2-ground-2);
+}
+.v2-pick-list a[aria-current="true"] {
+  font-weight: 600;
+}
+.v2-pick-list a[aria-current="true"]::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 5px;
+  inset-block: 12px;
+  width: 4px;
+  background: var(--v2-link);
+  transform: skewX(-12deg);
+}
+html[data-site="v2"][dir="rtl"] .v2-pick-list a[aria-current="true"]::before {
+  transform: skewX(12deg);
+}
+.v2-pick-check {
+  flex: none;
+  color: var(--v2-link);
 }
 
 /* ---- sections -------------------------------------------------------------------------------- */
@@ -530,13 +633,26 @@ html[dir="rtl"] .v2-bars {
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
   gap: 20px;
 }
+/* Cards take the common look (SITE-T31; ui.md "Surfaces" and 5g.7 "Cards"): every card (a
+   programme, a fee, a feature, a branch, a trial or event row, a schedule group on phones) is the
+   surface with ONE fine edge all round, the theme's corners and NO shadow, in light and dark. Cards
+   in a row keep one height (the grid stretches them; the foot sits at the bottom). A card is not a
+   link: its one action is the button or link inside it, so it has no hover or press of its own. A
+   long word in Arabic or Russian wraps inside the card. */
+.v2-card,
+.v2-trial,
+.v2-groups details {
+  min-width: 0;
+  border: 1px solid var(--v2-line);
+  border-radius: var(--v2-radius);
+  background: var(--v2-surface);
+  box-shadow: none;
+  overflow-wrap: anywhere;
+}
 .v2-card {
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--v2-line);
-  border-radius: var(--v2-radius);
   overflow: hidden;
-  background: var(--v2-ground);
 }
 .v2-card-top {
   height: 8px;
@@ -546,8 +662,13 @@ html[dir="rtl"] .v2-bars {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 22px;
+  padding: 20px;
   flex: 1;
+}
+@media (max-width: 700px) {
+  .v2-card-body {
+    padding: 16px;
+  }
 }
 .v2-card .v2-h {
   font-size: 30px;
@@ -564,13 +685,39 @@ html[dir="rtl"] .v2-bars {
   gap: 12px;
   padding-block-start: 12px;
 }
-.v2-chip {
+/* Status chips and tags take the common look (SITE-T25; ui.md "Radius roles"). A chip names a
+   state (a programme's places, a trial open to booking): a pill with a leading dot and its word. A
+   tag names a kind (a branch's sports): the control corner on the soft ground, no dot. Both are
+   28 px high, and a long word in Arabic or Russian wraps inside instead of running out of the card.
+   The word always carries the meaning; the dot and the fill only repeat it. */
+.v2-chip,
+.v2-tag {
+  display: inline-flex;
+  align-items: center;
   align-self: flex-start;
-  font-size: 14px;
-  font-weight: 600;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 28px;
   padding: 4px 10px;
-  border-radius: var(--v2-radius-chip);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  background: var(--v2-ground-2);
+  color: var(--v2-ink);
+}
+.v2-chip {
+  padding-inline-start: 8px;
   border: 1px solid var(--v2-line);
+  border-radius: var(--v2-radius-chip);
+}
+.v2-chip::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--v2-brand);
 }
 .v2-chip[data-tone="few"] {
   border-color: var(--v2-brand);
@@ -578,18 +725,37 @@ html[dir="rtl"] .v2-bars {
 .v2-chip[data-tone="full"] {
   background: var(--v2-ink);
   color: var(--v2-ground);
+  border-color: var(--v2-ink);
+}
+.v2-chip[data-tone="full"]::before {
+  background: var(--v2-ground);
+}
+.v2-tag {
+  border: 1px solid var(--v2-line-soft);
+  border-radius: var(--v2-radius-control);
 }
 .v2-price {
   font-weight: 600;
 }
 /* a branch's sports */
-.v2-chips {
+.v2-tags {
   list-style: none;
   margin: 0;
   padding: 0;
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+/* No fills on forced colours: one fine edge shows where a chip or tag begins, the dot stays. */
+@media (forced-colors: active) {
+  .v2-chip,
+  .v2-tag {
+    border: 1px solid CanvasText;
+  }
+  .v2-chip::before {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
 }
 
 /* dark band (features "dark" tone, cta "dark") */
@@ -642,8 +808,6 @@ html[data-site="v2"] .v2-band a {
   display: none;
 }
 .v2-groups details {
-  border: 1px solid var(--v2-line);
-  border-radius: var(--v2-radius);
   margin-block-end: 10px;
 }
 .v2-groups summary {
@@ -683,9 +847,7 @@ html[data-site="v2"] .v2-band a {
   display: flex;
   gap: 16px;
   align-items: flex-start;
-  padding: 18px;
-  border: 1px solid var(--v2-line);
-  border-radius: var(--v2-radius);
+  padding: 20px;
 }
 .v2-date {
   flex: none;
@@ -722,6 +884,7 @@ html[data-site="v2"] .v2-band a {
 @media (max-width: 700px) {
   .v2-trial {
     flex-wrap: wrap;
+    padding: 16px;
   }
   .v2-trial-body {
     flex: 1 1 calc(100% - 80px);
@@ -838,7 +1001,15 @@ html[data-site="v2"] .v2-footer a {
 .v2-footer li a {
   display: inline-flex;
   align-items: center;
+  gap: 6px;
   min-height: 44px;
+}
+/* The footer's language links: link-style, the current one bold with the check (not colour). */
+.v2-footer li a[aria-current="true"] {
+  font-weight: 600;
+}
+.v2-footer .v2-pick-check {
+  color: inherit;
 }
 .v2-footer-bottom {
   display: flex;
@@ -849,10 +1020,28 @@ html[data-site="v2"] .v2-footer a {
   font-size: 15px;
   color: rgba(255, 255, 255, 0.78);
 }
-.v2-unavailable {
-  padding: 18px;
-  border: 1px dashed var(--v2-line);
+/* notices: the feedback family (owner, 19 Nov): ONE fine edge all round, the theme's corners,
+   flat, an icon AND words; never a one-sided bar or a grey band. The neutral notice is the card
+   (the page ground with the line edge); its icon is muted, its words are ink. */
+.v2-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--v2-line);
   border-radius: var(--v2-radius);
+  background: var(--v2-ground);
+  box-shadow: none;
+  color: var(--v2-ink);
+  font-size: 15px;
+}
+.v2-notice-ic {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-block-start: 3px;
+  color: var(--v2-muted);
 }
 
 /* not found: the academy's own frame around one line and a way home */

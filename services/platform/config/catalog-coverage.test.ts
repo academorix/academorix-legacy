@@ -154,6 +154,8 @@ const RESERVED: Record<string, string> = {
     "Read by insights/assistant/chat-agent.ts as flagOn(a, HELP_FLAG); HELP_FLAG is in insights/assistant/help.ts.",
   "ai.video.summaries":
     "Registered 2026-11-12 (AI slice s1-foundations, plan ai-full-scope); read by the video summaries slice when it lands.",
+  "facilities.hireIncome":
+    "Registered 2026-11-17 (venue income, wave 6, flag off everywhere); read by services/academy/facilities/hire-shared.ts requireHireOn through config.capabilityFlag when the hire terms step (venue-build 10) lands.",
 };
 
 describe("flag catalogue coverage", () => {

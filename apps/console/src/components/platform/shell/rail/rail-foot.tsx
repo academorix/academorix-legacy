@@ -7,8 +7,8 @@ import { lazy, Suspense, useCallback, useState } from "react";
 
 import { PoweredBy } from "@/components/appearance/powered-by";
 import { StaffAvatar } from "@/components/dashboard/staff-avatar";
-import { useMediaQuery } from "@/components/dashboard/crud/use-media-query";
-import { PHONE_QUERY } from "@/components/dashboard/drawer/drawer-model";
+import { useMediaQuery } from "@/components/dashboard/crud";
+import { PHONE_QUERY } from "@/components/dashboard/drawer";
 import { useConsoleSession } from "@/lib/console-session";
 import { useT } from "@/lib/i18n";
 

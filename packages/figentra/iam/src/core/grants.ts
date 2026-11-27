@@ -1,5 +1,3 @@
-import { isWithin } from "@academorix/domain";
-
 /*
  * A grant gives one subject a role (or a single permission) on a scope path. A grant on a
  * path covers every descendant (ltree `<@`), optionally narrowed by conditions and bounded
@@ -37,6 +35,11 @@ export function grantStatus(grant: Pick<Grant, "startsAt" | "expiresAt">, now: D
   if (grant.startsAt && Date.parse(grant.startsAt) > t) return "scheduled";
   if (grant.expiresAt && Date.parse(grant.expiresAt) <= t) return "expired";
   return "active";
+}
+
+/** True when `scopePath` equals or sits under `grantedPath` (ltree `<@`). */
+export function isWithin(scopePath: string, grantedPath: string): boolean {
+  return scopePath === grantedPath || scopePath.startsWith(`${grantedPath}.`);
 }
 
 /** True when a grant on `grantPath` reaches `scopePath` (same node or a descendant). */

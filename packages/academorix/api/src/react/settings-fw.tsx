@@ -65,6 +65,8 @@ export const useSaveSetting = () => {
       value: unknown;
       enforced?: boolean;
       expectedVersion?: number;
+      /** An operator write (platform scope) needs one: 10 to 500 characters. */
+      reason?: string;
       idempotencyKey?: string;
     }) => api.putSetting({ ...input, idempotencyKey: input.idempotencyKey ?? newIdempotencyKey() }),
     onSettled: invalidate,
@@ -80,6 +82,7 @@ export const useResetSetting = () => {
       scope: SettingsScopeSelector;
       key: SettingKey;
       expectedVersion?: number;
+      reason?: string;
       idempotencyKey?: string;
     }) =>
       api.resetSetting({ ...input, idempotencyKey: input.idempotencyKey ?? newIdempotencyKey() }),

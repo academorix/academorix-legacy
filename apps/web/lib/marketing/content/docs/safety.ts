@@ -181,6 +181,14 @@ const TRUST: PageDoc = {
           vendor: "Cloudflare",
         },
         {
+          // ACA-1059: opt-in residency exception (ADR 0021 amendment 2026-11-26).
+          purpose:
+            "Website form security check (only when an academy turns Cloudflare Turnstile on)",
+          data: "Visitor IP address and browser signals on the academy website’s form pages",
+          region: "Cloudflare’s global network",
+          vendor: "Cloudflare",
+        },
+        {
           purpose: "Website content",
           data: "No academy data",
           region: "To be confirmed",

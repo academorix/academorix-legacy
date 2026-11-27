@@ -22,9 +22,7 @@ import { classifyError } from "@/components/platform/errors";
 import { Mark } from "@/components/platform/mark";
 import { useFieldErrors } from "@/components/platform/use-field-errors";
 import { ErrorNote } from "../ui";
-import { ConfirmDialog } from "../crud/confirm-dialog";
-import { Field } from "../crud/resource-form";
-import type { FieldValue, FormField, FormValues } from "../crud/types";
+import { ConfirmDialog, Field, type FieldValue, type FormField, type FormValues } from "../crud";
 import { useDiscardSpec } from "../drawer";
 import { useT } from "@/lib/i18n";
 

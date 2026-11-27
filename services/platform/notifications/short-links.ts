@@ -259,6 +259,7 @@ export const revokeShortLink = api(
         },
         async () =>
           withTenant(await getOrm(), a, async (em) => {
+            // idem-sweep: checked. Authorised above; the not-found is the link's own existence.
             const rows = await em.execute<{ code: string }[]>(
               `UPDATE short_links SET revoked_at = COALESCE(revoked_at, now())
                 WHERE code = ? RETURNING code`,

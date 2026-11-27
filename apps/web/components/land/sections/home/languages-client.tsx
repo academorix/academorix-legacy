@@ -2,11 +2,20 @@
 
 import { ArrowLeft, ChevronRight } from "@gravity-ui/icons";
 import { Segment } from "@heroui-pro/react/segment";
-import { memo, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type CSSProperties,
+} from "react";
 import Image from "next/image";
 
 import type { HomeLanguagesSection } from "@/lib/marketing/content";
 
+import { ExampleNote, ExamplePress, useExampleNote, useIdleReset } from "../../kit/example-press";
 import { BrowserFrame, PhoneCrop } from "../../kit/frames";
 import { useDemoInView, useLoop } from "../../kit/in-view";
 import { WipeBars, motion } from "../../kit/motion";
@@ -46,8 +55,11 @@ const PEOPLE = [
 
 const line = (l: Language, i: number) => l.language[i] ?? "";
 
-/** The console's new-notice screen in one language; the layout follows that language's direction. */
-function Console({ l, typed }: { l: Language; typed: number | null }) {
+/**
+ * The console's new-notice screen in one language; the layout follows that language's direction.
+ * Back and Send answer a press with the example note (ui.md "Frames"): nothing is sent from here.
+ */
+function Console({ l, typed, onNote }: { l: Language; typed: number | null; onNote: () => void }) {
   const notice = Array.from(line(l, L.nT));
   return (
     <div className="h3l-cv" dir={l.dir} lang={l.code}>
@@ -92,30 +104,47 @@ function Console({ l, typed }: { l: Language; typed: number | null }) {
         <b>{line(l, L.progV)}</b>
       </span>
       <span className="h3l-act">
-        <span className="h3l-back">
+        <ExamplePress className="h3l-back" onNote={onNote}>
           {/* rtl-mirrored: .h3l-dirx in home.css */}
           <ArrowLeft aria-hidden="true" className="h3l-dirx" />
           {line(l, L.back)}
-        </span>
-        <span className="h3l-send">{line(l, L.send)}</span>
+        </ExamplePress>
+        <ExamplePress className="h3l-send" onNote={onNote}>
+          {line(l, L.send)}
+        </ExamplePress>
       </span>
     </div>
   );
 }
 
-/** The family's phone: the same notice, the same time and amount, in the family's own language. */
-const Phone = memo(function Phone({ l, i }: { l: Language; i: number }) {
-  const sentence = `${line(l, L.name)}: ${line(l, L.nT)}. ${line(l, L.body)} ${line(l, L.pfee)}`;
+/**
+ * The family's phone: the same notice, the same time and amount, in the family's own language. A
+ * group named by the language whose words read as the screen does; its back button answers a press
+ * with the example note.
+ */
+const Phone = memo(function Phone({
+  l,
+  i,
+  onNote,
+}: {
+  l: Language;
+  i: number;
+  onNote: () => void;
+}) {
   return (
     <div className="h3l-pw" style={{ "--i": i } as CSSProperties}>
-      <div aria-label={sentence} className="h3l-ph" dir={l.dir} lang={l.code} role="img">
+      <div aria-label={line(l, L.name)} className="h3l-ph" dir={l.dir} lang={l.code} role="group">
         <PhoneCrop show={0.62} theme="light" width={270}>
-          <div aria-hidden="true" className="h3l-ps" dir={l.dir} lang={l.code}>
-            <span className="h3l-pn">
+          <div className="h3l-ps" dir={l.dir} lang={l.code}>
+            <ExamplePress
+              className="h3l-pn"
+              label={`${line(l, L.back)}: ${line(l, L.pn)}`}
+              onNote={onNote}
+            >
               {/* rtl-mirrored: .h3l-dirx in home.css */}
               <ArrowLeft aria-hidden="true" className="h3l-dirx" />
               {line(l, L.pn)}
-            </span>
+            </ExamplePress>
             <span className="h3l-slot">
               {/* the typing dots a reply comes after (shown only while the demo plays) */}
               <span aria-hidden="true" className="h3l-typing">
@@ -134,11 +163,11 @@ const Phone = memo(function Phone({ l, i }: { l: Language; i: number }) {
               </span>
             </span>
             {/* the next notice in the list, drawn faded (decorative, no words) */}
-            <span className="h3l-note2" />
+            <span aria-hidden="true" className="h3l-note2" />
           </div>
         </PhoneCrop>
       </div>
-      <span className="h3l-pl" lang={l.code}>
+      <span aria-hidden="true" className="h3l-pl" lang={l.code}>
         {line(l, L.name)}
       </span>
     </div>
@@ -267,7 +296,11 @@ function useNarrow(): boolean {
   );
 }
 
-/** The console frame, the flow and the three phones: the part that plays the chat. */
+/**
+ * The console frame, the flow and the three phones: the part that plays the chat. Its controls answer
+ * a press (ui.md "Frames"): Back and Send in the console and each phone's back button show the
+ * example note over the foot of the picture. LOCAL STATE ONLY.
+ */
 function Picture({
   languages,
   active,
@@ -282,13 +315,16 @@ function Picture({
   // On a phone the three phones scroll sideways: the row takes keyboard focus there so it can be
   // scrolled with the arrow keys (ACA-2264); on wider screens it does not scroll and is not a stop.
   const narrow = useNarrow();
+  const note = useExampleNote();
+  const show = note.show;
+  const onNote = useCallback(() => show(), [show]);
   return (
-    <div ref={pic} className="h3l-pic" data-chat={chat ?? undefined} {...motion("rise")}>
+    <div ref={pic} className="h3l-pic relative" data-chat={chat ?? undefined} {...motion("rise")}>
       <div className="h3l-con" {...motion("wipe")}>
-        <div aria-label={labels.console} className="h3l-conf" role="img">
+        <div aria-label={labels.console} className="h3l-conf" role="group">
           <BrowserFrame bar="none" theme="light">
             <div key={active.code} className="h3l-slide" data-dir={active.dir}>
-              <Console l={active} typed={typed} />
+              <Console l={active} typed={typed} onNote={onNote} />
             </div>
           </BrowserFrame>
         </div>
@@ -306,9 +342,10 @@ function Picture({
         tabIndex={narrow ? 0 : undefined}
       >
         {languages.map((l, i) => (
-          <Phone key={l.code} i={i} l={l} />
+          <Phone key={l.code} i={i} l={l} onNote={onNote} />
         ))}
       </div>
+      <ExampleNote text={note.text} />
     </div>
   );
 }
@@ -319,7 +356,8 @@ function Picture({
  * date and the money re-set, the arrows turn); the three phones always show their own language. The
  * picture's chat loops while on screen (`useChat`); the four proofs are one-time reveals, CSS that
  * plays when the list comes into view (the kit's motion runtime sets `data-in`); with reduced motion
- * everything shows its settled state.
+ * everything shows its settled state. A language picked here goes back to the page's own after 20 s
+ * untouched, and the picture's controls answer a press (ui.md "Frames"; local state only).
  */
 export function LanguagesDemo({
   languages,
@@ -335,17 +373,42 @@ export function LanguagesDemo({
   locale: string;
 }) {
   const first = languages.find((l) => l.code === locale) ?? languages[0];
-  const [code, setCode] = useState(first?.code ?? "en");
+  const firstCode = first?.code ?? "en";
+  const [code, setCode] = useState(firstCode);
+  // A language a visitor picked goes back to the page's own after 20 s untouched (ui.md "Frames"),
+  // never while the pointer or the focus is on the picture or its switch.
+  const box = useRef<HTMLDivElement>(null);
+  const [held, setHeld] = useState(false);
+  const [beat, setBeat] = useState(0);
+  const reset = useCallback(() => setCode(firstCode), [firstCode]);
+  useIdleReset(code !== firstCode, held, beat, reset);
   const active = languages.find((l) => l.code === code) ?? first;
   if (!active) return null;
   return (
-    <div className="h3l">
+    <div
+      ref={box}
+      className="h3l"
+      onBlur={(e) => {
+        if (!(e.relatedTarget instanceof Node && box.current?.contains(e.relatedTarget)))
+          setHeld(false);
+      }}
+      onFocus={() => setHeld(true)}
+      onPointerEnter={(e) => {
+        if (e.pointerType === "mouse") setHeld(true);
+      }}
+      onPointerLeave={() => {
+        if (!box.current?.contains(document.activeElement)) setHeld(false);
+      }}
+    >
       <Picture active={active} labels={labels} languages={languages} />
       <SliderLocale>
         <Segment
           aria-label={labels.switch}
           selectedKey={active.code}
-          onSelectionChange={(k) => setCode(String(k))}
+          onSelectionChange={(k) => {
+            setCode(String(k));
+            setBeat((b) => b + 1);
+          }}
         >
           {languages.map((l) => (
             <Segment.Item key={l.code} id={l.code}>

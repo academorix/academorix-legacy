@@ -31,8 +31,8 @@ import { ActivityRegistrar } from "../activity";
 import { PageOutletHide, PageOutletProvider, PageOutletSlot } from "./page-outlet";
 import { PanelSlot, PanelSlotProvider, usePanelSlot } from "./panel-slot";
 import { usePanelWidth } from "./panel-width";
-import { useMediaQuery } from "@/components/dashboard/crud/use-media-query";
-import { PHONE_QUERY } from "@/components/dashboard/drawer/drawer-model";
+import { useMediaQuery } from "@/components/dashboard/crud";
+import { PHONE_QUERY } from "@/components/dashboard/drawer";
 import { BottomBar } from "./bottom-bar";
 import { PhoneSheet } from "./phone-sheet";
 import { ShellRail } from "./rail";
@@ -203,7 +203,7 @@ function Frame({ children }: { children: ReactNode }) {
                     className={
                       canvas
                         ? `flex min-h-0 w-full flex-1 flex-col overflow-hidden${onSurface && workSurface?.hideHeader ? " [&_[data-slot=canvas-header]]:hidden" : ""}`
-                        : `mx-auto w-full ${layout.chrome === "list" ? "max-w-[1600px]" : "max-w-7xl"} px-[var(--frame-x)] [--frame-x:1rem] sm:[--frame-x:2rem] lg:[--frame-x:3rem] py-5 pb-6 sm:pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:py-6`
+                        : `mx-auto w-full max-w-content px-[var(--frame-x)] [--frame-x:1rem] sm:[--frame-x:2rem] lg:[--frame-x:3rem] py-5 pb-6 sm:pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:py-6`
                     }
                     data-shell-chrome={layout.chrome}
                     data-work-surface={onSurface || undefined}

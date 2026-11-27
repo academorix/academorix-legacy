@@ -35,18 +35,21 @@ describe("applyScriptTypography on native", () => {
     platform.OS = "android";
   });
 
-  it.each(["latin", "arabic", "cyrillic"] as const)("%s: no unit strings, no oklch", (script) => {
-    applyScriptTypography(script);
-    expect(calls).toHaveLength(2);
-    for (const vars of calls)
-      for (const [name, value] of Object.entries(vars)) {
-        expect(name.startsWith("--tracking-") ? typeof value : "number", name).toBe("number");
-        expect(String(value), name).not.toMatch(/em$|px$|oklch/);
-      }
-  });
+  it.each(["latin", "arabic", "cyrillic", "complex"] as const)(
+    "%s: no unit strings, no oklch",
+    (script) => {
+      applyScriptTypography(script);
+      expect(calls).toHaveLength(2);
+      for (const vars of calls)
+        for (const [name, value] of Object.entries(vars)) {
+          if (name.startsWith("--tracking-")) expect(typeof value, name).toBe("number");
+          expect(String(value), name).not.toMatch(/em$|px$|oklch/);
+        }
+    },
+  );
 
   it("the four HeroUI weight variables follow the script (c-list 29)", () => {
-    const font = (script: "latin" | "arabic" | "cyrillic") => {
+    const font = (script: "latin" | "arabic" | "cyrillic" | "complex") => {
       calls.length = 0;
       applyScriptTypography(script);
       return calls[0] as Record<string, string>;
@@ -57,7 +60,7 @@ describe("applyScriptTypography on native", () => {
     expect(font("arabic")["--font-medium"]).toBe("Tajawal_500Medium");
     expect(font("cyrillic")["--font-normal"]).toBe("Roboto_400Regular");
     // Each equals its body role in every script.
-    for (const s of ["latin", "arabic", "cyrillic"] as const) {
+    for (const s of ["latin", "arabic", "cyrillic", "complex"] as const) {
       const v = font(s);
       expect(v["--font-normal"]).toBe(v["--font-body"]);
       expect(v["--font-medium"]).toBe(v["--font-body-medium"]);

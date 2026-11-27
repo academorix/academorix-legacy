@@ -20,6 +20,7 @@ import { adminOf, recordAudit } from "./admin-state";
 import { LOCAL_NOW, LOCAL_TODAY } from "./base";
 import { CERTIFICATE, daysUntil, groupsOf } from "./directory-data";
 import { tally, type DirectoryPush } from "./directory-rules";
+import { NAMED_SPORT_KEYS } from "../sports";
 import { addDays } from "./reach";
 import { bumpRevision, checkRevision, revisionOf } from "./revisions";
 import type { Caller, FixtureRuntime } from "./runtime";
@@ -519,7 +520,18 @@ export function directoryFixture(rt: FixtureRuntime): DirectoryApi {
             details.push({ field: "saml.entityId", message: "The provider's entity id." });
           if (!httpsUrl(input.saml?.signInUrl))
             details.push({ field: "saml.signInUrl", message: "An https address." });
-          const cert = certificateOf(input.saml?.certificate, details);
+          // Left out, the saved certificate stays (the sample's own counts as saved).
+          const before = effectiveDirectory(rt, world);
+          const keep =
+            input.saml?.certificate === undefined && before.saml
+              ? {
+                  fingerprint:
+                    before.saved?.saml?.fingerprint ??
+                    CERTIFICATE.ending.replace(/:/g, "").toLowerCase(),
+                  validTo: before.saml.validTo,
+                }
+              : null;
+          const cert = keep ?? certificateOf(input.saml?.certificate, details);
           if (entityId && cert && httpsUrl(input.saml?.signInUrl))
             saml = {
               entityId,
@@ -604,7 +616,9 @@ export function directoryFixture(rt: FixtureRuntime): DirectoryApi {
               ? !r.officeIds.length && !r.areaIds.length
               : r.officeIds.length + r.areaIds.length > 0) &&
             r.officeIds.every((id) => offices.has(id)) &&
-            r.areaIds.every((id) => areas.has(id));
+            r.areaIds.every((id) => areas.has(id)) &&
+            (r.sports == null ||
+              (Array.isArray(r.sports) && r.sports.every((x) => NAMED_SPORT_KEYS.includes(x))));
           if (!reachOk)
             details.push({
               field: `groupToRole[${i}].reach`,

@@ -51,6 +51,7 @@ import {
 import { uaePassOAuth, uaePassRequestPlugin } from "./uae-pass";
 import { recordUaePassProfile } from "./uae-pass-verification";
 import { checkPhoneCode, isE164, startPhoneCode } from "./phone-verify";
+import { phoneCodeLengthPlugin } from "./phone-code-length-plugin";
 import { isOperatorCached } from "./impersonation";
 import { passwordPolicyPlugin } from "./password-policy";
 import { asSecondFactor, secondFactorForPath } from "./second-factor";
@@ -382,10 +383,10 @@ function create(
       user: {
         create: {
           before: async (user) => {
-            // The sign-up gate (identity/signup-gate.ts): while sign-up is closed (invite-only: staging
-            // and production) no new account from any route (email sign-up,
+            // The sign-up gate (identity/signup-gate.ts): while sign-up is closed (invite-only: the Ops
+            // setting `signup.inviteOnly`, ACA-2135) no new account from any route (email sign-up,
             // magic link, social, UAE PASS). Open, anyone may; an invite works either way.
-            if (!signupAllowed())
+            if (!(await signupAllowed()))
               throw new AuthAPIError("FORBIDDEN", { message: SIGNUP_CLOSED_MESSAGE });
             return { data: { ...user, locale: pendingLocaleOf(user.email) } };
           },
@@ -574,10 +575,10 @@ function create(
             ctx?.request && ctx.headers?.get("origin") ? markLinkBrowser(ctx) : null;
           // One lookup for both rules below, whatever the answer.
           const exists = await accountExists(email);
-          // Only while sign-up is closed (invite-only: staging and production):
+          // Only while sign-up is closed (invite-only: the Ops setting `signup.inviteOnly`):
           // an unknown address gets no link (and no account); the caller still sees the neutral
           // "sent" answer, so nothing says whether the address has an account.
-          if (!signupAllowed() && !exists) return;
+          if (!(await signupAllowed()) && !exists) return;
           // ACA-2430: a request with no Origin is the native app (no Turnstile token): while
           // enforcement is on, a link to an address with no VERIFIED account counts against the
           // platform-wide hourly ceiling, and once it is spent no link is sent (the answer is the
@@ -662,6 +663,8 @@ function create(
               verifyOTP: async ({ phoneNumber: to, code }) =>
                 (opts.phoneCodes ?? TWILIO_PHONE_CODES).check(to, code),
             }),
+            // ACA-721: send-otp answers `codeLength`, the Verify service's own length (else six).
+            phoneCodeLengthPlugin(),
           ]
         : []),
       // UAE PASS sign-in (backlog 16.3): on only where both UaePass secrets are set. Row 16.4:

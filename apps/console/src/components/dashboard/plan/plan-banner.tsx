@@ -1,17 +1,21 @@
 import type { AcademyPlanView } from "@academorix/api";
 import { useAcademyPlan } from "@academorix/api/react";
-import { Clock, CreditCard, Lock } from "@gravity-ui/icons";
+import { Clock, CreditCard, Gift, Lock } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useNavigate } from "react-router";
 
 import { Notice } from "@/components/platform/notice";
 import { useConsoleSession } from "@/lib/console-session";
-import { useT } from "@/lib/i18n";
+import { useI18n, useT } from "@/lib/i18n";
+
+import { trialBannerText, trialCopy } from "./trial-copy";
 
 /*
  * The academy's trial state under the top bar (owner decision 2026-10-03):
  *   trialing  — "Your 15-day free trial ends in N days" + Choose plan. Only for people who can
  *               act on it (billing managers): a coach is not shown a countdown (backlog S18).
+ *               A founding academy (ACA-2135, the server's `trialKind`) reads "Founding academy:
+ *               free until <date>" + View plan instead, never the 15-day copy (trial-copy.ts).
  *   read_only — the trial ended: everything is kept and readable, writes are paused until a
  *               plan is chosen. Shown to everyone; only billing managers get the action.
  *   past_due  — the subscription's renewal failed and Stripe is retrying (`billingStatus`):
@@ -33,8 +37,7 @@ export function PlanBanner() {
 }
 
 export function PlanBannerView({ view, manager }: { view: AcademyPlanView; manager: boolean }) {
-  const t = useT();
-  const days = useDaysLabel();
+  const { t, locale } = useI18n();
   const navigate = useNavigate();
   if (view.status === "active" && view.billingStatus === "past_due")
     return (
@@ -59,10 +62,11 @@ export function PlanBannerView({ view, manager }: { view: AcademyPlanView; manag
   // A running trial is news only for someone who can choose a plan.
   if (view.status === "trialing" && !manager) return null;
   const readOnly = view.status === "read_only";
+  const founding = trialCopy(view)?.kind === "founding";
   const message = readOnly
     ? t(manager ? "console.plan.readOnly.banner" : "console.plan.readOnly.bannerOther")
-    : t("console.plan.trial.banner", { days: days(view.daysLeft ?? 0) });
-  const Icon = readOnly ? Lock : Clock;
+    : (trialBannerText(view, (k, v) => t.dynamic(k, k, v), locale) ?? "");
+  const Icon = readOnly ? Lock : founding ? Gift : Clock;
   return (
     <Notice
       actions={
@@ -72,11 +76,11 @@ export function PlanBannerView({ view, manager }: { view: AcademyPlanView; manag
             variant={readOnly ? "primary" : "secondary"}
             onPress={() => void navigate("/settings/plan")}
           >
-            {t("console.plan.choosePlan")}
+            {founding ? t("console.plan.founding.action") : t("console.plan.choosePlan")}
           </Button>
         ) : null
       }
-      data-testid={readOnly ? "read-only-banner" : "trial-banner"}
+      data-testid={readOnly ? "read-only-banner" : founding ? "founding-banner" : "trial-banner"}
       icon={Icon}
       kind={readOnly ? "warning" : "tip"}
       layout="banner"

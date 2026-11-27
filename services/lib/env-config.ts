@@ -113,10 +113,9 @@ export interface EnvConfig {
   /** The cross-academy person registry (blocked on the data-residency decision). */
   readonly personRegistryEnabled: boolean;
   /**
-   * Is public sign-up open? true in every environment (owner decision, 23 Nov, ACA-2170): anyone
-   * can create an account and found an academy on the standard 15-day trial, with the sign-up
-   * rate limits unchanged. false is still honoured by the gate (invite-only), but no environment
-   * sets it; invites keep working either way.
+   * The sandbox override of the sign-up policy (ACA-2135): true locally and in tests, where sign-up
+   * is always open. false in staging and production, where the Ops-global setting
+   * `signup.inviteOnly` (off by default) decides (identity/signup-policy.ts `signupInviteOnly`).
    */
   readonly signupOpen: boolean;
   /**
@@ -822,7 +821,7 @@ export function configFor(
     },
     personRegistryEnabled: PERSON_REGISTRY_ENABLED,
     // Open in every environment, by the owner's decision of 23 Nov (ACA-2170).
-    signupOpen: true,
+    signupOpen: sandbox,
     stripePublishableKey: sandbox
       ? ""
       : STRIPE_PUBLISHABLE_KEY[name === "production" ? "production" : "staging"],

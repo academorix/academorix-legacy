@@ -16,11 +16,18 @@
  *
  * The column tabs of the phone follow which column is scrolled to the start (an observer rooted on
  * the strip): scroll position, not motion, so not the in-view rule.
+ *
+ * A card is a button (`KanbanCardPress`): a press opens its detail in the board's drawer
+ * (kit/example-picture, ui.md "Frames"). It is still the list item's first child with `kb-card`, so
+ * the glide moves it as before.
  */
 import { Tabs } from "@heroui/react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { Button } from "react-aria-components";
 
 import { SliderLocale } from "../util/slider-locale";
+import { usePicture } from "./example-picture";
+import { useExampleWords } from "./example-press";
 import { useDemoInView } from "./in-view";
 import { DURATION } from "./motion-tokens";
 
@@ -269,5 +276,29 @@ export function KanbanFlow({
         {children}
       </div>
     </div>
+  );
+}
+
+/** A card of the board as a button: a press opens its detail (`detail`, drawn on the server). */
+export function KanbanCardPress({
+  title,
+  detail,
+  children,
+}: {
+  title: string;
+  detail: ReactNode;
+  children: ReactNode;
+}) {
+  const words = useExampleWords();
+  const picture = usePicture();
+  return (
+    <Button
+      aria-haspopup="dialog"
+      aria-label={`${words.details}: ${title}`}
+      className="kb-card kb-press"
+      onPress={() => picture.detail({ title, body: <div className="kb-detail">{detail}</div> })}
+    >
+      {children}
+    </Button>
   );
 }

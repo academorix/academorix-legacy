@@ -11,6 +11,7 @@ import {
   type PilotStepState,
 } from "@academorix/oversight-api";
 import {
+  useIntentKey,
   useInvitePilotAcademies,
   usePilotSetup,
   useSavePilotStep,
@@ -24,21 +25,23 @@ import {
   Persons,
   TriangleExclamation,
 } from "@gravity-ui/icons";
-import { Button, Checkbox, CheckboxGroup, Label, NumberField } from "@heroui/react";
+import { Button, Checkbox, CheckboxGroup, Label, ListBox, NumberField } from "@heroui/react";
 import { clsx } from "clsx";
 import { useState, type ReactNode } from "react";
 import { useNavigate, useParams } from "react-router";
 
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { HostingPicker } from "@/components/hosting-picker";
-import { CountValue, Fact, Facts, PersonAvatar, QueryState, ToneChip } from "@/components/kit";
+import { CountValue, Fact, Facts, PersonAvatar, QueryState } from "@/components/kit";
+import { StatusChip } from "@/components/kit-console/status-chip";
 import { LockedReason } from "@/components/kit-console/inline-help";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
 import { KpiTile, KpiTiles } from "@/components/kpi";
 import { Notice } from "@/components/notice";
 import { ChoiceCards } from "@/components/fields";
 import { OverlayCancel, OverlaySheet } from "@/components/overlay";
-import { ActionLink, Pressable } from "@/components/pressable";
+import { ActionLink } from "@/components/pressable";
+import { RateLimitNotice, useRetryAfter } from "@/components/retry-after";
 import { SuccessState } from "@/components/success-state";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
@@ -115,23 +118,27 @@ function StepList({ setup, open }: { setup: PilotSetup; open: PilotStepKey }) {
           })}
         </p>
       </div>
-      <ol className="flex flex-col gap-1 p-1.5">
+      <ListBox
+        aria-label={t("oversight.pilot.title")}
+        className="flex flex-col gap-1 p-1.5"
+        selectedKeys={[open]}
+        selectionMode="single"
+      >
         {setup.steps.map((s, i) => (
-          <li key={s.step}>
-            <Pressable
-              className="grid w-full grid-cols-[1.75rem_minmax(0,1fr)] items-center gap-x-3 gap-y-0.5 rounded-control px-3 py-2.5 text-start"
-              href={`${SOON}/${s.step}`}
-              isSelected={s.step === open}
-              look="row"
-            >
-              <StepMark index={i} state={s.state} />
-              <span className="text-sm font-semibold">{t(`oversight.pilot.step.${s.step}`)}</span>
-              <span className="text-xs text-muted">{subtitle(s.step, s.state)}</span>
-              <span className="sr-only">{t(`oversight.pilot.state.${s.state}`)}</span>
-            </Pressable>
-          </li>
+          <ListBox.Item
+            key={s.step}
+            className="grid w-full grid-cols-[1.75rem_minmax(0,1fr)] items-center gap-x-3 gap-y-0.5 px-3 py-2.5 text-start"
+            href={`${SOON}/${s.step}`}
+            id={s.step}
+            textValue={t(`oversight.pilot.step.${s.step}`)}
+          >
+            <StepMark index={i} state={s.state} />
+            <span className="text-sm font-semibold">{t(`oversight.pilot.step.${s.step}`)}</span>
+            <span className="text-xs text-muted">{subtitle(s.step, s.state)}</span>
+            <span className="sr-only">{t(`oversight.pilot.state.${s.state}`)}</span>
+          </ListBox.Item>
         ))}
-      </ol>
+      </ListBox>
     </section>
   );
 }
@@ -306,12 +313,14 @@ function PackStep({
   onStart,
   onWeights,
   weightsPending,
+  weightsWaiting,
 }: {
   setup: PilotSetup;
   start: PackStart;
   onStart: (s: PackStart) => void;
   onWeights: (w: Record<string, number>) => void;
   weightsPending: boolean;
+  weightsWaiting: boolean;
 }) {
   const { t, td, text } = useI18n();
   const { n, date } = useFmt();
@@ -331,7 +340,7 @@ function PackStep({
     return t("oversight.pilot.pack.empty.body");
   };
   const check = (done: boolean) => (
-    <ToneChip
+    <StatusChip
       icon={done ? CircleCheck : Clock}
       label={t(done ? "oversight.pilot.pack.done" : "oversight.pilot.pack.toCheck")}
       tone={done ? "success" : "warning"}
@@ -355,7 +364,12 @@ function PackStep({
           <h3 className="text-sm font-semibold" id="pilot-weights">
             {t("oversight.pilot.pack.pillars")}
           </h3>
-          <Button size="sm" variant="secondary" onPress={() => setEditing(true)}>
+          <Button
+            isDisabled={weightsWaiting}
+            size="sm"
+            variant="secondary"
+            onPress={() => setEditing(true)}
+          >
             {t("oversight.pilot.pack.weights.change")}
           </Button>
         </div>
@@ -540,18 +554,45 @@ function useReminder(academies: PilotAcademies) {
   return next ? t("oversight.pilot.academies.reminderOn", { date: day(next) }) : undefined;
 }
 
+/*
+ * The academies table's cells that draw markup are components of their own, defined once here (a component
+ * defined inside a screen is a new component on every render). Each cell reads its words where it is drawn.
+ */
+
+function PilotAcademyCell({ row }: { row: PilotAcademyRow }) {
+  const { t, text } = useI18n();
+  return (
+    <span className="block min-w-0">
+      <span className="block font-medium">{text(row.academy.name)}</span>
+      <span className="block text-xs font-normal text-muted">
+        {row.places.map((p) => text(p)).join(", ")}
+        {row.athletes ? (
+          <>
+            {" · "}
+            <CountValue value={row.athletes} /> {t("oversight.pilot.academies.athletes")}
+          </>
+        ) : null}
+      </span>
+    </span>
+  );
+}
+const pilotAcademyOf = (r: PilotAcademyRow) => <PilotAcademyCell row={r} />;
+const pilotLinkOf = (r: PilotAcademyRow) => <LinkLine row={r} />;
+
 function AcademiesStep({
   academies,
   onInvite,
   invitePending,
+  inviteWaiting,
   canEdit,
 }: {
   academies: PilotAcademies;
   onInvite: (ids: string[]) => void;
   invitePending: boolean;
+  inviteWaiting: boolean;
   canEdit: boolean;
 }) {
-  const { t, text } = useI18n();
+  const { t } = useI18n();
   const { n } = useFmt();
   const [inviting, setInviting] = useState(false);
   const reminder = useReminder(academies);
@@ -559,20 +600,7 @@ function AcademiesStep({
     {
       id: "academy",
       header: t("oversight.pilot.academies.col.academy"),
-      cell: (r) => (
-        <span className="block min-w-0">
-          <span className="block font-medium">{text(r.academy.name)}</span>
-          <span className="block text-xs font-normal text-muted">
-            {r.places.map((p) => text(p)).join(", ")}
-            {r.athletes ? (
-              <>
-                {" · "}
-                <CountValue value={r.athletes} /> {t("oversight.pilot.academies.athletes")}
-              </>
-            ) : null}
-          </span>
-        </span>
-      ),
+      cell: pilotAcademyOf,
     },
     {
       id: "through",
@@ -582,7 +610,7 @@ function AcademiesStep({
     {
       id: "link",
       header: t("oversight.pilot.academies.col.link"),
-      cell: (r) => <LinkLine row={r} />,
+      cell: pilotLinkOf,
     },
   ];
   const rows = academies.rows;
@@ -629,7 +657,12 @@ function AcademiesStep({
           })}
         </p>
         {canEdit ? (
-          <Button size="sm" variant="secondary" onPress={() => setInviting(true)}>
+          <Button
+            isDisabled={inviteWaiting}
+            size="sm"
+            variant="secondary"
+            onPress={() => setInviting(true)}
+          >
             <PersonPlus aria-hidden className="size-4" />
             {t("oversight.pilot.academies.inviteMore")}
           </Button>
@@ -758,6 +791,14 @@ function Journey({ setup, open }: { setup: PilotSetup; open: PilotStepKey }) {
   const navigate = useNavigate();
   const save = useSavePilotStep();
   const invite = useInvitePilotAcademies();
+  // The sheets close when they send, so a refusal that named a wait is counted down here, in the
+  // step, and the actions that run the refused write wait for it.
+  const saveWait = useRetryAfter(save.error);
+  const inviteWait = useRetryAfter(invite.error);
+  // One intent per kind of write while the step is open (a success renews it): a retry after a lost
+  // answer replays the first attempt, so a set of invitations goes out once.
+  const saveKey = useIntentKey();
+  const inviteKey = useIntentKey();
   const [hosting, setHosting] = useState<"shared" | "dedicated" | null>(null);
   const [start, setStart] = useState<PackStart | null>(null);
   const index = PILOT_STEPS.indexOf(open);
@@ -788,6 +829,7 @@ function Journey({ setup, open }: { setup: PilotSetup; open: PilotStepKey }) {
         ...(open === "pack" && start ? { pack: { start } } : {}),
       },
       {
+        intentKey: saveKey,
         onSuccess: () => {
           if (next) go(next);
         },
@@ -846,11 +888,13 @@ function Journey({ setup, open }: { setup: PilotSetup; open: PilotStepKey }) {
           setup={setup}
           start={packStart}
           weightsPending={save.isPending}
+          weightsWaiting={saveWait.waiting}
           onStart={setStart}
           onWeights={(weights) =>
             save.mutate(
               { step: "pack", done: false, pack: { weights } },
               {
+                intentKey: saveKey,
                 onSuccess: () => notify.success(t("oversight.pilot.pack.weights.saved")),
                 onError: fail,
               },
@@ -863,10 +907,12 @@ function Journey({ setup, open }: { setup: PilotSetup; open: PilotStepKey }) {
           academies={setup.academies}
           canEdit={canEdit}
           invitePending={invite.isPending}
+          inviteWaiting={inviteWait.waiting}
           onInvite={(ids) =>
             invite.mutate(
               { academyIds: ids },
               {
+                intentKey: inviteKey,
                 onSuccess: () =>
                   notify.success(t("oversight.pilot.academies.invite.done", { count: ids.length })),
                 onError: fail,
@@ -877,9 +923,12 @@ function Journey({ setup, open }: { setup: PilotSetup; open: PilotStepKey }) {
       ) : null}
       {open === "report" ? <ReportStep setup={setup} /> : null}
 
+      <RateLimitNotice error={save.error} />
+      <RateLimitNotice error={invite.error} />
+
       <footer className="flex flex-wrap items-center gap-2 border-t border-separator pt-4">
         {prev ? (
-          <Button size="sm" variant="tertiary" onPress={() => go(prev)}>
+          <Button size="sm" variant="ghost" onPress={() => go(prev)}>
             {t("oversight.pilot.back")}
           </Button>
         ) : null}
@@ -891,14 +940,14 @@ function Journey({ setup, open }: { setup: PilotSetup; open: PilotStepKey }) {
         ) : null}
         {open === "officials" ? (
           <Button
-            isDisabled={!canEdit || state === "done"}
+            isDisabled={!canEdit || state === "done" || saveWait.waiting}
             isPending={save.isPending}
             size="sm"
             variant="secondary"
             onPress={() =>
               save.mutate(
                 { step: "officials", done: true, next: "pack" },
-                { onSuccess: () => go("pack"), onError: fail },
+                { intentKey: saveKey, onSuccess: () => go("pack"), onError: fail },
               )
             }
           >
@@ -909,7 +958,13 @@ function Journey({ setup, open }: { setup: PilotSetup; open: PilotStepKey }) {
           <ActionLink href="/standards">{t("oversight.pilot.pack.preview")}</ActionLink>
         ) : null}
         {canEdit ? (
-          <Button isPending={save.isPending} size="sm" variant="primary" onPress={proceed}>
+          <Button
+            isDisabled={saveWait.waiting}
+            isPending={save.isPending}
+            size="sm"
+            variant="primary"
+            onPress={proceed}
+          >
             {last ? t("oversight.pilot.finish") : t("oversight.pilot.continue")}
           </Button>
         ) : null}

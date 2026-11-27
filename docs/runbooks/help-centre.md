@@ -18,12 +18,19 @@ secret: every page is prerendered at build and served from the Worker's own stat
 | Environment | Worker | Custom Domain |
 | --- | --- | --- |
 | staging | `academorix-docs-staging` | `staging.help.academorix.com` |
-| production | `academorix-docs` | `help.academorix.com` |
+| production | `academorix-docs` | `help.academorix.com` and `docs.academorix.com` (a 301 to `help.`) |
+
+`docs.academorix.com` has no site of its own until a public API reference exists (ADR 0014 gives
+that name to the reference). The Worker answers it with a 301 to the same path on `help.`
+(`apps/docs/lib/edge.mjs` `docsRedirect`), cached for an hour. Every other reserved name on the
+domain (`hub`, `developers`, `developer`, `downloads`, `status` …) that has no Custom Domain of its
+own answers a plain "Nothing here" page from the console Worker (`apps/console/worker/hosts.ts`
+`reservedHost`, `RESERVED_LABELS`), never the sign-in.
 
 ## Owner steps (once)
 
 1. **DNS check, Cloudflare → academorix.com → DNS → Records.** Make sure there is **no** record
-   named `help` or `staging.help`. A Worker Custom Domain creates its own record and fails when one
+   named `help`, `docs` or `staging.help`. A Worker Custom Domain creates its own record and fails when one
    exists. The wildcard `*` record for workspace hosts does not get in the way: an explicit Custom
    Domain wins over the console's `*.academorix.com/*` route (`docs/runbooks/domains.md` §1), and
    `help` is a reserved academy slug (`packages/academorix/domain/src/signup.ts`).
@@ -47,9 +54,12 @@ secret: every page is prerendered at build and served from the Worker's own stat
    still agree before step 5, and hold the Help Centre's production deploy if they do not.
 5. **Production.** GitHub → Actions → **frontends** → **Run workflow** → branch `main`, env `prod`,
    target `docs` → approve the `production` environment. This creates `academorix-docs` and the
-   Custom Domain `help.academorix.com` (or add it by hand as in step 3, on `academorix-docs`).
+   Custom Domains `help.academorix.com` and `docs.academorix.com` (or add them by hand as in
+   step 3, on `academorix-docs`). Nobody adds a DNS record by hand.
    - Check: `https://help.academorix.com/robots.txt` allows crawling and names the sitemap;
-     `https://help.academorix.com/sitemap.xml` lists the English articles.
+     `https://help.academorix.com/sitemap.xml` lists the English articles;
+     `curl -sI https://docs.academorix.com/getting-started` answers `301` with
+     `location: https://help.academorix.com/getting-started`.
    - Turn on the in-app **Help** links: the platform setting `support.helpCentre.url` is empty by
      default (ACA-2124: until the Help Centre serves this host, the console and the phone app show
      no Help Centre link and no article list). Once the checks above pass, set it to

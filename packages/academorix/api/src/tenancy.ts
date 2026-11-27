@@ -59,6 +59,23 @@ export interface AcademyClosure {
   status: "setup" | "active" | "suspended" | "closing" | "erasing" | "erased" | (string & {});
   closingAt: string | null;
   eraseAfter: string | null;
+  /** Each service's erasure receipt so far (`erasing` / `erased`); empty before. */
+  receipts: AcademyClosureReceipt[];
+  /** How many services report a receipt. */
+  expectedServices: number;
+  /**
+   * The certificate of erasure (ACA-854), for the owner who closed the academy only; null for
+   * everyone else and until every service has reported.
+   */
+  certificateFileId: string | null;
+  certificateIssuedAt: string | null;
+}
+
+/** One service's erasure receipt: its name, when it reported, the carve-out tables it kept. */
+export interface AcademyClosureReceipt {
+  service: string;
+  handledAt: string;
+  retained: string[];
 }
 
 export interface TenancyApi {
@@ -83,4 +100,9 @@ export interface TenancyApi {
   closeAcademy(input: { idempotencyKey: string; academyName: string }): Promise<AcademyClosure>;
   /** `POST /tenancy/close/cancel` — back to `active` while still `closing`. */
   cancelAcademyClosure(input: { idempotencyKey: string }): Promise<AcademyClosure>;
+  /**
+   * `GET /tenancy/close/certificate` — a five-minute link to the certificate of erasure, for the
+   * owner who closed the academy only (`not_found` for anyone else).
+   */
+  closureCertificate(): Promise<{ url: string; expiresAt: string }>;
 }

@@ -1,6 +1,8 @@
 import { publicIdPk, publicIdRef, tenantColumns, tenantFilters } from "@academorix/db";
 import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
 
+import type { StickerJson } from "./stickers";
+
 const ts = () => p.datetime().columnType("timestamptz");
 
 /** One photo (a files-service slot) or one clip (a video-provider asset reference). */
@@ -31,6 +33,8 @@ export const PostRow = defineEntity({
     authorMinor: p.boolean(),
     body: p.text(),
     media: p.json<MediaJson[]>().defaultRaw("'[]'"),
+    /** Stories only: coded stickers over the photo or clip (stickers.ts). Posts keep []. */
+    stickers: p.json<StickerJson[]>().defaultRaw("'[]'"),
     audienceKind: p.text(),
     scopePath: p.text(),
     audienceLabel: p.text(),

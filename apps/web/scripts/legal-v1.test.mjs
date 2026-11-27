@@ -176,8 +176,8 @@ for (const slug of SLUGS)
     assert.equal(dictionaryFor(doc, AR, "ar"), AR);
   });
 
-test("the cookie policy and the delete-account page stay drafts", () => {
-  for (const slug of ["cookies", "delete-account"]) {
+test("the cookie policy, the delete-account page and the child safety standards stay drafts", () => {
+  for (const slug of ["cookies", "delete-account", "child-safety"]) {
     const doc = en(slug);
     assert.equal(doc.seo.noIndex, true, slug);
     assert.equal(doc.translationFinal, undefined, slug);
@@ -230,5 +230,6 @@ for (const [where, index] of Object.entries(INDEXES))
         assert.ok(card(slug), `${slug}: no card`);
         assert.equal(card(slug).badge, undefined, `${slug}: badge "${card(slug).badge}"`);
       }
-      for (const slug of ["cookies", "delete-account"]) assert.equal(card(slug).badge, draft, slug);
+      for (const slug of ["cookies", "delete-account", "child-safety"])
+        assert.equal(card(slug).badge, draft, slug);
     });

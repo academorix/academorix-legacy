@@ -1,6 +1,7 @@
 import "../global.css";
 
 import { ApiProvider, ConfigEnvironment, RealtimeProvider } from "@academorix/api/react";
+import { FEEDBACK_MAX_VISIBLE } from "@academorix/ui/feedback";
 import type { Persona } from "@academorix/domain";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { useFonts } from "expo-font";
@@ -36,6 +37,7 @@ import { FactorGraceBanner } from "@/components/security/factor-grace-banner";
 import { SandboxBanner } from "@/components/settings/sandbox-banner";
 import { PasskeyNudge } from "@/components/auth/passkey-nudge";
 import { AppIconOfferWatcher } from "@/components/appearance/app-icon-offer";
+import { FeedbackSettingsBridge } from "@/components/feedback-settings";
 import { FirstRunPrompts } from "@/components/onboarding/first-run-prompts";
 import { useAssistantToolbar } from "@/components/header-toolbar";
 import { FONT } from "@/components/tab-stack";
@@ -67,6 +69,8 @@ import { ThemeRuntime } from "@/lib/theme-runtime";
 import { BODY_MAX_FONT_SCALE } from "@/components/ui/typography";
 import { APP_FONTS } from "@/lib/typography";
 import { MutationQueueProvider } from "@/lib/queue-runtime";
+import { expoNetworkSource } from "@/lib/network-source";
+import { connectOnlineManager } from "@/lib/network-wiring";
 import { sheetScreens } from "@/lib/sheet-routes";
 import { GuideHost } from "@/components/guides/guide-host";
 
@@ -177,6 +181,7 @@ function RootStack() {
       {signedIn ? <MemberConfigSync /> : null}
       {signedIn ? <FirstRunPrompts /> : null}
       {signedIn ? <AppIconOfferWatcher /> : null}
+      {signedIn ? <FeedbackSettingsBridge /> : null}
       {signedIn ? <PasskeyNudge /> : null}
       {gate.limited ? <LimitedModeNotice /> : null}
       {signedIn ? <FactorGraceBanner /> : null}
@@ -668,6 +673,10 @@ function SessionThemeRuntime({ children }: { children: ReactNode }) {
 export default withErrorReporting(RootLayout);
 
 function RootLayout() {
+  // FA-14: React Query's onlineManager follows the phone's real connection, so the app's offline
+  // gates (`useIsOnline`) and the mutation queue's replay-on-reconnect fire. Connected once.
+  useEffect(() => connectOnlineManager(expoNetworkSource), []);
+
   return (
     <KeyboardRoot>
       <AppI18n>
@@ -691,7 +700,7 @@ function RootLayout() {
                                 <AssistantProvider>
                                   <ToastProvider
                                     defaultProps={{ placement: "top", isSwipeable: true }}
-                                    maxVisibleToasts={2}
+                                    maxVisibleToasts={FEEDBACK_MAX_VISIBLE.phone}
                                   >
                                     <MutationQueueProvider>
                                       <RootStack />

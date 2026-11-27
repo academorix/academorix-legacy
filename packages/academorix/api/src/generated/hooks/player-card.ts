@@ -3,7 +3,7 @@
 // Regenerate with `pnpm gen:hooks`; `pnpm gen:hooks:check` fails on drift.
 
 import type { AcademorixClient } from "../../client";
-import { useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
+import { type EndpointMutationOptions, useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
 import { endpointSpecs } from "../query-keys";
 
 /*
@@ -15,12 +15,12 @@ type In<K extends keyof AcademorixClient> = AcademorixClient[K] extends (input: 
 const E = endpointSpecs.playerCard;
 
 /** `POST /development/athletes/:athleteId/card-specials` (development.awardSpecialCard); the idempotency key is added here. Refreshes: playerCard. */
-export const useAwardSpecialCardMutation = () =>
-  useEndpointMutation(E.awardSpecialCard, (api, input: In<"awardSpecialCard">) => api.awardSpecialCard(input));
+export const useAwardSpecialCardMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.awardSpecialCard, (api, input: In<"awardSpecialCard">) => api.awardSpecialCard(input), options);
 
 /** `PUT /development/athletes/:athleteId/card-avatar` (development.createCardAvatar); the idempotency key is added here. Refreshes: playerCard. */
-export const useCreateCardAvatarMutation = () =>
-  useEndpointMutation(E.createCardAvatar, (api, input: In<"createCardAvatar">) => api.createCardAvatar(input));
+export const useCreateCardAvatarMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.createCardAvatar, (api, input: In<"createCardAvatar">) => api.createCardAvatar(input), options);
 
 /** `GET /development/athletes/:athleteId/card-extras` (development.playerCardExtras). */
 export const usePlayerCardExtras = (athleteId: In<"playerCardExtras">) =>
@@ -31,9 +31,9 @@ export const usePlayerCardSettings = () =>
   useEndpointQuery(E.playerCardSettings, {}, (api) => api.playerCardSettings());
 
 /** `PUT /development/player-card/settings` (development.savePlayerCardSettings); the idempotency key is added here. Refreshes: playerCard. */
-export const useSavePlayerCardSettingsMutation = () =>
-  useEndpointMutation(E.savePlayerCardSettings, (api, input: In<"savePlayerCardSettings">) => api.savePlayerCardSettings(input));
+export const useSavePlayerCardSettingsMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.savePlayerCardSettings, (api, input: In<"savePlayerCardSettings">) => api.savePlayerCardSettings(input), options);
 
 /** `PUT /development/athletes/:athleteId/card-photo` (development.setCardPhoto); the idempotency key is added here. Refreshes: playerCard. */
-export const useSetCardPhotoMutation = () =>
-  useEndpointMutation(E.setCardPhoto, (api, input: In<"setCardPhoto">) => api.setCardPhoto(input));
+export const useSetCardPhotoMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.setCardPhoto, (api, input: In<"setCardPhoto">) => api.setCardPhoto(input), options);

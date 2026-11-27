@@ -1,23 +1,29 @@
 import type { MySession, OversightSession } from "@academorix/oversight-api";
 import {
   useAuthorityPrincipal,
+  useIntentKey,
   useMySessions,
   useRevokeSession,
   useSignOut,
   useSignOutEverywhere,
 } from "@academorix/oversight-api/react";
-import { Display, Smartphone } from "@gravity-ui/icons";
+import { CircleCheck, Display, Smartphone } from "@gravity-ui/icons";
 import { Button, Chip } from "@heroui/react";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 
+import { useGuardedSignOut } from "@/components/inspector-status";
+import { BoundDevicesBlock } from "@/components/presence/bound-devices";
 import { Loading } from "@/components/kit";
 import { ErrorState } from "@/components/kit-console/error-state";
+import { StatusChip } from "@/components/kit-console/status-chip";
 import { OverlayConfirm } from "@/components/overlay";
+import { ActionLink } from "@/components/pressable";
 import { dataMode } from "@/lib/backend";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { notify } from "@/lib/notify";
+import { settingsHref } from "@/lib/settings-window";
 
 /*
  * Your devices (Settings, for every official): where this account is signed in to this authority, this
@@ -96,9 +102,11 @@ function Row({
               : t("oversight.auth.devices.on", { browser: s.device.browser, system: s.device.os })}
           </span>
           {s.current ? (
-            <Chip color="accent" size="sm" variant="soft">
-              {t("oversight.auth.devices.thisDevice")}
-            </Chip>
+            <StatusChip
+              icon={CircleCheck}
+              label={t("oversight.auth.devices.thisDevice")}
+              tone="accent"
+            />
           ) : null}
         </p>
         <p className="text-sm text-muted">
@@ -125,10 +133,17 @@ export function DevicesSection({ session }: { session: OversightSession }) {
   const sessions = useMySessions();
   const revoke = useRevokeSession();
   const others = useSignOutEverywhere();
+  // One intent per decision: a retry after a lost answer replays the first attempt.
+  const revokeKey = useIntentKey();
+  const othersKey = useIntentKey();
   const { signOut } = useSignOut();
+  // A sign-out is held while anything waits on this phone (the inspector's outbox).
+  const guarded = useGuardedSignOut();
   const [confirm, setConfirm] = useState(false);
   const [ending, setEnding] = useState<string | null>(null);
   const now = session.auth.serverNow;
+  // An administrator reads the security log; the session carries the identity service's answer.
+  const administrator = session.can.administrator;
 
   const failed = () => notify.error(t("oversight.auth.devices.failed"));
   const list = sessions.data ?? [];
@@ -143,6 +158,14 @@ export function DevicesSection({ session }: { session: OversightSession }) {
         </p>
       </header>
       <YouCard session={session} />
+      {administrator ? (
+        <p className="text-sm" data-testid="security-log-link">
+          <ActionLink href={settingsHref("security")}>
+            {t("oversight.auth.devices.securityLog")}
+          </ActionLink>{" "}
+          <span className="text-muted">{t("oversight.auth.devices.securityLogHint")}</span>
+        </p>
+      ) : null}
       {sessions.isPending ? (
         <Loading rows={3} />
       ) : sessions.isError ? (
@@ -161,14 +184,15 @@ export function DevicesSection({ session }: { session: OversightSession }) {
               size="sm"
               variant="secondary"
               onPress={() =>
-                void signOut().then(
-                  () => navigate(dataMode === "http" ? "/signed-out" : "/"),
-                  failed,
+                guarded.request(
+                  () => signOut().catch((error: unknown) => (failed(), Promise.reject(error))),
+                  () => void navigate(dataMode === "http" ? "/signed-out" : "/"),
                 )
               }
             >
               {t("oversight.auth.devices.signOut")}
             </Button>
+            {guarded.hold}
           </div>
           <section aria-labelledby="devices-others" className="space-y-2">
             <h3 className="text-sm font-semibold" id="devices-others">
@@ -192,6 +216,7 @@ export function DevicesSection({ session }: { session: OversightSession }) {
                         revoke.mutate(
                           { token: id },
                           {
+                            intentKey: revokeKey,
                             onSuccess: () => notify.success(t("oversight.auth.devices.ended")),
                             onError: failed,
                             onSettled: () => setEnding(null),
@@ -209,6 +234,7 @@ export function DevicesSection({ session }: { session: OversightSession }) {
           </section>
         </>
       )}
+      <BoundDevicesBlock session={session} />
       <OverlayConfirm
         body={t("oversight.auth.devices.others.body")}
         confirmLabel={t("oversight.auth.devices.others.confirm")}
@@ -221,6 +247,7 @@ export function DevicesSection({ session }: { session: OversightSession }) {
           others.mutate(
             {},
             {
+              intentKey: othersKey,
               onSuccess: () => {
                 setConfirm(false);
                 notify.success(t("oversight.auth.devices.othersEnded"));

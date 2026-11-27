@@ -1,16 +1,15 @@
 import type { OperatorTenantDetail } from "@academorix/api";
-import { useOperatorTenantAction } from "@academorix/api/react";
+import { useOperatorFoundingPlaces, useOperatorTenantAction } from "@academorix/api/react";
 import {
   ACADEMY_PLANS,
   FOUNDING_OFFER_KEYS,
   formatMoney,
-  foundingOffer,
+  isAcademyPlanId,
   money,
 } from "@academorix/domain";
 import {
   AlertDialog,
   Button,
-  Chip,
   Description,
   FieldError,
   Label,
@@ -22,34 +21,42 @@ import { useState } from "react";
 import {
   CLEAR_OFFER,
   canChangeOffer,
+  grantableKeys,
   offerChoices,
   offerFormProblem,
   offerNoticeKey,
   offerResultOf,
   offerStatus,
   offerValue,
+  placesLine,
   type OfferNoticeKey,
+  type PlacesInput,
 } from "@/lib/founding-offer";
+import { ToneChip } from "@/components/tone-chip";
 import { useI18n } from "@/lib/i18n";
 import { useReasonRule } from "@/components/reason-rule";
 import { ActionError, Choice, Facts, Section } from "@/ui";
 
 /*
- * The academy's founding offer (backlog L13, review finding 5 and item 7): the key, the monthly
- * price for the academy's own market and how long it is held, or why it does not apply, exactly
- * as the server answers it. "Change founding offer" sets or clears it with a reason while the
- * academy has not subscribed through checkout; the server re-checks that, the cap and the
- * deadline, and its refusal is shown as it comes. No price is ever computed or sent from here.
+ * The academy's founding offer (backlog L13, review finding 5 and item 7; ACA-2135): the key, the
+ * price during the offer (free by default), when its months end and the first charge falls, or why
+ * it does not apply, exactly as the server answers it, with the places used of the total.
+ * "Change founding offer" sets or clears it with a reason while the academy has not subscribed
+ * through checkout; while every place is taken no offer can be picked and the reason is shown. The
+ * server re-checks all of it and its refusal is shown as it comes. No price is computed or sent.
  */
 export function FoundingOfferSection({ detail }: { detail: OperatorTenantDetail }) {
   const { t, format, locale } = useI18n();
   const [open, setOpen] = useState(false);
   const [notice, setNotice] = useState<OfferNoticeKey | null>(null);
+  const places = useOperatorFoundingPlaces().data ?? null;
   const offer = detail.offer;
-  const lockMonths = foundingOffer(offer?.key)?.lockMonths ?? null;
-  const status = offerStatus(offer, lockMonths);
+  const status = offerStatus(offer, places?.freeMonths ?? null);
+  const line = placesLine(places);
   const price = (m: { amountMinor: number; currency: string } | null) =>
-    m ? (
+    m && m.amountMinor === 0 ? (
+      t("ops.detail.offer.free")
+    ) : m ? (
       <span className="tabular-nums">
         {t("ops.detail.offer.monthlyValue", {
           price: formatMoney(money(m.amountMinor, m.currency), locale),
@@ -86,6 +93,14 @@ export function FoundingOfferSection({ detail }: { detail: OperatorTenantDetail 
           {t(notice, { name: detail.tenant.name })}
         </p>
       ) : null}
+      {line ? (
+        <p
+          className={`text-sm ${line.key === "ops.offer.placesFull" ? "text-warning" : "text-muted"}`}
+          role="status"
+        >
+          {t(line.key, { used: line.used, total: line.total })}
+        </p>
+      ) : null}
       {status.kind === "none" ? (
         <p className="text-sm text-muted">{t("ops.detail.offer.none")}</p>
       ) : (
@@ -98,17 +113,14 @@ export function FoundingOfferSection({ detail }: { detail: OperatorTenantDetail 
             {
               label: t("ops.detail.offer.status"),
               value: (
-                <Chip
-                  color={status.kind === "applies" ? "success" : "warning"}
-                  size="sm"
-                  variant="soft"
-                >
-                  <Chip.Label>
-                    {status.kind === "applies"
+                <ToneChip
+                  label={
+                    status.kind === "applies"
                       ? t("ops.detail.offer.applies")
-                      : t("ops.detail.offer.notApplied")}
-                  </Chip.Label>
-                </Chip>
+                      : t("ops.detail.offer.notApplied")
+                  }
+                  tone={status.kind === "applies" ? "success" : "warning"}
+                />
               ),
             },
             { label: t("ops.detail.offer.monthly"), value: price(status.monthly) },
@@ -123,6 +135,10 @@ export function FoundingOfferSection({ detail }: { detail: OperatorTenantDetail 
                     ? t("ops.detail.offer.endedOn", { date: format.date(status.endedAt) })
                     : "—",
             },
+            {
+              label: t("ops.detail.offer.firstCharge"),
+              value: offer?.firstChargeAt ? format.date(offer.firstChargeAt) : "—",
+            },
           ]}
         />
       )}
@@ -134,6 +150,7 @@ export function FoundingOfferSection({ detail }: { detail: OperatorTenantDetail 
       {changeable ? null : <p className="text-xs text-muted">{t("ops.detail.offer.subscribed")}</p>}
       <OfferDialog
         detail={detail}
+        places={places}
         isOpen={open}
         onClose={() => setOpen(false)}
         onDone={(k) => {
@@ -147,11 +164,13 @@ export function FoundingOfferSection({ detail }: { detail: OperatorTenantDetail 
 
 function OfferDialog({
   detail,
+  places,
   isOpen,
   onClose,
   onDone,
 }: {
   detail: OperatorTenantDetail;
+  places: PlacesInput | null;
   isOpen: boolean;
   onClose: () => void;
   onDone: (notice: OfferNoticeKey) => void;
@@ -178,15 +197,15 @@ function OfferDialog({
 
   const optionLabel = (key: string) => {
     if (key === CLEAR_OFFER) return t("ops.detail.offer.dialog.clear");
-    const o = foundingOffer(key);
-    return o
+    return places
       ? t("ops.detail.offer.dialog.option", {
           key,
-          plan: ACADEMY_PLANS[o.plan].name,
-          months: o.lockMonths,
+          plan: isAcademyPlanId(places.plan) ? ACADEMY_PLANS[places.plan].name : places.plan,
+          months: places.freeMonths,
         })
       : key;
   };
+  const choices = offerChoices(grantableKeys(FOUNDING_OFFER_KEYS, places), current);
 
   const confirm = () => {
     setTried(true);
@@ -222,15 +241,19 @@ function OfferDialog({
           </AlertDialog.Header>
           <AlertDialog.Body className="space-y-3">
             <p className="text-sm text-muted">{t("ops.detail.offer.dialog.body")}</p>
-            <Choice
-              label={t("ops.detail.offer.dialog.choice")}
-              options={offerChoices(FOUNDING_OFFER_KEYS, current).map((id) => ({
-                id,
-                label: optionLabel(id),
-              }))}
-              value={choice}
-              onChange={setChoice}
-            />
+            {places?.full && !current ? (
+              <p className="text-sm text-warning" role="alert">
+                {t("ops.offer.placesFull", { used: places.used, total: places.total })}
+              </p>
+            ) : null}
+            {choices.length > 0 ? (
+              <Choice
+                label={t("ops.detail.offer.dialog.choice")}
+                options={choices.map((id) => ({ id, label: optionLabel(id) }))}
+                value={choice}
+                onChange={setChoice}
+              />
+            ) : null}
             {tried && problem === "choice" ? (
               <p className="text-sm text-danger" role="alert">
                 {t("ops.detail.offer.dialog.choiceMissing")}
@@ -257,10 +280,15 @@ function OfferDialog({
             <ActionError error={act.error} />
           </AlertDialog.Body>
           <AlertDialog.Footer>
-            <Button slot="close" variant="tertiary">
+            <Button slot="close" variant="secondary">
               {t("ops.tenants.cancel")}
             </Button>
-            <Button isPending={act.isPending} variant="primary" onPress={confirm}>
+            <Button
+              isDisabled={choices.length === 0}
+              isPending={act.isPending}
+              variant="primary"
+              onPress={confirm}
+            >
               {t("ops.detail.offer.dialog.confirm")}
             </Button>
           </AlertDialog.Footer>

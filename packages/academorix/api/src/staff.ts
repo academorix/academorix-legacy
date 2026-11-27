@@ -217,6 +217,23 @@ export interface StaffAssignmentsView {
   can: { assign: boolean; requestTransfer: boolean };
 }
 
+/** One staff transfer in the approvals inbox, with the staff member's name and what the caller may do. */
+export interface StaffTransferInboxItem extends StaffTransferView {
+  staffName: string;
+  /** Approve or reject (`structure.edit` on the target branch, still waiting). */
+  canDecide: boolean;
+  /** Cancel (the requester, or `structure.edit` on either branch). */
+  canCancel: boolean;
+}
+
+/** The academy's staff transfer approvals inbox, narrowed by the server to what the caller may act on. */
+export interface StaffTransferInbox {
+  /** Waiting for a decision, oldest request first. */
+  requested: readonly StaffTransferInboxItem[];
+  /** Approved and waiting for their date, soonest first. */
+  approved: readonly StaffTransferInboxItem[];
+}
+
 export interface StaffApi {
   /** `GET /tenancy/staff/:staffId/assignments` — branch history, transfers and the current branch. */
   staffAssignments(input: { staffId: Id<"staff"> }): Promise<StaffAssignmentsView>;
@@ -247,6 +264,8 @@ export interface StaffApi {
       note?: string | null;
     },
   ): Promise<StaffAssignmentsView>;
+  /** `GET /tenancy/staff-transfers/inbox` — open and approved staff transfers the caller may act on. */
+  staffTransferInbox(): Promise<StaffTransferInbox>;
   /** `GET /tenancy/branches/:branchId/staff` — branch staff + notes (`structure.view`). */
   branchStaff(input: { branchScopeId: Id<"scope"> }): Promise<BranchStaffView>;
   /** `PUT /tenancy/branches/:branchId/notes` — replace the notes (`structure.edit`, audited). */

@@ -12,6 +12,7 @@ import {
   monthBoundsUtc,
   nextPayoutOf,
   statementsFrom,
+  totalsFrom,
   withPayout,
   statusWire,
   type StatementRow,
@@ -96,6 +97,72 @@ describe("month bounds and the period statement", () => {
     });
     // A currency with only open disputes still gets a statement.
     expect(st.get("SAR")).toMatchObject({ heldMinor: 900, openingMinor: 0, closingMinor: 0 });
+  });
+});
+
+describe("the balance and the statement come from the same rows (CN-14)", () => {
+  const row = (
+    currency: string,
+    kind: string,
+    account: string,
+    bucket: "before" | "in",
+    s: number,
+  ): StatementRow => ({ currency, kind, account, bucket, s: String(s) });
+
+  it("totals add both buckets: before the month and in it", () => {
+    const t = totalsFrom([
+      row("AED", "card_payment", "cash", "before", 5_000),
+      row("AED", "card_payment", "cash", "in", 10_000),
+      row("AED", "platform_fee", "platform_fees", "in", 150),
+      row("AED", "platform_fee", "cash", "in", -150),
+      row("AED", "processing_fee", "processing_fees", "in", 320),
+      row("AED", "processing_fee", "cash", "in", -320),
+      row("AED", "refund_to_card", "cash", "in", -1_000),
+      row("AED", "payout", "cash", "in", -4_000),
+      row("AED", "dispute_funds", "cash", "in", -700),
+    ]).get("AED");
+    expect(t).toEqual({
+      balanceMinor: 5_000 + 10_000 - 150 - 320 - 1_000 - 4_000 - 700,
+      collectedMinor: 15_000,
+      feesMinor: 150,
+      stripeFeesMinor: 320,
+      refundedMinor: 1_000,
+      paidOutMinor: 4_000,
+    });
+  });
+
+  it("the balance equals the statement's closing for any set of rows (they cannot disagree)", () => {
+    const bounds = monthBoundsUtc(new Date("2026-11-17T10:00:00Z"));
+    // A deterministic spread of ledgers: each posting books its cash line and its fee-account line
+    // as the ledger does, some before the month and some in it, in two currencies.
+    const kinds = [
+      ["card_payment", null],
+      ["platform_fee", "platform_fees"],
+      ["processing_fee", "processing_fees"],
+      ["refund_to_card", null],
+      ["payout", null],
+      ["payout_reversed", null],
+      ["dispute_funds", null],
+    ] as const;
+    for (let seed = 1; seed <= 60; seed++) {
+      const rows: StatementRow[] = [];
+      let x = seed * 7919;
+      const next = (m: number) => (x = (x * 48271) % 2147483647) % m;
+      for (let i = 0; i < 12; i++) {
+        const [kind, feeAccount] = kinds[next(kinds.length)]!;
+        const cur = next(2) === 0 ? "AED" : "SAR";
+        const bucket = next(3) === 0 ? "before" : "in";
+        const amount = 100 + next(9_000);
+        const cash = kind === "card_payment" || kind === "payout_reversed" ? amount : -amount;
+        rows.push(row(cur, kind, "cash", bucket, cash));
+        // The fee kinds also book their own account, positive, equal to what left cash.
+        if (feeAccount) rows.push(row(cur, kind, feeAccount, bucket, amount));
+      }
+      const statements = statementsFrom(rows, new Map(), bounds);
+      for (const [cur, t] of totalsFrom(rows)) {
+        expect(statements.get(cur)?.closingMinor, `seed ${seed} ${cur}`).toBe(t.balanceMinor);
+      }
+    }
   });
 });
 

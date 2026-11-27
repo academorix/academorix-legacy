@@ -1125,7 +1125,9 @@ HeroUI Native `Alert` and `useToast` with the same words and durations. It is He
   lets an error leave after 4 s and is not used.
 - **Action.** One flat secondary small button ("View", "Undo", "Reload"). The ledge key belongs to the main action of
   a view and to the confirm of a dangerous dialog (the red key on its ledge on the web, solid red with no ledge on
-  the phone). Undo's accessible name says what it undoes ("Undo notification change"; the action's `ariaLabel`).
+  the phone). Undo's accessible name says what it undoes ("Undo notification change").
+- **Undo is named by type (ACA-2470).** `notify`'s `undo: { label, onUndo }` requires `label`, the accessible name
+  in the person's language ("Undo cell change"); there is no default, so an unnamed Undo does not compile.
 - **Close: the Esc key, inside the toast (owner request 27 Nov; ACA-2470).** The close control sits INSIDE the card,
   at the inline end of the first row, after the one action, on the toast's own padding; nothing hangs over an edge
   or a corner. Where there is a keyboard (a fine pointer) it is a small keycap reading "Esc" (the key's printed name

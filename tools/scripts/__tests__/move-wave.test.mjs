@@ -9,7 +9,14 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { carveOutEdits, declaringFiles, renamedTypes, typeKeys, wrap } from "../move-wave.mjs";
+import {
+  CARVE_OUT,
+  carveOutEdits,
+  declaringFiles,
+  renamedTypes,
+  typeKeys,
+  wrap,
+} from "../move-wave.mjs";
 
 const BEFORE = `export namespace structure {
     export interface OrganizationWire {
@@ -106,23 +113,54 @@ test("a type is found in the file that declares it, exported or not", () => {
   }
 });
 
-test("a move that would edit a file of the fourteen is named, edits inside the unit or elsewhere are not", () => {
+test("an import-specifier rewrite passes inside the fourteen, anything else in them is named", () => {
   const root = fileURLToPath(new URL("../../..", import.meta.url));
+  const rewrite = [
+    {
+      spec: "../../academy/attendance/events",
+      next: "../../academy/attendance/src/modules/attendance/events",
+    },
+  ];
   const plan = {
     edits: [
-      { file: join(root, "services/platform/live/src/a.ts") },
-      { file: join(root, "services/academy/attendance/events.ts") },
-      { file: join(root, "services/platform/files/x.ts") },
+      { file: join(root, "services/platform/live/src/a.ts"), changes: rewrite },
+      { file: join(root, "services/money/finance/subscriptions.ts"), changes: rewrite },
+      {
+        file: join(root, "services/coaching/development/api-cards.ts"),
+        changes: [{ spec: "x", next: "y" }],
+      },
+      { file: join(root, "services/money/commerce/wiring.ts") },
+      { file: join(root, "services/platform/files/x.ts"), changes: [{ text: "other" }] },
+    ],
+    stringPaths: [
+      { file: join(root, "services/money/commerce/refund.test.ts"), old: "a", next: "b", count: 1 },
+      { file: join(root, "services/platform/files/y.test.ts"), old: "a", next: "b", count: 1 },
     ],
   };
-  assert.deepEqual(carveOutEdits(plan, "services/platform/live"), [
-    "services/academy/attendance/events.ts",
+  assert.deepEqual(carveOutEdits(plan, "services/platform/live").sort(), [
+    "services/coaching/development/api-cards.ts",
+    "services/money/commerce/refund.test.ts",
+    "services/money/commerce/wiring.ts",
   ]);
   assert.deepEqual(
     carveOutEdits(
-      { edits: [{ file: join(root, "services/academy/attendance/src/a.ts") }] },
-      "services/academy/attendance",
+      {
+        edits: [{ file: join(root, "services/money/finance/src/a.ts"), changes: [{ text: "z" }] }],
+      },
+      "services/money/finance",
     ),
     [],
-  );
+  ); // edits inside the unit being moved are the move itself
+});
+
+test("attendance, front-desk and documents are units to move, not carved out", () => {
+  for (const unit of ["academy/attendance", "academy/front-desk", "care/documents"])
+    assert.ok(!CARVE_OUT.includes(unit), unit);
+  for (const kept of [
+    "money/commerce",
+    "money/finance",
+    "coaching/development",
+    "platform/notifications",
+  ])
+    assert.ok(CARVE_OUT.includes(kept), kept);
 });

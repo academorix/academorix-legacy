@@ -11455,7 +11455,11 @@ export namespace workforce {
         atVenue: boolean | null
 
         distanceM: number | null
-        flags: ClockFlag[]
+        /**
+         * The closed words of `CLOCK_WORDS`: the stored flags plus duplicate_in, no_open_in, weak_location.
+         */
+        flags: ClockWord[]
+
         reason: string | null
         enteredBy: string | null
         createdAt: string
@@ -11498,6 +11502,8 @@ export namespace workforce {
          */
         phoneSeenAt?: string
     }
+
+    export type ClockWord = ClockFlag | "duplicate_in" | "no_open_in" | "weak_location"
 
     export interface CreateShiftRequest {
         idempotencyKey: string

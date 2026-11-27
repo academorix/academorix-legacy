@@ -93433,7 +93433,7 @@
    },
    "output": {
     "type": "ClockEventWire",
-    "hash": "51bf49036dd6"
+    "hash": "b0dd25fef91a"
    },
    "source": "services/academy/workforce/api-clock.ts"
   },
@@ -93483,7 +93483,7 @@
    },
    "output": {
     "type": "ClockEventWire",
-    "hash": "51bf49036dd6"
+    "hash": "b0dd25fef91a"
    },
    "source": "services/academy/workforce/api-clock.ts"
   },
@@ -93777,7 +93777,7 @@
    },
    "output": {
     "type": "Page",
-    "hash": "77aa8f6e05e0"
+    "hash": "74eaeac207a1"
    },
    "source": "services/academy/workforce/api-clock.ts"
   },

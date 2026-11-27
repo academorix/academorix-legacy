@@ -74,9 +74,10 @@
       // declares no route of its own (a deploy that declared it would fail: the route belongs to the
       // edge). Rollback: docs/runbooks/edge.md.
       "workers_dev": false,
-      // 25 Nov launch: staging sites at `<slug>.academorix.online`. The internal hosts there (360,
-      // design, brand, hub) keep their own, more specific routes. The old staging hosts still
-      // reach this Worker through the edge Worker and redirect.
+      // The retiring staging previews `<slug>.academorix.online` (25 Nov): the API answers them with
+      // a permanent redirect to the primary host `<slug>-sites-staging.academorix.com` (ACA-2171,
+      // CTO 27 Nov). The internal hosts there (360, design, brand, hub) keep their own, more
+      // specific routes.
       "routes": [{ "pattern": "*.academorix.online/*", "zone_name": "academorix.online" }],
       "vars": {
         "ACADEMORIX_APP_ENV": "staging",

@@ -167,10 +167,12 @@ function academorix_widgets_sanitize_options( $input ) {
 
 /**
  * The API origin of the environment an academy site lives in, read from the site's own address
- * (apps/sites/wrangler.jsonc has one API per environment): `*.sites.academorix.online` (the UAE
- * staging) is https://api.academorix.online, `*.sites-staging.academorix.com` (staging) is
- * https://staging.api.academorix.com, everything else (`*.sites.academorix.com` and an academy's own
- * domain) is production. A filter may point it elsewhere for a local test, but only at Academorix's own
+ * (apps/sites/wrangler.jsonc has one API per environment): `<slug>-sites-staging.academorix.com`
+ * (staging's primary site host, ACA-2171: one label, so never `a.b-sites-staging…`) and the retired
+ * two-level `*.sites-staging.academorix.com` are https://staging.api.academorix.com,
+ * `*.academorix.online` (the retiring previews and the UAE staging) is https://api.academorix.online,
+ * everything else (`*.academorix.site`, `*.sites.academorix.com` and an academy's own domain) is
+ * production. A filter may point it elsewhere for a local test, but only at Academorix's own
  * API hosts or a local address: anything else is ignored.
  *
  * @param string $host A site host, lower case, no port.
@@ -180,6 +182,9 @@ function academorix_widgets_api_origin_for_host( $host ) {
 	$host = strtolower( (string) $host );
 	if ( '.academorix.online' === substr( $host, -18 ) ) {
 		return 'https://api.academorix.online';
+	}
+	if ( 1 === preg_match( '#^[a-z0-9]([a-z0-9-]*[a-z0-9])?-sites-staging\.academorix\.com$#', $host ) ) {
+		return 'https://staging.api.academorix.com';
 	}
 	if ( '.sites-staging.academorix.com' === substr( $host, -29 ) ) {
 		return 'https://staging.api.academorix.com';
@@ -207,13 +212,14 @@ function academorix_widgets_api_origin() {
 /**
  * True for the address of an Academorix console (the origin of an approval page), as the plugin accepts
  * it: https on the console hosts only (`<name>.academorix.com` or `.online`, one label, so never a public
- * site host `<slug>.sites.academorix.com`; the staging console), or a local test address.
+ * site host `<slug>.sites.academorix.com`; never a `-staging` label either, so never a staging site
+ * `<slug>-sites-staging.academorix.com`, ACA-2171; the staging console), or a local test address.
  *
  * @param mixed $origin A candidate origin.
  * @return bool
  */
 function academorix_widgets_is_console_origin( $origin ) {
-	return is_string( $origin ) && 1 === preg_match( '#^(https://([a-z0-9-]+\.academorix\.(com|online)|staging\.console\.academorix\.com)|http://(localhost|127\.0\.0\.1|[a-z0-9-]+\.localhost)(:\d{2,5})?)$#', $origin );
+	return is_string( $origin ) && 1 === preg_match( '#^(https://((?![a-z0-9-]*-staging\.)[a-z0-9-]+\.academorix\.(com|online)|staging\.console\.academorix\.com)|http://(localhost|127\.0\.0\.1|[a-z0-9-]+\.localhost)(:\d{2,5})?)$#', $origin );
 }
 
 /**

@@ -180,6 +180,10 @@ check( 'api: production by default', academorix_widgets_api_origin() === 'https:
 $api_for = array(
 	'https://x.sites.academorix.online'         => 'https://api.academorix.online',
 	'https://x.sites-staging.academorix.com'    => 'https://staging.api.academorix.com',
+	'https://falcons-sites-staging.academorix.com'      => 'https://staging.api.academorix.com',
+	'https://a.falcons-sites-staging.academorix.com'    => 'https://api.academorix.com',
+	'https://falcons-sites-staging.academorix.com.evil.example' => 'https://api.academorix.com',
+	'https://falcons.academorix.site'           => 'https://api.academorix.com',
 	'https://x.sites.academorix.com'            => 'https://api.academorix.com',
 	'https://www.elitesports.example'           => 'https://api.academorix.com',
 	'https://sites-staging.academorix.com.evil.example' => 'https://api.academorix.com',
@@ -190,7 +194,7 @@ foreach ( $api_for as $site => $api ) {
 	check( 'api: ' . $site . ' uses ' . $api, academorix_widgets_api_origin() === $api );
 }
 check( 'console origins', academorix_widgets_is_console_origin( 'https://console.academorix.com' ) && academorix_widgets_is_console_origin( 'https://app.academorix.com' ) && academorix_widgets_is_console_origin( 'http://app.localhost:5174' ) && ! academorix_widgets_is_console_origin( 'https://academorix.com.evil.example' ) && ! academorix_widgets_is_console_origin( 'http://app.academorix.com' ) && ! academorix_widgets_is_console_origin( 'https://app.academorix.com/x' ) && academorix_widgets_is_console_origin( 'https://app.academorix.online' ) && academorix_widgets_is_console_origin( 'https://staging.console.academorix.com' ) );
-check( 'console origins: a public site host is never an approval page', ! academorix_widgets_is_console_origin( 'https://x.sites.academorix.com' ) && ! academorix_widgets_is_console_origin( 'https://x.sites.academorix.online' ) && ! academorix_widgets_is_console_origin( 'https://x.sites-staging.academorix.com' ) );
+check( 'console origins: a public site host is never an approval page', ! academorix_widgets_is_console_origin( 'https://x.sites.academorix.com' ) && ! academorix_widgets_is_console_origin( 'https://x.sites.academorix.online' ) && ! academorix_widgets_is_console_origin( 'https://x.sites-staging.academorix.com' ) && ! academorix_widgets_is_console_origin( 'https://falcons-sites-staging.academorix.com' ) );
 check( 'keys url defaults to the production console', academorix_widgets_keys_url() === 'https://console.academorix.com/website/widgets?tab=keys' );
 
 // --- the browser's check result ---

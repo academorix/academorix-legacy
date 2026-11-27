@@ -16,7 +16,9 @@ Settings → Website is the overview) and is plain text in allow-listed sections
 ## Search and sharing (`lib/seo.ts`)
 
 - **Only production is indexable.** With `ACADEMORIX_APP_ENV` other than `production`, every page
-  is `noindex, nofollow`, `robots.txt` disallows everything and the sitemap is empty.
+  is `noindex, nofollow` (`X-Robots-Tag` on every answer), `robots.txt` disallows everything
+  (`User-agent: *` / `Disallow: /`, without asking the API) and the sitemap is empty. Staging's
+  `<slug>-sites-staging.academorix.com` is never listed (ACA-2171).
 - **One canonical host.** `sites/resolve` answers `primaryHost` (the academy's verified website
   custom domain when it has one, else the slug host). Canonical, `og:url`, hreflang (with
   `x-default`), the sitemap and JSON-LD ids are built from it, whichever host was asked. A second
@@ -165,7 +167,9 @@ Worker smoke and `tests/e2e/journeys/sites-revamp-06-soft-navigation.spec.ts`.
 Slug hosts are on the interim apex under `academorix.com` (owner decision 2026-11-11):
 `<slug>.sites.academorix.com` (production) and `<slug>-sites-staging.academorix.com` (staging, one
 label under the zone so Universal SSL covers it, ACA-2171; through the edge Worker), by the zone
-routes in `wrangler.jsonc` and `apps/edge/src/owned.ts`. Production's console session cookie is
+routes in `wrangler.jsonc` and `apps/edge/src/owned.ts`. `<slug>-sites-staging.academorix.com` is
+staging's primary host (CTO ruling 27 Nov): the API names it as `primaryHost`, and the retiring
+`<slug>.academorix.online` previews redirect to it, never the reverse. Production's console session cookie is
 `Domain=academorix.com`, so browsers send it to these hosts. The Worker entry
 (`custom-worker.mjs`, `lib/edge-request.ts`) drops `Cookie` and `Authorization` before the app
 runs and any `Set-Cookie` on the way out; only `POST /api/revalidate` keeps `Authorization`.

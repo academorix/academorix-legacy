@@ -60,7 +60,9 @@ case "$env_name" in
   staging)
     infisical_env=staging; wrangler_env=(--env staging)
     api=https://staging.api.academorix.com; console_url=https://staging.console.academorix.com
-    sites_apex=academorix.online # academy websites <slug>.academorix.online (25 Nov)
+    # academy websites <slug>-sites-staging.academorix.com (ACA-2171: a leading "-" joins the slug
+    # into one label; the .online previews only redirect there now)
+    sites_apex=-sites-staging.academorix.com
     site=https://staging.academorix.com; cookie_domain=.academorix.com; console_apex=""
     help_url=https://staging.help.academorix.com ;;
   staging-aws)

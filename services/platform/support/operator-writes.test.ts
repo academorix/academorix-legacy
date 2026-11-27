@@ -129,6 +129,23 @@ const CAPABILITY_WRITES: [string, Call][] = [
       support.setGlobalFlag({ idempotencyKey: idem(), key: "x", value: null, reason }, opts(a)),
   ],
   [
+    "setOperatorAiProviderSwitch",
+    (a) =>
+      support.setOperatorAiProviderSwitch(
+        {
+          idempotencyKey: idem(),
+          version: "x",
+          bedrock: false,
+          platformDefault: null,
+          byCapability: {},
+          bedrockModel: null,
+          bedrockRegion: null,
+          reason,
+        },
+        opts(a),
+      ),
+  ],
+  [
     "setOperatorRelease",
     (a) =>
       support.setOperatorRelease(

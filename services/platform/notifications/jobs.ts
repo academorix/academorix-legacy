@@ -383,7 +383,9 @@ interface UpdateJobRequest {
   resumable?: boolean;
   /**
    * Let go of the job's idempotency key (a job that could not even be queued, so the client's retry
-   * with the same key opens a new job instead of being answered with the dead one).
+   * with the same key opens a new job instead of being answered with the dead one). Honoured only on
+   * the update that closes a running job as failed; on any other update it is ignored, so a live
+   * job's key can never be let go and a retry can never start a duplicate.
    */
   releaseIdempotencyKey?: boolean;
 }
@@ -433,7 +435,8 @@ export const updateBackgroundJob = api(
         if (running && req.link !== undefined) job.link = req.link?.slice(0, 300) ?? null;
         if (running && req.fileId !== undefined) job.fileId = req.fileId;
         if (req.resumable === false) job.resumable = false;
-        if (req.releaseIdempotencyKey === true) job.idempotencyKey = null;
+        if (req.releaseIdempotencyKey === true && running && next.status === "failed")
+          job.idempotencyKey = null;
         // A heartbeat (no fields) only says the worker is alive.
         if (running) job.updatedAt = now;
         if (next.finished) job.finishedAt = now;

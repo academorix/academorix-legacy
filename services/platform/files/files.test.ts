@@ -343,14 +343,15 @@ describe("files", () => {
       { idempotencyKey: idem(), fileId: r.file.id },
       { authData: w.owner },
     );
-    // Attached while still scanning: the address is known, the object isn't public yet.
+    // Attached while still scanning: no address yet (ACA-1081), and the object isn't public.
     const [att] = (
       await files.attachFiles(
         { fileIds: [r.file.id], ownerId: w.tenantId, readers: [] },
         { authData: w.owner },
       )
     ).files;
-    expect(att!.url).toBe(brandAssets.publicUrl(row.objectKey));
+    expect(att!.status).toBe("scanning");
+    expect(att!.url).toBeNull();
     expect(await brandAssets.exists(row.objectKey)).toBe(false);
     await onFileUploaded({
       version: 1,
@@ -364,6 +365,9 @@ describe("files", () => {
       occurredAt: new Date().toISOString(),
     });
     expect(Buffer.from(await brandAssets.download(row.objectKey)).equals(bytes)).toBe(true);
+    // Clean: now the address is handed out.
+    const [after] = (await files.fileInfo({ fileIds: [r.file.id] }, { authData: w.owner })).files;
+    expect(after!.url).toBe(brandAssets.publicUrl(row.objectKey));
   });
 
   it("no other purpose ever reaches the public bucket", async () => {

@@ -16,6 +16,7 @@ import { useT } from "@/lib/i18n";
 type Translate = ReturnType<typeof useT>;
 
 import { formatShortDate, formatTime } from "../format";
+import { formatAuditMoney } from "./audit-money";
 
 /*
  * Shared audit presentation: labels, value formatting, the chain-verified badge and
@@ -83,7 +84,7 @@ export function formatAuditValue(t: Translate, v: AuditValue | undefined): strin
   // Money-shaped objects read as money; anything else as compact JSON.
   const o = v as Record<string, AuditValue>;
   if (typeof o.amountMinor === "number" && typeof o.currency === "string")
-    return `${(o.amountMinor / 100).toFixed(2)} ${o.currency}`;
+    return formatAuditMoney(o.amountMinor, o.currency);
   if (typeof o.name === "string") return o.name;
   return JSON.stringify(v);
 }

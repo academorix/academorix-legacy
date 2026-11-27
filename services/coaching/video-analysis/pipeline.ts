@@ -48,6 +48,7 @@ import {
   videoAllowanceRegistered,
 } from "./allowance";
 import { deadlineFor, isRemoteRunner, REMOTE_RUNNERS, workerSpecOf } from "./batch-plan";
+import { footageMinutesFor, footageSecondsOf } from "./kind-jobs-rules";
 import type { VideoJobRunner, VideoJobSpec } from "./runner";
 import { isSampleResult, resultRun } from "./sample-result";
 import type {
@@ -74,12 +75,13 @@ export const RAW_RETENTION_MS = 30 * 86_400_000;
 export const VIDEO_MOMENT_STEP_MS = 1000;
 /** Remote jobs (GPU batch or Doha CPU) one academy may have queued or running at once: the cost cap. */
 export const MAX_OPEN_BATCH_JOBS = 2;
-const openBatchJobs = (em: Em) =>
+/** Remote jobs of every kind count (a highlight cut on the CPU job holds a slot like a match). */
+export const openRemoteJobs = (em: Em) =>
   em.count(VideoJobRow, {
     runner: { $in: [...REMOTE_RUNNERS] },
     status: { $in: ["queued", "running"] },
   });
-const tooManyOpenJobs = () =>
+export const tooManyOpenJobs = () =>
   APIError.resourceExhausted(
     `This academy already has ${MAX_OPEN_BATCH_JOBS} analyses waiting for a GPU; try again when one finishes`,
   );
@@ -111,7 +113,12 @@ const jobWire = (j: VideoJob): VideoJobWire => ({
 });
 
 export async function latestJob(em: Em, matchId: string): Promise<VideoJob | null> {
-  return em.findOne(VideoJobRow, { matchId: matchId as never }, { orderBy: { createdAt: "desc" } });
+  // A match's own analysis runs only: a highlight cut on the CPU job keeps the match id too.
+  return em.findOne(
+    VideoJobRow,
+    { matchId: matchId as never, kind: "match" },
+    { orderBy: { createdAt: "desc" } },
+  );
 }
 
 /**
@@ -119,13 +126,13 @@ export async function latestJob(em: Em, matchId: string): Promise<VideoJob | nul
  * run whose output the match shows. Every read of a match's analysis output carries it.
  */
 export async function matchSample(em: Em, matchId: string): Promise<boolean> {
-  const runs = await em.find(VideoJobRow, { matchId: matchId as never });
+  const runs = await em.find(VideoJobRow, { matchId: matchId as never, kind: "match" });
   return isSampleResult(resultRun(runs)?.runner);
 }
 
 export async function matchWire(em: Em, m: VideoMatch): Promise<VideoMatchWire> {
   const job = await latestJob(em, m.id);
-  const tries = await em.count(VideoJobRow, { matchId: m.id as never });
+  const tries = await em.count(VideoJobRow, { matchId: m.id as never, kind: "match" });
   const sample = await matchSample(em, m.id);
   const ids = await em.find(VideoTrackIdentityRow, { matchId: m.id as never });
   const ours = ids.filter((t) => isOurs(m, t));
@@ -330,7 +337,8 @@ export async function startWorkflow(
     // Fail closed twice over (runnerFor checks too): compute time is real money.
     if (!videoAllowanceRegistered()) throw APIError.failedPrecondition(VIDEO_ALLOWANCE_MISSING);
     // A quick refusal before anything is reserved; the count that holds is the locked one below.
-    if ((await inTenant(a.tenantID, openBatchJobs)) >= MAX_OPEN_BATCH_JOBS) throw tooManyOpenJobs();
+    if ((await inTenant(a.tenantID, openRemoteJobs)) >= MAX_OPEN_BATCH_JOBS)
+      throw tooManyOpenJobs();
   }
   const match = await inTenant(a.tenantID, (em) =>
     em.findOneOrFail(VideoMatchRow, { id: matchId as never }),
@@ -345,13 +353,18 @@ export async function startWorkflow(
       await em.execute("select pg_advisory_xact_lock(hashtext(?))", [
         `video-batch-open:${a.tenantID}`,
       ]);
-      if ((await openBatchJobs(em)) >= MAX_OPEN_BATCH_JOBS) return null;
+      if ((await openRemoteJobs(em)) >= MAX_OPEN_BATCH_JOBS) return null;
     }
     const m = await em.findOneOrFail(VideoMatchRow, { id: matchId as never });
     const j = em.create(VideoJobRow, {
       id: jobId,
       tenantId: a.tenantID as never,
       matchId: m.id,
+      kind: "match",
+      ownerId: m.id,
+      // Metered per footage minute (kind-jobs-rules.ts); the analysed length replaces it at ingest.
+      footageSeconds: footageSecondsOf(m.durationS),
+      footageMinutes: footageMinutesFor("match", runner.name, m.durationS),
       stage: "frames",
       // A remote job waits for its machine until the worker's signed `start`.
       status: remote ? "queued" : "running",
@@ -618,6 +631,9 @@ export async function ingestResult(
     j.gpuSeconds = r.gpuSeconds;
     // Paid in videos (the reservation), not credits: 0 for every job since the allowance wiring.
     j.credits = 0;
+    // The footage the run analysed, metered by the catalogue's rule (kind-jobs-rules.ts).
+    j.footageSeconds = footageSecondsOf(r.durationS);
+    j.footageMinutes = footageMinutesFor("match", j.runner, r.durationS);
     j.finishedAt = new Date();
     await em.flush();
     return m.fixtureId as string;

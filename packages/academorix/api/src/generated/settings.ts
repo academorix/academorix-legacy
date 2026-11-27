@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "xwn9ca";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1lt2nr2";
 
 export type SettingKey =
   | "accessibility.keepMessagesLonger"
@@ -365,6 +365,8 @@ export type SettingKey =
   | "ui.onboardingChecklist.dismissed"
   | "ui.supportNotice.dismissed"
   | "units.system"
+  | "video.metering.cloudRunMicrosPerHour"
+  | "video.metering.footageMinutePrice"
   | "video.teamAccess.ownerAdminView"
   | "workforce.clock.earlyMinutes"
   | "workforce.clock.graceMinutes"
@@ -731,6 +733,8 @@ export interface SettingValues {
   "ui.onboardingChecklist.dismissed": boolean;
   "ui.supportNotice.dismissed": string[];
   "units.system": "metric" | "imperial";
+  "video.metering.cloudRunMicrosPerHour": unknown;
+  "video.metering.footageMinutePrice": unknown;
   "video.teamAccess.ownerAdminView": "owner_admin_logged" | "coaches_and_families_only";
   "workforce.clock.earlyMinutes": number;
   "workforce.clock.graceMinutes": number;
@@ -14395,6 +14399,80 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "video.metering.cloudRunMicrosPerHour": {
+    "key": "video.metering.cloudRunMicrosPerHour",
+    "module": "video-analysis",
+    "type": "json",
+    "default": null,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.video.metering.cloudRunMicrosPerHour",
+    "description": "setting.video.metering.cloudRunMicrosPerHour.description",
+    "keywords": [
+      "video",
+      "cpu",
+      "cloud run",
+      "cost",
+      "rate",
+      "metering"
+    ],
+    "page": "platform",
+    "group": "video",
+    "order": 11,
+    "control": "custom",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "video.metering.footageMinutePrice": {
+    "key": "video.metering.footageMinutePrice",
+    "module": "video-analysis",
+    "type": "json",
+    "default": null,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.video.metering.footageMinutePrice",
+    "description": "setting.video.metering.footageMinutePrice.description",
+    "keywords": [
+      "video",
+      "footage",
+      "minute",
+      "price",
+      "metering",
+      "billing"
+    ],
+    "page": "platform",
+    "group": "video",
+    "order": 10,
+    "control": "custom",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
   "video.teamAccess.ownerAdminView": {
     "key": "video.teamAccess.ownerAdminView",
     "module": "video-analysis",
@@ -15536,6 +15614,13 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
           "platform.status",
           "platform.status.message"
         ]
+      },
+      {
+        "id": "video",
+        "keys": [
+          "video.metering.footageMinutePrice",
+          "video.metering.cloudRunMicrosPerHour"
+        ]
       }
     ]
   },
@@ -16645,6 +16730,10 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.unit.years",
   "setting.units.system",
   "setting.units.system.description",
+  "setting.video.metering.cloudRunMicrosPerHour",
+  "setting.video.metering.cloudRunMicrosPerHour.description",
+  "setting.video.metering.footageMinutePrice",
+  "setting.video.metering.footageMinutePrice.description",
   "setting.video.teamAccess.ownerAdminView",
   "setting.video.teamAccess.ownerAdminView.description",
   "setting.workforce.clock.earlyMinutes",

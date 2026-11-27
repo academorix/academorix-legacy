@@ -11,7 +11,7 @@
   (Doha), and the CTO's phase-1 assessment of the video engine (27 Nov 2026, sections 2 to 5)
 - Linear: ACA-2269 (runner design), ACA-847 (CPU job), ACA-841 / ACA-891 (GCS store), ACA-844
   (runners and flags), ACA-850 (detector and evaluation), ACA-866 (DPIA), ACA-868 (licences),
-  ACA-871 (B12 wording)
+  ACA-871 (B12 wording), ACA-907 (operator view, cost per job and footage-minute metering)
 
 ## Context
 
@@ -104,7 +104,9 @@
    so it is made for one object and one uploader, sent only to that uploader, never logged and never
    stored past the upload; chunks go in order, so the client gets a sequential upload mode beside
    today's parallel parts. The worker holds no bucket credentials: it gets a signed read URL for the
-   one video and a signed write URL for `result.json` only, both short-lived.
+   one video and short-lived signed write URLs for `result.json` and, for a job that cuts clips, one
+   blurred MP4 per clip and reel its own stored spec names (decision 13), all in the job's own prefix
+   of this bucket.
 10. **Callbacks stay signed.** The worker reports through `POST /video/worker/callback` with the
     protections of ADR 0045 decision 3 (HMAC enrol token and per-attempt key, ±5 minutes, single-use
     nonce, idempotent settle), with a Cloud Run execution attempt in place of a Batch attempt; a poll
@@ -119,6 +121,43 @@
     price) at the me-central1 rate, about US$1 to 3 per 60-minute match from remembered list prices
     (**unverified**; read the current rate before any switch). A budget alert on the project, the
     allowance reservation before a job exists, and at most two open jobs per academy stay the guards.
+
+13. **Every kind of video work runs on the same job, as its own kind** (G-7, G-9). A highlight cut,
+    a skills clip and a trial day's analysis and clips each run as one execution of the same Cloud
+    Run job when that kind's own flag says `"cloudrun"` (decision 8); `"fake"` stays the default for
+    every kind. Each is one `video_jobs` row with a `kind` (`match`, `highlights`, `skills`,
+    `trial_analysis`, `trial_clips`) and the record it works for, through the same signed protocol
+    (decision 10): the signed `start` answers the row's kind and spec and read URLs for that kind's
+    one file (the match video, the trial session's video or the skills clip); the poll, the deadline,
+    the outputs sweep and the per-academy cap of two open jobs cover every kind.
+    - **What a job may write.** `result.json`, and for a clip job (`highlights`, `trial_clips`) one
+      `<clip or reel id>.mp4` per clip and reel its own stored spec names, decided by the service
+      from its row, never by the worker. Nothing else (no boxes, no frames). When the result is
+      loaded, each MP4 is copied into its file slot (`highlight_clip`, `highlight_reel`,
+      `trial_clip`), which carries the existing retention, consent-withdrawal deletion and signed
+      playback; the job's prefix is removed when the job settles, as for a match.
+    - **Boxes for the clip step.** Blurring needs every person's box. The worker re-runs the
+      analysis that made the stored tracks (the match's or the trial session's own run on this job,
+      same weights and rate) and refuses with `tracks_mismatch`, before any clip is cut, unless it
+      finds exactly the stored track ids (and, for a match, each one's average position within
+      0.5 m). A cut of a match analysed by anything else is refused before any row exists. Every box
+      the run did not keep is blurred.
+    - **Skills.** The worker scores the attempt's own clip with the real pose source. Until its
+      weights are on the image (a later step with its own licence check) it answers
+      `engine_not_configured` and the attempt fails with that code; it never makes up a score.
+14. **Metering per footage minute** (G-5, G-6). Every job records the footage it reads
+    (`footage_seconds`) and the footage minutes it is metered for (`footage_minutes`), by the
+    catalogue's rule for `video.footage_minutes` (`ceil_minute_min10`: per job, rounded up to the
+    minute, at least 10). A match and a trial day's analysis are metered; a highlight cut and a trial
+    day's clips re-read footage already metered, and a skills clip counts in the short-video pool,
+    so those are metered 0 minutes (the owner may change this table). The fake is never metered. A
+    metered kind reserves its minutes on the Video Analytics allowance before the job exists, like a
+    match. The CPU job's compute seconds are recorded on the row for the cost per job and are not
+    turned into Sidekick credits. Two platform settings, both with **no default value**, price
+    them: `video.metering.footageMinutePrice` (the owner's price of a footage minute, integer minor
+    units of one currency; decision D5) and `video.metering.cloudRunMicrosPerHour` (the job's rate,
+    read from Google's me-central1 list price, rule 12). Until each is set, the operator view shows
+    minutes and seconds and says "No price set"; it never estimates with a guessed number.
 
 **ffmpeg is a GPL build** (G-17). The worker image installs Ubuntu 24.04's `ffmpeg` package, which is
 configured with `--enable-gpl` and links x264 and x265

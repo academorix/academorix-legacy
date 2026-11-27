@@ -140,16 +140,16 @@ afterAll(async () => {
 });
 
 describe("selection", () => {
-  it("cloudrun needs the signed assessment AND a wired job; only a match runs on it", () => {
+  it("cloudrun needs the signed assessment AND a wired job; a match and a trial day run on it", () => {
     setCloudRunRuntimeForTests(null);
     expect(() => runnerFor("cloudrun")).toThrow(CLOUDRUN_NEEDS_ASSESSMENT);
     expect(() => runnerFor("cloudrun", { assessmentSigned: true })).toThrow(CLOUDRUN_UNAVAILABLE);
     setCloudRunRuntimeForTests(rt);
     expect(() => runnerFor("cloudrun")).toThrow(CLOUDRUN_NEEDS_ASSESSMENT);
     expect(runnerFor("cloudrun", { assessmentSigned: true })).toBeInstanceOf(CloudRunJobRunner);
-    // A trial day is not wired to the job yet: refused even with everything in place.
-    expect(() => runnerFor("cloudrun", { assessmentSigned: true, kind: "trialDay" })).toThrow(
-      CLOUDRUN_UNAVAILABLE,
+    // A trial day's analysis runs on the job too (G-9, a kind job: cloudrun-kinds.test.ts).
+    expect(runnerFor("cloudrun", { assessmentSigned: true, kind: "trialDay" })).toBeInstanceOf(
+      CloudRunJobRunner,
     );
     expect(fake.runs).toHaveLength(0);
   });

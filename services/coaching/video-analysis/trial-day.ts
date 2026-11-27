@@ -15,7 +15,7 @@ import {
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { APIError } from "encore.dev/api";
+import { APIError, ErrCode } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { ai, config, files, people } from "~encore/clients";
 
@@ -24,10 +24,14 @@ import { can } from "../../lib/authz";
 import { authAs } from "../../lib/synthetic-auth";
 import { runnerChoice, NOT_FOUND } from "./access";
 import { recordAudit, recordSystemAudit } from "./audit-publish";
+import { workerSpecOf } from "./batch-plan";
+import { VideoJobRow } from "./entities";
 import { clipRunnerFor } from "./highlight-runner";
+import { submitCloudRunKindJob } from "./kind-jobs";
 import { getOrm } from "./orm";
 import { RAW_RETENTION_MS } from "./pipeline";
-import { runnerFor, type VideoJobSpec } from "./runner";
+import { CloudRunJobRunner, runnerFor, type VideoJobSpec } from "./runner";
+import { CLOUDRUN } from "./runner-choice";
 import { isSampleResult } from "./sample-result";
 import {
   TrialAssessmentRow,
@@ -185,14 +189,31 @@ export async function saveTrialSettings(
 // --- views ---------------------------------------------------------------------------------------
 
 /**
- * The detector a trial session asks for. Always the worker's scripted output today (G-9: a real
- * runner gets no staged video), so every analysed trial session is a sample result.
+ * The detector a trial session asks for: the real one on the Doha CPU job (G-9: the job reads the
+ * session's own stored video, kind-jobs.ts), the worker's scripted output otherwise, so a session
+ * the fake analysed is a sample result.
  */
-const TRIAL_DETECTOR: VideoJobSpec["detector"] = "fake";
+const trialDetector = (runner: string | null | undefined): VideoJobSpec["detector"] =>
+  runner === CLOUDRUN ? "rf-detr" : "fake";
 
 /** The session's tracks and stats were made by the demo engine (`sample-result.ts`). */
 const sessionSample = (s: TrialVideoSession | null) =>
-  !!s && isSampleResult(s.runner, TRIAL_DETECTOR);
+  !!s && isSampleResult(s.runner, trialDetector(s.runner));
+
+/** A trial session's analysis spec (a 60 x 40 m pitch at 5 frames a second); no person in it. */
+const trialAnalysisSpec = (
+  sessionId: string,
+  objectKey: string,
+  durationS: number | null,
+  runner: string,
+): VideoJobSpec => ({
+  jobId: sessionId,
+  objectKey,
+  durationS,
+  analysisFps: 5,
+  pitch: { lengthM: 60, widthM: 40 },
+  detector: trialDetector(runner),
+});
 
 const sessionWire = (s: TrialVideoSession): TrialVideoSessionWire => ({
   id: s.id,
@@ -473,22 +494,39 @@ export async function trialUploaded(a: Caller, sessionId: string): Promise<Trial
       { field: "runner", after: runner.name, class: "internal" },
     ],
   });
+  const spec = trialAnalysisSpec(s.id, done.objectKey, s.durationS ?? null, runner.name);
+  if (runner instanceof CloudRunJobRunner) {
+    // The Doha CPU job analyses the session's stored video (kind `trial_analysis`); the session
+    // stays `analysing` until its result is loaded (kind-loaders.ts) or the job fails.
+    try {
+      await submitCloudRunKindJob(
+        a,
+        {
+          kind: "trial_analysis",
+          ownerId: s.id,
+          matchId: null,
+          footageS: s.durationS ?? null,
+          workerSpec: workerSpecOf(spec),
+        },
+        runner.runtime,
+        runner,
+      );
+    } catch (e) {
+      await failSession(a.tenantID, s.id, "runner_failed");
+      throw e;
+    }
+    return sessionWire(
+      await inTenant(a.tenantID, (em) =>
+        em.findOneOrFail(TrialVideoSessionRow, { id: s.id as never }),
+      ),
+    );
+  }
   let outcome: Awaited<ReturnType<typeof runner.run>>;
   try {
-    outcome = await runner.run(
-      {
-        jobId: s.id,
-        objectKey: done.objectKey,
-        durationS: s.durationS ?? null,
-        analysisFps: 5,
-        pitch: { lengthM: 60, widthM: 40 },
-        detector: TRIAL_DETECTOR,
-      },
-      {
-        done: (result) => ingestTrialResult(a, s.id, result),
-        failed: (code) => failSession(a.tenantID, s.id, code),
-      },
-    );
+    outcome = await runner.run(spec, {
+      done: (result) => ingestTrialResult(a, s.id, result),
+      failed: (code) => failSession(a.tenantID, s.id, code),
+    });
   } catch (e) {
     await failSession(a.tenantID, s.id, "runner_failed");
     throw e;
@@ -528,22 +566,24 @@ export async function ingestTrialResult(a: Caller, sessionId: string, raw: unkno
     em.findOneOrFail(TrialVideoSessionRow, { id: sessionId as never }),
   );
   let credits = 0;
-  try {
-    credits = (
-      await ai.meterExternal(
-        {
-          capability: "video.trialDay",
-          provider: s.runner === "batch" ? "gpu-batch" : "gpu-fake",
-          refId: sessionId,
-          gpuSeconds: r.gpuSeconds,
-        },
-        { authData: a },
-      )
-    ).credits;
-  } catch (e) {
-    await failSession(a.tenantID, sessionId, "not_metered");
-    throw e;
-  }
+  // The Doha CPU job is metered on its own job row (footage minutes, CPU seconds), not in credits.
+  if (s.runner !== CLOUDRUN)
+    try {
+      credits = (
+        await ai.meterExternal(
+          {
+            capability: "video.trialDay",
+            provider: s.runner === "batch" ? "gpu-batch" : "gpu-fake",
+            refId: sessionId,
+            gpuSeconds: r.gpuSeconds,
+          },
+          { authData: a },
+        )
+      ).credits;
+    } catch (e) {
+      await failSession(a.tenantID, sessionId, "not_metered");
+      throw e;
+    }
   await inTenant(a.tenantID, async (em) => {
     const row = await em.findOneOrFail(TrialVideoSessionRow, { id: sessionId as never });
     await em.nativeDelete(TrialVideoTrackRow, { sessionId: sessionId as never });
@@ -704,6 +744,15 @@ export async function assessTrialists(a: Caller, sessionId: string): Promise<Tri
     assessmentSigned: choice.assessmentSigned,
     kind: "trialDay",
   });
+  // On the CPU job the worker finds every person's box by re-running the session's analysis, which
+  // it can do only for a session analysed on the CPU job: anything else is refused here, before
+  // any row exists.
+  const cpuAnalysis =
+    runner.name === CLOUDRUN ? await cpuTrialAnalysisSpec(a.tenantID, s.id) : null;
+  if (runner.name === CLOUDRUN && !cpuAnalysis)
+    throw APIError.failedPrecondition(
+      "Trialist clips on the CPU job need the trial video analysed on the CPU job first",
+    );
   const rows = await inTenant(a.tenantID, (em) => sessionRows(em, s.id));
   const live = new Set(
     rows.assessments
@@ -733,7 +782,7 @@ export async function assessTrialists(a: Caller, sessionId: string): Promise<Tri
       purgeAt: await purgeAtFor(a.tenantID, c, s.startsAt),
     });
   }
-  if (!plans.length) return { sessionId: s.id, created: 0, withoutMoments, failed: 0 };
+  if (!plans.length) return { sessionId: s.id, created: 0, cutting: 0, withoutMoments, failed: 0 };
 
   const created = await inTenant(a.tenantID, async (em) => {
     // Earlier failed attempts of these trialists go (one assessment per trialist and session).
@@ -804,88 +853,62 @@ export async function assessTrialists(a: Caller, sessionId: string): Promise<Tri
   });
   let outcome: Awaited<ReturnType<typeof runner.run>>;
   try {
-    outcome = await runner.run(spec, { trackIds: rows.tracks.map((t) => t.trackId) });
+    outcome = await runner.run(spec, {
+      trackIds: rows.tracks.map((t) => t.trackId),
+      ...(cpuAnalysis
+        ? {
+            job: {
+              a,
+              kind: "trial_clips" as const,
+              ownerId: ids[0]!,
+              matchId: null,
+              sessionId: s.id,
+              footageS: s.durationS ?? null,
+              analysis: cpuAnalysis,
+              // A trial track keeps no position: the re-run must find the same track ids.
+              expectTracks: rows.tracks.map((t) => ({ trackId: t.trackId })),
+            },
+          }
+        : {}),
+    });
   } catch (e) {
     await failAssessments(a.tenantID, ids, "runner_failed");
     throw e;
   }
-  const checked = checkHighlightResult(spec, outcome.result);
-  if (!checked.ok) {
-    // Fail closed: nothing of a result that left someone else visible is kept.
-    warn("trial video: clip step result refused", { job: spec.jobId, error: checked.error });
-    await failAssessments(a.tenantID, ids, "invalid_result");
+  if ("submitted" in outcome) {
+    // The Doha CPU job cuts them: the assessments stay `cutting` until its result is loaded
+    // (`loadCloudRunTrialClips`), or fail with the job.
     await recordAudit(a, a.tenantID, {
-      action: "video_trial.refused",
+      action: "video_trial.assessed",
       scopePath: a.grantedPaths[0] ?? "",
       target: { type: "video_trial", id: s.id, label: "trialist clips" },
-      changes: [{ field: "assessments", after: ids.length, class: "internal" }],
+      changes: [
+        { field: "assessments", after: 0, class: "internal" },
+        { field: "cutting", after: ids.length, class: "internal" },
+        { field: "runner", after: runner.name, class: "internal" },
+      ],
     });
-    return { sessionId: s.id, created: 0, withoutMoments, failed: ids.length };
+    return { sessionId: s.id, created: 0, cutting: ids.length, withoutMoments, failed: 0 };
   }
-  try {
-    await ai.meterExternal(
-      {
-        capability: "video.trialDay",
-        provider: runner.name === "fake" ? "gpu-fake" : "gpu-batch",
-        refId: spec.jobId,
-        gpuSeconds: checked.result.gpuSeconds,
-      },
-      { authData: a },
-    );
-  } catch (e) {
-    await failAssessments(a.tenantID, ids, "not_metered");
-    throw e;
-  }
-
-  let stored = 0;
-  let failed = 0;
-  for (const c of created) {
-    const res = checked.result.reels.find((x) => x.reelId === c.assessmentId)!;
-    try {
-      const fileIds = new Map<string, string>();
-      for (const [i, clip] of res.clips.entries()) {
-        const bytes = outcome.files.get(clip.clipId);
-        if (!bytes?.length) throw APIError.internal("clip step left no file");
-        const f = await files.storeGenerated(
-          {
-            purpose: PURPOSE,
-            ownerId: c.assessmentId,
-            name: `trial-clip-${i + 1}.mp4`,
-            mime: "video/mp4",
-            base64: bytes.toString("base64"),
-          },
-          { authData: a },
-        );
-        fileIds.set(clip.clipId, f.file.id);
-      }
-      await inTenant(a.tenantID, async (em) => {
-        const row = await em.findOneOrFail(TrialAssessmentRow, { id: c.assessmentId as never });
-        let blurred = 0;
-        for (const clip of res.clips) {
-          const x = await em.findOneOrFail(TrialClipRow, { id: clip.clipId as never });
-          x.fileId = fileIds.get(clip.clipId)! as never;
-          x.blurredTracks = clip.blurredTrackIds.length;
-          x.untrackedBlurred = clip.untrackedBlurred;
-          x.wholeBlurs = clip.wholePictureBlurs;
-          blurred += clip.blurredTrackIds.length + clip.untrackedBlurred;
-        }
-        row.blurredTracks = blurred;
-        row.status = "ready";
-        await em.flush();
-      });
-      stored++;
-    } catch (e) {
-      warn("trial video: storing clips failed", {
-        assessment: c.assessmentId,
-        error: e instanceof APIError ? e.code : "error",
-      });
-      await files
-        .removeOwnedFiles({ ownerId: c.assessmentId, purpose: PURPOSE }, { authData: a })
-        .catch(() => undefined);
-      await failAssessments(a.tenantID, [c.assessmentId], "store_failed");
-      failed++;
-    }
-  }
+  const bytesOf = outcome.files;
+  const out = await finishTrialCut(a, s.id, spec, outcome.result, runner.name, (x) => {
+    const bytes = bytesOf.get(x.clipId);
+    if (!bytes?.length) throw APIError.internal("clip step left no file");
+    return files
+      .storeGenerated(
+        {
+          purpose: PURPOSE,
+          ownerId: x.assessmentId,
+          name: x.fileName,
+          mime: "video/mp4",
+          base64: bytes.toString("base64"),
+        },
+        { authData: a },
+      )
+      .then((f) => f.file.id);
+  });
+  if (out.refused)
+    return { sessionId: s.id, created: 0, cutting: 0, withoutMoments, failed: ids.length };
 
   // Consent may have changed while the clip step ran: a trialist refused or withdrawn since (or
   // gone) loses everything. A consent only asked again (an older text, ACA-2125) keeps the clips,
@@ -902,25 +925,259 @@ export async function assessTrialists(a: Caller, sessionId: string): Promise<Tri
     scopePath: a.grantedPaths[0] ?? "",
     target: { type: "video_trial", id: s.id, label: "trialist clips" },
     changes: [
-      { field: "assessments", after: stored, class: "internal" },
-      { field: "failed", after: failed, class: "internal" },
+      { field: "assessments", after: out.stored, class: "internal" },
+      { field: "failed", after: out.failed, class: "internal" },
       { field: "runner", after: runner.name, class: "internal" },
     ],
   });
-  return { sessionId: s.id, created: stored, withoutMoments, failed };
+  return { sessionId: s.id, created: out.stored, cutting: 0, withoutMoments, failed: out.failed };
 }
 
-async function failAssessments(tenantId: string, ids: readonly string[], code: string) {
+/** One trialist clip to store in its slot (bytes from the fake, or a CPU job's output). */
+interface TrialClipToStore {
+  assessmentId: string;
+  clipId: string;
+  fileName: string;
+}
+
+/**
+ * The analysis spec a trial clip cut on the CPU job re-runs to find every person's box: the spec
+ * of the session's own analysis on the CPU job (null when it was analysed by anything else).
+ */
+async function cpuTrialAnalysisSpec(tenantId: string, sessionId: string) {
+  const run = await inTenant(tenantId, (em) =>
+    em.findOne(
+      VideoJobRow,
+      { kind: "trial_analysis", ownerId: sessionId, status: "succeeded" },
+      { orderBy: { createdAt: "desc" } },
+    ),
+  );
+  return run?.runner === CLOUDRUN && run.workerSpec ? run.workerSpec : null;
+}
+
+/**
+ * Store a trial cut's result: refused whole when it left anyone else visible; GPU seconds metered
+ * as credits for the fake and the GPU runner (a CPU job is metered on its job row); each
+ * assessment still `cutting` gets its clips and is ready.
+ */
+async function finishTrialCut(
+  a: Caller,
+  sessionId: string,
+  spec: HighlightJobSpecV1,
+  raw: unknown,
+  runnerName: string,
+  store: (x: TrialClipToStore) => Promise<string>,
+): Promise<{ stored: number; failed: number; refused: boolean }> {
+  const ids = spec.reels.map((r) => r.reelId);
+  const checked = checkHighlightResult(spec, raw);
+  if (!checked.ok) {
+    // Fail closed: nothing of a result that left someone else visible is kept.
+    warn("trial video: clip step result refused", { job: spec.jobId, error: checked.error });
+    await failAssessments(a.tenantID, ids, "invalid_result");
+    await recordAudit(a, a.tenantID, {
+      action: "video_trial.refused",
+      scopePath: a.grantedPaths[0] ?? "",
+      target: { type: "video_trial", id: sessionId, label: "trialist clips" },
+      changes: [{ field: "assessments", after: ids.length, class: "internal" }],
+    });
+    return { stored: 0, failed: ids.length, refused: true };
+  }
+  if (runnerName !== CLOUDRUN)
+    try {
+      await ai.meterExternal(
+        {
+          capability: "video.trialDay",
+          provider: runnerName === "fake" ? "gpu-fake" : "gpu-batch",
+          refId: spec.jobId,
+          gpuSeconds: checked.result.gpuSeconds,
+        },
+        { authData: a },
+      );
+    } catch (e) {
+      await failAssessments(a.tenantID, ids, "not_metered");
+      throw e;
+    }
+
+  // A re-load (the poll after a lost answer) skips assessments already stored.
+  const open = new Set(
+    (
+      await inTenant(a.tenantID, (em) =>
+        em.find(TrialAssessmentRow, { id: { $in: ids as never[] }, status: "cutting" }),
+      )
+    ).map((x) => x.id as string),
+  );
+  let stored = 0;
+  let failed = 0;
+  for (const res of checked.result.reels) {
+    if (!open.has(res.reelId)) continue;
+    try {
+      const fileIds = new Map<string, string>();
+      for (const [i, clip] of res.clips.entries())
+        fileIds.set(
+          clip.clipId,
+          await store({
+            assessmentId: res.reelId,
+            clipId: clip.clipId,
+            fileName: `trial-clip-${i + 1}.mp4`,
+          }),
+        );
+      await inTenant(a.tenantID, async (em) => {
+        const row = await em.findOneOrFail(TrialAssessmentRow, { id: res.reelId as never });
+        let blurred = 0;
+        for (const clip of res.clips) {
+          const x = await em.findOneOrFail(TrialClipRow, { id: clip.clipId as never });
+          x.fileId = fileIds.get(clip.clipId)! as never;
+          x.blurredTracks = clip.blurredTrackIds.length;
+          x.untrackedBlurred = clip.untrackedBlurred;
+          x.wholeBlurs = clip.wholePictureBlurs;
+          blurred += clip.blurredTrackIds.length + clip.untrackedBlurred;
+        }
+        row.blurredTracks = blurred;
+        row.status = "ready";
+        await em.flush();
+      });
+      stored++;
+    } catch (e) {
+      warn("trial video: storing clips failed", {
+        assessment: res.reelId,
+        error: e instanceof APIError ? e.code : "error",
+      });
+      await files
+        .removeOwnedFiles({ ownerId: res.reelId, purpose: PURPOSE }, { authData: a })
+        .catch(() => undefined);
+      await failAssessments(a.tenantID, [res.reelId], "store_failed");
+      failed++;
+    }
+  }
+  return { stored, failed, refused: false };
+}
+
+/**
+ * A trial session the Doha CPU job analysed (kind-loaders.ts), as the person who started it.
+ * Returns a refusal code (the job and the session then fail) or null once loaded (or already).
+ */
+export async function loadCloudRunTrialAnalysis(
+  a: Caller,
+  job: { ownerId?: string | null },
+  result: Record<string, unknown>,
+): Promise<string | null> {
+  const sessionId = job.ownerId ?? "";
+  const s = await inTenant(a.tenantID, (em) =>
+    em.findOne(TrialVideoSessionRow, { id: sessionId as never }),
+  );
+  if (!s) return "input_unavailable";
+  if (s.status !== "analysing") return null;
+  try {
+    await ingestTrialResult(a, sessionId, result);
+  } catch (e) {
+    if (e instanceof APIError && e.code === ErrCode.InvalidArgument) return "invalid_result";
+    throw e;
+  }
+  return null;
+}
+
+/**
+ * A trialist clip cut the Doha CPU job finished, as the person who started it: the clips are
+ * copied from the job's outputs into their slots, then each trialist's consent is re-read as the
+ * system (a trialist refused, withdrawn or gone since loses everything). Returns a refusal code
+ * or null once stored.
+ */
+export async function loadCloudRunTrialClips(
+  a: Caller,
+  job: { id: string; workerSpec?: Record<string, unknown> | null },
+  result: Record<string, unknown>,
+): Promise<string | null> {
+  const parsed = HighlightJobSpecV1.safeParse(job.workerSpec?.cut);
+  const sessionId = typeof job.workerSpec?.sessionId === "string" ? job.workerSpec.sessionId : "";
+  if (!parsed.success || !sessionId) return "invalid_result";
+  const out = await finishTrialCut(a, sessionId, parsed.data, result, CLOUDRUN, (x) =>
+    files
+      .storeVideoJobOutput(
+        {
+          jobId: job.id,
+          name: `${x.clipId}.mp4`,
+          purpose: PURPOSE,
+          ownerId: x.assessmentId,
+          fileName: x.fileName,
+        },
+        { authData: a },
+      )
+      .then((f) => f.file.id),
+  );
+  if (out.refused) return "invalid_result";
+  const ids = parsed.data.reels.map((r) => r.reelId);
+  const candidates = (
+    await inTenant(a.tenantID, (em) => em.find(TrialAssessmentRow, { id: { $in: ids as never[] } }))
+  ).map((x) => x.candidateId as string);
+  if (candidates.length) {
+    const system = authAs({ tenantID: a.tenantID, name: SYSTEM });
+    const now = await people.trialVideoOutcomes({ candidateIds: candidates }, { authData: system });
+    for (const id of now.missing) await purgeTrialist(a.tenantID, id, "consent");
+    for (const o of now.outcomes)
+      if (trialVideoConsentPurges(o.consentState))
+        await purgeTrialist(a.tenantID, o.candidateId, "consent");
+  }
+  await recordAudit(a, a.tenantID, {
+    action: "video_trial.assessed",
+    scopePath: a.grantedPaths[0] ?? "",
+    target: { type: "video_trial", id: sessionId, label: "trialist clips" },
+    changes: [
+      { field: "assessments", after: out.stored, class: "internal" },
+      { field: "failed", after: out.failed, class: "internal" },
+      { field: "runner", after: CLOUDRUN, class: "internal" },
+    ],
+  });
+  return null;
+}
+
+/** The CPU job failed: a trial analysis fails its session; a clip cut, its assessments still cutting. */
+export async function failCloudRunTrial(
+  tenantId: string,
+  job: { kind: string; ownerId?: string | null; workerSpec?: Record<string, unknown> | null },
+  code: string,
+): Promise<void> {
+  if (job.kind === "trial_analysis") {
+    await inTenant(tenantId, (em) =>
+      em.nativeUpdate(
+        TrialVideoSessionRow,
+        { id: (job.ownerId ?? "") as never, status: "analysing" },
+        { status: "failed", errorCode: code },
+      ),
+    );
+    return;
+  }
+  const parsed = HighlightJobSpecV1.safeParse(job.workerSpec?.cut);
+  if (!parsed.success) return;
+  await failAssessments(
+    tenantId,
+    parsed.data.reels.map((r) => r.reelId),
+    code,
+    { onlyCutting: true },
+  );
+}
+
+async function failAssessments(
+  tenantId: string,
+  ids: readonly string[],
+  code: string,
+  opts: { onlyCutting?: boolean } = {},
+) {
   if (!ids.length) return;
   await inTenant(tenantId, async (em) => {
+    const rows = await em.find(TrialAssessmentRow, {
+      id: { $in: ids as never[] },
+      ...(opts.onlyCutting ? { status: "cutting" } : {}),
+    });
+    if (!rows.length) return;
+    const failing = rows.map((r) => r.id);
     await em.nativeUpdate(
       TrialAssessmentRow,
-      { id: { $in: ids as never[] } },
+      { id: { $in: failing as never[] } },
       { status: "failed", errorCode: code },
     );
     await em.nativeUpdate(
       TrialClipRow,
-      { assessmentId: { $in: ids as never[] } },
+      { assessmentId: { $in: failing as never[] } },
       { fileId: null },
     );
   });

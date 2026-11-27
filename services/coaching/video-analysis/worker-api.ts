@@ -9,6 +9,8 @@ import { batchRuntime, workerSecret } from "./batch-config";
 import { handleWorkerCall, pollTenant, sweepJobOutputs, type PollOutcome } from "./batch-runner";
 import { cloudRunRuntime } from "./cloudrun-config";
 import { pollCloudRunTenant } from "./cloudrun-runner";
+// Registers how each other kind of job is loaded (ADR 0073 decision 13) before any call arrives.
+import "./kind-loaders";
 import { getOrm } from "./orm";
 
 /*

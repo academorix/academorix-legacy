@@ -52,6 +52,30 @@ export interface VideoRunsAcademy {
   estimatedCostMicros: number;
   /** Runs of a runner with no price yet (the CPU Cloud Run job), left out of the estimate. */
   unpricedRuns: number;
+  /** Footage minutes metered on the runs (the catalogue's per-job rounding; the fake never). */
+  footageMinutes: number;
+  /** Those minutes at the owner's price, integer minor units; null while no price is set. */
+  footageAmountMinor: number | null;
+}
+
+/** What kind of work a run was (ADR 0073 decision 13). */
+export type VideoRunKind = "match" | "highlights" | "skills" | "trial_analysis" | "trial_clips";
+
+/** The runs of one kind of work across the academies in the window. */
+export interface VideoRunsKind {
+  kind: VideoRunKind;
+  runs: number;
+  footageMinutes: number;
+  /** GPU seconds, or CPU seconds for the Doha job. */
+  computeSeconds: number;
+}
+
+/** The rates the view used: both set by an operator in platform settings; neither has a default. */
+export interface VideoRunsRates {
+  /** The owner's price of a footage minute (integer minor units), or null: no price set. */
+  footagePrice: { currency: "AED" | "SAR" | "USD"; minor: number } | null;
+  /** The CPU job's cost per job-hour in micro-US$, or null: CPU runs are not priced. */
+  cloudRunMicrosPerHour: number | null;
 }
 
 /** One run: what ran, how it ended, how long the GPU held it. */
@@ -60,12 +84,15 @@ export interface VideoRun {
   tenantId: string;
   name: string;
   runner: "fake" | "rfdetr" | "batch" | "cloudrun";
+  kind: VideoRunKind;
+  /** Footage minutes the run is metered for (0 for the fake and for work on metered footage). */
+  footageMinutes: number;
   status: "queued" | "running" | "succeeded" | "failed";
   /** The stable error code of a failed run; never an error text. */
   errorCode: string | null;
   attempts: number;
   gpuSeconds: number;
-  /** An estimate in micro-US$ from the GPU seconds; null while the runner has no price (cloudrun). */
+  /** An estimate in micro-US$ from the compute seconds; null while the runner has no rate (cloudrun). */
   estimatedCostMicros: number | null;
   createdAt: Iso;
   finishedAt: Iso | null;
@@ -77,6 +104,10 @@ export interface VideoRunsMonth {
   spendMicros: number;
   budgetMicros: number;
   perDay: readonly { day: string; runs: number }[];
+  /** Footage minutes metered this month across the academies. */
+  footageMinutes: number;
+  /** Those minutes at the owner's price, integer minor units; null while no price is set. */
+  footageAmountMinor: number | null;
 }
 
 /** The Ops app's view of video runs (platform operators only). */
@@ -84,8 +115,10 @@ export interface VideoOperatorRuns {
   days: number;
   month: VideoRunsMonth;
   academies: readonly VideoRunsAcademy[];
+  kinds: readonly VideoRunsKind[];
   failures: readonly { errorCode: string; count: number }[];
   recent: readonly VideoRun[];
+  rates: VideoRunsRates;
 }
 
 /** One event on the review timeline. */

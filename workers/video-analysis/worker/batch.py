@@ -25,6 +25,14 @@ in this process's memory. The flow:
 3. The analysis runs as ``python -I -m worker.main --job … --out …`` (the worker's own CLI).
 4. ``outputs``: presigned PUT URLs for the result; the result is uploaded.
 5. ``complete``: success with the measured GPU seconds, or failure with a stable error code.
+Kinds (ADR 0073 decision 13): ``start`` also answers the job's ``kind``, from the service's own row.
+``match`` and ``trial_analysis`` run the analysis above. ``skills`` scores the clip with
+``worker.skills.run`` (no detector weights; its pose engine answers ``engine_not_configured`` until
+its weights are on the image). ``highlights`` and ``trial_clips`` re-run the analysis that made the
+stored tracks with ``--boxes-out`` to find every person's box, refuse with ``tracks_mismatch`` when
+the re-run's tracks are not the ones the service sent (``expectTracks``), then cut and blur with
+``worker.highlights_main`` and upload one MP4 per clip and reel the cut names, beside the result.
+
 6. The temporary directory (video, frames, spec, result) is deleted whatever happened, also when
    AWS Batch stops the container (an attempt timeout, a TerminateJob, a spot reclaim): the image
    runs under tini, which hands SIGTERM to this process, and the handler stops the analysis and
@@ -84,7 +92,16 @@ ERROR_CODES = (
     "worker_failed",
     "result_invalid",
     "upload_failed",
+    "tracks_mismatch",
+    "engine_not_configured",
 )
+#: What a job can be (the service's ``video_jobs.kind``; kind-jobs-rules.ts).
+KINDS = ("match", "highlights", "skills", "trial_analysis", "trial_clips")
+CLIP_KINDS = ("highlights", "trial_clips")
+#: How far (metres) a re-run track's average position may sit from the stored one.
+TRACK_TOLERANCE_M = 0.5
+#: ``worker.skills.run`` exits 2 when its pose source is not configured.
+SKILLS_NOT_CONFIGURED = 2
 
 
 class JobError(Exception):
@@ -281,27 +298,66 @@ def install_stop_handlers() -> None:
     signal.signal(signal.SIGINT, _on_stop)
 
 
-def default_analyse(job_path: str, out_path: str, weights_path: str) -> int:
+def _worker_env(weights_path: Optional[str]) -> dict[str, str]:
     env = {
         "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
         "HOME": os.environ.get("HOME", "/tmp"),
-        "ACADEMORIX_RFDETR_WEIGHTS": weights_path,
         "PYTHONDONTWRITEBYTECODE": "1",
     }
+    if weights_path:
+        env["ACADEMORIX_RFDETR_WEIGHTS"] = weights_path
     for k in ("CUDA_VISIBLE_DEVICES", "NVIDIA_VISIBLE_DEVICES", "TMPDIR", WEIGHTS_KEY_ENV, BACKEND_ENV, THREADS_ENV):
         if os.environ.get(k):
             env[k] = os.environ[k]
-    # The worker's stdout carries nothing; its stderr may name a stage, never content.
-    p = subprocess.Popen(
-        [sys.executable, "-I", "-m", "worker.main", "--job", job_path, "--out", out_path],
-        env=env,
-        stdout=subprocess.DEVNULL,
-    )
+    return env
+
+
+def _run_child(args: list[str], env: dict[str, str]) -> int:
+    # The child's stdout carries nothing; its stderr may name a stage, never content.
+    p = subprocess.Popen([sys.executable, "-I", "-m", *args], env=env, stdout=subprocess.DEVNULL)
     _children.add(p)
     try:
         return p.wait()
     finally:
         _children.discard(p)
+
+
+def default_analyse_boxes(job_path: str, out_path: str, weights_path: str, boxes_path: str) -> int:
+    """The analysis, also writing every person box it saw (a clip job's re-run)."""
+    return _run_child(
+        ["worker.main", "--job", job_path, "--out", out_path, "--boxes-out", boxes_path],
+        _worker_env(weights_path),
+    )
+
+
+def default_cut(cut_path: str, video_path: str, boxes_path: str, out_dir: str, out_path: str) -> int:
+    """The clip step: blurred MP4s per clip and reel into ``out_dir``, the result to ``out_path``."""
+    return _run_child(
+        [
+            "worker.highlights_main",
+            "--job",
+            cut_path,
+            "--video",
+            video_path,
+            "--boxes",
+            boxes_path,
+            "--out-dir",
+            out_dir,
+            "--out",
+            out_path,
+        ],
+        _worker_env(None),
+    )
+
+
+def default_score(job_path: str, out_path: str) -> int:
+    """A skills clip scored (exit 2: the pose source is not configured)."""
+    return _run_child(["worker.skills.run", "--job", job_path, "--out", out_path], _worker_env(None))
+
+
+def default_analyse(job_path: str, out_path: str, weights_path: str) -> int:
+    """The analysis (a match, a trial day's session)."""
+    return _run_child(["worker.main", "--job", job_path, "--out", out_path], _worker_env(weights_path))
 
 
 @dataclass
@@ -311,6 +367,9 @@ class IO:
     upload: Callable[[str, str, str], int] = default_upload
     fetch_weights: Callable[[str, str, str], None] = default_fetch_weights
     analyse: Callable[[str, str, str], int] = default_analyse
+    analyse_boxes: Callable[[str, str, str, str], int] = default_analyse_boxes
+    cut: Callable[[str, str, str, str, str], int] = default_cut
+    score: Callable[[str, str], int] = default_score
     clock: Callable[[], float] = time.time
     monotonic: Callable[[], float] = time.monotonic
     sleep: Callable[[float], None] = time.sleep
@@ -396,6 +455,97 @@ def _stream_input(io: IO, parts: list[dict], dest_path: str) -> int:
     return total
 
 
+def tracks_match(result: dict, expect: list, tolerance_m: float = TRACK_TOLERANCE_M) -> bool:
+    """The re-run found exactly the tracks the service stored (ids, and positions where given)."""
+    got = {t.get("trackId"): t for t in result.get("tracks") or [] if isinstance(t, dict)}
+    want = [e for e in expect if isinstance(e, dict) and isinstance(e.get("trackId"), str)]
+    if len(want) != len(expect) or set(got) != {e["trackId"] for e in want}:
+        return False
+    for e in want:
+        t = got[e["trackId"]]
+        for k in ("avgXM", "avgYM"):
+            if e.get(k) is None:
+                continue
+            try:
+                if abs(float(t.get(k)) - float(e[k])) > tolerance_m:
+                    return False
+            except (TypeError, ValueError):
+                return False
+    return True
+
+
+def _clip_ids(cut: dict) -> list[str]:
+    """Every clip and reel id the cut names (each one's file is ``<id>.mp4``)."""
+    ids: list[str] = []
+    for r in cut.get("reels") or []:
+        ids.append(str(r.get("reelId")))
+        ids.extend(str(c.get("clipId")) for c in r.get("clips") or [])
+    return ids
+
+
+def _write_json(path: str, value: Any) -> str:
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump(value, fh, separators=(",", ":"))
+    return path
+
+
+def _analysis(s: Settings, io: IO, work: str, spec: dict, video: str, weights: str) -> str:
+    """A match or a trial day's analysis: the result path."""
+    spec = {**spec, "videoPath": video, "detector": s.detector}
+    job_path, out_path = os.path.join(work, "job.json"), os.path.join(work, "result.json")
+    _write_json(job_path, spec)
+    io.log("video-batch: analyse")
+    if io.analyse(job_path, out_path, weights) != 0:
+        raise JobError("worker_failed")
+    return out_path
+
+
+def _cut(s: Settings, io: IO, work: str, spec: dict, video: str, weights: str) -> dict[str, str]:
+    """A clip job: re-run the analysis for the boxes, check its tracks, cut. Output name -> path."""
+    analysis = {**(spec.get("analysis") or {}), "videoPath": video, "detector": s.detector}
+    job_path = _write_json(os.path.join(work, "analysis.json"), analysis)
+    analysed, boxes = os.path.join(work, "analysis-result.json"), os.path.join(work, "boxes.json")
+    io.log("video-batch: analyse for boxes")
+    if io.analyse_boxes(job_path, analysed, weights, boxes) != 0:
+        raise JobError("worker_failed")
+    try:
+        with open(analysed, encoding="utf-8") as fh:
+            found = json.load(fh)
+    except (OSError, ValueError):
+        raise JobError("result_invalid") from None
+    # The keep list names stored track ids: a re-run that found other tracks would keep the wrong
+    # person visible, so it stops here, before any clip is cut.
+    if not tracks_match(found, list(spec.get("expectTracks") or [])):
+        raise JobError("tracks_mismatch")
+    cut = dict(spec.get("cut") or {})
+    cut_path = _write_json(os.path.join(work, "cut.json"), cut)
+    clips_dir, out_path = os.path.join(work, "clips"), os.path.join(work, "result.json")
+    os.makedirs(clips_dir, mode=0o700, exist_ok=True)
+    io.log("video-batch: cut")
+    if io.cut(cut_path, video, boxes, clips_dir, out_path) != 0:
+        raise JobError("worker_failed")
+    files = {"result.json": out_path}
+    for clip_id in _clip_ids(cut):
+        path = os.path.join(clips_dir, f"{clip_id}.mp4")
+        if not os.path.isfile(path):
+            raise JobError("result_invalid")
+        files[f"{clip_id}.mp4"] = path
+    return files
+
+
+def _score(io: IO, work: str, spec: dict) -> str:
+    """A skills clip: the result path (no detector weights; the pose engine has its own)."""
+    job_path = _write_json(os.path.join(work, "job.json"), spec)
+    out_path = os.path.join(work, "result.json")
+    io.log("video-batch: score")
+    code = io.score(job_path, out_path)
+    if code == SKILLS_NOT_CONFIGURED:
+        raise JobError("engine_not_configured")
+    if code != 0:
+        raise JobError("worker_failed")
+    return out_path
+
+
 def run(s: Settings, io: IO) -> int:
     """One job end to end. Returns the process exit code (0 only when the result was accepted)."""
     cb = Callback(s, io)
@@ -404,47 +554,58 @@ def run(s: Settings, io: IO) -> int:
     try:
         io.log("video-batch: start")
         started = cb.start()
-        io.log("video-batch: weights")
-        weights = _fetch_weights(s, io, work)
+        kind = started.get("kind") or "match"
+        if kind not in KINDS:
+            raise JobError("worker_failed")
+        spec = dict(started.get("spec") or {})
+        # The weights gate comes before any video is read (a skills clip uses no detector).
+        weights = ""
+        if kind != "skills":
+            io.log("video-batch: weights")
+            weights = _fetch_weights(s, io, work)
         video = os.path.join(work, "input.video")
         _stream_input(io, list(started.get("input") or []), video)
-        spec = dict(started.get("spec") or {})
-        spec["videoPath"] = video
-        spec["detector"] = s.detector
-        job_path, out_path = os.path.join(work, "job.json"), os.path.join(work, "result.json")
-        with open(job_path, "w", encoding="utf-8") as fh:
-            json.dump(spec, fh)
-        io.log("video-batch: analyse")
         t0 = io.monotonic()
-        code = io.analyse(job_path, out_path, weights)
+        if kind in CLIP_KINDS:
+            files = _cut(s, io, work, spec, video, weights)
+        elif kind == "skills":
+            files = {"result.json": _score(io, work, spec)}
+        else:
+            files = {"result.json": _analysis(s, io, work, spec, video, weights)}
         gpu_seconds = min(MAX_GPU_SECONDS, max(1, math.ceil(io.monotonic() - t0)))
-        if code != 0:
-            raise JobError("worker_failed")
+        out_path = files["result.json"]
         try:
             with open(out_path, encoding="utf-8") as fh:
                 result = json.load(fh)
         except (OSError, ValueError):
             raise JobError("result_invalid") from None
-        # What the GPU actually did, measured here (the worker's own figure is a planning estimate).
+        # What the machine actually did, measured here (the worker's own figure is a planning estimate).
         result["gpuSeconds"] = gpu_seconds
         result["runner"] = s.runner
-        with open(out_path, "w", encoding="utf-8") as fh:
-            json.dump(result, fh, separators=(",", ":"))
+        _write_json(out_path, result)
         io.log("video-batch: upload")
-        size = os.path.getsize(out_path)
-        urls = cb.call(
-            "outputs",
-            outputs=[{"name": "result.json", "contentType": "application/json", "sizeBytes": size}],
-        )
-        target = next((u for u in urls.get("urls") or [] if u.get("name") == "result.json"), None)
-        if not target:
-            raise JobError("upload_failed")
-        try:
-            status = io.upload(str(target["url"]), out_path, "application/json")
-        except Exception:  # noqa: BLE001
-            raise JobError("upload_failed") from None
-        if not 200 <= status < 300:
-            raise JobError("upload_failed")
+        wanted = [
+            {
+                "name": name,
+                "contentType": "application/json" if name == "result.json" else "video/mp4",
+                "sizeBytes": os.path.getsize(path),
+            }
+            for name, path in files.items()
+        ]
+        urls = cb.call("outputs", outputs=wanted)
+        by_name = {u.get("name"): u for u in urls.get("urls") or [] if isinstance(u, dict)}
+        # Clips first, the result last: the service loads the result only once every file is up.
+        for name in sorted(files, key=lambda n: n == "result.json"):
+            target = by_name.get(name)
+            if not target:
+                raise JobError("upload_failed")
+            content_type = "application/json" if name == "result.json" else "video/mp4"
+            try:
+                status = io.upload(str(target["url"]), files[name], content_type)
+            except Exception:  # noqa: BLE001
+                raise JobError("upload_failed") from None
+            if not 200 <= status < 300:
+                raise JobError("upload_failed")
         cb.call("complete", status="succeeded", gpuSeconds=gpu_seconds)
         io.log("video-batch: done")
         return 0
@@ -453,7 +614,7 @@ def run(s: Settings, io: IO) -> int:
         try:
             cb.call("complete", status="failed", errorCode=e.code)
         except JobError:
-            pass  # the service's poll sees the Batch job fail and settles it
+            pass  # the service's poll sees the job fail and settles it
         return 4
     finally:
         shutil.rmtree(work, ignore_errors=True)

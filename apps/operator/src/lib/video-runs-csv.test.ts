@@ -10,6 +10,8 @@ const run = (over: Partial<VideoRun> = {}): VideoRun => ({
   tenantId: "ten_1",
   name: "Elite Sports Academy",
   runner: "batch",
+  kind: "match",
+  footageMinutes: 0,
   status: "succeeded",
   errorCode: null,
   attempts: 1,

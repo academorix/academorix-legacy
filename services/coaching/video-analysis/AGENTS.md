@@ -14,9 +14,19 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
   (trial day analysis and clips); all global, `"fake"` everywhere. `"cloudrun"` (the CPU Cloud Run job in
   me-central1) is refused at selection unless the server reads `video.privacy.assessmentSigned` as on from
   the store (`access.ts` `runnerChoice`), and refused while the environment has no Cloud Run job
-  (`cloudrun-config.ts`, map empty) or no allowance. Only matches run on it (`CloudRunJobRunner`,
-  `cloudrun-runner.ts`); highlights, skills and trial days keep their refusal. A trial day never takes
-  `"rfdetr"` or `"batch"`.
+  (`cloudrun-config.ts`, map empty) or no allowance. Every kind runs on it once its own flag says so
+  (ADR 0073 decision 13): a match (`CloudRunJobRunner`), and as kind jobs (`kind-jobs.ts`, one
+  `video_jobs` row with its `kind`) a highlight cut (`CloudRunClipRunner`), a skills clip
+  (`CloudRunSkillRunner`) and a trial day's analysis and clips; results go to the kind's loader
+  (`kind-loaders.ts`). A clip job may write only the `<id>.mp4` files its own spec names
+  (`kind-jobs-rules.ts`), copied into their slots at load; a cut needs the match / trial session
+  analysed on the job (the worker re-runs it for the boxes, `tracks_mismatch` otherwise). A trial day
+  never takes `"rfdetr"` or `"batch"`.
+- **Metering per footage minute** (ADR 0073 decision 14): every job records `footage_seconds` and
+  `footage_minutes` (`ceil_minute_min10`; a match and a trial day's analysis only, never the fake;
+  `kind-jobs-rules.ts`). The CPU job's seconds are kept on the row, never turned into credits. The
+  two rates (`video.metering.footageMinutePrice`, `video.metering.cloudRunMicrosPerHour`) are platform
+  settings with NO default (`metering-rules.ts`): unset, Ops shows minutes and seconds only.
 - **The Doha CPU job** (`"cloudrun"`, ADR 0073): `cloudrun-client.ts` (Cloud Run Admin API v2, no SDK,
   metadata-server token, executions of this environment's job in me-central1 only) runs one execution
   per analysis with overrides: task count 1, the attempt timeout, and the same four values as a Batch
@@ -169,9 +179,9 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
 
 - **Behind its own flag**, `video.skillsChallenges` (tenant, on in staging, off in production until a real runner exists): off → every skills
   endpoint is `not_found` and nothing is scored. The runner is its own global
-  `video.skills.runner`: only `"fake"` runs (`skills-runner.ts`; `"cloudrun"` is refused until the
-  video privacy assessment is signed; `BatchSkillRunner` refuses until the video DPIA section 16 is
-  signed).
+  `video.skills.runner`: `"fake"`, or `"cloudrun"` once the video privacy assessment is signed and the
+  job is wired (`CloudRunSkillRunner`, a kind job; it fails `engine_not_configured` until the pose
+  weights are on the worker image); `BatchSkillRunner` refuses everywhere.
 - **Who.** The team, the coach check (`development.tests.record` on the team) and the caller's own
   athletes (children; themself when 18 or over) come from `development.skillsTeam` as the caller.
   A coach sets / closes challenges (kinds from `skillChallengesFor(sport)`) and checks uncertain

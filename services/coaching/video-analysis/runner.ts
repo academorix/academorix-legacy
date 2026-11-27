@@ -42,7 +42,8 @@ export { BatchRunner, CloudRunJobRunner };
  *
  * - `CloudRunJobRunner` ("cloudrun", cloudrun-runner.ts, ADR 0073): the CPU Cloud Run job in GCP
  *   me-central1 (Doha), where children's footage stays. Same signed worker protocol as the batch
- *   runner. Matches only for now (highlights, skills and trial days keep their own refusal).
+ *   runner. A match here; a trial day's analysis, highlight cuts and skills clips run on the same
+ *   job as kind jobs (kind-jobs.ts), each chosen by its own flag.
  *   Available only when the server read `video.privacy.assessmentSigned` as on, this environment
  *   has its Cloud Run job, the callback secret and a GCP runtime identity (cloudrun-config.ts),
  *   AND a Video Analytics allowance is registered; otherwise refused before a job is created.
@@ -223,8 +224,8 @@ export function localWorkerAllowed(env = appMeta().environment): boolean {
  * the weights; "batch" where the environment has everything the batch runner needs (else refused);
  * "cloudrun" for a match only with a signed video privacy assessment (`assessmentSigned`, read by
  * the server: access.ts `runnerChoice`), this environment's Cloud Run job (cloudrun-config.ts) and
- * a registered allowance. A trial day (`kind: "trialDay"`) takes only "fake" or "cloudrun", and
- * its "cloudrun" stays refused until trial days are wired to the job. Anything else is refused.
+ * a registered allowance. A trial day (`kind: "trialDay"`) takes only "fake" or "cloudrun" (the
+ * caller submits its "cloudrun" as a kind job, trial-day.ts). Anything else is refused.
  * Either way no job is created.
  */
 export function runnerFor(
@@ -241,8 +242,9 @@ export function runnerFor(
   const kind = opts.kind ?? "match";
   const notTrial = kind === "trialDay" ? trialDayRefusal(v) : null;
   if (notTrial) throw APIError.failedPrecondition(notTrial);
-  // Only a match runs on the Cloud Run job so far; the runtime is read only when it is asked for.
-  const cloudRt = v === CLOUDRUN && kind === "match" ? cloudRunRuntime() : null;
+  // A match and a trial day's analysis run on the Cloud Run job (a trial day as a kind job,
+  // kind-jobs.ts); the runtime is read only when it is asked for.
+  const cloudRt = v === CLOUDRUN ? cloudRunRuntime() : null;
   const cloud = cloudRunRefusal(
     { kind, value: v, assessmentSigned: opts.assessmentSigned ?? false },
     cloudRt !== null,

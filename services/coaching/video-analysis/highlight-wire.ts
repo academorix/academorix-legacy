@@ -63,10 +63,14 @@ export interface HighlightCutWire {
   matchId: string;
   /** Reels cut now and waiting for the coach. */
   created: number;
+  /** Reels the Doha CPU job is cutting now (they wait for the coach once it finishes). */
+  cutting: number;
   /** Consented, confirmed players without a confident moment of a clip kind. */
   withoutMoments: number;
   /** Reels the clip step's result was refused for (nothing of them is kept). */
   failed: number;
+  /** The clip step's whole result was refused (nothing of it kept). Absent otherwise. */
+  refused?: boolean;
 }
 
 export interface FixtureHighlightsWire {

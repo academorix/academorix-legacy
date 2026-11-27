@@ -255,7 +255,7 @@ export const addVideoEvent = api(
             throw APIError.failedPrecondition(`A match holds at most ${MAX_EVENTS} events`);
           const job = await em.findOne(
             VideoJobRow,
-            { matchId: m.id as never, status: "succeeded" },
+            { matchId: m.id as never, kind: "match", status: "succeeded" },
             { orderBy: { createdAt: "desc" } },
           );
           if (!job) throw APIError.failedPrecondition(NOT_REVIEWABLE);

@@ -15,6 +15,9 @@ import { workerNonces } from "./cache";
 import { VideoJobRow, VideoMatchRow, type VideoJob } from "./entities";
 import { inTenant, ingestResult } from "./pipeline";
 import { attemptSeconds, isRemoteRunner, REMOTE_RUNNERS } from "./batch-plan";
+import { kindInput } from "./kind-input";
+import { isClipKind, outputNamesRefusal } from "./kind-jobs-rules";
+import { kindLoader } from "./kind-registry";
 import type { RunOutcome, VideoJobRunner, VideoJobSpec } from "./runner";
 import {
   deriveAttemptKey,
@@ -40,12 +43,17 @@ import {
  *             attempt's own key (signs `outputs` / `complete`), the job spec and fresh presigned GET
  *             URLs (1 hour) for the video's parts in the UAE bucket. A second start in the same
  *             attempt (a copied token) is refused; a spot retry's next attempt may start again.
- *   outputs   presigned PUT URLs (15 minutes) for `result.json` (and clips, the clips lane).
+ *   outputs   presigned PUT URLs (15 minutes) for `result.json` and, for a job that cuts clips, the
+ *             `<clip or reel id>.mp4` its own stored spec names (kind-jobs-rules.ts); nothing else.
  *   complete  succeeded → the result is read back, validated and loaded exactly like the fake's
  *             (pipeline.ts `ingestResult`, as the coach who started it: a server-built caller with
  *             no grants), the allowance settled, the result object removed. failed → the job fails
  *             with the worker's code and the allowance is released. A repeat of a settled job's
  *             complete answers the settled state (idempotent); a replayed call is refused.
+ *   kinds     the Doha CPU job also runs a highlight cut, a skills clip and a trial day's analysis or
+ *             clips (kind-jobs.ts): `start` answers the row's kind and serves that kind's one file;
+ *             `complete` hands the result to the kind's loader (kind-loaders.ts); a failure fails
+ *             the kind's own records. Only a match moves a match's status or tells its coach.
  *   poll      cron every 10 minutes: past its deadline → TerminateJob, failed `timeout`, released;
  *             Batch FAILED → failed, released; Batch SUCCEEDED but no complete → loaded from the
  *             stored result if there is one, else failed `no_result`.
@@ -68,6 +76,10 @@ export const WORKER_ERROR_CODES = [
   "worker_failed",
   "result_invalid",
   "upload_failed",
+  // A highlight or trial clip cut whose re-run found other tracks than the analysis (kind-jobs.ts).
+  "tracks_mismatch",
+  // A skills clip while the pose engine's weights are not on the worker image.
+  "engine_not_configured",
 ] as const;
 
 export class BatchRunner implements VideoJobRunner {
@@ -127,20 +139,33 @@ async function settleJob(
     const j = await em.findOne(VideoJobRow, { id: jobId as never });
     if (!j) return null;
     let failedNow: { matchId: string; fixtureId: string } | null = null;
+    let kindFailed = false;
     if (!outcome.ok && (j.status === "queued" || j.status === "running")) {
       j.status = "failed";
       j.errorCode = outcome.errorCode;
       j.finishedAt = new Date();
-      const m = await em.findOne(VideoMatchRow, { id: j.matchId as never });
-      if (m && m.status === "processing") m.status = "failed";
-      if (m) failedNow = { matchId: m.id as string, fixtureId: m.fixtureId as string };
+      if (j.kind === "match") {
+        const m = await em.findOne(VideoMatchRow, { id: j.matchId as never });
+        if (m && m.status === "processing") m.status = "failed";
+        if (m) failedNow = { matchId: m.id as string, fixtureId: m.fixtureId as string };
+      } else kindFailed = true;
     }
     j.rosterSnapshot = null;
     await em.flush();
-    return { job: j, failedNow };
+    return { job: j, failedNow, kindFailed };
   });
   if (!settled) return;
-  const { job, failedNow } = settled;
+  const { job, failedNow, kindFailed } = settled;
+  // Another kind's records (reels, a trial day's assessments, a skills attempt) fail with the job.
+  const loader = kindFailed ? kindLoader(job.kind) : null;
+  if (kindFailed && !loader) warn("video: no loader for the job's kind", { job: jobId });
+  if (loader && !outcome.ok)
+    await loader.fail(tenantId, job, outcome.errorCode).catch((e) =>
+      warn("video: the job's records were not failed", {
+        job: jobId,
+        error: e instanceof Error ? e.message : "unknown",
+      }),
+    );
   // A run the coach cancelled themself is not news to them.
   if (failedNow && !(!outcome.ok && outcome.errorCode === "cancelled"))
     await noticeCoach(starterCaller(tenantId, job), {
@@ -193,6 +218,7 @@ export async function loadBatchResult(tenantId: string, job: VideoJob): Promise<
   const held = job.startedAt ? Math.ceil((Date.now() - job.startedAt.getTime()) / 1000) : 0;
   if (typeof result.gpuSeconds === "number")
     result.gpuSeconds = Math.min(MAX_GPU_SECONDS, Math.max(result.gpuSeconds, held));
+  if (job.kind !== "match") return loadKindJob(tenantId, job, result);
   try {
     await ingestResult(a, job.id, result, {
       fixtureId: "",
@@ -212,6 +238,42 @@ export async function loadBatchResult(tenantId: string, job: VideoJob): Promise<
       await failBatchJob(tenantId, job.id, now.errorCode ?? "invalid_result");
     throw e;
   }
+  await settleJob(tenantId, job.id, { ok: true });
+  return true;
+}
+
+/**
+ * Another kind's result: its loader stores it as the person who started the job; the job then
+ * succeeds with the compute seconds it held and is settled. A refused result fails the job and its
+ * records (and answers the worker 422); anything else (a service briefly down) leaves the job
+ * running and the result stored, so the next poll loads it again (each loader skips what it has
+ * already stored).
+ */
+async function loadKindJob(
+  tenantId: string,
+  job: VideoJob,
+  result: Record<string, unknown>,
+): Promise<boolean> {
+  // The loaders register at module load (kind-loaders.ts, imported by the worker endpoint); none
+  // registered is a deploy fault, not the worker's: the job stays running and the poll retries.
+  const loader = kindLoader(job.kind);
+  if (!loader) throw APIError.unavailable("this kind of video work has no loader yet");
+  const refused = await loader.load(tenantId, job, result);
+  if (refused) {
+    await failBatchJob(tenantId, job.id, refused);
+    throw APIError.invalidArgument(`result refused: ${refused}`);
+  }
+  const seconds =
+    typeof result.gpuSeconds === "number" && Number.isInteger(result.gpuSeconds)
+      ? Math.max(0, result.gpuSeconds)
+      : 0;
+  await inTenant(tenantId, (em) =>
+    em.nativeUpdate(
+      VideoJobRow,
+      { id: job.id as never, status: "running" },
+      { status: "succeeded", stage: "metrics", gpuSeconds: seconds, finishedAt: new Date() },
+    ),
+  );
   await settleJob(tenantId, job.id, { ok: true });
   return true;
 }
@@ -363,17 +425,22 @@ async function dispatchWorkerCall(
         ),
       );
       if (won !== 1) return reply(409, { error: "attempt already started" });
-      const m = await inTenant(tenantId, (em) =>
-        em.findOneOrFail(VideoMatchRow, { id: job.matchId as never }),
-      );
-      if (!m.fileId || m.videoState !== "stored") {
+      // The one file this kind reads, from our rows (the match video, the trial session's video
+      // or the skills clip); gone (the raw video's 30 days ended) fails the job.
+      const source = await kindInput(tenantId, job);
+      if (!source) {
         await failBatchJob(tenantId, jobId, "input_unavailable");
         return reply(409, { error: "video not stored" });
       }
-      const input = await files.videoJobInputUrls({ tenantId, ownerId: m.id, fileId: m.fileId });
+      const input = await files.videoJobInputUrls({
+        tenantId,
+        ownerId: source.ownerId,
+        fileId: source.fileId,
+      });
       return reply(200, {
         // This attempt's key: in this HTTPS answer only, never stored, logged or in Batch.
         key: deriveAttemptKey(secret, tenantId, jobId, attempt),
+        kind: job.kind,
         spec: job.workerSpec ?? {},
         input: input.parts,
         expiresAt: input.expiresAt,
@@ -382,8 +449,16 @@ async function dispatchWorkerCall(
     case "outputs": {
       if (job.status !== "running") return reply(409, { error: "job not running" });
       const list = Array.isArray(msg.outputs) ? (msg.outputs as { name?: unknown }[]) : [];
-      const names = list.map((o) => (typeof o?.name === "string" ? o.name : ""));
-      const out = await files.videoJobOutputUrls({ tenantId, jobId, names });
+      const names = [...new Set(list.map((o) => (typeof o?.name === "string" ? o.name : "")))];
+      // Only what this job's own stored spec allows (the result; a clip job's clips and reels).
+      if (outputNamesRefusal(job.kind, job.workerSpec, names))
+        return reply(400, { error: "unknown output name" });
+      const out = await files.videoJobOutputUrls({
+        tenantId,
+        jobId,
+        names,
+        clips: isClipKind(job.kind),
+      });
       return reply(200, out as unknown as Record<string, unknown>);
     }
     case "complete": {

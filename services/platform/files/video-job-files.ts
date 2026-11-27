@@ -5,6 +5,7 @@ import { guard, coded } from "../../lib/errors";
 import { careFiles, errorClass, isObjectNotFound } from "./bucket";
 import { FileRow } from "./entities";
 import { getOrm } from "./orm";
+import { SKILL_CLIP_PURPOSE } from "./skill-clip-purpose";
 import { MATCH_VIDEO_PURPOSE, videoStorage } from "./video-storage";
 
 /*
@@ -17,8 +18,13 @@ import { MATCH_VIDEO_PURPOSE, videoStorage } from "./video-storage";
  *   - short-lived PUT URLs for the job's outputs (`videoJobOutputUrls`, 15 minutes), under
  *     `<tenant uuid>/video-jobs/<job uuid>/<name>` in the same private `care-files` bucket.
  *
- * Objects stay in the app's bucket (the UAE); the worker streams and keeps nothing. The result is
- * read back (`readVideoJobResult`, at most 10 MB, JSON only). The job's whole prefix is removed
+ * Objects stay in the app's bucket; the worker streams and keeps nothing. The result is read back
+ * (`readVideoJobResult`, at most 10 MB, JSON only). A job that cuts clips (a highlight cut or a
+ * trial day's clips on the Doha CPU job, ADR 0073 decision 13) may also write `<clip id>.mp4`
+ * files, each only for an id its own stored spec names (video-analysis checks that before asking
+ * here); the owner service copies each into its slot (api.ts `storeVideoJobOutput`: highlight_clip,
+ * highlight_reel, trial_clip, with their retention and consent-withdrawal deletion) as the person
+ * who started the job. The job's whole prefix is removed
  * (`removeVideoJobOutputs`) whenever the job settles, succeeded, failed, timed out or cancelled,
  * again by video-analysis' sweep once the job's last PUT URL has expired, before its match is
  * deleted, and with the academy (erasure.ts deletes `<tenant uuid>/video-jobs/`). These objects
@@ -29,16 +35,38 @@ import { MATCH_VIDEO_PURPOSE, videoStorage } from "./video-storage";
 export const INPUT_URL_TTL_S = 60 * 60;
 export const OUTPUT_URL_TTL_S = 15 * 60;
 const MAX_RESULT_BYTES = 10 * 1024 * 1024;
-/**
- * Output names a job may write: the result only. Clips (video of children) are refused until the
- * clips lane brings their own retention and consent-withdrawal deletion.
- */
+/** Output names a job may write: the result (every job). */
 const OUTPUT_NAME = /^result\.json$/;
+/**
+ * A clip job's outputs: the result, and a blurred MP4 per clip or reel named by its public id.
+ * They live in the job's prefix only until the job settles; the slot copy carries the retention
+ * and the consent-withdrawal deletion (`storeVideoJobOutput`).
+ */
+const CLIP_OUTPUT_NAME = /^(result\.json|[a-z]{2,5}_[0-9A-Za-z]{8,40}\.mp4)$/;
+/** One clip or reel file a clip job wrote (`<public id>.mp4`); copied into its slot by api.ts. */
+export const CLIP_OUTPUT_FILE = /^[a-z]{2,5}_[0-9A-Za-z]{8,40}\.mp4$/;
+const MAX_OUTPUTS = 20;
+/** A clip job names a file per clip and per reel: at most 40 reels of up to 9 clips each. */
+const MAX_CLIP_OUTPUTS = 400;
+
+/** Where the owner of a job's input file is, and the slot's purpose: a match, trial or skills. */
+function inputOwner(ownerId: string): string {
+  if (typeof ownerId === "string" && ownerId.startsWith("vts_")) {
+    fromPublicId("videoTrialSession", ownerId);
+    return MATCH_VIDEO_PURPOSE;
+  }
+  if (typeof ownerId === "string" && ownerId.startsWith("ska_")) {
+    fromPublicId("skillAttempt", ownerId);
+    return SKILL_CLIP_PURPOSE;
+  }
+  fromPublicId("videoMatch", ownerId);
+  return MATCH_VIDEO_PURPOSE;
+}
 
 /** Every job output of one academy lives under this prefix (tenant erasure removes it whole). */
 export const videoJobsPrefix = (tenantId: string) =>
   `${fromPublicId("tenant", tenantId)}/video-jobs/`;
-const jobPrefix = (tenantId: string, jobId: string) =>
+export const jobPrefix = (tenantId: string, jobId: string) =>
   `${videoJobsPrefix(tenantId)}${fromPublicId("videoJob", jobId)}`;
 
 /**
@@ -101,13 +129,14 @@ export const videoJobInputUrls = api(
   }): Promise<{ parts: VideoJobPartUrl[]; expiresAt: string }> =>
     guard(async () => {
       fromPublicId("tenant", req.tenantId);
-      fromPublicId("videoMatch", req.ownerId);
+      // A match video (a match, a highlight cut), a trial session's video or a skills clip.
+      const purpose = inputOwner(req.ownerId);
       fromPublicId("file", req.fileId);
       const f = await withTenant(await getOrm(), { tenantID: req.tenantId }, (em) =>
         em.findOne(FileRow, {
           id: req.fileId as never,
           ownerId: req.ownerId,
-          purpose: MATCH_VIDEO_PURPOSE,
+          purpose,
           status: "stored",
         }),
       );
@@ -131,11 +160,16 @@ export const videoJobOutputUrls = api(
     tenantId: string;
     jobId: string;
     names: string[];
+    /** A job that cuts clips (video-analysis decides it from the job's own kind). */
+    clips?: boolean;
   }): Promise<{ urls: { name: string; url: string }[]; expiresAt: string }> =>
     guard(async () => {
       const prefix = jobPrefix(req.tenantId, req.jobId);
       const names = [...new Set(req.names)];
-      if (!names.length || names.length > 20 || !names.every((n) => OUTPUT_NAME.test(n)))
+      const [pattern, max] = req.clips
+        ? [CLIP_OUTPUT_NAME, MAX_CLIP_OUTPUTS]
+        : [OUTPUT_NAME, MAX_OUTPUTS];
+      if (!names.length || names.length > max || !names.every((n) => pattern.test(n)))
         throw coded.invalidArgument("files_unknown_output_name", "unknown output name");
       const urls = [];
       for (const name of names)

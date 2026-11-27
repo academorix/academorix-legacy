@@ -11,7 +11,7 @@ import {
 } from "@academorix/domain";
 import { withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { APIError } from "encore.dev/api";
+import { APIError, ErrCode } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { ai, development, files } from "~encore/clients";
 
@@ -207,18 +207,20 @@ export async function scoreAttempt(
 ): Promise<void> {
   await ai.admitExternal({ capability: "video.skills" }, { authData: a });
   const def = defOf(c);
-  const objectKey = await inTenant(a.tenantID, async (em) => {
+  const { objectKey, durationS } = await inTenant(a.tenantID, async (em) => {
     const x = await em.findOneOrFail(SkillAttemptRow, { id: attemptId as never });
     x.status = "processing";
     x.runner = runner.name;
     await em.flush();
-    return x.objectKey ?? "";
+    return { objectKey: x.objectKey ?? "", durationS: x.durationS ?? null };
   });
   let outcome: Awaited<ReturnType<SkillJobRunner["run"]>>;
   try {
     outcome = await runner.run(
       { attemptId, objectKey, challenge: { counter: def.counter, windowS: def.windowS } },
       def,
+      // A remote runner (the Doha CPU job) submits the clip as the caller.
+      { a, durationS },
     );
   } catch (e) {
     await failAttempt(a.tenantID, attemptId, "runner_failed");
@@ -254,21 +256,23 @@ export async function ingestSkillResult(
   }
   const r = parsed.result;
   let credits = 0;
-  try {
-    const metered = await ai.meterExternal(
-      {
-        capability: "video.skills",
-        provider: x.runner === "batch" ? "gpu-batch" : "gpu-fake",
-        refId: attemptId,
-        gpuSeconds: r.gpuSeconds,
-      },
-      { authData: a },
-    );
-    credits = metered.credits;
-  } catch (e) {
-    await failAttempt(a.tenantID, attemptId, "not_metered");
-    throw e;
-  }
+  // The Doha CPU job is metered on its own job row (CPU seconds), not in credits.
+  if (x.runner !== "cloudrun")
+    try {
+      const metered = await ai.meterExternal(
+        {
+          capability: "video.skills",
+          provider: x.runner === "batch" ? "gpu-batch" : "gpu-fake",
+          refId: attemptId,
+          gpuSeconds: r.gpuSeconds,
+        },
+        { authData: a },
+      );
+      credits = metered.credits;
+    } catch (e) {
+      await failAttempt(a.tenantID, attemptId, "not_metered");
+      throw e;
+    }
   const days = await clipRetentionDays(a.tenantID);
   const accepted = skillAutoAccepted(r);
   const now = new Date();
@@ -341,4 +345,45 @@ export async function challengeOr404(em: Em, id: string): Promise<SkillChallenge
   const c = await em.findOne(SkillChallengeRow, { id: id as never });
   if (!c) throw APIError.notFound("not found");
   return c;
+}
+
+/**
+ * A skills clip the Doha CPU job scored (kind-loaders.ts), as the person who started it. Returns a
+ * refusal code (the job and the attempt then fail) or null once loaded (or already loaded).
+ */
+export async function loadCloudRunSkill(
+  a: AuthData & { tenantID: string },
+  job: { ownerId?: string | null },
+  result: Record<string, unknown>,
+): Promise<string | null> {
+  const attemptId = job.ownerId ?? "";
+  const found = await inTenant(a.tenantID, async (em) => {
+    const x = await em.findOne(SkillAttemptRow, { id: attemptId as never });
+    const c = x ? await em.findOne(SkillChallengeRow, { id: x.challengeId as never }) : null;
+    return x && c ? { x, c } : null;
+  });
+  if (!found) return "input_unavailable";
+  if (found.x.status !== "processing") return null;
+  try {
+    await ingestSkillResult(a, attemptId, result, found.c);
+  } catch (e) {
+    if (e instanceof APIError && e.code === ErrCode.InvalidArgument) return "invalid_result";
+    throw e;
+  }
+  return null;
+}
+
+/** The CPU job failed: the attempt still waiting for it fails with the job's code. */
+export async function failCloudRunSkill(
+  tenantId: string,
+  job: { ownerId?: string | null },
+  code: string,
+): Promise<void> {
+  await inTenant(tenantId, (em) =>
+    em.nativeUpdate(
+      SkillAttemptRow,
+      { id: (job.ownerId ?? "") as never, status: "processing" },
+      { status: "failed", errorCode: code },
+    ),
+  );
 }

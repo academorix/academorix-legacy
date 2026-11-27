@@ -35,7 +35,7 @@ export const submitJobResult = api(
       await requireVideoOn(a);
       fromPublicId("videoJob", req.id);
       const job = await inTenant(a.tenantID, (em) =>
-        em.findOne(VideoJobRow, { id: req.id as never }),
+        em.findOne(VideoJobRow, { id: req.id as never, kind: "match" }),
       );
       if (!job) throw APIError.notFound(NOT_FOUND);
       const m = await inTenant(a.tenantID, (em) =>

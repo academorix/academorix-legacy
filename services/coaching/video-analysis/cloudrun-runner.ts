@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: the "cloudrun" runner — the Doha CPU job on Cloud Run (ADR 0073): run one execution per analysis with per-job overrides, and the poll that settles executions whose callback was lost (failed, cancelled, timed out, finished without a result).
+// Purpose: the "cloudrun" runner — the Doha CPU job on Cloud Run (ADR 0073): run one execution per job of any kind (a match, a highlight cut, a skills clip, a trial day) with per-job overrides, and the poll that settles executions whose callback was lost (failed, cancelled, timed out, finished without a result).
 // Boundary: hands Cloud Run only the job id, the academy's public id, the callback URL and the job's enrol token; the worker's signed calls, result loading, outputs cleanup and allowance settling are batch-runner.ts's, shared with the GPU job.
 // Runtime: encore service (video-analysis)
 // Governing contract: docs/adr/0073-video-analysis-cpu-doha.md
@@ -39,26 +39,43 @@ export class CloudRunJobRunner implements VideoJobRunner {
   readonly name = "cloudrun" as const;
   readonly needsLocalVideo = false;
 
-  constructor(private readonly rt: CloudRunRuntime) {}
+  constructor(readonly runtime: CloudRunRuntime) {}
 
   async run(spec: VideoJobSpec): Promise<RunOutcome> {
     if (!spec.tenantId) throw APIError.internal("cloud run runner needs the job's academy");
+    const r = await this.runKind({
+      jobId: spec.jobId,
+      tenantId: spec.tenantId,
+      durationS: spec.durationS,
+    });
+    return { kind: "submitted", externalId: r.externalId };
+  }
+
+  /**
+   * One execution for one job of any kind (kind-jobs.ts): the same four values whatever the work.
+   * The kind and the spec reach the worker only in the signed `start` answer, from our row.
+   */
+  async runKind(job: {
+    jobId: string;
+    tenantId: string;
+    durationS: number | null;
+  }): Promise<{ externalId: string }> {
     // Visible to anyone who can read the execution: no key that reads video, only ids, the
     // callback URL and the enrol token, which starts one attempt once (batch-runner.ts).
     const env = [
-      { name: "VIDEO_JOB_ID", value: spec.jobId },
-      { name: "VIDEO_TENANT_ID", value: spec.tenantId },
-      { name: "VIDEO_CALLBACK_URL", value: this.rt.callbackUrl },
+      { name: "VIDEO_JOB_ID", value: job.jobId },
+      { name: "VIDEO_TENANT_ID", value: job.tenantId },
+      { name: "VIDEO_CALLBACK_URL", value: this.runtime.callbackUrl },
       {
         name: "VIDEO_ENROL_TOKEN",
-        value: deriveEnrolKey(this.rt.secret, spec.tenantId, spec.jobId),
+        value: deriveEnrolKey(this.runtime.secret, job.tenantId, job.jobId),
       },
     ];
-    const r = await this.rt.client.runJob({
+    const r = await this.runtime.client.runJob({
       env,
-      timeoutSeconds: attemptSeconds(spec.durationS),
+      timeoutSeconds: attemptSeconds(job.durationS),
     });
-    return { kind: "submitted", externalId: r.execution };
+    return { externalId: r.execution };
   }
 }
 

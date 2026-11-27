@@ -183,6 +183,13 @@ does not run. Any change needs this assessment updated and re-signed first.
   ends, whether it succeeds or fails; the job holds no persistent volume and scales to zero;
 - the result (`result.json`, numbers and ids only) is written back through a short-lived signed upload
   URL; nothing is written to any other bucket, database or cache;
+- a highlight or trial-day clip job (ADR 0073 decision 13; off everywhere, each kind behind its own
+  flag) also writes one blurred MP4 per clip and reel its own spec names, through short-lived signed
+  upload URLs into the job's own prefix of the same Doha bucket; the service copies each into its
+  file slot (the existing highlight / trial clip retention, consent-withdrawal deletion and signed
+  playback apply) and deletes the job's prefix when the job settles. Everyone the run did not keep is
+  blurred, and a re-run that finds other tracks than the stored ones stops before any clip is cut;
+  **draft for the owner and counsel**;
 - job logs carry job ids, timings, step names and error codes only, never a frame, a name or a shirt
   number.
 
@@ -612,7 +619,7 @@ The risk table of section 10 stands. These follow from sections 12 to 16:
 | 19 | A trialist (not a member) is measured without a valid consent | Low | High | Consent recorded on the trial registration against the current text version only; reviewer-only access; at once deletion on refusal or withdrawal; short retention |
 | 20 | Skills leaderboard exposes a child to other families | Medium | Medium | Anonymous ranks by default; a first name only with the academy setting and the child's `leaderboard_name` consent; coach can delete attempts |
 | 21 | A skills clip carries a parent's voice or a home background | Medium | Low | Sound never decoded (`-an`); clip never shown to other families, never downloadable, deleted on schedule; the consent text names it. Residual: the stored clip keeps its sound until purged (open owner item) |
-| 22 | The worker is given power to read video beyond its job | Low | High | Short-lived signed URLs per job (one GET for the video, one PUT for `result.json`); no bucket credentials; the job's service account has no project permissions; enrol token signs `start` once; no video-reading key in the job's environment |
+| 22 | The worker is given power to read video beyond its job | Low | High | Short-lived signed URLs per job (one GET for the video, one PUT for `result.json`, and for a clip job one PUT per clip and reel its own spec names, nothing else); no bucket credentials; the job's service account has no project permissions; enrol token signs `start` once; no video-reading key in the job's environment |
 | 23 | A Studio board keeps a child's identity after withdrawal | Low | Low | Boards carry shirt numbers only, never an athlete id or a name |
 | 24 | Staging data mistaken for real footage | Low | Medium | Staging runs only the fake runner on invented data and is never sent children's footage (staging-gcp is not in Doha); a real runner is refused without the signed assessment and allowance |
 

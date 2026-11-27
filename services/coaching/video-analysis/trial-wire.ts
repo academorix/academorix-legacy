@@ -117,6 +117,8 @@ export interface TrialAssessCutWire {
   sessionId: string;
   /** Assessments cut now. */
   created: number;
+  /** Assessments the Doha CPU job is cutting now (ready once it finishes). */
+  cutting: number;
   /** Linked, consented trialists without a confident moment of a clip kind. */
   withoutMoments: number;
   /** Assessments the clip step's result was refused for (nothing of them kept). */

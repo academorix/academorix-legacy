@@ -118,6 +118,8 @@ export interface TrialistLookup {
 export interface TrialAssessCut {
   sessionId: TrialVideoSessionId;
   created: number;
+  /** Assessments the Doha CPU job is cutting now (ready once it finishes). */
+  cutting: number;
   withoutMoments: number;
   failed: number;
 }

@@ -66,8 +66,12 @@ export interface HighlightReview {
 export interface HighlightCut {
   matchId: Id<"videoMatch">;
   created: number;
+  /** Reels the Doha CPU job is cutting now (they wait for the coach once it finishes). */
+  cutting: number;
   withoutMoments: number;
   failed: number;
+  /** The clip step's whole result was refused (nothing of it kept). */
+  refused?: boolean;
 }
 
 export interface HighlightPlay {

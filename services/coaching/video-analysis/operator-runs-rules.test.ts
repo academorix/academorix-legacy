@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   academyRow,
+  addKindTotals,
   estimatedCostMicros,
   monthOf,
   monthStart,
@@ -18,6 +19,7 @@ import {
   tallyFailures,
   type RunGroup,
 } from "./operator-runs-rules";
+import type { VideoRunsKindWire } from "./operator-runs-wire";
 
 const g = (over: Partial<RunGroup>): RunGroup => ({
   status: "succeeded",
@@ -188,5 +190,86 @@ describe("cost and the month card", () => {
     expect(series.at(-1)).toEqual({ day: "2026-11-17", runs: 3 });
     expect(series.find((x) => x.day === "2026-11-10")!.runs).toBe(1);
     expect(series.some((x) => x.day === "2026-10-01")).toBe(false);
+  });
+});
+
+describe("metering per footage minute and the CPU job's rate (G-5, G-6, ACA-907)", () => {
+  const AED = { currency: "AED" as const, minor: 48 };
+
+  it("once an operator sets the CPU job's rate, its seconds are estimated at that rate, not the GPU's", () => {
+    expect(runnerMicrosPerHour("cloudrun", 1_006_500, 1_250_000)).toBe(1_250_000);
+    expect(runCostMicros("cloudrun", 7200, 1_006_500, 1_250_000)).toBe(2_500_000);
+    const row = academyRow(
+      "ten_1",
+      [
+        g({ runner: "batch", gpu_seconds: "3600" }),
+        g({ runner: "cloudrun", runs: "2", gpu_seconds: "7200" }),
+      ],
+      1_006_500,
+      { cloudRunMicrosPerHour: 1_250_000 },
+    )!;
+    expect(row.estimatedCostMicros).toBe(1_006_500 + 2_500_000);
+    expect(row.unpricedRuns).toBe(0);
+    expect(
+      pricedSpendMicros(
+        [
+          { runner: "batch", gpu_seconds: "3600" },
+          { runner: "cloudrun", gpu_seconds: "3600" },
+        ],
+        1_006_500,
+        1_250_000,
+      ),
+    ).toBe(1_006_500 + 1_250_000);
+  });
+
+  it("an academy's footage minutes add up; no price set means no amount, never 0", () => {
+    const groups = [
+      g({ runner: "cloudrun", kind: "match", footage_minutes: "91" }),
+      g({ runner: "cloudrun", kind: "trial_analysis", footage_minutes: "10" }),
+      g({ runner: "cloudrun", kind: "highlights", footage_minutes: "0" }),
+    ];
+    const unpriced = academyRow("ten_1", groups, 1_006_500)!;
+    expect(unpriced.footageMinutes).toBe(101);
+    expect(unpriced.footageAmountMinor).toBeNull();
+    const priced = academyRow("ten_1", groups, 1_006_500, { footagePrice: AED })!;
+    expect(priced.footageAmountMinor).toBe(101 * 48);
+    expect(Number.isInteger(priced.footageAmountMinor)).toBe(true);
+  });
+
+  it("videos: only the kinds paid in videos count (a match, a trial day's analysis)", () => {
+    const row = academyRow("ten_1", [
+      g({ runner: "cloudrun", kind: "match", runs: "2" }),
+      g({ runner: "cloudrun", kind: "trial_analysis", runs: "1" }),
+      g({ runner: "cloudrun", kind: "highlights", runs: "5" }),
+      g({ runner: "cloudrun", kind: "skills", runs: "7" }),
+      g({ runner: "cloudrun", kind: "trial_clips", status: "running", runs: "1" }),
+    ])!;
+    expect(row.videosUsed).toBe(3);
+    expect(row.videosHeld).toBe(0);
+    expect(row.runs).toBe(16);
+  });
+
+  it("totals per kind add runs, footage minutes and compute seconds across academies", () => {
+    const into = new Map<string, VideoRunsKindWire>();
+    addKindTotals(into, [
+      g({ kind: "match", runs: "2", footage_minutes: "120", gpu_seconds: "7000" }),
+      g({ runs: "1", footage_minutes: "60", gpu_seconds: "100" }),
+      g({ kind: "skills", runs: "3", gpu_seconds: "90" }),
+      g({ kind: "unknown-kind", runs: "9" }),
+    ]);
+    addKindTotals(into, [g({ kind: "skills", runs: "1", gpu_seconds: "10" })]);
+    expect(into.get("match")).toEqual({
+      kind: "match",
+      runs: 3,
+      footageMinutes: 180,
+      computeSeconds: 7100,
+    });
+    expect(into.get("skills")).toEqual({
+      kind: "skills",
+      runs: 4,
+      footageMinutes: 0,
+      computeSeconds: 100,
+    });
+    expect(into.has("unknown-kind")).toBe(false);
   });
 });

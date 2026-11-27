@@ -19343,6 +19343,19 @@ export namespace video_analysis {
         reels: HighlightReelWire[]
     }
 
+    /**
+     * Spelled out (not derived from the list): the shape reaches an API wire Encore parses.
+     */
+    export type FootageCurrency = "AED" | "SAR" | "USD"
+
+    /**
+     * A footage minute's price: ISO currency and integer minor units (fils, halalas, cents).
+     */
+    export interface FootageMinutePrice {
+        currency: FootageCurrency
+        minor: number
+    }
+
     export interface HighlightClipWire {
         id: string
         ord: number
@@ -19371,6 +19384,11 @@ export namespace video_analysis {
         created: number
 
         /**
+         * Reels the Doha CPU job is cutting now (they wait for the coach once it finishes).
+         */
+        cutting: number
+
+        /**
          * Consented, confirmed players without a confident moment of a clip kind.
          */
         withoutMoments: number
@@ -19379,6 +19397,11 @@ export namespace video_analysis {
          * Reels the clip step's result was refused for (nothing of them is kept).
          */
         failed: number
+
+        /**
+         * The clip step's whole result was refused (nothing of it kept). Absent otherwise.
+         */
+        refused?: boolean
     }
 
     export interface HighlightPlayWire {
@@ -19628,6 +19651,11 @@ export namespace video_analysis {
          * Assessments cut now.
          */
         created: number
+
+        /**
+         * Assessments the Doha CPU job is cutting now (ready once it finishes).
+         */
+        cutting: number
 
         /**
          * Linked, consented trialists without a confident moment of a clip kind.
@@ -20185,8 +20213,14 @@ export namespace video_analysis {
         days: number
 
         academies: VideoRunsAcademyWire[]
+        /**
+         * Runs, footage minutes and compute seconds per kind of work in the window.
+         */
+        kinds: VideoRunsKindWire[]
+
         failures: VideoRunFailureWire[]
         recent: VideoRunWire[]
+        rates: VideoRunsRatesWire
     }
 
     export interface VideoRosterEntryWire {
@@ -20220,6 +20254,16 @@ export namespace video_analysis {
         runner: string
 
         /**
+         * match | highlights | skills | trial_analysis | trial_clips
+         */
+        kind: string
+
+        /**
+         * Footage minutes the run is metered for (0 for the fake and for work on metered footage).
+         */
+        footageMinutes: number
+
+        /**
          * queued | running | succeeded | failed
          */
         status: string
@@ -20232,7 +20276,7 @@ export namespace video_analysis {
         attempts: number
         gpuSeconds: number
         /**
-         * An estimate in micro-US$ from the GPU seconds; null while the runner has no price (cloudrun).
+         * An estimate in micro-US$ from the compute seconds; null while the runner has no rate (cloudrun).
          */
         estimatedCostMicros: number | null
 
@@ -20287,6 +20331,33 @@ export namespace video_analysis {
          * Runs of a runner with no price yet (the CPU Cloud Run job), left out of the estimate.
          */
         unpricedRuns: number
+
+        /**
+         * Footage minutes metered on the runs (the catalogue's per-job rounding; the fake never).
+         */
+        footageMinutes: number
+
+        /**
+         * Those minutes at the owner's price per footage minute, integer minor units; null: no price set.
+         */
+        footageAmountMinor: number | null
+    }
+
+    /**
+     * The runs of one kind of work across the academies in the window.
+     */
+    export interface VideoRunsKindWire {
+        /**
+         * match | highlights | skills | trial_analysis | trial_clips
+         */
+        kind: string
+
+        runs: number
+        footageMinutes: number
+        /**
+         * GPU seconds, or CPU seconds for the Doha job.
+         */
+        computeSeconds: number
     }
 
     /**
@@ -20301,12 +20372,37 @@ export namespace video_analysis {
         spendMicros: number
         budgetMicros: number
         /**
+         * Footage minutes metered this month, across the academies.
+         */
+        footageMinutes: number
+
+        /**
+         * Those minutes at the owner's price, integer minor units; null while no price is set.
+         */
+        footageAmountMinor: number | null
+
+        /**
          * The last 14 days, oldest first: `YYYY-MM-DD` and the runs started that day.
          */
         perDay: {
             day: string
             runs: number
         }[]
+    }
+
+    /**
+     * The rates the view used: both set by an operator, neither has a default.
+     */
+    export interface VideoRunsRatesWire {
+        /**
+         * The owner's price of a footage minute (integer minor units), or null: no price set.
+         */
+        footagePrice: FootageMinutePrice | null
+
+        /**
+         * The CPU job's cost per job-hour in micro-US$, or null: CPU runs are not priced.
+         */
+        cloudRunMicrosPerHour: number | null
     }
 
     export interface VideoSummaryAthleteWire {

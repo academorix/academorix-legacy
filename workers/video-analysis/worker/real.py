@@ -154,7 +154,13 @@ def _assign_goalkeepers(tracks: list[IdentifiedTrack], xy_of, length_m: float) -
             t.team_side = left if float(xy_of(t)[:, 0].mean()) < length_m / 2 else right
 
 
-def run_real(spec, *, weights_path: Optional[str] = None, report: Optional[RunReport] = None) -> dict:
+def run_real(
+    spec,
+    *,
+    weights_path: Optional[str] = None,
+    report: Optional[RunReport] = None,
+    boxes_sink: Optional[dict] = None,
+) -> dict:
     """Run the real pipeline over ``spec.video_path``; returns the result (wire dict)."""
     import supervision as sv
 
@@ -202,6 +208,8 @@ def run_real(spec, *, weights_path: Optional[str] = None, report: Optional[RunRe
     ball: list[Observation] = []
     det_counts: Counter = Counter()
     people_per_frame: list[int] = []
+    # Person boxes no track took (t_ms, box): always blurred by a clip step (boxes_sink only).
+    untracked: list[tuple[int, tuple[float, float, float, float]]] = []
     frame_w = frame_h = 0
     n = 0
     for frame in _timed_frames(ffmpeg_frames(spec.video_path, fps, info), rep):
@@ -221,6 +229,9 @@ def run_real(spec, *, weights_path: Optional[str] = None, report: Optional[RunRe
         tracked = tracker.update_with_detections(_sv_detections(people))
         rep.track_s += time.perf_counter() - a
         light = Frame(frame.index, frame.t_ms, frame.width, frame.height)
+        if boxes_sink is not None:
+            taken = {int(i) for i in tracked.class_id}
+            untracked.extend((frame.t_ms, d.box) for i, d in enumerate(people) if i not in taken)
         for idx, tid in zip(tracked.class_id, tracked.tracker_id):
             d = people[int(idx)]
             tid = int(tid)
@@ -305,6 +316,12 @@ def run_real(spec, *, weights_path: Optional[str] = None, report: Optional[RunRe
     paths, numbered = _paths(identified, h, n)
     paths = [smooth_path(p, fps) for p in paths]
     numbered = [(tid, t, f, p.xy) for (tid, t, f, _xy), p in zip(numbered, paths)]
+    if boxes_sink is not None:
+        from .clips import boxes_for_run
+
+        boxes_sink["boxes"] = boxes_for_run(
+            numbered, raw, untracked, frame_w, frame_h, int(round(1000 / fps))
+        ).to_wire()
     scale = 1.0 if calibrated else UNCALIBRATED_CONFIDENCE
 
     ball_frames = np.array([o.frame.index for o in ball], dtype=int)

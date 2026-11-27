@@ -291,7 +291,7 @@ export const retryMatchAnalysis = api(
             "The raw video is no longer kept (30 days after upload): delete this analysis and start a new one",
           );
         const attempts = await withTenant(await getOrm(), a, (em) =>
-          em.count(VideoJobRow, { matchId: m.id as never }),
+          em.count(VideoJobRow, { matchId: m.id as never, kind: "match" }),
         );
         if (attempts >= MAX_ANALYSIS_ATTEMPTS)
           throw APIError.failedPrecondition(
@@ -316,6 +316,7 @@ export const retryMatchAnalysis = api(
           await withTenant(await getOrm(), a, async (em) => {
             const open = await em.count(VideoJobRow, {
               matchId: m.id as never,
+              kind: "match",
               status: { $in: ["queued", "running"] },
             });
             if (!open)
@@ -364,6 +365,7 @@ export const cancelMatchAnalysis = api(
         const local = await withTenant(await getOrm(), a, (em) =>
           em.find(VideoJobRow, {
             matchId: m.id as never,
+            kind: "match",
             status: { $in: ["queued", "running"] },
             runner: { $nin: [...REMOTE_RUNNERS] },
           }),
@@ -381,7 +383,7 @@ export const cancelMatchAnalysis = api(
         await withTenant(await getOrm(), a, async (em) => {
           await em.nativeUpdate(
             VideoJobRow,
-            { matchId: m.id as never, status: { $in: ["queued", "running"] } },
+            { matchId: m.id as never, kind: "match", status: { $in: ["queued", "running"] } },
             { status: "failed", errorCode: "cancelled", finishedAt: new Date() },
           );
           await em.nativeUpdate(
@@ -527,7 +529,7 @@ export const approveMatch = api(
           });
           const job = await em.findOne(
             VideoJobRow,
-            { matchId: m.id, status: "succeeded" },
+            { matchId: m.id, kind: "match", status: "succeeded" },
             { orderBy: { createdAt: "desc" } },
           );
           for (const t of linked) {

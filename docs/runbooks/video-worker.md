@@ -315,7 +315,9 @@ exists, and every flag stays `"fake"`.
 
 | Piece | Where | State |
 | --- | --- | --- |
-| Runner `"cloudrun"` (match analysis) | `services/coaching/video-analysis/cloudrun-runner.ts`, `cloudrun-client.ts`, `cloudrun-config.ts` | Refused unless the server reads `video.privacy.assessmentSigned` as on, the environment has its job in `VIDEO_CLOUD_RUN_JOB_BY_ENV_NAME` (empty; validated to me-central1 at load), the callback secret and a GCP runtime identity, and the Video Analytics allowance is registered. Highlights, skills and trial days keep their refusal. |
+| Runner `"cloudrun"` (match analysis) | `services/coaching/video-analysis/cloudrun-runner.ts`, `cloudrun-client.ts`, `cloudrun-config.ts` | Refused unless the server reads `video.privacy.assessmentSigned` as on, the environment has its job in `VIDEO_CLOUD_RUN_JOB_BY_ENV_NAME` (empty; validated to me-central1 at load), the callback secret and a GCP runtime identity, and the Video Analytics allowance is registered. |
+| Other kinds on the same job (ADR 0073 decision 13) | `kind-jobs.ts`, `kind-loaders.ts`, `kind-jobs-rules.ts`; `CloudRunClipRunner` (`video.highlights.runner`, `video.trialDay.runner` for clips), `CloudRunSkillRunner` (`video.skills.runner`), a trial day's analysis (`video.trialDay.runner`) | The same refusals per kind flag. One `video_jobs` row per job with its `kind`; `start` answers the kind and serves that kind's one file; a clip job may write `<clip or reel id>.mp4` only for ids its own spec names, copied into the highlight / trial slots when the result loads (`files.storeVideoJobOutput`). A clip cut needs the match or trial session analysed on this job (the worker re-runs it for the boxes and refuses `tracks_mismatch` if the tracks differ). Skills answers `engine_not_configured` until the pose weights are on the image. |
+| Footage-minute metering (decision 14) | `video_jobs.footage_seconds` / `footage_minutes` (migration 11), `metering-rules.ts`, Ops "Video analysis runs" | Per job, the catalogue's `ceil_minute_min10`; a match and a trial day's analysis are metered (and reserve on the allowance), other kinds 0, the fake never. The two rates are platform settings with no default (`video.metering.footageMinutePrice`, `video.metering.cloudRunMicrosPerHour`): unset, Ops shows minutes and seconds and "No price set". |
 | Run / poll / cancel | Cloud Run Admin API v2 (`jobs.run` with overrides: task count 1, the attempt timeout, the job id, the academy's public id, the callback URL, the enrol token), execution read and cancel | The service's own runtime service account from the metadata server; no key. The `video-batch-poll` cron also settles lost callbacks, failures (`timeout` / `cancelled` / `worker_failed`) and deadlines for Cloud Run executions. |
 | Signed callback | `POST /video/worker/callback`, unchanged | `start` is accepted once per task attempt while Cloud Run reports the execution running (attempt = retries + 1); a pending execution answers 503 (the worker retries). |
 | CPU image | `workers/video-analysis/Dockerfile.cpu`, `requirements-cpu.txt` | No CUDA, no NVIDIA library (PyTorch CPU wheels); ffmpeg is Debian's **GPL** build (a hosted subprocess, never distributed); tini; weights from the Doha models bucket with the job's own service account (`WEIGHTS_STORE=gcs`), SHA-256 checked. |
@@ -404,9 +406,9 @@ owner; this section is the source):
   key for the rest of the attempt comes back over HTTPS and is held in memory only.
 - **Logs:** CloudWatch `/academorix/video-worker/<env>`, kept 30 days, step names and error codes
   only (no URL, no spec field, no result number, no video content).
-- **Retention of outputs:** everything a job writes (only `result.json` is allowed; clips are refused
-  until the clips lane brings its own retention) is deleted when the job settles, whatever the
-  outcome; the poll's sweep deletes it again 20 minutes later (after the last upload URL expired) and
+- **Retention of outputs:** everything a job writes (`result.json`, and for a clip job on the Doha
+  CPU job the MP4s its own spec names, copied first into their slots with their own retention and
+  consent-withdrawal deletion) is deleted when the job settles, whatever the outcome; the poll's sweep deletes it again 20 minutes later (after the last upload URL expired) and
   records it; deleting a match deletes its jobs' outputs; erasing an academy deletes its whole
   `video-jobs/` prefix. Raw video 30 days after upload (ADR 0041); derived numbers per the academy's
   retention.

@@ -33353,5 +33353,9 @@
   "ops.requirements.ask.academy": "Academy",
   "ops.settings.notEditable": "Not editable here",
   "ops.settings.list.empty": "No entries",
-  "ops.requirements.ask.confirm": "Ask the academy"
+  "ops.requirements.ask.confirm": "Ask the academy",
+  "settingGroup.documentExpiry": "Document expiry",
+  "ops.settings.group.notifications.documentExpiry": "Document expiry",
+  "setting.documentExpiry.reminderDays": "Document expiry reminders",
+  "setting.documentExpiry.reminderDays.description": "The days before a document expires on which its guardians are reminded, as whole numbers, with 0 for the day it expires. Each day is sent once. The standard is 30, 14, 7 and 0."
 }

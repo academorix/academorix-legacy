@@ -33353,5 +33353,9 @@
   "setting.option.documentType.gcc_id": "الهوية الوطنية الخليجية",
   "notifications.staff.video_analysis_failed.body": "تعذّر إكمال التحليل. افتح المباراة وحاول مرة أخرى.",
   "console.video.events.kind.shot": "تسديدة",
-  "ops.requirements.reviewDocOf": "راجِع {document} من {name}"
+  "ops.requirements.reviewDocOf": "راجِع {document} من {name}",
+  "settingGroup.documentExpiry": "انتهاء المستندات",
+  "ops.settings.group.notifications.documentExpiry": "انتهاء المستندات",
+  "setting.documentExpiry.reminderDays": "تذكيرات انتهاء المستندات",
+  "setting.documentExpiry.reminderDays.description": "الأيام التي تسبق انتهاء المستند ويُذكَّر فيها أولياء الأمور، بأعداد صحيحة، والصفر ليوم الانتهاء نفسه. يُرسَل التذكير مرة واحدة لكل يوم. المعتاد 30 و14 و7 و0."
 }

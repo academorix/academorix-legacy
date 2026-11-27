@@ -10,6 +10,7 @@ import config from "../config/settings";
 import facilities from "../../academy/facilities/settings-definitions";
 import files from "../files/settings-definitions";
 import development from "../../coaching/development/settings-definitions";
+import documents from "../../care/documents/settings-definitions";
 import finance from "../../money/finance/settings-definitions";
 import forms from "../forms/settings-definitions";
 import frontdesk from "../../academy/front-desk/settings-definitions";
@@ -97,6 +98,8 @@ export const PRODUCT_DEFINITIONS: readonly ProductDefinitions[] = [
   { product: "academorix", unit: "services/insights/assistant", file: assistant },
   { product: "academorix", unit: "services/money/finance", file: finance },
   { product: "care", unit: "services/care/safety", file: safety },
+  // Document expiry reminder days (ACA-1867).
+  { product: "care", unit: "services/care/documents", file: documents },
   { product: "academorix", unit: "services/academy/calendar-sync", file: calendar },
   { product: "vision", unit: "services/coaching/video-analysis", file: videoAnalysis },
   // sites.forms.botCheck (ACA-1059).

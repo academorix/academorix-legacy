@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "xls3gx";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1bmj420";
 
 export type SettingKey =
   | "accessibility.keepMessagesLonger"
@@ -107,6 +107,7 @@ export type SettingKey =
   | "dashboard.layouts"
   | "development.goalLimit"
   | "development.hideNumbersUnderAge"
+  | "documentExpiry.reminderDays"
   | "documents.hiddenTypes"
   | "documents.pdf.footerText"
   | "documents.policies.refund"
@@ -497,6 +498,7 @@ export interface SettingValues {
   "dashboard.layouts": unknown;
   "development.goalLimit": number;
   "development.hideNumbersUnderAge": number;
+  "documentExpiry.reminderDays": unknown;
   "documents.hiddenTypes": ("passport" | "national_id" | "emirates_id" | "gcc_id" | "medical_form" | "birth_certificate" | "photo_consent")[];
   "documents.pdf.footerText": unknown;
   "documents.policies.refund": unknown;
@@ -4626,6 +4628,50 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "options": [],
     "min": -1,
     "max": 18,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "documentExpiry.reminderDays": {
+    "key": "documentExpiry.reminderDays",
+    "module": "documents",
+    "type": "json",
+    "default": [
+      "30",
+      "14",
+      "7",
+      "0"
+    ],
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.documentExpiry.reminderDays",
+    "description": "setting.documentExpiry.reminderDays.description",
+    "keywords": [
+      "document",
+      "expiry",
+      "reminder",
+      "guardian",
+      "days",
+      "passport",
+      "medical"
+    ],
+    "page": "notifications",
+    "group": "documentExpiry",
+    "order": 1,
+    "control": "custom",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
     "unit": null,
     "surfaces": [
       "console"
@@ -16311,6 +16357,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         ]
       },
       {
+        "id": "documentExpiry",
+        "keys": [
+          "documentExpiry.reminderDays"
+        ]
+      },
+      {
         "id": "familyInvites",
         "keys": [
           "notifications.familyInvites.sms",
@@ -17129,6 +17181,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.development.goalLimit.description",
   "setting.development.hideNumbersUnderAge",
   "setting.development.hideNumbersUnderAge.description",
+  "setting.documentExpiry.reminderDays",
+  "setting.documentExpiry.reminderDays.description",
   "setting.documents.hiddenTypes",
   "setting.documents.hiddenTypes.description",
   "setting.documents.pdf.footerText",

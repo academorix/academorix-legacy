@@ -33354,5 +33354,9 @@
   "console.setup.requirements.documents.approvedNote": "Этот документ одобрен. Больше ничего не нужно.",
   "ops.requirements.doc.panelOf": "Проверка документа: {document}, {name}",
   "ops.requirements.doc.file": "Файл документа",
-  "console.home.today.brief.preparing": "Ваша утренняя сводка готовится."
+  "console.home.today.brief.preparing": "Ваша утренняя сводка готовится.",
+  "settingGroup.documentExpiry": "Истечение документов",
+  "ops.settings.group.notifications.documentExpiry": "Истечение документов",
+  "setting.documentExpiry.reminderDays": "Напоминания об истечении документов",
+  "setting.documentExpiry.reminderDays.description": "За сколько дней до истечения документа напоминать опекунам, целыми числами; 0 — в день истечения. Каждое напоминание отправляется один раз. Стандартно: 30, 14, 7 и 0."
 }

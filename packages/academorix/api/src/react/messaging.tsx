@@ -4,10 +4,10 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { useEffect, useRef, useState } from "react";
 
 import type { AcademorixClient } from "../client";
-import { newIdempotencyKey } from "../idempotency";
 import type { MessagingEvent } from "../http/messaging-stream";
 import { useApi } from "./api-context";
 import { usePresenceRoom, useRealtime } from "./collaboration";
+import { useIdempotentWrite } from "./idempotent-write";
 
 /*
  * Messaging (M10) hooks. Reads sit under "messages"; a write refreshes messages, the
@@ -85,34 +85,8 @@ export const messagingKeys = {
   search: (q: string) => ["messages", "search", q] as const,
 };
 
-type Arg<K extends keyof AcademorixClient> = AcademorixClient[K] extends (
-  a: infer A,
-  ...r: never[]
-) => unknown
-  ? A
-  : never;
-type WithoutKey<T> = Omit<T, "idempotencyKey"> & { idempotencyKey?: string };
-
 function useMessagingWrite<K extends keyof AcademorixClient>(method: K) {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (input: WithoutKey<Arg<K>>) => {
-      const full = {
-        ...input,
-        idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
-      } as Arg<K>;
-      return (
-        api[method] as (
-          a: Arg<K>,
-        ) => Promise<Awaited<ReturnType<Extract<AcademorixClient[K], (...a: never[]) => unknown>>>>
-      )(full);
-    },
-    onSettled: () =>
-      Promise.all(
-        ["messages", "notifications", "audit"].map((r) => qc.invalidateQueries({ queryKey: [r] })),
-      ),
-  });
+  return useIdempotentWrite(method, { roots: ["messages", "notifications", "audit"] });
 }
 
 export const useMessageInbox = (

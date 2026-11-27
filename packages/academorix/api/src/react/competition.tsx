@@ -1,11 +1,11 @@
 import type { Id, LadderStatus, SportKey } from "@academorix/domain";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 
 import type { AcademorixClient } from "../client";
 import type { FixtureQuery } from "../competition";
 import { endpointKeys } from "../generated/query-keys";
-import { newIdempotencyKey } from "../idempotency";
 import { useApi } from "./api-context";
+import { useIdempotentWrite } from "./idempotent-write";
 
 /*
  * Competition hooks. Keys sit under "competition"; writes also refresh the schedule roots
@@ -50,32 +50,8 @@ const SCHEDULE_ROOTS = [
   "schedule",
 ];
 
-type Arg<K extends keyof AcademorixClient> = AcademorixClient[K] extends (
-  a: infer A,
-  ...r: never[]
-) => unknown
-  ? A
-  : never;
-type WithoutKey<T> = Omit<T, "idempotencyKey"> & { idempotencyKey?: string };
-
 function useCompetitionWrite<K extends keyof AcademorixClient>(method: K) {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (input: WithoutKey<Arg<K>>) => {
-      const full = {
-        ...input,
-        idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
-      } as Arg<K>;
-      return (
-        api[method] as (
-          a: Arg<K>,
-        ) => Promise<Awaited<ReturnType<Extract<AcademorixClient[K], (...a: never[]) => unknown>>>>
-      )(full);
-    },
-    onSettled: () =>
-      Promise.all(SCHEDULE_ROOTS.map((r) => qc.invalidateQueries({ queryKey: [r] }))),
-  });
+  return useIdempotentWrite(method, { roots: SCHEDULE_ROOTS });
 }
 
 // --- ladders (row 2.34) ---------------------------------------------------------------------------

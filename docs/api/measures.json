@@ -6,7 +6,7 @@
   "sourceFiles": 1806,
   "sourceLines": 362137,
   "testFiles": 995,
-  "testLines": 212033,
+  "testLines": 212037,
   "endpoints": 2112
  },
  "casts": {
@@ -935,7 +935,7 @@
   },
   "medical": {
    "sourceLines": 2885,
-   "testLines": 2003,
+   "testLines": 2004,
    "casts": {
     "asAny": 0,
     "asNever": 71,
@@ -1196,7 +1196,7 @@
   },
   "reports": {
    "sourceLines": 6101,
-   "testLines": 2076,
+   "testLines": 2079,
    "casts": {
     "asAny": 0,
     "asNever": 58,

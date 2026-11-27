@@ -88,11 +88,14 @@ export function LoyaltyPanel({
       ) : null}
       {empty ? (
         <Rise index={3}>
-          <Card className="gap-1">
-            <Text testID="loyalty.empty" className="font-body-semibold text-base text-foreground">
-              {t("mobile.loyalty.empty.title")}
-            </Text>
-            <Text className="font-body text-sm text-muted">{t("mobile.loyalty.empty.body")}</Text>
+          <Card className="p-0">
+            <Empty
+              compact
+              pictogram="payment"
+              testID="loyalty.empty"
+              title={t("mobile.loyalty.empty.title")}
+              description={t("mobile.loyalty.empty.body")}
+            />
           </Card>
         </Rise>
       ) : null}

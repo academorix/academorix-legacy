@@ -21,6 +21,7 @@ import {
 import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
 import { AiMark } from "@/components/ui/ai-mark";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { Empty } from "@/components/ui/empty";
 import { MessageScreen } from "@/components/ui/message-screen";
 import { HeroPoster } from "@/components/ui/hero-poster";
 import { Pill } from "@/components/ui/pill";
@@ -194,9 +195,12 @@ export default function SkillChallengeScreen() {
                       : t("mobile.skills.boardNamesOff")}
                 </Text>
                 {d.leaderboard.length === 0 ? (
-                  <Text className="font-body text-sm text-muted">
-                    {t("mobile.skills.boardEmpty")}
-                  </Text>
+                  <Empty
+                    compact
+                    pictogram="report"
+                    testID="skills.board.empty"
+                    title={t("mobile.skills.boardEmpty")}
+                  />
                 ) : (
                   <StripeRow
                     testID="skills.board"

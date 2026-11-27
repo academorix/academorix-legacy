@@ -311,6 +311,406 @@
       "from": "site-demo.test.ts",
       "to": "src/__tests__/site-demo.test.ts",
       "purpose": "Builds a demo academy through the services' own endpoints and dumps its public site answers for screenshots when SITES_DEMO_DUMP is set; skipped otherwise."
+    },
+    {
+      "from": "imports.ts",
+      "to": "src/modules/consent/actions/contact-imports.action.ts",
+      "purpose": "Declares the CSV contact import endpoints (spec 048 row 2.75): addresses matched to this academy's Recipients only (never a minor), `pending_double_opt_in` in the ledger, and the person's own confirmation link."
+    },
+    {
+      "from": "imports-e2e.test.ts",
+      "to": "src/modules/consent/actions/__tests__/contact-imports-e2e.action.test.ts",
+      "purpose": "End-to-end guards on the contact import through the real dispatcher: an unconfirmed imported contact gets no send on any channel and counts as excluded."
+    },
+    {
+      "from": "phase2.test.ts",
+      "to": "src/__tests__/phase2.test.ts",
+      "purpose": "Tests marketing Phase 2 through the real endpoints: the contact import never counts as an opt-in, and an A/B campaign sends each variant to its test share before the winner."
+    },
+    {
+      "from": "retention-window.ts",
+      "to": "src/modules/website_leads/services/retention-window.service.ts",
+      "purpose": "The days of a fixed retention window from the platform settings, used by the website lead and CRM hand-off purges."
+    },
+    {
+      "from": "site-app.ts",
+      "to": "src/modules/site/actions/site-app.action.ts",
+      "purpose": "Declares the endpoint for the academy's own store app on its website: whether the branded app add-on runs and its store listing."
+    },
+    {
+      "from": "site-asks.ts",
+      "to": "src/modules/site/actions/site-asks.action.ts",
+      "purpose": "Declares the website asks: ask staff to be shown, a staff member's own website profile, ask a guardian to quote them and their answer; ids only in notifications."
+    },
+    {
+      "from": "site-assistant.ts",
+      "to": "src/modules/site/actions/site-assistant.action.ts",
+      "purpose": "Declares the Assistant in the Website editor: section and translation drafts written from the site's public words, kept as drafts a person places and approves, never published by themselves."
+    },
+    {
+      "from": "site-downloads.ts",
+      "to": "src/modules/site/actions/site-downloads.action.ts",
+      "purpose": "Declares website downloads: an editor registers a PDF from platform/files, visitors get it only from a visible download section, unused ones are purged by a cron."
+    },
+    {
+      "from": "site-forms.ts",
+      "to": "src/modules/site/actions/site-forms.action.ts",
+      "purpose": "Declares the website forms for the sites Worker (bearer, signed stamp, visitor check, code, idempotency, hand-off to people as a website lead) and their console settings."
+    },
+    {
+      "from": "site-hub.ts",
+      "to": "src/modules/site/actions/site-hub.action.ts",
+      "purpose": "Declares marketing's side of the organisation hub page: which academies have a published website, and the published hub of a slug host."
+    },
+    {
+      "from": "site-images.ts",
+      "to": "src/modules/site/actions/site-images.action.ts",
+      "purpose": "Declares website pictures: registration by an editor, the photo rule (photo and marketing consent for every tagged athlete), the public picture path, withdrawal deletes at once, the 30-day purge."
+    },
+    {
+      "from": "site-language-reads.ts",
+      "to": "src/modules/site/actions/site-language-reads.action.ts",
+      "purpose": "Declares the native reader's record per site language in Ops (who read it, when, who recorded it) and the Beta language rule at publish."
+    },
+    {
+      "from": "site-links.ts",
+      "to": "src/modules/site/actions/site-links.action.ts",
+      "purpose": "Declares the endpoint that copies the picture of a video or social post block once, server-side under the outbound fetch guard; no third-party script or frame on a site."
+    },
+    {
+      "from": "site-marks-demo-api.ts",
+      "to": "src/modules/site/actions/site-marks-demo.action.ts",
+      "purpose": "Declares the internal write of the demo verification marks, for the demo seed only; refused in production."
+    },
+    {
+      "from": "site-news.ts",
+      "to": "src/modules/site/actions/site-news.action.ts",
+      "purpose": "Declares website news: staff drafts under a version guard, publish now or at a set time, take off and delete; the public live posts, topics and one post by address."
+    },
+    {
+      "from": "site-policies.ts",
+      "to": "src/modules/site/actions/site-policies.action.ts",
+      "purpose": "Declares the academy's policies (privacy, refunds, terms) started from the platform templates with every publish kept, the money words, and the operators' template publishing."
+    },
+    {
+      "from": "site-post-checks.ts",
+      "to": "src/modules/site/actions/site-post-checks.action.ts",
+      "purpose": "Declares the daily check that asks each social post link whether the post still answers; only not found and gone count."
+    },
+    {
+      "from": "site-schedule.ts",
+      "to": "src/modules/site/actions/site-schedule.action.ts",
+      "purpose": "Declares scheduled publishing: the draft as it was when scheduled, drift until included, cancel and undo, and the minute runner that publishes or marks it failed."
+    },
+    {
+      "from": "site-staff-declaration.ts",
+      "to": "src/modules/site/actions/site-staff-declaration.action.ts",
+      "purpose": "Declares the staff declaration of the Coaches section: the person in charge confirms only adult staff appear; who and when come from the session and the server clock."
+    },
+    {
+      "from": "site-teams.ts",
+      "to": "src/modules/site/actions/site-teams.action.ts",
+      "purpose": "Declares the Teams page of the Website editor: one read for every team and a staged write published with Publish changes."
+    },
+    {
+      "from": "site-templates.ts",
+      "to": "src/modules/site/actions/site-templates.action.ts",
+      "purpose": "Declares the starter template catalogue: Ops edits, publishes and retires frozen versions; an academy builds its draft from the live version."
+    },
+    {
+      "from": "site-versions.ts",
+      "to": "src/modules/site/actions/site-versions.action.ts",
+      "purpose": "Declares the website's published versions: list newest first, read one to compare, restore it as the draft through the save guard."
+    },
+    {
+      "from": "site-widget-connect.ts",
+      "to": "src/modules/site/actions/site-widget-connect.action.ts",
+      "purpose": "Declares connecting a WordPress plugin or Shopify app: a public ask with hashed code and poll value, an admin's yes in the console, single use, 10-minute expiry, cancel and disconnect."
+    },
+    {
+      "from": "site-widget-keys.ts",
+      "to": "src/modules/site/actions/site-widget-keys.action.ts",
+      "purpose": "Declares publishable widget keys and their allowed sites: limits, rotation with grace, revoke behind a fresh second factor, unknown-site reports and usage counts."
+    },
+    {
+      "from": "site-widgets.ts",
+      "to": "src/modules/site/actions/site-widgets.action.ts",
+      "purpose": "Declares saved widgets: the settings of a widget set up by the academy (look, mode, key, branch), never a person."
+    },
+    {
+      "from": "site-words-ops.ts",
+      "to": "src/modules/site/actions/site-words-ops.action.ts",
+      "purpose": "Declares the word catalogue in Ops: the phrases, drafts, the two-operator approval, export and import, and who to ask for access."
+    },
+    {
+      "from": "site-words.ts",
+      "to": "src/modules/site/actions/site-words.action.ts",
+      "purpose": "Declares the words a website is served (public, by host) and the academy's own words for the fixed list of phrases."
+    },
+    {
+      "from": "site-coach-answers.ts",
+      "to": "src/modules/site/queries/site-coach-answers.query.ts",
+      "purpose": "Declares the read of the chosen coaches' own answers to 'Show me on the academy website' for the Website editor."
+    },
+    {
+      "from": "site-offers.ts",
+      "to": "src/modules/site/queries/site-offers.query.ts",
+      "purpose": "Declares the read of offers and camps a fees section can show, and turns commerce's answer into public terms; never a code or a person."
+    },
+    {
+      "from": "site-asks-erasure.ts",
+      "to": "src/modules/site/listeners/site-asks-erasure.listener.ts",
+      "purpose": "On `identity.account-erased`, forgets the member in every academy's website asks and staff website profile. Idempotent."
+    },
+    {
+      "from": "site-coach-cache.ts",
+      "to": "src/modules/site/listeners/site-coach-cache.listener.ts",
+      "purpose": "Drops an academy's cached live site data when a chosen coach's answer, staff record or role changes, so a withdrawal shows on the next render."
+    },
+    {
+      "from": "site-ops-erasure.ts",
+      "to": "src/modules/site/listeners/site-ops-erasure.listener.ts",
+      "purpose": "On `identity.account-erased`, replaces the display names kept on the platform's global website content (word changes, language reads); ids stay."
+    },
+    {
+      "from": "site-results-cache.ts",
+      "to": "src/modules/site/listeners/site-results-cache.listener.ts",
+      "purpose": "Drops an academy's cached live site data when a fixture, result or team switch shown in its results section changes; ids only."
+    },
+    {
+      "from": "site-coaches.ts",
+      "to": "src/modules/site/services/site-coaches.service.ts",
+      "purpose": "Decides which chosen coaches appear on a website now: an active staff record with a staff role and their own yes, in the section's order, never a family member."
+    },
+    {
+      "from": "site-marks.ts",
+      "to": "src/modules/site/services/site-marks.service.ts",
+      "purpose": "The one reader of verification marks for a site's live data (`siteMarksOf`): asks the verification source and lets only the shown coaches' marks travel."
+    },
+    {
+      "from": "site-news-pictures.ts",
+      "to": "src/modules/site/services/site-news-pictures.service.ts",
+      "purpose": "The live news posts and the pictures they use, as the picture path reads them; apart from the news endpoints to avoid an import cycle."
+    },
+    {
+      "from": "site-results.ts",
+      "to": "src/modules/site/services/site-results.service.ts",
+      "purpose": "Puts competition's fixtures and results in the site's shape: the academy's labels, public keys instead of ids, scores only while they show."
+    },
+    {
+      "from": "site-team-switches.ts",
+      "to": "src/modules/site/services/site-team-switches.service.ts",
+      "purpose": "Reads what the published site shows per team (`site_team_switches`), apart from the Teams endpoints so the live data can read it."
+    },
+    {
+      "from": "site-version-store.ts",
+      "to": "src/modules/site/services/site-version-store.service.ts",
+      "purpose": "Writes the website's published versions (`site_versions`) for the publish, apart from the version endpoints."
+    },
+    {
+      "from": "site-words-cache.ts",
+      "to": "src/modules/site/services/site-words-cache.service.ts",
+      "purpose": "The composed words of an academy kept 60 seconds in this process, droppable by policies and trial terms without an import cycle."
+    },
+    {
+      "from": "site-words-store.ts",
+      "to": "src/modules/site/services/site-words-store.service.ts",
+      "purpose": "The platform word catalogue's global store: the seed, the live copy per phrase and the versions; every read is `withGlobal`."
+    },
+    {
+      "from": "platform-settings.ts",
+      "to": "src/modules/site/services/platform-settings.service.ts",
+      "purpose": "This service's reader of platform (Ops) settings, `platformInteger(key, default, { min, max })`."
+    },
+    {
+      "from": "site-live-document.ts",
+      "to": "src/modules/site/functions/site-live-document.function.ts",
+      "purpose": "Pure: which copy of an academy's website a caller gets (published or draft preview), shared by the public paths and the resolve."
+    },
+    {
+      "from": "challenge-provider.ts",
+      "to": "src/modules/site/drivers/challenge-provider.driver.ts",
+      "purpose": "The visitor check on website forms behind one provider port: the real Turnstile adapter, the recording fake and the override seam refused outside tests and previews."
+    },
+    {
+      "from": "site-marks-demo.ts",
+      "to": "src/modules/site/drivers/site-marks-demo.driver.ts",
+      "purpose": "The non-production stand-in for the verification source: which demo academies and coaches are marked; never read or written in production."
+    },
+    {
+      "from": "site-ops-auth.ts",
+      "to": "src/modules/site/access/site-ops.policy.ts",
+      "purpose": "Who may edit the platform's website content in Ops: a live operator session with a second factor and the `website_content` capability; anyone else gets not_found."
+    },
+    {
+      "from": "site-policy-seed.ts",
+      "to": "src/database/seeders/site-policy-seed.seeder.ts",
+      "purpose": "Version 1 of the platform's policy templates (privacy, refunds, terms) that fill an empty catalogue."
+    },
+    {
+      "from": "site-words-extra.ts",
+      "to": "src/database/seeders/site-words-extra.seeder.ts",
+      "purpose": "Extra seed words in English, Arabic and Russian that the word catalogue store adds to the seed file."
+    },
+    {
+      "from": "test-fixtures.ts",
+      "to": "src/contracts/testing/test-fixtures.ts",
+      "purpose": "Test helper: starts and publishes the platform's privacy template so a test can publish a site."
+    },
+    {
+      "from": "challenge-provider.test.ts",
+      "to": "src/modules/site/drivers/__tests__/challenge-provider.driver.test.ts",
+      "purpose": "Checks the visitor check port: the recording fake, the override seam and the real adapter against a stubbed network."
+    },
+    {
+      "from": "site-asks.test.ts",
+      "to": "src/modules/site/actions/__tests__/site-asks.action.test.ts",
+      "purpose": "Tests the website asks: who is asked and how often, the staff profile, the guardian quote answer, ids-only notifications and erasure."
+    },
+    {
+      "from": "site-assistant.test.ts",
+      "to": "src/modules/site/actions/__tests__/site-assistant.action.test.ts",
+      "purpose": "Tests the editor's Assistant drafts: written from public words, kept as drafts, editors only, only while the academy's AI is on, isolated per academy."
+    },
+    {
+      "from": "site-blocks.test.ts",
+      "to": "src/modules/site/actions/__tests__/site-blocks.action.test.ts",
+      "purpose": "Tests the wave 3f backend: website PDFs, copied post pictures, the public view's pictures, files and app, branch keys and a trial's coach."
+    },
+    {
+      "from": "site-coaches.test.ts",
+      "to": "src/modules/site/services/__tests__/site-coaches.service.test.ts",
+      "purpose": "Tests which coaches appear on a website: their own yes, active staff only, chosen refs in order, never a family member, and the cache drop."
+    },
+    {
+      "from": "site-forms.test.ts",
+      "to": "src/modules/site/actions/__tests__/site-forms.action.test.ts",
+      "purpose": "Tests the website forms: Worker bearer, signed stamp, challenge, codes, idempotency, the website lead hand-off, console settings and tenant isolation."
+    },
+    {
+      "from": "site-images.test.ts",
+      "to": "src/modules/site/actions/__tests__/site-images.action.test.ts",
+      "purpose": "Tests website pictures: registration, the photo consent rule, the single not_found, withdrawal, the 30-day purge and tenant isolation."
+    },
+    {
+      "from": "site-language-reads.test.ts",
+      "to": "src/modules/site/actions/__tests__/site-language-reads.action.test.ts",
+      "purpose": "Tests the native reader's record per language and the Beta language rule at publish."
+    },
+    {
+      "from": "site-marks-live.test.ts",
+      "to": "src/modules/site/services/__tests__/site-marks-live.service.test.ts",
+      "purpose": "Tests that marks reach the live payload only for shown coaches, on the public key, with the academy's day."
+    },
+    {
+      "from": "site-marks-production.test.ts",
+      "to": "src/modules/site/services/__tests__/site-marks-production.service.test.ts",
+      "purpose": "Tests the production guard of the demo marks: the write is refused and the reader answers no marks."
+    },
+    {
+      "from": "site-marks.test.ts",
+      "to": "src/modules/site/services/__tests__/site-marks.service.test.ts",
+      "purpose": "Tests the one marks reader: the default source says nothing, extra source data never travels, unreadable is no mark, per-academy demo stand-in."
+    },
+    {
+      "from": "site-news.test.ts",
+      "to": "src/modules/site/actions/__tests__/site-news.action.test.ts",
+      "purpose": "Tests website news: drafts, version guard, publish now or later, take off, delete, the public list and post, the author's own yes."
+    },
+    {
+      "from": "site-offers.test.ts",
+      "to": "src/modules/site/queries/__tests__/site-offers.query.test.ts",
+      "purpose": "Tests offers and the announcement bar on the website: checked as the caller, public terms, expiry and the bar's dates and link."
+    },
+    {
+      "from": "site-ops-content.test.ts",
+      "to": "src/modules/site/actions/__tests__/site-ops-content.action.test.ts",
+      "purpose": "Tests what Ops needs around the word catalogue and starter templates: approver, rewording academies, reseed, publish checks, export and import."
+    },
+    {
+      "from": "site-ops-erasure.test.ts",
+      "to": "src/modules/site/listeners/__tests__/site-ops-erasure.listener.test.ts",
+      "purpose": "Tests that an erased account's name on global website content is replaced, ids and other names stay, and a redelivery changes nothing."
+    },
+    {
+      "from": "site-policies.test.ts",
+      "to": "src/modules/site/actions/__tests__/site-policies.action.test.ts",
+      "purpose": "Tests the academy's policies: started from the template, publishes kept, review needed when the template moves, a privacy policy before going live."
+    },
+    {
+      "from": "site-policy-seed.test.ts",
+      "to": "src/database/seeders/__tests__/site-policy-seed.seeder.test.ts",
+      "purpose": "Checks the refunds template's next version drops the card refund, payment time and never-expiring credit promises; version 1 stays."
+    },
+    {
+      "from": "site-post-checks.test.ts",
+      "to": "src/modules/site/actions/__tests__/site-post-checks.action.test.ts",
+      "purpose": "Tests the daily post link check against a fake network: only not found and gone count."
+    },
+    {
+      "from": "site-results.test.ts",
+      "to": "src/modules/site/services/__tests__/site-results.service.test.ts",
+      "purpose": "Tests fixtures and results in the site data: labels, public keys, scores only while they show, nothing about a person."
+    },
+    {
+      "from": "site-schedule.test.ts",
+      "to": "src/modules/site/actions/__tests__/site-schedule.action.test.ts",
+      "purpose": "Tests scheduled publishing: the frozen draft, drift, cancel and undo, the minute runner, AI drafts left out, isolation."
+    },
+    {
+      "from": "site-staff-declaration.test.ts",
+      "to": "src/modules/site/actions/__tests__/site-staff-declaration.action.test.ts",
+      "purpose": "Tests the staff declaration: who and when from the server, once per academy per day, name null after erasure, isolation."
+    },
+    {
+      "from": "site-teams.test.ts",
+      "to": "src/modules/site/actions/__tests__/site-teams.action.test.ts",
+      "purpose": "Tests the Teams page: the read, staged writes, Discard, a coach only after their yes, no results under 9, permissions and isolation."
+    },
+    {
+      "from": "site-templates.test.ts",
+      "to": "src/modules/site/actions/__tests__/site-templates.action.test.ts",
+      "purpose": "Tests the starter templates: frozen versions, complete languages before publish, retired ones not offered, operators only."
+    },
+    {
+      "from": "site-v2-content.test.ts",
+      "to": "src/modules/site/actions/__tests__/site-v2-content.action.test.ts",
+      "purpose": "Tests the site content contract part 1: sport and branch keys, trial ages, stable keys per version, new kinds checked, nothing internal public."
+    },
+    {
+      "from": "site-v2-pictograms.test.ts",
+      "to": "src/modules/site/actions/__tests__/site-v2-pictograms.action.test.ts",
+      "purpose": "Tests a feature item's pictogram end to end: saved, published, carried by resolve, anything else refused."
+    },
+    {
+      "from": "site-versions.test.ts",
+      "to": "src/modules/site/actions/__tests__/site-versions.action.test.ts",
+      "purpose": "Tests the published versions: listing, compare, restore as draft, the last 50 kept, editors only, isolation."
+    },
+    {
+      "from": "site-widget-connect.test.ts",
+      "to": "src/modules/site/actions/__tests__/site-widget-connect.action.test.ts",
+      "purpose": "Tests connecting a plugin or app: hashed ask, the admin's yes, single use, expiry, cancel, key limit, disconnect, isolation."
+    },
+    {
+      "from": "site-widget-keys.test.ts",
+      "to": "src/modules/site/actions/__tests__/site-widget-keys.action.test.ts",
+      "purpose": "Tests publishable widget keys: allowed origins, limits, rotation and grace, revoke with a fresh second factor, unknown sites, usage."
+    },
+    {
+      "from": "site-widgets.test.ts",
+      "to": "src/modules/site/actions/__tests__/site-widgets.action.test.ts",
+      "purpose": "Tests saved widgets: save, change, list, delete, field checks, editors only, isolation and fail-closed RLS."
+    },
+    {
+      "from": "site-words.test.ts",
+      "to": "src/modules/site/actions/__tests__/site-words.action.test.ts",
+      "purpose": "Tests the word catalogue: seed integrity, the two-operator approval, an academy's own words and isolation between academies."
+    },
+    {
+      "from": "widget-events-list.test.ts",
+      "to": "src/__tests__/widget-events-list.test.ts",
+      "purpose": "Pins the widget count events listed in the domain to the table's CHECK list in the migrations."
     }
   ],
   "keep": [
@@ -319,20 +719,54 @@
     "db.ts",
     "encore.service.ts",
     "erasure.ts",
+    "orm.ts",
     "migrations/10_erasure.up.sql",
     "migrations/12_site_renderer.up.sql",
     "migrations/13_site_live_documents.up.sql",
     "migrations/14_crm_leads.up.sql",
+    "migrations/15_ab_tests_imports.up.sql",
+    "migrations/16_site_images.up.sql",
+    "migrations/17_site_versions.up.sql",
+    "migrations/18_site_forms.up.sql",
     "migrations/1_marketing.up.sql",
+    "migrations/21_site_assistant_schedule.up.sql",
+    "migrations/23_site_news.up.sql",
+    "migrations/24_site_widget_keys.up.sql",
+    "migrations/25_site_draft_meta.up.sql",
+    "migrations/26_site_widgets.up.sql",
+    "migrations/27_site_asks.up.sql",
+    "migrations/28_site_downloads.up.sql",
+    "migrations/29_site_words.up.sql",
     "migrations/2_automations.up.sql",
+    "migrations/30_site_templates.up.sql",
+    "migrations/31_site_policies.up.sql",
+    "migrations/32_site_content_ops.up.sql",
+    "migrations/33_site_team_switches.up.sql",
+    "migrations/34_site_downloads_removed_post_checks.up.sql",
+    "migrations/35_site_languages_15.up.sql",
+    "migrations/36_site_language_reads.up.sql",
+    "migrations/37_site_widget_connect.up.sql",
+    "migrations/38_site_demo_marks.up.sql",
+    "migrations/39_connect_region_approver.up.sql",
     "migrations/3_conversions.up.sql",
+    "migrations/40_site_schedule_due.up.sql",
+    "migrations/41_site_staff_declaration.up.sql",
+    "migrations/42_site_team_staged_touched.up.sql",
+    "migrations/44_site_preview_grants.up.sql",
     "migrations/4_website_leads.up.sql",
     "migrations/5_template_versions.up.sql",
     "migrations/6_short_links.up.sql",
     "migrations/7_site_documents.up.sql",
     "migrations/8_referrals.up.sql",
     "migrations/9_campaign_job.up.sql",
-    "orm.ts"
+    "seed/site-policy-templates.json",
+    "seed/site-templates.json",
+    "seed/site-words.json"
   ],
-  "stubs": []
+  "stubs": [],
+  "updated": {
+    "on": "2026-11-27",
+    "issue": "ACA-1904",
+    "note": "Brought up to date with the base: the files added since the review (the site revamp endpoints, listeners and helpers, the contact import, the visitor check driver and their tests) get a destination; every migration and the seed JSON stay at the root."
+  }
 }

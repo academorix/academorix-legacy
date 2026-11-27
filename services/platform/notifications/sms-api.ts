@@ -22,6 +22,7 @@ import { getOrm } from "./orm";
 import { isE164, ProviderError } from "./providers/sms";
 import { managedLimit, managedUsage, type ManagedUsage } from "./quota";
 import { SMS_REGISTRY, smsProvider } from "./providers/registry";
+import { textSuppressed } from "./text-suppressions";
 import {
   credentialsFor,
   loadSmsConfig,
@@ -352,6 +353,13 @@ export const verifySmsProviderConfig = api(
               };
             const provider = smsProvider(cfg.provider);
             const academy = await academyOf(a.tenantID);
+            // Every text checks the suppression list first, the test text too (ACA-2203).
+            if (await textSuppressed(em, "sms", to))
+              return {
+                status: cfg.status,
+                message:
+                  "This number replied STOP to this academy's texts. Send START from it, or test with another number.",
+              };
             try {
               await provider.verifyCredentials(creds);
               await provider.send(

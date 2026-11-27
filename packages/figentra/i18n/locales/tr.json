@@ -24614,7 +24614,7 @@
   "familyConsent.point.use.body": "Çocuklarınızın profilleri, devam durumu ve gelişimi ile akademinin kaydettiği fotoğraf ve videolar. Sağlık ve çocuk koruma kayıtları ayrı tutulur ve hiçbir zaman yapay zekâ veya analiz için kullanılmaz.",
   "familyConsent.point.storage.title": "Nerede saklanıyor",
   "familyConsent.point.processing.title": "Yapay zekâ ve video nerede işleniyor",
-  "familyConsent.point.processing.body": "Video analizi AB’deki güvenli sunucularda ya da AB kullanılamıyorsa ABD’de yapılır. Verileriniz barındırma bölgemizde saklanır.",
+  "familyConsent.point.processing.body": "Academorix AI, Anthropic’in ABD’deki güvenli sunucularında çalışır. Akademiniz video analizi kullandığında bu analiz AB’deki güvenli sunucularda ya da AB kullanılamıyorsa ABD’de yapılır.",
   "familyConsent.point.until.title": "Onay verene kadar",
   "familyConsent.point.until.body": "Video analizi, Academorix AI ve giyilebilir cihazlar çocuklarınız için kapalı kalır. Onayınızı istediğiniz zaman Ayarlar’dan geri çekebilirsiniz.",
   "familyConsent.documents": "Belgelerin tamamı",

@@ -740,6 +740,26 @@ ru catalogues (the twelve newer catalogues fall back to English, ACA-2125).
 
 The older texts above (the UAE and Ireland wording) are kept as the record of what was shown before.
 
+### First-use family consent, version `1.0+2026-11-27.3` (CTO ruling of 27 Nov 2026, final copy)
+
+The processing point of the first-use family consent (`familyConsent.point.processing.body`, the
+versioned slot of `FAMILY_CONSENT_VERSION`) reads as below, true today: Academorix AI runs on
+Anthropic in the US (Amazon Bedrock in the EU is an option that is off, so it is not claimed), and
+video analysis is said only for when an academy uses it. The version moved from `2026-11-27.2`
+(never released), so every guardian is asked again. The storage sentence is in the en / ar / ru
+words only; the twelve newer catalogues carry the AI and video sentences (ACA-2125: hosting texts
+wait for a native reader).
+
+- en: Academorix AI runs on Anthropic's secure servers in the US. When your academy uses video
+  analysis, it runs on secure servers in the EU, or in the US if the EU is unavailable. Your data is
+  stored in our hosting region.
+- ar: يعمل Academorix AI على خوادم Anthropic الآمنة في الولايات المتحدة. وعندما تستخدم أكاديميتك
+  تحليل الفيديو، يجري التحليل على خوادم آمنة في الاتحاد الأوروبي، أو في الولايات المتحدة إذا تعذّرت
+  المعالجة في الاتحاد الأوروبي. وتُخزَّن بياناتك في منطقة الاستضافة الخاصة بنا.
+- ru: Academorix AI работает на защищённых серверах Anthropic в США. Когда ваша академия использует
+  видеоанализ, он выполняется на защищённых серверах в ЕС, а если ЕС недоступен — в США. Ваши данные
+  хранятся в нашем регионе хостинга.
+
 ### B12. Video and your child: one guardian text for counsel (DRAFT, ACA-871)
 
 Status: **DRAFT for counsel's approval, not in code.** Written on 26 Nov 2026 on the CTO's

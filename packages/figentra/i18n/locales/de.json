@@ -24614,7 +24614,7 @@
   "familyConsent.point.use.body": "Die Profile, die Anwesenheit und die Fortschritte Ihrer Kinder sowie die Fotos und Videos, die die Akademie aufnimmt. Medizinische Unterlagen und Kinderschutz-Unterlagen werden getrennt aufbewahrt und nie für KI oder Analysen verwendet.",
   "familyConsent.point.storage.title": "Wo sie gespeichert werden",
   "familyConsent.point.processing.title": "Wo KI und Video verarbeitet werden",
-  "familyConsent.point.processing.body": "Die Videoanalyse läuft auf sicheren Servern in der EU oder, wenn die EU nicht verfügbar ist, in den USA. Ihre Daten werden in unserer Hosting-Region gespeichert.",
+  "familyConsent.point.processing.body": "Academorix AI läuft auf sicheren Servern von Anthropic in den USA. Wenn Ihre Akademie die Videoanalyse nutzt, läuft sie auf sicheren Servern in der EU oder, wenn die EU nicht verfügbar ist, in den USA.",
   "familyConsent.point.until.title": "Bis Sie zustimmen",
   "familyConsent.point.until.body": "Videoanalyse, Academorix AI und Wearables bleiben für Ihre Kinder ausgeschaltet. Sie können Ihre Einwilligung jederzeit in den Einstellungen widerrufen.",
   "familyConsent.documents": "Die vollständigen Dokumente",

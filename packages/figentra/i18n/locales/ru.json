@@ -30424,7 +30424,7 @@
   "familyConsent.point.storage.title": "Где хранятся данные",
   "familyConsent.point.storage.body": "Данные академии, включая резервные копии, размещены в Google Cloud в Дохе, Катар (регион me-central1).",
   "familyConsent.point.processing.title": "Где работают ИИ и видеоанализ",
-  "familyConsent.point.processing.body": "Видеоанализ выполняется на защищённых серверах в ЕС, а если ЕС недоступен — в США. Ваши данные хранятся в нашем регионе хостинга.",
+  "familyConsent.point.processing.body": "Academorix AI работает на защищённых серверах Anthropic в США. Когда ваша академия использует видеоанализ, он выполняется на защищённых серверах в ЕС, а если ЕС недоступен — в США. Ваши данные хранятся в нашем регионе хостинга.",
   "familyConsent.point.until.title": "Пока вы не согласитесь",
   "familyConsent.point.until.body": "Видеоанализ, Academorix AI и носимые устройства остаются отключёнными для ваших детей. Вы можете отозвать согласие в любой момент в разделе «Настройки».",
   "familyConsent.documents": "Полные документы",

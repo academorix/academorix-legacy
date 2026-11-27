@@ -6140,7 +6140,7 @@
   "familyConsent.point.use.body": "您孩子的资料、出勤和进步情况，以及学院录制的照片和视频。医疗和儿童保护记录单独保存，绝不用于 AI 或分析。",
   "familyConsent.point.storage.title": "数据存储在哪里",
   "familyConsent.point.processing.title": "AI 和视频在哪里处理",
-  "familyConsent.point.processing.body": "视频分析在欧盟的安全服务器上进行；如欧盟不可用，则在美国进行。您的数据存储在我们的托管区域。",
+  "familyConsent.point.processing.body": "Academorix AI 在 Anthropic 位于美国的安全服务器上运行。当您的学院使用视频分析时，分析在欧盟的安全服务器上进行；如欧盟不可用，则在美国进行。",
   "familyConsent.point.until.title": "在您同意之前",
   "familyConsent.point.until.body": "您孩子的视频分析、Academorix AI 和可穿戴设备保持关闭。您可以随时在“设置”中撤回同意。",
   "familyConsent.documents": "完整文件",

@@ -2,8 +2,9 @@
  * First-use family consent (owner decision of 27 Nov 2026, logged on FIG-88; HIGH). Every parent
  * or guardian gives it once, on first use of the mobile app or the console as a guardian, before
  * anything else: it covers the processing of their children's data and where it happens (stored
- * on Google Cloud in Doha, Qatar, region me-central1; AI and video processing in the United States
- * or the EU), in the approved words of the legal documents v1.0 (privacy notice, DPA and its
+ * on Google Cloud in Doha, Qatar, region me-central1; Academorix AI on Anthropic's servers in the
+ * United States; video analysis, when the academy uses it, in the EU with the US as the fallback),
+ * in the approved words of the legal documents v1.0 (privacy notice, DPA and its
  * sub-processors). Until a child's family has given it, the features that process the child's
  * data stay off for that child: video analysis, Academorix AI on the child, and wearables.
  *
@@ -28,11 +29,14 @@ export type FamilyConsentKind = typeof FAMILY_CONSENT_KIND;
  * later is such a bump). The apps carry the words in their catalogues and send THIS bundled value
  * with a yes, never the version the server reports (see `familyConsentAnswerMode`), so the ledger
  * only ever records a yes to the words the guardian was shown.
- * 2026-11-27.2 (CTO ruling of 27 Nov 2026): the processing point reads "Video analysis runs on
- * secure servers in the EU, or in the US if the EU is unavailable. Your data is stored in our
- * hosting region." (2026-11-27.1 was never released.)
+ * 2026-11-27.3 (CTO ruling of 27 Nov 2026, final copy; replaces .2): the processing point reads
+ * "Academorix AI runs on Anthropic's secure servers in the US. When your academy uses video
+ * analysis, it runs on secure servers in the EU, or in the US if the EU is unavailable. Your data
+ * is stored in our hosting region." The storage sentence is in the en / ar / ru words only
+ * (ACA-2125: hosting texts wait for a native reader in the newer languages). Nothing says video
+ * analysis is live. (2026-11-27.1 and .2 were never released.)
  */
-export const FAMILY_CONSENT_VERSION = `${LEGAL_VERSION}+2026-11-27.2`;
+export const FAMILY_CONSENT_VERSION = `${LEGAL_VERSION}+2026-11-27.3`;
 
 /**
  * What the consent step offers, comparing the version the server asks for with the version of the
@@ -52,7 +56,10 @@ export function familyConsentAnswerMode(
   return serverVersion === bundled ? "agree" : "update";
 }
 
-/** Where the guardian gave it. */
+/**
+ * Where the guardian gave it. The ledger also holds `seed` for the demo world's families
+ * (services/care/safety `seedDemoFamilyConsents`); no app sends it and the views show no channel.
+ */
 export type FamilyConsentChannel = "mobile" | "console";
 export const FAMILY_CONSENT_CHANNELS: readonly FamilyConsentChannel[] = ["mobile", "console"];
 export const isFamilyConsentChannel = (v: unknown): v is FamilyConsentChannel =>
@@ -76,12 +83,13 @@ export const FAMILY_CONSENT_DOCUMENTS: readonly FamilyConsentDocument[] = [
 
 /**
  * Where the data is stored and processed, as values (the apps turn them into words). Stored data
- * stays in Doha; GPU (video) processing runs in the EU with the US as the fallback, AI in the US or
- * the EU (owner decision of 27 Nov 2026), always disclosed.
+ * stays in Doha; GPU (video) processing, when the academy uses it, runs in the EU with the US as
+ * the fallback; Academorix AI runs on Anthropic in the US (the default provider; Amazon Bedrock in
+ * the EU is an option that is off, so it is not claimed). CTO ruling of 27 Nov 2026.
  */
 export const FAMILY_CONSENT_LOCATIONS = {
   storage: { provider: "google_cloud", region: "me-central1", place: "doha_qatar" },
-  ai: ["us", "eu"],
+  ai: ["us"],
   video: ["eu", "us"],
 } as const;
 

@@ -30424,7 +30424,7 @@
   "familyConsent.point.storage.title": "Where it is stored",
   "familyConsent.point.storage.body": "Academy data, backups included, is hosted on Google Cloud in Doha, Qatar (region me-central1).",
   "familyConsent.point.processing.title": "Where AI and video are processed",
-  "familyConsent.point.processing.body": "Video analysis runs on secure servers in the EU, or in the US if the EU is unavailable. Your data is stored in our hosting region.",
+  "familyConsent.point.processing.body": "Academorix AI runs on Anthropic's secure servers in the US. When your academy uses video analysis, it runs on secure servers in the EU, or in the US if the EU is unavailable. Your data is stored in our hosting region.",
   "familyConsent.point.until.title": "Until you agree",
   "familyConsent.point.until.body": "Video analysis, Academorix AI and wearables stay off for your children. You can withdraw your consent at any time in Settings.",
   "familyConsent.documents": "The full documents",

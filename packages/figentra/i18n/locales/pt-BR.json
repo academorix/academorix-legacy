@@ -30421,7 +30421,7 @@
   "familyConsent.point.use.body": "Os perfis, a frequência e a evolução dos seus filhos, além das fotos e vídeos que a academia grava. Registros médicos e de proteção ficam separados e nunca são usados para IA ou análises.",
   "familyConsent.point.storage.title": "Onde ficam armazenados",
   "familyConsent.point.processing.title": "Onde a IA e o vídeo são processados",
-  "familyConsent.point.processing.body": "A análise de vídeo é feita em servidores seguros na UE ou, se a UE estiver indisponível, nos EUA. Seus dados são armazenados na nossa região de hospedagem.",
+  "familyConsent.point.processing.body": "O Academorix AI funciona nos servidores seguros da Anthropic nos EUA. Quando sua academia usa a análise de vídeo, ela é feita em servidores seguros na UE ou, se a UE estiver indisponível, nos EUA.",
   "familyConsent.point.until.title": "Até você concordar",
   "familyConsent.point.until.body": "A análise de vídeo, o Academorix AI e os wearables continuam desativados para seus filhos. Você pode retirar seu consentimento a qualquer momento em Configurações.",
   "familyConsent.documents": "Os documentos completos",

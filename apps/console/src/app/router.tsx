@@ -624,6 +624,7 @@ const WorkforceOverview = named(workforcePages, "WorkforceOverviewView");
 const WorkforceTasks = named(workforcePages, "WorkforceTasksView");
 const WorkforceChecklists = named(workforcePages, "WorkforceChecklistsView");
 const WorkforceTemplates = named(workforcePages, "WorkforceTemplatesView");
+const WorkforceRota = named(workforcePages, "WorkforceRotaView");
 // Marketing (spec 048 Phase 1): campaigns + wizard, audiences, templates, reports, settings.
 const Campaigns = named(
   () => import("@/components/dashboard/marketing/campaigns-view"),
@@ -1503,6 +1504,10 @@ export const routes: RouteObject[] = [
             element: page("nav.item.delivery-log", <DeliveryLog />),
           },
           { path: "workforce", element: page("nav.item.workforce", <WorkforceOverview />) },
+          {
+            path: "workforce/rota",
+            element: page("nav.item.workforce-rota", <WorkforceRota />),
+          },
           {
             path: "workforce/tasks",
             element: page("nav.item.workforce-tasks", <WorkforceTasks />),

@@ -22,7 +22,13 @@
   "sharedWords": ["locales/fr.json", "locales/es.json", "locales/pt-BR.json"],
   "fallbackToEnglish": {
     "why": "ACA-2125: a text that says where academy data is hosted stays English in the newer languages until a native reader translates the new words (src/check/data-hosting-claims.test.ts keeps them out of those catalogues). A full target listed here may lack exactly these keys: the listed ones and any whose English names Doha.",
-    "targets": ["locales/fr.json", "locales/es.json", "locales/pt-BR.json"],
+    "targets": [
+      "locales/fr.json",
+      "locales/es.json",
+      "locales/pt-BR.json",
+      "locales/ur.json",
+      "locales/hi.json"
+    ],
     "pattern": "\\bDoha\\b",
     "keys": [
       "console.settings.privacy.regionHelper",

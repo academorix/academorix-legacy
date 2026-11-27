@@ -17,6 +17,8 @@ import { moduleOn } from "@/lib/config";
 import { useI18n } from "@/lib/i18n";
 import { useLiveModulesVersion } from "@/lib/remote-config";
 
+import { plainPreview } from "./plain-preview";
+
 const STATUS: Record<
   DeliveryStatus,
   {
@@ -68,8 +70,11 @@ export function useNotificationLabels() {
         n.category === "staff"
           ? t.dynamic(`notifications.staff.${n.kind}.title`, n.title)
           : n.title,
+      // A row's preview: one plain line, never the raw markdown of an Assistant draft.
       body: (n: { category: NotificationCategory; kind: string; body: string }) =>
-        n.category === "staff" ? t.dynamic(`notifications.staff.${n.kind}.body`, n.body) : n.body,
+        plainPreview(
+          n.category === "staff" ? t.dynamic(`notifications.staff.${n.kind}.body`, n.body) : n.body,
+        ),
       relative(iso: string, now = Date.now()): string {
         const mins = Math.round((new Date(iso).getTime() - now) / 60_000);
         const abs = Math.abs(mins);

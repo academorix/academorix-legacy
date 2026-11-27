@@ -19,6 +19,7 @@ import { createContext, useContext, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 
 import { useOptionalAssistant } from "@/components/dashboard/assistant/assistant-context";
+import { briefPeriod } from "@/components/dashboard/assistant/today-model";
 import { TodayCard, useToday } from "@/components/dashboard/assistant/today-queue";
 import { SelectField } from "@/components/dashboard/pickers";
 import { AiAction } from "@/components/platform/ai-action";
@@ -126,7 +127,7 @@ const BAND_BARS: readonly { points: string; tone: string }[] = [
   { points: "80,0 90,0 68,104 58,104", tone: "" },
 ];
 
-/** Greeting band, Assistant prompt and Needs you, between the page header and the widgets. */
+/** Greeting band, Assistant prompt, the Today card and Needs you, between the page header and the widgets. */
 export function RoleHomeBand() {
   const openedAt = useNow();
   const { t, format } = useI18n();
@@ -272,7 +273,7 @@ function AssistantPrompt({ kind }: { kind: Exclude<HomeKind, "medical"> }) {
  */
 function TodayAndNeedsYou() {
   const availability = useAssistantAvailability();
-  if (availability.data?.available !== true) return <NeedsYouCard />;
+  if (availability.data?.available !== true) return <NeedsYouCard coveredBrief={null} />;
   return <TodayThenNeedsYou />;
 }
 
@@ -282,19 +283,23 @@ function TodayThenNeedsYou() {
   return (
     <>
       <TodayCard today={today} />
-      <NeedsYouCard />
+      <NeedsYouCard coveredBrief={today.brief ? briefPeriod(today.brief.job) : null} />
     </>
   );
 }
 
 /** What waits for this person (the Activity badge's count), the three most urgent, and the way to the rest. */
-function NeedsYouCard() {
+function NeedsYouCard({ coveredBrief }: { coveredBrief: string | null }) {
   const openedAt = useNow();
   const { t, format } = useI18n();
   const counts = useNotificationCounts();
   const list = useNotifications({ tab: "needs-you", limit: 6 });
-  const { rows } = needsYouRows(list.data?.items ?? [], 3);
-  const count = counts.data?.needsYou ?? list.data?.counts.needsYou ?? rows.length;
+  // The brief the Today card shows above is not listed (or counted) here a second time.
+  const { rows, covered } = needsYouRows(list.data?.items ?? [], 3, coveredBrief);
+  const count = Math.max(
+    rows.length,
+    (counts.data?.needsYou ?? list.data?.counts.needsYou ?? rows.length) - covered,
+  );
   const more = Math.max(0, count - rows.length);
   const now = openedAt;
   const failed = list.isError && counts.isError ? list.error : null;

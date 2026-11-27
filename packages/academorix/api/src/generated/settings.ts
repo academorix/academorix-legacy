@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1vsdkiy";
+export const SETTINGS_REGISTRY_FINGERPRINT = "nhsmvj";
 
 export type SettingKey =
   | "accessibility.keepMessagesLonger"
@@ -319,6 +319,13 @@ export type SettingKey =
   | "security.password.breachCheck"
   | "security.password.minLength"
   | "security.session.maxAgeHours"
+  | "security.signIn.absoluteHours"
+  | "security.signIn.idleMinutes"
+  | "security.signIn.methods"
+  | "security.signIn.realmPolicy"
+  | "security.signIn.secondFactor"
+  | "security.signIn.sso.required"
+  | "security.signIn.stepUpMinutes"
   | "security.signup.newAccountsPerHour"
   | "security.staff.requireVerifiedIdentity"
   | "security.turnstile.enforce"
@@ -680,6 +687,13 @@ export interface SettingValues {
   "security.password.breachCheck": boolean;
   "security.password.minLength": number;
   "security.session.maxAgeHours": number;
+  "security.signIn.absoluteHours": number;
+  "security.signIn.idleMinutes": number;
+  "security.signIn.methods": ("email_link" | "email_code" | "password" | "passkey" | "google" | "apple" | "uae_pass" | "sso")[];
+  "security.signIn.realmPolicy": boolean;
+  "security.signIn.secondFactor": "everyone" | "staff" | "off";
+  "security.signIn.sso.required": boolean;
+  "security.signIn.stepUpMinutes": number;
   "security.signup.newAccountsPerHour": number;
   "security.staff.requireVerifiedIdentity": boolean;
   "security.turnstile.enforce": boolean;
@@ -12545,6 +12559,307 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "security.signIn.absoluteHours": {
+    "key": "security.signIn.absoluteHours",
+    "module": "identity",
+    "type": "integer",
+    "default": 720,
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.security.signIn.absoluteHours",
+    "description": "setting.security.signIn.absoluteHours.description",
+    "keywords": [
+      "session",
+      "sign out"
+    ],
+    "page": "security",
+    "group": "signIn",
+    "order": 6,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 720,
+    "unit": "setting.unit.hours",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": "max",
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "security.signIn.idleMinutes": {
+    "key": "security.signIn.idleMinutes",
+    "module": "identity",
+    "type": "integer",
+    "default": 10080,
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.security.signIn.idleMinutes",
+    "description": "setting.security.signIn.idleMinutes.description",
+    "keywords": [
+      "idle",
+      "inactivity",
+      "timeout"
+    ],
+    "page": "security",
+    "group": "signIn",
+    "order": 5,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 5,
+    "max": 10080,
+    "unit": "setting.unit.minutes",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": "max",
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "security.signIn.methods": {
+    "key": "security.signIn.methods",
+    "module": "identity",
+    "type": "string[]",
+    "default": [
+      "email_link",
+      "email_code",
+      "password",
+      "passkey",
+      "google",
+      "apple",
+      "uae_pass",
+      "sso"
+    ],
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.security.signIn.methods",
+    "description": "setting.security.signIn.methods.description",
+    "keywords": [
+      "sign-in",
+      "passkey",
+      "password",
+      "sso"
+    ],
+    "page": "security",
+    "group": "signIn",
+    "order": 2,
+    "control": "multiselect",
+    "customPage": null,
+    "options": [
+      {
+        "id": "email_link",
+        "i18n": "setting.option.signInMethod.email_link"
+      },
+      {
+        "id": "email_code",
+        "i18n": "setting.option.signInMethod.email_code"
+      },
+      {
+        "id": "password",
+        "i18n": "setting.option.signInMethod.password"
+      },
+      {
+        "id": "passkey",
+        "i18n": "setting.option.signInMethod.passkey"
+      },
+      {
+        "id": "google",
+        "i18n": "setting.option.signInMethod.google"
+      },
+      {
+        "id": "apple",
+        "i18n": "setting.option.signInMethod.apple"
+      },
+      {
+        "id": "uae_pass",
+        "i18n": "setting.option.signInMethod.uae_pass"
+      },
+      {
+        "id": "sso",
+        "i18n": "setting.option.signInMethod.sso"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "security.signIn.realmPolicy": {
+    "key": "security.signIn.realmPolicy",
+    "module": "identity",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.security.signIn.realmPolicy",
+    "description": "setting.security.signIn.realmPolicy.description",
+    "keywords": [
+      "sign-in",
+      "sso",
+      "single sign-on",
+      "policy"
+    ],
+    "page": "security",
+    "group": "signIn",
+    "order": 1,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "security.signIn.secondFactor": {
+    "key": "security.signIn.secondFactor",
+    "module": "identity",
+    "type": "enum",
+    "default": "off",
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.security.signIn.secondFactor",
+    "description": "setting.security.signIn.secondFactor.description",
+    "keywords": [
+      "2fa",
+      "passkey",
+      "two-factor"
+    ],
+    "page": "security",
+    "group": "signIn",
+    "order": 4,
+    "control": "select",
+    "customPage": null,
+    "options": [
+      {
+        "id": "everyone",
+        "i18n": "setting.option.signInFactor.everyone"
+      },
+      {
+        "id": "staff",
+        "i18n": "setting.option.signInFactor.staff"
+      },
+      {
+        "id": "off",
+        "i18n": "setting.option.signInFactor.off"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": "rank",
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "security.signIn.sso.required": {
+    "key": "security.signIn.sso.required",
+    "module": "identity",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.security.signIn.sso.required",
+    "description": "setting.security.signIn.sso.required.description",
+    "keywords": [
+      "sso",
+      "single sign-on",
+      "saml",
+      "oidc"
+    ],
+    "page": "security",
+    "group": "signIn",
+    "order": 3,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": "true",
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "security.signIn.stepUpMinutes": {
+    "key": "security.signIn.stepUpMinutes",
+    "module": "identity",
+    "type": "integer",
+    "default": 10,
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.security.signIn.stepUpMinutes",
+    "description": "setting.security.signIn.stepUpMinutes.description",
+    "keywords": [
+      "step-up",
+      "confirm",
+      "sensitive"
+    ],
+    "page": "security",
+    "group": "signIn",
+    "order": 7,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 60,
+    "unit": "setting.unit.minutes",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": "max",
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "security.signup.newAccountsPerHour": {
     "key": "security.signup.newAccountsPerHour",
     "module": "identity",
@@ -15379,6 +15694,18 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         ]
       },
       {
+        "id": "signIn",
+        "keys": [
+          "security.signIn.realmPolicy",
+          "security.signIn.methods",
+          "security.signIn.sso.required",
+          "security.signIn.secondFactor",
+          "security.signIn.idleMinutes",
+          "security.signIn.absoluteHours",
+          "security.signIn.stepUpMinutes"
+        ]
+      },
+      {
         "id": "signup",
         "keys": [
           "security.turnstile.enforce",
@@ -16020,6 +16347,17 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.sidebar.auto",
   "setting.option.sidebar.collapsed",
   "setting.option.sidebar.expanded",
+  "setting.option.signInFactor.everyone",
+  "setting.option.signInFactor.off",
+  "setting.option.signInFactor.staff",
+  "setting.option.signInMethod.apple",
+  "setting.option.signInMethod.email_code",
+  "setting.option.signInMethod.email_link",
+  "setting.option.signInMethod.google",
+  "setting.option.signInMethod.passkey",
+  "setting.option.signInMethod.password",
+  "setting.option.signInMethod.sso",
+  "setting.option.signInMethod.uae_pass",
   "setting.option.singleKeyShortcuts.off",
   "setting.option.singleKeyShortcuts.on",
   "setting.option.sites.forms.botCheck.firstParty",
@@ -16183,6 +16521,20 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.security.password.minLength.description",
   "setting.security.session.maxAgeHours",
   "setting.security.session.maxAgeHours.description",
+  "setting.security.signIn.absoluteHours",
+  "setting.security.signIn.absoluteHours.description",
+  "setting.security.signIn.idleMinutes",
+  "setting.security.signIn.idleMinutes.description",
+  "setting.security.signIn.methods",
+  "setting.security.signIn.methods.description",
+  "setting.security.signIn.realmPolicy",
+  "setting.security.signIn.realmPolicy.description",
+  "setting.security.signIn.secondFactor",
+  "setting.security.signIn.secondFactor.description",
+  "setting.security.signIn.sso.required",
+  "setting.security.signIn.sso.required.description",
+  "setting.security.signIn.stepUpMinutes",
+  "setting.security.signIn.stepUpMinutes.description",
   "setting.security.signup.newAccountsPerHour",
   "setting.security.signup.newAccountsPerHour.description",
   "setting.security.staff.requireVerifiedIdentity",

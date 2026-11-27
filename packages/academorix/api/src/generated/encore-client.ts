@@ -38060,6 +38060,15 @@ export namespace iam {
  * link, JWT/JWKS, bearer), persons and academy memberships, and the app's single authHandler.
  */
 export namespace identity {
+    export interface AcademySignIn {
+        /**
+         * The academy turned `security.signIn.*` on; until then its older settings apply.
+         */
+        optedIn: boolean
+
+        policy: src.SignInPolicy
+    }
+
     export interface AcademySignInWire {
         /**
          * The member who signed in (`usr_…`) and their display name.
@@ -39083,6 +39092,7 @@ export namespace identity {
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
             this.academySignIns = this.academySignIns.bind(this)
+            this.academySsoDomain = this.academySsoDomain.bind(this)
             this.acceptAuthorityInvitation = this.acceptAuthorityInvitation.bind(this)
             this.authorityInvitation = this.authorityInvitation.bind(this)
             this.authorityMe = this.authorityMe.bind(this)
@@ -39105,6 +39115,7 @@ export namespace identity {
             this.exchangeDesktop = this.exchangeDesktop.bind(this)
             this.exchangeRealmHostCodeApi = this.exchangeRealmHostCodeApi.bind(this)
             this.forgotPassword = this.forgotPassword.bind(this)
+            this.getAcademySso = this.getAcademySso.bind(this)
             this.getAuthoritySso = this.getAuthoritySso.bind(this)
             this.getOrganizationSso = this.getOrganizationSso.bind(this)
             this.inviteAuthorityMember = this.inviteAuthorityMember.bind(this)
@@ -39132,6 +39143,7 @@ export namespace identity {
             this.resetPassword = this.resetPassword.bind(this)
             this.revokeApiKey = this.revokeApiKey.bind(this)
             this.rotateApiKey = this.rotateApiKey.bind(this)
+            this.saveAcademySso = this.saveAcademySso.bind(this)
             this.saveAuthoritySso = this.saveAuthoritySso.bind(this)
             this.saveMyAppearance = this.saveMyAppearance.bind(this)
             this.saveMyAvatar = this.saveMyAvatar.bind(this)
@@ -39140,6 +39152,7 @@ export namespace identity {
             this.scimApi = this.scimApi.bind(this)
             this.seedAuthority = this.seedAuthority.bind(this)
             this.sendStepUpCode = this.sendStepUpCode.bind(this)
+            this.setAcademySignInPolicy = this.setAcademySignInPolicy.bind(this)
             this.signOutDesktop = this.signOutDesktop.bind(this)
             this.signupAvailability = this.signupAvailability.bind(this)
             this.signupOutbox = this.signupOutbox.bind(this)
@@ -39150,6 +39163,7 @@ export namespace identity {
             this.ssoStart = this.ssoStart.bind(this)
             this.stepUp = this.stepUp.bind(this)
             this.switchTenant = this.switchTenant.bind(this)
+            this.testAcademySso = this.testAcademySso.bind(this)
             this.testAuthoritySso = this.testAuthoritySso.bind(this)
             this.testOrganizationSso = this.testOrganizationSso.bind(this)
         }
@@ -39170,6 +39184,15 @@ export namespace identity {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/identity/security/sign-ins`, undefined, {query})
             return await resp.json() as AcademySignInsResponse
+        }
+
+        public async academySsoDomain(params: {
+    action: "add" | "verify" | "remove"
+    domain: string
+}): Promise<SsoConnectionWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/academy/sso/domains`, JSON.stringify(params))
+            return await resp.json() as SsoConnectionWire
         }
 
         /**
@@ -39456,6 +39479,16 @@ export namespace identity {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/identity/password/forgot`, JSON.stringify(body), {headers})
             return await resp.json() as ForgotPasswordResponse
+        }
+
+        public async getAcademySso(): Promise<{
+    connection: SsoConnectionWire | null
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/identity/academy/sso`)
+            return await resp.json() as {
+    connection: SsoConnectionWire | null
+}
         }
 
         public async getAuthoritySso(): Promise<{
@@ -39833,6 +39866,51 @@ export namespace identity {
 }
         }
 
+        public async saveAcademySso(params: {
+    revision: number
+    protocol: "saml" | "oidc"
+    label: string
+    saml?: {
+        entityId: string
+        signInUrl: string
+        certificate?: string
+    }
+    oidc?: {
+        issuer: string
+        clientId: string
+        clientSecret?: string
+    }
+    attributeMap?: {
+        email?: string
+        name?: string
+        groups?: string
+    }
+    jit: boolean
+    groupToRole: GroupRoleWire[]
+    idempotencyKey: string
+}): Promise<SsoConnectionWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                attributeMap: params.attributeMap,
+                groupToRole:  params.groupToRole,
+                jit:          params.jit,
+                label:        params.label,
+                oidc:         params.oidc,
+                protocol:     params.protocol,
+                revision:     params.revision,
+                saml:         params.saml,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/identity/academy/sso`, JSON.stringify(body), {headers})
+            return await resp.json() as SsoConnectionWire
+        }
+
         public async saveAuthoritySso(params: {
     revision: number
     protocol: "saml" | "oidc"
@@ -40014,6 +40092,21 @@ export namespace identity {
         }
 
         /**
+         * `PUT /identity/academy/sign-in-policy` — the academy (the session's, never a parameter) turns
+         * its own sign-in policy on or off. On: its older settings are copied into the new keys first,
+         * each only where it is stricter, then the switch is set, all recorded in the settings history as
+         * the member who did it. Off: the academy goes back to its older settings; the new keys keep
+         * their values for the next time.
+         */
+        public async setAcademySignInPolicy(params: {
+    on: boolean
+}): Promise<AcademySignIn> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/identity/academy/sign-in-policy`, JSON.stringify(params))
+            return await resp.json() as AcademySignIn
+        }
+
+        /**
          * `POST /identity/desktop/sign-out` — the app ends its own session: the row is deleted (the
          * token stops working at once) and the academy's audit log records it. Only the desktop app's
          * own session (the one this service created, `client = 'desktop'` on the row): the browser and
@@ -40118,6 +40211,16 @@ export namespace identity {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/identity/switch-tenant`, JSON.stringify(body), {headers})
             return await resp.json() as contracts.TenancySnapshotWire
+        }
+
+        public async testAcademySso(): Promise<{
+    startUrl: string
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/academy/sso/test`)
+            return await resp.json() as {
+    startUrl: string
+}
         }
 
         public async testAuthoritySso(): Promise<{

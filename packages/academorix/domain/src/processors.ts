@@ -881,6 +881,98 @@ export function processorRegisterCells(p: ProcessorEntry): readonly string[] {
   return [p.name, p.purpose, where, data, REGISTER_STATUS[p.status]];
 }
 
+/** Where a row's data stays inside the UAE: our own cell, the person's device, or a UAE government service. */
+const STAYS_IN_THE_UAE: ReadonlySet<ProcessorWhere> = new Set<ProcessorWhere>([
+  "cell",
+  "device",
+  "uae",
+]);
+
+/**
+ * The Data residency page's "What leaves the UAE" list, as facts (never copy): one row per processor that works
+ * outside the UAE (not in our own cell, not on the person's device, not a UAE government service), projected from
+ * the catalogue so the page can never name a processor the registry does not hold, or leave one out. A row whose
+ * `where` is "unconfirmed" has `placeConfirmed: false` and the place "Location being confirmed": the page must say
+ * so, never a country. The prose (title, body) stays with the content team; this is the data each row is drawn from.
+ */
+export interface ResidencyRow {
+  readonly key: string;
+  readonly name: string;
+  readonly category: ProcessorCategory;
+  readonly purpose: string;
+  readonly where: Exclude<ProcessorWhere, "cell" | "device" | "uae">;
+  /** "United States", "European Union (eu-north-1)", "Location being confirmed", ... */
+  readonly place: string;
+  /** The region is a confirmed fact (false: "being confirmed", the page names no country). */
+  readonly placeConfirmed: boolean;
+  /** What it receives; [] = no personal data by rule; null = not traced yet. */
+  readonly personalData: readonly string[] | null;
+  readonly group: ProcessorGroup;
+  readonly status: ProcessorStatus;
+  readonly turnedOnBy: ProcessorTurnedOnBy;
+  readonly note: string;
+}
+
+/** The page's words for where a row that leaves the UAE works. */
+const RESIDENCY_PLACE: Readonly<Record<ResidencyRow["where"], string>> = {
+  us: "United States",
+  eu: "European Union",
+  saudi: "Saudi Arabia",
+  global: "Wherever the service runs (a global network)",
+  academy: "Wherever the academy points it",
+  unconfirmed: "Location being confirmed",
+};
+
+const RESIDENCY_GROUP_ORDER: Readonly<Record<ProcessorGroup, number>> = {
+  in_use: 0,
+  behind_consent: 1,
+  available_off: 2,
+};
+
+/** The Data residency list: what leaves the UAE (in use, behind consent, available but off; then category, name). */
+export function residencyList(catalogue: readonly ProcessorEntry[] = PROCESSOR_CATALOGUE): {
+  readonly asOf: string;
+  readonly leaves: readonly ResidencyRow[];
+  /** Names that stay in the UAE (our own cell, the device, a UAE government service): "everything else stays". */
+  readonly stays: readonly string[];
+} {
+  const leaves: ResidencyRow[] = [];
+  const stays: string[] = [];
+  for (const p of catalogue) {
+    if (STAYS_IN_THE_UAE.has(p.where)) {
+      stays.push(p.name);
+      continue;
+    }
+    const where = p.where as ResidencyRow["where"];
+    const named = where === "us" || where === "eu" || where === "saudi";
+    leaves.push({
+      key: p.key,
+      name: p.name,
+      category: p.category,
+      purpose: p.purpose,
+      where,
+      place:
+        named && p.location && p.location !== p.where
+          ? `${RESIDENCY_PLACE[where]} (${p.location})`
+          : RESIDENCY_PLACE[where],
+      placeConfirmed: where !== "unconfirmed",
+      personalData: p.personalData,
+      group: processorGroup(p),
+      status: p.status,
+      turnedOnBy: p.turnedOnBy,
+      note: p.note,
+    });
+  }
+  const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+  leaves.sort(
+    (a, b) =>
+      RESIDENCY_GROUP_ORDER[a.group] - RESIDENCY_GROUP_ORDER[b.group] ||
+      cmp(a.category, b.category) ||
+      cmp(a.name, b.name),
+  );
+  return { asOf: PROCESSOR_CATALOGUE_AS_OF, leaves, stays: stays.sort(cmp) };
+}
+
 /** One row by key; undefined for a key the catalogue does not hold. */
 export const processorEntry = (key: string): ProcessorEntry | undefined =>
   PROCESSOR_CATALOGUE.find((p) => p.key === key);

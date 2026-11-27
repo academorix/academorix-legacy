@@ -8,8 +8,8 @@ section 4, `REMAINING-TASKS.md` section 18, git history and earlier session tran
 
 Conventions: `TODO(verify)` marks a fact that could not be confirmed from the repo or history. No
 secret value appears here, only names and where each one lives. Run every `eas` command from
-`apps/mobile`. `docs/MOBILE-RELEASE.md` stays the day-to-day runbook; this file is the full record
-plus the automation plan.
+`apps/mobile`. This file is the runbook (the full record plus the automation plan);
+`docs/MOBILE-RELEASE.md` is now only a pointer here.
 
 ## 1. Overview and current state
 

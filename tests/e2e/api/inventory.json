@@ -112460,7 +112460,7 @@
     ],
     "name": "StoredFileWire"
    },
-   "source": "services/platform/files/api.ts:484"
+   "source": "services/platform/files/api.ts:490"
   },
   {
    "service": "files",
@@ -112572,7 +112572,7 @@
      "file"
     ]
    },
-   "source": "services/platform/files/api.ts:659"
+   "source": "services/platform/files/api.ts:665"
   },
   {
    "service": "files",
@@ -112661,7 +112661,7 @@
     ],
     "name": "StoredFileWire"
    },
-   "source": "services/platform/files/api.ts:711"
+   "source": "services/platform/files/api.ts:717"
   },
   {
    "service": "files",
@@ -112824,7 +112824,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/platform/files/api.ts:337"
+   "source": "services/platform/files/api.ts:343"
   },
   {
    "service": "files",
@@ -112958,7 +112958,7 @@
      "files"
     ]
    },
-   "source": "services/platform/files/api.ts:776"
+   "source": "services/platform/files/api.ts:798"
   },
   {
    "service": "files",
@@ -113009,7 +113009,7 @@
      "base64"
     ]
    },
-   "source": "services/platform/files/api.ts:973"
+   "source": "services/platform/files/api.ts:1007"
   },
   {
    "service": "files",
@@ -113124,7 +113124,7 @@
     ],
     "name": "PurgeAllResponse"
    },
-   "source": "services/platform/files/demo-purge.ts:23"
+   "source": "services/platform/files/demo-purge.ts:38"
   },
   {
    "service": "files",
@@ -113183,7 +113183,7 @@
     ],
     "name": "PurgeAllResponse"
    },
-   "source": "services/platform/files/demo-purge.ts:34"
+   "source": "services/platform/files/demo-purge.ts:155"
   },
   {
    "service": "files",
@@ -113641,7 +113641,7 @@
      "file"
     ]
    },
-   "source": "services/platform/files/api.ts:1024"
+   "source": "services/platform/files/api.ts:1058"
   },
   {
    "service": "files",
@@ -113740,7 +113740,7 @@
      "files"
     ]
    },
-   "source": "services/platform/files/api.ts:929"
+   "source": "services/platform/files/api.ts:963"
   },
   {
    "service": "files",
@@ -113776,7 +113776,7 @@
      "stuck"
     ]
    },
-   "source": "services/platform/files/object-cleanup.ts:176"
+   "source": "services/platform/files/object-cleanup.ts:290"
   },
   {
    "service": "files",
@@ -113845,7 +113845,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/platform/files/api.ts:1125"
+   "source": "services/platform/files/api.ts:1159"
   },
   {
    "service": "files",
@@ -113935,7 +113935,7 @@
      "urls"
     ]
    },
-   "source": "services/platform/files/api.ts:1181"
+   "source": "services/platform/files/api.ts:1215"
   },
   {
    "service": "files",
@@ -113992,7 +113992,7 @@
      "owners"
     ]
    },
-   "source": "services/platform/files/api.ts:947"
+   "source": "services/platform/files/api.ts:981"
   },
   {
    "service": "files",
@@ -114090,7 +114090,7 @@
      "files"
     ]
    },
-   "source": "services/platform/files/api.ts:855"
+   "source": "services/platform/files/api.ts:877"
   },
   {
    "service": "files",
@@ -114151,7 +114151,7 @@
      "removed"
     ]
    },
-   "source": "services/platform/files/api.ts:882"
+   "source": "services/platform/files/api.ts:906"
   },
   {
    "service": "files",
@@ -114234,7 +114234,7 @@
     ],
     "name": "PurgeSampleResponse"
    },
-   "source": "services/platform/files/demo-purge.ts:44"
+   "source": "services/platform/files/demo-purge.ts:165"
   },
   {
    "service": "files",
@@ -114332,7 +114332,7 @@
     ],
     "name": "StuckScanAnswer"
    },
-   "source": "services/platform/files/scan.ts:785"
+   "source": "services/platform/files/scan.ts:795"
   },
   {
    "service": "files",
@@ -114364,7 +114364,7 @@
      "overdue"
     ]
    },
-   "source": "services/platform/files/scan.ts:558"
+   "source": "services/platform/files/scan.ts:570"
   },
   {
    "service": "files",
@@ -114706,7 +114706,7 @@
      "available"
     ]
    },
-   "source": "services/platform/files/scan.ts:803"
+   "source": "services/platform/files/scan.ts:813"
   },
   {
    "service": "files",
@@ -115070,7 +115070,7 @@
      "objectKey"
     ]
    },
-   "source": "services/platform/files/video-upload.ts:358"
+   "source": "services/platform/files/video-upload.ts:384"
   },
   {
    "service": "files",
@@ -115126,7 +115126,7 @@
      "removed"
     ]
    },
-   "source": "services/platform/files/video-upload.ts:393"
+   "source": "services/platform/files/video-upload.ts:419"
   },
   {
    "service": "files",
@@ -115211,7 +115211,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/platform/files/video-upload.ts:300"
+   "source": "services/platform/files/video-upload.ts:326"
   },
   {
    "service": "files",
@@ -115258,7 +115258,7 @@
      "path"
     ]
    },
-   "source": "services/platform/files/video-upload.ts:434"
+   "source": "services/platform/files/video-upload.ts:460"
   },
   {
    "service": "files",
@@ -115417,7 +115417,7 @@
     ],
     "name": "VideoUploadWire"
    },
-   "source": "services/platform/files/video-upload.ts:217"
+   "source": "services/platform/files/video-upload.ts:243"
   },
   {
    "service": "finance",

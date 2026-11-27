@@ -21,7 +21,9 @@ if (reset && topUp) {
   process.exit(2);
 }
 
-const res = await fetch(`${base}/dev/seed-world`, {
+// The world takes 15-30 minutes, longer than a request may stay open (a gateway cuts it, and the
+// fetch client gives up after 300 s without headers): start the run, then ask for its status.
+const started = await fetch(`${base}/dev/seed-world/start`, {
   method: "POST",
   headers: { "content-type": "application/json" },
   body: JSON.stringify({
@@ -30,11 +32,43 @@ const res = await fetch(`${base}/dev/seed-world`, {
     ...(topUp ? { topUp } : {}),
   }),
 });
-const body = await res.json().catch(() => ({}));
-if (!res.ok) {
-  console.error(`Seed failed (${res.status}):`, body.message ?? body);
+const first = await started.json().catch(() => ({}));
+if (!started.ok) {
+  console.error(`Seed failed (${started.status}):`, first.message ?? first);
   process.exit(1);
 }
+console.log(`seed run ${first.runId} started`);
+let run = first;
+let lastStep = "";
+let failedPolls = 0;
+while (run.status === "running") {
+  await new Promise((r) => setTimeout(r, 5_000));
+  const poll = await fetch(`${base}/dev/seed-world/runs/${first.runId}`).catch(() => null);
+  if (poll?.status === 404) {
+    console.error("Seed failed: the backend does not know this run any more (it restarted?)");
+    process.exit(1);
+  }
+  const next = poll?.ok ? await poll.json().catch(() => null) : null;
+  if (!next) {
+    if (++failedPolls >= 24) {
+      console.error("Seed failed: the run's status could not be read");
+      process.exit(1);
+    }
+    continue;
+  }
+  failedPolls = 0;
+  run = next;
+  if (run.currentStep && run.currentStep !== lastStep) {
+    lastStep = run.currentStep;
+    console.log(`  ${run.currentStep} (${run.stepsDone}/${run.stepsTotal}, ${run.durationSec} s)`);
+  }
+}
+if (run.status !== "succeeded") {
+  console.error(`Seed failed after ${run.durationSec} s: ${run.error ?? run.status}`);
+  process.exit(1);
+}
+const body = run.result;
+console.log(`seed duration: ${run.durationSec} s (${Math.round(run.durationSec / 6) / 10} min)`);
 for (const t of body.tenants)
   console.log(`${t.created ? "created" : "exists "}  ${t.slug}  ${t.tenantId}`);
 console.log(`${body.users} people, ${body.passwordAccounts} password accounts.`);

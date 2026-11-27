@@ -1,9 +1,9 @@
 import { randomBytes } from "node:crypto";
 
 import { addDaysIso } from "@academorix/domain";
-import { fromPublicId, withTenant } from "@academorix/db";
-import { beforeAll, describe, expect, it } from "vitest";
-import { commerce } from "~encore/clients";
+import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import { beforeAll, describe, expect, it, vi } from "vitest";
+import { commerce, scheduling } from "~encore/clients";
 
 import { idem } from "../../../lib/testing";
 import { systemActor, writeOp } from "../op";
@@ -13,8 +13,9 @@ import { grantUnits } from "./units";
 
 /*
  * Spec 058 E.37: a staff freeze / injury pause moves the membership's period and the athlete's
- * live session lots out by the pause days (recorded once per lot and pause), never edits a grant
- * any other way, and the injury suggestion reads only the medical status word.
+ * live session lots out by the pause days (recorded once per lot and pause), releases and cancels
+ * the bookings on sessions inside the pause, never edits a grant any other way, and the injury
+ * suggestion reads only the medical status word.
  */
 
 const T = "NULLIF(current_setting('app.tenant_id', true), '')::uuid";
@@ -126,6 +127,77 @@ describe("E.37 freeze / injury pause on units", () => {
       [key],
     );
     expect(ext).toEqual([{ reason: "injury", days: 10 }]);
+  });
+
+  it("releases and cancels a booking inside the pause; a booking after it stays", async () => {
+    const athlete = newPublicId("athlete");
+    const m = await membership(athlete);
+    await lot(athlete, `frz-bk-${randomBytes(4).toString("hex")}`, addDaysIso(today(), 60));
+    const at = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
+    const starts = [
+      { bookingId: newPublicId("sessionBooking"), startsAt: at(3) }, // inside days 1 to 10
+      { bookingId: newPublicId("sessionBooking"), startsAt: at(20) }, // after the pause
+    ];
+    for (const s of starts)
+      await commerce.reserveFunding(
+        {
+          bookingId: s.bookingId,
+          athleteId: athlete,
+          payerUserId: null,
+          session: {
+            sessionId: newPublicId("event"),
+            kind: "training",
+            scopePath: W.dubai.path,
+            startsAt: s.startsAt,
+            date: s.startsAt.slice(0, 10),
+          },
+        },
+        { authData: W.owner },
+      );
+    const [inside, after] = starts.map((s) => s.bookingId) as [string, string];
+    // Scheduling says which of the live bookings are still ahead, and cancels what commerce released.
+    const future = vi.spyOn(scheduling, "futureBookingsInternal").mockImplementation((async (req: {
+      bookingIds: string[];
+    }) => {
+      const ahead = starts.filter((s) => req.bookingIds.includes(s.bookingId));
+      return { bookingIds: ahead.map((s) => s.bookingId), starts: ahead };
+    }) as never);
+    const cancel = vi.spyOn(scheduling, "cancelBookingsInternal").mockImplementation((async (req: {
+      bookingIds: string[];
+    }) => ({
+      cancelled: req.bookingIds,
+    })) as never);
+    try {
+      const res = await commerce.adminPauseMembership(
+        {
+          idempotencyKey: idem(),
+          id: m.id,
+          from: addDaysIso(today(), 1),
+          until: addDaysIso(today(), 10),
+          kind: "freeze",
+          reason: "Family holiday",
+        },
+        { authData: W.admin },
+      );
+      expect(res.bookingsReleased).toBe(1);
+      expect(cancel).toHaveBeenCalledTimes(1);
+      expect(cancel.mock.calls[0]![0]).toMatchObject({
+        tenantId: W.tenantId,
+        bookingIds: [inside],
+      });
+      const status = async (booking: string) =>
+        (
+          await sql<{ status: string }>(
+            `SELECT status FROM booking_fundings WHERE tenant_id = ${T} AND booking_id = ?`,
+            [fromPublicId("sessionBooking", booking)],
+          )
+        )[0]!.status;
+      expect(await status(inside)).toBe("released");
+      expect(await status(after)).toBe("held");
+    } finally {
+      future.mockRestore();
+      cancel.mockRestore();
+    }
   });
 
   it("a grant's expiry can't be edited without a recorded extension", async () => {

@@ -247,13 +247,15 @@ describe("E.10 funding engine", () => {
       expect(won, `run ${run}`).toHaveLength(1);
       const lost = race.find((r) => r.status === "rejected") as PromiseRejectedResult;
       expect(String(lost.reason), `run ${run}`).toMatch(/No sessions left/);
+      // Never spent twice: while the winner holds it, nothing is available and two are reserved.
+      expect(await buckets(W, athlete), `run ${run}`).toEqual({ available: 0, reserved: 2 });
       // The winner cancels before the deadline: the last unit is free again for the next run.
       const { bookingId } = (won[0] as PromiseFulfilledResult<{ bookingId: string }>).value;
       const out = await commerce.releaseFunding({ bookingId }, { authData: W.owner });
       expect(out.status, `run ${run}`).toBe("released");
     }
     expect(await buckets(W, athlete)).toEqual({ available: 1, reserved: 1 });
-  }, 120_000); // 50 races on a standard hosted runner: the default 30 s is not enough
+  }, 240_000); // 50 races + a ledger read each on a standard hosted runner: the default 30 s is not enough
 
   it("a late cancel forfeits under the locked policy; an unconfirmed hold expires", async () => {
     const athlete = newPublicId("athlete");

@@ -626,10 +626,20 @@ export interface NotificationPayloads {
     password_changed: { at: Iso };
     access_changed: { summary: string };
     /**
-     * The academy's trial (`trialDays` long, 15 by default) reached day 10 or 14 (to
-     * `settings.billing.manage` holders).
+     * The academy's trial (`trialDays` long, 15 by default) reached a notice offset (Legal v2.2
+     * T11: 7 and 1 days before its end, the end, and 30, 60, 83, 89 days after; to
+     * `settings.billing.manage` holders). `stage` says which (`trialNoticeStage`); `exportUntil`
+     * and `deletesOn` are null while the end-of-service lifecycle is not in force.
      */
-    trial_reminder: { day: number; daysLeft: number; trialEndsAt: Iso; trialDays: number };
+    trial_reminder: {
+      day: number;
+      daysLeft: number;
+      trialEndsAt: Iso;
+      trialDays: number;
+      stage?: "ending" | "ended" | "archived" | "deleting";
+      exportUntil?: Iso | null;
+      deletesOn?: Iso | null;
+    };
     /**
      * The Academorix subscription stayed unpaid: the academy turned read-only for staff, or was
      * suspended (row 2.71, D-10; to `settings.billing.manage` holders). Paying restores it.

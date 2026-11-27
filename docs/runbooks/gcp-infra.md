@@ -351,8 +351,9 @@ approval (`approve-ops-production`) and `GCP_OPS_PRODUCTION_APPLY_OK`.
 Until an environment is bootstrapped (its `GCP_OPS_<ENV>_*` variables unset) or its tfvars lack a decision
 (GlitchTip's `public_ingestion`), its plan, apply and drift steps are skipped with a notice.
 `infra/gcp-ops/scripts/ci.sh ready <env>` prints why. Since the CTO's access rulings (27 Nov) both committed
-tfvars carry every decision (`public_ingestion = true`, `chatwoot_public_access = true`,
-`twenty_public_access = false` with `twenty_setup_window = true`), so a bootstrapped environment plans and
+tfvars carry every decision (`public_ingestion = true`, `chatwoot_public_access = false` with
+`chatwoot_behind_cloudflare_access = false`, `twenty_public_access = false` with `twenty_setup_window =
+true`), so a bootstrapped environment plans and
 applies its data layer; nothing serves until `serve` names an app.
 
 ### 13.3 Owner checklist (about 15 minutes; staging first, then ops)
@@ -377,10 +378,13 @@ applies its data layer; nothing serves until `serve` names an app.
    Chatwoot `SECRET_KEY_BASE`, HMAC token and the three `chatwoot-ar-encryption-*`, Twenty `APP_SECRET` and
    `ENCRYPTION_KEY`, the Resend SMTP key); the cost yes per app (`gcp-ops-cost.md` §7); then
    `gh variable set GCP_OPS_PRODUCTION_APPLY_OK --body true` (production's own hold, on top of `GCP_OPS_APPLY`).
-   DNS for `errors.`, `support.` and `crm.academorix.com` once each app serves.
-7. **Cloudflare Access** (CTO ruling 1; 5 min per host, Zero Trust dashboard, not in code): GlitchTip's web
-   UI with the ingest paths bypassed (`gcp-glitchtip.md` §2) before the first DSN; Twenty's whole host before
-   `twenty_public_access = true` (`gcp-twenty.md` §2). Chatwoot gets none (customers use its widget).
+   DNS for `errors.`, `support.` and `crm.academorix.com` once each app serves and the domain step exists
+   (`gcp-ops-cloudflare-access.md` §5: the root outputs only the `*.run.app` addresses today).
+7. **Cloudflare Access** (CTO, 27 Nov; Idris through the Cloudflare API after the first ops apply, not in
+   code; the exact bodies and DNS records in `gcp-ops-cloudflare-access.md`): GlitchTip's web UI with the
+   ingest paths bypassed (`gcp-glitchtip.md` §2) before the first DSN; Chatwoot's whole host before
+   `chatwoot_public_access = true` (`gcp-chatwoot.md` §2; the widget paths bypassed only when the widget is
+   switched on); Twenty's whole host before `twenty_public_access = true` (`gcp-twenty.md` §2).
 8. **Database ownership** (CTO ruling 4; production only, about 10 minutes): after the first production apply
    and before any `serve` entry, the SQL step in §13.5, its check, then `db_ownership_done = true`.
 

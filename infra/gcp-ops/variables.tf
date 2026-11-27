@@ -59,12 +59,21 @@ variable "chatwoot_public_url" {
 }
 
 variable "chatwoot_public_access" {
-  description = "True lets the internet reach Chatwoot's web service (roles/run.invoker for allUsers; agents' and customers' browsers have no Google identity). False: only the project's owners, through `gcloud run services proxy`. CTO ruling 1 (27 Nov): true in both tfvars (customers reach the widget and the API). Chatwoot cannot serve while it is null."
+  description = "True lets the internet reach Chatwoot's web service (roles/run.invoker for allUsers; agents' and customers' browsers have no Google identity). False: only the project's owners, through `gcloud run services proxy`. CTO (27 Nov, replacing ruling 1's \"public for the widget and the API\"): false in both tfvars, and true only once support.<domain> is behind Cloudflare Access (chatwoot_behind_cloudflare_access). Chatwoot cannot serve while it is null."
   type        = bool
   default     = null
   validation {
     condition     = var.chatwoot_public_access != null || !lookup(var.serve, "chatwoot", false)
     error_message = "serve.chatwoot needs chatwoot_public_access set to true or false (a CTO decision: docs/runbooks/gcp-chatwoot.md section 2)."
+  }
+}
+
+variable "chatwoot_behind_cloudflare_access" {
+  description = "True once the owner has put Chatwoot's whole host behind the Cloudflare Access Allow application (@figentra.com and @academorix.com only; docs/runbooks/gcp-ops-cloudflare-access.md). CTO (27 Nov): Chatwoot is public ONLY behind Access, so chatwoot_public_access = true needs it; the widget paths get a Bypass application only when the widget is switched on. No default: written in each tfvars."
+  type        = bool
+  validation {
+    condition     = var.chatwoot_behind_cloudflare_access || var.chatwoot_public_access != true
+    error_message = "chatwoot_public_access = true needs chatwoot_behind_cloudflare_access = true: Chatwoot is public only behind Cloudflare Access (docs/runbooks/gcp-chatwoot.md section 2)."
   }
 }
 

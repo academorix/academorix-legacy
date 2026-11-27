@@ -17,11 +17,13 @@ redis_transit_encryption_mode = "DISABLED"
 
 serve = {}
 
-# Access, CTO ruling 1 (27 Nov), the same as production (docs/runbooks/gcp-*.md section 2).
-public_ingestion       = true
-chatwoot_public_access = true
-twenty_public_access   = false
-twenty_setup_window    = true
+# Access, CTO ruling 1 (27 Nov), the same as production (docs/runbooks/gcp-*.md section 2). Chatwoot private
+# until support-staging.academorix.com is behind Cloudflare Access (docs/runbooks/gcp-ops-cloudflare-access.md).
+public_ingestion                  = true
+chatwoot_public_access            = false
+chatwoot_behind_cloudflare_access = false
+twenty_public_access              = false
+twenty_setup_window               = true
 
 # Chatwoot keeps a support conversation this many days after its last activity (CTO ruling 6). 730 follows
 # privacy policy v1.0 section 11's contact line; no clause names support conversations, so the owner and

@@ -323,6 +323,14 @@ test("ops ci.sh ready: the committed files are ready (CTO ruling 1); without pub
     const u = ops("ready", env, undecided(env));
     assert.equal(u.status, 1, u.out);
     assert.match(u.out, /public_ingestion is not decided/);
+    // CTO 27 Nov: Chatwoot's Cloudflare Access decision has no default either
+    const c = ops(
+      "ready",
+      env,
+      committed(env).replace(/^chatwoot_behind_cloudflare_access\s*=.*$/m, ""),
+    );
+    assert.equal(c.status, 1, c.out);
+    assert.match(c.out, /chatwoot_behind_cloudflare_access is not decided/);
   }
 });
 

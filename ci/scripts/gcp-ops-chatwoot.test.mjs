@@ -6,7 +6,8 @@
    The shared platform (Cloud SQL, Redis, buckets, secrets, images) is checked in gcp-ops-root.test.mjs. */
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -85,7 +86,7 @@ test("web: at least one warm instance; Rails prepares the database before it ser
   }
 });
 
-test("public by the CTO's ruling 1 (27 Nov), never serving without the decision", () => {
+test("private until behind Cloudflare Access (CTO 27 Nov), never serving without the decision", () => {
   assert.doesNotMatch(main, /allUsers|allAuthenticatedUsers/);
   assert.match(web, /invoker_members\s*=\s*\[\]/);
   assert.match(web, /public_invoker\s*=\s*var\.public_access == true/);
@@ -95,13 +96,94 @@ test("public by the CTO's ruling 1 (27 Nov), never serving without the decision"
     decision,
     /var\.chatwoot_public_access != null \|\| !lookup\(var\.serve, "chatwoot", false\)/,
   );
-  for (const f of ["production", "staging"])
-    assert.match(
-      stripComments(read(`infra/gcp-ops/envs/${f}.tfvars`)),
-      /^chatwoot_public_access\s*=\s*true$/m,
-      f,
-    );
+  // public ONLY behind Access: a bool with no default, refusing chatwoot_public_access = true without it
+  const access = block(rootVars, 'variable "chatwoot_behind_cloudflare_access"');
+  assert.match(access, /type\s*=\s*bool/);
+  assert.doesNotMatch(access, /default\s*=/);
+  assert.match(
+    access,
+    /condition\s*=\s*var\.chatwoot_behind_cloudflare_access \|\| var\.chatwoot_public_access != true/,
+  );
+  for (const f of ["production", "staging"]) {
+    const t = stripComments(read(`infra/gcp-ops/envs/${f}.tfvars`));
+    assert.match(t, /^chatwoot_public_access\s*=\s*false$/m, f);
+    assert.match(t, /^chatwoot_behind_cloudflare_access\s*=\s*false$/m, f);
+  }
+  // the daily two-step count stays as a second signal behind Access
+  assert.match(read("infra/gcp-ops/chatwoot/main.tf"), /job: "chatwoot-access-check"/);
+  assert.match(read("docs/runbooks/gcp-chatwoot.md"), /Two-step stays a second signal/);
 });
+
+// Evaluates the root's variable validations for one set of values, without a cloud: a scratch copy of
+// variables.tf, `terraform console -input=false` with -var. Skipped where terraform is not installed.
+// `terraform console` reports a failed validation as an error but still exits 0, so the answer is read from
+// its output, not its status. (The missing-value case is covered above: the variable has no default, and
+// ci.sh ready refuses a tfvars without it, ci/scripts/infra-gcp.test.mjs.)
+const terraform = spawnSync("terraform", ["version"], { encoding: "utf8" }).status === 0;
+const consoleWith = (vars) => {
+  const dir = mkdtempSync(join(tmpdir(), "gcp-ops-vars-"));
+  try {
+    writeFileSync(join(dir, "variables.tf"), rootVars);
+    const args = ["console", "-input=false"];
+    for (const [k, v] of Object.entries(vars)) args.push(`-var=${k}=${v}`);
+    const r = spawnSync("terraform", [`-chdir=${dir}`, ...args], {
+      encoding: "utf8",
+      input: "var.chatwoot_public_access\n",
+      env: { PATH: process.env.PATH, HOME: process.env.HOME, TF_IN_AUTOMATION: "1" },
+    });
+    // oxlint-disable-next-line no-control-regex -- strips terraform's ANSI colours
+    const out = `${r.stdout}${r.stderr}`.replace(/\u001b\[[0-9;]*m/g, "");
+    return { status: r.status, out, flat: out.replace(/[\s│]+/g, " ") };
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+};
+const base = {
+  environment: "staging",
+  project: "academorix-staging",
+  region: "europe-west1",
+  glitchtip_public_url: "https://errors-staging.academorix.com",
+  chatwoot_public_url: "https://support-staging.academorix.com",
+  twenty_public_url: "https://crm-staging.academorix.com",
+  public_ingestion: "true",
+  chatwoot_retention_days: "730",
+  db_tier: "db-custom-1-3840",
+  db_high_availability: "false",
+  redis_tier: "BASIC",
+  redis_transit_encryption_mode: "DISABLED",
+};
+
+test(
+  "terraform refuses a public Chatwoot without Cloudflare Access, and accepts it behind Access",
+  { skip: !terraform && "terraform not installed" },
+  () => {
+    const refused = consoleWith({
+      ...base,
+      chatwoot_public_access: "true",
+      chatwoot_behind_cloudflare_access: "false",
+    });
+    assert.equal(refused.status, 0, refused.out);
+    assert.match(refused.out, /Error: Invalid value for variable/);
+    assert.match(
+      refused.flat,
+      /chatwoot_public_access = true needs chatwoot_behind_cloudflare_access = true/,
+    );
+    for (const [pub, behind] of [
+      ["true", "true"],
+      ["false", "false"],
+      ["false", "true"],
+    ]) {
+      const ok = consoleWith({
+        ...base,
+        chatwoot_public_access: pub,
+        chatwoot_behind_cloudflare_access: behind,
+      });
+      assert.equal(ok.status, 0, ok.out);
+      assert.doesNotMatch(ok.out, /Error:/, `${pub}/${behind}: ${ok.out}`);
+      assert.match(ok.out, new RegExp(`^${pub}$`, "m"), ok.out);
+    }
+  },
+);
 
 test("a public Chatwoot never serves before the owner has made the super admin privately", () => {
   const made = block(rootVars, 'variable "chatwoot_super_admin_made"');

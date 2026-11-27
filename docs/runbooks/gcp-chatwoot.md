@@ -6,8 +6,11 @@ Status: **built, not applied.** The code is `infra/gcp-ops/chatwoot/`, one of th
 (network, Cloud SQL, Memorystore, the Resend key) is described in `docs/runbooks/gcp-glitchtip.md` section 1.
 Today Chatwoot runs on AWS (`infra/platform`, `docs/runbooks/ops-integrations-uae.md`).
 
-`support.chat.provider` stays `none` (ADR 0055, CTO ruling 3). Nothing in this root changes it: turning the
-in-app chat on is the separate step in `docs/runbooks/ops-integrations-uae.md` section 1, after a CTO yes.
+`support.chat.provider` stays `none` (ADR 0055, CTO ruling 3): its default in
+`services/platform/support/settings.ts` is `"none"`, it is an operator-only platform setting, and nothing in the
+repository sets it to `chatwoot`, so no widget is live. Nothing in this root changes it: turning the in-app
+chat on is the separate step in `docs/runbooks/ops-integrations-uae.md` section 1, after a CTO yes, and the
+widget's Cloudflare Access Bypass comes first (section 2).
 
 ## 1. What a plan creates (per environment)
 
@@ -27,37 +30,66 @@ Only with `serve = { chatwoot = true }` (the owner's cost yes, the secret values
 | Cloud Run service `academorix-chatwoot` (web) | `infra/gcp-modules/cloud-run-service`; Rails and Action Cable; runs `db:chatwoot_prepare` before it serves; 1 to 2 instances, 1 vCPU / 2 GiB plus the proxy sidecar; request timeout 3600 s for websockets; probes on `/api` |
 | Cloud Run worker pool `academorix-chatwoot-worker` | `infra/gcp-modules/cloud-run-worker-pool`; Sidekiq, exactly one instance at all times (min instances 1, never zero), 1 vCPU / 2 GiB plus the proxy sidecar; no URL, no invoker: nothing can call it |
 | Cloud Run job `academorix-chatwoot-retention` and Cloud Scheduler job of the same name | daily at 03:30 Asia/Dubai; section 5 |
-| `roles/run.invoker` for `allUsers` on the web service | only when `chatwoot_public_access = true` (section 2) |
+| `roles/run.invoker` for `allUsers` on the web service | only when `chatwoot_public_access = true`, which needs `chatwoot_behind_cloudflare_access = true` (section 2) |
 
 `chatwoot-hmac-token` is not read by Chatwoot: the HMAC token is made by Chatwoot (the website inbox's
 identity validation) and its copy for the backend lives in Infisical `/services/backend`
 (`ChatwootIdentityValidationToken`). The secret name is kept so the ops project holds a copy beside the app.
 
-## 2. Access (CTO ruling 1, 27 Nov): public, sign-up closed, two-step for every agent
+## 2. Access (CTO, 27 Nov): the whole host behind Cloudflare Access
 
-**Decided.** `chatwoot_public_access = true` in both `envs/*.tfvars`: customers reach the website widget and
-Chatwoot's API, and agents' browsers have no Google identity (`roles/run.invoker` for `allUsers`, the
-module's separate `public_invoker` switch). Chatwoot's own sign-in is the gate: sign-up closed, two-step
-sign-in for every agent (section 3), Rack::Attack rate limits, and the edge rate-limit rule on
-`support.academorix.com` as for the AWS stack (`chatwoot-sign-in`, `docs/runbooks/infra-platform.md`). No
-Cloudflare Access on this host: the widget and its API are for customers.
+**Decided** (replaces ruling 1's "`chatwoot_public_access = true` for the widget and the API"). The whole of
+`support.academorix.com` (staging: `support-staging.academorix.com`) sits behind a Cloudflare Access **Allow**
+application for emails ending `@figentra.com` and `@academorix.com`. No widget is live today
+(`support.chat.provider` is `none`), so nothing is bypassed. The exact application bodies, the DNS records
+and the checks are in `docs/runbooks/gcp-ops-cloudflare-access.md`; Idris creates them through the Cloudflare
+API after the first ops apply (agents never call Cloudflare; Access is not in code).
 
-**The first serve is still private.** Chatwoot gives the first super admin to whoever opens the installation
-screen first. The root therefore refuses a public Chatwoot until `chatwoot_super_admin_made = true` (a
-validation in `variables.tf`). The order, each step a tfvars pull request applied by CI:
+**Later, when the widget is switched on**: one **Bypass** application for exactly the paths Chatwoot v4.19.1
+serves to the website widget (`/packs/js/sdk.js`, `/widget`, `/api/v1/widget/*`, `/cable`, `/vite/assets/*`,
+`/rails/active_storage/*`, two images, the widget sound and the footer logo), each cited to the pinned
+source in `gcp-ops-cloudflare-access.md` section 4. The dashboard (`/app`), `/auth`, `/super_admin`,
+`/api/v1/accounts/*` and every other path stay behind the Allow application. The Bypass is created before
+`support.chat.provider` changes.
 
-1. `serve.chatwoot = true` with `chatwoot_public_access = false` for this one apply. Nobody but the
-   project's owners (who hold `run.routes.invoke` through `roles/owner`) can reach the service. The owner
-   opens it through `gcloud run services proxy academorix-chatwoot --region <region> --project <project>`
-   and creates the super admin on the installation screen.
+**The variables.** Agents' browsers have no Google identity, so reaching Chatwoot through Access still needs
+`roles/run.invoker` for `allUsers` (`chatwoot_public_access = true`, the module's separate `public_invoker`
+switch). Three validations in `variables.tf` hold the order:
+
+- `serve.chatwoot` is refused while `chatwoot_public_access` is unset;
+- `chatwoot_public_access = true` is refused unless `chatwoot_behind_cloudflare_access = true` (public
+  **only** behind Access; `chatwoot_behind_cloudflare_access` has no default and is `false` in both tfvars);
+- a public Chatwoot is refused until `chatwoot_super_admin_made = true` (Chatwoot gives the first super
+  admin to whoever opens the installation screen first).
+
+Both `envs/*.tfvars` hold `chatwoot_public_access = false` and `chatwoot_behind_cloudflare_access = false`.
+The order, each step a tfvars pull request applied by CI:
+
+1. `serve.chatwoot = true`. Nobody but the project's owners (who hold `run.routes.invoke` through
+   `roles/owner`) can reach the service. The owner opens it through `gcloud run services proxy
+   academorix-chatwoot --region <region> --project <project>` and creates the super admin on the
+   installation screen.
 2. The owner turns on two-step sign-in for that account (section 3) and checks that sign-up is closed
    (Super Admin → Settings → `ENABLE_ACCOUNT_SIGNUP` is `false`).
-3. `chatwoot_public_access = true` again and `chatwoot_super_admin_made = true`. From here the gate is
-   Chatwoot's own sign-in.
+3. Idris creates `Chatwoot (support)` (and its staging twin) and, once the domain step exists, the DNS
+   record (`gcp-ops-cloudflare-access.md` sections 3 and 5). Check: an anonymous request to
+   `https://support.academorix.com/app` is sent to the Access sign-in.
+4. `chatwoot_behind_cloudflare_access = true`, `chatwoot_public_access = true` and
+   `chatwoot_super_admin_made = true` in one pull request. From here Access is the first gate and Chatwoot's
+   own sign-in (sign-up closed, two-step, Rack::Attack, the `chatwoot-sign-in` edge rate limit,
+   `docs/runbooks/infra-platform.md`) the second.
 
-The generated `*.run.app` address is reachable too and does not pass through Cloudflare (the edge rate
-limit does not cover it) until the domain step closes it (the same window as GlitchTip,
-`docs/runbooks/gcp-glitchtip.md` section 2); Chatwoot's own sign-in and Rack::Attack cover that address.
+**Two-step stays a second signal.** Access does not replace Chatwoot's two-step sign-in: the daily
+`chatwoot-access-check` line of the retention job (section 3, `without_two_step`) keeps counting agents
+without it, and the policy is unchanged.
+
+**What Access changes for agents.** The Chatwoot mobile app signs in with an API token, not a browser, so it
+cannot pass Access; agents use the web dashboard (mobile push relay is off anyway, section 3).
+
+The generated `*.run.app` address is reachable too once `chatwoot_public_access = true`, and it does not pass
+through Cloudflare (neither Access nor the edge rate limit covers it) until the domain step closes it (the
+same window as GlitchTip, `docs/runbooks/gcp-glitchtip.md` section 2 and section 3 question 9); Chatwoot's
+own sign-in and Rack::Attack cover that address. The CTO decides whether step 4 waits for the domain step.
 
 ## 3. Settings (CTO ruling 3)
 

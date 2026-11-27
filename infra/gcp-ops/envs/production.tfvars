@@ -28,9 +28,12 @@ db_ownership_done = false
 # GlitchTip takes SDK events from the internet; its web UI goes behind Cloudflare Access with the ingest
 # paths left out (docs/runbooks/gcp-glitchtip.md section 2).
 public_ingestion = true
-# Customers reach Chatwoot's widget and API; sign-up closed, two-step for every agent. The first serve
-# still makes the super admin first (docs/runbooks/gcp-chatwoot.md section 2).
-chatwoot_public_access = true
+# Chatwoot (CTO 27 Nov, replacing "public for the widget and API"): the whole of support.academorix.com sits
+# behind a Cloudflare Access Allow application; private until it exists. The first serve makes the super admin
+# through the proxy (docs/runbooks/gcp-chatwoot.md section 2; the Access definitions in
+# docs/runbooks/gcp-ops-cloudflare-access.md).
+chatwoot_public_access            = false
+chatwoot_behind_cloudflare_access = false
 # Twenty starts private with the setup window on: the owner makes the first account through the proxy,
 # then the window closes, then public only behind Cloudflare Access (docs/runbooks/gcp-twenty.md section 2).
 twenty_public_access = false

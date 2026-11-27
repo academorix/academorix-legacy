@@ -19,7 +19,8 @@ import { defineService } from "../../lib/kit/declaration";
  * audit), badges (badges.ts: a cross-service call between the checks and the transaction),
  * createSession (session.ts: two transactions around the provider call), the business (KYB)
  * endpoints (kyb.ts), the reviewer console (review.ts: operator gate, cross-academy reads), the
- * public webhook (webhook.ts: raw) and the internal cron endpoint (retention.ts).
+ * public webhook (webhook.ts: raw), the internal cron endpoint (retention.ts) and the website's
+ * Verified marks read (site-marks.ts: internal, no session, a cross-service call before the read).
  */
 export const declaration = defineService({
   name: "verification",
@@ -145,6 +146,7 @@ APPEAL_WINDOW_DAYS. No free text (it would be unreviewed personal data); the cas
       { export: "decideCase", file: "./review" },
       { export: "diditWebhook", file: "./webhook" },
       { export: "evidenceRetentionDaily", file: "./retention" },
+      { export: "siteMarks", file: "./site-marks" },
     ],
   },
 });

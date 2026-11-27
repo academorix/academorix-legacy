@@ -33,7 +33,12 @@ Product-agnostic: it returns a result, the domain service decides what it permit
   `openOrReuse`), `badges` (`badges.ts`: an empty answer and an identity call before the transaction),
   `createSession` (`session.ts`: two transactions around the kill switch and the provider call), the KYB endpoints
   (`kyb.ts`), the reviewer console (`review.ts`: operator caller, cross-academy reads), the public webhook
-  (`webhook.ts`: raw) and the internal cron endpoint (`retention.ts`). `secrets.ts` and `providers/` are never generated.
+  (`webhook.ts`: raw), the internal cron endpoint (`retention.ts`) and the website's Verified marks read
+  (`site-marks.ts`). `secrets.ts` and `providers/` are never generated.
+- Website "Verified" marks (`site-marks.ts`, SITE-T34, CTO decision 26 Nov): a mark only when the deciding case
+  stands verified NOW (not expired, not revoked: no newer non-verified decision, consent not withdrawn, every required
+  KYB person still standing); any doubt is no mark. The answer is a yes / no per academy and per staff ref plus the
+  business check's day, never a reason, document, provider or user id. Guardian step-up never marks anyone.
 
 ## PII
 

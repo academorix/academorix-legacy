@@ -1,8 +1,11 @@
+import { warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
+import { verification } from "~encore/clients";
 
 import { sessionChanged, trialSessionChanged } from "../../academy/scheduling/events";
 import { planChanged } from "../../money/commerce/events";
 import { teamChanged } from "../../platform/tenancy/events";
+import { caseDecided } from "../../platform/verification/events";
 import { dropSiteData, siteChose, siteShowsPlan } from "./site-v2";
 
 /*
@@ -42,4 +45,53 @@ export async function onPlanChanged(m: { tenantId: string; planId: string }): Pr
 
 export const _sitePlans = new Subscription(planChanged, "marketing-site-plan-changed", {
   handler: onPlanChanged,
+});
+
+/*
+ * The Verified marks (SITE-T34, ACA-1045; CTO decision 26 Nov). The verification service decides
+ * who is verified NOW (`POST /internal/verification/site-marks`: not expired, not revoked); the
+ * website only shows the answer. `verificationMarksSource` is the platform's `SiteMarksSource`
+ * (services/lib/site-marks-source.ts on the sites revamp, registered with `useSiteMarksSource`),
+ * so production reads this service and never the demo marks table. Fail closed: an error or an
+ * unreadable answer is "no mark", never an earlier answer.
+ */
+
+/** What the verification service says about one academy (the `SiteMarksReading` shape). */
+export interface VerificationMarksReading {
+  academy: { verified: boolean; checkedOn: string | null };
+  coaches: Readonly<Record<string, { verified: boolean }>>;
+}
+
+/** The platform's marks source: the verification service, read for the host's academy. */
+export const verificationMarksSource = {
+  async read(q: {
+    tenantId: string;
+    coachRefs: readonly string[];
+  }): Promise<VerificationMarksReading | null> {
+    try {
+      const r = await verification.siteMarks({ tenantId: q.tenantId, coachRefs: [...q.coachRefs] });
+      return r && typeof r === "object" && r.academy ? r : null;
+    } catch (e) {
+      warn("site marks: verification unreadable", {
+        code: (e as { code?: string }).code ?? "unknown",
+      });
+      return null;
+    }
+  },
+};
+
+/** Decisions that can change a website mark: an academy's business check or a staff check. */
+const MARK_PURPOSES: ReadonlySet<string> = new Set([
+  "business_payouts",
+  "staff_onboarding",
+  "tenant_admin",
+]);
+
+/** A check was decided: drop the academy's cached live data so a revoked mark leaves at once. */
+export async function onCaseDecided(m: { tenantId: string; purpose: string }): Promise<void> {
+  if (MARK_PURPOSES.has(m.purpose)) await dropSiteData(m.tenantId);
+}
+
+export const _siteMarks = new Subscription(caseDecided, "marketing-site-mark-changed", {
+  handler: onCaseDecided,
 });

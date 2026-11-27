@@ -591,6 +591,58 @@ export interface SupportTicketDetail {
   ticket: SupportTicketSummary;
   /** Oldest first; the opening message is the first entry. */
   messages: readonly SupportTicketMessage[];
+  /** Files support asked for in this thread (ACA-949), oldest first. */
+  fileRequests: readonly SupportFileRequest[];
+}
+
+/**
+ * A file support asked for inside a request (ACA-949). The ask is the operator's message
+ * `messageId` in the thread; this carries ids only. The member answers with their own private
+ * `support_file` upload (`useSendRequestedFile`); support reads it through the request only.
+ */
+export interface SupportFileRequest {
+  /** sfq_… */
+  id: string;
+  /** The operator's message (stm_…) that asks for it. */
+  messageId: string;
+  status: "open" | "sent";
+  /** The sent file (fil_…); null while open. */
+  fileId: string | null;
+  createdAt: Iso;
+  sentAt: Iso | null;
+}
+
+/** One request an academy API key made (ACA-949): the route template, never ids or a query. */
+export interface ApiKeyRequestEntry {
+  /** evt_… */
+  id: string;
+  at: Iso;
+  method: string;
+  /** `/people/athletes/:id`: every path value back to its name. */
+  route: string;
+  status: number;
+  latencyMs: number;
+}
+
+/** A key's requests meter: counts over the kept log (90 days). */
+export interface ApiKeyRequestMeter {
+  last24h: number;
+  last30d: number;
+  /** Answered 4xx or 5xx in the last 30 days. */
+  failed30d: number;
+}
+
+export interface ApiKeyRequests {
+  entries: readonly ApiKeyRequestEntry[];
+  nextCursor: string | null;
+  meter: ApiKeyRequestMeter;
+}
+
+/** Premium support routing (ACA-949): whether the academy holds the `premium_support` add-on. */
+export interface SupportRouting {
+  premium: boolean;
+  /** How it holds it (`plan`, `purchased`, `trial`, `operator_grant`); null without. */
+  via: string | null;
 }
 
 /** One version of an academy starter policy text (a template with placeholders), draft or approved. */
@@ -660,6 +712,33 @@ export interface OperatorRequestLogEntry {
   redacted: boolean;
   sessionId: string;
   grantId: string;
+}
+
+/**
+ * One academy's erasure as Ops sees it (ACA-2110): the state, dates and which services have
+ * reported their erasure run. Names of services and dates only, nothing from the academy.
+ */
+export interface OperatorErasureStatus {
+  /** `active` / `setup` (no closure), `closing` (read-only, may still be taken back), `erasing`, `erased`. */
+  status: string;
+  /** Who started the closure: `owner` or `operator`; null without one. */
+  source: string | null;
+  closingAt: Iso | null;
+  /** When the grace period ends and erasure starts; after it nothing can be taken back. */
+  eraseAfter: Iso | null;
+  erasedAt: Iso | null;
+  /** Services that reported their erasure run. */
+  reported: readonly string[];
+  /** Services still to report (while erasing). */
+  waiting: readonly string[];
+}
+
+/** Start an academy's erasure from Ops (roster `support`, a fresh second factor, ACA-2110). */
+export interface OperatorErasureStartInput extends OperatorTenantActionInput {
+  /** The academy's name, typed exactly as the confirmation. */
+  academyName: string;
+  /** The day the academy's agreement ended (ISO date, today or earlier); brings erasure forward. */
+  endedAt?: string | null;
 }
 
 /** One platform's minimum / force-update versions (config's release policy). */
@@ -1063,9 +1142,30 @@ export interface SupportApi {
     cursor?: string;
     limit?: number;
   }): Promise<{ items: readonly OperatorTicket[]; nextCursor: string | null }>;
-  operatorTicket(
-    id: string,
-  ): Promise<{ ticket: OperatorTicket; messages: readonly SupportTicketMessage[] }>;
+  operatorTicket(id: string): Promise<{
+    ticket: OperatorTicket;
+    messages: readonly SupportTicketMessage[];
+    /** Files asked for in this thread (ACA-949), oldest first. */
+    fileRequests: readonly SupportFileRequest[];
+  }>;
+  /**
+   * `POST /support/operator/tickets/:id/file-requests` (ACA-949): ask the member for a file. The
+   * text goes in the thread as the operator's message; the member gets the reply notice (no text).
+   * Roster `support`; at most 5 open asks per ticket; a closed ticket is `failed_precondition`.
+   */
+  operatorRequestFile(input: {
+    idempotencyKey: string;
+    id: string;
+    body: string;
+  }): Promise<{ message: SupportTicketMessage; request: SupportFileRequest }>;
+  /**
+   * `GET /support/operator/tickets/:id/file-requests/:requestId/file`: a five-minute signed link to
+   * the file sent for a request (roster `support`; on the operator trail). Nothing sent: not_found.
+   */
+  operatorRequestedFile(input: { id: string; requestId: string }): Promise<{
+    url: string;
+    expiresAt: Iso;
+  }>;
   operatorReplyTicket(input: {
     idempotencyKey: string;
     id: string;
@@ -1159,6 +1259,30 @@ export interface SupportApi {
    * a sandbox is refused (`failed_precondition`).
    */
   markAcademyLive(input: OperatorTenantActionInput): Promise<{ liveAt: Iso; changed: boolean }>;
+  /** `GET /support/operator/tenants/:id/erasure`: one academy's erasure progress (any operator). */
+  operatorErasure(id: string): Promise<OperatorErasureStatus>;
+  /**
+   * `POST /support/operator/tenants/:id/erasure` (ACA-2110): close and erase an academy whose
+   * agreement ended. Roster `support`, a fresh second factor (the Ops app asks for it), a reason and
+   * the academy's name typed exactly. `deadline` is clause 9.3's: 90 days after `endedAt`.
+   */
+  startOperatorErasure(
+    input: OperatorErasureStartInput,
+  ): Promise<OperatorErasureStatus & { deadline: Iso | null; changed: boolean }>;
+  /**
+   * `POST /support/operator/tenants/:id/erasure/cancel` (ACA-2110): take back an operator-started
+   * closure, only before `eraseAfter`. Roster `support`, a fresh second factor and a reason;
+   * audited. An owner's own closure, or one past `eraseAfter`, is `failed_precondition`.
+   */
+  cancelOperatorErasure(
+    input: OperatorTenantActionInput,
+  ): Promise<OperatorErasureStatus & { changed: boolean }>;
+  /**
+   * `GET /support/operator/tenants/:id/erasure/confirmation` (ACA-2110): a five-minute link to the
+   * written deletion confirmation of an erased academy (academy name, dates, services; no person
+   * data). Roster `support`; on the operator trail. Not erased yet: `not_found`.
+   */
+  operatorErasureConfirmation(id: string): Promise<{ url: string; expiresAt: Iso }>;
   /** Roster `support`: academy invites, newest first (at most 200). */
   operatorAcademyInvites(): Promise<readonly OperatorAcademyInvite[]>;
   /** ACA-2135: the founding offer's places used / total and its terms. */
@@ -1211,6 +1335,24 @@ export interface SupportApi {
   }): Promise<SupportTicketMessage>;
   /** `PUT /support/tickets/:id/close` — idempotent. */
   closeSupportTicket(input: { idempotencyKey: string; id: string }): Promise<SupportTicketSummary>;
+  /**
+   * `POST /support/tickets/:id/file-requests/:requestId/send` (ACA-949): send the file support
+   * asked for: the caller's own clean `support_file` upload. A sent request or a closed ticket is
+   * `failed_precondition`; another purpose `invalid_argument`; someone else's file `not_found`.
+   */
+  sendRequestedFile(input: {
+    idempotencyKey: string;
+    id: string;
+    requestId: string;
+    fileId: string;
+  }): Promise<SupportFileRequest>;
+  /**
+   * `GET /support/api-keys/:keyId/requests` (ACA-949): one API key's request log, newest first,
+   * page by page, and its requests meter. Owners / admins (`settings.tenant.edit`).
+   */
+  apiKeyRequests(q: { keyId: string; cursor?: string; limit?: number }): Promise<ApiKeyRequests>;
+  /** `GET /support/routing` (ACA-949): premium support routing for the caller's academy. */
+  supportRouting(): Promise<SupportRouting>;
   intercomIdentity(q?: { locale?: string }): Promise<IntercomIdentity>;
   /** `GET /support/chat/identity` — the chat provider; Chatwoot's identity when it may load. */
   supportChatIdentity(q?: { locale?: string }): Promise<SupportChatIdentity>;

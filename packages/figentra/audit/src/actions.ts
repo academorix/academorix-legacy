@@ -2303,6 +2303,14 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "support_ticket",
     "transition",
   ),
+  // ACA-949: support asked for a file in a request, and the member sent one (ids only)
+  "support_ticket.file_requested": a(
+    "Support asked for a file",
+    "access",
+    "support_ticket",
+    "create",
+  ),
+  "support_ticket.file_sent": a("File sent to support", "access", "support_ticket", "update"),
   // activity (spec 056 §14): ids only — a comment body never enters the audit log
   "comment.created": a("Comment added", "communication", "comment", "create"),
   "comment.updated": a("Comment edited", "communication", "comment", "update"),

@@ -559,6 +559,50 @@ export interface SupportTicketDetail {
   messages: readonly SupportTicketMessage[];
 }
 
+/** One version of an academy starter policy text (a template with placeholders), draft or approved. */
+export interface OperatorStarterVersion {
+  version: number;
+  /** Names the exact text: send it back with an approval (an edit since is refused). */
+  etag: string;
+  status: "draft" | "approved";
+  body: string;
+  changeNote: string;
+  /** usr_… who last edited the draft. */
+  draftedBy: string;
+  draftedByName: string;
+  draftedAt: Iso;
+  /** Who recorded counsel's approval ("" for a draft). */
+  approvedBy: string | null;
+  approvedByName: string;
+  approvedAt: Iso | null;
+  counselName: string | null;
+  counselReference: string | null;
+}
+
+export type StarterPolicyKind = "terms" | "refund" | "privacy";
+
+/** One kind's starter text: the code's seed, the waiting draft and the approved versions. */
+export interface OperatorStarterKind {
+  kind: StarterPolicyKind;
+  /** The code's wording (a template): served while no version is approved. */
+  seed: string;
+  draft: OperatorStarterVersion | null;
+  /** The approved version academies get now; null = the seed. */
+  active: OperatorStarterVersion | null;
+  /** Approved versions, newest first. */
+  history: readonly OperatorStarterVersion[];
+}
+
+export interface OperatorStarterPolicies {
+  /** Put in front of every text by the code; a record cannot remove it. */
+  notice: string;
+  /** The words a template may use in braces. */
+  placeholders: readonly string[];
+  kinds: readonly OperatorStarterKind[];
+  /** The caller may write (roster `platform_config`); the server re-checks. */
+  canEdit: boolean;
+}
+
 /** A ticket in the operator inbox (ACA-505): the summary plus academy, member id and client. */
 export interface OperatorTicket extends SupportTicketSummary {
   tenantId: string;
@@ -992,6 +1036,36 @@ export interface SupportApi {
     body: string;
   }): Promise<SupportTicketMessage>;
   operatorResolveTicket(input: { idempotencyKey: string; id: string }): Promise<OperatorTicket>;
+  /** `GET /support/operator/starter-policies` — every operator reads; the roster's `platform_config` writes. */
+  operatorStarterPolicies(): Promise<OperatorStarterPolicies>;
+  /**
+   * Save the kind's draft (a new version or the waiting one). `changeNote` (10–500) says why and
+   * lands in the operator trail; a fresh second factor is required.
+   */
+  saveOperatorStarterDraft(input: {
+    idempotencyKey: string;
+    kind: StarterPolicyKind;
+    body: string;
+    changeNote: string;
+  }): Promise<OperatorStarterVersion>;
+  /** Drop the kind's waiting draft; a reason (10–500) is required. */
+  discardOperatorStarterDraft(input: {
+    idempotencyKey: string;
+    kind: StarterPolicyKind;
+    reason: string;
+  }): Promise<{ discarded: boolean }>;
+  /**
+   * Record counsel's approval of the waiting draft (counsel approves outside Ops): their name and
+   * a reference. Refused for the operator who last edited the text.
+   */
+  approveOperatorStarterVersion(input: {
+    idempotencyKey: string;
+    kind: StarterPolicyKind;
+    version: number;
+    etag: string;
+    counselName: string;
+    counselReference: string;
+  }): Promise<OperatorStarterVersion>;
   operatorReleases(): Promise<{ releases: readonly OperatorRelease[]; canEdit: boolean }>;
   /** What is live in the stores, on the Workers and on EAS Update (ACA-2433); read-only. */
   operatorLiveReleases(): Promise<{ sources: readonly OperatorLiveReleaseSourceStatus[] }>;

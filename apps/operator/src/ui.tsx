@@ -461,6 +461,7 @@ export function ReasonDialog({
   isPending,
   error,
   canConfirm = true,
+  wide,
   onClose,
   onConfirm,
   children,
@@ -473,6 +474,8 @@ export function ReasonDialog({
   isPending: boolean;
   error: unknown;
   canConfirm?: boolean;
+  /** A wider dialog, for a long text to edit. */
+  wide?: boolean;
   onClose: () => void;
   onConfirm: (reason: string) => void;
   children?: ReactNode;
@@ -495,6 +498,7 @@ export function ReasonDialog({
       danger={danger}
       isOpen={isOpen}
       isPending={isPending}
+      maxWidth={wide ? "sm:max-w-[760px]" : "sm:max-w-[520px]"}
       title={title}
       onClose={close}
       onConfirm={() => {

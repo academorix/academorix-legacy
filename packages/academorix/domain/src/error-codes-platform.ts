@@ -854,4 +854,10 @@ export const PLATFORM_ERROR_CODES = [
   "tenancy_add_on_not_launched",
   "tenancy_add_on_running",
   "tenancy_add_on_trial_used",
+  // starter policy texts as versioned records (tenancy/starter-policies.ts)
+  "tenancy_starter_policy_approver_must_differ",
+  "tenancy_starter_policy_body_invalid",
+  "tenancy_starter_policy_counsel_needed",
+  "tenancy_starter_policy_kind_unknown",
+  "tenancy_starter_policy_not_a_draft",
 ] as const;

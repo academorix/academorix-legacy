@@ -42937,6 +42937,22 @@ export namespace support {
         until: string | null
     }
 
+    export interface ApproveWrite {
+        /**
+         * The draft version the operator was looking at.
+         */
+        version: number
+
+        /**
+         * The text's etag the operator was looking at: an edit since is refused.
+         */
+        etag: string
+
+        counselName: string
+        counselReference: string
+        idempotencyKey: string
+    }
+
     /**
      * Spelled out (not `(typeof …)[number]`): the Encore parser reads it on wire types.
      */
@@ -43063,6 +43079,21 @@ export namespace support {
          * A platform/files id (`fil_…`) the member attached; omitted = no screenshot.
          */
         screenshotRef?: string | null
+    }
+
+    export interface DiscardWrite {
+        reason: string
+        idempotencyKey: string
+    }
+
+    export interface DraftWrite {
+        body: string
+        /**
+         * Why the text changes, 10 to 500 characters: kept with the version and in the operator trail.
+         */
+        changeNote: string
+
+        idempotencyKey: string
     }
 
     /**
@@ -43879,6 +43910,44 @@ export namespace support {
         emailVerified: boolean
     }
 
+    export interface OperatorStarterKindWire {
+        kind: "terms" | "refund" | "privacy"
+        seed: string
+        draft: OperatorStarterVersionWire | null
+        active: OperatorStarterVersionWire | null
+        history: OperatorStarterVersionWire[]
+    }
+
+    export interface OperatorStarterPoliciesWire {
+        notice: string
+        placeholders: string[]
+        kinds: OperatorStarterKindWire[]
+        /**
+         * The caller may write (roster `platform_config`); presentation only, the server re-checks.
+         */
+        canEdit: boolean
+    }
+
+    export interface OperatorStarterVersionWire {
+        version: number
+        /**
+         * Names the exact text; send it back with an approval.
+         */
+        etag: string
+
+        status: "draft" | "approved"
+        body: string
+        changeNote: string
+        draftedBy: string
+        draftedByName: string
+        draftedAt: string
+        approvedBy: string | null
+        approvedByName: string
+        approvedAt: string | null
+        counselName: string | null
+        counselReference: string | null
+    }
+
     /**
      * One academy's plan + Stripe Billing state for the ops console (ADR-0015). No person, no Stripe id.
      */
@@ -44519,12 +44588,14 @@ export namespace support {
             this.addOperatorNote = this.addOperatorNote.bind(this)
             this.applyTenantCoupon = this.applyTenantCoupon.bind(this)
             this.applyTenantCredit = this.applyTenantCredit.bind(this)
+            this.approveOperatorStarterVersion = this.approveOperatorStarterVersion.bind(this)
             this.changeTenantPlan = this.changeTenantPlan.bind(this)
             this.clearTestOutbox = this.clearTestOutbox.bind(this)
             this.closeTicket = this.closeTicket.bind(this)
             this.createGrant = this.createGrant.bind(this)
             this.createTicket = this.createTicket.bind(this)
             this.devAddOperator = this.devAddOperator.bind(this)
+            this.discardOperatorStarterDraft = this.discardOperatorStarterDraft.bind(this)
             this.enterGrant = this.enterGrant.bind(this)
             this.exitSession = this.exitSession.bind(this)
             this.extendTrial = this.extendTrial.bind(this)
@@ -44564,6 +44635,7 @@ export namespace support {
             this.operatorResolveTicket = this.operatorResolveTicket.bind(this)
             this.operatorRetryDeadLetter = this.operatorRetryDeadLetter.bind(this)
             this.operatorRoster = this.operatorRoster.bind(this)
+            this.operatorStarterPolicies = this.operatorStarterPolicies.bind(this)
             this.operatorSubscriptions = this.operatorSubscriptions.bind(this)
             this.operatorTenant = this.operatorTenant.bind(this)
             this.operatorTenantPayments = this.operatorTenantPayments.bind(this)
@@ -44584,6 +44656,7 @@ export namespace support {
             this.resolveCountryReview = this.resolveCountryReview.bind(this)
             this.revokeAcademyInvite = this.revokeAcademyInvite.bind(this)
             this.revokeGrant = this.revokeGrant.bind(this)
+            this.saveOperatorStarterDraft = this.saveOperatorStarterDraft.bind(this)
             this.setAnnouncement = this.setAnnouncement.bind(this)
             this.setGlobalFlag = this.setGlobalFlag.bind(this)
             this.setOperatorRelease = this.setOperatorRelease.bind(this)
@@ -44681,6 +44754,25 @@ export namespace support {
     amountMinor: number
     currency: string
 }
+        }
+
+        public async approveOperatorStarterVersion(kind: string, params: ApproveWrite): Promise<OperatorStarterVersionWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                counselName:      params.counselName,
+                counselReference: params.counselReference,
+                etag:             params.etag,
+                version:          params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/starter-policies/${encodeURIComponent(kind)}/approve`, JSON.stringify(body), {headers})
+            return await resp.json() as OperatorStarterVersionWire
         }
 
         public async changeTenantPlan(id: string, params: {
@@ -44806,6 +44898,26 @@ export namespace support {
             return await resp.json() as {
     userId: string
     capabilities: string[]
+}
+        }
+
+        public async discardOperatorStarterDraft(kind: string, params: DiscardWrite): Promise<{
+    discarded: boolean
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reason: params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/starter-policies/${encodeURIComponent(kind)}/discard`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    discarded: boolean
 }
         }
 
@@ -45384,6 +45496,12 @@ export namespace support {
 }
         }
 
+        public async operatorStarterPolicies(): Promise<OperatorStarterPoliciesWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/starter-policies`)
+            return await resp.json() as OperatorStarterPoliciesWire
+        }
+
         /**
          * * The ops console's Subscriptions module (ADR-0015): every customer academy's plan and Stripe
          * * Billing state, plus the revenue tiles. Same gate as the academy list; demo academies excluded.
@@ -45740,6 +45858,23 @@ export namespace support {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/support/grants/${encodeURIComponent(id)}/revoke`, undefined, {headers})
             return await resp.json() as SupportGrantWire
+        }
+
+        public async saveOperatorStarterDraft(kind: string, params: DraftWrite): Promise<OperatorStarterVersionWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                body:       params.body,
+                changeNote: params.changeNote,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/support/operator/starter-policies/${encodeURIComponent(kind)}/draft`, JSON.stringify(body), {headers})
+            return await resp.json() as OperatorStarterVersionWire
         }
 
         /**

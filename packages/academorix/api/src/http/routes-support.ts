@@ -353,6 +353,48 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
         }),
       ),
   },
+  operatorStarterPolicies: {
+    service: "support",
+    endpoint: "GET /support/operator/starter-policies",
+    impl: (c) => () => wire(c.enc.support.operatorStarterPolicies()),
+  },
+  saveOperatorStarterDraft: {
+    service: "support",
+    endpoint: "PUT /support/operator/starter-policies/:kind/draft",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.saveOperatorStarterDraft(i.kind, {
+          idempotencyKey: i.idempotencyKey,
+          body: i.body,
+          changeNote: i.changeNote,
+        }),
+      ),
+  },
+  discardOperatorStarterDraft: {
+    service: "support",
+    endpoint: "POST /support/operator/starter-policies/:kind/discard",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.discardOperatorStarterDraft(i.kind, {
+          idempotencyKey: i.idempotencyKey,
+          reason: i.reason,
+        }),
+      ),
+  },
+  approveOperatorStarterVersion: {
+    service: "support",
+    endpoint: "POST /support/operator/starter-policies/:kind/approve",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.approveOperatorStarterVersion(i.kind, {
+          idempotencyKey: i.idempotencyKey,
+          version: i.version,
+          etag: i.etag,
+          counselName: i.counselName,
+          counselReference: i.counselReference,
+        }),
+      ),
+  },
   operatorRoster: {
     service: "support",
     endpoint: "GET /support/operator/roster",

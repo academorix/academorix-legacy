@@ -54,7 +54,7 @@ import { ReportPanel } from "@/components/messages/report-panel";
 import { ThreadHeader } from "@/components/messages/thread-header";
 import { VoiceRecorder } from "@/components/messages/voice";
 import { toastFailure } from "@/components/commerce/feedback";
-import { errorText } from "@/components/safety/labels";
+import { errorText } from "@/lib/error-text";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
 import { QueryState } from "@/components/ui/screen";

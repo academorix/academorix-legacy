@@ -12,7 +12,7 @@ import { Callout } from "@/components/safety/callout";
 import { IncidentHeader } from "@/components/safety/incident-header";
 import { IncidentPhotos } from "@/components/safety/incident-photos";
 import { toastFailure } from "@/components/commerce/feedback";
-import { errorText } from "@/components/safety/labels";
+import { errorText } from "@/lib/error-text";
 import { RtpProgress } from "@/components/safety/rtp-progress";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";

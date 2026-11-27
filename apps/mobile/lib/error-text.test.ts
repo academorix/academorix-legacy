@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import type { T } from "@/lib/message";
 
-import { errorText } from "./labels";
+import { errorText } from "./error-text";
 
 /* Backlog K1: a toast shows the catalogue's text for a known stable code, else the server's words. */
 const catalogue: Record<string, string> = {

@@ -4,6 +4,7 @@ import { support, tenancy, website } from "~encore/clients";
 
 import { authAs, idem, testSlug } from "../../lib/testing";
 import { formatFixed } from "./catalogue-wire";
+import { LOCATION_FROM_SOURCE } from "./provider-locations";
 import {
   REASON,
   isoFromNow,
@@ -689,7 +690,20 @@ describe("website control", () => {
       // stays open); Resend is ours (Live) and connecting your own Resend is Coming; WhatsApp is
       // Coming; Google Calendar is Live; there is no Intercom provider.
       for (const k of ["stripe", "cloudflare"])
-        expect(by[k]!, k).toMatchObject({ subprocessor: true, processingLocation: null });
+        expect(by[k]!, k).toMatchObject({
+          subprocessor: true,
+          processingLocation: null,
+          locationSource: null,
+        });
+      // ACA-1088: Resend, WhatsApp and Google Calendar carry the location read from the provider's own
+      // page, with the page and the day it was read.
+      for (const k of ["resend", "whatsapp", "google_calendar"]) {
+        expect(by[k]!.processingLocation, k).toBe(LOCATION_FROM_SOURCE[k]!.location);
+        expect(by[k]!.locationSource, k).toMatchObject({
+          sources: [...LOCATION_FROM_SOURCE[k]!.sources],
+          readOn: LOCATION_FROM_SOURCE[k]!.readOn,
+        });
+      }
       expect(by.resend!.productStatus).toBe("live");
       expect(by.resend_byo!).toMatchObject({ productStatus: "coming", subprocessor: false });
       expect(by.whatsapp!.productStatus).toBe("coming");
@@ -709,7 +723,7 @@ describe("website control", () => {
       expect(await outcome(set({ wording: { en: "x".repeat(81) } }))).toBe(
         "invalid_argument/website_provider_invalid",
       );
-      // Resend is a subprocessor with no location in the seed: clearing the location is refused.
+      // Resend is a subprocessor: clearing its location is refused.
       expect(await outcome(set({ processingLocation: "" }))).toBe(
         "invalid_argument/website_provider_invalid",
       );
@@ -718,6 +732,8 @@ describe("website control", () => {
         processingLocation: "United States",
       });
       expect(r.processingLocation).toBe("United States");
+      // An operator's own location claims no source.
+      expect(r.locationSource).toBeNull();
       expect(r.productStatus).toBe("live"); // from the code (Resend is our own provider), untouched
       expect(r.changedBy).toBe(W.a.userID);
       expect(

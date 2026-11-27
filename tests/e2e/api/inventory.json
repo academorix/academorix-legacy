@@ -328300,7 +328300,7 @@
      "changes"
     ]
    },
-   "source": "services/platform/website/providers.ts:220"
+   "source": "services/platform/website/providers.ts:227"
   },
   {
    "service": "website",
@@ -328485,6 +328485,36 @@
       "type": "string",
       "nullable": true
      },
+     "locationSource": {
+      "type": "object",
+      "properties": {
+       "sources": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "readOn": {
+        "type": "string"
+       },
+       "regionChoice": {
+        "type": "string",
+        "nullable": true
+       },
+       "followUp": {
+        "type": "string",
+        "nullable": true
+       }
+      },
+      "required": [
+       "sources",
+       "readOn",
+       "regionChoice",
+       "followUp"
+      ],
+      "name": "LocationSourceWire",
+      "nullable": true
+     },
      "purpose": {
       "type": "object",
       "properties": {
@@ -328522,13 +328552,14 @@
      "subprocessorLock",
      "subprocessorEvidence",
      "processingLocation",
+     "locationSource",
      "purpose",
      "changedBy",
      "changedAt"
     ],
     "name": "ProviderWire"
    },
-   "source": "services/platform/website/providers.ts:129"
+   "source": "services/platform/website/providers.ts:136"
   },
   {
    "service": "website",
@@ -328626,6 +328657,36 @@
          "type": "string",
          "nullable": true
         },
+        "locationSource": {
+         "type": "object",
+         "properties": {
+          "sources": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           }
+          },
+          "readOn": {
+           "type": "string"
+          },
+          "regionChoice": {
+           "type": "string",
+           "nullable": true
+          },
+          "followUp": {
+           "type": "string",
+           "nullable": true
+          }
+         },
+         "required": [
+          "sources",
+          "readOn",
+          "regionChoice",
+          "followUp"
+         ],
+         "name": "LocationSourceWire",
+         "nullable": true
+        },
         "purpose": {
          "type": "object",
          "properties": {
@@ -328663,6 +328724,7 @@
         "subprocessorLock",
         "subprocessorEvidence",
         "processingLocation",
+        "locationSource",
         "purpose",
         "changedBy",
         "changedAt"
@@ -328707,7 +328769,7 @@
      "canEdit"
     ]
    },
-   "source": "services/platform/website/providers.ts:100"
+   "source": "services/platform/website/providers.ts:107"
   },
   {
    "service": "website",

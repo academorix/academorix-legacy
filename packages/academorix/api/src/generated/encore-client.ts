@@ -49271,6 +49271,16 @@ export namespace website {
         ru?: string
     }
 
+    /**
+     * What Ops shows next to a provider's location: its source, only while the row still says the read value.
+     */
+    export interface LocationSourceWire {
+        sources: string[]
+        readOn: string
+        regionChoice: string | null
+        followUp: string | null
+    }
+
     export interface PackWire {
         id: string
         meter: string
@@ -49485,6 +49495,12 @@ export namespace website {
         subprocessorEvidence: string | null
 
         processingLocation: string | null
+        /**
+         * Where `processingLocation` was read (ACA-1088): the provider's pages and the day they were read, while
+         * the row still says exactly that text. Null for a location an operator wrote, or none at all.
+         */
+        locationSource: LocationSourceWire | null
+
         purpose: LocaleText
         changedBy: string | null
         changedAt: string | null

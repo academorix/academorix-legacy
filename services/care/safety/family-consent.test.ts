@@ -13,6 +13,7 @@ import { authAs, grant, idem } from "../../lib/testing";
 import { auditRecorded } from "../../platform/audit/events";
 import { intentsPort } from "./core";
 import { ConsentRow } from "./entities";
+import { DEMO_FAMILY_CONSENT_CHANNEL } from "./family-consent";
 import { consentChanged } from "./events";
 import { getOrm } from "./orm";
 import { careWorld, type CareWorld } from "./test-world";
@@ -423,5 +424,55 @@ describe("nothing carries the consent text or a child's name", () => {
     // The words live in the apps' catalogues; only versions and place codes travel.
     for (const word of ["Doha, Qatar", "Anthropic", "Bedrock", "United States", "consent text"])
       expect(carried).not.toContain(word);
+  });
+});
+
+describe("the demo world's families have given the consent (round-2 review)", () => {
+  it("every guardian of a child gets a current yes on the seed channel; adults are left out; a rerun records nothing", async () => {
+    const D = await careWorld("sfcd");
+    const co = authAs({
+      tenantID: D.tenantId,
+      grants: [grant("guardian", D.rootPath)],
+      name: "Co",
+    });
+    const { g, ids } = await family(D, [9, 20], co);
+    const [child, adult] = ids;
+    if (!child || !adult) throw new Error("setup: the family has two athletes");
+    const first = await safety.seedDemoFamilyConsents(as(D.owner));
+    expect(first.recorded).toBeGreaterThanOrEqual(2);
+    for (const guardian of [g, co])
+      expect(await safety.familyConsentStatus(as(guardian))).toMatchObject({
+        state: "given",
+        blocking: false,
+        children: [{ athleteId: child, unlocked: true, pending: false }],
+      });
+    expect((await safety.familyConsents({ athleteIds: [child] }, as(D.coach))).allowed).toEqual([
+      child,
+    ]);
+    const rows = await ledger(D, child);
+    expect(rows.map((r) => [r.byUser, r.granted, r.textVersion, r.channel]).sort()).toEqual(
+      [
+        [g.userID, true, FAMILY_CONSENT_VERSION, DEMO_FAMILY_CONSENT_CHANNEL],
+        [co.userID, true, FAMILY_CONSENT_VERSION, DEMO_FAMILY_CONSENT_CHANNEL],
+      ].sort(),
+    );
+    // An adult athlete has no family consent to give.
+    expect(await ledger(D, adult)).toEqual([]);
+    // Idempotent: every yes is current, nothing new.
+    expect((await safety.seedDemoFamilyConsents(as(D.owner))).recorded).toBe(0);
+    expect(await ledger(D, child)).toHaveLength(2);
+    // The seed channel is the ledger's own: no app can send it.
+    expect(await refusal(give(g, DEMO_FAMILY_CONSENT_CHANNEL))).toEqual([
+      "invalid_argument",
+      "safety_family_consent_unknown_channel",
+    ]);
+  });
+
+  it("records in the caller's academy only: another academy's families are untouched", async () => {
+    const D = await careWorld("sfce");
+    const [child] = (await family(D)).ids;
+    if (!child) throw new Error("setup: the family has a child");
+    await safety.seedDemoFamilyConsents(as(A.owner));
+    expect(await ledger(D, child)).toEqual([]);
   });
 });

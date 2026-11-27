@@ -20,6 +20,7 @@ import { warn } from "encore.dev/log";
 import { requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
+import { assertDemoSeedAllowed } from "../../lib/seed/tenant-data";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import {
@@ -389,5 +390,61 @@ export const familyConsents = api(
       if (!ids.length) return { allowed: [] };
       const allowed = await read(a, (em) => familyConsentAllowed(em, ids));
       return { allowed: ids.filter((id) => allowed.has(id)) };
+    }),
+);
+
+// --- the demo world -----------------------------------------------------------------------------
+
+/** The ledger's channel for a consent the demo world records (never sent by an app). */
+export const DEMO_FAMILY_CONSENT_CHANNEL = "seed";
+
+/**
+ * The demo world's families have given the current consent (round-2 review): without it every
+ * demo child's video analysis, AI and wearables would be off in development and staging. For each
+ * child under 18 in the caller's academy and each of their guardians whose own latest decision is
+ * not a current yes, one ledger row: the guardian, the current version, channel `seed`. Never in
+ * production (`assertDemoSeedAllowed` answers not_found); the tenant comes from the caller.
+ * Idempotent: a second run finds every yes current and records nothing.
+ */
+export const seedDemoFamilyConsents = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/safety/demo/family-consents" },
+  async (): Promise<{ recorded: number; guardians: number }> =>
+    guard(async () => {
+      assertDemoSeedAllowed();
+      const a = tenantCaller();
+      return withTenant(await getOrm(), a, async (em) => {
+        await rememberTenant(em, a.tenantID);
+        const kids = (await em.find(AthleteRow, { status: { $ne: "archived" } })).filter(isChild);
+        const ids = kids.map((x) => x.id);
+        const [entries, guardians] = await Promise.all([
+          familyConsentEntries(em, ids),
+          guardiansOf(em, ids),
+        ]);
+        const names = await userNames(em, [...new Set([...guardians.values()].flat())]);
+        const at = new Date();
+        const seen = new Set<string>();
+        let recorded = 0;
+        for (const x of kids)
+          for (const userId of guardians.get(x.id) ?? []) {
+            seen.add(userId);
+            if (familyConsentGrantCurrent(latestFamilyConsentBy(entries, x.id, userId))) continue;
+            em.create(ConsentRow, {
+              id: newPublicId("consentEntry"),
+              tenantId: a.tenantID,
+              athleteId: x.id,
+              kind: FAMILY_CONSENT_KIND,
+              granted: true,
+              byUser: userId,
+              byName: names.get(userId) ?? "Guardian",
+              at,
+              note: null,
+              textVersion: FAMILY_CONSENT_VERSION,
+              channel: DEMO_FAMILY_CONSENT_CHANNEL,
+            });
+            recorded++;
+          }
+        await em.flush();
+        return { recorded, guardians: seen.size };
+      });
     }),
 );

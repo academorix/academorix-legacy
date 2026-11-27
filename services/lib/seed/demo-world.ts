@@ -48,6 +48,20 @@ import { DEMO_ACCOUNTS, type DemoAccount } from "./demo-accounts";
  * Generated with a fixed-seed PRNG so every fresh database shows the same academy.
  */
 
+/**
+ * An athlete record in a tenant beyond Elite (Elite's are `athletes`): an adult with their own
+ * login and no guardians, placed at the academy root (no team records there).
+ */
+export interface DemoTenantAthlete {
+  tenantId: Id<"tenant">;
+  /** The login (a world user) linked to the record. */
+  userId: Id<"user">;
+  firstName: string;
+  lastName: string;
+  dateOfBirth: string;
+  gender: "male" | "female";
+}
+
 /** A tenant's membership beyond Elite (Elite's come from the world's personas / roles). */
 export interface DemoTenantMembership {
   userId: Id<"user">;
@@ -66,6 +80,8 @@ export interface DemoTenancy {
   scopeConfigs: Map<string, TenantScopeConfig>;
   /** Memberships beyond Elite. */
   memberships: DemoTenantMembership[];
+  /** Athlete records beyond Elite (absent = none). */
+  athletes?: DemoTenantAthlete[];
   /** tenantId → flags / entitlements. */
   flags: Map<string, Readonly<Record<string, boolean>>>;
 }
@@ -525,6 +541,12 @@ export function buildDemoWorld(now: Date = new Date()): DemoWorld {
     // The account-deletion journey's account (spec 050): a parent with no children yet, so
     // deleting it touches nobody else. Re-seed to bring it back.
     user("usr_rami", "Rami", "Saab", "+971 50 900 8000"),
+    // Ace Tennis Club only (buildDemoTenancy): its admin and an adult athlete with a login.
+    {
+      ...user("usr_yasmin", "Yasmin", "Farouk", "+971 50 900 9000"),
+      email: "yasmin@ace.elite.academy",
+    },
+    { ...user("usr_sami", "Sami", "Nassar", "+971 50 900 9100"), email: "sami@ace.elite.academy" },
   ];
 
   const staff: Staff[] = [
@@ -1315,12 +1337,15 @@ export function buildDemoWorld(now: Date = new Date()): DemoWorld {
       ["usr_zain", "ath_zain"],
       ["usr_maya", "ath_maya"],
     ]),
-    tenancy: buildDemoTenancy(tenant, scopes),
+    tenancy: buildDemoTenancy(tenant, scopes, year),
   };
 }
 
-/** Account → tenants → scope trees: Elite (the full demo) and Ace Tennis Club (tenancy only). */
-function buildDemoTenancy(elite: Tenant, eliteScopes: ScopeNode[]): DemoTenancy {
+/**
+ * Account → tenants → scope trees: Elite (the full demo) and Ace Tennis Club (its tree, members,
+ * and one adult athlete's record).
+ */
+function buildDemoTenancy(elite: Tenant, eliteScopes: ScopeNode[], year: number): DemoTenancy {
   const ace: Tenant = {
     id: "ten_ace",
     accountId: "acc_elite_group",
@@ -1383,6 +1408,26 @@ function buildDemoTenancy(elite: Tenant, eliteScopes: ScopeNode[]): DemoTenancy 
         tenantId: ace.id,
         personas: ["coach"],
         grants: [grant("coach", "ace.mini"), grant("head_coach", "ace.performance")],
+      },
+      // Ace's own admin (no Elite membership).
+      { userId: "usr_yasmin", tenantId: ace.id, personas: [], grants: [grant("admin", "ace")] },
+      // An adult athlete with his own login: the `athlete` role at the root reaches his own
+      // record only (every permission of it `self`-conditioned), as for Elite's Zain and Maya.
+      {
+        userId: "usr_sami",
+        tenantId: ace.id,
+        personas: ["athlete"],
+        grants: [grant("athlete", "ace")],
+      },
+    ],
+    athletes: [
+      {
+        tenantId: ace.id,
+        userId: "usr_sami",
+        firstName: "Sami",
+        lastName: "Nassar",
+        dateOfBirth: `${year - 24}-05-14`,
+        gender: "male",
       },
     ],
     flags: new Map([

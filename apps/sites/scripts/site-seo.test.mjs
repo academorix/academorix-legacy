@@ -207,13 +207,11 @@ test("routes use the primary host and the environment, never the request host", 
 });
 
 test("a host under an apex the sites left redirects to the same path on the primary host", () => {
-  const found = { moved: true, primaryHost: "falcons.academorix.example" };
+  // The production move of ACA-2095: the interim host answers with the academorix.site host.
+  const found = { moved: true, primaryHost: "falcons.academorix.site" };
   const old = "falcons.sites.academorix.com";
-  assert.equal(movedTo(found, old, "/"), "https://falcons.academorix.example");
-  assert.equal(
-    movedTo(found, old, "/ar/programs"),
-    "https://falcons.academorix.example/ar/programs",
-  );
+  assert.equal(movedTo(found, old, "/"), "https://falcons.academorix.site");
+  assert.equal(movedTo(found, old, "/ar/programs"), "https://falcons.academorix.site/ar/programs");
   // Not moved, an unknown host, or already the primary host: no redirect (never a loop).
   assert.equal(movedTo({ ...found, moved: false }, old, "/"), null);
   assert.equal(movedTo(found, null, "/"), null);

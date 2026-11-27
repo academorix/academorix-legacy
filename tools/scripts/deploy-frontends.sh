@@ -22,7 +22,7 @@
 #   bash tools/scripts/deploy-frontends.sh staging operator   # ops console only (ops. host, ADR-0015)
 #   bash tools/scripts/deploy-frontends.sh staging sites      # academy websites (ADR-0021; its own target,
 #                                                             #   not in `all`: frontends.yml runs it for staging;
-#                                                             #   no routes until the sites apex exists, row 3.14)
+#                                                             #   routes on the sites zone, checked after: ACA-2095)
 #   bash tools/scripts/deploy-frontends.sh prod all           # production: asks you to type the commit
 #   bash tools/scripts/deploy-frontends.sh staging --ensure-keys   # only create missing optional keys
 #   bash tools/scripts/deploy-frontends.sh dev all            # console + ops console + landing on workers.dev
@@ -336,5 +336,13 @@ esac
 case "$env_name" in
   staging | prod) vault node tools/scripts/cf-host-routes.mjs academorix.com || status=1 ;;
 esac
+# The academy websites' own zone (ACA-2095): this environment's wildcard route belongs to its sites
+# Worker and a slug host answers from it, not from a console (tools/scripts/lib/sites-routes.mjs).
+if [[ $target == sites ]]; then
+  case "$env_name" in
+    staging) vault node tools/scripts/cf-host-routes.mjs academorix.online --sites staging || status=1 ;;
+    prod) vault node tools/scripts/cf-host-routes.mjs academorix.site --sites prod || status=1 ;;
+  esac
+fi
 echo "done ($env_name, $sha)"
 exit "$status"

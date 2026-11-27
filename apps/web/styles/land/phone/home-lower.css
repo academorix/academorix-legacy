@@ -192,6 +192,41 @@
   }
 }
 
+/* ── One academy, every family's language: the four proofs as a row of cards to swipe on a phone
+   screen (ACA-2364, CTO 26 Nov: swipe cards for lists), the next one peeking in, instead of four
+   cards one under the other. Screen only: on paper the list stays one column, every card whole.
+   The row takes keyboard focus at this width (languages-client.tsx), so it shows the ring. ── */
+@media screen and (max-width: 767px) {
+  .hh-hero ~ #languages .h3l-proofs {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: min(80%, 300px);
+    gap: 12px;
+    align-self: stretch;
+    width: auto;
+    max-width: none;
+    margin-inline: calc(-1 * var(--ld-gutter));
+    padding-inline: var(--ld-gutter);
+    padding-block-end: 4px;
+    scroll-padding-inline: var(--ld-gutter);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  .hh-hero ~ #languages .h3l-proofs::-webkit-scrollbar {
+    display: none;
+  }
+  .hh-hero ~ #languages .h3l-proofs:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
+    border-radius: 16px;
+  }
+  .hh-hero ~ #languages .h3l-pf {
+    scroll-snap-align: start;
+  }
+}
+
 /* ── Print and "Save as PDF", every width: the entrances' start states (speed-bar wipes, cards that
    rise in, rows of a product frame, rolled figures, highlighter marks) would print as blank areas or
    a solid colour block, because nothing scrolls into view on paper (ACA-2364 "blank areas"). On

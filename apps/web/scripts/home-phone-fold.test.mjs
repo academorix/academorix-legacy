@@ -8,7 +8,11 @@
  *   show every word); outside it, the only rule that hides anything is the More button itself;
  * - `PhoneFold` always renders its lead and its folded words into the HTML (never behind `open &&`,
  *   a `hidden` attribute or a conditional return), names its band and states `aria-expanded`;
- * - every home band that folds its words also puts its picture first on a phone (`home-pfirst`);
+ * - every home band that folds its words also puts its picture first on a phone (`home-pfirst`),
+ *   except the named sections whose picture is an interactive stage right under a short head
+ *   (TITLE_FIRST: the title, two lines and More, then the stage);
+ * - the lists that swipe on a phone (the languages proofs) swipe on a screen only, so paper keeps
+ *   every card whole, and the row takes keyboard focus at that width;
  * - the fold's words exist in English and have Arabic and Russian translations;
  * - the print stylesheet still settles the entrances' start states, so no section prints blank.
  *
@@ -50,6 +54,15 @@ function topBlocks(css) {
   assert.equal(depth, 0, "unbalanced braces in the stylesheet");
   return out;
 }
+
+/**
+ * Home sections that fold their head's words but keep the title above the picture, and why. Their
+ * picture is an interactive stage directly under the head, so the folded head already puts it in
+ * the first screen; a stage above an unnamed band would say nothing.
+ */
+const TITLE_FIRST = {
+  "sport-cards.tsx": "the ten-card shelf and the large card sit right under the head",
+};
 
 const HIDES = /display\s*:\s*none|line-clamp|visibility\s*:\s*hidden|opacity\s*:\s*0(?![.\d])/;
 const PHONE_SCRIPT =
@@ -120,17 +133,45 @@ describe("home phone fold (ACA-2364)", () => {
     );
     assert.ok(folding.includes("bands.tsx"), "bands.tsx no longer folds: update this guard");
     assert.ok(folding.includes("websites.tsx"), "websites.tsx no longer folds: update this guard");
+    for (const n of Object.keys(TITLE_FIRST)) {
+      assert.ok(folding.includes(n), `${n} no longer folds: take it out of TITLE_FIRST`);
+    }
     for (const n of folding) {
       const src = read(`components/land/sections/home/${n}`);
       const folds = [...src.matchAll(/<PhoneFold\b/g)].length;
       const first = [...src.matchAll(/home-pfirst/g)].length;
-      assert.ok(first >= folds, `${n}: ${folds} folds but ${first} picture-first rows`);
+      if (!TITLE_FIRST[n]) {
+        assert.ok(first >= folds, `${n}: ${folds} folds but ${first} picture-first rows`);
+      }
       // the opening tag, up to its `>` on a line of its own (the props hold JSX with `>` in it)
       for (const m of src.matchAll(/<PhoneFold\b[\s\S]*?\n\s*>/g)) {
         assert.match(m[0], /describedBy=/, `${n}: a fold that does not name its band`);
         assert.match(m[0], /foldWords\(site\)/, `${n}: a fold with words not from the settings`);
       }
     }
+  });
+
+  it("the languages proofs swipe on a phone screen only, and the row takes focus there", () => {
+    const lower = topBlocks(read("styles/land/phone/home-lower.css"));
+    const swipe = lower.filter(
+      (b) => /\.h3l-proofs\b/.test(b.body) && /overflow-x:\s*auto/.test(b.body),
+    );
+    assert.ok(swipe.length > 0, "the proofs row no longer swipes: update this guard");
+    for (const b of swipe) {
+      assert.match(
+        b.prelude,
+        /^@media\s+screen\s+and\s+\(max-width:\s*767px\)/,
+        `"${b.prelude}": a sideways row on paper cuts its cards`,
+      );
+      assert.match(b.body, /scroll-snap-type:\s*x/);
+      assert.match(b.body, /\.h3l-proofs:focus-visible\s*\{[^}]*outline:/);
+    }
+    const client = stripComments(read("components/land/sections/home/languages-client.tsx"));
+    assert.match(
+      client,
+      /className="h3l-proofs"\s*tabIndex=\{narrow \? 0 : undefined\}/,
+      "the proofs row cannot be scrolled from the keyboard on a phone",
+    );
   });
 
   it("the fold's words are in English, Arabic and Russian", () => {

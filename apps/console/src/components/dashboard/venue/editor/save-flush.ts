@@ -26,6 +26,7 @@ export function createFlusher<M>(deps: FlushDeps<M>): () => Promise<boolean> {
   return async function flush(): Promise<boolean> {
     for (let round = 0; round < MAX_ROUNDS; round++) {
       // a loop, not an if: every caller that waited re-checks, so two never start a save on one version
+      // oxlint-disable-next-line no-unmodified-loop-condition -- `inFlight` is reassigned by the save that is awaited, so the loop does end
       while (inFlight) await inFlight;
       if (deps.conflict()) return false;
       const present = deps.present();

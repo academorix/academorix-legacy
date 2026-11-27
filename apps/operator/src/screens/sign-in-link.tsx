@@ -60,6 +60,7 @@ export function SignInLink({
     // The address reads as the plain sign-in from here on.
     window.history.replaceState(window.history.state, "", SIGN_IN_PATH);
     if (plan.kind !== "redeem") {
+      // oxlint-disable-next-line react/set-state-in-effect -- a link that can't be redeemed here is refused the moment it is read, once per opened link (auth: logic left as it is)
       setState({ kind: "refused", problem: plan.kind === "none" ? "none" : "other_browser" });
       return;
     }
@@ -73,6 +74,7 @@ export function SignInLink({
       }
     })();
     // Runs once per opened link (see `started`).
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies, react-hooks/exhaustive-deps -- once per opened link on purpose: a second run would spend the one-time token again (auth: logic left as it is)
   }, []);
 
   if (state.kind === "working") return <BootSplash label={t("ops.signIn.linkWorking")} />;

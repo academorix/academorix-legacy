@@ -109,6 +109,7 @@ export function ThemeRuntime({ signedIn, children }: { signedIn: boolean; childr
   useEffect(() => {
     if (!academy) return;
     const input = readTenantTheme(academy.theme);
+    // oxlint-disable-next-line react/set-state-in-effect -- the academy's theme arrives with the academy and is applied and stored for the next cold start
     setTenantInput(input);
     writeStoredTenantTheme(secureKV, academy.id, input);
   }, [academy]);
@@ -120,6 +121,7 @@ export function ThemeRuntime({ signedIn, children }: { signedIn: boolean; childr
     applied.current = saved.updatedAt;
     const server = readAppearance(saved);
     if (!server) return;
+    // oxlint-disable-next-line react/set-state-in-effect -- the member's saved appearance arrives from the server and is applied once per newer version
     setAppearanceState(server);
     setExplicit(true);
     storeAppearance(server);

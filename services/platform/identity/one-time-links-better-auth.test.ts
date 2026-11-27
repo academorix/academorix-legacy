@@ -14,7 +14,11 @@ import { testSlug } from "../../lib/testing";
 import { betterAuth } from "./api";
 import { getAuth } from "./better-auth";
 import { db } from "./db";
-import { isMagicLinkLive, linkBrowserCookieName } from "./one-time-link-browser";
+import {
+  isMagicLinkLive,
+  linkBrowserCookieName,
+  magicLinkIdentifier,
+} from "./one-time-link-browser";
 import { CONFIRM_ROUTE, CONSUMING_GET_ROUTES, nonceCookieFor } from "./one-time-links";
 
 /*
@@ -227,8 +231,12 @@ describe("magic link (GET /magic-link/verify)", () => {
     }
     expect(await verified(email)).toBe(false);
     expect(await sessionsOf(email)).toBe(0);
-    // Better Auth stores the token plain; the guard's liveness check reads that row.
+    // F-13 (ACA-2216): Better Auth stores only the token's hash; the guard's liveness check reads that row.
     expect(await isMagicLinkLive(token)).toBe(true);
+    const plain = await db.queryRow<{ one: number }>`
+      SELECT 1 AS one FROM "verification" WHERE identifier = ${`magic-link:${token}`}`;
+    expect(plain).toBeNull();
+    expect(magicLinkIdentifier(token)).not.toContain(token);
 
     const json = {
       method: "POST",

@@ -18108,7 +18108,7 @@
      "assignees"
     ]
    },
-   "source": "services/money/commerce/api-admin.ts:1626"
+   "source": "services/money/commerce/api-admin.ts:1627"
   },
   {
    "service": "commerce",
@@ -18450,7 +18450,7 @@
     ],
     "name": "CaseOutWire"
    },
-   "source": "services/money/commerce/api-admin.ts:1526"
+   "source": "services/money/commerce/api-admin.ts:1527"
   },
   {
    "service": "commerce",
@@ -18533,7 +18533,7 @@
     ],
     "name": "BulkResultWire"
    },
-   "source": "services/money/commerce/api-admin.ts:1641"
+   "source": "services/money/commerce/api-admin.ts:1642"
   },
   {
    "service": "commerce",
@@ -18789,7 +18789,7 @@
      "cases"
     ]
    },
-   "source": "services/money/commerce/api-admin.ts:1420"
+   "source": "services/money/commerce/api-admin.ts:1421"
   },
   {
    "service": "commerce",
@@ -19100,7 +19100,7 @@
     ],
     "name": "CaseOutWire"
    },
-   "source": "services/money/commerce/api-admin.ts:1454"
+   "source": "services/money/commerce/api-admin.ts:1455"
   },
   {
    "service": "commerce",
@@ -20494,7 +20494,7 @@
     ],
     "name": "BulkResultWire"
    },
-   "source": "services/money/commerce/api-admin.ts:2007"
+   "source": "services/money/commerce/api-admin.ts:2008"
   },
   {
    "service": "commerce",
@@ -20655,7 +20655,7 @@
      "discounts"
     ]
    },
-   "source": "services/money/commerce/api-admin.ts:1886"
+   "source": "services/money/commerce/api-admin.ts:1887"
   },
   {
    "service": "commerce",
@@ -21005,7 +21005,7 @@
     ],
     "name": "DiscountWire"
    },
-   "source": "services/money/commerce/api-admin.ts:1924"
+   "source": "services/money/commerce/api-admin.ts:1925"
   },
   {
    "service": "commerce",
@@ -21247,7 +21247,7 @@
     ],
     "name": "DisputeOutWire"
    },
-   "source": "services/money/commerce/api-admin.ts:1192"
+   "source": "services/money/commerce/api-admin.ts:1193"
   },
   {
    "service": "commerce",
@@ -21455,7 +21455,7 @@
     ],
     "name": "DisputeOutWire"
    },
-   "source": "services/money/commerce/api-admin.ts:1287"
+   "source": "services/money/commerce/api-admin.ts:1288"
   },
   {
    "service": "commerce",
@@ -21530,7 +21530,7 @@
     ],
     "name": "BulkResultWire"
    },
-   "source": "services/money/commerce/api-admin.ts:1366"
+   "source": "services/money/commerce/api-admin.ts:1367"
   },
   {
    "service": "commerce",
@@ -21726,7 +21726,7 @@
      "disputes"
     ]
    },
-   "source": "services/money/commerce/api-admin.ts:1164"
+   "source": "services/money/commerce/api-admin.ts:1165"
   },
   {
    "service": "commerce",
@@ -21898,7 +21898,7 @@
      "rows"
     ]
    },
-   "source": "services/money/commerce/api-admin.ts:2304"
+   "source": "services/money/commerce/api-admin.ts:2305"
   },
   {
    "service": "commerce",
@@ -26154,7 +26154,7 @@
      "currency"
     ]
    },
-   "source": "services/money/commerce/api-admin.ts:1849"
+   "source": "services/money/commerce/api-admin.ts:1850"
   },
   {
    "service": "commerce",
@@ -34284,7 +34284,7 @@
     ],
     "name": "BulkResultWire"
    },
-   "source": "services/money/commerce/api-admin.ts:2228"
+   "source": "services/money/commerce/api-admin.ts:2229"
   },
   {
    "service": "commerce",
@@ -34482,7 +34482,7 @@
      "plans"
     ]
    },
-   "source": "services/money/commerce/api-admin.ts:2046"
+   "source": "services/money/commerce/api-admin.ts:2047"
   },
   {
    "service": "commerce",
@@ -34740,7 +34740,7 @@
     ],
     "name": "PlanOutWire"
    },
-   "source": "services/money/commerce/api-admin.ts:2072"
+   "source": "services/money/commerce/api-admin.ts:2073"
   },
   {
    "service": "commerce",
@@ -34956,7 +34956,7 @@
     ],
     "name": "PlanWire"
    },
-   "source": "services/money/commerce/api-admin.ts:2546"
+   "source": "services/money/commerce/api-admin.ts:2547"
   },
   {
    "service": "commerce",
@@ -37971,7 +37971,7 @@
     ],
     "name": "RefundOutWire"
    },
-   "source": "services/money/commerce/api-admin.ts:998"
+   "source": "services/money/commerce/api-admin.ts:999"
   },
   {
    "service": "commerce",
@@ -37984,7 +37984,9 @@
    "auth": true,
    "expose": true,
    "raw": false,
-   "tags": [],
+   "tags": [
+    "read-only-exempt"
+   ],
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -38626,7 +38628,7 @@
     ],
     "name": "RefundOutWire"
    },
-   "source": "services/money/commerce/api-admin.ts:906"
+   "source": "services/money/commerce/api-admin.ts:907"
   },
   {
    "service": "commerce",
@@ -38721,7 +38723,7 @@
     ],
     "name": "BulkResultWire"
    },
-   "source": "services/money/commerce/api-admin.ts:959"
+   "source": "services/money/commerce/api-admin.ts:960"
   },
   {
    "service": "commerce",
@@ -40015,7 +40017,7 @@
     ],
     "name": "BulkResultWire"
    },
-   "source": "services/money/commerce/api-admin.ts:1063"
+   "source": "services/money/commerce/api-admin.ts:1064"
   },
   {
    "service": "commerce",
@@ -40180,7 +40182,7 @@
      "returns"
     ]
    },
-   "source": "services/money/commerce/api-admin.ts:1035"
+   "source": "services/money/commerce/api-admin.ts:1036"
   },
   {
    "service": "commerce",
@@ -40360,7 +40362,7 @@
     ],
     "name": "CommerceSettingsWire"
    },
-   "source": "services/money/commerce/api-admin.ts:2372"
+   "source": "services/money/commerce/api-admin.ts:2373"
   },
   {
    "service": "commerce",
@@ -40684,7 +40686,7 @@
     ],
     "name": "CommerceSettingsWire"
    },
-   "source": "services/money/commerce/api-admin.ts:2388"
+   "source": "services/money/commerce/api-admin.ts:2389"
   },
   {
    "service": "commerce",
@@ -41616,7 +41618,7 @@
     ],
     "name": "WalletActivityRowWire"
    },
-   "source": "services/money/commerce/api-admin.ts:1742"
+   "source": "services/money/commerce/api-admin.ts:1743"
   },
   {
    "service": "commerce",
@@ -50683,7 +50685,7 @@
      "plans"
     ]
    },
-   "source": "services/money/commerce/api-admin.ts:2518"
+   "source": "services/money/commerce/api-admin.ts:2519"
   },
   {
    "service": "commerce",

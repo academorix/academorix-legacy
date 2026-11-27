@@ -734,4 +734,6 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "workforce_location_required",
   "workforce_no_shift_to_clock",
   "workforce_manual_entry_needs_reason",
+  // the staff transfer clash check (scheduling/staff-transfer-clashes.ts, ACA-448)
+  "scheduling_effective_date_must_be_date",
 ] as const;

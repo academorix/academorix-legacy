@@ -700,6 +700,32 @@ jobs:
             echo "::notice::ENCORE_CLIENT_ID / ENCORE_CLIENT_SECRET not set in this GitHub Environment — backend deploy skipped."
             echo "ok=false" >> "$GITHUB_OUTPUT"
           fi
+      # The site words seed reaches the image (ACA-1119, SITE-T47): Encore Cloud builds the image from this
+      # commit, so the seed must be tracked here, valid (phrases in en, ar, ru, no repeated key) and read by the
+      # services only through a static import the bundler carries. It also notes whether the seed changed since
+      # the build the environment serves now (its /health revision, else the push's previous commit), for the
+      # reseed reminder after the rollout. A rollback to an older commit warns instead of stopping.
+      - if: steps.guard.outputs.ok == 'true'
+        id: seedwords
+        name: Site words seed in the image (ACA-1119)
+        continue-on-error: ${{ inputs.sha != '' }}
+        env:
+          SHA: ${{ inputs.sha || github.sha }}
+          BEFORE: ${{ github.event.before }}
+          HEALTH_URL: >-
+            ${{ inputs.env == 'prod' && env.ENCORE_ENV == 'prod' && 'https://api.academorix.com/health' ||
+            env.ENCORE_ENV == 'staging' && 'https://staging.api.academorix.com/health' ||
+            format('https://{0}-academorix-xt52.encr.app/health', env.ENCORE_ENV) }}
+        run: |
+          set -euo pipefail
+          since=$(curl -fsS --max-time 10 "$HEALTH_URL" 2>/dev/null | jq -r '.revision // empty' 2>/dev/null || true)
+          [[ "$since" =~ ^[0-9a-f]{7,40}$ ]] || since=${BEFORE:-}
+          echo "since=$since" >> "$GITHUB_OUTPUT"
+          if [ -n "$since" ]; then
+            node ci/scripts/check-site-words-seed.mjs --rev "$SHA" --since "$since"
+          else
+            node ci/scripts/check-site-words-seed.mjs --rev "$SHA"
+          fi
       - if: steps.guard.outputs.ok == 'true'
         name: Roll out ${{ inputs.sha || github.sha }} to Encore ${{ env.ENCORE_ENV }}
         env:
@@ -759,6 +785,22 @@ jobs:
             sleep 10
           done
           echo "::error::Encore rollout $rollout still running after 40 minutes"; exit 1
+      # Staging and production never move live words by themselves (ACA-1119, SITE-T47): when this rollout's seed
+      # differs from the build it replaced, say so in the log and the run summary so an operator runs the Ops
+      # "Reseed words" action (Ops > Website > Words). The job never reseeds: the action needs an operator.
+      - if: steps.guard.outputs.ok == 'true' && steps.seedwords.outputs.changed == 'true'
+        name: Reseed the site words (reminder)
+        env:
+          SINCE: ${{ steps.seedwords.outputs.since }}
+          SHA: ${{ inputs.sha || github.sha }}
+        run: |
+          msg="The site words seed changed since ${SINCE:0:12}: reseed the words in Ops > Website > Words (Reseed words) on $ENCORE_ENV."
+          echo "::warning title=Reseed the site words::$msg"
+          {
+            echo "### Site words: reseed needed"
+            echo
+            echo "$msg The rollout of \`${SHA:0:12}\` carries a new \`services/comms/marketing/seed/site-words.json\`; the live catalogue keeps its words until an operator reseeds (a phrase an operator reworded is kept)."
+          } >> "$GITHUB_STEP_SUMMARY"
       # Provider smoke test (row 15.39): the API answers and the sign-in providers listed in the
       # SMOKE_PROVIDERS repo variable (e.g. google,apple) are enabled, i.e. their secrets are set.
       - if: steps.guard.outputs.ok == 'true' && (env.DEPLOY_TARGET == 'staging' || env.DEPLOY_TARGET == 'staging-aws')

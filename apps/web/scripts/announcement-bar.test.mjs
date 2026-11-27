@@ -40,3 +40,28 @@ test("the bar stays on every other page", () => {
     assert.equal(linksToPage(path, "/ar/founding"), false, path);
   assert.equal(linksToPage("/founding", "https://example.com/founding"), false);
 });
+
+const { barWordsIn } = await import("../components/land/shell/announcement-price.ts");
+
+test("the bar's price follows the visitor's currency, with the cards' USD fallback (ACA-2364)", () => {
+  const bar = {
+    text: "Pro free for a year, then AED 449.00 a month.",
+    places: "12 places left",
+    inCurrency: {
+      AED: { text: "Pro free for a year, then AED 449.00 a month.", places: "12 places left" },
+      SAR: { text: "Pro free for a year, then SAR 459.00 a month.", places: "12 places left" },
+      USD: { text: "Pro free for a year, then USD 125.00 a month.", places: "12 places left" },
+    },
+  };
+  assert.equal(barWordsIn(bar, "SAR").text, "Pro free for a year, then SAR 459.00 a month.");
+  assert.equal(barWordsIn(bar, "AED").text, "Pro free for a year, then AED 449.00 a month.");
+  // a currency the table has no amount for reads as USD, never a conversion (home/plan-price.tsx)
+  assert.equal(barWordsIn(bar, "QAR").text, "Pro free for a year, then USD 125.00 a month.");
+  assert.equal(barWordsIn(bar, "QAR").places, "12 places left");
+});
+
+test("a bar without prices per currency keeps the words the server drew", () => {
+  const bar = { text: "Book a demo this week.", places: null };
+  assert.deepEqual(barWordsIn(bar, "SAR"), { text: "Book a demo this week.", places: null });
+  assert.deepEqual(barWordsIn({ ...bar, inCurrency: {} }, "USD"), bar);
+});

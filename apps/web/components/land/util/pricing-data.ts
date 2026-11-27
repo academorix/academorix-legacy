@@ -1,5 +1,12 @@
+import { ACADEMY_PLANS, type AcademyPlanId } from "@/lib/marketing/plan-facts";
+
 import type { Locale } from "@/lib/i18n/locale";
-import { getPage, type TrialBand, type PricingPlansSection } from "@/lib/marketing/content";
+import {
+  getPage,
+  type PriceTable,
+  type TrialBand,
+  type PricingPlansSection,
+} from "@/lib/marketing/content";
 
 import type { PlanSummary } from "../sections/types";
 
@@ -27,4 +34,30 @@ export async function getPlanSummaries(
   }));
   // The pricing page's footnote ("VAT is not currently charged …") goes wherever prices show.
   return { plans: summaries, trialBand: plans.trialBand ?? null, priceNote: plans.note ?? null };
+}
+
+/**
+ * A plan's monthly price table as the plan cards print it: the pricing document's amounts per
+ * currency, with the AED amount from the price book (`@academorix/domain`). ONE table for every
+ * price of a plan on a page, so the home cards and the announcement bar cannot disagree (ACA-2364).
+ * Null for a plan priced with the academy and no "from" price.
+ */
+export function cardPriceTable(
+  priced: PlanSummary | undefined,
+  id: AcademyPlanId,
+): PriceTable | null {
+  const listed = priced?.monthly ?? priced?.fromPrice ?? null;
+  return listed ? { ...listed, AED: ACADEMY_PLANS[id].monthlyPriceMinor } : null;
+}
+
+/**
+ * `cardPriceTable` for one plan, read from the English pricing document (the one the price book is
+ * written into; a translated copy can lag behind a price change), as the home's cards read it.
+ */
+export async function planCardPriceTable(id: AcademyPlanId): Promise<PriceTable | null> {
+  const { plans } = await getPlanSummaries("en");
+  return cardPriceTable(
+    plans.find((p) => p.id === id),
+    id,
+  );
 }

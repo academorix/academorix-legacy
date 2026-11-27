@@ -30035,5 +30035,6 @@
   "setting.option.locale.zh-Hans": "简体中文",
   "console.home.today.brief.preparing": "Seu resumo da manhã está sendo preparado.",
   "console.home.today.area.reports": "Relatórios",
-  "console.home.today.kind.family_weekly": "Resumo semanal"
+  "console.home.today.kind.family_weekly": "Resumo semanal",
+  "console.studio.moreActions": "Mais ações do painel"
 }

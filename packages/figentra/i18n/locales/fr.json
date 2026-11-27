@@ -30016,5 +30016,6 @@
   "setting.option.locale.fil": "Filipino",
   "console.home.today.brief.preparing": "Votre point du matin est en préparation.",
   "console.home.today.area.reports": "Bilans",
-  "console.home.today.kind.family_weekly": "Résumé de la semaine"
+  "console.home.today.kind.family_weekly": "Résumé de la semaine",
+  "console.studio.moreActions": "Autres actions du tableau de bord"
 }

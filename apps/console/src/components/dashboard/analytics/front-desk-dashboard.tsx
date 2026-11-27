@@ -55,18 +55,12 @@ export function FrontDeskDashboard() {
       defaults={DEFAULT_LAYOUT}
       header={(customize) => (
         <PageHeader
-          actions={
-            <>
-              <Link className={link} to="/front-desk">
-                {t("console.analytics.desk.openReception")}
-              </Link>
-              {customize}
-            </>
-          }
+          actions={customize}
           description={formatWeekday(new Date())}
           title={t("console.analytics.desk.title")}
         />
       )}
+      links={[{ id: "open", label: t("console.analytics.desk.openReception"), to: "/front-desk" }]}
       widgets={widgets}
     >
       <FamiliesToChase />

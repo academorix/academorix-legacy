@@ -30037,5 +30037,6 @@
   "console.pricing.allowance.mode.weekly_frequency": "A number each week",
   "console.home.today.brief.preparing": "Your morning brief is being prepared.",
   "console.home.today.area.reports": "Reports",
-  "console.home.today.kind.family_weekly": "Weekly summary"
+  "console.home.today.kind.family_weekly": "Weekly summary",
+  "console.studio.moreActions": "More dashboard actions"
 }

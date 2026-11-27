@@ -30037,5 +30037,6 @@
   "console.pricing.allowance.firstFullCharge": "Участник, вступивший {date}, попадает в цикл, начавшийся {start}: первый период короче, но оплачивается полностью.",
   "console.home.today.brief.preparing": "Ваша утренняя сводка готовится.",
   "console.home.today.area.reports": "Отчёты",
-  "console.home.today.kind.family_weekly": "Недельная сводка"
+  "console.home.today.kind.family_weekly": "Недельная сводка",
+  "console.studio.moreActions": "Другие действия с панелью"
 }

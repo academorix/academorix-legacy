@@ -34,6 +34,7 @@ import { authAs, grant } from "../../lib/synthetic-auth";
 import { currentRegion, envConfig } from "../../lib/env-config";
 import { redeemAcademyInvite, releaseAcademyInvite } from "./academy-invites";
 import { billingCatalogue } from "./billing-catalogue";
+import { ensureOwnStaffRecord, type Caller } from "./console";
 import { isInviteRefusal } from "./invite-refusal";
 import {
   attachClaimToTenant,
@@ -418,6 +419,17 @@ export async function foundAcademy(
     ).node;
     // BL 14.15: the branch's provisioning run (announce, activate, announce) starts in this commit.
     await startProvisionIn(em, t.tenantId, a.userID, node.id);
+    // ACA-1472: a self-serve founder is staff from day one. Their owner grant is made with this
+    // academy (the founder's AuthData carries it), so their staff record is made in the same
+    // commit: "photo needed" and the staff counts include them at once. ensureOwnStaffRecord finds
+    // the record by user, so a retried sign-up or a first photo submit makes no second one.
+    if (!opts.organizationId)
+      await ensureOwnStaffRecord(
+        em,
+        founder as Caller,
+        { name: a.displayName, title: "admin", email: null, office: true },
+        { staffVerified: true },
+      );
     return node;
   });
   await driveProvision(branch.id);

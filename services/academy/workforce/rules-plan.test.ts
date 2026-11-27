@@ -3,9 +3,14 @@ import { describe, expect, it } from "vitest";
 import {
   coverFindings,
   planFindings,
+  publishReadiness,
   restFindings,
+  RULED_MODES,
   weekStartOf,
   weeklyHoursFindings,
+  type PlanFinding,
+  type PlanFindingKind,
+  type PlanSeverity,
   type PlanShift,
 } from "./rules-plan";
 
@@ -27,19 +32,29 @@ const shift = (
 });
 
 describe("restFindings", () => {
-  it("blocks a gap shorter than the minimum rest, on the later shift", () => {
+  it("warns (the ruling's default) on a gap shorter than the minimum rest, on the later shift", () => {
     const a = shift("u1", "2026-11-20T18:00:00Z", "2026-11-21T00:00:00Z");
     const b = shift("u1", "2026-11-21T08:00:00Z", "2026-11-21T12:00:00Z"); // 8 h gap
-    const out = restFindings([b, a], 11);
+    const out = restFindings([b, a], 10);
     expect(out).toEqual([
       {
         kind: "rest_too_short",
-        severity: "block",
+        severity: "warn",
         staffId: "u1",
         shiftId: b.id,
         value: 8,
-        limit: 11,
+        limit: 10,
       },
+    ]);
+    // An academy that picked "block" for the rest rule gets a block.
+    expect(restFindings([b, a], 10, "block").map((f) => f.severity)).toEqual(["block"]);
+  });
+
+  it("an overlap is always a warning a manager overrides, whatever the rest rule says", () => {
+    const a = shift("u1", "2026-11-20T08:00:00Z", "2026-11-20T12:00:00Z");
+    const over = shift("u1", "2026-11-20T11:00:00Z", "2026-11-20T13:00:00Z");
+    expect(restFindings([a, over], 10, "block")).toMatchObject([
+      { kind: "overlap", severity: "warn" },
     ]);
   });
 
@@ -100,11 +115,28 @@ describe("weeklyHoursFindings", () => {
 });
 
 describe("coverFindings", () => {
-  it("warns (never blocks) for a venue-day with nobody in a cover role", () => {
+  it("by the ruling, no safeguarding lead blocks and no first aider warns", () => {
     const day = [shift("u1", "2026-11-20T05:00:00Z", "2026-11-20T09:00:00Z")];
     const out = coverFindings(day, "Asia/Dubai");
-    expect(out.map((f) => f.kind).sort()).toEqual(["no_first_aider", "no_safeguarding_lead"]);
-    expect(out.every((f) => f.severity === "warn")).toBe(true);
+    expect(out.map((f) => [f.kind, f.severity]).sort()).toEqual([
+      ["no_first_aider", "warn"],
+      ["no_safeguarding_lead", "block"],
+    ]);
+  });
+
+  it("the academy's settings decide each cover rule's severity", () => {
+    const day = [shift("u1", "2026-11-20T05:00:00Z", "2026-11-20T09:00:00Z")];
+    const out = coverFindings(day, "Asia/Dubai", { firstAider: "block", safeguardingLead: "warn" });
+    expect(out.map((f) => [f.kind, f.severity]).sort()).toEqual([
+      ["no_first_aider", "block"],
+      ["no_safeguarding_lead", "warn"],
+    ]);
+  });
+
+  it("an open shift alone is no venue-day to cover", () => {
+    expect(
+      coverFindings([shift(null, "2026-11-20T05:00:00Z", "2026-11-20T09:00:00Z")], "UTC"),
+    ).toEqual([]);
   });
 
   it("a first aider and a safeguarding lead on the day clear both warnings", () => {
@@ -129,5 +161,58 @@ describe("planFindings", () => {
     expect(out[0]!.severity).toBe("block");
     expect(out.at(-1)!.severity).toBe("warn");
     expect(out.map((f) => f.kind)).toContain("rest_too_short");
+  });
+
+  it("takes the rule modes from the settings", () => {
+    const a = shift("u1", "2026-11-20T18:00:00Z", "2026-11-21T00:00:00Z");
+    const b = shift("u1", "2026-11-21T08:00:00Z", "2026-11-21T12:00:00Z");
+    const out = planFindings({
+      shifts: [a, b],
+      minRestHours: 10,
+      maxWeeklyHours: 48,
+      timeZone: "Asia/Dubai",
+      modes: { ...RULED_MODES, rest: "block", safeguardingLead: "warn" },
+    });
+    expect(out.find((f) => f.kind === "rest_too_short")?.severity).toBe("block");
+    expect(
+      out.filter((f) => f.kind === "no_safeguarding_lead").every((f) => f.severity === "warn"),
+    ).toBe(true);
+  });
+});
+
+describe("publishReadiness", () => {
+  const f = (kind: PlanFindingKind, severity: PlanSeverity): PlanFinding => ({
+    kind,
+    severity,
+    staffId: null,
+    shiftId: "s",
+    value: null,
+    limit: null,
+  });
+
+  it("a block is never overridable; warnings need an override; nothing is ready", () => {
+    expect(publishReadiness([], true, "block")).toEqual({ readiness: "ready", overridable: [] });
+    expect(
+      publishReadiness(
+        [f("rest_too_short", "warn"), f("no_first_aider", "warn"), f("rest_too_short", "warn")],
+        true,
+        "block",
+      ),
+    ).toEqual({ readiness: "needs_override", overridable: ["no_first_aider", "rest_too_short"] });
+    expect(
+      publishReadiness(
+        [f("no_safeguarding_lead", "block"), f("no_first_aider", "warn")],
+        true,
+        "block",
+      ).readiness,
+    ).toBe("blocked");
+  });
+
+  it("credentials that could not be read block under a blocking rule, and need an override under a warning one", () => {
+    expect(publishReadiness([], false, "block").readiness).toBe("blocked");
+    expect(publishReadiness([], false, "warn")).toEqual({
+      readiness: "needs_override",
+      overridable: ["credential_unchecked"],
+    });
   });
 });

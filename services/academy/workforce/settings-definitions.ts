@@ -8,9 +8,22 @@ import { defineSettings } from "@academorix/settings";
  * The last two only let an academy pick the STRICTER choice: refuse a clock-in that sent no
  * location reading, and narrow a branch manager's rota to their own venues. The two planning
  * limits (rest between shifts, hours in a week) can only be made stricter by an academy.
+ *
+ * The publish rules (CTO ruling 26 Nov, ACA-1340): each of the four ruled planning rules is
+ * `block` (publish refused, no reason overrides it) or `warn` (a manager publishes over it with a
+ * reason, audited). Defaults are the ruling: credential and safeguarding lead block, first aider and
+ * rest warn. An academy may only pick the stricter `block`; the platform value is Ops'.
  */
 
 const EDIT = { tenant: "workforce.manage" } as const;
+
+/** The two choices of a publish rule, strictest first (`stricterOnly: rank`). */
+const RULE_OPTIONS = {
+  options: [
+    { id: "block", i18n: "setting.option.workforceRotaRule.block" },
+    { id: "warn", i18n: "setting.option.workforceRotaRule.warn" },
+  ],
+};
 
 /** Whether `v` is a whole number from `min` to `max`. */
 const wholeBetween = (v: unknown, min: number, max: number): boolean =>
@@ -161,11 +174,12 @@ export default defineSettings("workforce", {
     order: 1,
     surfaces: ["console"],
   },
-  // Hours of rest between one person's two shifts the rota checks while planning. A shorter gap is
-  // a blocking finding when the rota is published. The academy may only RAISE the platform value.
+  // Hours of rest between one person's two shifts the rota checks while planning (CTO ruling 26
+  // Nov: 10 h). A shorter gap is handled as `workforce.rota.restRule` says (a warning a manager
+  // overrides with a reason, by default). The academy may only RAISE the platform value.
   "workforce.rota.minRestHours": {
     type: "integer",
-    default: 11,
+    default: 10,
     scopes: ["platform", "tenant"],
     permission: EDIT,
     validate: (v) => (wholeBetween(v, 0, 24) ? null : "Choose 0 to 24"),
@@ -182,8 +196,8 @@ export default defineSettings("workforce", {
     ui: { min: 0, max: 24, unit: "setting.unit.hours" },
     surfaces: ["console"],
   },
-  // Hours one person may be planned in a local week (Monday to Sunday). More is a blocking finding
-  // when the rota is published. The academy may only LOWER the platform value.
+  // Hours one person may be planned in a local week (Monday to Sunday). More is a warning a manager
+  // overrides with a reason when the rota is published. The academy may only LOWER the platform value.
   "workforce.rota.maxWeeklyHours": {
     type: "integer",
     default: 48,
@@ -201,6 +215,86 @@ export default defineSettings("workforce", {
     group: "rota",
     order: 3,
     ui: { min: 1, max: 84, unit: "setting.unit.hours" },
+    surfaces: ["console"],
+  },
+  // A person on a shift whose credential safety won't clear (CTO ruling 26 Nov: blocks).
+  "workforce.rota.credentialRule": {
+    type: "enum",
+    default: "block",
+    scopes: ["platform", "tenant"],
+    permission: EDIT,
+    // Strictest first: an academy may pick "block" over a platform "warn", never the reverse.
+    stricterOnly: { kind: "rank" },
+    sensitivity: "public",
+    i18n: {
+      label: "setting.workforce.rota.credentialRule",
+      description: "setting.workforce.rota.credentialRule.description",
+    },
+    keywords: ["rota", "publish", "credential", "vetting", "background", "check", "workforce"],
+    page: "workforce",
+    group: "rota",
+    order: 4,
+    ui: RULE_OPTIONS,
+    surfaces: ["console"],
+  },
+  // A venue-day with shifts and nobody as safeguarding lead (CTO ruling 26 Nov: blocks).
+  "workforce.rota.safeguardingLeadRule": {
+    type: "enum",
+    default: "block",
+    scopes: ["platform", "tenant"],
+    permission: EDIT,
+    // Strictest first: an academy may pick "block" over a platform "warn", never the reverse.
+    stricterOnly: { kind: "rank" },
+    sensitivity: "public",
+    i18n: {
+      label: "setting.workforce.rota.safeguardingLeadRule",
+      description: "setting.workforce.rota.safeguardingLeadRule.description",
+    },
+    keywords: ["rota", "publish", "safeguarding", "lead", "dsl", "cover", "workforce"],
+    page: "workforce",
+    group: "rota",
+    order: 5,
+    ui: RULE_OPTIONS,
+    surfaces: ["console"],
+  },
+  // A venue-day with shifts and nobody as first aider (CTO ruling 26 Nov: warns, a manager overrides).
+  "workforce.rota.firstAiderRule": {
+    type: "enum",
+    default: "warn",
+    scopes: ["platform", "tenant"],
+    permission: EDIT,
+    // Strictest first: an academy may pick "block" over a platform "warn", never the reverse.
+    stricterOnly: { kind: "rank" },
+    sensitivity: "public",
+    i18n: {
+      label: "setting.workforce.rota.firstAiderRule",
+      description: "setting.workforce.rota.firstAiderRule.description",
+    },
+    keywords: ["rota", "publish", "first", "aid", "aider", "cover", "workforce"],
+    page: "workforce",
+    group: "rota",
+    order: 6,
+    ui: RULE_OPTIONS,
+    surfaces: ["console"],
+  },
+  // Less rest between two shifts than workforce.rota.minRestHours (CTO ruling 26 Nov: warns, a manager overrides).
+  "workforce.rota.restRule": {
+    type: "enum",
+    default: "warn",
+    scopes: ["platform", "tenant"],
+    permission: EDIT,
+    // Strictest first: an academy may pick "block" over a platform "warn", never the reverse.
+    stricterOnly: { kind: "rank" },
+    sensitivity: "public",
+    i18n: {
+      label: "setting.workforce.rota.restRule",
+      description: "setting.workforce.rota.restRule.description",
+    },
+    keywords: ["rota", "publish", "rest", "gap", "hours", "fatigue", "workforce"],
+    page: "workforce",
+    group: "rota",
+    order: 7,
+    ui: RULE_OPTIONS,
     surfaces: ["console"],
   },
 });

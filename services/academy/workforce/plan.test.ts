@@ -14,10 +14,11 @@ import { weekdayOf } from "./rules";
 /*
  * W2, the duty rota's planning: templates (create, list, replace slots, archive), apply with a dry
  * run and a re-apply that adds nothing, the plan check (rest, leave, credentials from safety, cover
- * warnings; `credentialsChecked: false` when safety can't be asked), open shifts (a person sees only
- * published shifts they could take), publish (refused on a BLOCK finding unless forced with a reason
- * of 10 to 500 characters; the event names ids only and only the people concerned) and isolation
- * between two academies. The module flag, the staff roll, the academy's zone and safety's clearance
+ * rules; `credentialsChecked: false` when safety can't be asked), open shifts (a person sees only
+ * published shifts they could take), publish (CTO ruling 26 Nov: a BLOCK finding - an uncleared
+ * credential, no safeguarding lead - refuses it and no reason overrides it; WARN findings - no first
+ * aider, too little rest - need a manager's reason of 10 to 500 characters, audited; the event names
+ * ids only and only the people concerned) and isolation between two academies. The module flag, the staff roll, the academy's zone and safety's clearance
  * are stood in for (spies). Needs the generated client for `workforce`.
  */
 
@@ -386,6 +387,7 @@ describe("the plan check", () => {
     const first = await shiftFor(K, tired, { startsInMin: base });
     // 4 h shift, then 6 h rest, then the next one: under the 11 h default.
     const second = await shiftFor(K, tired, { startsInMin: base + 240 + 360 });
+    // 4 h shift, then 6 h rest: under the 10 h default (CTO ruling 26 Nov).
     const away = K.person("Ali");
     await leaveAround(K, away);
     const onLeave = await shiftFor(K, away, { startsInMin: base + 5 * DAY });
@@ -398,21 +400,35 @@ describe("the plan check", () => {
     expect(of(first).filter((f) => f.kind === "rest_too_short")).toEqual([]);
     expect(of(second)).toContainEqual({
       kind: "rest_too_short",
-      severity: "block",
+      severity: "warn",
       staffId: tired.userID,
       shiftId: second,
       value: 6,
-      limit: 11,
+      limit: 10,
     });
     expect(of(onLeave).map((f) => f.kind)).toContain("leave_clash");
-    expect(of(lapsedShift).map((f) => f.kind)).toContain("credential_missing");
+    expect(of(lapsedShift)).toContainEqual(
+      expect.objectContaining({ kind: "credential_missing", severity: "block" }),
+    );
+    expect(of(onLeave)).toContainEqual(
+      expect.objectContaining({ kind: "leave_clash", severity: "warn" }),
+    );
     expect(out.credentialsChecked).toBe(true);
-    expect(out).toMatchObject({ minRestHours: 11, maxWeeklyHours: 48 });
-    expect(out.blocks).toBeGreaterThanOrEqual(3);
-    // Cover is advice only: no first aider or safeguarding lead is a warning, never a block.
-    expect(
-      out.findings.filter((f) => f.kind === "no_first_aider").every((f) => f.severity === "warn"),
-    ).toBe(true);
+    expect(out).toMatchObject({
+      minRestHours: 10,
+      maxWeeklyHours: 48,
+      rules: { credential: "block", safeguardingLead: "block", firstAider: "warn", rest: "warn" },
+      publish: "blocked",
+    });
+    expect(out.blocks).toBeGreaterThanOrEqual(2);
+    expect(out.overridable).toEqual(
+      expect.arrayContaining(["leave_clash", "no_first_aider", "rest_too_short"]),
+    );
+    // Cover by the ruling: no safeguarding lead blocks, no first aider warns.
+    const cover = (kind: string) => out.findings.filter((f) => f.kind === kind);
+    expect(cover("no_safeguarding_lead").length).toBeGreaterThan(0);
+    expect(cover("no_safeguarding_lead").every((f) => f.severity === "block")).toBe(true);
+    expect(cover("no_first_aider").every((f) => f.severity === "warn")).toBe(true);
     // Ids, words and numbers only: nobody's name is in the answer.
     expect(JSON.stringify(out)).not.toMatch(/Tia|Ali|Lex/);
   });
@@ -465,16 +481,23 @@ describe("open shifts", () => {
 });
 
 describe("publish", () => {
-  it("is refused on a BLOCK finding; force needs a reason of 10 to 500 characters; the event is ids only", async () => {
+  it("warnings need a manager's override with a reason of 10 to 500 characters; the event is ids only", async () => {
     const base = DAY * 12;
     const tired = P.person("Tara");
-    const a = await shiftFor(P, tired, { startsInMin: base });
-    const b = await shiftFor(P, tired, { startsInMin: base + 240 + 120 });
+    // Tara is the safeguarding lead on both shifts (each venue-day has one), with 2 h of rest
+    // between them and no first aider: warnings only.
+    const lead = { role: "safeguarding_lead" };
+    const a = await shiftFor(P, tired, { startsInMin: base, ...lead });
+    const b = await shiftFor(P, tired, { startsInMin: base + 240 + 120, ...lead });
     const range: [string, string] = [dateIn(11), dateIn(14)];
 
+    const plan = await check(P, ...range);
+    expect(plan.publish).toBe("needs_override");
+    expect(plan.blocks).toBe(0);
+    expect(plan.overridable).toEqual(["no_first_aider", "rest_too_short"]);
     expect(await fail(publish(P, ...range))).toEqual({
       status: "failed_precondition",
-      code: "workforce_publish_blocked",
+      code: "workforce_publish_needs_override",
     });
     expect((await shiftRow(P, a)).publishedAt).toBeNull();
     expect(workforceRotaPublished.publish).not.toHaveBeenCalled();
@@ -495,7 +518,12 @@ describe("publish", () => {
       force: true,
       reason: "Cover for the tournament weekend",
     });
-    expect(forced).toMatchObject({ published: 2, notifiedStaff: 1, forced: true });
+    expect(forced).toMatchObject({
+      published: 2,
+      notifiedStaff: 1,
+      forced: true,
+      overridden: ["no_first_aider", "rest_too_short"],
+    });
     expect((await shiftRow(P, b)).publishedAt).not.toBeNull();
     expect((await shiftRow(P, b)).publishedBy).toBe(P.owner.userID);
 
@@ -527,11 +555,13 @@ describe("publish", () => {
     const base = DAY * 30;
     const one = P.person("Pia");
     const two = P.person("Pol");
-    const s1 = await shiftFor(P, one, { startsInMin: base });
-    await shiftFor(P, two, { startsInMin: base + DAY });
+    // One venue-day with a safeguarding lead and a first aider, and an open shift: nothing to warn.
+    const s1 = await shiftFor(P, one, { startsInMin: base, role: "safeguarding_lead" });
+    await shiftFor(P, two, { startsInMin: base, role: "first_aider" });
     await shiftFor(P, null, { startsInMin: base + 2 * DAY });
+    expect((await check(P, dateIn(29), dateIn(33))).publish).toBe("ready");
     const out = await publish(P, dateIn(29), dateIn(33));
-    expect(out).toMatchObject({ published: 3, notifiedStaff: 2, forced: false });
+    expect(out).toMatchObject({ published: 3, notifiedStaff: 2, forced: false, overridden: [] });
     expect(vi.mocked(workforceRotaPublished.publish).mock.calls[0]![0].staffIds).toEqual(
       [one.userID, two.userID].sort(),
     );
@@ -560,13 +590,61 @@ describe("publish", () => {
     expect(workforceRotaPublished.publish).not.toHaveBeenCalled();
   });
 
-  it("refuses when credentials can't be read unless forced", async () => {
+  it("refuses when credentials can't be read, even with a reason (the credential rule blocks)", async () => {
     const base = DAY * 45;
-    await shiftFor(P, P.person("Quin"), { startsInMin: base });
+    await shiftFor(P, P.person("Quin"), { startsInMin: base, role: "safeguarding_lead" });
     vi.mocked(safety.staffClearance).mockRejectedValueOnce(new Error("safety is down"));
     expect(await fail(publish(P, dateIn(44), dateIn(46)))).toEqual({
       status: "failed_precondition",
       code: "workforce_publish_blocked",
+    });
+    vi.mocked(safety.staffClearance).mockRejectedValueOnce(new Error("safety is down"));
+    expect(
+      await fail(
+        publish(P, dateIn(44), dateIn(46), {
+          force: true,
+          reason: "Safety is down, publish anyway",
+        }),
+      ),
+    ).toEqual({ status: "failed_precondition", code: "workforce_publish_blocked" });
+  });
+
+  it("no safeguarding lead or an uncleared credential blocks, and no reason overrides it", async () => {
+    const base = DAY * 60;
+    const range: [string, string] = [dateIn(59), dateIn(61)];
+    const why = { force: true, reason: "We need this rota out tonight" };
+    const coach = await shiftFor(P, P.person("Ned"), { startsInMin: base });
+
+    // Nobody is the safeguarding lead that day.
+    expect((await check(P, ...range)).publish).toBe("blocked");
+    expect(await fail(publish(P, ...range, why))).toEqual({
+      status: "failed_precondition",
+      code: "workforce_publish_blocked",
+    });
+
+    // A lead whose credential safety won't clear is still a block.
+    const lou = P.person("Lou");
+    notCleared.add(lou.userID);
+    await shiftFor(P, lou, { startsInMin: base, role: "safeguarding_lead" });
+    const lapsed = await check(P, ...range);
+    expect(lapsed.findings.map((f) => [f.kind, f.severity])).toContainEqual([
+      "credential_missing",
+      "block",
+    ]);
+    expect(await fail(publish(P, ...range, why))).toEqual({
+      status: "failed_precondition",
+      code: "workforce_publish_blocked",
+    });
+    expect((await shiftRow(P, coach)).publishedAt).toBeNull();
+    expect(workforceRotaPublished.publish).not.toHaveBeenCalled();
+
+    // Cleared: only the missing first aider is left, a warning the manager overrides.
+    notCleared.delete(lou.userID);
+    expect((await check(P, ...range)).publish).toBe("needs_override");
+    expect(await publish(P, ...range, why)).toMatchObject({
+      published: 2,
+      forced: true,
+      overridden: ["no_first_aider"],
     });
   });
 });

@@ -762,4 +762,5 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "workforce_template_not_found",
   "workforce_template_archived",
   "workforce_publish_blocked",
+  "workforce_publish_needs_override",
 ] as const;

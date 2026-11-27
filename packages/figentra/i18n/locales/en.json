@@ -22908,6 +22908,8 @@
   "setting.ai.academy.features.description": "Areas of Academorix AI switched on for everyone in this academy.",
   "setting.ai.credits.memberCap": "AI credits per member each month",
   "setting.ai.credits.memberCap.description": "How many AI credits each member may use in a calendar month, or 0 for no member limit. You can set a different number for one member. Purchased credits never raise it.",
+  "setting.ai.academyKey.anthropic": "Your own Claude API key",
+  "setting.ai.academyKey.description": "Your academy's own Anthropic key. AI then runs on your Anthropic account and is billed by Anthropic, not from your AI credits. Stored encrypted and never shown again.",
   "setting.ai.dictation": "Dictation",
   "setting.ai.dictation.description": "Show the microphone in the AI composer. Speech is turned into text on your device; only the text is sent.",
   "setting.ai.hints.state": "AI suggestion counters",

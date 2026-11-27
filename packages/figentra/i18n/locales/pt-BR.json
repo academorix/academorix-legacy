@@ -23110,6 +23110,8 @@
   "setting.ai.academy.features.description": "Áreas da IA da Academorix ativadas para todos nesta academia.",
   "setting.ai.credits.memberCap": "Créditos de IA por membro a cada mês",
   "setting.ai.credits.memberCap.description": "Quantos créditos de IA cada membro pode usar em um mês do calendário, ou 0 para nenhum limite por membro. Você pode definir outro número para um membro. Créditos comprados nunca aumentam esse limite.",
+  "setting.ai.academyKey.anthropic": "Sua própria chave da API do Claude",
+  "setting.ai.academyKey.description": "A chave da Anthropic da sua academia. A IA passa a usar sua conta na Anthropic e é cobrada pela Anthropic, não dos seus créditos de IA. Armazenada criptografada e nunca mais exibida.",
   "setting.ai.dictation": "Ditado",
   "setting.ai.dictation.description": "Mostra o microfone no compositor de IA. A fala é transformada em texto no seu dispositivo; só o texto é enviado.",
   "setting.ai.hints.state": "Contadores de sugestões de IA",

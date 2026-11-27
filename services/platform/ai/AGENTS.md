@@ -79,7 +79,9 @@
 - Operator views (`ai.aiOperatorSpend`, internal; the operator app reads it through support as
   `GET /support/operator/ai/spend`, because this service answers an operator `not_found` outside a
   session) need the roster flag and a second factor and are never
-  served inside a support session. Counts and money only.
+  served inside a support session. Counts and money only. The spend view's `breakdown` (by month,
+  bucket, provider, model, capability) and `totals` (cost per credit, platform cost) add every
+  academy up and never name one (ACA-2268).
 - Web mode (`mode: "web"` on a step, plan item 11): the engine, never the product, adds the
   provider's web search + fetch (`webTools`, server tools the provider runs) limited to the
   operator's `ai.webSearch.allowedDomains`, and only while `ai.webSearch` is on for the academy
@@ -98,6 +100,7 @@
 | A question's turn id + step, cache / server-tool counts (migration 3) | `ai_usage` | internal | counts only; never a prompt, output or tool argument |
 | Who changed the AI settings | Settings Service (`ai.*` keys; `ai_settings` is the read-only former store, drop after `moveAiToRegistry`) | internal | history records the member; the change is audited |
 | A row's provider cost, credits, price version, conversation id, pool (migration 4) | `ai_usage` | internal | numbers + ids only; the monthly fold keeps credits + cost without the user id |
+| The academy's own AI key (AI-D11, `ai.academyKey.<provider>`) | Settings Service `secret_values` (sealed under the academy data key) | secret | write-only: read in plaintext by this module only (`academy-keys.ts`), held in memory for one call, never returned, logged, traced, audited or put in an event; the view says "set on <date> by <name>"; a call on it is `ai_usage.source = 'academy_key'` (migration 10, no credit, no cost) |
 | The Bedrock Region a call ran in (migration 8) | `ai_usage.region` | internal | a Region name (`eu-north-1`) or null; never a prompt or output |
 | A member's own monthly credit cap and who set it | `ai_member_caps` | internal | owners / admins; audited (`ai_member_cap.changed`, ids + numbers) |
 | A turn's 1-credit hold (user id, turn id) | `ai_credit_holds` | internal | deleted when the step is metered; expires after 10 minutes |

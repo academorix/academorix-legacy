@@ -326,6 +326,11 @@ function Timeline({ match: m, view }: { match: VideoMatchView; view: VideoEvents
     </li>
   ) : null;
 
+  const filterOptions = [
+    { id: "all", label: t("console.video.events.filterAll") },
+    ...counts.map((c) => ({ id: c.kind, label: `${kindLabel(c.kind)} · ${c.count}` })),
+  ];
+
   return (
     <Panel
       action={
@@ -381,16 +386,29 @@ function Timeline({ match: m, view }: { match: VideoMatchView; view: VideoEvents
       ) : null}
 
       {counts.length ? (
-        <ViewSegment
-          ariaLabel={t("console.video.events.filter")}
-          className="mb-3"
-          options={[
-            { id: "all", label: t("console.video.events.filterAll") },
-            ...counts.map((c) => ({ id: c.kind, label: `${kindLabel(c.kind)} · ${c.count}` })),
-          ]}
-          value={filter ?? "all"}
-          onChange={(v) => setFilter(v === "all" ? null : (v as Kind))}
-        />
+        <>
+          {/* L21: a single-choice switch is the Segment while every label fits in equal parts; with
+              more than four kinds it does not fit at phone width, so the same options are the
+              Select there (never a sideways scroll, never a cut label). */}
+          <div className={filterOptions.length > 4 ? "mb-3 hidden md:block" : "mb-3"}>
+            <ViewSegment
+              ariaLabel={t("console.video.events.filter")}
+              options={filterOptions}
+              value={filter ?? "all"}
+              onChange={(v) => setFilter(v === "all" ? null : (v as Kind))}
+            />
+          </div>
+          {filterOptions.length > 4 ? (
+            <div className="mb-3 md:hidden">
+              <SelectField
+                label={t("console.video.events.filter")}
+                options={filterOptions}
+                value={filter ?? "all"}
+                onChange={(v) => setFilter(!v || v === "all" ? null : (v as Kind))}
+              />
+            </div>
+          ) : null}
+        </>
       ) : null}
 
       {picked ? (

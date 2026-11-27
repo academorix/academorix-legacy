@@ -61,7 +61,11 @@ export const AI_PLANS_ANSWER = `Every plan. ${plan("starter")} has ${credits("st
 
 /* ---------------------------------------------------------------------------------- shots */
 
-/** The screen captured from the boards (`scripts/land-shot.mjs`, canvas v43) beside "what comes out". */
+/**
+ * The screens captured from the boards (`scripts/land-shot.mjs`, canvas v43): the Assistant answering
+ * (a working frame beside "at the heart of the console") and the answer with its draft beside "what
+ * comes out".
+ */
 const SHOTS = {
   draft: {
     frame: "browser",
@@ -73,6 +77,16 @@ const SHOTS = {
     height: 1503,
     alt: "One answer: three athletes owe AED 1,125.00, a table of Lina, Maya and Layla with their fees and days late, a reminder draft that has not been sent, and the five sources it used",
     caption: "The words, the figures, the draft and the five records it used.",
+  },
+  heart: {
+    frame: "browser",
+    theme: "dark",
+    tray: true,
+    src: "/shots/ai/assistant-answer.webp",
+    width: 1600,
+    height: 1016,
+    alt: 'The Assistant answering "Who in U12 Girls hasn\'t paid for November?": three of the 14 athletes owe AED 1,125.00 in total, one athlete is left out because her family has not allowed the Assistant, and a reminder draft waits for a yes',
+    caption: "An answer with its figures and records, and a draft that waits for your yes.",
   },
 } satisfies Record<string, ProductShot>;
 
@@ -97,8 +111,8 @@ export const DOCS: AnyDoc[] = [
         eyebrow: "Academorix AI",
         title: "From the final whistle to the morning brief",
         titleMark: "morning brief",
-        body: "Follow one training session through Academorix AI: what it reads, what it removes before anything leaves, what it has ready by morning and what it will never do. A person approves anything that is saved or sent.",
-        chips: ["On every plan", "Personal data hosted in Doha, Qatar"],
+        body: "Academorix AI is the Assistant at the heart of the console: ask it about your academy, or tell it what to do. It proposes, you approve. Follow one training session to see what it reads, what it removes before anything leaves, what it has ready by morning and what it will never do.",
+        chips: ["Beta", "On every plan", "Personal data hosted in Doha, Qatar"],
         ctas: [
           { label: "Book a demo", href: DEMO_HREF, variant: "primary" },
           { label: "Start free trial", href: START_TRIAL_HREF },
@@ -171,6 +185,32 @@ export const DOCS: AnyDoc[] = [
           },
         ],
         follow: { label: "See it at work", href: "#how-it-works" },
+      },
+      {
+        _type: "aiHeart",
+        _key: "ai-heart",
+        anchor: "assistant",
+        eyebrow: "At the heart of the console",
+        status: "beta",
+        title: "Ask it, or tell it what to do",
+        titleMark: "tell it what to do",
+        lede: "The Assistant sits at the heart of the console. Ask it about your academy, or tell it what to do: it proposes, you approve.",
+        shot: SHOTS.heart,
+        points: [
+          {
+            title: "Ask about your own records",
+            body: "Who owes what, who missed a session, what is due this week. Every answer lists the records it used.",
+          },
+          {
+            title: "Tell it what to do",
+            body: "It prepares reminders, messages and bookings, and waits for your yes before anything is saved or sent.",
+          },
+          {
+            title: "It works as you",
+            body: "It sees only what your role may see, and every change it makes is recorded.",
+          },
+        ],
+        never: "Never: pay, delete, send without your yes or change permissions.",
       },
       {
         _type: "aiJourney",

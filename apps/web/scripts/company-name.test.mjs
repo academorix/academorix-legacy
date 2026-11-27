@@ -5,8 +5,9 @@
  * licence (its authority, numbers, registered address or emirate). The rule, its scope and its
  * allowlist live in `company-name-rule.mjs` (the Studio seed's `--check` uses the same):
  *
- *   1. every tracked text file of every app, every package, the services, docs, .github, LICENSE,
- *      README.md, AGENTS.md and REMAINING-TASKS.md;
+ *   1. every tracked text file (shell, Python and Go scripts included, ACA-2174) of every app,
+ *      every package, the services, docs, .github, LICENSE, README.md, AGENTS.md and
+ *      REMAINING-TASKS.md;
  *   2. `apps/studio/seed/change-legal-v1.ndjson` when the seed has written it (it is not committed).
  *
  * Legal text v1.0 follows the rule too (25 Nov 2026): it holds no company form. Its governing law
@@ -27,6 +28,7 @@ import {
   ALLOWLIST,
   COMPANY_FORMS,
   COMPANY_NAME,
+  EMIRATE,
   EMIRATE_ONLY,
   FORBIDDEN,
   LEGAL_TEXT_PATHS,
@@ -37,6 +39,7 @@ import {
   isAllowlisted,
   isEmirateOnly,
   isLegalTextDocument,
+  isLegalTranslation,
   legalTextStrings,
   violations,
 } from "./company-name-rule.mjs";
@@ -58,6 +61,10 @@ const SKIP = new Set([
 const LEGAL = legalTextStrings();
 /** A sentence of legal text v1.0 that still names the former emirate: the governing law. */
 const V1_SENTENCE = [...LEGAL].find((s) => /Ras Al Khaimah/.test(s) && !s.includes('"'));
+/** A sentence of legal text v1.0 that names the company and not the former emirate. */
+const V1_PLAIN = [...LEGAL].find(
+  (s) => s.includes(COMPANY_NAME) && !FORBIDDEN.test(s) && !s.includes('"'),
+);
 /** The /legal hub's cards for the three v1.0 documents (`legalCardSummary`, `docs/legal.ts`). */
 const CARD_SUMMARIES = [
   "The agreement between Academorix and the academies that use it.",
@@ -359,6 +366,152 @@ test("the /legal hub's cards and llms.txt name no former form, in all 15 languag
       assert.doesNotMatch(strings[s], FORBIDDEN, `${f}: ${s}`);
     }
   }
+});
+
+test("ACA-2174: a translation of a v1.0 sentence names the emirate only where the sentence does", () => {
+  assert.ok(V1_PLAIN, "legal text v1.0 has a sentence naming the company and not the emirate");
+  assert.ok(V1_SENTENCE);
+  const dictionaries = [
+    "apps/web/public/i18n/de.json",
+    "apps/web/public/i18n/ar.json",
+    "apps/web/lib/marketing/content/ar/legal.ts",
+    "apps/web/lib/marketing/content/ru/legal.ts",
+  ];
+  // Planted: the translation adds the former emirate to a sentence that does not name it.
+  for (const added of [
+    `${COMPANY_NAME}, Ras Al Khaimah, United Arab Emirates`,
+    `${COMPANY_NAME}، رأس الخيمة، الإمارات العربية المتحدة`,
+    `${COMPANY_NAME}, Рас-эль-Хайма`,
+  ]) {
+    const inline = `    ${JSON.stringify(V1_PLAIN)}: ${JSON.stringify(added)},`;
+    const entry = `  ${JSON.stringify(V1_PLAIN)}:\n    ${JSON.stringify(added)},`;
+    for (const path of dictionaries) {
+      assert.deepEqual(violations(inline, LEGAL, path), [1], `${path}: ${added}`);
+      assert.deepEqual(violations(entry, LEGAL, path), [2], `${path}: ${added}`);
+    }
+    assert.equal(isLegalTranslation(V1_PLAIN, added, LEGAL), false, added);
+    // The same translation of the governing-law sentence stays allowed (it names the emirate).
+    assert.equal(isLegalTranslation(V1_SENTENCE, added, LEGAL), true, added);
+    assert.deepEqual(
+      violations(
+        `    ${JSON.stringify(V1_SENTENCE)}: ${JSON.stringify(added)},`,
+        LEGAL,
+        dictionaries[0],
+      ),
+      [],
+      added,
+    );
+  }
+  // The value of a split entry is judged by its key, never by itself: an exact v1.0 sentence that
+  // names the emirate, given as the translation of one that does not, fails.
+  assert.deepEqual(
+    violations(
+      `  ${JSON.stringify(V1_PLAIN)}:\n    ${JSON.stringify(V1_SENTENCE)},`,
+      LEGAL,
+      dictionaries[0],
+    ),
+    [2],
+  );
+  // A translation never stands as legal text when it holds a company form or its key is not v1.0.
+  assert.equal(
+    isLegalTranslation(V1_SENTENCE, "Figentra Technologies FZ-LLC, Ras Al Khaimah", LEGAL),
+    false,
+  );
+  assert.equal(isLegalTranslation(V1_PLAIN, "المنطقة الحرة", LEGAL), false);
+  assert.equal(isLegalTranslation("Not a sentence of legal text v1.0.", "x", LEGAL), false);
+  assert.equal(isLegalTranslation(V1_PLAIN, "Übersetzung", LEGAL), true);
+  // The governing law (and its translations) is still read as legal text.
+  const emirate = [...LEGAL].filter((s) => EMIRATE.test(s));
+  assert.ok(emirate.length >= 1, "the governing law is still read");
+  // And in Sanity: a legal v1.0 document holding the planted translation fails.
+  const doc = {
+    _type: "legal",
+    _id: "legal-terms-de",
+    summary: `${COMPANY_NAME}, Ras Al Khaimah, United Arab Emirates`,
+  };
+  assert.equal(documentViolations(doc, LEGAL).length, 1);
+});
+
+test("ACA-2174: the Arabic for 'free zone' is a company form", () => {
+  for (const bad of [
+    "المنطقة الحرة",
+    "شركة منطقة حرة ذات مسؤولية محدودة",
+    "مرخّصة في المنطقة الحرّة",
+    "مسجّلة بالمناطق الحرة في الإمارات",
+    "شركة منطقةٍ حرةٍ",
+    "المنطقة‌الحرة",
+    "منطقه حره",
+  ]) {
+    assert.match(bad, COMPANY_FORMS, bad);
+    assert.match(bad, FORBIDDEN, bad);
+  }
+  for (const good of [
+    "ركلة حرة", // a free kick
+    "منطقة الجزاء", // the penalty area
+    "منطقة حرجة",
+    "منطقة الحراسة",
+    "حرية التعبير",
+    "حصص في منطقة الشارقة",
+  ])
+    assert.doesNotMatch(good, FORBIDDEN, good);
+  // Planted: the old form in an Arabic dictionary fails, even under a v1.0 key, and in Sanity.
+  const planted = "أكاديموريكس علامة تجارية لشركة مسجّلة في المنطقة الحرة";
+  for (const key of ["Academorix is a brand of Figentra Technologies LLC.", V1_PLAIN, V1_SENTENCE])
+    assert.deepEqual(
+      violations(
+        `    ${JSON.stringify(key)}: ${JSON.stringify(planted)},`,
+        LEGAL,
+        "apps/web/public/i18n/ar.json",
+      ),
+      [1],
+      key,
+    );
+  assert.deepEqual(violations(planted, LEGAL, "apps/web/lib/marketing/content/ar/pages.ts"), [1]);
+  assert.deepEqual(violations(planted, LEGAL, "docs/legal/v1.0/terms.ar.md"), [1]);
+  assert.equal(
+    documentViolations({ _type: "siteSettings", _id: "siteSettings-ar", legalName: planted }, LEGAL)
+      .length,
+    1,
+  );
+  assert.equal(
+    documentViolations(
+      { _type: "legal", _id: "legal-terms-ar", summary: planted },
+      new Set([...LEGAL, planted]),
+    ).length,
+    1,
+  );
+});
+
+test("ACA-2174: shell, Python and Go files are read, and a planted old form in one fails", () => {
+  for (const f of ["a.sh", "a.bash", "a.zsh", "a.py", "a.go"]) assert.match(f, TEXT, f);
+  const scripts = scopeFiles().filter(
+    (f) => /\.(sh|py|go)$/.test(f) && TEXT.test(f.split("/").pop()) && !isAllowlisted(f),
+  );
+  for (const ext of ["sh", "py"])
+    assert.ok(
+      scripts.some((f) => f.endsWith(`.${ext}`)),
+      `the repository scan reads .${ext} files`,
+    );
+  const plant = {
+    sh: 'echo "© 2026 Figentra Technologies FZ-LLC"',
+    py: 'COMPANY = "Figentra Technologies FZ-LLC"  # RAKEZ licence 47034892',
+    go: 'const company = "Figentra Technologies FZ-LLC, Ras Al Khaimah"',
+  };
+  // Every committed script is clean as it stands; the planted line is the one that fails.
+  for (const f of scripts) {
+    const text = readFileSync(resolve(ROOT, f), "utf8");
+    assert.deepEqual(violations(text, LEGAL, f), [], f);
+    const lines = text.split("\n");
+    const planted = [...lines.slice(0, 1), plant[f.split(".").pop()], ...lines.slice(1)].join("\n");
+    assert.deepEqual(violations(planted, LEGAL, f), [2], f);
+  }
+  // No Go file is committed in scope yet: a new one is held to the rule from its first line.
+  const main = `package main\n\n${plant.go}\n`;
+  assert.deepEqual(violations(main, LEGAL, "services/example/main.go"), [3]);
+  assert.deepEqual(
+    violations("الشركة مرخّصة في المنطقة الحرة", LEGAL, "tools/scripts/example.py"),
+    [1],
+  );
 });
 
 test(`the repository names the company only as ${COMPANY_NAME}`, () => {

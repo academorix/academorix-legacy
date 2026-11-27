@@ -49,6 +49,7 @@ openssl rand -base64 32 | encore secret set --type production <Name>
 | `SettingsEnvelopeKey` | encrypts secret-type settings | re-encrypt or re-enter |
 | `ZatcaCredentialKey` | encrypts ZATCA (KSA e-invoicing) credentials | not set in staging on 2026-10-14 — set it before ZATCA testing (`REMAINING-TASKS.md` 18.15) |
 | `PickupCodePepper` | HMAC pepper for pickup codes | invalidates live codes |
+| `InspectionHandshakeSecret` | keys the Oversight inspection handshake: the inspector's 8-digit code and the HMAC of the licence contact's one-time code (`services/oversight/handshake`); the owner sets it per environment at deploy time; unset outside local / test: no handshake can begin | open handshakes stop matching (the inspector starts again; they live ten minutes) |
 | `RecordQrSigningKey` | signs record QR codes | old printed QR codes stop verifying |
 | `LeadUnsubscribeSigningKey` | signs the one-click unsubscribe link in CRM marketing mail to leads (people service); unset outside local: the mail says "ask the academy" instead | links in mail already sent stop working |
 | `ShortLinkSigningKey` | signs marketing short-link codes (marketing service) | every issued short link and printed QR stops resolving |

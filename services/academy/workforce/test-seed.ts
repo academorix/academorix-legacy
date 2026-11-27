@@ -11,6 +11,8 @@ import type { MikroORM } from "@mikro-orm/postgresql";
 
 /** Every workforce table, children before parents (the order a count or a cleanup reads them). */
 export const WORKFORCE_TABLES = [
+  "workforce_devices",
+  "workforce_tasks",
   "workforce_clock_events",
   "workforce_swaps",
   "workforce_assignments",
@@ -18,6 +20,8 @@ export const WORKFORCE_TABLES = [
   "workforce_leave_requests",
   "workforce_leave_balances",
   "workforce_shifts",
+  "workforce_shift_template_slots",
+  "workforce_shift_templates",
 ] as const;
 
 export interface SeededAcademy {
@@ -34,13 +38,25 @@ export interface SeededAcademy {
   balanceId: string;
   clockId: string;
   manualClockId: string;
+  /** A duty task given to `staff` with no shift (open). */
+  taskId: string;
+  /** A duty task on the future shift naming `staff` (open). */
+  shiftTaskId: string;
+  /** A duty task on the past shift for whoever was on it, ticked by `staff`. */
+  doneTaskId: string;
+  /** A shift template for the venue, made by `manager` (ACA-1340). */
+  templateId: string;
+  /** Its one slot (Saturday morning, a coach). */
+  templateSlotId: string;
 }
 
 /**
  * One academy's rows about `staff` (a user uuid), managed by `manager` (a user uuid), with
  * `colleague` (a user uuid) named in the swap: a future assigned shift, a past one, a live swap,
  * a weekly availability window, a waiting and an approved leave request, a balance, an own-phone
- * clock-in with a place result and a manager-entered clock-out with a reason.
+ * clock-in with a place result, a manager-entered clock-out with a reason, and three duty tasks (one
+ * given to the person, one on the future shift naming them, one on the past shift they ticked),
+ * and a shift template with one slot for the venue.
  */
 export async function seedAcademy(
   orm: MikroORM,
@@ -60,6 +76,11 @@ export async function seedAcademy(
     balanceId: randomUUID(),
     clockId: randomUUID(),
     manualClockId: randomUUID(),
+    taskId: randomUUID(),
+    shiftTaskId: randomUUID(),
+    doneTaskId: randomUUID(),
+    templateId: randomUUID(),
+    templateSlotId: randomUUID(),
   };
   const venue = randomUUID();
   await withTenant(orm, { tenantID: tenantId }, async (em) => {
@@ -110,6 +131,38 @@ export async function seedAcademy(
         ids.pastShiftId,
         manager,
       ],
+    );
+    await em.execute(
+      `INSERT INTO workforce_tasks (id, tenant_id, shift_id, staff_id, title, due_on, state, done_by, done_at, created_by, created_at, updated_at)
+       VALUES (?::uuid, ?::uuid, NULL, ?::uuid, 'Renew first aid', current_date + 3, 'open', NULL, NULL, ?::uuid, now(), now()),
+              (?::uuid, ?::uuid, ?::uuid, ?::uuid, 'Set out the cones', current_date + 1, 'open', NULL, NULL, ?::uuid, now(), now()),
+              (?::uuid, ?::uuid, ?::uuid, NULL, 'Lock the gate', current_date - 2, 'done', ?::uuid, now() - interval '2 days', ?::uuid, now(), now())`,
+      [
+        ids.taskId,
+        t,
+        staff,
+        manager,
+        ids.shiftTaskId,
+        t,
+        ids.shiftId,
+        staff,
+        manager,
+        ids.doneTaskId,
+        t,
+        ids.pastShiftId,
+        staff,
+        manager,
+      ],
+    );
+    await em.execute(
+      `INSERT INTO workforce_shift_templates (id, tenant_id, name, venue_id, note, created_by, created_at, updated_at)
+       VALUES (?::uuid, ?::uuid, 'A normal Saturday', ?::uuid, NULL, ?::uuid, now(), now())`,
+      [ids.templateId, t, venue, manager],
+    );
+    await em.execute(
+      `INSERT INTO workforce_shift_template_slots (id, tenant_id, template_id, weekday, start_minute, end_minute, role, required_staff, created_at)
+       VALUES (?::uuid, ?::uuid, ?::uuid, 6, 540, 720, 'Coach', 1, now())`,
+      [ids.templateSlotId, t, ids.templateId],
     );
   });
   return { tenantId, ...ids };

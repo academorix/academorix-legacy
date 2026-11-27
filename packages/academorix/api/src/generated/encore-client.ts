@@ -57,6 +57,7 @@ export default class Client {
     public readonly reports: reports.ServiceClient
     public readonly commerce: commerce.ServiceClient
     public readonly finance: finance.ServiceClient
+    public readonly handshake: handshake.ServiceClient
     public readonly activity: activity.ServiceClient
     public readonly ai: ai.ServiceClient
     public readonly audit: audit.ServiceClient
@@ -117,6 +118,7 @@ export default class Client {
         this.reports = new reports.ServiceClient(base)
         this.commerce = new commerce.ServiceClient(base)
         this.finance = new finance.ServiceClient(base)
+        this.handshake = new handshake.ServiceClient(base)
         this.activity = new activity.ServiceClient(base)
         this.ai = new ai.ServiceClient(base)
         this.audit = new audit.ServiceClient(base)
@@ -10780,6 +10782,49 @@ export namespace structure {
  * for now, behind the `workforce` module flag.
  */
 export namespace workforce {
+    export interface ApplyItemWire {
+        templateSlotId: string
+        seat: number
+        startsAt: string
+        endsAt: string
+        role: string
+        /**
+         * new: made (or would be) · exists: that slot seat already has a shift that day · past: already over
+         */
+        state: "new" | "exists" | "past"
+
+        /**
+         * The shift made or already there; null for a dry run's new shift and for a past one.
+         */
+        shiftId: string | null
+    }
+
+    export interface ApplyTemplateRequest {
+        idempotencyKey: string
+        /**
+         * First academy-local date (YYYY-MM-DD).
+         */
+        fromDate: string
+
+        /**
+         * Last academy-local date, included.
+         */
+        toDate: string
+
+        /**
+         * True: work out the shifts and change nothing.
+         */
+        dryRun: boolean
+    }
+
+    export interface ApplyTemplateWire {
+        dryRun: boolean
+        created: number
+        skippedExisting: number
+        skippedPast: number
+        items: ApplyItemWire[]
+    }
+
     export interface AskSwapRequest {
         idempotencyKey: string
         /**
@@ -10965,6 +11010,41 @@ export namespace workforce {
         remoteAllowed?: boolean
 
         note?: string | null
+    }
+
+    export interface CreateTaskRequest {
+        idempotencyKey: string
+        /**
+         * The shift it belongs to (`wsh_…`); omit for a task given to a person directly.
+         */
+        shiftId?: string | null
+
+        /**
+         * Who it is for (`usr_…`); omit on a shift task for whoever is on the shift.
+         */
+        staffId?: string | null
+
+        /**
+         * The academy's own words, 1 to 120 characters on one line. Never a child's name.
+         */
+        title: string
+
+        /**
+         * The local date it is due (YYYY-MM-DD): required with no shift; on a shift it is the shift's start date.
+         */
+        dueOn?: string | null
+    }
+
+    export interface CreateTemplateRequest {
+        idempotencyKey: string
+        /**
+         * The facilities venue (`res_…`).
+         */
+        venueId: string
+
+        name: string
+        note?: string | null
+        slots: SlotInput[]
     }
 
     export interface DecideLeaveRequest {
@@ -11214,6 +11294,50 @@ export namespace workforce {
         limit?: number
     }
 
+    export interface ListTasksRequest {
+        /**
+         * Only the caller's own tasks (named for them, or on a shift they are on with nobody named). Always
+         * so for a caller with `workforce.self` alone.
+         */
+        mine?: boolean
+
+        /**
+         * Tasks of one shift (`wsh_…`).
+         */
+        shiftId?: string
+
+        /**
+         * Tasks named for one person (`usr_…`); view / manage only, not with `mine`.
+         */
+        staffId?: string
+
+        /**
+         * Due on or after this local date (YYYY-MM-DD).
+         */
+        from?: string
+
+        /**
+         * Due on or before this local date (YYYY-MM-DD).
+         */
+        to?: string
+
+        /**
+         * open | done | cancelled
+         */
+        state?: string
+
+        cursor?: string
+        limit?: number
+    }
+
+    export interface ListTemplatesRequest {
+        venueId?: string
+        /**
+         * Also the archived ones (default: no).
+         */
+        includeArchived?: boolean
+    }
+
     export interface ManualClockRequest {
         idempotencyKey: string
         /**
@@ -11254,6 +11378,18 @@ export namespace workforce {
         createdAt: string
         updatedAt: string
         version: number
+        /**
+         * When the rota was published to the people on it; null while a draft.
+         */
+        publishedAt: string | null
+
+        publishedBy: string | null
+        /**
+         * The template slot this shift was generated from, and which seat of it; else null.
+         */
+        templateSlotId: string | null
+
+        templateSeat: number | null
     }
 
     export interface MyShiftsRequest {
@@ -11261,6 +11397,176 @@ export namespace workforce {
         to?: string
         cursor?: string
         limit?: number
+    }
+
+    export interface OpenShiftsRequest {
+        from: string
+        to: string
+        venueId?: string
+    }
+
+    export interface PlanCheckRequest {
+        /**
+         * First academy-local date (YYYY-MM-DD).
+         */
+        from: string
+
+        /**
+         * Last academy-local date, included.
+         */
+        to: string
+
+        venueId?: string
+    }
+
+    export interface PlanCheckWire {
+        from: string
+        to: string
+        findings: PlanFindingWire[]
+        blocks: number
+        warnings: number
+        /**
+         * False when safety could not be asked: the credential findings are missing, the rest are there.
+         */
+        credentialsChecked: boolean
+
+        minRestHours: number
+        maxWeeklyHours: number
+        /**
+         * Which ruled rule blocks and which warns, as the academy's settings say.
+         */
+        rules: PlanRuleModes
+
+        /**
+         * ready: publish at once; needs_override: a manager's reason; blocked: change the plan first.
+         */
+        publish: PublishReadiness
+
+        /**
+         * The warning kinds a manager's reason would override (closed words, sorted).
+         */
+        overridable: string[]
+    }
+
+    export type PlanFindingKind = "rest_too_short" | "overlap" | "weekly_hours_exceeded" | "credential_missing" | "credential_expired" | "leave_clash" | "unavailable" | "no_first_aider" | "no_safeguarding_lead"
+
+    /**
+     * One thing the plan check found: ids, closed words and numbers only (never a name or free text).
+     */
+    export interface PlanFindingWire {
+        kind: PlanFindingKind
+        severity: PlanSeverity
+        staffId: string | null
+        shiftId: string | null
+        value: number | null
+        limit: number | null
+    }
+
+    /**
+     * The severity of each rule the CTO ruling names, as the academy's settings set them.
+     */
+    export interface PlanRuleModes {
+        /**
+         * A person on a shift whose credential safety won't clear (`workforce.rota.credentialRule`).
+         */
+        credential: RuleMode
+
+        /**
+         * A venue-day with nobody as safeguarding lead (`workforce.rota.safeguardingLeadRule`).
+         */
+        safeguardingLead: RuleMode
+
+        /**
+         * A venue-day with nobody as first aider (`workforce.rota.firstAiderRule`).
+         */
+        firstAider: RuleMode
+
+        /**
+         * Less rest between two shifts than `minRestHours` (`workforce.rota.restRule`).
+         */
+        rest: RuleMode
+    }
+
+    export type PlanSeverity = "block" | "warn"
+
+    /**
+     * Whether a period can be published:
+     * - `blocked`: a BLOCK finding is there, or safety could not be asked while the credential rule
+     * blocks (an unchecked credential is never published past a block); no reason overrides it;
+     * - `needs_override`: only warnings (or an unchecked credential under a warning rule); a manager
+     * publishes with a reason and the override is audited;
+     * - `ready`: nothing found.
+     * `overridable` lists the distinct warning kinds a reason would override (closed words, sorted),
+     * with `credential_unchecked` when that is one of them.
+     */
+    export type PublishReadiness = "ready" | "needs_override" | "blocked"
+
+    export interface PublishRequest {
+        idempotencyKey: string
+        fromDate: string
+        toDate: string
+        venueId?: string
+        /**
+         * The manager's override: publish over the WARN findings of the period (needs `reason`). A BLOCK finding is never overridden.
+         */
+        force?: boolean
+
+        /**
+         * Why, 10 to 500 characters; audited with the kinds it overrode.
+         */
+        reason?: string | null
+    }
+
+    export interface PublishWire {
+        /**
+         * Draft shifts newly published.
+         */
+        published: number
+
+        /**
+         * People told: those holding the newly published shifts.
+         */
+        notifiedStaff: number
+
+        /**
+         * True when the manager's override was used (warnings were in the period).
+         */
+        forced: boolean
+
+        /**
+         * The warning kinds the override covered (closed words, sorted); empty without an override.
+         */
+        overridden: string[]
+
+        blocks: number
+        warnings: number
+        credentialsChecked: boolean
+    }
+
+    export interface ReadTimesheetRequest {
+        /**
+         * First local date (YYYY-MM-DD), inclusive.
+         */
+        from: string
+
+        /**
+         * Last local date (YYYY-MM-DD), inclusive; at most 62 days after `from`.
+         */
+        to: string
+
+        /**
+         * One staff member (`usr_…`); only for `workforce.view` / `workforce.manage` holders.
+         */
+        staffId?: string
+    }
+
+    export interface ReadTimesheetResponse {
+        /**
+         * The academy's IANA time zone the dates are in.
+         */
+        timeZone: string
+
+        sheets: contracts.WorkforceTimesheetWire[]
     }
 
     export interface RequestLeaveRequest {
@@ -11288,6 +11594,11 @@ export namespace workforce {
         note?: string | null
     }
 
+    /**
+     * What a ruled rule does at publish: refuse outright, or ask for a manager's audited override.
+     */
+    export type RuleMode = PlanSeverity
+
     export interface SaveAvailabilityRequest {
         idempotencyKey: string
         /**
@@ -11309,6 +11620,34 @@ export namespace workforce {
 
     export type ShiftStatus = "open" | "assigned" | "cancelled"
 
+    export interface ShiftWire {
+        id: string
+        venueId: string
+        role: string
+        startsAt: string
+        endsAt: string
+        status: ShiftStatus
+        offSite: boolean
+        remoteAllowed: boolean
+        note: string | null
+        createdBy: string
+        createdAt: string
+        updatedAt: string
+        version: number
+        /**
+         * When the rota was published to the people on it; null while a draft.
+         */
+        publishedAt: string | null
+
+        publishedBy: string | null
+        /**
+         * The template slot this shift was generated from, and which seat of it; else null.
+         */
+        templateSlotId: string | null
+
+        templateSeat: number | null
+    }
+
     /**
      * A shift with who is on it (live assignments only).
      */
@@ -11327,6 +11666,29 @@ export namespace workforce {
         createdAt: string
         updatedAt: string
         version: number
+        /**
+         * When the rota was published to the people on it; null while a draft.
+         */
+        publishedAt: string | null
+
+        publishedBy: string | null
+        /**
+         * The template slot this shift was generated from, and which seat of it; else null.
+         */
+        templateSlotId: string | null
+
+        templateSeat: number | null
+    }
+
+    export interface SlotInput {
+        weekday: number
+        startMinute: number
+        endMinute: number
+        role: string
+        requiredStaff?: number | null
+        requiredCredential?: string | null
+        offSite?: boolean | null
+        remoteAllowed?: boolean | null
     }
 
     export type SwapKind = "swap" | "cover"
@@ -11355,36 +11717,122 @@ export namespace workforce {
         updatedAt: string
     }
 
+    export interface TaskActionRequest {
+        idempotencyKey: string
+    }
+
+    export interface TaskActionRequest {
+        idempotencyKey: string
+    }
+
+    export interface TaskActionRequest {
+        idempotencyKey: string
+    }
+
+    export type TemplateCredential = safety.CredentialKind
+
+    export interface TemplateSlotWire {
+        id: string
+        templateId: string
+        /**
+         * 0 (Sunday) to 6, in the academy's zone.
+         */
+        weekday: number
+
+        /**
+         * Local minute of the day the slot starts (0..1439) and ends (1..1440).
+         */
+        startMinute: number
+
+        endMinute: number
+        role: string
+        requiredStaff: number
+        requiredCredential: TemplateCredential | null
+        offSite: boolean
+        remoteAllowed: boolean
+    }
+
+    export interface TemplateWire {
+        id: string
+        name: string
+        venueId: string
+        note: string | null
+        archivedAt: string | null
+        createdBy: string
+        createdAt: string
+        updatedAt: string
+        version: number
+        slots: TemplateSlotWire[]
+    }
+
+    export interface UpdateTaskRequest {
+        idempotencyKey: string
+        /**
+         * A new title (1 to 120 characters on one line).
+         */
+        title?: string
+
+        /**
+         * A new person (`usr_…`); null on a shift task = whoever is on the shift. Omit to keep.
+         */
+        staffId?: string | null
+    }
+
+    export interface UpdateTemplateRequest {
+        idempotencyKey: string
+        name?: string
+        note?: string | null
+        /**
+         * When present, REPLACES every slot of the template.
+         */
+        slots?: SlotInput[]
+    }
+
     export class ServiceClient {
         private baseClient: BaseClient
 
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
             this.acceptSwap = this.acceptSwap.bind(this)
+            this.applyTemplate = this.applyTemplate.bind(this)
             this.approveLeave = this.approveLeave.bind(this)
             this.approveSwap = this.approveSwap.bind(this)
+            this.archiveTemplate = this.archiveTemplate.bind(this)
             this.askSwap = this.askSwap.bind(this)
             this.assignShift = this.assignShift.bind(this)
             this.cancelLeave = this.cancelLeave.bind(this)
             this.cancelShift = this.cancelShift.bind(this)
             this.cancelSwap = this.cancelSwap.bind(this)
+            this.cancelTask = this.cancelTask.bind(this)
             this.clock = this.clock.bind(this)
             this.clockManual = this.clockManual.bind(this)
+            this.completeTask = this.completeTask.bind(this)
             this.confirmAssignment = this.confirmAssignment.bind(this)
             this.createShift = this.createShift.bind(this)
+            this.createTask = this.createTask.bind(this)
+            this.createTemplate = this.createTemplate.bind(this)
             this.declineLeave = this.declineLeave.bind(this)
             this.declineSwap = this.declineSwap.bind(this)
             this.getAvailability = this.getAvailability.bind(this)
             this.listClock = this.listClock.bind(this)
             this.listLeave = this.listLeave.bind(this)
             this.listLeaveBalances = this.listLeaveBalances.bind(this)
+            this.listOpenShifts = this.listOpenShifts.bind(this)
             this.listShifts = this.listShifts.bind(this)
             this.listSwaps = this.listSwaps.bind(this)
+            this.listTasks = this.listTasks.bind(this)
+            this.listTemplates = this.listTemplates.bind(this)
             this.myShifts = this.myShifts.bind(this)
+            this.planCheck = this.planCheck.bind(this)
+            this.publishRota = this.publishRota.bind(this)
+            this.readTimesheet = this.readTimesheet.bind(this)
             this.rejectSwap = this.rejectSwap.bind(this)
+            this.reopenTask = this.reopenTask.bind(this)
             this.requestLeave = this.requestLeave.bind(this)
             this.saveAvailability = this.saveAvailability.bind(this)
             this.setLeaveBalance = this.setLeaveBalance.bind(this)
+            this.updateTask = this.updateTask.bind(this)
+            this.updateTemplate = this.updateTemplate.bind(this)
         }
 
         public async acceptSwap(id: string, params: DecideRequest): Promise<SwapWire> {
@@ -11401,6 +11849,24 @@ export namespace workforce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/workforce/swaps/${encodeURIComponent(id)}/accept`, JSON.stringify(body), {headers})
             return await resp.json() as SwapWire
+        }
+
+        public async applyTemplate(id: string, params: ApplyTemplateRequest): Promise<ApplyTemplateWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                dryRun:   params.dryRun,
+                fromDate: params.fromDate,
+                toDate:   params.toDate,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/workforce/templates/${encodeURIComponent(id)}/apply`, JSON.stringify(body), {headers})
+            return await resp.json() as ApplyTemplateWire
         }
 
         public async approveLeave(id: string, params: DecideLeaveRequest): Promise<LeaveWire> {
@@ -11434,6 +11900,19 @@ export namespace workforce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/workforce/swaps/${encodeURIComponent(id)}/approve`, JSON.stringify(body), {headers})
             return await resp.json() as SwapWire
+        }
+
+        public async archiveTemplate(id: string, params: {
+    idempotencyKey: string
+}): Promise<TemplateWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/workforce/templates/${encodeURIComponent(id)}/archive`, undefined, {headers})
+            return await resp.json() as TemplateWire
         }
 
         public async askSwap(params: AskSwapRequest): Promise<SwapWire> {
@@ -11517,6 +11996,17 @@ export namespace workforce {
             return await resp.json() as SwapWire
         }
 
+        public async cancelTask(id: string, params: TaskActionRequest): Promise<contracts.WorkforceTaskWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/workforce/tasks/${encodeURIComponent(id)}/cancel`, undefined, {headers})
+            return await resp.json() as contracts.WorkforceTaskWire
+        }
+
         public async clock(params: ClockRequest): Promise<ClockEventWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -11558,6 +12048,17 @@ export namespace workforce {
             return await resp.json() as ClockEventWire
         }
 
+        public async completeTask(id: string, params: TaskActionRequest): Promise<contracts.WorkforceTaskWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/workforce/tasks/${encodeURIComponent(id)}/done`, undefined, {headers})
+            return await resp.json() as contracts.WorkforceTaskWire
+        }
+
         public async confirmAssignment(id: string, params: {
     idempotencyKey: string
 }): Promise<AssignmentWire> {
@@ -11591,6 +12092,44 @@ export namespace workforce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/workforce/shifts`, JSON.stringify(body), {headers})
             return await resp.json() as ShiftWithAssignmentsWire
+        }
+
+        public async createTask(params: CreateTaskRequest): Promise<contracts.WorkforceTaskWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                dueOn:   params.dueOn,
+                shiftId: params.shiftId,
+                staffId: params.staffId,
+                title:   params.title,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/workforce/tasks`, JSON.stringify(body), {headers})
+            return await resp.json() as contracts.WorkforceTaskWire
+        }
+
+        public async createTemplate(params: CreateTemplateRequest): Promise<TemplateWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                name:    params.name,
+                note:    params.note,
+                slots:   params.slots,
+                venueId: params.venueId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/workforce/templates`, JSON.stringify(body), {headers})
+            return await resp.json() as TemplateWire
         }
 
         public async declineLeave(id: string, params: DecideLeaveRequest): Promise<LeaveWire> {
@@ -11702,6 +12241,23 @@ export namespace workforce {
 }
         }
 
+        public async listOpenShifts(params: OpenShiftsRequest): Promise<{
+    items: ShiftWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                from:    params.from,
+                to:      params.to,
+                venueId: params.venueId,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/workforce/open-shifts`, undefined, {query})
+            return await resp.json() as {
+    items: ShiftWire[]
+}
+        }
+
         public async listShifts(params: ListShiftsRequest): Promise<{
     items: ShiftWithAssignmentsWire[]
     nextCursor: string | null
@@ -11746,6 +12302,46 @@ export namespace workforce {
 }
         }
 
+        public async listTasks(params: ListTasksRequest): Promise<{
+    items: contracts.WorkforceTaskWire[]
+    nextCursor: string | null
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                cursor:  params.cursor,
+                from:    params.from,
+                limit:   params.limit === undefined ? undefined : String(params.limit),
+                mine:    params.mine === undefined ? undefined : String(params.mine),
+                shiftId: params.shiftId,
+                staffId: params.staffId,
+                state:   params.state,
+                to:      params.to,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/workforce/tasks`, undefined, {query})
+            return await resp.json() as {
+    items: contracts.WorkforceTaskWire[]
+    nextCursor: string | null
+}
+        }
+
+        public async listTemplates(params: ListTemplatesRequest): Promise<{
+    items: TemplateWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                includeArchived: params.includeArchived === undefined ? undefined : String(params.includeArchived),
+                venueId:         params.venueId,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/workforce/templates`, undefined, {query})
+            return await resp.json() as {
+    items: TemplateWire[]
+}
+        }
+
         public async myShifts(params: MyShiftsRequest): Promise<{
     items: MyShiftWire[]
     nextCursor: string | null
@@ -11766,6 +12362,52 @@ export namespace workforce {
 }
         }
 
+        public async planCheck(params: PlanCheckRequest): Promise<PlanCheckWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                from:    params.from,
+                to:      params.to,
+                venueId: params.venueId,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/workforce/plan/check`, undefined, {query})
+            return await resp.json() as PlanCheckWire
+        }
+
+        public async publishRota(params: PublishRequest): Promise<PublishWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                force:    params.force,
+                fromDate: params.fromDate,
+                reason:   params.reason,
+                toDate:   params.toDate,
+                venueId:  params.venueId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/workforce/shifts/publish`, JSON.stringify(body), {headers})
+            return await resp.json() as PublishWire
+        }
+
+        public async readTimesheet(params: ReadTimesheetRequest): Promise<ReadTimesheetResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                from:    params.from,
+                staffId: params.staffId,
+                to:      params.to,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/workforce/timesheet`, undefined, {query})
+            return await resp.json() as ReadTimesheetResponse
+        }
+
         public async rejectSwap(id: string, params: DecisionRequest): Promise<SwapWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -11781,6 +12423,17 @@ export namespace workforce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/workforce/swaps/${encodeURIComponent(id)}/reject`, JSON.stringify(body), {headers})
             return await resp.json() as SwapWire
+        }
+
+        public async reopenTask(id: string, params: TaskActionRequest): Promise<contracts.WorkforceTaskWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/workforce/tasks/${encodeURIComponent(id)}/reopen`, undefined, {headers})
+            return await resp.json() as contracts.WorkforceTaskWire
         }
 
         public async requestLeave(params: RequestLeaveRequest): Promise<LeaveRequestedWire> {
@@ -11835,6 +12488,41 @@ export namespace workforce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/workforce/leave-balances/${encodeURIComponent(staffId)}`, JSON.stringify(body), {headers})
             return await resp.json() as LeaveBalanceWire
+        }
+
+        public async updateTask(id: string, params: UpdateTaskRequest): Promise<contracts.WorkforceTaskWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                staffId: params.staffId,
+                title:   params.title,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PATCH", `/workforce/tasks/${encodeURIComponent(id)}`, JSON.stringify(body), {headers})
+            return await resp.json() as contracts.WorkforceTaskWire
+        }
+
+        public async updateTemplate(id: string, params: UpdateTemplateRequest): Promise<TemplateWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                name:  params.name,
+                note:  params.note,
+                slots: params.slots,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/workforce/templates/${encodeURIComponent(id)}`, JSON.stringify(body), {headers})
+            return await resp.json() as TemplateWire
         }
     }
 }
@@ -13105,6 +13793,8 @@ export namespace safety {
         issuer: string | null
         referenceLast4: string | null
     }
+
+    export type CredentialKind = "background_check" | "licence" | "first_aid" | "safeguarding_training"
 
     export interface CredentialRowWire {
         staffId: string
@@ -35021,6 +35711,199 @@ export namespace finance {
 }
 
 /**
+ * handshake — the inspection handshake between an Oversight inspector and the academy being visited
+ * (ACA-859, Inspection IN-11, Oversight OV-5b): the 8-digit code from the server secret, the academy's
+ * person confirming in their own Academorix app, and the one-time code to the licence contact for an
+ * academy off Academorix. See README.md.
+ */
+export namespace handshake {
+    export interface BeginHandshakeRequest {
+        inspectionId: string
+        phase: WirePhase
+        /**
+         * The academy as the authority's licence register names it.
+         */
+        academyRef: string
+
+        /**
+         * The academy's Academorix id (`ten_…`) when it is on Academorix; omitted for an academy off it.
+         */
+        academyId?: string
+    }
+
+    /**
+     * A secret answer: shown on the inspector's phone, never cached or logged.
+     */
+    export interface BeginHandshakeResponse {
+        handshakeId: string
+        phase: WirePhase
+        codes: WireHandshakeCode[]
+        rotateSeconds: number
+        expiresAt: string
+        publicToken: string
+    }
+
+    export interface CompletePublicHandshakeRequest {
+        token: string
+        code: string
+        representative: WireRepresentative
+    }
+
+    export interface ConfirmHandshakeRequest {
+        code: string
+        representative: WireRepresentative
+    }
+
+    /**
+     * The same answer for every token, known or not.
+     */
+    export interface ContactCodeRequestedResponse {
+        sent: true
+        retryAfterSeconds: number
+    }
+
+    export interface HandshakeConfirmationResponse {
+        handshakeId: string
+        phase: WirePhase
+        confirmedAt: string
+        representative: WireRepresentative
+    }
+
+    export interface HandshakeStatusResponse {
+        handshakeId: string
+        inspectionId: string
+        phase: WirePhase
+        state: "open" | "confirmed" | "locked" | "cancelled" | "expired"
+        expiresAt: string
+        attemptsLeft: number
+        confirmedAt?: string
+        confirmedVia?: "academy_app" | "licence_contact"
+        representative?: WireRepresentative
+    }
+
+    export interface LicenceContactResponse {
+        academyRef: string
+        /**
+         * Masked (`a•••@example.org`).
+         */
+        email: string
+
+        language: WireLanguage
+        updatedAt: string
+    }
+
+    export interface RequestContactCodeRequest {
+        token: string
+    }
+
+    export interface SaveLicenceContactRequest {
+        email: string
+        language: WireLanguage
+    }
+
+    export interface WireHandshakeCode {
+        code: string
+        validFrom: string
+        validUntil: string
+    }
+
+    export type WireLanguage = "en" | "ar" | "ru"
+
+    export type WirePhase = "start" | "close" | "reveal"
+
+    export interface WireRepresentative {
+        role: WireRepresentativeRole
+        displayName: string
+    }
+
+    export type WireRepresentativeRole = "owner" | "manager" | "coach" | "reception" | "security" | "other"
+
+    export class ServiceClient {
+        private baseClient: BaseClient
+
+        constructor(baseClient: BaseClient) {
+            this.baseClient = baseClient
+            this.beginInspectionHandshake = this.beginInspectionHandshake.bind(this)
+            this.completePublicHandshake = this.completePublicHandshake.bind(this)
+            this.confirmInspectionHandshake = this.confirmInspectionHandshake.bind(this)
+            this.getHandshakeLicenceContact = this.getHandshakeLicenceContact.bind(this)
+            this.getInspectionHandshake = this.getInspectionHandshake.bind(this)
+            this.requestHandshakeContactCode = this.requestHandshakeContactCode.bind(this)
+            this.saveHandshakeLicenceContact = this.saveHandshakeLicenceContact.bind(this)
+        }
+
+        /**
+         * `POST /oversight/handshakes`: the inspector's phone asks for the codes of a new handshake. The
+         * codes cover every five-minute window of its ten minutes, so the phone shows the right one offline.
+         * A secret answer: shown once, never cached.
+         */
+        public async beginInspectionHandshake(params: BeginHandshakeRequest): Promise<BeginHandshakeResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/oversight/handshakes`, JSON.stringify(params))
+            return await resp.json() as BeginHandshakeResponse
+        }
+
+        /**
+         * `POST /oversight/handshakes/public/confirm`: confirms with the licence contact's code. The token is
+         * spent on success; every failure is `oversight_code_invalid`; the fifth wrong code locks it.
+         */
+        public async completePublicHandshake(params: CompletePublicHandshakeRequest): Promise<HandshakeConfirmationResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/oversight/handshakes/public/confirm`, JSON.stringify(params))
+            return await resp.json() as HandshakeConfirmationResponse
+        }
+
+        /**
+         * `POST /inspections/handshake/confirm`: the academy's person on duty types the code on the inspector's
+         * phone. The academy is the session's active one (never a parameter); the role must hold
+         * `inspections.confirm`; an operator in a support session cannot confirm for the academy.
+         */
+        public async confirmInspectionHandshake(params: ConfirmHandshakeRequest): Promise<HandshakeConfirmationResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/inspections/handshake/confirm`, JSON.stringify(params))
+            return await resp.json() as HandshakeConfirmationResponse
+        }
+
+        /**
+         * `GET /oversight/licences/:academyRef/contact`: the contact, masked.
+         */
+        public async getHandshakeLicenceContact(academyRef: string): Promise<LicenceContactResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/oversight/licences/${encodeURIComponent(academyRef)}/contact`)
+            return await resp.json() as LicenceContactResponse
+        }
+
+        /**
+         * `GET /oversight/handshakes/:handshakeId`: its state for the inspector who began it (anyone else: not found).
+         */
+        public async getInspectionHandshake(handshakeId: string): Promise<HandshakeStatusResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/oversight/handshakes/${encodeURIComponent(handshakeId)}`)
+            return await resp.json() as HandshakeStatusResponse
+        }
+
+        /**
+         * `POST /oversight/handshakes/public/code`: sends a one-time code to the contact on the licence. The
+         * same answer for every token, known or not, so the page reveals nothing before the code.
+         */
+        public async requestHandshakeContactCode(params: RequestContactCodeRequest): Promise<ContactCodeRequestedResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/oversight/handshakes/public/code`, JSON.stringify(params))
+            return await resp.json() as ContactCodeRequestedResponse
+        }
+
+        /**
+         * `PUT /oversight/licences/:academyRef/contact`: who gets the one-time code for an academy off Academorix.
+         */
+        public async saveHandshakeLicenceContact(academyRef: string, params: SaveLicenceContactRequest): Promise<LicenceContactResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/oversight/licences/${encodeURIComponent(academyRef)}/contact`, JSON.stringify(params))
+            return await resp.json() as LicenceContactResponse
+        }
+    }
+}
+
+/**
  * activity — record identity and collaboration (spec 056 §14, §16; D8, D10), product-agnostic:
  * the human display id of a record (ATH-000123, per-tenant sequence), revocable QR tokens that
  * resolve to a record, and the Activity of a record — comments with replies, mentions,
@@ -54024,6 +54907,112 @@ export namespace contracts {
          * The academy's home data region (ADR 0046): a registry id, e.g. `uae`. Read-only.
          */
         dataRegion: string
+    }
+
+    export type WorkforceTaskState = "open" | "done" | "cancelled"
+
+    /**
+     * A duty task: a checklist item on a shift, or for one staff member on a day. Version 1 of the shape,
+     * served by workforce's `/workforce/tasks` endpoints. The title is the academy's own words
+     * (1..120 characters on one line); a task never names a child.
+     */
+    export interface WorkforceTaskWire {
+        id: string
+        /**
+         * The shift it belongs to (`wsh_…`); null for a task given to a person directly.
+         */
+        shiftId: string | null
+
+        /**
+         * Who it is for (`usr_…`); null = whoever is on the shift.
+         */
+        staffId: string | null
+
+        title: string
+        /**
+         * The local date it is due (YYYY-MM-DD); with a shift, the shift's start date.
+         */
+        dueOn: string
+
+        state: WorkforceTaskState
+        doneBy: string | null
+        doneAt: string | null
+        createdBy: string
+        createdAt: string
+        updatedAt: string
+    }
+
+    /**
+     * One worked stretch: an `in` paired with the next `out`, or an assigned shift with no clock.
+     */
+    export interface WorkforceTimesheetEntryWire {
+        /**
+         * The local date (academy time zone) of the clock-in, or of the out / the shift when there is none.
+         */
+        date: string
+
+        /**
+         * The shift the stretch belongs to (`wsh_…`); null for work outside any shift.
+         */
+        shiftId: string | null
+
+        /**
+         * The clock events paired (`wck_…`); null when that side is missing.
+         */
+        inEventId: string | null
+
+        outEventId: string | null
+        inAt: string | null
+        outAt: string | null
+        /**
+         * Whole minutes between `inAt` and `outAt`; 0 when either side is missing.
+         */
+        workedMinutes: number
+
+        /**
+         * The shift's length in whole minutes; null with no shift.
+         */
+        scheduledMinutes: number | null
+
+        flags: WorkforceTimesheetFlag[]
+    }
+
+    /**
+     * What a timesheet entry says about itself. From the pairing: `missing_in` (an out with no in before it),
+     * `missing_out` (an in never closed), `in_progress` (an in whose shift has not ended yet), `no_clock` (an
+     * assigned shift that ended with no clock event at all). From the events: `manual` (a manager entered one
+     * of its events), `not_at_venue` (a phone event checked away from the venue), `no_shift` (worked outside
+     * any shift), `late`, `early`, `offline`, `off_site`, `remote`. From the sums: `overtime` (worked more than
+     * the shift's length).
+     */
+    export type WorkforceTimesheetFlag = "missing_in" | "missing_out" | "in_progress" | "no_clock" | "manual" | "not_at_venue" | "no_shift" | "late" | "early" | "offline" | "off_site" | "remote" | "overtime"
+
+    /**
+     * One person's timesheet for a range of local dates.
+     */
+    export interface WorkforceTimesheetWire {
+        staffId: string
+        /**
+         * Inclusive local dates.
+         */
+        from: string
+
+        to: string
+        entries: WorkforceTimesheetEntryWire[]
+        /**
+         * Sum of the entries' worked minutes.
+         */
+        workedMinutes: number
+
+        /**
+         * Sum of the lengths of the distinct shifts the entries belong to.
+         */
+        scheduledMinutes: number
+
+        /**
+         * Entries that need a person to look (any flag other than late, early, offline, off_site, remote).
+         */
+        exceptions: number
     }
 }
 

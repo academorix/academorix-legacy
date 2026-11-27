@@ -2,7 +2,7 @@ import { publicIdPk, publicIdRef, tenantColumns, tenantFilters } from "@academor
 import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
 
 /*
- * workforce's tables. All tenant-owned: tenant filter + RLS ENABLE + FORCE (migration 1). A staff
+ * workforce's tables. All tenant-owned: tenant filter + RLS ENABLE + FORCE (migrations 1, 2). A staff
  * member is a user id; a venue is a facilities venue id (a scheduling resource), with no
  * cross-service foreign key. Staff references that account erasure clears are nullable.
  */
@@ -31,6 +31,54 @@ export const ShiftRow = defineEntity({
     createdAt: ts(),
     updatedAt: ts(),
     version: p.integer(),
+    /** Set when the rota was published (migration 2); null while a draft. */
+    publishedAt: ts().nullable(),
+    publishedBy: publicIdRef("user").nullable(),
+    /** The template slot a generated shift came from (migration 2), or null. */
+    templateSlotId: publicIdRef("workforceTemplateSlot").nullable(),
+    /** Which of the slot's `requiredStaff` seats this shift is (1-based), or null. */
+    templateSeat: p.integer().nullable(),
+  },
+});
+
+/** A named weekly pattern for one venue (migration 2). */
+export const TemplateRow = defineEntity({
+  name: "TemplateRow",
+  tableName: "workforce_shift_templates",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("workforceTemplate"),
+    ...tenantColumns(),
+    name: p.text(),
+    venueId: publicIdRef("resource"),
+    note: p.text().nullable(),
+    archivedAt: ts().nullable(),
+    createdBy: publicIdRef("user"),
+    createdAt: ts(),
+    updatedAt: ts(),
+    version: p.integer(),
+  },
+});
+
+/** One slot of a template: a weekday, a local start and end minute, a role and a head count. */
+export const TemplateSlotRow = defineEntity({
+  name: "TemplateSlotRow",
+  tableName: "workforce_shift_template_slots",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("workforceTemplateSlot"),
+    ...tenantColumns(),
+    templateId: publicIdRef("workforceTemplate"),
+    /** 0 = Sunday … 6 = Saturday, in the academy's zone. */
+    weekday: p.integer(),
+    startMinute: p.integer(),
+    endMinute: p.integer(),
+    role: p.text(),
+    requiredStaff: p.integer(),
+    requiredCredential: p.text().nullable(),
+    offSite: p.boolean(),
+    remoteAllowed: p.boolean(),
+    createdAt: ts(),
   },
 });
 
@@ -181,19 +229,82 @@ export const ClockEventRow = defineEntity({
   },
 });
 
+/**
+ * A duty task (migration 2; the contract's `WorkforceTaskWire`): on a shift and / or for one staff
+ * member. On a shift with nobody named it is for whoever is on the shift. The title is the academy's
+ * words and never names a child.
+ */
+export const TaskRow = defineEntity({
+  name: "TaskRow",
+  tableName: "workforce_tasks",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("workforceTask"),
+    ...tenantColumns(),
+    shiftId: publicIdRef("workforceShift").nullable(),
+    staffId: publicIdRef("user").nullable(),
+    title: p.text(),
+    /** YYYY-MM-DD, the academy's local date. */
+    dueOn: p.date(),
+    /** open | done | cancelled */
+    state: p.text(),
+    doneBy: publicIdRef("user").nullable(),
+    doneAt: ts().nullable(),
+    createdBy: publicIdRef("user"),
+    createdAt: ts(),
+    updatedAt: ts(),
+  },
+});
+
+/**
+ * One staff phone bound, or asked to be bound, to a staff account (W5). Only the PUBLIC half of the phone's key is kept, with a
+ * short fingerprint; no biometric value. One active phone per person; a manager decides.
+ */
+export const DeviceRow = defineEntity({
+  name: "DeviceRow",
+  tableName: "workforce_devices",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("workforceDevice"),
+    ...tenantColumns(),
+    staffId: publicIdRef("user"),
+    label: p.text(),
+    /** ios | android */
+    platform: p.text(),
+    publicKey: p.text(),
+    fingerprint: p.text(),
+    /** requested | active | rejected | revoked | replaced */
+    status: p.text(),
+    requestedAt: ts(),
+    decidedBy: publicIdRef("user").nullable(),
+    decidedAt: ts().nullable(),
+    decisionNote: p.text().nullable(),
+    createdAt: ts(),
+    updatedAt: ts(),
+  },
+});
+
 export const ENTITIES = [
   ShiftRow,
+  TemplateRow,
+  TemplateSlotRow,
   AssignmentRow,
   SwapRow,
   AvailabilityRow,
   LeaveRequestRow,
   LeaveBalanceRow,
   ClockEventRow,
+  TaskRow,
+  DeviceRow,
 ];
 export type ShiftEntity = InferEntity<typeof ShiftRow>;
+export type TemplateEntity = InferEntity<typeof TemplateRow>;
+export type TemplateSlotEntity = InferEntity<typeof TemplateSlotRow>;
 export type AssignmentEntity = InferEntity<typeof AssignmentRow>;
 export type SwapEntity = InferEntity<typeof SwapRow>;
 export type AvailabilityEntity = InferEntity<typeof AvailabilityRow>;
 export type LeaveRequestEntity = InferEntity<typeof LeaveRequestRow>;
 export type LeaveBalanceEntity = InferEntity<typeof LeaveBalanceRow>;
 export type ClockEventEntity = InferEntity<typeof ClockEventRow>;
+export type TaskEntity = InferEntity<typeof TaskRow>;
+export type DeviceEntity = InferEntity<typeof DeviceRow>;

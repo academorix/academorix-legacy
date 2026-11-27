@@ -1708,6 +1708,12 @@ One behaviour on every surface
 A drawer that opens over the page without the scrim is a review BLOCK: the person must always see that
 the page behind is not where they are working.
 
+The page behind an overlay does not move (owner test, 27 Nov 2026): opening a dialog, a drawer or the settings
+window over a page keeps the page's width, centring and padding exactly as they were, and the scroll lock never
+shifts it sideways (the console's scroll root reserves the scrollbar's gutter: `scrollbar-gutter: stable`). A
+window that is a route of its own (settings) opens over the CURRENT page, drawn in the same frame the shell
+gives it, with no route skeleton first: while the window's code loads, the page behind stays as it is.
+
 ### Frames: how a screen is presented (owner, 14 Nov)
 
 Wherever we SHOW our product (the website, academy
@@ -1971,7 +1977,9 @@ is remembered per person on the device (ACA-2434). On a phone it is a sheet.
 ### Settings, split in two
 
 "Your settings" is for everyone: profile, sign-in and security, appearance,
-notifications, apps. "Academy settings" appears only for owners and admins. Both are one window over the
+notifications, apps, privacy. Every console member (a coach too) opens them; the route gate never refuses
+`/settings` or `/settings/you/…`. "Academy settings" appears only for owners and admins, and the server decides
+(the `tenant-settings` answer and the grants), never a role check in the client. Both are one window over the
 page, never a section on the rail, with a switch at the top of the list. Your settings save as you go, with
 Undo in the toast. Academy settings wait for Save, because they change things for other people.
 
@@ -2627,6 +2635,17 @@ one target (HeroUI `Card` pressable) with no second button inside it; cards in a
   theme), with their value as text. Work over about a second shows progress in words ("Importing 120 of 400");
   long work runs as a job and tells the person when done.
 - **Success.** **MUST** The end of a drawer or wizard is `SuccessState` (section 5); a page-level success is a toast.
+- **A closed system prompt is not an error (owner test, 27 Nov 2026).** **MUST** When the person closes, cancels or
+  lets time out a prompt the system draws (the passkey sheet: `NotAllowedError`, `AbortError`, a timeout), nothing
+  turns red and no error name or code is shown. Declining an offer (the "Create a passkey" step) quietly continues
+  where the person was going. Cancelling a way to sign in ("Use a passkey") returns to the email field with ONE
+  neutral line in muted text (`role="status"`): "Passkey not used. Sign in with your email instead." A real failure
+  (wrong address, no usable authenticator, a passkey already on this device) is one plain sentence in the danger
+  line, still with no error name, code or brackets. Settings that add a passkey follow the same rule: a cancel says
+  nothing, a real failure is a plain danger toast.
+- **Signing out.** **MUST** "Sign out" ends on the sign-in page with one "Signed out" success toast; there is no
+  separate "You're signed out" step. The session, the cached `me` and the query cache are cleared as before; an
+  expired or revoked session keeps its own "Session ended" screen (it keeps the way back).
 - **Celebration.** Once, at the end of a guided journey only (5c). No other confetti.
 - **Sound.** None, except the desktop app's first-run welcome (section 4).
 
@@ -3061,6 +3080,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 
 | Date | Change |
 | --- | --- |
+| 27 Nov 2026 | Owner test round: a closed passkey prompt is not an error, sign-out ends on sign-in with a toast (5g.8); the page behind an overlay never moves (5e Overlays); "Your settings" open to every member, academy settings decided by the server (5e "Settings, split in two") |
 | 27 Nov 2026 | Academy websites: a consent line is the checkbox's own label, unticked, a 44 px target, the policy link underlined (5g.6, SITE-T27, ACA-1022) |
 | 27 Nov 2026 | Academy websites: a select is the phone's own picker in the one field look (5g.6, SITE-T26, ACA-1019) |
 | 27 Nov 2026 | Academy websites on the kept renderer: motion tokens by name, no control scales, more contrast and forced colours in a media-linked sheet (5g.11, SITE-T32, ACA-1044) |

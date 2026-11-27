@@ -6,7 +6,7 @@ import {
 } from "@academorix/api";
 import { useMediaLibrary, useTakeDownMedia } from "@academorix/api/react";
 import { useCan } from "@academorix/tenancy";
-import { Button, Chip, Spinner } from "@heroui/react";
+import { Button, Chip, Link, Spinner } from "@heroui/react";
 import { useState } from "react";
 
 import { EmptyState } from "@/components/platform";
@@ -104,9 +104,9 @@ export function MediaLibraryView() {
                 key={item.id}
                 className="flex flex-col overflow-hidden rounded-surface border border-separator bg-surface"
               >
-                <a
-                  aria-label={words}
-                  className="block focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                <Link
+                  aria-label={`${words} ${t("console.parts.external.newTab")}`}
+                  className="block no-underline outline-none data-[focus-visible=true]:outline-2 data-[focus-visible=true]:outline-offset-2 data-[focus-visible=true]:outline-focus"
                   href={item.previewUrl}
                   rel="noopener noreferrer"
                   target="_blank"
@@ -117,7 +117,7 @@ export function MediaLibraryView() {
                     loading="lazy"
                     src={item.thumbnailUrl}
                   />
-                </a>
+                </Link>
                 <div className="flex flex-1 flex-col gap-2 p-3">
                   <Chip className="self-start" size="sm" variant="soft">
                     <Chip.Label>{kind(item.purpose)}</Chip.Label>

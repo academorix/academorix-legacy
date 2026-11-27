@@ -10,10 +10,10 @@ import { useCopyLibraryMedia, useMediaLibrary } from "@academorix/api/react";
 import { useCan } from "@academorix/tenancy";
 import { Picture } from "@gravity-ui/icons";
 import { Button, Modal, Spinner } from "@heroui/react";
-import { clsx } from "clsx";
 import { useCallback, useState } from "react";
 
 import { notify } from "@/components/platform/notify";
+import { Pressable } from "@/components/platform/pressable";
 import { useI18n } from "@/lib/i18n";
 
 /*
@@ -161,16 +161,11 @@ function MediaPickerDialog({
                   const busy = busyId === item.id;
                   return (
                     <li key={item.id}>
-                      <button
+                      <Pressable
                         aria-label={t("files.library.useNamed", { item: words })}
-                        className={clsx(
-                          "group relative block w-full overflow-hidden rounded-surface border border-separator bg-surface-secondary text-start",
-                          "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
-                          "disabled:opacity-60",
-                        )}
-                        disabled={busyId !== null}
-                        type="button"
-                        onClick={() => choose(item)}
+                        className="group relative block w-full overflow-hidden rounded-surface border border-separator bg-surface-secondary text-start data-[hovered=true]:bg-surface-tertiary"
+                        isDisabled={busyId !== null}
+                        onPress={() => choose(item)}
                       >
                         <img
                           alt=""
@@ -190,7 +185,7 @@ function MediaPickerDialog({
                             {t("files.library.adding")}
                           </span>
                         ) : null}
-                      </button>
+                      </Pressable>
                     </li>
                   );
                 })}

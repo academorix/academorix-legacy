@@ -16,7 +16,7 @@
     "lint": "oxlint -c ../../.oxlintrc.jsonc .",
     "format": "oxfmt -c ../../.oxfmtrc.jsonc .",
     "format:check": "oxfmt -c ../../.oxfmtrc.jsonc --check .",
-    "test": "jiti scripts/seed.ts --check && jiti scripts/seed-help.ts --check"
+    "test": "jiti scripts/legal-republish.test.ts && jiti scripts/seed.ts --check && jiti scripts/seed-help.ts --check"
   },
   "dependencies": {
     "@sanity/document-internationalization": "catalog:",

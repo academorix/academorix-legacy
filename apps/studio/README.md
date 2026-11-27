@@ -74,7 +74,15 @@ dataset (`apps/web/lib/marketing/content/legal-pin.ts`). The Studio keeps them v
 no edit, create, publish, unpublish, discard, duplicate or delete, and a "Read-only: from repo" badge
 (`schemaTypes/documents/repo-pinned.ts`). A legal change is a new `docs/legal/vX` approved by the
 owner; `scripts/republish-legal-from-repo.ts` (the owner runs it, dry-run first) brings the dataset's
-copies back in line with the repo.
+copies back in line with the repo: the terms, privacy policy, DPA, cookie policy, delete-account page
+and the /legal index in English, Arabic and Russian, built exactly as the site serves them
+(`scripts/legal-republish.ts`, tested offline by `scripts/legal-republish.test.ts`). The dry run prints
+every field that differs; the write publishes the changed documents in one transaction.
+
+```bash
+cd apps/studio && npx sanity exec scripts/republish-legal-from-repo.ts --with-user-token -- --dry-run
+cd apps/studio && npx sanity exec scripts/republish-legal-from-repo.ts --with-user-token
+```
 
 ## Commands
 

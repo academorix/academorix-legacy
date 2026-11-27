@@ -87,6 +87,7 @@ import {
   videoWordingOutdated,
   type AiConfig,
 } from "./settings-read";
+import { addPlatformSpend, assertMonthlyBudget } from "./budget";
 import { paidFrom, rowCredits } from "./credits";
 import {
   academyMemberCap,
@@ -634,6 +635,9 @@ export async function admit(
   const ownKey = onAcademyKey(a, pick.provider, own);
   let fromTopUp = false;
   if (opts.chargesCredit && !ownKey) {
+    // The platform's monthly spend ceiling (budget.ts): a new question only, never a later step.
+    // An academy's own key costs the platform nothing, so it never meets the ceiling.
+    await assertMonthlyBudget();
     const source = creditSource(await currentPlan(), cfg.monthlyCap, used);
     if (source === "stop" || (source === "top_up" && (await topUpRemaining()) <= 0))
       throw coded.resourceExhausted("ai_cap_reached", AI_CAP_REACHED);
@@ -694,6 +698,9 @@ async function admitPriced(
   let fromTopUp = false;
   let holdId: string | null = null;
   if (opts.chargesCredit && !ownKey) {
+    // The platform's monthly spend ceiling (budget.ts), before any hold is taken. An academy's
+    // own key costs the platform nothing, so it never meets the ceiling.
+    await assertMonthlyBudget();
     const hold = await holdCredit(a, {
       academyCap,
       allowance,
@@ -912,6 +919,9 @@ export async function meterRow(
     });
     await em.flush();
   });
+  // The platform's running spend this month (budget.ts; the 80% / 100% operator alert). A row on
+  // the academy's own key costs the platform nothing (`paidMicros` 0).
+  await addPlatformSpend(paidMicros);
   if (x.tokenPriced) {
     // ADR 0038 §8: the part past the plan allowance comes out of top-ups, oldest-expiring first.
     if (charged.fromTopUp > 0) {

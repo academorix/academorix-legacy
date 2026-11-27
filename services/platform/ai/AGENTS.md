@@ -4,10 +4,9 @@
   services call `ai.generate` / `ai.stream`; context building and allow-lists live with them.
 - Never store, log or audit a prompt or an output. `ai_usage` and the audit carry counts only.
 - AI runs only when: `ai.engine` is on AND read from the flag store (`flagOnFromStore`; a
-  catalogue default never switches it back on). `ai.engine` defaults OFF in staging and
-  production (also `staging-aws`, `prod-aws`, previews: by Encore env type) and on only in
-  development / `encore test`; an operator turns it on with a global override (operator app →
-  Flags). Tests pose as production with `flagEnvForTest` (config/store.ts), the academy's `ai.enabled` is on AND
+  catalogue default never switches it back on). `ai.engine` defaults ON in every
+  environment (owner decision 2026-11-25, "enable all ai day 1"); an operator turns it off with a
+  global override (operator app → Flags). Tests pose as production with `flagEnvForTest` (config/store.ts), the academy's `ai.enabled` is on AND
   `ai.noticeAccepted` equals `AI_NOTICE_VERSION` (`aiRuns`). Both are read through `aiConfig`;
   never read the former `ai_settings` table alone. The operator model check obeys the same switch.
 - A provider failure reaches the caller as a stable code or one fixed sentence, and the log as
@@ -60,6 +59,18 @@
 - Alerts: `maybeAlert` publishes `ai-credit-alert` once per (tenant, month, threshold) at 80% /
   100% (`ai_credit_alerts` unique key); notifications sends in-app + email, never push, numbers
   only. Never put a member, a question or a child in the alert.
+- Platform spend limits (`budget.ts`, CTO 2026-11-25): `ai.budget.monthlyCapMicros` (global
+  number flag; production 200,000,000 = US$200, 0 = none) is checked in `admit` / `admitPriced` for
+  a new question or one-shot call and in `generatePlatform`, against `ai_platform_spend` (one row a
+  month, every academy and platform bucket; `addPlatformSpend` after each metered row). Reached:
+  `ai_monthly_budget_reached`; a later step of a question under way still runs. 80% / 100%, once
+  each per month (`ai_platform_budget_alerts`): one `warn("ai platform budget alert")` and an email
+  (`budget-alerts.ts`) to the roster's `billing` / `platform_config` operators only, via
+  `support.listOperators` → `identity.supportContacts` → `notifications.sendTransactionalEmail`
+  (numbers only; no in-app notice: notifications has no inbox without an academy). The public help
+  chat also has `ai.publicHelp.dailyCapCredits` (200 a UTC day, 0 = none through; unused while
+  `ai.publicHelp` is off everywhere, CTO ruling 27 Nov):
+  `ai_public_help_daily_cap_reached`. Never lift either from a request.
 - Two allowances (owner decision 2026-11-12): Sidekick credits (the token-priced credits above;
   the plan's figure from `aiTokenCreditAllowance(plan, status)` — trial 300, Starter 500, Pro
   1,000, Business 3,000, Enterprise 10,000 — raised only by `ai.credits.contractAllowance`) and

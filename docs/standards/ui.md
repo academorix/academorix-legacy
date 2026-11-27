@@ -1111,8 +1111,13 @@ HeroUI Native `Alert` and `useToast` with the same words and durations. It is He
   work). A status is never colour alone: icon and words. The tip is neutral with a light bulb (the sparkle belongs to
   AI only).
 - **Time.** `notify`: success and info 4 s, warning 6 s, a toast with an action 8 s, danger and loading until they
-  are done or dismissed; hover or focus pauses; a danger toast is never pushed out by a newer success. "Keep
-  messages on screen longer" multiplies the times (`scale`) and never shortens them.
+  are done or dismissed; a danger toast is never pushed out by a newer success. "Keep messages on screen longer"
+  multiplies the times (`scale`) and never shortens them.
+- **Hover or focus pauses the timer (ACA-2470).** While the pointer is over a toast, or the focus is anywhere inside
+  one (Tab to its action or its close), every toast's countdown stops; when the pointer leaves and the focus moves
+  out, each resumes with the time it had left, never restarting and never cut short. A touch is not a hover: on a
+  touch screen only the focus pauses. `NotifyRegion` gets this from HeroUI's toast queue (the region's pointer and
+  focus-within listeners); the tests in `@academorix/ui` hold it with fake timers.
 - **Place.** Web: bottom centre, 460 px wide (the screen minus 2 rem when narrower), at most three visible, older
   ones wait. Phone: at the top under the status bar, two visible, swipe away.
 - **Loading, then the result.** `notify.promise(promise, { loading, success, error })`, our own: the loading toast
@@ -1139,8 +1144,13 @@ HeroUI Native `Alert` and `useToast` with the same words and durations. It is He
   composition, and does nothing when no toast is open. A toast that must stay (danger, an action with Undo) keeps
   its timing rules; Esc and the close button are the deliberate ways to dismiss it.
 - **Spacing and alignment (owner request 27 Nov).** One gap (12 px) between icon, text, action and close; the icon,
-  the action and the close are vertically centred with the text. The 460 px width, light and dark, and Arabic (the
-  keycap at the inline end, the icon at the start) all hold; reduced motion keeps the final state with no slide.
+  the action and the close are vertically centred with the title's line. Light and dark come from the theme tokens
+  only (no colour literal in the toast row). Arabic: the row uses logical properties only, so the icon is at the
+  start and the keycap at the inline end. Reduced motion keeps the final state with no slide.
+- **460 px screens (ACA-2470).** The toast never overflows a 460 px viewport: the card is at most the screen minus
+  2 rem (`max-inline-size: min(460px, 100vw - 2rem)`, border-box); the text column is the part that gives (it
+  shrinks and wraps, and a long word, address or number breaks), while the icon, the action and the close keep
+  their size and stay inside the card.
 - **Announced.** Only danger is `role="alert"` (an inline danger alert also moves focus to the first wrong field);
   warning, success and info are `role="status"`. The web toast keeps the library's assertive announcement.
 - **Field messages** are text under the field, not a box: a hint in muted, an error in danger with its icon and words

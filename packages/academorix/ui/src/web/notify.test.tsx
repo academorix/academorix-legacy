@@ -187,6 +187,44 @@ describe("feedback.css", () => {
     );
   });
 
+  it("fits a 460 px screen: at most the screen minus 2 rem, the text wraps, the action and close keep their size", () => {
+    const row = body(".toast.notify-toast");
+    expect(row).toContain("box-sizing: border-box");
+    expect(row).toContain("max-inline-size: min(var(--toast-width, 460px), calc(100vw - 2rem))");
+    // The text column is the part that gives: it may shrink below its content and long words break.
+    expect(body(".notify-toast .toast__content")).toContain("min-inline-size: 0");
+    expect(css).toMatch(
+      /\.notify-toast \.toast__title,\s*\.notify-toast \.toast__description \{[^}]*overflow-wrap: anywhere;/,
+    );
+    expect(body(".notify-toast .toast__indicator")).toContain("flex: none");
+    expect(body(".notify-toast .toast__action")).toContain("flex: none");
+    expect(body(".notify-toast .notify-close")).toContain("flex: none");
+    // No part of the row sets a fixed size that could push it past 460 - 32 px.
+    const section = css
+      .slice(css.indexOf(".toast.notify-toast {"))
+      .replace(/\/\*[\s\S]*?\*\//g, "");
+    expect(section).not.toMatch(
+      /(?:^|[\s;{])(?:inline-size|width|min-inline-size|min-width): *\d+px/,
+    );
+    // The icon, the action and the close are centred on the 20 px title line.
+    expect(row).toContain("--notify-line: 1.25rem");
+    expect(body(".notify-toast .toast__action")).toContain(
+      "margin-block-start: calc((var(--notify-line) - 2rem) / 2)",
+    );
+    expect(body(".notify-toast .notify-close")).toContain(
+      "margin-block-start: calc((var(--notify-line) - 1.5rem) / 2)",
+    );
+  });
+
+  it("the toast row draws from theme tokens only (no colour literal), so light and dark both hold", () => {
+    const section = css
+      .slice(css.indexOf(".toast.notify-toast {"))
+      .replace(/\/\*[\s\S]*?\*\//g, "");
+    expect(section).not.toMatch(/#[0-9a-f]{3,8}\b|\brgba?\(|\bhsla?\(|\boklch\(\s*[\d.]/i);
+    expect(body(".notify-toast .notify-close")).toContain("background-color: var(--surface)");
+    expect(body(".notify-toast .notify-close")).toContain("color: var(--muted)");
+  });
+
   it("names no third grey and no lime: only the status soft tokens, the surface and the separator", () => {
     const declarations = css.replace(/\/\*[\s\S]*?\*\//g, "");
     expect(declarations).not.toMatch(/surface-tertiary|--default\)|--volt|--accent\)/);

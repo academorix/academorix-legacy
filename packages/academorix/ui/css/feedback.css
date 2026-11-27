@@ -164,6 +164,16 @@
     display: flex;
     align-items: flex-start;
     gap: 0.75rem;
+    /* A 460 px screen (or narrower): the card is never wider than the screen minus 2 rem; the text
+       column is the part that gives (it shrinks and wraps), the icon, the action and the close keep
+       their size, so nothing overflows the card or the screen. */
+    box-sizing: border-box;
+    max-inline-size: min(var(--toast-width, 460px), calc(100vw - 2rem));
+  }
+  .notify-toast .toast__title,
+  .notify-toast .toast__description {
+    /* A long word, address or number breaks instead of pushing the action and close out. */
+    overflow-wrap: anywhere;
   }
   .notify-toast .toast__indicator {
     flex: none;

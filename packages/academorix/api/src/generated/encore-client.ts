@@ -30604,7 +30604,7 @@ export namespace commerce {
         }
 
         /**
-         * `GET /commerce/admin/pricing/policies` — every version, newest first, and today's settings.
+         * `GET /commerce/admin/pricing/policies` — the versions the caller may manage, newest first, and today's settings.
          */
         public async listPolicyVersions(): Promise<{
     versions: pricing.PolicyVersionWire[]
@@ -31053,7 +31053,7 @@ export namespace commerce {
         }
 
         /**
-         * `POST /commerce/admin/pricing/policies` — publish (or schedule) a new academy-wide version.
+         * `POST /commerce/admin/pricing/policies` — publish (or schedule) an academy-wide or programme version.
          */
         public async publishPolicyVersion(params: pricing.PublishPolicyRequest): Promise<pricing.PolicyVersionWire> {
             // Convert our params into the objects we need for the request
@@ -31064,6 +31064,7 @@ export namespace commerce {
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
                 effectiveFrom: params.effectiveFrom,
+                scopePath:     params.scopePath,
                 terms:         params.terms,
             }
 
@@ -53915,6 +53916,16 @@ export namespace pricing {
 
     export interface PolicyVersionWire {
         id: string
+        /**
+         * The tenant root (academy-wide) or a programme scope path.
+         */
+        scopePath: string
+
+        /**
+         * True for the academy-wide version line (the tenant root path).
+         */
+        academyWide: boolean
+
         version: number
         effectiveFrom: string
         effectiveUntil: string | null
@@ -53949,6 +53960,11 @@ export namespace pricing {
          * Overrides on top of the academy's settings; omitted fields take the settings value.
          */
         terms?: PolicyTermsInput
+
+        /**
+         * A programme scope path (inside your grant) for a programme version; omitted = academy-wide.
+         */
+        scopePath?: string
     }
 
     export interface PublishPriceRequest {

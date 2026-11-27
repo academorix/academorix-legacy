@@ -22772,7 +22772,7 @@
      "status"
     ]
    },
-   "source": "services/money/commerce/entitlements/extras.ts:739"
+   "source": "services/money/commerce/entitlements/extras.ts:741"
   },
   {
    "service": "commerce",
@@ -22871,7 +22871,7 @@
      "results"
     ]
    },
-   "source": "services/money/commerce/entitlements/extras.ts:762"
+   "source": "services/money/commerce/entitlements/extras.ts:764"
   },
   {
    "service": "commerce",
@@ -23048,7 +23048,7 @@
      "canDecide"
     ]
    },
-   "source": "services/money/commerce/entitlements/extras.ts:523"
+   "source": "services/money/commerce/entitlements/extras.ts:525"
   },
   {
    "service": "commerce",
@@ -35290,6 +35290,12 @@
      "id": {
       "type": "string"
      },
+     "scopePath": {
+      "type": "string"
+     },
+     "academyWide": {
+      "type": "boolean"
+     },
      "version": {
       "type": "number"
      },
@@ -35396,6 +35402,8 @@
     },
     "required": [
      "id",
+     "scopePath",
+     "academyWide",
      "version",
      "effectiveFrom",
      "effectiveUntil",
@@ -35405,7 +35413,7 @@
     ],
     "name": "PolicyVersionWire"
    },
-   "source": "services/money/commerce/pricing/policies.ts:212"
+   "source": "services/money/commerce/pricing/policies.ts:258"
   },
   {
    "service": "commerce",
@@ -35432,6 +35440,12 @@
        "properties": {
         "id": {
          "type": "string"
+        },
+        "scopePath": {
+         "type": "string"
+        },
+        "academyWide": {
+         "type": "boolean"
         },
         "version": {
          "type": "number"
@@ -35539,6 +35553,8 @@
        },
        "required": [
         "id",
+        "scopePath",
+        "academyWide",
         "version",
         "effectiveFrom",
         "effectiveUntil",
@@ -35641,7 +35657,7 @@
      "settings"
     ]
    },
-   "source": "services/money/commerce/pricing/policies.ts:92"
+   "source": "services/money/commerce/pricing/policies.ts:130"
   },
   {
    "service": "commerce",
@@ -35755,6 +35771,15 @@
       },
       "name": "PolicyTermsInput"
      }
+    },
+    {
+     "name": "scopePath",
+     "wireName": "scopePath",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "string"
+     }
     }
    ],
    "response": {
@@ -35762,6 +35787,12 @@
     "properties": {
      "id": {
       "type": "string"
+     },
+     "scopePath": {
+      "type": "string"
+     },
+     "academyWide": {
+      "type": "boolean"
      },
      "version": {
       "type": "number"
@@ -35869,6 +35900,8 @@
     },
     "required": [
      "id",
+     "scopePath",
+     "academyWide",
      "version",
      "effectiveFrom",
      "effectiveUntil",
@@ -35878,7 +35911,7 @@
     ],
     "name": "PolicyVersionWire"
    },
-   "source": "services/money/commerce/pricing/policies.ts:114"
+   "source": "services/money/commerce/pricing/policies.ts:159"
   },
   {
    "service": "commerce",
@@ -43597,7 +43630,7 @@
     ],
     "name": "ExtraAuthorizationWire"
    },
-   "source": "services/money/commerce/entitlements/extras.ts:1221"
+   "source": "services/money/commerce/entitlements/extras.ts:1223"
   },
   {
    "service": "commerce",
@@ -43700,7 +43733,7 @@
      "authorizations"
     ]
    },
-   "source": "services/money/commerce/entitlements/extras.ts:1009"
+   "source": "services/money/commerce/entitlements/extras.ts:1011"
   },
   {
    "service": "commerce",
@@ -43873,7 +43906,7 @@
     ],
     "name": "ExtraAuthorizationWire"
    },
-   "source": "services/money/commerce/entitlements/extras.ts:1133"
+   "source": "services/money/commerce/entitlements/extras.ts:1135"
   },
   {
    "service": "commerce",
@@ -43972,7 +44005,7 @@
      "extras"
     ]
    },
-   "source": "services/money/commerce/entitlements/extras.ts:816"
+   "source": "services/money/commerce/entitlements/extras.ts:818"
   },
   {
    "service": "commerce",
@@ -55369,7 +55402,7 @@
      "waiting"
     ]
    },
-   "source": "services/money/commerce/entitlements/funding.ts:1412"
+   "source": "services/money/commerce/entitlements/funding.ts:1425"
   },
   {
    "service": "commerce",
@@ -55527,7 +55560,7 @@
     ],
     "name": "FundingWire"
    },
-   "source": "services/money/commerce/entitlements/funding.ts:1116"
+   "source": "services/money/commerce/entitlements/funding.ts:1129"
   },
   {
    "service": "commerce",
@@ -55590,7 +55623,7 @@
      "paymentDue"
     ]
    },
-   "source": "services/money/commerce/entitlements/funding.ts:1473"
+   "source": "services/money/commerce/entitlements/funding.ts:1486"
   },
   {
    "service": "commerce",
@@ -55947,7 +55980,7 @@
     ],
     "name": "FundingQuote"
    },
-   "source": "services/money/commerce/entitlements/funding.ts:824"
+   "source": "services/money/commerce/entitlements/funding.ts:837"
   },
   {
    "service": "commerce",
@@ -56114,7 +56147,7 @@
     ],
     "name": "FundingWire"
    },
-   "source": "services/money/commerce/entitlements/funding.ts:1167"
+   "source": "services/money/commerce/entitlements/funding.ts:1180"
   },
   {
    "service": "commerce",
@@ -56417,7 +56450,7 @@
     ],
     "name": "FundingWire"
    },
-   "source": "services/money/commerce/entitlements/funding.ts:868"
+   "source": "services/money/commerce/entitlements/funding.ts:881"
   },
   {
    "service": "commerce",
@@ -56445,7 +56478,7 @@
      "expired"
     ]
    },
-   "source": "services/money/commerce/entitlements/funding.ts:1495"
+   "source": "services/money/commerce/entitlements/funding.ts:1508"
   },
   {
    "service": "commerce",

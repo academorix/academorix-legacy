@@ -108,6 +108,10 @@ export interface CreditRuleVersion {
 
 export interface BookingPolicyVersion {
   id: string;
+  /** The tenant root (academy-wide) or a programme scope path. */
+  scopePath: string;
+  /** True for the academy-wide version line; a programme version overrides it for that programme. */
+  academyWide: boolean;
   version: number;
   effectiveFrom: IsoDate;
   effectiveUntil: IsoDate | null;
@@ -319,7 +323,12 @@ export interface SessionUnitsApi {
     settings: BookingPolicy;
   }>;
   publishPolicyVersion(
-    input: Idempotent & { effectiveFrom: IsoDate; terms?: Partial<BookingPolicy> },
+    input: Idempotent & {
+      effectiveFrom: IsoDate;
+      terms?: Partial<BookingPolicy>;
+      /** A programme scope path inside the caller's grant; omitted = academy-wide. */
+      scopePath?: string;
+    },
   ): Promise<BookingPolicyVersion>;
   archivePolicyVersion(input: Idempotent & { id: string }): Promise<BookingPolicyVersion>;
 

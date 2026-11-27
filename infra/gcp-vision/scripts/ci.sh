@@ -2,9 +2,11 @@
 # infra/gcp-vision/scripts/ci.sh: the shell behind .github/workflows/infra-gcp-vision.yml (ACA-847, ACA-841).
 # Same commands as the other GCP roots' ci.sh; testable without a cloud (ci/scripts/infra-gcp-vision.test.mjs).
 #
-#   ci.sh ready <env>          exit 0 if envs/<env>.tfvars can plan: the environment's own project, Doha
-#                              (me-central1) only, Encore's account when a switch needs it, and in production
-#                              the signed DPIA before any switch; else print why
+#   ci.sh ready <env>          exit 0 if envs/<env>.tfvars can plan: the environment's own project, storage
+#                              in Doha (me-central1) only, the GPU job in europe-west4 with us-central1 as
+#                              the only fallback, Encore's account when a switch needs it, and in production
+#                              the signed DPIA before any switch (and the EU / US processing addendum before
+#                              a GPU switch); else print why
 #   ci.sh ready-apply <env>    `ready`, plus the owner's switch: GCP_VISION_APPLY must be "true" in the
 #                              environment (the workflow passes the repository variable). Unset refuses.
 #   ci.sh init <env>           terraform init against <env>'s state (envs/<env>.gcs.tfbackend)
@@ -27,15 +29,17 @@ tfbool() { # name → true / false from the env's tfvars (uncommented lines only
   sed -n -E "s/^[[:space:]]*$1[[:space:]]*=[[:space:]]*(true|false)[[:space:]]*(#.*)?$/\1/p" "$TFVARS" | tail -1
 }
 
-SWITCHES=(enable_video_store enable_eval_bucket enable_registry enable_models_bucket enable_worker_job)
+GPU_SWITCHES=(enable_gpu_registry enable_gpu_job enable_gpu_us_fallback)
+SWITCHES=(enable_video_store enable_eval_bucket enable_registry enable_models_bucket enable_worker_job "${GPU_SWITCHES[@]}")
 
-any_switch_on() {
+any_on() { # switch names → 0 if any is true in the env's tfvars
   local s
-  for s in "${SWITCHES[@]}"; do
+  for s in "$@"; do
     [ "$(tfbool "$s")" != true ] || return 0
   done
   return 1
 }
+any_switch_on() { any_on "${SWITCHES[@]}"; }
 
 case "$cmd" in
   ready)
@@ -44,12 +48,22 @@ case "$cmd" in
     region="$(tfvar region)"
     want_project="$([ "$env_name" = production ] && echo academorix-prod || echo academorix-staging)"
     [ "$project" = "$want_project" ] || why+=("project must be ${want_project}, not \"${project}\"")
-    # Doha only, in every environment: children's video is stored and analysed nowhere else.
+    # Storage in Doha only, in every environment: children's video is stored nowhere else.
     [ "$region" = me-central1 ] || why+=("region must be me-central1 (Doha), not \"${region}\"")
+    # The GPU job (owner decision 27 Nov): the EU, and one declared US fallback; nothing else, ever.
+    gpu_region="$(tfvar gpu_region)"
+    gpu_fallback="$(tfvar gpu_fallback_region)"
+    [ -z "$gpu_region" ] || [ "$gpu_region" = europe-west4 ] ||
+      why+=("gpu_region must be europe-west4, not \"${gpu_region}\"")
+    [ -z "$gpu_fallback" ] || [ "$gpu_fallback" = us-central1 ] ||
+      why+=("gpu_fallback_region must be us-central1, not \"${gpu_fallback}\"")
     if any_switch_on; then
       [ -n "$(tfvar encore_service_account)" ] || why+=("encore_service_account is not set (docs/runbooks/gcp-vision.md section 4)")
       if [ "$env_name" = production ] && [ "$(tfbool assessment_signed)" != true ]; then
         why+=("a production switch is on but assessment_signed is not true: the owner signs the video DPIA first")
+      fi
+      if [ "$env_name" = production ] && any_on "${GPU_SWITCHES[@]}" && [ "$(tfbool gpu_transfer_assessed)" != true ]; then
+        why+=("a production GPU switch is on but gpu_transfer_assessed is not true: the owner signs the EU / US processing addendum first")
       fi
     fi
     if [ ${#why[@]} -gt 0 ]; then

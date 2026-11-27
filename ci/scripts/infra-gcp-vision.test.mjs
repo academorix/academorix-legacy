@@ -10,9 +10,14 @@
    - the gate: apply jobs only while vars.GCP_VISION_APPLY == 'true'; otherwise apply-off plans read-only
      and writes "apply off: owner's yes pending (GCP_VISION_APPLY)"; production after approve-production;
    - keyless CI (Workload Identity Federation), its own identities, never gcp-app's or gcp-ops';
-   - Doha only (me-central1, staging included), every switch off in both tfvars, the signed DPIA first;
+   - storage in Doha only (me-central1, staging included), every switch off in both tfvars, the signed DPIA
+     first;
    - CMEK, public access prevention, uniform access on every bucket; no project-wide role, no public
-     member, no secret value; the job is a Cloud Run JOB of 8 vCPU / 32 GiB with one task. */
+     member, no secret value; the job is a Cloud Run JOB of 8 vCPU / 32 GiB with one task;
+   - the GPU job (owner decision 27 Nov, FIG-88; ACA-2269): europe-west4 only, us-central1 the one declared
+     fallback (off by default), an L4 Cloud Run JOB; it stores nothing outside Doha (no bucket there, video
+     by signed URL into an in-memory volume), its account reads no video and only creates under derived/;
+     production needs the signed EU / US processing addendum (gpu_transfer_assessed) first. */
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import {
@@ -93,6 +98,8 @@ const block = (text, header) => {
   throw new Error(`unclosed: ${header}`);
 };
 const tfvars = (env) => readFileSync(join(root, "envs", `${env}.tfvars`), "utf8");
+const REGION_RE = /\b(?:us|europe|asia|me|africa|northamerica|southamerica|australia)-[a-z]+\d\b/g;
+const regionsIn = (t) => t.match(REGION_RE) ?? [];
 
 // --- workflow ----------------------------------------------------------------------------------------------
 
@@ -329,14 +336,17 @@ const bootstrap = (sb, args) =>
     env: { PATH: `${sb.dir}:${process.env.PATH}` },
   });
 
-test("bootstrap --dry-run prints the commands and calls nothing; region fixed to me-central1", () => {
+test("bootstrap --dry-run prints the commands and calls nothing; regions fixed (me-central1, GPU repo europe-west4)", () => {
   const sb = sandbox();
   try {
     for (const env of ["staging", "production"]) {
       const r = bootstrap(sb, ["--env", env, "--dry-run"]);
       assert.equal(r.status, 0, r.stderr);
       assert.match(r.stdout, /DRY RUN/);
-      assert.doesNotMatch(r.stdout, /\b(?:europe|us|asia)-[a-z]+\d\b|me-central2/);
+      const seen = new Set(r.stdout.match(REGION_RE) ?? []);
+      assert.ok(seen.has("me-central1"), env);
+      for (const region of seen)
+        assert.ok(["me-central1", "europe-west4"].includes(region), `${env}: ${region}`);
     }
     assert.equal(existsSync(sb.marker), false, "no gcloud call in a dry run");
     assert.notEqual(
@@ -403,21 +413,66 @@ test("bootstrap: the runtime custom roles carry exactly the permissions the brie
 
 // --- terraform text ---------------------------------------------------------------------------------------------
 
-test("Doha only: the region validation, both tfvars, and no other region anywhere in the root", () => {
+test("regions: storage in me-central1 only; the GPU job in europe-west4, us-central1 its one fallback", () => {
   assert.match(
     block(tf["variables.tf"], 'variable "region"'),
     /condition\s+= var\.region == "me-central1"/,
   );
-  for (const env of ["staging", "production"])
+  assert.match(
+    block(tf["variables.tf"], 'variable "gpu_region"'),
+    /condition\s+= var\.gpu_region == "europe-west4"/,
+  );
+  assert.match(
+    block(tf["variables.tf"], 'variable "gpu_fallback_region"'),
+    /condition\s+= var\.gpu_fallback_region == "us-central1"/,
+  );
+  for (const env of ["staging", "production"]) {
     assert.match(tfvars(env), /^region\s+= "me-central1"$/m, env);
-  const regions = (t) =>
-    t.match(/\b(?:us|europe|asia|me|africa|northamerica|southamerica|australia)-[a-z]+\d\b/g) ?? [];
-  for (const [f, t] of Object.entries({
-    ...tf,
-    staging: tfvars("staging"),
-    production: tfvars("production"),
-  }))
-    for (const r of regions(t)) assert.equal(r, "me-central1", `${f}: ${r}`);
+    assert.match(tfvars(env), /^gpu_region\s+= "europe-west4"$/m, env);
+    assert.match(tfvars(env), /^gpu_fallback_region\s+= "us-central1"$/m, env);
+  }
+  // No other region anywhere in the root; the two GPU regions only in their own variables and tfvars lines.
+  const gpuVars = [
+    "gpu_region",
+    "gpu_fallback_region",
+    "gpu_worker_image",
+    "gpu_task_timeout_hours",
+    "enable_gpu_us_fallback",
+  ];
+  const varsOutsideGpu = gpuVars.reduce(
+    (text, v) => text.replace(block(text, `variable "${v}"`), ""),
+    tf["variables.tf"],
+  );
+  for (const [f, text] of Object.entries({ ...tf, "variables.tf (non-GPU)": varsOutsideGpu })) {
+    if (f === "variables.tf") continue;
+    for (const r of regionsIn(text)) assert.equal(r, "me-central1", `${f}: ${r}`);
+  }
+  for (const env of ["staging", "production"])
+    for (const line of tfvars(env)
+      .split("\n")
+      .filter((l) => !/^\s*#/.test(l)))
+      for (const r of regionsIn(line))
+        assert.ok(
+          r === "me-central1" || /^gpu_(region|fallback_region)\s+=/.test(line),
+          `${env}: ${line}`,
+        );
+});
+
+test("storage stays in Doha: every bucket and the key ring in var.region; the GPU file makes no bucket or key", () => {
+  for (const m of allTf.matchAll(
+    /^resource "(google_storage_bucket|google_kms_key_ring)" "(\w+)"/gm,
+  ))
+    assert.match(block(allTf, m[0]), /location\s+= var\.region/, `${m[1]}.${m[2]}`);
+  assert.doesNotMatch(
+    tf["gpu.tf"],
+    /google_storage_bucket"|google_kms_|google_filestore|google_compute_disk/,
+  );
+  for (const f of ["main.tf", "storage.tf", "job.tf", "providers.tf"])
+    assert.doesNotMatch(
+      tf[f],
+      /var\.gpu_(fallback_)?region/,
+      `${f}: only gpu.tf places anything in a GPU region`,
+    );
 });
 
 test("every switch defaults off and is off in both tfvars; production has not signed the DPIA", () => {
@@ -427,6 +482,9 @@ test("every switch defaults off and is off in both tfvars; production has not si
     "enable_registry",
     "enable_models_bucket",
     "enable_worker_job",
+    "enable_gpu_registry",
+    "enable_gpu_job",
+    "enable_gpu_us_fallback",
   ];
   for (const s of switches) {
     assert.match(block(tf["variables.tf"], `variable "${s}"`), /default\s+= false/, s);
@@ -435,12 +493,14 @@ test("every switch defaults off and is off in both tfvars; production has not si
   }
   assert.match(block(tf["variables.tf"], 'variable "assessment_signed"'), /default\s+= false/);
   assert.match(tfvars("production"), /^assessment_signed = false$/m);
+  assert.match(block(tf["variables.tf"], 'variable "gpu_transfer_assessed"'), /default\s+= false/);
+  assert.match(tfvars("production"), /^gpu_transfer_assessed\s+= false$/m);
   // every resource and data source is counted by a switch (or keyed by the enabled buckets)
   for (const m of allTf.matchAll(/^(resource|data) "([\w]+)" "([\w]+)" \{/gm)) {
     const body = block(allTf, m[0]);
     assert.match(
       body,
-      /^\s+(count\s+= (var\.enable_\w+|local\.any_bucket) \? 1 : 0|for_each\s+= local\.bucket_keys)$/m,
+      /^\s+(count\s+= (var\.enable_\w+|local\.any_bucket) \? 1 : 0|for_each\s+= local\.(bucket_keys|gpu_jobs))$/m,
       `${m[2]}.${m[3]}`,
     );
   }
@@ -509,6 +569,7 @@ test("least privilege: no project-wide role, no additive grant, no public member
     .map((m) => `${m[1]}.${m[2]}`)
     .sort();
   assert.deepEqual(policies, [
+    "google_cloud_run_v2_job_iam_policy.gpu",
     "google_cloud_run_v2_job_iam_policy.worker",
     "google_kms_crypto_key_iam_policy.bucket_key",
     "google_storage_bucket_iam_policy.eval",
@@ -540,6 +601,7 @@ test("bindings: the API runs one job; the worker reads raw/ and creates under de
     ["local.roles.api_results", "local.api_member", "local.under.derived"],
     ['"roles/storage.objectViewer"', "local.worker_member", "local.under.raw"],
     ['"roles/storage.objectCreator"', "local.worker_member", "local.under.derived"],
+    ['"roles/storage.objectCreator"', "local.gpu_member", "local.under.derived"],
   ]);
   assert.match(
     video,
@@ -594,4 +656,182 @@ test("detector weights: a setting, never a football fine-tune (CTO ruling, 27 No
   );
   for (const env of ["staging", "production"])
     assert.doesNotMatch(tfvars(env), /football|884bb351/, env);
+});
+
+// --- the GPU job (owner decision 27 Nov: processing in the EU, US fallback; storage in Doha) -------------------
+
+test("the GPU job: a Cloud Run JOB with one NVIDIA L4, 8 vCPU / 32 GiB, no zonal redundancy, at most 12 hours", () => {
+  const job = block(tf["gpu.tf"], 'resource "google_cloud_run_v2_job" "gpu"');
+  assert.match(job, /for_each\s+= local\.gpu_jobs/);
+  assert.match(job, /location\s+= each\.value/);
+  assert.match(job, /task_count\s+= 1/);
+  assert.match(job, /parallelism = 1/);
+  assert.match(job, /gpu_zonal_redundancy_disabled = true/);
+  assert.match(job, /node_selector \{\s+accelerator = local\.gpu_type\s+\}/);
+  assert.match(job, /"nvidia\.com\/gpu" = local\.gpu_count/);
+  assert.match(job, /service_account\s+= local\.gpu_sa/);
+  assert.match(job, /image = var\.gpu_worker_image/);
+  for (const [k, v] of [
+    ["gpu_type", '"nvidia-l4"'],
+    ["gpu_count", '"1"'],
+    ["gpu_cpu", '"8"'],
+    ["gpu_memory", '"32Gi"'],
+  ])
+    assert.match(tf["gpu.tf"], new RegExp(`${k}\\s+= ${v}`), k);
+  assert.match(
+    block(tf["variables.tf"], 'variable "gpu_task_timeout_hours"'),
+    /var\.gpu_task_timeout_hours <= 12/,
+  );
+  assert.match(
+    block(tf["variables.tf"], 'variable "gpu_worker_image"'),
+    /\^\$\{var\.gpu_region\}-docker.*academorix-vision-gpu\/worker-gpu@sha256:\[0-9a-f\]\{64\}\$/,
+  );
+  // the image lives in the EU repository (code only); the US fallback runs the same image
+  assert.match(
+    block(tf["gpu.tf"], 'resource "google_artifact_registry_repository" "gpu"'),
+    /location\s+= var\.gpu_region/,
+  );
+  // plain settings only: no raw/ prefix (the video comes by signed URL), no secret
+  const envNames = [...job.matchAll(/name\s+= "([A-Z0-9_]+)"/g)].map((m) => m[1]).sort();
+  assert.deepEqual(envNames, [
+    "VIDEO_BUCKET",
+    "VIDEO_CALLBACK_URL",
+    "VIDEO_DERIVED_PREFIX",
+    "VIDEO_SCRATCH_DIR",
+    "VIDEO_SOURCE",
+    "VISION_PROCESSING_REGION",
+    "WEIGHTS_BUCKET",
+    "WEIGHTS_KEY",
+    "WEIGHTS_SHA256",
+  ]);
+  assert.match(job, /name\s+= "VIDEO_SOURCE"\s+value = "signed-url"/);
+});
+
+test("footage is never stored outside Doha: signed URL into an in-memory volume, no EU bucket", () => {
+  const job = block(tf["gpu.tf"], 'resource "google_cloud_run_v2_job" "gpu"');
+  // the transient copy: RAM only, bounded, and the job's only volume
+  assert.equal((job.match(/volumes \{/g) ?? []).length, 1);
+  assert.match(
+    job,
+    /empty_dir \{\s+medium\s+= "MEMORY"\s+size_limit = "\$\{var\.gpu_scratch_gib\}Gi"/,
+  );
+  assert.doesNotMatch(job, /gcs \{|nfs \{|cloud_sql_instance/);
+  assert.match(
+    block(tf["variables.tf"], 'variable "gpu_scratch_gib"'),
+    /var\.gpu_scratch_gib <= 16/,
+  );
+  // nothing at rest outside me-central1: the only buckets are the three Doha ones (pinned above)
+  const buckets = [...allTf.matchAll(/^resource "google_storage_bucket" "(\w+)"/gm)].map(
+    (m) => m[1],
+  );
+  assert.deepEqual(buckets.sort(), ["eval", "models", "video"]);
+});
+
+test("the GPU account: creates under derived/ in Doha and reads the weights; never reads video; the API runs the job", () => {
+  assert.match(
+    tf["gpu.tf"],
+    /gpu_sa\s+= "academorix-vision-gpu@\$\{var\.project\}\.iam\.gserviceaccount\.com"/,
+  );
+  const st = tf["storage.tf"];
+  const video = st.slice(
+    st.indexOf("video_bindings = concat("),
+    st.indexOf('data "google_iam_policy" "video"'),
+  );
+  const gpuGrants = [
+    ...video.matchAll(
+      /\{\s+role\s+= ([^\n]+)\s+member\s+= local\.gpu_member\s+title\s+= [^\n]+\s+expression = ([^\n]+)\s+\}/g,
+    ),
+  ].map((m) => [m[1].trim(), m[2].trim()]);
+  assert.deepEqual(gpuGrants, [['"roles/storage.objectCreator"', "local.under.derived"]]);
+  assert.match(video, /var\.enable_gpu_job \? \[/, "the GPU grants exist only with the GPU job");
+  assert.match(
+    st,
+    /var\.enable_gpu_job \? \[local\.gpu_member\]/,
+    "weights read only with the GPU job",
+  );
+  const runner = block(tf["gpu.tf"], 'data "google_iam_policy" "gpu_job"');
+  assert.match(runner, /role\s+= local\.roles\.job_runner\s+members = \[local\.api_member\]/);
+  assert.equal((runner.match(/binding \{/g) ?? []).length, 1);
+  assert.match(
+    block(tf["gpu.tf"], 'resource "google_cloud_run_v2_job_iam_policy" "gpu"'),
+    /for_each\s+= local\.gpu_jobs/,
+  );
+});
+
+test("the US fallback: off by default and in both tfvars, only with the EU job, only in us-central1", () => {
+  assert.match(block(tf["variables.tf"], 'variable "enable_gpu_us_fallback"'), /default\s+= false/);
+  assert.match(
+    block(tf["variables.tf"], 'variable "enable_gpu_us_fallback"'),
+    /condition\s+= !var\.enable_gpu_us_fallback \|\| var\.enable_gpu_job/,
+  );
+  for (const env of ["staging", "production"])
+    assert.match(tfvars(env), /^enable_gpu_us_fallback = false$/m, env);
+  const g = tf["gpu.tf"];
+  const jobs = g.slice(
+    g.indexOf("gpu_jobs = merge("),
+    g.indexOf("\n  )", g.indexOf("gpu_jobs = merge(")),
+  );
+  assert.ok(jobs.length > 0);
+  assert.match(jobs, /var\.enable_gpu_job \? \{ eu = var\.gpu_region \} : \{\}/);
+  assert.match(
+    jobs,
+    /var\.enable_gpu_job && var\.enable_gpu_us_fallback \? \{ us = var\.gpu_fallback_region \} : \{\}/,
+  );
+  // the GPU job keeps the Doha CPU job as the second runner, and production needs the addendum
+  assert.match(
+    block(tf["variables.tf"], 'variable "enable_gpu_job"'),
+    /var\.enable_worker_job && var\.enable_gpu_registry/,
+  );
+  assert.match(
+    block(tf["variables.tf"], 'variable "gpu_transfer_assessed"'),
+    /var\.enable_gpu_registry, var\.enable_gpu_job, var\.enable_gpu_us_fallback/,
+  );
+});
+
+test("ci.sh ready: the GPU regions are europe-west4 and us-central1 only; production GPU needs the addendum", () => {
+  const sb = sandbox();
+  try {
+    for (const [line, why] of [
+      ['gpu_region = "europe-west1"', /gpu_region must be europe-west4/],
+      ['gpu_region = "me-central1"', /gpu_region must be europe-west4/],
+      ['gpu_fallback_region = "us-east4"', /gpu_fallback_region must be us-central1/],
+    ]) {
+      const s = sandbox();
+      try {
+        setVar(s, "staging", line);
+        const r = ci(s, ["ready", "staging"]);
+        assert.equal(r.status, 1, line);
+        assert.match(r.stdout, why);
+      } finally {
+        s.cleanup();
+      }
+    }
+    setVar(sb, "production", "assessment_signed = true");
+    setVar(sb, "production", "enable_gpu_registry = true");
+    let r = ci(sb, ["ready", "production"]);
+    assert.equal(r.status, 1);
+    assert.match(r.stdout, /gpu_transfer_assessed is not true/);
+    setVar(sb, "production", "gpu_transfer_assessed = true");
+    r = ci(sb, ["ready", "production"]);
+    assert.equal(r.status, 0, r.stdout);
+    // a GPU switch alone is a switch: it needs Encore's account in staging too
+    setVar(sb, "staging", "enable_gpu_job = true");
+    r = ci(sb, ["ready", "staging"]);
+    assert.equal(r.status, 1);
+    assert.match(r.stdout, /encore_service_account is not set/);
+  } finally {
+    sb.cleanup();
+  }
+});
+
+test("bootstrap: the GPU account has no role; the CI conditions cover the GPU repository and job only", () => {
+  const text = readFileSync(join(root, "scripts", "bootstrap.sh"), "utf8");
+  assert.match(text, /^GPU_REGION="europe-west4"$/m);
+  assert.match(text, /sa_create academorix-vision-gpu /);
+  assert.doesNotMatch(
+    text,
+    /project_grant "serviceAccount:\$\{GPU_SA\}"|--member="serviceAccount:\$\{GPU_SA\}"/,
+  );
+  assert.match(text, /locations\/\$\{GPU_REGION\}\/repositories\/academorix-vision-gpu/);
+  assert.match(text, /\/jobs\/academorix-vision-gpu\\"\)/);
 });

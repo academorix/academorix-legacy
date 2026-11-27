@@ -1,6 +1,7 @@
 # Every resource of this root is behind an enable_* switch that defaults to false and is false in both
 # tfvars. The switches are turned on one pull request at a time (docs/runbooks/gcp-vision.md section 5),
-# never by an agent, and production only after the owner has signed the video DPIA (assessment_signed).
+# never by an agent, and production only after the owner has signed the video DPIA (assessment_signed) and,
+# for the GPU job, its EU / US processing addendum (gpu_transfer_assessed).
 
 variable "environment" {
   description = "staging or production."
@@ -21,11 +22,11 @@ variable "project" {
 }
 
 variable "region" {
-  description = "Doha. Children's footage is stored and processed in GCP me-central1 only (owner's rule; CTO phase-2 ruling, 27 Nov). Staging uses the same region so that nothing is ever tested in a place production cannot go."
+  description = "Doha: where everything is STORED. Children's footage, job outputs, weights and keys live in GCP me-central1 only (owner's rule; CTO phase-2 ruling, 27 Nov). The CPU job runs here too. Only the GPU job runs elsewhere (gpu_region, owner decision 27 Nov) and it stores nothing there. Staging uses the same region so that nothing is ever tested in a place production cannot go."
   type        = string
   validation {
     condition     = var.region == "me-central1"
-    error_message = "region must be me-central1 (Doha): video is stored and analysed nowhere else, staging included."
+    error_message = "region must be me-central1 (Doha): video is stored nowhere else, staging included."
   }
 }
 
@@ -40,12 +41,13 @@ variable "encore_service_account" {
 }
 
 variable "assessment_signed" {
-  description = "Production only: true once the owner has signed the video DPIA naming me-central1 as the only place of storage and processing (phase-1 report G-18). No production video resource is created before it. Staging ignores it (no child footage there, ever)."
+  description = "Production only: true once the owner has signed the video DPIA naming me-central1 as the only place of storage (phase-1 report G-18). No production video resource is created before it. Staging ignores it (no child footage there, ever)."
   type        = bool
   default     = false
   validation {
     condition = var.assessment_signed || var.environment != "production" || !anytrue([
       var.enable_video_store, var.enable_eval_bucket, var.enable_registry, var.enable_models_bucket, var.enable_worker_job,
+      var.enable_gpu_registry, var.enable_gpu_job, var.enable_gpu_us_fallback,
     ])
     error_message = "production creates no video resource before the video DPIA is signed: the owner signs it, then a pull request sets assessment_signed = true in envs/production.tfvars."
   }
@@ -91,6 +93,48 @@ variable "enable_worker_job" {
       var.worker_image != "" && var.callback_url != "" && var.weights_key != "" && var.weights_sha256 != ""
     )
     error_message = "enable_worker_job needs enable_video_store, enable_registry, enable_models_bucket, worker_image, callback_url, weights_key and weights_sha256."
+  }
+}
+
+variable "gpu_transfer_assessed" {
+  description = "Production only: true once the owner has signed the DPIA addendum for GPU processing outside the Middle East (EU, and the US fallback; owner decision 27 Nov, FIG-88) and the disclosure \"Analysed on secure servers in the EU\" is live in the product. No production GPU resource is created before it. Staging ignores it."
+  type        = bool
+  default     = false
+  validation {
+    condition = var.gpu_transfer_assessed || var.environment != "production" || !anytrue([
+      var.enable_gpu_registry, var.enable_gpu_job, var.enable_gpu_us_fallback,
+    ])
+    error_message = "production creates no GPU resource before the EU / US processing addendum is signed and disclosed: a pull request sets gpu_transfer_assessed = true in envs/production.tfvars."
+  }
+}
+
+# --- GPU switches (all default off; owner decision 27 Nov: GPU processing in the EU, US fallback) -------
+
+variable "enable_gpu_registry" {
+  description = "The Artifact Registry repository academorix-vision-gpu (docker, gpu_region) for the GPU worker image. The image is code only: no footage and no weights."
+  type        = bool
+  default     = false
+}
+
+variable "enable_gpu_job" {
+  description = "The GPU Cloud Run job academorix-vision-gpu in gpu_region (NVIDIA L4, 8 vCPU / 32 GiB), its IAM policy and the GPU account's grants. The CPU job in Doha stays on as the second runner, so it needs enable_worker_job, plus the GPU registry and an image pinned by digest."
+  type        = bool
+  default     = false
+  validation {
+    condition = !var.enable_gpu_job || (
+      var.enable_worker_job && var.enable_gpu_registry && var.gpu_worker_image != ""
+    )
+    error_message = "enable_gpu_job needs enable_worker_job (the Doha CPU job stays as the second runner), enable_gpu_registry and gpu_worker_image."
+  }
+}
+
+variable "enable_gpu_us_fallback" {
+  description = "A second GPU job, the same shape, in gpu_fallback_region (us-central1), for when the EU has no L4 capacity. Off by default; disclosed like the EU (\"or, when EU capacity is short, in the US\")."
+  type        = bool
+  default     = false
+  validation {
+    condition     = !var.enable_gpu_us_fallback || var.enable_gpu_job
+    error_message = "enable_gpu_us_fallback needs enable_gpu_job: the US job is only ever the EU job's fallback."
   }
 }
 
@@ -220,5 +264,57 @@ variable "max_retries" {
   validation {
     condition     = var.max_retries >= 0 && var.max_retries <= 10 && floor(var.max_retries) == var.max_retries
     error_message = "max_retries must be a whole number from 0 to 10."
+  }
+}
+
+# --- GPU job (processing only; nothing is stored in these regions) ----------------------------------
+
+variable "gpu_region" {
+  description = "Where the GPU job runs: europe-west4 (Netherlands), which offers the NVIDIA L4 to Cloud Run jobs (docs/runbooks/gcp-vision.md section 10). Owner decision 27 Nov (FIG-88): GPU processing outside the Middle East is allowed and always disclosed; stored data stays in Doha."
+  type        = string
+  default     = "europe-west4"
+  validation {
+    condition     = var.gpu_region == "europe-west4"
+    error_message = "gpu_region must be europe-west4: the GPU job runs in the EU only (with us-central1 as the declared fallback, gpu_fallback_region)."
+  }
+}
+
+variable "gpu_fallback_region" {
+  description = "The declared US fallback for the GPU job: us-central1 (Iowa, NVIDIA L4 on Cloud Run jobs). Its job exists only while enable_gpu_us_fallback is on."
+  type        = string
+  default     = "us-central1"
+  validation {
+    condition     = var.gpu_fallback_region == "us-central1"
+    error_message = "gpu_fallback_region must be us-central1, the one declared US fallback."
+  }
+}
+
+variable "gpu_worker_image" {
+  description = "The GPU worker image, pinned by digest, from this project's academorix-vision-gpu repository in gpu_region. Both GPU jobs (EU and the US fallback) run this one image."
+  type        = string
+  default     = ""
+  validation {
+    condition     = var.gpu_worker_image == "" || can(regex("^${var.gpu_region}-docker\\.pkg\\.dev/${var.project}/academorix-vision-gpu/worker-gpu@sha256:[0-9a-f]{64}$", var.gpu_worker_image))
+    error_message = "gpu_worker_image must be europe-west4-docker.pkg.dev/<this project>/academorix-vision-gpu/worker-gpu@sha256:<digest>."
+  }
+}
+
+variable "gpu_task_timeout_hours" {
+  description = "How long one GPU analysis may run. Cloud Run allows at most 12 hours for a task with a GPU (long-running GPU jobs are a preview feature, runbook section 10). GPU tasks are not live-migrated: a maintenance event ends them and the retry, or the Doha CPU job, takes over."
+  type        = number
+  default     = 2
+  validation {
+    condition     = var.gpu_task_timeout_hours >= 1 && var.gpu_task_timeout_hours <= 12 && floor(var.gpu_task_timeout_hours) == var.gpu_task_timeout_hours
+    error_message = "gpu_task_timeout_hours must be a whole number from 1 to 12 (the Cloud Run limit for a task with a GPU)."
+  }
+}
+
+variable "gpu_scratch_gib" {
+  description = "The GPU job's only working space: an in-memory volume (RAM, never a disk) of this size, inside the job's 32 GiB, that holds the transient copy of the match video for one attempt. The worker deletes it at the end; it is gone with the instance in any case."
+  type        = number
+  default     = 12
+  validation {
+    condition     = var.gpu_scratch_gib >= 1 && var.gpu_scratch_gib <= 16 && floor(var.gpu_scratch_gib) == var.gpu_scratch_gib
+    error_message = "gpu_scratch_gib must be a whole number from 1 to 16 (half of the job's memory at most)."
   }
 }

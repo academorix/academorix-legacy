@@ -1,5 +1,6 @@
-# infra-gcp-vision: Terraform for the vision engine's video store and CPU job in Doha (ACA-847, ACA-841).
-# Root: infra/gcp-vision (academorix-staging / academorix-prod, me-central1 in both). Runbook:
+# infra-gcp-vision: Terraform for the vision engine's video store and CPU job in Doha, and its GPU job in the
+# EU (ACA-847, ACA-841, ACA-2269). Root: infra/gcp-vision (academorix-staging / academorix-prod; storage in
+# me-central1 in both, the GPU job in europe-west4 with an optional us-central1 fallback). Runbook:
 # docs/runbooks/gcp-vision.md. Kept apart from infra-gcp.yml (gcp-app, gcp-ops): its own identities, its own
 # switch and its own approval track.
 #
@@ -249,7 +250,7 @@ jobs:
       contents: read
       issues: write
     with:
-      what: infra-gcp-vision → Google Cloud production (academorix-prod, me-central1)
+      what: infra-gcp-vision → Google Cloud production (academorix-prod, me-central1 storage; GPU job europe-west4)
       track: gcp-vision
 
   apply-production:

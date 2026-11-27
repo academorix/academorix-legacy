@@ -22,3 +22,13 @@ output "worker_job" {
   description = "The Cloud Run job's full name, for the runner's configuration (empty while enable_worker_job is off)."
   value       = var.enable_worker_job ? google_cloud_run_v2_job.worker[0].id : ""
 }
+
+output "gpu_repository" {
+  description = "Where the GPU worker image is pushed (empty while enable_gpu_registry is off)."
+  value       = var.enable_gpu_registry ? "${var.gpu_region}-docker.pkg.dev/${var.project}/${google_artifact_registry_repository.gpu[0].repository_id}" : ""
+}
+
+output "gpu_jobs" {
+  description = "The GPU jobs' full names by runner (eu, and us only while enable_gpu_us_fallback is on), for the runner's configuration."
+  value       = { for k, j in google_cloud_run_v2_job.gpu : k => j.id }
+}

@@ -1,12 +1,15 @@
 # infra/gcp-vision: the video store and the CPU analysis job in Doha (me-central1), phase 2 of the vision
-# engine (CTO ruling, 27 Nov; phase-1 report gaps G-1, G-2, G-12; ACA-841, ACA-847).
+# engine (CTO ruling, 27 Nov; phase-1 report gaps G-1, G-2, G-12; ACA-841, ACA-847), and the GPU analysis
+# job in the EU (gpu.tf; owner decision 27 Nov, FIG-88; ACA-2269).
 #
 # One state per environment (envs/<env>.gcs.tfbackend + envs/<env>.tfvars), applied by CI only
 # (.github/workflows/infra-gcp-vision.yml) and only while the repository variable GCP_VISION_APPLY is
 # 'true'. Runbook: docs/runbooks/gcp-vision.md.
 #
 # Rules kept here and checked by ci/scripts/infra-gcp-vision.test.mjs:
-#   - me-central1 only, staging included (variables.tf refuses any other region).
+#   - Storage in me-central1 only, staging included (variables.tf refuses any other region). The GPU job
+#     alone runs elsewhere: europe-west4, and us-central1 as the declared fallback (off by default); it
+#     stores nothing there and reads video only by a short-lived signed URL.
 #   - Every resource sits behind an enable_* switch, false by default and in both tfvars; production
 #     creates nothing before assessment_signed (the owner's signed video DPIA).
 #   - Buckets: CMEK (a key per bucket, rotated), uniform access, public access prevention enforced,

@@ -133,6 +133,7 @@ export {
   useInspectorDeviceKey,
   useInspectorHome,
   useRecordFinding,
+  useReportDeviceEvent,
   useSendRouteToPhone,
   useStartVisit,
   useVisitChecklist,

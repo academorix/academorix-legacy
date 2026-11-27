@@ -544,6 +544,23 @@ export const CASES: Partial<Record<OversightMethod, Case>> = {
   sendRouteToPhone: {
     input: (_w, key) => ({ date: "2026-11-14", inspectorId: A.inspector, idempotencyKey: key }),
   },
+  reportDeviceEvent: {
+    as: [{ kind: "official", role: "inspector" }],
+    input: async (w, key) => {
+      const actorId = (await w.api.getInspectorDeviceKey()).officialId;
+      const other = (await w.api.demo.listDemoOfficials()).find((o: Api) => o.id !== actorId);
+      return {
+        event: "inspection.foreign_unsent.discarded",
+        clientEventId: "dev_parityParityParity01",
+        actorId,
+        stepUpId: `stp_${"0123456789abcdef".repeat(2)}`,
+        count: 2,
+        officialIds: [other.id],
+        deletionDay: "2026-11-14",
+        idempotencyKey: key,
+      };
+    },
+  },
   getVisitChecklist: { input: () => ({ inspectionId: A.visit }) },
   startVisit: {
     as: [{ kind: "official", role: "inspector", nth: 1 }],

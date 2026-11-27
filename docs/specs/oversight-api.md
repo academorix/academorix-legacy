@@ -36,7 +36,7 @@ section 7, "Wire protocol". The table is generated from the route table (see "Th
 | MAP (coverage, drawn areas and the map rules are in this domain) | 9 | 2 |
 | ENTITIES | 2 | 1 |
 | ACADEMIES (registration applications, compare and the score guide are in this domain) | 18 | 5 |
-| INSPECTIONS (the field app and the corrective actions are in this domain) | 65 | 37 |
+| INSPECTIONS (the field app and the corrective actions are in this domain) | 66 | 38 |
 | CASES (appeals and the ladder are in this domain) | 13 | 7 |
 | SAFEGUARDING (the referral hand-off is in this domain) | 5 | 2 |
 | REPORTS (schedules, runs and deliveries are in this domain) | 13 | 7 |
@@ -58,7 +58,7 @@ section 7, "Wire protocol". The table is generated from the route table (see "Th
 | CALLS (the call state machine, section 10.1) | 9 | 6 |
 | FILES (section 8.1) | 6 | 5 |
 | EXPORTS (section 8.2) | 5 | 4 |
-| **All** | **357** | **186** |
+| **All** | **358** | **187** |
 <!-- gen:routes:end -->
 
 ## 1. Rules that hold for every endpoint
@@ -501,6 +501,7 @@ CcCorrective. Contract `src/contracts/field.ts` (`FieldApi`), same switch as INS
 | `sendRouteToPhone({ date, inspectorId })` | `POST /oversight/inspections/routes/send` | B | `can.planInspections` | yes | 200; session official; body `date`, `inspectorId`; `X-Oversight-Request`, `Idempotency-Key` | `not_found` for an inspector with no visit in reach that day. Audited |
 | `getInspectorHome()` | `GET /oversight/inspector/home` | B | `can.conductInspections` | no | 200; session official | the caller's own day: today's stops, the next visits, what was sent today, the findings recorded today |
 | `getInspectorDeviceKey()` | `GET /oversight/inspector/device/key` | B | `can.conductInspections` | no | 200; session official | the key the caller's device seals its outbox with (AES-256-GCM, 32 bytes base64url): the caller's own only, one per official, `keyId` stable until the server rotates it, `expiresAt` when the device asks again. `Cache-Control: no-store`; never logged or audited by value; the device holds it in memory only and drops it at sign-out |
+| `reportDeviceEvent({ event, clientEventId, actorId, stepUpId, count, officialIds, deletionDay })` | `POST /oversight/inspector/device/events` | B | `can.conductInspections` | yes | 200; session official; body `event`, `clientEventId`, `actorId`, `stepUpId`, `count`, `officialIds`, `deletionDay`; `X-Oversight-Request`, `Idempotency-Key` | an audit event the caller's device queued while offline (ACA-862): `inspection.foreign_unsent.discarded`, the discard of another official's sealed items on a shared device. The allowlisted fields only (`invalid_argument` names any other): never an item, its content, a key or ciphertext. The authority is the session's; an actor other than the caller or an official outside the caller's authority is `not_found`. Idempotent on `clientEventId` (a replay answers `recorded: false` and adds no line). Audited through `@academorix/audit` (`foreign_unsent_discarded`, reference the step-up id) |
 | `getVisitChecklist({ inspectionId })` | `GET /oversight/inspections/:inspectionId/checklist` | B | `inspections` section, visit in reach | no | 200; session official | the visit row, the academy's standing (licence, band, score), who meets the inspector (the owner: an adult, name and phone), `state`, `startedAt`, `moved`, `academyToldOn`, the sections with their items (`textKey`, `source`, `fromRecords`, `evidence`, `ask`, `answer`, `note`, `photoList` (one object per photo: `name`, `fileId` when there is a file, `state` of its scan), `recordedBeforeEvidenceRule` on an older answer kept as it was before the evidence and reason rules, `recheck` for an open finding with the academy's reply, `findingId`), totals, the findings recorded in the visit, the severity rules, `canAnswer`, `startBlocked`, the `report` once closed. Nothing about a child: no field can hold one |
 | `startVisit({ inspectionId, stampId? })` | `POST /oversight/inspections/:inspectionId/start` | B | `can.conductInspections`, the visit's own inspector | yes | 200; session official; body `stampId`; `X-Oversight-Request`, `Idempotency-Key` | records the arrival; the academy sees it at once. `failed_precondition`: `not_today`, `already_started`. With the presence lock on, a start needs the start stamp (`stampId`) with `startAllowed`: `failed_precondition` `place_not_confirmed` |
 | `answerChecklistItem({ inspectionId, itemId, answer, note?, photos?, photoFileIds? })` | `PUT /oversight/inspections/:inspectionId/checklist/:itemId` | B | the visit's own inspector | yes | 200; session official; body `answer`, `note`, `photos`, `photoFileIds`; `X-Oversight-Request`, `Idempotency-Key` | `met`, `not_met`, `not_seen`, `not_applicable`. `photos` (names with no file) and `photoFileIds` (uploaded, `clean`) are the item's photos after this answer and replace its list; leave both out to keep them. A file the scan refused is `invalid_argument` (`photo_refused`) at `photoFileIds`, one still being scanned `failed_precondition` `scan_pending`. `failed_precondition`: `not_started`, `visit_closed`. An answer other than `not_met` drops the item's finding |
@@ -550,9 +551,21 @@ Details the server must honour:
   deletes every entry of another official and keeps the inspector's own, and refuses with
   `step_up_required` unless the session's own answer (`auth.authLevel` `elevated` and
   `auth.stepUpUntil` after `auth.serverNow`) shows a step-up that still counts. The step-up's
-  purpose is `security_setting` (`DISCARD_OTHERS_STEP_UP`, always asked). Nothing reaches the
-  server: the discard is a device action, and the step-up sheet asks the person to press again
-  rather than discarding behind their back.
+  purpose is `security_setting` (`DISCARD_OTHERS_STEP_UP`, always asked). The step-up sheet asks
+  the person to press again rather than discarding behind their back.
+- **The discard is audited on the server (ACA-862, the CTO's ruling of 26 Nov 2026).** A discard
+  that deleted anything queues exactly one event on the device, `inspection.foreign_unsent.discarded`,
+  with `DEVICE_AUDIT_EVENT_FIELDS` only: a `clientEventId` made on the device, the actor's official
+  id, the step-up's id (`stepUpIdOf`: `stp_` and 32 hex digits of the session and its window's end,
+  never the session's handle), the item count, the other officials' ids and the deletion day. It
+  never carries an item, its content, a key or ciphertext. When the device is next online
+  (`reportPendingEvents`) it sends the event with `reportDeviceEvent`; only the official who
+  discarded sends it, and a failed send keeps it for the next time. The server takes the authority
+  from the session, accepts the allowlisted fields only (`invalid_argument` names any other),
+  answers `not_found` for an actor other than the caller or an official outside the caller's
+  authority, and is idempotent on `clientEventId`: a replay answers the first receipt with
+  `recorded: false` and adds no line. It records one audit line (kind `inspection`,
+  `foreign_unsent_discarded`, reference the step-up id) through `@academorix/audit`.
 - **Photos are of places.** A photo is kept only when the device's check finds no person in it;
   otherwise it is deleted on the device and nothing of it is sent. A reply from an academy whose
   attachment names children is `blocked`: not opened, not kept, and the academy is told to send a

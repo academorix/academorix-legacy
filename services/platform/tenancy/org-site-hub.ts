@@ -21,13 +21,8 @@ import { envConfig } from "../../lib/env-config";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { hit } from "../../lib/rate-limit";
-import {
-  hubAccountByHost,
-  liveHubHost,
-  parseSiteHost,
-  primarySiteHost,
-  siteHostsDetail,
-} from "./site-host";
+import { hubAccountByHost, liveHubHost } from "./domain-lookup";
+import { parseSiteHost, primarySiteHost, siteHostsDetail } from "./site-host";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore, signupCounters } from "./cache";
 import { AccountMemberRow, AccountRow, TenantRow, type AccountMember } from "./entities";

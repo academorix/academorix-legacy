@@ -35,15 +35,16 @@ import { coded } from "./errors";
  *             and audit inside the work is the same as in a direct request
  *   run       lease the input for this attempt, do the work with progress and a heartbeat on the
  *             job, saving a checkpoint as it goes, then finish the job: done with a link / file
- *             or failed with an error summary, not resumable; either way the input and its
- *             checkpoint are deleted then (ACA-2467). The finish puts a done / failed
- *             notification in the member's inbox.
+ *             (the input and its checkpoint are deleted then), or failed with an error summary
+ *             (both kept, at most 24 hours, for "Try again"; ACA-2467). The finish puts a done /
+ *             failed notification in the member's inbox.
  *   resume    (V2) a worker that died stops sending heartbeats; notifications' sweeper then
  *             publishes `background-job-resume` with the next attempt, and the service's resume
  *             subscription (`resumeQueuedJob`) runs the job again as the stashed member. The new
  *             attempt carries on from the last checkpoint; an older attempt that wakes up again
- *             is fenced off (its next progress answers a newer attempt and it stops). A failed
- *             queued job is closed not resumable (its input is gone), so it is started again.
+ *             is fenced off (its next progress answers a newer attempt and it stops). "Try again"
+ *             on a failed job takes the same path; "Discard" sends the same message with
+ *             `discard: true`, and the service deletes the input and checkpoint instead.
  *
  * Checkpoints, per kind (what the code allows):
  *   per-row imports (athletes, guardians, teams, staff)   `RowRun`: every row up to a line is
@@ -62,12 +63,14 @@ import { coded } from "./errors";
  * `~encore/clients` call to the service whose file makes it, so this shared file can't.
  *
  * The stored input may hold personal data (an import's CSV rows: athletes, guardians). It stays
- * only while the job can still run: deleted the moment the job finishes, done or failed (also when
- * it couldn't be queued or its handler is unknown); an orphan (a worker that died, a finish that
- * wasn't recorded) reads as gone 24 hours after its last write and the service's hourly
- * `<service>-job-inputs-sweep` deletes it (job-inputs.ts). Never logged or audited: the runner's
- * log lines carry the job id and an error's name or code, never its message (a parse or driver
- * error can quote the input).
+ * only while the job can still run (CTO, ACA-2467): deleted the moment the job finishes done
+ * (also when it couldn't be queued or its handler is unknown); after a failure kept for "Try
+ * again" — its day restarts at the failure, matching the retry window — until the first of a
+ * retry that finishes done, the member's "Discard", or the service's hourly
+ * `<service>-job-inputs-sweep`, which deletes every row 24 hours after its last write (also an
+ * orphan: a worker that died, a finish that wasn't recorded; job-inputs.ts). Never logged or
+ * audited: the runner's log lines carry the job id and an error's name or code, never its message
+ * (a parse or driver error can quote the input).
  */
 
 /**
@@ -302,11 +305,6 @@ interface Attempt {
   resumed?: unknown;
   /** Where checkpoints are saved (the service's job-input store), when the job can be resumed. */
   saveCheckpoint?: (checkpoint: unknown) => Promise<void>;
-  /**
-   * ACA-2467: a failure closes the job not resumable, because the caller deletes its input on
-   * failure ("Try again" would have nothing to run; the member starts it again).
-   */
-  failNotResumable?: boolean;
 }
 
 function progressOn(jobs: JobsPort, jobId: string, at: Attempt, state: { superseded: boolean }) {
@@ -407,7 +405,6 @@ export async function runJob(
       status: "failed",
       error: summary(e, jobId),
       ...(opts.attempt === undefined ? {} : { attempt: opts.attempt }),
-      ...(opts.failNotResumable ? { resumable: false } : {}),
     });
     if (opts.rethrow) throw e;
     return closed === "closed" ? "failed" : closed;
@@ -606,14 +603,22 @@ export async function runQueuedJob(o: {
         throw new JobSuperseded();
       await writeCheckpoint(cp);
     },
-    failNotResumable: true,
   });
-  // Done or failed: the input and its checkpoint are deleted now (ACA-2467; a failed job was
-  // closed not resumable). Unknown (the finish wasn't recorded): kept, so the resume finishes it
-  // from the checkpoint; the hourly sweep deletes it 24 hours after its last write if nothing
-  // does. Superseded: the newer attempt owns it.
-  if (ended === "done" || ended === "failed")
+  // Done (a first run or a retry): the input and its checkpoint are deleted now (ACA-2467).
+  if (ended === "done") {
     await o.store.delete(key, checkpointKey(key.tenant, key.job)).catch(() => undefined);
+    return;
+  }
+  // Failed: both kept for "Try again", rewritten so their day starts at the failure (the retry
+  // window is a day from the finish). Discard or the hourly sweep deletes them.
+  if (ended === "failed") {
+    await o.store.set(key, { ...input, attempt }).catch(() => undefined);
+    const held = await readCheckpoint();
+    if (held && held !== "unreadable" && held.attempt === attempt)
+      await writeCheckpoint(held.at).catch(() => undefined);
+  }
+  // Unknown (the finish wasn't recorded): kept, so the resume finishes it from the checkpoint.
+  // Superseded: the newer attempt owns it.
 }
 
 /** `background-job-resume` v1 (notifications/events.ts), as a producer's subscription sees it. */
@@ -622,13 +627,16 @@ export interface JobResumeMessage {
   jobId: string;
   service: string;
   attempt: number;
+  /** The member discarded the failed job (ACA-2467): delete what is stored, run nothing. */
+  discard?: boolean;
 }
 
 /**
  * A producer's resume subscription (V2): when the message is for this service, run the job's
  * next attempt as the member who started it (read from the stash, never from the message).
  * Nothing stashed (it expired, or it was an in-request job): nothing to run, and notifications
- * fails the job once its attempts are used up.
+ * fails the job once its attempts are used up. A discard deletes the stored input and checkpoint
+ * instead (a failed delete throws, so the message is delivered again).
  */
 export async function resumeQueuedJob(o: {
   service: string;
@@ -637,6 +645,13 @@ export async function resumeQueuedJob(o: {
   run: (actor: AuthData, req: { jobId: string; attempt: number }) => Promise<unknown>;
 }): Promise<void> {
   if (o.msg.service !== o.service) return;
+  if (o.msg.discard) {
+    await o.store.delete(
+      { tenant: o.msg.tenantId, job: o.msg.jobId },
+      checkpointKey(o.msg.tenantId, o.msg.jobId),
+    );
+    return;
+  }
   let input: JobInputRecord | undefined;
   try {
     input = await o.store.get({ tenant: o.msg.tenantId, job: o.msg.jobId });

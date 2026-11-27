@@ -7,6 +7,7 @@ import {
   errorShape,
   JobFailure,
   queueJob,
+  resumeQueuedJob,
   runQueuedJob,
   type JobHandler,
   type JobsPort,
@@ -16,12 +17,13 @@ import { getOrm as peopleOrm } from "./orm";
 import { buildTestWorld, letters, type TestWorld } from "./testing";
 
 /*
- * ACA-2467, the CTO's deletion condition, on people's real `job_inputs` table (RLS ENABLE +
- * FORCE, migration 21) through the shared runner: a queued job's input — an import's CSV rows,
- * names and dates of birth — is deleted when the job completes, deleted when it fails (and the job
- * is closed not resumable, so nothing ever needs it again), and an orphan left behind is purged by
- * the hourly sweep once it is 24 hours old. notifications is a fake port here (the runner's own
- * tests cover its fencing); the store is the one people's endpoints use.
+ * ACA-2467, the CTO's deletion condition (revised), on people's real `job_inputs` table (RLS
+ * ENABLE + FORCE, migration 21) through the shared runner: a queued job's input — an import's CSV
+ * rows, names and dates of birth — is deleted when the job completes; after a failure it is kept
+ * (resumable) for "Try again" and deleted by the first of a retry that completes, the member's
+ * Discard, or the hourly sweep once it is 24 hours old. notifications is a fake port here (its
+ * discard endpoint is tested in notifications/background-jobs.test.ts; the runner's own tests
+ * cover its fencing); the store is the one people's endpoints use.
  */
 
 let W: TestWorld;
@@ -80,19 +82,29 @@ async function queued(port: JobsPort): Promise<string> {
   });
 }
 
-/** Run the job's first attempt with `handler` as the import. */
-async function run(port: JobsPort, jobId: string, handler: JobHandler): Promise<void> {
+/** Run the job's attempt (1 by default) with `handler` as the import. */
+async function run(port: JobsPort, jobId: string, handler: JobHandler, attempt = 1): Promise<void> {
   await runQueuedJob({
     jobs: port,
     store: jobInputs,
     actor: { ...W.frontDesk, tenantID: W.tenantId },
     jobId,
-    attempt: 1,
+    attempt,
     handlers: { importAthletes: handler },
   });
 }
 
-describe("ACA-2467: a queued job's input is deleted on completion, on failure and after 24 h", () => {
+/** A failed job: one row saved, then the import stops. */
+async function failedJob(port: JobsPort): Promise<string> {
+  const jobId = await queued(port);
+  await run(port, jobId, async (_body, progress) => {
+    await progress.save({ line: 2, done: 0 });
+    throw new JobFailure("0 of 2 rows were imported. Line 2: Pick a team.");
+  });
+  return jobId;
+}
+
+describe("ACA-2467: a queued job's input is deleted on completion; a failure keeps it for a day", () => {
   it("completion deletes the input and its checkpoint", async () => {
     const { port, rows } = fakeJobs();
     const jobId = await queued(port);
@@ -108,24 +120,74 @@ describe("ACA-2467: a queued job's input is deleted on completion, on failure an
     expect(await jobInputs.get({ tenant: W.tenantId, job: jobId })).toBeUndefined();
   }, 120_000);
 
-  it("failure deletes the input and its checkpoint, and the job is closed not resumable", async () => {
+  it("failure keeps the input and checkpoint, and the job stays resumable for Try again", async () => {
     const { port, rows } = fakeJobs();
-    const jobId = await queued(port);
-    await run(port, jobId, async (_body, progress) => {
-      await progress.save({ line: 2, done: 0 });
-      throw new JobFailure("0 of 2 rows were imported. Line 2: Pick a team.");
+    const jobId = await failedJob(port);
+    expect(rows.get(jobId)).toMatchObject({ status: "failed", resumable: true });
+    expect(await stored(jobId)).toBe(2);
+    expect(await jobInputs.get({ tenant: W.tenantId, job: jobId })).toMatchObject({
+      op: "importAthletes",
+      attempt: 1,
     });
-    expect(rows.get(jobId)).toMatchObject({ status: "failed", resumable: false });
-    expect(await stored(jobId)).toBe(0);
+  }, 120_000);
 
-    // An unexpected error fails it the same way.
-    const other = await queued(port);
-    await run(port, other, async (body) => {
-      JSON.parse(`${body}<not json`); // a SyntaxError that quotes the input
-      return {};
+  it("a retry that completes deletes the input and its checkpoint", async () => {
+    const { port, rows } = fakeJobs();
+    const jobId = await failedJob(port);
+    // "Try again": notifications moves the job on to attempt 2 and publishes the resume.
+    rows.set(jobId, { status: "running", attempts: 2, resumable: true });
+    await resumeQueuedJob({
+      service: "people",
+      store: jobInputs,
+      msg: { tenantId: W.tenantId, jobId, service: "people", attempt: 2 },
+      run: (as, req) =>
+        run(
+          port,
+          req.jobId,
+          async (body, progress) => {
+            expect(JSON.parse(body)).toEqual({ csv: CSV });
+            expect(progress.resumed).toEqual({ line: 2, done: 0 }); // from the checkpoint
+            return { link: "/athletes" };
+          },
+          req.attempt,
+        ),
     });
-    expect(rows.get(other)).toMatchObject({ status: "failed", resumable: false });
-    expect(await stored(other)).toBe(0);
+    expect(rows.get(jobId)?.status).toBe("done");
+    expect(await stored(jobId)).toBe(0);
+  }, 120_000);
+
+  it("Discard deletes the input and its checkpoint, and runs nothing", async () => {
+    const { port } = fakeJobs();
+    const jobId = await failedJob(port);
+    expect(await stored(jobId)).toBe(2);
+    // What notifications' discard endpoint publishes (`background-job-resume` with `discard`).
+    await resumeQueuedJob({
+      service: "people",
+      store: jobInputs,
+      msg: { tenantId: W.tenantId, jobId, service: "people", attempt: 1, discard: true },
+      run: async () => {
+        throw new Error("a discard never runs the job");
+      },
+    });
+    expect(await stored(jobId)).toBe(0);
+  }, 120_000);
+
+  it("the hourly sweep purges a failed job's input 24 hours on, and keeps a fresh one", async () => {
+    const { port } = fakeJobs();
+    const jobId = await failedJob(port);
+    expect(await stored(jobId)).toBe(2);
+    // Nobody pressed Try again or Discard: a day after the failure the sweep deletes both rows.
+    await withTenant(await peopleOrm(), { tenantID: W.tenantId }, (em) =>
+      em.execute(
+        `UPDATE job_inputs SET updated_at = now() - interval '24 hours 1 minute'
+          WHERE job_id = ? OR job_id = ?`,
+        [jobId, `${jobId}.checkpoint`],
+      ),
+    );
+    // Past its day it already reads as gone, before the sweep runs.
+    expect(await jobInputs.get({ tenant: W.tenantId, job: jobId })).toBeUndefined();
+    expect((await people.sweepPeopleJobInputs()).deleted).toBeGreaterThanOrEqual(2);
+    expect(await stored(jobId)).toBe(0);
   }, 120_000);
 
   it("the hourly sweep purges an orphan once it is 24 hours old, and keeps a fresh one", async () => {
@@ -156,7 +218,25 @@ describe("ACA-2467: a queued job's input is deleted on completion, on failure an
   }, 120_000);
 });
 
-describe("ACA-2467: no input in a log line", () => {
+describe("ACA-2467: no input in a log line or an error", () => {
+  it("a statement the database refuses throws without the input", async () => {
+    // A NUL byte is refused by Postgres; the driver's own error quotes the statement with its
+    // parameters (the CSV), and the store must not pass that on.
+    const thrown = await jobInputs
+      .set(
+        { tenant: W.tenantId, job: `bgj_aca2467nul${letters(8)}` },
+        { op: "importAthletes", body: `{"csv":"Kid,Deletion,2017-06-01\u0000"}\u0000`, attempt: 0 },
+      )
+      .then(
+        () => null,
+        (e: unknown) => e,
+      );
+    expect(thrown).toBeInstanceOf(JobInputStoreError);
+    expect(String((thrown as Error).message)).toMatch(/^job_inputs write failed/);
+    expect(JSON.stringify(thrown)).not.toContain("Deletion");
+    expect(String((thrown as Error).stack)).not.toContain("Deletion");
+  }, 120_000);
+
   it("an error inside a job is logged by its name and code, never its message", () => {
     let parse: unknown;
     try {

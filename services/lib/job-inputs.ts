@@ -23,12 +23,13 @@ import type { JobInputKey, JobInputRecord, JobInputStore } from "./queued-jobs";
  * its `WHERE`, so RLS and the filter both apply. `job_id` also holds the sibling checkpoint record
  * (`<job>.checkpoint`, see queued-jobs.ts).
  *
- * Retention (CTO conditions on ACA-2467: the input may hold athletes' and guardians' personal
- * data, e.g. an import's CSV): deleted the moment the job finishes, done or failed (a failed job
- * is closed not resumable, so "Try again" never needs it; the member starts it again). A row left
- * behind (a worker that died, a finish that wasn't recorded) is an orphan: it reads as gone
- * `JOB_INPUT_KEEP_HOURS` after its last write and the service's hourly
- * `<service>-job-inputs-sweep` deletes it. Tenant erasure deletes the table with the rest of the
+ * Retention (CTO conditions on ACA-2467, revised: the input may hold athletes' and guardians'
+ * personal data, e.g. an import's CSV): deleted the moment the job finishes done. After a failure
+ * it is kept, rewritten at the failure, so "Try again" can carry on — until the first of a retry
+ * that finishes done, the member's "Discard" (notifications' discard endpoint → the resume
+ * message with `discard`), or `JOB_INPUT_KEEP_HOURS` after its last write: it then reads as gone
+ * and the service's hourly `<service>-job-inputs-sweep` deletes it (also an orphan: a worker that
+ * died, a finish that wasn't recorded). Tenant erasure deletes the table with the rest of the
  * academy's rows. Never logged or audited: a failed statement throws `JobInputStoreError`, which
  * names the table, the step and the SQLSTATE, never a value.
  *

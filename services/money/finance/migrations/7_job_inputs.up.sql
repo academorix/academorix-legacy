@@ -1,9 +1,9 @@
 -- ACA-2467: a queued background job's input, durable in finance's own database (`lib/job-inputs.ts`).
 -- It lived only in the cache (`finance/job-input/:tenant/:job`), and an evicted key failed the job
 -- with "It waited too long to start". Written when the job is queued, read by the worker
--- (`runQueuedJob`), deleted when the job finishes, done or failed (a failed job is closed not
--- resumable). An orphan reads as gone 24 hours after its last write and `finance-job-inputs-sweep`
--- deletes it hourly through `purge_expired_job_inputs`. Tenant erasure deletes the academy's rows.
+-- (`runQueuedJob`), deleted when the job finishes done; after a failure kept for "Try again" until
+-- a retry finishes done, the member discards it, or 24 hours after its last write (it then reads
+-- as gone and `finance-job-inputs-sweep` deletes it hourly through `purge_expired_job_inputs`). Tenant erasure deletes the academy's rows.
 --
 -- PII: `body` may hold personal data (an import's CSV) and `actor` is the starter's AuthData; never
 -- logged, never returned by an endpoint. `job_id` is the notifications job id, or `<job>.checkpoint`

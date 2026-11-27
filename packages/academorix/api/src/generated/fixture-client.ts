@@ -452,6 +452,7 @@ export function createFixtureClient(
     developmentOverview: (...args) => run("developmentOverview", args),
     developmentStats: (...args) => run("developmentStats", args),
     devSeedSignIn: (...args) => run("devSeedSignIn", args),
+    discardBackgroundJob: (...args) => run("discardBackgroundJob", args),
     discardEmergencyBroadcast: (...args) => run("discardEmergencyBroadcast", args),
     discardFormDraft: (...args) => run("discardFormDraft", args),
     discardMatchReport: (...args) => run("discardMatchReport", args),

@@ -2023,6 +2023,14 @@ export const endpointSpecs = {
       invalidates: ["staffAssignments", "admin"],
       idempotent: true,
     },
+    /** `DELETE /tenancy/staff/me/photo` (tenancy.removeMyStaffPhoto) */
+    removeMyStaffPhoto: {
+      resource: "staffPhoto",
+      op: "action",
+      method: "DELETE",
+      invalidates: ["staffPhoto", "admin"],
+      idempotent: true,
+    },
     /** `POST /tenancy/staff/:staffId/transfers` (tenancy.requestStaffTransfer) */
     requestStaffTransfer: {
       resource: "staffAssignments",

@@ -125,7 +125,7 @@
 | `/notifications/preferences` | MyMarketingConsent, NotificationPreferences | announcements | SetMyMarketingConsent, UpdateNotificationPreferences |
 | `/notifications/push` | NotificationPreferences | announcements | RegisterPushDevice |
 | `/notifications` | AiHints, AssistantAvailability, NotificationPreferences, Notifications | announcements | ActOnNotification, AiHintPress, MarkNotifications |
-| `/official-photo` | FileUpload, MyStaffPhoto | — | SubmitMyStaffPhoto |
+| `/official-photo` | FileUpload, MyStaffPhoto | — | RemoveMyStaffPhoto, SubmitMyStaffPhoto |
 | `/onboarding` | Athlete, CoachToday, Family, FootbarStatus, Journey, MySecurity, MyStaffPhoto, MyTeams, NotificationPreferences, OnboardingSummary, PrivateSessions, StaffPhoto | — | DisconnectFootbar, RegisterPushDevice, SaveMyProfile, SavePrivateAvailability, UpdateNotificationPreferences |
 | `/orders/[id]` | Order, Wallet | payments | — |
 | `/orders` | MyOrders | payments | — |

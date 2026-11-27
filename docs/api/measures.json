@@ -3,11 +3,11 @@
  "version": 1,
  "totals": {
   "services": 47,
-  "sourceFiles": 1923,
-  "sourceLines": 402137,
-  "testFiles": 1089,
-  "testLines": 239954,
-  "endpoints": 2322
+  "sourceFiles": 1931,
+  "sourceLines": 403617,
+  "testFiles": 1094,
+  "testLines": 240760,
+  "endpoints": 2330
  },
  "casts": {
   "services": {
@@ -201,19 +201,19 @@
  "ceremony": {
   "apiError": 382,
   "can": 411,
-  "coded": 3911,
+  "coded": 3914,
   "defineEndpoint": 0,
-  "fromPublicId": 1599,
-  "guard": 1964,
-  "idempotent": 618,
-  "recordAudit": 533,
+  "fromPublicId": 1601,
+  "guard": 1972,
+  "idempotent": 619,
+  "recordAudit": 534,
   "recordSystemAudit": 70,
-  "requirePermission": 334,
-  "tenantCaller": 971,
-  "withTenant": 1665
+  "requirePermission": 336,
+  "tenantCaller": 974,
+  "withTenant": 1666
  },
  "handlers": {
-  "endpoints": 2322,
+  "endpoints": 2330,
   "unmeasured": 0,
   "median": 32,
   "p90": 89,
@@ -267,7 +267,7 @@
    {
     "key": "safety.verifyPickup",
     "lines": 222,
-    "source": "services/care/safety/coach.ts:671"
+    "source": "services/care/safety/coach.ts:674"
    }
   ]
  },
@@ -310,8 +310,8 @@
   },
   "isolation.test.ts": {
    "files": 42,
-   "lines": 9877,
-   "sharedLines": 2406,
+   "lines": 9891,
+   "sharedLines": 2411,
    "sharedShare": 28
   },
   "migrations.test.ts": {
@@ -596,7 +596,7 @@
    }
   },
   "config": {
-   "sourceLines": 2777,
+   "sourceLines": 2778,
    "testLines": 2252,
    "casts": {
     "asAny": 0,
@@ -857,8 +857,8 @@
    }
   },
   "identity": {
-   "sourceLines": 19360,
-   "testLines": 15576,
+   "sourceLines": 20012,
+   "testLines": 15788,
    "casts": {
     "asAny": 0,
     "asNever": 12,
@@ -867,19 +867,19 @@
    "ceremony": {
     "apiError": 11,
     "can": 0,
-    "coded": 167,
+    "coded": 170,
     "defineEndpoint": 0,
     "fromPublicId": 55,
-    "guard": 88,
+    "guard": 95,
     "idempotent": 12,
     "recordAudit": 6,
     "recordSystemAudit": 0,
-    "requirePermission": 3,
-    "tenantCaller": 6,
+    "requirePermission": 5,
+    "tenantCaller": 8,
     "withTenant": 8
    },
    "handlers": {
-    "endpoints": 110,
+    "endpoints": 117,
     "median": 20,
     "p90": 70,
     "max": 130
@@ -1002,8 +1002,8 @@
    }
   },
   "notifications": {
-   "sourceLines": 18836,
-   "testLines": 12585,
+   "sourceLines": 19038,
+   "testLines": 12781,
    "casts": {
     "asAny": 0,
     "asNever": 54,
@@ -1234,8 +1234,8 @@
    }
   },
   "safety": {
-   "sourceLines": 10511,
-   "testLines": 6962,
+   "sourceLines": 10695,
+   "testLines": 7135,
    "casts": {
     "asAny": 0,
     "asNever": 259,
@@ -1246,7 +1246,7 @@
     "can": 11,
     "coded": 108,
     "defineEndpoint": 0,
-    "fromPublicId": 60,
+    "fromPublicId": 61,
     "guard": 73,
     "idempotent": 3,
     "recordAudit": 25,
@@ -1292,7 +1292,7 @@
    }
   },
   "settings": {
-   "sourceLines": 3039,
+   "sourceLines": 3042,
    "testLines": 1997,
    "casts": {
     "asAny": 0,
@@ -1437,8 +1437,8 @@
    }
   },
   "support": {
-   "sourceLines": 10915,
-   "testLines": 5050,
+   "sourceLines": 10929,
+   "testLines": 5052,
    "casts": {
     "asAny": 0,
     "asNever": 111,
@@ -1466,8 +1466,8 @@
    }
   },
   "tenancy": {
-   "sourceLines": 47527,
-   "testLines": 23597,
+   "sourceLines": 47602,
+   "testLines": 23673,
    "casts": {
     "asAny": 0,
     "asNever": 154,
@@ -1478,25 +1478,25 @@
     "can": 32,
     "coded": 484,
     "defineEndpoint": 0,
-    "fromPublicId": 265,
-    "guard": 250,
-    "idempotent": 78,
-    "recordAudit": 71,
+    "fromPublicId": 266,
+    "guard": 251,
+    "idempotent": 79,
+    "recordAudit": 72,
     "recordSystemAudit": 7,
     "requirePermission": 72,
-    "tenantCaller": 134,
-    "withTenant": 248
+    "tenantCaller": 135,
+    "withTenant": 249
    },
    "handlers": {
-    "endpoints": 271,
+    "endpoints": 272,
     "median": 31,
     "p90": 83,
     "max": 366
    }
   },
   "verification": {
-   "sourceLines": 4876,
-   "testLines": 2815,
+   "sourceLines": 5225,
+   "testLines": 2962,
    "casts": {
     "asAny": 0,
     "asNever": 114,

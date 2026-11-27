@@ -1496,6 +1496,24 @@ importers:
       '@academorix/theming':
         specifier: workspace:^
         version: link:../../packages/figentra/theming
+      '@fontsource-variable/noto-sans-arabic':
+        specifier: 'catalog:'
+        version: 5.3.0
+      '@fontsource-variable/noto-sans-bengali':
+        specifier: 'catalog:'
+        version: 5.3.0
+      '@fontsource-variable/noto-sans-devanagari':
+        specifier: 'catalog:'
+        version: 5.3.0
+      '@fontsource-variable/noto-sans-malayalam':
+        specifier: 'catalog:'
+        version: 5.3.0
+      '@fontsource-variable/noto-sans-sc':
+        specifier: 'catalog:'
+        version: 5.3.1
+      '@fontsource-variable/vazirmatn':
+        specifier: 'catalog:'
+        version: 5.3.0
       '@fontsource/barlow':
         specifier: 'catalog:'
         version: 5.3.0

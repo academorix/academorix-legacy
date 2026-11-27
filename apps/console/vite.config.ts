@@ -4,7 +4,13 @@ import { fileURLToPath, URL } from "node:url";
 
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
-import { defaultClientConditions, defineConfig, loadEnv, type Plugin } from "vite";
+import {
+  defaultClientConditions,
+  defineConfig,
+  loadEnv,
+  transformWithOxc,
+  type Plugin,
+} from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 
 import {
@@ -28,6 +34,11 @@ import {
 import { bundleMeta } from "./build/bundle-meta.ts";
 import { devToolsBuild, withoutDevTools } from "./build/dev-tools.ts";
 import { isEncoreClient, stripServiceBinds } from "./build/encore-binds.ts";
+import {
+  isMaplibreSource,
+  MAPLIBRE_WORKER_CHUNK,
+  maplibreBundleProblems,
+} from "./build/maplibre-core.ts";
 import { routeSectionChunks, type ModuleGraph } from "./build/route-sections.ts";
 
 /*
@@ -196,33 +207,86 @@ function ariaLocales(): Plugin {
 
 /**
  * MapLibre's worker as a chunk of the main build (row 57 / bundle total). MapLibre 6 ships ESM
- * only: the map and its worker both import `maplibre-gl-shared.mjs` (~500 KB raw). Built with
- * `?worker&url`, the worker is a separate bundle with its own copy of that shared code (~140 KiB
- * gzip twice). Emitted here as a chunk, it imports the same `maplibre-shared` chunk the map uses
- * (see `output.codeSplitting`), and MapLibre starts it as a module worker. Dev keeps Vite's `?worker&url`.
+ * only, and since 6.13 its dist/ map and worker bundles each carry the whole core (~140 KiB gzip
+ * twice; `maplibre-gl-shared.mjs` is an empty placeholder). The build therefore bundles MapLibre's
+ * sources (the package ships src/ with its codegen committed): `maplibre-gl` resolves to
+ * src/index.ts and the worker chunk is emitted from src/source/worker.ts, so the modules both use
+ * land in shared chunks once, and MapLibre starts the worker as a module worker. The sources are
+ * compiled with MapLibre's own TypeScript settings (`MAPLIBRE_TSCONFIG`), as its dist/ is.
+ * `maplibreBundleProblems` (build/maplibre-core.ts) fails the build if the core is ever emitted
+ * twice again or the worker would load app code. Dev keeps dist/ and Vite's `?worker&url`.
  */
 function maplibreWorker(): Plugin {
   const ID = "virtual:maplibre-worker-url";
   let build = false;
+  let root: string | null = null;
   return {
     name: "academorix:maplibre-worker",
+    // Before Vite's resolver: the bare `maplibre-gl` import must reach the sources, not dist/.
+    enforce: "pre",
     configResolved(c) {
       build = c.command === "build";
     },
-    resolveId(id) {
-      return id === ID ? `\0${ID}` : null;
+    async resolveId(id, importer) {
+      if (id === ID) return `\0${ID}`;
+      if (!build || id !== "maplibre-gl") return null;
+      root ??= await maplibreRoot(this, importer);
+      return join(root, "src", "index.ts");
+    },
+    // MapLibre's classes declare fields their base constructors set (StructArray's views): under
+    // the console's class-field semantics those declarations would reset them to undefined.
+    async transform(code, id) {
+      if (!build || !isMaplibreSource(id)) return null;
+      const out = await transformWithOxc(code, id, {
+        lang: "ts",
+        sourcemap: true,
+        tsconfig: MAPLIBRE_TSCONFIG,
+      });
+      return { code: out.code, map: out.map, moduleType: "js" };
     },
     async load(id) {
       if (id !== `\0${ID}`) return null;
       if (!build)
         return `export { default } from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";`;
-      const worker = await this.resolve("maplibre-gl/dist/maplibre-gl-worker.mjs");
-      if (!worker) throw new Error("maplibre-gl-worker.mjs not found");
-      const ref = this.emitFile({ type: "chunk", id: worker.id, name: "maplibre-gl-worker" });
+      root ??= await maplibreRoot(this);
+      const worker = join(root, "src", "source", "worker.ts");
+      const ref = this.emitFile({ type: "chunk", id: worker, name: MAPLIBRE_WORKER_CHUNK });
       return `export default import.meta.ROLLUP_FILE_URL_${ref};`;
+    },
+    generateBundle(_options, bundle) {
+      const problems = maplibreBundleProblems(bundle);
+      if (problems.length)
+        this.error(
+          `MapLibre core is not emitted once (vite.config.ts maplibreWorker):\n  - ${problems.join("\n  - ")}`,
+        );
     },
   };
 }
+
+/** The maplibre-gl package folder (the one the console's catalog version installs). */
+async function maplibreRoot(
+  ctx: {
+    resolve: (
+      id: string,
+      importer?: string,
+      o?: { skipSelf?: boolean },
+    ) => Promise<{ id: string } | null>;
+  },
+  importer?: string,
+): Promise<string> {
+  const worker = await ctx.resolve("maplibre-gl/dist/maplibre-gl-worker.mjs", importer, {
+    skipSelf: true,
+  });
+  const root = worker?.id.replace(/[\\/]dist[\\/]maplibre-gl-worker\.mjs(?:\?.*)?$/, "");
+  if (!root || root === worker?.id || !existsSync(join(root, "src", "source", "worker.ts")))
+    throw new Error("maplibre-gl sources (src/index.ts, src/source/worker.ts) not found");
+  return root;
+}
+
+/** MapLibre's TypeScript settings for its sources (its repo's tsconfig.json at the installed tag). */
+const MAPLIBRE_TSCONFIG = {
+  compilerOptions: { target: "es2022", useDefineForClassFields: false },
+};
 
 /**
  * staging / production builds need their API origin (`VITE_API_URL`): this file refuses to
@@ -284,9 +348,8 @@ function vendorChunk(id: string): string | undefined {
   // react-aria imports react-stately, so they share a chunk (else a chunk cycle).
   if (pkg.startsWith("react-aria-components/")) return "aria-components";
   if (/^react-aria\/|^@react-aria\/|^react-stately\/|^@react-stately\//.test(pkg)) return "aria";
-  // MapLibre's shared core: one chunk imported by both the map and its worker (see
-  // maplibreWorker). It must import nothing else, or the worker would load app code.
-  if (pkg.startsWith("maplibre-gl/dist/maplibre-gl-shared")) return "maplibre-shared";
+  // MapLibre gets no named chunk: the bundler's own split puts the modules the map and its worker
+  // share in chunks both import, and nothing else (maplibreWorker, maplibreBundleProblems).
   if (pkg.startsWith("@internationalized/")) return "intl";
   if (/^@refinedev\/|^@tanstack\/|^lodash|^papaparse\/|^pluralize\/|^qs\//.test(pkg))
     return "refine";

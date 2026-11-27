@@ -53,7 +53,10 @@ manage Cloudflare Access in code (no `cloudflare_zero_trust_access_application` 
 Access is an owner step too, `docs/runbooks/ops-access.md`), so this is an owner step in the Zero Trust
 dashboard, done before the first DSN points at `errors.academorix.com` (staging: the same on
 `errors-staging.academorix.com`). Access picks the application with the most specific matching path, so
-the UI application covers the whole host and one **Bypass** application covers the ingest paths.
+the UI application covers the whole host and one **Bypass** application covers the ingest paths. Idris creates
+both (and the staging twins) through the Cloudflare API with the exact bodies in
+`docs/runbooks/gcp-ops-cloudflare-access.md` (section 3: two shared policies, then the applications; DNS in
+section 5); the steps below are the same in the dashboard.
 
 1. Zero Trust → Access → Applications → Add an application → Self-hosted, name `GlitchTip (web UI)`,
    domain `errors.academorix.com` (no path: the whole host). Policy `GlitchTip staff`, action **Allow**,

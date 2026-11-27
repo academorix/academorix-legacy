@@ -62,7 +62,9 @@ The order (each step a tfvars pull request applied by CI; no hand applies):
    domain `crm.academorix.com`, the whole host, no bypass path; policy **Allow**, include *Emails ending in*
    `@figentra.com` and `@academorix.com`, the same identity provider as the Ops hosts,
    `docs/runbooks/ops-access.md`; staging: `crm-staging.academorix.com`). The repository does not manage
-   Access in code, so this is an owner step. Check: an anonymous request to `https://crm.academorix.com/`
+   Access in code, so this is an owner step: Idris creates `Twenty (CRM)` and its staging twin through the
+   Cloudflare API with the bodies in `docs/runbooks/gcp-ops-cloudflare-access.md` (section 3; DNS in
+   section 5). Check: an anonymous request to `https://crm.academorix.com/`
    is sent to the Access sign-in.
 5. `twenty_behind_cloudflare_access = true` and `twenty_public_access = true` in one pull request. From here
    Access is the first gate and Twenty's own sign-in (invitation only) the second.

@@ -106,6 +106,19 @@ const GLM_5_EU_NORTH_1: ModelPrice = {
   cacheRead: 1_200_000,
   cacheWrite: 1_200_000,
 };
+/**
+ * Z.ai GLM-5 on Bedrock In-Region in us-east-1, us-east-2 and us-west-2, standard On-Demand on the
+ * `bedrock-mantle` endpoint: US$1.00 input / US$3.20 output per MTok (AWS Price List, AmazonBedrock
+ * offer files of each Region, publication 2026-11-25T18:40:41Z, usage types
+ * `USE1/USE2/USW2-zai.glm5-mantle-{input,output}-tokens-standard`, read 2026-11-27). Cache rates
+ * as for eu-north-1.
+ */
+const GLM_5_US: ModelPrice = {
+  input: 1_000_000,
+  output: 3_200_000,
+  cacheRead: 1_000_000,
+  cacheWrite: 1_000_000,
+};
 
 /** The Claude API models (list cached 2026-11-03). */
 const CLAUDE_API: Readonly<Record<string, ModelPrice>> = {
@@ -154,6 +167,25 @@ export const PRICE_TABLES: readonly PriceTable[] = [
     effectiveFrom: "2026-11-25T00:00:00.000Z",
     models: { ...CLAUDE_API, "claude-haiku-5-5": HAIKU_5_5_LONG },
     regional: { "zai.glm-5": { "eu-north-1": GLM_5_EU_NORTH_1 } },
+    serverToolUse: 10_000,
+    gpuSecondMicros: GPU_SECOND_MICROS_L4,
+  },
+  {
+    // The Bedrock allow-list widened (ACA-1383): GLM-5 In-Region in three US Regions, priced from
+    // the AWS Price List (2026-11-25 publication, read 2026-11-27); eu-north-1 re-checked there
+    // at the same US$1.20 / US$3.84. Everything else as 2026-11-25.1.
+    version: "2026-11-27.1",
+    sourceDate: "2026-11-27",
+    effectiveFrom: "2026-11-27T00:00:00.000Z",
+    models: { ...CLAUDE_API, "claude-haiku-5-5": HAIKU_5_5_LONG },
+    regional: {
+      "zai.glm-5": {
+        "eu-north-1": GLM_5_EU_NORTH_1,
+        "us-east-1": GLM_5_US,
+        "us-east-2": GLM_5_US,
+        "us-west-2": GLM_5_US,
+      },
+    },
     serverToolUse: 10_000,
     gpuSecondMicros: GPU_SECOND_MICROS_L4,
   },

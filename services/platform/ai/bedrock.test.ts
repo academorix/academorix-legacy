@@ -510,7 +510,7 @@ describe("the provider switch (ai.provider.default, ai.provider.byCapability)", 
   });
 });
 
-describe("Bedrock is locked to GLM-5 in eu-north-1", () => {
+describe("Bedrock is locked to its allow-list (GLM-5; eu-north-1 by default)", () => {
   it("any other model id (main or small) or Region is refused on the server; nothing is called", async () => {
     llm.scriptBedrock([{ text: "should not run" }]);
     const before = await rows(B.tenantId);
@@ -541,7 +541,7 @@ describe("Bedrock is locked to GLM-5 in eu-north-1", () => {
     try {
       await expect(gen(B.coach)).rejects.toMatchObject({
         code: "failed_precondition",
-        message: expect.stringContaining("eu-north-1 only"),
+        message: expect.stringContaining("Bedrock Region eu-west-1 is not allowed"),
       });
     } finally {
       await globalFlag("ai.bedrock.region", null);

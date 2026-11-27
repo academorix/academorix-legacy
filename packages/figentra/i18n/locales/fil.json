@@ -22718,7 +22718,7 @@
   "setting.option.chatProvider.none": "Wala",
   "setting.option.chatProvider.intercom": "Intercom (serbisyong panlabas)",
   "setting.support.chatwoot.baseUrl": "Address ng Chatwoot",
-  "setting.support.chatwoot.baseUrl.description": "Ang self-hosted na Chatwoot, tulad ng https://support.academorix.com.",
+  "setting.support.chatwoot.baseUrl.description": "Ang self-hosted na Chatwoot, tulad ng https://desk.figentra.com.",
   "setting.support.chatwoot.websiteToken": "Website token ng Chatwoot",
   "setting.support.chatwoot.websiteToken.description": "Ang pampublikong token ng inbox ng website, mula sa Chatwoot › Settings › Inboxes › Configuration.",
   "support.mobile.chat.title": "Support chat",

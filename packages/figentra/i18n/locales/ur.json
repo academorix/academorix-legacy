@@ -22059,7 +22059,7 @@
   "setting.option.chatProvider.none": "کوئی نہیں",
   "setting.option.chatProvider.intercom": "Intercom (بیرونی سروس)",
   "setting.support.chatwoot.baseUrl": "Chatwoot کا ایڈریس",
-  "setting.support.chatwoot.baseUrl.description": "سیلف ہوسٹڈ Chatwoot، جیسے https://support.academorix.com۔",
+  "setting.support.chatwoot.baseUrl.description": "سیلف ہوسٹڈ Chatwoot، جیسے https://desk.figentra.com۔",
   "setting.support.chatwoot.websiteToken": "Chatwoot ویب سائٹ ٹوکن",
   "setting.support.chatwoot.websiteToken.description": "ویب سائٹ ان باکس کا عوامی ٹوکن، Chatwoot › Settings › Inboxes › Configuration سے۔",
   "support.mobile.chat.title": "سپورٹ چیٹ",

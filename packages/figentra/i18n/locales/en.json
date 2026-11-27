@@ -26612,7 +26612,7 @@
   "setting.option.chatProvider.intercom": "Intercom (outside service)",
   "setting.option.chatProvider.chatwoot": "Chatwoot (Academorix, Doha)",
   "setting.support.chatwoot.baseUrl": "Chatwoot address",
-  "setting.support.chatwoot.baseUrl.description": "The self-hosted Chatwoot, like https://support.academorix.com.",
+  "setting.support.chatwoot.baseUrl.description": "The self-hosted Chatwoot, like https://desk.figentra.com.",
   "setting.support.chatwoot.websiteToken": "Chatwoot website token",
   "setting.support.chatwoot.websiteToken.description": "The website inbox's public token, from Chatwoot › Settings › Inboxes › Configuration.",
   "support.chat.privacy.chatwoot": "Chat runs on Academorix's own servers, hosted on Google Cloud in Doha, Qatar. It receives your user id, role, academy and its plan, your language and the conversation, plus the browser and IP address details any website receives. Never your email, phone or anyone's child.",

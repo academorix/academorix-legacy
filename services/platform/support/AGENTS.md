@@ -81,8 +81,8 @@
   same name to the client catalogue again: the mobile app asks `GET /support/chat/identity` and
   follows the server's answer, so the two can never disagree.
 - Chatwoot's origin is pinned (`pinnedChatwootOrigin` in @academorix/api, and the
-  `support.chatwoot.baseUrl` validator): support.academorix.com or a staging `support` host under
-  academorix.online, never an operator-chosen host. The identity hash never expires: the only
+  `support.chatwoot.baseUrl` validator): desk.figentra.com (Figentra Desk; staging uses its own test
+  inbox there), never an operator-chosen host. The identity hash never expires: the only
   revocation is rotating the inbox token (docs/runbooks/ops-integrations-uae.md, "Rotation").
 - `support.*` settings are declared in `settings.ts` (spec 049) and read through
   `settings-read.ts` (Effective Values for the caller's academy, cached, dropped on

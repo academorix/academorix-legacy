@@ -22718,7 +22718,7 @@
   "setting.option.chatProvider.none": "هیچ",
   "setting.option.chatProvider.intercom": "Intercom (سرویس بیرونی)",
   "setting.support.chatwoot.baseUrl": "نشانی Chatwoot",
-  "setting.support.chatwoot.baseUrl.description": "Chatwoot میزبانی‌شده توسط خودمان، مانند https://support.academorix.com.",
+  "setting.support.chatwoot.baseUrl.description": "Chatwoot میزبانی‌شده توسط خودمان، مانند https://desk.figentra.com.",
   "setting.support.chatwoot.websiteToken": "توکن وب‌سایت Chatwoot",
   "setting.support.chatwoot.websiteToken.description": "توکن عمومی صندوق ورودی وب‌سایت، از Chatwoot › Settings › Inboxes › Configuration.",
   "support.mobile.chat.title": "گفتگوی پشتیبانی",

@@ -86,6 +86,7 @@ sbom.cdx.json
 !apps/mobile/modules/*/ios/
 !apps/mobile/modules/*/android/
 
-# Terraform (infra/gcp-*, ACA-2103): provider downloads and local plans; the lock file is committed
+# Terraform (infra/gcp-*, ACA-2103; infra/figentra-ops): provider downloads and local plans; the lock file is committed
 infra/gcp-*/**/.terraform/
+infra/figentra-ops/**/.terraform/
 *.tfplan

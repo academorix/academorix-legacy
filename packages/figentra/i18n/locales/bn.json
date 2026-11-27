@@ -22718,7 +22718,7 @@
   "setting.option.chatProvider.none": "কোনোটি নয়",
   "setting.option.chatProvider.intercom": "Intercom (বাইরের সার্ভিস)",
   "setting.support.chatwoot.baseUrl": "Chatwoot ঠিকানা",
-  "setting.support.chatwoot.baseUrl.description": "নিজস্ব সার্ভারে চালানো Chatwoot, যেমন https://support.academorix.com।",
+  "setting.support.chatwoot.baseUrl.description": "নিজস্ব সার্ভারে চালানো Chatwoot, যেমন https://desk.figentra.com।",
   "setting.support.chatwoot.websiteToken": "Chatwoot ওয়েবসাইট টোকেন",
   "setting.support.chatwoot.websiteToken.description": "ওয়েবসাইট ইনবক্সের পাবলিক টোকেন, Chatwoot › Settings › Inboxes › Configuration থেকে।",
   "support.mobile.chat.title": "সাপোর্ট চ্যাট",

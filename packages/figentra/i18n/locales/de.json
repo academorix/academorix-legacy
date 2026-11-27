@@ -22718,7 +22718,7 @@
   "setting.option.chatProvider.none": "Keiner",
   "setting.option.chatProvider.intercom": "Intercom (externer Dienst)",
   "setting.support.chatwoot.baseUrl": "Chatwoot-Adresse",
-  "setting.support.chatwoot.baseUrl.description": "Das selbst gehostete Chatwoot, zum Beispiel https://support.academorix.com.",
+  "setting.support.chatwoot.baseUrl.description": "Das selbst gehostete Chatwoot, zum Beispiel https://desk.figentra.com.",
   "setting.support.chatwoot.websiteToken": "Chatwoot-Website-Token",
   "setting.support.chatwoot.websiteToken.description": "Das öffentliche Token des Website-Postfachs, aus Chatwoot › Einstellungen › Postfächer › Konfiguration.",
   "support.mobile.chat.title": "Support-Chat",

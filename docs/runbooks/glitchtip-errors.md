@@ -1,7 +1,9 @@
-# Error reports to GlitchTip (errors.academorix.com)
+# Error reports to Figentra Errors (GlitchTip, errors.figentra.com)
 
-GlitchTip is a self-hosted, Sentry-compatible error tracker, run by Academorix in the UAE at
-`https://errors.academorix.com`. The apps keep the Sentry SDKs (`@sentry/react`,
+GlitchTip is a self-hosted, Sentry-compatible error tracker. Since 27 Nov (owner decision) it runs as
+**Figentra Errors**, a Figentra company-wide service in the UAE at `https://errors.figentra.com` (project
+`figentra-ops`, `docs/runbooks/gcp-glitchtip.md`); there is one instance, and each Academorix app has a
+project per environment in it. The DSN hosts below are public build configuration, never secrets. The apps keep the Sentry SDKs (`@sentry/react`,
 `@sentry/react-native`, the Rust `sentry` crate on the desktop) and send to whichever server their
 DSN names. Moving from sentry.io to GlitchTip is a **configuration change only**: swap the DSNs, and
 for mobile source maps set `SENTRY_URL`. No code change, no new secret in the backend (the backend
@@ -23,25 +25,26 @@ hierarchy or replay, navigation breadcrumbs only, no tracing.
 
 ## Owner steps (about 30 minutes)
 
-1. **GlitchTip projects.** `https://errors.academorix.com` → sign in → create the organization
-   **academorix** (if it isn't there) → **Projects → Create project** four times, platform as
-   shown: `academorix-mobile` (React Native), `academorix-console` (React), `academorix-web`
-   (React), `academorix-desktop` (Rust). Organization settings → turn on IP scrubbing if your
+1. **GlitchTip projects.** `https://errors.figentra.com` → sign in → create the organization
+   **academorix** (if it isn't there) → **Projects → Create project** once per app **and environment**
+   (one instance serves staging and production, so each environment has its own project and DSN), platform
+   as shown: `academorix-mobile-staging` / `academorix-mobile-production` (React Native),
+   `academorix-console-staging` / `-production` (React), `academorix-web-staging` / `-production` (React),
+   `academorix-desktop-production` (Rust). Organization settings → turn on IP scrubbing if your
    GlitchTip version offers it (the SDKs already send no user or IP).
 2. **Copy each DSN.** Project → Settings → **Client keys (DSN)** → copy the DSN. It looks like
-   `https://<public-key>@errors.academorix.com/<project-id>`. A DSN only lets a client send
+   `https://<public-key>@errors.figentra.com/<project-id>`. A DSN only lets a client send
    events; it is public build config, not a secret.
 3. **Auth token for mobile source maps.** Your avatar → **Profile → Auth tokens → Create** with
    scopes `project:read`, `project:write`, `project:releases`, `org:read`. Copy it once.
 4. **Infisical (https://eu.infisical.com) → project academorix-legacy.** Set, per environment
    (`dev`, `staging`, `prod`):
-   - folder `/apps/mobile`: `EXPO_PUBLIC_SENTRY_DSN` = the mobile DSN; `SENTRY_URL` =
-     `https://errors.academorix.com/`; `SENTRY_ORG` = `academorix`; `SENTRY_PROJECT` =
-     `academorix-mobile`; `SENTRY_AUTH_TOKEN` = step 3's token.
-   - folder `/ci` (`staging`, `prod`): `VITE_SENTRY_DSN` = the console DSN;
-     `NEXT_PUBLIC_SENTRY_DSN` = the web DSN.
-   Use one GlitchTip project per app for every environment (the SDKs tag `environment`), or one
-   project per app per environment if you prefer: then each environment gets its own DSN here.
+   - folder `/apps/mobile`: `EXPO_PUBLIC_SENTRY_DSN` = that environment's mobile DSN; `SENTRY_URL` =
+     `https://errors.figentra.com/`; `SENTRY_ORG` = `academorix`; `SENTRY_PROJECT` =
+     `academorix-mobile-<environment>`; `SENTRY_AUTH_TOKEN` = step 3's token.
+   - folder `/ci` (`staging`, `prod`): `VITE_SENTRY_DSN` = that environment's console DSN;
+     `NEXT_PUBLIC_SENTRY_DSN` = that environment's web DSN.
+   Staging builds always take the **staging** project's DSN, production builds the production one.
 5. **Sync.**
    - EAS: `bash .claude/worktrees/sync-to-eas.sh staging` then `bash .claude/worktrees/sync-to-eas.sh prod`
      (and `dev`). `SENTRY_URL` lands with "secret" visibility (the script makes only

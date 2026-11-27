@@ -201,6 +201,11 @@ jobs:
           (inputs.target == 'sites' ||
           ((inputs.target || 'all') == 'all' && env.DEPLOY_TARGET == 'staging'))
         name: Build + deploy academy websites
+        env:
+          # The KV / D1 page cache (SITE-T37; apps/sites/open-next.config.ts, scripts/cache-bindings.mjs):
+          # on in every environment this job deploys. Staging and staging-aws deploy here directly;
+          # production only behind the `production` GitHub Environment approval (the job's environment).
+          SITES_PAGE_CACHE: kv
         run: bash tools/scripts/deploy-frontends.sh "$SCRIPT_ENV" sites
       - if: steps.guard.outputs.ok == 'true' && env.DEPLOY_TARGET == 'dev'
         name: Dev URLs

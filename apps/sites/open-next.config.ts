@@ -14,11 +14,11 @@ import kvIncrementalCache from "@opennextjs/cloudflare/overrides/incremental-cac
 import memoryQueue from "@opennextjs/cloudflare/overrides/queue/memory-queue";
 import d1NextTagCache from "@opennextjs/cloudflare/overrides/tag-cache/d1-next-tag-cache";
 
-// OFF by default (launch batch F): the KV namespace and D1 database are not set up in the
-// Cloudflare account yet. Build with SITES_PAGE_CACHE=kv (and uncomment the bindings in
-// wrangler.jsonc) to turn the page cache on; without it every visit renders and reads
-// `sites/resolve` through Next's own fetch revalidate, as before.
-const pageCacheOn = process.env.SITES_PAGE_CACHE === "kv";
+// ON (SITE-T37, CTO 26 Nov): every environment's bindings are in wrangler.jsonc, and the frontends
+// workflow deploys with SITES_PAGE_CACHE=kv so the deploy fills in their ids. Build with
+// SITES_PAGE_CACHE=off to turn it off: every visit then renders and reads `sites/resolve` through
+// Next's own fetch revalidate, as before.
+const pageCacheOn = process.env.SITES_PAGE_CACHE !== "off";
 
 export default defineCloudflareConfig(
   pageCacheOn

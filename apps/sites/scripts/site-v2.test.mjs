@@ -720,3 +720,55 @@ test("one frame (L17): announcement, header, sections, footer and not-found shar
     /\.v2-menu\[open\] \.v2-menu-panel \{[^}]*padding: 8px var\(--v2-gutter\) 16px;/,
   );
 });
+
+test("one main action per view (L10): one fill per area, every repeated row or card action outlined", () => {
+  const site = read("components", "v2", "site.tsx");
+  const missing = read("components", "v2", "not-found.tsx");
+  const css = read("public", "v2", "site.css");
+  const FILLED = /v2-btn--(?:brand|light|ink)\b/g;
+  // The fills, by area: the header's button, a hero's main link, a call to action's main link.
+  const header = site.slice(
+    site.indexOf('<div className="v2-header-tools">'),
+    site.indexOf("</header>"),
+  );
+  assert.equal(header.match(FILLED)?.length, 1, "the header");
+  for (const kind of ["hero", "cta"]) {
+    const at = site.indexOf(`case "${kind}": {`);
+    assert.ok(at >= 0, kind);
+    const body = site.slice(at, site.indexOf("\n    case ", at + 1));
+    const actions = body.slice(body.indexOf('<div className="v2-actions">'));
+    // One link takes a fill (brand on a plain ground, white on a coloured one); the other is outlined.
+    const links = [...actions.matchAll(/<V2Link\s+className=\{?([^\n]+)/g)].map((m) => m[1]);
+    assert.equal(links.length, 2, kind);
+    assert.match(links[0], /v2-btn--brand.*v2-btn--light|v2-btn--light.*v2-btn--brand/, kind);
+    assert.match(links[1], /v2-btn--outline-light/, kind);
+  }
+  assert.equal(missing.match(FILLED)?.length, 1, "the not-found page");
+  // Nothing else on a page is filled: the cards' register and the trials' and events' book links
+  // repeat once per row, so they are outlined.
+  assert.equal(site.match(FILLED)?.length, 1 + 2 + 2, "fills outside the header, hero and cta");
+  const programme = site.slice(
+    site.indexOf("function Programme("),
+    site.indexOf("export function V2Section("),
+  );
+  const trials = site.slice(site.indexOf('case "trials": {'), site.indexOf('case "fees": {'));
+  const events = site.slice(
+    site.indexOf("function V2TypedEvents("),
+    site.indexOf("export function V2Main("),
+  );
+  for (const [name, part] of [
+    ["programme cards", programme],
+    ["trials", trials],
+    ["events", events],
+  ]) {
+    assert.doesNotMatch(part, FILLED, name);
+    assert.match(part, /className="v2-btn v2-btn--outline"/, name);
+  }
+  // The outline draws an edge in the words' own colour; the ink fill is gone; no danger look.
+  assert.match(
+    css,
+    /\.v2-btn--outline,\n\.v2-btn--outline-light \{\s*border-color: currentColor;\s*color: inherit !important;/,
+  );
+  assert.doesNotMatch(css, /\.v2-btn--ink/);
+  assert.doesNotMatch(site + missing + css, /--danger\b/);
+});

@@ -427,7 +427,8 @@ function Programme({
           <div className="v2-card-foot">
             {item.fee ? <span className="v2-price">{money(ctx, item.fee)}</span> : <span />}
             {register && item.availability !== "full" ? (
-              <V2Link className="v2-btn v2-btn--ink" ctx={ctx} link={register} />
+              // A card's own action is outlined: the fill is the one main action of a view (L10).
+              <V2Link className="v2-btn v2-btn--outline" ctx={ctx} link={register} />
             ) : null}
           </div>
         ) : null}
@@ -756,7 +757,8 @@ export function V2Section({ s, ctx, first }: { s: PublicSiteSection; ctx: V2Ctx;
                         {it.bookable ? <span className="v2-chip">{ctx.v2.bookable}</span> : null}
                       </div>
                       {it.bookable ? (
-                        <V2Link className="v2-btn v2-btn--brand" ctx={ctx} link={s.booking} />
+                        // One per row, so outlined: the fill is the view's one main action (L10).
+                        <V2Link className="v2-btn v2-btn--outline" ctx={ctx} link={s.booking} />
                       ) : null}
                     </li>
                   );
@@ -897,8 +899,9 @@ function V2TypedEvents({
                   ) : null}
                 </div>
                 {e.bookingUrl && !e.cancelled ? (
+                  // One per row, so outlined: the fill is the view's one main action (L10).
                   <V2Link
-                    className="v2-btn v2-btn--brand"
+                    className="v2-btn v2-btn--outline"
                     ctx={ctx}
                     link={{ label: { [ctx.locale]: ctx.labels.eventBook }, href: e.bookingUrl }}
                   />

@@ -236,14 +236,15 @@ html[data-site="v2"]:lang(ru) .v2-h {
   background: var(--v2-fill);
   color: var(--v2-on-fill) !important;
 }
-.v2-btn--ink {
-  background: var(--v2-ink);
-  color: var(--v2-ground) !important;
-}
 .v2-btn--light {
   background: #ffffff;
   color: #1b1d18 !important;
 }
+/* One main action per view (ui.md L10): a filled button (brand, or white on a coloured band) is the
+   one main action of its area: the header, a hero, a call to action, the not-found page. Anything
+   beside it, and every action repeated on a card or a row (register, book), is outlined in the
+   words' own colour. The public site has no danger actions. */
+.v2-btn--outline,
 .v2-btn--outline-light {
   border-color: currentColor;
   color: inherit !important;

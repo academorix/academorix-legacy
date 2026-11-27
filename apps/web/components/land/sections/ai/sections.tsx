@@ -10,6 +10,7 @@ import type {
   AiChecksSection,
   AiConsentSection,
   AiAllowanceSection,
+  AiHeartSection,
   AiNextSection,
   AiOutputsSection,
   AiQuestionsSection,
@@ -25,6 +26,47 @@ import { RelatedFor } from "../../util/related-products";
 import { JsonLd } from "../../util/json-ld";
 import type { SectionProps } from "../types";
 import { TickList } from "./parts";
+
+/* ------------------------------------------------------------------------------- heart */
+
+/**
+ * `aiHeart` — the Assistant at the heart of the console (WEB-AI, owner 19 Nov): the words, three
+ * points and what it never does beside a working frame of it answering (the live screen the frames
+ * layer draws from the canvas). The Beta mark follows the section's status. Server component.
+ */
+export function AiHeart({ section, site }: SectionProps<AiHeartSection>) {
+  const id = section.anchor ?? section._key;
+  const words = site.settings.land.status;
+  const status = section.status && section.status !== "shipped" ? section.status : null;
+  return (
+    <Section head={false} id={id} tone={section.tone}>
+      <div className="grid items-center gap-10 min-[1000px]:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] min-[1000px]:gap-16">
+        <div className="flex min-w-0 flex-col items-start gap-5">
+          <span className="flex flex-wrap items-center gap-3">
+            {section.eyebrow ? <Eyebrow>{section.eyebrow}</Eyebrow> : null}
+            {status ? <Status kind={status}>{words[status]}</Status> : null}
+          </span>
+          <Title id={`${id}-heading`} mark={section.titleMark} size="h2">
+            {section.title}
+          </Title>
+          {section.lede ? <p className="ld-lead text-muted">{section.lede}</p> : null}
+          <ul className="flex w-full flex-col gap-4">
+            {section.points.map((p) => (
+              <li key={p.title} className="flex flex-col gap-1 border-t border-separator pt-4">
+                <h3 className="ld-h4">{p.title}</h3>
+                <p className="ld-small text-muted">{p.body}</p>
+              </li>
+            ))}
+          </ul>
+          <p className="ld-small font-medium">{section.never}</p>
+        </div>
+        <div className="mx-auto w-full max-w-[640px] min-w-0">
+          <Shot shot={section.shot} sizes="(max-width: 999px) 92vw, 640px" words={words} />
+        </div>
+      </div>
+    </Section>
+  );
+}
 
 /* ---------------------------------------------------------------------------- data out */
 

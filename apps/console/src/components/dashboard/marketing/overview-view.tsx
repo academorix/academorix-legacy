@@ -49,6 +49,7 @@ const AREAS = [
   { to: "/marketing/referrals", label: "nav.item.marketing-referrals" },
   { to: "/marketing/consent", label: "marketing.overview.area.consent" },
   { to: "/marketing/short-links", label: "nav.item.marketing-short-links" },
+  { to: "/marketing/in-app", label: "nav.item.marketing-in-app" },
   { to: "/marketing/settings", label: "nav.item.marketing-settings" },
 ] as const;
 

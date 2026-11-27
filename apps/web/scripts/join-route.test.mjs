@@ -130,3 +130,29 @@ test("a link without a usable token says it is incomplete, in every kind and lan
   const magic = read(WEB, "components", "auth", "magic-link-route.tsx");
   assert.match(magic, /lede=\{token \? labels\.body : labels\.missing\}/);
 });
+
+test("one invite host in every environment: the app's origin is the origin the invite emails use (11.21)", () => {
+  // The services' `siteUrl` per environment (services/lib/env-config.ts) and the app's own copy
+  // (apps/mobile/lib/site-url.ts) must name the same site for production and staging, or a link the
+  // app shares would open a different host than the one the invite email (and the universal-link
+  // claim) uses.
+  const services = read(WEB, "..", "..", "services", "lib", "env-config.ts");
+  const mobile = read(WEB, "..", "mobile", "lib", "site-url.ts");
+  for (const origin of ["https://academorix.com", "https://staging.academorix.com"]) {
+    assert.ok(services.includes(`siteUrl: "${origin}"`), `services name ${origin}`);
+    assert.ok(mobile.includes(`"${origin}"`), `the app names ${origin}`);
+  }
+  // The app's staging and production answers are picked by APP_ENV, in that order.
+  assert.match(
+    mobile,
+    /APP_ENV === "production"\s*\?\s*"https:\/\/academorix\.com"\s*:\s*APP_ENV === "staging"\s*\?\s*"https:\/\/staging\.academorix\.com"/,
+  );
+  // The share sheet and the referral link mint join links through that one origin, never the console's.
+  const share = read(WEB, "..", "mobile", "app", "share-academy.tsx");
+  assert.match(share, /siteUrl\(`\/join\/\$\{tenant\.slug\}`\)/);
+  const referral = read(WEB, "..", "mobile", "lib", "referral.ts");
+  assert.match(referral, /siteUrl\(`\/join\//);
+  // The invite email builds the same path on the services' site origin.
+  const invites = read(WEB, "..", "..", "services", "academy", "people", "invites.ts");
+  assert.match(invites, /\$\{envConfig\(\)\.siteUrl\}\/join\/\$\{encodeURIComponent\(token\)\}/);
+});

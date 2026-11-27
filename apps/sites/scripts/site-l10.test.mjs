@@ -173,6 +173,31 @@ test("L10: the header's button steps back to the flat secondary when the page op
   assert.match(frame, /isCurrent\(ctx, button\.href\) \|\| bookingPage\(ctx\)/);
 });
 
+test("L10: an action repeated on every card or row is never a main button (ACA-969)", () => {
+  // The programme cards' register, the trials' book and the events' book show once per card or row,
+  // so a list of them would show many main actions at once: each is the flat secondary or a link.
+  const keys = (rel) => {
+    const sf = ts.createSourceFile(rel, read(rel), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+    const out = [];
+    const visit = (node) => {
+      if ((ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node)) && main(node))
+        out.push(`${rel}:${sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1}`);
+      ts.forEachChild(node, visit);
+    };
+    visit(sf);
+    return out;
+  };
+  for (const rel of [
+    "components/site/live/programme-card.tsx",
+    "components/site/sections/trials.tsx",
+    "components/site/sections/events.tsx",
+  ]) {
+    const src = read(rel);
+    assert.ok(/st-btn-ghost|look="ghost"|st-link/.test(src), `${rel} draws its row's action`);
+    assert.deepEqual(keys(rel), [], `${rel}: a main button on a card or row`);
+  }
+});
+
 test("L10: the ghost and the key are the existing recipe, no new variant", () => {
   const kit = read("styles/v3/20-kit.css");
   assert.match(kit, /\.ax \.st-btn:not\(\.st-btn-ghost, \.st-btn-quiet\)/);

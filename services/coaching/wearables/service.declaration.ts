@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: The declaration of the wearables service, the one file encore-gen generates the root files from.
+// Boundary: what service.declaration declares and nothing the rest of this unit owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 import { defineService } from "../../lib/kit/declaration";
 
 /*
@@ -54,12 +60,28 @@ nothing. Idempotent: a redelivery deletes zero rows.`,
       {
         name: "wearable-connection-changed",
         export: "wearableConnectionChanged",
-        file: "./events",
+        file: "./src/modules/wearables/events/wearable-events.event",
       },
-      { name: "wearable-session-imported", export: "wearableSessionImported", file: "./events" },
-      { name: "wearable-cost-incurred", export: "wearableCostIncurred", file: "./events" },
-      { name: "footbar-webhook-received", export: "footbarWebhookReceived", file: "./events" },
-      { name: "epts-job-requested", export: "eptsJobRequested", file: "./events" },
+      {
+        name: "wearable-session-imported",
+        export: "wearableSessionImported",
+        file: "./src/modules/wearables/events/wearable-events.event",
+      },
+      {
+        name: "wearable-cost-incurred",
+        export: "wearableCostIncurred",
+        file: "./src/modules/wearables/events/wearable-events.event",
+      },
+      {
+        name: "footbar-webhook-received",
+        export: "footbarWebhookReceived",
+        file: "./src/modules/wearables/events/wearable-events.event",
+      },
+      {
+        name: "epts-job-requested",
+        export: "eptsJobRequested",
+        file: "./src/modules/wearables/events/wearable-events.event",
+      },
     ],
   },
   generated: {
@@ -68,166 +90,55 @@ nothing. Idempotent: a redelivery deletes zero rows.`,
         name: "wearables-placements",
         export: "_enrollments",
         topic: { file: "../../academy/people/events", export: "enrollmentChanged" },
-        handler: { file: "./readmodel", export: "applyEnrollment" },
+        handler: {
+          file: "./src/modules/wearables/listeners/placements-read-model.listener",
+          export: "applyEnrollment",
+        },
       },
       {
         name: "wearables-rewrite-scope-paths",
         export: "_scopeMoves",
         topic: { file: "../../platform/tenancy/events", export: "scopeChanged" },
-        handler: { file: "./readmodel", export: "rewriteScopePaths" }, // the inline arrow, named
+        handler: {
+          file: "./src/modules/wearables/listeners/placements-read-model.listener",
+          export: "rewriteScopePaths",
+        }, // the inline arrow, named
       },
       {
         name: "wearables-epts-job",
         export: "_eptsJobs",
-        topic: { file: "./events", export: "eptsJobRequested" },
+        topic: {
+          file: "./src/modules/wearables/events/wearable-events.event",
+          export: "eptsJobRequested",
+        },
         handler: { file: "./epts", export: "handleEptsJob" }, // the inline arrow, named
         retryPolicy: { minBackoff: "30s", maxBackoff: "10m", maxRetries: 20 },
       },
       {
         name: "wearables-webhook-worker",
         export: "_webhookWorker",
-        topic: { file: "./events", export: "footbarWebhookReceived" },
-        handler: { file: "./webhook", export: "handleWebhookDelivery" }, // the inline arrow, named
+        topic: {
+          file: "./src/modules/wearables/events/wearable-events.event",
+          export: "footbarWebhookReceived",
+        },
+        handler: {
+          file: "./src/modules/wearables/actions/footbar-webhook.action",
+          export: "handleWebhookDelivery",
+        }, // the inline arrow, named
         retryPolicy: { minBackoff: "30s", maxBackoff: "10m", maxRetries: 5 },
       },
     ],
   },
-  endpoints: [
-    {
-      kind: "query",
-      name: "footbarStatus",
-      doc: "One athlete's Footbar link as the family / athlete / coach sees it.",
-      http: {
-        method: "GET",
-        path: "/wearables/footbar/status/:athleteId",
-        expose: true,
-        auth: true,
-      },
-      permission: "member", // the rule is requireForAthlete(wearables.view) on the placement rows, inside the transaction
-      prepare: { file: "./connect", export: "prepareAthleteId" }, // fromPublicId("athlete", ...)
-      request: "{ athleteId: string }",
-      response: "WearableConnectionViewWire",
-      typeImports: [{ from: "./connect", names: ["WearableConnectionViewWire"] }],
-      handler: { file: "./connect", export: "footbarStatusHandler" },
-      finish: { file: "./connect", export: "finishConnectionView" },
-    },
-    {
-      kind: "query",
-      name: "wearableSessions",
-      doc: "An athlete's or a team's imported sessions (newest first, at most 100).",
-      http: { method: "GET", path: "/wearables/sessions", expose: true, auth: true },
-      permission: "member",
-      prepare: { file: "./sessions", export: "prepareSessions" }, // "athleteId or teamId is required"
-      request: "SessionsQuery",
-      response: "{ sessions: WearableSessionRowWire[] }",
-      typeImports: [{ from: "./sessions", names: ["SessionsQuery", "WearableSessionRowWire"] }],
-      handler: { file: "./sessions", export: "wearableSessionsHandler" },
-      finish: { file: "./sessions", export: "finishWearableSessions" },
-    },
-    {
-      kind: "query",
-      name: "wearableSession",
-      doc: "One session with its metrics and EPTS timeline (if fetched).",
-      http: { method: "GET", path: "/wearables/sessions/:id", expose: true, auth: true },
-      permission: "member",
-      prepare: { file: "./sessions", export: "prepareWearableSessionId" },
-      request: "{ id: string }",
-      response: "WearableSessionDetailWire",
-      typeImports: [{ from: "./sessions", names: ["WearableSessionDetailWire"] }],
-      handler: { file: "./sessions", export: "wearableSessionHandler" },
-      finish: { file: "./sessions", export: "finishWearableSession" },
-    },
-    {
-      kind: "query",
-      name: "teamLoad",
-      doc: "Weekly load per rostered athlete of a team (the coach's load report).",
-      http: { method: "GET", path: "/wearables/teams/:teamId/load", expose: true, auth: true },
-      permission: "member",
-      prepare: { file: "./sessions", export: "prepareTeamLoad" }, // fromPublicId + the week window (w, now, since)
-      request: "{ teamId: string; weeks?: Query<number> }",
-      response: "TeamLoadWire",
-      typeImports: [{ from: "./sessions", names: ["TeamLoadWire"] }],
-      handler: { file: "./sessions", export: "teamLoadHandler" },
-      finish: { file: "./sessions", export: "finishTeamLoad" },
-    },
-    {
-      kind: "query",
-      name: "eventLoad",
-      doc: "Every imported session matched to one scheduled session / match.",
-      http: { method: "GET", path: "/wearables/events/:eventId/load", expose: true, auth: true },
-      permission: "member",
-      prepare: { file: "./sessions", export: "prepareEventId" },
-      request: "{ eventId: string }",
-      response: "EventLoadWire",
-      typeImports: [{ from: "./sessions", names: ["EventLoadWire"] }],
-      handler: { file: "./sessions", export: "eventLoadHandler" },
-      finish: { file: "./sessions", export: "finishEventLoad" },
-    },
-    {
-      kind: "query",
-      name: "eptsTimeline",
-      doc: "The latest timeline for a session (null before any confirmed fetch).",
-      http: {
-        method: "GET",
-        path: "/wearables/epts/timeline/:wearableSessionId",
-        expose: true,
-        auth: true,
-      },
-      permission: "member",
-      prepare: { file: "./epts", export: "prepareTimelineRequest" },
-      request: "{ wearableSessionId: string }",
-      response: "{ timeline: EptsTimelineWire | null }",
-      typeImports: [{ from: "./epts-view", names: ["EptsTimelineWire"] }],
-      handler: { file: "./epts", export: "eptsTimelineHandler" }, // fits the generator as it is today
-    },
-    {
-      kind: "query",
-      name: "footbarIntegration",
-      doc: "Settings → Integrations → Footbar: connection counts, the weekly meter, webhook health.",
-      http: { method: "GET", path: "/wearables/footbar-integration", expose: true, auth: true },
-      permission: { key: "settings.tenant.view", scope: null },
-      request: null,
-      response: "FootbarIntegrationWire",
-      typeImports: [{ from: "./integration", names: ["FootbarIntegrationWire"] }],
-      handler: { file: "./integration", export: "footbarIntegrationHandler" },
-      finish: { file: "./integration", export: "finishFootbarIntegration" },
-    },
-    {
-      kind: "action",
-      name: "fetchEpts",
-      doc: "Confirm a quote (the cost was shown) and queue the paid fetch. Returns `preparing`.",
-      http: { method: "POST", path: "/wearables/epts/fetch", expose: true, auth: true },
-      permission: "member", // requireForAthlete(wearables.epts.fetch) inside the transaction, inside the replay
-      idempotency: { op: "fetchEpts" },
-      audit: { action: "epts_request.confirmed" },
-      prepare: { file: "./epts", export: "prepareFetchRequest" },
-      afterCommit: { file: "./epts", export: "publishEptsJob" },
-      request: "FetchEptsRequest",
-      response: "EptsTimelineWire",
-      typeImports: [
-        { from: "./epts", names: ["FetchEptsRequest"] },
-        { from: "./epts-view", names: ["EptsTimelineWire"] },
-      ],
-      handler: { file: "./epts", export: "fetchEptsHandler" },
-    },
-    {
-      kind: "action",
-      name: "disconnectFootbar",
-      doc: "Purge the tokens, stop the sync, apply the retention choice.",
-      http: { method: "POST", path: "/wearables/footbar/disconnect", expose: true, auth: true },
-      permission: "member",
-      idempotency: { op: "disconnectFootbar" },
-      audit: { action: "wearable_connection.disconnected" },
-      prepare: { file: "./connect", export: "prepareDisconnect" },
-      afterCommit: { file: "./connect", export: "afterDisconnect" },
-      finish: { file: "./connect", export: "finishDisconnect" },
-      request: "DisconnectRequest",
-      response: "WearableConnectionViewWire",
-      typeImports: [
-        { from: "./connect", names: ["DisconnectRequest", "WearableConnectionViewWire"] },
-      ],
-      handler: { file: "./connect", export: "disconnectFootbarHandler" },
-    },
+  order: [
+    "footbarStatus",
+    "wearableSessions",
+    "wearableSession",
+    "teamLoad",
+    "eventLoad",
+    "eptsTimeline",
+    "footbarIntegration",
+    "fetchEpts",
+    "disconnectFootbar",
   ],
   handWritten: {
     endpoints: [
@@ -235,12 +146,12 @@ nothing. Idempotent: a redelivery deletes zero rows.`,
       { export: "footbarCallback", file: "./connect" },
       { export: "confirmFootbarConnect", file: "./connect" },
       { export: "quoteEpts", file: "./epts" },
-      { export: "footbarWebhook", file: "./webhook" },
+      { export: "footbarWebhook", file: "./src/modules/wearables/actions/footbar-webhook.action" },
       { export: "demoCoverage", file: "./demo-data" },
       { export: "seedDemoFootbarSandbox", file: "./demo-data" },
-      { export: "purgeAll", file: "./demo-purge" },
-      { export: "purgeReviewTenant", file: "./demo-purge" },
-      { export: "purgeSample", file: "./demo-purge" },
+      { export: "purgeAll", file: "./src/modules/wearables/actions/demo-purge.action" },
+      { export: "purgeReviewTenant", file: "./src/modules/wearables/actions/demo-purge.action" },
+      { export: "purgeSample", file: "./src/modules/wearables/actions/demo-purge.action" },
     ],
   },
 });

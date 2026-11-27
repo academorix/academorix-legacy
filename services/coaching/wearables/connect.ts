@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: connect, part of this unit.
+// Boundary: what connect declares and nothing the rest of this unit owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 import { fromPublicId, newPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
 import {
   checkCanConnect,
@@ -20,15 +26,24 @@ import { tenantCaller } from "../../lib/authz";
 import { guard, coded } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { sha256Hex } from "@academorix/backend-kit/token-crypto";
-import { allowedForAthlete, athleteAccess, requireForAthlete } from "./access";
+import {
+  allowedForAthlete,
+  athleteAccess,
+  requireForAthlete,
+} from "./src/modules/wearables/access/athlete-access.policy";
 import { recordAudit, recordSystemAudit } from "./audit-publish";
 import { refusedRaw, type RateLimitRule } from "../../lib/rate-limit";
 import { idempotencyStore } from "./cache";
 import { fakeProviders } from "../../lib/provider-mode";
-import { footbarClientSecret, footbarConfig, footbarFetch, tokenKeyring } from "./config";
+import {
+  footbarClientSecret,
+  footbarConfig,
+  footbarFetch,
+  tokenKeyring,
+} from "./src/modules/wearables/services/footbar-config.service";
 import { ConnectionRow, ConsentRow, SessionRow, EptsRow, type Connection } from "./entities";
-import { wearableConnectionChanged } from "./events";
-import { clientFor, sealTokens } from "./footbar";
+import { wearableConnectionChanged } from "./src/modules/wearables/events/wearable-events.event";
+import { clientFor, sealTokens } from "./src/modules/wearables/services/footbar-client.service";
 import { publicLimits } from "./limits";
 import { getOrm } from "./orm";
 import { academyName, userNames } from "./names";

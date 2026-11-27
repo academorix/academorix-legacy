@@ -1031,7 +1031,7 @@
    "internalJob": true,
    "supersedes": null,
    "webhookEvents": [],
-   "source": "services/coaching/wearables/events.ts",
+   "source": "services/coaching/wearables/src/modules/wearables/events/wearable-events.event.ts",
    "subscriptions": [
     {
      "name": "wearables-epts-job",
@@ -1231,7 +1231,7 @@
    "internalJob": true,
    "supersedes": null,
    "webhookEvents": [],
-   "source": "services/coaching/wearables/events.ts",
+   "source": "services/coaching/wearables/src/modules/wearables/events/wearable-events.event.ts",
    "subscriptions": [
     {
      "name": "wearables-webhook-worker",
@@ -3017,7 +3017,7 @@
    "internalJob": false,
    "supersedes": null,
    "webhookEvents": [],
-   "source": "services/coaching/wearables/events.ts",
+   "source": "services/coaching/wearables/src/modules/wearables/events/wearable-events.event.ts",
    "subscriptions": [
     {
      "name": "notifications-wearables",
@@ -3036,7 +3036,7 @@
    "internalJob": false,
    "supersedes": null,
    "webhookEvents": [],
-   "source": "services/coaching/wearables/events.ts",
+   "source": "services/coaching/wearables/src/modules/wearables/events/wearable-events.event.ts",
    "subscriptions": [
     {
      "name": "finance-wearable-costs",
@@ -3055,7 +3055,7 @@
    "internalJob": false,
    "supersedes": null,
    "webhookEvents": [],
-   "source": "services/coaching/wearables/events.ts",
+   "source": "services/coaching/wearables/src/modules/wearables/events/wearable-events.event.ts",
    "subscriptions": [
     {
      "name": "development-wearable-suggestions",

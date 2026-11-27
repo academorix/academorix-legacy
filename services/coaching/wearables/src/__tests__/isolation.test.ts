@@ -2,12 +2,12 @@ import { withTenant } from "@academorix/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { wearables } from "~encore/clients";
 
-import { idem } from "../../lib/testing";
-import { setFootbarFetchForTests } from "./config";
-import { handleFootbarCallback } from "./connect";
-import { ConnectionRow, SessionRow } from "./entities";
-import { getOrm } from "./orm";
-import { fakeFootbar, wearablesWorld, type WearablesWorld } from "./test-world";
+import { idem } from "../../../../lib/testing";
+import { setFootbarFetchForTests } from "../modules/wearables/services/footbar-config.service";
+import { handleFootbarCallback } from "../../connect";
+import { ConnectionRow, SessionRow } from "../../entities";
+import { getOrm } from "../../orm";
+import { fakeFootbar, wearablesWorld, type WearablesWorld } from "../contracts/testing/test-world";
 
 const code = async (p: Promise<unknown>) => {
   try {

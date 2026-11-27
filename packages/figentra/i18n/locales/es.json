@@ -30405,5 +30405,9 @@
   "console.home.today.brief.preparing": "Tu resumen de la mañana se está preparando.",
   "console.home.today.area.reports": "Informes",
   "console.home.today.kind.family_weekly": "Resumen semanal",
-  "console.studio.moreActions": "Más acciones del panel"
+  "console.studio.moreActions": "Más acciones del panel",
+  "console.video.sampleResult.body": "Generado por el motor de demostración, no a partir de tu vídeo.",
+  "console.video.sampleResult.title": "Resultado de muestra",
+  "mobile.video.sampleResult.body": "Generado por el motor de demostración, no a partir de tu video.",
+  "mobile.video.sampleResult.title": "Resultado de muestra"
 }

@@ -30386,5 +30386,9 @@
   "console.home.today.brief.preparing": "Votre point du matin est en préparation.",
   "console.home.today.area.reports": "Bilans",
   "console.home.today.kind.family_weekly": "Résumé de la semaine",
-  "console.studio.moreActions": "Autres actions du tableau de bord"
+  "console.studio.moreActions": "Autres actions du tableau de bord",
+  "console.video.sampleResult.body": "Produit par le moteur de démonstration, pas à partir de votre vidéo.",
+  "console.video.sampleResult.title": "Exemple de résultat",
+  "mobile.video.sampleResult.body": "Produit par le moteur de démonstration, pas à partir de votre vidéo.",
+  "mobile.video.sampleResult.title": "Exemple de résultat"
 }

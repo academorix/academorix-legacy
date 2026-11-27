@@ -6,6 +6,7 @@ import {
   type SkillChallengeKind,
 } from "@academorix/domain";
 import {
+  anySampleResult,
   isApiError,
   type SkillAttemptView,
   type SkillBoardRow,
@@ -36,6 +37,7 @@ import { ConfirmDialog, type ConfirmSpec } from "../crud";
 import { formatDate, formatNumber } from "../format";
 import { EnumCombobox, TeamCombobox } from "../pickers";
 import { DetailSkeleton, ErrorNote, PageHeader, Panel } from "../ui";
+import { SampleResultNotice } from "./sample-result-notice";
 
 /*
  * Skills challenges (AI scope wave 2; behind `video.skillsChallenges`).
@@ -349,6 +351,8 @@ export function SkillChallengeDetailView({ id }: { id: Id<"skillChallenge"> }) {
           ) : null
         }
       />
+      {/* A page notice: the board or an attempt holds a score the demo engine made (server's mark). */}
+      <SampleResultNotice sample={d.sample || anySampleResult(d.attempts)} />
       {c.note ? <p className="type-small">{c.note}</p> : null}
       {d.coach && toReview.length ? (
         <Panel description={t("console.skills.reviewHelp")} title={t("console.skills.reviewTitle")}>

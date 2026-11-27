@@ -30407,5 +30407,9 @@
   "console.home.today.brief.preparing": "Ваша утренняя сводка готовится.",
   "console.home.today.area.reports": "Отчёты",
   "console.home.today.kind.family_weekly": "Недельная сводка",
-  "console.studio.moreActions": "Другие действия с панелью"
+  "console.studio.moreActions": "Другие действия с панелью",
+  "console.video.sampleResult.body": "Создано демонстрационным движком, а не по вашему видео.",
+  "console.video.sampleResult.title": "Пример результата",
+  "mobile.video.sampleResult.body": "Создано демонстрационным движком, а не по вашему видео.",
+  "mobile.video.sampleResult.title": "Пример результата"
 }

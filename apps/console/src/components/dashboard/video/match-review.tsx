@@ -49,6 +49,7 @@ import { EventsTimelinePanel } from "./events-timeline";
 import { AnalysingPanel, FailedRetryPanel } from "./failed-retry";
 import { AskAboutMatch, StudioMomentPanel } from "./moment";
 import { PlayerStatsPanel } from "./player-stats";
+import { SampleResultNotice } from "./sample-result-notice";
 
 /*
  * /competition/video/:fixtureId — the coach's match video review (phase 5a, ADR 0041; artboard
@@ -143,6 +144,9 @@ export function MatchReview({ fixtureId }: { fixtureId: Id<"fixture"> }) {
           )
         }
       />
+      {/* A page notice: every result on this page (identities, stats, plan against actual, the
+          events timeline, moments) comes from the same run, which the server marked. */}
+      {m ? <SampleResultNotice sample={m.sample} /> : null}
       {!m ? (
         <Panel title={t("console.video.howTitle")}>
           <p className="type-small text-muted">{t("console.video.howBody")}</p>

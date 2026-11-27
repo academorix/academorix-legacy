@@ -30407,5 +30407,9 @@
   "console.home.today.brief.preparing": "Your morning brief is being prepared.",
   "console.home.today.area.reports": "Reports",
   "console.home.today.kind.family_weekly": "Weekly summary",
-  "console.studio.moreActions": "More dashboard actions"
+  "console.studio.moreActions": "More dashboard actions",
+  "console.video.sampleResult.body": "Made by the demo engine, not from your video.",
+  "console.video.sampleResult.title": "Sample result",
+  "mobile.video.sampleResult.body": "Made by the demo engine, not from your video.",
+  "mobile.video.sampleResult.title": "Sample result"
 }

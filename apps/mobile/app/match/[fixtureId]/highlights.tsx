@@ -10,6 +10,7 @@ import { Alert, Text, View } from "react-native";
 import { Empty } from "@/components/ui/empty";
 import { MessageScreen } from "@/components/ui/message-screen";
 import { useChalk } from "@/components/story/dark";
+import { SampleResultNotice } from "@/components/video/sample-result-notice";
 import { HeroPoster } from "@/components/ui/hero-poster";
 import { Icon } from "@/components/ui/icon";
 import { GlassTag } from "@/components/ui/media-stage";
@@ -101,6 +102,8 @@ function ReelCard({ reel: r }: { reel: HighlightReelView }) {
   const seconds = formatNumber(r.durationMs / 1000, { maximumFractionDigits: 0 });
   return (
     <View className="gap-2">
+      {/* Each reel carries the server's marker. */}
+      <SampleResultNotice sample={r.sample} />
       <PhotoCard
         testID={`video.highlights.watch.${r.id}`}
         programme={programmeOf(r.sportKey)}

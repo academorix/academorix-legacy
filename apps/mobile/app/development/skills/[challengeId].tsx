@@ -1,4 +1,4 @@
-import type { SkillAttemptView, SkillBoardRow } from "@academorix/api";
+import { anySampleResult, type SkillAttemptView, type SkillBoardRow } from "@academorix/api";
 import {
   useCloseSkillChallenge,
   useDeleteSkillAttempt,
@@ -28,6 +28,7 @@ import { Rise } from "@/components/ui/rise";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Section } from "@/components/ui/section";
 import { StripeRow } from "@/components/ui/stripe-row";
+import { SampleResultNotice } from "@/components/video/sample-result-notice";
 import { ToneGlow } from "@/components/ui/tone-glow";
 import { DataNum } from "@/components/ui/typography";
 import { useIsOnline } from "@/lib/connectivity";
@@ -110,6 +111,8 @@ export default function SkillChallengeScreen() {
               {c.note ? (
                 <Text className="font-body text-base text-foreground">{memberText(c.note)}</Text>
               ) : null}
+              {/* The board or an attempt holds a score the demo engine made (server's mark). */}
+              <SampleResultNotice sample={d.sample || anySampleResult(d.attempts)} />
             </Rise>
 
             {!online && (d.coach || d.attempts.some((x) => x.canDelete)) ? (

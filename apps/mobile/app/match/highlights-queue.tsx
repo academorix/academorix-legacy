@@ -26,6 +26,7 @@ import { HeroPoster } from "@/components/ui/hero-poster";
 import { Rise } from "@/components/ui/rise";
 import { Face } from "@/components/ui/staff-avatar";
 import { StripeRow } from "@/components/ui/stripe-row";
+import { SampleResultNotice } from "@/components/video/sample-result-notice";
 import { useIsOnline } from "@/lib/connectivity";
 import { formatNumber, longDate } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
@@ -110,6 +111,8 @@ function QueueItem({ reel: r }: { reel: HighlightReelView }) {
         />
       }
     >
+      {/* Each reel carries the server's marker. */}
+      <SampleResultNotice sample={r.sample} />
       <View className="flex-row flex-wrap gap-2">
         <Pill
           label={t("mobile.video.highlights.blurred", { count: r.blurredTracks })}

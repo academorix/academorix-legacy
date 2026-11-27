@@ -34,6 +34,7 @@ import {
 import { bundleMeta } from "./build/bundle-meta.ts";
 import { devToolsBuild, withoutDevTools } from "./build/dev-tools.ts";
 import { isEncoreClient, stripServiceBinds } from "./build/encore-binds.ts";
+import { heroUiProCss } from "./build/heroui-pro-css.ts";
 import {
   isMaplibreSource,
   MAPLIBRE_WORKER_CHUNK,
@@ -393,6 +394,17 @@ export default defineConfig(({ mode }) => {
       bundleMeta(
         fileURLToPath(new URL("./node_modules/.cache/console-bundle/chunks.json", import.meta.url)),
       ),
+      // HeroUI Pro's CSS for the components the console uses only (build/heroui-pro-css.json, generated
+      // and checked by scripts/heroui-pro-css.mjs): `@heroui-pro/react/css` in src/styles.css resolves
+      // to that subset of Pro's compiled sheet. Fails the build when the list is out of date.
+      heroUiProCss({
+        consoleDir: fileURLToPath(new URL(".", import.meta.url)),
+        repoRoot: fileURLToPath(new URL("../..", import.meta.url)),
+        listFile: fileURLToPath(new URL("./build/heroui-pro-css.json", import.meta.url)),
+        outFile: fileURLToPath(
+          new URL("./node_modules/.cache/heroui-pro-css/heroui-pro.css", import.meta.url),
+        ),
+      }),
       tailwindcss(),
       VitePWA({
         registerType: "autoUpdate",

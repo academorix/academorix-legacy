@@ -33369,5 +33369,17 @@
   "ops.detail.dpa.acceptedBy": "Accepté le {at} par {name}",
   "console.signup.academy.dpaLink": "Lire l’accord",
   "console.signup.academy.dpa": "En créant l’académie, vous acceptez en son nom l’accord de traitement des données ({version}).",
-  "ops.requirements.decide.academyReasonNoNumber": "Décrivez le problème ; ne saisissez pas le numéro."
+  "ops.requirements.decide.academyReasonNoNumber": "Décrivez le problème ; ne saisissez pas le numéro.",
+  "console.assistant.handoff.stopped": "Arrêté. Rien n'a été modifié.",
+  "console.assistant.handoff.dismissLabel": "Retirer {label} du panneau",
+  "console.assistant.handoff.waiting": "Envoyez-le depuis la zone ci-dessous quand vous êtes prêt.",
+  "console.assistant.handoff.needsAnswer": "L'Assistant vous pose une question ci-dessous.",
+  "console.assistant.handoff.action": "Confier à l'Assistant",
+  "console.assistant.handoff.dismiss": "Effacer",
+  "console.assistant.handoff.keepWorking": "Vous pouvez continuer à travailler. L'Assistant vous préviendra quand le brouillon sera prêt.",
+  "console.assistant.handoff.needsApproval": "Brouillon, rien n'est encore envoyé. Vérifiez-le ci-dessous, puis confirmez.",
+  "console.assistant.handoff.ready": "Terminé. La réponse est ci-dessous.",
+  "console.assistant.handoff.stopLabel": "Arrêter le travail sur {label}",
+  "console.assistant.handoff.workingOn": "En cours : {label}",
+  "console.assistant.handoff.stop": "Arrêter"
 }

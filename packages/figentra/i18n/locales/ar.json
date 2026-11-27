@@ -33399,5 +33399,17 @@
   "notifications.staff.video_analysis_failed.body": "تعذّر إكمال التحليل. افتح المباراة وحاول مرة أخرى.",
   "console.video.events.kind.shot": "تسديدة",
   "ops.requirements.reviewDocOf": "راجِع {document} من {name}",
-  "ops.requirements.decide.academyReasonNoNumber": "صِف المشكلة، ولا تكتب الرقم."
+  "ops.requirements.decide.academyReasonNoNumber": "صِف المشكلة، ولا تكتب الرقم.",
+  "console.assistant.handoff.ready": "تم. الإجابة أدناه.",
+  "console.assistant.handoff.workingOn": "يعمل على: {label}",
+  "console.assistant.handoff.waiting": "أرسلها من المربع أدناه عندما تكون جاهزًا.",
+  "console.assistant.handoff.needsAnswer": "طرح عليك سؤالًا واحدًا أدناه.",
+  "console.assistant.handoff.needsApproval": "مسودة، لم يُرسل شيء بعد. راجعها أدناه ثم أكّدها.",
+  "console.assistant.handoff.stopLabel": "أوقف العمل على {label}",
+  "console.assistant.handoff.dismiss": "مسح",
+  "console.assistant.handoff.stop": "إيقاف",
+  "console.assistant.handoff.stopped": "توقّف. لم يتغيّر شيء.",
+  "console.assistant.handoff.dismissLabel": "امسح {label} من اللوحة",
+  "console.assistant.handoff.keepWorking": "يمكنك متابعة عملك. سيخبرك المساعد عندما تصبح المسودة جاهزة.",
+  "console.assistant.handoff.action": "سلّمها للمساعد"
 }

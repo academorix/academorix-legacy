@@ -33387,5 +33387,17 @@
   "ops.detail.dpa.none": "No registrado",
   "mobile.footbar.connect.pointRating": "La valoración de partido propia de Footbar: una puntuación de 0 a 5 que Footbar calcula para cada partido que juega {name}. Es la evaluación de Footbar, no la de un entrenador.",
   "console.signup.academy.dpa": "Al crear la academia, aceptas en su nombre el acuerdo de tratamiento de datos ({version}).",
-  "ops.requirements.decide.academyReasonNoNumber": "Describe el problema; no escribas el número."
+  "ops.requirements.decide.academyReasonNoNumber": "Describe el problema; no escribas el número.",
+  "console.assistant.handoff.needsApproval": "Borrador, aún no se ha enviado nada. Revísalo abajo y confirma.",
+  "console.assistant.handoff.ready": "Listo. La respuesta está abajo.",
+  "console.assistant.handoff.stopped": "Detenido. No se cambió nada.",
+  "console.assistant.handoff.waiting": "Envíalo desde el cuadro de abajo cuando estés listo.",
+  "console.assistant.handoff.dismissLabel": "Quitar {label} del panel",
+  "console.assistant.handoff.dismiss": "Quitar",
+  "console.assistant.handoff.keepWorking": "Puedes seguir trabajando. El Asistente te avisará cuando el borrador esté listo.",
+  "console.assistant.handoff.workingOn": "Trabajando en: {label}",
+  "console.assistant.handoff.stop": "Detener",
+  "console.assistant.handoff.action": "Pasar al Asistente",
+  "console.assistant.handoff.stopLabel": "Dejar de trabajar en {label}",
+  "console.assistant.handoff.needsAnswer": "El Asistente te hizo una pregunta abajo."
 }

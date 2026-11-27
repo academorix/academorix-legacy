@@ -33387,5 +33387,17 @@
   "ops.detail.dpa.label": "Acordo de tratamento de dados",
   "ops.detail.dpa.acceptedBy": "Aceito em {at} por {name}",
   "mobile.footbar.connect.pointRating": "A nota de partida própria do Footbar: uma pontuação de 0 a 5 que o Footbar calcula para cada partida que {name} joga. É a avaliação do Footbar, não a de um treinador.",
-  "ops.requirements.decide.academyReasonNoNumber": "Descreva o problema; não digite o número."
+  "ops.requirements.decide.academyReasonNoNumber": "Descreva o problema; não digite o número.",
+  "console.assistant.handoff.dismissLabel": "Tirar {label} do painel",
+  "console.assistant.handoff.stop": "Parar",
+  "console.assistant.handoff.waiting": "Envie pela caixa abaixo quando estiver pronto.",
+  "console.assistant.handoff.needsAnswer": "O Assistente fez uma pergunta para você abaixo.",
+  "console.assistant.handoff.stopped": "Parado. Nada foi alterado.",
+  "console.assistant.handoff.ready": "Pronto. A resposta está abaixo.",
+  "console.assistant.handoff.action": "Passar para o Assistente",
+  "console.assistant.handoff.stopLabel": "Parar o trabalho em {label}",
+  "console.assistant.handoff.workingOn": "Trabalhando em: {label}",
+  "console.assistant.handoff.needsApproval": "Rascunho, nada foi enviado ainda. Confira abaixo e confirme.",
+  "console.assistant.handoff.dismiss": "Limpar",
+  "console.assistant.handoff.keepWorking": "Você pode continuar trabalhando. O Assistente avisa quando o rascunho estiver pronto."
 }

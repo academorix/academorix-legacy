@@ -12,5 +12,11 @@ export {
   type OpenAssistantOptions,
 } from "./assistant-context";
 export { AssistantRegistrar } from "./assistant-registrar";
+export {
+  HandToAssistant,
+  useHandToAssistant,
+  type HandToAssistantRequest,
+} from "./hand-to-assistant";
+export type { AssistantHandoff } from "./handoff-model";
 export { quickActions, suggestedPrompts } from "./prompts";
 export { SummariseChip } from "./summarise-chip";

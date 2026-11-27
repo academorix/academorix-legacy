@@ -33399,5 +33399,17 @@
   "ops.settings.notEditable": "Not editable here",
   "ops.settings.list.empty": "No entries",
   "ops.requirements.ask.confirm": "Ask the academy",
-  "ops.requirements.decide.academyReasonNoNumber": "Describe the problem; don't type the number."
+  "ops.requirements.decide.academyReasonNoNumber": "Describe the problem; don't type the number.",
+  "console.assistant.handoff.dismissLabel": "Clear {label} from the panel",
+  "console.assistant.handoff.workingOn": "Working on: {label}",
+  "console.assistant.handoff.needsApproval": "Draft, nothing sent yet. Check it below and confirm.",
+  "console.assistant.handoff.keepWorking": "You can keep working. It will tell you when the draft is ready.",
+  "console.assistant.handoff.stopLabel": "Stop working on {label}",
+  "console.assistant.handoff.dismiss": "Clear",
+  "console.assistant.handoff.stopped": "Stopped. Nothing was changed.",
+  "console.assistant.handoff.stop": "Stop",
+  "console.assistant.handoff.action": "Hand to the Assistant",
+  "console.assistant.handoff.ready": "Done. The answer is below.",
+  "console.assistant.handoff.waiting": "Send it from the box below when you're ready.",
+  "console.assistant.handoff.needsAnswer": "It asked you one question below."
 }

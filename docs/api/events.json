@@ -3,8 +3,8 @@
  "version": 1,
  "totals": {
   "topics": 123,
-  "subscriptions": 269,
-  "cronJobs": 99,
+  "subscriptions": 278,
+  "cronJobs": 105,
   "services": 47
  },
  "topics": [
@@ -92,6 +92,16 @@
      "source": "services/comms/community/lifecycle.ts"
     },
     {
+     "name": "marketing-site-asks-erased",
+     "service": "marketing",
+     "source": "services/comms/marketing/site-asks-erasure.ts"
+    },
+    {
+     "name": "marketing-site-ops-erased",
+     "service": "marketing",
+     "source": "services/comms/marketing/site-ops-erasure.ts"
+    },
+    {
      "name": "medical-account-erased",
      "service": "medical",
      "source": "services/care/medical/member-erasure.ts"
@@ -120,6 +130,11 @@
      "name": "safety-account-erased",
      "service": "safety",
      "source": "services/care/safety/member-erasure.ts"
+    },
+    {
+     "name": "tenancy-domain-account-erased",
+     "service": "tenancy",
+     "source": "services/platform/tenancy/domain-erasure.ts"
     },
     {
      "name": "tenancy-requirements-account-erased",
@@ -301,6 +316,11 @@
      "name": "development-athlete-facts",
      "service": "development",
      "source": "services/coaching/development/subscriptions.ts"
+    },
+    {
+     "name": "marketing-site-image-athletes",
+     "service": "marketing",
+     "source": "services/comms/marketing/site-images.ts"
     },
     {
      "name": "safety-athlete-updates",
@@ -764,6 +784,11 @@
      "source": "services/comms/community/lifecycle.ts"
     },
     {
+     "name": "marketing-site-image-consent",
+     "service": "marketing",
+     "source": "services/comms/marketing/site-images.ts"
+    },
+    {
      "name": "video-analysis-consent",
      "service": "video-analysis",
      "source": "services/coaching/video-analysis/internal.ts"
@@ -852,7 +877,7 @@
     {
      "name": "documents-records",
      "service": "documents",
-     "source": "services/care/documents/records.ts"
+     "source": "services/care/documents/api.ts"
     },
     {
      "name": "frontdesk-approvals-documents",
@@ -973,7 +998,7 @@
     {
      "name": "wearables-placements",
      "service": "wearables",
-     "source": "services/coaching/wearables/subscriptions.ts"
+     "source": "services/coaching/wearables/readmodel.ts"
     }
    ]
   },
@@ -1011,26 +1036,7 @@
     {
      "name": "wearables-epts-job",
      "service": "wearables",
-     "source": "services/coaching/wearables/subscriptions.ts"
-    }
-   ]
-  },
-  {
-   "topic": "erasure-certificate-issued",
-   "export": "erasureCertificateIssued",
-   "service": "tenancy",
-   "payload": "ErasureCertificateIssuedV1",
-   "version": 1,
-   "delivery": "at-least-once",
-   "internalJob": false,
-   "supersedes": null,
-   "webhookEvents": [],
-   "source": "services/platform/tenancy/events.ts",
-   "subscriptions": [
-    {
-     "name": "identity-erasure-certificate-mail",
-     "service": "identity",
-     "source": "services/platform/identity/erasure-certificate-mail.ts"
+     "source": "services/coaching/wearables/epts.ts"
     }
    ]
   },
@@ -1161,6 +1167,11 @@
    "source": "services/academy/competition/events.ts",
    "subscriptions": [
     {
+     "name": "marketing-site-results-fixture-changed",
+     "service": "marketing",
+     "source": "services/comms/marketing/site-results-cache.ts"
+    },
+    {
      "name": "notifications-fixtures",
      "service": "notifications",
      "source": "services/platform/notifications/subscriptions.ts"
@@ -1206,7 +1217,7 @@
     {
      "name": "wearables-webhook-worker",
      "service": "wearables",
-     "source": "services/coaching/wearables/subscriptions.ts"
+     "source": "services/coaching/wearables/webhook.ts"
     }
    ]
   },
@@ -1345,6 +1356,11 @@
      "name": "community-leavers",
      "service": "community",
      "source": "services/comms/community/lifecycle.ts"
+    },
+    {
+     "name": "marketing-site-coach-role",
+     "service": "marketing",
+     "source": "services/comms/marketing/site-coach-cache.ts"
     },
     {
      "name": "safety-dsl-rota",
@@ -2130,7 +2146,7 @@
     {
      "name": "wearables-rewrite-scope-paths",
      "service": "wearables",
-     "source": "services/coaching/wearables/subscriptions.ts"
+     "source": "services/coaching/wearables/readmodel.ts"
     }
    ]
   },
@@ -2326,6 +2342,11 @@
      "source": "services/academy/front-desk/settings-read.ts"
     },
     {
+     "name": "marketing-site-coach-answer",
+     "service": "marketing",
+     "source": "services/comms/marketing/site-coach-cache.ts"
+    },
+    {
      "name": "messaging-settings-cache",
      "service": "messaging",
      "source": "services/comms/messaging/settings-read.ts"
@@ -2397,6 +2418,11 @@
      "name": "calendar-sync-staff-links",
      "service": "calendar-sync",
      "source": "services/academy/calendar-sync/api.ts"
+    },
+    {
+     "name": "marketing-site-coach-staff",
+     "service": "marketing",
+     "source": "services/comms/marketing/site-coach-cache.ts"
     },
     {
      "name": "reports-staff",
@@ -2517,6 +2543,25 @@
      "name": "scheduling-teams",
      "service": "scheduling",
      "source": "services/academy/scheduling/subscriptions.ts"
+    }
+   ]
+  },
+  {
+   "topic": "team-site-changed",
+   "export": "teamSiteChanged",
+   "service": "competition",
+   "payload": "TeamSiteChangedV1",
+   "version": 1,
+   "delivery": "at-least-once",
+   "internalJob": false,
+   "supersedes": null,
+   "webhookEvents": [],
+   "source": "services/academy/competition/events.ts",
+   "subscriptions": [
+    {
+     "name": "marketing-site-results-team-site-changed",
+     "service": "marketing",
+     "source": "services/comms/marketing/site-results-cache.ts"
     }
    ]
   },
@@ -3157,13 +3202,6 @@
    "source": "services/insights/assistant/jobs.ts"
   },
   {
-   "name": "attendance-outbox-relay",
-   "service": "attendance",
-   "schedule": null,
-   "every": "1m",
-   "source": "services/academy/attendance/outbox.ts"
-  },
-  {
    "name": "audit-retention-sweep",
    "service": "audit",
    "schedule": null,
@@ -3294,7 +3332,7 @@
    "service": "documents",
    "schedule": "0 6 * * *",
    "every": null,
-   "source": "services/care/documents/cron.ts"
+   "source": "services/care/documents/api.ts"
   },
   {
    "name": "files-export-purge",
@@ -3302,13 +3340,6 @@
    "schedule": null,
    "every": "1h",
    "source": "services/platform/files/exports.ts"
-  },
-  {
-   "name": "files-object-cleanup",
-   "service": "files",
-   "schedule": null,
-   "every": "1h",
-   "source": "services/platform/files/object-cleanup.ts"
   },
   {
    "name": "files-scan-sweep",
@@ -3336,7 +3367,7 @@
    "service": "frontdesk",
    "schedule": "30 2 * * *",
    "every": null,
-   "source": "services/academy/front-desk/cron.ts"
+   "source": "services/academy/front-desk/visitors.ts"
   },
   {
    "name": "iam-invite-reminder-sweep",
@@ -3416,11 +3447,60 @@
    "source": "services/comms/marketing/api-campaigns.ts"
   },
   {
+   "name": "marketing-site-downloads-sweep",
+   "service": "marketing",
+   "schedule": null,
+   "every": "1h",
+   "source": "services/comms/marketing/site-downloads.ts"
+  },
+  {
+   "name": "marketing-site-forms-sweep",
+   "service": "marketing",
+   "schedule": null,
+   "every": "5m",
+   "source": "services/comms/marketing/site-forms.ts"
+  },
+  {
+   "name": "marketing-site-images-sweep",
+   "service": "marketing",
+   "schedule": null,
+   "every": "1h",
+   "source": "services/comms/marketing/site-images.ts"
+  },
+  {
+   "name": "marketing-site-post-check",
+   "service": "marketing",
+   "schedule": "30 3 * * *",
+   "every": null,
+   "source": "services/comms/marketing/site-post-checks.ts"
+  },
+  {
+   "name": "marketing-site-schedules",
+   "service": "marketing",
+   "schedule": null,
+   "every": "1m",
+   "source": "services/comms/marketing/site-schedule.ts"
+  },
+  {
    "name": "marketing-website-leads-retry",
    "service": "marketing",
    "schedule": null,
    "every": "5m",
    "source": "services/comms/marketing/website-leads.ts"
+  },
+  {
+   "name": "marketing-widget-connect-sweep",
+   "service": "marketing",
+   "schedule": null,
+   "every": "24h",
+   "source": "services/comms/marketing/site-widget-connect.ts"
+  },
+  {
+   "name": "marketing-widget-keys-sweep",
+   "service": "marketing",
+   "schedule": null,
+   "every": "24h",
+   "source": "services/comms/marketing/site-widget-keys.ts"
   },
   {
    "name": "medical-alert-flag-republish",
@@ -3514,11 +3594,18 @@
    "source": "services/academy/people/facts-sweep.ts"
   },
   {
+   "name": "people-website-leads-purge",
+   "service": "people",
+   "schedule": "30 2 * * *",
+   "every": null,
+   "source": "services/academy/people/crm/website-lead.ts"
+  },
+  {
    "name": "person-registry-link-expiry",
    "service": "person-registry",
    "schedule": "15 3 * * *",
    "every": null,
-   "source": "services/platform/person-registry/cron.ts"
+   "source": "services/platform/person-registry/registry.ts"
   },
   {
    "name": "reports-digests",
@@ -3626,10 +3713,17 @@
    "source": "services/platform/support/health-history.ts"
   },
   {
+   "name": "tenancy-custom-domain-health",
+   "service": "tenancy",
+   "schedule": "0 2 * * *",
+   "every": null,
+   "source": "services/platform/tenancy/jobs.ts"
+  },
+  {
    "name": "tenancy-custom-domain-sweep",
    "service": "tenancy",
    "schedule": null,
-   "every": "10m",
+   "every": "5m",
    "source": "services/platform/tenancy/jobs.ts"
   },
   {
@@ -3644,13 +3738,6 @@
    "service": "tenancy",
    "schedule": null,
    "every": "1h",
-   "source": "services/platform/tenancy/jobs.ts"
-  },
-  {
-   "name": "tenancy-erasure-certificate-sweep",
-   "service": "tenancy",
-   "schedule": null,
-   "every": "24h",
    "source": "services/platform/tenancy/jobs.ts"
   },
   {
@@ -3721,7 +3808,7 @@
    "service": "verification",
    "schedule": "30 3 * * *",
    "every": null,
-   "source": "services/platform/verification/cron.ts"
+   "source": "services/platform/verification/jobs.ts"
   },
   {
    "name": "video-batch-poll",

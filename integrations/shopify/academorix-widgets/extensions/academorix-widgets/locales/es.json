@@ -1,0 +1,19 @@
+{
+  "fallback": {
+    "timetable": "Ver el horario en el sitio web de nuestra academia",
+    "programmes": "Ver los programas en el sitio web de nuestra academia",
+    "trial": "Reservar una sesión de prueba gratuita en el sitio web de nuestra academia",
+    "branches": "Encontrar una sede en el sitio web de nuestra academia",
+    "open_day": "Ver nuestra próxima jornada de puertas abiertas en el sitio web de nuestra academia",
+    "results": "Ver los partidos y resultados en el sitio web de nuestra academia",
+    "enquiry": "Hacer una pregunta a nuestra academia en su sitio web",
+    "register": "Inscribirte en el sitio web de nuestra academia"
+  },
+  "editor": {
+    "missing": "Añade la dirección del sitio de tu academia y la clave pública en los ajustes de este bloque para mostrar el widget.",
+    "bad_site": "La dirección del sitio debe empezar por https:// y ser una dirección web.",
+    "bad_key": "Esa no es una clave pública. Una clave pública empieza por pk_live_ o pk_test_.",
+    "only_you": "Solo tú ves esta nota en el editor de temas. Los visitantes ven el widget.",
+    "allow": "En Academorix, abre Sitio web, Widgets, Claves y permite estas direcciones en tu clave."
+  }
+}

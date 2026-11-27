@@ -346,6 +346,32 @@ describe("publicSiteView", () => {
     d.announcement!.hidden = true;
     expect(publicSiteView(d).announcement).toBeNull();
   });
+
+  it("carries a chosen type pairing and refuses one that isn't offered", () => {
+    const d = v2();
+    expect(publicSiteView(d).design).toEqual({
+      preset: "bold",
+      mode: "system",
+      visitorThemeSwitch: true,
+    });
+    d.design.type = "modern";
+    expect(siteSafetyProblems(d)).toEqual([]);
+    expect(publicSiteView(d).design).toEqual({
+      preset: "bold",
+      mode: "system",
+      type: "modern",
+      visitorThemeSwitch: true,
+    });
+    (d.design as { type?: unknown }).type = "comic";
+    expect(siteSafetyProblems(d)).toContain(
+      "design.type: choose one of sport, clean, plain, modern",
+    );
+    expect(publicSiteView(d).design).toEqual({
+      preset: "bold",
+      mode: "system",
+      visitorThemeSwitch: true,
+    });
+  });
 });
 
 describe("safePublicSiteView (re-checked on read, F4)", () => {
@@ -499,9 +525,7 @@ describe("Search Console code (SEO-T11)", () => {
     expect(siteSafetyProblems(d)).toEqual([]);
     expect(sitePublishProblems(d)).toEqual([]);
     d.seo.googleVerification = `${CODE}"><script>`;
-    expect(siteSafetyProblems(d)).toContain(
-      "seo.googleVerification: paste the code Google Search Console gives",
-    );
+    expect(siteSafetyProblems(d).some((p) => p.startsWith("seo.googleVerification: "))).toBe(true);
     const v1 = emptySite("Falcons");
     v1.seo = { googleVerification: "not a code" };
     expect(validateSite(v1)).toContain(

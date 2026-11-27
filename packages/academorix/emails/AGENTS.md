@@ -1,5 +1,10 @@
 # @academorix/emails — agent rules
 
+- Fifteen languages (`EmailLocale`, `EMAIL_LOCALES`, owner 16 Nov 2026): a template writes English, Arabic
+  and Russian by hand (`bilingual`); the twelve others read English until their words are in
+  `src/words-15.ts` (the frame and the one-time-code mail; wave 9 fills it, one word at a time, through
+  `withBeta`). Arabic, Urdu and Persian are right to left (`isRtl`, never `locale === "ar"`); headings are
+  upright where the script has no italic (`hasItalic`). Latin digits in every language.
 - Every template is a React Email component with English and Arabic copy. Adding a template means
   adding both languages and a row in `docs/EMAILS.md`.
 - The colours come from `src/tokens.ts`, which is the hex form of the brand tokens. A test fails

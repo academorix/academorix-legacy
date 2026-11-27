@@ -26,6 +26,8 @@ describe("staff notifications", () => {
       "incident_reported_staff",
       "message_reported",
       "registration_submitted",
+      "website_profile_asked",
+      "website_quote_answered",
     ]);
   });
 

@@ -68,7 +68,7 @@ function flagColumns({
       cell: (f) => (
         <div>
           <p className="font-medium">{f.label}</p>
-          <code className="text-xs text-muted" dir="ltr">
+          <code className="type-caption text-muted" dir="ltr">
             {f.key}
           </code>
         </div>
@@ -155,7 +155,7 @@ export function FlagsScreen() {
         <LoadError onRetry={() => void q.refetch()} />
       ) : (
         <>
-          <p className="text-xs text-muted">
+          <p className="type-caption text-muted">
             {t("ops.flags.note", { environment: q.data.environment })}
           </p>
           <OpsGrid<OperatorFlag>
@@ -193,7 +193,7 @@ export function FlagsScreen() {
           minWidth={640}
           rows={ACADEMY_PLAN_IDS}
         />
-        <p className="text-xs text-muted">{t("ops.limits.note")}</p>
+        <p className="type-caption text-muted">{t("ops.limits.note")}</p>
       </Section>
       <FlagDialog flag={target} onClose={() => setTarget(null)} />
       {userFlags ? <UserFlagDialog onClose={() => setUserFlags(false)} /> : null}
@@ -260,7 +260,7 @@ function FlagDialog({ flag, onClose }: { flag: OperatorFlag | null; onClose: () 
       onClose={close}
       onConfirm={confirm}
     >
-      <p className="text-sm text-muted">{t("ops.flags.dialogBody")}</p>
+      <p className="type-small text-muted">{t("ops.flags.dialogBody")}</p>
       <Picker
         isRequired
         label={t("ops.flags.col.override")}
@@ -345,7 +345,7 @@ function UserFlagDialog({ onClose }: { onClose: () => void }) {
       onClose={onClose}
       onConfirm={confirm}
     >
-      <p className="text-sm text-muted">{t("ops.flags.user.body")}</p>
+      <p className="type-small text-muted">{t("ops.flags.user.body")}</p>
       <div className="flex flex-wrap items-end gap-2">
         <TextField
           className="min-w-0 flex-1"
@@ -373,13 +373,13 @@ function UserFlagDialog({ onClose }: { onClose: () => void }) {
         </Button>
       </div>
       {userId && current.isError ? (
-        <p className="text-sm text-danger" role="alert">
+        <p className="type-small text-danger" role="alert">
           {t("ops.flags.user.notFound")}
         </p>
       ) : null}
       {userId && current.data ? (
         <>
-          <div className="space-y-1 text-sm" role="status">
+          <div className="space-y-1 type-small" role="status">
             <p className="font-medium">{t("ops.flags.user.current")}</p>
             {current.data.overrides.length === 0 ? (
               <p className="text-muted">{t("ops.flags.user.none")}</p>
@@ -387,7 +387,7 @@ function UserFlagDialog({ onClose }: { onClose: () => void }) {
               <ul className="space-y-1">
                 {current.data.overrides.map((o) => (
                   <li key={o.key} className="flex flex-wrap justify-between gap-2">
-                    <code className="text-xs" dir="ltr">
+                    <code className="type-caption" dir="ltr">
                       {o.key}
                     </code>
                     <span className="text-muted">
@@ -478,7 +478,7 @@ function CapabilitySwitches({ flags }: { flags: readonly OperatorFlag[] }) {
   };
   return (
     <Section title={t("ops.ai.switches.title")} actions={<AiMark height={18} width={18} />}>
-      <p className="text-sm text-muted">{t("ops.ai.switches.note")}</p>
+      <p className="type-small text-muted">{t("ops.ai.switches.note")}</p>
       <ul className="divide-y divide-separator">
         {AI_CAPABILITY_SWITCHES.map((c) => (
           <li key={c} className="flex flex-wrap items-center justify-between gap-2 py-2">
@@ -505,7 +505,7 @@ function CapabilitySwitches({ flags }: { flags: readonly OperatorFlag[] }) {
         ))}
       </ul>
       {extra.length > 0 ? (
-        <p className="text-xs text-muted">
+        <p className="type-caption text-muted">
           {t("ops.ai.switches.extra")} <code dir="ltr">{extra.join(", ")}</code>
         </p>
       ) : null}

@@ -15,6 +15,7 @@ import {
   overrideHeicDecoder,
   renderPixelsVariant,
   renderVariant,
+  renderWidthVariant,
   type Pixels,
 } from "./derive";
 import { FileRow } from "./entities";
@@ -103,6 +104,45 @@ describe("renderVariant", () => {
     expect(isDerivable({ purpose: "brand_logo", mime: "image/png" })).toBe(true);
     expect(isDerivable({ purpose: "profile_photo", mime: "application/pdf" })).toBe(false);
     expect(isDerivable({ purpose: "safeguarding_evidence", mime: "image/jpeg" })).toBe(false);
+  });
+});
+
+/** A gradient JPEG of the given size carrying GPS EXIF (a website picture straight off a camera). */
+const gpsJpeg = (width: number, height: number): Promise<Buffer> => {
+  const raw = Buffer.alloc(width * height * 3);
+  for (let i = 0; i < raw.length; i++) {
+    const px = Math.floor(i / 3);
+    raw[i] = ((px % width) / 10 + Math.floor(px / width) / 8 + (i % 3) * 60) & 255;
+  }
+  return sharp(raw, { raw: { width, height, channels: 3 } })
+    .withExif({
+      IFD0: { Make: "TestCam" },
+      IFD3: { GPSLatitudeRef: "N", GPSLatitude: "25/1 12/1 0/1" },
+    })
+    .jpeg({ quality: 90 })
+    .toBuffer();
+};
+
+describe("renderWidthVariant", () => {
+  // A04: it called a bare `sharp` that was never imported (sharp is loaded lazily), so every
+  // website picture failed to derive and kept variants = [].
+  it("renders a website width with loadSharp: 750 wide, at most twice as tall, WebP, no EXIF", async () => {
+    const jpeg = await gpsJpeg(2400, 1600);
+    expect((await sharp(jpeg).metadata()).exif).toBeDefined();
+    const out = await renderWidthVariant(jpeg, 750);
+    const meta = await sharp(out).metadata();
+    expect(meta.format).toBe("webp");
+    expect([meta.width, meta.height]).toEqual([750, 500]);
+    expect(meta.exif).toBeUndefined();
+    expect(out.includes("TestCam")).toBe(false);
+  });
+
+  it("keeps a tall picture within twice its width", async () => {
+    const tall = await gpsJpeg(400, 2000);
+    const meta = await sharp(await renderWidthVariant(tall, 192)).metadata();
+    expect(meta.format).toBe("webp");
+    expect(meta.width).toBeLessThanOrEqual(192);
+    expect(meta.height).toBeLessThanOrEqual(384);
   });
 });
 

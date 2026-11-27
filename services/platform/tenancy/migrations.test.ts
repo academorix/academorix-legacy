@@ -33,6 +33,8 @@ describe("tenancy migrations", () => {
       "agreement_acceptances",
       "requirement_items",
       "requirement_reviews",
+      "org_site_hubs",
+      "tenant_add_ons",
       "academy_rollups",
       "rollup_concerns",
       "policy_drafts",

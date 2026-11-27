@@ -1,0 +1,132 @@
+/* News (sites revamp, w3-news; canvas SiteNews, SiteNewsPost, SiteNewsMore): the featured post,
+   post cards, the author line, a post's words and its share row. Markup: sections/news.tsx,
+   generated/news.tsx, news/parts.tsx. The verified mark and the empty state are 56-content's. */
+.ax .w4-feat {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: 40px;
+  align-items: center;
+}
+.ax .w9-nfeat-solo {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 760px;
+}
+.ax .w9-nfeat-h {
+  max-width: none;
+}
+.ax .w4-shot {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--st-radius, var(--radius-lg));
+  background: var(--st-ground-2);
+}
+.ax .w4-shot > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ax .w9-nshot-sq {
+  border-radius: 0;
+}
+.ax .w4-author {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.ax .w4-ph {
+  position: relative;
+  flex: none;
+  width: var(--w4-s, 48px);
+  height: var(--w4-s, 48px);
+}
+.ax .w4-ph > img,
+.ax .w4-ph > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: var(--radius-full);
+  box-shadow: 0 0 0 1px var(--separator);
+}
+.ax .w4-news {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  margin-block-start: 24px;
+}
+.ax .w4-post {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+  gap: 0;
+  text-decoration: none;
+  color: inherit;
+  transition:
+    box-shadow 140ms ease,
+    transform 140ms ease;
+}
+.ax .w9-ncard-b {
+  padding: 16px;
+}
+.ax .w4-post:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.ax .w4-post:active {
+  transform: scale(var(--press-scale, 0.97));
+}
+@media (hover: hover) {
+  .ax .w4-post:hover .st-h3 {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+.ax .w4-prose {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-width: 680px;
+  margin-inline: auto;
+}
+.ax .w4-prose p {
+  margin: 0;
+  font-size: var(--st-fs-body);
+  line-height: 1.65;
+}
+.ax .w4-prose h2 {
+  margin: 12px 0 0;
+}
+.ax .w4-prose figure {
+  margin: 8px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ax .w9-nhead {
+  margin-block-start: 24px;
+}
+.ax .w4-share {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding-block: 16px;
+  border-block: 1px solid var(--st-line-soft);
+}
+.ax .w9-nfilters {
+  margin-block-start: 20px;
+  flex-wrap: wrap;
+}
+.ax .w9-nmore {
+  display: flex;
+  justify-content: center;
+  margin-block-start: 32px;
+}
+.ax .st-phone .w4-feat,
+.ax .st-phone .w4-news {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}

@@ -1283,7 +1283,8 @@ mechanically). Boards: `docs/design/ai-sources` (console and phone, Paper and Ni
   11 px tabular. Hit area at least 24 x 24 px on the web and 44 x 44 pt on the phone, larger than what is drawn.
   Every state of 5e: hover the row tint, pressed one step further, the focus ring, and open (its preview shown,
   `aria-expanded`) in the selected look (accent tint, 1 px `--lit-edge` ring, strong weight). Accessible name
-  "Source {n}: {kind}, {label}"; the visible number is the start of it.
+  "Source {n}: {kind}, {label}"; the visible number is the start of it. In Arabic the separator is the Arabic
+  comma ("المصدر {n}: {kind}، {label}").
 - **Its preview.** Console: hover or focus shows the card, a press pins it and lights the matching row in the
   Sources list. Phone: a press opens a form sheet with the same card. The card names the kind and the record
   with its date or time and one way in: "Open the …" inside the product (no new-tab mark), "Play from mm:ss" for a
@@ -1300,10 +1301,11 @@ mechanically). Boards: `docs/design/ai-sources` (console and phone, Paper and Ni
   removed" with no picture and no way in, so the numbers never shift.
 - **The uncited marker.** A line the server marks as having no source ends with a pill status chip: a dashed
   circle icon and the words "No source", on the warning tint with the text in the foreground colour, never
-  colour alone. Its press shows one sentence: "Academorix AI wrote this line without a record behind it. Check it
-  before you use it." An answer with such a line says how many above its Sources list ("1 line has no source.
-  Check it before you use it."). It appears only to staff and adult athletes; a draft that goes to a family is
-  held instead of marked (`docs/AI.md` §2.6).
+  colour alone. Its accessible name starts with those words (WCAG 2.5.3): "No source for this line. Check it
+  before you use it.", in Arabic "بلا مصدر، تحقّق من هذا السطر قبل أن تستخدمه." Its press shows one sentence:
+  "Academorix AI wrote this line without a record behind it. Check it before you use it." An answer with such a
+  line says how many above its Sources list ("1 line has no source. Check it before you use it."). It appears
+  only to staff and adult athletes; a draft that goes to a family is held instead of marked (`docs/AI.md` §2.6).
 - **Privacy.** A source never names a medical or safeguarding record (`assistant.test.ts`), the preview shows
   only what the reader may open, and a record the reader can no longer open shows "No longer available" with no
   way in.

@@ -155,9 +155,9 @@ ul,ol{margin:0;padding:0;list-style:none}
 .tbl tr:last-child td{border-bottom:0}
 /* phone */
 .phone{font-size:16px}
-.sbar{position:absolute;top:0;inset-inline:0;height:59px;display:flex;align-items:center;justify-content:space-between;padding:12px 30px 0 34px;font-family:-apple-system,'SF Pro Text',Barlow,sans-serif;font-weight:600;font-size:17px;z-index:9}
-.island{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:126px;height:37px;border-radius:20px;background:oklch(0 0 0);z-index:10}
-.homeind{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:134px;height:5px;border-radius:3px;background:var(--foreground);z-index:10}
+.sbar{position:absolute;top:0;inset-inline:0;height:59px;display:flex;align-items:center;justify-content:space-between;padding-block:12px 0;padding-inline:34px 30px;font-family:-apple-system,'SF Pro Text',Barlow,sans-serif;font-weight:600;font-size:17px;z-index:9}
+.island{position:absolute;top:11px;inset-inline:0;margin-inline:auto;width:126px;height:37px;border-radius:20px;background:oklch(0 0 0);z-index:10}
+.homeind{position:absolute;bottom:8px;inset-inline:0;margin-inline:auto;width:134px;height:5px;border-radius:3px;background:var(--foreground);z-index:10}
 .tabbar{position:absolute;bottom:26px;inset-inline:16px;height:62px;border-radius:31px;background:var(--glass);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:inset 0 0 0 1px color-mix(in oklch,var(--foreground) 10%,transparent),0 8px 24px -8px oklch(0 0 0 / 0.25);display:grid;grid-template-columns:repeat(5,1fr);align-items:center;padding:0 6px}
 .tabbar a{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;font-weight:600;color:var(--foreground);text-decoration:none;padding:6px 0;border-radius:24px}
 .tabbar a[aria-current=page]{color:var(--mark);background:var(--accent-soft)}
@@ -225,7 +225,7 @@ ul,ol{margin:0;padding:0;list-style:none}
 </footer>
 </main>
 </div><div class="scrim"></div>
-<div role="dialog" aria-modal="true" aria-labelledby="dlg-t" class="float col" style="position:absolute;top:96px;left:50%;transform:translateX(-50%);width:600px;padding:24px;gap:16px">
+<div role="dialog" aria-modal="true" aria-labelledby="dlg-t" class="float col" style="position:absolute;top:96px;inset-inline:0;margin-inline:auto;width:600px;padding:24px;gap:16px">
 <div class="row" style="justify-content:space-between;gap:12px"><div class="col" style="gap:6px"><h2 id="dlg-t" class="title" style="font-size:26px">تغيير مزوّدي الذكاء الاصطناعي</h2><p class="muted">3 تغييرات</p></div><button type="button" class="btn icon sm quiet" aria-label="إغلاق"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
 <ul style="border-top:1px solid var(--separator)">
 <li class="row" style="gap:8px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--separator)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="flip"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span>مزوّد الاحتياطي: من لا شيء إلى Bedrock</span></li>

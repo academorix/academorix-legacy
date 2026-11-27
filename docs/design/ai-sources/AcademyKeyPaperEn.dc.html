@@ -155,9 +155,9 @@ ul,ol{margin:0;padding:0;list-style:none}
 .tbl tr:last-child td{border-bottom:0}
 /* phone */
 .phone{font-size:16px}
-.sbar{position:absolute;top:0;inset-inline:0;height:59px;display:flex;align-items:center;justify-content:space-between;padding:12px 30px 0 34px;font-family:-apple-system,'SF Pro Text',Barlow,sans-serif;font-weight:600;font-size:17px;z-index:9}
-.island{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:126px;height:37px;border-radius:20px;background:oklch(0 0 0);z-index:10}
-.homeind{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:134px;height:5px;border-radius:3px;background:var(--foreground);z-index:10}
+.sbar{position:absolute;top:0;inset-inline:0;height:59px;display:flex;align-items:center;justify-content:space-between;padding-block:12px 0;padding-inline:34px 30px;font-family:-apple-system,'SF Pro Text',Barlow,sans-serif;font-weight:600;font-size:17px;z-index:9}
+.island{position:absolute;top:11px;inset-inline:0;margin-inline:auto;width:126px;height:37px;border-radius:20px;background:oklch(0 0 0);z-index:10}
+.homeind{position:absolute;bottom:8px;inset-inline:0;margin-inline:auto;width:134px;height:5px;border-radius:3px;background:var(--foreground);z-index:10}
 .tabbar{position:absolute;bottom:26px;inset-inline:16px;height:62px;border-radius:31px;background:var(--glass);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:inset 0 0 0 1px color-mix(in oklch,var(--foreground) 10%,transparent),0 8px 24px -8px oklch(0 0 0 / 0.25);display:grid;grid-template-columns:repeat(5,1fr);align-items:center;padding:0 6px}
 .tabbar a{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;font-weight:600;color:var(--foreground);text-decoration:none;padding:6px 0;border-radius:24px}
 .tabbar a[aria-current=page]{color:var(--mark);background:var(--accent-soft)}
@@ -183,7 +183,7 @@ ul,ol{margin:0;padding:0;list-style:none}
 <tr><td class="mono"><bdi dir="ltr">19:00</bdi></td><td>U14 Eagles · Match prep</td><td>18 / 18</td></tr>
 </tbody></table></section></main></div>
 <div class="scrim"></div>
-<div role="dialog" aria-modal="true" aria-labelledby="win-t" class="float" style="position:absolute;top:32px;bottom:32px;left:50%;transform:translateX(-50%);width:1080px;display:flex;overflow:hidden">
+<div role="dialog" aria-modal="true" aria-labelledby="win-t" class="float" style="position:absolute;top:32px;bottom:32px;inset-inline:0;margin-inline:auto;width:1080px;display:flex;overflow:hidden">
 <nav class="nav col" aria-label="Settings" style="width:248px;flex-shrink:0;border-inline-end:1px solid var(--border);padding:16px 12px;gap:4px">
 <div class="seg" role="radiogroup" aria-label="Settings for" style="margin-bottom:12px;display:flex"><button type="button" role="radio" aria-checked="false" style="flex:1;justify-content:center;padding:0 8px">Your settings</button><button type="button" role="radio" aria-checked="true" style="flex:1;justify-content:center;padding:0 8px">Academy</button></div>
 <a href="#">General</a><a href="#">Branding</a><a href="#">Locations</a><a href="#">Billing</a><a href="#">Notifications</a>

@@ -41,6 +41,20 @@ selected or open and disabled states. No board carries notes: what each one show
 | `.float` dialogs and `.scrim` | `ConfirmDialog` / the settings window and the overlay rules of 5e |
 | the AI mark | `AiMark` from `components/platform` (console) and `components/ui` (phone), mirrored right to left |
 
+## Right to left and the phone sheet's dimming
+
+- **Logical spacing.** Every board uses logical properties for anything with a side (`padding-inline`,
+  `padding-block`, `inset-inline` with auto margins to centre), so an Arabic board mirrors without rules of its
+  own and the wider padding stays on the reading start.
+- **Arabic accessible names** separate with the Arabic comma ("المصدر 1: أحداث المباراة، …") and start with the
+  visible words (the "No source" chip is "بلا مصدر، …"; WCAG 2.5.3, label in name).
+- **The phone sheet's dimming.** The phone boards dim the chat behind the Assistant sheet with `.scrim.sys-dim`
+  (black at 30 %, 35 % behind a second sheet), the only colour literal outside the token blocks besides the
+  hardware island and the flags. It is not a theme token on purpose: it stands for the system dimming iOS draws
+  behind a native `formSheet` (`presentation: "formSheet"`), which the app neither paints nor colours. The
+  phone has no scrim component; the theme's `--scrim` (the page colour at 55 % with a 6 px blur) is the
+  console's overlay scrim only.
+
 ## For the owner to look at
 
 1. **The uncited marker's tone.** Drawn on the warning tint with a dashed edge and the words "No source", plus one

@@ -152,6 +152,7 @@ nothing. Idempotent: a redelivery deletes zero rows.`,
       { export: "purgeAll", file: "./src/modules/wearables/actions/demo-purge.action" },
       { export: "purgeReviewTenant", file: "./src/modules/wearables/actions/demo-purge.action" },
       { export: "purgeSample", file: "./src/modules/wearables/actions/demo-purge.action" },
+      { export: "wearableAssistantFacts", file: "./assistant-facts" },
     ],
   },
 });

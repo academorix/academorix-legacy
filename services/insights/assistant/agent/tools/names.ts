@@ -35,6 +35,9 @@ export const AGENT_TOOL_NAMES = [
   // "Ask about this match" (AI scope wave 2), only with `ai.video.ask` on for a US-region
   // academy (agent/tools/video-ask.ts).
   "video_match_events",
+  // Facilities, read-only, staff with facilities.view (agent/tools/venue.ts, ACA-1512).
+  "venue_bookings",
+  "venue_occupancy",
 ] as const;
 
 export type AgentToolName = (typeof AGENT_TOOL_NAMES)[number];

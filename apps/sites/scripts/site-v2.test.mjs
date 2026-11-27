@@ -548,3 +548,35 @@ test("header navigation shows where you are: native links, aria-current and the 
     /\[dir="rtl"\] \.v2-menu-panel a\[aria-current\]::before \{\s*transform: skewX\(12deg\);/,
   );
 });
+
+test("filter chips that are links take the common look: pill, 44 px, lighter ground, lean tick", () => {
+  const css = read("public", "v2", "site.css");
+  const rule = (sel) => {
+    const at = css.indexOf(`\n${sel} {`);
+    assert.ok(at >= 0, sel);
+    return css.slice(at, css.indexOf("}", at));
+  };
+  // The chip keeps its pill on the theme's chip corner and its one fine edge.
+  const chip = rule(".v2-chip");
+  assert.match(chip, /border-radius: var\(--v2-radius-chip\);/);
+  assert.match(chip, /border: 1px solid var\(--v2-line\);/);
+  // As a link: ink words, no underline, a 44 px target on the card's surface.
+  const link = rule("a.v2-chip");
+  assert.match(link, /min-height: 44px;/);
+  assert.match(link, /color: var\(--v2-ink\);/);
+  assert.match(link, /text-decoration: none;/);
+  assert.match(link, /background: var\(--v2-surface\);/);
+  // Hover and press are the lighter ground, never the brand fill.
+  assert.match(rule("a.v2-chip:hover"), /background: var\(--v2-ground-2\);/);
+  assert.match(rule("a.v2-chip:active"), /background: var\(--v2-line-soft\);/);
+  assert.doesNotMatch(css, /a\.v2-chip[^{]*\{[^}]*--v2-(?:fill|brand)/);
+  // The chosen chip: aria-current, the link-colour edge and the lean tick (a shape, never colour alone).
+  assert.match(rule("a.v2-chip[aria-current]"), /border-color: var\(--v2-link\);/);
+  const tick = rule("a.v2-chip[aria-current]::before");
+  assert.match(tick, /background: var\(--v2-link\);/);
+  assert.match(tick, /transform: skewX\(-12deg\);/);
+  assert.match(
+    css,
+    /\[dir="rtl"\] a\.v2-chip\[aria-current\]::before \{\s*transform: skewX\(12deg\);/,
+  );
+});

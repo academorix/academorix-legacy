@@ -750,6 +750,41 @@ html[dir="rtl"] .v2-bars {
   flex-wrap: wrap;
   gap: 6px;
 }
+/* A chip that is a link (a filter choice: a plain link to this page with its query, read on the
+   server) takes the common look (ui.md "Radius roles", 5g.3 "Current place"): a pill on the theme's
+   chip corner, one fine edge, ink words, a 44 px target. Hover and press are the lighter ground,
+   never the brand fill. The chosen one has aria-current, the link-colour edge and the lean tick
+   before the word (a shape, never colour alone), mirrored for Arabic. */
+a.v2-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding-inline: 16px;
+  background: var(--v2-surface);
+  color: var(--v2-ink);
+  text-decoration: none;
+}
+a.v2-chip:hover {
+  background: var(--v2-ground-2);
+}
+a.v2-chip:active {
+  background: var(--v2-line-soft);
+}
+a.v2-chip[aria-current] {
+  border-color: var(--v2-link);
+}
+a.v2-chip[aria-current]::before {
+  content: "";
+  flex: none;
+  width: 4px;
+  height: 14px;
+  background: var(--v2-link);
+  transform: skewX(-12deg);
+}
+html[data-site="v2"][dir="rtl"] a.v2-chip[aria-current]::before {
+  transform: skewX(12deg);
+}
 
 /* dark band (features "dark" tone, cta "dark") */
 .v2-band {

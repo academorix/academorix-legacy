@@ -124,6 +124,11 @@ test("LOGIC_FUNCTION_TYPE per the 17 Nov demo findings: LOCAL by default, never 
   assert.match(twentyModule, /logic_function_type\s*=\s*var\.twenty_logic_function_type/);
   for (const [f, t] of everything) assert.doesNotMatch(t, /"LAMBDA"|LAMBDA_|E_2_B|E2B_API_KEY/, f);
   assert.match(env, /CODE_INTERPRETER_TYPE\s*=\s*"DISABLED"/);
+  // CTO ruling 2 (27 Nov): LOCAL accepted while only staff write functions; the risk stays recorded
+  const runbook = read("docs/runbooks/gcp-twenty.md");
+  assert.match(runbook, /CTO ruling 2 \(27 Nov\)/);
+  assert.match(runbook, /before any customer-written function/);
+  assert.match(runbook, /no sandboxing/);
 });
 
 test("public only behind Cloudflare Access (CTO ruling 1), and never serving without the decision", () => {

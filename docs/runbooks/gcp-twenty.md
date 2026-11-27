@@ -96,13 +96,18 @@ code steps off: outside development Twenty defaults to `DISABLED`, a server sett
 Our tax pack's functions need them, so the ops root sets `LOCAL`. `LAMBDA` is refused by a validation (an
 AWS account would be a new outside processor).
 
-Risk, for the CTO's eye: Twenty documents the `LOCAL` driver as running code "directly on the host in a
-Node.js process with no sandboxing". A code step runs on the worker (or the server, when tested from the
-editor) with that container's environment: `APP_SECRET`, `ENCRYPTION_KEY`, the SMTP key and the database
-through the proxy. So whoever can write a workflow can read those. Guards: sign-up closed, staff by
-invitation only, the CRM holds sales data and no children's data, and the project is the ops project with no
-access to production. If that is not enough, set `twenty_logic_function_type = "DISABLED"` and use Twenty's
-built-in webhooks for the tax pack instead (the other option the demo findings name).
+**CTO ruling 2 (27 Nov): `LOCAL` is accepted for now, because only staff write logic functions.** It is
+recorded here as an open risk, to revisit **before any customer-written function** (or any person outside
+staff who can edit a workflow).
+
+| Risk register | |
+| --- | --- |
+| What | Twenty documents the `LOCAL` driver as running code "directly on the host in a Node.js process with no sandboxing". A code step runs on the worker (or the server, when tested from the editor) with that container's environment: `APP_SECRET`, `ENCRYPTION_KEY`, the SMTP key and the database through the proxy. Whoever can write a workflow can read those |
+| Accepted by | CTO, 27 Nov (ruling 2), for staff-written functions only |
+| Why acceptable now | sign-up closed, staff by invitation only (and behind Cloudflare Access once public, section 2), the CRM holds sales data and no children's data, and the ops project has no access to production |
+| Revisit when | before the first function written by a customer, a partner or anyone outside staff; before anyone outside staff gets a role that can edit workflows; at each Twenty upgrade that changes the logic-function drivers |
+| The way out | `twenty_logic_function_type = "DISABLED"` and Twenty's built-in webhooks for the tax pack instead (the other option the demo findings name), or a sandboxed driver once Twenty offers one that keeps the code in our project. `LAMBDA` stays refused (an AWS account would be a new outside processor) |
+| Check | at the quarterly access review the owner lists who holds a role that can edit workflows (all staff, no one else) |
 
 ## 4. Files
 

@@ -124,7 +124,7 @@ variable "twenty_setup_window" {
 }
 
 variable "twenty_logic_function_type" {
-  description = "Twenty's LOGIC_FUNCTION_TYPE. LOCAL (CTO ruling 4, ACA-2122 17 Nov demo findings): workflow code steps on, as the tax pack needs. DISABLED turns them off. Never LAMBDA (an outside processor)."
+  description = "Twenty's LOGIC_FUNCTION_TYPE. LOCAL (CTO ruling 4, ACA-2122 17 Nov demo findings): workflow code steps on, as the tax pack needs; accepted by CTO ruling 2 (27 Nov) while only staff write functions, a risk to revisit before any customer-written function (docs/runbooks/gcp-twenty.md section 3). DISABLED turns them off. Never LAMBDA (an outside processor)."
   type        = string
   default     = "LOCAL"
 }

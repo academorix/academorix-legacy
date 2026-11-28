@@ -4,7 +4,7 @@
  "totals": {
   "services": 48,
   "sourceFiles": 2079,
-  "sourceLines": 430313,
+  "sourceLines": 430341,
   "testFiles": 1189,
   "testLines": 262836,
   "endpoints": 2431
@@ -1553,7 +1553,7 @@
    }
   },
   "video-analysis": {
-   "sourceLines": 15571,
+   "sourceLines": 15599,
    "testLines": 11767,
    "casts": {
     "asAny": 0,

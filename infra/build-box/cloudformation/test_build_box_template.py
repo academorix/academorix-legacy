@@ -491,6 +491,94 @@ class TemplateTest(unittest.TestCase):
             if name not in EXPLICIT:
                 self.assertIn("Default", p, f"{name} has no Default")
 
+    def test_dlm_text_uses_only_characters_dlm_accepts(self) -> None:
+        policies = [r for r in self.res.values() if r["Type"] == "AWS::DLM::LifecyclePolicy"]
+        self.assertTrue(policies, "the template has no AWS::DLM::LifecyclePolicy to check")
+        self.assertEqual(dlm_text_problems(self.t), [])
+
+
+# Data Lifecycle Manager accepts only these characters in a policy Description and a schedule Name (pattern
+# [0-9A-Za-z _-]+ in the AWS::DLM::LifecyclePolicy reference and the UpdateLifecyclePolicy API; Description at most
+# 500 characters, Name at most 120). CreateChangeSet does not check it; the execute fails and rolls the update back.
+DLM_TEXT = re.compile(r"[0-9A-Za-z _-]+")
+DLM_MAX = {"Description": 500, "Name": 120}
+
+
+def dlm_text_problems(template: dict) -> list[str]:
+    """Every AWS::DLM::LifecyclePolicy Description and schedule Name DLM would refuse, as 'Resource.Field: text'."""
+    problems = []
+    for logical, res in template["Resources"].items():
+        if res["Type"] != "AWS::DLM::LifecyclePolicy":
+            continue
+        props = res["Properties"]
+        texts = [("Description", "Description", props.get("Description"))]
+        for n, schedule in enumerate(props["PolicyDetails"].get("Schedules") or []):
+            texts.append((f"Schedules[{n}].Name", "Name", schedule.get("Name")))
+        for where, field, text in texts:
+            if not isinstance(text, str) or not DLM_TEXT.fullmatch(text) or len(text) > DLM_MAX[field]:
+                problems.append(f"{logical}.{where}: {text!r}")
+    return problems
+
+
+class DlmTextCheckTest(unittest.TestCase):
+    """The DLM text check itself: it must refuse what DLM refuses, or the template test above proves nothing."""
+
+    @staticmethod
+    def policy(description: str, *names: str) -> dict:
+        schedules = "".join(f"          - Name: {name}\n            RetainRule: {{ Count: 7 }}\n" for name in names)
+        return _load_text(
+            "Resources:\n"
+            "  Role:\n"
+            "    Type: AWS::IAM::Role\n"
+            "  Snapshots:\n"
+            "    Type: AWS::DLM::LifecyclePolicy\n"
+            "    Properties:\n"
+            f"      Description: {description}\n"
+            "      PolicyDetails:\n"
+            "        ResourceTypes: [VOLUME]\n"
+            "        Schedules:\n" + schedules
+        )
+
+    def test_allowed_text_passes(self) -> None:
+        doc = self.policy("Academorix build box data disk every 4 h 12 kept and daily 7 kept", "every-4h", "daily_7")
+        self.assertEqual(dlm_text_problems(doc), [])
+
+    def test_brackets_in_the_description_fail(self) -> None:
+        doc = self.policy("Academorix build box data disk every 4 h (12 kept) and daily (7 kept)", "daily")
+        self.assertEqual(
+            dlm_text_problems(doc),
+            ["Snapshots.Description: 'Academorix build box data disk every 4 h (12 kept) and daily (7 kept)'"],
+        )
+
+    def test_a_comma_in_the_description_fails(self) -> None:
+        doc = self.policy("data disk, daily", "daily")
+        self.assertEqual(dlm_text_problems(doc), ["Snapshots.Description: 'data disk, daily'"])
+
+    def test_bad_schedule_names_fail(self) -> None:
+        doc = self.policy("data disk", "every-4h", "daily (7 kept)", "4h.daily")
+        self.assertEqual(
+            dlm_text_problems(doc),
+            ["Snapshots.Schedules[1].Name: 'daily (7 kept)'", "Snapshots.Schedules[2].Name: '4h.daily'"],
+        )
+
+    def test_empty_missing_and_overlong_text_fail(self) -> None:
+        doc = self.policy("x" * 501, "y" * 121, "")
+        doc["Resources"]["Snapshots"]["Properties"]["PolicyDetails"]["Schedules"].append({"RetainRule": {"Count": 1}})
+        self.assertEqual(
+            dlm_text_problems(doc),
+            [
+                f"Snapshots.Description: {'x' * 501!r}",
+                f"Snapshots.Schedules[0].Name: {'y' * 121!r}",
+                "Snapshots.Schedules[1].Name: None",
+                "Snapshots.Schedules[2].Name: None",
+            ],
+        )
+
+    def test_a_trailing_newline_fails(self) -> None:
+        doc = self.policy("data disk", "daily")
+        doc["Resources"]["Snapshots"]["Properties"]["Description"] = "data disk\n"
+        self.assertEqual(dlm_text_problems(doc), ["Snapshots.Description: 'data disk\\n'"])
+
 
 # A fake `aws` CLI: answers the calls change-set.sh makes from FAKE_AWS_CONFIG (JSON), appends each argv to
 # FAKE_AWS_LOG (one JSON list per line), and refuses create-change-set the way CloudFormation does.

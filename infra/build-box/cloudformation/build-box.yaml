@@ -233,7 +233,9 @@ Resources:
   DailySnapshots:
     Type: AWS::DLM::LifecyclePolicy
     Properties:
-      Description: Academorix build box data disk every 4 h (12 kept) and daily (7 kept)
+      # DLM accepts only letters, digits, spaces, `_` and `-` here (no brackets, no commas): other text passes
+      # CreateChangeSet and fails the execute, which rolls the whole update back.
+      Description: Academorix build box data disk every 4 h 12 kept and daily 7 kept
       State: ENABLED
       ExecutionRoleArn: !GetAtt SnapshotRole.Arn
       PolicyDetails:

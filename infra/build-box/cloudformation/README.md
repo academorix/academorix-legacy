@@ -79,12 +79,26 @@ change-set:   AllowTestbed=false: no change: the testbed stays off (no TestbedCl
 change-set: OK: no resource is replaced or removed. Not executed.
 ```
 
-Expected changes, all `Replacement: False`: `Sg` (4 egress rules added), `DataVolume` (size 440 to 2048). The
-parameter type change on `UbuntuAmi` resolves to the same image id, so `Instance` should not be listed; if it is,
+Expected changes, all `Modify` with `Replacement: False`:
+
+| Resource | What changes |
+| --- | --- |
+| `Sg` | 4 egress rules added (the 7844 rules, see "Before executing") |
+| `DataVolume` | size 440 to 2048 |
+| `DailySnapshots` | `Description` (and `PolicyDetails`): the deployed template still has the 16 Nov policy; the live schedules (`every-4h` 12 kept, `daily` 7 kept, `snapshot-of` tags) already match since the 17 Nov repair, so in AWS only the description changes |
+
+DLM accepts only letters, digits, spaces, `_` and `-` in a policy description and a schedule name (no brackets, no
+commas); creating the change set does not check it, executing does. `test_dlm_text_uses_only_characters_dlm_accepts`
+guards it. The parameter type change on `UbuntuAmi` resolves to the same image id, so `Instance` should not be listed; if it is,
 the script stops. `InstanceRole` should not be listed either: if it is (`Modify`, `Replacement: False`), the live
 inline policy differs from the `AllowTestbed` `false` branch; compare the two before the go.
 
 ## Before executing (a separate go on the stack, not done by agents)
+
+Follow the go / no-go steps on the owner page on ACA-2388, in order: read the live policy, delete any older change
+set (one made before the description fix carries the description DLM refuses), check the 6 h window, make a fresh
+change set with this script, remove the 4 hand-added 7844 rules, execute, check, and its "Roll back" section if the
+update fails. Why each step is there:
 
 - **The 7844 rules already exist on the group.** CloudFormation adds the rules it did not have before, and EC2 can
   refuse an egress rule that already exists (`InvalidPermission.Duplicate`), which fails the update and rolls it back.

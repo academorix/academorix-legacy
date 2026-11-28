@@ -189,9 +189,13 @@ jobs:
         run: pnpm layout:check
       - name: Exposed writes declare a permission (ACA-2006) and none is gated by a role name alone
         # tools/scripts/data/write-permissions.json: every exposed write names a permission or a written reason (public,
-        # own, operator); pending only shrinks. --check exits 1 on a new write that declares neither, or a wrong entry.
-        # role-gate-guard: a write whose only gate is holdsRole / seesAll / a raw role === (catalogue roleGates) fails.
-        run: node tools/scripts/write-permissions.mjs --check && node tools/scripts/role-gate-guard.mjs --check
+        # own, operator, byDesign with its ruling); pending only shrinks. --check exits 1 on a new write that declares
+        # neither, or a wrong entry; on a pull request --base HEAD^1 (the base it merges into) also fails a key that
+        # joined pending. role-gate-guard: a write whose only gate is holdsRole / seesAll / a raw role === fails.
+        run: |
+          base=()
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] && git rev-parse -q --verify HEAD^2 >/dev/null; then base=(--base HEAD^1); fi
+          node tools/scripts/write-permissions.mjs --check "${base[@]}" && node tools/scripts/role-gate-guard.mjs --check
       - name: Test (the Encore suite runs in backend.yml)
         env:
           AFFECTED: ${{ steps.scope.outputs.affected }}

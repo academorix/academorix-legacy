@@ -758,6 +758,15 @@ export function createFactsReader(ts, { read } = {}) {
     return false;
   }
 
+  /** Whether a path through a statement leaves by `return` (in a block or nested if). */
+  function returnsFrom(st) {
+    if (!st) return false;
+    if (ts.isReturnStatement(st)) return true;
+    if (ts.isBlock(st)) return st.statements.some(returnsFrom);
+    if (ts.isIfStatement(st)) return returnsFrom(st.thenStatement) || returnsFrom(st.elseStatement);
+    return false;
+  }
+
   /** The names an expression reads (not property names, keys or the names it declares). */
   function readsNames(node, names) {
     const visit = (x) => {
@@ -937,9 +946,15 @@ export function createFactsReader(ts, { read } = {}) {
         // by nothing but a returned literal (`try { requirePermission(…); return true } catch {
         // return false }` read as a flag) or by nothing at all before a catch that falls through
         // (`catch {}`, `catch (e) { log(e) }`) gates nothing. The catch and finally as they are.
+        // Inside a helper (depth > 0) a catch that leaves by `return` ends only the helper: it
+        // leaves the flow only when the caller guards on the helper's answer (`returned`), so
+        // `function check(a) { try { requirePermission(…) } catch { return } }` called as
+        // `check(a); await work()` gates nothing, and `if (!check(a)) throw …` keeps it a gate.
         const base = mode === true;
         const statements = n.tryBlock.statements;
-        const catchExits = leaves(n.catchClause.block);
+        const catchExits =
+          leaves(n.catchClause.block) &&
+          (depth === 0 || returned || !returnsFrom(n.catchClause.block));
         statements.forEach((st, i) => {
           const rest = statements.slice(i + 1);
           const work = rest.some((r) => !answersOnly(r));

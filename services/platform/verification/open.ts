@@ -162,15 +162,19 @@ interface RequestCheckRequest {
 /**
  * The scope nodes a check of this purpose is asked on: the member's staff grants for a staff
  * onboarding check, their family (guardian / athlete) grants for a guardian step-up. Empty when
- * they hold none of that kind; the caller is then asked at the academy's root.
+ * they hold none of that kind; the caller is then asked at the academy's root. A grant with no
+ * role name is staff: iam expands a custom role into one role-less grant per permission.
  */
 function subjectScopes(
   grants: readonly { role?: string | null; scopePath: string }[],
   family: boolean,
 ): string[] {
+  const isFamily = (g: { role?: string | null }) => !!g.role && isFamilyRole(g.role);
   return [
     ...new Set(
-      grants.filter((g) => !!g.role && isFamilyRole(g.role) === family).map((g) => g.scopePath),
+      grants
+        .filter((g) => (family ? isFamily(g) : !g.role || !isFamilyRole(g.role)))
+        .map((g) => g.scopePath),
     ),
   ];
 }

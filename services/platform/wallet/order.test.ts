@@ -1,7 +1,7 @@
 import { newPublicId, withTenant } from "@academorix/db";
 import { ERROR_CODE_FIELD } from "@academorix/domain";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { tenancy, wallet } from "~encore/clients";
+import { iam, identity, tenancy, wallet } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
@@ -65,6 +65,8 @@ const NOT_FOUND: Stable = {
 interface World {
   tenantId: string;
   rootPath: string;
+  /** The academy's root scope node (for a branch under it). */
+  rootScopeId: string;
   /** The root ltree label the seeded passes carry (the audit scope). */
   root: string;
   holder: AuthData;
@@ -91,7 +93,7 @@ async function world(): Promise<World> {
     reportingCurrency: "AED",
     sports: [],
     flags: {},
-    scopeConfig: { enabled: ["academy", "team"] },
+    scopeConfig: { enabled: ["academy", "branch", "team"] },
   });
   const member = (role: string, name: string) =>
     authAs({ tenantID: t.tenantId, grants: [grant(role, t.rootPath)], name });
@@ -100,6 +102,7 @@ async function world(): Promise<World> {
   return {
     tenantId: t.tenantId,
     rootPath: t.rootPath,
+    rootScopeId: t.rootScopeId,
     root,
     holder,
     other: member("guardian", "other"),
@@ -422,6 +425,66 @@ describe("order of the wallet revoke write and list read", () => {
     const own = await staffPass(coach);
     expect(
       (await wallet.revokePass({ id: own, idempotencyKey: idem() }, { authData: coach })).status,
+    ).toBe("revoked");
+  });
+
+  it("O8 a custom role counts as staff: a root custom role plus a branch coach grant is asked at the root (CTO 28 Nov)", async () => {
+    const w = await world();
+    const branch = await tenancy.saveScopeNode(
+      { idempotencyKey: idem(), type: "branch", parentId: w.rootScopeId, name: "Branch one" },
+      { authData: w.owner },
+    );
+    // A real member in iam: a custom role at the root (iam expands it into role-less grants) and
+    // a coach grant on the branch.
+    const userId = newPublicId("user");
+    await identity.addMembership({
+      userId,
+      tenantId: w.tenantId,
+      personas: [],
+      requireVerified: false,
+    });
+    const role = await iam.createCustomRole(
+      { idempotencyKey: idem(), name: `Kit managers ${idem()}`, groups: { users_access: "read" } },
+      { authData: w.owner },
+    );
+    for (const g of [
+      { role: `custom:${role.id}`, scopeId: w.rootScopeId },
+      { role: "coach", scopeId: branch.id },
+    ])
+      await iam.createGrant(
+        { idempotencyKey: idem(), subjectUserId: userId, ...g },
+        { authData: w.owner },
+      );
+    const id = newPublicId("walletPass");
+    await withTenant(await getOrm(), w.holder, async (em) => {
+      em.create(WalletPassRow, {
+        id,
+        tenantId: w.tenantId,
+        kind: "staff_id",
+        subjectId: null,
+        holderUserId: userId,
+        tokenHash: hashToken(newPassToken()),
+        status: "active",
+        rootPath: w.root,
+        createdAt: new Date(),
+        revokedAt: null,
+        revokedBy: null,
+      });
+      await em.flush();
+    });
+    // The branch's admin holds iam.grants.manage on the branch only, not at the root where the
+    // custom role sits: not_found, the pass stays active.
+    const branchAdmin = authAs({
+      tenantID: w.tenantId,
+      grants: [grant("admin", branch.path)],
+      name: "branch admin",
+    });
+    expect(
+      await failure(wallet.revokePass({ id, idempotencyKey: idem() }, { authData: branchAdmin })),
+    ).toEqual(NOT_FOUND);
+    expect(await w.status(id)).toBe("active");
+    expect(
+      (await wallet.revokePass({ id, idempotencyKey: idem() }, { authData: w.admin })).status,
     ).toBe("revoked");
   });
 

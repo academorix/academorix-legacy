@@ -92,11 +92,15 @@ async function athleteNode(athleteId: string | null, rootPath: string): Promise<
   return athletes.find((x) => x.id === athleteId)?.scopePath ?? rootPath;
 }
 
-/** Every node the holder holds a staff grant on (iam); the academy's root when there is none. */
+/**
+ * Every node the holder holds a staff grant on (iam); the academy's root when there is none. A
+ * grant with no role name is staff: iam expands a custom role into one role-less grant per
+ * permission.
+ */
 async function staffNodes(tenantID: string, userID: string, rootPath: string): Promise<string[]> {
   const { grants } = await iam.resolve({ userID, tenantID });
   const nodes = [
-    ...new Set(grants.filter((g) => !!g.role && !isFamilyRole(g.role)).map((g) => g.scopePath)),
+    ...new Set(grants.filter((g) => !g.role || !isFamilyRole(g.role)).map((g) => g.scopePath)),
   ];
   return nodes.length ? nodes : [rootPath];
 }

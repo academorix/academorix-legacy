@@ -17,6 +17,7 @@ import {
 import { breadcrumbLd, organizationId, webPageKind, webPageLd } from "@/lib/marketing/ld";
 import { docMetadata } from "@/lib/marketing/seo";
 import { SITE_NAME, SITE_URL, absoluteUrl } from "@/lib/marketing/site";
+import { PRODUCT_PREFIX, productAreas } from "@/lib/marketing/content/product-areas";
 import { noticeKind } from "@/lib/marketing/translation-notice";
 
 import { DocPage } from "./doc-page";
@@ -150,19 +151,9 @@ export function collectionRoute(type: Exclude<DocType, "page">) {
   };
 }
 
-/** Slug of the `page` document served at `/product/<area>`: `product-<area>`. */
-export const PRODUCT_PREFIX = "product-";
-
-/** The product tour areas that have a page document (`/product/<area>`), for a locale. */
-export async function productAreas(locale: Locale): Promise<string[]> {
-  return (await getAll("page", locale))
-    .filter(
-      (d) =>
-        d.slug.startsWith(PRODUCT_PREFIX) &&
-        d.path === `/product/${d.slug.slice(PRODUCT_PREFIX.length)}`,
-    )
-    .map((d) => d.slug.slice(PRODUCT_PREFIX.length));
-}
+// The product areas are data (`lib/marketing/content/product-areas.ts`): the share image reads them
+// without this page renderer.
+export { PRODUCT_PREFIX, productAreas };
 
 /** Route exports for `/product/[slug]`: one `page` document per part of the platform. */
 export function productRoute() {

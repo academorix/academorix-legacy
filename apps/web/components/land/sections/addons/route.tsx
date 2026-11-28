@@ -11,33 +11,17 @@ import { notFound } from "next/navigation";
 
 import { LocalizedDocPage } from "@/components/land/page-route";
 import { JsonLd } from "@/components/land/util/json-ld";
-import {
-  PRERENDERED_LOCALES,
-  copyLocale,
-  isLocale,
-  localePath,
-  type Locale,
-} from "@/lib/i18n/locale";
-import { getAll, getPage, pathOf } from "@/lib/marketing/content";
+import { isLocale, localePath } from "@/lib/i18n/locale";
+import { getPage, pathOf } from "@/lib/marketing/content";
 import { breadcrumbLd, faqLd } from "@/lib/marketing/ld";
-import { OG_CONTENT_TYPE, OG_SIZE, renderDocOg } from "@/lib/marketing/og";
 import { docMetadata } from "@/lib/marketing/seo";
 import { SITE_NAME, absoluteUrl } from "@/lib/marketing/site";
 
-/** Slug of the `page` document of `/pricing/add-ons/<slug>`: `add-on-<slug>`. */
-export const ADDON_PREFIX = "add-on-";
-const BASE = "/pricing/add-ons";
+import { ADDON_PREFIX, addOnSlugs } from "./og";
 
-/** The add-on pages that have a document, for a locale. */
-export async function addOnSlugs(locale: Locale): Promise<string[]> {
-  return (await getAll("page", locale))
-    .filter(
-      (d) =>
-        d.slug.startsWith(ADDON_PREFIX) &&
-        d.path === `${BASE}/${d.slug.slice(ADDON_PREFIX.length)}`,
-    )
-    .map((d) => d.slug.slice(ADDON_PREFIX.length));
-}
+// Which add-on pages exist and their share images: `./og.ts`, which the share image reads without
+// this page renderer.
+export { ADDON_PREFIX, addOnOg, addOnSlugs } from "./og";
 
 type Params = { params: Promise<{ locale: string; slug: string }> };
 
@@ -83,21 +67,3 @@ export function addOnRoute() {
     },
   };
 }
-
-/** `opengraph-image` exports for the same pages. */
-export const addOnOg = {
-  alt: "Academorix",
-  size: OG_SIZE,
-  contentType: OG_CONTENT_TYPE,
-  async generateStaticParams() {
-    const out: { locale: string; slug: string }[] = [];
-    for (const locale of PRERENDERED_LOCALES)
-      for (const slug of await addOnSlugs(locale)) out.push({ locale, slug });
-    return out;
-  },
-  async Image({ params }: Params) {
-    const { locale, slug } = await params;
-    const l = copyLocale(locale);
-    return renderDocOg(await getPage("page", `${ADDON_PREFIX}${slug}`, l), l);
-  },
-};

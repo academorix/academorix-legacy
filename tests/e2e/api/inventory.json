@@ -80875,7 +80875,7 @@
      "teams"
     ]
    },
-   "source": "services/academy/competition/site-results.ts:363"
+   "source": "services/academy/competition/site-results.ts:369"
   },
   {
    "service": "competition",
@@ -80980,7 +80980,7 @@
     ],
     "name": "TeamSiteWire"
    },
-   "source": "services/academy/competition/site-results.ts:391"
+   "source": "services/academy/competition/site-results.ts:397"
   },
   {
    "service": "competition",
@@ -81112,7 +81112,7 @@
     ],
     "name": "TeamSiteWire"
    },
-   "source": "services/academy/competition/site-results.ts:421"
+   "source": "services/academy/competition/site-results.ts:427"
   },
   {
    "service": "competition",
@@ -81993,7 +81993,7 @@
      "fixtures"
     ]
    },
-   "source": "services/academy/competition/site-results.ts:510"
+   "source": "services/academy/competition/site-results.ts:516"
   },
   {
    "service": "competition",
@@ -141296,7 +141296,7 @@
     ],
     "name": "SsoConnectionWire"
    },
-   "source": "services/platform/identity/sso.ts:793"
+   "source": "services/platform/identity/sso.ts:796"
   },
   {
    "service": "identity",
@@ -141324,7 +141324,7 @@
      "startUrl"
     ]
    },
-   "source": "services/platform/identity/sso.ts:810"
+   "source": "services/platform/identity/sso.ts:817"
   },
   {
    "service": "identity",
@@ -147735,7 +147735,7 @@
      "buttons"
     ]
    },
-   "source": "services/platform/identity/sso.ts:879"
+   "source": "services/platform/identity/sso.ts:886"
   },
   {
    "service": "identity",
@@ -147767,7 +147767,7 @@
      "dropped"
     ]
    },
-   "source": "services/platform/identity/sso.ts:1541"
+   "source": "services/platform/identity/sso.ts:1548"
   },
   {
    "service": "identity",
@@ -147814,7 +147814,7 @@
      "ready"
     ]
    },
-   "source": "services/platform/identity/sso.ts:898"
+   "source": "services/platform/identity/sso.ts:905"
   },
   {
    "service": "identity",
@@ -149742,7 +149742,7 @@
     ],
     "name": "DiscoverWire"
    },
-   "source": "services/platform/identity/sso.ts:852"
+   "source": "services/platform/identity/sso.ts:859"
   },
   {
    "service": "identity",
@@ -150353,7 +150353,7 @@
      "notices"
     ]
    },
-   "source": "services/comms/marketing/site-forms.ts:1489"
+   "source": "services/comms/marketing/site-forms.ts:1515"
   },
   {
    "service": "marketing",
@@ -150910,7 +150910,7 @@
      "deleted"
     ]
    },
-   "source": "services/comms/marketing/site-widget-connect.ts:629"
+   "source": "services/comms/marketing/site-widget-connect.ts:659"
   },
   {
    "service": "marketing",
@@ -150938,7 +150938,7 @@
      "tenants"
     ]
    },
-   "source": "services/comms/marketing/site-widget-keys.ts:1204"
+   "source": "services/comms/marketing/site-widget-keys.ts:1219"
   },
   {
    "service": "marketing",
@@ -184332,7 +184332,7 @@
     ],
     "name": "SiteFormSettingsWire"
    },
-   "source": "services/comms/marketing/site-forms.ts:1417"
+   "source": "services/comms/marketing/site-forms.ts:1443"
   },
   {
    "service": "marketing",
@@ -184582,7 +184582,7 @@
     ],
     "name": "SiteFormSettingsWire"
    },
-   "source": "services/comms/marketing/site-forms.ts:1442"
+   "source": "services/comms/marketing/site-forms.ts:1468"
   },
   {
    "service": "marketing",
@@ -217318,7 +217318,7 @@
     ],
     "name": "WidgetCheckWire"
    },
-   "source": "services/comms/marketing/site-widget-keys.ts:977"
+   "source": "services/comms/marketing/site-widget-keys.ts:978"
   },
   {
    "service": "marketing",
@@ -217417,7 +217417,7 @@
     ],
     "name": "WidgetConnectionWire"
    },
-   "source": "services/comms/marketing/site-widget-connect.ts:380"
+   "source": "services/comms/marketing/site-widget-connect.ts:402"
   },
   {
    "service": "marketing",
@@ -217464,7 +217464,7 @@
      "declined"
     ]
    },
-   "source": "services/comms/marketing/site-widget-connect.ts:479"
+   "source": "services/comms/marketing/site-widget-connect.ts:501"
   },
   {
    "service": "marketing",
@@ -217551,7 +217551,7 @@
     ],
     "name": "WidgetConnectPreviewWire"
    },
-   "source": "services/comms/marketing/site-widget-connect.ts:327"
+   "source": "services/comms/marketing/site-widget-connect.ts:349"
   },
   {
    "service": "marketing",
@@ -217838,7 +217838,7 @@
     ],
     "name": "WidgetKeysWire"
    },
-   "source": "services/comms/marketing/site-widget-connect.ts:530"
+   "source": "services/comms/marketing/site-widget-connect.ts:552"
   },
   {
    "service": "marketing",
@@ -217986,7 +217986,7 @@
     ],
     "name": "WidgetKeyWire"
    },
-   "source": "services/comms/marketing/site-widget-keys.ts:677"
+   "source": "services/comms/marketing/site-widget-keys.ts:678"
   },
   {
    "service": "marketing",
@@ -218282,7 +218282,7 @@
     ],
     "name": "WidgetKeysWire"
    },
-   "source": "services/comms/marketing/site-widget-keys.ts:621"
+   "source": "services/comms/marketing/site-widget-keys.ts:622"
   },
   {
    "service": "marketing",
@@ -218430,7 +218430,7 @@
     ],
     "name": "WidgetKeyWire"
    },
-   "source": "services/comms/marketing/site-widget-keys.ts:545"
+   "source": "services/comms/marketing/site-widget-keys.ts:546"
   },
   {
    "service": "marketing",
@@ -218587,7 +218587,7 @@
     ],
     "name": "WidgetKeyWire"
    },
-   "source": "services/comms/marketing/site-widget-keys.ts:487"
+   "source": "services/comms/marketing/site-widget-keys.ts:488"
   },
   {
    "service": "marketing",
@@ -218853,7 +218853,7 @@
     ],
     "name": "WidgetKeysWire"
    },
-   "source": "services/comms/marketing/site-widget-keys.ts:391"
+   "source": "services/comms/marketing/site-widget-keys.ts:392"
   },
   {
    "service": "marketing",
@@ -219015,7 +219015,7 @@
     ],
     "name": "WidgetKeyWire"
    },
-   "source": "services/comms/marketing/site-widget-keys.ts:410"
+   "source": "services/comms/marketing/site-widget-keys.ts:411"
   },
   {
    "service": "marketing",
@@ -219205,7 +219205,7 @@
     ],
     "name": "WidgetUsageWire"
    },
-   "source": "services/comms/marketing/site-widget-keys.ts:806"
+   "source": "services/comms/marketing/site-widget-keys.ts:807"
   },
   {
    "service": "marketing",
@@ -229617,7 +229617,7 @@
      "ok"
     ]
    },
-   "source": "services/comms/marketing/site-widget-connect.ts:595"
+   "source": "services/comms/marketing/site-widget-connect.ts:618"
   },
   {
    "service": "marketing",
@@ -229697,7 +229697,7 @@
     ],
     "name": "WidgetConnectPollWire"
    },
-   "source": "services/comms/marketing/site-widget-connect.ts:252"
+   "source": "services/comms/marketing/site-widget-connect.ts:267"
   },
   {
    "service": "marketing",
@@ -229766,7 +229766,7 @@
     ],
     "name": "WidgetConnectStartWire"
    },
-   "source": "services/comms/marketing/site-widget-connect.ts:179"
+   "source": "services/comms/marketing/site-widget-connect.ts:185"
   },
   {
    "service": "marketing",
@@ -233688,7 +233688,7 @@
     ],
     "name": "SiteFormsConfig"
    },
-   "source": "services/comms/marketing/site-forms.ts:586"
+   "source": "services/comms/marketing/site-forms.ts:582"
   },
   {
    "service": "marketing",
@@ -234009,7 +234009,7 @@
     ],
     "name": "SiteFormStepResult"
    },
-   "source": "services/comms/marketing/site-forms.ts:1013"
+   "source": "services/comms/marketing/site-forms.ts:1018"
   },
   {
    "service": "marketing",
@@ -234331,7 +234331,7 @@
     ],
     "name": "SiteFormStepResult"
    },
-   "source": "services/comms/marketing/site-forms.ts:1217"
+   "source": "services/comms/marketing/site-forms.ts:1229"
   },
   {
    "service": "marketing",
@@ -234643,7 +234643,7 @@
     ],
     "name": "SiteFormStepResult"
    },
-   "source": "services/comms/marketing/site-forms.ts:1271"
+   "source": "services/comms/marketing/site-forms.ts:1290"
   },
   {
    "service": "marketing",
@@ -235113,7 +235113,7 @@
     ],
     "name": "SiteFormStepResult"
    },
-   "source": "services/comms/marketing/site-forms.ts:699"
+   "source": "services/comms/marketing/site-forms.ts:695"
   },
   {
    "service": "marketing",
@@ -242627,7 +242627,7 @@
     ],
     "name": "WidgetAccessWire"
    },
-   "source": "services/comms/marketing/site-widget-keys.ts:1053"
+   "source": "services/comms/marketing/site-widget-keys.ts:1054"
   },
   {
    "service": "marketing",
@@ -242644,6 +242644,15 @@
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
+    {
+     "name": "workerToken",
+     "wireName": "X-Sites-Forms-Token",
+     "in": "header",
+     "required": false,
+     "schema": {
+      "type": "string"
+     }
+    },
     {
      "name": "host",
      "wireName": "host",
@@ -242709,7 +242718,7 @@
      "ok"
     ]
    },
-   "source": "services/comms/marketing/site-widget-keys.ts:1162"
+   "source": "services/comms/marketing/site-widget-keys.ts:1168"
   },
   {
    "service": "marketing",
@@ -387979,7 +387988,7 @@
     ],
     "name": "RequirementReviewWire"
    },
-   "source": "services/platform/verification/requirements.ts:824"
+   "source": "services/platform/verification/requirements.ts:831"
   },
   {
    "service": "verification",
@@ -388828,7 +388837,7 @@
      "total"
     ]
    },
-   "source": "services/platform/verification/requirements.ts:966"
+   "source": "services/platform/verification/requirements.ts:973"
   },
   {
    "service": "verification",
@@ -388860,7 +388869,7 @@
      "since"
     ]
    },
-   "source": "services/platform/verification/requirements.ts:567"
+   "source": "services/platform/verification/requirements.ts:574"
   },
   {
    "service": "verification",
@@ -389107,7 +389116,7 @@
     ],
     "name": "RequirementReviewWire"
    },
-   "source": "services/platform/verification/requirements.ts:646"
+   "source": "services/platform/verification/requirements.ts:653"
   },
   {
    "service": "verification",
@@ -389164,7 +389173,7 @@
      "openingsToday"
     ]
    },
-   "source": "services/platform/verification/requirements.ts:512"
+   "source": "services/platform/verification/requirements.ts:515"
   },
   {
    "service": "verification",
@@ -389222,7 +389231,7 @@
      "reference"
     ]
    },
-   "source": "services/platform/verification/requirements.ts:573"
+   "source": "services/platform/verification/requirements.ts:580"
   },
   {
    "service": "verification",
@@ -389433,7 +389442,7 @@
     ],
     "name": "RequirementReviewWire"
    },
-   "source": "services/platform/verification/requirements.ts:480"
+   "source": "services/platform/verification/requirements.ts:483"
   },
   {
    "service": "verification",
@@ -389573,7 +389582,7 @@
      "nextCursor"
     ]
    },
-   "source": "services/platform/verification/requirements.ts:452"
+   "source": "services/platform/verification/requirements.ts:455"
   },
   {
    "service": "verification",

@@ -6,19 +6,19 @@
   "exposed": 1636,
   "exposedWrites": 937,
   "exposedWritesByPermissionSource": {
-   "check": 95,
+   "check": 96,
    "declared": 35,
    "dynamic": 3,
-   "helper": 222,
-   "literal": 217,
-   "none": 359,
+   "helper": 243,
+   "literal": 218,
+   "none": 336,
    "org": 6
   },
-  "exposedWritesWithPermission": 457,
-  "exposedWritesWithGuardOnly": 196,
+  "exposedWritesWithPermission": 479,
+  "exposedWritesWithGuardOnly": 204,
   "exposedWritesWithAudit": 479,
   "exposedWritesIdempotent": 812,
-  "withRisk": 788,
+  "withRisk": 826,
   "withResource": 330,
   "withApp": 20,
   "live": 240,
@@ -21613,8 +21613,11 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
-   "permissionChecks": [],
+   "permissionSource": "check",
+   "permissionChecks": [
+    "competitions.manage",
+    "site.content.edit"
+   ],
    "guards": [],
    "risk": null,
    "idempotency": "required",
@@ -21701,8 +21704,11 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
-   "permissionChecks": [],
+   "permissionSource": "check",
+   "permissionChecks": [
+    "competitions.manage",
+    "site.content.edit"
+   ],
    "guards": [],
    "risk": null,
    "idempotency": "none",
@@ -21873,8 +21879,11 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
-   "permissionChecks": [],
+   "permissionSource": "check",
+   "permissionChecks": [
+    "competitions.manage",
+    "site.content.edit"
+   ],
    "guards": [],
    "risk": null,
    "idempotency": "none",
@@ -38351,11 +38360,13 @@
    "actors": [
     "user"
    ],
-   "permission": [],
-   "permissionSource": "none",
+   "permission": [
+    "settings.tenant.edit"
+   ],
+   "permissionSource": "helper",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L3",
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -39746,11 +39757,13 @@
    "actors": [
     "user"
    ],
-   "permission": [],
-   "permissionSource": "none",
+   "permission": [
+    "settings.tenant.edit"
+   ],
+   "permissionSource": "helper",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L3",
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -41781,11 +41794,13 @@
    "actors": [
     "user"
    ],
-   "permission": [],
-   "permissionSource": "none",
+   "permission": [
+    "settings.tenant.edit"
+   ],
+   "permissionSource": "helper",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L3",
    "idempotency": "required",
    "audit": [],
    "resource": null,
@@ -42930,11 +42945,13 @@
    "actors": [
     "user"
    ],
-   "permission": [],
-   "permissionSource": "none",
+   "permission": [
+    "settings.tenant.edit"
+   ],
+   "permissionSource": "helper",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L3",
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -44141,7 +44158,9 @@
    "permission": [],
    "permissionSource": "none",
    "permissionChecks": [],
-   "guards": [],
+   "guards": [
+    "requireBodyWithin"
+   ],
    "risk": null,
    "idempotency": "none",
    "audit": [
@@ -47808,7 +47827,9 @@
    "permission": [],
    "permissionSource": "none",
    "permissionChecks": [],
-   "guards": [],
+   "guards": [
+    "requireBodyWithin"
+   ],
    "risk": null,
    "idempotency": "none",
    "audit": [],
@@ -48579,7 +48600,9 @@
    "permission": [],
    "permissionSource": "none",
    "permissionChecks": [],
-   "guards": [],
+   "guards": [
+    "requireBodyWithin"
+   ],
    "risk": null,
    "idempotency": "none",
    "audit": [],
@@ -51759,7 +51782,9 @@
    "permission": [],
    "permissionSource": "none",
    "permissionChecks": [],
-   "guards": [],
+   "guards": [
+    "requireBodyWithin"
+   ],
    "risk": null,
    "idempotency": "none",
    "audit": [],
@@ -51845,7 +51870,9 @@
    "permission": [],
    "permissionSource": "none",
    "permissionChecks": [],
-   "guards": [],
+   "guards": [
+    "requireBodyWithin"
+   ],
    "risk": null,
    "idempotency": "none",
    "audit": [],
@@ -52651,7 +52678,9 @@
    "permission": [],
    "permissionSource": "none",
    "permissionChecks": [],
-   "guards": [],
+   "guards": [
+    "requireBodyWithin"
+   ],
    "risk": null,
    "idempotency": "none",
    "audit": [],
@@ -52777,7 +52806,9 @@
    "permission": [],
    "permissionSource": "none",
    "permissionChecks": [],
-   "guards": [],
+   "guards": [
+    "requireBodyWithin"
+   ],
    "risk": null,
    "idempotency": "none",
    "audit": [],
@@ -52819,7 +52850,9 @@
    "permission": [],
    "permissionSource": "none",
    "permissionChecks": [],
-   "guards": [],
+   "guards": [
+    "requireBodyWithin"
+   ],
    "risk": null,
    "idempotency": "none",
    "audit": [],
@@ -52834,8 +52867,8 @@
    },
    "input": {
     "type": "SeenRequest",
-    "fields": 5,
-    "hash": "b1c37195f996"
+    "fields": 6,
+    "hash": "e4f6e60f38dd"
    },
    "output": {
     "type": null,
@@ -52997,6 +53030,7 @@
    ],
    "permissionSource": "helper",
    "permissionChecks": [
+    "medical.card.read",
     "medical.clearance.manage",
     "medical.profile.edit",
     "medical.status.read"
@@ -53136,6 +53170,7 @@
    ],
    "permissionSource": "helper",
    "permissionChecks": [
+    "medical.card.read",
     "medical.status.read"
    ],
    "guards": [],
@@ -53226,6 +53261,7 @@
    ],
    "permissionSource": "helper",
    "permissionChecks": [
+    "medical.card.read",
     "medical.clearance.manage",
     "medical.profile.edit",
     "medical.status.read"
@@ -53495,6 +53531,7 @@
    ],
    "permissionSource": "literal",
    "permissionChecks": [
+    "medical.card.read",
     "medical.profile.edit",
     "medical.status.read"
    ],
@@ -53548,6 +53585,7 @@
    ],
    "permissionSource": "literal",
    "permissionChecks": [
+    "medical.card.read",
     "medical.profile.edit",
     "medical.status.read"
    ],
@@ -53818,6 +53856,7 @@
    ],
    "permissionSource": "literal",
    "permissionChecks": [
+    "medical.card.read",
     "medical.clearance.manage",
     "medical.status.read"
    ],
@@ -68842,7 +68881,9 @@
    "permission": [],
    "permissionSource": "check",
    "permissionChecks": [
+    "attendance.take",
     "console.access",
+    "medical.card.read",
     "reception.checkin"
    ],
    "guards": [],
@@ -70243,6 +70284,7 @@
    "permission": [],
    "permissionSource": "check",
    "permissionChecks": [
+    "attendance.take",
     "reception.checkin"
    ],
    "guards": [],
@@ -70726,6 +70768,7 @@
    "permission": [],
    "permissionSource": "check",
    "permissionChecks": [
+    "attendance.take",
     "reception.checkin"
    ],
    "guards": [],
@@ -71532,6 +71575,7 @@
    "permission": [],
    "permissionSource": "check",
    "permissionChecks": [
+    "attendance.take",
     "reception.checkin"
    ],
    "guards": [],
@@ -71576,7 +71620,9 @@
    "permission": [],
    "permissionSource": "check",
    "permissionChecks": [
+    "attendance.take",
     "console.access",
+    "medical.card.read",
     "reception.checkin"
    ],
    "guards": [],
@@ -72140,7 +72186,9 @@
     "reception.checkin"
    ],
    "permissionSource": "literal",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "attendance.take"
+   ],
    "guards": [],
    "risk": "L2",
    "idempotency": "required",
@@ -97179,12 +97227,14 @@
    },
    "write": true,
    "actors": [
-    "user"
+    "operator"
    ],
    "permission": [],
    "permissionSource": "none",
    "permissionChecks": [],
-   "guards": [],
+   "guards": [
+    "requireOperatorStepUp"
+   ],
    "risk": null,
    "idempotency": "required",
    "audit": [],
@@ -97617,11 +97667,13 @@
    "actors": [
     "user"
    ],
-   "permission": [],
-   "permissionSource": "none",
+   "permission": [
+    "settings.tenant.edit"
+   ],
+   "permissionSource": "literal",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L3",
    "idempotency": "required",
    "audit": [
     "requirement.submitted"
@@ -97663,11 +97715,13 @@
    "actors": [
     "user"
    ],
-   "permission": [],
-   "permissionSource": "none",
+   "permission": [
+    "competitions.results.enter"
+   ],
+   "permissionSource": "helper",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L2",
    "idempotency": "required",
    "audit": [
     "record.viewed"
@@ -97707,11 +97761,13 @@
    "actors": [
     "user"
    ],
-   "permission": [],
-   "permissionSource": "none",
+   "permission": [
+    "competitions.results.enter"
+   ],
+   "permissionSource": "helper",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L2",
    "idempotency": "required",
    "audit": [
     "record.viewed",
@@ -97755,11 +97811,13 @@
    "actors": [
     "user"
    ],
-   "permission": [],
-   "permissionSource": "none",
+   "permission": [
+    "competitions.results.enter"
+   ],
+   "permissionSource": "helper",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L2",
    "idempotency": "required",
    "audit": [
     "record.viewed",
@@ -97892,11 +97950,13 @@
    "actors": [
     "user"
    ],
-   "permission": [],
-   "permissionSource": "none",
+   "permission": [
+    "competitions.results.enter"
+   ],
+   "permissionSource": "helper",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L2",
    "idempotency": "required",
    "audit": [
     "record.viewed",
@@ -98069,11 +98129,13 @@
    "actors": [
     "user"
    ],
-   "permission": [],
-   "permissionSource": "none",
+   "permission": [
+    "competitions.results.enter"
+   ],
+   "permissionSource": "helper",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L2",
    "idempotency": "required",
    "audit": [
     "record.viewed",
@@ -98114,11 +98176,13 @@
    "actors": [
     "user"
    ],
-   "permission": [],
-   "permissionSource": "none",
+   "permission": [
+    "competitions.results.enter"
+   ],
+   "permissionSource": "helper",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L2",
    "idempotency": "required",
    "audit": [
     "record.viewed",
@@ -98251,11 +98315,13 @@
    "actors": [
     "user"
    ],
-   "permission": [],
-   "permissionSource": "none",
+   "permission": [
+    "competitions.results.enter"
+   ],
+   "permissionSource": "helper",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L2",
    "idempotency": "required",
    "audit": [
     "record.viewed",
@@ -98340,11 +98406,13 @@
    "actors": [
     "user"
    ],
-   "permission": [],
-   "permissionSource": "none",
+   "permission": [
+    "competitions.results.enter"
+   ],
+   "permissionSource": "helper",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L2",
    "idempotency": "none",
    "audit": [
     "record.viewed"
@@ -98384,11 +98452,13 @@
    "actors": [
     "user"
    ],
-   "permission": [],
-   "permissionSource": "none",
+   "permission": [
+    "competitions.results.enter"
+   ],
+   "permissionSource": "helper",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L2",
    "idempotency": "none",
    "audit": [
     "record.viewed"
@@ -98472,11 +98542,13 @@
    "actors": [
     "user"
    ],
-   "permission": [],
-   "permissionSource": "none",
+   "permission": [
+    "competitions.results.enter"
+   ],
+   "permissionSource": "helper",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L2",
    "idempotency": "none",
    "audit": [
     "record.viewed"
@@ -98516,14 +98588,16 @@
    "actors": [
     "service"
    ],
-   "permission": [],
-   "permissionSource": "none",
+   "permission": [
+    "competitions.results.enter"
+   ],
+   "permissionSource": "helper",
    "permissionChecks": [],
    "guards": [
     "requireHighlightsOn",
     "requireVideoOn"
    ],
-   "risk": null,
+   "risk": "L2",
    "idempotency": "none",
    "audit": [
     "record.viewed"
@@ -98563,13 +98637,15 @@
    "actors": [
     "user"
    ],
-   "permission": [],
-   "permissionSource": "none",
+   "permission": [
+    "competitions.results.enter"
+   ],
+   "permissionSource": "helper",
    "permissionChecks": [],
    "guards": [
     "requireCalibrationOn"
    ],
-   "risk": null,
+   "risk": "L2",
    "idempotency": "none",
    "audit": [
     "record.viewed"
@@ -98609,14 +98685,16 @@
    "actors": [
     "service"
    ],
-   "permission": [],
-   "permissionSource": "none",
+   "permission": [
+    "competitions.results.enter"
+   ],
+   "permissionSource": "helper",
    "permissionChecks": [],
    "guards": [
     "requireHighlightsOn",
     "requireVideoOn"
    ],
-   "risk": null,
+   "risk": "L2",
    "idempotency": "none",
    "audit": [
     "record.viewed"
@@ -98656,11 +98734,13 @@
    "actors": [
     "user"
    ],
-   "permission": [],
-   "permissionSource": "none",
+   "permission": [
+    "competitions.results.enter"
+   ],
+   "permissionSource": "helper",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L2",
    "idempotency": "none",
    "audit": [
     "record.viewed"
@@ -98700,11 +98780,13 @@
    "actors": [
     "user"
    ],
-   "permission": [],
-   "permissionSource": "none",
+   "permission": [
+    "competitions.results.enter"
+   ],
+   "permissionSource": "helper",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L2",
    "idempotency": "none",
    "audit": [
     "record.viewed"
@@ -98744,11 +98826,13 @@
    "actors": [
     "user"
    ],
-   "permission": [],
-   "permissionSource": "none",
+   "permission": [
+    "competitions.results.enter"
+   ],
+   "permissionSource": "helper",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L2",
    "idempotency": "required",
    "audit": [
     "record.viewed",
@@ -98833,11 +98917,13 @@
    "actors": [
     "user"
    ],
-   "permission": [],
-   "permissionSource": "none",
+   "permission": [
+    "competitions.results.enter"
+   ],
+   "permissionSource": "helper",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L2",
    "idempotency": "required",
    "audit": [
     "record.viewed",
@@ -98878,11 +98964,13 @@
    "actors": [
     "user"
    ],
-   "permission": [],
-   "permissionSource": "none",
+   "permission": [
+    "competitions.results.enter"
+   ],
+   "permissionSource": "helper",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L2",
    "idempotency": "none",
    "audit": [
     "record.viewed"
@@ -99136,11 +99224,13 @@
    "actors": [
     "user"
    ],
-   "permission": [],
-   "permissionSource": "none",
+   "permission": [
+    "competitions.results.enter"
+   ],
+   "permissionSource": "helper",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L2",
    "idempotency": "required",
    "audit": [
     "record.viewed",
@@ -99183,11 +99273,13 @@
    "actors": [
     "user"
    ],
-   "permission": [],
-   "permissionSource": "none",
+   "permission": [
+    "competitions.results.enter"
+   ],
+   "permissionSource": "helper",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L2",
    "idempotency": "required",
    "audit": [
     "record.viewed"
@@ -99227,11 +99319,13 @@
    "actors": [
     "user"
    ],
-   "permission": [],
-   "permissionSource": "none",
+   "permission": [
+    "competitions.results.enter"
+   ],
+   "permissionSource": "helper",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L2",
    "idempotency": "required",
    "audit": [
     "record.viewed"
@@ -99355,11 +99449,13 @@
    "actors": [
     "user"
    ],
-   "permission": [],
-   "permissionSource": "none",
+   "permission": [
+    "competitions.results.enter"
+   ],
+   "permissionSource": "helper",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L2",
    "idempotency": "required",
    "audit": [
     "record.viewed"
@@ -99443,11 +99539,13 @@
    "actors": [
     "user"
    ],
-   "permission": [],
-   "permissionSource": "none",
+   "permission": [
+    "competitions.results.enter"
+   ],
+   "permissionSource": "helper",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L2",
    "idempotency": "required",
    "audit": [
     "record.viewed",
@@ -99580,13 +99678,15 @@
    "actors": [
     "user"
    ],
-   "permission": [],
-   "permissionSource": "none",
+   "permission": [
+    "competitions.results.enter"
+   ],
+   "permissionSource": "helper",
    "permissionChecks": [],
    "guards": [
     "requireCalibrationOn"
    ],
-   "risk": null,
+   "risk": "L2",
    "idempotency": "required",
    "audit": [
     "record.viewed",
@@ -99627,11 +99727,13 @@
    "actors": [
     "user"
    ],
-   "permission": [],
-   "permissionSource": "none",
+   "permission": [
+    "competitions.results.enter"
+   ],
+   "permissionSource": "helper",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L2",
    "idempotency": "required",
    "audit": [
     "record.viewed",
@@ -99928,13 +100030,15 @@
    "actors": [
     "service"
    ],
-   "permission": [],
-   "permissionSource": "none",
+   "permission": [
+    "competitions.results.enter"
+   ],
+   "permissionSource": "helper",
    "permissionChecks": [],
    "guards": [
     "requireVideoOn"
    ],
-   "risk": null,
+   "risk": "L2",
    "idempotency": "none",
    "audit": [
     "record.viewed"
@@ -100279,11 +100383,13 @@
    "actors": [
     "user"
    ],
-   "permission": [],
-   "permissionSource": "none",
+   "permission": [
+    "competitions.results.enter"
+   ],
+   "permissionSource": "helper",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L2",
    "idempotency": "required",
    "audit": [
     "record.viewed"
@@ -100323,11 +100429,13 @@
    "actors": [
     "user"
    ],
-   "permission": [],
-   "permissionSource": "none",
+   "permission": [
+    "competitions.results.enter"
+   ],
+   "permissionSource": "helper",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L2",
    "idempotency": "none",
    "audit": [
     "record.viewed"
@@ -100367,11 +100475,13 @@
    "actors": [
     "user"
    ],
-   "permission": [],
-   "permissionSource": "none",
+   "permission": [
+    "competitions.results.enter"
+   ],
+   "permissionSource": "helper",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L2",
    "idempotency": "none",
    "audit": [
     "record.viewed"
@@ -100411,13 +100521,15 @@
    "actors": [
     "service"
    ],
-   "permission": [],
-   "permissionSource": "none",
+   "permission": [
+    "competitions.results.enter"
+   ],
+   "permissionSource": "helper",
    "permissionChecks": [],
    "guards": [
     "requireVideoOn"
    ],
-   "risk": null,
+   "risk": "L2",
    "idempotency": "none",
    "audit": [
     "record.viewed"
@@ -100457,13 +100569,15 @@
    "actors": [
     "service"
    ],
-   "permission": [],
-   "permissionSource": "none",
+   "permission": [
+    "competitions.results.enter"
+   ],
+   "permissionSource": "helper",
    "permissionChecks": [],
    "guards": [
     "requireVideoOn"
    ],
-   "risk": null,
+   "risk": "L2",
    "idempotency": "none",
    "audit": [
     "record.viewed"
@@ -100503,11 +100617,13 @@
    "actors": [
     "user"
    ],
-   "permission": [],
-   "permissionSource": "none",
+   "permission": [
+    "competitions.results.enter"
+   ],
+   "permissionSource": "helper",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L2",
    "idempotency": "none",
    "audit": [
     "record.viewed"
@@ -100589,11 +100705,13 @@
    "actors": [
     "user"
    ],
-   "permission": [],
-   "permissionSource": "none",
+   "permission": [
+    "competitions.results.enter"
+   ],
+   "permissionSource": "helper",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L2",
    "idempotency": "none",
    "audit": [
     "record.viewed"

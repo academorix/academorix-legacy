@@ -1,11 +1,13 @@
+import { warn } from "encore.dev/log";
 import { getAuthData } from "~encore/auth";
 
-import { typeAllows, type ModuleKey, type TypeGatedModule } from "@academorix/api";
+import type { ModuleKey, TypeGatedModule } from "@academorix/api";
 
 import type { AuthData } from "./auth-data";
 import { can } from "./authz";
 import { coded } from "./errors";
 import { authAs } from "./synthetic-auth";
+import { MAX_ENTRIES, TTL_MS, typeAnswers, type FailOpenSink, type TypeRead } from "./type-gate";
 
 /*
  * The server's module gates (owner decision D2, ACA-2011; ACA-2235; ACA-2583). A module switched
@@ -31,7 +33,8 @@ import { authAs } from "./synthetic-auth";
  * `medicalRecords` and `frontDesk` (TYPE_GATED_MODULES) for an academy whose business type leaves
  * them out, unless an operator added the module to the type for the academy. Its answer is
  * tenancy's (the type and the added list), never config's, so a config outage never changes a
- * medical read.
+ * medical read. An unknown type (no academy row, tenancy unreachable) fails open and is reported
+ * as one `module_type_unknown` warn line per decision (./type-gate.ts).
  *
  * The caller passes the config client's read itself: Encore attributes a `~encore/clients` call
  * to the service whose code makes it, so a lib module can't hold one. Each service keeps a
@@ -42,9 +45,6 @@ import { authAs } from "./synthetic-auth";
  * remind), pay-as-you-go rates and the price book, memberships, the front desk's day pass and till
  * (they call commerce's internal desk endpoints), and the desk's reading of its orders (below).
  */
-
-const TTL_MS = 30_000;
-const MAX_ENTRIES = 5000;
 
 /** The modules the money gate answers for. */
 export type MoneyModule = "payments" | "expenses";
@@ -216,13 +216,12 @@ export function makeMoneyGate(read: FlagRead) {
   };
 }
 
-/**
- * One academy's business type and the modules an operator added to it, as the service's own
- * `tenancy` client answers it (`tenancy.typeModules`); null when there is no academy row.
- */
-export type TypeRead = (
-  tenantId: string,
-) => Promise<{ businessType: string; added: readonly string[] } | null>;
+export type { TypeRead } from "./type-gate";
+
+/** Where the type gate reports a fail-open: one warn line in Encore's log per decision. */
+export const typeGateSink: FailOpenSink = {
+  log: (line) => warn("module gate: business type unknown, the type gate fails open", line),
+};
 
 /**
  * The business-type gate (CTO ruling 2, ACA-2583). A service instantiates it once in its
@@ -239,37 +238,14 @@ export type TypeRead = (
  * type known (no academy row, or tenancy unreachable) narrows nothing, as the Member Config and
  * config's moduleFlag do: the type tailors the product to the academy, while each endpoint's own
  * permission checks (restricted `medical.profile.read`, the on-duty window, the desk roles) still
- * decide who reads what.
+ * decide who reads what. Each such decision goes to `sink` (FIG-88, 28 Nov): one
+ * `module_type_unknown` warn line with the module key, the reason and the academy id.
  */
-export function makeTypeGate(read: TypeRead) {
-  const cache = new Map<
-    string,
-    { type: { businessType: string; added: readonly string[] } | null; at: number }
-  >();
-
-  async function typeOf(tenantId: string) {
-    const hit = cache.get(tenantId);
-    if (hit && Date.now() - hit.at < TTL_MS) return hit.type;
-    let type: { businessType: string; added: readonly string[] } | null = null;
-    try {
-      type = await read(tenantId);
-    } catch {
-      // Unreadable: not cached, so the next call asks again.
-      return null;
-    }
-    cache.set(tenantId, { type, at: Date.now() });
-    if (cache.size > MAX_ENTRIES) {
-      const oldest = cache.keys().next();
-      if (!oldest.done) cache.delete(oldest.value);
-    }
-    return type;
-  }
+export function makeTypeGate(read: TypeRead, sink: FailOpenSink = typeGateSink) {
+  const types = typeAnswers(read, sink);
 
   /** Does the academy's type (plus its added modules) let it have the module? */
-  async function moduleOn(key: TypeGatedModule, tenantId: string): Promise<boolean> {
-    const type = await typeOf(tenantId);
-    return !type || typeAllows(type.businessType, key, type.added);
-  }
+  const moduleOn = (key: TypeGatedModule, tenantId: string) => types.moduleOn(key, tenantId);
 
   return {
     moduleOn,
@@ -281,6 +257,6 @@ export function makeTypeGate(read: TypeRead) {
     },
 
     /** Tests: drop the cached answers (an operator's addition changes them). */
-    reset: () => cache.clear(),
+    reset: types.reset,
   };
 }

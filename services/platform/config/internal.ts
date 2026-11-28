@@ -5,7 +5,6 @@ import {
   isVersion,
   overrideRefusal,
   TYPE_MODULES,
-  typeAllows,
   type ConfigPlatform,
   type FlagLayer,
   type PlatformStatus,
@@ -13,15 +12,17 @@ import {
 } from "@academorix/api";
 import { fromPublicId, toPublicId, tryFromPublicId, uuidv7 } from "@academorix/db";
 import { api, APIError, type Header } from "encore.dev/api";
-import { error, info, warn } from "encore.dev/log";
+import { error, info } from "encore.dev/log";
 import { getAuthData } from "~encore/auth";
 import { community, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { coded, guard, withCode } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
+import { typeGateSink } from "../../lib/module-gate";
 import { reasonRule, validOperatorReason } from "../../lib/operator-authority";
 import { OPERATOR_FACTOR_REQUIRED, operatorFactorSatisfied } from "../../lib/support-access";
+import { readType, typeVerdict } from "../../lib/type-gate";
 import { publishOverrideChanged, recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import {
@@ -669,19 +670,16 @@ export const moduleFlag = api(
  * lets it have `key`. Only a type-governed module is asked about. No type known (no academy row, or
  * tenancy unreachable) narrows nothing, as the Member Config does: the type tailors the product
  * to the academy, while the flag above and each endpoint's own permission checks still decide.
+ * Each such decision is reported like the type gate's (FIG-88, 28 Nov): one `module_type_unknown`
+ * warn line with the module key, the reason and the academy id (services/lib/type-gate.ts).
  */
 async function typeLetsIn(tenantId: string, key: string): Promise<boolean> {
   if (!isTypeModule(key)) return true;
-  try {
-    const { academy } = await tenancy.typeModules({ tenantId });
-    return !academy || typeAllows(academy.businessType, key, academy.added);
-  } catch (e) {
-    warn("config: business type unreadable, module flag not narrowed", {
-      key,
-      error: e instanceof Error ? e.name : "unknown",
-    });
-    return true;
-  }
+  const answer = await readType(
+    async (id) => (await tenancy.typeModules({ tenantId: id })).academy,
+    tenantId,
+  );
+  return typeVerdict(answer, key, tenantId, typeGateSink);
 }
 
 /**

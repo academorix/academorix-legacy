@@ -4709,14 +4709,18 @@ export namespace tenancy {
         /**
          * `POST /tenancy/staff/me/photo/reuse` — "Use this photo": copy the caller's own approved photo
          * from `fromAcademyId` (one of their memberships) into this academy as their WAITING photo, after
-         * they agreed to the consent sentence (`consent: true`). Needs a staff role here. Another
-         * academy's id, one they don't belong to, or one where they have no approved photo is `not_found`
-         * (no existence leak). The answer is the caller's photo here as it is now (a retry included).
+         * they agreed to the consent sentence (`consent: true`) in the wording `consentVersion` (the
+         * version the client showed). A missing or older version is `failed_precondition`
+         * (`tenancy_staff_photo_reuse_consent_changed`): the client shows the current wording and asks
+         * again. Needs a staff role here. Another academy's id, one they don't belong to, or one where
+         * they have no approved photo is `not_found` (no existence leak). The answer is the caller's photo
+         * here as it is now (a retry included).
          */
         public async reuseMyStaffPhoto(params: {
     idempotencyKey: string
     fromAcademyId: string
     consent: boolean
+    consentVersion?: string
 }): Promise<MyStaffPhotoWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -4725,8 +4729,9 @@ export namespace tenancy {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                consent:       params.consent,
-                fromAcademyId: params.fromAcademyId,
+                consent:        params.consent,
+                consentVersion: params.consentVersion,
+                fromAcademyId:  params.fromAcademyId,
             }
 
             // Now make the actual call to the API

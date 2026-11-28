@@ -831,7 +831,7 @@ const STRICT_REMOVAL_WIDTHS: readonly string[] = [
  * already gone counts as removed. A delete that still fails throws, so the rows stay `removing`
  * for the owner's retry (review 2026-11-14, H4).
  */
-async function removeStrictFile(f: FileEntity): Promise<void> {
+export async function removeStrictFile(f: FileEntity): Promise<void> {
   // Every possible width, not only the recorded ones: an unrecorded orphan of a child's picture
   // must not outlive the row (the recorded list can be shorter than the bucket).
   const widths = new Set<string>([...STRICT_REMOVAL_WIDTHS, ...f.variants.filter(isVariant)]);

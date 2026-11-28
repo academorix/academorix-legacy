@@ -2483,7 +2483,7 @@ export const endpointSpecs = {
       resource: "staffPhoto",
       op: "action",
       method: "POST",
-      params: ["consent", "fromAcademyId"],
+      params: ["consent", "consentVersion", "fromAcademyId"],
       invalidates: ["staffPhoto", "admin"],
       idempotent: true,
     },

@@ -396,6 +396,7 @@ export const STRUCTURE_ROUTES: HttpRoutes = {
           idempotencyKey: i.idempotencyKey,
           fromAcademyId: i.fromAcademyId,
           consent: i.consent,
+          consentVersion: i.consentVersion,
         }),
       ),
   },

@@ -876,6 +876,7 @@ export const PLATFORM_ERROR_CODES = [
   "tenancy_staff_photo_still_checking",
   "tenancy_staff_photo_used_elsewhere",
   // reusing one's own photo from another academy (ACA-1473, tenancy/staff-photo-reuse.ts)
+  "tenancy_staff_photo_reuse_consent_changed",
   "tenancy_staff_photo_reuse_consent_needed",
   "tenancy_staff_photo_reuse_not_found",
   "tenancy_staff_photo_reuse_same_academy",

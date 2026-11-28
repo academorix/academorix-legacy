@@ -364,10 +364,11 @@ export const inAppResults = api(
  * bar of the academy the host resolves to (the tenant comes from that lookup, never the
  * request), in the asked language. Only the campaign's own words: no personalisation field is
  * ever filled, nobody is targeted, nothing about the visitor is read or stored. `bar` is null
- * when nothing is showing; a host that isn't an academy site is `not_found`. Rate-limited per IP.
- * It asks the site's visibility gate first, as every public read of the site does
+ * when a live site shows nothing; a host that isn't an academy site is `not_found`. Rate-limited
+ * per IP. It asks the site's visibility gate first, as every public read of the site does
  * (site-visibility-gate.ts): a site not open to this visitor (coming soon, maintenance, or
- * password without a valid access value, `X-Site-Access`) answers `bar: null`, the same as no bar.
+ * password without a valid access value, `X-Site-Access`) is `not_found` too, with the same
+ * code and message as an unknown host, so a hidden site can't be told from one that isn't there.
  */
 export const websiteBar = api(
   { expose: true, auth: false, method: "GET", path: "/sites/bar" },
@@ -381,8 +382,10 @@ export const websiteBar = api(
       await hitIp(sendLimits, BAR_IP);
       const host = (req.host ?? "").slice(0, 253);
       const academy = host ? (await tenancy.academyProfile({ siteHost: host })).academy : null;
-      if (!academy) throw coded.notFound("marketing_site_not_found", "site not found");
-      if (!(await siteOpenTo(academy.id, req.siteAccess?.slice(0, 80)))) return { bar: null };
+      // A hidden site answers exactly what an unknown host answers: one error, one code, one message.
+      if (!academy || !(await siteOpenTo(academy.id, req.siteAccess?.slice(0, 80)))) {
+        throw coded.notFound("marketing_site_not_found", "site not found");
+      }
       const locale = localeOf(req.locale);
       const rows = await withTenant(await getOrm(), { tenantID: academy.id }, (em) =>
         em.execute<{ id: string; content: MarketingContent; in_app: InAppSpec }[]>(

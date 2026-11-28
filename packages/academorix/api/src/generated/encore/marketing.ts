@@ -6641,10 +6641,11 @@ export namespace marketing {
          * bar of the academy the host resolves to (the tenant comes from that lookup, never the
          * request), in the asked language. Only the campaign's own words: no personalisation field is
          * ever filled, nobody is targeted, nothing about the visitor is read or stored. `bar` is null
-         * when nothing is showing; a host that isn't an academy site is `not_found`. Rate-limited per IP.
-         * It asks the site's visibility gate first, as every public read of the site does
+         * when a live site shows nothing; a host that isn't an academy site is `not_found`. Rate-limited
+         * per IP. It asks the site's visibility gate first, as every public read of the site does
          * (site-visibility-gate.ts): a site not open to this visitor (coming soon, maintenance, or
-         * password without a valid access value, `X-Site-Access`) answers `bar: null`, the same as no bar.
+         * password without a valid access value, `X-Site-Access`) is `not_found` too, with the same
+         * code and message as an unknown host, so a hidden site can't be told from one that isn't there.
          */
         public async websiteBar(params: {
     host: string

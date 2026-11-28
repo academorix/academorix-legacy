@@ -4,9 +4,9 @@
  "totals": {
   "services": 47,
   "sourceFiles": 2020,
-  "sourceLines": 418928,
+  "sourceLines": 418931,
   "testFiles": 1157,
-  "testLines": 254966,
+  "testLines": 254982,
   "endpoints": 2403
  },
  "casts": {
@@ -915,8 +915,8 @@
    }
   },
   "marketing": {
-   "sourceLines": 33006,
-   "testLines": 21657,
+   "sourceLines": 33009,
+   "testLines": 21673,
    "casts": {
     "asAny": 6,
     "asNever": 5,

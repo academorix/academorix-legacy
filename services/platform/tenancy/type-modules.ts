@@ -14,7 +14,7 @@ import { getOrm } from "./orm";
  * "Modules added to this type" (ACA-2583, CTO ruling 2, 28 Nov 2026). An academy's business type
  * leaves some modules out (FEATURE_MODULES in @academorix/api: a gym has no medical, an academy no
  * front desk); a Platform Operator may add one back for one academy. The list is kept here, with
- * the academy's structure (`tenants.type_modules_added`, migration 68), never in config, so the
+ * the academy's structure (`tenants.type_modules_added`, migration 70), never in config, so the
  * server's type rule never waits on config: a config outage can't change a medical read.
  *
  *   typeModules            the academy's business type and its added modules: read by the type

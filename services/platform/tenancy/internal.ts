@@ -199,7 +199,7 @@ export interface AcademyProfile {
   /** `BusinessType` key; drives the member payload's default modules (row 2.49). */
   businessType: string;
   /**
-   * The modules an operator added to the business type for this academy (ACA-2583, migration 68):
+   * The modules an operator added to the business type for this academy (ACA-2583, migration 70):
    * module keys, sorted. The member payload's modules follow the type plus these, as the server's
    * type rule does.
    */

@@ -151,7 +151,7 @@ export const TenantRow = defineEntity({
     /** The user public id (usr_…) who accepted it for the academy; null for a pre-record academy or none. */
     dpaAcceptedBy: p.text().nullable(),
     /**
-     * "Modules added to this type" (ACA-2583, migration 68): module keys the business type leaves
+     * "Modules added to this type" (ACA-2583, migration 70): module keys the business type leaves
      * out that an operator added for this academy (type-modules.ts). Read by the server's type rule.
      */
     typeModulesAdded: p.json<string[]>().defaultRaw("'[]'"),

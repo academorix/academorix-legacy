@@ -123,7 +123,7 @@ export async function joinU10(
 
 export async function opsWorld(
   label = "ops",
-  opts: { u10Size?: number; name?: string } = {},
+  opts: { u10Size?: number; name?: string; flags?: Record<string, boolean> } = {},
 ): Promise<OpsWorld> {
   const t = await tenancy.provisionTenant({
     accountId: null,
@@ -134,7 +134,7 @@ export async function opsWorld(
     brandColor: "#123456",
     reportingCurrency: "AED",
     sports: [],
-    flags: {},
+    flags: opts.flags ?? {},
     scopeConfig: { enabled: ["academy", "branch", "team"] },
   });
   const owner = authAs({

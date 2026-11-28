@@ -1,5 +1,6 @@
 import {
   useAssistantAvailability,
+  useConsentCenter,
   useMyQuoteAsks,
   useMyReferral,
   useMySecurity,
@@ -20,6 +21,7 @@ import { ListGroup } from "heroui-native";
 import type { ReactNode } from "react";
 import { Platform, Text, View } from "react-native";
 
+import { selfConsentReadable, showAiConsentRow } from "@/components/settings/ai-consent-row-model";
 import { CommunitySoundsRow } from "@/components/settings/community-sounds-row";
 import { DataExportRow } from "@/components/settings/data-export-row";
 import { SharedDeskSettings } from "@/components/settings/shared-desk-settings";
@@ -81,11 +83,18 @@ export default function Settings() {
   const privateOn = useRouteOn("/private-sessions");
   const paymentMethodsOn = useRouteOn("/payment-methods") && payer;
   const groups = (s: SettingsSection) => groupsInSection(USER_SETTING_GROUPS, s, persona);
-  // An adult athlete decides their own Academorix AI consent (C9); never offered under 18 (C10).
+  // An adult athlete decides their own Academorix AI consent (C9); never offered under 18 (C10),
+  // and only while the server asks about AI for this academy (its own AI switch, ACA-2588).
   const selfAthleteId = persona === "athlete" ? (me?.athleteId ?? null) : null;
   const aiAvailability = useAssistantAvailability(!!selfAthleteId).data;
-  const aiConsentRow =
-    !!selfAthleteId && !!aiAvailability && aiAvailability.reason !== "minor_athlete";
+  const ownConsents = useConsentCenter(
+    selfConsentReadable(selfAthleteId, aiAvailability) ? selfAthleteId : null,
+  ).data;
+  const aiConsentRow = showAiConsentRow({
+    selfAthleteId,
+    availability: aiAvailability,
+    visibleKinds: ownConsents?.visibleKinds,
+  });
   const personaGroups = groups("persona");
   // Board QuotePermission: a guardian the academy asked to quote sees their answers here.
   const quoteAsks = useMyQuoteAsks(persona === "family").data?.asks.length ?? 0;

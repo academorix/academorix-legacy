@@ -51,7 +51,11 @@ export const CONSENT_KIND_FEATURE: Readonly<Partial<Record<ConsentCenterKind, Co
   ai: "ai",
 };
 
-/** The server's answers per feature (module / capability flags, the names setting). */
+/**
+ * The server's answers per feature (module / capability flags, the names setting). `ai` is the
+ * academy's own AI switch, never the platform engine, which only picks the provider (CTO ruling
+ * ACA-2588, 28 Nov 2026).
+ */
 export type ConsentFeatureAnswers = Readonly<Partial<Record<ConsentFeature, boolean>>>;
 
 /**

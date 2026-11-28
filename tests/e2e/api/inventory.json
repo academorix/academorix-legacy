@@ -332068,7 +332068,7 @@
      "recorded"
     ]
    },
-   "source": "services/coaching/studio/boards.ts:386"
+   "source": "services/coaching/studio/boards.ts:388"
   },
   {
    "service": "studio",
@@ -332304,7 +332304,7 @@
     ],
     "name": "StudioBoardViewWire"
    },
-   "source": "services/coaching/studio/boards.ts:110"
+   "source": "services/coaching/studio/boards.ts:112"
   },
   {
    "service": "studio",
@@ -332422,7 +332422,7 @@
      "boards"
     ]
    },
-   "source": "services/coaching/studio/boards.ts:80"
+   "source": "services/coaching/studio/api.ts:58"
   },
   {
    "service": "studio",
@@ -332899,7 +332899,7 @@
     ],
     "name": "StudioBoardViewWire"
    },
-   "source": "services/coaching/studio/boards.ts:241"
+   "source": "services/coaching/studio/boards.ts:243"
   },
   {
    "service": "studio",
@@ -333119,7 +333119,7 @@
     ],
     "name": "CurriculumViewWire"
    },
-   "source": "services/coaching/studio/curricula.ts:351"
+   "source": "services/coaching/studio/curricula.ts:359"
   },
   {
    "service": "studio",
@@ -333347,7 +333347,7 @@
     ],
     "name": "StudioPlanViewWire"
    },
-   "source": "services/coaching/studio/curricula.ts:415"
+   "source": "services/coaching/studio/curricula.ts:423"
   },
   {
    "service": "studio",
@@ -333558,7 +333558,7 @@
     ],
     "name": "CurriculumViewWire"
    },
-   "source": "services/coaching/studio/curricula.ts:196"
+   "source": "services/coaching/studio/api.ts:87"
   },
   {
    "service": "studio",
@@ -333661,7 +333661,7 @@
      "curricula"
     ]
    },
-   "source": "services/coaching/studio/curricula.ts:155"
+   "source": "services/coaching/studio/api.ts:73"
   },
   {
    "service": "studio",
@@ -333997,7 +333997,7 @@
     ],
     "name": "CurriculumViewWire"
    },
-   "source": "services/coaching/studio/curricula.ts:232"
+   "source": "services/coaching/studio/curricula.ts:240"
   },
   {
    "service": "studio",
@@ -334139,7 +334139,7 @@
     ],
     "name": "StudioDrillViewWire"
    },
-   "source": "services/coaching/studio/drills.ts:165"
+   "source": "services/coaching/studio/api.ts:116"
   },
   {
    "service": "studio",
@@ -334308,7 +334308,7 @@
      "drills"
     ]
    },
-   "source": "services/coaching/studio/drills.ts:23"
+   "source": "services/coaching/studio/api.ts:99"
   },
   {
    "service": "studio",
@@ -334597,7 +334597,7 @@
     ],
     "name": "StudioDrillViewWire"
    },
-   "source": "services/coaching/studio/drills.ts:57"
+   "source": "services/coaching/studio/drills.ts:66"
   },
   {
    "service": "studio",
@@ -334780,7 +334780,7 @@
     ],
     "name": "StudioFormationWire"
    },
-   "source": "services/coaching/studio/formations.ts:178"
+   "source": "services/coaching/studio/formations.ts:182"
   },
   {
    "service": "studio",
@@ -334894,7 +334894,7 @@
      "formations"
     ]
    },
-   "source": "services/coaching/studio/formations.ts:105"
+   "source": "services/coaching/studio/api.ts:178"
   },
   {
    "service": "studio",
@@ -335075,7 +335075,7 @@
     ],
     "name": "StudioFormationWire"
    },
-   "source": "services/coaching/studio/formations.ts:129"
+   "source": "services/coaching/studio/formations.ts:133"
   },
   {
    "service": "studio",
@@ -335444,7 +335444,7 @@
     ],
     "name": "StudioLineupViewWire"
    },
-   "source": "services/coaching/studio/lineups.ts:72"
+   "source": "services/coaching/studio/lineups.ts:77"
   },
   {
    "service": "studio",
@@ -335553,7 +335553,7 @@
      "lineups"
     ]
    },
-   "source": "services/coaching/studio/lineups.ts:47"
+   "source": "services/coaching/studio/api.ts:190"
   },
   {
    "service": "studio",
@@ -336044,7 +336044,7 @@
     ],
     "name": "StudioLineupViewWire"
    },
-   "source": "services/coaching/studio/lineups.ts:101"
+   "source": "services/coaching/studio/lineups.ts:106"
   },
   {
    "service": "studio",
@@ -336349,7 +336349,7 @@
     ],
     "name": "MapEventWire"
    },
-   "source": "services/coaching/studio/event-map.ts:145"
+   "source": "services/coaching/studio/api.ts:151"
   },
   {
    "service": "studio",
@@ -336900,7 +336900,7 @@
     ],
     "name": "StudioPlanViewWire"
    },
-   "source": "services/coaching/studio/plans.ts:81"
+   "source": "services/coaching/studio/plans.ts:83"
   },
   {
    "service": "studio",
@@ -337015,7 +337015,7 @@
      "plans"
     ]
    },
-   "source": "services/coaching/studio/plans.ts:30"
+   "source": "services/coaching/studio/api.ts:202"
   },
   {
    "service": "studio",
@@ -337305,7 +337305,7 @@
     ],
     "name": "StudioPlanViewWire"
    },
-   "source": "services/coaching/studio/plans.ts:117"
+   "source": "services/coaching/studio/plans.ts:119"
   },
   {
    "service": "studio",
@@ -337354,7 +337354,7 @@
      "archived"
     ]
    },
-   "source": "services/coaching/studio/props.ts:224"
+   "source": "services/coaching/studio/api.ts:226"
   },
   {
    "service": "studio",
@@ -337422,7 +337422,7 @@
      "props"
     ]
    },
-   "source": "services/coaching/studio/props.ts:72"
+   "source": "services/coaching/studio/api.ts:214"
   },
   {
    "service": "studio",
@@ -338220,7 +338220,7 @@
     ],
     "name": "StudioSquadWire"
    },
-   "source": "services/coaching/studio/boards.ts:64"
+   "source": "services/coaching/studio/boards.ts:65"
   },
   {
    "service": "studio",
@@ -338280,7 +338280,7 @@
      "teams"
     ]
    },
-   "source": "services/coaching/studio/boards.ts:48"
+   "source": "services/coaching/studio/boards.ts:49"
   },
   {
    "service": "support",
@@ -339884,7 +339884,7 @@
     ],
     "name": "SupportActivityWire"
    },
-   "source": "services/platform/support/api.ts:281"
+   "source": "services/platform/support/endpoints.ts:281"
   },
   {
    "service": "support",
@@ -340112,7 +340112,7 @@
     ],
     "name": "SupportGrantWire"
    },
-   "source": "services/platform/support/api.ts:257"
+   "source": "services/platform/support/endpoints.ts:257"
   },
   {
    "service": "support",
@@ -340263,7 +340263,7 @@
      "grants"
     ]
    },
-   "source": "services/platform/support/api.ts:198"
+   "source": "services/platform/support/endpoints.ts:198"
   },
   {
    "service": "support",
@@ -340462,7 +340462,7 @@
     ],
     "name": "SupportGrantWire"
    },
-   "source": "services/platform/support/api.ts:75"
+   "source": "services/platform/support/endpoints.ts:75"
   },
   {
    "service": "support",
@@ -348249,7 +348249,7 @@
     ],
     "name": "SupportTicketMessageWire"
    },
-   "source": "services/platform/support/tickets.ts:413"
+   "source": "services/platform/support/tickets.ts:416"
   },
   {
    "service": "support",
@@ -348368,7 +348368,7 @@
     ],
     "name": "OperatorTicketWire"
    },
-   "source": "services/platform/support/tickets.ts:472"
+   "source": "services/platform/support/tickets.ts:475"
   },
   {
    "service": "support",
@@ -348571,7 +348571,7 @@
      "fileRequests"
     ]
    },
-   "source": "services/platform/support/tickets.ts:388"
+   "source": "services/platform/support/tickets.ts:391"
   },
   {
    "service": "support",
@@ -348722,7 +348722,7 @@
      "nextCursor"
     ]
    },
-   "source": "services/platform/support/tickets.ts:351"
+   "source": "services/platform/support/tickets.ts:354"
   },
   {
    "service": "support",
@@ -349561,7 +349561,7 @@
     ],
     "name": "SupportSessionWire"
    },
-   "source": "services/platform/support/api.ts:329"
+   "source": "services/platform/support/endpoints.ts:329"
   },
   {
    "service": "support",
@@ -349704,7 +349704,7 @@
     ],
     "name": "SupportTicketSummaryWire"
    },
-   "source": "services/platform/support/tickets.ts:283"
+   "source": "services/platform/support/tickets.ts:286"
   },
   {
    "service": "support",
@@ -349898,7 +349898,7 @@
     ],
     "name": "SupportTicketMessageWire"
    },
-   "source": "services/platform/support/tickets.ts:230"
+   "source": "services/platform/support/tickets.ts:233"
   },
   {
    "service": "support",
@@ -350086,7 +350086,7 @@
     ],
     "name": "SupportTicketDetailWire"
    },
-   "source": "services/platform/support/tickets.ts:205"
+   "source": "services/platform/support/api.ts:14"
   },
   {
    "service": "support",
@@ -350212,7 +350212,7 @@
      "nextCursor"
     ]
    },
-   "source": "services/platform/support/tickets.ts:175"
+   "source": "services/platform/support/tickets.ts:176"
   },
   {
    "service": "support",

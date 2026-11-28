@@ -1,11 +1,11 @@
 import type { Id } from "@academorix/domain";
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 
 import type { AcademorixClient } from "../client";
-import { newIdempotencyKey } from "../idempotency";
 import type { AccessLogQuery } from "../safety";
 import { useApi } from "./api-context";
 import { EVIDENCE_RESIGN_MS, evidenceRefetchInterval } from "./evidence-refetch";
+import { useIdempotentWrite } from "./idempotent-write";
 
 /*
  * Guardian safety hooks. Every key sits under "safety" (family + coach reads) or
@@ -48,44 +48,20 @@ export const safetyKeys = {
   broadcasts: ["safety", "admin", "broadcasts"] as const,
 };
 
-type Arg<K extends keyof AcademorixClient> = AcademorixClient[K] extends (
-  a: infer A,
-  ...r: never[]
-) => unknown
-  ? A
-  : never;
-type WithoutKey<T> = Omit<T, "idempotencyKey"> & { idempotencyKey?: string };
-
 /** A safety write: adds an idempotency key, refreshes every "safety" read (and `extra` roots). */
 function useSafetyWrite<K extends keyof AcademorixClient>(
   method: K,
   extra: readonly string[] = [],
 ) {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
+  return useIdempotentWrite(method, {
+    roots: ["safety", "notifications", ...extra],
     // Safety writes protect a child (release at pickup, a concern, an incident, an emergency answer):
     // they are always tried, never paused by a connection guess (F40, check condition: once the phone
     // wires its connection state, a paused mutation would wait instead of failing out loud).
     networkMode: "always",
     // Never retried by the library: the idempotency key is made inside `mutationFn`, so a retry would
     // carry a fresh key and the server would apply the write twice.
-    retry: false,
-    mutationFn: (input: WithoutKey<Arg<K>>) => {
-      const full = {
-        ...input,
-        idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
-      } as Arg<K>;
-      return (
-        api[method] as (
-          a: Arg<K>,
-        ) => Promise<Awaited<ReturnType<Extract<AcademorixClient[K], (...a: never[]) => unknown>>>>
-      )(full);
-    },
-    onSettled: () =>
-      Promise.all(
-        ["safety", "notifications", ...extra].map((r) => qc.invalidateQueries({ queryKey: [r] })),
-      ),
+    options: { retry: false },
   });
 }
 

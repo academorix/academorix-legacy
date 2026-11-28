@@ -6,8 +6,8 @@
   "exposed": 1643,
   "exposedWrites": 940,
   "exposedWritesByPermissionSource": {
-   "check": 95,
-   "declared": 35,
+   "check": 92,
+   "declared": 38,
    "dynamic": 3,
    "helper": 222,
    "literal": 217,
@@ -18,7 +18,7 @@
   "exposedWritesWithGuardOnly": 198,
   "exposedWritesWithAudit": 482,
   "exposedWritesIdempotent": 815,
-  "withRisk": 789,
+  "withRisk": 801,
   "withResource": 330,
   "withApp": 20,
   "live": 241,
@@ -77544,7 +77544,7 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "check",
+   "permissionSource": "declared",
    "permissionChecks": [
     "studio.academy.edit",
     "studio.use"
@@ -77552,7 +77552,7 @@
    "guards": [
     "requireStaff"
    ],
-   "risk": null,
+   "risk": "L1",
    "idempotency": "required",
    "audit": [
     "studio_prop.archived"
@@ -77575,7 +77575,7 @@
     "type": null,
     "hash": "bd34ee77bcc3"
    },
-   "source": "services/coaching/studio/props.ts"
+   "source": "services/coaching/studio/api.ts"
   },
   {
    "key": "studio.athleteEventMap",
@@ -77915,7 +77915,7 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "check",
+   "permissionSource": "declared",
    "permissionChecks": [
     "studio.academy.edit",
     "studio.use"
@@ -77923,7 +77923,7 @@
    "guards": [
     "requireStaff"
    ],
-   "risk": null,
+   "risk": "L1",
    "idempotency": "required",
    "audit": [
     "drill.saved"
@@ -77946,7 +77946,7 @@
     "type": "StudioDrillViewWire",
     "hash": "3d1e0407702c"
    },
-   "source": "services/coaching/studio/drills.ts"
+   "source": "services/coaching/studio/api.ts"
   },
   {
    "key": "studio.myRole",
@@ -78750,7 +78750,7 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "check",
+   "permissionSource": "declared",
    "permissionChecks": [
     "studio.team.edit",
     "studio.use"
@@ -78758,7 +78758,7 @@
    "guards": [
     "requireStaff"
    ],
-   "risk": null,
+   "risk": "L0",
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -78779,7 +78779,7 @@
     "type": null,
     "hash": "e968f52e018e"
    },
-   "source": "services/coaching/studio/boards.ts"
+   "source": "services/coaching/studio/api.ts"
   },
   {
    "key": "studio.studioCurricula",
@@ -78797,7 +78797,7 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "check",
+   "permissionSource": "declared",
    "permissionChecks": [
     "studio.academy.edit",
     "studio.use"
@@ -78805,7 +78805,7 @@
    "guards": [
     "requireStaff"
    ],
-   "risk": null,
+   "risk": "L0",
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -78826,7 +78826,7 @@
     "type": null,
     "hash": "e8165bc48292"
    },
-   "source": "services/coaching/studio/curricula.ts"
+   "source": "services/coaching/studio/api.ts"
   },
   {
    "key": "studio.studioCurriculum",
@@ -78844,7 +78844,7 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "check",
+   "permissionSource": "declared",
    "permissionChecks": [
     "studio.academy.edit",
     "studio.use"
@@ -78852,7 +78852,7 @@
    "guards": [
     "requireStaff"
    ],
-   "risk": null,
+   "risk": "L0",
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -78873,7 +78873,7 @@
     "type": "CurriculumViewWire",
     "hash": "fd3b7f11cd4a"
    },
-   "source": "services/coaching/studio/curricula.ts"
+   "source": "services/coaching/studio/api.ts"
   },
   {
    "key": "studio.studioDrills",
@@ -78891,7 +78891,7 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "check",
+   "permissionSource": "declared",
    "permissionChecks": [
     "studio.academy.edit",
     "studio.use"
@@ -78899,7 +78899,7 @@
    "guards": [
     "requireStaff"
    ],
-   "risk": null,
+   "risk": "L0",
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -78920,7 +78920,7 @@
     "type": null,
     "hash": "d55a84bd7c91"
    },
-   "source": "services/coaching/studio/drills.ts"
+   "source": "services/coaching/studio/api.ts"
   },
   {
    "key": "studio.studioFormations",
@@ -78938,7 +78938,7 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "check",
+   "permissionSource": "declared",
    "permissionChecks": [
     "studio.academy.edit",
     "studio.use"
@@ -78946,7 +78946,7 @@
    "guards": [
     "requireStaff"
    ],
-   "risk": null,
+   "risk": "L0",
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -78967,7 +78967,7 @@
     "type": null,
     "hash": "c241da03da36"
    },
-   "source": "services/coaching/studio/formations.ts"
+   "source": "services/coaching/studio/api.ts"
   },
   {
    "key": "studio.studioLineup",
@@ -79031,14 +79031,14 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "check",
+   "permissionSource": "declared",
    "permissionChecks": [
     "studio.use"
    ],
    "guards": [
     "requireStaff"
    ],
-   "risk": null,
+   "risk": "L0",
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -79059,7 +79059,7 @@
     "type": null,
     "hash": "a3fbb40012cc"
    },
-   "source": "services/coaching/studio/lineups.ts"
+   "source": "services/coaching/studio/api.ts"
   },
   {
    "key": "studio.studioPlan",
@@ -79124,7 +79124,7 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "check",
+   "permissionSource": "declared",
    "permissionChecks": [
     "studio.team.edit",
     "studio.use"
@@ -79132,7 +79132,7 @@
    "guards": [
     "requireStaff"
    ],
-   "risk": null,
+   "risk": "L0",
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -79153,7 +79153,7 @@
     "type": null,
     "hash": "64f31b84cc4d"
    },
-   "source": "services/coaching/studio/plans.ts"
+   "source": "services/coaching/studio/api.ts"
   },
   {
    "key": "studio.studioProps",
@@ -79171,7 +79171,7 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "check",
+   "permissionSource": "declared",
    "permissionChecks": [
     "studio.academy.edit",
     "studio.use"
@@ -79179,7 +79179,7 @@
    "guards": [
     "requireStaff"
    ],
-   "risk": null,
+   "risk": "L0",
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -79200,7 +79200,7 @@
     "type": null,
     "hash": "3f0ff49a3dc4"
    },
-   "source": "services/coaching/studio/props.ts"
+   "source": "services/coaching/studio/api.ts"
   },
   {
    "key": "studio.studioRecordAccess",
@@ -79400,14 +79400,14 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "check",
+   "permissionSource": "declared",
    "permissionChecks": [
     "studio.use"
    ],
    "guards": [
     "requireStaff"
    ],
-   "risk": null,
+   "risk": "L1",
    "idempotency": "required",
    "audit": [],
    "resource": null,
@@ -79428,7 +79428,7 @@
     "type": "MapEventWire",
     "hash": "765369b364a3"
    },
-   "source": "services/coaching/studio/event-map.ts"
+   "source": "services/coaching/studio/api.ts"
   },
   {
    "key": "studio.teamEventMap",
@@ -80144,7 +80144,7 @@
     "type": "SupportGrantWire",
     "hash": "2b6d53695d83"
    },
-   "source": "services/platform/support/api.ts"
+   "source": "services/platform/support/endpoints.ts"
   },
   {
    "key": "support.createTicket",
@@ -80555,10 +80555,10 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L0",
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -80579,7 +80579,7 @@
     "type": "SupportTicketDetailWire",
     "hash": "032972b6e9f2"
    },
-   "source": "services/platform/support/tickets.ts"
+   "source": "services/platform/support/api.ts"
   },
   {
    "key": "support.grantActivity",
@@ -80623,7 +80623,7 @@
     "type": "SupportActivityWire",
     "hash": "daebb4bd5d23"
    },
-   "source": "services/platform/support/api.ts"
+   "source": "services/platform/support/endpoints.ts"
   },
   {
    "key": "support.help",
@@ -80928,7 +80928,7 @@
     "type": null,
     "hash": "9f29ed78c08e"
    },
-   "source": "services/platform/support/api.ts"
+   "source": "services/platform/support/endpoints.ts"
   },
   {
    "key": "support.listOperators",
@@ -83728,7 +83728,7 @@
     "type": "SupportGrantWire",
     "hash": "2b6d53695d83"
    },
-   "source": "services/platform/support/api.ts"
+   "source": "services/platform/support/endpoints.ts"
   },
   {
    "key": "support.sampleHealth",
@@ -84398,7 +84398,7 @@
     "type": "SupportSessionWire",
     "hash": "f441288c84de"
    },
-   "source": "services/platform/support/api.ts"
+   "source": "services/platform/support/endpoints.ts"
   },
   {
    "key": "support.suspendTenant",

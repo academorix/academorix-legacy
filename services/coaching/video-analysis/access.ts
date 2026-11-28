@@ -82,6 +82,18 @@ export interface CoachedFixture {
  */
 export async function coachedFixture(a: Caller, fixtureId: string): Promise<CoachedFixture> {
   if (!holdsAsStaff(a, "competitions.results.enter")) throw APIError.notFound(NOT_FOUND);
+  return fixtureCoachedBy(a, fixtureId);
+}
+
+/** Whether the caller holds the coach key as staff at all: the coach path of a shared read. */
+export const onCoachPath = (a: Caller): boolean => holdsAsStaff(a, "competitions.results.enter");
+
+/**
+ * The second check of `coachedFixture` alone: competition, asked as the caller, answers whether
+ * they coach THIS fixture's team (`canEnterResult`); otherwise not_found. Only for a caller already
+ * on the coach path (`onCoachPath`), which is the first check.
+ */
+export async function fixtureCoachedBy(a: Caller, fixtureId: string): Promise<CoachedFixture> {
   let f: Awaited<ReturnType<typeof competition.fixture>>;
   try {
     f = await competition.fixture({ id: fixtureId }, { authData: a });
@@ -96,15 +108,22 @@ export async function coachedFixture(a: Caller, fixtureId: string): Promise<Coac
   // An owner or admin who is not a coach opens a team's video by the academy's policy
   // (`video.teamAccess.ownerAdminView`): by default allowed with EACH VIEW LOGGED, or refused when
   // the academy chose "coaches and families only". A person who also holds a coach grant is
-  // treated as a coach (never refused; logged anyway when they are an owner or admin).
+  // treated as a coach (never refused; logged anyway when they are an owner or admin). The view is
+  // audited (`record.viewed`), like a medical read, deduplicated per viewer and fixture for ten
+  // minutes (a page load makes many reads); the family's access-log line is written next to it.
   if (isOwnerOrAdmin(a)) {
     const coaches = coachPaths(a).length > 0;
     if (!coaches && (await teamAccessPolicy(a.tenantID)) !== "owner_admin_logged")
       throw APIError.notFound(NOT_FOUND);
-    await recordTeamView(
+    await recordAudit(a, a.tenantID, {
+      action: "record.viewed",
+      scopePath: a.grantedPaths[0] ?? "",
+      target: { type: "video_match", id: f.id, label: f.team.name },
+      reason: "Owner or admin view of a team's match video",
+      dedupeKey: `video-team-view:${a.userID}:${f.id}:${Math.floor(Date.now() / VIEW_WINDOW_MS)}`,
+    });
+    await recordFamilyAccessLines(
       a,
-      f.id,
-      f.team.name,
       f.roster.map((r) => r.athleteId),
     );
   }
@@ -123,23 +142,10 @@ export async function coachedFixture(a: Caller, fixtureId: string): Promise<Coac
 const VIEW_WINDOW_MS = 10 * 60_000;
 
 /**
- * An owner's or admin's view of a team's match video is audited (`record.viewed`), like a medical
- * read; deduplicated per viewer and fixture for ten minutes (a page load makes many reads). The
- * family's access-log line for the consented children of the match is written by safety next to it.
+ * The family's access-log line for the consented children of a match an owner or admin viewed,
+ * written by safety next to the `record.viewed` audit.
  */
-async function recordTeamView(
-  a: Caller,
-  fixtureId: string,
-  teamName: string,
-  rosterIds: readonly string[],
-): Promise<void> {
-  await recordAudit(a, a.tenantID, {
-    action: "record.viewed",
-    scopePath: a.grantedPaths[0] ?? "",
-    target: { type: "video_match", id: fixtureId, label: teamName },
-    reason: "Owner or admin view of a team's match video",
-    dedupeKey: `video-team-view:${a.userID}:${fixtureId}:${Math.floor(Date.now() / VIEW_WINDOW_MS)}`,
-  });
+async function recordFamilyAccessLines(a: Caller, rosterIds: readonly string[]): Promise<void> {
   // Only the children whose video can be seen at all (a current consent) have a line; a failure
   // here fails the read: a view that cannot be logged is not allowed (safety dedupes per ten minutes).
   const consented = await consentedAthletes(a, rosterIds);

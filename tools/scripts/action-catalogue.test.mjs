@@ -244,6 +244,70 @@ export const coach = api({ expose: true, auth: true, method: "POST", path: "/c" 
   assert.deepEqual(facts.permissionChecks, ["things.peek"]);
 });
 
+test("a gate inside a .catch() that lets the refusal go is a check, not the permission", () => {
+  const SRC = `import { api } from "encore.dev/api";
+import { can, requirePermission, tenantCaller } from "../lib/authz";
+
+async function coachOnly(a) {
+  if (!can(a, "things.coach")) throw new Error("no");
+  requireCoachRoster(a);
+  return a;
+}
+async function staffOnly(a) {
+  requirePermission(a, "things.staff");
+  return a;
+}
+const ignore = () => undefined;
+const rethrow = (e) => {
+  throw e;
+};
+
+export const swallowed = api({ expose: true, auth: true, method: "POST", path: "/s" }, async () => {
+  const a = tenantCaller();
+  const coach = await coachOnly(a).catch(() => null);
+  const staff = await staffOnly(a).catch(ignore);
+  return { coach, staff };
+});
+
+export const logged = api({ expose: true, auth: true, method: "POST", path: "/l" }, async () => {
+  const a = tenantCaller();
+  return coachOnly(a).catch((e) => {
+    console.log(e);
+    return null;
+  });
+});
+
+export const kept = api({ expose: true, auth: true, method: "POST", path: "/k" }, async () => {
+  const a = tenantCaller();
+  await staffOnly(a).catch(rethrow);
+  return coachOnly(a).catch((e) => {
+    if (e) throw e;
+    return null;
+  });
+});
+`;
+  const file = "/repo/services/c/api.ts";
+  const r = createFactsReader(ts, { read: (p) => (p === file ? SRC : undefined) });
+  const at = (name) =>
+    r.factsAt(file, SRC.split("\n").findIndex((l) => l.includes(`export const ${name}`)) + 1);
+
+  const swallowed = at("swallowed");
+  assert.deepEqual(swallowed.permission, []);
+  assert.equal(swallowed.permissionSource, "check");
+  assert.deepEqual(swallowed.permissionChecks, ["things.coach", "things.staff"]);
+  assert.deepEqual(swallowed.guards, []);
+
+  const logged = at("logged");
+  assert.deepEqual(logged.permission, []);
+  assert.deepEqual(logged.permissionChecks, ["things.coach"]);
+
+  // A handler that throws the refusal on keeps the gate.
+  const kept = at("kept");
+  assert.deepEqual(kept.permission, ["things.coach", "things.staff"]);
+  assert.equal(kept.permissionSource, "helper");
+  assert.deepEqual(kept.guards, ["requireCoachRoster"]);
+});
+
 test("actors: user, anonymous, service, operator", () => {
   const a = byKey(build());
   assert.deepEqual(a["things.create"].actors, ["user"]);

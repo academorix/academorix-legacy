@@ -82,6 +82,7 @@
     "support.sendRequestedFile": "Answers a file request on a support ticket the caller sees (visibleTicket: their own ticket, or the academy's owners and admins, seesTicket), refused inside a support session; files attaches only the caller's own clean support_file upload.",
     "tenancy.removeMyStaffPhoto": "The caller removes their own approved official photo (SP-8, CTO decision 2026-11-26: any time, no reviewer step): the staff record is read from the session, never the request, and only that record's approved file is deleted.",
     "tenancy.reuseMyStaffPhoto": "The caller copies their own approved official photo from another academy they belong to into this academy as their own waiting photo (ACA-1473): the source academy must be one of the caller's own active memberships and the photo is read for the caller's user id only; the person is always the session's user, a staff role here and consent are required (staff-photo-reuse.ts).",
+    "video-analysis.playHighlight": "The family path: a guardian plays only their own child's reel (an adult athlete their own), approved by the coach and while the featured player and everyone left visible still consent (familyAthletes + safety.videoConsents); the coach path is the competitions.results.enter check plus competition's canEnterResult on the reel's team.",
     "wallet.issueOwnPass": "Issues a wallet pass for the caller themself in the session's academy (their own member card or staff ID); a staff ID needs the caller's own staff role (issue.ts), and no other person can be named."
   },
   "operator": {

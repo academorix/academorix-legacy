@@ -35,11 +35,15 @@ const doc = {
     row("a.fresh", "none"),
     row("a.read", "none", { write: false }),
     row("a.private", "none", { endpoint: { expose: false } }),
+    row("a.either", "check"),
   ],
 };
 const ledger = {
   public: { "a.public": "Sign-in step: the caller has no session yet." },
-  own: { "a.mine": "The caller's own profile: the row is the session's user, never an id sent." },
+  own: {
+    "a.mine": "The caller's own profile: the row is the session's user, never an id sent.",
+    "a.either": "The family path: the caller's own child's record; the coach path is a check.",
+  },
   operator: { "a.ops": "Ops roster only: requireOperatorFlag answers not_found to anyone else." },
   pending: ["a.old", "a.declared", "a.gone"],
 };
@@ -91,6 +95,27 @@ test("a key in two lists is a fixable warning", () => {
   assert.ok(twice.every((x) => x.severity === "warn" && x.fixable));
 });
 
+test("a check-only write may keep a reasoned entry; it must still fit, and goes once gated", () => {
+  const f = writePermissionFindings(doc, ledger);
+  assert.ok(!f.some((x) => x.rule === "ledger-entry-resolved" && /a\.either/.test(x.message)));
+  const wrong = writePermissionFindings(doc, {
+    ...ledger,
+    own: { "a.mine": ledger.own["a.mine"] },
+    operator: { ...ledger.operator, "a.either": "Ops roster only, says the entry, but no guard." },
+  });
+  assert.ok(errors(wrong).includes("operator-without-guard"));
+  const gated = {
+    actions: doc.actions.map((a) =>
+      a.key === "a.either" ? { ...a, permissionSource: "helper" } : a,
+    ),
+  };
+  const resolved = writePermissionFindings(gated, ledger).filter(
+    (x) => x.rule === "ledger-entry-resolved",
+  );
+  assert.ok(resolved.some((x) => /a\.either/.test(x.message)));
+  assert.ok(!Object.hasOwn(prune(gated, ledger).own, "a.either"));
+});
+
 test("summary and prune", () => {
   assert.deepEqual(writePermissionSummary(doc, ledger), {
     undeclared: 5,
@@ -102,7 +127,7 @@ test("summary and prune", () => {
   });
   const next = prune(doc, { ...ledger, pending: [...ledger.pending, "a.mine"] });
   assert.deepEqual(next.pending, ["a.old"]);
-  assert.deepEqual(Object.keys(next.own), ["a.mine"]);
+  assert.deepEqual(Object.keys(next.own), ["a.either", "a.mine"]);
   assert.deepEqual(Object.keys(next.operator), ["a.ops"]);
 });
 

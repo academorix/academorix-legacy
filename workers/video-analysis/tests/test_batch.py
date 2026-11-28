@@ -99,8 +99,9 @@ class FakeService:
         dest.write(self.parts[n])
         return len(self.parts[n])
 
-    def upload(self, url, path, content_type):
+    def upload(self, url, path, content_type, headers=None):
         assert url == "https://s3.test/put/result"
+        assert headers == {}, "the presigned parts' PUT asks for no extra header"
         with open(path, "rb") as fh:
             self.uploaded[url] = fh.read()
         return 200
@@ -459,18 +460,30 @@ GPU_ENV = {
     "VIDEO_SOURCE": "signed-url",
     "VIDEO_SCRATCH_DIR": "/scratch",
 }
-RAW_URL = "https://storage.googleapis.com/academorix-video-prod/raw/ten-uuid/vid.mp4?X-Goog-Signature=fake"
-PUT_URL = "https://storage.googleapis.com/academorix-care-files/ten-uuid/video-jobs/job-uuid/result.json?X-Goog-Signature=fake"
+RAW_URL = "https://storage.googleapis.com/academorix-video-prod/raw/ten-uuid/video/vid?X-Goog-Signature=fake"
+#: The face-blurred copy a Doha blur job wrote (ADR 0073 phase B): the GPU job's only input.
+BLURRED_URL = (
+    "https://storage.googleapis.com/academorix-video-prod/derived/ten-uuid/blur-job-uuid/1/blurred.mp4"
+    "?X-Goog-Signature=fake"
+)
+PUT_URL = (
+    "https://storage.googleapis.com/academorix-video-prod/derived/ten-uuid/job-uuid/1/result.json"
+    "?X-Goog-Signature=fake"
+)
+#: What the API signs every Doha output URL with: the writer must send it (create-only).
+PUT_HEADERS = {"content-type": "application/json", "x-goog-if-generation-match": "0"}
 
 
 class GcsService(FakeService):
-    """The API for the GPU job: one signed GET of the raw/ object, a signed PUT for the result."""
+    """The API for the GPU job: one signed GET of the blurred derived/ copy, a create-only signed PUT
+    for the result in derived/."""
 
-    def __init__(self, input_urls=(RAW_URL,), put_url=PUT_URL, **kw):
+    def __init__(self, input_urls=(BLURRED_URL,), put_url=PUT_URL, put_headers=PUT_HEADERS, **kw):
         super().__init__(parts=((1, b"video-bytes"),), **kw)
-        self.input_urls, self.put_url = list(input_urls), put_url
+        self.input_urls, self.put_url, self.put_headers = list(input_urls), put_url, put_headers
         self.downloads: list[str] = []
         self.uploads: list[str] = []
+        self.upload_headers: list[dict] = []
 
     def post(self, url, body, headers):
         status, raw = super().post(url, body, headers)
@@ -483,7 +496,8 @@ class GcsService(FakeService):
             ]
             return status, json.dumps(started).encode()
         if msg["action"] == "outputs" and status == 200:
-            return 200, json.dumps({"urls": [{"name": "result.json", "url": self.put_url}]}).encode()
+            target = {"name": "result.json", "url": self.put_url, "headers": self.put_headers}
+            return 200, json.dumps({"urls": [target]}).encode()
         return status, raw
 
     def download(self, url, dest, expected):
@@ -491,8 +505,9 @@ class GcsService(FakeService):
         dest.write(self.parts[1])
         return len(self.parts[1])
 
-    def upload(self, url, path, content_type):
+    def upload(self, url, path, content_type, headers=None):
         self.uploads.append(url)
+        self.upload_headers.append(dict(headers or {}))
         with open(path, "rb") as fh:
             self.uploaded[url] = fh.read()
         return 200
@@ -563,8 +578,8 @@ def test_gpu_job_success_deletes_the_scratch_and_writes_nothing_outside_it(volum
         return 0
 
     assert batch.run(gpu_settings(scratch), make_io(svc, analyse=analyse)) == 0
-    # The one signed URL was read; everything the job wrote was inside the volume.
-    assert svc.downloads == [RAW_URL]
+    # The one signed URL (the blurred copy) was read; everything the job wrote was inside the volume.
+    assert svc.downloads == [BLURRED_URL]
     for k in ("job", "out", "weights", "tmp"):
         assert batch.within(str(scratch), seen[k]), k
     # Only the result left, to Doha's job outputs, never to raw/.
@@ -717,3 +732,213 @@ def test_clear_scratch_empties_the_volume_without_following_links(tmp_path):
     assert (keep / "precious").read_bytes() == b"p", "a link is removed, never followed"
     batch.clear_scratch(None)
     batch.clear_scratch(str(tmp_path / "nope"))
+
+
+# --- ADR 0073 phase B: the GPU job reads only the blurred derived/ copy; create-only signed PUTs -----
+
+
+def test_derived_urls_are_the_bucket_then_derived_never_raw():
+    assert batch.is_derived_url(BLURRED_URL) is True
+    assert batch.is_derived_url(PUT_URL) is True
+    for url in (
+        RAW_URL,
+        "https://storage.googleapis.com/b/derived",
+        "https://storage.googleapis.com/derived/x/y",  # no bucket before derived
+        "https://storage.googleapis.com/b/x/derived/y",
+        "https://storage.googleapis.com/b/derived/t/j/1/../../../raw/t/video/v",
+        "https://storage.googleapis.com/b/derived/t/raw/1/blurred.mp4",
+        "https://storage.googleapis.com/b/derived%2F..%2Fraw/t/video/v",
+        "https://storage.googleapis.com/academorix-care-files/t/video-jobs/j/result.json",
+    ):
+        assert batch.is_derived_url(url) is False, url
+
+
+def test_gpu_job_refuses_the_original_and_reads_nothing(volume):
+    """Even a signed URL the API would mint: anything but the blurred copy in derived/ is refused."""
+    _, scratch = volume
+    svc = GcsService(input_urls=(RAW_URL,))
+    assert batch.run(gpu_settings(scratch), make_io(svc)) == 4
+    assert svc.downloads == [], "the original is never downloaded outside Doha"
+    assert svc.calls[-1]["errorCode"] == "input_unavailable"
+    assert os.listdir(scratch) == []
+
+
+def test_gpu_job_sends_the_create_only_header_the_api_signed(volume):
+    _, scratch = volume
+    svc = GcsService()
+    assert batch.run(gpu_settings(scratch), make_io(svc)) == 0
+    assert svc.downloads == [BLURRED_URL]
+    assert svc.uploads == [PUT_URL]
+    assert svc.upload_headers == [{"x-goog-if-generation-match": "0"}]
+
+
+@pytest.mark.parametrize(
+    "put_url,put_headers",
+    [
+        # Not Doha's derived/ prefix (the care-files layout, another bucket path).
+        ("https://storage.googleapis.com/academorix-care-files/t/video-jobs/j/result.json?sig=x", PUT_HEADERS),
+        # A header the worker must not send, a precondition that would overwrite, another type.
+        (PUT_URL, {**PUT_HEADERS, "x-goog-acl": "public-read"}),
+        (PUT_URL, {"content-type": "application/json", "x-goog-if-generation-match": "7"}),
+        (PUT_URL, {"content-type": "text/html", "x-goog-if-generation-match": "0"}),
+        (PUT_URL, ["x-goog-if-generation-match"]),
+    ],
+)
+def test_gpu_job_refuses_an_output_url_it_cannot_vouch_for(volume, put_url, put_headers):
+    _, scratch = volume
+    svc = GcsService(put_url=put_url, put_headers=put_headers)
+    assert batch.run(gpu_settings(scratch), make_io(svc)) == 4
+    assert svc.uploads == []
+    assert svc.calls[-1]["errorCode"] == "upload_failed"
+    assert os.listdir(scratch) == []
+
+
+def test_the_parts_job_never_writes_to_a_raw_path_either(tmp_path):
+    class RawPut(FakeService):
+        def post(self, url, body, headers):
+            status, raw = super().post(url, body, headers)
+            if json.loads(body)["action"] == "outputs":
+                return 200, json.dumps({"urls": [{"name": "result.json", "url": RAW_URL}]}).encode()
+            return status, raw
+
+    svc = RawPut()
+    io = make_io(svc)
+    io.upload = lambda *a, **k: pytest.fail("never a PUT to raw/")
+    assert batch.run(settings(tmp_path), io) == 4
+    assert svc.calls[-1]["errorCode"] == "upload_failed"
+
+
+# --- the Doha face-blur pass (job kind "blur") ---------------------------------------------------
+
+BLUR_SPEC = {
+    "blur": {
+        "version": "face-blur-1",
+        "params": {
+            "mode": "head",
+            "headShare": 0.32,
+            "padRatio": 0.25,
+            "minScore": 0.2,
+            "sampleMs": 200,
+            "holdMs": 400,
+            "blockPx": 12,
+            "audio": "drop",
+        },
+        "paramsSha256": "58e0e9ed39c94a3530807d2d2d4e6e7ca9cbe801f67ecb9dbfffa2853c92afd4",
+    }
+}
+
+
+class BlurService(FakeService):
+    """The API for a blur job on the Doha CPU job: kind blur, its spec, and two output URLs."""
+
+    def __init__(self, **kw):
+        super().__init__(**kw)
+        self.puts: list[tuple[str, str, dict]] = []
+
+    def post(self, url, body, headers):
+        status, raw = super().post(url, body, headers)
+        msg = json.loads(body)
+        if msg["action"] == "start" and status == 200:
+            started = json.loads(raw)
+            started.update(kind="blur", spec=BLUR_SPEC)
+            return 200, json.dumps(started).encode()
+        if msg["action"] == "outputs" and status == 200:
+            names = [o["name"] for o in msg["outputs"]]
+            urls = [{"name": n, "url": f"https://s3.test/put/{n}"} for n in names]
+            return 200, json.dumps({"urls": urls}).encode()
+        return status, raw
+
+    def upload(self, url, path, content_type, headers=None):
+        with open(path, "rb") as fh:
+            self.uploaded[url] = fh.read()
+        self.puts.append((url.rsplit("/", 1)[1], content_type, dict(headers or {})))
+        return 200
+
+
+def blur_io(svc, code=0, seen=None):
+    io = make_io(svc)
+
+    def blur(spec_path, video, out_video, out_path, weights):
+        if seen is not None:
+            seen.update(spec=json.load(open(spec_path, encoding="utf-8")), video=open(video, "rb").read())
+            seen["weights"] = open(weights, "rb").read()
+            seen["dirs"] = {os.path.dirname(p) for p in (spec_path, video, out_video, out_path)}
+        if code:
+            return code
+        open(out_video, "wb").write(b"blurred-bytes")
+        json.dump({"schemaVersion": 1, "blur": {"version": "face-blur-1"}}, open(out_path, "w"))
+        return 0
+
+    io.blur = blur
+    return io
+
+
+def test_a_blur_job_runs_on_the_cpu_job_and_uploads_the_copy_then_the_result(tmp_path):
+    svc, seen = BlurService(), {}
+    s = settings(tmp_path, runner="cloudrun", weights_store="gcs")
+    assert batch.run(s, blur_io(svc, seen=seen)) == 0
+    # The original's parts, in order, and the shipped weights; the spec is the versioned blur spec.
+    assert seen["video"] == b"abcdefg"
+    assert seen["weights"] == WEIGHTS
+    assert seen["spec"] == BLUR_SPEC
+    assert len(seen["dirs"]) == 1, "everything inside the one work directory"
+    outputs = [c for c in svc.calls if c["action"] == "outputs"][0]["outputs"]
+    assert {o["name"]: o["contentType"] for o in outputs} == {
+        "result.json": "application/json",
+        "blurred.mp4": "video/mp4",
+    }
+    # The copy first, the result last (the service loads the result only once the copy is up).
+    assert [p[0] for p in svc.puts] == ["blurred.mp4", "result.json"]
+    assert svc.uploaded["https://s3.test/put/blurred.mp4"] == b"blurred-bytes"
+    result = json.loads(svc.uploaded["https://s3.test/put/result.json"])
+    assert result["runner"] == "cloudrun" and result["blur"] == {"version": "face-blur-1"}
+    assert svc.calls[-1] == {**svc.calls[-1], "action": "complete", "status": "succeeded"}
+    assert os.listdir(tmp_path) == []
+
+
+def test_a_blur_job_never_runs_outside_the_doha_cpu_job(tmp_path, monkeypatch):
+    scratch = tmp_path / "scratch"
+    scratch.mkdir()
+    mounted(monkeypatch, scratch)
+    svc = BlurService()
+    io = blur_io(svc)
+    io.download = lambda *a: pytest.fail("no video read")
+    io.fetch_weights = lambda *a: pytest.fail("no weights read")
+    for s in (settings(tmp_path, runner="batch"), gpu_settings(scratch)):
+        svc.calls.clear()
+        assert batch.run(s, io) == 4
+        assert svc.calls[-1]["errorCode"] == "worker_failed"
+
+
+def test_a_blur_spec_the_worker_does_not_know_stops_with_its_code(tmp_path):
+    svc = BlurService()
+    s = settings(tmp_path, runner="cloudrun", weights_store="gcs")
+    assert batch.run(s, blur_io(svc, code=batch.BLUR_SPEC_REFUSED)) == 4
+    assert svc.calls[-1]["errorCode"] == "blur_version_unknown"
+    assert "blur_version_unknown" in batch.ERROR_CODES
+    assert not any(c["action"] == "outputs" for c in svc.calls)
+
+
+def test_the_cpu_job_works_in_its_in_memory_volume_when_it_has_one(tmp_path, monkeypatch):
+    scratch = tmp_path / "scratch"
+    scratch.mkdir()
+    (scratch / "stale").write_bytes(b"x")
+    mounted(monkeypatch, scratch)
+    env = {**CLOUDRUN_ENV, "VIDEO_SCRATCH_DIR": str(scratch)}
+    s = batch.Settings.from_env(env)
+    assert (s.source, s.scratch_dir, s.work_root) == ("parts", str(scratch), str(scratch))
+    svc, seen = BlurService(), {}
+    assert batch.run(s, blur_io(svc, seen=seen)) == 0
+    assert all(d.startswith(str(scratch)) for d in seen["dirs"])
+    assert os.listdir(scratch) == [], "the volume is emptied, the stale entry too"
+
+
+def test_the_cpu_job_refuses_a_scratch_dir_that_is_not_a_mounted_volume(tmp_path):
+    plain = tmp_path / "scratch"
+    plain.mkdir()
+    s = batch.Settings.from_env({**CLOUDRUN_ENV, "VIDEO_SCRATCH_DIR": str(plain)})
+    svc = BlurService()
+    assert batch.run(s, blur_io(svc)) == 4
+    assert svc.calls == [], "not even start: the copy would land on the image's disk"
+    with pytest.raises(SystemExit, match="VIDEO_SCRATCH_DIR"):
+        batch.Settings.from_env({**CLOUDRUN_ENV, "VIDEO_SCRATCH_DIR": "relative"})

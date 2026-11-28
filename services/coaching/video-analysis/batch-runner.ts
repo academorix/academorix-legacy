@@ -89,6 +89,8 @@ export const WORKER_ERROR_CODES = [
   "tracks_mismatch",
   // A skills clip while the pose engine's weights are not on the worker image.
   "engine_not_configured",
+  // A blur pass whose version or parameters the worker doesn't know (worker/face_blur.py).
+  "blur_version_unknown",
 ] as const;
 
 export class BatchRunner implements VideoJobRunner {

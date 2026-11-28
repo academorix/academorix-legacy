@@ -36,7 +36,10 @@ export interface BlurParams {
   sampleMs: number;
   /** How long a box stays blurred after the look that found it (ms), covering movement. */
   holdMs: number;
-  /** The mosaic block (pixels at most) the head area is reduced to: irreversible. */
+  /**
+   * The smallest mosaic block (pixels): the head area is cut into blocks of their mean colour, never
+   * more than four blocks across its longer side. Irreversible.
+   */
   blockPx: number;
   /** Audio is always dropped (voices and names on the touchline can identify a child). */
   audio: "drop";

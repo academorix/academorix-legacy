@@ -34,6 +34,10 @@ its weights are on the image). ``highlights`` and ``trial_clips`` re-run the ana
 stored tracks with ``--boxes-out`` to find every person's box, refuse with ``tracks_mismatch`` when
 the re-run's tracks are not the ones the service sent (``expectTracks``), then cut and blur with
 ``worker.highlights_main`` and upload one MP4 per clip and reel the cut names, beside the result.
+``blur`` (the Doha CPU job only, ADR 0073 phase B) is the face-blur pass a GPU job waits on:
+``worker.blur_main`` blurs every person's head area in the original and drops the audio; the copy
+(``blurred.mp4``) and its result go up through the API's signed PUTs, and a spec of a version or
+parameters this worker doesn't know stops with ``blur_version_unknown`` before the video is read.
 
 6. The temporary directory (video, frames, spec, result) is deleted whatever happened, also when
    AWS Batch stops the container (an attempt timeout, a TerminateJob, a spot reclaim): the image
@@ -43,16 +47,22 @@ the re-run's tracks are not the ones the service sent (``expectTracks``), then c
    never a URL, a spec field or a number from the result.
 
 Signed-URL mode (``VIDEO_SOURCE=signed-url``, the GPU job; required for ``cloudrun-gpu``): the job's
-own identity can read no video. ``start`` answers ONE short-lived V4 signed URL (15 minutes) of the one
-``raw/`` object in the Doha video bucket, minted by the API per attempt; the worker refuses anything
-else (several parts, plain http, another host). Everything the job writes lives under
+own identity can read no video. ``start`` answers ONE short-lived V4 signed URL (15 minutes) of the
+face-blurred copy in the Doha bucket's ``derived/`` prefix (made first by the Doha blur job), minted by
+the API per attempt; the worker refuses anything else (several parts, plain http, another host, a
+path with no ``derived`` segment, so never the original in ``raw/``). Everything the job writes lives under
 ``VIDEO_SCRATCH_DIR`` (``/scratch``, an in-memory ``emptyDir``: RAM, never a disk): the work
 directory, and ``TMPDIR`` for the analysis processes (frames). Only ``result.json`` (and a clip job's
-named MP4s) leave it, through the API's signed PUT URLs to Doha, never to a ``raw/`` path. When the
+named MP4s) leave it, through the API's create-only signed PUT URLs to Doha's ``derived/`` prefix
+(sending the headers the API signed), never to a ``raw/`` path. When the
 job ends, success or failure (also on SIGTERM), every entry under ``VIDEO_SCRATCH_DIR`` is deleted in
 the same ``finally``; the volume itself ends with the instance. ``VIDEO_SCRATCH_DIR`` must be a mounted
 volume (``os.path.ismount``), not a plain directory of the image's disk: without the mount the job
 stops before ``start``, so no URL is asked for and nothing is read.
+
+The Doha CPU job (parts mode) honours ``VIDEO_SCRATCH_DIR`` too when it is set (its in-memory volume,
+ADR 0073 phase B): the work directory, frames and the blur pass's copy live there, the same mount check
+applies, and every entry is deleted in the same ``finally``.
 
 Every call is signed: ``X-Video-Signature`` = hex HMAC-SHA256(key, ``<ts>\\n<nonce>\\n<sha256
 of the body>``). The service refuses a stale timestamp (5 minutes) and a nonce it has seen, so a
@@ -113,9 +123,16 @@ ERROR_CODES = (
     "upload_failed",
     "tracks_mismatch",
     "engine_not_configured",
+    "blur_version_unknown",
 )
 #: What a job can be (the service's ``video_jobs.kind``; kind-jobs-rules.ts).
-KINDS = ("match", "highlights", "skills", "trial_analysis", "trial_clips")
+KINDS = ("match", "highlights", "skills", "trial_analysis", "trial_clips", "blur")
+#: The face-blur pass runs on the Doha CPU job only: it is what makes the GPU job's input.
+BLUR_RUNNERS = ("cloudrun",)
+#: ``worker.blur_main`` exits 3 when the blur spec is refused.
+BLUR_SPEC_REFUSED = 3
+#: The only header an output URL's answer may ask the worker to send (create-only), and its value.
+SIGNED_UPLOAD_HEADERS = {"x-goog-if-generation-match": "0"}
 CLIP_KINDS = ("highlights", "trial_clips")
 #: How far (metres) a re-run track's average position may sit from the stored one.
 TRACK_TOLERANCE_M = 0.5
@@ -189,7 +206,8 @@ class Settings:
         if runner == "cloudrun-gpu" and source != "signed-url":
             raise SystemExit("the GPU job reads its video by signed URL (VIDEO_SOURCE=signed-url)")
         scratch = None
-        if source == "signed-url":
+        # Signed-url mode always works in the in-memory volume; the Doha CPU job does when it has one.
+        if source == "signed-url" or env.get("VIDEO_SCRATCH_DIR"):
             scratch = env.get("VIDEO_SCRATCH_DIR", "")
             if not is_scratch_path(scratch):
                 raise SystemExit("VIDEO_SCRATCH_DIR must be an absolute directory below / (the in-memory volume)")
@@ -269,10 +287,40 @@ def signed_url_input(parts: list) -> list[dict]:
     return [{**parts[0], "partNumber": 1}]
 
 
+def _segments(url: str) -> list[str]:
+    path = urllib.parse.unquote(urllib.parse.urlsplit(url).path)
+    return [seg for seg in path.split("/") if seg]
+
+
 def is_raw_url(url: str) -> bool:
     """A URL whose object path has a ``raw`` segment: the stored video's prefix, never written."""
-    path = urllib.parse.unquote(urllib.parse.urlsplit(url).path)
-    return "raw" in [seg for seg in path.split("/") if seg]
+    return "raw" in _segments(url)
+
+
+def is_derived_url(url: str) -> bool:
+    """A URL of an object in the Doha bucket's ``derived/`` prefix (the blurred copy, job outputs):
+    the bucket name, then ``derived``, and never a ``raw`` or ``..`` segment anywhere."""
+    segs = _segments(url)
+    return len(segs) >= 3 and segs[1] == "derived" and "raw" not in segs and ".." not in segs
+
+
+def signed_upload_headers(target: dict, content_type: str) -> dict[str, str]:
+    """The headers an output URL was signed with (the API's answer): only the create-only
+    precondition, and a content type equal to the one sent. Anything else is ``upload_failed``."""
+    raw = target.get("headers") or {}
+    if not isinstance(raw, dict):
+        raise JobError("upload_failed")
+    out: dict[str, str] = {}
+    for k, v in raw.items():
+        name, value = str(k).lower(), str(v)
+        if name == "content-type":
+            if value != content_type:
+                raise JobError("upload_failed")
+        elif SIGNED_UPLOAD_HEADERS.get(name) == value:
+            out[name] = value
+        else:
+            raise JobError("upload_failed")
+    return out
 
 
 def sign(key_hex: str, ts: str, nonce: str, body: bytes) -> str:
@@ -317,14 +365,14 @@ def default_download(url: str, dest, expected_size: int) -> int:
     return written
 
 
-def default_upload(url: str, path: str, content_type: str) -> int:
+def default_upload(url: str, path: str, content_type: str, headers: Optional[dict[str, str]] = None) -> int:
     size = os.path.getsize(path)
     with open(path, "rb") as fh:
         req = urllib.request.Request(
             url,
             data=fh,
             method="PUT",
-            headers={"Content-Type": content_type, "Content-Length": str(size)},
+            headers={**(headers or {}), "Content-Type": content_type, "Content-Length": str(size)},
         )
         with urllib.request.urlopen(req, timeout=300) as r:  # noqa: S310
             return r.status
@@ -451,16 +499,25 @@ def default_analyse(job_path: str, out_path: str, weights_path: str) -> int:
     return _run_child(["worker.main", "--job", job_path, "--out", out_path], _worker_env(weights_path))
 
 
+def default_blur(spec_path: str, video_path: str, out_video: str, out_path: str, weights_path: str) -> int:
+    """The face-blur pass (exit 3: the blur spec is refused)."""
+    return _run_child(
+        ["worker.blur_main", "--spec", spec_path, "--video", video_path, "--out-video", out_video, "--out", out_path],
+        _worker_env(weights_path),
+    )
+
+
 @dataclass
 class IO:
     post: Callable[[str, bytes, dict[str, str]], tuple[int, bytes]] = default_post
     download: Callable[[str, Any, int], int] = default_download
-    upload: Callable[[str, str, str], int] = default_upload
+    upload: Callable[..., int] = default_upload
     fetch_weights: Callable[[str, str, str], None] = default_fetch_weights
     analyse: Callable[[str, str, str], int] = default_analyse
     analyse_boxes: Callable[[str, str, str, str], int] = default_analyse_boxes
     cut: Callable[[str, str, str, str, str], int] = default_cut
     score: Callable[[str, str], int] = default_score
+    blur: Callable[[str, str, str, str, str], int] = default_blur
     clock: Callable[[], float] = time.time
     monotonic: Callable[[], float] = time.monotonic
     sleep: Callable[[float], None] = time.sleep
@@ -637,26 +694,46 @@ def _score(io: IO, work: str, spec: dict) -> str:
     return out_path
 
 
+def _blur(s: Settings, io: IO, work: str, spec: dict, video: str, weights: str) -> dict[str, str]:
+    """The face-blur pass (Doha CPU job only): the result and the blurred copy. Output name -> path."""
+    if s.runner not in BLUR_RUNNERS:
+        raise JobError("worker_failed")
+    spec_path = _write_json(os.path.join(work, "blur.json"), spec)
+    out_video, out_path = os.path.join(work, "blurred.mp4"), os.path.join(work, "result.json")
+    io.log("video-batch: blur")
+    code = io.blur(spec_path, video, out_video, out_path, weights)
+    if code == BLUR_SPEC_REFUSED:
+        raise JobError("blur_version_unknown")
+    if code != 0 or not os.path.isfile(out_video):
+        raise JobError("worker_failed")
+    return {"result.json": out_path, "blurred.mp4": out_video}
+
+
 def run(s: Settings, io: IO) -> int:
     """One job end to end. Returns the process exit code (0 only when the result was accepted)."""
     cb = Callback(s, io)
     signed = s.source == "signed-url"
-    if signed and not is_scratch_volume(s.scratch_dir):
+    # The in-memory volume: always for signed-url, and for the Doha CPU job when it has one.
+    scratch = s.scratch_dir
+    if scratch and not is_scratch_volume(scratch):
         # No in-memory volume mounted there (a missing directory, a link, or a plain directory on the
         # image's disk): nothing may be read, so not even start is called (the poll settles it).
         io.log("video-batch: no scratch volume")
         return 4
-    work = tempfile.mkdtemp(prefix="vjob-", dir=s.scratch_dir if signed else s.work_root)
+    work = tempfile.mkdtemp(prefix="vjob-", dir=scratch if scratch else s.work_root)
     os.chmod(work, 0o700)
-    # Signed-url: the analysis processes write their frames into the volume too (TMPDIR).
+    # In the volume, the analysis processes write their frames there too (TMPDIR).
     old_tmp = os.environ.get("TMPDIR")
-    if signed:
+    if scratch:
         os.environ["TMPDIR"] = work
     try:
         io.log("video-batch: start")
         started = cb.start()
         kind = started.get("kind") or "match"
         if kind not in KINDS:
+            raise JobError("worker_failed")
+        # The face-blur pass makes the GPU job's input: it never runs outside the Doha CPU job.
+        if kind == "blur" and s.runner not in BLUR_RUNNERS:
             raise JobError("worker_failed")
         spec = dict(started.get("spec") or {})
         # The weights gate comes before any video is read (a skills clip uses no detector).
@@ -668,9 +745,14 @@ def run(s: Settings, io: IO) -> int:
         parts = list(started.get("input") or [])
         if signed:
             parts = signed_url_input(parts)
+            # Only the face-blurred copy in derived/: never the original, whatever the API sent.
+            if not is_derived_url(str(parts[0].get("url") or "")):
+                raise JobError("input_unavailable")
         _stream_input(io, parts, video)
         t0 = io.monotonic()
-        if kind in CLIP_KINDS:
+        if kind == "blur":
+            files = _blur(s, io, work, spec, video, weights)
+        elif kind in CLIP_KINDS:
             files = _cut(s, io, work, spec, video, weights)
         elif kind == "skills":
             files = {"result.json": _score(io, work, spec)}
@@ -703,13 +785,15 @@ def run(s: Settings, io: IO) -> int:
             target = by_name.get(name)
             if not target:
                 raise JobError("upload_failed")
-            # Signed-url: only Doha's job outputs, never the stored video's raw/ prefix, and only a
-            # file this job made inside the volume.
-            if signed and (is_raw_url(str(target.get("url") or "")) or not within(work, files[name])):
+            url = str(target.get("url") or "")
+            # Never the stored video's raw/ prefix. Signed-url: only Doha's derived/ job outputs, and
+            # only a file this job made inside the volume.
+            if is_raw_url(url) or (signed and (not is_derived_url(url) or not within(work, files[name]))):
                 raise JobError("upload_failed")
             content_type = "application/json" if name == "result.json" else "video/mp4"
+            headers = signed_upload_headers(target, content_type)
             try:
-                status = io.upload(str(target["url"]), files[name], content_type)
+                status = io.upload(url, files[name], content_type, headers)
             except Exception:  # noqa: BLE001
                 raise JobError("upload_failed") from None
             if not 200 <= status < 300:
@@ -726,8 +810,8 @@ def run(s: Settings, io: IO) -> int:
         return 4
     finally:
         shutil.rmtree(work, ignore_errors=True)
-        if signed:
-            clear_scratch(s.scratch_dir)
+        if scratch:
+            clear_scratch(scratch)
             if old_tmp is None:
                 os.environ.pop("TMPDIR", None)
             else:

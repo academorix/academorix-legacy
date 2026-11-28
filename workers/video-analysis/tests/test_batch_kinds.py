@@ -95,7 +95,7 @@ class Service:
         dest.write(b"\0\0\0\0")
         return 4
 
-    def upload(self, url, path, content_type):
+    def upload(self, url, path, content_type, headers=None):
         with open(path, "rb") as fh:
             self.uploads.append((url.rsplit("/", 1)[1], content_type, fh.read()))
         return 200

@@ -414,6 +414,53 @@ test("the repository ledger: byDesign entries carry a reason and a ruling; pendi
   assert.deepEqual(errors(pendingGrowth(readLedgerAt("HEAD", repoRoot), real)), []);
 });
 
+test("the repository ledger: the 22 line's last seven writes are declared where their gate is (ACA-2654)", () => {
+  const real = readLedger(repoRoot);
+  const catalogue = readCatalogue(repoRoot);
+  const by = new Map(catalogue.actions.map((a) => [a.key, a]));
+  const declared = {
+    // Self-service: the caller's own session, read from AuthData; no request field names anyone.
+    own: [
+      "identity.lockMySession",
+      "identity.passkeyStepUpOptions",
+      "identity.passkeyStepUpVerify",
+    ],
+    // Ops roster only (operatorToWrite: platform_config + a fresh second factor), never academy staff.
+    operator: [
+      "assistant.resetPlatformGuide",
+      "assistant.savePlatformGuide",
+      "assistant.seedPlatformGuides",
+    ],
+    // The local-only dev seed: no sign-in, not_found outside Encore's local cloud.
+    public: ["tenancy.startSeedWorld"],
+  };
+  const keys = Object.values(declared).flat();
+  for (const [list, names] of Object.entries(declared))
+    for (const key of names) {
+      const a = by.get(key);
+      assert.ok(a, `${key} is in the catalogue`);
+      assert.equal(a.write, true, `${key} is a write`);
+      assert.equal(a.endpoint.expose, true, `${key} is exposed`);
+      assert.ok(Object.hasOwn(real[list], key), `${key} is declared ${list}`);
+      assert.ok(!real.pending.includes(key), `${key} is not pending`);
+    }
+  for (const key of declared.own) {
+    assert.equal(by.get(key).endpoint.auth, true, `${key} needs a session`);
+    assert.ok(!by.get(key).actors.includes("operator"), `${key} is no operator write`);
+  }
+  for (const key of declared.operator) {
+    assert.ok(by.get(key).actors.includes("operator"), `${key} shows the operator guard`);
+    assert.ok(by.get(key).guards.includes("requireOperatorStepUp"), `${key} asks a fresh factor`);
+  }
+  const seed = by.get("tenancy.startSeedWorld");
+  assert.equal(seed.endpoint.auth, false);
+  assert.match(seed.endpoint.path, /^\/dev\/seed-world\//);
+  const bad = writePermissionFindings(catalogue, real).filter(
+    (f) => f.severity === "error" && keys.some((k) => f.message.startsWith(`${k} `)),
+  );
+  assert.deepEqual(bad, []);
+});
+
 test("from source: a helper whose catch returns lets the refusal go unless the caller guards on it", () => {
   // Inside a helper a catch that leaves by `return` ends only the helper (r5 verifier defect 1):
   // the caller's work goes on, so the gate is swallowed ("flag") unless the caller guards on the

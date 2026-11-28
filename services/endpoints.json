@@ -1096,6 +1096,31 @@
     "resource": "athletes",
     "permission": "athletes.view"
   },
+  "people.listAthleteImports": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/people/imports",
+    "resource": "athletes"
+  },
+  "people.undoAthleteImportPreview": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/people/imports/:batchId/undo-preview",
+    "resource": "athletes"
+  },
+  "people.undoAthleteImport": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/people/imports/:batchId/undo",
+    "resource": "athletes",
+    "invalidates": ["athletes"],
+    "idempotent": true,
+    "permission": "athletes.status",
+    "audit": "athlete.import_undone"
+  },
   "people.importAthletes": {
     "expose": true,
     "auth": true,

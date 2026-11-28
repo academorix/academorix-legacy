@@ -68,13 +68,16 @@ describe("top-up: where it may run (the demo world's own policy, never weakened)
     { name: "production", type: "production", cloud: "aws" },
     { name: "prod", type: "production", cloud: "encore" },
     { name: "prod", type: "development", cloud: "encore" },
+    // Plain `staging`, the old environment awaiting deletion, is refused whatever its type (ACA-2016, CTO 24 Nov).
+    { name: "staging", type: "production", cloud: "aws" },
+    { name: "staging", type: "development", cloud: "encore" },
   ];
   const allowed: SeedEnvironment[] = [
     { name: "local", type: "development", cloud: "local" },
     { name: "test", type: "test", cloud: "local" },
     { name: "dev", type: "development", cloud: "encore" },
     { name: "pr-12", type: "ephemeral", cloud: "encore" },
-    { name: "staging", type: "production", cloud: "aws" },
+    { name: "staging-gcp", type: "production", cloud: "gcp" },
     { name: "staging-aws", type: "development", cloud: "aws" },
   ];
 

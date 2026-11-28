@@ -7,6 +7,13 @@ import { registryFingerprint, type Registry } from "../registry";
  * pages and the i18n key list. Build time only — the server never sends any of this (R7).
  * The output is deterministic (sorted, no timestamps) so `settings:gen:check` can compare
  * bytes.
+ *
+ * Compact on purpose (console bundle diet, 28 Nov 2026): every client ships the Form Metadata, so
+ * an entry writes only the fields that differ from what the module's `formMeta` fills in (the
+ * label and description keys follow from the key, the control from the type, the rest are the
+ * usual empty or off values), and `SETTINGS_PAGES` is derived from the Form Metadata when the
+ * module loads. The objects a client reads are the same, field for field and in the same order,
+ * as the full ones (`formMetaOf`, `pagesOf`); `emit.test.ts` checks that.
  */
 
 /** The static description of one key's control, as the generated file declares it. */
@@ -79,6 +86,119 @@ export function formMetaOf(def: SettingDefinition): FormMeta {
   };
 }
 
+/** The fields every generated entry writes: they differ from key to key. */
+const WRITTEN = new Set(["module", "type", "default", "scopes", "page", "group"]);
+
+/**
+ * What the generated `formMeta` fills in for a field an entry leaves out (the same rules as
+ * `FORM_META_SOURCE` below): the label and description keys follow from the setting's key, the
+ * control from its type ("custom" with a custom page), the rest are the usual values.
+ */
+function filledIn(meta: FormMeta): Readonly<Record<string, unknown>> {
+  return {
+    sensitivity: "public",
+    label: `setting.${meta.key}`,
+    description: `setting.${meta.key}.description`,
+    keywords: [],
+    order: 0,
+    control: meta.customPage ? "custom" : DEFAULT_CONTROL[meta.type],
+    customPage: null,
+    options: [],
+    min: null,
+    max: null,
+    unit: null,
+    surfaces: ["console"],
+    planGate: null,
+    lockable: false,
+    stricterOnly: null,
+    perTenantUser: false,
+    operatorOnly: false,
+  };
+}
+
+/** One key's entry as the generated module writes it: the written fields and what differs. */
+export function compactFormMeta(meta: FormMeta): Record<string, unknown> {
+  const usual = filledIn(meta);
+  const out: Record<string, unknown> = {};
+  for (const [field, value] of Object.entries(meta)) {
+    if (field === "key") continue;
+    if (!WRITTEN.has(field) && JSON.stringify(usual[field]) === JSON.stringify(value)) continue;
+    out[field] = value;
+  }
+  return out;
+}
+
+/*
+ * The generated module's helpers: `formMeta` turns an entry back into the full Form Metadata, in
+ * `FormMeta`'s field order; `pagesOfForm` derives the pages exactly as `pagesOf` does.
+ */
+const FORM_META_SOURCE = [
+  "/** One key's Form Metadata as written below: what differs from what `formMeta` fills in. */",
+  'type WrittenField = "module" | "type" | "default" | "scopes" | "page" | "group";',
+  'type FormEntry = Pick<SettingFormMeta, WrittenField> & Partial<Omit<SettingFormMeta, "key" | WrittenField>>;',
+  "",
+  `const DEFAULT_CONTROL: Readonly<Record<SettingFormMeta["type"], string>> = ${JSON.stringify(DEFAULT_CONTROL, null, 2)};`,
+  "",
+  "/**",
+  " * The full Form Metadata of one key. A field the entry leaves out takes its usual value: the",
+  " * label `setting.<key>`, the description `setting.<key>.description` (null only when written),",
+  ' * the control from the type ("custom" with a custom page), no options, bounds or unit, the',
+  " * console only, and every flag off.",
+  " */",
+  "const formMeta = (key: SettingKey, m: FormEntry): SettingFormMeta => ({",
+  "  key,",
+  "  module: m.module,",
+  "  type: m.type,",
+  "  default: m.default,",
+  "  scopes: m.scopes,",
+  '  sensitivity: m.sensitivity ?? "public",',
+  "  label: m.label ?? `setting.${key}`,",
+  "  description: m.description === undefined ? `setting.${key}.description` : m.description,",
+  "  keywords: m.keywords ?? [],",
+  "  page: m.page,",
+  "  group: m.group,",
+  "  order: m.order ?? 0,",
+  '  control: m.control ?? (m.customPage ? "custom" : DEFAULT_CONTROL[m.type]),',
+  "  customPage: m.customPage ?? null,",
+  "  options: m.options ?? [],",
+  "  min: m.min ?? null,",
+  "  max: m.max ?? null,",
+  "  unit: m.unit ?? null,",
+  '  surfaces: m.surfaces ?? ["console"],',
+  "  planGate: m.planGate ?? null,",
+  "  lockable: m.lockable ?? false,",
+  "  stricterOnly: m.stricterOnly ?? null,",
+  "  perTenantUser: m.perTenantUser ?? false,",
+  "  operatorOnly: m.operatorOnly ?? false,",
+  "});",
+  "",
+  "/** Code-unit order: the same on every engine and in every locale. */",
+  "const byCodeUnit = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);",
+  "",
+  "/** The pages, their groups and each group's keys (by order, then key), from the Form Metadata. */",
+  "function pagesOfForm(",
+  "  form: Readonly<Record<SettingKey, SettingFormMeta>>,",
+  "): { id: string; groups: { id: string; keys: SettingKey[] }[] }[] {",
+  "  const pages = new Map<string, Map<string, SettingFormMeta[]>>();",
+  "  for (const m of Object.values(form)) {",
+  "    const groups = pages.get(m.page) ?? new Map<string, SettingFormMeta[]>();",
+  "    pages.set(m.page, groups);",
+  "    groups.set(m.group, [...(groups.get(m.group) ?? []), m]);",
+  "  }",
+  "  return [...pages.entries()]",
+  "    .sort(([a], [b]) => byCodeUnit(a, b))",
+  "    .map(([id, groups]) => ({",
+  "      id,",
+  "      groups: [...groups.entries()]",
+  "        .sort(([a], [b]) => byCodeUnit(a, b))",
+  "        .map(([g, ms]) => ({",
+  "          id: g,",
+  "          keys: ms.sort((x, y) => x.order - y.order || byCodeUnit(x.key, y.key)).map((m) => m.key),",
+  "        })),",
+  "    }));",
+  "}",
+];
+
 function valueType(def: SettingDefinition): string {
   const opts = def.ui?.options?.map((o) => JSON.stringify(o.id)) ?? [];
   switch (def.type) {
@@ -106,6 +226,13 @@ export interface SettingsPageMeta {
   groups: { id: string; keys: string[] }[];
 }
 
+/**
+ * Code-unit order, as the generated module's `pagesOfForm` sorts: the same on every engine and in
+ * every locale, so the pages a client derives are these. (It orders the current registry exactly
+ * as the earlier `localeCompare` did.)
+ */
+const byCodeUnit = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+
 export function pagesOf(reg: Registry): SettingsPageMeta[] {
   const pages = new Map<string, Map<string, SettingDefinition[]>>();
   for (const d of Object.values(reg)) {
@@ -114,15 +241,15 @@ export function pagesOf(reg: Registry): SettingsPageMeta[] {
     groups.set(d.group, [...(groups.get(d.group) ?? []), d]);
   }
   return [...pages.entries()]
-    .sort(([a], [b]) => a.localeCompare(b))
+    .sort(([a], [b]) => byCodeUnit(a, b))
     .map(([id, groups]) => ({
       id,
       groups: [...groups.entries()]
-        .sort(([a], [b]) => a.localeCompare(b))
+        .sort(([a], [b]) => byCodeUnit(a, b))
         .map(([g, defs]) => ({
           id: g,
           keys: defs
-            .sort((x, y) => (x.order ?? 0) - (y.order ?? 0) || x.key.localeCompare(y.key))
+            .sort((x, y) => (x.order ?? 0) - (y.order ?? 0) || byCodeUnit(x.key, y.key))
             .map((d) => d.key),
         })),
     }));
@@ -142,11 +269,25 @@ export function i18nKeysOf(reg: Registry): string[] {
 
 const json = (v: unknown) => JSON.stringify(v, null, 2);
 
+/**
+ * `SETTINGS_FORM`'s body: one `formMeta(key, entry)` per key, the entry compact. The calls are
+ * marked pure, so a bundler keeps the module as free of side effects as the plain object it
+ * replaces (it stays in the lazy chunks that read it, out of the first load).
+ */
+function formEntries(defs: readonly SettingDefinition[]): string {
+  if (!defs.length) return "{}";
+  const entries = defs.map((d) => {
+    const key = JSON.stringify(d.key);
+    const entry = json(compactFormMeta(formMetaOf(d))).replace(/\n/g, "\n  ");
+    return `  ${key}: /* @__PURE__ */ formMeta(${key}, ${entry}),`;
+  });
+  return `{\n${entries.join("\n")}\n}`;
+}
+
 /** The generated module's source. */
 export function emitSettingsModule(reg: Registry): string {
   const defs = Object.values(reg);
   const keys = defs.map((d) => d.key);
-  const form = Object.fromEntries(defs.map((d) => [d.key, formMetaOf(d)]));
   const lines = [
     "/*",
     " * GENERATED by `pnpm settings:gen` from the settings Registry (spec 049) — do not edit.",
@@ -195,9 +336,12 @@ export function emitSettingsModule(reg: Registry): string {
     "  operatorOnly: boolean;",
     "}",
     "",
-    `export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = ${json(form)};`,
+    ...FORM_META_SOURCE,
     "",
-    `export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: string; keys: readonly SettingKey[] }[] }[] = ${json(pagesOf(reg))};`,
+    `export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = ${formEntries(defs)};`,
+    "",
+    "export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: string; keys: readonly SettingKey[] }[] }[] =",
+    "  /* @__PURE__ */ pagesOfForm(SETTINGS_FORM);",
     "",
     `export const SETTINGS_I18N_KEYS: readonly string[] = ${json(i18nKeysOf(reg))};`,
     "",

@@ -407,4 +407,76 @@ describe("website migrations", () => {
       expect(sql.match(new RegExp(`/sports/${s}#ai-and-analysis`, "g"))).toHaveLength(2);
     expect(sql.match(/\b(INSERT|UPDATE|DELETE)\b/g)).toEqual(["INSERT", "UPDATE"]);
   });
+
+  /*
+   * ACA-1087 (WEB-4), CTO decision 26 Nov on the owner's ruling of 25 Nov: the sport AI chips stay Live, the
+   * video AI chip goes back to not-live. Migration 11 writes its history row (live -> coming) and the change.
+   */
+  const VIDEO_KEY = "/pricing/add-ons/video-analysis";
+  const migration11 = () =>
+    readFileSync(join(__dirname, "migrations", "11_video_ai_chip_not_live.up.sql"), "utf8");
+  type ChipRow = { status: string; reason: string | null; changed_by: string | null };
+  const videoChip = async (em: EntityManager) =>
+    (
+      await em.execute<ChipRow[]>(
+        `SELECT status, reason, changed_by::text AS changed_by FROM website_status_chips WHERE key = ?`,
+        [VIDEO_KEY],
+      )
+    )[0];
+
+  it("migration 11: the video AI chip says Coming, with one owner-decision history row and a reason", async () => {
+    let rows: Awaited<ReturnType<typeof ownerDecisionRows>> = [];
+    let chip: ChipRow | undefined;
+    let sportAi: string[] = [];
+    await inRollback(async (em) => {
+      rows = await ownerDecisionRows(em, [VIDEO_KEY]);
+      chip = await videoChip(em);
+      sportAi = (
+        await em.execute<{ status: string }[]>(
+          `SELECT status FROM website_status_chips WHERE key LIKE '/sports/%#ai-and-analysis'`,
+        )
+      ).map((r) => r.status);
+    });
+    expect(chip).toMatchObject({ status: "coming", changed_by: null });
+    expect(chip?.reason).toMatch(/^Owner decision .*video AI is off on day one/);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      subject_key: VIDEO_KEY,
+      from_state: "live",
+      to_state: "coming",
+      fields: ["status"],
+      actor_user_id: NIL_UUID,
+    });
+    expect(rows[0]?.reason).toMatch(/the owner's decision is the approval\.$/);
+    // The other half of the ruling: the ten sport AI chips stay Live.
+    expect(sportAi).toEqual(SPORTS.map(() => "live"));
+  });
+
+  it("migration 11 is idempotent and never touches a chip an operator edited (rolled back after)", async () => {
+    let after = 0;
+    let edited: ChipRow | undefined;
+    await inRollback(async (em) => {
+      await em.execute(migration11());
+      await em.execute(migration11());
+      after = (await ownerDecisionRows(em, [VIDEO_KEY])).length;
+      // An operator sets it Live again with their own reason; a re-run leaves it exactly so.
+      await em.execute(
+        `UPDATE website_status_chips SET status = 'live', changed_by = gen_random_uuid(), reason = 'operator reason' WHERE key = ?`,
+        [VIDEO_KEY],
+      );
+      await em.execute(migration11());
+      edited = await videoChip(em);
+      expect((await ownerDecisionRows(em, [VIDEO_KEY])).length).toBe(after);
+    });
+    expect(after).toBe(1);
+    expect(edited).toMatchObject({ status: "live", reason: "operator reason" });
+  });
+
+  it("migration 11 names only the video AI key, keeps the operator guard and leaves the sport AI chips alone", () => {
+    const sql = migration11().replace(/--.*$/gm, "");
+    expect(sql).not.toMatch(/LIKE|ai-and-analysis/);
+    expect(sql.match(/changed_by IS NULL/g)).toHaveLength(2);
+    expect(sql.match(/\/pricing\/add-ons\/video-analysis/g)).toHaveLength(2);
+    expect(sql.match(/\b(INSERT|UPDATE|DELETE)\b/g)).toEqual(["INSERT", "UPDATE"]);
+  });
 });

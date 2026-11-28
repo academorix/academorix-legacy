@@ -1208,15 +1208,14 @@ export function ResourceTable<T extends object>({
   ) : null;
   const exportButton = (
     <ShortcutButton
+      icon={<ArrowDownToLine aria-hidden className="size-4" />}
       isDisabled={view.length === 0}
+      label={t("console.table.exportCsv")}
       shortcut="pageExport"
       size="sm"
       variant="secondary"
       onPress={() => void exportRows(view)}
-    >
-      <ArrowDownToLine aria-hidden className="size-4" />
-      {t("console.table.exportCsv")}
-    </ShortcutButton>
+    />
   );
   const filterControl =
     filters.length && phone ? (

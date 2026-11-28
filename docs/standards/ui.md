@@ -2789,7 +2789,9 @@ and row height. A page never depends on the style.
 
 A key cap (`ShortcutKbd`) is shown in menus, tooltips, the search field and the
 shortcuts sheet. It is never printed on a button face. Every accent button has a shortcut, shown in its
-tooltip.
+tooltip. In the console the tooltip is `ShortcutTip` (the button's name and its key cap; `ShortcutButton`,
+`PageHeader`, the drawer primary and the confirm dialogs use it), and `scripts/check-keycaps.mjs` fails on a key
+cap inside a button.
 
 What these rules replace, and when:
 

@@ -26,7 +26,7 @@ import {
 } from "react";
 
 import { Pictogram } from "@/components/dashboard/pictogram";
-import { ShortcutKbd } from "@/components/platform/command-center/shortcut-kbd";
+import { ShortcutTip } from "@/components/platform/command-center/shortcut-tip";
 import { RoleAvatar } from "@/components/dashboard/role-avatar";
 import { SpotIllustration, type SpotName } from "@/components/dashboard/spot-illustration";
 import {
@@ -504,13 +504,11 @@ function TrayPreview({ on }: { on: boolean }) {
 
 // --- the welcome ----------------------------------------------------------------------------------
 
-function ReturnHint() {
-  return (
-    <span aria-hidden className="ms-1">
-      <ShortcutKbd always shortcut={{ key: "Enter" }} />
-    </span>
-  );
-}
+/**
+ * Return presses the page's one action (the welcome's keydown listener); its key cap is in the
+ * action's tooltip, never on the button face (ui.md "Keyboard keys").
+ */
+const RETURN = { key: "Enter" };
 
 /** A start-up switch with its live preview beside it. */
 function SwitchRow({
@@ -1136,26 +1134,40 @@ export default function DesktopWelcome() {
                   <Button variant="ghost" onPress={next}>
                     {dt("console.desktop.welcome.notifications.notNow")}
                   </Button>
-                  <Button
-                    isDisabled={asking}
-                    variant="primary"
-                    onPress={() => void allowNotifications()}
+                  <ShortcutTip
+                    always
+                    label={dt("console.desktop.welcome.notifications.allow")}
+                    shortcut={RETURN}
                   >
-                    {dt("console.desktop.welcome.notifications.allow")}
-                    <ReturnHint />
-                  </Button>
+                    <Button
+                      isDisabled={asking}
+                      variant="primary"
+                      onPress={() => void allowNotifications()}
+                    >
+                      {dt("console.desktop.welcome.notifications.allow")}
+                    </Button>
+                  </ShortcutTip>
                 </>
               ) : (
-                <Button
-                  isDisabled={page === "privacy" && !choice}
-                  variant="primary"
-                  onPress={() => primary?.()}
+                <ShortcutTip
+                  always
+                  label={
+                    last
+                      ? dt("console.desktop.welcome.done")
+                      : dt("console.desktop.welcome.continue")
+                  }
+                  shortcut={RETURN}
                 >
-                  {last
-                    ? dt("console.desktop.welcome.done")
-                    : dt("console.desktop.welcome.continue")}
-                  <ReturnHint />
-                </Button>
+                  <Button
+                    isDisabled={page === "privacy" && !choice}
+                    variant="primary"
+                    onPress={() => primary?.()}
+                  >
+                    {last
+                      ? dt("console.desktop.welcome.done")
+                      : dt("console.desktop.welcome.continue")}
+                  </Button>
+                </ShortcutTip>
               )}
             </div>
           </footer>

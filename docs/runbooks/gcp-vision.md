@@ -67,7 +67,7 @@ derived/<academy>/<job>/<attempt>/<file>   one attempt's outputs: the face-blurr
 | API (Encore's runtime account) | video bucket | `academorixVisionApiUploads` (objects create, get, delete, list) | `raw/` only (and the bucket itself, where listing is checked) |
 | API | video bucket | `academorixVisionApiResults` (objects create, get, delete): create backs the signed PUT URLs for the blurred copy and `result.json`, get the GPU job's signed GET of the blurred object, delete the cleanup | `derived/` only |
 | API | the job `academorix-vision-worker` only | `academorixVisionJobRunner` (`run.jobs.runWithOverrides`, `run.executions.get`, `run.executions.list`) | that one job (resource-level policy) |
-| worker `academorix-vision-worker@` | video bucket | `roles/storage.objectViewer` | `raw/` only |
+| worker `academorix-vision-worker@` | video bucket | `roles/storage.objectViewer` (kept, unused by the read path: "Reading and writing by signed URL" below) | `raw/` only |
 | worker | models bucket | `roles/storage.objectViewer` | the bucket holds weights only |
 | Cloud Storage service agent | each bucket key | `roles/cloudkms.cryptoKeyEncrypterDecrypter` | that key only |
 | API | the GPU jobs `academorix-vision-gpu` (EU, and US when on) | `academorixVisionJobRunner` | each job (resource-level policy) |
@@ -97,10 +97,24 @@ execution in the run overrides, as `BatchRunner` does today.
 signs `start` for one attempt. Mounting the master secret in the job would undo that, so the root creates no
 secret and no secret reference.
 
-**Reading direct, writing by signed URL.** The CPU job reads `raw/` with its own identity (a
-metadata-server token, never a key in the environment), limited to `raw/`. It runs the face-blur pass in
-Doha and writes the blurred copy and `result.json` under `derived/` through V4 signed PUT URLs the API mints
-(ADR 0045 section 2); it holds no create grant of its own.
+**Reading and writing by signed URL.** The CPU job reads the one `raw/` object of its attempt through
+**15-minute V4 signed GET URLs the API mints** (keylessly, as Encore's runtime account, through IAM
+`signBlob`) and answers in the worker's signed `start` (`services/platform/files` `videoJobInputUrls`, TTL
+900 s); a read that outlasts them asks again with the signed `input` call, which re-checks the job and the
+kill switches before it mints fresh ones. The worker runs in `VIDEO_SOURCE=parts` (its default on this job):
+it has no mode that reads the bucket with its own identity (`SOURCES = ("parts", "signed-url")` in
+`workers/video-analysis/worker/batch.py`). It runs the face-blur pass in Doha and writes the blurred copy
+and `result.json` under `derived/` through V4 signed PUT URLs the API mints (create only,
+`x-goog-if-generation-match: 0`; ADR 0045 section 2); it holds no create grant of its own.
+
+**The worker's `objectViewer` on `raw/`: kept for now, not relied on.** No code path uses it, so it is not
+a fallback either: if the API cannot sign (the `signBlob` permission, section 10 owner step 3), the job gets
+no input and fails, whatever this grant says. It stays only because removing it is a reviewed Terraform
+change (the `video_bindings` entry in `storage.tf`, its checks in `tests/vision.tftest.hcl` and the guard
+`ci/scripts/infra-gcp-vision.test.mjs` "the worker reads raw/ only"), not a documentation one, and it is
+narrow: `raw/` of the Doha bucket only, read only, and only while `enable_worker_job` is on. Least privilege
+says remove it: the follow-up is recorded on ACA-2506, for after the first staging run has proven the
+signed read path.
 
 ## 2. CI: plan on pull requests, apply only on the owner's switch
 
@@ -200,8 +214,9 @@ Security → Service account). Production's is in `envs/production.tfvars`
      with `callback_url`, `detector_weights`, `weights_key` and `weights_sha256` already set, and the one owner
      input, `encore_service_account` (section 4), in since 28 Nov: `ci.sh ready staging` passes.
    - **Stage 2:** push the CPU and GPU images, upload the weights (section 6), then one pull request sets
-     `worker_image` and `gpu_worker_image` (by digest; a tag is refused by validation and by `ci.sh ready`),
-     `enable_worker_job = true` and `enable_gpu_job = true`.
+     `worker_image` and `gpu_worker_image` (by digest; a tag is refused by validation and by `ci.sh ready`)
+     and `enable_worker_job = true`. `enable_gpu_job = true` is a later pull request of its own, only once
+     the blur recall precondition of section 10 is recorded on ACA-2506.
    - The callback secret is the Encore secret `VideoWorkerCallbackSecret` (output `callback_secret_name`). The
      owner sets or confirms its value for the `staging-gcp` environment in Encore Cloud (Encore listed values
      for three environments on 28 Nov; which ones was not read). It is never in a file, a tfvars, the state or
@@ -211,7 +226,8 @@ Security → Service account). Production's is in `envs/production.tfvars`
 4. Production, only after the owner has signed the video DPIA (Doha only): `assessment_signed = true`, then
    the same switches in the same order. Every production apply waits for the owner's `/approve`.
 5. `enable_eval_bucket` goes on with the evaluation job (G-12), under its own consent purpose and DPIA row.
-6. The GPU job, after the CPU job works in that environment (section 10): `enable_gpu_registry`; the GPU image
+6. The GPU job, after the CPU job works in that environment and **only once the blur recall precondition
+   is met and recorded on ACA-2506** (section 10, a hard precondition): `enable_gpu_registry`; the GPU image
    pushed; `gpu_worker_image` and `enable_gpu_job`. `enable_gpu_us_fallback` only if the EU lacks capacity.
    In production, first `gpu_transfer_assessed = true` (the owner's signed EU / US processing addendum, and the
    disclosure live in the product).
@@ -316,6 +332,14 @@ anything leaves for the GPU. The GPU only ever receives the signed URL of the bl
 `enable_gpu_job` stays `false` until that pass is in; in production it stays `false` globally. No real
 children's footage anywhere in this phase: synthetic media only.
 
+**Blur recall is a hard precondition (owner / CTO ruling, 28 Nov; ADR 0073 phase B decision 10).** The GPU
+switch — `enable_gpu_job`, `gpu_transfer_assessed` here and the app's global
+`video.privacy.gpuTransferAssessed` — may be turned on only after the Doha face-blur pass has met its
+measured head recall threshold on the synthetic evaluation set. The repository defines no threshold: it is
+a threshold the CTO sets, recorded on ACA-2506 with the evaluation set's version, the blur version, the
+measured recall and the date. No pull request turns a GPU switch on, in staging or production, without
+that record for the blur version deployed. This is a condition, not advice.
+
 ### Disclosure (product wording)
 
 - Default: **"Analysed on secure servers in the EU. Your videos are stored only in Doha (Qatar)."**
@@ -332,8 +356,8 @@ fallback and the disclosure is live. The result screen can name the runner's reg
 Choice: **a short-lived signed URL of the blurred `derived/` object in the Doha bucket**, not a transient EU
 bucket and never a `raw/` object.
 
-1. The CPU job in Doha reads the `raw/` object with its own identity into `/scratch` (in-memory), blurs
-   every face, and writes the blurred copy under `derived/<academy>/<job>/<attempt>/` through a V4 signed
+1. The CPU job in Doha reads the `raw/` object through the API's 15-minute signed GET URLs (section 1, "Reading
+   and writing by signed URL") into `/scratch` (in-memory), blurs every face, and writes the blurred copy under `derived/<academy>/<job>/<attempt>/` through a V4 signed
    PUT URL the API mints (create only: `x-goog-if-generation-match: 0`). Nothing leaves Doha before this
    copy exists.
 2. The API starts one execution of `academorix-vision-gpu` (EU; US only when the EU run cannot start) with
@@ -418,7 +442,9 @@ Measure the GPU time on the licensed adult clip in staging before the owner's co
    ```
 
 4. Production only: sign the DPIA addendum (EU processing, US fallback, nothing stored there), make the
-   disclosure live, then a pull request sets `gpu_transfer_assessed = true`.
+   disclosure live, then a pull request sets `gpu_transfer_assessed = true` — and in every environment only
+   with the blur recall record on ACA-2506 (above). The production GPU stays off globally until the owner
+   says otherwise.
 5. The location policy (section 3.1, item 2) gains `europe-west4` (and `us-central1` only with the
    fallback).
 6. The cost yes on the measured GPU time (above).

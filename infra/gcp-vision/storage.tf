@@ -99,8 +99,10 @@ resource "google_storage_bucket" "video" {
 #     signer's permissions (the adapter signs PUTs with x-goog-if-generation-match: 0, so a URL never
 #     overwrites). Read and delete: the GPU job's signed GET of the blurred object and the cleanup when a
 #     job settles (ADR 0045 section 2).
-#   - the worker (only while the job exists): read under raw/, nothing else. It writes nothing with its own
-#     identity: every derived/ object arrives through an API-signed URL.
+#   - the worker (only while the job exists): read under raw/, nothing else. Kept but unused: the worker reads
+#     its input through the API's 15-minute signed GET URLs and has no mode that reads with its own identity
+#     (runbook section 1, "Reading and writing by signed URL"; removal is a follow-up on ACA-2506). It writes
+#     nothing with its own identity: every derived/ object arrives through an API-signed URL.
 #   - the GPU job's account: NOTHING on this bucket. The face-blur pass runs in Doha before anything leaves
 #     (owner / CTO ruling, 28 Nov); the GPU job reads only the blurred derived/ object, by the signed GET URL
 #     the API mints, and writes result.json by the signed PUT URL. Both URLs carry the API's grants, so the

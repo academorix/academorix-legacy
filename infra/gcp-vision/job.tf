@@ -37,8 +37,9 @@ resource "google_artifact_registry_repository" "worker" {
 # execution. One task per match: the tracker needs the frames in order (phase-1 report section 2).
 #
 # This job also runs the face-blur pass, in Doha, before anything leaves for the GPU (owner / CTO ruling,
-# 28 Nov): it reads the raw/ object with its own identity, blurs into its in-memory volume and writes the
-# blurred copy under derived/ by an API-signed PUT URL. The GPU job only ever gets a signed URL of that
+# 28 Nov): it reads the raw/ object through the 15-minute V4 signed GET URLs the API answers in its signed
+# start (VIDEO_SOURCE "parts", the default: the worker has no mode that reads with its own identity), blurs
+# into its in-memory volume and writes the blurred copy under derived/ by an API-signed PUT URL. The GPU job only ever gets a signed URL of that
 # blurred derived/ object (gpu.tf).
 
 resource "google_cloud_run_v2_job" "worker" {

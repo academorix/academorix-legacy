@@ -6,7 +6,7 @@ import type { CopyRow } from "./copy";
  * The platform's default wording (move 7): the layer between an academy's own published copy and
  * the code's text. Read-only here; the Ops endpoints that write it are in platform-copy-api.ts.
  * A language whose newest version is `withdrawn` has no platform wording: the code's text is used.
- * The table is global by design (migration 26), so the read runs on whatever manager the render
+ * The table is global by design (migration 28), so the read runs on whatever manager the render
  * already holds. One row per language: the newest published version.
  *
  * Cached per key and channel for a minute in this process, so a notification costs no extra query

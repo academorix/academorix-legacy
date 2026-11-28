@@ -161,7 +161,7 @@ authentication failure pauses it and tells the admin who set it up.
 
 ## Platform wording (hardcoded-scan move 7)
 
-Under an academy's own wording (2.47) sits the platform's: `platform_copy_versions` (migration 26, global by
+Under an academy's own wording (2.47) sits the platform's: `platform_copy_versions` (migration 28, global by
 design), edited in Ops > Notification wording. Support gates it (`ops-notification-copy.ts`,
 `/support/operator/notification-copy*`) and calls the internal endpoints here (`platform-copy-api.ts`,
 `/internal/ops/notifications/platform-copy*`: the catalogue, one key in one language, save draft, discard, publish,

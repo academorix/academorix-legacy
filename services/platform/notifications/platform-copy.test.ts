@@ -13,7 +13,7 @@ import { clearPlatformCopyCache, publishedPlatformCopy } from "./platform-copy";
  * (newest non-draft version per language decides; published serves, withdrawn = the code's text;
  * a minute's cache per key and channel) and its place in `renderCopy` (the academy's own published
  * copy > the platform's > the producer's text). Rows are written straight into the global table
- * (migration 26); the Ops endpoints that write it are covered by platform-copy-api.test.ts.
+ * (migration 28); the Ops endpoints that write it are covered by platform-copy-api.test.ts.
  *
  * Each key below is used by this file only (the table is global, other files read it too) and is
  * emptied before every test and at the end.

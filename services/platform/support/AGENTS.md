@@ -24,7 +24,9 @@
   capability check (`operatorWith(cap, { stepUp: true })`, `operator_step_up_required`), and a
   10–500 character reason. A new operator write names its capability and decides on step-up in its
   PR; one with only `operatorFor(true)` (support, no step-up) is for low-stakes notes, not for
-  anything that changes platform behaviour, money or what a member sees.
+  anything that changes platform behaviour, money or what a member sees. A low-stakes write that
+  an operator might want to confirm goes through `operatorWithStepUpPolicy(<action>)` and is added
+  to `STEP_UP_OPTIONAL_ACTIONS` (step-up-actions.ts): the step-up policy setting then decides.
 - The operator trail (`operator_tenant_log`, `operator_roster_changes`) and the platform change
   tables are append-only in the database (UPDATE / DELETE / TRUNCATE are refused by trigger,
   migration 8). Nothing may purge or edit them; tenant erasure never touches the trail. Where an

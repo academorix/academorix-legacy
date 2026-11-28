@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1z04xez";
+export const SETTINGS_REGISTRY_FINGERPRINT = "12opqou";
 
 export type SettingKey =
   | "accessibility.keepMessagesLonger"
@@ -390,6 +390,7 @@ export type SettingKey =
   | "support.mailbox"
   | "support.operator.idleMinutes"
   | "support.operator.sessionMaxAgeHours"
+  | "support.operator.stepUpActions"
   | "tables.layouts"
   | "tables.sharedViews"
   | "tax.display.prices"
@@ -811,6 +812,7 @@ export interface SettingValues {
   "support.mailbox": string;
   "support.operator.idleMinutes": number;
   "support.operator.sessionMaxAgeHours": number;
+  "support.operator.stepUpActions": ("academyNote" | "ownerEmail" | "accessRequest" | "inviteRevoke" | "deadLetterRetry")[];
   "tables.layouts": unknown;
   "tables.sharedViews": unknown;
   "tax.display.prices": "inclusive" | "exclusive";
@@ -9415,6 +9417,47 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "unit": "setting.unit.hours",
     "operatorOnly": true
   }),
+  "support.operator.stepUpActions": /* @__PURE__ */ formMeta("support.operator.stepUpActions", {
+    "module": "support",
+    "type": "string[]",
+    "default": [],
+    "scopes": [
+      "platform"
+    ],
+    "keywords": [
+      "operator",
+      "step-up",
+      "second factor",
+      "confirm",
+      "ops"
+    ],
+    "page": "support",
+    "group": "operators",
+    "order": 3,
+    "options": [
+      {
+        "id": "academyNote",
+        "i18n": "setting.option.stepUpAction.academyNote"
+      },
+      {
+        "id": "ownerEmail",
+        "i18n": "setting.option.stepUpAction.ownerEmail"
+      },
+      {
+        "id": "accessRequest",
+        "i18n": "setting.option.stepUpAction.accessRequest"
+      },
+      {
+        "id": "inviteRevoke",
+        "i18n": "setting.option.stepUpAction.inviteRevoke"
+      },
+      {
+        "id": "deadLetterRetry",
+        "i18n": "setting.option.stepUpAction.deadLetterRetry"
+      }
+    ],
+    "operatorOnly": true
+  }),
   "tables.layouts": /* @__PURE__ */ formMeta("tables.layouts", {
     "module": "identity",
     "type": "json",
@@ -10957,6 +11000,11 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.sites.forms.botCheck.turnstile",
   "setting.option.staffPhoto.block",
   "setting.option.staffPhoto.warn",
+  "setting.option.stepUpAction.academyNote",
+  "setting.option.stepUpAction.accessRequest",
+  "setting.option.stepUpAction.deadLetterRetry",
+  "setting.option.stepUpAction.inviteRevoke",
+  "setting.option.stepUpAction.ownerEmail",
   "setting.option.taxDisplayPrices.exclusive",
   "setting.option.taxDisplayPrices.inclusive",
   "setting.option.taxPriceEntry.gross",
@@ -11193,6 +11241,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.support.operator.idleMinutes.description",
   "setting.support.operator.sessionMaxAgeHours",
   "setting.support.operator.sessionMaxAgeHours.description",
+  "setting.support.operator.stepUpActions",
+  "setting.support.operator.stepUpActions.description",
   "setting.tables.layouts",
   "setting.tables.sharedViews",
   "setting.tax.display.prices",

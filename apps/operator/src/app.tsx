@@ -54,6 +54,7 @@ import { OperatorsScreen } from "./screens/operators";
 import { PaymentsScreen } from "./screens/payments";
 import { PlatformSettingsScreen } from "./screens/platform-settings";
 import { StarterPoliciesScreen } from "./screens/starter-policies";
+import { StepUpPolicyScreen } from "./screens/step-up-policy";
 import { PricesScreen } from "./screens/prices";
 import { ReleasesScreen } from "./screens/releases";
 import { SalesPathScreen } from "./screens/sales-path";
@@ -99,6 +100,7 @@ const SCREENS: Record<string, ReactNode> = {
   payments: <PaymentsScreen />,
   flags: <FlagsScreen />,
   platformSettings: <PlatformSettingsScreen />,
+  stepUpPolicy: <StepUpPolicyScreen />,
   starterPolicies: <StarterPoliciesScreen />,
   notificationCopy: <NotificationCopyScreen />,
   releases: <ReleasesScreen />,

@@ -227,6 +227,15 @@ export const NAV_SECTIONS: readonly NavSection[] = [
         labelKey: "ops.nav.platformSettings",
         icon: "settings",
       },
+      // Step-up policy (R1-108c): every operator reads which changes ask for a fresh second
+      // factor; `platform_config` changes the optional ones (the screen disables the switches,
+      // the server refuses anyway).
+      {
+        id: "stepUpPolicy",
+        to: "/step-up-policy",
+        labelKey: "ops.nav.stepUpPolicy",
+        icon: "settings",
+      },
       // Starter policies: every operator reads; `platform_config` writes (the screen hides the
       // controls, the server refuses anyway). Counsel approves outside Ops; another operator
       // records it.

@@ -9,6 +9,7 @@ import {
 } from "../../lib/settings-client";
 import { settingsChanged } from "../settings/events";
 import { validReason } from "./policy";
+import { STEP_UP_ACTIONS_KEY, stepUpAsksFrom, type StepUpOptionalAction } from "./step-up-actions";
 
 /*
  * The `support.*` Effective Values (./settings.ts) for the caller's academy, read from the
@@ -88,6 +89,23 @@ export async function operatorReasonRule(): Promise<ReasonRule> {
  */
 export async function operatorReason(reason: string | undefined): Promise<string> {
   return validReason(reason, await operatorReasonRule());
+}
+
+/**
+ * Whether the operator step-up policy makes this lower-stakes write ask for a fresh second factor
+ * (`support.operator.stepUpActions`, R1-108c, ACA-1051). The same cached platform set as the
+ * reason rule: a minute at a time, dropped on `settings-changed`. While the Settings Service
+ * can't answer, the Registry default applies (no extra step-up: today's rule, never less); a
+ * stored value that is not a list makes every optional write ask (`stepUpAsksFrom`).
+ */
+export async function operatorStepUpAsks(action: StepUpOptionalAction): Promise<boolean> {
+  let stored: unknown = [];
+  try {
+    stored = await (await getPlatformClient()).value(null, STEP_UP_ACTIONS_KEY);
+  } catch {
+    stored = [];
+  }
+  return stepUpAsksFrom(stored).has(action);
 }
 
 export async function supportSettings(tenantId: string | null): Promise<SupportSettings> {

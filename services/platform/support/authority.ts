@@ -7,6 +7,8 @@ import { requireOperatorStepUp } from "../../lib/operator-authority";
 import { OperatorRosterRow } from "./entities";
 import { getOrm } from "./orm";
 import { requireOperatorFlag, type OperatorCapability } from "./policy";
+import { operatorStepUpAsks } from "./settings-read";
+import { STEP_UP_OPTIONAL_CAPABILITY, type StepUpOptionalAction } from "./step-up-actions";
 
 /*
  * The one gate of every operator WRITE in this service (ops auth hardening):
@@ -18,6 +20,8 @@ import { requireOperatorFlag, type OperatorCapability } from "./policy";
  *   3. for a write that changes platform behaviour or an academy's commercial state (`stepUp`):
  *      a second factor proved in the last few minutes, else `operator_step_up_required`
  *      (lib/operator-authority.ts). Asked last, so only someone who may make the change is told.
+ *      A lower-stakes write asks too when the operator step-up policy lists it
+ *      (`operatorWithStepUpPolicy`, ./step-up-actions.ts; Ops > Step-up policy).
  *
  * Which capability carries what:
  *
@@ -53,5 +57,18 @@ export async function operatorWith(
   if (!(await capabilitiesOf(a.userID)).includes(cap))
     throw coded.notFound("support_not_found", "not found");
   if (opts.stepUp) requireOperatorStepUp(a);
+  return a;
+}
+
+/**
+ * The gate of a lower-stakes operator write the step-up policy may make ask (R1-108c, ACA-1051;
+ * ./step-up-actions.ts): the same flag and roster checks as `operatorWith`, then a fresh second
+ * factor when the platform setting `support.operator.stepUpActions` lists the action. Still
+ * before any validation or write, so the retry after "Confirm it's you" is the first time the
+ * request does anything.
+ */
+export async function operatorWithStepUpPolicy(action: StepUpOptionalAction): Promise<AuthData> {
+  const a = await operatorWith(STEP_UP_OPTIONAL_CAPABILITY[action] as OperatorCapability);
+  if (await operatorStepUpAsks(action)) requireOperatorStepUp(a);
   return a;
 }

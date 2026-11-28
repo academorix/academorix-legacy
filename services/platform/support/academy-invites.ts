@@ -7,7 +7,7 @@ import { emailLocale, renderEmail, type EmailLocale } from "@academorix/emails";
 import type { AuthData } from "../../lib/auth-data";
 import { envConfig } from "../../lib/env-config";
 import { coded, guard } from "../../lib/errors";
-import { operatorWith } from "./authority";
+import { operatorWith, operatorWithStepUpPolicy } from "./authority";
 import { operatorReason } from "./settings-read";
 import { logOperatorAction, trailPlacesRefusal } from "./trail";
 
@@ -237,7 +237,7 @@ export const revokeAcademyInvite = api(
   { expose: true, auth: true, method: "DELETE", path: "/support/operator/academy-invites/:id" },
   async (req: { id: string }): Promise<{ revoked: boolean }> =>
     guard(async () => {
-      const a = await gate();
+      const a = await operatorWithStepUpPolicy("inviteRevoke");
       const operatorId = a.userID;
       const r = await tenancy.opsRevokeAcademyInvite({ id: req.id });
       // L13 re-review: revoking an offer invite frees a founding place, so it is recorded too.

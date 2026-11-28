@@ -4,6 +4,7 @@ import { describe, it } from "node:test";
 
 import {
   STRIP_ORDER,
+  STRIP_VARIANTS,
   nextStoredStrip,
   nextStripVisit,
   parseStoredStrip,
@@ -11,6 +12,7 @@ import {
   serializeStoredStrip,
   stripHolds,
   stripScope,
+  stripVariantOf,
   stripWaiting,
   type StoredStrip,
   type StripKind,
@@ -370,5 +372,174 @@ describe("what the device keeps", () => {
       kind: null,
       setup: true,
     });
+  });
+});
+
+describe("a banner's look is decided with it (round 6: pending keeps the loaded variant)", () => {
+  const look = (v: StripRead["variant"]): StripRead => ({ settled: true, show: true, variant: v });
+  const looks = (seen: StripVisit[]) => seen.map((v) => [v.strip.value, v.variant.value]);
+
+  it("the winner's look rides with the pick; another banner's look is ignored", () => {
+    assert.deepEqual(pickStrip(reads({ billing: look("pastDueOther") })), {
+      settled: true,
+      kind: "billing",
+      variant: "pastDueOther",
+    });
+    assert.deepEqual(pickStrip(reads({ sandbox: look("noLive"), sample: look("loading") })), {
+      settled: true,
+      kind: "sandbox",
+      variant: "noLive",
+    });
+    // A look that is not the winner's own (tampered or wired wrong) is dropped, not painted.
+    assert.deepEqual(pickStrip(reads({ trial: look("pastDue") })), {
+      settled: true,
+      kind: "trial",
+    });
+    assert.equal(stripVariantOf("sample", "loadingJob"), "loadingJob");
+    assert.equal(stripVariantOf("sample", "live"), null);
+    assert.equal(stripVariantOf("billing", null), null);
+  });
+
+  it("every look is an enum id: no two banners share one", () => {
+    const all = Object.values(STRIP_VARIANTS).flat();
+    assert.equal(new Set(all).size, all.length);
+    for (const v of all) assert.match(v, /^[a-z][A-Za-z]*$/);
+  });
+
+  it("the device keeps the look with the banner, and reads an older answer without one", () => {
+    const kept: StoredStrip = { kind: "billing", setup: false, variant: "readOnlyOther" };
+    const raw = serializeStoredStrip(kept);
+    assert.deepEqual(JSON.parse(raw), { kind: "billing", setup: false, variant: "readOnlyOther" });
+    assert.deepEqual(parseStoredStrip(raw), kept);
+    assert.deepEqual(parseStoredStrip('{"kind":"sample","setup":null}'), {
+      kind: "sample",
+      setup: null,
+    });
+    assert.deepEqual(parseStoredStrip('{"kind":"sample","setup":null,"variant":null}'), {
+      kind: "sample",
+      setup: null,
+    });
+    for (const bad of [
+      '{"kind":"sample","setup":null,"variant":"noLive"}',
+      '{"kind":"factor","setup":null,"variant":"loaded"}',
+      '{"kind":null,"setup":null,"variant":"loaded"}',
+      '{"kind":"billing","setup":null,"variant":"Lifetime discount"}',
+      '{"kind":"billing","setup":null,"variant":3}',
+    ])
+      assert.equal(parseStoredStrip(bad), null, bad);
+  });
+
+  it("keeps the reads' latest look; a read still out keeps the old one", () => {
+    const prev: StoredStrip = { kind: "sample", setup: false, variant: "loadingJob" };
+    assert.equal(
+      nextStoredStrip(prev, { settled: true, kind: "sample", variant: "loadingJob" }, SETUP_OFF),
+      prev,
+    );
+    assert.deepEqual(
+      nextStoredStrip(prev, { settled: true, kind: "sample", variant: "loaded" }, SETUP_OFF),
+      { kind: "sample", setup: false, variant: "loaded" },
+    );
+    assert.equal(nextStoredStrip(prev, { settled: false, kind: null }, SETUP_OFF), prev);
+    assert.deepEqual(nextStoredStrip(prev, { settled: true, kind: "factor" }, SETUP_OFF), {
+      kind: "factor",
+      setup: false,
+    });
+  });
+
+  for (const [kind, variants] of Object.entries(STRIP_VARIANTS))
+    for (const variant of variants)
+      it(`${kind}/${variant}: a repeat visit paints the kept look; the reads agreeing change nothing`, () => {
+        const k = STRIP_ORDER.find((x) => x === kind);
+        assert.ok(k);
+        const stored: StoredStrip = { kind: k, setup: false, variant };
+        const over: Partial<Record<StripKind, StripRead>> = {};
+        over[k] = look(variant);
+        const answered = reads(over);
+        const { seen, painted } = replay(
+          [
+            { reads: ALL_OUT, setup: SETUP_OFF },
+            { reads: answered, setup: SETUP_OFF },
+          ],
+          { [A]: stored },
+        );
+        assert.equal(painted, 0, "paints at once");
+        assert.deepEqual(looks(seen), [
+          [k, variant],
+          [k, variant],
+        ]);
+        assert.equal(seen[1].variant.final, true);
+      });
+
+  it("an older kept answer (no look) paints the default look until the reads decide it", () => {
+    const { seen } = replay(
+      [
+        { reads: ALL_OUT, setup: SETUP_OFF },
+        { reads: reads({ billing: look("pastDueOther") }), setup: SETUP_OFF },
+      ],
+      { [A]: { kind: "billing", setup: false } },
+    );
+    assert.deepEqual(looks(seen), [
+      ["billing", null],
+      ["billing", "pastDueOther"],
+    ]);
+  });
+
+  it("a first visit holds, then paints the banner and its look in the same render", () => {
+    const { seen, painted } = replay([
+      { reads: ALL_OUT, setup: SETUP_OFF },
+      { reads: reads({ sample: look("loadingJob") }), setup: SETUP_OFF },
+    ]);
+    assert.equal(painted, 1);
+    assert.deepEqual(looks(seen)[1], ["sample", "loadingJob"]);
+  });
+
+  it("past the boot wait a late look never flips the painted one (no shift after paint)", () => {
+    const { seen } = replay(
+      [
+        { reads: ALL_OUT, setup: SETUP_OFF },
+        { reads: ALL_OUT, setup: SETUP_OFF, waited: true },
+        { reads: reads({ sandbox: look("noLive") }), setup: SETUP_OFF },
+      ],
+      { [A]: { kind: "sandbox", setup: false, variant: "live" } },
+    );
+    assert.deepEqual(looks(seen), [
+      ["sandbox", "live"],
+      ["sandbox", "live"],
+      ["sandbox", "live"],
+    ]);
+  });
+
+  it("inside the boot wait the reads correct a kept look in place; a new page takes the new look", () => {
+    const { seen } = replay(
+      [
+        { reads: ALL_OUT, setup: SETUP_OFF },
+        { reads: reads({ sample: look("loaded") }), setup: SETUP_OFF },
+        { reads: reads({ sample: look("loading") }), setup: SETUP_OFF },
+        { reads: reads({ sample: look("loading") }), setup: SETUP_OFF, page: "/athletes" },
+      ],
+      { [A]: { kind: "sample", setup: false, variant: "loadingJob" } },
+    );
+    assert.deepEqual(looks(seen), [
+      ["sample", "loadingJob"],
+      ["sample", "loaded"],
+      ["sample", "loaded"],
+      ["sample", "loading"],
+    ]);
+  });
+
+  it("returns the same visit when neither the banner nor its look changed", () => {
+    const input = {
+      scope: A,
+      page: "/",
+      pick: pickStrip(reads({ trial: look("founding") })),
+      setup: SETUP_OFF,
+      stored: null,
+      closedBoot: null,
+    };
+    const first = nextStripVisit(null, input);
+    assert.equal(
+      nextStripVisit(first, { ...input, pick: pickStrip(reads({ trial: look("founding") })) }),
+      first,
+    );
   });
 });

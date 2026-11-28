@@ -6,7 +6,11 @@ import { useNavigate } from "react-router";
 
 import { Notice } from "@/components/platform/notice";
 import { notify } from "@/components/platform/notify";
-import type { StripRead } from "@/components/platform/shell/strip-model";
+import {
+  stripVariantOf,
+  type StripRead,
+  type StripVariant,
+} from "@/components/platform/shell/strip-model";
 import {
   StripHold,
   StripWords,
@@ -26,11 +30,25 @@ import { useI18n } from "@/lib/i18n";
 export function useSandboxStripRead(): StripRead {
   const { me } = useConsoleSession();
   const sandbox = useSandbox(Boolean(me));
-  return { settled: !me || sandbox.status !== "pending", show: sandbox.data?.isSandbox === true };
+  const settled = !me || sandbox.status !== "pending";
+  const s = sandbox.data;
+  // Its look: whether there is a live academy to go to (the button).
+  return s?.isSandbox === true
+    ? { settled, show: true, variant: s.live ? "live" : "noLive" }
+    : { settled, show: false };
 }
 
-/** In the app strip's slot (`slotted`) it keeps its box from the first paint (`strip-pending.tsx`). */
-export function SandboxBanner({ slotted = false }: { slotted?: boolean }) {
+/**
+ * In the app strip's slot (`slotted`) it keeps its box from the first paint (`strip-pending.tsx`),
+ * with the button only when the kept look (`variant`) has a live academy to go to.
+ */
+export function SandboxBanner({
+  slotted = false,
+  variant = null,
+}: {
+  slotted?: boolean;
+  variant?: StripVariant | null;
+}) {
   const { t } = useI18n();
   const { me } = useConsoleSession();
   const sandbox = useSandbox(Boolean(me));
@@ -45,9 +63,11 @@ export function SandboxBanner({ slotted = false }: { slotted?: boolean }) {
       <StripHold shape={shape}>
         <Notice
           actions={
-            <Button size="sm" variant="secondary">
-              {t("console.sandbox.banner.goLive")}
-            </Button>
+            stripVariantOf("sandbox", variant) === "noLive" ? null : (
+              <Button size="sm" variant="secondary">
+                {t("console.sandbox.banner.goLive")}
+              </Button>
+            )
           }
           icon={Cube}
           kind="warning"

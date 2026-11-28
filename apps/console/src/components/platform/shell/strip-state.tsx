@@ -69,16 +69,20 @@ export function StripProvider({ hold, children }: { hold: ReactNode; children: R
   useEffect(() => {
     if (!userId || !tenantId) return;
     const prev = readStoredStrip(userId, tenantId);
-    const next = nextStoredStrip(prev, { settled: pick.settled, kind: pick.kind }, setup);
+    const answer = pick.variant
+      ? { settled: pick.settled, kind: pick.kind, variant: pick.variant }
+      : { settled: pick.settled, kind: pick.kind };
+    const next = nextStoredStrip(prev, answer, setup);
     if (next && next !== prev) writeStoredStrip(userId, tenantId, next);
-  }, [userId, tenantId, pick.settled, pick.kind, setup]);
+  }, [userId, tenantId, pick.settled, pick.kind, pick.variant, setup]);
 
   const close = useCallback(() => setClosedBoot(boot), [boot, setClosedBoot]);
   const kind = visit.strip.value;
+  const variant = visit.variant.value ?? null;
   const setupMode = visit.setup.value ?? null;
   const value = useMemo<StripDecision>(
-    () => ({ kind, setup: setupMode, close }),
-    [kind, setupMode, close],
+    () => ({ kind, variant, setup: setupMode, close }),
+    [kind, variant, setupMode, close],
   );
   const holding = stripHolds(visit);
   return (

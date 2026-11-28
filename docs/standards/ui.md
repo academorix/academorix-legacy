@@ -1787,6 +1787,12 @@ only the most severe one that is true is drawn; the rest wait for the next page.
   If the read then says the banner should not show, the box stays, empty, for the rest of the visit; the kept
   answer is corrected for the next one. A count that answers after paint (held invites) shows on the next
   page. The role home's set-up card holds its rows the same way while readiness is out.
+- **The pending shape is the variant that will show.** Where a banner has more than one look, the kept answer
+  holds which one (an enum, never text) and the pending shape paints it: billing manager or not from the
+  server's `canManageBilling` and past due or read-only from `billingStatus` (never a client role check), the
+  trial or the founding countdown, a sandbox with or without a live academy to go to, sample data loaded
+  (warning) or loading (info) with its progress row when the load is the person's. A first visit decides the
+  variant with the strip, so the sample strip waits for the job read while a load runs.
 - **Only the first visit on a device waits**, at most the boot wait (1.2 s, behind the loading screen). After
   an academy switch the strip uses that academy's kept answer, or waits the same way when there is none.
 - A strip leaves when what it says stops being true (the person dismissed it, left the support session,

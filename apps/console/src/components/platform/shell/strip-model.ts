@@ -35,18 +35,69 @@ export const STRIP_ORDER = [
 
 export type StripKind = (typeof STRIP_ORDER)[number];
 
-/** What one banner's reads say: answered (`settled`, a failure too) and whether it is true. */
+/**
+ * The looks a banner can take, decided by its read (ui.md "The pending shape is the variant that
+ * will show"). The pending shape must paint the look the loaded banner will have, so the variant is
+ * part of the strip's answer and kept with it:
+ *
+ *   billing — read-only or past due (`billingStatus`), for a billing manager or not (the server's
+ *             `canManageBilling`, never a client role check): the action exists only for a manager;
+ *   trial   — the 15-day countdown or the founding academy's (`trialKind`);
+ *   sandbox — with a live academy to go to (the button) or without;
+ *   sample  — loaded (warning, Remove), loading (info), or loading with the person's own job row.
+ *
+ * A banner without an entry has one look.
+ */
+export const STRIP_VARIANTS = {
+  billing: ["readOnly", "readOnlyOther", "pastDue", "pastDueOther"],
+  trial: ["trial", "founding"],
+  sandbox: ["live", "noLive"],
+  sample: ["loaded", "loading", "loadingJob"],
+} as const;
+
+export type VariantKind = keyof typeof STRIP_VARIANTS;
+export type StripVariantOf<K extends VariantKind> = (typeof STRIP_VARIANTS)[K][number];
+export type StripVariant = StripVariantOf<VariantKind>;
+
+const VARIANT_KINDS: readonly VariantKind[] = ["billing", "trial", "sandbox", "sample"];
+
+function isVariantOf<K extends VariantKind>(kind: K, v: unknown): v is StripVariantOf<K> {
+  const list: readonly unknown[] = STRIP_VARIANTS[kind];
+  return list.includes(v);
+}
+
+/** `v` when it is one of `kind`'s looks, else null (absent, another banner's, tampered). */
+export function stripVariantOf<K extends VariantKind>(
+  kind: K,
+  v: unknown,
+): StripVariantOf<K> | null {
+  return isVariantOf(kind, v) ? v : null;
+}
+
+/** `v` when it is a look of the banner `kind` (one with looks), else undefined. */
+function variantFor(kind: StripKind | null, v: unknown): StripVariant | undefined {
+  const vk = VARIANT_KINDS.find((k) => k === kind);
+  if (vk === undefined) return undefined;
+  return stripVariantOf(vk, v) ?? undefined;
+}
+
+/**
+ * What one banner's reads say: answered (`settled`, a failure too), whether it is true, and which
+ * look it has (`variant`, for a banner with looks; absent while out).
+ */
 export interface StripRead {
   settled: boolean;
   show: boolean;
+  variant?: StripVariant;
 }
 
 export type StripReads = Readonly<Record<StripKind, StripRead>>;
 
-/** The reads' answer: which banner wins, once every more severe one has answered. */
+/** The reads' answer: which banner wins, once every more severe one has answered, and its look. */
 export interface StripPick {
   settled: boolean;
   kind: StripKind | null;
+  variant?: StripVariant;
 }
 
 export const STRIP_UNSETTLED: StripPick = { settled: false, kind: null };
@@ -60,7 +111,10 @@ export function pickStrip(reads: StripReads): StripPick {
   for (const kind of STRIP_ORDER) {
     const r = reads[kind];
     if (!r.settled) return STRIP_UNSETTLED;
-    if (r.show) return { settled: true, kind };
+    if (r.show) {
+      const variant = variantFor(kind, r.variant);
+      return variant ? { settled: true, kind, variant } : { settled: true, kind };
+    }
   }
   return { settled: true, kind: null };
 }
@@ -72,12 +126,23 @@ export interface StoredStrip {
   kind: StripKind | null;
   /** Set-up mode; null when it was never answered here. */
   setup: boolean | null;
+  /** The banner's look (`STRIP_VARIANTS`); absent for a banner with one look or an older answer. */
+  variant?: StripVariant;
 }
 
 const isKind = (v: unknown): v is StripKind =>
   typeof v === "string" && (STRIP_ORDER as readonly string[]).includes(v);
 
-/** The kept answer from its stored text; null for anything else (absent, old, tampered). */
+/** A kept answer, with its look only when it has one. */
+function stored(kind: StripKind | null, setup: boolean | null, variant: StripVariant | undefined) {
+  const s: StoredStrip = variant ? { kind, setup, variant } : { kind, setup };
+  return s;
+}
+
+/**
+ * The kept answer from its stored text; null for anything else (absent, old, tampered). An answer
+ * kept before looks were kept has none: its banner paints its default look.
+ */
 export function parseStoredStrip(raw: string | null): StoredStrip | null {
   if (!raw) return null;
   let value: unknown;
@@ -89,14 +154,18 @@ export function parseStoredStrip(raw: string | null): StoredStrip | null {
   if (typeof value !== "object" || value === null) return null;
   const kind: unknown = Reflect.get(value, "kind");
   const setup: unknown = Reflect.get(value, "setup");
+  const look: unknown = Reflect.get(value, "variant");
   if (kind !== null && !isKind(kind)) return null;
   if (setup !== null && typeof setup !== "boolean") return null;
   // A support session is this tab's alone (its credential): never painted from a kept answer.
-  return { kind: kind === "impersonation" ? null : kind, setup };
+  if (kind === "impersonation") return { kind: null, setup };
+  const variant = variantFor(kind, look);
+  if (look !== undefined && look !== null && variant === undefined) return null;
+  return stored(kind, setup, variant);
 }
 
 export function serializeStoredStrip(s: StoredStrip): string {
-  return JSON.stringify({ kind: s.kind, setup: s.setup });
+  return JSON.stringify(stored(s.kind, s.setup, variantFor(s.kind, s.variant)));
 }
 
 /**
@@ -110,12 +179,13 @@ export function nextStoredStrip(
   pick: StripPick,
   setup: { settled: boolean; active: boolean },
 ): StoredStrip | null {
-  const kind =
-    pick.settled && pick.kind !== "impersonation" ? pick.kind : prev ? prev.kind : undefined;
+  const fresh = pick.settled && pick.kind !== "impersonation";
+  const kind = fresh ? pick.kind : prev ? prev.kind : undefined;
+  const variant = fresh ? variantFor(pick.kind, pick.variant) : prev?.variant;
   const active = setup.settled ? setup.active : prev ? prev.setup : null;
   if (kind === undefined) return prev;
-  if (prev && prev.kind === kind && prev.setup === active) return prev;
-  return { kind, setup: active };
+  if (prev && prev.kind === kind && prev.setup === active && prev.variant === variant) return prev;
+  return stored(kind, active, variant);
 }
 
 // --- the visit -----------------------------------------------------------------------------------
@@ -134,6 +204,8 @@ export interface StripVisit {
   /** Counts boots, so the wait of an earlier boot never closes this one. */
   boot: number;
   strip: Latched<StripKind | null>;
+  /** The look of the banner in `strip`, latched with it (null: its default look, or none). */
+  variant: Latched<StripVariant | null>;
   setup: Latched<boolean>;
 }
 
@@ -195,6 +267,16 @@ export function nextStripVisit(prev: StripVisit | null, input: StripVisitInput):
     open,
     none: null,
   });
+  // The look moves with the banner: the same reads, the same kept answer, the same wait.
+  const variant = latch(prev?.variant, step, {
+    settled: input.pick.settled,
+    value: variantFor(input.pick.kind, input.pick.variant) ?? null,
+    stored: input.stored
+      ? (variantFor(input.stored.kind, input.stored.variant) ?? null)
+      : undefined,
+    open,
+    none: null,
+  });
   const setup = latch(prev?.setup, step, {
     settled: input.setup.settled,
     value: input.setup.active,
@@ -202,8 +284,15 @@ export function nextStripVisit(prev: StripVisit | null, input: StripVisitInput):
     open,
     none: false,
   });
-  if (prev && step === "same" && same(strip, prev.strip) && same(setup, prev.setup)) return prev;
-  return { scope: input.scope, page: input.page, boot, strip, setup };
+  if (
+    prev &&
+    step === "same" &&
+    same(strip, prev.strip) &&
+    same(variant, prev.variant) &&
+    same(setup, prev.setup)
+  )
+    return prev;
+  return { scope: input.scope, page: input.page, boot, strip, variant, setup };
 }
 
 /** The loading screen covers the console while the strip is not decided (a boot with nothing kept). */

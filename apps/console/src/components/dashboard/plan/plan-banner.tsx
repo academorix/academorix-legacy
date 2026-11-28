@@ -2,10 +2,16 @@ import type { AcademyPlanView } from "@academorix/api";
 import { useAcademyPlan } from "@academorix/api/react";
 import { Clock, CreditCard, Gift, Lock } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
+import type { ReactNode } from "react";
 import { useNavigate } from "react-router";
 
 import { Notice } from "@/components/platform/notice";
-import type { StripRead } from "@/components/platform/shell/strip-model";
+import {
+  stripVariantOf,
+  type StripRead,
+  type StripVariant,
+  type StripVariantOf,
+} from "@/components/platform/shell/strip-model";
 import {
   StripHold,
   StripWords,
@@ -15,7 +21,7 @@ import {
 import { useConsoleSession } from "@/lib/console-session";
 import { useI18n, useT } from "@/lib/i18n";
 
-import { trialBannerText, trialCopy } from "./trial-copy";
+import { longDate, trialBannerText, trialCopy } from "./trial-copy";
 
 /*
  * The academy's trial state under the top bar (owner decision 2026-10-03):
@@ -37,12 +43,28 @@ export function useDaysLabel() {
   return (days: number) => t("console.plan.days", { count: days });
 }
 
+/** The plan banner's looks: the billing lock's and the trial's (`STRIP_VARIANTS`). */
+export type PlanVariant = StripVariantOf<"billing"> | StripVariantOf<"trial">;
+
+/**
+ * Which look the plan's banner has, from the server's answer only: read-only or past due
+ * (`status`, `billingStatus`), for a billing manager or not (`canManageBilling`), the trial or the
+ * founding countdown (`trialKind`). Null when the plan shows no banner.
+ */
+export function planStripVariant(view: AcademyPlanView, manager: boolean): PlanVariant | null {
+  if (view.status === "active" && view.billingStatus === "past_due")
+    return manager ? "pastDue" : "pastDueOther";
+  if (view.status === "read_only") return manager ? "readOnly" : "readOnlyOther";
+  // A running trial is news only for someone who can choose a plan.
+  if (view.status !== "trialing" || !manager) return null;
+  return trialCopy(view)?.kind === "founding" ? "founding" : "trial";
+}
+
 /** Which app-strip banner the plan is: a billing lock (read-only, past due) or the trial countdown. */
 export function planStripKind(view: AcademyPlanView, manager: boolean): "billing" | "trial" | null {
-  if (view.status === "active" && view.billingStatus === "past_due") return "billing";
-  if (view.status === "read_only") return "billing";
-  // A running trial is news only for someone who can choose a plan.
-  return view.status === "trialing" && manager ? "trial" : null;
+  const variant = planStripVariant(view, manager);
+  if (variant === null) return null;
+  return stripVariantOf("billing", variant) ? "billing" : "trial";
 }
 
 /** The app strip's reads (`platform/shell/strip-model.ts`): the billing lock and the trial. */
@@ -50,18 +72,28 @@ export function usePlanStripReads(): { billing: StripRead; trial: StripRead } {
   const role = useConsoleSession().me?.consoleRole ?? null;
   const plan = useAcademyPlan(role !== null);
   const settled = role === null || plan.status !== "pending";
-  const kind = plan.data ? planStripKind(plan.data, plan.data.canManageBilling === true) : null;
+  const variant = plan.data
+    ? planStripVariant(plan.data, plan.data.canManageBilling === true)
+    : null;
+  const billing = stripVariantOf("billing", variant);
+  const trial = stripVariantOf("trial", variant);
   return {
-    billing: { settled, show: kind === "billing" },
-    trial: { settled, show: kind === "trial" },
+    billing: billing ? { settled, show: true, variant: billing } : { settled, show: false },
+    trial: trial ? { settled, show: true, variant: trial } : { settled, show: false },
   };
 }
 
 /**
- * The plan's banner. In the app strip's slot (`slotted`: the banner the visit decided) it keeps its
- * box from the first paint (`strip-pending.tsx`).
+ * The plan's banner. In the app strip's slot (`slotted`: the banner the visit decided, `variant`:
+ * its look) it keeps its box from the first paint (`strip-pending.tsx`), in the look it will show.
  */
-export function PlanBanner({ slotted }: { slotted?: "billing" | "trial" }) {
+export function PlanBanner({
+  slotted,
+  variant = null,
+}: {
+  slotted?: "billing" | "trial";
+  variant?: StripVariant | null;
+}) {
   const role = useConsoleSession().me?.consoleRole ?? null;
   const plan = useAcademyPlan(role !== null);
   const view = plan.data;
@@ -77,32 +109,104 @@ export function PlanBanner({ slotted }: { slotted?: "billing" | "trial" }) {
   if (shape === "pending" || shape === "kept")
     return (
       <StripHold shape={shape}>
-        <PlanBannerPending kind={slotted ?? "trial"} />
+        <PlanBannerPending variant={pendingVariant(slotted ?? "trial", variant)} />
       </StripHold>
     );
   return null;
 }
 
-/** The banner's frame, action and lines while the plan is out (as a billing manager sees it). */
-function PlanBannerPending({ kind }: { kind: "billing" | "trial" }) {
+/** The look the pending shape paints: the kept one, else the slot's default (a manager's). */
+function pendingVariant(kind: "billing" | "trial", variant: StripVariant | null): PlanVariant {
+  return kind === "billing"
+    ? (stripVariantOf("billing", variant) ?? "readOnly")
+    : (stripVariantOf("trial", variant) ?? "trial");
+}
+
+/** A placeholder end date for the founding line's width; its words sit under a skeleton. */
+const PENDING_FOUNDING_DATE = "2027-09-30T12:00:00.000Z";
+
+/** The banner's frame, action and lines while the plan is out, in the look it will show. */
+function PlanBannerPending({ variant }: { variant: PlanVariant }) {
+  const { t, locale } = useI18n();
+  const words =
+    variant === "trial"
+      ? t("console.plan.trial.banner", { days: t("console.plan.days", { count: 14 }) })
+      : variant === "founding"
+        ? t("console.plan.founding.banner", {
+            date: longDate(PENDING_FOUNDING_DATE, locale) ?? "",
+          })
+        : planLockText(variant, t);
+  return <PlanNotice message={<StripWords>{words}</StripWords>} variant={variant} />;
+}
+
+type Translate = ReturnType<typeof useI18n>["t"];
+
+/** The billing lock's sentence: for a billing manager or for everyone else. */
+function planLockText(variant: StripVariantOf<"billing">, t: Translate): string {
+  switch (variant) {
+    case "pastDue":
+      return t("console.plan.pastDue.banner");
+    case "pastDueOther":
+      return t("console.plan.pastDue.bannerOther");
+    case "readOnly":
+      return t("console.plan.readOnly.banner");
+    case "readOnlyOther":
+      return t("console.plan.readOnly.bannerOther");
+  }
+}
+
+/**
+ * The plan banner's frame for a look: its icon, tone and action (a billing manager's only). The
+ * loaded banner and its pending shape both draw it, so the two never differ in frame or controls.
+ * `onAction` and `live` (test id, role) belong to the loaded banner.
+ */
+function PlanNotice({
+  variant,
+  message,
+  onAction,
+  live = false,
+}: {
+  variant: PlanVariant;
+  message: ReactNode;
+  onAction?: () => void;
+  live?: boolean;
+}) {
   const t = useT();
-  const billing = kind === "billing";
+  const billing = stripVariantOf("billing", variant);
+  const pastDue = variant === "pastDue" || variant === "pastDueOther";
+  const founding = variant === "founding";
+  const action =
+    variant === "pastDue"
+      ? t("console.plan.pastDue.action")
+      : variant === "readOnly" || variant === "trial"
+        ? t("console.plan.choosePlan")
+        : founding
+          ? t("console.plan.founding.action")
+          : null;
+  const Icon = pastDue ? CreditCard : billing ? Lock : founding ? Gift : Clock;
+  const testId = pastDue
+    ? "past-due-banner"
+    : billing
+      ? "read-only-banner"
+      : founding
+        ? "founding-banner"
+        : "trial-banner";
   return (
     <Notice
       actions={
-        <Button size="sm" variant={billing ? "primary" : "secondary"}>
-          {t("console.plan.choosePlan")}
-        </Button>
+        action === null ? null : (
+          <Button size="sm" variant={billing ? "primary" : "secondary"} onPress={onAction}>
+            {action}
+          </Button>
+        )
       }
-      icon={billing ? Lock : Clock}
+      data-testid={live ? testId : undefined}
+      icon={Icon}
       kind={billing ? "warning" : "tip"}
       layout="banner"
+      role={live ? (billing ? "alert" : "status") : undefined}
     >
-      <StripWords>
-        {billing
-          ? t("console.plan.readOnly.banner")
-          : t("console.plan.trial.banner", { days: t("console.plan.days", { count: 14 }) })}
-      </StripWords>
+      {message}
     </Notice>
   );
 }
@@ -110,53 +214,18 @@ function PlanBannerPending({ kind }: { kind: "billing" | "trial" }) {
 export function PlanBannerView({ view, manager }: { view: AcademyPlanView; manager: boolean }) {
   const { t, locale } = useI18n();
   const navigate = useNavigate();
-  const kind = planStripKind(view, manager);
-  if (kind === null) return null;
-  if (view.status === "active" && view.billingStatus === "past_due")
-    return (
-      <Notice
-        actions={
-          manager ? (
-            <Button size="sm" variant="primary" onPress={() => void navigate("/settings/plan")}>
-              {t("console.plan.pastDue.action")}
-            </Button>
-          ) : null
-        }
-        data-testid="past-due-banner"
-        icon={CreditCard}
-        kind="warning"
-        layout="banner"
-        role="alert"
-      >
-        {t(manager ? "console.plan.pastDue.banner" : "console.plan.pastDue.bannerOther")}
-      </Notice>
-    );
-  const readOnly = view.status === "read_only";
-  const founding = trialCopy(view)?.kind === "founding";
-  const message = readOnly
-    ? t(manager ? "console.plan.readOnly.banner" : "console.plan.readOnly.bannerOther")
+  const variant = planStripVariant(view, manager);
+  if (variant === null) return null;
+  const lock = stripVariantOf("billing", variant);
+  const message = lock
+    ? planLockText(lock, t)
     : (trialBannerText(view, (k, v) => t.dynamic(k, k, v), locale) ?? "");
-  const Icon = readOnly ? Lock : founding ? Gift : Clock;
   return (
-    <Notice
-      actions={
-        manager ? (
-          <Button
-            size="sm"
-            variant={readOnly ? "primary" : "secondary"}
-            onPress={() => void navigate("/settings/plan")}
-          >
-            {founding ? t("console.plan.founding.action") : t("console.plan.choosePlan")}
-          </Button>
-        ) : null
-      }
-      data-testid={readOnly ? "read-only-banner" : founding ? "founding-banner" : "trial-banner"}
-      icon={Icon}
-      kind={readOnly ? "warning" : "tip"}
-      layout="banner"
-      role={readOnly ? "alert" : "status"}
-    >
-      {message}
-    </Notice>
+    <PlanNotice
+      live
+      message={message}
+      variant={variant}
+      onAction={() => void navigate("/settings/plan")}
+    />
   );
 }

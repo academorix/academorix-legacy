@@ -8,7 +8,7 @@ import { ImpersonationBanner, SupportSessionWatch } from "@/components/impersona
 import { SampleBanner } from "@/components/onboarding/sample-banner";
 
 import { useStripDecision } from "./strip-context";
-import type { StripKind } from "./strip-model";
+import type { StripKind, StripVariant } from "./strip-model";
 
 /*
  * The app strip above the top bar (ui.md "The app strip: one slot, most severe first"). Where
@@ -35,29 +35,31 @@ export function StripHost() {
  * paint, before its own read answers (`strip-pending.tsx`).
  */
 export function StripSlot() {
-  const kind = useStripDecision()?.kind ?? null;
+  const decision = useStripDecision();
+  const kind = decision?.kind ?? null;
   return (
     <div data-slot="app-strip" data-strip={kind ?? undefined}>
-      {kind ? <StripBanner kind={kind} /> : null}
+      {kind ? <StripBanner kind={kind} variant={decision?.variant ?? null} /> : null}
     </div>
   );
 }
 
-function StripBanner({ kind }: { kind: StripKind }) {
+/** The banner, told its look (`variant`) so its pending shape is the look it will show. */
+function StripBanner({ kind, variant }: { kind: StripKind; variant: StripVariant | null }) {
   switch (kind) {
     case "impersonation":
       return <ImpersonationBanner />;
     case "billing":
     case "trial":
-      return <PlanBanner slotted={kind} />;
+      return <PlanBanner slotted={kind} variant={variant} />;
     case "factor":
       return <FactorBanner slotted />;
     case "sandbox":
-      return <SandboxBanner slotted />;
+      return <SandboxBanner slotted variant={variant} />;
     case "supportAccess":
       return <AcademyNotice slotted />;
     case "sample":
-      return <SampleBanner slotted />;
+      return <SampleBanner slotted variant={variant} />;
     case "setup":
       return <SetupBanner slotted />;
     case "openInApp":

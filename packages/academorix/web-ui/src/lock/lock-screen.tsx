@@ -69,7 +69,7 @@ export function LockScreen({
   onSignOut: () => void;
   codeField: (props: LockCodeFieldProps) => ReactNode;
 }) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   // Announced once, after mount: a live region speaks changes, not what it held at first.
   const [announce, setAnnounce] = useState(false);
   useEffect(() => setAnnounce(true), []);
@@ -99,7 +99,7 @@ export function LockScreen({
               {[person.role, person.place].filter(Boolean).join(" · ")}
             </p>
           </div>
-          <Clock locale={locale} />
+          <Clock />
           <p aria-hidden className="flex items-center gap-1.5 text-sm text-muted">
             <Lock className="size-4" />
             {t("lock.announce")}
@@ -141,19 +141,15 @@ export function LockScreen({
   );
 }
 
-/** The time, in the locale's own clock. Not a live region: it is not announced. */
-function Clock({ locale }: { locale: string }) {
+/** The time, in the locale's own clock (the shared formatters). Not a live region: it is not announced. */
+function Clock() {
+  const { format } = useI18n();
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const id = window.setInterval(() => setNow(new Date()), 15_000);
     return () => window.clearInterval(id);
   }, []);
-  let text: string;
-  try {
-    text = new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit" }).format(now);
-  } catch {
-    text = now.toLocaleTimeString();
-  }
+  const text = format.time(now);
   return (
     <time className="font-display text-4xl font-bold tabular-nums" dateTime={now.toISOString()}>
       {text}

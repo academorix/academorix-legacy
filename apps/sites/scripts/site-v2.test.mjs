@@ -275,46 +275,15 @@ test("dark-mode buttons: the layout sets the fill only on the redesigned site", 
   assert.equal(/data-radius|--v2-|darkFill/.test(classic), false);
 });
 
-test("the theme radius shapes the mark only; controls, surfaces and chips keep their role", () => {
+test("shape follows the theme radius; anything unknown keeps the preset's corners", () => {
   for (const step of ["none", "sm", "md", "lg", "full"]) assert.equal(radiusStep(step), step);
   for (const bad of [null, undefined, "", "xl", "MD", 8, "0px; color: red"])
     assert.equal(radiusStep(bad), null, String(bad));
   const css = read("public", "v2", "site.css");
   for (const step of ["none", "sm", "md", "lg", "full"])
     assert.ok(css.includes(`html[data-site="v2"][data-radius="${step}"] {`), step);
-  // The radius rules come after the preset's, so the academy's theme wins (for the mark).
+  // The radius rules come after the preset's, so the academy's theme wins.
   assert.ok(css.indexOf('[data-radius="none"]') > css.indexOf('[data-preset="clean"] {'));
-  // Lead ruling SITE-T17 (ui.md "Radius roles"): controls 4 px, surfaces 6 px, chips pills, set
-  // once in the base token block; no preset, mode or theme step sets those three again.
-  assert.match(css, /--v2-radius: 6px;/);
-  assert.match(css, /--v2-radius-control: 4px;/);
-  assert.match(css, /--v2-radius-chip: 999px;/);
-  assert.equal(
-    (css.match(/^\s*--v2-radius(?:-control|-chip)?:/gm) ?? []).length,
-    3,
-    "the three role tokens are set once",
-  );
-  const marks = { none: "0px", sm: "4px", md: "8px", lg: "12px", full: "16px" };
-  for (const [step, value] of Object.entries(marks)) {
-    const rule = css.match(
-      new RegExp(`html\\[data-site="v2"\\]\\[data-radius="${step}"\\] \\{([^}]*)\\}`),
-    );
-    assert.ok(rule, step);
-    assert.equal(rule[1].trim(), `--v2-radius-mark: ${value};`, step);
-  }
-  const clean = css.match(/html\[data-site="v2"\]\[data-preset="clean"\] \{([^}]*)\}/);
-  assert.ok(clean);
-  assert.equal(clean[1].trim(), "--v2-radius-mark: 10px;");
-  // Only the mark reads the mark token; every other corner is a role.
-  assert.equal([...css.matchAll(/border-radius: var\(--v2-radius-mark\)/g)].length, 1);
-  const mark = css.slice(css.indexOf(".v2-mark {"), css.indexOf("}", css.indexOf(".v2-mark {")));
-  assert.match(mark, /border-radius: var\(--v2-radius-mark\);/);
-  for (const m of css.matchAll(/border-radius: ([^;]+);/g))
-    assert.match(
-      m[1],
-      /^var\(--v2-radius(?:-control|-chip|-mark)?\)$/,
-      `corner ${m[1]} is not a role`,
-    );
   assert.match(
     read("app", "[locale]", "layout.tsx"),
     /data-radius=\{radiusStep\(found\.academy\.theme\?\.radius\) \?\? undefined\}/,

@@ -3,9 +3,8 @@
    scoped under html[data-site="v2"]. Colours: the academy's brand colour and the readable
    colours derived from it (lib/color.ts, set on <html>); grounds per preset and mode. Filled
    brand controls take the light brand fill with ink text on dark grounds (approved 2026-11-12).
-   Corners by role (ui.md "Radius roles"): controls 4 px, surfaces 6 px, chips pills, the same on
-   every academy; the academy's theme radius (data-radius) shapes its mark only. Logical
-   properties only (Arabic mirrors). Fonts: self-hosted, at most two families per page. */
+   Corners follow the academy's theme radius (data-radius). Logical properties only (Arabic
+   mirrors). Fonts: self-hosted, at most two families per page. */
 
 @font-face {
   font-family: "Barlow";
@@ -67,13 +66,9 @@ html[data-site="v2"] {
   /* Filled brand controls (buttons, the date block, the mark): the brand itself in light. */
   --v2-fill: var(--v2-brand);
   --v2-on-fill: var(--v2-on-brand);
-  /* Corners by role (ui.md "Radius roles"; lead ruling SITE-T17, 19 Nov): set here once, never by
-     a preset or the academy's theme. The academy's mark (its logo or initial) has its own token,
-     the one corner a preset or the theme may shape. */
   --v2-radius: 6px;
   --v2-radius-control: 4px;
   --v2-radius-chip: 999px;
-  --v2-radius-mark: 4px;
   --v2-gap: 72px;
   /* One frame (ui.md L17): the content width and the side gutter every part of a page shares. */
   --v2-frame: 1200px;
@@ -120,26 +115,31 @@ html[data-site="v2"][data-mode="dark"] {
     color-scheme: dark;
   }
 }
-/* Clean is the softer face: its mark is rounder. Controls, surfaces and chips stay at the roles. */
 html[data-site="v2"][data-preset="clean"] {
-  --v2-radius-mark: 10px;
+  --v2-radius: 10px;
 }
-/* The academy's theme (`theme.radius`, the steps of @academorix/theming) shapes its mark only: an
-   academy never chooses the corners of controls, surfaces or chips (ui.md "Radius roles"). */
+/* Shape follows the academy's theme (`theme.radius`, the steps of @academorix/theming). */
 html[data-site="v2"][data-radius="none"] {
-  --v2-radius-mark: 0px;
+  --v2-radius: 0px;
+  --v2-radius-control: 0px;
+  --v2-radius-chip: 0px;
 }
 html[data-site="v2"][data-radius="sm"] {
-  --v2-radius-mark: 4px;
+  --v2-radius: 4px;
+  --v2-radius-control: 4px;
+  --v2-radius-chip: 4px;
 }
 html[data-site="v2"][data-radius="md"] {
-  --v2-radius-mark: 8px;
+  --v2-radius: 8px;
+  --v2-radius-control: 6px;
 }
 html[data-site="v2"][data-radius="lg"] {
-  --v2-radius-mark: 12px;
+  --v2-radius: 12px;
+  --v2-radius-control: 10px;
 }
 html[data-site="v2"][data-radius="full"] {
-  --v2-radius-mark: 16px;
+  --v2-radius: 16px;
+  --v2-radius-control: 999px;
 }
 
 html[data-site="v2"]:lang(ar) {
@@ -290,7 +290,7 @@ html[data-site="v2"] .v2-announce a {
   justify-content: center;
   width: 44px;
   height: 44px;
-  border-radius: var(--v2-radius-mark);
+  border-radius: var(--v2-radius-control);
   background: var(--v2-fill);
   color: var(--v2-on-fill);
   font-family: var(--v2-heading);

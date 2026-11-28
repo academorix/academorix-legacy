@@ -1,5 +1,5 @@
 {
-  "Simulator Target Bundle": "app.academorix.mobile.dev",
+  "Simulator Target Bundle": "app.academorix.mobile",
   "aps": {
     "alert": {
       "title": "Schedule update",
@@ -7,5 +7,11 @@
     },
     "sound": "default"
   },
-  "body": { "url": "/notifications" }
+  "body": {
+    "notificationId": "ntf_maestropushtap",
+    "deepLink": "/family/schedule",
+    "consoleLink": null,
+    "tenantId": null,
+    "persona": "family"
+  }
 }

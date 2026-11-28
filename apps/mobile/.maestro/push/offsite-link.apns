@@ -1,0 +1,17 @@
+{
+  "Simulator Target Bundle": "app.academorix.mobile",
+  "aps": {
+    "alert": {
+      "title": "Account notice",
+      "body": "Open the app to read it."
+    },
+    "sound": "default"
+  },
+  "body": {
+    "notificationId": "ntf_maestrooffsite",
+    "deepLink": "https://example.com/sign-in",
+    "consoleLink": null,
+    "tenantId": null,
+    "persona": "family"
+  }
+}

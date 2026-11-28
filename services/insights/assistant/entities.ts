@@ -17,7 +17,7 @@ import type { DraftChecks } from "./checks";
  * (2_ai_drafts.up.sql), saved conversations (4_assistant_threads.up.sql), scheduled workflow
  * opt-ins and runs (5_workflow_runs.up.sql), outside assistant consents (7_connector_grants.up.sql),
  * saved AI guides (9_saved_guides.up.sql), Match Day reports (10_match_reports.up.sql), auto
- * story drafts (11_story_drafts.up.sql) and the platform tours Ops manages (14_platform_guides.up.sql;
+ * story drafts (11_story_drafts.up.sql) and the platform tours Ops manages (15_platform_guides.up.sql;
  * GLOBAL by design, no tenant column: access is code-enforced in guides-platform.ts).
  */
 
@@ -226,7 +226,7 @@ export const AssistantSavedGuideRow = defineEntity({
   },
 });
 
-/** Platform tours (14_platform_guides.up.sql): one row per tour an operator changed or adopted; no row = the app's own tour. */
+/** Platform tours (15_platform_guides.up.sql): one row per tour an operator changed or adopted; no row = the app's own tour. */
 export const AssistantPlatformGuideRow = defineEntity({
   name: "AssistantPlatformGuideRow",
   tableName: "assistant_platform_guides",

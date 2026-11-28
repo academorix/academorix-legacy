@@ -366,4 +366,12 @@ export const MODULE_SERVER_GATES = {
     reads: "academy/workforce/authz.ts",
     calls: ["assertModuleOn"],
   },
+  // Media day's own gate (authz.ts `assertModuleOn`, mediaday_module_off): every endpoint refuses
+  // while the module is off for the academy.
+  mediaday: {
+    gate: "own",
+    paths: ["coaching/mediaday"],
+    reads: "coaching/mediaday/authz.ts",
+    calls: ["assertModuleOn"],
+  },
 } as const satisfies Record<ModuleKey, ModuleServerGate>;

@@ -4,9 +4,9 @@
  "totals": {
   "services": 47,
   "sourceFiles": 2017,
-  "sourceLines": 418511,
+  "sourceLines": 418546,
   "testFiles": 1152,
-  "testLines": 254718,
+  "testLines": 254917,
   "endpoints": 2400
  },
  "casts": {
@@ -200,8 +200,8 @@
  },
  "ceremony": {
   "apiError": 385,
-  "can": 428,
-  "coded": 4024,
+  "can": 429,
+  "coded": 4025,
   "defineEndpoint": 0,
   "fromPublicId": 1654,
   "guard": 2037,
@@ -216,7 +216,7 @@
   "endpoints": 2400,
   "unmeasured": 2,
   "median": 32,
-  "p90": 88,
+  "p90": 89,
   "max": 366,
   "largest": [
    {
@@ -310,8 +310,8 @@
   },
   "isolation.test.ts": {
    "files": 42,
-   "lines": 9954,
-   "sharedLines": 2423,
+   "lines": 10061,
+   "sharedLines": 2441,
    "sharedShare": 28
   },
   "migrations.test.ts": {
@@ -567,7 +567,7 @@
    }
   },
   "competition": {
-   "sourceLines": 7159,
+   "sourceLines": 7163,
    "testLines": 2602,
    "casts": {
     "asAny": 0,
@@ -800,7 +800,7 @@
   },
   "frontdesk": {
    "sourceLines": 5185,
-   "testLines": 3979,
+   "testLines": 4028,
    "casts": {
     "asAny": 0,
     "asNever": 41,
@@ -1089,8 +1089,8 @@
    }
   },
   "people": {
-   "sourceLines": 20323,
-   "testLines": 10391,
+   "sourceLines": 20330,
+   "testLines": 10392,
    "casts": {
     "asAny": 1,
     "asNever": 419,
@@ -1098,8 +1098,8 @@
    },
    "ceremony": {
     "apiError": 14,
-    "can": 72,
-    "coded": 243,
+    "can": 73,
+    "coded": 244,
     "defineEndpoint": 0,
     "fromPublicId": 111,
     "guard": 127,
@@ -1437,8 +1437,8 @@
    }
   },
   "support": {
-   "sourceLines": 12089,
-   "testLines": 6067,
+   "sourceLines": 12105,
+   "testLines": 6095,
    "casts": {
     "asAny": 0,
     "asNever": 118,
@@ -1495,8 +1495,8 @@
    }
   },
   "verification": {
-   "sourceLines": 5371,
-   "testLines": 3433,
+   "sourceLines": 5375,
+   "testLines": 3491,
    "casts": {
     "asAny": 0,
     "asNever": 114,
@@ -1553,8 +1553,8 @@
    }
   },
   "wallet": {
-   "sourceLines": 1094,
-   "testLines": 954,
+   "sourceLines": 1098,
+   "testLines": 1017,
    "casts": {
     "asAny": 0,
     "asNever": 16,

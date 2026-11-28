@@ -127,10 +127,10 @@ describe("the gate: blocked before the consent, allowed after", () => {
       ["dpa", LEGAL_VERSION],
       ["sub_processors", LEGAL_VERSION],
     ]);
-    // CTO ruling of 27 Nov 2026 (version .4): stored in Qatar; AI in Ireland + US; video in NL.
+    // CTO ruling of 28 Nov 2026 (2026-11-28.1): stored in Qatar; AI in Sweden + US; video in NL.
     expect(before.locations).toEqual({
       storage: { provider: "google_cloud", region: "me-central1", place: "qa" },
-      ai: ["ie", "us"],
+      ai: ["se", "us"],
       video: ["nl"],
     });
     expect([...before.features].sort()).toEqual(["ai", "video_analysis", "wearables"]);

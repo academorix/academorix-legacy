@@ -4,6 +4,9 @@
  */
 import { LEGAL_ENTITY } from "../../site";
 import type { SiteSettingsDoc } from "../schema";
+import { DATA_LOCATION } from "@academorix/domain/company-facts";
+
+const DL_EN = DATA_LOCATION.en;
 
 export const SITE_SETTINGS: SiteSettingsDoc = {
   _type: "siteSettings",
@@ -441,9 +444,8 @@ export const SITE_SETTINGS: SiteSettingsDoc = {
       pickupIllustration:
         "Illustration: {child}'s training moves through {stages}; a card confirms {child} was collected by {by} at {time}, {method}.",
       collected: "{child} is collected",
-      residencyDiagram:
-        "Diagram: inside the hosting region (Google Cloud, Doha, Qatar) sit {stores}. Only opaque ids go to product analytics; children's names, photos and medical notes never go to product analytics.",
-      customersRegion: "Hosting region: Doha, Qatar",
+      residencyDiagram: `Diagram: on Google Cloud ${DL_EN.short} sit {stores}. Only opaque ids go to product analytics; children's names, photos and medical notes never go to product analytics.`,
+      customersRegion: DL_EN.label,
       noPersonalData: "No names, photos or medical notes",
       livePickup: "Live pickup",
       pickedUpBy: "By {by} at {time}",

@@ -29777,7 +29777,7 @@
   "familyConsent.point.storage.title": "यह कहाँ संग्रहीत होता है",
   "familyConsent.point.storage.body": "आपका डेटा क़तर (दोहा) में संग्रहीत होता है।",
   "familyConsent.point.processing.title": "AI और वीडियो कहाँ प्रोसेस होते हैं",
-  "familyConsent.point.processing.body": "कुछ सुविधाएँ क़तर के बाहर डेटा प्रोसेस करती हैं: AI सुविधाएँ आयरलैंड (Amazon Bedrock) और अमेरिका (Anthropic) में, और वीडियो विश्लेषण नीदरलैंड्स (Google Cloud) में। केवल परिणाम रखे जाते हैं, और वे क़तर में संग्रहीत होते हैं।",
+  "familyConsent.point.processing.body": "कुछ सुविधाएँ क़तर के बाहर डेटा प्रोसेस करती हैं: AI सुविधाएँ स्वीडन (Amazon Bedrock) और अमेरिका (Anthropic) में, और वीडियो विश्लेषण नीदरलैंड्स (Google Cloud) में। केवल परिणाम रखे जाते हैं, और वे क़तर में संग्रहीत होते हैं।",
   "familyConsent.point.until.title": "जब तक आप सहमति नहीं देते",
   "familyConsent.point.until.body": "आपके बच्चों के लिए वीडियो विश्लेषण, Academorix AI और वियरेबल बंद रहते हैं। आप सेटिंग्स में किसी भी समय अपनी सहमति वापस ले सकते हैं।",
   "familyConsent.documents": "पूरे दस्तावेज़",

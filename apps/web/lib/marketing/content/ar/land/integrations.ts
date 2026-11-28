@@ -1,4 +1,9 @@
 /** Dictionary part for the "integrations" area of the 2026-11 redesign. See `../index.ts`. */
+import { DATA_LOCATION } from "@academorix/domain/company-facts";
+
+const DL_EN = DATA_LOCATION.en;
+const DL_AR = DATA_LOCATION.ar;
+
 export const STRINGS: Record<string, string> = {
   "Connecting your own Stripe, Unifonic, Twilio or Footbar account costs nothing, and so will WhatsApp when it arrives.":
     "ربط حسابك في Stripe أو Unifonic أو Twilio أو Footbar لا يكلف شيئاً، وكذلك سيكون WhatsApp عند توفره.",
@@ -128,8 +133,7 @@ export const STRINGS: Record<string, string> = {
   "The audit log records who connected it and when.": "يسجل سجل التدقيق من أجرى الربط ومتى.",
   "Disconnecting shows what stops and what stays, before you confirm.":
     "عند فصل الربط يظهر ما يتوقف وما يبقى قبل أن تؤكد.",
-  "Apps that process data outside the hosting region need an owner's yes first, and name their country.":
-    "التطبيقات التي تعالج البيانات خارج منطقة الاستضافة تحتاج أولاً إلى موافقة المالك، وتذكر اسم دولتها.",
+  [`Apps that process data ${DL_EN.outside} need an owner's yes first, and name their country.`]: `التطبيقات التي تعالج البيانات ${DL_AR.outside} تحتاج أولاً إلى موافقة المالك، وتذكر اسم دولتها.`,
   "Children's details, medical notes, safeguarding cases and messages are never sent to an accounting or advertising connection.":
     "بيانات الأطفال والملاحظات الطبية وحالات الحماية والرسائل لا ترسل أبداً إلى ربط محاسبي أو إعلاني.",
   "A connector's own page: what it can see and change, who connected it, and what stops and what stays if it is disconnected":
@@ -324,8 +328,7 @@ export const STRINGS: Record<string, string> = {
   "Open Apps, Accounting and choose QuickBooks": "افتح التطبيقات ثم المحاسبة واختر QuickBooks",
   "Finance staff can ask for it. The request waits for an owner.":
     "يستطيع موظفو المالية طلبه، ويبقى الطلب بانتظار المالك.",
-  "An owner allows apps outside the hosting region, once":
-    "يسمح المالك بالتطبيقات خارج منطقة الاستضافة، مرة واحدة",
+  [`An owner allows apps ${DL_EN.outside}, once`]: `يسمح المالك بالتطبيقات ${DL_AR.outside}، مرة واحدة`,
   "QuickBooks processes data in the United States, so Academorix asks first and names the country.":
     "تعالج QuickBooks البيانات في الولايات المتحدة، لذا تسأل Academorix أولاً وتذكر اسم الدولة.",
   "Sign in on QuickBooks' own page": "سجل الدخول في صفحة QuickBooks نفسها",
@@ -343,8 +346,7 @@ export const STRINGS: Record<string, string> = {
   "One provider is connected at a time. Switching keeps everything already posted, and new records go to the new provider from the moment it connects.":
     "يربط مزود واحد في كل مرة. وعند التحويل يبقى كل ما رحل سابقاً، وتذهب السجلات الجديدة إلى المزود الجديد من لحظة ربطه.",
   "Where does the data go?": "إلى أين تذهب البيانات؟",
-  "Academorix keeps your records in its own hosting region. QuickBooks processes what it receives in the United States, which is why an owner allows it first.":
-    "تحتفظ Academorix بسجلاتك في منطقة الاستضافة الخاصة بها. وتعالج QuickBooks ما تتلقاه في الولايات المتحدة، ولهذا يوافق المالك أولاً.",
+  [`Academorix stores your records ${DL_EN.short}. QuickBooks processes what it receives in the United States, which is why an owner allows it first.`]: `تخزّن Academorix سجلاتك ${DL_AR.short}. وتعالج QuickBooks ما تتلقاه في الولايات المتحدة، ولهذا يوافق المالك أولاً.`,
   "Can it move money?": "هل يستطيع تحريك الأموال؟",
   "Never. It posts records to your books and cannot touch a bank account.":
     "أبداً. إنه يرحل السجلات إلى دفاترك ولا يستطيع الوصول إلى أي حساب بنكي.",
@@ -387,8 +389,7 @@ export const STRINGS: Record<string, string> = {
     "أنت تختار الشركة. ولا ترى Academorix كلمة مرور Xero أبداً.",
   "No. Accounting is free to connect on every plan. Xero bills you for itself.":
     "لا. ربط المحاسبة مجاني في كل الباقات، وتحاسبك Xero على خدمتها.",
-  "Academorix keeps your records in its own hosting region. Xero processes what it receives in its own country, which an owner allows first.":
-    "تحتفظ Academorix بسجلاتك في منطقة الاستضافة الخاصة بها. وتعالج Xero ما تتلقاه في دولتها، ولهذا يوافق المالك أولاً.",
+  [`Academorix stores your records ${DL_EN.short}. Xero processes what it receives in its own country, which an owner allows first.`]: `تخزّن Academorix سجلاتك ${DL_AR.short}. وتعالج Xero ما تتلقاه في دولتها، ولهذا يوافق المالك أولاً.`,
   "Signing in on Xero's own page": "تسجيل الدخول في صفحة Xero نفسها",
   "QuickBooks or Odoo, one provider at a time": "QuickBooks أو Odoo، مزود واحد في كل مرة",
   "Odoo integration: Stop retyping invoices into Odoo":
@@ -411,8 +412,7 @@ export const STRINGS: Record<string, string> = {
     "أنت تختار الشركة. ولا ترى Academorix كلمة مرور Odoo أبداً.",
   "No. Accounting is free to connect on every plan. Odoo bills you for itself.":
     "لا. ربط المحاسبة مجاني في كل الباقات، وتحاسبك Odoo على خدمتها.",
-  "Academorix keeps your records in its own hosting region. Odoo processes what it receives in its own country, which an owner allows first.":
-    "تحتفظ Academorix بسجلاتك في منطقة الاستضافة الخاصة بها. وتعالج Odoo ما تتلقاه في دولتها، ولهذا يوافق المالك أولاً.",
+  [`Academorix stores your records ${DL_EN.short}. Odoo processes what it receives in its own country, which an owner allows first.`]: `تخزّن Academorix سجلاتك ${DL_AR.short}. وتعالج Odoo ما تتلقاه في دولتها، ولهذا يوافق المالك أولاً.`,
   "Signing in on Odoo's own page": "تسجيل الدخول في صفحة Odoo نفسها",
   "QuickBooks or Xero, one provider at a time": "QuickBooks أو Xero، مزود واحد في كل مرة",
   "Google Calendar: Sessions in the calendars people already open":

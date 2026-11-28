@@ -34363,7 +34363,7 @@
   "familyConsent.point.storage.title": "Dónde se guardan",
   "familyConsent.point.storage.body": "Tus datos se guardan en Catar (Doha).",
   "familyConsent.point.processing.title": "Dónde se procesan la IA y el vídeo",
-  "familyConsent.point.processing.body": "Algunas funciones procesan datos fuera de Catar: las funciones de IA en Irlanda (Amazon Bedrock) y en Estados Unidos (Anthropic), y el análisis de vídeo en los Países Bajos (Google Cloud). Solo se conservan los resultados, y se guardan en Catar.",
+  "familyConsent.point.processing.body": "Algunas funciones procesan datos fuera de Catar: las funciones de IA en Suecia (Amazon Bedrock) y en Estados Unidos (Anthropic), y el análisis de vídeo en los Países Bajos (Google Cloud). Solo se conservan los resultados, y se guardan en Catar.",
   "familyConsent.point.until.title": "Hasta que aceptes",
   "familyConsent.point.until.body": "El análisis de vídeo, Academorix AI y los wearables siguen desactivados para tus hijos. Puedes retirar tu consentimiento en cualquier momento en Ajustes.",
   "familyConsent.documents": "Los documentos completos",

@@ -13,10 +13,10 @@ import { ACADEMORIX_LOCALES } from "../../definitions/locales";
 
 /*
  * The first-use family consent's storage and processing points have ONE source: the shared
- * catalogue's two keys (`FAMILY_CONSENT_WORDING_KEYS`), in every app language (CTO ruling of
- * 27 Nov 2026: stored in Qatar (Doha); AI features in Ireland on Amazon Bedrock and in the United
- * States on Anthropic; video analysis in the Netherlands on Google Cloud; only the results kept,
- * stored in Qatar). This drift test fails when
+ * catalogue's two keys (`FAMILY_CONSENT_WORDING_KEYS`), in every app language (CTO rulings of
+ * 27 and 28 Nov 2026: stored in Qatar (Doha); AI features in Sweden on Amazon Bedrock, as DPA v1.0
+ * Annex C says, and in the United States on Anthropic; video analysis in the Netherlands on Google
+ * Cloud; only the results kept, stored in Qatar). This drift test fails when
  *  - a language's words name other places than `FAMILY_CONSENT_LOCATIONS`, pair a place with the
  *    wrong provider, or fall back to the vague "hosting region" / old EU wording;
  *  - the console or the mobile step states a place in its own words instead of the two keys;
@@ -31,10 +31,10 @@ const read = (rel: string) => readFileSync(join(ROOT, rel), "utf8");
 /** Compare text as a reader sees it: one normal form (Bengali, Hindi nukta letters), one space. */
 const norm = (s: string) => s.normalize("NFC").replace(/\s+/g, " ").trim();
 
-type Place = "qa" | "ie" | "us" | "nl";
+type Place = "qa" | "se" | "us" | "nl";
 /** Who processes in each place outside Qatar (the ruling's pairs). */
 const PROVIDER: Record<Exclude<Place, "qa">, string> = {
-  ie: "Amazon Bedrock",
+  se: "Amazon Bedrock",
   us: "Anthropic",
   nl: "Google Cloud",
 };
@@ -43,15 +43,18 @@ const PROVIDER: Record<Exclude<Place, "qa">, string> = {
  * How each language names the places (a stem that every inflection the words use contains) and
  * the words of the earlier versions that must not come back (the EU fallback, the vague region).
  */
-/** English words of the earlier versions: the vague region, the EU fallback, the UAE, Sweden. */
-const EN_STALE = /hosting region|our region|\bEU\b|European Union|\bUAE\b|Sweden/i;
+/**
+ * English words of the earlier versions: the vague region, the EU fallback, the UAE, and Ireland
+ * (version .4 named Ireland for Amazon Bedrock; it runs in Sweden, DPA v1.0 Annex C).
+ */
+const EN_STALE = /hosting region|our region|\bEU\b|European Union|\bUAE\b|Ireland/i;
 
 const LANGUAGE: Record<string, { place: Record<Place | "doha", string>; stale: RegExp }> = {
   en: {
     place: {
       qa: "Qatar",
       doha: "Doha",
-      ie: "Ireland",
+      se: "Sweden",
       us: "United States",
       nl: "Netherlands",
     },
@@ -61,81 +64,81 @@ const LANGUAGE: Record<string, { place: Record<Place | "doha", string>; stale: R
     place: {
       qa: "قطر",
       doha: "الدوحة",
-      ie: "أيرلندا",
+      se: "السويد",
       us: "الولايات المتحدة",
       nl: "هولندا",
     },
-    stale: /منطقة الاستضافة|الاتحاد الأوروبي|الإمارات|السويد/,
+    stale: /منطقة الاستضافة|الاتحاد الأوروبي|الإمارات|أيرلندا/,
   },
   ru: {
-    place: { qa: "Катар", doha: "Доха", ie: "Ирланди", us: "США", nl: "Нидерланд" },
-    stale: /регион|ЕС|ОАЭ|Швеци/,
+    place: { qa: "Катар", doha: "Доха", se: "Швеци", us: "США", nl: "Нидерланд" },
+    stale: /регион|ЕС|ОАЭ|Ирланди/,
   },
   fr: {
-    place: { qa: "Qatar", doha: "Doha", ie: "Irlande", us: "États-Unis", nl: "Pays-Bas" },
-    stale: /région d’hébergement|\bUE\b|Émirats|Suède/,
+    place: { qa: "Qatar", doha: "Doha", se: "Suède", us: "États-Unis", nl: "Pays-Bas" },
+    stale: /région d’hébergement|\bUE\b|Émirats|Irlande/,
   },
   es: {
-    place: { qa: "Catar", doha: "Doha", ie: "Irlanda", us: "Estados Unidos", nl: "Países Bajos" },
-    stale: /región de alojamiento|\bUE\b|Emiratos|Suecia/,
+    place: { qa: "Catar", doha: "Doha", se: "Suecia", us: "Estados Unidos", nl: "Países Bajos" },
+    stale: /región de alojamiento|\bUE\b|Emiratos|Irlanda/,
   },
   "pt-BR": {
     place: {
       qa: "Catar",
       doha: "Doha",
-      ie: "Irlanda",
+      se: "Suécia",
       us: "Estados Unidos",
       nl: "Países Baixos",
     },
-    stale: /região de hospedagem|\bUE\b|Emirados|Suécia/,
+    stale: /região de hospedagem|\bUE\b|Emirados|Irlanda/,
   },
   de: {
-    place: { qa: "Katar", doha: "Doha", ie: "Irland", us: "USA", nl: "Niederlande" },
-    stale: /Hosting-Region|\bEU\b|Emirate|Schweden/,
+    place: { qa: "Katar", doha: "Doha", se: "Schweden", us: "USA", nl: "Niederlande" },
+    stale: /Hosting-Region|\bEU\b|Emirate|Irland/,
   },
   tr: {
-    place: { qa: "Katar", doha: "Doha", ie: "İrlanda", us: "ABD", nl: "Hollanda" },
-    stale: /barındırma bölgesi|\bAB\b|AB’|Emirlik|İsveç/,
+    place: { qa: "Katar", doha: "Doha", se: "İsveç", us: "ABD", nl: "Hollanda" },
+    stale: /barındırma bölgesi|\bAB\b|AB’|Emirlik|İrlanda/,
   },
   hi: {
-    place: { qa: "क़तर", doha: "दोहा", ie: "आयरलैंड", us: "अमेरिका", nl: "नीदरलैंड्स" },
-    stale: /\bEU\b|यूरोपीय संघ|अमीरात|स्वीडन/,
+    place: { qa: "क़तर", doha: "दोहा", se: "स्वीडन", us: "अमेरिका", nl: "नीदरलैंड्स" },
+    stale: /\bEU\b|यूरोपीय संघ|अमीरात|आयरलैंड/,
   },
   ur: {
-    place: { qa: "قطر", doha: "دوحہ", ie: "آئرلینڈ", us: "امریکہ", nl: "نیدرلینڈز" },
-    stale: /\bEU\b|یورپی یونین|امارات|سویڈن/,
+    place: { qa: "قطر", doha: "دوحہ", se: "سویڈن", us: "امریکہ", nl: "نیدرلینڈز" },
+    stale: /\bEU\b|یورپی یونین|امارات|آئرلینڈ/,
   },
   bn: {
     place: {
       qa: "কাতার",
       doha: "দোহা",
-      ie: "আয়ারল্যান্ড",
+      se: "সুইডেন",
       us: "মার্কিন যুক্তরাষ্ট্র",
       nl: "নেদারল্যান্ডস",
     },
-    stale: /\bEU\b|ইউরোপীয় ইউনিয়ন|আমিরাত|সুইডেন/,
+    stale: /\bEU\b|ইউরোপীয় ইউনিয়ন|আমিরাত|আয়ারল্যান্ড/,
   },
   ml: {
-    place: { qa: "ഖത്ത", doha: "ദോഹ", ie: "അയർലൻഡ", us: "അമേരിക്ക", nl: "നെതർലൻഡ്സ" },
-    stale: /\bEU\b|യൂറോപ്യൻ യൂണിയൻ|എമിറേറ്റ്|സ്വീഡൻ/,
+    place: { qa: "ഖത്ത", doha: "ദോഹ", se: "സ്വീഡ", us: "അമേരിക്ക", nl: "നെതർലൻഡ്സ" },
+    stale: /\bEU\b|യൂറോപ്യൻ യൂണിയൻ|എമിറേറ്റ്|അയർലൻഡ്/,
   },
   fil: {
     place: {
       qa: "Qatar",
       doha: "Doha",
-      ie: "Ireland",
+      se: "Sweden",
       us: "United States",
       nl: "Netherlands",
     },
-    stale: /hosting region|\bEU\b|\bUAE\b|Sweden/,
+    stale: /hosting region|\bEU\b|\bUAE\b|Ireland/,
   },
   fa: {
-    place: { qa: "قطر", doha: "دوحه", ie: "ایرلند", us: "ایالات متحده", nl: "هلند" },
-    stale: /اتحادیهٔ اروپا|اتحادیه اروپا|امارات|سوئد/,
+    place: { qa: "قطر", doha: "دوحه", se: "سوئد", us: "ایالات متحده", nl: "هلند" },
+    stale: /اتحادیهٔ اروپا|اتحادیه اروپا|امارات|ایرلند/,
   },
   "zh-Hans": {
-    place: { qa: "卡塔尔", doha: "多哈", ie: "爱尔兰", us: "美国", nl: "荷兰" },
-    stale: /欧盟|阿联酋|瑞典|托管区域/,
+    place: { qa: "卡塔尔", doha: "多哈", se: "瑞典", us: "美国", nl: "荷兰" },
+    stale: /欧盟|阿联酋|爱尔兰|托管区域/,
   },
 };
 
@@ -169,13 +172,13 @@ describe("the family consent says where data is stored and processed in one set 
     expect(languages.length).toBe(15);
   });
 
-  it("the locations it names are the ruling's: stored in Qatar, AI in Ireland + US, video in NL", () => {
+  it("the locations it names are the ruling's: stored in Qatar, AI in Sweden + US, video in NL", () => {
     const named = new Set<string>([
       FAMILY_CONSENT_LOCATIONS.storage.place,
       ...FAMILY_CONSENT_LOCATIONS.ai,
       ...FAMILY_CONSENT_LOCATIONS.video,
     ]);
-    expect([...named].sort()).toEqual(["ie", "nl", "qa", "us"]);
+    expect([...named].sort()).toEqual(["nl", "qa", "se", "us"]);
     expect(FAMILY_CONSENT_LOCATIONS.storage.place).toBe("qa");
   });
 
@@ -209,7 +212,7 @@ describe("the family consent says where data is stored and processed in one set 
       expect(src, file).toContain("body: FAMILY_CONSENT_WORDING_KEYS.processing");
       expect(src.match(EN_STALE), file).toBeNull();
       expect(
-        src.match(/\b(Qatar|Doha|Ireland|Netherlands|United States|Bedrock)\b/),
+        src.match(/\b(Qatar|Doha|Ireland|Sweden|Netherlands|United States|Bedrock)\b/),
         file,
       ).toBeNull();
     }

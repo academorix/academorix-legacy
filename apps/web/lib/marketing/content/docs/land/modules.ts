@@ -49,6 +49,9 @@ import { ACADEMY_PLANS, ADD_ONS, TRIAL_DAYS } from "../../../plan-facts";
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../site";
 import { price } from "../../../prices/tokens";
 import type { AnyDoc, Cta, PageDoc, ProductShot } from "../../schema";
+import { DATA_LOCATION } from "@academorix/domain/company-facts";
+
+const DL_EN = DATA_LOCATION.en;
 
 /* ------------------------------------------------------------------------------------- shared */
 
@@ -2245,7 +2248,7 @@ const BRANCHES: PageDoc = {
       prev: {
         name: "Data residency",
         href: "/trust/data-residency",
-        brief: "Your data kept in one hosting region",
+        brief: `Your data, stored ${DL_EN.short}`,
       },
       next: { name: "Enterprise", href: "/enterprise", brief: "Academy groups, federations" },
     },

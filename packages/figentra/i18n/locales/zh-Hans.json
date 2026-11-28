@@ -6362,7 +6362,7 @@
   "familyConsent.point.storage.title": "数据存储在哪里",
   "familyConsent.point.storage.body": "您的数据存储在卡塔尔（多哈）。",
   "familyConsent.point.processing.title": "AI 和视频在哪里处理",
-  "familyConsent.point.processing.body": "部分功能会在卡塔尔境外处理数据：AI 功能在爱尔兰（Amazon Bedrock）和美国（Anthropic），视频分析在荷兰（Google Cloud）。仅保留处理结果，并存储在卡塔尔。",
+  "familyConsent.point.processing.body": "部分功能会在卡塔尔境外处理数据：AI 功能在瑞典（Amazon Bedrock）和美国（Anthropic），视频分析在荷兰（Google Cloud）。仅保留处理结果，并存储在卡塔尔。",
   "familyConsent.point.until.title": "在您同意之前",
   "familyConsent.point.until.body": "您孩子的视频分析、Academorix AI 和可穿戴设备保持关闭。您可以随时在“设置”中撤回同意。",
   "familyConsent.documents": "完整文件",

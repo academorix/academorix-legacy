@@ -24862,7 +24862,7 @@
   "familyConsent.point.storage.title": "Wo sie gespeichert werden",
   "familyConsent.point.storage.body": "Ihre Daten werden in Katar (Doha) gespeichert.",
   "familyConsent.point.processing.title": "Wo KI und Video verarbeitet werden",
-  "familyConsent.point.processing.body": "Einige Funktionen verarbeiten Daten außerhalb von Katar: KI-Funktionen in Irland (Amazon Bedrock) und den USA (Anthropic) sowie die Videoanalyse in den Niederlanden (Google Cloud). Nur die Ergebnisse werden aufbewahrt, und sie werden in Katar gespeichert.",
+  "familyConsent.point.processing.body": "Einige Funktionen verarbeiten Daten außerhalb von Katar: KI-Funktionen in Schweden (Amazon Bedrock) und den USA (Anthropic) sowie die Videoanalyse in den Niederlanden (Google Cloud). Nur die Ergebnisse werden aufbewahrt, und sie werden in Katar gespeichert.",
   "familyConsent.point.until.title": "Bis Sie zustimmen",
   "familyConsent.point.until.body": "Videoanalyse, Academorix AI und Wearables bleiben für Ihre Kinder ausgeschaltet. Sie können Ihre Einwilligung jederzeit in den Einstellungen widerrufen.",
   "familyConsent.documents": "Die vollständigen Dokumente",

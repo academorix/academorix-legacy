@@ -24844,7 +24844,7 @@
   "familyConsent.point.storage.title": "کجا ذخیره می‌شود",
   "familyConsent.point.storage.body": "داده‌های شما در قطر (دوحه) ذخیره می‌شود.",
   "familyConsent.point.processing.title": "هوش مصنوعی و ویدیو کجا پردازش می‌شوند",
-  "familyConsent.point.processing.body": "برخی قابلیت‌ها داده‌ها را خارج از قطر پردازش می‌کنند: قابلیت‌های هوش مصنوعی در ایرلند (Amazon Bedrock) و ایالات متحده (Anthropic)، و تحلیل ویدیو در هلند (Google Cloud). فقط نتایج نگه داشته می‌شوند و در قطر ذخیره می‌شوند.",
+  "familyConsent.point.processing.body": "برخی قابلیت‌ها داده‌ها را خارج از قطر پردازش می‌کنند: قابلیت‌های هوش مصنوعی در سوئد (Amazon Bedrock) و ایالات متحده (Anthropic)، و تحلیل ویدیو در هلند (Google Cloud). فقط نتایج نگه داشته می‌شوند و در قطر ذخیره می‌شوند.",
   "familyConsent.point.until.title": "تا زمانی که موافقت کنید",
   "familyConsent.point.until.body": "تحلیل ویدیو، Academorix AI و پوشیدنی‌ها برای فرزندانتان خاموش می‌مانند. هر زمان بخواهید می‌توانید موافقت خود را در تنظیمات پس بگیرید.",
   "familyConsent.documents": "متن کامل اسناد",

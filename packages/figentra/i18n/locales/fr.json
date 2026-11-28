@@ -34050,7 +34050,7 @@
   "familyConsent.point.storage.title": "Où elles sont stockées",
   "familyConsent.point.storage.body": "Vos données sont stockées au Qatar (Doha).",
   "familyConsent.point.processing.title": "Où l’IA et la vidéo sont traitées",
-  "familyConsent.point.processing.body": "Certaines fonctionnalités traitent des données hors du Qatar : les fonctionnalités d’IA en Irlande (Amazon Bedrock) et aux États-Unis (Anthropic), et l’analyse vidéo aux Pays-Bas (Google Cloud). Seuls les résultats sont conservés, et ils sont stockés au Qatar.",
+  "familyConsent.point.processing.body": "Certaines fonctionnalités traitent des données hors du Qatar : les fonctionnalités d’IA en Suède (Amazon Bedrock) et aux États-Unis (Anthropic), et l’analyse vidéo aux Pays-Bas (Google Cloud). Seuls les résultats sont conservés, et ils sont stockés au Qatar.",
   "familyConsent.point.until.title": "Tant que vous n’avez pas donné votre accord",
   "familyConsent.point.until.body": "L’analyse vidéo, Academorix AI et les objets connectés restent désactivés pour vos enfants. Vous pouvez retirer votre consentement à tout moment dans les Paramètres.",
   "familyConsent.documents": "Les documents complets",

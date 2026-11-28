@@ -1,3 +1,8 @@
+import { DATA_LOCATION } from "@academorix/domain/company-facts";
+
+const DL_EN = DATA_LOCATION.en;
+const DL_AR = DATA_LOCATION.ar;
+
 /**
  * Arabic for the "tours-grow" area of the 2026-11 redesign. See `../index.ts` for the voice and the
  * rules. Only strings no other part of the dictionary has: the same English text never gets two
@@ -669,8 +674,7 @@ export const STRINGS: Record<string, string> = {
   "The price comes first": "السعر أولاً",
   "Every app shows what it costs a month, in AED, before you add it. A paid app joins the invoice you already get on the 1st.":
     "كل تطبيق يعرض تكلفته الشهرية بالدرهم قبل إضافته. والتطبيق المدفوع ينضم إلى الفاتورة التي تصلك أصلاً في اليوم الأول من الشهر.",
-  "Anyone on staff can ask. The request waits in Requests, and only an owner adds a paid app or allows one that processes data outside the hosting region.":
-    "يستطيع أي موظف أن يطلب. ويبقى الطلب في الطلبات، ولا يضيف تطبيقاً مدفوعاً أو يسمح بتطبيق يعالج البيانات خارج منطقة الاستضافة إلا المالك.",
+  [`Anyone on staff can ask. The request waits in Requests, and only an owner adds a paid app or allows one that processes data ${DL_EN.outside}.`]: `يستطيع أي موظف أن يطلب. ويبقى الطلب في الطلبات، ولا يضيف تطبيقاً مدفوعاً أو يسمح بتطبيق يعالج البيانات ${DL_AR.outside} إلا المالك.`,
   "Each app says what it reads and changes": "كل تطبيق يذكر ما يقرؤه وما يغيّره",
   "Read and change are listed in plain words, with the reason. An app can never read medical, safeguarding or messages, and can never move money.":
     "القراءة والتغيير مكتوبان بكلمات واضحة مع السبب. ولا يستطيع أي تطبيق قراءة البيانات الطبية أو بيانات حماية الأطفال أو الرسائل، ولا نقل الأموال.",
@@ -680,8 +684,7 @@ export const STRINGS: Record<string, string> = {
   "Going down a plan shows what changes first": "الانتقال إلى خطة أدنى يعرض ما سيتغير أولاً",
   "Before a move you see which apps become paid, which end and when, and what you can export. Nothing changes before the date you confirm.":
     "قبل الانتقال ترى أي التطبيقات تصبح مدفوعة وأيها ينتهي ومتى، وما يمكنك تصديره. ولا يتغير شيء قبل التاريخ الذي تؤكده.",
-  "Accounting providers: Xero and QuickBooks process in the United States and need an owner to allow that first; and a staff request for QuickBooks waiting for the owner, with the switch that allows apps outside the hosting region":
-    "مزودو المحاسبة: يعالج Xero وQuickBooks البيانات في الولايات المتحدة ويحتاجان أولاً إلى سماح من المالك؛ وطلب موظف لـ QuickBooks بانتظار المالك، مع المفتاح الذي يسمح بتطبيقات خارج منطقة الاستضافة",
+  [`Accounting providers: Xero and QuickBooks process in the United States and need an owner to allow that first; and a staff request for QuickBooks waiting for the owner, with the switch that allows apps ${DL_EN.outside}`]: `مزودو المحاسبة: يعالج Xero وQuickBooks البيانات في الولايات المتحدة ويحتاجان أولاً إلى سماح من المالك؛ وطلب موظف لـ QuickBooks بانتظار المالك، مع المفتاح الذي يسمح بتطبيقات ${DL_AR.outside}`,
   "For developers": "للمطورين",
   "Your own tools can listen, and ask": "يمكن لأدواتك أن تستمع، وتسأل",
   "Webhooks are live. The developer API is included from Business, with 100,000 requests, and 1,000,000 on Enterprise.":
@@ -725,8 +728,7 @@ export const STRINGS: Record<string, string> = {
   "Requests and approvals": "الطلبات والموافقات",
   "Staff ask, an owner reviews, the audit log records who allowed what.":
     "الموظفون يطلبون، والمالك يراجع، وسجل التدقيق يدوّن من سمح بماذا.",
-  "Apps outside the hosting region need an owner's yes":
-    "التطبيقات خارج منطقة الاستضافة تحتاج موافقة المالك",
+  [`Apps ${DL_EN.outside} need an owner's yes`]: `التطبيقات ${DL_AR.outside} تحتاج موافقة المالك`,
   "Each names its country and what it receives. Off by default.":
     "كل تطبيق يذكر بلده وما يتلقاه. وهي متوقفة افتراضياً.",
   "Access you can read": "صلاحيات تستطيع قراءتها",

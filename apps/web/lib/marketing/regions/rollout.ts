@@ -1,7 +1,7 @@
 /**
  * When each data region that is not live yet opens (ACA-2318). One constant decides every date the
- * site shows: the UAE opens 15 days after the public launch, then each further region 15 days after
- * the one before it, in `ROLLOUT_ORDER`.
+ * site shows: each region opens 15 days after the one before it, in `ROLLOUT_ORDER`, counted from
+ * the public launch (the `uae` slot comes first and is never shown, see below).
  *
  * The launch date is the owner's to confirm. Until then `PUBLIC_LAUNCH_DATE` stays null and every
  * date reads "date to be announced", never "Coming" and never a date nobody has confirmed. The
@@ -16,9 +16,11 @@
  *   `{{opens:ksa}}`    a chip or a line of its own: "Opens 31 Dec 2026" / "Date to be announced"
  *                      (lower-cased when it is not the first word of its string);
  *   `{{opensOn:ksa}}`  inside a sentence: "on 31 Dec 2026" / "on a date to be announced".
- * The UAE move is never dated in public copy (legal v2.2; CTO ruling 28 Nov, ACA-2523): no locale
- * carries a `uae` token, the copy says only "a move to the UAE is planned". The `uae` slot stays in
- * `ROLLOUT_ORDER` so the later regions keep their dates.
+ * The UAE is never dated in public copy (legal v2.2; CTO ruling 28 Nov, ACA-2523): no locale
+ * carries a `uae` token. The UAE is where an academy operates; academy data is stored in Doha, Qatar,
+ * and the copy never names the UAE as a region to come or as where academy data is going (CTO
+ * ruling 28 Nov, ACA-2543). The `uae` slot stays in `ROLLOUT_ORDER` so the later regions keep their
+ * dates.
  * Dates are day, short month and year in the UAE's time zone, with Latin digits. Dependency-free
  * (tested directly, `scripts/region-rollout.test.mjs`).
  */

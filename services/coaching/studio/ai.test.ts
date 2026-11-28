@@ -82,6 +82,33 @@ describe("proposeStudioBoardChanges", () => {
     expect(moved.y).toBe(2);
   });
 
+  it("keeps each change's reason, trimmed to fit, and answers the credits line", async () => {
+    const b = field();
+    const lw = b.tokens.find((t) => t.slotId === "lw");
+    const scripted = JSON.stringify({
+      summary: "Winger wider",
+      ops: [
+        {
+          op: "move",
+          id: lw?.id ?? "",
+          x: 40,
+          y: 3,
+          reason: `Stretch their back line ${"x".repeat(200)}`,
+        },
+        { op: "relabel", id: lw?.id ?? "", label: "Winger" },
+      ],
+    });
+    const p = await propose(scripted, b);
+    expect(p.ops.map((o) => o.reason?.length)).toEqual([120, undefined]);
+    expect(p.ops[0]?.reason?.startsWith("Stretch their back line")).toBe(true);
+    // The credits line comes from the ledger (null while token pricing is off), never the model.
+    expect(p).toHaveProperty("credits");
+    expect(p).toHaveProperty("remaining");
+    expect(p).toHaveProperty("allowance");
+    expect(typeof p.nearCap).toBe("boolean");
+    expect(p.credits === null || typeof p.credits === "number").toBe(true);
+  });
+
   it("is refused while the flag store can't be read (the kill switch fails closed, review F2)", async () => {
     flagStoreUnreachableForTest(true);
     try {
@@ -145,5 +172,17 @@ describe("prompt building", () => {
   it("reads the tool input leniently", () => {
     expect(readProposal("nope")).toEqual({ summary: "", ops: [] });
     expect(readProposal('{"summary":" Hi ","ops":"x"}')).toEqual({ summary: "Hi", ops: [] });
+    expect(
+      readProposal(
+        JSON.stringify({
+          summary: "S",
+          ops: [{ op: "remove", id: "t1", reason: " Less running " }],
+        }),
+      ),
+    ).toEqual({ summary: "S", ops: [{ op: "remove", id: "t1", reason: "Less running" }] });
+  });
+
+  it("asks the model for a short reason per change", () => {
+    expect(studioSystemPrompt("en")).toMatch(/reason: why it helps/);
   });
 });

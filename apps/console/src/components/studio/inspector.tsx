@@ -22,6 +22,7 @@ import {
 } from "@gravity-ui/icons";
 import { Button, Label, Switch } from "@heroui/react";
 
+import { SettingSwitch } from "@/components/platform/setting-switch";
 import { useT } from "@/lib/i18n";
 
 import { NumberInput, PlayerStatus, SelectInput, TextArea, TextInput } from "./studio-kit";
@@ -338,6 +339,15 @@ export function ElementInspector({
             onChange={(v) => v && upd({ text: v }, `text:${el.id}`)}
           />
         )
+      ) : null}
+      {el.el === "note" ? (
+        <SettingSwitch
+          description={t("console.studio.inspector.staffOnlyHint")}
+          isDisabled={readOnly}
+          isSelected={el.staffOnly === true}
+          label={t("console.studio.inspector.staffOnly")}
+          onChange={(v) => upd({ staffOnly: v }, `staff:${el.id}`)}
+        />
       ) : null}
       {layerSelect}
       {/* Per-step patches: visible, zone size, note text */}

@@ -7,6 +7,7 @@ import type {
   DocClientMessage,
   DocServerMessage,
   PeerWire,
+  ViewWire,
 } from "./protocol";
 import { HEARTBEAT_MS } from "./rules";
 import { Reconnector, type SocketOpener } from "./socket";
@@ -34,6 +35,8 @@ export interface PeerView extends PeerWire {
   selection: string[];
   /** This peer's AI, while it works (ADR 0039): cursor + the ids it drafts on. */
   ai: AiAwareWire | null;
+  /** The step and the part of the board this peer has in view (Follow), once they shared it. */
+  view: ViewWire | null;
   seenAt: number;
 }
 
@@ -82,6 +85,7 @@ export class LiveDocSession {
     cursor: CursorWire | null;
     selection: string[];
     ai?: AiAwareWire | null;
+    view?: ViewWire | null;
   } | null = null;
   private handshaken = false;
   private applyingFrom: string | null = null;
@@ -137,7 +141,24 @@ export class LiveDocSession {
    */
   setAwareness(cursor: CursorWire | null, selection: string[], ai?: AiAwareWire | null): void {
     const keep = ai === undefined ? (this.aware?.ai ?? null) : ai;
-    this.aware = { cursor, selection, ...(keep ? { ai: keep } : {}) };
+    const view = this.aware?.view ?? null;
+    this.aware = { cursor, selection, ...(keep ? { ai: keep } : {}), ...(view ? { view } : {}) };
+    this.sendAwareness();
+  }
+
+  /**
+   * Share the step and the part of the board in view, so others can follow (CoachStudioLive);
+   * null stops sharing it. Throttled with the pointer; the cursor and selection stay as they are.
+   */
+  setView(view: ViewWire | null): void {
+    const cursor = this.aware?.cursor ?? null;
+    const selection = this.aware?.selection ?? [];
+    const ai = this.aware?.ai ?? null;
+    this.aware = { cursor, selection, ...(ai ? { ai } : {}), ...(view ? { view } : {}) };
+    this.sendAwareness();
+  }
+
+  private sendAwareness(): void {
     if (this.awareTimer) return;
     const wait = Math.max(0, this.awareLast + AWARE_MIN_MS - this.now());
     this.awareTimer = setTimeout(() => {
@@ -212,6 +233,7 @@ export class LiveDocSession {
           cursor: m.cursor,
           selection: m.selection,
           ai: m.ai ?? null,
+          view: m.view ?? null,
           seenAt: this.now(),
         });
         this.set({ peers: [...this.peers.values()] });

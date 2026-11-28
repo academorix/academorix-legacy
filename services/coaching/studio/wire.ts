@@ -23,6 +23,8 @@ export interface BoardContentWire {
   frames: JsonObject[];
   swim: JsonObject | null;
   sequence: JsonObject | null;
+  /** Steps' cues as captions on playback and in Present (absent = on). */
+  showCues?: boolean;
 }
 
 export interface TeamRefWire {
@@ -65,6 +67,26 @@ export interface StudioBoardViewWire {
   archivedAt: string | null;
   team: TeamRefWire | null;
   canEdit: boolean;
+  /** studio | video: a board opened from a match video moment is never shared with athletes. */
+  origin: string;
+  /** The session plan this drill's board belongs to (the session strip); null for a free board. */
+  plan: BoardPlanContextWire | null;
+}
+
+/** The plan a drill's board belongs to, and its blocks in order (`boardPlanContext`). */
+export interface BoardPlanContextWire {
+  planId: string;
+  title: string;
+  eventId: string | null;
+  startsAt: string | null;
+  minutes: number;
+  blocks: {
+    id: string;
+    phase: string;
+    title: string;
+    durationMin: number;
+    onThisBoard: boolean;
+  }[];
 }
 
 export interface StudioPlayerWire {
@@ -138,6 +160,10 @@ export interface StudioDrillViewWire extends DrillDraftWire {
   updatedAt: string;
   archivedAt: string | null;
   canEdit: boolean;
+  /** Who changed it last ("edited by"); null when unknown (saved before it was kept). */
+  updatedByName: string | null;
+  /** Live session plans that use it ("In 3 session plans"). */
+  usedInPlans: number;
 }
 
 export interface PlanBlockWire {
@@ -148,6 +174,17 @@ export interface PlanBlockWire {
   durationMin: number;
   intensity: number;
   notes: string | null;
+  /** The plan groups this block is for (row 26); absent or empty = the whole squad. */
+  groupIds?: string[];
+}
+
+/** A squad group of a session plan (row 26): ids only — names are read per request. */
+export interface PlanGroupWire {
+  id: string;
+  name: string;
+  /** A staff id of the team's coaches, or null. */
+  coachStaffId: string | null;
+  athleteIds: string[];
 }
 
 export interface StudioPlanSummaryWire {
@@ -174,12 +211,27 @@ export interface StudioPlanViewWire {
   ownerUserId: string;
   objectives: string;
   blocks: PlanBlockWire[];
+  /** Squad groups and their coaches (row 26); [] when the plan has none. */
+  groups: PlanGroupWire[];
   version: number;
   updatedAt: string;
   archivedAt: string | null;
   team: TeamRefWire | null;
   canEdit: boolean;
   session: StudioSessionRefWire | null;
+  /**
+   * Who a save took out of the plan's groups (a player who left the squad, a coach no longer on
+   * the team), newest first; [] when no save has pruned anyone. The plan's readers only.
+   */
+  changeNotes: PlanChangeNoteWire[];
+}
+
+/** A line in a plan's change notes, with the ids of the people it names. */
+export interface PlanChangeNoteWire {
+  at: string;
+  text: string;
+  players: { id: string; name: string }[];
+  coaches: { id: string; name: string }[];
 }
 
 export interface LineupSlotWire {
@@ -215,6 +267,8 @@ export interface StudioFormationWire {
   ownerUserId: string;
   updatedAt: string;
   canEdit: boolean;
+  /** Live lineups that use it ("Used in 6 lineups"); they keep their version. */
+  usedInLineups: number;
 }
 
 export interface LineupContentWire {

@@ -4,19 +4,22 @@ import {
   type Formation,
   type SurfaceId,
 } from "@academorix/domain";
-import { Button, Chip } from "@heroui/react";
+import { Button, Chip, ListBox } from "@heroui/react";
+import { InlineSelect } from "@heroui-pro/react/inline-select";
 import type { ReactNode } from "react";
 
+import { ViewSegment } from "@/components/dashboard/layout/view-segment";
 import { useT } from "@/lib/i18n";
-
-import { SelectInput } from "../studio-kit";
 
 /*
  * Coach Studio v2 context bar (plan §13), over the board: the pitch type from the sport's Studio
- * surfaces (`sport(key).studio.surfaces`, never a sport branch) and its size in metres, shape
- * (formation) chips with "More shapes" (the full picker in the Inspector), and the AI status.
+ * surfaces (`sport(key).studio.surfaces`, never a sport branch) as a Pro InlineSelect, each option
+ * with its size in metres, and the current size beside it, the shapes
+ * (formations) as a Pro Segment with "More shapes" (the full picker in the Inspector), the step
+ * being edited ("Step 2 of 3") and the AI status (CoachStudioBoard "Context bar").
  */
-const CHIPS = 5;
+// A segment holds two to four options (ui.md "Tabs or segments"); the rest are under More shapes.
+const CHIPS = 4;
 
 export function ContextBar({
   surfaces,
@@ -28,6 +31,7 @@ export function ContextBar({
   onMoreShapes,
   aiStatus,
   readOnly,
+  step,
 }: {
   surfaces: readonly SurfaceId[];
   surfaceId: SurfaceId;
@@ -38,6 +42,8 @@ export function ContextBar({
   onMoreShapes: () => void;
   aiStatus?: ReactNode;
   readOnly: boolean;
+  /** The step being edited ("Step 2 of 3"), when the board has more than one. */
+  step?: { n: number; total: number } | null;
 }) {
   const tr = useT();
   const size = pitchSize(surfaceId);
@@ -50,22 +56,45 @@ export function ContextBar({
       role="group"
     >
       {surfaces.length > 1 ? (
-        <SelectInput<SurfaceId>
-          hideLabel
-          className="w-48"
-          disabled={readOnly}
-          label={tr("console.studio.home.surface")}
-          options={surfaces.map((id) => ({ id, label: surfaceOf(id).label }))}
+        <InlineSelect
+          aria-label={tr("console.studio.home.surface")}
+          isDisabled={readOnly}
           value={surfaceId}
-          onChange={onSurface}
-        />
+          onChange={(v) => {
+            const id = surfaces.find((x) => x === v);
+            if (id && id !== surfaceId) onSurface(id);
+          }}
+        >
+          <InlineSelect.Trigger className="type-small font-medium">
+            <InlineSelect.Value />
+            <InlineSelect.Indicator />
+          </InlineSelect.Trigger>
+          <InlineSelect.Popover className="min-w-56" placement="bottom start">
+            <ListBox>
+              {surfaces.map((id) => {
+                const m = pitchSize(id);
+                return (
+                  <ListBox.Item key={id} id={id} textValue={surfaceOf(id).label}>
+                    <span className="flex w-full items-baseline justify-between gap-3">
+                      <span>{surfaceOf(id).label}</span>
+                      <span className="type-data text-muted">
+                        {tr("console.studio.v2.context.size", { length: m.length, width: m.width })}
+                      </span>
+                    </span>
+                    <ListBox.ItemIndicator />
+                  </ListBox.Item>
+                );
+              })}
+            </ListBox>
+          </InlineSelect.Popover>
+        </InlineSelect>
       ) : (
         <span className="type-small font-medium">{surfaceOf(surfaceId).label}</span>
       )}
       <span className="type-data text-muted" data-slot="pitch-size">
         {tr("console.studio.v2.context.size", { length: size.length, width: size.width })}
       </span>
-      {shown.length ? (
+      {formations.length ? (
         <>
           <span aria-hidden className="mx-1 h-5 w-px bg-separator" />
           <div
@@ -73,30 +102,31 @@ export function ContextBar({
             className="flex flex-wrap items-center gap-1"
             role="group"
           >
-            {shown.map((f) => {
-              const on = f.id === formationId;
-              return (
-                <Button
-                  key={f.id}
-                  aria-pressed={on}
-                  isDisabled={readOnly}
-                  size="sm"
-                  variant={on ? "secondary" : "ghost"}
-                  onPress={() => onShape(f)}
-                >
-                  {f.name}
-                </Button>
-              );
-            })}
-            {formations.length > CHIPS || formations.length ? (
-              <Button size="sm" variant="ghost" onPress={onMoreShapes}>
-                {tr("console.studio.v2.context.moreShapes")}
-              </Button>
+            {shown.length >= 2 ? (
+              <ViewSegment<string>
+                ariaLabel={tr("console.studio.v2.context.shapes")}
+                options={shown.map((f) => ({ id: f.id, label: f.name, isDisabled: readOnly }))}
+                value={shown.some((f) => f.id === formationId) ? (formationId ?? "") : ""}
+                onChange={(id) => {
+                  const f = shown.find((x) => x.id === id);
+                  if (f && !readOnly) onShape(f);
+                }}
+              />
             ) : null}
+            <Button size="sm" variant="ghost" onPress={onMoreShapes}>
+              {tr("console.studio.v2.context.moreShapes")}
+            </Button>
           </div>
         </>
       ) : null}
       <div className="ms-auto flex items-center gap-2">
+        {step && step.total > 1 ? (
+          <Chip size="sm" variant="soft">
+            <Chip.Label className="tabular-nums">
+              {tr("console.studio.v2.context.step", { n: step.n, total: step.total })}
+            </Chip.Label>
+          </Chip>
+        ) : null}
         {readOnly ? (
           <Chip size="sm" variant="soft">
             <Chip.Label>{tr("console.studio.common.readOnly")}</Chip.Label>

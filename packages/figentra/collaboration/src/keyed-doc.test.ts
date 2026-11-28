@@ -66,6 +66,29 @@ describe("keyed Yjs codec", () => {
     expect(jsonEqual(readJson(docFromJson(BOARD_SHAPE, board), BOARD_SHAPE), board)).toBe(true);
   });
 
+  it("carries a board's cue setting and a step's cue on a live board", () => {
+    const board = {
+      schemaVersion: 1,
+      mode: "field",
+      surfaceId: "football-11",
+      formationId: null,
+      layers: [{ id: "zones", name: "Zones", visible: true, locked: false }],
+      tokens: [],
+      arrows: [],
+      zones: [
+        { id: "z1", instruction: "Cut the inside pass", audience: "players", players: ["p1"] },
+      ],
+      equipment: [],
+      notes: [],
+      frames: [{ id: "f1", durationMs: 800, positions: {}, starterTokenId: "o1", cue: "Now" }],
+      swim: null,
+      sequence: null,
+      showCues: false,
+    };
+    expect(BOARD_SHAPE.fields).toContain("showCues");
+    expect(jsonEqual(readJson(docFromJson(BOARD_SHAPE, board), BOARD_SHAPE), board)).toBe(true);
+  });
+
   it("merges concurrent edits to different properties of one element", () => {
     const a = docFromJson(SHAPE, base);
     const b = new Y.Doc();

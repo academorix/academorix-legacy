@@ -30,6 +30,11 @@ export namespace studio_sync {
          * aware: the Member's AI part (ADR 0039).
          */
         ai?: src.AiAwareWire | null
+
+        /**
+         * aware: the step and viewport the Member has in view (Follow).
+         */
+        view?: src.ViewWire | null
     }
 
     export interface DocOutFrame {
@@ -54,6 +59,11 @@ export namespace studio_sync {
          * aware: the sender's AI, while it works (ADR 0039).
          */
         ai?: src.AiAwareWire | null
+
+        /**
+         * aware: the sender's step and viewport (Follow).
+         */
+        view?: src.ViewWire | null
     }
 
     export class ServiceClient {

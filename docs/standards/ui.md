@@ -1518,14 +1518,17 @@ Console `components/studio/v2`, mobile `components/studio`.
   waiting), Undo / Redo (icon buttons with names), Share, Export, More (Shortcuts, Presentation),
   Save. Presentation keeps the old full-screen frame.
 - **Tool rail** — `ToolRail` on the start edge, tools grouped by kind (select, people and ball,
-  equipment from `sport(key).studio.equipment`, arrows and lines, areas, notes and measure), each an
-  icon button with its name and shortcut. Things that sit at a point drag onto the board (HTML drag
+  equipment from `sport(key).studio.equipment`, arrows and lines, areas, notes and measure), each group
+  a vertical HeroUI `ToggleButtonGroup` (single selection, the current tool selected) of icon
+  `ToggleButton`s with their name and shortcut in a Tooltip. Things that sit at a point drag onto the board (HTML drag
   and drop); the keyboard alternative is Enter / Space on the tool, which places it at the board's
   focus (the selection, else the last pointer, else mid-field) and announces it. The AI tool is a
   compact `AiAction` at the bottom (mark only, its words in the name). `tool-rail-model.ts` holds the
   inventory test: every tool of the old layout must stay reachable.
-- **Context bar** — the pitch type from the sport's Studio surfaces with its size in metres, up to
-  five formation chips and More shapes (the full picker in the Inspector), the AI status chip.
+- **Context bar** — the pitch type from the sport's Studio surfaces as a Pro `InlineSelect` (each option
+  with its size in metres, the size shown beside it), up to four shapes as a segment (two to four
+  options; one shape alone is not a segment) and More shapes (the full picker in the Inspector), the
+  step being edited, the AI status chip.
 - **Board** — the realistic pitch (`pitch/realistic-surface.tsx`, from the domain's `pitchGeometry`):
   to-scale regulation lines, goals with nets, mowing stripes, grain, floodlight shading. Its colours
   are content (`pitch/realistic-paint.ts`, fixed hexes, the same in light and dark) so PNG / PDF /
@@ -1533,8 +1536,9 @@ Console `components/studio/v2`, mobile `components/studio`.
   legend (each swatch with words) sit on the board.
 - **Session strip** — under the board: the AI session draft's blocks as steps (focus or hover
   previews a drill's board draft), then the board's own Timeline (steps, play through).
-- **Side panel** — HeroUI `Tabs`: Inspector · Roster · AI · Comments (stacks under the board below
-  `lg`). Set (swimming, athletics) and sequence (karate, gymnastics) boards use the same frame
+- **Side panel** — HeroUI `Tabs`: Inspector · Roster · AI · Comments; from `lg` a Pro `Resizable`
+  split beside the board, below `lg` a bar of the tab names (each with its count) under the board that
+  opens the panel in a bottom sheet (`OverlaySheet`). Set (swimming, athletics) and sequence (karate, gymnastics) boards use the same frame
   without the rail and context bar.
 - **AI tab** — `StudioAiPanel`: the prompt input, Draft a session (`AiAction`, only with
   `ai.studio.sessionDraft`), `AiThinking` while it works then "Worked for Ns" with a step list (counts,
@@ -1547,6 +1551,82 @@ Console `components/studio/v2`, mobile `components/studio`.
   lime ring. Never generic AI purple or sparkles. The phone draws the same pointer and label over
   its own field and keeps its own toolbar; its AI drafts card has Keep / Preview / Discard / Stop and
   the same conflict mark.
+
+#### Coach Studio on the approved canvas (CoachStudioMap, StudioMap2, CoachStudioBoard, 28 Nov 2026)
+
+The approved Studio canvases (`CoachStudioMap`, `StudioMap2`, `CoachStudioBoard`, `CoachStudioLive`,
+`StudioSessionPlan`, `StudioDrills`, `StudioComments`) add these patterns to the frame above.
+
+- **MUST** Studio lives under Teams. Its pages share one hub frame, `StudioPage`
+  (`components/studio/studio-page.tsx`): the one `PageHeader` (title, one line, the page's actions) and
+  the Studio section tabs under it, HeroUI `Tabs` used as links (each changes the address, the current
+  one `aria-current="page"`): Boards and plans `/studio`, Drill library `/studio/drills`, Curricula
+  `/studio/curricula`, Season plan `/studio/season/:team`, Formations `/studio/formations`, Event maps
+  `/studio/event-map`. A hand-made pill bar of links is not used. The old `/development/drills` and
+  `/development/curricula` addresses redirect to the Studio ones.
+- **MUST** A person the server refuses Studio to (a viewer) sees the Studio no-access state in the hub
+  frame: "Coach Studio is for coaches and academy staff" and "Ask an owner or admin of <academy> for
+  Studio access", never an empty list. It reads the server's refusal, never a role name.
+- **MUST** The editors (board, session plan, lineup) open as a focus modal over Coach Studio
+  (`StudioEditorSheet`: a full-size HeroUI Modal, screen less 12 px), a child route of `/studio` with its
+  own address that behaves as a route focus sheet: Close, Escape and a press on the scrim leave it with
+  `replace`, back to the Studio page it was opened from (Studio home for a shared link), so Back never
+  reopens what was just closed and a shared link rebuilds the hub, then the editor. Escape goes to the
+  editor first while it has something to clear (a selection, a tool, following someone) and closes the
+  modal only when it has nothing left; an open menu, picker or text field keeps its own Escape. The header starts
+  with an icon button named "Close the editor. The board is saved" (or "… The plan is saved"); with
+  unsaved changes outside a live board it asks first, as every editor does.
+- **MUST** The header's mode tabs are HeroUI `Tabs` used as links (`StudioModeTabs`), never a hand-made
+  list. A mode the board has no record for yet links to where that record is made (Studio home's plans
+  or lineups); a board never guesses another record's id.
+- **MUST** Header actions, in this order: Present (secondary button, ⇧P), Share, Export, More, Save. More
+  holds Duplicate board, Preview as a player, Version history, Print (⌘P), Focus (F), Shortcuts and
+  Archive board (danger, last, after a separator). An item whose server action does not exist yet is
+  left out, never shown disabled without a reason. The save chip on a live board reads "Live · changes
+  saved automatically"; offline it reads "Offline · N changes" (warning tone, icon and words) and a
+  page-level notice names the time the connection dropped; a reader sees "Read-only · live" and a rail
+  cut down to Select and Pan.
+- **MUST** Zoom on the board is one HeroUI `ButtonGroup`: Zoom out, the percentage (a button that goes
+  back to 100 %), Zoom in, Fit (key 0). One key belongs to one control. The legend stays beside it.
+- **MUST** The side panel's tab names carry their count where there is one ("Comments 2") as words plus
+  a count chip, never a dot alone.
+- **MUST** The session plan uses the same frame: Plan tab current, Undo / Redo, Export, Save plan (⌘S),
+  More (Archive plan, Shortcuts); the plan timeline bar is proportional segments with each block's
+  phase in words and the total "75 of 75 min · Fits the session" (or "runs 10 min over", warning tone);
+  minutes are a Pro `NumberStepper`; intensity is a HeroUI `Slider` of five steps, its value said in
+  words. Phase and intensity words, drill categories and durations are always said in the reader's
+  language (`studio-words.ts`), never the domain's English constants. A phase is marked with a chart
+  series token (`--chart-*`) as an edge or stripe beside foreground text, never a status tone. Below
+  768 px the drills column is reached through "Add a drill", which opens it in a sheet. Typing in a
+  field is one Undo step per pause, never one per key. The lineup uses the same frame with the Lineup
+  tab current.
+- **MUST** The drill library is a hub page: a Pro `Segment` (All · Mine · Academy · Starter set; "Template"
+  is called Starter set), filters beside it, a count line, drill cards with a drawn preview (field
+  boards draw the board; set and sequence boards say what they hold in words) and a detail pane.
+- **MUST** Board comments say "Only staff can see comments" in the panel head and filter with a Pro
+  `Segment` Open · Resolved · All.
+- **MUST** People on a live board are one HeroUI `AvatarGroup` (names in its name), the Assistants
+  beside it; pressing it lists each person with Follow. Following keeps the leader's step and view
+  (awareness `view`: a step and metres, never content) and shows "Following <name> · Stop following
+  (Esc)"; Esc stops following before anything else. A person who shared no view yet cannot be
+  followed and says so; a leader who leaves ends it with a notice naming them.
+- **MUST** A note can be "Staff only" (a `SettingSwitch` in the Inspector): athletes and guardians
+  never see it in any form. Share lists what athletes won't see ("2 staff-only notes and 3 comment
+  threads"); a board opened from a match video moment cannot be shared and its switch says why.
+- **MUST** The session strip shows the plan a drill's board belongs to (phase · minutes, title, the
+  block drawn here marked "On this board" in words) with a link to the plan, then the board's steps
+  as Pro `ItemCard`s ("2 · Press · starts at 1.5 s", the current one `aria-current="step"`), Play
+  (Enter) and a HeroUI `Slider` scrubber said as "4.0 of 12.0 s"; a step's length is a Pro
+  `NumberStepper`. The Plan tab links to that plan.
+- **MUST** Formations: views as a segment without counts and a count line, a search (`/` focuses it),
+  a format filter, New formation (a board to arrange, then Save as formation), cards with the drawn
+  shape and "Your academy · 7 v 7 · In possession · version 1 · Used in 6 lineups", and Archive
+  (danger) whose confirm says the lineups that use it keep their version. Phase words are Any phase,
+  In possession, Out of possession and Rotations.
+- **MUST** The drill library filters by age group, shows the first 12 cards then "Show N more", and its
+  detail names who edited it last, its age groups and "In N session plans"; Add to a session plan
+  opens the chosen plan with the drill added as an unsaved block; archiving says the plans that use
+  it keep their blocks.
 
 ## 5a. Inline help (the info icon)
 
@@ -3524,6 +3604,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 | 28 Nov 2026 | Sign-in by realm, round 4: the custom domain's return page, an organization's academies on its panel, and single sign-on only for an organization's members with the owners' break-glass passkey (5e "Sign-in by realm") |
 | 28 Nov 2026 | Sign-in by realm, round 3: the band's share is computed by `@academorix/theming` (at most 36 / 45 %, the largest that keeps foreground and muted text at 4.5:1), the top bar says "<name> members" or the authority's host, "Powered by Academorix Oversight" for an authority, the passkey hint sits under the passkey button, "Try again" shows it is busy and "Change" is named "Change email" (5e "Sign-in by realm") |
 | 28 Nov 2026 | Sign-in by realm, round 2: an unreadable context is "try again" with no way in (never the platform's page), no kind named while the realm loads, the organization and authority band in the realm's colour, the authority lock-up (short name over full name, endorse face), the single sign-on step's read-only address with "Change", the organization's two hints, "Get the desktop app" and the hand-off's checks (5e "Sign-in by realm") |
+| 28 Nov 2026 | Coach Studio on the approved canvas: the `StudioPage` hub frame and its section tabs, the Studio no-access state, editors as a focus modal over Studio, mode tabs as links, the header order and More menu, the offline and read-only save chips, zoom as one button group, counts on panel tabs, the plan and drill library frames, the comments head (Coach Studio v2) |
 | 27 Nov 2026 | Owner test round: the selected / current ring is an accent tint (`--lit-edge`, `--segment-lit-edge`), never a dark or neutral line, on every segmented control and the rail's current item (5e States, C2); a colour preset keeps the segment pair, its ring and the focus edge |
 | 27 Nov 2026 | Owner test round: a closed passkey prompt is not an error, sign-out ends on sign-in with a toast (5g.8); the page behind an overlay never moves (5e Overlays); "Your settings" open to every member, academy settings decided by the server (5e "Settings, split in two") |
 | 28 Nov 2026 | Full-page states always carry a brand illustration through the app's shared state page (heading, one line, actions), decorative, light + dark + RTL, no new art; the nearest-drawing table; `check-state-illustrations` (section 5, owner request) |

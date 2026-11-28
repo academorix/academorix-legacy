@@ -266,6 +266,7 @@ describe("Bedrock provider flag (the Claude API at launch)", () => {
       expect(f["ai.model.deep"], env).toBe("moonshotai.kimi-k2.5");
       expect(f["ai.model.main"], env).toBe("zai.glm-5");
       expect(f["ai.model.fast"], env).toBe("zai.glm-4.7-flash");
+      expect(f["ai.model.vision"], env).toBe("moonshotai.kimi-k2.5");
       expect(f["ai.bedrock.region"], env).toBe("eu-north-1");
     }
     for (const key of [
@@ -274,6 +275,7 @@ describe("Bedrock provider flag (the Claude API at launch)", () => {
       "ai.model.deep",
       "ai.model.main",
       "ai.model.fast",
+      "ai.model.vision",
       "ai.bedrock.region",
     ])
       expect(overrideRefusal(FLAG_CATALOGUE, key, "tenant", "bedrock"), key).toBe(

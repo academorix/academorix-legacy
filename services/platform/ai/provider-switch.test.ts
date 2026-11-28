@@ -138,7 +138,12 @@ describe("the ACA-1383 allow-list and the model tiers (ACA-2616)", () => {
     expect(tierOutOfRegion(TIERS, "us-east-1")).toBe("deep");
     expect(
       tierOutOfRegion(
-        { deep: "zai.glm-5", main: "zai.glm-5", fast: "zai.glm-4.7-flash" },
+        {
+          deep: "zai.glm-5",
+          main: "zai.glm-5",
+          fast: "zai.glm-4.7-flash",
+          vision: "moonshotai.kimi-k2.5",
+        },
         "us-east-1",
       ),
     ).toBe("fast");

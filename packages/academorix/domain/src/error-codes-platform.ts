@@ -827,6 +827,10 @@ export const PLATFORM_ERROR_CODES = [
   // added for the AI phase 4 branch (video, skills, stories, guides, connectors, credits)
   "ai_bedrock_model_refused",
   "ai_bedrock_region_refused",
+  // images in an engine call (ACA-2616 r2, image-input.ts)
+  "ai_image_invalid",
+  "ai_image_consent_missing",
+  "ai_image_text_only_model",
   // the Ops provider switch (ACA-1386)
   "ai_bedrock_model_not_in_region",
   "ai_provider_switch_capability_invalid",

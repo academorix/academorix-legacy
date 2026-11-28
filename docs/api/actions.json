@@ -1169,7 +1169,7 @@
    },
    "output": {
     "type": "ProviderSwitchPlan",
-    "hash": "9de2e9552d05"
+    "hash": "6fd368e3a97f"
    },
    "source": "services/platform/ai/provider-switch-api.ts"
   },
@@ -1537,6 +1537,7 @@
    "permissionSource": "none",
    "permissionChecks": [],
    "guards": [
+    "assertImageConsent",
     "assertMonthlyBudget"
    ],
    "risk": null,
@@ -1555,12 +1556,12 @@
    },
    "input": {
     "type": "GenerateRequest",
-    "fields": 9,
-    "hash": "d17957ba5383"
+    "fields": 10,
+    "hash": "4b73a88426d6"
    },
    "output": {
     "type": "GenerateResult",
-    "hash": "3e9876c5e008"
+    "hash": "73080262098e"
    },
    "source": "services/platform/ai/api.ts"
   },
@@ -2198,6 +2199,7 @@
    "permissionSource": "none",
    "permissionChecks": [],
    "guards": [
+    "assertImageConsent",
     "assertMonthlyBudget"
    ],
    "risk": null,
@@ -2313,7 +2315,7 @@
    },
    "output": {
     "type": "TierSmokeWire",
-    "hash": "fe9cc245886e"
+    "hash": "365ca39763b1"
    },
    "source": "services/platform/ai/tier-smoke.ts"
   },
@@ -81320,7 +81322,7 @@
    },
    "output": {
     "type": "OperatorAiProviderSwitchWire",
-    "hash": "8e5a97719cfa"
+    "hash": "99472eeb3739"
    },
    "source": "services/platform/support/ai-provider-switch.ts"
   },
@@ -84036,7 +84038,7 @@
    },
    "output": {
     "type": "OperatorAiProviderSwitchWire",
-    "hash": "8e5a97719cfa"
+    "hash": "99472eeb3739"
    },
    "source": "services/platform/support/ai-provider-switch.ts"
   },

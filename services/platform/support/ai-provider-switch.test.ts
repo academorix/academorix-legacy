@@ -114,11 +114,13 @@ describe("the Ops provider switch (ACA-1386)", () => {
         allowed: ["zai.glm-4.7-flash", "openai.gpt-oss-20b"],
         defaultModel: "zai.glm-4.7-flash",
       },
+      vision: { allowed: ["moonshotai.kimi-k2.5"], defaultModel: "moonshotai.kimi-k2.5" },
     });
     expect(view.effective.tierModels).toEqual({
       deep: "moonshotai.kimi-k2.5",
       main: "zai.glm-5",
       fast: "zai.glm-4.7-flash",
+      vision: "moonshotai.kimi-k2.5",
     });
     expect(view.version).toMatch(/^[0-9a-f]{16}$/);
   });
@@ -213,6 +215,7 @@ describe("the model tiers through Ops → Flags (ACA-2616)", () => {
         deep: "moonshotai.kimi-k2.5",
         main: "zai.glm-5",
         fast: "zai.glm-4.7-flash",
+        vision: "moonshotai.kimi-k2.5",
       },
     );
   });

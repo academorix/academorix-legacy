@@ -1,4 +1,4 @@
-import type { AiFailure } from "@academorix/api";
+import type { AiFailure, AiNotice } from "@academorix/api";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 
 export { aiFailure, aiFailureOf, type AiFailure } from "@academorix/api";
@@ -18,6 +18,12 @@ export const AI_FAILURE_KEY: Record<AiFailure, AcademorixMessageKey> = {
   notFound: "console.assistant.error.notFound",
   unavailable: "console.assistant.error.unavailable",
   noConsent: "console.assistant.error.noConsent",
+  imageConsent: "console.assistant.error.imageConsent",
   refused: "console.assistant.error.refused",
   generic: "console.assistant.error.generic",
+};
+
+/** Each notice an answer can carry (Idris r2: the image was not read), as one catalog key. */
+export const AI_NOTICE_KEY: Record<AiNotice, AcademorixMessageKey> = {
+  ai_image_not_read: "console.assistant.notice.imageNotRead",
 };

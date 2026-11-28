@@ -9,6 +9,7 @@ import {
   BEDROCK_REGION,
   MODEL_TIER_ALLOW,
   MODEL_TIER_DEFAULT,
+  type ModelTier,
   bedrockAreaOf,
   bedrockRegionFrom,
   tierModelFrom,
@@ -65,8 +66,8 @@ export interface ProviderSwitchRules {
   noticeNamesBedrock: boolean;
   /** The allow-list: a model runs only in a Region where it has an offer. */
   offers: ProviderSwitchOffer[];
-  /** The model tiers (ACA-2616): each tier's allowed models and its default (Ops → Flags). */
-  tiers: { deep: TierRule; main: TierRule; fast: TierRule };
+  /** The model tiers (ACA-2616; vision: Idris r2): each tier's allowed models and its default. */
+  tiers: { deep: TierRule; main: TierRule; fast: TierRule; vision: TierRule };
   defaultRegion: string;
   /** The provider this environment follows while `ai.provider.default` has no override. */
   environmentDefault: AiProviderId;
@@ -87,7 +88,12 @@ export interface ProviderSwitchEffective {
   /** The provider an academy on "Platform default" runs on. */
   platformProvider: AiProviderId;
   /** Each tier's Bedrock model and the Region calls would use; null when the stored value is refused. */
-  tierModels: { deep: string | null; main: string | null; fast: string | null };
+  tierModels: {
+    deep: string | null;
+    main: string | null;
+    fast: string | null;
+    vision: string | null;
+  };
   bedrockRegion: string | null;
 }
 
@@ -116,10 +122,11 @@ const EFFECTIVE_KEYS = [
   "ai.model.deep",
   "ai.model.main",
   "ai.model.fast",
+  "ai.model.vision",
   "ai.bedrock.region",
 ];
 
-const ruleOf = (tier: "deep" | "main" | "fast"): TierRule => ({
+const ruleOf = (tier: ModelTier): TierRule => ({
   allowed: [...MODEL_TIER_ALLOW[tier]],
   defaultModel: MODEL_TIER_DEFAULT[tier],
 });
@@ -152,6 +159,7 @@ export const aiProviderSwitchPlan = api(
         deep: tierModelFrom("deep", values.text["ai.model.deep"]),
         main: tierModelFrom("main", values.text["ai.model.main"]),
         fast: tierModelFrom("fast", values.text["ai.model.fast"]),
+        vision: tierModelFrom("vision", values.text["ai.model.vision"]),
       };
       const plan: ProviderSwitchPlan = {
         current,
@@ -165,7 +173,12 @@ export const aiProviderSwitchPlan = api(
             region: o.region,
             area: bedrockAreaOf(o.region),
           })),
-          tiers: { deep: ruleOf("deep"), main: ruleOf("main"), fast: ruleOf("fast") },
+          tiers: {
+            deep: ruleOf("deep"),
+            main: ruleOf("main"),
+            fast: ruleOf("fast"),
+            vision: ruleOf("vision"),
+          },
           defaultRegion: BEDROCK_REGION,
           environmentDefault,
         },

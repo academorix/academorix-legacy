@@ -2648,6 +2648,41 @@
        "type": "string"
       }
      }
+    },
+    {
+     "name": "images",
+     "wireName": "images",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "mediaType": {
+         "type": "string"
+        },
+        "data": {
+         "type": "string"
+        },
+        "kind": {
+         "type": "string"
+        },
+        "athleteIds": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        }
+       },
+       "required": [
+        "mediaType",
+        "data",
+        "kind"
+       ],
+       "name": "AiImageInput"
+      }
+     }
     }
    ],
    "response": {
@@ -2692,6 +2727,15 @@
      },
      "credits": {
       "type": "number"
+     },
+     "notices": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "ai_image_not_read"
+       ]
+      }
      }
     },
     "required": [
@@ -2706,7 +2750,7 @@
     ],
     "name": "GenerateResult"
    },
-   "source": "services/platform/ai/api.ts:1180"
+   "source": "services/platform/ai/api.ts:1309"
   },
   {
    "service": "ai",
@@ -3421,7 +3465,7 @@
     ],
     "name": "ModelCheckWire"
    },
-   "source": "services/platform/ai/api.ts:1929"
+   "source": "services/platform/ai/api.ts:2067"
   },
   {
    "service": "ai",
@@ -3519,7 +3563,7 @@
     ],
     "name": "ProviderHealthWire"
    },
-   "source": "services/platform/ai/api.ts:1993"
+   "source": "services/platform/ai/api.ts:2131"
   },
   {
    "service": "ai",
@@ -3554,7 +3598,8 @@
          "enum": [
           "deep",
           "fast",
-          "main"
+          "main",
+          "vision"
          ]
         },
         "model": {
@@ -3589,7 +3634,8 @@
           "enum": [
            "deep",
            "fast",
-           "main"
+           "main",
+           "vision"
           ]
          }
         },
@@ -3600,7 +3646,8 @@
           "enum": [
            "deep",
            "fast",
-           "main"
+           "main",
+           "vision"
           ]
          }
         },
@@ -3652,7 +3699,7 @@
     ],
     "name": "TierSmokeWire"
    },
-   "source": "services/platform/ai/tier-smoke.ts:203"
+   "source": "services/platform/ai/tier-smoke.ts:207"
   },
   {
    "service": "ai",
@@ -3917,7 +3964,7 @@
     ],
     "name": "AiProviderCheckWire"
    },
-   "source": "services/platform/ai/api.ts:1881"
+   "source": "services/platform/ai/api.ts:2019"
   },
   {
    "service": "ai",
@@ -4135,7 +4182,7 @@
     ],
     "name": "AiSettingsWire"
    },
-   "source": "services/platform/ai/api.ts:1608"
+   "source": "services/platform/ai/api.ts:1746"
   },
   {
    "service": "ai",
@@ -4422,7 +4469,7 @@
     ],
     "name": "AiSettingsWire"
    },
-   "source": "services/platform/ai/api.ts:1639"
+   "source": "services/platform/ai/api.ts:1777"
   },
   {
    "service": "ai",
@@ -4640,7 +4687,7 @@
    "idempotencyKey": false,
    "fields": [],
    "response": null,
-   "source": "services/platform/ai/api.ts:1353"
+   "source": "services/platform/ai/api.ts:1488"
   },
   {
    "service": "ai",
@@ -4678,7 +4725,7 @@
      "on"
     ]
    },
-   "source": "services/platform/ai/api.ts:1270"
+   "source": "services/platform/ai/api.ts:1403"
   },
   {
    "service": "ai",
@@ -4763,7 +4810,7 @@
      "message"
     ]
    },
-   "source": "services/platform/ai/api.ts:1243"
+   "source": "services/platform/ai/api.ts:1376"
   },
   {
    "service": "ai",
@@ -5244,7 +5291,7 @@
     ],
     "name": "ProviderFeaturesResult"
    },
-   "source": "services/platform/ai/api.ts:1315"
+   "source": "services/platform/ai/api.ts:1448"
   },
   {
    "service": "ai",
@@ -5457,12 +5504,32 @@
            "defaultModel"
           ],
           "name": "TierRule"
+         },
+         "vision": {
+          "type": "object",
+          "properties": {
+           "allowed": {
+            "type": "array",
+            "items": {
+             "type": "string"
+            }
+           },
+           "defaultModel": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "allowed",
+           "defaultModel"
+          ],
+          "name": "TierRule"
          }
         },
         "required": [
          "deep",
          "main",
-         "fast"
+         "fast",
+         "vision"
         ]
        },
        "defaultRegion": {
@@ -5517,12 +5584,17 @@
          "fast": {
           "type": "string",
           "nullable": true
+         },
+         "vision": {
+          "type": "string",
+          "nullable": true
          }
         },
         "required": [
          "deep",
          "main",
-         "fast"
+         "fast",
+         "vision"
         ]
        },
        "bedrockRegion": {
@@ -5655,7 +5727,7 @@
     ],
     "name": "ProviderSwitchPlan"
    },
-   "source": "services/platform/ai/provider-switch-api.ts:127"
+   "source": "services/platform/ai/provider-switch-api.ts:134"
   },
   {
    "service": "ai",
@@ -5856,7 +5928,7 @@
      "on"
     ]
    },
-   "source": "services/platform/ai/api.ts:1287"
+   "source": "services/platform/ai/api.ts:1420"
   },
   {
    "service": "ai",
@@ -341449,12 +341521,32 @@
            "defaultModel"
           ],
           "name": "TierRule"
+         },
+         "vision": {
+          "type": "object",
+          "properties": {
+           "allowed": {
+            "type": "array",
+            "items": {
+             "type": "string"
+            }
+           },
+           "defaultModel": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "allowed",
+           "defaultModel"
+          ],
+          "name": "TierRule"
          }
         },
         "required": [
          "deep",
          "main",
-         "fast"
+         "fast",
+         "vision"
         ]
        },
        "defaultRegion": {
@@ -341509,12 +341601,17 @@
          "fast": {
           "type": "string",
           "nullable": true
+         },
+         "vision": {
+          "type": "string",
+          "nullable": true
          }
         },
         "required": [
          "deep",
          "main",
-         "fast"
+         "fast",
+         "vision"
         ]
        },
        "bedrockRegion": {
@@ -341781,12 +341878,32 @@
            "defaultModel"
           ],
           "name": "TierRule"
+         },
+         "vision": {
+          "type": "object",
+          "properties": {
+           "allowed": {
+            "type": "array",
+            "items": {
+             "type": "string"
+            }
+           },
+           "defaultModel": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "allowed",
+           "defaultModel"
+          ],
+          "name": "TierRule"
          }
         },
         "required": [
          "deep",
          "main",
-         "fast"
+         "fast",
+         "vision"
         ]
        },
        "defaultRegion": {
@@ -341841,12 +341958,17 @@
          "fast": {
           "type": "string",
           "nullable": true
+         },
+         "vision": {
+          "type": "string",
+          "nullable": true
          }
         },
         "required": [
          "deep",
          "main",
-         "fast"
+         "fast",
+         "vision"
         ]
        },
        "bedrockRegion": {

@@ -366,6 +366,12 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     permanent: true,
     reason: "configuration value (the fast tier's Bedrock model), not a rollout",
   },
+  "ai.model.vision": {
+    owner: "ai",
+    permanent: true,
+    reason:
+      "configuration value (the vision tier's Bedrock model, calls with an image), not a rollout",
+  },
   "ai.bedrock.region": {
     owner: "ai",
     permanent: true,

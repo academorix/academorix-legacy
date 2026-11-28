@@ -14,7 +14,7 @@ import {
   bedrockOffered,
   bedrockRegionFrom,
   bedrockRegionRefused,
-  tierFallbackModel,
+  fallbackModelFor,
   tierModelFrom,
   type ModelTier,
 } from "./bedrock-policy";
@@ -80,7 +80,10 @@ export interface TierSmokeTier {
   tier: ModelTier;
   /** The model the tier's flag runs now; null when the stored value is refused. */
   model: string | null;
-  /** Where a throttle or an outage moves it; null when it has no fallback offered here. */
+  /**
+   * Where a throttle or an outage moves it; null when it has no fallback offered here. For the
+   * vision tier: GLM-5, which answers without the image.
+   */
   fallback: string | null;
 }
 
@@ -127,7 +130,8 @@ async function probe(model: string, region: string, geo: InferenceGeo): Promise<
 
 /**
  * The smoke run itself (the endpoint's checks done): every allow-listed model once, in tier order
- * (deep, main, fast) without repeats. Exported for the test.
+ * (deep, main, fast, vision) without repeats. Exported for the test. The probe is text only, so the
+ * vision model is checked as a text call (proving key, access and model); no image is ever sent.
  */
 export async function runTierSmoke(
   region: string,
@@ -178,7 +182,7 @@ export async function runTierSmoke(
   }
   const tiers: TierSmokeTier[] = MODEL_TIERS.map((tier) => {
     const model = inEffect[tier];
-    const to = model === null ? null : tierFallbackModel(tier, model);
+    const to = model === null ? null : fallbackModelFor(tier, model);
     return { tier, model, fallback: to !== null && bedrockOffered(to, region) ? to : null };
   });
   const needed = new Set(
@@ -242,10 +246,11 @@ export const tierSmoke = api(
             );
         }
         await hit(callCounter, SMOKE_RULE, a.userID);
-        const [deep, main, fast] = await Promise.all([
+        const [deep, main, fast, vision] = await Promise.all([
           flags.capabilityText({ key: "ai.model.deep" }),
           flags.capabilityText({ key: "ai.model.main" }),
           flags.capabilityText({ key: "ai.model.fast" }),
+          flags.capabilityText({ key: "ai.model.vision" }),
         ]);
         return runTierSmoke(
           region,
@@ -253,6 +258,7 @@ export const tierSmoke = api(
             deep: tierModelFrom("deep", deep.value),
             main: tierModelFrom("main", main.value),
             fast: tierModelFrom("fast", fast.value),
+            vision: tierModelFrom("vision", vision.value),
           },
           await inferenceGeo(),
         );

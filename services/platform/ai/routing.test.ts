@@ -1,9 +1,15 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
+import { AI_CAPABILITY_PERMISSION } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
 import {
   TIER_MAP,
   anthropicTierFor,
+  bedrockCallTier,
   bedrockTierFor,
+  capabilitiesWithoutTier,
   mappedTier,
   pickAnthropicModel,
   tierOf,
@@ -63,15 +69,138 @@ describe("the capability → tier map (owner's final call, 28 Nov 2026)", () => 
     expect(mappedTier("season.plan.week")).toBe("deep");
     expect(mappedTier("coach.brief")).toBe("deep");
     expect(mappedTier("coach.player-summary")).toBe("fast");
-    for (const c of ["coach.session-notes", "match.report.coach", "video.highlights", "", null])
+    // video.highlights is a GPU meter (external.ts), never a model call: it has no tier.
+    for (const c of ["video.highlights", "coach", "match.report", "", null])
       expect(mappedTier(c), String(c)).toBeNull();
   });
 
-  it("every entry is a capability key and a tier", () => {
+  // Required by the spec (ACA-2616 r2, D1): every capability has an explicit tier, so the twelve
+  // that used to fall through to the product's hint (coach.session-notes, match.report.coach, …)
+  // are mapped now; summary and wording jobs on fast.
+  it("the twelve capabilities that had no entry are mapped explicitly", () => {
+    const expected: Record<string, string> = {
+      "coach.session-notes": "fast",
+      "coach.assessment-wording": "fast",
+      "athlete.progress": "fast",
+      "athlete.drill": "main",
+      "athlete.wearables": "fast",
+      "family.billing": "main",
+      "match.report.coach": "fast",
+      "match.report.guardian": "fast",
+      "match.report.athlete": "fast",
+      "match.report.owner": "fast",
+      "operator.academy-health": "fast",
+      "facilities.venue-draft": "deep",
+    };
+    for (const [c, t] of Object.entries(expected)) {
+      expect(TIER_MAP[c], c).toBe(t);
+      expect(mappedTier(c), c).toBe(t);
+    }
+  });
+
+  it("every entry is a capability key and a text tier (never vision: images pick that)", () => {
     for (const [k, t] of Object.entries(TIER_MAP)) {
       expect(k).toMatch(/^[a-z][a-z0-9.-]{0,59}$/);
       expect(["deep", "main", "fast"]).toContain(t);
     }
+  });
+});
+
+/*
+ * Completeness (ACA-2616 r2, D1): every capability the engine is called with resolves through a
+ * TIER_MAP entry. The list is read from the source, so a new capability without a tier fails here:
+ * the AI permission map (@academorix/domain), the assistant's CAPABILITIES list, every
+ * `capability: "…"` literal, every `…CAPABILITY = "…"` constant and every `…CAPABILITY…: Record`
+ * map in services/, minus the GPU meters (external.ts EXTERNAL_CAPABILITIES / POOL_CAPABILITIES),
+ * which are metered work, never a model call.
+ */
+const SERVICES = join(__dirname, "..", "..");
+const DOTTED = /^[a-z][a-z0-9-]*\.[a-z0-9.-]+$/;
+
+/** The quoted strings inside a `[ … ]` or `{ … }` body (values and keys alike). */
+const quoted = (body: string): string[] =>
+  [...body.matchAll(/"([^"\n]+)"/g)].map((m) => m[1] ?? "");
+
+/** The capability names one source file names (see above). */
+function capabilitiesIn(source: string): string[] {
+  const out: string[] = [];
+  for (const m of source.matchAll(/\bcapability:\s*"([^"]+)"/g)) out.push(m[1] ?? "");
+  for (const m of source.matchAll(/\b[A-Z_]*CAPABILITY\s*=\s*"([^"]+)"/g)) out.push(m[1] ?? "");
+  for (const m of source.matchAll(
+    /\b[A-Z_]*CAPABILIT(?:Y|IES)[A-Z_]*\s*(?::[^=]*)?=\s*(\{[^}]*\}|\[[^\]]*\])/g,
+  ))
+    out.push(...quoted(m[1] ?? ""));
+  return out.filter((c) => DOTTED.test(c));
+}
+
+/** The GPU meters' closed lists in external.ts (never a model call, never a tier). */
+function gpuMeters(): Set<string> {
+  const src = readFileSync(join(SERVICES, "platform", "ai", "external.ts"), "utf8");
+  const out = new Set<string>();
+  for (const m of src.matchAll(/\b(?:EXTERNAL|POOL)_CAPABILITIES[^=]*=\s*\[([^\]]*)\]/g))
+    for (const c of quoted(m[1] ?? "")) out.add(c);
+  return out;
+}
+
+function sourceFiles(dir: string): string[] {
+  const out: string[] = [];
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    if (e.name === "node_modules" || e.name.startsWith(".") || e.name === "encore.gen") continue;
+    const p = join(dir, e.name);
+    if (e.isDirectory()) out.push(...sourceFiles(p));
+    else if (e.name.endsWith(".ts") && !e.name.endsWith(".test.ts") && !e.name.endsWith(".d.ts"))
+      out.push(p);
+  }
+  return out;
+}
+
+describe("every capability has a tier (completeness)", () => {
+  const meters = gpuMeters();
+  const named = [
+    ...Object.keys(AI_CAPABILITY_PERMISSION),
+    ...sourceFiles(SERVICES).flatMap((f) => capabilitiesIn(readFileSync(f, "utf8"))),
+  ].filter((c) => !meters.has(c));
+
+  it("reads the capabilities from the source (the scan finds the known ones)", () => {
+    for (const c of [
+      "assistant.chat",
+      "assistant.title",
+      "assistant.classify",
+      "assistant.web",
+      "public.help",
+      "website.section",
+      "website.translation",
+      "operator.ticket-triage",
+      "operator.academy-health",
+      "operator.assistant",
+      "studio.propose",
+      "workflow.coach-brief",
+      "workflow.term-report",
+      "facilities.venue-draft",
+      "athlete.wearables",
+      "match.report.owner",
+    ])
+      expect(named, c).toContain(c);
+    // The GPU meters are left out.
+    expect(named).not.toContain("video.analysis");
+    expect(named).not.toContain("video.skills");
+  });
+
+  it("no capability resolves through no TIER_MAP entry", () => {
+    expect(capabilitiesWithoutTier(named)).toEqual([]);
+  });
+
+  it("must fail: a new capability with no entry is reported", () => {
+    const fixture = `
+      export const NEW_THING_CAPABILITY = "coach.new-thing";
+      await ai.generate({ capability: "family.brand-new", system, prompt });
+    `;
+    const found = capabilitiesIn(fixture);
+    expect(found).toEqual(["family.brand-new", "coach.new-thing"]);
+    expect(capabilitiesWithoutTier([...named, ...found])).toEqual([
+      "coach.new-thing",
+      "family.brand-new",
+    ]);
   });
 });
 
@@ -80,9 +209,23 @@ describe("the tier a call runs on", () => {
     expect(bedrockTierFor("assistant.title", "main")).toBe("fast");
     expect(bedrockTierFor("assistant.chat", "small")).toBe("main");
     expect(bedrockTierFor("coach.brief", undefined)).toBe("deep");
-    expect(bedrockTierFor("coach.session-notes", "small")).toBe("fast");
-    expect(bedrockTierFor("coach.session-notes", "deep")).toBe("deep");
-    expect(bedrockTierFor("coach.session-notes", undefined)).toBe("main");
+    // coach.session-notes is mapped (fast) now, so the hint no longer moves it.
+    expect(bedrockTierFor("coach.session-notes", "deep")).toBe("fast");
+    expect(bedrockTierFor("brand.unlisted", "small")).toBe("fast");
+    expect(bedrockTierFor("brand.unlisted", "deep")).toBe("deep");
+    expect(bedrockTierFor("brand.unlisted", undefined)).toBe("main");
+  });
+
+  it("Bedrock: a call that carries an image runs on the vision tier, whatever its tier", () => {
+    for (const [c, asked] of [
+      ["coach.brief", "deep"],
+      ["assistant.chat", "main"],
+      ["assistant.title", "small"],
+      ["brand.unlisted", undefined],
+    ] as const) {
+      expect(bedrockCallTier(c, asked, true), c).toBe("vision");
+      expect(bedrockCallTier(c, asked, false), c).toBe(bedrockTierFor(c, asked));
+    }
   });
 
   it("the Claude API keeps today's rule: only the product's small / fast hint, never deep", () => {

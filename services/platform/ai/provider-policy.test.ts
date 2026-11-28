@@ -255,11 +255,14 @@ describe("the Bedrock allow-list (AI-D7, ACA-1383)", () => {
 });
 
 describe("the capability matrix", () => {
-  it("web search, vision and prompt caching are the Claude API's only", () => {
-    for (const f of ["webSearch", "vision", "promptCaching", "inferenceGeo"] as const) {
+  it("web search and prompt caching are the Claude API's only; vision is on both", () => {
+    for (const f of ["webSearch", "promptCaching", "inferenceGeo"] as const) {
       expect(supports("anthropic", f), f).toBe(true);
       expect(supports("bedrock", f), f).toBe(false);
     }
+    // Bedrock reads images on its vision tier only (Kimi K2.5, Idris r2).
+    expect(supports("anthropic", "vision")).toBe(true);
+    expect(supports("bedrock", "vision")).toBe(true);
   });
 
   it("text, tools and streaming work on both (so video Q&A and summaries do)", () => {
@@ -270,7 +273,7 @@ describe("the capability matrix", () => {
 
   it("a required feature the provider lacks is named, with a clear message", () => {
     expect(missingFeature("bedrock", ["webSearch"])).toBe("webSearch");
-    expect(missingFeature("bedrock", ["vision"])).toBe("vision");
+    expect(missingFeature("bedrock", ["vision"])).toBeNull();
     expect(missingFeature("anthropic", ["webSearch", "vision"])).toBeNull();
     expect(missingFeature("bedrock", [])).toBeNull();
     expect(NOT_WITH_PROVIDER.webSearch).toBe("Web search is not available with this AI provider");
@@ -287,7 +290,7 @@ describe("the capability matrix", () => {
   it("settings notes come from the matrix", () => {
     expect(featureNotes("bedrock")).toEqual({
       webSearch: false,
-      vision: false,
+      vision: true,
       promptCaching: false,
       inferenceGeo: false,
     });

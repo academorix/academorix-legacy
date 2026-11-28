@@ -8,6 +8,7 @@ import {
   MODEL_TIER_FALLBACK,
   MODEL_TIER_FLAG,
   MODEL_TIERS,
+  VISION_TEXT_FALLBACK,
   bedrockModelLabel,
   bedrockOfferedIn,
   flagValueProblem,
@@ -543,6 +544,7 @@ const TIER_LABEL = {
   deep: "ops.ai.tiers.deep",
   main: "ops.ai.tiers.main",
   fast: "ops.ai.tiers.fast",
+  vision: "ops.ai.tiers.vision",
 } as const satisfies Record<ModelTier, string>;
 
 /** A text flag's value as it applies: the override, else this environment's default. */
@@ -554,7 +556,8 @@ const textOf = (flag: OperatorFlag | undefined): string =>
       : "";
 
 /**
- * The model tiers (ACA-2616): one selector per tier (`ai.model.deep` / `.main` / `.fast`) listing
+ * The model tiers (ACA-2616): one selector per tier (`ai.model.deep` / `.main` / `.fast`, and
+ * `ai.model.vision` for any request with an image, Idris r2) listing
  * only the models on that tier's allow-list (`MODEL_TIER_ALLOW`, shared with the server). A model
  * with no offer, so no price, in the Region in effect stays in the list, greyed, with the reason
  * (ui.md: "Not available yet"). Choosing one opens the reason dialog; the write goes through the
@@ -598,14 +601,17 @@ function ModelTiers({ flags, canEdit }: { flags: readonly OperatorFlag[]; canEdi
       <ul className="space-y-4">
         {MODEL_TIERS.map((tier) => {
           const model = inEffect(tier);
-          const to = MODEL_TIER_FALLBACK[tier][model];
+          // The vision tier's fallback is GLM-5 answering WITHOUT the image (bedrock-offers.ts).
+          const to = tier === "vision" ? VISION_TEXT_FALLBACK : MODEL_TIER_FALLBACK[tier][model];
           const fallback = to !== undefined && bedrockOfferedIn(to, region) ? to : null;
+          const fallbackKey =
+            tier === "vision" ? "ops.ai.tiers.visionFallback" : "ops.ai.tiers.fallback";
           return (
             <li key={tier} className="space-y-1">
               <Picker
                 description={
                   fallback
-                    ? t("ops.ai.tiers.fallback", { model: bedrockModelLabel(fallback) })
+                    ? t(fallbackKey, { model: bedrockModelLabel(fallback) })
                     : t("ops.ai.tiers.noFallback")
                 }
                 isDisabled={!canEdit}

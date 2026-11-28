@@ -2,8 +2,8 @@
  * The Amazon Bedrock allow-list (AI-D7, ACA-1383) and the model tiers (ACA-2616): ONE source for
  * the server's model x Region check (services/platform/ai/bedrock-policy.ts), the tier allow-lists
  * the engine checks on every call, and the operator flags' formats in flags.ts (`ai.model.deep`,
- * `ai.model.main`, `ai.model.fast` → the enum of each tier's allow-list; `ai.bedrock.region` → the
- * enum of `BEDROCK_REGIONS`). Adding an offer or a tier entry here widens the door and the server
+ * `ai.model.main`, `ai.model.fast`, `ai.model.vision` → the enum of each tier's allow-list;
+ * `ai.bedrock.region` → the enum of `BEDROCK_REGIONS`). Adding an offer or a tier entry here widens the door and the server
  * at once; nothing else lists them. Pure data and pure functions: no I/O.
  *
  * Each offer is one model in one Region. An offer is added only when BOTH hold, read the same day:
@@ -38,6 +38,18 @@
  * environment (flags.ts defaults). Pointing `ai.bedrock.region` at a US Region is a processing
  * location change: the public sub-processor text ("Amazon Bedrock, Stockholm") and the DPIA must
  * name it first, an owner step.
+ *
+ * Read 2026-11-28 (Idris r2: input modalities, the "Input Modalities" table of each model card in
+ * `BEDROCK_MODEL_INFO`): Kimi K2.5 takes text and images (max image payload 3 MB); GLM-5, GLM-4.7
+ * Flash, MiniMax M2.5 and gpt-oss-20b take text only. None takes audio, speech or video, and no
+ * Bedrock video or audio model is used in this build.
+ *
+ * Not added (research note, model cards read 2026-11-28; nothing here changes): Kimi K3
+ * (`moonshotai.kimi-k3`) and Kimi K3.1 Pro - Highspeed (`moonshotai.kimi-k3.1`) take text and
+ * images but run on `bedrock-runtime` only (no Mantle) and in eu-north-1 only through the GLOBAL
+ * cross-Region profile (no In-Region, no EU geo profile); GLM-5.3 (`zai.glm-5.3`, text only,
+ * eligible customers only) is cross-Region only (US geo or global profile), with no In-Region or EU
+ * geo option. A global profile is never an offer, so none of the three can be one in eu-north-1.
  */
 
 /** Where a Bedrock Region is: the areas an academy's data may be processed in. */
@@ -68,6 +80,13 @@ export const BEDROCK_REGION_AREA: Readonly<Record<string, BedrockArea>> = {
 export const BEDROCK_ADAPTERS = ["mantle", "converse"] as const;
 export type BedrockAdapter = (typeof BEDROCK_ADAPTERS)[number];
 
+/**
+ * What a model takes in. Only text and images exist in this build: no Bedrock video or audio
+ * (Idris r2 addendum). Amazon Nova through its EU inference profiles (Converse + IAM) is recorded as
+ * a later option for video and audio behind an owner IAM decision (docs/AI.md), never here.
+ */
+export type BedrockModality = "text" | "image";
+
 /** One Bedrock model the engine knows how to call. */
 export interface BedrockModelInfo {
   /** The model id exactly as its adapter's endpoint takes it (and as `ai_usage.model` stores it). */
@@ -75,7 +94,12 @@ export interface BedrockModelInfo {
   /** What Ops shows. */
   label: string;
   adapter: BedrockAdapter;
-  /** The AWS model card the id was read from. */
+  /**
+   * What the model takes in, from the "Input Modalities" table of its AWS model card (`source`,
+   * read 2026-11-28). A model without "image" here is never sent an image (image-input.ts).
+   */
+  input: readonly BedrockModality[];
+  /** The AWS model card the id and the input modalities were read from. */
   source: string;
 }
 
@@ -85,6 +109,8 @@ export const BEDROCK_MODEL_INFO: readonly BedrockModelInfo[] = [
     id: "moonshotai.kimi-k2.5",
     label: "Kimi K2.5 (Moonshot AI)",
     adapter: "mantle",
+    // Model card: Input Modalities Text + Image (max image payload 3 MB); no Audio, Speech, Video.
+    input: ["text", "image"],
     source:
       "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-moonshot-ai-kimi-k2-5.html",
   },
@@ -92,12 +118,16 @@ export const BEDROCK_MODEL_INFO: readonly BedrockModelInfo[] = [
     id: "zai.glm-5",
     label: "GLM-5 (Z.ai)",
     adapter: "mantle",
+    // Model card: Input Modalities Text only.
+    input: ["text"],
     source: "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-zai-glm-5.html",
   },
   {
     id: "minimax.minimax-m2.5",
     label: "MiniMax M2.5",
     adapter: "mantle",
+    // Model card: Input Modalities Text only.
+    input: ["text"],
     source:
       "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-minimax-minimax-m2-5.html",
   },
@@ -105,6 +135,8 @@ export const BEDROCK_MODEL_INFO: readonly BedrockModelInfo[] = [
     id: "zai.glm-4.7-flash",
     label: "GLM-4.7 Flash (Z.ai)",
     adapter: "mantle",
+    // Model card: Input Modalities Text only.
+    input: ["text"],
     source:
       "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-zai-glm-4-7-flash.html",
   },
@@ -112,6 +144,8 @@ export const BEDROCK_MODEL_INFO: readonly BedrockModelInfo[] = [
     id: "openai.gpt-oss-20b",
     label: "gpt-oss-20b (OpenAI, open weights)",
     adapter: "mantle",
+    // Model card: Input Modalities Text only.
+    input: ["text"],
     source:
       "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-openai-gpt-oss-20b.html",
   },
@@ -160,27 +194,38 @@ export const BEDROCK_MODEL_ID = `^(?:${BEDROCK_MODELS.map(escapeRegExp).join("|"
 // --- Model tiers (ACA-2616) ----------------------------------------------------------------------
 
 /**
- * The three model tiers, by the class of model they need: `deep` (Opus-class: multi-step planning,
- * agentic tool loops), `main` (Sonnet-class: the assistant chat and help), `fast` (Haiku-class:
- * summaries, labels, classification, short translations). Which capability runs on which tier is
- * code (services/platform/ai/routing.ts `TIER_MAP`); which model each tier runs is the operator's
- * flag below, checked against the tier's allow-list on every call.
+ * The model tiers. Three text tiers, by the class of model they need: `deep` (Opus-class:
+ * multi-step planning, agentic tool loops), `main` (Sonnet-class: the assistant chat and help),
+ * `fast` (Haiku-class: summaries, labels, classification, short translations). Which capability
+ * runs on which text tier is code (services/platform/ai/routing.ts `TIER_MAP`). The fourth tier,
+ * `vision` (Idris r2), is picked by the request, never by the map: a call that carries an image
+ * runs on it, whatever its capability. Which model each tier runs is the operator's flag below,
+ * checked against the tier's allow-list on every call.
  */
-export type ModelTier = "deep" | "main" | "fast"; // written out: it travels on the wire
-export const MODEL_TIERS: readonly ModelTier[] = ["deep", "main", "fast"];
+export type ModelTier = "deep" | "main" | "fast" | "vision"; // written out: it travels on the wire
+/** The tiers a capability can be mapped to (every tier but vision). */
+export type TextModelTier = "deep" | "main" | "fast";
+export const MODEL_TIERS: readonly ModelTier[] = ["deep", "main", "fast", "vision"];
+export const TEXT_MODEL_TIERS: readonly TextModelTier[] = ["deep", "main", "fast"];
 
 /** The global flag that holds each tier's model id (Ops → Flags → AI model tiers). */
 export const MODEL_TIER_FLAG = {
   deep: "ai.model.deep",
   main: "ai.model.main",
   fast: "ai.model.fast",
+  vision: "ai.model.vision",
 } as const satisfies Record<ModelTier, string>;
 
-/** The models each tier may run (owner's final call, 28 Nov 2026), most preferred first. */
+/**
+ * The models each tier may run (owner's final call, 28 Nov 2026; vision: Idris r2), most preferred
+ * first. The vision tier lists only models whose model card takes images (`input` above): today
+ * Kimi K2.5 alone.
+ */
 export const MODEL_TIER_ALLOW: Readonly<Record<ModelTier, readonly string[]>> = {
   deep: ["moonshotai.kimi-k2.5", "zai.glm-5"],
   main: ["zai.glm-5", "minimax.minimax-m2.5", "moonshotai.kimi-k2.5"],
   fast: ["zai.glm-4.7-flash", "openai.gpt-oss-20b"],
+  vision: ["moonshotai.kimi-k2.5"],
 };
 
 /** What an empty tier flag means. */
@@ -188,6 +233,7 @@ export const MODEL_TIER_DEFAULT: Readonly<Record<ModelTier, string>> = {
   deep: "moonshotai.kimi-k2.5",
   main: "zai.glm-5",
   fast: "zai.glm-4.7-flash",
+  vision: "moonshotai.kimi-k2.5",
 };
 
 /**
@@ -204,7 +250,17 @@ export const MODEL_TIER_FALLBACK: Readonly<Record<ModelTier, Readonly<Record<str
     "moonshotai.kimi-k2.5": "zai.glm-5",
   },
   fast: { "zai.glm-4.7-flash": "openai.gpt-oss-20b", "openai.gpt-oss-20b": "zai.glm-4.7-flash" },
+  // No same-tier fallback: the vision tier has one model. Its fallback is `VISION_TEXT_FALLBACK`.
+  vision: {},
 };
+
+/**
+ * Where a vision call goes when its model is throttled (429) or fails on Bedrock's side (timeout,
+ * overload, 5xx) (Idris r2 addendum): GLM-5 answers WITHOUT the image (it takes text only), and the
+ * answer carries the `ai_image_not_read` notice so the person sees that the image was not read.
+ * Same provider and Region; it runs only if offered (so priced) there.
+ */
+export const VISION_TEXT_FALLBACK = "zai.glm-5";
 
 /**
  * Parked (not granted by AWS on our account, owner's note 28 Nov 2026): Anthropic's Claude 5.5 on
@@ -219,6 +275,8 @@ export const MODEL_TIER_PARKED: Readonly<Record<ModelTier, string>> = {
   deep: "eu.anthropic.claude-opus-5-5",
   main: "eu.anthropic.claude-sonnet-5-5",
   fast: "eu.anthropic.claude-haiku-5-5",
+  // Claude Sonnet 5.5 takes images (its model card), so it is the parked vision model too.
+  vision: "eu.anthropic.claude-sonnet-5-5",
 };
 
 /** A tier's model as the flag names it: empty → the tier's default; allowed → it; else → null. */
@@ -235,6 +293,14 @@ export const bedrockOfferedIn = (model: string, region: string): boolean =>
 /** The adapter a Bedrock model needs (an unknown id reads as Mantle, the only one offered). */
 export const bedrockAdapterOf = (model: string): BedrockAdapter =>
   BEDROCK_MODEL_INFO.find((m) => m.id === model)?.adapter ?? "mantle";
+
+/**
+ * Whether a Bedrock model takes images (its model card's input modalities, `BEDROCK_MODEL_INFO`).
+ * An id not in the catalogue reads as text only: an image is never sent to a model not known to
+ * read it.
+ */
+export const bedrockTakesImages = (model: string): boolean =>
+  BEDROCK_MODEL_INFO.find((m) => m.id === model)?.input.includes("image") ?? false;
 
 /** What Ops shows for a model id (the id itself when it is not in the catalogue). */
 export const bedrockModelLabel = (model: string): string =>

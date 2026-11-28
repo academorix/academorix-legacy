@@ -20,6 +20,7 @@ import {
   usesFakeEngine,
   type AiProvider,
 } from "./config";
+import { IMAGE_TEXT_ONLY_REFUSED, imagesFitModel, type EngineImage } from "./image-input";
 import { DEFAULT_INFERENCE_GEO, type InferenceGeo } from "./inference-geo";
 import { redactPii } from "./redact";
 import { coded } from "../../lib/errors";
@@ -56,6 +57,11 @@ export interface EngineRequest {
   maxOutputTokens: number;
   /** Product-defined tools (input schema already parsed); when set the model must call one. */
   tools?: readonly EngineTool[];
+  /**
+   * Images for the model (image-input.ts: shape and consent already checked). Sent only to a model
+   * that takes images: any other model refuses the call before the SDK is reached (`sdkEngine`).
+   */
+  images?: readonly EngineImage[];
 }
 
 export interface EngineTool {
@@ -347,6 +353,32 @@ export function providerEngine(
   return sdkEngine(p, model(p, apiKey, modelId, region, fetchImpl), modelId, geo);
 }
 
+/**
+ * The prompt the SDK gets: the text alone, or (with images) one user message with the images first
+ * and the text after them (Moonshot's model cards: images before text read best). Refuses an image
+ * for a model that reads text only, the engine's last check (Idris r2): an image is NEVER sent to
+ * a text-only model, whatever routed it here.
+ */
+export function promptFor(
+  p: AiProvider,
+  modelId: string,
+  r: Pick<EngineRequest, "prompt" | "images">,
+): AiSdk.ModelMessage[] | string {
+  const images = r.images ?? [];
+  if (!images.length) return r.prompt;
+  if (!imagesFitModel(p, modelId, images))
+    throw coded.failedPrecondition("ai_image_text_only_model", IMAGE_TEXT_ONLY_REFUSED);
+  return [
+    {
+      role: "user",
+      content: [
+        ...images.map((i) => ({ type: "image" as const, image: i.data, mediaType: i.mediaType })),
+        { type: "text" as const, text: r.prompt },
+      ],
+    },
+  ];
+}
+
 /** The engine over an AI SDK model (the real providers, and Bedrock's SDK under its fake). */
 function sdkEngine(
   p: AiProvider,
@@ -370,10 +402,11 @@ function sdkEngine(
       // No `execute`: the SDK returns the calls and stops; the product applies them after review.
       // toolChoice "auto": current Claude models reject forced tool use (any / tool → 400); the
       // product's prompt names the tool and treats "no call" as an empty proposal.
+      const prompt = promptFor(p, modelId, r);
       const res = await generateText({
         model: m,
         system: r.system,
-        prompt: r.prompt,
+        prompt,
         maxOutputTokens: r.maxOutputTokens,
         ...(tools ? { tools, toolChoice: "auto" as const } : {}),
         ...providerOptionsFor(p, geo, modelId),
@@ -389,10 +422,11 @@ function sdkEngine(
       };
     },
     stream(r) {
+      const prompt = promptFor(p, modelId, r);
       const res = aiSdk().streamText({
         model: m,
         system: r.system,
-        prompt: r.prompt,
+        prompt,
         maxOutputTokens: r.maxOutputTokens,
         ...providerOptionsFor(p, geo, modelId),
       });

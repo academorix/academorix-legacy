@@ -604,13 +604,14 @@ const offEverywhere = (label: string, tenantOverridable: boolean): FlagDefinitio
   userOverridable: false,
 });
 
-/** The three tier flags (`ai.model.deep` / `ai.model.main` / `ai.model.fast`), one per tier. */
+/** The tier flags (`ai.model.deep` / `.main` / `.fast` / `.vision`), one per tier. */
 type TierFlagKey = (typeof MODEL_TIER_FLAG)[ModelTier];
 function tierFlags(): Record<TierFlagKey, FlagDefinition<"string">> {
   const LABEL: Record<ModelTier, string> = {
     deep: "Academorix AI: deep tier model on Bedrock (planning, agentic loops)",
     main: "Academorix AI: main tier model on Bedrock (assistant chat, help)",
     fast: "Academorix AI: fast tier model on Bedrock (summaries, labels, classify)",
+    vision: "Academorix AI: vision tier model on Bedrock (any call with an image)",
   };
   const def = (tier: ModelTier): FlagDefinition<"string"> => {
     const d = MODEL_TIER_DEFAULT[tier];
@@ -628,6 +629,7 @@ function tierFlags(): Record<TierFlagKey, FlagDefinition<"string">> {
     [MODEL_TIER_FLAG.deep]: def("deep"),
     [MODEL_TIER_FLAG.main]: def("main"),
     [MODEL_TIER_FLAG.fast]: def("fast"),
+    [MODEL_TIER_FLAG.vision]: def("vision"),
   } satisfies Record<TierFlagKey, FlagDefinition<"string">>;
 }
 
@@ -812,8 +814,10 @@ export const CAPABILITY_FLAGS = {
   /**
    * The model each tier runs on Amazon Bedrock (ACA-2616, owner's final call 28 Nov 2026): `deep`
    * (Opus-class planning and agentic loops), `main` (Sonnet-class: the assistant chat and help),
-   * `fast` (Haiku-class: summaries, labels, classification, short translations). Which capability
-   * runs on which tier is code (services/platform/ai/routing.ts `TIER_MAP`). Each value must be on
+   * `fast` (Haiku-class: summaries, labels, classification, short translations), and `vision`
+   * (Idris r2: any call that carries an image, whatever its capability; Kimi K2.5 only, the one
+   * allow-listed model that takes images). Which capability runs on which text tier is code
+   * (services/platform/ai/routing.ts `TIER_MAP`). Each value must be on
    * its tier's allow-list (bedrock-offers.ts `MODEL_TIER_ALLOW`), so the Ops selector offers those
    * only; empty means the tier's default. The server also refuses a model with no offer (so no
    * price) in the Region in effect, at the Ops write and on every call. Global only. Replaces
@@ -1736,7 +1740,7 @@ export function moveLegacyOverrides(overrides: OverrideMap): {
   return { overrides: out, dropped };
 }
 
-/** The tier flag keys, in tier order (deep, main, fast). */
+/** The tier flag keys, in tier order (deep, main, fast, vision). */
 export const MODEL_TIER_FLAG_KEYS: readonly TierFlagKey[] = MODEL_TIERS.map(
   (t) => MODEL_TIER_FLAG[t],
 );

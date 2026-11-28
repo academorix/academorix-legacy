@@ -275,7 +275,12 @@ describe("the staging smoke check (POST /ai/operator/tier-smoke)", () => {
     llm.scriptBedrock([]);
     const r = await runTierSmoke(
       "eu-north-1",
-      { deep: "moonshotai.kimi-k2.5", main: "zai.glm-5", fast: "zai.glm-4.7-flash" },
+      {
+        deep: "moonshotai.kimi-k2.5",
+        main: "zai.glm-5",
+        fast: "zai.glm-4.7-flash",
+        vision: "moonshotai.kimi-k2.5",
+      },
       "us",
     );
     expect(llm.bedrockCalls().map((c) => [c.modelId, c.region])).toEqual([
@@ -297,10 +302,17 @@ describe("the staging smoke check (POST /ai/operator/tier-smoke)", () => {
       tiers: ["deep", "main"],
       inEffectFor: ["main"],
     });
+    // Kimi K2.5 is on the vision tier too; its probe is the same text-only "ping".
+    expect(r.models.find((m) => m.model === "moonshotai.kimi-k2.5")).toMatchObject({
+      tiers: ["deep", "main", "vision"],
+      inEffectFor: ["deep", "vision"],
+    });
     expect(r.tiers).toEqual([
       { tier: "deep", model: "moonshotai.kimi-k2.5", fallback: "zai.glm-5" },
       { tier: "main", model: "zai.glm-5", fallback: "minimax.minimax-m2.5" },
       { tier: "fast", model: "zai.glm-4.7-flash", fallback: null },
+      // The vision tier's fallback is GLM-5 answering without the image.
+      { tier: "vision", model: "moonshotai.kimi-k2.5", fallback: "zai.glm-5" },
     ]);
     expect(r.pass).toBe(true);
   });
@@ -309,7 +321,12 @@ describe("the staging smoke check (POST /ai/operator/tier-smoke)", () => {
     llm.scriptBedrock([{ text: "ok" }, { text: "ok" }, { fail: 403 }, { text: "ok" }]);
     const r = await runTierSmoke(
       "eu-north-1",
-      { deep: "moonshotai.kimi-k2.5", main: "zai.glm-5", fast: "zai.glm-4.7-flash" },
+      {
+        deep: "moonshotai.kimi-k2.5",
+        main: "zai.glm-5",
+        fast: "zai.glm-4.7-flash",
+        vision: "moonshotai.kimi-k2.5",
+      },
       "us",
     );
     expect(r.models.find((m) => m.model === "minimax.minimax-m2.5")).toMatchObject({

@@ -1,10 +1,11 @@
+import { AI_IMAGE_CONSENT_MESSAGE, type AiNotice } from "@academorix/api";
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { AI_NOTICE_VERSION, aiCreditAllowance } from "@academorix/domain";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { appMeta } from "encore.dev";
 import { api, APIError, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
-import { tenancy } from "~encore/clients";
+import { safety, tenancy } from "~encore/clients";
 import {
   byCapabilityFrom,
   capabilityExceptions,
@@ -33,7 +34,19 @@ import {
   tierFallbackModel,
   tierModelFrom,
   tierModelRefused,
+  VISION_TEXT_FALLBACK,
 } from "./bedrock-policy";
+import {
+  IMAGE_NOT_READ_SYSTEM,
+  IMAGE_SHAPE_REFUSED,
+  IMAGE_TEXT_ONLY_REFUSED,
+  checkImages,
+  imageConsentProblem,
+  photoSubjects,
+  type AiImageInput,
+  type CheckedImage,
+  type EngineImage,
+} from "./image-input";
 import { bedrockRouteGateApplies, bedrockRouteOpen, liveLegalVersion } from "./bedrock-route-gate";
 import { inferenceGeoFrom, type InferenceGeo } from "./inference-geo";
 import { providerHealth, type ProviderHealth } from "./provider-health";
@@ -83,7 +96,7 @@ import { getOrm } from "./orm";
 import { redactPii } from "./redact";
 import {
   anthropicTierFor,
-  bedrockTierFor,
+  bedrockCallTier,
   pickAnthropicModel,
   tierOf,
   type ModelTier,
@@ -222,6 +235,7 @@ export async function modelIdFor(p: AiProvider): Promise<string> {
 function tierFlag(tier: ModelTier): Promise<{ value: string }> {
   if (tier === "deep") return flags.capabilityText({ key: "ai.model.deep" });
   if (tier === "fast") return flags.capabilityText({ key: "ai.model.fast" });
+  if (tier === "vision") return flags.capabilityText({ key: "ai.model.vision" });
   return flags.capabilityText({ key: "ai.model.main" });
 }
 
@@ -230,16 +244,23 @@ function tierFlag(tier: ModelTier): Promise<{ value: string }> {
  * capability's tier (`TIER_MAP`), else the product's own; the tier's flag must name a model on the
  * tier's allow-list, else the call is refused before anything is spent. The Claude API: the
  * product's own tier, today's behaviour (fast = `ai.anthropic.smallModel`). Deep and fast only
- * while the operator's `ai.routing.smallModel` flag is on; off, every call runs on main.
+ * while the operator's `ai.routing.smallModel` flag is on; off, every text call runs on main. A
+ * Bedrock call that carries an image runs on the vision tier (`ai.model.vision`) whatever its tier
+ * and whatever the routing flag: an image never goes to a text-only model (image-input.ts). On the
+ * Claude API an image call keeps the product's tier (every Claude model reads images).
  */
 export async function routedModel(
   p: AiProvider,
   asked: ModelTier,
   capability: string | null = null,
+  /** The call needs vision (it carries an image, or asked for `needs: ["vision"]`). */
+  vision = false,
 ): Promise<{ model: string; tier: ModelTier }> {
-  const want = p === "bedrock" ? bedrockTierFor(capability, asked) : anthropicTierFor(asked);
+  const want: ModelTier =
+    p === "bedrock" ? bedrockCallTier(capability, asked, vision) : anthropicTierFor(asked);
   const routingOn =
-    want !== "main" && (await flags.capabilityFlag({ key: "ai.routing.smallModel" })).on;
+    want === "vision" ||
+    (want !== "main" && (await flags.capabilityFlag({ key: "ai.routing.smallModel" })).on);
   const tier: ModelTier = routingOn ? want : "main";
   if (p === "bedrock") {
     // Bedrock runs allow-listed models only (bedrock-policy.ts): any other id is refused, never run.
@@ -301,7 +322,9 @@ async function pickFor(
 ): Promise<ProviderPick> {
   const missing = missingFeature(provider, needs);
   if (missing) throw coded.failedPrecondition("ai_not_with_provider", NOT_WITH_PROVIDER[missing]);
-  const { model, tier } = await routedModel(provider, asked, capability);
+  // A call that needs vision (every call with an image needs it, `prepare`) runs on a model that
+  // reads images: on Bedrock the vision tier.
+  const { model, tier } = await routedModel(provider, asked, capability, needs.includes("vision"));
   const region = provider === "bedrock" ? await bedrockRegion() : null;
   // The model must be offered in that Region (AI-D7): a pair off the allow-list never runs.
   if (region !== null && !bedrockOffered(model, region))
@@ -463,6 +486,15 @@ export interface GenerateRequest {
    * anything is spent or sent, never answered without it.
    */
   needs?: string[];
+  /**
+   * Images for the model (generate and stream; Idris r2, image-input.ts): at most 4, each a PNG,
+   * JPEG, WebP or GIF as base64, at most 3 MB, with its kind: "document" or "receipt" (no person),
+   * or "photo" (it may show a child: `athleteIds` names everyone it may show, and each needs BOTH a
+   * photo consent in force AND a current AI consent, else the call is refused with
+   * `ai_image_consent_missing` before anything is spent or sent). On Bedrock a call with an image
+   * runs on the vision tier (`ai.model.vision`); a text-only model is never sent one.
+   */
+  images?: AiImageInput[];
 }
 
 export interface AiToolDefinition {
@@ -493,6 +525,12 @@ export interface GenerateResult {
   toolCalls: AiToolCall[];
   /** Credits this call was charged (ADR 0038; from the ledger, never the model's text). */
   credits: number;
+  /**
+   * What the person should see next to the answer (@academorix/api `AiNotice`): "ai_image_not_read"
+   * when the vision model was busy or down and a text model answered without the image. Absent
+   * when none.
+   */
+  notices?: AiNotice[];
 }
 
 interface Prepared extends Admitted {
@@ -503,6 +541,8 @@ interface Prepared extends Admitted {
   maxOutputTokens: number;
   redactions: number;
   tools?: EngineTool[];
+  /** The checked images (consent passed); empty when none. */
+  images: EngineImage[];
 }
 
 const TOOL_NAME = /^[a-z][a-z0-9_]{0,63}$/;
@@ -567,16 +607,28 @@ export interface AdmittedRoute {
   needs: readonly RequirableFeature[];
   /** The product capability (the Bedrock tier map reads it). */
   capability: string | null;
+  /**
+   * The call carries an image: it never moves to the other provider, and its vision tier's
+   * text-only fallback runs without the image (image-input.ts). A call that only `needs` vision,
+   * with no image, takes no fallback (it is never answered without vision).
+   */
+  images: boolean;
 }
 
 const routeOf = (
   stored: string | null | undefined,
-  opts: { tier?: ModelTier; needs?: readonly RequirableFeature[]; capability?: string | null },
+  opts: {
+    tier?: ModelTier;
+    needs?: readonly RequirableFeature[];
+    capability?: string | null;
+    images?: boolean;
+  },
 ): AdmittedRoute => ({
   stored: stored ?? null,
   tier: opts.tier ?? "main",
   needs: [...(opts.needs ?? [])],
   capability: opts.capability ?? null,
+  images: opts.images ?? false,
 });
 
 /** What every model call needs before it may go ahead (generate, stream and each step). */
@@ -659,6 +711,8 @@ export async function admit(
     capability?: string | null;
     /** Provider features the call needs (refused before the credit when missing). */
     needs?: readonly RequirableFeature[];
+    /** The call carries an image (no provider fallback; a vision fallback drops it). */
+    images?: boolean;
   } = {
     chargesCredit: true,
     userLimit: true,
@@ -721,6 +775,7 @@ async function admitPriced(
     turnId?: string | null;
     capability?: string | null;
     needs?: readonly RequirableFeature[];
+    images?: boolean;
   },
 ): Promise<Admitted> {
   const legacy = await withTenant(await getOrm(), a, async (em) =>
@@ -815,6 +870,14 @@ async function prepare(req: GenerateRequest): Promise<Prepared> {
       "ai_web_search_runs_in_step_web_mode_only",
       "web search runs in ai.step's web mode only",
     );
+  // Images enter the engine here (Idris r2, image-input.ts): shape, then the photo + AI consent of
+  // everyone a photo may show, before any credit, limit or provider is touched.
+  const checked = checkImages(req.images);
+  if (!checked.ok)
+    throw coded.invalidArgument("ai_image_invalid", IMAGE_SHAPE_REFUSED[checked.problem]);
+  await assertImageConsent(checked.images);
+  const hasImages = checked.images.length > 0;
+  if (hasImages && !needs.includes("vision")) needs.push("vision");
   const turn = sideTaskTurn(req.turnId);
   const x = await admit(a, {
     chargesCredit: true,
@@ -823,6 +886,7 @@ async function prepare(req: GenerateRequest): Promise<Prepared> {
     ...(turn ? { turnId: turn.id } : {}),
     capability: req.capability,
     needs,
+    images: hasImages,
   });
 
   const s = redactPii(req.system);
@@ -835,7 +899,31 @@ async function prepare(req: GenerateRequest): Promise<Prepared> {
     redactions: s.count + p.count,
     ...(tools ? { tools } : {}),
     ...(turn ? { turn } : {}),
+    images: checked.images.map((i) => ({ mediaType: i.mediaType, data: i.data })),
   };
+}
+
+/**
+ * The privacy rule for images (image-input.ts `imageConsentProblem`), with the consents read from
+ * safety on every call as the caller, in the caller's academy (so a withdrawal applies to the very
+ * next call): a photo goes to AI only when everyone it may show has BOTH a photo consent in force
+ * AND a current AI consent; a photo that names nobody is refused. Documents and receipts need no
+ * athlete consent. Fails closed: a safety error refuses the call.
+ */
+async function assertImageConsent(images: readonly CheckedImage[]): Promise<void> {
+  if (!images.some((i) => i.kind === "photo")) return;
+  const subjects = photoSubjects(images);
+  const [photo, aiOk] = subjects.length
+    ? await Promise.all([
+        safety.photoConsents({ athleteIds: subjects }),
+        safety.aiConsents({ athleteIds: subjects }),
+      ])
+    : [{ allowed: [] }, { allowed: [] }];
+  const problem = imageConsentProblem(images, {
+    photo: new Set(photo.allowed),
+    ai: new Set(aiOk.allowed),
+  });
+  if (problem) throw coded.failedPrecondition("ai_image_consent_missing", AI_IMAGE_CONSENT_MESSAGE);
 }
 
 /** A side task's question (GenerateRequest.turnId): a UUID, metered as step 0; absent = none. */
@@ -1067,7 +1155,13 @@ export async function fallbackFor(
   x: Admitted,
   e: unknown,
   capability: string,
-): Promise<{ pick: ProviderPick; trigger: FallbackTrigger; kind: "model" | "provider" } | null> {
+): Promise<{
+  pick: ProviderPick;
+  trigger: FallbackTrigger;
+  kind: "model" | "provider";
+  /** The fallback reads text only: send it WITHOUT the images and add the notice (vision). */
+  dropsImages: boolean;
+} | null> {
   if (!x.route || x.keySource === "academy") return null;
   try {
     if (!(await platformAiOn()) || (await capabilityOff(capability))) return null;
@@ -1080,9 +1174,14 @@ export async function fallbackFor(
         tier: x.tier,
         capability,
         trigger: byModel.trigger,
+        dropsImages: byModel.dropsImages,
       });
       return { ...byModel, kind: "model" };
     }
+    // A call with an image (or one that needs vision) never moves to the other provider: its one
+    // fallback is the text model without the image (Idris r2 addendum), so the image never goes
+    // anywhere else.
+    if (x.route.images || x.route.needs.includes("vision")) return null;
     const trigger = fallbackTrigger(e);
     if (!trigger) return null;
     const target = fallbackProvider({
@@ -1102,22 +1201,29 @@ export async function fallbackFor(
       capability,
       trigger,
     });
-    return { pick, trigger, kind: "provider" };
+    return { pick, trigger, kind: "provider", dropsImages: false };
   } catch {
     return null;
   }
 }
 
-/** The Bedrock model fallback a failed call may take (`fallbackFor` step 1), or null. */
+/**
+ * The Bedrock model fallback a failed call may take (`fallbackFor` step 1), or null. A vision call
+ * (Idris r2 addendum) moves to GLM-5 (`VISION_TEXT_FALLBACK`), which reads text only: it runs as a
+ * main-tier call WITHOUT the image (`dropsImages`), and the answer carries `ai_image_not_read`.
+ */
 async function modelFallbackFor(
   x: Admitted,
   e: unknown,
-): Promise<{ pick: ProviderPick; trigger: FallbackTrigger } | null> {
+): Promise<{ pick: ProviderPick; trigger: FallbackTrigger; dropsImages: boolean } | null> {
   if (x.provider !== "bedrock" || x.region === null) return null;
   const trigger = modelFallbackTrigger(e);
   if (!trigger) return null;
-  const to = tierFallbackModel(x.tier, x.model);
-  if (to === null || !bedrockOffered(to, x.region)) return null;
+  const vision = x.tier === "vision";
+  // A vision call with no image (it only `needs` vision) is never answered without vision.
+  if (vision && !x.route?.images) return null;
+  const to = vision ? VISION_TEXT_FALLBACK : tierFallbackModel(x.tier, x.model);
+  if (to === null || to === x.model || !bedrockOffered(to, x.region)) return null;
   if (x.tokenPriced && !isPriced(to, new Date(), x.region)) return null;
   const status = await modelStatusOf(x.provider, to);
   if (status !== "unknown" && status !== "callable") return null;
@@ -1127,11 +1233,31 @@ async function modelFallbackFor(
       model: to,
       inferenceGeo: x.inferenceGeo,
       region: x.region,
-      tier: x.tier,
+      tier: vision ? "main" : x.tier,
     },
     trigger,
+    dropsImages: vision,
   };
 }
+
+/**
+ * The request a fallback runs: the same redacted request, and for a text-only fallback of a vision
+ * call the same text WITHOUT the images plus one system line, so the answer says it could not see
+ * the image. Never the image to a text-only model.
+ */
+function fallbackRequest(first: Prepared, pick: ProviderPick, dropsImages: boolean): Prepared {
+  if (!dropsImages) return { ...first, ...pick };
+  return {
+    ...first,
+    ...pick,
+    images: [],
+    system: `${first.system}\n\n${IMAGE_NOT_READ_SYSTEM}`,
+  };
+}
+
+/** The notices an answer carries (a fallback that dropped the image). */
+const noticesOf = (dropsImages: boolean): { notices?: AiNotice[] } =>
+  dropsImages ? { notices: ["ai_image_not_read"] } : {};
 
 /**
  * Logs why the provider failed and returns what the caller sees. Neither carries the provider's
@@ -1146,6 +1272,9 @@ export const logFailure = (
   /** The call ran on the academy's own key (AI-D11): its failure is the academy's alone. */
   academyKey = false,
 ) => {
+  // The engine's own refusal to send an image to a text-only model (engine.ts `promptFor`): a typed
+  // answer, never a provider failure (nothing was sent).
+  if (e instanceof APIError && e.message === IMAGE_TEXT_ONLY_REFUSED) return e;
   const f = providerFailure(e);
   const kind = classifyProviderFailure(f);
   warn("ai provider call failed", {
@@ -1194,6 +1323,7 @@ export const generate = api(
         );
         let res: Awaited<ReturnType<typeof engine.generate>>;
         let moved: MeterOptions = {};
+        let dropped = false;
         try {
           res = await engine.generate(x);
         } catch (e) {
@@ -1204,10 +1334,12 @@ export const generate = api(
             throw err;
           }
           // AI-D9 / ACA-2616: the first attempt is metered as an error and its credit hold kept;
-          // the same redacted request runs once more on the fallback model or provider.
+          // the same redacted request runs once more on the fallback model or provider (a vision
+          // call's text-only fallback without the image, Idris r2).
           await meterRow(x, req, engine, NO_USAGE, "error", x.turn, null, { keepHold: true });
           moved = { fallback: { from: x.provider, fromModel: engine.model, trigger: fb.trigger } };
-          x = { ...first, ...fb.pick };
+          dropped = fb.dropsImages;
+          x = fallbackRequest(first, fb.pick, fb.dropsImages);
           engine = engineFor(x.provider, x.model, x.inferenceGeo, x.region ?? undefined);
           try {
             res = await engine.generate(x);
@@ -1230,6 +1362,7 @@ export const generate = api(
           model: engine.model,
           redactions: x.redactions,
           toolCalls: res.toolCalls,
+          ...noticesOf(dropped),
         };
       }),
     ),
@@ -1348,6 +1481,8 @@ export interface StreamFrame {
   redactions?: number;
   code?: string;
   message?: string;
+  /** On `done`: the notices the answer carries (`GenerateResult.notices`); absent when none. */
+  notices?: AiNotice[];
 }
 
 export const stream = api.streamInOut<StreamRequestFrame, StreamFrame>(
@@ -1385,6 +1520,7 @@ export const stream = api.streamInOut<StreamRequestFrame, StreamFrame>(
           await out.done; // a refusal surfaces here, after any partial text (chat holds it unseen)
         };
         let moved: MeterOptions = {};
+        let dropped = false;
         try {
           await pump();
         } catch (e) {
@@ -1398,7 +1534,8 @@ export const stream = api.streamInOut<StreamRequestFrame, StreamFrame>(
           }
           await meterRow(x, req, engine, NO_USAGE, "error", undefined, null, { keepHold: true });
           moved = { fallback: { from: x.provider, fromModel: engine.model, trigger: fb.trigger } };
-          x = { ...first, ...fb.pick };
+          dropped = fb.dropsImages;
+          x = fallbackRequest(first, fb.pick, fb.dropsImages);
           engine = engineFor(x.provider, x.model, x.inferenceGeo, x.region ?? undefined);
           out = engine.stream(x);
           try {
@@ -1421,6 +1558,7 @@ export const stream = api.streamInOut<StreamRequestFrame, StreamFrame>(
           provider: engine.provider,
           model: engine.model,
           redactions: x.redactions,
+          ...noticesOf(dropped),
         });
       } catch (e) {
         const err = e instanceof APIError ? e : APIError.internal("generation failed");

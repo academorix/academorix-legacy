@@ -541,6 +541,7 @@ export namespace ai {
             deep: string | null
             main: string | null
             fast: string | null
+            vision: string | null
         }
 
         bedrockRegion: string | null
@@ -579,12 +580,13 @@ export namespace ai {
         offers: ProviderSwitchOffer[]
 
         /**
-         * The model tiers (ACA-2616): each tier's allowed models and its default (Ops → Flags).
+         * The model tiers (ACA-2616; vision: Idris r2): each tier's allowed models and its default.
          */
         tiers: {
             deep: TierRule
             main: TierRule
             fast: TierRule
+            vision: TierRule
         }
 
         defaultRegion: string
@@ -693,7 +695,8 @@ export namespace ai {
         model: string | null
 
         /**
-         * Where a throttle or an outage moves it; null when it has no fallback offered here.
+         * Where a throttle or an outage moves it; null when it has no fallback offered here. For the
+         * vision tier: GLM-5, which answers without the image.
          */
         fallback: string | null
     }

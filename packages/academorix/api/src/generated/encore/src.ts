@@ -446,13 +446,15 @@ export namespace src {
     export type MarketingPersona = "guardian" | "adult_athlete"
 
     /**
-     * The three model tiers, by the class of model they need: `deep` (Opus-class: multi-step planning,
-     * agentic tool loops), `main` (Sonnet-class: the assistant chat and help), `fast` (Haiku-class:
-     * summaries, labels, classification, short translations). Which capability runs on which tier is
-     * code (services/platform/ai/routing.ts `TIER_MAP`); which model each tier runs is the operator's
-     * flag below, checked against the tier's allow-list on every call.
+     * The model tiers. Three text tiers, by the class of model they need: `deep` (Opus-class:
+     * multi-step planning, agentic tool loops), `main` (Sonnet-class: the assistant chat and help),
+     * `fast` (Haiku-class: summaries, labels, classification, short translations). Which capability
+     * runs on which text tier is code (services/platform/ai/routing.ts `TIER_MAP`). The fourth tier,
+     * `vision` (Idris r2), is picked by the request, never by the map: a call that carries an image
+     * runs on it, whatever its capability. Which model each tier runs is the operator's flag below,
+     * checked against the tier's allow-list on every call.
      */
-    export type ModelTier = "deep" | "main" | "fast"
+    export type ModelTier = "deep" | "main" | "fast" | "vision"
 
     /**
      * Money is always integer minor units + ISO 4217 currency. Never a float.

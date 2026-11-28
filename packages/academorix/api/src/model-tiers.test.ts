@@ -9,8 +9,11 @@ import {
   MODEL_TIER_FLAG,
   MODEL_TIER_PARKED,
   MODEL_TIERS,
+  TEXT_MODEL_TIERS,
+  VISION_TEXT_FALLBACK,
   bedrockAdapterOf,
   bedrockOfferedIn,
+  bedrockTakesImages,
   tierModelFrom,
 } from "./bedrock-offers";
 import {
@@ -27,17 +30,21 @@ import {
  */
 
 describe("tier allow-lists (owner's final call, 28 Nov 2026)", () => {
-  it("deep, main and fast allow exactly the owner's models, defaults first", () => {
+  it("deep, main, fast and vision allow exactly the owner's models, defaults first", () => {
     expect(MODEL_TIER_ALLOW).toEqual({
       deep: ["moonshotai.kimi-k2.5", "zai.glm-5"],
       main: ["zai.glm-5", "minimax.minimax-m2.5", "moonshotai.kimi-k2.5"],
       fast: ["zai.glm-4.7-flash", "openai.gpt-oss-20b"],
+      vision: ["moonshotai.kimi-k2.5"],
     });
     expect(MODEL_TIER_DEFAULT).toEqual({
       deep: "moonshotai.kimi-k2.5",
       main: "zai.glm-5",
       fast: "zai.glm-4.7-flash",
+      vision: "moonshotai.kimi-k2.5",
     });
+    expect(TEXT_MODEL_TIERS).toEqual(["deep", "main", "fast"]);
+    expect(MODEL_TIERS).toEqual(["deep", "main", "fast", "vision"]);
     for (const t of MODEL_TIERS) expect(MODEL_TIER_ALLOW[t][0]).toBe(MODEL_TIER_DEFAULT[t]);
   });
 
@@ -71,6 +78,51 @@ describe("tier allow-lists (owner's final call, 28 Nov 2026)", () => {
     expect(tierModelFrom("fast", "zai.glm-5")).toBeNull();
     expect(tierModelFrom("deep", "zai.glm-4.7-flash")).toBeNull();
     expect(tierModelFrom("main", "eu.anthropic.claude-sonnet-5-5")).toBeNull();
+    expect(tierModelFrom("vision", "")).toBe("moonshotai.kimi-k2.5");
+    for (const id of [
+      "zai.glm-5",
+      "minimax.minimax-m2.5",
+      "zai.glm-4.7-flash",
+      "openai.gpt-oss-20b",
+    ])
+      expect(tierModelFrom("vision", id), id).toBeNull();
+  });
+});
+
+describe("input modalities (Idris r2: from the AWS model cards)", () => {
+  it("Kimi K2.5 takes text and images; GLM-5, GLM-4.7 Flash, MiniMax M2.5, gpt-oss-20b text only", () => {
+    expect(Object.fromEntries(BEDROCK_MODEL_INFO.map((m) => [m.id, [...m.input]]))).toEqual({
+      "moonshotai.kimi-k2.5": ["text", "image"],
+      "zai.glm-5": ["text"],
+      "minimax.minimax-m2.5": ["text"],
+      "zai.glm-4.7-flash": ["text"],
+      "openai.gpt-oss-20b": ["text"],
+    });
+    expect(bedrockTakesImages("moonshotai.kimi-k2.5")).toBe(true);
+    for (const id of [
+      "zai.glm-5",
+      "minimax.minimax-m2.5",
+      "zai.glm-4.7-flash",
+      "openai.gpt-oss-20b",
+    ])
+      expect(bedrockTakesImages(id), id).toBe(false);
+    // An id the catalogue doesn't know reads as text only.
+    expect(bedrockTakesImages("moonshotai.kimi-k3")).toBe(false);
+  });
+
+  it("every vision model takes images; every model takes text; no audio or video exists", () => {
+    for (const id of MODEL_TIER_ALLOW.vision) expect(bedrockTakesImages(id), id).toBe(true);
+    for (const m of BEDROCK_MODEL_INFO) {
+      expect(m.input, m.id).toContain("text");
+      for (const x of m.input) expect(["text", "image"]).toContain(x);
+    }
+  });
+
+  it("the vision fallback is GLM-5, a text-only main-tier model offered in eu-north-1", () => {
+    expect(VISION_TEXT_FALLBACK).toBe("zai.glm-5");
+    expect(bedrockTakesImages(VISION_TEXT_FALLBACK)).toBe(false);
+    expect(MODEL_TIER_ALLOW.main).toContain(VISION_TEXT_FALLBACK);
+    expect(bedrockOfferedIn(VISION_TEXT_FALLBACK, "eu-north-1")).toBe(true);
   });
 });
 
@@ -81,8 +133,10 @@ describe("tier fallbacks", () => {
     expect(MODEL_TIER_FALLBACK.fast["zai.glm-4.7-flash"]).toBe("openai.gpt-oss-20b");
   });
 
-  it("every allowed model has one fallback, inside its own tier and never itself", () => {
-    for (const t of MODEL_TIERS) {
+  it("every allowed text-tier model has one fallback, inside its own tier and never itself", () => {
+    // The vision tier has none of its own: its fallback is GLM-5 without the image (above).
+    expect(MODEL_TIER_FALLBACK.vision).toEqual({});
+    for (const t of TEXT_MODEL_TIERS) {
       expect(Object.keys(MODEL_TIER_FALLBACK[t]).sort()).toEqual([...MODEL_TIER_ALLOW[t]].sort());
       for (const [from, to] of Object.entries(MODEL_TIER_FALLBACK[t])) {
         expect(MODEL_TIER_ALLOW[t], `${t}: ${from} → ${to}`).toContain(to);
@@ -98,6 +152,7 @@ describe("the parked Claude slot (data only, no redesign)", () => {
       deep: "eu.anthropic.claude-opus-5-5",
       main: "eu.anthropic.claude-sonnet-5-5",
       fast: "eu.anthropic.claude-haiku-5-5",
+      vision: "eu.anthropic.claude-sonnet-5-5",
     });
     for (const t of MODEL_TIERS) {
       const id = MODEL_TIER_PARKED[t];
@@ -110,7 +165,12 @@ describe("the parked Claude slot (data only, no redesign)", () => {
 
 describe("tier flags", () => {
   it("one global text flag per tier whose enum is the tier's allow-list", () => {
-    expect(MODEL_TIER_FLAG_KEYS).toEqual(["ai.model.deep", "ai.model.main", "ai.model.fast"]);
+    expect(MODEL_TIER_FLAG_KEYS).toEqual([
+      "ai.model.deep",
+      "ai.model.main",
+      "ai.model.fast",
+      "ai.model.vision",
+    ]);
     for (const t of MODEL_TIERS) {
       const def = FLAG_CATALOGUE[MODEL_TIER_FLAG[t]];
       expect(def.type).toBe("string");

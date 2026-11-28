@@ -20,8 +20,8 @@
  * entry in bedrock-offers.ts, and widen the capability matrix (provider-features.ts) only on
  * purpose.
  *
- * The model tiers (ACA-2616): `ai.model.deep`, `ai.model.main` and `ai.model.fast` name each
- * tier's model, checked against the tier's allow-list (`MODEL_TIER_ALLOW` in bedrock-offers.ts);
+ * The model tiers (ACA-2616): `ai.model.deep`, `ai.model.main`, `ai.model.fast` and (Idris r2)
+ * `ai.model.vision` name each tier's model, checked against the tier's allow-list (`MODEL_TIER_ALLOW` in bedrock-offers.ts);
  * `ai.bedrock.region` names the Region. All are read per call, and only allowed values pass: an
  * empty value means the default (the tier's default; eu-north-1), and anything else is REFUSED
  * (the call answers failed_precondition before a provider is contacted), never silently replaced.
@@ -39,6 +39,7 @@ import {
   MODEL_TIER_ALLOW,
   MODEL_TIER_FALLBACK,
   MODEL_TIER_FLAG,
+  VISION_TEXT_FALLBACK,
   type BedrockArea,
   type ModelTier,
 } from "@academorix/api";
@@ -57,12 +58,16 @@ export {
   MODEL_TIER_FLAG,
   MODEL_TIER_PARKED,
   MODEL_TIERS,
+  TEXT_MODEL_TIERS,
+  VISION_TEXT_FALLBACK,
   bedrockAdapterOf,
+  bedrockTakesImages,
   tierModelFrom,
   type BedrockAdapter,
   type BedrockArea,
   type BedrockOffer,
   type ModelTier,
+  type TextModelTier,
 } from "@academorix/api";
 
 /** The area a Region is in, or null when it is not one Academorix may use. */
@@ -108,6 +113,14 @@ export const tierModelRefused = (tier: ModelTier, value: string) =>
 /** The model a tier's call moves to on a throttle or an outage (bedrock-offers.ts), or null. */
 export const tierFallbackModel = (tier: ModelTier, model: string): string | null =>
   MODEL_TIER_FALLBACK[tier][model] ?? null;
+
+/**
+ * Where a call on `tier` goes on a throttle or an outage, for display and the smoke check: the
+ * tier's own fallback, or for the vision tier GLM-5 answering WITHOUT the image
+ * (`VISION_TEXT_FALLBACK`, Idris r2 addendum). Null when none.
+ */
+export const fallbackModelFor = (tier: ModelTier, model: string): string | null =>
+  tier === "vision" ? VISION_TEXT_FALLBACK : tierFallbackModel(tier, model);
 
 /**
  * Why a tier may not run `model` in `region` (the Ops write and the provider switch's Region

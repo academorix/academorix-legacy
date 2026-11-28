@@ -13,7 +13,8 @@
  *   byCapability     `ai.provider.byCapability`, product capability → provider; empty = none.
  *   bedrockRegion    `ai.bedrock.region`; null = the default (eu-north-1).
  *
- * The Bedrock models are the three tier flags (`ai.model.deep` / `.main` / `.fast`, ACA-2616), set
+ * The Bedrock models are the tier flags (`ai.model.deep` / `.main` / `.fast`, ACA-2616, and
+ * `ai.model.vision`, Idris r2), set
  * on Ops → Flags, not here. The Region must be on the ACA-1383 allow-list (bedrock-policy.ts
  * `BEDROCK_OFFERS`) and every tier's model in effect must be offered in it, whether Bedrock is on
  * or not: a Region the engine would refuse for some tier on every call is refused when it is saved
@@ -311,8 +312,8 @@ export function switchOf(body: OpsProviderSwitch): OpsProviderSwitch {
 }
 
 /**
- * The operator console's generic flag door for a tier flag (`ai.model.deep` / `.main` / `.fast`,
- * Ops → Flags → AI model tiers, ACA-2616): config checks the value is on the tier's allow-list; this
+ * The operator console's generic flag door for a tier flag (`ai.model.deep` / `.main` / `.fast` /
+ * `.vision`, Ops → Flags → AI model tiers, ACA-2616): config checks the value is on the tier's allow-list; this
  * also refuses a model not offered (so not priced) in the Region in effect (`regionValue`, the
  * `ai.bedrock.region` flag), so a save the engine would refuse on every call is refused at once.
  * Removing the override (null) means the tier's default, checked the same way. Null for any other

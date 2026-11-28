@@ -372,15 +372,12 @@ describe("Bedrock: the capability matrix is enforced before any call", () => {
     expect(await rows(B.tenantId)).toBe(before);
   });
 
-  it("a call that needs vision is refused on Bedrock and runs on the Claude API", async () => {
-    llm.scriptBedrock([{ text: "should not run" }]);
-    await expect(
-      gen(B.coach, "Describe the keyframe", { needs: ["vision"] }),
-    ).rejects.toMatchObject({
-      code: "failed_precondition",
-      message: NOT_WITH_PROVIDER.vision,
-    });
-    expect(llm.bedrockCalls()).toHaveLength(0);
+  it("a call that needs vision runs on Bedrock's vision tier (Kimi K2.5), never a text model", async () => {
+    llm.scriptBedrock([{ text: "A keyframe." }]);
+    const r = await gen(B.coach, "Describe the keyframe", { needs: ["vision"] });
+    expect(r).toMatchObject({ provider: "bedrock", model: "moonshotai.kimi-k2.5" });
+    expect(llm.bedrockCalls().map((c) => c.modelId)).toEqual(["moonshotai.kimi-k2.5"]);
+    expect((await lastRow(B.tenantId))?.tier).toBe("vision");
     await globalFlag("ai.provider.default", "anthropic");
     expect((await gen(D.coach, "Describe the keyframe", { needs: ["vision"] })).provider).not.toBe(
       "bedrock",
@@ -395,7 +392,7 @@ describe("Bedrock: the capability matrix is enforced before any call", () => {
     expect(f).toEqual({
       provider: "bedrock",
       webSearch: false,
-      vision: false,
+      vision: true,
       promptCaching: false,
     });
     await globalFlag("ai.provider.byCapability", '{"assistant.web":"anthropic"}');
@@ -499,7 +496,7 @@ describe("the provider switch (ai.provider.default, ai.provider.byCapability)", 
       model: "zai.glm-5",
       region: "eu-north-1",
       secretName: "BedrockApiKey",
-      features: { webSearch: false, vision: false, promptCaching: false, inferenceGeo: false },
+      features: { webSearch: false, vision: true, promptCaching: false, inferenceGeo: false },
     });
     expect(s.providers.find((p) => p.id === "anthropic")).toMatchObject({
       region: null,

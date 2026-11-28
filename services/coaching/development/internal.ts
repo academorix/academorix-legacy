@@ -164,7 +164,7 @@ export async function applyConsentCentrePhoto(
   await em.execute(`SELECT pg_advisory_xact_lock(hashtextextended(?, 0))`, [
     `dev_athlete:${athleteId}`,
   ]);
-  const row = await em.findOne(DevAthleteRow, { id: athleteId as never });
+  const row = await em.findOne(DevAthleteRow, { id: athleteId });
   if (!row) return null;
   if (!(row.ccPhotoAt && row.ccPhotoAt > at)) {
     row.ccPhoto = granted;

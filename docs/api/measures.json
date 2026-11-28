@@ -3,16 +3,16 @@
  "version": 1,
  "totals": {
   "services": 47,
-  "sourceFiles": 2014,
-  "sourceLines": 417902,
-  "testFiles": 1152,
-  "testLines": 253628,
-  "endpoints": 2399
+  "sourceFiles": 2019,
+  "sourceLines": 418664,
+  "testFiles": 1154,
+  "testLines": 254108,
+  "endpoints": 2400
  },
  "casts": {
   "services": {
    "asAny": 6,
-   "asNever": 3643,
+   "asNever": 3642,
    "asUnknownAs": 102
   },
   "workspaces": {
@@ -203,17 +203,17 @@
   "can": 421,
   "coded": 4020,
   "defineEndpoint": 0,
-  "fromPublicId": 1654,
+  "fromPublicId": 1655,
   "guard": 2036,
   "idempotent": 634,
   "recordAudit": 550,
-  "recordSystemAudit": 72,
+  "recordSystemAudit": 73,
   "requirePermission": 340,
   "tenantCaller": 999,
-  "withTenant": 1713
+  "withTenant": 1715
  },
  "handlers": {
-  "endpoints": 2399,
+  "endpoints": 2400,
   "unmeasured": 2,
   "median": 32,
   "p90": 88,
@@ -255,6 +255,11 @@
     "source": "services/coaching/development/api-gradings.ts:622"
    },
    {
+    "key": "community.createPost",
+    "lines": 229,
+    "source": "services/comms/community/api-posts.ts:532"
+   },
+   {
     "key": "competition.enterFixtureResult",
     "lines": 228,
     "source": "services/academy/competition/endpoints.ts:471"
@@ -263,11 +268,6 @@
     "key": "attendance.importAttendanceHistory",
     "lines": 222,
     "source": "services/academy/attendance/history-import.ts:109"
-   },
-   {
-    "key": "safety.verifyPickup",
-    "lines": 222,
-    "source": "services/care/safety/coach.ts:674"
    }
   ]
  },
@@ -538,8 +538,8 @@
    }
   },
   "community": {
-   "sourceLines": 9893,
-   "testLines": 6893,
+   "sourceLines": 10540,
+   "testLines": 7178,
    "casts": {
     "asAny": 0,
     "asNever": 108,
@@ -554,13 +554,13 @@
     "guard": 37,
     "idempotent": 13,
     "recordAudit": 16,
-    "recordSystemAudit": 7,
+    "recordSystemAudit": 8,
     "requirePermission": 0,
     "tenantCaller": 3,
-    "withTenant": 47
+    "withTenant": 49
    },
    "handlers": {
-    "endpoints": 44,
+    "endpoints": 45,
     "median": 35,
     "p90": 166,
     "max": 345
@@ -625,11 +625,11 @@
    }
   },
   "development": {
-   "sourceLines": 14991,
-   "testLines": 5309,
+   "sourceLines": 15099,
+   "testLines": 5504,
    "casts": {
     "asAny": 0,
-    "asNever": 301,
+    "asNever": 300,
     "asUnknownAs": 3
    },
    "ceremony": {
@@ -637,7 +637,7 @@
     "can": 0,
     "coded": 220,
     "defineEndpoint": 0,
-    "fromPublicId": 27,
+    "fromPublicId": 28,
     "guard": 89,
     "idempotent": 33,
     "recordAudit": 35,
@@ -1437,7 +1437,7 @@
    }
   },
   "support": {
-   "sourceLines": 12046,
+   "sourceLines": 12053,
    "testLines": 5913,
    "casts": {
     "asAny": 0,

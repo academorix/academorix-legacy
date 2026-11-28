@@ -28072,7 +28072,7 @@
   "mobile.cardPhoto.agreeA11y": "{first} की फ़ोटो के लिए सहमति दें",
   "mobile.cardPhoto.agreeBody": "यह {first} की फ़ोटो सेटिंग है। हाँ का मतलब है कि {first} की फ़ोटो प्लेयर कार्ड पर आ सकती है, कार्ड चित्र के रूप में साझा हो सकता है, और {first} टीम की फ़ोटो और पोस्ट में दिख सकते हैं जिन्हें टीम के परिवार देखते हैं।",
   "mobile.cardPhoto.agreed": "सहमति दी",
-  "mobile.cardPhoto.agreedAddNext": "अब कोच या अभिभावक प्लेयर कार्ड से फ़ोटो जोड़ सकते हैं।",
+  "mobile.cardPhoto.agreedAddNext": "जब {first} के सभी अभिभावक फ़ोटो के लिए सहमति दे देंगे, तब कोच या अभिभावक प्लेयर कार्ड से फ़ोटो जोड़ सकेंगे।",
   "mobile.cardPhoto.agreedBy": "{name} ने {date} को सहमति दी",
   "mobile.cardPhoto.agreeTitle": "फ़ोटो के लिए सहमति दें?",
   "mobile.cardPhoto.notAgreed": "सहमति नहीं दी",

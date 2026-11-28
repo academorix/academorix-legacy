@@ -27127,7 +27127,7 @@
   "mobile.cardPhoto.agreeA11y": "Aceptar fotos de {first}",
   "mobile.cardPhoto.agreeBody": "Este es el ajuste Fotos de {first}. Sí significa que una foto de {first} puede aparecer en la tarjeta de jugador, que la tarjeta se puede compartir como imagen y que {first} puede aparecer en fotos del equipo y publicaciones que ven las familias del equipo.",
   "mobile.cardPhoto.agreed": "Aceptado",
-  "mobile.cardPhoto.agreedAddNext": "Ahora un entrenador o tutor puede añadir la foto desde la tarjeta de jugador.",
+  "mobile.cardPhoto.agreedAddNext": "Un entrenador o tutor podrá añadir la foto desde la tarjeta de jugador cuando todos los tutores de {first} hayan aceptado las fotos.",
   "mobile.cardPhoto.agreedBy": "Aceptado por {name}, {date}",
   "mobile.cardPhoto.agreeTitle": "¿Aceptar las fotos?",
   "mobile.cardPhoto.notAgreed": "No aceptado",

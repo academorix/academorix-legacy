@@ -31610,7 +31610,7 @@
   "mobile.cardPhoto.agreeA11y": "Concordar com fotos de {first}",
   "mobile.cardPhoto.agreeBody": "Esta é a configuração Fotos de {first}. Sim significa que uma foto de {first} pode aparecer no cartão de jogador, que o cartão pode ser compartilhado como imagem e que {first} pode aparecer em fotos da equipe e em publicações que as famílias da equipe veem.",
   "mobile.cardPhoto.agreed": "Concordou",
-  "mobile.cardPhoto.agreedAddNext": "Agora um treinador ou responsável pode adicionar a foto pelo cartão de jogador.",
+  "mobile.cardPhoto.agreedAddNext": "Um treinador ou responsável poderá adicionar a foto pelo cartão de jogador quando todos os responsáveis de {first} tiverem concordado com as fotos.",
   "mobile.cardPhoto.agreedBy": "Aceito por {name}, {date}",
   "mobile.cardPhoto.agreeTitle": "Concordar com as fotos?",
   "mobile.cardPhoto.notAgreed": "Não aceito",

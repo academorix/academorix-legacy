@@ -270,23 +270,21 @@ async function settlePhotoWithdrawal(
   athleteId: string,
   seen: PhotoConsentSeen,
 ): Promise<void> {
-  if (seen.consent !== false && !seen.owedAt) return;
-  // Consent withdrawn now: any avatar goes. Only an owed purge after a re-grant: only an avatar
-  // that existed at the withdrawal (one made after the grant is newer and stays).
-  await withdrawCardAvatar(
-    tenantId,
-    athleteId,
-    seen.consent === false ? undefined : { madeBefore: seen.owedAt! },
-  );
+  // Consent withdrawn now: any avatar goes (no cut-off). Only an owed purge after a re-grant: only
+  // an avatar that existed at the withdrawal (one made after the grant is newer and stays).
+  const madeBefore = seen.consent === false ? undefined : seen.owedAt;
+  // Consent stands and nothing is owed: nothing to take down.
+  if (madeBefore === null) return;
+  await withdrawCardAvatar(tenantId, athleteId, madeBefore ? { madeBefore } : undefined);
   // ACA-893: a child's goal check-in photos are taken down too (files' media library path:
   // hidden at once everywhere, audited, deleted after the retention window). Idempotent.
-  await takeDownGoalPhotos(tenantId, athleteId, seen.consent === false ? undefined : seen.owedAt!);
+  await takeDownGoalPhotos(tenantId, athleteId, madeBefore);
   await inTenant(tenantId, (em) =>
     // Not if a newer withdrawal landed meanwhile (a newer people seq, or a newer owed time from
     // either source): it owes its own purge.
     em.nativeUpdate(
       DevAthleteRow,
-      { id: athleteId as never, sourceSeq: seen.seq, purgeOwedAt: seen.owedAt },
+      { id: athleteId, sourceSeq: seen.seq, purgeOwedAt: seen.owedAt },
       { purgeOwedAt: null },
     ),
   );

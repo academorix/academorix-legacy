@@ -28072,7 +28072,7 @@
   "mobile.cardPhoto.agreeA11y": "{first} کی تصاویر پر متفق ہوں",
   "mobile.cardPhoto.agreeBody": "یہ {first} کی تصاویر کی ترتیب ہے۔ ہاں کا مطلب ہے کہ {first} کی تصویر پلیئر کارڈ پر آ سکتی ہے، کارڈ تصویر کے طور پر شیئر ہو سکتا ہے، اور {first} ٹیم کی تصاویر اور پوسٹس میں آ سکتا ہے جو ٹیم کے خاندان دیکھتے ہیں۔",
   "mobile.cardPhoto.agreed": "راضی",
-  "mobile.cardPhoto.agreedAddNext": "اب کوچ یا سرپرست پلیئر کارڈ سے تصویر شامل کر سکتا ہے۔",
+  "mobile.cardPhoto.agreedAddNext": "جب {first} کے تمام سرپرست تصاویر پر رضامند ہو جائیں گے، تو کوچ یا سرپرست پلیئر کارڈ سے تصویر شامل کر سکے گا۔",
   "mobile.cardPhoto.agreedBy": "{name} نے {date} کو اتفاق کیا",
   "mobile.cardPhoto.agreeTitle": "تصاویر پر اتفاق کریں؟",
   "mobile.cardPhoto.notAgreed": "اتفاق نہیں کیا",

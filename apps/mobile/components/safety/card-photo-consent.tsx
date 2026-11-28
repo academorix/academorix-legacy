@@ -6,8 +6,9 @@
  * still goes through the screen's confirmation and `useSetConsent` (recorded with who and when).
  *
  * Presentational: the screen passes the state and the two callbacks. Agreeing never adds a photo by
- * itself (the card's "Add photo" does, for a coach or a guardian); withdrawing says what comes off
- * the card. The state is spoken as a pill with words, never by colour alone.
+ * itself (the card's "Add photo" does, for a coach or a guardian), and this yes alone does not open
+ * the card to a photo: every linked guardian's own photo answer must be yes too (ACA-1207), so the
+ * "add next" line says so; withdrawing says what comes off the card. The state is spoken as a pill with words, never by colour alone.
  */
 import { Button } from "heroui-native";
 import { Camera } from "lucide-react-native";
@@ -71,7 +72,7 @@ export function CardPhotoConsent({
       ) : null}
       {granted ? (
         <Text className="font-body text-sm text-foreground">
-          {t("mobile.cardPhoto.agreedAddNext")}
+          {t("mobile.cardPhoto.agreedAddNext", { first })}
         </Text>
       ) : null}
       {granted ? (

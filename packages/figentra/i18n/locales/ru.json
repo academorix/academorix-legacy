@@ -31249,7 +31249,7 @@
   "mobile.cardPhoto.agreeA11y": "Согласиться на фото {first}",
   "mobile.cardPhoto.agreeBody": "Это настройка «Фото» для ребёнка ({first}). «Да» означает, что фото {first} может появляться на карточке игрока, карточкой можно делиться как картинкой, а {first} может быть на командных фото и в публикациях, которые видят семьи команды.",
   "mobile.cardPhoto.agreed": "Согласие дано",
-  "mobile.cardPhoto.agreedAddNext": "Теперь тренер или опекун может добавить фото с карточки игрока.",
+  "mobile.cardPhoto.agreedAddNext": "Тренер или опекун сможет добавить фото с карточки игрока, когда все опекуны {first} согласятся на фото.",
   "mobile.cardPhoto.agreedBy": "Согласие дал {name}, {date}",
   "mobile.cardPhoto.agreeTitle": "Согласиться на фото?",
   "mobile.cardPhoto.notAgreed": "Согласия нет",

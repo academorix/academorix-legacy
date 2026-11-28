@@ -245,12 +245,11 @@ export const MODULE_SERVER_GATES = {
   },
   // --- health & safety --------------------------------------------------------------
   // By business type (makeTypeGate, CTO ruling 2): the card, team status, the medical roster and
-  // the card prompts are `medical`; profiles, clearances and injury writes `medicalRecords`.
-  medical: {
-    gate: "server",
-    paths: ["care/medical/api.ts", "care/medical/card-prompt.ts"],
-  },
-  medicalRecords: { gate: "server", paths: ["care/medical/api.ts"] },
+  // the card prompts are `medical`; profiles, clearances and injury writes `medicalRecords`. Both
+  // rows list the whole service, so a new exposed endpoint in a new file there fails the check
+  // until it calls one of the two gates (an endpoint the other row gates is that module's).
+  medical: { gate: "server", paths: ["care/medical"] },
+  medicalRecords: { gate: "server", paths: ["care/medical"] },
   incidents: everywhere,
   pickup: everywhere,
   safeguarding: everywhere,

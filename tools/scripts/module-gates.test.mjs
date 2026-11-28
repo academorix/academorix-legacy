@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   BASELINE_PATH,
   FLAGS_PATH,
@@ -17,6 +17,7 @@ import {
   gateCalls,
   moneyEndpointsOutsideRows,
   parseModules,
+  readServiceFiles,
   readsFlag,
 } from "./module-gates.mjs";
 
@@ -722,4 +723,31 @@ test("must pass: the repository's tree, every exposed endpoint of every gated pa
     (await checkFromDisk({ root })).map((f) => `${f.rule}: ${f.path}:${f.line ?? ""}`),
     [],
   );
+});
+
+test("must fail: a new file under care/medical with an ungated exposed endpoint (both rows)", async () => {
+  const { MODULE_SERVER_GATES: gates } = await import(pathToFileURL(join(root, GATES_PATH)).href);
+  assert.deepEqual(gates.medical.paths, ["care/medical"]);
+  assert.deepEqual(gates.medicalRecords.paths, ["care/medical"]);
+  const modules = parseModules(readFileSync(join(root, FLAGS_PATH), "utf8"));
+  const baseline = JSON.parse(readFileSync(join(root, BASELINE_PATH), "utf8"));
+  const tree = readServiceFiles(root);
+  const check = (text) =>
+    checkModuleGates({
+      modules,
+      gates,
+      files: [...tree, { path: "care/medical/zz-new.ts", text }],
+      exists: (p) => existsSync(join(root, "services", p)),
+      baseline,
+    });
+  const f = check(endpoint("medicalExport", ""));
+  assert.deepEqual(rules(f), ["endpoint-not-gated", "endpoint-not-gated"]);
+  for (const finding of f) assert.equal(finding.path, "services/care/medical/zz-new.ts");
+  assert.deepEqual(f.map((x) => /in module `(\w+)`/.exec(x.message)?.[1]).sort(), [
+    "medical",
+    "medicalRecords",
+  ]);
+  // ...and gated as either module, it passes both rows
+  assert.deepEqual(check(endpoint("medicalExport", gateLine("medical"))), []);
+  assert.deepEqual(check(endpoint("medicalExport", gateLine("medicalRecords"))), []);
 });

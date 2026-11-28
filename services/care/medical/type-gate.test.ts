@@ -1,5 +1,3 @@
-import { join } from "node:path";
-
 import { newPublicId } from "@academorix/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { medical, tenancy } from "~encore/clients";
@@ -11,6 +9,7 @@ import {
   exposedEndpoints,
   gateTestOperator,
   grant,
+  moduleFiles,
   outcomeOf,
 } from "../../lib/testing";
 import { opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
@@ -27,7 +26,8 @@ import { gate } from "./gate";
  */
 
 const OFF = "module_off";
-const FILES = ["api.ts", "card-prompt.ts"].map((f) => join(__dirname, f));
+/** Every source of both rows' paths (the whole service), so a new file there is read too. */
+const FILES = [...new Set([...moduleFiles("medical"), ...moduleFiles("medicalRecords")])].sort();
 const as = (authData: AuthData) => ({ authData });
 
 const MEDICAL = [

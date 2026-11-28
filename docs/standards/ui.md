@@ -2169,11 +2169,15 @@ The sign-in host (`auth.<apex>`) draws one page per realm; the HOST decides whic
   addresses on its verified domains; anyone else it added is a guest, who signs in with a passkey or an email code and
   is a viewer only. A guest holding owner or admin is refused (`ORGANIZATION_GUEST_ROLE_REFUSED`): "<organization>
   doesn't let a guest hold an owner or admin role. Ask its owners to change your role."
-- **Sign everyone out now** (board `OrgSignInPolicy`, the single-sign-on section). For the organization's owners and
-  admins (the server's `canRename`) in organization settings: an outlined danger button at the end of its row, a danger
-  `ConfirmDialog` that names the organization and who is affected, "Sign me out too" unticked by default; the caller
-  keeps the session they are using unless they tick it (then the page goes to sign-in). Existing sessions otherwise
-  end by policy B.
+- **Sign everyone out now** (CTO ruling b, 28 Nov 2026). Server-side only: no console button.
+  `POST /organizations/:id/sessions/end` (owners and admins) ends the members' sessions of that organization's realms
+  only (its host, its academies' hosts, platform sessions); an authority's session and another organization's or
+  academy's host's session survive. Existing sessions otherwise end by policy B.
+- **Owner lockout** (CTO ruling, 28 Nov 2026). Turning "single sign-on required" on, or verifying or removing a domain
+  while it is on, is refused while any owner or admin would become a guest. The refusal names them (or counts them for
+  a caller who can't see members) and says what to do; show the server's words as they come.
+- **Password when single sign-on is required.** A member of such an organization can't set, change or reset a
+  password: the page shows `auth.password.orgSso`, "Your organisation signs you in with SSO".
 - **One account, several realms** (board `AuthRealmStates` E, `/realms`). After the platform's own sign-in, a person
   with places of more than one kind sees "Choose where to go": the signed-in address, one radio card per place
   (crest or initial, name, the role word in a soft chip, the host in mono), "Open this one first next time" (this
@@ -2181,7 +2185,9 @@ The sign-in host (`auth.<apex>`) draws one page per realm; the HOST decides whic
   address is shown disabled with "No address yet". One place, or academies only, go straight to the console. Only the
   server's places (`GET /me/realms`, the caller's own); an authority place shows its public facts and the role only.
 - **A named record in the authority realm** (board `AuthRealmStates` F, Oversight). **MUST** A record that names a
-  person opens only within ten minutes of a confirmation through the authority's own single sign-on; the server
+  person opens only within the authority's confirmation window (`stepUp.minutes`: 5, 10 or 30; ten by default) of a
+  confirmation through the authority's own single sign-on, where the provider signs the person in again (never a
+  bounce on its live session); the server
   refuses it before (`sso_step_up_required`), so the record is never loaded behind the dialog. "Confirm it's you to
   open this record", "This record names a person", the authority's words and window, the last confirmation as an
   info notice, "Confirm with your <provider> account" with the new-tab mark (the provider opens in a new tab and

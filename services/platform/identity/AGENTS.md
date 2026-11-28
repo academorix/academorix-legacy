@@ -77,12 +77,23 @@
 - **Single sign-on step-up** (AuthRealmStates F, `sso-step-up.ts`): `POST /identity/me/step-up/sso`
   starts a provider round trip for the caller's realm (organization or authority), back to a host of
   that realm only; the answer stamps `session.ssoStepUpAt` on the session that asked, only when it
-  names the person who asked (`sso-step-up-rule.ts`). `AuthData.ssoStepUpAt`;
-  `lib/step-up.ts` `requireFreshSsoStepUp` (ten minutes) guards a named-record read. It never creates
-  a session or changes a role.
+  names the person who asked (`sso-step-up-rule.ts`). The round trip forces a real sign-in (OIDC
+  `prompt=login` + `max_age=0`, SAML `ForceAuthn`) and the answer's `auth_time` / `AuthnInstant` must
+  fall inside it, else `not_reauthenticated` and nothing is stamped. `AuthData.ssoStepUpAt`;
+  `lib/step-up.ts` `requireFreshSsoStepUp` (the realm's `stepUp.minutes`, ten by default,
+  `lib/step-up-window.ts`) guards a named-record read. It never creates a session or changes a role.
+  `services/lib/oversight-sso-tripwire.test.ts` fails once `services/oversight` has a named-record
+  endpoint without it.
+- **Guests and single sign-on** (`org-sso-rule.ts`): a guest's owner or admin role, or a forbidden
+  academy-level role (iam `guestForbiddenAcademyGrants`), refuses every way in, `/sso/redeem`
+  included (no early allow). Domain verify / remove is refused while it would turn an owner or admin
+  into a guest (`org-sso-lockout.ts`); tenancy refuses turning single sign-on on the same way. A
+  member of a strict organization can't set a password (`ORGANIZATION_SSO_ONLY`).
 - **Sign everyone out now / my realms** (`realm-support.ts`, internal): tenancy ends an
-  organization's members' sessions (the caller's own kept unless chosen; `organization.sessions_ended`
-  security event, counts only) and reads the caller's own authority places (id and role word only).
+  organization's members' sessions of that organization's realms only (`org-sign-out-scope.ts`:
+  authority and other realms' sessions survive; the caller's own kept unless chosen;
+  `organization.sessions_ended` security event, counts only) and reads the caller's own authority
+  places (id and role word only).
 
 - **No takeover of an address by a pre-registered credential** (ACA-2430: wherever sign-up is open, the
   sandbox environments today). Anyone can register someone else's address with a password of their own; it can't

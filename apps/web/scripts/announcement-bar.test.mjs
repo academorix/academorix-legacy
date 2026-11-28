@@ -65,3 +65,66 @@ test("a bar without prices per currency keeps the words the server drew", () => 
   assert.deepEqual(barWordsIn(bar, "SAR"), { text: "Book a demo this week.", places: null });
   assert.deepEqual(barWordsIn({ ...bar, inCurrency: {} }, "USD"), bar);
 });
+
+const { promotionWordsByCurrency } = await import("../components/land/shell/announcement-price.ts");
+
+const GULF = ["USD", "SAR", "AED", "QAR", "KWD", "BHD", "OMR"];
+
+test("an endpoint promotion's sentence per currency covers the Gulf currencies too (ACA-2488)", () => {
+  const words = promotionWordsByCurrency(
+    {
+      AED: "Pro free for a year, then AED 449.00 a month.",
+      SAR: "Pro free for a year, then SAR 449.00 a month.",
+      USD: "Pro free for a year, then $126.00 a month.",
+      QAR: "Pro free for a year, then QAR 449.00 a month.",
+      KWD: "Pro free for a year, then KWD 38.000 a month.",
+      BHD: "Pro free for a year, then BHD 46.000 a month.",
+      OMR: "Pro free for a year, then OMR 47.000 a month.",
+    },
+    GULF,
+  );
+  assert.deepEqual(Object.keys(words).sort(), [...GULF].sort());
+  const bar = {
+    text: "Pro free for a year, then AED 449.00 a month.",
+    places: null,
+    inCurrency: words,
+  };
+  // the dinars and the rial keep their three decimals, written by the endpoint, never converted here
+  assert.equal(barWordsIn(bar, "KWD").text, "Pro free for a year, then KWD 38.000 a month.");
+  assert.equal(barWordsIn(bar, "BHD").text, "Pro free for a year, then BHD 46.000 a month.");
+  assert.equal(barWordsIn(bar, "OMR").text, "Pro free for a year, then OMR 47.000 a month.");
+  assert.equal(barWordsIn(bar, "QAR").text, "Pro free for a year, then QAR 449.00 a month.");
+  for (const c of GULF) assert.equal(barWordsIn(bar, c).places, null, c);
+});
+
+test("a currency the endpoint wrote no sentence in is left out, never guessed", () => {
+  const words = promotionWordsByCurrency(
+    { AED: "AED 449.00 a month.", USD: "$126.00 a month.", KWD: "" },
+    GULF,
+  );
+  assert.deepEqual(Object.keys(words).sort(), ["AED", "USD"]);
+  const bar = { text: "AED 449.00 a month.", places: null, inCurrency: words };
+  // no KWD sentence: the cards' rule reads the USD one, as for any currency without an amount
+  assert.equal(barWordsIn(bar, "KWD").text, "$126.00 a month.");
+  // a currency outside the list the bar asks for is never carried
+  assert.deepEqual(promotionWordsByCurrency({ EUR: "EUR 1.00" }, GULF), {});
+});
+
+test("an older endpoint answering in AED only still gives the exact AED words", () => {
+  const words = promotionWordsByCurrency({ AED: "AED 449.00 a month." }, GULF);
+  assert.deepEqual(words, { AED: { text: "AED 449.00 a month.", places: null } });
+  const bar = { text: "AED 449.00 a month.", places: null, inCurrency: words };
+  assert.equal(barWordsIn(bar, "SAR").text, "AED 449.00 a month.");
+});
+
+test("the bar reads the endpoint once and asks for every currency the cards show", async () => {
+  const { readFileSync } = await import("node:fs");
+  const source = readFileSync(
+    new URL("../components/land/sections/founding/announcement.ts", import.meta.url),
+    "utf8",
+  );
+  // one read in AED, no read per currency (seven reads per page would crowd the endpoint's limit)
+  assert.ok(source.includes("promotionsFor(path, locale)"));
+  assert.ok(!/promotionsFor\([^)]*,[^)]*,/.test(source), "no currency argument: one read");
+  assert.ok(source.includes("PRICE_CURRENCIES"));
+});

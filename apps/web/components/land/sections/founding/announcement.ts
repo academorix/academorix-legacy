@@ -5,15 +5,13 @@
  * not answer, the founding words of the page document (`foundingHero.bar` / `.callout`), so the bar
  * never disappears silently (`lib/website/client.ts` records that fallback). Server only.
  */
-import type { WebsiteCurrency } from "@academorix/api";
-
 import { localePath, type Locale } from "@/lib/i18n/locale";
 import type { PricingCurrency } from "@/lib/marketing/content";
 import { PRICE_CURRENCIES } from "@/lib/marketing/prices/currency";
 import { priceText } from "@/lib/marketing/prices/money";
 import { promotionsFor, winningPromotion, type PublicPromotion } from "@/lib/website/promotions";
 
-import type { BarCurrencyWords } from "../../shell/announcement-price";
+import { promotionWordsByCurrency, type BarCurrencyWords } from "../../shell/announcement-price";
 import { planCardPriceTable } from "../../util/pricing-data";
 import { foundingNow } from "./load";
 import { OFFER, offerText, OFFER_KEY } from "./offer";
@@ -47,12 +45,6 @@ const FALLBACK_DISMISS_KEY = `${OFFER_KEY}.free`;
 /** The path no page-specific promotion targets: what a page without its own promotion shows. */
 export const SITEWIDE_PATH = "/page";
 
-/**
- * The currencies the website endpoint fills a promotion's prices in, from the price catalogue in
- * force (AED first: the words drawn before the visitor's currency is known).
- */
-const ENDPOINT_CURRENCIES = ["AED", "SAR", "USD"] as const satisfies readonly WebsiteCurrency[];
-
 const barOf = (
   p: PublicPromotion,
   locale: Locale,
@@ -80,22 +72,18 @@ export async function announcementIfAnswered(
   path: string,
   locale: Locale,
 ): Promise<BarWords | null | "unavailable"> {
-  // One read per currency the endpoint prices in (each cached 60 s, like the AED one).
-  const reads = await Promise.all(ENDPOINT_CURRENCIES.map((c) => promotionsFor(path, locale, c)));
-  const read = reads[0]!;
+  // ONE read (in AED, cached 60 s): the endpoint sends the sentence in every currency the cards
+  // can show, AED, SAR, USD, QAR, KWD, BHD and OMR (ACA-2488), each priced from the price book.
+  const read = await promotionsFor(path, locale);
   if (read.status !== "ok") return "unavailable";
   const p = winningPromotion(read.promotions, "announcement_bar");
   if (!p) return null;
-  const inCurrency: BarWords["inCurrency"] = {};
-  ENDPOINT_CURRENCIES.forEach((currency, i) => {
-    const r = reads[i]!;
-    if (r.status !== "ok") return;
-    const q = winningPromotion(r.promotions, "announcement_bar");
-    // The same promotion (same revision), priced in that currency; anything else is left out.
-    if (q && q.key === p.key && q.dismissKey === p.dismissKey)
-      inCurrency[currency] = { text: q.text, places: null };
-  });
-  return barOf(p, locale, inCurrency);
+  // A backend without the per-currency sentences answered in AED only: that one is still exact.
+  return barOf(
+    p,
+    locale,
+    promotionWordsByCurrency(p.textByCurrency ?? { AED: p.text }, PRICE_CURRENCIES),
+  );
 }
 
 /** The announcement bar for `path`; null = draw nothing; the founding words only when there is no answer. */

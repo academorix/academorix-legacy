@@ -91,6 +91,7 @@ export function readBatchConfig(path = BATCH_CONFIG) {
   } catch (error) {
     throw new Error(
       `${path} is gone (${error.code}): point the PENDING expiry at where VIDEO_GPU_REGION now lives`,
+      { cause: error },
     );
   }
 }

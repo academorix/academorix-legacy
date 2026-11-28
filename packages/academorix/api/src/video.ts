@@ -24,10 +24,10 @@ export const anySampleResult = (
 /**
  * Where a video analysis result was processed (the server's `processedIn`, ADR 0073 and its EU GPU
  * addendum), on every analysis read of every kind (match, identities, events, moment, family
- * summary, highlight reels, skills attempts and boards, trial day): "doha" (the CPU job, where the
- * video is stored), "eu" (the GPU job in the Netherlands), "us" (its fallback, off by default), or
- * null (the demo engine, or no succeeded run yet: a run in progress or one that failed says
- * nothing). The apps say "Analysed on secure servers in the EU" (or "in the US") from it, never
+ * summary, highlight reels, skills attempts and boards, trial day): "eu" (the GPU job in the
+ * Netherlands), "us" (its fallback, off by default), or null (the CPU job in Doha, where the video
+ * is stored; the demo engine; or no succeeded run yet: a run in progress or one that failed says
+ * nothing). The server no longer sends "doha"; the value stays in the type for older builds. The apps say "Analysed on secure servers in the EU" (or "in the US") from it, never
  * from a runner.
  */
 export type VideoProcessedIn = "doha" | "eu" | "us" | null;

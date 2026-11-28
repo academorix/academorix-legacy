@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: proves `processedIn` on the reads against the database: a match's reads answer only from the newest SUCCEEDED run (a GPU run queued, running or failed says nothing, a succeeded EU run says "eu", a succeeded Doha run "doha"), and each other GPU-capable kind (highlight reel, skills attempt, trial session, trial clips) finds the succeeded job that made it, in its own scope.
+// Purpose: proves `processedIn` on the reads against the database: a match's reads answer only from the newest SUCCEEDED run (a GPU run queued, running or failed says nothing, a succeeded EU run says "eu", a succeeded Doha run nothing), and each other GPU-capable kind (highlight reel, skills attempt, trial session, trial clips) finds the succeeded job that made it, in its own scope.
 // Boundary: encore test world of video-analysis with the local fake runner; GPU and CPU job rows are set on the database, no provider is called, no footage (zero bytes).
 // Runtime: vitest (encore test), written to run on the testbed
 // Governing contract: docs/adr/0073-video-analysis-cpu-doha.md (Addendum: EU GPU processing)
@@ -146,7 +146,7 @@ describe("a match's reads: only the succeeded run whose result is shown", () => 
     expect(await matchPlaces()).toEqual(["eu", "eu", "eu"]);
   });
 
-  it("a newer succeeded run in Doha says Doha (which no screen draws as a disclosure)", async () => {
+  it("a newer succeeded run in Doha discloses nothing (D2)", async () => {
     await inTenant(async (em) => {
       addJob(em, {
         kind: "match",
@@ -158,7 +158,7 @@ describe("a match's reads: only the succeeded run whose result is shown", () => 
       });
       await em.flush();
     });
-    expect(await matchPlaces()).toEqual(["doha", "doha", "doha"]);
+    expect(await matchPlaces()).toEqual([null, null, null]);
   });
 });
 
@@ -250,8 +250,8 @@ describe("every other GPU-capable kind finds the succeeded job that made it", ()
         kind: "trial_analysis",
         ownerId: session,
         status: "succeeded",
-        runner: "cloudrun",
-        region: "me-central1",
+        runner: "cloudrun-gpu",
+        region: "us-central1",
         createdAt: minutesAgo(2),
       });
       addJob(em, {
@@ -273,7 +273,7 @@ describe("every other GPU-capable kind finds the succeeded job that made it", ()
       });
       await em.flush();
       return {
-        session: await placesOf(em, "trial_analysis", [{ id: session, runner: "cloudrun" }], {
+        session: await placesOf(em, "trial_analysis", [{ id: session, runner: "cloudrun-gpu" }], {
           by: "owner",
         }),
         clips: await placesOf(em, "trial_clips", [{ id: a2, runner: "cloudrun-gpu" }], {
@@ -286,7 +286,7 @@ describe("every other GPU-capable kind finds the succeeded job that made it", ()
         }),
       };
     });
-    expect(found.session.get(session)).toBe("doha");
+    expect(found.session.get(session)).toBe("us");
     expect(found.clips.get(a2)).toBe("eu");
     expect(found.later.get(a2)).toBeNull();
   });

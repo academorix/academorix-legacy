@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: proves `processedIn`, the server's answer to "where was this video analysed?": Doha for the CPU job, the EU or the US for the GPU job from its execution's own region, nothing for the demo engine, the developer machine or the superseded batch seam, only from the succeeded job whose result is shown, and per kind (match, highlight reel, skills attempt, trial session and clips).
+// Purpose: proves `processedIn`, the server's answer to "where was this video analysed?": nothing for the CPU job in Doha, the EU or the US for the GPU job from its execution's own region, nothing for the demo engine, the developer machine or the superseded batch seam, only from the succeeded job whose result is shown, and per kind (match, highlight reel, skills attempt, trial session and clips).
 // Boundary: pure; plain vitest, no Encore.
 // Runtime: vitest
 // Governing contract: docs/adr/0073-video-analysis-cpu-doha.md (Addendum: EU GPU processing)
@@ -19,9 +19,9 @@ const exec = (region: string, project = "academorix-prod") =>
   `projects/${project}/locations/${region}/jobs/academorix-vision-gpu/executions/academorix-vision-gpu-abc12`;
 
 describe("processedIn (ADR 0073 EU GPU addendum: always disclosed)", () => {
-  it("the CPU job is Doha, with or without its execution yet", () => {
-    expect(processedIn("cloudrun", exec("me-central1"))).toBe("doha");
-    expect(processedIn("cloudrun", null)).toBe("doha");
+  it("the CPU job in Doha discloses nothing, with or without its execution yet (D2)", () => {
+    expect(processedIn("cloudrun", exec("me-central1"))).toBeNull();
+    expect(processedIn("cloudrun", null)).toBeNull();
   });
 
   it("the GPU job says where its execution ran: the EU, or the US fallback", () => {
@@ -34,7 +34,7 @@ describe("processedIn (ADR 0073 EU GPU addendum: always disclosed)", () => {
     expect(processedIn("cloudrun-gpu", "")).toBeNull();
     expect(processedIn("cloudrun-gpu", exec("asia-east1"))).toBeNull();
     expect(processedIn("cloudrun-gpu", "aws-batch-job-1")).toBeNull();
-    // A CPU execution outside Doha would be a bug: not called Doha.
+    // The CPU job never names a place, even from an execution name elsewhere.
     expect(processedIn("cloudrun", exec("europe-west4"))).toBeNull();
   });
 
@@ -62,27 +62,30 @@ describe("resultProcessedIn: only the succeeded run whose result is shown (D2)",
     expect(resultProcessedIn([])).toBeNull();
   });
 
-  it("a succeeded run in the EU is the EU; a succeeded run in Doha is Doha (which no screen draws)", () => {
+  it("a succeeded run in the EU is the EU; a succeeded run in Doha discloses nothing", () => {
     expect(resultProcessedIn([run("succeeded", "cloudrun-gpu", "europe-west4", 1)])).toBe("eu");
-    expect(resultProcessedIn([run("succeeded", "cloudrun", "me-central1", 1)])).toBe("doha");
+    expect(resultProcessedIn([run("succeeded", "cloudrun", "me-central1", 1)])).toBeNull();
     expect(resultProcessedIn([run("succeeded", "cloudrun-gpu", "us-central1", 1)])).toBe("us");
   });
 
   it("a newer retry still running or failed never replaces the shown result's place", () => {
-    const shown = run("succeeded", "cloudrun", "me-central1", 1);
-    expect(resultProcessedIn([run("running", "cloudrun-gpu", "europe-west4", 5), shown])).toBe(
-      "doha",
-    );
-    expect(resultProcessedIn([shown, run("failed", "cloudrun-gpu", "us-central1", 9)])).toBe(
-      "doha",
-    );
+    const shown = run("succeeded", "cloudrun-gpu", "europe-west4", 1);
+    expect(resultProcessedIn([run("running", "cloudrun-gpu", "us-central1", 5), shown])).toBe("eu");
+    expect(resultProcessedIn([shown, run("failed", "cloudrun-gpu", "us-central1", 9)])).toBe("eu");
+    const inDoha = run("succeeded", "cloudrun", "me-central1", 1);
+    expect(
+      resultProcessedIn([inDoha, run("running", "cloudrun-gpu", "europe-west4", 5)]),
+    ).toBeNull();
   });
 
   it("the newest succeeded run wins, in any order (a retry replaces every result)", () => {
     const older = run("succeeded", "cloudrun-gpu", "europe-west4", 1);
     const newer = run("succeeded", "cloudrun", "me-central1", 7);
-    expect(resultProcessedIn([older, newer])).toBe("doha");
-    expect(resultProcessedIn([newer, older])).toBe("doha");
+    // A Doha retry replaced the EU result: nothing shown was processed abroad.
+    expect(resultProcessedIn([older, newer])).toBeNull();
+    expect(resultProcessedIn([newer, older])).toBeNull();
+    const newest = run("succeeded", "cloudrun-gpu", "us-central1", 8);
+    expect(resultProcessedIn([newer, newest, older])).toBe("us");
     // A demo-engine retry that succeeded last: the shown result is the fake's, so nothing.
     expect(resultProcessedIn([older, run("succeeded", "fake", null, 9)])).toBeNull();
   });
@@ -175,7 +178,7 @@ describe("recordProcessedIn: every GPU-capable kind (D1)", () => {
         id,
         runner: "cloudrun",
       }),
-    ).toBe("doha");
+    ).toBeNull();
   });
 
   it("a trial session's analysis and a trialist's clips", () => {

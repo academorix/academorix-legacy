@@ -132,8 +132,8 @@ export async function matchSample(em: Em, matchId: string): Promise<boolean> {
 
 /**
  * What every read of a match's analysis output says about the run that made it: `sample` (the demo
- * engine's, `sample-result.ts`) and `processedIn` (where it was analysed: Doha, the EU or the US;
- * `processing-place.ts`). `processedIn` comes only from the newest run that SUCCEEDED, the one whose
+ * engine's, `sample-result.ts`) and `processedIn` (the EU or the US when it was analysed outside Doha, else
+ * null; `processing-place.ts`). `processedIn` comes only from the newest run that SUCCEEDED, the one whose
  * result is shown: with none (a first run queued, running or failed) it is null, even on the GPU
  * job, and so is a demo-engine result. Server-set; the apps only draw it.
  */

@@ -56,8 +56,9 @@ export interface VideoMatchWire {
    */
   sample: boolean;
   /**
-   * Where the result was analysed (`processing-place.ts`): "doha" (the CPU job), "eu" (the GPU job
-   * in europe-west4) or "us" (its fallback); null for the demo engine or before a run. The apps say
+   * Where the result was analysed when outside Doha (`processing-place.ts`): "eu" (the GPU job in
+   * europe-west4) or "us" (its fallback); null for the CPU job in Doha, the demo engine or before a
+   * run ("doha" is never sent). The apps say
    * "Analysed on secure servers in the EU" (or "in the US") from it; never worked out by a client.
    */
   processedIn: "doha" | "eu" | "us" | null;

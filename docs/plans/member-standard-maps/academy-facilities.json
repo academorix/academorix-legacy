@@ -182,6 +182,14 @@
       "from": "venues-writes.test.ts",
       "to": "src/__tests__/venues-writes.test.ts",
       "purpose": "Tests the venue writes: one audit event per write, idempotent replays, stale and concurrent saves, restore and publish guards, version notes, and the audit inside a support session."
+    },
+    {
+      "from": "hire-availability.ts",
+      "to": "src/modules/hire/actions/hire-availability.action.ts"
+    },
+    {
+      "from": "hire-availability.test.ts",
+      "to": "src/modules/hire/actions/__tests__/hire-availability.action.test.ts"
     }
   ],
   "keep": [
@@ -223,5 +231,14 @@
     "on": "2026-11-27",
     "issue": "ACA-1904",
     "note": "Brought up to date with the base: facilities became a kit service, so api.ts (generated), endpoints.ts, queries/ and every file service.declaration.ts names (and entities.ts, which the generator reads) stay at the root; their tests join src/__tests__; the venue income (hire) module and the files added since the review get a destination."
+  },
+  "refreshed": {
+    "by": "tri2-tools-move (ACA-1831), by script; a reviewer reads the entries below",
+    "on": "2026-11-27",
+    "note": "Placed by the map's own conventions: migrations, data files and a declared service's generated roots stay; tests sit beside their subject (src/__tests__ when it stays); test helpers go to src/contracts/testing; code goes to the module its readers use, the kind folder by content.",
+    "entries": [
+      "hire-availability.ts -> src/modules/hire/actions/hire-availability.action.ts",
+      "hire-availability.test.ts -> src/modules/hire/actions/__tests__/hire-availability.action.test.ts"
+    ]
   }
 }

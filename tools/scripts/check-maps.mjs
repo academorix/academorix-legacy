@@ -19,12 +19,15 @@ const defaultRepo = resolve(here, "../..");
 /** The state of one map: `ready` only when reviewed, valid, nothing blocked or unresolved and no needless stub. */
 export function checkMap({ repo, file }) {
   const map = JSON.parse(readFileSync(file, "utf8"));
-  const service = file
-    .split("/")
-    .pop()
-    .replace(/\.json$/, "")
-    .replace("-", "/");
-  const unit = `services/${service}`;
+  // An app map names its unit (`apps/<name>`); a service map is named after its service (`care-safety.json`).
+  const service =
+    map.unit ??
+    file
+      .split("/")
+      .pop()
+      .replace(/\.json$/, "")
+      .replace("-", "/");
+  const unit = map.unit ?? `services/${service}`;
   const out = {
     service,
     reviewed: Boolean(map.reviewed?.by),

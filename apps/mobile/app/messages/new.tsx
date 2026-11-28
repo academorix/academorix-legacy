@@ -19,7 +19,7 @@ import { KeyboardStickyView } from "react-native-keyboard-controller";
 import { FormatBar, useTextFormat } from "@/components/keyboard-format-bar";
 import { MemberFace } from "@/components/messages/faces";
 import { memberRoleLine } from "@/components/messages/member-role-line";
-import { errorText } from "@/components/safety/labels";
+import { errorText } from "@/lib/error-text";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";

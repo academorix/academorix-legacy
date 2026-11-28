@@ -1,6 +1,9 @@
 {
   "service": "platform/files",
-  "reviewed": { "by": "second-agent review", "on": "2026-11-17" },
+  "reviewed": {
+    "by": "second-agent review",
+    "on": "2026-11-17"
+  },
   "modules": [
     {
       "name": "files",
@@ -229,6 +232,132 @@
       "from": "wiring.test.ts",
       "to": "src/__tests__/wiring.test.ts",
       "purpose": "Tests the file-uploaded subscription handler, idempotency and isolation."
+    },
+    {
+      "from": "content-sniff.ts",
+      "to": "src/modules/images/functions/content-sniff.function.ts"
+    },
+    {
+      "from": "fake-s3.ts",
+      "to": "src/modules/files/functions/fake-s3.function.ts",
+      "purpose": "in-memory S3 for tests: multipart calls and presigned URLs, verifying every SigV4 signature with the key it was built with."
+    },
+    {
+      "from": "object-cleanup.ts",
+      "to": "src/modules/files/actions/object-cleanup.action.ts"
+    },
+    {
+      "from": "pdf-magic.ts",
+      "to": "src/modules/files/functions/pdf-magic.function.ts"
+    },
+    {
+      "from": "s3-multipart.ts",
+      "to": "src/modules/files/functions/s3-multipart.function.ts",
+      "purpose": "the S3 REST calls and presigning the real video bucket needs: multipart create, list, complete, abort, head, delete, count by prefix, presigned part and read URLs."
+    },
+    {
+      "from": "settings-definitions.ts",
+      "to": "src/modules/files/functions/settings-definitions.function.ts"
+    },
+    {
+      "from": "sharp-lazy.ts",
+      "to": "src/modules/images/functions/sharp-lazy.function.ts"
+    },
+    {
+      "from": "site-download-purpose.ts",
+      "to": "src/modules/files/functions/site-download-purpose.function.ts",
+      "purpose": "The `site_download` purpose (sites revamp wave 3f, canvas EditorEmbedBlocks \"Download: a PDF from your files, like a camp timetable\"): a PDF on an academy's public website. Owned by marketing (the academy's site, owner id `site`), PDF only, at most 10 MB, scan-gated; signed only through marketing (`ownedFileUrl`) for `GET /sites/download/:key`, after its own check that the file is on a section a v"
+    },
+    {
+      "from": "site-image-purpose.ts",
+      "to": "src/modules/files/functions/site-image-purpose.function.ts",
+      "purpose": "The `site_image` purpose (sites revamp content contract §2): a picture on an academy's public website. Its own module so api.ts and derive.ts can share it without importing the endpoints (no cycle). Owned by marketing (the academy's site), JPEG / PNG / WebP only, at most 10 MB, scan-gated; only its EXIF-free derived widths (192 / 480 / 750 / 960 / 1600) are ever signed, and only through marketing "
+    },
+    {
+      "from": "site-image.ts",
+      "to": "src/modules/files/actions/site-image.action.ts"
+    },
+    {
+      "from": "storage-retry.ts",
+      "to": "src/modules/files/services/storage-retry.service.ts"
+    },
+    {
+      "from": "video-bucket.ts",
+      "to": "src/modules/video/services/video-bucket.service.ts",
+      "purpose": "names the real video bucket per environment, its region and the two secrets that open it."
+    },
+    {
+      "from": "erasure-certificate.ts",
+      "to": "src/modules/files/actions/erasure-certificate.action.ts"
+    },
+    {
+      "from": "scan-gcp.ts",
+      "to": "src/modules/files/services/scan-gcp.service.ts"
+    },
+    {
+      "from": "content-sniff.test.ts",
+      "to": "src/modules/images/functions/__tests__/content-sniff.function.test.ts"
+    },
+    {
+      "from": "exports.test.ts",
+      "to": "src/modules/files/actions/__tests__/file-exports.action.test.ts"
+    },
+    {
+      "from": "file-size-bigint.test.ts",
+      "to": "src/__tests__/file-size-bigint.test.ts"
+    },
+    {
+      "from": "generated-scanning-unavailable.test.ts",
+      "to": "src/__tests__/generated-scanning-unavailable.test.ts"
+    },
+    {
+      "from": "no-storage-in-transaction.test.ts",
+      "to": "src/__tests__/no-storage-in-transaction.test.ts"
+    },
+    {
+      "from": "object-cleanup-callers.test.ts",
+      "to": "src/__tests__/object-cleanup-callers.test.ts"
+    },
+    {
+      "from": "object-cleanup.test.ts",
+      "to": "src/modules/files/actions/__tests__/object-cleanup.action.test.ts"
+    },
+    {
+      "from": "remove-owned-split.test.ts",
+      "to": "src/__tests__/remove-owned-split.test.ts"
+    },
+    {
+      "from": "requirement-document-read.test.ts",
+      "to": "src/__tests__/requirement-document-read.test.ts"
+    },
+    {
+      "from": "review-purge.test.ts",
+      "to": "src/__tests__/review-purge.test.ts"
+    },
+    {
+      "from": "scan-gcp-rejects.test.ts",
+      "to": "src/__tests__/scan-gcp-rejects.test.ts"
+    },
+    {
+      "from": "scan-gcp.test.ts",
+      "to": "src/modules/files/services/__tests__/scan-gcp.service.test.ts"
+    },
+    {
+      "from": "scanning-unavailable.test.ts",
+      "to": "src/__tests__/scanning-unavailable.test.ts"
+    },
+    {
+      "from": "site-download.test.ts",
+      "to": "src/__tests__/site-download.test.ts"
+    },
+    {
+      "from": "site-image.test.ts",
+      "to": "src/modules/files/actions/__tests__/site-image.action.test.ts"
+    },
+    {
+      "from": "video-storage.test.ts",
+      "to": "src/modules/video/drivers/__tests__/video-storage.driver.test.ts",
+      "purpose": "proves the real video storage refuses everything while the privacy switch is off and behaves (parts, resume, complete, remove, erase) once open, against the fake S3."
     }
   ],
   "keep": [
@@ -249,7 +378,52 @@
     "migrations/5_request_key.up.sql",
     "migrations/6_export_expiry.up.sql",
     "migrations/7_voice_duration.up.sql",
-    "migrations/8_file_reuse.up.sql"
+    "migrations/8_file_reuse.up.sql",
+    "migrations/10_object_cleanup.up.sql",
+    "migrations/11_erasure_certificates.up.sql",
+    "migrations/12_image_size.up.sql",
+    "migrations/9_file_size_bigint.up.sql"
   ],
-  "stubs": []
+  "stubs": [],
+  "refreshed": {
+    "by": "tri2-tools-move (ACA-1831), by script; a reviewer reads the entries below",
+    "on": "2026-11-27",
+    "note": "Placed by the map's own conventions: migrations, data files and a declared service's generated roots stay; tests sit beside their subject (src/__tests__ when it stays); test helpers go to src/contracts/testing; code goes to the module its readers use, the kind folder by content.",
+    "entries": [
+      "migrations/10_object_cleanup.up.sql kept (migration)",
+      "migrations/11_erasure_certificates.up.sql kept (migration)",
+      "migrations/12_image_size.up.sql kept (migration)",
+      "migrations/9_file_size_bigint.up.sql kept (migration)",
+      "content-sniff.ts -> src/modules/images/functions/content-sniff.function.ts",
+      "fake-s3.ts -> src/modules/files/functions/fake-s3.function.ts",
+      "object-cleanup.ts -> src/modules/files/actions/object-cleanup.action.ts",
+      "pdf-magic.ts -> src/modules/files/functions/pdf-magic.function.ts",
+      "s3-multipart.ts -> src/modules/files/functions/s3-multipart.function.ts",
+      "settings-definitions.ts -> src/modules/files/functions/settings-definitions.function.ts",
+      "sharp-lazy.ts -> src/modules/images/functions/sharp-lazy.function.ts",
+      "site-download-purpose.ts -> src/modules/files/functions/site-download-purpose.function.ts",
+      "site-image-purpose.ts -> src/modules/files/functions/site-image-purpose.function.ts",
+      "site-image.ts -> src/modules/files/actions/site-image.action.ts",
+      "storage-retry.ts -> src/modules/files/services/storage-retry.service.ts",
+      "video-bucket.ts -> src/modules/video/services/video-bucket.service.ts",
+      "erasure-certificate.ts -> src/modules/files/actions/erasure-certificate.action.ts",
+      "scan-gcp.ts -> src/modules/files/services/scan-gcp.service.ts",
+      "content-sniff.test.ts -> src/modules/images/functions/__tests__/content-sniff.function.test.ts",
+      "exports.test.ts -> src/modules/files/actions/__tests__/file-exports.action.test.ts",
+      "file-size-bigint.test.ts -> src/__tests__/file-size-bigint.test.ts",
+      "generated-scanning-unavailable.test.ts -> src/__tests__/generated-scanning-unavailable.test.ts",
+      "no-storage-in-transaction.test.ts -> src/__tests__/no-storage-in-transaction.test.ts",
+      "object-cleanup-callers.test.ts -> src/__tests__/object-cleanup-callers.test.ts",
+      "object-cleanup.test.ts -> src/modules/files/actions/__tests__/object-cleanup.action.test.ts",
+      "remove-owned-split.test.ts -> src/__tests__/remove-owned-split.test.ts",
+      "requirement-document-read.test.ts -> src/__tests__/requirement-document-read.test.ts",
+      "review-purge.test.ts -> src/__tests__/review-purge.test.ts",
+      "scan-gcp-rejects.test.ts -> src/__tests__/scan-gcp-rejects.test.ts",
+      "scan-gcp.test.ts -> src/modules/files/services/__tests__/scan-gcp.service.test.ts",
+      "scanning-unavailable.test.ts -> src/__tests__/scanning-unavailable.test.ts",
+      "site-download.test.ts -> src/__tests__/site-download.test.ts",
+      "site-image.test.ts -> src/modules/files/actions/__tests__/site-image.action.test.ts",
+      "video-storage.test.ts -> src/modules/video/drivers/__tests__/video-storage.driver.test.ts"
+    ]
+  }
 }

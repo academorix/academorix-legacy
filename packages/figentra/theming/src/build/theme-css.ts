@@ -93,6 +93,10 @@ function glassWeb(mode: ColorMode): Record<string, string> {
       g.edge === "separator"
         ? "var(--separator)"
         : `color-mix(in oklab, ${chalk} ${g.edge.chalkInNight}%, ${night})`,
+    "glass-muted":
+      g.muted === 100
+        ? "var(--muted)"
+        : `color-mix(in oklab, var(--muted) ${g.muted}%, var(--foreground))`,
   };
 }
 
@@ -116,6 +120,10 @@ function glassNative(mode: ColorMode): Record<string, string> {
       g.edge === "separator"
         ? t.separator
         : formatOklch(mixOklab(chalk, g.edge.chalkInNight, night, 100 - g.edge.chalkInNight)),
+    "glass-muted":
+      g.muted === 100
+        ? t.muted
+        : formatOklch(mixOklab(toOklch(t.muted), g.muted, toOklch(t.foreground), 100 - g.muted)),
   };
 }
 
@@ -124,9 +132,12 @@ function glassNative(mode: ColorMode): Record<string, string> {
  * ci/scripts/check-glass.mjs, fails on any other). `glass` on a bar; `glass is-floating` adds the
  * one overlay shadow. Solid without `backdrop-filter` and under reduced transparency; opaque with
  * the field edge under more contrast. Unprefixed only: a minifier drops one of a prefixed pair.
+ * Muted text inside reads `--glass-muted` (`--muted` is put in its place, so `text-muted` and any
+ * component that reads `--muted` keep 4.5:1 whatever passes under the glass).
  */
 const GLASS_UTILITY = `/* The floating tier's glass (docs/standards/ui.md 5e "Glass, on the floating tier only"). */
 @utility glass {
+  --muted: var(--glass-muted);
   background-color: color-mix(in oklab, var(--glass-ground) var(--glass-mix), transparent);
   backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
   box-shadow: inset 0 1px 0 var(--glass-hi);

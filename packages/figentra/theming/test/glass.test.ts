@@ -8,6 +8,7 @@ import {
   baselineTokens,
   composite,
   contrastRatio,
+  formatOklch,
   mixOklab,
   toOklch,
   type ColorMode,
@@ -22,8 +23,10 @@ import {
  *   2. THE UTILITY. `glass` is written once, in css/roles.css, with its fallbacks: opaque without
  *      `backdrop-filter` and under reduced transparency, opaque with the `--border` edge under more
  *      contrast, and `is-floating` adding the one overlay shadow. Uniwind gets the same name.
- *   3. TEXT ON GLASS. The foreground reads at 4.5:1 over the lightest and darkest content that can pass
- *      under a bar; muted text at 4.5:1 over the page's own ground and surface.
+ *   3. TEXT ON GLASS. The foreground and muted text (`--glass-muted`, which the utility puts in place of
+ *      `--muted`) read at 4.5:1 over the lightest and darkest content that can pass under a bar: white,
+ *      black, Ink and Volt. The page's own muted does not over black in light (3.4:1), which is why
+ *      `--glass-muted` exists.
  */
 
 const read = (p: string) => readFileSync(new URL(p, import.meta.url), "utf8");
@@ -82,6 +85,10 @@ describe("the glass tokens (both theme files, both modes)", () => {
       `  --glass-hi: color-mix(in oklab, ${BRAND_PRIMITIVES.chalk} 70%, transparent);`,
     );
     expect(light).toContain("  --glass-edge: var(--separator);");
+    expect(light).toContain(
+      "  --glass-muted: color-mix(in oklab, var(--muted) 70%, var(--foreground));",
+    );
+    expect(dark).toContain("  --glass-muted: var(--muted);");
     expect(dark).toContain(`  --glass-ground: ${BRAND_PRIMITIVES.night};`);
     expect(dark).toContain("  --glass-mix: 88%;");
     expect(dark).toContain("  --glass-blur: 24px;");
@@ -114,6 +121,10 @@ describe("the one glass utility", () => {
     expect(web).toContain("box-shadow: inset 0 1px 0 var(--glass-hi);");
     expect(web).toContain("border-color: var(--glass-edge);");
     expect(web).not.toContain("-webkit-backdrop-filter");
+  });
+
+  it("puts the glass's muted text in place of --muted for everything inside it", () => {
+    expect(web).toMatch(/^@utility glass \{\n  --muted: var\(--glass-muted\);\n/);
   });
 
   it("is-floating adds the one overlay shadow; a bar has none", () => {
@@ -152,11 +163,35 @@ describe("text on glass", () => {
       expect(contrastRatio(fg, barOver(mode, under)), under).toBeGreaterThanOrEqual(4.5);
   });
 
-  it.each(MODES)("%s: muted text reads at 4.5:1 over the page's own ground and surface", (mode) => {
+  /** `--glass-muted` for the baseline: the recipe's share of `muted`, the rest `foreground`. */
+  const glassMuted = (mode: ColorMode) => {
     const t = baselineTokens(mode);
-    for (const under of [t.background, t.surface])
-      expect(contrastRatio(toOklch(t.muted), barOver(mode, under)), under).toBeGreaterThanOrEqual(
-        4.5,
+    const share = GLASS[mode].muted;
+    return mixOklab(toOklch(t.muted), share, toOklch(t.foreground), 100 - share);
+  };
+
+  it.each(MODES)(
+    "%s: muted text on glass reads at 4.5:1 over any content under the bar",
+    (mode) => {
+      const t = baselineTokens(mode);
+      for (const under of [...extremes, t.background, t.surface])
+        expect(contrastRatio(glassMuted(mode), barOver(mode, under)), under).toBeGreaterThanOrEqual(
+          4.5,
+        );
+    },
+  );
+
+  it("the page's own muted would not hold over black in light: --glass-muted is needed there", () => {
+    const t = baselineTokens("light");
+    expect(contrastRatio(toOklch(t.muted), barOver("light", "oklch(0 0 0)"))).toBeLessThan(4.5);
+    expect(GLASS.light.muted).toBeLessThan(100);
+    expect(GLASS.dark.muted).toBe(100);
+  });
+
+  it("native.css writes the same muted text on glass for the baseline", () => {
+    for (const mode of MODES)
+      expect(nativeBlocks()[mode]).toContain(
+        `--color-glass-muted: ${GLASS[mode].muted === 100 ? baselineTokens(mode).muted : formatOklch(glassMuted(mode))};`,
       );
   });
 });

@@ -87,6 +87,7 @@
   --glass-saturate: 1.6;
   --glass-hi: color-mix(in oklab, oklch(0.97 0.002 125) 70%, transparent);
   --glass-edge: var(--separator);
+  --glass-muted: color-mix(in oklab, var(--muted) 70%, var(--foreground));
 }
 
 .dark,
@@ -175,4 +176,5 @@
   --glass-saturate: 1.5;
   --glass-hi: color-mix(in oklab, oklch(0.97 0.002 125) 5%, transparent);
   --glass-edge: color-mix(in oklab, oklch(0.97 0.002 125) 8%, oklch(0.145 0.006 125));
+  --glass-muted: var(--muted);
 }

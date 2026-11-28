@@ -84,6 +84,7 @@
       --color-glass-ground: oklch(0.985 0.008 120);
       --color-glass-hi: oklch(0.97 0.002 125 / 0.7);
       --color-glass-edge: oklch(0.92 0.008 120);
+      --color-glass-muted: oklch(0.382 0.012 120);
       --background: var(--color-background);
       --foreground: var(--color-foreground);
       --surface: var(--color-surface);
@@ -158,6 +159,7 @@
       --glass-ground: var(--color-glass-ground);
       --glass-hi: var(--color-glass-hi);
       --glass-edge: var(--color-glass-edge);
+      --glass-muted: var(--color-glass-muted);
       --field-border-width: 1px;
       --field-shadow: 0 0 0 0 transparent inset;
       --glass-mix: 72%;
@@ -240,6 +242,7 @@
       --color-glass-ground: oklch(0.145 0.006 125);
       --color-glass-hi: oklch(0.97 0.002 125 / 0.05);
       --color-glass-edge: oklch(0.211 0.0057 125);
+      --color-glass-muted: oklch(0.76 0.005 125);
       --background: var(--color-background);
       --foreground: var(--color-foreground);
       --surface: var(--color-surface);
@@ -314,6 +317,7 @@
       --glass-ground: var(--color-glass-ground);
       --glass-hi: var(--color-glass-hi);
       --glass-edge: var(--color-glass-edge);
+      --glass-muted: var(--color-glass-muted);
       --field-border-width: 1px;
       --field-shadow: 0 0 0 0 transparent inset;
       --glass-mix: 88%;

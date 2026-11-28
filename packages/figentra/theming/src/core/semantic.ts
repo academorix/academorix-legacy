@@ -230,6 +230,13 @@ export interface GlassRecipe {
   hi: number;
   /** The hairline: the live `separator` token, or this percent of Chalk in Night. */
   edge: "separator" | { chalkInNight: number };
+  /**
+   * Muted text on glass (`--glass-muted`, put in place of `--muted` by the utility): this percent of
+   * the live `muted` token, the rest the live `foreground`. Light needs it: the page's muted text falls
+   * to 3.4:1 on a light bar with black passing under it, so it is drawn nearer the foreground until it
+   * reads at 4.5:1 over black, Ink, Volt and white. Dark keeps `muted` (100).
+   */
+  muted: number;
 }
 
 export const GLASS: Record<ColorMode, GlassRecipe> = {
@@ -240,6 +247,7 @@ export const GLASS: Record<ColorMode, GlassRecipe> = {
     saturate: "1.6",
     hi: 70,
     edge: "separator",
+    muted: 70,
   },
   dark: {
     ground: "night",
@@ -248,6 +256,7 @@ export const GLASS: Record<ColorMode, GlassRecipe> = {
     saturate: "1.5",
     hi: 5,
     edge: { chalkInNight: 8 },
+    muted: 100,
   },
 };
 
@@ -259,6 +268,7 @@ export const GLASS_VARIABLE_NAMES = [
   "glass-saturate",
   "glass-hi",
   "glass-edge",
+  "glass-muted",
 ] as const;
 
 /** Non-colour variables every web/native theme block also carries (one even 1 px edge, C4: css/theme.css, css/native.css). */

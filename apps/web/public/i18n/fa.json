@@ -1215,7 +1215,6 @@
     "PostHog: product analytics, with consent. Opaque ids and usage events, never children's personal data": "PostHog: تحلیل استفاده از محصول، با رضایت. شناسه‌های بی‌نام و رویدادهای استفاده، هرگز داده‌های شخصی کودکان",
     "PostHog: product analytics with consent, opaque ids only": "PostHog: تحلیل استفاده از محصول با رضایت، فقط با شناسه‌های بی‌نام",
     "Coming": "به‌زودی",
-    "Nothing is stored here yet. It opens after its sign-off.": "هنوز چیزی اینجا نگهداری نمی‌شود. پس از تأیید نهایی باز می‌شود.",
     "A region of its own": "منطقه‌ای مستقل",
     "A region of its own: an academy there keeps its records, files and backups in that region. It opens after its storage, its outside services and a privacy assessment are signed off. Academies can ask to be told.": "منطقه‌ای مستقل: آکادمی‌ای که آنجا باشد سوابق، فایل‌ها و پشتیبان‌هایش را در همان منطقه نگه می‌دارد. پس از تأیید نهایی ذخیره‌سازی، خدمات بیرونی و ارزیابی حریم خصوصی آن باز می‌شود. آکادمی‌ها می‌توانند درخواست کنند که به آن‌ها اطلاع داده شود.",
     "An academy there keeps its records, files and backups in that region": "آکادمی‌ای که آنجا باشد سوابق، فایل‌ها و پشتیبان‌هایش را در همان منطقه نگه می‌دارد",
@@ -10428,7 +10427,8 @@
     "Front desk, duty managers and medical staff get the tools for their role inside the same app, behind the same sign-in. Coaches have the register and the medical flag, and the rest of the working day sits beside them: checklists, the duty rota and stock checks.": "پذیرش، مدیران نوبت و کادر پزشکی ابزار نقش خودشان را در همین اپ و با همین ورود دریافت می‌کنند. مربیان فهرست حضور و نشان پزشکی را دارند و بقیه‌ی روز کاری هم کنار آن است: فهرست‌های کنترل، جدول شیفت‌ها و بررسی موجودی.",
     "The athlete app record: an award, a certificate and a belt grading, with the trophy shelf.": "سابقه اپ ورزشکار: یک جایزه، یک گواهی و یک آزمون ارتقای کمربند، همراه با قفسه جام‌ها.",
     "people": "نفر",
-    "net": "خالص"
+    "net": "خالص",
+    "Each region has its own databases, files and backups. Between regions we share only a list of web addresses and the region each belongs to, with no names and no people. Planned regions: Saudi Arabia ({{opens:ksa}}), the EU ({{opens:eu}}), Kuwait, Bahrain, Oman and the US. Academies can ask to be told when one opens.": "هر منطقه پایگاه‌های داده، فایل‌ها و نسخه‌های پشتیبان خودش را دارد. بین منطقه‌ها فقط فهرستی از نشانی‌های وب و منطقهٔ هر کدام را به اشتراک می‌گذاریم، بدون نام و بدون اشخاص. منطقه‌های برنامه‌ریزی‌شده: عربستان سعودی ({{opens:ksa}})، اتحادیهٔ اروپا ({{opens:eu}})، کویت، بحرین، عمان و ایالات متحده. آکادمی‌ها می‌توانند بخواهند هنگام باز شدن هر کدام به آن‌ها خبر داده شود."
   },
   "marks": {}
 }

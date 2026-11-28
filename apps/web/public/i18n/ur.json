@@ -1144,7 +1144,6 @@
     "PostHog: product analytics, with consent. Opaque ids and usage events, never children's personal data": "PostHog: پروڈکٹ اینالیٹکس، رضامندی کے ساتھ۔ مبہم شناختیں اور استعمال کے ایونٹس، بچوں کا ذاتی ڈیٹا کبھی نہیں",
     "PostHog: product analytics with consent, opaque ids only": "PostHog: رضامندی کے ساتھ پروڈکٹ اینالیٹکس، صرف مبہم شناختیں",
     "Coming": "جلد آ رہا ہے",
-    "Nothing is stored here yet. It opens after its sign-off.": "یہاں ابھی کچھ نہیں رکھا جاتا۔ یہ منظوری کے بعد کھلے گا۔",
     "A region of its own": "اپنا الگ ریجن",
     "A region of its own: an academy there keeps its records, files and backups in that region. It opens after its storage, its outside services and a privacy assessment are signed off. Academies can ask to be told.": "اپنا الگ ریجن: وہاں کی اکیڈمی اپنے ریکارڈ، فائلیں اور بیک اپ اسی ریجن میں رکھتی ہے۔ یہ اس کی اسٹوریج، اس کی بیرونی سروسز اور رازداری کے جائزے کی منظوری کے بعد کھلے گا۔ اکیڈمیاں اطلاع دیے جانے کی درخواست کر سکتی ہیں۔",
     "An academy there keeps its records, files and backups in that region": "وہاں کی اکیڈمی اپنے ریکارڈ، فائلیں اور بیک اپ اسی ریجن میں رکھتی ہے",
@@ -10428,7 +10427,8 @@
     "Front desk, duty managers and medical staff get the tools for their role inside the same app, behind the same sign-in. Coaches have the register and the medical flag, and the rest of the working day sits beside them: checklists, the duty rota and stock checks.": "استقبالیہ، ڈیوٹی منیجرز اور طبی عملے کو اپنے کردار کے اوزار اسی ایپ میں، اسی سائن اِن کے پیچھے ملتے ہیں۔ کوچز کے پاس رجسٹر اور طبی نشان ہے، اور کام کے دن کا باقی حصہ ان کے ساتھ رہتا ہے: چیک لسٹس، ڈیوٹی روٹا اور اسٹاک کی جانچ۔",
     "The athlete app record: an award, a certificate and a belt grading, with the trophy shelf.": "کھلاڑی ایپ کا ریکارڈ: ایک ایوارڈ، ایک سرٹیفکیٹ اور بیلٹ گریڈنگ، ٹرافی شیلف کے ساتھ۔",
     "people": "افراد",
-    "net": "خالص"
+    "net": "خالص",
+    "Each region has its own databases, files and backups. Between regions we share only a list of web addresses and the region each belongs to, with no names and no people. Planned regions: Saudi Arabia ({{opens:ksa}}), the EU ({{opens:eu}}), Kuwait, Bahrain, Oman and the US. Academies can ask to be told when one opens.": "ہر ریجن کے اپنے ڈیٹا بیس، فائلیں اور بیک اپ ہوتے ہیں۔ ریجنز کے درمیان ہم صرف ویب پتوں کی ایک فہرست اور ہر پتے کا ریجن شیئر کرتے ہیں، نہ نام اور نہ لوگ۔ منصوبہ بند ریجنز: سعودی عرب ({{opens:ksa}})، یورپی یونین ({{opens:eu}})، کویت، بحرین، عمان اور امریکہ۔ اکیڈمیاں کسی ریجن کے کھلنے پر اطلاع کی درخواست کر سکتی ہیں۔"
   },
   "marks": {}
 }

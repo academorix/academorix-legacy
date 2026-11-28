@@ -434,8 +434,8 @@ export const STRINGS: Record<string, string> = {
     "البيانات مستضافة على Google Cloud في الدوحة، قطر، وتشمل 3 فروع؛ يحدد المالك مكانها عند التسجيل ولا يتغير إلا بنقل نجريه معك؛ مع روابط لتصدير كل بيانات الأكاديمية وتنزيل تقرير البيانات ومعرفة من اطلع على ماذا.",
   "Regional cells": "الخلايا الإقليمية",
   "One region per academy, a cell of its own": "منطقة واحدة لكل أكاديمية، وخلية خاصة بها",
-  "Each region has its own databases, files and backups. Between regions we share only a list of web addresses and the region each belongs to, with no names and no people. Planned regions: the UAE, Saudi Arabia ({{opens:ksa}}), the EU ({{opens:eu}}), Kuwait, Bahrain, Oman and the US. Academies can ask to be told when one opens.":
-    "لكل منطقة قواعد بياناتها وملفاتها ونسخها الاحتياطية. وبين المناطق نشارك فقط قائمة بعناوين الويب ومنطقة كل منها، دون أسماء ودون أشخاص. المناطق المخطّط لها: الإمارات، والسعودية ({{opens:ksa}})، والاتحاد الأوروبي ({{opens:eu}})، والكويت والبحرين وعُمان والولايات المتحدة. ويمكن للأكاديميات أن تطلب إبلاغها عند افتتاح أي منها.",
+  "Each region has its own databases, files and backups. Between regions we share only a list of web addresses and the region each belongs to, with no names and no people. Planned regions: Saudi Arabia ({{opens:ksa}}), the EU ({{opens:eu}}), Kuwait, Bahrain, Oman and the US. Academies can ask to be told when one opens.":
+    "لكل منطقة قواعد بياناتها وملفاتها ونسخها الاحتياطية. وبين المناطق نشارك فقط قائمة بعناوين الويب ومنطقة كل منها، دون أسماء ودون أشخاص. المناطق المخطّط لها: السعودية ({{opens:ksa}})، والاتحاد الأوروبي ({{opens:eu}})، والكويت والبحرين وعُمان والولايات المتحدة. ويمكن للأكاديميات أن تطلب إبلاغها عند افتتاح أي منها.",
   "Google Cloud me-central1. Records, files, video, backups and the audit log for every academy, with its own databases.":
     "Google Cloud me-central1. السجلات والملفات والفيديو والنسخ الاحتياطية وسجل التدقيق لكل أكاديمية، بقواعد بياناتها الخاصة.",
   "Where new academies are created": "أين تنشأ الأكاديميات الجديدة",
@@ -576,8 +576,6 @@ export const STRINGS: Record<string, string> = {
     "نُقدّم لكل أكاديمية إشعاراً كتابياً قبل 14 يوماً على الأقل من نقل بياناتها إلى منطقة أخرى.",
   "Hosted here: Google Cloud, Doha (me-central1)":
     "مستضافة هنا: Google Cloud، الدوحة (me-central1)",
-  "Nothing is stored here yet. It opens after its sign-off.":
-    "لا شيء مخزّن هنا بعد. تُفتح بعد اعتمادها.",
   "At least 14 days' written notice before any move": "إشعار كتابي قبل 14 يوماً على الأقل من أي نقل",
   "Copies in the old region, backups included, deleted within 90 days of a move":
     "تُحذف النسخ في المنطقة السابقة، بما فيها النسخ الاحتياطية، خلال 90 يوماً من النقل",
@@ -585,8 +583,6 @@ export const STRINGS: Record<string, string> = {
   "Google Cloud": "Google Cloud",
   "Provisions and deploys the application into our Google Cloud project and receives tracing metadata. It stores no academy data":
     "يُجهّز التطبيق وينشره في مشروعنا لدى Google Cloud، ويتلقى بيانات التتبّع الوصفية. ولا يخزّن أي بيانات للأكاديميات",
-  "A planned AWS region in the UAE (me-central-1). It holds no academy data; any change comes with the notice our DPA sets out":
-    "منطقة AWS مخطّط لها في الإمارات (me-central-1). ولا تحتفظ بأي بيانات للأكاديميات، وأي تغيير يأتي مع الإشعار المنصوص عليه في اتفاقية معالجة البيانات الخاصة بنا",
   "No academy data": "لا بيانات للأكاديميات",
   "Card and other online payments: plan fees, and, for academies that switch on online payments, family payments and payouts (Stripe Connect)":
     "المدفوعات بالبطاقات وغيرها من المدفوعات الإلكترونية: رسوم الخطط، وكذلك، للأكاديميات التي تفعّل المدفوعات الإلكترونية، مدفوعات العائلات وصرف المستحقات (Stripe Connect)",

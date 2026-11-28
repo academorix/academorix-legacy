@@ -1215,7 +1215,6 @@
     "PostHog: product analytics, with consent. Opaque ids and usage events, never children's personal data": "PostHog: প্রোডাক্ট অ্যানালিটিক্স, সম্মতি নিয়ে। অস্বচ্ছ আইডি ও ব্যবহারের ইভেন্ট, শিশুদের ব্যক্তিগত তথ্য কখনওই নয়",
     "PostHog: product analytics with consent, opaque ids only": "PostHog: সম্মতি নিয়ে প্রোডাক্ট অ্যানালিটিক্স, শুধু অস্বচ্ছ আইডি",
     "Coming": "শীঘ্রই আসছে",
-    "Nothing is stored here yet. It opens after its sign-off.": "এখানে এখনও কিছু সংরক্ষিত নেই। অনুমোদনের পর এটি চালু হবে।",
     "A region of its own": "নিজস্ব একটি অঞ্চল",
     "A region of its own: an academy there keeps its records, files and backups in that region. It opens after its storage, its outside services and a privacy assessment are signed off. Academies can ask to be told.": "নিজস্ব একটি অঞ্চল: সেখানকার একাডেমি তাদের রেকর্ড, ফাইল ও ব্যাকআপ সেই অঞ্চলেই রাখে। এর স্টোরেজ, বাইরের সেবা ও গোপনীয়তা মূল্যায়নের অনুমোদনের পর এটি চালু হবে। একাডেমিগুলো জানানোর অনুরোধ করতে পারে।",
     "An academy there keeps its records, files and backups in that region": "সেখানকার একাডেমি তাদের রেকর্ড, ফাইল ও ব্যাকআপ সেই অঞ্চলেই রাখে",
@@ -10428,7 +10427,8 @@
     "Front desk, duty managers and medical staff get the tools for their role inside the same app, behind the same sign-in. Coaches have the register and the medical flag, and the rest of the working day sits beside them: checklists, the duty rota and stock checks.": "ফ্রন্ট ডেস্ক, ডিউটি ম্যানেজার ও চিকিৎসা কর্মীরা নিজেদের ভূমিকার টুল একই অ্যাপে, একই সাইন-ইনের পেছনে পান। কোচদের কাছে রেজিস্টার ও চিকিৎসা চিহ্ন থাকে, আর কর্মদিবসের বাকি অংশ তাঁদের পাশেই থাকে: চেকলিস্ট, ডিউটি রোটা ও স্টক পরীক্ষা।",
     "The athlete app record: an award, a certificate and a belt grading, with the trophy shelf.": "খেলোয়াড়ের অ্যাপ রেকর্ড: একটি পুরস্কার, একটি সনদ ও একটি বেল্ট গ্রেডিং, ট্রফি তাকসহ।",
     "people": "জন",
-    "net": "নিট"
+    "net": "নিট",
+    "Each region has its own databases, files and backups. Between regions we share only a list of web addresses and the region each belongs to, with no names and no people. Planned regions: Saudi Arabia ({{opens:ksa}}), the EU ({{opens:eu}}), Kuwait, Bahrain, Oman and the US. Academies can ask to be told when one opens.": "প্রতিটি অঞ্চলের নিজস্ব ডেটাবেস, ফাইল ও ব্যাকআপ আছে। অঞ্চলগুলোর মধ্যে আমরা শুধু ওয়েব ঠিকানার একটি তালিকা আর প্রতিটি কোন অঞ্চলের তা শেয়ার করি, কোনো নাম বা মানুষের তথ্য ছাড়া। পরিকল্পিত অঞ্চল: সৌদি আরব ({{opens:ksa}}), ইইউ ({{opens:eu}}), কুয়েত, বাহরাইন, ওমান ও যুক্তরাষ্ট্র। কোনোটি চালু হলে জানানোর অনুরোধ একাডেমিগুলো করতে পারে।"
   },
   "marks": {}
 }

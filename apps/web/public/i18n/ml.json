@@ -1215,7 +1215,6 @@
     "PostHog: product analytics, with consent. Opaque ids and usage events, never children's personal data": "PostHog: സമ്മതത്തോടെയുള്ള പ്രൊഡക്ട് അനലിറ്റിക്സ്. തിരിച്ചറിയാനാകാത്ത ഐഡികളും ഉപയോഗ ഇവന്റുകളും, കുട്ടികളുടെ വ്യക്തിഗത ഡാറ്റ ഒരിക്കലുമില്ല",
     "PostHog: product analytics with consent, opaque ids only": "PostHog: സമ്മതത്തോടെയുള്ള പ്രൊഡക്ട് അനലിറ്റിക്സ്, തിരിച്ചറിയാനാകാത്ത ഐഡികൾ മാത്രം",
     "Coming": "ഉടൻ വരുന്നു",
-    "Nothing is stored here yet. It opens after its sign-off.": "ഇവിടെ ഇതുവരെ ഒന്നും സൂക്ഷിക്കുന്നില്ല. സൈൻ-ഓഫിന് ശേഷം ഇത് തുറക്കും.",
     "A region of its own": "സ്വന്തമായ ഒരു റീജിയൺ",
     "A region of its own: an academy there keeps its records, files and backups in that region. It opens after its storage, its outside services and a privacy assessment are signed off. Academies can ask to be told.": "സ്വന്തമായ ഒരു റീജിയൺ: അവിടെയുള്ള ഒരു അക്കാദമി അതിന്റെ രേഖകളും ഫയലുകളും ബാക്കപ്പുകളും ആ റീജിയണിൽ സൂക്ഷിക്കുന്നു. അതിന്റെ സ്റ്റോറേജ്, പുറത്തുള്ള സേവനങ്ങൾ, സ്വകാര്യതാ വിലയിരുത്തൽ എന്നിവ അംഗീകരിച്ച ശേഷം ഇത് തുറക്കും. അറിയിക്കണമെന്ന് അക്കാദമികൾക്ക് ആവശ്യപ്പെടാം.",
     "An academy there keeps its records, files and backups in that region": "അവിടെയുള്ള ഒരു അക്കാദമി അതിന്റെ രേഖകളും ഫയലുകളും ബാക്കപ്പുകളും ആ റീജിയണിൽ സൂക്ഷിക്കുന്നു",
@@ -10428,7 +10427,8 @@
     "Front desk, duty managers and medical staff get the tools for their role inside the same app, behind the same sign-in. Coaches have the register and the medical flag, and the rest of the working day sits beside them: checklists, the duty rota and stock checks.": "ഫ്രണ്ട് ഡെസ്ക്, ഡ്യൂട്ടി മാനേജർമാർ, മെഡിക്കൽ ജീവനക്കാർ എന്നിവർക്ക് അവരുടെ ചുമതലയ്ക്കുള്ള ടൂളുകൾ അതേ ആപ്പിൽ, അതേ സൈൻ ഇന്നിന് പിന്നിൽ ലഭിക്കും. കോച്ചുകൾക്ക് ഹാജർ രജിസ്റ്ററും മെഡിക്കൽ ഫ്ലാഗും ഉണ്ട്; പ്രവൃത്തിദിനത്തിലെ ബാക്കി കാര്യങ്ങളും അതിനടുത്തുണ്ട്: ചെക്ക്‌ലിസ്റ്റുകൾ, ഡ്യൂട്ടി റോട്ട, സ്റ്റോക്ക് പരിശോധനകൾ.",
     "The athlete app record: an award, a certificate and a belt grading, with the trophy shelf.": "കായികതാരത്തിന്റെ ആപ്പിലെ രേഖ: ഒരു അവാർഡ്, ഒരു സർട്ടിഫിക്കറ്റ്, ഒരു ബെൽറ്റ് ഗ്രേഡിങ്, ട്രോഫി ഷെൽഫിനൊപ്പം.",
     "people": "ആളുകൾ",
-    "net": "നെറ്റ്"
+    "net": "നെറ്റ്",
+    "Each region has its own databases, files and backups. Between regions we share only a list of web addresses and the region each belongs to, with no names and no people. Planned regions: Saudi Arabia ({{opens:ksa}}), the EU ({{opens:eu}}), Kuwait, Bahrain, Oman and the US. Academies can ask to be told when one opens.": "ഓരോ മേഖലയ്ക്കും സ്വന്തം ഡാറ്റാബേസുകളും ഫയലുകളും ബാക്കപ്പുകളുമുണ്ട്. മേഖലകൾക്കിടയിൽ വെബ് വിലാസങ്ങളുടെ ഒരു പട്ടികയും ഓരോന്നും ഏത് മേഖലയുടേതെന്നും മാത്രമേ ഞങ്ങൾ പങ്കിടൂ, പേരുകളോ ആളുകളോ ഇല്ലാതെ. ആസൂത്രണം ചെയ്ത മേഖലകൾ: സൗദി അറേബ്യ ({{opens:ksa}}), EU ({{opens:eu}}), കുവൈത്ത്, ബഹ്റൈൻ, ഒമാൻ, യുഎസ്. ഏതെങ്കിലും ഒന്ന് തുറക്കുമ്പോൾ അറിയിക്കാൻ അക്കാദമികൾക്ക് ആവശ്യപ്പെടാം."
   },
   "marks": {}
 }

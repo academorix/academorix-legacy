@@ -1147,7 +1147,6 @@
     "PostHog: product analytics, with consent. Opaque ids and usage events, never children's personal data": "PostHog: analítica de producto, con consentimiento. Identificadores opacos y eventos de uso, nunca datos personales de niños ni niñas",
     "PostHog: product analytics with consent, opaque ids only": "PostHog: analítica de producto con consentimiento, solo identificadores opacos",
     "Coming": "Próximamente",
-    "Nothing is stored here yet. It opens after its sign-off.": "Todavía no se almacena nada aquí. Se abre tras su aprobación.",
     "A region of its own": "Una región propia",
     "A region of its own: an academy there keeps its records, files and backups in that region. It opens after its storage, its outside services and a privacy assessment are signed off. Academies can ask to be told.": "Una región propia: una academia allí guarda sus registros, archivos y copias de seguridad en esa región. Se abre cuando se aprueben su almacenamiento, sus servicios externos y una evaluación de privacidad. Las academias pueden pedir que se les avise.",
     "An academy there keeps its records, files and backups in that region": "Una academia allí guarda sus registros, archivos y copias de seguridad en esa región",
@@ -10428,7 +10427,8 @@
     "Front desk, duty managers and medical staff get the tools for their role inside the same app, behind the same sign-in. Coaches have the register and the medical flag, and the rest of the working day sits beside them: checklists, the duty rota and stock checks.": "Recepción, responsables de turno y personal médico tienen las herramientas de su función dentro de la misma app, con el mismo inicio de sesión. Los entrenadores tienen la lista de asistencia y la alerta médica, y el resto de la jornada va a su lado: listas de verificación, el cuadrante de turnos y los controles de inventario.",
     "The athlete app record: an award, a certificate and a belt grading, with the trophy shelf.": "El expediente de la app del deportista: un premio, un certificado y un examen de cinturón, con la vitrina de trofeos.",
     "people": "personas",
-    "net": "netos"
+    "net": "netos",
+    "Each region has its own databases, files and backups. Between regions we share only a list of web addresses and the region each belongs to, with no names and no people. Planned regions: Saudi Arabia ({{opens:ksa}}), the EU ({{opens:eu}}), Kuwait, Bahrain, Oman and the US. Academies can ask to be told when one opens.": "Cada región tiene sus propias bases de datos, archivos y copias de seguridad. Entre regiones solo compartimos una lista de direcciones web y la región a la que pertenece cada una, sin nombres y sin personas. Regiones previstas: Arabia Saudí ({{opens:ksa}}), la UE ({{opens:eu}}), Kuwait, Baréin, Omán y Estados Unidos. Las academias pueden pedir que se les avise cuando abra alguna."
   },
   "marks": {}
 }

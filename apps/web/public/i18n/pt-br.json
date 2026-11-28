@@ -1147,7 +1147,6 @@
     "PostHog: product analytics, with consent. Opaque ids and usage events, never children's personal data": "PostHog: análise de produto, com consentimento. Identificadores opacos e eventos de uso, nunca dados pessoais de crianças",
     "PostHog: product analytics with consent, opaque ids only": "PostHog: análise de produto com consentimento, somente identificadores opacos",
     "Coming": "Em breve",
-    "Nothing is stored here yet. It opens after its sign-off.": "Nada é armazenado aqui ainda. Abre depois da validação.",
     "A region of its own": "Uma região própria",
     "A region of its own: an academy there keeps its records, files and backups in that region. It opens after its storage, its outside services and a privacy assessment are signed off. Academies can ask to be told.": "Uma região própria: uma academia ali mantém seus registros, arquivos e backups nessa região. Abre depois que o armazenamento, os serviços externos e uma avaliação de privacidade forem aprovados. As academias podem pedir para ser avisadas.",
     "An academy there keeps its records, files and backups in that region": "Uma academia ali mantém seus registros, arquivos e backups nessa região",
@@ -10428,7 +10427,8 @@
     "Front desk, duty managers and medical staff get the tools for their role inside the same app, behind the same sign-in. Coaches have the register and the medical flag, and the rest of the working day sits beside them: checklists, the duty rota and stock checks.": "Recepção, gerentes de plantão e equipe médica recebem as ferramentas da sua função dentro do mesmo app, com o mesmo login. Os treinadores têm a chamada e o alerta médico, e o resto do dia de trabalho fica ao lado deles: checklists, a escala de plantão e as conferências de estoque.",
     "The athlete app record: an award, a certificate and a belt grading, with the trophy shelf.": "O registro do app do atleta: um prêmio, um certificado e um exame de faixa, com a estante de troféus.",
     "people": "pessoas",
-    "net": "líquidos"
+    "net": "líquidos",
+    "Each region has its own databases, files and backups. Between regions we share only a list of web addresses and the region each belongs to, with no names and no people. Planned regions: Saudi Arabia ({{opens:ksa}}), the EU ({{opens:eu}}), Kuwait, Bahrain, Oman and the US. Academies can ask to be told when one opens.": "Cada região tem seus próprios bancos de dados, arquivos e backups. Entre regiões, compartilhamos apenas uma lista de endereços web e a região de cada um, sem nomes e sem pessoas. Regiões previstas: Arábia Saudita ({{opens:ksa}}), a UE ({{opens:eu}}), Kuwait, Bahrein, Omã e Estados Unidos. As academias podem pedir para ser avisadas quando uma delas abrir."
   },
   "marks": {}
 }

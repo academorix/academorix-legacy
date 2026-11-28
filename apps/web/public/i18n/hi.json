@@ -1144,7 +1144,6 @@
     "PostHog: product analytics, with consent. Opaque ids and usage events, never children's personal data": "PostHog: प्रोडक्ट एनालिटिक्स, सहमति के साथ। अपारदर्शी आईडी और उपयोग की घटनाएँ, बच्चों का निजी डेटा कभी नहीं",
     "PostHog: product analytics with consent, opaque ids only": "PostHog: सहमति के साथ प्रोडक्ट एनालिटिक्स, केवल अपारदर्शी आईडी",
     "Coming": "जल्द आ रहा है",
-    "Nothing is stored here yet. It opens after its sign-off.": "यहाँ अभी कुछ भी नहीं रखा गया है। यह अपनी मंज़ूरी के बाद खुलेगा।",
     "A region of its own": "अपना अलग रीजन",
     "A region of its own: an academy there keeps its records, files and backups in that region. It opens after its storage, its outside services and a privacy assessment are signed off. Academies can ask to be told.": "अपना अलग रीजन: वहाँ की कोई अकादमी अपने रिकॉर्ड, फ़ाइलें और बैकअप उसी रीजन में रखती है। यह तब खुलता है जब उसका स्टोरेज, उसकी बाहरी सेवाएँ और गोपनीयता मूल्यांकन मंज़ूर हो जाएँ। अकादमियाँ सूचित किए जाने का अनुरोध कर सकती हैं।",
     "An academy there keeps its records, files and backups in that region": "वहाँ की कोई अकादमी अपने रिकॉर्ड, फ़ाइलें और बैकअप उसी रीजन में रखती है",
@@ -10428,7 +10427,8 @@
     "Front desk, duty managers and medical staff get the tools for their role inside the same app, behind the same sign-in. Coaches have the register and the medical flag, and the rest of the working day sits beside them: checklists, the duty rota and stock checks.": "फ्रंट डेस्क, ड्यूटी मैनेजर और मेडिकल स्टाफ़ को अपनी भूमिका के टूल उसी ऐप में, उसी साइन-इन के पीछे मिलते हैं। कोच के पास रजिस्टर और मेडिकल फ़्लैग है, और कामकाजी दिन का बाकी हिस्सा उनके बगल में रहता है: चेकलिस्ट, ड्यूटी रोटा और स्टॉक की जाँच।",
     "The athlete app record: an award, a certificate and a belt grading, with the trophy shelf.": "खिलाड़ी ऐप का रिकॉर्ड: एक पुरस्कार, एक प्रमाणपत्र और एक बेल्ट ग्रेडिंग, ट्रॉफ़ी शेल्फ़ के साथ।",
     "people": "लोग",
-    "net": "नेट"
+    "net": "नेट",
+    "Each region has its own databases, files and backups. Between regions we share only a list of web addresses and the region each belongs to, with no names and no people. Planned regions: Saudi Arabia ({{opens:ksa}}), the EU ({{opens:eu}}), Kuwait, Bahrain, Oman and the US. Academies can ask to be told when one opens.": "हर क्षेत्र के अपने डेटाबेस, फ़ाइलें और बैकअप होते हैं। क्षेत्रों के बीच हम सिर्फ़ वेब पतों की एक सूची और हर पते का क्षेत्र साझा करते हैं, बिना नामों और बिना लोगों के। नियोजित क्षेत्र: सऊदी अरब ({{opens:ksa}}), EU ({{opens:eu}}), कुवैत, बहरीन, ओमान और अमेरिका। अकादमियाँ किसी क्षेत्र के खुलने पर सूचना पाने के लिए कह सकती हैं।"
   },
   "marks": {}
 }

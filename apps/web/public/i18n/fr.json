@@ -1145,7 +1145,6 @@
     "PostHog: product analytics, with consent. Opaque ids and usage events, never children's personal data": "PostHog : statistiques d'usage du produit, avec consentement. Identifiants opaques et événements d'usage, jamais de données personnelles d'enfants",
     "PostHog: product analytics with consent, opaque ids only": "PostHog : statistiques d'usage du produit avec consentement, identifiants opaques uniquement",
     "Coming": "Bientôt",
-    "Nothing is stored here yet. It opens after its sign-off.": "Rien n'est encore stocké ici. Elle ouvrira après sa validation.",
     "A region of its own": "Une région à part",
     "A region of its own: an academy there keeps its records, files and backups in that region. It opens after its storage, its outside services and a privacy assessment are signed off. Academies can ask to be told.": "Une région à part : une académie qui s'y trouve garde ses dossiers, fichiers et sauvegardes dans cette région. Elle ouvrira une fois son stockage, ses services externes et une analyse d'impact sur la vie privée validés. Les académies peuvent demander à être prévenues.",
     "An academy there keeps its records, files and backups in that region": "Une académie qui s'y trouve garde ses dossiers, fichiers et sauvegardes dans cette région",
@@ -10428,7 +10427,8 @@
     "Front desk, duty managers and medical staff get the tools for their role inside the same app, behind the same sign-in. Coaches have the register and the medical flag, and the rest of the working day sits beside them: checklists, the duty rota and stock checks.": "L'accueil, les responsables de permanence et le personnel médical disposent des outils de leur rôle dans la même application, avec la même connexion. Les entraîneurs ont la feuille de présence et l'alerte médicale, et le reste de la journée de travail est à portée de main : listes de contrôle, tableau de service et contrôles de stock.",
     "The athlete app record: an award, a certificate and a belt grading, with the trophy shelf.": "Le dossier de l'application athlète : une récompense, un certificat et un passage de grade de ceinture, avec l'étagère à trophées.",
     "people": "personnes",
-    "net": "net"
+    "net": "net",
+    "Each region has its own databases, files and backups. Between regions we share only a list of web addresses and the region each belongs to, with no names and no people. Planned regions: Saudi Arabia ({{opens:ksa}}), the EU ({{opens:eu}}), Kuwait, Bahrain, Oman and the US. Academies can ask to be told when one opens.": "Chaque région a ses propres bases de données, fichiers et sauvegardes. Entre les régions, nous ne partageons qu'une liste d'adresses web et la région de chacune, sans noms ni personnes. Régions prévues : l'Arabie saoudite ({{opens:ksa}}), l'UE ({{opens:eu}}), le Koweït, Bahreïn, Oman et les États-Unis. Les académies peuvent demander à être prévenues de chaque ouverture."
   },
   "marks": {}
 }

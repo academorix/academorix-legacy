@@ -1143,7 +1143,6 @@
     "PostHog: product analytics, with consent. Opaque ids and usage events, never children's personal data": "PostHog: Produktanalysen, mit Einwilligung. Anonyme IDs und Nutzungsereignisse, nie personenbezogene Daten von Kindern",
     "PostHog: product analytics with consent, opaque ids only": "PostHog: Produktanalysen mit Einwilligung, nur anonyme IDs",
     "Coming": "Demnächst",
-    "Nothing is stored here yet. It opens after its sign-off.": "Hier wird noch nichts gespeichert. Die Region öffnet nach ihrer Freigabe.",
     "A region of its own": "Eine eigene Region",
     "A region of its own: an academy there keeps its records, files and backups in that region. It opens after its storage, its outside services and a privacy assessment are signed off. Academies can ask to be told.": "Eine eigene Region: Eine Akademie dort behält ihre Unterlagen, Dateien und Backups in dieser Region. Sie öffnet, nachdem Speicherung, externe Dienste und eine Datenschutzprüfung freigegeben sind. Akademien können sich benachrichtigen lassen.",
     "An academy there keeps its records, files and backups in that region": "Eine Akademie dort behält ihre Unterlagen, Dateien und Backups in dieser Region",
@@ -10428,7 +10427,8 @@
     "Front desk, duty managers and medical staff get the tools for their role inside the same app, behind the same sign-in. Coaches have the register and the medical flag, and the rest of the working day sits beside them: checklists, the duty rota and stock checks.": "Empfang, diensthabende Leitungen und medizinisches Personal erhalten die Werkzeuge für ihre Rolle in derselben App, hinter derselben Anmeldung. Trainer:innen haben die Anwesenheitsliste und den medizinischen Hinweis, und der Rest des Arbeitstags liegt daneben: Checklisten, der Dienstplan und Bestandsprüfungen.",
     "The athlete app record: an award, a certificate and a belt grading, with the trophy shelf.": "Der Eintrag in der App der Sportler:innen: eine Auszeichnung, eine Urkunde und eine Gürtelprüfung, mit dem Trophäenregal.",
     "people": "Personen",
-    "net": "netto"
+    "net": "netto",
+    "Each region has its own databases, files and backups. Between regions we share only a list of web addresses and the region each belongs to, with no names and no people. Planned regions: Saudi Arabia ({{opens:ksa}}), the EU ({{opens:eu}}), Kuwait, Bahrain, Oman and the US. Academies can ask to be told when one opens.": "Jede Region hat ihre eigenen Datenbanken, Dateien und Sicherungen. Zwischen den Regionen teilen wir nur eine Liste von Webadressen und die Region, zu der jede gehört, ohne Namen und ohne Personen. Geplante Regionen: Saudi-Arabien ({{opens:ksa}}), die EU ({{opens:eu}}), Kuwait, Bahrain, Oman und die USA. Akademien können sich benachrichtigen lassen, wenn eine davon öffnet."
   },
   "marks": {}
 }

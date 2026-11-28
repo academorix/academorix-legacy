@@ -1144,7 +1144,6 @@
     "PostHog: product analytics, with consent. Opaque ids and usage events, never children's personal data": "PostHog: onayla ürün analitiği. Opak kimlikler ve kullanım olayları, asla çocukların kişisel verileri değil",
     "PostHog: product analytics with consent, opaque ids only": "PostHog: onayla ürün analitiği, yalnızca opak kimlikler",
     "Coming": "Yakında",
-    "Nothing is stored here yet. It opens after its sign-off.": "Burada henüz hiçbir şey saklanmıyor. Kabul süreci tamamlanınca açılır.",
     "A region of its own": "Kendi bölgesi",
     "A region of its own: an academy there keeps its records, files and backups in that region. It opens after its storage, its outside services and a privacy assessment are signed off. Academies can ask to be told.": "Kendi bölgesi: orada bir akademi kayıtlarını, dosyalarını ve yedeklerini o bölgede tutar. Depolaması, dış hizmetleri ve bir gizlilik değerlendirmesi kabul edildikten sonra açılır. Akademiler haberdar edilmeyi isteyebilir.",
     "An academy there keeps its records, files and backups in that region": "Orada bir akademi kayıtlarını, dosyalarını ve yedeklerini o bölgede tutar",
@@ -10428,7 +10427,8 @@
     "Front desk, duty managers and medical staff get the tools for their role inside the same app, behind the same sign-in. Coaches have the register and the medical flag, and the rest of the working day sits beside them: checklists, the duty rota and stock checks.": "Resepsiyon, görevli yöneticiler ve sağlık personeli, rolleri için gereken araçları aynı uygulamada, aynı girişin ardında bulur. Antrenörlerde yoklama listesi ve sağlık işareti vardır; çalışma gününün geri kalanı da yanı başlarındadır: kontrol listeleri, nöbet çizelgesi ve stok kontrolleri.",
     "The athlete app record: an award, a certificate and a belt grading, with the trophy shelf.": "Sporcu uygulaması kaydı: bir ödül, bir sertifika ve bir kuşak sınavı, kupa rafıyla birlikte.",
     "people": "kişi",
-    "net": "net"
+    "net": "net",
+    "Each region has its own databases, files and backups. Between regions we share only a list of web addresses and the region each belongs to, with no names and no people. Planned regions: Saudi Arabia ({{opens:ksa}}), the EU ({{opens:eu}}), Kuwait, Bahrain, Oman and the US. Academies can ask to be told when one opens.": "Her bölgenin kendi veritabanları, dosyaları ve yedekleri vardır. Bölgeler arasında yalnızca web adreslerinin ve her birinin ait olduğu bölgenin listesini paylaşırız; isim ve kişi bilgisi olmadan. Planlanan bölgeler: Suudi Arabistan ({{opens:ksa}}), AB ({{opens:eu}}), Kuveyt, Bahreyn, Umman ve ABD. Akademiler biri açıldığında haber verilmesini isteyebilir."
   },
   "marks": {}
 }

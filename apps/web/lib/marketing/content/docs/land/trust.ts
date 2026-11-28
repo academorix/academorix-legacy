@@ -230,23 +230,6 @@ const TRUST: PageDoc = {
             ],
           },
           {
-            key: "uae-aws",
-            kind: "future",
-            name: "United Arab Emirates",
-            short: "UAE",
-            chip: "Planned",
-            happens: "Nothing is stored here yet. It opens after its sign-off.",
-            providerRegion: "A region of its own",
-            where:
-              "A region of its own: an academy there keeps its records, files and backups in that region. It opens after its storage, its outside services and a privacy assessment are signed off. Academies can ask to be told.",
-            points: [],
-            listWhere: "A region of its own",
-            listPoints: [
-              "An academy there keeps its records, files and backups in that region",
-              "Opens after its storage, its outside services and a privacy assessment are signed off. Academies can ask to be told",
-            ],
-          },
-          {
             key: "us-ai",
             kind: "ai",
             name: "United States",
@@ -416,7 +399,9 @@ const TRUST: PageDoc = {
       title: "Who helps us run the service",
       lede: "Every provider that touches personal data, grouped by purpose, with the data each one sees and where it is processed. It matches Annex C of our DPA.",
       columns: ["Purpose", "Data", "Location", "Provider"],
-      // DPA v1.0 Annex C (docs/legal/v1.0/dpa.en.md §17), in its order and words (ACA-2108).
+      // DPA v1.0 Annex C (docs/legal/v1.0/dpa.en.md §17), in its order and words (ACA-2108); its
+      // AWS hosting line stays in the legal text only: AWS holds no academy data, and served copy
+      // never repeats that line (CTO ruling 28 Nov, ACA-2543).
       groups: [
         {
           label: "Core infrastructure",
@@ -434,14 +419,6 @@ const TRUST: PageDoc = {
               data: "Tracing metadata, no academy data",
               location: "Not stated in our DPA",
               provider: "Encore Cloud",
-            },
-            {
-              purpose:
-                "A planned AWS region in the UAE (me-central-1). It holds no academy data; any change comes with the notice our DPA sets out",
-              data: "No academy data",
-              location: "UAE (me-central-1), planned",
-              country: "AE",
-              provider: "Amazon Web Services",
             },
           ],
         },
@@ -1043,11 +1020,11 @@ const SECURITY: PageDoc = {
 
 /**
  * `/trust/data-residency` (board LandDataResidency, canvas v43; anchors from the product bar's
- * `pages.json`): where academy data is stored (`DATA_LOCATION`; the UAE is a planned region with no
- * date: CTO ruling 28 Nov, ACA-2523), the regions, what leaves Qatar and why, who can see it, AI
- * processing, the data tools and the questions procurement asks. A light page; its own hero is the
- * map with Qatar lit, and its one lime action is "Request our DPA" (the closing
- * band's actions are an outline and a ghost button).
+ * `pages.json`): where academy data is stored (`DATA_LOCATION`; the UAE is where an academy operates,
+ * never a planned data region: CTO ruling 28 Nov, ACA-2543), the regions, what leaves Qatar and
+ * why, who can see it, AI processing, the data tools and the questions procurement asks. A light
+ * page; its own hero is the map with Qatar lit, and its one lime action is "Request our DPA" (the
+ * closing band's actions are an outline and a ghost button).
  */
 const DATA_RESIDENCY: PageDoc = {
   _type: "page",
@@ -1191,7 +1168,7 @@ const DATA_RESIDENCY: PageDoc = {
       anchor: "regions",
       eyebrow: "Regional cells",
       title: "One region per academy, a cell of its own",
-      lede: "Each region has its own databases, files and backups. Between regions we share only a list of web addresses and the region each belongs to, with no names and no people. Planned regions: the UAE, Saudi Arabia ({{opens:ksa}}), the EU ({{opens:eu}}), Kuwait, Bahrain, Oman and the US. Academies can ask to be told when one opens.",
+      lede: "Each region has its own databases, files and backups. Between regions we share only a list of web addresses and the region each belongs to, with no names and no people. Planned regions: Saudi Arabia ({{opens:ksa}}), the EU ({{opens:eu}}), Kuwait, Bahrain, Oman and the US. Academies can ask to be told when one opens.",
       cells: [
         {
           key: "qa",

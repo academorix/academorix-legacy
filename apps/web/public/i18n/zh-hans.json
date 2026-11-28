@@ -1144,7 +1144,6 @@
     "PostHog: product analytics, with consent. Opaque ids and usage events, never children's personal data": "PostHog：产品分析，需经同意。不透明的编号和使用事件，绝不包含孩子的个人数据",
     "PostHog: product analytics with consent, opaque ids only": "PostHog：产品分析，需经同意，仅使用不透明的编号",
     "Coming": "即将推出",
-    "Nothing is stored here yet. It opens after its sign-off.": "这里目前没有存储任何数据。通过批准后才会开放。",
     "A region of its own": "独立的区域",
     "A region of its own: an academy there keeps its records, files and backups in that region. It opens after its storage, its outside services and a privacy assessment are signed off. Academies can ask to be told.": "独立的区域：该区域的学院会把记录、文件和备份保存在该区域内。在其存储、外部服务和隐私评估通过批准后才会开放。学院可以申请接收通知。",
     "An academy there keeps its records, files and backups in that region": "该区域的学院会把记录、文件和备份保存在该区域内",
@@ -10428,7 +10427,8 @@
     "Front desk, duty managers and medical staff get the tools for their role inside the same app, behind the same sign-in. Coaches have the register and the medical flag, and the rest of the working day sits beside them: checklists, the duty rota and stock checks.": "前台、值班经理和医务人员在同一个应用、同一个登录下，获得适合其角色的工具。教练拥有签到表和健康标记，工作日里的其他事务也在身边：清单、值班表和库存盘点。",
     "The athlete app record: an award, a certificate and a belt grading, with the trophy shelf.": "运动员应用中的记录：一项奖项、一张证书和一次腰带晋级，以及奖杯架。",
     "people": "人",
-    "net": "实发"
+    "net": "实发",
+    "Each region has its own databases, files and backups. Between regions we share only a list of web addresses and the region each belongs to, with no names and no people. Planned regions: Saudi Arabia ({{opens:ksa}}), the EU ({{opens:eu}}), Kuwait, Bahrain, Oman and the US. Academies can ask to be told when one opens.": "每个区域都有自己的数据库、文件和备份。区域之间我们只共享一份网址列表及每个网址所属的区域，不含姓名，也不含任何个人。计划中的区域：沙特阿拉伯（{{opens:ksa}}）、欧盟（{{opens:eu}}）、科威特、巴林、阿曼和美国。学院可以申请在任一区域开放时收到通知。"
   },
   "marks": {}
 }

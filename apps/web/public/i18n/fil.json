@@ -1215,7 +1215,6 @@
     "PostHog: product analytics, with consent. Opaque ids and usage events, never children's personal data": "PostHog: product analytics, na may pahintulot. Mga opaque id at usage event, hindi kailanman ang personal na data ng mga bata",
     "PostHog: product analytics with consent, opaque ids only": "PostHog: product analytics na may pahintulot, mga opaque id lang",
     "Coming": "Malapit na",
-    "Nothing is stored here yet. It opens after its sign-off.": "Wala pang nakaimbak dito. Magbubukas ito pagkatapos ng sign-off nito.",
     "A region of its own": "Sariling rehiyon",
     "A region of its own: an academy there keeps its records, files and backups in that region. It opens after its storage, its outside services and a privacy assessment are signed off. Academies can ask to be told.": "Sariling rehiyon: ang akademya roon ay nag-iimbak ng mga record, file at backup nito sa rehiyong iyon. Magbubukas ito pagkatapos ma-sign off ang storage nito, ang mga outside service nito at isang privacy assessment. Puwedeng humiling ang mga akademya na sabihan.",
     "An academy there keeps its records, files and backups in that region": "Ang akademya roon ay nag-iimbak ng mga record, file at backup nito sa rehiyong iyon",
@@ -10428,7 +10427,8 @@
     "Front desk, duty managers and medical staff get the tools for their role inside the same app, behind the same sign-in. Coaches have the register and the medical flag, and the rest of the working day sits beside them: checklists, the duty rota and stock checks.": "Ang front desk, mga duty manager at medical staff ay may mga tool para sa kanilang tungkulin sa loob ng parehong app, sa likod ng parehong sign-in. May talaan ng attendance at medical flag ang mga coach, at nasa tabi nila ang iba pang gawain sa araw: mga checklist, ang duty rota at mga stock check.",
     "The athlete app record: an award, a certificate and a belt grading, with the trophy shelf.": "Ang record sa athlete app: isang parangal, isang sertipiko at isang belt grading, kasama ang trophy shelf.",
     "people": "tao",
-    "net": "neto"
+    "net": "neto",
+    "Each region has its own databases, files and backups. Between regions we share only a list of web addresses and the region each belongs to, with no names and no people. Planned regions: Saudi Arabia ({{opens:ksa}}), the EU ({{opens:eu}}), Kuwait, Bahrain, Oman and the US. Academies can ask to be told when one opens.": "May sariling mga database, file at backup ang bawat rehiyon. Sa pagitan ng mga rehiyon, listahan lang ng mga web address at ang rehiyong kinabibilangan ng bawat isa ang ibinabahagi namin, walang pangalan at walang tao. Mga nakaplanong rehiyon: Saudi Arabia ({{opens:ksa}}), ang EU ({{opens:eu}}), Kuwait, Bahrain, Oman at ang US. Puwedeng humiling ang mga akademya na masabihan kapag nagbukas ang isa."
   },
   "marks": {}
 }

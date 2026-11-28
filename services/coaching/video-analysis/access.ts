@@ -2,6 +2,7 @@ import { APIError } from "encore.dev/api";
 import { competition, config, safety } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
+import { holdsAsStaff } from "../../lib/authz";
 import { coachPaths } from "../../lib/coach-scope";
 import { isOwnerOrAdmin } from "../../lib/relations";
 import { recordAudit } from "./audit-publish";
@@ -72,8 +73,15 @@ export interface CoachedFixture {
   roster: { athleteId: string; name: string; jersey: number | null }[];
 }
 
-/** The fixture, when the caller coaches its (our) team; otherwise not_found. */
+/**
+ * The fixture, when the caller coaches its (our) team; otherwise not_found. Two checks of
+ * `competitions.results.enter`: here, that the caller holds it as staff at all (unconditionally,
+ * or on their own teams as a coach does), so a family member or an athlete is refused before
+ * anything is asked; then competition, asked as the caller, answers whether it covers THIS
+ * fixture's team (`canEnterResult`).
+ */
 export async function coachedFixture(a: Caller, fixtureId: string): Promise<CoachedFixture> {
+  if (!holdsAsStaff(a, "competitions.results.enter")) throw APIError.notFound(NOT_FOUND);
   let f: Awaited<ReturnType<typeof competition.fixture>>;
   try {
     f = await competition.fixture({ id: fixtureId }, { authData: a });

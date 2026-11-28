@@ -6,7 +6,8 @@ import {
   toBase64,
   writeSite,
 } from "@academorix/collaboration";
-import type { SiteDocumentV2 } from "@academorix/domain";
+import { fromPublicId, withTenant } from "@academorix/db";
+import type { SiteDocumentV2, SiteQuoteItem } from "@academorix/domain";
 import { beforeAll, describe, expect, it } from "vitest";
 import { config, iam, identity, marketing, tenancy } from "~encore/clients";
 
@@ -14,7 +15,12 @@ import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
 import { operatorAuth } from "../../platform/config/test-world";
 import { opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
+import { getOrm } from "./orm";
+import { withoutGuardianWords } from "./site-asks";
+import { ERASED_QUOTE, onAccountErasedSiteAsks } from "./site-asks-erasure";
 import { COMPACT_MIN_BYTES, liveState } from "./site-live";
+import { scrubSiteDoc } from "./site-live-scrub";
+import { tid } from "./tenant-sql";
 
 /*
  * The website's shared live draft, marketing's side (plan sites-builder-2026-11-12 §18): who is
@@ -623,5 +629,162 @@ describe("liveState (pure)", () => {
     const d = new Y.Doc();
     Y.applyUpdate(d, c.state);
     expect(readSite(d)).toEqual(prev);
+  });
+});
+
+describe("an erased guardian's words and the live copy (ACA-1182)", () => {
+  const WORDS = "ZZERASEDWORDSzz";
+  const AT = "2026-11-20T10:00:00.000Z";
+
+  /** The document with one quotes section (last on the home page) holding `items`. */
+  const withQuotes = (d: SiteDocumentV2, items: SiteQuoteItem[]): SiteDocumentV2 => ({
+    ...d,
+    pages: d.pages.map((p, i) =>
+      i === 0
+        ? {
+            ...p,
+            sections: [
+              ...p.sections.filter((s) => s.id !== "erase-quotes"),
+              { id: "erase-quotes", kind: "quotes" as const, items },
+            ],
+          }
+        : p,
+    ),
+  });
+
+  it("scrubbed in place, an older copy's merge never brings the words back (pure)", () => {
+    const userId = "usr_erasedguardian";
+    const keys = new Set([`${userId}|${AT}`]);
+    const theirs: SiteQuoteItem = {
+      quote: { en: WORDS },
+      role: { en: "Parent" },
+      permission: { recordedBy: userId, recordedAt: AT },
+    };
+    const home: SiteDocumentV2 = {
+      schema: 2,
+      defaultLocale: "en",
+      locales: ["en"],
+      design: { preset: "clean", mode: "system" },
+      announcement: null,
+      header: { links: [], button: null },
+      footer: { links: [] },
+      pages: [{ id: "home", path: "/", title: { en: "Home" }, sections: [] }],
+      seo: {},
+    };
+    const start = withQuotes(home, [theirs]);
+    const scrub = (d: object) => withoutGuardianWords(d, userId, ERASED_QUOTE, keys);
+    // A rebuilt state lets the older copy win about half the time (each run has new client ids);
+    // a scrub made as edits on the shared history never does.
+    for (let i = 0; i < 50; i++) {
+      const stored = siteDocFrom(start);
+      const copy = Y.encodeStateAsUpdate(stored);
+      expect(scrubSiteDoc(stored, scrub)).toBe(true);
+      expect(Buffer.from(Y.encodeStateAsUpdate(stored)).includes(WORDS)).toBe(false);
+      Y.applyUpdate(stored, copy);
+      expect(JSON.stringify(readSite(stored))).not.toContain(WORDS);
+    }
+  });
+
+  it("a copy opened before the erasure cannot bring the words back", async () => {
+    const E = await world("sler");
+    const orm = await getOrm();
+    const guardian = await identity.createUser({
+      email: `${testSlug("sler")}@example.test`,
+      name: "Huda Guardian",
+      password: null,
+      givenName: "Huda",
+      familyName: "Guardian",
+    });
+    const theirs: SiteQuoteItem = {
+      quote: { en: WORDS, ar: WORDS },
+      role: { en: "Parent" },
+      permission: { recordedBy: guardian.userId, recordedAt: AT },
+    };
+    const kept: SiteQuoteItem = {
+      quote: { en: "Kept words" },
+      role: { en: "Parent" },
+      permission: { recordedBy: E.admin.userID, recordedAt: AT },
+    };
+    // The member's open copy (as site-sync holds it), with the guardian's quote in the shared
+    // draft: the stored draft, the stored state and its base all hold the words.
+    const one = await open(E.admin);
+    const seeded = withQuotes(readSite<SiteDocumentV2>(one.doc), [theirs, kept]);
+    writeSite(one.doc, readSite(one.doc), seeded, "local");
+    const stale = Y.encodeStateAsUpdate(one.doc);
+    await withTenant(orm, { tenantID: E.tenantId }, async (em) => {
+      const t = tid(em);
+      await em.execute(
+        `INSERT INTO site_quote_asks (tenant_id, id, guardian_id, quote, status, name_as,
+           permission_at, asked_by)
+         VALUES (?::uuid, 'qas_eraselive001', ?::uuid, ?, 'yes', 'full', ?::timestamptz, ?::uuid)`,
+        [t, fromPublicId("user", guardian.userId), WORDS, AT, fromPublicId("user", E.admin.userID)],
+      );
+      await em.execute(
+        `UPDATE site_documents SET draft = ?::jsonb, version = version + 1 WHERE tenant_id = ?::uuid`,
+        [JSON.stringify(seeded), t],
+      );
+      await em.execute(
+        `UPDATE site_live_documents SET ydoc_state = ?, size_bytes = ?, draft_base = ?::jsonb,
+           draft_version = (SELECT version FROM site_documents WHERE tenant_id = ?::uuid)
+         WHERE tenant_id = ?::uuid`,
+        [Buffer.from(stale), stale.length, JSON.stringify(seeded), t, t],
+      );
+    });
+
+    const stored = () =>
+      withTenant(orm, { tenantID: E.tenantId }, async (em) => {
+        const [live] = await em.execute<{ ydoc_state: Buffer; draft_base: unknown }[]>(
+          `SELECT ydoc_state, draft_base FROM site_live_documents`,
+        );
+        const [row] = await em.execute<{ draft: unknown }[]>(`SELECT draft FROM site_documents`);
+        const d = new Y.Doc();
+        if (live) Y.applyUpdate(d, new Uint8Array(live.ydoc_state));
+        return {
+          bytes: live ? Buffer.from(live.ydoc_state) : Buffer.alloc(0),
+          base: JSON.stringify(live?.draft_base ?? null),
+          live: JSON.stringify(readSite(d)),
+          draft: JSON.stringify(row?.draft ?? null),
+        };
+      });
+    const expectClean = async () => {
+      const s = await stored();
+      for (const x of [s.live, s.base, s.draft]) expect(x).not.toContain(WORDS);
+      expect(s.bytes.includes(WORDS)).toBe(false);
+      // Another family's words, under a permission the erased member did not give, stay.
+      expect(s.draft).toContain("Kept words");
+      expect(s.live).toContain("Kept words");
+    };
+    expect((await stored()).live).toContain(WORDS);
+
+    await onAccountErasedSiteAsks({ version: 1, userId: guardian.userId });
+    // Scrubbed in place: the stored state keeps the history the open copy shares.
+    await expectClean();
+    expect((await stored()).bytes.length).toBeGreaterThan(0);
+
+    // The open copy's next snapshot sends its whole pre-erasure state: merged, the words stay out,
+    // and the answer hands the copy the deletion.
+    const r = await marketing.saveSiteLiveDocument(
+      { update: toBase64(stale) },
+      { authData: E.admin },
+    );
+    await expectClean();
+    Y.applyUpdate(one.doc, fromBase64(r.lack));
+    expect(JSON.stringify(readSite(one.doc))).not.toContain(WORDS);
+
+    // A copy opened before the erasure edits the same quotes list (its new value still carries the
+    // words, made concurrently with the scrub, so plain merging would keep it about half the time):
+    // every snapshot takes them out again. Eight copies, eight new client ids.
+    for (let i = 0; i < 8; i++) {
+      const copy = new Y.Doc();
+      Y.applyUpdate(copy, stale);
+      const before = readSite<SiteDocumentV2>(copy);
+      const extra: SiteQuoteItem = { ...kept, quote: { en: `Another family ${i}` } };
+      writeSite(copy, before, withQuotes(before, [theirs, kept, extra]), "local");
+      await marketing.saveSiteLiveDocument(
+        { update: toBase64(Y.encodeStateAsUpdate(copy)) },
+        { authData: E.admin },
+      );
+      await expectClean();
+    }
   });
 });

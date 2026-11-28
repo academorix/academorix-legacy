@@ -33,6 +33,7 @@ import { holdsStaffRole } from "../../lib/staff-role";
 import { recordAudit } from "./audit-publish";
 import { inTenant, me, rootOf, type Caller } from "./shared";
 import { noteDownloadUse } from "./site-downloads";
+import { lockSiteLive as lock, scrubErasedWords } from "./site-live-scrub";
 import { JOIN_DRAFT_EDITORS, SESSION_GAP_MS, recheckChoices } from "./site-v2";
 import { tid } from "./tenant-sql";
 
@@ -48,7 +49,9 @@ import { tid } from "./tenant-sql";
  *   saveSiteLiveDocument    the debounced snapshot: merge into the stored state (never replaced),
  *                           project to a SiteDocumentV2, run the same checks as
  *                           `PUT /marketing/site/v2` (safety + 256 KB, choices re-checked as the
- *                           member) and write the draft with an optimistic version
+ *                           member) and write the draft with an optimistic version; an erased
+ *                           guardian's words that a copy opened before the erasure sends back are
+ *                           taken out of the merge first (`site-live-scrub.ts`, ACA-1182)
  *
  * Publish, preview, revert and the v2 / v1 endpoints are unchanged: they read and write
  * `site_documents` as before. Logs carry ids, sizes and codes only.
@@ -126,9 +129,6 @@ interface LiveRow {
   draft_version: number;
   draft_base: SiteDocumentV2;
 }
-
-const lock = (em: EntityManager, tenant: string) =>
-  em.execute("select pg_advisory_xact_lock(hashtext(?))", [`marketing:site-live:${tenant}`]);
 
 async function readDraft(em: EntityManager): Promise<DraftRow | null> {
   const [r] = await em.execute<DraftRow[]>(
@@ -400,6 +400,10 @@ export const saveSiteLiveDocument = api(
         }
         if (isEmptySiteDoc(doc))
           throw coded.invalidArgument("marketing_not_website_document", "not a website document");
+        // An erased guardian's words come back only through a copy opened before the erasure (its
+        // full state, or its edit to the same quotes list): taken out of the merge as edits, so the
+        // kept state, the draft projected from it and `lack` (sent to every open copy) lose them.
+        await scrubErasedWords(em, tid(em), doc);
         // The size of the state as kept: measured after applying (`mergeUpdates` does not
         // garbage-collect, so a large content swap would look bigger than it is).
         const state = Y.encodeStateAsUpdate(doc);

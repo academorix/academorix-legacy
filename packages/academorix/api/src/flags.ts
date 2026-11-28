@@ -4,8 +4,9 @@
  *
  *   development  everything on (a local backend, so every screen can be worked on)
  *   staging      everything on (the full demo world, for testing; owner decision 2026-10-04),
- *                except a module marked `staging: false` (globalIds, wearables: not usable)
- *   production   the pilot set: every module but the twenty in `PILOT_OFF_MODULES`
+ *                except a module marked `staging: false` (globalIds, wearables: not usable;
+ *                mediaday: built and kept switched off until its privacy assessment is signed)
+ *   production   the pilot set: every module but those in `PILOT_OFF_MODULES`
  *
  * `pilot: true` = on by default for an academy in production. `pilot: false` is a default, not a
  * removal: a Platform Operator turns the module on for one academy with a tenant override (every
@@ -232,6 +233,12 @@ export const MODULE_FLAGS = {
     pilot: false,
     note: "server only so far (services/academy/workforce): off for the pilot. An operator turns it on for one academy with a tenant override; the endpoints answer failed_precondition workforce_module_off while it is off.",
   },
+  mediaday: {
+    label: "Media day (AI studio portraits)",
+    pilot: false,
+    staging: false,
+    note: "server only so far (services/coaching/mediaday, fake provider only): off in staging and production (development may switch it on for local work) until the owner signs the Media day privacy assessment and the AI portrait consent exists. An operator turns it on for one academy with a tenant override; the endpoints answer failed_precondition mediaday_module_off while it is off.",
+  },
 } as const satisfies Record<string, ModuleFlag>;
 
 export type ModuleKey = keyof typeof MODULE_FLAGS;
@@ -241,8 +248,9 @@ export type ModuleKey = keyof typeof MODULE_FLAGS;
  * the 2026-11-14 launch-scope decision switched those on; decision D2 (2026-11-21, ACA-2011) cut the
  * Oryx pilot back: messaging and the money, booking, development, competition, enrolment and
  * marketing modules are off by default, and `community`, `globalIds` and `wearables` stay off as
- * before; `workforce` (server only for now) joins them. Staging keeps them on (bar `globalIds` /
- * `wearables`) so testers still see them. Each entry
+ * before; `workforce` (server only for now) joins them, and so does `mediaday` (AI portraits of
+ * children: waits for its privacy assessment). Staging keeps them on (bar `globalIds` /
+ * `wearables` / `mediaday`) so testers still see them. Each entry
  * here must be `pilot: false` above, so a change to either is a test failure until both agree.
  */
 export const PILOT_OFF_MODULES = [
@@ -267,6 +275,7 @@ export const PILOT_OFF_MODULES = [
   "globalIds",
   "identityDocuments",
   "workforce",
+  "mediaday",
 ] as const satisfies readonly ModuleKey[];
 
 export const MODULE_KEYS = Object.keys(MODULE_FLAGS) as readonly ModuleKey[];

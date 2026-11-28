@@ -569,6 +569,11 @@ export namespace src {
         colour: number
     }
 
+    /**
+     * The closed words are written out as explicit unions (Encore's parser refuses typeof-indexed ones).
+     */
+    export type PortraitStatus = "queued" | "running" | "succeeded" | "failed" | "cancelled"
+
     export type PriceBookId = "high" | "low"
 
     export interface PublicBranchesSection {

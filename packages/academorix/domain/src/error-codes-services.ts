@@ -1050,4 +1050,20 @@ export const SERVICE_ERROR_CODES = [
   // sample results out of development and Studio (G-15 follow-up, the operator sample purge)
   "development_at_most_keys_of_each_kind_per_call",
   "studio_at_most_boards_per_call",
+  // mediaday (AI studio portraits: services/coaching/mediaday)
+  "mediaday_module_off",
+  "mediaday_missing_permission",
+  "mediaday_invalid_id",
+  "mediaday_invalid_argument",
+  "mediaday_invalid_cursor",
+  "mediaday_portrait_not_found",
+  "mediaday_athlete_not_found",
+  "mediaday_athlete_not_active",
+  "mediaday_kit_count_invalid",
+  "mediaday_file_not_found",
+  "mediaday_file_not_ready",
+  "mediaday_file_wrong_kind",
+  "mediaday_job_already_live",
+  "mediaday_job_not_cancellable",
+  "mediaday_provider_not_allowed",
 ] as const;

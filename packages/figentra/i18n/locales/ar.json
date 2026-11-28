@@ -33177,6 +33177,7 @@
   "console.playerCard.studio.younger": "دون {age}",
   "mobile.community.sticker.theirsMore": "زيادة نتيجة المنافس بواحد",
   "setting.modules.workforce": "فريق العمل (جدول المناوبات، التبديل، الإجازات، تسجيل الحضور)",
+  "setting.modules.mediaday": "يوم التصوير (صور استوديو بالذكاء الاصطناعي)",
   "console.sportsSettings.rules.studioMode.sequence": "لوح التسلسل",
   "console.onb.plan.foundingTitle": "أكاديمية مؤسِّسة",
   "setting.workforce.clock.placeRadiusMeters.description": "مدى القرب من الموقع الذي يجب أن يكون عليه تسجيل الحضور من الهاتف ليُعدّ داخل الموقع. يُحفظ فقط الجواب بنعم أو لا والمسافة، ولا يُحفظ المكان أبدًا.",

@@ -838,6 +838,7 @@ export const PLATFORM_ERROR_CODES = [
   "ai_bedrock_route_legal_first",
   "ai_provider_switch_only",
   "ai_cap_must_be_whole_number_from_0",
+  "ai_cost_must_be_whole_micro_dollars",
   "ai_credits_paused",
   "ai_gpu_not_priced",
   "ai_gpuseconds_must_be_whole_number_from_0",

@@ -29234,6 +29234,7 @@
   "console.plans.r171.value.ai": "{count} par mois",
   "console.coachNotes.add.visibility": "Qui peut la lire",
   "setting.modules.workforce": "Personnel (planning de service, échanges, congés, pointage)",
+  "setting.modules.mediaday": "Journée média (portraits studio par IA)",
   "setting.foundingOffer.places": "Places d’académies fondatrices",
   "console.enrollment.registrations.checksReview": "{count, plural, one {# vérification demande un coup d’œil.} other {# vérifications demandent un coup d’œil.}}",
   "console.staff.assignments.told": "{name} est informé de ce transfert.",

@@ -202,6 +202,8 @@ export type AuditTargetType =
   | "workforce_leave"
   | "workforce_leave_balance"
   | "workforce_clock"
+  // media day: an AI studio portrait job (services/coaching/mediaday)
+  | "portrait"
   // academy community (spec 055, services/comms/community)
   | "community_post"
   | "community_comment"
@@ -375,6 +377,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   workforce_leave: "Leave request",
   workforce_leave_balance: "Leave entitlement",
   workforce_clock: "Clock event",
+  portrait: "AI portrait",
   community_post: "Community post",
   community_comment: "Community comment",
   community_live: "Community live stream",
@@ -2580,6 +2583,13 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "workforce_clock.recorded": a("Clock event recorded", "scheduling", "workforce_clock", "create"),
   // A member's account erased: their link on workforce records cleared (ids and counts only).
   "workforce_member.erased": a("Member's workforce records erased", "scheduling", "user", "delete"),
+  // Media day (services/coaching/mediaday): ids, status words and counts only. Never a file
+  // name, a file id, a prompt or the provider's raw error text.
+  "portrait.requested": a("AI portrait requested", "development", "portrait", "create"),
+  "portrait.started": a("AI portrait started", "development", "portrait", "transition"),
+  "portrait.succeeded": a("AI portrait made", "development", "portrait", "transition"),
+  "portrait.failed": a("AI portrait failed", "development", "portrait", "transition"),
+  "portrait.cancelled": a("AI portrait cancelled", "development", "portrait", "transition"),
 });
 
 export type AuditAction = keyof typeof AUDIT_ACTIONS;

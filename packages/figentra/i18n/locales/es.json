@@ -28241,6 +28241,7 @@
   "console.coachNotes.add.title": "Añade una nota",
   "console.coachNotes.add.visibility": "Quién puede leerla",
   "setting.modules.workforce": "Plantilla (cuadrante de turnos, cambios, permisos, fichaje)",
+  "setting.modules.mediaday": "Día de medios (retratos de estudio con IA)",
   "setting.foundingOffer.places": "Plazas de academias fundadoras",
   "console.coachNotes.add.visibilityHint.coach": "El personal que cubre el equipo puede leerla. La familia no.",
   "setting.unit.meters": "metros",

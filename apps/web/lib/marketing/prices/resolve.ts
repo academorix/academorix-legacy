@@ -7,8 +7,8 @@
  *     (one sentence never mixes currencies: "AED 29.00 a month on Starter, 99.00 on Pro");
  *   - else in the book's own currency (AED), always with its code, never converted;
  *   - a token the table does not carry at all prints nothing (the amount is left out, never guessed)
- *     and is reported through `ctx.onMissing`. The drift test (`scripts/prices-in-content.test.mjs`)
- *     makes that unreachable for shipped content.
+ *     and is reported through `ctx.onMissing`. The token tests make that unreachable for shipped
+ *     content (`scripts/prices-in-content.test.mjs`, and the drift alarm `scripts/price-drift.test.mjs`).
  */
 import { BASE_CURRENCY } from "./currency";
 import type { PriceTable } from "./book";

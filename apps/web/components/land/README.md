@@ -139,6 +139,9 @@ can look at it.
   AED on `/ar`); dictionaries (`content/ar|ru`, `public/i18n/*.json`) carry the same token as their
   English key. Only invented sample figures of a product frame may be typed: they are listed, with
   their reason, in `scripts/prices-in-content.test.mjs`, which fails on any other literal amount.
+  `scripts/price-drift.test.mjs` is the drift alarm: it resolves every token (`resolvePrices`, the
+  domain catalogue) and fails when one prints another price than the plan cards or the add-ons
+  matrix head show, in any currency, or when a token names a key the catalogue does not carry.
 - People: only the fictional cast of the photo library; no child's full name in a caption or alt
   text; no real academy, club, school, authority or sportswear brand.
 - Personal data is hosted on Google Cloud in Doha, Qatar, with a planned move to AWS in the UAE (DPA

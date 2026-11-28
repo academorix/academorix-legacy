@@ -66,7 +66,8 @@ scripts/                  generators, guards and node tests (see Tests)
    gets a number from `lib/website/catalogue.ts` or `lib/marketing/prices`, never a literal; plan ids, allowances, trial
    days and founding offers are read through `lib/marketing/plan-facts.ts`, never imported from `@academorix/domain`.
    `scripts/prices-in-content.test.mjs` fails on a literal amount (the invented sample figures are listed with their
-   reason). Money is integer minor units, printed by the one money function in `lib/marketing/prices/money.ts`:
+   reason); `scripts/price-drift.test.mjs` resolves every token with the catalogue and fails when one prints another
+   price than the plan cards and the add-ons matrix head show, or names a key the catalogue does not carry. Money is integer minor units, printed by the one money function in `lib/marketing/prices/money.ts`:
    currency code first, every decimal ("AED 249.00"), Latin digits in every language, a no-break space between code
    and figure. Do not write another `Intl.NumberFormat(... currency)`.
 3. **One lime action per page body.** The page's primary is lime (`<Cta variant="primary">` sets `data-volt`; the

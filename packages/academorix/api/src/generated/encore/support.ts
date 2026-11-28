@@ -172,6 +172,16 @@ export namespace support {
         limit?: number
     }
 
+    export interface ChannelWrite {
+        reason: string
+        idempotencyKey: string
+    }
+
+    export interface ChannelWrite {
+        reason: string
+        idempotencyKey: string
+    }
+
     /**
      * The Chatwoot custom-attribute allow-list (same data as Intercom's; the user id is the identifier).
      */
@@ -268,6 +278,17 @@ export namespace support {
         body: string
         /**
          * Why the text changes, 10 to 500 characters: kept with the version and in the operator trail.
+         */
+        changeNote: string
+
+        idempotencyKey: string
+    }
+
+    export interface DraftWrite {
+        subject?: string | null
+        body: string
+        /**
+         * Why the wording changes, 10 to 500 characters: kept with the version and in the operator trail.
          */
         changeNote: string
 
@@ -585,6 +606,63 @@ export namespace support {
         reason: string
 
         at: string
+    }
+
+    export interface OperatorCopyChannelWire {
+        channel: string
+        hasSubject: boolean
+        editable: boolean
+        fixedReason: "email_fixed" | "text_fixed" | null
+        draft: OperatorCopyVersionWire | null
+        published: OperatorCopyVersionWire | null
+        history: OperatorCopyVersionWire[]
+    }
+
+    export interface OperatorCopyDetailWire {
+        key: string
+        locale: string
+        name: string
+        description: string
+        variables: {
+            name: string
+            sample: string
+        }[]
+        channels: OperatorCopyChannelWire[]
+        /**
+         * The caller may write (roster `platform_config`); the server re-checks.
+         */
+        canEdit: boolean
+    }
+
+    export interface OperatorCopyOverviewWire {
+        templates: {
+            key: string
+            category: string
+            name: string
+            description: string
+            channels: string[]
+            served: number
+            drafts: number
+        }[]
+        canEdit: boolean
+    }
+
+    export interface OperatorCopyVersionWire {
+        version: number
+        status: "draft" | "published" | "withdrawn"
+        subject: string | null
+        body: string
+        changeNote: string
+        editedBy: string
+        editedByName: string
+        editedAt: string
+        publishedBy: string | null
+        publishedByName: string
+        publishedAt: string | null
+        preview: {
+            subject: string | null
+            body: string
+        }
     }
 
     /**
@@ -1859,6 +1937,7 @@ export namespace support {
             this.createGrant = this.createGrant.bind(this)
             this.createTicket = this.createTicket.bind(this)
             this.devAddOperator = this.devAddOperator.bind(this)
+            this.discardOperatorNotificationCopyDraft = this.discardOperatorNotificationCopyDraft.bind(this)
             this.discardOperatorStarterDraft = this.discardOperatorStarterDraft.bind(this)
             this.enterGrant = this.enterGrant.bind(this)
             this.exitSession = this.exitSession.bind(this)
@@ -1892,6 +1971,8 @@ export namespace support {
             this.operatorJobs = this.operatorJobs.bind(this)
             this.operatorLeads = this.operatorLeads.bind(this)
             this.operatorLiveReleases = this.operatorLiveReleases.bind(this)
+            this.operatorNotificationCopy = this.operatorNotificationCopy.bind(this)
+            this.operatorNotificationCopyOne = this.operatorNotificationCopyOne.bind(this)
             this.operatorPayments = this.operatorPayments.bind(this)
             this.operatorReleases = this.operatorReleases.bind(this)
             this.operatorReply = this.operatorReply.bind(this)
@@ -1914,6 +1995,7 @@ export namespace support {
             this.operatorVideoRuns = this.operatorVideoRuns.bind(this)
             this.operatorVideoSamplePurge = this.operatorVideoSamplePurge.bind(this)
             this.postTicketMessage = this.postTicketMessage.bind(this)
+            this.publishOperatorNotificationCopy = this.publishOperatorNotificationCopy.bind(this)
             this.reinstateTenant = this.reinstateTenant.bind(this)
             this.releaseFoundingOfferPlace = this.releaseFoundingOfferPlace.bind(this)
             this.removeOperatorRoster = this.removeOperatorRoster.bind(this)
@@ -1923,6 +2005,7 @@ export namespace support {
             this.resolveCountryReview = this.resolveCountryReview.bind(this)
             this.revokeAcademyInvite = this.revokeAcademyInvite.bind(this)
             this.revokeGrant = this.revokeGrant.bind(this)
+            this.saveOperatorNotificationCopyDraft = this.saveOperatorNotificationCopyDraft.bind(this)
             this.saveOperatorStarterDraft = this.saveOperatorStarterDraft.bind(this)
             this.setAnnouncement = this.setAnnouncement.bind(this)
             this.setGlobalFlag = this.setGlobalFlag.bind(this)
@@ -1937,6 +2020,7 @@ export namespace support {
             this.supportSession = this.supportSession.bind(this)
             this.suspendTenant = this.suspendTenant.bind(this)
             this.testOutbox = this.testOutbox.bind(this)
+            this.withdrawOperatorNotificationCopy = this.withdrawOperatorNotificationCopy.bind(this)
         }
 
         public async addOperatorNote(id: string, params: {
@@ -2167,6 +2251,22 @@ export namespace support {
     userId: string
     capabilities: string[]
 }
+        }
+
+        public async discardOperatorNotificationCopyDraft(key: string, locale: string, channel: string, params: ChannelWrite): Promise<OperatorCopyDetailWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reason: params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/notification-copy/${encodeURIComponent(key)}/${encodeURIComponent(locale)}/${encodeURIComponent(channel)}/discard`, JSON.stringify(body), {headers})
+            return await resp.json() as OperatorCopyDetailWire
         }
 
         public async discardOperatorStarterDraft(kind: string, params: DiscardWrite): Promise<{
@@ -2632,6 +2732,18 @@ export namespace support {
 }
         }
 
+        public async operatorNotificationCopy(): Promise<OperatorCopyOverviewWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/notification-copy`)
+            return await resp.json() as OperatorCopyOverviewWire
+        }
+
+        public async operatorNotificationCopyOne(key: string, locale: string): Promise<OperatorCopyDetailWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/notification-copy/${encodeURIComponent(key)}/${encodeURIComponent(locale)}`)
+            return await resp.json() as OperatorCopyDetailWire
+        }
+
         /**
          * * The ops console's Payments module (ADR-0015 module 4): each customer academy's Stripe Connect
          * * state, Academorix's application fees over 30 days and open disputes — read-only; Academorix
@@ -2975,6 +3087,27 @@ export namespace support {
             return await resp.json() as SupportTicketMessageWire
         }
 
+        public async publishOperatorNotificationCopy(key: string, locale: string, channel: string, params: {
+    reason: string
+    idempotencyKey: string
+    version: number
+}): Promise<OperatorCopyDetailWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reason:  params.reason,
+                version: params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/notification-copy/${encodeURIComponent(key)}/${encodeURIComponent(locale)}/${encodeURIComponent(channel)}/publish`, JSON.stringify(body), {headers})
+            return await resp.json() as OperatorCopyDetailWire
+        }
+
         public async reinstateTenant(id: string, params: TenantStatusRequest): Promise<{
     status: string
 }> {
@@ -3164,6 +3297,24 @@ export namespace support {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/support/grants/${encodeURIComponent(id)}/revoke`, undefined, {headers})
             return await resp.json() as SupportGrantWire
+        }
+
+        public async saveOperatorNotificationCopyDraft(key: string, locale: string, channel: string, params: DraftWrite): Promise<OperatorCopyDetailWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                body:       params.body,
+                changeNote: params.changeNote,
+                subject:    params.subject,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/support/operator/notification-copy/${encodeURIComponent(key)}/${encodeURIComponent(locale)}/${encodeURIComponent(channel)}/draft`, JSON.stringify(body), {headers})
+            return await resp.json() as OperatorCopyDetailWire
         }
 
         public async saveOperatorStarterDraft(kind: string, params: DraftWrite): Promise<OperatorStarterVersionWire> {
@@ -3463,6 +3614,22 @@ export namespace support {
             return await resp.json() as {
     messages: TestOutboxMessageWire[]
 }
+        }
+
+        public async withdrawOperatorNotificationCopy(key: string, locale: string, channel: string, params: ChannelWrite): Promise<OperatorCopyDetailWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reason: params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/notification-copy/${encodeURIComponent(key)}/${encodeURIComponent(locale)}/${encodeURIComponent(channel)}/withdraw`, JSON.stringify(body), {headers})
+            return await resp.json() as OperatorCopyDetailWire
         }
     }
 }

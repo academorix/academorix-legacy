@@ -1044,4 +1044,7 @@ export const SERVICE_ERROR_CODES = [
   "studio_session_drafts_are_for_teams_coaches",
   "studio_session_drafts_cant_use_health_injury_or",
   "studio_session_is_20_180_minutes",
+  // sample results out of development and Studio (G-15 follow-up, the operator sample purge)
+  "development_at_most_keys_of_each_kind_per_call",
+  "studio_at_most_boards_per_call",
 ] as const;

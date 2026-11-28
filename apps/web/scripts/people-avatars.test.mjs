@@ -21,22 +21,56 @@ const WEB = fileURLToPath(new URL("../", import.meta.url));
 const read = (p) => readFileSync(join(WEB, p), "utf8");
 
 /*
- * The letters a person must never get, in any spelling (CTO, 27 Nov; the r3 verifier's D5): a
- * name's first letter(s) (`charAt(0)`, `slice(0, 1 | 2)`, `substring(0, 1 | 2)`, `trim()[0]`,
- * `[...name][0]`), the classic initials builder (words split, then each word's first letter), a
- * stored `initials` field drawn as text, and the shared letters helper (`initialsOf` / `initialOf`)
+ * The letters a person must never get, in any spelling (CTO, 27 Nov; the r3 verifier's D5, the r5
+ * verifier's G1): a name's first letter(s) however they are taken (`charAt(0)` / `?.charAt(0)`,
+ * `[0]` / `?.[0]`, `.at(0)`, `slice` / `substring` / `substr` to 1-3 letters), straight on the
+ * name or after `.trim()`, a `?? ""` default or a `)` (`(p.name ?? "").charAt(0)`,
+ * `String(name)[0]`), `[...name][0]` and `Array.from(name)[0]`, the classic initials builder
+ * (words split, then each word's first letter), a stored `initials` field drawn as text, and the
+ * shared letters helper (`initialsOf` / `initialOf`)
  * anywhere it is not listed below as a mark for something that is not one person. Comments are not
  * read. A new lettered mark for a team, a branch, an academy or a venue is added to
  * NON_PERSON_MARKS with what it marks; a person gets PersonAvatar.
  */
 const NAMEISH = String.raw`[\w.?]*(?:name|Name|first|First|last|Last|label|Label|who|Who|person|Person|coach|Coach|guardian|Guardian|author|Author|member|Member|staff|Staff|owner|Owner|athlete|Athlete|player|Player|user|User|family|Family)\w*`;
+/** A name or label held as one text (`p.name`, `user?.displayName`, `nameAr`; never `names` or `pathname`). */
+const TEXT_NAME = String.raw`\b(?:[\w?]+\.)*(?:name|label|who|\w*(?:Name|Label|Who))(?:[A-Z_]\w*)?\b`;
+/** A method that keeps text text: `.trim()`, `?.toUpperCase()`, `.normalize("NFC")` … */
+const TEXT_METHOD = String.raw`\??\.(?:trim|trimStart|trimEnd|to(?:Locale)?(?:Upper|Lower)Case|normalize|toString)\([^()]*\)`;
+/** A default that is text (`?? ""`, `|| "?"`), or any default (`?? other`). */
+const TEXT_DEFAULT = String.raw`\s*(?:\?\?|\|\|)\s*(?:"[^"\n]*"|'[^'\n]*'|\x60[^\x60\n]*\x60)`;
+const ANY_DEFAULT = String.raw`${TEXT_DEFAULT}|\s*(?:\?\?|\|\|)\s*[\w.?]+`;
+/** Between the name and the letter taken: text methods, a default closed by ")", a ")". */
+const THEN = String.raw`(?:${TEXT_METHOD}|(?:${ANY_DEFAULT})\s*\)|\s*\))*`;
+/** The same without a bare ")", which could close a call the name is handed to. */
+const THEN_NO_CALL = String.raw`(?:${TEXT_METHOD}|(?:${ANY_DEFAULT})\s*\))*`;
+const IN_BRACKETS = String.raw`(?:${TEXT_METHOD}|${ANY_DEFAULT})*`;
+/** A first letter by a method only text has (`?.` too): charAt, substring / substr / slice to 1-3. */
+const TEXT_TAKE = String.raw`\??\.(?:charAt\(\s*(?:0\s*)?\)|substring\(\s*0\s*,\s*[1-3]\s*\)|substr\(\s*0\s*,\s*[1-3]\s*\)|slice\(\s*0\s*,\s*[12]\s*\))`;
+/** A first letter by a way a list has too: [0], ?.[0], .at(0), .slice(0, 1-3). */
+const ANY_TAKE = String.raw`(?:\?\.)?\[\s*0\s*\]|\??\.at\(\s*0\s*\)|\??\.slice\(\s*0\s*,\s*[1-3]\s*\)|${TEXT_TAKE}`;
 const FIRST_LETTERS = [
+  // A text-only method on a name, a person or a label, after any text methods, defaults or ")".
+  new RegExp(String.raw`\b${NAMEISH}${THEN}(?:${TEXT_TAKE})`),
+  // [0], .at(0), .slice(0, N) on a name held as text.
+  new RegExp(String.raw`${TEXT_NAME}${THEN_NO_CALL}(?:${ANY_TAKE})`),
+  // The same on anything person-ish once it is plainly text (a text method or a text default).
   new RegExp(
-    String.raw`\b${NAMEISH}(?:\.trim\(\))?(?:\.charAt\(0\)|\.slice\(0,\s*[12]\)|\.substring\(0,\s*[12]\)|\.trim\(\)\[0\])`,
+    String.raw`\b${NAMEISH}${THEN}(?:${TEXT_METHOD}|(?:${TEXT_DEFAULT})\s*\))${THEN}(?:${ANY_TAKE})`,
   ),
-  new RegExp(String.raw`\[\.\.\.\s*${NAMEISH}(?:\.trim\(\))?\s*\]\[0\]`),
-  /\.split\([^)]*\)[\s\S]{0,120}?\.map\(\s*\(?\s*(\w+)\s*\)?\s*=>\s*\1(?:\[0\]|\.charAt\(0\)|\.at\(0\))/,
-  /\.map\(\s*\(?\s*(\w+)\s*\)?\s*=>\s*\1\.charAt\(0\)/,
+  // The name spread, Array.from'd or String()'d, then its first.
+  new RegExp(
+    String.raw`(?:\[\.\.\.|\bArray\.from\(|\bString\()\s*\(?\s*${NAMEISH}${IN_BRACKETS}\s*\)?\s*[\])]${THEN_NO_CALL}(?:${ANY_TAKE})`,
+  ),
+  // A name in brackets of its own (not a call's arguments), then its first.
+  new RegExp(
+    String.raw`(?<![\w$)\]])\(\s*${TEXT_NAME}${IN_BRACKETS}\s*\)${THEN_NO_CALL}(?:${ANY_TAKE})`,
+  ),
+  // The classic initials builder: words split, then each word's first letter.
+  new RegExp(
+    String.raw`\.split\([^)]*\)[\s\S]{0,120}?\.map\(\s*\(?\s*(\w+)\s*\)?\s*=>\s*\1(?:${ANY_TAKE})`,
+  ),
+  new RegExp(String.raw`\.map\(\s*\(?\s*(\w+)\s*\)?\s*=>\s*\1(?:${TEXT_TAKE})`),
   /\{\s*[\w.?]+\.(?:initials|ini)\s*\}|\{\s*\w*INITIALS\s*\}/,
 ];
 const LETTERS_HELPER = /\binitials?Of\b/; // a call, or the helper handed on by name
@@ -168,5 +202,57 @@ describe("no landing picture draws a person's letters, in any spelling", () => {
       "{coach.name.charAt(0)}",
     ])
       assert.notDeepEqual(personLetters(bad), [], bad);
+  });
+
+  test("the scan catches every way of taking a first letter (r5 G1)", () => {
+    for (const bad of [
+      "{p.name?.charAt(0)}",
+      "{guardian?.name?.charAt(0).toUpperCase()}",
+      "{athlete.firstName?.charAt()}",
+      '{(p.name ?? "").charAt(0)}',
+      "{String(member.name).charAt(0)}",
+      "{coach.name.trim().toUpperCase().charAt(0)}",
+      "{(user.name).charAt(0)}",
+      "{p.name[0]}",
+      "{user?.displayName?.[0]}",
+      '{(user?.name || "?")[0]}',
+      "{(p.name)[0]}",
+      "{person.fullName.at(0)}",
+      "{coach?.name?.at(0)}",
+      '{(athlete.name ?? "").at(0)}',
+      "{guardian.name.substr(0, 1)}",
+      "{staff.displayName.substr(0, 2)}",
+      "{player.name.substring(0, 1)}",
+      "{name.slice(0, 1)}",
+      "{owner.name.slice(0, 3)}",
+      "{p.firstName?.slice(0, 1)}",
+      "{member.trim().slice(0, 3)}",
+      "{Array.from(user.name)[0]}",
+      '{[...(p.name ?? "")][0]}',
+      'name.split(" ").map((w) => w?.[0]).join("")',
+      'name.split(" ").map((w) => w.at(0)).join("")',
+      'name.split(" ").map((w) => w.slice(0, 1)).join("")',
+      'name.split(" ").map((w) => w.substr(0, 1)).join("")',
+      "words.map((w) => w?.charAt(0))",
+    ])
+      assert.notDeepEqual(personLetters(bad), [], bad);
+  });
+
+  test("the scan leaves a list's first item and a cut-off text alone", () => {
+    for (const ok of [
+      "Object.values(q.label)[0]",
+      "LOCALE_PREFIX.exec(pathname)?.[0]",
+      "labels[0]",
+      "team.members.slice(0, 3)",
+      "staff.slice(0, 3)",
+      "r.lastActivityAt.slice(0, 10)",
+      "name.slice(0, 120)",
+      "label ?? options[0]",
+      "next?.branchName ?? d.today[0]",
+      "last?.[0]",
+      "first.slice(0, 64)",
+      'const firstWord = name.split(" ")[0];',
+    ])
+      assert.deepEqual(personLetters(ok), [], ok);
   });
 });

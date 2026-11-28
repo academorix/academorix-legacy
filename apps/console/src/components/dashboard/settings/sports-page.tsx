@@ -11,6 +11,8 @@ export function SportsInSettings() {
   return (
     <SettingsPage
       description={t("console.sportsSettings.subtitle")}
+      // The academy's sport overlay (`PUT /tenancy/sports/:sportKey/…`, structure.edit, no scope).
+      editing="academy-wide"
       itemId="sports"
       title={t("settings.item.sports")}
     >

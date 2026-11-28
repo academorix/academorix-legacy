@@ -57,10 +57,14 @@ test("the settings header draws the scope line with Change, which opens the head
     (f) => f.path === "components/dashboard/settings/settings-page-header.tsx",
   );
   assert.ok(header);
-  assert.match(header.text, /<ScopeEditingLine edited=\{editing\} \/>/);
+  assert.match(header.text, /<ScopeEditingLine edited=\{lineTarget\} \/>/);
   // The line names the scope the page edits (the settings scope, or a framework selector), never
-  // the raw header scope alone (ACA-2645 r2).
+  // the raw header scope alone (ACA-2645 r2), and only as the page declares it (r3): the settings
+  // scope is read for a page that declares "settings-scope", never as a fallback for one that
+  // declares nothing.
   assert.match(line.text, /SettingsScopeContext/);
+  assert.match(line.text, /declared === "settings-scope" \? coded : declared/);
+  assert.doesNotMatch(line.text, /=== undefined \? coded/);
   assert.match(line.text, /scopeLineFor\(/);
   assert.match(line.text, /<ArrowButton\b/);
 });

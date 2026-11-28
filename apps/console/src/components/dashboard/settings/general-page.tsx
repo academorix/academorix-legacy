@@ -83,13 +83,13 @@ export function GeneralSettingsPage() {
 
   if (draft.isError)
     return (
-      <SettingsPage title={t("console.settings.general.title")}>
+      <SettingsPage editing="settings-scope" title={t("console.settings.general.title")}>
         <ErrorNote error={draft.error} onRetry={draft.refetch} />
       </SettingsPage>
     );
   if (!scope || !draft.loaded)
     return (
-      <SettingsPage title={t("console.settings.general.title")}>
+      <SettingsPage editing="settings-scope" title={t("console.settings.general.title")}>
         <FormSkeleton label={t("console.settings.general.loading")} rows={6} />
       </SettingsPage>
     );
@@ -148,6 +148,7 @@ export function GeneralSettingsPage() {
           : "console.settings.general.descriptionOrganization",
         { name: scope.name },
       )}
+      editing="settings-scope"
       title={t("console.settings.general.title")}
     >
       {!editable ? <ReadOnlyNote /> : null}

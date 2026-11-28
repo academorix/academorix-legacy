@@ -128,6 +128,9 @@ export function CalendarSyncSettingsPage() {
   return (
     <SettingsPage
       description={t("console.ops.schedule.sync.description")}
+      // Only the signed-in person's own calendar links, connections and overlay
+      // (`/calendar/feeds`, `/calendar-sync/…`): no academy or scope setting is saved here.
+      editing="none"
       title={t("console.ops.schedule.sync.title")}
     >
       <SettingsCard

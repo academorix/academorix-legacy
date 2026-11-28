@@ -69,13 +69,13 @@ function useMoneyFrameworkScope(tab: MoneyTab) {
 }
 
 /**
- * What a Money tab edits, for its page's scope line (ACA-2645): the scope its framework sections
- * follow, not the organization a coded page would edit. Null under the old shell (no sections).
+ * What a Money tab's framework sections edit, for its page's scope line (ACA-2645): the scope they
+ * follow, not the organization a coded page would edit. Under the old shell a page has no sections,
+ * so it declares what it does save itself (the academy's Stripe account, its entities: academy-wide).
  */
-export function useMoneyTabEdited(tab: MoneyTab, on: boolean): EditedTarget | null | undefined {
+export function useMoneyTabEdited(tab: MoneyTab): EditedTarget | null {
   const { options, scope } = useMoneyFrameworkScope(tab);
-  const edited = useFrameworkEdited(scope, options);
-  return on ? edited : undefined;
+  return useFrameworkEdited(scope, options);
 }
 
 /**

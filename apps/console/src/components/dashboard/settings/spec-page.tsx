@@ -68,22 +68,26 @@ export function SpecSettingsPage() {
   const draft = useSettingsDraft(spec && ready ? key : null, defaults);
 
   if (!spec || !item)
-    return <SettingsPage title={t("console.settings.spec.notFound")}>{null}</SettingsPage>;
+    return (
+      <SettingsPage editing="none" title={t("console.settings.spec.notFound")}>
+        {null}
+      </SettingsPage>
+    );
   if (level === "tenant" && tenantRead.data && !tenantRead.data.can)
     return (
-      <SettingsPage title={spec.title}>
+      <SettingsPage editing={spec.edits} title={spec.title}>
         <ReadOnlyNote>{t("console.settings.spec.ownersOnly")}</ReadOnlyNote>
       </SettingsPage>
     );
   if (draft.isError)
     return (
-      <SettingsPage title={spec.title}>
+      <SettingsPage editing={spec.edits} title={spec.title}>
         <ErrorNote error={draft.error} onRetry={draft.refetch} />
       </SettingsPage>
     );
   if (!ready || !draft.loaded)
     return (
-      <SettingsPage description={spec.description} title={spec.title}>
+      <SettingsPage description={spec.description} editing={spec.edits} title={spec.title}>
         <FormSkeleton label={t("console.settings.loading")} rows={5} />
       </SettingsPage>
     );
@@ -91,7 +95,12 @@ export function SpecSettingsPage() {
   const editable = can.data?.can ?? false;
   const ctx: SpecContext = { structure, slug: activeSlug, scope, values: draft.values };
   return (
-    <SettingsPage description={spec.description} itemId={page} title={spec.title}>
+    <SettingsPage
+      description={spec.description}
+      editing={spec.edits}
+      itemId={page}
+      title={spec.title}
+    >
       {page === "website" ? <BrandingAreaNav /> : null}
       {!editable ? <ReadOnlyNote /> : null}
       {spec.cards.map((c) => {

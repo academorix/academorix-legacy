@@ -4,10 +4,13 @@
  *
  *   1. The Academy | You toggle is the library's segmented control with two short words and their
  *      icons (never the dropdown a longer label fell back to), and the boards' footnote.
- *   2. The scope line under a settings page title names the scope the page ACTUALLY edits: the
- *      academy for a framework page at "All", the organization a coded page edits at "All" (saying
- *      it is that organization's only), with "Change", the shared arrow button that opens the
- *      header's switcher (a dialog), named by the words it shows.
+ *   2. The scope line under a settings page title names the scope the page ACTUALLY edits, as the
+ *      page declares it: the academy for a framework page at "All", the organization a page saving
+ *      through `useScopeKey(…, "scope")` edits at "All" (saying it is that organization's only),
+ *      with "Change", the shared arrow button that opens the header's switcher (a dialog), named by
+ *      the words it shows. A page that saves academy-wide says "Applies to the whole academy." and
+ *      draws no line, even at "All" in a two-organization academy (r3); an undeclared page names
+ *      nothing, and there is never a bare "Change".
  *   3. Per-field branch overrides (board SettingsMessages): at the academy a key a branch may hold
  *      says so; at a branch an inherited value says where it comes from with "Set own value", and a
  *      stored one says "Own value for <branch>" with "Use the academy's" ("Use the value from
@@ -44,6 +47,7 @@ let ScopeEditingLine;
 let SettingsScopeContext;
 let SettingsPageHeader;
 let SETTINGS_ITEMS;
+let NotificationSettingsPage;
 
 before(async () => {
   server = await createServer({
@@ -90,6 +94,9 @@ before(async () => {
     "/src/components/dashboard/settings/settings-page-header.tsx",
   ));
   ({ SETTINGS_ITEMS } = await load("/src/components/dashboard/settings/registry.ts"));
+  ({ NotificationSettingsPage } = await load(
+    "/src/components/dashboard/notifications/settings-page.tsx",
+  ));
 });
 
 after(async () => {
@@ -169,6 +176,28 @@ describe("Academy | You (1)", () => {
   });
 });
 
+/** The demo academy at "All": two organizations; the settings scope is the first (Elite Sport). */
+const twoOrganizations = () => {
+  const org = (id, name, path) => ({
+    id,
+    kind: "organization",
+    name,
+    path,
+    organizationId: id,
+    organizationName: name,
+    ancestors: [],
+    branch: null,
+    region: null,
+  });
+  const sport = org("scp_sport", "Elite Sport", "elite.sport");
+  return {
+    structure: undefined,
+    ready: true,
+    scopes: [sport, org("scp_aq", "Elite Aquatics", "elite.aquatics")],
+    scope: sport,
+  };
+};
+
 describe("The scope line (2)", () => {
   const changeButton = (html) =>
     html.match(
@@ -208,26 +237,21 @@ describe("The scope line (2)", () => {
     );
   });
 
-  it("a coded page at All in a two-organization academy names the organization it edits, its only", () => {
-    const org = (id, name, path) => ({
-      id,
-      kind: "organization",
-      name,
-      path,
-      organizationId: id,
-      organizationName: name,
-      ancestors: [],
-      branch: null,
-      region: null,
+  const onlyLine = () =>
+    words("console.settings.scopeLine.editingOnly", {
+      name: "Elite Sport",
+      level: "organization",
+      whole: en["common.academy"],
     });
-    const sport = org("scp_sport", "Elite Sport", "elite.sport");
-    const value = {
-      structure: undefined,
-      ready: true,
-      scopes: [sport, org("scp_aq", "Elite Aquatics", "elite.aquatics")],
-      scope: sport,
-    };
-    const html = render(h(SettingsScopeContext.Provider, { value }, h(ScopeEditingLine)));
+
+  it("a coded page at All in a two-organization academy names the organization it edits, its only", () => {
+    const html = render(
+      h(
+        SettingsScopeContext.Provider,
+        { value: twoOrganizations() },
+        h(ScopeEditingLine, { edited: "settings-scope" }),
+      ),
+    );
     assert.match(html, /data-scope-line="only"/);
     // No tenancy snapshot: the level word is the level's key.
     assert.match(
@@ -260,10 +284,57 @@ describe("The scope line (2)", () => {
     assert.doesNotMatch(html, /data-testid="settings-scope-line"/);
   });
 
-  it("names nothing while the edited scope is not known yet, and still offers Change", () => {
-    const html = render(h(ScopeEditingLine, { edited: null }));
-    assert.doesNotMatch(html, /data-scope-line=/);
-    assert.ok(changeButton(html));
+  it("draws nothing while the edited scope is not known yet: never a bare Change", () => {
+    for (const edited of [null, "settings-scope"]) {
+      // "settings-scope" outside the settings shell: no settings scope resolved, nothing to name.
+      const html = render(h(ScopeEditingLine, { edited }));
+      assert.doesNotMatch(html, /data-testid="settings-scope-line"/);
+      assert.equal(changeButton(html), "", "no Change without a sentence");
+    }
+  });
+
+  it("a page that saves at the settings scope declares it, and its header names the organization", () => {
+    const html = render(
+      h(
+        SettingsScopeContext.Provider,
+        { value: twoOrganizations() },
+        h(SettingsPageHeader, { title: "T", itemId: "general", editing: "settings-scope" }),
+      ),
+      "/settings/general",
+    );
+    assert.match(html, /data-scope-line="only"/);
+    assert.match(html, new RegExp(esc(onlyLine())));
+  });
+
+  it("an academy-wide scope-level page at All (two organizations) says the whole academy, no line", () => {
+    // Messages (`/settings/notifications`) saves `PATCH /notifications/admin/settings`: the academy's
+    // defaults, whatever the header shows. The settings scope is Elite Sport, one of two.
+    const item = SETTINGS_ITEMS.find((i) => i.id === "notifications");
+    assert.equal(item?.level, "scope", "a scope-level registry item");
+    const html = render(
+      h(SettingsScopeContext.Provider, { value: twoOrganizations() }, h(NotificationSettingsPage)),
+      "/settings/notifications",
+    );
+    assert.match(html, /data-testid="settings-applies-to"/);
+    assert.match(html, new RegExp(esc(words("console.settings.header.appliesAcademy"))));
+    assert.doesNotMatch(html, /data-testid="settings-scope-line"/);
+    assert.doesNotMatch(html, new RegExp(esc(onlyLine())), "never 'this organisation only'");
+    assert.doesNotMatch(html, /Elite Sport/);
+    assert.equal(changeButton(html), "", "no Change: the header's scope does not change it");
+  });
+
+  it("a scope-level page that declares nothing names nothing (the guard test refuses it)", () => {
+    const html = render(
+      h(
+        SettingsScopeContext.Provider,
+        { value: twoOrganizations() },
+        h(SettingsPageHeader, { title: "T", itemId: "policies" }),
+      ),
+      "/settings/policies",
+    );
+    assert.doesNotMatch(html, /data-testid="settings-scope-line"/);
+    assert.doesNotMatch(html, /Elite Sport/);
+    assert.equal(changeButton(html), "");
   });
 });
 

@@ -26,7 +26,7 @@ import { ConfirmDialog, Field, type FieldValue, type FormField, type FormValues 
 import { useDiscardSpec } from "../drawer";
 import { useT } from "@/lib/i18n";
 
-import type { EditedTarget } from "./scope-line-model";
+import type { PageEditing } from "./scope-line-model";
 import { SettingsHeaderHostContext, SettingsPageHeader } from "./settings-page-header";
 import { Notice } from "@/components/platform";
 
@@ -58,8 +58,12 @@ export function SettingsPage({
   appliesTo?: ReactNode | null;
   /** The "Editing … · Change →" line (default: a scope-level page; ACA-2645). */
   scopeLine?: boolean;
-  /** What the page edits when it is not the settings scope (a framework selector), for that line. */
-  editing?: EditedTarget | null;
+  /**
+   * What the page saves to (ACA-2645 r3): `"settings-scope"` (it saves through `useScopeKey(…,
+   * "scope")`), a framework selector, `"academy-wide"` or `"none"`. Required on a page at a
+   * scope-level registry item (the guard test `scope-declarations.test.ts` lists them); never guessed.
+   */
+  editing?: PageEditing;
   actions?: ReactNode;
   children: ReactNode;
   /** A registry id (default: the one the URL is on): its level sets the "applies to" line. */

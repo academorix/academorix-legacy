@@ -71,6 +71,13 @@ export interface CardSpec {
 export interface PageSpec {
   id: string;
   title: string;
+  /**
+   * What the page saves to, for its header (ACA-2645 r3; required, never assumed): `"settings-scope"`
+   * when its fields and drawers save through `useScopeKey(…, "scope")` (the line names the settings
+   * scope), `"academy-wide"` for an academy-level page or one whose cards are the academy's own
+   * (the Stripe account), `"none"` when it saves nothing here (a link onward).
+   */
+  edits: "settings-scope" | "academy-wide" | "none";
   description?: string;
   defaults?: (ctx: Omit<SpecContext, "values">) => SettingsValues;
   cards: readonly CardSpec[];
@@ -137,6 +144,7 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
   return {
     profile: {
       id: "profile",
+      edits: "academy-wide",
       title: t("console.settings.specs.profile.title"),
       description: t("console.settings.specs.profile.description"),
       defaults: ({ structure }) => ({
@@ -191,6 +199,7 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
     },
     billing: {
       id: "billing",
+      edits: "academy-wide",
       title: t("console.settings.specs.billing.title"),
       description: t("console.settings.specs.billing.description"),
       cards: [
@@ -224,6 +233,7 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
     },
     domains: {
       id: "domains",
+      edits: "academy-wide",
       title: t("console.settings.specs.domains.title"),
       description: t("console.settings.specs.domains.description"),
       cards: [
@@ -245,6 +255,7 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
     },
     privacy: {
       id: "privacy",
+      edits: "academy-wide",
       title: t("console.settings.specs.privacy.title"),
       description: t("console.settings.specs.privacy.description"),
       cards: [
@@ -300,6 +311,7 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
     },
     seasons: {
       id: "seasons",
+      edits: "settings-scope",
       title: t("console.settings.specs.seasons.title"),
       description: t("console.settings.specs.seasons.description"),
       defaults: () => ({ defaultCutoff: "12-31", waitlist: true }),
@@ -330,6 +342,8 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
     },
     payments: {
       id: "payments",
+      // The academy's Stripe account (`/commerce/admin/connect`): a branch has none of its own.
+      edits: "academy-wide",
       title: t("console.settings.specs.payments.title"),
       description: t("console.settings.specs.payments.description"),
       cards: [
@@ -370,6 +384,8 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
     },
     wallets: {
       id: "wallets",
+      // The rules fields save at the settings scope; the credit-rules card below is academy-wide.
+      edits: "settings-scope",
       title: t("console.settings.specs.wallets.title"),
       description: t("console.settings.specs.wallets.description"),
       defaults: () => ({ topUp: true, minTopUp: 1000, lowBalance: 0 }),
@@ -396,6 +412,7 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
     },
     invoicing: {
       id: "invoicing",
+      edits: "settings-scope",
       title: t("console.settings.specs.invoicing.title"),
       description: t("console.settings.specs.invoicing.description"),
       cards: [
@@ -427,6 +444,7 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
     },
     memberships: {
       id: "memberships",
+      edits: "settings-scope",
       title: t("console.settings.specs.memberships.title"),
       description: t("console.settings.specs.memberships.description"),
       cards: [
@@ -445,6 +463,7 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
     },
     notifications: {
       id: "notifications",
+      edits: "settings-scope",
       title: t("console.settings.specs.notifications.title"),
       description: t("console.settings.specs.notifications.description"),
       defaults: () => ({
@@ -512,6 +531,7 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
     },
     documents: {
       id: "documents",
+      edits: "settings-scope",
       title: t("console.settings.specs.documents.title"),
       description: t("console.settings.specs.documents.description"),
       // Identity documents (birth certificate, ID / passport) only while that module is on
@@ -571,6 +591,7 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
     },
     locations: {
       id: "locations",
+      edits: "settings-scope",
       title: t("console.settings.specs.locations.title"),
       description: t("console.settings.specs.locations.description"),
       cards: [
@@ -621,6 +642,7 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
     },
     calendar: {
       id: "calendar",
+      edits: "settings-scope",
       title: t("console.settings.specs.calendar.title"),
       description: t("console.settings.specs.calendar.description"),
       defaults: () => ({ staffFeed: true, familyFeed: true }),
@@ -638,6 +660,7 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
     },
     languages: {
       id: "languages",
+      edits: "settings-scope",
       title: t("console.settings.specs.languages.title"),
       description: t("console.settings.specs.languages.description"),
       defaults: () => ({ languages: ["en", "ar"], defaultLanguage: "en" }),
@@ -661,6 +684,8 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
     },
     website: {
       id: "website",
+      // A link to the website editor; nothing is saved on this page.
+      edits: "none",
       title: t("console.settings.specs.website.title"),
       description: t("console.settings.specs.website.description"),
       cards: [

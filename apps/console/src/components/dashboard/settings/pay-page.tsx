@@ -92,8 +92,11 @@ export function PayPage() {
   // A sub-page of Payments: the sidebar keeps Payments selected, and this goes back to it.
   const back = v2 ? undefined : { to: "/settings/payments", label: t("settings.item.payments") };
   const title = v2 ? t("console.money.r119.tab.payments") : t("console.pay.title");
-  // The scope line names what the Payments tab's sections edit (ACA-2645).
-  const editing = useMoneyTabEdited("payments", v2);
+  // What the page saves to (ACA-2645 r3): under the new shell the scope the Payments tab's sections
+  // follow; the old shell's page (`/settings/pay`) is the academy's Stripe account only
+  // (`/commerce/admin/connect`, no scope): academy-wide.
+  const sections = useMoneyTabEdited("payments");
+  const editing = v2 ? sections : "academy-wide";
 
   if (!allowed)
     return (

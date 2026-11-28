@@ -26,6 +26,33 @@ export type EditedTarget =
   | { kind: "academy" }
   | { kind: "node"; name: string; path: string; type: string | null; peers: readonly string[] };
 
+/**
+ * What a settings page declares it saves to, for its header (ACA-2645 r3). A page at a scope-level
+ * registry item states one; nothing is assumed for it:
+ * - a target (`EditedTarget`): the framework selector the page follows; the scope line names it;
+ * - `"settings-scope"`: the page saves through `useScopeKey(…, "scope")`, so it edits the settings
+ *   scope the shell resolved from the header's (an organization or a branch); the line names that;
+ * - `"academy-wide"`: the page saves the academy's own values whatever the header shows (the
+ *   endpoint takes no scope): "Applies to the whole academy.", and no "Change";
+ * - `"none"`: the page saves no academy or scope value here (the signed-in person's own calendar
+ *   connections, a link onward): no line;
+ * - `null`: what it edits is not known yet (the selector is loading): no line.
+ */
+export type PageEditing = EditedTarget | "settings-scope" | "academy-wide" | "none" | null;
+
+/** What the scope line names: a declared target, or the settings scope the shell resolved. */
+export type ScopeLineTarget = EditedTarget | "settings-scope";
+
+/**
+ * The scope line's target for a page's declaration, or null where the page draws no scope line
+ * (academy-wide, nothing saved, not known yet, or no declaration at all, which is never guessed).
+ */
+export function scopeLineTargetOf(editing: PageEditing | undefined): ScopeLineTarget | null {
+  if (editing === undefined || editing === null) return null;
+  if (editing === "academy-wide" || editing === "none") return null;
+  return editing;
+}
+
 /** What a settings page edits, with the node's level in the academy's words. */
 export type EditedScope =
   | { kind: "academy" }

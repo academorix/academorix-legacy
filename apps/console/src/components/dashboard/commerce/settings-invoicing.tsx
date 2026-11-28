@@ -909,8 +909,11 @@ export function InvoicingSettingsPage() {
   const v2 = useFlag("console.shell.v2");
   const label = useLabel()("settings.item", "invoicing", TITLE);
   const title = v2 ? t("console.money.r119.tab.invoicing") : label;
-  // The scope line names what the Invoicing tab's sections edit (ACA-2645).
-  const editing = useMoneyTabEdited("invoicing", v2);
+  // What the page saves to (ACA-2645 r3): under the new shell the scope the Invoicing tab's sections
+  // follow (its entity and VAT cards stay academy-wide); the old shell's page has no sections, only
+  // the academy's entities, VAT status and exchange rates: academy-wide.
+  const sections = useMoneyTabEdited("invoicing");
+  const editing = v2 ? sections : "academy-wide";
   const q = useInvoicingSettings();
   if (q.isError)
     return (

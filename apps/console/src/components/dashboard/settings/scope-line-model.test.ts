@@ -4,7 +4,13 @@ import { test } from "node:test";
 import type { SettingsScopeOption } from "@academorix/api";
 
 import { frameworkEditedOf, frameworkSelectorFor } from "./framework/scope-follow.ts";
-import { scopeLineFor, type EditedScope, type ScopeLineInput } from "./scope-line-model.ts";
+import {
+  scopeLineFor,
+  scopeLineTargetOf,
+  type EditedScope,
+  type EditedTarget,
+  type ScopeLineInput,
+} from "./scope-line-model.ts";
 import { settingsScopeFor } from "./scope-model.ts";
 
 /*
@@ -188,4 +194,22 @@ test("a script without case keeps its words as they are", () => {
     locale: "ar",
   });
   assert.deepEqual(line, { id: "all", academy: "النخبة", all: "كل الفروع" });
+});
+
+test("the line names only what a page declares it edits (r3): no fallback to the settings scope", () => {
+  const node: EditedTarget = {
+    kind: "node",
+    name: "Marina",
+    path: "elite.sport.marina",
+    type: "branch",
+    peers: [],
+  };
+  assert.equal(scopeLineTargetOf("settings-scope"), "settings-scope");
+  assert.deepEqual(scopeLineTargetOf({ kind: "academy" }), { kind: "academy" });
+  assert.deepEqual(scopeLineTargetOf(node), node);
+  // Academy-wide, nothing saved, not known yet, or no declaration at all: no scope line.
+  assert.equal(scopeLineTargetOf("academy-wide"), null);
+  assert.equal(scopeLineTargetOf("none"), null);
+  assert.equal(scopeLineTargetOf(null), null);
+  assert.equal(scopeLineTargetOf(undefined), null);
 });

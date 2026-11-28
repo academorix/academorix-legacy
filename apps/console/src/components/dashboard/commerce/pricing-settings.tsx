@@ -217,13 +217,13 @@ export function PricingSettingsPage() {
 
   if (offers.isError && denied(offers.error))
     return (
-      <SettingsPage itemId="pricing" title={title}>
+      <SettingsPage editing="academy-wide" itemId="pricing" title={title}>
         <NoAccess what={t("console.pricing.noAccessWhat")} />
       </SettingsPage>
     );
   if (offers.isError)
     return (
-      <SettingsPage itemId="pricing" title={title}>
+      <SettingsPage editing="academy-wide" itemId="pricing" title={title}>
         <ErrorNote error={offers.error} onRetry={() => void offers.refetch()} />
       </SettingsPage>
     );
@@ -233,7 +233,13 @@ export function PricingSettingsPage() {
   const byKind = (k: PricingOffer["kind"]) => list.filter((o) => o.kind === k);
 
   return (
-    <SettingsPage description={t("console.pricing.description")} itemId="pricing" title={title}>
+    // The academy's price book (`POST /commerce/admin/pricing/…`, pricing.manage, no scope).
+    <SettingsPage
+      description={t("console.pricing.description")}
+      editing="academy-wide"
+      itemId="pricing"
+      title={title}
+    >
       {!offers.data ? (
         <FormSkeleton label={t("console.pricing.loading")} rows={6} />
       ) : (
@@ -1245,7 +1251,7 @@ export function BookingPoliciesPage() {
   const title = t("console.policies.title");
   if (q.isError)
     return (
-      <SettingsPage itemId="booking-policies" title={title}>
+      <SettingsPage editing="academy-wide" itemId="booking-policies" title={title}>
         {denied(q.error) ? (
           <NoAccess what={t("console.policies.noAccessWhat")} />
         ) : (
@@ -1255,7 +1261,7 @@ export function BookingPoliciesPage() {
     );
   if (!q.data)
     return (
-      <SettingsPage itemId="booking-policies" title={title}>
+      <SettingsPage editing="academy-wide" itemId="booking-policies" title={title}>
         <FormSkeleton label={t("console.policies.loading")} rows={6} />
       </SettingsPage>
     );
@@ -1270,6 +1276,9 @@ export function BookingPoliciesPage() {
         </Button>
       }
       description={t("console.policies.description")}
+      // The academy-wide booking policy (`POST /commerce/admin/pricing/policies`, sent without a
+      // programme scope path).
+      editing="academy-wide"
       itemId="booking-policies"
       title={title}
     >

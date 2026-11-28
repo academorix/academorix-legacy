@@ -8,16 +8,20 @@ import { useT } from "@/lib/i18n";
 import { TitleWithHelp, useOpenPageHelp, useRouteHelp } from "../help/page-help";
 import { SETTINGS_ITEMS, settingsItem } from "./registry";
 import { ScopeEditingLine } from "./scope-line";
-import type { EditedTarget } from "./scope-line-model";
+import { scopeLineTargetOf, type PageEditing } from "./scope-line-model";
 
 /*
  * The one header of every settings page (backlog E1), drawn as the board does: the title in the
  * page-title style with its "i" (the page-info card), the page's own actions at the end of the same
  * row, then one line saying what the page controls, "Applies to the whole academy." for an
- * academy-level page, and "Learn more". A scope-level page then says what it edits: the quiet line
- * naming the scope the page actually edits (its settings scope, or the framework selector a page
- * passes as `editing`) with "Change →", which opens the header's scope switcher (ACA-2645; there is
- * no per-page picker). No icon tile and no accent strip.
+ * academy-level page, and "Learn more". A page at a scope-level registry item then says what it
+ * edits, as it DECLARES in `editing` (ACA-2645 r3; nothing is assumed): the quiet line naming the
+ * settings scope (`"settings-scope"`, a page saving through `useScopeKey(…, "scope")`) or the
+ * framework selector it follows, with "Change →", which opens the header's scope switcher (there is
+ * no per-page picker); "Applies to the whole academy." for a page that saves academy-wide; nothing
+ * for a page that saves no academy or scope value. A scope-level page without a declaration draws
+ * no line (the guard test `scope-declarations.test.ts` refuses one). No icon tile and no accent
+ * strip.
  * Sub-pages (Academorix Pay under Payments) pass `back`.
  *
  * In the settings window the header row belongs to the window (crumb, title, actions, close, ahead of
@@ -66,8 +70,8 @@ export function SettingsPageHeader({
   appliesTo?: ReactNode | null;
   /** Shows the "Editing … · Change →" line. Default: a scope-level page with no `appliesTo` of its own. */
   scopeLine?: boolean;
-  /** What the page edits when it is not the settings scope (a framework selector), for the scope line. */
-  editing?: EditedTarget | null;
+  /** What the page saves to (`PageEditing`): required on a scope-level page, never guessed. */
+  editing?: PageEditing;
   actions?: ReactNode;
   /** A registry id: its level decides the "applies to" line. Default: the URL's. */
   itemId?: string;
@@ -95,11 +99,14 @@ export function SettingsPageHeader({
   const appliesTo =
     appliesToOverride !== undefined
       ? appliesToOverride
-      : item?.level === "tenant"
+      : item?.level === "tenant" || editing === "academy-wide"
         ? t("console.settings.header.appliesAcademy")
         : null;
+  // The line names only what the page declared it edits; an undeclared page names nothing.
+  const lineTarget = scopeLineTargetOf(editing);
   const scopeLine =
-    scopeLineOverride ?? (appliesToOverride === undefined && item?.level === "scope");
+    (scopeLineOverride ?? (appliesToOverride === undefined && item?.level === "scope")) &&
+    lineTarget !== null;
 
   const heading = (
     <TitleWithHelp help={help}>
@@ -146,7 +153,7 @@ export function SettingsPageHeader({
         {actions && host.actions ? createPortal(actions, host.actions) : null}
         {backLink}
         {about}
-        {scopeLine ? <ScopeEditingLine edited={editing} /> : null}
+        {scopeLine ? <ScopeEditingLine edited={lineTarget} /> : null}
       </>
     );
   }
@@ -159,7 +166,7 @@ export function SettingsPageHeader({
         {actions}
       </header>
       {about}
-      {scopeLine ? <ScopeEditingLine edited={editing} /> : null}
+      {scopeLine ? <ScopeEditingLine edited={lineTarget} /> : null}
     </>
   );
 }

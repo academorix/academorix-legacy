@@ -90,6 +90,8 @@ export function NotificationSettingsPage() {
           </Link>
         </>
       }
+      // The academy's defaults (`PATCH /notifications/admin/settings`, no scope).
+      editing="academy-wide"
       title={t("console.ops.notifications.settings.title")}
     >
       <AudienceNote

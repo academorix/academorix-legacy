@@ -104,6 +104,8 @@ export function SafeguardingSettingsPage() {
   return (
     <SettingsPage
       description={t("console.care.safety.settings.description")}
+      // The academy's safety settings (`PUT /safety/settings/…`, safety.manage, no scope).
+      editing="academy-wide"
       title={t("console.care.safety.settings.title")}
     >
       {!canEdit ? <ReadOnlyNote>{reason ?? undefined}</ReadOnlyNote> : null}

@@ -113,13 +113,13 @@ export function MembershipsSettingsPage() {
   const title = t("console.commerce.settings.memberships.title");
   if (q.isError)
     return (
-      <SettingsPage title={title}>
+      <SettingsPage editing="academy-wide" title={title}>
         <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
       </SettingsPage>
     );
   if (!q.data || !baseline)
     return (
-      <SettingsPage title={title}>
+      <SettingsPage editing="academy-wide" title={title}>
         <FormSkeleton label={t("console.commerce.settings.memberships.loading")} rows={6} />
       </SettingsPage>
     );
@@ -177,6 +177,8 @@ export function MembershipsSettingsPage() {
   return (
     <SettingsPage
       description={t("console.commerce.settings.memberships.description")}
+      // The academy's commerce rules (`PATCH /commerce/admin/settings`, no scope).
+      editing="academy-wide"
       title={title}
     >
       {!editable ? (

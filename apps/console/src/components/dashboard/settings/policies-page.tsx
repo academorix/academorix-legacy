@@ -37,6 +37,8 @@ export function PoliciesPage() {
   return (
     <SettingsPage
       description={t("console.settings.policies.description")}
+      // The academy's own texts (`PUT /policies/:kind/draft`, settings.tenant.edit, no scope).
+      editing="academy-wide"
       itemId="policies"
       title={t("console.settings.specs.policies.title")}
     >

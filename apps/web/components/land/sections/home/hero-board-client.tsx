@@ -17,6 +17,9 @@
  *   "All venues" as designed.
  * - It holds while the pointer or the focus is on it (`data-hold`): the hero's callouts pause
  *   (styles/land/home.css). It starts nothing on mount and plays nothing on its own.
+ * - It speaks the page's language (ui.md 5e Frames): every word comes in as `copy`, the board read
+ *   through the website dictionary on the server (./hero-board), and it takes the page's direction,
+ *   so it mirrors in Arabic, Persian and Urdu (the segment's arrow keys follow it).
  */
 import { Xmark } from "@gravity-ui/icons";
 import { Button as KitButton, Popover } from "@heroui/react";
@@ -34,7 +37,6 @@ import {
 } from "react";
 import { Button, I18nProvider, Radio, RadioGroup } from "react-aria-components";
 
-import { copyLocale } from "@/lib/i18n/locale";
 import { fill } from "@/lib/marketing/copy";
 import { heroBoardWords, type HeroBoardWords } from "@/lib/marketing/hero-board-words";
 import type { FrameWords } from "@/lib/marketing/live-frame-words";
@@ -42,14 +44,12 @@ import type { FrameWords } from "@/lib/marketing/live-frame-words";
 import { useSiteCopyOptional } from "../../../site/site-copy";
 import { FitBox } from "../../kit/fit-scale";
 import {
-  ACADEMY,
-  BOARD_TIME,
-  DEFAULT_VENUE,
-  SCREEN,
+  type BoardCopy,
   type BoardRow,
-  type PickupRow,
-  VENUES,
+  type BoardScreen,
+  DEFAULT_VENUE,
   type VenueId,
+  initialsOf,
   meterGap,
   venueOf,
 } from "./hero-board-data";
@@ -73,24 +73,17 @@ function Status({ tone, children }: { tone: "ok" | "warn"; children: string }) {
 }
 
 /** The left part of a row: a sport bar, a child's cast head, or a household's initials. */
-function Lead({ row }: { row: BoardRow }) {
+function Lead({ row, lang }: { row: BoardRow; lang: string }) {
   if (row.kind === "session") return <span aria-hidden="true" className="bar" />;
   if (row.kind === "pickup")
     return (
       // a 28 px head inside a scaled product screen, drawn as the captured screens draw it
       // eslint-disable-next-line @next/next/no-img-element
-      <img
-        alt=""
-        aria-hidden="true"
-        className="av"
-        decoding="async"
-        loading="lazy"
-        src={`/cast/${row.head}.webp`}
-      />
+      <img alt="" aria-hidden="true" className="av" decoding="async" loading="lazy" src={row.src} />
     );
   return (
     <span aria-hidden="true" className="hhb-ini">
-      {row.ini}
+      {initialsOf(row.surname, lang)}
     </span>
   );
 }
@@ -104,11 +97,18 @@ function RowText({ name, sub }: { name: string; sub: string }) {
   );
 }
 
-const pickupName = (row: PickupRow) =>
-  fill(SCREEN.pickupName, { child: row.child, collector: row.collector });
-
 /** What a row shows on the right. */
-function Trail({ row, approved, money }: { row: BoardRow; approved: boolean; money: MoneyText }) {
+function Trail({
+  row,
+  approved,
+  money,
+  screen,
+}: {
+  row: BoardRow;
+  approved: boolean;
+  money: MoneyText;
+  screen: BoardScreen;
+}) {
   if (row.kind === "session") {
     if (row.next)
       return (
@@ -122,44 +122,46 @@ function Trail({ row, approved, money }: { row: BoardRow; approved: boolean; mon
         <i aria-hidden="true" />
         <span className="hhc-n">
           {row.present}
-          <small>{fill(SCREEN.ofN, { n: row.expected })}</small>
+          <small>{` ${fill(screen.ofN, { n: row.expected })}`}</small>
         </span>
       </span>
     );
   }
   if (row.kind === "invoice")
     return row.paid ? (
-      <Status tone="ok">{SCREEN.paid}</Status>
+      <Status tone="ok">{screen.paid}</Status>
     ) : (
       <span className="hhc-n">{money(row.amountMinor)}</span>
     );
   return row.waiting && !approved ? (
-    <Status tone="warn">{SCREEN.waiting}</Status>
+    <Status tone="warn">{screen.waiting}</Status>
   ) : (
-    <Status tone="ok">{SCREEN.approved}</Status>
+    <Status tone="ok">{screen.approved}</Status>
   );
 }
 
-function rowName(row: BoardRow): string {
+function rowName(row: BoardRow, screen: BoardScreen): string {
   if (row.kind === "session") return row.name;
-  if (row.kind === "invoice") return row.family;
-  return pickupName(row);
+  if (row.kind === "invoice") return fill(screen.family, { name: row.surname });
+  return fill(screen.pickupName, { child: row.child, collector: row.collector });
 }
 
-function rowSub(row: BoardRow, approved: boolean): string {
+/** Where a session is: "Court 1 · Downtown". */
+const placeOf = (row: { place: string; site: string }) => `${row.place} · ${row.site}`;
+
+function rowSub(row: BoardRow, approved: boolean, screen: BoardScreen): string {
   if (row.kind === "session")
-    return row.next
-      ? fill(SCREEN.startsAt, { place: row.place.split(" · ")[0] ?? row.place, time: row.time })
-      : row.place;
+    return row.next ? fill(screen.startsAt, { place: row.place, time: row.time }) : placeOf(row);
   if (row.kind === "invoice") return row.sub;
-  if (row.waiting && approved) return fill(SCREEN.approvedToday, { relation: row.relation });
-  return row.waiting ? row.note : fill(SCREEN.noteAt, { note: row.note, time: row.time });
+  if (row.waiting && approved) return fill(screen.approvedToday, { relation: row.relation });
+  return row.waiting ? row.note : `${row.note} · ${row.time}`;
 }
 
 /** The detail's fields: the row's own data under the page's words. */
 function fields(
   row: BoardRow,
   w: HeroBoardWords,
+  screen: BoardScreen,
   approved: boolean,
   money: MoneyText,
 ): [string, string][] {
@@ -167,15 +169,15 @@ function fields(
     const missing = row.expected - row.present;
     return row.next
       ? [
-          [w.place, row.place],
+          [w.place, placeOf(row)],
           [w.coach, row.coach],
           [w.starts, row.time],
         ]
       : [
-          [w.place, row.place],
+          [w.place, placeOf(row)],
           [w.coach, row.coach],
           [w.started, row.time],
-          [w.present, fill(SCREEN.presentOf, { present: row.present, expected: row.expected })],
+          [w.present, fill(screen.presentOf, { present: row.present, expected: row.expected })],
           [w.missing, missing > 0 ? String(missing) : w.none],
         ];
   }
@@ -183,13 +185,13 @@ function fields(
     return [
       [w.item, row.item],
       [w.amount, money(row.amountMinor)],
-      [w.status, row.paid ? SCREEN.paid : row.sub],
+      [w.status, row.paid ? screen.paid : row.sub],
     ];
   return [
     [w.collector, row.collector],
     [w.relation, row.relation],
     [w.time, row.time],
-    [w.status, row.waiting && !approved ? SCREEN.waitingLong : SCREEN.approved],
+    [w.status, row.waiting && !approved ? screen.waitingLong : screen.approved],
   ];
 }
 
@@ -205,6 +207,8 @@ function actionOf(row: BoardRow, w: HeroBoardWords, approved: boolean) {
 function BoardRowButton({
   row,
   words,
+  screen,
+  lang,
   open,
   approved,
   note,
@@ -215,6 +219,8 @@ function BoardRowButton({
   money: MoneyText;
   row: BoardRow;
   words: HeroBoardWords;
+  screen: BoardScreen;
+  lang: string;
   open: boolean;
   approved: boolean;
   note: string;
@@ -222,7 +228,7 @@ function BoardRowButton({
   onAction: (approve: boolean) => void;
 }) {
   const headId = useId();
-  const name = rowName(row);
+  const name = rowName(row, screen);
   const act = actionOf(row, words, approved);
   const hot = row.kind === "pickup" && row.waiting && !approved;
   return (
@@ -234,9 +240,9 @@ function BoardRowButton({
           hot && "hot",
         )}
       >
-        <Lead row={row} />
-        <RowText name={name} sub={rowSub(row, approved)} />
-        <Trail approved={approved} money={money} row={row} />
+        <Lead lang={lang} row={row} />
+        <RowText name={name} sub={rowSub(row, approved, screen)} />
+        <Trail approved={approved} money={money} row={row} screen={screen} />
       </Button>
       <Popover.Content className="hhb-pop" offset={6} placement="bottom">
         <Popover.Dialog aria-labelledby={headId} className="hhb-dlg">
@@ -256,7 +262,7 @@ function BoardRowButton({
             </KitButton>
           </div>
           <dl className="hhb-pop-dl">
-            {fields(row, words, approved, money).map(([k, v]) => (
+            {fields(row, words, screen, approved, money).map(([k, v]) => (
               <div key={k}>
                 <dt>{k}</dt>
                 <dd>{v}</dd>
@@ -286,6 +292,8 @@ export function HeroBoard({
   theme,
   rootClass,
   lang,
+  dir,
+  copy: board,
   amounts,
 }: {
   /** Every amount the board shows, minor units to text, formatted on the server (`priceText`). */
@@ -297,11 +305,16 @@ export function HeroBoard({
   theme?: "light" | "dark";
   /** The generated screen's root class (the captured rules' scope). */
   rootClass?: string;
+  /** The page's language tag ("ar") and direction: the board speaks and mirrors with the page. */
   lang: string;
+  dir: "ltr" | "rtl";
+  /** Every word the board shows, in the page's language (./hero-board `boardCopy`). */
+  copy: BoardCopy;
 }) {
   const copy = useSiteCopyOptional();
   const frames = (copy?.settings.land as { frames?: Partial<FrameWords> } | undefined)?.frames;
-  const words = heroBoardWords(copyLocale(copy?.locale), frames);
+  const words = heroBoardWords(board.words, frames);
+  const screen = board.screen;
 
   const [venueId, setVenueId] = useState<VenueId>(DEFAULT_VENUE);
   const [approved, setApproved] = useState<ReadonlySet<string>>(() => new Set());
@@ -338,7 +351,7 @@ export function HeroBoard({
     return () => window.clearTimeout(t);
   }, [dirty, held, open, beat, reset]);
 
-  const venue = venueOf(venueId);
+  const venue = venueOf(board.venues, venueId);
 
   const onPointerEnter = (e: PointerEvent) => {
     if (e.pointerType === "mouse") setHeld(true);
@@ -354,6 +367,8 @@ export function HeroBoard({
   const rowProps = (row: BoardRow) => ({
     row,
     words,
+    screen,
+    lang,
     open: open === row.id,
     approved: approved.has(row.id),
     note: note?.row === row.id ? note.text : "",
@@ -392,7 +407,7 @@ export function HeroBoard({
       data-changed={touched ? "" : undefined}
       data-hold={held || open ? "" : undefined}
       data-ld-nocount=""
-      dir="ltr"
+      dir={dir}
       fit={{ w: viewW }}
       role="region"
       style={
@@ -419,26 +434,27 @@ export function HeroBoard({
           insetBlockStart: 0,
           insetInlineStart: 0,
           margin: 0,
-          transformOrigin: "0 0",
+          // the start corner: the box is anchored at the inline start, so it scales from there
+          transformOrigin: dir === "rtl" ? "100% 0" : "0 0",
           transform: "scale(var(--shot-scale, 1))",
         }}
       >
         <div className="hhc-in" style={{ margin: 0, width: viewW, height: viewH }}>
           <div className="hhc-top">
             <span className="hhc-crumb">
-              <span>{SCREEN.crumbHome}</span>
-              <svg aria-hidden="true" className="ic" viewBox="0 0 24 24">
+              <span>{screen.crumbHome}</span>
+              <svg aria-hidden="true" className="ic rtl:-scale-x-100" viewBox="0 0 24 24">
                 <path d="M9 6l6 6-6 6" />
               </svg>
-              <b>{SCREEN.crumbToday}</b>
+              <b>{screen.crumbToday}</b>
             </span>
             <span className="grow" />
             <span className="hhc-live">
               <i aria-hidden="true" />
-              {SCREEN.live}
+              {screen.live}
             </span>
-            {/* the screen is a left-to-right console on every page: its arrow keys run the same way */}
-            <I18nProvider locale="en-US">
+            {/* the segment's arrow keys run with the page's direction */}
+            <I18nProvider locale={lang}>
               <RadioGroup
                 aria-label={words.venues}
                 className="seg hhb-seg"
@@ -451,7 +467,7 @@ export function HeroBoard({
                   changed();
                 }}
               >
-                {VENUES.map((v) => (
+                {board.venues.map((v) => (
                   <Radio
                     key={v.id}
                     className={({ isSelected }) => cn("hhb-opt", isSelected && "on") ?? ""}
@@ -464,35 +480,35 @@ export function HeroBoard({
             </I18nProvider>
           </div>
           <div className="hhc-ttl">
-            <b>{BOARD_TIME}</b>
-            <span>{fill(SCREEN.running, { academy: ACADEMY, running: venue.running })}</span>
+            <b>{board.time}</b>
+            <span>{`${board.academy} · ${venue.running}`}</span>
           </div>
           <div key={venueId} className={cn("hhc-cols", touched && "hhb-swap")}>
             {card(
-              SCREEN.qIn,
+              screen.qIn,
               <span className="hhc-big">
                 <b>{venue.inCount}</b>
-                <span>{fill(SCREEN.inLine, { n: venue.expected })}</span>
+                <span>{fill(screen.inLine, { n: venue.expected })}</span>
               </span>,
               venue.sessions,
             )}
             {card(
-              SCREEN.qOwe,
+              screen.qOwe,
               <span className="hhc-big">
                 <b className="m">{money(venue.overdueMinor)}</b>
                 <span>
-                  {SCREEN.overdue}
+                  {screen.overdue}
                   <br />
-                  {fill(SCREEN.invoices, { n: venue.invoices })}
+                  {fill(screen.invoices, { n: venue.invoices })}
                 </span>
               </span>,
               venue.money,
             )}
             {card(
-              SCREEN.qCollect,
+              screen.qCollect,
               <span className="hhc-big">
                 <b>{venue.pickups}</b>
-                <span>{SCREEN.pickups}</span>
+                <span>{screen.pickups}</span>
               </span>,
               venue.collecting,
             )}

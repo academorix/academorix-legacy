@@ -136,6 +136,11 @@ export interface HomePlatformSection extends SectionBase {
 export interface HomeTimeChip {
   time: string;
   label: string;
+  /**
+   * The sense of `label` where the English word has two ("attendance": the register, not the
+   * sign-up button); the dictionary is read as "<label> (<context>)" first (`translate.ts`).
+   */
+  context?: string;
 }
 
 /** One stop of the day's thread. */

@@ -12,7 +12,11 @@
  *   value looks like an identifier (`football`, `owner`, `end`);
  * - `titleMark` must stay a substring of the translated `title`: it comes from `marks`, keyed by
  *   the English title, else from `strings` when the result is a substring, else it is dropped;
- * - a string with letters that has no entry is kept in English and reported in `missing`.
+ * - a string with letters that has no entry is kept in English and reported in `missing`;
+ * - an object with a `context` ("attendance", "console") gives its strings a sense: each is looked
+ *   up as "<text> (<context>)" first, then as itself. One English word can carry two senses on the
+ *   site ("Register" is the sign-up button and the attendance register), and the dictionary is keyed
+ *   by the exact English text; the same rule as the live screens (`kit/live-shot-words.ts`).
  */
 
 import { PRICE_TOKEN } from "../prices/tokens";
@@ -141,6 +145,8 @@ export const TECHNICAL_KEYS: ReadonlySet<string> = new Set([
   // A product shot's picture and a library photo's id (`ProductShot.src`, `PhotoRef.photo`).
   "src",
   "photo",
+  // The sense an object's strings carry (see the header): a word, never shown.
+  "context",
 ]);
 
 /** Translated only when the value is prose, not an identifier (`"owner"` stays, `"Owner"` is looked up). */
@@ -216,23 +222,35 @@ function isProse(text: string): boolean {
 export function translate<T>(value: T, dict: Dictionary): TranslateResult<T> {
   const missing: TranslateResult<T>["missing"] = [];
 
-  const str = (text: string, key: string | undefined, path: string): string => {
+  const str = (
+    text: string,
+    key: string | undefined,
+    path: string,
+    context: string | undefined,
+  ): string => {
     if (isTechnical(key, text)) return text;
-    const hit = dict.strings[text];
+    const inContext = context === undefined ? undefined : dict.strings[`${text} (${context})`];
+    const hit = inContext ?? dict.strings[text];
     if (hit !== undefined) return hit;
     if (isProse(text)) missing.push({ path, text });
     return text;
   };
 
-  const walk = (v: unknown, key: string | undefined, path: string): unknown => {
-    if (typeof v === "string") return str(v, key, path);
-    if (Array.isArray(v)) return v.map((item, i) => walk(item, key, `${path}[${i}]`));
+  const walk = (
+    v: unknown,
+    key: string | undefined,
+    path: string,
+    context: string | undefined,
+  ): unknown => {
+    if (typeof v === "string") return str(v, key, path, context);
+    if (Array.isArray(v)) return v.map((item, i) => walk(item, key, `${path}[${i}]`, context));
     if (!v || typeof v !== "object") return v;
     const src = v as Record<string, unknown>;
     const out: Record<string, unknown> = {};
+    const inner = typeof src.context === "string" && src.context ? src.context : context;
     for (const [k, child] of Object.entries(src)) {
       if (k === "titleMark") continue;
-      out[k] = walk(child, k, path ? `${path}.${k}` : k);
+      out[k] = walk(child, k, path ? `${path}.${k}` : k, inner);
     }
     if (typeof src.titleMark === "string") {
       const enTitle = typeof src.title === "string" ? src.title : "";
@@ -247,5 +265,5 @@ export function translate<T>(value: T, dict: Dictionary): TranslateResult<T> {
     return out;
   };
 
-  return { value: walk(value, undefined, "") as T, missing };
+  return { value: walk(value, undefined, "", undefined) as T, missing };
 }

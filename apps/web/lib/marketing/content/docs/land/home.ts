@@ -286,7 +286,8 @@ const DAY: HomeDaySection = {
       "The busiest hour, handled: the kiosk, the register and the pickup, for every sport you teach.",
     railLabel: "The busiest hour, step by step",
     console: {
-      chip: { time: "17:02", label: "Register" },
+      // the attendance register, not the sign-up button: "Register (attendance)" in the dictionary
+      chip: { time: "17:02", label: "Register", context: "attendance" },
       shot: shot(
         "day-schedule",
         "Today's schedule across two venues: Squad swim 13 of 14 in, and the U12 Girls volleyball register open with Layla and Maya marked present",

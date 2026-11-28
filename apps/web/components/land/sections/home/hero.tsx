@@ -98,7 +98,7 @@ export function HomeHero({ section, site }: SectionProps<HomeHeroSection>) {
           <div className="hh-fr">
             <BrowserFrame flush="b" theme={section.shot.theme} tray url={section.shot.url}>
               {liveShotKey(section.shot.src) === HERO_BOARD_SHOT ? (
-                <HeroBoardShot theme={section.shot.theme} />
+                <HeroBoardShot locale={site.locale} theme={section.shot.theme} />
               ) : (
                 <ShotScreen
                   priority

@@ -4,7 +4,14 @@
  * 41 of 44 in, AED 3,375.00 overdue on 11 invoices, 12 pickups by 18:30); the two venues add up to
  * it. Every name is the fictional cast; money is integer minor units (AGENTS.md rule 3), printed by
  * the landing's one money function. Nothing here is fetched, saved or sent.
+ *
+ * Every word here is English text the website dictionary translates (ui.md 5e Frames, "Product
+ * pictures speak the visitor's language"): the server reads the board in the page's language with
+ * `translate` (`boardCopy` in ./hero-board), names in the script the dictionary writes them in. The
+ * board's `context` gives its short words their console sense ("Live (console)" is the live status,
+ * not "available"). `scripts/mockup-words.test.mjs` holds every word to every dictionary.
  */
+import { HERO_BOARD_WORDS, type HeroBoardWords } from "@/lib/marketing/hero-board-words";
 
 export type VenueId = "all" | "downtown" | "marina";
 
@@ -15,7 +22,10 @@ export interface SessionRow {
   kind: "session";
   id: string;
   name: string;
+  /** Where in the venue ("Court 1"). */
   place: string;
+  /** The venue's short name ("Downtown"). */
+  site: string;
   tone: SessionTone;
   coach: string;
   /** "16:30": when it started, or when it starts (`next`). */
@@ -29,9 +39,8 @@ export interface SessionRow {
 export interface InvoiceRow {
   kind: "invoice";
   id: string;
-  family: string;
-  /** The household's initials (a household is drawn with initials, ui.md "Real people"). */
-  ini: string;
+  /** The household's surname; the row reads "<surname> family" and its initials are drawn from it. */
+  surname: string;
   /** What the invoice is for. */
   item: string;
   /** The line under the name: "12 days overdue · reminder sent". */
@@ -44,8 +53,8 @@ export interface PickupRow {
   kind: "pickup";
   id: string;
   child: string;
-  /** The child's cast character (`/cast/char-<name>.webp`). */
-  head: string;
+  /** The child's cast character (`/cast/char-<name>.webp`), a picture, never words. */
+  src: string;
   collector: string;
   relation: string;
   /** "Guardian · code sent" or "Grandmother · first time". */
@@ -73,12 +82,31 @@ export interface Venue {
 
 export const CURRENCY = "AED";
 
-/**
- * The words of the screen itself: the English console the board shows on every page, like the
- * captured screens (the words around it, labels and the detail, follow the page:
- * lib/marketing/hero-board-words.ts).
- */
-export const SCREEN = {
+/** The words of the console screen itself (the captured board's words). */
+export interface BoardScreen {
+  crumbHome: string;
+  crumbToday: string;
+  live: string;
+  qIn: string;
+  qOwe: string;
+  qCollect: string;
+  inLine: string;
+  overdue: string;
+  invoices: string;
+  pickups: string;
+  ofN: string;
+  presentOf: string;
+  paid: string;
+  waiting: string;
+  approved: string;
+  waitingLong: string;
+  pickupName: string;
+  startsAt: string;
+  approvedToday: string;
+  family: string;
+}
+
+export const SCREEN: BoardScreen = {
   crumbHome: "Home",
   crumbToday: "Today",
   live: "Live",
@@ -89,7 +117,7 @@ export const SCREEN = {
   overdue: "overdue",
   invoices: "{n} invoices",
   pickups: "pickups due by 18:30",
-  ofN: " of {n}",
+  ofN: "of {n}",
   presentOf: "{present} of {expected}",
   paid: "Paid",
   waiting: "Waiting",
@@ -98,9 +126,8 @@ export const SCREEN = {
   pickupName: "{child}, with {collector}",
   startsAt: "{place} · starts {time}",
   approvedToday: "{relation} · approved for today",
-  noteAt: "{note} · {time}",
-  running: "{academy} · {running}",
-} as const;
+  family: "{name} family",
+};
 export const ACADEMY = "Elite Sports Academy";
 export const BOARD_TIME = "Thursday, 17:00";
 
@@ -110,7 +137,8 @@ const swim: SessionRow = {
   kind: "session",
   id: "s-swim",
   name: "Squad swim",
-  place: "Pool lanes 3 to 4 · Marina",
+  place: "Pool lanes 3 to 4",
+  site: "Marina",
   tone: "aquatic",
   coach: "Yousef Karam",
   time: "16:30",
@@ -121,7 +149,8 @@ const volleyball: SessionRow = {
   kind: "session",
   id: "s-volley",
   name: "U12 Girls volleyball",
-  place: "Court 1 · Downtown",
+  place: "Court 1",
+  site: "Downtown",
   tone: "team",
   coach: "Omar Haddad",
   time: "17:00",
@@ -132,7 +161,8 @@ const belts: SessionRow = {
   kind: "session",
   id: "s-belts",
   name: "Orange belts",
-  place: "Dojo · Downtown",
+  place: "Dojo",
+  site: "Downtown",
   tone: "combat",
   coach: "Rania Aziz",
   time: "16:30",
@@ -143,7 +173,8 @@ const gym: SessionRow = {
   kind: "session",
   id: "s-gym",
   name: "Level 4 gymnastics",
-  place: "Sports hall · Downtown",
+  place: "Sports hall",
+  site: "Downtown",
   tone: "youth",
   coach: "Dana Farouk",
   time: "16:00",
@@ -154,7 +185,8 @@ const football: SessionRow = {
   kind: "session",
   id: "s-football",
   name: "U10 football",
-  place: "Pitch 2 · Downtown",
+  place: "Pitch 2",
+  site: "Downtown",
   tone: "team",
   coach: "Sami Rashed",
   time: "17:30",
@@ -166,7 +198,8 @@ const learnSwim: SessionRow = {
   kind: "session",
   id: "s-learn",
   name: "Learn to swim, stage 3",
-  place: "Teaching pool · Marina",
+  place: "Teaching pool",
+  site: "Marina",
   tone: "aquatic",
   coach: "Nadia Hamdan",
   time: "17:30",
@@ -178,8 +211,7 @@ const learnSwim: SessionRow = {
 const rahman: InvoiceRow = {
   kind: "invoice",
   id: "i-rahman",
-  family: "Rahman family",
-  ini: "R",
+  surname: "Rahman",
   item: "Term 1 fees",
   sub: "Term 1 fees · paid 16:52",
   amountMinor: 123_400,
@@ -188,8 +220,7 @@ const rahman: InvoiceRow = {
 const alZaabi: InvoiceRow = {
   kind: "invoice",
   id: "i-zaabi",
-  family: "Al Zaabi family",
-  ini: "AZ",
+  surname: "Al Zaabi",
   item: "Term 1 fees",
   sub: "12 days overdue · reminder sent",
   amountMinor: 86_000,
@@ -197,8 +228,7 @@ const alZaabi: InvoiceRow = {
 const saleh: InvoiceRow = {
   kind: "invoice",
   id: "i-saleh",
-  family: "Saleh family",
-  ini: "S",
+  surname: "Saleh",
   item: "Swim term, payment 1 of 3",
   sub: "Due today · plan of 3 payments",
   amountMinor: 42_000,
@@ -206,8 +236,7 @@ const saleh: InvoiceRow = {
 const darwish: InvoiceRow = {
   kind: "invoice",
   id: "i-darwish",
-  family: "Darwish family",
-  ini: "D",
+  surname: "Darwish",
   item: "Karate grading and kit",
   sub: "5 days overdue",
   amountMinor: 31_500,
@@ -215,8 +244,7 @@ const darwish: InvoiceRow = {
 const nasser: InvoiceRow = {
   kind: "invoice",
   id: "i-nasser",
-  family: "Nasser family",
-  ini: "N",
+  surname: "Nasser",
   item: "Football term fees",
   sub: "20 days overdue · 2 reminders sent",
   amountMinor: 96_500,
@@ -224,8 +252,7 @@ const nasser: InvoiceRow = {
 const alHashimi: InvoiceRow = {
   kind: "invoice",
   id: "i-hashimi",
-  family: "Al Hashimi family",
-  ini: "AH",
+  surname: "Al Hashimi",
   item: "Swim term fees",
   sub: "Swim term fees · paid 16:40",
   amountMinor: 98_000,
@@ -234,8 +261,7 @@ const alHashimi: InvoiceRow = {
 const mansour: InvoiceRow = {
   kind: "invoice",
   id: "i-mansour",
-  family: "Mansour family",
-  ini: "M",
+  surname: "Mansour",
   item: "Squad swim term fees",
   sub: "9 days overdue · reminder sent",
   amountMinor: 51_500,
@@ -243,8 +269,7 @@ const mansour: InvoiceRow = {
 const ibrahim: InvoiceRow = {
   kind: "invoice",
   id: "i-ibrahim",
-  family: "Ibrahim family",
-  ini: "I",
+  surname: "Ibrahim",
   item: "Learn to swim, stage 3",
   sub: "3 days overdue",
   amountMinor: 30_000,
@@ -254,7 +279,7 @@ const hana: PickupRow = {
   kind: "pickup",
   id: "p-hana",
   child: "Hana",
-  head: "char-hana",
+  src: "/cast/char-hana.webp",
   collector: "Mariam Khoury",
   relation: "Grandmother",
   note: "Grandmother · first time",
@@ -265,7 +290,7 @@ const lina: PickupRow = {
   kind: "pickup",
   id: "p-lina",
   child: "Lina",
-  head: "char-lina",
+  src: "/cast/char-lina.webp",
   collector: "Fatima Rahman",
   relation: "Guardian",
   note: "Guardian · code sent",
@@ -275,7 +300,7 @@ const zayd: PickupRow = {
   kind: "pickup",
   id: "p-zayd",
   child: "Zayd",
-  head: "char-zayd",
+  src: "/cast/char-zayd.webp",
   collector: "Ahmed Al Zaabi",
   relation: "Guardian",
   note: "Guardian · code sent",
@@ -285,7 +310,7 @@ const idris: PickupRow = {
   kind: "pickup",
   id: "p-idris",
   child: "Idris",
-  head: "char-idris",
+  src: "/cast/char-idris.webp",
   collector: "Fatima Rahman",
   relation: "Guardian",
   note: "Guardian · code sent",
@@ -295,7 +320,7 @@ const maya: PickupRow = {
   kind: "pickup",
   id: "p-maya",
   child: "Maya",
-  head: "char-maya",
+  src: "/cast/char-maya.webp",
   collector: "Khalid Saleh",
   relation: "Guardian",
   note: "Guardian · code sent",
@@ -305,7 +330,7 @@ const musa: PickupRow = {
   kind: "pickup",
   id: "p-musa",
   child: "Musa",
-  head: "char-musa",
+  src: "/cast/char-musa.webp",
   collector: "Layla Mansour",
   relation: "Guardian",
   note: "Guardian · code sent",
@@ -315,7 +340,7 @@ const noura: PickupRow = {
   kind: "pickup",
   id: "p-noura",
   child: "Noura",
-  head: "char-noura",
+  src: "/cast/char-noura.webp",
   collector: "Sara Ibrahim",
   relation: "Guardian",
   note: "Guardian · code sent",
@@ -324,7 +349,10 @@ const noura: PickupRow = {
 
 /* -------------------------------------------------------------------------------- the venues */
 
-export const VENUES: readonly Venue[] = [
+/** The venues, "All venues" first (never empty). */
+export type Venues = readonly [Venue, ...Venue[]];
+
+export const VENUES: Venues = [
   {
     id: "all",
     label: "All venues",
@@ -368,10 +396,53 @@ export const VENUES: readonly Venue[] = [
 
 export const DEFAULT_VENUE: VenueId = "all";
 
-export const venueOf = (id: VenueId): Venue => VENUES.find((v) => v.id === id) ?? VENUES[0]!;
+/** The venue with `id`; the first ("All venues") when there is none. */
+export function venueOf(venues: Venues, id: VenueId): Venue {
+  return venues.find((v) => v.id === id) ?? venues[0];
+}
 
 /** The meter's empty part: "7%" for 13 of 14 (the board's own rounding). */
 export const meterGap = (row: SessionRow): string | undefined =>
   row.present >= row.expected
     ? undefined
     : `${Math.round((1 - row.present / row.expected) * 100)}%`;
+
+/** The Arabic definite article, which a household's initial skips ("الزعابي" → "ز"). */
+const ARTICLE = /^ال(?=\p{L}{2})/u;
+
+/**
+ * A household's initials from its surname in the page's script (a household is drawn with initials,
+ * ui.md "Real people"): the first letter of up to two words, the Arabic article skipped.
+ * "Al Zaabi" → "AZ", "Rahman" → "R", "الزعابي" → "ز", "Аль Заби" → "АЗ".
+ */
+export function initialsOf(surname: string, locale: string): string {
+  const letters = surname
+    .split(/[\s-]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => [...w.replace(ARTICLE, "")][0] ?? "");
+  return letters.join("").toLocaleUpperCase(locale);
+}
+
+/* ---------------------------------------------------------------------------- the whole copy */
+
+/** Everything the board shows in words, read in the page's language as one value (`translate`). */
+export interface BoardCopy {
+  /** The sense of the board's short words: "<word> (console)" is read first (`translate.ts`). */
+  context: "console";
+  screen: BoardScreen;
+  words: HeroBoardWords;
+  academy: string;
+  time: string;
+  venues: Venues;
+}
+
+/** The board in English: every string is a key of the website dictionary. */
+export const BOARD_COPY: BoardCopy = {
+  context: "console",
+  screen: SCREEN,
+  words: HERO_BOARD_WORDS,
+  academy: ACADEMY,
+  time: BOARD_TIME,
+  venues: VENUES,
+};

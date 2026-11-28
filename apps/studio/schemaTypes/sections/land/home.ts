@@ -91,10 +91,21 @@ export const homeApps = defineSection(
 );
 
 const timeChip = (name: string) =>
-  obj(name, [str("time", { required: true }), str("label", { required: true })], {
-    required: true,
-    description: 'The time the frame stands for ("17:02", "Register").',
-  });
+  obj(
+    name,
+    [
+      str("time", { required: true }),
+      str("label", { required: true }),
+      str("context", {
+        description:
+          'The sense of the label where the English word has two ("attendance" for the register, not the sign-up button). Never shown.',
+      }),
+    ],
+    {
+      required: true,
+      description: 'The time the frame stands for ("17:02", "Register").',
+    },
+  );
 
 export const homeHero = defineSection(
   "homeHero",

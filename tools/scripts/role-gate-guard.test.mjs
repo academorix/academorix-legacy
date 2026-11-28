@@ -196,6 +196,29 @@ export const destructured = api({ expose: true, auth: true, method: "POST", path
   if (role !== "owner") throw new Error("only the owner");
   return {};
 });
+// (b2) a renamed role binding reads like plain { role }: object, array, for…of, a callback's parameter
+export const renamedObject = api({ expose: true, auth: true, method: "POST", path: "/x/renamed-object" }, async () => {
+  const a = tenantCaller();
+  const { role: r } = a.grants[0];
+  if (r !== "admin") throw new Error("only an admin");
+  return {};
+});
+export const renamedArray = api({ expose: true, auth: true, method: "POST", path: "/x/renamed-array" }, async () => {
+  const a = tenantCaller();
+  const [{ role: r }] = a.grants;
+  if (r !== "owner") throw new Error("only the owner");
+  return {};
+});
+export const renamedForOf = api({ expose: true, auth: true, method: "POST", path: "/x/renamed-for-of" }, async () => {
+  const a = tenantCaller();
+  for (const { role: r } of a.grants) if (r !== "admin") throw new Error("only an admin");
+  return {};
+});
+export const renamedParam = api({ expose: true, auth: true, method: "POST", path: "/x/renamed-param" }, async () => {
+  const a = tenantCaller();
+  if (!a.grants.some(({ role: r }) => r === "owner")) throw new Error("only the owner");
+  return {};
+});
 
 // (c) the mapped role names asked with .includes / .has
 export const mappedIncludes = api({ expose: true, auth: true, method: "POST", path: "/x/includes" }, async () => {
@@ -285,6 +308,10 @@ const MUST_FAIL = [
   "atThenCompare",
   "indexThenCompare",
   "destructured",
+  "renamedObject",
+  "renamedArray",
+  "renamedForOf",
+  "renamedParam",
   "mappedIncludes",
   "mappedHas",
   "namespaceHelper",

@@ -281,12 +281,23 @@ export function createFactsReader(ts, { read } = {}) {
     return found;
   }
 
-  /** `g.role`, `role`, `member.orgRole`: an expression that names a role. */
+  /** Whether a property or local name is a role's: `role`, `orgRole`. */
+  const isRoleKey = (key) => key === "role" || key.endsWith("Role");
+
+  /**
+   * `g.role`, `role`, `member.orgRole`: an expression that names a role. A local renamed from a
+   * role property reads the same as plain `{ role }`: `const { role: r } = …`,
+   * `const [{ role: r }] = …`, `for (const { role: r } of …)`, `({ role: r }) => …`.
+   */
   function namesRole(node) {
     const n = unwrap(node);
     if (!n) return false;
-    const last = ts.isPropertyAccessExpression(n) ? n.name.text : ts.isIdentifier(n) ? n.text : "";
-    return last === "role" || last.endsWith("Role");
+    if (ts.isPropertyAccessExpression(n)) return isRoleKey(n.name.text);
+    if (!ts.isIdentifier(n)) return false;
+    if (isRoleKey(n.text)) return true;
+    const site = bindingSite(n.text, n);
+    const key = site ? elementBinding(site.name, n.text)?.propertyName : undefined;
+    return Boolean(key && (ts.isIdentifier(key) || ts.isStringLiteral(key)) && isRoleKey(key.text));
   }
 
   /** Whether binding name `b` (an identifier or a destructuring pattern) binds `name`. */
@@ -297,22 +308,37 @@ export function createFactsReader(ts, { read } = {}) {
     return false;
   }
 
+  /** The destructuring element of pattern `b` (at any depth) that binds `name`; null for none. */
+  function elementBinding(b, name) {
+    if (!ts.isObjectBindingPattern(b) && !ts.isArrayBindingPattern(b)) return null;
+    for (const el of b.elements) {
+      if (ts.isOmittedExpression(el)) continue;
+      if (ts.isIdentifier(el.name) && el.name.text === name) return el;
+      const inner = elementBinding(el.name, name);
+      if (inner) return inner;
+    }
+    return null;
+  }
+
   /**
-   * The expression a local name is bound from, searched outward from `at`: a `const` / `let`
-   * initializer (plain or destructured: `const [g] = a.grants`, `const { role } = a.grants[0]`) or
-   * the iterable of a `for…of` (`for (const g of a.grants)`). Null for a parameter or an unknown
-   * name.
+   * Where a local name is declared, searched outward from `at`: `name` is the binding name that
+   * declares it (an identifier or a destructuring pattern) and `from` the expression it is bound
+   * from — a `const` / `let` initializer (plain or destructured: `const [g] = a.grants`,
+   * `const { role } = a.grants[0]`) or the iterable of a `for…of` (`for (const g of a.grants)`);
+   * `from` is null for a parameter. Null for an unknown name.
    */
-  function boundFrom(name, at) {
+  function bindingSite(name, at) {
     for (let p = at.parent; p; p = p.parent) {
-      if (ts.isFunctionLike(p) && (p.parameters ?? []).some((q) => bindsName(q.name, name)))
-        return null;
-      if (
+      const param = ts.isFunctionLike(p)
+        ? (p.parameters ?? []).find((q) => bindsName(q.name, name))
+        : undefined;
+      if (param) return { name: param.name, from: null };
+      const loop =
         (ts.isForOfStatement(p) || ts.isForInStatement(p)) &&
-        ts.isVariableDeclarationList(p.initializer) &&
-        p.initializer.declarations.some((d) => bindsName(d.name, name))
-      )
-        return p.expression;
+        ts.isVariableDeclarationList(p.initializer)
+          ? p.initializer.declarations.find((d) => bindsName(d.name, name))
+          : undefined;
+      if (loop) return { name: loop.name, from: p.expression };
       const statements =
         ts.isBlock(p) || ts.isSourceFile(p) || ts.isCaseClause(p) || ts.isDefaultClause(p)
           ? p.statements
@@ -321,10 +347,16 @@ export function createFactsReader(ts, { read } = {}) {
       for (const st of statements) {
         if (!ts.isVariableStatement(st)) continue;
         for (const d of st.declarationList.declarations)
-          if (d.initializer && bindsName(d.name, name)) return d.initializer;
+          if (d.initializer && bindsName(d.name, name))
+            return { name: d.name, from: d.initializer };
       }
     }
     return null;
+  }
+
+  /** The expression a local name is bound from (see `bindingSite`); null for a parameter or an unknown name. */
+  function boundFrom(name, at) {
+    return bindingSite(name, at)?.from ?? null;
   }
 
   /** The identifier an access chain starts from: `g` of `g.role`, `x` of `x.list.at(0)`. */

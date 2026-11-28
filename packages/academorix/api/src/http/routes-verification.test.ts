@@ -320,7 +320,10 @@ describe("requirement register routes (ACA-2444)", () => {
 
   it("open and reveal: the id in the path, the key and the reason in the body", async () => {
     const { c, v } = reqCtx();
-    const opened = await VERIFICATION_ROUTES.openRequirementDocument!.impl(c)({
+    const openRoute = VERIFICATION_ROUTES.openRequirementDocument;
+    expect(openRoute).toBeDefined();
+    if (!openRoute) throw new Error("openRequirementDocument is not a verification route");
+    const opened = await openRoute.impl(c)({
       idempotencyKey: "k2",
       id: "vrq_1",
       reason: "Checking the holder's name",

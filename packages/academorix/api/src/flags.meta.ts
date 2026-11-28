@@ -474,7 +474,7 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     owner: "billing",
     expires: "2026-12-31",
     reason:
-      "off everywhere until the owner decides (CTO ruling 27 Nov; owner-decision row filed); the legacy count is the off path",
+      "on in staging and production from launch (owner approval 27 Nov, FIG-88); the legacy count is the off path",
     removal: "ADR 0038",
   },
   "ai.budget.monthlyCapMicros": {

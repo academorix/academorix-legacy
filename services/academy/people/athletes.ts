@@ -14,6 +14,7 @@ import {
   type AthleteStatus,
   type AthleteStatusAction,
   type TransferStatus,
+  isUnder13,
 } from "@academorix/domain";
 import {
   decodeCursor,
@@ -42,6 +43,7 @@ import {
   type JobOutcome,
   type JobProgress,
 } from "../../lib/queued-jobs";
+import { legalGate } from "./legal-gate";
 import { jobs } from "./job-ports";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { recordChanged } from "../../platform/live/events";
@@ -589,6 +591,8 @@ export async function placeChild(
   input: PlaceChildInput,
   by: Actor,
 ): Promise<{ athlete: Athlete; enrollment: EnrollmentEntity | null }> {
+  // Legal v2.2 L03: no new profile for a child under 13 while the platform's gate is closed.
+  if (isUnder13(input.profile.dateOfBirth)) await legalGate.require("legal.gates.under13Accounts");
   await assertAthleteRoom(em, a.tenantID);
   const dup = await duplicateOf(em, input.profile);
   if (dup)

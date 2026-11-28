@@ -54,8 +54,10 @@ announcements.place_offer; `guardian-linked` keeps the `guardian_links` read mod
 (`goals.ts`): `goal-proposed` → the team's coaches; `goal-status-changed`, `goal-achieved`,
 `goal-due-soon` → the athlete and guardians; `goal-cheered` → the athlete — all as
 `progress.goal_updated` (a title and a link, never a number or a note). Trial (`trial.ts`):
-`trial-reminder` (tenancy, day 10 and day 14 of the 15-day trial) → `account.trial_reminder`,
-in-app + email, to the academy's billing managers (mandatory; deduped per trial day). Categories
+`trial-reminder` (tenancy; 7 and 1 days before the trial ends, the day it ends, and 30, 60, 83 and
+89 days after, Legal v2.2 T11) → `account.trial_reminder`, in-app + email, to the academy's billing
+managers (mandatory; deduped per notice offset). Every notice says no charge is made without a
+chosen plan; the ones after the end name the export window and the deletion day. Categories
 come from `@academorix/domain` (`NOTIFICATION_CATEGORIES`), so a new one (e.g. Documents & forms)
 needs no change here beyond its producer.
 

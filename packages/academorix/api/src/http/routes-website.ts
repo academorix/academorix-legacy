@@ -282,4 +282,9 @@ export const WEBSITE_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
     endpoint: "GET /website/public/providers",
     impl: (c) => () => wire(c.enc.website.publicWebsiteProviders()),
   },
+  publicWebsitePrivacyLead: {
+    service: "website",
+    endpoint: "GET /website/public/privacy-lead",
+    impl: (c) => () => wire(c.enc.website.publicWebsitePrivacyLead()),
+  },
 };

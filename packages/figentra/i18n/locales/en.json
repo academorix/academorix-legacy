@@ -34137,5 +34137,21 @@
   "setting.security.idleLock.minutes": "Lock the screen after",
   "setting.security.idleLock.minutes.description": "Minutes without activity before the screen locks. A second factor unlocks it; nobody is signed out.",
   "error.code.session_locked": "This session is locked. Unlock it to continue.",
-  "console.shortcuts.hint.lock": "Locks every console tab. You stay signed in; unlock with your passkey or a code."
+  "console.shortcuts.hint.lock": "Locks every console tab. You stay signed in; unlock with your passkey or a code.",
+  "setting.legal.privacyLead.name": "Privacy Lead role name",
+  "setting.legal.gates.clinicalNotes.description": "Restricted clinical processing: clinical notes and clinical injury entries in medical records. Follow the environment keeps it off in production until legal clears it and on elsewhere. While off, nothing new is written and nothing stored is shown; stored records are kept.",
+  "setting.legal.gates.under13Accounts.description": "Whether academies and guardians can add an athlete under 13. Follow the environment keeps it off in production until legal clears it and on elsewhere. Existing profiles are kept either way.",
+  "setting.legal.privacyLead.email": "Privacy Lead address",
+  "setting.legal.privacyLead.name.description": "The role shown with the privacy contact, such as Privacy Lead. A role, never a person's name. Empty shows Privacy Lead.",
+  "setting.legal.endOfService.from": "End-of-service lifecycle in force from",
+  "console.settings.privacy.privacyLeadBody": "Academorix's {role} answers questions about how the platform handles personal data. Your academy stays responsible for its own records.",
+  "setting.legal.gates.under13Accounts": "New profiles for children under 13",
+  "setting.option.legalGate.on": "On",
+  "setting.legal.privacyLead.email.description": "A role address, such as privacy@academorix.com, shown on the privacy policy page and in academy settings where a data protection officer's contact would be. Empty shows nothing.",
+  "setting.legal.endOfService.from.description": "The day (YYYY-MM-DD, UTC) from which an expired trial is archived after its 30-day export window and deleted by day 90, with notices 30, 60, 83 and 89 days after the trial ends. Leave it empty until the v2.2 terms take effect: an expired trial then stays read-only and nothing is deleted.",
+  "console.settings.privacy.privacyLeadEmailA11y": "Email the {role} at {email}",
+  "setting.option.legalGate.off": "Off",
+  "setting.option.legalGate.default": "Follow the environment",
+  "setting.legal.gates.clinicalNotes": "Clinical notes",
+  "console.settings.privacy.privacyLead": "Privacy contact"
 }

@@ -33964,5 +33964,21 @@
   "setting.security.idleLock.minutes": "Verrouiller l’écran après",
   "setting.security.idleLock.minutes.description": "Minutes sans activité avant que l’écran se verrouille. Un second facteur le déverrouille, sans déconnecter personne.",
   "error.code.session_locked": "Cette session est verrouillée. Déverrouillez-la pour continuer.",
-  "console.shortcuts.hint.lock": "Verrouille tous les onglets de la console. Vous restez connecté ; déverrouillez avec votre clé d’accès ou un code."
+  "console.shortcuts.hint.lock": "Verrouille tous les onglets de la console. Vous restez connecté ; déverrouillez avec votre clé d’accès ou un code.",
+  "setting.legal.privacyLead.email": "Adresse du Privacy Lead",
+  "setting.legal.gates.clinicalNotes.description": "Traitement clinique restreint : notes cliniques et entrées cliniques de blessures dans les dossiers médicaux. Suivre l’environnement le garde désactivé en production jusqu’à validation juridique et activé ailleurs. Désactivé, rien de nouveau n’est écrit et rien d’enregistré n’est affiché ; les dossiers enregistrés sont conservés.",
+  "setting.legal.endOfService.from": "Cycle de fin de service en vigueur depuis",
+  "console.settings.privacy.privacyLead": "Contact confidentialité",
+  "setting.legal.privacyLead.email.description": "Une adresse de rôle, par exemple privacy@academorix.com, affichée sur la page de politique de confidentialité et dans les réglages de l’académie, là où figurerait le contact d’un délégué à la protection des données. Vide n’affiche rien.",
+  "setting.legal.gates.under13Accounts.description": "Si les académies et les tuteurs peuvent ajouter un athlète de moins de 13 ans. Suivre l’environnement le garde désactivé en production jusqu’à validation juridique et activé ailleurs. Les profils existants sont conservés dans tous les cas.",
+  "console.settings.privacy.privacyLeadEmailA11y": "Écrire au {role} à l’adresse {email}",
+  "setting.legal.privacyLead.name": "Nom du rôle Privacy Lead",
+  "setting.option.legalGate.on": "Activé",
+  "setting.legal.gates.under13Accounts": "Nouveaux profils d’enfants de moins de 13 ans",
+  "setting.legal.endOfService.from.description": "Le jour (AAAA-MM-JJ, UTC) à partir duquel un essai expiré est archivé après sa fenêtre d’export de 30 jours et supprimé au plus tard le 90e jour, avec des avis 30, 60, 83 et 89 jours après la fin de l’essai. Laissez vide jusqu’à l’entrée en vigueur des conditions v2.2 : l’essai expiré reste alors en lecture seule et rien n’est supprimé.",
+  "setting.option.legalGate.default": "Suivre l’environnement",
+  "setting.legal.gates.clinicalNotes": "Notes cliniques",
+  "setting.option.legalGate.off": "Désactivé",
+  "console.settings.privacy.privacyLeadBody": "Le {role} d’Academorix répond aux questions sur la façon dont la plateforme traite les données personnelles. Votre académie reste responsable de ses propres dossiers.",
+  "setting.legal.privacyLead.name.description": "Le rôle affiché avec le contact confidentialité, par exemple Privacy Lead. Un rôle, jamais le nom d’une personne. Vide affiche Privacy Lead."
 }

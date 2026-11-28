@@ -22,8 +22,8 @@ import {
  * relayed by the CTO): the AI addendum's section 3 rows. On in staging, off in development (a
  * local backend and `encore test` start from the flag off), except `ai.engine`, which development
  * keeps on. The CTO ruling of 27 Nov keeps web search staging-only, `studio.layout.v2` staging-only
- * (and with it the Live Board participant, which renders only in v2: ACA-1439), and public help
- * and token-priced credits off everywhere (an owner-decision row is filed for token pricing).
+ * (and with it the Live Board participant, which renders only in v2: ACA-1439) and public help
+ * off everywhere. Token-priced credits are on from launch (owner approval 27 Nov, FIG-88).
  */
 const AI_DAY1_ON = [
   "ai.engine",
@@ -37,6 +37,7 @@ const AI_DAY1_ON = [
   "ai.match.reports",
   "ai.stories.captions",
   "billing.packs.sidekick",
+  "ai.credits.tokenPriced",
 ] as const;
 /**
  * Held off in production by the CTO on 2026-11-25 pending the owner: the scheduled workflows act
@@ -52,8 +53,7 @@ const AI_DAY1_HELD = [
 ] as const;
 /**
  * Off in production: the held flags, the video family, the video packs, and (CTO ruling 27 Nov)
- * web search, the Studio v2 shell with its Live Board participant, public help and token-priced
- * credits.
+ * web search, the Studio v2 shell with its Live Board participant and public help.
  */
 const AI_DAY1_OFF = [
   ...AI_DAY1_HELD,
@@ -61,7 +61,6 @@ const AI_DAY1_OFF = [
   "studio.layout.v2",
   "ai.studio.liveParticipant",
   "ai.publicHelp",
-  "ai.credits.tokenPriced",
   "video.analysis",
   "ai.video.summaries",
   "ai.video.ask",
@@ -99,7 +98,7 @@ const STAGING_ONLY = new Set([
   "ai.studio.liveParticipant",
 ]);
 /** What the owner kept off in every environment (CTO ruling 27 Nov). */
-const KEPT_OFF_EVERYWHERE = new Set(["ai.credits.tokenPriced", "ai.publicHelp"]);
+const KEPT_OFF_EVERYWHERE = new Set(["ai.publicHelp"]);
 /** The modules off by default in production for the Oryx pilot (D2, ACA-2011, 21 Nov 2026). */
 const PILOT_OFF_SET = [
   "awards",
@@ -655,7 +654,7 @@ describe('AI on from day 1 in production (owner decision 2026-11-25, "enable all
     for (const key of AI_DAY1_ON) expect(Object.hasOwn(FLAG_CATALOGUE, key), key).toBe(true);
   });
 
-  it("keeps the held flags, the video AI family, web search, Studio v2, public help, token pricing and the video packs off in production", () => {
+  it("keeps the held flags, the video AI family, web search, Studio v2, public help and the video packs off in production", () => {
     const prod = defaultFlags("production") as Record<string, unknown>;
     for (const key of AI_DAY1_OFF) {
       expect(Object.hasOwn(FLAG_CATALOGUE, key), key).toBe(true);

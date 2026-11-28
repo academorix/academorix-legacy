@@ -1186,6 +1186,13 @@
             }
           ]
         },
+        "website.publicWebsitePrivacyLead": {
+          "hooks": [
+            {
+              "key": ["websitePublic", "publicWebsitePrivacyLead"]
+            }
+          ]
+        },
         "website.publicWebsiteRedirects": {
           "hooks": [
             {

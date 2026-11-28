@@ -247,6 +247,7 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "front_desk_your_till_is_already_open",
   // medical
   "medical_athlete_not_found",
+  "medical_clinical_notes_paused",
   "medical_attach_scan_or_photo_uploaded",
   "medical_choose_how_severe_each_allergy_is",
   "medical_injury_not_found",
@@ -260,6 +261,7 @@ export const ACADEMY_CARE_ERROR_CODES = [
   // people
   "people_academy_added_questions_reload",
   "people_academy_not_found",
+  "people_under_13_paused",
   "people_action_is_suspend_reactivate_or_archive",
   "people_action_kind_is_status_or_enroll",
   "people_already_invited_to_this_session",

@@ -33982,5 +33982,21 @@
   "setting.security.idleLock.minutes": "Bloquear a tela após",
   "setting.security.idleLock.minutes.description": "Minutos sem atividade antes de a tela ser bloqueada. Um segundo fator a desbloqueia, sem desconectar ninguém.",
   "error.code.session_locked": "Esta sessão está bloqueada. Desbloqueie para continuar.",
-  "console.shortcuts.hint.lock": "Bloqueia todas as abas do console. Você continua conectado; desbloqueie com sua chave de acesso ou um código."
+  "console.shortcuts.hint.lock": "Bloqueia todas as abas do console. Você continua conectado; desbloqueie com sua chave de acesso ou um código.",
+  "setting.legal.gates.under13Accounts.description": "Se academias e responsáveis podem adicionar um atleta menor de 13 anos. Seguir o ambiente mantém desativado em produção até a liberação jurídica e ativado nos demais. Os perfis existentes são mantidos em ambos os casos.",
+  "setting.legal.privacyLead.email.description": "Um endereço de função, como privacy@academorix.com, exibido na página da política de privacidade e nas configurações da academia onde ficaria o contato de um encarregado de proteção de dados. Vazio não exibe nada.",
+  "setting.legal.privacyLead.email": "Endereço do Privacy Lead",
+  "setting.legal.endOfService.from": "Ciclo de fim de serviço em vigor a partir de",
+  "console.settings.privacy.privacyLead": "Contato de privacidade",
+  "setting.option.legalGate.default": "Seguir o ambiente",
+  "setting.legal.gates.under13Accounts": "Novos perfis de crianças menores de 13 anos",
+  "setting.legal.gates.clinicalNotes.description": "Tratamento clínico restrito: notas clínicas e registros clínicos de lesões nos prontuários. Seguir o ambiente mantém desativado em produção até a liberação jurídica e ativado nos demais. Desativado, nada novo é gravado e nada armazenado é exibido; os registros armazenados são mantidos.",
+  "setting.legal.gates.clinicalNotes": "Notas clínicas",
+  "setting.legal.endOfService.from.description": "O dia (AAAA-MM-DD, UTC) a partir do qual um teste expirado é arquivado após a janela de exportação de 30 dias e excluído até o dia 90, com avisos 30, 60, 83 e 89 dias após o fim do teste. Deixe vazio até os termos v2.2 entrarem em vigor: o teste expirado fica somente leitura e nada é excluído.",
+  "console.settings.privacy.privacyLeadBody": "O {role} da Academorix responde a perguntas sobre como a plataforma trata dados pessoais. Sua academia continua responsável pelos próprios registros.",
+  "setting.option.legalGate.on": "Ativado",
+  "console.settings.privacy.privacyLeadEmailA11y": "Enviar e-mail ao {role} em {email}",
+  "setting.legal.privacyLead.name": "Nome da função de Privacy Lead",
+  "setting.option.legalGate.off": "Desativado",
+  "setting.legal.privacyLead.name.description": "A função exibida com o contato de privacidade, como Privacy Lead. Uma função, nunca o nome de uma pessoa. Vazio exibe Privacy Lead."
 }

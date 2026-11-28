@@ -73,6 +73,7 @@ const FULL_CHECKS_GENERATED = [
   "privacy:field-classes:check",
   "addons:facts:check",
   "guides:check",
+  "legal:check",
 ];
 const FULL_CHECKS_OTHER = [
   "repo:check",

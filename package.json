@@ -73,6 +73,8 @@
     "ids:types:test": "node --test tools/scripts/id-types.test.mjs",
     "measures": "node tools/scripts/measure.mjs",
     "measures:check": "node tools/scripts/measure.mjs --check",
+    "legal:gen": "node tools/scripts/legal-v1.mjs",
+    "legal:check": "node tools/scripts/legal-v1.mjs --check",
     "measures:test": "node --test tools/scripts/measure.test.mjs",
     "agents:sync": "node tools/scripts/agents-sync.mjs --write",
     "agents:check": "node tools/scripts/agents-sync.mjs --check",

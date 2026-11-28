@@ -36,6 +36,7 @@ import { DEMO_HREF, START_TRIAL_HREF } from "../../../site";
 import { formatPrice } from "../../../prices/money";
 import { formatFeeBps } from "../../../prices/percent";
 import type { AnyDoc, Cta, PageDoc, ProductShot } from "../../schema";
+import { CARD_LABELS, CAST } from "./home";
 
 /* ------------------------------------------------------------------------------------- shared */
 
@@ -759,6 +760,8 @@ const COACHING: PageDoc = {
         1503,
         "Layla's Gold volleyball card, approved by the coach",
       ),
+      // the app's holo cards, not the captured flat ones (owner, 28 Nov, round 2)
+      holoCards: { cards: [CAST.hana, CAST.layla, CAST.lina], labels: CARD_LABELS },
     },
     {
       _type: "moduleOverview",
@@ -876,6 +879,8 @@ const COACHING: PageDoc = {
         ),
         theme: "dark",
       },
+      // the tiers on the app's holo cards (owner, 28 Nov, round 2)
+      holoCards: { cards: [CAST.noura, CAST.zayd, CAST.adam], labels: CARD_LABELS },
     },
     {
       _type: "moduleChecklist",

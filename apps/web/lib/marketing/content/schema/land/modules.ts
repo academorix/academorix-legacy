@@ -55,6 +55,7 @@ import type { IconKey } from "../icons";
 import type { ProductShot, ShipStatus } from "../land";
 import type { PictogramName } from "@academorix/brand/pictograms";
 import type { Cta, LinkRef, SectionBase } from "../core";
+import type { PlayerCardData, PlayerCardLabels } from "./home";
 
 /** How the marked words of a title are painted: mark-coloured letters, or the lime slab. */
 export type ModuleMarkStyle = "ink" | "slab";
@@ -202,6 +203,8 @@ export interface ModuleHeroSection extends SectionBase {
   sceneHeight?: number;
   /** The phone composition of the scene (shown below 768 px). */
   phoneShot?: ProductShot;
+  /** The app's holo player cards drawn as the scene, in place of `shot` and `phoneShot`. */
+  holoCards?: ModuleHoloCards;
   /**
    * The scene runs to the window's edges (the board's `lm-bleed`): the shot is the whole 1440 px
    * window width, drawn 1 to 1 up to 1440 px and centred beyond, and the hero cuts it at the
@@ -209,6 +212,17 @@ export interface ModuleHeroSection extends SectionBase {
    * column.
    */
   bleed?: boolean;
+}
+
+/**
+ * The app's own holo player cards as a scene (owner, 28 Nov, round 2; ui.md 5g.11 "Holo player
+ * cards"): HeroUI Pro `HoloCard` dressed by the brand, the card the console draws, never a flat
+ * captured card. Each card's sport, layout, tier and stat names come from the sport registry.
+ */
+export interface ModuleHoloCards {
+  cards: PlayerCardData[];
+  /** The words every player card shares (the screen-reader sentence, the chips). */
+  labels: PlayerCardLabels;
 }
 
 /** The shape of a section's head: title and lede side by side, stacked at the start, or centred. */
@@ -265,6 +279,8 @@ export interface ModuleSplitSection extends SectionBase, ModulePhoneWords {
   sceneWidth?: number;
   shot?: ProductShot;
   phoneShot?: ProductShot;
+  /** The app's holo player cards drawn as the scene, in place of `shot` and `phoneShot`. */
+  holoCards?: ModuleHoloCards;
   card?: {
     pictogram?: PictogramName;
     icon?: IconKey;

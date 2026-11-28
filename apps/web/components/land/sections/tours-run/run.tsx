@@ -38,6 +38,7 @@ import { Icon } from "../../brand/icon";
 import { Bars, Eyebrow, More, Section, Status } from "../../kit/base";
 import { Actions, Cta } from "../../kit/cta";
 import { FamilyLockup } from "../../kit/family";
+import { HoloCardFan } from "../../kit/holo-player-card";
 import { Roll, WipeBars, motion } from "../../kit/motion";
 import { Photo } from "../../kit/photo";
 import { SmartLink } from "../../util/smart-link";
@@ -166,7 +167,7 @@ export function RunHero({ section, site }: SectionProps<RunHeroSection>) {
   const split = section.layout === "split";
   const scene = (
     <div
-      className={cn("mod-hero-scene", split && "is-split")}
+      className={cn("mod-hero-scene", split && "is-split", section.holoCards && "is-holo")}
       {...motion("wipe", "live")}
       style={
         {
@@ -178,14 +179,27 @@ export function RunHero({ section, site }: SectionProps<RunHeroSection>) {
         } as CSSProperties
       }
     >
-      <div className={cn(section.phoneShot && "max-md:hidden")}>
-        <Pic priority shot={section.shot} sizes="(max-width: 1279px) 94vw, 1200px" />
-      </div>
-      {section.phoneShot ? (
-        <div className="md:hidden">
-          <Pic priority shot={section.phoneShot} sizes="94vw" />
-        </div>
-      ) : null}
+      {section.holoCards ? (
+        // the app's holo cards (ui.md 5g.11 "Holo player cards"), entering gently once
+        <HoloCardFan
+          eager
+          cards={section.holoCards.cards}
+          className="ld-hero-cards"
+          labels={section.holoCards.labels}
+          theme="light"
+        />
+      ) : (
+        <>
+          <div className={cn(section.phoneShot && "max-md:hidden")}>
+            <Pic priority shot={section.shot} sizes="(max-width: 1279px) 94vw, 1200px" />
+          </div>
+          {section.phoneShot ? (
+            <div className="md:hidden">
+              <Pic priority shot={section.phoneShot} sizes="94vw" />
+            </div>
+          ) : null}
+        </>
+      )}
       <WipeBars />
     </div>
   );

@@ -29,6 +29,7 @@ import type {
 
 import { Icon } from "../../brand/icon";
 import { MoreLabel, More, Picto, Section, Status } from "../../kit/base";
+import { HoloCardFan } from "../../kit/holo-player-card";
 import { InverseStage } from "../../kit/inverse-stage";
 import { Faq } from "../../kit/faq";
 import { motion, PRESS, Roll, Wipe } from "../../kit/motion";
@@ -238,7 +239,7 @@ export function ModuleCards({ section, site }: SectionProps<ModuleCardsSection>)
 export function ModuleSplit({ section, site }: SectionProps<ModuleSplitSection>) {
   const id = section.anchor ?? section._key;
   const kind = section.scene ?? "bleed";
-  const bleed = kind === "bleed" && !section.card;
+  const bleed = kind === "bleed" && !section.card && !section.holoCards;
   const tablet = kind === "tablet" && !section.card;
   const words = (
     <div className="mod-split-t">
@@ -306,7 +307,16 @@ export function ModuleSplit({ section, site }: SectionProps<ModuleSplitSection>)
     </div>
   ) : null;
   // a tablet is the kit's own tablet frame (a thin neutral edge), drawn bare: no tray around it
-  const scene = section.shot ? (
+  const scene = section.holoCards ? (
+    // the app's holo cards in place of a captured scene (ui.md 5g.11 "Holo player cards")
+    <div className="mod-split-s is-holo">
+      <HoloCardFan
+        cards={section.holoCards.cards}
+        labels={section.holoCards.labels}
+        theme={section.tone === "night" ? "dark" : "light"}
+      />
+    </div>
+  ) : section.shot ? (
     tablet ? (
       <div className="mod-split-s is-tablet">
         <Wipe bg={GROUND} className={cn(section.phoneShot && "max-md:hidden")}>

@@ -20,6 +20,7 @@ import {
   typed,
 } from "../../helpers";
 import { SHIP_STATUSES } from "../../lists";
+import { holoCards } from "./modules";
 
 const req = { required: true };
 const status = (name = "status", description = "Leave empty for a shipped part.") =>
@@ -73,6 +74,7 @@ export const runHero = defineSection(
       description: "How much of the scene shows before the hero ends (board px at 1200 wide).",
     }),
     shot("phoneShot", { description: "The phone composition of the scene." }),
+    holoCards("runHero"),
   ],
   { requireTitle: true, description: "The page's own hero, with chips or store tiles." },
 );
@@ -131,6 +133,7 @@ export const runSplit = defineSection(
     }),
     shot(),
     shot("phoneShot"),
+    holoCards("runSplit"),
     obj("card", [
       pictogramField(),
       iconField("icon"),

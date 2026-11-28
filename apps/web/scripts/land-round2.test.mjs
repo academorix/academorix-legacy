@@ -12,6 +12,9 @@
  * 3. Studio layers: bright layer edges and labels, a lifted surface, one lime active layer.
  * 4. Motion, all static under reduced motion: the Studio layer story closes on the scroll, the
  *    mockups' drawer slides in and their KPIs count up, hero cards enter gently.
+ * 5. Holo cards: the coaching hero and the dark player-card band draw the app's holo card (HeroUI
+ *    Pro HoloCard dressed by the brand's one dressing, shared with the console), static under
+ *    reduced motion, with no new words.
  * 6. Staff hero: the right column's cards and chip carry one shadow, the floating tier, and no
  *    band under them.
  */
@@ -398,5 +401,99 @@ describe("6 · Staff hero: one shadow, no band", () => {
     // the floating tier reaches 28 px below a card (8 px down, 24 px blur, -4 px spread)
     const tokens = read("../../packages/academorix/brand/tokens.css");
     assert.match(tokens, /--overlay-shadow:\s*0px 0px 0px 1px [^,]+,\s*0px 8px 24px -4px/);
+  });
+});
+
+describe("5 · holo player cards", () => {
+  it("draws the coaching hero and the player-card band as rows of holo cards", async () => {
+    const hero = await sectionOf(
+      "lib/marketing/content/docs/land/tours-run.ts",
+      "/product/coaching",
+      "hero",
+    );
+    const band = await sectionOf(
+      "lib/marketing/content/docs/land/tours-run.ts",
+      "/product/coaching",
+      "card",
+    );
+    for (const s of [hero, band]) {
+      assert.equal(s.holoCards?.cards.length, 3, `${s._key}: three cards`);
+      assert.ok(s.holoCards.labels.srRating, `${s._key}: the shared card words`);
+    }
+    assert.equal(band.tone, "night", "the band's cards stand on Night");
+    const run = read("components/land/sections/tours-run/run.tsx");
+    assert.match(run, /section\.holoCards \? \(/);
+    assert.match(run, /<HoloCardFan[\s\S]*?className="ld-hero-cards"[\s\S]*?theme="light"/);
+    const body = read("components/land/sections/modules/body.tsx");
+    assert.match(body, /theme=\{section\.tone === "night" \? "dark" : "light"\}/);
+  });
+
+  it("uses the app's own HoloCard and the brand's one dressing, shared with the console", () => {
+    const shell = read("components/land/kit/holo-card-client.tsx");
+    assert.match(shell, /^"use client";/);
+    assert.match(shell, /import \{ HoloCard \} from "@heroui-pro\/react\/holo-card";/);
+    assert.match(shell, /<HoloCard\.Rotator>/);
+    const card = read("components/land/kit/holo-player-card.tsx");
+    assert.match(card, /holoCardDress,[\s\S]*?from "@academorix\/brand\/card-frames";/);
+    assert.match(card, /import \{ tierHasSheen \} from "@academorix\/domain";/);
+    assert.doesNotMatch(card, /linear-gradient/, "no flat gradient card of its own");
+    const preview = read("../console/src/components/dashboard/player-card/player-card-preview.tsx");
+    assert.match(preview, /import \{ holoCardDress \} from "@academorix\/brand\/card-frames";/);
+    assert.match(preview, /import \{ HoloCard \} from "@heroui-pro\/react\/holo-card";/);
+    assert.doesNotMatch(preview, /as React\.CSSProperties/, "no cast for the card's variables");
+    const surface = read("../console/src/components/dashboard/player-card/sport-surface.tsx");
+    assert.doesNotMatch(surface, /sportPatternDataUri/, "no local twin of the texture");
+    assert.doesNotMatch(card + shell, /\bas [A-Z][A-Za-z.]+\b(?! from)/, "no casts");
+  });
+
+  it("dresses a card from the tier and the sport, the texture in the theme's literal colour", async () => {
+    const { holoCardDress, tierFrame } = await import(
+      pathToFileURL(resolve(web, "../../packages/academorix/brand/card-frames.ts")).href
+    );
+    const box = { width: 248, height: 362, radius: 14, bleed: 18 };
+    const gold = holoCardDress("gold", "pitch", "dark", box);
+    assert.equal(gold.gradient, tierFrame("gold").gradient);
+    assert.equal(gold.vars["--holo-card-width"], "248px");
+    assert.equal(gold.vars["--holo-card-inset-color"], "var(--amber-700)");
+    assert.match(gold.patternSrc, /^data:image\/svg\+xml,/);
+    assert.ok(
+      decodeURIComponent(gold.patternSrc).includes(`stroke="${tierFrame("gold").dark.pattern}"`),
+    );
+    assert.deepEqual(gold.edge, { outline: "3px solid var(--amber-700)", outlineOffset: -3 });
+    const plain = holoCardDress(null, "grid", "light", box);
+    assert.equal(plain.frame, tierFrame(null), "an untiered card takes the neutral frame");
+  });
+
+  it("is static under reduced motion: flat, unlit, no scroll lean", () => {
+    const pc = rulesOf(read("styles/land/player-card.css"));
+    const flat = rule(pc, ".ld-holo .holo-card__rotator");
+    assert.equal(flat.decls.transform, "none");
+    assert.match(
+      read("styles/land/player-card.css"),
+      /\.ld-holo \.holo-card__rotator \{\s*transform: none !important;/,
+    );
+    assert.ok(flat.at.includes("@media (prefers-reduced-motion: reduce)"));
+    const unlit = rule(pc, ".ld-holo .holo-card__shine");
+    assert.equal(unlit.decls.display, "none");
+    assert.ok(unlit.at.includes("@media (prefers-reduced-motion: reduce)"));
+    animatesOnlyWithMotion(pc, (s) => s.trim() === ".ld-holo-tilt", "the scroll lean");
+  });
+
+  it("says nothing new: every word on the cards is already in the dictionaries", async () => {
+    const band = await sectionOf(
+      "lib/marketing/content/docs/land/tours-run.ts",
+      "/product/coaching",
+      "card",
+    );
+    const hero = await sectionOf(
+      "lib/marketing/content/docs/land/tours-run.ts",
+      "/product/coaching",
+      "hero",
+    );
+    const words = JSON.parse(read("public/i18n/ar.json")).strings;
+    for (const c of [...hero.holoCards.cards, ...band.holoCards.cards]) {
+      for (const w of [c.sub, c.group, c.back.next])
+        assert.ok(words[w], `${c.key}: "${w}" is translated`);
+    }
   });
 });

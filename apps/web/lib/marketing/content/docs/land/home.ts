@@ -395,7 +395,7 @@ const DEMO_ACADEMY = "Elite Sports Academy";
  * The words every player card shares (PAGE-TYPES 15). `{name}`, `{sport}`, `{tier}`, `{figure}`,
  * `{sub}`, `{chip}` and `{stats}` are filled from the card and the sport registry.
  */
-const CARD_LABELS: PlayerCardLabels = {
+export const CARD_LABELS: PlayerCardLabels = {
   turn: "Turn {name}'s card over",
   bestTimes: "Best times",
   level: "Level {level}",
@@ -415,7 +415,7 @@ const CARD_LABELS: PlayerCardLabels = {
  * registry; these are the values a coach entered. A photo is used with the guardian's consent,
  * otherwise the athlete's own drawn character in the same pose (`/cast`).
  */
-const CAST = {
+export const CAST = {
   zayd: {
     key: "zayd",
     sport: "football",

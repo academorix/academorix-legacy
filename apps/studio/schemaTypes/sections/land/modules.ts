@@ -20,6 +20,7 @@ import {
   PRICE_TOKEN_NOTE,
 } from "../../helpers";
 import { SHIP_STATUSES } from "../../lists";
+import { playerCardFields, playerCardLabelFields } from "./home";
 
 const req = { required: true };
 const kebab = { pattern: /^[a-z0-9-]+$/, name: "kebab-case" };
@@ -27,6 +28,27 @@ const status = (description = "Leave empty for a shipped part.") =>
   str("status", { list: SHIP_STATUSES, description });
 const shot = (name = "shot", o: { required?: boolean; description?: string } = {}) =>
   typed(name, "productShot", o);
+
+/**
+ * The app's holo player cards drawn as a scene in place of its captured cards (owner, 28 Nov, round
+ * 2; mirrors `ModuleHoloCards`): the cards and the words every card shares.
+ */
+export const holoCards = (section: string) =>
+  obj(
+    "holoCards",
+    [
+      objList("cards", `${section}HoloCard`, playerCardFields(), {
+        required: true,
+        description: "The cards, in the order the row shows them.",
+        preview: { select: { title: "name", subtitle: "sport" } },
+      }),
+      obj("labels", playerCardLabelFields(), {
+        required: true,
+        description: "The words every player card shares.",
+      }),
+    ],
+    { description: "The app's holo player cards, drawn in place of the scene's shots." },
+  );
 
 /** `ModuleCheck`: one point with its chips. */
 const checks = (name: string, required = true) =>
@@ -177,6 +199,7 @@ export const moduleHero = defineSection(
       description: "How much of the scene shows before the hero ends (board px at 1200 wide).",
     }),
     shot("phoneShot", { description: "The phone composition of the scene." }),
+    holoCards("moduleHero"),
     bool("bleed", {
       description:
         "The scene runs to the window's edges (the shot is the whole 1440 px window width). The phone composition stays in the column.",
@@ -302,6 +325,7 @@ export const moduleSplit = defineSection(
     }),
     shot(),
     shot("phoneShot"),
+    holoCards("moduleSplit"),
     obj("card", [
       pictogramField(),
       iconField("icon"),

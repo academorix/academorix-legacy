@@ -536,6 +536,14 @@ const StudioLineup = named(
 const StudioEventMap = named(() => import("@/components/studio/event-map"), "EventMapRoute");
 // R1-89: the season plan (weeks, phases, load).
 const StudioSeason = named(() => import("@/components/studio/season-plan"), "SeasonPlanRoute");
+const StudioFormations = named(
+  () => import("@/components/studio/formations-page"),
+  "FormationsRoute",
+);
+const StudioEditorFrame = named(
+  () => import("@/components/studio/studio-page"),
+  "StudioEditorFrame",
+);
 // The academy Website editor (sites-builder §3): full screen, behind `sites.builder` inside.
 const WebsiteEditor = named(
   () => import("@/components/website/website-route"),
@@ -1133,14 +1141,6 @@ export const routes: RouteObject[] = [
             ],
           },
           {
-            path: "development/curricula",
-            element: (
-              <RoutePage>
-                <Curricula />
-              </RoutePage>
-            ),
-          },
-          {
             path: "development/progress",
             element: page("nav.item.progress", <Progress />),
             children: [{ path: ":athleteId", element: <AthleteProgress /> }],
@@ -1151,14 +1151,6 @@ export const routes: RouteObject[] = [
             children: [{ path: ":athleteId", element: <AthleteAssessments /> }],
           },
           { path: "development/notes", element: page("nav.item.coach-notes", <CoachNotes />) },
-          {
-            path: "development/drills",
-            element: (
-              <RoutePage>
-                <StudioDrills />
-              </RoutePage>
-            ),
-          },
           {
             path: "competition/competitions",
             element: page("nav.item.competitions", <Competitions />),
@@ -1641,6 +1633,8 @@ export const routes: RouteObject[] = [
           },
           // Gated by the server's Operator Flag inside the page (spec 046, 3.1).
           { path: "operator", element: page("support.operator.title", <Operator />) },
+          // Coach Studio (StudioMap2): the hub pages, and the editors as a focus modal over the
+          // hub (child routes, so Back and Close return to Coach Studio).
           {
             path: "studio",
             element: (
@@ -1648,28 +1642,46 @@ export const routes: RouteObject[] = [
                 <StudioHome />
               </RoutePage>
             ),
+            children: [
+              {
+                path: "boards/:id",
+                element: (
+                  <StudioEditorFrame kind="boards">
+                    <StudioBoard />
+                  </StudioEditorFrame>
+                ),
+              },
+              {
+                path: "plans/:id",
+                element: (
+                  <StudioEditorFrame kind="plans">
+                    <StudioPlan />
+                  </StudioEditorFrame>
+                ),
+              },
+              {
+                path: "lineups/:id",
+                element: (
+                  <StudioEditorFrame kind="lineups">
+                    <StudioLineup />
+                  </StudioEditorFrame>
+                ),
+              },
+            ],
           },
           {
-            path: "studio/boards/:id",
+            path: "studio/drills",
             element: (
               <RoutePage>
-                <StudioBoard />
+                <StudioDrills />
               </RoutePage>
             ),
           },
           {
-            path: "studio/plans/:id",
+            path: "studio/curricula",
             element: (
               <RoutePage>
-                <StudioPlan />
-              </RoutePage>
-            ),
-          },
-          {
-            path: "studio/lineups/:id",
-            element: (
-              <RoutePage>
-                <StudioLineup />
+                <Curricula />
               </RoutePage>
             ),
           },
@@ -1678,6 +1690,22 @@ export const routes: RouteObject[] = [
             element: (
               <RoutePage>
                 <StudioSeason />
+              </RoutePage>
+            ),
+          },
+          {
+            path: "studio/season/:team",
+            element: (
+              <RoutePage>
+                <StudioSeason />
+              </RoutePage>
+            ),
+          },
+          {
+            path: "studio/formations",
+            element: (
+              <RoutePage>
+                <StudioFormations />
               </RoutePage>
             ),
           },

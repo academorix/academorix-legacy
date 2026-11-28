@@ -164,6 +164,7 @@ import { ContextBar } from "./v2/context-bar";
 import { SessionStrip } from "./v2/session-strip";
 import { StudioAiPanel } from "./v2/studio-ai-panel";
 import { StudioShellV2 } from "./v2/studio-shell-v2";
+import { StudioEditorClose, useStudioEditorSheet } from "./studio-page";
 import { aiCursorAt, V2_MODE_LINKS, type V2PanelTab } from "./v2/studio-v2-model";
 import { ToolRail } from "./v2/tool-rail";
 import {
@@ -343,6 +344,8 @@ function BoardEditor({
   // Coach Studio v2 (plan §13) and Academorix AI on Live Boards (ADR 0039), each behind its own
   // flag; with `studio.layout.v2` off the old shell renders exactly as before.
   const v2 = useFlag("studio.layout.v2");
+  // Opened as the focus modal over Coach Studio (StudioMap: the editor's Close replaces Back).
+  const inSheet = useStudioEditorSheet() !== null;
   const liveAiOn = useFlag("ai.studio.liveParticipant");
   const sessionDraftOn = useFlag("ai.studio.sessionDraft");
   const ai = useAiDrafts();
@@ -1600,13 +1603,17 @@ function BoardEditor({
 
   const headerTitle = (
     <div className="flex min-w-0 flex-wrap items-center gap-2">
-      <Link
-        aria-label={tr("console.studio.common.back")}
-        className="rounded-control p-1 text-muted hover:bg-surface-secondary"
-        to={board.drillId ? "/development/drills" : "/studio"}
-      >
-        <ArrowLeft aria-hidden className="size-5 rtl:-scale-x-100" />
-      </Link>
+      {inSheet ? (
+        <StudioEditorClose />
+      ) : (
+        <Link
+          aria-label={tr("console.studio.common.back")}
+          className="rounded-control p-1 text-muted hover:bg-surface-secondary"
+          to={board.drillId ? "/studio/drills" : "/studio"}
+        >
+          <ArrowLeft aria-hidden className="size-5 rtl:-scale-x-100" />
+        </Link>
+      )}
       <TextInput
         hideLabel
         className="w-72 max-w-full"

@@ -28,21 +28,15 @@ import { useLeaveGuard } from "@/components/dashboard/drawer";
 import { ALL, FilterSelect } from "@/components/dashboard/filters";
 import { ConfirmDialog } from "@/components/dashboard/crud";
 import { notify } from "@/components/platform/notify";
-import { ErrorNote, PageHeader, RowsSkeleton } from "@/components/dashboard/ui";
+import { ErrorNote, RowsSkeleton } from "@/components/dashboard/ui";
 import { useHolds } from "@/lib/access";
 import { useT } from "@/lib/i18n";
 
-import {
-  minutesLabel,
-  SelectInput,
-  StudioNav,
-  TextArea,
-  TextInput,
-  toastError,
-} from "./studio-kit";
+import { minutesLabel, SelectInput, TextArea, TextInput, toastError } from "./studio-kit";
+import { StudioPage } from "./studio-page";
 
 /*
- * /development/curricula — Curricula (row 2.34): the academy's ordered teaching programme for a
+ * /studio/curricula — Curricula (row 2.34): the academy's ordered teaching programme for a
  * sport (optionally a level and an age group), as units of drills from the drill library. Every
  * coach reads published ones and turns a unit into a session plan for a team they plan for;
  * academy editors (`studio.academy.edit`, server-checked: `canEdit`) write them.
@@ -112,20 +106,18 @@ export function CurriculaRoute() {
     });
 
   return (
-    <div className="space-y-5">
-      <title>{t("console.curricula.documentTitle")}</title>
-      <PageHeader
-        actions={
-          mayCreate ? (
-            <Button size="sm" onPress={() => leave.guard(startNew)}>
-              <Plus aria-hidden className="size-4" /> {t("console.curricula.new")}
-            </Button>
-          ) : undefined
-        }
-        description={t("console.curricula.description")}
-        title={t("console.curricula.title")}
-      />
-      <StudioNav />
+    <StudioPage
+      actions={
+        mayCreate ? (
+          <Button size="sm" onPress={() => leave.guard(startNew)}>
+            <Plus aria-hidden className="size-4" /> {t("console.curricula.new")}
+          </Button>
+        ) : undefined
+      }
+      description={t("console.curricula.description")}
+      documentTitle={t("console.curricula.documentTitle")}
+      title={t("console.curricula.title")}
+    >
       <FilterSelect
         allLabel={t("console.curricula.allSports")}
         label={t("console.curricula.sport")}
@@ -208,7 +200,7 @@ export function CurriculaRoute() {
           </Card>
         )}
       </div>
-    </div>
+    </StudioPage>
   );
 }
 

@@ -8,6 +8,8 @@ import { Link } from "react-router";
 import { useShellChrome } from "@/components/dashboard/layout/shell-layout";
 import { useT } from "@/lib/i18n";
 
+import { useStudioEditorSheet } from "../studio-page";
+
 import { V2_MODES, type V2Mode, type V2PanelTab } from "./studio-v2-model";
 
 /*
@@ -70,7 +72,9 @@ export function StudioShellV2({
   onPanelTab,
 }: StudioShellV2Props) {
   const t = useT();
-  useShellChrome("canvas", false);
+  // Inside the focus modal the hub page keeps its own chrome; as a page the editor is a canvas.
+  const inSheet = useStudioEditorSheet() !== null;
+  useShellChrome(inSheet ? "page" : "canvas", false);
   const tabs = (Object.keys(TAB_LABEL) as V2PanelTab[]).filter((k) => panel[k] !== undefined);
   const current = tabs.includes(panelTab) ? panelTab : (tabs[0] ?? "inspector");
 

@@ -33,10 +33,11 @@ import { useNavigate } from "react-router";
 import { useLeaveGuard } from "@/components/dashboard/drawer";
 import { ALL, FilterSelect, SearchFilter } from "@/components/dashboard/filters";
 import { notify } from "@/components/platform/notify";
-import { ErrorNote, PageHeader, RowsSkeleton, SkeletonBlock } from "@/components/dashboard/ui";
+import { ErrorNote, RowsSkeleton, SkeletonBlock } from "@/components/dashboard/ui";
 import { useT } from "@/lib/i18n";
 
-import { NumberInput, SelectInput, StudioNav, TextArea, TextInput, toastError } from "./studio-kit";
+import { NumberInput, SelectInput, TextArea, TextInput, toastError } from "./studio-kit";
+import { StudioPage } from "./studio-page";
 import { BoardPlayer } from "./board-player";
 
 /** Catalog key per drill source. */
@@ -255,7 +256,7 @@ function DrillEditor({
   );
 }
 
-/** Route: /development/drills (Development › Drills & curriculum, outside the Studio) — own + academy + template drills. */
+/** Route: /studio/drills (Teams › Coach Studio › Drill library) — own + academy + starter set drills. */
 export function DrillLibraryRoute() {
   const t = useT();
   const navigate = useNavigate();
@@ -319,18 +320,16 @@ export function DrillLibraryRoute() {
     });
 
   return (
-    <div className="space-y-5">
-      <title>{t("console.studio.drills.documentTitle")}</title>
-      <PageHeader
-        actions={
-          <Button size="sm" onPress={() => leave.guard(newDrill)}>
-            <Plus aria-hidden className="size-4" /> {t("console.studio.drills.newDrill")}
-          </Button>
-        }
-        description={t("console.studio.drills.description")}
-        title={t("console.studio.kit.drillLibrary")}
-      />
-      <StudioNav />
+    <StudioPage
+      actions={
+        <Button size="sm" onPress={() => leave.guard(newDrill)}>
+          <Plus aria-hidden className="size-4" /> {t("console.studio.drills.newDrill")}
+        </Button>
+      }
+      description={t("console.studio.drills.description")}
+      documentTitle={t("console.studio.drills.documentTitle")}
+      title={t("console.studio.kit.drillLibrary")}
+    >
       <div className="flex flex-wrap items-end gap-3">
         <SearchFilter
           label={t("console.studio.drills.search")}
@@ -573,6 +572,6 @@ export function DrillLibraryRoute() {
         </aside>
       </div>
       {leave.prompt}
-    </div>
+    </StudioPage>
   );
 }

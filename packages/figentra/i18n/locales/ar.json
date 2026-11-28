@@ -33828,5 +33828,18 @@
   "notifications.safeguarding.concern_raised.title": "بلاغ حماية جديد",
   "notifications.safeguarding.concern_raised.body": "رُفع بلاغ. افتح سجل الحالات لقراءته.",
   "notifications.safeguarding.concern_raised.titleUrgent": "بلاغ حماية عاجل",
-  "notifications.account.no_safeguarding_lead.body": "رُفع بلاغ حماية ولم يُعيَّن مسؤول حماية. عيِّن مسؤولًا الآن."
+  "notifications.account.no_safeguarding_lead.body": "رُفع بلاغ حماية ولم يُعيَّن مسؤول حماية. عيِّن مسؤولًا الآن.",
+  "setting.legal.endOfService.from": "سريان دورة انتهاء الخدمة اعتبارًا من",
+  "setting.legal.endOfService.from.description": "اليوم (YYYY-MM-DD بتوقيت UTC) الذي تُؤرشَف بعده الفترة التجريبية المنتهية بعد نافذة التصدير البالغة 30 يومًا وتُحذف بياناتها بحلول اليوم 90، مع إشعارات بعد 30 و60 و83 و89 يومًا من انتهاء الفترة التجريبية. اتركه فارغًا حتى تسري شروط الإصدار 2.2: تبقى الفترة التجريبية المنتهية للقراءة فقط ولا يُحذف شيء.",
+  "setting.legal.gates.clinicalNotes": "الملاحظات السريرية",
+  "setting.legal.gates.clinicalNotes.description": "المعالجة السريرية المقيدة: الملاحظات السريرية وقيود الإصابات السريرية في السجلات الطبية. خيار «اتباع البيئة» يبقيها متوقفة في بيئة الإنتاج حتى توافق المراجعة القانونية، ومفعّلة في غيرها. أثناء التوقف لا يُكتب شيء جديد ولا يُعرض شيء مخزن، وتبقى السجلات المخزنة كما هي.",
+  "setting.legal.gates.under13Accounts": "ملفات جديدة للأطفال دون 13 عامًا",
+  "setting.legal.gates.under13Accounts.description": "هل يمكن للأكاديميات وأولياء الأمور إضافة رياضي دون 13 عامًا. خيار «اتباع البيئة» يبقيها متوقفة في بيئة الإنتاج حتى توافق المراجعة القانونية، ومفعّلة في غيرها. تبقى الملفات الحالية في الحالتين.",
+  "setting.option.legalGate.default": "اتباع البيئة",
+  "setting.option.legalGate.on": "مفعّل",
+  "setting.option.legalGate.off": "متوقف",
+  "setting.legal.privacyLead.name": "اسم دور مسؤول الخصوصية",
+  "setting.legal.privacyLead.name.description": "الدور الذي يظهر مع جهة اتصال الخصوصية، مثل Privacy Lead. دور فقط، وليس اسم شخص أبدًا. عند تركه فارغًا يظهر Privacy Lead.",
+  "setting.legal.privacyLead.email": "عنوان مسؤول الخصوصية",
+  "setting.legal.privacyLead.email.description": "عنوان خاص بالدور، مثل privacy@academorix.com، يظهر في صفحة سياسة الخصوصية وفي إعدادات الأكاديمية حيث تظهر عادةً جهة اتصال مسؤول حماية البيانات. عند تركه فارغًا لا يظهر شيء."
 }

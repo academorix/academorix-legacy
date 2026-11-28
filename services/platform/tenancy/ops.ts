@@ -312,7 +312,7 @@ export const opsExtendTrial = api(
         const from = Math.max(now.getTime(), before?.getTime() ?? 0);
         row.trialEndsAt = new Date(from + req.days * DAY_MS);
         row.status = "trialing";
-        row.trialReminderDay = null;
+        row.trialNoticeOffset = null;
         // ACA-2135: a founding academy's free period is this trial; extending it moves the card
         // request too, so the notice goes out again before the new end (founding-notice.ts).
         if (row.offer) row.offerNoticeSentAt = null;
@@ -358,7 +358,7 @@ export const opsChangePlan = api(
             source: "operator",
             status: "active",
             trialEndsAt: null,
-            trialReminderDay: null,
+            trialNoticeOffset: null,
             startedAt: now,
             updatedAt: now,
           });

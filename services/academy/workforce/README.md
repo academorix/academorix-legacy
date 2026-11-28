@@ -2,9 +2,12 @@
 
 The duty rota and what hangs off it: shifts and who is on them, shift swaps and cover offers,
 staff availability and leave with entitlement balances, and clock-in / clock-out with a place
-check. Server only for now (no console or mobile screens), behind the `workforce` module flag
-(off for the pilot: every endpoint answers `failed_precondition` `workforce_module_off` until an
-operator turns it on for an academy). Design: `WORKFORCE-END-TO-END.md` sections 2 to 5 and 10,
+check. Behind the `workforce` module flag (off for the pilot: every endpoint answers
+`failed_precondition` `workforce_module_off` until an operator turns it on for an academy). The
+console's Workforce pages (`/workforce`: overview with hours to pay, duty rota, tasks today, opening
+and closing, task templates) sit under People on the rail, listed only while the module is on for
+the academy and the person holds `workforce.view` or `workforce.manage` (`workforce.self` alone
+reaches the staff app, never the console pages); the server still answers every read. Design: `WORKFORCE-END-TO-END.md` sections 2 to 5 and 10,
 `PRESENCE-AND-PROOF.md` section 3. In scope: the base rota (W1), W2 planning (templates, the plan
 check, open shifts, publish), W3 swaps and cover, W4 availability and leave, W6 clocking from the
 phone and by a manager. Not in scope: station / badge and bound-phone proof (W5: `proof` on a clock

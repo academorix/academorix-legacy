@@ -23,7 +23,7 @@ import { isChunkLoadError, requestIdOf } from "@/lib/route-error";
  *   - a reference line (the server's request id) when the error carries one, so support can find
  *     the call; never a stack, never the error's own message;
  *   - a way out: the command centre.
- * The fault goes to `reportError` once (a no-op until ADR 0008's reporter is wired) and, on a dev
+ * The fault goes to `reportError` once (ADR 0008's reporter, `lib/sentry.ts`, when the build has one) and, on a dev
  * server, to the console.
  */
 export function RouteError({ kind }: { kind: "app" | "section" }) {

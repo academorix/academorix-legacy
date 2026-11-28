@@ -29,6 +29,7 @@
     "@heroui-pro/react": "catalog:",
     "@heroui/react": "catalog:",
     "@heroui/styles": "catalog:",
+    "@sentry/react": "catalog:",
     "@tanstack/react-query": "catalog:",
     "@types/geojson": "catalog:",
     "clsx": "catalog:",

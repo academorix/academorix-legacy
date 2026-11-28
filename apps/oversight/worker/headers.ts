@@ -1,6 +1,6 @@
 // Headers every response of an authority host carries. The page's own calls all go through the same-origin `/api`
-// proxy, so `connect-src` names this origin, the map's tile origins and the object store's origin only, never the
-// API. This file is the one source of the policy: `public/_headers` is the static-only fallback and says so.
+// proxy, so `connect-src` names this origin, the map's tile origins, the object store's origin and the error reporter's
+// origin only, never the API. This file is the one source of the policy: `public/_headers` is the static-only fallback and says so.
 //
 // What the Content-Security-Policy allows, source by source (reviewed against what the app loads):
 //   script-src   'self'                       the app's own chunks and `boot.js`; no inline script, no eval
@@ -10,7 +10,9 @@
 //                                             preview drawn from fetched bytes, the tile origins for the map's sprite,
 //                                             the object store for an authority's published crest (a public address)
 //   font-src     'self'                       fonts are files of the app (`assetsInlineLimit` is off for them), never `data:`
-//   connect-src  'self' <tiles> <store>       the proxy; the style, tiles and glyphs of the map; a signed file link
+//   connect-src  'self' <tiles> <store> <reporter>
+//                                             the proxy; the style, tiles and glyphs of the map; a signed file link;
+//                                             the error reporter's DSN host (ADR 0008), only when one is configured
 //   worker-src   'self' blob:                 MapLibre starts its worker from the app's own chunk, `blob:` is its fallback
 //   child-src    'self' blob:                 the same, for browsers that read this older directive
 //   frame-ancestors 'none', object-src 'none', base-uri 'self', form-action 'self'
@@ -46,11 +48,18 @@ export interface CspSources {
   tileOrigins: readonly string[];
   /** The object store signed file links point to, or `null` while none is configured. */
   objectStoreOrigin: string | null;
+  /** The error reporter's DSN host (`ERROR_REPORTER_ORIGIN`), or `null`/absent while none is configured. */
+  reporterOrigin?: string | null;
 }
 
-export function buildCsp({ tileOrigins, objectStoreOrigin }: CspSources): string {
+export function buildCsp({ tileOrigins, objectStoreOrigin, reporterOrigin }: CspSources): string {
   const tiles = tileOrigins.join(" ");
-  const connect = ["'self'", ...tileOrigins, ...(objectStoreOrigin ? [objectStoreOrigin] : [])];
+  const connect = [
+    "'self'",
+    ...tileOrigins,
+    ...(objectStoreOrigin ? [objectStoreOrigin] : []),
+    ...(reporterOrigin ? [reporterOrigin] : []),
+  ];
   return [
     "default-src 'self'",
     "script-src 'self'",
@@ -67,12 +76,20 @@ export function buildCsp({ tileOrigins, objectStoreOrigin }: CspSources): string
   ].join("; ");
 }
 
-/** The policy from the Worker's bindings (`MAP_TILE_ORIGINS`, `OBJECT_STORE_ORIGIN`), the defaults when unset. */
-export function cspFor(env: { MAP_TILE_ORIGINS?: string; OBJECT_STORE_ORIGIN?: string }): string {
+/**
+ * The policy from the Worker's bindings (`MAP_TILE_ORIGINS`, `OBJECT_STORE_ORIGIN`, `ERROR_REPORTER_ORIGIN`), the
+ * defaults when unset.
+ */
+export function cspFor(env: {
+  MAP_TILE_ORIGINS?: string;
+  OBJECT_STORE_ORIGIN?: string;
+  ERROR_REPORTER_ORIGIN?: string;
+}): string {
   const tiles = originList(env.MAP_TILE_ORIGINS);
   return buildCsp({
     tileOrigins: tiles.length ? tiles : DEFAULT_TILE_ORIGINS,
     objectStoreOrigin: env.OBJECT_STORE_ORIGIN ? httpsOrigin(env.OBJECT_STORE_ORIGIN) : null,
+    reporterOrigin: env.ERROR_REPORTER_ORIGIN ? httpsOrigin(env.ERROR_REPORTER_ORIGIN) : null,
   });
 }
 

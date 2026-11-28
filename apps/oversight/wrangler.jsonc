@@ -20,6 +20,7 @@
 //   BUILD_ID         the build's id, sent as `X-Oversight-Build` (a `--var` at deploy; unset is allowed)
 //   MAP_TILE_ORIGINS optional, the origins of the map's style, tiles, glyphs and sprite (CARTO's when unset)
 //   OBJECT_STORE_ORIGIN optional, the object store signed file links and published crests point to
+//   ERROR_REPORTER_ORIGIN optional, the DSN host of the error reporter (connect-src); set with the build's DSN
 //   EDGE_WORKER_SHARED_SECRET (secret binding, owner sets it, optional): lets the API's per-address
 //                    limits count each visitor. Never a file value.
 // Local: `wrangler dev --port 3403` (README.md, "Run the Worker locally") reads the top-level vars.

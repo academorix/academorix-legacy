@@ -48,6 +48,8 @@ export interface Env {
   MAP_TILE_ORIGINS?: string;
   /** The object store signed file links point to; added to `connect-src` when set. */
   OBJECT_STORE_ORIGIN?: string;
+  /** The error reporter's DSN host (ADR 0008, `src/lib/sentry.ts`); added to `connect-src` when set. */
+  ERROR_REPORTER_ORIGIN?: string;
   /** Worker secret binding, set by the owner: proves to the API that a forwarded client address is ours. */
   EDGE_WORKER_SHARED_SECRET?: string;
 }

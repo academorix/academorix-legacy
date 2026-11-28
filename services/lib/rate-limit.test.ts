@@ -20,6 +20,7 @@ import {
   retryAfterOf,
   secondsLeft,
   spent,
+  takeAttempt,
   writeRateLimited,
   RATE_LIMITED,
   type RateLimitKey,
@@ -297,6 +298,33 @@ describe("spent / countMiss (miss-only limits)", () => {
     await countMiss(counter, RULE, "ip", T0);
     expect(await spent(counter, RULE, "ip", T0)).toBe(true);
     expect(await spent(counter, RULE, "ip", T0 + RULE.windowMs)).toBe(false);
+  });
+});
+
+describe("takeAttempt (an atomic miss-only attempt, fails closed)", () => {
+  it("one increment decides: a concurrent burst passes max times only, refused ones taken back", async () => {
+    const { store, counter } = memoryCounter();
+    const burst = await Promise.all(
+      Array.from({ length: 12 }, () => takeAttempt(counter, RULE, "site", T0)),
+    );
+    expect(burst.filter((a) => a.allowed)).toHaveLength(RULE.max);
+    expect([...store.values()]).toEqual([RULE.max]);
+  });
+
+  it("a refunded (right) attempt is no miss; the counter is the one spent reads", async () => {
+    const { counter } = memoryCounter();
+    const a = await takeAttempt(counter, RULE, "site", T0);
+    await a.refund();
+    expect(await spent(counter, RULE, "site", T0)).toBe(false);
+    for (let i = 0; i < RULE.max; i++) await takeAttempt(counter, RULE, "site", T0);
+    expect(await spent(counter, RULE, "site", T0)).toBe(true);
+  });
+
+  it("fails CLOSED when the cache is down (unlike consume)", async () => {
+    const broken = memoryCounter({ broken: true }).counter;
+    const a = await takeAttempt(broken, RULE, "site", T0);
+    expect(a.allowed).toBe(false);
+    expect(a.retryAfter).toBeGreaterThan(0);
   });
 });
 

@@ -50404,9 +50404,9 @@
     "default": false
    },
    "input": {
-    "type": "{ host: Query<\"host\"> }",
-    "fields": 1,
-    "hash": "b4ddfb6f2168"
+    "type": "{ host: Query<\"host\">; /** A password-mode site's visitor access value (site-visibility.ts). */ siteAccess?: Header<\"X-Site-Access\">; }",
+    "fields": 2,
+    "hash": "9a5b68cec68b"
    },
    "output": {
     "type": "SiteWordsExtras",

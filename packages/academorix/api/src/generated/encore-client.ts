@@ -28932,9 +28932,13 @@ export namespace marketing {
 
         /**
          * `POST /sites/access` — PUBLIC on purpose, for the sites Worker's password form. The visitor's
-         * network comes from the edge (`clientIp`, trusted only with our Worker's proof). Wrong passwords
-         * are counted per network AND site and per site; once spent, the answer is `rate_limited` before any
-         * hash is checked. A right password answers the signed access value and its life; nothing about the
+         * address comes from the edge (`clientIp`, trusted only with our Worker's proof). Three limits,
+         * every one FAILING CLOSED (a cache that can't count refuses): every try per visitor address,
+         * across all sites (`SITE_ACCESS_IP`, before the host is even looked up); and wrong passwords per
+         * network AND site and per site, each taken as ONE atomic increment before any hash is checked
+         * (`takeAttempt`: concurrent guesses can't all read the same count), refunded when the password is
+         * right so only misses stay counted. Once spent, the answer is `rate_limited` before any hash is
+         * checked. A right password answers the signed access value and its life; nothing about the
          * password is kept, logged or traced (`sensitive`).
          */
         public async siteAccess(params: {
@@ -29017,7 +29021,10 @@ export namespace marketing {
          * `GET /sites/download/:key?host=` — PUBLIC on purpose: a PDF the academy put on its live
          * website. 302 to a signed URL that lives a few minutes, `Cache-Control: private, max-age=60`,
          * and `X-Site-Download-Name` (the file name, URI-encoded) for the Worker's
-         * `Content-Disposition`. Rate-limited per IP and per academy; never sets or reads a cookie.
+         * `Content-Disposition`. A password-mode site's file only with the visitor's access value
+         * (`X-Site-Access`, forwarded by the Worker's `/~dl` route), else the same 404 as any miss; no
+         * audience header, so the Worker never caches it. Rate-limited per IP and per academy; never sets
+         * or reads a cookie.
          */
         public async siteDownload(method: "GET", key: string, body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
             return this.baseClient.callAPI(method, `/sites/download/${encodeURIComponent(key)}`, body, options)
@@ -29097,7 +29104,10 @@ export namespace marketing {
         /**
          * `GET /sites/image?host=&key=&w=` — PUBLIC on purpose: a picture the academy put on its live
          * website. 302 to a signed URL of the EXIF-free width that lives a few minutes, `Cache-Control:
-         * private, max-age=60`, and `X-Site-Image-Audience: public` (the sites Worker may cache it).
+         * private, max-age=60`, and `X-Site-Image-Audience: public` (the sites Worker may cache it) for a
+         * live site. A password-mode site's picture is served only with the visitor's access value
+         * (`X-Site-Access`, forwarded by the Worker's `/~img` route), as `private, no-store` and with no
+         * audience header (never cached for anyone else); without it, the same 404 as any miss.
          * Rate-limited per IP and per academy, like /sites/data; never sets or reads a cookie.
          */
         public async siteImage(method: "GET", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
@@ -29293,18 +29303,28 @@ export namespace marketing {
         }
 
         /**
-         * `GET /sites/words?host=` — public on purpose (it is what the site says); `not_found` for any miss.
+         * `GET /sites/words?host=` — public on purpose (it is what the site says); `not_found` for any miss,
+         * a site that is not open to this visitor included (coming soon, maintenance, or password without
+         * a valid access value, `X-Site-Access`; site-visibility-gate.ts), the same answer as a page's.
          */
         public async siteWords(params: {
     host: string
+    /**
+     * A password-mode site's visitor access value (site-visibility.ts).
+     */
+    siteAccess?: string
 }): Promise<src.SiteWordsExtras> {
             // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "x-site-access": params.siteAccess,
+            })
+
             const query = makeRecord<string, string | string[]>({
                 host: params.host,
             })
 
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/sites/words`, undefined, {query})
+            const resp = await this.baseClient.callTypedAPI("GET", `/sites/words`, undefined, {headers, query})
             return await resp.json() as src.SiteWordsExtras
         }
 

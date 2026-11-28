@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  SITE_ACCESS_IP,
   SITE_ACCESS_IP_SITE,
   SITE_ACCESS_SITE,
   SITE_ACCESS_VALUE,
   accessLimitKey,
+  formConfigProgrammes,
   newAccessKey,
   signSiteAccess,
   siteAccessValid,
@@ -86,6 +88,31 @@ describe("the password limits", () => {
     // The site comes first, so the same network on two sites is two counters.
     expect(accessLimitKey(T, "203.0.113.0")).toBe(`${T}:203.0.113.0`);
     expect(accessLimitKey(T, "203.0.113.0")).not.toBe(accessLimitKey("ten_other", "203.0.113.0"));
+  });
+
+  it("cap every try per visitor address across all sites too, on a counter of its own", () => {
+    expect(SITE_ACCESS_IP).toMatchObject({ max: 30, windowMs: 15 * 60_000 });
+    expect(SITE_ACCESS_IP.max).toBeGreaterThan(SITE_ACCESS_IP_SITE.max);
+    expect(
+      new Set([SITE_ACCESS_IP.bucket, SITE_ACCESS_IP_SITE.bucket, SITE_ACCESS_SITE.bucket]).size,
+    ).toBe(3);
+  });
+});
+
+describe("the coming soon page's notify form", () => {
+  const key = (ref: string) => `pk_${ref}`;
+
+  it("offers no programmes, whatever the academy made bookable", () => {
+    expect(formConfigProgrammes(true, "chosen", ["tea_a", "tea_b"], key)).toBeNull();
+    expect(formConfigProgrammes(true, "all", ["tea_a"], key)).toBeNull();
+  });
+
+  it("an open site's form offers the chosen programmes as public keys, as before", () => {
+    expect(formConfigProgrammes(false, "chosen", ["tea_a", "tea_b"], key)).toEqual([
+      "pk_tea_a",
+      "pk_tea_b",
+    ]);
+    expect(formConfigProgrammes(false, "all", ["tea_a"], key)).toBeNull();
   });
 });
 

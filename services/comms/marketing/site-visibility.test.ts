@@ -206,9 +206,17 @@ describe("what each mode serves", () => {
       contactPhone: "+971 4 123 4567",
       contactEmail: "hello@falcons.example",
     });
+    // The academy makes chosen programmes bookable: the notify form still offers none.
+    const forms = await marketing.siteFormSettings({ authData: B.owner });
+    await marketing.saveSiteFormSettings(
+      { settings: { ...forms.settings, bookable: "chosen", programmes: [B.u10.id] } },
+      { authData: B.owner },
+    );
     expect(await code(resolve(B))).toBe("not_found");
     expect(await code(liveData(B))).toBe("not_found");
     expect(await code(marketing.publicNewsList({ host: B.host }))).toBe("not_found");
+    // Nor the site's words, pictures or files (marketing site-images / site-blocks tests).
+    expect(await code(marketing.siteWords({ host: B.host }))).toBe("not_found");
     const h = await holding(B);
     expect(h).toMatchObject({
       mode: "coming_soon",
@@ -220,6 +228,8 @@ describe("what each mode serves", () => {
     expect(JSON.stringify(h)).not.toContain("Mini Falcons");
     const enquiry = await marketing.siteFormsConfig({ host: B.host, kind: "enquiry" });
     expect(enquiry.on).toBe(true);
+    expect(enquiry.programmes).toBeNull();
+    expect(JSON.stringify(enquiry)).not.toContain(B.u10.id);
     for (const kind of ["trial", "register"])
       expect((await marketing.siteFormsConfig({ host: B.host, kind })).on).toBe(false);
   });
@@ -256,6 +266,7 @@ describe("what each mode serves", () => {
     expect((await resolve(B)).academy.slug).toBe(B.host.split(".")[0]);
     expect((await liveData(B)).sections.length).toBeGreaterThan(0);
     expect(await code(holding(B))).toBe("not_found");
+    expect((await marketing.siteWords({ host: B.host })).words.words.en).toBeTruthy();
   });
 
   it("an explicit choice survives a publish (the mode is sticky)", async () => {
@@ -319,6 +330,11 @@ describe("password mode", () => {
     const token = await unlock(A, PASSWORD);
     expect((await resolve(A, token)).academy.slug).toBe(A.host.split(".")[0]);
     expect((await liveData(A, token)).sections.length).toBeGreaterThan(0);
+    // The words too, only with the value.
+    expect(await code(marketing.siteWords({ host: A.host }))).toBe("not_found");
+    expect(
+      (await marketing.siteWords({ host: A.host, siteAccess: token })).words.words.en,
+    ).toBeTruthy();
     // The forms open for that visitor too, and stay closed without the value.
     expect(
       (await marketing.siteFormsConfig({ host: A.host, kind: "enquiry", siteAccess: token })).on,
@@ -360,6 +376,30 @@ describe("password mode", () => {
     expect((await access(L, PASSWORD)).outcome).toBe("rate_limited");
     // Another site on the same network is untouched.
     expect((await access(A, `${PASSWORD}-new`)).outcome).toBe("ok");
+  });
+
+  it("counts a burst atomically: of many tries at once, only the allowance is checked", async () => {
+    const C = await world("vislc");
+    await publish(C);
+    await setMode(C, { idempotencyKey: idem(), mode: "password", password: PASSWORD });
+    const burst = await Promise.all(
+      Array.from({ length: SITE_ACCESS_IP_SITE.max + 6 }, (_, i) => access(C, `burst-${i}-guess`)),
+    );
+    const outcomes = burst.map((r) => r.outcome);
+    expect(outcomes.filter((o) => o === "wrong")).toHaveLength(SITE_ACCESS_IP_SITE.max);
+    expect(outcomes.filter((o) => o === "rate_limited")).toHaveLength(6);
+  });
+
+  it("a right password is no miss: it never brings the wait closer", async () => {
+    const R = await world("visr");
+    await publish(R);
+    await setMode(R, { idempotencyKey: idem(), mode: "password", password: PASSWORD });
+    for (let i = 0; i < SITE_ACCESS_IP_SITE.max - 1; i++)
+      expect((await access(R, `wrong-${i}-guess`)).outcome).toBe("wrong");
+    for (let i = 0; i < 3; i++) expect((await access(R, PASSWORD)).outcome).toBe("ok");
+    // One miss is still left in the window: the right tries were refunded.
+    expect((await access(R, "one-more-guess")).outcome).toBe("wrong");
+    expect((await access(R, PASSWORD)).outcome).toBe("rate_limited");
   });
 });
 

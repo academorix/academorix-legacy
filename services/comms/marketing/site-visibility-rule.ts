@@ -63,9 +63,22 @@ export function siteAccessValid(
 // --- the password's limits --------------------------------------------------------------------------
 
 /**
+ * Every password try per visitor address, right or wrong, across every site: thirty in 15 minutes.
+ * Counted before the host is looked up, so one address can't sweep many academies' forms with ten
+ * guesses each. Fails closed (`hitIp` with `failClosed`).
+ */
+export const SITE_ACCESS_IP: RateLimitRule = {
+  bucket: "site-access-ip",
+  max: 30,
+  windowMs: 15 * 60_000,
+};
+
+/**
  * Wrong passwords per visitor network AND site: ten in 15 minutes, then that network waits for the
- * window to end on that site. Only misses count (`spent` / `countMiss`), so a family who types it
- * right is never slowed.
+ * window to end on that site. Each try is one atomic increment taken before the hash is checked
+ * (`takeAttempt`, so concurrent guesses can't share one read of the count) and refunded when the
+ * password is right: only misses stay counted, so a family who types it right is never slowed.
+ * Fails closed.
  */
 export const SITE_ACCESS_IP_SITE: RateLimitRule = {
   bucket: "site-access-ip-site",
@@ -73,7 +86,7 @@ export const SITE_ACCESS_IP_SITE: RateLimitRule = {
   windowMs: 15 * 60_000,
 };
 
-/** Wrong passwords per site from every network together (a spread-out guesser). */
+/** Wrong passwords per site from every network together (a spread-out guesser); as above. */
 export const SITE_ACCESS_SITE: RateLimitRule = {
   bucket: "site-access-site",
   max: 200,
@@ -83,6 +96,23 @@ export const SITE_ACCESS_SITE: RateLimitRule = {
 /** The counter value of the per-network rule: the site first, so the egress rule can read it. */
 export const accessLimitKey = (tenantId: string, network: string): string =>
   `${tenantId}:${network}`;
+
+// --- the coming soon page's notify form ----------------------------------------------------------
+
+/**
+ * The programmes a form's config offers (pure). The coming soon page's notify form (`notifyOnly`)
+ * offers none, whatever the academy chose to make bookable: it is a question form on a site that
+ * shows nothing yet, so nothing of the academy's list (not even as public keys) leaves the API.
+ */
+export function formConfigProgrammes<T>(
+  notifyOnly: boolean,
+  bookable: string,
+  chosen: readonly string[],
+  publicKeyOf: (ref: string) => T,
+): T[] | null {
+  if (notifyOnly || bookable !== "chosen") return null;
+  return chosen.map(publicKeyOf);
+}
 
 // --- audit -----------------------------------------------------------------------------------------
 

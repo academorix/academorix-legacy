@@ -75,7 +75,8 @@ import { getOrm } from "./orm";
 import { challengeProvider } from "./challenge-provider";
 import { inTenant, me, type Caller } from "./shared";
 import { liveData, publicKey } from "./site-v2";
-import { gateOpen, siteGateFor } from "./site-visibility";
+import { gateOpen, siteGateFor } from "./site-visibility-gate";
+import { formConfigProgrammes } from "./site-visibility-rule";
 import { publishedAtOf, siteExtrasFor } from "./site-words";
 import { liveCatalogue } from "./site-words-store";
 import { countWidgetEvent } from "./site-widget-keys";
@@ -662,10 +663,13 @@ export const siteFormsConfig = api(
         on: true,
         channels: formChannels(settings.confirmBy, await smsReady(site.tenantId)),
         trialMode: settings.trialMode,
-        programmes:
-          settings.bookable === "chosen"
-            ? settings.programmes.map((ref) => publicKey(site.salt, ref))
-            : null,
+        // The coming soon page's notify form: no programmes, never the academy's list.
+        programmes: formConfigProgrammes(
+          site.notifyOnly === true,
+          settings.bookable,
+          settings.programmes,
+          (ref) => publicKey(site.salt, ref),
+        ),
         challengeKey: readAppSecret(turnstileSiteKey) ?? null,
         stamp: makeStamp(k, site.tenantId + "|" + (req.host ?? "").toLowerCase()),
         questions: kind === "register" ? await questionsOf(site.tenantId) : null,

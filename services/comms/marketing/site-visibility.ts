@@ -8,7 +8,6 @@ import {
   siteHoldingMode,
   siteMaintenanceProblem,
   sitePasswordProblem,
-  siteServesDocument,
   type SiteAccessResult,
   type SiteHoldingWire,
   type SiteLocale,
@@ -16,8 +15,7 @@ import {
   type SiteVisibilityMode,
   type SiteVisibilityWire,
 } from "@academorix/domain";
-import { fromPublicId, withTenant } from "@academorix/db";
-import type { EntityManager } from "@mikro-orm/postgresql";
+import { fromPublicId } from "@academorix/db";
 import { api, type Header, type Query } from "encore.dev/api";
 import { config, tenancy } from "~encore/clients";
 
@@ -25,25 +23,47 @@ import { requirePermission } from "../../lib/authz";
 import { envConfig } from "../../lib/env-config";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
-import { clientIp, countMiss, hitIp, limitNetworkOf, skipIp, spent } from "../../lib/rate-limit";
+import {
+  clientIp,
+  hitIp,
+  limitNetworkOf,
+  retryAfterOf,
+  skipIp,
+  takeAttempt,
+} from "../../lib/rate-limit";
 import { isFormerSiteHost } from "../../lib/site-hosts";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore, sendLimits } from "./cache";
-import { getOrm } from "./orm";
 import { inTenant, me, rootOf, type Caller } from "./shared";
 import { publicFavicon } from "./site-favicon";
 import { siteExtrasFor } from "./site-words";
 import { purgeSiteCache } from "./site-purge";
 import {
+  hasPublished,
+  readVisibility,
+  siteGateFor,
+  type VisibilityRow,
+} from "./site-visibility-gate";
+import {
+  SITE_ACCESS_IP,
   SITE_ACCESS_IP_SITE,
   SITE_ACCESS_SITE,
   accessLimitKey,
   newAccessKey,
   signSiteAccess,
-  siteAccessValid,
   visibilityAuditChanges,
 } from "./site-visibility-rule";
 import { tid } from "./tenant-sql";
+
+export {
+  gateAudience,
+  gateOpen,
+  siteAudienceFor,
+  siteGateFor,
+  siteOpenTo,
+  type SiteAudience,
+  type SiteGate,
+} from "./site-visibility-gate";
 
 /*
  * Who may see the academy's website (Website → Visibility; domain site-visibility.ts has the modes
@@ -59,8 +79,9 @@ import { tid } from "./tenant-sql";
  *                                     site, limited per visitor network and site; a right one
  *                                     answers the signed access value the Worker keeps in a cookie
  *
- * The site itself is served only through `siteOpenTo` (resolve, live data, news, forms): the mode is
- * enforced here, on the API, whatever a page or a Worker does. The password is kept only as a
+ * The site itself is served only through `siteOpenTo` (site-visibility-gate.ts: resolve, live data,
+ * news, forms, pictures, downloads, words): the mode is enforced here, on the API, whatever a page
+ * or a Worker does. The password is kept only as a
  * scrypt hash; the PUT and POST that carry it are `sensitive` (no payload in traces) and nothing
  * here logs one. A password-mode site is preview protection, not a security boundary: a website
  * never carries child data.
@@ -78,66 +99,6 @@ async function visibilityEditor(): Promise<Caller> {
       "The Website editor isn't available for this academy",
     );
   return a;
-}
-
-// --- the store ---------------------------------------------------------------------------------
-
-interface VisibilityRow {
-  mode: SiteVisibilityMode;
-  password_hash: string | null;
-  access_key: string | null;
-  maintenance_until: Date | null;
-  contact_phone: string | null;
-  contact_email: string | null;
-  changed_at: Date;
-}
-
-/** The academy's chosen visibility (inside its tenant), or null when it never chose. */
-async function readVisibility(em: EntityManager): Promise<VisibilityRow | null> {
-  const [r] = await em.execute<VisibilityRow[]>(
-    `SELECT mode, password_hash, access_key, maintenance_until, contact_phone, contact_email,
-            changed_at
-       FROM site_visibility WHERE tenant_id = ?::uuid`,
-    [tid(em)],
-  );
-  return r && isSiteVisibilityMode(r.mode) ? r : null;
-}
-
-async function hasPublished(em: EntityManager): Promise<boolean> {
-  const [r] = await em.execute<{ published: boolean }[]>(
-    `SELECT published IS NOT NULL AS published FROM site_documents WHERE tenant_id = ?::uuid`,
-    [tid(em)],
-  );
-  return r?.published === true;
-}
-
-/** One academy's visibility as the public side reads it (tenant from the host lookup). */
-export interface SiteGate {
-  mode: SiteVisibilityMode;
-  published: boolean;
-  row: VisibilityRow | null;
-}
-
-export async function siteGateFor(tenantId: string): Promise<SiteGate> {
-  return withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
-    const [row, published] = [await readVisibility(em), await hasPublished(em)];
-    return { mode: effectiveSiteVisibility(row?.mode, published), published, row };
-  });
-}
-
-/** True when the gate lets this visitor (with `access`, the value of their cookie) see the site. */
-export function gateOpen(gate: SiteGate, tenantId: string, access: string | undefined): boolean {
-  const unlocked =
-    gate.mode === "password" && siteAccessValid(gate.row?.access_key, tenantId, access);
-  return siteServesDocument(gate.mode, gate.published, unlocked);
-}
-
-/**
- * Whether the academy's published site may be served to this visitor: live, or password with a
- * valid access value. Every public read of the site's content asks this first.
- */
-export async function siteOpenTo(tenantId: string, access?: string): Promise<boolean> {
-  return gateOpen(await siteGateFor(tenantId), tenantId, access);
 }
 
 // --- the console -------------------------------------------------------------------------------
@@ -413,9 +374,13 @@ export const siteHolding = api(
 
 /**
  * `POST /sites/access` — PUBLIC on purpose, for the sites Worker's password form. The visitor's
- * network comes from the edge (`clientIp`, trusted only with our Worker's proof). Wrong passwords
- * are counted per network AND site and per site; once spent, the answer is `rate_limited` before any
- * hash is checked. A right password answers the signed access value and its life; nothing about the
+ * address comes from the edge (`clientIp`, trusted only with our Worker's proof). Three limits,
+ * every one FAILING CLOSED (a cache that can't count refuses): every try per visitor address,
+ * across all sites (`SITE_ACCESS_IP`, before the host is even looked up); and wrong passwords per
+ * network AND site and per site, each taken as ONE atomic increment before any hash is checked
+ * (`takeAttempt`: concurrent guesses can't all read the same count), refunded when the password is
+ * right so only misses stay counted. Once spent, the answer is `rate_limited` before any hash is
+ * checked. A right password answers the signed access value and its life; nothing about the
  * password is kept, logged or traced (`sensitive`).
  */
 export const siteAccess = api(
@@ -427,6 +392,12 @@ export const siteAccess = api(
         token: null,
         maxAgeSeconds: null,
       });
+      try {
+        await hitIp(sendLimits, SITE_ACCESS_IP, Date.now(), true);
+      } catch (e) {
+        if (retryAfterOf(e) !== null) return none("rate_limited");
+        throw e;
+      }
       const host = normalHost((req.host ?? "").slice(0, 253));
       const { academy } = host
         ? await tenancy.academyProfile({ siteHost: host })
@@ -439,22 +410,26 @@ export const siteAccess = api(
         return none("not_protected");
       const ip = clientIp();
       const network = skipIp(ip) ? "unknown" : limitNetworkOf(ip);
-      const perNetwork = accessLimitKey(academy.id, network);
-      if (
-        (await spent(sendLimits, SITE_ACCESS_IP_SITE, perNetwork)) ||
-        (await spent(sendLimits, SITE_ACCESS_SITE, academy.id))
-      )
+      const perNetwork = await takeAttempt(
+        sendLimits,
+        SITE_ACCESS_IP_SITE,
+        accessLimitKey(academy.id, network),
+      );
+      if (!perNetwork.allowed) return none("rate_limited");
+      const perSite = await takeAttempt(sendLimits, SITE_ACCESS_SITE, academy.id);
+      if (!perSite.allowed) {
+        // Never checked: this try is no miss on the network's count either.
+        await perNetwork.refund();
         return none("rate_limited");
+      }
       const password = typeof req.password === "string" ? req.password : "";
       const ok =
         password.length > 0 &&
         [...password].length <= SITE_PASSWORD_MAX &&
         (await verifyPassword(password, hash));
-      if (!ok) {
-        await countMiss(sendLimits, SITE_ACCESS_IP_SITE, perNetwork);
-        await countMiss(sendLimits, SITE_ACCESS_SITE, academy.id);
-        return none("wrong");
-      }
+      // A wrong password stays counted on both; a right one is no miss.
+      if (!ok) return none("wrong");
+      await Promise.all([perNetwork.refund(), perSite.refund()]);
       const signed = signSiteAccess(key, academy.id);
       return { outcome: "ok", token: signed.token, maxAgeSeconds: signed.maxAgeSeconds };
     }),

@@ -148149,7 +148149,7 @@
      "removed"
     ]
    },
-   "source": "services/comms/marketing/site-downloads.ts:602"
+   "source": "services/comms/marketing/site-downloads.ts:614"
   },
   {
    "service": "marketing",
@@ -148181,7 +148181,7 @@
      "notices"
     ]
    },
-   "source": "services/comms/marketing/site-forms.ts:1547"
+   "source": "services/comms/marketing/site-forms.ts:1551"
   },
   {
    "service": "marketing",
@@ -148269,7 +148269,7 @@
      "removed"
     ]
    },
-   "source": "services/comms/marketing/site-images.ts:1276"
+   "source": "services/comms/marketing/site-images.ts:1305"
   },
   {
    "service": "marketing",
@@ -181435,7 +181435,7 @@
     ],
     "name": "SiteFormSettingsWire"
    },
-   "source": "services/comms/marketing/site-forms.ts:1475"
+   "source": "services/comms/marketing/site-forms.ts:1479"
   },
   {
    "service": "marketing",
@@ -181685,7 +181685,7 @@
     ],
     "name": "SiteFormSettingsWire"
    },
-   "source": "services/comms/marketing/site-forms.ts:1500"
+   "source": "services/comms/marketing/site-forms.ts:1504"
   },
   {
    "service": "marketing",
@@ -185674,7 +185674,7 @@
      "downloads"
     ]
    },
-   "source": "services/comms/marketing/site-downloads.ts:366"
+   "source": "services/comms/marketing/site-downloads.ts:367"
   },
   {
    "service": "marketing",
@@ -185772,7 +185772,7 @@
     ],
     "name": "SiteDownloadWire"
    },
-   "source": "services/comms/marketing/site-downloads.ts:298"
+   "source": "services/comms/marketing/site-downloads.ts:299"
   },
   {
    "service": "marketing",
@@ -185825,7 +185825,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/comms/marketing/site-images.ts:817"
+   "source": "services/comms/marketing/site-images.ts:818"
   },
   {
    "service": "marketing",
@@ -185962,7 +185962,7 @@
     ],
     "name": "SiteImageWire"
    },
-   "source": "services/comms/marketing/site-images.ts:652"
+   "source": "services/comms/marketing/site-images.ts:653"
   },
   {
    "service": "marketing",
@@ -186063,7 +186063,7 @@
      "images"
     ]
    },
-   "source": "services/comms/marketing/site-images.ts:792"
+   "source": "services/comms/marketing/site-images.ts:793"
   },
   {
    "service": "marketing",
@@ -186198,7 +186198,7 @@
     ],
     "name": "SiteImageWire"
    },
-   "source": "services/comms/marketing/site-images.ts:583"
+   "source": "services/comms/marketing/site-images.ts:584"
   },
   {
    "service": "marketing",
@@ -208210,7 +208210,7 @@
     ],
     "name": "SiteWordsView"
    },
-   "source": "services/comms/marketing/site-words.ts:347"
+   "source": "services/comms/marketing/site-words.ts:358"
   },
   {
    "service": "marketing",
@@ -208633,7 +208633,7 @@
     ],
     "name": "SiteWordPhraseView"
    },
-   "source": "services/comms/marketing/site-words.ts:377"
+   "source": "services/comms/marketing/site-words.ts:388"
   },
   {
    "service": "marketing",
@@ -214420,7 +214420,7 @@
     ],
     "name": "SiteVisibilityWire"
    },
-   "source": "services/comms/marketing/site-visibility.ts:172"
+   "source": "services/comms/marketing/site-visibility.ts:133"
   },
   {
    "service": "marketing",
@@ -214562,7 +214562,7 @@
     ],
     "name": "SiteVisibilityWire"
    },
-   "source": "services/comms/marketing/site-visibility.ts:261"
+   "source": "services/comms/marketing/site-visibility.ts:222"
   },
   {
    "service": "marketing",
@@ -226693,7 +226693,7 @@
     ],
     "name": "SiteAccessResult"
    },
-   "source": "services/comms/marketing/site-visibility.ts:421"
+   "source": "services/comms/marketing/site-visibility.ts:386"
   },
   {
    "service": "marketing",
@@ -230646,7 +230646,7 @@
    "idempotencyKey": false,
    "fields": [],
    "response": null,
-   "source": "services/comms/marketing/site-downloads.ts:465"
+   "source": "services/comms/marketing/site-downloads.ts:473"
   },
   {
    "service": "marketing",
@@ -230841,7 +230841,7 @@
     ],
     "name": "SiteFormsConfig"
    },
-   "source": "services/comms/marketing/site-forms.ts:633"
+   "source": "services/comms/marketing/site-forms.ts:634"
   },
   {
    "service": "marketing",
@@ -231171,7 +231171,7 @@
     ],
     "name": "SiteFormStepResult"
    },
-   "source": "services/comms/marketing/site-forms.ts:1071"
+   "source": "services/comms/marketing/site-forms.ts:1075"
   },
   {
    "service": "marketing",
@@ -231502,7 +231502,7 @@
     ],
     "name": "SiteFormStepResult"
    },
-   "source": "services/comms/marketing/site-forms.ts:1275"
+   "source": "services/comms/marketing/site-forms.ts:1279"
   },
   {
    "service": "marketing",
@@ -231823,7 +231823,7 @@
     ],
     "name": "SiteFormStepResult"
    },
-   "source": "services/comms/marketing/site-forms.ts:1329"
+   "source": "services/comms/marketing/site-forms.ts:1333"
   },
   {
    "service": "marketing",
@@ -232302,7 +232302,7 @@
     ],
     "name": "SiteFormStepResult"
    },
-   "source": "services/comms/marketing/site-forms.ts:750"
+   "source": "services/comms/marketing/site-forms.ts:754"
   },
   {
    "service": "marketing",
@@ -232591,7 +232591,7 @@
     ],
     "name": "SiteHoldingWire"
    },
-   "source": "services/comms/marketing/site-visibility.ts:361"
+   "source": "services/comms/marketing/site-visibility.ts:322"
   },
   {
    "service": "marketing",
@@ -232609,7 +232609,7 @@
    "idempotencyKey": false,
    "fields": [],
    "response": null,
-   "source": "services/comms/marketing/site-images.ts:961"
+   "source": "services/comms/marketing/site-images.ts:984"
   },
   {
    "service": "marketing",
@@ -240239,6 +240239,15 @@
      "schema": {
       "type": "string"
      }
+    },
+    {
+     "name": "siteAccess",
+     "wireName": "X-Site-Access",
+     "in": "header",
+     "required": false,
+     "schema": {
+      "type": "string"
+     }
     }
    ],
    "response": {
@@ -241187,7 +241196,7 @@
     ],
     "name": "SiteWordsExtras"
    },
-   "source": "services/comms/marketing/site-words.ts:222"
+   "source": "services/comms/marketing/site-words.ts:227"
   },
   {
    "service": "medical",

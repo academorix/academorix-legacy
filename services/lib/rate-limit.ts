@@ -9,6 +9,7 @@ import type { IntKeyspace } from "encore.dev/storage/cache";
 
 import { withCode } from "./errors";
 import { assertFakesAllowed } from "./provider-mode";
+import { attemptOnce, type Attempt } from "./rate-attempt";
 import { decideWindow, secondsToWindowEnd, windowSpent } from "./rate-window";
 
 /*
@@ -454,13 +455,44 @@ export async function countMiss(
   await consume(counter, rule, value, now);
 }
 
-/** Count one hit for the caller's IP (skipped for the address-less calls of `encore test`). */
+/**
+ * Count one hit for the caller's IP (skipped for the address-less calls of `encore test`).
+ * `failClosed`: refuse while the cache is down (a password form), instead of letting it through.
+ */
 export async function hitIp(
   counter: IntKeyspace<RateLimitKey>,
   rule: RateLimitRule,
   now = Date.now(),
+  failClosed = false,
 ): Promise<void> {
   const ip = clientIp();
   if (skipIp(ip)) return;
-  await hit(counter, rule, ip, now);
+  await hit(counter, rule, ip, now, failClosed);
+}
+
+/**
+ * One attempt on `value` under a miss-only `rule`, counted ATOMICALLY (`rate-attempt.ts`): a single
+ * increment decides, so concurrent attempts can not all read the same count and pass (`spent` +
+ * `countMiss` is a read then a write). A refused attempt is taken back; `refund()` takes back an
+ * allowed one that turned out right, so only misses stay counted. FAILS CLOSED: a cache error
+ * refuses (and is logged). For a guessable secret, such as a site's shared password.
+ */
+export async function takeAttempt(
+  counter: IntKeyspace<RateLimitKey>,
+  rule: RateLimitRule,
+  value: string,
+  now = Date.now(),
+): Promise<Attempt> {
+  return attemptOnce(
+    counter,
+    effectiveRule(rule, value),
+    rateLimitKey(rule, value, now),
+    rule.sliding ? rateLimitKey(rule, value, now - rule.windowMs) : null,
+    now,
+    (err) =>
+      warn("rate limit: cache unavailable, attempt refused", {
+        bucket: rule.bucket,
+        error: err instanceof Error ? err.message : String(err),
+      }),
+  );
 }

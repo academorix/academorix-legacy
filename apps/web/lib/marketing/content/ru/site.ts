@@ -425,6 +425,8 @@ export const STRINGS: Record<string, string> = {
   Results: "Результаты",
   "More in {hub}": "Ещё в разделе «{hub}»",
   "(opens in a new tab)": "(откроется в новой вкладке)",
+  "© {year} Figentra Technologies FZ-LLC. All rights reserved.":
+    "© {year} Figentra Technologies FZ-LLC. Все права защищены.",
   "Academorix is a brand of Figentra Technologies FZ-LLC, United Arab Emirates.":
     "Academorix — бренд компании Figentra Technologies FZ-LLC, ОАЭ.",
   "Your devices": "Ваши устройства",

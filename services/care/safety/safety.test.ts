@@ -31,6 +31,7 @@ beforeAll(async () => {
  * Owner decision D3 (ACA-2019): the consent centre lists a kind's history only while the feature behind it is on for the
  * academy, read from the flag store (fails closed). A test that reads video analysis or skills challenges history switches
  * those features on for this academy, as consent-features.test.ts does, and clears them afterwards.
+ * Rule from 371ceca6a6 "fix(consent): show a consent kind only while its feature is on for the academy (ACA-2019)".
  */
 const operator = { ...authAs({ tenantID: null, operator: true }), secondFactor: "totp" as const };
 const tenantFlag = async (
@@ -504,7 +505,8 @@ describe("consent center + access log", () => {
     expect((await rowsOf("video")).map((h) => h.textVersion)).toEqual([null]);
 
     // D3, hidden, never cleared: with video analysis off the history leaves its lines out, while the stored answer still
-    // stands, and switching it back on shows every line again.
+    // stands, and switching it back on shows every line again (371ceca6a6 "fix(consent): show a consent kind only while
+    // its feature is on for the academy (ACA-2019)").
     await tenantFlag("video.analysis", false);
     const hidden = await safety.consentCenter({ athleteId: id }, g);
     expect(hidden.visibleKinds).not.toContain("video_analysis");

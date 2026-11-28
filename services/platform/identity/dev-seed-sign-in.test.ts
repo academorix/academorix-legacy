@@ -60,6 +60,9 @@ const asDemo = (...tenantIds: string[]) =>
  * (tenancy dev-seed, demo-topup, website demo-seed), and the seed gives every seed account a membership at its demo
  * academies (Elite, ...). Those are demo academies by the seed's own policy, so a stand-in answer is the real demo set
  * plus this file's test academy: every one of the account's academies must still be a demo academy.
+ * Rule from 8d4ddec6da "feat(identity): seed sign-in also requires the account's academies to be demo academies"
+ * (onlyDemoAcademies over every active membership); the seed's memberships come from 8b8fefdee8 "feat(backend): 15-day
+ * trial + read-only, demo seed in the backend, ported fixture tests" (tenancy dev-seed.ts addMembership).
  */
 const tenancyDemoTenantIds = tenancy.demoTenantIds;
 const realDemoTenantIds = async (): Promise<string[]> => {
@@ -300,7 +303,8 @@ describe("Dev tools seed sign-in: who may be signed in", () => {
       await refusalOf(seedSignIn(LOCAL, other.email, await adapter(), demoOf([tenantId]))),
     ).toBe("not_demo_academy");
     const out = await seedSignIn(LOCAL, other.email, await adapter(), demoOf([tenantId, real]));
-    // Exactly the account's academies: the two test academies plus any real demo academy the seed put it in.
+    // Exactly the account's academies: the two test academies plus any real demo academy the seed put it in
+    // (8d4ddec6da: seedSignIn answers every active membership's academy, each one a demo academy).
     const demoNow = await realDemoTenantIds();
     const seeded = (await activeMembershipsOf(otherId))
       .map((m) => m.tenantId)

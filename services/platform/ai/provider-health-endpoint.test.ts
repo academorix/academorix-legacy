@@ -81,6 +81,9 @@ describe("GET /ai/operator/providers (ACA-1389)", () => {
     // A real Impersonation Session (spec 046), opened as the platform/support tests open one: the academy's owner grants
     // support access and a roster operator enters it. The middleware records the request first (nothing is served
     // unrecorded, 4.5), then the handler itself refuses: this is the operator console's endpoint, never a support one.
+    // Middleware rule: 53fe674bbf "feat(support): consented, audited support access (spec 046) — backend + contract"
+    // (lib/impersonation.ts); handler rule: 65f466bdfc "feat(ai,ops): health line per AI provider on Ops > System
+    // health (ACA-1389)".
     const W: SupportWorld = await supportWorld("aiphs");
     const g = await support.createGrant(
       {
@@ -148,7 +151,8 @@ describe("GET /ai/operator/providers (ACA-1389)", () => {
     expect(rows.map((r) => r.memberUserId)).toEqual([W.owner.userID, W.operator.userID]);
     await support.exitSession({ id: entered.sessionId }, { authData: W.operator });
 
-    // A session the Support Service cannot record is refused before the handler runs, and serves nothing.
+    // A session the Support Service cannot record is refused before the handler runs, and serves nothing: the
+    // middleware answers `unavailable` when `beginImpersonatedRequest` fails (53fe674bbf, lib/impersonation.ts begin).
     const madeUp: AuthData = {
       ...operator,
       actingFor: {

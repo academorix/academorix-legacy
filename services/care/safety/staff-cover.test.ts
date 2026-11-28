@@ -110,6 +110,8 @@ describe("staffCover", () => {
     const r = await safety.staffCover({ userIds: [aider, lapsed, lead] }, as(A.owner));
     // Every string VALUE in the answer is checked against the whole forbidden set, on word boundaries: a value "Lea" or
     // "Lea Lead" still fails, while a key such as `safeguardingLead` is not a value and does not match.
+    // The answer carries that key since 18354999d7 "feat(workforce): the insight board for today and a period, safety
+    // staffCover (ACA-1358)" (safety internal.ts StaffCoverWire), which a match on the whole JSON text caught.
     const forbidden = /\b(1234|Test issuer|Aida|Lars|Lea)\b/;
     const values: string[] = [];
     const walk = (v: unknown): void => {

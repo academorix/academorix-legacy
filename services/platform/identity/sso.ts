@@ -89,6 +89,9 @@ function keyring(): Keyring {
 }
 
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
+/** Which account a provider's subject is: SHA-256 of connection and subject, never the raw value. */
+export const subjectHashOf = (connectionId: string, subject: string) =>
+  sha(`${connectionId}:${subject}`);
 const STATE_TTL_MS = 10 * 60_000;
 
 const DISCOVER_IP = {
@@ -160,7 +163,7 @@ function academyAdmin(): { a: AuthData; realm: SsoRealm } {
 
 /* ------------------------------------------------------------------------ connections */
 
-interface ConnectionRow {
+export interface ConnectionRow {
   id: string;
   realm_kind: SsoRealmKind;
   realm_id: string;
@@ -1002,13 +1005,19 @@ export async function oidcDiscovery(
 
 /* ------------------------------------------------------------------------------ states */
 
-async function newState(input: {
+/** Why a provider round trip was started: a sign-in, an admin's test, or a step-up (sso-step-up.ts). */
+export type SsoStatePurpose = "sign_in" | "test" | "step_up";
+
+export async function newState(input: {
   connectionId: string;
-  purpose: "sign_in" | "test";
+  purpose: SsoStatePurpose;
   returnHost: string | null;
   startedBy: string | null;
   verifier?: string;
   nonce?: string;
+  /** A step-up only: the session that asked, and the path of the realm host to return to. */
+  sessionId?: string | null;
+  returnPath?: string | null;
 }): Promise<string> {
   const state = randomBytes(32).toString("base64url");
   const sealed = input.verifier
@@ -1016,10 +1025,11 @@ async function newState(input: {
     : null;
   await db.exec`
     INSERT INTO sso_states (state_hash, connection_id, purpose, return_host, verifier_sealed,
-      verifier_key_id, nonce_hash, started_by, expires_at)
+      verifier_key_id, nonce_hash, started_by, session_id, return_path, expires_at)
     VALUES (${sha(state)}, ${input.connectionId}, ${input.purpose}, ${input.returnHost},
       ${sealed?.blob ?? null}, ${sealed?.keyId ?? null}, ${input.nonce ? sha(input.nonce) : null},
-      ${input.startedBy}, ${new Date(Date.now() + STATE_TTL_MS)})`;
+      ${input.startedBy}, ${input.sessionId ?? null}, ${input.returnPath ?? null},
+      ${new Date(Date.now() + STATE_TTL_MS)})`;
   await db.exec`DELETE FROM sso_states WHERE expires_at < now() - interval '1 hour'`;
   await db.exec`DELETE FROM sso_saml_requests WHERE created_at < now() - interval '1 hour'`;
   return state;
@@ -1030,10 +1040,13 @@ async function newTestTicket(connectionId: string, by: string): Promise<string> 
   return newState({ connectionId, purpose: "test", returnHost: null, startedBy: by });
 }
 
-interface UsedState {
+export interface UsedState {
   saml_request_id: string | null;
   connection_id: string;
-  purpose: "sign_in" | "test";
+  purpose: SsoStatePurpose;
+  /** A step-up's session (the one to stamp) and where on the realm host to return. */
+  session_id: string | null;
+  return_path: string | null;
   return_host: string | null;
   verifier_sealed: string | null;
   verifier_key_id: string | null;
@@ -1047,7 +1060,7 @@ export async function takeState(state: string): Promise<UsedState | null> {
     UPDATE sso_states SET used_at = now()
     WHERE state_hash = ${sha(state ?? "")} AND used_at IS NULL AND expires_at > now()
     RETURNING connection_id, purpose, return_host, verifier_sealed, verifier_key_id, nonce_hash,
-      started_by, saml_request_id`;
+      started_by, saml_request_id, session_id, return_path`;
 }
 
 /** Where the browser goes to sign in at the provider. */
@@ -1086,7 +1099,7 @@ export async function beginSso(query: {
   test?: string;
 }): Promise<string | null> {
   let conn: ConnectionRow | null = null;
-  let purpose: "sign_in" | "test" = "sign_in";
+  let purpose: SsoStatePurpose = "sign_in";
   let returnHost: string | null = null;
   let startedBy: string | null = null;
   if (query.test) {
@@ -1347,7 +1360,7 @@ export async function settleClaims(conn: ConnectionRow, claims: SsoClaims): Prom
         WHERE connection_id = ${conn.id} AND domain = ${domain} AND status = 'verified'`
     : null;
   if (!email || !onDomain) return { ok: false, reason: "email_not_on_domain" };
-  const subject = sha(`${conn.id}:${claims.subject}`);
+  const subject = subjectHashOf(conn.id, claims.subject);
   const linked = await db.queryRow<{ user_id: string }>`
     SELECT user_id FROM sso_identities WHERE connection_id = ${conn.id} AND subject_hash = ${subject}`;
   const byEmail = await db.queryRow<{ id: string }>`SELECT id FROM "user" WHERE email = ${email}`;

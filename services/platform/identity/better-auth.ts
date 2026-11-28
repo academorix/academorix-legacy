@@ -58,7 +58,7 @@ import { isOperatorCached } from "./impersonation";
 import { passwordPolicyPlugin } from "./password-policy";
 import { asSecondFactor, secondFactorForPath } from "./second-factor";
 import { assertNoTrustedOriginsEnv } from "./trusted-origins-env";
-import { signInMethodForPath } from "./sign-in-method";
+import { signInMethodFor } from "./sign-in-method";
 import { markAppSession, noteSignIn, sessionClientOf } from "./sign-in-alert";
 import { signInLockoutPlugin } from "./sign-in-lockout";
 import { siteOriginGuardPlugin } from "./site-origin-guard";
@@ -430,7 +430,7 @@ function create(
                 ...session,
                 secondFactor,
                 secondFactorAt: secondFactor ? new Date() : null,
-                signInMethod: signInMethodForPath(ctx?.path),
+                signInMethod: signInMethodFor(ctx),
               },
             };
           },
@@ -471,6 +471,8 @@ function create(
         // Sign-in by realm, step e: how the session was made, and the provider's MFA (SSO).
         signInMethod: { type: "string", required: false, input: false },
         providerMfa: { type: "boolean", required: false, input: false },
+        // AuthRealmStates F: a single sign-on step-up, set only by sso-step-up.ts, never input.
+        ssoStepUpAt: { type: "date", required: false, input: false },
       },
     },
     user: {

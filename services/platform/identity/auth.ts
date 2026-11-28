@@ -78,6 +78,8 @@ interface Identified {
   secondFactor?: SecondFactor | null;
   /** When the session last proved a second factor (lib/step-up.ts); session credentials only. */
   secondFactorAt?: string | null;
+  /** When the session last confirmed through its realm's single sign-on (sso-step-up.ts). */
+  ssoStepUpAt?: string | null;
   /** When the session row was created (the operator session policy counts from it). */
   sessionCreatedAt?: string | null;
   /** An API key's access (read-only keys have every write refused). */
@@ -147,6 +149,7 @@ async function identify(p: AuthParams): Promise<Identified | null> {
     impersonationId?: string | null;
     secondFactor?: string | null;
     secondFactorAt?: Date | string | null;
+    ssoStepUpAt?: Date | string | null;
     realmKind?: string | null;
     realmId?: string | null;
     lastActiveAt?: Date | string | null;
@@ -167,6 +170,7 @@ async function identify(p: AuthParams): Promise<Identified | null> {
     impersonationId: session.impersonationId ?? null,
     secondFactor: asSecondFactor(session.secondFactor),
     secondFactorAt: session.secondFactorAt ? new Date(session.secondFactorAt).toISOString() : null,
+    ssoStepUpAt: session.ssoStepUpAt ? new Date(session.ssoStepUpAt).toISOString() : null,
     sessionCreatedAt: session.createdAt ? new Date(session.createdAt).toISOString() : null,
     realmKind: session.realmKind ?? null,
     realmId: session.realmId ?? null,
@@ -269,6 +273,7 @@ export async function authDataFor(
       operator: false,
       secondFactor: id.secondFactor ?? null,
       secondFactorAt: id.secondFactorAt ?? null,
+      ssoStepUpAt: id.ssoStepUpAt ?? null,
       actingFor: null,
       activeScopePath: null,
       grants: [],
@@ -350,6 +355,8 @@ export async function authDataFor(
       actingFor || (operatorPolicy && !operatorPolicy[1]) ? null : (id.secondFactor ?? null),
     secondFactorAt:
       actingFor || (operatorPolicy && !operatorPolicy[1]) ? null : (id.secondFactorAt ?? null),
+    // An organization realm's single sign-on step-up; never inside an Impersonation Session.
+    ssoStepUpAt: actingFor ? null : (id.ssoStepUpAt ?? null),
     ...(operatorPolicy ? { operatorSession: operatorPolicy[0] } : {}),
     ...(sessionLocked ? { sessionLocked: true } : {}),
     actingFor,

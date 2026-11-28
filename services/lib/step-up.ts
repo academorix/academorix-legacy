@@ -148,3 +148,42 @@ export async function requireEnrolledSecondFactor(
     SECOND_FACTOR_ENROLMENT_REQUIRED,
   );
 }
+
+/*
+ * Single sign-on step-up (AuthRealmStates F, CTO 28 Nov 2026): in an authority's realm a record that
+ * names a person opens only after the person confirmed again through the authority's own identity
+ * provider ("Confirm with your <provider> account"), not on a recent sign-in or an authenticator
+ * code. Identity stamps the session row (`ssoStepUpAt`) only when the provider's verified answer
+ * names the person who asked, for the session that asked (identity sso-step-up.ts); the authHandler
+ * reads it into AuthData. Board F: "and again after 10 minutes".
+ */
+
+/** How long a single sign-on confirmation opens named records. */
+export const SSO_STEP_UP_MAX_AGE_MS = 10 * 60_000;
+
+/** The refusal apps show (Oversight opens "Confirm it's you to open this record"). */
+export const SSO_STEP_UP_REQUIRED =
+  "confirm with your organization's single sign-on before a record that names a person opens";
+
+/**
+ * Whether this session confirmed through its realm's single sign-on in the last ten minutes. Never
+ * for an Impersonation Session (an operator never proves the member's identity), never for a stamp
+ * from the future beyond a minute of clock skew.
+ */
+export function hasFreshSsoStepUp(
+  a: Pick<AuthData, "actingFor"> & Pick<Partial<AuthData>, "ssoStepUpAt">,
+  now = Date.now(),
+): boolean {
+  if (a.actingFor || !a.ssoStepUpAt) return false;
+  const at = Date.parse(a.ssoStepUpAt);
+  return Number.isFinite(at) && at <= now + 60_000 && now - at <= SSO_STEP_UP_MAX_AGE_MS;
+}
+
+/** `permission_denied` (`sso_step_up_required`) unless the session confirmed through single sign-on just now. */
+export function requireFreshSsoStepUp(
+  a: Pick<AuthData, "actingFor"> & Pick<Partial<AuthData>, "ssoStepUpAt">,
+  now = Date.now(),
+): void {
+  if (!hasFreshSsoStepUp(a, now))
+    throw coded.permissionDenied("sso_step_up_required", SSO_STEP_UP_REQUIRED);
+}

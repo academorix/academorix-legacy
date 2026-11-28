@@ -123,6 +123,13 @@ export interface AuthData<Authority = never> {
    */
   secondFactorAt?: string | null;
   /**
+   * When the session last confirmed through its realm's single sign-on provider (a step-up before a
+   * record that names a person: identity sso-step-up.ts, AuthRealmStates F). Read from the session
+   * row by the authHandler; null for a JWT, an API key and an Impersonation Session.
+   * lib/step-up.ts `hasFreshSsoStepUp` decides whether it is fresh.
+   */
+  ssoStepUpAt?: string | null;
+  /**
    * Present only for a roster member's own session (never an API key or an Impersonation
    * Session): where that session stands against the operator session policy
    * (identity/operator-session.ts — a maximum age and an idle timeout that are shorter than a

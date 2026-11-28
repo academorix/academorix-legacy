@@ -364,6 +364,51 @@ export function emailDomainAllowed(policy: SignInPolicy, email: string): boolean
   return !!domain && list.some((d) => domain === d || domain.endsWith(`.${d}`));
 }
 
+/*
+ * Guests of an organization that requires single sign-on (owner decision, option A, FIG-88,
+ * 28 Nov 2026; board OrgSignInPolicy "People outside elitegroup.ae"). The single sign-on rule binds
+ * the identities on the organization's VERIFIED single sign-on domains. Anyone else the
+ * organization added is a guest: a guest signs in with a passkey or an email code, and never holds
+ * an owner or admin role there (refused when granted, and refused at sign-in if found). An
+ * organization with no verified domain has no guests: the rule then binds every member, as before
+ * (single sign-on, or an owner's break-glass passkey), so losing a domain never opens a way in.
+ * Classified on every check from the domains verified at that moment: a domain verified or removed
+ * re-classifies the next sign-in and the next grant.
+ */
+
+/** The ways in an off-domain guest has while single sign-on is required. */
+export const ORG_GUEST_SIGN_IN_METHODS: readonly SignInMethod[] = ["passkey", "email_code"];
+
+/** Organization roles a guest can never hold while single sign-on is required. */
+export const ORG_GUEST_FORBIDDEN_ROLES: readonly string[] = ["owner", "admin"];
+
+/** The domain of an address, lower case, or null when it has none. */
+export function emailDomainOf(email: string | null | undefined): string | null {
+  const e = (email ?? "").trim().toLowerCase();
+  const at = e.lastIndexOf("@");
+  const domain = at > 0 ? e.slice(at + 1).replace(/\.$/, "") : "";
+  return domain || null;
+}
+
+/**
+ * Whether an address is a guest's: the organization verified at least one domain and this address
+ * is on none of them (exact domain match, as single sign-on itself checks). No address is never on
+ * a domain, so it is a guest's too.
+ */
+export function isOrganizationGuest(
+  email: string | null | undefined,
+  verifiedDomains: readonly string[],
+): boolean {
+  const verified = verifiedDomains.map((d) => d.trim().toLowerCase()).filter(Boolean);
+  if (verified.length === 0) return false;
+  const domain = emailDomainOf(email);
+  return !domain || !verified.includes(domain);
+}
+
+/** Whether an organization role may be held by a guest of an organization requiring single sign-on. */
+export const guestMayHoldRole = (role: string): boolean =>
+  !ORG_GUEST_FORBIDDEN_ROLES.includes(role);
+
 /** Whether a session made with `method` satisfies the policy's required methods. */
 export function methodSatisfies(policy: SignInPolicy, method: SignInMethod | null): boolean {
   if (!method || !policy.methods.allowed.includes(method)) return false;

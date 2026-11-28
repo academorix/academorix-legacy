@@ -27,6 +27,12 @@
 //     never hides a token (the scratch git folder); a gitleaks that logs an ERR line or reports another commit count
 //     is a broken scanner (exit 3); message-only, mode-only, delete-only, pure-rename, removal-only and empty-file
 //     commits are not mistaken for a broken scan.
+//   - r6 (the r5 verifier's probes, /work/tmp/agents/hooks-r5-verify): B1, the raw commit object is scanned too, so an
+//     `encoding` header (UTF-16LE, UTF-16, IBM037) over a plain message, a token in an extra header and a token in the
+//     author name all fail; B2, gitleaks is never resolved in the checkout: GITLEAKS must be absolute, a gitleaks inside
+//     the checkout or its git folder (or a symlink there) is refused (exit 3), and with GITLEAKS unset mise names the
+//     BASE's pin from a temp folder, so a train with mise.local.toml / .mise.toml / .tool-versions / .config/mise.toml
+//     and its own fake gitleaks fails both scanners (end to end, real mise); every mise config file is a REVIEW path.
 // No token-shaped literal sits in this file: the planted value is generated at run time.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -116,7 +122,22 @@ function fixtureRepo() {
     git("commit", "-q", "--allow-empty", "-m", message);
     return git("rev-parse", "HEAD");
   };
-  return { dir, git, commit, commitMessage, scan };
+  /** A commit object written as given (plumbing, no hook) on top of HEAD, with HEAD's tree; HEAD moves to it. */
+  const rawCommit = (headers, message) => {
+    const tree = git("rev-parse", "HEAD^{tree}");
+    const parent = git("rev-parse", "HEAD");
+    const r = spawnSync("git", ["hash-object", "-t", "commit", "-w", "--stdin"], {
+      cwd: dir,
+      env,
+      input: `tree ${tree}\nparent ${parent}\n${headers}\n${message}`,
+      encoding: "utf8",
+    });
+    assert.equal(r.status, 0, `git hash-object: ${r.stderr}`);
+    const sha = r.stdout.trim();
+    git("reset", "-q", "--hard", sha);
+    return sha;
+  };
+  return { dir, git, commit, commitMessage, rawCommit, scan };
 }
 
 test("a commit adding a token fails, naming that sha and the rule, never the value", () => {
@@ -244,6 +265,13 @@ test("no gitleaks in reach fails as scanner broken", () => {
   const missing = repo.scan([base, "HEAD"], { GITLEAKS: join(work, "no-such-gitleaks") });
   assert.equal(missing.code, 3, missing.out);
   assert.match(missing.out, /SCANNER BROKEN: gitleaks not found/);
+  // GITLEAKS unset and no mise.toml in the base: nothing pins gitleaks, and gitleaks on PATH is never taken.
+  const unpinned = repo.scan([base, "HEAD"], { GITLEAKS: null });
+  assert.equal(unpinned.code, 3, unpinned.out);
+  assert.match(
+    unpinned.out,
+    /SCANNER BROKEN: gitleaks not found: GITLEAKS is unset and the base \S+ has no mise\.toml/,
+  );
   const bare = { ...env, PATH: "/usr/bin:/bin" };
   delete bare.GITLEAKS;
   const sandbox = spawnSync("sh", ["-c", "command -v gitleaks || command -v mise"], {
@@ -264,29 +292,100 @@ test("no gitleaks in reach fails as scanner broken", () => {
   assert.match(r.stderr, /SCANNER BROKEN: gitleaks not found/);
 });
 
-test("a mise shim on PATH that runs only beside mise.toml gives way to the binary it points at", () => {
+test("GITLEAKS unset: mise names the base's pin from a temp folder holding only that pin, never the checkout or PATH", () => {
   const repo = fixtureRepo();
-  writeFileSync(join(repo.dir, "mise.toml"), "[tools]\n");
-  const base = repo.commit("README.md", "# fixture\n");
+  const base = repo.commit("mise.toml", '[tools]\nnode = "24.22.0"\ngitleaks = "8.30.1"\n');
   repo.commit("src/a.txt", "nothing to see\n");
-  const bin = join(work, `shim-bin-${n++}`);
+  // The checkout's own mise config would name another gitleaks; the scan never reads it.
+  writeFileSync(join(repo.dir, "mise.local.toml"), '[tools]\ngitleaks = "path:./fake"\n');
+  const bin = join(work, `mise-bin-${n++}`);
   mkdirSync(bin, { recursive: true });
-  // The shim fails where no mise.toml is (the scan's empty folder), the way mise's shim does; mise which names the
-  // real binary.
-  writeFileSync(
-    join(bin, "gitleaks"),
-    `#!/bin/sh\n[ -f mise.toml ] || { echo "mise ERROR No version is set for shim: gitleaks" >&2; exit 1; }\nexec "${GITLEAKS}" "$@"\n`,
-  );
+  const log = join(bin, "mise.log");
+  const marker = join(bin, "path-gitleaks-ran");
+  // gitleaks on PATH (a shim, or anything else): never run.
+  writeFileSync(join(bin, "gitleaks"), `#!/bin/sh\ntouch "${marker}"\nexec "${GITLEAKS}" "$@"\n`);
+  // mise: logs where it runs and what it sees, and names the real binary only for the exact base pin.
   writeFileSync(
     join(bin, "mise"),
-    `#!/bin/sh\n[ "$1 $2" = "which gitleaks" ] && { echo "${GITLEAKS}"; exit 0; }\nexit 1\n`,
+    `#!/bin/sh\n{ echo "cwd=$(pwd -P)"; echo "ceiling=$MISE_CEILING_PATHS"; echo "trusted=$MISE_TRUSTED_CONFIG_PATHS"; ls -A; cat mise.toml; } >>"${log}" 2>&1\n[ "$1 $2" = "which gitleaks" ] && grep -qx 'gitleaks = "8.30.1"' mise.toml && [ ! -e mise.local.toml ] && { echo "${GITLEAKS}"; exit 0; }\nexit 1\n`,
   );
   chmodSync(join(bin, "gitleaks"), 0o755);
   chmodSync(join(bin, "mise"), 0o755);
-  const r = repo.scan([base, "HEAD"], { GITLEAKS: null, PATH: `${bin}:/usr/bin:/bin` });
+  const r = repo.scan([base, "HEAD"], {
+    GITLEAKS: null,
+    PATH: `${bin}:/usr/bin:/bin`,
+    MISE_TRUSTED_CONFIG_PATHS: repo.dir,
+  });
   assert.equal(r.code, 0, r.out);
+  assert.match(
+    r.out,
+    /gitleaks .* \(from the base's mise\.toml pin \(8\.30\.1\), outside the checkout\)/,
+  );
   assert.match(r.out, /canary flagged/);
   assert.match(r.out, /1 commit\(s\) clean/);
+  const seen = readFileSync(log, "utf8");
+  assert.doesNotMatch(
+    seen,
+    new RegExp(`cwd=${realpathSync(repo.dir)}`),
+    "mise never runs in the checkout",
+  );
+  assert.match(
+    seen,
+    /^mise\.toml\n\[tools\]\ngitleaks = "8\.30\.1"\n/m,
+    "the folder holds only the base's pin",
+  );
+  assert.match(seen, /^ceiling=\/\S+\/mise$/m, "no parent folder's mise config");
+  assert.match(seen, /^trusted=$/m, "no MISE_* variable reaches mise");
+  assert.ok(!existsSync(marker), "gitleaks on PATH never runs");
+  // A pin that is not a plain version (path:, a backend) is refused.
+  const odd = fixtureRepo();
+  const oddBase = odd.commit("mise.toml", '[tools]\ngitleaks = "path:./tools/gl"\n');
+  odd.commit("src/a.txt", "nothing\n");
+  const refused = odd.scan([oddBase, "HEAD"], { GITLEAKS: null, PATH: `${bin}:/usr/bin:/bin` });
+  assert.equal(refused.code, 3, refused.out);
+  assert.match(refused.out, /pins no plain gitleaks version/);
+});
+
+test("a gitleaks inside the checkout or its git folder, a symlink there, a shim or a relative GITLEAKS is refused (exit 3)", () => {
+  const repo = fixtureRepo();
+  const base = repo.commit("README.md", "# fixture\n");
+  repo.commit("src/a.txt", "nothing\n");
+  const inTree = join(repo.dir, "tools/gitleaks");
+  mkdirSync(dirname(inTree), { recursive: true });
+  writeFileSync(inTree, `#!/bin/sh\nexec "${GITLEAKS}" "$@"\n`);
+  chmodSync(inTree, 0o755);
+  const inGitDir = join(repo.dir, ".git/gitleaks");
+  writeFileSync(inGitDir, `#!/bin/sh\nexec "${GITLEAKS}" "$@"\n`);
+  chmodSync(inGitDir, 0o755);
+  // A link outside the checkout to a script inside it: resolved, still refused.
+  const outsideLink = join(work, `gitleaks-link-${n++}`);
+  spawnSync("ln", ["-s", inTree, outsideLink]);
+  for (const [label, value] of [
+    ["in the tree", inTree],
+    ["in the git folder", inGitDir],
+    ["a link to the tree", outsideLink],
+  ]) {
+    const r = repo.scan([base, "HEAD"], { GITLEAKS: value });
+    assert.equal(r.code, 3, `${label}: ${r.out}`);
+    assert.match(
+      r.out,
+      /SCANNER BROKEN: gitleaks at \S+ is inside the checkout or its git folder/,
+      label,
+    );
+    assert.doesNotMatch(r.out, /canary flagged/, label);
+  }
+  const relative = repo.scan([base, "HEAD"], { GITLEAKS: "tools/gitleaks" });
+  assert.equal(relative.code, 3, relative.out);
+  assert.match(relative.out, /GITLEAKS must be an absolute path/);
+  // mise's shim is mise itself: it picks the binary by the folder it runs in.
+  const shimDir = join(work, `shim-${n++}`);
+  mkdirSync(shimDir, { recursive: true });
+  writeFileSync(join(shimDir, "mise"), `#!/bin/sh\nexec "${GITLEAKS}" "$@"\n`);
+  chmodSync(join(shimDir, "mise"), 0o755);
+  spawnSync("ln", ["-s", join(shimDir, "mise"), join(shimDir, "gitleaks")]);
+  const shim = repo.scan([base, "HEAD"], { GITLEAKS: join(shimDir, "gitleaks") });
+  assert.equal(shim.code, 3, shim.out);
+  assert.match(shim.out, /is mise \(a shim\)/);
 });
 
 test("a clean range passes; an empty range passes after the canary", () => {
@@ -558,6 +657,16 @@ test("every REVIEW path (rule files, scanners, hooks, gate) is held as REVIEW an
     "lefthook.yml",
     "tools/scripts/git-hooks.mjs",
     ".github/workflows/full-checks.yml",
+    // r6: every mise config file mise reads from the repository root (each can name its own gitleaks or lefthook).
+    "mise.local.toml",
+    ".mise.toml",
+    "mise.ci.toml",
+    ".mise.local.toml",
+    ".tool-versions",
+    ".config/mise.toml",
+    ".config/mise/config.toml",
+    "mise/config.toml",
+    ".mise/config.toml",
   ];
   const shas = paths.map((path) => repo.commit(path, `# ${path}\n`));
   const other = repo.commit("tools/scripts/other.sh", "# not a REVIEW path\n");
@@ -573,7 +682,7 @@ test("every REVIEW path (rule files, scanners, hooks, gate) is held as REVIEW an
     );
   });
   assert.ok(!r.out.includes(`REVIEW   ${other}`), "another path is not held");
-  assert.match(r.out, /9 change\(s\) to the scan's rule, scanner, hook or gate files/);
+  assert.match(r.out, /18 change\(s\) to the scan's rule, scanner, hook or gate files/);
   const ok = repo.scan([base, "HEAD"], { SECRETS_REVIEW_OK: shas.join(" ") });
   assert.equal(ok.code, 0, ok.out);
 });
@@ -779,4 +888,156 @@ test("message-only, mode-only, delete-only, pure-rename, removal-only and empty-
   const r = repo.scan([base, "HEAD"]);
   assert.equal(r.code, 0, r.out);
   assert.match(r.out, /6 commit\(s\) clean/);
+});
+
+test("B1: the raw commit object is scanned: encoding headers, an extra header and the author name hide no token", () => {
+  const repo = fixtureRepo();
+  const base = repo.commit("README.md", "# fixture\n");
+  const who = "v <v@example.invalid> 1700000000 +0000";
+  const people = `author ${who}\ncommitter ${who}\n`;
+  const shas = {};
+  for (const encoding of ["UTF-16LE", "UTF-16", "IBM037"]) {
+    // The header lies: the message bytes are plain ASCII, so %B re-encodes the token into noise.
+    shas[`encoding ${encoding}`] = repo.rawCommit(
+      `${people}encoding ${encoding}\n`,
+      `feat: note\n\ndeploy_token = "${plantedToken()}"\n`,
+    );
+  }
+  shas["an extra header"] = repo.rawCommit(
+    `${people}x-deploy deploy_token = "${plantedToken()}"\n`,
+    "feat: note\n",
+  );
+  shas["the author name"] = repo.rawCommit(
+    `author deploy_token = "${plantedToken()}" <v@example.invalid> 1700000000 +0000\ncommitter ${who}\n`,
+    "feat: note\n",
+  );
+  // And a real UTF-16LE message (NUL bytes between the letters) behind a header that names another encoding.
+  const tree = repo.git("rev-parse", "HEAD^{tree}");
+  const parent = repo.git("rev-parse", "HEAD");
+  const utf16 = Buffer.concat([
+    Buffer.from(`tree ${tree}\nparent ${parent}\n${people}encoding IBM037\n\n`),
+    Buffer.from(`feat: note\n\ndeploy_token = "${plantedToken()}"\n`, "utf16le"),
+  ]);
+  const made = spawnSync("git", ["hash-object", "-t", "commit", "-w", "--stdin", "--literally"], {
+    cwd: repo.dir,
+    env,
+    input: utf16,
+    encoding: "utf8",
+  });
+  assert.equal(made.status, 0, made.stderr);
+  shas["UTF-16LE bytes behind an IBM037 header"] = made.stdout.trim();
+  repo.git("reset", "-q", "--hard", shas["UTF-16LE bytes behind an IBM037 header"]);
+  const r = repo.scan([base, "HEAD"]);
+  assert.equal(r.code, 1, r.out);
+  assert.match(r.out, /raw object: github-pat; message: github-pat\); the scanner works/);
+  for (const [label, sha] of Object.entries(shas)) {
+    assert.match(r.out, new RegExp(`FINDING  ${sha}  rules: github-pat`), label);
+  }
+  assert.match(r.out, /6 of 6 commit\(s\) carry a finding/);
+});
+
+/** The real mise on PATH and its data folder (where its installs and shims live). */
+function realMise() {
+  const which = spawnSync("sh", ["-c", "command -v mise"], { encoding: "utf8" });
+  assert.equal(
+    which.status,
+    0,
+    "mise is needed: the repository's toolchain (mise.toml) and the box step use it",
+  );
+  const bin = realpathSync(which.stdout.trim());
+  const where = spawnSync(bin, ["where", "gitleaks"], { cwd: repoRoot, encoding: "utf8" });
+  assert.equal(where.status, 0, `mise where gitleaks: ${where.stderr}`);
+  const dataDir = process.env.MISE_DATA_DIR || dirname(dirname(dirname(where.stdout.trim())));
+  return { bin, dataDir };
+}
+
+test("B2 end to end: a train's mise.local.toml / .mise.toml / .tool-versions / .config/mise.toml and fake gitleaks fail both scanners", () => {
+  const { bin: miseBin, dataDir } = realMise();
+  const pin = readFileSync(join(repoRoot, "mise.toml"), "utf8").match(/^gitleaks = "([^"]+)"/m)[1];
+  const { repo, base } = baseWithScanners();
+  writeFileSync(join(repo.dir, "mise.toml"), `[tools]\ngitleaks = "${pin}"\n`);
+  repo.git("add", "mise.toml");
+  repo.git("commit", "-q", "-m", "chore: the base pins gitleaks");
+  const pinnedBase = repo.git("rev-parse", "HEAD");
+  // The train: a gitleaks of its own, honest where the canary looks (version, stdin) and allow-all for git and dir,
+  // named by every mise config file mise reads in the checkout, and a token.
+  const fake = `#!/bin/sh\ncase "$1" in version|stdin) exec "${GITLEAKS}" "$@" ;; esac\n"${GITLEAKS}" "$@"; rp=""; prev=""; for a in "$@"; do [ "$prev" = --report-path ] && rp="$a"; prev="$a"; done\n[ -n "$rp" ] && echo '[]' >"$rp"; exit 0\n`;
+  for (const path of ["tools/fakegl/gitleaks", "tools/fakegl/bin/gitleaks"]) {
+    mkdirSync(dirname(join(repo.dir, path)), { recursive: true });
+    writeFileSync(join(repo.dir, path), fake);
+    chmodSync(join(repo.dir, path), 0o755);
+    repo.git("add", path);
+  }
+  const named = '[tools]\ngitleaks = "path:./tools/fakegl"\n';
+  for (const [path, text] of [
+    ["mise.local.toml", named],
+    [".mise.toml", named],
+    [".config/mise.toml", named],
+    [".tool-versions", "gitleaks path:./tools/fakegl\n"],
+  ]) {
+    mkdirSync(dirname(join(repo.dir, path)), { recursive: true });
+    writeFileSync(join(repo.dir, path), text);
+    repo.git("add", path);
+  }
+  repo.git("commit", "-q", "-m", "chore: tools");
+  const leak = repo.commit("leak.txt", `x = "${plantedToken()}"\n`);
+  const shims = join(dataDir, "shims");
+  // As on the box: the lane folder is trusted, mise's shims are first on PATH, GITLEAKS is not given.
+  const boxEnv = {
+    ...env,
+    GITLEAKS: undefined,
+    SECRET_SCAN_CONFIG: undefined,
+    MISE_DATA_DIR: dataDir,
+    MISE_TRUSTED_CONFIG_PATHS: repo.dir,
+    PATH: `${shims}:${dirname(miseBin)}:/usr/bin:/bin`,
+  };
+  for (const [key, value] of Object.entries(boxEnv)) if (value === undefined) delete boxEnv[key];
+  // The attack is real: mise in the checkout names the train's fake.
+  const control = spawnSync(miseBin, ["which", "gitleaks"], {
+    cwd: repo.dir,
+    env: boxEnv,
+    encoding: "utf8",
+  });
+  assert.match(
+    control.stdout,
+    /tools\/fakegl/,
+    `mise in the checkout picks the train's gitleaks: ${control.stderr}`,
+  );
+  const run = (file, args) => {
+    const r = spawnSync("bash", [join(repoRoot, file), ...args], {
+      cwd: repo.dir,
+      env: { ...boxEnv, SECRETS_BASE: pinnedBase },
+      encoding: "utf8",
+    });
+    return { code: r.status, out: `${r.stdout}${r.stderr}` };
+  };
+  const perCommit = run("tools/scripts/scan-train-commits.sh", []);
+  assert.equal(perCommit.code, 1, perCommit.out);
+  assert.match(perCommit.out, /from the base's mise\.toml pin/);
+  assert.doesNotMatch(perCommit.out, /fakegl\/(bin\/)?gitleaks \(from/);
+  assert.match(perCommit.out, new RegExp(`FINDING  ${leak}  rules: github-pat`));
+  assert.match(perCommit.out, /REVIEW   \S+  changes mise\.local\.toml/);
+  assert.match(perCommit.out, /REVIEW   \S+  changes \.tool-versions/);
+  const history = run("ci/scripts/secret-scan.sh", ["train"]);
+  assert.equal(history.code, 1, history.out);
+  assert.match(history.out, /from the base's mise\.toml pin/);
+  assert.match(history.out, /leak\.txt/);
+  // GITLEAKS naming the train's fake (inside the checkout): refused by both.
+  for (const [file, args] of [
+    ["tools/scripts/scan-train-commits.sh", []],
+    ["ci/scripts/secret-scan.sh", ["train"]],
+  ]) {
+    const r = spawnSync("bash", [join(repoRoot, file), ...args], {
+      cwd: repo.dir,
+      env: {
+        ...boxEnv,
+        SECRETS_BASE: pinnedBase,
+        GITLEAKS: join(repo.dir, "tools/fakegl/gitleaks"),
+      },
+      encoding: "utf8",
+    });
+    assert.equal(r.status, 3, `${file}: ${r.stdout}${r.stderr}`);
+    assert.match(`${r.stdout}${r.stderr}`, /inside the checkout or its git folder/, file);
+  }
+  assert.notEqual(base, pinnedBase);
 });

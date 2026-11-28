@@ -13,11 +13,16 @@
 // .gitleaksignore in the tree is not read as fingerprints; a shallow repository or info/grafts is refused (exit 3);
 // repository config and attributes (color.ui=always, a textconv, diff.algorithm bogus, smudge filters and
 // working-tree-encoding for the tree) change nothing; a gitleaks that logs an ERR line or a wrong count is exit 3.
+// r6 (the r5 verifier's probes): each train commit object is scanned as stored, so an `encoding` header (UTF-16LE,
+// UTF-16, IBM037), an extra header or the author name hides no key; gitleaks is GITLEAKS (absolute, outside the
+// checkout) or the base's mise.toml pin, never the checkout's: a gitleaks inside the checkout is refused (exit 3); and
+// a "leaks found" line fails the scan whatever gitleaks' exit code.
 //
 // No key-shaped literal sits in this file: the "real-looking" value is joined at run time, so the repository's own
 // scan has nothing to report here.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import {
   chmodSync,
   mkdtempSync,
@@ -47,6 +52,8 @@ function gitleaksBinary() {
   );
 }
 const required = process.env.SECRET_SCAN_TEST_REQUIRE_GITLEAKS === "1";
+// The train scope never takes gitleaks from PATH or the checkout: it is passed by absolute path, as the box step does.
+const GITLEAKS = hasGitleaks ? gitleaksBinary() : undefined;
 
 /** Skip when gitleaks is not installed, unless the caller requires it (full-checks.sh secrets does). */
 function needGitleaks(t) {
@@ -70,6 +77,7 @@ const env = {
   GIT_COMMITTER_EMAIL: "test@example.test",
   SECRET_SCAN_CONFIG: config,
 };
+if (GITLEAKS) env.GITLEAKS = GITLEAKS;
 delete env.SECRETS_BASE;
 delete env.GIT_DIR;
 delete env.GIT_INDEX_FILE;
@@ -99,6 +107,24 @@ function fixtureRepo(t) {
   };
   /** Point refs/remotes/origin/<name> at a commit, as CI's checkout (fetch-depth 0) leaves every branch. */
   const remote = (name, sha) => git("update-ref", `refs/remotes/origin/${name}`, sha);
+  /** A commit object written as given (plumbing, no hook) on top of HEAD with HEAD's tree; HEAD moves to it. */
+  const rawCommit = (headers, message) => {
+    const input = Buffer.concat([
+      Buffer.from(
+        `tree ${git("rev-parse", "HEAD^{tree}")}\nparent ${git("rev-parse", "HEAD")}\n${headers}\n`,
+      ),
+      Buffer.isBuffer(message) ? message : Buffer.from(message),
+    ]);
+    const r = spawnSync("git", ["hash-object", "-t", "commit", "-w", "--stdin", "--literally"], {
+      cwd: dir,
+      env,
+      input,
+      encoding: "utf8",
+    });
+    assert.equal(r.status, 0, `git hash-object: ${r.stderr}`);
+    git("reset", "-q", "--hard", r.stdout.trim());
+    return r.stdout.trim();
+  };
   const scan = (mode = "train", extra = {}) => {
     const r = spawnSync("bash", [script, mode], {
       cwd: dir,
@@ -109,7 +135,7 @@ function fixtureRepo(t) {
   };
   git("init", "-q", "-b", "main");
   commit("README.md", "# fixture repository\n", "first");
-  return { dir, git, write, commit, remote, scan };
+  return { dir, git, write, commit, remote, rawCommit, scan };
 }
 
 test("a finding on another branch, outside the train's range, does not fail the train; every-ref still reports it", (t) => {
@@ -394,6 +420,8 @@ test("a gitleaks that logs an ERR line or a wrong commit count is a scan that ca
   r.commit("src/clean.ts", "export const answer = 42;\n");
   assert.equal(r.scan("train", { SECRETS_BASE: base }).status, 0);
   const real = gitleaksBinary();
+  const wrappers = mkdtempSync(join(tmpdir(), "secret-scan-gitleaks-"));
+  t.after(() => rmSync(wrappers, { recursive: true, force: true }));
   for (const [label, sedScript, message] of [
     [
       "an ERR line",
@@ -406,7 +434,8 @@ test("a gitleaks that logs an ERR line or a wrong commit count is a scan that ca
       /gitleaks scanned 0 commit\(s\) of the history, git log -p has 1/,
     ],
   ]) {
-    const wrapper = join(r.dir, `.git/gitleaks-${label.replaceAll(" ", "-")}`);
+    // Outside the checkout: a gitleaks inside it (or its git folder) is refused before it runs.
+    const wrapper = join(wrappers, `gitleaks-${label.replaceAll(" ", "-")}`);
     writeFileSync(
       wrapper,
       `#!/bin/sh\nout="$("${real}" "$@" 2>&1)"; rc=$?\nif [ "$1" = git ]; then printf '%s\\n' "$out" | sed '${sedScript}'; else printf '%s\\n' "$out"; fi\nexit $rc\n`,
@@ -423,4 +452,93 @@ test("an unknown scope is a usage error", (t) => {
   const out = r.scan("everything");
   assert.equal(out.status, 2, out.out);
   assert.match(out.out, /usage: ci\/scripts\/secret-scan\.sh \[train\|all\]/);
+});
+
+test("each train commit object is scanned as stored: encoding headers, an extra header, the author name", (t) => {
+  if (!needGitleaks(t)) return;
+  const r = fixtureRepo(t);
+  const base = r.git("rev-parse", "HEAD");
+  r.git("checkout", "-q", "-b", "train/r6");
+  const who = "v <v@example.invalid> 1700000000 +0000";
+  const people = `author ${who}\ncommitter ${who}\n`;
+  const shas = {};
+  for (const encoding of ["UTF-16LE", "UTF-16", "IBM037"]) {
+    shas[`encoding ${encoding}`] = r.rawCommit(
+      `${people}encoding ${encoding}\n`,
+      `feat: note\n\n${leakLine()}`,
+    );
+  }
+  shas["an extra header"] = r.rawCommit(`${people}x-config ${leakLine().trim()}\n`, "feat: note\n");
+  // A GitHub token shape (rule github-pat), made at run time: the generic rule reads "author apiKey = ..." as no
+  // assignment (its keyword list holds "auth"), which is gitleaks' rule, not this scan.
+  const pat = `${["gh", "p_"].join("")}${randomBytes(27).toString("base64url").replace(/[-_]/g, "x")}`;
+  shas["the author name"] = r.rawCommit(
+    `author deploy_token = "${pat}" <v@example.invalid> 1700000000 +0000\ncommitter ${who}\n`,
+    "feat: note\n",
+  );
+  shas["UTF-16LE bytes behind an IBM037 header"] = r.rawCommit(
+    `${people}encoding IBM037\n`,
+    Buffer.from(`feat: note\n\n${leakLine()}`, "utf16le"),
+  );
+  const out = r.scan("train", { SECRETS_BASE: base });
+  assert.equal(out.status, 1, out.out);
+  assert.match(out.out, /secret scan, commit objects: 6 commit\(s\)/);
+  for (const [label, sha] of Object.entries(shas)) {
+    const rule = label === "the author name" ? "github-pat" : "generic-api-key";
+    assert.match(out.out, new RegExp(`FINDING  ${sha}  rules: ${rule}`), label);
+  }
+  assert.ok(!out.out.includes(REAL_LOOKING), "the value never appears");
+  assert.ok(!out.out.includes(pat), "the token never appears");
+  // A clean commit object passes.
+  const clean = fixtureRepo(t);
+  const cleanBase = clean.git("rev-parse", "HEAD");
+  clean.rawCommit(`${people}encoding UTF-16LE\n`, "feat: note\n");
+  assert.equal(clean.scan("train", { SECRETS_BASE: cleanBase }).status, 0);
+});
+
+test("gitleaks never comes from the checkout: inside it, in its git folder or relative is refused (exit 3)", (t) => {
+  if (!needGitleaks(t)) return;
+  const r = fixtureRepo(t);
+  const base = r.git("rev-parse", "HEAD");
+  r.git("checkout", "-q", "-b", "train/r6b");
+  r.commit("src/clean.ts", "export const answer = 42;\n");
+  const inTree = join(r.dir, "tools/gitleaks");
+  mkdirSync(dirname(inTree), { recursive: true });
+  writeFileSync(inTree, `#!/bin/sh\nexec "${GITLEAKS}" "$@"\n`);
+  chmodSync(inTree, 0o755);
+  const inGitDir = join(r.dir, ".git/gitleaks");
+  writeFileSync(inGitDir, `#!/bin/sh\nexec "${GITLEAKS}" "$@"\n`);
+  chmodSync(inGitDir, 0o755);
+  for (const value of [inTree, inGitDir]) {
+    const out = r.scan("train", { SECRETS_BASE: base, GITLEAKS: value });
+    assert.equal(out.status, 3, `${value}: ${out.out}`);
+    assert.match(out.out, /gitleaks at \S+ is inside the checkout or its git folder/);
+  }
+  const relative = r.scan("train", { SECRETS_BASE: base, GITLEAKS: "tools/gitleaks" });
+  assert.equal(relative.status, 3, relative.out);
+  assert.match(relative.out, /GITLEAKS must be an absolute path/);
+  // GITLEAKS unset and no mise.toml in the base: nothing pins gitleaks; gitleaks on PATH is never taken.
+  const unset = r.scan("train", { SECRETS_BASE: base, GITLEAKS: "" });
+  assert.equal(unset.status, 3, unset.out);
+  assert.match(unset.out, /GITLEAKS is unset and the base \S+ has no mise\.toml/);
+});
+
+test('a "leaks found" line fails the scan whatever gitleaks\' exit code', (t) => {
+  if (!needGitleaks(t)) return;
+  const r = fixtureRepo(t);
+  const base = r.git("rev-parse", "HEAD");
+  r.git("checkout", "-q", "-b", "train/r6c");
+  r.commit("src/config.ts", leakLine(), "add a key");
+  const dir = mkdtempSync(join(tmpdir(), "secret-scan-exit0-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const exit0 = join(dir, "gitleaks");
+  // Runs the real gitleaks (its findings and its "leaks found" line), then exits 0 for git and dir.
+  writeFileSync(
+    exit0,
+    `#!/bin/sh\n"${GITLEAKS}" "$@"; rc=$?\ncase "$1" in git|dir) exit 0 ;; esac\nexit $rc\n`,
+  );
+  chmodSync(exit0, 0o755);
+  const out = r.scan("train", { SECRETS_BASE: base, GITLEAKS: exit0 });
+  assert.equal(out.status, 1, out.out);
+  assert.match(out.out, /leaks found: [1-9]/);
 });

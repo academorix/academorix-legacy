@@ -714,7 +714,9 @@ test("the docs say LEFTHOOK_EXCLUDE (gitleaks above all) and LEFTHOOK_BIN are ow
     assert.match(text, /gitleaks skips binary files/, name);
     assert.match(text, /NUL byte/, name);
     assert.match(text, /secret-scan\.sh/, name);
-    assert.match(text, /author[^.]*committer names/, `${name}: names are not scanned`);
+    // r6: the box scans read the raw commit object, so the names are no longer a gap there.
+    assert.match(text, /raw commit object/, `${name}: the raw commit object is scanned`);
+    assert.match(text, /author \/ committer names/, `${name}: names the author / committer names`);
     assert.match(text, /file paths/, `${name}: paths are not scanned`);
     assert.match(text, /gitleaks:allow/, `${name}: inline allows are ignored`);
     assert.match(text, /-diff/, `${name}: -diff paths`);

@@ -21,16 +21,19 @@
 #
 # Every check runs even when an earlier one failed; the summary names each failed one and the exit
 # code is 1 when any failed. Needs a workspace install (pnpm install); `gen:client:check` also needs
-# the Encore CLI, `secrets` the gitleaks binary (mise.toml pins the version).
+# the Encore CLI, `secrets` the gitleaks binary (mise.toml pins the version; GITLEAKS=<absolute path>, else the base's
+# pin through mise outside the checkout).
 # Not here: format, lint, typecheck, unit tests and builds (ci.yml), the Encore suite (backend.yml),
 # the other Playwright projects (e2e.yml).
 set -uo pipefail
 
 # The box-green step runs the BASE's copy of this script from a temp folder (a train cannot edit the gate it is judged
-# by), with FULL_CHECKS_ROOT naming the checkout:
+# by), with FULL_CHECKS_ROOT naming the checkout and GITLEAKS the installed gitleaks binary (an absolute path outside
+# the checkout, never a shim: the scanners never let the checkout's mise config pick it):
 #   base=<40-hex>; t="$(mktemp -d)"
 #   GIT_NO_REPLACE_OBJECTS=1 git cat-file blob "$base:tools/scripts/full-checks.sh" >"$t/full-checks.sh"
-#   FULL_CHECKS_ROOT="$PWD" SECRETS_BASE="$base" bash "$t/full-checks.sh" secrets
+#   FULL_CHECKS_ROOT="$PWD" SECRETS_BASE="$base" GITLEAKS=<absolute path to the gitleaks binary> \
+#     bash "$t/full-checks.sh" secrets
 root="${FULL_CHECKS_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
 cd "$root" || exit 1
 

@@ -17,9 +17,13 @@
 # itself runs the base's full-checks.sh the same way:
 #   base=<40-hex>; t="$(mktemp -d)"
 #   GIT_NO_REPLACE_OBJECTS=1 git cat-file blob "$base:tools/scripts/full-checks.sh" >"$t/full-checks.sh"
-#   FULL_CHECKS_ROOT="$PWD" SECRETS_BASE="$base" bash "$t/full-checks.sh" secrets
-# A train that changes this script, ci/scripts/secret-scan.sh, tools/scripts/full-checks.sh, mise.toml, lefthook.yml,
-# tools/scripts/git-hooks.mjs or .github/workflows/full-checks.yml is held as REVIEW (exit 4) like a rule change.
+#   FULL_CHECKS_ROOT="$PWD" SECRETS_BASE="$base" GITLEAKS=<absolute path to the gitleaks binary> \
+#     bash "$t/full-checks.sh" secrets
+# (GITLEAKS: the installed binary, e.g. ~/.local/share/mise/installs/gitleaks/<pin>/gitleaks, never a shim.)
+# A train that changes this script, ci/scripts/secret-scan.sh, tools/scripts/full-checks.sh, lefthook.yml,
+# tools/scripts/git-hooks.mjs, .github/workflows/full-checks.yml or a mise config file (mise.toml, mise.local.toml,
+# .mise.toml, mise.*.toml, .mise.*.toml, .tool-versions, .config/mise.toml, .config/mise/, mise/config.toml,
+# .mise/config.toml) is held as REVIEW (exit 4) like a rule change.
 #
 # Threat model: TRAIN CONTENT and stray or accidental repository, hub or environment state (a config key, an
 # attributes file, a graft, a shallow file, a replace ref, a GIT_* variable) must not make this scan pass a commit it
@@ -34,13 +38,17 @@
 # per-commit message scan (a second throw-away commit carrying the token only in its message). If gitleaks does not
 # flag it every way, the scanner is broken and the step fails.
 #
-# Then each commit on its own, two scans whose rule ids merge into one verdict:
+# Then each commit on its own, three scans whose rule ids merge into one verdict:
 #   - the patch: `gitleaks git --log-opts="-1 --diff-merges=first-parent <sha>"`. git mode, not
 #     `git show | gitleaks stdin`: stdin carries no path or commit, so the path and commit entries of .gitleaks.toml
 #     and the fingerprints in .gitleaksignore would not apply, and a re-recorded allowlisted file would fail every
 #     train. A merge is scanned against its first parent.
 #   - the message: gitleaks git reads only the diff, never the commit message, so `git log -1 --format=%B <sha> |
 #     gitleaks stdin` scans the message with the same rules.
+#   - the raw commit object: `git cat-file commit <sha>` as stored (NUL bytes turned into newlines, then once more
+#     with NUL bytes dropped) through gitleaks stdin. %B re-encodes the message from the commit's `encoding` header,
+#     and a header that lies (UTF-16LE, UTF-16, IBM037 over a plain message) turns the token into noise; the raw
+#     object also carries the extra headers and the author / committer names, which no other scan reads (r6).
 #
 # Every git and gitleaks call that reads the history runs in a SCRATCH git folder: a fresh bare repository whose
 # objects/info/alternates points at the repository's objects, so it reads the same commits through none of the
@@ -67,11 +75,15 @@
 #   - `git replace`: GIT_NO_REPLACE_OBJECTS=1, so every git command here (gitleaks' own included) reads the commit
 #     that is really there, not its replacement;
 #   - a `-diff` attribute (a bare clone applies HEAD's .gitattributes to `git log -p`): --text in the log options;
-#   - a textconv or an external diff: --no-textconv --no-ext-diff, and no config in the scratch folder.
+#   - a textconv or an external diff: --no-textconv --no-ext-diff, and no config in the scratch folder;
+#   - an `encoding` header, an extra header or a token in the author / committer name: the raw object scan;
+#   - a mise config in the train (mise.local.toml, .mise.toml, .tool-versions, .config/mise.toml ...) naming its own
+#     gitleaks: gitleaks is never resolved in the checkout (GITLEAKS, or the base's pin in a temp folder; below), and a
+#     binary inside the checkout or its git folder is refused (exit 3).
 #
-# Known gaps: gitleaks skips binary files (a file with a NUL byte in it), and it never reads author / committer names
-# or file paths (only the diff's lines and, here, the message). A token in any of them is found neither by the
-# pre-commit hook (gitleaks protect --staged), nor by this per-commit scan, nor by ci/scripts/secret-scan.sh.
+# Known gaps: gitleaks skips binary files (a file with a NUL byte in it), and it never reads file paths. A message
+# whose bytes are in an encoding other than its header's and other than UTF-16 / UTF-32 (EBCDIC behind a UTF-8
+# header) is read by neither the message nor the raw scan.
 #
 # Output names commit shas, paths of the rule files and rule ids only, never a value.
 #
@@ -80,22 +92,28 @@
 #   SECRETS_REVIEW_OK   owner-only: the full shas (space separated) of the REVIEW commits the owner has read; any
 #                       REVIEW commit not listed exits 4
 #   SECRET_SCAN_CONFIG  the gitleaks config, in place of the base's .gitleaks.toml (.gitleaksignore stays the base's)
-#   GITLEAKS            the gitleaks binary; default: gitleaks on PATH, else `mise which gitleaks` (mise.toml pin)
+#   GITLEAKS            the gitleaks binary, an absolute path outside the checkout (the box step passes it); unset:
+#                       the version the BASE's mise.toml pins, named by `mise which gitleaks` run in a temp folder that
+#                       holds only that pin (never the checkout's mise config, never gitleaks on PATH)
 #   SCAN_JOBS           commits scanned at once (default 4)
 #
 # Exit 0: canary flagged, no finding, no REVIEW left. 1: a commit has a finding. 2: usage, a base or tip that is not a
 # commit, a base that is not an ancestor of the tip, a train scope without immutable shas in SECRETS_BASE, a
 # SECRETS_REVIEW_OK entry that is not a full sha, no gitleaks config. 3: the scanner is broken or missing (canary not
-# flagged, no gitleaks, gitleaks failed, logged an error or scanned another count on a commit, a git call failed), or
-# the repository is shallow or has info/grafts. 4: no finding, but a commit changes a REVIEW path and
+# flagged, no gitleaks, a GITLEAKS that is not absolute, a gitleaks or mise inside the checkout or its git folder,
+# gitleaks failed, logged an error or scanned another count on a commit, a git call failed), or the repository is
+# shallow or has info/grafts. 4: no finding, but a commit changes a REVIEW path and
 # SECRETS_REVIEW_OK does not list it (owner review needed). 3 wins over 1, and 1 over 4.
 set -uo pipefail
 # Read what is really there: a replace ref would show another commit's content under this commit's sha.
 export GIT_NO_REPLACE_OBJECTS=1
 
 # The files of the secret scan, the hooks and the gate: a train changing one is the owner's call (REVIEW, exit 4).
+# The mise config files pick which binary a tool name runs (gitleaks and lefthook among them).
 review_paths=(.gitleaks.toml .gitleaksignore tools/scripts/scan-train-commits.sh ci/scripts/secret-scan.sh
-  tools/scripts/full-checks.sh mise.toml lefthook.yml tools/scripts/git-hooks.mjs .github/workflows/full-checks.yml)
+  tools/scripts/full-checks.sh lefthook.yml tools/scripts/git-hooks.mjs .github/workflows/full-checks.yml
+  mise.toml mise.local.toml .mise.toml 'mise.*.toml' '.mise.*.toml' .tool-versions .config/mise.toml .config/mise
+  mise/config.toml .mise/config.toml)
 
 # The git log options of every patch read: what gitleaks scans and what the expected count is read from.
 log_opts="--text --no-color --no-textconv --no-ext-diff --diff-merges=first-parent"
@@ -126,8 +144,8 @@ hunk_commits() {
 }
 
 # One commit, run by the scan below through xargs: --one <scratch-git-dir> <sha> <out-prefix>. The patch report goes to
-# <out>.json, the message report to <out>.msg.json, each with its .log and exit code (.rc); <out>.bad says why the scan
-# of this commit cannot be trusted.
+# <out>.json, the message report to <out>.msg.json, the raw object report to <out>.raw.json, each with its .log and
+# exit code (.rc); <out>.bad says why the scan of this commit cannot be trusted.
 if [ "${1:-}" = "--one" ]; then
   gitdir="$2" sha="$3" out="$4"
   cd "$SCAN_EMPTY" || exit 3
@@ -154,6 +172,19 @@ if [ "${1:-}" = "--one" ]; then
     <"$out.msg" >"$out.msg.log" 2>&1
   echo "$?" >"$out.msg.rc"
   logged_error "$out.msg.log" && bad "gitleaks logged an error (message)"
+  # The raw commit object: every header (encoding, extra headers), the author / committer names and the message bytes
+  # as stored. NUL bytes turned into newlines, then the same bytes with NULs dropped (a UTF-16 / UTF-32 message).
+  if isolated "$gitdir" git cat-file commit "$sha" >"$out.obj" 2>"$out.obj.err"; then
+    [ -s "$out.obj.err" ] && bad "git cat-file commit wrote to stderr"
+  else
+    bad "git cat-file commit failed"
+  fi
+  { tr '\000' '\n' <"$out.obj" && printf '\n' && tr -d '\000' <"$out.obj"; } >"$out.raw" || bad "could not write the raw object"
+  isolated "$gitdir" "$SCAN_GITLEAKS" stdin --config "$SCAN_CONFIG" --gitleaks-ignore-path "$SCAN_IGNORE" \
+    --ignore-gitleaks-allow --redact --no-banner --no-color --report-format json --report-path "$out.raw.json" \
+    <"$out.raw" >"$out.raw.log" 2>&1
+  echo "$?" >"$out.raw.rc"
+  logged_error "$out.raw.log" && bad "gitleaks logged an error (raw object)"
   exit 0
 fi
 
@@ -266,28 +297,6 @@ else
   rules_base="${bases[0]}"
 fi
 
-# gitleaks, fail closed: GITLEAKS, then one on PATH, then mise's install (the hook's order). Every scan runs gitleaks
-# from an empty folder, where mise's shim finds no mise.toml and fails, so a candidate must run THERE: a shim on PATH
-# gives way to the binary it points at (`mise which gitleaks`, read here in the repository, beside mise.toml).
-runs_there() { (cd "$SCAN_EMPTY" && isolated "$scratch" "$1" version >/dev/null 2>&1); }
-resolve_gitleaks() {
-  local candidate
-  if [ -n "${GITLEAKS:-}" ]; then
-    candidate="$(cd "$start" && command -v "$GITLEAKS" 2>/dev/null)" || return 1
-    case "$candidate" in */*) candidate="$(absolute "$candidate")" ;; esac
-    runs_there "$candidate" || return 1
-  elif candidate="$(command -v gitleaks 2>/dev/null)" && runs_there "$candidate"; then
-    :
-  elif command -v mise >/dev/null 2>&1 && candidate="$(mise which gitleaks 2>/dev/null)" &&
-    runs_there "$candidate"; then
-    :
-  else
-    return 1
-  fi
-  printf '%s\n' "$candidate"
-}
-gitleaks="$(resolve_gitleaks)" || broken "gitleaks not found or does not run (mise install: pinned in mise.toml; or GITLEAKS=<path>)"
-
 # --- the rules: the base's .gitleaks.toml and .gitleaksignore -----------------------------------------------------
 in_commit() { sgit cat-file -e "$1:$2" 2>/dev/null; }
 blob_of() { sgit cat-file blob "$1:$2" >"$3" 2>"$work/blob.err" && [ ! -s "$work/blob.err" ]; }
@@ -320,6 +329,67 @@ else
 fi
 echo "scan-train-commits: rules: config from ${config_from}; fingerprints from ${ignore_from}"
 
+# --- gitleaks: never chosen by the checkout -----------------------------------------------------------------------
+# A train can bring a mise config (mise.local.toml, .mise.toml, .tool-versions, .config/mise.toml ...) whose gitleaks
+# is a script of its own, and mise in the checkout (or its shim on PATH) runs it. So gitleaks is GITLEAKS, an absolute
+# path the box step passes; or, unset, the version the BASE's mise.toml pins, named by `mise which gitleaks` run in a
+# temp folder that holds only that pin (MISE_CEILING_PATHS: no parent folder's config; env -i: no MISE_* variable).
+# Either way a binary, or a mise, inside the checkout or its git folder is refused (exit 3), and so is mise itself
+# (a shim): it would pick the binary by the folder it runs in. Every candidate must run from the scan's empty folder.
+real_path() { readlink -f -- "$1" 2>/dev/null || realpath -- "$1" 2>/dev/null; }
+repo_real="$(cd "$repo" && pwd -P)" || broken "cannot resolve $repo"
+common_real="$(cd "$common" && pwd -P)" || broken "cannot resolve $common"
+# $1 (as given and resolved) is inside the checkout or its git folder; a path that does not resolve counts as inside.
+in_checkout() {
+  local given="$1" resolved root
+  resolved="$(real_path "$given")" && [ -n "$resolved" ] || return 0
+  for root in "$repo" "$repo_real" "$common" "$common_real"; do
+    case "$given/" in "$root"/*) return 0 ;; esac
+    case "$resolved/" in "$root"/*) return 0 ;; esac
+  done
+  return 1
+}
+runs_there() { (cd "$SCAN_EMPTY" && isolated "$scratch" "$1" version >/dev/null 2>&1); }
+if [ -n "${GITLEAKS:-}" ]; then
+  case "$GITLEAKS" in
+  /*) gitleaks="$GITLEAKS" gitleaks_from="GITLEAKS" ;;
+  *) broken "GITLEAKS must be an absolute path (got '$GITLEAKS'): a bare name or a relative path is resolved by PATH or the folder" ;;
+  esac
+else
+  blob_of "$rules_base" mise.toml "$work/rules/mise.toml" ||
+    broken "gitleaks not found: GITLEAKS is unset and the base $rules_base has no mise.toml to pin it (pass GITLEAKS=<absolute path>)"
+  pin="$(sed -n 's/^[[:space:]]*gitleaks[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' "$work/rules/mise.toml" | head -n 1)"
+  [[ "$pin" =~ ^[0-9][0-9A-Za-z.+_-]*$ ]] ||
+    broken "gitleaks not found: GITLEAKS is unset and the base's mise.toml pins no plain gitleaks version (got '${pin}')"
+  mise_bin="$(command -v mise 2>/dev/null)" ||
+    broken "gitleaks not found: GITLEAKS is unset and mise is not on PATH (mise install; or GITLEAKS=<absolute path>)"
+  case "$mise_bin" in /*) ;; *) broken "mise resolves to '$mise_bin', not an absolute path" ;; esac
+  in_checkout "$mise_bin" && broken "mise at $mise_bin is inside the checkout or its git folder: refused"
+  mkdir -p "$work/mise/pin" || exit 3
+  printf '[tools]\ngitleaks = "%s"\n' "$pin" >"$work/mise/pin/mise.toml" || exit 3
+  mise_env=(env -i PATH="$PATH" HOME="${HOME:-$SCAN_HOME}" MISE_CEILING_PATHS="$work/mise")
+  [ -z "${MISE_DATA_DIR:-}" ] || mise_env+=(MISE_DATA_DIR="$MISE_DATA_DIR")
+  [ -z "${XDG_DATA_HOME:-}" ] || mise_env+=(XDG_DATA_HOME="$XDG_DATA_HOME")
+  gitleaks="$(cd "$work/mise/pin" && "${mise_env[@]}" "$mise_bin" which gitleaks 2>"$work/mise.err" | tail -n 1)"
+  if [ -z "$gitleaks" ]; then
+    where="$(cd "$work/mise/pin" && "${mise_env[@]}" "$mise_bin" where gitleaks 2>>"$work/mise.err" | tail -n 1)"
+    [ -z "$where" ] || gitleaks="$where/gitleaks"
+  fi
+  [ -n "$gitleaks" ] || {
+    grep -v WARN "$work/mise.err" | head -n 4 | sed 's/^/    /' >&2
+    broken "gitleaks not found: mise names no gitleaks for the base's pin $pin (mise install gitleaks@$pin; or GITLEAKS=<absolute path>)"
+  }
+  case "$gitleaks" in /*) ;; *) broken "mise named '$gitleaks' for gitleaks, not an absolute path" ;; esac
+  gitleaks_from="the base's mise.toml pin ($pin), outside the checkout"
+fi
+[ -f "$gitleaks" ] && [ -x "$gitleaks" ] || broken "gitleaks not found: $gitleaks is not an executable file (from ${gitleaks_from})"
+in_checkout "$gitleaks" &&
+  broken "gitleaks at $gitleaks is inside the checkout or its git folder ($repo_real, $common_real): refused, a train could have written it"
+[ "$(basename "$(real_path "$gitleaks")")" != mise ] ||
+  broken "gitleaks at $gitleaks is mise (a shim): it would pick the binary by the folder it runs in; pass the installed binary"
+runs_there "$gitleaks" || broken "gitleaks not found or does not run: $gitleaks (from ${gitleaks_from})"
+echo "scan-train-commits: gitleaks $gitleaks (from ${gitleaks_from})"
+
 export SCAN_GITLEAKS="$gitleaks" SCAN_CONFIG="$config" SCAN_IGNORE="$ignore"
 
 # The rule ids of redacted JSON reports, space separated (empty when they have none).
@@ -339,7 +409,7 @@ errors_of() {
 untrusted() {
   [ -s "$1.bad" ] || return 1
   sed 's/^/    /' "$1.bad" >&2
-  errors_of "$1.log" "$1.msg.log" "$1.patch.err" "$1.msg.err"
+  errors_of "$1.log" "$1.msg.log" "$1.raw.log" "$1.patch.err" "$1.msg.err" "$1.obj.err"
   return 0
 }
 
@@ -369,7 +439,9 @@ canary_git() {
     blob="$(printf 'deploy_token = "%s"\n' "$canary" | canary_git hash-object -w --stdin)" &&
     tree="$(printf '100644 blob %s\tcanary.txt\n' "$blob" | canary_git mktree)" &&
     patch_sha="$(canary_git commit-tree "$tree" -m "canary")" &&
-    msg_sha="$(canary_git commit-tree "$tree" -p "$patch_sha" -m "canary: deploy_token = \"$canary\"")"
+    msg_sha="$(canary_git commit-tree "$tree" -p "$patch_sha" -m "canary: deploy_token = \"$canary\"")" &&
+    raw_sha="$(printf 'tree %s\nparent %s\nauthor canary <canary@example.invalid> 1700000000 +0000\ncommitter canary <canary@example.invalid> 1700000000 +0000\nencoding UTF-16LE\nx-canary deploy_token = "%s"\n\ncanary\n' \
+      "$tree" "$msg_sha" "$canary" | canary_git hash-object -t commit -w --stdin)"
 } 2>"$work/canary.err" || broken "could not build the canary repository"
 bash "$self" --one "$canary_repo" "$patch_sha" "$work/canary-git"
 git_rules="$(rules_of "$work/canary-git.json")"
@@ -383,13 +455,20 @@ if untrusted "$work/canary-msg" || [ -z "$msg_rules" ]; then
   errors_of "$work/canary-msg.msg.log"
   broken "the per-commit message scan (gitleaks stdin) did not flag the canary commit message cleanly with ${config_from}"
 fi
-echo "scan-train-commits: canary flagged (stdin: ${stdin_rules}; patch: ${git_rules}; message: ${msg_rules}); the scanner works"
+# The raw object scan: the canary only in an extra header, behind an encoding header (no patch, no readable message).
+bash "$self" --one "$canary_repo" "$raw_sha" "$work/canary-raw"
+raw_rules="$(rules_of "$work/canary-raw.raw.json")"
+if untrusted "$work/canary-raw" || [ -z "$raw_rules" ]; then
+  errors_of "$work/canary-raw.raw.log"
+  broken "the per-commit raw object scan (gitleaks stdin) did not flag the canary commit's extra header cleanly with ${config_from}"
+fi
+echo "scan-train-commits: canary flagged (stdin: ${stdin_rules}; patch: ${git_rules}; raw object: ${raw_rules}; message: ${msg_rules}); the scanner works"
 
 # --- the commits ------------------------------------------------------------------------------------------------
 sgit rev-list --reverse "${range[@]}" >"$work/commits" 2>"$work/rev-list.err" && [ ! -s "$work/rev-list.err" ] ||
   broken "git rev-list failed on ${label}"
 total="$(wc -l <"$work/commits" | tr -d ' ')"
-echo "scan-train-commits: ${total} commit(s) in ${label}, each scanned on its own (patch and message)"
+echo "scan-train-commits: ${total} commit(s) in ${label}, each scanned on its own (patch, message and raw object)"
 
 # A change to the scan's own files is the owner's call: name it, whatever the verdict, and hold the train (exit 4)
 # until the owner lists the sha in SECRETS_REVIEW_OK.
@@ -424,7 +503,8 @@ findings=() errors=()
 while read -r sha; do
   rc="$(cat "$work/c/$sha.rc" 2>/dev/null || echo missing)"
   msg_rc="$(cat "$work/c/$sha.msg.rc" 2>/dev/null || echo missing)"
-  rules="$(rules_of "$work/c/$sha.json" "$work/c/$sha.msg.json")"
+  raw_rc="$(cat "$work/c/$sha.raw.rc" 2>/dev/null || echo missing)"
+  rules="$(rules_of "$work/c/$sha.json" "$work/c/$sha.msg.json" "$work/c/$sha.raw.json")"
   if [ -n "$rules" ]; then
     echo "FINDING  $sha  rules: $rules"
     findings+=("$sha")
@@ -432,9 +512,9 @@ while read -r sha; do
   if untrusted "$work/c/$sha"; then
     echo "ERROR    $sha  the scan of this commit cannot be trusted (reasons above)" >&2
     errors+=("$sha")
-  elif [ -z "$rules" ] && { [ "$rc" != "0" ] || [ "$msg_rc" != "0" ]; }; then
-    echo "ERROR    $sha  gitleaks exit $rc (patch) / $msg_rc (message) and no finding" >&2
-    errors_of "$work/c/$sha.log" "$work/c/$sha.msg.log"
+  elif [ -z "$rules" ] && { [ "$rc" != "0" ] || [ "$msg_rc" != "0" ] || [ "$raw_rc" != "0" ]; }; then
+    echo "ERROR    $sha  gitleaks exit $rc (patch) / $msg_rc (message) / $raw_rc (raw object) and no finding" >&2
+    errors_of "$work/c/$sha.log" "$work/c/$sha.msg.log" "$work/c/$sha.raw.log"
     errors+=("$sha")
   fi
 done <"$work/commits"

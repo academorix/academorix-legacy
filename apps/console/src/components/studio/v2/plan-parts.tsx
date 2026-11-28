@@ -4,14 +4,14 @@ import { useDraggable } from "@dnd-kit/core";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { Grip, Plus, TrashBin } from "@gravity-ui/icons";
-import { Button, Chip, Label, Slider, Tooltip } from "@heroui/react";
+import { Button, Chip, Label, Link, Slider, Tooltip } from "@heroui/react";
 import { NumberStepper } from "@heroui-pro/react/number-stepper";
 import { clsx } from "clsx";
-import { Link } from "react-router";
 
 import { formatTime } from "@/components/dashboard/format";
 import { DRAG_HANDLE_DRAGGING, DRAG_HANDLE_STATES } from "@/components/platform/drag-handle";
 import { SummaryTable } from "@/components/platform/summary-table";
+import { SortHandle } from "@/components/website/section-list";
 import { useT } from "@/lib/i18n";
 
 import { TextInput } from "../studio-kit";
@@ -191,7 +191,15 @@ export function PlanBlockCard({
 }) {
   const t = useT();
   const clock = useClock(startsAt);
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    setActivatorNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({
     id: block.id,
     data: { type: "block", block },
     disabled: readOnly,
@@ -213,15 +221,15 @@ export function PlanBlockCard({
         className={clsx("absolute inset-y-3 start-1 w-1 rounded-full", PHASE_STRIPE[block.phase])}
       />
       {!readOnly ? (
-        <button
-          aria-label={t("console.studio.plan.reorder", { title: block.title })}
+        <SortHandle
+          activatorRef={setActivatorNodeRef}
+          attributes={attributes}
           className={clsx("self-start p-1", DRAG_HANDLE_STATES, isDragging && DRAG_HANDLE_DRAGGING)}
-          type="button"
-          {...attributes}
-          {...listeners}
+          label={t("console.studio.plan.reorder", { title: block.title })}
+          listeners={listeners}
         >
           <Grip aria-hidden className="size-4" />
-        </button>
+        </SortHandle>
       ) : null}
       <div className="min-w-0 flex-1 space-y-2">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -257,7 +265,7 @@ export function PlanBlockCard({
                 <Link
                   aria-label={t("console.studio.planV2.openBoardNamed", { title: drill.title })}
                   className="font-semibold text-link"
-                  to={`/studio/boards/${drill.boardId}`}
+                  href={`/studio/boards/${drill.boardId}`}
                 >
                   {t("console.studio.planV2.openBoard")}
                 </Link>

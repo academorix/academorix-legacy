@@ -44,10 +44,10 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { ArrowLeft, CircleExclamation, FloppyDisk, TriangleExclamation } from "@gravity-ui/icons";
-import { Button, Card, Chip, Dropdown } from "@heroui/react";
+import { Button, Card, Chip, Dropdown, Link } from "@heroui/react";
 import { clsx } from "clsx";
 import { useMemo, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { useNavigate, useParams } from "react-router";
 
 import { useLeaveGuard } from "@/components/dashboard/drawer";
 import { ErrorNote, Panel, RowsSkeleton } from "@/components/dashboard/ui";
@@ -348,7 +348,7 @@ function LineupBuilder({ lineup }: { lineup: StudioLineupView }) {
       <Link
         aria-label={t("console.studio.common.back")}
         className="rounded-md p-1 text-muted hover:bg-surface-secondary"
-        to="/studio"
+        href="/studio"
       >
         <ArrowLeft aria-hidden className="size-5 rtl:-scale-x-100" />
       </Link>
@@ -688,7 +688,7 @@ function LineupBuilder({ lineup }: { lineup: StudioLineupView }) {
                 <Link
                   aria-label={t("console.studio.common.back")}
                   className="rounded-control p-1 text-muted hover:bg-surface-secondary"
-                  to="/studio"
+                  href="/studio"
                 >
                   <ArrowLeft aria-hidden className="size-5 rtl:-scale-x-100" />
                 </Link>

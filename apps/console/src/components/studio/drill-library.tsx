@@ -22,11 +22,11 @@ import {
   type SportKey,
 } from "@academorix/domain";
 import { Copy, Pencil, Plus } from "@gravity-ui/icons";
-import { Button, Card, Chip, Dropdown } from "@heroui/react";
+import { Button, Card, Chip, Dropdown, Link } from "@heroui/react";
 import { clsx } from "clsx";
 import { SelectedMark } from "@/components/platform/selected-mark";
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { useNavigate } from "react-router";
 
 import { useLeaveGuard } from "@/components/dashboard/drawer";
 import { ConfirmDialog } from "@/components/dashboard/crud";
@@ -432,7 +432,7 @@ export function DrillLibraryRoute() {
     <StudioPage
       actions={
         <>
-          <Link className="type-small px-1 font-semibold text-link" to="/studio/curricula">
+          <Link className="type-small px-1 font-semibold text-link" href="/studio/curricula">
             {t("console.studio.kit.curricula")}
           </Link>
           <Button size="sm" onPress={() => leave.guard(newDrill)}>

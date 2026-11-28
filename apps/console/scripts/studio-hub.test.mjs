@@ -220,7 +220,7 @@ test("the frame: mode tabs are HeroUI Tabs links, the panel is a resizable split
   const tabsSrc = read("components/studio/studio-link-tabs.tsx");
   // Links with aria-current; arrowing only moves focus (manual activation), never navigates.
   assert.match(tabsSrc, /keyboardActivation="manual"/);
-  assert.match(tabsSrc, /aria-current=\{tab\.id === current \? "page" : undefined\}/);
+  assert.match(tabsSrc, /"aria-current": tab\.id === current \? "page" : undefined/);
   assert.doesNotMatch(shell, /<ul\b/, "no hand-made pill list");
   assert.match(shell, /<Resizable autoSaveId="academorix\.studio\.panel"/);
   assert.match(shell, /const tabs = focus\s*\?\s*\[\]/);
@@ -366,7 +366,7 @@ test("the drill library on the canvas: source segment, mine first, drawn cards, 
   // Archiving asks first; a read-only drill says who changes it.
   assert.match(lib, /setArchivingId\(open\.id\)/);
   assert.match(lib, /console\.studio\.drillsV2\.(starterNote|academyNote)/);
-  assert.match(lib, /to="\/studio\/curricula"/);
+  assert.match(lib, /href="\/studio\/curricula"/);
 });
 
 test("board comments: staff-only head and the Open · Resolved · All filter, open first", () => {

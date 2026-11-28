@@ -269,20 +269,33 @@ test("PENDING expires when the video GPU region reads europe-west4 in batch-conf
   assert.equal(pendingExpiry(region, PENDING), null);
 });
 
+/** A batch-config.ts fixture declaring `region`, and two pending fixtures (not the live PENDING). */
+const source = (region) =>
+  `/** The GPU region. */\nexport const VIDEO_GPU_REGION = "${region}";\nexport const OTHER = 1;\n`;
+const pending = new Map([
+  ["en.json mobile.safety.consentKind.video_analysis.description", "fixture"],
+  ["ar.json mobile.safety.consentKind.video_analysis.description", "fixture"],
+]);
+const none = new Map();
+
+test("the end state passes: the fixture region reads europe-west4 and the fixture map is empty", () => {
+  assert.equal(pendingExpiry(videoGpuRegion(source("europe-west4")), none), null);
+});
+
 test("the PENDING expiry reads the region from the code and fails loudly when it cannot", () => {
-  const source = (region) =>
-    `/** The GPU region. */\nexport const VIDEO_GPU_REGION = "${region}";\nexport const OTHER = 1;\n`;
-  // today: me-central-1, PENDING passes
+  // its own fixtures, not the live PENDING, so this passes today and once PENDING is emptied
+  // today: me-central-1, a pending entry passes
   assert.equal(videoGpuRegion(source("me-central-1")), "me-central-1");
-  assert.equal(pendingExpiry(videoGpuRegion(source("me-central-1")), PENDING), null);
-  // the Vision change: europe-west4 with PENDING still present fails, with the rule in the message
+  assert.equal(pendingExpiry(videoGpuRegion(source("me-central-1")), pending), null);
+  assert.equal(pendingExpiry(videoGpuRegion(source("me-central-1")), none), null);
+  // the Vision change: europe-west4 with a pending entry still present fails, with the rule in the message
   assert.equal(videoGpuRegion(source("europe-west4")), "europe-west4");
   assert.match(
-    pendingExpiry(videoGpuRegion(source("europe-west4")), PENDING) ?? "",
-    /europe-west4 and PENDING still holds 9 entries: the consent wording commit must land with the Vision change and remove PENDING/,
+    pendingExpiry(videoGpuRegion(source("europe-west4")), pending) ?? "",
+    /europe-west4 and PENDING still holds 2 entries: the consent wording commit must land with the Vision change and remove PENDING/,
   );
-  // europe-west4 with an empty PENDING passes
-  assert.equal(pendingExpiry(videoGpuRegion(source("europe-west4")), new Map()), null);
+  // europe-west4 with an empty pending map passes (the end state)
+  assert.equal(pendingExpiry(videoGpuRegion(source("europe-west4")), none), null);
   // a moved or renamed constant, or one no longer a string literal, fails loudly
   for (const moved of [
     "export const OTHER = 1;\n",

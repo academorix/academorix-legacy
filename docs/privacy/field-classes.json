@@ -13,13 +13,13 @@
   "servicesWithClasses": 7,
   "entities": 372,
   "fields": 4337,
-  "classed": 585,
-  "missing": 4,
+  "classed": 589,
+  "missing": 0,
   "unknown": 0,
   "byClass": {
    "public": 6,
-   "internal": 512,
-   "personal": 37,
+   "internal": 515,
+   "personal": 38,
    "special": 28,
    "secret": 2
   }
@@ -767,6 +767,10 @@
      "table": "video_jobs",
      "fields": {
       "attempts": "internal",
+      "blurId": "internal",
+      "blurVersion": "internal",
+      "consentReadAt": "internal",
+      "consentRecord": "personal",
       "createdAt": "internal",
       "credits": "internal",
       "deadlineAt": "internal",
@@ -790,12 +794,7 @@
       "tenantId": "internal",
       "workerSpec": "internal"
      },
-     "missing": [
-      "blurId",
-      "blurVersion",
-      "consentReadAt",
-      "consentSnapshot"
-     ],
+     "missing": [],
      "unknown": []
     },
     "VideoMatchRow": {

@@ -16,6 +16,7 @@ import {
   VIDEO_FAMILY_CONFIDENCE,
   VIDEO_METRICS,
   videoConfident,
+  type VideoResultV1,
 } from "./result-schema";
 import { VIDEO_FAKE_RESULT_V1 } from "./fixtures/result-v1";
 import { VIDEO_METRIC_DISPLAY } from "./wire";
@@ -43,23 +44,24 @@ describe("kinds and metrics", () => {
   });
 
   it("a result may carry a goal, a save and their counts", () => {
-    const r = structuredClone(VIDEO_FAKE_RESULT_V1) as unknown as {
-      events: {
-        kind: string;
-        tMs: number;
-        trackId: string | null;
-        xM: number;
-        yM: number;
-        confidence: number;
-      }[];
-      metrics: { trackId: string; metric: string; value: number; confidence: number }[];
-      tracks: { trackId: string }[];
+    const firstTrack = VIDEO_FAKE_RESULT_V1.tracks[0];
+    if (firstTrack === undefined) {
+      throw new Error("the fake result needs at least one track for this test");
+    }
+    const t = firstTrack.trackId;
+    const r: VideoResultV1 = {
+      ...VIDEO_FAKE_RESULT_V1,
+      events: [
+        ...VIDEO_FAKE_RESULT_V1.events,
+        { kind: "goal", tMs: 1000, trackId: t, xM: 0, yM: 20, confidence: 0.5 },
+        { kind: "save", tMs: 2000, trackId: t, xM: 1, yM: 20, confidence: 0.4 },
+      ],
+      metrics: [
+        ...VIDEO_FAKE_RESULT_V1.metrics,
+        { trackId: t, metric: "goals", value: 1, confidence: 0.5 },
+        { trackId: t, metric: "saves", value: 1, confidence: 0.4 },
+      ],
     };
-    const t = r.tracks[0]!.trackId;
-    r.events.push({ kind: "goal", tMs: 1000, trackId: t, xM: 0, yM: 20, confidence: 0.5 });
-    r.events.push({ kind: "save", tMs: 2000, trackId: t, xM: 1, yM: 20, confidence: 0.4 });
-    r.metrics.push({ trackId: t, metric: "goals", value: 1, confidence: 0.5 });
-    r.metrics.push({ trackId: t, metric: "saves", value: 1, confidence: 0.4 });
     expect(parseVideoResult(r).ok).toBe(true);
   });
 });

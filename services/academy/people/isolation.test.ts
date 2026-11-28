@@ -5,7 +5,7 @@ import { people } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { AthleteConsentRow, AthleteRow } from "./entities";
 import { getOrm } from "./orm";
-import { buildTestWorld, draft, idem, type TestWorld } from "./testing";
+import { buildTestWorld, draft, idem, untilSafetyKnowsGuardian, type TestWorld } from "./testing";
 
 /*
  * Tenant isolation: tenant B gets not_found / zero rows for tenant A's athletes, documents,
@@ -113,6 +113,7 @@ describe("people isolation", () => {
 
   it("consents (ACA-2584): B can't answer for A's child, and A's Consent Centre mirror stays in A", async () => {
     // A's guardian answers in A; the mirror row exists under A's tenant only.
+    await untilSafetyKnowsGuardian(athleteId, A.guardianAuth(guardianUserId));
     await people.setConsents(
       { idempotencyKey: idem(), athleteId, consents: { photo: true } },
       { authData: A.guardianAuth(guardianUserId) },

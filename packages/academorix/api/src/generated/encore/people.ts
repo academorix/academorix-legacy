@@ -149,10 +149,22 @@ export namespace people {
         teams: string
         status: string
         balance: MoneyWire | null
+        /**
+         * Given by the guardian themself, in force (ACA-2584).
+         */
         consents: {
             photo: boolean
             medical: boolean
             transport: boolean
+        }
+
+        /**
+         * given | paper | paper_legacy | not_given, per consent (ACA-2584).
+         */
+        consentStanding: {
+            photo: string
+            medical: string
+            transport: string
         }
     }
 
@@ -186,9 +198,14 @@ export namespace people {
         branches: string[]
         branchScopeIds: string[]
         contactPreference: CommunicationWire | null
+        /**
+         * ACA-2584: `granted` is the guardian's own yes only; paper and legacy paper apart.
+         */
         consents: {
             status: string
             granted: number
+            paper: number
+            paperLegacy: number
             total: number
         }
     }
@@ -3033,9 +3050,13 @@ export namespace people {
          * consent as if the guardian (or the trialist) gave it, so a yes needs the scan, the academy's
          * consent form version and the attestation (`people_trial_video_paper_form_required`) and is stored
          * as `paper_form` ("Paper form on file", valid for the feature); the guardian confirms or
-         * withdraws it themself (`setMyTrialVideoConsent`). A refusal is always accepted and publishes
-         * `trial-video-consent-changed` (video-analysis deletes the trialist's clips and stats). Audited as
-         * `trial_booking.saved` with ids, the form version and the decision only.
+         * withdraws it themself (`setMyTrialVideoConsent`). Once the guardian answered in the family app,
+         * staff can't put paper over it (`people_trial_video_decided_by_guardian`, as safety refuses it).
+         * A refusal is always accepted and publishes `trial-video-consent-changed` (video-analysis deletes
+         * the trialist's clips and stats). Audited as `trial_booking.saved` with ids, the form version and
+         * the decision only. The record and its audit commit first; the scan is bound to the trialist's
+         * record only after that, and a retry with the same scan finds its own paper form and only binds
+         * the scan (no second record or audit), so a failure never burns the upload.
          */
         public async recordTrialVideoConsent(candidateId: string, params: trials.RecordTrialVideoConsentRequest): Promise<TrialCandidateViewWire> {
             // Convert our params into the objects we need for the request

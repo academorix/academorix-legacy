@@ -41,6 +41,7 @@ import {
   guardianLinked,
   type AthleteRegisteredV1,
 } from "./events";
+import { mirrorGranted } from "./consent-mirror";
 import { getOrm } from "./orm";
 import { selfLoginOf } from "./self-access";
 import { eligibilityFor, today } from "./views";
@@ -555,13 +556,16 @@ export function liveAthlete(
  * are handed over (`consent-legacy-export.ts`, minutes after the deploy) an athlete with no
  * mirrored answer keeps the old reading of the frozen links (every linked guardian said yes), so
  * nothing changes for a child while the hand-over runs; afterwards every old decision is mirrored
- * and the links are never read for it.
+ * and the links are never read for it. The mirror holds the answer IN FORCE (ACA-1883): a migrated
+ * staff yes or an unversioned photo yes past its grace reads false here (`mirrorGranted`), so
+ * development's cards and avatars follow; the facts sweep republishes when the grace ends.
  */
 export function snapshotPhotoConsent(
-  photo: Pick<AthleteConsentEntity, "granted"> | null,
+  photo: Pick<AthleteConsentEntity, "granted" | "inForceUntil"> | null,
   links: readonly Pick<GuardianLinkEntity, "consents">[],
+  now: Date = new Date(),
 ): boolean {
-  if (photo) return photo.granted;
+  if (photo) return mirrorGranted(photo, now);
   return links.length > 0 && links.every((l) => l.consents.photo === true);
 }
 
@@ -648,6 +652,19 @@ export async function retryOnDeadlock<T>(fn: () => Promise<T>): Promise<T> {
  * Tenants with athletes whose snapshot is owed (ids only, oldest first), found through the partial
  * index by `athletes_owing_facts_tenants()` (migration 18): no marker table to keep in step.
  */
+/**
+ * ACA-1883: turn off mirrored yeses whose in-force time passed (`athlete_consents_lapse`), up to
+ * `limit`; each raises its athlete's facts seq, so the owed-facts pass republishes the snapshot.
+ */
+export async function lapseMirroredConsents(limit: number): Promise<number> {
+  const rows = await withGlobal(await getOrm(), (em) =>
+    em.execute<{ athlete_consents_lapse: number }[]>(`SELECT athlete_consents_lapse(?::int)`, [
+      limit,
+    ]),
+  );
+  return Number(rows[0]?.athlete_consents_lapse ?? 0);
+}
+
 export async function tenantsOwingFacts(limit: number): Promise<string[]> {
   const rows = await withGlobal(await getOrm(), (em) =>
     em.execute<{ athletes_owing_facts_tenants: string }[]>(

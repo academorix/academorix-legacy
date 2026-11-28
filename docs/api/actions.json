@@ -62053,7 +62053,7 @@
    },
    "output": {
     "type": "AdminHouseholdPageWire",
-    "hash": "3259308c9c24"
+    "hash": "39c3f6a510f6"
    },
    "source": "services/academy/people/households.ts"
   },
@@ -69920,7 +69920,7 @@
    "input": {
     "type": "{ rows: LegacyConsentRow[]; }",
     "fields": 1,
-    "hash": "8193f7444658"
+    "hash": "04daeccb46ae"
    },
    "output": {
     "type": null,
@@ -70967,7 +70967,7 @@
    },
    "output": {
     "type": null,
-    "hash": "7457eb78fdcd"
+    "hash": "018b3ab911d0"
    },
    "source": "services/care/safety/paper-forms.ts"
   },

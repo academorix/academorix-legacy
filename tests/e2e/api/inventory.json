@@ -265794,7 +265794,7 @@
      "failed"
     ]
    },
-   "source": "services/academy/people/consent-legacy-export.ts:203"
+   "source": "services/academy/people/consent-legacy-export.ts:145"
   },
   {
    "service": "people",
@@ -266114,7 +266114,7 @@
      "failed"
     ]
    },
-   "source": "services/academy/people/facts-sweep.ts:20"
+   "source": "services/academy/people/facts-sweep.ts:29"
   },
   {
    "service": "people",
@@ -266335,7 +266335,7 @@
      "guests"
     ]
    },
-   "source": "services/academy/people/guests.ts:197"
+   "source": "services/academy/people/guests.ts:198"
   },
   {
    "service": "people",
@@ -267638,7 +267638,7 @@
     ],
     "name": "TrialVideoContextWire"
    },
-   "source": "services/academy/people/trials/trial-video.ts:585"
+   "source": "services/academy/people/trials/trial-video.ts:626"
   },
   {
    "service": "people",
@@ -267729,7 +267729,7 @@
      "missing"
     ]
    },
-   "source": "services/academy/people/trials/trial-video.ts:628"
+   "source": "services/academy/people/trials/trial-video.ts:669"
   },
   {
    "service": "people",
@@ -268417,7 +268417,7 @@
     ],
     "name": "GuardianViewWire"
    },
-   "source": "services/academy/people/guardians.ts:325"
+   "source": "services/academy/people/guardians.ts:326"
   },
   {
    "service": "people",
@@ -268818,7 +268818,7 @@
      "removed"
     ]
    },
-   "source": "services/academy/people/guardians.ts:238"
+   "source": "services/academy/people/guardians.ts:239"
   },
   {
    "service": "people",
@@ -269123,7 +269123,7 @@
     ],
     "name": "GuardianViewWire"
    },
-   "source": "services/academy/people/guardians.ts:114"
+   "source": "services/academy/people/guardians.ts:115"
   },
   {
    "service": "people",
@@ -269452,7 +269452,7 @@
     ],
     "name": "GuardianViewWire"
    },
-   "source": "services/academy/people/guardians.ts:396"
+   "source": "services/academy/people/guardians.ts:398"
   },
   {
    "service": "people",
@@ -273178,7 +273178,7 @@
     ],
     "name": "RegisterGuestResultWire"
    },
-   "source": "services/academy/people/guests.ts:101"
+   "source": "services/academy/people/guests.ts:102"
   },
   {
    "service": "people",
@@ -278082,6 +278082,25 @@
              "medical",
              "transport"
             ]
+           },
+           "consentStanding": {
+            "type": "object",
+            "properties": {
+             "photo": {
+              "type": "string"
+             },
+             "medical": {
+              "type": "string"
+             },
+             "transport": {
+              "type": "string"
+             }
+            },
+            "required": [
+             "photo",
+             "medical",
+             "transport"
+            ]
            }
           },
           "required": [
@@ -278092,7 +278111,8 @@
            "teams",
            "status",
            "balance",
-           "consents"
+           "consents",
+           "consentStanding"
           ],
           "name": "AdminHouseholdChildWire"
          }
@@ -278161,6 +278181,12 @@
           "granted": {
            "type": "number"
           },
+          "paper": {
+           "type": "number"
+          },
+          "paperLegacy": {
+           "type": "number"
+          },
           "total": {
            "type": "number"
           }
@@ -278168,6 +278194,8 @@
          "required": [
           "status",
           "granted",
+          "paper",
+          "paperLegacy",
           "total"
          ]
         }
@@ -278202,7 +278230,7 @@
     ],
     "name": "AdminHouseholdPageWire"
    },
-   "source": "services/academy/people/households.ts:33"
+   "source": "services/academy/people/households.ts:39"
   },
   {
    "service": "people",
@@ -289159,7 +289187,7 @@
     ],
     "name": "TrialVideoConsentWire"
    },
-   "source": "services/academy/people/trials/trial-video.ts:273"
+   "source": "services/academy/people/trials/trial-video.ts:314"
   },
   {
    "service": "people",
@@ -289204,7 +289232,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/academy/people/trials/trial-video.ts:424"
+   "source": "services/academy/people/trials/trial-video.ts:465"
   },
   {
    "service": "people",
@@ -289497,7 +289525,7 @@
     ],
     "name": "TrialCandidateViewWire"
    },
-   "source": "services/academy/people/trials/trial-video.ts:94"
+   "source": "services/academy/people/trials/trial-video.ts:98"
   },
   {
    "service": "people",
@@ -290019,7 +290047,7 @@
      "textVersion"
     ]
    },
-   "source": "services/academy/people/trials/trial-video.ts:385"
+   "source": "services/academy/people/trials/trial-video.ts:426"
   },
   {
    "service": "people",
@@ -303123,7 +303151,7 @@
      "announced"
     ]
    },
-   "source": "services/care/safety/paper-forms.ts:525"
+   "source": "services/care/safety/paper-forms.ts:583"
   },
   {
    "service": "safety",
@@ -303166,7 +303194,8 @@
          "type": "string"
         },
         "byUserId": {
-         "type": "string"
+         "type": "string",
+         "nullable": true
         },
         "byName": {
          "type": "string"
@@ -303217,7 +303246,7 @@
      "missingAthletes"
     ]
    },
-   "source": "services/care/safety/paper-forms.ts:295"
+   "source": "services/care/safety/paper-forms.ts:330"
   },
   {
    "service": "safety",
@@ -303293,13 +303322,22 @@
           "paper_legacy",
           "person"
          ]
+        },
+        "inForce": {
+         "type": "boolean"
+        },
+        "inForceUntil": {
+         "type": "string",
+         "nullable": true
         }
        },
        "required": [
         "kind",
         "granted",
         "at",
-        "basis"
+        "basis",
+        "inForce",
+        "inForceUntil"
        ]
       }
      }
@@ -303308,7 +303346,7 @@
      "states"
     ]
    },
-   "source": "services/care/safety/paper-forms.ts:428"
+   "source": "services/care/safety/paper-forms.ts:472"
   },
   {
    "service": "safety",
@@ -305175,7 +305213,7 @@
     ],
     "name": "AccessLogWire"
    },
-   "source": "services/care/safety/family.ts:755"
+   "source": "services/care/safety/family.ts:762"
   },
   {
    "service": "safety",
@@ -306393,7 +306431,7 @@
     ],
     "name": "PaperFormRecordedWire"
    },
-   "source": "services/care/safety/paper-forms.ts:82"
+   "source": "services/care/safety/paper-forms.ts:90"
   },
   {
    "service": "safety",
@@ -308257,7 +308295,7 @@
     ],
     "name": "EmergencyAlertWire"
    },
-   "source": "services/care/safety/family.ts:989"
+   "source": "services/care/safety/family.ts:996"
   },
   {
    "service": "safety",
@@ -308348,7 +308386,7 @@
      "alerts"
     ]
    },
-   "source": "services/care/safety/family.ts:960"
+   "source": "services/care/safety/family.ts:967"
   },
   {
    "service": "safety",
@@ -308559,7 +308597,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/care/safety/paper-forms.ts:224"
+   "source": "services/care/safety/paper-forms.ts:256"
   },
   {
    "service": "safety",
@@ -309670,7 +309708,7 @@
     ],
     "name": "ConsentCenterWire"
    },
-   "source": "services/care/safety/family.ts:567"
+   "source": "services/care/safety/family.ts:569"
   },
   {
    "service": "safety",
@@ -310828,7 +310866,7 @@
     ],
     "name": "ConsentCenterWire"
    },
-   "source": "services/care/safety/family.ts:600"
+   "source": "services/care/safety/family.ts:602"
   },
   {
    "service": "safety",
@@ -313348,7 +313386,7 @@
     ],
     "name": "FamilySafetyWire"
    },
-   "source": "services/care/safety/family.ts:122"
+   "source": "services/care/safety/family.ts:124"
   },
   {
    "service": "safety",
@@ -313608,7 +313646,7 @@
     ],
     "name": "IncidentWire"
    },
-   "source": "services/care/safety/family.ts:839"
+   "source": "services/care/safety/family.ts:846"
   },
   {
    "service": "safety",
@@ -313664,7 +313702,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/care/safety/family.ts:867"
+   "source": "services/care/safety/family.ts:874"
   },
   {
    "service": "safety",
@@ -314517,7 +314555,7 @@
     ],
     "name": "IncidentWire"
    },
-   "source": "services/care/safety/family.ts:905"
+   "source": "services/care/safety/family.ts:912"
   },
   {
    "service": "safety",
@@ -314786,7 +314824,7 @@
      "incidents"
     ]
    },
-   "source": "services/care/safety/family.ts:813"
+   "source": "services/care/safety/family.ts:820"
   },
   {
    "service": "safety",
@@ -315250,7 +315288,7 @@
     ],
     "name": "PickupCodeWire"
    },
-   "source": "services/care/safety/family.ts:492"
+   "source": "services/care/safety/family.ts:494"
   },
   {
    "service": "safety",
@@ -315353,7 +315391,7 @@
     ],
     "name": "PickupCodeWire"
    },
-   "source": "services/care/safety/family.ts:414"
+   "source": "services/care/safety/family.ts:416"
   },
   {
    "service": "safety",
@@ -315625,7 +315663,7 @@
     ],
     "name": "PickupOverviewWire"
    },
-   "source": "services/care/safety/family.ts:209"
+   "source": "services/care/safety/family.ts:211"
   },
   {
    "service": "safety",
@@ -315737,7 +315775,7 @@
     ],
     "name": "PickupPersonWire"
    },
-   "source": "services/care/safety/family.ts:369"
+   "source": "services/care/safety/family.ts:371"
   },
   {
    "service": "safety",
@@ -315926,7 +315964,7 @@
     ],
     "name": "PickupPersonWire"
    },
-   "source": "services/care/safety/family.ts:255"
+   "source": "services/care/safety/family.ts:257"
   },
   {
    "service": "safety",
@@ -318856,7 +318894,7 @@
     ],
     "name": "SessionTrackerWire"
    },
-   "source": "services/care/safety/family.ts:540"
+   "source": "services/care/safety/family.ts:542"
   },
   {
    "service": "scheduling",

@@ -12,7 +12,6 @@ import {
   documentAlerts,
   documentStatus,
   DOCUMENT_TYPES,
-  effectiveConsents,
   maskDocumentNumber,
   OPEN_TRANSFER_STATUSES,
   orderGuardians,
@@ -22,7 +21,6 @@ import {
   worstEligibility,
   type AthleteStatus,
   type AthleteStatusAction,
-  type ConsentKind,
   type DocumentType,
   type EligibilityResult,
   type GuardianLink,
@@ -33,7 +31,14 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 
 import { can } from "../../lib/authz";
 import type { Viewer, ViewerKind } from "./access";
-import { basisOf, mirroredByPeopleKind, mirrorRows } from "./consent-mirror";
+import { latestLegacy, linkLegacyRows } from "./consent-legacy-rows";
+import {
+  basisOf,
+  CENTRE_KIND,
+  mirroredByPeopleKind,
+  mirrorGranted,
+  mirrorRows,
+} from "./consent-mirror";
 import {
   AthleteRow,
   DocumentRow,
@@ -251,11 +256,11 @@ export function linkDomain(l: GuardianLinkEntity, mirror?: AthleteConsentEntity[
   const centre = mirroredByPeopleKind(mirror);
   for (const k of CONSENT_KINDS) {
     const m = centre[k];
-    consents[k] = m ? m.granted : !!l.consents[k];
+    consents[k] = m ? mirrorGranted(m) : !!l.consents[k];
     consentLog[k] = m
       ? { by: m.byUser ?? null, at: m.decidedAt.toISOString() }
       : {
-          by: (log[k]?.by ?? null) as GuardianLink["consentLog"][ConsentKind]["by"],
+          by: log[k]?.by ?? null,
           at: log[k]?.at ?? null,
         };
   }
@@ -332,13 +337,21 @@ export function selfGuardianViews(b: Bundle, athleteId: string): GuardianViewWir
     }));
 }
 
+/**
+ * The athlete's consents as staff and the family read them in people (ACA-2584). The Consent
+ * Centre's answer (the mirror, in force: `mirrorGranted`) wins. Until an academy's old decisions are
+ * handed over, the frozen links are read exactly as the hand-over will keep them
+ * (`linkLegacyRows` + `latestLegacy`): `person` only when the log names the linked guardian as the
+ * recorder, `paper_legacy` otherwise (an unattributed tick is never given), merged protectively
+ * across guardians. No decision has no basis and is not granted.
+ */
 export function consentSummary(
   b: Bundle,
   athleteId: string,
   opts: { withoutWho?: boolean } = {},
+  now: Date = new Date(),
 ): ConsentSummaryWire {
   const raw = b.links.filter((l) => l.athleteId === athleteId);
-  const eff = effectiveConsents(raw.map((l) => linkDomain(l)));
   // ACA-2584: the Consent Centre's answer (the mirror) wins; the links are frozen history, read
   // only while an academy's old decisions are being handed over.
   const centre = mirroredByPeopleKind(b.consents?.get(athleteId));
@@ -353,20 +366,46 @@ export function consentSummary(
     const g = b.guardians.get(by);
     return g ? `${g.firstName} ${g.lastName}` : null;
   };
+  const legacy = new Map(
+    latestLegacy(
+      raw.flatMap((l) =>
+        linkLegacyRows({
+          athleteId: l.athleteId,
+          userId: l.userId,
+          guardianName: nameOf(l.userId) ?? "",
+          consents: l.consents,
+          consentLog: l.consentLog,
+          linkedAt: l.createdAt.toISOString(),
+        }),
+      ),
+    ).map((r) => [r.kind, r]),
+  );
   const out: ConsentSummaryWire = {};
   for (const k of CONSENT_KINDS) {
     const m = centre[k];
     if (m) {
       const basis = basisOf(m.basis);
       const by = m.byUser ?? null;
+      const granted = mirrorGranted(m, now);
       out[k] = opts.withoutWho
-        ? { granted: m.granted, by: null, at: null, byName: null, basis }
-        : { granted: m.granted, by, at: m.decidedAt.toISOString(), byName: nameOf(by), basis };
+        ? { granted, by: null, at: null, byName: null, basis }
+        : { granted, by, at: m.decidedAt.toISOString(), byName: nameOf(by), basis };
+      continue;
+    }
+    const r = legacy.get(CENTRE_KIND[k]);
+    if (!r) {
+      out[k] = { granted: false, by: null, at: null, byName: null };
       continue;
     }
     out[k] = opts.withoutWho
-      ? { granted: eff[k].granted, by: null, at: null, byName: null }
-      : { granted: eff[k].granted, by: eff[k].by, at: eff[k].at, byName: nameOf(eff[k].by) };
+      ? { granted: r.granted, by: null, at: null, byName: null, basis: r.basis }
+      : {
+          granted: r.granted,
+          by: r.byUserId,
+          at: r.at,
+          byName: r.byUserId === null ? null : (nameOf(r.byUserId) ?? r.byName),
+          basis: r.basis,
+        };
   }
   return out;
 }

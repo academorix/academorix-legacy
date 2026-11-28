@@ -597,7 +597,10 @@ export const AthleteConsentRow = defineEntity({
     ...tenantColumns(),
     athleteId: publicIdPk("athlete").fieldName("athlete_id"),
     kind: p.text().primary(),
+    /** The answer in force when announced (ACA-1883), never the raw yes. */
     granted: p.boolean(),
+    /** When an in-force yes stops counting on its own (end of a photo grace); null: no end. */
+    inForceUntil: p.datetime().columnType("timestamptz").nullable(),
     /** person | paper | paper_legacy */
     basis: p.text(),
     decidedAt: p.datetime().columnType("timestamptz"),

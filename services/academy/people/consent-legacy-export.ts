@@ -1,4 +1,4 @@
-import { CONSENT_KINDS, type ConsentBasis } from "@academorix/domain";
+import type { ConsentBasis } from "@academorix/domain";
 import { toPublicId, withGlobal, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
@@ -7,7 +7,8 @@ import { safety } from "~encore/clients";
 
 import { guard } from "../../lib/errors";
 import { authAs } from "../../lib/synthetic-auth";
-import { CENTRE_KIND, mirrorDecision, type MirroredKind } from "./consent-mirror";
+import { guestLegacyRows, latestLegacy, linkLegacyRows } from "./consent-legacy-rows";
+import { mirrorDecision } from "./consent-mirror";
 import { publishAthleteUpdated } from "./core";
 import { ConsentLegacyExportRow, GuardianLinkRow, GuardianRow } from "./entities";
 import { getOrm } from "./orm";
@@ -23,95 +24,32 @@ import { getOrm } from "./orm";
  * - a decision anyone else recorded (staff on the guardian's behalf, the register flow, the
  *   guardian import) → `paper_legacy`: "paper form on file — legacy, no form attached", the
  *   recorder as the attester, flagged for the guardian to confirm or withdraw;
+ * - a tick with no recorder (an old row with no log, or a log with no `by`) → `paper_legacy` too,
+ *   with no attester named: it is never anyone's own decision and never dropped;
  * - a guest visit's desk ticks (photo, emergency treatment) → `paper_legacy` (`legacy_guest`).
  *
  * people `photo` maps to Consent Centre `photo` only (never `video`), `medical` to
  * `emergency_treatment`, `transport` to `transport`: nothing is widened. The link columns stay as
  * read-only history. Idempotent: safety keys each decision (`sourceRef`), the mirror keeps the
  * newer decision, and an academy is marked done only when safety took every row.
+ *
+ * The answer per child and kind is merged protectively across guardians, exactly as the Consent
+ * Centre reads it (`standingDecision`): a legacy staff yes never stands while any guardian's own
+ * decision or any no is on record, so one guardian's own "no" beats a later desk yes on another
+ * guardian's link (the old rule needed every link to say yes).
  */
 
 const TENANTS_PER_RUN = 50;
 const CHUNK = 500;
 
-export interface LegacyRow {
-  sourceRef: string;
-  athleteId: string;
-  kind: MirroredKind;
-  granted: boolean;
-  at: string;
-  byUserId: string;
-  byName: string;
-  basis: "person" | "paper_legacy";
-  source: "legacy_people_link" | "legacy_guest";
-}
-
-type StoredLog = Record<string, { by?: string | null; at?: string | null; byName?: string | null }>;
-
-/**
- * The legacy rows of one guardian link (pure): only kinds with a recorded decision, the guardian's
- * own as `person`, anyone else's as `paper_legacy`. A decision with no recorder is left out: it
- * can't be attributed, and it is never given to the guardian.
- */
-export function linkLegacyRows(link: {
-  athleteId: string;
-  userId: string;
-  guardianName: string;
-  consents: Record<string, boolean>;
-  consentLog: StoredLog;
-}): LegacyRow[] {
-  return CONSENT_KINDS.flatMap((k) => {
-    const log = link.consentLog[k];
-    if (!log?.at || !log.by) return [];
-    const own = log.by === link.userId;
-    return [
-      {
-        sourceRef: `link:${link.athleteId}:${link.userId}:${k}:${log.at}`,
-        athleteId: link.athleteId,
-        kind: CENTRE_KIND[k],
-        granted: link.consents[k] === true,
-        at: log.at,
-        byUserId: log.by,
-        byName: log.byName ?? (own ? link.guardianName : "Academy staff"),
-        basis: own ? ("person" as const) : ("paper_legacy" as const),
-        source: "legacy_people_link" as const,
-      },
-    ];
-  });
-}
-
-/** A guest visit's desk ticks (pure): always staff, so always `paper_legacy`. */
-export function guestLegacyRows(g: {
-  athleteId: string;
-  createdBy: string;
-  createdAt: string;
-  photo: boolean;
-  medical: boolean;
-}): LegacyRow[] {
-  const row = (kind: MirroredKind): LegacyRow => ({
-    sourceRef: `guest:${g.athleteId}:${kind}`,
-    athleteId: g.athleteId,
-    kind,
-    granted: true,
-    at: g.createdAt,
-    byUserId: g.createdBy,
-    byName: "Academy staff",
-    basis: "paper_legacy",
-    source: "legacy_guest",
-  });
-  return [...(g.photo ? [row("photo")] : []), ...(g.medical ? [row("emergency_treatment")] : [])];
-}
-
-/** The current answer per athlete and kind among legacy rows (pure): the latest wins. */
-export function latestLegacy(rows: readonly LegacyRow[]): LegacyRow[] {
-  const best = new Map<string, LegacyRow>();
-  for (const r of rows) {
-    const key = `${r.athleteId}:${r.kind}`;
-    const cur = best.get(key);
-    if (!cur || r.at >= cur.at) best.set(key, r);
-  }
-  return [...best.values()];
-}
+// The pure rules live in consent-legacy-rows.ts (people's readers use them before the hand-over).
+export {
+  guestLegacyRows,
+  latestLegacy,
+  linkLegacyRows,
+  UNATTRIBUTED_NAME,
+  type LegacyRow,
+} from "./consent-legacy-rows";
 
 /** Hand one academy's legacy decisions over. Exported for tests. */
 export async function exportTenantConsents(
@@ -150,6 +88,7 @@ export async function exportTenantConsents(
           guardianName: names.get(l.userId) ?? "A guardian",
           consents: l.consents,
           consentLog: l.consentLog,
+          linkedAt: l.createdAt.toISOString(),
         }),
       ),
       ...guests.flatMap((g) =>
@@ -167,8 +106,11 @@ export async function exportTenantConsents(
   const current = latestLegacy(rows);
   await withTenant(orm, { tenantID: tenantId }, async (em) => {
     for (const r of current)
+      // In force as far as people can tell; safety's announcements after the import below carry
+      // the academy's re-ask policy (a lapsed photo yes turns off then, ACA-1883).
       await mirrorDecision(em, tenantId, r.athleteId, r.kind, {
         granted: r.granted,
+        inForceUntil: null,
         basis: r.basis satisfies ConsentBasis,
         decidedAt: r.at,
         byUser: r.basis === "person" ? r.byUserId : null,

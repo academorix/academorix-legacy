@@ -17,6 +17,7 @@ import {
   idem,
   letters,
   paperScan,
+  pendingPaperScan,
   type TestWorld,
 } from "../testing";
 
@@ -348,6 +349,10 @@ describe("trial-day video consent (video.trialDay)", () => {
     );
     expect(yes).toMatchObject({ granted: true, givenBy: "guardian", valid: true });
     expect(yes.paperForm ?? null).toBeNull();
+    // The guardian answered in the app: staff can't put a paper form over it (as safety refuses).
+    expect(await code(record(A.frontDesk, kid, true, "guardian", { paper: true }))).toBe(
+      "failed_precondition",
+    );
     // The confirmed record has no paper form any more, so there is no scan to open.
     expect(await code(scan(asHuda))).toBe("not_found");
 
@@ -357,7 +362,54 @@ describe("trial-day video consent (video.trialDay)", () => {
       { authData: asHuda },
     );
     expect(no).toMatchObject({ granted: false, givenBy: "guardian", valid: false });
+    // Their withdrawal stands too: no paper form over it.
+    expect(await code(record(A.frontDesk, kid, true, "guardian", { paper: true }))).toBe(
+      "failed_precondition",
+    );
     const board = await people.trialBoard({ authData: A.frontDesk });
-    expect(board.candidates.find((c) => c.id === kid)?.videoConsent?.valid).toBe(false);
+    expect(board.candidates.find((c) => c.id === kid)?.videoConsent).toMatchObject({
+      valid: false,
+      givenBy: "guardian",
+    });
+  });
+
+  it("a refusal the desk heard is not the guardian answering in the app: paper may follow it", async () => {
+    await setFlag(A.tenantId, true);
+    const kid = await fresh();
+    await record(A.frontDesk, kid, false, "guardian");
+    const yes = await record(A.frontDesk, kid, true, "guardian", { paper: true });
+    expect(yes.videoConsent).toMatchObject({ granted: true, givenBy: "paper_form" });
+  });
+
+  it("the scan is bound only after the record and its audit: a failed bind leaves the upload for the retry", async () => {
+    await setFlag(A.tenantId, true);
+    const kid = await fresh();
+    // The scan isn't finished: the paper form is recorded and audited, binding it fails.
+    const scan = await pendingPaperScan(A.tenantId, A.frontDesk);
+    const body = {
+      idempotencyKey: idem(),
+      candidateId: kid,
+      granted: true,
+      givenBy: "guardian",
+      paperForm: { fileId: scan.fileId, formTemplateId: form.id, formVersion: form.version },
+      attest: true,
+      attestationVersion: PAPER_FORM_ATTESTATION_VERSION,
+    };
+    expect(await code(people.recordTrialVideoConsent(body, { authData: A.frontDesk }))).toBe(
+      "failed_precondition",
+    );
+    // The same upload is not burned: once finished, the retry binds it to the same record.
+    await scan.finish();
+    const out = await people.recordTrialVideoConsent(body, { authData: A.frontDesk });
+    expect(out.videoConsent).toMatchObject({
+      granted: true,
+      givenBy: "paper_form",
+      paperForm: { hasFile: true, formVersion: form.version },
+    });
+    const url = await people.trialVideoPaperFormFileUrl(
+      { candidateId: kid },
+      { authData: A.frontDesk },
+    );
+    expect(url.url).toMatch(/^https?:\/\//);
   });
 });

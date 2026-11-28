@@ -26,8 +26,9 @@ import type { CreateAthleteResultWire } from "./wire";
  * accepted the visitor terms (required). ACA-2584 (CTO ruling, FIG-88): the desk never records the
  * guardian's photo or emergency treatment consent (`people_guest_consent_paper_only`): the family
  * answers in the app's Consent Centre, or staff put the signed paper form on file through safety.
- * The guest's photo / medical answer is read from the Consent Centre (the mirror); a desk tick
- * stored before the ruling counts only until it is handed over as a legacy paper record. Registering needs
+ * The guest's photo / medical answer is read from the Consent Centre (the mirror, in force); a desk
+ * tick stored before the ruling is legacy paper, never the guardian's (photo doesn't count until it
+ * is handed over; emergency treatment counts as legacy paper on file). Registering needs
  * `athletes.create` at the caller's home scope, like quick-add. A guest is never a team member: no
  * roster, no attendance register entry, no allowance, no medical notes captured here.
  */
@@ -213,12 +214,17 @@ export const guestAthletesInternal = api(
             consent_medical: boolean;
           }[]
         >(
-          // ACA-2584: the Consent Centre's answer (the mirror); a desk tick stored before the
-          // ruling counts only until it is handed over (then the mirror holds it as legacy paper).
+          // ACA-2584: the Consent Centre's answer IN FORCE (the mirror; a lapsed photo yes is a
+          // no, ACA-1883). Before the hand-over a desk tick is a staff-recorded legacy yes, never
+          // the guardian's: it counts only where the Consent Centre would count it with no
+          // wording version, so emergency treatment (an unversioned kind) yes, photo (asked again
+          // under the academy's policy, unknown here) no until it is handed over and mirrored.
           `SELECT g.athlete_id::text AS athlete_id, g.valid_until::text AS valid_until,
                   g.consent_version,
-                  COALESCE(p.granted, g.consent_photo) AS consent_photo,
-                  COALESCE(m.granted, g.consent_medical) AS consent_medical
+                  COALESCE(p.granted AND (p.in_force_until IS NULL OR p.in_force_until > now()),
+                           false) AS consent_photo,
+                  COALESCE(m.granted AND (m.in_force_until IS NULL OR m.in_force_until > now()),
+                           g.consent_medical) AS consent_medical
              FROM guest_visits g
              LEFT JOIN athlete_consents p ON p.athlete_id = g.athlete_id AND p.kind = 'photo'
              LEFT JOIN athlete_consents m

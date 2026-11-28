@@ -5,7 +5,7 @@ import { recordChanged, type RecordChangedV1 } from "../../platform/live/events"
 import { people } from "~encore/clients";
 
 import { onMedicalStatus } from "./subscriptions";
-import { buildTestWorld, draft } from "./testing";
+import { buildTestWorld, draft, untilSafetyKnowsGuardian } from "./testing";
 
 /*
  * `record-changed` v1: after each committed write, people publishes a live notice (ids only)
@@ -142,6 +142,8 @@ describe("live-publish: guardians and transfers (row 15.26)", () => {
     // ACA-2584 (CTO ruling, FIG-88): the owner used to record Mona's consent on her behalf; staff
     // can't any more, so Mona (her invite claimed) records her own decision.
     await W.claim(mona);
+    // The Consent Centre checks Mona is the child's guardian itself: wait until it knows her.
+    await untilSafetyKnowsGuardian(r.athlete.id, W.guardianAuth(mona, "Mona Nasser"));
     spy.mockClear();
 
     await people.setConsents(

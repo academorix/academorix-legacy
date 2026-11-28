@@ -1,7 +1,8 @@
-import { withTenant } from "@academorix/db";
+import { fromPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { people } from "~encore/clients";
 
+import { mirrorDecision } from "./consent-mirror";
 import { getOrm } from "./orm";
 import { buildTestWorld, idem, type TestWorld } from "./testing";
 
@@ -92,6 +93,48 @@ describe("guest athletes", () => {
     const first = await people.registerGuestAthlete(body, { authData: A.frontDesk });
     const again = await people.registerGuestAthlete(body, { authData: A.frontDesk });
     expect(again.athlete.id).toBe(first.athlete.id);
+  });
+
+  it("an old desk tick is legacy paper, never the guardian's; the mirror counts only in force (ACA-2584)", async () => {
+    const r = await people.registerGuestAthlete(request(), { authData: A.frontDesk });
+    const id = r.athlete.id;
+    const orm = await getOrm();
+    // A visit stored before the ruling, with the desk's photo and medical ticks.
+    await withTenant(orm, A.owner, (em) =>
+      em.execute(
+        `UPDATE guest_visits SET consent_photo = true, consent_medical = true
+          WHERE athlete_id = ?::uuid`,
+        [fromPublicId("athlete", id)],
+      ),
+    );
+    const read = async () =>
+      (await people.guestAthletesInternal({ athleteIds: [id] }, { authData: A.frontDesk }))
+        .guests[0];
+    // Photo: not counted until handed over (the academy's re-ask policy decides it then).
+    // Emergency treatment: an unversioned kind, so legacy paper on file counts.
+    expect(await read()).toMatchObject({ photoConsent: false, medicalConsent: true });
+    // Handed over and mirrored with a grace that already ended: a no, whatever the raw yes.
+    await withTenant(orm, A.owner, (em) =>
+      mirrorDecision(em, A.tenantId, id, "photo", {
+        granted: true,
+        inForceUntil: "2020-01-01T00:00:00.000Z",
+        basis: "paper_legacy",
+        decidedAt: "2019-12-01T00:00:00.000Z",
+        byUser: null,
+      }),
+    );
+    expect((await read())?.photoConsent).toBe(false);
+    // A paper form on file, in force with no end: counts.
+    await withTenant(orm, A.owner, (em) =>
+      mirrorDecision(em, A.tenantId, id, "photo", {
+        granted: true,
+        inForceUntil: null,
+        basis: "paper",
+        decidedAt: new Date().toISOString(),
+        byUser: null,
+      }),
+    );
+    expect((await read())?.photoConsent).toBe(true);
   });
 
   it("isolation: tenant B can't list, read, update or delete tenant A's guest visits", async () => {

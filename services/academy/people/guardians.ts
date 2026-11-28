@@ -1,6 +1,7 @@
 import {
   checkGuardianRemoval,
   CONSENT_KINDS,
+  includesValue,
   isEmail,
   RELATIONSHIPS,
   validateCommunicationPrefs,
@@ -330,7 +331,7 @@ export const setConsents = api(
       const keys = Object.keys(req.consents);
       if (!keys.length)
         throw coded.invalidArgument("people_nothing_to_change", "nothing to change");
-      const unknown = keys.find((k) => !(CONSENT_KINDS as readonly string[]).includes(k));
+      const unknown = keys.find((k) => !includesValue(CONSENT_KINDS, k));
       if (unknown)
         throw coded.invalidArgument("people_unknown_consent", `unknown consent "${unknown}"`);
       return idempotent(
@@ -364,7 +365,8 @@ export const setConsents = api(
             for (const s of out.states)
               if (isMirroredKind(s.kind) && s.at)
                 await mirrorDecision(em, a.tenantID, athlete.id, s.kind, {
-                  granted: s.granted,
+                  granted: s.inForce,
+                  inForceUntil: s.inForceUntil,
                   basis: basisOf(s.basis),
                   decidedAt: s.at,
                   byUser: s.basis === "person" ? a.userID : null,

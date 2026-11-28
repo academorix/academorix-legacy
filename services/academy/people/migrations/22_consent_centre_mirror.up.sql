@@ -12,7 +12,8 @@ CREATE TABLE IF NOT EXISTS athlete_consents (
   tenant_id   uuid NOT NULL,
   athlete_id  uuid NOT NULL,
   kind        text NOT NULL,                   -- photo | emergency_treatment | transport
-  granted     boolean NOT NULL,
+  granted     boolean NOT NULL,                -- the answer IN FORCE when announced (ACA-1883)
+  in_force_until timestamptz NULL,             -- an in-force yes stops counting then (photo grace)
   basis       text NOT NULL,
   decided_at  timestamptz NOT NULL,
   by_user     uuid NULL,                       -- the guardian, when people saw the write itself
@@ -46,6 +47,33 @@ DROP TRIGGER IF EXISTS athlete_consents_facts_seq_bump ON athlete_consents;
 CREATE TRIGGER athlete_consents_facts_seq_bump AFTER INSERT OR UPDATE OR DELETE ON athlete_consents
   FOR EACH ROW EXECUTE FUNCTION athlete_consents_facts_seq_bump();
 
+-- ACA-1883: a mirrored yes that counts only until a time (an unversioned or migrated staff photo
+-- yes inside its grace) is turned off once the time passes. The update raises the athlete's
+-- facts_seq (trigger above), so the facts sweep republishes the snapshot with `photoConsent` false
+-- and development's cards and avatars follow. One function, under the bypass policy for this single
+-- question (like `athletes_owing_facts_tenants`); ids only. Returns how many rows it turned off.
+CREATE OR REPLACE FUNCTION athlete_consents_lapse(max_rows integer) RETURNS integer
+LANGUAGE plpgsql AS $$
+DECLARE
+  n integer;
+BEGIN
+  PERFORM set_config('app.bypass_rls', 'on', true);
+  WITH due AS (
+    SELECT athlete_id, kind FROM athlete_consents
+     WHERE granted AND in_force_until IS NOT NULL AND in_force_until <= now()
+     ORDER BY in_force_until
+     LIMIT max_rows
+     FOR UPDATE SKIP LOCKED
+  )
+  UPDATE athlete_consents c
+     SET granted = false, in_force_until = NULL, updated_at = now()
+    FROM due
+   WHERE c.athlete_id = due.athlete_id AND c.kind = due.kind;
+  GET DIAGNOSTICS n = ROW_COUNT;
+  PERFORM set_config('app.bypass_rls', '', true);
+  RETURN n;
+END $$;
+
 -- Which academies already handed their staff-recorded consents to the Consent Centre (once).
 CREATE TABLE IF NOT EXISTS consent_legacy_exports (
   tenant_id    uuid PRIMARY KEY,
@@ -73,10 +101,14 @@ BEGIN
   PERFORM set_config('app.bypass_rls', 'on', true);
   SELECT array_agg(t.tenant_id) INTO ids FROM (
     SELECT x.tenant_id FROM (
+      -- A recorded decision (with or without a recorder), or a tick nobody's decision was
+      -- recorded for: both are handed over (an unattributed one as legacy paper, never dropped).
       SELECT l.tenant_id FROM guardian_links l
-       WHERE jsonb_typeof(l.consent_log) = 'object'
-         AND EXISTS (SELECT 1 FROM jsonb_each(l.consent_log) e
-                      WHERE jsonb_typeof(e.value) = 'object' AND e.value ->> 'at' IS NOT NULL)
+       WHERE (jsonb_typeof(l.consent_log) = 'object'
+              AND EXISTS (SELECT 1 FROM jsonb_each(l.consent_log) e
+                           WHERE jsonb_typeof(e.value) = 'object' AND e.value ->> 'at' IS NOT NULL))
+          OR (jsonb_typeof(l.consents) = 'object'
+              AND EXISTS (SELECT 1 FROM jsonb_each(l.consents) c WHERE c.value = 'true'::jsonb))
       UNION
       SELECT g.tenant_id FROM guest_visits g WHERE g.consent_photo OR g.consent_medical
     ) x

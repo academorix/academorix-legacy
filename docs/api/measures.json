@@ -3,10 +3,10 @@
  "version": 1,
  "totals": {
   "services": 47,
-  "sourceFiles": 2019,
-  "sourceLines": 419570,
-  "testFiles": 1155,
-  "testLines": 254746,
+  "sourceFiles": 2020,
+  "sourceLines": 419953,
+  "testFiles": 1156,
+  "testLines": 255240,
   "endpoints": 2409
  },
  "casts": {
@@ -201,7 +201,7 @@
  "ceremony": {
   "apiError": 385,
   "can": 422,
-  "coded": 4037,
+  "coded": 4040,
   "defineEndpoint": 0,
   "fromPublicId": 1674,
   "guard": 2046,
@@ -310,7 +310,7 @@
   },
   "isolation.test.ts": {
    "files": 42,
-   "lines": 9925,
+   "lines": 9926,
    "sharedLines": 2414,
    "sharedShare": 28
   },
@@ -1089,8 +1089,8 @@
    }
   },
   "people": {
-   "sourceLines": 21194,
-   "testLines": 11138,
+   "sourceLines": 21505,
+   "testLines": 11471,
    "casts": {
     "asAny": 1,
     "asNever": 417,
@@ -1099,7 +1099,7 @@
    "ceremony": {
     "apiError": 14,
     "can": 72,
-    "coded": 252,
+    "coded": 253,
     "defineEndpoint": 0,
     "fromPublicId": 121,
     "guard": 131,
@@ -1234,8 +1234,8 @@
    }
   },
   "safety": {
-   "sourceLines": 11691,
-   "testLines": 7832,
+   "sourceLines": 11763,
+   "testLines": 7993,
    "casts": {
     "asAny": 0,
     "asNever": 261,
@@ -1244,7 +1244,7 @@
    "ceremony": {
     "apiError": 2,
     "can": 12,
-    "coded": 117,
+    "coded": 119,
     "defineEndpoint": 0,
     "fromPublicId": 71,
     "guard": 79,

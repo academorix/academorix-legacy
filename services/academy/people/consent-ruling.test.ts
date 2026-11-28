@@ -10,11 +10,13 @@ import {
   latestLegacy,
   linkLegacyRows,
 } from "./consent-legacy-export";
+import { mirrorGranted, storedAnswer } from "./consent-mirror";
 import { onConsentChanged } from "./consent-mirror-sub";
+import { snapshotPhotoConsent } from "./core";
 import { AthleteConsentRow } from "./entities";
 import { getOrm } from "./orm";
 import type { CreateAthleteRequest } from "./athletes";
-import { buildTestWorld, idem, letters, type TestWorld } from "./testing";
+import { buildTestWorld, idem, letters, untilSafetyKnowsGuardian, type TestWorld } from "./testing";
 
 /*
  * ACA-2584 (CTO ruling, 28 Nov 2026, FIG-88) in people: staff can NEVER record a consent as if the
@@ -164,6 +166,9 @@ describe("the guardian's own answer: Consent Centre first, people mirrors it", (
     const r = await child();
     const mona = first(r.guardians).userId;
     const asMona = W.guardianAuth(mona, "Mona Nasser");
+    // The Consent Centre checks for itself that Mona is the child's guardian (its read model
+    // follows people's events), so wait until it knows her.
+    await untilSafetyKnowsGuardian(r.athlete.id, asMona);
     await people.setConsents(
       {
         idempotencyKey: idem(),
@@ -212,6 +217,72 @@ describe("the guardian's own answer: Consent Centre first, people mirrors it", (
     const again = await people.athleteProfile({ id: r.athlete.id }, { authData: W.owner });
     expect(again.consents.photo).toMatchObject({ granted: true, basis: "paper" });
   });
+
+  it("the mirror keeps the answer IN FORCE: a lapsed legacy or unversioned photo yes is a no (ACA-1883)", async () => {
+    const r = await child();
+    const event = (over: Record<string, unknown>) =>
+      onConsentChanged({
+        version: 1,
+        dedupeKey: `f:${r.athlete.id}:${String(over.occurredAt)}`,
+        tenantId: W.tenantId,
+        athleteId: r.athlete.id,
+        kind: "photo",
+        granted: true,
+        basis: "paper_legacy",
+        occurredAt: "2026-01-01T00:00:00.000Z",
+        ...over,
+      });
+    // The Consent Centre says the raw record is a yes, but it is not in force (past its grace).
+    await event({ inForce: false, inForceUntil: null });
+    let p = await people.athleteProfile({ id: r.athlete.id }, { authData: W.owner });
+    expect(p.consents.photo).toMatchObject({ granted: false, basis: "paper_legacy" });
+    // In force inside its grace: counts until then.
+    const later = new Date(Date.now() + 86_400_000).toISOString();
+    await event({ occurredAt: "2026-02-01T00:00:00.000Z", inForce: true, inForceUntil: later });
+    p = await people.athleteProfile({ id: r.athlete.id }, { authData: W.owner });
+    expect(p.consents.photo?.granted).toBe(true);
+    // Its grace ended: the facts sweep turns it off and republishes the snapshot (photoConsent false).
+    await withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+      em.execute(
+        `UPDATE athlete_consents SET in_force_until = now() - interval '1 minute'
+          WHERE athlete_id = ?::uuid AND kind = 'photo'`,
+        [fromPublicId("athlete", r.athlete.id)],
+      ),
+    );
+    p = await people.athleteProfile({ id: r.athlete.id }, { authData: W.owner });
+    expect(p.consents.photo?.granted).toBe(false);
+    await people.sweepOwedFacts();
+    await withTenant(await getOrm(), { tenantID: W.tenantId }, async (em) => {
+      const row = await em.findOne(AthleteConsentRow, { athleteId: r.athlete.id, kind: "photo" });
+      expect(row).toMatchObject({ granted: false, inForceUntil: null, basis: "paper_legacy" });
+    });
+    // A late redelivery of that decision, its grace end now past, can't turn it back on.
+    await event({
+      occurredAt: "2026-02-01T00:00:00.000Z",
+      inForce: true,
+      inForceUntil: "2026-03-01T00:00:00.000Z",
+    });
+    p = await people.athleteProfile({ id: r.athlete.id }, { authData: W.owner });
+    expect(p.consents.photo?.granted).toBe(false);
+  });
+
+  it("pure: what the mirror stores and the snapshot publishes", () => {
+    const now = new Date("2026-12-10T00:00:00.000Z");
+    expect(storedAnswer({ granted: true, inForceUntil: null }, now)).toEqual({
+      granted: true,
+      inForceUntil: null,
+    });
+    expect(storedAnswer({ granted: true, inForceUntil: "2026-12-01T00:00:00.000Z" }, now)).toEqual({
+      granted: false,
+      inForceUntil: null,
+    });
+    const inGrace = { granted: true, inForceUntil: new Date("2026-12-28T00:00:00.000Z") };
+    const lapsed = { granted: true, inForceUntil: new Date("2026-12-01T00:00:00.000Z") };
+    expect(mirrorGranted(inGrace, now)).toBe(true);
+    expect(mirrorGranted(lapsed, now)).toBe(false);
+    expect(snapshotPhotoConsent(inGrace, [], now)).toBe(true);
+    expect(snapshotPhotoConsent(lapsed, [{ consents: { photo: true } }], now)).toBe(false);
+  });
 });
 
 describe("legacy hand-over: honest, never inventing a guardian signer", () => {
@@ -245,6 +316,31 @@ describe("legacy hand-over: honest, never inventing a guardian signer", () => {
       }),
     ]);
     expect(rows.map((r) => r.kind)).not.toContain("video");
+    // A tick nobody's decision was recorded for (no log, or a log with no recorder) is legacy
+    // paper with no recorder: never counted as the guardian's, never dropped.
+    const unattributed = linkLegacyRows({
+      athleteId: "ath_1",
+      userId: "usr_mum",
+      guardianName: "Mona Nasser",
+      consents: { photo: true, medical: true, transport: false },
+      consentLog: { medical: { by: null, at: "2026-10-02T00:00:00.000Z" } },
+      linkedAt: "2026-09-01T00:00:00.000Z",
+    });
+    expect(unattributed).toEqual([
+      expect.objectContaining({
+        kind: "photo",
+        granted: true,
+        at: "2026-09-01T00:00:00.000Z",
+        basis: "paper_legacy",
+        byUserId: null,
+      }),
+      expect.objectContaining({
+        kind: "emergency_treatment",
+        granted: true,
+        basis: "paper_legacy",
+        byUserId: null,
+      }),
+    ]);
     expect(
       guestLegacyRows({
         athleteId: "ath_2",
@@ -266,6 +362,39 @@ describe("legacy hand-over: honest, never inventing a guardian signer", () => {
     ]);
     expect(latest).toHaveLength(1);
     expect(first(latest).granted).toBe(false);
+  });
+
+  it("pure: merged protectively across guardians, as the Consent Centre reads it", () => {
+    const base = {
+      athleteId: "ath_1",
+      kind: "photo" as const,
+      source: "legacy_people_link" as const,
+    };
+    const mumNo = {
+      ...base,
+      sourceRef: "a",
+      granted: false,
+      at: "2026-03-01T00:00:00.000Z",
+      byUserId: "usr_mum",
+      byName: "Mona",
+      basis: "person" as const,
+    };
+    const deskYes = {
+      ...base,
+      sourceRef: "b",
+      granted: true,
+      at: "2026-05-01T00:00:00.000Z",
+      byUserId: "usr_desk",
+      byName: "Hessa Desk",
+      basis: "paper_legacy" as const,
+    };
+    // The guardian's own no at t1, a desk yes at t2 (on her link or on the other guardian's): no.
+    expect(latestLegacy([mumNo, deskYes])).toEqual([mumNo]);
+    expect(latestLegacy([deskYes, mumNo])).toEqual([mumNo]);
+    // A desk yes alone stands as legacy paper; a guardian's own later answer replaces it.
+    expect(latestLegacy([deskYes])).toEqual([deskYes]);
+    const mumYes = { ...mumNo, sourceRef: "c", granted: true, at: "2026-06-01T00:00:00.000Z" };
+    expect(latestLegacy([deskYes, mumYes])).toEqual([mumYes]);
   });
 
   it("hands a staff-recorded yes over as legacy paper (no form) and a guardian's own as theirs, once", async () => {

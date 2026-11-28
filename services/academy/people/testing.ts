@@ -1,6 +1,6 @@
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { SQLDatabase } from "encore.dev/storage/sqldb";
-import { documents, files, marketing, people, tenancy } from "~encore/clients";
+import { documents, files, marketing, people, safety, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
@@ -293,26 +293,59 @@ export async function linkedAthletes(
 
 /** A clean `consent_paper_form` upload by `by` in `tenantId`. */
 export async function paperScan(tenantId: string, by: AuthData): Promise<string> {
+  const scan = await pendingPaperScan(tenantId, by);
+  await scan.finish();
+  return scan.fileId;
+}
+
+/**
+ * A `consent_paper_form` upload by `by` that is not finished yet (attaching it fails until
+ * `finish()` uploads, completes and scans it clean): for the "the scan failed to bind" retries.
+ */
+export async function pendingPaperScan(
+  tenantId: string,
+  by: AuthData,
+): Promise<{ fileId: string; finish: () => Promise<void> }> {
   const purpose = "consent_paper_form";
   const up = await files.requestUpload(
     { idempotencyKey: idem(), purpose, name: "form.pdf", mime: "application/pdf", sizeBytes: 5 },
     { authData: by },
   );
-  const key = `${fromPublicId("tenant", tenantId)}/${fromPublicId("file", up.file.id)}`;
-  await careFiles.upload(key, Buffer.from("%PDF-"), { contentType: "application/pdf" });
-  await files.completeUpload({ idempotencyKey: idem(), fileId: up.file.id }, { authData: by });
-  await onFileUploaded({
-    version: 1,
-    dedupeKey: up.file.id,
-    tenantId,
-    fileId: up.file.id,
-    purpose,
-    ownerId: null,
-    mime: "application/pdf",
-    sizeBytes: 5,
-    occurredAt: new Date().toISOString(),
-  });
-  return up.file.id;
+  const finish = async () => {
+    const key = `${fromPublicId("tenant", tenantId)}/${fromPublicId("file", up.file.id)}`;
+    await careFiles.upload(key, Buffer.from("%PDF-"), { contentType: "application/pdf" });
+    await files.completeUpload({ idempotencyKey: idem(), fileId: up.file.id }, { authData: by });
+    await onFileUploaded({
+      version: 1,
+      dedupeKey: up.file.id,
+      tenantId,
+      fileId: up.file.id,
+      purpose,
+      ownerId: null,
+      mime: "application/pdf",
+      sizeBytes: 5,
+      occurredAt: new Date().toISOString(),
+    });
+  };
+  return { fileId: up.file.id, finish };
+}
+
+/**
+ * Wait until safety's read model knows `auth` as a guardian of `athleteId` (it follows people's
+ * `guardian-linked` events): the Consent Centre refuses a guardian it doesn't know yet (ACA-2584,
+ * `recordOwnConsents`), so a test that answers as the guardian right after linking waits first.
+ */
+export async function untilSafetyKnowsGuardian(athleteId: string, auth: AuthData): Promise<void> {
+  const deadline = Date.now() + 30_000;
+  for (;;) {
+    try {
+      await safety.consentCenter({ athleteId }, { authData: auth });
+      return;
+    } catch (e) {
+      if (Date.now() > deadline) throw e;
+      await new Promise((r) => setTimeout(r, 250));
+    }
+  }
 }
 
 /** The academy's printed consent form, version 1 (saved by `owner`). */

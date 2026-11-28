@@ -7,7 +7,15 @@ import { authAs } from "../../lib/testing";
 import { auditRecorded } from "../../platform/audit/events";
 import { AthleteRow } from "./entities";
 import { getOrm } from "./orm";
-import { buildTestWorld, draft, idem, letters, linkFamily, type TestWorld } from "./testing";
+import {
+  buildTestWorld,
+  draft,
+  idem,
+  letters,
+  linkFamily,
+  untilSafetyKnowsGuardian,
+  type TestWorld,
+} from "./testing";
 import { timelineOf, type Bundle } from "./views";
 
 /*
@@ -252,6 +260,8 @@ describe("athlete reads (mobile)", () => {
         ),
       ),
     ).toBe("permission_denied");
+    // The Consent Centre checks Mona is the child's guardian itself: wait until it knows her.
+    await untilSafetyKnowsGuardian(r.athlete.id, asMona);
     await people.setConsents(
       { idempotencyKey: idem(), athleteId: r.athlete.id, consents: { transport: true } },
       { authData: asMona },

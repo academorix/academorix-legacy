@@ -87,9 +87,13 @@ interface RecordTrialVideoConsentRequest {
  * consent as if the guardian (or the trialist) gave it, so a yes needs the scan, the academy's
  * consent form version and the attestation (`people_trial_video_paper_form_required`) and is stored
  * as `paper_form` ("Paper form on file", valid for the feature); the guardian confirms or
- * withdraws it themself (`setMyTrialVideoConsent`). A refusal is always accepted and publishes
- * `trial-video-consent-changed` (video-analysis deletes the trialist's clips and stats). Audited as
- * `trial_booking.saved` with ids, the form version and the decision only.
+ * withdraws it themself (`setMyTrialVideoConsent`). Once the guardian answered in the family app,
+ * staff can't put paper over it (`people_trial_video_decided_by_guardian`, as safety refuses it).
+ * A refusal is always accepted and publishes `trial-video-consent-changed` (video-analysis deletes
+ * the trialist's clips and stats). Audited as `trial_booking.saved` with ids, the form version and
+ * the decision only. The record and its audit commit first; the scan is bound to the trialist's
+ * record only after that, and a retry with the same scan finds its own paper form and only binds
+ * the scan (no second record or audit), so a failure never burns the upload.
  */
 export const recordTrialVideoConsent = api(
   {
@@ -134,6 +138,23 @@ export const recordTrialVideoConsent = api(
                 "your role can't record the trial's video consent",
               );
             const now = new Date();
+            const prior = c.videoConsent ?? null;
+            // A retry after the scan failed to bind: the paper form and its audit are committed,
+            // so only the scan is bound below (the upload is not burned).
+            if (
+              paper &&
+              prior?.givenBy === "paper_form" &&
+              prior.paperForm?.fileId === paper.fileId &&
+              prior.paperForm.attestedByUserId === a.userID
+            )
+              return { c, resumed: true, view: candidateView(a, c, s, t, now) };
+            // The guardian answered in the family app: only they can change it (a refusal from
+            // the desk is still taken, protectively).
+            if (paper && (await decidedByGuardian(em, c.registrationId ?? null, prior)))
+              throw coded.failedPrecondition(
+                "people_trial_video_decided_by_guardian",
+                "The guardian has answered this consent in the app. Only they can change it.",
+              );
             if (!paper) {
               const giver = trialVideoConsentGiverError(
                 req.givenBy,
@@ -147,7 +168,6 @@ export const recordTrialVideoConsent = api(
                   "people_consent_giver_invalid_input",
                 );
             }
-            const prior = c.videoConsent ?? null;
             c.videoConsent = paper
               ? {
                   granted: true,
@@ -173,41 +193,43 @@ export const recordTrialVideoConsent = api(
                 };
             c.updatedAt = now;
             await em.flush();
-            // The scan belongs to this trialist's record; no reader is granted (signed per read).
-            if (paper)
-              await files.attachFiles({
-                fileIds: [paper.fileId],
-                ownerId: c.id,
-                readers: [],
-                purposes: [PAPER_FORM_PURPOSE],
-              });
-            return { c, t, prior, view: candidateView(a, c, s, t, now) };
+            // Audited with the record, before it commits (as safety records a paper form).
+            await recordAudit(a, a.tenantID, {
+              action: "trial_booking.saved",
+              scopePath: t.scopePath,
+              target: auditTarget(c, t),
+              changes: [
+                {
+                  field: "videoConsent",
+                  before: prior ? { granted: prior.granted, givenBy: prior.givenBy } : null,
+                  after: paper
+                    ? {
+                        granted: true,
+                        givenBy: "paper_form",
+                        fileId: paper.fileId,
+                        formTemplateId: paper.formTemplateId,
+                        formVersion: paper.formVersion,
+                        attestationVersion: PAPER_FORM_ATTESTATION_VERSION,
+                      }
+                    : { granted: false, givenBy: c.videoConsent?.givenBy ?? null },
+                  class: "pii",
+                },
+              ],
+              reason: paper ? "Trial video paper form put on file" : "Trial video consent refused",
+              idempotencyKey: req.idempotencyKey,
+            });
+            return { c, resumed: false, view: candidateView(a, c, s, t, now) };
           });
-          const { c, t, prior: before, view } = out;
-          await recordAudit(a, a.tenantID, {
-            action: "trial_booking.saved",
-            scopePath: t.scopePath,
-            target: auditTarget(c, t),
-            changes: [
-              {
-                field: "videoConsent",
-                before: before ? { granted: before.granted, givenBy: before.givenBy } : null,
-                after: paper
-                  ? {
-                      granted: true,
-                      givenBy: "paper_form",
-                      fileId: paper.fileId,
-                      formTemplateId: paper.formTemplateId,
-                      formVersion: paper.formVersion,
-                      attestationVersion: PAPER_FORM_ATTESTATION_VERSION,
-                    }
-                  : { granted: false, givenBy: c.videoConsent?.givenBy ?? null },
-                class: "pii",
-              },
-            ],
-            reason: paper ? "Trial video paper form put on file" : "Trial video consent refused",
-            idempotencyKey: req.idempotencyKey,
-          });
+          const { c, view } = out;
+          // Committed with its audit: now the scan belongs to this trialist's record; no reader is
+          // granted (signed per read). A failure here leaves the upload free for the retry.
+          if (paper)
+            await files.attachFiles({
+              fileIds: [paper.fileId],
+              ownerId: c.id,
+              readers: [],
+              purposes: [PAPER_FORM_PURPOSE],
+            });
           // A refusal / withdrawal: video-analysis deletes the trialist's clips and stats.
           if (!paper) await publishRefusal(a.tenantID, c);
           return view;
@@ -217,6 +239,25 @@ export const recordTrialVideoConsent = api(
 );
 
 const PAPER_FORM_PURPOSE = "consent_paper_form";
+
+/**
+ * Did the guardian answer this trial video consent themself in the family app
+ * (`setMyTrialVideoConsent`): the current decision is the guardian's, recorded by the trial
+ * request's own guardian account. A refusal the desk recorded for the family is not.
+ */
+async function decidedByGuardian(
+  em: EntityManager,
+  registrationId: string | null,
+  prior: TrialCandidateEntity["videoConsent"],
+): Promise<boolean> {
+  if (!prior || prior.givenBy !== "guardian" || !registrationId) return false;
+  const reg = await em.findOne(
+    RegistrationRow,
+    { id: registrationId },
+    { filters: { scope: false } },
+  );
+  return !!reg && reg.guardian.userId === prior.recordedByUserId;
+}
 
 function paperFormRequired() {
   return coded.invalidArgument(

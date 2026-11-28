@@ -771,7 +771,10 @@ export interface AdminHouseholdChildWire {
   teams: string;
   status: string;
   balance: MoneyWire | null;
+  /** Given by the guardian themself, in force (ACA-2584). */
   consents: { photo: boolean; medical: boolean; transport: boolean };
+  /** given | paper | paper_legacy | not_given, per consent (ACA-2584). */
+  consentStanding: { photo: string; medical: string; transport: string };
 }
 
 export interface AdminHouseholdRowWire {
@@ -784,7 +787,8 @@ export interface AdminHouseholdRowWire {
   branches: string[];
   branchScopeIds: string[];
   contactPreference: CommunicationWire | null;
-  consents: { status: string; granted: number; total: number };
+  /** ACA-2584: `granted` is the guardian's own yes only; paper and legacy paper apart. */
+  consents: { status: string; granted: number; paper: number; paperLegacy: number; total: number };
 }
 
 export interface AdminHouseholdPageWire {

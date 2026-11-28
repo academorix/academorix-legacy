@@ -53,6 +53,30 @@ export interface AiSpendMonthWire {
   platformCostMicros: number;
 }
 
+/**
+ * The platform's own spend limits as they stand now (ACA-1400, AI-D15): the owner's monthly cap
+ * reading that Slack, the log line and the API already carry, for the Ops AI spend screen. Money
+ * only, integer micro-US$; no academy, member or question.
+ */
+export interface AiPlatformBudgetWire {
+  /** This month, YYYY-MM (UTC). */
+  month: string;
+  /** The monthly ceiling `ai.budget.monthlyCapMicros`, micro-US$; 0 = no ceiling. */
+  capMicros: number;
+  /** This month's provider cost so far: every academy and both platform buckets, micro-US$. */
+  spendMicros: number;
+  /** Whole percent of the ceiling used (rounded down); null when there is no ceiling. */
+  percent: number | null;
+  /** The ceiling is reached: every new AI question is refused until the 1st (UTC). */
+  reached: boolean;
+  /** The operator alerts already sent this month (80, 100), lowest first. */
+  alertsSent: number[];
+  /** The public help chat's daily cap, micro-US$; 0 = no public question reaches a model. */
+  publicDailyCapMicros: number;
+  /** Today's (UTC) public help chat spend, micro-US$. */
+  publicTodayMicros: number;
+}
+
 export interface AiSpendWire {
   months: string[];
   rows: AiSpendRowWire[];
@@ -60,4 +84,6 @@ export interface AiSpendWire {
   totals: AiSpendMonthWire[];
   /** By month, bucket, provider, model and capability; costliest first within a month. */
   breakdown: AiSpendBreakdownWire[];
+  /** The platform's monthly ceiling and the public help chat's daily cap, read now (ACA-1400). */
+  platform: AiPlatformBudgetWire;
 }

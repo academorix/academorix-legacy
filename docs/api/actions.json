@@ -1169,7 +1169,7 @@
    },
    "output": {
     "type": "AiSpendWire",
-    "hash": "6e8e29d806ab"
+    "hash": "e567f92d608c"
    },
    "source": "services/platform/ai/credits-api.ts"
   },
@@ -82320,7 +82320,7 @@
    },
    "output": {
     "type": "AiSpendWire",
-    "hash": "6e8e29d806ab"
+    "hash": "e567f92d608c"
    },
    "source": "services/platform/support/ai-operator.ts"
   },

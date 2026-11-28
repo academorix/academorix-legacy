@@ -3233,7 +3233,7 @@
     ],
     "name": "AcademyAiCreditsWire"
    },
-   "source": "services/platform/ai/credits-api.ts:294"
+   "source": "services/platform/ai/credits-api.ts:296"
   },
   {
    "service": "ai",
@@ -3289,7 +3289,7 @@
     ],
     "name": "MyAiCreditsWire"
    },
-   "source": "services/platform/ai/credits-api.ts:193"
+   "source": "services/platform/ai/credits-api.ts:195"
   },
   {
    "service": "ai",
@@ -3354,7 +3354,7 @@
     ],
     "name": "MemberCapWire"
    },
-   "source": "services/platform/ai/credits-api.ts:379"
+   "source": "services/platform/ai/credits-api.ts:381"
   },
   {
    "service": "ai",
@@ -4758,7 +4758,7 @@
      "calls"
     ]
    },
-   "source": "services/platform/ai/credits-api.ts:660"
+   "source": "services/platform/ai/credits-api.ts:670"
   },
   {
    "service": "ai",
@@ -5088,17 +5088,62 @@
        ],
        "name": "AiSpendBreakdownWire"
       }
+     },
+     "platform": {
+      "type": "object",
+      "properties": {
+       "month": {
+        "type": "string"
+       },
+       "capMicros": {
+        "type": "number"
+       },
+       "spendMicros": {
+        "type": "number"
+       },
+       "percent": {
+        "type": "number",
+        "nullable": true
+       },
+       "reached": {
+        "type": "boolean"
+       },
+       "alertsSent": {
+        "type": "array",
+        "items": {
+         "type": "number"
+        }
+       },
+       "publicDailyCapMicros": {
+        "type": "number"
+       },
+       "publicTodayMicros": {
+        "type": "number"
+       }
+      },
+      "required": [
+       "month",
+       "capMicros",
+       "spendMicros",
+       "percent",
+       "reached",
+       "alertsSent",
+       "publicDailyCapMicros",
+       "publicTodayMicros"
+      ],
+      "name": "AiPlatformBudgetWire"
      }
     },
     "required": [
      "months",
      "rows",
      "totals",
-     "breakdown"
+     "breakdown",
+     "platform"
     ],
     "name": "AiSpendWire"
    },
-   "source": "services/platform/ai/credits-api.ts:563"
+   "source": "services/platform/ai/credits-api.ts:567"
   },
   {
    "service": "ai",
@@ -5738,7 +5783,7 @@
     ],
     "name": "TurnCreditsWire"
    },
-   "source": "services/platform/ai/credits-api.ts:219"
+   "source": "services/platform/ai/credits-api.ts:221"
   },
   {
    "service": "ai",
@@ -344720,13 +344765,58 @@
        ],
        "name": "AiSpendBreakdownWire"
       }
+     },
+     "platform": {
+      "type": "object",
+      "properties": {
+       "month": {
+        "type": "string"
+       },
+       "capMicros": {
+        "type": "number"
+       },
+       "spendMicros": {
+        "type": "number"
+       },
+       "percent": {
+        "type": "number",
+        "nullable": true
+       },
+       "reached": {
+        "type": "boolean"
+       },
+       "alertsSent": {
+        "type": "array",
+        "items": {
+         "type": "number"
+        }
+       },
+       "publicDailyCapMicros": {
+        "type": "number"
+       },
+       "publicTodayMicros": {
+        "type": "number"
+       }
+      },
+      "required": [
+       "month",
+       "capMicros",
+       "spendMicros",
+       "percent",
+       "reached",
+       "alertsSent",
+       "publicDailyCapMicros",
+       "publicTodayMicros"
+      ],
+      "name": "AiPlatformBudgetWire"
      }
     },
     "required": [
      "months",
      "rows",
      "totals",
-     "breakdown"
+     "breakdown",
+     "platform"
     ],
     "name": "AiSpendWire"
    },

@@ -1,0 +1,336 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+
+import type { SignInContextAnswer } from "@academorix/domain";
+
+import {
+  afterSsoTarget,
+  decodeSsoNote,
+  encodeSsoNote,
+  narrowLookup,
+  readSsoAnswer,
+  realmHostOf,
+  realmView,
+  realmWays,
+  safeReturnOrigin,
+  type RealmView,
+} from "./sign-in-realm";
+
+/* Sign-in by realm on the auth pages (ADR 0056, ADR 0014, ui.md 5e "Sign-in by realm"). */
+
+const APEX = "academorix.com";
+const STATE = "s".repeat(24);
+const CHALLENGE = "c".repeat(43);
+const handoff = (host: string) =>
+  `/custom-host?return=${host}&state=${STATE}&code_challenge=${CHALLENGE}`;
+
+const at = (url: string, apex = APEX) => {
+  const u = new URL(url);
+  return realmHostOf({ host: u.host, pathname: u.pathname, search: u.search, apex });
+};
+
+describe("realmHostOf: the host decides, never what the visitor types", () => {
+  it("is the page's own host on an academy or organization address, or a custom domain", () => {
+    assert.equal(at("https://elite.academorix.com/sign-in"), "elite.academorix.com");
+    assert.equal(at("https://portal.elitesports.example/sign-in"), "portal.elitesports.example");
+  });
+
+  it("on the sign-in host, is the address a realm host's hand-off returns to", () => {
+    const next = encodeURIComponent(handoff("oversight.nysa.example"));
+    assert.equal(at(`https://auth.academorix.com/sign-in?next=${next}`), "oversight.nysa.example");
+    assert.equal(
+      at(`https://auth.academorix.com${handoff("portal.elitesports.example")}`),
+      "portal.elitesports.example",
+    );
+  });
+
+  it("else the academy the sign-in host was opened for (?workspace=)", () => {
+    assert.equal(
+      at("https://auth.academorix.com/sign-in?workspace=elitegroup"),
+      "elitegroup.academorix.com",
+    );
+    assert.equal(at("http://localhost:3200/sign-in?workspace=elite"), "elite.academorix.com");
+  });
+
+  it("is the platform for our own hosts, reserved or nested labels and malformed requests", () => {
+    for (const url of [
+      "https://auth.academorix.com/sign-in",
+      "https://console.academorix.com/sign-in",
+      "https://auth.academorix.com/sign-in?workspace=auth",
+      "https://auth.academorix.com/sign-in?workspace=a.b",
+      "https://a.b.academorix.com/sign-in",
+      // A hand-off that is not the exact PKCE request shape is not a hint.
+      `https://auth.academorix.com/sign-in?next=${encodeURIComponent("/custom-host?return=evil.example")}`,
+      `https://auth.academorix.com/sign-in?next=${encodeURIComponent(handoff("console.academorix.com"))}`,
+    ])
+      assert.equal(at(url), null, url);
+  });
+
+  it("offers no workspace host where the environment has no apex", () => {
+    assert.equal(at("https://staging.console.academorix.com/sign-in?workspace=elite", ""), null);
+  });
+});
+
+const found = (
+  kind: "academy" | "organization" | "authority",
+  over: Partial<Extract<SignInContextAnswer, { outcome: "found" }>> = {},
+): SignInContextAnswer => ({
+  outcome: "found",
+  realm: { kind, name: "Elite", shortName: kind === "authority" ? "NYSA" : null, surface: null },
+  brand: { accent: null, logoUrl: null, logoDarkUrl: null },
+  copy: { heading: null, welcome: null },
+  languages: ["en"],
+  defaultLocale: "en",
+  methods: {
+    allowed: ["email_link", "email_code", "password", "passkey", "google", "apple", "uae_pass"],
+    required: null,
+    sso: [],
+  },
+  discovery: false,
+  legal: { privacyUrl: null, termsUrl: null },
+  environment: "production",
+  host: "elite.academorix.com",
+  ...over,
+});
+
+const academy = {
+  name: "Elite Sports Academy",
+  logo: { light: "https://cdn.example/light.png", dark: "http://cdn.example/dark.png" },
+  brandColor: "#0f766e",
+};
+
+describe("realmView: branding and its fallback", () => {
+  it("the context's own brand wins; the academy's bootstrap fills what it leaves empty", () => {
+    const v = realmView({
+      host: "elite.academorix.com",
+      answer: found("academy", {
+        brand: { accent: "#123456", logoUrl: null, logoDarkUrl: "https://cdn.example/d.png" },
+      }),
+      failed: false,
+      academy,
+    });
+    assert.equal(v.status, "found");
+    if (v.status !== "found") return;
+    assert.deepEqual(v.brand, {
+      logo: { light: "https://cdn.example/light.png", dark: "https://cdn.example/d.png" },
+      accent: "#123456",
+    });
+  });
+
+  it("drops a logo that is not https and a colour that is not #rrggbb", () => {
+    const v = realmView({
+      host: "elite.academorix.com",
+      answer: found("organization", {
+        brand: { accent: "red; background:url(x)", logoUrl: "javascript:x", logoDarkUrl: null },
+      }),
+      failed: false,
+      academy: null,
+    });
+    assert.ok(v.status === "found");
+    assert.deepEqual(v.status === "found" && v.brand, {
+      logo: { light: null, dark: null },
+      accent: null,
+    });
+  });
+
+  it("only an academy borrows the bootstrap branding, never an organization or authority", () => {
+    const v = realmView({
+      host: "nysa.example",
+      answer: found("authority"),
+      failed: false,
+      academy,
+    });
+    assert.deepEqual(v.status === "found" && v.brand, {
+      logo: { light: null, dark: null },
+      accent: null,
+    });
+  });
+
+  it("an unknown host is one plain state; the bootstrap never overrides it", () => {
+    assert.deepEqual(
+      realmView({
+        host: "elitesport.academorix.com",
+        answer: { outcome: "unknown_host" },
+        failed: false,
+        academy,
+      }),
+      { status: "unknown", host: "elitesport.academorix.com" },
+    );
+  });
+
+  it("while loading or after a failed read: the bootstrap academy, else pending or the platform", () => {
+    const loading = { host: "elite.academorix.com", answer: undefined };
+    assert.equal(realmView({ ...loading, failed: false, academy }).status, "found");
+    assert.deepEqual(realmView({ ...loading, failed: false, academy: null }), {
+      status: "pending",
+      host: "elite.academorix.com",
+    });
+    assert.deepEqual(realmView({ ...loading, failed: true, academy: null }), {
+      status: "platform",
+    });
+    assert.deepEqual(realmView({ host: null, answer: undefined, failed: false, academy: null }), {
+      status: "platform",
+    });
+  });
+});
+
+const view = (answer: SignInContextAnswer): RealmView =>
+  realmView({ host: "x.academorix.com", answer, failed: false, academy: null });
+
+describe("realmWays: officials never get a password", () => {
+  it("an authority offers single sign-on and a passkey only, whatever its context lists", () => {
+    const w = realmWays(
+      view(
+        found("authority", {
+          methods: {
+            allowed: ["password", "email_link", "google", "passkey", "sso"],
+            required: null,
+            sso: [{ key: "sso_1", label: "NYSA", protocol: "saml" }],
+          },
+        }),
+      ),
+    );
+    assert.equal(w.console, false);
+    assert.equal(w.password, false);
+    assert.equal(w.emailLink, false);
+    assert.deepEqual(w.providers, []);
+    assert.equal(w.passkey, true);
+    assert.equal(w.sso.length, 1);
+    const narrowed = narrowLookup(w, {
+      methods: ["password", "magic_link", "passkey", "social"],
+      providers: ["google", "apple", "uaepass"],
+    });
+    assert.deepEqual(narrowed, { methods: ["passkey"], providers: [] });
+  });
+
+  it("an authority that requires its single sign-on offers nothing else", () => {
+    const w = realmWays(
+      view(
+        found("authority", {
+          methods: {
+            allowed: ["sso"],
+            required: ["sso"],
+            sso: [{ key: "sso_1", label: "NYSA", protocol: "oidc" }],
+          },
+        }),
+      ),
+    );
+    assert.equal(w.ssoOnly, true);
+    assert.equal(w.passkey, false);
+    assert.equal(w.password, false);
+  });
+
+  it("an organization follows its allowed methods; the platform keeps every way", () => {
+    const w = realmWays(
+      view(
+        found("organization", {
+          methods: { allowed: ["email_link", "passkey", "sso"], required: null, sso: [] },
+        }),
+      ),
+    );
+    assert.equal(w.password, false);
+    assert.equal(w.emailLink, true);
+    assert.deepEqual(w.providers, []);
+    const platform = realmWays({ status: "platform" });
+    assert.equal(platform.password, true);
+    assert.deepEqual(platform.providers, ["google", "apple", "uaepass"]);
+  });
+});
+
+describe("safeReturnOrigin: back to the person's own address, never an open redirect", () => {
+  const o = { apex: APEX, verified: ["portal.elitesports.example"] };
+  it("allows this console, an academy or organization address and a verified custom domain", () => {
+    assert.equal(safeReturnOrigin("console.academorix.com", o), "https://console.academorix.com");
+    assert.equal(safeReturnOrigin("Elite.academorix.com", o), "https://elite.academorix.com");
+    assert.equal(
+      safeReturnOrigin("portal.elitesports.example", o),
+      "https://portal.elitesports.example",
+    );
+  });
+
+  it("refuses everything else", () => {
+    for (const h of [
+      "evil.example",
+      "auth.academorix.com",
+      "ops.academorix.com",
+      "a.b.academorix.com",
+      "academorix.com",
+      "elite.academorix.com.evil.example",
+      "elite.academorix.com:8443",
+      "evil.example/elite.academorix.com",
+      "user@elite.academorix.com",
+      "javascript:alert(1)",
+      "",
+      null,
+    ])
+      assert.equal(safeReturnOrigin(h, o), null, String(h));
+    assert.equal(safeReturnOrigin("elite.academorix.com", { apex: "", verified: [] }), null);
+  });
+});
+
+describe("single sign-on round trip", () => {
+  it("reads the fragment: a code, a failure with its reference, a test", () => {
+    assert.deepEqual(readSsoAnswer("#code=abcdefgh12345678"), {
+      kind: "code",
+      code: "abcdefgh12345678",
+    });
+    assert.deepEqual(readSsoAnswer("#error=no_role&ref=3m8df1"), {
+      kind: "failed",
+      reason: "no_role",
+      reference: "SSO-3M8DF1",
+    });
+    assert.deepEqual(readSsoAnswer("#error=<script>&ref=../x"), {
+      kind: "failed",
+      reason: "sso_failed",
+      reference: null,
+    });
+    assert.deepEqual(readSsoAnswer("#test=passed"), { kind: "test", passed: true });
+    assert.deepEqual(readSsoAnswer(""), { kind: "none" });
+  });
+
+  it("keeps a note only in its own shape", () => {
+    const note = {
+      host: "elitegroup.academorix.com",
+      next: "/teams",
+      back: "/sign-in?workspace=x",
+    };
+    assert.deepEqual(decodeSsoNote(encodeSsoNote(note)), note);
+    assert.deepEqual(
+      decodeSsoNote(
+        JSON.stringify({ host: "x.example", next: "//evil.example", back: "https://e" }),
+      ),
+      { host: "x.example", next: "/", back: "/sign-in" },
+    );
+    assert.equal(decodeSsoNote("not json"), null);
+    assert.equal(decodeSsoNote(JSON.stringify({ host: "no spaces allowed" })), null);
+  });
+
+  it("continues to a realm host's hand-off, the person's own address, or stays here", () => {
+    const next = handoff("oversight.nysa.example");
+    assert.equal(
+      afterSsoTarget({
+        returnHost: "oversight.nysa.example",
+        note: { host: "oversight.nysa.example", next, back: "/sign-in" },
+        apex: APEX,
+      }),
+      next,
+    );
+    assert.equal(
+      afterSsoTarget({
+        returnHost: "elitegroup.academorix.com",
+        note: { host: "elitegroup.academorix.com", next: "/teams", back: "/sign-in" },
+        apex: APEX,
+      }),
+      "https://elitegroup.academorix.com/teams",
+    );
+    // A return host the server named but the page never verified is not followed.
+    assert.equal(
+      afterSsoTarget({
+        returnHost: "other.example",
+        note: { host: "portal.elitesports.example", next: "/", back: "/sign-in" },
+        apex: APEX,
+      }),
+      "/",
+    );
+  });
+});

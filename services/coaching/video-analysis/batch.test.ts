@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: proves the superseded AWS Batch runner (ADR 0045) is refused by the Doha blur rule (owner ruling 28 Nov 2026): selection refuses "batch" with its code whatever is wired, a match is never submitted to Batch, a batch row from before the ruling is refused at its signed start with no read link of the original, and such a row still settles through the poll and the match's deletion.
+// Purpose: proves the superseded AWS Batch runner (ADR 0045) is refused by the Doha blur rule (owner ruling 28 Nov 2026): selection refuses "batch" with its code whatever is wired, AWS credentials and configuration in the environment included (fake values), a match is never submitted to Batch, a batch row from before the ruling is refused at its signed start with no read link of the original, and such a row still settles through the poll and the match's deletion.
 // Boundary: no network, no AWS, no real footage (zero bytes); the Encore runtime, the test database and a fake Batch client only.
 // Runtime: encore test (video-analysis)
 // Governing contract: docs/adr/0073-video-analysis-cpu-doha.md (Addendum: phase B)
@@ -206,6 +206,56 @@ describe("the batch runner is refused (the Doha blur rule)", () => {
       "video_batch_runner_refused",
     );
     expect(fake.submitted).toHaveLength(0);
+  });
+
+  it("AWS credentials and configuration present (fake values) change nothing: still refused with its code", async () => {
+    // Every variable an AWS SDK or our own credential chain reads (batch-client.ts
+    // `runtimeCredentials`), set to obviously fake values for this test only; restored after.
+    const fakeAws: Record<string, string> = {
+      AWS_ACCESS_KEY_ID: "fake-access-key-id-for-test",
+      AWS_SECRET_ACCESS_KEY: "fake-secret-access-key-for-test",
+      AWS_SESSION_TOKEN: "fake-session-token-for-test",
+      AWS_REGION: "me-central-1",
+      AWS_DEFAULT_REGION: "me-central-1",
+      AWS_PROFILE: "fake-profile-for-test",
+      AWS_CONFIG_FILE: "/nonexistent/test-fake-aws-config",
+      AWS_SHARED_CREDENTIALS_FILE: "/nonexistent/test-fake-aws-credentials",
+      AWS_CONTAINER_CREDENTIALS_FULL_URI: "http://127.0.0.1:1/test-fake-credentials",
+      AWS_CONTAINER_AUTHORIZATION_TOKEN: "fake-container-token-for-test",
+      AWS_ROLE_ARN: "arn:aws:iam::000000000000:role/test-fake-role",
+      AWS_WEB_IDENTITY_TOKEN_FILE: "/nonexistent/test-fake-web-identity-token",
+    };
+    const before = new Map(Object.keys(fakeAws).map((k) => [k, process.env[k]]));
+    Object.assign(process.env, fakeAws);
+    await setRunner("batch");
+    try {
+      let thrown: unknown = null;
+      try {
+        runnerFor("batch", { assessmentSigned: true, gpuTransferAssessed: true, usFallback: true });
+      } catch (e) {
+        thrown = e;
+      }
+      expect(thrown instanceof APIError ? thrown.code : "").toBe("failed_precondition");
+      expect(JSON.stringify(thrown instanceof APIError ? thrown.details : null)).toContain(
+        "video_batch_runner_refused",
+      );
+      // The upload's start too: refused before anything is reserved, created or submitted.
+      const [fx] = spareFixtures();
+      const id = await storedMatch(fx);
+      const mark = allowance.length;
+      expect(await code(video_analysis.matchUploaded({ idempotencyKey: idem(), id }, as()))).toBe(
+        "failed_precondition",
+      );
+      expect(fake.submitted).toHaveLength(0);
+      expect(allowance.length).toBe(mark);
+      expect((await video_analysis.videoMatch({ id }, as())).job).toBeNull();
+      await video_analysis.deleteVideoMatch({ idempotencyKey: idem(), id }, as());
+    } finally {
+      await setRunner(null);
+      for (const [k, v] of before)
+        if (v === undefined) Reflect.deleteProperty(process.env, k);
+        else process.env[k] = v;
+    }
   });
 
   it("the flag set to batch: the upload's start is refused before anything is reserved, created or submitted", async () => {

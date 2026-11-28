@@ -56,6 +56,7 @@ export function ConsoleLockScreen() {
       factorsError={security.isError}
       person={{
         name: me ? fullName(me.user) : "",
+        publicId: me?.user.id ?? "",
         role: me?.consoleRole
           ? t.dynamic(`console.shell.role.${me.consoleRole}`, me.consoleRole)
           : null,

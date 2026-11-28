@@ -40,6 +40,8 @@ export interface LockCodeFieldProps {
 
 export interface LockScreenPerson {
   name: string;
+  /** Their public id (`usr_…`): picks their default cast character when there is no photo. */
+  publicId: string;
   /** "Head coach", "Operator" … (the caller's words). */
   role: string | null;
   /** The academy's name, or "Academorix Ops". */
@@ -85,10 +87,10 @@ export function LockScreen({
       <Card className="w-full max-w-sm space-y-6 p-6 sm:p-8">
         <div className="flex flex-col items-center gap-3 text-center">
           <PersonAvatar
-            className="inline-grid place-items-center overflow-hidden rounded-full bg-default text-2xl font-semibold text-foreground"
             kind="staff"
             name={person.name}
             photoUrl={person.photoUrl ?? null}
+            publicId={person.publicId}
             size="xl"
           />
           <div className="space-y-1">

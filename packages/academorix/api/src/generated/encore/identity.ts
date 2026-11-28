@@ -168,6 +168,35 @@ export namespace identity {
         expiresAt: string
     }
 
+    export interface BeginSsoStepUpRequest {
+        /**
+         * Accepted so every write carries one; a step-up start is a new provider round trip each time.
+         */
+        idempotencyKey?: string
+
+        /**
+         * The realm host the person is on (`oversight.nysa.example`); it must be one the realm owns.
+         */
+        returnHost: string
+
+        /**
+         * Where on that host to come back (a plain path; anything else is `/`).
+         */
+        returnPath?: string
+    }
+
+    export interface BeginSsoStepUpResponse {
+        /**
+         * The provider's sign-in page for this confirmation.
+         */
+        startUrl: string
+
+        /**
+         * The connection's label ("NYSA single sign-on", "Microsoft Entra ID"), for the button.
+         */
+        provider: string
+    }
+
     export interface ChangeMemberRequest {
         idempotencyKey: string
         role?: string
@@ -1097,6 +1126,7 @@ export namespace identity {
             this.authorizeCustomHost = this.authorizeCustomHost.bind(this)
             this.authorizeDesktop = this.authorizeDesktop.bind(this)
             this.authorizeRealmHostCode = this.authorizeRealmHostCode.bind(this)
+            this.beginSsoStepUp = this.beginSsoStepUp.bind(this)
             this.betterAuth = this.betterAuth.bind(this)
             this.changeAuthorityMember = this.changeAuthorityMember.bind(this)
             this.createApiKey = this.createApiKey.bind(this)
@@ -1325,6 +1355,26 @@ export namespace identity {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/identity/realm-host/authorize`, JSON.stringify(params))
             return await resp.json() as AuthorizeResponse
+        }
+
+        /**
+         * `POST /identity/me/step-up/sso` — start a single sign-on confirmation for this session.
+         */
+        public async beginSsoStepUp(params: BeginSsoStepUpRequest): Promise<BeginSsoStepUpResponse> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                returnHost: params.returnHost,
+                returnPath: params.returnPath,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/me/step-up/sso`, JSON.stringify(body), {headers})
+            return await resp.json() as BeginSsoStepUpResponse
         }
 
         /**

@@ -212,6 +212,29 @@ export const coach = api({ expose: true, auth: true, method: "POST", path: "/c" 
   assert.deepEqual(facts.permissionChecks, ["things.peek"]);
 });
 
+test("allowedOn() is read like can() on an object; requireOn() is its gate", () => {
+  const SRC = `import { api } from "encore.dev/api";
+import { tenantCaller } from "../lib/authz";
+import { allowedOn, requireOn } from "../lib/relations";
+
+export const onObject = api({ expose: true, auth: true, method: "POST", path: "/o" }, async () => {
+  const a = tenantCaller();
+  const team = { type: "team", id: "t", scopePath: "x.t", ownerIds: ["t"] };
+  requireOn(a, "things.request", team);
+  if (!allowedOn(a, "things.edit", team)) throw new Error("no");
+  return { peek: allowedOn(a, "things.peek", team) };
+});
+`;
+  const file = "/repo/services/o/api.ts";
+  const r = createFactsReader(ts, { read: (p) => (p === file ? SRC : undefined) });
+  const line = SRC.split("\n").findIndex((l) => l.includes("export const onObject")) + 1;
+  const facts = r.factsAt(file, line);
+  assert.deepEqual(facts.permission, ["things.edit", "things.request"]);
+  assert.equal(facts.permissionSource, "literal");
+  assert.deepEqual(facts.permissionChecks, ["things.peek"]);
+  assert.deepEqual(facts.guards, []);
+});
+
 test("a gate inside a .catch() that lets the refusal go is a check, not the permission", () => {
   const SRC = `import { api } from "encore.dev/api";
 import { can, requirePermission, tenantCaller } from "../lib/authz";

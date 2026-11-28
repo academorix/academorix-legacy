@@ -129936,7 +129936,7 @@
     ],
     "name": "DecideApprovalResultWire"
    },
-   "source": "services/academy/front-desk/approvals.ts:689"
+   "source": "services/academy/front-desk/approvals.ts:740"
   },
   {
    "service": "frontdesk",
@@ -130229,7 +130229,7 @@
     ],
     "name": "ApprovalWire"
    },
-   "source": "services/academy/front-desk/approvals.ts:298"
+   "source": "services/academy/front-desk/approvals.ts:344"
   },
   {
    "service": "frontdesk",
@@ -265267,7 +265267,7 @@
      "anyUnder18"
     ]
    },
-   "source": "services/academy/people/internal.ts:473"
+   "source": "services/academy/people/internal.ts:494"
   },
   {
    "service": "people",
@@ -265370,7 +265370,7 @@
      "athletes"
     ]
    },
-   "source": "services/academy/people/internal.ts:369"
+   "source": "services/academy/people/internal.ts:390"
   },
   {
    "service": "people",
@@ -265423,6 +265423,15 @@
         },
         "status": {
          "type": "string"
+        },
+        "scopePath": {
+         "type": "string"
+        },
+        "teamPaths": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
         }
        },
        "required": [
@@ -265430,7 +265439,9 @@
         "firstName",
         "lastName",
         "photoUrl",
-        "status"
+        "status",
+        "scopePath",
+        "teamPaths"
        ]
       }
      }
@@ -265439,7 +265450,7 @@
      "athletes"
     ]
    },
-   "source": "services/academy/people/internal.ts:298"
+   "source": "services/academy/people/internal.ts:302"
   },
   {
    "service": "people",
@@ -265516,7 +265527,7 @@
      "linked"
     ]
    },
-   "source": "services/academy/people/internal.ts:758"
+   "source": "services/academy/people/internal.ts:779"
   },
   {
    "service": "people",
@@ -265571,7 +265582,7 @@
      "unlinked"
     ]
    },
-   "source": "services/academy/people/internal.ts:824"
+   "source": "services/academy/people/internal.ts:845"
   },
   {
    "service": "people",
@@ -265712,7 +265723,7 @@
      "users"
     ]
    },
-   "source": "services/academy/people/internal.ts:666"
+   "source": "services/academy/people/internal.ts:687"
   },
   {
    "service": "people",
@@ -265769,7 +265780,7 @@
      "languages"
     ]
    },
-   "source": "services/academy/people/internal.ts:883"
+   "source": "services/academy/people/internal.ts:904"
   },
   {
    "service": "people",
@@ -266095,7 +266106,7 @@
      "paths"
     ]
    },
-   "source": "services/academy/people/internal.ts:536"
+   "source": "services/academy/people/internal.ts:557"
   },
   {
    "service": "people",
@@ -266184,7 +266195,7 @@
      "links"
     ]
    },
-   "source": "services/academy/people/internal.ts:945"
+   "source": "services/academy/people/internal.ts:966"
   },
   {
    "service": "people",
@@ -266590,7 +266601,7 @@
      "self"
     ]
    },
-   "source": "services/academy/people/internal.ts:1009"
+   "source": "services/academy/people/internal.ts:1030"
   },
   {
    "service": "people",
@@ -266678,7 +266689,7 @@
      "inactiveChildIds"
     ]
    },
-   "source": "services/academy/people/internal.ts:501"
+   "source": "services/academy/people/internal.ts:522"
   },
   {
    "service": "people",
@@ -266781,7 +266792,7 @@
      "expiresOn"
     ]
    },
-   "source": "services/academy/people/internal.ts:913"
+   "source": "services/academy/people/internal.ts:934"
   },
   {
    "service": "people",
@@ -266893,7 +266904,7 @@
      "age"
     ]
    },
-   "source": "services/academy/people/internal.ts:449"
+   "source": "services/academy/people/internal.ts:470"
   },
   {
    "service": "people",
@@ -267742,7 +267753,7 @@
      "candidates"
     ]
    },
-   "source": "services/academy/people/internal.ts:577"
+   "source": "services/academy/people/internal.ts:598"
   },
   {
    "service": "people",
@@ -314814,7 +314825,7 @@
     ],
     "name": "CalendarFeedWire"
    },
-   "source": "services/academy/scheduling/feeds.ts:308"
+   "source": "services/academy/scheduling/feeds.ts:313"
   },
   {
    "service": "scheduling",
@@ -314957,7 +314968,7 @@
     ],
     "name": "CalendarFeedListWire"
    },
-   "source": "services/academy/scheduling/feeds.ts:177"
+   "source": "services/academy/scheduling/feeds.ts:182"
   },
   {
    "service": "scheduling",
@@ -315105,7 +315116,7 @@
     ],
     "name": "CalendarFeedCreatedWire"
    },
-   "source": "services/academy/scheduling/feeds.ts:207"
+   "source": "services/academy/scheduling/feeds.ts:212"
   },
   {
    "service": "scheduling",
@@ -317305,7 +317316,7 @@
    "idempotencyKey": false,
    "fields": [],
    "response": null,
-   "source": "services/academy/scheduling/feeds.ts:479"
+   "source": "services/academy/scheduling/feeds.ts:484"
   },
   {
    "service": "scheduling",
@@ -339682,7 +339693,7 @@
     ],
     "name": "SupportActivityWire"
    },
-   "source": "services/platform/support/api.ts:281"
+   "source": "services/platform/support/api.ts:305"
   },
   {
    "service": "support",
@@ -339910,7 +339921,7 @@
     ],
     "name": "SupportGrantWire"
    },
-   "source": "services/platform/support/api.ts:257"
+   "source": "services/platform/support/api.ts:272"
   },
   {
    "service": "support",
@@ -340061,7 +340072,7 @@
      "grants"
     ]
    },
-   "source": "services/platform/support/api.ts:198"
+   "source": "services/platform/support/api.ts:213"
   },
   {
    "service": "support",
@@ -340260,7 +340271,7 @@
     ],
     "name": "SupportGrantWire"
    },
-   "source": "services/platform/support/api.ts:75"
+   "source": "services/platform/support/api.ts:78"
   },
   {
    "service": "support",
@@ -348954,7 +348965,7 @@
     ],
     "name": "SupportSessionWire"
    },
-   "source": "services/platform/support/api.ts:329"
+   "source": "services/platform/support/api.ts:353"
   },
   {
    "service": "support",
@@ -387348,7 +387359,7 @@
     ],
     "name": "VerificationCaseWire"
    },
-   "source": "services/platform/verification/open.ts:40"
+   "source": "services/platform/verification/open.ts:41"
   },
   {
    "service": "verification",
@@ -387571,7 +387582,7 @@
     ],
     "name": "VerificationCaseWire"
    },
-   "source": "services/platform/verification/open.ts:166"
+   "source": "services/platform/verification/open.ts:186"
   },
   {
    "service": "verification",

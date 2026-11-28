@@ -216,14 +216,16 @@ export function createFactsReader(ts, { read } = {}) {
       }
       if (ts.isCallExpression(n) && ts.isIdentifier(n.expression)) {
         const name = n.expression.text;
-        if (name === "requirePermission") {
+        if (name === "requirePermission" || name === "requireOn") {
           const keys = literalsOf(file, n.arguments[1], bindings);
           for (const key of keys) gateOrCheck(key);
           if (!keys.length) out.dynamicPermission = true;
-        } else if (name === "can" || name === "holdsAsStaff") {
+        } else if (name === "can" || name === "holdsAsStaff" || name === "allowedOn") {
           // `if (!can(a, "x")) throw …` is a gate; a bare `can(…)` only fills a flag. The same for
           // `holdsAsStaff(a, "x")` (lib/authz.ts): `can` anywhere in the academy, or the key on the
-          // caller's own teams (a coach's `own-teams` grant).
+          // caller's own teams (a coach's `own-teams` grant); and for `allowedOn(a, "x", object)`
+          // (lib/relations.ts), the key on one object (`requireOn` is its gate, like
+          // `requirePermission`).
           const gate =
             ts.isPrefixUnaryExpression(n.parent) &&
             n.parent.operator === ts.SyntaxKind.ExclamationToken;

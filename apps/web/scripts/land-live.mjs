@@ -33,6 +33,11 @@
  * - Only the rules whose selector (pseudo-classes, pseudo-elements and the theme classes removed)
  *   matches the frame, something inside it, the root, or an ancestor (inherited values only) are
  *   kept. Rules that only apply on hover, focus or press are dropped: the screen is inert.
+ * - No card carries a sheen (owner, 28 Nov 2026: no sheen, glare or white glow on any player card;
+ *   CTO landing round 6): the band of light a board lays over a holo card (`SHEEN_LAYERS`: the
+ *   coaching and app cards' `.mc-hcsh` / `.ma-hcsh`, the home hero card's `.shine`) is left out
+ *   of the markup, and a rule whose subject is one is left out of the stylesheet, so no live shot
+ *   paints one, moving or still, at any motion setting.
  * - A rule of one board or land.css version that would also match a screen of another board is
  *   scoped to its own boards (`.axl:where(.lvs<n>)`, no added specificity).
  * - Viewport media queries are decided at the board's width (1440) and unwrapped or dropped, so
@@ -821,6 +826,11 @@ const HIDE_VISIBILITY = ".ld-corner,.fr-corner";
 /** A device's own hardware: hidden in a device frame (the site draws it), kept in a stage (a phone drawn whole). */
 const HIDE_HARDWARE = ".fr-island,.fr-sbar,.fr-homeind,.fr-btns";
 const HIDE_DISPLAY = ".device>.ld-sbar";
+/** A card's band of light (no sheen on any tier, see the header): out of the markup and the stylesheet. */
+const SHEEN_LAYERS = ".mc-hcsh,.ma-hcsh,.hhb-card .shine";
+/** A selector whose subject is a sheen layer (with its own pseudo-element or state); a `:not()` mention is not. */
+const SHEEN_SUBJECT =
+  /(?:\.m[ac]-hcsh|\.hhb-card[^\s>+~]*\s+\.shine)(?![\w-])(?:[:.[][^\s>+~()]*)*$/;
 
 const browser = await chromium.launch();
 const results = [];
@@ -927,7 +937,7 @@ for (const { canvas, board, shots: boardShots } of boardsOf.values()) {
         ...(s.kind === "stage" ? [] : [HIDE_HARDWARE]),
         ...(s.hide ? [s.hide] : []),
       ].join(","),
-      hideDisplay: s.drop ? `${HIDE_DISPLAY},[data-lv-drop]` : HIDE_DISPLAY,
+      hideDisplay: [HIDE_DISPLAY, SHEEN_LAYERS, ...(s.drop ? ["[data-lv-drop]"] : [])].join(","),
       inherited: [...INHERITED],
     });
     if (s.drop)
@@ -1247,7 +1257,7 @@ for (const r of [...rules.values()].sort((a, b) => a.order - b.order)) {
   const chained = [];
   let contaminates = false;
   for (const s of r.selectors) {
-    if (s.interaction) continue;
+    if (s.interaction || SHEEN_SUBJECT.test(s.raw)) continue;
     const ownFull = owners.some((i) => fullSets[i].has(s.t));
     const ownChain = !ownFull && owners.some((i) => chainSets[i].has(s.t));
     if (!ownFull && !ownChain) continue;

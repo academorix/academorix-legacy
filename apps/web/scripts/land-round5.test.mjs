@@ -16,11 +16,14 @@
  *    sends only Academorix's own sign-up conversions to Meta (`MetaConversionsApiToken`).
  * 4. Holo card (ruling 2): one component, composition and face, in `@academorix/web-ui`, drawn by the
  *    console's preview and the website's cards; no sheen, glare or white glow on any tier, anywhere a
- *    player card is drawn (website, console, phone), the flat landing card included.
+ *    player card is drawn (website, console, phone), the flat landing card included. Round 6 (CTO
+ *    ruling B2): the generated live shots too. No sheen layer in their markup or their stylesheet
+ *    (`scripts/land-live.mjs` leaves them out) and no shine loop in their live moments
+ *    (`styles/land/tours-run.css`), so no live shot's card paints a band of light, moving or still.
  */
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 
@@ -235,6 +238,50 @@ describe("3 · Meta is Coming because the catalogue row is right", () => {
   });
 });
 
+/** A sheen class: the holo cards' band of light (`.mc-hcsh`, `.ma-hcsh`), a `.shine`, `.sheen` or `.glare`. */
+const SHEEN_CLASS = /\.(?:m[ac]-hcsh|shine|sheen|glare)(?![\w-])/;
+/** A keyframes name that moves a light across a card. */
+const SHEEN_KEYFRAMES = /shine|sheen|glare|glint/i;
+/** A band of white light laid across a face: a white stop between two transparent ones. */
+const WHITE_BAND =
+  /transparent[^,]*,\s*color-mix\(in \w+, var\(--white\) \d+%, transparent\)[^,]*,\s*transparent/;
+
+/** What in a live shot's stylesheet paints or moves a sheen: rules, keyframes, loops and bands. */
+function sheenIn(css) {
+  const found = [];
+  const root = parse(css);
+  root.walkAtRules(/keyframes$/i, (a) => {
+    if (SHEEN_KEYFRAMES.test(a.params)) found.push(`@keyframes ${a.params}`);
+  });
+  root.walkRules((r) => {
+    if (r.parent?.type === "atrule" && /keyframes$/i.test(r.parent.name)) return;
+    const selector = r.selector.replace(/\s+/g, " ").trim();
+    // a sheen named only inside :not() is not painted by this rule
+    if (SHEEN_CLASS.test(selector.replace(/:not\([^()]*\)/g, ""))) found.push(selector);
+    r.walkDecls((d) => {
+      const value = d.value.replace(/\s+/g, " ");
+      if (/^(-webkit-)?animation(-name)?$/.test(d.prop) && SHEEN_KEYFRAMES.test(value))
+        found.push(`${selector} { ${d.prop}: ${value} }`);
+      if (d.prop.startsWith("background") && WHITE_BAND.test(value))
+        found.push(`${selector} { ${d.prop} }`);
+    });
+  });
+  return found;
+}
+
+/** The sheen layers a live shot's markup carries (its quotes escaped or not). */
+const sheenMarkup = (html) =>
+  [...html.matchAll(/class=\\?"([^"\\]*)\\?"/g)]
+    .map((m) => m[1])
+    .filter((c) => c.split(/\s+/).some((name) => SHEEN_CLASS.test(`.${name}`)));
+
+const GENERATED = resolve(web, "lib/marketing/live-shots/generated");
+const generatedShots = (dir = GENERATED) =>
+  readdirSync(dir).flatMap((f) => {
+    const p = join(dir, f);
+    return statSync(p).isDirectory() ? generatedShots(p) : p.endsWith(".ts") ? [p] : [];
+  });
+
 describe("4 · One holo card, shared in full, with no sheen on any tier", () => {
   it("lives once in @academorix/web-ui and both apps draw it", () => {
     const index = read("../../packages/academorix/web-ui/src/index.ts");
@@ -294,5 +341,57 @@ describe("4 · One holo card, shared in full, with no sheen on any tier", () => 
       "../../packages/academorix/brand/card-frames.ts",
     ])
       assert.doesNotMatch(read(f), /tierHasSheen/, f);
+  });
+
+  it("paints no sheen on a live shot's card, moving or still, at any motion setting", () => {
+    // the generated live shots' stylesheets (land-live.mjs) and the live moments that play on them
+    for (const f of [
+      "styles/land/live-shots.css",
+      "styles/land/live-shots-box.css",
+      "styles/land/tours-run.css",
+    ])
+      assert.deepEqual(sheenIn(read(f)), [], `${f}: no band of light on a card`);
+    const layers = generatedShots().flatMap((p) =>
+      sheenMarkup(readFileSync(p, "utf8")).map((c) => `${p.slice(web.length + 1)}: ${c}`),
+    );
+    assert.ok(generatedShots().length > 100, "the generated shots are read");
+    assert.deepEqual(layers, [], "no sheen layer in a live shot's markup");
+    const tool = read("scripts/land-live.mjs");
+    assert.match(tool, /const SHEEN_LAYERS = "\.mc-hcsh,\.ma-hcsh,\.hhb-card \.shine";/);
+    assert.match(
+      tool,
+      /hideDisplay: \[HIDE_DISPLAY, SHEEN_LAYERS, /,
+      "the next build leaves the layers out of the markup",
+    );
+    assert.match(
+      tool,
+      /if \(s\.interaction \|\| SHEEN_SUBJECT\.test\(s\.raw\)\) continue;/,
+      "and their rules out of the stylesheet",
+    );
+  });
+
+  it("finds a sheen left in a live shot (must-fail fixture: the round-5 live-shot rules)", () => {
+    const css = `
+      .axl .mc-hcf > *:not(.mc-hcp):not(.mc-hci):not(.mc-hcsh):not(.mc-hcfoil) { position: relative; }
+      .axl .mc-hcsh { position: absolute; inset: 0; background: linear-gradient(115deg, transparent 30%,
+        color-mix(in oklab, var(--white) 24%, transparent) 47%, transparent 62%); }
+      .axl .hhb-card .face { background: linear-gradient(115deg, transparent 32%,
+        color-mix(in oklab, var(--white) 16%, transparent) 48%, transparent 62%); }
+      @media (prefers-reduced-motion: no-preference) {
+        @keyframes run-shine { 0% { translate: -70% 0; } 14%, 100% { translate: 0 0; } }
+        [data-live] .axl .hx-card { animation: run-shine var(--live-dur, 5s) var(--ease-sweep) infinite; }
+      }`;
+    assert.deepEqual(sheenIn(css), [
+      "@keyframes run-shine",
+      ".axl .mc-hcsh",
+      ".axl .mc-hcsh { background }",
+      ".axl .hhb-card .face { background }",
+      "[data-live] .axl .hx-card { animation: run-shine var(--live-dur, 5s) var(--ease-sweep) infinite }",
+    ]);
+    assert.deepEqual(
+      sheenMarkup('<span class="mc-hcsh"></span><span class="shine" aria-hidden="true"></span>'),
+      ["mc-hcsh", "shine"],
+    );
+    assert.deepEqual(sheenMarkup('<span class="mc-hcp"></span><span class="run-shiner">'), []);
   });
 });

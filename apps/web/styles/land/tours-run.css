@@ -379,16 +379,6 @@
       translate: 0 0;
     }
   }
-  /* the foil catches the light: the shine band crosses the card once */
-  @keyframes run-shine {
-    0% {
-      translate: -70% 0;
-    }
-    14%,
-    100% {
-      translate: 0 0;
-    }
-  }
 
   /* ── the one animation line of every part: name, the frame's loop, curve, offset, forever ────── */
   /* arrives (rows, cards, notes) */
@@ -502,10 +492,6 @@
   /* a ledger table's cells are set row by row */
   [data-live] .axl .pm-tbl:not(:has(.st)):not(:has(~ .pm-btnrow)) tbody td {
     animation: run-cell var(--live-dur, 5s) var(--ease-burst) var(--at, 0s) infinite backwards;
-  }
-  /* the foil catches the light */
-  [data-live] .axl :is(.mc-hcsh, .ma-hcsh) {
-    animation: run-shine var(--live-dur, 5s) var(--ease-sweep) var(--at, 0s) infinite backwards;
   }
 
   /* ── when each part moves (--at, inside the loop) ───────────────────────────────────────────── */
@@ -673,15 +659,12 @@
     --at: 1s;
   }
 
-  /* Coaching · hero: Pass lands on the belt ladder, Card approved lands, the foil catches the light */
+  /* Coaching · hero: Pass lands on the belt ladder, Card approved lands (no card carries a sheen) */
   [data-live] .axl .hx-card .hx-row .st-ok {
     --at: 0.4s;
   }
   [data-live] .axl .hx-chip.is-ok {
     --at: 0.4s;
-  }
-  [data-live] .axl :is(.mc-hcsh, .ma-hcsh) {
-    --at: 0.9s;
   }
   /* Coaching · test day: personal bests land down the grid */
   [data-live] .axl .mc-cf tbody tr:nth-child(1) .mc-pb {

@@ -4755,17 +4755,6 @@
   box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--e) 55%, transparent);
   pointer-events: none;
 }
-.axl .ma-hcsh {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(
-    115deg,
-    transparent 30%,
-    color-mix(in oklab, var(--white) 24%, transparent) 47%,
-    transparent 62%
-  );
-}
 .axl .ma-hct {
   display: flex;
   align-items: center;
@@ -9964,17 +9953,6 @@
   box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--e) 55%, transparent);
   pointer-events: none;
 }
-.axl .mc-hcsh {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(
-    115deg,
-    transparent 30%,
-    color-mix(in oklab, var(--white) 24%, transparent) 47%,
-    transparent 62%
-  );
-}
 .axl .mc-hct {
   display: flex;
   align-items: center;
@@ -10244,18 +10222,6 @@
   fill: none;
   stroke: var(--ln);
   stroke-width: 1.5;
-}
-.axl .hhb-card .shine {
-  position: absolute;
-  z-index: 0;
-  inset: 0;
-  background: linear-gradient(
-    115deg,
-    transparent 32%,
-    color-mix(in oklab, var(--white) 16%, transparent) 48%,
-    transparent 62%
-  );
-  pointer-events: none;
 }
 .axl .hhb-ct {
   display: flex;

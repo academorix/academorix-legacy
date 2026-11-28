@@ -3,7 +3,13 @@ import { describe, expect, it, vi } from "vitest";
 
 import { ACADEMORIX_CATALOGS, ACADEMORIX_LOCALES } from "../../definitions";
 import { defineLocales } from "./define-locales";
-import { createFormatters, regionOf, relativeUnit, resolveFormatLocale } from "./format";
+import {
+  createFormatters,
+  regionNameOf,
+  regionOf,
+  relativeUnit,
+  resolveFormatLocale,
+} from "./format";
 import { createI18n } from "./i18n";
 import { pseudoLocalize } from "./pseudo";
 import {
@@ -126,6 +132,10 @@ describe("formatting", () => {
     expect(regionOf("AE")).toBe("AE");
     expect(regionOf("zh-Hant-TW")).toBe("TW");
     expect(regionOf("ar-u-nu-arab")).toBeNull();
+    expect(regionNameOf("AE", "en")).toBe("United Arab Emirates");
+    expect(regionNameOf("SA", "ar")).toBe("المملكة العربية السعودية");
+    expect(regionNameOf("not a region", "en")).toBeNull();
+    expect(regionNameOf("AE", "not a locale!")).toBeNull();
   });
 
   it("uses Western digits by default, even in Arabic", () => {

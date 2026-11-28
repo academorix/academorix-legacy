@@ -1,3 +1,4 @@
+import { regionNameOf } from "@academorix/i18n";
 import { AE, BH, EG, JO, KW, OM, QA, SA } from "country-flag-icons/react/3x2";
 import { BrandLogo } from "@/components/appearance/brand-logo";
 import { useI18n } from "@/lib/i18n";
@@ -15,12 +16,7 @@ const FLAGS: Record<string, typeof AE> = { AE, BH, EG, JO, KW, OM, QA, SA };
 
 /** A country's name in the reader's language ("United Arab Emirates", "الإمارات"), or its code. */
 function regionNames(locale: string): (code: string) => string {
-  try {
-    const names = new Intl.DisplayNames([locale], { type: "region" });
-    return (code) => names.of(code) ?? code;
-  } catch {
-    return (code) => code;
-  }
+  return (code) => regionNameOf(code, locale) ?? code;
 }
 
 function CountryFlag({ code }: { code: string }) {

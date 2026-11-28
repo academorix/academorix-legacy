@@ -108,6 +108,10 @@ const PUBLIC_GET = {
     "READ",
     "the sites Worker's form setup behind its token; hands out a fresh form stamp, spends nothing",
   ],
+  "GET /sites/holding": [
+    "READ",
+    "academy website holding page (coming soon, password, maintenance): public branding and the page's contact, no person (marketing/site-visibility.ts)",
+  ],
   "GET /sites/image": [
     "READ",
     "a picture on the live site: a fresh short-lived signed URL per request (multi-use), no cookie",

@@ -8,7 +8,7 @@ import { Link } from "react-router";
 import { AttentionChip, LifecycleChip } from "@/components/platform";
 import { notify } from "@/components/platform/notify";
 import { useT } from "@/lib/i18n";
-import { PHOTO_STATUS_LIFECYCLE, photoNeeded } from "@/lib/staff-photo";
+import { PHOTO_STATUS_LIFECYCLE, photoNeeded, staffPhotoSeenKey } from "@/lib/staff-photo";
 
 import { ConfirmDialog } from "../crud";
 import { StaffAvatar } from "../staff-avatar";
@@ -32,14 +32,7 @@ export function StaffPhoto({ row }: { row: AdminStaffRow }) {
   const [confirming, setConfirming] = useState(false);
   const name = row.staff.displayName;
   const status = row.officialPhoto?.status ?? null;
-  const hasApproved = row.officialPhoto?.hasApproved ?? false;
   const removable = status === "approved" || status === "pending";
-  // What other people see now, from the server's status words only (never a file id or URL).
-  const seen = hasApproved
-    ? status === "pending"
-      ? "console.staffPhoto.staff.pendingOverApproved"
-      : "console.staffPhoto.staff.approved"
-    : "console.staffPhoto.staff.character";
 
   // The status chip changes once the staff list refetches; a refusal is toasted.
   const remove = () =>
@@ -71,7 +64,10 @@ export function StaffPhoto({ row }: { row: AdminStaffRow }) {
               <AttentionChip label={t("staffPhoto.needed")} status="warning" />
             ) : null}
           </span>
-          {row.officialPhoto ? <p className="type-small text-muted">{t(seen)}</p> : null}
+          {/* What other people see now, from the server's status words only (never a file id or URL). */}
+          {row.officialPhoto ? (
+            <p className="type-small text-muted">{t(staffPhotoSeenKey(row.officialPhoto))}</p>
+          ) : null}
         </div>
       </div>
       {canReview ? (

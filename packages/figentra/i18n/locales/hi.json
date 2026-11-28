@@ -33943,5 +33943,16 @@
   "console.website.widgets.revoke.whyPlaceholder": "दुकान इस मौसम के लिए बंद है",
   "console.website.hubDomain.recValue": "मान",
   "ops.releases.live.notConnected.web": "जुड़ा नहीं है। यहाँ डिप्लॉय किया हुआ कंसोल और लैंडिंग साइट दिखाने के लिए मालिक CloudflareWorkersReadToken सीक्रेट सेट करता है।",
-  "console.website.settings.jumpTo.generated": "बनाए गए पेज"
+  "console.website.settings.jumpTo.generated": "बनाए गए पेज",
+  "console.staffPhoto.approvedOn": "{date} को मंज़ूर",
+  "console.staffPhoto.characterShows": "जब तक एडमिन आपकी फ़ोटो मंज़ूर नहीं करता, आपका किरदार दिखता है।",
+  "console.staffPhoto.keepsShowing": "जब तक एडमिन नई फ़ोटो मंज़ूर नहीं करता, आपकी मंज़ूर फ़ोटो दिखती रहती है।",
+  "console.staffPhoto.notChecked": "जाँच नहीं हो सकी",
+  "console.staffPhoto.sentAt": "{when} को भेजी गई",
+  "console.staffPhoto.showingEverywhere": "हर उस जगह दिख रही है जहाँ आप स्टाफ़ के रूप में आते हैं",
+  "console.staffPhoto.showingNow": "अभी दिख रही है",
+  "console.staffPhoto.staff.approved": "स्टाफ़ सूचियों, कोच कार्ड और सेशन विवरण में दिखती है।",
+  "console.staffPhoto.staff.character": "फ़ोटो मंज़ूर होने तक किरदार दिखता है।",
+  "console.staffPhoto.staff.pendingOverApproved": "एक नई फ़ोटो मंज़ूरी की प्रतीक्षा में है; मंज़ूर फ़ोटो दिखती रहती है।",
+  "console.staffPhoto.uploadNew": "नई फ़ोटो अपलोड करें"
 }

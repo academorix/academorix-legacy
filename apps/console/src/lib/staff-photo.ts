@@ -207,11 +207,11 @@ export interface UploadedPhoto {
  * (`tenancy_staff_photo_still_checking` otherwise). A quarantined file is never sent, and the same
  * file is never sent twice.
  */
-export function photoToSend(
-  file: UploadedPhoto | null | undefined,
+export function photoToSend<F extends UploadedPhoto>(
+  file: F | null | undefined,
   lastSent: string | null,
   opts: { waitForScan: boolean },
-): string | null {
+): F["id"] | null {
   if (!file || file.id === lastSent) return null;
   if (file.status === "infected" || file.status === "unscannable") return null;
   if (opts.waitForScan && file.status !== "clean") return null;
@@ -236,4 +236,40 @@ export function ownPhotoView(m: {
     /** Poll while the waiting photo is being checked. */
     checking: m.pending?.state === "checking",
   };
+}
+
+/*
+ * The staff photo screens' words (ACA-1168, boards `StaffPhotoMine` and `StaffPhotoEverywhere`), as
+ * pure rules so `scripts/staff-photo.test.mjs` pins what each state says.
+ */
+
+/** Staff 360 › Official photo: what other people see now, from the server's status words only. */
+export function staffPhotoSeenKey(official: { status: StaffPhotoStatus; hasApproved: boolean }) {
+  if (!official.hasApproved) return "console.staffPhoto.staff.character";
+  return official.status === "pending"
+    ? "console.staffPhoto.staff.pendingOverApproved"
+    : "console.staffPhoto.staff.approved";
+}
+
+/** My profile › Official photo: the waiting photo's status line. */
+export function waitingPhotoLineKey(state: "checking" | "ready" | "failed") {
+  if (state === "checking") return "console.staffPhoto.checking";
+  if (state === "failed") return "console.staffPhoto.notChecked";
+  return "console.staffPhoto.waiting";
+}
+
+/**
+ * "Your approved photo keeps showing" under a waiting photo: only over an approved one, and not
+ * once the waiting photo could not be checked (it will never replace the approved one).
+ */
+export function approvedKeepsShowing(
+  hasApproved: boolean,
+  state: "checking" | "ready" | "failed",
+): boolean {
+  return hasApproved && state !== "failed";
+}
+
+/** The drop zone's label: "Upload a new photo" once one is approved. */
+export function uploadLabelKey(hasApproved: boolean) {
+  return hasApproved ? "console.staffPhoto.uploadNew" : "console.staffPhoto.upload";
 }

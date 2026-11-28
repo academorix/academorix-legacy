@@ -33943,5 +33943,16 @@
   "console.website.results.teams": "دکھانے کے لیے ٹیمیں",
   "console.media.takedown.title": "یہ تصویر اتار دیں؟",
   "console.video.events.removeBody": "یہ اس ٹائم لائن، ریلز، لمحات اور جوابات سے ہٹ جاتا ہے۔ یہ 30 دن تک ہسٹری میں رہتا ہے، اس لیے آپ اسے واپس لا سکتے ہیں۔",
-  "ops.video.runs.runner.rfdetr": "ڈیولپر مشین"
+  "ops.video.runs.runner.rfdetr": "ڈیولپر مشین",
+  "console.staffPhoto.approvedOn": "{date} کو منظور",
+  "console.staffPhoto.characterShows": "جب تک ایڈمن آپ کی تصویر منظور نہیں کرتا، آپ کا کردار دکھائی دیتا ہے۔",
+  "console.staffPhoto.keepsShowing": "جب تک ایڈمن نئی تصویر منظور نہیں کرتا، آپ کی منظور شدہ تصویر دکھائی دیتی رہتی ہے۔",
+  "console.staffPhoto.notChecked": "جانچ نہیں ہو سکی",
+  "console.staffPhoto.sentAt": "{when} کو بھیجی گئی",
+  "console.staffPhoto.showingEverywhere": "ہر اس جگہ دکھائی دے رہی ہے جہاں آپ عملے کے طور پر نظر آتے ہیں",
+  "console.staffPhoto.showingNow": "ابھی دکھائی دے رہی ہے",
+  "console.staffPhoto.staff.approved": "عملے کی فہرستوں، کوچ کارڈ اور سیشن کی تفصیلات میں دکھائی دیتی ہے۔",
+  "console.staffPhoto.staff.character": "تصویر منظور ہونے تک کردار دکھائی دیتا ہے۔",
+  "console.staffPhoto.staff.pendingOverApproved": "ایک نئی تصویر منظوری کی منتظر ہے؛ منظور شدہ تصویر دکھائی دیتی رہتی ہے۔",
+  "console.staffPhoto.uploadNew": "نئی تصویر اپ لوڈ کریں"
 }

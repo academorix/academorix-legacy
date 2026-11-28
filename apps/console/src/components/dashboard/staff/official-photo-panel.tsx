@@ -14,11 +14,14 @@ import { FileDropzone } from "@/components/platform/files/file-dropzone";
 import { notify } from "@/components/platform/notify";
 import { useT } from "@/lib/i18n";
 import {
+  approvedKeepsShowing,
   ownPhotoView,
   photoToSend,
   photoUsable,
   pollAgain,
   PHOTO_STATUS_LIFECYCLE,
+  uploadLabelKey,
+  waitingPhotoLineKey,
 } from "@/lib/staff-photo";
 
 import { ConfirmDialog } from "../crud";
@@ -120,7 +123,7 @@ export function OfficialPhotoPanel({
     if (!fileId) return;
     sent.current = fileId;
     submit.mutate(
-      { fileId: fileId as FileRef["id"] },
+      { fileId },
       {
         onSuccess: () => {
           notify.success(t("console.staffPhoto.waiting"));
@@ -230,18 +233,14 @@ export function OfficialPhotoPanel({
             <div className="min-w-0 flex-1 space-y-1.5">
               <p className="type-body flex items-center gap-2 font-semibold" role="status">
                 {pending.state === "checking" ? <Spinner aria-hidden size="sm" /> : null}
-                {pending.state === "checking"
-                  ? t("console.staffPhoto.checking")
-                  : pending.state === "failed"
-                    ? t("console.staffPhoto.notChecked")
-                    : t("console.staffPhoto.waiting")}
+                {t(waitingPhotoLineKey(pending.state))}
               </p>
               {sentAt ? (
                 <p className="type-small text-muted">
                   {t("console.staffPhoto.sentAt", { when: formatDateTime(sentAt) })}
                 </p>
               ) : null}
-              {m.approved && pending.state !== "failed" ? (
+              {approvedKeepsShowing(Boolean(m.approved), pending.state) ? (
                 <p className="type-small text-muted">{t("console.staffPhoto.keepsShowing")}</p>
               ) : null}
               {/* Cheap to redo (send it again), so press-again, not a dialog (ui.md "Confirming"). */}
@@ -304,7 +303,7 @@ export function OfficialPhotoPanel({
           key={round}
           accept={OFFICIAL_PHOTO_TYPES}
           isDisabled={submit.isPending}
-          label={m.approved ? t("console.staffPhoto.uploadNew") : t("console.staffPhoto.upload")}
+          label={t(uploadLabelKey(Boolean(m.approved)))}
           purpose="staff_official_photo"
           value={upload}
           onChange={onUpload}

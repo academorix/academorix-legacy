@@ -1,8 +1,12 @@
-import type { MedicalProfileView } from "@academorix/api";
+import type { MedicalCardView, MedicalProfileView } from "@academorix/api";
 import type { MedicalCard } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
-import { hasMedicalCard, medicalCardFromProfile } from "./medical-profile-model";
+import {
+  hasMedicalCard,
+  isMedicalCardMissing,
+  medicalCardFromProfile,
+} from "./medical-profile-model";
 
 const card = {
   allergies: [{ name: "Peanut", severity: "severe", action: "EpiPen" }],
@@ -49,5 +53,23 @@ describe("hasMedicalCard", () => {
     expect(hasMedicalCard(null)).toBe(false);
     expect(hasMedicalCard(neverSaved)).toBe(false);
     expect(hasMedicalCard({ ...neverSaved, version: 1 })).toBe(true);
+  });
+});
+
+describe("isMedicalCardMissing", () => {
+  const saved = { version: 3 } as unknown as MedicalCard;
+  const allowed = { allowed: true } as MedicalCardView["access"];
+  const denied = { allowed: false } as MedicalCardView["access"];
+
+  it("follows the server's empty answer", () => {
+    expect(isMedicalCardMissing({ access: allowed, card: saved, empty: true })).toBe(true);
+    expect(isMedicalCardMissing({ access: allowed, card: null, empty: false })).toBe(false);
+  });
+  it("a server without empty falls back to the version-0 rule", () => {
+    expect(isMedicalCardMissing({ access: allowed, card: null })).toBe(true);
+    expect(isMedicalCardMissing({ access: allowed, card: saved })).toBe(false);
+  });
+  it("denied access is Locked, never the missing-card panel", () => {
+    expect(isMedicalCardMissing({ access: denied, card: null, empty: true })).toBe(false);
   });
 });

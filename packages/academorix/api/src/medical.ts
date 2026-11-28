@@ -45,6 +45,8 @@ export interface MedicalRosterRow {
   severeAllergy: boolean | null;
   /** The server's rule for recording a clearance or injury for this athlete. */
   canManageClearances: boolean;
+  /** The athlete's character avatar (preset ids); absent / null = their default. */
+  avatar?: import("@academorix/domain").AvatarConfigWire | null;
 }
 
 export interface MedicalRoster {
@@ -97,6 +99,8 @@ export interface TeamMedicalStatus {
   name: string;
   status: InjuryStatusView;
   clearance: MedicalClearance;
+  /** The athlete's character avatar (preset ids); absent / null = their default. */
+  avatar?: import("@academorix/domain").AvatarConfigWire | null;
 }
 
 export interface MedicalApi {

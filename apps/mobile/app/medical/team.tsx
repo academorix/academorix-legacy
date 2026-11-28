@@ -57,9 +57,9 @@ export default function TeamMedical() {
                       <Face
                         kind="athlete"
                         size="base"
-                        face="initials"
                         {...splitName(r.name)}
                         seed={r.athleteId}
+                        avatar={r.avatar}
                       />
                     }
                     title={r.name}

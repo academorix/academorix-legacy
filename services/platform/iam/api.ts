@@ -43,6 +43,7 @@ import { publishGrant } from "./events";
 import { customRoleIdOf, isCustomRole } from "./custom-roles-core";
 import { loadCustomRole, refuseAbove } from "./custom-roles";
 import { assertStaffLoginRoom } from "./founder";
+import { assertGuestMayHoldAcademyGrant } from "./org-guest-grants";
 import { getOrm } from "./orm";
 import { rebaseParams, rebaseSql } from "../../lib/ltree";
 
@@ -146,10 +147,12 @@ export const createGrant = api(
       requirePermission(a, "iam.grants.manage", scope.path);
       // The business type sets the grantable roles (row 2.49, as on invites): a gym has no
       // head coach. The tenant comes from AuthData, never the request.
+      let customPermissions: string[] | null = null;
       if (isCustomRole(req.role)) {
         // ADR 0032: the role must exist here, and the giver must hold all of it at this node.
         const cr = await loadCustomRole(a, customRoleIdOf(req.role));
         refuseAbove(a, cr.permissions, scope.path);
+        customPermissions = cr.permissions;
       } else if (req.role) {
         const profile = (await tenancy.academyProfile({ tenantId: a.tenantID })).academy;
         if (!roleAllowedFor(profile?.businessType ?? "academy", req.role))
@@ -186,6 +189,13 @@ export const createGrant = api(
         tenantId: a.tenantID,
       });
       if (!member) throw coded.notFound("iam_user_not_found", "user not found");
+      // CTO ruling c: in an academy of an organization that requires single sign-on, its guests
+      // never hold owner, admin, a custom role ranking at admin or a management permission.
+      await assertGuestMayHoldAcademyGrant(
+        a.tenantID,
+        { userId: req.subjectUserId },
+        { role: req.role ?? null, permission: req.permission ?? null, customPermissions },
+      );
       return idempotent(
         idempotencyStore,
         {

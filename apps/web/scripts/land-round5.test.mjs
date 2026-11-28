@@ -10,6 +10,9 @@
  * 2. Floating tier (ruling 7): `--overlay-shadow` stays only on a piece that floats above its frame.
  *    The Assistant's draft in Coach Studio stands flat in its column (a surface with one edge); the
  *    About page's sample screen is lifted alone above its stage and keeps it.
+ * 3. Meta reads Coming (ruling 3) because the catalogue row is right against production: an academy
+ *    cannot connect its own Meta account (no connector in code, no `INTEGRATIONS` entry); production
+ *    sends only Academorix's own sign-up conversions to Meta (`MetaConversionsApiToken`).
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -138,5 +141,36 @@ describe("2 · The floating tier only on a piece that floats", () => {
     assert.equal(screen.decls["box-shadow"], "var(--overlay-shadow)");
     const play = rules.find((r) => r.selector === ".co-ab-play");
     assert.equal(play.decls["place-items"], "center", "alone in the middle of its stage");
+  });
+});
+
+describe("3 · Meta is Coming because the catalogue row is right", () => {
+  it("reads Coming from the code, with the reason, for an academy's own Meta account", async () => {
+    const { INTEGRATION_DIRECTORY } =
+      await import("../components/land/sections/integrations/catalogue.ts");
+    const meta = INTEGRATION_DIRECTORY.find((e) => e.slug === "meta");
+    assert.ok(meta, "the Meta entry");
+    assert.equal(meta.status, "coming");
+    assert.equal(meta.ownAccount, true, "an academy's own account");
+    const src = read("components/land/sections/integrations/catalogue.ts");
+    assert.match(src, /no academy Meta connector in code/);
+  });
+
+  it("matches the product: no Meta integration, and production's Meta pipe is Academorix's own", async () => {
+    const { INTEGRATIONS } = await import("@academorix/domain");
+    assert.equal(
+      INTEGRATIONS.some((i) => /meta|facebook|instagram/i.test(`${i.id} ${i.name ?? ""}`)),
+      false,
+      "the product's integrations catalogue holds no Meta connector",
+    );
+    const conversions = read("../../services/comms/marketing/ad-conversions.ts");
+    assert.match(conversions, /Academorix's own sign-ups, relayed to Meta Conversions/);
+    assert.match(conversions, /secret\("MetaConversionsApiToken"\)/);
+    const providers = read("../../services/platform/website/provider-catalogue.ts");
+    assert.match(
+      providers,
+      /\{ key: "meta", name: "Meta", group: "automation", status: "coming" \}/,
+    );
+    assert.doesNotMatch(providers, /launchState "after_launch"/, "the stale comment is gone");
   });
 });

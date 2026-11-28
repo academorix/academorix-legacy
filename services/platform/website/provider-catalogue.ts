@@ -64,7 +64,8 @@ export const PROVIDERS: readonly ProviderDef[] = [
   { key: "webhooks_api", name: "Webhooks and API", group: "automation", integration: "webhooks" },
   { key: "google_calendar", name: "Google Calendar", group: "automation", integration: "calendar" },
   { key: "footbar", name: "Footbar", group: "automation", integration: "footbar" },
-  // ads_connector add-on: launchState "after_launch" (pricing-catalogue.ts).
+  // No academy ads connector in code (the ads_connector add-on is `live` in pricing-catalogue.ts but
+  // connects nothing yet); marketing/ad-conversions.ts sends Academorix's own sign-ups to Meta only.
   { key: "meta", name: "Meta", group: "automation", status: "coming" },
   { key: "tiktok", name: "TikTok", group: "automation", status: "coming" },
   { key: "snapchat", name: "Snapchat", group: "automation", status: "coming" },

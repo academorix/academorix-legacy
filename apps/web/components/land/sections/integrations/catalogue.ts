@@ -155,6 +155,12 @@ const DEFS: readonly EntryDef[] = [
     price: { kind: "addOn", addOn: "wearables" },
     ownAccount: true,
   },
+  // Checked against production 28 Nov (landing round 5, CTO ruling 3): Coming is right. An academy
+  // cannot connect its own Meta account: no connector exists in the product's code and `INTEGRATIONS`
+  // has no Meta entry. What production does run is Academorix's OWN sign-up conversions to Meta
+  // (services/comms/marketing/ad-conversions.ts, `MetaConversionsApiToken` set in production), which
+  // is the company's marketing, not an academy's integration. The Ads connector add-on is on sale
+  // (`launchState: "live"`, owner 16 Nov) with nothing to connect yet: reported, not shown as Live.
   {
     slug: "meta",
     name: "Meta",
@@ -162,7 +168,8 @@ const DEFS: readonly EntryDef[] = [
     source: {
       kind: "code",
       status: "coming",
-      where: "services/comms/marketing (ad conversions to Meta; the ads app is not built)",
+      where:
+        "no academy Meta connector in code (ad-conversions.ts sends Academorix's own sign-ups only)",
     },
     price: { kind: "free" },
     ownAccount: true,

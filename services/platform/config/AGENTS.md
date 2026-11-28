@@ -10,7 +10,17 @@
 - Everything served passes `assertNoSecret` (sentinel.ts). Keep `DECLARED_SECRET_NAMES` in step
   with the tree (`sentinel.test.ts` fails otherwise). Never put a `secret()` value in a payload;
   the publishable key lives in `lib/env-config.ts`.
-- Do not seed: an absent row is the built-in default, in every environment.
+- Do not seed: an absent row is the built-in default, in every environment, and no config
+  migration inserts data. There is exactly one exception, ruled by the CTO on 28 Nov 2026 and
+  logged on FIG-88: `migrations/3_owner_all_on_2026_11_28.up.sql`, allow-listed by that exact file
+  name in `migration-data-guard.ts` and allowed to INSERT only into `flag_overrides_global` and
+  `override_history`. Why: it is an owner decision for every academy ("all on now", 28 Nov 2026),
+  and a migration is an auditable path that reaches production only through the production
+  approval click. It never overwrites a global override already stored (on or off, by anyone) and
+  writes a history row (module key, value, reason, nil-user system actor) only for an override it
+  created. `migrations.test.ts`, `migration-data-guard.test.ts` and `owner-all-on*.test.ts` hold it
+  to that. Any future exception needs its own CTO ruling recorded on FIG-88 before it is added to
+  the allow-list.
 - These tables move to 049 settings-framework; keep `layerFlags` the single resolution function.
 
 ## PII

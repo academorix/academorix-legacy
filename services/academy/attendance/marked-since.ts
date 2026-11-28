@@ -38,13 +38,13 @@ export const athletesMarkedSince = api(
         const marks = await em.find(
           MarkRow,
           {
-            athleteId: { $in: ids as never[] },
+            athleteId: { $in: ids },
             updatedAt: { $gte: since },
             status: { $ne: "rsvp" },
           },
           { fields: ["athleteId"], filters: { scope: false } },
         );
-        return { athleteIds: [...new Set(marks.map((m) => m.athleteId as string))] };
+        return { athleteIds: [...new Set(marks.map((m) => m.athleteId))] };
       });
     }),
 );

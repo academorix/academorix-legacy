@@ -283,10 +283,10 @@ export const importAttendanceHistory = api(
           if (createdMarks.length) {
             batchId = newPublicId("importBatch");
             em.create(ImportBatchRow, {
-              id: batchId as never,
-              tenantId: a.tenantID as never,
+              id: batchId,
+              tenantId: a.tenantID,
               kind: "attendance_history",
-              createdBy: a.userID as never,
+              createdBy: a.userID,
               createdAt: now,
               status: "done",
               createdIds: createdMarks,

@@ -1,15 +1,15 @@
-import { planUndo, type UndoPlan } from "@academorix/domain";
+import { planUndo, type ImportedRow, type RowUse, type UndoPlan } from "@academorix/domain";
 import { withTenant } from "@academorix/db";
 import { LockMode } from "@mikro-orm/core";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api } from "encore.dev/api";
 import { scheduling, settings } from "~encore/clients";
 
-import { tenantCaller } from "../../lib/authz";
+import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { idempotencyActor, idempotent } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
-import { isOwnerOrAdmin } from "../../lib/relations";
+import { isOwnerOrAdmin, isOwnerOrAdminOn } from "../../lib/relations";
 import { recordChanged } from "../../platform/live/events";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
@@ -21,12 +21,15 @@ import { DEFAULT_IMPORT_UNDO_DAYS, MAX_IMPORT_UNDO_DAYS } from "./settings-defin
 /*
  * Undo for a session-history import (row MS-1e): the preview and the confirmed undo. Attendance runs it, not scheduling, because
  * attendance knows which imported sessions already have marks and already calls scheduling (so the dependency keeps its
- * direction). Only an owner or admin, the people who may load the history, can preview or undo.
+ * direction). Only an owner or admin, the people who may load the history, can preview or undo, and only an import whose rows all
+ * sit inside the part of the academy they manage (`events.manage` and owner or admin on each row's place, the import's own check).
  *
- * What goes is decided by the pure rule `planUndo` (@academorix/domain): only sessions the import CREATED are candidates, a
- * session that has attendance marks stays (with the reason, so work done after the import is never taken away), a batch already
- * undone or older than 14 days is refused. Scheduling removes exactly the sessions sent that are also in the batch's own created
- * ids, whatever this caller sent. Nothing is deleted without `confirm: true` after the preview.
+ * What goes is decided by the pure rule `planUndo` (@academorix/domain): only sessions the import CREATED are candidates; a
+ * session that has attendance marks, RSVPs, a booking or a waitlist place, or that a person has worked on since the import (notes,
+ * a plan, a lineup, coaches, a match, a picture: `sessionChangesSinceImport`), stays with the reason, so work done after the import
+ * is never taken away; a batch already undone or older than the academy's window (default 14 days) is refused. Scheduling removes
+ * exactly the sessions sent that are also in the batch's own created ids and still free under its row lock, whatever this caller
+ * sent, and the empty registers of the removed sessions go with them. Nothing is deleted without `confirm: true` after the preview.
  */
 
 const ONLY_OWNER = "only an academy owner or admin can undo an import";
@@ -35,12 +38,21 @@ const CHUNK = 500;
 /** Kept sessions listed in an answer; the count is always the full count. */
 const LIST_CAP = 200;
 
+/**
+ * The door: an owner or admin who holds the imports' own permission (`events.manage`) somewhere. Each row's place is checked again
+ * in the plan (`events.manage` and owner or admin on that node, as the import checks it).
+ */
 function owner() {
   const a = tenantCaller();
   if (!isOwnerOrAdmin(a))
     throw coded.permissionDenied("attendance_import_owner_or_admin_only", ONLY_OWNER);
+  requirePermission(a, "events.manage", null);
   return a;
 }
+
+type Caller = ReturnType<typeof owner>;
+
+const batchStatus = (s: string): "done" | "undone" => (s === "undone" ? "undone" : "done");
 
 export interface KeptSessionWire {
   sessionId: string;
@@ -49,7 +61,7 @@ export interface KeptSessionWire {
 
 export interface UndoPreviewWire {
   batchId: string;
-  /** false when the import cannot be undone at all (already undone, too old): `reason` says why. */
+  /** false when the import cannot be undone at all (already undone, too old, outside your reach): `reason` says why. */
   undoable: boolean;
   reason: string | null;
   /** Sessions an undo would remove. */
@@ -70,56 +82,61 @@ async function undoWindowDays(tenantId: string): Promise<number> {
     : DEFAULT_IMPORT_UNDO_DAYS;
 }
 
+/** How many marks each of these sessions has, by session id. */
+async function markCounts(em: EntityManager, ids: readonly string[]): Promise<Map<string, number>> {
+  const counts = new Map<string, number>();
+  for (let i = 0; i < ids.length; i += CHUNK)
+    for (const m of await em.find(
+      MarkRow,
+      { eventId: { $in: ids.slice(i, i + CHUNK) } },
+      { filters: { scope: false } },
+    ))
+      counts.set(m.eventId, (counts.get(m.eventId) ?? 0) + 1);
+  return counts;
+}
+
 /**
  * The plan for a session-history import, worked out inside the caller's transaction `em` (so an undo can hold its locks from the plan
  * to the removal).
  */
 async function planFor(
-  a: ReturnType<typeof owner>,
+  a: Caller,
   batchId: string,
   em: EntityManager,
-): Promise<{
-  plan: UndoPlan;
-  removeIds: string[];
-}> {
+): Promise<{ plan: UndoPlan; removeIds: string[]; status: "done" | "undone"; published: boolean }> {
   const batch = await scheduling.importBatch({ batchId });
-  if (batch.kind !== "session_history")
-    throw coded.failedPrecondition(
-      "attendance_import_not_undoable",
-      "this import is not a session history",
-    );
-  const counts = new Map<string, number>();
-  for (let i = 0; i < batch.createdIds.length; i += CHUNK) {
-    const marks = await em.find(
-      MarkRow,
-      { eventId: { $in: batch.createdIds.slice(i, i + CHUNK) as never[] } },
-      { filters: { scope: false } },
-    );
-    for (const m of marks)
-      counts.set(m.eventId as string, (counts.get(m.eventId as string) ?? 0) + 1);
-  }
-  const usage = [...counts].map(([id, n]) => ({
-    table: "events",
-    id,
-    usedBy: [`${n} attendance mark${n === 1 ? "" : "s"}`],
-  }));
+  const ids = batch.sessions.map((s) => s.id);
+  const counts = await markCounts(em, ids);
+  const usage: RowUse[] = batch.sessions.flatMap((s) => {
+    const n = counts.get(s.id) ?? 0;
+    const usedBy = [...(n > 0 ? [`${n} attendance mark${n === 1 ? "" : "s"}`] : []), ...s.usedBy];
+    return usedBy.length ? [{ table: "events", id: s.id, usedBy }] : [];
+  });
+  const outsideReach: ImportedRow[] = batch.sessions
+    .filter((s) => !s.manageable)
+    .map((s) => ({ table: "events", id: s.id }));
   const plan = planUndo(
     {
       id: batch.id,
       importedAt: batch.createdAt,
       status: batch.status,
-      created: batch.createdIds.map((id) => ({ table: "events", id })),
+      created: ids.map((id) => ({ table: "events", id })),
     },
     usage,
-    { order: ["events"], maxAgeDays: await undoWindowDays(a.tenantID) },
+    { order: ["events"], maxAgeDays: await undoWindowDays(a.tenantID), outsideReach },
     new Date().toISOString(),
   );
-  return { plan, removeIds: plan.ok ? plan.remove.map((r) => r.id) : [] };
+  return {
+    plan,
+    removeIds: plan.ok ? plan.remove.map((r) => r.id) : [],
+    status: batch.status,
+    published: batch.published,
+  };
 }
 
-/** Said in every session preview: the undo asks about attendance, RSVPs, bookings and waitlists only. */
+/** Said in every session preview: what the undo checks, and what it does not. */
 export const SESSION_UNDO_LIMITS =
-  "Sessions with attendance, RSVPs, bookings or a waitlist stay. Anything else that another part of the app links to a session is not checked.";
+  "Sessions with attendance, RSVPs, bookings or a waitlist stay, and so do sessions someone has worked on since the import (notes, a plan, a lineup, coaches, a match or a picture). Anything else that another part of the app links to a session is not checked.";
 
 const previewOf = (batchId: string, plan: UndoPlan): UndoPreviewWire =>
   plan.ok
@@ -185,22 +202,35 @@ export const undoImport = api(
             await em.execute("select pg_advisory_xact_lock(hashtext(?))", [
               `attendance:${a.tenantID}:history`,
             ]);
-            const batch = await scheduling.importBatch({ batchId: req.batchId });
-            for (let i = 0; i < batch.createdIds.length; i += CHUNK)
+            const { plan, removeIds, status, published } = await planFor(a, req.batchId, em);
+            // A batch already undone whose events did not all go out is let through: scheduling sends them again.
+            if (!plan.ok && !(status === "undone" && !published))
+              throw coded.failedPrecondition("attendance_import_not_undoable", plan.reason);
+            for (let i = 0; i < removeIds.length; i += CHUNK)
               await em.find(
                 RegisterRow,
-                { eventId: { $in: batch.createdIds.slice(i, i + CHUNK) as never[] } },
+                { eventId: { $in: removeIds.slice(i, i + CHUNK) } },
                 { filters: { scope: false }, lockMode: LockMode.PESSIMISTIC_WRITE },
               );
-            const { plan, removeIds } = await planFor(a, req.batchId, em);
-            // A batch already undone whose events did not all go out is let through: scheduling sends them again.
-            if (!plan.ok && !(batch.status === "undone" && !batch.published))
-              throw coded.failedPrecondition("attendance_import_not_undoable", plan.reason);
-            return scheduling.removeImportedSessions({
+            const out = await scheduling.removeImportedSessions({
               idempotencyKey: `${req.idempotencyKey}:remove`,
               batchId: req.batchId,
               eventIds: removeIds,
             });
+            // The registers of the sessions just removed go too (a coach may have opened one, empty, before the undo). Only a
+            // register with no mark: a removed session had none, and a mark written meanwhile would keep its register.
+            for (let i = 0; i < out.removedIds.length; i += CHUNK) {
+              const chunk = out.removedIds.slice(i, i + CHUNK);
+              const marked = new Set((await markCounts(em, chunk)).keys());
+              const empty = chunk.filter((id) => !marked.has(id));
+              if (empty.length)
+                await em.nativeDelete(
+                  RegisterRow,
+                  { eventId: { $in: empty } },
+                  { filters: { scope: false } },
+                );
+            }
+            return { removed: out.removed, kept: out.kept };
           }),
       );
     }),
@@ -211,8 +241,10 @@ export const undoImport = api(
 /*
  * The marks an attendance-history run created (its own batch, recorded in the same transaction as the marks). The same rule decides:
  * only marks the run CREATED are candidates; a mark someone has corrected since (its revision moved, or its status is no longer the
- * recorded one) stays, with the reason; the registers the run created go only when no mark is left on them. Reports stop counting
- * the removed marks through `attendance-history-undone` (ids only; silent like the import).
+ * recorded one) stays, with the reason; a mark outside the part of the academy the caller manages refuses the undo; the registers
+ * the run created go only when no mark is left on them. The marks are locked from the plan to the delete, and each delete names the
+ * revision and status it planned on, so a correction that lands in between keeps its mark. Reports stop counting the removed marks
+ * through `attendance-history-undone` (ids only; silent like the import).
  */
 
 const pairOf = (id: string): [string, string] => {
@@ -220,48 +252,66 @@ const pairOf = (id: string): [string, string] => {
   return [id.slice(0, i), id.slice(i + 1)];
 };
 
-async function marksPlanFor(em: EntityManager, batchId: string, tenantId: string) {
-  const batch = await em.findOne(ImportBatchRow, { id: batchId as never });
-  if (!batch) throw coded.notFound("attendance_import_not_found", "import not found");
-  const pairs = batch.createdIds as string[];
+const pairKey = (eventId: string, athleteId: string): string => `${eventId}:${athleteId}`;
+
+interface MarkState {
+  revision: number;
+  status: string;
+  recordedStatus: string | null;
+  scopePath: string;
+}
+
+async function marksPlanFor(em: EntityManager, a: Caller, batchId: string, lock: boolean) {
+  const batch = await em.findOne(
+    ImportBatchRow,
+    { id: batchId },
+    lock ? { lockMode: LockMode.PESSIMISTIC_WRITE } : {},
+  );
+  if (!batch || batch.kind !== "attendance_history")
+    throw coded.notFound("attendance_import_not_found", "import not found");
+  const pairs = batch.createdIds;
   const events = [...new Set(pairs.map((x) => pairOf(x)[0]))];
-  const marks = new Map<
-    string,
-    { revision: number; status: string; recordedStatus: string | null }
-  >();
+  const marks = new Map<string, MarkState>();
   for (let i = 0; i < events.length; i += CHUNK) {
     const rows = await em.find(
       MarkRow,
-      { eventId: { $in: events.slice(i, i + CHUNK) as never[] } },
-      { filters: { scope: false } },
+      { eventId: { $in: events.slice(i, i + CHUNK) } },
+      lock
+        ? { filters: { scope: false }, lockMode: LockMode.PESSIMISTIC_WRITE }
+        : { filters: { scope: false } },
     );
     for (const m of rows)
-      marks.set(`${m.eventId}:${m.athleteId}`, {
+      marks.set(pairKey(m.eventId, m.athleteId), {
         revision: m.revision,
         status: m.status,
         recordedStatus: m.recordedStatus ?? null,
+        scopePath: m.scopePath,
       });
   }
   // A mark that is already gone is not part of what an undo could take out.
   const present = pairs.filter((x) => marks.has(x));
-  const usage = present.flatMap((x) => {
-    const m = marks.get(x)!;
-    return m.revision > 0 || (m.recordedStatus !== null && m.status !== m.recordedStatus)
-      ? [{ table: "marks", id: x, usedBy: ["a correction made after the import"] }]
-      : [];
-  });
+  const usage: RowUse[] = [];
+  const outsideReach: ImportedRow[] = [];
+  for (const x of present) {
+    const m = marks.get(x);
+    if (!m) continue;
+    if (m.revision > 0 || (m.recordedStatus !== null && m.status !== m.recordedStatus))
+      usage.push({ table: "marks", id: x, usedBy: ["a correction made after the import"] });
+    if (!can(a, "events.manage", m.scopePath) || !isOwnerOrAdminOn(a, m.scopePath))
+      outsideReach.push({ table: "marks", id: x });
+  }
   const plan = planUndo(
     {
-      id: batch.id as string,
+      id: batch.id,
       importedAt: batch.createdAt.toISOString(),
-      status: batch.status as "done" | "undone",
+      status: batchStatus(batch.status),
       created: present.map((id) => ({ table: "marks", id })),
     },
     usage,
-    { order: ["marks"], maxAgeDays: await undoWindowDays(tenantId) },
+    { order: ["marks"], maxAgeDays: await undoWindowDays(a.tenantID), outsideReach },
     new Date().toISOString(),
   );
-  return { batch, plan };
+  return { batch, plan, marks };
 }
 
 export interface MarksUndoPreviewWire {
@@ -280,7 +330,7 @@ export const undoMarksPreview = api(
     guard(async () => {
       const a = owner();
       const { plan } = await withTenant(await getOrm(), a, (em) =>
-        marksPlanFor(em, req.batchId, a.tenantID),
+        marksPlanFor(em, a, req.batchId, false),
       );
       return plan.ok
         ? {
@@ -329,59 +379,53 @@ export const undoMarks = api(
             await em.execute("select pg_advisory_xact_lock(hashtext(?))", [
               `attendance:${a.tenantID}:history`,
             ]);
-            const done = await em.findOne(ImportBatchRow, { id: req.batchId as never });
-            if (done?.status === "undone") {
+            const done = await em.findOne(ImportBatchRow, { id: req.batchId });
+            if (done && done.kind === "attendance_history" && done.status === "undone") {
               // A retry after the commit: send what did not go out, from the stored list; a finished undo is refused.
               if (done.publishedAt)
                 throw coded.failedPrecondition(
                   "attendance_import_not_undoable",
                   "This import has already been undone.",
                 );
-              const stored = (done.removedIds ?? []) as string[];
+              const stored = done.removedIds ?? [];
               return {
                 removed: stored.map(pairOf),
-                kept: (done.createdIds as string[]).length - stored.length,
-                first: stored.length ? pairOf(stored[0]!)[0] : null,
+                kept: done.createdIds.length - stored.length,
               };
             }
-            const { batch, plan } = await marksPlanFor(em, req.batchId, a.tenantID);
+            const { batch, plan, marks } = await marksPlanFor(em, a, req.batchId, true);
             if (!plan.ok)
               throw coded.failedPrecondition("attendance_import_not_undoable", plan.reason);
-            const byEvent = new Map<string, string[]>();
+            // Each delete names the revision and status it planned on: a mark changed since (it cannot be, under the lock, but the
+            // delete does not rely on it) stays, and only what was really deleted is counted.
+            const removed: [string, string][] = [];
             for (const r of plan.remove) {
-              const [e, ath] = pairOf(r.id);
-              byEvent.set(e, [...(byEvent.get(e) ?? []), ath]);
+              const [eventId, athleteId] = pairOf(r.id);
+              const m = marks.get(r.id);
+              if (!m) continue;
+              const n = await em.nativeDelete(
+                MarkRow,
+                { eventId, athleteId, revision: m.revision, status: m.status },
+                { filters: { scope: false } },
+              );
+              if (n > 0) removed.push([eventId, athleteId]);
             }
-            for (const [e, athletes] of byEvent)
-              await em.nativeDelete(
-                MarkRow,
-                { eventId: e as never, athleteId: { $in: athletes as never[] } },
-                { filters: { scope: false } },
-              );
             // The registers this run created go only when no mark is left on them.
-            for (const e of batch.createdRegisters as string[]) {
-              const left = await em.count(
-                MarkRow,
-                { eventId: e as never },
-                { filters: { scope: false } },
-              );
+            for (const e of batch.createdRegisters) {
+              const left = await em.count(MarkRow, { eventId: e }, { filters: { scope: false } });
               if (left === 0)
                 await em.nativeDelete(
                   RegisterRow,
-                  { eventId: e as never, state: "confirmed" },
+                  { eventId: e, state: "confirmed" },
                   { filters: { scope: false } },
                 );
             }
             batch.status = "undone";
             batch.undoneAt = new Date();
-            batch.undoneBy = a.userID as never;
-            batch.removedIds = plan.remove.map((r) => r.id);
+            batch.undoneBy = a.userID;
+            batch.removedIds = removed.map(([e, ath]) => pairKey(e, ath));
             await em.flush();
-            return {
-              removed: plan.remove.map((r) => pairOf(r.id)),
-              kept: plan.counts.keep,
-              first: [...byEvent.keys()][0] ?? null,
-            };
+            return { removed, kept: batch.createdIds.length - removed.length };
           });
           for (let i = 0; i < out.removed.length; i += CHUNK)
             await attendanceHistoryUndone.publish({
@@ -390,23 +434,25 @@ export const undoMarks = api(
               tenantId: a.tenantID,
               marks: out.removed
                 .slice(i, i + CHUNK)
-                .map(([eventId, athleteId]) => ({ eventId: eventId!, athleteId: athleteId! })),
+                .map(([eventId, athleteId]) => ({ eventId, athleteId })),
               occurredAt: new Date().toISOString(),
             });
-          for (const e of [...new Set(out.removed.map((r) => r[0]!))].slice(0, LIST_CAP))
+          const sessions = [...new Set(out.removed.map(([eventId]) => eventId))];
+          for (const e of sessions.slice(0, LIST_CAP))
             await announce(
               recordChanged.publish(
                 recordChange(a.tenantID, a.grantedPaths[0] ?? "root", "attendance", e, "update"),
               ),
             );
+          const first = sessions[0] ?? null;
           await recordAudit(a, a.tenantID, {
             action: "attendance_register.import_undone",
             scopePath: a.grantedPaths[0] ?? "root",
             target: {
               type: "attendance_register",
-              id: out.first ?? req.batchId,
+              id: first ?? req.batchId,
               label: "import undone",
-              eventId: out.first ?? undefined,
+              eventId: first ?? undefined,
             },
             changes: [
               { field: "removed", after: out.removed.length, class: "public" },
@@ -417,7 +463,7 @@ export const undoMarks = api(
           });
           // Everything went out: note it, so a retry of this call knows there is nothing left to send.
           await withTenant(orm, a, async (em) => {
-            const row = await em.findOne(ImportBatchRow, { id: req.batchId as never });
+            const row = await em.findOne(ImportBatchRow, { id: req.batchId });
             if (row && !row.publishedAt) {
               row.publishedAt = new Date();
               await em.flush();

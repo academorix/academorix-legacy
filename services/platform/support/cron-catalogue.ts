@@ -180,6 +180,13 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "comms/community",
   },
   {
+    name: "community-image-scan",
+    title:
+      "Community: check new photos with the image moderation provider (holds only, never removes)",
+    schedule: "every 2m",
+    service: "comms/community",
+  },
+  {
     name: "community-purge",
     title:
       "Community: expire stories, drop removed media, purge past retention, delete old replays",

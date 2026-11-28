@@ -57,6 +57,7 @@ import {
 import { announce } from "./fanout";
 import type { CommunityEvent } from "./hub";
 import { markTakeDown, sendTakeDownNotices } from "./external-records";
+import { applyImageCheck, checkPostImages, needsImageScan } from "./image-scan";
 import { followersOf, moderatorIds, sendNotices, type Notice } from "./notify";
 import { postEvent } from "./signals";
 import { countWrite } from "./rate";
@@ -684,6 +685,9 @@ export const createPost = api(
               retainUntil: null,
               mediaPurgeAt: null,
               mediaPurgedAt: null,
+              imageScan: needsImageScan(media) ? "pending" : null,
+              imageScanCode: null,
+              imageScannedAt: null,
             });
             if (req.clipAssetRef && !original)
               await em.nativeUpdate(
@@ -696,6 +700,13 @@ export const createPost = api(
             // The post owns its photos from here; nobody is granted as a reader — members only
             // ever get the derived copy, signed by this service after its own checks.
             if (fileIds.length) await files.attachFiles({ fileIds, ownerId: p.id, readers: [] });
+            // ACA-987: photos are checked before any member sees them (`image-scan.ts`). Ready ones
+            // are checked now, so a flagged post is held before anyone is told about it; the rest
+            // stay unseen until the sweep checks them. A check only ever holds.
+            if (p.imageScan === "pending") {
+              applyImageCheck(p, await checkPostImages(p), at);
+              await em.flush();
+            }
             // Content never enters the audit chain: ids and counts only.
             await recordAudit(a, a.tenantID, {
               action: "community_post.created",
@@ -705,6 +716,7 @@ export const createPost = api(
                 { field: "kind", after: kind, class: "internal" },
                 { field: "state", after: p.state, class: "internal" },
                 { field: "holdReason", after: p.holdReason, class: "internal" },
+                { field: "imageScan", after: p.imageScan, class: "internal" },
                 { field: "media", after: media.length, class: "internal" },
                 { field: "stickers", after: stickers.length, class: "internal" },
                 { field: "taggedAthletes", after: tagged.length, class: "internal" },

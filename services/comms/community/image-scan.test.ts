@@ -1,0 +1,274 @@
+import { withTenant } from "@academorix/db";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { community, files } from "~encore/clients";
+
+import type { AuthData } from "../../lib/auth-data";
+import { idem } from "../../lib/testing";
+import { FileRow } from "../../platform/files/entities";
+import { getOrm as filesOrm } from "../../platform/files/orm";
+import { PostRow } from "./entities";
+import {
+  applyImageCheck,
+  checkPostImages,
+  IMAGE_SCAN_DEADLINE_MS,
+  sweepDecision,
+  sweepImageScans,
+} from "./image-scan";
+import { ImageScanUnavailable } from "./image-scan/provider";
+import { chooseImageModeration, fakeImageModeration } from "./image-scan/registry";
+import { SafeSearchProvider, safeSearchVerdict } from "./image-scan/safesearch";
+import { getOrm } from "./orm";
+import { communityWorld, feedIds, post, type CommunityWorld } from "./test-world";
+
+/*
+ * Automated image moderation (ACA-987, CTO decision 26 Nov): SafeSearch on GCP behind a neutral
+ * hook, the fake here. A scan only holds a post for a moderator — never removes, deletes or bans —
+ * and a scan that can't finish holds too. Until a published post's photos pass, nobody gets them.
+ */
+
+let W: CommunityWorld;
+const as = (authData: AuthData) => ({ authData });
+
+/** A community photo by `who`; `ready` = virus scan clean and derived sizes made. */
+async function photo(who: AuthData, ready = true) {
+  const r = await files.requestUpload(
+    {
+      idempotencyKey: idem(),
+      purpose: "community_media",
+      name: "team.png",
+      mime: "image/png",
+      sizeBytes: 4,
+    },
+    as(who),
+  );
+  if (ready) await makeReady(who, r.file.id);
+  return r.file.id;
+}
+
+async function makeReady(who: AuthData, fileId: string) {
+  await withTenant(await filesOrm(), who, async (em) => {
+    const row = await em.findOneOrFail(FileRow, { id: fileId as never });
+    row.status = "clean";
+    row.variants = ["256", "1024"];
+  });
+}
+
+const row = async (postId: string) =>
+  withTenant(await getOrm(), W.headCoach, (em) =>
+    em.findOneOrFail(PostRow, { id: postId as never }),
+  );
+
+const photoPost = (fileIds: string[]) =>
+  post(W.headCoach, W.u10.path, { body: "Training", fileIds, noAthletesConfirmed: true });
+
+beforeAll(async () => {
+  W = await communityWorld("cmimgscan");
+});
+
+afterEach(() => fakeImageModeration.reset());
+
+describe("image check on a new post", () => {
+  it("clears a ready photo at once: the post goes out with its photo signed", async () => {
+    const created = await photoPost([await photo(W.headCoach)]);
+    const p = await row(created.id);
+    expect(p.state).toBe("published");
+    expect(p.imageScan).toBe("clear");
+    expect(p.imageScanCode).toBe("clear");
+    expect(created.media[0]?.url).toBeTruthy();
+  });
+
+  it("a flagged photo holds the post for a moderator; nothing is removed", async () => {
+    const file = await photo(W.headCoach);
+    fakeImageModeration.answer(file, { outcome: "hold", code: "adult" });
+    const created = await photoPost([file]);
+    const p = await row(created.id);
+    expect(p.state).toBe("held");
+    expect(p.holdReason).toBe("image_scan");
+    expect(p.imageScan).toBe("held");
+    expect(p.imageScanCode).toBe("adult");
+    expect(p.removedAt).toBeNull();
+    expect(await feedIds(W.guardian)).not.toContain(created.id);
+
+    // The moderator's approval releases it with its photo.
+    await community.decideModeration(
+      {
+        idempotencyKey: idem(),
+        targetType: "post",
+        targetId: created.id,
+        action: "approve",
+        reason: "",
+      },
+      as(W.owner),
+    );
+    const after = await community.communityPost({ postId: created.id }, as(W.guardian));
+    expect(after.media[0]?.url).toBeTruthy();
+  });
+
+  it("a text post is never checked", async () => {
+    const created = await post(W.headCoach, W.u10.path, { body: "Words only" });
+    expect((await row(created.id)).imageScan).toBeNull();
+    expect(fakeImageModeration.scanned).toEqual([]);
+  });
+});
+
+describe("photos not ready yet", () => {
+  it("stay unseen until the sweep checks them, then show", async () => {
+    const file = await photo(W.headCoach, false);
+    const created = await photoPost([file]);
+    expect((await row(created.id)).imageScan).toBe("pending");
+    expect(created.media[0]?.url ?? null).toBeNull();
+
+    await makeReady(W.headCoach, file);
+    // Ready now, but not checked: still signed for nobody.
+    const before = await community.communityPost({ postId: created.id }, as(W.guardian));
+    expect(before.media[0]?.url ?? null).toBeNull();
+
+    await sweepImageScans(W.headCoach.tenantID!);
+    expect((await row(created.id)).imageScan).toBe("clear");
+    const after = await community.communityPost({ postId: created.id }, as(W.guardian));
+    expect(after.media[0]?.url).toBeTruthy();
+  });
+
+  it("a provider that keeps failing holds the post once the deadline passes", async () => {
+    const file = await photo(W.headCoach);
+    fakeImageModeration.answer(file, "unavailable");
+    const created = await photoPost([file]);
+    const p0 = await row(created.id);
+    expect(p0.imageScan).toBe("pending");
+    expect(p0.state).toBe("published");
+
+    // Inside the deadline: left for the next sweep.
+    await sweepImageScans(W.headCoach.tenantID!, new Date(p0.createdAt.getTime() + 60_000));
+    expect((await row(created.id)).imageScan).toBe("pending");
+
+    await sweepImageScans(
+      W.headCoach.tenantID!,
+      new Date(p0.createdAt.getTime() + IMAGE_SCAN_DEADLINE_MS + 60_000),
+    );
+    const p = await row(created.id);
+    expect(p.state).toBe("held");
+    expect(p.holdReason).toBe("image_scan");
+    expect(p.imageScan).toBe("failed");
+    expect(p.imageScanCode).toBe("fake_unavailable");
+  });
+
+  it("no provider in this environment holds (a failed scan holds)", async () => {
+    const created = await photoPost([await photo(W.headCoach)]);
+    const p = await row(created.id);
+    expect(await checkPostImages(p, as(W.headCoach), null)).toEqual({
+      state: "failed",
+      code: "no_provider",
+    });
+  });
+});
+
+describe("pure rules", () => {
+  const base = () =>
+    ({
+      state: "published",
+      holdReason: null,
+      imageScan: "pending",
+      imageScanCode: null,
+      imageScannedAt: null,
+    }) as unknown as Parameters<typeof applyImageCheck>[0];
+
+  it("applyImageCheck only ever holds", () => {
+    const clear = base();
+    expect(applyImageCheck(clear, { state: "clear", code: "clear" })).toEqual({
+      held: false,
+      flagged: false,
+    });
+    expect(clear.state).toBe("published");
+
+    const flagged = base();
+    expect(applyImageCheck(flagged, { state: "held", code: "violence" }).held).toBe(true);
+    expect([flagged.state, flagged.holdReason]).toEqual(["held", "image_scan"]);
+
+    const reported = { ...base(), state: "held", holdReason: "child_safety" } as typeof flagged;
+    applyImageCheck(reported, { state: "failed", code: "no_provider" });
+    expect(reported.holdReason).toBe("child_safety");
+
+    const premod = { ...base(), state: "held", holdReason: "pre_moderation" } as typeof flagged;
+    applyImageCheck(premod, { state: "held", code: "adult" });
+    expect(premod.holdReason).toBe("image_scan");
+
+    const pending = base();
+    applyImageCheck(pending, { state: "pending", code: "not_ready" });
+    expect(pending.imageScan).toBe("pending");
+  });
+
+  it("sweepDecision: gone posts are skipped, a late pending check fails", () => {
+    const createdAt = new Date("2026-11-26T10:00:00Z");
+    const pending = { state: "pending" as const, code: "not_ready" };
+    expect(sweepDecision({ state: "removed", mediaPurgedAt: null, createdAt }, null).state).toBe(
+      "skipped",
+    );
+    expect(
+      sweepDecision({ state: "published", mediaPurgedAt: null, createdAt }, pending, createdAt),
+    ).toEqual(pending);
+    expect(
+      sweepDecision(
+        { state: "published", mediaPurgedAt: null, createdAt },
+        pending,
+        new Date(createdAt.getTime() + IMAGE_SCAN_DEADLINE_MS + 1),
+      ),
+    ).toEqual({ state: "failed", code: "not_ready" });
+  });
+
+  it("chooses SafeSearch on GCP, the fake in tests and locally, nothing elsewhere", () => {
+    expect(chooseImageModeration({ type: "test", cloud: "local" })).toBe("fake");
+    expect(chooseImageModeration({ type: "development", cloud: "local" })).toBe("fake");
+    expect(chooseImageModeration({ type: "production", cloud: "gcp" })).toBe("google-safesearch");
+    expect(chooseImageModeration({ type: "development", cloud: "gcp" })).toBe("google-safesearch");
+    expect(chooseImageModeration({ type: "production", cloud: "aws" })).toBeNull();
+  });
+
+  it("SafeSearch thresholds", () => {
+    expect(safeSearchVerdict({ adult: "POSSIBLE" })).toEqual({ outcome: "hold", code: "adult" });
+    expect(safeSearchVerdict({ adult: "UNLIKELY", violence: "LIKELY" }).code).toBe("violence");
+    expect(
+      safeSearchVerdict({ racy: "POSSIBLE", medical: "VERY_LIKELY", spoof: "LIKELY" }),
+    ).toEqual({ outcome: "clear", code: "clear" });
+    expect(safeSearchVerdict({ racy: "VERY_LIKELY" }).code).toBe("racy");
+    expect(() => safeSearchVerdict(undefined)).toThrow(ImageScanUnavailable);
+    expect(() => safeSearchVerdict({ adult: "MAYBE" as never })).toThrow(ImageScanUnavailable);
+  });
+});
+
+describe("SafeSearch adapter (no network)", () => {
+  const image = { fileId: "fil_x", load: async () => new Uint8Array([1, 2, 3]) };
+  const reply = (status: number, body: unknown) =>
+    new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+
+  it("sends the bytes with the service's token and reads the verdict", async () => {
+    const calls: { url: string; init?: RequestInit }[] = [];
+    const provider = new SafeSearchProvider({
+      token: async () => "tok",
+      fetch: async (url, init) => {
+        calls.push({ url, init });
+        return reply(200, { responses: [{ safeSearchAnnotation: { adult: "LIKELY" } }] });
+      },
+    });
+    expect(await provider.scan(image)).toEqual({ outcome: "hold", code: "adult" });
+    expect(calls[0]!.url).toContain("eu-vision.googleapis.com");
+    const sent = JSON.parse(String(calls[0]!.init!.body)) as {
+      requests: { image: { content: string; source?: unknown } }[];
+    };
+    expect(sent.requests[0]!.image.content).toBe(Buffer.from([1, 2, 3]).toString("base64"));
+    expect(sent.requests[0]!.image.source).toBeUndefined();
+    expect((calls[0]!.init!.headers as Record<string, string>).authorization).toBe("Bearer tok");
+  });
+
+  it("a refusal or an error answer is unavailable, with only a code", async () => {
+    const denied = new SafeSearchProvider({
+      token: async () => "tok",
+      fetch: async () => reply(403, { error: { message: "secret detail" } }),
+    });
+    await expect(denied.scan(image)).rejects.toMatchObject({ code: "http_403" });
+    const errored = new SafeSearchProvider({
+      token: async () => "tok",
+      fetch: async () => reply(200, { responses: [{ error: { code: 3, message: "bad image" } }] }),
+    });
+    await expect(errored.scan(image)).rejects.toMatchObject({ code: "refused" });
+  });
+});

@@ -55,6 +55,15 @@ export const PostRow = defineEntity({
     retainUntil: ts().nullable(),
     mediaPurgeAt: ts().nullable(),
     mediaPurgedAt: ts().nullable(),
+    /**
+     * The automated image check (ACA-987, `image-scan.ts`): null (no photos, or posted before it
+     * existed) | pending | clear | held | failed | skipped. Photos of a published post are signed
+     * for nobody while it is `pending`.
+     */
+    imageScan: p.text().nullable(),
+    /** Value-free code of the verdict (`clear`, `adult`, `no_provider` …). Never a label or score. */
+    imageScanCode: p.text().nullable(),
+    imageScannedAt: ts().nullable(),
   },
 });
 

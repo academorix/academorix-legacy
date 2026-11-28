@@ -232,7 +232,10 @@ licence of the binary.
    **europe-west4** (the Netherlands; NVIDIA L4, 8 vCPU / 32 GiB, one task, no zonal redundancy), built
    from `workers/video-analysis/Dockerfile.gpu` and pinned by digest from an EU Artifact Registry
    repository that holds **code only** (no footage, no weights, no personal data). The CPU job in Doha
-   stays as the runner that never leaves Doha, and as the rollback with the fake.
+   stays as the runner that never leaves Doha, and as the rollback with the fake. In code the region is
+   `GPU_REGIONS.eu` (cloudrun-client.ts) and `VIDEO_GPU_REGION` (batch-config.ts, which said AWS
+   me-central-1 from ADR 0045 until 28 Nov 2026); `gpu-region.test.ts` and `batch-client.test.ts` tie
+   both to `gpu_region` in `infra/gcp-vision`, so they cannot drift.
 3. **US fallback, off by default.** The same job in **us-central1**, used only while
    `video.gpu.usFallback` is on, and then only when the EU job refuses a run for capacity or is not
    wired. The infrastructure job exists only when its own switch (`enable_gpu_us_fallback`) is on.
@@ -325,6 +328,42 @@ original.
    the files still to go), and a transfer refused for its link is retried once with a fresh one. After
    SIGTERM the worker is gone within 10 seconds: its analysis processes get 4 seconds in all, then
    SIGKILL; the cleanup runs, and a timer ends the process at 9 seconds if anything still hangs.
+10. **Blur recall is a hard condition for the GPU switch (owner / CTO ruling, 28 Nov 2026).** The GPU
+    switch — the global `video.privacy.gpuTransferAssessed` and, in infrastructure, `enable_gpu_job` /
+    `gpu_transfer_assessed` — may be turned on **only after** the Doha face-blur pass has met its
+    measured head recall threshold on the synthetic evaluation set. The repository defines no threshold:
+    it is **a threshold the CTO sets, recorded on ACA-2506**, together with the evaluation set's version,
+    the blur version (`face-blur-1` or later), the measured recall and the date. This is a precondition,
+    not advice: an operator never sets the switch, in staging or production, while ACA-2506 does not
+    record a measured recall at or above the threshold for the blur version deployed, and a new blur
+    version needs its own measurement before the switch may stay on. The production GPU stays off
+    globally whatever is measured, until the owner says otherwise; no real children's footage is used
+    for the measurement (synthetic media only).
+11. **A consent withdrawal reaches `derived/` at once (ACA-2506).** A withdrawal of `video_analysis` or
+    `video` removes, immediately, every face-blurred copy and job output in `derived/` of every match that
+    can show the athlete (a track linked or suggested to them, or any job of the last 31 days whose
+    consent snapshot or recorded squad names them), cancels those matches' open jobs on their own runtime
+    (analysis, blur, highlight cut, held GPU job; failed `cancelled`, videos given back) and clears settled
+    jobs' leftover outputs without waiting for the sweep (`consent-purge.ts`). A `skills_challenges` (or
+    `video`) withdrawal does the same for the athlete's attempts: their scoring and blur jobs are
+    cancelled, their clips and blurred copies removed. The 2-day lifecycle on `derived/` is only the
+    backstop. The purge is audited as `video_match.consent_purged`: the athlete's id, the consent kind and
+    four counts, never a key, a frame or a name.
+12. **Kill switches stop running jobs (ACA-2506).** Every signed worker call that moves a job on
+    (`start`, the `input` refresh, `outputs`, a succeeded `complete`) and every release of a held GPU job
+    reads the switches again on the server (`kill-switch-rules.ts`): the academy's switch for the job's
+    kind (`video.analysis` for a match and its blur; also `video.highlights` for a cut;
+    `video.skillsChallenges`, `video.trialDay`), the global `video.privacy.assessmentSigned` for every
+    Cloud Run job and the global `video.privacy.gpuTransferAssessed` for a GPU job. Off: the call answers
+    409 `{ "error": "stopped", "code": "switched_off" }`, the execution is cancelled, the job fails
+    `switched_off` with its outputs removed and its videos given back, and a stored result is never
+    loaded. A switch that can't be read answers 503 (the worker retries); a held GPU job stays held.
+13. **Held GPU jobs: one release, a bounded wait for the spec.** Two releases at once (the blur's result
+    and the poll) run a held job once: the run is claimed by a conditional update that sets its deadline.
+    A held job whose worker spec never came (its request died between the row and `recordHeld`) is
+    failed `held_spec_missing` by the 10-minute poll once it is an hour old, its videos given back, instead
+    of waiting for the day-long deadline. Two upload calls at once for one match create one job (a
+    per-match lock; the other is answered `aborted`).
 
 **Infrastructure (on the infra branch, not here).** The API's role on `derived/` needs
 `storage.objects.create` (it signs the PUTs); the GPU account keeps read on `derived/` only; the Doha
@@ -332,5 +371,6 @@ CPU job gets an in-memory `emptyDir` and `VIDEO_SCRATCH_DIR` (the worker honours
 runbook and `gpu.tf` comments say "signed URL of the blurred derived/ object".
 
 **Limits (written down).** A detector misses some heads (occlusion, tiny figures far from the camera):
-the low score floor and the hold lower that, never to zero; measured on licensed adult clips before any
-switch. The GPU job sees bodies and shirt numbers, which the analysis needs.
+the low score floor and the hold lower that, never to zero. The miss rate is measured as head recall on
+the synthetic evaluation set before any switch, and the GPU switch waits on it (decision 10). The GPU
+job sees bodies and shirt numbers, which the analysis needs.

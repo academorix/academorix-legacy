@@ -24,7 +24,8 @@ Each of these is global and is set by a Platform Operator, never for one academy
 | 4 | `video.privacy.assessmentSigned` = on (global). It records the owner's signature: no academy can override it | Operator, after step 2 |
 
 Never set for the pilot: `video.privacy.gpuTransferAssessed` and `video.gpu.usFallback` stay off
-(global only; the GPU path is not part of the pilot). Staging first, always.
+(global only; the GPU path is not part of the pilot, and the switch waits on the blur recall
+precondition in section 7). Staging first, always.
 
 ## 2. Switch on for one academy
 
@@ -68,7 +69,11 @@ For every child in a filmed squad, before the academy uploads anything real:
       child's AI consent; skills challenges need `skills_challenges` (and `leaderboard_name` for a
       name on a board).
 - [ ] The academy knows a withdrawal takes effect at once: the child's links, numbers and paths are
-      removed and their number is no longer read.
+      removed and their number is no longer read; every face-blurred copy and job output that can show
+      the child is deleted the same moment (never on the 2-day lifecycle) and any analysis running on a
+      match that can show them is cancelled (ADR 0073 phase B decision 11; audited as
+      `video_match.consent_purged`, ids and counts only). The coach starts a new analysis afterwards if
+      the match is still needed; the child is then an anonymous track.
 
 ## 4. Coach review before families see anything
 
@@ -84,14 +89,28 @@ For every child in a filmed squad, before the academy uploads anything real:
 ## 5. Kill switch
 
 Flags are read from the store on every request (no cache), so a switch takes effect on the next
-request: **new work stops within one minute**.
+request: **new work stops within one minute, and work already running stops at its next call.**
+
+Running jobs answer to the switches too (ADR 0073 phase B decision 12, `kill-switch-rules.ts`). Every
+signed call a job's worker makes to move on — `start`, the `input` refresh (at least every 15 minutes:
+no link lives longer), `outputs` (before any upload) and a succeeded `complete` — reads again the
+academy's switch for that kind of work (`video.analysis` for a match; also `video.highlights` for a
+highlight cut; `video.skillsChallenges`, `video.trialDay`), the global
+`video.privacy.assessmentSigned` and, for a GPU job, the global `video.privacy.gpuTransferAssessed`. When
+one is off the call answers **409 `stopped` / `switched_off`**, the Cloud Run execution is cancelled, and
+the job fails `switched_off`: its outputs are removed, its videos given back, and a result it already
+stored is **never loaded**. A held GPU job is never released while a switch is off. If the flag store
+can't be read the call answers 503 and the worker retries (nothing is decided on a guess).
 
 | Scope | Do this | Effect |
 | --- | --- | --- |
-| One academy | 1. Cancel the academy's running analyses (as its coach, "Cancel this run"; or delete the match). 2. On the academy's page, set `video.analysis` back to the default (off) and `video.analysis.runner` back to the default (`fake`) | Within one minute every video endpoint of that academy answers not found and nothing new starts. A run already going and not cancelled may finish within its attempt (about 3x the video's length, at least 15 minutes); its result waits for review and no family sees it, because nobody can approve it while analysis is off |
-| Every academy | Set the global `video.privacy.assessmentSigned` off (and, if needed, the academy overrides as above) | Within one minute no Cloud Run job can be chosen for any academy and the Doha bucket refuses every call but deletion. A running job can no longer get read or upload links: it fails within 15 minutes (the link life) and the 10-minute poll settles it |
+| One academy | On the academy's page, set `video.analysis` back to the default (off) and `video.analysis.runner` back to the default (`fake`). Optional: cancel its running analyses first (as its coach, "Cancel this run"; or delete the match), which stops them at once | Within one minute every video endpoint of that academy answers not found and nothing new starts. A run already going stops at its worker's next call (at most about 15 minutes, the link life) and fails `switched_off`: nothing it wrote is kept and its result never reaches review |
+| Every academy | Set the global `video.privacy.assessmentSigned` off (and, if needed, the academy overrides as above) | Within one minute no Cloud Run job can be chosen for any academy and the Doha bucket refuses every call but deletion. Every running job stops at its next call (at most about 15 minutes) and fails `switched_off`; the 10-minute poll settles any whose worker never calls again |
+| The GPU (never on for the pilot) | Set the global `video.privacy.gpuTransferAssessed` off | No GPU job is chosen, released from its hold or started; a running GPU job stops at its next call and fails `switched_off`. The Doha CPU job is not affected |
 
 Turning a switch back on needs the same people as section 1 or 2. Write the reason in the override.
+`switched_off` in a job's error code means a switch stopped it; the coach may start it again once the
+switch is back.
 
 ## 6. What is logged
 
@@ -120,6 +139,12 @@ Turning a switch back on needs the same people as section 1 or 2. Write the reas
    processing place (`processedIn` is empty for the Doha job).
 
 **The GPU path is not part of the pilot.** A GPU job (EU, with a US fallback) reads only a head-blurred,
-soundless copy made first in Doha by the blur pass, never the original, and only after the blur pass
-is proven, counsel has answered DPIA section 17b and the owner has switched the global GPU switch on.
-None of that is needed or set for the pilot.
+soundless copy made first in Doha by the blur pass, never the original. **Hard precondition (owner / CTO
+ruling, 28 Nov 2026; ADR 0073 phase B decision 10):** the global GPU switch
+(`video.privacy.gpuTransferAssessed`, and `enable_gpu_job` / `gpu_transfer_assessed` in infrastructure) may
+be turned on only after the Doha face-blur pass has met its measured head recall threshold on the
+synthetic evaluation set. The repository defines no threshold: it is a threshold the CTO sets, recorded
+on ACA-2506 with the evaluation set's version, the blur version, the measured recall and the date. No
+operator turns the switch on, in staging or production, without that record; counsel must also have
+answered DPIA section 17b and the owner must have said so. The production GPU stays off globally. None of
+that is needed or set for the pilot.

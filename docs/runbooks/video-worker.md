@@ -458,8 +458,14 @@ this branch changes no Terraform.
 3. CI builds `Dockerfile.gpu` and pushes it to the EU repository; the job pins the digest (infra).
 4. Sign the DPIA addendum (`docs/policies/dpia-video-analysis.md` section 17a), approve the redrafted B12 and
    the v1.1 processing addendum's video items, make the new consent text version live.
-5. An operator sets `video.privacy.gpuTransferAssessed` (and `video.privacy.assessmentSigned`), then one
-   runner flag to `"cloudrun-gpu"` in staging first; `video.gpu.usFallback` only if counsel keeps the US.
+5. **Hard precondition, not advice (owner / CTO ruling, 28 Nov 2026; ADR 0073 phase B decision 10):** the
+   Doha face-blur pass has met its measured head recall threshold on the synthetic evaluation set — a
+   threshold the CTO sets (the repository defines none), recorded on ACA-2506 with the evaluation set's
+   version, the blur version, the measured recall and the date. Without that record for the blur version
+   deployed, no one turns the GPU switch on, in any environment. The production GPU stays off globally.
+6. Only then an operator sets `video.privacy.gpuTransferAssessed` (and `video.privacy.assessmentSigned`),
+   then one runner flag to `"cloudrun-gpu"` in staging first; `video.gpu.usFallback` only if counsel keeps
+   the US.
 
 ## The Doha blur pass (ADR 0073 phase B)
 
@@ -482,6 +488,19 @@ this branch changes no Terraform.
   means a refresh was refused (the job settled, or the runtime moved to another attempt) and the job
   fails `input_unavailable`. A stop (timeout, cancel) ends the worker within 10 seconds of SIGTERM; a
   task that outlives that is a bug to report.
+- Kill switches (ADR 0073 phase B decision 12): `start`, `input`, `outputs` and a succeeded `complete`
+  read the academy's switch for the job's kind, `video.privacy.assessmentSigned` and, for a GPU job,
+  `video.privacy.gpuTransferAssessed`. Off: 409 `{ "error": "stopped", "code": "switched_off" }`, the
+  execution cancelled, the job failed `switched_off` (outputs removed, videos given back, no result
+  loaded); the worker logs `video-batch: <action> refused (status 409)` and stops. Unreadable flags: 503,
+  the worker retries.
+- Held GPU jobs: released once (a conditional update claims the run, so the blur's result and the poll
+  can't both start it); never released while a switch is off (failed `switched_off`); a held job with no
+  stored spec an hour after it was created is failed `held_spec_missing` by the poll, its videos given
+  back.
+- Consent withdrawal (decision 11): every blurred copy and job output that can show the athlete is
+  deleted at once, the open jobs of those matches (or of the athlete's skills attempts) are cancelled
+  `cancelled`, and the purge is audited `video_match.consent_purged` (ids and counts).
 
 ## For the DPIA
 
@@ -529,8 +548,10 @@ signs the assessment.
   outcome, except a succeeded blur job's `blurred.mp4`, kept 20 hours for its GPU job (the 2-day
   lifecycle on `derived/` is the backstop); the poll's sweep deletes outputs again 20 minutes later
   (after the last upload URL expired) and records it; deleting a match, a trial session or a skills
-  attempt deletes its jobs' outputs and its blurred copies; a skills consent withdrawal deletes the
-  athlete's blurred copies at once; erasing an academy deletes its `raw/<tenant>/` and
+  attempt deletes its jobs' outputs and its blurred copies; a consent withdrawal (`video`,
+  `video_analysis`, `skills_challenges`) deletes at once every blurred copy and job output that can show
+  the athlete and cancels the open jobs that can (never left to the 2-day lifecycle; ADR 0073 phase B
+  decision 11); erasing an academy deletes its `raw/<tenant>/` and
   `derived/<tenant>/` prefixes. Raw video 30 days after upload (ADR 0041); derived numbers per the academy's
   retention.
 - **Model weights:** the generic RF-DETR Small COCO checkpoint (Apache-2.0, ADR 0042 and 0073), stored

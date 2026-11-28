@@ -25,6 +25,15 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
   (`kind-jobs-rules.ts`), copied into their slots at load; a cut needs the match / trial session
   analysed on the job (the worker re-runs it for the boxes, `tracks_mismatch` otherwise). A trial day
   never takes `"rfdetr"` or `"batch"`.
+- **Withdrawal, kill switches, held jobs (ACA-2506, ADR 0073 phase B decisions 11 to 13).** A
+  `video` / `video_analysis` withdrawal purges at once every blurred copy and job output of the matches
+  that can show the athlete and cancels their open jobs (`consent-purge.ts`, before the unlink; audited
+  `video_match.consent_purged`, ids and counts); a skills withdrawal stops the attempts' jobs too. Every
+  worker call that moves a job on, and every held-job release, re-reads the kill switches
+  (`kill-switch-rules.ts`): off → 409 `stopped` / `switched_off`, execution cancelled, job failed, no
+  output kept, no result loaded. A held GPU job is released once (conditional claim), failed
+  `held_spec_missing` after an hour without a spec; two upload calls for one match create one job.
+  Tests: `consent-purge.test.ts`, `kill-switch.test.ts`, `start-race.test.ts`, `blur.test.ts`.
 - **The EU GPU job** (`"cloudrun-gpu"`, ADR 0073 addendum; owner decision 27 Nov 2026): the same
   `CloudRunJobRunner` on the GPU job in europe-west4 (ids in env-config `VIDEO_GPU_JOBS_BY_ENV_NAME`,
   empty), for every kind. Refused unless the server reads `video.privacy.assessmentSigned` AND
@@ -56,7 +65,8 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
   and test environments only, refused on any cloud or without the venv / weights, nothing leaves the
   machine; `BatchRunner` (`batch-runner.ts`, ADR 0045; superseded by ADR 0073, history: video is
   processed on the Cloud Run jobs in Doha or, with the owner's assessments, the EU, never on AWS): AWS
-  Batch in the GPU stack's region (`infra/video-analysis`). **"batch" is refused at selection whatever
+  Batch in AWS `SUPERSEDED_BATCH_REGION` (`infra/video-analysis`, never deployed); `VIDEO_GPU_REGION` is
+  the EU GPU job's region (europe-west4), tied to `infra/gcp-vision` `gpu_region` by tests. **"batch" is refused at selection whatever
   is wired** (`runner.ts`, the Doha blur rule); a batch row from before is refused at its signed start
   (it has no Doha blur) and still settles through the poll and the cancel path (`batch.test.ts`). The
   shared protocol below is proven on the Doha CPU job (`worker-protocol.test.ts`). The worker gets

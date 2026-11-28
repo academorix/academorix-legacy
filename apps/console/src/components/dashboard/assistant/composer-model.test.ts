@@ -1,11 +1,19 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  DICTATION_FADE_MS,
+  DICTATION_READY_MS,
+  dictationJobRunning,
+  dictationJobVisibility,
+  dictationPercent,
   dictationProblem,
+  downloadFraction,
+  installedJobState,
   insertMention,
   mentionAt,
   mentionHits,
   micState,
+  nextDictationJobChange,
   onDeviceRecognition,
   onDeviceSpeech,
   onDeviceSpeechPacks,
@@ -13,9 +21,11 @@ import {
   prefetchTags,
   saveDataOn,
   speechLang,
+  speechLanguageName,
   speechOptions,
   speechPacksEnv,
   SpeechPacks,
+  type DictationJob,
   type OnDeviceSpeechOptions,
 } from "./composer-model.ts";
 
@@ -119,16 +129,22 @@ test("micState: normal while ready or fetchable, a ring while downloading, else 
 /** A fake `available()` / `install()` pair that records every call and settles on demand. */
 function fakePacks(answers: Record<string, unknown>) {
   const calls: [string, OnDeviceSpeechOptions][] = [];
-  const pending: { tag: string; settle: (v: unknown) => void; fail: (e: unknown) => void }[] = [];
+  const pending: {
+    tag: string;
+    settle: (v: unknown) => void;
+    fail: (e: unknown) => void;
+    /** What the browser would report as download progress, when it reports any. */
+    progress: ((fraction: number) => void) | undefined;
+  }[] = [];
   const packs = {
     available: (o: OnDeviceSpeechOptions) => {
       calls.push(["available", o]);
       return Promise.resolve(answers[o.langs[0] ?? ""]);
     },
-    install: (o: OnDeviceSpeechOptions) => {
+    install: (o: OnDeviceSpeechOptions, progress?: (fraction: number) => void) => {
       calls.push(["install", o]);
       return new Promise<unknown>((settle, fail) =>
-        pending.push({ tag: o.langs[0] ?? "", settle, fail }),
+        pending.push({ tag: o.langs[0] ?? "", settle, fail, progress }),
       );
     },
   };
@@ -365,4 +381,295 @@ test("onDeviceSpeechPacks turns a thrown check into a rejection", async () => {
   });
   assert.ok(packs);
   await assert.rejects(packs.available(speechOptions("en")), TypeError);
+});
+
+/* The pack download as a background job entry (client-only; the jobs surfaces read it). */
+
+/** A clock the test moves by hand. */
+function clock(start = 1_000) {
+  let at = start;
+  return { now: () => at, move: (ms: number) => (at += ms) };
+}
+
+const only = (p: SpeechPacks, tag: string): DictationJob => {
+  const job = p.jobs().find((j) => j.tag === tag);
+  assert.ok(job, `no entry for ${tag}`);
+  return job;
+};
+
+test("downloadFraction reads real progress only, never a guess", () => {
+  assert.equal(downloadFraction({ loaded: 0.25, total: 1 }), 0.25);
+  assert.equal(downloadFraction({ loaded: 50, total: 200, lengthComputable: true }), 0.25);
+  assert.equal(downloadFraction({ loaded: 300, total: 200 }), 1);
+  // No total, a zero total, a total the browser says it can't compute, or junk: no number.
+  assert.equal(downloadFraction({ loaded: 0.5 }), null);
+  assert.equal(downloadFraction({ loaded: 5, total: 0 }), null);
+  assert.equal(downloadFraction({ loaded: 5, total: 10, lengthComputable: false }), null);
+  assert.equal(downloadFraction({ loaded: "5", total: 10 }), null);
+  assert.equal(downloadFraction({ loaded: Number.NaN, total: 10 }), null);
+  assert.equal(downloadFraction({ loaded: -1, total: 10 }), null);
+  assert.equal(downloadFraction(null), null);
+});
+
+test("onDeviceSpeechPacks hands install() a progress monitor only when progress is wanted", async () => {
+  const seen: unknown[] = [];
+  const events: ((e: unknown) => void)[] = [];
+  const Rec = Object.assign(function () {}, {
+    available: () => Promise.resolve("downloadable"),
+    install(o: unknown) {
+      seen.push(o);
+      if (typeof o === "object" && o !== null && "monitor" in o && typeof o.monitor === "function")
+        o.monitor({
+          addEventListener: (type: string, listener: (e: unknown) => void) => {
+            if (type === "downloadprogress") events.push(listener);
+          },
+        });
+      return Promise.resolve(true);
+    },
+  });
+  const packs = onDeviceSpeechPacks({ SpeechRecognition: Rec });
+  assert.ok(packs?.install);
+  await packs.install(speechOptions("ar-AE"));
+  // Without a listener the options are exactly the language, on the device.
+  assert.deepEqual(seen[0], { langs: ["ar-AE"], processLocally: true });
+  const heard: number[] = [];
+  await packs.install(speechOptions("ar-AE"), (f) => heard.push(f));
+  assert.equal(events.length, 1);
+  events[0]?.({ loaded: 0.4, total: 1 });
+  events[0]?.({ loaded: 3 });
+  assert.deepEqual(heard, [0.4]);
+});
+
+test("job entry: downloading with no reported progress is indeterminate, then ready fades", async () => {
+  const f = fakePacks({ "ar-AE": "downloadable" });
+  const c = clock();
+  const p = new SpeechPacks({ packs: f.packs, saveData: false, now: c.now });
+  assert.deepEqual(p.jobs(), []);
+  const done = p.prepare(["ar-AE"]);
+  await tick();
+  const downloading = only(p, "ar-AE");
+  assert.equal(downloading.state, "downloading");
+  assert.equal(dictationJobRunning(downloading), true);
+  // The browser reported nothing: no percentage at all (an indeterminate bar).
+  assert.equal(dictationPercent(downloading), null);
+  // The mic reads the same model: the ring.
+  assert.equal(micState(p.status("ar-AE")), "downloading");
+  c.move(2_000);
+  f.pending[0]?.settle(true);
+  await done;
+  const ready = only(p, "ar-AE");
+  assert.equal(ready.state, "ready");
+  assert.equal(ready.settledAt, 3_000);
+  assert.equal(dictationJobRunning(ready), false);
+  assert.equal(dictationPercent(ready), null);
+  assert.equal(micState(p.status("ar-AE")), "ready");
+  // "Dictation ready" stays a few seconds, fades, then goes.
+  assert.equal(dictationJobVisibility(ready, 3_000), "shown");
+  assert.equal(nextDictationJobChange([ready], 3_000), DICTATION_READY_MS - DICTATION_FADE_MS);
+  assert.equal(
+    dictationJobVisibility(ready, 3_000 + DICTATION_READY_MS - DICTATION_FADE_MS),
+    "fading",
+  );
+  assert.equal(
+    nextDictationJobChange([ready], 3_000 + DICTATION_READY_MS - DICTATION_FADE_MS),
+    DICTATION_FADE_MS,
+  );
+  assert.equal(dictationJobVisibility(ready, 3_000 + DICTATION_READY_MS), "hidden");
+  assert.equal(nextDictationJobChange([ready], 3_000 + DICTATION_READY_MS), null);
+});
+
+test("job entry: a real reported percentage, and only while downloading", async () => {
+  const f = fakePacks({ "fr-FR": "downloadable" });
+  const p = new SpeechPacks({ packs: f.packs, saveData: false });
+  const done = p.prepare(["fr-FR"]);
+  await tick();
+  f.pending[0]?.progress?.(0.426);
+  assert.equal(only(p, "fr-FR").progress, 0.426);
+  assert.equal(dictationPercent(only(p, "fr-FR")), 43);
+  f.pending[0]?.settle(true);
+  await done;
+  // A late report after the end changes nothing; a finished entry shows no percent.
+  f.pending[0]?.progress?.(0.9);
+  assert.equal(only(p, "fr-FR").progress, null);
+  assert.equal(dictationPercent(only(p, "fr-FR")), null);
+});
+
+test("job entry: queued while the browser waits for a gesture, then downloads on interaction", async () => {
+  const f = fakePacks({ "tr-TR": "downloadable" });
+  const p = new SpeechPacks({ packs: f.packs, saveData: false });
+  const quiet = p.prepare(["tr-TR"]);
+  await tick();
+  f.pending[0]?.fail(Object.assign(new Error("needs activation"), { name: "NotAllowedError" }));
+  await quiet;
+  const queued = only(p, "tr-TR");
+  assert.equal(queued.state, "queued");
+  assert.equal(dictationJobRunning(queued), true);
+  assert.equal(dictationPercent(queued), null);
+  assert.equal(dictationJobVisibility(queued, Number.MAX_SAFE_INTEGER), "shown");
+  const click = p.interact();
+  await tick();
+  assert.equal(only(p, "tr-TR").state, "downloading");
+  f.pending[1]?.settle(true);
+  await click;
+  assert.equal(only(p, "tr-TR").state, "ready");
+});
+
+test("job entry: a failed download fails once, is heard for the toast, and Retry runs install again", async () => {
+  const f = fakePacks({ "es-ES": "downloadable" });
+  const c = clock(10);
+  const p = new SpeechPacks({ packs: f.packs, saveData: false, now: c.now });
+  const failures: string[] = [];
+  p.onFailure((tag) => failures.push(tag));
+  const quiet = p.prepare(["es-ES"]);
+  await tick();
+  f.pending[0]?.fail(new Error("network"));
+  await quiet;
+  const failed = only(p, "es-ES");
+  assert.equal(failed.state, "failed");
+  assert.equal(failed.settledAt, 10);
+  assert.equal(dictationJobRunning(failed), false);
+  assert.equal(dictationPercent(failed), null);
+  // A failure stays on the list until dismissed (it never fades like ready).
+  assert.equal(dictationJobVisibility(failed, 10 + DICTATION_READY_MS * 10), "shown");
+  assert.deepEqual(failures, ["es-ES"]);
+  // The mic stays pressable: the next press (or Retry) fetches again.
+  assert.equal(micState(p.status("es-ES")), "ready");
+  p.dismiss("es-ES");
+  const retry = p.retry("es-ES");
+  await tick();
+  // Retry brings the entry back and downloads again.
+  assert.equal(only(p, "es-ES").dismissed, false);
+  assert.equal(only(p, "es-ES").state, "downloading");
+  assert.equal(only(p, "es-ES").settledAt, null);
+  f.pending[1]?.settle(true);
+  assert.equal(await retry, true);
+  assert.equal(only(p, "es-ES").state, "ready");
+  assert.deepEqual(f.installs(), ["es-ES", "es-ES"]);
+  assert.deepEqual(failures, ["es-ES"]);
+});
+
+test("job entry: a turned-down press is a failure; a quiet refusal is only queued", async () => {
+  const f = fakePacks({ "fa-IR": "downloadable" });
+  const p = new SpeechPacks({ packs: f.packs, saveData: false });
+  const failures: string[] = [];
+  const stop = p.onFailure((tag) => failures.push(tag));
+  const quiet = p.prepare(["fa-IR"]);
+  await tick();
+  f.pending[0]?.settle(false);
+  await quiet;
+  assert.equal(only(p, "fa-IR").state, "queued");
+  assert.deepEqual(failures, []);
+  const click = p.interact();
+  await tick();
+  f.pending[1]?.settle(false);
+  await click;
+  assert.equal(only(p, "fa-IR").state, "failed");
+  assert.deepEqual(failures, ["fa-IR"]);
+  // An unsubscribed listener hears no more.
+  stop();
+  const press = p.fetchNow("fa-IR");
+  await tick();
+  f.pending[2]?.fail(new Error("network"));
+  await press;
+  assert.deepEqual(failures, ["fa-IR"]);
+});
+
+test("job entry: dismissing hides it and the download carries on to ready", async () => {
+  const f = fakePacks({ "de-DE": "downloadable" });
+  const p = new SpeechPacks({ packs: f.packs, saveData: false });
+  const done = p.prepare(["de-DE"]);
+  await tick();
+  p.dismiss("de-DE");
+  const hidden = only(p, "de-DE");
+  assert.equal(hidden.dismissed, true);
+  assert.equal(hidden.state, "downloading");
+  assert.equal(dictationJobVisibility(hidden, 0), "hidden");
+  // Still running, and the mic still shows its ring from the same model.
+  assert.equal(micState(p.status("de-DE")), "downloading");
+  f.pending[0]?.settle(true);
+  await done;
+  assert.equal(p.status("de-DE"), "ready");
+  assert.equal(only(p, "de-DE").state, "ready");
+  assert.equal(only(p, "de-DE").dismissed, true);
+  assert.deepEqual(f.installs(), ["de-DE"]);
+  // Dismissing a language with no entry does nothing.
+  p.dismiss("xx-XX");
+  assert.equal(p.jobs().length, 1);
+});
+
+test("job entry: not supported when the device can't recognise the language; no entry when installed", async () => {
+  const f = fakePacks({ "ml-IN": "unavailable", "en-US": "available" });
+  const p = new SpeechPacks({ packs: f.packs, saveData: false });
+  const failures: string[] = [];
+  p.onFailure((tag) => failures.push(tag));
+  await p.prepare(["ml-IN", "en-US"]);
+  assert.deepEqual(
+    p.jobs().map((j) => [j.tag, j.state]),
+    [["ml-IN", "unsupported"]],
+  );
+  const unsupported = only(p, "ml-IN");
+  assert.equal(dictationJobRunning(unsupported), false);
+  assert.equal(dictationPercent(unsupported), null);
+  assert.equal(micState(p.status("ml-IN")), "unsupported");
+  assert.deepEqual(failures, []);
+  assert.deepEqual(f.installs(), []);
+});
+
+test("job entry: a fetch the browser says it can't do is not supported, not a failure", async () => {
+  const f = fakePacks({ "bn-BD": "downloadable" });
+  const p = new SpeechPacks({ packs: f.packs, saveData: false });
+  const failures: string[] = [];
+  p.onFailure((tag) => failures.push(tag));
+  const quiet = p.prepare(["bn-BD"]);
+  await tick();
+  f.pending[0]?.fail(Object.assign(new Error("no pack"), { name: "NotSupportedError" }));
+  await quiet;
+  assert.equal(only(p, "bn-BD").state, "unsupported");
+  assert.equal(micState(p.status("bn-BD")), "unsupported");
+  assert.deepEqual(failures, []);
+});
+
+test("job entry: none without on-device recognition, and none with Save-Data until a press", async () => {
+  const none = new SpeechPacks({ packs: null, saveData: false });
+  await none.prepare(["en-US"]);
+  assert.deepEqual(none.jobs(), []);
+  const f = fakePacks({ "pt-BR": "downloadable" });
+  const p = new SpeechPacks({ packs: f.packs, saveData: true });
+  await p.prepare(["pt-BR"]);
+  assert.deepEqual(p.jobs(), []);
+  const press = p.fetchNow("pt-BR");
+  await tick();
+  assert.equal(only(p, "pt-BR").state, "downloading");
+  f.pending[0]?.settle(true);
+  await press;
+  assert.equal(only(p, "pt-BR").state, "ready");
+});
+
+test("jobs() is the same array until an entry changes (useSyncExternalStore)", async () => {
+  const f = fakePacks({ "ru-RU": "downloadable" });
+  const p = new SpeechPacks({ packs: f.packs, saveData: false });
+  const empty = p.jobs();
+  assert.equal(p.jobs(), empty);
+  const done = p.prepare(["ru-RU"]);
+  await tick();
+  const first = p.jobs();
+  assert.notEqual(first, empty);
+  assert.equal(p.jobs(), first);
+  f.pending[0]?.settle(true);
+  await done;
+  assert.notEqual(p.jobs(), first);
+});
+
+test("installedJobState maps where a fetch left the pack to the entry's state", () => {
+  assert.equal(installedJobState("ready"), "ready");
+  assert.equal(installedJobState("needsGesture"), "queued");
+  assert.equal(installedJobState("unsupported"), "unsupported");
+  assert.equal(installedJobState("downloadable"), "failed");
+  assert.equal(installedJobState("downloading"), "downloading");
+});
+
+test("speechLanguageName names the language for the reader, else the tag", () => {
+  assert.equal(speechLanguageName("ar-AE", "en"), "Arabic");
+  assert.equal(speechLanguageName("de-DE", "de"), "Deutsch");
+  assert.equal(speechLanguageName("ar-AE", "not a locale!"), "ar-AE");
 });

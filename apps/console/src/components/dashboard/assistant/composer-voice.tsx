@@ -13,11 +13,13 @@ import {
   onDeviceSpeech,
   prefetchTags,
   speechLang,
-  speechPacksEnv,
-  SpeechPacks,
+  speechLanguageName,
   type DictationProblem,
+  type PackStatus,
+  type SpeechPacks,
   type SpeechRecognitionLike,
 } from "./composer-model";
+import { sharedSpeechPacks } from "./dictation-jobs";
 
 /*
  * Dictation in the composer: the browser's own speech recognition, run ON THE DEVICE
@@ -32,6 +34,10 @@ import {
  * microphone is normal when its language is ready or can be fetched from a press, a small ring
  * ("Getting dictation ready…") while the pack downloads, and hidden when the device can't
  * recognise the language on the device (Safari and Firefox today: no `processLocally`).
+ *
+ * The download is also a background job entry on the jobs surfaces ("Preparing dictation ·
+ * Arabic", `dictation-jobs.tsx`), read from the same page-wide `SpeechPacks`: the ring and the
+ * entry never disagree, and only a failure toasts (with Retry).
  */
 
 export const dictationSupported = () => typeof window !== "undefined" && onDeviceSpeech(window);
@@ -49,20 +55,10 @@ const GESTURES = ["pointerdown", "keydown"] as const;
 const browserLanguages = (): readonly string[] =>
   typeof navigator === "undefined" ? [] : navigator.languages;
 
-/** The language's name in the reader's language ("Arabic", "العربية"), else its tag. */
-function languageName(tag: string, reader: string): string {
-  try {
-    return (
-      new Intl.DisplayNames([reader], { type: "language" }).of(tag.split("-")[0] ?? tag) ?? tag
-    );
-  } catch {
-    return tag;
-  }
-}
-
 /**
- * The assistant's language packs: one `SpeechPacks` per open, shared by the panel and the
- * microphone. `root` is the assistant's element, where the first interaction is heard.
+ * The assistant's language packs: the page's one `SpeechPacks`, shared by the panel, the
+ * microphone and the job entry, so a download carries on when the assistant closes. `root` is
+ * the assistant's element, where the first interaction is heard.
  */
 export function useSpeechPacks({
   enabled,
@@ -77,14 +73,7 @@ export function useSpeechPacks({
   academyLocale: string | null;
   root: () => Element | null;
 }): SpeechPacks {
-  const [packs] = useState(
-    () =>
-      new SpeechPacks(
-        typeof window === "undefined"
-          ? { packs: null, saveData: true }
-          : speechPacksEnv(window, navigator),
-      ),
-  );
+  const packs = sharedSpeechPacks();
   const languages = browserLanguages();
   const tags = prefetchTags(
     speechLang(locale, languages),
@@ -95,8 +84,11 @@ export function useSpeechPacks({
   useEffect(() => {
     if (enabled) void packs.prepare(key.split(" "));
   }, [enabled, key, packs]);
-  const waiting = useSyncExternalStore(packs.subscribe, () =>
-    key.split(" ").some((tag) => packs.status(tag) === "needsGesture"),
+  // On the server (the docked panel's render test) nothing waits: there are no packs there.
+  const waiting = useSyncExternalStore(
+    packs.subscribe,
+    () => key.split(" ").some((tag) => packs.status(tag) === "needsGesture"),
+    () => false,
   );
   useEffect(() => {
     const el = enabled && waiting ? root() : null;
@@ -129,8 +121,14 @@ export function DictationButton({
   const live = useRef(true);
   // Language packs are regional: "en-GB" from the browser's list, else a fixed tag ("ar-AE").
   const tag = speechLang(locale, browserLanguages());
-  const language = languageName(tag, formatLocale);
-  const mic = micState(useSyncExternalStore(packs.subscribe, () => packs.status(tag)));
+  const language = speechLanguageName(tag, formatLocale);
+  const mic = micState(
+    useSyncExternalStore(
+      packs.subscribe,
+      () => packs.status(tag),
+      (): PackStatus => "checking",
+    ),
+  );
 
   useEffect(() => {
     live.current = true;
@@ -186,11 +184,9 @@ export function DictationButton({
     const status = packs.status(tag);
     if (status === "downloading") return;
     if (status !== "ready") {
-      const ok = await packs.fetchNow(tag);
-      if (!live.current) return;
-      // Never listen by itself after a download: the person presses the microphone again.
-      if (ok) notify.success(t("console.assistant.dictation.ready", { language }));
-      else tell("failed");
+      // Never listen by itself after a download: the person presses the microphone again. The
+      // job entry says "Dictation ready"; a failure toasts with Retry (DictationJobToasts).
+      await packs.fetchNow(tag);
       return;
     }
     listen();

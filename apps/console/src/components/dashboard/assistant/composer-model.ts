@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: pure rules for the Assistant composer's "@" mention menu and on-device dictation (support check, language packs fetched ahead, error messages).
+// Purpose: pure rules for the Assistant composer's "@" mention menu and on-device dictation (support check, language packs fetched ahead, the pack download's job entry, error messages).
 // Boundary: pure functions, plus SpeechPacks, whose browser calls come in through its env; a mention is inserted as plain text (the chat endpoint takes no mention field).
 // Runtime: node --test
 
@@ -108,8 +108,42 @@ export interface OnDeviceSpeechOptions {
 /** `SpeechRecognition.available` / `.install` (newer Chrome); absent on older browsers. */
 export interface OnDeviceSpeechPacks {
   available(o: OnDeviceSpeechOptions): Promise<unknown>;
-  /** Absent: the browser can check a language but not fetch it. */
-  install?: (o: OnDeviceSpeechOptions) => Promise<unknown>;
+  /**
+   * Absent: the browser can check a language but not fetch it. `onProgress` hears the fraction
+   * downloaded (0 to 1) only when the browser reports one; today's browsers report none.
+   */
+  install?: (o: OnDeviceSpeechOptions, onProgress?: (fraction: number) => void) => Promise<unknown>;
+}
+
+/**
+ * The fraction downloaded from a `downloadprogress` event, or null when the event does not say
+ * (no total, a total of 0, or numbers that aren't numbers). Never a guess: null means the bar
+ * stays indeterminate.
+ */
+export function downloadFraction(e: unknown): number | null {
+  if (!isRecord(e) || !("loaded" in e) || !("total" in e)) return null;
+  const { loaded, total } = e;
+  if (typeof loaded !== "number" || typeof total !== "number") return null;
+  if (!Number.isFinite(loaded) || !Number.isFinite(total) || total <= 0 || loaded < 0) return null;
+  if ("lengthComputable" in e && e.lengthComputable === false) return null;
+  return Math.min(1, loaded / total);
+}
+
+/**
+ * The `monitor` option Chrome's other on-device model APIs take (`downloadprogress` events). The
+ * speech `install()` is handed it too: a browser that knows it reports real progress, and one
+ * that doesn't ignores an unknown option, so the bar stays indeterminate.
+ */
+function progressMonitor(onProgress: (fraction: number) => void) {
+  return (m: unknown) => {
+    if (!isRecord(m) || !("addEventListener" in m)) return;
+    const listen = m.addEventListener;
+    if (typeof listen !== "function") return;
+    listen.call(m, "downloadprogress", (e: unknown) => {
+      const fraction = downloadFraction(e);
+      if (fraction !== null) onProgress(fraction);
+    });
+  };
 }
 
 /** The browser's language-pack check for on-device speech, or null on a browser without `available()`. */
@@ -127,8 +161,9 @@ export function onDeviceSpeechPacks(g: unknown): OnDeviceSpeechPacks | null {
     },
     ...(typeof install === "function"
       ? {
-          install: async (o: OnDeviceSpeechOptions) => {
-            const done: unknown = await install.call(ctor, o);
+          install: async (o: OnDeviceSpeechOptions, onProgress?: (fraction: number) => void) => {
+            const options = onProgress ? { ...o, monitor: progressMonitor(onProgress) } : o;
+            const done: unknown = await install.call(ctor, options);
             return done;
           },
         }
@@ -187,6 +222,17 @@ export const speechOptions = (lang: string): OnDeviceSpeechOptions => ({
   processLocally: true,
 });
 
+/** A speech tag's language named in the reader's language ("Arabic", "العربية"), else the tag. */
+export function speechLanguageName(tag: string, reader: string): string {
+  try {
+    return (
+      new Intl.DisplayNames([reader], { type: "language" }).of(tag.split("-")[0] ?? tag) ?? tag
+    );
+  } catch {
+    return tag;
+  }
+}
+
 /**
  * The languages to get ready ahead: the member's selected one and, when different, the academy's
  * primary one. Never more (never all fifteen).
@@ -240,14 +286,111 @@ export function micState(status: PackStatus): MicState {
   }
 }
 
-/** A fetch the browser refused for want of a user gesture. */
-const gestureRefused = (e: unknown) => isRecord(e) && "name" in e && e.name === "NotAllowedError";
+/** An error the browser raised with this DOMException name. */
+const errorNamed = (e: unknown, name: string) => isRecord(e) && "name" in e && e.name === name;
+
+/*
+ * The pack download as a background job (client-only: no server job, no API call). It shows on
+ * the console's jobs surfaces (Activity, Jobs; the bell's inbox in the old shell) and reads the
+ * same SpeechPacks as the microphone, so the ring, its label and the entry never disagree.
+ */
+
+/** Where one language's download stands, as its job entry says it. */
+export type DictationJobState =
+  /** Waiting for the first click or key press in the assistant (the browser wanted a gesture). */
+  | "queued"
+  | "downloading"
+  | "ready"
+  | "failed"
+  /** The device can't recognise the language on the device: no microphone for it. */
+  | "unsupported";
+
+export interface DictationJob {
+  /** The speech tag ("ar-AE"); one entry per language. */
+  tag: string;
+  state: DictationJobState;
+  /** The fraction downloaded (0 to 1) as the browser reported it; null when it reports none. */
+  progress: number | null;
+  /** Hidden from the list by the person; the download itself carries on. */
+  dismissed: boolean;
+  /** When it reached ready, failed or not supported (ms); null while queued or downloading. */
+  settledAt: number | null;
+}
+
+/** What a status change writes into an entry (the settle time is stamped by SpeechPacks). */
+type JobPatch = Partial<Pick<DictationJob, "state" | "progress" | "dismissed">>;
+
+/**
+ * The entry's state once a fetch has ended, from the pack status it left: waiting for a gesture
+ * is queued, a status back at "downloadable" means the fetch failed.
+ */
+export function installedJobState(status: PackStatus): DictationJobState {
+  switch (status) {
+    case "ready":
+      return "ready";
+    case "needsGesture":
+      return "queued";
+    case "unsupported":
+      return "unsupported";
+    case "downloading":
+      return "downloading";
+    case "checking":
+    case "downloadable":
+      return "failed";
+  }
+}
+
+/** How long "Dictation ready" stays before it goes, and the fade at the end of that time. */
+export const DICTATION_READY_MS = 5000;
+export const DICTATION_FADE_MS = 300;
+
+/** Still under way: counts as running work. */
+export const dictationJobRunning = (job: DictationJob): boolean =>
+  job.state === "queued" || job.state === "downloading";
+
+export type DictationJobVisibility = "shown" | "fading" | "hidden";
+
+/**
+ * Whether an entry is on the list at `now`: a dismissed one never is; a ready one fades out
+ * `DICTATION_READY_MS` after it got ready; every other state stays until dismissed.
+ */
+export function dictationJobVisibility(job: DictationJob, now: number): DictationJobVisibility {
+  if (job.dismissed) return "hidden";
+  if (job.state !== "ready" || job.settledAt === null) return "shown";
+  const age = now - job.settledAt;
+  if (age >= DICTATION_READY_MS) return "hidden";
+  return age >= DICTATION_READY_MS - DICTATION_FADE_MS ? "fading" : "shown";
+}
+
+/** The milliseconds until some entry's visibility changes next (a ready one fading, then going), or null. */
+export function nextDictationJobChange(jobs: readonly DictationJob[], now: number): number | null {
+  let next: number | null = null;
+  for (const job of jobs) {
+    if (job.dismissed || job.state !== "ready" || job.settledAt === null) continue;
+    for (const at of [DICTATION_READY_MS - DICTATION_FADE_MS, DICTATION_READY_MS]) {
+      const wait = job.settledAt + at - now;
+      if (wait > 0 && (next === null || wait < next)) next = wait;
+    }
+  }
+  return next;
+}
+
+/**
+ * The whole percent to show, only while downloading and only when the browser reported progress;
+ * null means an indeterminate bar (never a made-up number).
+ */
+export function dictationPercent(job: DictationJob): number | null {
+  if (job.state !== "downloading" || job.progress === null) return null;
+  return Math.round(job.progress * 100);
+}
 
 export interface SpeechPackEnv {
   /** The browser's pack check and fetch; null = no on-device recognition, so no microphone. */
   packs: OnDeviceSpeechPacks | null;
   /** Save-Data is on: never fetch a pack ahead of time (a press still can). */
   saveData: boolean;
+  /** The clock for a job entry's settle time; `Date.now` when absent. */
+  now?: () => number;
 }
 
 /** The env from the browser's globals: packs only where recognition can stay on the device. */
@@ -261,6 +404,11 @@ export function speechPacksEnv(g: unknown, nav: unknown): SpeechPackEnv {
  * browser refuses without a user gesture waits for `interact`, the first click, key or focus in
  * the assistant. `fetchNow` is the press on a language that is not ready. One fetch per language
  * at a time; every call keeps `processLocally`.
+ *
+ * Each download is also a job entry (`jobs()`): queued while it waits for a gesture,
+ * downloading, then ready, failed (`onFailure` hears it; `retry` runs the fetch again) or not
+ * supported. A language already on the device never gets an entry. `dismiss` hides an entry
+ * and leaves its download running.
  */
 export class SpeechPacks {
   readonly #env: SpeechPackEnv;
@@ -268,6 +416,9 @@ export class SpeechPacks {
   readonly #checks = new Map<string, Promise<PackStatus>>();
   readonly #installs = new Map<string, Promise<boolean>>();
   readonly #listeners = new Set<() => void>();
+  readonly #jobs = new Map<string, DictationJob>();
+  #jobList: readonly DictationJob[] = [];
+  readonly #failures = new Set<(tag: string) => void>();
 
   constructor(env: SpeechPackEnv) {
     this.#env = env;
@@ -277,7 +428,31 @@ export class SpeechPacks {
     return this.#status.get(tag) ?? "checking";
   }
 
-  /** For `useSyncExternalStore`: called after every status change. */
+  /** Every language's job entry, in the order they started; the same array until one changes. */
+  jobs(): readonly DictationJob[] {
+    return this.#jobList;
+  }
+
+  /** Hide a language's entry; its download carries on and its status still reaches the mic. */
+  dismiss(tag: string): void {
+    if (this.#jobs.has(tag)) this.#job(tag, { dismissed: true });
+  }
+
+  /** "Retry" on a failed download (the press is the gesture); the entry shows again. */
+  retry(tag: string): Promise<boolean> {
+    if (this.#jobs.has(tag)) this.#job(tag, { dismissed: false });
+    return this.#install(tag, "gesture");
+  }
+
+  /** Called with the language whenever a download fails (the failure toast). */
+  readonly onFailure = (listener: (tag: string) => void): (() => void) => {
+    this.#failures.add(listener);
+    return () => {
+      this.#failures.delete(listener);
+    };
+  };
+
+  /** For `useSyncExternalStore`: called after every status or job entry change. */
   readonly subscribe = (listener: () => void): (() => void) => {
     this.#listeners.add(listener);
     return () => {
@@ -308,10 +483,41 @@ export class SpeechPacks {
     return this.#install(tag, "gesture");
   }
 
-  #set(tag: string, status: PackStatus) {
-    if (this.#status.get(tag) === status) return;
-    this.#status.set(tag, status);
+  /** Set a language's status and, with `job`, its entry; listeners hear one change. */
+  #set(tag: string, status: PackStatus, job?: JobPatch) {
+    const changed = this.#status.get(tag) !== status;
+    if (changed) this.#status.set(tag, status);
+    if (job) this.#writeJob(tag, job);
+    if (changed || job) this.#notify();
+  }
+
+  /** Change only a language's entry. */
+  #job(tag: string, patch: JobPatch) {
+    this.#writeJob(tag, patch);
+    this.#notify();
+  }
+
+  #notify() {
     for (const listener of this.#listeners) listener();
+  }
+
+  #now(): number {
+    return this.#env.now ? this.#env.now() : Date.now();
+  }
+
+  /** Create or change a language's entry; a settled state stamps its time. */
+  #writeJob(tag: string, patch: JobPatch) {
+    const before: DictationJob = this.#jobs.get(tag) ?? {
+      tag,
+      state: "queued",
+      progress: null,
+      dismissed: false,
+      settledAt: null,
+    };
+    const next: DictationJob = { ...before, ...patch, tag };
+    if (patch.state !== undefined) next.settledAt = dictationJobRunning(next) ? null : this.#now();
+    this.#jobs.set(tag, next);
+    this.#jobList = [...this.#jobs.values()];
   }
 
   #check(tag: string): Promise<PackStatus> {
@@ -325,7 +531,16 @@ export class SpeechPacks {
         ? await packs.available(speechOptions(tag)).catch(() => undefined)
         : undefined;
       // A fetch that started meanwhile keeps its own status.
-      if (this.status(tag) === "checking") this.#set(tag, packStatus(answer, !!packs?.install));
+      if (this.status(tag) === "checking") {
+        const status = packStatus(answer, !!packs?.install);
+        // Only a browser that can check packs says "not supported" in an entry; one without
+        // on-device recognition simply shows no microphone.
+        this.#set(
+          tag,
+          status,
+          status === "unsupported" && packs ? { state: "unsupported" } : undefined,
+        );
+      }
       return this.status(tag);
     })();
     this.#checks.set(tag, check);
@@ -340,19 +555,28 @@ export class SpeechPacks {
     if (status === "ready") return Promise.resolve(true);
     if (!install || status === "unsupported" || status === "checking")
       return Promise.resolve(false);
-    this.#set(tag, "downloading");
+    this.#set(tag, "downloading", { state: "downloading", progress: null });
+    const onProgress = (fraction: number) => {
+      if (this.#jobs.get(tag)?.state === "downloading") this.#job(tag, { progress: fraction });
+    };
     const job = (async () => {
       let next: PackStatus;
       try {
-        const done = await install(speechOptions(tag));
+        const done = await install(speechOptions(tag), onProgress);
         // A quiet fetch the browser turned down may have wanted a gesture: one more try on the
         // first interaction. A turned-down press leaves the pack for the next press.
         next = done !== false ? "ready" : how === "quiet" ? "needsGesture" : "downloadable";
       } catch (e) {
-        next = gestureRefused(e) ? "needsGesture" : "downloadable";
+        next = errorNamed(e, "NotAllowedError")
+          ? "needsGesture"
+          : errorNamed(e, "NotSupportedError")
+            ? "unsupported"
+            : "downloadable";
       }
       this.#installs.delete(tag);
-      this.#set(tag, next);
+      const state = installedJobState(next);
+      this.#set(tag, next, { state, progress: null });
+      if (state === "failed") for (const listener of this.#failures) listener(tag);
       return next === "ready";
     })();
     this.#installs.set(tag, job);

@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "faf2xu";
+export const SETTINGS_REGISTRY_FINGERPRINT = "ibfss8";
 
 export type SettingKey =
   | "accessibility.keepMessagesLonger"
@@ -287,6 +287,7 @@ export type SettingKey =
   | "payments.dunning.policy"
   | "payments.instalments.max"
   | "payments.methods"
+  | "payments.processor"
   | "payments.receipts.email"
   | "people.leads.retentionMonths"
   | "platform.legacySettings.delete.enabled"
@@ -686,6 +687,7 @@ export interface SettingValues {
   "payments.dunning.policy": unknown;
   "payments.instalments.max": number;
   "payments.methods": ("card" | "applePay" | "cash" | "terminal" | "payLink" | "bankTransfer" | "wallet")[];
+  "payments.processor": "stripe" | "figentra_pay";
   "payments.receipts.email": boolean;
   "people.leads.retentionMonths": number;
   "platform.legacySettings.delete.enabled": boolean;
@@ -11512,6 +11514,51 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "payments.processor": {
+    "key": "payments.processor",
+    "module": "commerce",
+    "type": "enum",
+    "default": "stripe",
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.payments.processor",
+    "description": "setting.payments.processor.description",
+    "keywords": [
+      "payments",
+      "processor",
+      "card payments",
+      "stripe",
+      "figentra pay"
+    ],
+    "page": "platform",
+    "group": "markets",
+    "order": 2,
+    "control": "select",
+    "customPage": null,
+    "options": [
+      {
+        "id": "stripe",
+        "i18n": "setting.option.paymentProcessor.stripe"
+      },
+      {
+        "id": "figentra_pay",
+        "i18n": "setting.option.paymentProcessor.figentra_pay"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
   "payments.receipts.email": {
     "key": "payments.receipts.email",
     "module": "commerce",
@@ -16882,7 +16929,8 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
       {
         "id": "markets",
         "keys": [
-          "markets.connect.countries"
+          "markets.connect.countries",
+          "payments.processor"
         ]
       },
       {
@@ -17868,6 +17916,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.paymentMethod.payLink",
   "setting.option.paymentMethod.terminal",
   "setting.option.paymentMethod.wallet",
+  "setting.option.paymentProcessor.figentra_pay",
+  "setting.option.paymentProcessor.stripe",
   "setting.option.platformStatus.maintenance",
   "setting.option.platformStatus.operational",
   "setting.option.recordOpen.page",
@@ -17987,6 +18037,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.payments.instalments.max.description",
   "setting.payments.methods",
   "setting.payments.methods.description",
+  "setting.payments.processor",
+  "setting.payments.processor.description",
   "setting.payments.receipts.email",
   "setting.payments.receipts.email.description",
   "setting.people.leads.retentionMonths",

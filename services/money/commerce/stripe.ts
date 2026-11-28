@@ -15,6 +15,9 @@ import {
   stripeKeyKind,
 } from "../../lib/stripe-mode";
 import { readAppSecret } from "../../lib/secrets";
+import { figentraPayProvider } from "./figentra-pay";
+import { adapterFor } from "./payment-processor";
+import { paymentProcessor } from "./processor-switch";
 
 /*
  * Stripe, without the SDK: PaymentIntents and refunds over the REST API, and webhook signature
@@ -1254,11 +1257,21 @@ export async function isSandboxTenant(tenantId: string): Promise<boolean> {
  */
 export const sandboxRoutingOn = (): boolean => envConfig().stripeSandboxRouting;
 
-/** The provider for an academy's payments: Stripe test mode for a sandbox, else `paymentProvider()`. */
+/**
+ * The provider for an academy's payments. The processor switch (`payments.processor`,
+ * payment-processor.ts) picks Stripe or Figentra Pay; it answers Stripe in every environment until
+ * the owner records Figentra Pay's four 17 Nov conditions as met. On Stripe: test mode for a
+ * sandbox, else `paymentProvider()`.
+ */
 export async function paymentProviderFor(tenantId: string): Promise<PaymentProvider> {
   if (providerOverride) return providerOverride;
-  if (!sandboxRoutingOn()) return paymentProvider();
-  return (await isSandboxTenant(tenantId)) ? testPaymentProvider() : paymentProvider();
+  return adapterFor(await paymentProcessor(), {
+    figentraPay: async () => figentraPayProvider(),
+    stripe: async () => {
+      if (!sandboxRoutingOn()) return paymentProvider();
+      return (await isSandboxTenant(tenantId)) ? testPaymentProvider() : paymentProvider();
+    },
+  });
 }
 
 /** The sandbox (test-mode) webhook signing secrets, or undefined when unset or routing is off. */

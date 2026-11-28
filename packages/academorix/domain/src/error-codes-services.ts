@@ -104,6 +104,7 @@ export const SERVICE_ERROR_CODES = [
   "commerce_evidence_text_is_limited_to_20_000",
   "commerce_externalref_is_malformed",
   "commerce_extra_session_already_started",
+  "commerce_figentra_pay_is_not_available",
   "commerce_file_is_too_large_1_mb",
   "commerce_file_not_found",
   "commerce_first_due_date_cannot_be",

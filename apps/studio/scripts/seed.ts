@@ -191,9 +191,9 @@ const CHANGE_SETS: Readonly<Record<string, readonly string[]>> = {
   "change-2026-11-14-home.ndjson": ["page-home"],
   // ACA-2108 (owner-approved 23 Nov 2026): terms, privacy and DPA v1.0, effective 1 December 2026
   // (docs/legal/v1.0; final in Arabic, `translationFinal: ["ar"]`, indexed), and every page, menu
-  // and setting that stated hosting or the company, now as the DPA says: Google Cloud in Doha,
-  // Qatar (me-central1), a planned move to AWS UAE (me-central-1) with at least 14 days' written
-  // notice; the Trust centre's sub-processors as DPA Annex C; the company's name as
+  // and setting that stated hosting or the company, now as DPA v1.0 says (Google Cloud in Doha,
+  // Qatar, me-central1; at least 14 days' written notice before data goes to another region);
+  // the Trust centre's sub-processors as DPA Annex C; the company's name as
   // "Figentra Technologies LLC". Like every change set it carries each document's twin in
   // every language and the complete metadata (`changeSet`): Arabic is the approved v1.0; Russian
   // and the twelve show the three documents in full English v1.0 (`dictionaryFor`), with the

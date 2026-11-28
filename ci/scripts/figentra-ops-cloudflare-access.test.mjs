@@ -66,9 +66,12 @@ const covers = (pattern, path) => {
   return re.test(path);
 };
 
-test("two shared policies: Allow for @figentra.com and @academorix.com, and a Bypass for everyone", () => {
-  const staff = bodies.filter((b) => b.decision === "allow");
+test("shared policies: Allow for @figentra.com and @academorix.com, a Bypass for everyone, and the stricter admin Allow", () => {
+  const staff = bodies.filter(
+    (b) => b.decision === "allow" && b.name === "Figentra staff (Figentra and Academorix email)",
+  );
   assert.equal(staff.length, 1);
+  assert.equal(bodies.filter((b) => b.decision === "allow").length, 2);
   assert.deepEqual(staff[0].include, [
     { email_domain: { domain: "figentra.com" } },
     { email_domain: { domain: "academorix.com" } },
@@ -85,6 +88,99 @@ test("two shared policies: Allow for @figentra.com and @academorix.com, and a By
     runbook,
     /POST https:\/\/api\.cloudflare\.com\/client\/v4\/accounts\/\{account_id\}\/access\/apps/,
   );
+});
+
+// CTO, 27 Nov: no second ingress and no `gcloud run services proxy`. Chatwoot's super-admin surface and
+// Twenty's first-run setup go through the same load balancer, behind their own Access applications with a
+// stricter policy than the host's: named admins only, MFA required, session 1h.
+test("admin policy: named admins only (no domain, no everyone), MFA required, one hour", () => {
+  const admin = bodies.find((b) => b.name === "Figentra ops admins (named, MFA, 1h)");
+  assert.ok(admin, "the admin policy body exists");
+  assert.equal(admin.decision, "allow");
+  assert.ok(admin.include.length >= 2);
+  for (const rule of admin.include) assert.deepEqual(Object.keys(rule), ["email"]);
+  assert.deepEqual(admin.require, [{ auth_method: { auth_method: "mfa" } }]);
+  assert.equal(admin.session_duration, "1h");
+  assert.match(runbook, /ADMIN_POLICY_ID/);
+});
+
+// CTO, 28 Nov: the admin applications require the Zoho identity provider with two-factor sign-in enforced.
+// The one-time PIN is not offered on them and there is no per-policy MFA fallback.
+test("admin applications: Zoho identity provider only, no one-time PIN, no per-policy MFA fallback", () => {
+  for (const name of ["Figentra Desk (super admin)", "Figentra CRM (setup)"])
+    assert.deepEqual(app(name).allowed_idps, ["ZOHO_IDP_ID"], name);
+  const mfa = runbook.slice(
+    runbook.indexOf("**MFA: Zoho with two-factor sign-in enforced"),
+    runbook.indexOf("`BYPASS_POLICY_ID`:"),
+  );
+  assert.match(mfa, /no one-time PIN option and no per-policy MFA fallback/);
+  assert.doesNotMatch(runbook, /MFA, to confirm before first use/);
+  assert.doesNotMatch(runbook, /to confirm with the CTO/);
+});
+
+test("super-admin and setup applications: path-scoped, the admin policy, one hour, the staff Allow untouched", () => {
+  const adminOnly = (b) => {
+    assert.equal(b.type, "self_hosted", b.name);
+    assert.equal(b.session_duration, "1h", b.name);
+    assert.equal(b.domain, b.destinations[0].uri, b.name);
+    assert.equal(b.app_launcher_visible, false, b.name);
+    assert.deepEqual(b.policies, [{ id: "ADMIN_POLICY_ID", precedence: 1 }], b.name);
+    for (const d of b.destinations) assert.equal(d.type, "public", b.name);
+  };
+  const desk = app("Figentra Desk (super admin)");
+  adminOnly(desk);
+  const deskPaths = uris(desk).map((u) => {
+    assert.ok(u.startsWith("desk.figentra.com/"), u);
+    return u.slice("desk.figentra.com".length);
+  });
+  assert.deepEqual(deskPaths, ["/super_admin", "/installation", "/monitoring/sidekiq"]);
+  for (const p of [
+    "/super_admin",
+    "/super_admin/settings",
+    "/installation/onboarding",
+    "/monitoring/sidekiq",
+  ])
+    assert.ok(
+      deskPaths.some((w) => covers(w, p)),
+      `${p} is in the super-admin application`,
+    );
+  // the agents' dashboard and the widget stay out of it
+  for (const p of ["/", "/app", "/app/accounts/1/dashboard", "/auth/sign_in", "/widget", "/cable"])
+    assert.ok(!deskPaths.some((w) => covers(w, p)), `${p} must not be admin-only`);
+
+  const crm = app("Figentra CRM (setup)");
+  adminOnly(crm);
+  const crmPaths = uris(crm).map((u) => {
+    assert.ok(u.startsWith("crm.figentra.com/"), u);
+    return u.slice("crm.figentra.com".length);
+  });
+  assert.deepEqual(crmPaths, ["/welcome", "/create", "/invite-team", "/graphql"]);
+  // the whole-host Allow applications are unchanged and stay on the staff policy
+  for (const name of ["Figentra Desk (agents)", "Figentra CRM"])
+    assert.deepEqual(app(name).policies, [{ id: "STAFF_POLICY_ID", precedence: 1 }], name);
+});
+
+test("no proxy path anywhere in the ops runbooks, and the Twenty routes are flagged to verify at build", () => {
+  for (const f of [
+    "docs/runbooks/figentra-ops-cloudflare-access.md",
+    "docs/runbooks/gcp-chatwoot.md",
+    "docs/runbooks/gcp-twenty.md",
+    "docs/runbooks/gcp-infra.md",
+  ]) {
+    const text = read(f).replace(/\s+/g, " ");
+    // the only mentions left say it is closed or gone, never an instruction to run it
+    assert.doesNotMatch(
+      text,
+      /runs `gcloud run services proxy|opens it through `gcloud run services proxy/,
+      f,
+    );
+    assert.doesNotMatch(text, /--port 8080/, f);
+  }
+  assert.match(
+    section(runbook, "### Figentra CRM setup"),
+    /\*\*Verify against the deployed Twenty version at build\.\*\*/,
+  );
+  assert.match(section(runbook, "## 5. DNS records"), /no second ingress/i);
 });
 
 // Production only (owner decision 27 Nov): no staging hosts and no staging applications.

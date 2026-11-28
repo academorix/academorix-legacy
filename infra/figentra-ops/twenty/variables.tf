@@ -17,13 +17,13 @@ variable "public_url" {
 }
 
 variable "public_access" {
-  description = "True lets the internet reach the server (roles/run.invoker for allUsers); false lets only holders of run.invoker (the project owners, through `gcloud run services proxy`) reach it. null while undecided; the root refuses to serve Twenty until it is set."
+  description = "True lets the internet reach the server (roles/run.invoker for allUsers); false lets nobody reach it (LB-only ingress closes the *.run.app address; there is no proxy path). null while undecided; the root refuses to serve Twenty until it is set."
   type        = bool
   default     = null
 }
 
 variable "setup_window" {
-  description = "True only for the first account: sign-up open and SERVER_URL on the owner's `gcloud run services proxy` (http://localhost:8080). The root allows it only while public_access is false."
+  description = "True only for the first account: sign-up open (IS_SIGN_UP_DISABLED=false), reached through the load balancer behind the admin-only Access application. The root allows it only while public_access and twenty_behind_cloudflare_access are true."
   type        = bool
   default     = false
 }

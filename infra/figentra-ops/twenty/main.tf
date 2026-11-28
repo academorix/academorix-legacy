@@ -22,7 +22,8 @@
 #     Terraform is the only place Twenty's settings change;
 #   - sign-up closed: IS_SIGN_UP_DISABLED, workspace creation limited to server admins, one workspace
 #     (IS_MULTIWORKSPACE_ENABLED=false); staff join by invitation. The first account is made in the
-#     private setup window (var.setup_window, docs/runbooks/gcp-twenty.md section 2);
+#     setup window (var.setup_window, docs/runbooks/gcp-twenty.md section 2), reached through the load
+#     balancer behind the admin-only Access application and closed again once the workspace exists;
 #   - LOGIC_FUNCTION_TYPE=LOCAL (var.logic_function_type): the 17 Nov demo found workflow code steps off
 #     (the production default is DISABLED); our tax pack's functions need them on. LOCAL runs the code in a
 #     Node.js process on this container, unsandboxed: only invited staff can write workflows, and the
@@ -54,14 +55,10 @@ locals {
     managed-by  = "terraform"
   }
 
-  # In the setup window the web app is opened through `gcloud run services proxy` on localhost:8080, so
-  # its API calls must go there too; afterwards the public address.
-  server_url = var.setup_window ? "http://localhost:8080" : var.public_url
-
   env = {
     NODE_ENV   = "production"
     NODE_PORT  = "3000"
-    SERVER_URL = local.server_url
+    SERVER_URL = var.public_url
 
     # Through the Auth Proxy sidecar on 127.0.0.1, signed in as the service account's IAM database user:
     # no password in the URL (app-base's database_url).
@@ -72,7 +69,8 @@ locals {
     IS_CONFIG_VARIABLES_IN_DB_ENABLED = "false"
     IS_MULTIWORKSPACE_ENABLED         = "false"
 
-    # Sign-up closed (open only in the private setup window, for the first account).
+    # Sign-up closed (open only in the setup window, behind the admin-only Access application, for the
+    # first account; closed again once the first workspace exists).
     IS_SIGN_UP_DISABLED                            = var.setup_window ? "false" : "true"
     IS_WORKSPACE_CREATION_LIMITED_TO_SERVER_ADMINS = "true"
 

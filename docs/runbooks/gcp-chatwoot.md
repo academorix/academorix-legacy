@@ -61,40 +61,45 @@ API after the first ops apply (agents never call Cloudflare; Access is not in co
 **Later, when the widget is switched on**: one **Bypass** application for exactly the paths Chatwoot v4.19.1
 serves to the website widget (`/packs/js/sdk.js`, `/widget`, `/api/v1/widget/*`, `/cable`, `/vite/assets/*`,
 `/rails/active_storage/*`, two images, the widget sound and the footer logo), each cited to the pinned
-source in `figentra-ops-cloudflare-access.md` section 4. The dashboard (`/app`), `/auth`, `/super_admin`,
-`/api/v1/accounts/*` and every other path stay behind the Allow application. The Bypass is created before
+source in `figentra-ops-cloudflare-access.md` section 4. The dashboard (`/app`), `/auth`,
+`/api/v1/accounts/*` and every other path stay behind the Allow application; `/super_admin`, `/installation`
+and `/monitoring/sidekiq` stay behind the stricter super-admin application below. The Bypass is created before
 `support.chat.provider` changes.
+
+**The super admin (CTO, 27 Nov): through the same load balancer, behind its own Access application.**
+`desk.figentra.com/super_admin` (and `/installation`, where the first super admin is made, and
+`/monitoring/sidekiq`) sits in `Figentra Desk (super admin)`: **named admins only, session 1h, MFA
+required**, a stricter policy than the host's staff policy (`figentra-ops-cloudflare-access.md` sections 1 to
+3). There is no second ingress and no `gcloud run services proxy`; LB-only ingress closes that path anyway.
 
 **The variables.** Agents' browsers have no Google identity, so reaching Chatwoot through Access still needs
 `roles/run.invoker` for `allUsers` (`chatwoot_public_access = true`, the module's separate `public_invoker`
-switch). Three validations in `variables.tf` hold the order:
+switch). Two validations in `variables.tf` hold the order:
 
 - `serve.chatwoot` is refused while `chatwoot_public_access` is unset;
 - `chatwoot_public_access = true` is refused unless `chatwoot_behind_cloudflare_access = true` (public
-  **only** behind Access; `chatwoot_behind_cloudflare_access` has no default and is `false` in the tfvars);
-- a public Chatwoot is refused until `chatwoot_super_admin_made = true` (Chatwoot gives the first super
-  admin to whoever opens the installation screen first).
+  **only** behind Access; `chatwoot_behind_cloudflare_access` has no default and is `false` in the tfvars).
+
+The former `chatwoot_super_admin_made` validation is gone: it kept a public Chatwoot from serving until the
+super admin had been made through the owner's proxy, and that proxy no longer exists. The first super admin is
+now made behind the super-admin application, which is the guard.
 
 `envs/production.tfvars` holds `chatwoot_public_access = false` and `chatwoot_behind_cloudflare_access = false`.
-The order, each step a tfvars pull request applied by CI:
+The order, each step done once and in this order:
 
-1. `serve.chatwoot = true`. Nobody but the project's owners (who hold `run.routes.invoke` through
-   `roles/owner`) can reach the service. The owner opens it through `gcloud run services proxy
-   figentra-chatwoot --region <region> --project <project>` and creates the super admin on the
-   installation screen.
-   **Open (CTO), before the first serve:** LB-only ingress (CTO 27 Nov) closes this path: `gcloud run
-   services proxy` calls the `*.run.app` address from the owner's machine, which ingress now refuses. The
-   step needs a ruling on its private path first (`figentra-ops-cloudflare-access.md` §5, "Private setup
-   steps").
-2. The owner turns on two-step sign-in for that account (section 3) and checks that sign-up is closed
-   (Super Admin → Settings → `ENABLE_ACCOUNT_SIGNUP` is `false`).
-3. Idris creates `Figentra Desk (agents)` and, once the domain step exists, the DNS
-   record (`figentra-ops-cloudflare-access.md` sections 3 and 5). Check: an anonymous request to
-   `https://desk.figentra.com/app` is sent to the Access sign-in.
-4. `chatwoot_behind_cloudflare_access = true`, `chatwoot_public_access = true` and
-   `chatwoot_super_admin_made = true` in one pull request. From here Access is the first gate and Chatwoot's
-   own sign-in (sign-up closed, two-step, Rack::Attack, the `chatwoot-sign-in` edge rate limit,
-   `docs/runbooks/infra-platform.md`) the second.
+1. Idris creates `Figentra Desk (agents)` and `Figentra Desk (super admin)` and the DNS records, including
+   the certificate CNAMEs (`figentra-ops-cloudflare-access.md` sections 2, 3 and 5). The named admins' two
+   addresses go into the admin policy. Check: an anonymous request to `https://desk.figentra.com/app` and to
+   `https://desk.figentra.com/super_admin` is sent to the Access sign-in.
+2. One tfvars pull request, applied by CI: `serve.chatwoot = true`, `chatwoot_behind_cloudflare_access =
+   true` and `chatwoot_public_access = true`. Chatwoot serves through the load balancer, behind Access.
+3. A named admin opens `https://desk.figentra.com/installation/onboarding` (through the super-admin
+   application: MFA, one-hour session) and makes the super admin, then turns on two-step sign-in for that
+   account (section 3) and checks that sign-up is closed (Super Admin → Settings → `ENABLE_ACCOUNT_SIGNUP` is
+   `false`). Until this step is done the installation screen is open to a named admin only, because of the
+   application, not because of the network.
+   From here Access is the first gate and Chatwoot's own sign-in (sign-up closed, two-step, Rack::Attack, the
+   `chatwoot-sign-in` edge rate limit, `docs/runbooks/infra-platform.md`) the second.
 
 **Two-step stays a second signal.** Access does not replace Chatwoot's two-step sign-in: the daily
 `chatwoot-access-check` line of the retention job (section 3, `without_two_step`) keeps counting agents

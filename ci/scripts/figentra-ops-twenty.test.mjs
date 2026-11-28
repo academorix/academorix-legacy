@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* ACA-2122: Twenty in the ops Terraform root (infra/figentra-ops/twenty), CTO ruling 4 (27 Nov), read from the
    files: Cloud Run server + a worker pool, the free self-hosted edition only (never a paid key, nothing
-   settable from the admin panel), sign-up closed (open only in a private setup window), LOGIC_FUNCTION_TYPE
+   settable from the admin panel), sign-up closed (open only in a setup window behind Access), LOGIC_FUNCTION_TYPE
    on as the 17 Nov demo findings need (LOCAL, never LAMBDA), telemetry off, Resend SMTP only, nothing public
    or serving by accident. The shared platform is checked in figentra-ops-root.test.mjs. */
 import assert from "node:assert/strict";
@@ -95,23 +95,30 @@ test("the free self-hosted edition only: no paid key anywhere, settings only fro
   assert.match(read("docs/runbooks/gcp-twenty.md"), /free self-hosted edition/i);
 });
 
-test("sign-up closed; open only in a private setup window for the first account", () => {
+// CTO, 27 Nov: no second ingress and no `gcloud run services proxy`. The setup window is reached through the
+// load balancer behind the admin-only Access application, and sign-up closes again when it ends.
+test("sign-up closed; open only in a setup window behind the admin-only Access application", () => {
   assert.match(env, /IS_SIGN_UP_DISABLED\s*=\s*var\.setup_window \? "false" : "true"/);
   assert.match(env, /IS_WORKSPACE_CREATION_LIMITED_TO_SERVER_ADMINS\s*=\s*"true"/);
-  assert.match(
-    main,
-    /server_url\s*=\s*var\.setup_window \? "http:\/\/localhost:8080" : var\.public_url/,
-  );
-  assert.match(env, /SERVER_URL\s*=\s*local\.server_url/);
+  assert.match(env, /SERVER_URL\s*=\s*var\.public_url/);
+  assert.doesNotMatch(main, /localhost:8080/);
   const window = block(rootVars, 'variable "twenty_setup_window"');
   assert.match(window, /default\s*=\s*false/);
-  assert.match(window, /!var\.twenty_setup_window \|\| var\.twenty_public_access == false/);
+  assert.match(
+    window,
+    /!var\.twenty_setup_window \|\| \(var\.twenty_public_access == true && var\.twenty_behind_cloudflare_access\)/,
+  );
   assert.match(twentyModule, /setup_window\s*=\s*var\.twenty_setup_window/);
-  // CTO ruling 1 (27 Nov): the safe default is committed, private with the setup window on
+  // the safe default is committed: sign-up closed, not public, the window shut
   for (const [f, t] of tfvars) {
-    assert.match(stripComments(t), /^twenty_setup_window\s*=\s*true$/m, f);
+    assert.match(stripComments(t), /^twenty_setup_window\s*=\s*false$/m, f);
     assert.match(stripComments(t), /^twenty_public_access\s*=\s*false$/m, f);
   }
+  const runbook = read("docs/runbooks/gcp-twenty.md");
+  assert.doesNotMatch(runbook, /gcloud run services proxy figentra-twenty/);
+  assert.match(runbook, /Figentra CRM \(setup\)/);
+  assert.match(runbook, /named\s+admins only, session 1h, MFA required/);
+  assert.match(runbook, /`twenty_setup_window = false` in the next pull request/);
 });
 
 test("LOGIC_FUNCTION_TYPE per the 17 Nov demo findings: LOCAL by default, never LAMBDA", () => {

@@ -115,7 +115,6 @@
     "apps/console/src/components/signup/account-step.tsx": 2,
     "apps/console/src/routes/sign-up.tsx": 2,
     "apps/operator/src/screens/website/content-parts.tsx": 2,
-    "apps/operator/src/screens/website/page-detail.tsx": 3,
     "apps/sites/app/[locale]/[[...path]]/page.tsx": 3,
     "apps/sites/components/not-found.tsx": 2,
     "apps/sites/components/sections.tsx": 5,

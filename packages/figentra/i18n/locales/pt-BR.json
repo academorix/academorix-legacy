@@ -27444,6 +27444,7 @@
   "ops.confirm.retry": "Tentar novamente",
   "ops.confirm.passkeyWaiting": "Aguardando sua chave de acesso no aviso do navegador.",
   "ops.confirm.passkeyCancelledCode": "Nenhuma chave de acesso foi usada. Digite um código do seu app autenticador ou tente a chave de acesso de novo.",
+  "ops.confirm.passkeyNotUsed": "Nenhuma chave de acesso foi usada. Tente a chave de acesso de novo quando quiser.",
   "ops.enrol.passkeyExists": "Este dispositivo já tem uma passkey para sua conta. Escolha “Usar sua passkey” em vez de adicionar uma nova.",
   "console.language.search": "Buscar idiomas",
   "console.palette.cat.pages": "Páginas",

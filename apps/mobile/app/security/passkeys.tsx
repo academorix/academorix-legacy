@@ -16,6 +16,7 @@ import { Icon } from "@/components/ui/icon";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Eyebrow } from "@/components/ui/typography";
 import { useI18n } from "@/lib/i18n";
+import { passkeyCancelled } from "@/lib/auth-errors";
 import { identity } from "@/lib/identity";
 import { passkeysSupported } from "@/lib/passkey";
 import { useFactorsChanged, usePasskeys } from "@/lib/security";
@@ -51,6 +52,9 @@ export default function PasskeysScreen() {
       toastSuccess(toast, t("auth.security.passkeyAdded"));
       await changed();
     } catch (e) {
+      // A closed, cancelled or timed-out sheet is not an error: nothing is said (ui.md 5g.8).
+      if (passkeyCancelled(e)) return;
+      // A real failure: one plain sentence, no error name.
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       const why = passkeyErrorName(e);
       setError(

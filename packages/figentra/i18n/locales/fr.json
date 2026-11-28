@@ -28839,6 +28839,7 @@
   "console.senders.email.replyToNone": "Non définie",
   "mobile.walletTicket.cancel.unknown": "Ce billet a été annulé et ne fonctionne plus.",
   "ops.confirm.passkeyCancelledCode": "Aucune clé d’accès n’a été utilisée. Saisissez un code de votre application d’authentification, ou réessayez la clé d’accès.",
+  "ops.confirm.passkeyNotUsed": "Aucune clé d’accès n’a été utilisée. Réessayez la clé d’accès quand vous le souhaitez.",
   "console.money.r119.rules.grace": "Délai de grâce avant la suspension d’une adhésion",
   "console.plans.r171.row.fee": "Frais Academorix Pay",
   "console.brand.r148.white.inUse": "En cours d’utilisation",

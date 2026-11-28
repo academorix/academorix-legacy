@@ -29392,6 +29392,7 @@
   "ops.confirm.retry": "Reintentar",
   "ops.confirm.passkeyWaiting": "Esperando tu llave de acceso en el aviso del navegador.",
   "ops.confirm.passkeyCancelledCode": "No se usó ninguna llave de acceso. Introduce un código de tu app de autenticación o vuelve a probar la llave de acceso.",
+  "ops.confirm.passkeyNotUsed": "No se usó ninguna llave de acceso. Vuelve a probar la llave de acceso cuando quieras.",
   "ops.enrol.passkeyExists": "Este dispositivo ya tiene una llave de acceso para tu cuenta. Elige “Usar tu llave de acceso” en lugar de añadir una nueva.",
   "console.language.search": "Buscar idiomas",
   "console.palette.cat.pages": "Páginas",

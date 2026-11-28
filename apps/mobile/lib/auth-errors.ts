@@ -1,4 +1,4 @@
-import { isIdentityError, passkeyErrorName } from "@academorix/identity";
+import { isIdentityError, isPasskeyCancel, passkeyErrorName } from "@academorix/identity";
 
 import type { AcademorixMessageKey } from "./message";
 
@@ -11,12 +11,29 @@ import type { AcademorixMessageKey } from "./message";
 
 export type AuthMethodTried = "lookup" | "password" | "passkey" | "magic_link" | "phone" | "social";
 
+/**
+ * The person closed, cancelled or let time out the passkey sheet (or no passkey for this app is on
+ * the device): not an error (ui.md 5g.8), read through the console's shared `isPasskeyCancel`.
+ */
+export function passkeyCancelled(e: unknown): boolean {
+  return isIdentityError(e, "cancelled") || isPasskeyCancel(passkeyErrorName(e));
+}
+
+/**
+ * The ONE neutral line a cancelled "Sign in with a passkey" leaves (muted, never red, no error name);
+ * `null` for anything else. Sign-in goes back to the email field (the address kept) and shows it
+ * there.
+ */
+export function signInNotice(e: unknown, method: AuthMethodTried): AcademorixMessageKey | null {
+  return method === "passkey" && passkeyCancelled(e) ? "auth.signIn.passkeyNotUsed" : null;
+}
+
 export function authErrorKey(e: unknown, method: AuthMethodTried): AcademorixMessageKey | null {
   if (isIdentityError(e, "cancelled")) return null;
   if (method === "passkey") {
     const why = passkeyErrorName(e);
     // Dismissed, timed out, or no passkey for this app on the device.
-    if (why === "NotAllowedError" || why === "AbortError") return null;
+    if (isPasskeyCancel(why)) return null;
     if (why === "SecurityError" || isIdentityError(e, "method_unavailable"))
       return "mobile.security.passkeyNotConfigured";
     if (why === "NotSupportedError") return "auth.passkey.error.NotSupportedError";

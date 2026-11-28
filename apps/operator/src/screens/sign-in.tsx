@@ -1,4 +1,4 @@
-import { isIdentityError, passkeyErrorName } from "@academorix/identity";
+import { isIdentityError, isPasskeyCancel, passkeyErrorName } from "@academorix/identity";
 import type { SignInOutcome } from "@academorix/identity";
 import { createWebSafeStore } from "@academorix/logic/react";
 import { ArrowLeft, CircleInfo, Fingerprint, Smartphone } from "@gravity-ui/icons";
@@ -23,13 +23,13 @@ import {
   type Pending,
 } from "@/lib/passwordless";
 import {
+  afterPasskeyCancel,
   afterSignIn,
   classify,
   CODE_INPUT_PATTERN,
   cleanCode,
   codeComplete,
   nextStep,
-  passkeyFallback,
   validEmail,
   type Classified,
   type Step,
@@ -83,7 +83,12 @@ export function SignIn({
   const [now, setNow] = useState(() => Date.now());
   const [busy, setBusy] = useState<Busy>(null);
   const [emailError, setEmailError] = useState(false);
-  const [problem, setProblem] = useState<{ text: string; detail: string | null } | null>(null);
+  // `neutral`: a closed passkey prompt's line (ui.md 5g.8): muted and `role="status"`, never red.
+  const [problem, setProblem] = useState<{
+    text: string;
+    detail: string | null;
+    neutral?: boolean;
+  } | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const emailInput = useRef<HTMLInputElement>(null);
   // One code submit at a time: the field's last digit and Enter arrive in the same render.
@@ -147,23 +152,23 @@ export function SignIn({
       // The email field's passkey autofill is opportunistic: a dismissed prompt says nothing.
       if (autoFill) return;
       const c = classify(e);
+      const name = passkeyErrorName(e);
+      // Closed, cancelled or timed out: not an error (ui.md 5g.8, the console's shared helper).
       const closed =
-        c.problem === "cancelled" ||
-        isIdentityError(e, "cancelled") ||
-        ["NotAllowedError", "AbortError"].includes(passkeyErrorName(e));
+        c.problem === "cancelled" || isIdentityError(e, "cancelled") || isPasskeyCancel(name);
       if (c.problem === "network") show(c, "passkey");
-      else if (closed && step === "email") {
-        // No passkey used: the emailed code is the other way in (ACA-2432).
-        if (passkeyFallback(email) === "send_code") {
+      else if (closed) {
+        // Back to where the person was: the emailed code is the other way in (ACA-2432).
+        const next = afterPasskeyCancel(step, email);
+        if (next.kind === "send_code") {
           await requestCode();
           return;
         }
-        setProblem({ text: t("ops.signIn.passkeyFallback"), detail: null });
-        emailInput.current?.focus();
-      } else if (closed)
-        setProblem({ text: t("auth.signIn.error.passkeyCancelled"), detail: null });
-      else {
-        const key = `auth.passkey.error.${passkeyErrorName(e)}`;
+        setProblem({ text: t(next.line), detail: null, neutral: true });
+        if (next.focusEmail) emailInput.current?.focus();
+      } else {
+        // A real failure: one plain sentence, no error name.
+        const key = `auth.passkey.error.${name}`;
         setProblem({ text: t.dynamic(key, key), detail: null });
       }
     } finally {
@@ -326,7 +331,7 @@ export function SignIn({
         autoFocus
         id={id}
         inputMode="numeric"
-        isInvalid={Boolean(problem)}
+        isInvalid={problem !== null && !problem.neutral}
         maxLength={6}
         name="code"
         pattern={CODE_INPUT_PATTERN}
@@ -430,7 +435,7 @@ export function SignIn({
           {step === "backup" ? (
             <TextField
               fullWidth
-              isInvalid={Boolean(problem)}
+              isInvalid={problem !== null && !problem.neutral}
               isRequired
               name="backupCode"
               value={code}
@@ -450,7 +455,12 @@ export function SignIn({
           ) : null}
 
           {problem ? (
-            <div className="space-y-1 text-sm text-danger" role="alert">
+            <div
+              className={
+                problem.neutral ? "space-y-1 text-sm text-muted" : "space-y-1 text-sm text-danger"
+              }
+              role={problem.neutral ? "status" : "alert"}
+            >
               <p>{problem.text}</p>
               {problem.detail ? (
                 <p className="text-xs" dir="auto">

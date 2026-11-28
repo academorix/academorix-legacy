@@ -6,7 +6,7 @@
   "accountDeletion.deleteButton": "അക്കൗണ്ട് ഇല്ലാതാക്കുക",
   "accountDeletion.deleting": "ഇല്ലാതാക്കുന്നു…",
   "accountDeletion.error": "അക്കൗണ്ട് ഇല്ലാതാക്കാൻ കഴിഞ്ഞില്ല. വീണ്ടും ശ്രമിക്കുക.",
-  "accountDeletion.explanation": "നിങ്ങളുടെ അക്കൗണ്ട് ഇല്ലാതാക്കും. നിങ്ങൾക്ക് വീണ്ടും സൈൻ ഇൻ ചെയ്യാൻ കഴിയില്ല. നിങ്ങളുടെ ഡാറ്റ {period} കഴിഞ്ഞ് മായ്ക്കപ്പെടും.",
+  "accountDeletion.explanation": "നിങ്ങളുടെ അക്കൗണ്ട് ഇല്ലാതാക്കും. നിങ്ങൾക്ക് വീണ്ടും സൈൻ ഇൻ ചെയ്യാൻ കഴിയില്ല. നിങ്ങളുടെ ഡാറ്റ {period}-നുള്ളിൽ മായ്ക്കപ്പെടും.",
   "accountDeletion.openConsole": "കൺസോളിൽ തുറക്കുക",
   "accountDeletion.ownerRefused": "നിങ്ങൾ ഒരു അക്കാദമിയുടെ ഉടമയാണ്. ആദ്യം കൺസോളിൽ ഉടമസ്ഥത കൈമാറുക, എന്നിട്ട് നിങ്ങളുടെ അക്കൗണ്ട് ഇല്ലാതാക്കുക.",
   "accountDeletion.placeholder": "DELETE",

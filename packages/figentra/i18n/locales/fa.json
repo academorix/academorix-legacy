@@ -6,7 +6,7 @@
   "accountDeletion.deleteButton": "حذف حساب",
   "accountDeletion.deleting": "در حال حذف…",
   "accountDeletion.error": "حذف حساب انجام نشد. دوباره تلاش کنید.",
-  "accountDeletion.explanation": "حساب شما حذف خواهد شد. دیگر نمی‌توانید وارد شوید. داده‌های شما پس از {period} پاک می‌شود.",
+  "accountDeletion.explanation": "حساب شما حذف خواهد شد. دیگر نمی‌توانید وارد شوید. داده‌های شما ظرف {period} پاک می‌شود.",
   "accountDeletion.openConsole": "باز کردن در کنسول",
   "accountDeletion.ownerRefused": "شما مالک یک آکادمی هستید. ابتدا در کنسول مالکیت را منتقل کنید و سپس حساب خود را حذف کنید.",
   "accountDeletion.placeholder": "DELETE",

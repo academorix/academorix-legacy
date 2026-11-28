@@ -6,7 +6,7 @@
   "accountDeletion.deleteButton": "Burahin ang account",
   "accountDeletion.deleting": "Binubura…",
   "accountDeletion.error": "Hindi namin nabura ang account. Subukan muli.",
-  "accountDeletion.explanation": "Buburahin ang iyong account. Hindi ka na makakapag-sign in muli. Buburahin ang iyong data pagkalipas ng {period}.",
+  "accountDeletion.explanation": "Buburahin ang iyong account. Hindi ka na makakapag-sign in muli. Buburahin ang iyong data sa loob ng {period}.",
   "accountDeletion.openConsole": "Buksan sa console",
   "accountDeletion.ownerRefused": "Ikaw ang may-ari ng isang akademya. Ilipat muna ang pagmamay-ari sa console, saka burahin ang iyong account.",
   "accountDeletion.placeholder": "DELETE",

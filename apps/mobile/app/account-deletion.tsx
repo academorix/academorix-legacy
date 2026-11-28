@@ -37,7 +37,7 @@ const SHEET_CONTENT = {
 /**
  * Account deletion screen (App Store guideline 5.1.1(v)).
  *
- * Explains that sign-in stops now and data is erased after 30 days.
+ * Explains that sign-in stops now and data is erased within 30 days (Legal v2.2, ACA-2557).
  * Requires typing DELETE to confirm, then calls the deletion hook,
  * signs out and returns to sign-in.
  */

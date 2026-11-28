@@ -155,3 +155,17 @@ export function elementCaption(
       return el.text.slice(0, 24) || names.note;
   }
 }
+
+/**
+ * Open comment threads on a board (the side panel's "Comments 2"): top-level, not deleted and not
+ * resolved, each counted once across the thread's pages and its pinned list.
+ */
+export function openThreadCount(
+  pages: readonly Pick<ActivityPage, "pinned" | "comments">[],
+): number {
+  const open = new Set<string>();
+  for (const p of pages)
+    for (const c of [...p.pinned, ...p.comments])
+      if (!c.deleted && !c.parentId && !c.resolvedAt) open.add(c.id);
+  return open.size;
+}

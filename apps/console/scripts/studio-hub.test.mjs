@@ -21,6 +21,7 @@ import {
   studioSectionHref,
   studioSectionOf,
 } from "../src/components/studio/studio-sections.ts";
+import { openThreadCount } from "../src/components/studio/board-operations.ts";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const SRC = join(ROOT, "src");
@@ -116,6 +117,74 @@ test("the editors are child routes of /studio, opened in the focus modal behind 
   assert.match(read("components/studio/studio-home.tsx"), /if \(editorOpen && !v2\) return null;/);
 });
 
+test("the Comments tab counts open threads once: top-level, not deleted, not resolved", () => {
+  const c = (id, extra = {}) => ({
+    id,
+    deleted: false,
+    parentId: null,
+    resolvedAt: null,
+    ...extra,
+  });
+  const pages = [
+    { pinned: [c("a")], comments: [c("a"), c("b"), c("r", { parentId: "a" })] },
+    { pinned: [], comments: [c("d", { deleted: true }), c("e", { resolvedAt: "2026-11-28" })] },
+  ];
+  assert.equal(openThreadCount(pages), 2);
+  assert.equal(openThreadCount([]), 0);
+});
+
+test("the board header on the canvas: Present, the More menu, Focus, offline and a reader's rail", () => {
+  const editor = read("components/studio/board-editor.tsx");
+  assert.match(editor, /aria-keyshortcuts="Shift\+P"/);
+  assert.match(editor, /present=\{presentButton\}/);
+  for (const id of ["duplicate", "focus", "shortcuts", "archive"])
+    assert.match(editor, new RegExp(`<Dropdown\\.Item[^>]*id="${id}"`), `More has ${id}`);
+  // Archive is last and only for an editor; Duplicate only for an editor.
+  const more = editor.slice(
+    editor.indexOf("const moreMenu = ("),
+    editor.indexOf("const presentButton"),
+  );
+  assert.ok(more.indexOf('id="archive"') > more.indexOf('id="shortcuts"'), "Archive comes last");
+  assert.match(more, /\{!readOnly \? \(\s*<Dropdown\.Item\s+className="text-danger"/);
+  assert.match(editor, /archiveItem\.mutateAsync\(\{ kind: "board", id: board\.id \}\)/);
+  // Focus hides the side panel; F and Shift+P are single-key shortcuts like the others.
+  assert.match(editor, /focus=\{mode === "focus"\}/);
+  assert.match(editor, /if \(v2 && e\.shiftKey && k === "p"\)/);
+  // Offline: the chip counts changes made since the drop; the notice names the time.
+  assert.match(editor, /console\.studio\.v2\.offlineChanges/);
+  assert.match(
+    editor,
+    /offlineChanges = offline \? Math\.max\(0, history\.revision - offline\.revision\) : 0/,
+  );
+  // A reader's rail is cut down to Select and Pan.
+  assert.match(
+    editor,
+    /groups=\{readOnly \? railGroupsV2\.filter\(\(g\) => g\.id === "select"\) : railGroupsV2\}/,
+  );
+  // The comments count on the side panel tab.
+  assert.match(editor, /panelCounts=\{\{ comments: openThreadCount\(/);
+});
+
+test("zoom is one HeroUI ButtonGroup: out, the percentage that fits, in, Fit", () => {
+  const overlay = read("components/studio/v2/board-overlay.tsx");
+  assert.match(overlay, /<ButtonGroup\b/);
+  const order = ["zoomOut", "zoomFitPercent", "zoomIn", "console.studio.board.fit"].map((k) =>
+    overlay.indexOf(k),
+  );
+  assert.ok(
+    order.every((i, n) => i > 0 && (n === 0 || i > order[n - 1])),
+    "in canvas order",
+  );
+});
+
+test("the frame: mode tabs are HeroUI Tabs links, the panel is a resizable split, focus hides it", () => {
+  const shell = read("components/studio/v2/studio-shell-v2.tsx");
+  assert.match(shell, /<PageTabs<V2Mode>/);
+  assert.doesNotMatch(shell, /<ul\b/, "no hand-made pill list");
+  assert.match(shell, /<Resizable autoSaveId="academorix\.studio\.panel"/);
+  assert.match(shell, /const tabs = focus\s*\?\s*\[\]/);
+});
+
 let server;
 let React;
 let renderToStaticMarkup;
@@ -126,6 +195,7 @@ let ApiProvider;
 let ConsoleI18n;
 let StudioSectionTabs;
 let StudioNoAccess;
+let StudioModeTabs;
 
 describe("the hub frame, server-rendered", () => {
   before(async () => {
@@ -160,6 +230,7 @@ describe("the hub frame, server-rendered", () => {
     // The catalogues load on demand; English first, as the console does before it paints.
     await i18n.loadCatalog("en");
     ({ StudioSectionTabs, StudioNoAccess } = await load("/src/components/studio/studio-page.tsx"));
+    ({ StudioModeTabs } = await load("/src/components/studio/v2/studio-shell-v2.tsx"));
   });
 
   after(async () => {
@@ -216,5 +287,20 @@ describe("the hub frame, server-rendered", () => {
     assert.match(html, /Ask an owner or admin of Elite Sports Academy for Studio access\./);
     const plain = render(h(StudioNoAccess, { academy: null }));
     assert.match(plain, /Ask an owner or admin of your academy for Studio access\./);
+  });
+  it("draws the mode tabs as tabs, the current mode selected, a mode without a link left out", () => {
+    const html = render(
+      h(StudioModeTabs, {
+        activeMode: "board",
+        modeLinks: { plan: "/studio#plans", replay: "/studio/event-map" },
+      }),
+      "/studio/boards/brd_1",
+    );
+    const list = tabs(html);
+    assert.deepEqual(
+      list.map((t) => t.text),
+      ["Board", "Plan", "Replay"],
+    );
+    assert.equal(list.find((t) => /aria-selected="true"/.test(t.tag))?.text, "Board");
   });
 });

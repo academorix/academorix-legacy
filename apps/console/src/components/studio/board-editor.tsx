@@ -6,6 +6,7 @@ import {
   usePresenceRoom,
   useRecordActivity,
   useRecordStudioBoardBatches,
+  useArchiveStudioItem,
   useSaveStudioBoard,
   useSaveStudioFormation,
   useStudioBoard,
@@ -104,12 +105,13 @@ import { clsx } from "clsx";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
-import { Link, useBlocker, useParams, useSearchParams } from "react-router";
+import { Link, useBlocker, useNavigate, useParams, useSearchParams } from "react-router";
 
 import { Mark } from "@/components/platform/mark";
 import { ConfirmDialog } from "@/components/dashboard/crud";
 import { useDiscardSpec } from "@/components/dashboard/drawer";
 import { singleKeyShortcutsOn } from "@/components/platform/command-center/shortcuts";
+import { Notice } from "@/components/platform/notice";
 import { notify } from "@/components/platform/notify";
 import { ConflictDialog } from "@/components/dashboard/presence/conflict-dialog";
 import { PresenceLiveRegion } from "@/components/dashboard/presence/live-region";
@@ -119,6 +121,7 @@ import {
   SoftLockBanner,
   editingOthers,
 } from "@/components/dashboard/presence/softlock-banner";
+import { formatTime } from "@/components/dashboard/format";
 import { ErrorNote, RowsSkeleton } from "@/components/dashboard/ui";
 import { useConsoleSession } from "@/lib/console-session";
 import { useT } from "@/lib/i18n";
@@ -129,6 +132,7 @@ import {
   anchorFor,
   batchNameFor,
   boardPins,
+  openThreadCount,
   elementCaption,
   gestureName,
   newBatchId,
@@ -421,6 +425,21 @@ function BoardEditor({
   });
   const liveOn = live.active && live.state?.status !== "unavailable";
   const dirty = (!liveOn && history.revision !== savedRev) || metaDirty;
+  // Offline on a live board (CoachStudioLive): when the connection dropped and how many changes
+  // were made since; they stay in this window and go out when it is back.
+  const offlineNow = liveOn && !!live.state && live.state.status !== "live";
+  const [offline, setOffline] = useState<{ at: Date; revision: number } | null>(null);
+  const revisionNow = history.revision;
+  useEffect(() => {
+    // The drop is the socket's event: recorded once (the first change after it keeps the start).
+    const id = setTimeout(
+      () =>
+        setOffline((o) => (offlineNow ? (o ?? { at: new Date(), revision: revisionNow }) : null)),
+      0,
+    );
+    return () => clearTimeout(id);
+  }, [offlineNow, revisionNow]);
+  const offlineChanges = offline ? Math.max(0, history.revision - offline.revision) : 0;
   const room = roomId("board", board.id);
   const presence = usePresenceRoom(room, { editing: !readOnly && dirty });
   // "Academorix AI for <name>" in the Room while it works or has drafts open (ADR 0039).
@@ -496,6 +515,9 @@ function BoardEditor({
   );
   const teams = useStudioTeams();
   const save = useSaveStudioBoard();
+  const archiveItem = useArchiveStudioItem();
+  const navigate = useNavigate();
+  const [archiving, setArchiving] = useState(false);
   const recordBatches = useRecordStudioBoardBatches();
 
   // --- positions for the current view ------------------------------------------------------
@@ -1473,6 +1495,17 @@ function BoardEditor({
       // Letter, digit and symbol tool keys are single-key shortcuts: off with the console's others
       // (WCAG 2.1.4). Space, Enter, Escape, Delete, arrows and Home / End above keep working.
       if (!singleKeyShortcutsOn()) return;
+      // Coach Studio v2: F folds into Focus, ⇧P presents (plain P stays the player tool).
+      if (v2 && e.shiftKey && k === "p") {
+        e.preventDefault();
+        setMode("presentation");
+        return;
+      }
+      if (v2 && !e.shiftKey && k === "f") {
+        e.preventDefault();
+        setMode(mode === "focus" ? "normal" : "focus");
+        return;
+      }
       if (k === "g") {
         setGrid((g) => (g ? 0 : 0.5));
         return;
@@ -2310,6 +2343,24 @@ function BoardEditor({
     setAnnouncement(tr("console.studio.v2.rail.placed", { tool: railLabel(t) }));
   };
   const openDrafts = ai.drafts.some((d) => d.status === "ready" || d.status === "changed");
+  const duplicateBoard = () =>
+    save.mutate(
+      {
+        title: tr("console.studio.v2.copyTitle", { title }),
+        sportKey: board.sportKey,
+        teamId,
+        content,
+        sharedWithAthletes: false,
+        ...(board.drillId ? { drillId: board.drillId } : {}),
+      },
+      {
+        onSuccess: (b) => {
+          notify.success(tr("console.studio.v2.duplicated"));
+          void navigate(`/studio/boards/${b.id}`);
+        },
+        onError: (e) => toastError(tr("console.studio.v2.duplicateFailed"), e),
+      },
+    );
   const moreMenu = (
     <Dropdown>
       <Button size="sm" variant="ghost">
@@ -2318,21 +2369,96 @@ function BoardEditor({
       <Dropdown.Popover placement="bottom end">
         <Dropdown.Menu
           aria-label={tr("console.studio.v2.more")}
+          disabledKeys={save.isPending ? ["duplicate"] : []}
           onAction={(key) => {
-            if (key === "shortcuts") setShowKeys((v) => !v);
-            else if (key === "presentation") setMode("presentation");
+            if (key === "duplicate") duplicateBoard();
+            else if (key === "focus") setMode(mode === "focus" ? "normal" : "focus");
+            else if (key === "shortcuts") setShowKeys((v) => !v);
+            else if (key === "archive") setArchiving(true);
           }}
         >
+          {!readOnly ? (
+            <Dropdown.Item id="duplicate" textValue={tr("console.studio.v2.duplicate")}>
+              {tr("console.studio.v2.duplicate")}
+            </Dropdown.Item>
+          ) : null}
+          <Dropdown.Item
+            id="focus"
+            textValue={tr(
+              mode === "focus" ? "console.studio.v2.leaveFocus" : "console.studio.v2.focus",
+            )}
+          >
+            <span className="flex w-full items-center justify-between gap-4">
+              {tr(mode === "focus" ? "console.studio.v2.leaveFocus" : "console.studio.v2.focus")}
+              <kbd className="type-caption text-muted">F</kbd>
+            </span>
+          </Dropdown.Item>
           <Dropdown.Item id="shortcuts" textValue={tr("console.studio.board.shortcuts")}>
             {tr("console.studio.board.shortcuts")}
           </Dropdown.Item>
-          <Dropdown.Item id="presentation" textValue={tr("console.studio.shell.mode.presentation")}>
-            {tr("console.studio.shell.mode.presentation")}
-          </Dropdown.Item>
+          {!readOnly ? (
+            <Dropdown.Item
+              className="text-danger"
+              id="archive"
+              textValue={tr("console.studio.v2.archiveBoard")}
+            >
+              {tr("console.studio.v2.archiveBoard")}
+            </Dropdown.Item>
+          ) : null}
         </Dropdown.Menu>
       </Dropdown.Popover>
     </Dropdown>
   );
+  const presentButton = (
+    <Button
+      aria-keyshortcuts="Shift+P"
+      size="sm"
+      variant="secondary"
+      onPress={() => setMode("presentation")}
+    >
+      {tr("console.studio.v2.present")}
+    </Button>
+  );
+  const archiveDialog = (
+    <ConfirmDialog
+      isOpen={archiving}
+      spec={{
+        title: tr("console.studio.v2.archiveTitle", { title }),
+        body: tr("console.studio.v2.archiveBody"),
+        confirmLabel: tr("console.studio.v2.archiveBoard"),
+      }}
+      onConfirm={async () => {
+        try {
+          await archiveItem.mutateAsync({ kind: "board", id: board.id });
+          notify.success(tr("console.studio.v2.archived"));
+          void navigate("/studio");
+        } catch (e) {
+          notify.apiError(e);
+        }
+      }}
+      onOpenChange={setArchiving}
+    />
+  );
+  const saveStatusV2 =
+    offline && !readOnly ? (
+      <Chip color="warning" size="sm" variant="soft">
+        <Chip.Label aria-live="polite">
+          {tr("console.studio.v2.offlineChanges", { count: offlineChanges })}
+        </Chip.Label>
+      </Chip>
+    ) : (
+      <Chip color={dirty && !readOnly ? "warning" : "default"} size="sm" variant="soft">
+        <Chip.Label aria-live="polite">{savedLabel}</Chip.Label>
+      </Chip>
+    );
+  const offlineNotice =
+    offline && !readOnly ? (
+      <Notice kind="warning" title={tr("console.studio.v2.offlineTitle")}>
+        {tr("console.studio.v2.offlineBody", {
+          time: formatTime(offline.at.toISOString()),
+        })}
+      </Notice>
+    ) : null;
   // Presentation keeps the old full-screen frame (it has no chrome to redesign).
   if (v2 && mode !== "presentation")
     return (
@@ -2353,6 +2479,9 @@ function BoardEditor({
               {saveButton}
             </>
           }
+          focus={mode === "focus"}
+          panelCounts={{ comments: openThreadCount(activity.data?.pages ?? []) }}
+          present={presentButton}
           contextBar={
             s ? (
               <ContextBar
@@ -2381,8 +2510,10 @@ function BoardEditor({
           modeLinks={V2_MODE_LINKS}
           notices={
             <>
+              {offlineNotice}
               {collabNotices}
               {conflictDialog}
+              {archiveDialog}
               {showKeys ? (
                 <Card className="m-2 p-3">
                   <dl className="grid gap-x-6 gap-y-1 type-small sm:grid-cols-2 lg:grid-cols-3">
@@ -2430,7 +2561,7 @@ function BoardEditor({
                   />
                 ) : null
               }
-              groups={railGroupsV2}
+              groups={readOnly ? railGroupsV2.filter((g) => g.id === "select") : railGroupsV2}
               icons={railIcon}
               readOnly={readOnly}
               tool={tool}
@@ -2442,11 +2573,7 @@ function BoardEditor({
             <SessionStrip blocks={ai.blocks} timeline={timelineNode} onPreview={setAiPreview} />
           }
           share={shareMenu}
-          status={
-            <Chip color={dirty && !readOnly ? "warning" : "default"} size="sm" variant="soft">
-              <Chip.Label aria-live="polite">{savedLabel}</Chip.Label>
-            </Chip>
-          }
+          status={saveStatusV2}
           title={headerTitle}
           undo={
             readOnly

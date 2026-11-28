@@ -73,6 +73,20 @@ title and the words are refused when they hold an email address, a phone number 
 `platform_incident_updates` (migration 12; updates append-only). The public status page stays on
 Better Stack: nothing here publishes to it.
 
+## Ops proposals
+
+Ops > Proposals (R1-32c, ACA-1015; `proposals.ts`, rules in `proposal-rule.ts`) keeps what
+Academorix offers a lead academy: `GET /support/operator/proposals?state=open|closed|all` (open
+ones first) and `GET /support/operator/proposals/:id` (with its history, oldest first) for every
+operator; `POST /support/operator/proposals` (write a draft from the calculator's quote) and `POST
+/support/operator/proposals/:id/status` (send, accepted / declined, withdrawn) for roster
+`billing`, no step-up, each on that academy's operator trail (ids and statuses only). A proposal
+keeps the quote as rated when it was written (charges, price book version); the totals are worked
+out from the charges, never taken from the form. A sent proposal past its last day cannot be
+accepted. Accepting changes no plan: the plan changes on the academy's page as before. The note is
+refused when it holds an email address, a phone number or a person's id. Global tables
+`ops_proposals` and `ops_proposal_events` (migration 14; history append-only).
+
 Things to know when operating it:
 
 1. A cache outage locks every operator session until the cache answers again: the lock and

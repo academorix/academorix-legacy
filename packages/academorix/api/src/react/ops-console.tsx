@@ -246,6 +246,40 @@ export const usePostOperatorIncidentUpdate = () =>
   );
 
 /*
+ * Ops proposals (R1-32c, ACA-1015; Ops > Proposals): every operator reads, roster `billing` writes
+ * and moves them. A write refreshes the list, the proposal and the trail.
+ */
+const opsProposals: EndpointSpec = { resource: "opsProposals", op: "list", method: "GET" };
+const opsProposal: EndpointSpec = { resource: "opsProposals", op: "get", method: "GET" };
+const opsProposalWrite: EndpointSpec = {
+  resource: "opsProposals",
+  op: "action",
+  method: "POST",
+  invalidates: ["opsProposals", "opsTrail"],
+};
+
+export const useOperatorProposals = (
+  q: Parameters<AcademorixClient["operatorProposals"]>[0] = {},
+) => useEndpointQuery(opsProposals, q ?? {}, (api, p) => api.operatorProposals(p));
+
+/** Pass null (or undefined) until the id is known. */
+export const useOperatorProposal = (id: string | null | undefined) =>
+  useEndpointQuery(opsProposal, { id: id ?? "" }, (api, p) => api.operatorProposal(p.id), {
+    enabled: !!id,
+  });
+
+export const useCreateOperatorProposal = () =>
+  useEndpointMutation(
+    opsProposalWrite,
+    (api, i: Parameters<typeof api.createOperatorProposal>[0]) => api.createOperatorProposal(i),
+  );
+
+export const useMoveOperatorProposal = () =>
+  useEndpointMutation(opsProposalWrite, (api, i: Parameters<typeof api.moveOperatorProposal>[0]) =>
+    api.moveOperatorProposal(i),
+  );
+
+/*
  * Starter policy texts (Ops > Starter policies; roster `platform_config` writes, every operator
  * reads). The list is refreshed by every write, and the trail with it. Never kept across mounts:
  * the screen asks "what is the text now".

@@ -54,3 +54,54 @@
 :is(.mod-hero-scene, .tg-hero-scene) [data-ld-frame][data-fade] > .axl::after {
   content: none;
 }
+
+/* ── 2 · one surface ─────────────────────────────────────────────────────────────────────────────── */
+/* The panels a capability screen stands on (a figure canvas, a mini stage, a pane, a case picture, a
+   phone's card) were the grey Surface secondary, most with a dot grid on top: each is the frame ground
+   (styles/land.css 0b), like the mats of frame-grounds.css. A chip, a toggle or a pad INSIDE a surface
+   keeps its own tint (ui.md "Surfaces" 6). */
+[data-ld-frame]
+  :is(.axl, .axl.axb)
+  :is(
+    .br-mini,
+    .su-mini,
+    .ap-mini,
+    .mp-pane,
+    .mp-split-r,
+    .mp-case-pic,
+    .pm-case-pic,
+    .lm-case-s,
+    .sx-card,
+    .mw-fc,
+    .ma-fc,
+    .mc-fc,
+    .mm-fc,
+    .pm-fr,
+    .lm-fr,
+    .stagebox,
+    .pm-phcard,
+    .mm-phcard,
+    .mw-phcard
+  ) {
+  background: var(--ld-frame-ground, var(--background));
+}
+[data-ld-frame]
+  :is(.axl, .axl.axb)
+  :is(.mp-pane, .mp-split-r, .mp-case-pic, .sx-card, .pm-phcard)::before {
+  content: none;
+}
+/* a sample case is one card: the screen's side is the same surface as the words' side, not a tint */
+.mod-case > .mod-case-s {
+  background: var(--ld-frame-ground, var(--surface));
+}
+
+/* ── 3 · no fade ─────────────────────────────────────────────────────────────────────────────────── */
+/* A tray, a split scene and a case pane never wash a screen out at its edge (styles/land/enter.css
+   draws those fades): a screen the board cuts ends on its own edge, whole rows and buttons included. */
+.mod-tray [data-ld-frame] > .axl::after,
+:is(.mod-split-s, .tg-split-s, .mod-case-s) [data-ld-frame][data-fade] > .axl::after,
+:is(.mod-figure, .mod-split-s, .tg-split-s, .mod-case-s)
+  .ld-browser:is(.lk-flush-b, .lk-flush-r, .lk-flush-l)
+  > .ld-screen::after {
+  content: none;
+}

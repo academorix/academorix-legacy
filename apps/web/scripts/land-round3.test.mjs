@@ -185,3 +185,89 @@ describe("2 · Heroes: one shadow on the floating tier, no glow, no fade", () =>
     assert.equal(fade.decls.content, "none");
   });
 });
+
+/** Classes whose generated rule paints a grey ground (Surface secondary) or a dot grid. */
+function greyGrounds() {
+  const css = ["styles/land/live-shots.css", "styles/land/live-shots-box.css"].map(read).join("\n");
+  const out = new Set();
+  parse(css).walkRules((r) => {
+    const grey = r.nodes.some(
+      (n) =>
+        n.type === "decl" &&
+        n.prop.startsWith("background") &&
+        /surface-secondary|radial-gradient\(\s*color-mix\(in oklab, var\(--border\)/.test(n.value),
+    );
+    if (!grey) return;
+    for (const sel of r.selectors) {
+      const last = sel.trim().split(/\s+/).pop();
+      const m = /\.([a-z0-9-]+)(?:::?before)?$/.exec(last);
+      if (m) out.add(m[1]);
+    }
+  });
+  return out;
+}
+
+/** The classes the captured screens of the capability pages use. */
+async function capabilityClasses() {
+  const { readdirSync } = await import("node:fs");
+  const out = new Set();
+  for (const dir of ["modules", "tours-grow", "tours-run"]) {
+    const base = `lib/marketing/live-shots/generated/${dir}`;
+    for (const f of readdirSync(resolve(web, base))) {
+      for (const m of read(`${base}/${f}`).matchAll(/class=\\?"([^"\\]*)\\?"/g)) {
+        for (const k of m[1].split(/\s+/)) if (k) out.add(k);
+      }
+    }
+  }
+  return out;
+}
+
+describe("3 · Figures: one surface, no fade", () => {
+  it("puts every panel a capability screen stands on on the frame ground, with no dot grid", async () => {
+    const used = await capabilityClasses();
+    const grey = greyGrounds();
+    // a panel by name: a mini stage, pane, figure canvas, frame box, mat, bleed, stage, case side or phone card
+    const panel =
+      /-(mini|pane|fc|fr|split-r|case-pic|case-s|case-p|mat|bleed|stage|phcard)$|^stagebox$/;
+    const covered = `${systemSrc}\n${read("styles/land/frame-grounds.css")}`;
+    const missing = [...used].filter(
+      (k) => grey.has(k) && panel.test(k) && !covered.includes(`.${k}`),
+    );
+    assert.deepEqual(missing, [], "every grey panel of a capability screen is whitened");
+    const [ground] = sets(".br-mini,", "background");
+    assert.equal(ground.decls.background, "var(--ld-frame-ground, var(--background))");
+    const [dots] = sets(".mp-pane, .mp-split-r", "content");
+    assert.equal(dots.decls.content, "none", "the dot grids are gone");
+    const [kase] = sets(".mod-case > .mod-case-s", "background");
+    assert.match(kase.decls.background, /^var\(--ld-frame-ground/, "a case is one surface");
+  });
+
+  it("names only panels the captured screens really draw grey", async () => {
+    const used = await capabilityClasses();
+    const grey = greyGrounds();
+    const [ground] = sets(".br-mini,", "background");
+    for (const m of ground.selector.matchAll(/\.([a-z0-9-]+)/g)) {
+      if (m[1] === "axl" || m[1] === "axb") continue;
+      assert.ok(used.has(m[1]), `.${m[1]} is drawn by a capability screen`);
+      assert.ok(grey.has(m[1]), `.${m[1]} is grey in the capture`);
+    }
+  });
+
+  it("lets no tray, split scene or case pane fade a screen out", () => {
+    const fades = sets(".mod-tray [data-ld-frame] > .axl::after", "content");
+    assert.equal(fades.length, 1);
+    const sel = fades[0].selector.replace(/\s+/g, " ");
+    assert.equal(fades[0].decls.content, "none");
+    assert.ok(
+      sel.includes(
+        ":is(.mod-split-s, .tg-split-s, .mod-case-s) [data-ld-frame][data-fade] > .axl::after",
+      ),
+    );
+    assert.ok(
+      sel.includes(".ld-browser:is(.lk-flush-b, .lk-flush-r, .lk-flush-l) > .ld-screen::after"),
+    );
+    // the fades it removes are the kit's (enter.css), so a later fade rule there needs this file too
+    const enter = read("styles/land/enter.css");
+    assert.match(enter, /\.mod-tray \[data-ld-frame\] > \.axl::after \{/);
+  });
+});

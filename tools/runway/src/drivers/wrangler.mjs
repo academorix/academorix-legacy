@@ -58,6 +58,19 @@ const TARGET_FUNCTIONS = {
 };
 
 /**
+ * The step each target runs (28 Nov, frontends-deploy-independent): the script's target dispatch
+ * calls `run_step <step>`, and its `step_work` maps the step to the target's deploy function, so
+ * each Worker step runs on its own and reports its rc.
+ */
+const TARGET_STEPS = {
+  console: "console",
+  web: "landing",
+  docs: '"help centre"',
+  operator: "operator",
+  sites: "sites",
+};
+
+/**
  * Lines of a function body that build or ship something (comments and echo lines left out). The functions branch on
  * `if [[ $mode == upload ]]` (previews upload a version and return): a preview keeps the lines before and inside that
  * block, every other environment the lines before and after it.
@@ -299,7 +312,9 @@ export function plan({ unit, doc, env, root, options = {} }) {
       );
     }
     for (const t of target === "all" ? ["console", "operator", "web", "docs"] : [target]) {
-      checks.push(proof(SCRIPT, `${t}) deploy_${t}`, `the script's ${t} target`));
+      const stepName = TARGET_STEPS[t];
+      checks.push(proof(SCRIPT, `${t}) run_step ${stepName}`, `the script's ${t} target`));
+      checks.push(proof(SCRIPT, `${stepName}) deploy_${t}`, `the script's ${t} step`));
       const lines = [];
       for (const fn of TARGET_FUNCTIONS[t] ?? []) {
         const body = shellFunction(script, fn);

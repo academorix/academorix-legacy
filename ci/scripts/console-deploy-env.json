@@ -2,8 +2,9 @@
   "$comment": [
     "The public build variables a console deploy builds with (tools/scripts/deploy-frontends.sh deploy_console), for every",
     "place the console bundle budget is MEASURED (ci.yml verify and hosted-production-path, desktop-e2e.yml,",
-    "update-snapshots.yml measure-3d). Without the public keys the code they turn on folds away (posthog-js alone is about",
-    "115 KiB gzip), so a keyless gate passed builds the deploy then failed. Names and INERT values only: .invalid hosts and",
+    "update-snapshots.yml measure-3d). Without the public keys the code they turn on folds away (posthog-js alone was about",
+    "115 KiB gzip until ACA-2643 moved it out of the bundle), so a keyless gate passed builds the deploy then failed. Names",
+    "and INERT values only: .invalid hosts and",
     "obviously fake ids, never a real key (real keys stay in Infisical /ci and reach the deploy only).",
     "  build:      every variable the deploy's console build sets, with an inert stand-in value (the production build).",
     "  publicKeys: the optional public keys among them (Infisical /ci). A CI budget run fails when one is unset",
@@ -56,7 +57,7 @@
     "VITE_SITES_PREVIEW_ORIGIN"
   ],
   "dropped": {
-    "VITE_POSTHOG_KEY": "posthog-js (about 115 KiB gzip) is left out",
+    "VITE_POSTHOG_KEY": "the PostHog adapter and its after-consent loader are left out",
     "VITE_POSTHOG_HOST": "the PostHog adapter has no host",
     "VITE_SENTRY_DSN": "error reporting starts without a DSN",
     "VITE_GOOGLE_CLIENT_ID": "Google sign-in is left out",

@@ -146,7 +146,7 @@ test("a keyless measurement fails in CI, with what it drops; a deploy and a loca
   const msg = keylessProblem(bad, list, { CI: "true" });
   assert.match(
     msg,
-    /^not a deploy-like build: VITE_POSTHOG_KEY unset, so posthog-js \(about 115 KiB gzip\) is left out/,
+    /^not a deploy-like build: VITE_POSTHOG_KEY unset, so the PostHog adapter and its after-consent loader are left out/,
   );
   assert.match(msg, /ci\/scripts\/console-deploy-env\.json/);
   assert.equal(keylessProblem(bad, list, { CI: "1", CONSOLE_BUDGET_DEPLOY: "1" }), null);

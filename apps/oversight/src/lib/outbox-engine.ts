@@ -25,6 +25,7 @@ import type {
   EngineDeps,
   EngineSnapshot,
   OutboxEngine,
+  PurgeResult,
   SendResult,
 } from "./outbox-engine-types.ts";
 
@@ -368,16 +369,30 @@ export function createOutboxEngine(deps: EngineDeps): OutboxEngine {
     storageLost() {
       if (!storageFailed) storageError();
     },
-    async purgeDevice() {
-      if (unsentCount(items) > 0) return false;
+    async purgeDevice(): Promise<PurgeResult> {
+      if (unsentCount(items) > 0) return "waiting";
       const ids = items.map((i) => i.id);
-      await chain;
-      await deps.store.deleteItems(ids);
-      await deps.store.deleteBlobs(ids);
-      await deps.store.clearOwner(deps.ownerId);
+      // After every write made so far, and before any made after it: the purge is one more write on the chain.
+      let refused = false;
+      const purge = chain
+        .then(async () => {
+          await deps.store.deleteItems(ids);
+          await deps.store.deleteBlobs(ids);
+          await deps.store.clearOwner(deps.ownerId);
+        })
+        .catch(() => {
+          refused = true;
+        });
+      chain = purge;
+      await purge;
+      if (refused) {
+        // The device may still hold some of it: the list stays as it was (all sent, so nothing goes twice).
+        storageError();
+        return "storage_error";
+      }
       items = [];
       emit();
-      return true;
+      return "purged";
     },
     async refresh() {
       await chain;

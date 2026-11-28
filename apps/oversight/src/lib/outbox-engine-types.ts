@@ -52,6 +52,9 @@ export interface SendResult {
   payload?: OutboxItem["payload"];
 }
 
+/** What `purgeDevice` did: see there. */
+export type PurgeResult = "purged" | "waiting" | "storage_error";
+
 export interface EngineDeps {
   store: OutboxStore;
   ownerId: string;
@@ -108,8 +111,14 @@ export interface OutboxEngine {
    * screen is told once (`storage_error`) and the snapshot stops claiming that the queue is kept.
    */
   storageLost(): void;
-  /** Forgets what is on the phone for this owner, only when nothing waits. Answers whether it did. */
-  purgeDevice(): Promise<boolean>;
+  /**
+   * Forgets what is on the phone for this owner, only when nothing waits. Answers what happened and never rejects:
+   * `purged` (the device holds nothing of the owner's queue), `waiting` (something unsent stays; nothing was touched),
+   * `storage_error` (the device's storage refused to forget it). On a refusal the screen is told (`storage_error`),
+   * the snapshot stops claiming that the queue is kept, and the list stays as it was: every item in it is sent, so
+   * nothing goes twice, and a later purge (or the next sign-in's sweep of sent items) tries again.
+   */
+  purgeDevice(): Promise<PurgeResult>;
   /**
    * Another tab wrote to the store, or this tab became the leader: reads the owner's items again (what this tab is
    * sending stays as it is) and carries on. An item left "sending" by a leader that is gone goes again: its key makes

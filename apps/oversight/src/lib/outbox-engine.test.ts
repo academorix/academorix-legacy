@@ -422,14 +422,47 @@ test("a purge of the device is refused while anything waits, and clears everythi
   h.net.online = false;
   h.engine.browserChanged();
   await h.engine.enqueue({ drafts: [draft(answerOf("a"))] });
-  assert.equal(await h.engine.purgeDevice(), false);
+  assert.equal(await h.engine.purgeDevice(), "waiting");
   assert.equal(h.engine.getSnapshot().items.length, 1);
   h.net.online = true;
   h.engine.browserChanged();
   await h.engine.idle();
-  assert.equal(await h.engine.purgeDevice(), true);
+  assert.equal(await h.engine.purgeDevice(), "purged");
   assert.equal(h.engine.getSnapshot().items.length, 0);
   assert.equal((await h.store.load("o1")).items.length, 0);
+});
+
+test("a purge the device's storage refuses is told, never thrown, and leaves the sent list as it was", async () => {
+  const store = await newDevice().page();
+  let broken = false;
+  const failing = {
+    ...store,
+    async clearOwner(ownerId: string) {
+      if (broken) throw new Error("QuotaExceededError");
+      return store.clearOwner(ownerId);
+    },
+  };
+  const h = await harness({ store: failing }, store);
+  await h.engine.enqueue({ drafts: [draft(answerOf("a")), draft(answerOf("b"))] });
+  await h.engine.idle();
+  assert.equal(h.sent.length, 2);
+  broken = true;
+  // It answers, it does not reject: the screen is told once and nothing claims the queue is kept.
+  assert.equal(await h.engine.purgeDevice(), "storage_error");
+  assert.equal(h.events.filter((e) => e.type === "storage_error").length, 1);
+  assert.equal(h.engine.getSnapshot().persistent, false);
+  // A known state: the same two items, both sent, so nothing goes again.
+  const left = h.engine.getSnapshot().items;
+  assert.equal(left.length, 2);
+  assert.ok(left.every((i) => i.state === "sent"));
+  await h.engine.idle();
+  assert.equal(h.sent.length, 2);
+  // The chain is not stuck: a later purge, once storage takes it, forgets everything.
+  broken = false;
+  assert.equal(await h.engine.purgeDevice(), "purged");
+  assert.equal(h.engine.getSnapshot().items.length, 0);
+  assert.equal((await store.load("o1")).items.length, 0);
+  h.engine.dispose();
 });
 
 /** The browser's Web Locks as the tabs see them: one holder of a name at a time, the rest wait in turn. */

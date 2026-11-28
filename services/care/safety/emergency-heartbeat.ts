@@ -12,6 +12,7 @@ import {
   type HeartbeatResult,
 } from "../../lib/heartbeat";
 import { readAppSecret } from "../../lib/secrets";
+import { undeliveredUnacknowledged } from "./emergency-delivery";
 import { STALE_ATTEMPT_MS } from "./emergency-handoff";
 import { getOrm } from "./orm";
 
@@ -32,7 +33,9 @@ import { getOrm } from "./orm";
  *
  * The queue itself (the `emergency-handoff` Pub/Sub topic) has no queryable depth; its backlog
  * shows as exactly this state, because the job only finishes a broadcast by setting
- * `handoff_completed_at`. Unhealthy: no ping, one warning with a count (never an alert id, title,
+ * `handoff_completed_at`. Also unhealthy while any recipient of the last 24 hours is "not
+ * delivered" (notifications' one re-send of their emergency push failed too) and has not
+ * acknowledged (ACA-2242, `emergency-delivery.ts`). Unhealthy: no ping, one warning with a count (never an alert id, title,
  * message or recipient). The value is the Encore secret `BetterStackHeartbeatEmergency`, set by a human
  * in production only; unset = nothing visible. Cross-academy count via the policies' bypass clause.
  */
@@ -73,14 +76,16 @@ export const emergencyHeartbeat = api(
     const url = readAppSecret(betterStackHeartbeatEmergency);
     if (!url) return { result: "skipped" };
     let handoffStuck: number;
+    let notDelivered: number;
     try {
       handoffStuck = await stuckEmergencyHandoffs();
+      notDelivered = await undeliveredUnacknowledged();
     } catch {
       warn("heartbeat_check_failed", { beat: "emergency", reason: "database" });
       return { result: "unhealthy" };
     }
-    if (!emergencyPathReady({ handoffStuck })) {
-      warn("heartbeat_skipped_unhealthy", { beat: "emergency", handoffStuck });
+    if (!emergencyPathReady({ handoffStuck, notDelivered })) {
+      warn("heartbeat_skipped_unhealthy", { beat: "emergency", handoffStuck, notDelivered });
       return { result: "unhealthy" };
     }
     return { result: await pingHeartbeat("emergency", url, warn) };

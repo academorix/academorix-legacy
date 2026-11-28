@@ -51,8 +51,8 @@
 
 - Announcements fan out in the background (ACA-2120, `announcement-fanout.ts`): the endpoint and the
   scheduled-announcement cron record the announcement (`sending` / `scheduled`) and publish
-  `announcement-fanout` batches of 50 (ids and offsets only); the subscription sends each recipient
-  through `deliverIntent`. Never send an announcement inline in a request. Idempotent per recipient ×
+  `announcement-fanout` batches of 50 (ids and offsets only); the subscription records each batch
+  through `deliverIntents`. Never send an announcement inline in a request. Idempotent per recipient ×
   channel: the inbox row (`announcement:<id>:<user>` dedupe key) is claimed before any channel, and
   `dispatchDue` claims queued deliveries with FOR UPDATE SKIP LOCKED. Progress (feed, senders only)
   is read from inbox + delivery rows, never a second counter. Create is idempotent per
@@ -60,9 +60,54 @@
   inserted the row publishes. Release sets `sending` BEFORE publishing (undone on a publish
   failure). A recipient that cannot be sent to (final attempt, permanent error, or a send stalled
   30 minutes, swept by the deliveries cron) gets a failed delivery row and the announcement ends
-  `sent_with_failures`. `dispatchDue` claims one delivery at a time (`sending`, committed) and
-  commits each outcome alone; a row left `sending` by a crash is reaped to `failed` (no automatic
-  retry). Logs and delivery rows carry an error code or name, never an ORM message.
+  `sent_with_failures`. Each fan-out slice is ONE `deliverIntents` batch (below); should the batch
+  throw, its recipients are tried one by one so one failure never holds back the others. Logs and
+  delivery rows carry an error code or name, never an ORM message.
+- Batched delivery (ACA-2242 on today's `fanout.ts`). Every bulk sender (`emitIntents`,
+  announcements, `deliverMarketing` per send time) records through `fanout.ts` `deliverIntents`;
+  never loop `deliverIntent` over recipients.
+  - `emitIntents` (the emergency fan-out) dispatches each chunk inside the call, in groups (above).
+    Announcements and marketing pass `lanes`: the rows are recorded the same way, nothing is sent
+    inside the call, and the dispatch lanes are woken (urgent first). While a provider is paused
+    (429 / throttle), `emitIntents` hands its chunk to the lanes too instead of waiting on it.
+  - Every delivery row carries its `priority` (`core.ts` `deliveryPriority`), written by both
+    `deliverIntent` and `fanout.ts`.
+  - The recipients' digits are read with settings' `memberDigitsInternal` (500 a call) into the
+    batch scope; anyone it did not answer for is read alone, as before.
+- Dispatch lanes (`dispatcher.ts`, migration 25). `deliveries.priority`: 0 is a safeguarding push,
+  1 any other safeguarding channel, 5 transactional, 8 bulk (announcements, marketing).
+  - `notification-dispatch-urgent` takes only priority ≤ 1. `notification-dispatch` takes every due
+    row, priority first. The deliveries cron is the backstop and drains urgent rows first. A lane
+    message only wakes a dispatcher; the rows are the queue.
+  - A run claims 50 rows (FOR UPDATE SKIP LOCKED, `sending` with a `claimed_until` lease and
+    `provider_call_at` cleared; the lease is the database's clock, as the claim's), reads the
+    academy's facts once for the run (`batch-reads.ts`), and sends up to
+    `notifications.dispatch.concurrency` at once. ACA-2185's `provider_call_at` (migration 22) is
+    the one pre-send mark: committed right before EVERY provider call (any channel, any category),
+    in its own transaction BEFORE the send's transaction locks the row (ACA-2211). Each outcome is
+    committed alone; the erasure check, the lost-placeholder guard and `afterSend` (ACA-2272) are
+    unchanged.
+  - A claim whose lease ran out with no mark goes back to `queued` and is sent once
+    (`releaseInterruptedClaims`).
+  - The reaper (`notifications.sending.stuckMinutes`, default 15 minutes) puts back an unmarked
+    `sending` row that is safeguarding (ACA-2185) or was leased. An emergency push (priority 0) that is marked but unfinished is put back ONCE
+    (`resent_at`, migration 26; CTO ruling 25 Nov), carrying the same delivery id as its
+    idempotency key. Found unfinished again, or its re-send failing, it is `failed` with no further
+    retry. Every other row, and every other marked one, is failed for a person, with no automatic
+    retry: the provider may have it. A safeguarding row it touches raises the "safeguarding
+    delivery interrupted" error log (ids and counts only).
+  - An emergency push that failed for good (priority 0, `failed`, no retry left, last 24 h) is
+    reported on `emergency-delivery-failed` by the deliveries cron (`reportUndeliveredEmergencies`;
+    `undelivered_reported_at` is the outbox mark): safety marks the recipient "not delivered" in the
+    roll-call and its emergency heartbeat predicate goes unhealthy. Ids and a time only.
+  - The delivery id is the idempotency key per recipient × channel (email, SMS; push carries it in
+    the message data as `deliveryId`, since Expo and Web Push take no key).
+- Provider limits (`rate-limits.ts`): one token bucket per provider at
+  `notifications.dispatch.perSecond.<provider>`, read through `settings.platformValues` and kept a
+  minute (`core.ts` `dispatchPaceEntries`). The platform settings are operator only; the
+  defaults come from the providers' published limits, cited in the file. A 429, throttle or 5xx
+  answer pauses the provider (Retry-After, else 1 s doubling to 30 s), and the row takes the domain
+  retry. Under `encore test` nothing is paced unless a test calls `overrideProviderRates`.
 
 ## PII
 

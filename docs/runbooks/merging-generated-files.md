@@ -18,6 +18,7 @@ Generated (never hand-merged; the `generated` merge driver keeps ours):
 - `tests/e2e/api/inventory.json`, `docs/api/*.json` (actions, events, measures, add-ons)
 - `docs/specs/oversight-api.openapi.json`, `packages/academorix/oversight-api/src/http/schemas.generated.json`
 - `packages/figentra/i18n/locales/oversight-coverage.json`
+- `docs/privacy/field-classes.json`, `packages/academorix/domain/src/generated/**` (the id types, the guide manifest)
 
 ## Setup, once per clone
 
@@ -46,11 +47,11 @@ pnpm regen:after-merge --check  # the checks only (what CI asks)
 pnpm regen:after-merge --list   # the steps this branch has
 ```
 
-Order: settings, the Encore client, the contract client and its parts, hooks, the API inventory, the action
-catalogue, the add-on facts, the events catalogue, the measures, the Oversight spec outputs, the locale coverage
-(whose check also checks the merged catalogues). A step runs only when its scripts exist on the branch, so the same
-command works on every lane branch. It exits 1 when a generator fails or when a check still differs after its
-generator ran; commit what it wrote and run it again.
+Order: the catalog, the id types, settings, the Encore client, the contract client and its parts, hooks, the API
+inventory, the action catalogue, the add-on facts, the events catalogue, the measures, the privacy field classes, the
+guide anchors, the Oversight spec outputs, the locale coverage (whose check also checks the merged catalogues). A step
+runs only when its scripts exist on the branch, so the same command works on every lane branch. It exits 1 when a
+generator fails or when a check still differs after its generator ran; commit what it wrote and run it again.
 
 ## Trains (the standard, CTO ruling 23 Nov 2026)
 

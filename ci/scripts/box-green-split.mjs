@@ -27,10 +27,17 @@
 //     file (plan lists such overlaps). merge counts a planned file only from its own shard and still
 //     reads every other result: a failure anywhere is a failure.
 //
+//   - Gate steps (CTO rulings of 28 Nov 2026 on FIG-88): a box-green-only merge also runs the
+//     repository checks in GATE_STEPS (legal:check and the frozen v1.0 hash test of legal-v1). plan
+//     writes them into the plan (its id covers them; a plan without one is not sound), shard 1's run
+//     runs them in its worktree before the Encore suite and writes gates.json, and merge is RED
+//     unless every one passed there (INVALID when they ran for another plan or head).
+//
 // Verdicts (merge exit code): GREEN 0, RED 1 (failing tests or files that never ran), INFRA 2 (shards
 // to rerun alone), INVALID 3 (plan, accounting or isolation broken: the run proves nothing).
 //
-// Environment: BOX_GREEN_ENCORE (encore), BOX_GREEN_DOCKER (docker), BOX_GREEN_PNPM (pnpm).
+// Environment: BOX_GREEN_ENCORE (encore), BOX_GREEN_DOCKER (docker), BOX_GREEN_PNPM (pnpm),
+// BOX_GREEN_NODE (node for the gate steps; this Node by default).
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
@@ -161,6 +168,158 @@ export function describeCheck(c) {
 }
 
 // ---------------------------------------------------------------------------------------------
+// Gate steps: the repository checks every box-green run carries besides the Encore suite
+
+/**
+ * The frozen v1.0 cases of the legal-v1 test (`apps/web/scripts/legal-v1.test.mjs`): the hash proof
+ * of the archived legal text v1.0 (ACA-2547), by their exact test names.
+ */
+export const LEGAL_V1_FROZEN_CASES = [
+  "every version matches its SHA256SUMS; v1.0 still renders to the modules production served",
+  "v1.0 renders, in English and Arabic, to the exact modules production served",
+  "a one-byte change to a v1.0 source fails the v1.0 check (on a temporary copy)",
+];
+
+const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * The checks a box-green-only merge runs besides the Encore suite. CTO rulings of 28 Nov 2026 on
+ * FIG-88: the hash proof of legal v1.0 was accepted on the condition that `legal:check`
+ * (`tools/scripts/legal-v1.mjs --check`) runs on every train, and the frozen-hash test with it.
+ *
+ * `tool` is `pnpm` (`BOX_GREEN_PNPM`) or `node` (`BOX_GREEN_NODE`, this Node by default), `cwd` is
+ * relative to the shard's worktree, and `expectPassed` (a test step) is the exact number of tests
+ * the step must pass with none failing, so a name filter that selects nothing never passes.
+ */
+export const GATE_STEPS = [
+  { id: "legal:check", tool: "pnpm", args: ["run", "--silent", "legal:check"], cwd: "." },
+  {
+    id: "legal-v1 frozen v1.0 hash test",
+    tool: "node",
+    args: [
+      "scripts/run-node-tests.mjs",
+      "--test-reporter=spec",
+      `--test-name-pattern=^(${LEGAL_V1_FROZEN_CASES.map(escapeRegExp).join("|")})$`,
+      "scripts/legal-v1.test.mjs",
+    ],
+    cwd: "apps/web",
+    expectPassed: LEGAL_V1_FROZEN_CASES.length,
+  },
+];
+
+/** The shard whose `run` runs the gate steps (every plan has a shard 1), and its result file. */
+export const GATE_SHARD = 1;
+export const GATES_FILE = "gates.json";
+
+/** The gate steps a plan must carry, each exactly as the runner defines it. Returns problems. */
+export function gatePlanProblems(plan) {
+  const planned = Array.isArray(plan?.gates) ? plan.gates : [];
+  const problems = [];
+  for (const step of GATE_STEPS) {
+    const found = planned.find((g) => g?.id === step.id);
+    if (!found) problems.push(`gate step ${step.id} is missing from the plan`);
+    else if (JSON.stringify(found) !== JSON.stringify(step))
+      problems.push(
+        `gate step ${step.id} in the plan is not the runner's: ${JSON.stringify(found)}`,
+      );
+  }
+  for (const g of planned)
+    if (!GATE_STEPS.some((step) => step.id === g?.id))
+      problems.push(`the plan's gate step ${JSON.stringify(g?.id)} is not one of the runner's`);
+  return problems;
+}
+
+/** The program and arguments a gate step runs. */
+export function gateCommand(step, env = process.env) {
+  const tool =
+    step.tool === "pnpm"
+      ? (env.BOX_GREEN_PNPM ?? "pnpm")
+      : (env.BOX_GREEN_NODE ?? process.execPath);
+  return { tool, args: step.args };
+}
+
+/**
+ * A gate step's outcome from its exit code and output: ok only on exit 0 and, for a test step,
+ * exactly `expectPassed` passing tests and none failing (the `node --test` spec summary).
+ */
+export function judgeGateRun(step, { exitCode, output }) {
+  const r = {
+    id: step.id,
+    exitCode,
+    ok: exitCode === 0,
+    reason: exitCode === 0 ? null : `exit ${exitCode}`,
+  };
+  if (step.expectPassed !== undefined) {
+    const count = (word) => {
+      const m = new RegExp(`^ℹ ${word} (\\d+)$`, "m").exec(output ?? "");
+      return m ? Number(m[1]) : null;
+    };
+    r.passed = count("pass");
+    r.failed = count("fail");
+    if (r.ok && (r.passed !== step.expectPassed || r.failed !== 0)) {
+      r.ok = false;
+      r.reason = `${r.passed ?? "no"} of the ${step.expectPassed} expected tests passed, ${r.failed ?? "unknown"} failed`;
+    }
+  }
+  return r;
+}
+
+/** Run every gate step in `worktree` (one after another, each to its end). Returns the results. */
+export function runGates(worktree, say = () => {}, env = process.env) {
+  return GATE_STEPS.map((step) => {
+    const { tool, args } = gateCommand(step, env);
+    say(`box-green-split: gate ${step.id}: ${tool} ${args.join(" ")} (in ${step.cwd})`);
+    const started = Date.now();
+    const r = spawnSync(tool, args, {
+      cwd: join(worktree, step.cwd),
+      env,
+      encoding: "utf8",
+      timeout: 20 * 60_000,
+      maxBuffer: 64 * 1024 * 1024,
+    });
+    const output = `${r.stdout ?? ""}${r.stderr ?? ""}`;
+    if (output.trim()) say(output.trimEnd());
+    const exitCode = r.error ? 127 : (r.status ?? 128);
+    const result = {
+      ...judgeGateRun(step, { exitCode, output }),
+      durationMs: Date.now() - started,
+    };
+    if (r.error) result.reason = `${tool} did not run to its end: ${r.error.message}`;
+    say(`box-green-split: gate ${step.id} ${result.ok ? "passed" : `FAILED (${result.reason})`}`);
+    return result;
+  });
+}
+
+/**
+ * The gate steps' verdict for a plan from shard 1's `gates.json` (null when absent): RED when one
+ * never ran or failed, INVALID (problems) when they ran for another plan or head.
+ */
+export function judgeGates(plan, doc) {
+  const r = { status: "green", problems: [], failures: [], lines: [] };
+  const planned = Array.isArray(plan.gates) ? plan.gates : [];
+  if (!doc) {
+    r.status = "red";
+    r.failures.push(`gate steps never ran (no ${GATES_FILE}: shard ${GATE_SHARD}'s run writes it)`);
+    return r;
+  }
+  if (doc.planId !== plan.id)
+    r.problems.push(`gate steps ran for plan ${doc.planId}, not ${plan.id}`);
+  if (plan.head && doc.head !== plan.head)
+    r.problems.push(`gate steps ran at ${doc.head}, the plan is ${plan.head}`);
+  const results = Array.isArray(doc.steps) ? doc.steps : [];
+  for (const step of planned) {
+    const got = results.find((x) => x?.id === step.id);
+    if (!got) r.failures.push(`gate ${step.id}: never ran`);
+    else if (got.ok !== true || got.exitCode !== 0)
+      r.failures.push(`gate ${step.id}: failed (${got.reason ?? `exit ${got.exitCode}`})`);
+    else r.lines.push(`gate ${step.id}: passed`);
+  }
+  if (r.problems.length) r.status = "invalid";
+  else if (r.failures.length) r.status = "red";
+  return r;
+}
+
+// ---------------------------------------------------------------------------------------------
 // plan
 
 export function medianWeight(files, weights) {
@@ -176,6 +335,7 @@ export function planId(plan) {
     head: plan.head,
     files: plan.files,
     shards: plan.shards.map((s) => s.files),
+    gates: plan.gates ?? null,
   });
   return createHash("sha256").update(basis).digest("hex").slice(0, 16);
 }
@@ -211,6 +371,7 @@ export function buildPlan({ files, weights, count, packShards, worktree, head, m
     files,
     shards,
     overlaps: filterOverlaps(files),
+    gates: structuredClone(GATE_STEPS),
     previousWeights,
   };
   plan.id = planId(plan);
@@ -230,6 +391,7 @@ export function verifyPlanDoc(plan) {
   plan.shards.forEach((s, i) => {
     if (s.index !== i + 1) problems.push(`shard at position ${i + 1} says index ${s.index}`);
   });
+  problems.push(...gatePlanProblems(plan));
   if (plan.id !== planId(plan))
     problems.push(
       `plan id ${plan.id} does not match its content (${planId(plan)}): edited by hand?`,
@@ -471,8 +633,11 @@ export function isolationProblems(plan, metas) {
   return problems;
 }
 
-export function verdictOf({ planProblems, isolation, shards, metas }) {
+export function verdictOf({ planProblems, isolation, shards, metas, gates }) {
   const invalid = [...planProblems, ...isolation];
+  // The gate steps' verdict (judgeGates) is part of every verdict: none given proves nothing.
+  if (!gates) invalid.push("no gate-step verdict given");
+  else invalid.push(...gates.problems);
   const infra = shards.filter((s) => s.status === "infra").map((s) => s.shard);
   // A shard that ran without a known test database cannot show isolation: INVALID, unless it is
   // already an infra shard (it is rerun anyway).
@@ -485,7 +650,8 @@ export function verdictOf({ planProblems, isolation, shards, metas }) {
   });
   if (invalid.length) return { verdict: "INVALID", problems: invalid, rerun: infra };
   if (infra.length) return { verdict: "INFRA", problems: [], rerun: infra };
-  if (shards.some((s) => s.status === "red")) return { verdict: "RED", problems: [], rerun: [] };
+  if (shards.some((s) => s.status === "red") || gates.status === "red")
+    return { verdict: "RED", problems: [], rerun: [] };
   return { verdict: "GREEN", problems: [], rerun: [] };
 }
 
@@ -564,8 +730,14 @@ export function mergeResults(plan, outDir) {
     });
   });
   const isolation = isolationProblems(plan, metas);
-  const v = verdictOf({ planProblems, isolation, shards, metas });
+  let gatesDoc = null;
+  try {
+    gatesDoc = JSON.parse(readFileSync(join(outDir, GATES_FILE), "utf8"));
+  } catch {}
+  const gates = judgeGates(plan, gatesDoc);
+  const v = verdictOf({ planProblems, isolation, shards, metas, gates });
   const lines = shards.map((s) => shardLine(s, plan.shards.length));
+  lines.push(...gates.lines, ...gates.failures);
   const plannedRan = shards.reduce((n, s) => n + s.ran, 0);
   lines.push(
     `accounting: ${plannedRan} of ${plan.files.length} planned files have a result in their own shard`,
@@ -599,7 +771,15 @@ export function mergeResults(plan, outDir) {
   lines.push(
     `weights: ${measured} files measured → weights.next.json (${Object.keys(doc.files).length} files)`,
   );
-  return { verdict: v.verdict, problems: v.problems, rerun: v.rerun, shards, lines, weights: doc };
+  return {
+    verdict: v.verdict,
+    problems: v.problems,
+    rerun: v.rerun,
+    shards,
+    gates,
+    lines,
+    weights: doc,
+  };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -683,6 +863,9 @@ async function cmdPlan(opts) {
     console.log(
       `shard ${s.index}/${plan.shardCount}: ${s.files.length} files, about ${(s.estimatedMs / 60000).toFixed(1)} min (${s.unweighted} at the median ${plan.medianMs} ms)`,
     );
+  console.log(
+    `gate steps (shard ${GATE_SHARD} runs them): ${plan.gates.map((g) => g.id).join(", ")}`,
+  );
   for (const o of plan.overlaps)
     console.log(
       `note: Vitest's filter ${o.filter} also selects ${o.also} (it runs twice; merge counts it from its own shard)`,
@@ -798,12 +981,29 @@ async function cmdRun(opts, passthrough) {
   const jsonFile = join(outDir, `shard-${index}.json`);
   const logFile = join(outDir, `shard-${index}.log`);
   const metaFile = join(outDir, `shard-${index}.meta.json`);
+  const gatesFile = join(outDir, GATES_FILE);
   for (const f of [jsonFile, metaFile]) rmSync(f, { force: true });
+  if (index === GATE_SHARD) rmSync(gatesFile, { force: true });
   const log = createWriteStream(logFile);
   const say = (line) => {
     console.log(line);
     log.write(`${line}\n`);
   };
+  // The gate steps (GATE_STEPS), in this shard's worktree before the Encore suite.
+  let gatesOk = true;
+  if (index === GATE_SHARD) {
+    const steps = runGates(worktree, say);
+    gatesOk = steps.every((s) => s.ok);
+    const doc = {
+      schema: 1,
+      planId: plan.id,
+      head,
+      shard: index,
+      endedAt: new Date().toISOString(),
+      steps,
+    };
+    writeFileSync(gatesFile, `${JSON.stringify(doc, null, 2)}\n`);
+  }
   const release = lockAndUnlink(worktree, say);
   const onExit = () => release();
   process.on("exit", onExit);
@@ -919,7 +1119,7 @@ async function cmdRun(opts, passthrough) {
     );
     await new Promise((r) => log.end(r));
   }
-  return meta.exitCode === 0 ? 0 : 1;
+  return meta.exitCode === 0 && gatesOk ? 0 : 1;
 }
 
 function cmdMerge(opts) {
@@ -930,7 +1130,7 @@ function cmdMerge(opts) {
   writeFileSync(join(outDir, "weights.next.json"), `${JSON.stringify(m.weights, null, 2)}\n`);
   writeFileSync(
     join(outDir, "merge.json"),
-    `${JSON.stringify({ planId: plan.id, head: plan.head, verdict: m.verdict, problems: m.problems, rerun: m.rerun, shards: m.shards }, null, 2)}\n`,
+    `${JSON.stringify({ planId: plan.id, head: plan.head, verdict: m.verdict, problems: m.problems, rerun: m.rerun, gates: m.gates, shards: m.shards }, null, 2)}\n`,
   );
   return VERDICT_EXIT[m.verdict];
 }

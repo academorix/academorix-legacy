@@ -1,6 +1,7 @@
 // Tests for the box-green split runner (box-green-split.mjs, ACA-2241): the count check, merge
 // accounting, infra classification, the isolation checks (one worktree and one test database per
-// shard), the weights output, and `run` itself against a fake `encore` and `docker`.
+// shard), the gate steps (legal:check and the frozen v1.0 hash test, FIG-88), the weights output,
+// and `run` itself against a fake `encore`, `docker`, `pnpm` and `node`.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import {
@@ -9,10 +10,11 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  rmSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import {
@@ -22,15 +24,24 @@ import {
   claimWorktree,
   describeCheck,
   filterOverlaps,
+  GATE_SHARD,
+  GATE_STEPS,
+  GATES_FILE,
+  gatePlanProblems,
   infraSignatures,
   isolationProblems,
+  judgeGateRun,
+  judgeGates,
   judgeShard,
+  LEGAL_V1_FROZEN_CASES,
   LOCK,
   lockAndUnlink,
   mergeResults,
   nextWeights,
   normalizeTestPath,
   parseFileList,
+  planId,
+  runGates,
   testDbNames,
   verdictOf,
   verifyPlanDoc,
@@ -325,6 +336,8 @@ test("an unplanned result (filter overlap) is recorded and its failures still co
 // Isolation: one worktree and one test database per shard, enforced at merge
 
 const plan = { id: "P", head: null };
+/** The gate steps' verdict when every one passed (judgeGates). */
+const GREEN_GATES = { status: "green", problems: [], failures: [], lines: [] };
 const greenShards = (n) =>
   Array.from({ length: n }, (_, i) =>
     judgeShard({
@@ -343,6 +356,7 @@ test("isolation: distinct worktrees and databases are GREEN", () => {
     isolation: isolationProblems(plan, metas),
     shards: greenShards(2),
     metas,
+    gates: GREEN_GATES,
   });
   assert.equal(v.verdict, "GREEN");
 });
@@ -354,6 +368,7 @@ test("isolation: two shards in one worktree are INVALID, never GREEN", () => {
     isolation: isolationProblems(plan, metas),
     shards: greenShards(2),
     metas,
+    gates: GREEN_GATES,
   });
   assert.equal(v.verdict, "INVALID");
   assert.match(v.problems.join(), /share worktree \/wt\/shard-1/);
@@ -369,6 +384,7 @@ test("isolation: two shards on one test database are INVALID", () => {
     isolation: isolationProblems(plan, metas),
     shards: greenShards(2),
     metas,
+    gates: GREEN_GATES,
   });
   assert.equal(v.verdict, "INVALID");
   assert.match(v.problems.join(), /share test database sqldb-app1/);
@@ -381,6 +397,7 @@ test("isolation: a shard with no database name is INVALID", () => {
     isolation: isolationProblems(plan, metas),
     shards: greenShards(2),
     metas,
+    gates: GREEN_GATES,
   });
   assert.equal(v.verdict, "INVALID");
   assert.match(v.problems.join(), /shard 2: no test database name/);
@@ -404,6 +421,13 @@ test("the test DB is the container of this worktree's app id and namespace only"
 
 // ---------------------------------------------------------------------------------------------
 // The whole merge on disk, and the weights output
+
+/** Shard 1's gates.json: every gate step of the plan with its outcome (all passed by default). */
+function writeGates(dir, p, over = {}) {
+  const steps = p.gates.map((g) => ({ id: g.id, exitCode: 0, ok: true, reason: null }));
+  const doc = { schema: 1, planId: p.id, head: p.head, shard: GATE_SHARD, steps, ...over };
+  writeFileSync(join(dir, GATES_FILE), JSON.stringify(doc));
+}
 
 function writeShard(dir, i, { m, json, log = "" }) {
   if (m) writeFileSync(join(dir, `shard-${i}.meta.json`), JSON.stringify(m));
@@ -434,6 +458,7 @@ test("mergeResults: a shard never run is INFRA with that shard to rerun; all pre
   assert.equal(mergeResults(p, dir).verdict, "INFRA");
   assert.deepEqual(mergeResults(p, dir).rerun, [2]);
   writeShard(dir, 2, { m: meta(2, { planId: p.id }), json: report(2, p.shards[1].files) });
+  writeGates(dir, p);
   const m = mergeResults(p, dir);
   assert.equal(m.verdict, "GREEN", m.lines.join("\n"));
 });
@@ -483,6 +508,7 @@ function fakeWorktree() {
   );
   for (const f of ["a/one.test.ts", "a/two.test.ts", "b/three.test.ts"])
     writeFileSync(join(w, "services", f), "");
+  mkdirSync(join(w, "apps/web"), { recursive: true });
   return w;
 }
 
@@ -546,9 +572,26 @@ process.exit(1);
     docker,
     "#!/bin/sh\necho sqldb-abc12-test-default-ns1\necho sqldb-other-test-default-ns2\n",
   );
-  chmodSync(encore, 0o755);
-  chmodSync(docker, 0o755);
-  return { BOX_GREEN_ENCORE: encore, BOX_GREEN_DOCKER: docker };
+  // The gate steps' tools: each records its folder and arguments; pnpm exits FAKE_PNPM_EXIT, node
+  // prints a node --test summary of FAKE_NODE_PASSED passing tests.
+  const calls = join(dir, "calls.log");
+  const pnpm = join(dir, "pnpm");
+  writeFileSync(
+    pnpm,
+    `#!/bin/sh\necho "pnpm $(pwd) $*" >> "${calls}"\nexit \${FAKE_PNPM_EXIT:-0}\n`,
+  );
+  const node = join(dir, "node");
+  writeFileSync(
+    node,
+    `#!/bin/sh\necho "node $(pwd) $*" >> "${calls}"\necho "ℹ pass \${FAKE_NODE_PASSED:-3}"\necho "ℹ fail 0"\n`,
+  );
+  for (const f of [encore, docker, pnpm, node]) chmodSync(f, 0o755);
+  return {
+    BOX_GREEN_ENCORE: encore,
+    BOX_GREEN_DOCKER: docker,
+    BOX_GREEN_PNPM: pnpm,
+    BOX_GREEN_NODE: node,
+  };
 }
 
 test("run: blanks the id, records the worktree and test DB, restores encore.app after a failure; another shard is refused", () => {
@@ -575,6 +618,21 @@ test("run: blanks the id, records the worktree and test DB, restores encore.app 
   assert.equal(m.dbContainer, "sqldb-abc12-test-default-ns1");
   assert.equal(m.encoreAppRestored, true);
   assert.match(readFileSync(join(out, "shard-1.log"), "utf8"), /ran \d true/);
+  // Shard 1 ran the gate steps in its own worktree, before the suite, and recorded them.
+  const gates = JSON.parse(readFileSync(join(out, GATES_FILE), "utf8"));
+  assert.equal(gates.planId, p.id);
+  assert.deepEqual(
+    gates.steps.map((s) => [s.id, s.ok]),
+    GATE_STEPS.map((g) => [g.id, true]),
+  );
+  const calls = readFileSync(join(tools, "calls.log"), "utf8").trim().split("\n");
+  assert.equal(calls.length, 2, calls.join("\n"));
+  assert.ok(calls[0].startsWith(`pnpm ${resolve(w)} run --silent legal:check`), calls[0]);
+  assert.ok(
+    calls[1].startsWith(`node ${resolve(w, "apps/web")} scripts/run-node-tests.mjs`),
+    calls[1],
+  );
+  assert.match(calls[1], /scripts\/legal-v1\.test\.mjs$/);
   // Shard 2 in the same worktree: refused before anything runs.
   const r2 = spawnSync(
     process.execPath,
@@ -590,4 +648,172 @@ test("run: blanks the id, records the worktree and test DB, restores encore.app 
   });
   assert.equal(merged.status, 2, merged.stdout);
   assert.match(merged.stdout, /fails/);
+});
+
+// ---------------------------------------------------------------------------------------------
+// Gate steps: legal:check and the frozen v1.0 hash test on every box-green run (FIG-88, 28 Nov)
+
+const repo = resolve(here, "../..");
+
+test("gate steps: every plan carries legal:check and the frozen v1.0 hash test, as the runner defines them", () => {
+  assert.deepEqual(
+    GATE_STEPS.map((g) => g.id),
+    ["legal:check", "legal-v1 frozen v1.0 hash test"],
+  );
+  const p = plan2();
+  assert.deepEqual(p.gates, GATE_STEPS);
+  assert.deepEqual(gatePlanProblems(p), []);
+  assert.deepEqual(verifyPlanDoc(p), []);
+  // legal:check is the root script that runs legal-v1.mjs --check.
+  const { scripts } = JSON.parse(readFileSync(join(repo, "package.json"), "utf8"));
+  assert.equal(scripts["legal:check"], "node tools/scripts/legal-v1.mjs --check");
+  assert.deepEqual(GATE_STEPS[0], {
+    id: "legal:check",
+    tool: "pnpm",
+    args: ["run", "--silent", "legal:check"],
+    cwd: ".",
+  });
+});
+
+test("gate steps: the frozen-hash filter selects exactly the frozen v1.0 cases of legal-v1.test.mjs", () => {
+  const frozen = GATE_STEPS[1];
+  assert.equal(frozen.cwd, "apps/web");
+  assert.equal(frozen.args.at(-1), "scripts/legal-v1.test.mjs");
+  assert.equal(frozen.expectPassed, 3);
+  const source = readFileSync(join(repo, "apps/web", frozen.args.at(-1)), "utf8");
+  const names = [...source.matchAll(/^test\("((?:[^"\\]|\\.)*)"/gm)].map((m) => m[1]);
+  for (const c of LEGAL_V1_FROZEN_CASES)
+    assert.ok(names.includes(c), `legal-v1.test.mjs has "${c}"`);
+  const flag = frozen.args.find((a) => a.startsWith("--test-name-pattern="));
+  const pattern = new RegExp(flag.slice("--test-name-pattern=".length));
+  assert.deepEqual(
+    names.filter((n) => pattern.test(n)),
+    LEGAL_V1_FROZEN_CASES,
+  );
+});
+
+test("gate steps must fail: a plan without legal:check is not sound, run refuses it, merge is INVALID", () => {
+  const p = plan2();
+  const without = structuredClone(p);
+  without.gates = without.gates.filter((g) => g.id !== "legal:check");
+  without.id = planId(without);
+  assert.deepEqual(verifyPlanDoc(without), ["gate step legal:check is missing from the plan"]);
+  const noGates = structuredClone(p);
+  delete noGates.gates;
+  noGates.id = planId(noGates);
+  assert.deepEqual(verifyPlanDoc(noGates), [
+    "gate step legal:check is missing from the plan",
+    "gate step legal-v1 frozen v1.0 hash test is missing from the plan",
+  ]);
+  // A changed command (the frozen filter widened to every test) is not the runner's either.
+  const widened = structuredClone(p);
+  widened.gates[1].args = ["scripts/run-node-tests.mjs", "scripts/legal-v1.test.mjs"];
+  widened.id = planId(widened);
+  assert.match(
+    verifyPlanDoc(widened).join(),
+    /legal-v1 frozen v1\.0 hash test in the plan is not the runner's/,
+  );
+  // merge: everything else green, still INVALID.
+  const dir = tmp();
+  for (const s of without.shards)
+    writeShard(dir, s.index, {
+      m: meta(s.index, { planId: without.id }),
+      json: report(s.index, s.files),
+    });
+  writeGates(dir, without);
+  const m = mergeResults(without, dir);
+  assert.equal(m.verdict, "INVALID");
+  assert.ok(m.problems.includes("gate step legal:check is missing from the plan"));
+  // run: refused before anything runs.
+  const planFile = join(dir, "plan.json");
+  writeFileSync(planFile, JSON.stringify(without));
+  const r = spawnSync(
+    process.execPath,
+    [script, "run", "--plan", planFile, "--shard", "1", "--worktree", fakeWorktree(), "--out", dir],
+    { encoding: "utf8" },
+  );
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /gate step legal:check is missing from the plan/);
+});
+
+test("gate steps must fail: legal:check failing turns an all-green merge RED; gates that never ran are RED", () => {
+  const p = plan2();
+  const dir = tmp();
+  for (const s of p.shards)
+    writeShard(dir, s.index, {
+      m: meta(s.index, { planId: p.id }),
+      json: report(s.index, s.files),
+    });
+  writeGates(dir, p);
+  assert.equal(mergeResults(p, dir).verdict, "GREEN");
+  writeGates(dir, p, {
+    steps: [
+      { id: "legal:check", exitCode: 1, ok: false, reason: "exit 1" },
+      { id: GATE_STEPS[1].id, exitCode: 0, ok: true, reason: null },
+    ],
+  });
+  const red = mergeResults(p, dir);
+  assert.equal(red.verdict, "RED");
+  assert.ok(red.lines.includes("gate legal:check: failed (exit 1)"), red.lines.join("\n"));
+  // One step missing from the results, or no gates.json at all: never ran, RED.
+  writeGates(dir, p, { steps: [{ id: "legal:check", exitCode: 0, ok: true, reason: null }] });
+  const missing = mergeResults(p, dir);
+  assert.equal(missing.verdict, "RED");
+  assert.ok(missing.lines.includes(`gate ${GATE_STEPS[1].id}: never ran`));
+  rmSync(join(dir, GATES_FILE));
+  const none = mergeResults(p, dir);
+  assert.equal(none.verdict, "RED");
+  assert.match(none.lines.join("\n"), /gate steps never ran/);
+  // Gates of another plan or head prove nothing: INVALID.
+  assert.equal(
+    judgeGates({ ...p, head: "abc" }, { planId: p.id, head: "def", steps: [] }).status,
+    "invalid",
+  );
+  assert.match(judgeGates(p, { planId: "OTHER", steps: [] }).problems.join(), /ran for plan OTHER/);
+  // verdictOf without a gate verdict is never GREEN.
+  const v = verdictOf({
+    planProblems: [],
+    isolation: [],
+    shards: greenShards(1),
+    metas: [meta(1)],
+  });
+  assert.equal(v.verdict, "INVALID");
+});
+
+test("gate steps must fail: a frozen run that passes fewer than its cases (a filter that selects nothing) fails", () => {
+  const frozen = GATE_STEPS[1];
+  const summary = (pass, fail) => `ℹ tests ${pass + fail}\nℹ pass ${pass}\nℹ fail ${fail}\n`;
+  assert.equal(judgeGateRun(frozen, { exitCode: 0, output: summary(3, 0) }).ok, true);
+  for (const [pass, fail] of [
+    [0, 0],
+    [2, 0],
+    [4, 0],
+  ]) {
+    const r = judgeGateRun(frozen, { exitCode: 0, output: summary(pass, fail) });
+    assert.equal(r.ok, false, `${pass} passed`);
+    assert.match(r.reason, new RegExp(`${pass} of the 3 expected tests passed`));
+  }
+  assert.equal(judgeGateRun(frozen, { exitCode: 0, output: "no summary" }).ok, false);
+  assert.equal(judgeGateRun(frozen, { exitCode: 1, output: summary(2, 1) }).reason, "exit 1");
+  assert.equal(judgeGateRun(GATE_STEPS[0], { exitCode: 1, output: "" }).ok, false);
+});
+
+test("gate steps: runGates runs each step to its end and reports a failing legal:check", () => {
+  const w = fakeWorktree();
+  const tools = tmp();
+  const env = { ...process.env, ...fakeTools(tools), FAKE_PNPM_EXIT: "1", FAKE_NODE_PASSED: "3" };
+  const said = [];
+  const steps = runGates(w, (l) => said.push(l), env);
+  assert.deepEqual(
+    steps.map((s) => [s.id, s.ok, s.reason]),
+    [
+      ["legal:check", false, "exit 1"],
+      [GATE_STEPS[1].id, true, null],
+    ],
+  );
+  assert.ok(said.includes("box-green-split: gate legal:check FAILED (exit 1)"), said.join("\n"));
+  // A gate tool that cannot start is a failure, never a pass.
+  const broken = runGates(w, () => {}, { ...env, BOX_GREEN_PNPM: join(tools, "no-such-pnpm") });
+  assert.equal(broken[0].ok, false);
+  assert.equal(broken[0].exitCode, 127);
 });

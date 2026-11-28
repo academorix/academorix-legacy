@@ -751,13 +751,30 @@ describe("restoring a version (offers and camps)", () => {
 
   it("website-only staff keep the plans the draft already shows when they restore", async () => {
     const C = await fresh("sofw");
-    await recordVersion(C, doc(C));
+    // No programmes section, as the sibling website-only tests: a team needs teams.view (below).
+    await recordVersion(C, doc(C, {}, {}, false));
     const r = await restore(C, C.web);
     expect(r.restored.leftOutRecords).toBe(0);
     const fees = r.draft.pages[0]!.sections.find((s) => s.kind === "fees") as unknown as {
       items: { ref: string }[];
     };
     // At the tip every fees plan was stripped for a caller without fee rights.
+    expect(fees.items.map((i) => i.ref)).toEqual([C.plan]);
+  });
+
+  it("website-only staff restoring a version that names a team get the team left out", async () => {
+    const C = await fresh("sofwt");
+    await recordVersion(C, doc(C));
+    const r = await restore(C, C.web);
+    // site.content.edit alone does not choose teams (tenancy siteChoicesAllowed needs teams.view).
+    expect(r.restored.leftOutRecords).toBe(1);
+    const progs = r.draft.pages[0]!.sections.find((s) => s.kind === "programmes") as unknown as {
+      items: { ref: string }[];
+    };
+    expect(progs.items).toEqual([]);
+    const fees = r.draft.pages[0]!.sections.find((s) => s.kind === "fees") as unknown as {
+      items: { ref: string }[];
+    };
     expect(fees.items.map((i) => i.ref)).toEqual([C.plan]);
   });
 });

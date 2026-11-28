@@ -42,7 +42,7 @@ function AcademyCrest({ academy }: { academy: RealmAcademy }) {
       fallback={
         <span
           aria-hidden
-          className="grid size-6 shrink-0 place-items-center rounded-control bg-accent text-xs font-semibold text-accent-foreground"
+          className="grid size-6 shrink-0 place-items-center rounded-control bg-accent type-caption font-semibold text-accent-foreground"
         >
           {academy.name.trim().charAt(0).toUpperCase()}
         </span>

@@ -48,10 +48,10 @@ test("the panels read the server's switches and fields, never a word of their ow
   assert.doesNotMatch(src("hub-domain.tsx"), /idempotencyKey/, "the hooks add the key themselves");
 });
 
-test("the news toolbar holds italic, lists, a quote and the style menu", () => {
+test("the news toolbar holds italic, lists, a quote and one heading level", () => {
   const bar = src("news-rich-text.tsx");
-  for (const command of ["italic", "bulletList", "orderedList", "blockquote"])
-    assert.match(bar, new RegExp(`command="${command}"`));
-  assert.match(bar, /StyleMenu/);
+  for (const tool of ["italic", "lists", "quote", "headings"])
+    assert.match(bar, new RegExp(`\\b${tool}: true`), tool);
+  assert.match(bar, /subheadings: false/);
   assert.match(src("news-post-screen.tsx"), /topicFilter/, "a topic opens its posts");
 });

@@ -8,12 +8,14 @@
  *   - "markdown" a small dialect: ## ### - 1. --- ** * ~~ [t](url); a mention is
  *                `[@Name](mention:ID)`; underline is not stored.
  *   - "html"     p h2 h3 ul ol li hr strong em u s a; a mention is `<span data-mention="ID">`.
+ *   - an adapter (`RichTextAdapter`): a caller's own stored format, such as a website post's small
+ *                markup; it may also hold a quote and pictures, which the three above can't.
  * A field token is always `{{name}}` in the stored content, in every format; only names the
  * caller lists (the ones the server accepts) become chips.
  */
 
 export type Mark = "bold" | "italic" | "underline" | "strike";
-export type RichTextFormat = "text" | "markdown" | "html";
+export type RichTextFormat = "text" | "markdown" | "html" | RichTextAdapter;
 
 export interface TextRun {
   t: "text";
@@ -34,10 +36,36 @@ export type Inline = TextRun | TokenNode | MentionNode;
 export type TextBlock =
   | { t: "p"; inline: Inline[] }
   | { t: "h2"; inline: Inline[] }
-  | { t: "h3"; inline: Inline[] };
+  | { t: "h3"; inline: Inline[] }
+  | { t: "quote"; inline: Inline[] };
 export type ListBlock = { t: "ul"; items: Inline[][] } | { t: "ol"; items: Inline[][] };
-export type Block = TextBlock | ListBlock | { t: "hr" };
+/** A stored picture on its own line: the caller's key and its caption (drawn by the caller). */
+export interface FigureBlock {
+  t: "figure";
+  key: string;
+  caption: string;
+}
+export type Block = TextBlock | ListBlock | FigureBlock | { t: "hr" };
 export type Doc = Block[];
+
+/** Whether a block holds a line of inline content (a paragraph, a heading or a quote). */
+export const isTextBlock = (b: Block): b is TextBlock =>
+  b.t === "p" || b.t === "h2" || b.t === "h3" || b.t === "quote";
+
+/**
+ * A caller's own stored format: how its text becomes the editor's document and back. Both ways
+ * must be total (anything the format can't hold keeps its words).
+ */
+export interface RichTextAdapter {
+  parse: (src: string) => Doc;
+  serialise: (doc: Doc) => string;
+  /** The format holds a quote block. */
+  quote?: boolean;
+  /** The format holds pictures on their own line. */
+  pictures?: boolean;
+  /** The links the format keeps. Default: https, http, mailto and tel (`isSafeHref`). */
+  isHref?: (href: string) => boolean;
+}
 
 /** One field the server renders: `{{name}}`. `sample` stands in for its length and preview. */
 export interface RichTextToken {
@@ -54,9 +82,18 @@ export interface RichTextCapabilities {
   underline: boolean;
   strike: boolean;
   link: boolean;
+  /** A heading (h2). */
   headings: boolean;
+  /** A second heading level (h3), with `headings`. */
+  subheadings: boolean;
   lists: boolean;
   divider: boolean;
+  /** A quote block (only a format that holds one: an adapter with `quote`). */
+  quote: boolean;
+  /** Pictures on their own line (only an adapter with `pictures`, and the caller draws them). */
+  pictures: boolean;
+  /** An Undo button in the toolbar (the keyboard's undo works everywhere). */
+  undo: boolean;
   tokens: boolean;
   mentions: boolean;
 }
@@ -68,8 +105,12 @@ const NONE: RichTextCapabilities = {
   strike: false,
   link: false,
   headings: false,
+  subheadings: false,
   lists: false,
   divider: false,
+  quote: false,
+  pictures: false,
+  undo: false,
   tokens: false,
   mentions: false,
 };
@@ -98,8 +139,12 @@ export const RICH_TEXT_PRESETS = {
     strike: true,
     link: true,
     headings: true,
+    subheadings: true,
     lists: true,
     divider: true,
+    quote: false,
+    pictures: false,
+    undo: false,
     tokens: true,
     mentions: true,
   },
@@ -119,9 +164,22 @@ export function effectiveCapabilities(
   if (format === "text") {
     return { ...NONE, tokens: base.tokens, mentions: base.mentions };
   }
-  if (format === "markdown") return { ...base, underline: false };
-  return base;
+  const subheadings = base.headings && base.subheadings;
+  if (typeof format === "object") {
+    return {
+      ...base,
+      subheadings,
+      quote: base.quote && format.quote === true,
+      pictures: base.pictures && format.pictures === true,
+    };
+  }
+  const builtIn = { ...base, subheadings, quote: false, pictures: false };
+  return format === "markdown" ? { ...builtIn, underline: false } : builtIn;
 }
+
+/** The links a stored format keeps. */
+export const hrefCheck = (format: RichTextFormat): ((href: string) => boolean) =>
+  typeof format === "object" && format.isHref ? format.isHref : isSafeHref;
 
 // ───────────────────────────── helpers ─────────────────────────────
 
@@ -165,9 +223,9 @@ export function normaliseInline(inline: readonly Inline[]): Inline[] {
 
 export const isEmptyDoc = (doc: Doc): boolean =>
   doc.every((b) =>
-    b.t === "p" || b.t === "h2" || b.t === "h3"
+    isTextBlock(b)
       ? b.inline.length === 0
-      : b.t === "hr"
+      : b.t === "hr" || b.t === "figure"
         ? false
         : b.items.every((i) => i.length === 0),
   );
@@ -231,6 +289,7 @@ export function serialiseText(doc: Doc, o: SerialiseTextOptions = {}): string {
   const lines: string[] = [];
   for (const b of doc) {
     if (b.t === "hr") lines.push("---");
+    else if (b.t === "figure") continue;
     else if (b.t === "ul") for (const i of b.items) lines.push(`- ${inlineText(i, o)}`);
     else if (b.t === "ol") b.items.forEach((i, k) => lines.push(`${k + 1}. ${inlineText(i, o)}`));
     else lines.push(inlineText(b.inline, o));
@@ -275,6 +334,7 @@ const guardLead = (s: string) =>
 
 export function serialiseMarkdown(doc: Doc): string {
   return doc
+    .filter((b) => b.t !== "figure")
     .map((b) => {
       if (b.t === "hr") return "---";
       if (b.t === "h2") return `## ${inlineMd(b.inline)}`;
@@ -406,10 +466,12 @@ export function serialiseHtml(doc: Doc): string {
   return doc
     .map((b) => {
       if (b.t === "hr") return "<hr>";
+      if (b.t === "figure") return "";
       if (b.t === "ul" || b.t === "ol") {
         return `<${b.t}>${b.items.map((i) => `<li>${inlineHtml(i)}</li>`).join("")}</${b.t}>`;
       }
-      return `<${b.t}>${inlineHtml(b.inline)}</${b.t}>`;
+      const tag = b.t === "quote" ? "p" : b.t;
+      return `<${tag}>${inlineHtml(b.inline)}</${tag}>`;
     })
     .join("");
 }
@@ -418,6 +480,7 @@ export function serialiseHtml(doc: Doc): string {
 
 export function serialiseDoc(doc: Doc, format: RichTextFormat): string {
   if (isEmptyDoc(doc) && format !== "text") return "";
+  if (typeof format === "object") return format.serialise(doc);
   return format === "text"
     ? serialiseText(doc)
     : format === "markdown"
@@ -433,7 +496,7 @@ export function mentionIds(doc: Doc): string[] {
   };
   for (const b of doc) {
     if (b.t === "ul" || b.t === "ol") b.items.forEach(see);
-    else if (b.t !== "hr") see(b.inline);
+    else if (isTextBlock(b)) see(b.inline);
   }
   return out;
 }

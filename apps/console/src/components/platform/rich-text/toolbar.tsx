@@ -1,4 +1,5 @@
 import {
+  ArrowShapeTurnUpLeft,
   At,
   Bold,
   CurlyBrackets,
@@ -9,6 +10,8 @@ import {
   ListOl,
   ListUl,
   Minus,
+  Picture,
+  QuoteOpen,
   Strikethrough,
   Underline,
 } from "@gravity-ui/icons";
@@ -40,7 +43,9 @@ export type RichTextCommand =
   | "h3"
   | "ul"
   | "ol"
-  | "hr";
+  | "hr"
+  | "quote"
+  | "undo";
 
 export interface ToolbarActive {
   bold: boolean;
@@ -51,6 +56,7 @@ export interface ToolbarActive {
   h3: boolean;
   ul: boolean;
   ol: boolean;
+  quote: boolean;
   link: boolean;
 }
 
@@ -63,6 +69,7 @@ export const NO_ACTIVE: ToolbarActive = {
   h3: false,
   ul: false,
   ol: false,
+  quote: false,
   link: false,
 };
 
@@ -74,6 +81,18 @@ export interface LinkControls {
   isInvalid: boolean;
   onApply: () => void;
   onRemove: () => void;
+  /** The stored format's own link words: what an address may be, and an example. */
+  invalidMessage?: ReactNode;
+  placeholder?: string;
+}
+
+/** "Add a picture": the caller chooses the picture (under the field) and the editor places it. */
+export interface PictureControls {
+  onAdd: () => void;
+  /** The caller's chooser is open under the field. */
+  isAdding?: boolean;
+  /** The post holds as many pictures as it may. */
+  isFull?: boolean;
 }
 
 /** Whether the toolbar has anything to show for these capabilities. */
@@ -86,6 +105,9 @@ export const hasToolbar = (c: RichTextCapabilities) =>
   c.headings ||
   c.lists ||
   c.divider ||
+  c.quote ||
+  c.pictures ||
+  c.undo ||
   c.tokens ||
   c.mentions;
 
@@ -178,6 +200,7 @@ export function RichTextToolbar({
   onCommand,
   onTrigger,
   link,
+  pictures,
 }: {
   caps: RichTextCapabilities;
   active: ToolbarActive;
@@ -188,11 +211,14 @@ export function RichTextToolbar({
   /** Types `@` or `/` at the caret, which opens that menu. */
   onTrigger: (char: "@" | "/") => void;
   link: LinkControls;
+  /** Given with the `pictures` capability. */
+  pictures?: PictureControls;
 }) {
   const t = useT();
   const marks = caps.bold || caps.italic || caps.underline || caps.strike;
-  const blocks = caps.headings || caps.lists || caps.divider;
-  const insert = (caps.tokens && hasFields) || caps.mentions || caps.link;
+  const blocks = caps.headings || caps.lists || caps.divider || caps.quote;
+  const picture = caps.pictures && pictures ? pictures : null;
+  const insert = (caps.tokens && hasFields) || caps.mentions || caps.link || picture !== null;
   const d = isDisabled;
   return (
     <Toolbar
@@ -258,22 +284,22 @@ export function RichTextToolbar({
           aria-label={t("console.richText.group.blocks")}
         >
           {caps.headings ? (
-            <>
-              <Toggle
-                icon={<Heading2 aria-hidden className="size-4" />}
-                isDisabled={d}
-                isSelected={active.h2}
-                label={t("console.richText.h2")}
-                onPress={() => onCommand("h2")}
-              />
-              <Toggle
-                icon={<Heading3 aria-hidden className="size-4" />}
-                isDisabled={d}
-                isSelected={active.h3}
-                label={t("console.richText.h3")}
-                onPress={() => onCommand("h3")}
-              />
-            </>
+            <Toggle
+              icon={<Heading2 aria-hidden className="size-4" />}
+              isDisabled={d}
+              isSelected={active.h2}
+              label={t("console.richText.h2")}
+              onPress={() => onCommand("h2")}
+            />
+          ) : null}
+          {caps.subheadings ? (
+            <Toggle
+              icon={<Heading3 aria-hidden className="size-4" />}
+              isDisabled={d}
+              isSelected={active.h3}
+              label={t("console.richText.h3")}
+              onPress={() => onCommand("h3")}
+            />
           ) : null}
           {caps.lists ? (
             <>
@@ -292,6 +318,15 @@ export function RichTextToolbar({
                 onPress={() => onCommand("ol")}
               />
             </>
+          ) : null}
+          {caps.quote ? (
+            <Toggle
+              icon={<QuoteOpen aria-hidden className="size-4 rtl:-scale-x-100" />}
+              isDisabled={d}
+              isSelected={active.quote}
+              label={t("console.richText.quote")}
+              onPress={() => onCommand("quote")}
+            />
           ) : null}
           {caps.divider ? (
             <Plain
@@ -341,7 +376,9 @@ export function RichTextToolbar({
                     <Input
                       dir="ltr"
                       inputMode="url"
-                      placeholder="https://" // i18n-ignore: the address scheme
+                      placeholder={
+                        link.placeholder ?? "https://" /* i18n-ignore: the address scheme */
+                      }
                       onKeyDown={(e) => {
                         if (e.key === "Enter") {
                           e.preventDefault();
@@ -351,7 +388,7 @@ export function RichTextToolbar({
                     />
                     {link.isInvalid ? (
                       <p className="type-small text-danger" role="alert">
-                        {t("console.richText.link.invalid")}
+                        {link.invalidMessage ?? t("console.richText.link.invalid")}
                       </p>
                     ) : null}
                   </TextField>
@@ -385,6 +422,31 @@ export function RichTextToolbar({
               onPress={() => onTrigger("@")}
             />
           ) : null}
+          {picture ? (
+            <Tip label={t("console.richText.picture")}>
+              <Button
+                aria-expanded={picture.isAdding === true}
+                aria-label={t("console.richText.picture")}
+                isDisabled={d || picture.isFull === true}
+                isIconOnly
+                size="sm"
+                variant={picture.isAdding ? "secondary" : "ghost"}
+                onPress={picture.onAdd}
+              >
+                <Picture aria-hidden className="size-4" />
+              </Button>
+            </Tip>
+          ) : null}
+        </div>
+      ) : null}
+      {caps.undo ? (
+        <div className="ms-auto flex items-center">
+          <Plain
+            icon={<ArrowShapeTurnUpLeft aria-hidden className="size-4 rtl:-scale-x-100" />}
+            isDisabled={d}
+            label={t("console.richText.undo")}
+            onPress={() => onCommand("undo")}
+          />
         </div>
       ) : null}
     </Toolbar>

@@ -1,6 +1,6 @@
 import { isSkillChallengeKind, VIDEO_METRICS } from "@academorix/domain";
 import { fromPublicId, withTenant } from "@academorix/db";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 
 import { coded, guard } from "../../lib/errors";
 import { MetricReadingRow, SuggestionRow } from "./entities";
@@ -59,7 +59,10 @@ export const purgeSampleDerived = api(
     guard(async () => {
       fromPublicId("tenant", req.tenantId);
       if (req.video.length > MAX_KEYS || req.skills.length > MAX_KEYS)
-        throw APIError.invalidArgument(`at most ${MAX_KEYS} keys of each kind per call`);
+        throw coded.invalidArgument(
+          "development_at_most_keys_of_each_kind_per_call",
+          `at most ${MAX_KEYS} keys of each kind per call`,
+        );
       const video = req.video.map((k) => {
         fromPublicId("athlete", k.athleteId);
         return { athleteId: k.athleteId, at: timeOf(k.measuredAt) };

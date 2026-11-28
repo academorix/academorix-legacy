@@ -1,7 +1,7 @@
 import { fromPublicId, withTenant } from "@academorix/db";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { BoardRow } from "./entities";
 import { getOrm } from "./orm";
 
@@ -30,7 +30,10 @@ export const archiveSampleBoards = api(
     guard(async () => {
       fromPublicId("tenant", req.tenantId);
       if (req.boardIds.length > MAX_BOARDS)
-        throw APIError.invalidArgument(`at most ${MAX_BOARDS} boards per call`);
+        throw coded.invalidArgument(
+          "studio_at_most_boards_per_call",
+          `at most ${MAX_BOARDS} boards per call`,
+        );
       for (const id of req.boardIds) fromPublicId("board", id);
       const ids = [...new Set(req.boardIds)];
       if (!ids.length) return { boards: 0 };

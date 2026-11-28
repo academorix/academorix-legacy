@@ -49,6 +49,9 @@ static_checks() {
   run "repo:check" pnpm repo:check
   run "structure:check" pnpm structure:check
   run "settings:gen:check" pnpm settings:gen:check
+  # Every module of MODULE_FLAGS that ships off somewhere is refused by the server too, not only hidden
+  # by the clients (ACA-2583): MODULE_SERVER_GATES against the services' gate calls, both ways.
+  run "modules:gates:check" pnpm modules:gates:check
   # Every service.declaration.ts against its generated files and the service's endpoints: an endpoint that is
   # neither generated nor listed under handWritten fails here (ACA-2464: the attendance outbox relay, ACA-197 x
   # ACA-1729, reached a train because nothing ran this).

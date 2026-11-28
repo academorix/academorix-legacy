@@ -10,7 +10,7 @@ import { recordAudit } from "./audit-publish";
 import {
   assertModuleOn,
   auditScopePath,
-  assertVenueReach,
+  assertVenueWrite,
   checkId,
   limitOf,
   loadVenueReach,
@@ -52,10 +52,11 @@ import {
  * their availability or already on an overlapping shift (`eligibility.ts`). One live assignment
  * per shift: assigning someone else releases the previous person (audited as one change).
  *
- * Venue reach (`authz.ts` header, setting `workforce.rota.branchManagersSeeAll`): create, list,
- * assign and cancel are narrowed to the venues the caller reaches when the setting is off. A shift
- * of a venue out of reach is `workforce_shift_not_found` (never permission_denied); a create at
- * such a venue is `workforce_venue_not_found`; a list simply leaves those shifts out.
+ * Venue reach (`authz.ts` header, setting `workforce.rota.branchManagersSeeAll`): the list is
+ * narrowed to the venues the caller reaches when the setting is off and simply leaves the others
+ * out. Writes (create, assign, cancel) always check the venue's own node (ACA-2649), whatever the
+ * setting: a shift of a venue outside the caller's grant is `workforce_shift_not_found` (never
+ * permission_denied); a create at such a venue is `workforce_venue_not_found`.
  */
 
 const Q_STATUS: ReadonlySet<string> = new Set(SHIFT_STATUSES);
@@ -135,9 +136,8 @@ export const createShift = api(
             "workforce_invalid_argument",
             "offSite and remoteAllowed are true or false",
           );
-      if (!(await readAcademy()).venues.has(req.venueId))
-        throw coded.notFound("workforce_venue_not_found", "venue not found");
-      assertVenueReach(await loadVenueReach(a, ["workforce.manage"]), req.venueId, () =>
+      // On the venue's own node (ACA-2649): a venue outside the caller's grant is not found.
+      assertVenueWrite(a, "workforce.manage", (await readAcademy()).venues, req.venueId, () =>
         coded.notFound("workforce_venue_not_found", "venue not found"),
       );
       return idempotent(
@@ -336,8 +336,7 @@ export const assignShift = api(
       // Only someone who holds a staff role in this academy now can be put on a shift.
       if (!(await iam.activeStaff({ userIds: [req.staffId] })).userIds.includes(req.staffId))
         throw coded.notFound("workforce_staff_not_found", "staff member not found");
-      const { timeZone } = await readAcademy();
-      const reach = await loadVenueReach(a, ["workforce.manage"]);
+      const { timeZone, venues } = await readAcademy();
       return idempotent(
         idempotencyStore,
         {
@@ -353,7 +352,7 @@ export const assignShift = api(
             // the same shift locks it first too, so the two can't interleave.
             const shift = await em.findOne(ShiftRow, { id: req.id as never }, LOCK);
             if (!shift) throw shiftNotFound();
-            assertVenueReach(reach, shift.venueId as string, shiftNotFound);
+            assertVenueWrite(a, "workforce.manage", venues, String(shift.venueId), shiftNotFound);
             if (shift.status === "cancelled")
               throw coded.failedPrecondition(
                 "workforce_shift_cancelled",
@@ -433,7 +432,7 @@ export const cancelShift = api(
       await assertModuleOn(a);
       checkId("workforceShift", req.id);
       const reason = cleanNote(req.reason, "reason");
-      const reach = await loadVenueReach(a, ["workforce.manage"]);
+      const { venues } = await readAcademy();
       return idempotent(
         idempotencyStore,
         {
@@ -447,7 +446,7 @@ export const cancelShift = api(
           const done = await withTenant(await getOrm(), a, async (em) => {
             const shift = await em.findOne(ShiftRow, { id: req.id as never }, LOCK);
             if (!shift) throw shiftNotFound();
-            assertVenueReach(reach, shift.venueId as string, shiftNotFound);
+            assertVenueWrite(a, "workforce.manage", venues, String(shift.venueId), shiftNotFound);
             if (shift.status === "cancelled")
               return { changed: false, swaps: 0, shift: await withAssignments(em, shift) };
             shift.status = "cancelled";

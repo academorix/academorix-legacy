@@ -1,9 +1,9 @@
 import { decodeCursor, encodeCursor, fromPublicId, pageLimit } from "@academorix/db";
 import type { IdKind } from "@academorix/domain";
-import { config } from "~encore/clients";
+import { config, iam } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
-import { can, tenantCaller } from "../../lib/authz";
+import { can, ownNodeOf, requireOnNode, tenantCaller } from "../../lib/authz";
 import { coded } from "../../lib/errors";
 import { computeVenueReach, inReach, type ReachVenue, type VenueReach } from "./rules-reach";
 import { workforceSettings, type WorkforceSettings } from "./settings-read";
@@ -55,6 +55,21 @@ import { readAcademy } from "./venues";
  *       can't reach is `not_found` (workforce_shift_not_found ...), never permission_denied, so
  *       nothing leaks about whether it exists.
  *
+ * Writes check the record's own node (ACA-2649, CTO 28 Nov), never "held anywhere":
+ *
+ *   assertVenueWrite(a, key, venues, venueId, notFound): void
+ *       A rota write about a venue (create / assign / cancel a shift, approve / reject a swap, a
+ *       manual clock entry on a shift, taking a shift): `key` on the venue's own node (an empty
+ *       scope path is the academy root), whatever `branchManagersSeeAll` says (it widens what a
+ *       branch manager SEES, never what they change); outside it, `notFound()`.
+ *   assertStaffWrite(a, key, staffId, notFound): Promise<void>
+ *       A staff-level write about another staff member (leave decisions, balances, a manual clock
+ *       entry with no shift): `key` on the academy root, or on a node where the staff member holds
+ *       a grant at or under it (iam `pathHolders`: their branch); anyone else is `notFound()`.
+ *   selfCaller()
+ *       A staff member's own records (leave, availability, their assignments and requests) sit on
+ *       their own node: `workforce.self` is checked on their own grant's node.
+ *
  * Paging (`@academorix/db` cursors; rows are read newest-first or oldest-first by one instant,
  * the public id breaks ties, `limit + 1` rows are read):
  *
@@ -73,7 +88,7 @@ const denied = (permission: string) =>
 /** The signed-in staff member: `workforce.self`; `staffId` is the caller's own user id. */
 export function selfCaller(): { a: Caller; staffId: string } {
   const a = tenantCaller();
-  if (!can(a, "workforce.self", null)) throw denied("workforce.self");
+  if (!can(a, "workforce.self", ownNodeOf(a, "workforce.self"))) throw denied("workforce.self");
   return { a, staffId: a.userID };
 }
 
@@ -139,6 +154,43 @@ export function assertVenueReach(
   notFound: () => Error,
 ): void {
   if (!inReach(reach, venueId)) throw notFound();
+}
+
+// --- writes: the record's own node (ACA-2649) --------------------------------------------------------
+
+export type WorkforceKey = "workforce.self" | "workforce.view" | "workforce.manage";
+
+/** A rota write about a venue: `key` on the venue's own node, else `notFound()` (header comment). */
+export function assertVenueWrite(
+  a: Caller,
+  key: WorkforceKey,
+  venues: ReadonlyMap<string, { scopePath: string }>,
+  venueId: string | null,
+  notFound: () => Error,
+): void {
+  const venue = venueId === null ? undefined : venues.get(venueId);
+  if (venueId !== null && !venue) throw notFound();
+  requireOnNode(a, key, venue?.scopePath || auditScopePath(a), notFound);
+}
+
+/**
+ * A staff-level write about `staffId`: `key` on the academy root, or on a node of the caller's
+ * where the staff member holds a grant at or under it; else `notFound()` (header comment).
+ */
+export async function assertStaffWrite(
+  a: Caller,
+  key: WorkforceKey,
+  staffId: string,
+  notFound: () => Error,
+): Promise<void> {
+  const root = auditScopePath(a);
+  if (root && can(a, key, root)) return;
+  for (const node of new Set(a.grantedPaths)) {
+    if (!can(a, key, node)) continue;
+    const { holders } = await iam.pathHolders({ scopePath: node });
+    if (holders.some((h) => h.userId === staffId)) return;
+  }
+  throw notFound();
 }
 
 // --- the module gate ----------------------------------------------------------------------------

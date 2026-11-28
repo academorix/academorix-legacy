@@ -12,6 +12,7 @@ import {
   assertModuleOn,
   auditScopePath,
   assertVenueReach,
+  assertVenueWrite,
   checkId,
   inReach,
   limitOf,
@@ -189,7 +190,7 @@ async function loadDecision(
   expected: string | null,
   check: (row: SwapEntity) => void,
   reach: VenueReach = null,
-): Promise<{ row: SwapEntity; shift: ShiftEntity }> {
+): Promise<{ row: SwapEntity; shift: ShiftEntity; shifts: ShiftEntity[] }> {
   const peek = await em.findOne(SwapRow, { id: id as never });
   if (!peek) throw swapNotFound();
   const shiftIds = [
@@ -212,7 +213,7 @@ async function loadDecision(
     throw coded.aborted("workforce_swap_already_decided", `the request is now ${row.state}`);
   const shift = shifts.find((s) => s.id === row.shiftId);
   if (!shift) throw shiftNotFound();
-  return { row, shift };
+  return { row, shift, shifts };
 }
 
 /** Who may answer a request: the named taker, anyone for an open offer, never the asker. */
@@ -259,7 +260,7 @@ async function peekPeople(a: Caller, id: string, reach: VenueReach = null) {
   if (!row) throw swapNotFound();
   for (const v of venues) assertVenueReach(reach, v, swapNotFound);
   const p = ids(row);
-  return { fromStaffId: p.fromStaffId, toStaffId: p.toStaffId };
+  return { fromStaffId: p.fromStaffId, toStaffId: p.toStaffId, venues };
 }
 
 /** The shift a swap offers in exchange: it must be live, ahead of us, and the taker's. */
@@ -749,7 +750,7 @@ export const acceptSwap = api(
       checkId("workforceSwap", req.id);
       const expected = expectedStateOf(req.expectedState);
       const { needApproval } = await workforceSettings(a.tenantID);
-      const { timeZone } = await readAcademy();
+      const { timeZone, venues } = await readAcademy();
       // With no approval step the accept makes the move: both people must be staff now.
       if (!needApproval) await assertStaff([(await peekPeople(a, req.id)).fromStaffId, staffId]);
       return idempotent(
@@ -769,6 +770,8 @@ export const acceptSwap = api(
               expected,
               responderCheck(staffId, "you can't accept your own request"),
             );
+            // Taking a shift is a write on its venue (ACA-2649): the taker is staff there.
+            assertVenueWrite(a, "workforce.self", venues, String(shift.venueId), swapNotFound);
             const t = transition(row.state, "accept", needApproval);
             if (!t.ok) refuse(t.refusal);
             if (expireIfStarted(row, shift, now)) {
@@ -949,10 +952,13 @@ export const approveSwap = api(
       checkId("workforceSwap", req.id);
       const expected = expectedStateOf(req.expectedState);
       const decisionNote = cleanNote(req.decisionNote, "decisionNote");
-      const { timeZone } = await readAcademy();
-      const reach = await loadVenueReach(a, ["workforce.manage"]);
+      const { timeZone, venues } = await readAcademy();
+      // On the request's venues (ACA-2649): a request outside the caller's grant is not found,
+      // before anything is said about its people.
+      const people = await peekPeople(a, req.id);
+      for (const v of people.venues)
+        assertVenueWrite(a, "workforce.manage", venues, v, swapNotFound);
       // Both people must hold a staff role now (a taker who left can't be given the shift).
-      const people = await peekPeople(a, req.id, reach);
       await assertStaff([people.fromStaffId, people.toStaffId]);
       return idempotent(
         idempotencyStore,
@@ -965,15 +971,11 @@ export const approveSwap = api(
         async () => {
           const now = new Date();
           const out = await withTenant(await getOrm(), a, async (em) => {
-            const { row, shift } = await loadDecision(
-              em,
-              req.id,
-              expected,
-              (r) => {
-                if (managerIsParty(ids(r), a.userID)) throw managerPartyError();
-              },
-              reach,
-            );
+            const { row, shift, shifts } = await loadDecision(em, req.id, expected, (r) => {
+              if (managerIsParty(ids(r), a.userID)) throw managerPartyError();
+            });
+            for (const s of shifts)
+              assertVenueWrite(a, "workforce.manage", venues, String(s.venueId), swapNotFound);
             const t = transition(row.state, "approve", true);
             if (!t.ok) refuse(t.refusal);
             if (expireIfStarted(row, shift, now)) {
@@ -1037,7 +1039,7 @@ export const rejectSwap = api(
       checkId("workforceSwap", req.id);
       const expected = expectedStateOf(req.expectedState);
       const decisionNote = cleanNote(req.decisionNote, "decisionNote");
-      const reach = await loadVenueReach(a, ["workforce.manage"]);
+      const { venues } = await readAcademy();
       return idempotent(
         idempotencyStore,
         {
@@ -1049,15 +1051,12 @@ export const rejectSwap = api(
         async () => {
           const now = new Date();
           const out = await withTenant(await getOrm(), a, async (em) => {
-            const { row, shift } = await loadDecision(
-              em,
-              req.id,
-              expected,
-              (r) => {
-                if (managerIsParty(ids(r), a.userID)) throw managerPartyError();
-              },
-              reach,
-            );
+            const { row, shift, shifts } = await loadDecision(em, req.id, expected, (r) => {
+              if (managerIsParty(ids(r), a.userID)) throw managerPartyError();
+            });
+            // On the request's venues (ACA-2649): outside the caller's grant it is not found.
+            for (const s of shifts)
+              assertVenueWrite(a, "workforce.manage", venues, String(s.venueId), swapNotFound);
             const t = transition(row.state, "reject", true);
             if (!t.ok) refuse(t.refusal);
             const before = row.state;

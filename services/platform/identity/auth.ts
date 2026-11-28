@@ -24,6 +24,7 @@ import { impersonationContextCached, isOperatorCached } from "./impersonation";
 import { verifyAccessJwt } from "./jwks";
 import { membershipOf } from "./membership-store";
 import { operatorFactorEnrolled, operatorSessionInfo } from "./operator-session";
+import { memberSessionLocked } from "./session-lock";
 import { opsAccessGranted } from "./ops-claim";
 import { authorityPrincipalOf } from "./authority-principal-store";
 import {
@@ -280,6 +281,13 @@ export async function authDataFor(
   const support = await supportAccessOf(userID, id.impersonationId);
   const { actingFor, pinnedTenantId } = support;
   const apiKey = id.method === "api_key";
+  // The member session lock (session-lock.ts, CTO 27 Nov 2026): a person's own session only —
+  // never an API key or an Impersonation Session. lib/principal-guard.ts refuses a locked session
+  // every endpoint but the `lock-open` ones. Read beside the rest (fails closed).
+  const lockedP =
+    !apiKey && !actingFor && id.sessionID
+      ? memberSessionLocked({ sessionId: id.sessionID, secondFactorAt: id.secondFactorAt })
+      : Promise.resolve(false);
   // ACA-2141: operator authority also needs the Ops Worker's signed claim for THIS user (identity/ops-claim.ts): a roster
   // member's console session, or a request that did not come through the Ops Worker, is not an Ops session.
   const opsAccess =
@@ -315,6 +323,7 @@ export async function authDataFor(
     const m = await membershipOf(userID, wantedTenant);
     tenantID = m ? wantedTenant : null;
   }
+  const sessionLocked = await lockedP;
   // A key whose creator is no longer an active member of its academy is dead.
   if (apiKey && !tenantID)
     throw coded.unauthenticated(
@@ -339,6 +348,7 @@ export async function authDataFor(
     secondFactorAt:
       actingFor || (operatorPolicy && !operatorPolicy[1]) ? null : (id.secondFactorAt ?? null),
     ...(operatorPolicy ? { operatorSession: operatorPolicy[0] } : {}),
+    ...(sessionLocked ? { sessionLocked: true } : {}),
     actingFor,
     ...(id.apiKeyAccess ? { apiKeyAccess: id.apiKeyAccess } : {}),
   };

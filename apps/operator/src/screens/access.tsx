@@ -1,5 +1,5 @@
 import { useMySecurity } from "@academorix/api/react";
-import { CircleInfo, Lock, ShieldKeyhole } from "@gravity-ui/icons";
+import { CircleInfo, ShieldKeyhole } from "@gravity-ui/icons";
 import { Button, Card, Spinner } from "@heroui/react";
 import { useState } from "react";
 
@@ -17,19 +17,18 @@ import { useT } from "@/lib/i18n";
  * academy, so the console's security page is out of reach). The server refuses every operator
  * route regardless. No navigation is shown here.
  *
- * `locked`: the operator session sat idle past its timeout (or the operator locked it). The same
- * confirm step unlocks it in place; nothing of the console is shown behind this screen.
+ * A locked session is not shown here: it gets the shared lock screen (`screens/lock.tsx`, ui.md
+ * "Lock screen (console and Ops)").
  */
 export function AccessScreen({
   access,
   onSignOut,
 }: {
-  access: "not_operator" | "factor_required" | "locked";
+  access: "not_operator" | "factor_required";
   onSignOut: () => void;
 }) {
   const t = useT();
-  const locked = access === "locked";
-  const factor = access === "factor_required" || locked;
+  const factor = access === "factor_required";
   const security = useMySecurity(factor);
   // Once a set-up starts here it stays on screen while the server's answer moves under it.
   const [enrolling, setEnrolling] = useState(false);
@@ -39,9 +38,7 @@ export function AccessScreen({
     <AuthFrame wide>
       <Card className="space-y-4 p-6">
         <div className="flex items-start gap-3" role="status">
-          {locked ? (
-            <Lock aria-hidden className="mt-1 size-6 shrink-0 text-muted" />
-          ) : factor ? (
+          {factor ? (
             <ShieldKeyhole aria-hidden className="mt-1 size-6 shrink-0 text-warning" />
           ) : (
             <CircleInfo aria-hidden className="mt-1 size-6 shrink-0 text-muted" />
@@ -49,18 +46,14 @@ export function AccessScreen({
           <div className="space-y-2">
             <h1 className="font-display text-2xl font-extrabold uppercase">
               {t(
-                locked
-                  ? "ops.lock.title"
-                  : !factor
-                    ? "ops.gate.notOperator"
-                    : confirming
-                      ? "ops.gate.secondStepTitle"
-                      : "ops.gate.addSecondStep",
+                !factor
+                  ? "ops.gate.notOperator"
+                  : confirming
+                    ? "ops.gate.secondStepTitle"
+                    : "ops.gate.addSecondStep",
               )}
             </h1>
-            {locked ? (
-              <p className="text-sm text-muted">{t("ops.lock.body")}</p>
-            ) : confirming ? null : (
+            {confirming ? null : (
               <p className="text-sm text-muted">
                 {t(factor ? "ops.gate.addSecondStepBody" : "ops.access.notOperatorBody")}
               </p>
@@ -82,13 +75,7 @@ export function AccessScreen({
             </p>
           ) : plan.kind === "confirm" ? (
             <>
-              <ConfirmFactor
-                {...(locked
-                  ? { title: t("ops.lock.confirmTitle"), body: t("ops.lock.confirmBody") }
-                  : {})}
-                passkey={plan.passkey}
-                totp={plan.totp}
-              />
+              <ConfirmFactor passkey={plan.passkey} totp={plan.totp} />
               <div className="border-t border-separator pt-4">
                 <Button size="sm" variant="ghost" onPress={onSignOut}>
                   {t("ops.signOut")}

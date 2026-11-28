@@ -128,6 +128,13 @@ export interface AuthData<Authority = never> {
    */
   operatorSession?: OperatorSessionInfo | null;
   /**
+   * The person locked this session (the console's or Ops's lock screen, by hand or after idle) and
+   * has not proved a second factor since (identity/session-lock.ts). Every endpoint but the
+   * `lock-open` ones refuses it with `session_locked` (lib/principal-guard.ts). Set only by the
+   * authHandler; absent = not locked.
+   */
+  sessionLocked?: boolean;
+  /**
    * Present only on an AuthData issued to a system job by `identity.memberAuthData` (plan
    * 2026-11-11 C10: the scheduled AI workflows): the allow-listed purpose it was issued for
    * (`ai.workflow.coach_brief` …). Never set by the authHandler. An AuthData carrying a purpose

@@ -993,6 +993,9 @@ export const AUDIT_ACTIONS = defineAuditActions({
   // are identity security events (security-events-store.ts), not audit lines.
   "step_up.code_sent": a("Confirmation code emailed", "access", "user", "create", "security"),
   "step_up.confirmed": a("Identity confirmed again", "access", "user", "transition", "security"),
+  // the session lock (identity session-lock.ts): ids and the way (manual / idle / the factor) only
+  "session.locked": a("Session locked", "access", "user", "transition", "security"),
+  "session.unlocked": a("Session unlocked", "access", "user", "transition", "security"),
   "custom_role.created": a("Custom role created", "access", "custom_role", "create", "security"),
   "custom_role.changed": a("Custom role changed", "access", "custom_role", "update", "security"),
   "custom_role.deleted": a("Custom role deleted", "access", "custom_role", "delete", "security"),

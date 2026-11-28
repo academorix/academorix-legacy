@@ -3421,6 +3421,9 @@ export namespace support {
             return await resp.json() as SupportChatIdentityWire
         }
 
+        /**
+         * `lock-open`: Ops reads whether its session is locked here (identity/session-lock.ts).
+         */
         public async supportSession(): Promise<SupportSessionWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/support/session`)

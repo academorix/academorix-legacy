@@ -33,6 +33,23 @@ export function refusedForPrincipal(call: {
   return !call.tags.includes(AUTHORITY_TAG) && !call.tags.includes(PERSONAL_TAG);
 }
 
+/**
+ * Tag for the endpoints a LOCKED session may still call (identity/session-lock.ts, CTO 27 Nov 2026):
+ * reading the session (`GET /identity/me`, its factors, `GET /support/session`, the lock's own
+ * state), unlocking (the step-up endpoints) and locking again. Signing out and the session list are
+ * Better Auth's own routes (`auth: false`, outside this guard). Encore reads tags statically, so
+ * endpoints spell it as the literal "lock-open".
+ */
+export const LOCK_OPEN_TAG = "lock-open";
+
+/** Pure rule: a locked session is refused every endpoint not tagged `lock-open`. */
+export function refusedForSessionLock(call: {
+  locked: boolean | undefined;
+  tags: readonly string[];
+}): boolean {
+  return call.locked === true && !call.tags.includes(LOCK_OPEN_TAG);
+}
+
 /** Pure rule: a realm that requires a second factor leaves only personal endpoints until step-up. */
 export function refusedForRealmFactor(call: {
   factorDue: boolean | undefined;
@@ -49,6 +66,12 @@ export const principalGuard = middleware(
     const tags = meta?.api?.tags ?? [];
     if (refusedForPrincipal({ principal: a?.principal, tags }))
       throw coded.notFound("principal_not_allowed", "not found");
+    // A locked session (the console's or Ops's lock screen): nothing runs until it is unlocked.
+    if (refusedForSessionLock({ locked: a?.sessionLocked, tags }))
+      throw coded.permissionDenied(
+        "session_locked",
+        "this session is locked: unlock it with your second factor to continue",
+      );
     if (refusedForRealmFactor({ factorDue: a?.realmFactorDue, tags }))
       throw coded.failedPrecondition(
         "realm_second_factor_required",

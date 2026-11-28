@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "faf2xu";
+export const SETTINGS_REGISTRY_FINGERPRINT = "w3tq2r";
 
 export type SettingKey =
   | "accessibility.keepMessagesLonger"
@@ -336,6 +336,7 @@ export type SettingKey =
   | "safety.region"
   | "security.factor.graceDays"
   | "security.factor.requireFor"
+  | "security.idleLock.minutes"
   | "security.password.breachCheck"
   | "security.password.minLength"
   | "security.session.maxAgeHours"
@@ -735,6 +736,7 @@ export interface SettingValues {
   "safety.region": string;
   "security.factor.graceDays": number;
   "security.factor.requireFor": ("owner" | "admin" | "branch_manager" | "front_desk" | "finance" | "medical" | "coach")[];
+  "security.idleLock.minutes": number;
   "security.password.breachCheck": boolean;
   "security.password.minLength": number;
   "security.session.maxAgeHours": number;
@@ -13375,6 +13377,42 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "security.idleLock.minutes": {
+    "key": "security.idleLock.minutes",
+    "module": "identity",
+    "type": "integer",
+    "default": 15,
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.security.idleLock.minutes",
+    "description": "setting.security.idleLock.minutes.description",
+    "keywords": [
+      "lock",
+      "idle",
+      "timeout",
+      "screen lock"
+    ],
+    "page": "security",
+    "group": "session",
+    "order": 2,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 5,
+    "max": 60,
+    "unit": "setting.unit.minutes",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "security.password.breachCheck": {
     "key": "security.password.breachCheck",
     "module": "identity",
@@ -17158,7 +17196,8 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
       {
         "id": "session",
         "keys": [
-          "security.session.maxAgeHours"
+          "security.session.maxAgeHours",
+          "security.idleLock.minutes"
         ]
       },
       {
@@ -18078,6 +18117,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.security.factor.graceDays.description",
   "setting.security.factor.requireFor",
   "setting.security.factor.requireFor.description",
+  "setting.security.idleLock.minutes",
+  "setting.security.idleLock.minutes.description",
   "setting.security.password.breachCheck",
   "setting.security.password.breachCheck.description",
   "setting.security.password.minLength",

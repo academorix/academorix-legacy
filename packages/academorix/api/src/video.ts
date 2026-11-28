@@ -21,6 +21,18 @@ export const anySampleResult = (
   results: readonly ({ readonly sample: boolean } | null | undefined)[] | null | undefined,
 ): boolean => !!results?.some((r) => r?.sample === true);
 
+/**
+ * Where a video analysis result was processed (the server's `processedIn`, ADR 0073 and its EU GPU
+ * addendum): "doha" (the CPU job, where the video is stored), "eu" (the GPU job in the
+ * Netherlands), "us" (its fallback, off by default), or null (the demo engine, or no run yet). The
+ * apps say "Analysed on secure servers in the EU" (or "in the US") from it, never from a runner.
+ */
+export type VideoProcessedIn = "doha" | "eu" | "us" | null;
+
+/** The processing place a screen discloses: the EU or the US only (Doha is where the video is). */
+export const processedAbroad = (p: VideoProcessedIn | undefined): "eu" | "us" | null =>
+  p === "eu" || p === "us" ? p : null;
+
 export type VideoMatchStatus = "awaiting_upload" | "processing" | "review" | "approved" | "failed";
 export type VideoState = "none" | "stored" | "purged";
 
@@ -182,6 +194,8 @@ export interface VideoMatchView {
    * Screens show the "Sample result" notice when true and never work it out from `job.runner`.
    */
   sample: boolean;
+  /** Server-set: where the result was analysed. Show `ProcessedInNotice`. */
+  processedIn: VideoProcessedIn;
 }
 
 export interface VideoMetricView {
@@ -233,6 +247,8 @@ export interface VideoIdentities {
   playerStats: boolean;
   /** Server-set: made by the demo engine, not from the video. Show `SampleResultNotice`. */
   sample: boolean;
+  /** Server-set: where the result was analysed. Show `ProcessedInNotice`. */
+  processedIn: VideoProcessedIn;
 }
 
 /** One marked landmark: where it sits in the video, as shares of the frame (0..1). */
@@ -290,6 +306,8 @@ export interface VideoSummary {
     }[];
     /** Server-set: made by the demo engine, not from the video. Show `SampleResultNotice`. */
     sample: boolean;
+    /** Server-set: where the result was analysed. Show `ProcessedInNotice`. */
+    processedIn: VideoProcessedIn;
   }[];
 }
 

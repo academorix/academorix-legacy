@@ -10,15 +10,16 @@ import { videoAllowance, type VideoReleaseReason } from "./allowance";
 import type { BatchClient, BatchJobView } from "./batch-client";
 import { batchRuntime, type BatchRuntime } from "./batch-config";
 import type { CloudRunClient } from "./cloudrun-client";
-import { cloudRunRuntime } from "./cloudrun-config";
+import { cloudRunExecutions } from "./cloudrun-config";
 import { workerNonces } from "./cache";
 import { VideoJobRow, VideoMatchRow, type VideoJob } from "./entities";
 import { inTenant, ingestResult } from "./pipeline";
-import { attemptSeconds, isRemoteRunner, REMOTE_RUNNERS } from "./batch-plan";
+import { attemptSeconds, GPU_INPUT_URL_TTL_S, isRemoteRunner, REMOTE_RUNNERS } from "./batch-plan";
 import { kindInput } from "./kind-input";
 import { isClipKind, outputNamesRefusal } from "./kind-jobs-rules";
 import { kindLoader } from "./kind-registry";
 import type { RunOutcome, VideoJobRunner, VideoJobSpec } from "./runner";
+import { CLOUDRUN_GPU, isCloudRunRunner } from "./runner-choice";
 import {
   deriveAttemptKey,
   deriveEnrolKey,
@@ -376,7 +377,7 @@ async function runningAttempt(
   views: AttemptViews,
 ): Promise<{ attempt: number } | { status: number; error: string }> {
   if (!job.externalId) return { status: 503, error: "not ready" };
-  if (job.runner === "cloudrun") {
+  if (isCloudRunRunner(job.runner)) {
     if (!views.cloudRun) return { status: 503, error: "not ready" };
     const v = await views.cloudRun.getExecution(job.externalId);
     if (!v || v.state === "pending") return { status: 503, error: "not ready" };
@@ -436,6 +437,9 @@ async function dispatchWorkerCall(
         tenantId,
         ownerId: source.ownerId,
         fileId: source.fileId,
+        // The GPU job reads outside Doha: its one signed URL lives 15 minutes, enough to open the
+        // stream at once (ADR 0073 addendum); the CPU job keeps the hour.
+        ...(job.runner === CLOUDRUN_GPU ? { ttlSeconds: GPU_INPUT_URL_TTL_S } : {}),
       });
       return reply(200, {
         // This attempt's key: in this HTTPS answer only, never stored, logged or in Batch.
@@ -602,14 +606,15 @@ export async function cancelOpenBatchJobs(tenantId: string, matchId: string): Pr
   );
   if (!open.length) return 0;
   const rt = batchRuntime();
-  const cr = cloudRunRuntime();
+  // Each execution goes to its own job's client (the CPU job, the EU or the US GPU job).
+  const cr = cloudRunExecutions();
   for (const j of open) {
     if (j.runner === "batch" && rt && j.externalId)
       await rt.client
         .terminateJob(j.externalId, "Academorix: analysis deleted")
         .catch((e) => warn("video: terminate failed", { job: j.id, error: String(e) }));
-    if (j.runner === "cloudrun" && cr && j.externalId)
-      await cr.client
+    if (isCloudRunRunner(j.runner) && cr && j.externalId)
+      await cr
         .cancelExecution(j.externalId)
         .catch((e) => warn("video: cloud run cancel failed", { job: j.id, error: String(e) }));
     await failBatchJob(tenantId, j.id, "cancelled", "cancelled");

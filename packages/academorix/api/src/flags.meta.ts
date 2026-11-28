@@ -664,6 +664,17 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     reason: "waits for the owner's signature on the video privacy assessment",
     removal: "docs/policies/dpia-video-analysis.md",
   },
+  "video.privacy.gpuTransferAssessed": {
+    owner: "coaching",
+    expires: "2027-03-31",
+    reason: "waits for the owner's and counsel's sign-off on EU / US GPU processing",
+    removal: "docs/policies/dpia-video-analysis.md",
+  },
+  "video.gpu.usFallback": {
+    owner: "coaching",
+    permanent: true,
+    reason: "configuration value, not a rollout",
+  },
   "ai.video.summaries": {
     owner: "ai",
     expires: "2027-03-31",

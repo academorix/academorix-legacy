@@ -7,7 +7,7 @@ import { error as logError } from "encore.dev/log";
 
 import { batchRuntime, workerSecret } from "./batch-config";
 import { handleWorkerCall, pollTenant, sweepJobOutputs, type PollOutcome } from "./batch-runner";
-import { cloudRunRuntime } from "./cloudrun-config";
+import { cloudRunExecutions, cloudRunRuntimes } from "./cloudrun-config";
 import { pollCloudRunTenant } from "./cloudrun-runner";
 // Registers how each other kind of job is loaded (ADR 0073 decision 13) before any call arrives.
 import "./kind-loaders";
@@ -57,7 +57,8 @@ export const videoWorkerCallback = api.raw(
         {
           secret: workerSecret(),
           client: batchRuntime()?.client ?? null,
-          cloudRun: cloudRunRuntime()?.client ?? null,
+          // Each execution's start is checked with its own job's client (CPU, EU or US GPU).
+          cloudRun: cloudRunExecutions(),
         },
       );
       status = r.status;
@@ -98,7 +99,8 @@ export async function runBatchPoll(now = new Date()): Promise<Required<PollOutco
     outputsCleared: 0,
   };
   const rt = batchRuntime();
-  const cr = cloudRunRuntime();
+  // Every Cloud Run job of this environment (the Doha CPU job, the EU and US GPU jobs).
+  const crs = cloudRunRuntimes();
   const add = (o: PollOutcome) => {
     total.checked += o.checked;
     total.timedOut += o.timedOut;
@@ -108,7 +110,7 @@ export async function runBatchPoll(now = new Date()): Promise<Required<PollOutco
   for (const tenantId of await tenantsWithOpenBatchJobs())
     try {
       if (rt) add(await pollTenant(tenantId, rt, now));
-      if (cr) add(await pollCloudRunTenant(tenantId, cr, now));
+      for (const cr of crs) add(await pollCloudRunTenant(tenantId, cr, now));
       total.outputsCleared += await sweepJobOutputs(tenantId, now);
     } catch (e) {
       logError("video batch poll failed for a tenant", {

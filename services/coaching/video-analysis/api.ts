@@ -47,6 +47,7 @@ import {
   excludeUnlinked,
   identitiesWire,
   linkTrack,
+  matchResultFacts,
   matchSample,
   matchWire,
   metricWire,
@@ -54,6 +55,7 @@ import {
   startWorkflow,
 } from "./pipeline";
 import { runnerFor } from "./runner";
+import { choiceGates } from "./runner-choice";
 import { mayLeaveVideoAnalysis } from "./sample-result";
 import type {
   VideoCalibrationPointWire,
@@ -235,7 +237,7 @@ export const matchUploaded = api(
       const { m, fixture } = await coachedMatch(a, req.id);
       // The runner first: anything but the local fake is refused before anything changes.
       const choice = await runnerChoice(a, "match");
-      const runner = runnerFor(choice.value, { assessmentSigned: choice.assessmentSigned });
+      const runner = runnerFor(choice.value, choiceGates(choice));
       return once(a, "matchUploaded", req.idempotencyKey, async () => {
         if (m.videoState === "stored" && m.status !== "awaiting_upload") return view(a, m.id);
         if (!m.fileId) throw APIError.failedPrecondition("Upload the video first");
@@ -282,7 +284,7 @@ export const retryMatchAnalysis = api(
       const a = await caller();
       const { m, fixture } = await coachedMatch(a, req.id);
       const choice = await runnerChoice(a, "match");
-      const runner = runnerFor(choice.value, { assessmentSigned: choice.assessmentSigned });
+      const runner = runnerFor(choice.value, choiceGates(choice));
       return once(a, "retryMatchAnalysis", req.idempotencyKey, async () => {
         if (m.status !== "failed")
           throw APIError.failedPrecondition("Only a failed analysis can be tried again");
@@ -718,7 +720,7 @@ export async function summaryFor(a: Caller, fixtureId: string): Promise<VideoSum
           sportKey: m.sportKey,
           approvedAt: (m.approvedAt ?? m.createdAt).toISOString(),
           athletes,
-          sample: await matchSample(em, m.id),
+          ...(await matchResultFacts(em, m.id)),
         });
     }
     return { fixtureId, matches: out };

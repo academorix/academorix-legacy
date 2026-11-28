@@ -50,6 +50,7 @@ import {
 import { deadlineFor, isRemoteRunner, REMOTE_RUNNERS, workerSpecOf } from "./batch-plan";
 import { footageMinutesFor, footageSecondsOf } from "./kind-jobs-rules";
 import type { VideoJobRunner, VideoJobSpec } from "./runner";
+import { processedIn, type ProcessedIn } from "./processing-place";
 import { isSampleResult, resultRun } from "./sample-result";
 import type {
   VideoIdentitiesWire,
@@ -126,14 +127,30 @@ export async function latestJob(em: Em, matchId: string): Promise<VideoJob | nul
  * run whose output the match shows. Every read of a match's analysis output carries it.
  */
 export async function matchSample(em: Em, matchId: string): Promise<boolean> {
+  return (await matchResultFacts(em, matchId)).sample;
+}
+
+/**
+ * What every read of a match's analysis output says about the run that made it: `sample` (the demo
+ * engine's, `sample-result.ts`) and `processedIn` (where it was analysed: Doha, the EU or the US;
+ * null for the demo engine; `processing-place.ts`). Server-set; the apps only draw it.
+ */
+export async function matchResultFacts(
+  em: Em,
+  matchId: string,
+): Promise<{ sample: boolean; processedIn: ProcessedIn | null }> {
   const runs = await em.find(VideoJobRow, { matchId: matchId as never, kind: "match" });
-  return isSampleResult(resultRun(runs)?.runner);
+  const run = resultRun(runs);
+  return {
+    sample: isSampleResult(run?.runner),
+    processedIn: processedIn(run?.runner, run?.externalId),
+  };
 }
 
 export async function matchWire(em: Em, m: VideoMatch): Promise<VideoMatchWire> {
   const job = await latestJob(em, m.id);
   const tries = await em.count(VideoJobRow, { matchId: m.id as never, kind: "match" });
-  const sample = await matchSample(em, m.id);
+  const { sample, processedIn: where } = await matchResultFacts(em, m.id);
   const ids = await em.find(VideoTrackIdentityRow, { matchId: m.id as never });
   const ours = ids.filter((t) => isOurs(m, t));
   // Only for jobs from before the Video Analytics allowance, which still carry credits.
@@ -166,6 +183,7 @@ export async function matchWire(em: Em, m: VideoMatch): Promise<VideoMatchWire> 
     },
     confidenceThreshold: VIDEO_FAMILY_CONFIDENCE,
     sample,
+    processedIn: where,
   };
 }
 
@@ -231,7 +249,7 @@ export async function identitiesWire(
     roster,
     notConsented: roster.filter((r) => !r.consented).length,
     playerStats: statsOn,
-    sample: await matchSample(em, m.id),
+    ...(await matchResultFacts(em, m.id)),
   };
 }
 

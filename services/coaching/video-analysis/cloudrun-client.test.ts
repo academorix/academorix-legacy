@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: proves the Cloud Run client for the Doha CPU job: me-central1 only, one execution per run with the overrides it was given, executions of this job only, Cloud Run's counters mapped to one state, failures mapped to stable codes, errors that never carry a token or an override value, and the metadata token cached.
+// Purpose: proves the Cloud Run client for the Doha CPU job and the EU / US GPU jobs: each job in its one region (me-central1 unless a GPU region is asked for exactly), one execution per run with the overrides it was given, executions of this job only (the project id or its configured number), Cloud Run's counters mapped to one state, failures mapped to stable codes, the US fallback only on a capacity refusal, errors that never carry a token or an override value, and the metadata token cached.
 // Boundary: no network, no real project, no real token; pure (no Encore runtime), so plain vitest runs it.
 // Runtime: vitest
 // Governing contract: docs/adr/0073-video-analysis-cpu-doha.md
@@ -11,20 +11,27 @@ import {
   CLOUD_RUN_API,
   CLOUD_RUN_REGION,
   CloudRunError,
+  executionRegion,
   executionView,
   FAKE_CLOUD_RUN_TARGET,
+  FAKE_GPU_EU_TARGET,
+  FAKE_GPU_US_TARGET,
   FakeCloudRunClient,
   failureCode,
+  GPU_REGIONS,
+  isCapacityRefusal,
   isExecutionOf,
   jobPath,
   metadataToken,
   RestCloudRunClient,
+  withCapacityFallback,
   type CloudRunTarget,
   type FetchLike,
 } from "./cloudrun-client";
 
 const T: CloudRunTarget = {
   project: "academorix-prod-doha",
+  projectNumber: "123456789012",
   region: CLOUD_RUN_REGION,
   job: "academorix-video-worker-production",
 };
@@ -73,6 +80,8 @@ describe("the job is in Doha only (ADR 0073)", () => {
       /project id/,
     );
     expect(() => checkCloudRunTargets({ p: { ...T, job: "../other" } })).toThrow(/job name/);
+    for (const projectNumber of ["", "12345", "1234567890123456789012", "academorix", "12a456789"])
+      expect(() => checkCloudRunTargets({ p: { ...T, projectNumber } })).toThrow(/project number/);
     expect(
       () => new RestCloudRunClient({ ...T, region: "europe-west4" }, async () => ""),
     ).toThrow();
@@ -81,11 +90,97 @@ describe("the job is in Doha only (ADR 0073)", () => {
   it("accepts an execution of this job only (project id or number), never another job or region", () => {
     expect(isExecutionOf(T, EXEC)).toBe(true);
     expect(isExecutionOf(T, EXEC.replace(T.project, "123456789012"))).toBe(true);
+    // Only the configured project number: any other number is another project.
+    expect(isExecutionOf(T, EXEC.replace(T.project, "999999999999"))).toBe(false);
+    expect(
+      isExecutionOf({ ...T, projectNumber: "" }, EXEC.replace(T.project, "123456789012")),
+    ).toBe(false);
     expect(isExecutionOf(T, EXEC.replace(T.project, "someone-else"))).toBe(false);
     expect(isExecutionOf(T, EXEC.replace("me-central1", "europe-west1"))).toBe(false);
     expect(isExecutionOf(T, EXEC.replace(T.job, "other-job"))).toBe(false);
     expect(isExecutionOf(T, `${EXEC}/../../x`)).toBe(false);
     expect(isExecutionOf(T, "aws-job-1")).toBe(false);
+  });
+});
+
+describe("the GPU jobs: the EU, and the US fallback (ADR 0073 addendum)", () => {
+  it("a GPU job is accepted only in its own GPU region, asked for exactly", () => {
+    const eu = FAKE_GPU_EU_TARGET;
+    const us = FAKE_GPU_US_TARGET;
+    expect(eu.region).toBe(GPU_REGIONS.eu);
+    expect(us.region).toBe(GPU_REGIONS.us);
+    expect(checkCloudRunTargets({ staging: eu }, GPU_REGIONS.eu)).toEqual({ staging: eu });
+    expect(checkCloudRunTargets({ staging: us }, GPU_REGIONS.us)).toEqual({ staging: us });
+    // The default is still Doha: a GPU target without its region asked for is refused.
+    expect(() => checkCloudRunTargets({ staging: eu })).toThrow(/me-central1/);
+    // One region per call: the EU check refuses the US job and the reverse.
+    expect(() => checkCloudRunTargets({ staging: us }, GPU_REGIONS.eu)).toThrow(/europe-west4/);
+    expect(() => checkCloudRunTargets({ staging: eu }, GPU_REGIONS.us)).toThrow(/us-central1/);
+    // No region outside the three is ever allowed, even when asked for.
+    for (const region of ["europe-west1", "asia-east1", "me-central2"])
+      expect(() => checkCloudRunTargets({ s: { ...eu, region } }, region)).toThrow(/may not be/);
+    expect(() => new RestCloudRunClient(eu, async () => "", fetch, GPU_REGIONS.eu)).not.toThrow();
+    expect(() => new RestCloudRunClient(eu, async () => "", fetch, GPU_REGIONS.us)).toThrow();
+  });
+
+  it("an EU execution belongs to the EU job only, a US one to the US job only", () => {
+    const euExec = `${jobPath(FAKE_GPU_EU_TARGET)}/executions/academorix-vision-gpu-x1`;
+    const usExec = `${jobPath(FAKE_GPU_US_TARGET)}/executions/academorix-vision-gpu-x2`;
+    expect(isExecutionOf(FAKE_GPU_EU_TARGET, euExec)).toBe(true);
+    expect(isExecutionOf(FAKE_GPU_US_TARGET, euExec)).toBe(false);
+    expect(isExecutionOf(FAKE_GPU_US_TARGET, usExec)).toBe(true);
+    expect(isExecutionOf(FAKE_CLOUD_RUN_TARGET, euExec)).toBe(false);
+    expect(executionRegion(euExec)).toBe("europe-west4");
+    expect(executionRegion(usExec)).toBe("us-central1");
+    expect(executionRegion("aws-job-1")).toBeNull();
+    expect(executionRegion(null)).toBeNull();
+  });
+
+  it("the fake client runs the GPU job in its region", async () => {
+    const fake = new FakeCloudRunClient(FAKE_GPU_EU_TARGET);
+    const { execution } = await fake.runJob({ env: [], timeoutSeconds: 900 });
+    expect(execution).toContain("/locations/europe-west4/jobs/academorix-vision-gpu/");
+    expect(isExecutionOf(FAKE_GPU_EU_TARGET, execution)).toBe(true);
+  });
+});
+
+describe("the US fallback answers a capacity refusal only", () => {
+  const noCapacity = new CloudRunError("run", 429, "RESOURCE_EXHAUSTED");
+  it("knows a capacity refusal from any other failure", () => {
+    expect(isCapacityRefusal(noCapacity)).toBe(true);
+    expect(isCapacityRefusal(new CloudRunError("run", 503, "RUN_FAILED"))).toBe(true);
+    expect(isCapacityRefusal(new CloudRunError("run", 400, "UNAVAILABLE"))).toBe(true);
+    expect(isCapacityRefusal(new CloudRunError("run", 403, "PERMISSION_DENIED"))).toBe(false);
+    expect(isCapacityRefusal(new CloudRunError("run", 404, "NOT_FOUND"))).toBe(false);
+    expect(isCapacityRefusal(new Error("boom"))).toBe(false);
+  });
+
+  it("runs on the EU job; on no capacity, on the US job when one is given", async () => {
+    const seen: string[] = [];
+    let fellBack = 0;
+    const run = (t: string) => {
+      seen.push(t);
+      return t === "eu" ? Promise.reject(noCapacity) : Promise.resolve(`ran-${t}`);
+    };
+    await expect(withCapacityFallback("eu", "us", run, () => fellBack++)).resolves.toBe("ran-us");
+    expect(seen).toEqual(["eu", "us"]);
+    expect(fellBack).toBe(1);
+  });
+
+  it("without a fallback (the switch off) the refusal stands; other failures never fall back", async () => {
+    await expect(withCapacityFallback("eu", null, () => Promise.reject(noCapacity))).rejects.toBe(
+      noCapacity,
+    );
+    const denied = new CloudRunError("run", 403, "PERMISSION_DENIED");
+    const seen: string[] = [];
+    await expect(
+      withCapacityFallback("eu", "us", (t) => {
+        seen.push(t);
+        return Promise.reject(denied);
+      }),
+    ).rejects.toBe(denied);
+    expect(seen).toEqual(["eu"]);
+    await expect(withCapacityFallback("eu", "us", (t) => Promise.resolve(t))).resolves.toBe("eu");
   });
 });
 

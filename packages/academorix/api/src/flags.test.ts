@@ -463,12 +463,12 @@ describe("AI phase 4, Match Day, stories and video flags (plan ai-full-scope Â§Â
     expect(overrideRefusal(FLAG_CATALOGUE, "video.analysis.runner", "global", "rfdetr")).toBeNull();
   });
 
-  it("each kind of video work has its own runner flag: fake everywhere, global only, cloudrun allowed (ADR 0073)", () => {
+  it("each kind of video work has its own runner flag: fake everywhere, global only, cloudrun and cloudrun-gpu allowed (ADR 0073 and its addendum)", () => {
     const RUNNERS = [
-      ["video.analysis.runner", ["fake", "rfdetr", "batch", "cloudrun"]],
-      ["video.highlights.runner", ["fake", "cloudrun"]],
-      ["video.skills.runner", ["fake", "cloudrun"]],
-      ["video.trialDay.runner", ["fake", "cloudrun"]],
+      ["video.analysis.runner", ["fake", "rfdetr", "batch", "cloudrun", "cloudrun-gpu"]],
+      ["video.highlights.runner", ["fake", "cloudrun", "cloudrun-gpu"]],
+      ["video.skills.runner", ["fake", "cloudrun", "cloudrun-gpu"]],
+      ["video.trialDay.runner", ["fake", "cloudrun", "cloudrun-gpu"]],
     ] as const;
     for (const [key, values] of RUNNERS) {
       const def: FlagDefinition = FLAG_CATALOGUE[key];
@@ -491,6 +491,16 @@ describe("AI phase 4, Match Day, stories and video flags (plan ai-full-scope Â§Â
         key,
         null,
       ]);
+      expect([key, overrideRefusal(FLAG_CATALOGUE, key, "global", "cloudrun-gpu")]).toEqual([
+        key,
+        null,
+      ]);
+      for (const layer of ["tenant", "user"] as const)
+        expect([key, layer, overrideRefusal(FLAG_CATALOGUE, key, layer, "cloudrun-gpu")]).toEqual([
+          key,
+          layer,
+          "not_overridable",
+        ]);
     }
     // The local and batch runners never get a reel, a skills clip or a trial video.
     for (const key of [
@@ -532,6 +542,30 @@ describe("AI phase 4, Match Day, stories and video flags (plan ai-full-scope Â§Â
       overrideRefusal(FLAG_CATALOGUE, "video.privacy.assessmentSigned", "global", true),
     ).toBeNull();
     expect(FLAG_CATALOGUE["video.privacy.assessmentSigned"].label).toContain(
+      "dpia-video-analysis.md",
+    );
+  });
+
+  it("the EU / US GPU switches are off in every environment and global only (ADR 0073 addendum)", () => {
+    for (const key of ["video.privacy.gpuTransferAssessed", "video.gpu.usFallback"] as const) {
+      const def: FlagDefinition = FLAG_CATALOGUE[key];
+      expect([key, def.kind, def.type, def.tenantOverridable, def.userOverridable]).toEqual([
+        key,
+        "capability",
+        "boolean",
+        false,
+        false,
+      ]);
+      for (const env of ENVS) expect([key, env, defaultFlags(env)[key]]).toEqual([key, env, false]);
+      for (const layer of ["tenant", "user"] as const)
+        expect([key, layer, overrideRefusal(FLAG_CATALOGUE, key, layer, true)]).toEqual([
+          key,
+          layer,
+          "not_overridable",
+        ]);
+      expect([key, overrideRefusal(FLAG_CATALOGUE, key, "global", true)]).toEqual([key, null]);
+    }
+    expect(FLAG_CATALOGUE["video.privacy.gpuTransferAssessed"].label).toContain(
       "dpia-video-analysis.md",
     );
   });

@@ -3,10 +3,11 @@ import { APIError } from "encore.dev/api";
 
 import type { AuthData } from "../../lib/auth-data";
 import { VIDEO_ALLOWANCE_MISSING, videoAllowanceRegistered } from "./allowance";
-import { cloudRunRuntime, type CloudRunRuntime } from "./cloudrun-config";
+import { cloudRunnerOf, cloudRunSelection, type CloudRunRuntime } from "./cloudrun-config";
+import { CloudRunJobRunner } from "./cloudrun-runner";
 import { submitCloudRunKindJob } from "./kind-jobs";
 import { RUNNER_NOT_CONFIGURED } from "./runner";
-import { CLOUDRUN, cloudRunRefusal } from "./runner-choice";
+import { cloudRunRefusal, isCloudRunRunner } from "./runner-choice";
 
 /*
  * The clip step seam (video.highlights). GPU and ffmpeg work runs outside Encore: the service
@@ -72,7 +73,7 @@ export interface ClipRunContext {
 }
 
 export interface HighlightClipRunner {
-  readonly name: "fake" | "batch" | "cloudrun";
+  readonly name: "fake" | "batch" | "cloudrun" | "cloudrun-gpu";
   run(spec: HighlightJobSpecV1, ctx: ClipRunContext): Promise<ClipRunOutcome | ClipSubmitted>;
 }
 
@@ -129,9 +130,15 @@ export class LocalFakeClipRunner implements HighlightClipRunner {
 }
 
 export class CloudRunClipRunner implements HighlightClipRunner {
-  readonly name = "cloudrun" as const;
+  /** "cloudrun" (the Doha CPU job) or "cloudrun-gpu" (the EU GPU job), from the job's region. */
+  readonly name: "cloudrun" | "cloudrun-gpu";
 
-  constructor(private readonly rt: CloudRunRuntime) {}
+  constructor(
+    private readonly rt: CloudRunRuntime,
+    private readonly fallback: CloudRunRuntime | null = null,
+  ) {
+    this.name = cloudRunnerOf(rt);
+  }
 
   async run(spec: HighlightJobSpecV1, ctx: ClipRunContext): Promise<ClipSubmitted> {
     const job = ctx.job;
@@ -153,6 +160,7 @@ export class CloudRunClipRunner implements HighlightClipRunner {
         },
       },
       this.rt,
+      new CloudRunJobRunner(this.rt, this.fallback),
     );
     return { submitted: true, jobId };
   }
@@ -176,12 +184,15 @@ export const _setClipRunner = (r: HighlightClipRunner | null): void => {
 /**
  * The clip runner for the kind's flag value (`highlights` or `trialDay`): "fake", or "cloudrun"
  * with a signed video privacy assessment (`assessmentSigned`, read by the server), this
- * environment's Cloud Run job and a registered allowance. Anything else is refused up front.
+ * environment's Cloud Run job and a registered allowance; "cloudrun-gpu" the same with the transfer
+ * assessment (`gpuTransferAssessed`) and the GPU job. Anything else is refused up front.
  */
 export function clipRunnerFor(
   value: string,
   opts: {
     assessmentSigned?: boolean;
+    gpuTransferAssessed?: boolean;
+    usFallback?: boolean;
     kind?: "highlights" | "trialDay";
     /** Tests: the Cloud Run runtime to use (else this environment's). */
     cloudRun?: CloudRunRuntime | null;
@@ -189,22 +200,26 @@ export function clipRunnerFor(
 ): HighlightClipRunner {
   if (override) return override;
   const v = value.trim();
-  // The runtime is read only when "cloudrun" is asked for.
-  const rt =
-    v === CLOUDRUN ? (opts.cloudRun !== undefined ? opts.cloudRun : cloudRunRuntime()) : null;
+  // The runtime is read only when a Cloud Run runner is asked for.
+  const sel = !isCloudRunRunner(v)
+    ? null
+    : opts.cloudRun !== undefined
+      ? { primary: opts.cloudRun, fallback: null }
+      : cloudRunSelection(v, opts.usFallback ?? false);
   const cloud = cloudRunRefusal(
     {
       kind: opts.kind ?? "highlights",
       value: v,
       assessmentSigned: opts.assessmentSigned ?? false,
+      gpuTransferAssessed: opts.gpuTransferAssessed ?? false,
     },
-    rt !== null,
+    !!sel?.primary,
   );
   if (cloud) throw APIError.failedPrecondition(cloud);
-  if (rt) {
-    // CPU time in Doha costs money: no allowance wired, no job (allowance.ts, fail closed).
+  if (sel?.primary) {
+    // Compute time costs money: no allowance wired, no job (allowance.ts, fail closed).
     if (!videoAllowanceRegistered()) throw APIError.failedPrecondition(VIDEO_ALLOWANCE_MISSING);
-    return new CloudRunClipRunner(rt);
+    return new CloudRunClipRunner(sel.primary, sel.fallback);
   }
   if (v === "fake") return new LocalFakeClipRunner();
   throw APIError.failedPrecondition(

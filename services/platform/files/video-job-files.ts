@@ -6,6 +6,7 @@ import { careFiles, errorClass, isObjectNotFound } from "./bucket";
 import { FileRow } from "./entities";
 import { getOrm } from "./orm";
 import { SKILL_CLIP_PURPOSE } from "./skill-clip-purpose";
+import { inputUrlTtl } from "./video-job-ttl";
 import { MATCH_VIDEO_PURPOSE, videoStorage } from "./video-storage";
 
 /*
@@ -14,7 +15,8 @@ import { MATCH_VIDEO_PURPOSE, videoStorage } from "./video-storage";
  * with the tenant and ids from its own job rows (never from the worker or a client), for
  *
  *   - short-lived GET URLs of the match video (`videoJobInputUrls`, 1 hour: the stored parts of the
- *     local fake, or one presigned GET of the real bucket's object; the storage seam makes them), and
+ *     local fake, or one presigned GET of the real bucket's object; the storage seam makes them; the
+ *     EU GPU job asks for 15 minutes, ADR 0073 addendum, and never gets longer than the hour), and
  *   - short-lived PUT URLs for the job's outputs (`videoJobOutputUrls`, 15 minutes), under
  *     `<tenant uuid>/video-jobs/<job uuid>/<name>` in the same private `care-files` bucket.
  *
@@ -32,7 +34,7 @@ import { MATCH_VIDEO_PURPOSE, videoStorage } from "./video-storage";
  * as `purgeMatchVideo`.
  */
 
-export const INPUT_URL_TTL_S = 60 * 60;
+export { INPUT_URL_TTL_S } from "./video-job-ttl";
 export const OUTPUT_URL_TTL_S = 15 * 60;
 const MAX_RESULT_BYTES = 10 * 1024 * 1024;
 /** Output names a job may write: the result (every job). */
@@ -126,6 +128,8 @@ export const videoJobInputUrls = api(
     tenantId: string;
     ownerId: string;
     fileId: string;
+    /** Seconds the URLs live: shorter than the hour only (60 to 3,600); the hour when unset. */
+    ttlSeconds?: number;
   }): Promise<{ parts: VideoJobPartUrl[]; expiresAt: string }> =>
     guard(async () => {
       fromPublicId("tenant", req.tenantId);
@@ -143,14 +147,15 @@ export const videoJobInputUrls = api(
       if (!f) throw coded.notFound("files_video_not_found", "video not found");
       // The storage knows its layout: the local fake's parts (`<object key>/p/<n>`) as signed
       // `care-files` URLs, or the real bucket's one object as one presigned GET (video-storage.ts).
+      const ttl = inputUrlTtl(req.ttlSeconds);
       const storage = await videoStorage();
       const parts: VideoJobPartUrl[] = await storage.readUrls(
         f.objectKey,
         f.sizeBytes,
         storage.partSizeFor(f.sizeBytes),
-        INPUT_URL_TTL_S,
+        ttl,
       );
-      return { parts, expiresAt: new Date(Date.now() + INPUT_URL_TTL_S * 1000).toISOString() };
+      return { parts, expiresAt: new Date(Date.now() + ttl * 1000).toISOString() };
     }),
 );
 

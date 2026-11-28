@@ -49,7 +49,7 @@ import type {
 } from "./highlight-wire";
 import { getOrm } from "./orm";
 import { matchSample } from "./pipeline";
-import { CLOUDRUN } from "./runner-choice";
+import { choiceGates, CLOUDRUN, cloudRunRunnerOfRow, isCloudRunRunner } from "./runner-choice";
 import { isSampleResult } from "./sample-result";
 
 /*
@@ -166,14 +166,19 @@ export async function cutReels(
   fixture: CoachedFixture,
 ): Promise<HighlightCutWire> {
   const choice = await runnerChoice(a, "highlights");
-  const runner = clipRunnerFor(choice.value, { assessmentSigned: choice.assessmentSigned });
+  const runner = clipRunnerFor(choice.value, choiceGates(choice));
   // On the CPU job the worker finds every person's box by re-running the match's own analysis,
   // which it can do only for a match analysed on the CPU job: anything else is refused here,
   // before any row exists.
-  const cpuAnalysis = runner.name === CLOUDRUN ? await cpuAnalysisSpec(a.tenantID, matchId) : null;
-  if (runner.name === CLOUDRUN && !cpuAnalysis)
+  // The same holds on the GPU job: the match must have been analysed on the GPU job.
+  const cpuAnalysis = isCloudRunRunner(runner.name)
+    ? await cpuAnalysisSpec(a.tenantID, matchId, runner.name)
+    : null;
+  if (isCloudRunRunner(runner.name) && !cpuAnalysis)
     throw APIError.failedPrecondition(
-      "Highlights on the CPU job need the match analysed on the CPU job first",
+      runner.name === CLOUDRUN
+        ? "Highlights on the CPU job need the match analysed on the CPU job first"
+        : "Highlights on the GPU job need the match analysed on the GPU job first",
     );
   const prep = await inTenant(a.tenantID, async (em) => ({
     m: await em.findOneOrFail(VideoMatchRow, { id: matchId as never }),
@@ -386,12 +391,13 @@ const expectedTracks = (ids: readonly { trackId: string; avgXM: number; avgYM: n
   ids.map((t) => ({ trackId: t.trackId, avgXM: t.avgXM, avgYM: t.avgYM }));
 
 /**
- * The analysis spec a highlight cut on the CPU job re-runs to find every person's box: the spec of
- * the match's own run that made its tracks, when that run was on the CPU job too (the same worker,
- * weights and rate give the same tracks; the worker refuses a re-run whose tracks differ). Null
- * for a match analysed by anything else: its tracks can't be found again, so it is refused.
+ * The analysis spec a highlight cut on a Cloud Run job re-runs to find every person's box: the spec
+ * of the match's own run that made its tracks, when that run was on the same job (`runnerName`: the
+ * CPU job, or the GPU job; the same worker, weights and rate give the same tracks; the worker
+ * refuses a re-run whose tracks differ). Null for a match analysed by anything else: its tracks
+ * can't be found again, so it is refused.
  */
-async function cpuAnalysisSpec(tenantId: string, matchId: string) {
+async function cpuAnalysisSpec(tenantId: string, matchId: string, runnerName: string) {
   const run = await inTenant(tenantId, (em) =>
     em.findOne(
       VideoJobRow,
@@ -399,7 +405,7 @@ async function cpuAnalysisSpec(tenantId: string, matchId: string) {
       { orderBy: { createdAt: "desc" } },
     ),
   );
-  return run?.runner === "cloudrun" && run.workerSpec ? run.workerSpec : null;
+  return run?.runner === runnerName && run.workerSpec ? run.workerSpec : null;
 }
 
 /**
@@ -438,7 +444,7 @@ async function finishCut(
       refused: true,
     };
   }
-  if (runnerName !== CLOUDRUN)
+  if (!isCloudRunRunner(runnerName))
     try {
       await ai.meterExternal(
         {
@@ -547,12 +553,18 @@ async function finishCut(
  */
 export async function loadCloudRunCut(
   a: Caller,
-  job: { id: string; matchId?: string | null; workerSpec?: Record<string, unknown> | null },
+  job: {
+    id: string;
+    matchId?: string | null;
+    runner?: string | null;
+    workerSpec?: Record<string, unknown> | null;
+  },
   result: Record<string, unknown>,
 ): Promise<string | null> {
   const parsed = HighlightJobSpecV1.safeParse(job.workerSpec?.cut);
   if (!parsed.success || !job.matchId) return "invalid_result";
-  const out = await finishCut(a, job.matchId, parsed.data, result, CLOUDRUN, 0, (x) =>
+  const runnerName = cloudRunRunnerOfRow(job.runner);
+  const out = await finishCut(a, job.matchId, parsed.data, result, runnerName, 0, (x) =>
     files
       .storeVideoJobOutput(
         {

@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: the Cloud Run Admin API (v2) calls the video service makes for the Doha CPU job — run one execution with per-job overrides, read an execution, cancel it — plus the target check (me-central1 only) and a scripted fake for tests.
+// Purpose: the Cloud Run Admin API (v2) calls the video service makes for its Cloud Run jobs (the Doha CPU job, and the EU GPU job with its US fallback) — run one execution with per-job overrides, read an execution, cancel it — plus the target check (each job in its one allowed region) and a scripted fake for tests.
 // Boundary: no SDK and no key file: the access token comes from the runtime identity (metadata server); every fetch is injectable; errors carry the action, HTTP status and Google's reason code only, never an override value, a token or a URL.
 // Runtime: encore service (video-analysis), also plain node for tests
 // Governing contract: docs/adr/0073-video-analysis-cpu-doha.md
@@ -21,22 +21,46 @@
  *   get      GET  https://run.googleapis.com/v2/{execution}            -> state, retries, reason
  *   cancel   POST https://run.googleapis.com/v2/{execution}:cancel
  *
- * An execution name is accepted only under this environment's job in me-central1 (the project
- * segment may be the project id or its number), so a stored external id can never steer a call to
- * another job, project or region.
+ * An execution name is accepted only under this environment's job in that job's region (the project
+ * segment may be the configured project id or the configured project NUMBER, nothing else), so a
+ * stored external id can never steer a call to another job, project or region.
+ *
+ * The same client serves the GPU jobs (ADR 0073 addendum, owner decision 27 Nov 2026): the EU job in
+ * europe-west4 and the declared US fallback in us-central1. Each client is built for one target and
+ * one allowed region; the default allowed region is me-central1, so nothing points outside Doha
+ * unless the GPU configuration (cloudrun-config.ts) asks for exactly one of the two GPU regions.
  */
 
 export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
-/** The only region the job may run in: children's footage stays in Doha (ADR 0073). */
+/** The CPU job's region: stored footage stays in Doha (ADR 0073). */
 export const CLOUD_RUN_REGION = "me-central1";
+
+/**
+ * The GPU jobs' regions (ADR 0073 addendum): processing in the EU (the Netherlands), and the declared
+ * US fallback, off unless `video.gpu.usFallback` is on. Nothing is stored in either.
+ */
+export const GPU_REGIONS = { eu: "europe-west4", us: "us-central1" } as const;
+export type GpuPlace = keyof typeof GPU_REGIONS;
+
+/** Every region a Cloud Run video job may be in: Doha (CPU), the EU and the US fallback (GPU). */
+export const CLOUD_RUN_REGIONS: readonly string[] = [
+  CLOUD_RUN_REGION,
+  GPU_REGIONS.eu,
+  GPU_REGIONS.us,
+];
 export const CLOUD_RUN_API = "https://run.googleapis.com/v2";
 
 /** Where this environment's job is. */
 export interface CloudRunTarget {
   /** The GCP project id. */
   project: string;
-  /** Always me-central1. */
+  /**
+   * The GCP project number (a public id). Cloud Run may name executions by number; only this one
+   * number is accepted besides the project id (isExecutionOf).
+   */
+  projectNumber: string;
+  /** me-central1 for the CPU job; europe-west4 or us-central1 for a GPU job. */
   region: string;
   /** The Cloud Run job's name (`academorix-video-worker-<env>`). */
   job: string;
@@ -44,28 +68,38 @@ export interface CloudRunTarget {
 
 const PROJECT_ID = /^[a-z][a-z0-9-]{4,28}[a-z0-9]$/;
 const JOB_NAME = /^[a-z](?:[-a-z0-9]{0,61}[a-z0-9])?$/;
+const PROJECT_NUMBER = /^\d{6,20}$/;
 
 /**
- * Validate a map of environment name -> target. Anything outside me-central1, or a name that is
- * not a project id / job name, throws: the service would rather not start than run video elsewhere.
+ * Validate a map of environment name -> target, every target in `region` (me-central1 unless the
+ * caller is the GPU configuration, which passes exactly one GPU region). Any other region, or a
+ * name that is not a project id / project number / job name, throws: the service would rather not
+ * start than run video elsewhere.
  */
 export function checkCloudRunTargets(
   map: Readonly<Record<string, CloudRunTarget>>,
+  region: string = CLOUD_RUN_REGION,
 ): Readonly<Record<string, CloudRunTarget>> {
+  if (!CLOUD_RUN_REGIONS.includes(region))
+    throw new Error(`video Cloud Run jobs may not be in ${region.slice(0, 30)}`);
   for (const [env, t] of Object.entries(map)) {
-    if (t.region !== CLOUD_RUN_REGION)
-      throw new Error(`video Cloud Run job for ${env} must be in ${CLOUD_RUN_REGION}`);
+    if (t.region !== region) throw new Error(`video Cloud Run job for ${env} must be in ${region}`);
     if (!PROJECT_ID.test(t.project))
       throw new Error(`video Cloud Run job for ${env}: not a project id`);
+    if (!PROJECT_NUMBER.test(t.projectNumber ?? ""))
+      throw new Error(`video Cloud Run job for ${env}: not a project number`);
     if (!JOB_NAME.test(t.job)) throw new Error(`video Cloud Run job for ${env}: not a job name`);
   }
   return map;
 }
 
 export const jobPath = (t: CloudRunTarget) =>
-  `projects/${t.project}/locations/${CLOUD_RUN_REGION}/jobs/${t.job}`;
+  `projects/${t.project}/locations/${t.region}/jobs/${t.job}`;
 
-/** True when `name` is an execution of this target's job (project id or number). */
+/**
+ * True when `name` is an execution of this target's job: the project segment is the configured
+ * project id or the configured project number (no other number), in the target's region.
+ */
 export function isExecutionOf(t: CloudRunTarget, name: string): boolean {
   const m =
     /^projects\/([a-z0-9-]{1,30})\/locations\/([a-z0-9-]+)\/jobs\/([a-z0-9-]{1,63})\/executions\/([a-z0-9-]{1,63})$/.exec(
@@ -73,11 +107,50 @@ export function isExecutionOf(t: CloudRunTarget, name: string): boolean {
     );
   if (!m) return false;
   const [, project, region, job] = m;
+  const ownNumber = PROJECT_NUMBER.test(t.projectNumber ?? "") && project === t.projectNumber;
   return (
-    (project === t.project || /^\d{6,20}$/.test(project ?? "")) &&
-    region === CLOUD_RUN_REGION &&
+    (project === t.project || ownNumber) &&
+    CLOUD_RUN_REGIONS.includes(t.region) &&
+    region === t.region &&
     job === t.job
   );
+}
+
+/** The region an execution name is in (null when it is not an execution name). */
+export function executionRegion(name: string | null | undefined): string | null {
+  const m = /^projects\/[a-z0-9-]{1,30}\/locations\/([a-z0-9-]+)\/jobs\//.exec(name ?? "");
+  return m?.[1] ?? null;
+}
+
+/** Cloud Run refusals that mean "no capacity here now", the only ones the US fallback answers. */
+export function isCapacityRefusal(e: unknown): boolean {
+  if (!(e instanceof CloudRunError)) return false;
+  return (
+    e.status === 429 ||
+    e.status === 503 ||
+    e.reason === "RESOURCE_EXHAUSTED" ||
+    e.reason === "UNAVAILABLE"
+  );
+}
+
+/**
+ * Run on `primary`; only when it refuses for capacity and a `fallback` is given (the US GPU job
+ * while `video.gpu.usFallback` is on), run on the fallback. Any other error is thrown as is (a
+ * permission or configuration error must reach the operator, never be hidden by another region).
+ */
+export async function withCapacityFallback<T, R>(
+  primary: T,
+  fallback: T | null,
+  run: (target: T) => Promise<R>,
+  onFallback: () => void = () => undefined,
+): Promise<R> {
+  try {
+    return await run(primary);
+  } catch (e) {
+    if (!fallback || !isCapacityRefusal(e)) throw e;
+    onFallback();
+    return run(fallback);
+  }
 }
 
 export interface RunJobInput {
@@ -199,12 +272,17 @@ export function metadataToken(
 
 /** The Cloud Run Admin API v2 over `fetch`, for one job. */
 export class RestCloudRunClient implements CloudRunClient {
+  /**
+   * `region` is the one region this client may call: me-central1 (the CPU job) unless the GPU
+   * configuration passes its job's region (cloudrun-config.ts), checked against the target.
+   */
   constructor(
     private readonly target: CloudRunTarget,
     private readonly token: TokenSource,
     private readonly fetchImpl: FetchLike = fetch,
+    region: string = CLOUD_RUN_REGION,
   ) {
-    checkCloudRunTargets({ target });
+    checkCloudRunTargets({ target }, region);
   }
 
   private async call(action: string, method: "GET" | "POST", path: string, body?: unknown) {
@@ -258,9 +336,21 @@ export class RestCloudRunClient implements CloudRunClient {
 /** The target the fake client (and the tests) use. */
 export const FAKE_CLOUD_RUN_TARGET: CloudRunTarget = {
   project: "academorix-test",
+  projectNumber: "100000000001",
   region: CLOUD_RUN_REGION,
   job: "academorix-video-worker-test",
 };
+
+/** The EU GPU job the tests use (ADR 0073 addendum). */
+export const FAKE_GPU_EU_TARGET: CloudRunTarget = {
+  project: "academorix-test",
+  projectNumber: "100000000001",
+  region: GPU_REGIONS.eu,
+  job: "academorix-vision-gpu",
+};
+
+/** The US fallback GPU job the tests use. */
+export const FAKE_GPU_US_TARGET: CloudRunTarget = { ...FAKE_GPU_EU_TARGET, region: GPU_REGIONS.us };
 
 /** A Cloud Run client for tests: records runs and answers scripted executions. */
 export class FakeCloudRunClient implements CloudRunClient {

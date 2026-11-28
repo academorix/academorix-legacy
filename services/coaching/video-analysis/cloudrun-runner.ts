@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: the "cloudrun" runner — the Doha CPU job on Cloud Run (ADR 0073): run one execution per job of any kind (a match, a highlight cut, a skills clip, a trial day) with per-job overrides, and the poll that settles executions whose callback was lost (failed, cancelled, timed out, finished without a result).
+// Purpose: the Cloud Run runners — "cloudrun", the Doha CPU job (ADR 0073), and "cloudrun-gpu", the EU GPU job with its US fallback (ADR 0073 addendum): run one execution per job of any kind (a match, a highlight cut, a skills clip, a trial day) with per-job overrides, and the poll that settles executions whose callback was lost (failed, cancelled, timed out, finished without a result).
 // Boundary: hands Cloud Run only the job id, the academy's public id, the callback URL and the job's enrol token; the worker's signed calls, result loading, outputs cleanup and allowance settling are batch-runner.ts's, shared with the GPU job.
 // Runtime: encore service (video-analysis)
 // Governing contract: docs/adr/0073-video-analysis-cpu-doha.md
@@ -9,8 +9,8 @@ import { APIError } from "encore.dev/api";
 
 import { failBatchJob, loadBatchResult, type PollOutcome } from "./batch-runner";
 import { attemptSeconds } from "./batch-plan";
-import { failureCode } from "./cloudrun-client";
-import type { CloudRunRuntime } from "./cloudrun-config";
+import { failureCode, isExecutionOf, withCapacityFallback } from "./cloudrun-client";
+import { cloudRunnerOf, type CloudRunRuntime } from "./cloudrun-config";
 import { VideoJobRow, type VideoJob } from "./entities";
 import { inTenant } from "./pipeline";
 import type { RunOutcome, VideoJobRunner, VideoJobSpec } from "./runner";
@@ -33,13 +33,30 @@ import { deriveEnrolKey } from "./worker-auth";
  *
  * The CPU seconds the job used are metered in `gpuSeconds`, like the GPU job's, at least the wall
  * time since the accepted start (loadBatchResult).
+ *
+ * The GPU job (runner "cloudrun-gpu") is the same runner on another runtime: its job is in
+ * europe-west4, and, only while `video.gpu.usFallback` is on, a `fallback` runtime in us-central1 is
+ * tried when the EU job refuses the run for capacity (429, RESOURCE_EXHAUSTED, UNAVAILABLE). The
+ * execution's name says where it ran; the reads turn it into `processedIn` (processing-place.ts).
  */
 
 export class CloudRunJobRunner implements VideoJobRunner {
-  readonly name = "cloudrun" as const;
+  /** "cloudrun" for the Doha CPU job, "cloudrun-gpu" for the GPU job (from the job's region). */
+  readonly name: "cloudrun" | "cloudrun-gpu";
   readonly needsLocalVideo = false;
 
-  constructor(readonly runtime: CloudRunRuntime) {}
+  /**
+   * `fallback`: the US GPU job, given only for "cloudrun-gpu" while `video.gpu.usFallback` is on
+   * (cloudrun-config.ts `cloudRunSelection`); never for the CPU job.
+   */
+  constructor(
+    readonly runtime: CloudRunRuntime,
+    readonly fallback: CloudRunRuntime | null = null,
+  ) {
+    this.name = cloudRunnerOf(runtime);
+    if (fallback && (this.name !== "cloudrun-gpu" || cloudRunnerOf(fallback) !== "cloudrun-gpu"))
+      throw new Error("only the GPU job has a fallback, and only another GPU job");
+  }
 
   async run(spec: VideoJobSpec): Promise<RunOutcome> {
     if (!spec.tenantId) throw APIError.internal("cloud run runner needs the job's academy");
@@ -62,33 +79,38 @@ export class CloudRunJobRunner implements VideoJobRunner {
   }): Promise<{ externalId: string }> {
     // Visible to anyone who can read the execution: no key that reads video, only ids, the
     // callback URL and the enrol token, which starts one attempt once (batch-runner.ts).
-    const env = [
-      { name: "VIDEO_JOB_ID", value: job.jobId },
-      { name: "VIDEO_TENANT_ID", value: job.tenantId },
-      { name: "VIDEO_CALLBACK_URL", value: this.runtime.callbackUrl },
-      {
-        name: "VIDEO_ENROL_TOKEN",
-        value: deriveEnrolKey(this.runtime.secret, job.tenantId, job.jobId),
-      },
-    ];
-    const r = await this.runtime.client.runJob({
-      env,
-      timeoutSeconds: attemptSeconds(job.durationS),
-    });
-    return { externalId: r.execution };
+    const runOn = async (rt: CloudRunRuntime) => {
+      const env = [
+        { name: "VIDEO_JOB_ID", value: job.jobId },
+        { name: "VIDEO_TENANT_ID", value: job.tenantId },
+        { name: "VIDEO_CALLBACK_URL", value: rt.callbackUrl },
+        { name: "VIDEO_ENROL_TOKEN", value: deriveEnrolKey(rt.secret, job.tenantId, job.jobId) },
+      ];
+      const r = await rt.client.runJob({ env, timeoutSeconds: attemptSeconds(job.durationS) });
+      return { externalId: r.execution };
+    };
+    // The declared US fallback, only for "no capacity" from the EU job (never a permission or
+    // configuration error, which the operator must see).
+    return withCapacityFallback(this.runtime, this.fallback, runOn, () =>
+      warn("video: eu gpu job had no capacity, running on the us fallback", { job: job.jobId }),
+    );
   }
 }
 
-/** One academy's open Cloud Run jobs against Cloud Run's own view (the callback's fallback). */
+/**
+ * One academy's open jobs of this runtime's runner against Cloud Run's own view (the callback's
+ * fallback). A GPU job's execution in the other GPU region is left to that region's runtime.
+ */
 export async function pollCloudRunTenant(
   tenantId: string,
   rt: CloudRunRuntime,
   now = new Date(),
 ): Promise<PollOutcome> {
   const out: PollOutcome = { checked: 0, timedOut: 0, failed: 0, loaded: 0 };
-  const open = await inTenant(tenantId, (em) =>
-    em.find(VideoJobRow, { runner: "cloudrun", status: { $in: ["queued", "running"] } }),
+  const all = await inTenant(tenantId, (em) =>
+    em.find(VideoJobRow, { runner: cloudRunnerOf(rt), status: { $in: ["queued", "running"] } }),
   );
+  const open = all.filter((j) => !j.externalId || isExecutionOf(rt.target, j.externalId));
   out.checked = open.length;
   for (const j of open) {
     // A job whose execution was never recorded still ends: a day after it was created.

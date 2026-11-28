@@ -20016,6 +20016,11 @@ export namespace video_analysis {
          * Made by the demo engine, not from the video ("Sample result"; see `VideoMatchWire.sample`).
          */
         sample: boolean
+
+        /**
+         * Where the result was analysed (see `VideoMatchWire.processedIn`).
+         */
+        processedIn: "doha" | "eu" | "us" | null
     }
 
     export interface VideoIdentityWire {
@@ -20127,6 +20132,13 @@ export namespace video_analysis {
          * Server-set from the runner that produced it; a client never works it out.
          */
         sample: boolean
+
+        /**
+         * Where the result was analysed (`processing-place.ts`): "doha" (the CPU job), "eu" (the GPU job
+         * in europe-west4) or "us" (its fallback); null for the demo engine or before a run. The apps say
+         * "Analysed on secure servers in the EU" (or "in the US") from it; never worked out by a client.
+         */
+        processedIn: "doha" | "eu" | "us" | null
     }
 
     export interface VideoMetricWire {
@@ -20422,6 +20434,11 @@ export namespace video_analysis {
              * Made by the demo engine, not from the video ("Sample result"; see `VideoMatchWire.sample`).
              */
             sample: boolean
+
+            /**
+             * Where the result was analysed (see `VideoMatchWire.processedIn`).
+             */
+            processedIn: "doha" | "eu" | "us" | null
         }[]
     }
 

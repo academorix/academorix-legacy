@@ -1202,62 +1202,69 @@ export const CAPABILITY_FLAGS = {
    * are "fake" in every environment and global only. "cloudrun" (the CPU Cloud Run job in
    * me-central1, Doha) is refused by the video service at selection unless
    * `video.privacy.assessmentSigned` is on (services/coaching/video-analysis/runner-choice.ts).
+   * "cloudrun-gpu" (the GPU Cloud Run job in europe-west4, the EU; ADR 0073 addendum, owner decision
+   * 27 Nov 2026: storage stays in Doha, processing in the EU is always disclosed) also needs
+   * `video.privacy.gpuTransferAssessed`; its US fallback job runs only while `video.gpu.usFallback`
+   * is on.
    */
   /**
    * Which video worker analyses a recorded match: "fake" (the local fake, the default everywhere),
    * "rfdetr" (the real RF-DETR + ByteTrack + PaddleOCR worker as a local subprocess: a developer
    * machine with the venv and weights only, refused anywhere else; ADR 0042), "batch" (the AWS
-   * Batch seam of ADR 0045, superseded by ADR 0073; refused without its stack) or "cloudrun"
-   * (ADR 0073; refused until the video privacy assessment is signed). Global.
+   * Batch seam of ADR 0045, superseded by ADR 0073; refused without its stack), "cloudrun"
+   * (ADR 0073; refused until the video privacy assessment is signed) or "cloudrun-gpu" (the EU GPU
+   * job; refused until the assessment is signed and the EU / US transfer assessed). Global.
    */
   "video.analysis.runner": {
-    label: "Video: match analysis runner (fake | rfdetr | batch | cloudrun)",
+    label: "Video: match analysis runner (fake | rfdetr | batch | cloudrun | cloudrun-gpu)",
     kind: "capability",
     type: "string",
     default: { development: "fake", staging: "fake", production: "fake" },
-    format: { kind: "enum", values: ["fake", "rfdetr", "batch", "cloudrun"] },
+    format: { kind: "enum", values: ["fake", "rfdetr", "batch", "cloudrun", "cloudrun-gpu"] },
     tenantOverridable: false,
     userOverridable: false,
   },
   /**
    * Which runner cuts highlight reels and clips (`video.highlights`): "fake" (placeholder bytes,
-   * the default everywhere) or "cloudrun" (ADR 0073; refused until the video privacy assessment
-   * is signed). Global.
+   * the default everywhere), "cloudrun" (ADR 0073; refused until the video privacy assessment
+   * is signed) or "cloudrun-gpu" (the EU GPU job; also needs the transfer assessment). Global.
    */
   "video.highlights.runner": {
-    label: "Video: highlights runner (fake | cloudrun)",
+    label: "Video: highlights runner (fake | cloudrun | cloudrun-gpu)",
     kind: "capability",
     type: "string",
     default: { development: "fake", staging: "fake", production: "fake" },
-    format: { kind: "enum", values: ["fake", "cloudrun"] },
+    format: { kind: "enum", values: ["fake", "cloudrun", "cloudrun-gpu"] },
     tenantOverridable: false,
     userOverridable: false,
   },
   /**
    * Which runner scores a skills challenge clip (`video.skillsChallenges`): "fake" (the domain's
-   * deterministic result, the default everywhere) or "cloudrun" (ADR 0073; refused until the video
-   * privacy assessment is signed). Global.
+   * deterministic result, the default everywhere), "cloudrun" (ADR 0073; refused until the video
+   * privacy assessment is signed) or "cloudrun-gpu" (the EU GPU job; also needs the transfer
+   * assessment). Global.
    */
   "video.skills.runner": {
-    label: "Video: skills runner (fake | cloudrun)",
+    label: "Video: skills runner (fake | cloudrun | cloudrun-gpu)",
     kind: "capability",
     type: "string",
     default: { development: "fake", staging: "fake", production: "fake" },
-    format: { kind: "enum", values: ["fake", "cloudrun"] },
+    format: { kind: "enum", values: ["fake", "cloudrun", "cloudrun-gpu"] },
     tenantOverridable: false,
     userOverridable: false,
   },
   /**
    * Which runner analyses a trial day video and cuts its trialist clips (`video.trialDay`): "fake"
-   * (the default everywhere) or "cloudrun" (ADR 0073; refused until the video privacy assessment
-   * is signed). The local and batch runners never get a trial video. Global.
+   * (the default everywhere), "cloudrun" (ADR 0073; refused until the video privacy assessment
+   * is signed) or "cloudrun-gpu" (the EU GPU job; also needs the transfer assessment). The local
+   * and batch runners never get a trial video. Global.
    */
   "video.trialDay.runner": {
-    label: "Video: trial day runner (fake | cloudrun)",
+    label: "Video: trial day runner (fake | cloudrun | cloudrun-gpu)",
     kind: "capability",
     type: "string",
     default: { development: "fake", staging: "fake", production: "fake" },
-    format: { kind: "enum", values: ["fake", "cloudrun"] },
+    format: { kind: "enum", values: ["fake", "cloudrun", "cloudrun-gpu"] },
     tenantOverridable: false,
     userOverridable: false,
   },
@@ -1289,6 +1296,35 @@ export const CAPABILITY_FLAGS = {
   "video.privacy.assessmentSigned": {
     label:
       "Video: privacy assessment signed (set only by an operator after the owner signs docs/policies/dpia-video-analysis.md)",
+    kind: "capability",
+    type: "boolean",
+    default: { development: false, staging: false, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * Set only by a Platform Operator after the owner and counsel have assessed processing video in
+   * the EU (and, for the fallback, the US): the transfer section of
+   * `docs/policies/dpia-video-analysis.md` (ADR 0073 addendum). Mirrors the infrastructure variable
+   * `gpu_transfer_assessed`. Until then "cloudrun-gpu" is refused, even with the assessment signed.
+   * Off in every environment; never per academy or per member.
+   */
+  "video.privacy.gpuTransferAssessed": {
+    label:
+      "Video: EU / US GPU processing assessed (set only by an operator after the owner signs the transfer section of docs/policies/dpia-video-analysis.md)",
+    kind: "capability",
+    type: "boolean",
+    default: { development: false, staging: false, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * The declared US fallback of the GPU job (us-central1): off = the EU job only. On = the US job is
+   * used when the EU job refuses a run for capacity, or while the EU job isn't wired. Every result it
+   * made says "Analysed on secure servers in the US". Off in every environment; global only.
+   */
+  "video.gpu.usFallback": {
+    label: "Video: GPU analysis may fall back to the US job (us-central1)",
     kind: "capability",
     type: "boolean",
     default: { development: false, staging: false, production: false },

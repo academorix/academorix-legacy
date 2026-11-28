@@ -114826,6 +114826,15 @@
      "schema": {
       "type": "string"
      }
+    },
+    {
+     "name": "ttlSeconds",
+     "wireName": "ttlSeconds",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "number"
+     }
     }
    ],
    "response": {
@@ -114863,7 +114872,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/platform/files/video-job-files.ts:123"
+   "source": "services/platform/files/video-job-files.ts:125"
   },
   {
    "service": "files",
@@ -114910,7 +114919,7 @@
      "removed"
     ]
    },
-   "source": "services/platform/files/video-job-files.ts:208"
+   "source": "services/platform/files/video-job-files.ts:213"
   },
   {
    "service": "files",
@@ -115129,7 +115138,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/platform/files/video-job-files.ts:157"
+   "source": "services/platform/files/video-job-files.ts:162"
   },
   {
    "service": "files",
@@ -115180,7 +115189,7 @@
      "result"
     ]
    },
-   "source": "services/platform/files/video-job-files.ts:185"
+   "source": "services/platform/files/video-job-files.ts:190"
   },
   {
    "service": "files",
@@ -322114,7 +322123,7 @@
     ],
     "name": "PollOutcome"
    },
-   "source": "services/coaching/video-analysis/worker-api.ts:122"
+   "source": "services/coaching/video-analysis/worker-api.ts:124"
   },
   {
    "service": "video-analysis",
@@ -322695,6 +322704,15 @@
         },
         "sample": {
          "type": "boolean"
+        },
+        "processedIn": {
+         "type": "string",
+         "enum": [
+          "doha",
+          "eu",
+          "us"
+         ],
+         "nullable": true
         }
        },
        "required": [
@@ -322702,7 +322720,8 @@
         "sportKey",
         "approvedAt",
         "athletes",
-        "sample"
+        "sample",
+        "processedIn"
        ]
       }
      }
@@ -323408,6 +323427,15 @@
         },
         "sample": {
          "type": "boolean"
+        },
+        "processedIn": {
+         "type": "string",
+         "enum": [
+          "doha",
+          "eu",
+          "us"
+         ],
+         "nullable": true
         }
        },
        "required": [
@@ -323415,7 +323443,8 @@
         "sportKey",
         "approvedAt",
         "athletes",
-        "sample"
+        "sample",
+        "processedIn"
        ]
       }
      }
@@ -323426,7 +323455,7 @@
     ],
     "name": "VideoSummaryWire"
    },
-   "source": "services/coaching/video-analysis/api.ts:728"
+   "source": "services/coaching/video-analysis/api.ts:730"
   },
   {
    "service": "video-analysis",
@@ -324344,6 +324373,15 @@
      },
      "sample": {
       "type": "boolean"
+     },
+     "processedIn": {
+      "type": "string",
+      "enum": [
+       "doha",
+       "eu",
+       "us"
+      ],
+      "nullable": true
      }
     },
     "required": [
@@ -324366,11 +324404,12 @@
      "creditsPerMatchMinute",
      "counts",
      "confidenceThreshold",
-     "sample"
+     "sample",
+     "processedIn"
     ],
     "name": "VideoMatchWire"
    },
-   "source": "services/coaching/video-analysis/api.ts:496"
+   "source": "services/coaching/video-analysis/api.ts:498"
   },
   {
    "service": "video-analysis",
@@ -324499,7 +324538,7 @@
     ],
     "name": "VideoCalibrationWire"
    },
-   "source": "services/coaching/video-analysis/api.ts:768"
+   "source": "services/coaching/video-analysis/api.ts:770"
   },
   {
    "service": "video-analysis",
@@ -324688,7 +324727,7 @@
     ],
     "name": "VideoCalibrationWire"
    },
-   "source": "services/coaching/video-analysis/api.ts:784"
+   "source": "services/coaching/video-analysis/api.ts:786"
   },
   {
    "service": "video-analysis",
@@ -324854,6 +324893,15 @@
      },
      "sample": {
       "type": "boolean"
+     },
+     "processedIn": {
+      "type": "string",
+      "enum": [
+       "doha",
+       "eu",
+       "us"
+      ],
+      "nullable": true
      }
     },
     "required": [
@@ -324876,11 +324924,12 @@
      "creditsPerMatchMinute",
      "counts",
      "confidenceThreshold",
-     "sample"
+     "sample",
+     "processedIn"
     ],
     "name": "VideoMatchWire"
    },
-   "source": "services/coaching/video-analysis/api.ts:352"
+   "source": "services/coaching/video-analysis/api.ts:354"
   },
   {
    "service": "video-analysis",
@@ -325765,7 +325814,7 @@
     ],
     "name": "VideoIdentityWire"
    },
-   "source": "services/coaching/video-analysis/api.ts:427"
+   "source": "services/coaching/video-analysis/api.ts:429"
   },
   {
    "service": "video-analysis",
@@ -325976,6 +326025,15 @@
      },
      "sample": {
       "type": "boolean"
+     },
+     "processedIn": {
+      "type": "string",
+      "enum": [
+       "doha",
+       "eu",
+       "us"
+      ],
+      "nullable": true
      }
     },
     "required": [
@@ -325986,11 +326044,12 @@
      "roster",
      "notConsented",
      "playerStats",
-     "sample"
+     "sample",
+     "processedIn"
     ],
     "name": "VideoIdentitiesWire"
    },
-   "source": "services/coaching/video-analysis/api.ts:406"
+   "source": "services/coaching/video-analysis/api.ts:408"
   },
   {
    "service": "video-analysis",
@@ -326388,6 +326447,15 @@
      },
      "sample": {
       "type": "boolean"
+     },
+     "processedIn": {
+      "type": "string",
+      "enum": [
+       "doha",
+       "eu",
+       "us"
+      ],
+      "nullable": true
      }
     },
     "required": [
@@ -326410,11 +326478,12 @@
      "creditsPerMatchMinute",
      "counts",
      "confidenceThreshold",
-     "sample"
+     "sample",
+     "processedIn"
     ],
     "name": "VideoMatchWire"
    },
-   "source": "services/coaching/video-analysis/api.ts:278"
+   "source": "services/coaching/video-analysis/api.ts:280"
   },
   {
    "service": "video-analysis",
@@ -326580,6 +326649,15 @@
      },
      "sample": {
       "type": "boolean"
+     },
+     "processedIn": {
+      "type": "string",
+      "enum": [
+       "doha",
+       "eu",
+       "us"
+      ],
+      "nullable": true
      }
     },
     "required": [
@@ -326602,11 +326680,12 @@
      "creditsPerMatchMinute",
      "counts",
      "confidenceThreshold",
-     "sample"
+     "sample",
+     "processedIn"
     ],
     "name": "VideoMatchWire"
    },
-   "source": "services/coaching/video-analysis/api.ts:230"
+   "source": "services/coaching/video-analysis/api.ts:232"
   },
   {
    "service": "video-analysis",
@@ -326734,7 +326813,7 @@
     ],
     "name": "VideoUploadStartWire"
    },
-   "source": "services/coaching/video-analysis/api.ts:198"
+   "source": "services/coaching/video-analysis/api.ts:200"
   },
   {
    "service": "video-analysis",
@@ -326783,7 +326862,7 @@
      "ok"
     ]
    },
-   "source": "services/coaching/video-analysis/api.ts:634"
+   "source": "services/coaching/video-analysis/api.ts:636"
   },
   {
    "service": "video-analysis",
@@ -326940,6 +327019,15 @@
      },
      "sample": {
       "type": "boolean"
+     },
+     "processedIn": {
+      "type": "string",
+      "enum": [
+       "doha",
+       "eu",
+       "us"
+      ],
+      "nullable": true
      }
     },
     "required": [
@@ -326962,11 +327050,12 @@
      "creditsPerMatchMinute",
      "counts",
      "confidenceThreshold",
-     "sample"
+     "sample",
+     "processedIn"
     ],
     "name": "VideoMatchWire"
    },
-   "source": "services/coaching/video-analysis/api.ts:187"
+   "source": "services/coaching/video-analysis/api.ts:189"
   },
   {
    "service": "video-analysis",
@@ -327126,6 +327215,15 @@
         },
         "sample": {
          "type": "boolean"
+        },
+        "processedIn": {
+         "type": "string",
+         "enum": [
+          "doha",
+          "eu",
+          "us"
+         ],
+         "nullable": true
         }
        },
        "required": [
@@ -327148,7 +327246,8 @@
         "creditsPerMatchMinute",
         "counts",
         "confidenceThreshold",
-        "sample"
+        "sample",
+        "processedIn"
        ],
        "name": "VideoMatchWire"
       }
@@ -327158,7 +327257,7 @@
      "matches"
     ]
    },
-   "source": "services/coaching/video-analysis/api.ts:170"
+   "source": "services/coaching/video-analysis/api.ts:172"
   },
   {
    "service": "video-analysis",
@@ -327322,6 +327421,15 @@
      },
      "sample": {
       "type": "boolean"
+     },
+     "processedIn": {
+      "type": "string",
+      "enum": [
+       "doha",
+       "eu",
+       "us"
+      ],
+      "nullable": true
      }
     },
     "required": [
@@ -327344,11 +327452,12 @@
      "creditsPerMatchMinute",
      "counts",
      "confidenceThreshold",
-     "sample"
+     "sample",
+     "processedIn"
     ],
     "name": "VideoMatchWire"
    },
-   "source": "services/coaching/video-analysis/api.ts:111"
+   "source": "services/coaching/video-analysis/api.ts:113"
   },
   {
    "service": "video-analysis",
@@ -327471,7 +327580,7 @@
     ],
     "name": "SkillAttemptWire"
    },
-   "source": "services/coaching/video-analysis/skills-api.ts:470"
+   "source": "services/coaching/video-analysis/skills-api.ts:471"
   },
   {
    "service": "video-analysis",
@@ -327585,7 +327694,7 @@
     ],
     "name": "SkillAttemptWire"
    },
-   "source": "services/coaching/video-analysis/skills-api.ts:422"
+   "source": "services/coaching/video-analysis/skills-api.ts:423"
   },
   {
    "service": "video-analysis",
@@ -327722,7 +327831,7 @@
     ],
     "name": "SkillUploadStartWire"
    },
-   "source": "services/coaching/video-analysis/skills-api.ts:376"
+   "source": "services/coaching/video-analysis/skills-api.ts:377"
   },
   {
    "service": "video-analysis",
@@ -327771,7 +327880,7 @@
      "ok"
     ]
    },
-   "source": "services/coaching/video-analysis/skills-api.ts:519"
+   "source": "services/coaching/video-analysis/skills-api.ts:520"
   },
   {
    "service": "video-analysis",
@@ -327894,7 +328003,7 @@
     ],
     "name": "SkillAttemptWire"
    },
-   "source": "services/coaching/video-analysis/skills-api.ts:316"
+   "source": "services/coaching/video-analysis/skills-api.ts:317"
   },
   {
    "service": "video-analysis",
@@ -328007,7 +328116,7 @@
     ],
     "name": "SkillChallengeWire"
    },
-   "source": "services/coaching/video-analysis/skills-api.ts:234"
+   "source": "services/coaching/video-analysis/skills-api.ts:235"
   },
   {
    "service": "video-analysis",
@@ -328293,7 +328402,7 @@
     ],
     "name": "SkillChallengeDetailWire"
    },
-   "source": "services/coaching/video-analysis/skills-api.ts:269"
+   "source": "services/coaching/video-analysis/skills-api.ts:270"
   },
   {
    "service": "video-analysis",
@@ -328433,7 +328542,7 @@
     ],
     "name": "SkillChallengeWire"
    },
-   "source": "services/coaching/video-analysis/skills-api.ts:174"
+   "source": "services/coaching/video-analysis/skills-api.ts:175"
   },
   {
    "service": "video-analysis",
@@ -328580,7 +328689,7 @@
     ],
     "name": "SkillTeamChallengesWire"
    },
-   "source": "services/coaching/video-analysis/skills-api.ts:146"
+   "source": "services/coaching/video-analysis/skills-api.ts:147"
   },
   {
    "service": "video-analysis",
@@ -328656,7 +328765,7 @@
      "teams"
     ]
    },
-   "source": "services/coaching/video-analysis/skills-api.ts:115"
+   "source": "services/coaching/video-analysis/skills-api.ts:116"
   },
   {
    "service": "video-analysis",

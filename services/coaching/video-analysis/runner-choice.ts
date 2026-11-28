@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: which runner each kind of video work uses (one global flag per kind) and the server-side refusal of "cloudrun" before the video privacy assessment is signed.
+// Purpose: which runner each kind of video work uses (one global flag per kind) and the server-side refusal of "cloudrun" before the video privacy assessment is signed, and of "cloudrun-gpu" before the EU / US transfer is assessed too.
 // Boundary: pure functions over the flag values the service read; no Encore, no database, no network.
 // Runtime: encore service (video-analysis), also plain node for tests
 // Governing contract: docs/adr/0073-video-analysis-cpu-doha.md
@@ -8,12 +8,12 @@
  * One runner flag per kind of video work (ADR 0073), so switching one kind real never makes
  * another throw (before, `video.analysis.runner` drove matches, highlights and skills at once):
  *
- * | kind         | flag                       | values                            |
- * | ------------ | -------------------------- | --------------------------------- |
- * | `match`      | `video.analysis.runner`    | fake, rfdetr, batch, cloudrun     |
- * | `highlights` | `video.highlights.runner`  | fake, cloudrun                    |
- * | `skills`     | `video.skills.runner`      | fake, cloudrun                    |
- * | `trialDay`   | `video.trialDay.runner`    | fake, cloudrun                    |
+ * | kind         | flag                       | values                                      |
+ * | ------------ | -------------------------- | ------------------------------------------- |
+ * | `match`      | `video.analysis.runner`    | fake, rfdetr, batch, cloudrun, cloudrun-gpu |
+ * | `highlights` | `video.highlights.runner`  | fake, cloudrun, cloudrun-gpu                |
+ * | `skills`     | `video.skills.runner`      | fake, cloudrun, cloudrun-gpu                |
+ * | `trialDay`   | `video.trialDay.runner`    | fake, cloudrun, cloudrun-gpu                |
  *
  * Every flag is "fake" in every environment and global only (packages/academorix/api flags.ts).
  * "cloudrun" is the CPU Cloud Run job in me-central1 (Doha). The video service refuses it at
@@ -21,6 +21,13 @@
  * read by the server from the flag store (`access.ts` `runnerChoice`); the flag's value alone
  * never turns it on. While the environment has no Cloud Run job wired, a signed assessment still
  * gets a refusal, with its own message.
+ *
+ * "cloudrun-gpu" is the GPU Cloud Run job in europe-west4 (the EU; ADR 0073 addendum, owner
+ * decision 27 Nov 2026): the stored video stays in Doha and the job reads one temporary copy into
+ * RAM. It is refused unless BOTH `video.privacy.assessmentSigned` and
+ * `video.privacy.gpuTransferAssessed` (the assessment of processing in the EU or the US; the infra
+ * variable `gpu_transfer_assessed`) are on, as read by the server. The US job (us-central1) is used
+ * only while `video.gpu.usFallback` is on (cloudrun-config.ts `cloudRunSelection`).
  */
 
 export const VIDEO_RUNNER_KINDS = ["match", "highlights", "skills", "trialDay"] as const;
@@ -36,13 +43,20 @@ export const RUNNER_FLAGS = {
 
 /** The values each kind's flag accepts (the catalogue's enum, mirrored for the service's checks). */
 export const RUNNER_VALUES = {
-  match: ["fake", "rfdetr", "batch", "cloudrun"],
-  highlights: ["fake", "cloudrun"],
-  skills: ["fake", "cloudrun"],
-  trialDay: ["fake", "cloudrun"],
+  match: ["fake", "rfdetr", "batch", "cloudrun", "cloudrun-gpu"],
+  highlights: ["fake", "cloudrun", "cloudrun-gpu"],
+  skills: ["fake", "cloudrun", "cloudrun-gpu"],
+  trialDay: ["fake", "cloudrun", "cloudrun-gpu"],
 } as const satisfies Record<VideoRunnerKind, readonly string[]>;
 
 export const CLOUDRUN = "cloudrun";
+/** The GPU Cloud Run job in the EU (US fallback off by default); stored on the job row as is. */
+export const CLOUDRUN_GPU = "cloudrun-gpu";
+/** The runners on Cloud Run: the same job runner, signed protocol, kind jobs and poll. */
+export const CLOUD_RUN_RUNNERS = [CLOUDRUN, CLOUDRUN_GPU] as const;
+export type CloudRunRunnerName = (typeof CLOUD_RUN_RUNNERS)[number];
+export const isCloudRunRunner = (name: string | null | undefined): name is CloudRunRunnerName =>
+  (CLOUD_RUN_RUNNERS as readonly string[]).includes((name ?? "").trim());
 
 /** What the server read when it chose: the kind's flag value and the privacy switch. */
 export interface RunnerChoice {
@@ -50,12 +64,54 @@ export interface RunnerChoice {
   value: string;
   /** `video.privacy.assessmentSigned` from the store (false when it can't be read). */
   assessmentSigned: boolean;
+  /**
+   * `video.privacy.gpuTransferAssessed` from the store (false when it can't be read or not asked):
+   * read only for "cloudrun-gpu".
+   */
+  gpuTransferAssessed?: boolean;
+  /** `video.gpu.usFallback` from the store (false unless set): read only for "cloudrun-gpu". */
+  usFallback?: boolean;
 }
 
 export const CLOUDRUN_NEEDS_ASSESSMENT =
   "is refused until the video privacy assessment is signed (video.privacy.assessmentSigned, docs/policies/dpia-video-analysis.md)";
 export const CLOUDRUN_UNAVAILABLE =
   "has no Cloud Run job in this environment yet (ADR 0073); the fake stays in use";
+export const GPU_NEEDS_TRANSFER_ASSESSMENT =
+  "is refused until processing in the EU or the US is assessed (video.privacy.gpuTransferAssessed, docs/policies/dpia-video-analysis.md)";
+export const GPU_UNAVAILABLE =
+  "has no GPU Cloud Run job in this environment yet (ADR 0073 addendum); the fake stays in use";
+
+/**
+ * Which GPU jobs a "cloudrun-gpu" choice uses: the EU job; the US job only while `usFallback` is
+ * on, then as the fallback when the EU refuses for capacity, or as the job itself while the EU job
+ * isn't wired. Without the switch the US job is never chosen, wired or not.
+ */
+export function chooseGpuJobs<T>(
+  eu: T | null,
+  us: T | null,
+  usFallback: boolean,
+): { primary: T | null; fallback: T | null } {
+  const usAllowed = usFallback ? us : null;
+  return eu ? { primary: eu, fallback: usAllowed } : { primary: usAllowed, fallback: null };
+}
+
+/** A stored job's Cloud Run runner (its row says which job ran it); the CPU job for older rows. */
+export const cloudRunRunnerOfRow = (runner: string | null | undefined): CloudRunRunnerName =>
+  isCloudRunRunner(runner) ? (runner.trim() as CloudRunRunnerName) : CLOUDRUN;
+
+/** What the selectors take from the server's choice (never from a client). */
+export function choiceGates(choice: RunnerChoice): {
+  assessmentSigned: boolean;
+  gpuTransferAssessed: boolean;
+  usFallback: boolean;
+} {
+  return {
+    assessmentSigned: choice.assessmentSigned,
+    gpuTransferAssessed: choice.gpuTransferAssessed === true,
+    usFallback: choice.usFallback === true,
+  };
+}
 
 /** How each kind names itself in a refusal. */
 export const KIND_LABEL: Record<VideoRunnerKind, string> = {
@@ -66,18 +122,23 @@ export const KIND_LABEL: Record<VideoRunnerKind, string> = {
 };
 
 /**
- * The refusal for a "cloudrun" choice, or null when the value is anything else (the kind's own
- * selection then decides). Without a signed assessment the answer is always a refusal; with one,
- * it is still a refusal until the environment's Cloud Run job is wired (`cloudRunReady`).
+ * The refusal for a "cloudrun" or "cloudrun-gpu" choice, or null when the value is anything else
+ * (the kind's own selection then decides). Without a signed assessment the answer is always a
+ * refusal; "cloudrun-gpu" also needs the transfer assessment; with them, it is still a refusal until
+ * the environment's job is wired (`cloudRunReady`).
  */
 export function cloudRunRefusal(
-  choice: Pick<RunnerChoice, "kind" | "value" | "assessmentSigned">,
+  choice: Pick<RunnerChoice, "kind" | "value" | "assessmentSigned" | "gpuTransferAssessed">,
   cloudRunReady = false,
 ): string | null {
-  if (choice.value.trim() !== CLOUDRUN) return null;
-  const who = `${KIND_LABEL[choice.kind]} runner "cloudrun"`;
+  const v = choice.value.trim();
+  if (!isCloudRunRunner(v)) return null;
+  const who = `${KIND_LABEL[choice.kind]} runner "${v}"`;
   if (!choice.assessmentSigned) return `${who} ${CLOUDRUN_NEEDS_ASSESSMENT}`;
-  if (!cloudRunReady) return `${who} ${CLOUDRUN_UNAVAILABLE}`;
+  if (v === CLOUDRUN_GPU && choice.gpuTransferAssessed !== true)
+    return `${who} ${GPU_NEEDS_TRANSFER_ASSESSMENT}`;
+  if (!cloudRunReady)
+    return `${who} ${v === CLOUDRUN_GPU ? GPU_UNAVAILABLE : CLOUDRUN_UNAVAILABLE}`;
   return null;
 }
 
@@ -90,5 +151,5 @@ export function trialDayRefusal(value: string): string | null {
   const v = value.trim();
   const allowed: readonly string[] = RUNNER_VALUES.trialDay;
   if (allowed.includes(v)) return null;
-  return `Trial day runner "${v.slice(0, 20)}" is not a trial day runner: only "fake" or, once the video privacy assessment is signed, "cloudrun"`;
+  return `Trial day runner "${v.slice(0, 20)}" is not a trial day runner: only "fake" or, once the video privacy assessment is signed, "cloudrun" or "cloudrun-gpu"`;
 }

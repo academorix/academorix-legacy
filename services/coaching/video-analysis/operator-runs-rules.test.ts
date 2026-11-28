@@ -153,6 +153,34 @@ describe("cost and the month card", () => {
     expect(academyRow("ten_1", [g({ runner: "batch" })])!.unpricedRuns).toBe(0);
   });
 
+  it("the EU GPU job (cloudrun-gpu) has no price yet: never at the AWS GPU's or the CPU job's rate", () => {
+    expect(runnerMicrosPerHour("cloudrun-gpu", 1_006_500)).toBeNull();
+    expect(runnerMicrosPerHour("cloudrun-gpu", 1_006_500, 1_250_000)).toBeNull();
+    expect(runCostMicros("cloudrun-gpu", 3600, 1_006_500, 1_250_000)).toBeNull();
+    const row = academyRow(
+      "ten_1",
+      [
+        g({ runner: "batch", gpu_seconds: "3600" }),
+        g({ runner: "cloudrun-gpu", runs: "2", gpu_seconds: "7200" }),
+      ],
+      1_006_500,
+    )!;
+    expect(row.estimatedCostMicros).toBe(1_006_500);
+    expect(row.unpricedRuns).toBe(2);
+    // A real runner: its settled runs use videos like the CPU job's.
+    expect(row.videosUsed).toBe(1 + 2);
+    expect(
+      pricedSpendMicros(
+        [
+          { runner: "batch", gpu_seconds: "1800" },
+          { runner: "cloudrun-gpu", gpu_seconds: "36000" },
+        ],
+        1_006_500,
+        1_250_000,
+      ),
+    ).toBe(503_250);
+  });
+
   it("the month's spend counts priced runners only", () => {
     expect(
       pricedSpendMicros(

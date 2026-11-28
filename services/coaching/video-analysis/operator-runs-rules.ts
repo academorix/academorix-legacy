@@ -37,6 +37,8 @@ export function runnerMicrosPerHour(
 ): number | null {
   if (runner === "fake") return 0;
   if (runner === "cloudrun") return cloudRunMicrosPerHour;
+  // The EU GPU job (ADR 0073 addendum) has no rate yet: not priced, never at another runner's price.
+  if (runner === "cloudrun-gpu") return null;
   return gpuMicrosPerHour;
 }
 
@@ -51,8 +53,12 @@ export function runCostMicros(
   return price === null ? null : estimatedCostMicros(seconds, price);
 }
 
-/** The GPU runners that cost money (the fake holds no machine; the CPU job has its own rate). */
-const gpuCosts = (runner: string) => runner !== "fake" && runner !== "cloudrun";
+/**
+ * The AWS GPU runners priced at the GPU list price (the fake holds no machine; the CPU job has its
+ * own rate; the Cloud Run GPU job is not priced until it has one).
+ */
+const gpuCosts = (runner: string) =>
+  runner !== "fake" && runner !== "cloudrun" && runner !== "cloudrun-gpu";
 
 /**
  * Seconds as money at each runner's rate: the GPU runners' seconds at the GPU price, the CPU

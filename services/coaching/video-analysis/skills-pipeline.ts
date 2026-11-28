@@ -25,6 +25,7 @@ import {
   type SkillAttempt,
   type SkillChallenge,
 } from "./skills-entities";
+import { isCloudRunRunner } from "./runner-choice";
 import { clipRetentionDays, showNames } from "./skills-settings";
 import type { SkillJobRunner } from "./skills-runner";
 import type { SkillAttemptWire, SkillBoardRowWire, SkillChallengeWire } from "./skills-wire";
@@ -257,7 +258,7 @@ export async function ingestSkillResult(
   const r = parsed.result;
   let credits = 0;
   // The Doha CPU job is metered on its own job row (CPU seconds), not in credits.
-  if (x.runner !== "cloudrun")
+  if (!isCloudRunRunner(x.runner))
     try {
       const metered = await ai.meterExternal(
         {

@@ -12,9 +12,9 @@ import { warn } from "encore.dev/log";
 import { VIDEO_ALLOWANCE_MISSING, videoAllowanceRegistered } from "./allowance";
 import { BATCH_UNAVAILABLE, batchRuntime } from "./batch-config";
 import { BatchRunner } from "./batch-runner";
-import { cloudRunRuntime } from "./cloudrun-config";
+import { cloudRunSelection, type CloudRunRuntime } from "./cloudrun-config";
 import { CloudRunJobRunner } from "./cloudrun-runner";
-import { CLOUDRUN, cloudRunRefusal, trialDayRefusal } from "./runner-choice";
+import { cloudRunRefusal, isCloudRunRunner, trialDayRefusal } from "./runner-choice";
 
 export { BatchRunner, CloudRunJobRunner };
 
@@ -47,10 +47,16 @@ export { BatchRunner, CloudRunJobRunner };
  *   Available only when the server read `video.privacy.assessmentSigned` as on, this environment
  *   has its Cloud Run job, the callback secret and a GCP runtime identity (cloudrun-config.ts),
  *   AND a Video Analytics allowance is registered; otherwise refused before a job is created.
+ * - The same `CloudRunJobRunner` as "cloudrun-gpu" (ADR 0073 addendum): the GPU Cloud Run job in
+ *   europe-west4 (the EU), the stored video staying in Doha; the US job in us-central1 only while
+ *   `video.gpu.usFallback` is on. Refused unless the server read BOTH
+ *   `video.privacy.assessmentSigned` and `video.privacy.gpuTransferAssessed` as on, the environment
+ *   has its GPU job (env-config `VIDEO_GPU_JOBS_BY_ENV_NAME`) and the allowance is registered.
  *
  * `video.analysis.runner` (a global text flag, "fake" everywhere) picks a match's runner; a trial
- * day has its own flag, `video.trialDay.runner` (fake | cloudrun; runner-choice.ts). Switching an
- * environment to "batch" or "cloudrun" is an operator step (docs/runbooks/video-worker.md).
+ * day has its own flag, `video.trialDay.runner` (fake | cloudrun | cloudrun-gpu; runner-choice.ts).
+ * Switching an environment to "batch", "cloudrun" or "cloudrun-gpu" is an operator step
+ * (docs/runbooks/video-worker.md).
  */
 
 export const RUNNER_NOT_CONFIGURED = "not configured until the video DPIA is signed";
@@ -119,7 +125,7 @@ export interface RunHooks {
 }
 
 export interface VideoJobRunner {
-  readonly name: "fake" | "rfdetr" | "batch" | "cloudrun";
+  readonly name: "fake" | "rfdetr" | "batch" | "cloudrun" | "cloudrun-gpu";
   /** The runner reads the raw video from a local file (the files service stages it). */
   readonly needsLocalVideo: boolean;
   run(spec: VideoJobSpec, hooks: RunHooks): Promise<RunOutcome>;
@@ -224,9 +230,10 @@ export function localWorkerAllowed(env = appMeta().environment): boolean {
  * the weights; "batch" where the environment has everything the batch runner needs (else refused);
  * "cloudrun" for a match only with a signed video privacy assessment (`assessmentSigned`, read by
  * the server: access.ts `runnerChoice`), this environment's Cloud Run job (cloudrun-config.ts) and
- * a registered allowance. A trial day (`kind: "trialDay"`) takes only "fake" or "cloudrun" (the
- * caller submits its "cloudrun" as a kind job, trial-day.ts). Anything else is refused.
- * Either way no job is created.
+ * a registered allowance; "cloudrun-gpu" the same with the transfer assessment
+ * (`gpuTransferAssessed`) and the environment's GPU job. A trial day (`kind: "trialDay"`) takes only
+ * "fake", "cloudrun" or "cloudrun-gpu" (the caller submits a Cloud Run choice as a kind job,
+ * trial-day.ts). Anything else is refused. Either way no job is created.
  */
 export function runnerFor(
   value: string,
@@ -235,25 +242,40 @@ export function runnerFor(
     spawner?: Spawner;
     allowed?: boolean;
     assessmentSigned?: boolean;
+    /** `video.privacy.gpuTransferAssessed`, read by the server ("cloudrun-gpu" only). */
+    gpuTransferAssessed?: boolean;
+    /** `video.gpu.usFallback`, read by the server ("cloudrun-gpu" only). */
+    usFallback?: boolean;
     kind?: "match" | "trialDay";
+    /** Tests: the Cloud Run runtime to use (else this environment's, chosen by the value). */
+    cloudRun?: CloudRunRuntime | null;
   } = {},
 ): VideoJobRunner {
   const v = value.trim();
   const kind = opts.kind ?? "match";
   const notTrial = kind === "trialDay" ? trialDayRefusal(v) : null;
   if (notTrial) throw APIError.failedPrecondition(notTrial);
-  // A match and a trial day's analysis run on the Cloud Run job (a trial day as a kind job,
+  // A match and a trial day's analysis run on a Cloud Run job (a trial day as a kind job,
   // kind-jobs.ts); the runtime is read only when it is asked for.
-  const cloudRt = v === CLOUDRUN ? cloudRunRuntime() : null;
+  const sel = !isCloudRunRunner(v)
+    ? null
+    : opts.cloudRun !== undefined
+      ? { primary: opts.cloudRun, fallback: null }
+      : cloudRunSelection(v, opts.usFallback ?? false);
   const cloud = cloudRunRefusal(
-    { kind, value: v, assessmentSigned: opts.assessmentSigned ?? false },
-    cloudRt !== null,
+    {
+      kind,
+      value: v,
+      assessmentSigned: opts.assessmentSigned ?? false,
+      gpuTransferAssessed: opts.gpuTransferAssessed ?? false,
+    },
+    !!sel?.primary,
   );
   if (cloud) throw APIError.failedPrecondition(cloud);
-  if (cloudRt) {
-    // CPU time in Doha costs money too: no allowance wired, no job (allowance.ts, fail closed).
+  if (sel?.primary) {
+    // Compute time costs money too: no allowance wired, no job (allowance.ts, fail closed).
     if (!videoAllowanceRegistered()) throw APIError.failedPrecondition(VIDEO_ALLOWANCE_MISSING);
-    return new CloudRunJobRunner(cloudRt);
+    return new CloudRunJobRunner(sel.primary, sel.fallback);
   }
   if (v === "fake") return new LocalFakeRunner();
   if (v === "rfdetr") {
@@ -274,6 +296,6 @@ export function runnerFor(
     return new BatchRunner(rt);
   }
   throw APIError.failedPrecondition(
-    `Video analysis runner "${v.slice(0, 20)}" is not a runner: "fake", "batch", "cloudrun" (once the video privacy assessment is signed) or, on a developer machine, "rfdetr"`,
+    `Video analysis runner "${v.slice(0, 20)}" is not a runner: "fake", "batch", "cloudrun" or "cloudrun-gpu" (once the video privacy assessment is signed) or, on a developer machine, "rfdetr"`,
   );
 }

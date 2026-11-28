@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: submits a highlight cut, a skills clip or a trial day's analysis or clips as one Doha CPU job (runner "cloudrun") — a `video_jobs` row of its kind, footage metered, the same open-job cap and reservation rules as a match.
+// Purpose: submits a highlight cut, a skills clip or a trial day's analysis or clips as one Cloud Run job (the Doha CPU job "cloudrun", or the EU GPU job "cloudrun-gpu") — a `video_jobs` row of its kind, footage metered, the same open-job cap and reservation rules as a match.
 // Boundary: hands Cloud Run only ids, the callback URL and the job's enrol token (cloudrun-runner.ts); the worker's spec is stored on our row and served at its signed start; tenant and starter come from the caller, never from the worker.
 // Runtime: encore service (video-analysis)
 // Governing contract: docs/adr/0073-video-analysis-cpu-doha.md
@@ -75,8 +75,8 @@ export async function submitCloudRunKindJob(
   if ((await inTenant(a.tenantID, openRemoteJobs)) >= MAX_OPEN_BATCH_JOBS) throw tooManyOpenJobs();
   const jobId = newPublicId("videoJob");
   const footageSeconds = footageSecondsOf(input.footageS);
-  const footageMinutes = footageMinutesFor(input.kind, "cloudrun", footageSeconds);
-  const allowance = allowanceFor("cloudrun");
+  const footageMinutes = footageMinutesFor(input.kind, runner.name, footageSeconds);
+  const allowance = allowanceFor(runner.name);
   if (footageMinutes > 0) await allowance.reserve(a, jobId, allowanceMinutes(input.footageS));
   const created = await inTenant(a.tenantID, async (em) => {
     // The same lock as a match's start: two submissions at once can't both pass the cap.
@@ -93,7 +93,7 @@ export async function submitCloudRunKindJob(
       stage: "frames",
       status: "queued",
       attempts: 0,
-      runner: "cloudrun",
+      runner: runner.name,
       gpuSeconds: 0,
       credits: 0,
       footageSeconds,

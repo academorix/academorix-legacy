@@ -31,7 +31,7 @@ import { submitCloudRunKindJob } from "./kind-jobs";
 import { getOrm } from "./orm";
 import { RAW_RETENTION_MS } from "./pipeline";
 import { CloudRunJobRunner, runnerFor, type VideoJobSpec } from "./runner";
-import { CLOUDRUN } from "./runner-choice";
+import { choiceGates, CLOUDRUN, cloudRunRunnerOfRow, isCloudRunRunner } from "./runner-choice";
 import { isSampleResult } from "./sample-result";
 import {
   TrialAssessmentRow,
@@ -194,7 +194,7 @@ export async function saveTrialSettings(
  * the fake analysed is a sample result.
  */
 const trialDetector = (runner: string | null | undefined): VideoJobSpec["detector"] =>
-  runner === CLOUDRUN ? "rf-detr" : "fake";
+  isCloudRunRunner(runner) ? "rf-detr" : "fake";
 
 /** The session's tracks and stats were made by the demo engine (`sample-result.ts`). */
 const sessionSample = (s: TrialVideoSession | null) =>
@@ -464,10 +464,7 @@ export async function requestTrialUpload(
 export async function trialUploaded(a: Caller, sessionId: string): Promise<TrialVideoSessionWire> {
   const { s } = await reviewedSession(a, sessionId);
   const choice = await runnerChoice(a, "trialDay");
-  const runner = runnerFor(choice.value, {
-    assessmentSigned: choice.assessmentSigned,
-    kind: "trialDay",
-  });
+  const runner = runnerFor(choice.value, { ...choiceGates(choice), kind: "trialDay" });
   if (s.videoState === "stored" && s.status !== "awaiting_upload") return sessionWire(s);
   if (!s.fileId) throw APIError.failedPrecondition("Upload the video first");
   const done = await files.completeVideoUpload(
@@ -567,7 +564,7 @@ export async function ingestTrialResult(a: Caller, sessionId: string, raw: unkno
   );
   let credits = 0;
   // The Doha CPU job is metered on its own job row (footage minutes, CPU seconds), not in credits.
-  if (s.runner !== CLOUDRUN)
+  if (!isCloudRunRunner(s.runner))
     try {
       credits = (
         await ai.meterExternal(
@@ -740,18 +737,19 @@ export async function assessTrialists(a: Caller, sessionId: string): Promise<Tri
       "The raw video is no longer kept (30 days after upload), so no clips can be cut",
     );
   const choice = await runnerChoice(a, "trialDay");
-  const runner = clipRunnerFor(choice.value, {
-    assessmentSigned: choice.assessmentSigned,
-    kind: "trialDay",
-  });
+  const runner = clipRunnerFor(choice.value, { ...choiceGates(choice), kind: "trialDay" });
   // On the CPU job the worker finds every person's box by re-running the session's analysis, which
   // it can do only for a session analysed on the CPU job: anything else is refused here, before
   // any row exists.
-  const cpuAnalysis =
-    runner.name === CLOUDRUN ? await cpuTrialAnalysisSpec(a.tenantID, s.id) : null;
-  if (runner.name === CLOUDRUN && !cpuAnalysis)
+  // The same holds on the GPU job: the session must have been analysed on the GPU job.
+  const cpuAnalysis = isCloudRunRunner(runner.name)
+    ? await cpuTrialAnalysisSpec(a.tenantID, s.id, runner.name)
+    : null;
+  if (isCloudRunRunner(runner.name) && !cpuAnalysis)
     throw APIError.failedPrecondition(
-      "Trialist clips on the CPU job need the trial video analysed on the CPU job first",
+      runner.name === CLOUDRUN
+        ? "Trialist clips on the CPU job need the trial video analysed on the CPU job first"
+        : "Trialist clips on the GPU job need the trial video analysed on the GPU job first",
     );
   const rows = await inTenant(a.tenantID, (em) => sessionRows(em, s.id));
   const live = new Set(
@@ -944,7 +942,7 @@ interface TrialClipToStore {
  * The analysis spec a trial clip cut on the CPU job re-runs to find every person's box: the spec
  * of the session's own analysis on the CPU job (null when it was analysed by anything else).
  */
-async function cpuTrialAnalysisSpec(tenantId: string, sessionId: string) {
+async function cpuTrialAnalysisSpec(tenantId: string, sessionId: string, runnerName: string) {
   const run = await inTenant(tenantId, (em) =>
     em.findOne(
       VideoJobRow,
@@ -952,7 +950,7 @@ async function cpuTrialAnalysisSpec(tenantId: string, sessionId: string) {
       { orderBy: { createdAt: "desc" } },
     ),
   );
-  return run?.runner === CLOUDRUN && run.workerSpec ? run.workerSpec : null;
+  return run?.runner === runnerName && run.workerSpec ? run.workerSpec : null;
 }
 
 /**
@@ -982,7 +980,7 @@ async function finishTrialCut(
     });
     return { stored: 0, failed: ids.length, refused: true };
   }
-  if (runnerName !== CLOUDRUN)
+  if (!isCloudRunRunner(runnerName))
     try {
       await ai.meterExternal(
         {
@@ -1084,13 +1082,14 @@ export async function loadCloudRunTrialAnalysis(
  */
 export async function loadCloudRunTrialClips(
   a: Caller,
-  job: { id: string; workerSpec?: Record<string, unknown> | null },
+  job: { id: string; runner?: string | null; workerSpec?: Record<string, unknown> | null },
   result: Record<string, unknown>,
 ): Promise<string | null> {
   const parsed = HighlightJobSpecV1.safeParse(job.workerSpec?.cut);
   const sessionId = typeof job.workerSpec?.sessionId === "string" ? job.workerSpec.sessionId : "";
   if (!parsed.success || !sessionId) return "invalid_result";
-  const out = await finishTrialCut(a, sessionId, parsed.data, result, CLOUDRUN, (x) =>
+  const runnerName = cloudRunRunnerOfRow(job.runner);
+  const out = await finishTrialCut(a, sessionId, parsed.data, result, runnerName, (x) =>
     files
       .storeVideoJobOutput(
         {
@@ -1124,7 +1123,7 @@ export async function loadCloudRunTrialClips(
     changes: [
       { field: "assessments", after: out.stored, class: "internal" },
       { field: "failed", after: out.failed, class: "internal" },
-      { field: "runner", after: CLOUDRUN, class: "internal" },
+      { field: "runner", after: runnerName, class: "internal" },
     ],
   });
   return null;

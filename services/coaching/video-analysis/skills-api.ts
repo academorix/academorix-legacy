@@ -37,6 +37,7 @@ import {
   scoreAttempt,
   toProgress,
 } from "./skills-pipeline";
+import { choiceGates } from "./runner-choice";
 import { skillRunnerFor } from "./skills-runner";
 import type {
   SkillAttemptWire,
@@ -439,7 +440,7 @@ export const skillUploaded = api(
         );
       // The runner first: anything but the local fake is refused before anything changes.
       const choice = await runnerChoice(a, "skills");
-      const runner = skillRunnerFor(choice.value, { assessmentSigned: choice.assessmentSigned });
+      const runner = skillRunnerFor(choice.value, choiceGates(choice));
       return once(a, "skillUploaded", req.idempotencyKey, async () => {
         if (x.status !== "awaiting_upload") return view();
         if (!x.fileId) throw APIError.failedPrecondition("Upload the clip first");

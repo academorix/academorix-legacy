@@ -3,10 +3,11 @@ import { APIError } from "encore.dev/api";
 
 import type { AuthData } from "../../lib/auth-data";
 import { VIDEO_ALLOWANCE_MISSING, videoAllowanceRegistered } from "./allowance";
-import { cloudRunRuntime, type CloudRunRuntime } from "./cloudrun-config";
+import { cloudRunnerOf, cloudRunSelection, type CloudRunRuntime } from "./cloudrun-config";
+import { CloudRunJobRunner } from "./cloudrun-runner";
 import { submitCloudRunKindJob } from "./kind-jobs";
 import { RUNNER_NOT_CONFIGURED } from "./runner";
-import { CLOUDRUN, cloudRunRefusal } from "./runner-choice";
+import { cloudRunRefusal, isCloudRunRunner } from "./runner-choice";
 
 /*
  * The skills scoring runner seam (the match runner's twin, runner.ts): a short clip goes to the
@@ -47,7 +48,7 @@ export interface SkillRunContext {
 }
 
 export interface SkillJobRunner {
-  readonly name: "fake" | "batch" | "cloudrun";
+  readonly name: "fake" | "batch" | "cloudrun" | "cloudrun-gpu";
   run(spec: SkillJobSpec, def: SkillChallengeDef, ctx?: SkillRunContext): Promise<SkillRunOutcome>;
 }
 
@@ -59,9 +60,15 @@ export class LocalFakeSkillRunner implements SkillJobRunner {
 }
 
 export class CloudRunSkillRunner implements SkillJobRunner {
-  readonly name = "cloudrun" as const;
+  /** "cloudrun" (the Doha CPU job) or "cloudrun-gpu" (the EU GPU job), from the job's region. */
+  readonly name: "cloudrun" | "cloudrun-gpu";
 
-  constructor(private readonly rt: CloudRunRuntime) {}
+  constructor(
+    private readonly rt: CloudRunRuntime,
+    private readonly fallback: CloudRunRuntime | null = null,
+  ) {
+    this.name = cloudRunnerOf(rt);
+  }
 
   async run(
     spec: SkillJobSpec,
@@ -86,6 +93,7 @@ export class CloudRunSkillRunner implements SkillJobRunner {
         },
       },
       this.rt,
+      new CloudRunJobRunner(this.rt, this.fallback),
     );
     return { kind: "submitted", externalId: jobId };
   }
@@ -102,33 +110,40 @@ export class BatchSkillRunner implements SkillJobRunner {
 
 /**
  * The runner for the flag's value: "fake", or "cloudrun" with a signed video privacy assessment,
- * this environment's Cloud Run job and a registered allowance; anything else is refused up front.
+ * this environment's Cloud Run job and a registered allowance; "cloudrun-gpu" the same with the
+ * transfer assessment and the GPU job; anything else is refused up front.
  */
 export function skillRunnerFor(
   value: string,
   opts: {
     assessmentSigned?: boolean;
+    gpuTransferAssessed?: boolean;
+    usFallback?: boolean;
     /** Tests: the Cloud Run runtime to use (else this environment's). */
     cloudRun?: CloudRunRuntime | null;
   } = {},
 ): SkillJobRunner {
   const v = value.trim();
-  // The runtime is read only when "cloudrun" is asked for.
-  const rt =
-    v === CLOUDRUN ? (opts.cloudRun !== undefined ? opts.cloudRun : cloudRunRuntime()) : null;
+  // The runtime is read only when a Cloud Run runner is asked for.
+  const sel = !isCloudRunRunner(v)
+    ? null
+    : opts.cloudRun !== undefined
+      ? { primary: opts.cloudRun, fallback: null }
+      : cloudRunSelection(v, opts.usFallback ?? false);
   const cloud = cloudRunRefusal(
     {
       kind: "skills",
       value: v,
       assessmentSigned: opts.assessmentSigned ?? false,
+      gpuTransferAssessed: opts.gpuTransferAssessed ?? false,
     },
-    rt !== null,
+    !!sel?.primary,
   );
   if (cloud) throw APIError.failedPrecondition(cloud);
-  if (rt) {
-    // CPU time in Doha costs money: no allowance wired, no job (allowance.ts, fail closed).
+  if (sel?.primary) {
+    // Compute time costs money: no allowance wired, no job (allowance.ts, fail closed).
     if (!videoAllowanceRegistered()) throw APIError.failedPrecondition(VIDEO_ALLOWANCE_MISSING);
-    return new CloudRunSkillRunner(rt);
+    return new CloudRunSkillRunner(sel.primary, sel.fallback);
   }
   if (v === "fake") return new LocalFakeSkillRunner();
   if (v === "batch")

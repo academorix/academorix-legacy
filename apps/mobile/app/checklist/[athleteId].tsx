@@ -89,6 +89,9 @@ export default function FamilyChecklistScreen() {
             documents: docs.data.children.find((d) => d.athleteId === athleteId)?.documents ?? [],
             consents: c.current,
             identityDocuments: identityOn,
+            // R6: a guardian of an adult only reads the consents (the server's `canDecide`;
+            // absent means yes), so their list has no consent to-dos; the athlete answers them.
+            canDecideConsents: c.canDecide !== false,
           });
           const done = items.filter((i) => i.done).length;
           return (

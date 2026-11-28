@@ -5,6 +5,7 @@ import {
   FAMILY_CONSENT_DOCUMENTS,
   FAMILY_CONSENT_FEATURES,
   FAMILY_CONSENT_KIND,
+  FAMILY_CONSENT_LOCATIONS,
   FAMILY_CONSENT_VERSION,
   familyConsentAnswerMode,
   familyConsentBlocks,
@@ -39,6 +40,25 @@ describe("first-use family consent (owner decision 27 Nov 2026)", () => {
     ]);
     expect(FAMILY_CONSENT_DOCUMENTS.every((d) => d.version === LEGAL_VERSION)).toBe(true);
     expect([...FAMILY_CONSENT_FEATURES].sort()).toEqual(["ai", "video_analysis", "wearables"]);
+  });
+
+  it("CTO ruling of 27 Nov 2026: version .4, stored in Qatar, AI in Ireland + US, video in the Netherlands", () => {
+    expect(FAMILY_CONSENT_VERSION).toBe(`${LEGAL_VERSION}+2026-11-27.4`);
+    expect(FAMILY_CONSENT_LOCATIONS).toEqual({
+      storage: { provider: "google_cloud", region: "me-central1", place: "qa" },
+      ai: ["ie", "us"],
+      video: ["nl"],
+    });
+    // A yes to the .3 words is asked again.
+    const prior = row(
+      "ath_1",
+      "usr_g",
+      "2026-11-27T10:00:00Z",
+      true,
+      `${LEGAL_VERSION}+2026-11-27.3`,
+    );
+    expect(familyConsentGrantCurrent(prior)).toBe(false);
+    expect(guardianFamilyConsent([prior], "usr_g", ["ath_1"]).state).toBe("ask_again");
   });
 
   it("is its own ledger kind, never a Consent Centre toggle", () => {

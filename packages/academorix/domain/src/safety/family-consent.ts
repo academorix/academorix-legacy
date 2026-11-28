@@ -29,14 +29,15 @@ export type FamilyConsentKind = typeof FAMILY_CONSENT_KIND;
  * later is such a bump). The apps carry the words in their catalogues and send THIS bundled value
  * with a yes, never the version the server reports (see `familyConsentAnswerMode`), so the ledger
  * only ever records a yes to the words the guardian was shown.
- * 2026-11-27.3 (CTO ruling of 27 Nov 2026, final copy; replaces .2): the processing point reads
- * "Academorix AI runs on Anthropic's secure servers in the US. When your academy uses video
- * analysis, it runs on secure servers in the EU, or in the US if the EU is unavailable. Your data
- * is stored in our hosting region." The storage sentence is in the en / ar / ru words only
- * (ACA-2125: hosting texts wait for a native reader in the newer languages). Nothing says video
- * analysis is live. (2026-11-27.1 and .2 were never released.)
+ * 2026-11-27.4 (CTO ruling of 27 Nov 2026, Idris; replaces .3): the storage point says the data is
+ * stored in Qatar (Doha) and the processing point names every place outside Qatar with its provider
+ * (AI features in Ireland on Amazon Bedrock and in the United States on Anthropic, video analysis
+ * in the Netherlands on Google Cloud; only the results kept, stored in Qatar), in all 15 app
+ * languages, with no vague "hosting region" sentence (the words: `FAMILY_CONSENT_WORDING_KEYS`).
+ * The locations below changed with them. A yes to .3 asks again. (2026-11-27.1 and .2 were never
+ * released.)
  */
-export const FAMILY_CONSENT_VERSION = `${LEGAL_VERSION}+2026-11-27.3`;
+export const FAMILY_CONSENT_VERSION = `${LEGAL_VERSION}+2026-11-27.4`;
 
 /**
  * What the consent step offers, comparing the version the server asks for with the version of the
@@ -82,15 +83,17 @@ export const FAMILY_CONSENT_DOCUMENTS: readonly FamilyConsentDocument[] = [
 ];
 
 /**
- * Where the data is stored and processed, as values (the apps turn them into words). Stored data
- * stays in Doha; GPU (video) processing, when the academy uses it, runs in the EU with the US as
- * the fallback; Academorix AI runs on Anthropic in the US (the default provider; Amazon Bedrock in
- * the EU is an option that is off, so it is not claimed). CTO ruling of 27 Nov 2026.
+ * Where the data is stored and processed, as ISO 3166-1 country codes (the apps turn them into
+ * words through `FAMILY_CONSENT_WORDING_KEYS`). CTO ruling of 27 Nov 2026 (version .4): stored in
+ * Qatar (`qa`, Google Cloud me-central1 in Doha); AI features in Ireland (`ie`, Amazon Bedrock)
+ * and the United States (`us`, Anthropic); video analysis in the Netherlands (`nl`, Google Cloud).
+ * Change a value only together with the words and a version bump: the wording drift test fails
+ * when the words name other places.
  */
 export const FAMILY_CONSENT_LOCATIONS = {
-  storage: { provider: "google_cloud", region: "me-central1", place: "doha_qatar" },
-  ai: ["us"],
-  video: ["eu", "us"],
+  storage: { provider: "google_cloud", region: "me-central1", place: "qa" },
+  ai: ["ie", "us"],
+  video: ["nl"],
 } as const;
 
 /**

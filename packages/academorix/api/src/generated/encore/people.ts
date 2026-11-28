@@ -2941,7 +2941,8 @@ export namespace people {
          * guardian, each with the trial video consent as it stands, so the family app can show "Paper form
          * on file" and let the guardian confirm or withdraw it (`setMyTrialVideoConsent`, against
          * `textVersion`). Only the request's own guardian account; ids, the child's first name and the
-         * consent only. Flag off: not_found, like every endpoint here.
+         * consent only, and whether the guardian may answer it (`canDecide`, false from the trialist's
+         * 18th birthday, R6). Flag off: not_found, like every endpoint here.
          */
         public async myTrialVideoConsents(): Promise<{
     items: trials.MyTrialVideoConsentWire[]
@@ -3526,7 +3527,8 @@ export namespace people {
          * their own decision, against the current consent text) or gives it fresh; a no refuses or
          * withdraws it at once (video-analysis deletes the trialist's clips and stats). Only the request's
          * own guardian account (`registrations.guardian.userId`); anyone else answers not_found. Trials
-         * with no guardian account keep the paper form as it is.
+         * with no guardian account keep the paper form as it is. R6: from 18 the trialist decides, so the
+         * guardian's yes and no are both refused (`safety_adult_decides_consent`) and nothing is purged.
          */
         public async setMyTrialVideoConsent(candidateId: string, params: trials.SetMyTrialVideoConsentRequest): Promise<TrialVideoConsentWire> {
             // Convert our params into the objects we need for the request

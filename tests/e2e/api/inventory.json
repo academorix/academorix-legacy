@@ -267644,7 +267644,7 @@
     ],
     "name": "TrialVideoContextWire"
    },
-   "source": "services/academy/people/trials/trial-video.ts:668"
+   "source": "services/academy/people/trials/trial-video.ts:698"
   },
   {
    "service": "people",
@@ -267735,7 +267735,7 @@
      "missing"
     ]
    },
-   "source": "services/academy/people/trials/trial-video.ts:711"
+   "source": "services/academy/people/trials/trial-video.ts:741"
   },
   {
    "service": "people",
@@ -268240,7 +268240,7 @@
     ],
     "name": "ArchiveResultWire"
    },
-   "source": "services/academy/people/athletes.ts:1630"
+   "source": "services/academy/people/athletes.ts:1636"
   },
   {
    "service": "people",
@@ -270999,7 +270999,7 @@
     ],
     "name": "AthleteProfileWire"
    },
-   "source": "services/academy/people/athletes.ts:348"
+   "source": "services/academy/people/athletes.ts:349"
   },
   {
    "service": "people",
@@ -271158,7 +271158,7 @@
     ],
     "name": "AthleteWire"
    },
-   "source": "services/academy/people/athletes.ts:1045"
+   "source": "services/academy/people/athletes.ts:1051"
   },
   {
    "service": "people",
@@ -271227,7 +271227,7 @@
      "entries"
     ]
    },
-   "source": "services/academy/people/athletes.ts:399"
+   "source": "services/academy/people/athletes.ts:405"
   },
   {
    "service": "people",
@@ -272313,7 +272313,7 @@
     ],
     "name": "AdminAthleteDetailWire"
    },
-   "source": "services/academy/people/athletes.ts:269"
+   "source": "services/academy/people/athletes.ts:270"
   },
   {
    "service": "people",
@@ -272490,7 +272490,7 @@
     ],
     "name": "AthleteWire"
    },
-   "source": "services/academy/people/athletes.ts:832"
+   "source": "services/academy/people/athletes.ts:838"
   },
   {
    "service": "people",
@@ -272589,7 +272589,7 @@
     ],
     "name": "BulkResultWire"
    },
-   "source": "services/academy/people/athletes.ts:1099"
+   "source": "services/academy/people/athletes.ts:1105"
   },
   {
    "service": "people",
@@ -273507,7 +273507,7 @@
     ],
     "name": "ImportResultWire"
    },
-   "source": "services/academy/people/athletes.ts:1234"
+   "source": "services/academy/people/athletes.ts:1240"
   },
   {
    "service": "people",
@@ -274474,7 +274474,7 @@
     ],
     "name": "AdminAthletePageWire"
    },
-   "source": "services/academy/people/athletes.ts:153"
+   "source": "services/academy/people/athletes.ts:154"
   },
   {
    "service": "people",
@@ -275161,7 +275161,7 @@
     ],
     "name": "CreateAthleteResultWire"
    },
-   "source": "services/academy/people/athletes.ts:639"
+   "source": "services/academy/people/athletes.ts:645"
   },
   {
    "service": "people",
@@ -289223,7 +289223,7 @@
     ],
     "name": "TrialVideoConsentWire"
    },
-   "source": "services/academy/people/trials/trial-video.ts:351"
+   "source": "services/academy/people/trials/trial-video.ts:376"
   },
   {
    "service": "people",
@@ -289268,7 +289268,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/academy/people/trials/trial-video.ts:507"
+   "source": "services/academy/people/trials/trial-video.ts:537"
   },
   {
    "service": "people",
@@ -289564,7 +289564,7 @@
     ],
     "name": "TrialCandidateViewWire"
    },
-   "source": "services/academy/people/trials/trial-video.ts:98"
+   "source": "services/academy/people/trials/trial-video.ts:116"
   },
   {
    "service": "people",
@@ -290073,12 +290073,16 @@
          ],
          "name": "TrialVideoConsentWire",
          "nullable": true
+        },
+        "canDecide": {
+         "type": "boolean"
         }
        },
        "required": [
         "candidateId",
         "childFirstName",
-        "consent"
+        "consent",
+        "canDecide"
        ],
        "name": "MyTrialVideoConsentWire"
       }
@@ -290092,7 +290096,7 @@
      "textVersion"
     ]
    },
-   "source": "services/academy/people/trials/trial-video.ts:468"
+   "source": "services/academy/people/trials/trial-video.ts:497"
   },
   {
    "service": "people",

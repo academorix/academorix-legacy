@@ -60,6 +60,12 @@ export namespace trials {
          * null = never asked; `givenBy: paper_form` = a paper form on file the guardian may confirm.
          */
         consent: people.TrialVideoConsentWire | null
+
+        /**
+         * R6: the guardian may answer it (`setMyTrialVideoConsent`): while the trialist is a child; from
+         * 18 the trialist decides and the guardian only reads it. The server's answer the app follows.
+         */
+        canDecide: boolean
     }
 
     export interface RecordTrialAttendanceRequest {
@@ -71,8 +77,9 @@ export namespace trials {
         idempotencyKey: string
         granted: boolean
         /**
-         * A refusal: who refused (guardian | trialist). Ignored for a yes: ACA-2584 (CTO ruling,
-         * FIG-88) staff never record the family's consent as theirs; a yes is only a paper form on file.
+         * A refusal: who refused (guardian | trialist). Otherwise ignored for a yes: ACA-2584 (CTO
+         * ruling, FIG-88) staff never record the family's consent as theirs; a yes is only a paper form
+         * on file. R6: from 18 "guardian" is refused for either (`safety_adult_decides_consent`).
          */
         givenBy: string
 

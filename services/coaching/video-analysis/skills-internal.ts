@@ -1,4 +1,5 @@
 import { fromPublicId, toPublicId } from "@academorix/db";
+import { FAMILY_CONSENT_KIND } from "@academorix/domain";
 import { api, APIError } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
 import { error as logError } from "encore.dev/log";
@@ -109,11 +110,13 @@ export const _skillsRetention = new CronJob("skills-clip-retention", {
  * `safety.consent-changed`: a `skills_challenges` (or, for a child, `video`) withdrawal deletes the
  * athlete's attempts and their clips, and takes their skills results off progress. Reads re-check
  * the consent too, so nothing shows while this runs. Idempotent: a redelivery finds nothing left
- * to remove.
+ * to remove. A withdrawal of the first-use family consent (`data_processing`, owner decision of
+ * 27 Nov 2026) does the same.
  */
 export async function onSkillsConsentChanged(msg: ConsentChangedV1): Promise<{ removed: number }> {
   if (msg.version !== 1 || msg.granted) return { removed: 0 };
-  if (msg.kind !== "skills_challenges" && msg.kind !== "video") return { removed: 0 };
+  if (msg.kind !== "skills_challenges" && msg.kind !== "video" && msg.kind !== FAMILY_CONSENT_KIND)
+    return { removed: 0 };
   const rows = await inTenant(msg.tenantId, (em) =>
     em.find(SkillAttemptRow, { athleteId: msg.athleteId as never }),
   );

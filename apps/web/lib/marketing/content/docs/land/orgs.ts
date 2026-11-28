@@ -120,7 +120,7 @@ const ENTERPRISE_PAGE: PageDoc = {
   seo: {
     title: "Academorix for academy groups and authorities",
     description:
-      "One organization above every academy and branch you run. Figures add up across them, each academy keeps its own records, and every record stays in our hosting region.",
+      "One organization above every academy and branch you run. Figures add up across them, each academy keeps its own records, and every record stays in Qatar (Doha).",
   },
   sections: [
     {
@@ -129,7 +129,7 @@ const ENTERPRISE_PAGE: PageDoc = {
       label: { lead: "Academorix for Enterprise", rest: "Groups, federations and authorities" },
       title: "Academorix for academy groups and authorities",
       titleMark: "and authorities",
-      body: "One organization above every academy and branch you run. Figures add up across them, each academy keeps its own records, and every record stays in our hosting region.",
+      body: "One organization above every academy and branch you run. Figures add up across them, each academy keeps its own records, and every record stays in Qatar (Doha).",
       ctas: [
         { label: "Talk to us", href: "#talk-to-us", variant: "primary" },
         { label: "Security and residency", href: "#security", variant: "secondary" },
@@ -382,7 +382,7 @@ const ENTERPRISE_PAGE: PageDoc = {
         },
         {
           title: "Data in Doha, Qatar",
-          body: "Hosted on Google Cloud in Doha, Qatar (region me-central1). We intend to move it to Amazon Web Services in the UAE (region me-central-1), with at least 14 days' written notice.",
+          body: "Hosted on Google Cloud in Doha, Qatar (region me-central1). A move to the UAE is planned, with at least 14 days' written notice.",
           shot: part(
             "level-residency",
             "Where your data is kept, checked today: records, files and video, backups and website form entries in Qatar; the Assistant, when on, in the US or EU",
@@ -424,7 +424,7 @@ const ENTERPRISE_PAGE: PageDoc = {
       _key: "security",
       anchor: "security",
       label: { lead: "Security and residency" },
-      title: "Kept in one hosting region, opened on the record",
+      title: "Kept in Qatar (Doha), opened on the record",
       lede: "Academies trust you with children's records, and you trust us with them. Here is where they live and who can open them.",
       checks: [
         "Each academy isolated in the application, and again by the database",
@@ -455,7 +455,7 @@ const ENTERPRISE_PAGE: PageDoc = {
         },
         {
           title: "Website forms",
-          body: "Entries pass through the edge on the way and are stored only in our hosting region.",
+          body: "Entries pass through the edge on the way and are stored only in Qatar (Doha).",
           where: STORED,
           whereNote: "Passes through the edge",
         },

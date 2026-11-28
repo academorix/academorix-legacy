@@ -9,6 +9,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { safety, video_analysis } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
+import { giveFamilyConsent } from "../../care/safety/test-world";
 import { MetricReadingRow } from "../development/entities";
 import { getOrm as devOrm } from "../development/orm";
 import { storeUpload } from "../../platform/files/upload";
@@ -135,6 +136,7 @@ describe("a child needs both consents", () => {
     await video_analysis.matchUploaded({ idempotencyKey: idem(), id: m.id }, as());
     matchId = m.id;
     const guardian = { authData: w.guardian };
+    await giveFamilyConsent(w.guardian); // P0's family uses the app (first-use consent)
     await safety.setConsent(
       { idempotencyKey: idem(), athleteId: w.p[0]!, kind: "video_analysis", granted: true },
       guardian,

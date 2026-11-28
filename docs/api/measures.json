@@ -3,16 +3,16 @@
  "version": 1,
  "totals": {
   "services": 48,
-  "sourceFiles": 2057,
-  "sourceLines": 424308,
-  "testFiles": 1171,
-  "testLines": 257442,
-  "endpoints": 2429
+  "sourceFiles": 2061,
+  "sourceLines": 425326,
+  "testFiles": 1175,
+  "testLines": 258504,
+  "endpoints": 2435
  },
  "casts": {
   "services": {
    "asAny": 6,
-   "asNever": 3674,
+   "asNever": 3679,
    "asUnknownAs": 102
   },
   "workspaces": {
@@ -201,19 +201,19 @@
  "ceremony": {
   "apiError": 385,
   "can": 422,
-  "coded": 4074,
+  "coded": 4080,
   "defineEndpoint": 0,
-  "fromPublicId": 1674,
-  "guard": 2062,
-  "idempotent": 641,
-  "recordAudit": 556,
-  "recordSystemAudit": 75,
-  "requirePermission": 341,
-  "tenantCaller": 1006,
-  "withTenant": 1739
+  "fromPublicId": 1677,
+  "guard": 2068,
+  "idempotent": 642,
+  "recordAudit": 557,
+  "recordSystemAudit": 77,
+  "requirePermission": 342,
+  "tenantCaller": 1012,
+  "withTenant": 1744
  },
  "handlers": {
-  "endpoints": 2429,
+  "endpoints": 2435,
   "unmeasured": 2,
   "median": 32,
   "p90": 88,
@@ -393,8 +393,8 @@
    }
   },
   "assistant": {
-   "sourceLines": 20086,
-   "testLines": 12821,
+   "sourceLines": 20108,
+   "testLines": 12896,
    "casts": {
     "asAny": 0,
     "asNever": 53,
@@ -403,7 +403,7 @@
    "ceremony": {
     "apiError": 2,
     "can": 12,
-    "coded": 143,
+    "coded": 144,
     "defineEndpoint": 0,
     "fromPublicId": 18,
     "guard": 59,
@@ -625,8 +625,8 @@
    }
   },
   "development": {
-   "sourceLines": 14991,
-   "testLines": 5309,
+   "sourceLines": 15055,
+   "testLines": 5349,
    "casts": {
     "asAny": 0,
     "asNever": 301,
@@ -635,7 +635,7 @@
    "ceremony": {
     "apiError": 1,
     "can": 0,
-    "coded": 220,
+    "coded": 221,
     "defineEndpoint": 0,
     "fromPublicId": 27,
     "guard": 89,
@@ -1032,7 +1032,7 @@
   },
   "notifications": {
    "sourceLines": 20319,
-   "testLines": 13703,
+   "testLines": 13705,
    "casts": {
     "asAny": 0,
     "asNever": 56,
@@ -1263,31 +1263,31 @@
    }
   },
   "safety": {
-   "sourceLines": 11118,
-   "testLines": 7839,
+   "sourceLines": 11692,
+   "testLines": 8340,
    "casts": {
     "asAny": 0,
-    "asNever": 261,
+    "asNever": 266,
     "asUnknownAs": 4
    },
    "ceremony": {
     "apiError": 2,
     "can": 11,
-    "coded": 109,
+    "coded": 112,
     "defineEndpoint": 0,
     "fromPublicId": 64,
-    "guard": 74,
-    "idempotent": 3,
-    "recordAudit": 25,
+    "guard": 80,
+    "idempotent": 4,
+    "recordAudit": 26,
     "recordSystemAudit": 4,
-    "requirePermission": 10,
-    "tenantCaller": 69,
-    "withTenant": 80
+    "requirePermission": 11,
+    "tenantCaller": 75,
+    "withTenant": 83
    },
    "handlers": {
-    "endpoints": 84,
-    "median": 31,
-    "p90": 109,
+    "endpoints": 90,
+    "median": 32,
+    "p90": 97,
     "max": 222
    }
   },
@@ -1409,7 +1409,7 @@
   },
   "studio": {
    "sourceLines": 5371,
-   "testLines": 2418,
+   "testLines": 2422,
    "casts": {
     "asAny": 0,
     "asNever": 80,
@@ -1495,7 +1495,7 @@
    }
   },
   "tenancy": {
-   "sourceLines": 50366,
+   "sourceLines": 50380,
    "testLines": 26059,
    "casts": {
     "asAny": 0,
@@ -1553,8 +1553,8 @@
    }
   },
   "video-analysis": {
-   "sourceLines": 11137,
-   "testLines": 7780,
+   "sourceLines": 11164,
+   "testLines": 7811,
    "casts": {
     "asAny": 0,
     "asNever": 268,
@@ -1611,8 +1611,8 @@
    }
   },
   "wearables": {
-   "sourceLines": 4474,
-   "testLines": 1622,
+   "sourceLines": 4791,
+   "testLines": 2027,
    "casts": {
     "asAny": 0,
     "asNever": 84,
@@ -1621,22 +1621,22 @@
    "ceremony": {
     "apiError": 0,
     "can": 2,
-    "coded": 24,
+    "coded": 25,
     "defineEndpoint": 0,
-    "fromPublicId": 31,
+    "fromPublicId": 34,
     "guard": 13,
     "idempotent": 3,
     "recordAudit": 3,
-    "recordSystemAudit": 4,
+    "recordSystemAudit": 6,
     "requirePermission": 1,
     "tenantCaller": 13,
-    "withTenant": 32
+    "withTenant": 34
    },
    "handlers": {
     "endpoints": 20,
     "median": 13,
     "p90": 50,
-    "max": 124
+    "max": 130
    }
   },
   "webhooks": {
@@ -1759,7 +1759,7 @@
   },
   "@lib": {
    "sourceLines": 18593,
-   "testLines": 8808,
+   "testLines": 8812,
    "casts": {
     "asAny": 0,
     "asNever": 0,

@@ -394,7 +394,6 @@ export const STRINGS: Record<string, string> = {
     "Мы заполняем анкеты по безопасности по запросу. Приносите свою на демонстрацию — пройдём её вместе, пункт за пунктом.",
   "Application hosting, databases, file storage and backups":
     "Хостинг приложения, базы данных, хранение файлов и резервные копии",
-  "EU (Ireland)": "ЕС (Ирландия)",
   "UAE (me-central-1)": "ОАЭ (me-central-1)",
   "Amazon Web Services (AWS)": "Amazon Web Services (AWS)",
   "Deployment and tracing of the application": "Развёртывание и трассировка приложения",

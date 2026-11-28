@@ -7,6 +7,7 @@ import {
   marketing,
   notifications,
   reports,
+  safety,
   structure,
   tenancy,
 } from "~encore/clients";
@@ -78,6 +79,8 @@ export const seedPlatform: DemoAreaSeed = async (ctx) => {
   await block("entities", () => seedEntities(ctx));
   await block("season rules", () => seedSeasonRules(ctx));
   await block("structure mirror", () => seedStructureMirror(ctx));
+  // Before every area that runs video analysis, Academorix AI or wearables on a child.
+  await block("family consent", () => seedFamilyConsent(ctx));
 
   if (failures.length) throw new Error(failures.join("; "));
   return done.join(", ") || "nothing new";
@@ -111,6 +114,17 @@ export const seedPlatformExtras: DemoAreaSeed = async (ctx) => {
 };
 
 // --- tenancy -------------------------------------------------------------------------------------
+
+/**
+ * The demo families have given the first-use family consent (owner decision of 27 Nov 2026;
+ * round-2 review): safety records a current yes for each guardian of each child, on the `seed`
+ * channel, so the demo children's video analysis, AI and wearables are on in development and
+ * staging. Idempotent (a current yes is not recorded again).
+ */
+async function seedFamilyConsent(ctx: DemoSeedContext): Promise<string | null> {
+  const r = await safety.seedDemoFamilyConsents(ctx.owner);
+  return r.recorded ? `family consent ${r.recorded} for ${r.guardians} guardians` : null;
+}
 
 /** Elite is a paying academy: Business (3 branches, staff logins uncapped), active. */
 async function seedPlan(ctx: DemoSeedContext): Promise<string | null> {

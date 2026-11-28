@@ -1307,7 +1307,7 @@ const SECTIONS: Section[] = [
       },
       {
         q: "How is children's data protected?",
-        a: "Access is scoped to each person's role, medical details are shown only to the right staff, families can see who viewed their child's data, and child data stays out of product analytics. Personal data is hosted on Google Cloud in Doha, Qatar, moving to the UAE {{opensOn:uae}}; AI processing in the EU or US is the one exception. The Trust centre has the detail.",
+        a: "Access is scoped to each person's role, medical details are shown only to the right staff, families can see who viewed their child's data, and child data stays out of product analytics. Personal data is hosted on Google Cloud in Doha, Qatar, and a move to the UAE is planned; AI processing in the EU or US is the one exception. The Trust centre has the detail.",
       },
       {
         q: "Can we move over from spreadsheets?",

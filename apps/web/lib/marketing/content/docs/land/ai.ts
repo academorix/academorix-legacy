@@ -532,7 +532,7 @@ export const DOCS: AnyDoc[] = [
               {
                 label: "Where data lives",
                 title: "Hosted in Doha, Qatar, with one exception for AI processing",
-                body: "Personal data is hosted on Google Cloud in Doha, Qatar, moving to the UAE {{opensOn:uae}}. AI processing in the EU or US is the one exception: requests go to Anthropic's Claude API in the United States, and nothing is used to train AI models.",
+                body: "Personal data is hosted on Google Cloud in Doha, Qatar; a move to the UAE is planned. AI processing in the EU or US is the one exception: requests go to Anthropic's Claude API in the United States, and nothing is used to train AI models.",
                 scene: "safety-where",
                 specs: [
                   "Personal data hosted in Doha, Qatar",
@@ -886,7 +886,7 @@ export const DOCS: AnyDoc[] = [
           },
         ],
         whereNote:
-          "Processing by Anthropic in the United States is the one stated exception to keeping data in our hosting region. Nothing sent is used to train AI models, and every use is in the audit log with counts, never the text.",
+          "Processing by Anthropic in the United States is the one stated exception to storage in Qatar (Doha). Nothing sent is used to train AI models, and every use is in the audit log with counts, never the text.",
         neverLabel: "What it never reads",
         never: [
           "Message text",

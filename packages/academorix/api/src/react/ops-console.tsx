@@ -248,3 +248,59 @@ export const useApproveOperatorStarterVersion = () =>
     (api, i: Parameters<typeof api.approveOperatorStarterVersion>[0]) =>
       api.approveOperatorStarterVersion(i),
   );
+
+/*
+ * The platform's default notification wording (Ops > Notification wording; roster `platform_config`
+ * writes, every operator reads). Every write refreshes the lists and the trail; never kept across
+ * mounts: the screen asks "what is served now".
+ */
+const opsNotificationCopy: EndpointSpec = {
+  resource: "opsNotificationCopy",
+  op: "list",
+  method: "GET",
+};
+const opsNotificationCopyWrite: EndpointSpec = {
+  resource: "opsNotificationCopy",
+  op: "action",
+  method: "POST",
+  invalidates: ["opsNotificationCopy", "opsTrail"],
+};
+
+export const useOperatorNotificationCopy = () =>
+  useEndpointQuery(opsNotificationCopy, {}, (api) => api.operatorNotificationCopy());
+
+export const useOperatorNotificationCopyOne = (key: string | null, locale: "en" | "ar" | "ru") =>
+  useEndpointQuery(
+    opsNotificationCopy,
+    { key, locale },
+    (api) => api.operatorNotificationCopyOne({ key: key!, locale }),
+    { enabled: key !== null },
+  );
+
+export const useSaveOperatorNotificationCopyDraft = () =>
+  useEndpointMutation(
+    opsNotificationCopyWrite,
+    (api, i: Parameters<typeof api.saveOperatorNotificationCopyDraft>[0]) =>
+      api.saveOperatorNotificationCopyDraft(i),
+  );
+
+export const useDiscardOperatorNotificationCopyDraft = () =>
+  useEndpointMutation(
+    opsNotificationCopyWrite,
+    (api, i: Parameters<typeof api.discardOperatorNotificationCopyDraft>[0]) =>
+      api.discardOperatorNotificationCopyDraft(i),
+  );
+
+export const usePublishOperatorNotificationCopy = () =>
+  useEndpointMutation(
+    opsNotificationCopyWrite,
+    (api, i: Parameters<typeof api.publishOperatorNotificationCopy>[0]) =>
+      api.publishOperatorNotificationCopy(i),
+  );
+
+export const useWithdrawOperatorNotificationCopy = () =>
+  useEndpointMutation(
+    opsNotificationCopyWrite,
+    (api, i: Parameters<typeof api.withdrawOperatorNotificationCopy>[0]) =>
+      api.withdrawOperatorNotificationCopy(i),
+  );

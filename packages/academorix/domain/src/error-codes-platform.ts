@@ -422,6 +422,7 @@ export const PLATFORM_ERROR_CODES = [
   "support_note_is_1_2000_characters",
   "support_only_academy_owner_can_grant_access",
   "support_only_grantor_or_academy_owner_can",
+  "support_special_allowance_needs_special_reader",
   "support_operator_factor_required",
   "support_operator_not_found",
   "support_owner_not_found",

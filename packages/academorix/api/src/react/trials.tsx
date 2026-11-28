@@ -49,7 +49,10 @@ export const useTrialVideoPaperFormFileUrl = (candidateId: TrialCandidateId | nu
   const api = useApi();
   return useQuery({
     queryKey: ["trials", "paperFormFile", candidateId ?? ""] as const,
-    queryFn: () => api.trialVideoPaperFormFileUrl(candidateId!),
+    queryFn: () =>
+      candidateId
+        ? api.trialVideoPaperFormFileUrl(candidateId)
+        : Promise.reject(new Error("no trialist to sign for")),
     enabled: !!candidateId,
     staleTime: 4 * 60_000,
     refetchInterval: 4 * 60_000,

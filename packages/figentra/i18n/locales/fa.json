@@ -6933,6 +6933,7 @@
   "console.athletes.families.messages": "پیام‌ها",
   "console.athletes.families.messagesHint": "گفتگوها با این خانواده در پیام‌ها هستند — برای هر خانوار یک گفتگوی خصوصی.",
   "console.athletes.families.nMissing": "{count} ناقص",
+  "console.athletes.families.onPaperCount": "{count} با فرم کاغذی",
   "console.athletes.families.noBranch": "بدون شعبه",
   "console.athletes.families.noTeam": "بدون تیم",
   "console.athletes.families.noneGiven": "هیچ‌کدام داده نشده",

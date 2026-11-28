@@ -6933,6 +6933,7 @@
   "console.athletes.families.messages": "Mesajlar",
   "console.athletes.families.messagesHint": "Bu ailenin konuşmaları Mesajlar bölümündedir — her hane için ayrı bir özel konuşma.",
   "console.athletes.families.nMissing": "{count} eksik",
+  "console.athletes.families.onPaperCount": "{count} kâğıt formda",
   "console.athletes.families.noBranch": "Şube yok",
   "console.athletes.families.noTeam": "Takım yok",
   "console.athletes.families.noneGiven": "Hiçbiri verilmedi",

@@ -10,6 +10,7 @@ import {
   useTrialVideoPaperFormFileUrl,
 } from "@academorix/api/react";
 import {
+  isId,
   PAPER_FORM_ATTESTATION_VERSION,
   type ConsentCenterKind,
   type Id,
@@ -150,14 +151,20 @@ function PaperFormBody({
     setShown(true);
     if (Object.values(problems).some(Boolean) || busy) return;
     const { formTemplateId, formVersion } = draft;
-    if (!file || !formTemplateId || formVersion === null) return;
+    if (
+      !file ||
+      !formTemplateId ||
+      !isId("documentTemplate", formTemplateId) ||
+      formVersion === null
+    )
+      return;
     setSaving(true);
     setFailure(null);
     try {
       await onSave({
         kind: kinds?.find((k) => k.kind === draft.kind)?.kind ?? null,
         fileId: file.id,
-        formTemplateId: formTemplateId as Id<"documentTemplate">,
+        formTemplateId,
         formVersion,
         attestationVersion: PAPER_FORM_ATTESTATION_VERSION,
       });

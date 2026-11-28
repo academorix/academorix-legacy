@@ -137,7 +137,10 @@ export const usePaperFormFileUrl = (
   const api = useApi();
   return useQuery({
     queryKey: safetyKeys.paperFormFile(athleteId ?? "", paperFormId ?? ""),
-    queryFn: () => api.paperFormFileUrl({ athleteId: athleteId!, paperFormId: paperFormId! }),
+    queryFn: () =>
+      athleteId && paperFormId
+        ? api.paperFormFileUrl({ athleteId, paperFormId })
+        : Promise.reject(new Error("no paper form to sign")),
     enabled: !!athleteId && !!paperFormId,
     staleTime: 4 * 60_000,
     refetchInterval: 4 * 60_000,

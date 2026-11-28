@@ -6933,6 +6933,7 @@
   "console.athletes.families.messages": "বার্তা",
   "console.athletes.families.messagesHint": "এই পরিবারের সঙ্গে কথোপকথন বার্তায় থাকে — প্রতি হাউসহোল্ডে একটি ব্যক্তিগত থ্রেড।",
   "console.athletes.families.nMissing": "{count}টি নেই",
+  "console.athletes.families.onPaperCount": "{count}টি কাগজের ফর্মে",
   "console.athletes.families.noBranch": "কোনো শাখা নেই",
   "console.athletes.families.noTeam": "কোনো দল নেই",
   "console.athletes.families.noneGiven": "কেউ দেয়নি",

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
-import type { RouteContext } from "./routes";
+import type { AcademorixClient } from "../client";
+import type { HttpRoute, HttpRoutes, RouteContext } from "./routes";
 import { OPS_ROUTES } from "./routes-ops";
 
 /*
@@ -9,18 +10,32 @@ import { OPS_ROUTES } from "./routes-ops";
  * and its fields only: never a tenant, a scope, a name or a "given by" guardian.
  */
 
+/** A route of the table, or a failed test when it isn't mapped (no non-null assertion). */
+function route<K extends keyof AcademorixClient>(table: HttpRoutes, key: K): HttpRoute<K> {
+  const r = table[key];
+  if (!r) throw new Error(`route ${String(key)} is not mapped`);
+  return r;
+}
+
+/** The fake context carries only the services these routes call: checked, not cast. */
+function isRouteContext(v: unknown): v is RouteContext {
+  return typeof v === "object" && v !== null && "enc" in v;
+}
+
 function ctx() {
   const safety = {
     recordPaperConsentForm: vi.fn(async () => ({ athleteId: "ath_1", kind: "photo" })),
     paperFormFileUrl: vi.fn(async () => ({ url: "https://scan", expiresAt: "x" })),
   };
-  return { s: safety, c: { enc: { safety } } as unknown as RouteContext };
+  const c: unknown = { enc: { safety }, now: () => 0, tenancyChanged: () => undefined };
+  if (!isRouteContext(c)) throw new Error("not a route context");
+  return { s: safety, c };
 }
 
 describe("paper consent form routes", () => {
   it("put a paper form on file with the scan, the form version and the attestation only", async () => {
     const { s, c } = ctx();
-    await OPS_ROUTES.recordPaperConsentForm!.impl(c)({
+    await route(OPS_ROUTES, "recordPaperConsentForm").impl(c)({
       idempotencyKey: "k1",
       athleteId: "ath_1",
       kind: "photo",
@@ -43,7 +58,7 @@ describe("paper consent form routes", () => {
 
   it("sign a scan through safety, by the athlete and the paper form ids", async () => {
     const { s, c } = ctx();
-    const out = await OPS_ROUTES.paperFormFileUrl!.impl(c)({
+    const out = await route(OPS_ROUTES, "paperFormFileUrl").impl(c)({
       athleteId: "ath_1",
       paperFormId: "cpf_1",
     });
@@ -52,7 +67,7 @@ describe("paper consent form routes", () => {
   });
 
   it("are safety endpoints", () => {
-    expect(OPS_ROUTES.recordPaperConsentForm!.service).toBe("safety");
-    expect(OPS_ROUTES.paperFormFileUrl!.service).toBe("safety");
+    expect(route(OPS_ROUTES, "recordPaperConsentForm").service).toBe("safety");
+    expect(route(OPS_ROUTES, "paperFormFileUrl").service).toBe("safety");
   });
 });

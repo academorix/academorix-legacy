@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
-import type { RouteContext } from "./routes";
+import type { AcademorixClient } from "../client";
+import type { HttpRoute, HttpRoutes, RouteContext } from "./routes";
 import { TRIAL_VIDEO_ROUTES } from "./routes-trial-video";
 import { TRIALS_ROUTES } from "./routes-trials";
 
@@ -11,6 +12,13 @@ import { TRIALS_ROUTES } from "./routes-trials";
  */
 
 const slot = { slotId: "tsl_1", trialists: [] };
+
+/** A route of the table, or a failed test when it isn't mapped (no non-null assertion). */
+function route<K extends keyof AcademorixClient>(table: HttpRoutes, key: K): HttpRoute<K> {
+  const r = table[key];
+  if (!r) throw new Error(`route ${String(key)} is not mapped`);
+  return r;
+}
 
 function ctx() {
   const video_analysis = {
@@ -92,7 +100,7 @@ describe("trial video routes", () => {
     // Changed for ACA-2584 (CTO ruling, FIG-88): this used to send a staff-recorded guardian yes
     // against the consent text, which the ruling forbids. A staff yes is now only the family's
     // signed paper form on file (scan, form version, attestation); no consent text is sent.
-    await TRIALS_ROUTES.recordTrialVideoConsent!.impl(c)({
+    await route(TRIALS_ROUTES, "recordTrialVideoConsent").impl(c)({
       idempotencyKey: "k8",
       candidateId: "tcd_1",
       granted: true,
@@ -110,7 +118,7 @@ describe("trial video routes", () => {
       attestationVersion: "2026-11-28.1",
     });
     // A refusal the family made: no paper form, no attestation.
-    await TRIALS_ROUTES.recordTrialVideoConsent!.impl(c)({
+    await route(TRIALS_ROUTES, "recordTrialVideoConsent").impl(c)({
       idempotencyKey: "k9",
       candidateId: "tcd_1",
       granted: false,
@@ -128,10 +136,10 @@ describe("trial video routes", () => {
 
   it("the family's own trial video answer reaches people with its fields only", async () => {
     const { p, c } = ctx();
-    expect((await TRIALS_ROUTES.myTrialVideoConsents!.impl(c)()).textVersion).toBe(
+    expect((await route(TRIALS_ROUTES, "myTrialVideoConsents").impl(c)()).textVersion).toBe(
       "trial-video-v1",
     );
-    await TRIALS_ROUTES.setMyTrialVideoConsent!.impl(c)({
+    await route(TRIALS_ROUTES, "setMyTrialVideoConsent").impl(c)({
       idempotencyKey: "k10",
       candidateId: "tcd_1",
       granted: true,
@@ -142,7 +150,7 @@ describe("trial video routes", () => {
       granted: true,
       textVersion: "trial-video-v1",
     });
-    expect((await TRIALS_ROUTES.trialVideoPaperFormFileUrl!.impl(c)("tcd_1")).url).toBe(
+    expect((await route(TRIALS_ROUTES, "trialVideoPaperFormFileUrl").impl(c)("tcd_1")).url).toBe(
       "https://scan",
     );
     expect(p.trialVideoPaperFormFileUrl).toHaveBeenCalledWith("tcd_1");

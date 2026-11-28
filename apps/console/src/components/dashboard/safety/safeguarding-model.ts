@@ -93,10 +93,12 @@ export function consentInForce(s: { granted: boolean; askAgain?: boolean }): boo
 export type ConsentBasisWord = "person" | "paper" | "paper_legacy";
 
 /**
- * ACA-2584 (CTO ruling, FIG-88): a yes in force reads "granted" only when the person gave it. A
- * paper form staff put on file reads "paper" ("Paper form on file"); a staff-recorded yes from
- * before the ruling, migrated with no form, reads "paperLegacy". Both count for the feature, but
- * every screen shows them apart from the guardian's own yes and never adds them together.
+ * ACA-2584 (CTO ruling, FIG-88): a yes in force reads "granted" ("Given by guardian") ONLY when the
+ * person gave it (`basis: "person"`). A paper form staff put on file reads "paper" ("Paper form on
+ * file"); a staff-recorded yes from before the ruling, migrated with no form, reads "paperLegacy".
+ * A yes with no basis at all can't be attributed, so it reads "paperLegacy" too (fail closed: never
+ * "Given by guardian"). Paper counts for the feature, but every screen shows it apart from the
+ * guardian's own yes and never adds them together.
  */
 export type ConsentStandingWord = ConsentWord | "paper" | "paperLegacy";
 
@@ -108,9 +110,9 @@ export function consentStandingWord(s: {
 }): ConsentStandingWord {
   const word = consentWord(s);
   if (word !== "granted") return word;
+  if (s.basis === "person") return "granted";
   if (s.basis === "paper") return "paper";
-  if (s.basis === "paper_legacy") return "paperLegacy";
-  return "granted";
+  return "paperLegacy";
 }
 
 /**

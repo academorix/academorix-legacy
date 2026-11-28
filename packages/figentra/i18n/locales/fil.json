@@ -6933,6 +6933,7 @@
   "console.athletes.families.messages": "Mga mensahe",
   "console.athletes.families.messagesHint": "Nasa Mga mensahe ang mga usapan sa pamilyang ito — isang pribadong thread bawat household.",
   "console.athletes.families.nMissing": "{count} ang kulang",
+  "console.athletes.families.onPaperCount": "{count} sa papel na form",
   "console.athletes.families.noBranch": "Walang sangay",
   "console.athletes.families.noTeam": "Walang team",
   "console.athletes.families.noneGiven": "Wala pang naibigay",

@@ -6932,6 +6932,7 @@
   "console.athletes.families.messages": "Nachrichten",
   "console.athletes.families.messagesHint": "Gespräche mit dieser Familie finden Sie unter Nachrichten — eine private Unterhaltung pro Haushalt.",
   "console.athletes.families.nMissing": "{count} fehlen",
+  "console.athletes.families.onPaperCount": "{count} auf Papierformular",
   "console.athletes.families.noBranch": "Kein Standort",
   "console.athletes.families.noTeam": "Kein Team",
   "console.athletes.families.noneGiven": "Keine erteilt",

@@ -77,9 +77,10 @@ describe("consentWord", () => {
 
 describe("consentStandingWord (ACA-2584)", () => {
   const at = "2026-11-28T09:00:00Z";
-  it("reads granted only for the person's own yes", () => {
+  it("reads granted only for the person's own yes; a yes with no basis is never theirs", () => {
     assert.equal(consentStandingWord({ granted: true, at, basis: "person" }), "granted");
-    assert.equal(consentStandingWord({ granted: true, at }), "granted");
+    // Missing basis: can't be attributed, so legacy paper, never "Given by guardian".
+    assert.equal(consentStandingWord({ granted: true, at }), "paperLegacy");
   });
   it("reads a paper form on file apart from the guardian's yes, never as granted", () => {
     assert.equal(consentStandingWord({ granted: true, at, basis: "paper" }), "paper");

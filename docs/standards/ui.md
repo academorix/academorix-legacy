@@ -57,7 +57,7 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | Corners by role: mark 2, control 4, surface 6, pill full; screens write only `rounded-control`, `rounded-surface`, `rounded-full` | [Radius roles](#radius-roles) |
 | MUST | Tags (kind) are 4 px, chips (state) are pills; they never swap | [Radius roles](#radius-roles) |
 | MUST | Depth from surface levels and one hairline; `surface-shadow` on cards, `overlay-shadow` on overlays; no other shadow | [5g.1](#5g1-foundations) |
-| MUST | Web: glass only on the top bar, the bulk bar and the overlay backdrop; solid under reduced transparency. Mobile MAY use `GlassSurface` on floating chrome, the tab bar included | [Glass](#glass-in-three-places-only) |
+| MUST | Web: glass on the floating tier only (the sticky top stack, the command bar and shell popovers, the floating bulk and phone foot bars, Coach Studio's floating tools, the scrim), drawn by the one `glass` utility; solid under reduced transparency, opaque with an edge under more contrast. Mobile MAY use `GlassSurface` on floating chrome, the tab bar included | [Glass](#glass-on-the-floating-tier-only) |
 | MUST | Landing: one top stack in a fixed order (banner, header, sub-nav), driven by one controller; the header hides only on a downward scroll past the hero and returns on any upward one, with a 10 px hysteresis; transforms only, no layout shift | [Top stack](#the-landings-top-stack-and-its-adaptive-glass) |
 | MUST | Landing: the top stack's glass is the `--ld-glass-*` recipe picked by the tone of the section under the stack (`data-tone`: light, dark or media); solid without `backdrop-filter`, under reduced transparency and more contrast | [Top stack](#the-landings-top-stack-and-its-adaptive-glass) |
 | MUST | Icons: Gravity on web, Lucide on mobile, brand pictograms, `country-flag-icons`; no emoji or new icon sets | [§4](#4-visual-rules) |
@@ -433,7 +433,7 @@ HeroUI v3), so one component API serves Academorix and Stackra's other apps and 
   Stackra tokens, which `apps/console/src/stackra-bridge.css` gives Academorix values (corners by role, shadows,
   scrim, motion, the drawer widths of 5g.5). Stackra's own theme file is never loaded. `pnpm stackra-ui:test` fails
   when a Stackra token the components read has no value. Stackra-only variants (`core`, `glass`) and the glass
-  materials are not used (see "Glass, in three places only").
+  materials are not used (see "Glass, on the floating tier only").
 - **Same rules as before.** Every rule in this file holds for a Stackra component exactly as for the HeroUI one it
   replaces: accessible names (an icon-only button is `IconButton` with its `label`), states, RTL, light and dark.
 - **Versions.** `@stackra/ui` and `@stackra/tokens` are pinned exactly in the `stackra` catalog, with `@heroui/react`
@@ -1637,9 +1637,11 @@ screen is a ground with surfaces on it, in that order, in light and dark.
 4. **Floating.** Dialogs, popovers, toasts and menus are the same white surface plus ONE soft shadow
    (`--overlay-shadow`), never clipped.
 5. **Website frames.** No grey bezel. A product frame (browser, window) is the app's own window: a white surface
-   with one ring and one soft shadow, the screen's real ground inside it, so a table or card inside is white on
+   with one ring and no shadow; the floating tier carries the one shadow (`--overlay-shadow`: a lifted card, a
+   toast, a floating panel). The screen's real ground sits inside it, so a table or card inside is white on
    that ground exactly as in the app. The `tray` option stays for callers and draws nothing extra. A phone or
-   tablet keeps its device hardware edge (titanium or black), which is hardware, not interface.
+   tablet keeps its device hardware edge (titanium or black) and its soft two-layer hardware shadow ("Frames"),
+   which is hardware, not interface. (Owner, 28 Nov 2026: mockup system, option A.)
 6. **No grey bands.** Section, header-row and toolbar backgrounds use the ground or the surface, never a third
    grey. A "secondary" or "tertiary" card or table is the same surface. (`surface-secondary` stays for a chip,
    a toggle or a pad INSIDE a surface, "Colour roles" above.)
@@ -1809,7 +1811,7 @@ One behaviour on every surface
 
 | Overlay | Behind it | Closes with | Notes |
 | --- | --- | --- | --- |
-| Route drawer (create, edit, a record: 560 / 760 / 1040 / full) | the scrim: the page dims (the backdrop glass of the "three places", `color-mix` of the page colour at 55 % plus a 6 px blur; solid under reduced transparency) and goes inert | Escape, the close button, a click on the scrim (a dirty form asks first, inside the drawer) | focus moves into the drawer and returns to what opened it; the address changes |
+| Route drawer (create, edit, a record: 560 / 760 / 1040 / full) | the scrim: the page dims (the scrim of "Glass, on the floating tier only", `color-mix` of the page colour at 55 % plus a 6 px blur; solid under reduced transparency) and goes inert | Escape, the close button, a click on the scrim (a dirty form asks first, inside the drawer) | focus moves into the drawer and returns to what opened it; the address changes |
 | Stacked drawer | one scrim only; the drawer underneath steps back (slightly narrower and dimmed) | as above, one level at a time | never more than two visible levels |
 | Dialog, confirm, focus modal, search | the scrim | Escape, Cancel, the scrim (not for a destructive confirm in progress) | centred; focus trapped |
 | Phone sheet (bottom sheet, form sheet) | the platform's dim | swipe down, the close button | native presentation on mobile |
@@ -1832,7 +1834,7 @@ is shown. A design board of a screen has no frame: the board is the screen.
 
 | What is shown | Frame | Rules |
 | --- | --- | --- |
-| A console, Ops, Oversight or academy-site page (desktop web) | **Browser frame** | rounded 12 px; a 36 px toolbar with three neutral grey dots and an address pill (lock + the real host: `console.academorix.com`, `<slug>.academorix.com`, `<slug>.sites.academorix.com`); chrome follows the screenshot's theme (dark page, dark chrome); elevation step 3; the page inside is a real screen at 1440 wide, scaled, never cropped mid-element |
+| A console, Ops, Oversight or academy-site page (desktop web) | **Browser frame** | rounded 12 px; a 36 px toolbar with three neutral grey dots and an address pill (lock + the real host: `console.academorix.com`, `<slug>.academorix.com`, `<slug>.sites.academorix.com`); chrome follows the screenshot's theme (dark page, dark chrome); one ring and no shadow ("Surfaces" item 5: the floating tier carries the one shadow); the page inside is a real screen at 1440 wide, scaled, never cropped mid-element |
 | The desktop app (Mac, Windows) | **Desktop window frame** | macOS window chrome with the real title; Windows only when the text is about Windows |
 | The Academorix app on a phone | **Phone frame: iPhone** (default) | one frame everywhere: current iPhone proportions, Dynamic Island, neutral titanium edge, status bar 9:41 with full signal, Wi-Fi and battery; the screen inside is a real 390 x 844 screen, scaled |
 | Something only Android has (a Play Store page, an Android widget or notification), or "iPhone and Android" side by side | **Phone frame: Android** | a generic modern Android phone (punch-hole camera, thin even bezel), never a maker's logo or a named model (no Samsung, Pixel or other marks); same status bar values |
@@ -1988,20 +1990,76 @@ day a check stops being true; it returns with its new date once fixed.
   reason; staff see that it is off and why, in words (a status chip with an icon), never colour alone.
 - **MUST** "Off" is never red or an alarm: an empty outline plus words.
 
-### Glass, in three places only
+### Glass, on the floating tier only
 
-The brand kit says no glass. This is the one exception:
+Glass is the material of chrome that floats over moving content. It tells the person "this stays while the page
+moves under it". Nothing else is translucent or blurred. The brand kit says no glass; this is the one exception.
+(Owner liked the header glass, board 334; mockup system approved by the owner 28 Nov 2026, relayed by the CTO,
+FIG-88. Replaces "Glass, in three places only".)
 
-1. the sticky top bar;
-2. the floating bulk action bar;
-3. the backdrop behind search and every overlay (dialogs, drawers, focus modals; see "Overlays").
+This rule is for the web (console, Ops, Oversight, website, academy sites, desktop). On mobile the platform
+material does this (`NativeTabs`, `GlassSurface`, iOS 26 liquid glass, a plain surface elsewhere), unchanged
+(owner decision 14 Nov, on recommendation).
 
-This rule is for the web (console, Ops, website, academy sites, desktop). On mobile, floating chrome may use the
-platform's own material (iOS liquid glass through `GlassSurface`, a plain surface elsewhere) (owner decision 14 Nov, on recommendation).
+**MUST be glass** (one recipe, the `--glass-*` tokens below):
 
-Nothing else is translucent or blurred: no card, no drawer, no page header, no menu. The effect is set once
-in the shared shell parts. Under reduced transparency, more contrast, or no `backdrop-filter` support, all
-three are solid. Text over data must stay readable at AA.
+1. The sticky top stack: the banner, the header and the pinned sub-nav (landing, academy Sites), and the top bar
+   of the console, Ops and Oversight, with any bar pinned directly under it (one band, one blur).
+2. The command bar (the command centre panel) and the shell's own popovers: academy switch
+   (`workspace-switcher.tsx`), account (`rail/rail-foot.tsx`), language (Ops `preferences.tsx`), wherever the
+   shell opens them (top bar or rail). Notifications open the Activity side panel, which works with the page and
+   is NOT glass.
+3. The floating bulk action bar and any fixed action bar at the foot of a phone screen.
+4. Coach Studio's tools, zoom and legend while they float over the canvas (solid during a replay).
+5. The scrim behind every overlay: the backdrop recipe of "Overlays", unchanged, the page colour at 55 % plus a
+   6 px blur (`land.css` `.ld-scrim`, console `overlay-sheet.tsx`), solid under reduced transparency. A drawer
+   inside a product picture uses the same scrim; there is no second recipe.
+
+**MUST NOT be glass:** cards, tables, panels, drawers, dialog and sheet bodies, sticky page headers (a second or
+third blurred band blurs twice), menus and context menus (they are read), side panels (Activity, the
+Assistant), toasts (they keep the "Feedback" recipe: a soft status tint, one 1 px edge, a 16 px icon, the close
+inside, the one floating shadow; this holds inside a product picture too), fields, buttons over a photo (a
+solid chip), and anything over a playing video, a redrawing canvas or a replay: there a scrim dense enough to
+read, never `backdrop-filter` (ACA-2449, below).
+
+**Tokens** (`packages/figentra/theming`, generated into `css/theme.css` and `css/native.css`; light / dark):
+
+| Token | Light | Dark |
+| --- | --- | --- |
+| `--glass-ground` | `var(--background)` | Night |
+| `--glass-mix` | `72%` | `88%` |
+| `--glass-blur` | `20px` | `24px` |
+| `--glass-saturate` | `1.6` | `1.5` |
+| `--glass-hi` | Chalk at 70 % (`color-mix(in oklab, …, transparent)`) | Chalk at 5 % |
+| `--glass-edge` | `var(--separator)` | Chalk 8 % in Night (`color-mix(in oklab, …)`) |
+
+**One utility draws it:** `glass` (a Tailwind v4 `@utility` in `@academorix/theming/roles.css`, so the class in
+markup and `@apply glass` in a stylesheet; Uniwind gets the same name in `native.css`). No screen and no
+stylesheet writes `backdrop-blur` or `backdrop-filter` itself.
+
+```css
+.glass {
+  background-color: color-mix(in oklab, var(--glass-ground) var(--glass-mix), transparent);
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate)); /* unprefixed only */
+  box-shadow: inset 0 1px 0 var(--glass-hi);
+  border-color: var(--glass-edge);
+}
+.glass.is-floating { box-shadow: inset 0 1px 0 var(--glass-hi), var(--overlay-shadow); }
+```
+
+- **MUST** A bar has no drop shadow; a floating glass part (a popover, the command bar, canvas tools, a floating
+  bar) adds the one `--overlay-shadow` (`is-floating`; in a stylesheet, the same two shadows written out).
+- **MUST** Fallbacks, in the utility: no `backdrop-filter` support, or `prefers-reduced-transparency: reduce` →
+  `--glass-ground`, opaque; `prefers-contrast: more` → opaque plus a `--border` edge.
+- **MUST** Text on glass stays at 4.5:1 over the darkest and lightest content that can pass under it.
+- The landing keeps its tone-aware recipe (`--ld-glass-*`, `styles/land/glass.css`, `data-tone` light / dark /
+  media; "The landing's top stack" below): the same rule, tuned per section tone.
+- A phone frame's drawn iOS 26 chrome (the liquid glass tab bar and its buttons, "Frames") is the platform's
+  material inside a picture and keeps its own recipe (14 px blur, saturate 1.8, plain under reduced
+  transparency). A product picture that shows the app's own glass bar draws it with `@apply glass`.
+- **BLOCK** A review blocks glass on any surface outside the MUST list, and any `backdrop-blur` /
+  `backdrop-filter` written outside the shared utility, the landing's `glass.css`, the scrim and a phone
+  frame's drawn iOS chrome. `ci/scripts/check-glass.mjs` (`pnpm glass:check`) fails the build on one.
 
 A landing demo's chips, labels and play bar over a drawn or filmed frame (a canvas, a video) are not glass
 either: a scrim dense enough to read (`--aisv-scrim`, Ink at 84 %), never `backdrop-filter`. A blur over a
@@ -2142,7 +2200,7 @@ What these rules replace, and when:
 | Section 4, "Account drawer": the account menu is a drawer | an account menu at the foot of the rail; preferences move into "Your settings" | PR R1-06 |
 | Section 4, "Account drawer": the header keeps the bell | the bell becomes Activity (Needs you, Jobs, Updates) | PR R1-08 |
 | Section 3: tips and shell banners as `Notice` strips on the page | the notice places above | PR R1-10 |
-| Blurred sticky page headers, profile headers and drawer headers (`backdrop-blur` in 9 console files today) | glass only in the three places | PR R1-05 |
+| Blurred sticky page headers, profile headers and drawer headers (`backdrop-blur` in 9 console files today) | glass on the floating tier only | PR R1-05 |
 
 ## 5f. Owner decisions on every surface (13, 14 and 15 Nov 2026)
 
@@ -2314,8 +2372,8 @@ not repeat it. Where this section and an older line above disagree, 5f wins, the
 - **MUST** Depth comes from the surface levels and one hairline, not from shadows: `surface-shadow` on a card
   (a 1 px ring, a soft drop in light), `overlay-shadow` on menus, popovers, dialogs and drawers. A dragged item
   lifts one step (5e state table). No other shadow in a screen.
-- **MUST** Translucency and blur only in the three glass places (5e "Glass, in three places only"; mobile, see
-  5g.12).
+- **MUST** Translucency and blur only on the floating tier, through the one `glass` utility (5e "Glass, on the
+  floating tier only"; mobile, see 5g.12).
 
 **Icons and pictograms** (section 4 "Icons").
 
@@ -3214,6 +3272,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 
 | Date | Change |
 | --- | --- |
+| 28 Nov 2026 | Mockup system (owner, all boards approved; ACA-2527): a product frame is one ring and no shadow, the floating tier carries the one shadow (5e "Surfaces" item 5, "Frames"); "Glass, on the floating tier only" replaces "Glass, in three places only": the MUST and MUST NOT lists, the `--glass-*` tokens, the one `glass` utility with its fallbacks, and `pnpm glass:check` (5e) |
 | 27 Nov 2026 | Owner test round: the selected / current ring is an accent tint (`--lit-edge`, `--segment-lit-edge`), never a dark or neutral line, on every segmented control and the rail's current item (5e States, C2); a colour preset keeps the segment pair, its ring and the focus edge |
 | 27 Nov 2026 | Owner test round: a closed passkey prompt is not an error, sign-out ends on sign-in with a toast (5g.8); the page behind an overlay never moves (5e Overlays); "Your settings" open to every member, academy settings decided by the server (5e "Settings, split in two") |
 | 27 Nov 2026 | Sources in AI answers (source numbers, the Sources list, clip sources, the "No source" marker) and the AI provider screens (Ops switch, an academy's write-only key); boards in `docs/design/ai-sources` (ACA-1399) |

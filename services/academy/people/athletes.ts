@@ -2,6 +2,7 @@ import {
   acceptedBirthRange,
   ageOn,
   checkAthleteStatusChange,
+  guardianDecides,
   OPEN_TRANSFER_STATUSES,
   statusAfter,
   validateAthleteDraft,
@@ -358,11 +359,13 @@ export const athleteProfile = api(
         const guardian = kind === "guardian";
         // What this viewer may read of the record is decided once, in `viewerParts` (the account
         // data export reuses it).
-        const parts = viewerParts(b, athlete.id, kind, v, new Date());
+        const now = new Date();
+        const parts = viewerParts(b, athlete.id, kind, v, now);
         if (kind === "staff") await logMedicalNotesRead(a, athlete);
+        const age = ageOn(athlete.dateOfBirth, now);
         return {
           athlete: parts.athlete,
-          age: ageOn(athlete.dateOfBirth, new Date()),
+          age,
           enrollments: b.enrollments
             .filter((e) => !e.endedOn)
             .map((e) => ({
@@ -384,7 +387,10 @@ export const athleteProfile = api(
           eligibility: parts.eligibility,
           viewer: kind,
           can: {
-            editConsents: guardian,
+            // R6 (ACA-2584, CTO ruling FIG-88): a guardian decides while the athlete is a child
+            // (an unknown age is a child's); from 18 the athlete decides every consent in their own
+            // Consent Centre and `setConsents` refuses the guardian, so the switches are read-only.
+            editConsents: guardian && guardianDecides(age),
             editPreferences: guardian,
             addDocument: guardian || can(a, "documents.manage", athlete.scopePath),
             // The athlete's guardians and the athlete themself (athlete-avatar.ts).

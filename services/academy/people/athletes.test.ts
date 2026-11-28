@@ -1000,6 +1000,40 @@ describe("athlete's own login (self)", () => {
     expect([pa.viewer, pa.athlete.medicalNotes]).toEqual(["self", "Asthma: inhaler in bag"]);
   });
 
+  // R6 (ACA-2584, CTO ruling FIG-88): from 18 the athlete decides every consent in their own
+  // Consent Centre and `setConsents` refuses their guardian, so the profile must not offer the
+  // guardian switches the server refuses. Under 18 the guardian still decides.
+  it("R6: a guardian of an adult athlete reads the consents but can't edit them; a child's guardian can", async () => {
+    const guardianView = async (years: number) => {
+      const { r } = await withLogin(years);
+      const g = r.guardians[0];
+      if (!g) throw new Error("expected a guardian");
+      return people.athleteProfile({ id: r.athlete.id }, { authData: S.guardianAuth(g.userId) });
+    };
+    const ofAdult = await guardianView(19);
+    expect(ofAdult.viewer).toBe("guardian");
+    expect(ofAdult.age).toBe(19);
+    expect(ofAdult.can).toMatchObject({ editConsents: false, editPreferences: true });
+    // The consents are still there to read.
+    expect(Object.keys(ofAdult.consents)).toEqual(expect.arrayContaining(["photo", "transport"]));
+    const ofChild = await guardianView(17);
+    expect(ofChild.can).toMatchObject({ editConsents: true, editPreferences: true });
+    // The server agrees: the guardian of the adult can't record a decision there either.
+    const grown = (await withLogin(19)).r;
+    const g = grown.guardians[0];
+    if (!g) throw new Error("expected a guardian");
+    const asGuardian = S.guardianAuth(g.userId);
+    await untilSafetyKnowsGuardian(grown.athlete.id, asGuardian);
+    expect(
+      await code(
+        people.setConsents(
+          { idempotencyKey: idem(), athleteId: grown.athlete.id, consents: { photo: true } },
+          { authData: asGuardian },
+        ),
+      ),
+    ).toBe("failed_precondition");
+  });
+
   it("guardians are active links reduced to name, relationship and primary; no documents", async () => {
     const { r, self } = await withLogin(15);
     // A second guardian typed by staff stays pending_claim: the athlete doesn't see it.

@@ -40,6 +40,8 @@ export const SECURITY_ACTIONS = [
   // A lapsed domain kept verified so no owner or admin is locked out (sso.ts recheckDomains):
   // the domain and how many people dropping it would lock out.
   "sso.domain.lapse_protected",
+  // A protected lapse has lasted 14 days or more: Ops got the high alert (auth realm r4).
+  "sso.domain.lapse_escalated",
   "sso.scim.enabled",
   "sso.scim.disabled",
   "sso.sign_in.refused",

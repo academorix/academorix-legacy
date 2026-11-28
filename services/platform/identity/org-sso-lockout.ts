@@ -2,13 +2,14 @@ import {
   domainLapseVerdict,
   guestLockout,
   guestLockoutProblem,
+  leavesNoVerifiedDomain,
   orgCan,
   isOrgRole,
   type DomainLapseVerdict,
   type OrgLockoutMember,
 } from "@academorix/domain";
 import { fromPublicId, toPublicId } from "@academorix/db";
-import { warn } from "encore.dev/log";
+import { error as logError, warn } from "encore.dev/log";
 import { tenancy } from "~encore/clients";
 
 import { coded } from "../../lib/errors";
@@ -37,7 +38,16 @@ import { realmPolicyFresh } from "./realm-policy";
  *
  * The daily DNS re-check (sso.ts `recheckDomains`) is no one's choice, so it is never refused: a
  * lapse that would lock someone out keeps the domain verified with a warning instead
- * (`lapseVerdictFor`, @academorix/domain `domainLapseVerdict`; CTO default 3, pending confirmation).
+ * (`lapseVerdictFor`, @academorix/domain `domainLapseVerdict`; CTO ruling 28 Nov 2026).
+ *
+ * The last verified domain (auth realm r4): with single sign-on required and no verified domain
+ * left, single sign-on signs nobody in and every other way in is refused to the members it binds,
+ * so a change or lapse that leaves none locks out every owner and admin (@academorix/domain
+ * `leavesNoVerifiedDomain`): the removal is refused, the lapse kept.
+ *
+ * An undo that fails (auth realm r4) never loses the lockout: the caller gets a typed error that
+ * carries the lockout's words (`identity_sso_domain_undo_failed`), and Ops a high alert, since the
+ * change that would lock someone out may still stand.
  */
 
 /** Whether the caller may already see the organization's members (so the refusal names them). */
@@ -82,19 +92,50 @@ async function ssoRequiredNow(accountId: string): Promise<boolean> {
   }
 }
 
-/** Throws the lockout refusal when `locked` is not empty. */
+/**
+ * Throws the lockout refusal for a change of the verified domains from `before` to `after` when
+ * it would lock out any of `members` (owners and admins who would become guests, or every one of
+ * them when no verified domain is left).
+ */
 async function refuseLockout(
   accountId: string,
-  locked: readonly OrgLockoutMember[],
+  members: readonly OrgLockoutMember[],
+  after: readonly string[],
+  before: readonly string[],
   actorUserId: string | null,
 ): Promise<void> {
+  const locked = guestLockout(members, after, before);
   if (locked.length === 0) return;
   const problem = guestLockoutProblem(locked, {
     mayName: await mayName(accountId, actorUserId),
     change: "domains",
+    noDomainLeft: leavesNoVerifiedDomain(after, before),
   });
   if (problem) throw coded.failedPrecondition("identity_sso_domain_would_lock_out_owners", problem);
 }
+
+/**
+ * The high Ops alert for an undo that couldn't be made (a stable message for the log-based alert
+ * rule: ids, the domain and the error's kind only).
+ */
+function alertUndoFailed(fact: {
+  realmId: string;
+  domain: string | null;
+  why: "undo_threw" | "domain_taken";
+  error?: unknown;
+}): void {
+  logError("ops alert (high): sso domain change undo failed", {
+    severity: "high",
+    realmId: fact.realmId,
+    domain: fact.domain ? fact.domain.slice(0, 64) : null,
+    why: fact.why,
+    error: fact.error instanceof Error ? fact.error.name : fact.error ? "error" : null,
+  });
+}
+
+/** The words of a refusal (an API error's message), or a plain one for anything else. */
+const wordsOf = (e: unknown): string =>
+  e instanceof Error && e.message ? e.message : "The domain change was refused.";
 
 /** Runs between a domain change's first check and its commit (tests stage a concurrent change). */
 let betweenCheckAndCommit: (() => Promise<void>) | null = null;
@@ -117,18 +158,28 @@ export async function assertDomainChangeKeepsOwners(
 ): Promise<void> {
   if (realm.kind !== "organization") return;
   if (await ssoRequiredNow(realm.id))
-    await refuseLockout(
-      realm.id,
-      guestLockout(await lockoutMembers(realm.id), after, before),
-      actorUserId,
-    );
+    await refuseLockout(realm.id, await lockoutMembers(realm.id), after, before, actorUserId);
   if (betweenCheckAndCommit) await betweenCheckAndCommit();
+}
+
+/**
+ * Thrown by a removal's undo (sso.ts `restoreRemovedDomains`) when another organization verified
+ * the domain inside the window: it can't be put back, and doing nothing would hide the lockout.
+ */
+export class DomainTakenDuringUndo extends Error {
+  constructor(readonly domain: string) {
+    super("domain taken during undo");
+    this.name = "DomainTakenDuringUndo";
+  }
 }
 
 /**
  * After a domain change committed: check again with the policy and the domains read now, and undo
  * the change (`undo`) when it would lock someone out or the check can't be made, then refuse.
- * `before` is the verified set before the change; `now` reads it after.
+ * `before` is the verified set before the change; `now` reads it after; `domain` the one changed.
+ * An undo that fails keeps the refusal's words in a typed error and raises the high Ops alert:
+ * `identity_sso_domain_undo_taken` when another organization took the domain meanwhile, else
+ * `identity_sso_domain_undo_failed` (both `aborted`).
  */
 export async function assertDomainChangeHeld(
   realm: { kind: string; id: string },
@@ -136,17 +187,33 @@ export async function assertDomainChangeHeld(
   now: () => Promise<string[]>,
   actorUserId: string | null,
   undo: () => Promise<void>,
+  domain: string | null = null,
 ): Promise<void> {
   if (realm.kind !== "organization") return;
   try {
     if (!(await ssoRequiredNow(realm.id))) return;
-    await refuseLockout(
-      realm.id,
-      guestLockout(await lockoutMembers(realm.id), await now(), before),
-      actorUserId,
-    );
+    await refuseLockout(realm.id, await lockoutMembers(realm.id), await now(), before, actorUserId);
   } catch (e) {
-    await undo();
+    try {
+      await undo();
+    } catch (undoError) {
+      const taken = undoError instanceof DomainTakenDuringUndo;
+      alertUndoFailed({
+        realmId: realm.id,
+        domain,
+        why: taken ? "domain_taken" : "undo_threw",
+        error: undoError,
+      });
+      throw taken
+        ? coded.aborted(
+            "identity_sso_domain_undo_taken",
+            `${wordsOf(e)} Another organization verified the domain meanwhile, so it couldn't be put back. Academorix operations were alerted to put it right.`,
+          )
+        : coded.aborted(
+            "identity_sso_domain_undo_failed",
+            `${wordsOf(e)} We couldn't undo the change, so Academorix operations were alerted to put it right. Don't change these domains until they have.`,
+          );
+    }
     warn("domain change undone: it would lock out owners", { realmId: realm.id });
     throw e;
   }

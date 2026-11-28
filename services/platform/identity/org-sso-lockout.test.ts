@@ -1,4 +1,5 @@
 import { uuidv7 } from "@academorix/db";
+import { errorCodeOf } from "@academorix/domain";
 import { APIError } from "encore.dev/api";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { iam, identity, tenancy } from "~encore/clients";
@@ -7,9 +8,19 @@ import { authAs, grant, idem, testSlug } from "../../lib/testing";
 // Test-only: the window between tenancy's first lockout check and its commit, to stage a race.
 import { setProfileAfterCommitForTests, setProfileSaveRaceForTests } from "../tenancy/realms";
 import { db } from "./db";
-import { setDomainChangeRaceForTests } from "./org-sso-lockout";
+import { assertDomainChangeHeld, setDomainChangeRaceForTests } from "./org-sso-lockout";
 import { realmPolicyOf } from "./realm-policy";
-import { DOMAIN_FAILURES, recheckDomains, verifyDomain } from "./sso";
+import { scimForTests } from "./scim";
+import {
+  DOMAIN_FAILURES,
+  type ConnectionRow,
+  type DomainRow,
+  fixConn,
+  recheckDomains,
+  restoreRemovedDomains,
+  settleClaims,
+  verifyDomain,
+} from "./sso";
 
 /*
  * Owner lockout (CTO ruling, 28 Nov 2026; auth realm r2): turning "single sign-on required" on
@@ -23,6 +34,12 @@ import { DOMAIN_FAILURES, recheckDomains, verifyDomain } from "./sso";
  * uncached; a domain change and "require single sign-on" racing each other never both land (each
  * checks again after its commit and undoes itself); the daily DNS re-check keeps a lapsed domain
  * verified with a warning while dropping it would lock someone out.
+ *
+ * Auth realm r4: the organization's last verified domain locks out every owner and admin when it
+ * goes (its lapse is kept, its removal refused); a kept lapse grants no joins (no just-in-time or
+ * SCIM account, no group making a newcomer a member) until the domain is proved again, warns daily
+ * and alerts Ops high after 14 days; an undo that fails surfaces a typed error with the lockout's
+ * words, never nothing.
  */
 
 async function person(label: string, domain: string) {
@@ -127,15 +144,39 @@ async function requireSso(orgId: string, by: Person) {
   );
 }
 
-async function refusal(p: Promise<unknown>): Promise<{ code: string; message: string } | null> {
+async function refusal(
+  p: Promise<unknown>,
+): Promise<{ code: string; message: string; typed: string | null } | null> {
   try {
     await p;
     return null;
   } catch (e) {
-    if (e instanceof APIError) return { code: e.code, message: e.message };
+    if (e instanceof APIError)
+      return { code: e.code, message: e.message, typed: errorCodeOf(e.details) ?? null };
     throw e;
   }
 }
+
+/** The organization's connection row, as single sign-on settles claims with it. */
+async function connectionRow(connectionId: string): Promise<ConnectionRow> {
+  const row = fixConn(
+    await db.queryRow<ConnectionRow>`SELECT * FROM sso_connections WHERE id = ${connectionId}`,
+  );
+  if (!row) throw new Error("no connection");
+  return row;
+}
+
+/** Let the domain fail its checks until the daily re-check keeps it (lapsed_protected). */
+async function lapse(connectionId: string, domain: string) {
+  await db.exec`
+    UPDATE sso_domains SET failed_checks = ${DOMAIN_FAILURES - 1} WHERE domain = ${domain}`;
+  return recheckDomains(async () => [], [connectionId]);
+}
+
+const statusOf = async (orgId: string, by: Person, domain: string) =>
+  (
+    await identity.getOrganizationSso({ id: orgId }, { authData: by.auth })
+  ).connection?.domains.find((d) => d.domain === domain)?.status;
 
 describe("owner lockout: requiring single sign-on and changing domains", () => {
   const orgDomain = `${testSlug("lko")}.test`;
@@ -435,5 +476,263 @@ describe("the daily DNS re-check keeps a lapse that would lock someone out (r3, 
     );
     expect(out).toEqual({ checked: 2, dropped: 1, kept: 0 });
     expect(await verifiedNow(adminDomain)).toBe(0);
+  });
+});
+
+describe("the organization's last verified domain (auth realm r4)", () => {
+  it("a lapse of its only domain stays lapsed_protected while single sign-on is required", async () => {
+    const domain = `${testSlug("lmo")}.test`;
+    const owner = await person("lmown", domain);
+    const admin = await person("lmadm", domain);
+    const org = await organization(owner, "lmacad", [domain]);
+    await addMember(org.id, owner, admin, "admin");
+    expect((await requireSso(org.id, owner)).policy.sso.required).toBe(true);
+    expect(await lapse(org.connectionId, domain)).toEqual({ checked: 1, dropped: 0, kept: 1 });
+    expect(await verifiedNow(domain)).toBe(1);
+    expect(await statusOf(org.id, owner, domain)).toBe("lapsed_protected");
+    // Every owner and admin counts: dropping it would lock out both.
+    const events = await db.queryAll<{ people: number }>`
+      SELECT (details->>'people')::int AS people FROM security_events
+      WHERE action = 'sso.domain.lapse_protected' AND realm_id = ${org.id}`;
+    expect(events).toEqual([{ people: 2 }]);
+    // The next day's check keeps it again; it is never dropped on its own.
+    expect(await recheckDomains(async () => [], [org.connectionId])).toEqual({
+      checked: 1,
+      dropped: 0,
+      kept: 1,
+    });
+    expect(await verifiedNow(domain)).toBe(1);
+  });
+
+  it("removing its only domain is refused, naming every owner and admin, and it stays verified", async () => {
+    const domain = `${testSlug("lno")}.test`;
+    const owner = await person("lnown", domain);
+    const admin = await person("lnadm", domain);
+    const org = await organization(owner, "lnacad", [domain]);
+    await addMember(org.id, owner, admin, "admin");
+    expect((await requireSso(org.id, owner)).policy.sso.required).toBe(true);
+    const r = await refusal(
+      identity.organizationSsoDomain(
+        { id: org.id, action: "remove", domain },
+        { authData: owner.auth },
+      ),
+    );
+    expect(r?.code).toBe("failed_precondition");
+    expect(r?.typed).toBe("identity_sso_domain_would_lock_out_owners");
+    expect(r?.message).toContain("would leave no verified domain while single sign-on is required");
+    expect(r?.message).toContain("would lock out 2 owners or admins");
+    expect(r?.message).toContain(owner.name);
+    expect(r?.message).toContain(admin.name);
+    expect(await verifiedNow(domain)).toBe(1);
+  });
+
+  it("without single sign-on required the only domain may go", async () => {
+    const domain = `${testSlug("lpo")}.test`;
+    const owner = await person("lpown", domain);
+    const org = await organization(owner, "lpacad", [domain]);
+    await identity.organizationSsoDomain(
+      { id: org.id, action: "remove", domain },
+      { authData: owner.auth },
+    );
+    expect(await verifiedNow(domain)).toBe(0);
+  });
+});
+
+describe("a lapsed_protected domain keeps only the lockout protection (CTO ruling, r4)", () => {
+  const domain = `${testSlug("lqo")}.test`;
+  let owner: Person;
+  let org: Awaited<ReturnType<typeof organization>>;
+
+  const claims = (subject: string, email: string, groups: string[]) => ({
+    subject,
+    email,
+    name: "Lapse Test",
+    groups,
+    mfa: false,
+  });
+
+  beforeAll(async () => {
+    owner = await person("lqown", domain);
+    org = await organization(owner, "lqacad", [domain]);
+    // Just-in-time accounts on, and a directory group that makes a newcomer a viewer.
+    await db.exec`UPDATE sso_connections SET jit = true WHERE id = ${org.connectionId}`;
+    await db.exec`
+      INSERT INTO sso_group_roles (connection_id, group_name, role, reach, position)
+      VALUES (${org.connectionId}, 'Staff', 'viewer', '{}'::jsonb, 0)`;
+    await requireSso(org.id, owner);
+    await lapse(org.connectionId, domain);
+  });
+
+  it("is kept lapsed_protected (single sign-on required, its only domain)", async () => {
+    expect(await policyRequired(org.id, owner)).toBe(true);
+    expect(await statusOf(org.id, owner, domain)).toBe("lapsed_protected");
+    expect(await verifiedNow(domain)).toBe(1);
+  });
+
+  it("makes no just-in-time account through it", async () => {
+    const email = `${testSlug("lqnew")}@${domain}`;
+    expect(
+      await settleClaims(await connectionRow(org.connectionId), claims("lq-new", email, ["Staff"])),
+    ).toEqual({ ok: false, reason: "not_allowed" });
+    expect(await db.queryRow`SELECT id FROM "user" WHERE email = ${email}`).toBeNull();
+  });
+
+  it("lets no group make someone outside the organization a member (no auto-join)", async () => {
+    const outsider = await person("lqout", domain);
+    expect(
+      await settleClaims(
+        await connectionRow(org.connectionId),
+        claims("lq-out", outsider.email, ["Staff"]),
+      ),
+    ).toEqual({ ok: false, reason: "not_allowed" });
+    expect(
+      (await tenancy.organizationRoleOf({ accountId: org.id, userId: outsider.userId })).role,
+    ).toBeNull();
+    const linked = await db.queryRow`
+      SELECT 1 AS x FROM sso_identities
+      WHERE connection_id = ${org.connectionId} AND user_id = ${outsider.userId}`;
+    expect(linked).toBeNull();
+  });
+
+  it("provisions no account through SCIM", async () => {
+    const { token } = await identity.organizationScim(
+      { id: org.id, enabled: true },
+      { authData: owner.auth },
+    );
+    const conn = await scimForTests.connectionOfToken(`Bearer ${token}`);
+    if (!conn) throw new Error("no SCIM connection");
+    await expect(
+      scimForTests.createUserFrom(conn, { userName: `${testSlug("lqscim")}@${domain}` }),
+    ).rejects.toMatchObject({ status: 400 });
+  });
+
+  it("still signs in an existing member (the lockout protection)", async () => {
+    expect(
+      await settleClaims(
+        await connectionRow(org.connectionId),
+        claims("lq-owner", owner.email, []),
+      ),
+    ).toMatchObject({ ok: true, userId: owner.userId });
+  });
+
+  it("re-verification clears the state, and the domain grants joins again", async () => {
+    await verifyDomain(
+      { kind: "organization", id: org.id },
+      domain,
+      async () => [`academorix-sso=t-${domain}`],
+      owner.userId,
+    );
+    expect(await statusOf(org.id, owner, domain)).toBe("verified");
+    const row = await db.queryRow<{ failed_checks: number; lapse_protected_at: Date | null }>`
+      SELECT failed_checks, lapse_protected_at FROM sso_domains WHERE domain = ${domain}`;
+    expect(row).toEqual({ failed_checks: 0, lapse_protected_at: null });
+    const out = await settleClaims(
+      await connectionRow(org.connectionId),
+      claims("lq-later", `${testSlug("lqlater")}@${domain}`, ["Staff"]),
+    );
+    expect(out.ok).toBe(true);
+  });
+});
+
+describe("a kept lapse warns daily and alerts Ops high after 14 days (CTO ruling, r4)", () => {
+  it("records when it began, and escalates once it has lasted 14 days", async () => {
+    const domain = `${testSlug("lro")}.test`;
+    const owner = await person("lrown", domain);
+    const org = await organization(owner, "lracad", [domain]);
+    expect((await requireSso(org.id, owner)).policy.sso.required).toBe(true);
+    expect(await lapse(org.connectionId, domain)).toEqual({ checked: 1, dropped: 0, kept: 1 });
+    const began = await db.queryRow<{ at: Date | null }>`
+      SELECT lapse_protected_at AS at FROM sso_domains WHERE domain = ${domain}`;
+    expect(began?.at).toBeInstanceOf(Date);
+    const escalations = () =>
+      db.queryAll<{ days: number }>`
+        SELECT (details->>'days')::int AS days FROM security_events
+        WHERE action = 'sso.domain.lapse_escalated' AND realm_id = ${org.id}`;
+    expect(await escalations()).toEqual([]);
+    await db.exec`
+      UPDATE sso_domains SET lapse_protected_at = now() - interval '15 days' WHERE domain = ${domain}`;
+    await recheckDomains(async () => [], [org.connectionId]);
+    const escalated = await escalations();
+    expect(escalated).toHaveLength(1);
+    expect(escalated[0]?.days).toBeGreaterThanOrEqual(14);
+    // Still never removed automatically.
+    expect(await verifiedNow(domain)).toBe(1);
+  });
+});
+
+describe("an undo that fails never loses the lockout (r4)", () => {
+  it("an undo that throws surfaces a typed error carrying the lockout's words", async () => {
+    const ownerDomain = `${testSlug("lso")}.test`;
+    const adminDomain = `${testSlug("lsa")}.test`;
+    const owner = await person("lsown", ownerDomain);
+    const admin = await person("lsadm", adminDomain);
+    const org = await organization(owner, "lsacad", [ownerDomain, adminDomain]);
+    await addMember(org.id, owner, admin, "admin");
+    expect((await requireSso(org.id, owner)).policy.sso.required).toBe(true);
+    const r = await refusal(
+      assertDomainChangeHeld(
+        { kind: "organization", id: org.id },
+        [ownerDomain, adminDomain],
+        async () => [ownerDomain],
+        owner.userId,
+        async () => {
+          throw new Error("the database went away");
+        },
+        adminDomain,
+      ),
+    );
+    expect(r?.code).toBe("aborted");
+    expect(r?.typed).toBe("identity_sso_domain_undo_failed");
+    expect(r?.message).toContain("This domain change would lock out 1 owner or admin");
+    expect(r?.message).toContain("Academorix operations were alerted");
+  });
+
+  it("a removal's undo after another organization took the domain refuses, never nothing", async () => {
+    const ownerDomain = `${testSlug("lto")}.test`;
+    const adminDomain = `${testSlug("lta")}.test`;
+    const owner = await person("ltown", ownerDomain);
+    const admin = await person("ltadm", adminDomain);
+    const org = await organization(owner, "ltacad", [ownerDomain, adminDomain]);
+    await addMember(org.id, owner, admin, "admin");
+    expect((await requireSso(org.id, owner)).policy.sso.required).toBe(true);
+    // The removal committed; inside the window another organization verifies the domain.
+    const removed = await db.queryAll<DomainRow>`
+      DELETE FROM sso_domains WHERE connection_id = ${org.connectionId} AND domain = ${adminDomain}
+      RETURNING id, connection_id, domain, verification_token, status, verified_at, failed_checks,
+        last_checked_at, lapse_protected_at`;
+    const other = await person("ltoth", `${testSlug("ltx")}.test`);
+    const otherOrg = await organization(other, "ltother", []);
+    await db.exec`
+      INSERT INTO sso_domains (id, connection_id, domain, verification_token, status, verified_at)
+      VALUES (${uuidv7()}, ${otherOrg.connectionId}, ${adminDomain}, 'taken', 'verified', now())`;
+    await expect(restoreRemovedDomains(removed)).rejects.toThrow("domain taken during undo");
+    const r = await refusal(
+      assertDomainChangeHeld(
+        { kind: "organization", id: org.id },
+        [ownerDomain, adminDomain],
+        async () => [ownerDomain],
+        owner.userId,
+        () => restoreRemovedDomains(removed),
+        adminDomain,
+      ),
+    );
+    expect(r?.code).toBe("aborted");
+    expect(r?.typed).toBe("identity_sso_domain_undo_taken");
+    expect(r?.message).toContain("This domain change would lock out 1 owner or admin");
+    expect(r?.message).toContain("Another organization verified the domain meanwhile");
+  });
+
+  it("a removal's undo puts the row back when nobody took it", async () => {
+    const ownerDomain = `${testSlug("luo")}.test`;
+    const owner = await person("luown", ownerDomain);
+    const org = await organization(owner, "luacad", [ownerDomain]);
+    const removed = await db.queryAll<DomainRow>`
+      DELETE FROM sso_domains WHERE connection_id = ${org.connectionId} AND domain = ${ownerDomain}
+      RETURNING id, connection_id, domain, verification_token, status, verified_at, failed_checks,
+        last_checked_at, lapse_protected_at`;
+    await restoreRemovedDomains(removed);
+    // Twice is fine: the row is already back.
+    await restoreRemovedDomains(removed);
+    expect(await verifiedNow(ownerDomain)).toBe(1);
   });
 });

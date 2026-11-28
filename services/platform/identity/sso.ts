@@ -3,7 +3,9 @@ import { createHash, randomBytes, X509Certificate } from "node:crypto";
 import { keyringFrom, type Keyring } from "@academorix/backend-kit/token-crypto";
 import {
   AUTHORITY_ROLES,
+  domainLapseAge,
   isAuthorityRole,
+  lapsedDomainAllows,
   parseAuthorityReach,
   type AuthorityRole,
 } from "@academorix/domain";
@@ -15,7 +17,7 @@ import { appMeta } from "encore.dev";
 import { api, type Header } from "encore.dev/api";
 import { secret } from "encore.dev/config";
 import { CronJob } from "encore.dev/cron";
-import { warn } from "encore.dev/log";
+import { error as logError, warn } from "encore.dev/log";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { identity, tenancy } from "~encore/clients";
 
@@ -37,6 +39,7 @@ import { academySignInPolicy } from "./sign-in-policy";
 import {
   assertDomainChangeHeld,
   assertDomainChangeKeepsOwners,
+  DomainTakenDuringUndo,
   lapseVerdictFor,
 } from "./org-sso-lockout";
 import { applyForceReauth, authnInstantOf, authTimeOf } from "./sso-step-up-rule";
@@ -618,7 +621,7 @@ async function addDomain(realm: SsoRealm, raw: string): Promise<SsoConnectionWir
 }
 
 /** An `sso_domains` row as a removal returns it (to put it back). */
-interface DomainRow {
+export interface DomainRow {
   id: string;
   connection_id: string;
   domain: string;
@@ -627,6 +630,29 @@ interface DomainRow {
   verified_at: Date | null;
   failed_checks: number;
   last_checked_at: Date | null;
+  lapse_protected_at: Date | null;
+}
+
+/**
+ * Put removed domains back (a removal's undo, org-sso-lockout.ts `assertDomainChangeHeld`). A row
+ * already back is fine; a domain another organization verified inside the window can't come back
+ * (one verified owner per domain), and is never silently skipped: `DomainTakenDuringUndo`, which
+ * the caller turns into a typed refusal and a high Ops alert (auth realm r4).
+ */
+export async function restoreRemovedDomains(rows: readonly DomainRow[]): Promise<void> {
+  for (const r of rows) {
+    const back = await db.queryRow<{ id: string }>`
+      INSERT INTO sso_domains (id, connection_id, domain, verification_token, status,
+        verified_at, failed_checks, last_checked_at, lapse_protected_at)
+      VALUES (${r.id}, ${r.connection_id}, ${r.domain}, ${r.verification_token}, ${r.status},
+        ${r.verified_at}, ${r.failed_checks}, ${r.last_checked_at}, ${r.lapse_protected_at})
+      ON CONFLICT DO NOTHING
+      RETURNING id`;
+    if (back) continue;
+    const ours = await db.queryRow<{ id: string }>`
+      SELECT id FROM sso_domains WHERE connection_id = ${r.connection_id} AND domain = ${r.domain}`;
+    if (!ours) throw new DomainTakenDuringUndo(r.domain);
+  }
 }
 
 /**
@@ -690,7 +716,10 @@ export async function verifyDomain(
     await db.exec`
       UPDATE sso_domains SET status = 'verified', verified_at = coalesce(verified_at, now())
       WHERE id = ${row.id}`;
-    await db.exec`UPDATE sso_domains SET failed_checks = 0, last_checked_at = now() WHERE id = ${row.id}`;
+    // Proved again: a lapse it was kept through ends here (auth realm r4).
+    await db.exec`
+      UPDATE sso_domains SET failed_checks = 0, last_checked_at = now(), lapse_protected_at = NULL
+      WHERE id = ${row.id}`;
   } catch (e) {
     if ((e as { code?: string }).code === "23505" || /unique|duplicate/i.test(String(e)))
       throw coded.alreadyExists(
@@ -712,6 +741,7 @@ export async function verifyDomain(
           UPDATE sso_domains SET status = ${row.status}, verified_at = ${row.verified_at}
           WHERE id = ${row.id}`;
       },
+      domain,
     );
   await recordSecurityEvent({ action: "sso.domain.verified", realm, details: { domain } });
   return connectionWire(conn);
@@ -741,7 +771,7 @@ async function removeDomain(
   const removed = await db.queryAll<DomainRow>`
     DELETE FROM sso_domains WHERE connection_id = ${conn.id} AND domain = ${domain}
     RETURNING id, connection_id, domain, verification_token, status, verified_at, failed_checks,
-      last_checked_at`;
+      last_checked_at, lapse_protected_at`;
   // Checked again after the commit (auth realm r3; org-sso-lockout.ts): a concurrent "require
   // single sign-on" can't turn this removal into a lockout. Undone by putting the row back.
   if (drops)
@@ -750,15 +780,8 @@ async function removeDomain(
       before,
       () => verifiedDomainsOf(conn),
       actorUserId,
-      async () => {
-        for (const r of removed)
-          await db.exec`
-            INSERT INTO sso_domains (id, connection_id, domain, verification_token, status,
-              verified_at, failed_checks, last_checked_at)
-            VALUES (${r.id}, ${r.connection_id}, ${r.domain}, ${r.verification_token}, ${r.status},
-              ${r.verified_at}, ${r.failed_checks}, ${r.last_checked_at})
-            ON CONFLICT DO NOTHING`;
-      },
+      () => restoreRemovedDomains(removed),
+      domain,
     );
   await recordSecurityEvent({
     action: "sso.domain.removed",
@@ -1485,13 +1508,25 @@ export async function roleFromGroups(
   return { group: r.group_name, role: r.role, reach: r.reach };
 }
 
-/** Turn verified claims into an account with its realm role, under the trust rules above. */
+/**
+ * Whether a verified domain of the connection is `lapsed_protected` (kept verified past its failed
+ * checks so no owner or admin is locked out, `recheckDomains`): it then grants no joins.
+ */
+const isLapsed = (d: { failed_checks: number }) => d.failed_checks >= DOMAIN_FAILURES;
+
+/**
+ * Turn verified claims into an account with its realm role, under the trust rules above. Through a
+ * `lapsed_protected` domain (CTO ruling, 28 Nov 2026; auth realm r4) only someone who already
+ * belongs to the realm signs in: no account is made (just in time) or taken over, and no group
+ * mapping makes a newcomer a member, so whoever bought the lapsed domain gains nothing. The refusal
+ * reads `not_allowed`.
+ */
 export async function settleClaims(conn: ConnectionRow, claims: SsoClaims): Promise<SsoOutcome> {
   const email = claims.email ? normalizeEmail(claims.email) : null;
   const domain = email ? email.slice(email.lastIndexOf("@") + 1) : null;
   const onDomain = domain
-    ? await db.queryRow`
-        SELECT 1 AS x FROM sso_domains
+    ? await db.queryRow<{ failed_checks: number }>`
+        SELECT failed_checks FROM sso_domains
         WHERE connection_id = ${conn.id} AND domain = ${domain} AND status = 'verified'`
     : null;
   if (!email || !onDomain) return { ok: false, reason: "email_not_on_domain" };
@@ -1514,6 +1549,13 @@ export async function settleClaims(conn: ConnectionRow, claims: SsoClaims): Prom
         : userId
           ? (await tenancy.organizationRoleOf({ accountId: conn.realm_id, userId })).role
           : null;
+  if (!lapsedDomainAllows({ lapsed: isLapsed(onDomain), existingMember: !!existingRole })) {
+    warn("sso sign-in refused: the domain's verification lapsed", {
+      realmKind: conn.realm_kind,
+      realmId: conn.realm_id,
+    });
+    return { ok: false, reason: "not_allowed" };
+  }
   if (!role && !existingRole) return { ok: false, reason: "no_role" };
   if (!userId) {
     if (!conn.jit) return { ok: false, reason: "no_account" };
@@ -1656,13 +1698,17 @@ export const DOMAIN_FAILURES = 3;
  * to pending, so a lapsed domain stops trusting its provider and its next owner can prove it.
  *
  * Unless dropping it would lock out an owner or admin (organization- or academy-level) of an
- * organization that requires single sign-on (auth realm r3; CTO default 3, pending confirmation;
- * org-sso-lockout.ts `lapseVerdictFor`): then it stays verified with a warning (`lapsed_protected`:
- * verified, failed checks kept counting), nobody is reclassified, the organization's owners and
- * admins are told in-app (tenancy `alertOrganizationDomainLapsed`, once a day while it lasts) and
- * Ops gets a log alert. It ends when a human acts: the record proved again (a check passes, or the
- * domain is verified again), or the people moved off it, after which the next check drops it. A
- * policy that can't be read keeps the domain too (never a lockout on an outage).
+ * organization that requires single sign-on (auth realm r3, CTO ruling 28 Nov 2026;
+ * org-sso-lockout.ts `lapseVerdictFor`; its last verified domain always would, r4): then it stays
+ * verified with a warning (`lapsed_protected`: verified, failed checks kept counting, the lapse's
+ * start in `lapse_protected_at`), nobody is reclassified, the organization's owners and admins are
+ * told in-app every day while it lasts (tenancy `alertOrganizationDomainLapsed`, one notice a day)
+ * and Ops gets a log alert, a HIGH one from `DOMAIN_LAPSE_HIGH_ALERT_DAYS` (14) days on. It keeps
+ * only the lockout protection: no account is made, taken over or joined through it (settleClaims,
+ * scim.ts). It is never removed automatically: it ends when a human acts, the record proved again
+ * (a check passes, or the domain is verified again) or the people moved off it, after which the
+ * next check drops it. A policy that can't be read keeps the domain too (never a lockout on an
+ * outage).
  */
 export async function recheckDomains(
   txt: TxtResolver = systemResolverTxt,
@@ -1692,7 +1738,9 @@ export async function recheckDomains(
       (v) => v.trim() === txtValueOf(d.verification_token),
     );
     if (ok) {
-      await db.exec`UPDATE sso_domains SET failed_checks = 0, last_checked_at = now() WHERE id = ${d.id}`;
+      await db.exec`
+        UPDATE sso_domains SET failed_checks = 0, last_checked_at = now(), lapse_protected_at = NULL
+        WHERE id = ${d.id}`;
       continue;
     }
     if (d.failed_checks + 1 < DOMAIN_FAILURES) {
@@ -1709,27 +1757,50 @@ export async function recheckDomains(
     if (verdict.kind === "drop") {
       await db.exec`
         UPDATE sso_domains SET status = 'pending', verified_at = NULL, failed_checks = 0,
-          last_checked_at = now() WHERE id = ${d.id}`;
+          last_checked_at = now(), lapse_protected_at = NULL WHERE id = ${d.id}`;
       dropped++;
       continue;
     }
-    await db.exec`
-      UPDATE sso_domains SET failed_checks = failed_checks + 1, last_checked_at = now() WHERE id = ${d.id}`;
+    const marked = await db.queryRow<{ lapse_protected_at: Date | null }>`
+      UPDATE sso_domains SET failed_checks = failed_checks + 1, last_checked_at = now(),
+        lapse_protected_at = coalesce(lapse_protected_at, now())
+      WHERE id = ${d.id}
+      RETURNING lapse_protected_at`;
     kept++;
     const people = verdict.locked.length;
+    const age = domainLapseAge(marked?.lapse_protected_at ?? null);
     // The ops alert: a stable message for the log-based alert rule (ids, the domain and a count).
     warn("ops alert: sso domain lapse kept verified", {
       realmKind: d.realm_kind,
       realmId: d.realm_id,
       domain: d.domain,
       people,
+      days: age.days,
     });
     await recordSecurityEvent({
       action: "sso.domain.lapse_protected",
       realm,
       details: { domain: d.domain.slice(0, 64), people },
     });
-    if (people > 0)
+    if (age.high) {
+      // The HIGH ops alert (CTO ruling, 28 Nov 2026): the lapse has lasted 14 days or more.
+      logError("ops alert (high): sso domain lapse unresolved", {
+        severity: "high",
+        realmKind: d.realm_kind,
+        realmId: d.realm_id,
+        domain: d.domain,
+        people,
+        days: age.days,
+      });
+      await recordSecurityEvent({
+        action: "sso.domain.lapse_escalated",
+        realm,
+        details: { domain: d.domain.slice(0, 64), people, days: age.days },
+      });
+    }
+    // Owners and admins are warned every day it lasts (one notice a day: the intent's dedupe key),
+    // also when who it protects couldn't be read (counted 0).
+    if (d.realm_kind === "organization")
       await tenancy
         .alertOrganizationDomainLapsed({
           accountId: d.realm_id,

@@ -15,6 +15,8 @@ import os
 import signal
 import subprocess
 import sys
+import time
+from datetime import datetime, timezone
 
 import pytest
 
@@ -99,8 +101,9 @@ class FakeService:
         dest.write(self.parts[n])
         return len(self.parts[n])
 
-    def upload(self, url, path, content_type):
+    def upload(self, url, path, content_type, headers=None):
         assert url == "https://s3.test/put/result"
+        assert headers == {}, "the presigned parts' PUT asks for no extra header"
         with open(path, "rb") as fh:
             self.uploaded[url] = fh.read()
         return 200
@@ -459,18 +462,30 @@ GPU_ENV = {
     "VIDEO_SOURCE": "signed-url",
     "VIDEO_SCRATCH_DIR": "/scratch",
 }
-RAW_URL = "https://storage.googleapis.com/academorix-video-prod/raw/ten-uuid/vid.mp4?X-Goog-Signature=fake"
-PUT_URL = "https://storage.googleapis.com/academorix-care-files/ten-uuid/video-jobs/job-uuid/result.json?X-Goog-Signature=fake"
+RAW_URL = "https://storage.googleapis.com/academorix-video-prod/raw/ten-uuid/video/vid?X-Goog-Signature=fake"
+#: The face-blurred copy a Doha blur job wrote (ADR 0073 phase B): the GPU job's only input.
+BLURRED_URL = (
+    "https://storage.googleapis.com/academorix-video-prod/derived/ten-uuid/blur-job-uuid/1/blurred.mp4"
+    "?X-Goog-Signature=fake"
+)
+PUT_URL = (
+    "https://storage.googleapis.com/academorix-video-prod/derived/ten-uuid/job-uuid/1/result.json"
+    "?X-Goog-Signature=fake"
+)
+#: What the API signs every Doha output URL with: the writer must send it (create-only).
+PUT_HEADERS = {"content-type": "application/json", "x-goog-if-generation-match": "0"}
 
 
 class GcsService(FakeService):
-    """The API for the GPU job: one signed GET of the raw/ object, a signed PUT for the result."""
+    """The API for the GPU job: one signed GET of the blurred derived/ copy, a create-only signed PUT
+    for the result in derived/."""
 
-    def __init__(self, input_urls=(RAW_URL,), put_url=PUT_URL, **kw):
+    def __init__(self, input_urls=(BLURRED_URL,), put_url=PUT_URL, put_headers=PUT_HEADERS, **kw):
         super().__init__(parts=((1, b"video-bytes"),), **kw)
-        self.input_urls, self.put_url = list(input_urls), put_url
+        self.input_urls, self.put_url, self.put_headers = list(input_urls), put_url, put_headers
         self.downloads: list[str] = []
         self.uploads: list[str] = []
+        self.upload_headers: list[dict] = []
 
     def post(self, url, body, headers):
         status, raw = super().post(url, body, headers)
@@ -483,7 +498,8 @@ class GcsService(FakeService):
             ]
             return status, json.dumps(started).encode()
         if msg["action"] == "outputs" and status == 200:
-            return 200, json.dumps({"urls": [{"name": "result.json", "url": self.put_url}]}).encode()
+            target = {"name": "result.json", "url": self.put_url, "headers": self.put_headers}
+            return 200, json.dumps({"urls": [target]}).encode()
         return status, raw
 
     def download(self, url, dest, expected):
@@ -491,8 +507,9 @@ class GcsService(FakeService):
         dest.write(self.parts[1])
         return len(self.parts[1])
 
-    def upload(self, url, path, content_type):
+    def upload(self, url, path, content_type, headers=None):
         self.uploads.append(url)
+        self.upload_headers.append(dict(headers or {}))
         with open(path, "rb") as fh:
             self.uploaded[url] = fh.read()
         return 200
@@ -563,8 +580,8 @@ def test_gpu_job_success_deletes_the_scratch_and_writes_nothing_outside_it(volum
         return 0
 
     assert batch.run(gpu_settings(scratch), make_io(svc, analyse=analyse)) == 0
-    # The one signed URL was read; everything the job wrote was inside the volume.
-    assert svc.downloads == [RAW_URL]
+    # The one signed URL (the blurred copy) was read; everything the job wrote was inside the volume.
+    assert svc.downloads == [BLURRED_URL]
     for k in ("job", "out", "weights", "tmp"):
         assert batch.within(str(scratch), seen[k]), k
     # Only the result left, to Doha's job outputs, never to raw/.
@@ -717,3 +734,466 @@ def test_clear_scratch_empties_the_volume_without_following_links(tmp_path):
     assert (keep / "precious").read_bytes() == b"p", "a link is removed, never followed"
     batch.clear_scratch(None)
     batch.clear_scratch(str(tmp_path / "nope"))
+
+
+# --- ADR 0073 phase B: the GPU job reads only the blurred derived/ copy; create-only signed PUTs -----
+
+
+def test_derived_urls_are_the_bucket_then_derived_never_raw():
+    assert batch.is_derived_url(BLURRED_URL) is True
+    assert batch.is_derived_url(PUT_URL) is True
+    for url in (
+        RAW_URL,
+        "https://storage.googleapis.com/b/derived",
+        "https://storage.googleapis.com/derived/x/y",  # no bucket before derived
+        "https://storage.googleapis.com/b/x/derived/y",
+        "https://storage.googleapis.com/b/derived/t/j/1/../../../raw/t/video/v",
+        "https://storage.googleapis.com/b/derived/t/raw/1/blurred.mp4",
+        "https://storage.googleapis.com/b/derived%2F..%2Fraw/t/video/v",
+        "https://storage.googleapis.com/academorix-care-files/t/video-jobs/j/result.json",
+    ):
+        assert batch.is_derived_url(url) is False, url
+
+
+def test_gpu_job_refuses_the_original_and_reads_nothing(volume):
+    """Even a signed URL the API would mint: anything but the blurred copy in derived/ is refused."""
+    _, scratch = volume
+    svc = GcsService(input_urls=(RAW_URL,))
+    assert batch.run(gpu_settings(scratch), make_io(svc)) == 4
+    assert svc.downloads == [], "the original is never downloaded outside Doha"
+    assert svc.calls[-1]["errorCode"] == "input_unavailable"
+    assert os.listdir(scratch) == []
+
+
+def test_gpu_job_sends_the_create_only_header_the_api_signed(volume):
+    _, scratch = volume
+    svc = GcsService()
+    assert batch.run(gpu_settings(scratch), make_io(svc)) == 0
+    assert svc.downloads == [BLURRED_URL]
+    assert svc.uploads == [PUT_URL]
+    assert svc.upload_headers == [{"x-goog-if-generation-match": "0"}]
+
+
+@pytest.mark.parametrize(
+    "put_url,put_headers",
+    [
+        # Not Doha's derived/ prefix (the care-files layout, another bucket path).
+        ("https://storage.googleapis.com/academorix-care-files/t/video-jobs/j/result.json?sig=x", PUT_HEADERS),
+        # A header the worker must not send, a precondition that would overwrite, another type.
+        (PUT_URL, {**PUT_HEADERS, "x-goog-acl": "public-read"}),
+        (PUT_URL, {"content-type": "application/json", "x-goog-if-generation-match": "7"}),
+        (PUT_URL, {"content-type": "text/html", "x-goog-if-generation-match": "0"}),
+        (PUT_URL, ["x-goog-if-generation-match"]),
+    ],
+)
+def test_gpu_job_refuses_an_output_url_it_cannot_vouch_for(volume, put_url, put_headers):
+    _, scratch = volume
+    svc = GcsService(put_url=put_url, put_headers=put_headers)
+    assert batch.run(gpu_settings(scratch), make_io(svc)) == 4
+    assert svc.uploads == []
+    assert svc.calls[-1]["errorCode"] == "upload_failed"
+    assert os.listdir(scratch) == []
+
+
+def test_the_parts_job_never_writes_to_a_raw_path_either(tmp_path):
+    class RawPut(FakeService):
+        def post(self, url, body, headers):
+            status, raw = super().post(url, body, headers)
+            if json.loads(body)["action"] == "outputs":
+                return 200, json.dumps({"urls": [{"name": "result.json", "url": RAW_URL}]}).encode()
+            return status, raw
+
+    svc = RawPut()
+    io = make_io(svc)
+    io.upload = lambda *a, **k: pytest.fail("never a PUT to raw/")
+    assert batch.run(settings(tmp_path), io) == 4
+    assert svc.calls[-1]["errorCode"] == "upload_failed"
+
+
+# --- the Doha face-blur pass (job kind "blur") ---------------------------------------------------
+
+BLUR_SPEC = {
+    "blur": {
+        "version": "face-blur-1",
+        "params": {
+            "mode": "head",
+            "headShare": 0.32,
+            "padRatio": 0.25,
+            "minScore": 0.2,
+            "sampleMs": 200,
+            "holdMs": 400,
+            "blockPx": 12,
+            "audio": "drop",
+        },
+        "paramsSha256": "58e0e9ed39c94a3530807d2d2d4e6e7ca9cbe801f67ecb9dbfffa2853c92afd4",
+    }
+}
+
+
+class BlurService(FakeService):
+    """The API for a blur job on the Doha CPU job: kind blur, its spec, and two output URLs."""
+
+    def __init__(self, **kw):
+        super().__init__(**kw)
+        self.puts: list[tuple[str, str, dict]] = []
+
+    def post(self, url, body, headers):
+        status, raw = super().post(url, body, headers)
+        msg = json.loads(body)
+        if msg["action"] == "start" and status == 200:
+            started = json.loads(raw)
+            started.update(kind="blur", spec=BLUR_SPEC)
+            return 200, json.dumps(started).encode()
+        if msg["action"] == "outputs" and status == 200:
+            names = [o["name"] for o in msg["outputs"]]
+            urls = [{"name": n, "url": f"https://s3.test/put/{n}"} for n in names]
+            return 200, json.dumps({"urls": urls}).encode()
+        return status, raw
+
+    def upload(self, url, path, content_type, headers=None):
+        with open(path, "rb") as fh:
+            self.uploaded[url] = fh.read()
+        self.puts.append((url.rsplit("/", 1)[1], content_type, dict(headers or {})))
+        return 200
+
+
+def blur_io(svc, code=0, seen=None):
+    io = make_io(svc)
+
+    def blur(spec_path, video, out_video, out_path, weights):
+        if seen is not None:
+            seen.update(spec=json.load(open(spec_path, encoding="utf-8")), video=open(video, "rb").read())
+            seen["weights"] = open(weights, "rb").read()
+            seen["dirs"] = {os.path.dirname(p) for p in (spec_path, video, out_video, out_path)}
+        if code:
+            return code
+        open(out_video, "wb").write(b"blurred-bytes")
+        json.dump({"schemaVersion": 1, "blur": {"version": "face-blur-1"}}, open(out_path, "w"))
+        return 0
+
+    io.blur = blur
+    return io
+
+
+def test_a_blur_job_runs_on_the_cpu_job_and_uploads_the_copy_then_the_result(tmp_path):
+    svc, seen = BlurService(), {}
+    s = settings(tmp_path, runner="cloudrun", weights_store="gcs")
+    assert batch.run(s, blur_io(svc, seen=seen)) == 0
+    # The original's parts, in order, and the shipped weights; the spec is the versioned blur spec.
+    assert seen["video"] == b"abcdefg"
+    assert seen["weights"] == WEIGHTS
+    assert seen["spec"] == BLUR_SPEC
+    assert len(seen["dirs"]) == 1, "everything inside the one work directory"
+    outputs = [c for c in svc.calls if c["action"] == "outputs"][0]["outputs"]
+    assert {o["name"]: o["contentType"] for o in outputs} == {
+        "result.json": "application/json",
+        "blurred.mp4": "video/mp4",
+    }
+    # The copy first, the result last (the service loads the result only once the copy is up).
+    assert [p[0] for p in svc.puts] == ["blurred.mp4", "result.json"]
+    assert svc.uploaded["https://s3.test/put/blurred.mp4"] == b"blurred-bytes"
+    result = json.loads(svc.uploaded["https://s3.test/put/result.json"])
+    assert result["runner"] == "cloudrun" and result["blur"] == {"version": "face-blur-1"}
+    assert svc.calls[-1] == {**svc.calls[-1], "action": "complete", "status": "succeeded"}
+    assert os.listdir(tmp_path) == []
+
+
+def test_a_blur_job_never_runs_outside_the_doha_cpu_job(tmp_path, monkeypatch):
+    scratch = tmp_path / "scratch"
+    scratch.mkdir()
+    mounted(monkeypatch, scratch)
+    svc = BlurService()
+    io = blur_io(svc)
+    io.download = lambda *a: pytest.fail("no video read")
+    io.fetch_weights = lambda *a: pytest.fail("no weights read")
+    for s in (settings(tmp_path, runner="batch"), gpu_settings(scratch)):
+        svc.calls.clear()
+        assert batch.run(s, io) == 4
+        assert svc.calls[-1]["errorCode"] == "worker_failed"
+
+
+def test_a_blur_spec_the_worker_does_not_know_stops_with_its_code(tmp_path):
+    svc = BlurService()
+    s = settings(tmp_path, runner="cloudrun", weights_store="gcs")
+    assert batch.run(s, blur_io(svc, code=batch.BLUR_SPEC_REFUSED)) == 4
+    assert svc.calls[-1]["errorCode"] == "blur_version_unknown"
+    assert "blur_version_unknown" in batch.ERROR_CODES
+    assert not any(c["action"] == "outputs" for c in svc.calls)
+
+
+def test_the_cpu_job_works_in_its_in_memory_volume_when_it_has_one(tmp_path, monkeypatch):
+    scratch = tmp_path / "scratch"
+    scratch.mkdir()
+    (scratch / "stale").write_bytes(b"x")
+    mounted(monkeypatch, scratch)
+    env = {**CLOUDRUN_ENV, "VIDEO_SCRATCH_DIR": str(scratch)}
+    s = batch.Settings.from_env(env)
+    assert (s.source, s.scratch_dir, s.work_root) == ("parts", str(scratch), str(scratch))
+    svc, seen = BlurService(), {}
+    assert batch.run(s, blur_io(svc, seen=seen)) == 0
+    assert all(d.startswith(str(scratch)) for d in seen["dirs"])
+    assert os.listdir(scratch) == [], "the volume is emptied, the stale entry too"
+
+
+def test_the_cpu_job_refuses_a_scratch_dir_that_is_not_a_mounted_volume(tmp_path):
+    plain = tmp_path / "scratch"
+    plain.mkdir()
+    s = batch.Settings.from_env({**CLOUDRUN_ENV, "VIDEO_SCRATCH_DIR": str(plain)})
+    svc = BlurService()
+    assert batch.run(s, blur_io(svc)) == 4
+    assert svc.calls == [], "not even start: the copy would land on the image's disk"
+    with pytest.raises(SystemExit, match="VIDEO_SCRATCH_DIR"):
+        batch.Settings.from_env({**CLOUDRUN_ENV, "VIDEO_SCRATCH_DIR": "relative"})
+
+
+# --- V4: no long-lived link (refresh before and after a transfer), bounded shutdown ---------------
+
+NOW = 1_794_500_000.0  # make_io's clock
+
+
+def iso(epoch: float) -> str:
+    return datetime.fromtimestamp(epoch, tz=timezone.utc).isoformat().replace("+00:00", "Z")
+
+
+class ExpiringService(FakeService):
+    """Links that expire: ``start`` answers read links living ``start_ttl`` seconds; ``input`` and
+    ``outputs`` answer fresh ones (each answer a new generation ``g``), ``outputs`` living ``out_ttl``."""
+
+    def __init__(self, start_ttl=900.0, out_ttl=900.0, fail_downloads=(), upload_status=None, bad_refresh=False):
+        super().__init__()
+        self.start_ttl, self.out_ttl, self.bad_refresh = start_ttl, out_ttl, bad_refresh
+        self.gen = 0
+        self.fail_downloads = set(fail_downloads)
+        self.upload_status = dict(upload_status or {})
+        self.downloads: list[str] = []
+        self.puts: list[str] = []
+
+    def part_links(self, grow: int = 0):
+        return [
+            {"partNumber": n, "url": f"https://s3.test/part/{n}?g={self.gen}", "sizeBytes": len(b) + grow}
+            for n, b in sorted(self.parts.items())
+        ]
+
+    def post(self, url, body, headers):
+        status, raw = super().post(url, body, headers)  # checks the signature, records the call
+        msg = json.loads(body)
+        if status != 200:
+            return status, raw
+        if msg["action"] == "start":
+            started = {**json.loads(raw), "input": self.part_links(), "expiresAt": iso(NOW + self.start_ttl)}
+            return 200, json.dumps(started).encode()
+        if msg["action"] == "input":
+            self.gen += 1
+            fresh = {"input": self.part_links(1 if self.bad_refresh else 0), "expiresAt": iso(NOW + 900)}
+            return 200, json.dumps(fresh).encode()
+        if msg["action"] == "outputs":
+            self.gen += 1
+            urls = [{"name": o["name"], "url": f"https://s3.test/put/{o['name']}?g={self.gen}"} for o in msg["outputs"]]
+            return 200, json.dumps({"urls": urls, "expiresAt": iso(NOW + self.out_ttl)}).encode()
+        return status, raw
+
+    def download(self, url, dest, expected):
+        self.downloads.append(url)
+        if url in self.fail_downloads:
+            self.fail_downloads.discard(url)
+            dest.write(b"xx")  # half a part, then the link is refused
+            raise OSError("link expired")
+        n = int(url.split("?", 1)[0].rsplit("/", 1)[1])
+        dest.write(self.parts[n])
+        return len(self.parts[n])
+
+    def upload(self, url, path, content_type, headers=None):
+        self.puts.append(url)
+        if url in self.upload_status:
+            return self.upload_status.pop(url)
+        with open(path, "rb") as fh:
+            self.uploaded[url.split("?", 1)[0]] = fh.read()
+        return 200
+
+
+def actions(svc: FakeService) -> list[str]:
+    return [c["action"] for c in svc.calls]
+
+
+def test_every_link_from_the_service_is_short_lived_on_its_side():
+    """The worker asks again when its links expire within the margin; an unknown expiry is not
+    refreshed ahead (only on failure)."""
+    io = make_io(FakeService())
+    assert batch.expiring(io, NOW + batch.REFRESH_MARGIN_S - 1)
+    assert not batch.expiring(io, NOW + batch.REFRESH_MARGIN_S + 1)
+    assert not batch.expiring(io, None)
+    assert batch.expires_at(iso(NOW + 900)) == NOW + 900
+    assert batch.expires_at("not a time") is None and batch.expires_at(None) is None
+
+
+def test_read_links_about_to_expire_are_refreshed_before_the_next_part(tmp_path):
+    svc, seen = ExpiringService(start_ttl=30), {}
+    assert batch.run(settings(tmp_path), make_io(svc, seen=seen)) == 0
+    # One refresh before the first part; the fresh links last, so none after.
+    assert actions(svc) == ["start", "input", "outputs", "complete"]
+    assert svc.downloads == ["https://s3.test/part/1?g=1", "https://s3.test/part/2?g=1"]
+    assert seen["video"] == b"abcdefg"
+    assert os.listdir(tmp_path) == []
+
+
+def test_a_part_whose_link_failed_is_read_again_once_with_fresh_links_from_its_start(tmp_path):
+    svc, seen = ExpiringService(fail_downloads={"https://s3.test/part/2?g=0"}), {}
+    assert batch.run(settings(tmp_path), make_io(svc, seen=seen)) == 0
+    assert actions(svc) == ["start", "input", "outputs", "complete"]
+    assert svc.downloads == [
+        "https://s3.test/part/1?g=0",
+        "https://s3.test/part/2?g=0",
+        "https://s3.test/part/2?g=1",
+    ]
+    # The half-written part was rewritten, not appended to.
+    assert seen["video"] == b"abcdefg"
+
+
+def test_a_refresh_that_names_other_parts_reads_nothing_more(tmp_path):
+    svc = ExpiringService(start_ttl=30, bad_refresh=True)
+    assert batch.run(settings(tmp_path), make_io(svc)) == 4
+    assert svc.downloads == []
+    last = svc.calls[-1]
+    assert (last["action"], last["status"], last["errorCode"]) == ("complete", "failed", "input_unavailable")
+    assert os.listdir(tmp_path) == []
+
+
+def test_a_refused_refresh_stops_the_job_as_input_unavailable(tmp_path):
+    svc = ExpiringService(start_ttl=30)
+    svc.refuse = {"input"}
+    assert batch.run(settings(tmp_path), make_io(svc)) == 4
+    assert svc.downloads == []
+    assert svc.calls[-1]["errorCode"] == "input_unavailable"
+
+
+def test_a_gpu_refresh_must_still_be_the_blurred_derived_copy(volume):
+    """Signed-url mode: the refreshed link passes the same checks as the first (never raw/)."""
+    _root, scratch = volume
+
+    class GpuExpiring(GcsService):
+        def post(self, url, body, headers):
+            status, raw = super().post(url, body, headers)
+            msg = json.loads(body)
+            if msg["action"] == "start" and status == 200:
+                return 200, json.dumps({**json.loads(raw), "expiresAt": iso(NOW + 30)}).encode()
+            if msg["action"] == "input" and status == 200:
+                original = BLURRED_URL.replace("/derived/", "/raw/")
+                fresh = [{"partNumber": 1, "url": original, "sizeBytes": len(self.parts[1])}]
+                return 200, json.dumps({"input": fresh, "expiresAt": iso(NOW + 900)}).encode()
+            return status, raw
+
+    svc = GpuExpiring()
+    assert batch.run(gpu_settings(scratch), make_io(svc)) == 4
+    assert svc.downloads == []
+    assert svc.calls[-1]["errorCode"] == "input_unavailable"
+    assert os.listdir(scratch) == []
+
+
+def test_upload_links_about_to_expire_are_asked_again_for_the_files_still_to_go(tmp_path):
+    svc = ExpiringService(out_ttl=30)
+    assert batch.run(settings(tmp_path), make_io(svc)) == 0
+    assert actions(svc) == ["start", "outputs", "outputs", "complete"]
+    assert svc.puts == ["https://s3.test/put/result.json?g=2"]
+    assert json.loads(svc.uploaded["https://s3.test/put/result.json"])["runner"] == "batch"
+
+
+@pytest.mark.parametrize("refused", batch.LINK_REFUSED)
+def test_an_upload_refused_for_its_link_is_retried_once_with_a_fresh_link(tmp_path, refused):
+    svc = ExpiringService(upload_status={"https://s3.test/put/result.json?g=1": refused})
+    assert batch.run(settings(tmp_path), make_io(svc)) == 0
+    assert svc.puts == ["https://s3.test/put/result.json?g=1", "https://s3.test/put/result.json?g=2"]
+    assert actions(svc) == ["start", "outputs", "outputs", "complete"]
+
+
+def test_an_upload_that_fails_otherwise_or_twice_stops_the_job(tmp_path):
+    svc = ExpiringService(upload_status={"https://s3.test/put/result.json?g=1": 500})
+    assert batch.run(settings(tmp_path), make_io(svc)) == 4
+    assert actions(svc) == ["start", "outputs", "complete"]
+    assert svc.calls[-1]["errorCode"] == "upload_failed"
+    twice = ExpiringService(
+        upload_status={"https://s3.test/put/result.json?g=1": 403, "https://s3.test/put/result.json?g=2": 403}
+    )
+    assert batch.run(settings(tmp_path), make_io(twice)) == 4
+    assert twice.calls[-1]["errorCode"] == "upload_failed"
+
+
+#: A job process as the image runs it: stop handlers installed, an analysis child that IGNORES
+#: SIGTERM (only SIGKILL stops it), then waiting; ``hang`` makes the cleanup never end.
+STOP_SCRIPT = r"""
+import subprocess, sys, time
+from worker import batch
+batch.install_stop_handlers()
+child = subprocess.Popen(
+    [sys.executable, "-c", "import signal, time; signal.signal(signal.SIGTERM, signal.SIG_IGN); print('up', flush=True); time.sleep(120)"],
+    stdout=subprocess.PIPE,
+)
+batch._children.add(child)
+child.stdout.readline()
+print(child.pid, flush=True)
+try:
+    time.sleep(120)
+finally:
+    batch._cleaning = True
+    if sys.argv[1] == "hang":
+        time.sleep(120)
+    batch._cleaning = False
+    batch._disarm_hard_exit()
+"""
+WORKER_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+@pytest.mark.parametrize("mode", ["clean", "hang"])
+def test_sigterm_ends_the_job_within_ten_seconds_whatever_hangs(mode):
+    """Cloud Run / Batch send SIGTERM, then SIGKILL: the job is gone within 10 s, bounded, even with
+    an analysis process that ignores SIGTERM and (``hang``) a cleanup that never ends."""
+    p = subprocess.Popen(
+        [sys.executable, "-c", STOP_SCRIPT, mode],
+        cwd=WORKER_ROOT,
+        stdout=subprocess.PIPE,
+        text=True,
+        env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"},
+    )
+    try:
+        child_pid = int(p.stdout.readline())
+        t0 = time.monotonic()
+        p.send_signal(signal.SIGTERM)
+        code = p.wait(timeout=30)
+        elapsed = time.monotonic() - t0
+    finally:
+        if p.poll() is None:
+            p.kill()
+        p.stdout.close()
+    assert elapsed < batch.STOP_BUDGET_S
+    assert code == 128 + signal.SIGTERM
+    # The analysis process that ignored SIGTERM was killed with the job.
+    with pytest.raises(ProcessLookupError):
+        os.kill(child_pid, 0)
+
+
+def test_stopping_the_analysis_is_bounded_in_all_not_per_process():
+    stubborn = [
+        subprocess.Popen(
+            [sys.executable, "-c", "import signal, time; signal.signal(signal.SIGTERM, signal.SIG_IGN); print('up', flush=True); time.sleep(60)"],
+            stdout=subprocess.PIPE,
+        )
+        for _ in range(3)
+    ]
+    for p in stubborn:
+        p.stdout.readline()
+        p.stdout.close()
+        batch._children.add(p)
+    t0 = time.monotonic()
+    batch._stop_children(grace=1.0)
+    # One grace for all three (then SIGKILL), never one grace each.
+    assert time.monotonic() - t0 < 2.5
+    assert all(p.poll() is not None for p in stubborn)
+    assert not batch._children
+
+
+def test_the_stop_timer_is_disarmed_once_the_cleanup_is_done(tmp_path):
+    batch._arm_hard_exit(143, after=60.0)
+    assert batch._hard_exit is not None
+    # run's cleanup disarms it, success or failure.
+    assert batch.run(settings(tmp_path), make_io(FakeService())) == 0
+    assert batch._hard_exit is None
+

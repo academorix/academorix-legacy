@@ -19,11 +19,10 @@ import {
 } from "./entities";
 import { onConsentChanged, runRetention } from "./internal";
 import { getOrm } from "./orm";
-import { BATCH_UNAVAILABLE } from "./batch-config";
 import { runnerChoice } from "./access";
 import { LocalFakeClipRunner, clipRunnerFor } from "./highlight-runner";
 import { LocalFakeRunner, runnerFor } from "./runner";
-import { CLOUDRUN_NEEDS_ASSESSMENT, CLOUDRUN_UNAVAILABLE } from "./runner-choice";
+import { BATCH_REFUSED, CLOUDRUN_NEEDS_ASSESSMENT, CLOUDRUN_UNAVAILABLE } from "./runner-choice";
 import { SAMPLE_RUNNER } from "./sample-result";
 import { LocalFakeSkillRunner, skillRunnerFor } from "./skills-runner";
 import { setAi, setTenantFlag, videoWorld, type VideoWorld } from "./test-world";
@@ -36,7 +35,7 @@ import { setAi, setTenantFlag, videoWorld, type VideoWorld } from "./test-world"
  * and get no numbers; nothing reaches development before approval, and the fake's sample result
  * never does (a real engine's approved, confident numbers do: stats.test.ts); families see their
  * own child only; a withdrawal unlinks and deletes; raw video is purged after 30 days; "batch"
- * without its GPU stack, and any unknown runner, is refused; each kind of work has its own runner
+ * (the Doha blur rule), and any unknown runner, is refused; each kind of work has its own runner
  * flag and "cloudrun" is refused until the video privacy assessment is signed (ADR 0073).
  */
 
@@ -201,10 +200,24 @@ describe("coach review", () => {
       em.find(VideoEventRow, { trackId: { $in: [...theirIds] } }),
     );
     expect(events).toHaveLength(0);
-    // Our side keeps its shirt numbers and metrics for the review.
+    // Our side keeps its metrics for the review, and a shirt number only where it names a
+    // consented player (V3): #4 is P3 (consented); #1 is P0 (no consent) and 6, 8, 10 and 14 are on
+    // nobody in the roster, so those tracks are anonymous, with no number.
     const ours = r.identities.filter((x) => x.teamSide === "home" && x.role !== "referee");
-    expect(ours.every((x) => x.shirtNumber !== null)).toBe(true);
+    expect(ours.length).toBeGreaterThan(1);
+    const numbered = ours.filter((x) => x.shirtNumber !== null);
+    expect(numbered.map((x) => [x.trackId, x.shirtNumber])).toEqual([["t2", 4]]);
+    expect(ours.filter((x) => x.shirtNumber === null).every((x) => x.numberConfidence === 0)).toBe(
+      true,
+    );
     expect(r.metrics.some((x) => x.trackId === "t1")).toBe(true);
+    // The job keeps the consent it ran under: ids, numbers and a count, never a name.
+    const job = (await rows()).jobs.find((j) => j.matchId === matchId);
+    if (!job) throw new Error("test: expected the match's job");
+    expect(job.consentRecord).toMatchObject({ basis: "roster", numbers: [3, 4, 5] });
+    expect(job.consentRecord?.identified).toContain(w.p[3]);
+    expect(job.consentRecord?.identified).not.toContain(w.p[0]);
+    expect(job.consentReadAt).not.toBeNull();
     const wire = await video_analysis.matchIdentities({ id: matchId }, as());
     for (const x of wire.identities.filter((y) => !y.ours)) {
       expect(x.shirtNumber).toBeNull();
@@ -440,12 +453,15 @@ describe("coach review", () => {
 });
 
 describe("the runner seam", () => {
-  it("the fake runs; batch is refused without its GPU stack; anything else is refused", () => {
+  it("the fake runs; batch is refused outright (the Doha blur rule); anything else is refused", () => {
     expect(runnerFor("fake")).toBeInstanceOf(LocalFakeRunner);
     // The marker's rule names the fake by the same name the runner carries.
     expect(new LocalFakeRunner().name).toBe(SAMPLE_RUNNER);
-    // No batch runtime under `encore test` (no callback secret, no GPU stack for "test").
-    expect(() => runnerFor("batch")).toThrow(BATCH_UNAVAILABLE);
+    // Whatever the environment has: video never goes to AWS, nothing outside Doha reads an original.
+    expect(() => runnerFor("batch")).toThrow(BATCH_REFUSED);
+    expect(() => runnerFor("batch", { assessmentSigned: true, gpuTransferAssessed: true })).toThrow(
+      BATCH_REFUSED,
+    );
     expect(() => runnerFor("gpu-cloud")).toThrow(/not a runner/);
   });
 

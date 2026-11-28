@@ -7,6 +7,7 @@ import { error as logError } from "encore.dev/log";
 
 import { batchRuntime, workerSecret } from "./batch-config";
 import { handleWorkerCall, pollTenant, sweepJobOutputs, type PollOutcome } from "./batch-runner";
+import { settleHeldGpuJobs, sweepBlurs } from "./blur";
 import { cloudRunExecutions, cloudRunRuntimes } from "./cloudrun-config";
 import { pollCloudRunTenant } from "./cloudrun-runner";
 // Registers how each other kind of job is loaded (ADR 0073 decision 13) before any call arrives.
@@ -111,7 +112,12 @@ export async function runBatchPoll(now = new Date()): Promise<Required<PollOutco
     try {
       if (rt) add(await pollTenant(tenantId, rt, now));
       for (const cr of crs) add(await pollCloudRunTenant(tenantId, cr, now));
+      // GPU jobs held on a blur: run the ones whose copy is ready, fail the ones whose blur failed
+      // (the blur's own `complete` does it first; this catches a lost one).
+      await settleHeldGpuJobs(tenantId, now);
       total.outputsCleared += await sweepJobOutputs(tenantId, now);
+      // Expired blurred copies go (the bucket's 2-day lifecycle on derived/ is the backstop).
+      total.outputsCleared += await sweepBlurs(tenantId, now);
     } catch (e) {
       logError("video batch poll failed for a tenant", {
         tenant: tenantId,

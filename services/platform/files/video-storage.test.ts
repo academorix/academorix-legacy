@@ -108,6 +108,12 @@ const refusal = async (p: Promise<unknown>) => {
 };
 const REFUSED = `failed_precondition: ${VIDEO_STORAGE_NOT_CONFIGURED}`;
 
+/** The value, or the test fails here (no non-null assertion). */
+function must<T>(v: T | null | undefined, what = "a value"): T {
+  if (v === null || v === undefined) throw new Error(`test: expected ${what}`);
+  return v;
+}
+
 const tenantUuid = () => fromPublicId("tenant", newPublicId("tenant"));
 const keyFor = (tenant: string, area: "video" | "skills" = "video") =>
   `${tenant}/${area}/${fromPublicId("file", newPublicId("file"))}`;
@@ -845,8 +851,9 @@ describe("the Doha bucket behind the seam", () => {
     const gcs = new FakeGcs(GCS_BUCKET);
     const tenant = tenantUuid();
     const key = keyFor(tenant);
-    gcs.objects.set(key, { size: 10, contentType: "video/mp4" });
-    gcs.objects.set(keyFor(tenant, "skills"), { size: 10, contentType: "video/mp4" });
+    // The Doha bucket keeps each original under raw/ (gcs-video.ts).
+    gcs.objects.set(`raw/${key}`, { size: 10, contentType: "video/mp4" });
+    gcs.objects.set(`raw/${keyFor(tenant, "skills")}`, { size: 10, contentType: "video/mp4" });
     const closed = gcsOver(gcs, { privacySigned: false });
     const s = withRealBucketDeletion(
       new LocalFakeVideoStorage(),
@@ -854,7 +861,7 @@ describe("the Doha bucket behind the seam", () => {
       gcsOver(gcs, { bucket: null }),
     );
     await s.remove(key, 10, 8 * MIB);
-    expect(gcs.objects.has(key)).toBe(false);
+    expect(gcs.objects.has(`raw/${key}`)).toBe(false);
     expect(await s.countTenantObjects(tenant)).toBe(1);
     expect(await s.removeTenantObjects(tenant)).toBe(1);
     expect(await s.countTenantObjects(tenant)).toBe(0);
@@ -911,9 +918,9 @@ describe("the Doha bucket through the files endpoints", () => {
     expect(ttl).toBeGreaterThan(GCS_SESSION_TTL_S - 10);
     expect(ttl).toBeLessThanOrEqual(GCS_SESSION_TTL_S + 10);
     // The session is for this academy's object only, its size pinned.
-    const [first] = [...gcs.sessions.values()];
-    expect(first!.name.startsWith(`${fromPublicId("tenant", w.tenantId)}/video/`)).toBe(true);
-    expect(first!.size).toBe(size);
+    const first = must([...gcs.sessions.values()][0], "an upload session");
+    expect(first.name.startsWith(`raw/${fromPublicId("tenant", w.tenantId)}/video/`)).toBe(true);
+    expect(first.size).toBe(size);
     // The app asks again (a replay, an origin): a new session for the same object, origin bound.
     const again = await files.resignVideoUpload(
       { ownerId, fileId: up.file.id, origin: "https://console.academorix.com" },
@@ -931,7 +938,8 @@ describe("the Doha bucket through the files endpoints", () => {
     expect(gcs.upload(again.resumable!.url)).toBe(200);
     const done = await files.completeVideoUpload({ ownerId, fileId: up.file.id }, as);
     expect(done.file.status).toBe("stored");
-    expect(gcs.objects.get(done.objectKey)!.size).toBe(size);
+    // The row keeps the academy key; the bucket object is that key under raw/.
+    expect(gcs.objects.get(`raw/${done.objectKey}`)?.size).toBe(size);
     // A replay after completion hands out nothing to upload.
     const after = await files.resignVideoUpload({ ownerId, fileId: up.file.id }, as);
     expect(after.pending).toBe(false);
@@ -943,8 +951,9 @@ describe("the Doha bucket through the files endpoints", () => {
       fileId: up.file.id,
     });
     expect(input.parts).toHaveLength(1);
-    expect(input.parts[0]!.url).toContain(`https://storage.googleapis.com/${GCS_BUCKET}/`);
-    expect(input.parts[0]!.url).toContain("X-Goog-Signature=");
+    const raw = must(input.parts[0], "the read link");
+    expect(raw.url).toContain(`https://storage.googleapis.com/${GCS_BUCKET}/raw/`);
+    expect(raw.url).toContain("X-Goog-Signature=");
     // Removed with its owner: object and row gone.
     expect(
       (await files.removeOwnedFiles({ ownerId, purpose: MATCH_VIDEO_PURPOSE }, as)).removed,
@@ -953,12 +962,97 @@ describe("the Doha bucket through the files endpoints", () => {
     expect(await rowsOf(ownerId)).toBe(0);
   });
 
+  it("job outputs with the Doha store: create-only signed PUTs in derived/ per attempt, read back bounded, swept but a live blurred copy", async () => {
+    const gcs = new FakeGcs(GCS_BUCKET);
+    setVideoStorageForTests(gcsOver(gcs));
+    const jobId = newPublicId("videoJob");
+    const t = fromPublicId("tenant", w.tenantId);
+    const j = fromPublicId("videoJob", jobId);
+    // Without the job's attempt there is no Doha output URL.
+    expect(
+      await code(files.videoJobOutputUrls({ tenantId: w.tenantId, jobId, names: ["result.json"] })),
+    ).toBe("invalid_argument");
+    const out = await files.videoJobOutputUrls({
+      tenantId: w.tenantId,
+      jobId,
+      names: ["result.json", "blurred.mp4"],
+      blur: true,
+      attempt: 2,
+    });
+    const byName = new Map(out.urls.map((u) => [u.name, u]));
+    const put = must(byName.get("result.json"), "the result link");
+    expect(decodeURIComponent(new URL(put.url).pathname)).toBe(
+      `/${GCS_BUCKET}/derived/${t}/${j}/2/result.json`,
+    );
+    expect(put.headers).toEqual({
+      "content-type": "application/json",
+      "x-goog-if-generation-match": "0",
+    });
+    expect(byName.get("blurred.mp4")?.headers?.["content-type"]).toBe("video/mp4");
+    // A blur job writes its result and copy only; another name is refused.
+    expect(
+      await code(
+        files.videoJobOutputUrls({
+          tenantId: w.tenantId,
+          jobId,
+          names: ["hlc_AbCdEfGh12.mp4"],
+          blur: true,
+          attempt: 2,
+        }),
+      ),
+    ).toBe("invalid_argument");
+    // The worker's side: create once, never overwrite.
+    const body = new TextEncoder().encode('{"schemaVersion":1}');
+    const putHeaders = must(put.headers, "the result link's headers");
+    expect(gcs.put(put.url, putHeaders, body, new Date())).toBe(200);
+    expect(gcs.put(put.url, putHeaders, body, new Date())).toBe(412);
+    const blurred = must(byName.get("blurred.mp4"), "the blurred copy's link");
+    const blurredHeaders = must(blurred.headers, "the blurred copy's headers");
+    expect(gcs.put(blurred.url, blurredHeaders, new Uint8Array(42), new Date())).toBe(200);
+    expect(
+      (await files.readVideoJobResult({ tenantId: w.tenantId, jobId, attempt: 2 })).result,
+    ).toEqual({ schemaVersion: 1 });
+    expect(
+      (await files.readVideoJobResult({ tenantId: w.tenantId, jobId, attempt: 1 })).result,
+    ).toBeNull();
+    // The GPU job's input: one signed GET of the blurred copy in derived/, never raw/.
+    const input = await files.videoJobDerivedInputUrl({
+      tenantId: w.tenantId,
+      jobId,
+      attempt: 2,
+      ttlSeconds: 900,
+    });
+    expect(input.parts).toHaveLength(1);
+    const read = must(input.parts[0], "the blurred copy's read link");
+    expect(read.sizeBytes).toBe(42);
+    const path = decodeURIComponent(new URL(read.url).pathname);
+    expect(path).toBe(`/${GCS_BUCKET}/derived/${t}/${j}/2/blurred.mp4`);
+    expect(new URL(read.url).searchParams.get("X-Goog-Expires")).toBe("900");
+    expect(
+      await code(
+        files.videoJobDerivedInputUrl({ tenantId: w.tenantId, jobId, attempt: 1, ttlSeconds: 900 }),
+      ),
+    ).toBe("not_found");
+    // Settling keeps a live blurred copy; the blur's expiry removes it.
+    await files.removeVideoJobOutputs({ tenantId: w.tenantId, jobId, keepBlurred: true });
+    expect([...gcs.objects.keys()]).toEqual([`derived/${t}/${j}/2/blurred.mp4`]);
+    await files.removeVideoJobOutputs({ tenantId: w.tenantId, jobId });
+    expect(gcs.objects.size).toBe(0);
+  });
+
   it("tenant erasure sweeps the academy's prefixes in the Doha bucket, switch off too, and nothing of another academy", async () => {
     const t = newPublicId("tenant");
     const uuid = fromPublicId("tenant", t);
     const gcs = new FakeGcs(GCS_BUCKET);
-    const theirs = keyFor(tenantUuid());
-    for (const k of [keyFor(uuid), keyFor(uuid, "skills"), theirs])
+    const theirs = `raw/${keyFor(tenantUuid())}`;
+    for (const k of [
+      `raw/${keyFor(uuid)}`,
+      `raw/${keyFor(uuid, "skills")}`,
+      // The bare layout before phase B and a derived/ blurred copy go too.
+      keyFor(uuid),
+      `derived/${uuid}/${tenantUuid()}/1/blurred.mp4`,
+      theirs,
+    ])
       gcs.objects.set(k, { size: 1, contentType: "video/mp4" });
     setVideoStorageForTests(gcsOver(gcs, { privacySigned: false }));
     await onTenantErasure({

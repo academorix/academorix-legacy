@@ -11,7 +11,7 @@ from worker.detectors.kit import kit_colour, torso_view
 from worker.detectors.ocr import PrecomputedReader, parse_number
 from worker.detectors.base import Detection, Frame
 from worker.main import JobSpec, run_job
-from worker.real import UNCALIBRATED_CONFIDENCE, RunReport, _assign_goalkeepers
+from worker.real import UNCALIBRATED_CONFIDENCE, RunReport, _assign_goalkeepers, keep_squad_numbers
 from worker.stages.events import MAX_STEP_MPS, BallPath, PlayerPath, speeds, sprint_events
 from worker.stages.metrics import player_metrics
 from worker.stages.frames import NotConfigured
@@ -140,6 +140,35 @@ def test_goalkeepers_join_the_team_defending_their_half():
     xs = {id(home): 30.0, id(away): 70.0, id(gk_left): 3.0, id(gk_right): 101.0}
     _assign_goalkeepers([home, away, gk_left, gk_right], lambda t: np.array([[xs[id(t)], 30.0]]), 105.0)
     assert gk_left.team_side == "home" and gk_right.team_side == "away"
+
+
+def test_our_side_keeps_only_the_consented_numbers_and_none_when_nobody_consented():
+    """The service lists only its consented players' numbers (V3): any other number of ours is
+    dropped; an empty list drops every number of ours; the opponents are left to the service."""
+
+    def tracks():
+        return [
+            IdentifiedTrack([], "home", "player", 4, 0.9),
+            IdentifiedTrack([], "home", "player", 1, 0.8),
+            IdentifiedTrack([], "away", "player", 7, 0.9),
+        ]
+
+    some = tracks()
+    keep_squad_numbers(some, [3, 4, 5], "home")
+    assert [(t.shirt_number, t.shirt_number_confidence) for t in some] == [(4, 0.9), (None, 0.0), (7, 0.9)]
+
+    none = tracks()
+    keep_squad_numbers(none, [], "home")
+    assert [t.shirt_number for t in none] == [None, None, 7]
+    assert none[0].shirt_number_confidence == 0.0
+
+    # No list at all (the scripted fake's spec), or no side: left as read.
+    unlisted = tracks()
+    keep_squad_numbers(unlisted, None, "home")
+    assert [t.shirt_number for t in unlisted] == [4, 1, 7]
+    sideless = tracks()
+    keep_squad_numbers(sideless, [], None)
+    assert [t.shirt_number for t in sideless] == [4, 1, 7]
 
 
 def test_rfdetr_spec_needs_a_staged_video_and_takes_the_sport_thresholds():

@@ -6,6 +6,7 @@
 
 import { withTenant } from "@academorix/db";
 
+import { VideoBlurRow } from "./blur-entities";
 import { VideoMatchRow, type VideoJob } from "./entities";
 import { getOrm } from "./orm";
 import { SkillAttemptRow } from "./skills-entities";
@@ -19,10 +20,14 @@ export interface KindInput {
 
 /**
  * Which stored file this job reads, from our rows only: the match video (a match, a highlight
- * cut), the trial session's video, or the skills attempt's clip. Null when it is gone (the raw
+ * cut), the trial session's video, the skills attempt's clip, or (a blur pass) the original its
+ * blur row names. Null when it is gone (the raw
  * video's 30 days ended, the clip was removed): the job then fails `input_unavailable`.
  */
-export async function kindInput(tenantId: string, job: VideoJob): Promise<KindInput | null> {
+export async function kindInput(
+  tenantId: string,
+  job: Pick<VideoJob, "kind" | "matchId" | "ownerId" | "workerSpec">,
+): Promise<KindInput | null> {
   return withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
     switch (job.kind) {
       case "match":
@@ -38,6 +43,12 @@ export async function kindInput(tenantId: string, job: VideoJob): Promise<KindIn
       case "skills": {
         const x = await em.findOne(SkillAttemptRow, { id: job.ownerId as never });
         return x?.fileId && x.clipState === "stored" ? { ownerId: x.id, fileId: x.fileId } : null;
+      }
+      case "blur": {
+        // The blur pass reads the ORIGINAL of the file its blur row names (the CPU job, in Doha);
+        // the files service checks the slot is still stored for that owner.
+        const b = await em.findOne(VideoBlurRow, { id: job.ownerId ?? "" });
+        return b && !b.deletedAt ? { ownerId: b.ownerId, fileId: b.fileId } : null;
       }
       default:
         return null;

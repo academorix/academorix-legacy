@@ -46,7 +46,7 @@ import { SITE_DOWNLOAD_MIME, SITE_DOWNLOAD_PURPOSE } from "./site-download-purpo
 import { SITE_IMAGE_PURPOSE } from "./site-image-purpose";
 import { SKILL_CLIP_PURPOSE } from "./skill-clip-purpose";
 import { REMOVING_STATUS, withStorageRetry } from "./storage-retry";
-import { CLIP_OUTPUT_FILE, jobPrefix } from "./video-job-files";
+import { CLIP_OUTPUT_FILE, readJobOutput } from "./video-job-files";
 import {
   FAKE_PART_BYTES,
   MATCH_VIDEO_PURPOSE,
@@ -1339,21 +1339,27 @@ export const storeVideoJobOutput = api(
     purpose: string;
     ownerId: string;
     fileName: string;
+    /** The attempt that wrote it (the job row's `attempts`): the Doha outputs are per attempt. */
+    attempt?: number;
   }): Promise<{ file: StoredFileWire }> =>
     guard(async () => {
       const a = tenantCaller();
       if (!HIGHLIGHT_PURPOSES.has(req.purpose) || !CLIP_OUTPUT_FILE.test(req.name))
         throw coded.invalidArgument("files_unknown_output_name", "unknown output name");
       assertGeneratedKind(req.purpose, "video/mp4");
-      const key = `${jobPrefix(a.tenantID, req.jobId)}/${req.name}`;
-      if (!(await careFiles.exists(key)))
-        throw coded.notFound("files_job_output_not_found", "the job left no such file");
-      if ((await careFiles.attrs(key)).size > HIGHLIGHT_MAX_BYTES)
-        throw coded.invalidArgument(
-          "files_generated_file_is_empty_or_too",
-          "generated file is empty or too large",
-        );
-      const bytes = await careFiles.download(key);
+      const bytes = await readJobOutput(
+        a.tenantID,
+        req.jobId,
+        req.attempt,
+        req.name,
+        HIGHLIGHT_MAX_BYTES,
+        () =>
+          coded.invalidArgument(
+            "files_generated_file_is_empty_or_too",
+            "generated file is empty or too large",
+          ),
+      );
+      if (!bytes) throw coded.notFound("files_job_output_not_found", "the job left no such file");
       return storeGeneratedBytes(
         a,
         { purpose: req.purpose, ownerId: req.ownerId, name: req.fileName, mime: "video/mp4" },

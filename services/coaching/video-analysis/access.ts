@@ -90,7 +90,7 @@ async function videoAssessmentSigned(): Promise<boolean> {
  * A global switch from the flag store: on only when an operator set it there (a default never
  * counts); false when it can't be read, so every GPU rule fails closed.
  */
-async function storeSwitch(
+export async function storeSwitch(
   key:
     | "video.privacy.assessmentSigned"
     | "video.privacy.gpuTransferAssessed"

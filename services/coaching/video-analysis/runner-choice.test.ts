@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: pins the per-kind runner flags, the server-side refusal of "cloudrun" before the video privacy assessment is signed, and of "cloudrun-gpu" before the EU / US transfer is assessed too, and which GPU job a choice uses.
+// Purpose: pins the per-kind runner flags, the server-side refusal of "cloudrun" before the video privacy assessment is signed, and of "cloudrun-gpu" before the EU / US transfer is assessed too (never turned on by a one-academy override), which GPU job a choice uses, the refusal of "batch", and that only the Doha CPU job reads an original.
 // Boundary: pure functions only; runs without Encore or a database.
 // Runtime: vitest
 // Governing contract: docs/adr/0073-video-analysis-cpu-doha.md
@@ -7,6 +7,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  BATCH_REFUSED,
   choiceGates,
   chooseGpuJobs,
   CLOUDRUN_NEEDS_ASSESSMENT,
@@ -15,11 +16,14 @@ import {
   cloudRunRunnerOfRow,
   GPU_NEEDS_TRANSFER_ASSESSMENT,
   GPU_UNAVAILABLE,
+  gpuOverrideRefusal,
   isCloudRunRunner,
+  rawInputAllowed,
   RUNNER_FLAGS,
   RUNNER_VALUES,
   trialDayRefusal,
   VIDEO_RUNNER_KINDS,
+  type VideoRunnerKind,
 } from "./runner-choice";
 
 describe("one runner flag per kind of video work (ADR 0073)", () => {
@@ -182,5 +186,76 @@ describe("a trial day runs only fake or a Cloud Run job", () => {
     for (const bad of ["rfdetr", "batch", "gpu-cloud", ""])
       expect(trialDayRefusal(bad), bad).toMatch(/is not a trial day runner/);
     expect(trialDayRefusal("x".repeat(200))).toContain(`"${"x".repeat(20)}"`);
+  });
+});
+
+describe("the pilot's runner selection (ACA-2506): the Doha CPU path needs no GPU switch", () => {
+  const signedCpu: { value: string; assessmentSigned: boolean } = {
+    value: "cloudrun",
+    assessmentSigned: true,
+  };
+
+  it("cloudrun with the signed assessment and a wired job is chosen without the transfer assessment", () => {
+    for (const kind of VIDEO_RUNNER_KINDS) {
+      // No gpuTransferAssessed at all, or false: the CPU job in Doha does not depend on it.
+      expect(cloudRunRefusal({ kind, ...signedCpu }, true), kind).toBeNull();
+      expect(cloudRunRefusal({ kind, ...signedCpu, gpuTransferAssessed: false }, true)).toBeNull();
+      expect(
+        gpuOverrideRefusal({ kind, value: "cloudrun", gpuTransferAssessed: false }),
+      ).toBeNull();
+    }
+  });
+
+  it("an override to cloudrun-gpu never turns the GPU on while the global switch is off", () => {
+    for (const kind of VIDEO_RUNNER_KINDS)
+      for (const gpuTransferAssessed of [false, undefined]) {
+        const choice = { kind, value: " cloudrun-gpu ", gpuTransferAssessed };
+        expect(gpuOverrideRefusal(choice), kind).toContain(GPU_NEEDS_TRANSFER_ASSESSMENT);
+        // Even with the assessment signed and a GPU job wired, the GPU stays off.
+        const full = { ...choice, assessmentSigned: true };
+        expect(cloudRunRefusal(full, true), kind).toContain(GPU_NEEDS_TRANSFER_ASSESSMENT);
+      }
+  });
+
+  it("the GPU is chosen only once the global transfer assessment is on (and the job is wired)", () => {
+    const on: { kind: VideoRunnerKind; value: string; gpuTransferAssessed: boolean } = {
+      kind: "match",
+      value: "cloudrun-gpu",
+      gpuTransferAssessed: true,
+    };
+    expect(gpuOverrideRefusal(on)).toBeNull();
+    expect(cloudRunRefusal({ ...on, assessmentSigned: true }, true)).toBeNull();
+    expect(cloudRunRefusal({ ...on, assessmentSigned: true }, false)).toContain(GPU_UNAVAILABLE);
+  });
+
+  it("the server's choice carries the transfer switch as read (false unless the store said on)", () => {
+    expect(choiceGates({ kind: "match", ...signedCpu }).gpuTransferAssessed).toBe(false);
+    expect(
+      choiceGates({ kind: "match", value: "cloudrun-gpu", assessmentSigned: true }),
+    ).toMatchObject({ gpuTransferAssessed: false, usFallback: false });
+  });
+});
+
+describe("only the Doha CPU job reads an original (the Doha blur rule)", () => {
+  it("cloudrun reads raw/; every other runner, known or not, does not", () => {
+    expect(rawInputAllowed("cloudrun")).toBe(true);
+    for (const r of [
+      "cloudrun-gpu",
+      "batch",
+      "rfdetr",
+      "fake",
+      "gpu-cloud",
+      "",
+      " cloudrun",
+      null,
+      undefined,
+    ])
+      expect(rawInputAllowed(r), String(r)).toBe(false);
+  });
+
+  it("batch is refused with a message naming the Doha blur rule", () => {
+    expect(BATCH_REFUSED).toMatch(/^Video analysis runner "batch" is refused/);
+    expect(BATCH_REFUSED).toContain("Doha blur rule");
+    expect(BATCH_REFUSED).toContain("face-blurred copy");
   });
 });

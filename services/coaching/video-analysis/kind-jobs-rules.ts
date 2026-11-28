@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: the kinds of video work a remote job can do (a match, a highlight cut, a skills clip, a trial day's analysis or clips), which runner flag each follows, which output names each may write, and how many footage minutes each job is metered for.
+// Purpose: the kinds of video work a remote job can do (a match, a highlight cut, a skills clip, a trial day's analysis or clips, a Doha face-blur pass), which runner flag each follows, which output names each may write, and how many footage minutes each job is metered for.
 // Boundary: pure functions over a job's kind and its stored worker spec; no Encore, no database, no network, no money.
 // Runtime: encore service (video-analysis), also plain node for tests
 // Governing contract: docs/adr/0073-video-analysis-cpu-doha.md
@@ -18,6 +18,11 @@ import type { VideoRunnerKind } from "./runner-choice";
  * | `skills`         | `video.skills.runner`     | the skills clip  | result.json                     |
  * | `trial_analysis` | `video.trialDay.runner`   | the trial video  | result.json                     |
  * | `trial_clips`    | `video.trialDay.runner`   | the trial video  | result.json, <clip/reel id>.mp4 |
+ * | `blur`           | none: always "cloudrun"   | the original     | result.json, blurred.mp4        |
+ *
+ * A `blur` job is the Doha face-blur pass (ADR 0073 phase B, owner ruling 28 Nov 2026): it has no
+ * flag of its own; blur.ts submits one on the Doha CPU job whenever a GPU job ("cloudrun-gpu") needs
+ * a blurred copy, and the GPU job waits for it (blur-rules.ts).
  *
  * A clip job may write a file only for a clip or a reel its own stored spec names (decided here,
  * from our row, never from the worker), in the job's prefix of the Doha bucket; the service copies
@@ -31,14 +36,20 @@ export const VIDEO_JOB_KINDS = [
   "skills",
   "trial_analysis",
   "trial_clips",
+  "blur",
 ] as const;
 export type VideoJobKind = (typeof VIDEO_JOB_KINDS)[number];
+
+/** The Doha face-blur pass: no flag, always the Doha CPU job, never metered in footage minutes. */
+export const BLUR_KIND = "blur";
+/** The kinds a runner flag picks the runner of (every kind but the blur pass). */
+export type FlaggedVideoJobKind = Exclude<VideoJobKind, typeof BLUR_KIND>;
 
 export const isVideoJobKind = (v: unknown): v is VideoJobKind =>
   typeof v === "string" && (VIDEO_JOB_KINDS as readonly string[]).includes(v);
 
-/** The runner flag each kind of job follows (runner-choice.ts). */
-export const FLAG_KIND: Record<VideoJobKind, VideoRunnerKind> = {
+/** The runner flag each kind of job follows (runner-choice.ts); the blur pass follows none. */
+export const FLAG_KIND: Record<FlaggedVideoJobKind, VideoRunnerKind> = {
   match: "match",
   highlights: "highlights",
   skills: "skills",
@@ -54,6 +65,8 @@ export const isClipKind = (k: VideoJobKind) => CLIP_KINDS.includes(k);
 export const MATCH_KINDS: readonly VideoJobKind[] = ["match", "highlights"];
 
 export const RESULT_NAME = "result.json";
+/** The blur pass's face-blurred copy of the video, beside its result. */
+export const BLURRED_NAME = "blurred.mp4";
 
 /** A clip or reel id as the clip step names its file (`<id>.mp4`): a public id, nothing else. */
 const CLIP_FILE_ID = /^[a-z]{2,5}_[0-9A-Za-z]{8,40}$/;
@@ -75,8 +88,9 @@ export function clipFileIds(kind: VideoJobKind, workerSpec: unknown): string[] {
   return [...new Set(ids.filter((id) => CLIP_FILE_ID.test(id)))];
 }
 
-/** The output names a job may write: the result, and a clip job's own clips and reels. */
+/** The output names a job may write: the result, a clip job's own clips and reels, a blur's copy. */
 export function allowedOutputNames(kind: VideoJobKind, workerSpec: unknown): Set<string> {
+  if (kind === BLUR_KIND) return new Set([RESULT_NAME, BLURRED_NAME]);
   return new Set([RESULT_NAME, ...clipFileIds(kind, workerSpec).map((id) => `${id}.mp4`)]);
 }
 

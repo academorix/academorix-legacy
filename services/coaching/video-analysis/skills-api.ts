@@ -13,6 +13,7 @@ import { guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { NOT_FOUND, runnerChoice } from "./access";
 import { recordAudit } from "./audit-publish";
+import { purgeBlursOf } from "./blur";
 import { idempotencyStore } from "./cache";
 import { signedUploadStart } from "./upload-parts";
 import { getOrm } from "./orm";
@@ -546,6 +547,8 @@ export const deleteSkillAttempt = api(
       if (!team.coach && !own) throw APIError.notFound(NOT_FOUND);
       return once(a, "deleteSkillAttempt", req.idempotencyKey, async () => {
         await files.purgeSkillClip({ tenantId: a.tenantID, ownerId: x.id });
+        // Its face-blurred copies (blur.ts) go with it, not when they expire.
+        await purgeBlursOf(a.tenantID, x.id);
         if (skillAttemptCounts(x.status)) await offProgress(a.tenantID, x, c);
         await withTenant(await getOrm(), a, async (em) => {
           await em.nativeDelete(SkillAttemptRow, { id: x.id as never });

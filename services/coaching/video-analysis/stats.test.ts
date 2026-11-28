@@ -357,7 +357,9 @@ describe("video.analysis.calibration", () => {
       sprintMinS: cfg.sprintMinS,
       involvementRadiusM: cfg.involvementRadiusM,
     });
-    expect(spec.squadNumbers).toEqual(expect.arrayContaining([1, 2, 3, 4, 5]));
+    // Only consented players' numbers (V3): P2, P3 and P4 wear 3, 4 and 5; P0 (#1) and P1 (#2)
+    // have no video consent, so their numbers are never read.
+    expect(spec.squadNumbers).toEqual([3, 4, 5]);
     expect(spec.ourSide).toBe("home");
     // Never an athlete id or a name in what the worker receives.
     expect(JSON.stringify(spec)).not.toMatch(/ath_|P3|U10Boys/);

@@ -1,11 +1,12 @@
 // Academorix file contract:
-// Purpose: an in-memory GCS (JSON API, resumable sessions, object metadata, delete, list) and a fake runtime identity, for the Doha video store's tests.
+// Purpose: an in-memory GCS (JSON API, resumable sessions, object metadata and bytes, delete, list, V4 signed PUTs checked against their signature) and a fake runtime identity, for the Doha video store's tests.
 // Boundary: tests only; no network, no real bucket, no real token; holds made-up bytes counts, never video.
 // Runtime: vitest (plain or encore test)
 // Governing contract: docs/adr/0073-video-analysis-cpu-doha.md
 
 import { createHash } from "node:crypto";
 
+import { encodeRfc3986 } from "../../lib/sigv4";
 import type { FetchLike, GcsIdentity } from "./gcs-video";
 
 export const FAKE_GCS_TOKEN = "fake-gcs-token-never-real";
@@ -53,7 +54,7 @@ const gcsError = (status: number, reason: string) =>
  * session (what the browser does with the session URI). Every call is recorded with its headers.
  */
 export class FakeGcs {
-  readonly objects = new Map<string, { size: number; contentType: string }>();
+  readonly objects = new Map<string, { size: number; contentType: string; bytes?: Uint8Array }>();
   readonly sessions = new Map<string, Session>();
   readonly calls: FakeGcsCall[] = [];
   location = "ME-CENTRAL1";
@@ -82,6 +83,13 @@ export class FakeGcs {
     if (u.pathname.startsWith(`${base}/o/`)) {
       const name = decodeURIComponent(u.pathname.slice(`${base}/o/`.length));
       const o = this.objects.get(name);
+      if (method === "GET" && u.searchParams.get("alt") === "media")
+        return o
+          ? new Response(Buffer.from(o.bytes ?? new Uint8Array(o.size)), {
+              status: 200,
+              headers: { "content-type": o.contentType },
+            })
+          : gcsError(404, "notFound");
       if (method === "GET")
         return o ? json(200, { size: String(o.size) }) : gcsError(404, "notFound");
       if (method === "DELETE") {
@@ -126,6 +134,61 @@ export class FakeGcs {
       ...(page.length ? { items: page.map((name) => ({ name })) } : {}),
       ...(next ? { nextPageToken: next } : {}),
     });
+  }
+
+  /**
+   * A writer's side of a V4 signed PUT (what the worker does with an output URL): the signature is
+   * rebuilt from the URL and the headers sent (the fake identity signs with a SHA-256 of the string
+   * to sign), every signed header must be sent with its signed value, an expired URL is refused,
+   * and `x-goog-if-generation-match: 0` refuses an object that is already there (412). Answers
+   * the status GCS would; on 200 the object is stored with the sent content type.
+   */
+  put(url: string, sent: Record<string, string>, bytes: Uint8Array, now = new Date()): number {
+    const u = new URL(url);
+    const headers: Record<string, string> = { host: u.host };
+    for (const [k, v] of Object.entries(sent)) headers[k.toLowerCase()] = v;
+    if (u.host !== "storage.googleapis.com") return 404;
+    const prefix = `/${this.bucket}/`;
+    if (!u.pathname.startsWith(prefix)) return 404;
+    const name = decodeURIComponent(u.pathname.slice(prefix.length));
+    const q = Object.fromEntries(u.searchParams.entries());
+    const signedNames = (q["X-Goog-SignedHeaders"] ?? "").split(";").filter(Boolean);
+    if (!signedNames.includes("host")) return 403;
+    for (const n of signedNames) if (headers[n] === undefined) return 403;
+    const { "X-Goog-Signature": signature, ...rest } = q;
+    const query = Object.entries(rest)
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+      .map(([k, v]) => `${encodeRfc3986(k)}=${encodeRfc3986(v)}`)
+      .join("&");
+    const canonical = [
+      "PUT",
+      u.pathname,
+      query,
+      ...signedNames.map((n) => `${n}:${(headers[n] ?? "").trim()}`),
+      "",
+      signedNames.join(";"),
+      "UNSIGNED-PAYLOAD",
+    ].join("\n");
+    const date = q["X-Goog-Date"] ?? "";
+    const scope = (q["X-Goog-Credential"] ?? "").split("/").slice(1).join("/");
+    const toSign = [
+      "GOOG4-RSA-SHA256",
+      date,
+      scope,
+      createHash("sha256").update(canonical).digest("hex"),
+    ].join("\n");
+    if (createHash("sha256").update(toSign).digest("hex") !== signature) return 403;
+    const at = Date.parse(
+      `${date.slice(0, 4)}-${date.slice(4, 6)}-${date.slice(6, 8)}T${date.slice(9, 11)}:${date.slice(11, 13)}:${date.slice(13, 15)}Z`,
+    );
+    if (!(now.getTime() <= at + Number(q["X-Goog-Expires"] ?? 0) * 1000)) return 400;
+    if (headers["x-goog-if-generation-match"] === "0" && this.objects.has(name)) return 412;
+    this.objects.set(name, {
+      size: bytes.length,
+      contentType: headers["content-type"] ?? "application/octet-stream",
+      bytes,
+    });
+    return 200;
   }
 
   /**

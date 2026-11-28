@@ -7,7 +7,7 @@
 import { warn } from "encore.dev/log";
 import { APIError } from "encore.dev/api";
 
-import { failBatchJob, loadBatchResult, type PollOutcome } from "./batch-runner";
+import { failBatchJob, loadBatchResult, pollSwitchGate, type PollOutcome } from "./batch-runner";
 import { attemptSeconds } from "./batch-plan";
 import { failureCode, isExecutionOf, withCapacityFallback } from "./cloudrun-client";
 import { cloudRunnerOf, type CloudRunRuntime } from "./cloudrun-config";
@@ -28,8 +28,10 @@ import { deriveEnrolKey } from "./worker-auth";
  *   outputs / complete   exactly as the GPU job's.
  *   poll      past its deadline -> cancel the execution, failed `timeout`; the execution failed or
  *             was cancelled -> failed with Cloud Run's code mapped (`timeout`, `cancelled`,
- *             `worker_failed`); succeeded but no `complete` -> the stored result is loaded, else
- *             failed `no_result`; gone (deleted) -> failed `worker_failed`.
+ *             `worker_failed`); succeeded but no `complete` -> the kill switches are read again
+ *             (off -> failed `switched_off`, nothing loaded; unreadable -> the next round), then
+ *             the stored result is loaded, else failed `no_result`; gone (deleted) -> failed
+ *             `worker_failed`.
  *
  * The CPU seconds the job used are metered in `gpuSeconds`, like the GPU job's, at least the wall
  * time since the accepted start (loadBatchResult).
@@ -134,7 +136,12 @@ export async function pollCloudRunTenant(
       await failBatchJob(tenantId, j.id, code, code === "cancelled" ? "cancelled" : "failed");
       out.failed++;
     } else if (v.state === "succeeded" && j.status === "running") {
-      if (await loadOrFail(tenantId, j)) out.loaded++;
+      // The kill switches are read again before a stored result is loaded, as `complete` does:
+      // off → failed `switched_off`, nothing loaded; unreadable → left for the next round.
+      const gate = await pollSwitchGate(tenantId, j);
+      if (gate === "wait") continue;
+      if (gate === "stopped") out.failed++;
+      else if (await loadOrFail(tenantId, j)) out.loaded++;
       else out.failed++;
     } else if (v.state === "succeeded") {
       // Finished without ever calling start: nothing ran against our video.

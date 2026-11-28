@@ -34543,6 +34543,7 @@
   "ops.video.runs.kind.skills": "مقطع مهارات",
   "ops.video.runs.kind.trialAnalysis": "تحليل يوم التجربة",
   "ops.video.runs.kind.trialClips": "مقاطع يوم التجربة",
+  "ops.video.runs.kind.blur": "تمويه الوجوه (الدوحة)",
   "ops.video.runs.kindsTitle": "حسب نوع العمل",
   "ops.video.runs.monthFootage": "التسجيل هذا الشهر: {minutes} دقيقة · {amount}",
   "ops.video.runs.noPrice": "لم يُحدَّد سعر",

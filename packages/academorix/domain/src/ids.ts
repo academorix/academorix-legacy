@@ -455,6 +455,8 @@ export const ID_PREFIX = {
   videoMatch: "vmt",
   /** Video: one analysis job (stage, runner, attempts, GPU seconds). */
   videoJob: "vjb",
+  /** Video: one Doha face-blur pass of a stored video (the GPU job's only input; ADR 0073 phase B). */
+  videoBlur: "vbl",
   /** Video: one tracked player's identity (team side, shirt number, the athlete a coach confirmed). */
   videoTrackIdentity: "vti",
   /** Video: one detected event (sprint, pass, shot …) at a time and pitch position. */

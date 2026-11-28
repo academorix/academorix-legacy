@@ -16,16 +16,22 @@ import {
   videoAllowanceRegistered,
 } from "./allowance";
 import { deadlineFor } from "./batch-plan";
+import { blurForGpuJob } from "./blur-hold";
+import { blurReady } from "./blur-rules";
 import type { CloudRunRuntime } from "./cloudrun-config";
 import { CloudRunJobRunner } from "./cloudrun-runner";
+import type { VideoConsentSnapshot } from "./consent-snapshot";
 import { VideoJobRow } from "./entities";
+import { kindInput } from "./kind-input";
 import {
+  BLUR_KIND,
   footageMinutesFor,
   footageSecondsOf,
   MATCH_KINDS,
   type VideoJobKind,
 } from "./kind-jobs-rules";
 import { inTenant, MAX_OPEN_BATCH_JOBS, openRemoteJobs, tooManyOpenJobs } from "./pipeline";
+import { CLOUDRUN, CLOUDRUN_GPU } from "./runner-choice";
 
 /*
  * Every kind but a match is submitted here when its flag says "cloudrun" (the kind's own selection
@@ -54,6 +60,11 @@ export interface KindJobInput {
   footageS: number | null;
   /** What the worker gets at its signed start: sizes, ids of clips and tracks, never a person. */
   workerSpec: Record<string, unknown>;
+  /**
+   * The consent read server-side for this job (V3, consent-snapshot.ts): recorded on the row with
+   * the time it was read. A trial day's analysis always carries one.
+   */
+  consent?: VideoConsentSnapshot;
 }
 
 /**
@@ -70,9 +81,26 @@ export async function submitCloudRunKindJob(
 ): Promise<string> {
   // CPU time in Doha costs money: no allowance wired, no job (allowance.ts, fail closed).
   if (!videoAllowanceRegistered()) throw APIError.failedPrecondition(VIDEO_ALLOWANCE_MISSING);
-  if ((input.matchId !== null) !== MATCH_KINDS.includes(input.kind))
+  // A blur may keep its match (a match's video) or not; a highlight cut keeps its match; the rest none.
+  if (input.kind !== BLUR_KIND && (input.matchId !== null) !== MATCH_KINDS.includes(input.kind))
     throw APIError.internal("a highlight cut keeps its match; other kinds have none");
+  // The blur pass never leaves Doha: only the CPU job runs it.
+  if (input.kind === BLUR_KIND && runner.name !== CLOUDRUN)
+    throw APIError.internal("the blur pass runs on the Doha CPU job only");
   if ((await inTenant(a.tenantID, openRemoteJobs)) >= MAX_OPEN_BATCH_JOBS) throw tooManyOpenJobs();
+  // GPU work reads only a face-blurred copy made in Doha first (blur.ts, ADR 0073 phase B): find or
+  // start the blur of the very file this job reads before anything is reserved.
+  let blur: Awaited<ReturnType<typeof blurForGpuJob>> | null = null;
+  if (runner.name === CLOUDRUN_GPU) {
+    const source = await kindInput(a.tenantID, {
+      kind: input.kind,
+      matchId: input.matchId,
+      ownerId: input.ownerId,
+      workerSpec: input.workerSpec,
+    });
+    if (!source) throw APIError.failedPrecondition("Upload the video first");
+    blur = await blurForGpuJob(a, source, input.footageS);
+  }
   const jobId = newPublicId("videoJob");
   const footageSeconds = footageSecondsOf(input.footageS);
   const footageMinutes = footageMinutesFor(input.kind, runner.name, footageSeconds);
@@ -108,6 +136,10 @@ export async function submitCloudRunKindJob(
       workerSpec: input.workerSpec,
       rosterSnapshot: null,
       outputsClearedAt: null,
+      blurId: blur ? blur.id : null,
+      blurVersion: blur ? blur.blurVersion : null,
+      consentRecord: input.consent ?? null,
+      consentReadAt: input.consent ? new Date() : null,
     });
     await em.flush();
     return true;
@@ -116,6 +148,8 @@ export async function submitCloudRunKindJob(
     if (footageMinutes > 0) await allowance.release(a, jobId, "cancelled").catch(() => undefined);
     throw tooManyOpenJobs();
   }
+  // Held on its blur: no execution until the blurred copy is ready (blur.ts runs it then).
+  if (blur && !blurReady(blur)) return jobId;
   try {
     const r = await runner.runKind({
       jobId,

@@ -17,11 +17,14 @@ export const isRemoteRunner = (name: string): name is RemoteRunner =>
   (REMOTE_RUNNERS as readonly string[]).includes(name);
 
 /**
- * The GPU job's one signed GET URL (ADR 0073 addendum): 15 minutes. The worker opens the stream at
- * once after `start`; an open download is not cut when the URL expires, and a retried attempt asks
- * `start` again for a fresh URL.
+ * How long any link the worker is given lives (V4): 15 minutes, its read links (`start`, `input`)
+ * and its upload links (`outputs`) alike. No single long-lived URL: an open transfer is not cut
+ * when its URL expires, and a step that outlasts its links asks again (`input` for the reads,
+ * `outputs` for the uploads); a retried attempt asks `start` again.
  */
-export const GPU_INPUT_URL_TTL_S = 15 * 60;
+export const WORKER_URL_TTL_S = 15 * 60;
+/** The GPU job's one signed GET URL (ADR 0073 addendum): the worker's 15 minutes. */
+export const GPU_INPUT_URL_TTL_S = WORKER_URL_TTL_S;
 
 /** Batch (and Cloud Run) stop an attempt after about 3x the video's length (at least 15 minutes). */
 export const attemptSeconds = (durationS: number | null | undefined) =>

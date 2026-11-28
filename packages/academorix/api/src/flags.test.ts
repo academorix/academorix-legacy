@@ -5,12 +5,13 @@ import {
   defaultFlags,
   FLAG_CATALOGUE,
   type FlagDefinition,
+  type FlagKey,
+  type FlagLayer,
   flagValueProblem,
   isStrictEnv,
   MODULE_FLAGS,
   MODULE_KEYS,
   type AppEnv,
-  type FlagKey,
   type ModuleKey,
   moduleEnabled,
   moduleFlags,
@@ -558,15 +559,43 @@ describe("AI phase 4, Match Day, stories and video flags (plan ai-full-scope Â§Â
     );
   });
 
-  it("the video runner is the local fake everywhere and global only", () => {
+  it("the video runner is the local fake everywhere; one academy may be overridden (the pilot), never one member", () => {
     for (const env of ENVS) expect(defaultFlags(env)["video.analysis.runner"]).toBe("fake");
-    expect(overrideRefusal(FLAG_CATALOGUE, "video.analysis.runner", "tenant", "batch")).toBe(
+    expect(
+      overrideRefusal(FLAG_CATALOGUE, "video.analysis.runner", "tenant", "cloudrun"),
+    ).toBeNull();
+    expect(overrideRefusal(FLAG_CATALOGUE, "video.analysis.runner", "user", "cloudrun")).toBe(
       "not_overridable",
     );
     expect(overrideRefusal(FLAG_CATALOGUE, "video.analysis.runner", "global", "rfdetr")).toBeNull();
   });
 
-  it("each kind of video work has its own runner flag: fake everywhere, global only, cloudrun and cloudrun-gpu allowed (ADR 0073 and its addendum)", () => {
+  it("the pilot (ACA-2506): video.analysis and the runners per academy; the privacy and GPU switches stay global only", () => {
+    // video.analysis itself: off in production, on for one academy through the tenant layer.
+    expect(defaultFlags("production")["video.analysis"]).toBe(false);
+    expect(overrideRefusal(FLAG_CATALOGUE, "video.analysis", "tenant", true)).toBeNull();
+    // No academy can sign the assessment, assess the GPU transfer, use the US job or move storage.
+    const globalOnly: FlagKey[] = [
+      "video.privacy.assessmentSigned",
+      "video.privacy.gpuTransferAssessed",
+      "video.gpu.usFallback",
+    ];
+    const notGlobal: FlagLayer[] = ["tenant", "user"];
+    for (const key of globalOnly) {
+      for (const env of ENVS) expect([key, env, defaultFlags(env)[key]]).toEqual([key, env, false]);
+      for (const layer of notGlobal)
+        expect([key, layer, overrideRefusal(FLAG_CATALOGUE, key, layer, true)]).toEqual([
+          key,
+          layer,
+          "not_overridable",
+        ]);
+    }
+    expect(overrideRefusal(FLAG_CATALOGUE, "video.storage.provider", "tenant", "gcs")).toBe(
+      "not_overridable",
+    );
+  });
+
+  it("each kind of video work has its own runner flag: fake everywhere, per academy for the pilot (never per member), cloudrun and cloudrun-gpu allowed (ADR 0073 and its addendum)", () => {
     const RUNNERS = [
       ["video.analysis.runner", ["fake", "rfdetr", "batch", "cloudrun", "cloudrun-gpu"]],
       ["video.highlights.runner", ["fake", "cloudrun", "cloudrun-gpu"]],
@@ -580,28 +609,25 @@ describe("AI phase 4, Match Day, stories and video flags (plan ai-full-scope Â§Â
       expect([key, def.type, def.tenantOverridable, def.userOverridable]).toEqual([
         key,
         "string",
-        false,
+        true,
         false,
       ]);
       expect([key, def.format]).toEqual([key, { kind: "enum", values: [...values] }]);
-      for (const layer of ["tenant", "user"] as const)
-        expect([key, layer, overrideRefusal(FLAG_CATALOGUE, key, layer, "fake")]).toEqual([
+      const pilotLayers: FlagLayer[] = ["global", "tenant"];
+      for (const layer of pilotLayers)
+        for (const value of ["fake", "cloudrun", "cloudrun-gpu"])
+          expect([key, layer, value, overrideRefusal(FLAG_CATALOGUE, key, layer, value)]).toEqual([
+            key,
+            layer,
+            value,
+            null,
+          ]);
+      // Never per member; and a "cloudrun-gpu" override still needs the global transfer
+      // assessment in the video service (runner-choice.ts `gpuOverrideRefusal`).
+      for (const value of ["fake", "cloudrun", "cloudrun-gpu"])
+        expect([key, value, overrideRefusal(FLAG_CATALOGUE, key, "user", value)]).toEqual([
           key,
-          layer,
-          "not_overridable",
-        ]);
-      expect([key, overrideRefusal(FLAG_CATALOGUE, key, "global", "cloudrun")]).toEqual([
-        key,
-        null,
-      ]);
-      expect([key, overrideRefusal(FLAG_CATALOGUE, key, "global", "cloudrun-gpu")]).toEqual([
-        key,
-        null,
-      ]);
-      for (const layer of ["tenant", "user"] as const)
-        expect([key, layer, overrideRefusal(FLAG_CATALOGUE, key, layer, "cloudrun-gpu")]).toEqual([
-          key,
-          layer,
+          value,
           "not_overridable",
         ]);
     }

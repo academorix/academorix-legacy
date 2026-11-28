@@ -1,6 +1,8 @@
 import { publicIdPk, publicIdRef, tenantColumns, tenantFilters } from "@academorix/db";
 import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
 
+import { BLUR_ENTITIES } from "./blur-entities";
+import type { VideoConsentSnapshot } from "./consent-snapshot";
 import { HIGHLIGHT_ENTITIES } from "./highlight-entities";
 import type { VideoJobKind } from "./kind-jobs-rules";
 import { TRIAL_ENTITIES } from "./trial-entities";
@@ -81,6 +83,13 @@ export const VideoJobRow = defineEntity({
     rosterSnapshot: p.json<RosterSnapshot>().nullable(),
     // Batch job outputs confirmed removed from the bucket (migration 8).
     outputsClearedAt: ts().nullable(),
+    // A GPU job's face-blurred input and the blur version it ran on (migration 12, blur-rules.ts).
+    blurId: publicIdRef("videoBlur").nullable(),
+    blurVersion: p.text().nullable(),
+    // The consent read server-side when the job was created and again at its signed start: ids,
+    // shirt numbers and a count only (migration 12; consent-snapshot.ts). Read back strictly.
+    consentRecord: p.json<VideoConsentSnapshot>().nullable(),
+    consentReadAt: ts().nullable(),
   },
 });
 export type VideoJob = InferEntity<typeof VideoJobRow>;
@@ -237,4 +246,5 @@ export const ENTITIES = [
   VideoTrackPathRow,
   ...HIGHLIGHT_ENTITIES,
   ...TRIAL_ENTITIES,
+  ...BLUR_ENTITIES,
 ];

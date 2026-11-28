@@ -9,12 +9,12 @@ import { appMeta } from "encore.dev";
 import { APIError } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 
+import { coded } from "../../lib/errors";
 import { VIDEO_ALLOWANCE_MISSING, videoAllowanceRegistered } from "./allowance";
-import { BATCH_UNAVAILABLE, batchRuntime } from "./batch-config";
 import { BatchRunner } from "./batch-runner";
 import { cloudRunSelection, type CloudRunRuntime } from "./cloudrun-config";
 import { CloudRunJobRunner } from "./cloudrun-runner";
-import { cloudRunRefusal, isCloudRunRunner, trialDayRefusal } from "./runner-choice";
+import { BATCH_REFUSED, cloudRunRefusal, isCloudRunRunner, trialDayRefusal } from "./runner-choice";
 
 export { BatchRunner, CloudRunJobRunner };
 
@@ -34,12 +34,11 @@ export { BatchRunner, CloudRunJobRunner };
  *   any cloud it refuses before a job is created. The staged video, the job spec and the result
  *   live in a private temp directory deleted when the job ends. Nothing leaves the machine.
  * - `BatchRunner` (batch-runner.ts, ADR 0045; superseded by ADR 0073, history: video is processed
- *   on the Cloud Run jobs, never on AWS): AWS Batch on GPU instances in the GPU stack's region
- *   (`infra/video-analysis`). It submits the job; the worker calls back (signed) for its
- *   presigned URLs and with its outcome, and a cron polls Batch as the fallback. Available only when
- *   the environment has its GPU stack, `VideoWorkerCallbackSecret` and an AWS runtime identity
- *   (batch-config.ts) AND a Video Analytics allowance is registered (allowance.ts, fail closed);
- *   otherwise "batch" is refused before a job is created.
+ *   on the Cloud Run jobs, never on AWS): AWS Batch on GPU instances. "batch" is REFUSED at
+ *   selection, whatever the environment has (`BATCH_REFUSED`, the Doha blur rule of 28 Nov 2026:
+ *   no runner outside Doha reads an original). The class, the poll and the cancel path stay only
+ *   so a row from before can still settle; such a row's signed start is refused too (it has no
+ *   Doha blur, batch-runner.ts `attemptInput`).
  *
  * - `CloudRunJobRunner` ("cloudrun", cloudrun-runner.ts, ADR 0073): the CPU Cloud Run job in GCP
  *   me-central1 (Doha), where children's footage stays. Same signed worker protocol as the batch
@@ -228,7 +227,7 @@ export function localWorkerAllowed(env = appMeta().environment): boolean {
 
 /**
  * The runner for the flag's value: "fake"; "rfdetr" on a developer machine that has the venv and
- * the weights; "batch" where the environment has everything the batch runner needs (else refused);
+ * the weights; "batch" never (`BATCH_REFUSED`, coded `video_batch_runner_refused`);
  * "cloudrun" for a match only with a signed video privacy assessment (`assessmentSigned`, read by
  * the server: access.ts `runnerChoice`), this environment's Cloud Run job (cloudrun-config.ts) and
  * a registered allowance; "cloudrun-gpu" the same with the transfer assessment
@@ -289,14 +288,10 @@ export function runnerFor(
       );
     return new LocalWorkerRunner(files, opts.spawner);
   }
-  if (v === "batch") {
-    const rt = batchRuntime();
-    if (!rt) throw APIError.failedPrecondition(BATCH_UNAVAILABLE);
-    // GPU time costs money: no allowance wired, no batch (allowance.ts, fail closed).
-    if (!videoAllowanceRegistered()) throw APIError.failedPrecondition(VIDEO_ALLOWANCE_MISSING);
-    return new BatchRunner(rt);
-  }
+  // The Doha blur rule (owner ruling 28 Nov 2026): nothing outside Doha reads an original, and
+  // video is never processed on AWS. Refused outright, before any row or upload changes.
+  if (v === "batch") throw coded.failedPrecondition("video_batch_runner_refused", BATCH_REFUSED);
   throw APIError.failedPrecondition(
-    `Video analysis runner "${v.slice(0, 20)}" is not a runner: "fake", "batch", "cloudrun" or "cloudrun-gpu" (once the video privacy assessment is signed) or, on a developer machine, "rfdetr"`,
+    `Video analysis runner "${v.slice(0, 20)}" is not a runner: "fake", "cloudrun" or "cloudrun-gpu" (once the video privacy assessment is signed) or, on a developer machine, "rfdetr"`,
   );
 }

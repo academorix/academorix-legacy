@@ -1,10 +1,11 @@
 // Academorix file contract:
-// Purpose: hands a finished Doha CPU job's result to the loader of its kind (a highlight cut, a skills clip, a trial day's analysis or clips), and a failed job's code to that kind's records.
+// Purpose: hands a finished Doha CPU job's result to the loader of its kind (a highlight cut, a skills clip, a trial day's analysis or clips, a blur pass), and a failed job's code to that kind's records.
 // Boundary: acts as the person who started the job (a server-built caller with no grants; the tenant from our row); a match is pipeline.ts's, never routed here.
 // Runtime: encore service (video-analysis)
 // Governing contract: docs/adr/0073-video-analysis-cpu-doha.md
 
 import { starterCaller } from "./batch-runner";
+import { failBlur, loadBlurResult } from "./blur";
 import type { VideoJob } from "./entities";
 import { registerKindLoaders, type KindLoader } from "./kind-registry";
 import { failCloudRunCut, loadCloudRunCut } from "./highlights";
@@ -35,6 +36,8 @@ export async function loadKindResult(
       return loadCloudRunTrialAnalysis(a, job, result);
     case "skills":
       return loadCloudRunSkill(a, job, result);
+    case "blur":
+      return loadBlurResult(tenantId, job, result);
     default:
       return "invalid_result";
   }
@@ -50,6 +53,8 @@ export async function failKind(tenantId: string, job: VideoJob, code: string): P
       return failCloudRunTrial(tenantId, job, code);
     case "skills":
       return failCloudRunSkill(tenantId, job, code);
+    case "blur":
+      return failBlur(tenantId, job, code);
     default:
       return;
   }
@@ -63,4 +68,5 @@ registerKindLoaders({
   skills: loader,
   trial_analysis: loader,
   trial_clips: loader,
+  blur: loader,
 });

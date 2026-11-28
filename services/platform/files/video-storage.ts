@@ -554,6 +554,28 @@ export async function videoStorage(): Promise<MatchVideoStorage> {
 }
 
 /**
+ * Where job outputs and the blurred copy live (ADR 0073 phase B): the Doha bucket's `derived/`
+ * prefix when the provider is the Doha store ("gcs"), else null (the local fake keeps them in
+ * `care-files` under `<tenant uuid>/video-jobs/`, video-job-files.ts). A provider flag that can't be
+ * read is a refusal, as for `videoStorage()`.
+ */
+export async function derivedVideoStore(): Promise<GcsResumableVideoStorage | null> {
+  const s = await videoStorage();
+  return s instanceof GcsResumableVideoStorage ? s : null;
+}
+
+/**
+ * The Doha store for DELETING `derived/` objects, whatever the provider flag says (a flag rolled
+ * back to "fake" must never leave a blurred copy or an output in the bucket): the test's store when
+ * it is a Doha store, else this environment's. Its own refusal (no bucket here) means nothing to
+ * delete; the caller skips it.
+ */
+export function derivedDeletionStore(): GcsResumableVideoStorage | null {
+  if (testStorage) return testStorage instanceof GcsResumableVideoStorage ? testStorage : null;
+  return (gcs ??= gcsVideoStorage());
+}
+
+/**
  * The storage for DELETING video (a purge, a replaced pending upload, a removed file, tenant
  * erasure): the one the provider flag picks, and every other store too whenever it is set up.
  * Rolling `video.storage.provider` from one value to another must never leave children's video in

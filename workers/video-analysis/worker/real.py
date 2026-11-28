@@ -154,6 +154,20 @@ def _assign_goalkeepers(tracks: list[IdentifiedTrack], xy_of, length_m: float) -
             t.team_side = left if float(xy_of(t)[:, 0].mean()) < length_m / 2 else right
 
 
+def keep_squad_numbers(
+    tracks: list[IdentifiedTrack], squad_numbers: Optional[list[int]], our_side: Optional[str]
+) -> None:
+    """Our side keeps only the numbers the service listed: its CONSENTED players' (numbers, never
+    who wears them). An empty list means nobody on our side may be identified, so every number of
+    ours is dropped; no list at all (the scripted fake's spec) leaves them as read."""
+    if squad_numbers is None or not our_side:
+        return
+    squad = set(squad_numbers)
+    for t in tracks:
+        if t.team_side == our_side and t.shirt_number is not None and t.shirt_number not in squad:
+            t.shirt_number, t.shirt_number_confidence = None, 0.0
+
+
 def run_real(
     spec,
     *,
@@ -279,12 +293,7 @@ def run_real(
         cluster=kmeans2_farthest,
         team_roles=("player",),
     )
-    # Our side reads only the squad's numbers (numbers, never who wears them).
-    squad = set(spec.squad_numbers or [])
-    if squad and spec.our_side:
-        for t in identified:
-            if t.team_side == spec.our_side and t.shirt_number is not None and t.shirt_number not in squad:
-                t.shirt_number, t.shirt_number_confidence = None, 0.0
+    keep_squad_numbers(identified, spec.squad_numbers, spec.our_side)
 
     calibrated = bool(spec.calibration and spec.calibration.points)
     rep.calibrated = calibrated

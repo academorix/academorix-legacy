@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: proves the Doha video store: refuses until it may run and outside me-central1, starts one pinned resumable session per object, keeps academies apart, signs short reads keylessly and deletes on erasure, against an in-memory GCS.
+// Purpose: proves the Doha video store: refuses until it may run and outside me-central1, starts one pinned resumable session per raw/ object, keeps academies apart, signs short reads keylessly, signs create-only derived/ writes that can never reach raw/, reads outputs bounded and deletes on erasure, against an in-memory GCS.
 // Boundary: no network, no real bucket, no real token; pure (no Encore runtime), so plain vitest runs it.
 // Runtime: vitest
 // Governing contract: docs/adr/0073-video-analysis-cpu-doha.md
@@ -12,12 +12,18 @@ import { FAKE_GCS_EMAIL, FAKE_GCS_TOKEN, FakeGcs, fakeGcsIdentity } from "./fake
 import {
   checkGcsVideoBuckets,
   checkVideoKey,
+  derivedJobPrefix,
+  derivedObjectKey,
   GCS_CHUNK_BYTES,
   GCS_SESSION_TTL_S,
   GcsError,
   GcsResumableVideoStorage,
+  isDerivedKey,
   metadataIdentity,
+  rawObjectKey,
+  readGcsObject,
   signedGcsGetUrl,
+  signedGcsPutUrl,
   uploadOrigin,
   VIDEO_GCS_LOCATION,
   type FetchLike,
@@ -63,6 +69,14 @@ const outcome = async (p: Promise<unknown>) => {
 
 const keyFor = (tenant: string, area: "video" | "skills" = "video") =>
   `${tenant}/${area}/${randomUUID()}`;
+/** Where the store keeps a video's bytes: its academy key under raw/. */
+const raw = (key: string) => `raw/${key}`;
+
+/** The value, or the test fails here (no non-null assertion). */
+function must<T>(v: T | null | undefined, what = "a value"): T {
+  if (v === null || v === undefined) throw new Error(`test: expected ${what}`);
+  return v;
+}
 
 const gatedCalls = (s: GcsResumableVideoStorage) => [
   () => s.createUpload({ objectKey: keyFor(randomUUID()), mime: "video/mp4", sizeBytes: 100 }),
@@ -188,14 +202,15 @@ describe("resumable sessions", () => {
     const start = gcs.calls.find((c) => c.method === "POST")!;
     const q = new URL(start.url).searchParams;
     expect(q.get("uploadType")).toBe("resumable");
-    expect(q.get("name")).toBe(key);
+    // The original lands under raw/, never at the bare key or under derived/.
+    expect(q.get("name")).toBe(raw(key));
     expect(q.get("ifGenerationMatch")).toBe("0");
     expect(start.headers["x-upload-content-length"]).toBe(String(size));
     expect(start.headers["x-upload-content-type"]).toBe("video/mp4");
     expect(start.headers["origin"]).toBe("https://oryx.academorix.com");
     expect(start.headers["authorization"]).toBe(`Bearer ${FAKE_GCS_TOKEN}`);
     const [session] = [...gcs.sessions.values()];
-    expect(session).toMatchObject({ name: key, size, mime: "video/mp4" });
+    expect(session).toMatchObject({ name: raw(key), size, mime: "video/mp4" });
   });
 
   it("not complete until the last byte lands; then the stored size; a retry after that gets no session", async () => {
@@ -208,6 +223,7 @@ describe("resumable sessions", () => {
     expect(gcs.upload(up.resumable!.url, GCS_CHUNK_BYTES)).toBe(308);
     expect(await s.completedSize(key)).toBeNull();
     expect(gcs.upload(up.resumable!.url)).toBe(200);
+    expect(gcs.objects.has(raw(key))).toBe(true);
     expect(await s.completedSize(key)).toBe(size);
     const again = await s.createUpload({
       objectKey: key,
@@ -225,7 +241,7 @@ describe("resumable sessions", () => {
     const key = keyFor(randomUUID());
     const up = await s.createUpload({ objectKey: key, mime: "video/mp4", sizeBytes: 100 });
     expect(gcs.upload(up.resumable!.url, 200, 200)).toBe(400);
-    gcs.objects.set(key, { size: 99, contentType: "video/mp4" });
+    gcs.objects.set(raw(key), { size: 99, contentType: "video/mp4" });
     expect(
       await outcome(s.createUpload({ objectKey: key, mime: "video/mp4", sizeBytes: 100 })),
     ).toMatch(/different object is already stored/);
@@ -317,6 +333,9 @@ describe("academies stay apart", () => {
       `${mine}/video/${randomUUID()}/p/1`,
       `../${mine}/video/${randomUUID()}`,
       `video/${randomUUID()}`,
+      // The bucket's own prefixes are never an academy key: the store adds raw/ itself.
+      `raw/${mine}/video/${randomUUID()}`,
+      `derived/${mine}/video/${randomUUID()}`,
       "",
     ]) {
       expect(
@@ -335,13 +354,24 @@ describe("academies stay apart", () => {
     const s = storeOver(gcs);
     const a = randomUUID();
     const b = randomUUID();
-    const aKeys = [keyFor(a), keyFor(a), keyFor(a), keyFor(a, "skills"), keyFor(a, "skills")];
-    const bKeys = [keyFor(b), keyFor(b, "skills")];
+    const aKeys = [
+      ...[keyFor(a), keyFor(a), keyFor(a), keyFor(a, "skills")].map(raw),
+      // The layout before phase B (a bare academy key) is swept too.
+      keyFor(a, "skills"),
+      // What the Doha jobs made: a blurred copy and an output of another attempt.
+      derivedObjectKey(a, randomUUID(), 1, "blurred.mp4"),
+      derivedObjectKey(a, randomUUID(), 2, "result.json"),
+    ];
+    const bKeys = [
+      raw(keyFor(b)),
+      keyFor(b, "skills"),
+      derivedObjectKey(b, randomUUID(), 1, "result.json"),
+    ];
     for (const k of [...aKeys, ...bKeys]) gcs.objects.set(k, { size: 1, contentType: "video/mp4" });
     // Something else under the academy's prefix is not the video store's to remove.
     gcs.objects.set(`${a}/exports/report.pdf`, { size: 1, contentType: "application/pdf" });
-    expect(await s.countTenantObjects(a)).toBe(5);
-    expect(await s.removeTenantObjects(a)).toBe(5);
+    expect(await s.countTenantObjects(a)).toBe(7);
+    expect(await s.removeTenantObjects(a)).toBe(7);
     expect(await s.countTenantObjects(a)).toBe(0);
     expect([...gcs.objects.keys()].sort()).toEqual([...bKeys, `${a}/exports/report.pdf`].sort());
     for (const bad of ["", "abc", `${a}/`, `${a.slice(0, 8)}`])
@@ -354,11 +384,16 @@ describe("deletion and reads", () => {
     const gcs = new FakeGcs(BUCKET);
     const tenant = randomUUID();
     const key = keyFor(tenant);
-    gcs.objects.set(key, { size: 10, contentType: "video/mp4" });
-    gcs.objects.set(keyFor(tenant, "skills"), { size: 10, contentType: "video/mp4" });
+    const legacy = keyFor(tenant);
+    gcs.objects.set(raw(key), { size: 10, contentType: "video/mp4" });
+    gcs.objects.set(legacy, { size: 10, contentType: "video/mp4" });
+    gcs.objects.set(raw(keyFor(tenant, "skills")), { size: 10, contentType: "video/mp4" });
     const closed = storeOver(gcs, { privacySigned: false });
     await closed.remove(key);
-    expect(gcs.objects.has(key)).toBe(false);
+    expect(gcs.objects.has(raw(key))).toBe(false);
+    // An object at the bare key (before phase B) is still removed by its file's deletion.
+    await closed.remove(legacy);
+    expect(gcs.objects.has(legacy)).toBe(false);
     // Removing what is already gone is not a failure.
     await closed.remove(key);
     expect(await closed.removeTenantObjects(tenant)).toBe(1);
@@ -395,7 +430,8 @@ describe("deletion and reads", () => {
     expect(part!.sizeBytes).toBe(1234);
     const u = new URL(part!.url);
     expect(u.host).toBe("storage.googleapis.com");
-    expect(decodeURIComponent(u.pathname)).toBe(`/${BUCKET}/${key}`);
+    // The Doha CPU job reads the original: its raw/ object.
+    expect(decodeURIComponent(u.pathname)).toBe(`/${BUCKET}/raw/${key}`);
     expect(u.searchParams.get("X-Goog-Algorithm")).toBe("GOOG4-RSA-SHA256");
     expect(u.searchParams.get("X-Goog-Credential")).toBe(
       `${FAKE_GCS_EMAIL}/20261127/auto/storage/goog4_request`,
@@ -465,5 +501,164 @@ describe("the runtime identity (metadata server, IAM signBlob): keyless", () => 
     const id = metadataIdentity(async () => new Response("", { status: 404 }));
     expect(await outcome(id.accessToken())).toMatch(/metadata_token/);
     expect(await outcome(id.email())).toMatch(/metadata_email/);
+  });
+});
+
+describe("derived/: the blurred copy and job outputs, written only by create-only signed PUTs", () => {
+  const t = randomUUID();
+  const job = randomUUID();
+
+  it("keys: derived/<tenant>/<job>/<attempt>/<name>, names and attempts checked, never raw/", () => {
+    expect(derivedObjectKey(t, job, 1, "result.json")).toBe(`derived/${t}/${job}/1/result.json`);
+    expect(derivedJobPrefix(t, job)).toBe(`derived/${t}/${job}/`);
+    expect(isDerivedKey(derivedObjectKey(t, job, 100, "blurred.mp4"))).toBe(true);
+    expect(isDerivedKey(derivedObjectKey(t, job, 3, "hlc_AbCdEfGh12.mp4"))).toBe(true);
+    for (const attempt of [0, -1, 101, 1.5])
+      expect(() => derivedObjectKey(t, job, attempt, "result.json")).toThrow(/attempt/);
+    for (const name of ["", "../result.json", "result.json/x", "raw.mp4", "a.mp4", "blurred.mov"])
+      expect(() => derivedObjectKey(t, job, 1, name)).toThrow(/not a job output name/);
+    const badPairs: [string, string][] = [
+      ["", job],
+      [t, ""],
+      ["x", job],
+      [t, `${job}/1`],
+    ];
+    for (const [a, b] of badPairs) expect(() => derivedJobPrefix(a, b)).toThrow(/uuids/);
+    const k = keyFor(t);
+    expect(rawObjectKey(k)).toBe(`raw/${k}`);
+    for (const bad of [
+      rawObjectKey(k),
+      k,
+      `derived/${t}/${job}/1/../../raw/x`,
+      `derived/${t}/${job}/1/result.json/`,
+    ])
+      expect(isDerivedKey(bad)).toBe(false);
+  });
+
+  it("a PUT URL signs the content type and the create-only precondition, and a raw/ key is refused before signing", async () => {
+    const identity = fakeGcsIdentity();
+    const env = { bucket: BUCKET, identity, now: () => new Date("2026-11-28T10:00:00Z") };
+    const key = derivedObjectKey(t, job, 1, "result.json");
+    const put = await signedGcsPutUrl(env, key, "application/json", 900);
+    expect(put.headers).toEqual({
+      "content-type": "application/json",
+      "x-goog-if-generation-match": "0",
+    });
+    const u = new URL(put.url);
+    expect(decodeURIComponent(u.pathname)).toBe(`/${BUCKET}/${key}`);
+    expect(u.searchParams.get("X-Goog-SignedHeaders")).toBe(
+      "content-type;host;x-goog-if-generation-match",
+    );
+    expect(u.searchParams.get("X-Goog-Expires")).toBe("900");
+    expect(put.url).not.toContain(FAKE_GCS_TOKEN);
+    expect(identity.signed).toHaveLength(1);
+    for (const bad of [
+      rawObjectKey(keyFor(t)),
+      keyFor(t),
+      `${t}/video-jobs/${job}/result.json`,
+      "",
+    ])
+      expect(await outcome(signedGcsPutUrl(env, bad, "application/json", 900))).toMatch(
+        /only a derived\/ job output/,
+      );
+    expect(await outcome(signedGcsPutUrl(env, key, "application/json; x=1", 900))).toMatch(
+      /plain content type/,
+    );
+    // Nothing more was signed for the refused keys.
+    expect(identity.signed).toHaveLength(1);
+  });
+
+  it("the writer can create its object once, with the signed headers only; a second write, another type or a late write is refused", async () => {
+    const gcs = new FakeGcs(BUCKET);
+    const now = new Date("2026-11-28T10:00:00Z");
+    const s = storeOver(gcs, { now: () => now });
+    const [first] = await s.jobOutputPutUrls(
+      t,
+      job,
+      2,
+      [{ name: "result.json", contentType: "application/json" }],
+      900,
+    );
+    const out = must(first, "the result link");
+    const bytes = new TextEncoder().encode('{"ok":true}');
+    // Without the precondition header, or with another content type: the signature fails.
+    expect(gcs.put(out.url, { "content-type": "application/json" }, bytes, now)).toBe(403);
+    expect(gcs.put(out.url, { ...out.headers, "content-type": "text/plain" }, bytes, now)).toBe(
+      403,
+    );
+    // After the URL's 15 minutes: refused.
+    expect(gcs.put(out.url, out.headers, bytes, new Date(now.getTime() + 901_000))).toBe(400);
+    expect(gcs.put(out.url, out.headers, bytes, now)).toBe(200);
+    expect(gcs.objects.get(`derived/${t}/${job}/2/result.json`)?.contentType).toBe(
+      "application/json",
+    );
+    // Create-only: the same URL can never overwrite what is there.
+    expect(gcs.put(out.url, out.headers, new TextEncoder().encode("{}"), now)).toBe(412);
+    expect(await s.readJobOutput(t, job, 2, "result.json", 1024)).toEqual(Buffer.from(bytes));
+    // Another attempt's output is another object.
+    expect(await s.readJobOutput(t, job, 1, "result.json", 1024)).toBeNull();
+  });
+
+  it("outputs are gated like reads: no PUT URL before the store may run", async () => {
+    const gcs = new FakeGcs(BUCKET);
+    const closed = storeOver(gcs, { privacySigned: false });
+    expect(
+      await outcome(
+        closed.jobOutputPutUrls(
+          t,
+          job,
+          1,
+          [{ name: "result.json", contentType: "application/json" }],
+          900,
+        ),
+      ),
+    ).toBe("refused");
+    expect(await outcome(closed.derivedReadUrl(t, job, 1, "blurred.mp4", 900))).toBe("refused");
+    expect(gcs.calls).toEqual([]);
+  });
+
+  it("a bounded read refuses an object larger than the cap without downloading it", async () => {
+    const gcs = new FakeGcs(BUCKET);
+    const env = { bucket: BUCKET, identity: fakeGcsIdentity(), fetch: gcs.fetch };
+    const key = derivedObjectKey(t, job, 1, "result.json");
+    gcs.objects.set(key, { size: 11, contentType: "application/json", bytes: new Uint8Array(11) });
+    expect(await outcome(readGcsObject(env, key, 10))).toMatch(/object_too_large/);
+    expect(gcs.calls.some((c) => c.url.includes("alt=media"))).toBe(false);
+    expect((await readGcsObject(env, key, 11))?.length).toBe(11);
+    expect(await readGcsObject(env, derivedObjectKey(t, job, 1, "blurred.mp4"), 10)).toBeNull();
+  });
+
+  it("the GPU job's read: one signed GET of the blurred derived/ object, only when it is there", async () => {
+    const gcs = new FakeGcs(BUCKET);
+    const s = storeOver(gcs);
+    expect(await s.derivedReadUrl(t, job, 1, "blurred.mp4", 900)).toBeNull();
+    gcs.objects.set(`derived/${t}/${job}/1/blurred.mp4`, { size: 42, contentType: "video/mp4" });
+    const part = await s.derivedReadUrl(t, job, 1, "blurred.mp4", 900);
+    expect(part?.sizeBytes).toBe(42);
+    const path = decodeURIComponent(new URL(must(part, "the read link").url).pathname);
+    expect(path).toBe(`/${BUCKET}/derived/${t}/${job}/1/blurred.mp4`);
+    expect(path.split("/")).not.toContain("raw");
+  });
+
+  it("a job's outputs go, every attempt, but a kept name (a live blurred copy); deletion works with the switch off", async () => {
+    const gcs = new FakeGcs(BUCKET);
+    const other = randomUUID();
+    for (const k of [
+      derivedObjectKey(t, job, 1, "result.json"),
+      derivedObjectKey(t, job, 1, "blurred.mp4"),
+      derivedObjectKey(t, job, 2, "result.json"),
+      derivedObjectKey(t, other, 1, "result.json"),
+    ])
+      gcs.objects.set(k, { size: 1, contentType: "application/json" });
+    const closed = storeOver(gcs, { privacySigned: false });
+    expect(await closed.removeJobOutputs(t, job, ["blurred.mp4"])).toBe(2);
+    expect([...gcs.objects.keys()].sort()).toEqual(
+      [
+        derivedObjectKey(t, job, 1, "blurred.mp4"),
+        derivedObjectKey(t, other, 1, "result.json"),
+      ].sort(),
+    );
+    expect(await closed.removeJobOutputs(t, job)).toBe(1);
+    expect(await closed.removeJobOutputs(t, job)).toBe(0);
   });
 });

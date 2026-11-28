@@ -14,17 +14,21 @@ review.
   Neither the console nor the landing reads a flag. Features PostHog's project settings could
   otherwise switch on from PostHog's side are turned off in the code: heatmaps, dead clicks,
   exception capture, web vitals and surveys.
-- The events, their properties and their masking are the same as before. The SDK no longer sends
-  its own `$opt_in` event when a member says yes, so only catalogued events are sent.
+- Each event is sent in its own request as soon as it is captured (`request_batching: false`), so
+  no batch waits on a timer.
+- Session replay is off. posthog-js starts a recording only on PostHog's remote settings, which
+  the SDK no longer requests, so no recording is made or sent.
+- The events and their properties are the same as before. The SDK no longer sends its own
+  `$opt_in` event when a member says yes, so only catalogued events are sent.
 
 ## Consent behaviour
 
 | Moment | What happens |
 | --- | --- |
 | Before the member answers, or after they refuse | No PostHog code is loaded and no request goes to PostHog: no script, no cookie, no storage. |
-| The member allows analytics | One script request goes to PostHog's asset host. After that, the only requests are batches of catalogued events to the ingestion host (`eu.i.posthog.com/e/`). There is no flags request and no remote-settings request. |
-| Replay | Replay stays masked (all text and inputs; images, video and canvas blocked) and stays off on medical, safeguarding (cases, raising a concern), incident and return-to-play, community and messages routes, on the front-desk check-in station, and during support sessions. |
-| The member withdraws | Recording stops and sending stops, and no further request goes to PostHog from that tab. PostHog's cookie and its storage are deleted: its anonymous id and session (cookie and localStorage `ph_<project key>_posthog`) and its per-tab keys (sessionStorage `ph_<project key>_window_id` and `ph_<project key>_primary_window_exists`). One localStorage entry stays, `__ph_opt_in_out_<project key>`: posthog-js's record of the "no", which holds no id and keeps it from sending in that tab. A later yes turns it back. |
+| The member allows analytics | One script request goes to PostHog's asset host. After that, the only requests go to the ingestion host (`eu.i.posthog.com/e/`), one catalogued event per request. There is no flags request and no remote-settings request. If a send fails (offline, blocked), posthog-js retries it while consent stands. |
+| Replay | Session replay is off. The console still tells the SDK when the member's replay choice and the route would allow a recording (never on medical, safeguarding (cases, raising a concern), incident and return-to-play, community and messages routes, on the front-desk check-in station, or during support sessions), and the masking settings stay in the code (all text and inputs; images, video and canvas blocked). But posthog-js starts a recording only on PostHog's remote settings, which it no longer requests, so it records nothing and sends no recording. Turning replay back on with local settings only is a follow-up after launch. |
+| The member withdraws | Sending stops and no further request goes to PostHog from that tab, retries included. Whatever the SDK still held to send is dropped: a failed send waiting for its retry, and anything queued. Every way the SDK sends (a new send, a retry on its timer or when the browser comes back online, a beacon when the page closes) is closed while consent is withdrawn, so even a send that was in flight at the withdrawal and fails afterwards is not retried. PostHog's cookie and its storage are deleted: its anonymous id and session (cookie and localStorage `ph_<project key>_posthog`) and its per-tab keys (sessionStorage `ph_<project key>_window_id` and `ph_<project key>_primary_window_exists`). One localStorage entry stays, `__ph_opt_in_out_<project key>`: posthog-js's record of the "no", which holds no id and keeps it from sending in that tab. A later yes turns it back. |
 | A download fails (blocked, offline, or the file does not match) | PostHog stays off for that page. The console does not retry. |
 
 ## What an event carries
@@ -33,17 +37,30 @@ review.
   browser, operating system, screen and window size, language, time zone, a random anonymous id,
   a session id, the console's host name, and page addresses.
 - Every page address is cut down before an event leaves the browser: the query string (search
-  text, filters), the fragment, and any id-like path segment are removed, so
-  `/athletes/ath_7Qk2/medical?q=Reem` is sent as `/athletes/:id/medical`. This applies to every
-  property that holds an address: `$current_url`, `$pathname`, `$referrer`, and every property
-  whose name ends in `_url`, `_referrer` or `_pathname` (for example `$session_entry_url`,
-  `$session_entry_referrer`, `$prev_pageview_pathname`, `$initial_pathname`), in the event and in
-  any person properties it carries.
+  text, filters), the fragment, and any id-like path segment are removed, and the code of a staff
+  invite link (`/i/<code>`) becomes `:id`. So `/athletes/ath_7Qk2/medical?q=Reem` is sent as
+  `/athletes/:id/medical`. In a full address the scheme and host stay, any user name or password
+  in it goes, and the same rule applies to its path:
+  `https://console.academorix.com/i/<code>?q=Reem` is sent as
+  `https://console.academorix.com/i/:id`.
+- This applies to `$current_url`, `$pathname`, `$referrer`, to every property whose name ends in
+  `_url`, `_referrer` or `_pathname` (for example `$session_entry_url`, `$session_entry_referrer`,
+  `$prev_pageview_url`, `$prev_pageview_pathname`, `$initial_current_url`, `$initial_pathname`),
+  and to any other property whose value is a full address, whatever its name, nested up to six
+  levels deep (for example the `u` and `r` of `$initial_person_info`). It covers the event
+  properties and any person properties the event carries. `$direct` (no referrer) is left as it
+  is, and a full address that cannot be read is replaced by `[redacted]`.
 - The console never sends a person id to PostHog. It never calls `identify`, and person and
   athlete ids are removed from event properties and from page addresses.
 - A regression test runs PostHog's real SDK file behind the console's adapter with the network
-  replaced, and checks the requests themselves: nothing before consent, no search text, name or
-  person id in any request, nothing after withdrawal, and the storage above gone.
+  replaced, and checks the requests themselves: nothing before consent; no search text, name,
+  invite code or person id in any request; no recording sent even when replay is allowed; and the
+  storage above gone after withdrawal. On a fake clock it lets 35 seconds pass after a withdrawal
+  and checks that not one request goes out: not for an event captured just before, not for a send
+  that had failed and was waiting for its retry, not for one queued while the browser was
+  offline, not for one in flight that fails afterwards, and not when the page closes. The same
+  test shows that, while consent stands, a failed send is retried on that clock, so the quiet
+  after a withdrawal is not an artefact of the test.
 
 ## Requests and what reaches PostHog
 
@@ -59,7 +76,8 @@ review.
 **What is loaded.** One fixed file: `array.full.no-external.js` from posthog-js version 1.450.0,
 at a versioned address that does not change
 (`https://eu-assets.i.posthog.com/static/1.450.0/array.full.no-external.js`). This build
-includes the replay recorder and loads no further scripts. The console also turns off PostHog's
+includes the replay recorder, which is never started (session replay is off), and loads no further
+scripts. The console also turns off PostHog's
 own loading of extra scripts.
 
 **How it is checked.** The page names the file's SHA-384 hash (Subresource Integrity). If PostHog's
@@ -98,8 +116,9 @@ bundle plan rules that out as a way of hiding them from the size gate.
 ## Not changed
 
 - The public landing still bundles posthog-js, with the same consent gate. It uses the same
-  adapter, so the settings above (no flags or remote settings, the features turned off, the
-  address scrubbing, no `$opt_in` event, the storage removed on withdrawal) apply there too.
+  adapter, so the settings above (no flags or remote settings, the features turned off, one event
+  per request, session replay off, the address scrubbing, no `$opt_in` event, nothing sent after
+  a withdrawal, retries included, and the storage removed) apply there too.
 - PostHog's place in `sub-processors.md` and `processor-register.md` is unchanged (EU, only after
   consent). The privacy review may want to note that the asset host (PostHog's CDN) now receives
   one request per consenting member's page load.

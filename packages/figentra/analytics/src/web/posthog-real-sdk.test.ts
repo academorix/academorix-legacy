@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 import SDK from "posthog-js/dist/array.full.no-external.js?raw";
 import posthogPackage from "posthog-js/package.json";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { posthogWebAdapter, scrubPostHogUrls } from "../adapters/posthog-web";
 import { createConsentStore } from "../core/consent";
 import { ACADEMORIX_EVENTS } from "../core/events";
+import { normalizeUrl, REDACTED } from "../core/redact";
 import { createAnalytics } from "../core/tracker";
 import { posthogScriptLoader } from "./posthog-script";
 
@@ -14,18 +15,25 @@ import { posthogScriptLoader } from "./posthog-script";
  * posthog-js, which the console pins byte for byte) runs in jsdom behind the adapter, with the
  * network replaced: fetch, sendBeacon and XMLHttpRequest record each request instead of sending
  * it. This proves on the SDK's own requests what the fakes in posthog-script.test.ts assume:
- * nothing before consent, no search text or person id in any request, nothing after withdrawal,
- * and PostHog's storage gone (ACA-2643).
+ * nothing before consent, no search text, invite code or person id in any request, nothing after
+ * withdrawal (retries included), no session replay, and PostHog's storage gone (ACA-2643).
  */
 
 const TOKEN = "phc_regression";
 const INGESTION = "https://eu.i.posthog.com";
+const SDK_SRC = `https://eu-assets.i.posthog.com/static/${posthogPackage.version}/array.full.no-external.js`;
 
 // What the page holds that must never reach PostHog: list search text, an athlete id in the path,
 // a person id in the fragment, a user id in the referrer and a child's name in the title.
 const PAGE = "/athletes/ath_7Qk2/medical?q=Reem+Haddad#per_3Lm";
 const REFERRER = "https://search.example/results?q=Reem+Haddad&who=usr_reem";
 const PERSONAL = ["Reem", "Haddad", "ath_7Qk2", "per_3Lm", "usr_reem"];
+
+// A staff invite link: the code is a credential (ACA-2144).
+const INVITE_CODE = "Kq7mPzR4xW";
+
+/** Longer than every posthog-js timer that could send: its 3 s retry poll and first backoffs. */
+const QUIET_MS = 35_000;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -52,6 +60,57 @@ interface Sent {
   body: unknown;
 }
 
+/**
+ * How the recorded `fetch` answers: `ok` (200), `fail` (a network error, as when offline or
+ * blocked) or `hold` (no answer until the test fails it with `failHeld`).
+ */
+type FetchMode = "ok" | "fail" | "hold";
+
+interface Network {
+  sent: Sent[];
+  mode: FetchMode;
+  held: (() => void)[];
+}
+
+/** Replaces every way the page could reach the network with a recorder. */
+function recordNetwork(win: Window): Network {
+  const net: Network = { sent: [], mode: "ok", held: [] };
+  win.fetch = (input, init) => {
+    net.sent.push({ url: String(input), body: init?.body });
+    if (net.mode === "fail") return Promise.reject(new TypeError("Failed to fetch"));
+    if (net.mode === "hold")
+      return new Promise<Response>((_resolve, reject) => {
+        net.held.push(() => reject(new TypeError("Failed to fetch")));
+      });
+    return Promise.resolve(
+      new Response("{}", { status: 200, headers: { "Content-Type": "application/json" } }),
+    );
+  };
+  Object.defineProperty(win.navigator, "sendBeacon", {
+    configurable: true,
+    value: (url: string, body?: unknown) => {
+      net.sent.push({ url, body });
+      return true;
+    },
+  });
+  class RecordingXhr {
+    private url = "";
+    open(_method: string, url: string) {
+      this.url = url;
+    }
+    setRequestHeader() {}
+    send(body?: unknown) {
+      net.sent.push({ url: this.url, body });
+    }
+  }
+  Object.defineProperty(win, "XMLHttpRequest", {
+    configurable: true,
+    writable: true,
+    value: RecordingXhr,
+  });
+  return net;
+}
+
 /** A request body as the server reads it: gzip unpacked, `data=<base64>` decoded. */
 async function bodyText(body: unknown): Promise<string> {
   if (body === undefined || body === null) return "";
@@ -76,52 +135,24 @@ async function integrityOf(text: string): Promise<string> {
   return `sha384-${btoa(String.fromCharCode(...digest))}`;
 }
 
-/** Replaces every way the page could reach the network with a recorder. */
-function recordNetwork(win: Window): Sent[] {
-  const sent: Sent[] = [];
-  win.fetch = async (input, init) => {
-    sent.push({ url: String(input), body: init?.body });
-    return new Response("{}", { status: 200, headers: { "Content-Type": "application/json" } });
-  };
-  Object.defineProperty(win.navigator, "sendBeacon", {
-    configurable: true,
-    value: (url: string, body?: unknown) => {
-      sent.push({ url, body });
-      return true;
-    },
-  });
-  class RecordingXhr {
-    private url = "";
-    open(_method: string, url: string) {
-      this.url = url;
-    }
-    setRequestHeader() {}
-    send(body?: unknown) {
-      sent.push({ url: this.url, body });
-    }
-  }
-  Object.defineProperty(win, "XMLHttpRequest", {
-    configurable: true,
-    writable: true,
-    value: RecordingXhr,
-  });
-  return sent;
-}
-
 /** Every recorded request, address and body, as one readable text. */
 async function readAll(sent: Sent[]): Promise<string> {
   const texts = await Promise.all(sent.map(async (s) => `${s.url}\n${await bodyText(s.body)}`));
   return texts.join("\n");
 }
 
-/** The events in the recorded ingestion requests, as PostHog would receive them. */
+/** The events in the recorded ingestion requests, one per request or a batch, as PostHog reads them. */
 async function capturedEvents(sent: Sent[]): Promise<Record<string, unknown>[]> {
   const events: Record<string, unknown>[] = [];
   for (const { url, body } of sent) {
     if (!url.startsWith(`${INGESTION}/e/`)) continue;
     const parsed: unknown = JSON.parse(await bodyText(body));
-    const batch = isRecord(parsed) ? parsed.batch : parsed;
-    for (const e of Array.isArray(batch) ? batch : [batch]) if (isRecord(e)) events.push(e);
+    const list: unknown[] = Array.isArray(parsed)
+      ? parsed
+      : isRecord(parsed) && Array.isArray(parsed.batch)
+        ? parsed.batch
+        : [parsed];
+    for (const e of list) if (isRecord(e)) events.push(e);
   }
   return events;
 }
@@ -132,6 +163,8 @@ function propertiesOf(events: Record<string, unknown>[], name: string): Record<s
   return props;
 }
 
+const ingestion = (sent: Sent[]) => sent.filter((s) => s.url.startsWith(`${INGESTION}/e/`));
+
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /** Waits until `ready` or `ms` passed; the assertions after it say what was missing. */
@@ -140,47 +173,77 @@ async function until(ready: () => boolean | Promise<boolean>, ms = 8000): Promis
   while (!(await ready()) && Date.now() < end) await wait(50);
 }
 
-/** PostHog's queue flushes every 3 s: a quiet period longer than that means nothing was queued. */
+/** PostHog's retry poll runs every 3 s: a quiet period longer than that means nothing was due. */
 const FLUSH_MS = 3600;
 
 const storageKeys = (storage: Storage) => Object.keys(storage).filter((k) => k.includes("ph_"));
 
+function clearCookies(): void {
+  for (const cookie of document.cookie.split(";")) {
+    const name = cookie.split("=")[0]?.trim();
+    if (name) document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/`;
+  }
+}
+
+/**
+ * The console's wiring on a fresh page: the adapter loads the real SDK through the pinned-script
+ * loader once consent allows it.
+ */
+function setup(win: Window, integrity: string, page = PAGE, referrer = REFERRER) {
+  win.history.replaceState(null, "", page);
+  Object.defineProperty(document, "referrer", { configurable: true, value: referrer });
+  document.title = "Reem Haddad · Medical · Academorix";
+  const net = recordNetwork(win);
+  let loads = 0;
+  const consent = createConsentStore();
+  const analytics = createAnalytics({
+    catalog: ACADEMORIX_EVENTS,
+    adapters: [
+      posthogWebAdapter({
+        apiKey: TOKEN,
+        apiHost: INGESTION,
+        load: posthogScriptLoader({
+          src: SDK_SRC,
+          integrity,
+          // Stands for the browser running the integrity-checked <script>: the same bytes run
+          // as an inline script in the page, then the tag goes so the page's script count
+          // shows whether the SDK added any script of its own.
+          appendScript: async () => {
+            loads += 1;
+            const script = document.createElement("script");
+            script.textContent = SDK;
+            document.head.append(script);
+            script.remove();
+          },
+          readGlobal: () => Reflect.get(win, "posthog"),
+        }),
+        externalScripts: false,
+      }),
+    ],
+    consent,
+  });
+  return { net, consent, analytics, loads: () => loads };
+}
+
+let integrity = "";
+const win = pageWindow();
+
+beforeAll(async () => {
+  integrity = await integrityOf(SDK);
+});
+
+beforeEach(() => {
+  // Each test starts on a page that never ran PostHog.
+  Reflect.deleteProperty(win, "posthog");
+  localStorage.clear();
+  sessionStorage.clear();
+  clearCookies();
+});
+
 describe("the real posthog-js build behind the adapter (ACA-2643)", () => {
   it("loads nothing before consent, sends no personal data, sends nothing after withdrawal", async () => {
-    const win = pageWindow();
-    win.history.replaceState(null, "", PAGE);
-    Object.defineProperty(document, "referrer", { configurable: true, value: REFERRER });
-    document.title = "Reem Haddad · Medical · Academorix";
-    const sent = recordNetwork(win);
-
-    let loads = 0;
-    const consent = createConsentStore();
-    const analytics = createAnalytics({
-      catalog: ACADEMORIX_EVENTS,
-      adapters: [
-        posthogWebAdapter({
-          apiKey: TOKEN,
-          apiHost: INGESTION,
-          load: posthogScriptLoader({
-            src: `https://eu-assets.i.posthog.com/static/${posthogPackage.version}/array.full.no-external.js`,
-            integrity: await integrityOf(SDK),
-            // Stands for the browser running the integrity-checked <script>: the same bytes run
-            // as an inline script in the page, then the tag goes so the page's script count
-            // shows whether the SDK added any script of its own.
-            appendScript: async () => {
-              loads += 1;
-              const script = document.createElement("script");
-              script.textContent = SDK;
-              document.head.append(script);
-              script.remove();
-            },
-            readGlobal: () => Reflect.get(win, "posthog"),
-          }),
-          externalScripts: false,
-        }),
-      ],
-      consent,
-    });
+    const { net, consent, analytics, loads } = setup(win, integrity);
+    const sent = net.sent;
 
     // Unanswered, then refused: no code, no request, no storage.
     analytics.track("click", { target: "nav.home" });
@@ -190,22 +253,24 @@ describe("the real posthog-js build behind the adapter (ACA-2643)", () => {
     consent.dispatch({ type: "reject_all" });
     analytics.track("click", { target: "nav.home" });
     await wait(50);
-    expect(loads).toBe(0);
+    expect(loads()).toBe(0);
     expect(sent).toEqual([]);
     expect(Reflect.get(win, "posthog")).toBeUndefined();
     expect(Object.keys(localStorage)).toEqual([]);
     expect(Object.keys(sessionStorage)).toEqual([]);
     expect(document.cookie).toBe("");
 
-    // Allowed: the SDK runs once and only catalogued, scrubbed events go to the ingestion host.
+    // Allowed: the SDK runs once and only catalogued, scrubbed events go to the ingestion host,
+    // each in its own request (no batching).
     consent.dispatch({ type: "save", analytics: true, replay: false });
     analytics.track("click", { target: "nav.home" });
     analytics.page("/athletes/ath_7Qk2/medical");
     await until(async () => (await capturedEvents(sent)).length >= 2);
-    expect(loads).toBe(1);
+    expect(loads()).toBe(1);
     expect(document.querySelectorAll("script")).toHaveLength(0);
     // Event ingestion only: no flags, no remote config, no further script.
     expect(sent.map((s) => s.url).filter((url) => !url.startsWith(`${INGESTION}/e/`))).toEqual([]);
+    expect(ingestion(sent)).toHaveLength(2);
     const afterConsent = await readAll(sent);
     for (const value of PERSONAL) expect(afterConsent).not.toContain(value);
     const events = await capturedEvents(sent);
@@ -238,10 +303,178 @@ describe("the real posthog-js build behind the adapter (ACA-2643)", () => {
     consent.dispatch({ type: "save", analytics: true, replay: false });
     analytics.track("click", { target: "nav.athletes" });
     await until(() => sent.length > before);
-    expect(loads).toBe(1);
+    expect(loads()).toBe(1);
     const afterRegrant = await readAll(sent);
     for (const value of PERSONAL) expect(afterRegrant).not.toContain(value);
   }, 30_000);
+});
+
+/*
+ * On Vitest's fake clock. The SDK runs in the page's own script realm: its timers go through
+ * jsdom to the faked Node timers, and its `Date.now` (which dates each retry) is pointed at the
+ * fake clock too, so 35 s pass in a moment and every retry posthog-js would make falls due.
+ */
+describe("after a withdrawal not one request reaches PostHog, retries included (fake clock)", () => {
+  const restore: (() => void)[] = [];
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    const PageDate: unknown = Reflect.get(win, "Date");
+    if (typeof PageDate === "function" && PageDate !== Date) {
+      const original: unknown = Reflect.get(PageDate, "now");
+      Reflect.set(PageDate, "now", () => Date.now());
+      restore.push(() => Reflect.set(PageDate, "now", original));
+    }
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    for (const undo of restore.splice(0)) undo();
+    Reflect.deleteProperty(win.navigator, "onLine");
+  });
+
+  /** Sets what `navigator.onLine` answers; posthog-js's retry queue reads it at start. */
+  function setOnline(online: boolean): void {
+    Object.defineProperty(win.navigator, "onLine", { configurable: true, get: () => online });
+  }
+
+  const settle = () => vi.advanceTimersByTimeAsync(100);
+
+  /** Everything after the withdrawal: the browser coming back online, 35 s, the page going away. */
+  async function afterWithdrawal(): Promise<void> {
+    win.dispatchEvent(new Event("online"));
+    await vi.advanceTimersByTimeAsync(QUIET_MS);
+    win.dispatchEvent(new Event("pagehide"));
+    win.dispatchEvent(new Event("beforeunload"));
+    win.dispatchEvent(new Event("unload"));
+    await settle();
+  }
+
+  it("control: while consent stands, a failed send IS retried on this clock", async () => {
+    const { net, consent, analytics } = setup(win, integrity, "/athletes");
+    net.mode = "fail";
+    consent.dispatch({ type: "save", analytics: true, replay: false });
+    analytics.track("click", { target: "nav.home" });
+    await settle();
+    expect(ingestion(net.sent)).toHaveLength(1);
+    net.mode = "ok";
+    await vi.advanceTimersByTimeAsync(QUIET_MS);
+    expect(ingestion(net.sent).map((s) => s.url)).toContainEqual(
+      expect.stringContaining("retry_count=1"),
+    );
+    consent.dispatch({ type: "withdraw" });
+  });
+
+  it("V1: an event captured just before the withdrawal is not sent after it, unload included", async () => {
+    const { net, consent, analytics } = setup(win, integrity, "/athletes?q=Reem+Haddad");
+    consent.dispatch({ type: "save", analytics: true, replay: false });
+    analytics.track("click", { target: "nav.home" });
+    await settle();
+    expect(ingestion(net.sent)).toHaveLength(1);
+    const before = net.sent.length;
+    consent.dispatch({ type: "withdraw" });
+    await afterWithdrawal();
+    expect(net.sent.slice(before).map((s) => s.url)).toEqual([]);
+  });
+
+  it("V1b: no timer sends anything after the withdrawal, with no unload", async () => {
+    const { net, consent, analytics } = setup(win, integrity, "/athletes");
+    consent.dispatch({ type: "save", analytics: true, replay: false });
+    analytics.track("click", { target: "nav.home" });
+    await settle();
+    const before = net.sent.length;
+    consent.dispatch({ type: "withdraw" });
+    await vi.advanceTimersByTimeAsync(QUIET_MS);
+    expect(net.sent.slice(before).map((s) => s.url)).toEqual([]);
+    expect(storageKeys(localStorage)).toEqual([`__ph_opt_in_out_${TOKEN}`]);
+    expect(storageKeys(sessionStorage)).toEqual([]);
+  });
+
+  it("V3: a send that failed before the withdrawal is not retried after it", async () => {
+    const { net, consent, analytics } = setup(win, integrity, "/athletes");
+    net.mode = "fail";
+    consent.dispatch({ type: "save", analytics: true, replay: false });
+    analytics.track("click", { target: "nav.home" });
+    await settle();
+    expect(ingestion(net.sent)).toHaveLength(1);
+    const before = net.sent.length;
+    consent.dispatch({ type: "withdraw" });
+    net.mode = "ok";
+    await afterWithdrawal();
+    expect(net.sent.slice(before).map((s) => s.url)).toEqual([]);
+  });
+
+  it("offline first send: queued while offline, not sent when the browser comes back", async () => {
+    setOnline(false);
+    const { net, consent, analytics } = setup(win, integrity, "/athletes");
+    net.mode = "fail";
+    consent.dispatch({ type: "save", analytics: true, replay: false });
+    analytics.track("click", { target: "nav.home" });
+    analytics.page("/athletes");
+    await settle();
+    const before = net.sent.length;
+    consent.dispatch({ type: "withdraw" });
+    setOnline(true);
+    net.mode = "ok";
+    await afterWithdrawal();
+    expect(net.sent.slice(before).map((s) => s.url)).toEqual([]);
+  });
+
+  it("a send in flight at the withdrawal that fails after it is not retried", async () => {
+    const { net, consent, analytics } = setup(win, integrity, "/athletes");
+    net.mode = "hold";
+    consent.dispatch({ type: "save", analytics: true, replay: false });
+    analytics.track("click", { target: "nav.home" });
+    await settle();
+    expect(net.held).toHaveLength(1);
+    const before = net.sent.length;
+    consent.dispatch({ type: "withdraw" });
+    net.mode = "ok";
+    for (const fail of net.held.splice(0)) fail();
+    await afterWithdrawal();
+    expect(net.sent.slice(before).map((s) => s.url)).toEqual([]);
+  });
+
+  it("session replay stays off: no recording is sent even when consent and the route allow it", async () => {
+    const { net, consent, analytics } = setup(win, integrity, "/athletes");
+    consent.dispatch({ type: "save", analytics: true, replay: true });
+    analytics.page("/athletes");
+    document.body.insertAdjacentHTML("beforeend", "<p>Reem Haddad</p>");
+    await vi.advanceTimersByTimeAsync(QUIET_MS);
+    expect(analytics.replaying).toBe(true);
+    expect(net.sent.map((s) => s.url).filter((url) => !url.startsWith(`${INGESTION}/e/`))).toEqual(
+      [],
+    );
+    vi.useRealTimers();
+    const events = await capturedEvents(net.sent);
+    expect(events.map((e) => e.event)).toEqual(["page_view"]);
+    consent.dispatch({ type: "withdraw" });
+  });
+
+  it("V4: an invite code in the page and referrer reaches no request", async () => {
+    const invite = `/i/${INVITE_CODE}?from=Reem`;
+    const { net, consent, analytics } = setup(
+      win,
+      integrity,
+      invite,
+      `https://console.example.test${invite}#per_3Lm`,
+    );
+    consent.dispatch({ type: "save", analytics: true, replay: false });
+    analytics.page(invite);
+    analytics.track("click", { target: "nav.home" });
+    await settle();
+    vi.useRealTimers();
+    const all = await readAll(net.sent);
+    for (const value of [INVITE_CODE, "Reem", "per_3Lm"]) expect(all).not.toContain(value);
+    const click = propertiesOf(await capturedEvents(net.sent), "click");
+    expect(click).toMatchObject({
+      $current_url: "http://localhost:3000/i/:id",
+      $pathname: "/i/:id",
+      $referrer: "https://console.example.test/i/:id",
+      $session_entry_url: "http://localhost:3000/i/:id",
+    });
+    consent.dispatch({ type: "withdraw" });
+  });
 });
 
 describe("scrubPostHogUrls", () => {
@@ -275,5 +508,59 @@ describe("scrubPostHogUrls", () => {
       $initial_referrer: "$direct",
       target: "nav.home",
     });
+  });
+
+  it("V4: /i/<code> becomes /i/:id inside every full-URL property", () => {
+    const url = `https://console.academorix.com/i/${INVITE_CODE}?q=Reem#per_2`;
+    const event = scrubPostHogUrls({
+      uuid: "u",
+      event: "click",
+      properties: {
+        $current_url: url,
+        $session_entry_url: url,
+        $referrer: url,
+        $prev_pageview_url: url,
+        $session_entry_referrer: url,
+        $initial_current_url: url,
+        $pathname: `/i/${INVITE_CODE}`,
+        // Not named like an address, but holding one.
+        $some_new_property: url,
+        $set: { $current_url: url },
+        $set_once: { $initial_person_info: { r: url, u: url }, $initial_referrer: "$direct" },
+      },
+      $set: { $current_url: url },
+      $set_once: { $initial_person_info: { r: "$direct", u: url } },
+    });
+    const all = JSON.stringify(event);
+    for (const value of [INVITE_CODE, "Reem", "per_2", "?"]) expect(all).not.toContain(value);
+    const scrubbed = "https://console.academorix.com/i/:id";
+    expect(event?.properties).toMatchObject({
+      $current_url: scrubbed,
+      $session_entry_url: scrubbed,
+      $referrer: scrubbed,
+      $prev_pageview_url: scrubbed,
+      $session_entry_referrer: scrubbed,
+      $initial_current_url: scrubbed,
+      $pathname: "/i/:id",
+      $some_new_property: scrubbed,
+      $set: { $current_url: scrubbed },
+      $set_once: {
+        $initial_person_info: { r: scrubbed, u: scrubbed },
+        $initial_referrer: "$direct",
+      },
+    });
+    expect(event?.$set).toEqual({ $current_url: scrubbed });
+    expect(event?.$set_once).toEqual({ $initial_person_info: { r: "$direct", u: scrubbed } });
+  });
+
+  it("normalizeUrl keeps scheme and host, drops user info, query and fragment", () => {
+    expect(normalizeUrl(`https://reem:pw@console.example.test:8443/I/${INVITE_CODE}/x?q=1#f`)).toBe(
+      "https://console.example.test:8443/I/:id/x",
+    );
+    expect(normalizeUrl("https://search.example/results?q=Reem")).toBe(
+      "https://search.example/results",
+    );
+    expect(normalizeUrl(`/i/${INVITE_CODE}`)).toBe("/i/:id");
+    expect(normalizeUrl("https://[not a url")).toBe(REDACTED);
   });
 });

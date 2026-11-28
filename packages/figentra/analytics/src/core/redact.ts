@@ -65,6 +65,26 @@ export function normalizePath(value: string): string {
   return segments.join("/") || "/";
 }
 
+/** An absolute address: a scheme followed by `//` (`https://…`, `android-app://…`). */
+export const ABSOLUTE_URL = /^[a-z][a-z\d+.-]*:\/\//i;
+
+/**
+ * `normalizePath` inside a full address: `https://host/i/<code>?q=Reem#per_1` →
+ * `https://host/i/:id`. The scheme and host stay; user info, the query and the fragment go, and
+ * the path gets the same id, invite-code and search scrub as a bare path. A value that is not an
+ * absolute address is a path; an absolute one that cannot be parsed is dropped whole.
+ */
+export function normalizeUrl(value: string): string {
+  if (!ABSOLUTE_URL.test(value)) return normalizePath(value);
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    return REDACTED;
+  }
+  return `${url.protocol}//${url.host}${normalizePath(url.pathname)}`;
+}
+
 function clean(spec: PropSpec, value: unknown): unknown {
   switch (spec.type) {
     case "enum":

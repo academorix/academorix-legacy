@@ -1,7 +1,7 @@
 import type { CaptureResult, PostHogConfig } from "posthog-js";
 
 import type { ConsentChoices } from "../core/consent";
-import { normalizePath } from "../core/redact";
+import { ABSOLUTE_URL, normalizeUrl } from "../core/redact";
 import { MASKED_REPLAY_CONFIG } from "../core/replay";
 import type { AnalyticsAdapter } from "../core/tracker";
 
@@ -40,10 +40,11 @@ export interface PostHogWebOptions {
 }
 
 /**
- * A URL-shaped property posthog-js adds itself: `$current_url`, `$pathname`, `$referrer` and every
- * key ending in `_url`, `_referrer` or `_pathname` (`$session_entry_url`,
- * `$session_entry_referrer`, `$prev_pageview_pathname`, `$initial_pathname`, …). List search text
- * (`?q=`), filters and id segments in them would carry names and person ids.
+ * A property named like an address posthog-js adds itself: `$current_url`, `$pathname`,
+ * `$referrer` and every key ending in `_url`, `_referrer` or `_pathname` (`$session_entry_url`,
+ * `$session_entry_referrer`, `$prev_pageview_url`, `$prev_pageview_pathname`,
+ * `$initial_current_url`, …). Any other string that is an absolute address is scrubbed too, under
+ * whatever key it sits (`$initial_person_info.u`).
  */
 function isUrlProp(key: string): boolean {
   return key === "$pathname" || key === "$referrer" || /_(url|referrer|pathname)$/.test(key);
@@ -53,26 +54,39 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function scrubUrls(props: unknown): void {
-  if (!isRecord(props)) return;
-  for (const [key, value] of Object.entries(props))
-    if (typeof value === "string" && value !== "$direct" && isUrlProp(key))
-      props[key] = normalizePath(value);
+/** How deep the scrub walks into nested properties (`$set_once.$initial_person_info.u`). */
+const MAX_DEPTH = 6;
+
+function scrubValue(key: string, value: unknown, depth: number): unknown {
+  if (typeof value === "string") {
+    if (value === "$direct") return value;
+    return isUrlProp(key) || ABSOLUTE_URL.test(value) ? normalizeUrl(value) : value;
+  }
+  if (depth < MAX_DEPTH) scrubUrls(value, depth + 1);
+  return value;
+}
+
+function scrubUrls(target: unknown, depth = 0): void {
+  if (Array.isArray(target)) {
+    for (let i = 0; i < target.length; i += 1) target[i] = scrubValue("", target[i], depth);
+    return;
+  }
+  if (!isRecord(target)) return;
+  for (const [key, value] of Object.entries(target)) target[key] = scrubValue(key, value, depth);
 }
 
 /**
- * Drops query strings, fragments and id-like path segments from every URL-shaped property (event
- * properties and the person properties in `$set` / `$set_once`) before an event leaves the browser.
+ * Every address in an event, before it leaves the browser: in the event properties, the person
+ * properties (`$set` / `$set_once`, top level or inside the properties) and anything nested in
+ * them. A full address keeps its scheme and host and loses user info, query string, fragment and
+ * id-like path segments (`https://host/i/<code>?q=Reem` → `https://host/i/:id`); a bare path gets
+ * the same path rule.
  */
 export function scrubPostHogUrls(event: CaptureResult | null): CaptureResult | null {
   if (!event) return event;
   scrubUrls(event.properties);
   scrubUrls(event.$set);
   scrubUrls(event.$set_once);
-  if (isRecord(event.properties)) {
-    scrubUrls(event.properties.$set);
-    scrubUrls(event.properties.$set_once);
-  }
   return event;
 }
 
@@ -88,14 +102,67 @@ function clearTabStorage(apiKey: string): void {
   }
 }
 
+/*
+ * posthog-js keeps requests of its own after an opt-out: a batch waiting for its flush timer
+ * (`_requestQueue`), failed sends waiting to be retried (`_retryQueue`, flushed by a poll timer and
+ * by the browser's `online` event) and sends made before the page was ready (`__request_queue`).
+ * Its opt-out only stops new captures, so each of those would still go out after a withdrawal,
+ * with the anonymous id the withdrawal deleted. The adapter reaches them through the instance:
+ * posthog-js keeps these names in its published builds (`array.full.no-external.js` included), and
+ * the real-SDK test (posthog-real-sdk.test.ts) fails if a version renames them.
+ */
+
+/** The SDK's own queues, emptied on withdrawal. */
+const QUEUES: readonly string[] = ["_retryQueue", "_requestQueue"];
+
+/** Every way a request leaves posthog-js: live sends, retries, unload beacons, re-queued failures. */
+const SENDS: readonly (readonly [holder: "_retryQueue" | null, method: string])[] = [
+  [null, "_send_request"],
+  [null, "_send_retriable_request"],
+  ["_retryQueue", "retriableRequest"],
+  ["_retryQueue", "_enqueue"],
+];
+
+function member(target: object, key: string): object | undefined {
+  const value: unknown = Reflect.get(target, key);
+  return typeof value === "object" && value !== null ? value : undefined;
+}
+
+/**
+ * Wraps each of the SDK's send paths so that nothing leaves while `open()` is false: no retry of a
+ * failed send, no re-queued failure of a send that was in flight at the withdrawal, no beacon.
+ */
+function holdRequests(ph: PostHogWebClient, open: () => boolean): void {
+  for (const [holder, method] of SENDS) {
+    const target = holder ? member(ph, holder) : ph;
+    if (!target) continue;
+    const original: unknown = Reflect.get(target, method);
+    if (typeof original !== "function") continue;
+    Reflect.set(target, method, (...args: unknown[]): unknown =>
+      open() ? Reflect.apply(original, target, args) : undefined,
+    );
+  }
+}
+
+/** Drops what the SDK still holds to send: the pending batch, the retries, the pre-ready queue. */
+function dropQueuedRequests(ph: PostHogWebClient): void {
+  for (const name of QUEUES) {
+    const queue = member(ph, name);
+    if (queue && Array.isArray(Reflect.get(queue, "_queue"))) Reflect.set(queue, "_queue", []);
+  }
+  if (Array.isArray(Reflect.get(ph, "__request_queue"))) Reflect.set(ph, "__request_queue", []);
+}
+
 /**
  * PostHog for the web (console, landing). The SDK is not even downloaded until the person
  * allows analytics: no script, no cookie, no request before consent. Autocapture and automatic
- * pageviews are off: only catalogued, scrubbed events are sent. Replay is masked and started
- * only when consent AND the route allow it. Withdrawing consent stops recording and sending,
- * and deletes PostHog's own cookie and storage (its anonymous id, session and per-tab keys); only
- * posthog-js's opt-out marker stays, which keeps it from sending. No feature flags or remote
- * config are requested, so nothing at all goes to PostHog after a withdrawal.
+ * pageviews are off: only catalogued, scrubbed events are sent, each on its own request (no
+ * batching). No feature flags or remote config are requested; without remote config posthog-js
+ * does not start session recording, so replay stays off. Withdrawing consent drops whatever the
+ * SDK still held to send (its pending batch and its retries) and closes every send path, so no
+ * further request goes to PostHog, retries included; then it deletes PostHog's own cookie and
+ * storage (its anonymous id, session and per-tab keys). Only posthog-js's opt-out marker stays,
+ * which keeps it from sending.
  */
 export function posthogWebAdapter({
   apiKey,
@@ -130,6 +197,9 @@ export function posthogWebAdapter({
     // would otherwise reload flags, one more request after the member said no. The flags request
     // also carried the first page's full address as a person property.
     advanced_disable_flags: true,
+    // Each event goes out when it is captured, so no batch is left waiting on a timer when the
+    // member withdraws. What a failed send leaves for a retry is dropped by `dropQueuedRequests`.
+    request_batching: false,
     // Nothing the project's settings could switch on from PostHog's side: heatmaps (keyed by the
     // full page address), dead clicks, exception capture, web vitals, surveys.
     capture_heatmaps: false,
@@ -146,6 +216,7 @@ export function posthogWebAdapter({
     if (!sdk || !allowed) return;
     if (!client) {
       sdk.init(apiKey, config);
+      holdRequests(sdk, () => allowed);
       client = sdk;
     }
     for (const f of pending.splice(0)) f(client);
@@ -192,6 +263,8 @@ export function posthogWebAdapter({
       }
       pending.length = 0;
       if (!client) return;
+      // `allowed` is already false, so every send path is closed; drop what was waiting to go.
+      dropQueuedRequests(client);
       client.stopSessionRecording();
       client.reset();
       client.opt_out_capturing();

@@ -1,27 +1,51 @@
 # staging (academorix-staging, Doha me-central1): synthetic or licensed adult footage only, never a child.
-# Nothing is created: every switch is off. Each switch is turned on in its own pull request, in the order
-# of docs/runbooks/gcp-vision.md section 5, and only applied while GCP_VISION_APPLY is 'true'.
+# The switches are set (V6, CTO Vision track ACA-2506, 28 Nov) in two stages, because an image can only be
+# pushed once its registry exists: stage 1 (on now) the store, the models bucket and both registries; stage 2
+# the CPU job in Doha and the GPU job in the EU, with the two image digests. Nothing is applied until the
+# owner's inputs below are in, so `ci.sh ready staging` passes (until then CI skips the plan with a notice
+# naming what is missing), and the owner's GCP_VISION_APPLY switch is 'true' (runbook section 5).
 environment = "staging"
 project     = "academorix-staging"
 region      = "me-central1"
 
-# Deliberately unset until the owner reads Encore's runtime account in academorix-staging (runbook
-# section 4). The store and the job refuse to plan without it.
+# OWNER INPUT 1: Encore's runtime account in academorix-staging (runbook section 4), a one-line pull
+# request once read from the project (Cloud Run → the Encore service → Security → Service account).
 # encore_service_account = ""
 
-enable_video_store   = false
-enable_eval_bucket   = false
-enable_registry      = false
-enable_models_bucket = false
-enable_worker_job    = false
+enable_video_store   = true
+enable_registry      = true
+enable_models_bucket = true
+# Stage 2: true in the same pull request that sets worker_image (below).
+enable_worker_job = false
+# Off: the evaluation bucket goes on with the evaluation job (G-12), under its own consent purpose and DPIA
+# row (runbook section 5, step 5).
+enable_eval_bucket = false
 
 # GPU processing in the EU (owner decision 27 Nov, FIG-88), the US job only as a declared fallback; nothing
-# is stored there. Turned on after the CPU job (runbook section 5).
+# is stored there. The fallback stays off until the EU lacks L4 capacity (runbook section 10).
 gpu_region             = "europe-west4"
 gpu_fallback_region    = "us-central1"
-enable_gpu_registry    = false
+enable_gpu_registry    = true
 enable_gpu_job         = false
 enable_gpu_us_fallback = false
+
+# OWNER INPUT 2 and 3 (stage 2): the two worker images, pinned by DIGEST (a tag is refused by validation
+# and by `ci.sh ready`), pushed once stage 1 has made the registries; the digest is the one the push
+# prints. The same pull request sets enable_worker_job = true and enable_gpu_job = true:
+#   worker_image     = "<region>-docker.pkg.dev/academorix-staging/academorix-vision/worker@sha256:<64 hex>"
+#   gpu_worker_image = "<gpu_region>-docker.pkg.dev/academorix-staging/academorix-vision-gpu/worker-gpu@sha256:<64 hex>"
+
+# The API's signed callback (not a secret). The callback secret itself is the Encore secret
+# VideoWorkerCallbackSecret: its value is set by the owner with `encore secret set`, never in a file.
+callback_url = "https://staging.api.academorix.com/video/worker/callback"
+
+# The detector weights: the generic RF-DETR Small COCO checkpoint (Apache-2.0), in the Doha models bucket.
+# The SHA-256 is the one in the worker's weights register (workers/video-analysis/worker/detectors/weights.py,
+# record rfdetr-small-coco, ADR 0073); the worker hashes the fetched file and stops before any video on a
+# mismatch. The owner uploads the file (runbook section 6).
+detector_weights = "rfdetr-small-coco"
+weights_key      = "models/rfdetr-small-coco/rf-detr-small.pth"
+weights_sha256   = "d81979a9213a2109345158ce9232668df4c1ae52e9b8db3f2ec0a8cbad959b33"
 
 upload_origins = ["https://staging.console.academorix.com", "https://staging.academorix.com"]
 

@@ -10,8 +10,10 @@
    - the gate: apply jobs only while vars.GCP_VISION_APPLY == 'true'; otherwise apply-off plans read-only
      and writes "apply off: owner's yes pending (GCP_VISION_APPLY)"; production after approve-production;
    - keyless CI (Workload Identity Federation), its own identities, never gcp-app's or gcp-ops';
-   - storage in Doha only (me-central1, staging included), every switch off in both tfvars, the signed DPIA
-     first;
+   - storage in Doha only (me-central1, staging included); every switch off in production, the signed DPIA
+     first; staging's switches set (V6, ACA-2506) and planned only once the owner's inputs are in;
+   - images pinned by digest (a tag refused, with or without a digest); the weights' SHA-256 in config; the
+     callback secret by its Encore name only (VideoWorkerCallbackSecret);
    - CMEK, public access prevention, uniform access on every bucket; no project-wide role, no public
      member, no secret value; the job is a Cloud Run JOB of 8 vCPU / 32 GiB with one task;
    - the GPU job (owner decision 27 Nov, FIG-88; ACA-2269): europe-west4 only, us-central1 the one declared
@@ -252,13 +254,71 @@ const setVar = (sb, env, line) => {
   writeFileSync(f, [...kept, line].join("\n"));
 };
 
-test("ci.sh ready: both committed tfvars can plan (every switch off)", () => {
+const STAGE_1 = [
+  'encore_service_account = "encore-test@academorix-staging.iam.gserviceaccount.com"',
+];
+const STAGE_2 = [
+  "enable_worker_job = true",
+  "enable_gpu_job = true",
+  `worker_image = "me-central1-docker.pkg.dev/academorix-staging/academorix-vision/worker@sha256:${"1".repeat(64)}"`,
+  `gpu_worker_image = "europe-west4-docker.pkg.dev/academorix-staging/academorix-vision-gpu/worker-gpu@sha256:${"3".repeat(64)}"`,
+];
+
+test("ci.sh ready: production can plan (every switch off); staging waits for exactly the owner's inputs", () => {
   const sb = sandbox();
   try {
-    for (const env of ["staging", "production"])
-      assert.equal(ci(sb, ["ready", env]).status, 0, env);
+    assert.equal(ci(sb, ["ready", "production"]).status, 0, "production");
+    let r = ci(sb, ["ready", "staging"]);
+    assert.equal(r.status, 1, r.stdout);
+    assert.equal(
+      r.stdout.trim(),
+      "envs/staging.tfvars: encore_service_account is not set (docs/runbooks/gcp-vision.md section 4)",
+    );
+    // stage 1: Encore's account is the only input the committed staging tfvars waits for
+    for (const line of STAGE_1) setVar(sb, "staging", line);
+    r = ci(sb, ["ready", "staging"]);
+    assert.equal(r.status, 0, r.stdout);
+    // stage 2: the job switches without their images name exactly the two digests
+    setVar(sb, "staging", "enable_worker_job = true");
+    setVar(sb, "staging", "enable_gpu_job = true");
+    r = ci(sb, ["ready", "staging"]);
+    assert.equal(r.status, 1, r.stdout);
+    assert.equal(
+      r.stdout.trim(),
+      "envs/staging.tfvars: enable_worker_job needs worker_image; enable_gpu_job needs gpu_worker_image",
+    );
+    for (const line of STAGE_2) setVar(sb, "staging", line);
+    r = ci(sb, ["ready", "staging"]);
+    assert.equal(r.status, 0, r.stdout);
   } finally {
     sb.cleanup();
+  }
+});
+
+test("ci.sh ready: an image by tag is refused, with or without a digest; a switched-on job names its missing inputs", () => {
+  for (const [line, why] of [
+    [
+      'worker_image = "me-central1-docker.pkg.dev/academorix-staging/academorix-vision/worker:latest"',
+      /worker_image must be pinned by digest/,
+    ],
+    [
+      `gpu_worker_image = "europe-west4-docker.pkg.dev/academorix-staging/academorix-vision-gpu/worker-gpu:v1@sha256:${"3".repeat(64)}"`,
+      /gpu_worker_image must be pinned by digest/,
+    ],
+    ['weights_sha256 = ""', /enable_worker_job needs weights_sha256/],
+    ["enable_gpu_registry = false", /enable_gpu_job needs enable_gpu_registry/],
+    ["enable_models_bucket = false", /enable_worker_job needs enable_models_bucket/],
+  ]) {
+    const sb = sandbox();
+    try {
+      for (const input of [...STAGE_1, ...STAGE_2]) setVar(sb, "staging", input);
+      setVar(sb, "staging", line);
+      const r = ci(sb, ["ready", "staging"]);
+      assert.equal(r.status, 1, line);
+      assert.match(r.stdout, why, line);
+    } finally {
+      sb.cleanup();
+    }
   }
 });
 
@@ -322,6 +382,13 @@ test("ci.sh ready-apply and apply refuse without GCP_VISION_APPLY=true, before t
       assert.match(a.stderr, /apply refused/);
     }
     assert.equal(existsSync(sb.marker), false, "terraform was never called");
+    assert.equal(ci(sb, ["ready-apply", "production"], { GCP_VISION_APPLY: "true" }).status, 0);
+    // staging's switches are set (V6): the owner's switch alone does not apply it before Encore's account
+    const waiting = ci(sb, ["ready-apply", "staging"], { GCP_VISION_APPLY: "true" });
+    assert.equal(waiting.status, 1, waiting.stdout);
+    assert.match(waiting.stdout, /encore_service_account is not set/);
+    assert.ok(!waiting.stdout.includes(SUMMARY), waiting.stdout);
+    for (const line of STAGE_1) setVar(sb, "staging", line);
     assert.equal(ci(sb, ["ready-apply", "staging"], { GCP_VISION_APPLY: "true" }).status, 0);
   } finally {
     sb.cleanup();
@@ -475,22 +542,48 @@ test("storage stays in Doha: every bucket and the key ring in var.region; the GP
     );
 });
 
-test("every switch defaults off and is off in both tfvars; production has not signed the DPIA", () => {
-  const switches = [
-    "enable_video_store",
-    "enable_eval_bucket",
-    "enable_registry",
-    "enable_models_bucket",
-    "enable_worker_job",
-    "enable_gpu_registry",
-    "enable_gpu_job",
-    "enable_gpu_us_fallback",
-  ];
-  for (const s of switches) {
+test("every switch defaults off and is off in production; staging's are set as V6 rules; production has not signed the DPIA", () => {
+  // V6 (CTO Vision track ACA-2506, 28 Nov): staging stage 1 is on (the store, the models bucket, both
+  // registries); the two jobs are stage 2, with the image digests that only exist once the registries do;
+  // the evaluation bucket waits for the evaluation job and the US fallback for an EU capacity shortage.
+  const staging = {
+    enable_video_store: true,
+    enable_eval_bucket: false,
+    enable_registry: true,
+    enable_models_bucket: true,
+    enable_worker_job: false,
+    enable_gpu_registry: true,
+    enable_gpu_job: false,
+    enable_gpu_us_fallback: false,
+  };
+  for (const [s, on] of Object.entries(staging)) {
     assert.match(block(tf["variables.tf"], `variable "${s}"`), /default\s+= false/, s);
-    for (const env of ["staging", "production"])
-      assert.match(tfvars(env), new RegExp(`^${s}\\s+= false$`, "m"), `${env}: ${s}`);
+    assert.match(tfvars("production"), new RegExp(`^${s}\\s+= false$`, "m"), `production: ${s}`);
+    assert.match(tfvars("staging"), new RegExp(`^${s}\\s+= ${on}$`, "m"), `staging: ${s}`);
+    assert.equal(
+      tfvars("staging").match(new RegExp(`^${s}\\s*=`, "gm"))?.length,
+      1,
+      `staging: ${s} set exactly once`,
+    );
   }
+  // staging's own inputs that are not the owner's: the callback URL and the generic weights with the
+  // register's SHA-256; Encore's account and the image digests stay the owner's (see the ready test)
+  assert.match(
+    tfvars("staging"),
+    /^callback_url = "https:\/\/staging\.api\.academorix\.com\/video\/worker\/callback"$/m,
+  );
+  assert.match(tfvars("staging"), /^detector_weights = "rfdetr-small-coco"$/m);
+  assert.match(
+    tfvars("staging"),
+    /^weights_key\s+= "models\/rfdetr-small-coco\/rf-detr-small\.pth"$/m,
+  );
+  assert.match(tfvars("staging"), /^weights_sha256\s+= "[0-9a-f]{64}"$/m);
+  for (const v of ["encore_service_account", "worker_image", "gpu_worker_image"])
+    assert.doesNotMatch(
+      tfvars("staging"),
+      new RegExp(`^${v}\\s*=`, "m"),
+      `staging: ${v} is the owner's`,
+    );
   assert.match(block(tf["variables.tf"], 'variable "assessment_signed"'), /default\s+= false/);
   assert.match(tfvars("production"), /^assessment_signed = false$/m);
   assert.match(block(tf["variables.tf"], 'variable "gpu_transfer_assessed"'), /default\s+= false/);
@@ -634,15 +727,44 @@ test("the job: a Cloud Run JOB (no service), 8 vCPU / 32 GiB, one task, timeout 
   // plain settings only; the per-job enrol token comes in the run overrides (ADR 0045)
   const envNames = [...job.matchAll(/name\s+= "([A-Z0-9_]+)"/g)].map((m) => m[1]).sort();
   assert.deepEqual(envNames, [
+    "ACADEMORIX_DETECTOR_WEIGHTS",
     "VIDEO_BUCKET",
     "VIDEO_CALLBACK_URL",
     "VIDEO_DERIVED_PREFIX",
     "VIDEO_RAW_PREFIX",
+    "VIDEO_RUNNER",
     "WEIGHTS_BUCKET",
     "WEIGHTS_KEY",
     "WEIGHTS_SHA256",
+    "WEIGHTS_STORE",
   ]);
+  assert.match(job, /name\s+= "VIDEO_RUNNER"\s+value = "cloudrun"/);
+  assert.match(job, /name\s+= "WEIGHTS_STORE"\s+value = "gcs"/);
   assert.match(block(tf["variables.tf"], 'variable "worker_image"'), /@sha256:\[0-9a-f\]\{64\}\$/);
+});
+
+test("the callback secret: named VideoWorkerCallbackSecret, the Encore secret the API reads; never a value here", () => {
+  assert.match(tf["main.tf"], /^\s+callback_secret_name = "VideoWorkerCallbackSecret"$/m);
+  assert.match(
+    block(tf["outputs.tf"], 'output "callback_secret_name"'),
+    /value\s+= local\.callback_secret_name/,
+  );
+  // the same name the API reads it by (an Encore secret, set by the owner)
+  assert.match(
+    readFileSync(join(repo, "services", "coaching", "video-analysis", "batch-config.ts"), "utf8"),
+    /secret\("VideoWorkerCallbackSecret"\)/,
+  );
+  // a name only: no Secret Manager object, no secret env var on a job, nothing secret in a tfvars file
+  assert.doesNotMatch(allTf, /google_secret_manager_|secret_key_ref|value_source/);
+  for (const env of ["staging", "production"])
+    assert.doesNotMatch(
+      tfvars(env)
+        .split("\n")
+        .filter((l) => !/^\s*#/.test(l))
+        .join("\n"),
+      /secret/i,
+      env,
+    );
 });
 
 test("detector weights: a setting, never a football fine-tune (CTO ruling, 27 Nov)", () => {
@@ -694,17 +816,28 @@ test("the GPU job: a Cloud Run JOB with one NVIDIA L4, 8 vCPU / 32 GiB, no zonal
   // plain settings only: no raw/ prefix (the video comes by signed URL), no secret
   const envNames = [...job.matchAll(/name\s+= "([A-Z0-9_]+)"/g)].map((m) => m[1]).sort();
   assert.deepEqual(envNames, [
+    "ACADEMORIX_DETECTOR_WEIGHTS",
     "VIDEO_BUCKET",
     "VIDEO_CALLBACK_URL",
     "VIDEO_DERIVED_PREFIX",
+    "VIDEO_RUNNER",
     "VIDEO_SCRATCH_DIR",
     "VIDEO_SOURCE",
     "VISION_PROCESSING_REGION",
     "WEIGHTS_BUCKET",
     "WEIGHTS_KEY",
     "WEIGHTS_SHA256",
+    "WEIGHTS_STORE",
   ]);
   assert.match(job, /name\s+= "VIDEO_SOURCE"\s+value = "signed-url"/);
+  assert.match(job, /name\s+= "VIDEO_RUNNER"\s+value = "cloudrun"/);
+  assert.match(job, /name\s+= "WEIGHTS_STORE"\s+value = "gcs"/);
+  // V6: pinned by digest, a tag refused with or without a digest (its own validation, before the
+  // repository check)
+  assert.match(
+    block(tf["variables.tf"], 'variable "gpu_worker_image"'),
+    /\^\[\^:@\]\+\(:\[0-9\]\+\)\?\/\[\^:@\]\+@sha256:\[0-9a-f\]\{64\}\$/,
+  );
 });
 
 test("footage is never stored outside Doha: signed URL into an in-memory volume, no EU bucket", () => {

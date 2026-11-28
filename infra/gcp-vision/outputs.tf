@@ -32,3 +32,17 @@ output "gpu_jobs" {
   description = "The GPU jobs' full names by runner (eu, and us only while enable_gpu_us_fallback is on), for the runner's configuration."
   value       = { for k, j in google_cloud_run_v2_job.gpu : k => j.id }
 }
+
+output "callback_secret_name" {
+  description = "The NAME of the Encore secret that signs the worker's callbacks. The owner sets its value per environment (encore secret set); it is never in this repository, a tfvars file, the state or a job."
+  value       = local.callback_secret_name
+}
+
+output "weights" {
+  description = "The detector weights the jobs are configured with: the register key, the object in the Doha models bucket and its SHA-256, which the worker checks before it reads any video."
+  value = {
+    register_key = var.detector_weights
+    object       = var.weights_key == "" ? "" : "gs://${local.names.models}/${var.weights_key}"
+    sha256       = var.weights_sha256
+  }
+}

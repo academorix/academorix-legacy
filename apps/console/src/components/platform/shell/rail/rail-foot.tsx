@@ -122,7 +122,10 @@ export function RailFoot({ folded }: { folded: boolean; currentSettings?: boolea
             </>
           )}
         </Button>
-        <Popover.Content className="max-h-[80dvh] overflow-y-auto" placement="top start">
+        <Popover.Content
+          className="glass is-floating max-h-[80dvh] overflow-y-auto border"
+          placement="top start"
+        >
           <Popover.Dialog aria-label={t("console.shell.account")} className="p-0">
             <Suspense fallback={<div className="h-40 w-72" />}>
               <AccountMenuBody onClose={() => setOpen(false)} />

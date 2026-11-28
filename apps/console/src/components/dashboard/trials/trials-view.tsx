@@ -15,10 +15,29 @@ import {
   useInviteTrialCandidate,
   useRecordTrialAttendance,
   useTrialBoard,
+  useAdminWaitlist,
 } from "@academorix/api/react";
 import { sport, type Gender, type Id } from "@academorix/domain";
-import { Ban, Calendar, CircleCheck, CircleXmark, Flag, type CircleInfo } from "@gravity-ui/icons";
-import { Button, Label, TextArea, TextField } from "@heroui/react";
+import {
+  Ban,
+  Calendar,
+  ChevronDown,
+  CircleCheck,
+  CircleXmark,
+  Flag,
+  type CircleInfo,
+} from "@gravity-ui/icons";
+import {
+  Button,
+  Card,
+  Description,
+  Dropdown,
+  Label,
+  SearchField,
+  TextArea,
+  TextField,
+} from "@heroui/react";
+import { clsx } from "clsx";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 
@@ -26,7 +45,10 @@ import { useIsTeamScoped } from "@/lib/access";
 import { notify } from "@/components/platform/notify";
 import { useT } from "@/lib/i18n";
 
-import { errorMessage } from "../crud";
+import { FillMeter } from "@/components/platform/fill-meter";
+
+import { useCareCan } from "../care/kit";
+import { errorMessage, ResourcePageHeader } from "../crud";
 import {
   DrawerFacts,
   DrawerSection,
@@ -34,18 +56,18 @@ import {
   RouteDrawer,
   RouteOverlayForm,
 } from "../drawer";
-import { filterToggle, KpiStrip, MetricKpi } from "../analytics";
 import { ALL } from "../filters";
-import { TeamFilterSelect } from "../pickers";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { formatShortDate, formatTimeRange } from "../format";
-import { PageShell, useUrlView, ViewSegment } from "../layout";
+import { useUrlView, ViewSegment } from "../layout";
+import { TeamTag } from "../programme";
 import { ToneChip, type ChipTone } from "../tone-chip";
 import { DetailSkeleton, ErrorNote, RowsSkeleton } from "../ui";
 import { useTrialLabels } from "./labels";
 import { TrialStageBoard } from "./trial-board";
 import { STAGE_STYLE, TrialList } from "./trial-list";
 import { trialAccess } from "./trial-list-model";
+import { defaultTeam, nextSlotFor, placesTaken } from "./trials-model";
 import { fieldHelp } from "../help/registry";
 import { useEnrollmentLabels } from "../enrollment/kit";
 import { useAllOfLevel } from "@academorix/tenancy";
@@ -93,179 +115,296 @@ export function TrialsView() {
     ["board", "list", "sessions"],
     "board",
   );
-  const [team, setTeam] = useState<string>(ALL);
+  // Places and the next trial session are per team (TrialsBoard): the board opens on the team
+  // with the soonest trial session; "All teams" stays one choice away.
+  const [picked, setPicked] = useState<string | null>(null);
   const [text, setText] = useState("");
-  const [stage, setStage] = useState<string>(ALL);
   const t = useT();
   const allOf = useAllOfLevel();
-  const labels = useTrialLabels();
+  const team = picked ?? (board ? (defaultTeam(board.teams, board.slots) ?? ALL) : ALL);
 
   const candidates = useMemo(
     () =>
       (board?.candidates ?? []).filter(
         (c) =>
           (team === ALL || c.teamId === team) &&
-          (stage === ALL || trialStage(c) === stage) &&
           (!text.trim() ||
             `${c.child.firstName} ${c.child.lastName} ${c.teamName} ${c.guardian?.name ?? ""}`
               .toLowerCase()
               .includes(text.trim().toLowerCase())),
       ),
-    [board, team, text, stage],
+    [board, team, text],
   );
   const slots = (board?.slots ?? []).filter((s) => team === ALL || s.teamId === team);
-  const teamName = board?.teams.find((x) => x.id === team)?.name;
+  const chosenTeam = board?.teams.find((x) => x.id === team) ?? null;
   const leadBookings = (board?.leadBookings ?? []).filter(
-    (b) => team === ALL || b.session.teamName === teamName,
+    (b) => team === ALL || b.session.teamName === chosenTeam?.name,
   );
-  // Stage counts ignore the stage filter itself (so the other tiles keep their numbers).
-  const inTeam = (board?.candidates ?? []).filter((c) => team === ALL || c.teamId === team);
-  const byStage = (x: string) => inTeam.filter((c) => trialStage(c) === x).length;
-  const decided = byStage("offer") + byStage("waitlist") + byStage("decline");
-  const toggle = filterToggle(stage, (v) => {
-    setStage(v);
-    setView("board");
-  });
+  const upcoming = slots.filter((s) => !s.past).length;
 
   return (
-    <PageShell
-      actions={
-        board?.can.invite ? (
-          <>
-            <Button
-              className="min-h-11 sm:min-h-9"
-              size="sm"
-              variant="secondary"
-              onPress={() => void navigate("sessions/new")}
-            >
+    <div className="space-y-4">
+      <ResourcePageHeader
+        description={
+          board
+            ? `${t("console.enrollment.trials.subLine")} ${t("console.enrollment.trials.upcomingCount", { count: upcoming })}${teamScoped ? ` · ${t("console.enrollment.trials.yourTeams")}` : ""}.`
+            : t("console.enrollment.trials.subLine")
+        }
+        primary={
+          board?.can.invite
+            ? {
+                label: t("console.enrollment.trials.invite"),
+                onPress: () => void navigate("invite"),
+              }
+            : undefined
+        }
+        secondary={
+          board?.can.schedule ? (
+            <Button variant="secondary" onPress={() => void navigate("sessions/new")}>
               <Calendar aria-hidden className="size-4" />
               {t("console.enrollment.trials.newSession")}
             </Button>
-            <Button
-              className="min-h-11 sm:min-h-9"
-              size="sm"
-              onPress={() => void navigate("invite")}
-            >
-              {t("console.enrollment.trials.invite")}
-            </Button>
-          </>
-        ) : null
-      }
-      description={
-        board
-          ? `${t("console.enrollment.trials.invitedCount", { count: candidates.filter((c) => trialStage(c) === "invited").length })} · ${t("console.enrollment.trials.upcomingCount", { count: slots.filter((s) => !s.past).length })}${teamScoped ? ` · ${t("console.enrollment.trials.yourTeams")}` : ""}`
-          : undefined
-      }
-      filterCount={Number(team !== ALL) + Number(stage !== ALL)}
-      filters={
-        <TeamFilterSelect
-          allLabel={allOf("team", t("console.enrollment.trials.allTeams"))}
-          label={t("console.enrollment.trials.team")}
-          teams={(board?.teams ?? []).map((x) => ({
-            id: x.id,
-            name: x.name,
-            sportKey: x.sportKey,
-            group: x.branchName,
-          }))}
-          value={team}
-          onChange={setTeam}
-        />
-      }
-      search={{
-        value: text,
-        onChange: setText,
-        label: t("console.enrollment.trials.search"),
-        placeholder: t("console.enrollment.trials.searchPlaceholder"),
-      }}
-      title={t("console.enrollment.trials.title")}
-      variant="canvas"
-      views={
-        <ViewSegment
-          ariaLabel={t("console.enrollment.trials.view")}
-          options={[
-            { id: "board", label: t("console.enrollment.trials.viewBoard") },
-            { id: "list", label: t("console.enrollment.trials.viewList") },
-            { id: "sessions", label: t("console.enrollment.trials.viewSessions") },
-          ]}
-          value={view}
-          onChange={setView}
-        />
-      }
-    >
-      <div className="flex h-full min-h-0 flex-col gap-3">
-        {board ? <AccessNote access={trialAccess(board.can, teamScoped)} /> : null}
-        {board ? (
-          <KpiStrip label={t("console.analytics.list.trials")}>
-            <MetricKpi
-              label={labels.stage("invited")}
-              value={byStage("invited")}
-              {...toggle("invited")}
-            />
-            <MetricKpi
-              detail={t("console.analytics.list.awaitingDecision")}
-              label={labels.stage("attended")}
-              tone={byStage("attended") ? "warning" : undefined}
-              value={byStage("attended")}
-              {...toggle("attended")}
-            />
-            <MetricKpi
-              detail={t("console.analytics.list.offerRate", {
-                rate: decided ? Math.round((byStage("offer") / decided) * 100) : 0,
-              })}
-              label={labels.stage("offer")}
-              value={byStage("offer")}
-              {...toggle("offer")}
-            />
-            <MetricKpi
-              label={t("console.analytics.list.upcomingTrialSessions")}
-              value={slots.filter((x) => !x.past).length}
-              isActive={view === "sessions"}
-              onPress={() => setView(view === "sessions" ? "board" : "sessions")}
-            />
-          </KpiStrip>
+          ) : undefined
+        }
+        title={t("console.enrollment.trials.title")}
+      />
+      {board ? <AccessNote access={trialAccess(board.can, teamScoped)} /> : null}
+      {/* One toolbar line: search, the team, and Board / List / Sessions. */}
+      <div className="flex flex-wrap items-center gap-2" role="search">
+        <SearchField
+          aria-label={t("console.enrollment.trials.search")}
+          className="w-full sm:w-72"
+          value={text}
+          onChange={setText}
+        >
+          <SearchField.Group className="md:h-8">
+            <SearchField.SearchIcon />
+            <SearchField.Input placeholder={t("console.enrollment.trials.searchPlaceholder")} />
+            <SearchField.ClearButton />
+          </SearchField.Group>
+        </SearchField>
+        {board && board.teams.length > 0 ? (
+          <TeamChip
+            allLabel={allOf("team", t("console.enrollment.trials.allTeams"))}
+            label={t("console.enrollment.trials.team")}
+            teams={board.teams}
+            value={team}
+            onChange={setPicked}
+          />
         ) : null}
-        <div className="flex min-h-0 flex-1 flex-col">
-          {q.isPending ? (
-            <RowsSkeleton label={t("console.enrollment.trials.loading")} />
-          ) : q.isError ? (
-            <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
-          ) : view === "list" ? (
-            <TrialList
-              board={board!}
-              candidates={candidates}
-              teamScoped={teamScoped}
-              onOpen={(c) => void navigate(c.id)}
-            />
-          ) : view === "board" ? (
-            candidates.length ? (
-              <TrialStageBoard
-                board={board!}
-                candidates={candidates}
-                teamScoped={teamScoped}
-                onOpen={(c) => void navigate(c.id)}
-              />
-            ) : (
-              <EmptyState
-                illustration="onboarding"
-                title={t("console.enrollment.trials.empty")}
-                why={
-                  board!.can.invite
-                    ? t("console.enrollment.trials.emptyInvite")
-                    : t("console.enrollment.trials.emptyCoach")
-                }
-              />
-            )
-          ) : (
-            <Sessions
-              board={board!}
-              leadBookings={leadBookings}
-              slots={slots}
-              onInvite={(s) => void navigate(`invite?slot=${s.id}`)}
-            />
-          )}
+        <div className="ms-auto">
+          <ViewSegment
+            ariaLabel={t("console.enrollment.trials.view")}
+            options={[
+              { id: "board", label: t("console.enrollment.trials.viewBoard") },
+              { id: "list", label: t("console.enrollment.trials.viewList") },
+              { id: "sessions", label: t("console.enrollment.trials.viewSessions") },
+            ]}
+            value={view}
+            onChange={setView}
+          />
         </div>
       </div>
-    </PageShell>
+      {board && chosenTeam ? (
+        <TeamBand
+          board={board}
+          team={chosenTeam}
+          onInvite={(s) => void navigate(`invite?slot=${s.id}`)}
+        />
+      ) : null}
+      {!board ? (
+        q.isError ? (
+          <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
+        ) : (
+          <RowsSkeleton label={t("console.enrollment.trials.loading")} />
+        )
+      ) : view === "list" ? (
+        <TrialList
+          board={board}
+          candidates={candidates}
+          teamScoped={teamScoped}
+          onOpen={(c) => void navigate(c.id)}
+        />
+      ) : view === "board" ? (
+        candidates.length ? (
+          <TrialStageBoard
+            board={board}
+            candidates={candidates}
+            teamScoped={teamScoped}
+            onOpen={(c) => void navigate(c.id)}
+          />
+        ) : (
+          <EmptyState
+            illustration="onboarding"
+            title={t("console.enrollment.trials.empty")}
+            why={
+              board.can.invite
+                ? t("console.enrollment.trials.emptyInvite")
+                : t("console.enrollment.trials.emptyCoach")
+            }
+          />
+        )
+      ) : (
+        <Sessions
+          board={board}
+          leadBookings={leadBookings}
+          slots={slots}
+          onInvite={(s) => void navigate(`invite?slot=${s.id}`)}
+        />
+      )}
+    </div>
+  );
+}
+
+/** The team as a chip with a menu ("Team: U12 Girls"): every team the caller runs trials for. */
+function TeamChip({
+  label,
+  allLabel,
+  teams,
+  value,
+  onChange,
+}: {
+  label: string;
+  allLabel: string;
+  teams: TrialBoard["teams"];
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const current = teams.find((x) => x.id === value)?.name;
+  const text = current ? `${label}: ${current}` : allLabel;
+  return (
+    <Dropdown>
+      <Button
+        aria-label={text}
+        className={clsx(
+          "h-8 shrink-0 gap-1.5 rounded-full border px-3 type-small max-md:h-11",
+          current ? "border-accent bg-accent-soft font-semibold" : "border-border bg-surface",
+        )}
+        size="sm"
+        variant="secondary"
+      >
+        <span className="max-w-56 truncate">{text}</span>
+        <ChevronDown aria-hidden className="size-3.5" />
+      </Button>
+      <Dropdown.Popover className="max-h-80 min-w-[220px]" placement="bottom start">
+        <Dropdown.Menu
+          aria-label={label}
+          disallowEmptySelection
+          selectedKeys={new Set([value])}
+          selectionMode="single"
+          onAction={(key) => onChange(String(key))}
+        >
+          {[{ id: ALL, name: allLabel, branchName: "" }, ...teams].map((o) => (
+            <Dropdown.Item key={o.id} id={o.id} textValue={o.name}>
+              <Label>{o.name}</Label>
+              {o.branchName ? <Description>{o.branchName}</Description> : null}
+              <Dropdown.ItemIndicator />
+            </Dropdown.Item>
+          ))}
+        </Dropdown.Menu>
+      </Dropdown.Popover>
+    </Dropdown>
+  );
+}
+
+/**
+ * The chosen team in one band (TrialsBoard): the team and where it trains; its places (for who
+ * may read the waitlist); and its next trial session with Invite to this session and the video.
+ */
+function TeamBand({
+  board,
+  team,
+  onInvite,
+}: {
+  board: TrialBoard;
+  team: TrialBoard["teams"][number];
+  onInvite: (s: TrialSlotView) => void;
+}) {
+  const t = useT();
+  const canReadPlaces = useCareCan("waitlist.manage");
+  const next = nextSlotFor(board.slots, team.id);
+  return (
+    <Card
+      aria-label={t("console.enrollment.trials.band.label", { team: team.name })}
+      className="grid gap-0 p-0 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_minmax(0,1.2fr)]"
+      role="region"
+    >
+      <div className="min-w-0 space-y-1.5 p-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <TeamTag name={team.name} sportKey={team.sportKey} />
+          <span className="type-small text-muted">{sport(team.sportKey).name}</span>
+        </div>
+        <p className="type-small text-muted">{team.branchName}</p>
+      </div>
+      <div className="min-w-0 border-t border-separator p-4 md:border-s md:border-t-0">
+        {canReadPlaces ? (
+          <TeamPlacesCell teamId={team.id} teamName={team.name} />
+        ) : (
+          <p className="type-small text-muted">
+            {t("console.enrollment.trials.band.placesHidden")}
+          </p>
+        )}
+      </div>
+      <div className="min-w-0 space-y-2 border-t border-separator p-4 md:border-s md:border-t-0">
+        {next ? (
+          <>
+            <p className="type-small font-semibold tabular-nums">{when(next)}</p>
+            <p className="type-small text-muted [overflow-wrap:anywhere]">
+              {next.venue} ·{" "}
+              {t("console.enrollment.trials.invitedOf", {
+                invited: next.invited,
+                capacity: next.capacity,
+              })}
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              {board.can.invite && next.invited < next.capacity ? (
+                <Button size="sm" variant="secondary" onPress={() => onInvite(next)}>
+                  {t("console.enrollment.trials.inviteToSession")}
+                </Button>
+              ) : null}
+              <TrialVideoLink slotId={next.id} />
+            </div>
+          </>
+        ) : (
+          <p className="type-small text-muted">{t("console.enrollment.trials.band.noSession")}</p>
+        )}
+      </div>
+    </Card>
+  );
+}
+
+/** "Places left": the team's places from the waitlist read (capacity, enrolled, held, waiting). */
+function TeamPlacesCell({ teamId, teamName }: { teamId: string; teamName: string }) {
+  const t = useT();
+  const q = useAdminWaitlist();
+  const places = q.data?.teams.find((x) => x.team.id === teamId);
+  if (!places)
+    return <p className="type-small text-muted">{t("console.enrollment.trials.band.places")}</p>;
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between gap-2">
+        <span className="type-small font-semibold">
+          {t("console.enrollment.trials.band.places")}
+        </span>
+        <span className="type-small font-semibold tabular-nums">
+          {t("console.enrollment.trials.band.left", { count: places.free })}
+        </span>
+      </div>
+      <FillMeter
+        label={t("console.enrollment.trials.band.meter", { team: teamName })}
+        max={places.capacity}
+        value={placesTaken(places)}
+        valueText={t("console.enrollment.trials.band.left", { count: places.free })}
+      />
+      <p className="type-small text-muted tabular-nums">
+        {t("console.enrollment.trials.band.placesLine", {
+          capacity: places.capacity,
+          enrolled: places.enrolled,
+          held: places.openOffers,
+          waiting: places.waiting,
+        })}
+      </p>
+    </div>
   );
 }
 

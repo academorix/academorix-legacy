@@ -25,7 +25,8 @@ async function academy(tag: string) {
     scopeConfig: { enabled: ["academy", "team"] },
   });
   await tenancy.setAcademyPlan(
-    { plan: "pro", status: "active" },
+    // Business includes custom domains (since ACA-750 Pro needs the Own domain add-on).
+    { plan: "business", status: "active" },
     {
       authData: authAs({ tenantID: t.tenantId, grants: [grant("owner", t.rootPath)] }),
     },

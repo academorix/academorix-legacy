@@ -396,7 +396,14 @@ describe("custom domains: plan entitlement (row 20.40)", () => {
     expect(pro?.details?.fields?.[0]).toEqual({ field: "plan_feature", message: "customDomains" });
 
     // The add-on running (here an Ops grant) opens it on Pro, and on Starter.
-    await tenancy.startAddOn({ tenantId: C.tenantId, addOn: "own_domain", source: "operator" });
+    // An operator grant names who made it (add-ons.ts): a Platform Operator's usr_ id.
+    const ops = authAs({ tenantID: null, operator: true, name: "Ops Operator" });
+    await tenancy.startAddOn({
+      tenantId: C.tenantId,
+      addOn: "own_domain",
+      source: "operator",
+      by: ops.userID,
+    });
     const d = await tenancy.addCustomDomain({ idempotencyKey: idem(), hostname: host }, C.owner);
     expect(d.status).toBe("pending");
     await tenancy.setAcademyPlan({ plan: "starter", status: "active" }, C.owner);

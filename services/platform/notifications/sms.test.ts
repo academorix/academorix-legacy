@@ -756,9 +756,9 @@ describe("delivery through the port (Property 1, 9; 6.4, 7.7, 7.8)", () => {
     const hash = sk.toHash!;
     const sql = async (q: string, p: unknown[] = []) =>
       withTenant(await getOrm(), { tenantID: W.tenantId }, (em) => em.execute(q, p));
-    // Guardian A shares the number and was texted at it; guardian B's deliveries carry no hash
-    // (the shape before the hash moved ahead of the STOP check), so the delivery log alone
-    // doesn't show the number as shared.
+    // Guardian A shares the number and was texted at it; guardian B's deliveries carry no hash and
+    // B has no contact_members link to it (the shape before the hash moved ahead of the STOP check
+    // and before ACA-2211's links), so the delivery log alone doesn't show the number as shared.
     const a = newPublicId("user");
     const t = fromPublicId("tenant", W.tenantId);
     const ntf = fromPublicId("notification", newPublicId("notification"));
@@ -775,6 +775,16 @@ describe("delivery through the port (Property 1, 9; 6.4, 7.7, 7.8)", () => {
     await sql(`UPDATE deliveries SET to_hash = NULL WHERE recipient_user_id = ?::uuid`, [
       fromPublicId("user", guardian),
     ]);
+    // attemptSms links B to the hash before the STOP check (ACA-2211); the legacy shape has no link.
+    await sql(`DELETE FROM contact_members WHERE tenant_id = ?::uuid AND user_id = ?::uuid`, [
+      t,
+      fromPublicId("user", guardian),
+    ]);
+    const links = (await sql(
+      `SELECT count(*)::int AS n FROM contact_members WHERE to_hash = ? AND user_id <> ?::uuid`,
+      [hash, fromPublicId("user", a)],
+    )) as { n: number }[];
+    expect(links[0]!.n).toBe(0);
     // Guardian A is erased.
     expect((await onAccountErased({ version: 1, userId: a })).hashes).toBe(1);
     const stop = (await sql(

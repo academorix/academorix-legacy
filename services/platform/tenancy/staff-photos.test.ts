@@ -1359,7 +1359,17 @@ describe("SP-8: a staff member removes their own approved photo", () => {
       expect.objectContaining({ field: "status", before: "approved", after: "missing" }),
     );
     expect(event.target.label ?? null).toBeNull();
-    expect(JSON.stringify(event)).not.toMatch(/fil_|Mona/);
+    // The actor is the member who removed it, as on every audit line (actorOf, lib/audit.ts); the
+    // record itself carries ids and status words only, never the person's name or the file.
+    expect(event.actor).toEqual({
+      userId: M.userId,
+      personId: null,
+      name: "Mona Mine",
+      role: "coach",
+      onBehalfOf: null,
+    });
+    expect(JSON.stringify(event)).not.toMatch(/fil_/);
+    expect(JSON.stringify({ ...event, actor: null })).not.toMatch(/fil_|Mona/);
 
     // A retry and a second removal change nothing and record nothing more.
     expect((await removeMine(M.auth, key)).status).toBe("missing");

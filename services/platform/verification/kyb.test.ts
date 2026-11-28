@@ -172,6 +172,8 @@ describe("business verification (KYB)", () => {
     expect(await verification.businessVerified({ authData: A.owner })).toEqual({
       verified: false,
       status: "not_started",
+      // ACA-704 (ID-D18): the moments KYB is required before, by default.
+      requiredBefore: ["first_payout", "connect_paid_plan"],
     });
     await deliver(t, biz, await attempt(t, biz), "verified");
     expect(await statusOf(t, biz)).toMatchObject({
@@ -188,6 +190,8 @@ describe("business verification (KYB)", () => {
     expect(await verification.businessVerified({ authData: A.owner })).toEqual({
       verified: true,
       status: "verified",
+      // ACA-704 (ID-D18): the moments KYB is required before, by default.
+      requiredBefore: ["first_payout", "connect_paid_plan"],
     });
     expect((await verification.businessVerified({ authData: B.owner })).verified).toBe(false);
   });

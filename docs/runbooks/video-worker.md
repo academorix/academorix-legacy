@@ -410,9 +410,16 @@ no job exists, every runner flag stays `"fake"` and both new switches stay off.
 | US fallback | `video.gpu.usFallback` (global, off) | Off: the EU job only. On: the US job when the EU job refuses a run for capacity (429, `RESOURCE_EXHAUSTED`, `UNAVAILABLE`; never a permission error), or while the EU job isn't wired |
 | Regions | `cloudrun-client.ts` | The CPU job may only be in me-central1; a GPU client only in europe-west4 or us-central1, asked for exactly; an execution is accepted only under its own job, region and the project id or the configured project number |
 | Signed URL | `batch-runner.ts` `start`, `services/platform/files/video-job-ttl.ts` | The GPU job's one GET URL lives 15 minutes (the CPU job keeps the hour), signed keylessly by the API's service account (IAM `signBlob`) |
-| Worker | `worker/batch.py` signed-url mode, `Dockerfile.gpu` | One https Cloud Storage URL only, read into `/scratch` (RAM), TMPDIR there too, only `result.json` and a clip job's MP4s uploaded (never to `raw/`), every entry under `/scratch` deleted in a `finally` |
-| Disclosure | `processing-place.ts` (`processedIn`), `ProcessedInNotice` (console, mobile) | "Analysed on secure servers in the EU" (or "in the US") on match review and the phone's results and family summary; nothing for Doha or the demo engine |
+| Worker | `worker/batch.py` signed-url mode, `Dockerfile.gpu` | One https Cloud Storage URL only, read into `/scratch` (RAM), TMPDIR there too, only `result.json` and a clip job's MP4s uploaded (never to `raw/`), every entry under `/scratch` deleted in a `finally` (also on SIGTERM). `/scratch` must be a mounted volume (`os.path.ismount`): a plain directory of the image's disk stops the job before `start`, so nothing is read |
+| Disclosure | `processing-place.ts` (`processedIn`), `processed-in-reads.ts`, `ProcessedInNotice` (console, mobile) | "Analysed on secure servers in the EU" (or "in the US") beside every video analysis output: match review (only with results), the phone's results, who is who and family summary, highlight reels, skills scores and boards, trial-day sessions, trialists and clips; only from the succeeded run whose result is shown; nothing for Doha, the demo engine or a run that has not succeeded. The second line says the video stays stored in Qatar (Doha) |
 | Build-context guard | `workers/video-analysis/.dockerignore`, `tests/test_build_context.py` | No footage, weights, data or `.env*` file can reach any worker image; Dockerfiles copy code only |
+
+**An unused grant to remove later.** `infra/gcp-vision/storage.tf` (branch `feat/vision-gcp-infra-2026-11-27`)
+gives the GPU job's account `roles/storage.objectCreator` on the Doha video bucket's `derived/` prefix ("gpu job
+writes job outputs only"), and `gpu.tf`'s header says it writes `result.json` there. The worker never uses it: in
+signed-url mode everything it uploads goes through the API's signed PUT URLs to the job's outputs, and its own
+identity writes nothing. The grant is removable (with its check in `tests/vision.tftest.hcl`) on the infra branch;
+this branch changes no Terraform.
 
 **Weights in images: none.** No image ships model weights. The generic RF-DETR Small COCO checkpoint
 (Apache-2.0, ADR 0042 and 0073) is downloaded at job start from the Doha models bucket and checked against

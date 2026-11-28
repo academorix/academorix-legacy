@@ -509,13 +509,20 @@ def gpu_settings(scratch, **kw) -> batch.Settings:
     )
 
 
+def mounted(monkeypatch, path) -> None:
+    """Make ``path`` read as a mounted volume, as the GPU job's in-memory ``emptyDir`` at /scratch is."""
+    real = os.path.ismount
+    monkeypatch.setattr(batch.os.path, "ismount", lambda p: os.path.normpath(str(p)) == str(path) or real(p))
+
+
 @pytest.fixture
-def volume(tmp_path):
-    """A scratch volume with a stale entry, next to a directory that must stay untouched."""
+def volume(tmp_path, monkeypatch):
+    """A mounted scratch volume with a stale entry, next to a directory that must stay untouched."""
     scratch = tmp_path / "scratch"
     scratch.mkdir()
     (scratch / "stale-from-an-earlier-attempt").write_bytes(b"x")
     (tmp_path / "outside").mkdir()
+    mounted(monkeypatch, scratch)
     return tmp_path, scratch
 
 
@@ -631,6 +638,69 @@ def test_gpu_job_without_its_volume_reads_nothing(tmp_path):
     io.download = lambda *a: pytest.fail("no video without the in-memory volume")
     assert batch.run(gpu_settings(tmp_path / "missing"), io) == 4
     assert svc.calls == [], "not even start"
+
+
+def test_gpu_job_stops_before_start_when_scratch_is_not_a_mounted_volume(tmp_path):
+    """A /scratch that is only a directory of the image's disk is refused: the copy would land on disk."""
+    plain = tmp_path / "scratch"
+    plain.mkdir()
+    assert not os.path.ismount(plain)
+    svc = GcsService()
+    io = make_io(svc)
+    io.download = lambda *a: pytest.fail("no video on the image's disk")
+    assert batch.run(gpu_settings(plain), io) == 4
+    assert svc.calls == [], "not even start: no signed URL is asked for"
+    assert os.listdir(plain) == [], "no work directory was made on the disk"
+
+
+def test_the_scratch_volume_must_be_a_mount_and_never_a_link(tmp_path, monkeypatch):
+    vol, plain, link = tmp_path / "vol", tmp_path / "plain", tmp_path / "link"
+    vol.mkdir()
+    plain.mkdir()
+    os.symlink(vol, link)
+    mounted(monkeypatch, vol)
+    assert batch.is_scratch_volume(str(vol)) is True
+    assert batch.is_scratch_volume(str(plain)) is False
+    assert batch.is_scratch_volume(str(link)) is False, "a link to a volume is not the volume"
+    assert batch.is_scratch_volume(str(tmp_path / "missing")) is False
+    assert batch.is_scratch_volume(None) is False
+    assert batch.is_scratch_volume("") is False
+
+
+def test_gpu_job_sigterm_empties_the_scratch_volume(volume, monkeypatch):
+    """Cloud Run stops a task with SIGTERM (timeout, cancel): the transient copy and frames still go."""
+    root, scratch = volume
+    monkeypatch.setenv("TMPDIR", "/tmp")
+    svc, seen = GcsService(), {}
+
+    def analyse(job, out, w):
+        # Frames in the volume, a real child process as in production, then the SIGTERM mid-analysis.
+        open(os.path.join(os.environ["TMPDIR"], "frame-0001.jpg"), "wb").write(b"frame")
+        p = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
+        batch._children.add(p)
+        seen.update(p=p, entries=sorted(os.listdir(scratch)), video=os.path.join(os.path.dirname(job), "input.video"))
+        os.kill(os.getpid(), signal.SIGTERM)
+        p.wait()  # interrupted by the handler
+        return 0
+
+    old = {s: signal.getsignal(s) for s in (signal.SIGTERM, signal.SIGINT)}
+    batch.install_stop_handlers()
+    try:
+        with pytest.raises(SystemExit) as e:
+            batch.run(gpu_settings(scratch), make_io(svc, analyse=analyse))
+    finally:
+        for s, h in old.items():
+            signal.signal(s, h)
+    assert e.value.code == 128 + signal.SIGTERM
+    # While it ran, the video copy was in the volume (beside the stale entry); afterwards nothing is.
+    assert len(seen["entries"]) == 2
+    assert batch.within(str(scratch), seen["video"])
+    assert seen["p"].poll() is not None, "the analysis process was stopped"
+    assert os.listdir(scratch) == [], "the transient video, its frames and the stale entry are deleted"
+    assert sorted(os.listdir(root)) == ["outside", "scratch"] and os.listdir(root / "outside") == []
+    assert svc.uploads == [], "nothing left the volume"
+    assert os.environ["TMPDIR"] == "/tmp"
+    assert not batch._children
 
 
 def test_clear_scratch_empties_the_volume_without_following_links(tmp_path):

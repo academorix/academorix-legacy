@@ -50,7 +50,9 @@ else (several parts, plain http, another host). Everything the job writes lives 
 directory, and ``TMPDIR`` for the analysis processes (frames). Only ``result.json`` (and a clip job's
 named MP4s) leave it, through the API's signed PUT URLs to Doha, never to a ``raw/`` path. When the
 job ends, success or failure (also on SIGTERM), every entry under ``VIDEO_SCRATCH_DIR`` is deleted in
-the same ``finally``; the volume itself ends with the instance.
+the same ``finally``; the volume itself ends with the instance. ``VIDEO_SCRATCH_DIR`` must be a mounted
+volume (``os.path.ismount``), not a plain directory of the image's disk: without the mount the job
+stops before ``start``, so no URL is asked for and nothing is read.
 
 Every call is signed: ``X-Video-Signature`` = hex HMAC-SHA256(key, ``<ts>\\n<nonce>\\n<sha256
 of the body>``). The service refuses a stale timestamp (5 minutes) and a nonce it has seen, so a
@@ -228,6 +230,12 @@ def within(root: str, path: str) -> bool:
     root_real = os.path.realpath(root)
     real = os.path.realpath(path)
     return real == root_real or real.startswith(root_real + os.sep)
+
+
+def is_scratch_volume(path: Optional[str]) -> bool:
+    """The scratch path is its own mounted volume (the in-memory ``emptyDir``), not a link and not a
+    plain directory on the image's disk, where a transient copy of the video must never land."""
+    return bool(path) and os.path.isdir(path) and not os.path.islink(path) and os.path.ismount(path)
 
 
 def clear_scratch(scratch: Optional[str]) -> None:
@@ -633,8 +641,9 @@ def run(s: Settings, io: IO) -> int:
     """One job end to end. Returns the process exit code (0 only when the result was accepted)."""
     cb = Callback(s, io)
     signed = s.source == "signed-url"
-    if signed and not (s.scratch_dir and os.path.isdir(s.scratch_dir) and not os.path.islink(s.scratch_dir)):
-        # No in-memory volume: nothing may be read, so not even start is called (the poll settles it).
+    if signed and not is_scratch_volume(s.scratch_dir):
+        # No in-memory volume mounted there (a missing directory, a link, or a plain directory on the
+        # image's disk): nothing may be read, so not even start is called (the poll settles it).
         io.log("video-batch: no scratch volume")
         return 4
     work = tempfile.mkdtemp(prefix="vjob-", dir=s.scratch_dir if signed else s.work_root)

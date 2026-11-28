@@ -775,7 +775,15 @@ describe("delivery through the port (Property 1, 9; 6.4, 7.7, 7.8)", () => {
     await sql(`UPDATE deliveries SET to_hash = NULL WHERE recipient_user_id = ?::uuid`, [
       fromPublicId("user", guardian),
     ]);
-    // attemptSms links B to the hash before the STOP check (ACA-2211); the legacy shape has no link.
+    // attemptSms links B to the hash before the STOP check: 34d3c0a6b1 "fix(notifications): erasure
+    // follow-ups: links, provider ids, queued race, STOP owner (ACA-2211)". The STOP-skipped delivery
+    // above really linked B; this case then strips the link back to the legacy shape (no link).
+    const linkedB = (await sql(
+      `SELECT count(*)::int AS n FROM contact_members
+        WHERE tenant_id = ?::uuid AND channel = 'sms' AND to_hash = ? AND user_id = ?::uuid`,
+      [t, hash, fromPublicId("user", guardian)],
+    )) as { n: number }[];
+    expect(linkedB[0]!.n).toBe(1);
     await sql(`DELETE FROM contact_members WHERE tenant_id = ?::uuid AND user_id = ?::uuid`, [
       t,
       fromPublicId("user", guardian),

@@ -1359,8 +1359,10 @@ describe("SP-8: a staff member removes their own approved photo", () => {
       expect.objectContaining({ field: "status", before: "approved", after: "missing" }),
     );
     expect(event.target.label ?? null).toBeNull();
-    // The actor is the member who removed it, as on every audit line (actorOf, lib/audit.ts); the
-    // record itself carries ids and status words only, never the person's name or the file.
+    // The actor is the member who removed it, named as on every audit line by actorOf in lib/audit.ts:
+    // 53fe674bbf "feat(support): consented, audited support access (spec 046) — backend + contract"
+    // (the actor's name field dates from 162d5ff865 "feat(backend): Encore + MikroORM services for
+    // every module"). The record itself carries ids and status words only, never the name or the file.
     expect(event.actor).toEqual({
       userId: M.userId,
       personId: null,

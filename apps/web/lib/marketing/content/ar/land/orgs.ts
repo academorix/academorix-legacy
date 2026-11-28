@@ -1,3 +1,8 @@
+import { DATA_LOCATION } from "@academorix/domain/company-facts";
+
+const DL_EN = DATA_LOCATION.en;
+const DL_AR = DATA_LOCATION.ar;
+
 /**
  * Arabic for the "orgs" area of the 2026-11 redesign. See `../index.ts` for the voice and the
  * rules. Only strings no other part of the dictionary has: the same English text never gets two
@@ -6,8 +11,7 @@
 export const STRINGS: Record<string, string> = {
   // Hero
   "Academorix for academy groups and authorities": "Academorix لمجموعات الأكاديميات والهيئات",
-  "One organization above every academy and branch you run. Figures add up across them, each academy keeps its own records, and every record stays in our hosting region.":
-    "منظمة واحدة فوق كل أكاديمية وفرع تديره. الأرقام تُجمع عبرها، وتحتفظ كل أكاديمية بسجلاتها، وكل سجل يبقى في منطقة الاستضافة لدينا.",
+  [`One organization above every academy and branch you run. Figures add up across them, each academy keeps its own records, and every record is stored ${DL_EN.short}.`]: `منظمة واحدة فوق كل أكاديمية وفرع تديره. الأرقام تُجمع عبرها، وتحتفظ كل أكاديمية بسجلاتها، وكل سجل مخزّن ${DL_AR.short}.`,
   "Academorix for Enterprise": "Academorix لخطة Enterprise",
   "Groups, federations and authorities": "المجموعات والاتحادات والهيئات",
   "Security and residency": "الأمان وموقع البيانات",
@@ -147,7 +151,7 @@ export const STRINGS: Record<string, string> = {
     "أسطر التدقيق تُسجَّل، والكشف يتطلب سبباً ويُسجَّل أيضاً. تسجيل الدخول الموحّد متاح للهيئات في المرحلة التجريبية.",
 
   // Security
-  "Kept in one hosting region, opened on the record": "محفوظة في منطقة استضافة واحدة، وتُفتح بسجل",
+  [`${DL_EN.label}, opened on the record`]: `${DL_AR.label}، وتُفتح بسجل`,
   "Academies trust you with children's records, and you trust us with them. Here is where they live and who can open them.":
     "تأتمنك الأكاديميات على سجلات الأطفال، وتأتمننا أنت عليها. هنا ترى أين تُحفظ ومن يستطيع فتحها.",
   "Each academy isolated in the application, and again by the database":
@@ -169,8 +173,7 @@ export const STRINGS: Record<string, string> = {
     "الوقائع التي يحتاجها الطلب فقط، بعد حذف بيانات التواصل. أوقفه فتتوقف هذه المعالجة، ويستمر كل شيء آخر.",
   "Processed in the US or EU": "تُعالَج في الولايات المتحدة أو الاتحاد الأوروبي",
   "Website forms": "نماذج الموقع",
-  "Entries pass through the edge on the way and are stored only in our hosting region.":
-    "تمرّ الإدخالات عبر الحافة في طريقها، ولا تُخزَّن إلا في منطقة الاستضافة لدينا.",
+  [`Entries pass through the edge on the way and are stored only ${DL_EN.short}.`]: `تمرّ الإدخالات عبر الحافة في طريقها، ولا تُخزَّن إلا ${DL_AR.short}.`,
   "Passes through the edge": "تمرّ عبر الحافة",
   "Academorix support": "دعم Academorix",
   "Sees an academy only after the academy allows it, for a set time, and every request is recorded.":

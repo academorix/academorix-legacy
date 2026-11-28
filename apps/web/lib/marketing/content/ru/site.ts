@@ -1,3 +1,8 @@
+import { DATA_LOCATION } from "@academorix/domain/company-facts";
+
+const DL_EN = DATA_LOCATION.en;
+const DL_RU = DATA_LOCATION.ru;
+
 /**
  * Russian: site-wide copy (siteSettings): header, footer, forms, notices, consent. See `./index.ts` for the voice and the rules.
  */
@@ -376,9 +381,7 @@ export const STRINGS: Record<string, string> = {
   "Illustration: {child}'s training moves through {stages}; a card confirms {child} was collected by {by} at {time}, {method}.":
     "Иллюстрация: тренировка {child} проходит этапы {stages}; карточка подтверждает, что {child} забрал(а) {by} в {time}, {method}.",
   "{child} is collected": "{child} передан(а)",
-  "Diagram: inside the hosting region (Google Cloud, Doha, Qatar) sit {stores}. Only opaque ids go to product analytics; children's names, photos and medical notes never go to product analytics.":
-    "Схема: внутри региона размещения (Google Cloud, Доха, Катар) находятся {stores}. В продуктовую аналитику попадают только обезличенные идентификаторы; имена, фото и медицинские заметки детей в продуктовую аналитику никогда не попадают.",
-  "Hosting region: Doha, Qatar": "Регион размещения: Доха (Катар)",
+  [`Diagram: on Google Cloud ${DL_EN.short} sit {stores}. Only opaque ids go to product analytics; children's names, photos and medical notes never go to product analytics.`]: `Схема: в Google Cloud ${DL_RU.short} находятся {stores}. В продуктовую аналитику попадают только обезличенные идентификаторы; имена, фото и медицинские заметки детей в продуктовую аналитику никогда не попадают.`,
   "No names, photos or medical notes": "Без имён, фото и медицинских заметок",
   "Live pickup": "Передача в реальном времени",
   "By {by} at {time}": "{by} в {time}",

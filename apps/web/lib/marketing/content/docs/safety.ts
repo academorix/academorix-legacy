@@ -5,6 +5,9 @@
  * audit or regulator approval. Example children: first names only, no school or location.
  */
 import type { PageDoc, SafetyHighlightSection } from "../schema";
+import { DATA_LOCATION } from "@academorix/domain/company-facts";
+
+const DL_EN = DATA_LOCATION.en;
 
 const TRUST: PageDoc = {
   _type: "page",
@@ -60,7 +63,7 @@ const TRUST: PageDoc = {
         {
           icon: "database",
           title: "Backups and recovery",
-          body: "Data is backed up automatically in the same hosting region.",
+          body: `Data is backed up automatically ${DL_EN.short}.`,
         },
         {
           icon: "persons",

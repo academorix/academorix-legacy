@@ -34185,6 +34185,7 @@
   "console.brand.studio.crest.upload.light": "ارفع شعارك",
   "console.brand.studio.crest.upload.dark": "ارفع نسخة داكنة",
   "console.brand.studio.crest.replaceA11y": "استبدال الشعار: {slot}",
+  "console.brand.studio.crest.cancelReplaceA11y": "إلغاء استبدال الشعار: {slot}",
   "console.brand.studio.crest.removeA11y": "إزالة الشعار: {slot}",
   "console.brand.studio.crest.plate": "لا توجد بعد. يظهر الشعار الفاتح على لوحة فاتحة ليبقى واضحًا.",
   "console.brand.studio.crest.noneYet": "لا يوجد بعد. يظهر اسم أكاديميتك حتى تضيف شعارًا.",

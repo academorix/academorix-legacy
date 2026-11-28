@@ -34030,6 +34030,7 @@
   "console.brand.studio.crest.upload.light": "Subir tu escudo",
   "console.brand.studio.crest.upload.dark": "Subir una versión oscura",
   "console.brand.studio.crest.replaceA11y": "Sustituir el escudo: {slot}",
+  "console.brand.studio.crest.cancelReplaceA11y": "Cancelar la sustitución del escudo: {slot}",
   "console.brand.studio.crest.removeA11y": "Quitar el escudo: {slot}",
   "console.brand.studio.crest.plate": "Todavía no. El escudo claro se muestra sobre una placa clara para que siga visible.",
   "console.brand.studio.crest.noneYet": "Todavía no. Se muestra el nombre de tu academia hasta que añadas un escudo.",

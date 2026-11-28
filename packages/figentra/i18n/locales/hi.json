@@ -33973,6 +33973,7 @@
   "console.brand.studio.crest.upload.light": "अपना चिह्न अपलोड करें",
   "console.brand.studio.crest.upload.dark": "गहरा संस्करण अपलोड करें",
   "console.brand.studio.crest.replaceA11y": "चिह्न बदलें: {slot}",
+  "console.brand.studio.crest.cancelReplaceA11y": "चिह्न बदलना रद्द करें: {slot}",
   "console.brand.studio.crest.removeA11y": "चिह्न हटाएँ: {slot}",
   "console.brand.studio.crest.plate": "अभी नहीं। हल्का चिह्न हल्की प्लेट पर दिखता है ताकि दिखाई देता रहे।",
   "console.brand.studio.crest.noneYet": "अभी नहीं। चिह्न जोड़ने तक आपकी अकादमी का नाम दिखता है।",

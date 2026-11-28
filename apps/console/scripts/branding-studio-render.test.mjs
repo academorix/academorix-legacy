@@ -10,6 +10,7 @@
  *   3. "Readable everywhere": six rows, each state carried by a word (never colour alone).
  *   4. The crest: one drop zone per image with the limits in words; none for a read-only viewer.
  *   5. The wall's samples speak their own language (Arabic) while the console around them stays English.
+ *   6. Replace / Cancel: the accessible name holds the words the button shows in both states (WCAG 2.5.3).
  */
 import assert from "node:assert/strict";
 import { join } from "node:path";
@@ -37,6 +38,7 @@ let EMPTY_TENANT_THEME;
 let BrandingEditor;
 let ReadableCard;
 let CrestCard;
+let CrestSlotActions;
 let en;
 let SampleLocale;
 let useI18n;
@@ -85,7 +87,9 @@ before(async () => {
   ({ ReadableCard } = await load(
     "/src/components/dashboard/settings/branding-studio/readable-card.tsx",
   ));
-  ({ CrestCard } = await load("/src/components/dashboard/settings/branding-studio/crest-card.tsx"));
+  ({ CrestCard, CrestSlotActions } = await load(
+    "/src/components/dashboard/settings/branding-studio/crest-card.tsx",
+  ));
 });
 
 after(async () => {
@@ -316,5 +320,32 @@ describe("Samples in their own language (5)", () => {
     );
     assert.match(byTestId(html, "outside"), /lang="en"[^>]*>Sign in</);
     assert.match(byTestId(html, "inside"), /lang="ar"[^>]*>تسجيل الدخول</);
+  });
+});
+
+describe("Replace and Cancel keep their visible words in the name (6)", () => {
+  const actions = (replacing) =>
+    render(
+      h(CrestSlotActions, {
+        name: "On light backgrounds",
+        replacing,
+        onToggleReplace: () => undefined,
+        onRemove: () => undefined,
+      }),
+    );
+  const buttons = (html) =>
+    [...html.matchAll(/<button\b[^>]*>[\s\S]*?<\/button>/g)].map((m) => m[0]);
+
+  it('at rest: Replace, named "Replace the crest: …"', () => {
+    const [replace] = buttons(actions(false));
+    assert.match(replace ?? "", /aria-label="Replace the crest: On light backgrounds"/);
+    assert.match(replace ?? "", new RegExp(`>${words("console.onb.branding.logos.replace")}<`));
+  });
+
+  it('while replacing: Cancel, named "Cancel replacing the crest: …"', () => {
+    const [cancel, remove] = buttons(actions(true));
+    assert.match(cancel ?? "", /aria-label="Cancel replacing the crest: On light backgrounds"/);
+    assert.match(cancel ?? "", new RegExp(`>${words("console.onb.branding.logos.cancel")}<`));
+    assert.match(remove ?? "", /aria-label="Remove the crest: On light backgrounds"/);
   });
 });

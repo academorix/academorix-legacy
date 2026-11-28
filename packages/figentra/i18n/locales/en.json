@@ -34185,6 +34185,7 @@
   "console.brand.studio.crest.upload.light": "Upload your crest",
   "console.brand.studio.crest.upload.dark": "Upload a dark version",
   "console.brand.studio.crest.replaceA11y": "Replace the crest: {slot}",
+  "console.brand.studio.crest.cancelReplaceA11y": "Cancel replacing the crest: {slot}",
   "console.brand.studio.crest.removeA11y": "Remove the crest: {slot}",
   "console.brand.studio.crest.plate": "None yet. The light crest is shown on a pale plate so it stays visible.",
   "console.brand.studio.crest.noneYet": "None yet. Your academy's name is shown until you add a crest.",

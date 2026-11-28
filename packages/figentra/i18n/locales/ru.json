@@ -34185,6 +34185,7 @@
   "console.brand.studio.crest.upload.light": "Загрузить эмблему",
   "console.brand.studio.crest.upload.dark": "Загрузить тёмную версию",
   "console.brand.studio.crest.replaceA11y": "Заменить эмблему: {slot}",
+  "console.brand.studio.crest.cancelReplaceA11y": "Отмена замены эмблемы: {slot}",
   "console.brand.studio.crest.removeA11y": "Удалить эмблему: {slot}",
   "console.brand.studio.crest.plate": "Пока нет. Светлая эмблема показывается на светлой подложке, чтобы оставаться заметной.",
   "console.brand.studio.crest.noneYet": "Пока нет. Пока вы не добавите эмблему, показывается название академии.",

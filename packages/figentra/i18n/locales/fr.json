@@ -34012,6 +34012,7 @@
   "console.brand.studio.crest.upload.light": "Importer votre écusson",
   "console.brand.studio.crest.upload.dark": "Importer une version sombre",
   "console.brand.studio.crest.replaceA11y": "Remplacer l'écusson : {slot}",
+  "console.brand.studio.crest.cancelReplaceA11y": "Annuler le remplacement de l'écusson : {slot}",
   "console.brand.studio.crest.removeA11y": "Retirer l'écusson : {slot}",
   "console.brand.studio.crest.plate": "Pas encore. L'écusson clair s'affiche sur une plaque claire pour rester visible.",
   "console.brand.studio.crest.noneYet": "Pas encore. Le nom de votre académie s'affiche jusqu'à l'ajout d'un écusson.",

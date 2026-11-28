@@ -66,6 +66,52 @@ export function CrestCard({
   );
 }
 
+/**
+ * Replace (or Cancel while replacing) and Remove for a slot that holds an image. The accessible name
+ * holds the words the button shows (WCAG 2.5.3): "Replace the crest: …" at rest, "Cancel replacing
+ * the crest: …" while the drop zone is open.
+ */
+export function CrestSlotActions({
+  name,
+  replacing,
+  onToggleReplace,
+  onRemove,
+}: {
+  name: string;
+  replacing: boolean;
+  onToggleReplace: () => void;
+  onRemove: () => void;
+}) {
+  const { t } = useI18n();
+  return (
+    <div className="flex flex-wrap gap-2">
+      <Button
+        aria-label={
+          replacing
+            ? t("console.brand.studio.crest.cancelReplaceA11y", { slot: name })
+            : t("console.brand.studio.crest.replaceA11y", { slot: name })
+        }
+        size="sm"
+        variant="secondary"
+        onPress={onToggleReplace}
+      >
+        <ArrowUpFromLine aria-hidden className="size-4" />
+        {replacing
+          ? t("console.onb.branding.logos.cancel")
+          : t("console.onb.branding.logos.replace")}
+      </Button>
+      <Button
+        aria-label={t("console.brand.studio.crest.removeA11y", { slot: name })}
+        size="sm"
+        variant="danger-soft"
+        onPress={onRemove}
+      >
+        {t("console.onb.branding.logos.remove")}
+      </Button>
+    </div>
+  );
+}
+
 function CrestSlot({
   slot,
   id,
@@ -125,30 +171,15 @@ function CrestSlot({
         </div>
       ) : null}
       {hasImage && !isDisabled ? (
-        <div className="flex flex-wrap gap-2">
-          <Button
-            aria-label={t("console.brand.studio.crest.replaceA11y", { slot: name })}
-            size="sm"
-            variant="secondary"
-            onPress={() => setReplacing((r) => !r)}
-          >
-            <ArrowUpFromLine aria-hidden className="size-4" />
-            {replacing
-              ? t("console.onb.branding.logos.cancel")
-              : t("console.onb.branding.logos.replace")}
-          </Button>
-          <Button
-            aria-label={t("console.brand.studio.crest.removeA11y", { slot: name })}
-            size="sm"
-            variant="danger-soft"
-            onPress={() => {
-              setReplacing(false);
-              onChange(null);
-            }}
-          >
-            {t("console.onb.branding.logos.remove")}
-          </Button>
-        </div>
+        <CrestSlotActions
+          name={name}
+          replacing={replacing}
+          onRemove={() => {
+            setReplacing(false);
+            onChange(null);
+          }}
+          onToggleReplace={() => setReplacing((r) => !r)}
+        />
       ) : null}
       {showDrop ? (
         <FileDropzone

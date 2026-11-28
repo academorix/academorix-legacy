@@ -33,9 +33,8 @@ import { SITE_NAME, SITE_URL, absoluteUrl } from "./site";
  *   countries         the pricing page's regions
  *   languages         the site's locales
  *   company, contact  siteSettings (footer legal notice, contact email)
- *   legal             the legal documents, each summed up by its card on the /legal hub: the
- *                     v1.0 documents' own summaries name the former company until legal v1.0.1
- *                     (ACA-2113, ACA-2138), the hub's cards name none
+ *   legal             the legal documents, each summed up by its card on the /legal hub (a
+ *                     document's own summary stays on its page; ACA-2113, ACA-2547)
  */
 export async function getSiteFacts(locale: Locale): Promise<SiteFacts> {
   const [settings, home, platform, pricing, solutions, sports, resources, legal, pages, legalHub] =

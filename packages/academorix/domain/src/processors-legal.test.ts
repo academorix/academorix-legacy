@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import dpaAr from "../../../../docs/legal/v1.0/dpa.ar.md?raw";
-import dpaEn from "../../../../docs/legal/v1.0/dpa.en.md?raw";
-import privacyAr from "../../../../docs/legal/v1.0/privacy.ar.md?raw";
-import privacyEn from "../../../../docs/legal/v1.0/privacy.en.md?raw";
+import dpaAr from "../../../../docs/legal/v1.0.1/dpa.ar.md?raw";
+import dpaEn from "../../../../docs/legal/v1.0.1/dpa.en.md?raw";
+import privacyAr from "../../../../docs/legal/v1.0.1/privacy.ar.md?raw";
+import privacyEn from "../../../../docs/legal/v1.0.1/privacy.en.md?raw";
 
 import { DATA_REGION_REGISTRY, type ProcessorKey } from "./data-regions";
 import { processorEntry } from "./processors";
 
 /*
- * The place a sub-processor works, as the published list states it (DPA v1.0 Annex C and Privacy §8, English
+ * The place a sub-processor works, as the published list states it (DPA v1.0.1 Annex C and Privacy §8, English
  * and Arabic), must be the place the code says (`PROCESSOR_CATALOGUE` `where` and the UAE region policy
  * `location`), which the Data residency and /trust pages show. A change to one side without the other is a
  * finding: change the legal text (with its notice, DPA §7) and the code together.

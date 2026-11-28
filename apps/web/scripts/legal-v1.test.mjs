@@ -1,6 +1,8 @@
 /**
- * Legal documents v1.0 (ACA-2108): the terms, privacy policy and DPA the landing renders are the
- * owner-approved Markdown in `docs/legal/v1.0/`, word for word, in English and Arabic.
+ * Legal documents (ACA-2108, ACA-2547): the terms, privacy policy and DPA the landing renders are
+ * the Markdown of the current version, v1.0.1 (`docs/legal/v1.0.1/`: the owner-approved v1.0 with
+ * the company's registered name corrected), word for word, in English and Arabic; no page serves
+ * the frozen v1.0 text.
  *
  *   1. the sources match their SHA256SUMS and the generated modules are current
  *      (`node tools/scripts/legal-v1.mjs --check`);
@@ -29,7 +31,8 @@ import { docLines, md, mdContents, mdLines, toc } from "./legal-v1-lines.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const C = "../lib/marketing/content";
-const { render, OUT_EN, OUT_AR, SLUGS } = await import("../../../tools/scripts/legal-v1.mjs");
+const { CURRENT, render, OUT_EN, OUT_AR, SLUGS } =
+  await import("../../../tools/scripts/legal-v1.mjs");
 const { LOCAL_DOCS } = await import(`${C}/local.ts`);
 const { dictionaryFor, draftDoc, translate } = await import(`${C}/translate.ts`);
 const { toDictionary } = await import(`${C}/dictionaries.ts`);
@@ -142,6 +145,55 @@ test("the cookie policy, the delete-account page and the child safety standards 
 
 test("no other Arabic dictionary entry overrides the approved v1.0 Arabic", () => {
   for (const [k, v] of Object.entries(LEGAL_V1_STRINGS)) assert.equal(AR.strings[k], v, k);
+});
+
+/** Every string inside a value (documents, dictionaries). */
+const stringsIn = (value) =>
+  typeof value === "string"
+    ? [value]
+    : Array.isArray(value)
+      ? value.flatMap(stringsIn)
+      : value && typeof value === "object"
+        ? Object.values(value).flatMap(stringsIn)
+        : [];
+
+/** The unregistered form v1.0 printed (built from its words: the company-name guard reads this file). */
+const UNREGISTERED = new RegExp(["Figentra", "Technologies", "LLC"].join(" "));
+
+test("v1.0.1 is current, and no page serves v1.0 text once it is (ACA-2547)", () => {
+  assert.equal(CURRENT, "1.0.1");
+  const frozen = render("1.0");
+  const current = render(CURRENT);
+  // The strings only v1.0 printed (English and Arabic): the sentences that named the company by
+  // the unregistered form v1.0.1 corrects. Everything else is the same text in both versions.
+  const now = new Set([...stringsIn(current.docs), ...current.strings.values()]);
+  const onlyV10 = [...new Set([...stringsIn(frozen.docs), ...frozen.strings.values()])].filter(
+    (s) => !now.has(s),
+  );
+  assert.ok(onlyV10.length >= 20, `v1.0 differs from v1.0.1 in ${onlyV10.length} strings`);
+  for (const s of onlyV10) assert.match(s, UNREGISTERED, s);
+  const served = {
+    "generated modules": [readFileSync(OUT_EN, "utf8"), readFileSync(OUT_AR, "utf8")].join("\n"),
+    "Arabic dictionary": JSON.stringify(AR.strings),
+    "Russian dictionary": JSON.stringify(RU.strings),
+    ...Object.fromEntries(
+      readdirSync(I18N)
+        .filter((f) => f.endsWith(".json"))
+        .map((f) => [`public/i18n/${f}`, readFileSync(resolve(I18N, f), "utf8")]),
+    ),
+  };
+  for (const slug of SLUGS) {
+    const doc = en(slug);
+    served[`${slug} (en)`] = JSON.stringify(doc);
+    served[`${slug} (ar)`] = JSON.stringify(arabicDoc(doc).value);
+    for (const [locale, dict] of Object.entries(OTHER))
+      served[`${slug} (${locale})`] = JSON.stringify(draftDoc(doc, dict, locale).value);
+  }
+  for (const [where, text] of Object.entries(served)) {
+    const found = onlyV10.filter((s) => text.includes(JSON.stringify(s).slice(1, -1)));
+    assert.deepEqual(found, [], `${where} serves v1.0 text`);
+    assert.doesNotMatch(text, UNREGISTERED, where);
+  }
 });
 
 /*

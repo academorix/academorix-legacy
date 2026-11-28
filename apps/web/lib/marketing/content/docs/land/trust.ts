@@ -415,7 +415,7 @@ const TRUST: PageDoc = {
       title: "Who helps us run the service",
       lede: "Every provider that touches personal data, grouped by purpose, with the data each one sees and where it is processed. It matches Annex C of our DPA.",
       columns: ["Purpose", "Data", "Location", "Provider"],
-      // DPA v1.0 Annex C (docs/legal/v1.0/dpa.en.md §17), in its order and words (ACA-2108).
+      // DPA v1.0.1 Annex C (docs/legal/v1.0.1/dpa.en.md §17), in its order and words (ACA-2108).
       groups: [
         {
           label: "Core infrastructure",

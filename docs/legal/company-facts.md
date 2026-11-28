@@ -41,16 +41,18 @@ page, email and file.
 | Contact email | hello@academorix.com |
 | Website | https://academorix.com |
 | VAT / TRN | Not VAT-registered — invoices state "VAT is not currently charged" |
-| Governing law for contracts | Set in each contract (the pilot agreement, ACA-2138; legal text v1.0.1) |
+| Governing law for contracts | Set in each contract (the pilot agreement, ACA-2138; a later legal version) |
 
 When the new licence is issued: change `LEGAL_FORM`, set `licenceNumber`, `authority` and `address` in
 `COMPANY_FACTS` if they are to be printed, add the Arabic legal name here, and the surfaces that print
 the registration line show it.
 
-Legal text v1.0 (`docs/legal/v1.0`: Terms, Privacy and the DPA, English and Arabic) names
-"Figentra Technologies FZ-LLC" and no licence detail since 28 Nov 2026 (ACA-2547; `CHANGES.md`
-section 13; the licence details left it on 25 Nov 2026, section 11). The pilot agreement (`docs/legal/pilot-agreement.md`, v1.7) does the same in its
-header, parties clause and signature block. What still waits for legal v1.0.1 (ACA-2138) is the governing
+Legal text v1.0.1 (`docs/legal/v1.0.1`: Terms, Privacy and the DPA, English and Arabic), the version
+the site serves, names "Figentra Technologies FZ-LLC" and no licence detail (ACA-2547; its `CHANGES.md`:
+only the registered name is corrected, a non-material correction with no forced re-acceptance). The
+frozen v1.0 (`docs/legal/v1.0`, what production served and academies accepted; the licence details left
+it on 25 Nov 2026, its `CHANGES.md` section 11) is never edited. The pilot agreement (`docs/legal/pilot-agreement.md`, v1.7) does the same in its
+header, parties clause and signature block. What still waits for a later legal version (ACA-2138) is the governing
 law and courts, a legal choice for counsel: that text, the pilot agreement and the modules generated from
 the legal text are the guard's emirate-only exception, never an exception for a form of the name.
 

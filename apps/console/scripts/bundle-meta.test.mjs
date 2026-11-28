@@ -1,14 +1,17 @@
 /** Which chunks are one language's strings, as the bundle budget reads it (build/bundle-meta.ts). */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 
 import {
+  buildRecord,
   bundleMeta,
   catalogChunk,
   catalogModule,
+  deployEnvNames,
   describeBundle,
   LANGUAGE_ASSETS,
   languageStylesheets,
@@ -184,6 +187,67 @@ test("the plugin reads the stylesheets before Vite's generateBundle and writes t
       lang: "zh-Hans",
       kinds: ["catalog"],
     });
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+/* Whether the build was deploy-like: which listed public build variables it had, as booleans (gate fix). */
+
+const deployEnvFile = fileURLToPath(
+  new URL("../../../ci/scripts/console-deploy-env.json", import.meta.url),
+);
+
+test("the names come from ci/scripts/console-deploy-env.json (build and notSet), names only", () => {
+  const names = deployEnvNames(deployEnvFile);
+  const list = JSON.parse(readFileSync(deployEnvFile, "utf8"));
+  assert.deepEqual(names, [...new Set([...Object.keys(list.build), ...list.notSet])].sort());
+  for (const k of ["VITE_POSTHOG_KEY", "VITE_APP_ENV", "VITE_MODULES_OFF"])
+    assert.ok(names.includes(k), k);
+});
+
+test("the record says which names were set, as booleans, never a value", () => {
+  const record = buildRecord(
+    {
+      VITE_APP_ENV: " production ",
+      VITE_POSTHOG_KEY: "phc_inert_not_a_key",
+      VITE_SENTRY_DSN: "  ",
+    },
+    ["VITE_POSTHOG_KEY", "VITE_SENTRY_DSN", "VITE_TURNSTILE_SITE_KEY"],
+  );
+  assert.deepEqual(record, {
+    appEnv: "production",
+    set: { VITE_POSTHOG_KEY: true, VITE_SENTRY_DSN: false, VITE_TURNSTILE_SITE_KEY: false },
+  });
+  assert.doesNotMatch(JSON.stringify(record), /phc_/);
+});
+
+test("the plugin writes the record into the metadata", () => {
+  const dir = mkdtempSync(join(tmpdir(), "bundle-meta-"));
+  try {
+    const file = join(dir, "chunks.json");
+    const build = buildRecord({ VITE_APP_ENV: "production", VITE_POSTHOG_KEY: "x" }, [
+      "VITE_POSTHOG_KEY",
+    ]);
+    const plugin = bundleMeta(file, build);
+    const bundle = fontBundle();
+    plugin.generateBundle.handler({}, bundle);
+    plugin.writeBundle({}, bundle);
+    assert.deepEqual(JSON.parse(readFileSync(file, "utf8")).build, {
+      appEnv: "production",
+      set: { VITE_POSTHOG_KEY: true },
+    });
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a malformed list fails the build instead of recording nothing", () => {
+  const dir = mkdtempSync(join(tmpdir(), "bundle-meta-"));
+  try {
+    const file = join(dir, "list.json");
+    writeFileSync(file, JSON.stringify({ build: [] }));
+    assert.throws(() => deployEnvNames(file), /not the console deploy env list/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

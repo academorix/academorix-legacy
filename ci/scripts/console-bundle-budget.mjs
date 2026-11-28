@@ -36,10 +36,20 @@
 // (row 3.8): the initial budget is locked at the current size and goes down 5% per console release.
 // `pnpm version-packages` runs --ratchet, so the "Version Packages" PR carries the new, lower
 // budget and its `build` check enforces it. Raise a number only in a reviewed change that says why.
+//
+// Deploy-like (console bundle diet, gate fix, 28 Nov 2026). The deploy builds with the public keys (PostHog, Sentry,
+// Google, Turnstile, ads, web push); without them their code folds away and the bundle is smaller (posthog-js alone is
+// ≈115 KiB gzip), so a keyless gate passed builds the deploy then failed. The build records which of the variables in
+// ci/scripts/console-deploy-env.json it had (booleans only; bundle-meta.ts), every run prints `deploy-like yes|no`, and
+// in CI (CI set) a measurement without every public key FAILS. The gates export the list's inert values first
+// (`eval "$(node ci/scripts/console-deploy-env.mjs --sh)"`); deploy-frontends.sh sets CONSOLE_BUDGET_DEPLOY=1, so a dev
+// or preview deploy whose key is really unset still passes (its bundle is smaller, never under-measured).
 import { readdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
+
+import { deployLike, keylessProblem, readDeployEnv } from "./console-deploy-env.mjs";
 
 export const RATCHET = 0.95;
 
@@ -221,6 +231,8 @@ function measure() {
     meta = { version: 0 };
   }
   m.metaProblem = metaProblem(meta, files, initialNames);
+  // What the build recorded about its public build variables (bundle-meta.ts), for this build's metadata only.
+  m.build = m.metaProblem ? undefined : meta.build;
   // Without metadata for this build nothing is left out: the total counts every language.
   m.catalogs = m.metaProblem ? null : catalogAccount(meta, (name) => m.sizes.get(name) ?? 0);
   m.catalogProblems = m.metaProblem ? [] : catalogProblems(meta, initialNames);
@@ -281,6 +293,12 @@ function main() {
   console.log(
     `  largest    ${m.largest.name}  gzip ${kib(m.largest.gzip)}  (budget ${kib(BUDGET.largestChunkGzip)})`,
   );
+  const deployEnv = readDeployEnv();
+  const deploy = deployLike(m.build, deployEnv);
+  console.log(
+    `  deploy-like ${deploy.recorded && deploy.missing.length === 0 ? "yes" : "no"} (${deploy.present}/${deploy.keys} public keys` +
+      `${deploy.appEnv ? `, VITE_APP_ENV=${deploy.appEnv}` : ""}${deploy.missing.length ? `; unset: ${deploy.missing.join(", ")}` : ""})`,
+  );
   const top = [...m.sizes].sort((a, b) => b[1] - a[1]).slice(0, 12);
   console.log("  biggest files (I = first load, - = translation left out of the total):");
   for (const [name, gz] of top) {
@@ -301,6 +319,8 @@ function main() {
   }
 
   const failures = [];
+  const keyless = keylessProblem(deploy, deployEnv);
+  if (keyless) failures.push(keyless);
   if (m.initialNames.size === 0) failures.push("found no entry assets in dist/index.html");
   for (const p of m.routeSections) failures.push(`route sections: ${p}`);
   if (m.metaProblem) failures.push(`language catalogues: ${m.metaProblem}`);

@@ -15,7 +15,12 @@
 // stylesheet is zh-Hans's download, not the shared total (`LANGUAGE_ASSETS`). A dynamically imported
 // stylesheet is a CSS-only chunk, whose empty script Vite drops in its own generateBundle: the plugin
 // reads it before that (generateBundle, order "pre") and records the stylesheet under the language.
-import { mkdirSync, writeFileSync } from "node:fs";
+//
+// The file also records whether the build was deploy-like (console bundle diet, gate fix): for every
+// variable ci/scripts/console-deploy-env.json lists, whether the build had it set, as a boolean, never
+// the value, plus the app env. The budget fails a CI measurement without the deploy's public keys
+// (posthog-js alone is ≈115 KiB gzip that a keyless build drops).
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 
 import type { Plugin } from "vite";
@@ -68,6 +73,9 @@ export function catalogChunk(moduleIds: readonly string[]): ChunkCatalog | null 
   return { lang: found[0]!.lang, kinds: [...new Set(found.map((c) => c!.kind))].sort() };
 }
 
+/** Which listed public build variables the build had (booleans only, never a value) and its app env. */
+export type BuildRecord = { appEnv: string; set: Record<string, boolean> };
+
 export type BundleMeta = {
   version: 1;
   /** The entry script, as dist/index.html names it (`assets/index-<hash>.js`). */
@@ -76,7 +84,31 @@ export type BundleMeta = {
     string,
     { imports: string[]; dynamicImports: string[]; css: string[]; catalog: ChunkCatalog | null }
   >;
+  build?: BuildRecord;
 };
+
+const isRecord = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+
+/** The variable names ci/scripts/console-deploy-env.json lists (its `build` and `notSet`): names only. */
+export function deployEnvNames(file: string): string[] {
+  const list: unknown = JSON.parse(readFileSync(file, "utf8"));
+  if (!isRecord(list) || !isRecord(list.build) || !Array.isArray(list.notSet))
+    throw new Error(`${file} is not the console deploy env list ({ build, notSet, … })`);
+  const notSet = list.notSet.filter((n): n is string => typeof n === "string");
+  return [...new Set([...Object.keys(list.build), ...notSet])].sort();
+}
+
+/** Whether each name was set (non-empty) in the build's env, and the app env. Values are never recorded. */
+export function buildRecord(
+  env: Readonly<Record<string, string | undefined>>,
+  names: readonly string[],
+): BuildRecord {
+  return {
+    appEnv: (env.VITE_APP_ENV ?? "").trim(),
+    set: Object.fromEntries(names.map((n) => [n, (env[n] ?? "").trim() !== ""])),
+  };
+}
 
 type Chunk = {
   type: "chunk";
@@ -131,8 +163,8 @@ export function describeBundle(
   return { version: 1, entry, chunks };
 }
 
-/** Writes the chunk metadata to `file` after every client build. */
-export function bundleMeta(file: string): Plugin {
+/** Writes the chunk metadata to `file` after every client build, with `build` (deploy-like or not) when given. */
+export function bundleMeta(file: string, build?: BuildRecord): Plugin {
   let stylesheets: Record<string, ChunkCatalog> = {};
   return {
     name: "academorix:bundle-meta",
@@ -151,7 +183,7 @@ export function bundleMeta(file: string): Plugin {
       // The service worker and other secondary builds have no catalogue chunks and no index.html.
       if (!meta.entry || !Object.values(meta.chunks).some((c) => c.catalog)) return;
       mkdirSync(dirname(file), { recursive: true });
-      writeFileSync(file, `${JSON.stringify(meta)}\n`);
+      writeFileSync(file, `${JSON.stringify(build ? { ...meta, build } : meta)}\n`);
     },
   };
 }

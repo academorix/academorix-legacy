@@ -32,7 +32,7 @@ import {
   withoutDeferred,
   type DeferredNamespace,
 } from "./build/catalog-prune.ts";
-import { bundleMeta } from "./build/bundle-meta.ts";
+import { buildRecord, bundleMeta, deployEnvNames } from "./build/bundle-meta.ts";
 import { devToolsBuild, withoutDevTools } from "./build/dev-tools.ts";
 import { isEncoreClient, stripServiceBinds } from "./build/encore-binds.ts";
 import { heroUiProCss } from "./build/heroui-pro-css.ts";
@@ -411,9 +411,17 @@ export default defineConfig(({ mode }) => {
       catalogParts(fileURLToPath(new URL("../../packages/figentra/i18n/locales", import.meta.url))),
       // After catalogParts: it reads the English module as catalogParts leaves it.
       indexedCatalogs(devTools),
-      // Which chunks are one language's strings, for ci/scripts/console-bundle-budget.mjs (never deployed).
+      // Which chunks are one language's strings, for ci/scripts/console-bundle-budget.mjs (never deployed),
+      // and which of the deploy's public build variables this build had (booleans only; the budget fails
+      // a keyless measurement in CI). The list is read for its NAMES only: the build never fills a value.
       bundleMeta(
         fileURLToPath(new URL("./node_modules/.cache/console-bundle/chunks.json", import.meta.url)),
+        buildRecord(
+          viteEnv,
+          deployEnvNames(
+            fileURLToPath(new URL("../../ci/scripts/console-deploy-env.json", import.meta.url)),
+          ),
+        ),
       ),
       // HeroUI Pro's CSS for the components the console uses only (build/heroui-pro-css.json, generated
       // and checked by scripts/heroui-pro-css.mjs): `@heroui-pro/react/css` in src/styles.css resolves

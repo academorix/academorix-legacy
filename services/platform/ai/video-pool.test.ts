@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { videoAlertLimit, videoGate, videoPauseMessage } from "./video-pool";
+import {
+  compareFootage,
+  FOOTAGE_CLOSE_PERCENT,
+  footageReading,
+  videoAlertLimit,
+  videoGate,
+  videoPauseMessage,
+} from "./video-pool";
 
 /*
  * The Video Analytics pool's arithmetic (owner decision 2026-11-12): academy cap → plan
@@ -91,5 +98,69 @@ describe("videoPauseMessage", () => {
     expect(videoPauseMessage("academy_cap", "1 December 2026")).toContain(
       "reached its own Video Analytics limit",
     );
+  });
+});
+
+describe("footageReading (V21: footage hours per academy, in videos)", () => {
+  const n = { used: 1, planUsed: 1, allowance: 4, packsLeft: 0 };
+
+  it("counts what is left from the plan and the packs, and the share used", () => {
+    expect(footageReading(n)).toEqual({ left: 3, total: 4, percent: 25, standing: "ok" });
+    expect(footageReading({ ...n, packsLeft: 5 })).toEqual({
+      left: 8,
+      total: 9,
+      percent: 11,
+      standing: "ok",
+    });
+  });
+
+  it("is close from 80% and used up when nothing is left to start a video with", () => {
+    expect(FOOTAGE_CLOSE_PERCENT).toBe(80);
+    expect(footageReading({ ...n, used: 3, planUsed: 3 }).standing).toBe("ok");
+    expect(footageReading({ ...n, used: 4, planUsed: 4, allowance: 5 })).toMatchObject({
+      percent: 80,
+      standing: "close",
+    });
+    expect(footageReading({ ...n, used: 4, planUsed: 4 })).toEqual({
+      left: 0,
+      total: 4,
+      percent: 100,
+      standing: "used_up",
+    });
+  });
+
+  it("pack videos used this month count, and the plan never goes below zero", () => {
+    // 2 plan videos and 3 pack videos used, 1 pack video left: 5 of 6.
+    expect(footageReading({ used: 5, planUsed: 2, allowance: 2, packsLeft: 1 })).toEqual({
+      left: 1,
+      total: 6,
+      percent: 83,
+      standing: "close",
+    });
+    // The allowance went down mid-month: the plan has nothing left, never a negative.
+    expect(footageReading({ used: 3, planUsed: 3, allowance: 1, packsLeft: 0 })).toMatchObject({
+      left: 0,
+      standing: "used_up",
+    });
+  });
+
+  it("no plan limit is never close", () => {
+    expect(footageReading({ ...n, allowance: null })).toEqual({
+      left: null,
+      total: null,
+      percent: null,
+      standing: "ok",
+    });
+  });
+
+  it("orders used up, then close, then the rest; the fullest first", () => {
+    const rows = [
+      { id: "a", standing: "ok" as const, percent: 50, used: 1 },
+      { id: "b", standing: "close" as const, percent: 80, used: 4 },
+      { id: "c", standing: "used_up" as const, percent: 100, used: 2 },
+      { id: "d", standing: "close" as const, percent: 90, used: 9 },
+      { id: "e", standing: "ok" as const, percent: null, used: 3 },
+    ];
+    expect(rows.sort(compareFootage).map((r) => r.id)).toEqual(["c", "d", "b", "a", "e"]);
   });
 });

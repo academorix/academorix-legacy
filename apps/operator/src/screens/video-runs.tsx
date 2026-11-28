@@ -1,4 +1,11 @@
-import type { VideoRun, VideoRunsAcademy, VideoRunsMonth } from "@academorix/api";
+import type {
+  FootageStanding,
+  VideoFootage,
+  VideoFootageAcademy,
+  VideoRun,
+  VideoRunsAcademy,
+  VideoRunsMonth,
+} from "@academorix/api";
 import { useVideoOperatorRuns } from "@academorix/api/react";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { Button, Chip, Link } from "@heroui/react";
@@ -26,6 +33,7 @@ import {
  * the newest runs. Counts, words and seconds only: no athlete, no video, no error text. A run is
  * paid in Video Analytics videos, not credits (docs/plans/video-cost-and-credits-2026-11-17.md), so
  * the view shows videos used and held next to GPU time; money for the GPU comes with the price.
+ * "Close to footage hours" (V21) shows each academy's videos this month against its plan's.
  */
 
 type Days = "7" | "30" | "90";
@@ -103,6 +111,7 @@ export function VideoRunsScreen() {
         <RunsBody
           academies={q.data.academies}
           failures={q.data.failures}
+          footage={q.data.footage ?? null}
           month={q.data.month}
           recent={q.data.recent}
           search={search}
@@ -115,11 +124,13 @@ export function VideoRunsScreen() {
 function RunsBody({
   academies,
   failures,
+  footage,
   month,
   recent,
   search,
 }: {
   academies: readonly VideoRunsAcademy[];
+  footage: VideoFootage | null;
   month: VideoRunsMonth;
   failures: readonly { errorCode: string; count: number }[];
   recent: readonly VideoRun[];
@@ -312,6 +323,7 @@ function RunsBody({
         </div>
         <p className="text-xs text-muted">{t("ops.video.runs.perDayTitle")}</p>
       </section>
+      <FootageSection footage={footage} search={search} />
       <p className="text-xs text-muted">{t("ops.video.runs.note")}</p>
       {failures.length ? (
         <section aria-label={t("ops.video.runs.failuresTitle")} className="space-y-2">
@@ -355,5 +367,153 @@ function RunsBody({
         </section>
       ) : null}
     </>
+  );
+}
+
+/** How each standing reads: a word on a chip (colour is never the only signal). */
+const STANDING_COLOR: Record<FootageStanding, "danger" | "warning" | "success"> = {
+  used_up: "danger",
+  close: "warning",
+  ok: "success",
+};
+
+/**
+ * Close to footage hours (V21): for each academy that used Video Analytics this month, its videos
+ * against the plan's (raised by any contract figure) and the pack videos it still holds, in videos
+ * and footage hours. Used up first, then close (from `closePercent`), then the rest.
+ */
+function FootageSection({ footage, search }: { footage: VideoFootage | null; search: string }) {
+  const { t, format } = useI18n();
+  const title = t("ops.video.footage.title");
+  if (!footage)
+    return (
+      <section aria-label={title} className="space-y-2">
+        <h2 className="text-sm font-semibold">{title}</h2>
+        <p className="text-sm text-muted">{t("ops.video.footage.unavailable")}</p>
+      </section>
+    );
+  const perVideoHours = footage.minutesPerVideo / 60;
+  const footageHours = (videos: number) => format.number(videos * perVideoHours);
+  const shown = footage.academies.filter((r) =>
+    matchesAcademy(search, { name: r.name, slug: r.tenantId }),
+  );
+  const close = footage.academies.filter((r) => r.standing !== "ok").length;
+  const columns: DataGridColumn<VideoFootageAcademy>[] = [
+    {
+      id: "academy",
+      header: t("ops.video.footage.col.academy"),
+      isRowHeader: true,
+      cell: (r) => (
+        <Link className="font-medium" href={`/tenants/${r.tenantId}`}>
+          {r.name || r.tenantId}
+        </Link>
+      ),
+    },
+    {
+      id: "videos",
+      header: t("ops.video.footage.col.videos"),
+      align: "end",
+      cell: (r) => (
+        <span className="tabular-nums">
+          {r.total === null
+            ? format.number(r.used)
+            : t("ops.video.footage.ofTotal", {
+                used: format.number(r.used),
+                total: format.number(r.total),
+              })}
+        </span>
+      ),
+    },
+    {
+      id: "hours",
+      header: t("ops.video.footage.col.hours"),
+      align: "end",
+      cell: (r) => (
+        <span className="tabular-nums">
+          {r.total === null
+            ? footageHours(r.used)
+            : t("ops.video.footage.ofTotal", {
+                used: footageHours(r.used),
+                total: footageHours(r.total),
+              })}
+        </span>
+      ),
+    },
+    {
+      id: "plan",
+      header: t("ops.video.footage.col.plan"),
+      align: "end",
+      cell: (r) =>
+        r.allowance === null ? (
+          t("ops.video.footage.noLimit")
+        ) : (
+          <span className="inline-flex items-center gap-2">
+            <span className="tabular-nums">{format.number(r.allowance)}</span>
+            {r.contract ? (
+              <Chip size="sm" variant="soft">
+                <Chip.Label>{t("ops.video.footage.contract")}</Chip.Label>
+              </Chip>
+            ) : null}
+          </span>
+        ),
+    },
+    {
+      id: "packs",
+      header: t("ops.video.footage.col.packs"),
+      align: "end",
+      cell: (r) => <span className="tabular-nums">{format.number(r.packsLeft)}</span>,
+    },
+    {
+      id: "held",
+      header: t("ops.video.footage.col.held"),
+      align: "end",
+      cell: (r) => <span className="tabular-nums">{format.number(r.reserved)}</span>,
+    },
+    {
+      id: "standing",
+      header: t("ops.video.footage.col.standing"),
+      cell: (r) => (
+        <Chip color={STANDING_COLOR[r.standing]} size="sm" variant="soft">
+          <Chip.Label>
+            {r.standing === "close"
+              ? t("ops.video.footage.standing.close", { percent: r.percent ?? 0 })
+              : t(`ops.video.footage.standing.${r.standing}`)}
+          </Chip.Label>
+        </Chip>
+      ),
+    },
+  ];
+  return (
+    <section aria-label={title} className="space-y-2">
+      <h2 className="text-sm font-semibold">{title}</h2>
+      <p className="text-xs text-muted">
+        {t("ops.video.footage.desc", {
+          hours: perVideoHours,
+          percent: footage.closePercent,
+          day: format.date(footage.resetsAt),
+        })}
+      </p>
+      {footage.academies.length ? (
+        <p className="text-sm tabular-nums">
+          {t("ops.video.footage.summary", {
+            close,
+            academies: footage.academies.length,
+          })}
+        </p>
+      ) : null}
+      {shown.length === 0 ? (
+        <Empty>{t("ops.video.footage.empty")}</Empty>
+      ) : (
+        <DataGrid<VideoFootageAcademy>
+          aria-label={title}
+          columns={columns}
+          contentClassName="min-w-[720px]"
+          data={[...shown]}
+          getRowId={(r) => r.tenantId}
+          scrollContainerClassName="overflow-auto"
+          variant="secondary"
+        />
+      )}
+    </section>
   );
 }

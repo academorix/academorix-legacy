@@ -4,6 +4,8 @@
 // Runtime: types only
 // Governing contract: docs/adr/0041-video-analysis-pipeline.md
 
+import type { VideoFootageWire } from "../../platform/ai/video-pool";
+
 /** One academy's runs in the window. */
 export interface VideoRunsAcademyWire {
   tenantId: string;
@@ -68,4 +70,9 @@ export interface VideoOperatorRunsWire {
   academies: VideoRunsAcademyWire[];
   failures: VideoRunFailureWire[];
   recent: VideoRunWire[];
+  /**
+   * Footage hours per academy this month, in videos (ai, V21): who is close to or past the plan's
+   * videos. Null when the allowance could not be read just now.
+   */
+  footage: VideoFootageWire | null;
 }

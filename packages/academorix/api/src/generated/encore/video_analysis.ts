@@ -7,6 +7,7 @@
 /*jslint-disable*/
 
 import { makeRecord, BaseClient, type CallParameters } from "./base";
+import type { ai } from "./ai";
 
 /**
  * video-analysis (phase 5a, ADR 0041) — recorded matches under analysis: the coach's signed
@@ -858,6 +859,11 @@ export namespace video_analysis {
         academies: VideoRunsAcademyWire[]
         failures: VideoRunFailureWire[]
         recent: VideoRunWire[]
+        /**
+         * Footage hours per academy this month, in videos (ai, V21): who is close to or past the plan's
+         * videos. Null when the allowance could not be read just now.
+         */
+        footage: ai.VideoFootageWire | null
     }
 
     export interface VideoRosterEntryWire {

@@ -22,6 +22,7 @@ import {
   blurReady,
   blurWorkerSpec,
   CURRENT_BLUR_PARAMS_SHA256,
+  heldSpecRecorded,
   parseBlurResult,
   reusableBlur,
 } from "./blur-rules";
@@ -196,8 +197,10 @@ export async function failBlur(tenantId: string, job: VideoJob, code: string): P
 /**
  * Every held GPU job of one academy against its blur: a ready copy runs the job (claimed once, by
  * setting its deadline, so the worker's `complete` and the poll can't both run it); a failed,
- * removed or vanished blur fails it `blur_unavailable`; a blur still running leaves it held.
- * Returns how many jobs were run or failed.
+ * removed or vanished blur fails it `blur_unavailable`; a blur still running leaves it held. A job
+ * whose worker spec is not stored yet (pipeline.ts `recordHeld` runs just after the row is made)
+ * is left held whatever its blur says: it is never run on a missing spec, and the next call (the
+ * poll every 10 minutes) comes back to it. Returns how many jobs were run or failed.
  */
 export async function settleHeldGpuJobs(tenantId: string, now = new Date()): Promise<number> {
   const held = await inTenant(tenantId, (em) =>
@@ -220,6 +223,8 @@ export async function settleHeldGpuJobs(tenantId: string, now = new Date()): Pro
   let gpu: CloudRunJobRunner | null | undefined;
   let settled = 0;
   for (const j of held) {
+    // The held-job race: the spec is stored right after the row; until then, never released.
+    if (!heldSpecRecorded(j)) continue;
     const b = blurs.get(String(j.blurId));
     if (b && !b.deletedAt && (b.status === "queued" || b.status === "running")) continue;
     if (!b || b.deletedAt || !blurReady(b)) {
@@ -227,7 +232,8 @@ export async function settleHeldGpuJobs(tenantId: string, now = new Date()): Pro
       settled++;
       continue;
     }
-    // Claim the run: only the caller that sets the deadline runs the execution.
+    // Claim the run: only the caller that sets the deadline runs the execution (the spec, once
+    // stored, is never cleared while the job is open, so the check above still holds here).
     const won = await inTenant(tenantId, (em) =>
       em.nativeUpdate(
         VideoJobRow,

@@ -17,6 +17,8 @@ import {
   CURRENT_BLUR_PARAMS,
   CURRENT_BLUR_PARAMS_SHA256,
   gpuBlurRefusal,
+  heldSpecRecorded,
+  isJsonObject,
   parseBlurResult,
   reusableBlur,
   type BlurFacts,
@@ -97,7 +99,7 @@ describe("a blur result is strict", () => {
   });
 
   it("refuses another version or hash, an empty copy, a fraction, a bad hash, or any extra field (a box, a frame)", () => {
-    const bad = [
+    const bad: Record<string, unknown>[] = [
       { ...ok, schemaVersion: 2 },
       { ...ok, blur: { ...ok.blur, version: "face-blur-0" } },
       { ...ok, blur: { ...ok.blur, paramsSha256: "b".repeat(64) } },
@@ -110,7 +112,7 @@ describe("a blur result is strict", () => {
       { ...ok, blur: null },
       { schemaVersion: 1 },
     ];
-    for (const r of bad) expect(parseBlurResult(r as Record<string, unknown>, started)).toBeNull();
+    for (const r of bad) expect(parseBlurResult(r, started)).toBeNull();
   });
 });
 
@@ -156,5 +158,29 @@ describe("a new GPU job waits on a blur only while it can still be used", () => 
     expect(reusableBlur(blur({ deletedAt: now, expiresAt: later }), FILE, now)).toBe(false);
     expect(reusableBlur(blur({ expiresAt: later }), "file_another0000000000", now)).toBe(false);
     expect(reusableBlur(blur({ expiresAt: later, blurVersion: "x" }), FILE, now)).toBe(false);
+  });
+});
+
+describe("canonical JSON reads objects through a type guard, never a cast", () => {
+  it("sorts keys at every depth and keeps arrays in order", () => {
+    expect(canonicalJson({ b: 1, a: { d: [3, { y: 1, x: 2 }], c: null } })).toBe(
+      '{"a":{"c":null,"d":[3,{"x":2,"y":1}]},"b":1}',
+    );
+    // Code-unit order, as Python's sort_keys: upper case before lower case.
+    expect(canonicalJson({ b: 1, B: 2, a: 3 })).toBe('{"B":2,"a":3,"b":1}');
+  });
+
+  it("only a plain object is a JSON object", () => {
+    expect(isJsonObject({})).toBe(true);
+    for (const v of [null, [], "x", 1, true, undefined])
+      expect(isJsonObject(v), String(v)).toBe(false);
+  });
+});
+
+describe("a held GPU job is released only once its spec is stored", () => {
+  it("no spec yet: stays held; any stored spec (even an empty object): may be released", () => {
+    expect(heldSpecRecorded({ workerSpec: null })).toBe(false);
+    expect(heldSpecRecorded({ workerSpec: {} })).toBe(true);
+    expect(heldSpecRecorded({ workerSpec: { jobId: "vjb_x", analysisFps: 5 } })).toBe(true);
   });
 });

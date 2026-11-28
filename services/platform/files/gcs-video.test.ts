@@ -72,6 +72,12 @@ const keyFor = (tenant: string, area: "video" | "skills" = "video") =>
 /** Where the store keeps a video's bytes: its academy key under raw/. */
 const raw = (key: string) => `raw/${key}`;
 
+/** The value, or the test fails here (no non-null assertion). */
+function must<T>(v: T | null | undefined, what = "a value"): T {
+  if (v === null || v === undefined) throw new Error(`test: expected ${what}`);
+  return v;
+}
+
 const gatedCalls = (s: GcsResumableVideoStorage) => [
   () => s.createUpload({ objectKey: keyFor(randomUUID()), mime: "video/mp4", sizeBytes: 100 }),
   () => s.completedSize(keyFor(randomUUID())),
@@ -511,13 +517,13 @@ describe("derived/: the blurred copy and job outputs, written only by create-onl
       expect(() => derivedObjectKey(t, job, attempt, "result.json")).toThrow(/attempt/);
     for (const name of ["", "../result.json", "result.json/x", "raw.mp4", "a.mp4", "blurred.mov"])
       expect(() => derivedObjectKey(t, job, 1, name)).toThrow(/not a job output name/);
-    for (const [a, b] of [
+    const badPairs: [string, string][] = [
       ["", job],
       [t, ""],
       ["x", job],
       [t, `${job}/1`],
-    ])
-      expect(() => derivedJobPrefix(a!, b!)).toThrow(/uuids/);
+    ];
+    for (const [a, b] of badPairs) expect(() => derivedJobPrefix(a, b)).toThrow(/uuids/);
     const k = keyFor(t);
     expect(rawObjectKey(k)).toBe(`raw/${k}`);
     for (const bad of [
@@ -566,27 +572,28 @@ describe("derived/: the blurred copy and job outputs, written only by create-onl
     const gcs = new FakeGcs(BUCKET);
     const now = new Date("2026-11-28T10:00:00Z");
     const s = storeOver(gcs, { now: () => now });
-    const [out] = await s.jobOutputPutUrls(
+    const [first] = await s.jobOutputPutUrls(
       t,
       job,
       2,
       [{ name: "result.json", contentType: "application/json" }],
       900,
     );
+    const out = must(first, "the result link");
     const bytes = new TextEncoder().encode('{"ok":true}');
     // Without the precondition header, or with another content type: the signature fails.
-    expect(gcs.put(out!.url, { "content-type": "application/json" }, bytes, now)).toBe(403);
-    expect(gcs.put(out!.url, { ...out!.headers, "content-type": "text/plain" }, bytes, now)).toBe(
+    expect(gcs.put(out.url, { "content-type": "application/json" }, bytes, now)).toBe(403);
+    expect(gcs.put(out.url, { ...out.headers, "content-type": "text/plain" }, bytes, now)).toBe(
       403,
     );
     // After the URL's 15 minutes: refused.
-    expect(gcs.put(out!.url, out!.headers, bytes, new Date(now.getTime() + 901_000))).toBe(400);
-    expect(gcs.put(out!.url, out!.headers, bytes, now)).toBe(200);
+    expect(gcs.put(out.url, out.headers, bytes, new Date(now.getTime() + 901_000))).toBe(400);
+    expect(gcs.put(out.url, out.headers, bytes, now)).toBe(200);
     expect(gcs.objects.get(`derived/${t}/${job}/2/result.json`)?.contentType).toBe(
       "application/json",
     );
     // Create-only: the same URL can never overwrite what is there.
-    expect(gcs.put(out!.url, out!.headers, new TextEncoder().encode("{}"), now)).toBe(412);
+    expect(gcs.put(out.url, out.headers, new TextEncoder().encode("{}"), now)).toBe(412);
     expect(await s.readJobOutput(t, job, 2, "result.json", 1024)).toEqual(Buffer.from(bytes));
     // Another attempt's output is another object.
     expect(await s.readJobOutput(t, job, 1, "result.json", 1024)).toBeNull();
@@ -628,7 +635,7 @@ describe("derived/: the blurred copy and job outputs, written only by create-onl
     gcs.objects.set(`derived/${t}/${job}/1/blurred.mp4`, { size: 42, contentType: "video/mp4" });
     const part = await s.derivedReadUrl(t, job, 1, "blurred.mp4", 900);
     expect(part?.sizeBytes).toBe(42);
-    const path = decodeURIComponent(new URL(part!.url).pathname);
+    const path = decodeURIComponent(new URL(must(part, "the read link").url).pathname);
     expect(path).toBe(`/${BUCKET}/derived/${t}/${job}/1/blurred.mp4`);
     expect(path.split("/")).not.toContain("raw");
   });

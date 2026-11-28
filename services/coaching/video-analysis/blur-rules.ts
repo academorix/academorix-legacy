@@ -48,28 +48,41 @@ export interface BlurParams {
 /** The blur version every new blur uses. */
 export const BLUR_VERSION = "face-blur-1";
 
+/** The parameters of `face-blur-1`, the current version. */
+const FACE_BLUR_1: BlurParams = {
+  mode: "head",
+  headShare: 0.32,
+  padRatio: 0.25,
+  minScore: 0.2,
+  sampleMs: 200,
+  holdMs: 400,
+  blockPx: 12,
+  audio: "drop",
+};
+
 /** Every blur version the service knows (only the current one is ever started or read). */
 export const BLUR_VERSIONS: Readonly<Record<string, BlurParams>> = {
-  "face-blur-1": {
-    mode: "head",
-    headShare: 0.32,
-    padRatio: 0.25,
-    minScore: 0.2,
-    sampleMs: 200,
-    holdMs: 400,
-    blockPx: 12,
-    audio: "drop",
-  },
+  [BLUR_VERSION]: FACE_BLUR_1,
 };
+
+/** A plain JSON object (not null, not an array): a type guard, so no value is cast. */
+export const isJsonObject = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+
+/** Code-unit order, the same order as `Array.prototype.sort()` and Python's `sorted`. */
+const byKey = ([a]: [string, unknown], [b]: [string, unknown]): number =>
+  a < b ? -1 : a > b ? 1 : 0;
 
 /** JSON with every object's keys sorted, no spaces: the same text Python's `sort_keys` writes. */
 export function canonicalJson(v: unknown): string {
   if (Array.isArray(v)) return `[${v.map(canonicalJson).join(",")}]`;
-  if (v && typeof v === "object")
-    return `{${Object.keys(v)
-      .sort()
-      .map((k) => `${JSON.stringify(k)}:${canonicalJson((v as Record<string, unknown>)[k])}`)
+  if (isJsonObject(v)) {
+    const entries: [string, unknown][] = Object.entries(v);
+    return `{${entries
+      .sort(byKey)
+      .map(([k, x]) => `${JSON.stringify(k)}:${canonicalJson(x)}`)
       .join(",")}}`;
+  }
   return JSON.stringify(v);
 }
 
@@ -78,7 +91,7 @@ export const blurParamsSha256 = (params: BlurParams): string =>
   createHash("sha256").update(canonicalJson(params)).digest("hex");
 
 /** The current version's parameters and their hash. */
-export const CURRENT_BLUR_PARAMS = BLUR_VERSIONS[BLUR_VERSION]!;
+export const CURRENT_BLUR_PARAMS: BlurParams = FACE_BLUR_1;
 export const CURRENT_BLUR_PARAMS_SHA256 = blurParamsSha256(CURRENT_BLUR_PARAMS);
 
 /**
@@ -131,9 +144,8 @@ export function parseBlurResult(
 ): BlurOutcome | null {
   if (result.schemaVersion !== 1) return null;
   if (Object.keys(result).some((k) => !RESULT_KEYS.has(k))) return null;
-  const b = result.blur;
-  if (!b || typeof b !== "object" || Array.isArray(b)) return null;
-  const r = b as Record<string, unknown>;
+  const r = result.blur;
+  if (!isJsonObject(r)) return null;
   if (Object.keys(r).sort().join(",") !== BLUR_RESULT_KEYS.join(",")) return null;
   if (r.version !== started.version || r.paramsSha256 !== started.paramsSha256) return null;
   if (!wholeNumber(r.sizeBytes) || r.sizeBytes === 0) return null;
@@ -204,6 +216,15 @@ export function reusableBlur(blur: BlurFacts, fileId: string, now: Date): boolea
   if (blur.status !== "succeeded" || !blur.expiresAt) return false;
   return blur.expiresAt.getTime() > now.getTime() + BLUR_REUSE_MARGIN_MS;
 }
+
+/**
+ * Whether a held GPU job may be released at all: its worker spec was stored. A match's GPU job
+ * row is created first and its spec stored right after (pipeline.ts `recordHeld`); a blur that
+ * finishes in between must not run the job on an empty spec, so `settleHeldGpuJobs` (blur.ts)
+ * leaves such a job held until the spec is there (the poll comes back to it).
+ */
+export const heldSpecRecorded = (j: { workerSpec?: Record<string, unknown> | null }): boolean =>
+  j.workerSpec !== null && j.workerSpec !== undefined;
 
 /** Whether a GPU job on this blur runs now (its copy is ready) or is held until it is. */
 export const blurReady = (b: Pick<BlurFacts, "status">): boolean => b.status === "succeeded";

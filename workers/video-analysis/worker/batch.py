@@ -692,7 +692,7 @@ def _stream_input(
             start = fh.tell()
             try:
                 got = io.download(str(p["url"]), fh, size)
-            except Exception:  # noqa: BLE001
+            except Exception:
                 if refresh is None:
                     raise JobError("input_unavailable") from None
                 fh.seek(start)
@@ -701,7 +701,7 @@ def _stream_input(
                 p = _same_part(current, number, size)
                 try:
                     got = io.download(str(p["url"]), fh, size)
-                except Exception:  # noqa: BLE001
+                except Exception:
                     raise JobError("input_unavailable") from None
             if got != size:
                 raise JobError("input_size_mismatch")

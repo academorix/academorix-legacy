@@ -16,6 +16,7 @@ import { warn } from "encore.dev/log";
 import { ai, development, files } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
+import { purgeBlursOf } from "./blur";
 import { getOrm } from "./orm";
 import { placesOf } from "./processed-in-reads";
 import { farthestProcessedIn, type ProcessedIn } from "./processing-place";
@@ -352,9 +353,11 @@ export async function offProgress(tenantId: string, x: SkillAttempt, c: SkillCha
 
 // --- clips ------------------------------------------------------------------------------------
 
-/** Remove an attempt's raw clip (the result stays). Idempotent. */
+/** Remove an attempt's raw clip and its face-blurred copies (the result stays). Idempotent. */
 export async function purgeClip(tenantId: string, attemptId: string): Promise<boolean> {
   await files.purgeSkillClip({ tenantId, ownerId: attemptId });
+  // A Doha blur of the clip (a GPU job's input, blur.ts) goes with the clip, not 20 hours later.
+  await purgeBlursOf(tenantId, attemptId);
   return inTenant(tenantId, async (em) => {
     const x = await em.findOne(SkillAttemptRow, { id: attemptId as never });
     if (!x || x.clipState === "purged") return false;

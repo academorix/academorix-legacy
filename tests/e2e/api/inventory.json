@@ -120047,7 +120047,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/platform/files/video-job-files.ts:344"
+   "source": "services/platform/files/video-job-files.ts:346"
   },
   {
    "service": "files",
@@ -120193,7 +120193,7 @@
      "removed"
     ]
    },
-   "source": "services/platform/files/video-job-files.ts:309"
+   "source": "services/platform/files/video-job-files.ts:311"
   },
   {
    "service": "files",
@@ -120445,7 +120445,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/platform/files/video-job-files.ts:195"
+   "source": "services/platform/files/video-job-files.ts:197"
   },
   {
    "service": "files",
@@ -120505,7 +120505,7 @@
      "result"
     ]
    },
-   "source": "services/platform/files/video-job-files.ts:274"
+   "source": "services/platform/files/video-job-files.ts:276"
   },
   {
    "service": "files",
@@ -396682,7 +396682,7 @@
      "ok"
     ]
    },
-   "source": "services/coaching/video-analysis/skills-internal.ts:28"
+   "source": "services/coaching/video-analysis/skills-internal.ts:29"
   },
   {
    "service": "video-analysis",
@@ -396710,7 +396710,7 @@
      "purged"
     ]
    },
-   "source": "services/coaching/video-analysis/skills-internal.ts:95"
+   "source": "services/coaching/video-analysis/skills-internal.ts:96"
   },
   {
    "service": "video-analysis",
@@ -401226,7 +401226,7 @@
     ],
     "name": "SkillAttemptWire"
    },
-   "source": "services/coaching/video-analysis/skills-api.ts:488"
+   "source": "services/coaching/video-analysis/skills-api.ts:489"
   },
   {
    "service": "video-analysis",
@@ -401350,7 +401350,7 @@
     ],
     "name": "SkillAttemptWire"
    },
-   "source": "services/coaching/video-analysis/skills-api.ts:440"
+   "source": "services/coaching/video-analysis/skills-api.ts:441"
   },
   {
    "service": "video-analysis",
@@ -401487,7 +401487,7 @@
     ],
     "name": "SkillUploadStartWire"
    },
-   "source": "services/coaching/video-analysis/skills-api.ts:394"
+   "source": "services/coaching/video-analysis/skills-api.ts:395"
   },
   {
    "service": "video-analysis",
@@ -401536,7 +401536,7 @@
      "ok"
     ]
    },
-   "source": "services/coaching/video-analysis/skills-api.ts:537"
+   "source": "services/coaching/video-analysis/skills-api.ts:538"
   },
   {
    "service": "video-analysis",
@@ -401669,7 +401669,7 @@
     ],
     "name": "SkillAttemptWire"
    },
-   "source": "services/coaching/video-analysis/skills-api.ts:333"
+   "source": "services/coaching/video-analysis/skills-api.ts:334"
   },
   {
    "service": "video-analysis",
@@ -401782,7 +401782,7 @@
     ],
     "name": "SkillChallengeWire"
    },
-   "source": "services/coaching/video-analysis/skills-api.ts:249"
+   "source": "services/coaching/video-analysis/skills-api.ts:250"
   },
   {
    "service": "video-analysis",
@@ -402088,7 +402088,7 @@
     ],
     "name": "SkillChallengeDetailWire"
    },
-   "source": "services/coaching/video-analysis/skills-api.ts:284"
+   "source": "services/coaching/video-analysis/skills-api.ts:285"
   },
   {
    "service": "video-analysis",
@@ -402228,7 +402228,7 @@
     ],
     "name": "SkillChallengeWire"
    },
-   "source": "services/coaching/video-analysis/skills-api.ts:189"
+   "source": "services/coaching/video-analysis/skills-api.ts:190"
   },
   {
    "service": "video-analysis",
@@ -402375,7 +402375,7 @@
     ],
     "name": "SkillTeamChallengesWire"
    },
-   "source": "services/coaching/video-analysis/skills-api.ts:161"
+   "source": "services/coaching/video-analysis/skills-api.ts:162"
   },
   {
    "service": "video-analysis",
@@ -402451,7 +402451,7 @@
      "teams"
     ]
    },
-   "source": "services/coaching/video-analysis/skills-api.ts:130"
+   "source": "services/coaching/video-analysis/skills-api.ts:131"
   },
   {
    "service": "video-analysis",

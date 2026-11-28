@@ -10,6 +10,7 @@ import { guard } from "../../lib/errors";
 import { consentChanged, type ConsentChangedV1 } from "../../care/safety/events";
 import { NOT_FOUND } from "./access";
 import { recordSystemAudit } from "./audit-publish";
+import { purgeBlursOf } from "./blur";
 import { getOrm } from "./orm";
 import { requireSkillsOn } from "./skills-access";
 import { SkillAttemptRow, SkillChallengeRow } from "./skills-entities";
@@ -117,7 +118,11 @@ export async function onSkillsConsentChanged(msg: ConsentChangedV1): Promise<{ r
   const rows = await inTenant(msg.tenantId, (em) =>
     em.find(SkillAttemptRow, { athleteId: msg.athleteId as never }),
   );
-  for (const x of rows) await files.purgeSkillClip({ tenantId: msg.tenantId, ownerId: x.id });
+  for (const x of rows) {
+    await files.purgeSkillClip({ tenantId: msg.tenantId, ownerId: x.id });
+    // Its face-blurred copies go at once too (a withdrawal never waits for their 20 hours).
+    await purgeBlursOf(msg.tenantId, x.id);
+  }
   if (rows.length)
     await inTenant(msg.tenantId, (em) =>
       em.nativeDelete(SkillAttemptRow, { athleteId: msg.athleteId as never }),

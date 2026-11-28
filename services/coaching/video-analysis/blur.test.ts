@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: proves the Doha face-blur gate end to end against fake Cloud Run jobs: a GPU match waits on a blur job run on the Doha CPU job, the blur's result releases it, its signed start is served only the blurred copy (never the original), a GPU start without a usable blur is refused and failed, a failed blur fails its held GPU job, and expired copies are swept.
+// Purpose: proves the Doha face-blur gate end to end against fake Cloud Run jobs: a GPU match waits on a blur job run on the Doha CPU job, the blur's result releases it, its signed start is served only the blurred copy (never the original), a GPU start without a usable blur is refused and failed, a failed blur fails its held GPU job, a held job is never released before its spec is stored, and expired copies are swept.
 // Boundary: no network, no real Cloud Run, no real footage (zero bytes, synthetic); the Encore runtime and the test database only.
 // Runtime: encore test (video-analysis)
 // Governing contract: docs/adr/0073-video-analysis-cpu-doha.md
@@ -16,7 +16,7 @@ import { careFiles } from "../../platform/files/bucket";
 import { storeUpload } from "../../platform/files/upload";
 import { setVideoAllowanceForTests, type VideoAllowanceHook } from "./allowance";
 import { handleWorkerCall } from "./batch-runner";
-import { sweepBlurs } from "./blur";
+import { settleHeldGpuJobs, sweepBlurs } from "./blur";
 import { VideoBlurRow, type VideoBlurStatus } from "./blur-entities";
 import {
   BLUR_TTL_MS,
@@ -222,7 +222,7 @@ describe("a GPU job waits on a Doha blur and reads only the blurred copy", () =>
       outputs: [{ name: "result.json" }, { name: "blurred.mp4" }],
     });
     expect(out.status).toBe(200);
-    expect((out.body.urls as unknown[]).length).toBe(2);
+    expect(Array.isArray(out.body.urls) ? out.body.urls.length : 0).toBe(2);
   });
 
   it("the blur's result succeeds it with its attempt and expiry, keeps the copy, and runs the held GPU job", async () => {
@@ -253,13 +253,16 @@ describe("a GPU job waits on a Doha blur and reads only the blurred copy", () =>
     await running(gpuJobId);
     const s = await call(gpuJobId, "start");
     expect(s.status).toBe(200);
-    const input = s.body.input as { url: string; sizeBytes: number }[];
+    const input: unknown[] = Array.isArray(s.body.input) ? s.body.input : [];
     expect(input).toHaveLength(1);
-    expect(input[0]!.sizeBytes).toBe(64);
-    expect(decodeURIComponent(input[0]!.url)).toContain(
-      `/video-jobs/${fromPublicId("videoJob", blurJobId)}/blurred.mp4`,
-    );
-    expect(decodeURIComponent(input[0]!.url)).not.toContain(String(m.objectKey));
+    const part = input[0];
+    const url =
+      typeof part === "object" && part !== null && "url" in part && typeof part.url === "string"
+        ? decodeURIComponent(part.url)
+        : "";
+    expect(part).toMatchObject({ sizeBytes: 64 });
+    expect(url).toContain(`/video-jobs/${fromPublicId("videoJob", blurJobId)}/blurred.mp4`);
+    expect(url).not.toContain(String(m.objectKey));
     expect((await job(gpuJobId)).blurVersion).toBe(BLUR_VERSION);
   });
 
@@ -394,5 +397,104 @@ describe("the GPU runner refuses to start without a usable blur of its own file"
     expect((await blurRow(String(g.blurId))).status).toBe("failed");
     expect(await job(r.jobId)).toMatchObject({ status: "failed", errorCode: BLUR_UNAVAILABLE });
     expect(allowance).toContainEqual({ op: "release", refId: r.jobId, extra: "failed" });
+  });
+});
+
+describe("a held GPU job is never released before its spec is stored (the held-job race)", () => {
+  it("a ready blur leaves a spec-less held job held; once its spec is stored it runs", async () => {
+    const used = new Set([w.fixtureId, w.fixture2Id]);
+    const spares = w.fixtureIds.filter((id) => !used.has(id));
+    const fx = spares[1];
+    if (!fx) throw new Error("test world: expected a fourth fixture");
+    // A stored video and no job yet (the match's upload is not marked done).
+    const m = await video_analysis.createVideoMatch(
+      { idempotencyKey: idem(), fixtureId: fx },
+      as(),
+    );
+    const up = await video_analysis.requestMatchUpload(
+      {
+        idempotencyKey: idem(),
+        id: m.id,
+        name: "synthetic.mp4",
+        mime: "video/mp4",
+        sizeBytes: 4096,
+      },
+      as(),
+    );
+    for (const p of up.parts)
+      expect(
+        (await storeUpload(p.url.split("/").pop() ?? "", "video/mp4", Buffer.alloc(p.sizeBytes)))
+          .status,
+      ).toBe(200);
+    const match = await inW((em) => em.findOneOrFail(VideoMatchRow, { id: m.id }));
+    const blurId = newPublicId("videoBlur");
+    const jobId = newPublicId("videoJob");
+    await inW(async (em) => {
+      // The blur finished between the job row's insert and `recordHeld` storing its spec.
+      em.create(VideoBlurRow, {
+        id: blurId,
+        tenantId: w.tenantId,
+        ownerId: m.id,
+        fileId: String(match.fileId),
+        blurVersion: BLUR_VERSION,
+        paramsSha256: CURRENT_BLUR_PARAMS_SHA256,
+        status: "succeeded",
+        jobId: newPublicId("videoJob"),
+        jobAttempt: 1,
+        createdAt: new Date(),
+        finishedAt: new Date(),
+        expiresAt: new Date(Date.now() + BLUR_TTL_MS),
+      });
+      em.create(VideoJobRow, {
+        id: jobId,
+        tenantId: w.tenantId,
+        matchId: m.id,
+        kind: "match",
+        ownerId: m.id,
+        stage: "frames",
+        status: "queued",
+        attempts: 0,
+        runner: "cloudrun-gpu",
+        gpuSeconds: 0,
+        credits: 0,
+        footageSeconds: 60,
+        footageMinutes: 10,
+        errorCode: null,
+        createdAt: new Date(),
+        startedAt: null,
+        finishedAt: null,
+        externalId: null,
+        startedBy: w.coach.userID,
+        deadlineAt: null,
+        workerSpec: null,
+        rosterSnapshot: null,
+        outputsClearedAt: null,
+        blurId,
+        blurVersion: BLUR_VERSION,
+      });
+      await em.flush();
+    });
+    const runs = gpu.runs.length;
+    // The copy is ready, but the spec is not stored: the job stays held, nothing runs.
+    expect(await settleHeldGpuJobs(w.tenantId)).toBe(0);
+    expect(await job(jobId)).toMatchObject({
+      status: "queued",
+      externalId: null,
+      deadlineAt: null,
+    });
+    expect(gpu.runs.length).toBe(runs);
+    // `recordHeld` stores the spec: the next settle (the blur's load, or the poll) runs it once.
+    await inW((em) =>
+      em.nativeUpdate(VideoJobRow, { id: jobId }, { workerSpec: { jobId, analysisFps: 5 } }),
+    );
+    expect(await settleHeldGpuJobs(w.tenantId)).toBe(1);
+    expect(gpu.runs.length).toBe(runs + 1);
+    const g = await job(jobId);
+    expect(g.externalId).toContain("/locations/europe-west4/");
+    expect(g.deadlineAt?.getTime() ?? 0).toBeGreaterThan(Date.now());
+    // Claimed once: a second settle runs nothing more.
+    expect(await settleHeldGpuJobs(w.tenantId)).toBe(0);
+    expect(gpu.runs.length).toBe(runs + 1);
+    await video_analysis.deleteVideoMatch({ idempotencyKey: idem(), id: m.id }, as());
   });
 });

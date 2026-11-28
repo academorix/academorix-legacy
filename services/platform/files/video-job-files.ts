@@ -189,8 +189,10 @@ function attemptOf(attempt: number | undefined): number {
   return attempt;
 }
 
-const uuidsOf = (tenantId: string, jobId: string) =>
-  [fromPublicId("tenant", tenantId), fromPublicId("videoJob", jobId)] as const;
+const uuidsOf = (tenantId: string, jobId: string): [string, string] => [
+  fromPublicId("tenant", tenantId),
+  fromPublicId("videoJob", jobId),
+];
 
 export const videoJobOutputUrls = api(
   { expose: false, sensitive: true, method: "POST", path: "/internal/files/video-jobs/outputs" },
@@ -290,7 +292,7 @@ export const readVideoJobResult = api(
       );
       if (!bytes) return { result: null };
       try {
-        const parsed = JSON.parse(bytes.toString("utf8")) as unknown;
+        const parsed: unknown = JSON.parse(bytes.toString("utf8"));
         if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
           throw new Error("not an object");
         return { result: parsed as Record<string, unknown> };

@@ -156,15 +156,15 @@ export class FakeGcs {
     if (!signedNames.includes("host")) return 403;
     for (const n of signedNames) if (headers[n] === undefined) return 403;
     const { "X-Goog-Signature": signature, ...rest } = q;
-    const query = Object.keys(rest)
-      .sort()
-      .map((k) => `${encodeRfc3986(k)}=${encodeRfc3986(rest[k]!)}`)
+    const query = Object.entries(rest)
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+      .map(([k, v]) => `${encodeRfc3986(k)}=${encodeRfc3986(v)}`)
       .join("&");
     const canonical = [
       "PUT",
       u.pathname,
       query,
-      ...signedNames.map((n) => `${n}:${headers[n]!.trim()}`),
+      ...signedNames.map((n) => `${n}:${(headers[n] ?? "").trim()}`),
       "",
       signedNames.join(";"),
       "UNSIGNED-PAYLOAD",

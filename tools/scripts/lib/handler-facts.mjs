@@ -23,6 +23,62 @@ export function loadTypeScript(root) {
 const API_CALLEES = new Set(["api", "api.raw", "api.streamIn", "api.streamOut", "api.streamInOut"]);
 const MAX_DEPTH = 4;
 
+/**
+ * Helpers that admit a caller by the NAME of a role it holds, not by a permission on a node:
+ * a branch-scoped owner or admin passes them as if it held the whole academy (role-gate sweep,
+ * 28 Nov). The catalogue lists each one a handler reaches as `roleGates`; the role-gate guard
+ * (tools/scripts/role-gate-guard.mjs) refuses a write whose only gate is one of them.
+ */
+export const ROLE_GATE_HELPERS = new Set([
+  "holdsRole",
+  "seesAll",
+  "seesAcademyGrants",
+  "isAcademyOwner",
+  "organizationAdmin",
+  "ownerOrAdmin",
+  "isOwnerOrAdmin",
+  "isOwnerOrAdminOn",
+  "hasRoleOn",
+]);
+
+/**
+ * The role names a raw `x.role === "<name>"` compares against: every iam role
+ * (packages/academorix/iam/src/roles.ts, `ACADEMORIX_ROLES`), the domain spellings that map onto
+ * them (`parent_guardian`, `staff`) and the organization roles (owner, admin, viewer). The
+ * catalogue test keeps it in step with roles.ts.
+ */
+export const ROLE_NAMES = new Set([
+  "owner",
+  "admin",
+  "branch_manager",
+  "front_desk",
+  "finance",
+  "head_coach",
+  "coach",
+  "dsl",
+  "guardian",
+  "parent_guardian",
+  "athlete",
+  "medical",
+  "viewer",
+  "staff",
+]);
+
+/** Calls that ask a permission, not a role name (see `asksPermission`). */
+const PERMISSION_CALLS = new Set([
+  "can",
+  "requirePermission",
+  "requireOn",
+  "allowedOn",
+  "holdsAsStaff",
+  "resolvePermissions",
+  "mayHave",
+  "requireOrgPermission",
+]);
+
+/** The fact a raw role comparison is listed under in `roleGates`. */
+export const RAW_ROLE_COMPARISON = "role ===";
+
 const byCodePoint = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 const sorted = (set) => [...set].sort(byCodePoint);
 
@@ -196,6 +252,101 @@ export function createFactsReader(ts, { read } = {}) {
   }
 
   /**
+   * Whether a helper's own body asks a permission (`can`, `resolvePermissions(…).has`,
+   * `requirePermission`…): a helper that only shares a role-gate name, such as competition's
+   * `seesAll` (teams.view or competitions.manage, unconditionally), is no role-name gate.
+   */
+  function asksPermission(fn) {
+    let found = false;
+    const find = (n) => {
+      if (found) return;
+      if (ts.isCallExpression(n)) {
+        const callee = n.expression;
+        const name = ts.isIdentifier(callee)
+          ? callee.text
+          : ts.isPropertyAccessExpression(callee)
+            ? callee.name.text
+            : "";
+        if (PERMISSION_CALLS.has(name)) found = true;
+      }
+      ts.forEachChild(n, find);
+    };
+    find(fn);
+    return found;
+  }
+
+  /** `g.role`, `role`, `member.orgRole`: an expression that names a role. */
+  function namesRole(node) {
+    const n = unwrap(node);
+    if (!n) return false;
+    const last = ts.isPropertyAccessExpression(n) ? n.name.text : ts.isIdentifier(n) ? n.text : "";
+    return last === "role" || last.endsWith("Role");
+  }
+
+  /**
+   * Whether `n` reads the CALLER's grants: the role side's text names `grants`
+   * (`a.grants[0].role`), or `n` sits in a callback handed to a method of something ending in
+   * `grants` (`a.grants.some((g) => g.role === "owner")`). A role compared on any other record (a
+   * member being changed, a report's audience, a directory group) is data, not a gate.
+   */
+  function readsCallerGrants(n, roleSide) {
+    if (/\bgrants\b/.test(roleSide.getText())) return true;
+    for (let p = n.parent; p; p = p.parent) {
+      if (!ts.isArrowFunction(p) && !ts.isFunctionExpression(p)) continue;
+      const call = p.parent;
+      return Boolean(
+        call &&
+        ts.isCallExpression(call) &&
+        call.arguments.includes(p) &&
+        ts.isPropertyAccessExpression(call.expression) &&
+        /\bgrants$/.test(unwrap(call.expression.expression)?.getText() ?? ""),
+      );
+    }
+    return false;
+  }
+
+  /**
+   * A raw role comparison on the caller's grants: `a.grants.some((g) => g.role === "owner")` (or
+   * `!==`, either side), or `a.grants.some((g) => ["owner", "admin"].includes(g.role))`, with a
+   * name in ROLE_NAMES.
+   */
+  function isRawRoleComparison(file, n, bindings) {
+    if (ts.isBinaryExpression(n)) {
+      const op = n.operatorToken.kind;
+      const K = ts.SyntaxKind;
+      if (
+        op !== K.EqualsEqualsEqualsToken &&
+        op !== K.ExclamationEqualsEqualsToken &&
+        op !== K.EqualsEqualsToken &&
+        op !== K.ExclamationEqualsToken
+      )
+        return false;
+      const roleLiteral = (side) => literalsOf(file, side, bindings).some((v) => ROLE_NAMES.has(v));
+      if (namesRole(n.left) && roleLiteral(n.right)) return readsCallerGrants(n, n.left);
+      if (namesRole(n.right) && roleLiteral(n.left)) return readsCallerGrants(n, n.right);
+      return false;
+    }
+    if (
+      ts.isCallExpression(n) &&
+      ts.isPropertyAccessExpression(n.expression) &&
+      (n.expression.name.text === "includes" || n.expression.name.text === "has") &&
+      n.arguments.length === 1 &&
+      namesRole(n.arguments[0])
+    ) {
+      const receiver = unwrap(n.expression.expression);
+      return Boolean(
+        receiver &&
+        ts.isArrayLiteralExpression(receiver) &&
+        receiver.elements.some((el) =>
+          literalsOf(file, el, bindings).some((v) => ROLE_NAMES.has(v)),
+        ) &&
+        readsCallerGrants(n, n.arguments[0]),
+      );
+    }
+    return false;
+  }
+
+  /**
    * Walk `node` for the facts. `swallowed` is set below a `.catch(…)` that lets a refusal go
    * (`swallowsRefusal`): there a permission is only a check (a fallback runs when it is refused) and
    * a require/assert helper is no guard.
@@ -214,6 +365,7 @@ export function createFactsReader(ts, { read } = {}) {
         for (const arg of n.arguments) walk(arg);
         return;
       }
+      if (isRawRoleComparison(file, n, bindings)) out.roleGates.add(RAW_ROLE_COMPARISON);
       if (ts.isCallExpression(n) && ts.isIdentifier(n.expression)) {
         const name = n.expression.text;
         if (name === "requirePermission" || name === "requireOn") {
@@ -246,12 +398,14 @@ export function createFactsReader(ts, { read } = {}) {
           for (const key of literalsOf(file, n.arguments.at(-1), bindings))
             out.planFeatures.add(key);
         } else {
+          const local = entry.functions.get(name);
+          const imported = entry.imports.get(name);
+          const targetFile = local ? file : imported?.file;
+          const target = local ?? (imported && load(imported.file)?.functions.get(imported.name));
+          if (ROLE_GATE_HELPERS.has(name) && !(target && asksPermission(target)))
+            out.roleGates.add(name);
           if (/^(require|assert)[A-Z]/.test(name) && !swallowed) out.guards.add(name);
           if (depth < MAX_DEPTH) {
-            const local = entry.functions.get(name);
-            const imported = entry.imports.get(name);
-            const targetFile = local ? file : imported?.file;
-            const target = local ?? (imported && load(imported.file)?.functions.get(imported.name));
             if (target) {
               const next = bind(file, target, n, bindings);
               const id = `${targetFile}:${target.pos}:${bindingKey(next)}:${swallowed}`;
@@ -294,6 +448,7 @@ export function createFactsReader(ts, { read } = {}) {
       checks: new Set(),
       audit: new Set(),
       guards: new Set(),
+      roleGates: new Set(),
       callers: new Set(),
       planFeatures: new Set(),
       idempotent: false,
@@ -336,6 +491,7 @@ export function createFactsReader(ts, { read } = {}) {
       org,
       permissionChecks: sorted(out.checks).filter((k) => !permission.includes(k)),
       guards: sorted(out.guards),
+      roleGates: sorted(out.roleGates),
       audit: sorted(out.audit),
       dynamicAudit: out.dynamicAudit,
       systemAudit: out.systemAudit,

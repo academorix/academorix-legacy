@@ -20,7 +20,7 @@ import {
   writeDecision,
 } from "./action-catalogue.mjs";
 import { declaredIndex, readDeclarations, readDeclarationsFrom } from "./lib/declaration-facts.mjs";
-import { createFactsReader, loadTypeScript } from "./lib/handler-facts.mjs";
+import { createFactsReader, loadTypeScript, ROLE_NAMES } from "./lib/handler-facts.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const ts = loadTypeScript(root);
@@ -329,6 +329,71 @@ export const kept = api({ expose: true, auth: true, method: "POST", path: "/k" }
   assert.deepEqual(kept.permission, ["things.coach", "things.staff"]);
   assert.equal(kept.permissionSource, "helper");
   assert.deepEqual(kept.guards, ["requireCoachRoster"]);
+});
+
+test("role-name gates are read as roleGates; a role on another record or a permission helper is not", () => {
+  const SRC = `import { api } from "encore.dev/api";
+import { can, resolvePermissions, tenantCaller } from "../lib/authz";
+
+const OWNER = "owner";
+function holdsRole(a, role) {
+  return a.grants.some((g) => g.role === role);
+}
+const seesAll = (a) => resolvePermissions(a, null).has("teams.view");
+const ownerOrAdmin = (a) => a.grants.some((g) => ["owner", "admin"].includes(g.role));
+
+export const byHelper = api({ expose: true, auth: true, method: "POST", path: "/h" }, async () => {
+  const a = tenantCaller();
+  if (!holdsRole(a, "admin")) throw new Error("no");
+  return {};
+});
+
+export const byRaw = api({ expose: true, auth: true, method: "POST", path: "/r" }, async () => {
+  const a = tenantCaller();
+  if (!a.grants.some((g) => OWNER === g.role)) throw new Error("no");
+  if (a.grants[0].role !== "coach") throw new Error("no");
+  return {};
+});
+
+export const byList = api({ expose: true, auth: true, method: "POST", path: "/l" }, async () => {
+  const a = tenantCaller();
+  if (!ownerOrAdmin(a)) throw new Error("no");
+  return {};
+});
+
+export const data = api({ expose: true, auth: true, method: "POST", path: "/d" }, async (req) => {
+  const a = tenantCaller();
+  const owners = req.members.filter((m) => m.role === "owner").length;
+  const chat = req.history.filter((h) => h.role === "user");
+  if (!seesAll(a)) throw new Error("no");
+  return { owners, chat };
+});
+`;
+  const file = "/repo/services/r/api.ts";
+  const r = createFactsReader(ts, { read: (p) => (p === file ? SRC : undefined) });
+  const at = (name) =>
+    r.factsAt(file, SRC.split("\n").findIndex((l) => l.includes(`export const ${name}`)) + 1);
+
+  // The helper by name, and the raw comparison inside it (its role bound to "admin" at the call).
+  assert.deepEqual(at("byHelper").roleGates, ["holdsRole", "role ==="]);
+  assert.equal(at("byHelper").permissionSource, "none");
+  // A constant on either side, and a role read straight off the caller's grants.
+  assert.deepEqual(at("byRaw").roleGates, ["role ==="]);
+  // A role-gate helper with a role list.
+  assert.deepEqual(at("byList").roleGates, ["ownerOrAdmin", "role ==="]);
+  // A member being counted, a chat turn's role, and a `seesAll` that asks a permission: none is a
+  // role-name gate on the caller.
+  assert.deepEqual(at("data").roleGates, []);
+});
+
+test("ROLE_NAMES covers every iam role in roles.ts", () => {
+  const text = readFileSync(resolve(root, "packages/academorix/iam/src/roles.ts"), "utf8");
+  const body = text.slice(text.indexOf("export const ACADEMORIX_ROLES"));
+  const keys = [...body.slice(0, body.indexOf("\n});")).matchAll(/^ {2}([a-z_]+): \{/gm)].map(
+    (m) => m[1],
+  );
+  assert.ok(keys.includes("owner") && keys.includes("admin") && keys.length >= 10, keys.join());
+  for (const k of keys) assert.ok(ROLE_NAMES.has(k), `${k} is missing from ROLE_NAMES`);
 });
 
 test("actors: user, anonymous, service, operator", () => {

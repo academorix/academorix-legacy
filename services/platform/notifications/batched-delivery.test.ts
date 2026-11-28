@@ -3,6 +3,8 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { identity, notifications, settings, tenancy } from "~encore/clients";
 
 import { makeWorld, type World } from "../../money/commerce/test-world";
+import { db as identityDb } from "../identity/db";
+import { getOrm as identityOrm } from "../identity/orm";
 import { batchScope, withBatchScope } from "./batch-reads";
 import { overrideEmailSender } from "./channels";
 import type { NotificationIntent } from "@academorix/domain";
@@ -210,47 +212,82 @@ describe("emergency first (CTO 1)", () => {
   }, 120_000);
 });
 
-describe("1,200-recipient emergency dispatch (ACA-2249)", () => {
-  it("every one of 1,200 emergency pushes is dispatched within 30 s, the first within 10 s, each once", async () => {
+describe("1,200-recipient emergency hand-off (ACA-2249)", () => {
+  /*
+   * As safety's hand-off sends an alert (services/care/safety/emergency-handoff.ts): the platform's
+   * first chunk (`safety.emergency.firstChunkSize`, default 50), then `HANDOFF_CHUNK` (25) a call,
+   * each call awaited before the next, each with `pushesOnlyInline`.
+   */
+  const FIRST_CHUNK = 50;
+  const HANDOFF_CHUNK = 25;
+
+  /** Give each user an email address (identity) and an active membership of this academy. */
+  async function withAddresses(w: World, users: readonly string[]) {
+    const ids = `{${users.map((u) => fromPublicId("user", u)).join(",")}}`;
+    await identityDb.rawExec(
+      `INSERT INTO "user" (id, name, email, "emailVerified")
+       SELECT u, 'Guardian', 'aca2249-' || u::text || '@example.test', true
+         FROM unnest($1::uuid[]) AS u`,
+      ids,
+    );
+    await withTenant(await identityOrm(), { tenantID: w.tenantId }, (em) =>
+      em.execute(
+        `INSERT INTO memberships (id, tenant_id, user_id, status, created_at)
+         SELECT gen_random_uuid(), ?::uuid, u, 'active', now() FROM unnest(?::uuid[]) AS u`,
+        [fromPublicId("tenant", w.tenantId), ids],
+      ),
+    );
+  }
+
+  it("recipients with addresses, handed off 50 then 25 a call: every push within 30 s, the first within 10 s, each once", async () => {
     capture();
     asLive();
     const users = people_(1_200);
     await withDevices(A, users);
+    await withAddresses(A, users);
     const id = newPublicId("emergencyBroadcast");
-    // Time from Send to each priority-0 provider call (an emergency push), counted per delivery.
+    const intents = emergency(id, users);
+    // Time from Send to each push provider call, counted per delivery.
     const pushes = new Map<string, number>();
-    let firstPushAt: number | null = null;
-    let lastPushAt: number | null = null;
+    const pushTimes: number[] = [];
     dispatchHooks.providerCall = (delivery, channel) => {
       if (channel !== "push") return;
       pushes.set(delivery, (pushes.get(delivery) ?? 0) + 1);
-      const at = performance.now();
-      firstPushAt ??= at;
-      lastPushAt = at;
+      pushTimes.push(performance.now());
     };
     const t0 = performance.now();
-    // As `emitIntents` sends it (no `lanes`): inside the request, pushes first, then the emails.
-    const r = await record(A.tenantId, emergency(id, users));
-    const callMs = performance.now() - t0;
-    expect(r.filter((x) => !x.duplicate)).toHaveLength(1_200);
-    expect(lanes).toEqual([]);
+    for (let from = 0, n = 0; from < intents.length; n++) {
+      const chunk = intents.slice(from, from + (n === 0 ? FIRST_CHUNK : HANDOFF_CHUNK));
+      const r = await record(A.tenantId, chunk, new Date(), { pushesOnlyInline: true });
+      expect(r.filter((x) => !x.duplicate)).toHaveLength(chunk.length);
+      from += chunk.length;
+    }
+    const handOffMs = performance.now() - t0;
     const push = await rowsOf(A, "broadcastId", id);
     expect(count(push, "sent")).toBe(1_200);
     expect(push.find((x) => x.status === "sent")?.attempts).toBe(1);
     expect(pushes.size).toBe(1_200);
     expect([...pushes.values()].every((n) => n === 1)).toBe(true);
-    // The emails (no address for these people) are settled too, nothing left for the next test.
+    // No email went out inside the hand-off's calls: every one waits for the urgent lane.
     const email = await rowsOf(A, "broadcastId", id, "email");
-    expect(count(email, "queued") + count(email, "sending")).toBe(0);
-    const firstMs = firstPushAt! - t0;
-    const allMs = lastPushAt! - t0;
+    expect(count(email, "queued")).toBe(1_200);
+    expect(lanes).toContainEqual({ tenantId: A.tenantId, lane: "urgent" });
+    const firstMs = Math.min(...pushTimes) - t0;
+    const allMs = Math.max(...pushTimes) - t0;
     // Proof numbers for box 2's isolated run: stated bounds, asserted.
     console.info(
-      `ACA-2249 load: 1,200 recipients, first push ${Math.round(firstMs)} ms, every push dispatched in ${Math.round(allMs)} ms, call ${Math.round(callMs)} ms`,
+      `ACA-2249 load: 1,200 recipients in ${Math.ceil((1_200 - FIRST_CHUNK) / HANDOFF_CHUNK) + 1} hand-off calls, first push ${Math.round(firstMs)} ms, every push ${Math.round(allMs)} ms, hand-off ${Math.round(handOffMs)} ms`,
     );
     expect(firstMs).toBeLessThanOrEqual(10_000);
     expect(allMs).toBeLessThanOrEqual(30_000);
-  }, 240_000);
+    // The urgent lane sends the emails; the email rate is raised here only so the test
+    // doesn't sit two minutes at 10 / s. Nothing is left for the next test.
+    overrideProviderRates({ resend: 1_000, ses: 1_000 });
+    let more = true;
+    while (more) more = (await drainLane(A.tenantId, "urgent")).more;
+    const settled = await rowsOf(A, "broadcastId", id, "email");
+    expect(count(settled, "queued") + count(settled, "sending")).toBe(0);
+  }, 300_000);
 });
 
 describe("durable, exactly once (CTO 2, 3)", () => {

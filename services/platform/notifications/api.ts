@@ -1590,6 +1590,10 @@ export interface IntentWire {
  * recipient: what is the same for every intent is read once, what belongs to a recipient is read
  * once for the set, and the rows go in with multi-row inserts (`fanout.ts`); each recipient gets
  * exactly the rows a lone `deliverIntent` writes.
+ *
+ * `pushesOnlyInline` (safety's emergency hand-off, ACA-2249): only the emergency pushes are sent
+ * inside the call; every other row (the emails, the texts) is recorded the same way and left to the
+ * dispatch lanes, so the hand-off's next chunk never waits on the email provider's rate.
  */
 export const emitIntents = api(
   {
@@ -1599,7 +1603,10 @@ export const emitIntents = api(
     path: "/internal/notifications/intents",
     tags: ["writes-as-caller"],
   },
-  async (req: { intents: IntentWire[] }): Promise<{ delivered: number; duplicates: number }> =>
+  async (req: {
+    intents: IntentWire[];
+    pushesOnlyInline?: boolean;
+  }): Promise<{ delivered: number; duplicates: number }> =>
     guard(async () => {
       const a = me();
       // Every intent, however many: a request used to be cut at 500 with a 200 answer, so the
@@ -1623,6 +1630,7 @@ export const emitIntents = api(
             }) as unknown as NotificationIntent,
         ),
         now,
+        { pushesOnlyInline: req.pushesOnlyInline === true },
       );
       let duplicates = 0;
       for (const r of results) if (r.duplicate) duplicates++;

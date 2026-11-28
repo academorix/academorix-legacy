@@ -1,13 +1,14 @@
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { frontdesk } from "~encore/clients";
 
 import { withTenant } from "@academorix/db";
 
-import { overrideRateLimitClock } from "../../lib/rate-limit";
+import { overrideRateLimitClock, type RateLimitKey } from "../../lib/rate-limit";
 import { authAs, grant, idem } from "../../lib/testing";
 import { dayFromNow, laterToday, oneOff, opsWorld, type OpsWorld } from "../scheduling/test-world";
 import { ArrivalRow } from "./entities";
 import { getOrm } from "./orm";
+import { stationLookups } from "./station-cache";
 
 /*
  * The check-in station's own endpoints (review H3 + M2): a counts-only board, a lookup by first
@@ -304,14 +305,44 @@ describe("station lookup rate limit (N9)", () => {
   // resource_exhausted, got ok"); waiting for a window start and mocking `Date` did not hold. The
   // handler counts at `rateLimitNow()`, so the test pins that clock: the window cannot move
   // whatever the runner does (ACA-2172). The limit itself is untouched.
+  //
+  // The counter is the endpoint's own keyspace (`stationLookups`), held in memory here. Encore's
+  // local cache keeps about 100 keys and purges random ones past that ("Caching", local
+  // development): on a busy suite this test's counter could vanish between the 30th and the 31st
+  // search, and the 31st was let through (batch 21). Production counts in Redis; the rules, the
+  // key per session and the window are the handler's own, unchanged.
   const WINDOW_START = Date.UTC(2026, 0, 1, 12, 0, 0); // an exact minute (and hour) boundary
   let now = WINDOW_START;
+  const counts = new Map<string, number>();
+  const id = (k: RateLimitKey) => `${k.bucket}/${k.key}/${k.window}`;
+  const spies: { mockRestore(): void }[] = [];
+  let increments: ReturnType<typeof vi.spyOn>;
   beforeEach(() => {
     now = WINDOW_START;
     overrideRateLimitClock(() => now);
+    counts.clear();
+    increments = vi
+      .spyOn(stationLookups, "increment")
+      .mockImplementation(async (k: RateLimitKey, by = 1) => {
+        const n = (counts.get(id(k)) ?? 0) + by;
+        counts.set(id(k), n);
+        return n;
+      });
+    spies.push(
+      increments,
+      vi
+        .spyOn(stationLookups, "get")
+        .mockImplementation(async (k: RateLimitKey) => counts.get(id(k))),
+      vi.spyOn(stationLookups, "decrement").mockImplementation(async (k: RateLimitKey, by = 1) => {
+        const n = (counts.get(id(k)) ?? 0) - by;
+        counts.set(id(k), n);
+        return n;
+      }),
+    );
   });
   afterEach(() => {
     overrideRateLimitClock(null);
+    for (const s of spies.splice(0)) s.mockRestore();
   });
 
   it("a session may search 30 times a minute; the 31st is refused, and another session isn't affected", async () => {
@@ -322,6 +353,9 @@ describe("station lookup rate limit (N9)", () => {
     );
     const other = authAs({ tenantID: w.tenantId, grants: w.frontDesk.grants });
     expect(await code(frontdesk.stationLookup({ q: "Adam H" }, { authData: other }))).toBe("ok");
+    // The handler counted in this keyspace: both rules for each admitted search, and the refused
+    // 31st stopped at the minute rule.
+    expect(increments).toHaveBeenCalledTimes(30 * 2 + 1 + 2);
   }, 120_000);
 
   it("the count starts again in the next minute (the boundary, on a pinned clock)", async () => {

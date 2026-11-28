@@ -131,11 +131,11 @@ const write = <T>(a: Caller, op: string, key: string | undefined, fn: (em: Em) =
   idempotent(
     idempotencyStore,
     { tenant: a.tenantID, actor: idempotencyActor(a), op, key },
-    async () =>
-      withTenant(await getOrm(), a, async (em) => {
-        await rememberTenant(em, a.tenantID);
-        return fn(em);
-      }),
+    async () => {
+      // Committed before the write's transaction opens (core.ts `rememberTenant`).
+      await rememberTenant(a.tenantID);
+      return withTenant(await getOrm(), a, fn);
+    },
   );
 
 /** The caller's staff record in this academy, from safety's own records (never the request). */

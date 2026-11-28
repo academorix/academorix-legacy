@@ -14,6 +14,7 @@ import {
   shownStatus,
   statusTone,
   utcDay,
+  validDaysOf,
   validUntilFor,
   VALID_DAY_CHOICES,
 } from "./proposals.ts";
@@ -77,6 +78,9 @@ test("days: UTC today, the last day from a choice, days left", () => {
   assert.equal(validUntilFor(30, NOW), "2026-12-28");
   assert.equal(validUntilFor(-3, NOW), TODAY);
   assert.ok(VALID_DAY_CHOICES.includes(DEFAULT_VALID_DAYS));
+  assert.equal(validDaysOf("60"), 60);
+  assert.equal(validDaysOf("45"), null);
+  assert.equal(validDaysOf(""), null);
   assert.equal(daysLeft("2026-12-28", TODAY), 30);
   assert.equal(daysLeft(TODAY, TODAY), 0);
   assert.equal(daysLeft("2026-11-26", TODAY), -2);

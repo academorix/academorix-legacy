@@ -21,8 +21,9 @@ const outcome = async (p: Promise<unknown>): Promise<string> => {
     await p;
     return "ok";
   } catch (e) {
-    const err = e as { code?: string; details?: unknown };
-    return `${err.code}/${errorCodeOf(err.details) ?? "-"}`;
+    if (typeof e !== "object" || e === null) return `thrown/${String(e)}`;
+    const code = "code" in e ? String(e.code) : "-";
+    return `${code}/${errorCodeOf("details" in e ? e.details : undefined) ?? "-"}`;
   }
 };
 
@@ -42,7 +43,8 @@ describe("ops proposals (ACA-1015)", () => {
     reader = await operatorWithCapabilities(["support"], { name: "Rami Reader" });
   });
 
-  const create = (a: AuthData, over: Record<string, unknown> = {}) =>
+  // `over` is whatever a client might send, so the refusals below reach the rule unchanged.
+  const create = (a: AuthData, over: object = {}) =>
     support.createOperatorProposal(
       {
         idempotencyKey: idem(),
@@ -64,12 +66,12 @@ describe("ops proposals (ACA-1015)", () => {
         validUntil: inDays(30),
         note: "Two pitches, starts in January.",
         ...over,
-      } as Parameters<typeof support.createOperatorProposal>[0],
+      },
       { authData: a },
     );
 
   it("writes a draft with totals from the charges, on the academy's trail", async () => {
-    const p = await create(seller, { periodMinor: 1 } as Record<string, unknown>);
+    const p = await create(seller, { periodMinor: 1 });
     expect(p).toMatchObject({
       tenantId,
       plan: "pro",
@@ -128,14 +130,17 @@ describe("ops proposals (ACA-1015)", () => {
 
   it("moves draft -> sent -> declined, then refuses more; the list filters open and closed", async () => {
     const p = await create(seller);
-    const move = (status: string, note?: string) =>
+    const move = (
+      status: Parameters<typeof support.moveOperatorProposal>[0]["status"],
+      note?: string,
+    ) =>
       support.moveOperatorProposal(
         {
           idempotencyKey: idem(),
           id: p.id,
           status,
           ...(note ? { note } : {}),
-        } as Parameters<typeof support.moveOperatorProposal>[0],
+        },
         { authData: seller },
       );
     expect(await outcome(move("accepted"))).toBe(
@@ -156,13 +161,13 @@ describe("ops proposals (ACA-1015)", () => {
     expect(closed.items.some((x) => x.id === p.id)).toBe(true);
     const one = await support.operatorProposal({ id: p.id }, { authData: reader });
     expect(one.events.map((e) => e.status)).toEqual(["draft", "sent", "declined"]);
-    expect(one.events[2]!.note).toBe("Waiting for next season");
+    expect(one.events[2]?.note).toBe("Waiting for next season");
     const conn = (await getOrm()).em.fork().getConnection();
-    const trail = await conn.execute(
+    const trail = await conn.execute<{ action: string }[]>(
       `SELECT action FROM operator_tenant_log WHERE body = ? ORDER BY created_at`,
       [p.id],
     );
-    expect((trail as { action: string }[]).map((r) => r.action)).toEqual([
+    expect(trail.map((r) => r.action)).toEqual([
       "proposal.created",
       "proposal.sent",
       "proposal.declined",

@@ -159,6 +159,12 @@ function proposalUuid(id: string): string {
   return uuid;
 }
 
+/** The proposal just written, read back in the same transaction (`not_found` if it is not there). */
+function writtenProposal(row: ProposalRow | undefined): OpsProposalWire {
+  if (!row) throw coded.notFound("support_proposal_not_found", "proposal not found");
+  return toProposal(row);
+}
+
 /** `GET /support/operator/proposals` — open ones first, then the newest (every operator). */
 export const operatorProposals = api(
   { expose: true, auth: true, method: "GET", path: "/support/operator/proposals" },
@@ -292,7 +298,7 @@ export const createOperatorProposal = api(
               `${SELECT_PROPOSAL} WHERE p.id = ?::uuid`,
               [id],
             );
-            return toProposal(row!);
+            return writtenProposal(row);
           });
           await logOperatorActionQuietly(a, academy.id, "proposal.created", proposal.id, {
             key: "proposal",
@@ -363,7 +369,7 @@ export const moveOperatorProposal = api(
               `${SELECT_PROPOSAL} WHERE p.id = ?::uuid`,
               [uuid],
             );
-            return { proposal: toProposal(row!), before: cur.status, m: next };
+            return { proposal: writtenProposal(row), before: cur.status, m: next };
           });
           await logOperatorActionQuietly(a, proposal.tenantId, trailAction(m.status), proposal.id, {
             key: "proposal",

@@ -62,6 +62,13 @@ import type { SupportActivityWire, SupportGrantWire, SupportSessionWire } from "
 
 const MAX_LIST = 50;
 
+/** A grant support has not acted under yet. */
+const noActivity = (): SupportGrantWire["activity"] => ({
+  sessions: 0,
+  lastEnteredAt: null,
+  lastActionAt: null,
+});
+
 interface CreateGrantRequest {
   idempotencyKey: Header<"Idempotency-Key">;
   scope: GrantScope;
@@ -200,11 +207,7 @@ export const createGrant = api(
               reason,
               idempotencyKey: req.idempotencyKey,
             });
-          return grantWire(
-            g,
-            { userID: a.userID, owner: isAcademyOwner(a) },
-            { sessions: 0, lastEnteredAt: null, lastActionAt: null },
-          );
+          return grantWire(g, viewerOf(a), noActivity());
         },
       );
     }),
@@ -237,12 +240,27 @@ export const listGrants = api(
       }
       grants.sort((x, y) => y.createdAt.getTime() - x.createdAt.getTime());
       const activity = await activityOf(grants.map((g) => g.id));
-      const viewer = { userID: a.userID, owner: isAcademyOwner(a) };
+      const viewer = viewerOf(a);
       return {
-        grants: grants.slice(0, MAX_LIST).map((g) => grantWire(g, viewer, activity.get(g.id)!)),
+        grants: grants
+          .slice(0, MAX_LIST)
+          .map((g) => grantWire(g, viewer, activity.get(g.id) ?? noActivity())),
       };
     }),
 );
+
+/**
+ * Whether the caller holds the gate that revokes another member's academy grant (the gate that
+ * creates one): `settings.ownership.transfer` at the academy's root.
+ */
+function revokesAcademyGrants(a: ReturnType<typeof caller>): boolean {
+  return can(a, "settings.ownership.transfer", rootPathOf(a.grantedPaths));
+}
+
+/** The grant wire's viewer: the caller, and whether they revoke other members' academy grants. */
+function viewerOf(a: ReturnType<typeof caller>): { userID: string; revokesAcademy: boolean } {
+  return { userID: a.userID, revokesAcademy: revokesAcademyGrants(a) };
+}
 
 /** A grant the caller may see: their account grant, or an academy grant of their academy. */
 async function visibleGrant(
@@ -276,17 +294,11 @@ export const revokeGrant = api(
       const a = caller();
       refuseInsideSession(a);
       const g = await visibleGrant(a, req.id, { academyWide: seesAcademyGrants(a) });
-      const owner = isAcademyOwner(a);
       // The grantor always revokes their own grant. Another member's academy grant needs the gate
       // that creates one: `settings.ownership.transfer` at the academy's root. The Special Allowance
       // is not asked again here: revoking only takes access away, and the owner must always be able
       // to end it.
-      if (
-        g.grantorUserId !== a.userID &&
-        !(
-          g.scope === "academy" && can(a, "settings.ownership.transfer", rootPathOf(a.grantedPaths))
-        )
-      )
+      if (g.grantorUserId !== a.userID && !(g.scope === "academy" && revokesAcademyGrants(a)))
         throw coded.permissionDenied(
           "support_only_grantor_or_academy_owner_can",
           "only the grantor or the academy's owner can revoke",
@@ -298,7 +310,7 @@ export const revokeGrant = api(
       const fresh =
         g.scope === "account" ? await accountGrant(g.id) : await academyGrant(a.tenantID!, g.id);
       const activity = await activityOf([g.id]);
-      return grantWire(fresh ?? g, { userID: a.userID, owner }, activity.get(g.id)!);
+      return grantWire(fresh ?? g, viewerOf(a), activity.get(g.id) ?? noActivity());
     }),
 );
 
@@ -326,7 +338,7 @@ export const grantActivity = api(
       const names = new Map(sessions.map((s) => [s.id as string, s.operatorName]));
       const activity = await activityOf([g.id]);
       return {
-        grant: grantWire(g, { userID: a.userID, owner: isAcademyOwner(a) }, activity.get(g.id)!),
+        grant: grantWire(g, viewerOf(a), activity.get(g.id) ?? noActivity()),
         sessions: sessions.map((s) => ({
           id: s.id as string,
           operatorName: s.operatorName,

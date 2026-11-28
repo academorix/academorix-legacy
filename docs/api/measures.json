@@ -12,7 +12,7 @@
  "casts": {
   "services": {
    "asAny": 6,
-   "asNever": 3642,
+   "asNever": 3641,
    "asUnknownAs": 102
   },
   "workspaces": {
@@ -1093,7 +1093,7 @@
    "testLines": 10391,
    "casts": {
     "asAny": 1,
-    "asNever": 420,
+    "asNever": 419,
     "asUnknownAs": 6
    },
    "ceremony": {

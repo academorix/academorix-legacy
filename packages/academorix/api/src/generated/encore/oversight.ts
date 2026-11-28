@@ -6,7 +6,7 @@
 /* jshint ignore:start */
 /*jslint-disable*/
 
-import { makeRecord, BaseClient } from "./base";
+import { makeRecord, BaseClient, type CallParameters } from "./base";
 
 /**
  * oversight: the backend of the authorities' command centre (ACA-845; CTO ruling of 26 Nov: its own
@@ -201,6 +201,31 @@ export namespace oversight {
         figures: FigureCounts
     }
 
+    export interface OversightMapTilesResponse {
+        /**
+         * False when neither Esri nor the cell's tiles can serve: the map draws no base layer.
+         */
+        available: boolean
+
+        /**
+         * Who the next style load will use; the style load itself may still fall back (its `X-Tile-Provider`).
+         */
+        provider: TileProvider | null
+
+        /**
+         * The same-origin style address per theme (under the authority host's `/api`), only when `available`.
+         */
+        styles: {
+            light: string
+            dark: string
+        } | null
+
+        /**
+         * The words the map must show for `provider`.
+         */
+        attribution: string | null
+    }
+
     export interface PermitAnswerRecordingRequest {
         purpose: string
         /**
@@ -248,6 +273,8 @@ export namespace oversight {
         retentionMonths: number
     }
 
+    export type TileProvider = "esri" | "self_hosted"
+
     export class ServiceClient {
         private baseClient: BaseClient
 
@@ -255,6 +282,11 @@ export namespace oversight {
             this.baseClient = baseClient
             this.getAnswerMediaSettings = this.getAnswerMediaSettings.bind(this)
             this.getOversightFigures = this.getOversightFigures.bind(this)
+            this.getOversightMapTile = this.getOversightMapTile.bind(this)
+            this.getOversightMapTileGlyphs = this.getOversightMapTileGlyphs.bind(this)
+            this.getOversightMapTileSprite = this.getOversightMapTileSprite.bind(this)
+            this.getOversightMapTileStyle = this.getOversightMapTileStyle.bind(this)
+            this.getOversightMapTiles = this.getOversightMapTiles.bind(this)
             this.listAuditEntries = this.listAuditEntries.bind(this)
             this.permitAnswerRecording = this.permitAnswerRecording.bind(this)
             this.setAnswerMediaSettings = this.setAnswerMediaSettings.bind(this)
@@ -281,6 +313,43 @@ export namespace oversight {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/oversight/figures`, undefined, {query})
             return await resp.json() as FiguresResponse
+        }
+
+        /**
+         * One tile (coordinates only; the upstream address comes from the provider's style, never the request).
+         */
+        public async getOversightMapTile(method: "GET", provider: string, theme: string, source: string, z: string, x: string, y: string, body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/oversight/map/tiles/tile/${encodeURIComponent(provider)}/${encodeURIComponent(theme)}/${encodeURIComponent(source)}/${encodeURIComponent(z)}/${encodeURIComponent(x)}/${encodeURIComponent(y)}`, body, options)
+        }
+
+        /**
+         * One glyph range (`<from>-<to>.pbf`) of a font stack.
+         */
+        public async getOversightMapTileGlyphs(method: "GET", provider: string, theme: string, fontstack: string, range: string, body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/oversight/map/tiles/glyphs/${encodeURIComponent(provider)}/${encodeURIComponent(theme)}/${encodeURIComponent(fontstack)}/${encodeURIComponent(range)}`, body, options)
+        }
+
+        /**
+         * The style's sprite sheet (`sprite.json`, `sprite.png`, `@2x`).
+         */
+        public async getOversightMapTileSprite(method: "GET", provider: string, theme: string, id: string, file: string, body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/oversight/map/tiles/sprite/${encodeURIComponent(provider)}/${encodeURIComponent(theme)}/${encodeURIComponent(id)}/${encodeURIComponent(file)}`, body, options)
+        }
+
+        /**
+         * The map's style for a theme, every address rewritten to the routes below; no token.
+         */
+        public async getOversightMapTileStyle(method: "GET", theme: string, body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/oversight/map/tiles/style/${encodeURIComponent(theme)}`, body, options)
+        }
+
+        /**
+         * Whether the authority map has tiles, and where its two styles load from.
+         */
+        public async getOversightMapTiles(): Promise<OversightMapTilesResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/oversight/map/tiles`)
+            return await resp.json() as OversightMapTilesResponse
         }
 
         /**

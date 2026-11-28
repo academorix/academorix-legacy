@@ -92,6 +92,28 @@ describe("default-deny principal guards", () => {
     expect(routeRefusal("getOversightFigures", official("mayor"))).toBe("missing_permission");
   });
 
+  it("serves the map's tiles to the roles with the map section, and nobody else (ACA-890)", () => {
+    const routes = [
+      "getOversightMapTiles",
+      "getOversightMapTileStyle",
+      "getOversightMapTile",
+      "getOversightMapTileSprite",
+      "getOversightMapTileGlyphs",
+    ];
+    for (const route of routes) {
+      for (const role of [
+        "chairman",
+        "head_of_licensing",
+        "inspector",
+        "safeguarding_lead",
+        "analyst",
+      ])
+        expect(routeRefusal(route, official(role))).toBeNull();
+      for (const role of ["technical_director", "call_centre", "auditor"])
+        expect(routeRefusal(route, official(role))).toBe("missing_permission");
+    }
+  });
+
   it("serves the audit log to the chairman only (the auditor waits for a granted window)", () => {
     expect(routeRefusal("listAuditEntries", official("chairman"))).toBeNull();
     for (const role of OFFICIAL_ROLES.filter((r) => r !== "chairman"))

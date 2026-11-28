@@ -1,6 +1,7 @@
 import {
   DEVICE_OUTBOX_STORAGE_KEY,
   openDeviceOutbox,
+  rekeyDeviceOutbox,
   type DeviceKey,
   type DeviceOutbox,
   type OthersOnDevice,
@@ -59,6 +60,22 @@ export interface InspectorVault {
    * answered (`step_up_required` otherwise). Answers how many items went.
    */
   discardOthers(proof: StepUpProof | null | undefined): number;
+}
+
+/**
+ * After the server rotated the official's key: re-seals what the three vaults hold under the retired key
+ * (`InspectorDeviceKey.previous`) under the new one, before the vault is opened, so the items, their
+ * photos, the packs and the sequence counter all carry on. Answers how many entries were re-sealed.
+ */
+export async function rekeyInspectorVault(
+  storage: VaultStorage | null,
+  previous: DeviceKey,
+  current: DeviceKey,
+): Promise<number> {
+  let count = 0;
+  for (const storageKey of Object.values(VAULT_STORAGE_KEYS))
+    count += await rekeyDeviceOutbox(storage, previous, current, { storageKey });
+  return count;
 }
 
 export function openInspectorVault(

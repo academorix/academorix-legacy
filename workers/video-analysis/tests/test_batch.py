@@ -15,6 +15,8 @@ import os
 import signal
 import subprocess
 import sys
+import time
+from datetime import datetime, timezone
 
 import pytest
 
@@ -942,3 +944,256 @@ def test_the_cpu_job_refuses_a_scratch_dir_that_is_not_a_mounted_volume(tmp_path
     assert svc.calls == [], "not even start: the copy would land on the image's disk"
     with pytest.raises(SystemExit, match="VIDEO_SCRATCH_DIR"):
         batch.Settings.from_env({**CLOUDRUN_ENV, "VIDEO_SCRATCH_DIR": "relative"})
+
+
+# --- V4: no long-lived link (refresh before and after a transfer), bounded shutdown ---------------
+
+NOW = 1_794_500_000.0  # make_io's clock
+
+
+def iso(epoch: float) -> str:
+    return datetime.fromtimestamp(epoch, tz=timezone.utc).isoformat().replace("+00:00", "Z")
+
+
+class ExpiringService(FakeService):
+    """Links that expire: ``start`` answers read links living ``start_ttl`` seconds; ``input`` and
+    ``outputs`` answer fresh ones (each answer a new generation ``g``), ``outputs`` living ``out_ttl``."""
+
+    def __init__(self, start_ttl=900.0, out_ttl=900.0, fail_downloads=(), upload_status=None, bad_refresh=False):
+        super().__init__()
+        self.start_ttl, self.out_ttl, self.bad_refresh = start_ttl, out_ttl, bad_refresh
+        self.gen = 0
+        self.fail_downloads = set(fail_downloads)
+        self.upload_status = dict(upload_status or {})
+        self.downloads: list[str] = []
+        self.puts: list[str] = []
+
+    def part_links(self, grow: int = 0):
+        return [
+            {"partNumber": n, "url": f"https://s3.test/part/{n}?g={self.gen}", "sizeBytes": len(b) + grow}
+            for n, b in sorted(self.parts.items())
+        ]
+
+    def post(self, url, body, headers):
+        status, raw = super().post(url, body, headers)  # checks the signature, records the call
+        msg = json.loads(body)
+        if status != 200:
+            return status, raw
+        if msg["action"] == "start":
+            started = {**json.loads(raw), "input": self.part_links(), "expiresAt": iso(NOW + self.start_ttl)}
+            return 200, json.dumps(started).encode()
+        if msg["action"] == "input":
+            self.gen += 1
+            fresh = {"input": self.part_links(1 if self.bad_refresh else 0), "expiresAt": iso(NOW + 900)}
+            return 200, json.dumps(fresh).encode()
+        if msg["action"] == "outputs":
+            self.gen += 1
+            urls = [{"name": o["name"], "url": f"https://s3.test/put/{o['name']}?g={self.gen}"} for o in msg["outputs"]]
+            return 200, json.dumps({"urls": urls, "expiresAt": iso(NOW + self.out_ttl)}).encode()
+        return status, raw
+
+    def download(self, url, dest, expected):
+        self.downloads.append(url)
+        if url in self.fail_downloads:
+            self.fail_downloads.discard(url)
+            dest.write(b"xx")  # half a part, then the link is refused
+            raise OSError("link expired")
+        n = int(url.split("?", 1)[0].rsplit("/", 1)[1])
+        dest.write(self.parts[n])
+        return len(self.parts[n])
+
+    def upload(self, url, path, content_type, headers=None):
+        self.puts.append(url)
+        if url in self.upload_status:
+            return self.upload_status.pop(url)
+        with open(path, "rb") as fh:
+            self.uploaded[url.split("?", 1)[0]] = fh.read()
+        return 200
+
+
+def actions(svc: FakeService) -> list[str]:
+    return [c["action"] for c in svc.calls]
+
+
+def test_every_link_from_the_service_is_short_lived_on_its_side():
+    """The worker asks again when its links expire within the margin; an unknown expiry is not
+    refreshed ahead (only on failure)."""
+    io = make_io(FakeService())
+    assert batch.expiring(io, NOW + batch.REFRESH_MARGIN_S - 1)
+    assert not batch.expiring(io, NOW + batch.REFRESH_MARGIN_S + 1)
+    assert not batch.expiring(io, None)
+    assert batch.expires_at(iso(NOW + 900)) == NOW + 900
+    assert batch.expires_at("not a time") is None and batch.expires_at(None) is None
+
+
+def test_read_links_about_to_expire_are_refreshed_before_the_next_part(tmp_path):
+    svc, seen = ExpiringService(start_ttl=30), {}
+    assert batch.run(settings(tmp_path), make_io(svc, seen=seen)) == 0
+    # One refresh before the first part; the fresh links last, so none after.
+    assert actions(svc) == ["start", "input", "outputs", "complete"]
+    assert svc.downloads == ["https://s3.test/part/1?g=1", "https://s3.test/part/2?g=1"]
+    assert seen["video"] == b"abcdefg"
+    assert os.listdir(tmp_path) == []
+
+
+def test_a_part_whose_link_failed_is_read_again_once_with_fresh_links_from_its_start(tmp_path):
+    svc, seen = ExpiringService(fail_downloads={"https://s3.test/part/2?g=0"}), {}
+    assert batch.run(settings(tmp_path), make_io(svc, seen=seen)) == 0
+    assert actions(svc) == ["start", "input", "outputs", "complete"]
+    assert svc.downloads == [
+        "https://s3.test/part/1?g=0",
+        "https://s3.test/part/2?g=0",
+        "https://s3.test/part/2?g=1",
+    ]
+    # The half-written part was rewritten, not appended to.
+    assert seen["video"] == b"abcdefg"
+
+
+def test_a_refresh_that_names_other_parts_reads_nothing_more(tmp_path):
+    svc = ExpiringService(start_ttl=30, bad_refresh=True)
+    assert batch.run(settings(tmp_path), make_io(svc)) == 4
+    assert svc.downloads == []
+    last = svc.calls[-1]
+    assert (last["action"], last["status"], last["errorCode"]) == ("complete", "failed", "input_unavailable")
+    assert os.listdir(tmp_path) == []
+
+
+def test_a_refused_refresh_stops_the_job_as_input_unavailable(tmp_path):
+    svc = ExpiringService(start_ttl=30)
+    svc.refuse = {"input"}
+    assert batch.run(settings(tmp_path), make_io(svc)) == 4
+    assert svc.downloads == []
+    assert svc.calls[-1]["errorCode"] == "input_unavailable"
+
+
+def test_a_gpu_refresh_must_still_be_the_blurred_derived_copy(volume):
+    """Signed-url mode: the refreshed link passes the same checks as the first (never raw/)."""
+    _root, scratch = volume
+
+    class GpuExpiring(GcsService):
+        def post(self, url, body, headers):
+            status, raw = super().post(url, body, headers)
+            msg = json.loads(body)
+            if msg["action"] == "start" and status == 200:
+                return 200, json.dumps({**json.loads(raw), "expiresAt": iso(NOW + 30)}).encode()
+            if msg["action"] == "input" and status == 200:
+                original = BLURRED_URL.replace("/derived/", "/raw/")
+                fresh = [{"partNumber": 1, "url": original, "sizeBytes": len(self.parts[1])}]
+                return 200, json.dumps({"input": fresh, "expiresAt": iso(NOW + 900)}).encode()
+            return status, raw
+
+    svc = GpuExpiring()
+    assert batch.run(gpu_settings(scratch), make_io(svc)) == 4
+    assert svc.downloads == []
+    assert svc.calls[-1]["errorCode"] == "input_unavailable"
+    assert os.listdir(scratch) == []
+
+
+def test_upload_links_about_to_expire_are_asked_again_for_the_files_still_to_go(tmp_path):
+    svc = ExpiringService(out_ttl=30)
+    assert batch.run(settings(tmp_path), make_io(svc)) == 0
+    assert actions(svc) == ["start", "outputs", "outputs", "complete"]
+    assert svc.puts == ["https://s3.test/put/result.json?g=2"]
+    assert json.loads(svc.uploaded["https://s3.test/put/result.json"])["runner"] == "batch"
+
+
+@pytest.mark.parametrize("refused", batch.LINK_REFUSED)
+def test_an_upload_refused_for_its_link_is_retried_once_with_a_fresh_link(tmp_path, refused):
+    svc = ExpiringService(upload_status={"https://s3.test/put/result.json?g=1": refused})
+    assert batch.run(settings(tmp_path), make_io(svc)) == 0
+    assert svc.puts == ["https://s3.test/put/result.json?g=1", "https://s3.test/put/result.json?g=2"]
+    assert actions(svc) == ["start", "outputs", "outputs", "complete"]
+
+
+def test_an_upload_that_fails_otherwise_or_twice_stops_the_job(tmp_path):
+    svc = ExpiringService(upload_status={"https://s3.test/put/result.json?g=1": 500})
+    assert batch.run(settings(tmp_path), make_io(svc)) == 4
+    assert actions(svc) == ["start", "outputs", "complete"]
+    assert svc.calls[-1]["errorCode"] == "upload_failed"
+    twice = ExpiringService(
+        upload_status={"https://s3.test/put/result.json?g=1": 403, "https://s3.test/put/result.json?g=2": 403}
+    )
+    assert batch.run(settings(tmp_path), make_io(twice)) == 4
+    assert twice.calls[-1]["errorCode"] == "upload_failed"
+
+
+#: A job process as the image runs it: stop handlers installed, an analysis child that IGNORES
+#: SIGTERM (only SIGKILL stops it), then waiting; ``hang`` makes the cleanup never end.
+STOP_SCRIPT = r"""
+import subprocess, sys, time
+from worker import batch
+batch.install_stop_handlers()
+child = subprocess.Popen(
+    [sys.executable, "-c", "import signal, time; signal.signal(signal.SIGTERM, signal.SIG_IGN); print('up', flush=True); time.sleep(120)"],
+    stdout=subprocess.PIPE,
+)
+batch._children.add(child)
+child.stdout.readline()
+print(child.pid, flush=True)
+try:
+    time.sleep(120)
+finally:
+    batch._cleaning = True
+    if sys.argv[1] == "hang":
+        time.sleep(120)
+    batch._cleaning = False
+    batch._disarm_hard_exit()
+"""
+WORKER_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+@pytest.mark.parametrize("mode", ["clean", "hang"])
+def test_sigterm_ends_the_job_within_ten_seconds_whatever_hangs(mode):
+    """Cloud Run / Batch send SIGTERM, then SIGKILL: the job is gone within 10 s, bounded, even with
+    an analysis process that ignores SIGTERM and (``hang``) a cleanup that never ends."""
+    p = subprocess.Popen(
+        [sys.executable, "-c", STOP_SCRIPT, mode],
+        cwd=WORKER_ROOT,
+        stdout=subprocess.PIPE,
+        text=True,
+        env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"},
+    )
+    try:
+        child_pid = int(p.stdout.readline())
+        t0 = time.monotonic()
+        p.send_signal(signal.SIGTERM)
+        code = p.wait(timeout=30)
+        elapsed = time.monotonic() - t0
+    finally:
+        if p.poll() is None:
+            p.kill()
+        p.stdout.close()
+    assert elapsed < batch.STOP_BUDGET_S
+    assert code == 128 + signal.SIGTERM
+    # The analysis process that ignored SIGTERM was killed with the job.
+    with pytest.raises(ProcessLookupError):
+        os.kill(child_pid, 0)
+
+
+def test_stopping_the_analysis_is_bounded_in_all_not_per_process():
+    stubborn = [
+        subprocess.Popen(
+            [sys.executable, "-c", "import signal, time; signal.signal(signal.SIGTERM, signal.SIG_IGN); print('up', flush=True); time.sleep(60)"],
+            stdout=subprocess.PIPE,
+        )
+        for _ in range(3)
+    ]
+    for p in stubborn:
+        p.stdout.readline()
+        p.stdout.close()
+        batch._children.add(p)
+    t0 = time.monotonic()
+    batch._stop_children(grace=1.0)
+    # One grace for all three (then SIGKILL), never one grace each.
+    assert time.monotonic() - t0 < 2.5
+    assert all(p.poll() is not None for p in stubborn)
+    assert not batch._children
+
+
+def test_the_stop_timer_is_disarmed_once_the_cleanup_is_done(tmp_path):
+    batch._arm_hard_exit(143, after=60.0)
+    assert batch._hard_exit is not None
+    # run's cleanup disarms it, success or failure.
+    assert batch.run(settings(tmp_path), make_io(FakeService())) == 0
+    assert batch._hard_exit is None
+

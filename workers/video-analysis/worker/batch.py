@@ -20,13 +20,24 @@ Batch attempt; ``start`` answers this attempt's own key, which signs every later
 in this process's memory. The flow:
 
 1. ``start`` (signed with the enrol token): the Encore service answers the attempt key, the job spec
-   and short-lived presigned GET URLs for the video's parts (in the Doha store).
+   and short-lived signed GET URLs for the video's parts (in the Doha store; 15 minutes, V4).
 2. Fetch the model weights from the private weights bucket in the GPU region (job role, read only)
    and check their sha256 against ``WEIGHTS_SHA256``. A mismatch stops the job before any video is
    read (ADR 0042 rule 3). Then the parts are streamed into one temporary file.
 3. The analysis runs as ``python -I -m worker.main --job … --out …`` (the worker's own CLI).
 4. ``outputs``: presigned PUT URLs for the result; the result is uploaded.
 5. ``complete``: success with the measured GPU seconds, or failure with a stable error code.
+
+No link lives longer than 15 minutes (V4). When the links of a step are about to expire (within
+``REFRESH_MARGIN_S`` of the ``expiresAt`` they came with) the worker asks again before the next
+transfer: ``input`` (signed with the attempt key) for fresh read links of the same parts, ``outputs``
+for the files still to go. A transfer that failed (an expired link) is retried once with fresh links,
+the part rewritten from its start. Refreshed links pass the same checks as the first ones.
+
+Shutdown (V4): after SIGTERM the process is gone within ``STOP_BUDGET_S`` (10 s), bounded: the
+analysis processes get SIGTERM and ``CHILD_GRACE_S`` in all, then SIGKILL; the cleanup runs; and a
+timer ends the process (``os._exit``) at ``HARD_EXIT_S`` if anything still hangs. The in-memory
+scratch volume ends with the instance whatever happens.
 Kinds (ADR 0073 decision 13): ``start`` also answers the job's ``kind``, from the service's own row.
 ``match`` and ``trial_analysis`` run the analysis above. ``skills`` scores the clip with
 ``worker.skills.run`` (no detector weights; its pose engine answers ``engine_not_configured`` until
@@ -84,11 +95,13 @@ import signal
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
+from datetime import datetime
 from typing import Any, Callable, Optional
 
 from .detectors.backends import BACKEND_ENV, THREADS_ENV, BackendRefused, configured_backend, cpu_threads
@@ -138,6 +151,16 @@ CLIP_KINDS = ("highlights", "trial_clips")
 TRACK_TOLERANCE_M = 0.5
 #: ``worker.skills.run`` exits 2 when its pose source is not configured.
 SKILLS_NOT_CONFIGURED = 2
+#: Ask for fresh links when the current ones expire within this many seconds (V4).
+REFRESH_MARGIN_S = 60.0
+#: Upload answers that mean the signed link was refused (expired): retried once with a fresh link.
+LINK_REFUSED = (400, 401, 403)
+#: After SIGTERM the process is gone within this many seconds, whatever hangs (V4).
+STOP_BUDGET_S = 10.0
+#: How long, in all, the analysis processes get to stop after SIGTERM before SIGKILL.
+CHILD_GRACE_S = 4.0
+#: When the stop timer ends the process if the cleanup still hangs (inside the budget).
+HARD_EXIT_S = 9.0
 
 
 class JobError(Exception):
@@ -408,26 +431,59 @@ def gcs_fetch_weights(bucket: str, key: str, dest: str, http=_http) -> None:
 _children: set[subprocess.Popen] = set()
 
 
-def _stop_children(timeout: float = 10.0) -> None:
+#: The stop timer armed by the first SIGTERM (cancelled once ``run``'s cleanup is done).
+_hard_exit: Optional[threading.Timer] = None
+#: True while ``run``'s cleanup runs: a SIGTERM then lets it finish (the timer still bounds it).
+_cleaning = False
+
+
+def _stop_children(grace: float = CHILD_GRACE_S, monotonic: Callable[[], float] = time.monotonic) -> None:
+    """SIGTERM to every analysis process, then SIGKILL to any still running once ``grace`` seconds
+    have passed in all (not per process): bounded, however many there are."""
+    end = monotonic() + grace
     for p in list(_children):
         if p.poll() is None:
             p.terminate()
     for p in list(_children):
         try:
-            p.wait(timeout=timeout)
+            p.wait(timeout=max(0.0, end - monotonic()))
         except subprocess.TimeoutExpired:
             p.kill()
-            p.wait()
+            try:
+                p.wait(timeout=1.0)
+            except subprocess.TimeoutExpired:
+                pass  # SIGKILL can't be ignored; the instance ends it in any case
         _children.discard(p)
+
+
+def _arm_hard_exit(code: int, after: float = HARD_EXIT_S) -> None:
+    """End the process at ``after`` seconds unless ``run``'s cleanup finished first (it disarms)."""
+    global _hard_exit
+    if _hard_exit is None:
+        _hard_exit = threading.Timer(after, os._exit, args=(code,))
+        _hard_exit.daemon = True
+        _hard_exit.start()
+
+
+def _disarm_hard_exit() -> None:
+    global _hard_exit
+    if _hard_exit is not None:
+        _hard_exit.cancel()
+        _hard_exit = None
 
 
 def _on_stop(signum, _frame) -> None:
     """SIGTERM / SIGINT: stop the analysis, then leave through ``run``'s cleanup (``finally``).
 
-    Later signals are ignored, so a second SIGTERM can't interrupt the cleanup itself."""
+    Later signals are ignored, so a second SIGTERM can't interrupt the cleanup itself. The whole stop
+    is bounded (``STOP_BUDGET_S``): the children get ``CHILD_GRACE_S`` in all, and a timer ends the
+    process at ``HARD_EXIT_S`` if the cleanup hangs. Arriving during the cleanup, it lets it finish."""
     signal.signal(signal.SIGTERM, signal.SIG_IGN)
     signal.signal(signal.SIGINT, signal.SIG_IGN)
+    _arm_hard_exit(128 + signum)
     _stop_children()
+    if _cleaning:
+        return
     raise SystemExit(128 + signum)
 
 
@@ -588,15 +644,65 @@ def _fetch_weights(s: Settings, io: IO, work: str) -> str:
     return path
 
 
-def _stream_input(io: IO, parts: list[dict], dest_path: str) -> int:
+def expires_at(value: Any) -> Optional[float]:
+    """The ``expiresAt`` a set of links came with, as epoch seconds; None when absent or unreadable."""
+    if not isinstance(value, str) or not value:
+        return None
+    try:
+        return datetime.fromisoformat(value.replace("Z", "+00:00")).timestamp()
+    except ValueError:
+        return None
+
+
+def expiring(io: IO, until: Optional[float]) -> bool:
+    """Links that expire within ``REFRESH_MARGIN_S`` (an unknown expiry is refreshed only on failure)."""
+    return until is not None and until - io.clock() < REFRESH_MARGIN_S
+
+
+#: Fresh read links of the same attempt: (parts, expiresAt).
+Refresh = Callable[[], tuple[list[dict], Optional[float]]]
+
+
+def _same_part(parts: list[dict], number: int, size: int) -> dict:
+    """The refreshed link of part ``number``: same number, same size, or ``input_unavailable``."""
+    for p in parts:
+        if isinstance(p, dict) and int(p.get("partNumber", -1)) == number and int(p.get("sizeBytes", -1)) == size:
+            return p
+    raise JobError("input_unavailable")
+
+
+def _stream_input(
+    io: IO,
+    parts: list[dict],
+    dest_path: str,
+    until: Optional[float] = None,
+    refresh: Optional[Refresh] = None,
+) -> int:
+    """Stream the parts in order into one file. With ``refresh``: fresh links before a part whose
+    links expire within the margin, and once after a part failed (rewritten from its start)."""
     total = 0
+    # The newest links of every part: a refresh replaces them all.
+    current = list(parts)
     with open(dest_path, "wb") as fh:
-        for p in sorted(parts, key=lambda x: int(x["partNumber"])):
-            size = int(p["sizeBytes"])
+        for first in sorted(parts, key=lambda x: int(x["partNumber"])):
+            number, size = int(first["partNumber"]), int(first["sizeBytes"])
+            if refresh is not None and expiring(io, until):
+                current, until = refresh()
+            p = _same_part(current, number, size)
+            start = fh.tell()
             try:
                 got = io.download(str(p["url"]), fh, size)
             except Exception:  # noqa: BLE001
-                raise JobError("input_unavailable") from None
+                if refresh is None:
+                    raise JobError("input_unavailable") from None
+                fh.seek(start)
+                fh.truncate()
+                current, until = refresh()
+                p = _same_part(current, number, size)
+                try:
+                    got = io.download(str(p["url"]), fh, size)
+                except Exception:  # noqa: BLE001
+                    raise JobError("input_unavailable") from None
             if got != size:
                 raise JobError("input_size_mismatch")
             total += got
@@ -711,6 +817,7 @@ def _blur(s: Settings, io: IO, work: str, spec: dict, video: str, weights: str) 
 
 def run(s: Settings, io: IO) -> int:
     """One job end to end. Returns the process exit code (0 only when the result was accepted)."""
+    global _cleaning
     cb = Callback(s, io)
     signed = s.source == "signed-url"
     # The in-memory volume: always for signed-url, and for the Doha CPU job when it has one.
@@ -742,13 +849,25 @@ def run(s: Settings, io: IO) -> int:
             io.log("video-batch: weights")
             weights = _fetch_weights(s, io, work)
         video = os.path.join(work, "input.video")
-        parts = list(started.get("input") or [])
-        if signed:
-            parts = signed_url_input(parts)
-            # Only the face-blurred copy in derived/: never the original, whatever the API sent.
-            if not is_derived_url(str(parts[0].get("url") or "")):
-                raise JobError("input_unavailable")
-        _stream_input(io, parts, video)
+
+        def checked_input(answer: dict) -> list[dict]:
+            parts = list(answer.get("input") or [])
+            if signed:
+                parts = signed_url_input(parts)
+                # Only the face-blurred copy in derived/: never the original, whatever the API sent.
+                if not is_derived_url(str(parts[0].get("url") or "")):
+                    raise JobError("input_unavailable")
+            return parts
+
+        def refresh_input() -> tuple[list[dict], Optional[float]]:
+            # V4: fresh read links of this attempt, checked like the first ones.
+            try:
+                fresh = cb.call("input")
+            except JobError:
+                raise JobError("input_unavailable") from None
+            return checked_input(fresh), expires_at(fresh.get("expiresAt"))
+
+        _stream_input(io, checked_input(started), video, expires_at(started.get("expiresAt")), refresh_input)
         t0 = io.monotonic()
         if kind == "blur":
             files = _blur(s, io, work, spec, video, weights)
@@ -778,11 +897,12 @@ def run(s: Settings, io: IO) -> int:
             }
             for name, path in files.items()
         ]
-        urls = cb.call("outputs", outputs=wanted)
-        by_name = {u.get("name"): u for u in urls.get("urls") or [] if isinstance(u, dict)}
-        # Clips first, the result last: the service loads the result only once every file is up.
-        for name in sorted(files, key=lambda n: n == "result.json"):
-            target = by_name.get(name)
+        def output_urls(names: list[str]) -> tuple[dict, Optional[float]]:
+            answer = cb.call("outputs", outputs=[w for w in wanted if w["name"] in names])
+            got = {u.get("name"): u for u in answer.get("urls") or [] if isinstance(u, dict)}
+            return got, expires_at(answer.get("expiresAt"))
+
+        def put(name: str, target: Optional[dict]) -> int:
             if not target:
                 raise JobError("upload_failed")
             url = str(target.get("url") or "")
@@ -793,9 +913,22 @@ def run(s: Settings, io: IO) -> int:
             content_type = "application/json" if name == "result.json" else "video/mp4"
             headers = signed_upload_headers(target, content_type)
             try:
-                status = io.upload(url, files[name], content_type, headers)
+                return io.upload(url, files[name], content_type, headers)
             except Exception:  # noqa: BLE001
-                raise JobError("upload_failed") from None
+                return 0
+
+        # Clips first, the result last: the service loads the result only once every file is up.
+        order = sorted(files, key=lambda n: n == "result.json")
+        by_name, until = output_urls(order)
+        for i, name in enumerate(order):
+            if expiring(io, until):
+                # V4: the upload links are about to expire; fresh ones for the files still to go.
+                by_name, until = output_urls(order[i:])
+            status = put(name, by_name.get(name))
+            if status == 0 or status in LINK_REFUSED:
+                # Retried once with a fresh link (an expired one is refused); create-only either way.
+                by_name, until = output_urls(order[i:])
+                status = put(name, by_name.get(name))
             if not 200 <= status < 300:
                 raise JobError("upload_failed")
         cb.call("complete", status="succeeded", gpuSeconds=gpu_seconds)
@@ -809,13 +942,19 @@ def run(s: Settings, io: IO) -> int:
             pass  # the service's poll sees the job fail and settles it
         return 4
     finally:
-        shutil.rmtree(work, ignore_errors=True)
-        if scratch:
-            clear_scratch(scratch)
-            if old_tmp is None:
-                os.environ.pop("TMPDIR", None)
-            else:
-                os.environ["TMPDIR"] = old_tmp
+        _cleaning = True
+        try:
+            shutil.rmtree(work, ignore_errors=True)
+            if scratch:
+                clear_scratch(scratch)
+                if old_tmp is None:
+                    os.environ.pop("TMPDIR", None)
+                else:
+                    os.environ["TMPDIR"] = old_tmp
+        finally:
+            _cleaning = False
+            # The cleanup is done: a stop timer armed by SIGTERM is not needed any more.
+            _disarm_hard_exit()
 
 
 def self_check(gpu: bool) -> int:

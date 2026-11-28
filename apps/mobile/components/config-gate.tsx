@@ -169,6 +169,7 @@ export function UpdateScreen({ url }: { url: string | null }) {
           ? {
               action: {
                 label: t("mobile.configGate.update"),
+                accessibilityLabel: t("mobile.configGate.updateA11y"),
                 onPress: () => void Linking.openURL(url),
               },
             }

@@ -23,6 +23,8 @@ export type MessageAction = {
   onPress: () => void;
   /** Maestro selector of the button. */
   testID?: string;
+  /** What a screen reader says when it needs more than the label ("Update Academorix"). */
+  accessibilityLabel?: string;
 };
 
 export type MessageScreenProps = {
@@ -103,7 +105,7 @@ export function MessageScreen({
             testID={main.testID}
             variant="secondary"
             onPress={main.onPress}
-            accessibilityLabel={main.label}
+            accessibilityLabel={main.accessibilityLabel ?? main.label}
           >
             <Button.Label className="font-body-semibold">{main.label}</Button.Label>
           </Button>
@@ -122,6 +124,9 @@ export function MessageScreen({
         illustration={illustration}
         {...(main ? { actionLabel: main.label, onAction: main.onPress } : {})}
         {...(main?.testID !== undefined ? { actionTestID: main.testID } : {})}
+        {...(main?.accessibilityLabel !== undefined
+          ? { actionAccessibilityLabel: main.accessibilityLabel }
+          : {})}
         {...(testID !== undefined ? { testID } : {})}
         calm={calm}
       />
@@ -131,7 +136,7 @@ export function MessageScreen({
             variant="ghost"
             testID={messageSecondaryTestID(testID ?? "state.empty", second.testID)}
             onPress={second.onPress}
-            accessibilityLabel={second.label}
+            accessibilityLabel={second.accessibilityLabel ?? second.label}
           >
             <Button.Label className="font-body-semibold">{second.label}</Button.Label>
           </Button>

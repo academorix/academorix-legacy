@@ -42,6 +42,8 @@ export const STEPS = [
   { id: "addon-facts", pkg: null, gen: "addons:facts", check: "addons:facts:check" },
   { id: "events-catalogue", pkg: null, gen: "events:catalogue", check: "events:catalogue:check" },
   { id: "measures", pkg: null, gen: "measures", check: "measures:check" },
+  // The Data residency list (docs/api/residency.json) is the processor registry's projection (ACA-1871).
+  { id: "residency-list", pkg: null, gen: "residency:list", check: "residency:list:check" },
   // The field classification reads the entities and the merged privacy table; the guide anchors read the screens.
   {
     id: "field-classes",

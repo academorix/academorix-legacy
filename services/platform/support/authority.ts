@@ -68,7 +68,7 @@ export async function operatorWith(
  * request does anything.
  */
 export async function operatorWithStepUpPolicy(action: StepUpOptionalAction): Promise<AuthData> {
-  const a = await operatorWith(STEP_UP_OPTIONAL_CAPABILITY[action] as OperatorCapability);
+  const a = await operatorWith(STEP_UP_OPTIONAL_CAPABILITY[action]);
   if (await operatorStepUpAsks(action)) requireOperatorStepUp(a);
   return a;
 }

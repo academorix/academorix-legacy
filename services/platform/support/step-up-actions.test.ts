@@ -43,25 +43,15 @@ describe("the step-up policy's list", () => {
 });
 
 describe("the platform setting", () => {
-  const def = (supportSettings as unknown as Record<string, unknown>)[STEP_UP_ACTIONS_KEY] as
-    | {
-        type: string;
-        default: unknown;
-        scopes: string[];
-        operatorOnly?: boolean;
-        validate?: (v: unknown) => string | null;
-        ui?: { options?: { id: string }[] };
-      }
-    | undefined;
+  const def = supportSettings[STEP_UP_ACTIONS_KEY];
 
   it("is an operator-only platform list, empty by default, offering exactly the optional actions", () => {
-    expect(def).toBeDefined();
-    expect(def!.type).toBe("string[]");
-    expect(def!.default).toEqual([]);
-    expect(def!.scopes).toEqual(["platform"]);
-    expect(def!.operatorOnly).toBe(true);
-    expect(def!.ui?.options?.map((o) => o.id)).toEqual([...STEP_UP_OPTIONAL_ACTIONS]);
-    expect(def!.validate?.(["academyNote"])).toBeNull();
-    expect(def!.validate?.(["suspend"])).not.toBeNull();
+    expect(def.type).toBe("string[]");
+    expect(def.default).toEqual([]);
+    expect(def.scopes).toEqual(["platform"]);
+    expect(def.operatorOnly).toBe(true);
+    expect(def.ui?.options?.map((o) => o.id)).toEqual([...STEP_UP_OPTIONAL_ACTIONS]);
+    expect(def.validate?.(["academyNote"], { parent: null })).toBeNull();
+    expect(def.validate?.(["suspend"], { parent: null })).not.toBeNull();
   });
 });

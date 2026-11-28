@@ -166,6 +166,13 @@ export namespace safety {
          * R6: the athlete themself made this decision (their own account, from 18).
          */
         byAthlete?: boolean
+
+        /**
+         * CTO ruling (1) (ACA-2584 r8): a legacy record brought over from people dated on or after the
+         * athlete's 18th birthday, by a guardian (`basis: person`) or staff (otherwise). Shown in the
+         * history as "Recorded after 18, not counted"; never counted. Absent = counted as usual.
+         */
+        recordedAfterAdult?: boolean
     }
 
     export interface ConsentReportRowWire {
@@ -297,6 +304,12 @@ export namespace safety {
          * may decide it now, and the athlete's own Consent Centre asks them.
          */
         adultToAnswer?: boolean
+
+        /**
+         * CTO ruling (1) (ACA-2584 r8): legacy records of this kind made on or after the athlete's 18th
+         * birthday by a guardian or staff, kept in the history and not counted. Absent when none.
+         */
+        notCountedAfterAdult?: number
     }
 
     export interface ConsentTotalWire {

@@ -3070,6 +3070,10 @@ export namespace people {
          * as `paper_form` ("Paper form on file", valid for the feature); the guardian confirms or
          * withdraws it themself (`setMyTrialVideoConsent`). Once the guardian answered in the family app,
          * staff can't put paper over it (`people_trial_video_decided_by_guardian`, as safety refuses it).
+         * R8 (D1): from 18 the trialist decides. A desk decision credited to the trialist (their own
+         * refusal, or their own signed form, which a paper yes from 18 must be) is theirs: the guardian's
+         * answers from the trialist's childhood neither block it nor are carried over onto it, so it takes
+         * effect (an own yes is valid, an own no is recorded as the trialist's).
          * A refusal is always accepted and publishes `trial-video-consent-changed` (video-analysis deletes
          * the trialist's clips and stats). Audited as `trial_booking.saved` with ids, the form version and
          * the decision only. The record and its audit commit first; the scan is bound to the trialist's
@@ -3528,7 +3532,8 @@ export namespace people {
          * withdraws it at once (video-analysis deletes the trialist's clips and stats). Only the request's
          * own guardian account (`registrations.guardian.userId`); anyone else answers not_found. Trials
          * with no guardian account keep the paper form as it is. R6: from 18 the trialist decides, so the
-         * guardian's yes and no are both refused (`safety_adult_decides_consent`) and nothing is purged.
+         * guardian's yes and no are both refused (`people_trial_video_adult_trialist_decides`) and nothing
+         * is purged.
          */
         public async setMyTrialVideoConsent(candidateId: string, params: trials.SetMyTrialVideoConsentRequest): Promise<TrialVideoConsentWire> {
             // Convert our params into the objects we need for the request

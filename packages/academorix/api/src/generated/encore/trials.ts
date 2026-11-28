@@ -77,9 +77,11 @@ export namespace trials {
         idempotencyKey: string
         granted: boolean
         /**
-         * A refusal: who refused (guardian | trialist). Otherwise ignored for a yes: ACA-2584 (CTO
-         * ruling, FIG-88) staff never record the family's consent as theirs; a yes is only a paper form
-         * on file. R6: from 18 "guardian" is refused for either (`safety_adult_decides_consent`).
+         * A refusal: who refused (guardian | trialist). A yes is only a paper form on file (ACA-2584,
+         * CTO ruling, FIG-88: staff never record the family's consent as theirs): under 18 this is
+         * ignored for it; from 18 it must be "trialist", the trialist's own signed form (R8,
+         * `people_trial_video_adult_signs_own_form` otherwise). R6: from 18 "guardian" is refused for
+         * either (`people_trial_video_adult_trialist_decides`).
          */
         givenBy: string
 

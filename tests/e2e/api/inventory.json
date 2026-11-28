@@ -265323,7 +265323,7 @@
      "anyUnder18"
     ]
    },
-   "source": "services/academy/people/internal.ts:483"
+   "source": "services/academy/people/internal.ts:488"
   },
   {
    "service": "people",
@@ -265572,7 +265572,7 @@
      "linked"
     ]
    },
-   "source": "services/academy/people/internal.ts:768"
+   "source": "services/academy/people/internal.ts:773"
   },
   {
    "service": "people",
@@ -265627,7 +265627,7 @@
      "unlinked"
     ]
    },
-   "source": "services/academy/people/internal.ts:834"
+   "source": "services/academy/people/internal.ts:839"
   },
   {
    "service": "people",
@@ -265768,7 +265768,7 @@
      "users"
     ]
    },
-   "source": "services/academy/people/internal.ts:676"
+   "source": "services/academy/people/internal.ts:681"
   },
   {
    "service": "people",
@@ -265857,7 +265857,7 @@
      "languages"
     ]
    },
-   "source": "services/academy/people/internal.ts:893"
+   "source": "services/academy/people/internal.ts:898"
   },
   {
    "service": "people",
@@ -266183,7 +266183,7 @@
      "paths"
     ]
    },
-   "source": "services/academy/people/internal.ts:546"
+   "source": "services/academy/people/internal.ts:551"
   },
   {
    "service": "people",
@@ -266272,7 +266272,7 @@
      "links"
     ]
    },
-   "source": "services/academy/people/internal.ts:955"
+   "source": "services/academy/people/internal.ts:960"
   },
   {
    "service": "people",
@@ -266678,7 +266678,7 @@
      "self"
     ]
    },
-   "source": "services/academy/people/internal.ts:1019"
+   "source": "services/academy/people/internal.ts:1024"
   },
   {
    "service": "people",
@@ -266766,7 +266766,7 @@
      "inactiveChildIds"
     ]
    },
-   "source": "services/academy/people/internal.ts:511"
+   "source": "services/academy/people/internal.ts:516"
   },
   {
    "service": "people",
@@ -266869,7 +266869,7 @@
      "expiresOn"
     ]
    },
-   "source": "services/academy/people/internal.ts:923"
+   "source": "services/academy/people/internal.ts:928"
   },
   {
    "service": "people",
@@ -266981,7 +266981,7 @@
      "age"
     ]
    },
-   "source": "services/academy/people/internal.ts:459"
+   "source": "services/academy/people/internal.ts:464"
   },
   {
    "service": "people",
@@ -267644,7 +267644,7 @@
     ],
     "name": "TrialVideoContextWire"
    },
-   "source": "services/academy/people/trials/trial-video.ts:698"
+   "source": "services/academy/people/trials/trial-video.ts:738"
   },
   {
    "service": "people",
@@ -267735,7 +267735,7 @@
      "missing"
     ]
    },
-   "source": "services/academy/people/trials/trial-video.ts:741"
+   "source": "services/academy/people/trials/trial-video.ts:781"
   },
   {
    "service": "people",
@@ -267830,7 +267830,7 @@
      "candidates"
     ]
    },
-   "source": "services/academy/people/internal.ts:587"
+   "source": "services/academy/people/internal.ts:592"
   },
   {
    "service": "people",
@@ -289223,7 +289223,7 @@
     ],
     "name": "TrialVideoConsentWire"
    },
-   "source": "services/academy/people/trials/trial-video.ts:376"
+   "source": "services/academy/people/trials/trial-video.ts:416"
   },
   {
    "service": "people",
@@ -289268,7 +289268,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/academy/people/trials/trial-video.ts:537"
+   "source": "services/academy/people/trials/trial-video.ts:577"
   },
   {
    "service": "people",
@@ -289564,7 +289564,7 @@
     ],
     "name": "TrialCandidateViewWire"
    },
-   "source": "services/academy/people/trials/trial-video.ts:116"
+   "source": "services/academy/people/trials/trial-video.ts:133"
   },
   {
    "service": "people",
@@ -290096,7 +290096,7 @@
      "textVersion"
     ]
    },
-   "source": "services/academy/people/trials/trial-video.ts:497"
+   "source": "services/academy/people/trials/trial-video.ts:537"
   },
   {
    "service": "people",
@@ -303203,7 +303203,7 @@
      "announced"
     ]
    },
-   "source": "services/care/safety/paper-forms.ts:685"
+   "source": "services/care/safety/paper-forms.ts:688"
   },
   {
    "service": "safety",
@@ -303366,7 +303366,7 @@
      "states"
     ]
    },
-   "source": "services/care/safety/paper-forms.ts:350"
+   "source": "services/care/safety/paper-forms.ts:353"
   },
   {
    "service": "safety",
@@ -303489,7 +303489,7 @@
      "states"
     ]
    },
-   "source": "services/care/safety/paper-forms.ts:579"
+   "source": "services/care/safety/paper-forms.ts:582"
   },
   {
    "service": "safety",
@@ -305768,6 +305768,9 @@
          },
          "adultToAnswer": {
           "type": "boolean"
+         },
+         "notCountedAfterAdult": {
+          "type": "number"
          }
         },
         "required": [
@@ -305916,6 +305919,9 @@
          },
          "adultToAnswer": {
           "type": "boolean"
+         },
+         "notCountedAfterAdult": {
+          "type": "number"
          }
         },
         "required": [
@@ -306064,6 +306070,9 @@
          },
          "adultToAnswer": {
           "type": "boolean"
+         },
+         "notCountedAfterAdult": {
+          "type": "number"
          }
         },
         "required": [
@@ -306212,6 +306221,9 @@
          },
          "adultToAnswer": {
           "type": "boolean"
+         },
+         "notCountedAfterAdult": {
+          "type": "number"
          }
         },
         "required": [
@@ -306360,6 +306372,9 @@
          },
          "adultToAnswer": {
           "type": "boolean"
+         },
+         "notCountedAfterAdult": {
+          "type": "number"
          }
         },
         "required": [
@@ -306508,6 +306523,9 @@
          },
          "adultToAnswer": {
           "type": "boolean"
+         },
+         "notCountedAfterAdult": {
+          "type": "number"
          }
         },
         "required": [
@@ -306656,6 +306674,9 @@
          },
          "adultToAnswer": {
           "type": "boolean"
+         },
+         "notCountedAfterAdult": {
+          "type": "number"
          }
         },
         "required": [
@@ -306804,6 +306825,9 @@
          },
          "adultToAnswer": {
           "type": "boolean"
+         },
+         "notCountedAfterAdult": {
+          "type": "number"
          }
         },
         "required": [
@@ -306952,6 +306976,9 @@
          },
          "adultToAnswer": {
           "type": "boolean"
+         },
+         "notCountedAfterAdult": {
+          "type": "number"
          }
         },
         "required": [
@@ -307100,6 +307127,9 @@
          },
          "adultToAnswer": {
           "type": "boolean"
+         },
+         "notCountedAfterAdult": {
+          "type": "number"
          }
         },
         "required": [
@@ -307248,6 +307278,9 @@
          },
          "adultToAnswer": {
           "type": "boolean"
+         },
+         "notCountedAfterAdult": {
+          "type": "number"
          }
         },
         "required": [
@@ -307467,6 +307500,9 @@
             },
             "adultToAnswer": {
              "type": "boolean"
+            },
+            "notCountedAfterAdult": {
+             "type": "number"
             }
            },
            "required": [
@@ -307615,6 +307651,9 @@
             },
             "adultToAnswer": {
              "type": "boolean"
+            },
+            "notCountedAfterAdult": {
+             "type": "number"
             }
            },
            "required": [
@@ -307763,6 +307802,9 @@
             },
             "adultToAnswer": {
              "type": "boolean"
+            },
+            "notCountedAfterAdult": {
+             "type": "number"
             }
            },
            "required": [
@@ -307911,6 +307953,9 @@
             },
             "adultToAnswer": {
              "type": "boolean"
+            },
+            "notCountedAfterAdult": {
+             "type": "number"
             }
            },
            "required": [
@@ -308059,6 +308104,9 @@
             },
             "adultToAnswer": {
              "type": "boolean"
+            },
+            "notCountedAfterAdult": {
+             "type": "number"
             }
            },
            "required": [
@@ -308207,6 +308255,9 @@
             },
             "adultToAnswer": {
              "type": "boolean"
+            },
+            "notCountedAfterAdult": {
+             "type": "number"
             }
            },
            "required": [
@@ -308355,6 +308406,9 @@
             },
             "adultToAnswer": {
              "type": "boolean"
+            },
+            "notCountedAfterAdult": {
+             "type": "number"
             }
            },
            "required": [
@@ -308503,6 +308557,9 @@
             },
             "adultToAnswer": {
              "type": "boolean"
+            },
+            "notCountedAfterAdult": {
+             "type": "number"
             }
            },
            "required": [
@@ -308651,6 +308708,9 @@
             },
             "adultToAnswer": {
              "type": "boolean"
+            },
+            "notCountedAfterAdult": {
+             "type": "number"
             }
            },
            "required": [
@@ -308799,6 +308859,9 @@
             },
             "adultToAnswer": {
              "type": "boolean"
+            },
+            "notCountedAfterAdult": {
+             "type": "number"
             }
            },
            "required": [
@@ -308947,6 +309010,9 @@
             },
             "adultToAnswer": {
              "type": "boolean"
+            },
+            "notCountedAfterAdult": {
+             "type": "number"
             }
            },
            "required": [
@@ -310323,6 +310389,9 @@
          },
          "adultToAnswer": {
           "type": "boolean"
+         },
+         "notCountedAfterAdult": {
+          "type": "number"
          }
         },
         "required": [
@@ -310471,6 +310540,9 @@
          },
          "adultToAnswer": {
           "type": "boolean"
+         },
+         "notCountedAfterAdult": {
+          "type": "number"
          }
         },
         "required": [
@@ -310619,6 +310691,9 @@
          },
          "adultToAnswer": {
           "type": "boolean"
+         },
+         "notCountedAfterAdult": {
+          "type": "number"
          }
         },
         "required": [
@@ -310767,6 +310842,9 @@
          },
          "adultToAnswer": {
           "type": "boolean"
+         },
+         "notCountedAfterAdult": {
+          "type": "number"
          }
         },
         "required": [
@@ -310915,6 +310993,9 @@
          },
          "adultToAnswer": {
           "type": "boolean"
+         },
+         "notCountedAfterAdult": {
+          "type": "number"
          }
         },
         "required": [
@@ -311063,6 +311144,9 @@
          },
          "adultToAnswer": {
           "type": "boolean"
+         },
+         "notCountedAfterAdult": {
+          "type": "number"
          }
         },
         "required": [
@@ -311211,6 +311295,9 @@
          },
          "adultToAnswer": {
           "type": "boolean"
+         },
+         "notCountedAfterAdult": {
+          "type": "number"
          }
         },
         "required": [
@@ -311359,6 +311446,9 @@
          },
          "adultToAnswer": {
           "type": "boolean"
+         },
+         "notCountedAfterAdult": {
+          "type": "number"
          }
         },
         "required": [
@@ -311507,6 +311597,9 @@
          },
          "adultToAnswer": {
           "type": "boolean"
+         },
+         "notCountedAfterAdult": {
+          "type": "number"
          }
         },
         "required": [
@@ -311655,6 +311748,9 @@
          },
          "adultToAnswer": {
           "type": "boolean"
+         },
+         "notCountedAfterAdult": {
+          "type": "number"
          }
         },
         "required": [
@@ -311803,6 +311899,9 @@
          },
          "adultToAnswer": {
           "type": "boolean"
+         },
+         "notCountedAfterAdult": {
+          "type": "number"
          }
         },
         "required": [
@@ -311931,6 +312030,9 @@
          "nullable": true
         },
         "byAthlete": {
+         "type": "boolean"
+        },
+        "recordedAfterAdult": {
          "type": "boolean"
         }
        },
@@ -312197,6 +312299,9 @@
          },
          "adultToAnswer": {
           "type": "boolean"
+         },
+         "notCountedAfterAdult": {
+          "type": "number"
          }
         },
         "required": [
@@ -312345,6 +312450,9 @@
          },
          "adultToAnswer": {
           "type": "boolean"
+         },
+         "notCountedAfterAdult": {
+          "type": "number"
          }
         },
         "required": [
@@ -312493,6 +312601,9 @@
          },
          "adultToAnswer": {
           "type": "boolean"
+         },
+         "notCountedAfterAdult": {
+          "type": "number"
          }
         },
         "required": [
@@ -312641,6 +312752,9 @@
          },
          "adultToAnswer": {
           "type": "boolean"
+         },
+         "notCountedAfterAdult": {
+          "type": "number"
          }
         },
         "required": [
@@ -312789,6 +312903,9 @@
          },
          "adultToAnswer": {
           "type": "boolean"
+         },
+         "notCountedAfterAdult": {
+          "type": "number"
          }
         },
         "required": [
@@ -312937,6 +313054,9 @@
          },
          "adultToAnswer": {
           "type": "boolean"
+         },
+         "notCountedAfterAdult": {
+          "type": "number"
          }
         },
         "required": [
@@ -313085,6 +313205,9 @@
          },
          "adultToAnswer": {
           "type": "boolean"
+         },
+         "notCountedAfterAdult": {
+          "type": "number"
          }
         },
         "required": [
@@ -313233,6 +313356,9 @@
          },
          "adultToAnswer": {
           "type": "boolean"
+         },
+         "notCountedAfterAdult": {
+          "type": "number"
          }
         },
         "required": [
@@ -313381,6 +313507,9 @@
          },
          "adultToAnswer": {
           "type": "boolean"
+         },
+         "notCountedAfterAdult": {
+          "type": "number"
          }
         },
         "required": [
@@ -313529,6 +313658,9 @@
          },
          "adultToAnswer": {
           "type": "boolean"
+         },
+         "notCountedAfterAdult": {
+          "type": "number"
          }
         },
         "required": [
@@ -313677,6 +313809,9 @@
          },
          "adultToAnswer": {
           "type": "boolean"
+         },
+         "notCountedAfterAdult": {
+          "type": "number"
          }
         },
         "required": [
@@ -313805,6 +313940,9 @@
          "nullable": true
         },
         "byAthlete": {
+         "type": "boolean"
+        },
+        "recordedAfterAdult": {
          "type": "boolean"
         }
        },

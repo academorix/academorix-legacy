@@ -119,6 +119,8 @@
 @source "../../../packages/figentra/analytics/src/web";
 /* @academorix/i18n/web — the shared language switcher (header, phone menu, footer). */
 @source "../../../packages/figentra/i18n/src/web";
+/* @academorix/web-ui — the holo player card shared with the console (its face's utilities). */
+@source "../../../packages/academorix/web-ui/src";
 /* Build output (dev, e2e, OpenNext) is minified JS whose mangled names Tailwind
    would otherwise read as arbitrary-value classes and emit invalid CSS. */
 @source not "../.next";

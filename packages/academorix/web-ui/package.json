@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "The Academorix parts the console and Ops share (the lockup, the auth frame, the boot splash, the tone chip, the password and code fields, and the Ops parts that do a console part's job), on HeroUI v3 + HeroUI Pro with @academorix/brand tokens. One copy; the apps import it and keep no local twin.",
+  "description": "The Academorix parts the console, Ops and the website share (the lockup, the holo player card, the auth frame, the boot splash, the tone chip, the password and code fields, and the Ops parts that do a console part's job), on HeroUI v3 + HeroUI Pro with @academorix/brand tokens. One copy; the apps import it and keep no local twin.",
   "main": "./dist/index.mjs",
   "types": "./dist/index.d.mts",
   "exports": {
@@ -27,9 +27,11 @@
     "clsx": "catalog:"
   },
   "peerDependencies": {
+    "@heroui-pro/react": "catalog:",
     "react": "catalog:"
   },
   "devDependencies": {
+    "@heroui-pro/react": "catalog:",
     "@types/react": "catalog:",
     "react": "catalog:",
     "tsdown": "catalog:",

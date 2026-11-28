@@ -1,7 +1,7 @@
 # @academorix/web-ui — agent rules
 
 The Academorix parts that the console (`apps/console`) and Ops (`apps/operator`) both draw, written
-once (ACA-1252). Listed in `docs/standards/ui.md` §2. Product-neutral parts every console shares go
+once (ACA-1252), and the parts the console shares with the website (`apps/web`): the holo player card. Listed in `docs/standards/ui.md` §2. Product-neutral parts every console shares go
 to `@academorix/console-kit` instead; this package may say "Academorix".
 
 - HeroUI v3 and HeroUI Pro, `@academorix/brand` and `@academorix/theming` tokens. Never
@@ -16,6 +16,7 @@ to `@academorix/console-kit` instead; this package may say "Academorix".
 | Part | Console | Ops | State |
 | --- | --- | --- | --- |
 | Wordmark (the lockup) | `components/dashboard/wordmark.tsx` | `components/wordmark.tsx` | moved: `src/wordmark.tsx` |
+| Holo player card (composition and face; no sheen on any tier, owner 28 Nov) | `components/dashboard/player-card/player-card-preview.tsx` (and its notches) | the website: `components/land/kit/holo-card-client.tsx`, `holo-player-card.tsx` | moved: `src/holo-player-card.tsx`; each app fills the face's middle (the console's `CardBody` by layout, the website's figure and stats) and keeps no twin of the card |
 | Auth frame | `components/auth/auth-frame.tsx` | `components/auth-frame.tsx` | to move |
 | Boot splash | `components/boot-splash.tsx` | `components/boot-splash.tsx` | to move |
 | Tone chip | `components/dashboard/tone-chip.tsx` | `components/tone-chip.tsx` | to move |

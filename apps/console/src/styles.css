@@ -38,6 +38,8 @@
 /* @academorix/analytics/web — the consent banner (without this its `bottom-3` / `inset-x-3`
    aren't generated and the "fixed" banner falls below a tall page, e.g. sign-in). */
 @source "../../../packages/figentra/analytics/src/web";
+/* @academorix/web-ui — the parts the console shares (the lockup, the holo player card). */
+@source "../../../packages/academorix/web-ui/src";
 
 @custom-variant dark (&:is(.dark *));
 

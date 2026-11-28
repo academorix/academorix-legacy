@@ -3,23 +3,24 @@ import { useTheme } from "@/lib/theme";
 import { holoCardDress } from "@academorix/brand/card-frames";
 import type { PictogramName } from "@academorix/brand/pictograms";
 import { PICTOGRAMS } from "@academorix/brand/pictograms";
-import { tierHasSheen, type CardPortrait, type PlayerCardView } from "@academorix/domain";
-import { HoloCard } from "@heroui-pro/react/holo-card";
+import type { CardPortrait, PlayerCardView } from "@academorix/domain";
+import { HoloPlayerCard } from "@academorix/web-ui";
 
 import { Pictogram } from "../pictogram";
 import { RoleAvatar } from "../role-avatar";
-import { CardBody, Notches } from "./card-bodies";
+import { CardBody } from "./card-bodies";
 import { portraitUri } from "./card-dress";
 import { CARD_BLEED, CARD_H, CARD_RADIUS, CARD_W } from "./card-size";
 import { SPECIAL_PICTOGRAM, specialLine, tierName } from "./card-words";
 
 /**
- * The player card preview (front face): HeroUI Pro `HoloCard` (tilt + light on pointer) dressed
- * by the brand's one holo dressing (`holoCardDress`, `@academorix/brand/card-frames`: the tier's
- * frame and the sport's surface pattern as its texture, the dressing the website's cards take
- * too) — no rainbow foil, the palette never changes with the sport. Layout comes from `buildPlayerCard()`
- * (`SportConfig.card`); this only switches on `card.layout`. Only the Elite tier carries the
- * light sheen. Reduced motion: HoloCard stays flat on its own (it reads `prefers-reduced-motion`).
+ * The player card preview (front face): the shared holo player card (`HoloPlayerCard`,
+ * `@academorix/web-ui`: HeroUI Pro `HoloCard` with the one face, the same component the website's
+ * cards draw) dressed by the brand's one holo dressing (`holoCardDress`,
+ * `@academorix/brand/card-frames`: the tier's frame and the sport's surface pattern as its texture)
+ * — no rainbow foil, the palette never changes with the sport, and no sheen or glare on any tier
+ * (owner, round 5). Layout comes from `buildPlayerCard()` (`SportConfig.card`); the middle switches
+ * on `card.layout` (`CardBody`). Reduced motion: HoloCard stays flat on its own.
  *
  * The picture comes from `portrait` (the server's consent-checked portrait) or, for the assessment
  * preview, `photoUrl`. Where no photo may be shown it is the athlete's character (`RoleAvatar`,
@@ -68,93 +69,51 @@ export function PlayerCardPreview({
   const showPortrait = portrait !== undefined || Boolean(uri) || seed !== undefined;
 
   return (
-    <figure aria-label={label ?? card.summary} className="m-0">
-      <HoloCard
-        gradient={dress.gradient}
-        patternSize={dress.patternSize}
-        patternSrc={dress.patternSrc}
-        // the card keeps its size in any row it stands in; the brand's variables size it
-        style={{ flexShrink: 0, ...dress.vars }}
-      >
-        <HoloCard.Rotator>
-          <HoloCard.Frame>
-            <HoloCard.Surface style={dress.edge}>
-              <HoloCard.Pattern />
-              <HoloCard.Inset />
-              <HoloCard.Content>
-                <div
-                  className="flex h-full w-full flex-col gap-3 p-5"
-                  style={{ color: frame.token.ink }}
-                >
-                  <div className="flex items-center gap-2">
-                    <Pictogram name={pictogram} size={20} />
-                    <span className="flex-1 truncate type-caption font-semibold uppercase tracking-wider opacity-75">
-                      {card.sportName}
-                      {card.season ? ` · ${card.season}` : ""}
-                    </span>
-                    <Notches count={frame.notches} color={frame.token.edge} />
-                    {card.tier ? (
-                      <span className="type-caption font-bold uppercase">
-                        {tierName(t, card.tier)}
-                      </span>
-                    ) : null}
-                  </div>
-                  <div className="flex-1">
-                    <CardBody card={card} edge={frame.token.edge} />
-                  </div>
-                  {card.ratedAgainst && !card.numbersHidden ? (
-                    <div className="type-caption opacity-75">
-                      {t("mobile.playerCard.card.ratedAgainst", { name: card.ratedAgainst })}
-                    </div>
-                  ) : null}
-                  {card.special ? (
-                    <div
-                      className="flex min-w-0 items-center gap-1.5 rounded-control border px-2 py-1 type-caption font-bold"
-                      style={{ borderColor: frame.token.edge }}
-                    >
-                      <Pictogram
-                        name={SPECIAL_PICTOGRAM[card.special.kind] ?? "schedule"}
-                        size={16}
-                      />
-                      <span className="min-w-0 truncate" title={specialLine(t, card.special)}>
-                        <bdi dir="auto">{specialLine(t, card.special)}</bdi>
-                      </span>
-                    </div>
-                  ) : null}
-                  <div className="flex items-end gap-3">
-                    {showPortrait ? (
-                      <Portrait
-                        character={character}
-                        edge={frame.token.edge}
-                        name={card.athleteName}
-                        seed={seed}
-                        sportKey={card.sportKey}
-                        uri={uri}
-                      />
-                    ) : null}
-                    <div className="min-w-0">
-                      <div
-                        className="truncate font-[family-name:var(--font-display)] type-h2 font-extrabold uppercase"
-                        title={card.athleteName}
-                      >
-                        <bdi dir="auto">{card.athleteName}</bdi>
-                      </div>
-                      {card.group ? (
-                        <div className="truncate type-small opacity-70" title={card.group}>
-                          <bdi dir="auto">{card.group}</bdi>
-                        </div>
-                      ) : null}
-                    </div>
-                  </div>
-                </div>
-              </HoloCard.Content>
-              {tierHasSheen(card.tier) ? <HoloCard.Shine /> : null}
-            </HoloCard.Surface>
-          </HoloCard.Frame>
-        </HoloCard.Rotator>
-      </HoloCard>
-      <figcaption className="sr-only">{card.summary}</figcaption>
-    </figure>
+    <HoloPlayerCard
+      dress={dress}
+      face={{
+        pictogram: <Pictogram name={pictogram} size={20} />,
+        sport: card.season ? `${card.sportName} · ${card.season}` : card.sportName,
+        notches: frame.notches,
+        tier: card.tier ? tierName(t, card.tier) : undefined,
+        body: <CardBody card={card} edge={frame.token.edge} />,
+        lines: (
+          <>
+            {card.ratedAgainst && !card.numbersHidden ? (
+              <div className="type-caption opacity-75">
+                {t("mobile.playerCard.card.ratedAgainst", { name: card.ratedAgainst })}
+              </div>
+            ) : null}
+            {card.special ? (
+              <div
+                className="flex min-w-0 items-center gap-1.5 rounded-control border px-2 py-1 type-caption font-bold"
+                style={{ borderColor: frame.token.edge }}
+              >
+                <Pictogram name={SPECIAL_PICTOGRAM[card.special.kind] ?? "schedule"} size={16} />
+                <span className="min-w-0 truncate" title={specialLine(t, card.special)}>
+                  <bdi dir="auto">{specialLine(t, card.special)}</bdi>
+                </span>
+              </div>
+            ) : null}
+          </>
+        ),
+        portrait: showPortrait ? (
+          <Portrait
+            character={character}
+            edge={frame.token.edge}
+            name={card.athleteName}
+            seed={seed}
+            sportKey={card.sportKey}
+            uri={uri}
+          />
+        ) : null,
+        name: card.athleteName,
+        group: card.group,
+      }}
+      label={label ?? card.summary}
+      patternSrc={dress.patternSrc}
+      summary={card.summary}
+    />
   );
 }
 

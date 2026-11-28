@@ -14,20 +14,6 @@ import { tierName } from "./card-words";
 
 const DASH = "—";
 
-/** The little notches cut in a tier's frame: one for Bronze … four for Elite. */
-export function Notches({ count, color }: { count: number; color: string }) {
-  return (
-    <svg aria-hidden height={10} width={count * 9}>
-      {Array.from({ length: count }, (_, i) => {
-        const x = i * 9;
-        return (
-          <polygon key={i} fill={color} points={`${x + 2.1},0 ${x + 7},0 ${x + 4.9},10 ${x},10`} />
-        );
-      })}
-    </svg>
-  );
-}
-
 function Big({ children }: { children: ReactNode }) {
   return (
     <div className="font-[family-name:var(--font-display)] type-display-xl font-black italic leading-none tabular-nums">

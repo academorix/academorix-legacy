@@ -2998,10 +2998,12 @@ holo card, never a flat gradient: HeroUI Pro `HoloCard`, the component the conso
 as is, dressed by the brand's ONE holo dressing, `holoCardDress` in `@academorix/brand/card-frames` (the tier's
 ground and edge, the sport's surface pattern as the texture through `sportPatternDataUri` in
 `@academorix/brand/sport-patterns`, the card's box). The console and the website both take that dressing; neither
-keeps a twin of it. On the website the kit draws it (`components/land/kit/holo-player-card.tsx`, the shell in
-`holo-card-client.tsx`), with the face from the sport registry and every word from the website dictionary. It tilts
-and its light follows the pointer; only a tier with the sheen (`tierHasSheen`) carries the glare; under reduced motion
-it is flat, unlit and still. Its texture takes the literal colour of the theme it stands on: a band's fixed theme
+keeps a twin of it. The whole card, composition and face, is ONE component shared by both (owner, round 5):
+`HoloPlayerCard` in `@academorix/web-ui`; the console's preview and the website's kit
+(`components/land/kit/holo-player-card.tsx`, the theme shell in `holo-card-client.tsx`) only fill the face's middle
+(the console's layout body, the website's figure and stats) and its words, the website's from the sport registry and
+the website dictionary. It tilts and its light follows the pointer, with NO sheen, glare or white glow on any tier
+(owner, round 5); under reduced motion it is flat and still. Its texture takes the literal colour of the theme it stands on: a band's fixed theme
 (Night is dark) or the visitor's own (next-themes' resolved theme), never a fixed light. In a captured scene
 (owner, round 4: "restore what I did not ask to remove") only the flat cards become holo cards: the scene stays, the
 screen hides its flat cards and each holo card stands in a flat card's place (`kit/holo-spots.ts`), drawn in the

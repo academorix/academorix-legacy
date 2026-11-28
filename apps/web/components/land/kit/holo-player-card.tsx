@@ -1,8 +1,9 @@
 /**
  * The holo player card on the website (ui.md 5g.11 "Holo player cards", owner round 2: the coaching
- * hero and the dark player-card band drew flat gradient cards): the app's own holo card, HeroUI Pro
- * `HoloCard` dressed by `holoCardDress` from `@academorix/brand/card-frames`, the dressing the
- * console's card preview takes, so both draw the same card. The face comes from the sport registry
+ * hero and the dark player-card band drew flat gradient cards): the app's own holo card, shared in
+ * full with the console's card preview (`HoloPlayerCard`, `@academorix/web-ui`: HeroUI Pro
+ * `HoloCard`, the brand's one dressing `holoCardDress` and the one face), never re-written here. No
+ * sheen or glare on any tier (owner, round 5). This file only fills the face from the sport registry
  * through the kit's `playerCardView` (sport, tier, figure, stats, name); every word is the content's
  * (the website dictionary); the sentence a screen reader hears is the card's own.
  *
@@ -16,7 +17,6 @@
  */
 import { holoCardDress, type HoloCardBox, type TierFrameKey } from "@academorix/brand/card-frames";
 import { SPORT_PATTERNS, type SportPatternKey } from "@academorix/brand/sport-patterns";
-import { tierHasSheen } from "@academorix/domain";
 import Image from "next/image";
 
 import type { PlayerCardData, PlayerCardLabels } from "@/lib/marketing/content";
@@ -43,8 +43,8 @@ const isPattern = (p: string): p is SportPatternKey => Object.hasOwn(SPORT_PATTE
 export type HoloTheme = "light" | "dark" | "page";
 
 /**
- * The brand's dressing and the sheen for one card, from its view. The dressing differs by theme only
- * in the texture's literal colour (a data URI cannot read a CSS variable), so both textures go to the
+ * The brand's dressing for one card, from its view. The dressing differs by theme only in the
+ * texture's literal colour (a data URI cannot read a CSS variable), so both textures go to the
  * shell, which picks the one for the theme the card stands on.
  */
 export function holoOf(view: PlayerCardView) {
@@ -52,26 +52,10 @@ export function holoOf(view: PlayerCardView) {
   const pattern = isPattern(view.pattern) ? view.pattern : "grid";
   const light = holoCardDress(frameKey, pattern, "light", HOLO_BOX);
   const dark = holoCardDress(frameKey, pattern, "dark", HOLO_BOX);
-  return {
-    dress: light,
-    patterns: { light: light.patternSrc, dark: dark.patternSrc },
-    sheen: tierHasSheen(frameKey),
-  };
+  return { dress: light, patterns: { light: light.patternSrc, dark: dark.patternSrc } };
 }
 
-/** Bars cut on the lean, in the frame's edge colour: the tier's notches. */
-function Notches({ n, color }: { n: number; color: string }) {
-  if (!n) return null;
-  return (
-    <span aria-hidden="true" className="ld-holo-notch">
-      {Array.from({ length: n }, (_, i) => (
-        <i key={i} style={{ backgroundColor: color }} />
-      ))}
-    </span>
-  );
-}
-
-/** One holo card: the face on the server, the tilt and light in the shell. */
+/** One holo card: the face's parts on the server, the shared card (tilt and light) in the shell. */
 export function HoloPlayerCard({
   card,
   labels,
@@ -86,50 +70,55 @@ export function HoloPlayerCard({
   eager?: boolean;
 }) {
   const view = playerCardView(card, labels);
-  const { dress, patterns, sheen } = holoOf(view);
+  const { dress, patterns } = holoOf(view);
   const edge = dress.frame.token.edge;
   return (
-    <figure className="ld-holo" data-tier={view.tier}>
-      <HoloShell dress={dress} patterns={patterns} sheen={sheen} theme={theme}>
-        <div aria-hidden="true" className="ld-holo-face" style={{ color: dress.frame.token.ink }}>
-          <div className="ld-holo-head">
-            <Pictogram name={view.pictogram} size={18} />
-            <span className="ld-holo-sport">{view.sportName}</span>
-            <Notches color={edge} n={view.chip.bars} />
-            <span className="ld-holo-tier">{view.chip.text}</span>
+    <HoloShell
+      className="ld-holo"
+      dress={dress}
+      face={{
+        pictogram: <Pictogram name={view.pictogram} size={20} />,
+        sport: view.sportName,
+        notches: view.chip.bars,
+        tier: view.chip.text,
+        body: (
+          <div className="ld-holo-body">
+            <div className="ld-holo-fig" data-fig={view.fig}>
+              <b>{view.figure}</b>
+              <small>{view.sub}</small>
+            </div>
+            <ul className="ld-holo-stats" data-n={view.stats.length}>
+              {view.stats.slice(0, 6).map((s) => (
+                <li key={s.abbr}>
+                  <b>{s.value}</b>
+                  <span>{s.abbr}</span>
+                </li>
+              ))}
+            </ul>
           </div>
-          <div className="ld-holo-fig" data-fig={view.fig}>
-            <b>{view.figure}</b>
-            <small>{view.sub}</small>
-          </div>
-          <ul className="ld-holo-stats" data-n={view.stats.length}>
-            {view.stats.slice(0, 6).map((s) => (
-              <li key={s.abbr}>
-                <b>{s.value}</b>
-                <span>{s.abbr}</span>
-              </li>
-            ))}
-          </ul>
-          <div className="ld-holo-plate">
-            <span className="ld-holo-port" style={{ outlineColor: edge }}>
-              <Image
-                unoptimized
-                alt=""
-                draggable={false}
-                height={960}
-                loading={eager ? "eager" : "lazy"}
-                src={view.portrait}
-                width={640}
-              />
-            </span>
-            <span className="ld-holo-name">
-              <b>{view.name}</b>
-              <small>{view.group}</small>
-            </span>
-          </div>
-        </div>
-      </HoloShell>
-      <figcaption className="sr-only">{view.sr}</figcaption>
-    </figure>
+        ),
+        portrait: (
+          <span className="ld-holo-port" style={{ outlineColor: edge }}>
+            <Image
+              unoptimized
+              alt=""
+              draggable={false}
+              height={960}
+              loading={eager ? "eager" : "lazy"}
+              src={view.portrait}
+              width={640}
+            />
+          </span>
+        ),
+        name: view.name,
+        group: view.group,
+      }}
+      maxTilt={10}
+      patterns={patterns}
+      summary={view.sr}
+      theme={theme}
+      tierKey={view.tier}
+      tiltOnTouch={false}
+    />
   );
 }

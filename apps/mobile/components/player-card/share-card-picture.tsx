@@ -20,7 +20,7 @@ export function ShareCardPicture({
 }) {
   return (
     <View className="gap-1" testID="share.card.picture">
-      <PlayerCard card={card} portrait={portrait} still />
+      <PlayerCard card={card} portrait={portrait} />
       <ProductLockup product="showcase" testID="share.card.lockup" />
     </View>
   );

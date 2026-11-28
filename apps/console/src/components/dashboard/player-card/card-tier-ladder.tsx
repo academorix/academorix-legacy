@@ -1,9 +1,9 @@
 import { useT } from "@/lib/i18n";
 import { tierFrame } from "@academorix/brand/card-frames";
-import { tierHasSheen, TIERS } from "@academorix/domain";
+import { TIERS } from "@academorix/domain";
+import { CardNotches } from "@academorix/web-ui";
 import { useId } from "react";
 
-import { Notches } from "./card-bodies";
 import { tierName, tierRanges } from "./card-words";
 
 /*
@@ -45,7 +45,7 @@ export function CardTierLadder({ className }: { className?: string }) {
                   outlineOffset: -frame.edgeWidth,
                 }}
               >
-                <Notches color={frame.token.edge} count={frame.notches} />
+                <CardNotches color={frame.token.edge} count={frame.notches} />
               </div>
               <div className="type-small font-semibold">{tierName(t, tier)}</div>
               <div className="type-caption tabular-nums text-muted">
@@ -55,7 +55,6 @@ export function CardTierLadder({ className }: { className?: string }) {
               </div>
               <div className="type-caption text-muted">
                 {t("console.playerCard.tiers.notches", { count: frame.notches })}
-                {tierHasSheen(tier) ? ` · ${t("console.playerCard.tiers.sheen")}` : ""}
               </div>
             </li>
           );

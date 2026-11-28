@@ -26,7 +26,7 @@ A renderer switches on `card.layout` only. The renderers today:
 | Surface        | Component                                                                  |
 | -------------- | -------------------------------------------------------------------------- |
 | Console        | `apps/console/src/components/dashboard/player-card/` (`PlayerCardPreview`, `FlipCard`) |
-| Phone          | `apps/mobile/components/player-card/` (`PlayerCard`, `FlipCard`, `CardBack`, `EliteSheen`) |
+| Phone          | `apps/mobile/components/player-card/` (`PlayerCard`, `FlipCard`, `CardBack`) |
 | Landing        | `apps/web/components/land/kit/player-card.tsx` (+ `player-card-client.tsx`) |
 | Academy sites  | none yet; a site that shows a card uses the landing's component, not a new one |
 
@@ -131,12 +131,11 @@ Lists, grids and shelves show the front only and open the card (or put it on the
 | Treatment                    | Which cards                     | Detail                                                                                                     |
 | ---------------------------- | ------------------------------- | ---------------------------------------------------------------------------------------------------------- |
 | Light and tilt               | every card shown on its own     | the light follows a pointer or a dragged finger, eased; keyboard focus settles it on the card; only transform, opacity and gradients move (HeroUI Pro `HoloCard` on the console, CSS variables `--mx` `--my` `--ang` on the landing) |
-| Holographic foil (sheen)     | **Elite only** (`tierHasSheen`) | a low-alpha spectrum band and glare sweeping across the card every few seconds; the card's own colours and text stay readable under it |
-| Reduced motion               | all                             | no tilt, no sweep; Elite keeps a still, faint foil and the "Elite" label carries the meaning              |
+| Sheen, foil or glare         | **none, on any tier**           | owner, 28 Nov 2026 (landing round 5): no white glow, no sweeping glare and no foil band on any card, Elite included; the tier's frame, notches and written name carry the tier |
+| Reduced motion               | all                             | no tilt; the card is flat and still                                                                         |
 
-- The foil is decorative: hidden from assistive tech, never intercepts a press.
-- No rainbow foil on Bronze, Silver or Gold, and the palette never changes with the sport.
-- The phone ships no motion sensors, so its glare follows the timed sweep, not the device.
+- No rainbow foil on any tier, and the palette never changes with the sport.
+- One holo card on the console and the website: `HoloPlayerCard` in `@academorix/web-ui` (ui.md 5g.11).
 
 ## 7. Sharing
 

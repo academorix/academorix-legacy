@@ -27,6 +27,7 @@
     "@academorix/forms": "workspace:^",
     "@academorix/i18n": "workspace:^",
     "@academorix/theming": "workspace:^",
+    "@academorix/web-ui": "workspace:^",
     "@fontsource/barlow": "catalog:",
     "@fontsource/barlow-condensed": "catalog:",
     "@fontsource/changa": "catalog:",

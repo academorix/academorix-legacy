@@ -1,6 +1,5 @@
 import { beltSwatch, type TierFrameColors } from "@academorix/brand/card-frames";
 import {
-  tierHasSheen,
   type CardPortrait as Portrait,
   type CardStat,
   type PlayerCardView,
@@ -21,7 +20,6 @@ import { pictogramOf } from "@/lib/sport-theme";
 
 import { useCardDress } from "./card-colours";
 import { CardPortrait } from "./card-portrait";
-import { EliteSheen } from "./elite-sheen";
 import { SPECIAL_DESIGNS } from "./special-designs";
 
 /**
@@ -31,7 +29,7 @@ import { SPECIAL_DESIGNS } from "./special-designs";
  * sport sets the surface pattern and pictogram. Numbers are tabular; the tier is always
  * written out, so colour is never the only signal.
  *
- * - Elite (`diamond`) carries an animated sheen (Skia; still under reduced motion).
+ * - No tier carries a sheen or glare (owner, 28 Nov 2026: no white glow on any card).
  * - A special card (`card.special`) swaps the frame for that kind's design and adds a ribbon.
  * - `card.numbersHidden` (the academy's junior setting): the headline becomes the tier
  *   emblem and the stat block is gone — the view model has no numbers left to show.
@@ -45,7 +43,6 @@ export function PlayerCard({
   badges,
   extraBadges,
   size = "regular",
-  still = false,
 }: {
   card: PlayerCardView;
   /** History thumbnails: headline only. */
@@ -59,8 +56,6 @@ export function PlayerCard({
   extraBadges?: readonly ExtraBadge[];
   /** `large` on wide screens (tablets). */
   size?: "regular" | "large";
-  /** No sheen: the share picture is a snapshot and must not be caught mid-motion. */
-  still?: boolean;
 }) {
   const t = useT();
   const { colours: c, design, edgeWidth, edgeStyle, notches } = useCardDress(card);
@@ -83,7 +78,6 @@ export function PlayerCard({
       }}
     >
       <SportSurface pattern={card.pattern} color={c.pattern} opacity={0.9} />
-      {tierHasSheen(card.tier) && !compact && !still ? <EliteSheen /> : null}
       {design?.innerRule ? (
         <View
           pointerEvents="none"

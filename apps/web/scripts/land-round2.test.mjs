@@ -510,18 +510,35 @@ describe("5 · holo player cards", () => {
     assert.equal(rule(pc, ".ld-holo-spot > .ld-holo").decls.scale, "var(--k)");
   });
 
-  it("uses the app's own HoloCard and the brand's one dressing, shared with the console", () => {
+  it("draws the one holo card shared in full with the console, dressed by the brand's one dressing", () => {
     const shell = read("components/land/kit/holo-card-client.tsx");
     assert.match(shell, /^"use client";/);
-    assert.match(shell, /import \{ HoloCard \} from "@heroui-pro\/react\/holo-card";/);
-    assert.match(shell, /<HoloCard\.Rotator>/);
+    // the composition and the face live once, in @academorix/web-ui (owner round 5): the website
+    // never re-writes the HoloCard composition
+    assert.match(
+      shell,
+      /import \{ HoloPlayerCard, type HoloPlayerCardProps \} from "@academorix\/web-ui";/,
+    );
+    const shared = read("../../packages/academorix/web-ui/src/holo-player-card.tsx");
+    assert.match(shared, /import \{ HoloCard \} from "@heroui-pro\/react\/holo-card";/);
+    assert.match(shared, /<HoloCard\.Rotator>/);
     const card = read("components/land/kit/holo-player-card.tsx");
     assert.match(card, /holoCardDress,[\s\S]*?from "@academorix\/brand\/card-frames";/);
-    assert.match(card, /import \{ tierHasSheen \} from "@academorix\/domain";/);
+    for (const src of [shell, card])
+      assert.doesNotMatch(
+        src,
+        /@heroui-pro\/react\/holo-card|HoloCard\./,
+        "no composition of its own",
+      );
     assert.doesNotMatch(card, /linear-gradient/, "no flat gradient card of its own");
     const preview = read("../console/src/components/dashboard/player-card/player-card-preview.tsx");
     assert.match(preview, /import \{ holoCardDress \} from "@academorix\/brand\/card-frames";/);
-    assert.match(preview, /import \{ HoloCard \} from "@heroui-pro\/react\/holo-card";/);
+    assert.match(preview, /import \{ HoloPlayerCard \} from "@academorix\/web-ui";/);
+    assert.doesNotMatch(
+      preview,
+      /@heroui-pro\/react\/holo-card|HoloCard\./,
+      "the console's twin is gone",
+    );
     assert.doesNotMatch(preview, /as React\.CSSProperties/, "no cast for the card's variables");
     const surface = read("../console/src/components/dashboard/player-card/sport-surface.tsx");
     assert.doesNotMatch(surface, /sportPatternDataUri/, "no local twin of the texture");
@@ -550,7 +567,7 @@ describe("5 · holo player cards", () => {
     assert.equal(plain.frame, tierFrame(null), "an untiered card takes the neutral frame");
   });
 
-  it("is static under reduced motion: flat, unlit, no scroll lean", () => {
+  it("is static under reduced motion: flat, no scroll lean, and no sheen on any tier", () => {
     const pc = rulesOf(read("styles/land/player-card.css"));
     const flat = rule(pc, ".ld-holo .holo-card__rotator");
     assert.equal(flat.decls.transform, "none");
@@ -559,9 +576,10 @@ describe("5 · holo player cards", () => {
       /\.ld-holo \.holo-card__rotator \{\s*transform: none !important;/,
     );
     assert.ok(flat.at.includes("@media (prefers-reduced-motion: reduce)"));
-    const unlit = rule(pc, ".ld-holo .holo-card__shine");
-    assert.equal(unlit.decls.display, "none");
-    assert.ok(unlit.at.includes("@media (prefers-reduced-motion: reduce)"));
+    // no sheen, glare or white glow on any tier, at any motion setting (owner round 5)
+    assert.equal(pc.filter((r) => r.selector.includes("holo-card__shine")).length, 0);
+    const shared = read("../../packages/academorix/web-ui/src/holo-player-card.tsx");
+    assert.doesNotMatch(shared, /HoloCard\.Shine|tierHasSheen|shineOpacity/);
     // a card standing in a scene does not lean on the scroll on its own (round 4)
     assert.equal(pc.filter((r) => r.selector.includes("ld-holo-tilt")).length, 0, "no scroll lean");
   });

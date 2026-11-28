@@ -13,6 +13,9 @@
  * 3. Meta reads Coming (ruling 3) because the catalogue row is right against production: an academy
  *    cannot connect its own Meta account (no connector in code, no `INTEGRATIONS` entry); production
  *    sends only Academorix's own sign-up conversions to Meta (`MetaConversionsApiToken`).
+ * 4. Holo card (ruling 2): one component, composition and face, in `@academorix/web-ui`, drawn by the
+ *    console's preview and the website's cards; no sheen, glare or white glow on any tier, anywhere a
+ *    player card is drawn (website, console, phone).
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -172,5 +175,43 @@ describe("3 · Meta is Coming because the catalogue row is right", () => {
       /\{ key: "meta", name: "Meta", group: "automation", status: "coming" \}/,
     );
     assert.doesNotMatch(providers, /launchState "after_launch"/, "the stale comment is gone");
+  });
+});
+
+describe("4 · One holo card, shared in full, with no sheen on any tier", () => {
+  it("lives once in @academorix/web-ui and both apps draw it", () => {
+    const index = read("../../packages/academorix/web-ui/src/index.ts");
+    assert.match(index, /HoloPlayerCard,/);
+    assert.match(index, /from "\.\/holo-player-card";/);
+    const pkg = JSON.parse(read("package.json"));
+    assert.equal(pkg.dependencies["@academorix/web-ui"], "workspace:^");
+    assert.match(
+      read("styles/globals.css"),
+      /@source "\.\.\/\.\.\/\.\.\/packages\/academorix\/web-ui\/src";/,
+    );
+    assert.match(
+      read("../console/src/styles.css"),
+      /@source "\.\.\/\.\.\/\.\.\/packages\/academorix\/web-ui\/src";/,
+    );
+    for (const f of [
+      "components/land/kit/holo-card-client.tsx",
+      "../console/src/components/dashboard/player-card/player-card-preview.tsx",
+    ])
+      assert.match(read(f), /from "@academorix\/web-ui";/, f);
+  });
+
+  it("draws no sheen, glare or foil on any tier, on the website, the console or the phone", () => {
+    const files = [
+      "../../packages/academorix/web-ui/src/holo-player-card.tsx",
+      "components/land/kit/holo-card-client.tsx",
+      "components/land/kit/holo-player-card.tsx",
+      "../console/src/components/dashboard/player-card/player-card-preview.tsx",
+      "../console/src/components/dashboard/player-card/card-tier-ladder.tsx",
+      "../mobile/components/player-card/player-card.tsx",
+    ];
+    for (const f of files)
+      assert.doesNotMatch(read(f), /HoloCard\.Shine|tierHasSheen\(|EliteSheen|shineOpacity/, f);
+    const pc = read("styles/land/player-card.css");
+    assert.doesNotMatch(pc, /holo-card__shine/);
   });
 });

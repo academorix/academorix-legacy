@@ -24662,7 +24662,7 @@
   "familyConsent.point.storage.title": "Nerede saklanıyor",
   "familyConsent.point.storage.body": "Verileriniz Katar’da (Doha) saklanır.",
   "familyConsent.point.processing.title": "Yapay zekâ ve video nerede işleniyor",
-  "familyConsent.point.processing.body": "Bazı özellikler verileri Katar dışında işler: yapay zekâ özellikleri İrlanda’da (Amazon Bedrock) ve ABD’de (Anthropic), video analizi ise Hollanda’da (Google Cloud). Yalnızca sonuçlar saklanır ve bunlar Katar’da depolanır.",
+  "familyConsent.point.processing.body": "Bazı özellikler verileri Katar dışında işler: yapay zekâ özellikleri İsveç’te (Amazon Bedrock) ve ABD’de (Anthropic), video analizi ise Hollanda’da (Google Cloud). Yalnızca sonuçlar saklanır ve bunlar Katar’da depolanır.",
   "familyConsent.point.until.title": "Onay verene kadar",
   "familyConsent.point.until.body": "Video analizi, Academorix AI ve giyilebilir cihazlar çocuklarınız için kapalı kalır. Onayınızı istediğiniz zaman Ayarlar’dan geri çekebilirsiniz.",
   "familyConsent.documents": "Belgelerin tamamı",

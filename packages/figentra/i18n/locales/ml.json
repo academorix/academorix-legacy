@@ -6174,7 +6174,7 @@
   "familyConsent.point.storage.title": "എവിടെയാണ് സംഭരിക്കുന്നത്",
   "familyConsent.point.storage.body": "നിങ്ങളുടെ ഡാറ്റ ഖത്തറിൽ (ദോഹ) സംഭരിക്കുന്നു.",
   "familyConsent.point.processing.title": "AI-യും വീഡിയോയും എവിടെ പ്രോസസ് ചെയ്യുന്നു",
-  "familyConsent.point.processing.body": "ചില ഫീച്ചറുകൾ ഖത്തറിന് പുറത്ത് ഡാറ്റ പ്രോസസ് ചെയ്യുന്നു: AI ഫീച്ചറുകൾ അയർലൻഡിലും (Amazon Bedrock) അമേരിക്കയിലും (Anthropic), വീഡിയോ വിശകലനം നെതർലൻഡ്സിലും (Google Cloud). ഫലങ്ങൾ മാത്രമേ സൂക്ഷിക്കൂ, അവ ഖത്തറിൽ സംഭരിക്കുന്നു.",
+  "familyConsent.point.processing.body": "ചില ഫീച്ചറുകൾ ഖത്തറിന് പുറത്ത് ഡാറ്റ പ്രോസസ് ചെയ്യുന്നു: AI ഫീച്ചറുകൾ സ്വീഡനിലും (Amazon Bedrock) അമേരിക്കയിലും (Anthropic), വീഡിയോ വിശകലനം നെതർലൻഡ്സിലും (Google Cloud). ഫലങ്ങൾ മാത്രമേ സൂക്ഷിക്കൂ, അവ ഖത്തറിൽ സംഭരിക്കുന്നു.",
   "familyConsent.point.until.title": "നിങ്ങൾ സമ്മതിക്കുന്നതുവരെ",
   "familyConsent.point.until.body": "നിങ്ങളുടെ കുട്ടികൾക്കായി വീഡിയോ വിശകലനം, Academorix AI, വെയറബിളുകൾ എന്നിവ ഓഫായിരിക്കും. ക്രമീകരണങ്ങളിൽ എപ്പോൾ വേണമെങ്കിലും നിങ്ങളുടെ സമ്മതം പിൻവലിക്കാം.",
   "familyConsent.documents": "പൂർണ്ണ രേഖകൾ",

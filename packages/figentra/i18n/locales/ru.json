@@ -33931,7 +33931,7 @@
   "familyConsent.point.storage.title": "Где хранятся данные",
   "familyConsent.point.storage.body": "Ваши данные хранятся в Катаре (Доха).",
   "familyConsent.point.processing.title": "Где работают ИИ и видеоанализ",
-  "familyConsent.point.processing.body": "Некоторые функции обрабатывают данные за пределами Катара: функции ИИ — в Ирландии (Amazon Bedrock) и США (Anthropic), а видеоанализ — в Нидерландах (Google Cloud). Сохраняются только результаты, и хранятся они в Катаре.",
+  "familyConsent.point.processing.body": "Некоторые функции обрабатывают данные за пределами Катара: функции ИИ — в Швеции (Amazon Bedrock) и США (Anthropic), а видеоанализ — в Нидерландах (Google Cloud). Сохраняются только результаты, и хранятся они в Катаре.",
   "familyConsent.point.until.title": "Пока вы не согласитесь",
   "familyConsent.point.until.body": "Видеоанализ, Academorix AI и носимые устройства остаются отключёнными для ваших детей. Вы можете отозвать согласие в любой момент в разделе «Настройки».",
   "familyConsent.documents": "Полные документы",

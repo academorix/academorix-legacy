@@ -2,11 +2,12 @@
  * First-use family consent (owner decision of 27 Nov 2026, logged on FIG-88; HIGH). Every parent
  * or guardian gives it once, on first use of the mobile app or the console as a guardian, before
  * anything else: it covers the processing of their children's data and where it happens (stored in
- * Qatar, Doha; some features process data outside Qatar: AI features in Ireland on Amazon Bedrock
+ * Qatar, Doha; some features process data outside Qatar: AI features in Sweden on Amazon Bedrock
  * and in the United States on Anthropic, video analysis in the Netherlands on Google Cloud, and
- * only the results are kept, stored in Qatar; CTO ruling of 27 Nov 2026), and links the legal
- * documents v1.0 (privacy notice, DPA and its sub-processors). Until a child's family has given it, the features that process the child's
- * data stay off for that child: video analysis, Academorix AI on the child, and wearables.
+ * only the results are kept, stored in Qatar; CTO rulings of 27 and 28 Nov 2026), and links the
+ * legal documents v1.0 (privacy notice, DPA and its sub-processors). Until a child's family has
+ * given it, the features that process the child's data stay off for that child: video analysis,
+ * Academorix AI on the child, and wearables.
  *
  * It is recorded in the family consent ledger (services/care/safety `consents`, kind
  * `data_processing`): one row per child, by the guardian, with the version and the channel, never
@@ -36,8 +37,12 @@ export type FamilyConsentKind = typeof FAMILY_CONSENT_KIND;
  * languages, never leaving the place unnamed (the words: `FAMILY_CONSENT_WORDING_KEYS`).
  * The locations below changed with them. A yes to .3 asks again. (2026-11-27.1 and .2 were never
  * released.)
+ * 2026-11-28.1 (CTO ruling of 28 Nov 2026, ACA-2543; replaces 2026-11-27.4): Amazon Bedrock runs in
+ * Sweden (eu-north-1), as the legal text in force says (DPA v1.0 Annex C: "Processed in the EU
+ * (Sweden)"), so the processing point names Sweden for the AI features on Amazon Bedrock, not
+ * Ireland, in all 15 app languages; the other places stay. A yes to .4 asks again.
  */
-export const FAMILY_CONSENT_VERSION = `${LEGAL_VERSION}+2026-11-27.4`;
+export const FAMILY_CONSENT_VERSION = `${LEGAL_VERSION}+2026-11-28.1`;
 
 /**
  * What the consent step offers, comparing the version the server asks for with the version of the
@@ -84,15 +89,16 @@ export const FAMILY_CONSENT_DOCUMENTS: readonly FamilyConsentDocument[] = [
 
 /**
  * Where the data is stored and processed, as ISO 3166-1 country codes (the apps turn them into
- * words through `FAMILY_CONSENT_WORDING_KEYS`). CTO ruling of 27 Nov 2026 (version .4): stored in
- * Qatar (`qa`, Google Cloud me-central1 in Doha); AI features in Ireland (`ie`, Amazon Bedrock)
- * and the United States (`us`, Anthropic); video analysis in the Netherlands (`nl`, Google Cloud).
+ * words through `FAMILY_CONSENT_WORDING_KEYS`). CTO rulings of 27 and 28 Nov 2026 (version
+ * 2026-11-28.1): stored in Qatar (`qa`, Google Cloud me-central1 in Doha); AI features in Sweden
+ * (`se`, Amazon Bedrock, eu-north-1) and the United States (`us`, Anthropic); video analysis in the
+ * Netherlands (`nl`, Google Cloud).
  * Change a value only together with the words and a version bump: the wording drift test fails
  * when the words name other places.
  */
 export const FAMILY_CONSENT_LOCATIONS = {
   storage: { provider: "google_cloud", region: "me-central1", place: "qa" },
-  ai: ["ie", "us"],
+  ai: ["se", "us"],
   video: ["nl"],
 } as const;
 

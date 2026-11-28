@@ -24652,7 +24652,7 @@
   "familyConsent.point.storage.title": "Saan ito iniimbak",
   "familyConsent.point.storage.body": "Naka-store ang iyong data sa Qatar (Doha).",
   "familyConsent.point.processing.title": "Saan pinoproseso ang AI at video",
-  "familyConsent.point.processing.body": "May ilang feature na nagpoproseso ng data sa labas ng Qatar: ang mga AI feature sa Ireland (Amazon Bedrock) at sa United States (Anthropic), at ang video analysis sa Netherlands (Google Cloud). Ang mga resulta lang ang itinatago, at naka-store ang mga ito sa Qatar.",
+  "familyConsent.point.processing.body": "May ilang feature na nagpoproseso ng data sa labas ng Qatar: ang mga AI feature sa Sweden (Amazon Bedrock) at sa United States (Anthropic), at ang video analysis sa Netherlands (Google Cloud). Ang mga resulta lang ang itinatago, at naka-store ang mga ito sa Qatar.",
   "familyConsent.point.until.title": "Hanggang pumayag ka",
   "familyConsent.point.until.body": "Mananatiling naka-off ang video analysis, Academorix AI at mga wearable para sa iyong mga anak. Puwede mong bawiin ang iyong pahintulot anumang oras sa Settings.",
   "familyConsent.documents": "Ang buong mga dokumento",

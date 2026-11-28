@@ -551,6 +551,7 @@ export * from "./development";
 export * from "./goals";
 export * from "./coach-notes";
 export * from "./assistant";
+export * from "./assistant-attachments";
 export * from "./marketing";
 
 // --- share links (public, expiring snapshots of a card / award / goal) ------------------

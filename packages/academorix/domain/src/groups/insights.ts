@@ -4,6 +4,7 @@
 export * from "../reports";
 export * from "../assistant";
 export * from "../assistant-ask";
+export * from "../assistant-attachments";
 export * from "../assistant-blocks";
 export * from "../assistant-view";
 export * from "../coach-insights";

@@ -3,11 +3,11 @@
  "version": 1,
  "totals": {
   "services": 48,
-  "sourceFiles": 2057,
-  "sourceLines": 424308,
-  "testFiles": 1171,
-  "testLines": 257442,
-  "endpoints": 2429
+  "sourceFiles": 2059,
+  "sourceLines": 424871,
+  "testFiles": 1174,
+  "testLines": 258048,
+  "endpoints": 2431
  },
  "casts": {
   "services": {
@@ -201,19 +201,19 @@
  "ceremony": {
   "apiError": 385,
   "can": 422,
-  "coded": 4074,
+  "coded": 4079,
   "defineEndpoint": 0,
   "fromPublicId": 1674,
-  "guard": 2062,
+  "guard": 2064,
   "idempotent": 641,
   "recordAudit": 556,
   "recordSystemAudit": 75,
   "requirePermission": 341,
-  "tenantCaller": 1006,
-  "withTenant": 1739
+  "tenantCaller": 1008,
+  "withTenant": 1740
  },
  "handlers": {
-  "endpoints": 2429,
+  "endpoints": 2431,
   "unmeasured": 2,
   "median": 32,
   "p90": 88,
@@ -364,8 +364,8 @@
    }
   },
   "ai": {
-   "sourceLines": 9890,
-   "testLines": 8595,
+   "sourceLines": 10004,
+   "testLines": 8679,
    "casts": {
     "asAny": 0,
     "asNever": 1,
@@ -374,7 +374,7 @@
    "ceremony": {
     "apiError": 3,
     "can": 11,
-    "coded": 99,
+    "coded": 100,
     "defineEndpoint": 0,
     "fromPublicId": 12,
     "guard": 35,
@@ -393,8 +393,8 @@
    }
   },
   "assistant": {
-   "sourceLines": 20086,
-   "testLines": 12821,
+   "sourceLines": 20279,
+   "testLines": 13221,
    "casts": {
     "asAny": 0,
     "asNever": 53,
@@ -712,8 +712,8 @@
    }
   },
   "files": {
-   "sourceLines": 8579,
-   "testLines": 8029,
+   "sourceLines": 8827,
+   "testLines": 8151,
    "casts": {
     "asAny": 0,
     "asNever": 73,
@@ -722,22 +722,22 @@
    "ceremony": {
     "apiError": 0,
     "can": 12,
-    "coded": 80,
+    "coded": 84,
     "defineEndpoint": 0,
     "fromPublicId": 65,
-    "guard": 39,
+    "guard": 41,
     "idempotent": 3,
     "recordAudit": 5,
     "recordSystemAudit": 4,
     "requirePermission": 0,
-    "tenantCaller": 26,
-    "withTenant": 58
+    "tenantCaller": 28,
+    "withTenant": 59
    },
    "handlers": {
-    "endpoints": 51,
+    "endpoints": 53,
     "median": 23,
     "p90": 79,
-    "max": 158
+    "max": 174
    }
   },
   "finance": {
@@ -1758,7 +1758,7 @@
    }
   },
   "@lib": {
-   "sourceLines": 18593,
+   "sourceLines": 18601,
    "testLines": 8808,
    "casts": {
     "asAny": 0,

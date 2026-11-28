@@ -10,7 +10,8 @@ import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
 import { profileOf } from "./agent/profile";
 import { videoAskOn } from "./agent/tools/video-ask";
-import { studioOn, webProviderOn, webSearchOn } from "./chat-agent";
+import { attachmentsOn } from "./attachments";
+import { CAPABILITY, studioOn, webProviderOn, webSearchOn } from "./chat-agent";
 import { AssistantRequestRow, AssistantWaitlistRow } from "./entities";
 import { callerIsMinorAthlete } from "./minors";
 import { aiRoleExcluded } from "./role-rule";
@@ -221,6 +222,11 @@ export interface AssistantFeaturesWire {
    * same rule that offers the chat agent its `video_match_events` tool.
    */
   videoAsk: boolean;
+  /**
+   * Attach images and PDFs to a question (`ai.attachments`, ACA-1513): on only while the provider
+   * in effect reads them (the Claude API; never Bedrock). The server checks every file again.
+   */
+  attachments: boolean;
 }
 
 /** The boolean flag behind each simple feature (webSearch and studio have their own rules). */
@@ -242,7 +248,7 @@ const FEATURE_FLAG = {
   stories: "stories.auto",
   video: "video.analysis",
 } as const satisfies Record<
-  Exclude<keyof AssistantFeaturesWire, "webSearch" | "studio" | "videoAsk">,
+  Exclude<keyof AssistantFeaturesWire, "webSearch" | "studio" | "videoAsk" | "attachments">,
   string
 >;
 
@@ -285,6 +291,7 @@ async function featuresFor(a: ReturnType<typeof tenantCaller>): Promise<Assistan
     (await webProviderOn(a as Parameters<typeof webProviderOn>[0]));
   f.studio = await studioOn(a as Parameters<typeof studioOn>[0]);
   f.videoAsk = staff && (await videoAskOn(a));
+  f.attachments = await attachmentsOn(a, CAPABILITY);
   return f;
 }
 

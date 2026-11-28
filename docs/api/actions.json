@@ -8,17 +8,17 @@
   "exposedWritesByPermissionSource": {
    "declared": 35,
    "dynamic": 3,
-   "flag": 5,
-   "helper": 366,
+   "flag": 6,
+   "helper": 365,
    "literal": 242,
    "none": 279,
    "org": 10
   },
-  "exposedWritesWithPermission": 653,
-  "exposedWritesWithGuardOnly": 147,
+  "exposedWritesWithPermission": 652,
+  "exposedWritesWithGuardOnly": 148,
   "exposedWritesWithAudit": 482,
   "exposedWritesIdempotent": 815,
-  "withRisk": 1088,
+  "withRisk": 1087,
   "withResource": 330,
   "withApp": 20,
   "live": 241,
@@ -49597,16 +49597,16 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "flag",
+   "permissionChecks": [
     "site.content.edit"
    ],
-   "permissionSource": "helper",
-   "permissionChecks": [],
    "guards": [
     "requireWidgets"
    ],
    "roleGates": [],
-   "risk": "L3",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": null,

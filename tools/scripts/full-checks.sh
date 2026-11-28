@@ -69,6 +69,10 @@ static_checks() {
   run "addons:facts:check" pnpm addons:facts:check
   run "guides:check" pnpm guides:check
   run "ai-deps:check" pnpm ai-deps:check
+  # The legal texts (ACA-2547, CTO ruling on FIG-88): every version matches its SHA256SUMS, the served
+  # modules are current, and the frozen v1.0 still renders to the exact modules production served. The
+  # hash proof of v1.0 was accepted on the condition that this runs on every train.
+  run "legal-v1.mjs --check" node tools/scripts/legal-v1.mjs --check
 }
 
 tools_tests() {

@@ -1,0 +1,334 @@
+// node --test tools/scripts/hooks-wrapper.test.mjs  (pnpm hooks:test, also in pnpm ci:scripts:test)
+//
+// CTO hook ruling 28 Nov (ACA-2654): a missing lefthook must REFUSE the commit. lefthook's stock wrapper printed
+// "Can't find lefthook in PATH" and exited 0, so every check (the secret scan among them) was skipped. Here the real
+// installer (tools/scripts/git-hooks.mjs install --root) writes its wrappers into a temp repository that carries this
+// repository's lefthook.yml and .gitleaks.toml, and real commits are tried:
+//   - no lefthook in reach: a planted secret is refused by the wrapper itself, nothing is committed;
+//   - lefthook in reach (PATH, LEFTHOOK_BIN, the current worktree's node_modules/.bin): gitleaks refuses the secret;
+//   - a clean file: the commit lands, and `lefthook run` leaves the wrapper as written (no_auto_install);
+//   - hooks:check fails on a hook baked into another worktree or at a binary that is gone.
+// It also asserts the docs say LEFTHOOK_EXCLUDE is owner-only, like LEFTHOOK=0.
+//
+// No token-shaped literal sits in this file: the planted secret is generated at run time. Needs the workspace install
+// (lefthook's binary) and gitleaks (mise.toml pin); both are found, never skipped.
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import {
+  chmodSync,
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { after, test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { wrapperScript } from "./git-hooks.mjs";
+
+const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "../..");
+const installer = join(repoRoot, "tools/scripts/git-hooks.mjs");
+
+/** lefthook's native binary from the workspace install (the way lefthook's own bin/index.js finds it). */
+function lefthookBinary() {
+  const path = createRequire(import.meta.url)("lefthook/get-exe.js").getExePath();
+  assert.ok(existsSync(path), `lefthook binary at ${path}: run pnpm install`);
+  return path;
+}
+
+/** The real gitleaks binary (not mise's shim, which needs this repository's mise.toml in the working folder). */
+function gitleaksBinary() {
+  const viaMise = spawnSync("mise", ["which", "gitleaks"], { cwd: repoRoot, encoding: "utf8" });
+  if (viaMise.status === 0 && existsSync(viaMise.stdout.trim())) return viaMise.stdout.trim();
+  const onPath = spawnSync("sh", ["-c", "command -v gitleaks"], { encoding: "utf8" });
+  assert.equal(onPath.status, 0, "gitleaks is needed: mise install (pinned in mise.toml)");
+  return realpathSync(onPath.stdout.trim());
+}
+
+const LEFTHOOK = lefthookBinary();
+const GITLEAKS = gitleaksBinary();
+const BASE_PATH = "/usr/bin:/bin";
+
+/** A GitHub personal access token shape (gitleaks rule github-pat), random, made here and never written to the repo. */
+function plantedToken() {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+  const body = [...randomBytes(36)].map((b) => alphabet[b % alphabet.length]).join("");
+  return `${["gh", "p_"].join("")}${body}`;
+}
+
+const work = mkdtempSync(join(tmpdir(), "hooks-wrapper-"));
+after(() => rmSync(work, { recursive: true, force: true }));
+let n = 0;
+
+function exe(path, text) {
+  writeFileSync(path, text);
+  chmodSync(path, 0o755);
+}
+
+/**
+ * A temp repository with this repository's lefthook.yml and .gitleaks.toml committed, the installer's wrappers in its
+ * hooks folder, and a bin folder for the tools a case puts in reach (gitleaks and a commitlint stub always; lefthook
+ * only when asked). PATH is that bin folder plus /usr/bin:/bin, which hold neither lefthook nor mise (asserted).
+ */
+function fixture({ lefthookOnPath = false } = {}) {
+  const dir = join(work, String(n++));
+  const repo = join(dir, "repo");
+  const bin = join(dir, "bin");
+  mkdirSync(repo, { recursive: true });
+  mkdirSync(bin, { recursive: true });
+  symlinkSync(GITLEAKS, join(bin, "gitleaks"));
+  exe(
+    join(bin, "commitlint"),
+    `#!/bin/sh\nprintf '%s\\n' "$@" > "${join(dir, "commitlint.argv")}"\nexit 0\n`,
+  );
+  if (lefthookOnPath) symlinkSync(LEFTHOOK, join(bin, "lefthook"));
+  const env = {
+    PATH: `${bin}:${BASE_PATH}`,
+    HOME: dir,
+    GIT_CONFIG_NOSYSTEM: "1",
+    GIT_CONFIG_GLOBAL: "/dev/null",
+    GIT_AUTHOR_NAME: "test",
+    GIT_AUTHOR_EMAIL: "test@example.test",
+    GIT_COMMITTER_NAME: "test",
+    GIT_COMMITTER_EMAIL: "test@example.test",
+  };
+  const run = (cwd, cmd, args, extra = {}) => {
+    const r = spawnSync(cmd, args, { cwd, env: { ...env, ...extra }, encoding: "utf8" });
+    assert.equal(r.error, undefined, String(r.error));
+    return { code: r.status, out: `${r.stdout}${r.stderr}` };
+  };
+  const git = (cwd, ...args) => {
+    const r = run(cwd, "git", args);
+    assert.equal(r.code, 0, `git ${args.join(" ")}: ${r.out}`);
+    return r.out.trim();
+  };
+  git(repo, "init", "-q", "-b", "main");
+  copyFileSync(join(repoRoot, "lefthook.yml"), join(repo, "lefthook.yml"));
+  copyFileSync(join(repoRoot, ".gitleaks.toml"), join(repo, ".gitleaks.toml"));
+  writeFileSync(join(repo, ".gitignore"), "node_modules/\n");
+  git(repo, "add", "lefthook.yml", ".gitleaks.toml", ".gitignore");
+  git(repo, "commit", "-q", "-m", "chore: fixture"); // before the wrappers: no hook runs here
+  const installed = spawnSync(process.execPath, [installer, "install", "--root", repo], {
+    cwd: repo,
+    env: { ...env, PATH: `${dirname(process.execPath)}:${env.PATH}` },
+    encoding: "utf8",
+  });
+  assert.equal(installed.status, 0, installed.stdout + installed.stderr);
+  for (const tool of ["lefthook", "mise"]) {
+    const found = run(repo, "sh", ["-c", `command -v ${tool}`]);
+    if (tool === "lefthook" && lefthookOnPath) assert.equal(found.code, 0, found.out);
+    else assert.notEqual(found.code, 0, `${tool} must be out of reach here: ${found.out}`);
+  }
+  const head = (cwd = repo) => git(cwd, "rev-parse", "HEAD");
+  /** Stage `text` at `path` and try `git commit` with the hooks on; returns the result and whether HEAD moved. */
+  const commit = (path, text, extra = {}, cwd = repo) => {
+    const before = head(cwd);
+    writeFileSync(join(cwd, path), text);
+    git(cwd, "add", path);
+    const r = run(cwd, "git", ["commit", "-q", "-m", `test: add ${path}`], extra);
+    return { ...r, landed: head(cwd) !== before };
+  };
+  const hooksDir = join(repo, git(repo, "rev-parse", "--git-path", "hooks"));
+  return { dir, repo, bin, env, run, git, head, commit, hooksDir };
+}
+
+const secretFile = () => `deploy_token = "${plantedToken()}"\n`;
+
+test("the installer writes the fail-closed wrapper for every hook lefthook.yml declares", () => {
+  const f = fixture();
+  for (const hook of ["pre-commit", "commit-msg"]) {
+    assert.equal(readFileSync(join(f.hooksDir, hook), "utf8"), wrapperScript(hook), hook);
+  }
+});
+
+test("no lefthook in reach: a planted secret is refused by the wrapper and nothing is committed", () => {
+  const f = fixture();
+  const r = f.commit("notes.txt", secretFile());
+  assert.notEqual(r.code, 0, r.out);
+  assert.equal(r.landed, false, "nothing committed");
+  assert.match(r.out, /lefthook not found/);
+  assert.match(r.out, /pnpm install --frozen-lockfile --offline/);
+  assert.match(r.out, /mise install/);
+  assert.match(r.out, /LEFTHOOK_BIN/);
+  // A clean file is refused too: no check can run, so nothing may land.
+  const clean = f.commit("clean.txt", "nothing to see\n");
+  assert.notEqual(clean.code, 0, clean.out);
+  assert.equal(clean.landed, false);
+});
+
+test("lefthook on PATH: gitleaks refuses the planted secret; a clean file lands and the wrapper stays", () => {
+  const f = fixture({ lefthookOnPath: true });
+  const leak = f.commit("notes.txt", secretFile());
+  assert.notEqual(leak.code, 0, leak.out);
+  assert.equal(leak.landed, false, "the secret is not committed");
+  assert.match(leak.out, /a staged line looks like a secret/);
+  f.git(f.repo, "reset", "-q", "HEAD", "notes.txt");
+  rmSync(join(f.repo, "notes.txt"));
+  const clean = f.commit("clean.txt", "nothing to see\n");
+  assert.equal(clean.code, 0, clean.out);
+  assert.equal(clean.landed, true);
+  assert.match(
+    readFileSync(join(f.dir, "commitlint.argv"), "utf8"),
+    /--edit/,
+    "commit-msg ran commitlint",
+  );
+  // lefthook.yml's no_auto_install: `lefthook run` never puts its fail-open template back.
+  for (const hook of ["pre-commit", "commit-msg"]) {
+    assert.equal(readFileSync(join(f.hooksDir, hook), "utf8"), wrapperScript(hook), hook);
+  }
+});
+
+test("LEFTHOOK_BIN comes first; a LEFTHOOK_BIN that is not there refuses the commit", () => {
+  const f = fixture();
+  const leak = f.commit("notes.txt", secretFile(), { LEFTHOOK_BIN: LEFTHOOK });
+  assert.notEqual(leak.code, 0, leak.out);
+  assert.equal(leak.landed, false);
+  assert.match(leak.out, /a staged line looks like a secret/);
+  f.git(f.repo, "reset", "-q", "HEAD", "notes.txt");
+  rmSync(join(f.repo, "notes.txt"));
+  const missing = f.commit("clean.txt", "nothing to see\n", {
+    LEFTHOOK_BIN: join(f.dir, "no-such-lefthook"),
+  });
+  assert.notEqual(missing.code, 0, missing.out);
+  assert.equal(missing.landed, false);
+  const clean = f.run(f.repo, "git", ["commit", "-q", "-m", "test: add clean.txt"], {
+    LEFTHOOK_BIN: LEFTHOOK,
+  });
+  assert.equal(clean.code, 0, clean.out);
+});
+
+test("the current worktree's node_modules/.bin/lefthook is used, never another worktree's", () => {
+  const f = fixture();
+  const other = join(f.dir, "other");
+  f.git(f.repo, "worktree", "add", "-q", "-b", "other", other);
+  const record = join(f.dir, "which-lefthook.txt");
+  for (const [name, top] of [
+    ["main", f.repo],
+    ["other", other],
+  ]) {
+    mkdirSync(join(top, "node_modules/.bin"), { recursive: true });
+    exe(
+      join(top, "node_modules/.bin/lefthook"),
+      `#!/bin/sh\necho ${name} >> "${record}"\nexec "${LEFTHOOK}" "$@"\n`,
+    );
+  }
+  const inOther = f.commit("clean.txt", "nothing to see\n", {}, other);
+  assert.equal(inOther.code, 0, inOther.out);
+  assert.deepEqual(
+    [...new Set(readFileSync(record, "utf8").trim().split("\n"))],
+    ["other"],
+    "a commit in the other worktree runs that worktree's lefthook",
+  );
+  rmSync(record);
+  const leak = f.commit("notes.txt", secretFile());
+  assert.notEqual(leak.code, 0, leak.out);
+  assert.equal(leak.landed, false);
+  assert.match(leak.out, /a staged line looks like a secret/);
+  assert.deepEqual([...new Set(readFileSync(record, "utf8").trim().split("\n"))], ["main"]);
+});
+
+test("LEFTHOOK=0 stays the owner-only bypass", () => {
+  const f = fixture();
+  const r = f.commit("clean.txt", "nothing to see\n", { LEFTHOOK: "0" });
+  assert.equal(r.code, 0, r.out);
+  assert.equal(r.landed, true);
+});
+
+/** lefthook 2.2.2's stock hook, trimmed: a baked binary, then the fail-open end. */
+function stockHook(hook, baked) {
+  return `#!/bin/sh
+call_lefthook()
+{
+  if test -n "$LEFTHOOK_BIN"
+  then
+    "$LEFTHOOK_BIN" "$@"
+  elif ${baked} -h >/dev/null 2>&1
+  then
+    ${baked} "$@"
+  else
+    echo "Can't find lefthook in PATH"
+  fi
+}
+
+call_lefthook run "${hook}" "$@"
+`;
+}
+
+test("hooks:check fails on a hook baked into another worktree or at a missing binary, passes on the wrapper", () => {
+  const f = fixture();
+  const check = () =>
+    spawnSync(process.execPath, [installer, "check", "--root", f.repo], {
+      cwd: f.repo,
+      env: { ...f.env, LEFTHOOK_BIN: LEFTHOOK },
+      encoding: "utf8",
+    });
+  let r = check();
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /hooks: ok/);
+
+  const elsewhere = join(f.dir, "other-worktree/node_modules/.bin/lefthook");
+  mkdirSync(dirname(elsewhere), { recursive: true });
+  exe(elsewhere, `#!/bin/sh\nexec "${LEFTHOOK}" "$@"\n`);
+  exe(join(f.hooksDir, "pre-commit"), stockHook("pre-commit", elsewhere));
+  r = check();
+  assert.equal(r.status, 1, r.stdout);
+  assert.match(r.stdout, /FAIL: pre-commit points into another worktree/);
+
+  exe(join(f.hooksDir, "pre-commit"), stockHook("pre-commit", join(f.dir, "gone/bin/lefthook")));
+  r = check();
+  assert.equal(r.status, 1, r.stdout);
+  assert.match(r.stdout, /FAIL: pre-commit points at a lefthook that is gone/);
+
+  const reinstall = spawnSync(process.execPath, [installer, "install", "--root", f.repo], {
+    cwd: f.repo,
+    env: f.env,
+    encoding: "utf8",
+  });
+  assert.equal(reinstall.status, 0, reinstall.stdout);
+  assert.equal(readFileSync(join(f.hooksDir, "pre-commit"), "utf8"), wrapperScript("pre-commit"));
+  r = check();
+  assert.equal(r.status, 0, r.stdout);
+});
+
+test("lefthook.yml keeps lefthook from rewriting the wrapper (no_auto_install)", () => {
+  const text = readFileSync(join(repoRoot, "lefthook.yml"), "utf8");
+  assert.match(text, /^no_auto_install: true$/m);
+});
+
+test("the docs say LEFTHOOK_EXCLUDE (gitleaks above all) is owner-only, exactly like LEFTHOOK=0", () => {
+  const header = readFileSync(join(repoRoot, "lefthook.yml"), "utf8")
+    .split("\n")
+    .filter((line) => line.startsWith("#"))
+    .join(" ");
+  const rule12 = readFileSync(join(repoRoot, "AGENTS.md"), "utf8")
+    .split("\n")
+    .find((line) => line.startsWith("12. "));
+  const preset = readFileSync(join(repoRoot, "docs/standards/repository-preset.md"), "utf8");
+  for (const [name, text] of [
+    ["lefthook.yml header", header],
+    ["AGENTS.md rule 12", rule12 ?? ""],
+    ["docs/standards/repository-preset.md", preset],
+  ]) {
+    assert.match(text, /LEFTHOOK_EXCLUDE/, name);
+    assert.match(text, /LEFTHOOK=0/, name);
+    assert.match(text, /owner-only/i, name);
+    assert.match(
+      text,
+      /LEFTHOOK_EXCLUDE[^.]*gitleaks/,
+      `${name} names gitleaks with LEFTHOOK_EXCLUDE`,
+    );
+    assert.match(
+      text,
+      /fail-closed lefthook wrapper|wrapper[^.]*fails? closed|fails? closed[^.]*wrapper/i,
+      name,
+    );
+  }
+});

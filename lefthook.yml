@@ -1,14 +1,24 @@
 # Stackra file contract (neutral preset):
 # Purpose: git hooks. pre-commit CHECKS staged files (format, lint, secrets), commit-msg checks conventional commits. No pre-push: typecheck,
 #          tests and the full gate run on the testbed and in CI, never from a hook. Installed by `pnpm install` (prepare ->
-#          tools/scripts/git-hooks.mjs install -> lefthook install; a stale lefthook pre-push is moved aside, ACA-2147).
-#          Only lefthook installs git hooks; `pnpm hooks:check` warns when a hook would not reach lefthook.
+#          tools/scripts/git-hooks.mjs install), which writes the fail-closed lefthook wrapper into the hooks folder: it finds
+#          lefthook through LEFTHOOK_BIN, PATH, `mise which lefthook` (mise.toml) or this worktree's node_modules/.bin, bakes in
+#          no path, and when no lefthook binary is found it REFUSES the commit (lefthook's stock wrapper exited 0). Only this
+#          installer writes git hooks; `pnpm hooks:check` FAILS on a hook that would skip the checks or points into another
+#          worktree. no_auto_install below keeps `lefthook run` from putting the stock wrapper back. Test:
+#          tools/scripts/hooks-wrapper.test.mjs.
 #          gitleaks and commitlint FAIL CLOSED (CTO ruling 28 Nov): a missing tool refuses the commit, never skips the
 #          check. gitleaks comes from PATH or mise (`mise install`, pinned in mise.toml); commitlint from the workspace
 #          install (`pnpm install --frozen-lockfile --offline`). Test: tools/scripts/hooks-fail-closed.test.mjs.
 # Boundary: pre-commit never rewrites files (several agent sessions share a working tree). Bypass once with LEFTHOOK=0 only on the owner's word.
+#           LEFTHOOK_EXCLUDE is owner-only exactly like LEFTHOOK=0: excluding any job (LEFTHOOK_EXCLUDE=gitleaks above all)
+#           skips that check, so it is used only on the owner's word, never by an agent on its own; the box-green gate
+#           re-scans every train commit with gitleaks anyway (tools/scripts/scan-train-commits.sh, canary first).
 # Runtime: node
 # Governing contract: Stackra lefthook.yml (core), ADR 0528
+
+# The fail-closed wrapper (tools/scripts/git-hooks.mjs) owns the hook files; lefthook never rewrites them on `run`.
+no_auto_install: true
 
 pre-commit:
   parallel: true

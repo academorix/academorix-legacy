@@ -82,17 +82,24 @@ export function LiveStrip() {
 }
 
 /** The brief's input from the overview read, in the person's formats. */
-function useBriefInput(): { input: BriefInput | null; finance: boolean; error: unknown } {
+function useBriefInput(): {
+  input: BriefInput | null;
+  finance: boolean;
+  error: unknown;
+  retry: () => void;
+} {
   const f = useMetricFormat();
   const scope = useAnalyticsScope();
   const q = useAnalyticsOverview(scope);
   const o = q.data;
-  if (!o) return { input: null, finance: false, error: q.error };
+  const retry = () => void q.refetch();
+  if (!o) return { input: null, finance: false, error: q.error, retry };
   const k = o.kpis;
   const finance = o.can.finance;
   return {
     finance,
     error: null,
+    retry,
     input: {
       athletes: k.activeAthletes.value,
       attendance:
@@ -123,12 +130,12 @@ export function AssistantBrief() {
   const { t } = useI18n();
   const assistant = useOptionalAssistant();
   const availability = useAssistantAvailability(!!assistant);
-  const { input, finance, error } = useBriefInput();
+  const { input, finance, error, retry } = useBriefInput();
   const title = t("console.home.brief.title");
   if (error)
     return (
       <Panel title={title}>
-        <ErrorNote error={error} />
+        <ErrorNote error={error} onRetry={retry} />
       </Panel>
     );
   const aiOn = !!assistant && availability.data?.available === true;

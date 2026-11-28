@@ -14,7 +14,7 @@ import { development } from "~encore/clients";
 import { can, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
-import { needView, rootOf, storeFor, type Caller } from "./endpoints";
+import { needView, reportNode, rootOf, storeFor, type Caller } from "./endpoints";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { athleteAttendance, cleanFilters, type Store } from "./engine";
@@ -181,7 +181,7 @@ export const exportTermReview = api(
     guard(async () => {
       const a = tenantCaller();
       needView(a);
-      if (!can(a, "reports.export", null))
+      if (!can(a, "reports.export", reportNode(a, "reports.export")))
         throw coded.permissionDenied(
           "reports_your_role_cannot_export_reports",
           "Your role can't export reports",

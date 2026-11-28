@@ -405,6 +405,18 @@ export function fromBetterAuthClient(
     authorizeCustomHost: (input) =>
       api<{ code: string; expiresAt: string }>("/identity/custom-host/authorize", input),
 
+    // Single sign-on (identity sso.ts): a redirect address, built here and never fetched.
+    ssoStartUrl({ connection, host }) {
+      const q = new URLSearchParams({ connection, return: host });
+      return `${opts.apiBaseURL.replace(/\/$/, "")}/public/sso/start?${q.toString()}`;
+    },
+
+    // A Better Auth plugin route (identity sso-redeem.ts): its answer sets the session cookie.
+    async redeemSso(code) {
+      const r = await api<{ returnHost?: unknown }>("/auth/sso/redeem", { code });
+      return { returnHost: typeof r.returnHost === "string" && r.returnHost ? r.returnHost : null };
+    },
+
     // No Idempotency-Key: each call mints a fresh code (identity desktop-sign-in.ts).
     authorizeDesktop: (input) =>
       api<{ code: string; expiresAt: string }>("/identity/desktop/authorize", input),

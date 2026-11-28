@@ -197,6 +197,49 @@ describe("Better Auth adapter", () => {
     ).rejects.toBeTruthy();
   });
 
+  it("builds the single sign-on start address without a request, host and connection encoded", () => {
+    const fetchMock = vi.fn();
+    const id = fromBetterAuthClient(fake({}), {
+      apiBaseURL: "https://api.test/",
+      fetch: fetchMock as unknown as typeof fetch,
+    });
+    const url = new URL(id.ssoStartUrl({ connection: "sso_1&x=y", host: "elite.academorix.com" }));
+    expect(url.origin + url.pathname).toBe("https://api.test/public/sso/start");
+    expect(url.searchParams.get("connection")).toBe("sso_1&x=y");
+    expect(url.searchParams.get("return")).toBe("elite.academorix.com");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("redeems a single sign-on hand-off and says why a refused one failed", async () => {
+    const calls: { url: string; body: unknown }[] = [];
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body)) as { code: string };
+      calls.push({ url, body });
+      if (body.code === "ok")
+        return new Response(JSON.stringify({ ok: true, returnHost: "elite.academorix.com" }));
+      if (body.code === "none") return new Response(JSON.stringify({ ok: true, returnHost: null }));
+      if (body.code === "other")
+        return new Response(
+          JSON.stringify({ code: "SIGNED_IN_AS_OTHER", message: "signed in as someone else" }),
+          { status: 409 },
+        );
+      return new Response(JSON.stringify({ code: "SSO_EXPIRED", message: "sign-in expired" }), {
+        status: 403,
+      });
+    });
+    const id = fromBetterAuthClient(fake({}), {
+      apiBaseURL: "https://api.test",
+      fetch: fetchMock as unknown as typeof fetch,
+    });
+    expect(await id.redeemSso("ok")).toEqual({ returnHost: "elite.academorix.com" });
+    expect(calls[0]).toEqual({ url: "https://api.test/auth/sso/redeem", body: { code: "ok" } });
+    expect(await id.redeemSso("none")).toEqual({ returnHost: null });
+    await expect(id.redeemSso("old")).rejects.toSatisfy((e) => isIdentityError(e, "link_expired"));
+    await expect(id.redeemSso("other")).rejects.toSatisfy(
+      (e) => isIdentityError(e) && e.detail === "SIGNED_IN_AS_OTHER",
+    );
+  });
+
   it("registers a passkey through identity's native endpoints when given the platform ceremony", async () => {
     const bearer = memoryTokenStore("tok");
     const calls: { url: string; body: Record<string, unknown>; headers: Headers }[] = [];

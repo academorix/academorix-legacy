@@ -6,6 +6,7 @@ import { authAs, grant, idem, testSlug } from "../../lib/testing";
 import type { CaseStatus, IndividualVerificationProvider } from "./domain";
 import { VerificationAttemptRow, VerificationCaseRow } from "./entities";
 import { getOrm } from "./orm";
+import { DEFAULT_VERIFICATION_POLICY, KYB_GATES } from "./policy";
 import { handleVerificationWebhook } from "./webhook";
 
 /*
@@ -172,6 +173,9 @@ describe("business verification (KYB)", () => {
     expect(await verification.businessVerified({ authData: A.owner })).toEqual({
       verified: false,
       status: "not_started",
+      // The moments KYB is required before, by default (ID-D18), since 0dd5219eea
+      // "feat(verification): verification.* KYC / KYB policy settings (ACA-704)".
+      requiredBefore: ["first_payout", "connect_paid_plan"],
     });
     await deliver(t, biz, await attempt(t, biz), "verified");
     expect(await statusOf(t, biz)).toMatchObject({
@@ -188,8 +192,17 @@ describe("business verification (KYB)", () => {
     expect(await verification.businessVerified({ authData: A.owner })).toEqual({
       verified: true,
       status: "verified",
+      // The moments KYB is required before, by default (ID-D18), since 0dd5219eea
+      // "feat(verification): verification.* KYC / KYB policy settings (ACA-704)".
+      requiredBefore: ["first_payout", "connect_paid_plan"],
     });
     expect((await verification.businessVerified({ authData: B.owner })).verified).toBe(false);
+    // 0dd5219eea (ACA-704): requiredBefore is the academy's verification.kyb.requiredBefore policy,
+    // here the default (both gates), on every answer whatever the case status.
+    expect([...DEFAULT_VERIFICATION_POLICY.kybRequiredBefore]).toEqual([...KYB_GATES]);
+    expect((await verification.businessVerified({ authData: B.owner })).requiredBefore).toEqual([
+      ...DEFAULT_VERIFICATION_POLICY.kybRequiredBefore,
+    ]);
   });
 
   it("keeps registry / document people as unmatched parties until an owner links them", async () => {

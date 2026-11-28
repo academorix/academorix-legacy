@@ -396,7 +396,41 @@ describe("custom domains: plan entitlement (row 20.40)", () => {
     expect(pro?.details?.fields?.[0]).toEqual({ field: "plan_feature", message: "customDomains" });
 
     // The add-on running (here an Ops grant) opens it on Pro, and on Starter.
-    await tenancy.startAddOn({ tenantId: C.tenantId, addOn: "own_domain", source: "operator" });
+    // An operator grant names who made it, as a Platform Operator's usr_ id (add-ons.ts): c2a65f7778
+    // "feat(tenancy): the entitlement store, the add-ons an academy has (P21, ACA-764, store)".
+    const ops = authAs({ tenantID: null, operator: true, name: "Ops Operator" });
+    const grantRefusal = (by?: string) =>
+      tenancy
+        .startAddOn({
+          tenantId: C.tenantId,
+          addOn: "own_domain",
+          source: "operator",
+          ...(by === undefined ? {} : { by }),
+        })
+        .then(
+          () => null,
+          (e: { code?: string; details?: { fields?: { field: string; message: string }[] } }) => e,
+        );
+    // Without a by, the grant is refused with its own code; a name in place of the usr_ id is not an id.
+    const noBy = await grantRefusal();
+    expect(noBy?.code).toBe("invalid_argument");
+    expect(noBy?.details?.fields).toContainEqual({
+      field: "code",
+      message: "tenancy_unknown_add_on",
+    });
+    const byName = await grantRefusal("Ops Operator");
+    expect(byName?.code).toBe("invalid_argument");
+    expect(byName?.details?.fields).toContainEqual({ field: "code", message: "invalid_id" });
+    // A refused grant starts nothing: Pro still refuses the domain.
+    expect(
+      await code(tenancy.addCustomDomain({ idempotencyKey: idem(), hostname: host }, C.owner)),
+    ).toBe("failed_precondition");
+    await tenancy.startAddOn({
+      tenantId: C.tenantId,
+      addOn: "own_domain",
+      source: "operator",
+      by: ops.userID,
+    });
     const d = await tenancy.addCustomDomain({ idempotencyKey: idem(), hostname: host }, C.owner);
     expect(d.status).toBe("pending");
     await tenancy.setAcademyPlan({ plan: "starter", status: "active" }, C.owner);

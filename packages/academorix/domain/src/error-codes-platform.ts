@@ -880,6 +880,9 @@ export const PLATFORM_ERROR_CODES = [
   "files_video_is_larger_than_8_gb",
   "files_video_not_found",
   "files_video_storage_not_configured",
+  // the Doha blur pass and per-attempt job outputs (ADR 0073 phase B, video-job-files.ts)
+  "files_blurred_video_not_found",
+  "files_job_attempt_required",
   "tenancy_choose_paid_plan_before_buying_video_packs",
   "tenancy_count_must_be_1_100",
   "tenancy_refid_is_required_1_64_letters_digits",

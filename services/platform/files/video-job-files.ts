@@ -4,10 +4,17 @@ import { api } from "encore.dev/api";
 import { guard, coded } from "../../lib/errors";
 import { careFiles, errorClass, isObjectNotFound } from "./bucket";
 import { FileRow } from "./entities";
+import { GcsError } from "./gcs-video";
 import { getOrm } from "./orm";
 import { SKILL_CLIP_PURPOSE } from "./skill-clip-purpose";
 import { inputUrlTtl } from "./video-job-ttl";
-import { MATCH_VIDEO_PURPOSE, videoStorage } from "./video-storage";
+import {
+  derivedDeletionStore,
+  derivedVideoStore,
+  isVideoStorageRefusal,
+  MATCH_VIDEO_PURPOSE,
+  videoStorage,
+} from "./video-storage";
 
 /*
  * Presigned URLs for one remote video job: the Cloud Run jobs (ADR 0073: the CPU job in Doha, or
@@ -18,10 +25,17 @@ import { MATCH_VIDEO_PURPOSE, videoStorage } from "./video-storage";
  *   - short-lived GET URLs of the match video (`videoJobInputUrls`, 1 hour: the stored parts of the
  *     local fake, or one presigned GET of the real bucket's object; the storage seam makes them; the
  *     EU GPU job asks for 15 minutes, ADR 0073 addendum, and never gets longer than the hour), and
- *   - short-lived PUT URLs for the job's outputs (`videoJobOutputUrls`, 15 minutes), under
- *     `<tenant uuid>/video-jobs/<job uuid>/<name>` in the same private `care-files` bucket.
+ *   - short-lived PUT URLs for the job's outputs (`videoJobOutputUrls`, 15 minutes). With the Doha
+ *     store (provider "gcs", ADR 0073 phase B) they are create-only signed PUTs of
+ *     `derived/<tenant uuid>/<job uuid>/<attempt>/<name>` in the Doha bucket, the content type and
+ *     `x-goog-if-generation-match: 0` signed (the worker sends the answered `headers`); with the
+ *     local fake, `<tenant uuid>/video-jobs/<job uuid>/<name>` in the private `care-files` bucket.
+ *   - the GPU job's ONE input (`videoJobDerivedInputUrl`): a signed GET of the face-blurred copy a
+ *     Doha CPU blur job wrote (`blurred.mp4` in that job's outputs), never of the original. The key
+ *     is built here from the blur job's ids, never taken from a caller, so a `raw/` key can't be
+ *     asked for. The GPU job never gets `videoJobInputUrls` (video-analysis batch-runner.ts).
  *
- * Objects stay in the app's bucket; the worker streams and keeps nothing. The result is read back
+ * Objects stay in the app's buckets; the worker streams and keeps nothing. The result is read back
  * (`readVideoJobResult`, at most 10 MB, JSON only). A job that cuts clips (a highlight cut or a
  * trial day's clips on the Doha CPU job, ADR 0073 decision 13) may also write `<clip id>.mp4`
  * files, each only for an id its own stored spec names (video-analysis checks that before asking
@@ -46,6 +60,10 @@ const OUTPUT_NAME = /^result\.json$/;
  * and the consent-withdrawal deletion (`storeVideoJobOutput`).
  */
 const CLIP_OUTPUT_NAME = /^(result\.json|[a-z]{2,5}_[0-9A-Za-z]{8,40}\.mp4)$/;
+/** A blur job's outputs: the result and the face-blurred copy of the video (ADR 0073 phase B). */
+const BLUR_OUTPUT_NAME = /^(result\.json|blurred\.mp4)$/;
+/** The face-blurred copy a blur job writes beside its result; the GPU job's only input. */
+export const BLURRED_NAME = "blurred.mp4";
 /** One clip or reel file a clip job wrote (`<public id>.mp4`); copied into its slot by api.ts. */
 export const CLIP_OUTPUT_FILE = /^[a-z]{2,5}_[0-9A-Za-z]{8,40}\.mp4$/;
 const MAX_OUTPUTS = 20;
@@ -160,6 +178,20 @@ export const videoJobInputUrls = api(
     }),
 );
 
+/** The content type a job output is written with: JSON for the result, MP4 for everything else. */
+export const outputContentType = (name: string) =>
+  name === "result.json" ? "application/json" : "video/mp4";
+
+/** The attempt a Doha output belongs to (the job row's `attempts`, 1 or more), or a refusal. */
+function attemptOf(attempt: number | undefined): number {
+  if (attempt === undefined || !Number.isInteger(attempt) || attempt < 1 || attempt > 100)
+    throw coded.invalidArgument("files_job_attempt_required", "the job's attempt is required");
+  return attempt;
+}
+
+const uuidsOf = (tenantId: string, jobId: string) =>
+  [fromPublicId("tenant", tenantId), fromPublicId("videoJob", jobId)] as const;
+
 export const videoJobOutputUrls = api(
   { expose: false, sensitive: true, method: "POST", path: "/internal/files/video-jobs/outputs" },
   async (req: {
@@ -168,15 +200,37 @@ export const videoJobOutputUrls = api(
     names: string[];
     /** A job that cuts clips (video-analysis decides it from the job's own kind). */
     clips?: boolean;
-  }): Promise<{ urls: { name: string; url: string }[]; expiresAt: string }> =>
+    /** A blur job: its result and the blurred copy (video-analysis decides it from the kind). */
+    blur?: boolean;
+    /** The job's current attempt (its row's `attempts`): the Doha outputs are kept per attempt. */
+    attempt?: number;
+  }): Promise<{
+    urls: { name: string; url: string; headers?: Record<string, string> }[];
+    expiresAt: string;
+  }> =>
     guard(async () => {
       const prefix = jobPrefix(req.tenantId, req.jobId);
       const names = [...new Set(req.names)];
-      const [pattern, max] = req.clips
-        ? [CLIP_OUTPUT_NAME, MAX_CLIP_OUTPUTS]
-        : [OUTPUT_NAME, MAX_OUTPUTS];
+      const [pattern, max] = req.blur
+        ? [BLUR_OUTPUT_NAME, 2]
+        : req.clips
+          ? [CLIP_OUTPUT_NAME, MAX_CLIP_OUTPUTS]
+          : [OUTPUT_NAME, MAX_OUTPUTS];
       if (!names.length || names.length > max || !names.every((n) => pattern.test(n)))
         throw coded.invalidArgument("files_unknown_output_name", "unknown output name");
+      const expiresAt = new Date(Date.now() + OUTPUT_URL_TTL_S * 1000).toISOString();
+      const doha = await derivedVideoStore();
+      if (doha) {
+        const [t, j] = uuidsOf(req.tenantId, req.jobId);
+        const urls = await doha.jobOutputPutUrls(
+          t,
+          j,
+          attemptOf(req.attempt),
+          names.map((name) => ({ name, contentType: outputContentType(name) })),
+          OUTPUT_URL_TTL_S,
+        );
+        return { urls, expiresAt };
+      }
       const urls = [];
       for (const name of names)
         urls.push({
@@ -184,23 +238,59 @@ export const videoJobOutputUrls = api(
           url: (await careFiles.signedUploadUrl(`${prefix}/${name}`, { ttl: OUTPUT_URL_TTL_S }))
             .url,
         });
-      return { urls, expiresAt: new Date(Date.now() + OUTPUT_URL_TTL_S * 1000).toISOString() };
+      return { urls, expiresAt };
     }),
 );
+
+/**
+ * One output a job wrote, at most `maxBytes`: from the Doha bucket's `derived/` (this attempt) with
+ * the Doha store, else from `care-files`. Null when the job left no such file; `tooLarge` is
+ * thrown for a larger one (never read whole).
+ */
+export async function readJobOutput(
+  tenantId: string,
+  jobId: string,
+  attempt: number | undefined,
+  name: string,
+  maxBytes: number,
+  tooLarge: () => Error,
+): Promise<Buffer | null> {
+  const doha = await derivedVideoStore();
+  if (doha) {
+    const [t, j] = uuidsOf(tenantId, jobId);
+    try {
+      return await doha.readJobOutput(t, j, attemptOf(attempt), name, maxBytes);
+    } catch (e) {
+      if (e instanceof GcsError && e.reason === "object_too_large") throw tooLarge();
+      throw e;
+    }
+  }
+  const key = `${jobPrefix(tenantId, jobId)}/${name}`;
+  if (!(await careFiles.exists(key))) return null;
+  if ((await careFiles.attrs(key)).size > maxBytes) throw tooLarge();
+  return careFiles.download(key);
+}
 
 export const readVideoJobResult = api(
   { expose: false, method: "POST", path: "/internal/files/video-jobs/result" },
   async (req: {
     tenantId: string;
     jobId: string;
+    /** The attempt that wrote it (the job row's `attempts`): required with the Doha store. */
+    attempt?: number;
   }): Promise<{ result: Record<string, unknown> | null }> =>
     guard(async () => {
-      const key = `${jobPrefix(req.tenantId, req.jobId)}/result.json`;
-      if (!(await careFiles.exists(key))) return { result: null };
-      if ((await careFiles.attrs(key)).size > MAX_RESULT_BYTES)
-        throw coded.invalidArgument("files_result_too_large", "result too large");
+      const bytes = await readJobOutput(
+        req.tenantId,
+        req.jobId,
+        req.attempt,
+        "result.json",
+        MAX_RESULT_BYTES,
+        () => coded.invalidArgument("files_result_too_large", "result too large"),
+      );
+      if (!bytes) return { result: null };
       try {
-        const parsed = JSON.parse((await careFiles.download(key)).toString("utf8")) as unknown;
+        const parsed = JSON.parse(bytes.toString("utf8")) as unknown;
         if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
           throw new Error("not an object");
         return { result: parsed as Record<string, unknown> };
@@ -210,9 +300,78 @@ export const readVideoJobResult = api(
     }),
 );
 
-/** Remove everything one job wrote (result and any other output). Idempotent. */
+/**
+ * Remove everything one job wrote (result and any other output, every attempt), in `care-files`
+ * and in the Doha bucket's `derived/`, whichever way the provider flag points. `keepBlurred` leaves
+ * a blur job's blurred copy while it is still live (video-analysis decides it from its blur row);
+ * the copy goes with the blur's own expiry, or the bucket's 1-day lifecycle. Idempotent.
+ */
 export const removeVideoJobOutputs = api(
   { expose: false, method: "POST", path: "/internal/files/video-jobs/outputs/remove" },
-  async (req: { tenantId: string; jobId: string }): Promise<{ removed: number }> =>
-    guard(async () => ({ removed: await removePrefix(`${jobPrefix(req.tenantId, req.jobId)}/`) })),
+  async (req: {
+    tenantId: string;
+    jobId: string;
+    keepBlurred?: boolean;
+  }): Promise<{ removed: number }> =>
+    guard(async () => {
+      const keep = req.keepBlurred ? [BLURRED_NAME] : [];
+      let removed = await removePrefix(
+        `${jobPrefix(req.tenantId, req.jobId)}/`,
+        careFilesOps,
+        (n) => keep.some((k) => n.endsWith(`/${k}`)),
+      );
+      const doha = derivedDeletionStore();
+      if (doha) {
+        const [t, j] = uuidsOf(req.tenantId, req.jobId);
+        try {
+          removed += await doha.removeJobOutputs(t, j, keep);
+        } catch (e) {
+          // No Doha bucket in this environment: nothing of it to delete. Anything else is retried.
+          if (!isVideoStorageRefusal(e)) throw e;
+        }
+      }
+      return { removed };
+    }),
+);
+
+/**
+ * The GPU job's one input: a short signed GET of the face-blurred copy a Doha blur job wrote
+ * (`blurred.mp4` among that job's outputs, at the attempt that wrote it). The key is built here
+ * from the blur job's ids, never taken from a caller: a `raw/` original can't be asked for. Not
+ * found when the copy is gone (the blur's expiry, the bucket's lifecycle). TTL: shorter than the
+ * hour only (the GPU job asks 15 minutes). Internal only, no caller but video-analysis.
+ */
+export const videoJobDerivedInputUrl = api(
+  {
+    expose: false,
+    sensitive: true,
+    method: "POST",
+    path: "/internal/files/video-jobs/derived-input",
+  },
+  async (req: {
+    tenantId: string;
+    /** The blur job that wrote the copy. */
+    jobId: string;
+    /** The blur job's attempt that wrote it. */
+    attempt: number;
+    ttlSeconds?: number;
+  }): Promise<{ parts: VideoJobPartUrl[]; expiresAt: string }> =>
+    guard(async () => {
+      const ttl = inputUrlTtl(req.ttlSeconds);
+      const expiresAt = new Date(Date.now() + ttl * 1000).toISOString();
+      const doha = await derivedVideoStore();
+      const missing = () =>
+        coded.notFound("files_blurred_video_not_found", "the blurred video is not stored");
+      if (doha) {
+        const [t, j] = uuidsOf(req.tenantId, req.jobId);
+        const part = await doha.derivedReadUrl(t, j, attemptOf(req.attempt), BLURRED_NAME, ttl);
+        if (!part) throw missing();
+        return { parts: [part], expiresAt };
+      }
+      const key = `${jobPrefix(req.tenantId, req.jobId)}/${BLURRED_NAME}`;
+      if (!(await careFiles.exists(key))) throw missing();
+      const sizeBytes = (await careFiles.attrs(key)).size;
+      const url = (await careFiles.signedDownloadUrl(key, { ttl })).url;
+      return { parts: [{ partNumber: 1, url, sizeBytes }], expiresAt };
+    }),
 );

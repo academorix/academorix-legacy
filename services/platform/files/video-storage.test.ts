@@ -845,8 +845,9 @@ describe("the Doha bucket behind the seam", () => {
     const gcs = new FakeGcs(GCS_BUCKET);
     const tenant = tenantUuid();
     const key = keyFor(tenant);
-    gcs.objects.set(key, { size: 10, contentType: "video/mp4" });
-    gcs.objects.set(keyFor(tenant, "skills"), { size: 10, contentType: "video/mp4" });
+    // The Doha bucket keeps each original under raw/ (gcs-video.ts).
+    gcs.objects.set(`raw/${key}`, { size: 10, contentType: "video/mp4" });
+    gcs.objects.set(`raw/${keyFor(tenant, "skills")}`, { size: 10, contentType: "video/mp4" });
     const closed = gcsOver(gcs, { privacySigned: false });
     const s = withRealBucketDeletion(
       new LocalFakeVideoStorage(),
@@ -854,7 +855,7 @@ describe("the Doha bucket behind the seam", () => {
       gcsOver(gcs, { bucket: null }),
     );
     await s.remove(key, 10, 8 * MIB);
-    expect(gcs.objects.has(key)).toBe(false);
+    expect(gcs.objects.has(`raw/${key}`)).toBe(false);
     expect(await s.countTenantObjects(tenant)).toBe(1);
     expect(await s.removeTenantObjects(tenant)).toBe(1);
     expect(await s.countTenantObjects(tenant)).toBe(0);
@@ -912,7 +913,7 @@ describe("the Doha bucket through the files endpoints", () => {
     expect(ttl).toBeLessThanOrEqual(GCS_SESSION_TTL_S + 10);
     // The session is for this academy's object only, its size pinned.
     const [first] = [...gcs.sessions.values()];
-    expect(first!.name.startsWith(`${fromPublicId("tenant", w.tenantId)}/video/`)).toBe(true);
+    expect(first!.name.startsWith(`raw/${fromPublicId("tenant", w.tenantId)}/video/`)).toBe(true);
     expect(first!.size).toBe(size);
     // The app asks again (a replay, an origin): a new session for the same object, origin bound.
     const again = await files.resignVideoUpload(
@@ -931,7 +932,8 @@ describe("the Doha bucket through the files endpoints", () => {
     expect(gcs.upload(again.resumable!.url)).toBe(200);
     const done = await files.completeVideoUpload({ ownerId, fileId: up.file.id }, as);
     expect(done.file.status).toBe("stored");
-    expect(gcs.objects.get(done.objectKey)!.size).toBe(size);
+    // The row keeps the academy key; the bucket object is that key under raw/.
+    expect(gcs.objects.get(`raw/${done.objectKey}`)!.size).toBe(size);
     // A replay after completion hands out nothing to upload.
     const after = await files.resignVideoUpload({ ownerId, fileId: up.file.id }, as);
     expect(after.pending).toBe(false);
@@ -943,7 +945,7 @@ describe("the Doha bucket through the files endpoints", () => {
       fileId: up.file.id,
     });
     expect(input.parts).toHaveLength(1);
-    expect(input.parts[0]!.url).toContain(`https://storage.googleapis.com/${GCS_BUCKET}/`);
+    expect(input.parts[0]!.url).toContain(`https://storage.googleapis.com/${GCS_BUCKET}/raw/`);
     expect(input.parts[0]!.url).toContain("X-Goog-Signature=");
     // Removed with its owner: object and row gone.
     expect(
@@ -957,8 +959,15 @@ describe("the Doha bucket through the files endpoints", () => {
     const t = newPublicId("tenant");
     const uuid = fromPublicId("tenant", t);
     const gcs = new FakeGcs(GCS_BUCKET);
-    const theirs = keyFor(tenantUuid());
-    for (const k of [keyFor(uuid), keyFor(uuid, "skills"), theirs])
+    const theirs = `raw/${keyFor(tenantUuid())}`;
+    for (const k of [
+      `raw/${keyFor(uuid)}`,
+      `raw/${keyFor(uuid, "skills")}`,
+      // The bare layout before phase B and a derived/ blurred copy go too.
+      keyFor(uuid),
+      `derived/${uuid}/${tenantUuid()}/1/blurred.mp4`,
+      theirs,
+    ])
       gcs.objects.set(k, { size: 1, contentType: "video/mp4" });
     setVideoStorageForTests(gcsOver(gcs, { privacySigned: false }));
     await onTenantErasure({

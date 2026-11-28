@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: the Doha (GCP me-central1) match video store: resumable upload sessions for one object, object size, short V4 signed reads, deletes and prefix sweeps over the GCS JSON API, keyless.
+// Purpose: the Doha (GCP me-central1) match video store: resumable upload sessions for one raw/ object, object size, short V4 signed reads, create-only V4 signed writes of derived/ job outputs, bounded reads, deletes and prefix sweeps over the GCS JSON API, keyless.
 // Boundary: no SDK and no key file: tokens and signatures come from the runtime identity (metadata server, IAM signBlob); every fetch is injectable; never logs or keeps a session URI, a token or a signed URL; refuses any bucket outside me-central1.
 // Runtime: encore service (files); pure (no Encore import), so its tests run under plain vitest
 // Governing contract: docs/adr/0073-video-analysis-cpu-doha.md
@@ -12,9 +12,18 @@ import type { MatchVideoStorage, VideoUploadPart } from "./video-storage";
  * store behind `video.storage.provider` = "gcs" (video-storage.ts picks it; the default stays
  * "fake" in every environment). What it does, and what it never does:
  *
+ *  - Layout (ADR 0073 phase B, the infra's IAM conditions): two prefixes in the one Doha bucket.
+ *    `raw/` holds the original upload and never leaves Doha (the GPU job's account can't read it,
+ *    and no URL to it is ever minted for the GPU job). `derived/` holds what the Doha jobs made from
+ *    it: the face-blurred copy the GPU job may read, and every job's outputs
+ *    (`derived/<tenant uuid>/<job uuid>/<attempt>/<name>`), written only through create-only signed
+ *    PUT URLs the API mints per attempt. The file row keeps the academy key
+ *    (`<tenant uuid>/video/<file uuid>` or `.../skills/...`); the bucket object is that key under
+ *    `raw/`. An object at the bare key (the layout before phase B) is still removed on deletion and
+ *    swept on erasure, never read or written.
  *  - Upload: one GCS resumable session per pending file row, for exactly one object name built by
- *    the server from the caller's academy (`<tenant uuid>/video/<file uuid>` or `.../skills/...`;
- *    never client input). The declared size and content type are pinned on the session
+ *    the server from the caller's academy (`raw/<tenant uuid>/video/<file uuid>` or
+ *    `.../skills/...`; never client input). The declared size and content type are pinned on the session
  *    (`X-Upload-Content-Length`, `X-Upload-Content-Type`) and `ifGenerationMatch=0` means it can
  *    only create the object, never overwrite one. The session URI is a bearer credential valid for
  *    up to a week: it goes back to the uploader in the response only (the endpoints are
@@ -22,8 +31,12 @@ import type { MatchVideoStorage, VideoUploadPart } from "./video-storage";
  *    never put into an error message here.
  *  - Read: one V4 signed GET URL of the whole object, short-lived (the worker's link), signed with
  *    IAM `signBlob` by the runtime service account: no private key anywhere.
- *  - Delete: object delete and prefix sweeps of `<tenant uuid>/video/` and `<tenant uuid>/skills/`
- *    (tenant erasure). Deletion needs the bucket and the runtime identity only, never the privacy
+ *  - Write (job outputs only): one V4 signed PUT URL per output name, with the content type and
+ *    `x-goog-if-generation-match: 0` signed, so it can create its one `derived/` object and never
+ *    overwrite one; a key outside `derived/` is refused before anything is signed.
+ *  - Delete: object delete and prefix sweeps of `raw/<tenant uuid>/video/`,
+ *    `raw/<tenant uuid>/skills/` and `derived/<tenant uuid>/` (and the older bare prefixes; tenant
+ *    erasure). Deletion needs the bucket and the runtime identity only, never the privacy
  *    switch, so closing the switch can never trap video that must go.
  *  - Region: the bucket map is validated when the module that holds it loads (any location other
  *    than me-central1 throws), and before the first non-deletion call the bucket's real location is
@@ -314,13 +327,16 @@ const stamp = (d: Date) => {
 };
 
 /**
- * A V4 signed GET URL of one object (GOOG4-RSA-SHA256, the only signed header is `host`), signed
- * by the runtime service account through IAM signBlob. No token and no key in the result.
+ * A V4 signed URL (GOOG4-RSA-SHA256) for one method on one object, signed by the runtime service
+ * account through IAM signBlob. `headers` are signed beside `host` (lower-case names): the holder
+ * must send exactly those values. No token and no key in the result.
  */
-export async function signedGcsGetUrl(
+async function signedGcsUrl(
   env: GcsEnv,
+  method: "GET" | "PUT",
   key: string,
   ttlSeconds: number,
+  headers: Readonly<Record<string, string>> = {},
 ): Promise<string> {
   if (!Number.isInteger(ttlSeconds) || ttlSeconds <= 0 || ttlSeconds > GCS_MAX_SIGNED_URL_TTL_S)
     throw new GcsError(400, "signed_url_ttl_out_of_range");
@@ -328,25 +344,86 @@ export async function signedGcsGetUrl(
   const { datetime, date } = stamp((env.now ?? (() => new Date()))());
   const scope = `${date}/auto/storage/goog4_request`;
   const path = `/${encodeRfc3986(env.bucket)}/${key.split("/").map(encodeRfc3986).join("/")}`;
+  const signed: Record<string, string> = { host: GCS_HOST };
+  for (const [k, v] of Object.entries(headers)) signed[k.toLowerCase()] = v.trim();
+  const names = Object.keys(signed).sort();
   const params: Record<string, string> = {
     "X-Goog-Algorithm": "GOOG4-RSA-SHA256",
     "X-Goog-Credential": `${email}/${scope}`,
     "X-Goog-Date": datetime,
     "X-Goog-Expires": String(ttlSeconds),
-    "X-Goog-SignedHeaders": "host",
+    "X-Goog-SignedHeaders": names.join(";"),
   };
   const query = Object.keys(params)
     .sort()
     .map((k) => `${encodeRfc3986(k)}=${encodeRfc3986(params[k]!)}`)
     .join("&");
-  const canonical = ["GET", path, query, `host:${GCS_HOST}`, "", "host", "UNSIGNED-PAYLOAD"].join(
-    "\n",
-  );
+  const canonical = [
+    method,
+    path,
+    query,
+    ...names.map((n) => `${n}:${signed[n]}`),
+    "",
+    names.join(";"),
+    "UNSIGNED-PAYLOAD",
+  ].join("\n");
   const toSign = ["GOOG4-RSA-SHA256", datetime, scope, sha256Hex(canonical)].join("\n");
   const sig = Buffer.from(await env.identity.signBlob(new TextEncoder().encode(toSign))).toString(
     "hex",
   );
   return `https://${GCS_HOST}${path}?${query}&X-Goog-Signature=${sig}`;
+}
+
+/** A V4 signed GET URL of one object (the only signed header is `host`). */
+export async function signedGcsGetUrl(
+  env: GcsEnv,
+  key: string,
+  ttlSeconds: number,
+): Promise<string> {
+  return signedGcsUrl(env, "GET", key, ttlSeconds);
+}
+
+/** The precondition every signed write carries: create the object, never overwrite one. */
+export const CREATE_ONLY_HEADER = "x-goog-if-generation-match";
+
+/**
+ * A V4 signed PUT URL that can only create one `derived/` object of one content type: the content
+ * type and `x-goog-if-generation-match: 0` are signed, so the holder can't change the type, and
+ * GCS refuses (412) a write over an object that is already there. Any key outside `derived/`
+ * (the stored video's `raw/` prefix above all) is refused before anything is signed. Answers the
+ * URL and the headers the writer must send with it.
+ */
+export async function signedGcsPutUrl(
+  env: GcsEnv,
+  key: string,
+  contentType: string,
+  ttlSeconds: number,
+): Promise<{ url: string; headers: Record<string, string> }> {
+  if (!DERIVED_KEY.test(key)) throw new Error("only a derived/ job output is ever written by URL");
+  if (!/^[a-z]+\/[a-z0-9.+-]+$/.test(contentType))
+    throw new Error("a signed write needs a plain content type");
+  const headers = { "content-type": contentType, [CREATE_ONLY_HEADER]: "0" };
+  return { url: await signedGcsUrl(env, "PUT", key, ttlSeconds, headers), headers };
+}
+
+/**
+ * The bytes of one object, at most `maxBytes` (its size is read first; a larger object is refused
+ * as `object_too_large` without reading it). Null when there is no such object.
+ */
+export async function readGcsObject(
+  env: GcsEnv,
+  key: string,
+  maxBytes: number,
+): Promise<Buffer | null> {
+  const size = await gcsObjectSize(env, key);
+  if (size === null) return null;
+  if (size > maxBytes) throw new GcsError(413, "object_too_large");
+  const res = await call(env, "GET", `${objectUrl(env, key)}?alt=media`);
+  if (res.status === 404) return null;
+  if (!res.ok) throw new GcsError(res.status, await reasonOf(res, "object_read_failed"));
+  const bytes = Buffer.from(await res.arrayBuffer());
+  if (bytes.length > maxBytes) throw new GcsError(413, "object_too_large");
+  return bytes;
 }
 
 // --- the store ---------------------------------------------------------------------------------
@@ -375,6 +452,17 @@ const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 const TENANT_UUID = new RegExp(`^${UUID}$`);
 const VIDEO_KEY = new RegExp(`^(${UUID})/(video|skills)/${UUID}$`);
 const VIDEO_PREFIXES = ["video", "skills"] as const;
+/** The stored originals: never read by the GPU job, never written through a URL. */
+export const RAW_PREFIX = "raw/";
+/** What the Doha jobs made: the blurred copy and every job's outputs (1-day lifecycle). */
+export const DERIVED_PREFIX = "derived/";
+/** A job output's name: the result, the blurred copy, or a clip or reel file by its public id. */
+export const DERIVED_NAME = /^(result\.json|blurred\.mp4|[a-z]{2,5}_[0-9A-Za-z]{8,40}\.mp4)$/;
+/** The most attempts a job's outputs are kept apart for (Cloud Run's retries are far fewer). */
+export const MAX_DERIVED_ATTEMPT = 100;
+const DERIVED_KEY = new RegExp(
+  `^derived/(${UUID})/(${UUID})/([1-9][0-9]?|100)/(result\\.json|blurred\\.mp4|[a-z]{2,5}_[0-9A-Za-z]{8,40}\\.mp4)$`,
+);
 
 /**
  * The object key the server built (`<tenant uuid>/(video|skills)/<file uuid>`), and, when the
@@ -387,6 +475,35 @@ export function checkVideoKey(key: string, tenantUuid?: string): void {
   if (tenantUuid !== undefined && m[1] !== tenantUuid)
     throw new Error("video object key is outside the caller's academy");
 }
+
+/** The bucket object of a stored video: its academy key under `raw/`. */
+export function rawObjectKey(key: string, tenantUuid?: string): string {
+  checkVideoKey(key, tenantUuid);
+  return `${RAW_PREFIX}${key}`;
+}
+
+/** Every output of one job, all attempts: `derived/<tenant uuid>/<job uuid>/`. */
+export function derivedJobPrefix(tenantUuid: string, jobUuid: string): string {
+  if (!TENANT_UUID.test(tenantUuid) || !TENANT_UUID.test(jobUuid))
+    throw new Error("a derived prefix needs the academy's and the job's uuids");
+  return `${DERIVED_PREFIX}${tenantUuid}/${jobUuid}/`;
+}
+
+/** One output of one attempt of one job: `derived/<tenant uuid>/<job uuid>/<attempt>/<name>`. */
+export function derivedObjectKey(
+  tenantUuid: string,
+  jobUuid: string,
+  attempt: number,
+  name: string,
+): string {
+  if (!Number.isInteger(attempt) || attempt < 1 || attempt > MAX_DERIVED_ATTEMPT)
+    throw new Error("a derived object needs the job's attempt (1 to 100)");
+  if (!DERIVED_NAME.test(name)) throw new Error("not a job output name");
+  return `${derivedJobPrefix(tenantUuid, jobUuid)}${attempt}/${name}`;
+}
+
+/** True only for a key in `derived/` (a job output or a blurred copy), never `raw/`. */
+export const isDerivedKey = (key: string): boolean => DERIVED_KEY.test(key);
 
 /**
  * The Doha bucket's store (`video.storage.provider` = "gcs"). Refuses every call but deletion until
@@ -461,13 +578,13 @@ export class GcsResumableVideoStorage implements MatchVideoStorage {
   }) {
     const env = await this.env();
     const none: VideoUploadPart[] = [];
-    checkVideoKey(
+    const key = rawObjectKey(
       slot.objectKey,
       slot.tenantId !== undefined ? this.tenantUuidOf(slot.tenantId) : undefined,
     );
     if (!Number.isSafeInteger(slot.sizeBytes) || slot.sizeBytes <= 0)
       throw new Error("a video upload needs a positive whole size");
-    const stored = await gcsObjectSize(env, slot.objectKey);
+    const stored = await gcsObjectSize(env, key);
     if (stored !== null) {
       // Already uploaded (a retry after the last chunk): nothing to send, no session.
       if (stored === slot.sizeBytes)
@@ -480,7 +597,7 @@ export class GcsResumableVideoStorage implements MatchVideoStorage {
       throw new Error("a different object is already stored under this video key");
     }
     const url = await startResumableSession(env, {
-      objectKey: slot.objectKey,
+      objectKey: key,
       mime: slot.mime,
       sizeBytes: slot.sizeBytes,
       ...(slot.origin !== undefined ? { origin: slot.origin } : {}),
@@ -496,13 +613,13 @@ export class GcsResumableVideoStorage implements MatchVideoStorage {
 
   async completedSize(objectKey: string): Promise<number | null> {
     const env = await this.env();
-    checkVideoKey(objectKey);
-    return gcsObjectSize(env, objectKey);
+    return gcsObjectSize(env, rawObjectKey(objectKey));
   }
 
   async remove(objectKey: string): Promise<void> {
     const env = await this.env(true);
-    checkVideoKey(objectKey);
+    await deleteGcsObject(env, rawObjectKey(objectKey));
+    // The layout before phase B kept the object at the bare key: deletion still reaches it.
     await deleteGcsObject(env, objectKey);
   }
 
@@ -511,29 +628,114 @@ export class GcsResumableVideoStorage implements MatchVideoStorage {
     throw this.refusals.localOnly();
   }
 
+  /**
+   * The Doha CPU job's read links of the ORIGINAL (`raw/`). Never handed to the GPU job: it gets
+   * `derivedReadUrl` of the blurred copy only (video-job-files.ts).
+   */
   async readUrls(objectKey: string, sizeBytes: number, _partSize: number, ttlSeconds: number) {
     const env = await this.env();
-    checkVideoKey(objectKey);
-    return [{ partNumber: 1, url: await signedGcsGetUrl(env, objectKey, ttlSeconds), sizeBytes }];
+    const url = await signedGcsGetUrl(env, rawObjectKey(objectKey), ttlSeconds);
+    return [{ partNumber: 1, url, sizeBytes }];
+  }
+
+  /**
+   * Create-only signed PUT URLs for one attempt's outputs, under
+   * `derived/<tenant uuid>/<job uuid>/<attempt>/` (each name checked; the caller checked it against
+   * the job's stored spec first). Gated like a read: the store must be open.
+   */
+  async jobOutputPutUrls(
+    tenantUuid: string,
+    jobUuid: string,
+    attempt: number,
+    outputs: readonly { name: string; contentType: string }[],
+    ttlSeconds: number,
+  ): Promise<{ name: string; url: string; headers: Record<string, string> }[]> {
+    const env = await this.env();
+    const urls = [];
+    for (const o of outputs) {
+      const key = derivedObjectKey(tenantUuid, jobUuid, attempt, o.name);
+      urls.push({ name: o.name, ...(await signedGcsPutUrl(env, key, o.contentType, ttlSeconds)) });
+    }
+    return urls;
+  }
+
+  /** One attempt's output, at most `maxBytes`; null when the job wrote no such file. */
+  async readJobOutput(
+    tenantUuid: string,
+    jobUuid: string,
+    attempt: number,
+    name: string,
+    maxBytes: number,
+  ): Promise<Buffer | null> {
+    const env = await this.env();
+    return readGcsObject(env, derivedObjectKey(tenantUuid, jobUuid, attempt, name), maxBytes);
+  }
+
+  /**
+   * One signed GET of a `derived/` object (the blurred copy, for the GPU job), only when it is
+   * there: null otherwise. Never a `raw/` key: the key is built here from ids, never taken.
+   */
+  async derivedReadUrl(
+    tenantUuid: string,
+    jobUuid: string,
+    attempt: number,
+    name: string,
+    ttlSeconds: number,
+  ): Promise<VideoUploadPart | null> {
+    const env = await this.env();
+    const key = derivedObjectKey(tenantUuid, jobUuid, attempt, name);
+    if (!isDerivedKey(key)) throw new Error("only a derived/ object is read by the GPU job");
+    const size = await gcsObjectSize(env, key);
+    if (size === null) return null;
+    return { partNumber: 1, url: await signedGcsGetUrl(env, key, ttlSeconds), sizeBytes: size };
+  }
+
+  /**
+   * Remove one job's outputs, every attempt (`derived/<tenant uuid>/<job uuid>/`), but the names
+   * in `keep` (a live blurred copy). Deletion: needs the bucket and identity only. The count.
+   */
+  async removeJobOutputs(
+    tenantUuid: string,
+    jobUuid: string,
+    keep: readonly string[] = [],
+  ): Promise<number> {
+    const env = await this.env(true);
+    let removed = 0;
+    for (const name of await listGcsPrefix(env, derivedJobPrefix(tenantUuid, jobUuid))) {
+      if (keep.includes(name.slice(name.lastIndexOf("/") + 1))) continue;
+      if (await deleteGcsObject(env, name)) removed++;
+    }
+    return removed;
+  }
+
+  /**
+   * Every prefix one academy has here: its originals and the bare layout before phase B (video
+   * and skills each), and everything the Doha jobs made from them.
+   */
+  private tenantPrefixes(tenantUuid: string): string[] {
+    // Never an empty or partial prefix: it would sweep other academies' video.
+    if (!TENANT_UUID.test(tenantUuid)) throw new Error("a tenant sweep needs a tenant uuid");
+    return [
+      ...VIDEO_PREFIXES.map((p) => `${RAW_PREFIX}${tenantUuid}/${p}/`),
+      ...VIDEO_PREFIXES.map((p) => `${tenantUuid}/${p}/`),
+      `${DERIVED_PREFIX}${tenantUuid}/`,
+    ];
   }
 
   async removeTenantObjects(tenantUuid: string): Promise<number> {
     const env = await this.env(true);
-    // Never an empty or partial prefix: it would sweep other academies' video.
-    if (!TENANT_UUID.test(tenantUuid)) throw new Error("removeTenantObjects needs a tenant uuid");
     let removed = 0;
-    for (const p of VIDEO_PREFIXES)
-      for (const name of await listGcsPrefix(env, `${tenantUuid}/${p}/`))
+    for (const prefix of this.tenantPrefixes(tenantUuid))
+      for (const name of await listGcsPrefix(env, prefix))
         if (await deleteGcsObject(env, name)) removed++;
     return removed;
   }
 
   async countTenantObjects(tenantUuid: string): Promise<number> {
     const env = await this.env(true);
-    if (!TENANT_UUID.test(tenantUuid)) throw new Error("countTenantObjects needs a tenant uuid");
     let left = 0;
-    for (const p of VIDEO_PREFIXES)
-      left += (await listGcsPrefix(env, `${tenantUuid}/${p}/`)).length;
+    for (const prefix of this.tenantPrefixes(tenantUuid))
+      left += (await listGcsPrefix(env, prefix)).length;
     return left;
   }
 }

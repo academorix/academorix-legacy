@@ -2978,11 +2978,14 @@ behind `prefers-reduced-motion: no-preference` (static when reduced, the settled
   `CountUp` (money in minor units through the price formatter).
 
 **Holo player cards** (owner, 28 Nov, round 2: "use the real holo card"). A player card on the website is the app's
-holo card, never a flat gradient: `PlayerCardHolo` from `@academorix/web-ui` (HeroUI Pro `HoloCard` dressed in the
-brand's tier frame from `@academorix/brand/card-frames` and the sport's surface pattern as its texture), the same
-part the console's card preview draws. It tilts and its light follows the pointer; only the Elite tier carries the
-sheen; under reduced motion it is flat and still. The face (sport, tier, figure, stats, name) comes from the sport
-registry, every word from the website dictionary.
+holo card, never a flat gradient: HeroUI Pro `HoloCard`, the component the console's card preview draws, imported
+as is, dressed by the brand's ONE holo dressing, `holoCardDress` in `@academorix/brand/card-frames` (the tier's
+ground and edge, the sport's surface pattern as the texture through `sportPatternDataUri` in
+`@academorix/brand/sport-patterns`, the card's box). The console and the website both take that dressing; neither
+keeps a twin of it. On the website the kit draws it (`components/land/kit/holo-player-card.tsx`, the shell in
+`holo-card-client.tsx`), with the face from the sport registry and every word from the website dictionary. It tilts
+and its light follows the pointer, and a row of cards leans a little as the page scrolls past; only a tier with the
+sheen (`tierHasSheen`) carries the glare; under reduced motion it is flat, unlit and still.
 
 ### 5g.12 Theming and platforms
 
@@ -3279,7 +3282,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 
 | Date | Change |
 | --- | --- |
-| 28 Nov 2026 | Landing round 2: band inset rhythm and layer stacks on a Night band (5e "Surfaces"), the media row (5g.2), entrances and scroll-linked moves, holo player cards from `@academorix/web-ui` (5g.11) |
+| 28 Nov 2026 | Landing round 2: band inset rhythm and layer stacks on a Night band (5e "Surfaces"), the media row (5g.2), entrances and scroll-linked moves, holo player cards dressed by `@academorix/brand` (5g.11) |
 | 28 Nov 2026 | Landing surfaces: the kit's `Surface`, `ListGroup` and `BrandBand`, the surface tint tokens inside a surface, tray draws nothing, and the `check-surfaces` guard (5e "Surfaces") |
 | 28 Nov 2026 | Landing band patterns: "Before → after" replaces struck tools, "Scale story" replaces the layered stack, the timeline row, index columns as list groups, constellation nodes inside the box (5g.2); timeline stop states (5e) |
 | 28 Nov 2026 | Step scenes: a step rail is a tablist whose frames are its panels; the selected frame comes forward, the others dim and are inert (5g.11 "Step scenes") |

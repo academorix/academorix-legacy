@@ -1,4 +1,4 @@
--- people, step 22 (row MS-1e / ACA-688, undo for an athlete import): one row per athlete-import run that created athletes, so the run
+-- people, step 23 (row MS-1e / ACA-688, undo for an athlete import): one row per athlete-import run that created athletes, so the run
 -- can be taken out again.
 --
 -- import_batches: the kind of import (the athletes file today), who ran it and when, and the ids it CREATED (never a row the import

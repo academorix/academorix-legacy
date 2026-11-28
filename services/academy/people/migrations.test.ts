@@ -31,7 +31,7 @@ const TENANT_TABLES = [
   "guest_visits",
   // queued jobs' input (ACA-2467, migration 21)
   "job_inputs",
-  // what an athlete import created, for its undo (ACA-688, migration 22)
+  // what an athlete import created, for its undo (ACA-688, migration 23)
   "import_batches",
 ];
 

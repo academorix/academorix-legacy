@@ -78,6 +78,9 @@ export const UPLOAD_PURPOSES = [
   // Media day (services/coaching/mediaday): a child's reference photo and a kit photo.
   "portrait_reference",
   "portrait_kit",
+  // assistant (ACA-1513): an image or PDF attached to one chat question (JPEG, PNG, WebP, PDF;
+  // 10 MB; removed a day after upload). Only the AI engine reads it, through a two-minute link.
+  "assistant_attachment",
 ] as const;
 export type UploadPurpose = (typeof UPLOAD_PURPOSES)[number];
 

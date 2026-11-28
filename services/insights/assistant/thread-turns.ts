@@ -42,12 +42,16 @@ export interface NewThreadMessage {
   callId?: string | null;
   /** The athletes (ath_…) whose records this turn read (C9). */
   athleteIds?: readonly string[];
+  /** A question's attachments (ACA-1513): file ids only, never a name or a link. */
+  attachmentIds?: readonly string[];
 }
 
 export interface StoredQuestion {
   id: string;
   text: string;
   status: string;
+  /** The question's attachments (file ids), re-sent by a regenerate (ACA-1513). */
+  attachmentIds?: readonly string[];
 }
 
 /** The caller's own threads (every method is scoped to the person by the implementation). */
@@ -124,6 +128,8 @@ export interface ThreadTurnRequest {
   parsed: { question: string; history: { role: "user" | "assistant"; text: string }[] } | null;
   /** Special-category words in a text (checks.ts `specialTerms`). */
   special(text: string): boolean;
+  /** The question's attachments (file ids, already checked), kept with the question. */
+  attachmentIds?: readonly string[];
 }
 
 export interface ThreadTurn {
@@ -141,6 +147,8 @@ export interface ThreadTurn {
   questionId: string | null;
   /** An earlier answer of this thread used sample facts (the thread's mark; false for a new one). */
   sample: boolean;
+  /** The question's attachments: the frame's for an ask, the stored question's for a regenerate. */
+  attachmentIds: string[];
 }
 
 const cleanId = (v: unknown): string | null =>
@@ -179,6 +187,7 @@ export async function beginThreadTurn(
       created: false,
       questionId: q.id,
       sample: t.sample,
+      attachmentIds: refused ? [] : [...(q.attachmentIds ?? [])],
     };
   }
 
@@ -212,6 +221,8 @@ export async function beginThreadTurn(
     kind: "message",
     text: refused ? "" : question.slice(0, MAX_MESSAGE_TEXT),
     status: refused ? "refused" : "done",
+    // A refused question keeps nothing, its attachments included (C6).
+    attachmentIds: refused ? [] : [...(r.attachmentIds ?? [])],
   });
   return {
     threadId: thread.id,
@@ -222,6 +233,7 @@ export async function beginThreadTurn(
     created: !named,
     questionId,
     sample,
+    attachmentIds: refused ? [] : [...(r.attachmentIds ?? [])],
   };
 }
 

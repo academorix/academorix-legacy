@@ -192,6 +192,41 @@ describe("seed policy (which environments may load seed data or be wiped)", () =
   });
 });
 
+describe("the one local-dev guard of the four open tenancy seeds (CTO 28 Nov, ACA-2654)", () => {
+  // openDevSeedHere (lib/seed/open-dev-seed.ts) answers openDevSeedAllowed(appMeta().environment):
+  // these are the metas tenancy/dev-seed-guard.test.ts runs seed, seedWorld, startSeedWorld and
+  // devFoundingChoice under, so the policy and the endpoint test agree case for case.
+  it("admits only Encore's local cloud running encore run or encore test", () => {
+    const local = [env("local", "development", "local"), env("local", "test", "local")];
+    expect(open(local)).toEqual(all(local, true));
+  });
+
+  it("refuses every staging-like and production meta, whatever type or name it declares", () => {
+    const deployed = [
+      env("staging-gcp", "production", "gcp"),
+      env("staging-gcp", "development", "gcp"),
+      env("staging-aws", "production", "aws"),
+      env("dev", "development", "encore"),
+      env("pr-7", "ephemeral", "aws"),
+      env("local", "development", "gcp"),
+      env("production", "production", "aws"),
+      env("prod-aws", "production", "aws"),
+      env("production-gcp", "production", "gcp"),
+    ];
+    expect(open(deployed)).toEqual(all(deployed, false));
+  });
+
+  it("a local cloud with a production or staging name, or a production / preview type, is refused", () => {
+    const odd = [
+      env("production", "development", "local"),
+      env("staging-gcp", "test", "local"),
+      env("local", "production", "local"),
+      env("local", "ephemeral", "local"),
+    ];
+    expect(open(odd)).toEqual(all(odd, false));
+  });
+});
+
 describe("the staging family is never production, whatever Encore types it", () => {
   it("staging and staging-* typed production are not production; only the exact staging names seed (ACA-2016)", () => {
     const named = [

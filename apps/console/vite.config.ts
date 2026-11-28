@@ -47,6 +47,7 @@ import {
   NO_MLT_MODULE,
 } from "./build/maplibre-core.ts";
 import { routeSectionChunks, type ModuleGraph } from "./build/route-sections.ts";
+import { sideEffectFree } from "./build/side-effect-free.ts";
 
 /*
  * The academy console: a static SPA. Deployed later as Cloudflare Workers static assets
@@ -410,6 +411,8 @@ export default defineConfig(({ mode }) => {
       consoleCatalogs(devTools),
       encoreClientBinds(),
       ariaLocales(),
+      // papaparse is dropped while nothing reads it (Refine's unused CSV hooks import it; build/side-effect-free.ts).
+      sideEffectFree(),
       maplibreWorker(),
       // The route-section map is built once per build; watch mode rebuilds it (ACA-2021).
       { name: "route-sections-reset", buildStart: () => sectionChunk.reset() },

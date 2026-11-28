@@ -113,7 +113,8 @@ export interface VideoRun {
   jobId: string;
   tenantId: string;
   name: string;
-  runner: "fake" | "rfdetr" | "batch" | "cloudrun";
+  /** "batch" is the retired AWS Batch runner (ADR 0045); "cloudrun-gpu" the EU GPU job (ADR 0073). */
+  runner: "fake" | "rfdetr" | "batch" | "cloudrun" | "cloudrun-gpu";
   kind: VideoRunKind;
   /** Footage minutes the run is metered for (0 for the fake and for work on metered footage). */
   footageMinutes: number;

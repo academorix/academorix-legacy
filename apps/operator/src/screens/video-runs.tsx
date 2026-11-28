@@ -35,7 +35,8 @@ import {
  * the view shows videos used and held next to GPU time; money for the GPU comes with the price. The
  * CPU Cloud Run job in me-central1 ("cloudrun", ADR 0073) is named and counted; until an operator
  * sets its hourly rate (a platform setting with no default) its runs say "Not priced" and are left
- * out of every estimate (ACA-907). Every run says what kind of work it was and how many footage
+ * out of every estimate (ACA-907). The EU GPU Cloud Run job ("cloudrun-gpu", ADR 0073 addendum) is
+ * named too and not priced; "batch" (AWS Batch, ADR 0045) is retired and named as such. Every run says what kind of work it was and how many footage
  * minutes it is metered for; money for footage shows only at the owner's price, never a guess.
  */
 
@@ -66,6 +67,7 @@ const KIND_KEY: Record<VideoRunKind, AcademorixMessageKey> = {
 const RUNNER_KEY: Record<VideoRun["runner"], AcademorixMessageKey> = {
   batch: "ops.video.runs.runner.batch",
   cloudrun: "ops.video.runs.runner.cloudrun",
+  "cloudrun-gpu": "ops.video.runs.runner.cloudrunGpu",
   fake: "ops.video.runs.runner.fake",
   rfdetr: "ops.video.runs.runner.rfdetr",
 };

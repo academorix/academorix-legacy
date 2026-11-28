@@ -1773,6 +1773,20 @@
   margin-inline: auto;
 }
 
+/* The media row (ui.md 5g.2, owner round 2, "Leads and trials"): the band's board stands above the
+   row, and each figure's picture fills its column from the reading-start edge, on its caption's
+   start edge (the one frame scale centres a narrow frame in a wide slot; a row's column is the frame's
+   own slot, so it starts where the caption starts). */
+.mod-figs-lead {
+  margin-block-end: var(--ld-head-gap, 32px);
+}
+.mod-figs.is-row > .mod-figure {
+  align-items: stretch;
+}
+.mod-figs.is-row > .mod-figure [data-ld-frame] {
+  margin-inline: 0;
+}
+
 /* "Pitches, cover and match days" (ACA-2274): the facility board is a 780 px timetable with an
    hour every 80 px, too small to read as one of three. It takes the whole first row and the
    ratio guard and the call-up share the second, the group held to about the board's own size

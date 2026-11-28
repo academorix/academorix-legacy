@@ -36,8 +36,10 @@ import { Rail } from "../../kit/rail";
 import { Shot } from "../../kit/shot";
 import { SmartLink } from "../../util/smart-link";
 import type { SectionProps } from "../types";
+import { overviewRow } from "./overview-row";
 import {
   ANCHOR_CLASS,
+  BoardScene,
   CheckList,
   Figure,
   Label,
@@ -151,7 +153,7 @@ function ModHead({
 /* ----------------------------------------------------------------------------- overview */
 
 export function ModuleOverview({ section, site }: SectionProps<ModuleOverviewSection>) {
-  const layout = section.layout ?? (section.figures.length === 2 ? "two" : "three");
+  const { lead, layout, figures } = overviewRow(section);
   const st = section.status && section.status !== "shipped" ? section.status : null;
   const after =
     st || section.link ? (
@@ -168,8 +170,13 @@ export function ModuleOverview({ section, site }: SectionProps<ModuleOverviewSec
   return (
     <Section {...BAND} className={boldOf(section) || undefined} section={section}>
       <ModHead after={after} layout={section.headLayout} section={section} />
-      <div className={cn("mod-figs", `is-${layout}`, section.panel && "is-panel")}>
-        {section.figures.map((f, i) => (
+      {lead ? (
+        <BoardScene board={lead} className="mod-figs-lead" uid={`${section._key}-board`} />
+      ) : null}
+      <div
+        className={cn("mod-figs", `is-${layout}`, lead && "is-row", section.panel && "is-panel")}
+      >
+        {figures.map((f, i) => (
           <Figure
             key={f.shot.src}
             delay={Math.min(i, 2) * 80}

@@ -18,6 +18,7 @@ import { AuthFrame } from "./components/auth-frame";
 import { BootSplash } from "./components/boot-splash";
 import { FeedbackSettingsBridge, NotifyLabelsBridge } from "./components/feedback-settings";
 import { IdleLock } from "./components/idle-lock";
+import { RouteError } from "./components/route-error";
 import { StepUpDialog } from "./components/step-up-dialog";
 import { accessOf, sessionEnd, type SessionEnd } from "./lib/access";
 import { api, identity } from "./lib/backend";
@@ -200,6 +201,7 @@ const linkFragment = takeLinkFragment(window.location, window.history);
 const router = createBrowserRouter([
   {
     element: <Shell />,
+    errorElement: <RouteError />,
     children: [
       { index: true, element: SCREENS["dashboard"] },
       // The eager screens; the Website items load lazily (`WEBSITE_ROUTES`).

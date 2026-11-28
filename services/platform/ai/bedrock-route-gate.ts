@@ -139,6 +139,22 @@ const shownVersion = (legalVersion: string | null | undefined): string =>
   fullLegalVersion(legalVersion) ?? ((legalVersion ?? "").trim().slice(0, 20) || "(none)");
 
 /**
+ * The legal switch-order check (CTO ruling 28 Nov, ACA-2623): what is wrong when `legalVersion`
+ * (by default `LEGAL_VERSION`, the same source `liveLegalVersion()` reads) names a version with no
+ * `LEGAL_AI_ROUTES` row, compared in full ("1.0" is "1.0.0"); null when the row exists. The plain
+ * unit test legal-route-order.test.ts fails on it, so moving `LEGAL_VERSION` before adding the
+ * row can't pass box-green. It only reports: the gate itself stays fail-closed (`routeRefusal`).
+ */
+export function legalVersionRouteProblem(
+  legalVersion: string | null | undefined = LEGAL_VERSION,
+  table: Readonly<Record<string, readonly ApprovedRoute[]>> = LEGAL_AI_ROUTES,
+): string | null {
+  if (legalVersionKnown(legalVersion, table)) return null;
+  const v = shownVersion(legalVersion);
+  return `LEGAL_VERSION ${v} has no LEGAL_AI_ROUTES row: add the approved provider/region row for ${v} to LEGAL_AI_ROUTES in the same commit that moves LEGAL_VERSION (ACA-2623 switch-on step)`;
+}
+
+/**
  * The places the text names for one provider: "eu-north-1, the EU (Sweden)" for a Bedrock Region,
  * "the United States (inference location us)" for the Claude API.
  */

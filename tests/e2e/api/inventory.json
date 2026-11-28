@@ -265090,6 +265090,12 @@
              "paper_legacy",
              "person"
             ]
+           },
+           "unattributed": {
+            "type": "boolean"
+           },
+           "pendingPaper": {
+            "type": "boolean"
            }
           },
           "required": [
@@ -265794,7 +265800,7 @@
      "failed"
     ]
    },
-   "source": "services/academy/people/consent-legacy-export.ts:145"
+   "source": "services/academy/people/consent-legacy-export.ts:154"
   },
   {
    "service": "people",
@@ -267638,7 +267644,7 @@
     ],
     "name": "TrialVideoContextWire"
    },
-   "source": "services/academy/people/trials/trial-video.ts:626"
+   "source": "services/academy/people/trials/trial-video.ts:668"
   },
   {
    "service": "people",
@@ -267729,7 +267735,7 @@
      "missing"
     ]
    },
-   "source": "services/academy/people/trials/trial-video.ts:669"
+   "source": "services/academy/people/trials/trial-video.ts:711"
   },
   {
    "service": "people",
@@ -269452,7 +269458,7 @@
     ],
     "name": "GuardianViewWire"
    },
-   "source": "services/academy/people/guardians.ts:398"
+   "source": "services/academy/people/guardians.ts:403"
   },
   {
    "service": "people",
@@ -269982,6 +269988,12 @@
           "paper_legacy",
           "person"
          ]
+        },
+        "unattributed": {
+         "type": "boolean"
+        },
+        "pendingPaper": {
+         "type": "boolean"
         }
        },
        "required": [
@@ -270690,6 +270702,12 @@
           "paper_legacy",
           "person"
          ]
+        },
+        "unattributed": {
+         "type": "boolean"
+        },
+        "pendingPaper": {
+         "type": "boolean"
         }
        },
        "required": [
@@ -271550,6 +271568,12 @@
           "paper_legacy",
           "person"
          ]
+        },
+        "unattributed": {
+         "type": "boolean"
+        },
+        "pendingPaper": {
+         "type": "boolean"
         }
        },
        "required": [
@@ -288552,6 +288576,9 @@
        "valid": {
         "type": "boolean"
        },
+       "pending": {
+        "type": "boolean"
+       },
        "paperForm": {
         "type": "object",
         "properties": {
@@ -288772,6 +288799,9 @@
         "type": "string"
        },
        "valid": {
+        "type": "boolean"
+       },
+       "pending": {
         "type": "boolean"
        },
        "paperForm": {
@@ -289015,6 +289045,9 @@
        "valid": {
         "type": "boolean"
        },
+       "pending": {
+        "type": "boolean"
+       },
        "paperForm": {
         "type": "object",
         "properties": {
@@ -289148,6 +289181,9 @@
      "valid": {
       "type": "boolean"
      },
+     "pending": {
+      "type": "boolean"
+     },
      "paperForm": {
       "type": "object",
       "properties": {
@@ -289187,7 +289223,7 @@
     ],
     "name": "TrialVideoConsentWire"
    },
-   "source": "services/academy/people/trials/trial-video.ts:314"
+   "source": "services/academy/people/trials/trial-video.ts:351"
   },
   {
    "service": "people",
@@ -289232,7 +289268,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/academy/people/trials/trial-video.ts:465"
+   "source": "services/academy/people/trials/trial-video.ts:507"
   },
   {
    "service": "people",
@@ -289461,6 +289497,9 @@
         "type": "string"
        },
        "valid": {
+        "type": "boolean"
+       },
+       "pending": {
         "type": "boolean"
        },
        "paperForm": {
@@ -289752,6 +289791,9 @@
        "valid": {
         "type": "boolean"
        },
+       "pending": {
+        "type": "boolean"
+       },
        "paperForm": {
         "type": "object",
         "properties": {
@@ -289989,6 +290031,9 @@
           "valid": {
            "type": "boolean"
           },
+          "pending": {
+           "type": "boolean"
+          },
           "paperForm": {
            "type": "object",
            "properties": {
@@ -290047,7 +290092,7 @@
      "textVersion"
     ]
    },
-   "source": "services/academy/people/trials/trial-video.ts:426"
+   "source": "services/academy/people/trials/trial-video.ts:468"
   },
   {
    "service": "people",
@@ -290248,6 +290293,9 @@
            "type": "string"
           },
           "valid": {
+           "type": "boolean"
+          },
+          "pending": {
            "type": "boolean"
           },
           "paperForm": {
@@ -303151,7 +303199,7 @@
      "announced"
     ]
    },
-   "source": "services/care/safety/paper-forms.ts:583"
+   "source": "services/care/safety/paper-forms.ts:671"
   },
   {
    "service": "safety",
@@ -303238,15 +303286,83 @@
      },
      "missingAthletes": {
       "type": "number"
+     },
+     "states": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "kind": {
+         "type": "string"
+        },
+        "granted": {
+         "type": "boolean"
+        },
+        "at": {
+         "type": "string",
+         "nullable": true
+        },
+        "basis": {
+         "type": "string",
+         "enum": [
+          "paper",
+          "paper_legacy",
+          "person"
+         ]
+        },
+        "inForce": {
+         "type": "boolean"
+        },
+        "inForceUntil": {
+         "type": "string",
+         "nullable": true
+        },
+        "decisionsThrough": {
+         "type": "string",
+         "nullable": true
+        },
+        "resolvedAt": {
+         "type": "string"
+        },
+        "byUser": {
+         "type": "string",
+         "nullable": true
+        },
+        "unattributed": {
+         "type": "boolean"
+        },
+        "pendingPaper": {
+         "type": "boolean"
+        },
+        "athleteId": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "kind",
+        "granted",
+        "at",
+        "basis",
+        "inForce",
+        "inForceUntil",
+        "decisionsThrough",
+        "resolvedAt",
+        "byUser",
+        "unattributed",
+        "pendingPaper",
+        "athleteId"
+       ]
+      }
      }
     },
     "required": [
      "imported",
      "skipped",
-     "missingAthletes"
+     "missingAthletes",
+     "states"
     ]
    },
-   "source": "services/care/safety/paper-forms.ts:330"
+   "source": "services/care/safety/paper-forms.ts:345"
   },
   {
    "service": "safety",
@@ -303329,6 +303445,23 @@
         "inForceUntil": {
          "type": "string",
          "nullable": true
+        },
+        "decisionsThrough": {
+         "type": "string",
+         "nullable": true
+        },
+        "resolvedAt": {
+         "type": "string"
+        },
+        "byUser": {
+         "type": "string",
+         "nullable": true
+        },
+        "unattributed": {
+         "type": "boolean"
+        },
+        "pendingPaper": {
+         "type": "boolean"
         }
        },
        "required": [
@@ -303337,8 +303470,14 @@
         "at",
         "basis",
         "inForce",
-        "inForceUntil"
-       ]
+        "inForceUntil",
+        "decisionsThrough",
+        "resolvedAt",
+        "byUser",
+        "unattributed",
+        "pendingPaper"
+       ],
+       "name": "ConsentStateOut"
       }
      }
     },
@@ -303346,7 +303485,7 @@
      "states"
     ]
    },
-   "source": "services/care/safety/paper-forms.ts:472"
+   "source": "services/care/safety/paper-forms.ts:567"
   },
   {
    "service": "safety",
@@ -305213,7 +305352,7 @@
     ],
     "name": "AccessLogWire"
    },
-   "source": "services/care/safety/family.ts:762"
+   "source": "services/care/safety/family.ts:783"
   },
   {
    "service": "safety",
@@ -305455,6 +305594,9 @@
        },
        "attestedAt": {
         "type": "string"
+       },
+       "unattributed": {
+        "type": "boolean"
        }
       },
       "required": [
@@ -305534,6 +305676,9 @@
            },
            "attestedAt": {
             "type": "string"
+           },
+           "unattributed": {
+            "type": "boolean"
            }
           },
           "required": [
@@ -305546,6 +305691,57 @@
            "attestedAt"
           ],
           "name": "PaperFormRefWire",
+          "nullable": true
+         },
+         "pendingPaper": {
+          "type": "object",
+          "properties": {
+           "id": {
+            "type": "string"
+           },
+           "source": {
+            "type": "string",
+            "enum": [
+             "legacy_guest",
+             "legacy_people_link",
+             "upload"
+            ]
+           },
+           "formTemplateId": {
+            "type": "string",
+            "nullable": true
+           },
+           "formVersion": {
+            "type": "number",
+            "nullable": true
+           },
+           "hasFile": {
+            "type": "boolean"
+           },
+           "attestedByName": {
+            "type": "string"
+           },
+           "attestedAt": {
+            "type": "string"
+           },
+           "unattributed": {
+            "type": "boolean"
+           }
+          },
+          "required": [
+           "id",
+           "source",
+           "formTemplateId",
+           "formVersion",
+           "hasFile",
+           "attestedByName",
+           "attestedAt"
+          ],
+          "name": "PaperFormRefWire",
+          "nullable": true
+         },
+         "decisionsThrough": {
+          "type": "string",
           "nullable": true
          }
         },
@@ -305619,6 +305815,9 @@
            },
            "attestedAt": {
             "type": "string"
+           },
+           "unattributed": {
+            "type": "boolean"
            }
           },
           "required": [
@@ -305631,6 +305830,57 @@
            "attestedAt"
           ],
           "name": "PaperFormRefWire",
+          "nullable": true
+         },
+         "pendingPaper": {
+          "type": "object",
+          "properties": {
+           "id": {
+            "type": "string"
+           },
+           "source": {
+            "type": "string",
+            "enum": [
+             "legacy_guest",
+             "legacy_people_link",
+             "upload"
+            ]
+           },
+           "formTemplateId": {
+            "type": "string",
+            "nullable": true
+           },
+           "formVersion": {
+            "type": "number",
+            "nullable": true
+           },
+           "hasFile": {
+            "type": "boolean"
+           },
+           "attestedByName": {
+            "type": "string"
+           },
+           "attestedAt": {
+            "type": "string"
+           },
+           "unattributed": {
+            "type": "boolean"
+           }
+          },
+          "required": [
+           "id",
+           "source",
+           "formTemplateId",
+           "formVersion",
+           "hasFile",
+           "attestedByName",
+           "attestedAt"
+          ],
+          "name": "PaperFormRefWire",
+          "nullable": true
+         },
+         "decisionsThrough": {
+          "type": "string",
           "nullable": true
          }
         },
@@ -305704,6 +305954,9 @@
            },
            "attestedAt": {
             "type": "string"
+           },
+           "unattributed": {
+            "type": "boolean"
            }
           },
           "required": [
@@ -305716,6 +305969,57 @@
            "attestedAt"
           ],
           "name": "PaperFormRefWire",
+          "nullable": true
+         },
+         "pendingPaper": {
+          "type": "object",
+          "properties": {
+           "id": {
+            "type": "string"
+           },
+           "source": {
+            "type": "string",
+            "enum": [
+             "legacy_guest",
+             "legacy_people_link",
+             "upload"
+            ]
+           },
+           "formTemplateId": {
+            "type": "string",
+            "nullable": true
+           },
+           "formVersion": {
+            "type": "number",
+            "nullable": true
+           },
+           "hasFile": {
+            "type": "boolean"
+           },
+           "attestedByName": {
+            "type": "string"
+           },
+           "attestedAt": {
+            "type": "string"
+           },
+           "unattributed": {
+            "type": "boolean"
+           }
+          },
+          "required": [
+           "id",
+           "source",
+           "formTemplateId",
+           "formVersion",
+           "hasFile",
+           "attestedByName",
+           "attestedAt"
+          ],
+          "name": "PaperFormRefWire",
+          "nullable": true
+         },
+         "decisionsThrough": {
+          "type": "string",
           "nullable": true
          }
         },
@@ -305789,6 +306093,9 @@
            },
            "attestedAt": {
             "type": "string"
+           },
+           "unattributed": {
+            "type": "boolean"
            }
           },
           "required": [
@@ -305801,6 +306108,57 @@
            "attestedAt"
           ],
           "name": "PaperFormRefWire",
+          "nullable": true
+         },
+         "pendingPaper": {
+          "type": "object",
+          "properties": {
+           "id": {
+            "type": "string"
+           },
+           "source": {
+            "type": "string",
+            "enum": [
+             "legacy_guest",
+             "legacy_people_link",
+             "upload"
+            ]
+           },
+           "formTemplateId": {
+            "type": "string",
+            "nullable": true
+           },
+           "formVersion": {
+            "type": "number",
+            "nullable": true
+           },
+           "hasFile": {
+            "type": "boolean"
+           },
+           "attestedByName": {
+            "type": "string"
+           },
+           "attestedAt": {
+            "type": "string"
+           },
+           "unattributed": {
+            "type": "boolean"
+           }
+          },
+          "required": [
+           "id",
+           "source",
+           "formTemplateId",
+           "formVersion",
+           "hasFile",
+           "attestedByName",
+           "attestedAt"
+          ],
+          "name": "PaperFormRefWire",
+          "nullable": true
+         },
+         "decisionsThrough": {
+          "type": "string",
           "nullable": true
          }
         },
@@ -305874,6 +306232,9 @@
            },
            "attestedAt": {
             "type": "string"
+           },
+           "unattributed": {
+            "type": "boolean"
            }
           },
           "required": [
@@ -305886,6 +306247,57 @@
            "attestedAt"
           ],
           "name": "PaperFormRefWire",
+          "nullable": true
+         },
+         "pendingPaper": {
+          "type": "object",
+          "properties": {
+           "id": {
+            "type": "string"
+           },
+           "source": {
+            "type": "string",
+            "enum": [
+             "legacy_guest",
+             "legacy_people_link",
+             "upload"
+            ]
+           },
+           "formTemplateId": {
+            "type": "string",
+            "nullable": true
+           },
+           "formVersion": {
+            "type": "number",
+            "nullable": true
+           },
+           "hasFile": {
+            "type": "boolean"
+           },
+           "attestedByName": {
+            "type": "string"
+           },
+           "attestedAt": {
+            "type": "string"
+           },
+           "unattributed": {
+            "type": "boolean"
+           }
+          },
+          "required": [
+           "id",
+           "source",
+           "formTemplateId",
+           "formVersion",
+           "hasFile",
+           "attestedByName",
+           "attestedAt"
+          ],
+          "name": "PaperFormRefWire",
+          "nullable": true
+         },
+         "decisionsThrough": {
+          "type": "string",
           "nullable": true
          }
         },
@@ -305959,6 +306371,9 @@
            },
            "attestedAt": {
             "type": "string"
+           },
+           "unattributed": {
+            "type": "boolean"
            }
           },
           "required": [
@@ -305971,6 +306386,57 @@
            "attestedAt"
           ],
           "name": "PaperFormRefWire",
+          "nullable": true
+         },
+         "pendingPaper": {
+          "type": "object",
+          "properties": {
+           "id": {
+            "type": "string"
+           },
+           "source": {
+            "type": "string",
+            "enum": [
+             "legacy_guest",
+             "legacy_people_link",
+             "upload"
+            ]
+           },
+           "formTemplateId": {
+            "type": "string",
+            "nullable": true
+           },
+           "formVersion": {
+            "type": "number",
+            "nullable": true
+           },
+           "hasFile": {
+            "type": "boolean"
+           },
+           "attestedByName": {
+            "type": "string"
+           },
+           "attestedAt": {
+            "type": "string"
+           },
+           "unattributed": {
+            "type": "boolean"
+           }
+          },
+          "required": [
+           "id",
+           "source",
+           "formTemplateId",
+           "formVersion",
+           "hasFile",
+           "attestedByName",
+           "attestedAt"
+          ],
+          "name": "PaperFormRefWire",
+          "nullable": true
+         },
+         "decisionsThrough": {
+          "type": "string",
           "nullable": true
          }
         },
@@ -306044,6 +306510,9 @@
            },
            "attestedAt": {
             "type": "string"
+           },
+           "unattributed": {
+            "type": "boolean"
            }
           },
           "required": [
@@ -306056,6 +306525,57 @@
            "attestedAt"
           ],
           "name": "PaperFormRefWire",
+          "nullable": true
+         },
+         "pendingPaper": {
+          "type": "object",
+          "properties": {
+           "id": {
+            "type": "string"
+           },
+           "source": {
+            "type": "string",
+            "enum": [
+             "legacy_guest",
+             "legacy_people_link",
+             "upload"
+            ]
+           },
+           "formTemplateId": {
+            "type": "string",
+            "nullable": true
+           },
+           "formVersion": {
+            "type": "number",
+            "nullable": true
+           },
+           "hasFile": {
+            "type": "boolean"
+           },
+           "attestedByName": {
+            "type": "string"
+           },
+           "attestedAt": {
+            "type": "string"
+           },
+           "unattributed": {
+            "type": "boolean"
+           }
+          },
+          "required": [
+           "id",
+           "source",
+           "formTemplateId",
+           "formVersion",
+           "hasFile",
+           "attestedByName",
+           "attestedAt"
+          ],
+          "name": "PaperFormRefWire",
+          "nullable": true
+         },
+         "decisionsThrough": {
+          "type": "string",
           "nullable": true
          }
         },
@@ -306129,6 +306649,9 @@
            },
            "attestedAt": {
             "type": "string"
+           },
+           "unattributed": {
+            "type": "boolean"
            }
           },
           "required": [
@@ -306141,6 +306664,57 @@
            "attestedAt"
           ],
           "name": "PaperFormRefWire",
+          "nullable": true
+         },
+         "pendingPaper": {
+          "type": "object",
+          "properties": {
+           "id": {
+            "type": "string"
+           },
+           "source": {
+            "type": "string",
+            "enum": [
+             "legacy_guest",
+             "legacy_people_link",
+             "upload"
+            ]
+           },
+           "formTemplateId": {
+            "type": "string",
+            "nullable": true
+           },
+           "formVersion": {
+            "type": "number",
+            "nullable": true
+           },
+           "hasFile": {
+            "type": "boolean"
+           },
+           "attestedByName": {
+            "type": "string"
+           },
+           "attestedAt": {
+            "type": "string"
+           },
+           "unattributed": {
+            "type": "boolean"
+           }
+          },
+          "required": [
+           "id",
+           "source",
+           "formTemplateId",
+           "formVersion",
+           "hasFile",
+           "attestedByName",
+           "attestedAt"
+          ],
+          "name": "PaperFormRefWire",
+          "nullable": true
+         },
+         "decisionsThrough": {
+          "type": "string",
           "nullable": true
          }
         },
@@ -306214,6 +306788,9 @@
            },
            "attestedAt": {
             "type": "string"
+           },
+           "unattributed": {
+            "type": "boolean"
            }
           },
           "required": [
@@ -306226,6 +306803,57 @@
            "attestedAt"
           ],
           "name": "PaperFormRefWire",
+          "nullable": true
+         },
+         "pendingPaper": {
+          "type": "object",
+          "properties": {
+           "id": {
+            "type": "string"
+           },
+           "source": {
+            "type": "string",
+            "enum": [
+             "legacy_guest",
+             "legacy_people_link",
+             "upload"
+            ]
+           },
+           "formTemplateId": {
+            "type": "string",
+            "nullable": true
+           },
+           "formVersion": {
+            "type": "number",
+            "nullable": true
+           },
+           "hasFile": {
+            "type": "boolean"
+           },
+           "attestedByName": {
+            "type": "string"
+           },
+           "attestedAt": {
+            "type": "string"
+           },
+           "unattributed": {
+            "type": "boolean"
+           }
+          },
+          "required": [
+           "id",
+           "source",
+           "formTemplateId",
+           "formVersion",
+           "hasFile",
+           "attestedByName",
+           "attestedAt"
+          ],
+          "name": "PaperFormRefWire",
+          "nullable": true
+         },
+         "decisionsThrough": {
+          "type": "string",
           "nullable": true
          }
         },
@@ -306299,6 +306927,9 @@
            },
            "attestedAt": {
             "type": "string"
+           },
+           "unattributed": {
+            "type": "boolean"
            }
           },
           "required": [
@@ -306311,6 +306942,57 @@
            "attestedAt"
           ],
           "name": "PaperFormRefWire",
+          "nullable": true
+         },
+         "pendingPaper": {
+          "type": "object",
+          "properties": {
+           "id": {
+            "type": "string"
+           },
+           "source": {
+            "type": "string",
+            "enum": [
+             "legacy_guest",
+             "legacy_people_link",
+             "upload"
+            ]
+           },
+           "formTemplateId": {
+            "type": "string",
+            "nullable": true
+           },
+           "formVersion": {
+            "type": "number",
+            "nullable": true
+           },
+           "hasFile": {
+            "type": "boolean"
+           },
+           "attestedByName": {
+            "type": "string"
+           },
+           "attestedAt": {
+            "type": "string"
+           },
+           "unattributed": {
+            "type": "boolean"
+           }
+          },
+          "required": [
+           "id",
+           "source",
+           "formTemplateId",
+           "formVersion",
+           "hasFile",
+           "attestedByName",
+           "attestedAt"
+          ],
+          "name": "PaperFormRefWire",
+          "nullable": true
+         },
+         "decisionsThrough": {
+          "type": "string",
           "nullable": true
          }
         },
@@ -306384,6 +307066,9 @@
            },
            "attestedAt": {
             "type": "string"
+           },
+           "unattributed": {
+            "type": "boolean"
            }
           },
           "required": [
@@ -306396,6 +307081,57 @@
            "attestedAt"
           ],
           "name": "PaperFormRefWire",
+          "nullable": true
+         },
+         "pendingPaper": {
+          "type": "object",
+          "properties": {
+           "id": {
+            "type": "string"
+           },
+           "source": {
+            "type": "string",
+            "enum": [
+             "legacy_guest",
+             "legacy_people_link",
+             "upload"
+            ]
+           },
+           "formTemplateId": {
+            "type": "string",
+            "nullable": true
+           },
+           "formVersion": {
+            "type": "number",
+            "nullable": true
+           },
+           "hasFile": {
+            "type": "boolean"
+           },
+           "attestedByName": {
+            "type": "string"
+           },
+           "attestedAt": {
+            "type": "string"
+           },
+           "unattributed": {
+            "type": "boolean"
+           }
+          },
+          "required": [
+           "id",
+           "source",
+           "formTemplateId",
+           "formVersion",
+           "hasFile",
+           "attestedByName",
+           "attestedAt"
+          ],
+          "name": "PaperFormRefWire",
+          "nullable": true
+         },
+         "decisionsThrough": {
+          "type": "string",
           "nullable": true
          }
         },
@@ -306431,7 +307167,7 @@
     ],
     "name": "PaperFormRecordedWire"
    },
-   "source": "services/care/safety/paper-forms.ts:90"
+   "source": "services/care/safety/paper-forms.ts:95"
   },
   {
    "service": "safety",
@@ -306540,6 +307276,9 @@
               },
               "attestedAt": {
                "type": "string"
+              },
+              "unattributed": {
+               "type": "boolean"
               }
              },
              "required": [
@@ -306552,6 +307291,57 @@
               "attestedAt"
              ],
              "name": "PaperFormRefWire",
+             "nullable": true
+            },
+            "pendingPaper": {
+             "type": "object",
+             "properties": {
+              "id": {
+               "type": "string"
+              },
+              "source": {
+               "type": "string",
+               "enum": [
+                "legacy_guest",
+                "legacy_people_link",
+                "upload"
+               ]
+              },
+              "formTemplateId": {
+               "type": "string",
+               "nullable": true
+              },
+              "formVersion": {
+               "type": "number",
+               "nullable": true
+              },
+              "hasFile": {
+               "type": "boolean"
+              },
+              "attestedByName": {
+               "type": "string"
+              },
+              "attestedAt": {
+               "type": "string"
+              },
+              "unattributed": {
+               "type": "boolean"
+              }
+             },
+             "required": [
+              "id",
+              "source",
+              "formTemplateId",
+              "formVersion",
+              "hasFile",
+              "attestedByName",
+              "attestedAt"
+             ],
+             "name": "PaperFormRefWire",
+             "nullable": true
+            },
+            "decisionsThrough": {
+             "type": "string",
              "nullable": true
             }
            },
@@ -306625,6 +307415,9 @@
               },
               "attestedAt": {
                "type": "string"
+              },
+              "unattributed": {
+               "type": "boolean"
               }
              },
              "required": [
@@ -306637,6 +307430,57 @@
               "attestedAt"
              ],
              "name": "PaperFormRefWire",
+             "nullable": true
+            },
+            "pendingPaper": {
+             "type": "object",
+             "properties": {
+              "id": {
+               "type": "string"
+              },
+              "source": {
+               "type": "string",
+               "enum": [
+                "legacy_guest",
+                "legacy_people_link",
+                "upload"
+               ]
+              },
+              "formTemplateId": {
+               "type": "string",
+               "nullable": true
+              },
+              "formVersion": {
+               "type": "number",
+               "nullable": true
+              },
+              "hasFile": {
+               "type": "boolean"
+              },
+              "attestedByName": {
+               "type": "string"
+              },
+              "attestedAt": {
+               "type": "string"
+              },
+              "unattributed": {
+               "type": "boolean"
+              }
+             },
+             "required": [
+              "id",
+              "source",
+              "formTemplateId",
+              "formVersion",
+              "hasFile",
+              "attestedByName",
+              "attestedAt"
+             ],
+             "name": "PaperFormRefWire",
+             "nullable": true
+            },
+            "decisionsThrough": {
+             "type": "string",
              "nullable": true
             }
            },
@@ -306710,6 +307554,9 @@
               },
               "attestedAt": {
                "type": "string"
+              },
+              "unattributed": {
+               "type": "boolean"
               }
              },
              "required": [
@@ -306722,6 +307569,57 @@
               "attestedAt"
              ],
              "name": "PaperFormRefWire",
+             "nullable": true
+            },
+            "pendingPaper": {
+             "type": "object",
+             "properties": {
+              "id": {
+               "type": "string"
+              },
+              "source": {
+               "type": "string",
+               "enum": [
+                "legacy_guest",
+                "legacy_people_link",
+                "upload"
+               ]
+              },
+              "formTemplateId": {
+               "type": "string",
+               "nullable": true
+              },
+              "formVersion": {
+               "type": "number",
+               "nullable": true
+              },
+              "hasFile": {
+               "type": "boolean"
+              },
+              "attestedByName": {
+               "type": "string"
+              },
+              "attestedAt": {
+               "type": "string"
+              },
+              "unattributed": {
+               "type": "boolean"
+              }
+             },
+             "required": [
+              "id",
+              "source",
+              "formTemplateId",
+              "formVersion",
+              "hasFile",
+              "attestedByName",
+              "attestedAt"
+             ],
+             "name": "PaperFormRefWire",
+             "nullable": true
+            },
+            "decisionsThrough": {
+             "type": "string",
              "nullable": true
             }
            },
@@ -306795,6 +307693,9 @@
               },
               "attestedAt": {
                "type": "string"
+              },
+              "unattributed": {
+               "type": "boolean"
               }
              },
              "required": [
@@ -306807,6 +307708,57 @@
               "attestedAt"
              ],
              "name": "PaperFormRefWire",
+             "nullable": true
+            },
+            "pendingPaper": {
+             "type": "object",
+             "properties": {
+              "id": {
+               "type": "string"
+              },
+              "source": {
+               "type": "string",
+               "enum": [
+                "legacy_guest",
+                "legacy_people_link",
+                "upload"
+               ]
+              },
+              "formTemplateId": {
+               "type": "string",
+               "nullable": true
+              },
+              "formVersion": {
+               "type": "number",
+               "nullable": true
+              },
+              "hasFile": {
+               "type": "boolean"
+              },
+              "attestedByName": {
+               "type": "string"
+              },
+              "attestedAt": {
+               "type": "string"
+              },
+              "unattributed": {
+               "type": "boolean"
+              }
+             },
+             "required": [
+              "id",
+              "source",
+              "formTemplateId",
+              "formVersion",
+              "hasFile",
+              "attestedByName",
+              "attestedAt"
+             ],
+             "name": "PaperFormRefWire",
+             "nullable": true
+            },
+            "decisionsThrough": {
+             "type": "string",
              "nullable": true
             }
            },
@@ -306880,6 +307832,9 @@
               },
               "attestedAt": {
                "type": "string"
+              },
+              "unattributed": {
+               "type": "boolean"
               }
              },
              "required": [
@@ -306892,6 +307847,57 @@
               "attestedAt"
              ],
              "name": "PaperFormRefWire",
+             "nullable": true
+            },
+            "pendingPaper": {
+             "type": "object",
+             "properties": {
+              "id": {
+               "type": "string"
+              },
+              "source": {
+               "type": "string",
+               "enum": [
+                "legacy_guest",
+                "legacy_people_link",
+                "upload"
+               ]
+              },
+              "formTemplateId": {
+               "type": "string",
+               "nullable": true
+              },
+              "formVersion": {
+               "type": "number",
+               "nullable": true
+              },
+              "hasFile": {
+               "type": "boolean"
+              },
+              "attestedByName": {
+               "type": "string"
+              },
+              "attestedAt": {
+               "type": "string"
+              },
+              "unattributed": {
+               "type": "boolean"
+              }
+             },
+             "required": [
+              "id",
+              "source",
+              "formTemplateId",
+              "formVersion",
+              "hasFile",
+              "attestedByName",
+              "attestedAt"
+             ],
+             "name": "PaperFormRefWire",
+             "nullable": true
+            },
+            "decisionsThrough": {
+             "type": "string",
              "nullable": true
             }
            },
@@ -306965,6 +307971,9 @@
               },
               "attestedAt": {
                "type": "string"
+              },
+              "unattributed": {
+               "type": "boolean"
               }
              },
              "required": [
@@ -306977,6 +307986,57 @@
               "attestedAt"
              ],
              "name": "PaperFormRefWire",
+             "nullable": true
+            },
+            "pendingPaper": {
+             "type": "object",
+             "properties": {
+              "id": {
+               "type": "string"
+              },
+              "source": {
+               "type": "string",
+               "enum": [
+                "legacy_guest",
+                "legacy_people_link",
+                "upload"
+               ]
+              },
+              "formTemplateId": {
+               "type": "string",
+               "nullable": true
+              },
+              "formVersion": {
+               "type": "number",
+               "nullable": true
+              },
+              "hasFile": {
+               "type": "boolean"
+              },
+              "attestedByName": {
+               "type": "string"
+              },
+              "attestedAt": {
+               "type": "string"
+              },
+              "unattributed": {
+               "type": "boolean"
+              }
+             },
+             "required": [
+              "id",
+              "source",
+              "formTemplateId",
+              "formVersion",
+              "hasFile",
+              "attestedByName",
+              "attestedAt"
+             ],
+             "name": "PaperFormRefWire",
+             "nullable": true
+            },
+            "decisionsThrough": {
+             "type": "string",
              "nullable": true
             }
            },
@@ -307050,6 +308110,9 @@
               },
               "attestedAt": {
                "type": "string"
+              },
+              "unattributed": {
+               "type": "boolean"
               }
              },
              "required": [
@@ -307062,6 +308125,57 @@
               "attestedAt"
              ],
              "name": "PaperFormRefWire",
+             "nullable": true
+            },
+            "pendingPaper": {
+             "type": "object",
+             "properties": {
+              "id": {
+               "type": "string"
+              },
+              "source": {
+               "type": "string",
+               "enum": [
+                "legacy_guest",
+                "legacy_people_link",
+                "upload"
+               ]
+              },
+              "formTemplateId": {
+               "type": "string",
+               "nullable": true
+              },
+              "formVersion": {
+               "type": "number",
+               "nullable": true
+              },
+              "hasFile": {
+               "type": "boolean"
+              },
+              "attestedByName": {
+               "type": "string"
+              },
+              "attestedAt": {
+               "type": "string"
+              },
+              "unattributed": {
+               "type": "boolean"
+              }
+             },
+             "required": [
+              "id",
+              "source",
+              "formTemplateId",
+              "formVersion",
+              "hasFile",
+              "attestedByName",
+              "attestedAt"
+             ],
+             "name": "PaperFormRefWire",
+             "nullable": true
+            },
+            "decisionsThrough": {
+             "type": "string",
              "nullable": true
             }
            },
@@ -307135,6 +308249,9 @@
               },
               "attestedAt": {
                "type": "string"
+              },
+              "unattributed": {
+               "type": "boolean"
               }
              },
              "required": [
@@ -307147,6 +308264,57 @@
               "attestedAt"
              ],
              "name": "PaperFormRefWire",
+             "nullable": true
+            },
+            "pendingPaper": {
+             "type": "object",
+             "properties": {
+              "id": {
+               "type": "string"
+              },
+              "source": {
+               "type": "string",
+               "enum": [
+                "legacy_guest",
+                "legacy_people_link",
+                "upload"
+               ]
+              },
+              "formTemplateId": {
+               "type": "string",
+               "nullable": true
+              },
+              "formVersion": {
+               "type": "number",
+               "nullable": true
+              },
+              "hasFile": {
+               "type": "boolean"
+              },
+              "attestedByName": {
+               "type": "string"
+              },
+              "attestedAt": {
+               "type": "string"
+              },
+              "unattributed": {
+               "type": "boolean"
+              }
+             },
+             "required": [
+              "id",
+              "source",
+              "formTemplateId",
+              "formVersion",
+              "hasFile",
+              "attestedByName",
+              "attestedAt"
+             ],
+             "name": "PaperFormRefWire",
+             "nullable": true
+            },
+            "decisionsThrough": {
+             "type": "string",
              "nullable": true
             }
            },
@@ -307220,6 +308388,9 @@
               },
               "attestedAt": {
                "type": "string"
+              },
+              "unattributed": {
+               "type": "boolean"
               }
              },
              "required": [
@@ -307232,6 +308403,57 @@
               "attestedAt"
              ],
              "name": "PaperFormRefWire",
+             "nullable": true
+            },
+            "pendingPaper": {
+             "type": "object",
+             "properties": {
+              "id": {
+               "type": "string"
+              },
+              "source": {
+               "type": "string",
+               "enum": [
+                "legacy_guest",
+                "legacy_people_link",
+                "upload"
+               ]
+              },
+              "formTemplateId": {
+               "type": "string",
+               "nullable": true
+              },
+              "formVersion": {
+               "type": "number",
+               "nullable": true
+              },
+              "hasFile": {
+               "type": "boolean"
+              },
+              "attestedByName": {
+               "type": "string"
+              },
+              "attestedAt": {
+               "type": "string"
+              },
+              "unattributed": {
+               "type": "boolean"
+              }
+             },
+             "required": [
+              "id",
+              "source",
+              "formTemplateId",
+              "formVersion",
+              "hasFile",
+              "attestedByName",
+              "attestedAt"
+             ],
+             "name": "PaperFormRefWire",
+             "nullable": true
+            },
+            "decisionsThrough": {
+             "type": "string",
              "nullable": true
             }
            },
@@ -307305,6 +308527,9 @@
               },
               "attestedAt": {
                "type": "string"
+              },
+              "unattributed": {
+               "type": "boolean"
               }
              },
              "required": [
@@ -307317,6 +308542,57 @@
               "attestedAt"
              ],
              "name": "PaperFormRefWire",
+             "nullable": true
+            },
+            "pendingPaper": {
+             "type": "object",
+             "properties": {
+              "id": {
+               "type": "string"
+              },
+              "source": {
+               "type": "string",
+               "enum": [
+                "legacy_guest",
+                "legacy_people_link",
+                "upload"
+               ]
+              },
+              "formTemplateId": {
+               "type": "string",
+               "nullable": true
+              },
+              "formVersion": {
+               "type": "number",
+               "nullable": true
+              },
+              "hasFile": {
+               "type": "boolean"
+              },
+              "attestedByName": {
+               "type": "string"
+              },
+              "attestedAt": {
+               "type": "string"
+              },
+              "unattributed": {
+               "type": "boolean"
+              }
+             },
+             "required": [
+              "id",
+              "source",
+              "formTemplateId",
+              "formVersion",
+              "hasFile",
+              "attestedByName",
+              "attestedAt"
+             ],
+             "name": "PaperFormRefWire",
+             "nullable": true
+            },
+            "decisionsThrough": {
+             "type": "string",
              "nullable": true
             }
            },
@@ -307390,6 +308666,9 @@
               },
               "attestedAt": {
                "type": "string"
+              },
+              "unattributed": {
+               "type": "boolean"
               }
              },
              "required": [
@@ -307402,6 +308681,57 @@
               "attestedAt"
              ],
              "name": "PaperFormRefWire",
+             "nullable": true
+            },
+            "pendingPaper": {
+             "type": "object",
+             "properties": {
+              "id": {
+               "type": "string"
+              },
+              "source": {
+               "type": "string",
+               "enum": [
+                "legacy_guest",
+                "legacy_people_link",
+                "upload"
+               ]
+              },
+              "formTemplateId": {
+               "type": "string",
+               "nullable": true
+              },
+              "formVersion": {
+               "type": "number",
+               "nullable": true
+              },
+              "hasFile": {
+               "type": "boolean"
+              },
+              "attestedByName": {
+               "type": "string"
+              },
+              "attestedAt": {
+               "type": "string"
+              },
+              "unattributed": {
+               "type": "boolean"
+              }
+             },
+             "required": [
+              "id",
+              "source",
+              "formTemplateId",
+              "formVersion",
+              "hasFile",
+              "attestedByName",
+              "attestedAt"
+             ],
+             "name": "PaperFormRefWire",
+             "nullable": true
+            },
+            "decisionsThrough": {
+             "type": "string",
              "nullable": true
             }
            },
@@ -308295,7 +309625,7 @@
     ],
     "name": "EmergencyAlertWire"
    },
-   "source": "services/care/safety/family.ts:996"
+   "source": "services/care/safety/family.ts:1017"
   },
   {
    "service": "safety",
@@ -308386,7 +309716,7 @@
      "alerts"
     ]
    },
-   "source": "services/care/safety/family.ts:967"
+   "source": "services/care/safety/family.ts:988"
   },
   {
    "service": "safety",
@@ -308597,7 +309927,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/care/safety/paper-forms.ts:256"
+   "source": "services/care/safety/paper-forms.ts:271"
   },
   {
    "service": "safety",
@@ -308703,6 +310033,9 @@
            },
            "attestedAt": {
             "type": "string"
+           },
+           "unattributed": {
+            "type": "boolean"
            }
           },
           "required": [
@@ -308715,6 +310048,57 @@
            "attestedAt"
           ],
           "name": "PaperFormRefWire",
+          "nullable": true
+         },
+         "pendingPaper": {
+          "type": "object",
+          "properties": {
+           "id": {
+            "type": "string"
+           },
+           "source": {
+            "type": "string",
+            "enum": [
+             "legacy_guest",
+             "legacy_people_link",
+             "upload"
+            ]
+           },
+           "formTemplateId": {
+            "type": "string",
+            "nullable": true
+           },
+           "formVersion": {
+            "type": "number",
+            "nullable": true
+           },
+           "hasFile": {
+            "type": "boolean"
+           },
+           "attestedByName": {
+            "type": "string"
+           },
+           "attestedAt": {
+            "type": "string"
+           },
+           "unattributed": {
+            "type": "boolean"
+           }
+          },
+          "required": [
+           "id",
+           "source",
+           "formTemplateId",
+           "formVersion",
+           "hasFile",
+           "attestedByName",
+           "attestedAt"
+          ],
+          "name": "PaperFormRefWire",
+          "nullable": true
+         },
+         "decisionsThrough": {
+          "type": "string",
           "nullable": true
          }
         },
@@ -308788,6 +310172,9 @@
            },
            "attestedAt": {
             "type": "string"
+           },
+           "unattributed": {
+            "type": "boolean"
            }
           },
           "required": [
@@ -308800,6 +310187,57 @@
            "attestedAt"
           ],
           "name": "PaperFormRefWire",
+          "nullable": true
+         },
+         "pendingPaper": {
+          "type": "object",
+          "properties": {
+           "id": {
+            "type": "string"
+           },
+           "source": {
+            "type": "string",
+            "enum": [
+             "legacy_guest",
+             "legacy_people_link",
+             "upload"
+            ]
+           },
+           "formTemplateId": {
+            "type": "string",
+            "nullable": true
+           },
+           "formVersion": {
+            "type": "number",
+            "nullable": true
+           },
+           "hasFile": {
+            "type": "boolean"
+           },
+           "attestedByName": {
+            "type": "string"
+           },
+           "attestedAt": {
+            "type": "string"
+           },
+           "unattributed": {
+            "type": "boolean"
+           }
+          },
+          "required": [
+           "id",
+           "source",
+           "formTemplateId",
+           "formVersion",
+           "hasFile",
+           "attestedByName",
+           "attestedAt"
+          ],
+          "name": "PaperFormRefWire",
+          "nullable": true
+         },
+         "decisionsThrough": {
+          "type": "string",
           "nullable": true
          }
         },
@@ -308873,6 +310311,9 @@
            },
            "attestedAt": {
             "type": "string"
+           },
+           "unattributed": {
+            "type": "boolean"
            }
           },
           "required": [
@@ -308885,6 +310326,57 @@
            "attestedAt"
           ],
           "name": "PaperFormRefWire",
+          "nullable": true
+         },
+         "pendingPaper": {
+          "type": "object",
+          "properties": {
+           "id": {
+            "type": "string"
+           },
+           "source": {
+            "type": "string",
+            "enum": [
+             "legacy_guest",
+             "legacy_people_link",
+             "upload"
+            ]
+           },
+           "formTemplateId": {
+            "type": "string",
+            "nullable": true
+           },
+           "formVersion": {
+            "type": "number",
+            "nullable": true
+           },
+           "hasFile": {
+            "type": "boolean"
+           },
+           "attestedByName": {
+            "type": "string"
+           },
+           "attestedAt": {
+            "type": "string"
+           },
+           "unattributed": {
+            "type": "boolean"
+           }
+          },
+          "required": [
+           "id",
+           "source",
+           "formTemplateId",
+           "formVersion",
+           "hasFile",
+           "attestedByName",
+           "attestedAt"
+          ],
+          "name": "PaperFormRefWire",
+          "nullable": true
+         },
+         "decisionsThrough": {
+          "type": "string",
           "nullable": true
          }
         },
@@ -308958,6 +310450,9 @@
            },
            "attestedAt": {
             "type": "string"
+           },
+           "unattributed": {
+            "type": "boolean"
            }
           },
           "required": [
@@ -308970,6 +310465,57 @@
            "attestedAt"
           ],
           "name": "PaperFormRefWire",
+          "nullable": true
+         },
+         "pendingPaper": {
+          "type": "object",
+          "properties": {
+           "id": {
+            "type": "string"
+           },
+           "source": {
+            "type": "string",
+            "enum": [
+             "legacy_guest",
+             "legacy_people_link",
+             "upload"
+            ]
+           },
+           "formTemplateId": {
+            "type": "string",
+            "nullable": true
+           },
+           "formVersion": {
+            "type": "number",
+            "nullable": true
+           },
+           "hasFile": {
+            "type": "boolean"
+           },
+           "attestedByName": {
+            "type": "string"
+           },
+           "attestedAt": {
+            "type": "string"
+           },
+           "unattributed": {
+            "type": "boolean"
+           }
+          },
+          "required": [
+           "id",
+           "source",
+           "formTemplateId",
+           "formVersion",
+           "hasFile",
+           "attestedByName",
+           "attestedAt"
+          ],
+          "name": "PaperFormRefWire",
+          "nullable": true
+         },
+         "decisionsThrough": {
+          "type": "string",
           "nullable": true
          }
         },
@@ -309043,6 +310589,9 @@
            },
            "attestedAt": {
             "type": "string"
+           },
+           "unattributed": {
+            "type": "boolean"
            }
           },
           "required": [
@@ -309055,6 +310604,57 @@
            "attestedAt"
           ],
           "name": "PaperFormRefWire",
+          "nullable": true
+         },
+         "pendingPaper": {
+          "type": "object",
+          "properties": {
+           "id": {
+            "type": "string"
+           },
+           "source": {
+            "type": "string",
+            "enum": [
+             "legacy_guest",
+             "legacy_people_link",
+             "upload"
+            ]
+           },
+           "formTemplateId": {
+            "type": "string",
+            "nullable": true
+           },
+           "formVersion": {
+            "type": "number",
+            "nullable": true
+           },
+           "hasFile": {
+            "type": "boolean"
+           },
+           "attestedByName": {
+            "type": "string"
+           },
+           "attestedAt": {
+            "type": "string"
+           },
+           "unattributed": {
+            "type": "boolean"
+           }
+          },
+          "required": [
+           "id",
+           "source",
+           "formTemplateId",
+           "formVersion",
+           "hasFile",
+           "attestedByName",
+           "attestedAt"
+          ],
+          "name": "PaperFormRefWire",
+          "nullable": true
+         },
+         "decisionsThrough": {
+          "type": "string",
           "nullable": true
          }
         },
@@ -309128,6 +310728,9 @@
            },
            "attestedAt": {
             "type": "string"
+           },
+           "unattributed": {
+            "type": "boolean"
            }
           },
           "required": [
@@ -309140,6 +310743,57 @@
            "attestedAt"
           ],
           "name": "PaperFormRefWire",
+          "nullable": true
+         },
+         "pendingPaper": {
+          "type": "object",
+          "properties": {
+           "id": {
+            "type": "string"
+           },
+           "source": {
+            "type": "string",
+            "enum": [
+             "legacy_guest",
+             "legacy_people_link",
+             "upload"
+            ]
+           },
+           "formTemplateId": {
+            "type": "string",
+            "nullable": true
+           },
+           "formVersion": {
+            "type": "number",
+            "nullable": true
+           },
+           "hasFile": {
+            "type": "boolean"
+           },
+           "attestedByName": {
+            "type": "string"
+           },
+           "attestedAt": {
+            "type": "string"
+           },
+           "unattributed": {
+            "type": "boolean"
+           }
+          },
+          "required": [
+           "id",
+           "source",
+           "formTemplateId",
+           "formVersion",
+           "hasFile",
+           "attestedByName",
+           "attestedAt"
+          ],
+          "name": "PaperFormRefWire",
+          "nullable": true
+         },
+         "decisionsThrough": {
+          "type": "string",
           "nullable": true
          }
         },
@@ -309213,6 +310867,9 @@
            },
            "attestedAt": {
             "type": "string"
+           },
+           "unattributed": {
+            "type": "boolean"
            }
           },
           "required": [
@@ -309225,6 +310882,57 @@
            "attestedAt"
           ],
           "name": "PaperFormRefWire",
+          "nullable": true
+         },
+         "pendingPaper": {
+          "type": "object",
+          "properties": {
+           "id": {
+            "type": "string"
+           },
+           "source": {
+            "type": "string",
+            "enum": [
+             "legacy_guest",
+             "legacy_people_link",
+             "upload"
+            ]
+           },
+           "formTemplateId": {
+            "type": "string",
+            "nullable": true
+           },
+           "formVersion": {
+            "type": "number",
+            "nullable": true
+           },
+           "hasFile": {
+            "type": "boolean"
+           },
+           "attestedByName": {
+            "type": "string"
+           },
+           "attestedAt": {
+            "type": "string"
+           },
+           "unattributed": {
+            "type": "boolean"
+           }
+          },
+          "required": [
+           "id",
+           "source",
+           "formTemplateId",
+           "formVersion",
+           "hasFile",
+           "attestedByName",
+           "attestedAt"
+          ],
+          "name": "PaperFormRefWire",
+          "nullable": true
+         },
+         "decisionsThrough": {
+          "type": "string",
           "nullable": true
          }
         },
@@ -309298,6 +311006,9 @@
            },
            "attestedAt": {
             "type": "string"
+           },
+           "unattributed": {
+            "type": "boolean"
            }
           },
           "required": [
@@ -309310,6 +311021,57 @@
            "attestedAt"
           ],
           "name": "PaperFormRefWire",
+          "nullable": true
+         },
+         "pendingPaper": {
+          "type": "object",
+          "properties": {
+           "id": {
+            "type": "string"
+           },
+           "source": {
+            "type": "string",
+            "enum": [
+             "legacy_guest",
+             "legacy_people_link",
+             "upload"
+            ]
+           },
+           "formTemplateId": {
+            "type": "string",
+            "nullable": true
+           },
+           "formVersion": {
+            "type": "number",
+            "nullable": true
+           },
+           "hasFile": {
+            "type": "boolean"
+           },
+           "attestedByName": {
+            "type": "string"
+           },
+           "attestedAt": {
+            "type": "string"
+           },
+           "unattributed": {
+            "type": "boolean"
+           }
+          },
+          "required": [
+           "id",
+           "source",
+           "formTemplateId",
+           "formVersion",
+           "hasFile",
+           "attestedByName",
+           "attestedAt"
+          ],
+          "name": "PaperFormRefWire",
+          "nullable": true
+         },
+         "decisionsThrough": {
+          "type": "string",
           "nullable": true
          }
         },
@@ -309383,6 +311145,9 @@
            },
            "attestedAt": {
             "type": "string"
+           },
+           "unattributed": {
+            "type": "boolean"
            }
           },
           "required": [
@@ -309395,6 +311160,57 @@
            "attestedAt"
           ],
           "name": "PaperFormRefWire",
+          "nullable": true
+         },
+         "pendingPaper": {
+          "type": "object",
+          "properties": {
+           "id": {
+            "type": "string"
+           },
+           "source": {
+            "type": "string",
+            "enum": [
+             "legacy_guest",
+             "legacy_people_link",
+             "upload"
+            ]
+           },
+           "formTemplateId": {
+            "type": "string",
+            "nullable": true
+           },
+           "formVersion": {
+            "type": "number",
+            "nullable": true
+           },
+           "hasFile": {
+            "type": "boolean"
+           },
+           "attestedByName": {
+            "type": "string"
+           },
+           "attestedAt": {
+            "type": "string"
+           },
+           "unattributed": {
+            "type": "boolean"
+           }
+          },
+          "required": [
+           "id",
+           "source",
+           "formTemplateId",
+           "formVersion",
+           "hasFile",
+           "attestedByName",
+           "attestedAt"
+          ],
+          "name": "PaperFormRefWire",
+          "nullable": true
+         },
+         "decisionsThrough": {
+          "type": "string",
           "nullable": true
          }
         },
@@ -309468,6 +311284,9 @@
            },
            "attestedAt": {
             "type": "string"
+           },
+           "unattributed": {
+            "type": "boolean"
            }
           },
           "required": [
@@ -309480,6 +311299,57 @@
            "attestedAt"
           ],
           "name": "PaperFormRefWire",
+          "nullable": true
+         },
+         "pendingPaper": {
+          "type": "object",
+          "properties": {
+           "id": {
+            "type": "string"
+           },
+           "source": {
+            "type": "string",
+            "enum": [
+             "legacy_guest",
+             "legacy_people_link",
+             "upload"
+            ]
+           },
+           "formTemplateId": {
+            "type": "string",
+            "nullable": true
+           },
+           "formVersion": {
+            "type": "number",
+            "nullable": true
+           },
+           "hasFile": {
+            "type": "boolean"
+           },
+           "attestedByName": {
+            "type": "string"
+           },
+           "attestedAt": {
+            "type": "string"
+           },
+           "unattributed": {
+            "type": "boolean"
+           }
+          },
+          "required": [
+           "id",
+           "source",
+           "formTemplateId",
+           "formVersion",
+           "hasFile",
+           "attestedByName",
+           "attestedAt"
+          ],
+          "name": "PaperFormRefWire",
+          "nullable": true
+         },
+         "decisionsThrough": {
+          "type": "string",
           "nullable": true
          }
         },
@@ -309553,6 +311423,9 @@
            },
            "attestedAt": {
             "type": "string"
+           },
+           "unattributed": {
+            "type": "boolean"
            }
           },
           "required": [
@@ -309565,6 +311438,57 @@
            "attestedAt"
           ],
           "name": "PaperFormRefWire",
+          "nullable": true
+         },
+         "pendingPaper": {
+          "type": "object",
+          "properties": {
+           "id": {
+            "type": "string"
+           },
+           "source": {
+            "type": "string",
+            "enum": [
+             "legacy_guest",
+             "legacy_people_link",
+             "upload"
+            ]
+           },
+           "formTemplateId": {
+            "type": "string",
+            "nullable": true
+           },
+           "formVersion": {
+            "type": "number",
+            "nullable": true
+           },
+           "hasFile": {
+            "type": "boolean"
+           },
+           "attestedByName": {
+            "type": "string"
+           },
+           "attestedAt": {
+            "type": "string"
+           },
+           "unattributed": {
+            "type": "boolean"
+           }
+          },
+          "required": [
+           "id",
+           "source",
+           "formTemplateId",
+           "formVersion",
+           "hasFile",
+           "attestedByName",
+           "attestedAt"
+          ],
+          "name": "PaperFormRefWire",
+          "nullable": true
+         },
+         "decisionsThrough": {
+          "type": "string",
           "nullable": true
          }
         },
@@ -309669,6 +311593,9 @@
           },
           "attestedAt": {
            "type": "string"
+          },
+          "unattributed": {
+           "type": "boolean"
           }
          },
          "required": [
@@ -309708,7 +311635,7 @@
     ],
     "name": "ConsentCenterWire"
    },
-   "source": "services/care/safety/family.ts:569"
+   "source": "services/care/safety/family.ts:570"
   },
   {
    "service": "safety",
@@ -309861,6 +311788,9 @@
            },
            "attestedAt": {
             "type": "string"
+           },
+           "unattributed": {
+            "type": "boolean"
            }
           },
           "required": [
@@ -309873,6 +311803,57 @@
            "attestedAt"
           ],
           "name": "PaperFormRefWire",
+          "nullable": true
+         },
+         "pendingPaper": {
+          "type": "object",
+          "properties": {
+           "id": {
+            "type": "string"
+           },
+           "source": {
+            "type": "string",
+            "enum": [
+             "legacy_guest",
+             "legacy_people_link",
+             "upload"
+            ]
+           },
+           "formTemplateId": {
+            "type": "string",
+            "nullable": true
+           },
+           "formVersion": {
+            "type": "number",
+            "nullable": true
+           },
+           "hasFile": {
+            "type": "boolean"
+           },
+           "attestedByName": {
+            "type": "string"
+           },
+           "attestedAt": {
+            "type": "string"
+           },
+           "unattributed": {
+            "type": "boolean"
+           }
+          },
+          "required": [
+           "id",
+           "source",
+           "formTemplateId",
+           "formVersion",
+           "hasFile",
+           "attestedByName",
+           "attestedAt"
+          ],
+          "name": "PaperFormRefWire",
+          "nullable": true
+         },
+         "decisionsThrough": {
+          "type": "string",
           "nullable": true
          }
         },
@@ -309946,6 +311927,9 @@
            },
            "attestedAt": {
             "type": "string"
+           },
+           "unattributed": {
+            "type": "boolean"
            }
           },
           "required": [
@@ -309958,6 +311942,57 @@
            "attestedAt"
           ],
           "name": "PaperFormRefWire",
+          "nullable": true
+         },
+         "pendingPaper": {
+          "type": "object",
+          "properties": {
+           "id": {
+            "type": "string"
+           },
+           "source": {
+            "type": "string",
+            "enum": [
+             "legacy_guest",
+             "legacy_people_link",
+             "upload"
+            ]
+           },
+           "formTemplateId": {
+            "type": "string",
+            "nullable": true
+           },
+           "formVersion": {
+            "type": "number",
+            "nullable": true
+           },
+           "hasFile": {
+            "type": "boolean"
+           },
+           "attestedByName": {
+            "type": "string"
+           },
+           "attestedAt": {
+            "type": "string"
+           },
+           "unattributed": {
+            "type": "boolean"
+           }
+          },
+          "required": [
+           "id",
+           "source",
+           "formTemplateId",
+           "formVersion",
+           "hasFile",
+           "attestedByName",
+           "attestedAt"
+          ],
+          "name": "PaperFormRefWire",
+          "nullable": true
+         },
+         "decisionsThrough": {
+          "type": "string",
           "nullable": true
          }
         },
@@ -310031,6 +312066,9 @@
            },
            "attestedAt": {
             "type": "string"
+           },
+           "unattributed": {
+            "type": "boolean"
            }
           },
           "required": [
@@ -310043,6 +312081,57 @@
            "attestedAt"
           ],
           "name": "PaperFormRefWire",
+          "nullable": true
+         },
+         "pendingPaper": {
+          "type": "object",
+          "properties": {
+           "id": {
+            "type": "string"
+           },
+           "source": {
+            "type": "string",
+            "enum": [
+             "legacy_guest",
+             "legacy_people_link",
+             "upload"
+            ]
+           },
+           "formTemplateId": {
+            "type": "string",
+            "nullable": true
+           },
+           "formVersion": {
+            "type": "number",
+            "nullable": true
+           },
+           "hasFile": {
+            "type": "boolean"
+           },
+           "attestedByName": {
+            "type": "string"
+           },
+           "attestedAt": {
+            "type": "string"
+           },
+           "unattributed": {
+            "type": "boolean"
+           }
+          },
+          "required": [
+           "id",
+           "source",
+           "formTemplateId",
+           "formVersion",
+           "hasFile",
+           "attestedByName",
+           "attestedAt"
+          ],
+          "name": "PaperFormRefWire",
+          "nullable": true
+         },
+         "decisionsThrough": {
+          "type": "string",
           "nullable": true
          }
         },
@@ -310116,6 +312205,9 @@
            },
            "attestedAt": {
             "type": "string"
+           },
+           "unattributed": {
+            "type": "boolean"
            }
           },
           "required": [
@@ -310128,6 +312220,57 @@
            "attestedAt"
           ],
           "name": "PaperFormRefWire",
+          "nullable": true
+         },
+         "pendingPaper": {
+          "type": "object",
+          "properties": {
+           "id": {
+            "type": "string"
+           },
+           "source": {
+            "type": "string",
+            "enum": [
+             "legacy_guest",
+             "legacy_people_link",
+             "upload"
+            ]
+           },
+           "formTemplateId": {
+            "type": "string",
+            "nullable": true
+           },
+           "formVersion": {
+            "type": "number",
+            "nullable": true
+           },
+           "hasFile": {
+            "type": "boolean"
+           },
+           "attestedByName": {
+            "type": "string"
+           },
+           "attestedAt": {
+            "type": "string"
+           },
+           "unattributed": {
+            "type": "boolean"
+           }
+          },
+          "required": [
+           "id",
+           "source",
+           "formTemplateId",
+           "formVersion",
+           "hasFile",
+           "attestedByName",
+           "attestedAt"
+          ],
+          "name": "PaperFormRefWire",
+          "nullable": true
+         },
+         "decisionsThrough": {
+          "type": "string",
           "nullable": true
          }
         },
@@ -310201,6 +312344,9 @@
            },
            "attestedAt": {
             "type": "string"
+           },
+           "unattributed": {
+            "type": "boolean"
            }
           },
           "required": [
@@ -310213,6 +312359,57 @@
            "attestedAt"
           ],
           "name": "PaperFormRefWire",
+          "nullable": true
+         },
+         "pendingPaper": {
+          "type": "object",
+          "properties": {
+           "id": {
+            "type": "string"
+           },
+           "source": {
+            "type": "string",
+            "enum": [
+             "legacy_guest",
+             "legacy_people_link",
+             "upload"
+            ]
+           },
+           "formTemplateId": {
+            "type": "string",
+            "nullable": true
+           },
+           "formVersion": {
+            "type": "number",
+            "nullable": true
+           },
+           "hasFile": {
+            "type": "boolean"
+           },
+           "attestedByName": {
+            "type": "string"
+           },
+           "attestedAt": {
+            "type": "string"
+           },
+           "unattributed": {
+            "type": "boolean"
+           }
+          },
+          "required": [
+           "id",
+           "source",
+           "formTemplateId",
+           "formVersion",
+           "hasFile",
+           "attestedByName",
+           "attestedAt"
+          ],
+          "name": "PaperFormRefWire",
+          "nullable": true
+         },
+         "decisionsThrough": {
+          "type": "string",
           "nullable": true
          }
         },
@@ -310286,6 +312483,9 @@
            },
            "attestedAt": {
             "type": "string"
+           },
+           "unattributed": {
+            "type": "boolean"
            }
           },
           "required": [
@@ -310298,6 +312498,57 @@
            "attestedAt"
           ],
           "name": "PaperFormRefWire",
+          "nullable": true
+         },
+         "pendingPaper": {
+          "type": "object",
+          "properties": {
+           "id": {
+            "type": "string"
+           },
+           "source": {
+            "type": "string",
+            "enum": [
+             "legacy_guest",
+             "legacy_people_link",
+             "upload"
+            ]
+           },
+           "formTemplateId": {
+            "type": "string",
+            "nullable": true
+           },
+           "formVersion": {
+            "type": "number",
+            "nullable": true
+           },
+           "hasFile": {
+            "type": "boolean"
+           },
+           "attestedByName": {
+            "type": "string"
+           },
+           "attestedAt": {
+            "type": "string"
+           },
+           "unattributed": {
+            "type": "boolean"
+           }
+          },
+          "required": [
+           "id",
+           "source",
+           "formTemplateId",
+           "formVersion",
+           "hasFile",
+           "attestedByName",
+           "attestedAt"
+          ],
+          "name": "PaperFormRefWire",
+          "nullable": true
+         },
+         "decisionsThrough": {
+          "type": "string",
           "nullable": true
          }
         },
@@ -310371,6 +312622,9 @@
            },
            "attestedAt": {
             "type": "string"
+           },
+           "unattributed": {
+            "type": "boolean"
            }
           },
           "required": [
@@ -310383,6 +312637,57 @@
            "attestedAt"
           ],
           "name": "PaperFormRefWire",
+          "nullable": true
+         },
+         "pendingPaper": {
+          "type": "object",
+          "properties": {
+           "id": {
+            "type": "string"
+           },
+           "source": {
+            "type": "string",
+            "enum": [
+             "legacy_guest",
+             "legacy_people_link",
+             "upload"
+            ]
+           },
+           "formTemplateId": {
+            "type": "string",
+            "nullable": true
+           },
+           "formVersion": {
+            "type": "number",
+            "nullable": true
+           },
+           "hasFile": {
+            "type": "boolean"
+           },
+           "attestedByName": {
+            "type": "string"
+           },
+           "attestedAt": {
+            "type": "string"
+           },
+           "unattributed": {
+            "type": "boolean"
+           }
+          },
+          "required": [
+           "id",
+           "source",
+           "formTemplateId",
+           "formVersion",
+           "hasFile",
+           "attestedByName",
+           "attestedAt"
+          ],
+          "name": "PaperFormRefWire",
+          "nullable": true
+         },
+         "decisionsThrough": {
+          "type": "string",
           "nullable": true
          }
         },
@@ -310456,6 +312761,9 @@
            },
            "attestedAt": {
             "type": "string"
+           },
+           "unattributed": {
+            "type": "boolean"
            }
           },
           "required": [
@@ -310468,6 +312776,57 @@
            "attestedAt"
           ],
           "name": "PaperFormRefWire",
+          "nullable": true
+         },
+         "pendingPaper": {
+          "type": "object",
+          "properties": {
+           "id": {
+            "type": "string"
+           },
+           "source": {
+            "type": "string",
+            "enum": [
+             "legacy_guest",
+             "legacy_people_link",
+             "upload"
+            ]
+           },
+           "formTemplateId": {
+            "type": "string",
+            "nullable": true
+           },
+           "formVersion": {
+            "type": "number",
+            "nullable": true
+           },
+           "hasFile": {
+            "type": "boolean"
+           },
+           "attestedByName": {
+            "type": "string"
+           },
+           "attestedAt": {
+            "type": "string"
+           },
+           "unattributed": {
+            "type": "boolean"
+           }
+          },
+          "required": [
+           "id",
+           "source",
+           "formTemplateId",
+           "formVersion",
+           "hasFile",
+           "attestedByName",
+           "attestedAt"
+          ],
+          "name": "PaperFormRefWire",
+          "nullable": true
+         },
+         "decisionsThrough": {
+          "type": "string",
           "nullable": true
          }
         },
@@ -310541,6 +312900,9 @@
            },
            "attestedAt": {
             "type": "string"
+           },
+           "unattributed": {
+            "type": "boolean"
            }
           },
           "required": [
@@ -310553,6 +312915,57 @@
            "attestedAt"
           ],
           "name": "PaperFormRefWire",
+          "nullable": true
+         },
+         "pendingPaper": {
+          "type": "object",
+          "properties": {
+           "id": {
+            "type": "string"
+           },
+           "source": {
+            "type": "string",
+            "enum": [
+             "legacy_guest",
+             "legacy_people_link",
+             "upload"
+            ]
+           },
+           "formTemplateId": {
+            "type": "string",
+            "nullable": true
+           },
+           "formVersion": {
+            "type": "number",
+            "nullable": true
+           },
+           "hasFile": {
+            "type": "boolean"
+           },
+           "attestedByName": {
+            "type": "string"
+           },
+           "attestedAt": {
+            "type": "string"
+           },
+           "unattributed": {
+            "type": "boolean"
+           }
+          },
+          "required": [
+           "id",
+           "source",
+           "formTemplateId",
+           "formVersion",
+           "hasFile",
+           "attestedByName",
+           "attestedAt"
+          ],
+          "name": "PaperFormRefWire",
+          "nullable": true
+         },
+         "decisionsThrough": {
+          "type": "string",
           "nullable": true
          }
         },
@@ -310626,6 +313039,9 @@
            },
            "attestedAt": {
             "type": "string"
+           },
+           "unattributed": {
+            "type": "boolean"
            }
           },
           "required": [
@@ -310638,6 +313054,57 @@
            "attestedAt"
           ],
           "name": "PaperFormRefWire",
+          "nullable": true
+         },
+         "pendingPaper": {
+          "type": "object",
+          "properties": {
+           "id": {
+            "type": "string"
+           },
+           "source": {
+            "type": "string",
+            "enum": [
+             "legacy_guest",
+             "legacy_people_link",
+             "upload"
+            ]
+           },
+           "formTemplateId": {
+            "type": "string",
+            "nullable": true
+           },
+           "formVersion": {
+            "type": "number",
+            "nullable": true
+           },
+           "hasFile": {
+            "type": "boolean"
+           },
+           "attestedByName": {
+            "type": "string"
+           },
+           "attestedAt": {
+            "type": "string"
+           },
+           "unattributed": {
+            "type": "boolean"
+           }
+          },
+          "required": [
+           "id",
+           "source",
+           "formTemplateId",
+           "formVersion",
+           "hasFile",
+           "attestedByName",
+           "attestedAt"
+          ],
+          "name": "PaperFormRefWire",
+          "nullable": true
+         },
+         "decisionsThrough": {
+          "type": "string",
           "nullable": true
          }
         },
@@ -310711,6 +313178,9 @@
            },
            "attestedAt": {
             "type": "string"
+           },
+           "unattributed": {
+            "type": "boolean"
            }
           },
           "required": [
@@ -310723,6 +313193,57 @@
            "attestedAt"
           ],
           "name": "PaperFormRefWire",
+          "nullable": true
+         },
+         "pendingPaper": {
+          "type": "object",
+          "properties": {
+           "id": {
+            "type": "string"
+           },
+           "source": {
+            "type": "string",
+            "enum": [
+             "legacy_guest",
+             "legacy_people_link",
+             "upload"
+            ]
+           },
+           "formTemplateId": {
+            "type": "string",
+            "nullable": true
+           },
+           "formVersion": {
+            "type": "number",
+            "nullable": true
+           },
+           "hasFile": {
+            "type": "boolean"
+           },
+           "attestedByName": {
+            "type": "string"
+           },
+           "attestedAt": {
+            "type": "string"
+           },
+           "unattributed": {
+            "type": "boolean"
+           }
+          },
+          "required": [
+           "id",
+           "source",
+           "formTemplateId",
+           "formVersion",
+           "hasFile",
+           "attestedByName",
+           "attestedAt"
+          ],
+          "name": "PaperFormRefWire",
+          "nullable": true
+         },
+         "decisionsThrough": {
+          "type": "string",
           "nullable": true
          }
         },
@@ -310827,6 +313348,9 @@
           },
           "attestedAt": {
            "type": "string"
+          },
+          "unattributed": {
+           "type": "boolean"
           }
          },
          "required": [
@@ -310866,7 +313390,7 @@
     ],
     "name": "ConsentCenterWire"
    },
-   "source": "services/care/safety/family.ts:602"
+   "source": "services/care/safety/family.ts:603"
   },
   {
    "service": "safety",
@@ -313386,7 +315910,7 @@
     ],
     "name": "FamilySafetyWire"
    },
-   "source": "services/care/safety/family.ts:124"
+   "source": "services/care/safety/family.ts:125"
   },
   {
    "service": "safety",
@@ -313646,7 +316170,7 @@
     ],
     "name": "IncidentWire"
    },
-   "source": "services/care/safety/family.ts:846"
+   "source": "services/care/safety/family.ts:867"
   },
   {
    "service": "safety",
@@ -313702,7 +316226,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/care/safety/family.ts:874"
+   "source": "services/care/safety/family.ts:895"
   },
   {
    "service": "safety",
@@ -314555,7 +317079,7 @@
     ],
     "name": "IncidentWire"
    },
-   "source": "services/care/safety/family.ts:912"
+   "source": "services/care/safety/family.ts:933"
   },
   {
    "service": "safety",
@@ -314824,7 +317348,7 @@
      "incidents"
     ]
    },
-   "source": "services/care/safety/family.ts:820"
+   "source": "services/care/safety/family.ts:841"
   },
   {
    "service": "safety",
@@ -315288,7 +317812,7 @@
     ],
     "name": "PickupCodeWire"
    },
-   "source": "services/care/safety/family.ts:494"
+   "source": "services/care/safety/family.ts:495"
   },
   {
    "service": "safety",
@@ -315391,7 +317915,7 @@
     ],
     "name": "PickupCodeWire"
    },
-   "source": "services/care/safety/family.ts:416"
+   "source": "services/care/safety/family.ts:417"
   },
   {
    "service": "safety",
@@ -315663,7 +318187,7 @@
     ],
     "name": "PickupOverviewWire"
    },
-   "source": "services/care/safety/family.ts:211"
+   "source": "services/care/safety/family.ts:212"
   },
   {
    "service": "safety",
@@ -315775,7 +318299,7 @@
     ],
     "name": "PickupPersonWire"
    },
-   "source": "services/care/safety/family.ts:371"
+   "source": "services/care/safety/family.ts:372"
   },
   {
    "service": "safety",
@@ -315964,7 +318488,7 @@
     ],
     "name": "PickupPersonWire"
    },
-   "source": "services/care/safety/family.ts:257"
+   "source": "services/care/safety/family.ts:258"
   },
   {
    "service": "safety",
@@ -318894,7 +321418,7 @@
     ],
     "name": "SessionTrackerWire"
    },
-   "source": "services/care/safety/family.ts:542"
+   "source": "services/care/safety/family.ts:543"
   },
   {
    "service": "scheduling",

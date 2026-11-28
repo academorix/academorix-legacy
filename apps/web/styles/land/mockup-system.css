@@ -11,7 +11,8 @@
      2. one surface: every panel a screen stands on is the frame ground, with no dot grid;
      3. no fade: a screen the board cuts ends on its own edge;
      4. one media height per row of figures, the captions on one line;
-     5. a card whole in its panel: a figure's card is never cut at its foot or its end (round 4).
+     5. a card whole in its panel: a figure's card or window is never cut at its foot or its end
+        (round 4).
    ════════════════════════════════════════════════════════════════════════════════════════════════════ */
 
 /* ── 1 · one shadow, on the floating tier only ───────────────────────────────────────────────────── */
@@ -181,4 +182,27 @@
   translate: -119px 0;
   scale: 0.8;
   transform-origin: 0 0;
+}
+
+/* the Sites overview (owner, round 3, screenshots 362 and 363): the board hangs each site window
+   (440 px wide; 376 px tall with its address bar, 370 px without) from 28, 28 of its 384 x 400 panel
+   (`lk-flush-r lk-flush-b`), so the panel showed a close crop of it, cut 84 px before its end and
+   at its foot. Each window now stands whole in the middle of its panel, all four corners round, drawn
+   at 0.76 (334 x 286 px at most): 24 px of panel stays at each side and 57 px above and below, more
+   than the reach of its one shadow (section 1). */
+[data-ld-frame][data-shot^="tours-grow/websites-overview-"] {
+  --ld-window-fit: 0.76;
+}
+[data-ld-frame][data-shot^="tours-grow/websites-overview-"] :is(.axl, .axl.axb) .mw-fc {
+  display: grid;
+  place-items: center;
+}
+[data-ld-frame][data-shot^="tours-grow/websites-overview-"]
+  :is(.axl, .axl.axb)
+  .mw-fc
+  > .fr-browser {
+  position: relative;
+  inset: auto;
+  zoom: var(--ld-window-fit, 1);
+  border-radius: 12px !important;
 }

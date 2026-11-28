@@ -6,9 +6,9 @@
  * 1. Holo cards in their scenes: every holo card that stands in place of a flat card
  *    (`components/land/kit/holo-spots.ts`) ends inside the screen's box and its reach, so it stays
  *    inside the panel at every width (the box scales with its column: kit/live-shot.tsx).
- * 2. Group A crops: the Branches cards and the transfer drawer stand whole in their panels with room
- *    for their one shadow, the pricing screen fills its window, and a tray's card carries the
- *    floating tier (styles/land/mockup-system.css sections 1 and 5).
+ * 2. Group A crops: the Branches cards, the transfer drawer and the Sites overview windows stand whole
+ *    in their panels with room for their one shadow, the pricing screen fills its window, and a tray's
+ *    card carries the floating tier (styles/land/mockup-system.css sections 1 and 5).
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -145,6 +145,35 @@ describe("2 · Group A crops", () => {
       assert.ok(m, `${name}: its card`);
       const [w, h] = [Number(m[1]) * z, Number(m[2]) * z];
       // the panel is the whole screen; 28 px round the card is the floating tier's reach
+      assert.ok(w <= viewW - 2 * 24, `${name}: ${w} wide in ${viewW}`);
+      assert.ok((viewH - h) / 2 >= 28, `${name}: ${(viewH - h) / 2} px above and below`);
+    }
+  });
+
+  it("draws the Sites overview windows whole in the middle of their panels", async () => {
+    const at = '[data-shot^="tours-grow/websites-overview-"]';
+    const panel = ruleWith(`${at} :is(.axl, .axl.axb) .mw-fc`).find((r) => r.decls.display);
+    assert.equal(panel.decls.display, "grid");
+    assert.equal(panel.decls["place-items"], "center");
+    const win = ruleWith(`${at} :is(.axl, .axl.axb) .mw-fc > .fr-browser`)[0];
+    assert.equal(win.decls.position, "relative");
+    assert.equal(win.decls.inset, "auto", "no longer hung from 28, 28");
+    assert.equal(win.decls.zoom, "var(--ld-window-fit, 1)");
+    assert.equal(win.decls["border-radius"], "12px !important", "four round corners");
+    const z = Number(
+      ruleWith(at).find((r) => r.decls["--ld-window-fit"])?.decls["--ld-window-fit"],
+    );
+    for (const n of [1, 2, 3]) {
+      const name = `tours-grow/websites-overview-${n}`;
+      const { html, viewW, viewH } = await shotOf(name);
+      const m =
+        /class="fr-browser lk-flush-r lk-flush-b"[^>]*style="width:(\d+)px">([\s\S]*?)<div class="fr-view" style="height:(\d+)px"/.exec(
+          html,
+        );
+      assert.ok(m, `${name}: its window`);
+      const bar = m[2].includes("fr-browser-bar") ? 36 : 0; // .fr-browser-bar is 36 px tall
+      const [w, h] = [Number(m[1]) * z, (bar + Number(m[3])) * z];
+      // the panel is the whole screen; 24 px at each side, 28 px (the floating tier's reach) below
       assert.ok(w <= viewW - 2 * 24, `${name}: ${w} wide in ${viewW}`);
       assert.ok((viewH - h) / 2 >= 28, `${name}: ${(viewH - h) / 2} px above and below`);
     }

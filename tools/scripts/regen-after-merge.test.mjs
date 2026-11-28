@@ -78,6 +78,8 @@ const FULL_CHECKS_OTHER = [
   "repo:check",
   "structure:check",
   "api:registry:check",
+  // A guard over the catalogue (no exposed write gated by a role name alone): it reports, it writes nothing.
+  "api:role-gates:check",
   "events:check",
   "queries:check",
   "ai-deps:check",

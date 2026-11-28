@@ -161320,7 +161320,7 @@
     ],
     "name": "InAppResultsWire"
    },
-   "source": "services/comms/marketing/api-in-app.ts:297"
+   "source": "services/comms/marketing/api-in-app.ts:298"
   },
   {
    "service": "marketing",
@@ -171820,7 +171820,7 @@
     ],
     "name": "InAppCampaignsWire"
    },
-   "source": "services/comms/marketing/api-in-app.ts:246"
+   "source": "services/comms/marketing/api-in-app.ts:247"
   },
   {
    "service": "marketing",
@@ -229185,7 +229185,7 @@
      "recorded"
     ]
    },
-   "source": "services/comms/marketing/api-in-app.ts:183"
+   "source": "services/comms/marketing/api-in-app.ts:184"
   },
   {
    "service": "marketing",
@@ -229279,7 +229279,7 @@
      "message"
     ]
    },
-   "source": "services/comms/marketing/api-in-app.ts:128"
+   "source": "services/comms/marketing/api-in-app.ts:129"
   },
   {
    "service": "marketing",
@@ -229779,6 +229779,15 @@
      "schema": {
       "type": "string"
      }
+    },
+    {
+     "name": "siteAccess",
+     "wireName": "X-Site-Access",
+     "in": "header",
+     "required": false,
+     "schema": {
+      "type": "string"
+     }
     }
    ],
    "response": {
@@ -229844,7 +229853,7 @@
      "bar"
     ]
    },
-   "source": "services/comms/marketing/api-in-app.ts:368"
+   "source": "services/comms/marketing/api-in-app.ts:372"
   },
   {
    "service": "marketing",

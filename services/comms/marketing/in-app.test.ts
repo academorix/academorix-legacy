@@ -14,7 +14,8 @@ import { getOrm } from "./orm";
  * opt-in in both layers (never a minor, never staff by default), re-checked at every read, in
  * their language with their own first name — never a child's; the member marks only their own
  * send; staff read counts, never a person; the website bar is public, carries no field and no
- * person; another academy sees nothing of it.
+ * person, and shows only on a site open to the visitor (the visibility gate); another academy
+ * sees nothing of it.
  */
 
 const code = async (p: Promise<unknown>) => {
@@ -466,5 +467,46 @@ describe("the academy website's bar (public, R1-100)", () => {
     const b = await marketing.websiteBar({ host: bHost }).catch(() => ({ bar: null }));
     expect(b.bar).toBeNull();
     expect(await code(marketing.websiteBar({ host: "nobody.example.org" }))).toBe("not_found");
+  });
+
+  it("asks the site's visibility gate: a site not open to the visitor shows no bar", async () => {
+    const owner = { authData: W.owner };
+    const shown = await until(
+      () => marketing.websiteBar({ host }),
+      (x) => x.bar !== null,
+    );
+    expect(shown.bar?.body).toBe("Summer camp registration is open");
+    try {
+      // Password: no bar without the visitor's access value (or with a forged one), the bar with it.
+      const password = "Summer-camp-preview-2026";
+      await marketing.saveSiteVisibility(
+        { idempotencyKey: idem(), mode: "password", password },
+        owner,
+      );
+      expect(await marketing.websiteBar({ host })).toEqual({ bar: null });
+      expect(await marketing.websiteBar({ host, siteAccess: "1.forged" })).toEqual({ bar: null });
+      const unlocked = await marketing.siteAccess({ host, password });
+      expect(unlocked.outcome).toBe("ok");
+      const open = await marketing.websiteBar({ host, siteAccess: unlocked.token ?? undefined });
+      expect(open.bar?.body).toBe("Summer camp registration is open");
+      // Maintenance and coming soon: no bar for anyone, the same answer as no bar at all.
+      const until30 = new Date(Date.now() + 86_400_000).toISOString();
+      await marketing.saveSiteVisibility(
+        { idempotencyKey: idem(), mode: "maintenance", maintenanceUntil: until30 },
+        owner,
+      );
+      expect(await marketing.websiteBar({ host })).toEqual({ bar: null });
+      expect(await marketing.websiteBar({ host, siteAccess: unlocked.token ?? undefined })).toEqual(
+        { bar: null },
+      );
+      await marketing.saveSiteVisibility({ idempotencyKey: idem(), mode: "coming_soon" }, owner);
+      expect(await marketing.websiteBar({ host })).toEqual({ bar: null });
+    } finally {
+      await marketing.saveSiteVisibility({ idempotencyKey: idem(), mode: "live" }, owner);
+    }
+    // Live again: the bar as before.
+    expect((await marketing.websiteBar({ host })).bar?.body).toBe(
+      "Summer camp registration is open",
+    );
   });
 });

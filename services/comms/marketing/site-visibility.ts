@@ -80,7 +80,7 @@ export {
  *                                     answers the signed access value the Worker keeps in a cookie
  *
  * The site itself is served only through `siteOpenTo` (site-visibility-gate.ts: resolve, live data,
- * news, forms, pictures, downloads, words): the mode is enforced here, on the API, whatever a page
+ * news, forms, pictures, downloads, words, the website bar): the mode is enforced here, on the API, whatever a page
  * or a Worker does. The password is kept only as a
  * scrypt hash; the PUT and POST that carry it are `sensitive` (no payload in traces) and nothing
  * here logs one. A password-mode site is preview protection, not a security boundary: a website

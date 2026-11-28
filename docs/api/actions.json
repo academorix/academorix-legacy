@@ -52881,9 +52881,9 @@
     "default": false
    },
    "input": {
-    "type": "{ host: Query<\"host\">; locale?: Query<\"locale\">; }",
-    "fields": 2,
-    "hash": "7da740148655"
+    "type": "{ host: Query<\"host\">; locale?: Query<\"locale\">; /** A password-mode site's visitor access value (site-visibility.ts). */ siteAccess?: Header<\"X-Site-Access\">; }",
+    "fields": 3,
+    "hash": "85036ecdd1f1"
    },
    "output": {
     "type": null,

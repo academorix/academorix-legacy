@@ -15,7 +15,8 @@ import { tid } from "./tenant-sql";
  * The gate every public read of an academy's website asks first (site-visibility.ts has the console
  * and the holding page; site-visibility-rule.ts the access value). Its own module, with no import
  * of the site's words, pictures or files, so each of those public reads (resolve, live data, news,
- * forms, pictures, downloads, words) can ask it without an import cycle.
+ * forms, pictures, downloads, words, the website bar) can ask it without an import cycle.
+ * site-visibility-reads.test.ts fails a public endpoint of this service that does not.
  */
 
 export interface VisibilityRow {

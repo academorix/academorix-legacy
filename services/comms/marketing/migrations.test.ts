@@ -71,7 +71,7 @@ describe("marketing migrations", () => {
       "site_preview_grants",
       // queued jobs' input (ACA-2467, migration 45)
       "job_inputs",
-      // website visibility (migration 46)
+      // website visibility (migration 48)
       "site_visibility",
     ];
     for (const t of tenantOwned)

@@ -6642,21 +6642,32 @@ export namespace marketing {
          * request), in the asked language. Only the campaign's own words: no personalisation field is
          * ever filled, nobody is targeted, nothing about the visitor is read or stored. `bar` is null
          * when nothing is showing; a host that isn't an academy site is `not_found`. Rate-limited per IP.
+         * It asks the site's visibility gate first, as every public read of the site does
+         * (site-visibility-gate.ts): a site not open to this visitor (coming soon, maintenance, or
+         * password without a valid access value, `X-Site-Access`) answers `bar: null`, the same as no bar.
          */
         public async websiteBar(params: {
     host: string
     locale?: string
+    /**
+     * A password-mode site's visitor access value (site-visibility.ts).
+     */
+    siteAccess?: string
 }): Promise<{
     bar: PublicWebsiteBarWire | null
 }> {
             // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "x-site-access": params.siteAccess,
+            })
+
             const query = makeRecord<string, string | string[]>({
                 host:   params.host,
                 locale: params.locale,
             })
 
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/sites/bar`, undefined, {query})
+            const resp = await this.baseClient.callTypedAPI("GET", `/sites/bar`, undefined, {headers, query})
             return await resp.json() as {
     bar: PublicWebsiteBarWire | null
 }

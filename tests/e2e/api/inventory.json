@@ -320821,6 +320821,28 @@
      "schema": {
       "type": "string"
      }
+    },
+    {
+     "name": "priceSeen",
+     "wireName": "priceSeen",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "object",
+      "properties": {
+       "amountMinor": {
+        "type": "number"
+       },
+       "currency": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "amountMinor",
+       "currency"
+      ],
+      "name": "MoneyWire"
+     }
     }
    ],
    "response": {
@@ -320890,6 +320912,23 @@
       ]
      },
      "price": {
+      "type": "object",
+      "properties": {
+       "amountMinor": {
+        "type": "number"
+       },
+       "currency": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "amountMinor",
+       "currency"
+      ],
+      "name": "MoneyWire",
+      "nullable": true
+     },
+     "ownPrice": {
       "type": "object",
       "properties": {
        "amountMinor": {
@@ -321063,6 +321102,7 @@
      "venue",
      "status",
      "price",
+     "ownPrice",
      "preferredSlots",
      "payment",
      "note",
@@ -321074,7 +321114,7 @@
     ],
     "name": "PrivateBookingViewWire"
    },
-   "source": "services/academy/scheduling/private-sessions.ts:1145"
+   "source": "services/academy/scheduling/private-sessions.ts:1170"
   },
   {
    "service": "scheduling",
@@ -321204,279 +321244,7 @@
       "name": "MoneyWire",
       "nullable": true
      },
-     "preferredSlots": {
-      "type": "array",
-      "items": {
-       "type": "string"
-      }
-     },
-     "payment": {
-      "type": "object",
-      "properties": {
-       "status": {
-        "type": "string",
-        "enum": [
-         "free",
-         "overdue",
-         "paid",
-         "unpaid",
-         "void"
-        ]
-       },
-       "invoices": {
-        "type": "array",
-        "items": {
-         "type": "object",
-         "properties": {
-          "orderId": {
-           "type": "string"
-          },
-          "invoiceId": {
-           "type": "string",
-           "nullable": true
-          },
-          "invoiceNumber": {
-           "type": "string",
-           "nullable": true
-          },
-          "status": {
-           "type": "string"
-          },
-          "payerName": {
-           "type": "string"
-          },
-          "amount": {
-           "type": "object",
-           "properties": {
-            "amountMinor": {
-             "type": "number"
-            },
-            "currency": {
-             "type": "string"
-            }
-           },
-           "required": [
-            "amountMinor",
-            "currency"
-           ],
-           "name": "MoneyWire"
-          }
-         },
-         "required": [
-          "orderId",
-          "invoiceId",
-          "invoiceNumber",
-          "status",
-          "payerName",
-          "amount"
-         ]
-        }
-       }
-      },
-      "required": [
-       "status",
-       "invoices"
-      ],
-      "nullable": true
-     },
-     "note": {
-      "type": "string",
-      "nullable": true
-     },
-     "cancelReason": {
-      "type": "string",
-      "nullable": true
-     },
-     "lateCancel": {
-      "type": "boolean"
-     },
-     "coachNotCleared": {
-      "type": "boolean"
-     },
-     "can": {
-      "type": "object",
-      "properties": {
-       "cancel": {
-        "type": "boolean"
-       },
-       "markNoShow": {
-        "type": "boolean"
-       },
-       "propose": {
-        "type": "boolean"
-       },
-       "accept": {
-        "type": "boolean"
-       }
-      },
-      "required": [
-       "cancel",
-       "markNoShow",
-       "propose",
-       "accept"
-      ]
-     },
-     "cancelQuote": {
-      "type": "object",
-      "properties": {
-       "freeUntil": {
-        "type": "string"
-       },
-       "late": {
-        "type": "boolean"
-       },
-       "fee": {
-        "type": "object",
-        "properties": {
-         "amountMinor": {
-          "type": "number"
-         },
-         "currency": {
-          "type": "string"
-         }
-        },
-        "required": [
-         "amountMinor",
-         "currency"
-        ],
-        "name": "MoneyWire",
-        "nullable": true
-       }
-      },
-      "required": [
-       "freeUntil",
-       "late",
-       "fee"
-      ],
-      "nullable": true
-     }
-    },
-    "required": [
-     "id",
-     "coach",
-     "athletes",
-     "kind",
-     "startsAt",
-     "endsAt",
-     "venue",
-     "status",
-     "price",
-     "preferredSlots",
-     "payment",
-     "note",
-     "cancelReason",
-     "lateCancel",
-     "coachNotCleared",
-     "can",
-     "cancelQuote"
-    ],
-    "name": "PrivateBookingViewWire"
-   },
-   "source": "services/academy/scheduling/private-sessions.ts:798"
-  },
-  {
-   "service": "scheduling",
-   "endpoint": "markPrivateNoShow",
-   "kind": "typed",
-   "methods": [
-    "PUT"
-   ],
-   "path": "/private-sessions/bookings/:id/no-show",
-   "auth": true,
-   "expose": true,
-   "raw": false,
-   "tags": [],
-   "pathParams": [
-    "id"
-   ],
-   "idempotencyKey": true,
-   "fields": [
-    {
-     "name": "idempotencyKey",
-     "wireName": "Idempotency-Key",
-     "in": "header",
-     "required": true,
-     "schema": {
-      "type": "string"
-     }
-    },
-    {
-     "name": "id",
-     "wireName": "id",
-     "in": "path",
-     "required": true,
-     "schema": {
-      "type": "string"
-     }
-    }
-   ],
-   "response": {
-    "type": "object",
-    "properties": {
-     "id": {
-      "type": "string"
-     },
-     "coach": {
-      "type": "object",
-      "properties": {
-       "staffId": {
-        "type": "string"
-       },
-       "name": {
-        "type": "string"
-       }
-      },
-      "required": [
-       "staffId",
-       "name"
-      ]
-     },
-     "athletes": {
-      "type": "array",
-      "items": {
-       "type": "object",
-       "properties": {
-        "id": {
-         "type": "string"
-        },
-        "name": {
-         "type": "string"
-        }
-       },
-       "required": [
-        "id",
-        "name"
-       ]
-      }
-     },
-     "kind": {
-      "type": "string",
-      "enum": [
-       "one_to_one",
-       "small_group"
-      ]
-     },
-     "startsAt": {
-      "type": "string"
-     },
-     "endsAt": {
-      "type": "string"
-     },
-     "venue": {
-      "type": "string"
-     },
-     "status": {
-      "type": "string",
-      "enum": [
-       "booked",
-       "cancelled",
-       "completed",
-       "no_show",
-       "proposed",
-       "requested"
-      ]
-     },
-     "price": {
+     "ownPrice": {
       "type": "object",
       "properties": {
        "amountMinor": {
@@ -321650,6 +321418,7 @@
      "venue",
      "status",
      "price",
+     "ownPrice",
      "preferredSlots",
      "payment",
      "note",
@@ -321661,7 +321430,314 @@
     ],
     "name": "PrivateBookingViewWire"
    },
-   "source": "services/academy/scheduling/private-sessions.ts:1246"
+   "source": "services/academy/scheduling/private-sessions.ts:823"
+  },
+  {
+   "service": "scheduling",
+   "endpoint": "markPrivateNoShow",
+   "kind": "typed",
+   "methods": [
+    "PUT"
+   ],
+   "path": "/private-sessions/bookings/:id/no-show",
+   "auth": true,
+   "expose": true,
+   "raw": false,
+   "tags": [],
+   "pathParams": [
+    "id"
+   ],
+   "idempotencyKey": true,
+   "fields": [
+    {
+     "name": "idempotencyKey",
+     "wireName": "Idempotency-Key",
+     "in": "header",
+     "required": true,
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "id",
+     "wireName": "id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "response": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "coach": {
+      "type": "object",
+      "properties": {
+       "staffId": {
+        "type": "string"
+       },
+       "name": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "staffId",
+       "name"
+      ]
+     },
+     "athletes": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string"
+        },
+        "name": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "id",
+        "name"
+       ]
+      }
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "one_to_one",
+       "small_group"
+      ]
+     },
+     "startsAt": {
+      "type": "string"
+     },
+     "endsAt": {
+      "type": "string"
+     },
+     "venue": {
+      "type": "string"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "booked",
+       "cancelled",
+       "completed",
+       "no_show",
+       "proposed",
+       "requested"
+      ]
+     },
+     "price": {
+      "type": "object",
+      "properties": {
+       "amountMinor": {
+        "type": "number"
+       },
+       "currency": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "amountMinor",
+       "currency"
+      ],
+      "name": "MoneyWire",
+      "nullable": true
+     },
+     "ownPrice": {
+      "type": "object",
+      "properties": {
+       "amountMinor": {
+        "type": "number"
+       },
+       "currency": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "amountMinor",
+       "currency"
+      ],
+      "name": "MoneyWire",
+      "nullable": true
+     },
+     "preferredSlots": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "payment": {
+      "type": "object",
+      "properties": {
+       "status": {
+        "type": "string",
+        "enum": [
+         "free",
+         "overdue",
+         "paid",
+         "unpaid",
+         "void"
+        ]
+       },
+       "invoices": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "orderId": {
+           "type": "string"
+          },
+          "invoiceId": {
+           "type": "string",
+           "nullable": true
+          },
+          "invoiceNumber": {
+           "type": "string",
+           "nullable": true
+          },
+          "status": {
+           "type": "string"
+          },
+          "payerName": {
+           "type": "string"
+          },
+          "amount": {
+           "type": "object",
+           "properties": {
+            "amountMinor": {
+             "type": "number"
+            },
+            "currency": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "amountMinor",
+            "currency"
+           ],
+           "name": "MoneyWire"
+          }
+         },
+         "required": [
+          "orderId",
+          "invoiceId",
+          "invoiceNumber",
+          "status",
+          "payerName",
+          "amount"
+         ]
+        }
+       }
+      },
+      "required": [
+       "status",
+       "invoices"
+      ],
+      "nullable": true
+     },
+     "note": {
+      "type": "string",
+      "nullable": true
+     },
+     "cancelReason": {
+      "type": "string",
+      "nullable": true
+     },
+     "lateCancel": {
+      "type": "boolean"
+     },
+     "coachNotCleared": {
+      "type": "boolean"
+     },
+     "can": {
+      "type": "object",
+      "properties": {
+       "cancel": {
+        "type": "boolean"
+       },
+       "markNoShow": {
+        "type": "boolean"
+       },
+       "propose": {
+        "type": "boolean"
+       },
+       "accept": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "cancel",
+       "markNoShow",
+       "propose",
+       "accept"
+      ]
+     },
+     "cancelQuote": {
+      "type": "object",
+      "properties": {
+       "freeUntil": {
+        "type": "string"
+       },
+       "late": {
+        "type": "boolean"
+       },
+       "fee": {
+        "type": "object",
+        "properties": {
+         "amountMinor": {
+          "type": "number"
+         },
+         "currency": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "amountMinor",
+         "currency"
+        ],
+        "name": "MoneyWire",
+        "nullable": true
+       }
+      },
+      "required": [
+       "freeUntil",
+       "late",
+       "fee"
+      ],
+      "nullable": true
+     }
+    },
+    "required": [
+     "id",
+     "coach",
+     "athletes",
+     "kind",
+     "startsAt",
+     "endsAt",
+     "venue",
+     "status",
+     "price",
+     "ownPrice",
+     "preferredSlots",
+     "payment",
+     "note",
+     "cancelReason",
+     "lateCancel",
+     "coachNotCleared",
+     "can",
+     "cancelQuote"
+    ],
+    "name": "PrivateBookingViewWire"
+   },
+   "source": "services/academy/scheduling/private-sessions.ts:1292"
   },
   {
    "service": "scheduling",
@@ -321791,6 +321867,23 @@
       "name": "MoneyWire",
       "nullable": true
      },
+     "ownPrice": {
+      "type": "object",
+      "properties": {
+       "amountMinor": {
+        "type": "number"
+       },
+       "currency": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "amountMinor",
+       "currency"
+      ],
+      "name": "MoneyWire",
+      "nullable": true
+     },
      "preferredSlots": {
       "type": "array",
       "items": {
@@ -321948,6 +322041,7 @@
      "venue",
      "status",
      "price",
+     "ownPrice",
      "preferredSlots",
      "payment",
      "note",
@@ -321959,7 +322053,7 @@
     ],
     "name": "PrivateBookingViewWire"
    },
-   "source": "services/academy/scheduling/private-sessions.ts:1062"
+   "source": "services/academy/scheduling/private-sessions.ts:1087"
   },
   {
    "service": "scheduling",
@@ -322137,901 +322231,7 @@
       "name": "MoneyWire",
       "nullable": true
      },
-     "preferredSlots": {
-      "type": "array",
-      "items": {
-       "type": "string"
-      }
-     },
-     "payment": {
-      "type": "object",
-      "properties": {
-       "status": {
-        "type": "string",
-        "enum": [
-         "free",
-         "overdue",
-         "paid",
-         "unpaid",
-         "void"
-        ]
-       },
-       "invoices": {
-        "type": "array",
-        "items": {
-         "type": "object",
-         "properties": {
-          "orderId": {
-           "type": "string"
-          },
-          "invoiceId": {
-           "type": "string",
-           "nullable": true
-          },
-          "invoiceNumber": {
-           "type": "string",
-           "nullable": true
-          },
-          "status": {
-           "type": "string"
-          },
-          "payerName": {
-           "type": "string"
-          },
-          "amount": {
-           "type": "object",
-           "properties": {
-            "amountMinor": {
-             "type": "number"
-            },
-            "currency": {
-             "type": "string"
-            }
-           },
-           "required": [
-            "amountMinor",
-            "currency"
-           ],
-           "name": "MoneyWire"
-          }
-         },
-         "required": [
-          "orderId",
-          "invoiceId",
-          "invoiceNumber",
-          "status",
-          "payerName",
-          "amount"
-         ]
-        }
-       }
-      },
-      "required": [
-       "status",
-       "invoices"
-      ],
-      "nullable": true
-     },
-     "note": {
-      "type": "string",
-      "nullable": true
-     },
-     "cancelReason": {
-      "type": "string",
-      "nullable": true
-     },
-     "lateCancel": {
-      "type": "boolean"
-     },
-     "coachNotCleared": {
-      "type": "boolean"
-     },
-     "can": {
-      "type": "object",
-      "properties": {
-       "cancel": {
-        "type": "boolean"
-       },
-       "markNoShow": {
-        "type": "boolean"
-       },
-       "propose": {
-        "type": "boolean"
-       },
-       "accept": {
-        "type": "boolean"
-       }
-      },
-      "required": [
-       "cancel",
-       "markNoShow",
-       "propose",
-       "accept"
-      ]
-     },
-     "cancelQuote": {
-      "type": "object",
-      "properties": {
-       "freeUntil": {
-        "type": "string"
-       },
-       "late": {
-        "type": "boolean"
-       },
-       "fee": {
-        "type": "object",
-        "properties": {
-         "amountMinor": {
-          "type": "number"
-         },
-         "currency": {
-          "type": "string"
-         }
-        },
-        "required": [
-         "amountMinor",
-         "currency"
-        ],
-        "name": "MoneyWire",
-        "nullable": true
-       }
-      },
-      "required": [
-       "freeUntil",
-       "late",
-       "fee"
-      ],
-      "nullable": true
-     }
-    },
-    "required": [
-     "id",
-     "coach",
-     "athletes",
-     "kind",
-     "startsAt",
-     "endsAt",
-     "venue",
-     "status",
-     "price",
-     "preferredSlots",
-     "payment",
-     "note",
-     "cancelReason",
-     "lateCancel",
-     "coachNotCleared",
-     "can",
-     "cancelQuote"
-    ],
-    "name": "PrivateBookingViewWire"
-   },
-   "source": "services/academy/scheduling/private-sessions.ts:664"
-  },
-  {
-   "service": "scheduling",
-   "endpoint": "savePrivateAvailability",
-   "kind": "typed",
-   "methods": [
-    "PUT"
-   ],
-   "path": "/private-sessions/coaches/:staffId/availability",
-   "auth": true,
-   "expose": true,
-   "raw": false,
-   "tags": [],
-   "pathParams": [
-    "staffId"
-   ],
-   "idempotencyKey": true,
-   "fields": [
-    {
-     "name": "staffId",
-     "wireName": "staffId",
-     "in": "path",
-     "required": true,
-     "schema": {
-      "type": "string"
-     }
-    },
-    {
-     "name": "availability",
-     "wireName": "availability",
-     "in": "body",
-     "required": true,
-     "schema": {
-      "type": "array",
-      "items": {
-       "type": "object",
-       "properties": {
-        "weekday": {
-         "type": "number"
-        },
-        "from": {
-         "type": "string"
-        },
-        "to": {
-         "type": "string"
-        }
-       },
-       "required": [
-        "weekday",
-        "from",
-        "to"
-       ]
-      }
-     }
-    },
-    {
-     "name": "idempotencyKey",
-     "wireName": "Idempotency-Key",
-     "in": "header",
-     "required": true,
-     "schema": {
-      "type": "string"
-     }
-    }
-   ],
-   "response": {
-    "type": "object",
-    "properties": {
-     "staffId": {
-      "type": "string"
-     },
-     "name": {
-      "type": "string"
-     },
-     "sports": {
-      "type": "array",
-      "items": {
-       "type": "string"
-      }
-     },
-     "availability": {
-      "type": "array",
-      "items": {
-       "type": "object",
-       "properties": {
-        "weekday": {
-         "type": "number"
-        },
-        "from": {
-         "type": "string"
-        },
-        "to": {
-         "type": "string"
-        },
-        "branchName": {
-         "type": "string"
-        }
-       },
-       "required": [
-        "weekday",
-        "from",
-        "to",
-        "branchName"
-       ]
-      }
-     },
-     "hourlyRate": {
-      "type": "object",
-      "properties": {
-       "amountMinor": {
-        "type": "number"
-       },
-       "currency": {
-        "type": "string"
-       }
-      },
-      "required": [
-       "amountMinor",
-       "currency"
-      ],
-      "name": "MoneyWire"
-     },
-     "bookedMinutesThisWeek": {
-      "type": "number"
-     },
-     "cleared": {
-      "type": "boolean"
-     }
-    },
-    "required": [
-     "staffId",
-     "name",
-     "sports",
-     "availability",
-     "hourlyRate",
-     "bookedMinutesThisWeek",
-     "cleared"
-    ],
-    "name": "PrivateCoachViewWire"
-   },
-   "source": "services/academy/scheduling/private-sessions.ts:1442"
-  },
-  {
-   "service": "scheduling",
-   "endpoint": "removeAvailabilityException",
-   "kind": "typed",
-   "methods": [
-    "DELETE"
-   ],
-   "path": "/private-sessions/coaches/:staffId/exceptions/:id",
-   "auth": true,
-   "expose": true,
-   "raw": false,
-   "tags": [],
-   "pathParams": [
-    "staffId",
-    "id"
-   ],
-   "idempotencyKey": true,
-   "fields": [
-    {
-     "name": "staffId",
-     "wireName": "staffId",
-     "in": "path",
-     "required": true,
-     "schema": {
-      "type": "string"
-     }
-    },
-    {
-     "name": "id",
-     "wireName": "id",
-     "in": "path",
-     "required": true,
-     "schema": {
-      "type": "string"
-     }
-    },
-    {
-     "name": "idempotencyKey",
-     "wireName": "Idempotency-Key",
-     "in": "header",
-     "required": true,
-     "schema": {
-      "type": "string"
-     }
-    }
-   ],
-   "response": {
-    "type": "object",
-    "properties": {
-     "exceptions": {
-      "type": "array",
-      "items": {
-       "type": "object",
-       "properties": {
-        "id": {
-         "type": "string"
-        },
-        "from": {
-         "type": "string"
-        },
-        "until": {
-         "type": "string"
-        },
-        "reason": {
-         "type": "string",
-         "enum": [
-          "leave",
-          "other",
-          "tournament"
-         ]
-        }
-       },
-       "required": [
-        "id",
-        "from",
-        "until",
-        "reason"
-       ],
-       "name": "AvailabilityExceptionWire"
-      }
-     },
-     "timeZone": {
-      "type": "string"
-     }
-    },
-    "required": [
-     "exceptions",
-     "timeZone"
-    ],
-    "name": "AvailabilityExceptionsWire"
-   },
-   "source": "services/academy/scheduling/private-sessions.ts:1679"
-  },
-  {
-   "service": "scheduling",
-   "endpoint": "availabilityExceptions",
-   "kind": "typed",
-   "methods": [
-    "GET"
-   ],
-   "path": "/private-sessions/coaches/:staffId/exceptions",
-   "auth": true,
-   "expose": true,
-   "raw": false,
-   "tags": [],
-   "pathParams": [
-    "staffId"
-   ],
-   "idempotencyKey": false,
-   "fields": [
-    {
-     "name": "staffId",
-     "wireName": "staffId",
-     "in": "path",
-     "required": true,
-     "schema": {
-      "type": "string"
-     }
-    }
-   ],
-   "response": {
-    "type": "object",
-    "properties": {
-     "exceptions": {
-      "type": "array",
-      "items": {
-       "type": "object",
-       "properties": {
-        "id": {
-         "type": "string"
-        },
-        "from": {
-         "type": "string"
-        },
-        "until": {
-         "type": "string"
-        },
-        "reason": {
-         "type": "string",
-         "enum": [
-          "leave",
-          "other",
-          "tournament"
-         ]
-        }
-       },
-       "required": [
-        "id",
-        "from",
-        "until",
-        "reason"
-       ],
-       "name": "AvailabilityExceptionWire"
-      }
-     },
-     "timeZone": {
-      "type": "string"
-     }
-    },
-    "required": [
-     "exceptions",
-     "timeZone"
-    ],
-    "name": "AvailabilityExceptionsWire"
-   },
-   "source": "services/academy/scheduling/private-sessions.ts:1587"
-  },
-  {
-   "service": "scheduling",
-   "endpoint": "addAvailabilityException",
-   "kind": "typed",
-   "methods": [
-    "POST"
-   ],
-   "path": "/private-sessions/coaches/:staffId/exceptions",
-   "auth": true,
-   "expose": true,
-   "raw": false,
-   "tags": [],
-   "pathParams": [
-    "staffId"
-   ],
-   "idempotencyKey": true,
-   "fields": [
-    {
-     "name": "staffId",
-     "wireName": "staffId",
-     "in": "path",
-     "required": true,
-     "schema": {
-      "type": "string"
-     }
-    },
-    {
-     "name": "from",
-     "wireName": "from",
-     "in": "body",
-     "required": true,
-     "schema": {
-      "type": "string"
-     }
-    },
-    {
-     "name": "until",
-     "wireName": "until",
-     "in": "body",
-     "required": true,
-     "schema": {
-      "type": "string"
-     }
-    },
-    {
-     "name": "reason",
-     "wireName": "reason",
-     "in": "body",
-     "required": true,
-     "schema": {
-      "type": "string"
-     }
-    },
-    {
-     "name": "idempotencyKey",
-     "wireName": "Idempotency-Key",
-     "in": "header",
-     "required": true,
-     "schema": {
-      "type": "string"
-     }
-    }
-   ],
-   "response": {
-    "type": "object",
-    "properties": {
-     "exceptions": {
-      "type": "array",
-      "items": {
-       "type": "object",
-       "properties": {
-        "id": {
-         "type": "string"
-        },
-        "from": {
-         "type": "string"
-        },
-        "until": {
-         "type": "string"
-        },
-        "reason": {
-         "type": "string",
-         "enum": [
-          "leave",
-          "other",
-          "tournament"
-         ]
-        }
-       },
-       "required": [
-        "id",
-        "from",
-        "until",
-        "reason"
-       ],
-       "name": "AvailabilityExceptionWire"
-      }
-     },
-     "timeZone": {
-      "type": "string"
-     }
-    },
-    "required": [
-     "exceptions",
-     "timeZone"
-    ],
-    "name": "AvailabilityExceptionsWire"
-   },
-   "source": "services/academy/scheduling/private-sessions.ts:1617"
-  },
-  {
-   "service": "scheduling",
-   "endpoint": "savePrivateCoach",
-   "kind": "typed",
-   "methods": [
-    "PUT"
-   ],
-   "path": "/private-sessions/coaches/:staffId",
-   "auth": true,
-   "expose": true,
-   "raw": false,
-   "tags": [],
-   "pathParams": [
-    "staffId"
-   ],
-   "idempotencyKey": true,
-   "fields": [
-    {
-     "name": "staffId",
-     "wireName": "staffId",
-     "in": "path",
-     "required": true,
-     "schema": {
-      "type": "string"
-     }
-    },
-    {
-     "name": "availability",
-     "wireName": "availability",
-     "in": "body",
-     "required": true,
-     "schema": {
-      "type": "array",
-      "items": {
-       "type": "object",
-       "properties": {
-        "weekday": {
-         "type": "number"
-        },
-        "from": {
-         "type": "string"
-        },
-        "to": {
-         "type": "string"
-        }
-       },
-       "required": [
-        "weekday",
-        "from",
-        "to"
-       ]
-      }
-     }
-    },
-    {
-     "name": "hourlyRate",
-     "wireName": "hourlyRate",
-     "in": "body",
-     "required": true,
-     "schema": {
-      "type": "object",
-      "properties": {
-       "amountMinor": {
-        "type": "number"
-       },
-       "currency": {
-        "type": "string"
-       }
-      },
-      "required": [
-       "amountMinor",
-       "currency"
-      ],
-      "name": "MoneyWire"
-     }
-    },
-    {
-     "name": "idempotencyKey",
-     "wireName": "Idempotency-Key",
-     "in": "header",
-     "required": true,
-     "schema": {
-      "type": "string"
-     }
-    }
-   ],
-   "response": {
-    "type": "object",
-    "properties": {
-     "staffId": {
-      "type": "string"
-     },
-     "name": {
-      "type": "string"
-     },
-     "sports": {
-      "type": "array",
-      "items": {
-       "type": "string"
-      }
-     },
-     "availability": {
-      "type": "array",
-      "items": {
-       "type": "object",
-       "properties": {
-        "weekday": {
-         "type": "number"
-        },
-        "from": {
-         "type": "string"
-        },
-        "to": {
-         "type": "string"
-        },
-        "branchName": {
-         "type": "string"
-        }
-       },
-       "required": [
-        "weekday",
-        "from",
-        "to",
-        "branchName"
-       ]
-      }
-     },
-     "hourlyRate": {
-      "type": "object",
-      "properties": {
-       "amountMinor": {
-        "type": "number"
-       },
-       "currency": {
-        "type": "string"
-       }
-      },
-      "required": [
-       "amountMinor",
-       "currency"
-      ],
-      "name": "MoneyWire"
-     },
-     "bookedMinutesThisWeek": {
-      "type": "number"
-     },
-     "cleared": {
-      "type": "boolean"
-     }
-    },
-    "required": [
-     "staffId",
-     "name",
-     "sports",
-     "availability",
-     "hourlyRate",
-     "bookedMinutesThisWeek",
-     "cleared"
-    ],
-    "name": "PrivateCoachViewWire"
-   },
-   "source": "services/academy/scheduling/private-sessions.ts:1334"
-  },
-  {
-   "service": "scheduling",
-   "endpoint": "requestPrivateSession",
-   "kind": "typed",
-   "methods": [
-    "POST"
-   ],
-   "path": "/private-sessions/requests",
-   "auth": true,
-   "expose": true,
-   "raw": false,
-   "tags": [],
-   "pathParams": [],
-   "idempotencyKey": true,
-   "fields": [
-    {
-     "name": "staffId",
-     "wireName": "staffId",
-     "in": "body",
-     "required": true,
-     "schema": {
-      "type": "string"
-     }
-    },
-    {
-     "name": "athleteIds",
-     "wireName": "athleteIds",
-     "in": "body",
-     "required": true,
-     "schema": {
-      "type": "array",
-      "items": {
-       "type": "string"
-      }
-     }
-    },
-    {
-     "name": "preferredSlots",
-     "wireName": "preferredSlots",
-     "in": "body",
-     "required": true,
-     "schema": {
-      "type": "array",
-      "items": {
-       "type": "string"
-      }
-     }
-    },
-    {
-     "name": "durationMinutes",
-     "wireName": "durationMinutes",
-     "in": "body",
-     "required": true,
-     "schema": {
-      "type": "number"
-     }
-    },
-    {
-     "name": "note",
-     "wireName": "note",
-     "in": "body",
-     "required": false,
-     "schema": {
-      "type": "string",
-      "nullable": true
-     }
-    },
-    {
-     "name": "idempotencyKey",
-     "wireName": "Idempotency-Key",
-     "in": "header",
-     "required": true,
-     "schema": {
-      "type": "string"
-     }
-    }
-   ],
-   "response": {
-    "type": "object",
-    "properties": {
-     "id": {
-      "type": "string"
-     },
-     "coach": {
-      "type": "object",
-      "properties": {
-       "staffId": {
-        "type": "string"
-       },
-       "name": {
-        "type": "string"
-       }
-      },
-      "required": [
-       "staffId",
-       "name"
-      ]
-     },
-     "athletes": {
-      "type": "array",
-      "items": {
-       "type": "object",
-       "properties": {
-        "id": {
-         "type": "string"
-        },
-        "name": {
-         "type": "string"
-        }
-       },
-       "required": [
-        "id",
-        "name"
-       ]
-      }
-     },
-     "kind": {
-      "type": "string",
-      "enum": [
-       "one_to_one",
-       "small_group"
-      ]
-     },
-     "startsAt": {
-      "type": "string"
-     },
-     "endsAt": {
-      "type": "string"
-     },
-     "venue": {
-      "type": "string"
-     },
-     "status": {
-      "type": "string",
-      "enum": [
-       "booked",
-       "cancelled",
-       "completed",
-       "no_show",
-       "proposed",
-       "requested"
-      ]
-     },
-     "price": {
+     "ownPrice": {
       "type": "object",
       "properties": {
        "amountMinor": {
@@ -323205,6 +322405,7 @@
      "venue",
      "status",
      "price",
+     "ownPrice",
      "preferredSlots",
      "payment",
      "note",
@@ -323216,7 +322417,936 @@
     ],
     "name": "PrivateBookingViewWire"
    },
-   "source": "services/academy/scheduling/private-sessions.ts:916"
+   "source": "services/academy/scheduling/private-sessions.ts:689"
+  },
+  {
+   "service": "scheduling",
+   "endpoint": "savePrivateAvailability",
+   "kind": "typed",
+   "methods": [
+    "PUT"
+   ],
+   "path": "/private-sessions/coaches/:staffId/availability",
+   "auth": true,
+   "expose": true,
+   "raw": false,
+   "tags": [],
+   "pathParams": [
+    "staffId"
+   ],
+   "idempotencyKey": true,
+   "fields": [
+    {
+     "name": "staffId",
+     "wireName": "staffId",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "availability",
+     "wireName": "availability",
+     "in": "body",
+     "required": true,
+     "schema": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "weekday": {
+         "type": "number"
+        },
+        "from": {
+         "type": "string"
+        },
+        "to": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "weekday",
+        "from",
+        "to"
+       ]
+      }
+     }
+    },
+    {
+     "name": "idempotencyKey",
+     "wireName": "Idempotency-Key",
+     "in": "header",
+     "required": true,
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "response": {
+    "type": "object",
+    "properties": {
+     "staffId": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "sports": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "availability": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "weekday": {
+         "type": "number"
+        },
+        "from": {
+         "type": "string"
+        },
+        "to": {
+         "type": "string"
+        },
+        "branchName": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "weekday",
+        "from",
+        "to",
+        "branchName"
+       ]
+      }
+     },
+     "hourlyRate": {
+      "type": "object",
+      "properties": {
+       "amountMinor": {
+        "type": "number"
+       },
+       "currency": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "amountMinor",
+       "currency"
+      ],
+      "name": "MoneyWire"
+     },
+     "bookedMinutesThisWeek": {
+      "type": "number"
+     },
+     "cleared": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "staffId",
+     "name",
+     "sports",
+     "availability",
+     "hourlyRate",
+     "bookedMinutesThisWeek",
+     "cleared"
+    ],
+    "name": "PrivateCoachViewWire"
+   },
+   "source": "services/academy/scheduling/private-sessions.ts:1488"
+  },
+  {
+   "service": "scheduling",
+   "endpoint": "removeAvailabilityException",
+   "kind": "typed",
+   "methods": [
+    "DELETE"
+   ],
+   "path": "/private-sessions/coaches/:staffId/exceptions/:id",
+   "auth": true,
+   "expose": true,
+   "raw": false,
+   "tags": [],
+   "pathParams": [
+    "staffId",
+    "id"
+   ],
+   "idempotencyKey": true,
+   "fields": [
+    {
+     "name": "staffId",
+     "wireName": "staffId",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "id",
+     "wireName": "id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "idempotencyKey",
+     "wireName": "Idempotency-Key",
+     "in": "header",
+     "required": true,
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "response": {
+    "type": "object",
+    "properties": {
+     "exceptions": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string"
+        },
+        "from": {
+         "type": "string"
+        },
+        "until": {
+         "type": "string"
+        },
+        "reason": {
+         "type": "string",
+         "enum": [
+          "leave",
+          "other",
+          "tournament"
+         ]
+        }
+       },
+       "required": [
+        "id",
+        "from",
+        "until",
+        "reason"
+       ],
+       "name": "AvailabilityExceptionWire"
+      }
+     },
+     "timeZone": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "exceptions",
+     "timeZone"
+    ],
+    "name": "AvailabilityExceptionsWire"
+   },
+   "source": "services/academy/scheduling/private-sessions.ts:1725"
+  },
+  {
+   "service": "scheduling",
+   "endpoint": "availabilityExceptions",
+   "kind": "typed",
+   "methods": [
+    "GET"
+   ],
+   "path": "/private-sessions/coaches/:staffId/exceptions",
+   "auth": true,
+   "expose": true,
+   "raw": false,
+   "tags": [],
+   "pathParams": [
+    "staffId"
+   ],
+   "idempotencyKey": false,
+   "fields": [
+    {
+     "name": "staffId",
+     "wireName": "staffId",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "response": {
+    "type": "object",
+    "properties": {
+     "exceptions": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string"
+        },
+        "from": {
+         "type": "string"
+        },
+        "until": {
+         "type": "string"
+        },
+        "reason": {
+         "type": "string",
+         "enum": [
+          "leave",
+          "other",
+          "tournament"
+         ]
+        }
+       },
+       "required": [
+        "id",
+        "from",
+        "until",
+        "reason"
+       ],
+       "name": "AvailabilityExceptionWire"
+      }
+     },
+     "timeZone": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "exceptions",
+     "timeZone"
+    ],
+    "name": "AvailabilityExceptionsWire"
+   },
+   "source": "services/academy/scheduling/private-sessions.ts:1633"
+  },
+  {
+   "service": "scheduling",
+   "endpoint": "addAvailabilityException",
+   "kind": "typed",
+   "methods": [
+    "POST"
+   ],
+   "path": "/private-sessions/coaches/:staffId/exceptions",
+   "auth": true,
+   "expose": true,
+   "raw": false,
+   "tags": [],
+   "pathParams": [
+    "staffId"
+   ],
+   "idempotencyKey": true,
+   "fields": [
+    {
+     "name": "staffId",
+     "wireName": "staffId",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "from",
+     "wireName": "from",
+     "in": "body",
+     "required": true,
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "until",
+     "wireName": "until",
+     "in": "body",
+     "required": true,
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "reason",
+     "wireName": "reason",
+     "in": "body",
+     "required": true,
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "idempotencyKey",
+     "wireName": "Idempotency-Key",
+     "in": "header",
+     "required": true,
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "response": {
+    "type": "object",
+    "properties": {
+     "exceptions": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string"
+        },
+        "from": {
+         "type": "string"
+        },
+        "until": {
+         "type": "string"
+        },
+        "reason": {
+         "type": "string",
+         "enum": [
+          "leave",
+          "other",
+          "tournament"
+         ]
+        }
+       },
+       "required": [
+        "id",
+        "from",
+        "until",
+        "reason"
+       ],
+       "name": "AvailabilityExceptionWire"
+      }
+     },
+     "timeZone": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "exceptions",
+     "timeZone"
+    ],
+    "name": "AvailabilityExceptionsWire"
+   },
+   "source": "services/academy/scheduling/private-sessions.ts:1663"
+  },
+  {
+   "service": "scheduling",
+   "endpoint": "savePrivateCoach",
+   "kind": "typed",
+   "methods": [
+    "PUT"
+   ],
+   "path": "/private-sessions/coaches/:staffId",
+   "auth": true,
+   "expose": true,
+   "raw": false,
+   "tags": [],
+   "pathParams": [
+    "staffId"
+   ],
+   "idempotencyKey": true,
+   "fields": [
+    {
+     "name": "staffId",
+     "wireName": "staffId",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "availability",
+     "wireName": "availability",
+     "in": "body",
+     "required": true,
+     "schema": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "weekday": {
+         "type": "number"
+        },
+        "from": {
+         "type": "string"
+        },
+        "to": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "weekday",
+        "from",
+        "to"
+       ]
+      }
+     }
+    },
+    {
+     "name": "hourlyRate",
+     "wireName": "hourlyRate",
+     "in": "body",
+     "required": true,
+     "schema": {
+      "type": "object",
+      "properties": {
+       "amountMinor": {
+        "type": "number"
+       },
+       "currency": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "amountMinor",
+       "currency"
+      ],
+      "name": "MoneyWire"
+     }
+    },
+    {
+     "name": "idempotencyKey",
+     "wireName": "Idempotency-Key",
+     "in": "header",
+     "required": true,
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "response": {
+    "type": "object",
+    "properties": {
+     "staffId": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "sports": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "availability": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "weekday": {
+         "type": "number"
+        },
+        "from": {
+         "type": "string"
+        },
+        "to": {
+         "type": "string"
+        },
+        "branchName": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "weekday",
+        "from",
+        "to",
+        "branchName"
+       ]
+      }
+     },
+     "hourlyRate": {
+      "type": "object",
+      "properties": {
+       "amountMinor": {
+        "type": "number"
+       },
+       "currency": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "amountMinor",
+       "currency"
+      ],
+      "name": "MoneyWire"
+     },
+     "bookedMinutesThisWeek": {
+      "type": "number"
+     },
+     "cleared": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "staffId",
+     "name",
+     "sports",
+     "availability",
+     "hourlyRate",
+     "bookedMinutesThisWeek",
+     "cleared"
+    ],
+    "name": "PrivateCoachViewWire"
+   },
+   "source": "services/academy/scheduling/private-sessions.ts:1380"
+  },
+  {
+   "service": "scheduling",
+   "endpoint": "requestPrivateSession",
+   "kind": "typed",
+   "methods": [
+    "POST"
+   ],
+   "path": "/private-sessions/requests",
+   "auth": true,
+   "expose": true,
+   "raw": false,
+   "tags": [],
+   "pathParams": [],
+   "idempotencyKey": true,
+   "fields": [
+    {
+     "name": "staffId",
+     "wireName": "staffId",
+     "in": "body",
+     "required": true,
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "athleteIds",
+     "wireName": "athleteIds",
+     "in": "body",
+     "required": true,
+     "schema": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    {
+     "name": "preferredSlots",
+     "wireName": "preferredSlots",
+     "in": "body",
+     "required": true,
+     "schema": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    {
+     "name": "durationMinutes",
+     "wireName": "durationMinutes",
+     "in": "body",
+     "required": true,
+     "schema": {
+      "type": "number"
+     }
+    },
+    {
+     "name": "note",
+     "wireName": "note",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "string",
+      "nullable": true
+     }
+    },
+    {
+     "name": "idempotencyKey",
+     "wireName": "Idempotency-Key",
+     "in": "header",
+     "required": true,
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "response": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "coach": {
+      "type": "object",
+      "properties": {
+       "staffId": {
+        "type": "string"
+       },
+       "name": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "staffId",
+       "name"
+      ]
+     },
+     "athletes": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string"
+        },
+        "name": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "id",
+        "name"
+       ]
+      }
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "one_to_one",
+       "small_group"
+      ]
+     },
+     "startsAt": {
+      "type": "string"
+     },
+     "endsAt": {
+      "type": "string"
+     },
+     "venue": {
+      "type": "string"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "booked",
+       "cancelled",
+       "completed",
+       "no_show",
+       "proposed",
+       "requested"
+      ]
+     },
+     "price": {
+      "type": "object",
+      "properties": {
+       "amountMinor": {
+        "type": "number"
+       },
+       "currency": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "amountMinor",
+       "currency"
+      ],
+      "name": "MoneyWire",
+      "nullable": true
+     },
+     "ownPrice": {
+      "type": "object",
+      "properties": {
+       "amountMinor": {
+        "type": "number"
+       },
+       "currency": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "amountMinor",
+       "currency"
+      ],
+      "name": "MoneyWire",
+      "nullable": true
+     },
+     "preferredSlots": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "payment": {
+      "type": "object",
+      "properties": {
+       "status": {
+        "type": "string",
+        "enum": [
+         "free",
+         "overdue",
+         "paid",
+         "unpaid",
+         "void"
+        ]
+       },
+       "invoices": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "orderId": {
+           "type": "string"
+          },
+          "invoiceId": {
+           "type": "string",
+           "nullable": true
+          },
+          "invoiceNumber": {
+           "type": "string",
+           "nullable": true
+          },
+          "status": {
+           "type": "string"
+          },
+          "payerName": {
+           "type": "string"
+          },
+          "amount": {
+           "type": "object",
+           "properties": {
+            "amountMinor": {
+             "type": "number"
+            },
+            "currency": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "amountMinor",
+            "currency"
+           ],
+           "name": "MoneyWire"
+          }
+         },
+         "required": [
+          "orderId",
+          "invoiceId",
+          "invoiceNumber",
+          "status",
+          "payerName",
+          "amount"
+         ]
+        }
+       }
+      },
+      "required": [
+       "status",
+       "invoices"
+      ],
+      "nullable": true
+     },
+     "note": {
+      "type": "string",
+      "nullable": true
+     },
+     "cancelReason": {
+      "type": "string",
+      "nullable": true
+     },
+     "lateCancel": {
+      "type": "boolean"
+     },
+     "coachNotCleared": {
+      "type": "boolean"
+     },
+     "can": {
+      "type": "object",
+      "properties": {
+       "cancel": {
+        "type": "boolean"
+       },
+       "markNoShow": {
+        "type": "boolean"
+       },
+       "propose": {
+        "type": "boolean"
+       },
+       "accept": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "cancel",
+       "markNoShow",
+       "propose",
+       "accept"
+      ]
+     },
+     "cancelQuote": {
+      "type": "object",
+      "properties": {
+       "freeUntil": {
+        "type": "string"
+       },
+       "late": {
+        "type": "boolean"
+       },
+       "fee": {
+        "type": "object",
+        "properties": {
+         "amountMinor": {
+          "type": "number"
+         },
+         "currency": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "amountMinor",
+         "currency"
+        ],
+        "name": "MoneyWire",
+        "nullable": true
+       }
+      },
+      "required": [
+       "freeUntil",
+       "late",
+       "fee"
+      ],
+      "nullable": true
+     }
+    },
+    "required": [
+     "id",
+     "coach",
+     "athletes",
+     "kind",
+     "startsAt",
+     "endsAt",
+     "venue",
+     "status",
+     "price",
+     "ownPrice",
+     "preferredSlots",
+     "payment",
+     "note",
+     "cancelReason",
+     "lateCancel",
+     "coachNotCleared",
+     "can",
+     "cancelQuote"
+    ],
+    "name": "PrivateBookingViewWire"
+   },
+   "source": "services/academy/scheduling/private-sessions.ts:941"
   },
   {
    "service": "scheduling",
@@ -323399,6 +323529,23 @@
          "name": "MoneyWire",
          "nullable": true
         },
+        "ownPrice": {
+         "type": "object",
+         "properties": {
+          "amountMinor": {
+           "type": "number"
+          },
+          "currency": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "amountMinor",
+          "currency"
+         ],
+         "name": "MoneyWire",
+         "nullable": true
+        },
         "preferredSlots": {
          "type": "array",
          "items": {
@@ -323545,6 +323692,7 @@
         "venue",
         "status",
         "price",
+        "ownPrice",
         "preferredSlots",
         "payment",
         "note",
@@ -323607,7 +323755,7 @@
     ],
     "name": "PrivateSessionsBoardWire"
    },
-   "source": "services/academy/scheduling/private-sessions.ts:573"
+   "source": "services/academy/scheduling/private-sessions.ts:598"
   },
   {
    "service": "scheduling",

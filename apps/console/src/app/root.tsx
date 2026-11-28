@@ -31,9 +31,9 @@ import { ConsoleRefine } from "@/components/dashboard/refine";
 import { RouteGate } from "@/components/dashboard/route-gate";
 import { SpotIllustration } from "@/components/dashboard/spot-illustration";
 import { ConsoleShell } from "@/components/dashboard/shell";
-import { SetupVisitProvider } from "@/components/dashboard/setup/setup-visit";
 import { setMemoryScope } from "@/components/dashboard/crud";
 import { FeedbackSettingsSync, PreferencesSync, TableLayoutSync } from "@/components/platform";
+import { StripProvider } from "@/components/platform/shell/strip-state";
 import { DesktopWelcomeGate } from "@/components/onboarding/desktop-welcome-gate";
 import { JourneyAutoOpen } from "@/components/onboarding/journey-gate";
 import { SecondFactorPromptHost } from "@/components/security/second-factor-prompt";
@@ -245,9 +245,10 @@ export function ConsoleGate() {
               <JourneyAutoOpen />
               {/* One page-help drawer for the console (PageHelp ⓘ, FieldHelp "Learn more"). */}
               <PageHelpProvider>
-                {/* Set-up mode, one decision per page visit; the first is waited for (at most
-                    the boot wait) here, so the shell paints with its set-up strip in place. */}
-                <SetupVisitProvider
+                {/* The app strip (and set-up mode), one decision per page visit: painted at once
+                    from the answer kept on this device; only a first visit here waits (at most the
+                    boot wait) behind the loading screen, so the frame paints with its strip in place. */}
+                <StripProvider
                   hold={<FullScreenSpinner label={t("console.common.loading.console")} />}
                 >
                   {shellV2 ? (
@@ -257,7 +258,7 @@ export function ConsoleGate() {
                   ) : (
                     <ConsoleShell>{routes}</ConsoleShell>
                   )}
-                </SetupVisitProvider>
+                </StripProvider>
               </PageHelpProvider>
             </UiToolsProvider>
           </AssistantProvider>

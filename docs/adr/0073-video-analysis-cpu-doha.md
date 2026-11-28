@@ -304,7 +304,7 @@ original.
    the worker hold the same table and its SHA-256 (canonical JSON); the worker refuses another version or
    hash (`blur_version_unknown`). A changed parameter is a new version and old copies are never reused.
 6. **Per-job log.** The GPU job row records its `blur_id` and the `blur_version` it ran on; every
-   match job and every trial day's analysis job records `consent_snapshot` / `consent_read_at` (decision 8).
+   match job and every trial day's analysis job records `consent_record` / `consent_read_at` (decision 8).
 7. **Short-lived copies.** A blurred copy is usable 20 hours after its job finished (under the 1-day
    lifecycle on `derived/`), then the poll removes it; it goes with its match or trial session too.
 8. **Consent gate (V3).** Who a job may identify is read server-side when it starts and kept on the job

@@ -281,6 +281,11 @@ environments) is the hard ceiling.
 
 ## 12. Turn the runner to `batch` (staging) and smoke test
 
+> **History only.** `"batch"` is refused by the service whatever is wired (`video_batch_runner_refused`,
+> the Doha blur rule of 28 Nov 2026: no runner outside Doha reads an original, and video is never
+> processed on AWS). Steps 12 and 13 describe the superseded design; do not run them. The pilot's
+> switch is `docs/runbooks/vision-pilot.md`.
+
 1. Operator console (`staging.ops.academorix.com`) → **Flags** → `video.analysis.runner` → global
    override **`batch`** → reason "video worker smoke test".
 2. On a test academy with `video.analysis` on, as a coach: start an analysis for a fixture and
@@ -427,7 +432,7 @@ no job exists, every runner flag stays `"fake"` and both new switches stay off.
 | Runner `"cloudrun-gpu"` for every kind (`video.analysis.runner`, `video.highlights.runner`, `video.skills.runner`, `video.trialDay.runner`) | `runner-choice.ts`, `cloudrun-config.ts` (`gpuRuntime`, `cloudRunSelection`), the same `CloudRunJobRunner` | Refused unless the server reads `video.privacy.assessmentSigned` **and** `video.privacy.gpuTransferAssessed` (mirrors `gpu_transfer_assessed`), the environment has its GPU job ids in `services/lib/env-config.ts` `VIDEO_GPU_JOBS_BY_ENV_NAME` (empty; project id, project number, job name, all public) and the allowance is registered. Job rows store `"cloudrun-gpu"` |
 | US fallback | `video.gpu.usFallback` (global, off) | Off: the EU job only. On: the US job when the EU job refuses a run for capacity (429, `RESOURCE_EXHAUSTED`, `UNAVAILABLE`; never a permission error), or while the EU job isn't wired |
 | Regions | `cloudrun-client.ts` | The CPU job may only be in me-central1; a GPU client only in europe-west4 or us-central1, asked for exactly; an execution is accepted only under its own job, region and the project id or the configured project number |
-| Signed URL | `batch-runner.ts` `start`, `services/platform/files/video-job-ttl.ts` | The GPU job's one GET URL lives 15 minutes (the CPU job keeps the hour), signed keylessly by the API's service account (IAM `signBlob`) |
+| Signed URL | `batch-runner.ts` `start` / `input` (`attemptInput`), `services/platform/files/video-job-ttl.ts` | Every worker link lives 15 minutes, the CPU job's included (V4; a read that outlasts it asks `input` again). The GPU job's one GET is of the head-blurred copy in `derived/` (the Doha blur pass, below), never the original; only the Doha CPU job is given links of `raw/`. Signed keylessly by the API's service account (IAM `signBlob`) |
 | Worker | `worker/batch.py` signed-url mode, `Dockerfile.gpu` | One https Cloud Storage URL only, read into `/scratch` (RAM), TMPDIR there too, only `result.json` and a clip job's MP4s uploaded (never to `raw/`), every entry under `/scratch` deleted in a `finally` (also on SIGTERM). `/scratch` must be a mounted volume (`os.path.ismount`): a plain directory of the image's disk stops the job before `start`, so nothing is read |
 | Disclosure | `processing-place.ts` (`processedIn`), `processed-in-reads.ts`, `ProcessedInNotice` (console, mobile) | "Analysed on secure servers in the EU" (or "in the US") beside every video analysis output: match review (only with results), the phone's results, who is who and family summary, highlight reels, skills scores and boards, trial-day sessions, trialists and clips; only from the succeeded run whose result is shown; nothing for Doha, the demo engine or a run that has not succeeded. The second line says the video stays stored in Qatar (Doha) |
 | Build-context guard | `workers/video-analysis/.dockerignore`, `tests/test_build_context.py` | No footage, weights, data or `.env*` file can reach any worker image; Dockerfiles copy code only |
@@ -468,7 +473,7 @@ this branch changes no Terraform.
   lifecycle on `derived/` is the backstop.
 - Outputs of every job are create-only signed PUTs under `derived/…/<attempt>/`; a 412 from GCS means
   something tried to overwrite an output and is a bug to report, not to retry around.
-- Consent (V3): a match job keeps the consent it ran under (`video_jobs.consent_snapshot`, read when the
+- Consent (V3): a match job keeps the consent it ran under (`video_jobs.consent_record`, read when the
   job was created and again at the worker's start; ids, shirt numbers and a count). The worker's spec
   lists only the consented players' numbers (`squadNumbers`; empty means no number of ours is kept). A
   trial upload with no consented trialist answers "No trialist on this session has a video consent
@@ -502,8 +507,10 @@ signs the assessment.
   US") wherever such a result or its analysis is shown. The privacy notice and the DPA name the
   processing place ([PUBLISH WHEN VIDEO GOES LIVE] items of the v1.1 processing addendum draft).
 - **Transient processing (GPU job):** at its signed `start` the worker gets one short-lived V4 signed
-  URL (15 minutes, signed keylessly through IAM `signBlob` by the API's own service account) for the one
-  `raw/` object of its job. The GPU job's own service account can read no video (no grant on `raw/`).
+  URL (15 minutes, signed keylessly through IAM `signBlob` by the API's own service account) for the
+  head-blurred, soundless copy of its job's video in `derived/`, made first in Doha by the blur pass
+  (DPIA section 17b); never a URL of the original in `raw/`, which only the Doha CPU job reads. The GPU
+  job's own service account can read no video (no grant on `raw/`).
   The worker streams the video into `/scratch`, an in-memory `emptyDir` (RAM only, part of the task's
   32 GiB, never a disk), analyses it, uploads `result.json` (and a clip job's named MP4s) to Doha
   through 15-minute signed PUT URLs, and deletes everything under `/scratch` in a `finally` block,
@@ -519,9 +526,12 @@ signs the assessment.
 - **Logs:** Cloud Logging for the job, step names and error codes only (no URL, no spec field, no
   result number, no video content).
 - **Retention of outputs:** everything a job writes is deleted when the job settles, whatever the
-  outcome; the poll's sweep deletes it again 20 minutes later (after the last upload URL expired) and
-  records it; deleting a match deletes its jobs' outputs; erasing an academy deletes its whole
-  `video-jobs/` prefix. Raw video 30 days after upload (ADR 0041); derived numbers per the academy's
+  outcome, except a succeeded blur job's `blurred.mp4`, kept 20 hours for its GPU job (the 1-day
+  lifecycle on `derived/` is the backstop); the poll's sweep deletes outputs again 20 minutes later
+  (after the last upload URL expired) and records it; deleting a match, a trial session or a skills
+  attempt deletes its jobs' outputs and its blurred copies; a skills consent withdrawal deletes the
+  athlete's blurred copies at once; erasing an academy deletes its `raw/<tenant>/` and
+  `derived/<tenant>/` prefixes. Raw video 30 days after upload (ADR 0041); derived numbers per the academy's
   retention.
 - **Model weights:** the generic RF-DETR Small COCO checkpoint (Apache-2.0, ADR 0042 and 0073), stored
   in the Doha models bucket and downloaded by the job at start (SHA-256 checked); never baked into an

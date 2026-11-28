@@ -605,6 +605,11 @@ The rule (section 4) is not configurable. It holds at each layer:
    mirrored in the worker).
 6. **What leaves.** The worker never receives an athlete id, a name or a reusable URL; the AI
    provider never receives a frame.
+7. **The GPU input is head-blurred first (phase B, section 17b).** Before a GPU job may read
+   anything, a CPU job in Doha blurs the head area of every person box (derived from the body box;
+   still no face detector, face landmark or face embedding) and drops the audio. The GPU job is given
+   only that copy, never the original (`blur-rules.ts` `gpuBlurRefusal`, `batch-runner.ts`
+   `attemptInput`: only the Doha CPU job reads `raw/`).
 
 ### 17.5 Processors and locations
 
@@ -613,7 +618,7 @@ The rule (section 4) is not configurable. It holds at each layer:
 | Google Cloud (Cloud Storage, via `platform/files`) | Raw video, clips, reels | me-central1 (Doha) | Images of children, staff, opponents | Private bucket, encryption at rest, TLS only, resumable upload sessions per object, signed URLs only. The video bucket (`video.storage.provider` = `"gcs"`) is not built yet |
 | Google Cloud (Postgres for the backend) | Structured video data | me-central1 (Doha), with the backend | Track ids, numbers, links to athletes | Existing processor |
 | Google Cloud (Cloud Run job, Artifact Registry, Cloud Logging) | Analysis on CPU | me-central1 (Doha) only; no fallback region | Images of children for the life of a job | **Not built, not live** (ADR 0073). Add the row to `docs/policies/sub-processors.md` and DPA Annex C before any real runner goes on |
-| Google Cloud (GPU Cloud Run job, EU Artifact Registry, Cloud Logging), section 17a | Analysis on GPU (runner `"cloudrun-gpu"`) | Processing in europe-west4 (the Netherlands); us-central1 only as the declared fallback, off by default; **nothing stored there** | Images of children in RAM for the life of a job (one transient copy) | **DRAFT, not built in any environment, not live**; refused unless `video.privacy.assessmentSigned` and `video.privacy.gpuTransferAssessed` are on. Same sub-processor (Google Cloud), new processing locations: the v1.1 processing addendum's [PUBLISH WHEN VIDEO GOES LIVE] items |
+| Google Cloud (GPU Cloud Run job, EU Artifact Registry, Cloud Logging), section 17a | Analysis on GPU (runner `"cloudrun-gpu"`) | Processing in europe-west4 (the Netherlands); us-central1 only as the declared fallback, off by default; **nothing stored there** | Head-blurred, soundless images of children in RAM for the life of a job (one transient copy of the blurred video made in Doha first, section 17b; never the original) | **DRAFT, not built in any environment, not live**; refused unless `video.privacy.assessmentSigned` and `video.privacy.gpuTransferAssessed` are on. Same sub-processor (Google Cloud), new processing locations: the v1.1 processing addendum's [PUBLISH WHEN VIDEO GOES LIVE] items |
 | Text step under the AI addendum (not video) | Text summaries and "Ask about this match" | as the AI addendum states (Anthropic Claude API, United States; Amazon Bedrock, eu-north-1, only while `ai.provider.bedrock` is on) | Numbers, events, a consented child's first name; never a frame | Assessed in the AI addendum and its sign pack (parts A, B, D), not here |
 | Camera partner, live ingest service | 5b / 5c | — | — | **Not chosen.** Needs this assessment updated and re-signed |
 | Amazon Web Services (the AWS Batch design of ADR 0045) | — | — | none | **Superseded** by ADR 0073; never deployed; no video goes to AWS |
@@ -647,15 +652,17 @@ a draft for the owner and counsel (ACA-866); it does not change the Doha-only ru
 | --- | --- | --- |
 | Storage of raw video, clips, results, weights, logs of record | Google Cloud me-central1 (Doha) | Unchanged: Doha only. No bucket, disk or database outside Doha |
 | Processing | CPU Cloud Run job, me-central1 | The CPU job **or** the GPU Cloud Run job in **europe-west4** (NVIDIA L4); **us-central1** only as the declared fallback (`video.gpu.usFallback`, off by default) |
-| What leaves Doha | Nothing | One transient copy of the one video of a job, read into RAM by the GPU job, deleted when the job ends; the job's numbers come back to Doha |
+| What leaves Doha | Nothing | One transient copy of the head-blurred, soundless copy of the one video of a job (made first by the Doha CPU job, section 17b; the original never leaves Doha), read into RAM by the GPU job, deleted when the job ends; the job's numbers come back to Doha |
 | Disclosure | — | Every analysis read carries `processedIn` (`doha` / `eu` / `us`); the console and the app say "Analysed on secure servers in the EU" (or "in the US") wherever the result or its analysis appears; the privacy notice and DPA name the places |
 | Switches | `video.privacy.assessmentSigned` | Also `video.privacy.gpuTransferAssessed` (this section signed; mirrors the infrastructure variable `gpu_transfer_assessed`); both off in every environment |
 
 **How the transient copy is handled (as built in code, not live).**
 
-- The API mints, per task attempt, ONE V4 signed GET URL of the one `raw/` object, valid 15 minutes,
-  signed keylessly with IAM `signBlob` by the API's own service account. The GPU job's own service account
-  has **no grant on `raw/`** and can read no video by itself.
+- The API mints, per task attempt, ONE V4 signed GET URL of the head-blurred copy in `derived/`, made
+  first in Doha by the blur pass (section 17b), valid 15 minutes, signed keylessly with IAM `signBlob` by
+  the API's own service account. The GPU job never gets a URL of the original in `raw/` (only the Doha
+  CPU job does), and the GPU job's own service account has **no grant on `raw/`** and can read no video
+  by itself.
 - The worker refuses anything but one https URL on Cloud Storage, streams the video into `/scratch`, an
   in-memory `emptyDir` (RAM, part of the task's 32 GiB; never a disk), writes every working file and the
   analysis processes' frames there, and uploads only `result.json` (and a clip job's named MP4s) to Doha
@@ -691,6 +698,151 @@ into this section).
 **Not covered.** Storage of any video outside Doha; any provider other than Google Cloud; keyframes to
 any model; training or evaluation on academy footage (needs its own consent purpose and DPIA row).
 
+## 17b. The Doha blur pass before any GPU job (DRAFT — for counsel, 28 Nov 2026)
+
+> **DRAFT for counsel**, prepared for the owner, counsel and the named privacy contact (DPO, FIG-84)
+> from the phase B code (ACA-2506). Not legal advice. Not signed. Nothing here is switched on.
+
+**Decision being assessed.** The owner's blur ruling of 28 Nov 2026, recorded in ADR 0073 (phase B
+addendum, marked Proposed): a face-blur pass in Doha runs BEFORE anything leaves for the GPU; the GPU
+switch stays off until the blur pass is in; the production GPU stays off globally; no real children's
+footage anywhere until then (synthetic media only). It adds to section 17a and changes it in one place:
+the GPU job never gets a URL of the original, only of the head-blurred copy (17a and 17.5 now say so).
+
+### 17b.1 What is blurred
+
+| Item | As built (code, not live) | Evidence |
+| --- | --- | --- |
+| Who is blurred | Every person the detector finds, whatever their consent: our players, opponents, referees, coaches, spectators (the generic COCO `person` class maps to `player`; the blur covers `player`, `goalkeeper` and `referee`) | `workers/video-analysis/worker/detectors/weights.py`; `workers/video-analysis/worker/face_blur.py` |
+| What part of the person | The **head area**: the top 32 % of each person box, padded by 25 %, worked out from the body box. **No face detector, face landmark or face embedding is used** (the name describes the purpose, not a face model); 17.4 item 1 still holds | `services/coaching/video-analysis/blur-rules.ts` (`BLUR_VERSIONS`); `face_blur.py` |
+| How | A mosaic: at most four blocks across the head area's longer side, each its mean colour | `face_blur.py`; `blur-rules.ts` (`BlurParams.blockPx`) |
+| How often | The detector looks every 200 ms at a low score floor (0.2); each head area stays blurred for 400 ms after the look that found it; every frame is written blurred | `blur-rules.ts`; `face_blur.py`; `worker/blur_main.py` |
+| Fail closed | A detector failure stops the pass: a frame is never written unblurred because the detector could not look | `face_blur.py` |
+| Audio | Dropped on decode and on encode | `blur-rules.ts` (`audio: "drop"`); `worker/blur_main.py` |
+| Frames | Held only in memory, between the decoder and encoder pipes | `face_blur.py`; `worker/blur_main.py` |
+| What the pass reports | Version, parameter hash, the copy's size and SHA-256, its length and a count of head regions. Never a box, a position or a frame; a result with any other key is refused | `face_blur.py`; `blur-rules.ts` (`parseBlurResult`) |
+
+**Not blurred, by design:** bodies, kit, shirt numbers, hair and skin outside the head area, the venue.
+The GPU analysis needs bodies and shirt numbers.
+
+### 17b.2 Where, and before the transfer
+
+- **Where.** Only on the Doha CPU Cloud Run job (me-central1), whatever any flag says. With no Doha CPU
+  job wired, GPU work is refused before anything is created (`blur.ts` `blurForGpu`).
+- **Before the transfer.** A GPU job is created only together with a blur of the very file it will
+  read. While the blur runs the GPU job is held: queued, no execution, no deadline. It is released only
+  once its worker spec is stored and the copy is ready (`blur.ts` `settleHeldGpuJobs`); a failed blur
+  fails its held GPU jobs `blur_unavailable`.
+- **The server check at the GPU job's signed start.** Refused unless the blur succeeded, is of the
+  current version and parameter hash, is of the same file, has a recorded attempt, and is neither
+  removed nor expired (`blur-rules.ts` `gpuBlurRefusal`). Only then is the GPU job given **one**
+  15-minute signed GET, of the blurred copy in `derived/`.
+- **Fail closed for every runner outside Doha.** Only the Doha CPU job (`"cloudrun"`) is ever given
+  read links of the original; every other runner (the GPU job, a `"batch"` row from before, any runner
+  added later) gets only the blurred copy or is refused (`runner-choice.ts` `rawInputAllowed`,
+  `batch-runner.ts` `attemptInput`). The superseded AWS Batch runner is refused at selection outright
+  (`video_batch_runner_refused`).
+- **The worker checks this too.** In signed-URL mode it refuses any input whose path has no `derived`
+  segment or has a `raw` segment, and any upload to `raw/` (`workers/video-analysis/worker/batch.py`).
+- **Storage layout.** The original lives under `raw/` and never leaves Doha. Job outputs and the
+  blurred copy live under `derived/<tenant>/<job>/<attempt>/`; every write is a create-only signed PUT,
+  and any key outside `derived/` is refused before signing (`services/platform/files/gcs-video.ts`).
+
+### 17b.3 Versions
+
+- Current version `face-blur-1`. The service and the worker hold the same parameter table and its
+  SHA-256 over canonical JSON (`blur-rules.ts`, `face_blur.py`).
+- The worker refuses an unknown version, other parameters or another hash before it reads the video
+  (`blur_version_unknown`). A changed parameter is a new version; an older version's copy is never
+  reused or read by a GPU job.
+- Each GPU job row records its `blur_id` and the `blur_version` it ran on (migration 12).
+
+### 17b.4 What crosses the border now
+
+| | Section 17a as first drafted | With the blur pass |
+| --- | --- | --- |
+| What the GPU job reads | One transient copy of the **original** | One transient copy of the **head-blurred, soundless** copy; the original never leaves Doha |
+| Stored outside Doha | Nothing | Nothing (unchanged) |
+| Shirt numbers the GPU job may read and keep | The squad's numbers | Only the consented players' numbers (17b.6) |
+
+**For counsel to confirm:** whether the blurred copy is still personal data of children. The draft
+position is **yes**: bodies, kit, numbers, the venue and the club context remain, so the blur reduces
+identifiability but does not anonymise. Questions (a) to (d) of 17a still apply in full.
+
+### 17b.5 The blurred copy: data, retention, access
+
+| Item | Answer |
+| --- | --- |
+| Data | The blurred MP4 (`derived/…/blurred.mp4`) and its `video_blurs` row: file id, owner id (a match, trial session or skills attempt public id, never a person), version, parameter hash, status, CPU job and attempt, size, SHA-256, length, region count, error code, who started the GPU work (user id). No URL, frame, image or face in any column |
+| Isolation | RLS ENABLE + FORCE, tenant policy (migration 12) |
+| Who reads the copy | Only the GPU job, through one 15-minute signed GET per attempt. No person reads it |
+| Retention | Usable for 20 hours after its job finished; the 10-minute poll then removes it |
+| Backstop | Bucket lifecycle on `derived/`: 1 day (infrastructure branch) |
+| Early deletion | With its match (deletion and the raw-video 30-day purge), its trial session, its skills attempt (the attempt deleted, its clip purged, or a `skills_challenges` / `video` consent withdrawn: at once), and with the academy (erasure sweeps `raw/<t>/` and `derived/<t>/`) |
+| Logs | Job ids and reason codes (messages cut to 120 characters); worker lines name a step and a code, never a URL, a spec field or a number from the result |
+
+### 17b.6 Consent model (V3, every runner)
+
+- **Consented players are identified; everyone else stays anonymous.** When a match job is created the
+  server reads consent and stores a snapshot on the job: public ids, shirt numbers and a count, never a
+  name or a consent text.
+- **The worker is told only the consented players' numbers.** A number worn by two roster athletes is
+  never read.
+- **Consent is read again at the worker's signed start, and the snapshot only narrows.** A failed read
+  answers 503: nothing starts on stale consent.
+- **When the result loads,** a number is kept and a suggestion made only for an athlete in the snapshot
+  who is still consented; a job with no snapshot identifies nobody.
+- **Trial day: consented trialists only.** A session is analysed only once at least one live trialist
+  has a valid video consent on the registration; each trial clip keeps only its trialist visible.
+- **The blur is not a consent substitute.** It applies to everyone, consented children included.
+  Consent decides who may be identified; the blur limits what leaves Doha.
+
+### 17b.7 Switches
+
+All off: every runner flag `"fake"` by default; `video.storage.provider` `"fake"`;
+`video.privacy.assessmentSigned`, `video.privacy.gpuTransferAssessed` and `video.gpu.usFallback` false,
+global only (no academy or member can override them). The runner flags may be overridden for ONE
+academy by a Platform Operator (the pilot, 17b.10), but a one-academy override can never turn the GPU
+on: `"cloudrun-gpu"` still needs the global `video.privacy.gpuTransferAssessed`. The blur job kind has
+no flag of its own and runs only when a GPU job is asked for.
+
+### 17b.8 Risks added or changed
+
+| # | Risk | Likelihood | Impact | Mitigation as built | Residual |
+| --- | --- | --- | --- | --- | --- |
+| 25 (updated) | Images of children processed outside Doha | Certain while the GPU runner is on | Medium → **lower** (for counsel) | Only the head-blurred, soundless copy leaves, and only consented numbers are read; every 17a control stays | Bodies, kit, numbers and context still leave |
+| 29 | A head is missed: a diving or lying player (head outside the top 32 % of the box), occlusion, small or far figures, a score below 0.2, someone entering between looks (at most about 200 ms) | Medium | Medium | Low score floor, padding, 400 ms hold, detector failure stops the pass | Not zero. **No recall measured yet**: measured on synthetic and licensed adult clips before any switch (17.7 item 8) |
+| 30 | Faces that are not person boxes (posters, screens, reflections, crowds too small to detect) | Medium | Low | None specific | Remains |
+| 31 | The blurred copy is treated as anonymous and handled loosely | Low | Medium | Same private bucket, signed URLs, RLS, 20 h life, 1-day lifecycle | Depends on counsel's answer in 17b.4 |
+| 32 | Service and worker disagree on how a copy was blurred | Low | Medium | Versioned table plus SHA-256 on both sides, refused on mismatch, stale versions never reused | Low |
+| 33 | A copy is kept after the child's consent is withdrawn | Low | Low | A skills attempt's copies go at once on withdrawal, deletion or clip purge; a match's or trial session's with the record; any other copy dies within 20 h (lifecycle 1 day) | Up to 20 h for a match copy after a match-level consent withdrawal (open question 5) |
+| 34 | A GPU-made reel or trial clip shows the featured child with their own head blurred | Certain on the GPU runner | Low (privacy-reducing) | None: the GPU job never sees the original | Product question for the owner |
+
+### 17b.9 Questions for counsel (for counsel to confirm)
+
+1. Is the head-blurred copy still personal data (and children's data) for the transfer to the EU, and
+   to the US fallback? Does the blur change the basis or safeguards needed under question (a) of 17a?
+2. Is a head-area mosaic of `face-blur-1` strength an adequate safeguard to cite in the transfer
+   assessment and the guardian text B12? Should it have a stated acceptance level (head-miss rate per
+   age group) before `gpuTransferAssessed` is set?
+3. Does deriving a head area from a body box with a person detector count as processing of facial or
+   biometric data under any applicable law? The draft position is no: no face template is made.
+4. Should B12 and the privacy notice say that faces are blurred before analysis outside Doha? If so,
+   which wording, and does it need a new consent text version?
+5. Is 20 hours (backstop 1 day) acceptable for a match's blurred copy in Doha? Should a match-level
+   consent withdrawal purge it at once, as a skills withdrawal now does?
+6. Controller and processor roles for this step stay as section 2, subject to FIG-81.
+
+### 17b.10 The pilot (ACA-2506): the Doha CPU job only
+
+The beta pilot with one academy (`docs/runbooks/vision-pilot.md`) runs on the Doha CPU job only:
+upload, analysis on the original inside Doha, outputs and coach review, all in me-central1. Nothing
+leaves Doha, so no blur is needed and the pilot does not depend on `video.privacy.gpuTransferAssessed`
+(tested: `pilot-cpu-doha.test.ts`). It is switched on for that one academy through two tenant
+overrides (`video.analysis`, `video.analysis.runner` = `"cloudrun"`); `video.privacy.assessmentSigned`
+is global and is set only after the owner signs sections 1 to 17 for the CPU path. The GPU path is not
+part of the pilot. Until the owner says otherwise, the pilot uses synthetic media only.
+
 ### 17.7 Gaps a reviewer should know about (to close before production)
 
 1. The safeguarding hold (risk 16) is not built: today raw video is deleted at 30 days with no way
@@ -710,6 +862,10 @@ any model; training or evaluation on academy footage (needs its own consent purp
    DPIA, signed by the owner. Until both exist the evaluation code refuses academy footage in every
    case and runs on synthetic and licensed adult clips only, in me-central1
    (`docs/plans/video-eval-doha-2026-11-27.md`, ACA-850).
+8. The Doha blur pass's recall (how often a head is missed) is not measured. It is measured on
+   synthetic and licensed adult clips, with an acceptance level the owner sets, before any GPU
+   switch (section 17b.8, risk 29). The pilot (section 17b.10) runs on the Doha CPU job only and does
+   not depend on it.
 
 ### 17.8 Residual risk
 
@@ -740,6 +896,8 @@ the sign-off of this file, and a copy of the result is recorded below. Nothing h
 - [ ] The EU GPU addendum (17a): processing in europe-west4, the US fallback off by default, storage in
       Doha only, the transfer questions (a) to (d) answered; then `video.privacy.gpuTransferAssessed`
       may be set.
+- [ ] The Doha blur pass (17b, DRAFT): its questions 1 to 6 answered, blur recall measured and
+      accepted, before `video.privacy.gpuTransferAssessed` is set.
 - [ ] The detector choice (generic RF-DETR Small COCO weights; the football fine-tunes not shipped,
       section 12) is acceptable.
 - [ ] Retention periods (17.3) are acceptable.

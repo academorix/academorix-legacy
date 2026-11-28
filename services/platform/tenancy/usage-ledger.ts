@@ -71,7 +71,7 @@ export type UsageCounts = Readonly<Record<UsageMeterKey, UsageMeterCounts | null
 const KEYS: readonly UsageMeterKey[] = ["sms", "whatsapp"];
 
 const isCatalogueCurrency = (c: string): c is CatalogueCurrency =>
-  (CATALOGUE_CURRENCIES as readonly string[]).includes(c);
+  CATALOGUE_CURRENCIES.some((x) => x === c);
 
 /** `YYYY-MM` of `now` in UTC, the month the managed counts cover. */
 export const ledgerMonth = (now: Date): string => now.toISOString().slice(0, 7);

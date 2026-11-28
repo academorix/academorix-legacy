@@ -54,7 +54,7 @@ export interface OverageCounts {
 }
 
 const isCatalogueCurrency = (c: string): c is CatalogueCurrency =>
-  (CATALOGUE_CURRENCIES as readonly string[]).includes(c);
+  CATALOGUE_CURRENCIES.some((x) => x === c);
 
 export function planOverage(
   plan: string | null,

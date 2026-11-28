@@ -14,8 +14,9 @@ import { notify } from "@/components/platform/notify";
 import { useConsoleSession } from "@/lib/console-session";
 import { useI18n } from "@/lib/i18n";
 
-import { ConfirmDialog } from "../crud/confirm-dialog";
+import { ConfirmDialog } from "../crud";
 import { ReasonDialog } from "../reason-dialog";
+import { familiesToChaseRead, type FirstRunCard } from "../studio/first-run-model";
 import { Panel } from "../ui";
 
 /*
@@ -23,10 +24,26 @@ import { Panel } from "../ui";
  * Per row: resend (new link, new 7 days), revoke, or confirm on paper (the guardian signed at the
  * desk; a reason is required). Hidden for roles without `guardians.manage` — the server scopes
  * the list and re-checks every write.
+ *
+ * On a dashboard it is a first-run card (`useFamiliesToChaseCard`): there only when the list has
+ * answered with someone to chase (or failed, to say so), decided before the body paints, so the
+ * panel never shows a skeleton that then collapses and never pops in after the page painted.
  */
-export function FamiliesToChase() {
-  const role = useConsoleSession().me?.consoleRole ?? null;
-  const allowed = roleCan(role, "guardians.manage");
+export function useFamiliesToChaseCard(): FirstRunCard {
+  const allowed = useChaseAllowed();
+  const q = useFamiliesToChase(allowed);
+  return {
+    id: "families-to-chase",
+    read: familiesToChaseRead({ allowed, invites: q.data?.invites.length, failed: q.isError }),
+    render: () => <FamiliesToChase />,
+  };
+}
+
+const useChaseAllowed = () =>
+  roleCan(useConsoleSession().me?.consoleRole ?? null, "guardians.manage");
+
+function FamiliesToChase() {
+  const allowed = useChaseAllowed();
   const { t } = useI18n();
   const q = useFamiliesToChase(allowed);
   const resend = useResendFamilyInvite();
@@ -36,7 +53,9 @@ export function FamiliesToChase() {
   const [resendFor, setResendFor] = useState<FamilyInviteView | null>(null);
 
   if (!allowed) return null;
-  // Nothing to chase is the good state: no empty panel on the home page.
+  // Nothing (left) to chase is the good state: no empty panel on the home page. Painted only once
+  // the list answered with rows, so it leaves only when the last row goes (revoked, or confirmed
+  // on paper), never as a skeleton that collapses.
   if (q.data && q.data.invites.length === 0) return null;
 
   const run = (p: Promise<unknown>, done: string) =>

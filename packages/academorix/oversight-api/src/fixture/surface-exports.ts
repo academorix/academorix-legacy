@@ -40,6 +40,9 @@ export const SURFACE_EXPORTS: readonly SurfaceExportSeed[] = [
     childrenFigures: true,
     suppression: { underFloor: 1, hidden: 2 },
   },
+  // The overview's Scores by office and Trend figures: academies and scores, never a child.
+  { id: "export_overview_offices", formats: CSV, childrenFigures: false },
+  { id: "export_overview_trend", formats: CSV, childrenFigures: false },
   {
     id: "export_national",
     formats: CSV,
@@ -59,6 +62,8 @@ export const SURFACE_EXPORTS: readonly SurfaceExportSeed[] = [
   { id: "export_approvals", formats: CSV, childrenFigures: false },
   // The bands chart on the overview (an academy count, never a child).
   { id: "export_bands", formats: CSV, childrenFigures: false },
+  // The plan and contract summary of Settings (money and dates, no child, no person).
+  { id: "export_contract", formats: CSV, childrenFigures: false },
 ];
 
 export const surfaceExportOf = (id: string): SurfaceExportSeed | undefined =>

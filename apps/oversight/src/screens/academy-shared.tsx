@@ -29,7 +29,6 @@ import {
   Panel,
   PersonLine,
   QueryState,
-  ToneChip,
   usePrivacyText,
   useSafetyText,
 } from "@/components/kit";
@@ -41,6 +40,7 @@ import { notify } from "@/lib/notify";
 import { isPersonRefusal } from "@/lib/person";
 import { useTextRef } from "@/lib/text-ref";
 import { TextBlock } from "@/components/text-block";
+import { StatusChip } from "@/components/kit-console/status-chip";
 
 /*
  * The academy page's Shared tab (design canvas, board CcAcademyShared, "what it shares with the
@@ -152,7 +152,7 @@ function LinkPanel({ page, data }: { page: AcademyPage; data: AcademyShared }) {
   return (
     <Panel
       aside={
-        <ToneChip icon={CircleCheck} label={t("oversight.record.shared.linked")} tone="success" />
+        <StatusChip icon={CircleCheck} label={t("oversight.record.shared.linked")} tone="success" />
       }
       title={t("oversight.record.shared.linkTitle")}
     >

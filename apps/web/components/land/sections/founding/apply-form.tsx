@@ -423,12 +423,14 @@ export function FoundingApplyForm({
         ).map(([key, label, options, required]) => (
           <Picker
             key={key}
+            clearSearchLabel={form.clearSearch}
             closeLabel={form.close}
             error={errors[key]}
             field={key}
             isDisabled={pending}
             isRequired={required}
             label={label}
+            noMatchesLabel={form.noMatches}
             optional={required ? undefined : form.optional}
             options={options}
             placeholder={common.chooseOne}

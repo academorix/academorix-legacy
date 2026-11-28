@@ -122,7 +122,7 @@ export const STRINGS: Record<string, string> = {
   "Personal data is hosted on Google Cloud in Doha, Qatar, moving to the UAE {{opensOn:uae}}. AI processing in the EU or US is the one exception.":
     "تُستضاف البيانات الشخصية على Google Cloud في الدوحة، قطر، وتنتقل إلى الإمارات {{opensOn:uae}}. والاستثناء الوحيد هو معالجة الذكاء الاصطناعي في الاتحاد الأوروبي أو الولايات المتحدة.",
   "Academorix is a brand of Figentra Technologies LLC, United Arab Emirates.":
-    "Academorix علامة تابعة لشركة Figentra Technologies LLC، الإمارات العربية المتحدة.",
+    "Academorix علامة تجارية لشركة Figentra Technologies LLC، الإمارات العربية المتحدة.",
   "About us": "من نحن",
   "We care about craft, accessibility and getting the details right for families. Small team, one product, in English, Arabic and Russian.":
     "نهتم بإتقان الصنعة وسهولة الوصول وبأن تكون التفاصيل صحيحة للعائلات. فريق صغير ومنتج واحد، بالإنجليزية والعربية والروسية.",
@@ -350,7 +350,7 @@ export const STRINGS: Record<string, string> = {
     "سجلّ حضور المدرّب، يعمل دون اتصال. أكاديمية وأشخاص نموذجيون.",
   "U12 Volleyball · Hall A": "الكرة الطائرة تحت 12 سنة · القاعة A",
   "5:30 pm": "17:30",
-  Present: "حضور",
+  Present: "حاضر",
   Late: "تأخّر",
   "12 of 14 marked": "12 من 14 مسجَّلون",
   "Saved on the phone": "محفوظ على الهاتف",
@@ -392,7 +392,7 @@ export const STRINGS: Record<string, string> = {
   "Send polite reminders": "أرسل تذكيرات لطيفة",
   "Invoice 0142 · Term 2": "الفاتورة 0142 · الفصل 2",
   Due: "مستحقة",
-  Reminded: "مُذكَّر بها",
+  Reminded: "تم التذكير",
   "You train all term, and nobody can show you what changed":
     "تتدرّب طوال الفصل، ولا أحد يريك ما الذي تغيّر",
   "Progress lives in a coach's memory, so a good term feels the same as a great one.":

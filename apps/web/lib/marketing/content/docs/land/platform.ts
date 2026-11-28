@@ -50,7 +50,7 @@ const aed = (minor: number): PlatformAmount => ({ minor, currency: "AED" });
 const BUSINESS_PLUS: PlatformChip = { kind: "plan", label: "Business+" };
 
 /** The console's host, as the boards draw it. */
-const CONSOLE = "app.academorix.com";
+const CONSOLE = "console.academorix.com";
 
 /** A captured shot (`public/shots/<area>/<name>.webp`): frame and size as the capture tool printed them. */
 const shot = (
@@ -1042,7 +1042,7 @@ const PRODUCT: PageDoc = {
           kind: "ai",
           label: "Academorix AI",
           text: "Three invoices are 14 days late.",
-          chip: { text: "Draft reminders", tone: "new" },
+          pill: { text: "Draft reminders", tone: "new" },
           body: cap("scale", "Academorix AI").body,
           link: { label: "Academorix AI", href: hrefOf("scale", "Academorix AI") },
         },

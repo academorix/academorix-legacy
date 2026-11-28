@@ -54,8 +54,10 @@ announcements.place_offer; `guardian-linked` keeps the `guardian_links` read mod
 (`goals.ts`): `goal-proposed` → the team's coaches; `goal-status-changed`, `goal-achieved`,
 `goal-due-soon` → the athlete and guardians; `goal-cheered` → the athlete — all as
 `progress.goal_updated` (a title and a link, never a number or a note). Trial (`trial.ts`):
-`trial-reminder` (tenancy, day 10 and day 14 of the 15-day trial) → `account.trial_reminder`,
-in-app + email, to the academy's billing managers (mandatory; deduped per trial day). Categories
+`trial-reminder` (tenancy; 7 and 1 days before the trial ends, the day it ends, and 30, 60, 83 and
+89 days after, Legal v2.2 T11) → `account.trial_reminder`, in-app + email, to the academy's billing
+managers (mandatory; deduped per notice offset). Every notice says no charge is made without a
+chosen plan; the ones after the end name the export window and the deletion day. Categories
 come from `@academorix/domain` (`NOTIFICATION_CATEGORIES`), so a new one (e.g. Documents & forms)
 needs no change here beyond its producer.
 
@@ -102,12 +104,15 @@ unavailable everywhere (`channelAvailability`) and a send fails `not configured:
   `New message from {{1}}: {{2}}` — {{1}} academy name, {{2}} the notification text (one line).
 - Consent as for SMS: preferences, the marketing second layer, the CRM contact blocker for lead
   messages, and STOP / إيقاف from the number stops every WhatsApp message from that academy
-  (confirmed once) until START. `whatsapp_contacts` keeps the window and opt-out per SHA-256.
+  (confirmed once) until START. `whatsapp_contacts` keeps the window and opt-out per SHA-256;
+  the STOP is also kept on the suppression list `text_suppressions` (an HMAC of the number, no
+  member link, ACA-2203), which every WhatsApp and SMS send checks first and only START clears.
   A STOP is an upsert, as the SMS STOP is: it is recorded in every academy, so it holds even if
   the academy's row was deleted (a member's erasure deletes it) and a co-holder of the number, such
   as the other guardian, is refused afterwards. Only an academy that held the number (a contact row
-  or a WhatsApp delivery to its hash) sends the confirmation (`delivery-channels.test.ts`,
-  deleted-row test).
+  from a message it sent, or a WhatsApp delivery to its hash) sends the confirmation; a row an
+  earlier STOP wrote does not count, so a repeat STOP is never confirmed by academies that never
+  messaged the number (`delivery-channels.test.ts`, deleted-row test).
 - Webhook: callback `https://<api host>/notifications/webhooks/whatsapp`, verify token =
   `WhatsAppWebhookVerifyToken`, subscribe to `messages`. Statuses `delivered` / `read` / `failed`
   update the delivery and publish `delivery-updated` (read → opened).
@@ -158,7 +163,7 @@ authentication failure pauses it and tells the admin who set it up.
 
 ## WhatsApp template catalogue (13.5)
 
-`whatsapp-templates.ts` mirrors Meta's template list (name x language x approval status) into the global `whatsapp_templates` table hourly. Needs `envConfig().whatsapp.businessAccountId` (owner fills the WABA id in `services/lib/env-config.ts`) and the existing `WhatsAppAccessToken`; otherwise it is a no-op. `readiness()` answers whether a kind's template is usable per language. Console display and per-module templates: 13.8.
+`whatsapp-templates.ts` mirrors Meta's template list (name x language x approval status) into the global `whatsapp_templates` table hourly. Needs `envConfig().whatsapp.templateSync` (an explicit switch, off in every environment until `academy_update` is approved in WhatsApp Manager), `envConfig().whatsapp.businessAccountId` (staging is Meta's test account; production stays empty until the real number is registered) and the existing `WhatsAppAccessToken`; otherwise it is a no-op. `readiness()` answers whether a kind's template is usable per language. Console display and per-module templates: 13.8.
 
 ## Amazon SES events
 

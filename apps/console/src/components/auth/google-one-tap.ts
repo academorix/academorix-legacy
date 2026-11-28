@@ -104,6 +104,7 @@ export function useGoogleOneTap(
   locale?: string,
 ) {
   const cb = useRef(onCredential);
+  // oxlint-disable-next-line react/refs -- latest-callback ref: One Tap calls the newest handler when Google answers, never while rendering (auth: logic left as it is)
   cb.current = onCredential;
   useEffect(() => {
     if (!enabled || !GOOGLE_CLIENT_ID) return;

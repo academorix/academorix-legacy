@@ -12,6 +12,8 @@ import { apiOriginRule, isSiteOrigin, queryFields, siteRefusal } from "./site-or
 
 const SITE = "https://x.sites.academorix.com";
 const STAGING_SITE = "https://x.sites-staging.academorix.com";
+/** Staging's primary site host (ACA-2171): one label under academorix.com, inside `*.academorix.com`. */
+const STAGING_PRIMARY = "https://falcons-sites-staging.academorix.com";
 
 describe("a site host is not a callback URL", () => {
   it("refuses a site URL, keeps console and workspace hosts", () => {
@@ -24,7 +26,7 @@ describe("a site host is not a callback URL", () => {
     ])
       expect(isTrustedCallbackURL(url)).toBe(false);
     for (const url of [
-      "https://app.academorix.com/",
+      "https://console.academorix.com/",
       "https://auth.academorix.com/reset-password",
       "https://falcons.academorix.com/teams",
     ])
@@ -36,7 +38,8 @@ describe("a site host is not an Origin of sign-in", () => {
   it("names the Origin first, then any redirect field", () => {
     expect(isSiteOrigin(SITE)).toBe(true);
     expect(isSiteOrigin(STAGING_SITE)).toBe(true);
-    expect(isSiteOrigin("https://app.academorix.com")).toBe(false);
+    expect(isSiteOrigin(STAGING_PRIMARY)).toBe(true);
+    expect(isSiteOrigin("https://console.academorix.com")).toBe(false);
     expect(isSiteOrigin(undefined)).toBe(false);
 
     expect(siteRefusal({ origin: SITE })).toBe("origin");
@@ -50,7 +53,27 @@ describe("a site host is not an Origin of sign-in", () => {
     expect(siteRefusal({ query: { token: "t", callbackURL: `${STAGING_SITE}/` } })).toBe(
       "callback",
     );
-    expect(siteRefusal({ body: { callbackURL: "https://app.academorix.com/" } })).toBeNull();
+    expect(siteRefusal({ body: { callbackURL: "https://console.academorix.com/" } })).toBeNull();
+  });
+
+  it("staging's primary site host <slug>-sites-staging.academorix.com is a site, at any depth (ACA-2171)", () => {
+    for (const url of [
+      `${STAGING_PRIMARY}/`,
+      "https://FALCONS-SITES-STAGING.academorix.com/programs",
+      "https://a.b-sites-staging.academorix.com/",
+    ]) {
+      expect(isTrustedCallbackURL(url), url).toBe(false);
+      expect(isSiteOrigin(new URL(url).origin), url).toBe(true);
+    }
+    expect(siteRefusal({ origin: STAGING_PRIMARY })).toBe("origin");
+    expect(
+      siteRefusal({
+        origin: "https://auth.academorix.com",
+        body: { callbackURL: `${STAGING_PRIMARY}/welcome` },
+      }),
+    ).toBe("callback");
+    expect(apiOriginRule({ origin: STAGING_PRIMARY, cookie: "x.session_token=1" })).toBe("refuse");
+    expect(apiOriginRule({ origin: STAGING_PRIMARY })).toBe("anonymous");
   });
 
   it("reads a verification link's query", () => {
@@ -122,10 +145,10 @@ describe("a site host is not an Origin of the API", () => {
   });
 
   it("another origin is judged on its credentials as before", async () => {
-    await expect(resolveAuth({ origin: "https://app.academorix.com" })).rejects.toMatchObject({
+    await expect(resolveAuth({ origin: "https://console.academorix.com" })).rejects.toMatchObject({
       code: "unauthenticated",
     });
-    expect(apiOriginRule({ origin: "https://app.academorix.com", cookie })).toBe("proceed");
+    expect(apiOriginRule({ origin: "https://console.academorix.com", cookie })).toBe("proceed");
     expect(apiOriginRule({})).toBe("proceed");
   });
 });

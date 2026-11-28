@@ -4,7 +4,8 @@
  * shown:
  *
  * - `BrowserFrame`  a console, Ops, Oversight or academy-site page (desktop web). Calm: radius 14,
- *                   a hairline ring and four soft stacked shadows. Bare (no bar) by default; the
+ *                   a hairline ring and four soft stacked shadows; the bar is the surface, no
+ *                   grey band. Bare (no bar) by default; the
  *                   address bar, without dots, only where the address matters (an academy's own
  *                   site: a `url` that is not the console's host, or `bar="address"`)
  * - `WindowFrame`   the desktop app (a quiet title bar with the real title)
@@ -72,7 +73,7 @@ export function BrowserFrame({
   flush,
   anchor,
 }: {
-  /** The real host in the address pill: `app.academorix.com`, `<slug>.academorix.com`. */
+  /** The real host in the address pill: `console.academorix.com`, `<slug>.academorix.com`. */
   url?: string;
   theme?: FrameTheme;
   children: ReactNode;

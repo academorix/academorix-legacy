@@ -10,7 +10,7 @@ import type {
 } from "@academorix/api";
 import { useCustom, useCustomMutation, type BaseRecord, type HttpError } from "@refinedev/core";
 
-import type { QueryView } from "../refine/hooks";
+import type { QueryView } from "../refine";
 
 /*
  * The Schedule page reads and writes through Refine (`useCustom` / `useCustomMutation`

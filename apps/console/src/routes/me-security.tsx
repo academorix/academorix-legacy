@@ -1,6 +1,7 @@
 import { useMySecurity, useRefreshMySecurity } from "@academorix/api/react";
 import {
   isIdentityError,
+  isPasskeyCancel,
   isUaePassSop1Error,
   passkeyErrorName,
   twoFactorEnrolStart,
@@ -37,7 +38,7 @@ import {
 import { UaePassButton } from "@/components/auth/uae-pass-button";
 import { notify } from "@/components/platform/notify";
 import { OtpField } from "@/components/auth/otp-field";
-import { ConfirmDialog } from "@/components/dashboard/crud/confirm-dialog";
+import { ConfirmDialog } from "@/components/dashboard/crud";
 import { DrawerFacts, OverlaySheet, ResourceDrawer } from "@/components/dashboard/drawer";
 import { PageShell } from "@/components/dashboard/layout";
 import { MyVerificationChecks } from "@/components/dashboard/people/verification-checks";
@@ -227,10 +228,13 @@ export function PasskeysCard({ once = false }: { once?: boolean } = {}) {
       setName("");
       await Promise.all([qc.invalidateQueries({ queryKey: KEYS.passkeys }), refreshStatus()]);
     } catch (err) {
-      // Say why: a refusal of the change itself, else the WebAuthn name (a wrong RP id shows as
-      // SecurityError).
+      // Say why: a refusal of the change itself, else the passkey's reason in plain words (a wrong
+      // RP id is a SecurityError). A closed prompt says nothing (ui.md 5g.8).
       const line = refusalLine(err, retry, t);
-      if (line !== "") notify.danger(line ?? t(`auth.passkey.error.${passkeyErrorName(err)}`));
+      const why = passkeyErrorName(err);
+      if (line) notify.danger(line);
+      else if (line === null && !isPasskeyCancel(why))
+        notify.danger(t(`auth.passkey.error.${why}`));
     } finally {
       setBusy(false);
     }
@@ -455,6 +459,7 @@ export function TwoFactorCard() {
     await run(flow.action, password);
   }
 
+  // oxlint-disable-next-line no-shadow -- the password passed in is the one being confirmed; the field state is left as it is (2FA: logic left as it is)
   async function run(action: "enable" | "disable" | "regenerate", password: string): Promise<void> {
     setBusy(true);
     setError(null);

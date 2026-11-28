@@ -68,7 +68,13 @@ export const RESERVED_WORKSPACE_SLUGS: ReadonlySet<string> = new Set([
   "send",
   "bounce",
   "preview",
-  // Academy website apexes (ADR-0021 §4): `<slug>.sites.academorix.com`, `<slug>.sites-staging.…`.
+  // The retired staging console host (`staging-app.`, docs/runbooks/review-loop.md, owner decision
+  // 2026-10-03): ours, never an academy (lead F45, Wave 6).
+  "staging-app",
+  // Academy websites (ADR-0021 §4): `<slug>.academorix.site`, staging `<slug>.academorix.online`
+  // (ACA-2095, 25 Nov). `sites` and `sites-staging` are the former apexes under academorix.com
+  // (`<slug>.sites.academorix.com`, still redirecting); staging's one-label hosts
+  // `<slug>-sites-staging.academorix.com` (ACA-2171) are reserved by the `-staging` pattern below.
   "sites",
   "sites-staging",
   "sso",
@@ -94,6 +100,9 @@ export const RESERVED_WORKSPACE_SLUGS: ReadonlySet<string> = new Set([
   "dashboard",
   "demo",
   "dev",
+  // The developer portal and the internal hub: hosts of the domain map, never a workspace.
+  "developer",
+  "developers",
   "docs",
   // The download host (installers, the updater feed) and the media host are ours.
   "download",
@@ -134,8 +143,9 @@ export const RESERVED_WORKSPACE_SLUGS: ReadonlySet<string> = new Set([
 /**
  * Families of our own host labels, reserved as patterns so a new one is covered before anyone
  * lists it: every `<name>-staging` host (the self-hosted apps' staging copies, `support-staging.`,
- * `crm-staging.`, `errors-staging.`, docs/runbooks/infra-platform.md) and the CI cache servers
- * (`turbo-cache.`, `turbo-cache-write.`). Lead F45, Wave 6.
+ * `crm-staging.`, `errors-staging.`, docs/runbooks/infra-platform.md; the staging academy sites
+ * `<slug>-sites-staging.`, ACA-2171, so no academy host can ever be a staging one) and the CI
+ * cache servers (`turbo-cache.`, `turbo-cache-write.`). Lead F45, Wave 6.
  */
 export const RESERVED_WORKSPACE_SLUG_PATTERNS: readonly RegExp[] = [/-staging$/, /^turbo-/];
 
@@ -155,13 +165,14 @@ export function workspaceSlugProblem(slug: string): WorkspaceSlugProblem | null 
   // Reserved words first, so a short one ("api", "ops") says "reserved", not "invalid".
   if (RESERVED_WORKSPACE_SLUGS.has(slug)) return "reserved";
   if (RESERVED_WORKSPACE_SLUG_PATTERNS.some((p) => p.test(slug))) return "reserved";
+  // ADR 0046: a region id is never a workspace (`api.<region>.academorix.com` is that region's
+  // API host). Checked before the length rule: the ids are three letters, shorter than a slug, and
+  // must say "reserved" (a short label is otherwise read as an old academy's slug by the sites).
+  if (isDataRegionId(slug)) return "reserved";
   if (slug.length < WORKSPACE_SLUG_MIN || slug.length > WORKSPACE_SLUG_MAX) return "invalid";
   if (!/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(slug)) return "invalid";
   // `<slug>-sandbox` is the sandbox host of `<slug>` (ADR 0014 §2), never a workspace of its own.
   if (slug.endsWith("-sandbox")) return "reserved";
-  // ADR 0046: a region id is never a workspace (`api.<region>.academorix.com` is that region's
-  // API host). The ids are shorter than a slug today; the check keeps it so.
-  if (isDataRegionId(slug)) return "reserved";
   return null;
 }
 
@@ -212,3 +223,17 @@ export function validateAcademySignup(d: AcademySignupDraft): SignupFieldError[]
   if (problem === "reserved") out.push({ field: "slug", message: "That address is reserved" });
   return out;
 }
+
+/**
+ * The data processing agreement an academy accepts when it is founded (`docs/legal/v1.0/dpa.*.md`,
+ * version 1.0; the academy is the controller, Figentra Technologies LLC the processor). Tenancy
+ * records the version on the academy with when and by whom (`tenants.dpa_version_accepted`,
+ * `dpa_accepted_at`, `dpa_accepted_by`). A new DPA version is a new value here, with the legal text.
+ */
+export const DPA_VERSION = "v1.0";
+
+/**
+ * The version recorded for academies founded before acceptance was recorded (tenancy migration 65):
+ * they signed up under v1.0, but nobody recorded when or who, so both stay empty.
+ */
+export const DPA_VERSION_PRE_RECORD = "v1.0 (pre-record)";

@@ -85,7 +85,9 @@ import {
   StaffRow,
   type Case,
 } from "./entities";
+import { visibleKindsFor } from "./consent-features";
 import { accessEntries, incidentOr404, incidentViews } from "./family";
+import { unversionedPhotoPolicy } from "./consent-policy";
 import { getOrm } from "./orm";
 import {
   CREDENTIAL_KINDS,
@@ -852,6 +854,7 @@ export const consentReport = api(
     guard(async () => {
       const a = tenantCaller();
       requireConsole(a);
+      const visibleKinds = await visibleKindsFor(a);
       return withTenant(await getOrm(), a, async (em) => {
         const athletes = (await em.find(AthleteRow, { status: "active" })).filter((x) =>
           consoleCovers(a, x.scopePath),
@@ -860,22 +863,24 @@ export const consentReport = api(
           em,
           athletes.map((x) => x.id),
         );
+        const photoPolicy = await unversionedPhotoPolicy(a.tenantID);
         const teams = await em.find(AthleteTeamRow, {});
         const rows = athletes
           .map((x) => ({
             athleteId: x.id as string,
             athleteName: fullName(x),
             teamName: teams.find((t) => t.athleteId === x.id)?.teamName ?? null,
-            current: consentSet(entries, x.id, x),
+            current: consentSet(entries, x.id, x, photoPolicy),
           }))
           .sort((p, q) => p.athleteName.localeCompare(q.athleteName));
         const totals = {} as ConsentReportWire["totals"];
         for (const k of CONSENT_CENTER_KINDS)
           totals[k] = {
-            granted: rows.filter((r) => r.current[k].granted).length,
+            // In force only: a yes to an older wording is "ask again", not granted (ACA-2158).
+            granted: rows.filter((r) => r.current[k].granted && !r.current[k].askAgain).length,
             total: rows.length,
           };
-        return { rows, totals };
+        return { visibleKinds, rows, totals };
       });
     }),
 );

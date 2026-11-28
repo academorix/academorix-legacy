@@ -1,40 +1,86 @@
 /*
- * Amazon Bedrock, locked (owner decision 2026-11-12): Academorix runs exactly ONE Bedrock model,
- * Z.ai GLM-5 (`zai.glm-5`), in exactly ONE Region, eu-north-1 (Stockholm), through the Chat
- * Completions API on the `bedrock-mantle` endpoint (since 26 Nov 2026; the Converse API on
- * `bedrock-runtime` answers "Operation not allowed" for our account, engine.ts). GLM-5 is In-Region
- * only on both endpoints (no geo or global inference profile), so every Bedrock request is
- * processed in Stockholm. Source: the AWS model card,
- * https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-zai-glm-5.html (read 2026-11-12).
+ * Amazon Bedrock: ONE adapter (engine.ts, the Chat Completions API on the `bedrock-mantle`
+ * endpoint; the Converse API on `bedrock-runtime` answers "Operation not allowed" for our account)
+ * and a model allow-list by Region (AI-D7, ACA-1383), replacing the single GLM-5 lock of the owner
+ * decision of 2026-11-12.
+ *
+ * `BEDROCK_OFFERS` is the allow-list: each entry is one model in one Region, with the area that
+ * Region belongs to (EU, US or the UAE). It lives in @academorix/api (bedrock-offers.ts), the ONE
+ * source the operator flags' formats are derived from too (`ai.bedrock.region` enum,
+ * `BEDROCK_MODEL_ID` pattern), so the door and the server can never disagree. A model runs only in
+ * a Region where it has an offer, and only while the price table in force prices it there
+ * (prices.ts `regional`; prices.test.ts proves every offer is priced). The Region setting
+ * (`ai.bedrock.region`) accepts any Region that holds at least one offer; a Region we know of but
+ * where nothing is offered is refused.
+ *
+ * Today's offers: Z.ai GLM-5 (`zai.glm-5`) In-Region in eu-north-1 (the default), us-east-1,
+ * us-east-2 and us-west-2 (AWS model card and AWS Price List read 2026-11-27; see
+ * bedrock-offers.ts). Adding an offer means: confirm the model is In-Region there in the AWS model
+ * card and priced in the AWS Price List, add its regional price to a NEW price table, add the
+ * entry in bedrock-offers.ts, and widen the capability matrix (provider-features.ts) only on
+ * purpose.
  *
  * The operator flags `ai.bedrock.model`, `ai.bedrock.smallModel` and `ai.bedrock.region` stay
- * readable per call, but only these values pass: an empty value means the locked default, and
- * anything else is REFUSED (the call answers failed_precondition before a provider is contacted),
- * never silently replaced. The small tier on Bedrock is GLM-5 itself. Pure.
+ * readable per call, but only allowed values pass: an empty value means the default (GLM-5 in
+ * eu-north-1), and anything else is REFUSED (the call answers failed_precondition before a provider
+ * is contacted), never silently replaced. Pure.
  */
 
-export const BEDROCK_MODEL = "zai.glm-5";
-export const BEDROCK_MODELS: readonly string[] = [BEDROCK_MODEL];
+import {
+  BEDROCK_MODEL,
+  BEDROCK_MODELS,
+  BEDROCK_OFFERS,
+  BEDROCK_REGION,
+  BEDROCK_REGION_AREA,
+  BEDROCK_REGIONS,
+  type BedrockArea,
+} from "@academorix/api";
 
-export const BEDROCK_REGION = "eu-north-1";
-export const BEDROCK_REGIONS: readonly string[] = [BEDROCK_REGION];
+export {
+  BEDROCK_AREAS,
+  BEDROCK_MODEL,
+  BEDROCK_MODELS,
+  BEDROCK_OFFERS,
+  BEDROCK_REGION,
+  BEDROCK_REGION_AREA,
+  BEDROCK_REGIONS,
+  type BedrockArea,
+  type BedrockOffer,
+} from "@academorix/api";
 
-/** The model a Bedrock flag names: empty → GLM-5; on the allow-list → it; anything else → null. */
+/** The area a Region is in, or null when it is not one Academorix may use. */
+export const bedrockAreaOf = (region: string): BedrockArea | null =>
+  BEDROCK_REGION_AREA[region] ?? null;
+
+/** The model a Bedrock flag names: empty → the default; on the allow-list → it; else → null. */
 export function bedrockModelFrom(value: string | null | undefined): string | null {
   const v = (value ?? "").trim();
   if (!v) return BEDROCK_MODEL;
   return BEDROCK_MODELS.includes(v) ? v : null;
 }
 
-/** The Region `ai.bedrock.region` names: empty → eu-north-1; allowed → it; anything else → null. */
+/** The Region `ai.bedrock.region` names: empty → the default; offered → it; else → null. */
 export function bedrockRegionFrom(value: string | null | undefined): string | null {
   const v = (value ?? "").trim();
   if (!v) return BEDROCK_REGION;
   return BEDROCK_REGIONS.includes(v) ? v : null;
 }
 
+/** Whether this model is offered in this Region (both already passed their own check). */
+export const bedrockOffered = (model: string, region: string): boolean =>
+  BEDROCK_OFFERS.some((o) => o.model === model && o.region === region);
+
+/** The Regions a model is offered in. */
+export const bedrockRegionsFor = (model: string): string[] =>
+  BEDROCK_OFFERS.filter((o) => o.model === model).map((o) => o.region);
+
 export const bedrockModelRefused = (value: string) =>
-  `Bedrock model ${value.slice(0, 100)} is not allowed: Academorix AI runs ${BEDROCK_MODEL} only`;
+  `Bedrock model ${value.slice(0, 100)} is not allowed: Academorix AI runs ${BEDROCK_MODELS.join(", ")} only`;
 
 export const bedrockRegionRefused = (value: string) =>
-  `Bedrock Region ${value.slice(0, 40)} is not allowed: Academorix AI runs in ${BEDROCK_REGION} only`;
+  `Bedrock Region ${value.slice(0, 40)} is not allowed: Academorix AI runs in ${BEDROCK_REGIONS.join(", ")} only`;
+
+export const bedrockOfferRefused = (model: string, region: string) =>
+  `Bedrock model ${model.slice(0, 100)} is not offered in ${region.slice(0, 40)}: it runs in ${
+    bedrockRegionsFor(model).join(", ") || "no Region"
+  } only`;

@@ -42,6 +42,8 @@ import type {
   HighlightStoryCandidateWire,
 } from "./highlight-wire";
 import { getOrm } from "./orm";
+import { matchSample } from "./pipeline";
+import { isSampleResult } from "./sample-result";
 
 /*
  * Player highlight reels (AI scope wave 2, `video.highlights`, off everywhere). The rules:
@@ -100,6 +102,8 @@ async function reelWire(
 ): Promise<HighlightReelWire> {
   const clips = await em.find(HighlightClipRow, { reelId: r.id }, { orderBy: { ord: "asc" } });
   const people = await em.count(HighlightPersonRow, { reelId: r.id, role: "visible" });
+  // Sample when the clip step was the demo engine or its moments came from a sample analysis.
+  const sample = isSampleResult(r.runner) || (await matchSample(em, m.id));
   return {
     id: r.id,
     matchId: r.matchId,
@@ -127,6 +131,7 @@ async function reelWire(
       untrackedBlurred: c.untrackedBlurred,
       wholeBlurs: c.wholeBlurs,
     })),
+    sample,
   };
 }
 
@@ -159,7 +164,7 @@ export async function cutReels(
     ids: await em.find(VideoTrackIdentityRow, { matchId: matchId as never }),
     events: await em.find(
       VideoEventRow,
-      { matchId: matchId as never },
+      { matchId: matchId as never, removedAt: null },
       { orderBy: { tMs: "asc" } },
     ),
     live: await em.find(HighlightReelRow, {

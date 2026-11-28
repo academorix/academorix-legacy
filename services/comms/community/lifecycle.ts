@@ -235,6 +235,12 @@ async function applyAthleteFacts(msg: AthleteFactsUpdate): Promise<{ held: numbe
       if (audience) await dropReplaysSafely(msg.tenantId, audience);
     },
     async () => {
+      // ACA-893: photo consent withdrawn takes the held posts' photos down in files (hidden at
+      // once everywhere, audited, deleted after the retention window). Idempotent, so a
+      // redelivery while withdrawn finishes a take-down that failed.
+      if (!effective.photoConsent) await takeDownConsentMedia(msg.tenantId, msg.athleteId);
+    },
+    async () => {
       // An archived athlete has no consent either (`communityMediaConsent`): a post already out
       // on a social channel must come down. Keyed on the stored truth (see above): never for a
       // message that is older than a newer grant, again for a redelivery while withdrawn.
@@ -243,6 +249,31 @@ async function applyAthleteFacts(msg: AthleteFactsUpdate): Promise<{ held: numbe
     },
   ]);
   return { held: posters.length };
+}
+
+/**
+ * ACA-893: every photo of the posts held because this child's consent was withdrawn is taken
+ * down in files' media library (`takeDownOwnedMedia`), the same path a staff take-down uses.
+ * Read from the held posts, not from this message's holds, so a redelivery retries it.
+ */
+async function takeDownConsentMedia(tenantId: string, athleteId: string): Promise<void> {
+  const postIds = await withTenant(await getOrm(), { tenantID: tenantId }, async (em) =>
+    (
+      await em.find(PostRow, {
+        state: "held",
+        holdReason: "consent_withdrawn",
+        mediaPurgedAt: null,
+        taggedAthleteIds: { $overlap: [athleteId] },
+      })
+    )
+      .filter((p) => p.media.some((m) => m.kind === "image"))
+      .map((p) => p.id as string),
+  );
+  for (let i = 0; i < postIds.length; i += 1000)
+    await files.takeDownOwnedMedia(
+      { ownerIds: postIds.slice(i, i + 1000), purpose: MEDIA_PURPOSE, reason: "consent_withdrawn" },
+      system(tenantId),
+    );
 }
 
 /** Run every step even when one fails, then fail with the first error (the message is redelivered). */
@@ -553,6 +584,11 @@ async function applyConsentDecision(msg: {
           ? await audienceFromPeople(msg.tenantId, msg.athleteId, null)
           : withdrawnFor;
       if (audience) await dropReplaysSafely(msg.tenantId, audience);
+    },
+    async () => {
+      // ACA-893: a Consent Centre Photo "no" takes the held posts' photos down in files.
+      if ((applied || noFacts) && !msg.granted && msg.kind === "photo")
+        await takeDownConsentMedia(msg.tenantId, msg.athleteId);
     },
     async () => {
       // A post already shared to social channels must come down even when no facts are on file.

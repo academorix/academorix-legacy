@@ -7,6 +7,7 @@ import {
   beginThreadTurn,
   MAX_MESSAGE_TEXT,
   NOTHING_TO_REGENERATE,
+  sampleMarks,
   THREAD_HISTORY,
   THREAD_NOT_FOUND,
   turnAthletes,
@@ -27,19 +28,23 @@ interface Msg extends NewThreadMessage {
 }
 
 function memoryStore(owner = "me") {
-  const threads = new Map<string, { id: string; title: string; owner: string }>();
+  const threads = new Map<string, { id: string; title: string; owner: string; sample: boolean }>();
   const msgs: Msg[] = [];
   let n = 0;
   const id = (p: string) => `${p}_${String(++n).padStart(10, "0")}`;
   const store: ThreadStore = {
     async create(title) {
-      const t = { id: id("ait"), title, owner };
+      const t = { id: id("ait"), title, owner, sample: false };
       threads.set(t.id, t);
       return { id: t.id, title };
     },
     async find(threadId) {
       const t = threads.get(threadId);
-      return t && t.owner === owner ? { id: t.id, title: t.title } : null;
+      return t && t.owner === owner ? { id: t.id, title: t.title, sample: t.sample } : null;
+    },
+    async markSample(threadId) {
+      const t = threads.get(threadId);
+      if (t && t.owner === owner) t.sample = true;
     },
     async history(threadId, limit, beforeId) {
       let rows = msgs.filter((m) => m.threadId === threadId);
@@ -354,5 +359,62 @@ describe("per-child AI consent on saved messages (C9)", () => {
     );
     await m.store.tagTurn(t.threadId, t.questionId!, ["ath_a"]);
     expect(m.msgs.map((x) => x.athleteIds)).toEqual([["ath_a"], ["ath_a"], ["ath_a"], ["ath_a"]]);
+  });
+});
+
+describe("a saved conversation that used sample facts (vision engine G-15)", () => {
+  it("a new thread starts unmarked; once marked, every later question in it reads the mark", async () => {
+    const m = memoryStore();
+    const first = await beginThreadTurn(m.store, {
+      t: "ask",
+      locale: "en",
+      parsed: parsed("How fast was Adam on Saturday?"),
+      special,
+    });
+    expect(first.sample).toBe(false);
+    // The first answer used the demo engine's numbers: the thread is marked.
+    const marks = sampleMarks(true, first.sample);
+    expect(marks).toEqual({ block: true, markThread: true });
+    if (marks.markThread) await m.store.markSample(first.threadId);
+    await m.store.append(first.threadId, answerMessage({ status: "done", text: "7.2 m/s" }));
+
+    const next = await beginThreadTurn(m.store, {
+      t: "ask",
+      threadId: first.threadId,
+      locale: "en",
+      parsed: parsed("And how far did he run?"),
+      special,
+    });
+    expect(next.sample).toBe(true);
+    // A later question that called no video tool still carries the block; the mark stays set.
+    expect(sampleMarks(false, next.sample)).toEqual({ block: true, markThread: false });
+
+    const again = await beginThreadTurn(m.store, {
+      t: "regenerate",
+      threadId: first.threadId,
+      locale: "en",
+      parsed: null,
+      special,
+    });
+    expect(again.sample).toBe(true);
+  });
+
+  it("a thread that never used sample facts carries no block", async () => {
+    const m = memoryStore();
+    const t = await beginThreadTurn(m.store, {
+      t: "ask",
+      locale: "en",
+      parsed: parsed("Who trains on Tuesday?"),
+      special,
+    });
+    expect(sampleMarks(false, t.sample)).toEqual({ block: false, markThread: false });
+    const next = await beginThreadTurn(m.store, {
+      t: "ask",
+      threadId: t.threadId,
+      locale: "en",
+      parsed: parsed("And on Thursday?"),
+      special,
+    });
+    expect(next.sample).toBe(false);
   });
 });

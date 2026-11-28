@@ -4,6 +4,7 @@ import {
   AB_VARIANT_KEYS,
   copyFor,
   emptyResults,
+  inAppDrawnByApp,
   pickAbWinner,
   nextAllowedSendAt,
   personalise,
@@ -20,6 +21,7 @@ import {
   type CampaignSchedule,
   type CampaignState,
   type EmailBlock,
+  type InAppSpec,
   type MarketingChannel,
   type MarketingContent,
   type MarketingLocale,
@@ -79,6 +81,8 @@ export interface CampaignRecord {
   version: number;
   /** A/B test (row 2.74), or null. */
   abTest: AbTest | null;
+  /** In-app format and window (row R1-100), or null for an ordinary campaign. */
+  inApp: InAppSpec | null;
 }
 
 interface CampaignSqlRow {
@@ -106,12 +110,13 @@ interface CampaignSqlRow {
   updated_at: Date;
   version: number;
   ab_test: AbTest | null;
+  in_app: InAppSpec | null;
 }
 
 export const CAMPAIGN_COLUMNS = `id::text AS id, name, kind, state, audience_id::text AS audience_id, audience,
   audience_label, channels, template_id::text AS template_id, content, schedule, recipients, next_send_at,
   occurrence, created_by::text AS created_by, requested_by::text AS requested_by,
-  approved_by::text AS approved_by, approved_at, sent_at, cancelled_at, created_at, updated_at, version, ab_test`;
+  approved_by::text AS approved_by, approved_at, sent_at, cancelled_at, created_at, updated_at, version, ab_test, in_app`;
 
 const d = (v: Date | null) => (v ? new Date(v) : null);
 const user = (v: string | null) => (v ? toPublicId("user", v) : null);
@@ -142,6 +147,7 @@ export function toCampaign(r: CampaignSqlRow): CampaignRecord {
     updatedAt: new Date(r.updated_at),
     version: r.version,
     abTest: r.ab_test ?? null,
+    inApp: r.in_app ?? null,
   };
 }
 
@@ -407,7 +413,11 @@ async function claimDue(tenantId: string, now: Date): Promise<number> {
     const occurrence = occurrenceKey(c);
     await withTenant(orm, { tenantID: tenantId }, async (em) => {
       const settings = await readSettings(em);
-      const ev = await evaluate(em, c.audience, allChannels(c), auth);
+      // A website bar (R1-100) is public: it reaches visitors, never a send per person.
+      const ev =
+        c.inApp?.format === "website_bar"
+          ? { pairs: [] as Awaited<ReturnType<typeof evaluate>>["pairs"] }
+          : await evaluate(em, c.audience, allChannels(c), auth);
       // A/B test phase: only the test share gets a send now, each with its variant's channels.
       const ab = abUndecided(c) ? c.abTest! : null;
       const pairs = ab
@@ -654,6 +664,7 @@ interface DueSendRow {
 /** What the hand-off needs from a campaign or an automation. */
 type Sendable = Pick<CampaignRecord, "id" | "name" | "content" | "audience" | "channels"> & {
   abTest?: AbTest | null;
+  inApp?: InAppSpec | null;
 };
 
 /** An automation's message + its saved audience's filters (`automationUuid` is internal). */
@@ -729,6 +740,7 @@ async function handDue(tenantId: string, now: Date): Promise<number> {
       token: string | null;
       intent: HandOffIntent;
     }[] = [];
+    let drawn = 0;
     for (const row of due) {
       const c = campaigns.get(row.campaign_id);
       const userId = toPublicId("user", row.user_id);
@@ -744,6 +756,18 @@ async function handDue(tenantId: string, now: Date): Promise<number> {
         continue;
       }
       const channel = row.channel as MarketingChannel;
+      // A banner or pop-up (R1-100) is drawn by the member's app from `GET /me/marketing/in-app`,
+      // which re-checks consent in both layers at every read: it never becomes an inbox notice.
+      if (channel === "in_app" && c.inApp && inAppDrawnByApp(c.inApp.format)) {
+        await em.execute(
+          `UPDATE sends SET status = 'delivered', reason = NULL, sent_at = COALESCE(sent_at, now()),
+                  delivered_at = COALESCE(delivered_at, now()), updated_at = now()
+            WHERE id = ? AND tenant_id = ?::uuid AND status = 'queued'`,
+          [row.id, tid(em)],
+        );
+        drawn++;
+        continue;
+      }
       const text = renderFor(
         { name: c.name, content: abVariantMessage(c, c.abTest, row.variant).content },
         channel,
@@ -779,7 +803,7 @@ async function handDue(tenantId: string, now: Date): Promise<number> {
         },
       });
     }
-    if (intents.length === 0) return 0;
+    if (intents.length === 0) return drawn;
     // The unsubscribe handle exists before the email can (6.2): delivery events may arrive
     // before this hand-off returns.
     for (const i of intents)
@@ -799,7 +823,7 @@ async function handDue(tenantId: string, now: Date): Promise<number> {
     } catch (e) {
       // Nothing marked: the next run retries; notifications' dedupe keys absorb a replay.
       warn("marketing hand-off failed", { error: e instanceof Error ? e.message : "error" });
-      return 0;
+      return drawn;
     }
     const byKey = new Map(results.map((r) => [r.dedupeKey, r]));
     for (const i of intents) {
@@ -828,7 +852,7 @@ async function handDue(tenantId: string, now: Date): Promise<number> {
         ],
       );
     }
-    return intents.length;
+    return intents.length + drawn;
   });
 }
 

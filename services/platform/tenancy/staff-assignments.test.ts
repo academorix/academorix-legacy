@@ -1,8 +1,11 @@
-import { withGlobal } from "@academorix/db";
-import { beforeAll, describe, expect, it } from "vitest";
+import { fromPublicId, withGlobal, withTenant } from "@academorix/db";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { tenancy } from "~encore/clients";
 
+import { clearStaff } from "../../care/safety/testing";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
+import { auditRecorded, type AuditRecordedV1 } from "../audit/events";
+import { staffTransferCompleted, type StaffTransferCompletedV1 } from "./events";
 import { getOrm } from "./orm";
 
 /*
@@ -193,6 +196,24 @@ describe("staff assignments", () => {
     const after = await tenancy.staffAssignments({ staffId }, as);
     expect(after.transfers[0]!.status).toBe("approved");
   });
+
+  it("the approvals inbox lists open and approved transfers the caller may act on", async () => {
+    const inbox = await tenancy.staffTransferInbox({ authData: A.owner });
+    expect(inbox.requested).toHaveLength(0);
+    expect(inbox.approved).toHaveLength(1);
+    expect(inbox.approved[0]).toMatchObject({
+      staffId,
+      staffName: "Omar Head",
+      toBranchName: "North",
+      status: "approved",
+      canDecide: false,
+      canCancel: true,
+    });
+    expect(await tenancy.staffTransferInbox({ authData: B.owner })).toEqual({
+      requested: [],
+      approved: [],
+    });
+  });
 });
 
 describe("staff assignments isolation", () => {
@@ -208,6 +229,25 @@ describe("staff assignments isolation", () => {
     ).toBe("not_found");
   });
 
+  it("ACA-448: B can neither see A's transfers in its inbox nor approve or reject them", async () => {
+    const as = { authData: A.owner };
+    const open = (await tenancy.staffTransferInbox(as)).approved[0]!;
+    const bs = { authData: B.owner };
+    const inbox = await tenancy.staffTransferInbox(bs);
+    expect([...inbox.requested, ...inbox.approved].map((t) => t.id)).not.toContain(open.id);
+    for (const decision of ["approve", "reject"] as const)
+      expect(
+        await code(
+          tenancy.decideStaffTransfer(
+            { idempotencyKey: idem(), transferId: open.id, decision, note: "Not ours" },
+            bs,
+          ),
+        ),
+      ).toBe("not_found");
+    const after = await tenancy.staffAssignments({ staffId }, as);
+    expect(after.transfers.find((t) => t.id === open.id)?.status).toBe("approved");
+  });
+
   it("RLS fail-closed: a query without withTenant sees zero rows", async () => {
     const rows = await withGlobal(await getOrm(), (em) =>
       em.execute<{ n: number }[]>(
@@ -215,5 +255,161 @@ describe("staff assignments isolation", () => {
       ),
     );
     expect(rows[0]!.n).toBe(0);
+  });
+});
+
+describe("a completed transfer re-points the coach (ACA-448)", () => {
+  const teamCoaches = async (teamId: string) => {
+    const [r] = await withTenant(await getOrm(), { tenantID: A.tenantId }, (em) =>
+      em.execute<{ input: { coaches: { staffId: string }[] } }[]>(
+        `SELECT input FROM structure_teams WHERE team_id = ?`,
+        [fromPublicId("team", teamId)],
+      ),
+    );
+    return r!.input.coaches.map((c) => c.staffId);
+  };
+
+  async function mover(name: string) {
+    const as = { authData: A.owner };
+    const id = (
+      await tenancy.saveStaff(
+        {
+          userId: null,
+          name,
+          title: "Coach",
+          email: `${name.split(" ")[0]!.toLowerCase()}@example.test`,
+        },
+        as,
+      )
+    ).staffId;
+    await clearStaff([id], as);
+    await tenancy.assignStaff(
+      {
+        idempotencyKey: idem(),
+        staffId: id,
+        branchScopeId: north,
+        role: "coach",
+        effectiveFrom: "2026-01-01",
+      },
+      as,
+    );
+    const team = async (branchScopeId: string, teamName: string) =>
+      (
+        await tenancy.upsertTeam(
+          {
+            idempotencyKey: idem(),
+            branchScopeId,
+            seasonId: null,
+            name: teamName,
+            sportKey: "football",
+            ageGroup: "U10",
+            level: "development",
+            capacity: 18,
+            coaches: [{ staffId: id, role: "head_coach" }],
+          },
+          as,
+        )
+      ).id;
+    return {
+      id,
+      northTeam: await team(north, `${name} North`),
+      southTeam: await team(south, `${name} South`),
+    };
+  }
+
+  it("on approval: off the old branch's team coach lists, still on the new branch's, iam told with ids only", async () => {
+    const m = await mover("Sami Move");
+    const spy = vi.spyOn(staffTransferCompleted, "publish");
+    try {
+      const v = await tenancy.requestStaffTransfer(
+        {
+          idempotencyKey: idem(),
+          staffId: m.id,
+          toBranchScopeId: south,
+          role: "coach",
+          effectiveOn: today(),
+          reason: "Cover",
+        },
+        { authData: A.owner },
+      );
+      const r = await tenancy.decideStaffTransfer(
+        { idempotencyKey: idem(), transferId: v.transfers[0]!.id, decision: "approve" },
+        { authData: A.owner },
+      );
+      expect(r.transfers[0]!.status).toBe("completed");
+      expect(await teamCoaches(m.northTeam)).not.toContain(m.id);
+      expect(await teamCoaches(m.southTeam)).toContain(m.id);
+      const sent = spy.mock.calls
+        .map(([x]) => x as StaffTransferCompletedV1)
+        .filter((x) => x.staffId === m.id);
+      expect(sent).toHaveLength(1);
+      expect(sent[0]).toMatchObject({
+        tenantId: A.tenantId,
+        transferId: v.transfers[0]!.id,
+        fromBranch: { scopeId: north },
+        toBranch: { scopeId: south },
+        userId: null,
+      });
+      expect(JSON.stringify(sent[0])).not.toContain("Sami");
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("by the sweep: completes, re-points, and audits as the system with ids only", async () => {
+    const m = await mover("Hala Sweep");
+    const as = { authData: A.owner };
+    const v = await tenancy.requestStaffTransfer(
+      {
+        idempotencyKey: idem(),
+        staffId: m.id,
+        toBranchScopeId: south,
+        role: "coach",
+        effectiveOn: "2099-01-01",
+        reason: "Next term",
+      },
+      as,
+    );
+    const transferId = v.transfers[0]!.id;
+    await tenancy.decideStaffTransfer(
+      { idempotencyKey: idem(), transferId, decision: "approve" },
+      as,
+    );
+    // The date comes: the approved transfer is due today (as the calendar would make it).
+    await withTenant(await getOrm(), { tenantID: A.tenantId }, (em) =>
+      em.execute(`UPDATE staff_transfers SET effective_on = ?::date WHERE id = ?::uuid`, [
+        today(),
+        fromPublicId("staffTransfer", transferId),
+      ]),
+    );
+    await withGlobal(await getOrm(), (em) =>
+      em.execute(`UPDATE staff_transfer_schedule SET due_on = ?::date WHERE tenant_id = ?::uuid`, [
+        today(),
+        fromPublicId("tenant", A.tenantId),
+      ]),
+    );
+    const spy = vi.spyOn(auditRecorded, "publish");
+    try {
+      await tenancy.staffTransferSweep();
+      const after = await tenancy.staffAssignments({ staffId: m.id }, as);
+      expect(after.transfers[0]!.status).toBe("completed");
+      expect(after.current?.branchScopeId).toBe(south);
+      expect(await teamCoaches(m.northTeam)).not.toContain(m.id);
+      const lines = spy.mock.calls
+        .map(([x]) => x as AuditRecordedV1)
+        .filter(
+          (x) =>
+            x.tenantId === A.tenantId &&
+            x.action === "staff_transfer.completed" &&
+            x.target.id === m.id,
+        );
+      expect(lines).toHaveLength(1);
+      expect(lines[0]!.actor).toMatchObject({ userId: null, role: "system" });
+      expect(lines[0]!.target.label).toBeNull();
+      expect(lines[0]!.changes.find((c) => c.field === "transferId")?.after).toBe(transferId);
+      expect(JSON.stringify(lines[0])).not.toContain("Hala");
+    } finally {
+      spy.mockRestore();
+    }
   });
 });

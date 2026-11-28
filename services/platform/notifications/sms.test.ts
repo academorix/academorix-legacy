@@ -19,6 +19,7 @@ import { handleSmsWebhook, stopSender } from "./webhooks";
 import { smsCredentialsKey } from "./settings-definitions";
 import { readSecret } from "./sms-config";
 import { onAccountErased } from "./member-erasure";
+import { textSuppressed } from "./text-suppressions";
 
 /*
  * The SMS port (spec 048): adapters, the academy's provider config with write-only encrypted
@@ -780,7 +781,14 @@ describe("delivery through the port (Property 1, 9; 6.4, 7.7, 7.8)", () => {
       `SELECT count(*)::int AS n FROM sms_contacts WHERE to_hash = ? AND opted_out_at IS NOT NULL`,
       [hash],
     )) as { n: number }[];
-    expect(stop[0]!.n).toBe(1);
+    // ACA-2203: by the log the STOP row was the erased member's alone, so it went with their other
+    // rows; the suppression list (an HMAC of the number, no member link) still holds the STOP.
+    expect(stop[0]!.n).toBe(0);
+    const listed = async () =>
+      withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+        textSuppressed(em, "sms", "+971501112222"),
+      );
+    expect(await listed()).toBe(true);
     // Guardian B is not texted.
     const after = await seedWhatsApp("sms");
     await dispatchDue(W.tenantId, { deliveryId: after });
@@ -790,6 +798,8 @@ describe("delivery through the port (Property 1, 9; 6.4, 7.7, 7.8)", () => {
     });
     expect(calls.filter((c) => c.method === "POST")).toHaveLength(0);
     await inbound("START", "SMin1681b");
+    // Only a START from the number takes it off the list.
+    expect(await listed()).toBe(false);
   });
 
   it("ACA-2211: a repeat STOP is attributed only to a member whose text was sent, never to one a STOP skipped", async () => {
@@ -863,5 +873,11 @@ describe("delivery through the port (Property 1, 9; 6.4, 7.7, 7.8)", () => {
     const v = await notifications.smsProviderConfig({ authData: W.owner });
     expect(v.status).toBe("paused");
     expect(v.pausedReason).toBe("twilio:20003");
+    // ACA-2272: the admin's notice is made once the send's transaction is over, not inside it.
+    const notices = await withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+      em.find(NotificationRow, { kind: "provider_paused" }),
+    );
+    expect(notices).toHaveLength(1);
+    expect(notices[0]?.category).toBe("account");
   });
 });

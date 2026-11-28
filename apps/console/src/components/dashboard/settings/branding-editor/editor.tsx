@@ -22,8 +22,7 @@ import { useI18n } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
 import { THEME_DEFS } from "@/lib/theme-defs";
 
-import { ConfirmDialog } from "../../crud/confirm-dialog";
-import { useMediaQuery } from "../../crud/use-media-query";
+import { ConfirmDialog, useMediaQuery } from "../../crud";
 import { ViewSegment } from "../../layout/view-segment";
 import { EnumCombobox } from "../../pickers";
 import { BrandImportCard } from "../brand-import-card";
@@ -107,7 +106,7 @@ export function BrandingEditor({ saved, canEdit }: { saved: TenantThemeInput; ca
     save.mutateAsync({ theme: toWire(draft) }).then(
       () => {
         notify.success(t("theming.branding.saved"), {
-          action: { label: t("console.brand.r128.save.undo"), onPress: undo },
+          undo: { label: t("console.brand.r128.save.undoA11y"), onUndo: undo },
         });
         track("branding_saved", {
           has_logo_dark: !!draft.logo.dark,

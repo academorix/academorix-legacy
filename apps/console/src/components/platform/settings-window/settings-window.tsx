@@ -30,6 +30,7 @@ import { useI18n } from "@/lib/i18n";
 import { useLiveModulesVersion } from "@/lib/remote-config";
 
 import { AcademyBody } from "./academy-body";
+import { SettingsBackdropFrame } from "./backdrop";
 import { useFoundRow } from "./found-row";
 import {
   closeTarget,
@@ -254,16 +255,5 @@ function Window({ backdrop }: { backdrop: ReactNode }) {
   );
 }
 
-/** The page behind the window. It is not interactive while the window is open (the dialog traps focus). */
-function Backdrop({ children }: { children: ReactNode }) {
-  return (
-    <div
-      aria-hidden
-      className="mx-auto w-full max-w-7xl px-4 py-5 sm:px-8 sm:py-6 lg:px-12"
-      data-testid="settings-backdrop"
-      inert
-    >
-      {children}
-    </div>
-  );
-}
+/** The page behind the window, in the shell's own page frame (`backdrop.tsx`). */
+const Backdrop = SettingsBackdropFrame;

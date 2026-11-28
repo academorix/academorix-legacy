@@ -170,8 +170,8 @@ export function VisitorsView() {
     module: "M9",
     list,
   });
-  const out = useCheckOutVisitor();
-  const escort = useAssignVisitorEscort();
+  const out = useCheckOutVisitor({ networkMode: "always" });
+  const escort = useAssignVisitorEscort({ networkMode: "always" });
   const [escorting, setEscorting] = useState<VisitorView | null>(null);
 
   const signOut = async (v: VisitorView) => {
@@ -634,7 +634,7 @@ export function VisitorCreateRoute() {
   const t = useT();
   const visitorFlow = useMemo(() => visitorFlowOf(t), [t]);
   const log = useVisitorLog();
-  const checkIn = useCheckInVisitor();
+  const checkIn = useCheckInVisitor({ networkMode: "always" });
   return (
     <CreateFlow
       data={log.data ? { escorts: log.data.escorts, nextBadge: log.data.nextBadge } : undefined}

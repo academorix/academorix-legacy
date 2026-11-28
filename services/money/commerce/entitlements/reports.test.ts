@@ -1,8 +1,9 @@
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { commerce, settings } from "~encore/clients";
 
 import { idem } from "../../../lib/testing";
+import { auditRecorded } from "../../../platform/audit/events";
 import { getOrm } from "../orm";
 import { linkFamily } from "../../../academy/people/testing";
 import { makeWorld, type World } from "../test-world";
@@ -176,4 +177,42 @@ describe("E.41 session reports", () => {
     expect(theirs.rows).toEqual([]);
     expect(theirs.sessions).toEqual([]);
   });
+
+  it("E.41 the CSV export: each part, one audit line with the row count only, and reports.export is needed", async () => {
+    const audit = vi.spyOn(auditRecorded, "publish");
+    try {
+      const win = { from: today(), to: inDays(7) };
+      for (const part of ["utilisation", "rollforward", "sessions"] as const) {
+        const out = await commerce.sessionReportCsvExport({ ...win, part }, { authData: W.owner });
+        expect(out.filename).toBe(`session-report-${part}-${win.from}-to-${win.to}.csv`);
+        expect(out.csv.endsWith("\r\n")).toBe(true);
+        expect(out.csv.split("\r\n")[0]).toMatch(/\S/); // a header line
+        expect(out.rows).toBe(out.csv.split("\r\n").length - 2);
+      }
+      const exported = audit.mock.calls
+        .map((c) => c[0])
+        .filter((m) => m.action === "report.exported");
+      expect(exported).toHaveLength(3);
+      // counts only: the change is the row count; the target is the report's part, never a row
+      expect(exported[0]!.changes).toEqual([
+        { field: "rows", after: expect.any(Number), class: "internal" },
+      ]);
+      expect(exported.map((m) => m.target.id)).toEqual([
+        "session-report-utilisation",
+        "session-report-rollforward",
+        "session-report-sessions",
+      ]);
+    } finally {
+      audit.mockRestore();
+    }
+    // a family member is refused; so is a part nobody knows
+    await expect(
+      commerce.sessionReportCsvExport({ ...win0(), part: "sessions" }, { authData: W.family }),
+    ).rejects.toMatchObject({ code: "permission_denied" });
+    await expect(
+      commerce.sessionReportCsvExport({ ...win0(), part: "everything" }, { authData: W.owner }),
+    ).rejects.toMatchObject({ code: "invalid_argument" });
+  });
 });
+
+const win0 = () => ({ from: today(), to: inDays(7) });

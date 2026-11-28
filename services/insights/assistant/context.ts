@@ -1,5 +1,5 @@
 import { formatMoney, sport, type Money } from "@academorix/domain";
-import { attendance, commerce, people, scheduling } from "~encore/clients";
+import { attendance, commerce, people, scheduling, wearables } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import {
@@ -56,6 +56,11 @@ export interface BuiltContext {
   rows?: Record<string, RowRef[]>;
   /** Typed values for answer blocks where `facts` pre-formats them (Money in minor units). */
   raw?: unknown;
+  /**
+   * video.match-summary: the numbers were made by the demo engine (video-analysis' `sample` mark),
+   * so the answer is labelled "Sample result" (agent/sample-facts.ts).
+   */
+  sample?: boolean;
 }
 
 /**
@@ -510,3 +515,68 @@ export const familyNames = (fam: {
     athleteId: c.athlete.id,
     name: `${c.athlete.firstName} ${c.athlete.lastName}`,
   }));
+
+/** The units every wearables number carries (wearables stores SI units). */
+export const WEARABLES_UNITS = {
+  durationS: "seconds",
+  distanceM: "metres",
+  topSpeedMps: "metres per second",
+  splits: "metres walked / run / sprinted per 5 minutes",
+} as const;
+
+/** One stored session as the wearables facts source hands it over (ACA-1514). */
+interface WearableSessionFactIn {
+  startsAt: string;
+  activity: string;
+  durationS: number;
+  distanceM: number;
+  sprintCount: number;
+  topSpeedMps: number | null;
+  shotCount: number;
+  splits: readonly { startsAt: string; walkM: number; runM: number; sprintM: number }[];
+}
+
+/**
+ * Pure: the wearables facts snapshot (ACA-1514). An explicit allow-list of the stored session
+ * aggregates — date, activity, duration, distance, sprints, top speed, shots, 5-minute splits —
+ * with their units. Never a name, a date of birth, a height or weight, an EPTS stream or field,
+ * or any id: the model cannot quote what it was never sent.
+ */
+export function wearablesFacts(sessions: readonly WearableSessionFactIn[]): {
+  units: typeof WEARABLES_UNITS;
+  sessions: WearableSessionFactIn[];
+} {
+  return {
+    units: WEARABLES_UNITS,
+    sessions: sessions.map((s) => ({
+      startsAt: s.startsAt,
+      activity: s.activity,
+      durationS: s.durationS,
+      distanceM: s.distanceM,
+      sprintCount: s.sprintCount,
+      topSpeedMps: s.topSpeedMps,
+      shotCount: s.shotCount,
+      splits: s.splits.map((x) => ({
+        startsAt: x.startsAt,
+        walkM: x.walkM,
+        runM: x.runM,
+        sprintM: x.sprintM,
+      })),
+    })),
+  };
+}
+
+/**
+ * athlete.wearables (ACA-1514): the athlete's stored session numbers from wearables AS THE CALLER
+ * (its own readers decide; an outsider gets not_found). wearables refuses with a code unless its
+ * module is on, the guardian's Footbar consent is recorded and the athlete has AI consent; the AI
+ * consent is checked here first too (C9), so nothing is read without it.
+ */
+export async function wearablesContext(
+  athleteId: string,
+  authData?: AuthData,
+): Promise<BuiltContext> {
+  await assertAiConsent(athleteId, authData);
+  const r = await wearables.wearableAssistantFacts({ athleteId }, opts(authData));
+  return { facts: wearablesFacts(r.sessions), records: r.sessions.length };
+}

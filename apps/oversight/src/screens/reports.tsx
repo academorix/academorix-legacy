@@ -6,9 +6,12 @@ import type {
   ReportsCatalogue,
   ScheduledReport,
 } from "@academorix/oversight-api";
+import { isApiError } from "@academorix/oversight-api";
 import {
+  useIntentKey,
   useRemoveReportSchedule,
   useReports,
+  useSendReportNow,
   useSetReportStarred,
 } from "@academorix/oversight-api/react";
 import { Calendar, Ellipsis, Lock, Star, StarFill, TriangleExclamation } from "@gravity-ui/icons";
@@ -17,15 +20,20 @@ import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 
 import { EmptyState } from "@/components/kit-console/empty-state";
-import { OfficialLine } from "@/components/case-kit";
+import { Ltr, OfficialLine } from "@/components/case-kit";
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { useCursorList } from "@/components/kit-console/use-cursor-list";
-import { Panel, QueryState, ToneChip } from "@/components/kit";
+import { Panel, QueryState } from "@/components/kit";
+import { StatusChip } from "@/components/kit-console/status-chip";
 import { KpiTile, KpiTiles } from "@/components/kpi";
 import { MenuButton } from "@/components/menu-button";
 import { Notice } from "@/components/notice";
 import { OverlayConfirm } from "@/components/overlay";
+import { ExportLogDownload, ExportLogState } from "@/components/export-log-row";
+import { ExceptionCounts } from "@/components/presence/exception-counts";
 import { ReportScheduleSheet } from "@/components/report-schedule-sheet";
+import { ScheduledRuns } from "@/components/scheduled-runs";
+import { useRoleName } from "@/components/settings/parts";
 import { IconButton } from "@/components/kit-console/icon-button";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
 import { SubPageHeader } from "@/components/kit-console/sub-page-header";
@@ -36,6 +44,7 @@ import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
 import { isBuilt } from "@/lib/nav";
 import { notify } from "@/lib/notify";
+import { deliveryCounts } from "@/lib/deliveries";
 import { matchesQuery } from "@/lib/picker";
 
 // The shared words moved to `components/report-words.ts`; the minister's report still reads them here.
@@ -91,7 +100,7 @@ function Card({ card }: { card: ReportCard }) {
           </Chip>
         ))}
         {card.locked ? (
-          <ToneChip icon={Lock} label={t("oversight.reports.card.locked")} tone="default" />
+          <StatusChip icon={Lock} label={t("oversight.reports.card.locked")} tone="default" />
         ) : null}
       </div>
       {card.locked ? (
@@ -163,15 +172,207 @@ function Group({
   );
 }
 
+/*
+ * The table cells that draw more than a word are components of their own, defined once here (a component defined
+ * inside a screen is a new component on every render). Each cell reads its words and formats where it is drawn.
+ */
+
+function ScheduledReportCell({ row }: { row: ScheduledReport }) {
+  const { t, text } = useI18n();
+  const { list } = useFmt();
+  const names = useNames();
+  const words = useReportWords();
+  const editions = useEditionNames();
+  return (
+    <span className="block space-y-0.5">
+      <span className="font-semibold">{words.title(row.titleKey)}</span>
+      <span className="block text-xs font-normal text-muted">
+        {[
+          row.savedBy
+            ? t("oversight.reports.scheduled.savedBy", { name: text(row.savedBy.name) })
+            : "",
+          row.scheduledBy
+            ? t("oversight.reports.scheduled.scheduledBy", { name: text(row.scheduledBy.name) })
+            : "",
+          row.officeIds.length ? list(row.officeIds.map((id) => names.office(id))) : "",
+          row.editions.length
+            ? t("oversight.reports.scheduled.editions", { languages: editions(row.editions) })
+            : "",
+        ]
+          .filter(Boolean)
+          .join(" · ")}
+      </span>
+    </span>
+  );
+}
+const scheduledReportOf = (r: ScheduledReport) => <ScheduledReportCell row={r} />;
+
+function RecipientsCell({ row }: { row: ScheduledReport }) {
+  const { t } = useI18n();
+  const roleName = useRoleName();
+  return (
+    <span className="flex flex-col items-start gap-1">
+      {row.recipients.map((o) =>
+        o.kind === "official" ? (
+          <OfficialLine key={`official:${o.official.id}`} official={o.official} />
+        ) : o.kind === "role" ? (
+          <span key={`role:${o.role}`} className="min-w-0">
+            {roleName(o.role)}
+            <span className="text-muted">
+              {" · "}
+              {t("oversight.reportRecipients.role.count", { count: o.officials })}
+            </span>
+          </span>
+        ) : (
+          <Ltr key={`address:${o.address}`}>{o.address}</Ltr>
+        ),
+      )}
+    </span>
+  );
+}
+const recipientsOf = (r: ScheduledReport) => <RecipientsCell row={r} />;
+
+function LastSendCell({ row }: { row: ScheduledReport }) {
+  const { t, td } = useI18n();
+  const { n, day, time } = useFmt();
+  if (!row.lastSend) return t("oversight.reports.scheduled.notSent");
+  const retried = row.lastSend.retried;
+  const counts = deliveryCounts(row.lastSend.deliveries ?? []);
+  const notDelivered = counts.failed + counts.bounced;
+  if (notDelivered > 0)
+    return (
+      <span className="flex max-w-72 flex-col items-start gap-1">
+        <StatusChip
+          icon={TriangleExclamation}
+          label={t("oversight.reports.scheduled.notDelivered", { count: notDelivered })}
+          tone="warning"
+        />
+        <span className="text-xs text-muted">
+          {t("oversight.reports.scheduled.sentOn", {
+            date: day(row.lastSend.at),
+            time: time(row.lastSend.at),
+          })}
+        </span>
+      </span>
+    );
+  return retried ? (
+    <span className="flex max-w-72 flex-col items-start gap-1">
+      <StatusChip
+        icon={TriangleExclamation}
+        label={t("oversight.reports.scheduled.sentAgain", {
+          time: time(row.lastSend.at),
+          date: day(row.lastSend.at),
+        })}
+        tone="warning"
+      />
+      <span className="text-xs text-muted">
+        {t("oversight.reports.scheduled.retried", {
+          time: time(retried.failedAt),
+          reason: td(`oversight.reportFailure.${retried.reasonKey}`, ""),
+        })}
+      </span>
+    </span>
+  ) : row.lastSend.recipients > 1 ? (
+    t("oversight.reports.scheduled.sentTo", {
+      count: n(row.lastSend.recipients),
+      date: day(row.lastSend.at),
+    })
+  ) : (
+    t("oversight.reports.scheduled.sent", { date: day(row.lastSend.at) })
+  );
+}
+const lastSendOf = (r: ScheduledReport) => <LastSendCell row={r} />;
+
+/** What a schedule's row menu can do, and where "Open the report" goes (`open`, null when it has no page). */
+interface ScheduledActions {
+  open: (row: ScheduledReport) => string | null;
+  onRemove: (row: ScheduledReport) => void;
+  onEdit: (row: ScheduledReport) => void;
+  onSendNow: (row: ScheduledReport) => void;
+  onSends: (row: ScheduledReport) => void;
+}
+
+function ScheduledActionsCell({
+  row,
+  actions,
+}: {
+  row: ScheduledReport;
+  actions: ScheduledActions;
+}) {
+  const navigate = useNavigate();
+  const { t } = useI18n();
+  const words = useReportWords();
+  const title = words.title(row.titleKey);
+  const open = actions.open(row);
+  return (
+    <MenuButton
+      label={t("oversight.reports.scheduled.more", { title })}
+      renderTrigger={(trigger) => (
+        <IconButton label={t("oversight.reports.scheduled.more", { title })} onPress={trigger}>
+          <Ellipsis aria-hidden className="size-4" />
+        </IconButton>
+      )}
+      onAction={(key) => {
+        if (key === "open" && open) void navigate(open);
+        if (key === "sends") actions.onSends(row);
+        if (key === "edit") actions.onEdit(row);
+        if (key === "sendNow") actions.onSendNow(row);
+        if (key === "remove") actions.onRemove(row);
+      }}
+    >
+      {row.can.edit ? (
+        <Dropdown.Item id="edit" textValue={t("oversight.reports.scheduled.edit")}>
+          <Label>{t("oversight.reports.scheduled.edit")}</Label>
+        </Dropdown.Item>
+      ) : null}
+      {row.can.sendNow ? (
+        <Dropdown.Item id="sendNow" textValue={t("oversight.reports.scheduled.sendNow")}>
+          <Label>{t("oversight.reports.scheduled.sendNow")}</Label>
+        </Dropdown.Item>
+      ) : null}
+      <Dropdown.Item id="sends" textValue={t("oversight.reports.scheduled.sends")}>
+        <Label>{t("oversight.reports.scheduled.sends")}</Label>
+      </Dropdown.Item>
+      {open ? (
+        <Dropdown.Item id="open" textValue={t("oversight.reports.scheduled.open")}>
+          <Label>{t("oversight.reports.scheduled.open")}</Label>
+        </Dropdown.Item>
+      ) : null}
+      {row.canRemove ? (
+        <Dropdown.Item
+          id="remove"
+          textValue={t("oversight.reports.scheduled.remove")}
+          variant="danger"
+        >
+          <Label>{t("oversight.reports.scheduled.remove")}</Label>
+        </Dropdown.Item>
+      ) : null}
+    </MenuButton>
+  );
+}
+// The row's actions are the page's, so the cell is made for them once per page.
+const scheduledActionsOf = (actions: ScheduledActions) => (r: ScheduledReport) => (
+  <ScheduledActionsCell actions={actions} row={r} />
+);
+
 function Scheduled({
   rows,
   cards,
   onRemove,
+  onEdit,
+  onSendNow,
+  onSends,
 }: {
   rows: readonly ScheduledReport[];
   /** The catalogue the caller sees: where a report opens is what the server sent on its card. */
   cards: readonly ReportCard[];
   onRemove: (row: ScheduledReport) => void;
+  /** Opens the schedule sheet on this schedule. */
+  onEdit: (row: ScheduledReport) => void;
+  /** Asks to send this schedule's report now. */
+  onSendNow: (row: ScheduledReport) => void;
+  /** Opens the sends of one schedule (what became of each message). */
+  onSends: (row: ScheduledReport) => void;
 }) {
   const navigate = useNavigate();
   // A schedule opens its report where the card says; a report for another role (locked) or one
@@ -180,37 +381,15 @@ function Scheduled({
     const card = cards.find((c) => c.id === reportId);
     return card && !card.locked && card.target && isBuilt(card.target) ? card.target : null;
   };
-  const { t, td, text } = useI18n();
-  const { n, day, time, list } = useFmt();
-  const names = useNames();
+  const { t, td } = useI18n();
+  const { n, day, time } = useFmt();
   const words = useReportWords();
-  const editions = useEditionNames();
   const when = (iso: string) => t("oversight.reports.when", { date: day(iso), time: time(iso) });
   const columns: SummaryColumn<ScheduledReport>[] = [
     {
       id: "report",
       header: t("oversight.reports.scheduled.col.report"),
-      cell: (r) => (
-        <span className="block space-y-0.5">
-          <span className="font-semibold">{words.title(r.titleKey)}</span>
-          <span className="block text-xs font-normal text-muted">
-            {[
-              r.savedBy
-                ? t("oversight.reports.scheduled.savedBy", { name: text(r.savedBy.name) })
-                : "",
-              r.scheduledBy
-                ? t("oversight.reports.scheduled.scheduledBy", { name: text(r.scheduledBy.name) })
-                : "",
-              r.officeIds.length ? list(r.officeIds.map((id) => names.office(id))) : "",
-              r.editions.length
-                ? t("oversight.reports.scheduled.editions", { languages: editions(r.editions) })
-                : "",
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-          </span>
-        </span>
-      ),
+      cell: scheduledReportOf,
     },
     {
       id: "often",
@@ -226,17 +405,7 @@ function Scheduled({
               time: r.schedule.time,
             }),
     },
-    {
-      id: "to",
-      header: t("oversight.reports.scheduled.col.to"),
-      cell: (r) => (
-        <span className="flex flex-col items-start gap-1">
-          {r.recipients.map((o) => (
-            <OfficialLine key={o.id} official={o} />
-          ))}
-        </span>
-      ),
-    },
+    { id: "to", header: t("oversight.reports.scheduled.col.to"), cell: recipientsOf },
     {
       id: "format",
       header: t("oversight.reports.scheduled.col.format"),
@@ -247,79 +416,18 @@ function Scheduled({
       header: t("oversight.reports.scheduled.col.next"),
       cell: (r) => when(r.nextSend),
     },
-    {
-      id: "last",
-      header: t("oversight.reports.scheduled.col.last"),
-      cell: (r) => {
-        if (!r.lastSend) return t("oversight.reports.scheduled.notSent");
-        const retried = r.lastSend.retried;
-        return retried ? (
-          <span className="flex max-w-72 flex-col items-start gap-1">
-            <ToneChip
-              icon={TriangleExclamation}
-              label={t("oversight.reports.scheduled.sentAgain", {
-                time: time(r.lastSend.at),
-                date: day(r.lastSend.at),
-              })}
-              tone="warning"
-            />
-            <span className="text-xs text-muted">
-              {t("oversight.reports.scheduled.retried", {
-                time: time(retried.failedAt),
-                reason: td(`oversight.reportFailure.${retried.reasonKey}`, ""),
-              })}
-            </span>
-          </span>
-        ) : r.lastSend.recipients > 1 ? (
-          t("oversight.reports.scheduled.sentTo", {
-            count: n(r.lastSend.recipients),
-            date: day(r.lastSend.at),
-          })
-        ) : (
-          t("oversight.reports.scheduled.sent", { date: day(r.lastSend.at) })
-        );
-      },
-    },
+    { id: "last", header: t("oversight.reports.scheduled.col.last"), cell: lastSendOf },
     {
       id: "actions",
       header: t("oversight.reports.scheduled.col.actions"),
       align: "end",
-      cell: (r) => {
-        const title = words.title(r.titleKey);
-        const open = reportTarget(r.reportId);
-        return open || r.canRemove ? (
-          <MenuButton
-            label={t("oversight.reports.scheduled.more", { title })}
-            renderTrigger={(trigger) => (
-              <IconButton
-                label={t("oversight.reports.scheduled.more", { title })}
-                onPress={trigger}
-              >
-                <Ellipsis aria-hidden className="size-4" />
-              </IconButton>
-            )}
-            onAction={(key) => {
-              if (key === "open" && open) void navigate(open);
-              if (key === "remove") onRemove(r);
-            }}
-          >
-            {open ? (
-              <Dropdown.Item id="open" textValue={t("oversight.reports.scheduled.open")}>
-                <Label>{t("oversight.reports.scheduled.open")}</Label>
-              </Dropdown.Item>
-            ) : null}
-            {r.canRemove ? (
-              <Dropdown.Item
-                id="remove"
-                textValue={t("oversight.reports.scheduled.remove")}
-                variant="danger"
-              >
-                <Label>{t("oversight.reports.scheduled.remove")}</Label>
-              </Dropdown.Item>
-            ) : null}
-          </MenuButton>
-        ) : null;
-      },
+      cell: scheduledActionsOf({
+        open: (r) => reportTarget(r.reportId),
+        onRemove,
+        onEdit,
+        onSendNow,
+        onSends,
+      }),
     },
   ];
   return (
@@ -357,16 +465,22 @@ const GROUPS: readonly ReportGroupKey[] = [
   "inspections_cases",
 ];
 
-type View = "catalogue" | "exports";
+type View = "catalogue" | "exports" | "runs" | "exceptions";
 
 function Catalogue({
   data,
   session,
   onRemove,
+  onEdit,
+  onSendNow,
+  onSends,
 }: {
   data: ReportsCatalogue;
   session: OversightSession;
   onRemove: (row: ScheduledReport) => void;
+  onEdit: (row: ScheduledReport) => void;
+  onSendNow: (row: ScheduledReport) => void;
+  onSends: (row: ScheduledReport) => void;
 }) {
   const { t } = useI18n();
   const { n } = useFmt();
@@ -452,11 +566,22 @@ function Catalogue({
         </>
       )}
 
-      <Scheduled cards={[...data.composed, ...grouped]} rows={data.scheduled} onRemove={onRemove} />
+      <Scheduled
+        cards={[...data.composed, ...grouped]}
+        rows={data.scheduled}
+        onEdit={onEdit}
+        onRemove={onRemove}
+        onSendNow={onSendNow}
+        onSends={onSends}
+      />
       {foot}
     </>
   );
 }
+
+const exporterOf = (r: ReportExport) => <OfficialLine official={r.by} />;
+const exportStateOf = (r: ReportExport) => <ExportLogState row={r} />;
+const exportFileOf = (r: ReportExport) => <ExportLogDownload row={r} />;
 
 function Exports() {
   const { t } = useI18n();
@@ -481,11 +606,7 @@ function Exports() {
       header: t("oversight.reports.exports.col.when"),
       cell: (r) => t("oversight.reports.when", { date: date(r.at), time: time(r.at) }),
     },
-    {
-      id: "who",
-      header: t("oversight.reports.exports.col.who"),
-      cell: (r) => <OfficialLine official={r.by} />,
-    },
+    { id: "who", header: t("oversight.reports.exports.col.who"), cell: exporterOf },
     {
       id: "report",
       header: t("oversight.reports.exports.col.report"),
@@ -509,6 +630,13 @@ function Exports() {
       header: t("oversight.reports.exports.col.format"),
       cell: (r) => r.format.toUpperCase(),
     },
+    { id: "state", header: t("oversight.reports.exports.col.state"), cell: exportStateOf },
+    {
+      id: "file",
+      header: t("oversight.reports.exports.col.file"),
+      align: "end",
+      cell: exportFileOf,
+    },
   ];
   return (
     <QueryState query={exports} rows={6}>
@@ -531,7 +659,7 @@ function Exports() {
               caption={t("oversight.reports.exports.title")}
               columns={columns}
               getRowId={(r) => r.id}
-              minWidth={760}
+              minWidth={960}
               paging={paging}
               rows={rows}
             />
@@ -545,20 +673,92 @@ function Exports() {
   );
 }
 
+/**
+ * "Send it now" from a schedule's row: a copy goes to every recipient at once, as well as at the
+ * schedule's times, so it is confirmed first. Each press of a sheet is one intent: it has its own key,
+ * so a retry after a lost answer sends one copy. What became of each message is under Sent reports.
+ */
+function SendNowConfirm({
+  row,
+  onClose,
+  onSeeSends,
+}: {
+  row: ScheduledReport;
+  onClose: () => void;
+  onSeeSends: (row: ScheduledReport) => void;
+}) {
+  const { t } = useI18n();
+  const words = useReportWords();
+  const send = useSendReportNow();
+  const intent = useIntentKey();
+  const title = words.title(row.titleKey);
+  return (
+    <OverlayConfirm
+      body={t("oversight.reports.sendNow.body")}
+      confirmLabel={t("oversight.reports.sendNow.confirm")}
+      isOpen
+      isPending={send.isPending}
+      title={t("oversight.reports.sendNow.title", { title })}
+      onCancel={onClose}
+      onConfirm={() =>
+        send.mutate(
+          { scheduleId: row.id },
+          {
+            intentKey: intent,
+            onSuccess: () => {
+              onSeeSends(row);
+              notify.success(t("oversight.reports.sendNow.done", { title }));
+            },
+            onError: (error) => {
+              onClose();
+              notify.error(
+                isApiError(error, "failed_precondition") && error.reason === "no_recipients"
+                  ? t("oversight.reports.sendNow.noRecipients")
+                  : t("oversight.reports.sendNow.error"),
+              );
+            },
+          },
+        )
+      }
+    />
+  );
+}
+
 export function ReportsScreen({ session }: { session: OversightSession }) {
   const { t } = useI18n();
   const [params, setParams] = useSearchParams();
-  const view: View = params.get("view") === "exports" ? "exports" : "catalogue";
+  const view: View =
+    params.get("view") === "exports"
+      ? "exports"
+      : params.get("view") === "runs"
+        ? "runs"
+        : params.get("view") === "exceptions"
+          ? "exceptions"
+          : "catalogue";
+  // The sends of one schedule, when the page was opened from its row.
+  const scheduleFilter = params.get("schedule") ?? undefined;
   const reports = useReports();
   const remove = useRemoveReportSchedule();
+  // One intent per decision: a retry after a lost answer replays the first attempt.
+  const removeKey = useIntentKey();
   const routeSheet = useRouteSheet();
   const scheduling = routeSheet.sheet?.name === "report-schedule";
   const [removing, setRemoving] = useState<ScheduledReport | null>(null);
+  const [sending, setSending] = useState<ScheduledReport | null>(null);
   const words = useReportWords();
   return (
     <PageShell variant="list">
-      {view === "exports" ? (
-        <SubPageHeader fallback="/reports" title={t("oversight.reports.view.exports")} />
+      {view === "exports" || view === "runs" || view === "exceptions" ? (
+        <SubPageHeader
+          fallback="/reports"
+          title={t(
+            view === "runs"
+              ? "oversight.reports.view.runs"
+              : view === "exceptions"
+                ? "oversight.reports.exceptions.title"
+                : "oversight.reports.view.exports",
+          )}
+        />
       ) : (
         <PageHeader
           actions={
@@ -566,9 +766,23 @@ export function ReportsScreen({ session }: { session: OversightSession }) {
               <Button
                 size="sm"
                 variant="ghost"
+                onPress={() => setParams({ view: "runs" }, { replace: false })}
+              >
+                {t("oversight.reports.view.runs")}
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
                 onPress={() => setParams({ view: "exports" }, { replace: false })}
               >
                 {t("oversight.reports.view.exports")}
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                onPress={() => setParams({ view: "exceptions" }, { replace: false })}
+              >
+                {t("oversight.reports.exceptions.title")}
               </Button>
               {session.can.exportReports ? (
                 <Button
@@ -592,13 +806,55 @@ export function ReportsScreen({ session }: { session: OversightSession }) {
       )}
       {view === "exports" ? (
         <Exports />
+      ) : view === "exceptions" ? (
+        <ExceptionCounts session={session} />
+      ) : view === "runs" ? (
+        <>
+          {scheduleFilter ? (
+            <div className="flex flex-wrap items-center gap-3 text-sm text-muted">
+              {t("oversight.reports.runs.one")}
+              <Button
+                size="sm"
+                variant="ghost"
+                onPress={() => setParams({ view: "runs" }, { replace: true })}
+              >
+                {t("oversight.reports.runs.all")}
+              </Button>
+            </div>
+          ) : null}
+          <ScheduledRuns scheduleId={scheduleFilter} session={session} />
+        </>
       ) : (
         <QueryState query={reports} rows={8}>
-          {(d) => <Catalogue data={d} session={session} onRemove={setRemoving} />}
+          {(d) => (
+            <Catalogue
+              data={d}
+              session={session}
+              onEdit={(row) => routeSheet.open("report-schedule", null, row.id)}
+              onRemove={setRemoving}
+              onSendNow={setSending}
+              onSends={(row) => setParams({ view: "runs", schedule: row.id }, { replace: false })}
+            />
+          )}
         </QueryState>
       )}
       {scheduling ? (
-        <ReportScheduleSheet reportId={null} session={session} onClose={routeSheet.close} />
+        <ReportScheduleSheet
+          reportId={null}
+          scheduleId={routeSheet.sheet?.ref ?? null}
+          session={session}
+          onClose={routeSheet.close}
+        />
+      ) : null}
+      {sending ? (
+        <SendNowConfirm
+          row={sending}
+          onClose={() => setSending(null)}
+          onSeeSends={(row) => {
+            setSending(null);
+            setParams({ view: "runs", schedule: row.id }, { replace: false });
+          }}
+        />
       ) : null}
       <OverlayConfirm
         body={t("oversight.reports.remove.body")}
@@ -616,6 +872,7 @@ export function ReportsScreen({ session }: { session: OversightSession }) {
           remove.mutate(
             { scheduleId: row.id },
             {
+              intentKey: removeKey,
               onSuccess: () => {
                 setRemoving(null);
                 notify.success(

@@ -33,6 +33,14 @@ stages, the Arabic body face, and no top-line highlight on the dark `--surface-s
 kit is read-only and lives outside this repo; nothing here references it at runtime. To update,
 copy the kit's files over these and run `pnpm exec oxfmt`.
 
+Local change to carry into the kit (ACA-1014, lead ruling 19 Nov 2026): `--radius-sm` is
+`var(--radius)` (the control corner, as in `@academorix/theming` roles.css) and the 2 px corner is
+`--radius-mark`. Re-apply it after copying the kit until the kit itself says so.
+
+Local change to carry into the kit (ACA-970, lead ruling 19 Nov 2026): the kit supplement names the
+collapse motion, `--motion-collapse: var(--motion-snap)` and `--ease-collapse: var(--ease-burst)`
+(a sidebar, rail, group or panel collapsing). Re-apply it after copying the kit until the kit says so.
+
 `pictograms.ts` also exports `UI_PICTOGRAMS` — the kit's filled, navigation/status and UI
 pictograms (`filled-*`, `ui-*`). They stay out of `PICTOGRAMS` because they use
 `polyline`/`polygon` and per-shape fills the native renderer does not draw yet; the 13
@@ -106,7 +114,8 @@ Files:
   (`skin`, `hair`, `kit` …) that the style turns into a gradient or a flat colour, so every part
   exists in both looks by construction. Heads (4), skins (6, each a flat and a shaded pair),
   expressions (4), hair and headwear (18), hair colours (6), facial hair (3) and glasses (2),
-  role outfits (5), sport kits (12) in three colourways, belts (7), backgrounds (6).
+  role outfits (5), sport kits (12) in four colourways (home, away, third, club), belts (7),
+  backgrounds (6).
 - `avatar-overlays.ts`: seasonal themes (9) and badges (6: a ring frame and a corner ribbon).
 - `avatars.ts`: `avatarDrawing()` (gradients, masked body and unmasked frame as plain nodes),
   `avatarPageDefs()` (every gradient, for a page to define once), `avatarSvg()` (standalone
@@ -120,6 +129,12 @@ picks one by the rendered width (the avatar is a size container).
 The kit colour is the academy's brand colour (`kitColour`, any `#rgb` / `#rrggbb`; anything else
 is the brand green) with a chalk or ink trim that keeps a 3:1 contrast. Members' outfits never
 take the academy colour.
+
+The `club` colourway draws the kit in the academy's theme primary (body) and accent (trim), passed
+as `club` (hex; the app converts the theme it already loads). `colourwayColours()` resolves every
+colourway: `club` falls back to the home kit when there is no theme, when the academy setting
+`avatars.kitsInOurColours` is off, or when the body is below 3:1 against the trim or the avatar's
+background.
 
 Which parts a person wears, what they may choose and when a theme or badge shows is decided in
 `@academorix/domain` (`avatar-config.ts`, `default-avatars.ts`, `avatar-seasons.ts`); the id lists
@@ -137,6 +152,27 @@ UPDATE_AVATAR_SET=1 pnpm --filter @academorix/mobile exec vitest run lib/default
 A new part goes at the end of its list here and of the matching allow-list in the domain (stored
 choices and everyone's default index into that order), drawn in materials only so both styles get
 it, and is looked at on the contact sheet at 32 px before it ships.
+
+## Ready-made characters (`@academorix/brand/characters`)
+
+The owner's decision of 15 Nov 2026 (backlog AC-1 / AC-2): an athlete may pick one of 32 drawn
+children in the plain product kit (near-black navy, white trim, no crest and no brand colour, so it
+suits every academy and white label). `characters.ts` is the key-to-file map for web and native:
+
+- `CHARACTER_IDS`: the 32 ids, append-only, equal to `AVATAR_CHARACTERS` in `@academorix/domain`
+  (tested there).
+- `CHARACTER_CROPS`: `full` (768 x 1152 cut-out, player card), `head` (512 square) and `head256`
+  (256 square, list rows); all transparent WebP. `characterCropForSize(px)` picks the head crop.
+- `characterAssetPath(id, crop)` (`assets/characters/head/omar@256.webp`) and
+  `characterAssetSpecifier(id, crop)` (the same behind `@academorix/brand/`) for web; native keeps one
+  literal `require()` table built from the same paths, since Metro needs static requires.
+- `parseCharacterManifest(json)` checks the design lane's `manifest.json` (`count` 32, every id once,
+  sport, age band and alt text) and `missingCharacterFiles(paths)` checks a copied pack is whole.
+
+The images are the design lane's product pack (`imagery/cast-v2/product-pack/`), copied into
+`assets/characters/` as is (`full/<id>.webp`, `head/<id>.webp`, `head/<id>@256.webp`,
+`manifest.json`); see `assets/characters/README.md`. Alt text comes from the manifest; a child's name
+never appears in a file name or in analytics. No photo is involved.
 
 ## Academorix AI (`@academorix/brand/ai-mark`)
 

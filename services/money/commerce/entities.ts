@@ -509,6 +509,23 @@ export const PaymentAttemptRow = defineEntity({
   },
 });
 
+/**
+ * The hirer's address for a guest invoice (V21): one row per guest invoice, written and purged with
+ * plain SQL in guest-invoice.ts. Declared here so the entity / migration check covers it; the address is
+ * personal data (AGENTS.md PII table), never returned by an endpoint.
+ */
+export const GuestInvoiceContactRow = defineEntity({
+  name: "GuestInvoiceContactRow",
+  tableName: "guest_invoice_contacts",
+  filters: tenantFilters(),
+  properties: {
+    invoiceId: publicIdPk("invoice"),
+    ...tenantColumns(),
+    payerEmail: p.text(),
+    createdAt: ts().defaultRaw("now()"),
+  },
+});
+
 export const ENTITIES = [
   ProductRow,
   PlanRow,
@@ -527,6 +544,7 @@ export const ENTITIES = [
   PaymentMethodRow,
   PaymentIntentRow,
   PaymentAttemptRow,
+  GuestInvoiceContactRow,
 ];
 
 export type Invoice = InferEntity<typeof InvoiceRow>;

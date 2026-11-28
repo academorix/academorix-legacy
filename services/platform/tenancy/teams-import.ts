@@ -27,7 +27,8 @@ import {
 } from "../../lib/queued-jobs";
 import { backgroundJobResume } from "../notifications/events";
 import { jobs } from "./job-ports";
-import { idempotencyStore, jobInputs } from "./cache";
+import { idempotencyStore } from "./cache";
+import { jobInputs } from "./job-inputs";
 import { checkTeamInput, loadAcademy, saveTeamAs } from "./console";
 import { tenancyJobRequested } from "./events";
 import { getOrm } from "./orm";

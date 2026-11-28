@@ -43,9 +43,16 @@ import { PrintCertificateButton } from "./certificate-sheet";
 import { PrintStyles } from "../reports/kit";
 import { KpiStrip, MetricKpi } from "../analytics";
 import { useHolds } from "@/lib/access";
-import { type ResourceColumn, ResourceTable, runBulk, useResource, type BulkAction } from "../crud";
+import {
+  type BulkAction,
+  type FormField,
+  type FormValues,
+  type ResourceColumn,
+  ResourceTable,
+  runBulk,
+  useResource,
+} from "../crud";
 import { ReasonDialog } from "../reason-dialog";
-import type { FormField, FormValues } from "../crud/types";
 import {
   DrawerFacts,
   DrawerSection,

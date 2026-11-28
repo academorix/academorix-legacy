@@ -31,6 +31,47 @@ export const CONSENT_CENTER_KINDS: readonly ConsentCenterKind[] = [
   "skills_challenges",
 ];
 
+/**
+ * Owner decision D3 (21 Nov 2026): a family is asked to consent only to what their academy
+ * actually uses. The feature behind a kind that is optional; a kind not listed here (photo, video,
+ * medical sharing, data sharing) is always shown.
+ */
+export type ConsentFeature =
+  | "marketing"
+  | "videoAnalysis"
+  | "skillsChallenges"
+  | "leaderboardNames"
+  | "ai";
+
+export const CONSENT_KIND_FEATURE: Readonly<Partial<Record<ConsentCenterKind, ConsentFeature>>> = {
+  marketing: "marketing",
+  video_analysis: "videoAnalysis",
+  skills_challenges: "skillsChallenges",
+  leaderboard_name: "leaderboardNames",
+  ai: "ai",
+};
+
+/**
+ * The server's answers per feature (module / capability flags, the names setting). `ai` is the
+ * academy's own AI switch, never the platform engine, which only picks the provider (CTO ruling
+ * ACA-2588, 28 Nov 2026).
+ */
+export type ConsentFeatureAnswers = Readonly<Partial<Record<ConsentFeature, boolean>>>;
+
+/**
+ * The kinds to show for these answers, in CONSENT_CENTER_KINDS order. Fails closed: a feature
+ * counts as on only for an explicit `true`, so an answer that is missing (config unreadable)
+ * hides its kind. Hiding never clears a stored answer; it only leaves the kind out of the view.
+ */
+export function visibleConsentKinds(
+  on: ConsentFeatureAnswers | null | undefined,
+): ConsentCenterKind[] {
+  return CONSENT_CENTER_KINDS.filter((k) => {
+    const feature = CONSENT_KIND_FEATURE[k];
+    return feature === undefined || on?.[feature] === true;
+  });
+}
+
 export const CONSENT_CENTER_LABELS: Record<
   ConsentCenterKind,
   { label: string; description: string }
@@ -142,8 +183,19 @@ export const VIDEO_ANALYSIS_CONSENT_TEXT_VERSION = "2026-11-23.1";
  */
 export const SKILLS_CHALLENGES_CONSENT_TEXT_VERSION = "2026-11-23.1";
 
+/**
+ * The version of the photo consent wording (`CONSENT_CENTER_LABELS.photo` and
+ * `mobile.safety.consentKind.photo.description`: "Your child may appear in team photos shared with
+ * the squad's families."). Every new `photo` decision records it, so a yes can be matched to the
+ * words the person read. Bump it whenever the text changes. 2026-11-27.1 (ACA-1883, CTO decision on
+ * x-20): the first recorded version. Photo decisions made before carry none and are read by the
+ * academy's `consent.photo.reaskUnversioned` setting (`readUnversionedPhoto`).
+ */
+export const PHOTO_CONSENT_TEXT_VERSION = "2026-11-27.1";
+
 /** The wording version per consent kind; a kind not listed has no versioned text yet. */
 export const CONSENT_TEXT_VERSIONS: Readonly<Partial<Record<ConsentCenterKind, string>>> = {
+  photo: PHOTO_CONSENT_TEXT_VERSION,
   ai: AI_CONSENT_TEXT_VERSION,
   video_analysis: VIDEO_ANALYSIS_CONSENT_TEXT_VERSION,
   skills_challenges: SKILLS_CHALLENGES_CONSENT_TEXT_VERSION,
@@ -206,6 +258,8 @@ export function aiConsentGranted(entries: readonly ConsentEntry[], athleteId: st
  * pauses for that athlete until the guardian (an adult athlete for themselves) answers again on
  * the next open. Nothing is deleted and the old row stays as history: a wording change is never a
  * withdrawal, so it never triggers a purge. A kind without versioned wording needs the yes only.
+ * Photo gates read `consentInForce`, which adds the academy's grace for a photo yes given before
+ * the photo wording had a version (ACA-1883).
  */
 export function consentGrantCurrent(
   kind: ConsentCenterKind,
@@ -213,6 +267,72 @@ export function consentGrantCurrent(
 ): boolean {
   const current = consentTextVersion(kind);
   return s.granted && (current === null || s.textVersion === current);
+}
+
+/** The academy setting that asks a photo yes with no wording version again (ACA-1883). */
+export const PHOTO_REASK_SETTING = "consent.photo.reaskUnversioned";
+
+/** How long a photo yes with no wording version still counts once it is asked again (ACA-1883). */
+export const UNVERSIONED_PHOTO_GRACE_DAYS = 30;
+
+/**
+ * ACA-1883 (CTO decision on x-20, the protective option): how an academy reads a photo yes given
+ * before the photo wording had a version. The academy setting `consent.photo.reaskUnversioned`
+ * (default on) asks it again with the current wording at the next app open; the old yes still
+ * counts for UNVERSIONED_PHOTO_GRACE_DAYS from when the re-ask began for the academy, then counts
+ * as no until the person answers again. The new answer is stamped with the version and audited.
+ * With the setting off such a yes counts as before and nobody is asked.
+ */
+export interface UnversionedPhotoPolicy {
+  /** `consent.photo.reaskUnversioned`. */
+  reask: boolean;
+  /** When the re-ask began for the academy; null: it begins now (the grace runs from now). */
+  openedAt: Iso | null;
+}
+
+/** The setting's default with no window recorded yet: ask again, the old yes counts for now. */
+export const DEFAULT_UNVERSIONED_PHOTO_POLICY: UnversionedPhotoPolicy = {
+  reask: true,
+  openedAt: null,
+};
+
+/** The time an unversioned photo yes stops counting under this policy. */
+export function unversionedPhotoGraceUntil(policy: UnversionedPhotoPolicy, now: Date): Iso {
+  const from = policy.openedAt ? Date.parse(policy.openedAt) : now.getTime();
+  return new Date(from + UNVERSIONED_PHOTO_GRACE_DAYS * 86_400_000).toISOString() as Iso;
+}
+
+/**
+ * The photo state as the academy reads it (ACA-1883). Only the latest decision when it is a yes
+ * with no wording version is touched: with the setting off it counts and is not asked again; with
+ * it on it is asked again (`askAgain`) and counts until `graceUntil`. `granted` stays the record;
+ * gates read `consentInForce`.
+ */
+export function readUnversionedPhoto(
+  s: ConsentState,
+  policy: UnversionedPhotoPolicy,
+  now: Date,
+): ConsentState {
+  if (!s.granted || s.at === null || (s.textVersion ?? null) !== null) return s;
+  if (!policy.reask) return { ...s, askAgain: false };
+  return { ...s, askAgain: true, graceUntil: unversionedPhotoGraceUntil(policy, now) };
+}
+
+/**
+ * A yes that counts now. For every kind it is `consentGrantCurrent`, except a photo yes with no
+ * wording version (ACA-1883): it counts while the academy does not ask it again, or until its
+ * `graceUntil`, then counts as no until the person answers again. Read the state through
+ * `currentConsents` with the academy's `UnversionedPhotoPolicy`.
+ */
+export function consentInForce(
+  kind: ConsentCenterKind,
+  s: Pick<ConsentState, "granted" | "textVersion" | "askAgain" | "graceUntil">,
+  now: Date = new Date(),
+): boolean {
+  if (!s.granted) return false;
+  if (kind === "photo" && (s.textVersion ?? null) === null)
+    return !s.askAgain || (!!s.graceUntil && now.getTime() < Date.parse(s.graceUntil));
+  return consentGrantCurrent(kind, s);
 }
 
 /** One decision. Never edited or deleted; the latest per kind wins. */
@@ -242,13 +362,24 @@ export interface ConsentState {
   /**
    * The latest decision is a yes to an older wording of a versioned kind (ACA-2125): ask again.
    * The feature is paused for the athlete until the person answers again; nothing is deleted.
+   * ACA-1883: also a photo yes with no wording version while the academy asks it again.
    */
   askAgain?: boolean;
+  /**
+   * ACA-1883: a photo yes with no wording version that is asked again still counts until this
+   * time, then counts as no until the person answers again. Absent for every other state.
+   */
+  graceUntil?: Iso | null;
 }
 
 export function currentConsents(
   entries: readonly ConsentEntry[],
   athleteId: string,
+  /**
+   * How the academy reads a photo yes with no wording version (ACA-1883); the setting's default
+   * when not given. `now` is the time the grace is measured against.
+   */
+  opts: { unversionedPhoto?: UnversionedPhotoPolicy; now?: Date } = {},
 ): Record<ConsentCenterKind, ConsentState> {
   const out = {} as Record<ConsentCenterKind, ConsentState>;
   for (const k of CONSENT_CENTER_KINDS)
@@ -267,6 +398,11 @@ export function currentConsents(
       };
     }
   }
+  out.photo = readUnversionedPhoto(
+    out.photo,
+    opts.unversionedPhoto ?? DEFAULT_UNVERSIONED_PHOTO_POLICY,
+    opts.now ?? new Date(),
+  );
   return out;
 }
 
@@ -291,7 +427,7 @@ export function canShowInMedia(
   purpose: MediaPurpose = "team",
 ): boolean {
   const c = currentConsents(entries, athleteId);
-  if (!c[media].granted) return false;
+  if (!consentInForce(media, c[media])) return false;
   return purpose === "team" || c.marketing.granted;
 }
 

@@ -6,10 +6,13 @@
  *   soft fill       `accent-soft-foreground` on `accent-soft` (4.5:1)
  *   key ledge       `--key-edge` on the page and on the card (3:1): light = the keyline (the accent),
  *                   dark = the accent mixed 55% toward black
- *   lit edge        `--lit-edge` on `accent-soft` (3:1): light = the mark (link), dark = 82%
- * Dark-mode edges are NOT gated here: controls.css draws them as 55% / 82% mixes toward black, which
- * reach 3:1 only for the lime baseline (every other accent measures about 1.6 to 2.9), so refusing on
- * them would refuse every academy. That needs a controls.css change (owed to the theming owner).
+ *   mark on soft    the mark (`--mark`, the link) on `accent-soft` (3:1, light): the readable accent
+ *                   that sits on a lit fill (a check, a tick). It is not the selected ring: that is
+ *                   `--lit-edge`, an accent tint mixed into the fill (ui.md "Selected / current"),
+ *                   which is not a contrast edge and is not gated
+ * Dark-mode edges are NOT gated here: controls.css draws the dark key ledge as a 55% mix toward black,
+ * which reaches 3:1 only for the lime baseline (every other accent measures about 1.6 to 2.9), so
+ * refusing on it would refuse every academy. That needs a controls.css change (owed to the theming owner).
  * The formulas mirror compute.ts and controls.css (test/accent-gate.test.ts pins both to the baseline).
  * `computeTheme` keeps its own gate as a last safety net; a theme that passes here needs none of it.
  */
@@ -42,7 +45,8 @@ function checksFor(
   const page = toOklch(base.background);
   const card = toOklch(base.surface);
   const edge = mode === "light" ? edgeBase.base : dim(face.base, 0.55);
-  const lit = mode === "light" ? linkFor(edgeBase.base, mode) : dim(face.base, 0.82);
+  // The mark (the link) in light mode; dark edges are not gated (above), so its dark value is unused.
+  const mark = mode === "light" ? linkFor(edgeBase.base, mode) : dim(face.base, 0.82);
   // Every threshold comes from the declared PAIRS (contrast.ts), never a number of its own here.
   const edgeChecks: Check[] = [
     {
@@ -56,8 +60,8 @@ function checksFor(
       min: pairMin("keyline", "surface"),
     },
     {
-      what: "lit edge on soft fill",
-      ratio: contrastRatio(lit, face.soft),
+      what: "mark on soft fill",
+      ratio: contrastRatio(mark, face.soft),
       min: pairMin("mark", "accent-soft"),
     },
   ];

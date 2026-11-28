@@ -14,7 +14,11 @@ import { testSlug } from "../../lib/testing";
 import { betterAuth } from "./api";
 import { getAuth } from "./better-auth";
 import { db } from "./db";
-import { isMagicLinkLive, linkBrowserCookieName } from "./one-time-link-browser";
+import {
+  isMagicLinkLive,
+  linkBrowserCookieName,
+  magicLinkIdentifier,
+} from "./one-time-link-browser";
 import { CONFIRM_ROUTE, CONSUMING_GET_ROUTES, nonceCookieFor } from "./one-time-links";
 
 /*
@@ -227,8 +231,12 @@ describe("magic link (GET /magic-link/verify)", () => {
     }
     expect(await verified(email)).toBe(false);
     expect(await sessionsOf(email)).toBe(0);
-    // Better Auth stores the token plain; the guard's liveness check reads that row.
+    // F-13 (ACA-2216): Better Auth stores only the token's hash; the guard's liveness check reads that row.
     expect(await isMagicLinkLive(token)).toBe(true);
+    const plain = await db.queryRow<{ one: number }>`
+      SELECT 1 AS one FROM "verification" WHERE identifier = ${`magic-link:${token}`}`;
+    expect(plain).toBeNull();
+    expect(magicLinkIdentifier(token)).not.toContain(token);
 
     const json = {
       method: "POST",
@@ -454,10 +462,17 @@ const GET_ROUTES: Record<string, "CONSUMING" | "READ" | "OAUTH"> = {
 };
 
 describe("inventory of Better Auth GET routes", () => {
-  type Endpoint = { path?: string; options?: { method?: string | string[] } };
+  type Endpoint = {
+    path?: string;
+    options?: { method?: string | string[]; metadata?: { SERVER_ONLY?: boolean } };
+  };
   const endpoints = Object.values(getAuth().api as unknown as Record<string, Endpoint>);
+  // A server-only endpoint with no path (`createAuthEndpoint.serverOnly`, e.g. the emailOTP plugin's
+  // `getVerificationOTP`, ACA-1259) is never mounted on the router: only server code can call it, so
+  // it is no GET route. Any other endpoint without a path still shows as "?" and fails below.
   const gets = endpoints
     .filter((e) => [e.options?.method].flat().some((m) => m === "GET" || m === "*"))
+    .filter((e) => e.path !== undefined || e.options?.metadata?.SERVER_ONLY !== true)
     .map((e) => e.path ?? "?");
 
   it("finds the routes (the inventory is not empty)", () => {

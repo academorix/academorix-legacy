@@ -14,11 +14,10 @@ import { DataRegionChip } from "@/components/platform/data-region";
 import { useShellV2 } from "@/components/platform/page-info/shell-v2";
 import { PhoneSheet } from "@/components/platform/shell/phone-sheet";
 
-import { useMediaQuery } from "../crud/use-media-query";
+import { useMediaQuery } from "../crud";
 
 import { OverlaySheet, ResourceDrawer, useOverlayLayer } from "../drawer";
-import { scopeSwitcherRows } from "../pickers/scope-rows";
-import { matchesQuery } from "../pickers/types";
+import { matchesQuery, scopeSwitcherRows } from "../pickers";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import {
   readChosenSeason,
@@ -131,7 +130,7 @@ function SwitcherBody() {
                     <button
                       aria-busy={busy}
                       aria-current={current ? "true" : undefined}
-                      className="flex min-h-16 w-full items-center gap-3 rounded-control border border-separator bg-surface p-3 text-start transition-colors hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus disabled:opacity-60 aria-[current=true]:border-mark aria-[current=true]:bg-accent-soft"
+                      className="flex min-h-16 w-full items-center gap-3 rounded-control border border-separator bg-surface p-3 text-start transition-colors hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus disabled:opacity-60 aria-[current=true]:border-(--lit-edge) aria-[current=true]:bg-accent-soft"
                       disabled={switching && !busy}
                       type="button"
                       onClick={() => void pick(r.id)}
@@ -161,12 +160,7 @@ function SwitcherBody() {
                       </span>
                       {/* ADR 0046: the academy's home region, a property of the academy. */}
                       <DataRegionChip id={r.membership.tenant.dataRegion} />
-                      {current ? (
-                        <span className="type-small inline-flex shrink-0 items-center gap-1 font-medium">
-                          <CircleCheck aria-hidden className="size-4" />
-                          {t("console.care.safety.incidents.current")}
-                        </span>
-                      ) : null}
+                      {current ? <Mark label={t("console.care.safety.incidents.current")} /> : null}
                     </button>
                   </li>
                 );
@@ -212,9 +206,13 @@ export function useScopeSeasonLine(): string {
   return scopeLine(scope?.name, season?.name);
 }
 
+/** The current row's mark (ui.md "Selected / current": the tint is never the only signal). */
 function Mark({ label }: { label: string }) {
   return (
-    <span className="type-small inline-flex shrink-0 items-center gap-1 font-medium">
+    <span
+      className="type-small inline-flex shrink-0 items-center gap-1 font-medium"
+      data-selected-mark=""
+    >
       <CircleCheck aria-hidden className="size-4" />
       {label}
     </span>

@@ -1,13 +1,14 @@
-# desktop-release — builds the Tauri desktop app on macOS (universal) and Windows (x64 + arm64)
-# (owner decision 3D.1, ADR-0013: direct download only, no app stores; Linux later — its signing
-# steps below stay ready but no matrix entry builds it) and publishes the installers and the
+# desktop-release — builds the Tauri desktop app on macOS (universal), Windows (x64 + arm64) and
+# Linux (x64 AppImage + .deb; ACA-1225, CTO decision 26 Nov) (owner decision 3D.1, ADR-0013: direct
+# download only, no app stores) and publishes the installers and the
 # updater's feed to our own download host: the Cloudflare R2 bucket `academorix-downloads`, served
 # at https://downloads.academorix.com (owner decision 2026-11-11; not GitHub Releases).
 #
 #   production: push a tag `desktop-v<version>` (or dispatch with channel=production) → the owner's
 #               /approve on the approval issue (approve-production.yml) → build → publish to
 #               /releases/<version>/…, the stable addresses (/mac/Academorix.dmg,
-#               /windows/Academorix-setup.exe), /updates/latest.json and /release.json.
+#               /windows/Academorix-setup.exe, /linux/Academorix.AppImage, /linux/Academorix.deb),
+#               /updates/latest.json and /release.json.
 #   staging:    dispatch with channel=staging → the same shape under /staging/;
 #               built with tauri.staging.conf.json (updater endpoint) and VITE_APP_ENV=staging.
 #
@@ -28,7 +29,10 @@
 #             APPLE_PASSWORD, APPLE_TEAM_ID (Developer ID + notarytool, run by the Tauri CLI)
 #     Windows AZURE_CLIENT_ID, AZURE_CLIENT_SECRET, AZURE_TENANT_ID + variables AZURE_TRUSTED_SIGNING_
 #             ENDPOINT / _ACCOUNT / _PROFILE (optional: Windows ships unsigned at launch)
-#     Linux   LINUX_GPG_PRIVATE_KEY, LINUX_GPG_PASSPHRASE + variable LINUX_GPG_KEY_ID (AppImage signature)
+#     Linux   LinuxReleaseGpgKey (armored or base64 secret key, no passphrase): a detached `.asc`
+#             next to the AppImage and the .deb, and the public key published beside them.
+#             The owner places it once, before the first Linux release. Until then a production run
+#             skips the Linux build (nothing Linux is published) and a staging run builds unsigned.
 #   GitHub secrets of the `desktop-production` / `desktop-staging` environments (the R2 API token):
 #     R2_DOWNLOADS_ACCESS_KEY_ID, R2_DOWNLOADS_SECRET_ACCESS_KEY  (Object Read & Write on the
 #     `academorix-downloads` bucket only) + the repository variable R2_ACCOUNT_ID (not a secret).
@@ -37,6 +41,8 @@
 # PRODUCTION NEVER SHIPS AN UNSIGNED MAC BUILD: without the Developer ID values the Mac job fails
 # (scripts/desktop-signing.mjs), a built app that is not Developer ID signed and notarised fails
 # the verify step, and `publish` does not run. Windows is unsigned by the owner's decision.
+# PRODUCTION NEVER SHIPS AN UNSIGNED LINUX PACKAGE: without LinuxReleaseGpgKey the Linux build is
+# skipped, and desktop-publish.mjs refuses a Linux package without its `.asc` or the release key.
 name: desktop-release
 
 on:
@@ -96,6 +102,13 @@ jobs:
             sums: windows-arm64
             args: --target aarch64-pc-windows-msvc
             rust-targets: aarch64-pc-windows-msvc
+          # AppImage + .deb only (no .rpm). 22.04: the oldest supported glibc, so the AppImage runs
+          # on 2022-or-later distributions (what /download promises).
+          - os: ubuntu-22.04
+            sign-os: linux
+            sums: linux-x64
+            args: --bundles appimage,deb
+            rust-targets: ""
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     environment: ${{ (inputs.channel || 'production') == 'production' && 'desktop-production' || 'desktop-staging' }}
@@ -112,7 +125,6 @@ jobs:
       AZURE_TRUSTED_SIGNING_ENDPOINT: ${{ vars.AZURE_TRUSTED_SIGNING_ENDPOINT }}
       AZURE_TRUSTED_SIGNING_ACCOUNT: ${{ vars.AZURE_TRUSTED_SIGNING_ACCOUNT }}
       AZURE_TRUSTED_SIGNING_PROFILE: ${{ vars.AZURE_TRUSTED_SIGNING_PROFILE }}
-      LINUX_GPG_KEY_ID: ${{ vars.LINUX_GPG_KEY_ID }}
       # Errors + analytics (3D.10): public client config, per GitHub environment; unset = off.
       # The Rust side reads the DSN at compile time (src-tauri/src/telemetry.rs), the webview at Vite build.
       ACADEMORIX_DESKTOP_SENTRY_DSN: ${{ vars.ACADEMORIX_DESKTOP_SENTRY_DSN }}
@@ -127,16 +139,30 @@ jobs:
           identity-id: ${{ vars.INFISICAL_IDENTITY_ID }}
           project-slug: ${{ vars.INFISICAL_PROJECT_SLUG }}
           env-slug: ${{ (inputs.channel || 'production') == 'production' && 'prod' || 'staging' }}
+      # ok  = the updater key is there (the job output `built`; the same on every OS).
+      # run = this OS builds: a production Linux build waits for LinuxReleaseGpgKey (ACA-1225), so
+      #       the Mac and Windows release never waits on it.
       - id: guard
         shell: bash
+        env:
+          SIGN_OS: ${{ matrix.sign-os }}
         run: |
-          if [ -n "${TAURI_SIGNING_PRIVATE_KEY:-}" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"
-          else echo "::warning::TAURI_SIGNING_PRIVATE_KEY not in the vault — desktop build skipped."; echo "ok=false" >> "$GITHUB_OUTPUT"; fi
-      - if: steps.guard.outputs.ok == 'true'
+          if [ -z "${TAURI_SIGNING_PRIVATE_KEY:-}" ]; then
+            echo "::warning::TAURI_SIGNING_PRIVATE_KEY not in the vault — desktop build skipped."
+            { echo "ok=false"; echo "run=false"; } >> "$GITHUB_OUTPUT"
+          elif [ "$SIGN_OS" = "linux" ] && [ "$CHANNEL" = "production" ] && [ -z "${LinuxReleaseGpgKey:-}" ]; then
+            echo "::warning::LinuxReleaseGpgKey not in the vault — the Linux packages are not built or published (a production Linux package always carries its GPG signature; the owner places the key once)."
+            { echo "ok=true"; echo "run=false"; } >> "$GITHUB_OUTPUT"
+          else
+            { echo "ok=true"; echo "run=true"; } >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.guard.outputs.run == 'true'
         uses: ./.github/actions/setup
         with:
           heroui-token: ${{ secrets.HEROUI_AUTH_TOKEN }}
           uniwind-token: ${{ secrets.UNIWIND_AUTH_TOKEN }}
+      # Every leg resolves the version (even one its guard skips), so the job output `version` is
+      # the same whichever matrix leg finishes last.
       - if: steps.guard.outputs.ok == 'true'
         name: Resolve version + tag
         id: ver
@@ -153,7 +179,7 @@ jobs:
             # Numeric only: the Windows MSI rejects other pre-release identifiers.
             echo "version=$base-${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
           fi
-      - if: steps.guard.outputs.ok == 'true'
+      - if: steps.guard.outputs.run == 'true'
         name: Stamp version into tauri.conf.json and Cargo.toml
         shell: bash
         env:
@@ -162,37 +188,32 @@ jobs:
           # Node, not sed: macOS's BSD sed rejects the empty-RE range form ("first RE may not be empty").
           node -e "const f='apps/console/src-tauri/tauri.conf.json',j=require('./'+f);j.version=process.env.VERSION;require('fs').writeFileSync(f,JSON.stringify(j,null,2))"
           node -e "const fs=require('fs'),f='apps/console/src-tauri/Cargo.toml',s=fs.readFileSync(f,'utf8'),r=/^version = .*$/m;if(!r.test(s))throw new Error('no version line in '+f);fs.writeFileSync(f,s.replace(r,'version = \"'+process.env.VERSION+'\"'))"
-      - if: steps.guard.outputs.ok == 'true' && matrix.os == 'ubuntu-22.04'
+      - if: steps.guard.outputs.run == 'true' && matrix.os == 'ubuntu-22.04'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
-      - if: steps.guard.outputs.ok == 'true'
+          # libdbus-1-dev: the keychain (keyring's Secret Service over D-Bus); see src-tauri/README.md.
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libdbus-1-dev
+      - if: steps.guard.outputs.run == 'true'
         uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.rust-targets }}
-      - if: steps.guard.outputs.ok == 'true'
+      - if: steps.guard.outputs.run == 'true'
         uses: swatinem/rust-cache@v2
         with:
           workspaces: apps/console/src-tauri
-      - if: steps.guard.outputs.ok == 'true'
+      - if: steps.guard.outputs.run == 'true'
         name: Plan OS code signing (3D.11)
         id: sign
         shell: bash
         working-directory: apps/console
         run: node scripts/desktop-signing.mjs ${{ matrix.sign-os }} "$CHANNEL"
-      - if: steps.guard.outputs.ok == 'true' && steps.sign.outputs.signed == 'true' && matrix.sign-os == 'windows'
+      - if: steps.guard.outputs.run == 'true' && steps.sign.outputs.signed == 'true' && matrix.sign-os == 'windows'
         name: Install trusted-signing-cli
         shell: bash
         run: cargo install trusted-signing-cli --locked
-      - if: steps.guard.outputs.ok == 'true' && steps.sign.outputs.signed == 'true' && matrix.sign-os == 'linux'
-        name: Import the release GPG key (AppImage signature)
-        shell: bash
-        run: |
-          printf '%s' "$LINUX_GPG_PRIVATE_KEY" | gpg --batch --import
-          { echo "SIGN=1"; echo "SIGN_KEY=$LINUX_GPG_KEY_ID"; echo "APPIMAGETOOL_SIGN_PASSPHRASE=$LINUX_GPG_PASSPHRASE"; } >> "$GITHUB_ENV"
       # The app's content security policy allows this build's API and nothing else (the same
       # overlay `pnpm tauri:build` applies locally; without it the app could not reach the API).
-      - if: steps.guard.outputs.ok == 'true'
+      - if: steps.guard.outputs.run == 'true'
         name: Write the CSP overlay
         shell: bash
         working-directory: apps/console
@@ -201,7 +222,7 @@ jobs:
           VITE_API_URL: ${{ env.CHANNEL == 'production' && 'https://api.academorix.com' || 'https://staging.api.academorix.com' }}
         run: node scripts/tauri-config.mjs > src-tauri/tauri.csp.conf.json
       # No tagName / releaseName: the action only builds (and signs); nothing goes to GitHub Releases.
-      - if: steps.guard.outputs.ok == 'true'
+      - if: steps.guard.outputs.run == 'true'
         id: tauri
         uses: tauri-apps/tauri-action@v0
         env:
@@ -215,7 +236,7 @@ jobs:
           # tauri.release.conf.json turns on the updater artifacts (the bundles and their .sig).
           args: ${{ matrix.args }} --config src-tauri/tauri.release.conf.json --config src-tauri/tauri.csp.conf.json ${{ env.CHANNEL == 'staging' && '--config src-tauri/tauri.staging.conf.json' || '' }} ${{ steps.sign.outputs.args }}
       # A production Mac build is Developer ID signed, notarised and stapled, or the run stops here.
-      - if: steps.guard.outputs.ok == 'true' && matrix.sign-os == 'macos' && env.CHANNEL == 'production'
+      - if: steps.guard.outputs.run == 'true' && matrix.sign-os == 'macos' && env.CHANNEL == 'production'
         name: Verify the Mac build is signed and notarised
         shell: bash
         env:
@@ -231,7 +252,7 @@ jobs:
             || { echo "::error::the Mac app is not notarised (no stapled ticket)."; exit 1; }
           spctl --assess --type open --context context:primary-signature -v "$dmg" \
             || { echo "::error::Gatekeeper rejects the disk image."; exit 1; }
-      - if: steps.guard.outputs.ok == 'true'
+      - if: steps.guard.outputs.run == 'true'
         name: Collect this OS's files
         shell: bash
         env:
@@ -245,7 +266,36 @@ jobs:
                 fs.copyFileSync(p, path.join("desktop-out", path.basename(p)));
           '
           ls -la desktop-out
-      - if: steps.guard.outputs.ok == 'true'
+      # Linux (ACA-1225): a detached, armored GPG signature next to each package (`<file>.asc`) and
+      # the public key beside them (Academorix-release-key.asc), from the vault's LinuxReleaseGpgKey.
+      # The key lives in a throwaway keyring that is deleted when the step ends. The updater keeps
+      # its own minisign signature (`.AppImage.sig`) from the Tauri build above.
+      - if: steps.guard.outputs.run == 'true' && matrix.sign-os == 'linux' && steps.sign.outputs.signed == 'true'
+        name: Sign the Linux packages (detached GPG)
+        shell: bash
+        run: |
+          set -euo pipefail
+          GNUPGHOME="$(mktemp -d)"
+          export GNUPGHOME
+          trap 'gpgconf --kill all >/dev/null 2>&1 || true; rm -rf "$GNUPGHOME"' EXIT
+          chmod 700 "$GNUPGHOME"
+          case "$LinuxReleaseGpgKey" in
+            *"BEGIN PGP PRIVATE KEY BLOCK"*) printf '%s\n' "$LinuxReleaseGpgKey" ;;
+            *) printf '%s' "$LinuxReleaseGpgKey" | base64 -d ;;
+          esac | gpg --batch --quiet --import
+          fpr=$(gpg --batch --with-colons --list-secret-keys | awk -F: '$1 == "fpr" { print $10; exit }')
+          [ -n "$fpr" ] || { echo "::error::LinuxReleaseGpgKey holds no secret key."; exit 1; }
+          shopt -s nullglob
+          pkgs=(desktop-out/*.AppImage desktop-out/*.deb)
+          [ "${#pkgs[@]}" -gt 0 ] || { echo "::error::the Linux build produced no AppImage or .deb"; exit 1; }
+          for f in "${pkgs[@]}"; do
+            gpg --batch --yes --pinentry-mode loopback --passphrase "" --local-user "$fpr" \
+              --armor --detach-sign --output "$f.asc" "$f"
+            gpg --batch --verify "$f.asc" "$f"
+          done
+          gpg --batch --armor --export "$fpr" > desktop-out/Academorix-release-key.asc
+          echo "::notice::Linux packages signed with the release key ${fpr: -16}"
+      - if: steps.guard.outputs.run == 'true'
         uses: actions/upload-artifact@v7
         with:
           name: desktop-${{ matrix.sums }}
@@ -253,7 +303,8 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  # Runs only when every OS built (and, for production, the Mac build passed its signature check).
+  # Runs only when every OS built or was skipped by its guard (and, for production, the Mac build
+  # passed its signature check). A production run before LinuxReleaseGpgKey exists has no Linux files.
   publish:
     needs: [approve-production, build]
     if: >-

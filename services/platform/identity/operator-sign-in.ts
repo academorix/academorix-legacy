@@ -16,8 +16,16 @@ import { config, support } from "~encore/clients";
 import * as z from "zod";
 
 import { OPERATOR_SIGN_IN_FLAG } from "../../lib/operator-sign-in-flag";
-import { consume, RATE_LIMITED, type RateLimitKey, type RateLimitRule } from "../../lib/rate-limit";
+import { OPERATOR_FACTORS } from "../../lib/support-access";
+import {
+  consume,
+  limitNetworkOf,
+  RATE_LIMITED,
+  type RateLimitKey,
+  type RateLimitRule,
+} from "../../lib/rate-limit";
 import { db } from "./db";
+import { failureCode, holdToFloor, raceToFloor } from "./equal-timing";
 import { sendAuthEmail } from "./mailer";
 import { authSecret } from "./secrets";
 import { CODE_SIGN_IN_PATH } from "./sign-in-code-rule";
@@ -108,19 +116,33 @@ import { codeHash, same, sha256, verifyEmailCode } from "./verify-email-code";
  *   throws refuses (OPERATOR_SESSION_LOOKUP_FAILED). Two different sessions on one request (a cookie
  *   and a Bearer header, verdict F60) are both judged (`sessionRows`).
  *
- * Limits (shared cache, hashed keys): requests 1 per 45 s and 5 per 15 min per address, 20 per
- * 15 min per network; link and code attempts 10 per 15 min per address and 30 per network. The
- * attempt limits fail closed when the cache cannot count; the request limits fail open.
+ * Limits (shared cache, hashed keys): requests 1 per 45 s and 5 per 15 min per address and
+ * network, 20 per 15 min per network; link and code attempts 10 per 15 min per address and
+ * network and 30 per network (a network is an IPv4 address or an IPv6 /64; ACA-1039, CN-7/CN-8).
+ * The attempt limits fail closed when the cache cannot count; the request limits fail open.
  * Nothing here logs an address (only its domain), a token, a code or a link.
  */
 
 export const OPERATOR_LINK_TTL_MS = 10 * 60_000;
 export const OPERATOR_RESEND_SECONDS = 45;
 export const OPERATOR_CODE_MAX_ATTEMPTS = 5;
-/** Every request answers no sooner than this, whoever the address belongs to. */
-const REQUEST_FLOOR_MS = 700;
+// Every request and every typed-code attempt answers no sooner than ANSWER_FLOOR_MS (equal-timing.ts), whoever the
+// address belongs to.
+/** Live (unused, unexpired) requests kept per account: the newest ones; older ones are voided. */
+export const OPERATOR_LIVE_ROWS = 20;
 
 const MIN = 60_000;
+/*
+ * The limits are counted per ADDRESS AND NETWORK, not per address alone (lead rulings CN-7 and CN-8): a stranger who
+ * posts requests or wrong codes for an operator's address from their own network must not use up the operator's
+ * allowance, or anyone could lock an operator out of Ops. `requestEmail`, `attemptEmail` and `cooldown` are keyed by
+ * `operatorLimitKey(email, ip)`; the network is the caller's /64 for IPv6 and the IPv4 address under an IPv4-mapped
+ * one (`limitNetworkOf`), so rotating inside a /64 gains nothing. NOTHING is counted per address across networks:
+ * such a cap is itself a lockout a stranger can fill from two networks (readers' must-fix, 20 Nov), so the mail one
+ * address can be sent is bounded only by the per-network caps. Nothing else is removed: a wrong code is still counted
+ * per code (the row's own OPERATOR_CODE_MAX_ATTEMPTS, so guessing a code is bounded wherever it comes from) and a
+ * network is still capped (`requestIp`, `attemptIp`).
+ */
 export const OPERATOR_SIGN_IN_LIMITS = {
   cooldown: { bucket: "ops-signin-cooldown", max: 1, windowMs: OPERATOR_RESEND_SECONDS * 1000 },
   requestEmail: { bucket: "ops-signin-request-email", max: 5, windowMs: 15 * MIN },
@@ -143,6 +165,11 @@ const FAIL_CLOSED_RULES: ReadonlySet<RateLimitRule> = new Set([
  * minutes, and the operator asks again.
  */
 const codeKey = () => authSecret() ?? "academorix-local-operator-code-key";
+
+/** The counter key of one address from one network ("unknown" network: the address alone, as before). */
+export const operatorLimitKey = (email: string, ip: string): string =>
+  // Network first: the shared counter's Worker-egress rule reads the part before the first `|` as the address.
+  ip === "unknown" ? email : `${limitNetworkOf(ip)}|${email}`;
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** A SHA-256 in base64url: what the browser sends as its challenge. */
@@ -230,7 +257,8 @@ async function onRoster(userUuid: string): Promise<boolean> {
 
 /**
  * Make the request row and send the email — only for an account on the roster. Returns what was
- * sent (tests read it; the route never returns it). Earlier live rows of the account are voided.
+ * sent (tests read it; the route never returns it). Earlier live rows of the same browser are
+ * voided, and an account keeps at most OPERATOR_LIVE_ROWS live rows.
  */
 export async function issueOperatorSignIn(input: {
   email: string;
@@ -247,13 +275,22 @@ export async function issueOperatorSignIn(input: {
   const id = uuidv7();
   const token = randomBytes(32).toString("base64url");
   const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
+  // A new request voids only the live rows of the SAME browser (its challenge): a resend replaces the earlier email,
+  // while a stranger's request for the same address, with another challenge, leaves the operator's code and link
+  // alone. The live rows of an account are capped (the newest OPERATOR_LIVE_ROWS stay) so requests cannot pile up.
   await db.exec`
     UPDATE operator_sign_in_requests SET used_at = ${now}
-    WHERE user_id = ${user.id} AND used_at IS NULL`;
+    WHERE user_id = ${user.id} AND challenge = ${input.challenge} AND used_at IS NULL`;
   await db.exec`
     INSERT INTO operator_sign_in_requests (id, user_id, link_hash, code_hash, challenge, created_at, expires_at)
     VALUES (${id}, ${user.id}, ${sha256(token)}, ${codeHash(id, code, codeKey())}, ${input.challenge}, ${now},
             ${new Date(now.getTime() + OPERATOR_LINK_TTL_MS)})`;
+  await db.exec`
+    UPDATE operator_sign_in_requests SET used_at = ${now}
+    WHERE user_id = ${user.id} AND used_at IS NULL
+      AND id NOT IN (SELECT id FROM operator_sign_in_requests
+                     WHERE user_id = ${user.id} AND used_at IS NULL
+                     ORDER BY created_at DESC LIMIT ${OPERATOR_LIVE_ROWS})`;
   // Housekeeping: lapsed rows are useless; keep the table small.
   await db.exec`DELETE FROM operator_sign_in_requests WHERE expires_at < now() - interval '1 hour'`;
   await sendAuthEmail({
@@ -475,6 +512,15 @@ export const ACCOUNT_CHANGE_PATHS: readonly string[] = [
 export type EnrolmentDecision = "allow" | "not_invited";
 
 /**
+ * Pure: did this session prove a REAL second factor for an operator (totp, a backup code or a
+ * passkey)? An emailed step-up code (`email_code`) is a mailbox proof and never counts: it is not
+ * an enrolled factor, so an operator session stamped with it still has none.
+ */
+export function isOperatorSessionFactor(factor: string | null | undefined): boolean {
+  return typeof factor === "string" && OPERATOR_FACTORS.includes(factor);
+}
+
+/**
  * Pure: may this signed-in account add a second factor? Not an operator: yes (an ordinary
  * member's own business). An operator whose session already proved a factor: yes. Otherwise only
  * an account with no factor at all whose roster entry is invited and inside its window.
@@ -486,7 +532,7 @@ export function enrolmentDecision(a: {
   enrolUntil: string | null;
   now: number;
 }): EnrolmentDecision {
-  if (!a.operator || a.sessionFactor) return "allow";
+  if (!a.operator || isOperatorSessionFactor(a.sessionFactor)) return "allow";
   if (a.hasFactor) return "not_invited";
   const until = a.enrolUntil ? Date.parse(a.enrolUntil) : Number.NaN;
   return Number.isFinite(until) && until > a.now ? "allow" : "not_invited";
@@ -747,10 +793,11 @@ export function operatorSignInPlugin(opts: {
               message: "enter an email address",
             });
           const ip = opts.clientIp(c.headers);
-          if (ip !== "unknown") await take(OPERATOR_SIGN_IN_LIMITS.requestIp, ip);
-          // Per address, known or not: a refusal says nothing about the roster.
-          await take(OPERATOR_SIGN_IN_LIMITS.cooldown, email);
-          await take(OPERATOR_SIGN_IN_LIMITS.requestEmail, email);
+          if (ip !== "unknown") await take(OPERATOR_SIGN_IN_LIMITS.requestIp, limitNetworkOf(ip));
+          // Per address AND network, known or not (a refusal says nothing about the roster, and a stranger's
+          // requests do not use up the operator's own allowance); nothing is counted per address across networks.
+          await take(OPERATOR_SIGN_IN_LIMITS.cooldown, operatorLimitKey(email, ip));
+          await take(OPERATOR_SIGN_IN_LIMITS.requestEmail, operatorLimitKey(email, ip));
           const work = issueOperatorSignIn({
             email,
             challenge: c.body.challenge,
@@ -759,15 +806,14 @@ export function operatorSignInPlugin(opts: {
           }).catch((e: unknown) => {
             warn("operator sign-in: request not issued", {
               emailDomain: email.split("@")[1] ?? "",
-              error: e instanceof Error ? e.message : String(e),
+              // A value-free code only: a mail provider's error text can carry the address (ACA-1042).
+              code: failureCode(e),
             });
             return null;
           });
           // The same answer after the same time for every address: the work (a row and an
           // email, for a roster member only) is not waited for past the floor.
-          await Promise.race([work, new Promise((r) => setTimeout(r, REQUEST_FLOOR_MS))]);
-          const left = REQUEST_FLOOR_MS - (Date.now() - started);
-          if (left > 0) await new Promise((r) => setTimeout(r, left));
+          await raceToFloor(work, started);
           return c.json({
             ok: true,
             expiresInSeconds: OPERATOR_LINK_TTL_MS / 1000,
@@ -784,7 +830,7 @@ export function operatorSignInPlugin(opts: {
         async (c) => {
           if (!(await operatorSignInEnabled())) throw notThere();
           const ip = opts.clientIp(c.headers);
-          if (ip !== "unknown") await take(OPERATOR_SIGN_IN_LIMITS.attemptIp, ip);
+          if (ip !== "unknown") await take(OPERATOR_SIGN_IN_LIMITS.attemptIp, limitNetworkOf(ip));
           return signIn(c, await redeemOperatorLink(c.body.token, c.body.verifier));
         },
       ),
@@ -800,13 +846,21 @@ export function operatorSignInPlugin(opts: {
         },
         async (c) => {
           if (!(await operatorSignInEnabled())) throw notThere();
+          const started = Date.now();
           const email = normalizeEmail(c.body.email);
           const code = c.body.code.replace(/\s+/g, "");
           const ip = opts.clientIp(c.headers);
-          if (ip !== "unknown") await take(OPERATOR_SIGN_IN_LIMITS.attemptIp, ip);
-          await take(OPERATOR_SIGN_IN_LIMITS.attemptEmail, email);
-          if (!/^\d{6}$/.test(code)) throw refused("invalid");
-          return signIn(c, await redeemOperatorCode(email, code, c.body.verifier));
+          if (ip !== "unknown") await take(OPERATOR_SIGN_IN_LIMITS.attemptIp, limitNetworkOf(ip));
+          // Per address AND network: a stranger's wrong codes do not lock the operator out (the code itself still
+          // counts its own wrong tries, OPERATOR_CODE_MAX_ATTEMPTS, wherever they come from).
+          await take(OPERATOR_SIGN_IN_LIMITS.attemptEmail, operatorLimitKey(email, ip));
+          // An address with a live request does a row update on a wrong code and one without does not, and a right
+          // code asks the roster: the answer, a refusal or a sign-in, is held to the floor so none of it shows
+          // (ACA-1042, equal-timing.ts).
+          return holdToFloor(async () => {
+            if (!/^\d{6}$/.test(code)) throw refused("invalid");
+            return signIn(c, await redeemOperatorCode(email, code, c.body.verifier));
+          }, started);
         },
       ),
     },

@@ -1,49 +1,32 @@
-import { isApiError } from "@academorix/api";
-import { useConfirmSecondFactor } from "@academorix/api/react";
-import { isIdentityError, passkeyErrorName } from "@academorix/identity";
+import { createUnlockFlow, passkeysUsableHere, useUnlockActions } from "@academorix/web-ui/lock";
 import { Fingerprint } from "@gravity-ui/icons";
 import { Button, Input, Label, TextField } from "@heroui/react";
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { CodeField } from "@/components/code-field";
 import { FactorTile } from "@/components/factor-tile";
-import { identity } from "@/lib/backend";
-import {
-  autoPasskeyFallback,
-  confirmCodeReady,
-  currentSessionHandle,
-  retirePrevious,
-} from "@/lib/confirm";
-import { passkeysSupported } from "@/lib/enrol";
 import { useT } from "@/lib/i18n";
 import { cleanCode } from "@/lib/sign-in";
-import { createSubmitGuard } from "@/lib/submit-guard";
 
 /*
  * "Confirm it's you": the account already has a passkey and / or an authenticator app, so the
- * operator proves one in place instead of setting up another. The server decides: a code goes to
- * `POST /identity/me/step-up`, which verifies it and upgrades this session; a passkey is one real
- * WebAuthn assertion (Better Auth's `/passkey/verify-authentication` checks it against the stored
- * key, and the session it makes records the factor). The options list only this account's
- * passkeys, so the BROWSER offers only those; the server's check signs in whoever owns the passkey
- * used, so the list is a convenience, not a control. On success the queries are refetched and the
- * gate opens, with no sign-out.
+ * operator proves one in place. Every proof is a step-up on THIS session (CTO 27 Nov 2026): a code
+ * goes to `POST /identity/me/step-up`, a passkey to `POST /identity/me/step-up/passkey/*` (one
+ * WebAuthn assertion checked against this account's stored key). No new session is made and none
+ * is revoked, so other tabs and requests in flight carry on. On success the queries are refetched.
  *
- * With a passkey the browser's prompt opens by itself when this shows (ACA-2432). A browser that
- * wants a click first (or a prompt that was closed) leaves the passkey button, with no spinner and
- * no line; where the account has an authenticator its code field is there too. One submit at a
- * time (a code field submits on its last digit and on Enter). Nothing typed is stored or logged.
+ * Nothing starts by itself (ui.md "Lock screen": press to start): the passkey prompt opens only
+ * from its tile, under our own AbortController, which a code, a backup code or leaving the dialog
+ * aborts. The code field is never disabled while a prompt is open. A closed or timed-out prompt is
+ * the quiet line "Passkey not used", not an error. The rules are the lock screen's
+ * (`@academorix/web-ui/lock` unlock-flow.ts). Nothing typed is stored or logged.
  */
-
-type Busy = "passkey" | "code" | null;
-
 export function ConfirmFactor({
   passkey,
   totp,
   title,
   body,
-  autoPasskey = true,
   onConfirmed,
 }: {
   passkey: boolean;
@@ -51,105 +34,52 @@ export function ConfirmFactor({
   /** The heading and line above the factors (default: the gate's "Confirm it's you"). */
   title?: string;
   body?: string;
-  /** Open the passkey prompt as soon as this shows (default). */
-  autoPasskey?: boolean;
   /** Called once the server accepted the factor (the step-up dialog answers its request here). */
   onConfirmed?: () => void;
 }) {
   const t = useT();
   const qc = useQueryClient();
-  const stepUp = useConfirmSecondFactor();
-  const [kind, setKind] = useState<"totp" | "backup">("totp");
+  const actions = useUnlockActions();
+  const confirmed = useRef(onConfirmed);
+  useEffect(() => {
+    confirmed.current = onConfirmed;
+  }, [onConfirmed]);
+  const canPasskey = passkey && passkeysUsableHere();
+  const [flow] = useState(() =>
+    createUnlockFlow({
+      factors: { passkey, totp, passkeyUsable: canPasskey, emailCode: false },
+      actions,
+      onUnlocked: () => {
+        confirmed.current?.();
+        void qc.invalidateQueries();
+      },
+    }),
+  );
+  // Leaving ends any open prompt (the browser's sheet closes with it).
+  useEffect(() => () => flow.dispose(), [flow]);
+  const s = useSyncExternalStore(flow.subscribe, flow.state, flow.state);
   const [code, setCode] = useState("");
-  const [busy, setBusy] = useState<Busy>(null);
-  const [error, setError] = useState<string | null>(null);
-  const guard = useRef(createSubmitGuard());
-  const autoStarted = useRef(false);
-
-  const canPasskey =
-    passkey &&
-    passkeysSupported({
-      hasWebAuthn: typeof window.PublicKeyCredential !== "undefined",
-      isSecureContext: window.isSecureContext,
-    });
-
-  const done = async () => {
-    onConfirmed?.();
-    await qc.invalidateQueries();
+  const backup = s.mode === "backup";
+  const confirm = (value: string) => {
+    // A code ends any open prompt quietly; the field never waited for it.
+    if (s.mode === "passkey") flow.useCode();
+    flow.submitCode(value);
   };
 
-  // The session this page has now, read before any prompt (never in between a click and the
-  // prompt: a browser may want the click to be the last thing before it). A passkey assertion
-  // signs the page in again; the earlier session is then ended (`retirePrevious`).
-  const previousSession = useRef<Promise<string | null> | null>(null);
-  useEffect(() => {
-    if (!passkey || previousSession.current) return;
-    previousSession.current = identity
-      .listSessions()
-      .then(currentSessionHandle)
-      .catch(() => null);
-  }, [passkey]);
-
-  /** One assertion with a passkey; `auto`: the prompt that opened by itself (fails quietly). */
-  const confirmWithPasskey = (auto: boolean) =>
-    guard.current.run(async () => {
-      setBusy("passkey");
-      setError(null);
-      try {
-        const outcome = await identity.signInPasskey();
-        if (outcome.status === "signed_in") {
-          // Read before the prompt, so it is never the session the assertion just made.
-          await retirePrevious((await previousSession.current) ?? null, null, (handle) =>
-            identity.revokeSession(handle),
-          );
-          await done();
-        } else setError(t("auth.signIn.error.generic"));
-      } catch (e) {
-        if (auto) {
-          if (autoPasskeyFallback(e) === "network") setError(t("auth.error.network"));
-        } else if (isIdentityError(e, "network")) setError(t("auth.error.network"));
-        else if (isIdentityError(e, "cancelled"))
-          setError(
-            t(totp ? "ops.confirm.passkeyCancelledCode" : "auth.signIn.error.passkeyCancelled"),
-          );
-        else {
-          const key = `auth.passkey.error.${passkeyErrorName(e)}`;
-          setError(t.dynamic(key, key));
-        }
-      } finally {
-        setBusy(null);
-      }
-    });
-
-  // The prompt opens by itself, once (React's development double effect included).
-  useEffect(() => {
-    if (!autoPasskey || !canPasskey || autoStarted.current) return;
-    autoStarted.current = true;
-    void confirmWithPasskey(true);
-    // Once per mount: the factors do not change while this shows.
-  }, []);
-
-  const confirm = (value: string) =>
-    guard.current.run(async () => {
-      if (!confirmCodeReady(kind, value)) return setError(t("auth.twoFactor.empty"));
-      setBusy("code");
-      setError(null);
-      try {
-        await stepUp.mutateAsync({ code: value.trim() });
-        setCode("");
-        await done();
-      } catch (e) {
-        setError(
-          isApiError(e, "permission_denied") || isApiError(e, "invalid_argument")
-            ? t("auth.twoFactor.invalid")
-            : isApiError(e, "resource_exhausted")
-              ? t("auth.field.rateLimited")
-              : t("auth.security.error"),
-        );
-      } finally {
-        setBusy(null);
-      }
-    });
+  const notice = s.notice;
+  const line =
+    notice?.kind === "passkey_not_used"
+      ? t("lock.passkeyNotUsed")
+      : notice?.kind === "bad_code"
+        ? t("auth.twoFactor.invalid")
+        : notice?.kind === "rate_limited"
+          ? t("auth.field.rateLimited")
+          : notice?.kind === "network"
+            ? t("auth.error.network")
+            : notice?.kind === "error"
+              ? notice.message
+              : null;
+  const quiet = notice?.kind === "passkey_not_used";
 
   return (
     <div className="space-y-4">
@@ -161,12 +91,17 @@ export function ConfirmFactor({
       {passkey ? (
         <div className="space-y-1">
           <FactorTile
-            hint={t(busy === "passkey" ? "ops.confirm.passkeyWaiting" : "ops.confirm.passkeyHint")}
+            hint={t(
+              s.busy === "passkey" ? "ops.confirm.passkeyWaiting" : "ops.confirm.passkeyHint",
+            )}
             icon={<Fingerprint className="size-4" />}
-            isDisabled={!canPasskey || busy === "code"}
-            isPending={busy === "passkey"}
+            isDisabled={!canPasskey || s.busy === "code"}
+            isPending={s.busy === "passkey"}
             title={t("ops.confirm.passkey")}
-            onPress={() => void confirmWithPasskey(false)}
+            onPress={() => {
+              flow.usePasskey();
+              flow.unlock();
+            }}
           />
           {!canPasskey ? (
             <p className="text-xs text-muted">{t("ops.confirm.passkeyUnavailable")}</p>
@@ -179,35 +114,17 @@ export function ConfirmFactor({
           className="space-y-3"
           onSubmit={(e) => {
             e.preventDefault();
-            void confirm(code);
+            confirm(code);
           }}
         >
-          {kind === "totp" ? (
-            <CodeField
-              errorMessage={error}
-              errorShownElsewhere
-              isDisabled={busy === "passkey"}
-              label={t("ops.confirm.code")}
-              status={error ? "invalid" : busy === "code" ? "verifying" : "idle"}
-              value={code}
-              onChange={(v) => {
-                setCode(v);
-                setError(null);
-              }}
-              onComplete={(v) => void confirm(v)}
-            />
-          ) : (
+          {backup ? (
             <TextField
               fullWidth
-              isDisabled={busy === "passkey"}
-              isInvalid={Boolean(error)}
+              isInvalid={notice?.kind === "bad_code"}
               isRequired
               name="backupCode"
               value={code}
-              onChange={(v) => {
-                setCode(cleanCode("backup", v));
-                setError(null);
-              }}
+              onChange={(v) => setCode(cleanCode("backup", v))}
             >
               <Label>{t("ops.confirm.backupLabel")}</Label>
               <Input
@@ -219,34 +136,44 @@ export function ConfirmFactor({
                 spellCheck={false}
               />
             </TextField>
+          ) : (
+            <CodeField
+              errorMessage={quiet ? null : line}
+              errorShownElsewhere
+              label={t("ops.confirm.code")}
+              status={
+                notice?.kind === "bad_code" ? "invalid" : s.busy === "code" ? "verifying" : "idle"
+              }
+              value={code}
+              onChange={(v) => setCode(v)}
+              onComplete={(v) => confirm(v)}
+            />
           )}
           <div className="flex flex-wrap gap-2">
-            <Button
-              isDisabled={busy === "passkey"}
-              isPending={busy === "code"}
-              type="submit"
-              variant="primary"
-            >
+            <Button isPending={s.busy === "code"} type="submit" variant="primary">
               {t("ops.confirm.submit")}
             </Button>
             <Button
-              isDisabled={busy !== null}
+              isDisabled={s.busy === "code"}
               variant="ghost"
               onPress={() => {
-                setKind(kind === "totp" ? "backup" : "totp");
+                if (s.mode === "passkey") flow.useCode();
+                flow.toggleBackup();
                 setCode("");
-                setError(null);
               }}
             >
-              {t(kind === "totp" ? "ops.confirm.backup" : "ops.confirm.useAppCode")}
+              {t(backup ? "ops.confirm.useAppCode" : "ops.confirm.backup")}
             </Button>
           </div>
         </form>
       ) : null}
 
-      {error ? (
-        <p className="text-sm text-danger" role="alert">
-          {error}
+      {line ? (
+        <p
+          className={quiet ? "text-sm text-muted" : "text-sm text-danger"}
+          role={quiet ? "status" : "alert"}
+        >
+          {line}
         </p>
       ) : null}
     </div>

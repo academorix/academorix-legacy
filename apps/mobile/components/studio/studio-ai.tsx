@@ -9,6 +9,7 @@ import { Text, View } from "react-native";
 
 import { AiResult, type AiRunState } from "@/components/ai/ai-result";
 import { AiMark } from "@/components/ui/ai-mark";
+import { Empty } from "@/components/ui/empty";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
 import { Card } from "@/components/ui/section";
@@ -148,7 +149,12 @@ export function StudioAiPanel({
               </View>
             </>
           ) : (
-            <Text className="font-body text-sm text-muted">{t("mobile.studio.ai.empty")}</Text>
+            <Empty
+              compact
+              pictogram="session"
+              testID="studio.ai.empty"
+              title={t("mobile.studio.ai.empty")}
+            />
           )}
         </View>
       ) : null}

@@ -657,8 +657,8 @@ export type Example = {
 
 export type FoundingHeroCard = {
   badge: string;
-  perMonth: string;
-  listPrice: string;
+  free: string;
+  after: string;
   terms: Array<{
     icon?:
       | "bell"
@@ -732,7 +732,6 @@ export type FoundingHeroCard = {
 export type Closed = {
   chip: string;
   full: Full;
-  ended: Ended;
   actions: Array<
     {
       _key: string;
@@ -781,6 +780,7 @@ export type Form = {
   privacy: LinkRef;
   close: string;
   noMatches: string;
+  clearSearch: string;
 };
 
 export type Success = {
@@ -4882,12 +4882,6 @@ export type Full = {
   invitedTitle: string;
   invitedBody: string;
   invitedNote: string;
-};
-
-export type Ended = {
-  title: string;
-  titleMark?: string;
-  body: string;
 };
 
 export type PlatformTileChip = {
@@ -23448,7 +23442,6 @@ export type AllSanitySchemaTypes =
   | Bill
   | AddOn
   | Full
-  | Ended
   | PlatformTileChip
   | PlatformTileMoment
   | End

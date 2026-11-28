@@ -1,23 +1,38 @@
 import type { AdminStaffRow, AdminTeamRow } from "@academorix/api";
-import { useAdminStaff, useAdminTeams, useSaveTeam } from "@academorix/api/react";
+import { useAdminStaff, useAdminTeams, useBulkEditTeams, useSaveTeam } from "@academorix/api/react";
 import type { CoachRole, Id } from "@academorix/domain";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
+import { ErrorState } from "@/components/platform/error-state";
 import { notify } from "@/components/platform/notify";
 import { useT } from "@/lib/i18n";
 
 import { errorMessage } from "../crud";
 import { OverlayForm, OverlaySheet, ResourceDrawer, useOverlayLayer } from "../drawer";
 import { EntityCombobox, EnumCombobox, TeamCombobox } from "../pickers";
+import { failureLines, summariseTeamEdit } from "./bulk-outcome";
 import { coachesOf, teamDraft, withCoach } from "./coach-assignment";
 
 /*
- * Bulk coach assignment (S.6 / S.7), both directions, through `saveTeam`:
- *   - Teams → "Assign coach": one staff member onto every selected team.
- *   - Staff → "Assign team": every selected staff member onto one team.
- * Each team keeps its other coaches (`coachesOf`); a new head coach moves the previous head
- * to assistant. One `saveTeam` per team; the server checks `teams.create` on each branch.
+ * Bulk coach assignment (S.6 / S.7), both directions:
+ *   - Teams → "Assign coach": one staff member onto every selected team. As head coach it is ONE
+ *     `useBulkEditTeams` call (one audit entry, an answer per team); as assistant, one `saveTeam`
+ *     per team (the bulk edit has no assistant field).
+ *   - Staff → "Assign team": every selected staff member onto one team, through `saveTeam`.
+ * Each `saveTeam` keeps the team's other coaches (`coachesOf`); a new head coach moves the previous
+ * head to assistant. The server checks the grant on each team.
  */
+
+/** The teams not changed as a list: a toast shows it as a list, not one run of lines. */
+function FailureList({ lines }: { lines: readonly string[] }): ReactNode {
+  return (
+    <ul className="list-disc space-y-0.5 ps-4">
+      {lines.map((line, i) => (
+        <li key={i}>{line}</li>
+      ))}
+    </ul>
+  );
+}
 
 export type AssignCoachTarget =
   | { kind: "teams"; teams: readonly AdminTeamRow[] }
@@ -53,14 +68,54 @@ function Body({ target, title }: { target: AssignCoachTarget; title: string }) {
   const staff = useAdminStaff();
   const teams = useAdminTeams();
   const save = useSaveTeam();
+  const bulkEdit = useBulkEditTeams();
   const [pick, setPick] = useState<string | null>(null);
   const [role, setRole] = useState<CoachRole>("assistant");
   const [busy, setBusy] = useState(false);
   const many = target.kind === "staff" && target.staff.length > 1;
   const headClash = many && role === "head_coach";
 
+  // Head coach on many teams: one call, an answer per team (changed, already head, not changed).
+  const runBulkHead = async (selected: readonly AdminTeamRow[], staffId: Id<"staff">) => {
+    setBusy(true);
+    try {
+      const r = await bulkEdit.mutateAsync({
+        teamIds: selected.map((row) => row.team.id as Id<"team">),
+        field: "headCoach",
+        headCoachStaffId: staffId,
+      });
+      const names = new Map(selected.map((row) => [row.team.id as string, row.team.name]));
+      const sum = summariseTeamEdit(r.results, (id) => names.get(id));
+      if (sum.updated) notify.success(t("console.bulk.assign.done", { count: sum.updated }));
+      if (sum.unchanged)
+        notify.info(t("console.bulk.assign.bulkOutcome.unchanged", { count: sum.unchanged }));
+      if (sum.failed.length) {
+        notify.danger(t("console.bulk.assign.failed", { count: sum.failed.length }), {
+          description: (
+            <FailureList
+              lines={failureLines(sum.failed, {
+                notFound: t("console.bulk.assign.bulkOutcome.notFound"),
+                refused: t("console.bulk.assign.bulkOutcome.refused"),
+                unknownTeam: t("console.bulk.assign.bulkOutcome.aTeam"),
+                line: (team, reason) => t("console.bulk.assign.bulkOutcome.line", { team, reason }),
+              })}
+            />
+          ),
+        });
+        return;
+      }
+      layer.forceClose();
+    } catch (e) {
+      notify.apiError(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const run = async () => {
     if (!pick || !staff.data || !teams.data) return;
+    if (target.kind === "teams" && role === "head_coach")
+      return runBulkHead(target.teams, pick as Id<"staff">);
     setBusy(true);
     const writes: { row: AdminTeamRow; coaches: ReturnType<typeof withCoach> }[] =
       target.kind === "teams"
@@ -80,7 +135,12 @@ function Body({ target, title }: { target: AssignCoachTarget; title: string }) {
       try {
         await save.mutateAsync(teamDraft(w.row, w.coaches));
       } catch (e) {
-        failed.push(`${w.row.team.name}: ${errorMessage(e)}`);
+        failed.push(
+          t("console.bulk.assign.bulkOutcome.line", {
+            team: w.row.team.name,
+            reason: errorMessage(e),
+          }),
+        );
       }
     }
     setBusy(false);
@@ -88,7 +148,7 @@ function Body({ target, title }: { target: AssignCoachTarget; title: string }) {
     if (ok) notify.success(t("console.bulk.assign.done", { count: ok }));
     if (failed.length) {
       notify.danger(t("console.bulk.assign.failed", { count: failed.length }), {
-        description: failed.join("\n"),
+        description: <FailureList lines={failed} />,
       });
       return;
     }
@@ -117,6 +177,17 @@ function Body({ target, title }: { target: AssignCoachTarget; title: string }) {
         isDirty={pick !== null}
         onSubmit={(e) => e.preventDefault()}
       >
+        {/* Both lists are needed to save: a failed one says so and retries (ACA-312). */}
+        {staff.isError || teams.isError ? (
+          <ErrorState
+            compact
+            error={staff.error ?? teams.error}
+            onRetry={() => {
+              if (staff.isError) void staff.refetch();
+              if (teams.isError) void teams.refetch();
+            }}
+          />
+        ) : null}
         {target.kind === "teams" ? (
           <EntityCombobox
             isRequired
@@ -133,6 +204,7 @@ function Body({ target, title }: { target: AssignCoachTarget; title: string }) {
         ) : (
           <TeamCombobox
             isRequired
+            isLoading={teams.isPending}
             label={t("console.bulk.assign.team")}
             teams={(teams.data ?? [])
               .filter((r) => r.team.status === "active")

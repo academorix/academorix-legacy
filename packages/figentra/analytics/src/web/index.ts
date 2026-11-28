@@ -1,7 +1,8 @@
 /*
  * @academorix/analytics/web — React DOM: <Trackable>, the consent banner, localStorage consent,
  * the web provider adapters (PostHog web; GA4 for the landing; Meta Pixel and Google Ads for the
- * landing and the console sign-up), and the shared sign-up ad attribution cookies.
+ * landing and the console sign-up; Snap, TikTok and LinkedIn for the landing), and the shared
+ * sign-up ad attribution cookies.
  */
 export { Trackable, type TrackableProps } from "./trackable";
 export {
@@ -15,6 +16,9 @@ export { posthogWebAdapter, type PostHogWebOptions } from "../adapters/posthog-w
 export { ga4Adapter, type Ga4Options } from "../adapters/ga4";
 export { metaPixelAdapter, type MetaPixelOptions } from "../adapters/meta-pixel";
 export { googleAdsAdapter, type GoogleAdsOptions } from "../adapters/google-ads";
+export { snapPixelAdapter, type SnapPixelOptions } from "../adapters/snap-pixel";
+export { tiktokPixelAdapter, type TikTokPixelOptions } from "../adapters/tiktok-pixel";
+export { linkedInInsightAdapter, type LinkedInInsightOptions } from "../adapters/linkedin-insight";
 export {
   AD_CLICK_COOKIE,
   AD_CONSENT_COOKIE,

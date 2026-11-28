@@ -5,7 +5,7 @@ import {
 } from "@academorix/api";
 import { describe, expect, it } from "vitest";
 
-import type { VerificationBadgeWire, VerificationCaseWire } from "../platform/verification/api";
+import type { VerificationBadgeWire, VerificationCaseWire } from "../platform/verification/wire";
 import { REVIEW_REASONS } from "../platform/verification/domain";
 
 /*

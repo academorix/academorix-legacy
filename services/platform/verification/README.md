@@ -29,8 +29,24 @@ Reviewers (17.5) are platform operators with the roster capability `verification
 `operator_roster`; `support` does not imply it) who signed in with a second factor. Everyone else gets
 `not_found`. Decisions are append-only (`verification_reviews`).
 
+Policy (ACA-704, ID-D18, the CTO's decision): `verification.*` settings (`settings-definitions.ts`,
+pure rules in `policy.ts`, read per academy in `policy-read.ts`, cached 30 s, the decided defaults on
+an outage):
+
+| Key | Scope | Default |
+| --- | --- | --- |
+| `verification.countries.enabled` | platform (Ops) | `["AE"]`: UAE on; Saudi Arabia configured but off |
+| `verification.idTypes.ae` / `.sa` | platform (Ops) | Emirates ID or passport plus visa / national ID or Iqama |
+| `verification.kyc.subjects` | platform (Ops) | academy owner, payout beneficiaries, signatories |
+| `verification.kyb.requiredBefore` | platform (Ops) | the first payout and a Connect paid plan (`businessVerified.requiredBefore`) |
+| `verification.kyc.childContactStaff` | academy | off: staff who work with children are checked only where the academy turns it on |
+
+Minors are never checked (not a setting), and no raw ID number, image or provider payload is kept
+(ADR 0012). `POLICY_VERSION` is `2026-11-v2`.
+
 KYB: a business case (`subject_kind = organization`) is verified only when Didit verifies the entity
-AND every required person (`KYB_REQUIRED_ROLES`: representative, UBO) verified their own case
+AND every required person (`kybRequiredRoles(policy)`: the representative while signatories are a
+KYC subject, UBOs while payout beneficiaries are) verified their own case
 (`aggregateKyb`); until then it waits as `in_progress` / `linked_persons_pending`, and a failed
 person sends it to review. Re-aggregation runs on each linked person's webhook and reviewer decision.
 
@@ -82,3 +98,13 @@ Turn it on in production only after every gate item is ticked:
 - [ ] Cost: per-check price and monthly volume agreed; Didit console spend alert set. The ops console's
       Identity review page shows provider sessions per month × provider × KYC / KYB
       (`GET /verification/review/usage`, reviewers only) to compare against the rate card.
+
+## Generated files
+
+`service.declaration.ts` declares the service (name, middlewares, database, idempotency, audit, erasure, the evidence
+retention cron, the four generated endpoints). `node tools/scripts/gen-service.mjs platform/verification` turns it into
+`encore.service.ts`, `db.ts`, `orm.ts`, `cache.ts`, `audit-publish.ts`, `erasure.ts`, `cron.ts` and `api.ts`; add
+`--check` to verify them (exit 1 if one is stale, missing or edited by hand). These eight files are generated: edit
+the declaration, never them. The handlers of `myCases`, `getCase`, `recordConsent` and `appealCase` are in `cases.ts`,
+the wire types in `wire.ts`; every other endpoint is written by hand (`open.ts`, `badges.ts`, `session.ts`, `kyb.ts`,
+`review.ts`, `webhook.ts`, `retention.ts`).

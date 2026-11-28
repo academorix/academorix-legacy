@@ -81,6 +81,7 @@ export function useChatTurns(
   useEffect(() => {
     if (!opening) return;
     if (openThread.data && openThread.data.thread.id === opening) {
+      // oxlint-disable-next-line react/set-state-in-effect -- a saved conversation arriving from the server replaces what the sheet shows, once per opened thread
       setTurns(turnsFromThread(openThread.data.messages));
       seq.current = Math.max(seq.current, openThread.data.messages.length);
       threadRef.current = openThread.data.thread.id;

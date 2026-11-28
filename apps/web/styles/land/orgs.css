@@ -608,7 +608,8 @@
     width: 2px;
     background: var(--mark);
   }
-  .en-tw:first-child .en-tw-v {
+  /* each academy row is a button inside its own list item (sections/orgs/hero.tsx) */
+  .en-tree > li:first-child .en-tw-v {
     top: -20px;
   }
   .en-tw-h {
@@ -1304,7 +1305,7 @@
     }
     .en-level-head {
       position: sticky;
-      top: calc(var(--ld-header-h) + 56px + 24px);
+      top: calc(var(--ld-stack-h) + 56px + 24px);
     }
     .en-level .en-cards {
       grid-template-columns: repeat(2, minmax(0, 1fr));

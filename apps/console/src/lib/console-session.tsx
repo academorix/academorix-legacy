@@ -3,6 +3,7 @@ import { endSitePreviewIfOpen, queryKeys, useApi, useMe } from "@academorix/api/
 import type { Me } from "@academorix/domain";
 import {
   isIdentityError,
+  isPasskeyCancel,
   passkeyErrorName,
   type PasskeyErrorName,
   refuseOnConsole,
@@ -38,12 +39,19 @@ import { resetChatwoot } from "./chatwoot";
 import { identity } from "./identity";
 import { isNetworkFailure } from "./network-error";
 import { browserPeers, startupSessionState } from "./session-check";
-import { holdsConsoleSession, onUnauthenticated, roleless, sessionStatus } from "./session-status";
+import {
+  holdsConsoleSession,
+  markSignedOut,
+  onUnauthenticated,
+  roleless,
+  sessionStatus,
+} from "./session-status";
 import { clearSignedInHint, setSignedInHint } from "./signed-in-hint";
 import { clearMemberCaches, setLiveMember } from "./remote-config";
 import { dropSupportToken, endSupportSession, readSupportToken } from "./support-session";
 import { clearAcademyBrand } from "./theme";
 import { clearRecents } from "@/components/platform/command-center/recents";
+import { notify } from "@/components/platform/notify";
 import { takeUaePassLogout } from "./uae-pass-session";
 import { APP_ENV } from "./config";
 import { unsubscribeWebPush } from "./web-push";
@@ -365,9 +373,14 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
             message: "That email and password don't match.",
           };
         if (isNetworkFailure(e)) return { ok: false, reason: "network" };
-        // A failed passkey ceremony stays on the method step and says why (spec 044, 4.3).
-        if (input.method === "passkey")
-          return { ok: false, reason: "passkey", errorName: passkeyErrorName(e) };
+        // A closed, cancelled or timed-out passkey prompt is a cancel, not an error (ui.md 5g.8);
+        // any other failed ceremony says why in plain words (spec 044, 4.3).
+        if (input.method === "passkey") {
+          const errorName = passkeyErrorName(e);
+          return isPasskeyCancel(errorName)
+            ? { ok: false, reason: "cancelled" }
+            : { ok: false, reason: "passkey", errorName };
+        }
         if (isIdentityError(e, "cancelled")) return { ok: false, reason: "cancelled" };
         return {
           ok: false,
@@ -442,13 +455,16 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
     clearRecents();
     // This browser's push subscription goes too (row 11.17), revoked while the session still works.
     await unsubscribeWebPush((token) => api.unregisterPushDevice({ token })).catch(() => undefined);
-    // A Website editor preview token this tab holds ends with the session (sites-builder §10).
-    await endSitePreviewIfOpen(api);
+    // A Website editor preview token this tab holds ends with the session (sites-builder §10). A
+    // failed end is a danger toast (ACA-2463, rule 4); sign-out goes on either way.
+    await endSitePreviewIfOpen(api, (e) => notify.apiError(e));
     try {
       await endSession();
     } finally {
       setEnded("signed_out");
       clearAcademyBrand();
+      // Sign-in says "Signed out" once (no separate signed-out step, ui.md 5g.8).
+      markSignedOut();
       // Sign-out WAITS for the editor's local data to be cleared (never a failure: a blocked store is logged nowhere).
       await forgetVenueLocalData();
       clear();

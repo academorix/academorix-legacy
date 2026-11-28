@@ -6,7 +6,7 @@ import { LanguageMenu } from "@/components/platform/language-menu";
 import { Mark } from "@/components/platform/mark";
 import { BrandLogo } from "@/components/appearance/brand-logo";
 import { PoweredBy as ThemePoweredBy } from "@/components/appearance/powered-by";
-import { Wordmark } from "@/components/dashboard/wordmark";
+import { Wordmark } from "@academorix/web-ui";
 import { useAuthAcademy, type AuthAcademy } from "@/lib/auth-branding";
 import { useI18n } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
@@ -70,6 +70,7 @@ export function AuthFrame({
         primary: academy.brandColor,
       }),
     });
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- `resets` is the trigger: a brand reset feeds the academy theme again (auth: logic left as it is)
   }, [academy, feed, resets]);
   const slides = useSignInSlides(context === "signup" ? "signup" : "signin");
   const [interacted, setInteracted] = useState(false);

@@ -13,12 +13,16 @@ import { useEndpointMutation, useEndpointQuery } from "./endpoint-hooks";
  * this file keeps the names screens import. Writes refresh what they change and the trail; a
  * ticket or roster change also refreshes `support`, where the session's capabilities live.
  * Ticket threads are member free text: `sensitive`, so never kept once unused.
- * `useOperatorTickets({ status }?)` reads one page; `useInfiniteOperatorTickets` page by page.
+ * `useOperatorTickets({ status }?)` reads one page; `useInfiniteOperatorTickets` page by page
+ * (`{ academy }` for one academy's, the workbench). `useInfiniteOperatorTenantRequests({ id })`
+ * pages one academy's request log (ACA-2445).
  */
 
 export {
+  useInfiniteOperatorTenantRequests,
   useInfiniteOperatorTickets,
   useOperatorJobs,
+  useOperatorLiveReleases,
   useOperatorReleases,
   useOperatorReplyTicketMutation as useOperatorReplyTicket,
   useOperatorResolveTicketMutation as useOperatorResolveTicket,
@@ -70,6 +74,18 @@ const opsAcademyInviteWrite: EndpointSpec = {
 export const useOperatorAcademyInvites = () =>
   useEndpointQuery(opsAcademyInvites, {}, (api) => api.operatorAcademyInvites());
 
+/**
+ * ACA-2135: the founding offer's places used / total and terms. Same resource as the invites, so
+ * issuing or revoking an invite (which takes or frees a place) refreshes it.
+ */
+const opsFoundingPlaces: EndpointSpec = {
+  resource: "opsAcademyInvites",
+  op: "get",
+  method: "GET",
+};
+export const useOperatorFoundingPlaces = () =>
+  useEndpointQuery(opsFoundingPlaces, {}, (api) => api.operatorFoundingPlaces());
+
 function useAcademyInviteWrite<I, O>(call: (api: AcademorixClient, input: I) => Promise<O>) {
   const api = useApi();
   const qc = useQueryClient();
@@ -115,4 +131,120 @@ const opsMarkLive: EndpointSpec = {
 export const useMarkAcademyLive = () =>
   useEndpointMutation(opsMarkLive, (api, i: Parameters<typeof api.markAcademyLive>[0]) =>
     api.markAcademyLive(i),
+  );
+
+/*
+ * An academy's erasure from Ops (ACA-2110). The progress is read fresh and polled every 30 seconds
+ * while the academy is closing or erasing; starting or taking it back refreshes it, the academy
+ * page and lists (`support`) and the trail. Both writes need a fresh second factor: the Ops
+ * transport asks for it and sends the same request again with the same idempotency key.
+ */
+const opsErasure: EndpointSpec = { resource: "opsErasure", op: "get", method: "GET" };
+const opsErasureWrite: EndpointSpec = {
+  resource: "opsErasure",
+  op: "action",
+  method: "POST",
+  invalidates: ["opsErasure", "support", "opsTrail"],
+};
+
+const ERASURE_POLL_MS = 30_000;
+
+export const useOperatorErasure = (id: string | null) =>
+  useEndpointQuery(opsErasure, { id: id ?? "" }, (api, p) => api.operatorErasure(p.id), {
+    enabled: !!id,
+    staleTime: 0,
+    refetchInterval: (d) =>
+      d && (d.status === "closing" || d.status === "erasing") ? ERASURE_POLL_MS : false,
+  });
+
+export const useStartOperatorErasure = () =>
+  useEndpointMutation(opsErasureWrite, (api, i: Parameters<typeof api.startOperatorErasure>[0]) =>
+    api.startOperatorErasure(i),
+  );
+
+export const useCancelOperatorErasure = () =>
+  useEndpointMutation(opsErasureWrite, (api, i: Parameters<typeof api.cancelOperatorErasure>[0]) =>
+    api.cancelOperatorErasure(i),
+  );
+
+/**
+ * The written deletion confirmation's link, asked for when the operator presses Download (each
+ * ask is on the trail, so it is never fetched on its own). The link lives five minutes: the
+ * answer is dropped from the cache as soon as the screen lets go.
+ */
+export const useOperatorErasureConfirmation = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation<{ url: string; expiresAt: string }, Error, string>({
+    mutationFn: (id) => api.operatorErasureConfirmation(id),
+    gcTime: 0,
+    onSettled: () => qc.invalidateQueries({ queryKey: ["opsTrail"] }),
+  });
+};
+
+/*
+ * File requests inside a support case (ACA-949): asking puts the operator's message in the thread
+ * and refreshes the ticket and the inbox; the sent file's link is asked for when the operator
+ * presses Open (each ask is on the trail) and dropped from the cache at once (five minutes).
+ */
+const opsTicketFileAsk: EndpointSpec = {
+  resource: "opsTickets",
+  op: "action",
+  method: "POST",
+  invalidates: ["opsTickets", "support", "opsTrail"],
+};
+
+export const useOperatorRequestFile = () =>
+  useEndpointMutation(opsTicketFileAsk, (api, i: Parameters<typeof api.operatorRequestFile>[0]) =>
+    api.operatorRequestFile(i),
+  );
+
+export const useOperatorRequestedFile = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation<{ url: string; expiresAt: string }, Error, { id: string; requestId: string }>({
+    mutationFn: (i) => api.operatorRequestedFile(i),
+    gcTime: 0,
+    onSettled: () => qc.invalidateQueries({ queryKey: ["opsTrail"] }),
+  });
+};
+
+/*
+ * Starter policy texts (Ops > Starter policies; roster `platform_config` writes, every operator
+ * reads). The list is refreshed by every write, and the trail with it. Never kept across mounts:
+ * the screen asks "what is the text now".
+ */
+const opsStarterPolicies: EndpointSpec = {
+  resource: "opsStarterPolicies",
+  op: "list",
+  method: "GET",
+};
+const opsStarterPolicyWrite: EndpointSpec = {
+  resource: "opsStarterPolicies",
+  op: "action",
+  method: "POST",
+  invalidates: ["opsStarterPolicies", "opsTrail"],
+};
+
+export const useOperatorStarterPolicies = () =>
+  useEndpointQuery(opsStarterPolicies, {}, (api) => api.operatorStarterPolicies());
+
+export const useSaveOperatorStarterDraft = () =>
+  useEndpointMutation(
+    opsStarterPolicyWrite,
+    (api, i: Parameters<typeof api.saveOperatorStarterDraft>[0]) => api.saveOperatorStarterDraft(i),
+  );
+
+export const useDiscardOperatorStarterDraft = () =>
+  useEndpointMutation(
+    opsStarterPolicyWrite,
+    (api, i: Parameters<typeof api.discardOperatorStarterDraft>[0]) =>
+      api.discardOperatorStarterDraft(i),
+  );
+
+export const useApproveOperatorStarterVersion = () =>
+  useEndpointMutation(
+    opsStarterPolicyWrite,
+    (api, i: Parameters<typeof api.approveOperatorStarterVersion>[0]) =>
+      api.approveOperatorStarterVersion(i),
   );

@@ -13,6 +13,7 @@ describe("attendance migrations", () => {
       "access_credentials",
       "gates",
       "checkin_logs",
+      "event_outbox",
     ])
       expect(s.get(t), t).toMatchObject({
         enabled: true,

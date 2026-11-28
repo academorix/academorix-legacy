@@ -1042,7 +1042,7 @@ const SECURITY: PageDoc = {
 
 /**
  * `/trust/data-residency` (board LandDataResidency, canvas v43; anchors from the product bar's
- * `pages.json`): where academy data is stored, the regions, what leaves the UAE and why, who can
+ * `pages.json`): where academy data is stored, the regions, what leaves the hosting region and why, who can
  * see it, AI processing, the data tools and the questions procurement asks. A light page; its own
  * hero is the map with the UAE lit, and its one lime action is "Request our DPA" (the closing
  * band's actions are an outline and a ghost button).
@@ -1281,7 +1281,7 @@ const DATA_RESIDENCY: PageDoc = {
           title: "Error reports",
           body: "What went wrong, with no personal data attached.",
           providers: ["Sentry"],
-          where: "Not stated in our DPA",
+          where: "European Union",
           whereNote: "No personal data",
         },
         {
@@ -1398,7 +1398,7 @@ const DATA_RESIDENCY: PageDoc = {
         },
         {
           q: "What if we switch the Assistant off?",
-          a: "Your academy's data is stored in the UAE. If your academy turns on AI features, the questions and the records needed to answer them are processed by Anthropic in the United States. One switch in your settings turns it off, and it is not used to train models.",
+          a: "Your academy's data stays in our hosting region. If your academy turns on AI features, the questions and the records needed to answer them are processed by Anthropic in the United States. One switch in your settings turns it off, and it is not used to train models.",
         },
         {
           q: "Do you sign a data processing agreement?",

@@ -12,6 +12,7 @@ import {
   commerceNotice,
   entitlementNotice,
   extraSessionChanged,
+  guestInvoicePaid,
   invoiceChanged,
   membershipSuspended,
   paymentAttemptRecorded,
@@ -27,6 +28,7 @@ import {
   type MembershipSuspendedV1,
   type PaymentAttemptRecordedV1,
   type PlanChangedV1,
+  type GuestInvoicePaidV1,
   type RefundChangedV1,
   type SessionBookingReleaseV1,
   type SessionUnitsExpiringV1,
@@ -45,6 +47,7 @@ import { getOrm } from "./orm";
 export type OutboxMessage =
   | { topic: "audit-recorded"; message: AuditRecordedV1 }
   | { topic: "invoice-changed"; message: InvoiceChangedV1 }
+  | { topic: "guest-invoice-paid"; message: GuestInvoicePaidV1 }
   | { topic: "refund-changed"; message: RefundChangedV1 }
   | { topic: "payment-attempt-recorded"; message: PaymentAttemptRecordedV1 }
   | { topic: "wallet-credited"; message: WalletCreditedV1 }
@@ -89,6 +92,9 @@ async function publish(m: OutboxMessage): Promise<void> {
         );
       return;
     }
+    case "guest-invoice-paid":
+      await guestInvoicePaid.publish(m.message);
+      return;
     case "refund-changed":
       await refundChanged.publish(m.message);
       return;

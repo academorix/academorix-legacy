@@ -42,6 +42,7 @@ import {
   scheduling,
   tenancy,
 } from "~encore/clients";
+import { assertClaimPayeeAllowed } from "./claim-payees";
 import { attachDocuments, nextDocuments } from "./documents";
 import { expenseOutcomeIntents } from "./expense-notices";
 
@@ -57,7 +58,7 @@ import {
   type JobProgress,
 } from "../../lib/queued-jobs";
 import { exportFiles, jobs } from "./job-ports";
-import { jobInputs } from "./cache";
+import { jobInputs } from "./job-inputs";
 import { financeJobRequested } from "./events";
 import { expensesCaller } from "./gate";
 import { requireEnrolledSecondFactor } from "../../lib/step-up";
@@ -160,6 +161,8 @@ export const updateFinanceSettings = api(
             "finance_amounts_are_whole_minor_units_zero",
             "Amounts are whole minor units, zero or more",
           );
+      if (p.vendorClaimsNeedView !== undefined && typeof p.vendorClaimsNeedView !== "boolean")
+        throw coded.invalidArgument("finance_api_invalid_input", "Choose on or off");
       if (p.wpsEmployerId && !/^\d{13}$/.test(p.wpsEmployerId))
         throw coded.invalidArgument(
           "finance_employer_mol_id_is_13_digits",
@@ -189,6 +192,35 @@ export const updateFinanceSettings = api(
 );
 
 /**
+ * MB-8 (ACA-743, with F42 / ACA-828): who sees the whole finance directory, every staff member and
+ * what each vendor is owed: a caller who can view expenses, payroll or the books. A caller who can
+ * only file their own claims sees their own staff records and the vendors as a payee picker only.
+ */
+const seesWholeDirectory = (c: (p: Parameters<typeof can>[1]) => boolean): boolean =>
+  c("expenses.view") || c("payroll.view") || c("finance.manage");
+
+/**
+ * The vendor list a submit-only caller gets: the live vendors to name as a payee, with no owed
+ * figure, tax number or papers; none at all while `finance.expenses.vendorClaimsNeedView` is on
+ * (such a caller can't name a vendor then).
+ */
+function vendorPicker(
+  list: readonly Parameters<typeof vendorView>[0][],
+  vendorClaimsNeedView: boolean,
+  currency: string,
+): VendorViewWire[] {
+  if (vendorClaimsNeedView) return [];
+  return list
+    .filter((v) => !v.archived)
+    .sort(byName)
+    .map((v) => ({
+      ...vendorView(v, new Map(), currency),
+      taxNumber: null,
+      documentFileIds: [],
+    }));
+}
+
+/**
  * `GET /finance/setup` — what the finance pages need to render pickers (branches, categories,
  * vendors with what they're owed, staff, policy, VAT rates) and what the caller may do.
  */
@@ -207,7 +239,8 @@ export const financeSetup = api(
       return read(a, async (em) => {
         const s = await loadSettings(em);
         const l = await expenseLookups(em);
-        const owed = await vendorOwed(em, d.currency);
+        const wide = seesWholeDirectory(c);
+        const owed = wide ? await vendorOwed(em, d.currency) : new Map<string, number>();
         return {
           currency: d.currency,
           branches: d.branches,
@@ -215,10 +248,13 @@ export const financeSetup = api(
             .filter((x) => !x.archived)
             .sort(byName)
             .map(categoryWire),
-          vendors: [...l.vendors.values()].sort(byName).map((v) => vendorView(v, owed, d.currency)),
+          // MB-8 (ACA-743): a submit-only caller never reads what a vendor is owed.
+          vendors: wide
+            ? [...l.vendors.values()].sort(byName).map((v) => vendorView(v, owed, d.currency))
+            : vendorPicker([...l.vendors.values()], s.vendorClaimsNeedView, d.currency),
           // F42 (ACA-828): a submitter who can't view expenses, payroll or finance files claims for
           // themselves only, so they get only their own staff records, never the whole list.
-          staff: (c("expenses.view") || c("payroll.view") || c("finance.manage")
+          staff: (wide
             ? d.staff
             : d.staff.filter((x) => x.userId != null && x.userId === a.userID)
           ).map((x) => ({ id: x.id, name: x.name })),
@@ -363,14 +399,17 @@ export const vendors = api(
     guard(async () => {
       const a = await expensesCaller();
       requirePermission(a, "expenses.submit", null);
+      const wide = seesWholeDirectory((p) => can(a, p, null));
       const d = await loadDirectory();
       return read(a, async (em) => {
+        const rows = await em.find(VendorRow, {}, { orderBy: { name: "asc" } });
+        // MB-8 (ACA-743): a submit-only caller gets the payee picker, never what a vendor is owed.
+        if (!wide)
+          return {
+            vendors: vendorPicker(rows, (await loadSettings(em)).vendorClaimsNeedView, d.currency),
+          };
         const owed = await vendorOwed(em, d.currency);
-        return {
-          vendors: (await em.find(VendorRow, {}, { orderBy: { name: "asc" } })).map((v) =>
-            vendorView(v, owed, d.currency),
-          ),
-        };
+        return { vendors: rows.map((v) => vendorView(v, owed, d.currency)) };
       });
     }),
 );
@@ -591,6 +630,17 @@ export const submitExpense = api(
       // client-sent user id never stands in for it (it feeds the self-approve and self-pay checks).
       if (req.payee.kind === "staff" && !staff && d.staff.length)
         throw coded.invalidArgument("finance_unknown_staff_member", "Unknown staff member");
+      // MS-3 (ACA-814): with `finance.expenses.vendorClaimsNeedView` on, a vendor needs
+      // expenses.view and a branch manager names only staff in their grants. The payee user is
+      // the directory's, never a client-sent id.
+      if ((await read(a, loadSettings)).vendorClaimsNeedView)
+        await assertClaimPayeeAllowed(
+          a,
+          scope.path,
+          req.payee.kind === "vendor"
+            ? { kind: "vendor" }
+            : { kind: "staff", userId: staff?.userId ?? null },
+        );
       const id = await writeOp(
         a,
         { op: "submitExpense", key: req.idempotencyKey, request: req },

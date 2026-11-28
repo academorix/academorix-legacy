@@ -30,6 +30,7 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | Choose a component in order: platform primitive, (console) a `@stackra/ui` base component, HeroUI Pro, HeroUI, a composition, then a new primitive used by two screens | [§3](#3-choosing-a-component-stop-at-the-first-that-fits) |
 | MUST | Fixed choices: `ResourceTable`, `SummaryTable`, `CreateFlow` and route drawers, `SuccessState`, `notify`, `Notice`, status chips, `DashboardStudio`, `EmptyState` / `ErrorState`, `KpiGroup`, `ShortcutKbd`, `ContextMenu`, colour and date pickers, dropzone, `ChoiceCards`, `MultiChoiceCards`, `DisclosureSection` | [§3](#3-choosing-a-component-stop-at-the-first-that-fits) |
 | MUST | A pattern not in this file is added here first, then built | [top](#ui-standard--one-look-across-every-surface), [§7](#7-how-it-is-enforced) |
+| MUST | A redesign (a full page, a new section, a new visual style, new motion) is designed in the Academorix product artifact first, linked on the issue and labelled `needs-design` until the design is there; pure fixes build directly | [Design first](#redesigns-design-first-aca-2324) |
 
 **Foundations**
 
@@ -57,6 +58,8 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | Tags (kind) are 4 px, chips (state) are pills; they never swap | [Radius roles](#radius-roles) |
 | MUST | Depth from surface levels and one hairline; `surface-shadow` on cards, `overlay-shadow` on overlays; no other shadow | [5g.1](#5g1-foundations) |
 | MUST | Web: glass only on the top bar, the bulk bar and the overlay backdrop; solid under reduced transparency. Mobile MAY use `GlassSurface` on floating chrome, the tab bar included | [Glass](#glass-in-three-places-only) |
+| MUST | Landing: one top stack in a fixed order (banner, header, sub-nav), driven by one controller; the header hides only on a downward scroll past the hero and returns on any upward one, with a 10 px hysteresis; transforms only, no layout shift | [Top stack](#the-landings-top-stack-and-its-adaptive-glass) |
+| MUST | Landing: the top stack's glass is the `--ld-glass-*` recipe picked by the tone of the section under the stack (`data-tone`: light, dark or media); solid without `backdrop-filter`, under reduced transparency and more contrast | [Top stack](#the-landings-top-stack-and-its-adaptive-glass) |
 | MUST | Icons: Gravity on web, Lucide on mobile, brand pictograms, `country-flag-icons`; no emoji or new icon sets | [§4](#4-visual-rules) |
 | MUST | An icon and its words share one line; icon-only buttons have a name and a matching tooltip | [5g.1](#5g1-foundations) |
 | MUST | Directional icons mirror in RTL, non-directional never | [5g.1](#5g1-foundations) |
@@ -121,6 +124,7 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | Hide what the person may not do (server answer); disable only with a reason | [5g.4](#5g4-actions) |
 | MUST | Confirm by cost: dialog for irreversible, press-again for cheap discards, inline confirm for leaving dirty, Undo for reversible | [Confirming](#confirming-one-rule) |
 | MUST | Major changes ask for step-up confirmation | [5f](#5f-owner-decisions-on-every-surface-13-and-14-nov-2026) |
+| MUST | A locked session shows one lock screen that never prompts by itself; the page behind unmounts | [Lock screen](#lock-screen-console-and-ops) |
 | MUST | Reversible actions offer Undo in the toast; Undo names what it undoes | [5g.4](#5g4-actions) |
 | SHOULD | A toast with Undo pauses while hovered or focused | [5g.4](#5g4-actions) |
 | MUST | Key caps in menus, tooltips, search and the shortcuts sheet only, never on a button face | [Keyboard keys](#keyboard-keys) |
@@ -218,7 +222,9 @@ holds the detail; the section wins if a line here reads differently.
 | Tag | Rule | See |
 | --- | --- | --- |
 | MUST | Toasts through `notify`: 4 s success and info, 6 s warning, danger until dismissed; bottom centre; results only | [5g.8](#5g8-feedback), [Notices](#where-a-notice-may-appear) |
+| MUST | A toast's close sits inside it: an "Esc" keycap (an X on touch) named "Dismiss"; Esc closes the newest toast before the dialog under it | [Feedback](#feedback-toasts-alerts-and-notices-owner-ok-19-nov-2026) |
 | MUST | One notice per level (app strip, page, section, overlay, field, toast, Activity); the more severe stays | [Notices](#where-a-notice-may-appear) |
+| MUST | Video analysis output the server marks `sample` shows the "Sample result" notice (`SampleResultNotice`, console and mobile): neutral, the flask, title and one line, never colour alone; a screen never works the mark out itself | [Sample results](#sample-results) |
 | MUST | Notices are `Notice`: icon and soft tint, one sentence and one action; blocking notices cannot be dismissed | [§3](#3-choosing-a-component-stop-at-the-first-that-fits), [Notices](#where-a-notice-may-appear) |
 | MUST | Progress is the speed bar with its value as text; long work says where it is in words | [5g.8](#5g8-feedback) |
 | MUST | The last step of a drawer or wizard is `SuccessState`; it closes itself only when nothing failed | [Success state](#the-last-step-one-success-state) |
@@ -255,6 +261,8 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | 200 % zoom on the web; largest text size on mobile with nothing clipped | [5g.10](#5g10-accessibility) |
 | MUST | Time limits pause and stop; nothing flashes | [5g.10](#5g10-accessibility) |
 | MUST | AI changes are announced, focus moves predictably, AI content carries the mark and words | [AI accessibility](#accessibility-of-ai-content-plan-10-item-10) |
+| MUST | An AI line that states a fact shows its source numbers; a line with none shows the "No source" marker (icon and words); the Sources list sits under the answer; numbers only from the server's citations | [Sources in AI answers](#sources-in-ai-answers-aca-1399) |
+| MUST | An AI key is write-only (never shown, no reveal); the key screen and the Ops switch show results and the server's reasons, a Test is one small call on a press with its cost | [AI provider screens](#ai-provider-screens-the-ops-switch-and-an-academys-own-key-aca-1399) |
 
 **Motion**
 
@@ -292,6 +300,7 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | One set of frames by what is shown (browser, desktop window, iPhone, generic Android, tablet, email, stage, none) | [Frames](#frames-how-a-screen-is-presented-owner-14-nov) |
 | MUST | Frames are shared components with real screens inside; the hardware never mirrors | [Frames](#frames-how-a-screen-is-presented-owner-14-nov) |
 | MUST | iPhone frames show the iOS 26 chrome: floating liquid glass tab bar, collapsing large title, system glass sheets; plain under reduced transparency; Android uses Material 3 bars, no glass | [Frames](#frames-how-a-screen-is-presented-owner-14-nov) |
+| MUST | Every product picture on the landing, captured or hand-built, answers a press (segments and tabs switch, switches flip, rows open their detail, other pressables show the example note); local state only; resets after 20 s idle; a picture that cannot answer is drawn without controls | [Frames](#frames-how-a-screen-is-presented-owner-14-nov) |
 | MUST | Frame polish: true proportions and screen radius, thin titanium bezel, slim side buttons, true Dynamic Island, home indicator or gesture bar, 9:41 status bar, one two-layer shadow, no glare, content clipped to the corners | [Frames](#frames-how-a-screen-is-presented-owner-14-nov) |
 | MUST | Images and video reserve their box (no layout shift) | [5g.13](#5g13-performance-that-the-person-feels) |
 | SHOULD | Images sized for their slot, WebP, lazy below the fold | [5g.13](#5g13-performance-that-the-person-feels) |
@@ -367,14 +376,31 @@ holds the detail; the section wins if a line here reads differently.
    component, `@stackra/ui`'s README and type definitions (`@stackra/ui/react`), and
    `tools/codemods/stackra-ui/MAPPING.md` for how it differs from the HeroUI one.
 
+### Redesigns: design first (ACA-2324)
+
+CTO decision on the owner's "for all revamp or redesign we need to sync with the artifacts first" (26 Nov 2026).
+
+- **MUST** Every redesign is designed before it is built. A redesign is a full page, a new section or band, a new
+  visual style or new motion, on the landing or any other surface.
+- **MUST** The design is made in the Academorix product artifact by the design lane (on Opus), following this file.
+  Its link goes on the issue.
+- **MUST** Until that link is there, the issue carries the label `needs-design`, and no build lane picks it up. The
+  build follows the agreed design; where the design and this file disagree, this file wins and the design is redrawn.
+- **MAY** Pure fixes build directly without a design: a broken or misplaced element, wording, a state, an
+  accessibility fix, and decisions already written here (for example the landing's phone menu and phone footer).
+
 ## 2. One stack per surface
 
 | Surface | Components | Styling | Never |
 | --- | --- | --- | --- |
 | Console + desktop (`apps/console`, `apps/operator`) | Console: base components from `@stackra/ui` (see "Base components" below), the rest `@heroui/react` v3 + `@heroui-pro/react`, wrapped by `components/platform/*`; Ops: `@heroui/react` v3 + `@heroui-pro/react` | Tailwind v4, tokens from `styles.css` / brand `tokens.css` (+ `stackra-bridge.css` in the console) | another UI kit, raw `<table>`/HeroUI `Table` for lists, inline styles for colour, Stackra's own theme (`@stackra/tokens/themes/*`) |
+| Shared console parts (`packages/figentra/console-kit`, `@academorix/console-kit`) | the product-neutral parts every web console uses (console, Oversight, Ops): the list order for record pagers and the media queries today, then the table, filter, header and state parts as they move one at a time (ACA-1292); an app keeps only a thin wrapper for routing or its own API | HeroUI v3 + HeroUI Pro, tokens from `@academorix/theming`; text through props or `@academorix/i18n` keys | Refine or routing, `@academorix/domain` / `@academorix/api`, product words, a second copy of a kit part in an app |
+| Academorix parts of the console and Ops (`packages/academorix/web-ui`, `@academorix/web-ui`) | the parts both apps draw, written once: the lockup today, then the auth frame, boot splash, tone chip, password and code fields and the Ops parts that do a console part's job, one per commit (ACA-1252; list in its `AGENTS.md`) | HeroUI v3 + HeroUI Pro, `@academorix/brand` tokens; the console's behaviour kept, a prop added where Ops needs one | `@stackra/ui`, a local twin left in either app |
 | Landing (`apps/web`) | `@heroui/react` + `@heroui-pro/react` | brand `tokens.css`, `patterns.css` | a different type scale or palette from the console |
+| Academy sites (`apps/sites`, the v3 renderer, `<slug>.academorix.com`) | none: library-free, server-rendered plain markup (page weight, no extra hydration; CTO 27 Nov 2026, ACA-972 closed as superseded) | the look comes from `@academorix/theming/site`: its tokens and compound CSS (`css/site/*.css`, imported in place by `styles/v3` and inlined by `scripts/build-css.mjs`; ACA-989, ACA-991), which is how the sites meet rule 11 ("brand package and theming tokens only") | HeroUI or HeroUI Pro, Tailwind, any other UI kit or client component library, a sites-local copy of a part the theming package has |
 | Help Centre (`apps/docs`, help.academorix.com) | Fumadocs UI (layout, search, sidebar, callouts, cards) + MDX articles | every `--color-fd-*` mapped to brand `tokens.css` + theming `theme.css` in `styles/globals.css`; brand fonts from `@fontsource`; brand wordmark and illustration set | Fumadocs' own colour presets (`neutral.css` …), hex values, another icon or illustration set, analytics or cookies |
 | Mobile (`apps/mobile`) | `heroui-native` + `heroui-native-pro` | Uniwind, tokens from `global.css` / brand `native.css` | web components, hard-coded colours, custom pickers when Pro has one |
+| Screen embedded in Shopify's admin (`integrations/shopify/academorix-app`) | Shopify's own kit (Polaris web components with App Bridge), never a hand-made set (written exception, section 5j) | Shopify's own tokens; our words come from the catalogue | HeroUI or our tokens redrawing Shopify's parts, a hand-made button or card |
 | Email + PDF | `@academorix/emails`, `packages/figentra/pdf` | `@academorix/theming/email` hex palette, brand fonts; email in a light and a dark scheme (`docs/EMAILS.md` "Light and dark"), one surface on phones (5g.12 "Email") | live web fonts in email, a colour without a scheme hook, text on a locked (gradient) ground, a text colour on a brand ground that is not picked by contrast, a card inside a band, a dark block in the light scheme |
 
 ### Help centre visuals
@@ -426,7 +452,7 @@ HeroUI v3), so one component API serves Academorix and Stackra's other apps and 
 Fixed choices: lists → `ResourceTable` (mobile: a list that grows with the academy — roster, register,
 schedule, messages, notifications, orders — is a virtualised `ListScreen` from `components/ui/screen`,
 not `Screen` + `.map()`); fixed small tables → `SummaryTable`; create/edit → `CreateFlow`
-+ route drawers (narrow 560, standard 760, wide 1040, full: 5g.5; the old `sm` 440 goes with the revamp); the last step of a drawer or wizard → `SuccessState` (§5); toasts → `notify`; tips, inline notices and shell banners → `Notice` (kind `tip · info · success · warning · danger`, icon + soft tint, optional dismiss; `info` is the neutral
++ route drawers (narrow 560, standard 760, wide 1040, full: 5g.5; the old `sm` 440 goes with the revamp); the last step of a drawer or wizard → `SuccessState` (§5); toasts → `notify`; tips, inline notices and shell banners → `Notice` (a HeroUI `Alert` in the shared feedback look; kind `tip · info · success · warning · danger · ai · loading`, icon + word + soft tint and one fine edge, never a bar, optional dismiss; `info`, the light-bulb `tip`, `ai` (the sparkle) and `loading` (a spinner) are the neutral
 surface with an icon, never a colour of its own (owner decision 14 Nov, on recommendation); never a hand-styled `bg-*-soft` strip); status → `LifecycleChip` / `EligibilityChip` /
 `AttentionChip`; dashboards → `DashboardStudio` (widget registry + grid + customiser, per-widget data `settings` such as a period, layouts in the
 `dashboard.layouts` setting), never a fixed per-role layout; empty/error → `EmptyState` / `ErrorState`; confirm → by cost, see "Confirming" in §5 (`ConfirmDialog` for irreversible, `ConfirmPressButton` for cheap discards); KPI rows (figures over a list, usage, a log) → `KpiGroup` + `Kpi` or `ResourceKpis` (HeroUI Pro KPI), never hand-made tiles; an academy-default page with a personal twin (notifications, appearance and language) → `AudienceNote` on both; wall-screen / TV view of a page → `FocusModeShell` (roster, registers, fixture day only); shortcuts →
@@ -907,6 +933,42 @@ reason in a tooltip and as the item's second line), long ("Still working. You ca
 The rule is applied once, in the shared drawer and dialog primitives (`OverlaySheet`, `ConfirmDialog`,
 `ConfirmPressButton`); a screen does not build its own discard prompt.
 
+### Lock screen (console and Ops)
+
+One lock screen for the console and Ops (CTO, 27 Nov 2026), drawn once in `@academorix/web-ui`
+(`src/lock`). The session stays signed in; the server refuses the locked session everything but
+unlocking, signing out and reading the session (stable code `session_locked`). The check-in station's
+PIN lock (5f) is a different lock and keeps its own screen.
+
+- **MUST** The lock screen comes first and never starts an authentication prompt by itself: no passkey
+  sheet, no code sent, on show, on focus or on a refused request. A prompt starts only from the person's
+  press of **Unlock** (the browser's own passkey sheet times out and says "Something went wrong", which
+  reads as our error).
+- **MUST** Nothing of the page behind: the routes unmount (not a blur or an overlay over the page) and the
+  query caches of sensitive reads (`gcTime: 0`, `persist: false`) are removed. Theme and language stay as
+  they were; the lock screen fetches no settings.
+- **MUST** What it shows, in this order: the member's `PersonAvatar` (size `xl`), their name, their role
+  and the academy (Ops: "Academorix Ops"), the time (the locale's own clock), one primary **Unlock**
+  button and a quiet **Sign out**. No navigation, no search, no notifications, no count of anything.
+- **MUST** Unlock is passkey first when the member has one; "Use a code instead" opens the authenticator
+  code (a backup code behind its own link). A member with neither gets the emailed code (the server's
+  rule). Switching to the code path, leaving the screen or unmounting aborts an open passkey prompt
+  (`AbortController`); the code field is never disabled while a prompt is open.
+- **MUST** A cancelled or timed-out passkey prompt is not an error: one muted inline line, "Passkey not
+  used. Try again or use a code." (`NotAllowedError`, `AbortError` and a timeout all read this way). Only a
+  real server answer uses the error state, with the `ApiError` message; too many wrong codes says when to
+  try again and keeps **Sign out**.
+- **MUST** It locks by hand (the account menu's "Lock" item, ⌘L / Ctrl+L where the shell owns the key;
+  the browser keeps Ctrl+L for its address bar, so the web console adds ⌘⇧L / Ctrl+Shift+L), after idle
+  (Ops 10 minutes; the console 15 by default, the academy setting `security.idleLock.minutes`, 5 to 60),
+  and in every open tab of the app together (`BroadcastChannel`). Activity in any tab keeps every tab
+  awake. Unlocking in one tab unlocks them all.
+- **MUST** Focus starts on **Unlock**; the screen announces "Locked" once (a polite live region); the time
+  is not announced. Light, dark and right to left as every screen; the screen is a single column at every
+  width.
+- **MUST** A sensitive write's step-up ("Confirm it's you") follows the same press-to-start rule: the
+  passkey prompt opens only from its button.
+
 ### Choosing a value: one picker, chosen by case
 
 Every "choose from a list" control is the same Picker (owner, 14 Nov 2026; it replaces the 2026-11-11 rule that
@@ -1015,6 +1077,133 @@ passes its own words and the choice (`value`, `onChange`); it never draws its ow
 - **Keyboard and screen readers.** Arrow keys move, Enter selects, Esc closes. A screen reader hears the native
   name, then the translated name, then "selected".
 
+### Shared parts (owner feedback, 19 Nov 2026)
+
+One set of parts for the landing AND the console, in `packages/academorix/ui` (`@academorix/ui/web`, styles
+`@academorix/ui/parts.css`, imported after the HeroUI styles and the theming layer). Fix a cause here, never page
+by page. The words always come from the app.
+
+- **B1 Header over a hero.** A hero declares its tone (`data-hero-tone`, `HeaderToneProvider`, `ImmersiveHero`).
+  At the top, both bars (the main bar and the product sub-bar) are transparent over the hero and use its text
+  colours; once the hero has scrolled away they both become the solid header of the page theme. There is never a
+  grey sub-bar: the sub-bar follows the main bar. The app's header reads `useHeaderMode()` and sets
+  `data-header-mode` (`over-hero` | `solid`) and `data-header-tone` (`dark` | `light`) on its root.
+- **C1 Segmented and radio groups.** Concentric radii: the inner radius is the outer radius minus the inset, with a
+  2 to 3 px inset (`--seg-inset`, 3 px) on every side, so the selected pill never touches the group's edge. A group
+  we draw carries `data-segmented`; the Pro `Segment` parts follow the same rule.
+- **C2 Select-like triggers** (select, dropdown, language, date, combo, autocomplete): the default is the white
+  `surface` with ONE edge. Hover: the edge strengthens, the fill stays white. Pressed or open: the accent focus
+  ring, and the chevron turns. Disabled: muted text, the edge does not change.
+- **C3 `ArrowLink`.** The one text link with an arrow. Hover and focus: the arrow moves 4 px in the reading
+  direction (150 ms ease-out; mirrored in Arabic) and the text gains an underline with a 4 px offset. The colour does
+  not change (colour is never the only signal). Reduced motion: the underline only.
+- **C4 `Callout`.** One family for info, warning, danger and success: the same radius, padding, icon slot, tint and
+  edge rule; the tone changes two variables only. A warning in a frame and a callout in the text are the same part;
+  "The pain" is one of them, never a red-edged box of its own.
+- **G `ImmersiveHero`** (approved by the lead; the page wiring waits for the concept board). Full bleed, starting under
+  the header, which is transparent on it (B1); the copy stays on the page grid and the picture uses the whole width.
+  Motion with meaning: its pieces arrive in reading order (`heroStep(n)`), it replays when it scrolls into view,
+  rests after about 6 s (never an endless loop), and under reduced motion, and with no script, the final still frame
+  shows.
+- **I1 `LogoMarquee`** ("Works with"). One row, a continuous slow scroll of about 40 s a loop, paused on hover and
+  focus, faded edges; real logos at one height on the ground in monochrome, each vendor's own mark under its brand
+  terms, no boxes and no letter avatars, accessible text on every logo; a logo that is not available yet carries a
+  small "Coming" chip inline; reduced motion shows a still, wrapped row; Arabic scrolls the other way. Limits: only
+  providers we really integrate with in code (the services inventory is the source), and NEVER a customer's or an
+  academy's logo (no customer logos or figures).
+- **I2 `FeatureThumb`.** A composed miniature, not a crop of a full screen: ONE focal element of the screen (a card,
+  a list or a chart), whole and centred, at the section-card scale (type 13 px, never larger than the page's body
+  text); at most one edge fades, and nothing is cut mid-word or mid-button (text ends in an ellipsis); a white surface
+  with one edge on the ground ("Surfaces"); "Coming" chips sit inside the padding, never on the frame edge. A
+  placeholder (a dashed poster box, grey bars) is never a thumbnail: it gets real demo-world content or goes. Each
+  thumbnail is rendered per language.
+- **M2 `ProofPoints`.** The one row of short facts ("One owner and one due date per case"). It replaces every
+  tiny-check row on the site and in the product pages: a 20 px icon (the check unless the point brings its own) in
+  a 32 px tile tinted with the brand colour, then the sentence at body size, 16 px, never a caption and never under
+  15 px, left-aligned (start in Arabic). Two or four columns on a desktop, two on a tablet, one on a phone. The
+  icon is decoration (`aria-hidden`); the sentence is the content; the row is a list. A fact that needs more than
+  two lines is a card, not a point. The words come from the page.
+- **J `PersonAvatar`** (owner, 19 Nov: every avatar changes to the cast; lead ruling). The one picture of a person
+  on the web (`@academorix/ui/web`, rules in `person-avatar-model.ts`). An **athlete** is the 3D head of the cast
+  (`castId` = the image's file stem, `char-zayd`, `char-lib-07`; `castImageUrl(id, size, base)` builds the address,
+  webp as shipped, and refuses anything that is not a lowercase id); nothing is drawn per athlete. A **guardian** is a
+  neutral initials chip (no colour per person, never the old flat avatar) until adult heads exist. **Staff** show the
+  approved official photo the app hands over as a signed URL (never built from a name or an id), with the verified
+  mark (`verified` + the app's own `verifiedLabel`), and the initials chip until there is one. Round, one edge,
+  five sizes: xs 24, sm 32, md 40, lg 56, xl 80. The name is the accessible name (`alt` on the image, `aria-label` on
+  the chip); initials are the first and last word's first letter, the Arabic article "ال" never one. Where this
+  conflicts with the older "Avatars" rules in 5f (drawn avatars for athletes and families), this entry wins and 5f is
+  updated when the products have switched.
+
+### Feedback: toasts, alerts and notices (owner OK, 19 Nov 2026)
+
+One look for every message a screen gives back, on the web in `@academorix/ui` (`@academorix/ui/feedback.css`,
+imported after the HeroUI styles; `notify` and `NotifyRegion` from `@academorix/ui/web`) and on the phone through
+HeroUI Native `Alert` and `useToast` with the same words and durations. It is HeroUI `Toast`, `Alert` and
+`AlertDialog` themed once; no app writes its own toast, banner or notice box. The proposal and its boards:
+`FEEDBACK-PATTERNS-PROPOSAL.md`.
+
+- **The recipe.** A soft tint of the status, ONE 1 px edge all the way round, the Surface corner (6 px), no bar on
+  any side, an icon at the start (20 px in an alert, 16 px in a toast), the title (14 px, 600), one line of body
+  (14 px, 13 px in a toast), at most one action, then close (inside the card; see "Close" below). An alert in the page is flat; only a floating toast and
+  a dialog carry the one soft shadow. The same recipe in dark: the dark soft token as the fill, the icon in the base
+  status colour, the title in the normal text colour. The academy's brand colour never changes it.
+- **Six statuses.** Neutral (this is `info`; it is not lime and not blue), success, warning, danger, Academorix AI
+  (the AI mark and the AI edge on a neutral fill, no colour of its own) and loading (a spinner that tracks real
+  work). A status is never colour alone: icon and words. The tip is neutral with a light bulb (the sparkle belongs to
+  AI only).
+- **Time.** `notify`: success and info 4 s, warning 6 s, a toast with an action 8 s, danger and loading until they
+  are done or dismissed; a danger toast is never pushed out by a newer success. "Keep messages on screen longer"
+  multiplies the times (`scale`) and never shortens them.
+- **Hover or focus pauses the timer (ACA-2470).** While the pointer is over a toast, or the focus is anywhere inside
+  one (Tab to its action or its close), every toast's countdown stops; when the pointer leaves and the focus moves
+  out, each resumes with the time it had left, never restarting and never cut short. A touch is not a hover: on a
+  touch screen only the focus pauses. `NotifyRegion` gets this from HeroUI's toast queue (the region's pointer and
+  focus-within listeners); the tests in `@academorix/ui` hold it with fake timers.
+- **Place.** Web: bottom centre, 460 px wide (the screen minus 2 rem when narrower), at most three visible, older
+  ones wait. Phone: at the top under the status bar, two visible, swipe away.
+- **Loading, then the result.** `notify.promise(promise, { loading, success, error })`, our own: the loading toast
+  closes and the result is a new toast, success for 4 s or a danger that STAYS. The library's own `toast.promise`
+  lets an error leave after 4 s and is not used.
+- **Action.** One flat secondary small button ("View", "Undo", "Reload"). The ledge key belongs to the main action of
+  a view and to the confirm of a dangerous dialog (the red key on its ledge on the web, solid red with no ledge on
+  the phone). Undo's accessible name says what it undoes ("Undo notification change").
+- **Undo is named by type (ACA-2470).** `notify`'s `undo: { label, onUndo }` requires `label`, the accessible name
+  in the person's language ("Undo cell change"); there is no default, so an unnamed Undo does not compile.
+- **Close: the Esc key, inside the toast (owner request 27 Nov; ACA-2470).** The close control sits INSIDE the card,
+  at the inline end of the first row, after the one action, on the toast's own padding; nothing hangs over an edge
+  or a corner. Where there is a keyboard (a fine pointer) it is a small keycap reading "Esc" (the key's printed name
+  in the person's language: "Échap" in French, "Esc" elsewhere), drawn from the recipe: the surface fill, the
+  status's 1 px edge, the small corner, 11 px muted text, the same focus ring as every control. On a touch screen
+  (`(pointer: coarse)` or `(hover: none)`, a media query, never a user-agent check) the same button shows the X
+  icon, 32 px square, still inside. A loading toast shows the X too (Esc does not close it). The button is always
+  visible on the front toast (no hover reveal), its accessible name is "Dismiss" in the person's language, the
+  keycap and the icon are hidden from assistive tech, and it carries `aria-keyshortcuts="Escape"`. Words come from
+  the app (`NotifyRegion labels`). The phone app is unchanged: swipe away.
+- **Esc closes the top layer first (owner request 27 Nov).** Toasts are the top layer (5g.5 z-order), so the Esc key
+  dismisses the NEWEST open toast; the next Esc the one before it; only when no toast is open does Esc reach the
+  dialog, drawer or popover under it. One Esc closes one layer: `NotifyRegion` listens in the capture phase, and
+  while a dismissible toast is open it closes the newest, prevents the default and stops the event, so a HeroUI or
+  React Aria dialog under it stays open. Esc never dismisses a loading toast, ignores modifier keys and IME
+  composition, and does nothing when no toast is open. A toast that must stay (danger, an action with Undo) keeps
+  its timing rules; Esc and the close button are the deliberate ways to dismiss it.
+- **Spacing and alignment (owner request 27 Nov).** One gap (12 px) between icon, text, action and close; the icon,
+  the action and the close are vertically centred with the title's line. Light and dark come from the theme tokens
+  only (no colour literal in the toast row). Arabic: the row uses logical properties only, so the icon is at the
+  start and the keycap at the inline end. Reduced motion keeps the final state with no slide.
+- **460 px screens (ACA-2470).** The toast never overflows a 460 px viewport: the card is at most the screen minus
+  2 rem (`max-inline-size: min(460px, 100vw - 2rem)`, border-box); the text column is the part that gives (it
+  shrinks and wraps, and a long word, address or number breaks), while the icon, the action and the close keep
+  their size and stay inside the card.
+- **Announced.** Only danger is `role="alert"` (an inline danger alert also moves focus to the first wrong field);
+  warning, success and info are `role="status"`. The web toast keeps the library's assertive announcement.
+- **Field messages** are text under the field, not a box: a hint in muted, an error in danger with its icon and words
+  that say how to fix it (12 px, `.field-error`); the field takes the danger edge.
+- **The story callout.** A sentence in website copy ("Saturday, 18:05. The drawer is short...") is content, not a
+  status: neutral fill, the one edge, no bar, no red; the time sits above as a small muted eyebrow. Red is for errors.
+- **One per level.** App strip, page, section, overlay, field, toast: Notices ("Where a notice may appear") stays the
+  rule; this section only changes how each one looks.
+
 ### Choosing how something looks: picture choices
 
 A choice that changes how something looks or is laid out is offered as picture choice cards (owner
@@ -1115,6 +1304,76 @@ outside the assistant never renders these.
   turns into Stop while a turn runs, and saved conversations open from a header button (a list with
   "+ New chat"; the open conversation's title has Rename inline and Delete behind a native
   destructive confirm). Only with `ai.agent` on; off, the sheet is unchanged.
+
+### Sources in AI answers (ACA-1399)
+
+Every AI text a person reads that states something about the academy's records (an Assistant answer, a brief,
+a summary, a draft) shows where each line came from (`docs/AI.md` §2.6: every claim cites a record, verified
+mechanically). Boards: `docs/design/ai-sources` (console and phone, Paper and Night, English and Arabic).
+
+- **Numbers come from the server.** The answer's items carry their citations; the client numbers the sources
+  1 to n in the order they are first cited, per answer, and never guesses a source from the text. A line has one
+  to three numbers. Digits are Latin in every language.
+- **The source number `[n]`.** Console: HeroUI Pro `ChatSource` composed (`ChatSource.Trigger` holding the
+  number, `ChatSource.Preview` for the card). Phone: a pressable from the kit (`PressableScale`) that opens a
+  sheet. It sits right after the words it supports, inline, 18 px high and at least 18 px wide, the control
+  corner (4 px; it is a control, not a status), the `surface-secondary` fill with one `border` edge, Geist Mono
+  11 px tabular. Hit area at least 24 x 24 px on the web and 44 x 44 pt on the phone, larger than what is drawn.
+  Every state of 5e: hover the row tint, pressed one step further, the focus ring, and open (its preview shown,
+  `aria-expanded`) in the selected look (accent tint, 1 px `--lit-edge` ring, strong weight). Accessible name
+  "Source {n}: {kind}, {label}"; the visible number is the start of it. In Arabic the separator is the Arabic
+  comma ("المصدر {n}: {kind}، {label}").
+- **Its preview.** Console: hover or focus shows the card, a press pins it and lights the matching row in the
+  Sources list. Phone: a press opens a form sheet with the same card. The card names the kind and the record
+  with its date or time and one way in: "Open the …" inside the product (no new-tab mark), "Play from mm:ss" for a
+  clip, and the new-tab mark only for a web page.
+- **The Sources list.** Under the answer, above Copy and the thumbs: console HeroUI Pro `ChatSources` ("Sources ·
+  n", folded until a number is pressed or the person opens it), phone an `Accordion` with the same title. One row
+  per number, in order: the number, the kind's icon, the label and a muted detail line (date, count, time
+  range), then the way in (a chevron that mirrors right to left, or the new-tab mark). A row opens the app's own
+  screen through the same registry as the record list (`recordHref`, `blockRoute`).
+- **A clip source.** A row with the clip's poster frame (16:9, 96 x 54 on the console, the row height on the
+  phone; a picture without words, the play glyph never mirrored), the label in words and the time range as text
+  ("34:12 to 34:20 · 8 s"). It plays in the app's moment player from its start. Only clips the reader may watch
+  (consent and role, `docs/plans/ai-full-scope-2026-11-11.md`, video privacy) are ever cited; a clip removed since keeps its number and shows "Clip
+  removed" with no picture and no way in, so the numbers never shift.
+- **The uncited marker.** A line the server marks as having no source ends with a pill status chip: a dashed
+  circle icon and the words "No source", on the warning tint with the text in the foreground colour, never
+  colour alone. Its accessible name starts with those words (WCAG 2.5.3): "No source for this line. Check it
+  before you use it.", in Arabic "بلا مصدر، تحقّق من هذا السطر قبل أن تستخدمه." Its press shows one sentence:
+  "Academorix AI wrote this line without a record behind it. Check it before you use it." An answer with such a
+  line says how many above its Sources list ("1 line has no source. Check it before you use it."). It appears
+  only to staff and adult athletes; a draft that goes to a family is held instead of marked (`docs/AI.md` §2.6).
+- **Privacy.** A source never names a medical or safeguarding record (`assistant.test.ts`), the preview shows
+  only what the reader may open, and a record the reader can no longer open shows "No longer available" with no
+  way in.
+- **Right to left.** Numbers stay Latin and follow the sentence's end in reading order; rows, chevrons, the
+  new-tab mark and the AI mark mirror; times and scores are isolated (`bdi`) so they read left to right.
+
+### AI provider screens: the Ops switch and an academy's own key (ACA-1399)
+
+Ops > AI providers (`apps/operator`, `ai-provider-switch.tsx`) and Academy settings > AI (console,
+`ai-own-key-card.tsx`; the phone shows the result). Shapes and rules: `@academorix/domain` `ai-providers.ts`.
+Boards: `docs/design/ai-sources`.
+
+- **Ops switch.** Three surfaces on the page ground: Primary (the provider as a segment, the model as the
+  picker), Fallback (No fallback or a provider, its model, and what starts it as checkboxes; a refusal or a
+  safety block is never a choice), and the providers academies may choose (checkbox cards). Each chosen model
+  shows its status chip, where the data goes (flag, then the place), the price per 1,000 tokens with the date it
+  was read, and the addendum note as a neutral chip that informs and never blocks. A model that is not available
+  yet stays in the list, disabled, with its icon, "Not available yet" and the server's reason under it. Recent
+  changes sit beside the form. Saving is one confirm: the changes as "from … to …" lines, what moves, a reason
+  of at least 10 characters and the step-up line; a stale write offers Reload.
+- **An academy's key is write-only.** One password field per provider on Ops' list, with no reveal and no copy:
+  it is sent once and never returned. Once set the row shows "Set on {date} by {name}" and the status chip of the
+  key in use, then Test connection, Replace key and Remove key (outlined danger, last; its confirm is the solid
+  danger key). The academy's choice of provider is shown as a result ("Your academy uses: the platform's choice ·
+  Change", 5f), never a provider dropdown on the page.
+- **A Test is one small real call**, only on a person's press, and its result says the tokens and the cost.
+  Recheck is read-only and says so.
+- **Phone.** Academy settings > AI shows the choice and each provider's key as a result (status chip, "Set on
+  …") with Test connection; setting, replacing or removing a key is done on the console, reached by an action
+  link with the new-tab mark.
 
 ### AI-driven changes and guides (ADR 0037, plan ai-full-scope §§6, 15)
 
@@ -1372,7 +1631,9 @@ screen is a ground with surfaces on it, in that order, in light and dark.
 3. **Tables.** The header text is muted and small (11 px, tracked, upper case) on the SAME surface, with a
    hairline (`separator`) below it: no grey header band, no pill. Row dividers are hairlines. Hovered and
    selected rows are a TINT of the surface (the accent's soft tone mixed into it: `--surface-row-hover`,
-   `--surface-row-selected`), never grey.
+   `--surface-selected`), never grey. An academy's own accent uses a reduced selected mix: the largest share
+   (at most the baseline's 28 % light / 24 % dark, at least 10 %) that keeps body and muted text at 4.5:1 on
+   the row (CN-1d, `rowSelectedMix` in `@academorix/theming`; the run time writes it inline).
 4. **Floating.** Dialogs, popovers, toasts and menus are the same white surface plus ONE soft shadow
    (`--overlay-shadow`), never clipped.
 5. **Website frames.** No grey bezel. A product frame (browser, window) is the app's own window: a white surface
@@ -1420,6 +1681,21 @@ values live in the theme, not in an app stylesheet. A mistake turns the edge to 
 message under the field. No raw `<input>`, `<textarea>` or look-alike `<button>` in a screen: use the HeroUI
 part or the shared wrapper.
 
+#### Compound parts draw one edge and one focus ring (L14)
+
+**MUST** on every surface and every board (owner, 18 Nov 2026). A compound field is an input with an
+icon, a prefix or suffix, a key hint or a button inside one frame. It has ONE 1 px edge and ONE 2 px focus
+ring, both on the outer frame, shown while anything inside has focus (`:focus-within`, or the component's own
+group state). The parts inside draw no edge and no ring of their own: the input is borderless and ringless
+inside the frame, and an icon, a prefix, a hint or a button sits in the frame without a frame of its own.
+
+A segmented switch follows the same rule: the group draws the edge, and the chosen item shows by fill and
+weight, never by a second edge.
+
+Use the library's own grouped field (HeroUI on the web, HeroUI Native on the phone) rather than one field
+nested in another. Review BLOCK: two edges or two rings on one field, a ring on the inner input while the
+frame shows none, a chosen segment drawn with its own edge.
+
 ### Spacing scale
 
 Gaps come from this scale only: 4, 6, 8, 12, 16, 20, 24, 32, 40, 48 px (Tailwind steps
@@ -1455,8 +1731,11 @@ hovered one only the lighter surface. Put the gap on the list (`gap-1`, `p-1.5`)
 items.
 
 - A button label never wraps and never truncates. Give the button its width or stack the buttons.
-- At the comfortable density a control is at least 32 px tall (small 28), a table row 44, a list row 40.
-  Compact and dense follow `DENSITY_TOKENS`.
+- On desktop (768 px up, fine pointer) a control is 32 px tall at every density: the search group, text
+  fields, select triggers and buttons that sit side by side share `--control-h` (the standard step; the
+  library's 36 is not a step; THEME-H, lead 19 Nov, `controls-rows.css`). Small and large buttons keep
+  their size, an icon-only button stays square, touch keeps 44 px. A table row is 44, a list row 40;
+  compact and dense rows and type follow `DENSITY_TOKENS`.
 
 ### Where a menu opens
 
@@ -1492,7 +1771,10 @@ parts, footers, marketing pages, widgets or boards.
   `useFocusRing`), which sets `data-hovered`, `data-pressed`, `data-focus-visible`, `data-selected`,
   `data-disabled`; styles key off those attributes. Mobile: HeroUI Native or the app's `Pressable` wrapper
   with its pressed style and haptic. A clickable `div`, `span` or `li`, or an `onClick` on a non-control,
-  is a BLOCK.
+  is a BLOCK. On the phone `apps/mobile/scripts/check-pressed-state.mjs` (in `lint`) fails on a new bare
+  `Pressable` with no pressed state: use `PressableScale`, an `active:` class or a style function, or say
+  why with a `// pressed-ok: <why>` comment; older sites sit in `pressed-state-baseline.json`, which may
+  only shrink.
 - **The states and what they look like** (tokens only, both themes, inside an academy's look):
 
 | State | When | Looks like |
@@ -1501,7 +1783,7 @@ parts, footers, marketing pages, widgets or boards.
 | Hover | pointer over it, on devices that hover only (`@media (hover: hover)`) | one step of tint (on a row or a list item: the surface with the accent's soft tone, `--surface-row-hover`, never a grey; the button's hover token on a filled one); text links go from muted to the foreground colour and may show an underline offset 3 px; the pointer cursor (`--cursor-interactive`) |
 | Pressed | pointer down, finger down, Enter or Space held | one step further than hover; the main action (a key with a ledge, C1) travels down its 2 to 4 px ledge, every other control only darkens or lightens (`controls.css`); pressable cards scale to `--press-scale` (0.97) (owner, 17 Nov, replacing the 14 Nov scale on buttons); no travel and no scale under reduced motion; phones add the press haptic where ui.md says so |
 | Focus visible | keyboard focus | the 2 px focus ring in the focus colour with a 2 px offset, never removed, never the only change on hover |
-| Selected / current | the chosen tab, segment, radio card, menu item, page in the navigation | the accent-soft fill with a full 1 px inset ring in `--lit-edge` and its mark (check, filled dot), and the strong text weight; never a bar on one side; never the same as hover |
+| Selected / current | the chosen tab, segment, radio card, menu item, page in the navigation | the accent-soft fill with a full 1 px inset ring in `--lit-edge` and its mark (check, filled dot), and the strong text weight; never a bar on one side; never the same as hover. `--lit-edge` is an accent TINT (owner test, 27 Nov 2026): the accent at low strength mixed into the fill it rings, the same family as accent-soft and a little stronger than the fill, in light and dark; never dark, never a grey or neutral line. A segment's thumb rings in `--segment-lit-edge`, the same mix of its own pair, so a person's colour preset leaves the thumb and its ring alone. The ring is on every segmented control (Segment, Tabs, ToggleButton group), on the rail's current item open or folded, on radio cards and on selected tags; the weight and foreground still mark the choice, so it is never colour alone, and the keyboard focus ring stays the separate, stronger focus style (K1: never hidden). The tint is never the only signal (ACA-2521 verify, 28 Nov 2026): the chosen words take the strong weight and it must win (a `type-*` role or an important `font-*!` beats a plain chosen weight, so the chosen weight is important or a state variant), or, where words cannot carry it (an icon, a picture, a row or card whose words keep their own weight), the item shows the shared mark `SelectedMark` (console `components/platform/selected-mark.tsx`): a tick at the end of a row or card, a filled dot on an icon toggle, a tick disc on a picture; `check-selected-ring` fails a chosen item that is the tint alone |
 | Disabled | cannot be used now | 50 % opacity, `--cursor-disabled`, no hover or press, and a reason nearby when the reason is not obvious |
 | Loading | after press while waiting | the component's spinner in place of its icon or label, the size unchanged, presses ignored |
 | Invalid | a field or choice with a mistake | the danger edge and the message under it |
@@ -1536,6 +1818,12 @@ One behaviour on every surface
 A drawer that opens over the page without the scrim is a review BLOCK: the person must always see that
 the page behind is not where they are working.
 
+The page behind an overlay does not move (owner test, 27 Nov 2026): opening a dialog, a drawer or the settings
+window over a page keeps the page's width, centring and padding exactly as they were, and the scroll lock never
+shifts it sideways (the console's scroll root reserves the scrollbar's gutter: `scrollbar-gutter: stable`). A
+window that is a route of its own (settings) opens over the CURRENT page, drawn in the same frame the shell
+gives it, with no route skeleton first: while the window's code loads, the page behind stays as it is.
+
 ### Frames: how a screen is presented (owner, 14 Nov)
 
 Wherever we SHOW our product (the website, academy
@@ -1544,7 +1832,7 @@ is shown. A design board of a screen has no frame: the board is the screen.
 
 | What is shown | Frame | Rules |
 | --- | --- | --- |
-| A console, Ops, Oversight or academy-site page (desktop web) | **Browser frame** | rounded 12 px; a 36 px toolbar with three neutral grey dots and an address pill (lock + the real host: `app.academorix.com`, `<slug>.academorix.com`, `<slug>.sites.academorix.com`); chrome follows the screenshot's theme (dark page, dark chrome); elevation step 3; the page inside is a real screen at 1440 wide, scaled, never cropped mid-element |
+| A console, Ops, Oversight or academy-site page (desktop web) | **Browser frame** | rounded 12 px; a 36 px toolbar with three neutral grey dots and an address pill (lock + the real host: `console.academorix.com`, `<slug>.academorix.com`, `<slug>.sites.academorix.com`); chrome follows the screenshot's theme (dark page, dark chrome); elevation step 3; the page inside is a real screen at 1440 wide, scaled, never cropped mid-element |
 | The desktop app (Mac, Windows) | **Desktop window frame** | macOS window chrome with the real title; Windows only when the text is about Windows |
 | The Academorix app on a phone | **Phone frame: iPhone** (default) | one frame everywhere: current iPhone proportions, Dynamic Island, neutral titanium edge, status bar 9:41 with full signal, Wi-Fi and battery; the screen inside is a real 390 x 844 screen, scaled |
 | Something only Android has (a Play Store page, an Android widget or notification), or "iPhone and Android" side by side | **Phone frame: Android** | a generic modern Android phone (punch-hole camera, thin even bezel), never a maker's logo or a named model (no Samsung, Pixel or other marks); same status bar values |
@@ -1561,6 +1849,14 @@ is shown. A design board of a screen has no frame: the board is the screen.
 - Real content only: the screen inside a frame is the real product screen with the fictional cast, never
   grey bars standing in for names. Captions sit under the frame with the speed-bar mark.
 - Right to left: the content mirrors; the device hardware does not.
+- **Every product picture answers a press** (owner, 19 and 26 Nov; ACA-2302). Every product picture on the landing
+  site, captured (LiveShot) or hand-built, answers a press: segments and tabs switch, switches flip, rows open their
+  detail, other pressables show the example note ("Example screen: nothing here is saved or sent."); local state only;
+  resets after 20 s idle. A picture that cannot answer is drawn without controls. Captured screens get this from the
+  frame layer (`components/land/kit/live-frame-client.ts`); a hand-built picture uses the kit's pieces
+  (`components/land/kit/example-press.tsx`: `ExamplePress`, `useExampleNote`, `ExampleNote`, `useIdleReset`) and React
+  Aria or HeroUI controls, never a clickable `div`, with every state of 5e. It holds while the pointer or the focus is on
+  it and starts nothing on mount (5g.11); its labels and the note come in every copy language.
 - Motion inside a frame (auto-scrolling screen, a tap sequence) is allowed, stops on hover or focus, and
   is still under reduced motion.
 - Sizes: a phone frame shows at 260 to 360 px wide on desktop pages; a browser frame fills its column; on
@@ -1611,6 +1907,27 @@ goes to Activity. All of them are `Notice`.
   under the title moves.
 - One sentence, then one action. Dismissed means dismissed for that person on every device. A blocking
   notice cannot be dismissed.
+
+### Sample results
+
+Results made by the demo engine (the video analysis fake runner, before a real one exists) look exactly like
+real ones, so they are always labelled (vision engine G-15, 27 Nov 2026).
+
+- **MUST** Every read that returns analysis output carries the server's `sample` mark; a screen shows the label
+  when it is true and never works it out from a runner name (AGENTS.md rule 5).
+- **MUST** The label is `SampleResultNotice` (console `components/dashboard/video/sample-result-notice.tsx`,
+  mobile `components/video/sample-result-notice.tsx`): the neutral `Notice` (info) with the flask the sandbox
+  uses for test data, the title "Sample result" and one line "Made by the demo engine, not from your video."
+  It cannot be dismissed while the mark stands.
+- **MUST** It follows "one notice per level": a page notice when the whole page is one result (match review,
+  a skills challenge), a section notice first in each card when a page lists several (highlight reels, the
+  family's per-child cards), the drawer or sheet notice under its header. Coach, family and athlete screens alike.
+- **MUST** An assistant answer that used a sample shows the same notice first in the answer, from the server's
+  `sample` block (never the model's words); the model is told in the facts to say the numbers are a sample.
+- **MUST** A sample never leaves the video screens: it is not added to progress, readings, PlayerCard suggestions
+  or skills progress, and it does not open as a Coach Studio board. The action says so where it happens: the share
+  toast and a line under "Review and share", the accept toast of a skills score, and a line under a disabled "Open
+  in Coach Studio" (the server refuses the open too).
 
 ### Tabs or segments
 
@@ -1686,6 +2003,80 @@ Nothing else is translucent or blurred: no card, no drawer, no page header, no m
 in the shared shell parts. Under reduced transparency, more contrast, or no `backdrop-filter` support, all
 three are solid. Text over data must stay readable at AA.
 
+A landing demo's chips, labels and play bar over a drawn or filmed frame (a canvas, a video) are not glass
+either: a scrim dense enough to read (`--aisv-scrim`, Ink at 84 %), never `backdrop-filter`. A blur over a
+frame that redraws re-blurs on every frame, and the header's glass passing over it does the same; with the
+Vision demo playing, the dark Sidekick band dropped 57 % of frames while scrolling in Chromium at 2x
+(ACA-2449, 26 Nov). A drawn "video" also draws its still layers (ground, markings, vignette) once per size
+and plays at 30 frames a second, the rate of match footage.
+
+### The landing's top stack and its adaptive glass
+
+The landing's "sticky top bar" (place 1 above) is a stack of up to three bars, always in this order:
+the announcement banner, the site header, and the page's sub-nav (the product bar on product, solution,
+sport and resource pages; the add-on navigation on add-on pages). Owner round 2, 26 Nov, ACA-2449.
+
+**One stack, one controller** (`apps/web/components/land/shell/top-stack.tsx`, `top-stack-state.ts`).
+
+- **MUST** The banner and the header sit in one sticky wrapper (`.ld-stack`); the sub-nav pins directly
+  under it. No bar sets its own `top` or reacts to scroll by itself; the controller writes
+  `<html data-head="show|hide">` and the measured stack height (`--ld-stack-h`) and everything else
+  follows from CSS.
+- **MUST** The header (with the banner) hides only on a downward scroll past the hero (the first section
+  of the page, never less than 96 px), and comes back on any upward scroll. Both need 10 px of travel in
+  one direction (hysteresis), so a small scroll never flips it. It stays while a menu is open or focus is
+  inside it, and a sub-nav's own scroll to a section never moves it.
+- **MUST** Hiding is a transform: the stack slides up by its height and the pinned sub-nav slides up into
+  its place by the same amount, on `--motion-sweep` / `--ease-press`. No `top`, `height` or margin
+  changes, so nothing under the stack moves. Under reduced motion the change is instant.
+- **MUST** The header and the pinned sub-nav meet with no gap, shown, hidden and in the middle of a
+  slide, in every tone: the stack travels exactly its own height (`-100%`, nothing extra), the same
+  distance and curve as the sub-nav, and `--ld-stack-h` is the stack's real height snapped _down_ to a
+  device pixel, so the sub-nav's top is at most a fraction of a device pixel under the header's foot,
+  never below it. One hairline between them: the header's edge. ACA-2449, Safari seam, 26 Nov.
+- **MUST** No `:has()` whose subject is a bare tag or a broad attribute (`div:not(:has(ul))`,
+  `span[aria-hidden]:has(+ h2)`) and no sibling `:has()` inside `:is()`: Chromium then re-styles the
+  whole page on every DOM change a reel, an entrance or a count-up makes, about 30 full-page restyles
+  (5 s of main thread) per scroll of the home page. Name the state with an attribute instead
+  (`data-view`). The one such rule HeroUI ships (the range calendar's
+  `td:has(+ [aria-disabled])`) is dropped at build by `apps/web/scripts/postcss-lean-has.cjs`.
+- **MUST** The stack reserves its height in the flow (it is sticky, not fixed); anchors land under the
+  visible bars (`scroll-margin-top` from `--ld-stack-h` plus the sub-nav), and a sub-nav press scrolls
+  to just under the bars that will show when it arrives.
+- **MUST** The banner leaves only through its close button (remembered, hidden before first paint
+  next time). A page's own answer from the website endpoint may change its words, never remove a bar
+  that has painted.
+- **MUST** The sub-nav's current topic is the last section whose top has passed under the visible bars
+  (an `IntersectionObserver` line at the stack's foot, moved when the header hides or shows). A press
+  lights its topic at once.
+- **MUST** Keyboard and focus order stay banner, header, sub-nav, page; RTL mirrors by logical
+  properties only.
+
+**Glass** (`apps/web/styles/land/glass.css`, tokens `--ld-glass-*`).
+
+- **MUST** One recipe per tone, picked by the section under the stack: a section declares
+  `data-tone="light"`, `"dark"` or `"media"` (a photo or video behind); without it, its `.dark` /
+  `.light` scope or the page theme decides. The controller watches the band the glass bars cover (the
+  header's top, or the pinned sub-nav's when the header is hidden, to 1 px below the visible bars) and
+  sets `<html data-stack-tone>`; where two tones share the band the darker wins, so the light glass never
+  sits over a Night section while it arrives or leaves. The header and sub-nav take that tone's text
+  tokens (`.dark` / `.light`), so text stays AA over any section. Exactly one background per bar per
+  tone; no bar reads its own tone; no colour transition between tones (a fade passes through grey).
+- **MUST** The recipe: `backdrop-filter: blur() saturate() brightness()` (light 20 px / 1.6 / 1.04,
+  dark 24 px / 1.5 / 0.6, media 28 px / 1.4 / 0.5), a tint of the tone's ground mixed in oklab
+  (light 72 % Paper; dark 94 % and media 95 % `--night`, by name: over a Night section the bar is
+  Night, one surface with it, with no grey cast from the Paper gutters around an inset panel or a white
+  shot behind, and Chalk text far above 4.5:1), a 1 px inner highlight (inset shadow), a hairline edge
+  (light: `--separator`; dark and media: a dark one, Chalk 6 % in Night, never a light line), and on
+  the light recipe only a faint noise layer (3 % opacity) so the blur never bands (grey grain on Night
+  lifts it). Owner, 26 Nov, ACA-2449: "still muddy between them".
+- **MUST** Solid fallbacks: no `backdrop-filter` support, `prefers-reduced-transparency: reduce` →
+  the tone's ground, opaque; `prefers-contrast: more` → opaque plus a `--border` edge.
+- **MAY** A refraction (`backdrop-filter: url(#…)` with `feDisplacementMap`) is not used: it is Chromium
+  only and blurred small text. Add it only behind `@supports` and only if text stays AA.
+- At rest at the top of a page the header has the hero's ground (header and hero are one surface); the
+  glass starts once the page scrolls.
+
 ### The record timeline
 
 Every record page, in the console and in Ops, has the same timeline
@@ -1717,7 +2108,9 @@ is remembered per person on the device (ACA-2434). On a phone it is a sheet.
 ### Settings, split in two
 
 "Your settings" is for everyone: profile, sign-in and security, appearance,
-notifications, apps. "Academy settings" appears only for owners and admins. Both are one window over the
+notifications, apps, privacy. Every console member (a coach too) opens them; the route gate never refuses
+`/settings` or `/settings/you/…`. "Academy settings" appears only for owners and admins, and the server decides
+(the `tenant-settings` answer and the grants), never a role check in the client. Both are one window over the
 page, never a section on the rail, with a switch at the top of the list. Your settings save as you go, with
 Undo in the toast. Academy settings wait for Save, because they change things for other people.
 
@@ -1788,6 +2181,7 @@ section wins.
   own sender and the branded app are add-ons in it.
 - **The station lock screen has the sign-in screens' identity:** two panels, the lit art panel (crest, large
   clock, tiles) and one task in the form column (staff list, then the chosen person with the PIN pad).
+  The session lock of the console and Ops is another screen: [Lock screen](#lock-screen-console-and-ops).
 - **The academy's look loads before the first paint;** switching academies feels instant.
 
 **People and pictures**
@@ -1974,7 +2368,8 @@ medium 600 to 899, expanded 900 and up. An iPad in Slide Over gets the phone lay
 | Frame | Width |
 | --- | --- |
 | `PageShell` `document` (settings, forms, a record's detail) and the settings column | centred, at most 720 |
-| `PageShell` `list` and `canvas` | the shell, at most 1600 (`canvas` is full bleed, viewport height) |
+| `PageShell` `list` and `canvas`, and the shell's frame for every page | the shell, at most 1600 (`max-w-content`; `canvas` is full bleed, viewport height) |
+| Console top bar | never capped: the whole width beside the rail, while the page under it stops at 1600 (THEME-W, lead's ruling 19 Nov 2026) |
 | Fields inside a drawer | one column, at most 560; wider drawers add a side column |
 | Tooltip and info popover | at most 320 |
 | Public pages (landing, academy sites) | content 1200, narrow 960, prose 680 |
@@ -2060,6 +2455,32 @@ neighbouring bands never share a layout. These four are offered to any landing p
 - **MUST** Navigation inside the console never opens a new tab; anything that leaves carries the new-tab mark
   (5e "Action links and the new-tab mark").
 
+#### Landing navigation (`apps/web`, owner, 26 Nov 2026)
+
+How the public site moves between pages and to sections. Built in
+`apps/web/components/land/shell/page-nav.tsx` (with `section-scroll.ts`, `kit/page-link.tsx` and the
+"Page change" block of `styles/land.css`).
+
+- **MUST** A link to another page opens it at the top, at once: no smooth scroll from the old place, no
+  frame of the old scroll position, no jump after the first paint. The page is put at scrollY 0 while the
+  new page is committed (a layout effect, before paint), the header comes back at rest (no headroom
+  slide) and the product bar is read at rest in the same commit. Do not rely on Next's own scroll (it
+  skips the scroll whenever the new page's first box is already in the viewport). Never set
+  `scroll-behavior: smooth` on `<html>`.
+- **MUST** Back and Forward keep the browser's own restoration: the old place comes back, nothing fades.
+- **MUST** A link to a section of the same page (`#id`, the product bar, an add-on page's navigation)
+  scrolls smoothly to it and lands just below the stuck stack (header when it shows, plus the stuck bar);
+  under reduced motion it jumps. The address takes the hash and focus moves to the section.
+- **MUST** A page change cross-fades the main content only, about 160 ms (`2 × --motion-instant`,
+  `--ease-enter`), with React's `<ViewTransition>` (Next 16.4 / React 19.3). The header and the stuck
+  stack carry their own `view-transition-name` while a transition runs and do not animate. No slide, no
+  scale, no long fade. Off under reduced motion; a browser without View Transitions just swaps the page.
+- **MUST** Only a navigation typed as a page change fades: every internal link uses
+  `components/land/kit/page-link.tsx` (or `SiteLink`), never `next/link` directly; `router.push` from a
+  HeroUI control goes through the shell's `RouterProvider`, which adds the type.
+- **MUST** After a page change, focus moves to the new page's `h1` (`tabindex="-1"`, no focus ring), so a
+  screen reader announces the page and the next Tab starts there.
+
 ### 5g.4 Actions
 
 | Kind | Look | Use |
@@ -2096,6 +2517,25 @@ neighbouring bands never share a layout. These four are offered to any landing p
   innermost layer's ⌘↵ wins (section 3).
 - **MUST** Right-click and long-press open a `ContextMenu` with the same actions as the visible `•••` menu
   (section 3). Row swipe exists on phones only (5f).
+
+#### Component language (C, the ledge)
+
+The ten rules of the component language (owner, 17 Nov 2026: "main only", "we are not gonna create custom
+components"), one line each. The section in the last column holds the rule and wins; where the 17 Nov wording and
+a later decision differ, the later one is written there.
+
+| Rule | In one line | Held in | Date |
+| --- | --- | --- | --- |
+| C1 | The one main action of a view is a key with the ledge and travels down it when pressed; nothing else has a ledge, and the phone's main action has none | [5g.4](#5g4-actions), [States](#every-interactive-element-has-every-state-owner-14-nov) | 17 Nov 2026; the Primary's alone 26 Nov 2026 (ACA-2350) |
+| C2 | What is chosen is lit and flat: a pale accent tint, a 1 px ring in a stronger tint of the same accent (`--lit-edge`, never dark or neutral) and the strong text; the hover stays neutral and never looks chosen | [Stacked items never touch](#stacked-items-never-touch), [States](#every-interactive-element-has-every-state-owner-14-nov), [5g.4](#5g4-actions) | 17 Nov 2026; the selected look 26 Nov 2026 (ACA-2350); the tinted ring 27 Nov 2026 |
+| C3 | A view switch is one bordered group of two to four options with the chosen one lit and no bar under it | [Tabs or segments](#tabs-or-segments) | 17 Nov 2026 |
+| C4 | Fields are wells: flat, one even 1 px edge, the field fill, 4 px corners, no shadow, never a ledge | [One field look](#one-field-look) | 17 Nov 2026 |
+| C5 | The accent means go, on or chosen: solid for the main action and an on state, the tint for a chosen item; the sport never colours a control | [Accent and sport](#accent-and-sport) | 17 Nov 2026 |
+| C6 | Buttons are the kinds of the 5g.4 table: one Primary per view, then secondary, quiet, and danger outlined at rest and solid only inside the confirm step | [5g.4](#5g4-actions), [Danger actions](#danger-actions) | 17 Nov 2026 |
+| C7 | A ledge says "press me", one soft shadow says "I float" (menus, toasts, dialogs), flat with one edge says "read me" (cards, chips, tables) | [Surfaces](#surfaces) | 17 Nov 2026; the surface ladder 19 Nov 2026 |
+| C8 | Every change of state moves, on the motion tokens, one thing at a time, transform and opacity only, and at once under reduced motion | [5g.11](#5g11-motion) | 17 Nov 2026 |
+| C9 | Unchanged: 4 px controls, 6 px surfaces, pills for chips; the 2 px focus ring; 44 px touch targets; status never colour alone | [Radius roles](#radius-roles), [5g.10](#5g10-accessibility) | 17 Nov 2026 |
+| C10 | No custom components: the stack's own parts, theme tokens and the theme's component layer; a wrapper may fix props, labels or a haptic but never draws | [§2](#2-one-stack-per-surface), [§3](#3-choosing-a-component-stop-at-the-first-that-fits) | 17 Nov 2026; console base components 25 Nov 2026 (ADR 0071) |
 
 ### 5g.5 Overlays and layering
 
@@ -2223,6 +2663,13 @@ neighbouring bands never share a layout. These four are offered to any landing p
   focused field or the primary. **SHOULD** Fields carry the right `autocomplete` and keyboard type (name, email,
   tel, one-time-code).
 - **Size.** **SHOULD** At most about 8 fields a step; a longer form is steps (5g.5 "Which overlay").
+- **Academy websites** (`apps/sites`, server-rendered, library-free: the look from `@academorix/theming/site`). **MUST** A select is the phone's own
+  picker, a native `<select className="input">`, in the one field look: no platform chrome, the chevron drawn at the
+  inline end in the muted colour (mirrored in Arabic), 44 px and 16 px words on a touch screen, the system arrow under
+  forced colours (`styles/v3/fields`, linked by each form through `FieldsSheet`; ACA-1019).
+  **MUST** A consent line is the checkbox's own label (`label.st-check.st-consent` around the box and the sentence),
+  unticked until the visitor ticks it, the wording unchanged; a 44 px target, the box on the first line of a
+  sentence that wraps, a policy link inside it underlined in the link colour (ACA-1022).
 
 ### 5g.7 Data display
 
@@ -2300,13 +2747,37 @@ one target (HeroUI `Card` pressable) with no second button inside it; cards in a
 
 - **Toasts.** **MUST** Through `notify` only (success, info, warning, danger, `apiError`); success and info stay
   4 s, warning 6 s, danger until dismissed (D11); one sentence and at most one action; for the result of what the
-  person just did, never for something to read later (5e notice table). Read by screen readers through a polite
-  live region without moving focus.
+  person just did, never for something to read later (5e notice table). The web toast keeps the library's
+  announcement (assertive, no focus move); the full recipe is "Feedback: toasts, alerts and notices" (Shared parts).
+  On the phone the same times hold through `useToast` (`apps/mobile/lib/toast.ts`):
+  it fills in each toast's duration from its variant and action (`@academorix/ui/feedback`, the same rules as the
+  web `notify`: danger `'persistent'`, a
+  toast with an action 8 s) unless the caller passes its own, and announces it to the screen reader.
+  The times are settings, not constants: the numbers above are the defaults; Ops sets the platform defaults
+  (`ui.feedback.toastMs.success` / `.info` / `.warning` / `.withAction`, bounded 2–10 s, 2–10 s, 3–15 s and 4–20 s)
+  and a member may turn on "Keep messages on screen longer" (`accessibility.keepMessagesLonger`, Appearance), which
+  doubles every time and never shortens one. A missing or out-of-bounds value is its default (`feedbackSettingsFrom`).
 - **Notices.** Places and levels: 5e "Where a notice may appear"; component: `Notice` (section 3).
+- **The family.** **MUST** Six statuses, each with one icon and one word (never the tint alone): neutral (info and
+  the tip), success, warning, danger, Academorix AI, loading. A soft tint and ONE fine edge all the way round, never
+  a bar on one side; info is never lime. Only danger is `role="alert"`; every other status is `role="status"`. Web
+  toasts sit bottom centre, at most three at once (the shared `NotifyRegion`). Console rules: `apps/console/src/components/platform/feedback-rules.ts`
+  (the times in force, handed to the shared `notify` as its `timeout`), gated by `scripts/feedback-family.test.mjs`.
 - **Progress.** **MUST** Progress and meters are the slanted speed bar (`ProgressBar` / `Meter` styled by the
   theme), with their value as text. Work over about a second shows progress in words ("Importing 120 of 400");
   long work runs as a job and tells the person when done.
 - **Success.** **MUST** The end of a drawer or wizard is `SuccessState` (section 5); a page-level success is a toast.
+- **A closed system prompt is not an error (owner test, 27 Nov 2026).** **MUST** When the person closes, cancels or
+  lets time out a prompt the system draws (the passkey sheet: `NotAllowedError`, `AbortError`, a timeout), nothing
+  turns red and no error name or code is shown. Declining an offer (the "Create a passkey" step) quietly continues
+  where the person was going. Cancelling a way to sign in ("Use a passkey") returns to the email field with ONE
+  neutral line in muted text (`role="status"`): "Passkey not used. Sign in with your email instead." A real failure
+  (wrong address, no usable authenticator, a passkey already on this device) is one plain sentence in the danger
+  line, still with no error name, code or brackets. Settings that add a passkey follow the same rule: a cancel says
+  nothing, a real failure is a plain danger toast.
+- **Signing out.** **MUST** "Sign out" ends on the sign-in page with one "Signed out" success toast; there is no
+  separate "You're signed out" step. The session, the cached `me` and the query cache are cleared as before; an
+  expired or revoked session keeps its own "Session ended" screen (it keeps the way back).
 - **Celebration.** Once, at the end of a guided journey only (5c). No other confetti.
 - **Sound.** None, except the desktop app's first-run welcome (section 4).
 
@@ -2358,6 +2829,7 @@ The floor is WCAG 2.2 AA on every surface (brand "Accessibility").
 | Hover and press colour | `motion-quick` (140 ms) | colour, background and shadow only (owner decision 14 Nov, on recommendation) |
 | Small moves (an arrow nudge, a dot) | `motion-quick` | |
 | Opening and closing (a chevron, a menu, an overlay arriving) | `motion-snap` (200 ms), `ease-burst` | |
+| Collapsing and expanding (the sidebar or rail to its strip, a nav or settings group, a docked panel, the side panel) | `motion-collapse` (= snap, 200 ms), `ease-collapse` (= burst) | the named collapse motion (THEME-C, ACA-970); in the console HeroUI Pro's `--sidebar-duration` / `--sidebar-ease` and `--app-layout-aside-duration` read it |
 | Drawers, stage transitions | `motion-sprint` (280 ms), `ease-drive`; exits at `exit-ratio` (0.7) | slide from the inline end |
 | Long sweeps | `motion-sweep` (420 ms), `ease-sweep` | the AI edge sweep uses its own `--ai-sweep-*` |
 | Press | `ease-press` and `--press-scale` (0.97) | (owner decision 14 Nov, on recommendation) |
@@ -2374,13 +2846,24 @@ The floor is WCAG 2.2 AA on every surface (brand "Accessibility").
 
 **One token source** (ACA-2385). The durations (`--motion-instant` 80, `quick` 140, `snap` 200, `sprint` 280, `sweep`
 420 ms), easings (`--ease-burst`, `drive`, `sweep`, `press`), `--press-scale` and `--exit-ratio` are defined once, in
-`@academorix/brand/tokens.css` (with its reduced-motion block); no other stylesheet defines them again. On the landing the
+`@academorix/brand/tokens.css` (with its reduced-motion block; the collapse pair, `--motion-collapse` and
+`--ease-collapse`, are aliases of snap and burst there and follow them); no other stylesheet defines them again. On the landing the
 other names are aliases of them (`apps/web/styles/land/motion.css`): the brand's `--duration-fast` → quick and
 `--duration-base` → snap, Stackra UI's `--duration-overlay-in` → snap with `--ease-overlay-in` → burst, and
 `--duration-overlay-out` → quick (snap × exit-ratio) with `--ease-overlay-out` → drive. Scripts that need numbers read
 `components/land/kit/motion-tokens.ts`; `scripts/motion-tokens.test.mjs` fails when the CSS and the JS disagree or a token
 is defined twice. Piece A of ACA-2385 moves the source into the Stackra token pipeline (`@stackra/tokens`), which then
 generates both.
+
+**Academy websites** (`apps/sites`, SITE-T32, ACA-1044). The site's sheets (`styles/v3`, built into `public/v3`) load no
+brand sheet, so they read the motion tokens by name with the token's own value as fallback (`--st-quick:
+var(--motion-quick, 140ms)`, `--st-ease: var(--ease-press, …)`, `45-states.css`) and no transition types a duration (the code field keeps the owner's own numbers). Every
+control there has rest, hover (hover devices only), pressed, focus visible, current page and disabled (busy where it
+waits), on colour, background, edge and shadow; only the main button travels down its ledge, no control scales (a
+pressable card keeps `--press-scale`). Reduced motion settles everything; more contrast (lines and muted words at full
+ink, a 4 px focus ring) and forced colours (a system edge on every button, the chosen segment's highlight edge) are one
+small sheet, `styles/v3/prefs`, linked by every layout with `media` set to those settings, so the site's sheet keeps its
+budget.
 
 **In view** (landing; ACA-2384, ACA-2385).
 
@@ -2530,6 +3013,8 @@ The PII table in AGENTS.md decides who sees what; the interface shows it.
   a list of another family's children, an Assistant answer, the address bar or analytics; its reads are not cached
   on clients (`gcTime: 0`).
 - **MUST** No access is a plain state that says who can see it; a logged read says it is logged.
+- **MUST** A locked session shows only the lock screen: the routes unmount and sensitive caches are removed
+  ([Lock screen](#lock-screen-console-and-ops)).
 - **MUST** No child's name, medical detail or person-linked amount in a push title or body, a URL or an analytics
   event; a promotion never carries a child's name.
 - **MUST** Staff show their approved official photo; families and athletes keep drawn avatars (5f).
@@ -2654,6 +3139,30 @@ Owner, 15 and 16 Nov 2026; the revamp built from it was approved by the owner as
 - **MUST** Product lockups (Pay, Studio, Shop, Showcase by Academorix) come from the brand artwork only; until those
   files exist `ProductLockup` draws the wordmark alone with the lockup's name as its accessible name.
 
+## 5j. Written exceptions to the one-UI rule (AGENTS.md rule 11)
+
+Rule 11 says every screen, email and PDF uses the brand package, HeroUI / HeroUI Pro on web and HeroUI
+Native on mobile. These are the only written exceptions; anything else is added here first.
+
+- **The screen embedded in Shopify's admin (design lead, 18 Nov 2026).** An app that opens inside another
+  product's admin must look like that admin. The embedded screen of the Shopify app
+  (`integrations/shopify/academorix-app`) therefore follows **Shopify's own kit**: Polaris web components with
+  App Bridge, Shopify's tokens and spacing, Shopify's patterns for the page header, the banner, the empty
+  state and the save bar. It means Shopify's components, not a hand-made set and not HeroUI restyled to
+  look like them. What stays ours: the words (every string comes from the catalogue and is translated), the
+  accessible labels, the privacy rules, and the one main action per view (decision 6). The exception covers
+  that embedded screen only: the connect hand-off page on our own site, the Website editor's widget pages
+  and everything else keep the stack above.
+- **Public academy sites: library-free** (CTO 27 Nov 2026; ACA-972 closed as superseded). The sites
+  (`apps/sites`, the v3 renderer) use no HeroUI and no Tailwind: page weight and no extra hydration. They
+  still meet rule 11, because their look comes only from the brand package's theming:
+  `@academorix/theming/site`, its tokens and compound CSS (ACA-989, ACA-991). A part the sites need is
+  added there, never drawn sites-local.
+- **Public academy sites: navigation as plain links** (decision 3, lead 17 Nov 2026): the header, the language
+  menu and the filter chips stay plain links in plain markup (they must work without script and be read by
+  search engines), styled by the C look; controls that change state are plain elements drawn by the
+  `@academorix/theming/site` compounds, never a component library.
+
 ## 6. Copy
 
 Plain, short, sentence case. Say what happens and what to do next. Sport words from `sport(key)` /
@@ -2705,6 +3214,19 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 
 | Date | Change |
 | --- | --- |
+| 27 Nov 2026 | Owner test round: the selected / current ring is an accent tint (`--lit-edge`, `--segment-lit-edge`), never a dark or neutral line, on every segmented control and the rail's current item (5e States, C2); a colour preset keeps the segment pair, its ring and the focus edge |
+| 27 Nov 2026 | Owner test round: a closed passkey prompt is not an error, sign-out ends on sign-in with a toast (5g.8); the page behind an overlay never moves (5e Overlays); "Your settings" open to every member, academy settings decided by the server (5e "Settings, split in two") |
+| 27 Nov 2026 | Sources in AI answers (source numbers, the Sources list, clip sources, the "No source" marker) and the AI provider screens (Ops switch, an academy's write-only key); boards in `docs/design/ai-sources` (ACA-1399) |
+| 27 Nov 2026 | One lock screen for the console and Ops: never prompts by itself, routes unmounted while locked, passkey first with "Use a code instead", a cancelled passkey is a muted line, locks by hand, on idle and in every tab ("Lock screen (console and Ops)", 5g.14) |
+| 27 Nov 2026 | Academy websites: a consent line is the checkbox's own label, unticked, a 44 px target, the policy link underlined (5g.6, SITE-T27, ACA-1022) |
+| 27 Nov 2026 | Academy websites: a select is the phone's own picker in the one field look (5g.6, SITE-T26, ACA-1019) |
+| 27 Nov 2026 | Academy websites on the kept renderer: motion tokens by name, no control scales, more contrast and forced colours in a media-linked sheet (5g.11, SITE-T32, ACA-1044) |
+| 27 Nov 2026 | Sample results: the notice in assistant answers from the server's `sample` block; a sample never reaches progress, cards or Coach Studio, and the action says so (5e "Sample results") |
+| 27 Nov 2026 | Sample results: the "Sample result" notice on every surface that shows video analysis output the server marks `sample` (5e "Sample results") |
+| 26 Nov 2026 | Component language (C, the ledge): C1 to C10 in one table under 5g.4, each rule in one line with the section that holds it and its date (ACA-1783) |
+| 26 Nov 2026 | The landing's top stack (banner, header, sub-nav: one controller, fixed order, transform-only hide with hysteresis) and its adaptive glass by section tone (5e "The landing's top stack", ACA-2449) |
+| 26 Nov 2026 | Landing navigation: another page opens at its top before paint, section links scroll smoothly below the stuck stack, a 160 ms cross-fade of the main content only, focus to the new `h1` (5g.3) |
+| 26 Nov 2026 | Every product picture on the landing answers a press, captured or hand-built; local state only, reset after 20 s idle; a picture that cannot answer is drawn without controls (5e Frames, ACA-2302) |
 | 26 Nov 2026 | One link rule (owner, 23 Nov): public links through the short-link engine, secret or personal links as untracked expiring codes, files as signed URLs, no outside shortener, `check-links` in CI (5g.16, ACA-2146) |
 | 26 Nov 2026 | Email frame: one surface on phones, one card on desktop, compact header with no band, no dark block in the light scheme, short button fallback (5g.12) |
 | 26 Nov 2026 | The ledge is the Primary's alone; switchers, pickers and segments take the field look and the selected look (5g.4, ACA-2350) |

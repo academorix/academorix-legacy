@@ -130,11 +130,11 @@ sibling rule, instalment plans, membership billing and dunning, ZATCA invoice da
 | `startMembership`                                                                   | POST               | `/internal/commerce/memberships/start`                   | internal                                                                                                  |
 | `athleteBalances`                                                                   | POST               | `/internal/commerce/athlete-balances`                    | internal (people households): total − ledger payments over payable invoices, per athlete                  |
 | `invoicePayStates`                                                                  | POST               | `/internal/commerce/invoice-pay-states`                  | internal (people offers): number, status, amount still due and pay path of up to 100 invoices by id        |
-| `runDunning` / `runCreditExpiry` / `relayOutbox`                                    | POST               | `/internal/commerce/…`                                   | internal (crons; tests pass a day)                                                                        |
+| `runDunning` / `runCreditExpiry` / `relayOutbox`                                    | POST               | `/internal/commerce/…`                                   | internal (crons; tests pass a day; `runDunning` takes `tenantIds` for a one-academy run)                                                                        |
 
 ### School billing accounts (ACA-783, backlog P33 / R1-67 "Schools that pay", slice 1) — `api-schools.ts`
 
-Data model and admin only. A **school** (later a company or a sponsor) that pays for several children: a billing account (`billing_accounts`, kind `school`), the athletes attached to it with a split rule (`billing_account_athletes`) and purchase orders under it (`purchase_orders`), migration 47. Tenant-wide like `products`, RLS enabled + forced, hard-deleted with the academy. All endpoints need `finance.manage` (checked before the write), writes carry an `Idempotency-Key`, updates carry `version`.
+Data model and admin only. A **school** (later a company or a sponsor) that pays for several children: a billing account (`billing_accounts`, kind `school`), the athletes attached to it with a split rule (`billing_account_athletes`) and purchase orders under it (`purchase_orders`), migration 51. Tenant-wide like `products`, RLS enabled + forced, hard-deleted with the academy. All endpoints need `finance.manage` (checked before the write), writes carry an `Idempotency-Key`, updates carry `version`.
 
 | Endpoint | Method | Path | Gate |
 | --- | --- | --- | --- |

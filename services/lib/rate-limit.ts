@@ -85,6 +85,28 @@ function normaliseIpv6(raw: string): string | null {
 const EGRESS_NORMALISED = normaliseIpv6(WORKER_SUBREQUEST_IP);
 
 /**
+ * The network a limit counts a caller by: an IPv4-mapped IPv6 address (`::ffff:203.0.113.9`) is the IPv4 address it
+ * wraps, and any other IPv6 address is its /64 (a client holds a whole /64 and rotates inside it, so counting the
+ * full address would give it a fresh allowance per request). The Workers' egress address stays whole (its own
+ * allowance rule above compares it whole); an IPv4 address or anything else is returned as given.
+ */
+export function limitNetworkOf(ip: string): string {
+  const raw = ip.trim().toLowerCase();
+  const dotted = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/.exec(raw);
+  if (dotted) return dotted[1]!;
+  const n = normaliseIpv6(raw);
+  if (!n) return ip;
+  const g = n.split(":");
+  if (g.slice(0, 5).every((x) => x === "0") && g[5] === "ffff") {
+    const hi = parseInt(g[6]!, 16);
+    const lo = parseInt(g[7]!, 16);
+    return `${hi >> 8}.${hi & 255}.${lo >> 8}.${lo & 255}`;
+  }
+  if (n === EGRESS_NORMALISED) return n;
+  return `${g.slice(0, 4).join(":")}::/64`;
+}
+
+/**
  * Whether a counter value IS the Worker egress address: the address alone, `<tenant>:<address>`,
  * or Better Auth's `<address>|<path>` — compared whole after normalising IPv6, never by suffix,
  * so a caller-chosen value cannot borrow the higher allowance.
@@ -191,6 +213,19 @@ export function edgeClientFrom(
     if (forwarded) return { ip: forwarded, trusted };
   }
   return { ip: cf || "unknown", trusted };
+}
+
+/**
+ * Whether the edge's own per-visitor headers (`CF-IPCountry`) describe the VISITOR, by the same
+ * trust rule as `clientIpFrom`: only a connecting address that Cloudflare set (`CF-Connecting-IP`;
+ * none in `encore run` and tests = no) that is not the shared Worker egress address (a Worker's
+ * subrequest carries the Worker's own country, ours or a stranger's, never the visitor's, with or
+ * without the edge proof). A forwarded `X-Forwarded-For` is never a reason to trust a country.
+ */
+export function edgeVisitorHeadersTrusted(headers: HeaderBag): boolean {
+  const v = headers["cf-connecting-ip"] ?? headers["CF-Connecting-IP"];
+  const cf = (Array.isArray(v) ? v[0] : v)?.trim();
+  return !!cf && !isWorkerEgress(cf);
 }
 
 /** The caller's IP (`clientIpFrom`'s order), or "unknown". */

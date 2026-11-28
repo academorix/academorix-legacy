@@ -35,6 +35,8 @@ export interface TrialAssessmentWire {
   blurredTracks: number;
   /** When these clips and stats are deleted (the trial's retention). */
   purgeAt: string;
+  /** Cut by the demo engine or from a sample session ("Sample result"; `sample-result.ts`). */
+  sample: boolean;
 }
 
 export interface TrialistVideoWire {
@@ -43,13 +45,23 @@ export interface TrialistVideoWire {
   lastName: string;
   /** open | joined | closed */
   outcome: string;
-  /** valid: the footage may be used; missing: blurred, no clips or stats. */
-  consent: "valid" | "missing";
+  /**
+   * Where the trialist's video consent stands (ACA-2158): valid, the footage may be used;
+   * ask_again, a yes to an older consent text (blurred, nothing deleted); refused, a no or a
+   * withdrawal (blurred, clips and stats deleted); missing, never asked (blurred). Only valid
+   * gets a track, clips or stats.
+   */
+  consent: "valid" | "ask_again" | "refused" | "missing";
   trackId: string | null;
   bibNumber: number | null;
   assessment: TrialAssessmentWire | null;
   stats: TrialVideoStatWire[];
   clips: TrialClipWire[];
+  /**
+   * This trialist's stats or clips were made by the demo engine, not from the video
+   * (`sample-result.ts`): the apps show "Sample result". Server-set; a client never works it out.
+   */
+  sample: boolean;
 }
 
 export interface TrialVideoTrackWire {
@@ -78,6 +90,8 @@ export interface TrialVideoSessionWire {
   credits: number;
   errorCode: string | null;
   createdAt: string;
+  /** The session's tracks and stats were made by the demo engine ("Sample result"). */
+  sample: boolean;
 }
 
 export interface TrialVideoSlotWire {

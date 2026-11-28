@@ -59,6 +59,11 @@ import type {
 export interface FinanceSettings {
   approvalThresholdMinor: number;
   receiptRequiredOverMinor: number;
+  /**
+   * MS-3 (ACA-814): naming a vendor on a claim needs expenses.view, and a branch manager names
+   * only staff in their grants. Off by default; Ops sets the default, the academy may override.
+   */
+  vendorClaimsNeedView: boolean;
   wpsEmployerId: string | null;
   wpsEmployerRoutingCode: string | null;
 }
@@ -220,6 +225,8 @@ export function expenseView(
     receipt: e.receipt ?? null,
     status: e.status,
     submittedByName: d.userName(e.submittedBy) ?? UNKNOWN,
+    submittedById: e.submittedBy as string,
+    mine: (e.submittedBy as string) === a.userID,
     submittedAt: e.submittedAt.toISOString(),
     decidedByName: d.userName(e.decidedBy),
     decidedAt: e.decidedAt?.toISOString() ?? null,

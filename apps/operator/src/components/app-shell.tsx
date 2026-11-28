@@ -5,13 +5,19 @@ import {
   Clock,
   Comment,
   CreditCard,
+  CirclePlay,
   Cubes3,
   CircleDollar,
+  Compass,
   Envelope,
   Flag,
+  FileText,
+  Font,
+  Gear,
   House,
   Key,
   LayoutHeader,
+  LayoutHeaderCells,
   LayoutSideContentLeft,
   ListCheck,
   Lock,
@@ -24,7 +30,6 @@ import {
 } from "@gravity-ui/icons";
 import { AppLayout } from "@heroui-pro/react/app-layout";
 import { Sidebar, useSidebar } from "@heroui-pro/react/sidebar";
-import { useLockOperatorSession } from "@academorix/api/react";
 import { Breadcrumbs, Button } from "@heroui/react";
 import { useEffect, useState, type ComponentType, type ReactNode, type SVGProps } from "react";
 import { useLocation, useNavigate } from "react-router";
@@ -32,7 +37,8 @@ import { useLocation, useNavigate } from "react-router";
 import { AiMark } from "@/components/ai-mark";
 import { LanguageMenu, ThemeSegment } from "@/components/preferences";
 import { PageActionsSlot } from "@/components/page-actions";
-import { Wordmark } from "@/components/wordmark";
+import { Wordmark } from "@academorix/web-ui";
+import { sessionLock } from "@/lib/backend";
 import { useI18n } from "@/lib/i18n";
 import { crumbs, locate, titleKey, visibleSections, type NavIcon } from "@/lib/nav";
 import { NavGroup } from "@/screens/website/nav-group";
@@ -53,11 +59,17 @@ const ICONS: Record<NavIcon, Icon> = {
   tenants: Cubes3,
   leads: ChartLine,
   requirements: ListCheck,
+  path: Compass,
   invites: Envelope,
   subscriptions: CreditCard,
   prices: Tag,
   payments: CircleDollar,
   flags: Flag,
+  settings: Gear,
+  policies: FileText,
+  // the Website words and Starter templates boards (sites revamp)
+  words: Font,
+  templates: LayoutHeaderCells,
   releases: Rocket,
   announcements: Megaphone,
   health: Pulse,
@@ -68,6 +80,7 @@ const ICONS: Record<NavIcon, Icon> = {
   operators: ShieldKeyhole,
   history: Clock,
   ai: AiMark,
+  tours: CirclePlay,
   website: LayoutHeader,
 };
 
@@ -78,8 +91,8 @@ function useRail(): boolean {
 
 function NavPanel({ caps, onSignOut }: { caps: readonly string[]; onSignOut: () => void }) {
   const { t } = useI18n();
-  // "Lock": the server withholds operator authority until the second factor is proved again.
-  const lock = useLockOperatorSession();
+  // "Lock" (and ⌘L / Ctrl+L): every Ops tab shows the lock screen and the server refuses the
+  // session everything but unlocking until the second factor is proved again (ui.md "Lock screen").
   const { pathname } = useLocation();
   const rail = useRail();
   const current = locate(pathname)?.item.id;
@@ -146,14 +159,13 @@ function NavPanel({ caps, onSignOut }: { caps: readonly string[]; onSignOut: () 
         <Button
           fullWidth={!rail}
           isIconOnly={rail}
-          aria-label={t("ops.lock.now")}
-          isPending={lock.isPending}
+          aria-label={t("lock.now")}
           size="sm"
           variant="tertiary"
-          onPress={() => lock.mutate()}
+          onPress={() => sessionLock.lock("manual")}
         >
           <Lock aria-hidden className="size-4" />
-          {rail ? null : t("ops.lock.now")}
+          {rail ? null : t("lock.now")}
         </Button>
         <Button
           fullWidth={!rail}

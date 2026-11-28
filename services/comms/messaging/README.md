@@ -17,7 +17,7 @@ Threads under the safeguarding rules, ported from the retired fixture adapter.
 | `markThreadRead`  | PUT    | `/messages/threads/:threadId/read`                                     |
 | `muteThread`      | PUT    | `/messages/threads/:threadId/mute`                                     |
 | `pinThread`       | PUT    | `/messages/threads/:threadId/pin`                                      |
-| `archiveThread`   | PUT    | `/messages/threads/:threadId/archive`                                  |
+| `archiveThread`   | PUT    | `/messages/threads/:threadId/archive` (a new message unarchives)       |
 | `hideMessage`     | PUT    | `/messages/:messageId/hide`                                            |
 | `reportMessage`   | POST   | `/messages/:messageId/report` → `safety.raiseConcern`                  |
 | `reactToMessage`  | PUT    | `/messages/:messageId/reactions`                                       |

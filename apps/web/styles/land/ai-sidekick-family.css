@@ -64,9 +64,23 @@
 }
 
 /* ── the phone ─────────────────────────────────────────────────────────────────────────────── */
+/* The phone fills the stage's cell from top to bottom: the frame, its body and its screen are one
+ * flex column each, and the screen takes the height the bezel leaves (the stage's height is this
+ * phone at its own proportions: ai-sidekick-shell.css, --aisk-h). */
 .aisf-phone {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
   justify-self: center;
   inline-size: min(300px, 100%);
+}
+.aisf-phone > .ld-phoneframe,
+.aisf-phone .ld-phonebody,
+.aisf-phone .ld-phonescreen {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-block-size: 0;
 }
 .aisf-screen {
   /* "ink" tiles (the AI mark, ticks, the question bubble, the pressed chip and switch): ink with
@@ -80,8 +94,9 @@
 
   position: relative;
   display: flex;
+  flex: 1;
   flex-direction: column;
-  block-size: 560px;
+  min-block-size: 0;
   /* the status line and the home indicator of the frame sit over these */
   padding-block: 13.4cqw 6cqw;
   background: var(--surface);
@@ -215,6 +230,8 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
+  /* it grows as the answer arrives, so it never sizes the stage (ai-sidekick-shell.css) */
+  contain: size;
 }
 .aisf-greet {
   margin: 0;
@@ -765,12 +782,11 @@
   }
 }
 @media (max-width: 767px) {
-  .aisf-screen {
-    block-size: 600px;
+  /* a phone's stage: a wider phone, so it keeps iPhone proportions at the stage's height */
+  .aisf {
+    grid-template-columns: minmax(0, 330px);
   }
-}
-@media (max-width: 360px) {
-  .aisf-screen {
-    block-size: 560px;
+  .aisf-phone {
+    inline-size: min(330px, 100%);
   }
 }

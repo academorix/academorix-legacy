@@ -44,8 +44,9 @@ runs:
           echo "UNIWIND_AUTH_TOKEN=$UNIWIND_AUTH_TOKEN" >> $GITHUB_ENV
           echo "::notice::Exported UNIWIND_AUTH_TOKEN"
         fi
-        # Mobile e2e sign-in (spec 050 task 11.5): masked in every later log line.
-        for name in DEMO_PASSWORD EMAIL_SARA EMAIL_LINA EMAIL_ZAIN EMAIL_HESSA; do
+        # Mobile e2e sign-in (spec 050 task 11.5) and the e2e inbox of the account-deletion run
+        # (ACA-278): masked in every later log line.
+        for name in DEMO_PASSWORD EMAIL_SARA EMAIL_LINA EMAIL_ZAIN EMAIL_HESSA E2E_INBOX_DOMAIN E2E_INBOX_API_KEY; do
           value="${!name}"
           if [ -n "$value" ]; then
             echo "::add-mask::$value"

@@ -1,16 +1,21 @@
-import type { AdminTeamRow, BulkEditTeamsResult, TeamBulkField } from "@academorix/api";
+import type { AdminTeamRow, BulkEditTeamsResult } from "@academorix/api";
 import { useAdminStaff, useBulkEditTeams } from "@academorix/api/react";
 import type { Id, TeamLevel } from "@academorix/domain";
-import { Description, FieldError, Input, Label, NumberField, TextField } from "@heroui/react";
-import { useState } from "react";
+import {
+  TEAM_BULK_FIELDS,
+  TEAM_CHANGE_FIELD_DEFAULTS,
+  teamChangeFieldForm,
+  teamChangeFieldPatch,
+  type TeamChangeFieldContext,
+} from "@academorix/forms/schemas";
+import { useMemo, useState } from "react";
 
-import { notify } from "@/components/platform/notify";
+import { SchemaForm, type FieldBindings } from "@/components/platform";
 import { SuccessState } from "@/components/platform/success-state";
 import { useT } from "@/lib/i18n";
 
-import { OverlayForm, OverlaySheet, ResourceDrawer, useOverlayLayer } from "../drawer";
+import { OverlaySheet, ResourceDrawer, useOverlayLayer } from "../drawer";
 import { LEVEL_KEY } from "../labels";
-import { EntityCombobox, EnumCombobox } from "../pickers";
 
 /*
  * Teams → bulk "Change field" (T19): one field (head coach, age group, level or capacity) set on
@@ -18,11 +23,8 @@ import { EntityCombobox, EnumCombobox } from "../pickers";
  * checks `structure.edit` on each team and answers per team; the last step is the shared
  * SuccessState with changed · already set · not changed, and the teams not changed listed with
  * their reason. A team never changes branch here (that would move it under rosters and sessions).
+ * The form is SchemaForm from `teamChangeFieldForm` (ACA-166): only the picked field shows.
  */
-
-const FIELDS: readonly TeamBulkField[] = ["headCoach", "ageGroup", "level", "capacity"];
-const CAPACITY_MIN = 1;
-const CAPACITY_MAX = 200;
 
 export function ChangeFieldSheet({
   teams,
@@ -49,43 +51,63 @@ function Body({ teams }: { teams: readonly AdminTeamRow[] }) {
   const layer = useOverlayLayer();
   const staff = useAdminStaff();
   const write = useBulkEditTeams();
-  const [field, setField] = useState<TeamBulkField | null>(null);
-  const [coach, setCoach] = useState<string | null>(null);
-  const [ageGroup, setAgeGroup] = useState("");
-  const [level, setLevel] = useState<string | null>(null);
-  const [capacity, setCapacity] = useState<number>(Number.NaN);
   const [done, setDone] = useState<BulkEditTeamsResult | null>(null);
 
-  const fieldLabel: Record<TeamBulkField, string> = {
-    headCoach: t("console.teams.form.headCoach"),
-    ageGroup: t("console.teams.form.ageGroup"),
-    level: t("console.teams.form.level"),
-    capacity: t("console.teams.form.capacity"),
-  };
-  const capacityOk =
-    Number.isInteger(capacity) && capacity >= CAPACITY_MIN && capacity <= CAPACITY_MAX;
-  const ready =
-    (field === "headCoach" && !!coach) ||
-    (field === "ageGroup" && ageGroup.trim() !== "") ||
-    (field === "level" && !!level) ||
-    (field === "capacity" && capacityOk);
+  const form = useMemo(
+    () =>
+      teamChangeFieldForm({
+        field: t("console.teams.changeField.field"),
+        note: t("console.teams.changeField.note"),
+        headCoach: t("console.teams.form.headCoach"),
+        headCoachNote: t("console.teams.changeField.headCoachNote"),
+        ageGroup: t("console.teams.form.ageGroup"),
+        ageGroupPlaceholder: t("console.teams.form.ageGroupPlaceholder"),
+        level: t("console.teams.form.level"),
+        capacity: t("console.teams.form.capacity"),
+        capacityRange: t("console.teams.form.capacityRange"),
+        fieldRequired: t("console.teams.changeField.fieldRequired"),
+        headCoachRequired: t("console.teams.changeField.headCoachRequired"),
+        ageGroupRequired: t("console.teams.form.ageGroupRequired"),
+        levelRequired: t("console.teams.changeField.levelRequired"),
+      }),
+    [t],
+  );
 
-  const run = async () => {
-    if (!field || !ready) return;
-    try {
-      const r = await write.mutateAsync({
-        teamIds: teams.map((row) => row.team.id as Id<"team">),
-        field,
-        ...(field === "headCoach" ? { headCoachStaffId: coach as Id<"staff"> } : {}),
-        ...(field === "ageGroup" ? { ageGroup: ageGroup.trim() } : {}),
-        ...(field === "level" ? { level: level! } : {}),
-        ...(field === "capacity" ? { capacity } : {}),
-      });
-      setDone(r);
-    } catch (e) {
-      notify.apiError(e);
-    }
-  };
+  const coaches = useMemo(
+    () =>
+      (staff.data ?? []).map((s) => ({
+        id: s.staff.id,
+        label: s.staff.displayName,
+        description: s.email,
+      })),
+    [staff.data],
+  );
+
+  const ctx = useMemo<TeamChangeFieldContext>(
+    () => ({
+      fields: TEAM_BULK_FIELDS.map((f) => ({
+        id: f,
+        label: {
+          headCoach: t("console.teams.form.headCoach"),
+          ageGroup: t("console.teams.form.ageGroup"),
+          level: t("console.teams.form.level"),
+          capacity: t("console.teams.form.capacity"),
+        }[f],
+      })),
+      coaches,
+      levels: (Object.keys(LEVEL_KEY) as TeamLevel[]).map((l) => ({
+        id: l,
+        label: t(LEVEL_KEY[l]),
+      })),
+    }),
+    [coaches, t],
+  );
+
+  // The head coach is a record: the console's searchable picker over the academy's staff.
+  const bindings = useMemo<FieldBindings>(
+    () => ({ headCoach: { as: "entity", options: coaches, isLoading: staff.isPending } }),
+    [coaches, staff.isPending],
+  );
 
   if (done) {
     const nameOf = new Map(teams.map((row) => [row.team.id as string, row.team.name]));
@@ -134,90 +156,36 @@ function Body({ teams }: { teams: readonly AdminTeamRow[] }) {
 
   return (
     <ResourceDrawer
-      primary={{
-        label: t("console.teams.changeField.save", { count: teams.length }),
-        onPress: () => void run(),
-        isPending: write.isPending,
-        isDisabled: write.isPending || !ready,
-      }}
+      hideCancel
       subtitle={t("console.teams.changeField.subtitle", { count: teams.length })}
       title={t("console.teams.changeField.title")}
     >
-      <OverlayForm
-        className="space-y-4"
+      <SchemaForm
+        bindings={bindings}
+        ctx={ctx}
+        defaultValues={TEAM_CHANGE_FIELD_DEFAULTS}
+        form={form}
         id="bulk-change-field"
-        isDirty={field !== null}
-        onSubmit={(e) => {
-          e.preventDefault();
-          void run();
+        submitLabel={t("console.teams.changeField.save", { count: teams.length })}
+        title={t("console.teams.changeField.title")}
+        onCancel={() => layer.forceClose()}
+        onDone={(result) => setDone(result as BulkEditTeamsResult)}
+        onSubmit={async (v) => {
+          // Only the picked field's value is sent; the hook adds the idempotency key. An
+          // `ApiError` goes back to SchemaForm: field errors on the inputs, the rest as a toast.
+          const patch = teamChangeFieldPatch(v);
+          return write.mutateAsync({
+            teamIds: teams.map((row) => row.team.id as Id<"team">),
+            field: v.field,
+            ...(patch.headCoachStaffId
+              ? { headCoachStaffId: patch.headCoachStaffId as Id<"staff"> }
+              : {}),
+            ...(patch.ageGroup !== undefined ? { ageGroup: patch.ageGroup } : {}),
+            ...(patch.level !== undefined ? { level: patch.level } : {}),
+            ...(patch.capacity !== undefined ? { capacity: patch.capacity } : {}),
+          });
         }}
-      >
-        <EnumCombobox
-          isRequired
-          clearable={false}
-          label={t("console.teams.changeField.field")}
-          options={FIELDS.map((f) => ({ id: f, label: fieldLabel[f] }))}
-          value={field}
-          onChange={(v) => setField((v as TeamBulkField | null) ?? null)}
-        />
-        {field === "headCoach" ? (
-          <EntityCombobox
-            isRequired
-            isLoading={staff.isPending}
-            label={fieldLabel.headCoach}
-            options={(staff.data ?? []).map((s) => ({
-              id: s.staff.id,
-              label: s.staff.displayName,
-              description: s.email,
-            }))}
-            value={coach}
-            onChange={setCoach}
-          />
-        ) : null}
-        {field === "ageGroup" ? (
-          <TextField isRequired maxLength={40} value={ageGroup} onChange={setAgeGroup}>
-            <Label>{fieldLabel.ageGroup}</Label>
-            <Input placeholder={t("console.teams.form.ageGroupPlaceholder")} />
-          </TextField>
-        ) : null}
-        {field === "level" ? (
-          <EnumCombobox
-            isRequired
-            clearable={false}
-            label={fieldLabel.level}
-            options={(Object.keys(LEVEL_KEY) as TeamLevel[]).map((l) => ({
-              id: l,
-              label: t(LEVEL_KEY[l]),
-            }))}
-            value={level}
-            onChange={setLevel}
-          />
-        ) : null}
-        {field === "capacity" ? (
-          <NumberField
-            isRequired
-            isInvalid={!Number.isNaN(capacity) && !capacityOk}
-            maxValue={CAPACITY_MAX}
-            minValue={CAPACITY_MIN}
-            value={capacity}
-            onChange={(v) => setCapacity(Number.isNaN(v) ? Number.NaN : Math.round(v))}
-          >
-            <Label>{fieldLabel.capacity}</Label>
-            <NumberField.Group>
-              <NumberField.DecrementButton />
-              <NumberField.Input className="w-full" />
-              <NumberField.IncrementButton />
-            </NumberField.Group>
-            <Description>{t("console.teams.form.capacityRange")}</Description>
-            <FieldError>{t("console.teams.form.capacityRange")}</FieldError>
-          </NumberField>
-        ) : null}
-        <p className="type-small text-muted">
-          {field === "headCoach"
-            ? t("console.teams.changeField.headCoachNote")
-            : t("console.teams.changeField.note")}
-        </p>
-      </OverlayForm>
+      />
     </ResourceDrawer>
   );
 }

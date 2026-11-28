@@ -1,6 +1,8 @@
 # 0045 — Video worker deployment: AWS Batch on GPU spot in me-central-1, presigned URLs only, keyless submit
 
-- Status: Proposed
+- Status: Proposed; superseded: AWS GPU stack retired 27 Nov 2026; Vision runs on GCP (`infra/gcp-vision`).
+  `infra/video-analysis` was removed (last tree: `18f4e7162d508ce687de79767ec025afab94588a`); the owner's clean-up is in
+  `docs/runbooks/video-worker.md`.
 - Date: 2026-11-12 (revised 2026-11-13: safety review fixes, aligned with the platform app; renumbered
   from 0043, which `backlog/ai-phase4` uses for AI model routing, after the platform's 0044)
 - Deciders: the owner (pending); drafted by Claude

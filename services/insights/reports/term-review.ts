@@ -14,7 +14,7 @@ import { development } from "~encore/clients";
 import { can, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
-import { needView, rootOf, storeFor, type Caller } from "./api";
+import { needView, rootOf, storeFor, type Caller } from "./endpoints";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { athleteAttendance, cleanFilters, type Store } from "./engine";

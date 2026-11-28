@@ -295,7 +295,7 @@ Account mail is academy-framed only for an academy entitled to email branding (`
 | `pickup-notice` | academy | `emailFor()` ← `safeguarding.pickup_notice` | child collected (mandatory) |
 | `incident-report` | academy | `emailFor()` ← `safeguarding.incident_reported` | incident awaiting sign-off — **no child name, no detail** (mandatory) |
 | `staff-notice` | academy | `emailFor()` ← `staff.registration_submitted` / `staff.incident_reported_staff` / `staff.approval_requested` / `staff.expense_submitted`; `safeguarding.emergency_alert` / `concern_raised` / `pickup_blocked` / `late_pickup` / `welfare_check` / `concern_update` | staff: a registration, an approval or an expense waits for review; an incident was reported for a session; a safeguarding notice (also to the guardians it concerns) — **kind only, no child name, no detail** (the incident and safeguarding notices are mandatory) |
-| `event-notice` | academy, or Academorix for account mail | `emailFor()` ← `account.trial_ended` / `subscription_payment_failed` / `operator_action` / `closure_update` / `role_changed` / `organization_member_changed`, `payments.dispute_opened` / `invoice_voided` / `plan_cancelled` / `membership_paused` (`eventNoticeOf` in `notifications/core.ts`); identity sends `account_deletion_requested` / `account_erased` directly (`identity/account-deletion-mail.ts`) | one plain notice (kicker, heading, body, optional one-line summary, one button) in en / ar / ru; **system values only** (plan key, date, amount, role key), never typed text or a child's name |
+| `event-notice` | academy, or Academorix for account mail | `emailFor()` ← `account.trial_ended` / `subscription_payment_failed` / `operator_action` / `closure_update` / `role_changed` / `organization_member_changed` / `requirement_requested`, `payments.dispute_opened` / `invoice_voided` / `plan_cancelled` / `membership_paused` (`eventNoticeOf` in `notifications/core.ts`); identity sends `account_deletion_requested` / `account_erased` directly (`identity/account-deletion-mail.ts`) | one plain notice (kicker, heading, body, optional one-line summary, one button) in en / ar / ru; **system values only** (plan key, date, amount, role key), never typed text or a child's name |
 | `registration-notice` | academy | `people/crm/registrations.ts` (transactional, best effort) | the guardian: request received (also from the public link, no account); declined when the guardian has no account — **no child name, no reason** |
 | `new-message` | academy | `emailFor()` ← `messages.message` / `messages.mention` | a member with no push device: "you have a new message" + link — **never the sender, subject, text or an attachment name**; at most one per thread per hour |
 | `membership-suspended` | academy | `emailFor()` ← `payments.membership_suspended` (commerce `suspension.ts`) | the payer: membership on hold for an unpaid invoice, sessions cancelled (mandatory, no child name) |
@@ -307,6 +307,9 @@ Account mail is academy-framed only for an academy entitled to email branding (`
 
 ### Language
 
+- **Every template is written in all fifteen languages** (en, ar, hi, ur, bn, ml, fil, fa, ru, zh-Hans, fr,
+  es, pt-BR, de, tr): each copy table is a `FullCopy`, so a missing language is a type error, never an
+  English fallback. ar, ur and fa render right to left (ACA-2072).
 - **Account mail** (identity mailer): the request's language (sign-up / reset form) → the account's
   saved `user.locale` (set at account creation from the sign-up's language) → English.
 - **Notification mail** (`emailRecipient()` in `notifications/core.ts`): the guardian's chosen

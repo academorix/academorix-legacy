@@ -5,6 +5,7 @@ import { SCAN_MS } from "./fixture/files";
 import {
   BRAND_LOGO_MAX_BYTES,
   DOWNLOAD_URL_SECONDS,
+  PREVIEW_URL_SECONDS,
   fetchDownload,
   isApiError,
   isCancelled,
@@ -116,9 +117,22 @@ const PNG = bytesOf("not really a png, but the fixture reads bytes, not pictures
 describe("the files registry", () => {
   it("lists the calls in the files domain, the writes as writes and a read as a read", () => {
     expect(OVERSIGHT_DOMAINS).toContain("files");
-    for (const m of ["createUpload", "completeUpload", "getFile", "createDownload", "deleteFile"])
+    for (const m of [
+      "createUpload",
+      "completeUpload",
+      "getFile",
+      "createDownload",
+      "createPreview",
+      "deleteFile",
+    ])
       expect(OVERSIGHT_METHOD_DOMAINS[m as keyof typeof OVERSIGHT_METHOD_DOMAINS]).toBe("files");
-    for (const w of ["createUpload", "completeUpload", "createDownload", "deleteFile"])
+    for (const w of [
+      "createUpload",
+      "completeUpload",
+      "createDownload",
+      "createPreview",
+      "deleteFile",
+    ])
       expect(OVERSIGHT_WRITES).toContain(w);
     expect(OVERSIGHT_WRITES).not.toContain("getFile");
   });
@@ -588,6 +602,72 @@ describe.each(AUTHORITIES)("the scan and the download (%s)", (authorityId) => {
     expect(late).toMatchObject({ code: "permission_denied", reason: "expired" });
   });
 
+  it("records an official's download in the authority's audit log, never the file's name", async () => {
+    const t = make(authorityId);
+    await t.official("chairman");
+    const before = (await t.api.listAuditEntries({ kind: "read" })).total;
+    await t.official("head_of_licensing");
+    const file = await t.scanned("brand_logo_light", "logo.png", "image/png", PNG);
+    await t.api.createDownload({ fileId: file.fileId, idempotencyKey: key() });
+    await t.official("chairman");
+    const after = await t.api.listAuditEntries({ kind: "read", limit: 5 });
+    expect(after.total).toBe(before + 1);
+    expect(after.items[0]!.what.key).toBe("downloaded_file");
+    expect(JSON.stringify(after.items[0])).not.toContain("logo.png");
+  });
+
+  it("previews a brand image for a minute, as a call of its own that is not a download", async () => {
+    const t = make(authorityId);
+    await t.official("chairman");
+    const auditBefore = (await t.api.listAuditEntries({})).total;
+    await t.official("head_of_licensing");
+    const file = await t.scanned("brand_logo_light", "logo.png", "image/png", PNG);
+    const preview = await t.api.createPreview({ fileId: file.fileId, idempotencyKey: key() });
+    expect(preview).toMatchObject({
+      fileId: file.fileId,
+      method: "GET",
+      lastsSeconds: PREVIEW_URL_SECONDS,
+      contentType: "image/png",
+      size: PNG.length,
+    });
+    expect(PREVIEW_URL_SECONDS).toBeLessThan(DOWNLOAD_URL_SECONDS);
+    expect(preview.url).not.toMatch(/^https?:/);
+    // No name and no checksum travel with it, and nothing reaches the audit log.
+    expect(preview).not.toHaveProperty("fileName");
+    expect(preview).not.toHaveProperty("sha256");
+    await t.official("chairman");
+    expect((await t.api.listAuditEntries({})).total).toBe(auditBefore);
+    const blob = await fetchDownload(preview);
+    expect(new Uint8Array(await blob.arrayBuffer())).toEqual(PNG);
+    t.advance(PREVIEW_URL_SECONDS * 1000 + 1);
+    expect(await failure(() => fetchDownload(preview))).toMatchObject({ reason: "expired" });
+  });
+
+  it("previews the brand's images only, and only a clean one the caller may read", async () => {
+    const t = make(authorityId);
+    await t.official("head_of_licensing");
+    const pending = await t.upload("brand_tab_icon", "icon.png", "image/png", PNG);
+    expect(
+      await failure(() => t.api.createPreview({ fileId: pending.fileId, idempotencyKey: key() })),
+    ).toMatchObject({ code: "failed_precondition", reason: "not_clean" });
+    const zones = await t.scanned("boundary_import", "zones.geojson", "application/geo+json", PNG);
+    expect(
+      await failure(() => t.api.createPreview({ fileId: zones.fileId, idempotencyKey: key() })),
+    ).toMatchObject({ code: "failed_precondition", reason: "not_previewable" });
+    expect(
+      isApiError(
+        await failure(() => t.api.createPreview({ fileId: "fil_none", idempotencyKey: key() })),
+        "not_found",
+      ),
+    ).toBe(true);
+    await t.official("inspector");
+    const photo = await t.scanned("visit_photo", "court-four-gate.jpg", "image/jpeg", PNG);
+    // A facility photo is opened through createDownload only.
+    expect(
+      await failure(() => t.api.createPreview({ fileId: photo.fileId, idempotencyKey: key() })),
+    ).toMatchObject({ reason: "not_previewable" });
+  });
+
   it("shows a file only to who may read it", async () => {
     const t = make(authorityId);
     await t.official("head_of_licensing");
@@ -763,48 +843,32 @@ describe.each(AUTHORITIES)("writes that take a file (%s)", (authorityId) => {
     expect(new Uint8Array(await (await fetchDownload(dl)).arrayBuffer())).toEqual(PNG);
   });
 
-  it("checks a visit photo on the server, and a finding keeps the photos it was sent", async () => {
+  it("keeps a visit's photos as objects the server's scan decided, in no order that matters", async () => {
     const t = make(authorityId);
     await t.official("inspector");
     await t.api.startVisit({ inspectionId: ON_SITE, idempotencyKey: key() }).catch(() => undefined);
     const place = await t.upload("visit_photo", "gate-court-4.jpg", "image/jpeg", bytesOf("gate"));
-    // The check waits for the scan.
+    const checklist = await t.api.getVisitChecklist({ inspectionId: ON_SITE });
+    const all = checklist.sections.flatMap((s) => s.items);
+    // The sample visit is on site with one item still to look at (the fence); the others are answered.
+    const item = all.find((i) => i.answer === null)!;
+    // A second item of the visit's own looking, answered already, for the finding at the end.
+    const other = all.find((i) => i.id !== item.id && i.source === "on_site" && !i.recheck)!;
+    // A photo is kept only once the scan has answered.
     expect(
       await failure(() =>
-        t.api.checkVisitPhoto({
+        t.api.answerChecklistItem({
           inspectionId: ON_SITE,
-          fileId: place.fileId,
+          itemId: item.id,
+          answer: "met",
+          photoFileIds: [place.fileId],
           idempotencyKey: key(),
         }),
       ),
     ).toMatchObject({ code: "failed_precondition", reason: "scan_pending" });
     t.advance(SCAN_MS + 1);
-    expect(
-      await t.api.checkVisitPhoto({
-        inspectionId: ON_SITE,
-        fileId: place.fileId,
-        idempotencyKey: key(),
-      }),
-    ).toEqual({ fileName: "gate-court-4.jpg", fileId: place.fileId, result: "kept" });
-    const person = await t.scanned("visit_photo", "player-selfie.jpg", "image/jpeg", bytesOf("p"));
-    expect(
-      await t.api.checkVisitPhoto({
-        inspectionId: ON_SITE,
-        fileId: person.fileId,
-        idempotencyKey: key(),
-      }),
-    ).toMatchObject({ fileId: person.fileId, result: "person_possible" });
-    // The old name path still answers as it did.
-    expect(
-      await t.api.checkVisitPhoto({
-        inspectionId: ON_SITE,
-        fileName: "gate.jpg",
-        idempotencyKey: key(),
-      }),
-    ).toEqual({ fileName: "gate.jpg", result: "kept" });
     // Neither a refused photo nor somebody else's file can be recorded.
-    const checklist = await t.api.getVisitChecklist({ inspectionId: ON_SITE });
-    const item = checklist.sections.flatMap((s) => s.items).find((i) => i.answer === null)!;
+    const person = await t.scanned("visit_photo", "player-selfie.jpg", "image/jpeg", bytesOf("p"));
     expect(
       await failure(() =>
         t.api.answerChecklistItem({
@@ -820,12 +884,49 @@ describe.each(AUTHORITIES)("writes that take a file (%s)", (authorityId) => {
       inspectionId: ON_SITE,
       itemId: item.id,
       answer: "met",
+      photos: ["fence-court-4.jpg"],
       photoFileIds: [place.fileId],
       idempotencyKey: key(),
     });
     const row = answered.sections.flatMap((s) => s.items).find((i) => i.id === item.id)!;
-    expect(row.photos).toEqual(["gate-court-4.jpg"]);
-    expect(row.photoFileIds).toEqual([place.fileId]);
+    // One object per photo: the file with its id and scan, the name the device recorded with none.
+    expect(row.photoList).toHaveLength(2);
+    expect(row.photoList).toContainEqual({
+      name: "gate-court-4.jpg",
+      fileId: place.fileId,
+      state: "clean",
+    });
+    expect(row.photoList).toContainEqual({ name: "fence-court-4.jpg", state: "clean" });
+    // The old read fields are gone: nothing is read by the order of two lists.
+    expect(row).not.toHaveProperty("photos");
+    expect(row).not.toHaveProperty("photoFileIds");
+    // Sending the answer again from the list keeps every photo, whatever order they come in.
+    const again = await t.api.answerChecklistItem({
+      inspectionId: ON_SITE,
+      itemId: item.id,
+      answer: "met",
+      photos: row.photoList.filter((p) => !p.fileId).map((p) => p.name),
+      photoFileIds: row.photoList.flatMap((p) => (p.fileId ? [p.fileId] : [])),
+      idempotencyKey: key(),
+    });
+    const kept = again.sections.flatMap((s) => s.items).find((i) => i.id === item.id)!;
+    expect([...kept.photoList].sort((a, b) => a.name.localeCompare(b.name))).toEqual(
+      [...row.photoList].sort((a, b) => a.name.localeCompare(b.name)),
+    );
+    // A finding keeps its photos the same way.
+    const found = await t.api.recordFinding({
+      inspectionId: ON_SITE,
+      itemId: other.id,
+      // Never below the pack's floor, whatever the item's: the highest severity.
+      severity: "critical",
+      what: "The gate does not latch.",
+      photoFileIds: [place.fileId],
+      idempotencyKey: key(),
+    });
+    expect(found.findings.at(-1)!.photoList).toEqual([
+      { name: "gate-court-4.jpg", fileId: place.fileId, state: "clean" },
+    ]);
+    expect(found.findings.at(-1)).not.toHaveProperty("photos");
   });
 
   it("keeps the quick note's photo as a file and refuses a person in it", async () => {
@@ -1004,20 +1105,6 @@ describe.each(AUTHORITIES)("writes that take a file (%s)", (authorityId) => {
       "image/jpeg",
       bytesOf("c"),
     );
-    expect(
-      await t.api.checkFindingPhoto({
-        findingId: finding.id,
-        fileId: place.fileId,
-        idempotencyKey: key(),
-      }),
-    ).toEqual({ fileId: place.fileId, accepted: true });
-    expect(
-      await t.api.checkFindingPhoto({
-        findingId: finding.id,
-        fileId: person.fileId,
-        idempotencyKey: key(),
-      }),
-    ).toEqual({ fileId: person.fileId, accepted: false, reason: "person_in_photo" });
     // Another academy's session cannot use the file.
     const refused = await failure(() =>
       t.api.replyToFinding({

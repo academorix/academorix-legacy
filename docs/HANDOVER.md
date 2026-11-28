@@ -13,7 +13,7 @@ Update it when the state changes, and keep the date line current.
 
 ## 0. Start here: OpenCode takeover (18 Oct 2026, evening)
 
-**Paste-ready prompts** for working through every Linear issue (In Review, In Progress, Backlog, by phase) are in **`docs/OPENCODE-PROMPTS.md`**.
+**Paste-ready prompts** for working through every Linear issue (In Review, In Progress, Backlog, by phase) are in **`docs/history/OPENCODE-PROMPTS.md`**.
 
 Claude stopped all its background work so OpenCode can take over, to save credit. Nothing is running for Academorix except the scheduled Buffer queue (Mon 05:00 GST). Old run 4 may still be going: the owner stops `implement-run4` in the Claude app.
 
@@ -44,7 +44,7 @@ Claude stopped all its background work so OpenCode can take over, to save credit
 6. **Settings slices.** Branch `bl/settings-1-keys` (WIP commit `413b0e38`, unreviewed) holds slice 1, the 24 v1.0 keys, partly done.
    - **To finish:** complete slice 1, then slices 2 → 3–6 → 7 → 8–13 per `docs/plans/settings-magento-audit-2026-10-18.md` §6, on stacked branches `bl/settings-<n>-<name>`.
    - **Defaults:** VAT-inclusive is the confirmed default. Slice 2 (numbering) changes invoice numbering in the money tables: careful review, idempotent backfill, never renumber issued documents.
-7. **Frontend deploys** (CI, §5.4): `frontends.yml` with `env=staging`, then the CORS edit (row 20.37), then `env=prod target=all` (waits for the owner's `production` approval). The checks are in `docs/releases/v1.0.0.md`.
+7. **Frontend deploys** (CI, §5.4): `frontends.yml` with `env=staging`, then the CORS edit (row 20.37), then `env=prod target=all` (waits for the owner's `production` approval). The checks are in `docs/release/v1.0.0.md`.
 8. **Mobile release:**
    - check that the EAS production build of `8e5d5495` succeeded;
    - upload the `.aab` to Play Internal testing by hand;
@@ -76,7 +76,7 @@ Claude stopped all its background work so OpenCode can take over, to save credit
 
 | Item | Where | State and what to do |
 | --- | --- | --- |
-| **Phase 2: tests and fixes** | Background agent of the coordinator session | **Open: #627** (API e2e coach fixes: enrollments under the coach's team, dev-seed coach credentials, series time) and **#626** (release-record host checks), merging once their suites pass on a box. **Owner-run:** `bash tools/scripts/seed-env.sh staging --reset` needs the staging SeedKey from Infisical; the full-cycle and prod sign-in need demo passwords. Backend `encore test`: 2,328 pass, 1 flaky. API e2e: 21 failures. Console e2e: 126 pass / 138 fail; the tours-off fix is in #617 but has not been re-run. `act`: 1 of 3 runnable jobs. Its last brief: run every suite on the EC2 boxes against `f17d68d9` and fix the API and console e2e failures. On staging: seed, smoke checklist and the full cycle for each role. On prod: a read-only smoke. Results go in `docs/releases/v1.0.0.md` |
+| **Phase 2: tests and fixes** | Background agent of the coordinator session | **Open: #627** (API e2e coach fixes: enrollments under the coach's team, dev-seed coach credentials, series time) and **#626** (release-record host checks), merging once their suites pass on a box. **Owner-run:** `bash tools/scripts/seed-env.sh staging --reset` needs the staging SeedKey from Infisical; the full-cycle and prod sign-in need demo passwords. Backend `encore test`: 2,328 pass, 1 flaky. API e2e: 21 failures. Console e2e: 126 pass / 138 fail; the tours-off fix is in #617 but has not been re-run. `act`: 1 of 3 runnable jobs. Its last brief: run every suite on the EC2 boxes against `f17d68d9` and fix the API and console e2e failures. On staging: seed, smoke checklist and the full cycle for each role. On prod: a read-only smoke. Results go in `docs/release/v1.0.0.md` |
 | **Settings run** | Workflow `wf_da1644f5-163`, script `settings-v1-slices.js` | Builds the 13 slices of the settings audit (PR #593) on **stacked branches** `bl/settings-*`: v1.0 slices 1–7, v1.1 slices 8–12, Later slice 13. **At the time of writing, slice 1 had started but not finished after a long time. Check the journal.** If it's stuck, resume it with `resumeFromRunId` or re-launch it |
 | **Run 4** (`implement-run4`, `wf_efd9c43f-541`) | Started before a session reload, so it can't be stopped from the coordinator session | **The owner has to stop it** in the app's workflows view. It builds v1.2 and Later rows; about 130 agents have started. Its PRs stay as drafts |
 | **Mobile agent** | Background agent | Preparing the store-screenshot capture: installs the e2e simulator build `9ad80ddb`, checks that it points at staging, and gives the owner one command. Play Console won't save the listing without screenshots |
@@ -124,7 +124,7 @@ Claude stopped all its background work so OpenCode can take over, to save credit
   - a service account for EAS auto-submit.
 - **Fill real values for the 19 secrets set empty** (§6.1), when each feature is wanted.
 - **Expo:** disconnect the GitHub build trigger on expo.dev (project → GitHub). Branches cut before `f17d68d9` still contain the old e2e trigger.
-- **Encore:** relink the app to `figentra/academorix` (row 18.1). Deploys work today through `backend.yml` (§5.4), which rolls out by commit SHA.
+- **Encore:** relink the app to `academorix/academorix-legacy` (row 18.1). Deploys work today through `backend.yml` (§5.4), which rolls out by commit SHA.
 
 ---
 
@@ -254,7 +254,7 @@ Rule (owner's `secrets.md`): **setting, copying or reading a secret value is a h
 | Workflow runs | `~/.claude/projects/-Users-akouta-Projects-academorix/<session>/subagents/workflows/<run-id>/journal.jsonl`; one `result` line per item |
 | Machine load | `/tmp/figentra-resources.log` |
 | Coordination | Slack #claude-coord (C0C9WPEK0TX). Marketing: #acx-marketing. Blockers: #acx-blockers |
-| Release record | `docs/releases/v1.0.0.md` |
+| Release record | `docs/release/v1.0.0.md` |
 | Owner decisions (pricing, access and money flows, product; the only copy) | `docs/runbooks/owner-decisions-2026-10-18.md` (plus the memory file `owner-decisions-2026-10-18.md`) |
 | Phases and plan | Linear projects v1.0, v1.1, v1.2, Later; `REMAINING-TASKS.md`; sync report `docs/archive/2026/sync-report-2026-10-18.md` |
 | Mobile publishing | `docs/blueprints/mobile-app-publishing.md`, `apps/mobile/store/PLAY-CONSOLE.md`, `apps/mobile/store/APP-PRIVACY.md` |

@@ -409,7 +409,8 @@ describe("the medical card", () => {
     const emergencyOnly = (v: Awaited<ReturnType<typeof medical.medicalCard>>) => {
       expect(v.access).toMatchObject({ allowed: true, basis: "on_duty" });
       expect(v.cardScope).toBe("emergency");
-      expect(v.access.reason).toContain("Medical sharing");
+      // ACA-2151: the reason is the server basis alone; the held-back line is gone, clients word cardScope.
+      expect(v.access.reason).toBe("On duty for this session");
       expect(v.card?.allergies.map((x) => x.name)).toEqual(["Peanuts"]);
       expect(v.card?.allergies[0]?.action).toBe("Adrenaline pen in the kit bag");
       expect(v.card?.emergencyContacts.map((x) => x.name)).toEqual(["Sara Parent"]);
@@ -685,5 +686,52 @@ describe("profile, clinical notes and clearances", () => {
     expect(
       await code(medical.teamMedicalStatus({ teamId: w.u12.id }, { authData: w.headCoach })),
     ).toBe("not_found");
+  });
+
+  it("F-10: the roster's clinical read is audited per athlete and reaches each family's log", async () => {
+    const audits = vi.spyOn(auditRecorded, "publish");
+    const accessed = vi.spyOn(medicalAccessed, "publish");
+    try {
+      const r = await medical.medicalRoster({}, { authData: w.medic });
+      expect(r.clinical).toBe(true);
+      const viewed = audits.mock.calls
+        .map(([m]) => m)
+        .filter(
+          (m) =>
+            m.action === "record.viewed" &&
+            m.actor.userId === w.medic.userID &&
+            m.target.type === "medical_profile",
+        );
+      // One entry per listed athlete, never one "roster" entry.
+      expect(viewed.map((m) => m.target.id).sort()).toEqual(r.rows.map((x) => x.athleteId).sort());
+      expect(viewed.every((m) => m.target.athleteId === m.target.id)).toBe(true);
+      expect(viewed.some((m) => m.target.id === "roster")).toBe(false);
+      const msgs = accessed.mock.calls
+        .map(([m]) => m)
+        .filter((m) => m.actorUserId === w.medic.userID);
+      expect(msgs.map((m) => m.athleteId)).toContain(adam);
+      const mine = msgs.find((m) => m.athleteId === adam)!;
+      await onMedicalAccessed(mine);
+      const log = await safety.accessLog({ athleteId: adam }, { authData: w.guardian });
+      expect(
+        log.entries.some(
+          (e) => e.actorUserId === w.medic.userID && e.reason === "Medical staff (medical roster)",
+        ),
+      ).toBe(true);
+
+      // A coach's roster carries no clinical column: nothing is logged as a record read.
+      audits.mockClear();
+      accessed.mockClear();
+      await medical.medicalRoster({}, { authData: w.headCoach });
+      expect(
+        audits.mock.calls.some(
+          ([m]) => m.action === "record.viewed" && m.actor.userId === w.headCoach.userID,
+        ),
+      ).toBe(false);
+      expect(accessed).not.toHaveBeenCalled();
+    } finally {
+      audits.mockRestore();
+      accessed.mockRestore();
+    }
   });
 });

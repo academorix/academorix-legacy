@@ -5,12 +5,13 @@ import {
   parseDateTime,
   toCalendarDateTime,
 } from "@internationalized/date";
-import { Button, Description, FieldError, Label, TextField } from "heroui-native";
+import { Button } from "heroui-native";
 import { DateTimePicker } from "heroui-native-pro";
 import { CalendarPlus, X } from "lucide-react-native";
 import { View } from "react-native";
 
 import { GoalDateField } from "@/components/goals/goal-date-field";
+import { DateField } from "@/components/ui/date-field";
 import { Icon } from "@/components/ui/icon";
 import { useI18n } from "@/lib/i18n";
 
@@ -63,78 +64,79 @@ export function NativeDateField({
   const shown = date ? formatter.format(date) : null;
 
   return (
-    <TextField isInvalid={Boolean(error)} isRequired={f.required}>
-      {/* A picked date's Pro field carries its own label. */}
-      {withTime || date === null ? <Label>{f.label}</Label> : null}
-      <View className="min-h-12 flex-row items-end gap-2">
-        {date === null ? (
-          <Button
-            variant="secondary"
-            size="sm"
-            onPress={() => emit(new Date())}
-            accessibilityLabel={t("mobile.dateField.addA11y", { label: f.label })}
-          >
-            <Icon as={CalendarPlus} size={16} />
-            <Button.Label className="font-body-semibold">{t("mobile.dateField.add")}</Button.Label>
-          </Button>
-        ) : !withTime ? (
-          <View className="flex-1">
-            <GoalDateField
-              label={f.label}
-              value={toIsoDay(date)}
-              onChange={(day) => {
-                onChange(day);
-                onBlur();
-              }}
-            />
-          </View>
-        ) : (
-          <DateTimePicker
-            value={toLocalOption(date, shown ?? "")}
-            onValueChange={(o) => {
-              if (o) emit(parseDateTime(o.value).toDate(getLocalTimeZone()));
-            }}
-            isInvalid={Boolean(error)}
-            locale={locale}
-            formatDateTime={(d) => formatter.format(d.toDate(getLocalTimeZone()))}
-            className="flex-1"
-          >
-            <DateTimePicker.Select>
-              <DateTimePicker.Trigger
-                accessibilityLabel={t("mobile.dateField.changeA11y", {
-                  label: f.label,
-                  value: shown ?? "",
-                })}
-              >
-                <DateTimePicker.Value className="font-body-semibold text-base text-foreground" />
-                <DateTimePicker.TriggerIndicator />
-              </DateTimePicker.Trigger>
-              <DateTimePicker.Portal>
-                <DateTimePicker.Overlay />
-                <DateTimePicker.Content presentation="bottom-sheet">
-                  <DateTimePicker.Wheel />
-                </DateTimePicker.Content>
-              </DateTimePicker.Portal>
-            </DateTimePicker.Select>
-          </DateTimePicker>
-        )}
-        {date !== null && !f.required ? (
-          <Button
-            variant="ghost"
-            size="sm"
-            isIconOnly
-            onPress={() => {
-              onChange("");
+    <DateField
+      label={f.label}
+      // A picked date's Pro field carries its own label.
+      hideLabel={!withTime && date !== null}
+      required={f.required}
+      error={error}
+      description={f.description}
+    >
+      {date === null ? (
+        <Button
+          variant="secondary"
+          size="sm"
+          onPress={() => emit(new Date())}
+          accessibilityLabel={t("mobile.dateField.addA11y", { label: f.label })}
+        >
+          <Icon as={CalendarPlus} size={16} />
+          <Button.Label className="font-body-semibold">{t("mobile.dateField.add")}</Button.Label>
+        </Button>
+      ) : !withTime ? (
+        <View className="flex-1">
+          <GoalDateField
+            label={f.label}
+            value={toIsoDay(date)}
+            onChange={(day) => {
+              onChange(day);
               onBlur();
             }}
-            accessibilityLabel={t("mobile.dateField.clearA11y", { label: f.label })}
-          >
-            <Icon as={X} size={16} color="muted" />
-          </Button>
-        ) : null}
-      </View>
-      {f.description ? <Description>{f.description}</Description> : null}
-      {error ? <FieldError>{error}</FieldError> : null}
-    </TextField>
+          />
+        </View>
+      ) : (
+        <DateTimePicker
+          value={toLocalOption(date, shown ?? "")}
+          onValueChange={(o) => {
+            if (o) emit(parseDateTime(o.value).toDate(getLocalTimeZone()));
+          }}
+          isInvalid={Boolean(error)}
+          locale={locale}
+          formatDateTime={(d) => formatter.format(d.toDate(getLocalTimeZone()))}
+          className="flex-1"
+        >
+          <DateTimePicker.Select>
+            <DateTimePicker.Trigger
+              accessibilityLabel={t("mobile.dateField.changeA11y", {
+                label: f.label,
+                value: shown ?? "",
+              })}
+            >
+              <DateTimePicker.Value className="font-body-semibold text-base text-foreground" />
+              <DateTimePicker.TriggerIndicator />
+            </DateTimePicker.Trigger>
+            <DateTimePicker.Portal>
+              <DateTimePicker.Overlay />
+              <DateTimePicker.Content presentation="bottom-sheet">
+                <DateTimePicker.Wheel />
+              </DateTimePicker.Content>
+            </DateTimePicker.Portal>
+          </DateTimePicker.Select>
+        </DateTimePicker>
+      )}
+      {date !== null && !f.required ? (
+        <Button
+          variant="ghost"
+          size="sm"
+          isIconOnly
+          onPress={() => {
+            onChange("");
+            onBlur();
+          }}
+          accessibilityLabel={t("mobile.dateField.clearA11y", { label: f.label })}
+        >
+          <Icon as={X} size={16} color="muted" />
+        </Button>
+      ) : null}
+    </DateField>
   );
 }

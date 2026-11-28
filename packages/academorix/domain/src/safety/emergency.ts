@@ -24,6 +24,11 @@ export interface EmergencyRecipient {
   /** The children this guardian was told about. */
   athleteIds: readonly Id<"athlete">[];
   ack: { at: Iso; status: AckStatus; note: string | null } | null;
+  /**
+   * "not_delivered": the alert could not be delivered to them (their emergency push failed, the
+   * one automatic re-send too) and they have not acknowledged (ACA-2242). Set by the server only.
+   */
+  delivery?: "not_delivered" | null;
 }
 
 export interface EmergencyBroadcast {
@@ -77,6 +82,8 @@ export interface RollCall {
   total: number;
   acknowledged: number;
   needHelp: number;
+  /** Recipients the alert could not be delivered to who have not acknowledged (server only). */
+  notDelivered?: number;
   pending: EmergencyRecipient[];
   /** 0–1 */
   rate: number;

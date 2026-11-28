@@ -1,0 +1,173 @@
+{
+  "$comment": "Better Stack uptime monitors and heartbeats for Academorix (ACA-8, docs/runbooks/incident.md §1). The source of truth: scripts/betterstack-sync.mjs plans and applies it (dry run by default, never deletes) and scripts/post-deploy-smoke.mjs probes the same checks after a deploy. Names only, no token or heartbeat URL.",
+  "alertPolicy": {
+    "$comment": "CTO decision on ACA-8 (26 Nov): confirm a failure from at least 2 regions before an incident opens; production pages the on-call (the owner, interim until FIG-83) by phone call and email; staging by email and push only.",
+    "regions": ["eu", "us", "as", "au"],
+    "checkFrequency": 180,
+    "requestTimeout": 30,
+    "recoveryPeriod": 180,
+    "confirmationPeriod": 60,
+    "notify": {
+      "prod": { "call": true, "sms": false, "email": true, "push": false },
+      "staging": { "call": false, "sms": false, "email": true, "push": true }
+    }
+  },
+  "monitors": [
+    {
+      "key": "web",
+      "env": "prod",
+      "surface": "web",
+      "name": "Academorix website",
+      "url": "https://academorix.com",
+      "type": "status"
+    },
+    {
+      "key": "console",
+      "env": "prod",
+      "surface": "console",
+      "name": "Academorix console",
+      "url": "https://console.academorix.com",
+      "type": "status"
+    },
+    {
+      "key": "api",
+      "env": "prod",
+      "surface": "api",
+      "name": "Academorix API",
+      "url": "https://api.academorix.com/health",
+      "type": "status"
+    },
+    {
+      "key": "api-deep",
+      "env": "prod",
+      "surface": "api",
+      "name": "Academorix API deep health",
+      "url": "https://api.academorix.com/health/deep",
+      "type": "keyword",
+      "keyword": "\"ok\":true"
+    },
+    {
+      "key": "sign-in",
+      "env": "prod",
+      "surface": "api",
+      "name": "Academorix sign-in",
+      "url": "https://api.academorix.com/auth/ok",
+      "type": "keyword",
+      "keyword": "\"ok\":true"
+    },
+    {
+      "key": "ops",
+      "env": "prod",
+      "surface": "ops",
+      "name": "Academorix ops console (internal)",
+      "url": "https://ops.academorix.com",
+      "type": "status"
+    },
+    {
+      "key": "help",
+      "env": "prod",
+      "surface": "help",
+      "name": "Academorix help centre",
+      "url": "https://help.academorix.com",
+      "type": "status"
+    },
+    {
+      "key": "sites",
+      "env": "prod",
+      "surface": "sites",
+      "name": "Academorix academy websites",
+      "url": "https://uptime-check.academorix.site/",
+      "type": "expected_status_code",
+      "expectedStatusCodes": [404],
+      "$comment": "A slug no academy holds: the sites Worker answers its own not-found page, so 404 proves the wildcard route and the Worker serve."
+    },
+    {
+      "key": "web",
+      "env": "staging",
+      "surface": "web",
+      "name": "Academorix website (staging)",
+      "url": "https://staging.academorix.com",
+      "type": "status"
+    },
+    {
+      "key": "console",
+      "env": "staging",
+      "surface": "console",
+      "name": "Academorix console (staging)",
+      "url": "https://staging.console.academorix.com",
+      "type": "status"
+    },
+    {
+      "key": "api",
+      "env": "staging",
+      "surface": "api",
+      "name": "Academorix API (staging)",
+      "url": "https://staging.api.academorix.com/health",
+      "type": "status"
+    },
+    {
+      "key": "api-deep",
+      "env": "staging",
+      "surface": "api",
+      "name": "Academorix API deep health (staging)",
+      "url": "https://staging.api.academorix.com/health/deep",
+      "type": "keyword",
+      "keyword": "\"ok\":true"
+    },
+    {
+      "key": "sign-in",
+      "env": "staging",
+      "surface": "api",
+      "name": "Academorix sign-in (staging)",
+      "url": "https://staging.api.academorix.com/auth/ok",
+      "type": "keyword",
+      "keyword": "\"ok\":true"
+    },
+    {
+      "key": "ops",
+      "env": "staging",
+      "surface": "ops",
+      "name": "Academorix ops console (staging)",
+      "url": "https://staging.ops.academorix.com",
+      "type": "status"
+    },
+    {
+      "key": "help",
+      "env": "staging",
+      "surface": "help",
+      "name": "Academorix help centre (staging)",
+      "url": "https://staging.help.academorix.com",
+      "type": "status"
+    },
+    {
+      "key": "sites",
+      "env": "staging",
+      "surface": "sites",
+      "name": "Academorix academy websites (staging)",
+      "url": "https://uptime-check.academorix.online/",
+      "type": "expected_status_code",
+      "expectedStatusCodes": [404]
+    }
+  ],
+  "heartbeats": [
+    {
+      "$comment": "Production only: the URLs are the Encore secrets BetterStackHeartbeat* (services/README.md), set by a human; staging sets none.",
+      "name": "Academorix notifications sender",
+      "secret": "BetterStackHeartbeatNotifications",
+      "period": 300,
+      "grace": 300
+    },
+    {
+      "name": "Academorix emergency alerts sender",
+      "secret": "BetterStackHeartbeatEmergency",
+      "period": 300,
+      "grace": 120
+    },
+    {
+      "name": "Academorix scheduled jobs",
+      "secret": "BetterStackHeartbeatScheduler",
+      "period": 3600,
+      "grace": 600
+    }
+  ]
+}

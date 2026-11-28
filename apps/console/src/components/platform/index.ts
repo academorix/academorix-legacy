@@ -84,6 +84,8 @@ export { classifyError, ERROR_CATEGORIES, type ErrorAction, type ErrorCategory }
 export { useFieldErrors } from "./use-field-errors";
 export { errorSentence, notify, type NotifyOptions } from "./notify";
 export { NotifyBridge } from "./notify-bridge";
+export { FeedbackSettingsSync } from "./feedback-settings-sync";
+export { useOptimisticCachePatch, useOptimisticOverlay, type CachedList } from "./optimistic";
 export { Notice, NOTICE_KINDS, type NoticeKind, type NoticeProps } from "./notice";
 export { PageTitle } from "./page-title";
 export { SubPageHeader } from "./sub-page-header";
@@ -131,4 +133,15 @@ export { AiStatus, type AiState } from "./ai-status";
 export { AiThinking } from "./ai-thinking";
 export { LogoHandover } from "./logo-handover";
 export { Figure, MONO, TABULAR, type FigureProps } from "./figure";
+// SchemaForm renders a `defineForm` definition (ACA-166): screens import it from here.
+export {
+  SchemaField,
+  SchemaForm,
+  type FieldBinding,
+  type FieldBindings,
+  type SchemaFormOutput,
+  type SchemaFormProps,
+  type SchemaFormState,
+} from "./schema-form";
 export * from "./actions";
+export * from "./work-surface";

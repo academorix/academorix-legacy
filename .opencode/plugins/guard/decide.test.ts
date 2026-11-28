@@ -46,8 +46,16 @@ test("denies environment dumps and secret CLIs", () => {
     "sh -x /Users/me/Projects/academorix/.agents/bin/sync-secrets.sh",
     "~/.local/bin/ci-box put-env HEROUI_AUTH_TOKEN /agents",
     "bash tools/bots/register.sh",
+    "bash tools/scripts/secrets/sync-to-eas.sh HEROUI_AUTH_TOKEN",
+    "bash tools/scripts/secrets/sync-to-github.sh prod repo TURBO_API",
+    "bash tools/scripts/secrets/sync-edge-secret.sh staging",
+    "bash tools/scripts/secrets/sync.sh prod --apply",
+    "cd tools/scripts/secrets && bash sync.sh dev --apply",
+    "./sync.sh staging --apply",
+    "SECRETS_SYNC_CONFIRM=prod bash tools/scripts/secrets/sync.sh prod",
   ])
     assert.equal(kind(c), "deny", c);
+  assert.equal(kind("bash tools/scripts/secrets/sync.sh staging --target worker"), "allow");
   assert.equal(kind("infisical secrets get FOO --silent"), "allow");
   assert.equal(kind("env FOO=1 node x.js"), "allow");
   assert.equal(kind("echo $HOME"), "allow");

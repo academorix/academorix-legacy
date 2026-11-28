@@ -14,6 +14,7 @@ import { recordChanged } from "../live/events";
 import { getOrm } from "./orm";
 import {
   MAX_LINK_USER_IDS,
+  _resetStaffPhotoLinks,
   _staffPhotoRace,
   onStaffPhotoAccountErased,
   onStaffPhotoGrantChanged,
@@ -296,6 +297,23 @@ describe("review, links and the audit", () => {
     expect(approve.changes).toContainEqual(
       expect.objectContaining({ field: "selfApproved", after: false }),
     );
+  });
+
+  it("a link still good for more than 30 seconds is handed out again; a forgotten one is signed anew (PL-6)", async () => {
+    // The approved photo of `desk` (the test above approved the first one).
+    _resetStaffPhotoLinks();
+    const one = (await links(guardianA, [desk.userId]))[0]!;
+    const two = (await links(guardianA, [desk.userId]))[0]!;
+    // Same link and the same expiry: the screen refresh did not sign again.
+    expect(two.url).toBe(one.url);
+    expect(two.expiresAt).toBe(one.expiresAt);
+    // It is still a short link: five minutes at most.
+    expect(new Date(one.expiresAt).getTime() - Date.now()).toBeLessThanOrEqual(5 * 60_000 + 2000);
+    // Forgotten (or expired), it is signed again.
+    // (The local bucket's links carry no time, so the new expiry is what shows it.)
+    await new Promise((r) => setTimeout(r, 10));
+    _resetStaffPhotoLinks();
+    expect((await links(guardianA, [desk.userId]))[0]!.expiresAt).not.toBe(one.expiresAt);
   });
 
   it("reject needs a reason and deletes the waiting file; the approved photo stays", async () => {
@@ -1311,5 +1329,81 @@ describe("final check (c): links are never cached", () => {
     const r = await tenancy.staffPhotoLinks({ userIds: [C.userId] }, as(guardianA));
     expect(r.links).toHaveLength(1);
     expect((r as unknown as { cacheControl?: string }).cacheControl).toBe("private, no-store");
+  });
+});
+
+describe("SP-8: a staff member removes their own approved photo", () => {
+  const removeMine = (who: AuthData, idempotencyKey = idem()) =>
+    tenancy.removeMyStaffPhoto({ idempotencyKey }, as(who));
+
+  it("deletes the approved file at once, with no reviewer step; the audit carries ids only", async () => {
+    const M = await approvedStaff(A, admin.auth, "coach", "Mona Mine");
+    expect(await links(guardianA, [M.userId])).toHaveLength(1);
+    const audits = vi.spyOn(auditRecorded, "publish");
+
+    const key = idem();
+    const after = await removeMine(M.auth, key);
+    expect(after).toMatchObject({ status: "missing", approved: null, pending: null });
+    expect(await links(guardianA, [M.userId])).toEqual([]);
+    expect(await fileExists(admin.auth, M.file)).toBe(false);
+
+    const removed = audits.mock.calls.filter(
+      ([m]) => m.action === "staff_photo.removed" && m.target.id === M.staffId,
+    );
+    expect(removed).toHaveLength(1);
+    const event = removed[0]![0];
+    expect(event.changes).toContainEqual(
+      expect.objectContaining({ field: "byOwner", after: true }),
+    );
+    expect(event.changes).toContainEqual(
+      expect.objectContaining({ field: "status", before: "approved", after: "missing" }),
+    );
+    expect(event.target.label ?? null).toBeNull();
+    expect(JSON.stringify(event)).not.toMatch(/fil_|Mona/);
+
+    // A retry and a second removal change nothing and record nothing more.
+    expect((await removeMine(M.auth, key)).status).toBe("missing");
+    expect((await removeMine(M.auth)).status).toBe("missing");
+    expect(
+      audits.mock.calls.filter(
+        ([m]) => m.action === "staff_photo.removed" && m.target.id === M.staffId,
+      ),
+    ).toHaveLength(1);
+
+    // A new photo is reviewed again, as before.
+    const next = await upload(M.auth);
+    expect((await submit(M.auth, next)).status).toBe("pending");
+    expect(await links(guardianA, [M.userId])).toEqual([]);
+    await review(admin.auth, M.staffId, next, "approve");
+    expect(await links(guardianA, [M.userId])).toHaveLength(1);
+  });
+
+  it("a photo still waiting stays waiting; only the approved one goes", async () => {
+    const W = await approvedStaff(A, admin.auth, "front_desk", "Wael Waiting");
+    const waiting = await upload(W.auth);
+    await submit(W.auth, waiting);
+    const after = await removeMine(W.auth);
+    expect(after.approved).toBeNull();
+    expect(after.status).toBe("pending");
+    expect(after.pending).not.toBeNull();
+    expect(await fileExists(admin.auth, W.file)).toBe(false);
+    expect(await fileExists(admin.auth, waiting)).toBe(true);
+    expect((await queue(admin.auth, "pending")).rows.map((r) => r.staffId)).toContain(W.staffId);
+  });
+
+  it("someone with nothing to remove (a guardian, no photo) gets their view, nothing changes", async () => {
+    const audits = vi.spyOn(auditRecorded, "publish");
+    expect((await removeMine(guardianA)).eligible).toBe(false);
+    const bare = await member(A, "coach", "Nadia Nophoto");
+    expect((await removeMine(bare.auth)).status).toBe("missing");
+    expect(audits.mock.calls.filter(([m]) => m.action === "staff_photo.removed")).toEqual([]);
+  });
+
+  it("never touches another staff member's photo", async () => {
+    const Other = await approvedStaff(A, admin.auth, "coach", "Omar Other");
+    const Me = await approvedStaff(A, admin.auth, "coach", "Maya Me");
+    await removeMine(Me.auth);
+    expect(await links(guardianA, [Other.userId])).toHaveLength(1);
+    expect(await fileExists(admin.auth, Other.file)).toBe(true);
   });
 });

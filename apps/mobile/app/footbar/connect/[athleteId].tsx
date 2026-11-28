@@ -1,16 +1,16 @@
-import { isApiError } from "@academorix/api";
+import { isApiError, stableErrorCode } from "@academorix/api";
 import {
   useConfirmFootbarConnect,
   useConnectFootbar,
   useFootbarStatus,
 } from "@academorix/api/react";
-import type { Id } from "@academorix/domain";
+import { FOOTBAR_CONSENT_TEXT_VERSION, type Id } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
 import * as Linking from "expo-linking";
 import { router, useLocalSearchParams } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { Button, ListGroup } from "heroui-native";
-import { Activity, Clock, ShieldCheck, Trash2, Watch } from "lucide-react-native";
+import { Activity, Clock, ShieldCheck, Star, Trash2, Watch } from "lucide-react-native";
 import { useState } from "react";
 import { ScrollView, Text, View, type ViewProps } from "react-native";
 import type { LucideIcon } from "lucide-react-native";
@@ -54,6 +54,12 @@ export default function FootbarConnectSheet() {
 
   const fail = (e: unknown) => {
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+    // The words on this screen are older than the server's (ACA-934): say so in the member's
+    // language; agreeing again needs the updated app.
+    if (stableErrorCode(e) === "wearables_consent_wording_changed") {
+      setError(t("error.code.wearables_consent_wording_changed"));
+      return;
+    }
     setError(isApiError(e) ? e.message : t("mobile.auth.error.generic"));
   };
 
@@ -65,7 +71,12 @@ export default function FootbarConnectSheet() {
       return;
     }
     try {
-      const start = await connect.mutateAsync({ athleteId, consent: true });
+      const start = await connect.mutateAsync({
+        athleteId,
+        consent: true,
+        // The version of the words above, recorded with the consent (ACA-934).
+        shownTextVersion: FOOTBAR_CONSENT_TEXT_VERSION,
+      });
       let state = start.state;
       if (!start.sandbox) {
         // ASWebAuthenticationSession / Custom Tab: an ephemeral session, so no Footbar cookie
@@ -112,6 +123,7 @@ export default function FootbarConnectSheet() {
         <Eyebrow className="px-1">{t("mobile.footbar.connect.whatShared")}</Eyebrow>
         <View className="gap-3 rounded-md border border-border bg-surface p-4">
           <Point icon={Activity}>{t("mobile.footbar.connect.pointStats")}</Point>
+          <Point icon={Star}>{t("mobile.footbar.connect.pointRating", { name: first })}</Point>
           <Point icon={Watch}>{t("mobile.footbar.connect.pointTrackers", { name: first })}</Point>
           <Point icon={Clock}>{t("mobile.footbar.connect.pointDisconnect")}</Point>
           <Point icon={Trash2}>

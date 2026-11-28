@@ -13,7 +13,9 @@ import type {
   SetAiPreferencesInput,
   DeleteAssistantThreadInput,
   RenameAssistantThreadInput,
+  ResetPlatformGuideInput,
   SaveGuideInput,
+  SavePlatformGuideInput,
   SetAssistantWorkflowInput,
   EditTermDraftInput,
   SetTermDraftStatusInput,
@@ -58,6 +60,7 @@ export const assistantKeys = {
   allowances: ["assistant", "ai-credits", "allowances"] as const,
   operatorSpend: (months: number) => ["assistant", "ai-operator", "spend", months] as const,
   operatorFeedback: (days: number) => ["assistant", "ai-operator", "feedback", days] as const,
+  operatorProviders: ["assistant", "ai-operator", "providers"] as const,
   /** The Sidekick settings drawer's answer and the caller's own hint counters (plan §4, §5). */
   sidekick: ["assistant", "sidekick"] as const,
   hints: ["assistant", "hints"] as const,
@@ -70,6 +73,10 @@ export const assistantKeys = {
   connectorConsent: (client: string) => ["assistant", "connectors", "consent", client] as const,
   connectorGrants: ["assistant", "connectors", "grants"] as const,
   savedGuides: (app: string) => ["assistant", "guides", app] as const,
+  /** The platform scope of the guides store: the apps' read (per app) and Ops' full list. */
+  platformGuides: (app: string) => ["assistant", "guides", "platform", app] as const,
+  platformGuidesAll: ["assistant", "guides", "platform"] as const,
+  operatorPlatformGuides: ["assistant", "guides", "operator"] as const,
 };
 
 /**
@@ -147,6 +154,17 @@ export function useAiOperatorSpend(months = 3, enabled = true) {
     queryKey: assistantKeys.operatorSpend(months),
     queryFn: () => api.aiOperatorSpend({ months }),
     enabled,
+  });
+}
+
+/** Platform operators: the health line per AI provider (Ops > System health); each minute. */
+export function useAiProviderHealth(enabled = true) {
+  const api = useApi();
+  return useQuery({
+    queryKey: assistantKeys.operatorProviders,
+    queryFn: () => api.aiProviderHealth(),
+    enabled,
+    refetchInterval: 60_000,
   });
 }
 
@@ -550,5 +568,72 @@ export function useSaveGuide() {
       api.saveGuide(withIdempotencyKey(input)),
     onSuccess: (_r, input) =>
       void qc.invalidateQueries({ queryKey: assistantKeys.savedGuides(input.app) }),
+  });
+}
+
+/*
+ * Platform tours (ACA-1540): the tours Ops manages. The apps read them and merge them over their
+ * code catalogues (`mergePlatformStories` in `@academorix/domain`); a switched-off tour arrives as
+ * `enabled: false` with no slides and hides the code's tour. Nothing is shown from them until the
+ * server answers, and an error leaves the code's tours in place.
+ */
+
+/** The platform tours of this app (stories, What's new, the welcome tour), the switched-off ones as `enabled: false` with no slides. */
+export function usePlatformGuides(app: UiApp, enabled = true) {
+  const api = useApi();
+  return useQuery({
+    queryKey: assistantKeys.platformGuides(app),
+    queryFn: () => api.platformGuides({ app }),
+    enabled,
+    staleTime: 5 * 60_000,
+    // A failed read is not worth a retry storm: the code's tours are the fallback.
+    retry: false,
+  });
+}
+
+/** Ops: every tour (the code seed overlaid with the stored records). */
+export function useOperatorPlatformGuides(enabled = true) {
+  const api = useApi();
+  return useQuery({
+    queryKey: assistantKeys.operatorPlatformGuides,
+    queryFn: () => api.operatorPlatformGuides(),
+    enabled,
+  });
+}
+
+const refreshPlatformGuides = (qc: ReturnType<typeof useQueryClient>) => {
+  void qc.invalidateQueries({ queryKey: assistantKeys.operatorPlatformGuides });
+  void qc.invalidateQueries({ queryKey: assistantKeys.platformGuidesAll });
+};
+
+/** Ops: save one tour. A refusal for a stale second factor carries `operator_step_up_required`. */
+export function useSavePlatformGuide() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: Omit<SavePlatformGuideInput, "idempotencyKey">) =>
+      api.savePlatformGuide(withIdempotencyKey(input)),
+    onSuccess: () => refreshPlatformGuides(qc),
+  });
+}
+
+/** Ops: give a tour back to the code. */
+export function useResetPlatformGuide() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: Omit<ResetPlatformGuideInput, "idempotencyKey">) =>
+      api.resetPlatformGuide(withIdempotencyKey(input)),
+    onSuccess: () => refreshPlatformGuides(qc),
+  });
+}
+
+/** Ops: store the code tours that have no record yet. */
+export function useSeedPlatformGuides() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { reason: string }) => api.seedPlatformGuides(withIdempotencyKey(input)),
+    onSuccess: () => refreshPlatformGuides(qc),
   });
 }

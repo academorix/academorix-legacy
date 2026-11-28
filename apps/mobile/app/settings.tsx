@@ -1,4 +1,10 @@
-import { useAssistantAvailability, useMyReferral, useMySecurity } from "@academorix/api/react";
+import {
+  useAssistantAvailability,
+  useConsentCenter,
+  useMyQuoteAsks,
+  useMyReferral,
+  useMySecurity,
+} from "@academorix/api/react";
 import {
   DATA_REGION_HELP_URL,
   dataRegion,
@@ -15,12 +21,13 @@ import { ListGroup } from "heroui-native";
 import type { ReactNode } from "react";
 import { Platform, Text, View } from "react-native";
 
+import { selfConsentReadable, showAiConsentRow } from "@/components/settings/ai-consent-row-model";
 import { CommunitySoundsRow } from "@/components/settings/community-sounds-row";
 import { DataExportRow } from "@/components/settings/data-export-row";
 import { SharedDeskSettings } from "@/components/settings/shared-desk-settings";
 import { ToursSettings } from "@/components/settings/tours-settings";
 import { USER_SETTING_GROUPS, UserSettings } from "@/components/settings/user-settings";
-import { LanguageList } from "@/components/onboarding/language-picker";
+import { LanguageSwitcher } from "@/components/ui/language-switcher";
 import { PersonalSetupRow } from "@/components/onboarding/onboarding-cards";
 import { ExternalMark } from "@/components/ui/external-mark";
 import { NavRow as ListNavRow } from "@/components/ui/nav-row";
@@ -76,12 +83,21 @@ export default function Settings() {
   const privateOn = useRouteOn("/private-sessions");
   const paymentMethodsOn = useRouteOn("/payment-methods") && payer;
   const groups = (s: SettingsSection) => groupsInSection(USER_SETTING_GROUPS, s, persona);
-  // An adult athlete decides their own Academorix AI consent (C9); never offered under 18 (C10).
+  // An adult athlete decides their own Academorix AI consent (C9); never offered under 18 (C10),
+  // and only while the server asks about AI for this academy (its own AI switch, ACA-2588).
   const selfAthleteId = persona === "athlete" ? (me?.athleteId ?? null) : null;
   const aiAvailability = useAssistantAvailability(!!selfAthleteId).data;
-  const aiConsentRow =
-    !!selfAthleteId && !!aiAvailability && aiAvailability.reason !== "minor_athlete";
+  const ownConsents = useConsentCenter(
+    selfConsentReadable(selfAthleteId, aiAvailability) ? selfAthleteId : null,
+  ).data;
+  const aiConsentRow = showAiConsentRow({
+    selfAthleteId,
+    availability: aiAvailability,
+    visibleKinds: ownConsents?.visibleKinds,
+  });
   const personaGroups = groups("persona");
+  // Board QuotePermission: a guardian the academy asked to quote sees their answers here.
+  const quoteAsks = useMyQuoteAsks(persona === "family").data?.asks.length ?? 0;
   // Turning a lock on proves the person can pass it first, so nobody locks themselves out.
   const toggleBiometric = async (key: "unlock" | "payments", on: boolean) => {
     if (on) {
@@ -207,8 +223,7 @@ export default function Settings() {
           fallback={
             <>
               <View className="gap-3">
-                <Eyebrow className="px-1">{t("mobile.settings.language")}</Eyebrow>
-                <LanguageList testIDPrefix="settings.language" />
+                <LanguageSwitcher testID="settings.language" />
               </View>
 
               <View className="gap-3">
@@ -288,6 +303,14 @@ export default function Settings() {
             description={t("mobile.settings.privacyChoicesDescription")}
             href="/consent"
           />
+          {quoteAsks ? (
+            <NavRow
+              testID="settings.websiteQuotes"
+              label={t("mobile.websiteQuote.listTitle")}
+              description={t("mobile.websiteQuote.settingsDescription")}
+              href="/website-quotes"
+            />
+          ) : null}
           {aiConsentRow && selfAthleteId ? (
             <NavRow
               testID="settings.aiConsent"

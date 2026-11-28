@@ -31,11 +31,22 @@ import {
   tokenPricedOn,
 } from "./ledger";
 import { getOrm } from "./orm";
-import type { AiSpendRowWire, AiSpendWire } from "./credits-wire";
+import type {
+  AiSpendBreakdownWire,
+  AiSpendMonthWire,
+  AiSpendRowWire,
+  AiSpendWire,
+} from "./credits-wire";
 import { aiConfig } from "./settings-read";
+import { ACADEMY_KEY_SOURCE } from "./academy-keys";
 import { CREDIT_ROWS } from "./usage-fold";
 
-export type { AiSpendRowWire, AiSpendWire } from "./credits-wire";
+export type {
+  AiSpendBreakdownWire,
+  AiSpendMonthWire,
+  AiSpendRowWire,
+  AiSpendWire,
+} from "./credits-wire";
 
 /*
  * Credits views and the member caps (ADR 0038 §4, §6, §11). Every figure is derived from the
@@ -48,7 +59,9 @@ export type { AiSpendRowWire, AiSpendWire } from "./credits-wire";
  *   ai.turnCredits                          internal: a question's credits for the reply line
  *   ai.aiOperatorSpend                      internal, operators only (support serves it as
  *                                           GET /support/operator/ai/spend): credits + provider
- *                                           cost per academy per month
+ *                                           cost per academy per month, month totals with the cost
+ *                                           of one credit, and usage by provider / model /
+ *                                           capability across academies (ACA-2268)
  *   ai.callPriceVersions                    internal: the price table each call was charged with
  *
  * With `ai.credits.tokenPriced` off the views answer in the legacy unit (one credit per
@@ -112,7 +125,13 @@ export async function limitsOf(a: Tenant): Promise<Limits> {
 async function used(em: EntityManager, userId: string | null, tokenPriced: boolean) {
   if (tokenPriced) return creditsThisMonth(em, userId);
   const since = aiCreditPeriodStart();
-  const base = { createdAt: { $gte: since }, outcome: "ok", ...CREDIT_ROWS };
+  // A call on the academy's own key (AI-D11) is billed by its provider: never a credit.
+  const base = {
+    createdAt: { $gte: since },
+    outcome: "ok",
+    source: { $ne: ACADEMY_KEY_SOURCE },
+    ...CREDIT_ROWS,
+  };
   return {
     member: userId ? await em.count(AiUsageRow, { ...base, userId }) : 0,
     academy: await em.count(AiUsageRow, base),
@@ -430,12 +449,101 @@ export const setMemberAiCap = api(
 
 // --- GET /ai/operator/spend ------------------------------------------------------------------
 
-function operatorOnly(): void {
+/** Platform operators only: the roster flag and a second factor, never inside a support session. */
+export function operatorOnly(): void {
   const a = getAuthData() as AuthData | null;
   if (!a?.operator || a.actingFor)
     throw coded.permissionDenied("ai_platform_operators_only", "platform operators only");
   if (!operatorFactorSatisfied(a))
     throw coded.permissionDenied("ai_operator_factor_required", OPERATOR_FACTOR_REQUIRED);
+}
+
+/** A summed group of usage rows, as Postgres answers it (numbers as text). */
+interface UsageSum {
+  month: string;
+  provider: string;
+  model: string | null;
+  capability: string;
+  credits: string;
+  cost: string;
+  calls: string;
+  input: string;
+  output: string;
+}
+
+/** Adds one summed group into the cross-academy breakdown (ACA-2268, A1 piece 5). */
+function addToBreakdown(
+  into: Map<string, AiSpendBreakdownWire>,
+  bucket: string,
+  r: UsageSum,
+): void {
+  const key = JSON.stringify([r.month, bucket, r.provider, r.model, r.capability]);
+  const line = into.get(key) ?? {
+    month: r.month,
+    bucket,
+    provider: r.provider,
+    model: r.model,
+    capability: r.capability,
+    calls: 0,
+    credits: 0,
+    costMicros: 0,
+    inputTokens: 0,
+    outputTokens: 0,
+  };
+  line.calls += Number(r.calls);
+  line.credits += Number(r.credits);
+  line.costMicros += Number(r.cost);
+  line.inputTokens += Number(r.input);
+  line.outputTokens += Number(r.output);
+  into.set(key, line);
+}
+
+/** The platform's own calls for no academy (Ops assist, public help; counts only). */
+async function platformUsageSince(oldest: Date): Promise<(UsageSum & { bucket: string })[]> {
+  const orm = await getOrm();
+  return orm.em
+    .fork()
+    .getConnection()
+    .execute<(UsageSum & { bucket: string })[]>(
+      `SELECT to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM') AS month,
+              bucket, provider, model, capability,
+              '0' AS credits,
+              COALESCE(SUM(cost_micros), 0)::text AS cost,
+              COUNT(*)::text AS calls,
+              COALESCE(SUM(input_tokens), 0)::text AS input,
+              COALESCE(SUM(output_tokens), 0)::text AS output
+         FROM ai_platform_usage WHERE created_at >= ? GROUP BY 1, 2, 3, 4, 5`,
+      [oldest],
+    );
+}
+
+/** Month totals across academies, with the cost of one credit (ACA-2268, A1 piece 5). */
+export function spendTotals(
+  months: readonly string[],
+  breakdown: readonly AiSpendBreakdownWire[],
+): AiSpendMonthWire[] {
+  return months.map((month) => {
+    let calls = 0;
+    let credits = 0;
+    let costMicros = 0;
+    let platformCostMicros = 0;
+    for (const b of breakdown) {
+      if (b.month !== month) continue;
+      if (b.bucket === "academy") {
+        calls += b.calls;
+        credits += b.credits;
+        costMicros += b.costMicros;
+      } else platformCostMicros += b.costMicros;
+    }
+    return {
+      month,
+      calls,
+      credits,
+      costMicros,
+      costPerCreditMicros: credits > 0 ? Math.round(costMicros / credits) : null,
+      platformCostMicros,
+    };
+  });
 }
 
 const monthsBack = (n: number, now = new Date()) =>
@@ -448,7 +556,9 @@ const monthsBack = (n: number, now = new Date()) =>
  * session). Exposed to the operator app by support (`GET /support/operator/ai/spend`), because a
  * tenant-data service answers an operator `not_found` (impersonationGuard, criterion 3.5):
  * credits and provider cost per academy per month, from the detail rows and the folded monthly
- * totals. Counts and money only: no member, question or name of a person.
+ * totals; the month totals with the cost of one credit; and the usage across academies (plus the
+ * platform's own calls for no academy) by provider, model and capability (ACA-2268, A1 piece 5).
+ * Counts and money only: no member, question or name of a person.
  */
 export const aiOperatorSpend = api(
   { expose: false, auth: true, method: "POST", path: "/internal/ai/operator-spend" },
@@ -464,32 +574,37 @@ export const aiOperatorSpend = api(
         .getConnection()
         .execute<{ tenant_id: string }[]>("SELECT tenant_id::text AS tenant_id FROM known_tenants");
       const rows: AiSpendRowWire[] = [];
+      const breakdown = new Map<string, AiSpendBreakdownWire>();
       for (const t of tenants) {
         const tenantId = toPublicId("tenant", t.tenant_id);
         const got = await withTenant(orm, { tenantID: tenantId }, async (em) => {
-          const detail = await em.execute<
-            { month: string; credits: string; cost: string; calls: string }[]
-          >(
+          const detail = await em.execute<UsageSum[]>(
             `SELECT to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM') AS month,
+                    provider, model, capability,
                     COALESCE(SUM(credits), 0)::text AS credits,
                     COALESCE(SUM(cost_micros), 0)::text AS cost,
-                    COUNT(*)::text AS calls
-               FROM ai_usage WHERE created_at >= ? GROUP BY 1`,
+                    COUNT(*)::text AS calls,
+                    COALESCE(SUM(input_tokens), 0)::text AS input,
+                    COALESCE(SUM(output_tokens), 0)::text AS output
+               FROM ai_usage WHERE created_at >= ? GROUP BY 1, 2, 3, 4`,
             [oldest],
           );
-          const folded = await em.execute<
-            { month: string; credits: string; cost: string; calls: string }[]
-          >(
-            `SELECT month, COALESCE(SUM(credits), 0)::text AS credits,
+          // The fold keeps no model (DPIA C7): its lines carry model null.
+          const folded = await em.execute<UsageSum[]>(
+            `SELECT month, provider, NULL::text AS model, capability,
+                    COALESCE(SUM(credits), 0)::text AS credits,
                     COALESCE(SUM(cost_micros), 0)::text AS cost,
-                    COALESCE(SUM(calls), 0)::text AS calls
-               FROM ai_usage_monthly WHERE month >= ? GROUP BY 1`,
+                    COALESCE(SUM(calls), 0)::text AS calls,
+                    COALESCE(SUM(input_tokens), 0)::text AS input,
+                    COALESCE(SUM(output_tokens), 0)::text AS output
+               FROM ai_usage_monthly WHERE month >= ? GROUP BY 1, 2, 4`,
             [months.at(-1)],
           );
           return [...detail, ...folded];
         });
         const byMonth = new Map<string, AiSpendRowWire>();
         for (const r of got) {
+          addToBreakdown(breakdown, "academy", r);
           const row = byMonth.get(r.month) ?? {
             tenantId,
             name: "",
@@ -505,6 +620,16 @@ export const aiOperatorSpend = api(
         }
         rows.push(...byMonth.values());
       }
+      for (const r of await platformUsageSince(oldest)) addToBreakdown(breakdown, r.bucket, r);
+      const lines = [...breakdown.values()].sort(
+        (x, y) =>
+          y.month.localeCompare(x.month) ||
+          y.costMicros - x.costMicros ||
+          x.bucket.localeCompare(y.bucket) ||
+          x.provider.localeCompare(y.provider) ||
+          (x.model ?? "").localeCompare(y.model ?? "") ||
+          x.capability.localeCompare(y.capability),
+      );
       const ids = [...new Set(rows.map((r) => r.tenantId))];
       const names = new Map<string, string>();
       for (let i = 0; i < ids.length; i += 200) {
@@ -520,7 +645,7 @@ export const aiOperatorSpend = api(
           y.costMicros - x.costMicros ||
           x.name.localeCompare(y.name),
       );
-      return { months, rows };
+      return { months, rows, totals: spendTotals(months, lines), breakdown: lines };
     }),
 );
 

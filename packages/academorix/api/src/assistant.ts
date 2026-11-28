@@ -28,6 +28,8 @@ import {
   type Id,
   type Iso,
   type Money,
+  type PlatformTour,
+  type PlatformTourRecord,
   type StructureDraft,
   type UiActionName,
   type UiApp,
@@ -106,7 +108,12 @@ export type AssistantCapability =
   /** A free question about the record on screen (`text`, with `subjectKind` + `subjectId`). */
   | "assistant.ask"
   /** Match Day: the coach's half-time talk points; `subjectId` is the fixture (`ai.match.halfTime`). */
-  | "match.halftime-points";
+  | "match.halftime-points"
+  /**
+   * The athlete's stored wearable session numbers (ACA-1514); `subjectId` is the athlete. Only while
+   * the wearables module is on, with the guardian's Footbar consent and the athlete's AI consent.
+   */
+  | "athlete.wearables";
 
 export type AssistantLocale = "en" | "ar" | "ru";
 
@@ -149,6 +156,12 @@ export interface AssistantRunResult extends AiTurnCredits {
    * model. The app opens its own screen for each, where the person confirms; nothing is written here.
    */
   actions?: readonly AssistantAction[];
+  /**
+   * video.match-summary: the draft was written from the demo engine's numbers (the server's
+   * `sample` mark), not from the video. Show `SampleResultNotice` with it (docs/standards/ui.md
+   * "Sample results"); never work it out on the client.
+   */
+  sample?: boolean;
 }
 
 export interface AssistantAction {
@@ -235,6 +248,38 @@ export interface AiProviderCheck {
   };
   /** Settings → AI after the check. */
   settings: AiSettings;
+}
+
+/** Ops > System health: one AI provider's health line (AI-D10, ACA-1389). */
+export interface AiProviderHealthLine {
+  provider: string;
+  /** The model id calls use now. */
+  model: string;
+  /** Bedrock: the Region calls run in; null for the Claude API. */
+  region: string | null;
+  configured: boolean;
+  /** Whether the operator flag lets calls use it (always true for the Claude API). */
+  allowed: boolean;
+  /** engine_off · not_allowed · not_configured · unchecked · healthy · stale · failing. */
+  health:
+    | "engine_off"
+    | "not_allowed"
+    | "not_configured"
+    | "unchecked"
+    | "healthy"
+    | "stale"
+    | "failing";
+  /** The last recorded outcome ("unknown" before any). */
+  status: "callable" | "not_callable" | "key_rejected" | "no_credit" | "unknown";
+  /** The provider's HTTP status at that outcome (0: never called); null before any. */
+  httpStatus: number | null;
+  checkedAt: Iso | null;
+}
+
+export interface AiProviderHealth {
+  /** The platform kill switch `ai.engine`. */
+  engineOn: boolean;
+  providers: readonly AiProviderHealthLine[];
 }
 
 export interface UpdateAiSettingsInput {
@@ -399,6 +444,11 @@ export interface AssistantApi extends AiCreditsApi {
    */
   checkAiProvider(input: { idempotencyKey: string }): Promise<AiProviderCheck>;
   /**
+   * Platform operators: the health line per AI provider for Ops > System health (recorded
+   * outcomes and flags only; never calls a provider).
+   */
+  aiProviderHealth(): Promise<AiProviderHealth>;
+  /**
    * The caller's own scheduled AI runs (coach brief, family weekly, term reports), newest first,
    * at most 50; empty while every workflow flag is off.
    */
@@ -496,6 +546,38 @@ export interface AssistantApi extends AiCreditsApi {
   savedGuides(input: { app: UiApp }): Promise<{ guides: readonly SavedGuide[] }>;
   /** Save a reviewed AI guide as a curated walkthrough (owners / admins; anchors checked). */
   saveGuide(input: SaveGuideInput): Promise<{ guide: SavedGuide }>;
+  /**
+   * The PLATFORM scope of the guides store (ACA-1540): the tours Ops manages for every academy, for
+   * one app; the switched-off ones as `enabled: false` with no slides, so the apps hide them. Any
+   * signed-in person of an academy; not an AI feature (no flag). The apps merge them over their code
+   * catalogues and keep the code's tour where there is no record.
+   */
+  platformGuides(input: { app: UiApp }): Promise<{ tours: readonly PlatformTour[] }>;
+  /** Ops: every tour, the code seed overlaid with the stored records (operators; `canEdit` = `platform_config`). */
+  operatorPlatformGuides(): Promise<{ tours: readonly PlatformTourRecord[]; canEdit: boolean }>;
+  /** Ops: save one tour (`platform_config`, a fresh second factor, a reason of 10–500 characters). */
+  savePlatformGuide(input: SavePlatformGuideInput): Promise<PlatformTourRecord>;
+  /** Ops: give a tour back to the code (deletes its record; a tour the code lacks disappears). */
+  resetPlatformGuide(input: ResetPlatformGuideInput): Promise<{ tour: PlatformTourRecord | null }>;
+  /** Ops: store every code tour that has no record yet (never overwrites a record). */
+  seedPlatformGuides(input: {
+    idempotencyKey: string;
+    reason: string;
+  }): Promise<{ added: number; total: number }>;
+}
+
+export interface SavePlatformGuideInput {
+  idempotencyKey: string;
+  /** The tour's id (the address); it must equal `tour.id`. */
+  id: string;
+  tour: PlatformTour;
+  reason: string;
+}
+
+export interface ResetPlatformGuideInput {
+  idempotencyKey: string;
+  id: string;
+  reason: string;
 }
 
 /** An AI guide the guide player runs (manifest anchors and route ids only; `@academorix/domain`). */
@@ -830,7 +912,8 @@ export type AssistantBlockAction =
 /**
  * A resolved answer block. Every number was read on the server from a tool result (never typed
  * by the model); `money` is integer minor units (show it with `formatMoney`); a trend chip
- * carries an arrow and a sign, never colour alone.
+ * carries an arrow and a sign, never colour alone. A `sample` block (server-built, first) means
+ * the answer used the demo engine's video output: show the "Sample result" notice.
  */
 export interface AssistantBlock {
   kind:
@@ -841,7 +924,8 @@ export interface AssistantBlock {
     | "action"
     | "source"
     | "guide"
-    | "message_draft";
+    | "message_draft"
+    | "sample";
   label?: string;
   title?: string;
   value?: number;

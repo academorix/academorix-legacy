@@ -9,6 +9,17 @@ import {
 } from "./booking-policy";
 
 describe("bookingPolicy", () => {
+  it("E.8: the owner defaults of 2026-10-18 (24 h, 10 min, 90 days, no override, review, block)", () => {
+    expect(DEFAULT_BOOKING_POLICY).toMatchObject({
+      cancelWindowHours: 24,
+      holdMinutes: 10,
+      creditExpiryDays: 90,
+      parentOverride: false,
+      extrasMode: "review",
+      paygUnpaid: "block",
+    });
+  });
+
   it("keeps the base for missing or out-of-range terms", () => {
     expect(bookingPolicy({})).toEqual(DEFAULT_BOOKING_POLICY);
     expect(

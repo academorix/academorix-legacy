@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
 import { withGlobal, withTenant } from "@academorix/db";
 import { describe, expect, it } from "vitest";
 import { tenancy } from "~encore/clients";
@@ -12,6 +15,17 @@ import { parseSiteHost, primarySiteHost } from "./site-host";
  * verified rows inside its own transaction.
  */
 
+describe("custom domains stay in the platform (PL-8k, ACA-1026)", () => {
+  // Lead ruling 19 Nov: the Sites product is a client of tenancy's custom domains. The website
+  // host file (carved into Sites in the move window) reads them through domain-lookup.ts only.
+  it("site-host.ts never reads the domain tables or opens the lookup policy itself", () => {
+    const src = readFileSync(resolve(__dirname, "site-host.ts"), "utf8");
+    expect(src).not.toMatch(/\bcustom_domain(s|_index)\b/);
+    expect(src).not.toContain("app.domain_lookup");
+    expect(src).toContain('from "./domain-lookup"');
+  });
+});
+
 describe("parseSiteHost", () => {
   const apex = "sites.academorix.test";
 
@@ -19,6 +33,15 @@ describe("parseSiteHost", () => {
     expect(parseSiteHost("Falcons.sites.academorix.test:443", apex)).toEqual({ slug: "falcons" });
     expect(parseSiteHost("a.b.sites.academorix.test", apex)).toBeNull();
     expect(parseSiteHost("www.sites.academorix.test", apex)).toBeNull(); // reserved
+    // A slug made before the four-letter minimum (the demo academy Ace) keeps its host; two
+    // letters, a reserved word and a malformed label never do.
+    expect(parseSiteHost("ace.sites.academorix.test", apex)).toEqual({ slug: "ace" });
+    expect(parseSiteHost("ab.sites.academorix.test", apex)).toBeNull();
+    expect(parseSiteHost("api.sites.academorix.test", apex)).toBeNull();
+    expect(parseSiteHost("a-b.sites.academorix.test", apex)).toBeNull();
+    // A region id is never a workspace (ADR 0046), whatever its length.
+    for (const id of ["uae", "ksa", "bhr"])
+      expect(parseSiteHost(`${id}.sites.academorix.test`, apex)).toBeNull();
   });
 
   it("treats other hosts as custom domains, never our own", () => {
@@ -40,6 +63,21 @@ describe("parseSiteHost", () => {
     expect(parseSiteHost("falcons.sites.academorix.com", now)).toBeNull();
   });
 
+  it("a developer's machine: <slug>.localhost (any port) is a slug host only when the local apex is set", () => {
+    expect(parseSiteHost("elite.localhost:3160", apex, [], "localhost")).toEqual({ slug: "elite" });
+    expect(parseSiteHost("Dunes.localhost", apex, [], "localhost")).toEqual({ slug: "dunes" });
+    // Reserved words, two labels and the bare host are no academy.
+    expect(parseSiteHost("www.localhost:3160", apex, [], "localhost")).toBeNull();
+    expect(parseSiteHost("a.b.localhost", apex, [], "localhost")).toBeNull();
+    expect(parseSiteHost("localhost:5174", apex, [], "localhost")).toBeNull();
+    // Without the local apex (every deployed environment) it is no slug host: at most a custom
+    // domain name that nobody has verified, which the lookup never finds.
+    expect(parseSiteHost("elite.localhost:3160", apex)).toEqual({ hostname: "elite.localhost" });
+    expect(parseSiteHost("elite.localhost:3160", apex, [], "")).toEqual({
+      hostname: "elite.localhost",
+    });
+  });
+
   it("the interim apexes under academorix.com parse as slug hosts (owner decision 2026-11-11)", () => {
     expect(parseSiteHost("falcons.sites.academorix.com", "sites.academorix.com")).toEqual({
       slug: "falcons",
@@ -54,6 +92,53 @@ describe("parseSiteHost", () => {
     expect(
       parseSiteHost("falcons.sites-staging.academorix.com", "sites.academorix.com"),
     ).toBeNull();
+  });
+
+  it("the sites' own domains: slug hosts of both environments, the interim hosts as former apexes (ACA-2095)", () => {
+    const prod = ["academorix.site", ["sites.academorix.com"]] as const;
+    const staging = ["academorix.online", ["sites-staging.academorix.com"]] as const;
+    expect(parseSiteHost("falcons.academorix.site", ...prod)).toEqual({ slug: "falcons" });
+    expect(parseSiteHost("Falcons.Academorix.Site:443", ...prod)).toEqual({ slug: "falcons" });
+    expect(parseSiteHost("falcons.sites.academorix.com", ...prod)).toEqual({ slug: "falcons" });
+    expect(parseSiteHost("falcons.academorix.online", ...staging)).toEqual({ slug: "falcons" });
+    expect(parseSiteHost("falcons.sites-staging.academorix.com", ...staging)).toEqual({
+      slug: "falcons",
+    });
+    // Two labels under an apex are no academy, and neither are our own labels.
+    expect(parseSiteHost("a.b.academorix.site", ...prod)).toBeNull();
+    for (const label of ["www", "sites", "sites-staging", "api"])
+      expect(parseSiteHost(`${label}.academorix.site`, ...prod)).toBeNull();
+    // The internal hosts on the staging apex (behind Access) are never an academy site.
+    for (const label of ["360", "pitch", "design", "brand", "hub"])
+      expect(parseSiteHost(`${label}.academorix.online`, ...staging)).toBeNull();
+  });
+
+  it("staging's join apex: <slug>-sites-staging.academorix.com, one label only (ACA-2171)", () => {
+    const join = "-sites-staging.academorix.com";
+    const former = ["academorix.online", "sites-staging.academorix.com"];
+    expect(parseSiteHost("Falcons-Sites-Staging.academorix.com:443", join, former)).toEqual({
+      slug: "falcons",
+    });
+    expect(parseSiteHost("al-noor-fc-sites-staging.academorix.com", join)).toEqual({
+      slug: "al-noor-fc",
+    });
+    // Multi-label forms, reserved and invalid slugs: no site at all (never a custom domain).
+    for (const h of [
+      "a.falcons-sites-staging.academorix.com",
+      "www-sites-staging.academorix.com",
+      "x-staging-sites-staging.academorix.com",
+      "ab-sites-staging.academorix.com",
+      "-sites-staging.academorix.com",
+    ])
+      expect(parseSiteHost(h, join, former), h).toBeNull();
+    // The retiring hosts still name the academy (the site redirects to the primary host).
+    expect(parseSiteHost("falcons.academorix.online", join, former)).toEqual({ slug: "falcons" });
+    expect(parseSiteHost("falcons.sites-staging.academorix.com", join, former)).toEqual({
+      slug: "falcons",
+    });
+    // Production never reads a staging host, and staging never reads a production one.
+    expect(parseSiteHost("falcons-sites-staging.academorix.com", "academorix.site")).toBeNull();
+    expect(parseSiteHost("falcons.sites.academorix.com", join, former)).toBeNull();
   });
 
   it("with no apex configured, slug hosts are custom-domain candidates only", () => {

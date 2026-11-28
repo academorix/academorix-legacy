@@ -1,4 +1,5 @@
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
+import { RETENTION_WINDOWS } from "@academorix/domain";
 import { api, type Header } from "encore.dev/api";
 import { error as logError } from "encore.dev/log";
 import { config } from "~encore/clients";
@@ -10,6 +11,7 @@ import { idempotent, idempotencyActor } from "../../../lib/idempotency";
 import { profileOf } from "../agent/profile";
 import { recordAudit } from "../audit-publish";
 import { idempotencyStore } from "../cache";
+import { retentionWindowDays } from "../retention-window";
 import { AssistantWorkflowOptInRow, AssistantWorkflowRunRow } from "../entities";
 import { callerIsMinorAthlete } from "../minors";
 import { getOrm } from "../orm";
@@ -161,13 +163,16 @@ export const setAssistantWorkflow = api(
 // --- retention ------------------------------------------------------------------------------------
 
 /** Run rows (ids, a period and a reason word) are kept 90 days, like the drafts they point to. */
-export const WORKFLOW_RUN_RETENTION_DAYS = 90;
+export const WORKFLOW_RUN_RETENTION_DAYS =
+  RETENTION_WINDOWS["retention.ai.workingCopyDays"].default;
 
 export const purgeOldWorkflowRuns = api(
   { expose: false, method: "POST", path: "/internal/assistant/workflows/purge" },
   async (req: { at?: string }): Promise<{ runs: number }> => {
     const now = req.at ? new Date(req.at) : new Date();
-    const cutoff = new Date(now.getTime() - WORKFLOW_RUN_RETENTION_DAYS * 86_400_000);
+    const cutoff = new Date(
+      now.getTime() - (await retentionWindowDays("retention.ai.workingCopyDays")) * 86_400_000,
+    );
     const orm = await getOrm();
     // guard-queries: global known_tenants lists every tenant for the cron
     const rows = await orm.em

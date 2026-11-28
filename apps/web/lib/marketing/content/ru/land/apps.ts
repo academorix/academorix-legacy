@@ -28,8 +28,8 @@ export const STRINGS: Record<string, string> = {
     "QR-код, который открывает academorix.com/app: App Store или Google Play на вашем телефоне",
   "No download needed": "Скачивать ничего не нужно",
   "The console in any modern browser": "Панель управления в любом современном браузере",
-  "Open app.academorix.com and install it from the browser: it opens in its own window, like an app. Sign in first, then:":
-    "Откройте app.academorix.com и установите его из браузера: он откроется в отдельном окне, как обычное приложение. Сначала войдите в аккаунт, затем:",
+  "Open console.academorix.com and install it from the browser: it opens in its own window, like an app. Sign in first, then:":
+    "Откройте console.academorix.com и установите его из браузера: он откроется в отдельном окне, как обычное приложение. Сначала войдите в аккаунт, затем:",
   "Chrome or Edge:": "Chrome или Edge:",
   "choose Install in the address bar, then Install":
     "нажмите «Установить» в адресной строке, затем ещё раз «Установить»",

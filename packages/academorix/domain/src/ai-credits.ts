@@ -71,6 +71,9 @@ export const AI_CAPABILITY_SWITCHES = [
   "onboarding",
   "studio",
   "workflow",
+  // The Website editor's Assistant (sites revamp): `website.section`, `website.translation`.
+  "website",
+  "mediaday",
 ] as const;
 
 /** The comma list from the flag → trimmed, lower-case, non-empty entries (at most 50). */

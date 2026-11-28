@@ -41,6 +41,8 @@ export interface OpsConnect {
 export interface OpsPaymentsEntry {
   tenantId: string;
   connect: OpsConnect;
+  /** Stripe's requirement keys still due (names such as `external_account`, never a value). */
+  currentlyDue: string[];
   fees30d: OpsFeeTotal[];
   openDisputes: number;
   /** The earliest evidence deadline among open disputes. */
@@ -87,6 +89,7 @@ export const opsPayments = api(
           return {
             tenantId,
             connect: { ...connect, currentlyDueCount: currentlyDue.length },
+            currentlyDue,
             fees30d: fees.map((f) => ({
               currency: f.currency,
               charges: Number(f.charges),

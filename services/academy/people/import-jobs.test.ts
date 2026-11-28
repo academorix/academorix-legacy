@@ -5,6 +5,9 @@ import { notifications, people } from "~encore/clients";
 
 import { BackgroundJobRow } from "../../platform/notifications/entities";
 import { getOrm as notificationsOrm } from "../../platform/notifications/orm";
+import { legacyJobInputs } from "./cache";
+import { jobInputs } from "./job-inputs";
+import { getOrm as peopleOrm } from "./orm";
 import { buildTestWorld, idem, letters, type TestWorld } from "./testing";
 
 /*
@@ -237,4 +240,113 @@ describe("an import's idempotency key is the same job, for good", () => {
     expect(same.jobId).toBe(first.jobId);
     await people.runPeopleJob({ jobId: first.jobId! }, { authData: W.frontDesk });
   }, 180_000);
+});
+
+/** people's stored input rows for a job (the input and its checkpoint), read as that academy. */
+async function storedInputs(tenantId: string, jobId: string) {
+  const rows = await withTenant(await peopleOrm(), { tenantID: tenantId }, (em) =>
+    em.execute<{ n: string }[]>(
+      `SELECT count(*)::text AS n FROM job_inputs WHERE job_id = ? OR job_id = ?`,
+      [jobId, `${jobId}.checkpoint`],
+    ),
+  );
+  return Number(rows[0]?.n ?? 0);
+}
+
+/** Wait until the finished job's input rows are gone (the delete follows the finish). */
+async function inputsGone(tenantId: string, jobId: string) {
+  for (let i = 0; i < 200; i++) {
+    if ((await storedInputs(tenantId, jobId)) === 0) return 0;
+    await sleep(25);
+  }
+  return storedInputs(tenantId, jobId);
+}
+
+describe("ACA-2467: a queued job's input is durable, not only in the cache", () => {
+  it("runs to done after the cache entry is gone, and the input is deleted when it finishes", async () => {
+    // Its own academy: the other tests' last job may still hold W's import scope.
+    const D = await buildTestWorld("bgj-dur");
+    const f = file(30);
+    const q = await people.importAthletes(
+      { idempotencyKey: idem(), csv: f.csv, dryRun: false },
+      { authData: D.frontDesk },
+    );
+    expect(q).toMatchObject({ queued: true });
+    const jobId = q.jobId!;
+
+    // Cache eviction (the test daemon's cache drops random keys past 100): the job's cache key
+    // is gone. Before ACA-2467 the worker then failed it with "It waited too long to start".
+    await legacyJobInputs.delete({ tenant: D.tenantId, job: jobId });
+    expect(await legacyJobInputs.get({ tenant: D.tenantId, job: jobId })).toBeUndefined();
+
+    await people.runPeopleJob({ jobId }, { authData: D.frontDesk });
+    const jobOf = async () =>
+      withTenant(await notificationsOrm(), { tenantID: D.tenantId }, (em) =>
+        em.findOneOrFail(BackgroundJobRow, { id: jobId as never }),
+      );
+    let j = await jobOf();
+    for (let i = 0; i < 1200 && j.status === "running"; i++) {
+      await sleep(25);
+      j = await jobOf();
+    }
+    expect(j).toMatchObject({ status: "done", done: 30 });
+    expect(j.error ?? null).toBeNull();
+    expect(
+      (await people.listAthletes({ q: `Queued${f.sfx}`, status: "all" }, { authData: D.owner }))
+        .total,
+    ).toBe(30);
+    // Done: the stored input (and its checkpoint) left people's database.
+    expect(await inputsGone(D.tenantId, jobId)).toBe(0);
+  }, 180_000);
+
+  it("keeps the input in the database, per academy, for a day; the sweep deletes older rows", async () => {
+    const D = await buildTestWorld("bgj-dur-a");
+    const E = await buildTestWorld("bgj-dur-b");
+    const jobId = `bgj_aca2467${letters(8)}`;
+    const key = { tenant: D.tenantId, job: jobId };
+    await jobInputs.set(key, {
+      op: "importAthletes",
+      body: JSON.stringify({ csv: "first_name\nKid" }),
+      actor: D.frontDesk,
+      attempt: 0,
+    });
+    // Nothing in the cache; the database answers.
+    expect(await legacyJobInputs.get(key)).toBeUndefined();
+    expect(await jobInputs.get(key)).toMatchObject({
+      op: "importAthletes",
+      attempt: 0,
+      actor: { userID: D.frontDesk.userID, tenantID: D.tenantId },
+    });
+    // Another academy never reads it (RLS + the tenant filter), even with the job id.
+    expect(await jobInputs.get({ tenant: E.tenantId, job: jobId })).toBeUndefined();
+    expect(await storedInputs(E.tenantId, jobId)).toBe(0);
+
+    // Past its day it reads as gone at once, and the hourly sweep deletes it; a fresh one stays.
+    const fresh = { tenant: D.tenantId, job: `${jobId}x` };
+    await jobInputs.set(fresh, { op: "importAthletes", body: "{}", attempt: 0 });
+    await withTenant(await peopleOrm(), { tenantID: D.tenantId }, (em) =>
+      em.execute(
+        `UPDATE job_inputs SET updated_at = now() - interval '25 hours' WHERE job_id = ?`,
+        [jobId],
+      ),
+    );
+    expect(await jobInputs.get(key)).toBeUndefined();
+    expect(await storedInputs(D.tenantId, jobId)).toBe(1);
+    const swept = await people.sweepPeopleJobInputs();
+    expect(swept.deleted).toBeGreaterThanOrEqual(1);
+    expect(await storedInputs(D.tenantId, jobId)).toBe(0);
+    expect(await jobInputs.get(fresh)).toMatchObject({ op: "importAthletes" });
+    await jobInputs.delete(fresh);
+    expect(await jobInputs.get(fresh)).toBeUndefined();
+  }, 120_000);
+
+  it("still runs a job queued by the release before (its input only in the cache), once", async () => {
+    const D = await buildTestWorld("bgj-dur-l");
+    const key = { tenant: D.tenantId, job: `bgj_aca2467${letters(8)}` };
+    await legacyJobInputs.set(key, { op: "importAthletes", body: "{}", attempt: 0 });
+    expect(await jobInputs.get(key)).toMatchObject({ op: "importAthletes", attempt: 0 });
+    await jobInputs.delete(key);
+    expect(await legacyJobInputs.get(key)).toBeUndefined();
+    expect(await jobInputs.get(key)).toBeUndefined();
+  }, 120_000);
 });

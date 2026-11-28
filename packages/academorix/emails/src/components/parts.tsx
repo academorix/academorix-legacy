@@ -1,7 +1,7 @@
 import { Button, Heading, Link, Section, Text } from "../react-email";
 import type { ReactNode } from "react";
 
-import { frameCopy, type EmailLocale } from "../i18n";
+import { frameCopy, isRtl, type EmailLocale } from "../i18n";
 import { color, font } from "../tokens";
 import { useBrand, useRtl } from "./brand";
 import { DARK_HOOK } from "./dark-mode";
@@ -344,7 +344,7 @@ export function Facts({
   /** Aligns values to the reading edge (right-to-left for Arabic). */
   locale?: EmailLocale;
 }) {
-  const rtl = locale === "ar";
+  const rtl = isRtl(locale);
   const cell = (last: boolean) =>
     ({
       padding: "10px 0",

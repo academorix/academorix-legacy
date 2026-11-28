@@ -59,7 +59,11 @@ describe("flagValueProblem", () => {
   it("the other AI and video text flags read as the code reads them", () => {
     const region = def("ai.bedrock.region");
     expect(flagValueProblem(region, "eu-north-1")).toBeNull();
-    expect(flagValueProblem(region, "us-east-1")).not.toBeNull();
+    // The offered Regions (bedrock-offers.ts, ACA-1383) pass; a Region with no offer is refused.
+    for (const ok of ["us-east-1", "us-east-2", "us-west-2"])
+      expect(flagValueProblem(region, ok), ok).toBeNull();
+    for (const bad of ["eu-west-1", "eu-central-1", "me-central-1", "us-east-3", "EU-NORTH-1"])
+      expect(flagValueProblem(region, bad), bad).not.toBeNull();
     // Empty reads as the default on the server, so it is accepted (and as "remove the override").
     expect(flagValueProblem(region, "")).toBeNull();
     expect(flagValueProblem(def("ai.anthropic.model"), "")).toBeNull();
@@ -70,6 +74,9 @@ describe("flagValueProblem", () => {
     const runner = def("video.analysis.runner");
     for (const ok of ["fake", "rfdetr", "batch"]) expect(flagValueProblem(runner, ok)).toBeNull();
     expect(flagValueProblem(runner, "gpu")).not.toBeNull();
+    const storage = def("video.storage.provider");
+    for (const ok of ["fake", "s3"]) expect(flagValueProblem(storage, ok)).toBeNull();
+    expect(flagValueProblem(storage, "gcs")).not.toBeNull();
 
     const by = def("ai.provider.byCapability");
     expect(flagValueProblem(by, "")).toBeNull();

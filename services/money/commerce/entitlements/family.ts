@@ -34,6 +34,8 @@ export interface EntitlementLotWire {
   /** Units issued on the lot. */
   units: number;
   available: number;
+  /** What can be spent today: `available` while the lot is in date (it has started and has not run out), else 0 (the server's answer; sum these for the child's total). */
+  spendable: number;
   reserved: number;
   consumed: number;
   forfeited: number;
@@ -157,6 +159,9 @@ export function childEntitlements(
       source: l.source,
       units: l.units,
       available: l.available,
+      // The same rule as the child's `available` total below (a lot that has started and has not run out).
+      spendable:
+        l.valid_from <= day && !(l.expires_on !== null && l.expires_on < day) ? l.available : 0,
       reserved: l.reserved,
       consumed: l.consumed,
       forfeited: l.forfeited,

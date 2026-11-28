@@ -7,10 +7,12 @@ import {
   useCancelAcademyClosure,
   useCloseAcademy,
   useConfirmSecondFactor,
+  usePublicWebsitePrivacyLead,
 } from "@academorix/api/react";
 import {
   DATA_REGION_HELP_URL,
   DEFAULT_RETENTION,
+  RETENTION_WINDOWS,
   VISITOR_RETENTION_DAYS,
   dataRegion,
   dataRegionHosting,
@@ -18,7 +20,7 @@ import {
 } from "@academorix/domain";
 import { useTenant } from "@academorix/tenancy";
 import { ArrowDownToLine } from "@gravity-ui/icons";
-import { Button, Description, Input, Label, TextField } from "@heroui/react";
+import { Button, Description, Input, Label, Link, TextField } from "@heroui/react";
 import { useState } from "react";
 
 import { DataRegionHostingLabel } from "@/components/platform/data-region";
@@ -49,23 +51,45 @@ import { SettingsRow, SettingsRows } from "./kit";
 export function DataRegionRows() {
   const { t, locale } = useI18n();
   const { tenant } = useTenant();
+  const lead = usePublicWebsitePrivacyLead().data?.contact ?? null;
   const region = tenant?.dataRegion ? dataRegion(tenant.dataRegion) : undefined;
-  if (!region) return null;
+  if (!region && !lead) return null;
   // ACA-2125: where the data is hosted today (DPA §8), never the region's name.
-  const hosting = dataRegionHosting(region, locale);
+  const hosting = region ? dataRegionHosting(region, locale) : null;
   return (
     <SettingsRows>
-      <SettingsRow
-        description={
-          <>
-            {t("console.settings.privacy.regionRowBody")}
-            {hosting ? ` ${hosting.note}` : ""}{" "}
-            <ExternalLink href={DATA_REGION_HELP_URL}>{t("dataRegion.helpLink")}</ExternalLink>
-          </>
-        }
-        label={t("dataRegion.storedIn")}
-        value={<DataRegionHostingLabel region={region} />}
-      />
+      {region ? (
+        <SettingsRow
+          description={
+            <>
+              {t("console.settings.privacy.regionRowBody")}
+              {hosting ? ` ${hosting.note}` : ""}{" "}
+              <ExternalLink href={DATA_REGION_HELP_URL}>{t("dataRegion.helpLink")}</ExternalLink>
+            </>
+          }
+          label={t("dataRegion.storedIn")}
+          value={<DataRegionHostingLabel region={region} />}
+        />
+      ) : null}
+      {lead ? (
+        // Owner decision 17 (C), ACA-2014: the platform's Privacy Lead where a DPO's contact would
+        // be. The server's answer only (`GET /website/public/privacy-lead`); hidden while none is set.
+        <SettingsRow
+          description={t("console.settings.privacy.privacyLeadBody", { role: lead.name })}
+          label={t("console.settings.privacy.privacyLead")}
+          value={
+            <Link
+              aria-label={t("console.settings.privacy.privacyLeadEmailA11y", {
+                role: lead.name,
+                email: lead.email,
+              })}
+              href={`mailto:${lead.email}`}
+            >
+              {lead.email}
+            </Link>
+          }
+        />
+      ) : null}
     </SettingsRows>
   );
 }
@@ -163,6 +187,10 @@ export function DataExportBody() {
  */
 export function CloseAcademyBody() {
   const { t } = useI18n();
+  // The registry default of `retention.academy.erasureGraceDays`: the same number the notice states.
+  const period = t("retention.period.days", {
+    count: RETENTION_WINDOWS["retention.academy.erasureGraceDays"].default,
+  });
   const academy = useTenant().tenant?.name ?? "";
   const closure = useAcademyClosure();
   const close = useCloseAcademy();
@@ -223,7 +251,9 @@ export function CloseAcademyBody() {
 
   return (
     <div className="space-y-3">
-      <p className="type-small text-muted">{t("console.settings.privacy.close.body")}</p>
+      <p className="type-small text-muted">
+        {t("console.settings.privacy.close.body", { period })}
+      </p>
       <Button
         variant="danger"
         onPress={() => {
@@ -234,7 +264,7 @@ export function CloseAcademyBody() {
         {t("console.settings.privacy.close.action")}
       </Button>
       <ReasonDialog
-        body={t("console.settings.privacy.close.confirmBody")}
+        body={t("console.settings.privacy.close.confirmBody", { period })}
         confirmLabel={t("console.settings.privacy.close.action")}
         extra={
           // A fresh second factor (lib/step-up.ts); the server decides whether it is needed.
@@ -252,7 +282,7 @@ export function CloseAcademyBody() {
         onConfirm={async (name) => {
           if (code.trim()) await stepUp.mutateAsync({ code: code.trim() });
           await close.mutateAsync({ academyName: name });
-          notify.success(t("console.settings.privacy.close.started"));
+          notify.success(t("console.settings.privacy.close.started", { period }));
         }}
         onOpenChange={setConfirm}
       />

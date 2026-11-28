@@ -20,7 +20,7 @@ components/land/
   kit/                    Section, Head, Cta, More, Shot, LiveShot, frames, Rail, motion, SiteLink, Photo, player card,
                           enter runtime (enter-client.ts, enter-format.ts), kanban (kanban.tsx, kanban-client.tsx),
                           provider marks (provider.tsx, provider-marks.ts) …
-  shell/                  root-shell, announcement bar, header (headroom), menus, product bar, footer, language menu,
+  shell/                  root-shell, top stack (banner + header, one controller), menus, product bar, footer, language menu,
                           plain-shell.tsx (the marker of a transactional page)
   sections/<area>/        one folder per area; sections/registry.tsx maps a section `_type` to its component
   states/ brand/ util/    error and consent states; wordmark, pictogram, AI mark; small shared parts
@@ -32,6 +32,13 @@ lib/marketing/content/    loader (index.ts), schema/ (types), docs/ (English sna
                           per area: schema/land.ts + schema/land/<area>.ts, docs/land/<area>.ts, ar/land/<area>.ts, ru/land/<area>.ts
 lib/marketing/photos.ts   the photo library (public/photos/img-NNN.webp; `<Photo id>`)
 lib/marketing/prices/     price tokens, the price table, the one money function (ADR 0067)
+lib/marketing/plan-facts.ts   the one door to plan facts: plan ids and limits, AI and video allowances, trial days, the founding
+                          offers and the price-book versions, re-exported from `@academorix/domain` (the tables the public
+                          catalogue serves); no maths, that stays in prices/ and money (crossings K1, K2, K9)
+lib/marketing/residency.ts    the one door to the data-region table (`dataRegion`, `defaultDataRegion`), re-exported from
+                          `@academorix/domain`; the legal wording around it stays content (crossing K10)
+lib/marketing/desktop-release.ts  the only reader of the desktop `release.json` (the download page and the app links use it)
+lib/marketing/sport-terms.ts  Arabic and Russian sport words (event, venue, squad, position); English elsewhere (rule 12)
 lib/marketing/live-shots/ GENERATED frames (index.ts + generated/): never edit
 lib/website/              the public website endpoints (client.ts: 60 s Next cache, 4 s timeout, fallback report)
 lib/i18n/locale.ts        the fifteen locales and their URL helpers (ADR 0068)
@@ -41,7 +48,8 @@ lib/recognition/          the public certificate check: client.ts (typed, never 
 lib/edge-headers.ts       the edge proof the Worker sends to the API (server only)
 lib/sanity/               GROQ queries, normalisers, generated sanity.types.ts
 styles/globals.css        imports brand tokens, theme, patterns, fonts, then land.css and styles/land/<area>.css
-public/i18n/<code>.json   the twelve asset-language dictionaries (static assets, never bundled; 10,496 strings each)
+public/i18n/<code>.json   the twelve asset-language dictionaries (static assets, never bundled); the counts per
+                          language (kept, missing, no longer on the site) come from scripts/land-i18n-missing.mjs
 public/shots/<area>/      product shots; public/photos/ the photo library
 apps/studio/schemaTypes/sections/land(.ts|/<area>.ts)   the Sanity mirror of every new section type (outside this app)
 scripts/                  generators, guards and node tests (see Tests)
@@ -221,12 +229,16 @@ The hero's own load-time entrance therefore shows settled at once. Details: `doc
   (those without recent input) while scrolling the whole page top to bottom. `scripts/font-preload.test.mjs` reads the
   rule (six links, nine on a listed route).
 
-**The headroom header** (`shell/header.tsx` `useHeadroom`). `<html data-head="hide|show">`: the sticky header slides
-away on scroll down (after 96 px) and returns on any upward scroll; it stays shown at the top, while a menu or the phone
-menu is open and while focus is inside it, and the bounce past either end is ignored. The product bar rides with it
-(`.lk-pbar.is-stuck` sits under the header while it shows and moves to the top while it hides, `translate` only, in
-`styles/land.css`), and the header's lime action steps down to outline while the bar is pinned. Reduced motion still
-hides and returns, without the slide.
+**The top stack** (`shell/top-stack.tsx`, `shell/top-stack-state.ts`, `styles/land/glass.css`; ui.md "The landing's top
+stack and its adaptive glass", ACA-2449). The banner and the header are one sticky box (`.ld-stack`); the page's sub-nav
+(product bar, add-on navigation) pins under it. One controller writes `<html data-head="hide|show">` (`decideHead`:
+hides only on a scroll down past the hero, returns on any scroll up, 10 px hysteresis both ways; stays while a menu is
+open or focus is inside; ignores the overscroll bounce and a sub-nav's own scroll), the measured `--ld-stack-h`, and
+`data-stack-tone` (the tone of the section on a 1 px line under the bars, from its `data-tone="light|dark|media"` or its
+`.dark` / `.light` scope). The stack slides by `translate`; the pinned sub-nav follows with `translate: 0
+var(--ld-stack-y)`, so nothing under them moves. The bars take the tone's glass recipe (`.ld-glass`) and text tokens; the
+scroll-spies use `useLineWatch` (an IntersectionObserver on the bars' foot). Reduced motion: no slide. No bar reads the
+scroll or the stage under it on its own.
 
 **One kanban** (`kit/kanban.tsx`, server; `kit/kanban-client.tsx`, the glide and the phone's column tabs;
 `styles/land/kanban.css`). Content type `KanbanBoard` (`lib/marketing/content/schema/land/modules.ts`: `KanbanColumn`,
@@ -294,7 +306,7 @@ time: `dynamicParams = true` on the pay page, `force-dynamic` on the check pages
   prefix), and drops the query and hash of those addresses (`?redirect_status=...`); `/auth/magic?token=...` loses its
   query. `lib/analytics.tsx` page tracking and the `click` event's `href` (`maskClickHref`: internal addresses only) and
   `lib/error-reporting.ts` (request URL and transaction) all use it. A new credential-in-the-path page must be added to
-  the `ROUTES` table of that one rule, with a case in `scripts/recognition-client.test.mjs`. The same pages (and `/auth/magic`, in every language prefix) send `Referrer-Policy: no-referrer` as a response header from the one `headers()` function of `next.config.mjs` (the Worker applies it; there is no `_headers` file), so a click to another site never carries the address; `scripts/referrer-policy.test.mjs` guards it. `isPrivatePath(pathname)` (same file, same patterns) says whether an address is private: on a private path the landing loads and fires **no destination** (GA4, Meta Pixel, Google Ads, PostHog), because gtag.js and the pixels read the real address themselves. Every destination adapter in `lib/analytics.tsx` goes through `guardDestination` (`lib/analytics-private-guard.ts`): nothing boots on a private path, the consent answer is kept and applied on the next public page, an already loaded library gets `ga-disable-<id>` or `fbq('consent','revoke')`, and a loaded destination meeting a private path (a link click, a router push, Back or Forward, a back-forward cache restore) forces a full page load, after which nothing starts. Back, Forward and a cache restore are caught by `watchHistoryNavigation` (capture-phase `popstate` and persisted `pageshow` on the window, installed before any destination can load; the opt-out flags and the reload are applied synchronously in the handler). Paths are normalised before the rule tests them (repeated slashes, percent-decoding per segment, encoded slash, dot segments; case-insensitive match). **Residual risk, owed to the analytics package lane (owner checklist item 18):** a destination already loaded can still read the private address in the instant between the history change and its own handler, and GA4's enhanced measurement "page changes based on browser history events" is a property setting this app cannot switch off; the proper fix is an explicit masked `page_location` on every destination event in `@academorix/analytics`. Guarded in `scripts/analytics-rules.test.mjs`.
+  the `ROUTES` table of that one rule, with a case in `scripts/recognition-client.test.mjs`. The same pages (and `/auth/magic`, in every language prefix) send `Referrer-Policy: no-referrer` as a response header from the one `headers()` function of `next.config.mjs` (the Worker applies it; there is no `_headers` file), so a click to another site never carries the address; `scripts/referrer-policy.test.mjs` guards it. `isPrivatePath(pathname)` (same file, same patterns) says whether an address is private: on a private path the landing loads and fires **no destination** (GA4, Meta Pixel, Google Ads, PostHog), because gtag.js and the pixels read the real address themselves. Every destination adapter in `lib/analytics.tsx` goes through `guardDestination` (`lib/analytics-private-guard.ts`): nothing boots on a private path, the consent answer is kept and applied on the next public page, an already loaded library gets `ga-disable-<id>` or `fbq('consent','revoke')`, and a loaded destination meeting a private path (a link click, a router push, Back or Forward, a back-forward cache restore) forces a full page load, after which nothing starts. Back, Forward and a cache restore are caught by `watchHistoryNavigation` (capture-phase `popstate` and persisted `pageshow` on the window, installed before any destination can load; the opt-out flags and the reload are applied synchronously in the handler). Paths are normalised before the rule tests them (repeated slashes, percent-decoding per segment, encoded slash, dot segments; case-insensitive match). **Residual risk, owed to the analytics package lane (owner checklist item 18):** a destination already loaded can still read the private address in the instant between the history change and its own handler, and GA4's enhanced measurement "page changes based on browser history events" is a property setting this app cannot switch off; the proper fix is an explicit masked `page_location` on every destination event in `@academorix/analytics`. Guarded in `scripts/analytics-rules.test.mjs`. **CTA clicks on a private page (WEB-T10, lead ruling 19 Nov: privacy over measurement)** are never tracked there: with analytics on, `CtaClicks` only counts the click by its `data-cta` id in this tab's `sessionStorage` (`lib/analytics-private-cta.ts`: ids and counts, capped), and `PrivateCtaTally` sends the count from the next public page as `click` events with `area: "private_page"` and no href. A click that leaves for another origin and never returns is not counted.
 - **The explainer** `/trust/how-academies-are-verified` is an ordinary, indexed page document
   (`docs/land/verification.ts`, `pageRoute("how-academies-are-verified")`): the Verified mark, what Academorix checks
   and what the public never sees. It has no endpoint.

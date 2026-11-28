@@ -6,6 +6,7 @@
  * snake_case, never renamed, and added here before a service throws them (`services/lib/errors.ts`).
  */
 import { ACADEMY_CARE_ERROR_CODES } from "./error-codes-academy-care";
+import { OVERSIGHT_ERROR_CODES } from "./error-codes-oversight";
 import { PLATFORM_ERROR_CODES } from "./error-codes-platform";
 import { SERVICE_ERROR_CODES } from "./error-codes-services";
 import { stableCodeIn } from "./error-code-shape";
@@ -32,12 +33,20 @@ export const ERROR_CODES = [
   "idempotency_key_required",
   "idempotency_key_invalid",
   "step_up_required",
+  "step_up_authenticator_required",
+  // a second session asks for an emailed step-up code while the first one's is still live
+  // (services/platform/identity/step-up.ts, ID3): it is told to use that code or wait
+  "identity_step_up_code_waiting_elsewhere",
+  // a site offer's price is read for a day the caller must name (services/money/commerce/site-offers.ts)
+  "commerce_today_required",
   // operator authority (services/lib/operator-authority.ts, lib/support-access.ts)
   "operator_step_up_required",
   "operator_reason_must_be_characters",
   "operator_capability_required",
   "operator_session_locked",
   "operator_session_expired",
+  // the member session lock (services/lib/principal-guard.ts, identity/session-lock.ts)
+  "session_locked",
   "api_key_not_allowed",
   "api_key_read_only",
   // background jobs (services/lib/queued-jobs.ts, V3): `details` also carries the running job's id
@@ -52,6 +61,8 @@ export const ERROR_CODES = [
   "audit_target_id_invalid",
   "audit_reason_required",
   "audit_event_not_found",
+  // the boards opened from sample matches, read back for the operator sample purge (sample-links.ts)
+  "audit_at_most_matches_per_call",
   // webhooks
   "webhook_endpoint_not_found",
   "webhook_delivery_not_found",
@@ -68,12 +79,16 @@ export const ERROR_CODES = [
   "wallet_athlete_not_found",
   "wallet_pass_id_invalid",
   "wallet_pass_not_found",
+  "wallet_kind_unsupported",
+  "wallet_staff_only",
   // academy and care services (error-codes-academy-care.ts)
   ...ACADEMY_CARE_ERROR_CODES,
   // money, comms, coaching and insights services (error-codes-services.ts)
   ...SERVICE_ERROR_CODES,
   // platform services and the shared guards (error-codes-platform.ts)
   ...PLATFORM_ERROR_CODES,
+  // Oversight, the authorities' command centre (error-codes-oversight.ts, ADR 0063)
+  ...OVERSIGHT_ERROR_CODES,
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

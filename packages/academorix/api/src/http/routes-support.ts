@@ -156,6 +156,19 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
         }),
       ),
   },
+  applyAcademyCoupon: {
+    service: "support",
+    endpoint: "POST /support/operator/tenants/:id/coupon",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.applyTenantCoupon(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          reason: i.reason,
+          percentOff: i.percentOff,
+          months: i.months,
+        }),
+      ),
+  },
   resolveCountryReview: {
     service: "support",
     endpoint: "POST /support/operator/tenants/:id/billing-review",
@@ -275,6 +288,17 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
     endpoint: "GET /support/operator/health/history",
     impl: (c) => (days) => wire(c.enc.support.operatorHealthHistory({ days })),
   },
+  operatorTenantRequests: {
+    service: "support",
+    endpoint: "GET /support/operator/tenants/:id/requests",
+    impl: (c) => (q) =>
+      wire(
+        c.enc.support.operatorTenantRequests(q.id, {
+          ...(q.cursor !== undefined ? { cursor: q.cursor } : {}),
+          ...(q.limit !== undefined ? { limit: q.limit } : {}),
+        }),
+      ),
+  },
   operatorTickets: {
     service: "support",
     endpoint: "GET /support/operator/tickets",
@@ -282,6 +306,7 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
       wire(
         c.enc.support.operatorTickets({
           ...(q?.status !== undefined ? { status: q.status } : {}),
+          ...(q?.academy !== undefined ? { academy: q.academy } : {}),
           ...(q?.cursor !== undefined ? { cursor: q.cursor } : {}),
           ...(q?.limit !== undefined ? { limit: q.limit } : {}),
         }),
@@ -298,6 +323,19 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
     impl: (c) => (i) =>
       wire(c.enc.support.operatorReply(i.id, { idempotencyKey: i.idempotencyKey, body: i.body })),
   },
+  operatorRequestFile: {
+    service: "support",
+    endpoint: "POST /support/operator/tickets/:id/file-requests",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.operatorRequestFile(i.id, { idempotencyKey: i.idempotencyKey, body: i.body }),
+      ),
+  },
+  operatorRequestedFile: {
+    service: "support",
+    endpoint: "GET /support/operator/tickets/:id/file-requests/:requestId/file",
+    impl: (c) => (i) => wire(c.enc.support.operatorRequestedFile(i.id, i.requestId)),
+  },
   operatorResolveTicket: {
     service: "support",
     endpoint: "PUT /support/operator/tickets/:id/resolve",
@@ -308,6 +346,11 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
     service: "support",
     endpoint: "GET /support/operator/releases",
     impl: (c) => () => wire(c.enc.support.operatorReleases()),
+  },
+  operatorLiveReleases: {
+    service: "support",
+    endpoint: "GET /support/operator/releases/live",
+    impl: (c) => () => wire(c.enc.support.operatorLiveReleases()),
   },
   setOperatorRelease: {
     service: "support",
@@ -320,6 +363,48 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
           forceUpdateBelow: i.forceUpdateBelow,
           updateUrl: i.updateUrl,
           reason: i.reason,
+        }),
+      ),
+  },
+  operatorStarterPolicies: {
+    service: "support",
+    endpoint: "GET /support/operator/starter-policies",
+    impl: (c) => () => wire(c.enc.support.operatorStarterPolicies()),
+  },
+  saveOperatorStarterDraft: {
+    service: "support",
+    endpoint: "PUT /support/operator/starter-policies/:kind/draft",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.saveOperatorStarterDraft(i.kind, {
+          idempotencyKey: i.idempotencyKey,
+          body: i.body,
+          changeNote: i.changeNote,
+        }),
+      ),
+  },
+  discardOperatorStarterDraft: {
+    service: "support",
+    endpoint: "POST /support/operator/starter-policies/:kind/discard",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.discardOperatorStarterDraft(i.kind, {
+          idempotencyKey: i.idempotencyKey,
+          reason: i.reason,
+        }),
+      ),
+  },
+  approveOperatorStarterVersion: {
+    service: "support",
+    endpoint: "POST /support/operator/starter-policies/:kind/approve",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.approveOperatorStarterVersion(i.kind, {
+          idempotencyKey: i.idempotencyKey,
+          version: i.version,
+          etag: i.etag,
+          counselName: i.counselName,
+          counselReference: i.counselReference,
         }),
       ),
   },
@@ -387,10 +472,49 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
         }),
       ),
   },
+  operatorErasure: {
+    service: "support",
+    endpoint: "GET /support/operator/tenants/:id/erasure",
+    impl: (c) => (id) => wire(c.enc.support.operatorErasure(id)),
+  },
+  startOperatorErasure: {
+    service: "support",
+    endpoint: "POST /support/operator/tenants/:id/erasure",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.startOperatorErasure(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          reason: i.reason,
+          academyName: i.academyName,
+          ...(i.endedAt ? { endedAt: i.endedAt } : {}),
+        }),
+      ),
+  },
+  cancelOperatorErasure: {
+    service: "support",
+    endpoint: "POST /support/operator/tenants/:id/erasure/cancel",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.cancelOperatorErasure(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          reason: i.reason,
+        }),
+      ),
+  },
+  operatorErasureConfirmation: {
+    service: "support",
+    endpoint: "GET /support/operator/tenants/:id/erasure/confirmation",
+    impl: (c) => (id) => wire(c.enc.support.operatorErasureConfirmation(id)),
+  },
   operatorAcademyInvites: {
     service: "support",
     endpoint: "GET /support/operator/academy-invites",
     impl: (c) => async () => wire((await c.enc.support.operatorAcademyInvites()).invites),
+  },
+  operatorFoundingPlaces: {
+    service: "support",
+    endpoint: "GET /support/operator/founding-places",
+    impl: (c) => () => wire(c.enc.support.operatorFoundingPlaces()),
   },
   issueAcademyInvite: {
     service: "support",
@@ -513,6 +637,33 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
     service: "support",
     endpoint: "PUT /support/tickets/:id/close",
     impl: (c) => (i) => wire(c.enc.support.closeTicket(i.id, { idempotencyKey: i.idempotencyKey })),
+  },
+  sendRequestedFile: {
+    service: "support",
+    endpoint: "POST /support/tickets/:id/file-requests/:requestId/send",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.sendRequestedFile(i.id, i.requestId, {
+          idempotencyKey: i.idempotencyKey,
+          fileId: i.fileId,
+        }),
+      ),
+  },
+  apiKeyRequests: {
+    service: "support",
+    endpoint: "GET /support/api-keys/:keyId/requests",
+    impl: (c) => (q) =>
+      wire(
+        c.enc.support.apiKeyRequests(q.keyId, {
+          ...(q.cursor !== undefined ? { cursor: q.cursor } : {}),
+          ...(q.limit !== undefined ? { limit: q.limit } : {}),
+        }),
+      ),
+  },
+  supportRouting: {
+    service: "support",
+    endpoint: "GET /support/routing",
+    impl: (c) => () => wire(c.enc.support.supportRouting()),
   },
   intercomIdentity: {
     service: "support",

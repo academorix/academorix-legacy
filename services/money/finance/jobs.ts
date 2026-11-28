@@ -8,7 +8,7 @@ import { resumeQueuedJob, runQueuedJob } from "../../lib/queued-jobs";
 import { backgroundJobResume } from "../../platform/notifications/events";
 import { jobs } from "./job-ports";
 import { runPayRunExport } from "./api";
-import { jobInputs } from "./cache";
+import { jobInputs } from "./job-inputs";
 import { financeJobRequested } from "./events";
 import { runLedgerExport } from "./journal";
 

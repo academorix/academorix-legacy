@@ -69,6 +69,41 @@ describe("VideoResultV1 over the shared fixture", () => {
       expect(parseVideoResult(bad).ok).toBe(false);
   });
 
+  it("refuses a face, crop, embedding, image or frame at every level of the result", () => {
+    const names = [
+      "faceEmbedding",
+      "face",
+      "crop",
+      "embedding",
+      "image",
+      "frame",
+      "thumbnail",
+      "photo",
+    ];
+    const levels: [string, (r: Record<string, unknown>) => Record<string, unknown> | undefined][] =
+      [
+        ["root", (r) => r],
+        ["pitch", (r) => r.pitch as Record<string, unknown>],
+        ["track", (r) => (r.tracks as Record<string, unknown>[])[0]],
+        ["event", (r) => (r.events as Record<string, unknown>[])[0]],
+        ["metric", (r) => (r.metrics as Record<string, unknown>[])[0]],
+        ["heatmap", (r) => (r.heatmaps as Record<string, unknown>[] | undefined)?.[0]],
+        ["path", (r) => (r.paths as Record<string, unknown>[] | undefined)?.[0]],
+      ];
+    let checked = 0;
+    for (const [level, pick] of levels)
+      for (const name of names) {
+        const copy = structuredClone(fixture) as Record<string, unknown>;
+        const at = pick(copy);
+        if (!at) continue; // the fixture has no heat maps or paths at this level
+        at[name] = "x";
+        expect({ level, name, ok: parseVideoResult(copy).ok }).toEqual({ level, name, ok: false });
+        checked++;
+      }
+    // Every level the result schema has (root, pitch, track, event, metric) was exercised.
+    expect(checked).toBeGreaterThanOrEqual(5 * names.length);
+  });
+
   it("refuses dangling track references and out-of-range values", () => {
     const dangling = structuredClone(fixture) as { metrics: { trackId: string }[] };
     dangling.metrics[0]!.trackId = "t999";

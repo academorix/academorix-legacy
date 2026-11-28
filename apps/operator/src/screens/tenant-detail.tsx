@@ -1,4 +1,10 @@
-import type { OperatorOwner, OperatorPayout, OperatorTenantDetail } from "@academorix/api";
+import type {
+  OperatorDpaAcceptance,
+  OperatorOwner,
+  OperatorPayout,
+  OperatorTenantDetail,
+} from "@academorix/api";
+import { TagChip } from "@/components/tag-chip";
 import { OpsGrid } from "@/components/ops-grid";
 import { useReasonRule } from "@/components/reason-rule";
 import {
@@ -11,17 +17,22 @@ import {
   useSupportSession,
   type OperatorTenantAction,
 } from "@academorix/api/react";
-import { ACADEMY_PLAN_IDS, ACADEMY_PLANS, isAcademyPlanId } from "@academorix/domain";
+import {
+  ACADEMY_PLAN_IDS,
+  ACADEMY_PLANS,
+  isAcademyPlanId,
+  opsCouponProblem,
+} from "@academorix/domain";
 import { type DataGridColumn } from "@heroui-pro/react/data-grid";
 import {
-  AlertDialog,
   Button,
-  Chip,
+  buttonVariants,
   Description,
   Dropdown,
   FieldError,
   Input,
   Label,
+  Link as HeroLink,
   TextArea,
   TextField,
 } from "@heroui/react";
@@ -32,6 +43,7 @@ import { BillingLabel, LifecycleChip } from "@/components/academy-state";
 import { DataRegionName } from "@/components/data-region";
 import { AiAction } from "@/components/ai-action";
 import { AiMark } from "@/components/ai-mark";
+import { OpsDialogFrame, OpsReasonField } from "@/components/ops-dialog";
 import { Picker } from "@/components/picker";
 import { ToneChip } from "@/components/tone-chip";
 import { FoundingOfferSection } from "@/components/founding-offer";
@@ -69,6 +81,7 @@ type Kind =
   | "trial"
   | "plan"
   | "credit"
+  | "coupon"
   | "ownerEmail"
   | "accessRequest"
   | "live"
@@ -108,9 +121,18 @@ export function TenantDetailScreen() {
         actions={
           <>
             <RefreshAction isPending={q.isFetching} onRefresh={() => void q.refetch()} />
-            <Link className="button button--secondary button--sm" to={`/tenants/${a.id}/workbench`}>
+            <Link
+              className={buttonVariants({ variant: "secondary", size: "sm" })}
+              to={`/tenants/${a.id}/workbench`}
+            >
               {t("ops.workbench.open")}
             </Link>
+            <HeroLink
+              className={buttonVariants({ variant: "secondary", size: "sm" })}
+              href={`/tenants/${a.id}/erasure`}
+            >
+              {t("ops.erasure.open")}
+            </HeroLink>
             <Dropdown>
               <Button size="sm" variant="secondary">
                 {t("ops.detail.moreActions")}
@@ -121,7 +143,7 @@ export function TenantDetailScreen() {
                   onAction={(key) => setOpen({ kind: String(key) as Kind })}
                 >
                   {/* Only the actions the server would accept for this academy (lib/lifecycle.ts). */}
-                  {(["trial", "plan", "credit", "accessRequest"] as const)
+                  {(["trial", "plan", "credit", "coupon", "accessRequest"] as const)
                     .filter((k) => canDo(caps, k) && (k === "accessRequest" || can[k]))
                     .map((k) => (
                       <Dropdown.Item key={k} id={k} textValue={t(`ops.detail.action.${k}`)}>
@@ -196,6 +218,7 @@ export function TenantDetailScreen() {
               { label: t("ops.tenants.col.country"), value: a.country ?? "—" },
               { label: t("ops.tenants.col.region"), value: <DataRegionName id={a.dataRegion} /> },
               { label: t("ops.tenants.col.created"), value: date(a.createdAt) },
+              { label: t("ops.detail.dpa.label"), value: <DpaAccepted dpa={d.dpa} /> },
             ]}
           />
         </Section>
@@ -351,9 +374,7 @@ export function TenantDetailScreen() {
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Chip size="sm" variant="soft">
-                    <Chip.Label>{t(`ops.detail.role.${m.role}`)}</Chip.Label>
-                  </Chip>
+                  <TagChip>{t(`ops.detail.role.${m.role}`)}</TagChip>
                   <EmailVerifiedChip verified={m.emailVerified} />
                 </div>
               </li>
@@ -462,13 +483,10 @@ function LiveMoney({ detail }: { detail: OperatorTenantDetail }) {
       id: "status",
       header: t("ops.pay.live.col.status"),
       cell: (p) => (
-        <Chip
-          color={PAYOUT_COLOR[p.status as keyof typeof PAYOUT_COLOR] ?? "default"}
-          size="sm"
-          variant="soft"
-        >
-          <Chip.Label>{payoutStatus(p.status)}</Chip.Label>
-        </Chip>
+        <ToneChip
+          label={payoutStatus(p.status)}
+          tone={PAYOUT_COLOR[p.status as keyof typeof PAYOUT_COLOR] ?? "default"}
+        />
       ),
     },
     {
@@ -610,17 +628,17 @@ function TrailSection({ detail }: { detail: OperatorTenantDetail }) {
         render={(e) => (
           <>
             <p className="flex flex-wrap items-center gap-2">
-              <Chip size="sm" variant="soft" color={e.kind === "action" ? "accent" : "default"}>
-                <Chip.Label>
+              {e.kind === "action" ? (
+                <ToneChip label={e.action ?? ""} tone="accent" />
+              ) : (
+                <TagChip>
                   {e.kind === "note"
                     ? t("ops.detail.kind.note")
                     : e.kind === "created"
                       ? t("ops.detail.kind.created")
-                      : e.kind === "live"
-                        ? t("ops.detail.kind.live")
-                        : (e.action ?? "")}
-                </Chip.Label>
-              </Chip>
+                      : t("ops.detail.kind.live")}
+                </TagChip>
+              )}
               <span className="text-muted">
                 {e.who
                   ? t("ops.detail.by", { name: e.who, at: format.date(e.at) })
@@ -654,6 +672,8 @@ function ActionDialog({
   const [days, setDays] = useState("7");
   const [plan, setPlan] = useState<string | null>(null);
   const [amount, setAmount] = useState("");
+  const [percent, setPercent] = useState("50");
+  const [months, setMonths] = useState("3");
   const [tried, setTried] = useState(false);
   const id = detail.tenant.id;
   const currency = detail.subscription?.currency ?? null;
@@ -664,6 +684,8 @@ function ActionDialog({
     setDays("7");
     setPlan(null);
     setAmount("");
+    setPercent("50");
+    setMonths("3");
     setTried(false);
     act.reset();
     suspend.reset();
@@ -676,8 +698,20 @@ function ActionDialog({
   const daysN = Number(days);
   const daysOk = Number.isInteger(daysN) && daysN >= 1 && daysN <= 90;
   const amountMinor = creditAmountMinor(amount, currency);
+  const percentN = Number(percent);
+  const monthsN = Number(months);
+  // ACA-2135: the server's bounds (@academorix/domain OPS_COUPON_BOUNDS); it re-checks them.
+  const couponOk = opsCouponProblem(percentN, monthsN) === null;
   const extraOk =
-    kind === "trial" ? daysOk : kind === "plan" ? !!plan : kind === "credit" ? !!amountMinor : true;
+    kind === "trial"
+      ? daysOk
+      : kind === "plan"
+        ? !!plan
+        : kind === "credit"
+          ? !!amountMinor
+          : kind === "coupon"
+            ? couponOk
+            : true;
 
   const confirm = () => {
     setTried(true);
@@ -706,11 +740,13 @@ function ActionDialog({
           ? { kind, id, reason: r, plan: plan! }
           : kind === "credit"
             ? { kind, id, reason: r, amountMinor: amountMinor! }
-            : kind === "ownerEmail" && open?.owner
-              ? { kind, id, reason: r, userId: open.owner.userId }
-              : kind === "accessRequest"
-                ? { kind, id, reason: r }
-                : null;
+            : kind === "coupon"
+              ? { kind, id, reason: r, percentOff: percentN, months: monthsN }
+              : kind === "ownerEmail" && open?.owner
+                ? { kind, id, reason: r, userId: open.owner.userId }
+                : kind === "accessRequest"
+                  ? { kind, id, reason: r }
+                  : null;
     if (input) act.mutate(input, { onSuccess: close });
   };
 
@@ -722,101 +758,131 @@ function ActionDialog({
       })
     : "";
   return (
-    <AlertDialog.Backdrop isOpen={!!open} onOpenChange={(o) => (o ? null : close())}>
-      <AlertDialog.Container>
-        <AlertDialog.Dialog className="sm:max-w-[500px]">
-          <AlertDialog.Header>
-            <AlertDialog.Icon status={danger ? "danger" : "accent"} />
-            <AlertDialog.Heading>{title}</AlertDialog.Heading>
-          </AlertDialog.Header>
-          <AlertDialog.Body className="space-y-3">
-            {kind ? (
-              <p className="text-sm text-muted">{t(`ops.detail.dialog.${kind}.body`)}</p>
+    <OpsDialogFrame
+      canConfirm={!(kind === "credit" && !currency)}
+      cancelLabel={t("ops.tenants.cancel")}
+      confirmLabel={
+        kind === "credit" && amountMinor && currency
+          ? // The confirm names the exact amount the request carries, read by the shared parser
+            // and printed from integer minor units with its currency (O3-d, ACA-1141).
+            t("ops.detail.dialog.credit.confirmAmount", {
+              amount: format.money({ amountMinor, currency }),
+            })
+          : kind
+            ? t(`ops.detail.dialog.${kind}.confirm`)
+            : ""
+      }
+      danger={danger}
+      isOpen={!!open}
+      isPending={act.isPending || suspend.isPending || markLive.isPending}
+      maxWidth="sm:max-w-[500px]"
+      title={title}
+      onClose={close}
+      onConfirm={confirm}
+    >
+      {kind ? <p className="text-sm text-muted">{t(`ops.detail.dialog.${kind}.body`)}</p> : null}
+      {kind === "trial" ? (
+        <TextField
+          isInvalid={tried && !daysOk}
+          isRequired
+          name="days"
+          type="number"
+          value={days}
+          onChange={setDays}
+        >
+          <Label>{t("ops.detail.days")}</Label>
+          <Input inputMode="numeric" max={90} min={1} />
+          <FieldError>{t("ops.detail.daysInvalid")}</FieldError>
+        </TextField>
+      ) : null}
+      {kind === "plan" ? (
+        <Picker
+          isRequired
+          label={t("ops.tenants.col.plan")}
+          options={ACADEMY_PLAN_IDS.map((p) => ({ id: p, label: ACADEMY_PLANS[p].name }))}
+          value={plan}
+          onChange={(planId) => {
+            // A plan is a money change: only a listed plan id, and clearing keeps the pick.
+            if (isAcademyPlanId(planId)) setPlan(planId);
+          }}
+        />
+      ) : null}
+      {kind === "credit" ? (
+        currency ? (
+          <TextField
+            isInvalid={tried && !amountMinor}
+            isRequired
+            name="amount"
+            value={amount}
+            onChange={setAmount}
+          >
+            <Label>{t("ops.detail.amount", { currency })}</Label>
+            <Input dir="ltr" inputMode="decimal" />
+            {amountMinor ? (
+              <Description>{format.money({ amountMinor, currency })}</Description>
             ) : null}
-            {kind === "trial" ? (
-              <TextField
-                isInvalid={tried && !daysOk}
-                isRequired
-                name="days"
-                type="number"
-                value={days}
-                onChange={setDays}
-              >
-                <Label>{t("ops.detail.days")}</Label>
-                <Input inputMode="numeric" max={90} min={1} />
-                <FieldError>{t("ops.detail.daysInvalid")}</FieldError>
-              </TextField>
-            ) : null}
-            {kind === "plan" ? (
-              <Picker
-                isRequired
-                label={t("ops.tenants.col.plan")}
-                options={ACADEMY_PLAN_IDS.map((p) => ({ id: p, label: ACADEMY_PLANS[p].name }))}
-                value={plan}
-                onChange={(planId) => {
-                  // A plan is a money change: only a listed plan id, and clearing keeps the pick.
-                  if (isAcademyPlanId(planId)) setPlan(planId);
-                }}
-              />
-            ) : null}
-            {kind === "credit" ? (
-              currency ? (
-                <TextField
-                  isInvalid={tried && !amountMinor}
-                  isRequired
-                  name="amount"
-                  value={amount}
-                  onChange={setAmount}
-                >
-                  <Label>{t("ops.detail.amount", { currency })}</Label>
-                  <Input dir="ltr" inputMode="decimal" />
-                  {amountMinor ? (
-                    <Description>{format.money({ amountMinor, currency })}</Description>
-                  ) : null}
-                  <FieldError>{t("ops.detail.amountInvalid")}</FieldError>
-                </TextField>
-              ) : (
-                <p className="text-sm text-warning">{t("ops.detail.noBillingCustomer")}</p>
-              )
-            ) : null}
-            <TextField
-              className="w-full"
-              isInvalid={tried && !reasonOk}
-              isRequired
-              name="reason"
-              value={reason}
-              onChange={setReason}
-            >
-              <Label>{t("ops.tenants.reason")}</Label>
-              <TextArea className="w-full" maxLength={rule.max} rows={3} />
-              <Description>{t("ops.tenants.reasonHint")}</Description>
-              <FieldError>{t("ops.detail.reasonShort", { min: rule.min })}</FieldError>
-            </TextField>
-            <ActionError error={act.error ?? suspend.error ?? markLive.error} />
-          </AlertDialog.Body>
-          <AlertDialog.Footer>
-            <Button slot="close" variant="tertiary">
-              {t("ops.tenants.cancel")}
-            </Button>
-            <Button
-              isDisabled={kind === "credit" && !currency}
-              isPending={act.isPending || suspend.isPending || markLive.isPending}
-              variant={danger ? "danger" : "primary"}
-              onPress={confirm}
-            >
-              {kind === "credit" && amountMinor && currency
-                ? // The confirm names the exact amount the request carries, read by the shared parser
-                  // and printed from integer minor units with its currency (O3-d, ACA-1141).
-                  t("ops.detail.dialog.credit.confirmAmount", {
-                    amount: format.money({ amountMinor, currency }),
-                  })
-                : kind
-                  ? t(`ops.detail.dialog.${kind}.confirm`)
-                  : ""}
-            </Button>
-          </AlertDialog.Footer>
-        </AlertDialog.Dialog>
-      </AlertDialog.Container>
-    </AlertDialog.Backdrop>
+            <FieldError>{t("ops.detail.amountInvalid")}</FieldError>
+          </TextField>
+        ) : (
+          <p className="text-sm text-warning">{t("ops.detail.noBillingCustomer")}</p>
+        )
+      ) : null}
+      {kind === "coupon" ? (
+        <div className="grid grid-cols-2 gap-3">
+          <TextField
+            isInvalid={tried && !couponOk}
+            isRequired
+            name="percentOff"
+            type="number"
+            value={percent}
+            onChange={setPercent}
+          >
+            <Label>{t("ops.detail.coupon.percent")}</Label>
+            <Input inputMode="numeric" max={100} min={1} />
+          </TextField>
+          <TextField
+            isInvalid={tried && !couponOk}
+            isRequired
+            name="months"
+            type="number"
+            value={months}
+            onChange={setMonths}
+          >
+            <Label>{t("ops.detail.coupon.months")}</Label>
+            <Input inputMode="numeric" max={24} min={1} />
+          </TextField>
+          {tried && !couponOk ? (
+            <p className="col-span-2 text-sm text-danger" role="alert">
+              {t("ops.detail.coupon.invalid")}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+      <OpsReasonField fullWidth invalid={tried && !reasonOk} value={reason} onChange={setReason} />
+      <ActionError error={act.error ?? suspend.error ?? markLive.error} />
+    </OpsDialogFrame>
+  );
+}
+
+/**
+ * The data processing agreement the academy accepted, read-only: the version as recorded, then when
+ * and by whom. A pre-record academy (founded before acceptance was recorded) has no time or name.
+ */
+function DpaAccepted({ dpa }: { dpa: OperatorDpaAcceptance | null }) {
+  const { t, format } = useI18n();
+  if (!dpa) return <span className="text-muted">{t("ops.detail.dpa.none")}</span>;
+  const at = dpa.acceptedAt ? format.dateTime(dpa.acceptedAt) : null;
+  const line = dpa.preRecord
+    ? t("ops.detail.dpa.preRecord")
+    : at && dpa.acceptedByName
+      ? t("ops.detail.dpa.acceptedBy", { at, name: dpa.acceptedByName })
+      : at
+        ? t("ops.detail.dpa.acceptedAt", { at })
+        : null;
+  return (
+    <span className="inline-flex flex-col gap-0.5">
+      <code dir="ltr">{dpa.version}</code>
+      {line ? <span className="text-xs text-muted">{line}</span> : null}
+    </span>
   );
 }

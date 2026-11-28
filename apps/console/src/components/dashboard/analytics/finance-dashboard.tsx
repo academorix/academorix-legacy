@@ -1,13 +1,12 @@
 import { useCreditForecast, useFinanceStats } from "@academorix/api/react";
 import type { DashboardWidgetInstance } from "@academorix/domain";
 import { useMemo } from "react";
-import { Link } from "react-router";
 
 import { Kpi } from "@/components/platform/kpi";
 import { SummaryTable } from "@/components/platform/summary-table";
 import { useI18n } from "@/lib/i18n";
 
-import { GetAppsCard } from "@/components/dashboard/apps/get-apps";
+import { useGetAppsCard } from "@/components/dashboard/apps/get-apps";
 import { useAssistantContext } from "../assistant";
 import { formatWeekday } from "../format";
 import { DashboardStudio, type DashboardWidget } from "../studio/dashboard-studio";
@@ -30,8 +29,6 @@ import { SessionReportsPanel } from "./session-reports";
  * block is a widget on Dashboard Studio (spec 051 §7).
  */
 
-const link = "type-small text-link underline-offset-4 hover:underline";
-
 /** Finance opens on money in and out: the figures, the next payout, what is overdue and for how long. */
 const DEFAULT_LAYOUT: readonly DashboardWidgetInstance[] = [
   { id: "finance.kpis", span: 3 },
@@ -49,6 +46,8 @@ const DEFAULT_LAYOUT: readonly DashboardWidgetInstance[] = [
 
 export function FinanceDashboard() {
   const { t } = useI18n();
+  // Decided once, before the body paints (dashboard-studio, first-run-model).
+  const firstRun = [useGetAppsCard()];
   useAssistantContext({
     kind: "dashboard",
     recordId: null,
@@ -128,22 +127,15 @@ export function FinanceDashboard() {
       defaults={DEFAULT_LAYOUT}
       header={(customize) => (
         <PageHeader
-          actions={
-            <>
-              <Link className={link} to="/finance/overview">
-                {t("console.analytics.finance.pnl")}
-              </Link>
-              {customize}
-            </>
-          }
+          actions={customize}
           description={formatWeekday(new Date())}
           title={t("console.analytics.finance.title")}
         />
       )}
+      links={[{ id: "open", label: t("console.analytics.finance.pnl"), to: "/finance/overview" }]}
+      firstRun={firstRun}
       widgets={widgets}
-    >
-      <GetAppsCard />
-    </DashboardStudio>
+    />
   );
 }
 

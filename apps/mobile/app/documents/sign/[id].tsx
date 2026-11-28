@@ -10,7 +10,7 @@ import { DocumentSigned } from "@/components/care/document-signed";
 import { DocumentSignedCopy } from "@/components/care/document-signed-copy";
 import { SignaturePad } from "@/components/care/signature-pad";
 import { TemplateText } from "@/components/care/template-text";
-import { errorText } from "@/components/safety/labels";
+import { errorText } from "@/lib/error-text";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { CheckField } from "@/components/ui/check-field";
 import { FormScreen } from "@/components/ui/form-screen";

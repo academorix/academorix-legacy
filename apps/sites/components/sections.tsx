@@ -9,7 +9,7 @@ import {
   type SiteSection,
 } from "@academorix/domain";
 
-import type { FrameLabels } from "@/lib/labels";
+import type { FrameLabels } from "@/lib/words";
 import { httpsUrl, joinParts, localizeHref, paragraphs } from "@/lib/site-url";
 
 /*

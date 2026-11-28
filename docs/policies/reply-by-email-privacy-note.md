@@ -19,7 +19,7 @@ folder. Everything below was read from the main repository with `git show`:
 - The feature itself is **not built** on `origin/main`: no file mentions `replyByEmail` or `reply.academorix.com`.
   The design comes from the Linear issue ACA-2162 as the caller passed it.
 
-The legal entity is **Figentra Technologies FZ-LLC** (RAKEZ licence 47034892). Whether it is processor for the
+The legal entity is **Figentra Technologies LLC** (ACA-2113; no licence detail until the new licence is issued). Whether it is processor for the
 academy (controller), as the DPA v1.0 says (`docs/legal/v1.0/dpa.en.md:55`), is for counsel to confirm (FIG-81).
 
 ---
@@ -280,7 +280,7 @@ The same row belongs in the messaging service's own PII table (`services/comms/m
 
 ## Questions for counsel
 
-1. Is the processor role of Figentra Technologies FZ-LLC unchanged when it receives email on the academy's behalf (FIG-81)?
+1. Is the processor role of Figentra Technologies LLC unchanged when it receives email on the academy's behalf (FIG-81)?
 2. What transfer basis covers family replies held by Resend outside the hosting country, under the UAE PDPL and the Saudi PDPL?
 3. Does a new purpose for an existing sub-processor need the 30-day notice and objection right?
 4. Does special-category content that a parent volunteers in an email reply need a different legal basis or notice?

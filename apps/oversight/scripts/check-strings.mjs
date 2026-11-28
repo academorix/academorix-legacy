@@ -11,6 +11,8 @@
  *      (`useI18n()` fills them in). The catalogue itself may not hold them either.
  *   4. No user-facing text is written in a screen: JSX text and the text props
  *      (aria-label, title, placeholder, alt, label) are catalogue messages.
+ *   5. The `@production` wordings of the catalogue are sound (`scripts/mode-catalogue.mjs`): each has its key,
+ *      the same {values}, no demo word, and Arabic has exactly the ones English has.
  */
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
@@ -20,6 +22,7 @@ import {
   LANGUAGES,
   checkCatalogue,
 } from "../../../packages/figentra/i18n/scripts/oversight-catalogs-lib.mjs";
+import { modeCatalogueProblems, PRODUCTION_SUFFIX } from "./mode-catalogue.mjs";
 
 const app = join(dirname(fileURLToPath(import.meta.url)), "..");
 const locales = join(app, "../../packages/figentra/i18n/locales");
@@ -46,6 +49,16 @@ for (const key of Object.keys(en)) {
   }
 }
 for (const key of Object.keys(ar)) if (!(key in en)) findings.push(`en is missing ${key}`);
+
+// 5. the production wordings (keys `X@production`)
+for (const [code, catalogue] of [
+  ["en", en],
+  ["ar", ar],
+])
+  for (const problem of modeCatalogueProblems(catalogue)) findings.push(`${code} ${problem}`);
+for (const key of Object.keys(en))
+  if (key.endsWith(PRODUCTION_SUFFIX) && !(key in ar))
+    findings.push(`ar is missing the production wording ${key}`);
 
 // The other thirteen languages: any part of the catalogue, and what is there is right.
 const others = {};

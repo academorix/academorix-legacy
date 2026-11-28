@@ -8,6 +8,7 @@ import {
   CircleQuestion,
   Gear,
   Keyboard,
+  Lock,
   Megaphone,
   Person,
   ShieldKeyhole,
@@ -21,6 +22,7 @@ import { StaffAvatar } from "@/components/dashboard/staff-avatar";
 import { ViewSegment } from "@/components/dashboard/layout";
 import { settingsHref } from "@/components/dashboard/settings/registry";
 import { useConsoleSession } from "@/lib/console-session";
+import { sessionLock } from "@/lib/session-lock";
 import { useI18n } from "@/lib/i18n";
 import { promptInstall, useCanInstall } from "@/lib/install-prompt";
 import { landingUrl } from "@/lib/landing";
@@ -30,7 +32,7 @@ import { currentWebPushToken, subscribeWebPush, webPushAvailable } from "@/lib/w
 import { OPEN_HELP_EVENT, OPEN_SHORTCUTS_EVENT } from "../events";
 import { LanguageMenu } from "../language-menu";
 import { notify } from "../notify";
-import { useMediaQuery } from "@/components/dashboard/crud/use-media-query";
+import { useMediaQuery } from "@/components/dashboard/crud";
 
 import { indexTarget, youHref } from "./model";
 import { useSettingsAccess } from "./use-settings-access";
@@ -257,6 +259,13 @@ export default function AccountMenuBody({ onClose }: { onClose: () => void }) {
       </ul>
 
       <ul className="flex flex-col gap-0.5 border-t border-separator pt-2">
+        {/* ui.md "Lock screen": the session stays signed in; every tab locks (⌘L / Ctrl+L). */}
+        <Row
+          icon={Lock}
+          label={t("lock.now")}
+          testId="account-row-lock"
+          onPress={() => leave(() => sessionLock.lock("manual"))}
+        />
         <Row
           danger
           // rtl-mirrored: a danger row renders its icon with rtl:-scale-x-100
@@ -264,7 +273,7 @@ export default function AccountMenuBody({ onClose }: { onClose: () => void }) {
           label={t("console.shell.signOut")}
           testId="account-row-sign-out"
           onPress={() =>
-            leave(() => void signOut().then(() => navigate("/signed-out", { replace: true })))
+            leave(() => void signOut().then(() => navigate("/sign-in", { replace: true })))
           }
         />
       </ul>

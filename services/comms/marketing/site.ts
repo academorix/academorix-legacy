@@ -1,18 +1,25 @@
 import {
   emptySite,
   isSiteV2,
-  safePublicSiteView,
+  sitePromotedApp,
   upgradeSite,
   validateSite,
+  type OrgHubDocument,
+  type PublicPolicies,
   type PublicSiteDocument,
+  type SiteAcademyMark,
   type SiteDocument,
   type SiteDocumentV2,
+  type SiteImageLookup,
   type SiteLocale,
+  type SitePublicExtras,
+  type SiteTerms,
+  type SiteWordsPayload,
 } from "@academorix/domain";
 import { fromPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
-import log from "encore.dev/log";
+import { warn } from "encore.dev/log";
 import { config, files, tenancy } from "~encore/clients";
 
 import type { TenantThemeInputWire } from "../../lib/contracts/tenancy";
@@ -26,6 +33,17 @@ import { recordAudit } from "./audit-publish";
 import { idempotencyStore, sendLimits } from "./cache";
 import { getOrm } from "./orm";
 import { inTenant, me, rootOf, type Caller } from "./shared";
+import { dropWithdrawnQuotes } from "./site-asks";
+import { brandedAppOf } from "./site-app";
+import { academyMarkOf } from "./site-marks";
+import { liveOfferKeys } from "./site-offers";
+import { publicKey } from "./site-v2";
+import { siteDownloadLookup } from "./site-downloads";
+import { gonePostsOf } from "./site-post-checks";
+import { publicHub } from "./site-hub";
+import { siteExtrasFor } from "./site-words";
+import { liveDocument, type LiveRow } from "./site-live-document";
+import { siteImageLookup } from "./site-images";
 import { purgeSiteCache } from "./site-purge";
 import { tid } from "./tenant-sql";
 
@@ -36,6 +54,7 @@ import { tid } from "./tenant-sql";
  *   PUT /marketing/site            save the draft (validated; optimistic `version`; idempotent)
  *   PUT /marketing/site/publish    make the current draft live (idempotent; audited), then
  *                                  purge the academy's hosts from the apps/sites cache (site-purge.ts)
+ *   POST /marketing/site/share-image  attach an uploaded share image, answer its public address
  *   GET /sites/resolve?host&path   PUBLIC: the live site for a host (apps/sites calls it)
  *
  * The document is schema-driven (`SiteDocument`): menus, pages of allow-listed sections and
@@ -274,6 +293,59 @@ export const publishSite = api(
     }),
 );
 
+/** The files purpose of the website's share image (files `brand-assets.ts`). */
+const SHARE_IMAGE_PURPOSE = "site_share_image";
+
+export interface SiteShareImageWire {
+  /**
+   * The image's public https address (its EXIF-free 1024 px copy in the brand-assets bucket) for
+   * `seo.ogImage`. It answers once the virus scan and the copy are done, usually seconds.
+   */
+  url: string;
+}
+
+/**
+ * `POST /marketing/site/share-image` — the share image (ACA-712, SEO audit A5): the caller's own
+ * `site_share_image` upload is attached to the academy, which makes files publish its derived copy,
+ * and the address goes back for the editor to put in `seo.ogImage` (saved with the draft as any
+ * address, so the domain rule `https://` and the renderers stay as they were). Nothing changes for
+ * visitors until the site is published.
+ */
+export const attachSiteShareImage = api(
+  { expose: true, auth: true, method: "POST", path: "/marketing/site/share-image" },
+  async (req: Idem & { fileId: string }): Promise<SiteShareImageWire> =>
+    guard(async () => {
+      const a = editor();
+      if (typeof req.fileId !== "string" || !req.fileId.startsWith("fil_"))
+        throw coded.invalidArgument("marketing_site_invalid_input", "Upload the image first");
+      return idempotent(
+        idempotencyStore,
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "attachSiteShareImage",
+          key: req.idempotencyKey,
+        },
+        async () => {
+          // files refuses another member's upload (not_found) and any other purpose.
+          const { files: attached } = await files.attachFiles({
+            fileIds: [req.fileId],
+            ownerId: a.tenantID,
+            readers: [],
+            purposes: [SHARE_IMAGE_PURPOSE],
+          });
+          const url = attached[0]?.url;
+          if (!url)
+            throw coded.failedPrecondition(
+              "marketing_site_not_allowed_now",
+              "This image can't be used as the share image. Upload a JPEG, PNG or WebP picture.",
+            );
+          return { url };
+        },
+      );
+    }),
+);
+
 // --- public ------------------------------------------------------------------------------------
 
 export interface PublicSiteWire {
@@ -287,14 +359,30 @@ export interface PublicSiteWire {
     country: string | null;
     theme: TenantThemeInputWire | null;
   };
-  /** The classic (v1) document, or the v2 public view when `renderer` is `v2`. */
-  site: SiteDocument | PublicSiteDocument;
+  /**
+   * The classic (v1) document, or the v2 public view when `renderer` is `v2` (an organisation's
+   * hub page is a v2 view with no pages and an `orgHub` part, site-hub.ts). The hub document is
+   * listed first: the response is encoded by the first member that fits, so a hub keeps `orgHub`.
+   */
+  site: OrgHubDocument | SiteDocument | PublicSiteDocument;
   /**
    * Present (`v2`) only when the redesigned renderer must draw `site`, which then is v2's public
    * view (`safePublicSiteView`). Only for a caller that said it can (`accept=v2`); absent for
    * every classic answer, which is exactly as before.
    */
   renderer?: "v2";
+  /** v2 only: the platform's words with this academy's own over the fixed list (site-words.ts). */
+  words?: SiteWordsPayload;
+  /** v2 only: the trial and VAT words the academy chose, from its records. */
+  terms?: SiteTerms;
+  /** v2 only: the policies the academy has published (privacy, refunds, terms). */
+  policies?: PublicPolicies;
+  /**
+   * v2 only: the academy's Verified academy mark with the day it was last checked (site-marks.ts),
+   * present only while the verification source says verified. Every page's header and footer
+   * chip reads it; absent = no chip.
+   */
+  academyMark?: SiteAcademyMark;
   /**
    * The one canonical host of this site (SEO audit C1): the academy's verified website custom
    * domain when it has one, else its slug host. `apps/sites` builds canonical, og:url, sitemap,
@@ -332,36 +420,40 @@ export async function publicFavicon(
   return (await files.publicBrandAsset({ tenantId, fileId: favicon })).url;
 }
 
-interface LiveRow {
-  published: SiteDocument | SiteDocumentV2 | null;
-  published_at: Date | string | null;
-  published_renderer: string | null;
-  classic_published: SiteDocument | null;
-}
+export { liveDocument, type LiveRow } from "./site-live-document";
 
 /**
- * Which document a caller gets (pure; exported for tests). A caller that can't render v2 (an
- * older or rolled-back Worker: no `accept=v2`) is served the classic copy: the v1 published
- * document, or the last classic one kept when the academy moved to v2, else nothing. A caller
- * that can gets the v2 public view when the live copy is v2 or was published for the v2 renderer
- * — re-checked under today's safety rules, failing parts dropped (F4).
+ * What the v2 public view may carry of the live document now (sites revamp): its pictures that
+ * pass the photo rule (site-images.ts), its downloads that are clean PDFs (site-downloads.ts) and
+ * the app the site promotes (site-app.ts). Only read when the caller gets the v2 view; any failure
+ * leaves the part out (each lookup fails closed on its own).
  */
-export function liveDocument(
-  r: LiveRow,
+async function publicLookups(
+  tenantId: string,
+  slug: string,
+  r: LiveRow & { data_salt?: string | null },
   acceptV2: boolean,
-):
-  | { site: SiteDocument; v2: false }
-  | { site: PublicSiteDocument; v2: true; dropped: string[] }
-  | null {
+  zone = "UTC",
+): Promise<{ images?: SiteImageLookup; extras?: SitePublicExtras }> {
   const p = r.published;
-  if (!p) return null;
-  const v2 = isSiteV2(p) || r.published_renderer === "v2";
-  if (!v2 || !acceptV2) {
-    const classic = isSiteV2(p) ? r.classic_published : p;
-    return classic ? { site: classic, v2: false } : null;
-  }
-  const safe = safePublicSiteView(upgradeSite(p));
-  return safe ? { site: safe.view, v2: true, dropped: safe.dropped } : null;
+  if (!p || !acceptV2 || !(isSiteV2(p) || r.published_renderer === "v2")) return {};
+  const doc = upgradeSite(p);
+  const salt = r.data_salt;
+  const [images, downloads, addOn, offers, socialGone] = await Promise.all([
+    siteImageLookup(tenantId, doc),
+    siteDownloadLookup(tenantId, doc),
+    brandedAppOf(tenantId),
+    // The bar's offer link: only while that offer is on the site (a missing salt: no link).
+    salt
+      ? liveOfferKeys(tenantId, doc, zone, (ref) => publicKey(salt, ref))
+      : new Map<string, string>(),
+    // A social card whose post the daily check found gone (site-post-checks.ts).
+    gonePostsOf(tenantId, doc),
+  ]);
+  return {
+    images,
+    extras: { downloads, app: sitePromotedApp(addOn, doc, slug), offers, socialGone },
+  };
 }
 
 /** The live site for a host, or null (unknown host, inactive academy, never published). */
@@ -370,16 +462,25 @@ export async function publicSite(host: string, acceptV2 = false): Promise<Public
   if (!academy) return null;
   const live = await withTenant(await getOrm(), { tenantID: academy.id }, async (em) => {
     const [r] = await em.execute<LiveRow[]>(
-      `SELECT published, published_at, published_renderer, classic_published
+      `SELECT published, published_at, published_renderer, classic_published, data_salt
          FROM site_documents WHERE tenant_id = ?::uuid`,
       [tid(em)],
     );
-    return r ?? null;
+    // A guardian who took their yes back: their quote is gone from what visitors get (site-asks.ts).
+    return r
+      ? { ...r, published: r.published && (await dropWithdrawnQuotes(em, r.published)) }
+      : null;
   });
-  const chosen = live ? liveDocument(live, acceptV2) : null;
+  const chosen = live
+    ? liveDocument(
+        live,
+        acceptV2,
+        await publicLookups(academy.id, academy.slug, live, acceptV2, academy.timezone ?? "UTC"),
+      )
+    : null;
   if (!live || !chosen) return null;
   if (chosen.v2 && chosen.dropped.length)
-    log.warn("sites: parts of a published site failed the safety check and were dropped", {
+    warn("sites: parts of a published site failed the safety check and were dropped", {
       parts: chosen.dropped.slice(0, 20),
     });
   // The tenant is the one the host resolved to above, never client input.
@@ -388,6 +489,14 @@ export async function publicSite(host: string, acceptV2 = false): Promise<Public
     ...academy.theme,
     favicon: await publicFavicon(academy.id, academy.theme.favicon),
   };
+  // The platform's words (the academy's own over the fixed list), its trial and VAT terms and its
+  // published policies travel with the v2 view; a failure leaves them out, never the site.
+  const extras =
+    chosen.v2 && live.published_at
+      ? await siteExtrasFor(academy.id, new Date(live.published_at)).catch(() => null)
+      : null;
+  // The Verified academy mark (v2 only), read by the one reader; any doubt is no mark.
+  const academyMark = chosen.v2 ? await academyMarkOf(academy.id).catch(() => null) : null;
   return {
     academy: {
       slug: academy.slug,
@@ -400,6 +509,8 @@ export async function publicSite(host: string, acceptV2 = false): Promise<Public
     },
     site: chosen.site,
     ...(chosen.v2 ? { renderer: "v2" as const } : {}),
+    ...(extras ? { words: extras.words, terms: extras.terms, policies: extras.policies } : {}),
+    ...(academyMark ? { academyMark } : {}),
     // The asked host is one of the academy's hosts (it resolved), so it is a safe last resort.
     primaryHost: primary ?? normalHost(host),
     publishedAt: live.published_at ? new Date(live.published_at).toISOString() : null,
@@ -422,7 +533,9 @@ export const resolveSite = api(
     guard(async () => {
       await hitIp(sendLimits, RESOLVE_IP);
       const host = (req.host ?? "").slice(0, 253);
-      const site = host ? await publicSite(host, req.accept === "v2") : null;
+      const v2 = req.accept === "v2";
+      // A host that is no academy site may be an organisation's hub page (site-hub.ts).
+      const site = host ? ((await publicSite(host, v2)) ?? (await publicHub(host, v2))) : null;
       if (!site) throw coded.notFound("marketing_site_not_found", "site not found");
       return site;
     }),

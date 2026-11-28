@@ -10,7 +10,7 @@ import { authAs, grant, idem, testSlug } from "../../lib/testing";
 import { AI_CAP_REACHED, AI_PLATFORM_OFF } from "./api";
 import { resetDay } from "./credits";
 import { AiCreditAlertRow, AiUsageRow } from "./entities";
-import { MEMBER_CAPS_NEED_TOKEN_PRICING } from "./credits-api";
+import { MEMBER_CAPS_NEED_TOKEN_PRICING, spendTotals } from "./credits-api";
 import { getOrm } from "./orm";
 
 /*
@@ -444,5 +444,60 @@ describe("operator spend (operators only)", () => {
     expect(mine).toMatchObject({ credits: 1, calls: 1 });
     expect(mine!.costMicros).toBeGreaterThan(0);
     expect(JSON.stringify(spend)).not.toContain("usr_");
+
+    // ACA-2268 piece 5: the month totals match the breakdown, which names no academy.
+    const month = spend.months[0]!;
+    const total = spend.totals.find((t) => t.month === month)!;
+    const lines = spend.breakdown.filter((b) => b.month === month && b.bucket === "academy");
+    const sum = (k: "calls" | "credits" | "costMicros") => lines.reduce((n, b) => n + b[k], 0);
+    expect(total).toMatchObject({
+      calls: sum("calls"),
+      credits: sum("credits"),
+      costMicros: sum("costMicros"),
+    });
+    expect(total.credits).toBeGreaterThanOrEqual(1);
+    expect(total.costPerCreditMicros).toBe(Math.round(total.costMicros / total.credits));
+    expect(lines.every((b) => b.provider !== "" && b.capability !== "")).toBe(true);
+    expect(lines.some((b) => b.model !== null && b.inputTokens > 0)).toBe(true);
+    expect(JSON.stringify(spend.breakdown)).not.toContain(O.tenantId);
+  });
+});
+
+describe("spendTotals (ACA-2268 piece 5)", () => {
+  const line = (bucket: string, credits: number, costMicros: number, month = "2026-11") => ({
+    month,
+    bucket,
+    provider: "anthropic",
+    model: "m",
+    capability: "coach.chat",
+    calls: 1,
+    credits,
+    costMicros,
+    inputTokens: 10,
+    outputTokens: 5,
+  });
+
+  it("keeps platform calls apart and rounds the cost of one credit", () => {
+    const [nov, oct] = spendTotals(
+      ["2026-11", "2026-10"],
+      [line("academy", 3, 1000), line("academy", 0, 1), line("operator", 0, 500)],
+    );
+    expect(nov).toEqual({
+      month: "2026-11",
+      calls: 2,
+      credits: 3,
+      costMicros: 1001,
+      costPerCreditMicros: 334,
+      platformCostMicros: 500,
+    });
+    // A month with no credit charged has no cost per credit.
+    expect(oct).toEqual({
+      month: "2026-10",
+      calls: 0,
+      credits: 0,
+      costMicros: 0,
+      costPerCreditMicros: null,
+      platformCostMicros: 0,
+    });
   });
 });

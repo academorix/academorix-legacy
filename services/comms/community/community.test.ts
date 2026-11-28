@@ -18,7 +18,7 @@ import {
   setSetting,
   type CommunityWorld,
 } from "./test-world";
-import { enforceRateLimitsInTests } from "./rate";
+import { countWrite, enforceRateLimitsInTests } from "./rate";
 import { fakeVideo } from "./video/registry";
 
 /*
@@ -566,6 +566,22 @@ describe("rate limits", () => {
       await community.acceptRules({ idempotencyKey: idem(), version: 1 }, as(fresh));
       for (let i = 0; i < 10; i++) await post(fresh, W.rootPath, { body: `Post ${i}` });
       expect(await code(post(fresh, W.rootPath, { body: "One too many" }))).toBe(
+        "resource_exhausted",
+      );
+    } finally {
+      enforceRateLimitsInTests(false);
+    }
+  });
+
+  it("a burst that straddles the top of the hour is still one burst (the flake that failed main and PR 986)", async () => {
+    enforceRateLimitsInTests(true);
+    try {
+      const { max, windowMs } = COMMUNITY_RATE_LIMITS.post;
+      const user = `usr_straddle_${idem()}`;
+      // `max` posts just before a window boundary, the next one just after it: the test counter keeps counting.
+      const edge = (Math.floor(Date.now() / windowMs) + 1) * windowMs;
+      for (let i = 0; i < max; i++) await countWrite("post", W.tenantId, user, edge - 1000 + i);
+      expect(await code(countWrite("post", W.tenantId, user, edge + 1000))).toBe(
         "resource_exhausted",
       );
     } finally {

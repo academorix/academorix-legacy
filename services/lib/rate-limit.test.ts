@@ -11,6 +11,7 @@ import {
   WORKER_EGRESS_FACTOR,
   countMiss,
   hit,
+  limitNetworkOf,
   rateLimited,
   rateLimitedResponse,
   rateLimitKey,
@@ -24,6 +25,7 @@ import {
   type RateLimitKey,
   type RateLimitRule,
 } from "./rate-limit";
+import { slidingCount } from "./rate-window";
 
 /*
  * The shared fixed-window limiter, over an in-memory stand-in for the cache keyspace: no
@@ -55,7 +57,7 @@ function memoryCounter(opts: { broken?: boolean } = {}) {
 }
 
 const RULE: RateLimitRule = { bucket: "test-ip", max: 3, windowMs: 60_000 };
-const T0 = 1_700_000_040_000; // 40 s into a minute window
+const T0 = 1_700_000_040_000; // opens a minute window (T0 % 60 s === 0)
 
 describe("clientIpFrom", () => {
   const PROOF = "sentinel-edge-proof-0a1b2c3d-never-printed";
@@ -200,8 +202,44 @@ describe("consume / hit", () => {
 
 describe("sliding rules (two-window check, ACA-2136)", () => {
   const SLIDING: RateLimitRule = { ...RULE, sliding: true };
-  /** The start of the window after T0's (T0 is 40 s into a minute window). */
-  const BOUNDARY = T0 + 20_000;
+  /** 40 s into the minute window T0 opens. */
+  const MID = T0 + 40_000;
+  /** The start of the window after MID's. */
+  const BOUNDARY = MID + 20_000;
+
+  it("at a window boundary the previous window weighs in whole (weight 1)", async () => {
+    const { counter } = memoryCounter();
+    for (let i = 0; i < 2; i++) await hit(counter, SLIDING, "b", BOUNDARY - 30_000);
+    // count = current + 2 × (1 − 0 / 60 s): 1 + 2 = 3 fits, 2 + 2 = 4 does not.
+    expect(slidingCount(1, 2, BOUNDARY, SLIDING.windowMs)).toBe(3);
+    expect(await consume(counter, SLIDING, "b", BOUNDARY)).toEqual({
+      allowed: true,
+      retryAfter: 0,
+    });
+    expect(slidingCount(2, 2, BOUNDARY, SLIDING.windowMs)).toBe(4);
+    // 2 + 2 × (1 − e / 60 s) ≤ 3 from e = 30 s.
+    expect(await consume(counter, SLIDING, "b", BOUNDARY)).toEqual({
+      allowed: false,
+      retryAfter: 30,
+    });
+    // one millisecond earlier the same hits all fall in one window: fixed-rule behaviour
+    const early = memoryCounter().counter;
+    for (let i = 0; i < 2; i++) await hit(early, SLIDING, "b", BOUNDARY - 30_000);
+    expect((await consume(early, SLIDING, "b", BOUNDARY - 1)).allowed).toBe(true);
+    expect((await consume(early, SLIDING, "b", BOUNDARY - 1)).allowed).toBe(false);
+  });
+
+  it("40 s into a window the previous window weighs in a third", async () => {
+    const { counter } = memoryCounter();
+    for (let i = 0; i < SLIDING.max; i++) await hit(counter, SLIDING, "h", MID - SLIDING.windowMs);
+    // count = current + 3 × (1 − 40 s / 60 s) = current + 1: two more hits fit, the third does not.
+    expect(slidingCount(2, 3, MID, SLIDING.windowMs)).toBeCloseTo(3, 9);
+    expect(slidingCount(3, 3, MID, SLIDING.windowMs)).toBeCloseTo(4, 9);
+    for (let i = 0; i < 2; i++)
+      expect(await consume(counter, SLIDING, "h", MID)).toEqual({ allowed: true, retryAfter: 0 });
+    // Nothing fits before this window ends (20 s); then 2 × (1 − e / 60 s) + 1 ≤ 3 at e = 0.
+    expect(await consume(counter, SLIDING, "h", MID)).toEqual({ allowed: false, retryAfter: 20 });
+  });
 
   it("a fixed rule admits max again just after the boundary: the burst a sliding rule refuses", async () => {
     const { counter } = memoryCounter();
@@ -234,9 +272,9 @@ describe("sliding rules (two-window check, ACA-2136)", () => {
   it("behaves like a fixed rule inside one window when the previous window was quiet", async () => {
     const { counter } = memoryCounter();
     for (let i = 0; i < SLIDING.max; i++)
-      expect((await consume(counter, SLIDING, "q", T0)).allowed).toBe(true);
+      expect((await consume(counter, SLIDING, "q", MID)).allowed).toBe(true);
     // The 20 s left in this window, then 60 s / 3 = 20 s into the next.
-    expect(await consume(counter, SLIDING, "q", T0)).toEqual({ allowed: false, retryAfter: 40 });
+    expect(await consume(counter, SLIDING, "q", MID)).toEqual({ allowed: false, retryAfter: 40 });
   });
 
   it("spent() weighs the previous window in too; a broken cache still fails open", async () => {
@@ -414,5 +452,28 @@ describe("Worker egress bucket (interim while EdgeWorkerSharedSecret is unset)",
     expect(await spent(counter, RULE, WORKER_IP, T0)).toBe(false);
     await run(counter, WORKER_IP, RULE.max * WORKER_EGRESS_FACTOR - RULE.max);
     expect(await spent(counter, RULE, WORKER_IP, T0)).toBe(true);
+  });
+});
+
+describe("limitNetworkOf", () => {
+  it("IPv4 stays as it is, and an IPv4-mapped IPv6 address is the IPv4 address it wraps", () => {
+    expect(limitNetworkOf("203.0.113.9")).toBe("203.0.113.9");
+    expect(limitNetworkOf("::ffff:203.0.113.9")).toBe("203.0.113.9");
+    expect(limitNetworkOf("::FFFF:cb00:7109")).toBe("203.0.113.9");
+    expect(limitNetworkOf("0:0:0:0:0:ffff:cb00:7109")).toBe("203.0.113.9");
+  });
+
+  it("an IPv6 address is its /64: rotating inside it is one network, another /64 is another", () => {
+    const a = limitNetworkOf("2001:db8:1:2:aaaa:bbbb:cccc:dddd");
+    expect(a).toBe("2001:db8:1:2::/64");
+    expect(limitNetworkOf("2001:DB8:1:2::1")).toBe(a);
+    expect(limitNetworkOf("2001:db8:1:2:ffff:ffff:ffff:ffff")).toBe(a);
+    expect(limitNetworkOf("2001:db8:1:3::1")).not.toBe(a);
+  });
+
+  it("the Workers' egress address stays whole (its allowance rule compares it whole); junk is returned as given", () => {
+    expect(limitNetworkOf("2a06:98c0:3600::103")).toBe("2a06:98c0:3600:0:0:0:0:103");
+    expect(limitNetworkOf("unknown")).toBe("unknown");
+    expect(limitNetworkOf("not an address")).toBe("not an address");
   });
 });

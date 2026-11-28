@@ -15,7 +15,7 @@ import {
 import { exportFiles, jobs } from "./job-ports";
 import { requireEnrolledSecondFactor } from "../../lib/step-up";
 import { recordAudit } from "./audit-publish";
-import { jobInputs } from "./cache";
+import { jobInputs } from "./job-inputs";
 import { financeJobRequested } from "./events";
 import type { Caller } from "./op";
 

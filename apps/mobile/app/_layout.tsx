@@ -1,6 +1,7 @@
 import "../global.css";
 
 import { ApiProvider, ConfigEnvironment, RealtimeProvider } from "@academorix/api/react";
+import { FEEDBACK_MAX_VISIBLE } from "@academorix/ui/feedback";
 import type { Persona } from "@academorix/domain";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { useFonts } from "expo-font";
@@ -36,6 +37,7 @@ import { FactorGraceBanner } from "@/components/security/factor-grace-banner";
 import { SandboxBanner } from "@/components/settings/sandbox-banner";
 import { PasskeyNudge } from "@/components/auth/passkey-nudge";
 import { AppIconOfferWatcher } from "@/components/appearance/app-icon-offer";
+import { FeedbackSettingsBridge } from "@/components/feedback-settings";
 import { FirstRunPrompts } from "@/components/onboarding/first-run-prompts";
 import { useAssistantToolbar } from "@/components/header-toolbar";
 import { FONT } from "@/components/tab-stack";
@@ -65,8 +67,10 @@ import { AppI18n, applyStoredDirection, NavigationDirection, TenantLabels, useT 
 import { AppTenancy } from "@/lib/tenancy";
 import { ThemeRuntime } from "@/lib/theme-runtime";
 import { BODY_MAX_FONT_SCALE } from "@/components/ui/typography";
-import { APP_FONTS } from "@/lib/typography";
+import { startupFonts } from "@/lib/typography";
 import { MutationQueueProvider } from "@/lib/queue-runtime";
+import { expoNetworkSource } from "@/lib/network-source";
+import { connectOnlineManager } from "@/lib/network-wiring";
 import { sheetScreens } from "@/lib/sheet-routes";
 import { GuideHost } from "@/components/guides/guide-host";
 
@@ -118,8 +122,9 @@ function RootStack() {
   const { status, me, persona, signOut } = useSession();
   // Shared-desk mode (row 4.40): off unless the academy registered this device.
   const desk = useSharedDesk();
-  // Barlow / Barlow Condensed and the Arabic faces (Tajawal, Changa) — lib/typography.ts.
-  const [fontsLoaded, fontError] = useFonts(APP_FONTS);
+  // Barlow / Barlow Condensed, the Arabic faces (Tajawal, Changa) and the stored language's script
+  // faces (Noto Sans Devanagari / Bengali / Malayalam) — lib/typography.ts.
+  const [fontsLoaded, fontError] = useFonts(startupFonts());
   const ready = (fontsLoaded || !!fontError) && status !== "loading";
   const router = useRouter();
   const pathname = usePathname();
@@ -177,6 +182,7 @@ function RootStack() {
       {signedIn ? <MemberConfigSync /> : null}
       {signedIn ? <FirstRunPrompts /> : null}
       {signedIn ? <AppIconOfferWatcher /> : null}
+      {signedIn ? <FeedbackSettingsBridge /> : null}
       {signedIn ? <PasskeyNudge /> : null}
       {gate.limited ? <LimitedModeNotice /> : null}
       {signedIn ? <FactorGraceBanner /> : null}
@@ -186,6 +192,10 @@ function RootStack() {
           headerShadowVisible: false,
           headerBackButtonDisplayMode: "minimal",
           headerTitleStyle: { fontFamily: FONT.title },
+          // A pushed list screen's large title is the brand title face too, never the system font
+          // (ACA-314: one typography for every native header, tab pages use FONT.pageTitle).
+          headerLargeTitleStyle: { fontFamily: FONT.title },
+          headerLargeTitleShadowVisible: false,
           headerTintColor: foreground,
           headerStyle: { backgroundColor: background },
           contentStyle: { backgroundColor: background },
@@ -240,7 +250,10 @@ function RootStack() {
           <Stack.Screen name="goals/[id]" options={{ title: "" }}>
             {assistantToolbar}
           </Stack.Screen>
-          <Stack.Screen name="goals/team" options={{ title: t("mobile.goals.team.title") }} />
+          <Stack.Screen
+            name="goals/team"
+            options={{ title: t("mobile.goals.team.title"), headerLargeTitle: true }}
+          />
           {/* Me: the member's own character avatar (docs/standards/ui.md, "Avatars"). */}
           {sheetScreens(t, [["avatar", "avatar.picker.title", [0.75, 0.95]]])}
           {/* Me › "Official photo": a staff member's photo for approval (ui.md "Staff official photos"). */}
@@ -256,7 +269,7 @@ function RootStack() {
           />
           <Stack.Screen
             name="sync-conflicts"
-            options={{ title: t("mobile.sync.conflicts.title") }}
+            options={{ title: t("mobile.sync.conflicts.title"), headerLargeTitle: true }}
           />
           <Stack.Screen name="invoices/[id]" options={{ title: t("mobile.header.invoice") }} />
           {sheetScreens(t, [
@@ -341,7 +354,10 @@ function RootStack() {
             options={{ title: "", headerTransparent: true }}
           />
           {sheetScreens(t, [["community/live/go", "mobile.community.live.goLive", [0.7, 0.95]]])}
-          <Stack.Screen name="documents/index" options={{ title: t("mobile.header.documents") }} />
+          <Stack.Screen
+            name="documents/index"
+            options={{ title: t("mobile.header.documents"), headerLargeTitle: true }}
+          />
           <Stack.Screen
             name="documents/sign/[id]"
             options={{ title: t("mobile.header.signForm") }}
@@ -350,7 +366,10 @@ function RootStack() {
             name="medical/[athleteId]"
             options={{ title: t("mobile.header.medical") }}
           />
-          <Stack.Screen name="medical/team" options={{ title: t("mobile.header.medical") }} />
+          <Stack.Screen
+            name="medical/team"
+            options={{ title: t("mobile.header.medical"), headerLargeTitle: true }}
+          />
           {/* Coach Studio (viewer + light edit) and the athlete's read-only "My role". */}
           <Stack.Screen name="studio/board/[id]" options={{ title: "" }} />
           <Stack.Screen
@@ -359,8 +378,14 @@ function RootStack() {
           />
           <Stack.Screen name="studio/lineup/[id]" options={{ title: "" }} />
           <Stack.Screen name="studio/plan/[id]" options={{ title: "" }} />
-          <Stack.Screen name="my-role/index" options={{ title: t("mobile.header.myRole") }} />
-          <Stack.Screen name="front-desk/index" options={{ title: t("mobile.header.frontDesk") }} />
+          <Stack.Screen
+            name="my-role/index"
+            options={{ title: t("mobile.header.myRole"), headerLargeTitle: true }}
+          />
+          <Stack.Screen
+            name="front-desk/index"
+            options={{ title: t("mobile.header.frontDesk"), headerLargeTitle: true }}
+          />
           <Stack.Screen
             name="front-desk/gate"
             options={{ title: t("mobile.header.gateCheckIn") }}
@@ -375,7 +400,7 @@ function RootStack() {
           />
           <Stack.Screen
             name="enrollment/index"
-            options={{ title: t("mobile.header.enrollment") }}
+            options={{ title: t("mobile.header.enrollment"), headerLargeTitle: true }}
           />
           <Stack.Screen name="forms/[key]" options={{ title: t("mobile.header.form") }} />
           {sheetScreens(t, [
@@ -411,7 +436,10 @@ function RootStack() {
               headerShown: false,
             }}
           />
-          <Stack.Screen name="tours" options={{ title: t("mobile.header.tours") }} />
+          <Stack.Screen
+            name="tours"
+            options={{ title: t("mobile.header.tours"), headerLargeTitle: true }}
+          />
           {/* Row 15.49: once per release, when no tab story is due. */}
           {sheetScreens(t, [
             ["whats-new", "whatsNew.title", [0.7, 0.95]],
@@ -422,8 +450,14 @@ function RootStack() {
             ["notifications/push", "mobile.header.pushNotifications", [0.7, 1]],
             ["calendar-subscribe", "mobile.header.subscribeCalendar", [0.75, 1]],
           ])}
-          <Stack.Screen name="settings" options={{ title: t("mobile.header.settings") }} />
-          <Stack.Screen name="security/index" options={{ title: t("auth.security.link") }} />
+          <Stack.Screen
+            name="settings"
+            options={{ title: t("mobile.header.settings"), headerLargeTitle: true }}
+          />
+          <Stack.Screen
+            name="security/index"
+            options={{ title: t("auth.security.link"), headerLargeTitle: true }}
+          />
           <Stack.Screen name="security/passkeys" options={{ title: t("auth.security.passkeys") }} />
           <Stack.Screen
             name="security/identity-checks"
@@ -476,6 +510,20 @@ function RootStack() {
             options={{ title: t("mobile.header.academorixId"), headerLargeTitle: true }}
           />
           {sheetScreens(t, [["academorix-id/[linkId]", "mobile.header.linkRequest", [0.85, 1]]])}
+          {/* Board QuotePermission: the academy asks a guardian to quote them; their answers. */}
+          <Stack.Screen
+            name="website-quote/[askId]"
+            options={{ title: t("mobile.websiteQuote.title"), headerLargeTitle: false }}
+          />
+          <Stack.Screen
+            name="website-quotes"
+            options={{ title: t("mobile.websiteQuote.listTitle"), headerLargeTitle: true }}
+          />
+          {/* Board CoachConsent: the academy asks a staff member to show their website profile. */}
+          <Stack.Screen
+            name="website-profile"
+            options={{ title: t("mobile.websiteProfile.title"), headerLargeTitle: true }}
+          />
           {/* Family commerce: wallet, saved cards, orders, split pay, refunds, returns, cases. */}
           <Stack.Screen
             name="wallet"
@@ -541,6 +589,17 @@ function RootStack() {
             name="match/[fixtureId]/video-results"
             options={{ title: t("mobile.video.stats.title") }}
           />
+          {/* "Who wears #14?": a form sheet over the coach's match video screen (behind `video.analysis`). */}
+          <Stack.Screen
+            name="match/[fixtureId]/video-who"
+            options={{
+              title: t("mobile.video.review.sheetTitleNoNumber"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.7, 0.95],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
+          />
           {/* Player highlight reels (behind `video.highlights`): the family's reels, the coach's queue. */}
           <Stack.Screen
             name="match/[fixtureId]/highlights"
@@ -548,10 +607,13 @@ function RootStack() {
           />
           <Stack.Screen
             name="match/highlights-queue"
-            options={{ title: t("mobile.video.highlights.queueTitle") }}
+            options={{ title: t("mobile.video.highlights.queueTitle"), headerLargeTitle: true }}
           />
           {/* Guardian safety & compliance (family + coach). */}
-          <Stack.Screen name="safety/index" options={{ title: t("mobile.header.safety") }} />
+          <Stack.Screen
+            name="safety/index"
+            options={{ title: t("mobile.header.safety"), headerLargeTitle: true }}
+          />
           <Stack.Screen
             name="safety/tracker/[athleteId]"
             options={{ title: t("mobile.header.tracker") }}
@@ -668,6 +730,10 @@ function SessionThemeRuntime({ children }: { children: ReactNode }) {
 export default withErrorReporting(RootLayout);
 
 function RootLayout() {
+  // FA-14: React Query's onlineManager follows the phone's real connection, so the app's offline
+  // gates (`useIsOnline`) and the mutation queue's replay-on-reconnect fire. Connected once.
+  useEffect(() => connectOnlineManager(expoNetworkSource), []);
+
   return (
     <KeyboardRoot>
       <AppI18n>
@@ -691,7 +757,7 @@ function RootLayout() {
                                 <AssistantProvider>
                                   <ToastProvider
                                     defaultProps={{ placement: "top", isSwipeable: true }}
-                                    maxVisibleToasts={2}
+                                    maxVisibleToasts={FEEDBACK_MAX_VISIBLE.phone}
                                   >
                                     <MutationQueueProvider>
                                       <RootStack />

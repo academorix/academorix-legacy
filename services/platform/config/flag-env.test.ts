@@ -6,9 +6,9 @@ import { flagEnvFor } from "./store";
 
 /*
  * Which catalogue environment each Encore environment reads (by name and by type), and the
- * platform AI kill switch's default there with no stored override (on in staging, off in
- * production until the AI addendum is signed; the engine trusts it only when read from the flag
- * store, so it fails closed).
+ * platform AI kill switch's default there with no stored override (on everywhere from day 1, owner
+ * decision 2026-11-25; the engine trusts it only when read from the flag store, so it still fails
+ * closed).
  */
 
 const ENVIRONMENTS = [
@@ -49,7 +49,7 @@ describe("production is recognised by name as well as by type", () => {
   });
 });
 
-describe("staging-only flags per environment (ai.agent, the community module)", () => {
+describe("per-environment flags (ai.agent on from day 1, the community module staging-only)", () => {
   const MATRIX = [
     { env: { name: "local", type: "development", cloud: "local" }, agent: false, community: true },
     {
@@ -64,14 +64,14 @@ describe("staging-only flags per environment (ai.agent, the community module)", 
     },
     {
       env: { name: "production", type: "production", cloud: "encore" },
-      agent: false,
+      agent: true,
       community: false,
     },
-    { env: { name: "prod-aws", type: "production", cloud: "aws" }, agent: false, community: false },
-    // By name alone (Encore type not production): still off.
+    { env: { name: "prod-aws", type: "production", cloud: "aws" }, agent: true, community: false },
+    // By name alone (Encore type not production): still the production catalogue.
     {
       env: { name: "prod-aws", type: "development", cloud: "aws" },
-      agent: false,
+      agent: true,
       community: false,
     },
   ] as const;
@@ -83,23 +83,23 @@ describe("staging-only flags per environment (ai.agent, the community module)", 
     });
 });
 
-describe("ai.engine with no stored override (AI addendum section 7 unsigned)", () => {
-  for (const { env, flags } of ENVIRONMENTS)
-    it(`is ${flags === "production" ? "off" : "on"} in ${env.name}`, () => {
+describe("ai.engine with no stored override (on from day 1, owner decision 2026-11-25)", () => {
+  for (const { env } of ENVIRONMENTS)
+    it(`is on in ${env.name}`, () => {
       const values = layerFlags(FLAG_CATALOGUE, flagEnvFor(selectEnvName(env)), { global: {} });
-      expect(values["ai.engine"]).toBe(flags !== "production");
+      expect(values["ai.engine"]).toBe(true);
     });
 
-  it("a global override is the way on in production; an academy cannot change it", () => {
-    expect(layerFlags(FLAG_CATALOGUE, "production", { global: {} })["ai.engine"]).toBe(false);
+  it("a global override is the way off in production; an academy cannot change it", () => {
+    expect(layerFlags(FLAG_CATALOGUE, "production", { global: {} })["ai.engine"]).toBe(true);
     expect(layerFlags(FLAG_CATALOGUE, "staging", { global: {} })["ai.engine"]).toBe(true);
     expect(
-      layerFlags(FLAG_CATALOGUE, "production", { global: { "ai.engine": true } })["ai.engine"],
-    ).toBe(true);
-    // An academy cannot switch it on (or off) for itself.
-    expect(
-      layerFlags(FLAG_CATALOGUE, "production", { tenant: { "ai.engine": true } })["ai.engine"],
+      layerFlags(FLAG_CATALOGUE, "production", { global: { "ai.engine": false } })["ai.engine"],
     ).toBe(false);
+    // An academy cannot switch it off (or on) for itself.
+    expect(
+      layerFlags(FLAG_CATALOGUE, "production", { tenant: { "ai.engine": false } })["ai.engine"],
+    ).toBe(true);
     expect(
       layerFlags(FLAG_CATALOGUE, "staging", { tenant: { "ai.engine": false } })["ai.engine"],
     ).toBe(true);

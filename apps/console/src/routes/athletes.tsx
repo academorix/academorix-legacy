@@ -43,6 +43,7 @@ export function RegisterAthleteRoute() {
     errors: [],
   });
   const priceText = usePriceText();
+  // oxlint-disable-next-line react/refs -- the flow reads the server-error ref when it validates a step, never while rendering
   const flow = useMemo(() => buildRegisterFlow(serverErrors, t, priceText), [t, priceText]);
   // Only plans that can still be chosen: a plan switched off on the Fee plans page stays on the
   // memberships already on it but is no longer offered to a new registration.

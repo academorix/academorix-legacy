@@ -285,7 +285,7 @@ export const STRINGS: Record<string, string> = {
   "One record, sample data": "سجل واحد، بيانات تجريبية",
   U12: "U12",
   "U12 Girls · sample athlete": "فتيات U12 · رياضية تجريبية",
-  Present: "حاضرة",
+  Present: "حاضر",
   "Term 1 fees": "رسوم الفصل الأول",
   "Code sent": "تم إرسال الرمز",
   "The six areas of the platform": "مجالات المنصة الستة",

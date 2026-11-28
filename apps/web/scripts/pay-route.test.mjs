@@ -74,11 +74,12 @@ test("each answer of the server picks its state view; an unknown redirect status
   const { payState } = state;
   // The link is live and nothing came back from Stripe: the invoice and the card step.
   assert.equal(payState(null, true), "ready");
-  // Stripe's return trip decides paid and processing, whatever the link now resolves to.
-  for (const live of [true, false]) {
-    assert.equal(payState("succeeded", live), "paid");
-    assert.equal(payState("processing", live), "processing");
-  }
+  // Stripe's return trip decides processing whatever the link resolves to; "succeeded" is "paid" only
+  // once the link is closed (the invoice settled): on a live link, where anyone can type the query,
+  // the page says no more than "confirming" (follow-up 12).
+  for (const live of [true, false]) assert.equal(payState("processing", live), "processing");
+  assert.equal(payState("succeeded", false), "paid");
+  assert.equal(payState("succeeded", true), "processing");
   // A failed charge returns to the card step; a dead link is "no longer valid".
   assert.equal(payState("requires_payment_method", true), "declined");
   assert.equal(payState("failed", true), "declined");
@@ -196,4 +197,32 @@ test("Stripe is told a language it knows, or lets the browser choose", () => {
   for (const l of ["hi", "ur", "bn", "ml", "fa"]) assert.equal(stripeLocale(l), "auto", l);
   assert.equal(crestInitials("Elite Sports Academy"), "ES");
   assert.equal(crestInitials("Falcons"), "F");
+});
+
+test("every failure ends in a way out, and an unknown confirmation never leaves Pay live (follow-ups 9 to 11)", () => {
+  const form = read("components", "pay", "pay-form.tsx");
+  // 9: no skeleton that stays: the intent request and the whole card step have a time limit, and
+  // Stripe.js that says "ready" with no `window.Stripe` is a load failure, not a silent return.
+  assert.match(form, /signal: AbortSignal\.timeout\(INTENT_TIMEOUT_MS\)/);
+  assert.match(form, /window\.setTimeout\(\(\) => setLoadFailed\(true\), LOAD_TIMEOUT_MS\)/);
+  assert.match(
+    form,
+    /onReady=\{\(\) => \(window\.Stripe \? setScriptReady\(true\) : setLoadFailed\(true\)\)\}/,
+  );
+  // 10 and 11: a thrown confirmation turns Pay off and offers the reload; Stripe's own words are
+  // shown only for card and validation errors, everything else is the page's own line.
+  assert.match(form, /setUnknown\(true\);\s*setError\(labels\.confirmUnknown\);/);
+  assert.match(form, /isDisabled=\{step !== "ready" \|\| unknown\}/);
+  assert.match(form, /if \(!ready \|\| unknown\) return;/);
+  assert.match(form, /PAYER_ERRORS = new Set\(\["card_error", "validation_error"\]\)/);
+});
+
+test("the pay card's buttons are the library's, with no hand-made height, corner or keyline (C-list item 5)", () => {
+  const form = read("components", "pay", "pay-form.tsx");
+  assert.ok(
+    !/h-12|shadow-\[0_0_0_1\.5px_var\(--keyline\)\]/.test(form),
+    "no old height or keyline",
+  );
+  assert.ok(!/<Button[^>]*rounded-\(--radius\)/s.test(form), "no corner class on a button");
+  assert.match(form, /className="pay-go w-full"/);
 });

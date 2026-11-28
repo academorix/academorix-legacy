@@ -3,11 +3,13 @@ import { coded } from "../../lib/errors";
 
 import { newPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
+import { tenancy } from "~encore/clients";
 
 import type { AuditRecordedV1 } from "../../platform/audit/events";
 import { auditMessage, type AuditInput } from "../../lib/audit";
 import type { AuthData } from "../../lib/auth-data";
 import { idempotencyActor } from "../../lib/idempotency";
+import { authAs } from "../../lib/synthetic-auth";
 import { getOrm } from "./orm";
 import { flushSoon, rememberTenant, stage, type OutboxMessage } from "./outbox";
 
@@ -193,7 +195,17 @@ export async function writeOp<T>(
   return out.value;
 }
 
-/** The tenant's root scope path (audit scope for tenant-wide money facts such as a wallet). */
+/**
+ * The tenant's root scope path (audit scope for tenant-wide money facts such as a wallet, and the
+ * scope whose invoicing entity answers the academy's VAT facts).
+ *
+ * The signed-in caller's grant names it; else commerce's own `known_tenants` row. An academy
+ * commerce has not seen yet (no write through `writeOp`), or has seen only from a system actor (no
+ * grant, so no root was remembered), is answered by tenancy, the source of truth, for the actor's
+ * tenant (the tenant the caller resolved server-side, never client input), and remembered. It
+ * never answers a placeholder: a tenant with no root fails with tenancy's coded
+ * `tenancy_tenant_root_not_found` rather than hand "unknown" to an audit row or an issuer lookup.
+ */
 export async function tenantRoot(tx: Pick<Tx, "em" | "actor">): Promise<string> {
   const fromGrant = tx.actor.auth?.grantedPaths[0]?.split(".")[0];
   if (fromGrant) return fromGrant;
@@ -201,5 +213,10 @@ export async function tenantRoot(tx: Pick<Tx, "em" | "actor">): Promise<string> 
     `SELECT root_path::text AS root_path FROM known_tenants
       WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`,
   );
-  return rows[0]?.root_path ?? "unknown";
+  if (rows[0]?.root_path) return rows[0].root_path;
+  const authData =
+    tx.actor.auth ?? authAs({ tenantID: tx.actor.tenantID, name: tx.actor.system ?? "System" });
+  const root = (await tenancy.rootScope({ authData })).path;
+  await rememberTenant(tx.em, tx.actor.tenantID, root);
+  return root;
 }

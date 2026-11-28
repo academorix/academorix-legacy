@@ -22,6 +22,7 @@ import { db } from "./db";
 import { devSignInAllowed } from "./dev-sign-in";
 import { PersonRow } from "./entities";
 import { passwordMessage, passwordRefusal } from "./password-policy";
+import { failureCode, holdToFloor, raceToFloor } from "./equal-timing";
 import { devOutboxEntry, rememberLocale, sendAuthEmail } from "./mailer";
 import { getOrm } from "./orm";
 import { SIGNUP_CLOSED_MESSAGE, signupAllowed } from "./signup-gate";
@@ -226,7 +227,7 @@ async function credentialState(
 }
 
 export interface SignupAvailabilityResponse {
-  /** false: sign-up is closed (invite-only). True only where `signupOpen` is set (the sandboxes). */
+  /** false: sign-up is by invitation only (the Ops setting `signup.inviteOnly` is on). */
   open: boolean;
   /**
    * true while Turnstile is enforced: the sign-up and the sign-in link screens render the widget
@@ -239,7 +240,7 @@ export const signupAvailability = api(
   // Public on purpose: the sign-up screens show the invite-only message when closed (staging and production).
   { expose: true, auth: false, method: "GET", path: "/signup/availability" },
   async (): Promise<SignupAvailabilityResponse> => ({
-    open: signupAllowed(),
+    open: await signupAllowed(),
     captcha: (await turnstilePolicy({ whenUnknown: "default" })).enforce,
   }),
 );
@@ -305,132 +306,153 @@ export const registerAccount = api(
   // Public on purpose: this is how a visitor gets an account. Rate-limited; no enumeration.
   { expose: true, auth: false, method: "POST", path: "/signup/account", sensitive: true },
   async (req: RegisterAccountRequest): Promise<RegisterAccountResponse> =>
-    guard(async () => {
-      await assertSignupPostIsOurs();
-      const email = checkEmail(req.email);
-      const firstName = (req.firstName ?? "").trim();
-      const lastName = (req.lastName ?? "").trim();
-      if (!firstName || !lastName || firstName.length > 60 || lastName.length > 60)
-        throw coded.invalidArgument(
-          "identity_enter_your_first_and_last_name",
-          "enter your first and last name",
-        );
-      if (req.password !== null && typeof req.password !== "string")
-        throw coded.invalidArgument(
-          "identity_choose_password_or_sign_in_link",
-          "choose a password or a sign-in link",
-        );
-      const callbackURL = await checkCallback(req.callbackURL);
-      await limitSignup(signupIp(), email);
-      // Closed (invite-only: staging and production): the same refusal for every
-      // address (known or not), so it leaks nothing. Invited people already have an account
-      // (created by the invite) and sign in with a link, open or closed.
-      if (!signupAllowed())
-        throw coded.failedPrecondition("identity_signup_closed_message", SIGNUP_CLOSED_MESSAGE);
-      // Cloudflare Turnstile (ACA-2430): asked of every caller while enforcement is on (the native
-      // apps never call this endpoint), before anything is looked up or created.
-      const policy = await turnstilePolicy();
-      await checkTurnstile({
-        token: req.turnstileToken,
-        action: "signup",
-        remoteIp: signupIp(),
-        hostAllowed: isTrustedHostname,
-        policy,
-      });
-      // The platform-wide ceiling on password sign-up attempts per hour: after the per-address and
-      // per-network limits and the Turnstile check, BEFORE the address is looked up, so a refusal
-      // (a 429) never depends on whether the address has an account.
-      if (req.password !== null) await takeNewAccountSlot(policy);
-      // The password rule (Platform Minimum + breach check) runs BEFORE the existing-account
-      // branch below: refusing a password only for new addresses would tell an attacker which
-      // addresses already have an account. Better Auth's hook repeats it on account creation.
-      if (req.password !== null) {
-        const refusal = await passwordRefusal(req.password, { userUuid: null, email });
-        if (refusal) throw refusedPassword(refusal.message);
-      }
-      rememberLocale(email, req.locale === "ar" ? "ar" : req.locale === "ru" ? "ru" : "en");
-      const name = `${firstName} ${lastName}`;
-      const method = req.password === null ? "magic_link" : "password";
-      // An address that already has an account gets the reminder (or a fresh verification link).
-      // Checked here because Better Auth answers a duplicate sign-up with a silent success (no
-      // USER_ALREADY_EXISTS, no email) — the visitor would wait for a link that never comes.
-      const existing = await db.queryRow<{
-        id: string;
-        emailVerified: boolean;
-      }>`SELECT id, "emailVerified" FROM "user" WHERE email = ${email}`;
-      const cookieOpts = { secure: !isLocal(), domain: envConfig().sessionCookieDomain };
-      if (existing) {
-        // An address that is still unverified and signs up AGAIN, asking for a link or for a
-        // password other than the one on file, shows that two different people want it. Whoever
-        // made the first credential is unknown (ACA-2430: possibly an attacker, with this very
-        // address as the target), so it is dropped before the link goes out: the account is
-        // verified with no password, and the owner sets one with "forgot password" or signs in
-        // by link. The same password again (a double submit) keeps it. Verified accounts are
-        // never touched, and the answer is identical in every case (no enumeration).
-        const state = existing.emailVerified
-          ? "none"
-          : await credentialState(existing.id, req.password);
-        if (state === "different") await purgeUnprovenAccess(existing.id);
-        await remindExisting(email, callbackURL);
-        // The cookie has ONE shape for every password sign-up: the same name and attributes, a
-        // 43-character value. The same password again on an unverified account gets a fresh REAL
-        // nonce (the caller proved it knows the pending password, so it is the one who made it);
-        // anything else gets a random value nothing stores. A magic link sets no nonce at all.
-        const setCookie =
-          req.password === null
-            ? NO_NONCE_COOKIE
-            : state === "same"
-              ? await issueSignupNonce(existing.id, cookieOpts)
-              : unstoredSignupNonceCookie(cookieOpts);
-        // An unverified address signing up again may follow its new link; a verified one never
-        // answers true (the claim is unbound) — the same response either way.
-        const claim = await issueClaim(existing.emailVerified ? null : { userId: existing.id });
-        return { status: "verification_sent", email, method, claim, setCookie };
-      }
-      let binding: ClaimBinding = null;
-      let setCookie: string | undefined;
-      try {
-        if (req.password === null) {
-          await getAuth().api.signInMagicLink({
-            body: { email, name, callbackURL },
-            headers: new Headers(),
-          });
-          binding = { email };
-        } else {
-          await getAuth().api.signUpEmail({
-            body: { email, name, password: req.password, callbackURL },
-          });
-          const created = await db.queryRow<{ id: string; emailVerified: boolean }>`
-            SELECT id, "emailVerified" FROM "user" WHERE email = ${email}`;
-          binding = created && !created.emailVerified ? { userId: created.id } : null;
-          // This browser made the credential: only its click on the emailed link keeps the password.
-          if (created && !created.emailVerified)
-            setCookie = await issueSignupNonce(created.id, cookieOpts);
-        }
-      } catch (e) {
-        const code = errorCode(e);
-        if (code.includes("USER_ALREADY_EXISTS") || code.toLowerCase().includes("already exists"))
-          await remindExisting(email, callbackURL);
-        else if (code.includes("PASSWORD"))
-          throw refusedPassword(passwordMessage(e) ?? "Choose a stronger password");
-        else {
-          warn("sign-up failed", { code, emailDomain: email.split("@")[1] ?? "" });
-          throw APIError.unavailable("sign-up is unavailable; try again");
-        }
-      }
-      return {
-        status: "verification_sent",
-        email,
-        method,
-        claim: await issueClaim(binding),
-        // A password sign-up always answers with a nonce-shaped cookie (unstored when the account
-        // was not created here); a magic link with the harmless expired one.
-        setCookie:
-          setCookie ??
-          (req.password === null ? NO_NONCE_COOKIE : unstoredSignupNonceCookie(cookieOpts)),
-      };
-    }),
+    // Every answer, success or refusal, comes no sooner than the shared floor (equal-timing.ts, ACA-1042): a new
+    // address waits for its link's floor in the magic-link hook, and an address that already has an account must not
+    // answer faster than that.
+    guard(() => holdToFloor(() => registerAccountNow(req))),
 );
+
+/** The sign-up itself; `registerAccount` holds its every answer to the floor. */
+async function registerAccountNow(req: RegisterAccountRequest): Promise<RegisterAccountResponse> {
+  const floorStart = Date.now();
+  await assertSignupPostIsOurs();
+  const email = checkEmail(req.email);
+  const firstName = (req.firstName ?? "").trim();
+  const lastName = (req.lastName ?? "").trim();
+  if (!firstName || !lastName || firstName.length > 60 || lastName.length > 60)
+    throw coded.invalidArgument(
+      "identity_enter_your_first_and_last_name",
+      "enter your first and last name",
+    );
+  if (req.password !== null && typeof req.password !== "string")
+    throw coded.invalidArgument(
+      "identity_choose_password_or_sign_in_link",
+      "choose a password or a sign-in link",
+    );
+  const callbackURL = await checkCallback(req.callbackURL);
+  await limitSignup(signupIp(), email);
+  // Closed (invite-only: the Ops setting `signup.inviteOnly`, ACA-2135): the same refusal for every
+  // address (known or not), so it leaks nothing. Invited people already have an account
+  // (created by the invite) and sign in with a link, open or closed.
+  if (!(await signupAllowed()))
+    throw coded.failedPrecondition("identity_signup_closed_message", SIGNUP_CLOSED_MESSAGE);
+  // Cloudflare Turnstile (ACA-2430): asked of every caller while enforcement is on (the native
+  // apps never call this endpoint), before anything is looked up or created.
+  const policy = await turnstilePolicy();
+  await checkTurnstile({
+    token: req.turnstileToken,
+    action: "signup",
+    remoteIp: signupIp(),
+    hostAllowed: isTrustedHostname,
+    policy,
+  });
+  // The platform-wide ceiling on password sign-up attempts per hour: after the per-address and
+  // per-network limits and the Turnstile check, BEFORE the address is looked up, so a refusal
+  // (a 429) never depends on whether the address has an account.
+  if (req.password !== null) await takeNewAccountSlot(policy);
+  // The password rule (Platform Minimum + breach check) runs BEFORE the existing-account
+  // branch below: refusing a password only for new addresses would tell an attacker which
+  // addresses already have an account. Better Auth's hook repeats it on account creation.
+  if (req.password !== null) {
+    const refusal = await passwordRefusal(req.password, { userUuid: null, email });
+    if (refusal) throw refusedPassword(refusal.message);
+  }
+  rememberLocale(email, req.locale === "ar" ? "ar" : req.locale === "ru" ? "ru" : "en");
+  const name = `${firstName} ${lastName}`;
+  const method = req.password === null ? "magic_link" : "password";
+  // An address that already has an account gets the reminder (or a fresh verification link).
+  // Checked here because Better Auth answers a duplicate sign-up with a silent success (no
+  // USER_ALREADY_EXISTS, no email) — the visitor would wait for a link that never comes.
+  const existing = await db.queryRow<{
+    id: string;
+    emailVerified: boolean;
+  }>`SELECT id, "emailVerified" FROM "user" WHERE email = ${email}`;
+  const cookieOpts = { secure: !isLocal(), domain: envConfig().sessionCookieDomain };
+  if (existing) {
+    // An address that is still unverified and signs up AGAIN, asking for a link or for a
+    // password other than the one on file, shows that two different people want it. Whoever
+    // made the first credential is unknown (ACA-2430: possibly an attacker, with this very
+    // address as the target), so it is dropped before the link goes out: the account is
+    // verified with no password, and the owner sets one with "forgot password" or signs in
+    // by link. The same password again (a double submit) keeps it. Verified accounts are
+    // never touched, and the answer is identical in every case (no enumeration).
+    const state = existing.emailVerified
+      ? "none"
+      : await credentialState(existing.id, req.password);
+    if (state === "different") await purgeUnprovenAccess(existing.id);
+    const reminder = remindExisting(email, callbackURL);
+    if (req.password === null)
+      // The link method: a NEW address's email is capped at the floor by the magic-link hook, so this one is
+      // capped too (not waited for past it), or a slow mail provider would make a known address answer later.
+      // The password method awaits both sides' email in full, so it stays as it was.
+      await raceToFloor(
+        reminder.catch((e: unknown) =>
+          warn("sign-up reminder failed", {
+            emailDomain: email.split("@")[1] ?? "",
+            code: failureCode(e),
+          }),
+        ),
+        floorStart,
+      );
+    else await reminder;
+    // The cookie has ONE shape for every password sign-up: the same name and attributes, a
+    // 43-character value. The same password again on an unverified account gets a fresh REAL
+    // nonce (the caller proved it knows the pending password, so it is the one who made it);
+    // anything else gets a random value nothing stores. A magic link sets no nonce at all.
+    const setCookie =
+      req.password === null
+        ? NO_NONCE_COOKIE
+        : state === "same"
+          ? await issueSignupNonce(existing.id, cookieOpts)
+          : unstoredSignupNonceCookie(cookieOpts);
+    // An unverified address signing up again may follow its new link; a verified one never
+    // answers true (the claim is unbound) — the same response either way.
+    const claim = await issueClaim(existing.emailVerified ? null : { userId: existing.id });
+    return { status: "verification_sent", email, method, claim, setCookie };
+  }
+  let binding: ClaimBinding = null;
+  let setCookie: string | undefined;
+  try {
+    if (req.password === null) {
+      await getAuth().api.signInMagicLink({
+        body: { email, name, callbackURL },
+        headers: new Headers(),
+      });
+      binding = { email };
+    } else {
+      await getAuth().api.signUpEmail({
+        body: { email, name, password: req.password, callbackURL },
+      });
+      const created = await db.queryRow<{ id: string; emailVerified: boolean }>`
+            SELECT id, "emailVerified" FROM "user" WHERE email = ${email}`;
+      binding = created && !created.emailVerified ? { userId: created.id } : null;
+      // This browser made the credential: only its click on the emailed link keeps the password.
+      if (created && !created.emailVerified)
+        setCookie = await issueSignupNonce(created.id, cookieOpts);
+    }
+  } catch (e) {
+    const code = errorCode(e);
+    if (code.includes("USER_ALREADY_EXISTS") || code.toLowerCase().includes("already exists"))
+      await remindExisting(email, callbackURL);
+    else if (code.includes("PASSWORD"))
+      throw refusedPassword(passwordMessage(e) ?? "Choose a stronger password");
+    else {
+      warn("sign-up failed", { code, emailDomain: email.split("@")[1] ?? "" });
+      throw APIError.unavailable("sign-up is unavailable; try again");
+    }
+  }
+  return {
+    status: "verification_sent",
+    email,
+    method,
+    claim: await issueClaim(binding),
+    // A password sign-up always answers with a nonce-shaped cookie (unstored when the account
+    // was not created here); a magic link with the harmless expired one.
+    setCookie:
+      setCookie ??
+      (req.password === null ? NO_NONCE_COOKIE : unstoredSignupNonceCookie(cookieOpts)),
+  };
+}
 
 interface SignupStatusRequest {
   claim: string;
@@ -493,10 +515,24 @@ export const resendVerification = api(
       const email = checkEmail(req.email);
       const callbackURL = await checkCallback(req.callbackURL);
       await limitSignup(signupIp(), email);
+      // Only an existing, unverified address gets an email: the send is raced against the shared floor (equal-timing.ts,
+      // ACA-1042) so every address answers at the same time, and a failed send is logged (email domain only) instead of
+      // answering an error that only a known address could cause.
+      const started = Date.now();
       const row = await db.queryRow<{ emailVerified: boolean }>`
         SELECT "emailVerified" FROM "user" WHERE email = ${email}`;
-      if (row && !row.emailVerified)
-        await getAuth().api.sendVerificationEmail({ body: { email, callbackURL } });
+      const work =
+        row && !row.emailVerified
+          ? getAuth()
+              .api.sendVerificationEmail({ body: { email, callbackURL } })
+              .catch((e: unknown) =>
+                warn("sign-up resend failed", {
+                  emailDomain: email.split("@")[1] ?? "",
+                  code: failureCode(e),
+                }),
+              )
+          : Promise.resolve();
+      await raceToFloor(work, started);
       return { status: "verification_sent" };
     }),
 );

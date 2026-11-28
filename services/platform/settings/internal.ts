@@ -6,16 +6,18 @@ import {
   withGlobal,
   withTenant,
 } from "@academorix/db";
-import { checkValue } from "@academorix/settings";
+import { checkValue, resolveKey } from "@academorix/settings";
 import { api, APIError } from "encore.dev/api";
 
 import type { AuthData } from "../../lib/auth-data";
 import { caller, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
+import { authAs } from "../../lib/synthetic-auth";
 import { publishChanged } from "./audit-publish";
-import { parseSelector } from "./chain";
+import { buildChain, parseSelector } from "./chain";
 import { platformHistory } from "./history";
 import { isOperator } from "./operator";
+import { isModulePrefix } from "./module-prefix";
 import { getOrm } from "./orm";
 import { effectiveSet } from "./read";
 import { definitionOf, REGISTRY } from "./registry";
@@ -160,6 +162,57 @@ export const userValuesInternal = api(
           };
         }),
       };
+    }),
+);
+
+/** At most this many members per `memberDigitsInternal` call (a bulk send asks in parts). */
+const MEMBER_DIGITS_PER_CALL = 500;
+
+/**
+ * Several members' effective `appearance.digits` in the CALLER's academy, in one call (ACA-2242: a
+ * bulk notice renders dates and amounts in each recipient's digits, and used to ask once per
+ * recipient). The same answer as `effectiveInternal({ scope: "user" })` read as each member: their
+ * own value, else the academy's (an academy lock wins), else the default. One public key only,
+ * never another academy; at most 500 members (the rest are ignored); an unreadable member answers
+ * Latin, like the single read.
+ */
+export const memberDigitsInternal = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/settings/member-digits" },
+  async (req: {
+    userIds: string[];
+  }): Promise<{ members: { userId: string; digits: "latn" | "arab" }[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const def = definitionOf("appearance.digits");
+      const sel = parseSelector("user");
+      const users = [...new Set(req.userIds)].slice(0, MEMBER_DIGITS_PER_CALL).filter((id) => {
+        try {
+          fromPublicId("user", id);
+          return true;
+        } catch {
+          return false;
+        }
+      });
+      const members: { userId: string; digits: "latn" | "arab" }[] = [];
+      // Ten members at a time: each member's chain is a few reads of this service's own tables.
+      for (let i = 0; i < users.length; i += 10)
+        members.push(
+          ...(await Promise.all(
+            users.slice(i, i + 10).map(async (userId) => {
+              try {
+                const chain = await buildChain(
+                  authAs({ tenantID: a.tenantID, userID: userId, name: "Notifications" }),
+                  sel,
+                );
+                const v = resolveKey(def, chain.layers, { planHas: chain.planHas }).value;
+                return { userId, digits: v === "arab" ? ("arab" as const) : ("latn" as const) };
+              } catch {
+                return { userId, digits: "latn" as const };
+              }
+            }),
+          )),
+        );
+      return { members };
     }),
 );
 
@@ -556,7 +609,7 @@ export const tenantValuesInternal = api(
   { expose: false, method: "POST", path: "/internal/settings/tenant-module-values" },
   async (req: { tenantId: string; prefix: string }): Promise<{ entries: TenantValueWire[] }> =>
     guard(async () => {
-      if (!/^[a-z][a-zA-Z0-9]*\.$/.test(req.prefix))
+      if (!isModulePrefix(req.prefix))
         throw coded.invalidArgument(
           "settings_prefix_must_be_module_prefix_such",
           "prefix must be a module prefix such as `marketing.`",

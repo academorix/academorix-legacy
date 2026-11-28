@@ -215,7 +215,7 @@
   .ao-od-night {
     position: relative;
     padding: clamp(56px, 6vw, 88px) var(--ld-gutter);
-    scroll-margin-block-start: var(--ld-header-h);
+    scroll-margin-block-start: var(--ld-stack-h);
   }
   .ao-od-grid {
     display: grid;
@@ -598,7 +598,7 @@
   .ao-od-volt {
     position: relative;
     padding: clamp(48px, 6vw, 80px) var(--ld-gutter);
-    scroll-margin-block-start: var(--ld-header-h);
+    scroll-margin-block-start: var(--ld-stack-h);
   }
   .ao-od-volt .ld-head {
     margin-block-end: 40px;
@@ -802,7 +802,7 @@
       grid-template-columns: minmax(0, 1fr);
     }
     .ao-od-counter {
-      inset-block-start: var(--ld-header-h);
+      inset-block-start: var(--ld-stack-h);
       z-index: 2;
       flex-direction: row;
       align-items: baseline;
@@ -1348,5 +1348,89 @@
   }
   :root[data-motion-ready] .ao-od-seal {
     animation: ao-od-stamp 0.6s cubic-bezier(0.3, 1.3, 0.5, 1) 5.6s both;
+  }
+}
+
+/* ── Own domain: the screens answer a press (sections/addons/own-domain, kit/example-picture). The
+   address field, the address input, Copy, the address bars, the sign-up fields and button and the
+   email's link show the example note; the console / website segment switches; a record and a
+   console row open their detail. Outside any layer: `.ld-ex-press` / `.ld-ex-row` reset a button
+   with no specificity but unlayered, so `.ao-od-x` hands the reset properties back to the layout's
+   own rules (revert-layer) and the look stays the picture's; `.ld-ex-*` add the states. ── */
+:is(button, label).ao-od-x {
+  margin: revert-layer;
+  border: revert-layer;
+  background: revert-layer;
+  color: revert-layer;
+  font: revert-layer;
+}
+.ao-od-x:is(.ao-od-txt, .ao-od-in, .ao-od-rt, .ao-od-row, .ao-od-fld) {
+  text-align: start;
+}
+.ao-od-x.ao-od-row {
+  inline-size: 100%;
+}
+.ao-od-x.ao-od-rt {
+  inline-size: calc(100% + 12px);
+  margin: -6px;
+  padding: 6px;
+  border-radius: 8px;
+}
+.ao-od-x.ao-od-txt {
+  border-radius: 12px;
+}
+.ao-od-x.ao-od-link {
+  border-radius: 4px;
+}
+button.ao-od-pill {
+  direction: ltr;
+  inline-size: 100%;
+}
+.ao-od-field {
+  position: relative;
+}
+.ao-od-field .ld-fc-hint {
+  unicode-bidi: plaintext;
+}
+@media (hover: hover) {
+  .ao-od-x.ao-od-copy[data-hovered] {
+    box-shadow:
+      inset 0 0 0 1px var(--border),
+      inset 0 0 0 999px color-mix(in oklab, currentColor 8%, transparent);
+  }
+  .ao-od-x.ao-od-pill[data-hovered] {
+    box-shadow:
+      0 0 0 2px var(--ink),
+      0 14px 26px -18px color-mix(in oklch, var(--ink) 60%, transparent),
+      inset 0 0 0 999px color-mix(in oklab, currentColor 8%, transparent);
+  }
+}
+.ao-od-x.ao-od-copy[data-pressed] {
+  box-shadow:
+    inset 0 0 0 1px var(--border),
+    inset 0 0 0 999px color-mix(in oklab, currentColor 14%, transparent);
+}
+.ao-od-x.ao-od-pill[data-pressed] {
+  box-shadow:
+    0 0 0 2px var(--ink),
+    0 14px 26px -18px color-mix(in oklch, var(--ink) 60%, transparent),
+    inset 0 0 0 999px color-mix(in oklab, currentColor 14%, transparent);
+}
+@layer components {
+  /* the segment's options (React Aria radios, ./seg-client): the drawn `i` look, chosen = raised and bold */
+  .ao-od-seg .ao-od-sg {
+    display: grid;
+    place-items: center;
+    block-size: 34px;
+    padding-inline: 14px;
+    border-radius: var(--radius);
+    font: 500 14px/1 var(--font-sans);
+    color: var(--muted);
+  }
+  .ao-od-seg .ao-od-sg.on {
+    background: var(--surface);
+    color: var(--foreground);
+    font-weight: 600;
+    box-shadow: 0 0 0 1px var(--border);
   }
 }

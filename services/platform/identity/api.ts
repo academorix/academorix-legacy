@@ -163,6 +163,12 @@ export const switchTenant = api(
           "identity_switching_needs_session_sign_in_again",
           "switching needs a session; sign in again to get a new token",
         );
+      // Authorise before the helper (C-37): a replay never runs the callback.
+      // An academy-scope Impersonation Session stays inside its academy (spec 046).
+      if (a.actingFor?.grantScope === "academy" && req.tenantId !== a.tenantID)
+        throw coded.notFound("identity_academy_not_found", "academy not found");
+      const m = req.tenantId.startsWith("ten_") ? await membershipOf(a.userID, req.tenantId) : null;
+      if (!m) throw coded.notFound("identity_academy_not_found", "academy not found");
       return idempotent(
         idempotencyStore,
         {
@@ -172,13 +178,6 @@ export const switchTenant = api(
           key: req.idempotencyKey,
         },
         async () => {
-          // An academy-scope Impersonation Session stays inside its academy (spec 046).
-          if (a.actingFor?.grantScope === "academy" && req.tenantId !== a.tenantID)
-            throw coded.notFound("identity_academy_not_found", "academy not found");
-          const m = req.tenantId.startsWith("ten_")
-            ? await membershipOf(a.userID, req.tenantId)
-            : null;
-          if (!m) throw coded.notFound("identity_academy_not_found", "academy not found");
           // Only a live session of this user: a JWT can outlive its session (sign-out,
           // revocation) by up to its own lifetime, and then there is nothing to switch.
           const moved = await db.queryRow<{ id: string }>`

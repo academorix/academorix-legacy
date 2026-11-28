@@ -23,7 +23,13 @@ import { decodeCursor, encodeCursor } from "./paging";
 import { refuseAPerson } from "./academy-notes";
 import { REQUIREMENTS, standardOf, standardPoints, STANDARDS } from "./academies-data";
 import { recordAudit } from "./admin-state";
-import { govern, pendingOn, registerApplier, requireNoPending } from "./approvals";
+import {
+  govern,
+  pendingApprovalIdOf,
+  pendingOn,
+  registerApplier,
+  requireNoPending,
+} from "./approvals";
 import { appealPending, type AppealStanding } from "./appeals-data";
 import { appealEntries } from "./appeals-parts";
 import {
@@ -132,7 +138,12 @@ const deadline = (d: { kind: CaseDeadline["kind"]; date: string }): CaseDeadline
   passed: d.date < LOCAL_TODAY,
 });
 
-function row(caller: Caller, c: CaseStanding): CaseRow {
+function row(
+  caller: Caller,
+  c: CaseStanding,
+  state: FixtureState,
+  nowMs: number | undefined,
+): CaseRow {
   const { world } = caller;
   const a = world.academy(c.seed.academy);
   const std = standardOf(c.seed.standard);
@@ -160,6 +171,7 @@ function row(caller: Caller, c: CaseStanding): CaseRow {
     nextDeadline: c.deadline && !c.closed ? deadline(c.deadline) : null,
     note: c.closed ? undefined : c.note,
     owner: world.officialRef(c.seed.owner),
+    approvalPending: pendingApprovalIdOf(state, "case", caseIdOf(world, c.seed), nowMs) !== null,
     canOpen: true,
   };
 }
@@ -298,7 +310,7 @@ function view(caller: Caller, c: CaseStanding, state: FixtureState, nowMs?: numb
   const a = world.academy(c.seed.academy);
   const std = standardOf(c.seed.standard);
   const entries = timeline(caller, c, state);
-  const base = row(caller, c);
+  const base = row(caller, c, state, nowMs);
   const points = PILLAR_POINTS[a.key];
   const pillar = PILLARS.findIndex((p) => p.key === std.pillar);
   const revision = revisionOf(state, `case:${c.seed.serial}`);
@@ -384,6 +396,7 @@ function view(caller: Caller, c: CaseStanding, state: FixtureState, nowMs?: numb
     },
     nextSteps: c.nextSteps,
     pendingSteps,
+    pendingApprovalId: pendingApprovalIdOf(state, "case", base.id, nowMs),
     approverNeededFor: needed.filter((k) => c.nextSteps.includes(k)),
     approvers: approversFor(caller, c).map((o) => world.officialRef(o.key)),
     can: {
@@ -403,7 +416,7 @@ function approversFor({ world, official }: Caller, c: CaseStanding) {
 /** A case for a drawer. `not_found` outside reach or without the cases section. */
 export function caseEntity(caller: Caller, id: string, state: FixtureState): CaseEntity {
   const c = find(caller, id, state);
-  const { canOpen: _canOpen, ...base } = row(caller, c);
+  const { canOpen: _canOpen, ...base } = row(caller, c, state, undefined);
   const std = standardOf(c.seed.standard);
   const a = caller.world.academy(c.seed.academy);
   const from = visibleInspection(caller, c.seed.openedFromInspection, state);
@@ -751,7 +764,7 @@ export function casesFixture(rt: FixtureRuntime): CasesApi {
             if (step === "opened") return c.ladder === null;
             return c.ladder === step;
           })
-          .map((c) => row(caller, c));
+          .map((c) => row(caller, c, rt.state, rt.nowMs()));
         const start = decodeCursor(cursor, named.length);
         const f = caseFigures(rt.state, leaves);
         const counted =

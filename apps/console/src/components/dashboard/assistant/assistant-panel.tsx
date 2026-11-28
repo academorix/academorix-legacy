@@ -85,10 +85,13 @@ import { useI18n, useT } from "@/lib/i18n";
 import { formatNumber } from "../datetime";
 import { OverlaySheet, StackedOverlayProvider } from "../drawer";
 import { AI_FAILURE_KEY, aiFailure, aiFailureOf, type AiFailure } from "./ai-errors";
+import { escapeFellToPage } from "./escape-model";
 import { AnswerBlocks } from "./answer-blocks";
 import { AnswerText } from "./answer-text";
 import { AssistantConsent, useAssistantConsent } from "./assistant-consent";
 import { ApprovalCard } from "./approval-card";
+import { handoffPhase } from "./handoff-model";
+import { HandoffStrip } from "./handoff-strip";
 import { approvalEditSteps, creditsLine } from "./settings/sidekick-model";
 import { SidekickSettingsGear } from "./settings/sidekick-settings";
 import { AskCard, type AskAnswer } from "./ask-card";
@@ -282,6 +285,8 @@ function AssistantSurface({ variant }: { variant: "sheet" | "slot" }) {
   /** A saved conversation being opened (from the menu, or the one restored after a reload). */
   const [opening, setOpening] = useState<string | null>(saved.threadId);
   const [wide, setWide] = useState(false);
+  /** Work a page handed over (R1-29): its words and the turn it starts. */
+  const [handoff, setHandoff] = useState<{ label: string; turnId: number } | null>(null);
   const threads = useAssistantThreads({ enabled: isOpen });
   const openThread = useAssistantThread(opening, isOpen);
   const seq = useRef(turns.reduce((m, x) => Math.max(m, x.id), 0));
@@ -291,6 +296,7 @@ function AssistantSurface({ variant }: { variant: "sheet" | "slot" }) {
   const panelRef = useRef<HTMLDivElement>(null);
 
   const busy = turns.some(turnIsOpen) || opening !== null;
+  const handoffTurn = handoff ? turns.find((x) => x.id === handoff.turnId) : undefined;
 
   useEffect(() => writeSaved({ turns, threadId }), [turns, threadId]);
   useEffect(() => () => active.current?.turn.cancel(), []);
@@ -542,11 +548,13 @@ function AssistantSurface({ variant }: { variant: "sheet" | "slot" }) {
     setThreadTitle(null);
     setOpening(null);
     setDraft("");
+    setHandoff(null);
   };
 
   const pickThread = (id: string) => {
     if (id === threadId && !opening) return;
     stop();
+    setHandoff(null);
     setOpening(id);
   };
 
@@ -591,7 +599,12 @@ function AssistantSurface({ variant }: { variant: "sheet" | "slot" }) {
   useEffect(() => {
     if (!request || request.at <= handledRequestAt) return;
     handledRequestAt = request.at;
-    if (request.prompt && request.send && !choosing) ask(request.prompt);
+    // A hand-off follows the next turn: the one this prompt starts (or the person sends). A plain
+    // open (⌘J, the header button) leaves a running hand-off as it is.
+    if (request.handoff && request.prompt)
+      setHandoff({ label: request.handoff.label, turnId: seq.current + 1 });
+    // While an answer runs the prompt waits in the composer instead of being dropped.
+    if (request.prompt && request.send && !choosing && !busy) ask(request.prompt);
     else if (request.prompt) setDraft(request.prompt);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [request?.at]);
@@ -602,6 +615,29 @@ function AssistantSurface({ variant }: { variant: "sheet" | "slot" }) {
     const timer = window.setTimeout(focusComposer, 120);
     return () => window.clearTimeout(timer);
   }, [isOpen]);
+
+  // ACA-2188: focus can fall to the page body when the reply finishes (the element that held it
+  // is replaced), and the drawer's Escape only hears keys inside the dialog. Close from the window
+  // in that case, while this drawer is the top dialog.
+  useEffect(() => {
+    if (docked || !isOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target;
+      const dialog = panelRef.current?.closest('[role="dialog"]') ?? null;
+      const dialogs = document.querySelectorAll('[role="dialog"], [role="alertdialog"]');
+      const shouldClose = escapeFellToPage({
+        key: e.key,
+        defaultPrevented: e.defaultPrevented,
+        targetIsPage: !(target instanceof Element) || target === document.body,
+        panelOnTop: dialog !== null && dialogs[dialogs.length - 1] === dialog,
+      });
+      if (!shouldClose) return;
+      e.preventDefault();
+      close();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [docked, isOpen, close]);
 
   const copy = async (text: string) => {
     try {
@@ -758,6 +794,16 @@ function AssistantSurface({ variant }: { variant: "sheet" | "slot" }) {
         {turns.length === 0 && !opening ? <Suggestions prompts={prompts} onPick={ask} /> : null}
 
         {opening ? <AiThinking label={t("console.assistant.threads.loading")} /> : null}
+
+        {handoff && !opening ? (
+          <HandoffStrip
+            label={handoff.label}
+            phase={handoffPhase(handoffTurn)}
+            startedAt={handoffTurn?.startedAt ?? null}
+            onDismiss={() => setHandoff(null)}
+            onStop={stop}
+          />
+        ) : null}
 
         {turns.length && !opening ? (
           <ol

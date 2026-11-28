@@ -1,7 +1,7 @@
 import { publicIdPk, publicIdRef, tenantColumns, tenantFilters } from "@academorix/db";
 import { defineEntity, p } from "@mikro-orm/core";
 
-/* ai's tables (see migrations/1_ai.up.sql … 6_ai_gpu_seconds.up.sql). None ever holds a prompt or an output. */
+/* ai's tables (see migrations/1_ai.up.sql … 11_ai_platform_spend.up.sql). None ever holds a prompt or an output. */
 
 const ts = () => p.datetime().columnType("timestamptz");
 
@@ -157,6 +157,32 @@ export const AiPlatformUsageRow = defineEntity({
 });
 
 /**
+ * The platform's AI spend a calendar month (migration 10, budget.ts): every academy and platform
+ * bucket together, integer micro-US$. Not tenant data; no user or academy.
+ */
+export const AiPlatformSpendRow = defineEntity({
+  name: "AiPlatformSpendRow",
+  tableName: "ai_platform_spend",
+  properties: {
+    month: p.text().primary(),
+    costMicros: p.bigint("number"),
+    updatedAt: ts(),
+  },
+});
+
+/** One row per (month, threshold) platform spend alert sent (migration 10). */
+export const AiPlatformBudgetAlertRow = defineEntity({
+  name: "AiPlatformBudgetAlertRow",
+  tableName: "ai_platform_budget_alerts",
+  properties: {
+    id: p.uuid().primary(),
+    month: p.text(),
+    threshold: p.integer(),
+    sentAt: ts(),
+  },
+});
+
+/**
  * Work metered into AI credits that is not a model call (migration 6): a video job's GPU
  * seconds. One row per job (`refId`); counts and integer micro-US$ only, no user id.
  */
@@ -213,6 +239,8 @@ export const ENTITIES = [
   AiCreditAlertRow,
   AiCreditHoldRow,
   AiPlatformUsageRow,
+  AiPlatformSpendRow,
+  AiPlatformBudgetAlertRow,
   AiExternalUsageRow,
   AiVideoUsageRow,
 ];

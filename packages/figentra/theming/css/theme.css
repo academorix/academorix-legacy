@@ -75,11 +75,11 @@
   --certificate-silver: #9aa4ad;
   --certificate-bronze: #b87333;
   --certificate-navy: #1f3a5f;
-  --settings-accent-account: oklch(0.92 0.209 130);
+  --settings-accent-account: oklch(0.5 0.14 136);
   --settings-accent-people: oklch(0.5 0.14 136);
-  --settings-accent-money: oklch(0.83 0.15 82);
+  --settings-accent-money: oklch(0.64 0.15 82);
   --settings-accent-communication: oklch(0.135 0.006 125);
-  --settings-accent-safety: oklch(0.83 0.15 82);
+  --settings-accent-safety: oklch(0.64 0.15 82);
   --settings-accent-data: oklch(0.2 0.012 120);
 }
 

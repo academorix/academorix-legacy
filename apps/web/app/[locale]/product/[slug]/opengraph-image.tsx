@@ -1,4 +1,4 @@
-import { PRODUCT_PREFIX, productAreas } from "@/components/land/page-route";
+import { PRODUCT_PREFIX, productAreas } from "@/lib/marketing/content/product-areas";
 import { PRERENDERED_LOCALES, copyLocale } from "@/lib/i18n/locale";
 import { getPage } from "@/lib/marketing/content";
 import { OG_CONTENT_TYPE, OG_SIZE, renderDocOg } from "@/lib/marketing/og";

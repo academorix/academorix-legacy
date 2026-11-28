@@ -153,7 +153,7 @@ URL, so a remote page, were one ever loaded, could call no command.
   browser", and nothing to type (`../src/components/auth/desktop-browser-sign-in.tsx`):
   1. The page makes a `state` and a PKCE verifier (memory only) and calls `auth_open_browser` with the
      `state` and the challenge. The shell, not the page, picks the site: this build's console
-     (`auth::console_origin`: production `app.academorix.com`, staging
+     (`auth::console_origin`: production `console.academorix.com`, staging
      `staging.console.academorix.com`, a debug build the dev server; `ACADEMORIX_CONSOLE_ORIGIN` at
      compile time for another domain) at
      `/desktop/authorize?state=…&code_challenge=…&code_challenge_method=S256`.
@@ -378,14 +378,24 @@ and the session is kept for the run only, so the `deb` depends on `libdbus-1-3`.
    | --- | --- | --- | --- |
    | macOS | `APPLE_CERTIFICATE` (Developer ID Application `.p12`, base64), `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY`, `APPLE_ID`, `APPLE_PASSWORD` (app-specific), `APPLE_TEAM_ID` | — | the Tauri CLI signs with the hardened runtime and notarises with `notarytool` |
    | Windows | `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET`, `AZURE_TENANT_ID` (service principal with the *Trusted Signing Certificate Profile Signer* role) | `AZURE_TRUSTED_SIGNING_ENDPOINT`, `_ACCOUNT`, `_PROFILE` | Azure Trusted Signing through `trusted-signing-cli` (`bundle.windows.signCommand` overlay) |
-   | Linux | `LINUX_GPG_PRIVATE_KEY` (armored), `LINUX_GPG_PASSPHRASE` | `LINUX_GPG_KEY_ID` | appimagetool embeds a GPG signature in the AppImage; publish the public key next to the downloads |
+   | Linux | `LinuxReleaseGpgKey` (the secret key, ASCII-armored or base64, no passphrase) | — | the workflow writes a detached, armored GPG signature (`<package>.asc`) next to the AppImage and the `.deb` and publishes the public key as `linux/Academorix-release-key.asc` (ACA-1225) |
 
    **Production fails** when `ACADEMORIX_UPDATER_PUBKEY` or any macOS value is missing, and again if
    the built Mac app is not Developer ID signed and notarised: an unsigned Mac build is never shipped
    as production. **Windows ships unsigned at launch** (owner decision 2026-11-11): its values are
    optional, the installers are signed only when all of them are set, and until then Windows shows
-   its "unknown publisher" warning (SmartScreen: More info → Run anyway). Staging builds unsigned
-   with a warning.
+   its "unknown publisher" warning (SmartScreen: More info → Run anyway). **Linux is never published
+   unsigned in production**: until the owner places `LinuxReleaseGpgKey` (once, before the first Linux
+   release) a production run skips the Linux build, so the Mac and Windows release never waits on it.
+   Staging builds unsigned with a warning.
+
+   Checking a Linux download (the steps the download page can show):
+
+   ```bash
+   curl -fsSLO https://downloads.academorix.com/linux/Academorix-release-key.asc
+   gpg --import Academorix-release-key.asc
+   gpg --verify Academorix.AppImage.asc Academorix.AppImage   # or Academorix.deb.asc Academorix.deb
+   ```
 
 ### Signing and notarising a Mac build by hand
 
@@ -412,8 +422,10 @@ Mac and is never distributed.
 
 ## Release (backlog 3D.12; its decision record has no number yet, ADR-0022 is outbound webhooks)
 
-`.github/workflows/desktop-release.yml` builds macOS (universal) and Windows (x64 + arm64) with `tauri-action`
-(owner decision 3D.1 in [ADR-0013](../../../docs/adr/0013-desktop-app-scope.md); Linux later, its signing above stays ready)
+`.github/workflows/desktop-release.yml` builds macOS (universal), Windows (x64 + arm64) and Linux (x64 AppImage +
+`.deb` on Ubuntu 22.04, phase 2: ACA-1225, CTO decision 26 Nov) with `tauri-action`
+(owner decision 3D.1 in [ADR-0013](../../../docs/adr/0013-desktop-app-scope.md); no new Rust: the Linux leg is
+packaging and signing only)
 and publishes to **our own download host**: the Cloudflare R2 bucket `academorix-downloads`, served at
 `https://downloads.academorix.com` (owner decision 2026-11-11; this replaces GitHub Releases, which
 ADR-0022 still describes). The version is the console's `apps/console/package.json` (changesets);
@@ -425,9 +437,9 @@ ADR-0022 still describes). The version is the console's `apps/console/package.js
 | Trigger | push tag `desktop-v<console version>` (commit on `main`), or dispatch `production` | dispatch `staging` (any branch) |
 | Version | `x.y.z` | `x.y.z-<run number>` (numeric: the Windows MSI rejects other identifiers) |
 | Versioned files (immutable, cached a year) | `/releases/<version>/…` | `/staging/releases/<version>/…` |
-| Stable addresses (the landing's buttons) | `/mac/Academorix.dmg`, `/windows/Academorix-setup.exe`, `/windows/Academorix-arm64-setup.exe`, `/windows/Academorix.msi` | the same under `/staging/` |
-| Updater feed | `/updates/latest.json` | `/staging/updates/latest.json` (`tauri.staging.conf.json`) |
-| What `/download` reads | `/release.json` (version, installers, SHA-256), `/SHA256SUMS.txt` | not shown on the landing |
+| Stable addresses (the landing's buttons) | `/mac/Academorix.dmg`, `/windows/Academorix-setup.exe`, `/windows/Academorix-arm64-setup.exe`, `/windows/Academorix.msi`, `/linux/Academorix.AppImage`, `/linux/Academorix.deb` (each with its `.asc`), `/linux/Academorix-release-key.asc` | the same under `/staging/` |
+| Updater feed | `/updates/latest.json` (Linux: `linux-x86_64` = the AppImage; `linux-x86_64-deb` for a `.deb` install) | `/staging/updates/latest.json` (`tauri.staging.conf.json`) |
+| What `/download` reads | `/release.json` (version, installers, SHA-256; a Linux package's `gpgSignature` and the `releaseKey`), `/SHA256SUMS.txt` | not shown on the landing |
 | App id / name | `app.academorix.console` | `…console.staging` (installs next to production) |
 | API | `https://api.academorix.com` | `https://staging.api.academorix.com` |
 
@@ -450,6 +462,7 @@ What a human sets once (names only; no value is ever in a file):
 | GitHub environments `desktop-production` and `desktop-staging`, secrets | `R2_DOWNLOADS_ACCESS_KEY_ID`, `R2_DOWNLOADS_SECRET_ACCESS_KEY` | an R2 API token limited to Object Read & Write on `academorix-downloads` |
 | Repository variable | `R2_ACCOUNT_ID` | the Cloudflare account id (the S3 endpoint's host) |
 | Repository variable | `ACADEMORIX_UPDATER_PUBKEY` | the updater's public key |
+| Infisical `/ci` (prod; staging optional) | `LinuxReleaseGpgKey` | the Linux release GPG secret key (before the first Linux release) |
 | Infisical `/ci` (staging + prod) | `TAURI_SIGNING_PRIVATE_KEY`, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` | the updater's private key |
 | Infisical `/ci` (prod) | the six `APPLE_*` names above | Developer ID certificate + notarisation |
 

@@ -127,8 +127,13 @@
     background-color: var(--glow);
   }
 
-  /* C2. Choice cards (Pro RadioButtonGroup): lit, one fine edge; the keyboard ring is kept. */
+  /* C2. Choice cards (Pro RadioButtonGroup, CheckboxButtonGroup): lit, one fine edge in the accent
+     tint (--lit-edge, ui.md "Selected / current"), never the library's 2 px accent ring; the
+     keyboard ring is kept. */
   .radio-button-group__item[data-selected="true"]:not([data-focus-visible="true"]):not(
+      :focus-visible
+    ),
+  .checkbox-button-group__item[data-selected="true"]:not([data-focus-visible="true"]):not(
       :focus-visible
     ) {
     --tw-ring-shadow: 0 0 #0000;
@@ -186,6 +191,32 @@
     .close-button {
       min-width: 44px;
       min-height: 44px;
+    }
+  }
+
+  /* THEME-H (lead, 19 Nov; ACA-968). One desktop control height: 32 px, the standard step (the library
+     draws 36, which is not a step). A search group, a text field, a select trigger and a button that sit
+     side by side share it, at every density. From 768 px up with a fine pointer only, so C9 keeps 44 px
+     targets on phones and touch tablets. Small and large buttons keep their own size; an icon-only
+     button stays square. */
+  @media (min-width: 768px) and (pointer: fine) {
+    :root {
+      --control-h: calc(var(--spacing, 0.25rem) * 8);
+    }
+    .input,
+    .input-group,
+    .search-field__group,
+    .number-field__group,
+    .date-input-group,
+    .select__trigger,
+    .autocomplete__trigger,
+    .button:not(.button--sm, .button--lg) {
+      height: var(--control-h);
+      min-height: var(--control-h);
+    }
+    .button--icon-only:not(.button--sm, .button--lg) {
+      width: var(--control-h);
+      min-width: var(--control-h);
     }
   }
 

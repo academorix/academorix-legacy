@@ -142,6 +142,50 @@ export const createGrant = api(
           "iam_give_exactly_one_of_role",
           "give exactly one of role or permission",
         );
+      const scope = await tenancy.resolveScope({ scopeId: req.scopeId });
+      requirePermission(a, "iam.grants.manage", scope.path);
+      // The business type sets the grantable roles (row 2.49, as on invites): a gym has no
+      // head coach. The tenant comes from AuthData, never the request.
+      if (isCustomRole(req.role)) {
+        // ADR 0032: the role must exist here, and the giver must hold all of it at this node.
+        const cr = await loadCustomRole(a, customRoleIdOf(req.role));
+        refuseAbove(a, cr.permissions, scope.path);
+      } else if (req.role) {
+        const profile = (await tenancy.academyProfile({ tenantId: a.tenantID })).academy;
+        if (!roleAllowedFor(profile?.businessType ?? "academy", req.role))
+          throw coded.invalidArgument(
+            "iam_this_role_is_not_available",
+            "This role isn't available for your type of business",
+          );
+      }
+      const now = new Date();
+      const draft: GrantWire = {
+        id: newPublicId("grant"),
+        subjectUserId: req.subjectUserId,
+        role: req.role ?? null,
+        permission: req.permission ?? null,
+        scopeId: scope.id,
+        scopePath: scope.path,
+        conditions: req.conditions ?? [],
+        startsAt: req.startsAt ?? null,
+        expiresAt: req.expiresAt ?? null,
+        note: req.note ?? null,
+        status: "active",
+        createdAt: now.toISOString(),
+        revokedAt: null,
+      };
+      const problems = validateGrant(draft);
+      if (problems.length) throw coded.invalidArgument("iam_invalid_argument", problems[0]!);
+      // No escalation: a restricted permission can only be given by someone who holds it there.
+      for (const p of restrictedIn(draft))
+        if (!can(a, p as AcademorixPermission, scope.path))
+          throw coded.permissionDenied("iam_you_cannot_give", `you can't give ${p}`);
+      // Only an active member of this academy can hold a grant; notFound, so no existence leak.
+      const { member } = await identity.memberCheck({
+        userId: req.subjectUserId,
+        tenantId: a.tenantID,
+      });
+      if (!member) throw coded.notFound("iam_user_not_found", "user not found");
       return idempotent(
         idempotencyStore,
         {
@@ -151,50 +195,6 @@ export const createGrant = api(
           key: req.idempotencyKey,
         },
         async () => {
-          const scope = await tenancy.resolveScope({ scopeId: req.scopeId });
-          requirePermission(a, "iam.grants.manage", scope.path);
-          // The business type sets the grantable roles (row 2.49, as on invites): a gym has no
-          // head coach. The tenant comes from AuthData, never the request.
-          if (isCustomRole(req.role)) {
-            // ADR 0032: the role must exist here, and the giver must hold all of it at this node.
-            const cr = await loadCustomRole(a, customRoleIdOf(req.role));
-            refuseAbove(a, cr.permissions, scope.path);
-          } else if (req.role) {
-            const profile = (await tenancy.academyProfile({ tenantId: a.tenantID })).academy;
-            if (!roleAllowedFor(profile?.businessType ?? "academy", req.role))
-              throw coded.invalidArgument(
-                "iam_this_role_is_not_available",
-                "This role isn't available for your type of business",
-              );
-          }
-          const now = new Date();
-          const draft: GrantWire = {
-            id: newPublicId("grant"),
-            subjectUserId: req.subjectUserId,
-            role: req.role ?? null,
-            permission: req.permission ?? null,
-            scopeId: scope.id,
-            scopePath: scope.path,
-            conditions: req.conditions ?? [],
-            startsAt: req.startsAt ?? null,
-            expiresAt: req.expiresAt ?? null,
-            note: req.note ?? null,
-            status: "active",
-            createdAt: now.toISOString(),
-            revokedAt: null,
-          };
-          const problems = validateGrant(draft);
-          if (problems.length) throw coded.invalidArgument("iam_invalid_argument", problems[0]!);
-          // No escalation: a restricted permission can only be given by someone who holds it there.
-          for (const p of restrictedIn(draft))
-            if (!can(a, p as AcademorixPermission, scope.path))
-              throw coded.permissionDenied("iam_you_cannot_give", `you can't give ${p}`);
-          // Only an active member of this academy can hold a grant; notFound, so no existence leak.
-          const { member } = await identity.memberCheck({
-            userId: req.subjectUserId,
-            tenantId: a.tenantID,
-          });
-          if (!member) throw coded.notFound("iam_user_not_found", "user not found");
           const orm = await getOrm();
           const g = await withTenant(orm, a, async (em) => {
             // The academy's plan caps who can sign in to the console (Free: 1 staff login).
@@ -264,6 +264,13 @@ export const updateGrant = api(
     guard(async () => {
       const a = tenantCaller();
       if (req.expiresAt) parseIsoDateTime(req.expiresAt, "expiresAt");
+      // Authorise before the helper (C-37): a replay never runs the callback.
+      const orm = await getOrm();
+      const held = await withScope(orm, a, (em) =>
+        em.findOne(GrantRow, { id: req.id as never, revokedAt: null }),
+      );
+      if (!held) throw coded.notFound("iam_grant_not_found", "grant not found");
+      requirePermission(a, "iam.grants.manage", held.scopePath);
       return idempotent(
         idempotencyStore,
         {
@@ -273,11 +280,10 @@ export const updateGrant = api(
           key: req.idempotencyKey,
         },
         async () => {
-          const orm = await getOrm();
+          // idem-sweep: checked. Authorised above; the not-found is the row's own existence.
           const { g, before } = await withScope(orm, a, async (em) => {
             const gInner2 = await em.findOne(GrantRow, { id: req.id as never, revokedAt: null });
             if (!gInner2) throw coded.notFound("iam_grant_not_found", "grant not found");
-            requirePermission(a, "iam.grants.manage", gInner2.scopePath);
             const beforeInner = grantWire(gInner2);
             if (req.expiresAt !== undefined)
               gInner2.expiresAt = req.expiresAt ? new Date(req.expiresAt) : null;

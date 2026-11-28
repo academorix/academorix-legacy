@@ -13,6 +13,7 @@ import {
   GPU_SECOND_MICROS_L4,
   gpuCostMicros,
 } from "./prices";
+import { BEDROCK_OFFERS } from "./bedrock-policy";
 
 describe("AI price table (ADR 0038 §2)", () => {
   it("prices every default model id and stamps a version with its source date", () => {
@@ -251,5 +252,60 @@ describe("price version 2026-11-25.1 (Claude API list checked 2026-11-25)", () =
       cacheWriteTokens: 0,
       serverToolUses: 2,
     });
+  });
+});
+
+describe("every Bedrock offer is priced per model and Region (AI-D7)", () => {
+  it("the table in force prices each allow-listed model in its Region", () => {
+    for (const o of BEDROCK_OFFERS)
+      expect(isPriced(o.model, new Date(), o.region), `${o.model} @ ${o.region}`).toBe(true);
+  });
+
+  it("a Bedrock model has no price outside its Regions", () => {
+    for (const r of ["eu-west-1", "eu-central-1", "eu-west-2", "me-central-1"])
+      expect(isPriced("zai.glm-5", new Date(), r), r).toBe(false);
+    expect(priceOf("zai.glm-5", new Date())).toBeNull();
+  });
+});
+
+describe("price version 2026-11-27.1 (GLM-5 In-Region in the US, ACA-1383)", () => {
+  const at = new Date("2026-11-28T00:00:00Z");
+
+  it("is a new version; the earlier ones stay as they were", () => {
+    expect(priceVersionAt(at)).toBe("2026-11-27.1");
+    expect(priceVersionAt(new Date("2026-11-26T23:59:59Z"))).toBe("2026-11-25.1");
+    expect(isPriced("zai.glm-5", new Date("2026-11-26T00:00:00Z"), "us-east-1")).toBe(false);
+  });
+
+  it("prices GLM-5 at US$1.00 in / US$3.20 out per MTok in us-east-1, us-east-2, us-west-2 (AWS Price List)", () => {
+    for (const r of ["us-east-1", "us-east-2", "us-west-2"])
+      expect(priceOf("zai.glm-5", at, r), r).toEqual({
+        input: 1_000_000,
+        output: 3_200_000,
+        cacheRead: 1_000_000,
+        cacheWrite: 1_000_000,
+      });
+  });
+
+  it("keeps eu-north-1 at US$1.20 / US$3.84 and Claude unchanged", () => {
+    expect(priceOf("zai.glm-5", at, "eu-north-1")?.input).toBe(1_200_000);
+    expect(priceOf("zai.glm-5", at, "eu-north-1")?.output).toBe(3_840_000);
+    expect(priceOf("claude-opus-5-5", at)).toEqual(
+      priceOf("claude-opus-5-5", new Date("2026-11-26T00:00:00Z")),
+    );
+    expect(priceOf("claude-haiku-5-5", at)).toEqual(
+      priceOf("claude-haiku-5-5", new Date("2026-11-26T00:00:00Z")),
+    );
+  });
+
+  it("costs a US call at the US price, with no geo multiplier", () => {
+    // 1,000 in x 1.00 + 500 out x 3.20 = 1,000 + 1,600 micro-US$.
+    expect(
+      costMicros(
+        "zai.glm-5",
+        { inputTokens: 1_000, outputTokens: 500 },
+        { provider: "bedrock", geo: "us", at, region: "us-west-2" },
+      ),
+    ).toEqual({ costMicros: 2_600, priceVersion: "2026-11-27.1", priced: true });
   });
 });

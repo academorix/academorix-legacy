@@ -11,7 +11,15 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from .events import MAX_STEP_MPS, SPRINT_MPS, EventOut, PlayerPath, speeds
+from .events import (
+    GOAL_SAVE_COVERAGE_SHARE,
+    GOAL_SAVE_MAX_CONFIDENCE,
+    MAX_STEP_MPS,
+    SPRINT_MPS,
+    EventOut,
+    PlayerPath,
+    speeds,
+)
 
 
 @dataclass(frozen=True)
@@ -52,3 +60,20 @@ def player_metrics(
         MetricOut(path.track_id, "passes", float(sum(1 for e in mine if e.kind == "pass")), round(conf * 0.9, 2)),
         MetricOut(path.track_id, "shots", float(sum(1 for e in mine if e.kind == "shot")), round(conf * 0.9, 2)),
     ]
+
+
+def goal_save_metrics(path: PlayerPath, events: list[EventOut]) -> list[MetricOut]:
+    """The track's goals and saves as counts (G-10), only where it has one.
+
+    A guess like the events they count: never above ``GOAL_SAVE_MAX_CONFIDENCE``, below the family
+    floor. The service counts a player's goals and saves again at approval from the events the coach
+    confirmed, and only those reach development.
+    """
+    mine = [e for e in events if e.track_id == path.track_id]
+    conf = round(min(GOAL_SAVE_MAX_CONFIDENCE, GOAL_SAVE_COVERAGE_SHARE * path.coverage), 2)
+    out: list[MetricOut] = []
+    for kind, metric in (("goal", "goals"), ("save", "saves")):
+        n = sum(1 for e in mine if e.kind == kind)
+        if n:
+            out.append(MetricOut(path.track_id, metric, float(n), conf))
+    return out

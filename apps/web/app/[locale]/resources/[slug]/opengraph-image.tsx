@@ -1,4 +1,4 @@
-import { servedHubParams } from "@/components/land/sections/library/hub-route";
+import { servedHubParams } from "@/components/land/sections/library/hub-state";
 import { collectionOgImage } from "@/lib/marketing/og";
 
 const og = collectionOgImage("resource");

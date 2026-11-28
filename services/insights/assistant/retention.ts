@@ -1,23 +1,27 @@
 import { toPublicId, withTenant } from "@academorix/db";
+import { RETENTION_WINDOWS } from "@academorix/domain";
 import { api } from "encore.dev/api";
 import { error as logError } from "encore.dev/log";
 
 import { AssistantRequestRow } from "./entities";
 import { getOrm } from "./orm";
+import { retentionWindowDays } from "./retention-window";
 
 /*
  * Saved chat prompts (`assistant_requests`, the prompt text a person typed) are kept 90 days,
  * then deleted (DPIA C7), the same window as AI drafts (drafts.ts). Free text can name a child
  * or carry a detail nobody meant to keep; nothing needs it longer.
  */
-export const PROMPT_RETENTION_DAYS = 90;
+export const PROMPT_RETENTION_DAYS = RETENTION_WINDOWS["retention.ai.workingCopyDays"].default;
 
 /** Internal: delete saved prompts older than 90 days in every tenant. */
 export const purgeOldPrompts = api(
   { expose: false, method: "POST", path: "/internal/assistant/prompts/purge" },
   async (req: { at?: string }): Promise<{ tenants: number; prompts: number }> => {
     const now = req.at ? new Date(req.at) : new Date();
-    const cutoff = new Date(now.getTime() - PROMPT_RETENTION_DAYS * 86_400_000);
+    const cutoff = new Date(
+      now.getTime() - (await retentionWindowDays("retention.ai.workingCopyDays")) * 86_400_000,
+    );
     const orm = await getOrm();
     const rows = await orm.em
       .fork()

@@ -24,9 +24,15 @@ import { impersonationContextCached, isOperatorCached } from "./impersonation";
 import { verifyAccessJwt } from "./jwks";
 import { membershipOf } from "./membership-store";
 import { operatorFactorEnrolled, operatorSessionInfo } from "./operator-session";
+import { memberSessionLocked } from "./session-lock";
 import { opsAccessGranted } from "./ops-claim";
 import { authorityPrincipalOf } from "./authority-principal-store";
-import { judgeRealmSession, realmPolicyOf, touchRealmSession } from "./realm-policy";
+import {
+  academyRealmPolicy,
+  judgeRealmSession,
+  realmPolicyOf,
+  touchRealmSession,
+} from "./realm-policy";
 import { recordSecurityEvent } from "./security-events-store";
 import { db } from "./db";
 import { asSecondFactor } from "./second-factor";
@@ -76,6 +82,8 @@ interface Identified {
   sessionCreatedAt?: string | null;
   /** An API key's access (read-only keys have every write refused). */
   apiKeyAccess?: ApiKeyAccess;
+  /** The API key's public id (`apk_…`), for its request log (ACA-949). */
+  apiKeyId?: string;
   /** A scoped key's scope and permission groups (row 20.30): its creator's grants are narrowed. */
   apiKeyScope?: Pick<ResolvedApiKey, "scopePath" | "permissions">;
   /** The realm a host-bound child session names (custom-host-sign-in.ts); session credentials only. */
@@ -104,6 +112,7 @@ async function identify(p: AuthParams): Promise<Identified | null> {
       sessionID: null,
       activeTenantId: toPublicId("tenant", k.tenantUuid),
       apiKeyAccess: k.access,
+      apiKeyId: toPublicId("apiKey", k.keyUuid),
       apiKeyScope: { scopePath: k.scopePath, permissions: k.permissions },
     };
   }
@@ -176,8 +185,16 @@ async function isRealmSession(sessionId: string): Promise<boolean> {
 
 /** The bound realm's verdict on a host session, or null for any other session (refusal throws). */
 async function realmVerdictOf(id: Identified) {
-  if ((id.realmKind !== "organization" && id.realmKind !== "authority") || !id.realmId) return null;
-  const verdict = judgeRealmSession(await realmPolicyOf(id.realmKind, id.realmId), {
+  if (!id.realmId) return null;
+  // An academy's host follows its own sign-in policy once it opted in (ACA-1463).
+  const policy =
+    id.realmKind === "academy"
+      ? await academyRealmPolicy(id.realmId)
+      : id.realmKind === "organization" || id.realmKind === "authority"
+        ? await realmPolicyOf(id.realmKind, id.realmId)
+        : null;
+  if (!policy) return null;
+  const verdict = judgeRealmSession(policy, {
     createdAt: id.sessionCreatedAt ?? null,
     lastActiveAt: id.lastActiveAt ?? null,
     signInMethod: id.signInMethod ?? null,
@@ -189,7 +206,8 @@ async function realmVerdictOf(id: Identified) {
     await recordSecurityEvent({
       action: "session.ended_by_policy",
       subjectId: toPublicId("user", id.userUuid),
-      realm: { kind: id.realmKind, id: id.realmId },
+      // A policy answered only for an academy, organization or authority session.
+      realm: { kind: id.realmKind as string, id: id.realmId },
       details: { reason: verdict.reason },
     });
     // The session is over on this host: deleting it keeps the event from repeating.
@@ -266,6 +284,13 @@ export async function authDataFor(
   const support = await supportAccessOf(userID, id.impersonationId);
   const { actingFor, pinnedTenantId } = support;
   const apiKey = id.method === "api_key";
+  // The member session lock (session-lock.ts, CTO 27 Nov 2026): a person's own session only —
+  // never an API key or an Impersonation Session. lib/principal-guard.ts refuses a locked session
+  // every endpoint but the `lock-open` ones. Read beside the rest (fails closed).
+  const lockedP =
+    !apiKey && !actingFor && id.sessionID
+      ? memberSessionLocked({ sessionId: id.sessionID, secondFactorAt: id.secondFactorAt })
+      : Promise.resolve(false);
   // ACA-2141: operator authority also needs the Ops Worker's signed claim for THIS user (identity/ops-claim.ts): a roster
   // member's console session, or a request that did not come through the Ops Worker, is not an Ops session.
   const opsAccess =
@@ -301,6 +326,7 @@ export async function authDataFor(
     const m = await membershipOf(userID, wantedTenant);
     tenantID = m ? wantedTenant : null;
   }
+  const sessionLocked = await lockedP;
   // A key whose creator is no longer an active member of its academy is dead.
   if (apiKey && !tenantID)
     throw coded.unauthenticated(
@@ -325,8 +351,10 @@ export async function authDataFor(
     secondFactorAt:
       actingFor || (operatorPolicy && !operatorPolicy[1]) ? null : (id.secondFactorAt ?? null),
     ...(operatorPolicy ? { operatorSession: operatorPolicy[0] } : {}),
+    ...(sessionLocked ? { sessionLocked: true } : {}),
     actingFor,
     ...(id.apiKeyAccess ? { apiKeyAccess: id.apiKeyAccess } : {}),
+    ...(id.apiKeyId ? { apiKeyId: id.apiKeyId } : {}),
   };
   if (!tenantID)
     return {

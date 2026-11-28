@@ -48,6 +48,14 @@
   the cutoff (`privateCancelWindow` in `@academorix/domain`) it is a late cancel and the orders
   stand. `no_show` is set by the coach (his own) or staff after the start; `noShowFee: none`
   cancels the orders. Every book / cancel / no-show publishes `private-booking-changed` v1.
+- Private-session own price (ACA-745 / M6): a proposal's view carries `ownPrice` (the caller's share of
+  `price`: `ownShare` in `@academorix/domain`, built on `privateSessionShare`, the same split `placeOrders`
+  uses, summed over the athletes the caller pays for; `null` when free, not the caller's to pay, or not a
+  proposal). It is before VAT, like `price`; commerce's invoice total adds the issuer's VAT. Accept takes an
+  optional `priceSeen` (the `ownPrice` shown) and compares it with the caller's price at accept time
+  (`priceSeenMatches`): a different amount or currency is `failed_precondition`
+  `scheduling_private_session_price_changed`, before any state change or order. Absent `priceSeen`: as
+  before. The client's number is only compared, never used.
 - Session bookings (`bookings.ts`, spec 058 E.11): a `bookable` session takes seats up to
   `capacity`. `bookSession` locks the session row (FOR UPDATE), checks with `seatRefusal`
   (`@academorix/domain`) and inserts in one transaction; one live booking per athlete per session
@@ -85,6 +93,8 @@
 | Coach availability + hourly rate  | `private_coach_profiles` | internal | weekly windows (branch-local) and the rate in minor units |
 | Session bookings (athlete, booker, cancel reason) | `session_bookings` | internal | athlete / user ids only; families see their own children's bookings, `events.manage` sees all |
 | Session waitlist places (athlete, joiner, offer expiry) | `session_waitlist` | internal | athlete / user ids only (spec 058 E.39); families see their own children's places, `events.manage` the whole line; offer notifications carry the session title, never a child's name |
+| Session picture (ACA-706) | `events.picture_file_id` | internal | the fil_ id of a manager's own `event_picture` image upload (never SVG, bytes or a URL), attached to the session; `PUT /events/:id/picture` (`events.manage`) replaces it and removes the old file; `GET /events/:id` signs only the derived EXIF / GPS-free 1024 px copy (`ownedFileUrls`), never the original, for whoever may see the session; audit `session.picture_saved` carries ids only; files must list the `event_picture` purpose (upload + derive) before one can be attached |
+| Venue picture (ACA-706) | `resources.picture_file_id` | internal | the fil_ id of a manager's own `venue_picture` image upload (never SVG, bytes or a URL) on a resource of kind `venue` (a place, never a person), attached to the venue; `PUT /schedule/resources/:id/picture` (`facilities.manage` or `events.manage` at the venue) replaces it and removes the old file; `GET /events/:id` answers `venuePicture` for the session's venue, signing only the derived EXIF / GPS-free 1024 px copy (`ownedFileUrls`), never the original, for whoever may see the session; audit `resource.picture_saved` carries ids only; files must list the `venue_picture` purpose (upload + derive) before one can be attached |
 
 ## Tests
 

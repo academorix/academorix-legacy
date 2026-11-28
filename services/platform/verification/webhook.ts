@@ -2,17 +2,19 @@ import { fromPublicId, newPublicId, withGlobal, withTenant } from "@academorix/d
 import type { IncomingMessage } from "node:http";
 
 import { isAuditAction } from "@academorix/audit";
+import { RETENTION_WINDOWS } from "@academorix/domain";
 import { api } from "encore.dev/api";
 import { error } from "encore.dev/log";
 import { identity } from "~encore/clients";
 
 import { envConfig } from "../../lib/env-config";
 import { recordSystemAudit } from "./audit-publish";
+import { verificationPolicy } from "./policy-read";
 import {
   aggregateKyb,
   canTransition,
   isTerminal,
-  KYB_REQUIRED_ROLES,
+  kybRequiredRoles,
   MAX_ATTEMPTS,
   type CaseStatus,
   type IndividualVerificationProvider,
@@ -31,6 +33,7 @@ import {
 } from "./entities";
 import { caseDecided } from "./events";
 import { getOrm } from "./orm";
+import { retentionWindowDays } from "./retention-window";
 import { kycProvider } from "./providers/registry";
 
 /*
@@ -82,7 +85,8 @@ const lowerHeaders = (req: IncomingMessage): Record<string, string> =>
   );
 
 /** Default retention of provider-held evidence; the real value is an open decision (17.1 / 17.2). */
-export const EVIDENCE_RETENTION_DAYS = 30;
+export const EVIDENCE_RETENTION_DAYS =
+  RETENTION_WINDOWS["retention.verification.evidenceDays"].default;
 
 type Em = Parameters<Parameters<typeof withTenant>[2]>[0];
 
@@ -118,6 +122,7 @@ async function syncKybPeople(
   people: readonly KybPerson[],
   members: ReadonlyMap<string, string>,
   now: Date,
+  requiredRoles: readonly PartyRole[],
 ): Promise<AddedParty[]> {
   const added: AddedParty[] = [];
   for (const person of people) {
@@ -134,7 +139,7 @@ async function syncKybPeople(
       }))
     )
       continue;
-    const required = KYB_REQUIRED_ROLES.includes(person.role);
+    const required = requiredRoles.includes(person.role);
     let linkedCaseId: string | null = null;
     if (required && userId) {
       const open = await em.findOne(VerificationCaseRow, {
@@ -335,7 +340,10 @@ export async function handleVerificationWebhook(
     for (const m of (await identity.matchMembersByEmail({ tenantId: tenantId!, emails })).matches)
       members.set(m.email, m.userId);
   let added: AddedParty[] = [];
+  // Which named people need their own check: the academy's live policy (ACA-704).
+  const requiredRoles = people.length ? kybRequiredRoles(await verificationPolicy(tenantId!)) : [];
 
+  const evidenceDays = await retentionWindowDays("retention.verification.evidenceDays");
   const changes = await withTenant(orm, { tenantID: tenantId! }, async (em) => {
     const attempt = await em.findOne(VerificationAttemptRow, {
       providerSessionId: ev.sessionId,
@@ -356,7 +364,7 @@ export async function handleVerificationWebhook(
         providerRef: ev.sessionId,
         evidenceType: org ? "registry" : "id_document",
         collectedAt: ev.occurredAt,
-        deleteAfter: new Date(now.getTime() + EVIDENCE_RETENTION_DAYS * 86_400_000),
+        deleteAfter: new Date(now.getTime() + evidenceDays * 86_400_000),
         deletedAt: null,
       });
     if (isTerminal(ev.status)) {
@@ -364,7 +372,8 @@ export async function handleVerificationWebhook(
       attempt.reason = ev.reason;
       attempt.completedAt = ev.occurredAt;
     }
-    if (org && people.length) added = await syncKybPeople(em, c, people, members, now);
+    if (org && people.length)
+      added = await syncKybPeople(em, c, people, members, now, requiredRoles);
     // A business case also waits for its required people (aggregateKyb).
     const target = org
       ? aggregateKyb(ev.status, ev.reason, await partyStates(em, caseId!))

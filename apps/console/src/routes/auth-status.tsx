@@ -5,7 +5,7 @@ import {
   useSignupAvailability,
   useSwitchTenant,
 } from "@academorix/api/react";
-import { ArrowRight, CircleCheck, Clock } from "@gravity-ui/icons";
+import { ArrowRight, Clock } from "@gravity-ui/icons";
 import { Button, Card, Spinner } from "@heroui/react";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
@@ -29,13 +29,15 @@ import {
 } from "@/lib/invite-flow";
 
 /*
- * Spec 044 Requirement 9 — the two places a session ends:
+ * Spec 044 Requirement 9 — where a session ends:
  *
  *   /session-expired?next=…  the session expired or was revoked mid-use. "Sign in again" opens
  *                            sign-in with the email kept (router state, never the URL) and the
  *                            path the person was on, so they land back there (9.1).
- *   /signed-out              after "Sign out": the session, the cached `me` and the query cache
- *                            are already cleared (9.4); a sign-in action.
+ *
+ * "Sign out" has no page of its own (owner test, 27 Nov 2026; ui.md 5g.8): the session, the cached
+ * `me` and the query cache are cleared (9.4) and the person lands on sign-in, which says "Signed out"
+ * in a toast. The old `/signed-out` address redirects there (app/router.tsx).
  */
 
 export function SessionExpiredPage() {
@@ -67,27 +69,6 @@ export function SessionExpiredPage() {
         >
           {t("auth.sessionExpired.signIn")}
           <ArrowRight aria-hidden className="size-4 rtl:-scale-x-100" />
-        </Button>
-      </Card>
-    </AuthFrame>
-  );
-}
-
-export function SignedOutPage() {
-  const { t } = useI18n();
-  const navigate = useNavigate();
-  return (
-    <AuthFrame context="signin" docTitle={t("auth.signedOut.docTitle")}>
-      <Card className="space-y-4 p-5" data-testid="signed-out">
-        <span className="grid size-10 place-items-center rounded-control bg-success-soft text-success-soft-foreground">
-          <CircleCheck aria-hidden className="size-5" />
-        </span>
-        <div className="space-y-1">
-          <h1 className="type-h3">{t("auth.signedOut.title")}</h1>
-          <p className="type-small text-muted">{t("auth.signedOut.body")}</p>
-        </div>
-        <Button fullWidth onPress={() => void navigate("/sign-in")}>
-          {t("auth.signedOut.signIn")}
         </Button>
       </Card>
     </AuthFrame>
@@ -311,6 +292,7 @@ export function CustomHostPage() {
     if (started.current) return;
     started.current = true;
     // `safeNext` checks the request's shape; a malformed one is refused like a foreign host.
+    // oxlint-disable-next-line react/set-state-in-effect -- a malformed return address is refused the moment the page opens, once (auth: logic left as it is)
     if (safeNext(back) !== back) return setFailed(true);
     void (async () => {
       // No console `me` here (the sign-in host has no academy): ask identity directly.

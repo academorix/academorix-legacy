@@ -9,6 +9,8 @@
 //                    branded and sign-in returns to the academy host (a hint, checked by the SPA)
 //   go.<apex>/app    → the landing's `/app` smart link (App Store / Google Play / download page)
 //   go.<apex>/<code> → the API's short-link resolver (`GET /go/:code`, notifications)
+//   docs. help. hub. … a reserved host this Worker does not serve answers "Nothing here"
+//                    (404, a link to the website), never the sign-in (reservedHost below)
 // workers.dev, localhost and custom domains are left alone (custom domains sign in by PKCE
 // redirect, §4 — custom-host.ts).
 
@@ -141,18 +143,29 @@ export function workspaceLabel(url: URL, apex: string = APEX): string | null {
   const host = url.hostname.toLowerCase();
   if (!apex || isFile(url.pathname) || !host.endsWith(`.${apex}`)) return null;
   const label = host.slice(0, -(apex.length + 1));
-  return !OWN_LABELS.has(label) &&
-    !RESERVED_LABELS.has(label) &&
-    /^[a-z][a-z0-9-]{2,62}$/.test(label)
+  return !OWN_LABELS.has(label) && !isReservedLabel(label) && /^[a-z][a-z0-9-]{2,62}$/.test(label)
     ? label
     : null;
 }
 
 /**
+ * Label families no academy can have (= RESERVED_WORKSPACE_SLUG_PATTERNS in
+ * packages/academorix/domain/src/signup.ts; scripts/hosts.test.mjs fails when they drift): every
+ * `<name>-staging` host, among them the staging academy sites `<slug>-sites-staging.academorix.com`
+ * (ACA-2171, served by the staging edge and the sites Worker, never the console), and the CI cache
+ * hosts `turbo-…`.
+ */
+export const RESERVED_LABEL_PATTERNS: readonly RegExp[] = [/-staging$/, /^turbo-/];
+
+const isReservedLabel = (label: string): boolean =>
+  RESERVED_LABELS.has(label) || RESERVED_LABEL_PATTERNS.some((p) => p.test(label));
+
+/**
  * Labels no academy can have, so `<label>.academorix.com` is never a workspace (ACA-2032). The
  * same words as RESERVED_WORKSPACE_SLUGS in packages/academorix/domain/src/signup.ts, which
  * sign-up refuses; scripts/hosts.test.mjs fails when the two lists drift. Kept here, not imported,
- * so the edge Worker stays free of the domain package.
+ * so the edge Worker stays free of the domain package (worker/ imports only its own files, and the
+ * node test loads this file directly). Add a word there first, then the same word here.
  */
 export const RESERVED_LABELS: ReadonlySet<string> = new Set([
   "academorix",
@@ -170,9 +183,15 @@ export const RESERVED_LABELS: ReadonlySet<string> = new Set([
   "crm",
   "errors",
   "sandbox",
+  // Email DNS (`send.`, the bounce return path) and the pull-request preview host.
+  "send",
+  "bounce",
+  "preview",
   "sites",
   "sites-staging",
   "sso",
+  // The build cache (ACA-952, PL-2).
+  "turbo",
   "tenants",
   "webhooks",
   "ws",
@@ -185,11 +204,14 @@ export const RESERVED_LABELS: ReadonlySet<string> = new Set([
   "auth",
   "billing",
   "blog",
+  "bounce",
   "cdn",
   "console",
   "dashboard",
   "demo",
   "dev",
+  "developer",
+  "developers",
   "docs",
   "download",
   "downloads",
@@ -206,9 +228,11 @@ export const RESERVED_LABELS: ReadonlySet<string> = new Set([
   "owner",
   "pay",
   "payments",
+  "preview",
   "pricing",
   "root",
   "security",
+  "send",
   "settings",
   "signin",
   "sign-in",
@@ -222,6 +246,7 @@ export const RESERVED_LABELS: ReadonlySet<string> = new Set([
   "support",
   "system",
   "test",
+  "turbo",
   "www",
 ]);
 
@@ -237,7 +262,27 @@ export function reservedHost(url: URL, apex: string = APEX): boolean {
   const host = url.hostname.toLowerCase();
   if (!apex || !host.endsWith(`.${apex}`)) return false;
   const label = host.slice(0, -(apex.length + 1));
-  return RESERVED_LABELS.has(label) && !SERVED_LABELS.has(label);
+  return !label.includes(".") && isReservedLabel(label) && !SERVED_LABELS.has(label);
+}
+
+/**
+ * The page a reserved host this Worker does not serve answers (ACA-1603): a plain 404 with no
+ * app, no sign-in and no script, and a way to the website. docs. reaches it only when the Help
+ * Centre's own Custom Domain (which forwards docs. to help.) is missing.
+ */
+export function nothingHerePage(apex: string = APEX): { status: 404; html: string } {
+  const home = `https://${apex}`;
+  return {
+    status: 404,
+    html:
+      '<!doctype html><html lang="en"><head><meta charset="utf-8">' +
+      '<meta name="viewport" content="width=device-width,initial-scale=1">' +
+      '<meta name="robots" content="noindex, nofollow"><title>Nothing here | Academorix</title>' +
+      "<style>body{font:16px/1.5 system-ui,sans-serif;margin:0;padding:4rem 1.5rem;" +
+      "max-width:32rem;margin-inline:auto}a{color:inherit}</style></head><body>" +
+      "<h1>Nothing here</h1><p>There is no page at this address.</p>" +
+      `<p><a href="${home}">Go to ${apex}</a></p></body></html>`,
+  };
 }
 
 /** Where the slug-move lookup lives (tenancy `GET /public/tenancy/slug-moves/:slug`). */

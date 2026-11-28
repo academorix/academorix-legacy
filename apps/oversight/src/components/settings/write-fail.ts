@@ -1,62 +1,31 @@
 import { useCallback } from "react";
 
-import { useFmt } from "@/lib/format";
+import { failureMessageOf } from "@/lib/failure-message";
 import { useI18n } from "@/lib/i18n";
 import { notify } from "@/lib/notify";
 import { writeFailureOf, type WriteFailure } from "@/lib/write-failure";
 
 /*
- * How a refused write of the settings screens is said. The failure is read once
- * (`writeFailureOf`) and handed back, so a form can mark its own fields; a kind the form handles
- * itself (`handled`) raises no toast. A step-up refusal raises none either: the step-up sheet opens
- * by itself and the person presses again after the code. The words are the catalogue's, never the
- * server's: `<prefix><reason>` for a refusal with a reason, else the call's family.
+ * How a refused write of a screen is said. The failure is read once (`writeFailureOf`) and handed back,
+ * so a form can mark its own fields; a kind the form handles itself (`handled`) raises no toast. A
+ * step-up refusal raises none either: the step-up sheet opens by itself and the person presses again
+ * after the code. The sentence is `lib/failure-message.ts`'s, the one the whole app uses, and the words
+ * are the catalogue's, never the server's: `<prefix><reason>` for a refusal with a reason, else the
+ * call's family. No connection, a wait to count down and "not available" are also said by the app's
+ * own announcer (`FailureHost`), which hushes this toast for the same press: nothing is said twice.
  */
-export function useWriteFail(prefix: string) {
+export function useWriteFail(prefix: string = "") {
   const { t, td } = useI18n();
-  const { n } = useFmt();
   return useCallback(
     (error: unknown, handled: readonly WriteFailure["kind"][] = []): WriteFailure | null => {
       const failure = writeFailureOf(error);
       if (!failure || handled.includes(failure.kind)) return failure;
-      switch (failure.kind) {
-        case "step_up":
-        case "second_factor":
-          break;
-        case "not_available":
-          notify.error(t("oversight.kit.error.not_available.title"));
-          break;
-        case "stale":
-          notify.error(t("oversight.settings.error.aborted"));
-          break;
-        case "refused":
-          notify.error(
-            td(`${prefix}${failure.reason}`, t("oversight.settings.error.failed_precondition")),
-          );
-          break;
-        case "permission":
-          notify.error(t("oversight.settings.error.permission_denied"));
-          break;
-        case "limited":
-          notify.error(
-            failure.retryAfterSeconds
-              ? t("oversight.settings.error.limitedFor", { seconds: n(failure.retryAfterSeconds) })
-              : t("oversight.settings.error.resource_exhausted"),
-          );
-          break;
-        case "offline":
-          notify.error(t("oversight.settings.error.unavailable"));
-          break;
-        case "fields":
-        case "person":
-          notify.error(t("oversight.settings.error.invalid_argument"));
-          break;
-        case "other":
-          notify.error(t("oversight.settings.error.generic"));
-          break;
-      }
+      const message = failureMessageOf(failure, prefix);
+      if (!message) return failure;
+      const fallback = td(message.key, t("oversight.settings.error.generic"), message.values);
+      notify.error(message.tryFirst ? td(message.tryFirst, fallback) : fallback);
       return failure;
     },
-    [t, td, n, prefix],
+    [t, td, prefix],
   );
 }

@@ -269,6 +269,11 @@ export interface StandardView {
   key: StandardKey;
   titleKey: string;
   workedOutAt: IsoDateTime;
+  /**
+   * The approval that waits on a change to this standard (`saveStandardChange` held by a chain the
+   * authority added), or `null`. While one waits, a second change is refused with `approval_pending`.
+   */
+  pendingApprovalId: string | null;
   pack: { id: string; version: string; inForceFrom: IsoDate; standards: number };
   /** Its place in the pack: 7 of 28. */
   position: number;

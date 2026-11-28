@@ -677,7 +677,7 @@ export const platformStack = defineSection(
         strList("leaves", { description: "tree" }),
         chipField("tree: a plan chip."),
         str("text", { description: "ai: the prepared line." }),
-        pillField("chip", {}),
+        pillField("pill", {}),
         text("body", { rows: 2, description: "tree, ai" }),
         linkList("links", "tree"),
         linkField("link"),

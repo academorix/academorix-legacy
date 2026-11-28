@@ -1,8 +1,7 @@
 import { Lock } from "@gravity-ui/icons";
-import { Chip, Popover } from "@heroui/react";
+import { Chip, Label, Menu, Popover } from "@heroui/react";
 import { Sidebar } from "@heroui-pro/react/sidebar";
 import { useRef, useState, type ComponentType, type RefObject, type SVGProps } from "react";
-import { Link } from "react-router";
 
 import { useI18n } from "@/lib/i18n";
 import { isReadOnlyItem, type NavItem, type NavSection } from "@/lib/nav";
@@ -74,41 +73,43 @@ function RailFlyout({
           <p className="px-3 pt-1 pb-2 text-xs font-semibold uppercase text-muted">
             {t(section.labelKey)}
           </p>
-          <ul className="flex flex-col gap-0.5">
+          <Menu
+            aria-label={t(section.labelKey)}
+            selectedKeys={current ? [current] : []}
+            selectionMode="single"
+          >
             {section.items.map((item) => {
               const label = t(item.labelKey);
               const readOnly = isReadOnlyItem(item, caps);
               return (
-                <li key={item.id}>
-                  <Link
-                    aria-current={current === item.id ? "page" : undefined}
-                    aria-label={
-                      readOnly
-                        ? w("readOnlyItem", { page: label })
-                        : item.badge === "approvals" && waiting
-                          ? `${label}, ${w("waiting", { count: waiting })}`
-                          : undefined
-                    }
-                    className="flex items-center gap-2 rounded-surface px-3 py-1.5 text-sm text-start hover:bg-default focus-visible:outline-2 focus-visible:outline-focus aria-[current=page]:bg-default aria-[current=page]:font-semibold"
-                    to={item.to}
-                    onClick={onClose}
-                  >
-                    <span className="grow">{label}</span>
-                    {readOnly ? (
-                      <span className="flex items-center gap-1 text-xs text-muted">
-                        <Lock aria-hidden className="size-3" />
-                        {w("readOnly")}
-                      </span>
-                    ) : item.badge === "approvals" && waiting ? (
-                      <Chip aria-hidden data-count="for-you" size="sm">
-                        {waiting}
-                      </Chip>
-                    ) : null}
-                  </Link>
-                </li>
+                <Menu.Item
+                  key={item.id}
+                  href={item.to}
+                  id={item.id}
+                  textValue={
+                    readOnly
+                      ? w("readOnlyItem", { page: label })
+                      : item.badge === "approvals" && waiting
+                        ? `${label}, ${w("waiting", { count: waiting })}`
+                        : label
+                  }
+                  onAction={onClose}
+                >
+                  <Label className="grow">{label}</Label>
+                  {readOnly ? (
+                    <span className="flex items-center gap-1 text-xs text-muted">
+                      <Lock aria-hidden className="size-3" />
+                      {w("readOnly")}
+                    </span>
+                  ) : item.badge === "approvals" && waiting ? (
+                    <Chip aria-hidden data-count="for-you" size="sm">
+                      {waiting}
+                    </Chip>
+                  ) : null}
+                </Menu.Item>
               );
             })}
-          </ul>
+          </Menu>
         </Popover.Dialog>
       </Popover.Content>
     </Popover>

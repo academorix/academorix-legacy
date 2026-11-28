@@ -1,5 +1,12 @@
-import { ACADEMY_PLANS, PLAN_STATUS_FIELD, READ_ONLY_REASON } from "@academorix/domain";
+import {
+  ACADEMY_PLANS,
+  FOUNDING_OFFER_KEY,
+  PLAN_STATUS_FIELD,
+  READ_ONLY_REASON,
+  dueTrialNotice,
+} from "@academorix/domain";
 import { withTenant } from "@academorix/db";
+import type { EntityManager } from "@mikro-orm/postgresql";
 import { beforeAll, describe, expect, it } from "vitest";
 import { tenancy } from "~encore/clients";
 
@@ -9,7 +16,8 @@ import { authAs, grant, idem, testSlug } from "../../lib/testing";
 import { onTrialReminder, trialReminderCopy } from "../notifications/trial";
 import { ScopeRow, TenantPlanRow } from "./entities";
 import { getOrm } from "./orm";
-import { dueReminder } from "./plans";
+import { planOf, planRecordOf, planStatusWire, trialKindOf } from "./plans";
+import { UNKNOWN_PLAN_STATUS } from "../../lib/app-gate";
 
 /*
  * The 15-day trial (owner decision 2026-10-03): the trial record, the clock turning it
@@ -168,29 +176,50 @@ describe("trial plan", () => {
 });
 
 describe("trial reminders", () => {
-  it("day 10 and day 14 are due once each; a missed day 10 is superseded by day 14", () => {
-    const now = new Date("2026-10-13T10:00:00Z");
-    // Started 2026-10-04 10:00 → today is day 10.
-    const end = new Date(now.getTime() + 6 * DAY);
-    expect(dueReminder(end, null, now)).toBe(10);
-    expect(dueReminder(end, 10, now)).toBeNull();
-    const day14 = new Date(end.getTime() - 2 * DAY);
-    expect(dueReminder(end, 10, day14)).toBe(14);
-    expect(dueReminder(end, null, day14)).toBe(14);
-    expect(dueReminder(end, null, new Date(now.getTime() - DAY))).toBeNull(); // day 9
-    expect(dueReminder(end, null, end)).toBeNull(); // ended
+  it("T11: 7 days and 1 day before the end are due once each; a missed one is superseded", () => {
+    // The full schedule (−7, −1, 0, +30, +60, +83, +89) is @academorix/domain end-of-service.test.ts.
+    const end = new Date("2026-10-19T10:00:00Z");
+    const week = new Date(end.getTime() - 7 * DAY);
+    expect(dueTrialNotice(end, null, week, 15, null)).toBe(-7);
+    expect(dueTrialNotice(end, -7, week, 15, null)).toBeNull();
+    const dayBefore = new Date(end.getTime() - DAY);
+    expect(dueTrialNotice(end, -7, dayBefore, 15, null)).toBe(-1);
+    expect(dueTrialNotice(end, null, dayBefore, 15, null)).toBe(-1);
+    expect(dueTrialNotice(end, null, new Date(week.getTime() - 3_600_000), 15, null)).toBeNull();
+    expect(dueTrialNotice(end, -1, end, 15, null)).toBe(0); // the expiry day's own notice
   });
 
-  it("the sweep records the reminder once per day, and notifications delivers it", async () => {
+  it("ACA-2135: the trial kind is the server's: founding while a held offer's free months run, else the 15-day trial", () => {
+    expect(trialKindOf({ status: "trialing", offer: "founding_2026" })).toBe("founding");
+    expect(trialKindOf({ status: "trialing", offer: null })).toBe("trial");
+    expect(trialKindOf({ status: "trialing" })).toBe("trial");
+    expect(trialKindOf({ status: "active", offer: "founding_2026" })).toBeNull();
+    expect(trialKindOf({ status: "read_only", offer: "founding_2026" })).toBeNull();
+    expect(trialKindOf(null)).toBeNull();
+  });
+
+  it("ACA-2189: founding only while the catalogue recognises the offer key; retired or unknown keys read as the normal trial", () => {
+    // A live key: the catalogue's founding offer.
+    expect(trialKindOf({ status: "trialing", offer: FOUNDING_OFFER_KEY })).toBe("founding");
+    // A retired key: an earlier founding round no longer in the catalogue (offerStatusOf answers null).
+    expect(trialKindOf({ status: "trialing", offer: "founding_2025" })).toBe("trial");
+    // An unknown key: anything the catalogue never had, including an empty string.
+    expect(trialKindOf({ status: "trialing", offer: "bogus_offer" })).toBe("trial");
+    expect(trialKindOf({ status: "trialing", offer: "" })).toBe("trial");
+    // Not trialing: no trial kind whatever the key.
+    expect(trialKindOf({ status: "active", offer: "founding_2025" })).toBeNull();
+  });
+
+  it("the sweep records the notice once per offset, and notifications delivers it", async () => {
     const B = await academy("trb");
-    await setTrial(B.tenantId, 5 * DAY + 3_600_000); // day 10 of 15
+    await setTrial(B.tenantId, 5 * DAY + 3_600_000); // past the 7-days-before notice
     await tenancy.trialSweep();
     const orm = await getOrm();
     const read = () =>
       withTenant(orm, { tenantID: B.tenantId }, (em) => em.findOneOrFail(TenantPlanRow, {}));
-    expect((await read()).trialReminderDay).toBe(10);
+    expect((await read()).trialNoticeOffset).toBe(-7);
     await tenancy.trialSweep();
-    expect((await read()).trialReminderDay).toBe(10);
+    expect((await read()).trialNoticeOffset).toBe(-7);
 
     const msg = {
       version: 1 as const,
@@ -256,5 +285,58 @@ describe("POST /dev/expire-trial (local-only test hook)", () => {
     // Choosing a plan lifts it, as in the real flow.
     await tenancy.choosePlan({ idempotencyKey: idem(), plan: "pro" }, { authData: A.owner });
     expect(await tenancy.planState({ tenantId: A.tenantId })).toEqual({ readOnly: false });
+  });
+});
+
+describe("PL-5a: an unrecognised plan id is told apart from no plan record", () => {
+  // The database's check (migration 6) holds today's four ids, so a stored id becomes unknown only when the domain drops
+  // one that the check still allows; the record is read through a stand-in entity manager here.
+  const emWith = (row: Partial<{ plan: string; status: string }> | null) =>
+    ({ findOne: async () => row }) as unknown as EntityManager;
+
+  it("a record naming a plan id this build does not know is unknownPlan with no state; plan limits still see null", async () => {
+    const em = emWith({ plan: "retired_plan", status: "active" });
+    expect(await planRecordOf(em)).toEqual({ state: null, unknownPlan: true });
+    expect(await planOf(em)).toBeNull();
+    expect(planStatusWire(null, true)).toBe(UNKNOWN_PLAN_STATUS);
+  });
+
+  it("no plan record is not unknownPlan, and the plan view's status stays null", async () => {
+    const em = emWith(null);
+    expect(await planRecordOf(em)).toEqual({ state: null, unknownPlan: false });
+    expect(await planOf(em)).toBeNull();
+    expect(planStatusWire(null, false)).toBeNull();
+  });
+
+  it("a known plan keeps its state and status", async () => {
+    const r = await planRecordOf(emWith({ plan: "pro", status: "active" }));
+    expect(r).toMatchObject({ state: { plan: "pro", status: "active" }, unknownPlan: false });
+    expect(planStatusWire(r.state, r.unknownPlan)).toBe("active");
+  });
+
+  it("no plan record (provisioned by sales) answers plan null with status null on the wire", async () => {
+    const t = await tenancy.provisionTenant({
+      accountId: null,
+      accountName: "Trial nor",
+      slug: testSlug("nor"),
+      name: "Trial nor",
+      businessType: "academy",
+      brandColor: "#123456",
+      reportingCurrency: "AED",
+      sports: [],
+      flags: {},
+      scopeConfig: { enabled: ["academy", "branch", "team"] },
+    });
+    const owner = authAs({ tenantID: t.tenantId, grants: [grant("owner", t.rootPath)] });
+    expect(await tenancy.academyPlan({ authData: owner })).toMatchObject({
+      plan: null,
+      name: "Custom",
+      status: null,
+    });
+    expect(await tenancy.planLimits({ authData: owner })).toEqual({
+      plan: null,
+      status: null,
+      pinnedVersion: null,
+    });
   });
 });

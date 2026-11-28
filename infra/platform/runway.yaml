@@ -1,7 +1,7 @@
 # runway.yaml (version 2): what the platform infrastructure needs, as it is TODAY (design docs/plans/runway-standard-design-2026-11-17.md, section 5).
 # Purpose: the AWS CDK app for account-wide and ops stacks (upload scan, security, budgets, registry, status, CI cache, ops apps; ADR 0044),
 #          described as components, each with its own region, data class, image pin, needs, backup and secret names.
-# Scope: infra/platform. infra/video-analysis belongs to the video-analysis unit.
+# Scope: infra/platform. (infra/video-analysis, the AWS GPU video stack, was retired on 27 Nov 2026; Vision runs on GCP.)
 # Owner: build-lane (proposed; no CODEOWNERS file exists)
 # Secrets: names only, never a value. Account ids live in the root runway.yaml.
 # yaml-language-server: $schema=../../ci/schemas/runway.v2.schema.json
@@ -346,8 +346,15 @@ components:
         data: none
         approval: approve-production
         account: ks
+    secrets:
+      folder: aws-secretsmanager
+      manual: [BETTERSTACK_CLOUDWATCH_URL]
+      sinks:
+        aws-secretsmanager:
+          - academorix/alerts/betterstack-cloudwatch-url
     cost: component tag security, budget US$60 a month (config.ts); ADR 0044 estimates US$15 to 30
     notes:
+      - "AWS alarms reach the on-call through Better Stack's Amazon CloudWatch integration (ACA-8): once the owner filled academorix/alerts/betterstack-cloudwatch-url, the alerts topic subscribes that HTTPS endpoint instead of the alert email (ci-context.sh passes alerts.betterStack)."
       - "The account's security baseline: the alerts topic (academorix-infra-alerts), CloudTrail in all regions (kept 400 days, log file validation), IAM Access Analyzer, GuardDuty and AWS Config; each can be switched off by a flag when the account already had one (bootstrap.sh detects it)."
       - CloudTrail holds API-call records of the AWS account, not academy data, so the class is none. Its trail covers every region, which is not a place personal data is stored.
 
@@ -421,7 +428,7 @@ components:
     cost: no budget of its own; ADR 0044 estimates US$0 to 4 a month (custom-resource Lambda)
     notes:
       - AWS Budgets lives in us-east-1 (AWS::Budgets::Budget is not available in me-central-1); the stack holds budget definitions only. The region is allowed by the root exception budgets.
-      - Monthly budgets, alerting the owner at 50, 80 and 100% of actual spend and 100% of forecast, in US$ (config.ts defaults, each a CDK context flag) - account 1500, ops-apps 600, security 60, upload-scan 40, status 40, ci-cache 40, video-worker 150 (the video worker's own app), Bedrock 200.
+      - Monthly budgets, alerting the owner at 50, 80 and 100% of actual spend and 100% of forecast, in US$ (config.ts defaults, each a CDK context flag) - account 1500, ops-apps 600, security 60, upload-scan 40, status 40, ci-cache 40, Bedrock 200 (no video-worker budget: the AWS GPU video stack was retired and never deployed).
 
   bedrock-access:
     kind: platform-stack

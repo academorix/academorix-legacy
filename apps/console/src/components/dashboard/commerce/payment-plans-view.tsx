@@ -424,6 +424,7 @@ export function PaymentPlansView() {
             initialSort={{ column: "overdue", direction: "descending" }}
             resource={dunning}
             searchPlaceholder={t("console.commerce.plans.dunningSearch")}
+            // No selection (ACA-1221): dunning is money, never done in bulk.
             selectable={false}
           />
         </PageTabs.Panel>

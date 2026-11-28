@@ -291,13 +291,13 @@ const SWITCH_LINES = [
 export const isSwitchLine = (path, line) => path === SWITCH_POINT && SWITCH_LINES.includes(line);
 
 /**
- * The unregistered name standing alone, however its spaces are written (a line break included, for
- * a name split over two lines): not the start of "… LLC-FZ" or "… LLC (FZ)". "… LLC (processor)"
- * is the name standing alone.
+ * The unregistered name standing alone, in any case and however its spaces are written (a line
+ * break included, for a name split over two lines): not the start of "… LLC-FZ" or "… LLC (FZ)".
+ * "… LLC (processor)" is the name standing alone.
  */
 const UNREGISTERED_ALONE = new RegExp(
   UNREGISTERED_NAME.split(" ").join(String.raw`\s+`) + String.raw`(?![\w-]|\s*\(\s*FZ\s*\))`,
-  "g",
+  "gi",
 );
 
 /** History quotes the unregistered name: blanked to spaces, so offsets and line ends stay put. */
@@ -411,6 +411,12 @@ const literals = (line) => [...line.matchAll(LITERAL)].map((m) => JSON.parse(`"$
 /** Lines of context read on each side of a line or a joint (a name of three words spans at most two). */
 const CONTEXT = 2;
 
+/** A comment or quote marker opening a continued line (` * `, `// `, `# `, `> `), never a comment's end. */
+const MARKER = /^\s*(?:\/\/+|\*(?!\/)|#+|>+)/;
+
+/** A line as it continues the one before it: its leading spaces and comment or quote marker dropped. */
+const continued = (line) => line.replace(MARKER, "").trimStart();
+
 /**
  * Lines `from`..`to` (0-based, inclusive) joined as `violations` reads them: each line end and the
  * spaces around it become one space (trimEnd + " " + trimStart), plus up to `CONTEXT` lines on each
@@ -425,7 +431,7 @@ function window(lines, from, to, history) {
   const ends = [];
   for (let k = first; k <= last; k++) {
     let part = lines[k];
-    if (k > first) part = part.trimStart();
+    if (k > first) part = continued(part);
     if (k < last) part = part.trimEnd();
     if (k > first) text += " ";
     starts.push(text.length);
@@ -501,12 +507,20 @@ export function violations(text, legal, path) {
   // A form split over two lines: it spans the joint, and neither line holds a form alone.
   for (let i = 0; i + 1 < lines.length; i++) {
     if (alone[i] || alone[i + 1] || switchLine[i] || switchLine[i + 1]) continue;
-    const joined = `${lines[i].trimEnd()} ${lines[i + 1].trimStart()}`;
+    const joined = `${lines[i].trimEnd()} ${continued(lines[i + 1])}`;
     if (!forms.test(history ? stripHistory(joined) : joined)) continue;
     const w = window(lines, i, i + 1, history);
     const joint = w.end(i);
     if (formSpans(w.text, formsAll).some(([a, b]) => a < joint && b > joint)) found.add(i + 1);
   }
+  // The former emirate split over two lines ("Ras Al" then "Khaimah"), where the emirate may not
+  // stand: neither line names it alone, so the joint does.
+  if (!emirateOnly && !placeOnly && !exempt)
+    for (let i = 0; i + 1 < lines.length; i++) {
+      if (switchLine[i] || switchLine[i + 1] || EMIRATE.test(read[i]) || EMIRATE.test(read[i + 1]))
+        continue;
+      if (EMIRATE.test(`${read[i].trimEnd()} ${continued(read[i + 1])}`)) found.add(i + 1);
+    }
   return [...found].sort((x, y) => x - y);
 }
 

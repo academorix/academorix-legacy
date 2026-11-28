@@ -753,16 +753,21 @@ describe("budgets", () => {
       });
   });
 
-  it("budgets the video worker (infra/video-analysis, ADR 0045) at US$150 a month by default", () => {
-    expect(COMPONENTS).toContain("video-worker");
-    expect(DEFAULT_COMPONENT_BUDGET_USD["video-worker"]).toBe(150);
-    b.hasResourceProperties("AWS::Budgets::Budget", {
-      Budget: Match.objectLike({
-        BudgetName: "academorix-video-worker",
-        BudgetLimit: { Amount: 150, Unit: "USD" },
-        CostFilters: { TagKeyValue: ["user:component$video-worker"] },
-      }),
-    });
+  it("has no video worker budget: the AWS GPU video stack was retired and never deployed", () => {
+    expect(COMPONENTS).toEqual(["ops-apps", "security", "upload-scan", "status", "ci-cache"]);
+    expect(Object.keys(DEFAULT_COMPONENT_BUDGET_USD).sort()).toEqual([...COMPONENTS].sort());
+    const names = resources(b, "AWS::Budgets::Budget").map(
+      ([, bud]) => bud.Properties.Budget.BudgetName,
+    );
+    expect(names.sort()).toEqual([
+      "academorix-account",
+      "academorix-bedrock",
+      "academorix-ci-cache",
+      "academorix-ops-apps",
+      "academorix-security",
+      "academorix-status",
+      "academorix-upload-scan",
+    ]);
   });
 });
 

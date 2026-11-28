@@ -29,6 +29,13 @@ import {
 } from "@/components/safety/domain-labels";
 import { useI18n } from "@/lib/i18n";
 
+/** The words for a record made after 18 that does not count: a guardian's own, or staff's. */
+function afterAdultKey(basis: string | undefined) {
+  return basis === undefined || basis === "person"
+    ? "mobile.safety.consents.afterAdultGuardian"
+    : "mobile.safety.consents.afterAdultStaff";
+}
+
 /**
  * One toggle per consent kind (confirm + haptic on change) and the full decision history, each
  * entry with the wording version it was given against when one was recorded (AI, A9). An adult
@@ -51,6 +58,10 @@ import { useI18n } from "@/lib/i18n";
  * emergency treatment, transport) shows as "Paper form on file", never as the guardian's own
  * answer. The guardian confirms it (it becomes their own decision, against this build's wording)
  * or withdraws it, effective at once.
+ *
+ * CTO ruling (1) (ACA-2584 r8): a legacy record made on or after the athlete's 18th birthday by a
+ * guardian or staff stays in the history, labelled in words as not counted (`recordedAfterAdult`,
+ * the server's answer).
  */
 export default function ConsentCenter() {
   const { t } = useI18n();
@@ -399,9 +410,11 @@ export default function ConsentCenter() {
                             version: h.textVersion ?? "",
                           })}
                           accessibilityHint={
-                            h.supersedes
-                              ? t("mobile.safety.consents.supersededGuardian")
-                              : undefined
+                            h.recordedAfterAdult
+                              ? t(afterAdultKey(h.basis))
+                              : h.supersedes
+                                ? t("mobile.safety.consents.supersededGuardian")
+                                : undefined
                           }
                           className={`gap-1 px-4 py-3 ${i ? "border-t border-border" : ""}`}
                         >
@@ -437,6 +450,11 @@ export default function ConsentCenter() {
                           {h.supersedes ? (
                             <Text className="font-body text-xs text-muted">
                               {t("mobile.safety.consents.supersededGuardian")}
+                            </Text>
+                          ) : null}
+                          {h.recordedAfterAdult ? (
+                            <Text className="font-body-semibold text-xs text-warning">
+                              {t(afterAdultKey(h.basis))}
                             </Text>
                           ) : null}
                         </View>

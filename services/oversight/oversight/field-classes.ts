@@ -41,4 +41,23 @@ export const FIELD_CLASSES = defineFieldClasses({
     registerRows: "internal",
     cells: "internal",
   },
+  // The audit log holds an official's user id (an identifier, no name) and codes: internal.
+  AuthorityAuditLineRow: {
+    authorityId: "internal",
+    seq: "internal",
+    at: "internal",
+    actorKind: "internal",
+    actorUserId: "internal",
+    actorRole: "internal",
+    kind: "internal",
+    whatKey: "internal",
+    whatParams: "internal",
+    detailKey: "internal",
+    detailParams: "internal",
+    academyKind: "internal",
+    academyRef: "internal",
+    reference: "internal",
+    prevHash: "internal",
+    hash: "internal",
+  },
 });

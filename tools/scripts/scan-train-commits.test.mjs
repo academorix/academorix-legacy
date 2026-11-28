@@ -33,6 +33,9 @@
 //     the checkout or its git folder (or a symlink there) is refused (exit 3), and with GITLEAKS unset mise names the
 //     BASE's pin from a temp folder, so a train with mise.local.toml / .mise.toml / .tool-versions / .config/mise.toml
 //     and its own fake gitleaks fails both scanners (end to end, real mise); every mise config file is a REVIEW path.
+//   - r6b: every file the box mise (2026.11.9) reads from the repository root (config files and their .local / .<env>
+//     twins, conf.d fragments, .tool-versions, miserc, lockfiles, the .config/mise, .mise and mise folders) is a REVIEW
+//     path: one test per review_paths pattern, a one-commit train touching each file it stands for exits 4.
 // No token-shaped literal sits in this file: the planted value is generated at run time.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -685,6 +688,113 @@ test("every REVIEW path (rule files, scanners, hooks, gate) is held as REVIEW an
   assert.match(r.out, /18 change\(s\) to the scan's rule, scanner, hook or gate files/);
   const ok = repo.scan([base, "HEAD"], { SECRETS_REVIEW_OK: shas.join(" ") });
   assert.equal(ok.code, 0, ok.out);
+});
+
+// r6b: each mise pattern of review_paths, with the files the box mise (2026.11.9) reads that it stands for (checked on
+// the box: `mise config ls` in a scratch folder holding every candidate, with and without MISE_ENV; a garbage lockfile
+// or miserc that mise fails to parse). <env> is "ci" here.
+const misePatterns = [
+  ["mise.toml", ["mise.toml"]],
+  ["mise.local.toml", ["mise.local.toml"]],
+  [".mise.toml", [".mise.toml"]],
+  [".mise.local.toml", [".mise.local.toml"]],
+  ["mise.*.toml", ["mise.ci.toml", "mise.ci.local.toml"]],
+  [".mise.*.toml", [".mise.ci.toml", ".mise.ci.local.toml"]],
+  [".tool-versions", [".tool-versions"]],
+  [".miserc.toml", [".miserc.toml"]],
+  [".miserc.*.toml", [".miserc.local.toml"]],
+  [".config/miserc.toml", [".config/miserc.toml"]],
+  [".config/miserc.*.toml", [".config/miserc.local.toml"]],
+  ["mise.lock", ["mise.lock"]],
+  ["mise.*.lock", ["mise.local.lock", "mise.ci.lock", "mise.ci.local.lock"]],
+  [".config/mise.toml", [".config/mise.toml"]],
+  [".config/mise.local.toml", [".config/mise.local.toml"]],
+  [".config/mise.*.toml", [".config/mise.ci.toml", ".config/mise.ci.local.toml"]],
+  [".config/mise.lock", [".config/mise.lock"]],
+  [".config/mise.*.lock", [".config/mise.local.lock", ".config/mise.ci.lock"]],
+  [".config/mise/config.toml", [".config/mise/config.toml"]],
+  [".config/mise/config.local.toml", [".config/mise/config.local.toml"]],
+  [
+    ".config/mise/config.*.toml",
+    [".config/mise/config.ci.toml", ".config/mise/config.ci.local.toml"],
+  ],
+  [".config/mise/mise.toml", [".config/mise/mise.toml"]],
+  [".config/mise/mise.local.toml", [".config/mise/mise.local.toml"]],
+  [
+    ".config/mise/conf.d/*.toml",
+    [
+      ".config/mise/conf.d/node.toml",
+      ".config/mise/conf.d/node.ci.toml",
+      ".config/mise/conf.d/tools/mise.toml",
+      ".config/mise/conf.d/tools/mise.local.toml",
+      ".config/mise/conf.d/tools/mise.ci.toml",
+    ],
+  ],
+  [".config/mise/mise.lock", [".config/mise/mise.lock"]],
+  [".config/mise/mise.*.lock", [".config/mise/mise.local.lock"]],
+  [".mise/config.toml", [".mise/config.toml"]],
+  [".mise/config.local.toml", [".mise/config.local.toml"]],
+  [".mise/config.*.toml", [".mise/config.ci.toml", ".mise/config.ci.local.toml"]],
+  [".mise/conf.d/*.toml", [".mise/conf.d/node.toml", ".mise/conf.d/tools/mise.toml"]],
+  [".mise/mise.lock", [".mise/mise.lock"]],
+  [".mise/mise.*.lock", [".mise/mise.local.lock"]],
+  ["mise/config.toml", ["mise/config.toml"]],
+  ["mise/config.local.toml", ["mise/config.local.toml"]],
+  ["mise/config.*.toml", ["mise/config.ci.toml", "mise/config.ci.local.toml"]],
+  ["mise/conf.d/*.toml", ["mise/conf.d/node.toml", "mise/conf.d/tools/mise.toml"]],
+  ["mise/mise.lock", ["mise/mise.lock"]],
+  ["mise/mise.*.lock", ["mise/mise.local.lock"]],
+  // The three folders are held whole: mise reads its tasks there too.
+  [".config/mise", [".config/mise/tasks/build"]],
+  [".mise", [".mise/tasks/build"]],
+  ["mise", ["mise/tasks/build"]],
+];
+
+/** One repository: per pattern, one commit per file, in order; the range before..last is that pattern's train. */
+function misePatternRepo() {
+  const repo = fixtureRepo();
+  let before = repo.commit("README.md", "# fixture\n");
+  const trains = new Map();
+  for (const [pattern, files] of misePatterns) {
+    const shas = files.map((file) => repo.commit(file, `# ${file}\n`));
+    trains.set(pattern, { before, shas });
+    before = shas[shas.length - 1];
+  }
+  const near = ["docs/mise.md", "mise-notes.txt", ".mise.lock"].map((file) =>
+    repo.commit(file, `# ${file}\n`),
+  );
+  return { repo, trains, near: { before, shas: near } };
+}
+let misePatternFixture;
+const miseFixture = () => (misePatternFixture ??= misePatternRepo());
+
+for (const [pattern, files] of misePatterns) {
+  test(`a train touching the mise path ${pattern} exits 4 (REVIEW)`, () => {
+    const { repo, trains } = miseFixture();
+    const { before, shas } = trains.get(pattern);
+    const r = repo.scan([before, shas[shas.length - 1]]);
+    assert.equal(r.code, 4, r.out);
+    files.forEach((file, i) => {
+      assert.match(
+        r.out,
+        new RegExp(
+          `REVIEW   ${shas[i]}  changes ${file.replaceAll(".", "\\.")} .*owner review needed`,
+        ),
+        file,
+      );
+    });
+    assert.match(
+      r.out,
+      new RegExp(`${files.length} change\\(s\\) to the scan's rule, scanner, hook or gate files`),
+    );
+  });
+}
+
+test("a near miss of a mise path (docs/mise.md, mise-notes.txt, .mise.lock: mise reads none) is not held", () => {
+  const { repo, near } = miseFixture();
+  const r = repo.scan([near.before, near.shas[near.shas.length - 1]]);
+  assert.equal(r.code, 0, r.out);
+  assert.ok(!r.out.includes("REVIEW   "), r.out);
 });
 
 test("a shallow repository or info/grafts is refused (exit 3): they rewrite which commits the history holds", () => {

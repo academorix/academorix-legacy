@@ -21,9 +21,9 @@
 #     bash "$t/full-checks.sh" secrets
 # (GITLEAKS: the installed binary, e.g. ~/.local/share/mise/installs/gitleaks/<pin>/gitleaks, never a shim.)
 # A train that changes this script, ci/scripts/secret-scan.sh, tools/scripts/full-checks.sh, lefthook.yml,
-# tools/scripts/git-hooks.mjs, .github/workflows/full-checks.yml or a mise config file (mise.toml, mise.local.toml,
-# .mise.toml, mise.*.toml, .mise.*.toml, .tool-versions, .config/mise.toml, .config/mise/, mise/config.toml,
-# .mise/config.toml) is held as REVIEW (exit 4) like a rule change.
+# tools/scripts/git-hooks.mjs, .github/workflows/full-checks.yml or any file the box mise reads (its config files,
+# their .local / .<env> twins, conf.d fragments, .tool-versions, miserc and lockfiles; the full list is review_paths
+# below) is held as REVIEW (exit 4) like a rule change.
 #
 # Threat model: TRAIN CONTENT and stray or accidental repository, hub or environment state (a config key, an
 # attributes file, a graft, a shallow file, a replace ref, a GIT_* variable) must not make this scan pass a commit it
@@ -109,11 +109,34 @@ set -uo pipefail
 export GIT_NO_REPLACE_OBJECTS=1
 
 # The files of the secret scan, the hooks and the gate: a train changing one is the owner's call (REVIEW, exit 4).
-# The mise config files pick which binary a tool name runs (gitleaks and lefthook among them).
 review_paths=(.gitleaks.toml .gitleaksignore tools/scripts/scan-train-commits.sh ci/scripts/secret-scan.sh
-  tools/scripts/full-checks.sh lefthook.yml tools/scripts/git-hooks.mjs .github/workflows/full-checks.yml
-  mise.toml mise.local.toml .mise.toml 'mise.*.toml' '.mise.*.toml' .tool-versions .config/mise.toml .config/mise
-  mise/config.toml .mise/config.toml)
+  tools/scripts/full-checks.sh lefthook.yml tools/scripts/git-hooks.mjs .github/workflows/full-checks.yml)
+# Every file the box mise (2026.11.9) reads from the repository root: each can pick which binary a tool name runs
+# (gitleaks and lefthook among them). Confirmed on the box with `mise config ls` in a scratch folder holding every
+# candidate (with and without MISE_ENV), and with a garbage file mise fails to parse (lockfiles, miserc):
+#   - config files, each with a .local twin and, under MISE_ENV, .<env> and .<env>.local twins: mise.toml, .mise.toml,
+#     .config/mise.toml, .config/mise/config.toml, .config/mise/mise.toml, .mise/config.toml, mise/config.toml;
+#     the conf.d fragments of .config/mise/, .mise/ and mise/ (conf.d/*.toml and conf.d/*/mise*.toml); .tool-versions;
+#   - miserc (.miserc.toml, .miserc.local.toml, .config/miserc.toml): it sets MISE_ENV and the config file names
+#     themselves (override_config_filenames), so it is a config file too;
+#   - lockfiles (a tool's version, download URL and checksum), one beside each config root: mise.lock,
+#     mise.local.lock, mise.<env>.lock, .config/mise.lock, .config/mise/mise.lock, .mise/mise.lock, mise/mise.lock.
+# The folders .config/mise, .mise and mise are held whole on top (mise also reads its tasks there). Not read by this
+# mise, so not listed: .rtx.toml, .mise.lock and idiomatic files (.node-version, .nvmrc ...:
+# idiomatic_version_file_enable_tools is empty, and turning it on is a change to a file listed here).
+# A git pathspec `*` also matches `/`, so conf.d/*.toml covers conf.d/<dir>/mise.toml. The hooks run mise at the top
+# level (git runs hooks there, and git-hooks.mjs runs `mise which` there), so a config in a subfolder is never read.
+review_paths+=(mise.toml mise.local.toml .mise.toml .mise.local.toml 'mise.*.toml' '.mise.*.toml' .tool-versions
+  .miserc.toml '.miserc.*.toml' .config/miserc.toml '.config/miserc.*.toml'
+  mise.lock 'mise.*.lock'
+  .config/mise.toml .config/mise.local.toml '.config/mise.*.toml' .config/mise.lock '.config/mise.*.lock'
+  .config/mise/config.toml .config/mise/config.local.toml '.config/mise/config.*.toml'
+  .config/mise/mise.toml .config/mise/mise.local.toml '.config/mise/conf.d/*.toml'
+  .config/mise/mise.lock '.config/mise/mise.*.lock'
+  .mise/config.toml .mise/config.local.toml '.mise/config.*.toml' '.mise/conf.d/*.toml'
+  .mise/mise.lock '.mise/mise.*.lock'
+  mise/config.toml mise/config.local.toml 'mise/config.*.toml' 'mise/conf.d/*.toml' mise/mise.lock 'mise/mise.*.lock'
+  .config/mise .mise mise)
 
 # The git log options of every patch read: what gitleaks scans and what the expected count is read from.
 log_opts="--text --no-color --no-textconv --no-ext-diff --diff-merges=first-parent"

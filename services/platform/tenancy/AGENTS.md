@@ -72,11 +72,14 @@
 
 - Self-service requirements (ACA-2165, `requirements*.ts`, migration 49): the rules are
   `@academorix/domain` requirements.ts (kinds, rows, statuses, `goLiveGate`, `isVerified`,
-  `LEGAL_DOCUMENTS` with the SHA-256 of each approved file in `docs/legal/v1.0`). The server
+  `LEGAL_DOCUMENTS` with the SHA-256 of each approved file in `docs/legal/v<version>`). The server
   answers the gate; readiness steps `verification`, `agreements` and `safeguardingLead` are fed by
   it, so Go live waits for them. An acceptance is append-only (trigger), unique per (academy, kind,
   version), and records the hash the signer was shown: a different hash or a non-current version is
-  `tenancy_requirements_document_changed`. The founding agreement (order form) is accepted only
+  `tenancy_requirements_document_changed`. A recorded acceptance of an older version still counts
+  when every later version is a non-material correction (`LEGAL_VERSIONS` in `@academorix/domain`:
+  v1.0.1 corrects only the company's registered name, so a v1.0 acceptance stands, as recorded); a
+  material version asks again. The founding agreement (order form) is accepted only
   while a founding offer applies and only once the platform settings
   `legal.foundingAgreement.version|sha256|path` are set (else
   `tenancy_requirements_agreement_unavailable`). Acceptances are RETAINED by academy erasure (the

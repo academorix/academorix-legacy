@@ -25,7 +25,10 @@
 // language's strings comes from the build itself, never from a file name:
 // apps/console/build/bundle-meta.ts writes every chunk's imports and, when all of a chunk's modules
 // are one language's catalogue modules, that language (CHUNK_META below; outside dist/, never
-// deployed). No metadata, or metadata from another build: the check fails. Separately, every
+// deployed). An asset only one language loads is part of that language's download too (CTO ruling,
+// 28 Nov 2026): the Noto Sans SC stylesheet, loaded with zh-Hans only, counts as zh-Hans's, never in
+// the shared total (bundle-meta.ts `LANGUAGE_ASSETS` lists it with its language; no budget number
+// changed). No metadata, or metadata from another build: the check fails. Separately, every
 // catalogue chunk, English's included, must load on demand: none may be in the first load
 // (dist/index.html) or reachable from the entry by static imports (lib/i18n.tsx loads the active
 // language and English, behind the boot splash).

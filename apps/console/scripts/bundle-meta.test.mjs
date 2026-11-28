@@ -1,8 +1,18 @@
 /** Which chunks are one language's strings, as the bundle budget reads it (build/bundle-meta.ts). */
 import assert from "node:assert/strict";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
 
-import { catalogChunk, catalogModule, describeBundle } from "../build/bundle-meta.ts";
+import {
+  bundleMeta,
+  catalogChunk,
+  catalogModule,
+  describeBundle,
+  LANGUAGE_ASSETS,
+  languageStylesheets,
+} from "../build/bundle-meta.ts";
 
 const locales = "/repo/packages/figentra/i18n/locales";
 
@@ -87,4 +97,94 @@ test("the metadata names the entry, each chunk's imports and its language", () =
   assert.equal(meta.chunks["assets/index-A.js"].catalog, null);
   assert.deepEqual(meta.chunks["assets/ar-C.js"].catalog, { lang: "ar", kinds: ["catalog"] });
   assert.deepEqual(meta.chunks["assets/ar-C.js"].imports, ["assets/catalog-en-B.js"]);
+});
+
+/* An asset only one language loads is that language's download (CTO ruling, 28 Nov 2026). */
+
+const notoSc =
+  "/repo/node_modules/.pnpm/@fontsource-variable+noto-sans-sc@5.2.10/node_modules/@fontsource-variable/noto-sans-sc/wght.css";
+
+/** A build with the zh-Hans font stylesheet as a CSS-only chunk, as Vite has it before its generateBundle. */
+const fontBundle = () => ({
+  "assets/index-A.js": {
+    type: "chunk",
+    isEntry: true,
+    imports: [],
+    dynamicImports: ["assets/zh-Hans-B.js", "assets/wght-C.js"],
+    moduleIds: ["/repo/apps/console/src/main.tsx"],
+    viteMetadata: { importedCss: new Set(["assets/index-D.css"]) },
+  },
+  "assets/zh-Hans-B.js": {
+    type: "chunk",
+    isEntry: false,
+    imports: [],
+    dynamicImports: [],
+    moduleIds: ["\0virtual:console-catalog/zh-Hans"],
+  },
+  "assets/wght-C.js": {
+    type: "chunk",
+    isEntry: false,
+    imports: [],
+    dynamicImports: [],
+    moduleIds: [notoSc],
+    viteMetadata: { importedCss: new Set(["assets/wght-E.css"]) },
+  },
+  "assets/index-D.css": { type: "asset" },
+  "assets/wght-E.css": { type: "asset" },
+});
+
+test("the Noto Sans SC faces are zh-Hans's, and no other font is a language's", () => {
+  assert.deepEqual(catalogModule(notoSc), { lang: "zh-Hans", kind: "font" });
+  assert.deepEqual(
+    LANGUAGE_ASSETS.map((a) => a.lang),
+    ["zh-Hans"],
+  );
+  for (const id of [
+    "/repo/node_modules/.pnpm/@fontsource-variable+noto-sans-arabic@5/node_modules/@fontsource-variable/noto-sans-arabic/wght.css",
+    "/repo/apps/console/src/styles.css",
+  ])
+    assert.equal(catalogModule(id), null, id);
+});
+
+test("a language's stylesheet is listed with that language, even after Vite drops its empty script", () => {
+  const bundle = fontBundle();
+  const sheets = languageStylesheets(bundle);
+  assert.deepEqual(sheets, { "assets/wght-E.css": { lang: "zh-Hans", kinds: ["font"] } });
+  // What Vite's own generateBundle does to a CSS-only chunk: its script is gone by writeBundle.
+  delete bundle["assets/wght-C.js"];
+  const meta = describeBundle(bundle, sheets);
+  assert.deepEqual(meta.chunks["assets/wght-E.css"], {
+    imports: [],
+    dynamicImports: [],
+    css: [],
+    catalog: { lang: "zh-Hans", kinds: ["font"] },
+  });
+  assert.equal(meta.chunks["assets/index-D.css"], undefined);
+  // A stylesheet the bundle no longer has is not listed.
+  delete bundle["assets/wght-E.css"];
+  assert.equal(describeBundle(bundle, sheets).chunks["assets/wght-E.css"], undefined);
+});
+
+test("the plugin reads the stylesheets before Vite's generateBundle and writes them to the metadata", () => {
+  const dir = mkdtempSync(join(tmpdir(), "bundle-meta-"));
+  try {
+    const file = join(dir, "chunks.json");
+    const plugin = bundleMeta(file);
+    assert.equal(plugin.generateBundle.order, "pre");
+    const bundle = fontBundle();
+    plugin.generateBundle.handler({}, bundle);
+    delete bundle["assets/wght-C.js"];
+    plugin.writeBundle({}, bundle);
+    const meta = JSON.parse(readFileSync(file, "utf8"));
+    assert.deepEqual(meta.chunks["assets/wght-E.css"].catalog, {
+      lang: "zh-Hans",
+      kinds: ["font"],
+    });
+    assert.deepEqual(meta.chunks["assets/zh-Hans-B.js"].catalog, {
+      lang: "zh-Hans",
+      kinds: ["catalog"],
+    });
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

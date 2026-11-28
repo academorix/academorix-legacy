@@ -249,6 +249,52 @@ export const CurriculumRow = defineEntity({
   },
 });
 
+/**
+ * A team's season plan for one season (rows 32-34): phases and week themes / notes. One row per
+ * team + season key; every edit bumps `version` (optimistic lock).
+ */
+export const SeasonPlanRow = defineEntity({
+  name: "SeasonPlanRow",
+  tableName: "studio_season_plans",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("seasonPlan"),
+    ...tenantColumns(),
+    teamId: p.text(),
+    scopePath: p.text(),
+    /** Schedule's season id, or `dates:<startsOn>`. */
+    seasonKey: p.text(),
+    seasonName: p.text(),
+    startsOn: p.text(),
+    endsOn: p.text(),
+    /** SeasonPlanContent: phases and weeks. */
+    content: p.json<Record<string, unknown>>(),
+    version: p.integer(),
+    updatedBy: publicIdRef("user"),
+    updatedAt: ts(),
+  },
+});
+
+/** One saved version of a board (row 5, version history): the board as that save left it. */
+export const BoardVersionRow = defineEntity({
+  name: "BoardVersionRow",
+  tableName: "studio_board_versions",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("boardVersion"),
+    ...tenantColumns(),
+    boardId: publicIdRef("board"),
+    version: p.integer(),
+    title: p.text(),
+    content: p.json<Record<string, unknown>>(),
+    /** save | live | restore */
+    source: p.text(),
+    savedBy: publicIdRef("user"),
+    savedByName: p.text(),
+    savedAt: ts(),
+  },
+});
+
 export const ENTITIES = [
   BoardRow,
   DrillRow,
@@ -260,6 +306,8 @@ export const ENTITIES = [
   MapEventRow,
   StudioPropRow,
   CurriculumRow,
+  SeasonPlanRow,
+  BoardVersionRow,
 ];
 export type StudioPropEntity = InferEntity<typeof StudioPropRow>;
 export type CurriculumEntity = InferEntity<typeof CurriculumRow>;
@@ -269,3 +317,5 @@ export type DrillEntity = InferEntity<typeof DrillRow>;
 export type Plan = InferEntity<typeof PlanRow>;
 export type LineupEntity = InferEntity<typeof LineupRow>;
 export type MapEventEntity = InferEntity<typeof MapEventRow>;
+export type SeasonPlanEntity = InferEntity<typeof SeasonPlanRow>;
+export type BoardVersionEntity = InferEntity<typeof BoardVersionRow>;

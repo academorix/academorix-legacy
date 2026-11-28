@@ -1,4 +1,4 @@
-import { PlanContentSchema } from "@academorix/domain";
+import { PlanContentSchema, planGroupProblem, type PlanContent } from "@academorix/domain";
 import { newPublicId, withTenant } from "@academorix/db";
 import { api, type Header, type Query } from "encore.dev/api";
 import { warn } from "encore.dev/log";
@@ -24,7 +24,12 @@ import {
   teamOr404,
   teams,
 } from "./shared";
-import type { PlanBlockWire, StudioPlanSummaryWire, StudioPlanViewWire } from "./wire";
+import type {
+  PlanBlockWire,
+  PlanGroupWire,
+  StudioPlanSummaryWire,
+  StudioPlanViewWire,
+} from "./wire";
 
 /** Session plans the caller can read (optionally one team's). */
 export const studioPlans = api(
@@ -110,7 +115,29 @@ interface SavePlanRequest {
   teamId: string | null;
   objectives: string;
   blocks: PlanBlockWire[];
+  /**
+   * Squad groups and their coaches (row 26). Left out on an update, the plan keeps the groups it
+   * has (an editor that doesn't show groups never drops them) unless it moves to another team.
+   */
+  groups?: PlanGroupWire[];
   version?: number;
+}
+
+/** A plan's groups checked against its team (players on the roster, coaches of the team). */
+function checkGroups(
+  c: PlanContent,
+  t: { roster: { athleteId: string }[]; coachStaffIds: string[] } | null,
+) {
+  const problem = planGroupProblem(
+    c,
+    t
+      ? {
+          athleteIds: new Set(t.roster.map((r) => r.athleteId)),
+          coachStaffIds: new Set(t.coachStaffIds),
+        }
+      : null,
+  );
+  if (problem) throw coded.invalidArgument("studio_plan_groups_invalid", problem);
 }
 
 /** Create or update a plan (optimistic lock). Attaching to a session is `attachToSession`. */
@@ -126,6 +153,7 @@ export const saveStudioPlan = api(
       const parsed = PlanContentSchema.safeParse({
         objectives: req.objectives,
         blocks: req.blocks,
+        ...(req.groups ? { groups: req.groups } : {}),
       });
       if (!parsed.success)
         throw coded.invalidArgument(
@@ -185,12 +213,19 @@ export const saveStudioPlan = api(
                   "detach the plan from its session before changing team",
                 );
               checkVersion(plan, req.version, "plan");
+              const stored = PlanContentSchema.safeParse(plan.content);
+              const sameTeam = (t?.id ?? null) === (plan.teamId ?? null);
+              const content: PlanContent =
+                req.groups || !sameTeam || !stored.success || !stored.data.groups
+                  ? parsed.data
+                  : { ...parsed.data, groups: stored.data.groups };
+              checkGroups(content, t);
               Object.assign(plan, {
                 title,
                 sportKey: req.sportKey,
                 teamId: t?.id ?? null,
                 scopePath: t?.scopePath ?? null,
-                content: parsed.data,
+                content,
                 version: plan.version + 1,
                 updatedAt: now,
               });
@@ -202,6 +237,7 @@ export const saveStudioPlan = api(
                 "studio_you_cannot_plan_for_this_team",
                 "you can't plan for this team",
               );
+            checkGroups(parsed.data, t);
             const plan = em.create(PlanRow, {
               id: newPublicId("sessionPlan"),
               tenantId: a.tenantID as never,

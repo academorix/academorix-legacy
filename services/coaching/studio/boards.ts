@@ -23,6 +23,7 @@ import { publishRecordChanged } from "./record-changed";
 import { idempotencyStore } from "./cache";
 import { BoardRow, DrillRow, PlanRow, type Board } from "./entities";
 import { getOrm } from "./orm";
+import { keepBoardVersion } from "./versions";
 import {
   boardAthletes,
   boardSummary,
@@ -379,6 +380,12 @@ export const saveStudioBoard = api(
                   "a board from a match video stays with the team's staff",
                 );
               const previous = board.content as unknown as BoardContent;
+              const kept = {
+                version: board.version,
+                title: board.title,
+                content: board.content,
+                at: board.updatedAt,
+              };
               Object.assign(board, {
                 title,
                 sportKey: req.sportKey,
@@ -391,6 +398,7 @@ export const saveStudioBoard = api(
                 updatedAt: now,
               });
               await em.flush();
+              await keepBoardVersion(em, a, board, "save", kept);
               return { b: board, before: previous };
             }
             if (t && !canEditTeam(a, t))
@@ -425,6 +433,7 @@ export const saveStudioBoard = api(
               d.boardId = board.id;
             }
             await em.flush();
+            await keepBoardVersion(em, a, board, "save", null);
             return { b: board, before: null as BoardContent | null };
           });
           await recordAudit(a, a.tenantID, {

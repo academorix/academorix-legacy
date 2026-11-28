@@ -23,6 +23,8 @@ export interface BoardContentWire {
   frames: JsonObject[];
   swim: JsonObject | null;
   sequence: JsonObject | null;
+  /** Steps' cues as captions on playback and in Present (absent = on). */
+  showCues?: boolean;
 }
 
 export interface TeamRefWire {
@@ -172,6 +174,17 @@ export interface PlanBlockWire {
   durationMin: number;
   intensity: number;
   notes: string | null;
+  /** The plan groups this block is for (row 26); absent or empty = the whole squad. */
+  groupIds?: string[];
+}
+
+/** A squad group of a session plan (row 26): ids only — names are read per request. */
+export interface PlanGroupWire {
+  id: string;
+  name: string;
+  /** A staff id of the team's coaches, or null. */
+  coachStaffId: string | null;
+  athleteIds: string[];
 }
 
 export interface StudioPlanSummaryWire {
@@ -198,6 +211,8 @@ export interface StudioPlanViewWire {
   ownerUserId: string;
   objectives: string;
   blocks: PlanBlockWire[];
+  /** Squad groups and their coaches (row 26); [] when the plan has none. */
+  groups: PlanGroupWire[];
   version: number;
   updatedAt: string;
   archivedAt: string | null;

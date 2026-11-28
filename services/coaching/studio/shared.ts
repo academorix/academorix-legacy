@@ -261,6 +261,7 @@ export function planView(
     ownerUserId: p.ownerUserId,
     objectives: c.objectives,
     blocks: c.blocks.map((b) => ({ ...b })),
+    groups: (c.groups ?? []).map((g) => ({ ...g, athleteIds: [...g.athleteIds] })),
     version: p.version,
     updatedAt: p.updatedAt.toISOString(),
     archivedAt: iso(p.archivedAt),

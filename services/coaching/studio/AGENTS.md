@@ -45,6 +45,36 @@
   `studio.session-draft` (idempotent). Keep runs `keepAiDraft` in the editor (acceptProposal: one
   batch, source `ai`, the normal versioned save; the batch audit carries ids and counts).
 
+- Zone instructions and step starters (R1-90, ACA-1463): `ZoneSchema.instruction` (≤ 120) and
+  `audience` (`team` | `players` with `players` token ids), `FrameSchema.starterTokenId` and `cue`
+  (≤ 80), board-level `showCues`. All optional (no schema bump); `parseBoardContent` refuses a
+  chosen-players zone with nobody chosen, players on a whole-team zone, an opponent / ball / coach as
+  a zone's player, and a step starting with the ball at the ball or a coach. A Live Board merge runs
+  `repairZoneAssignments` first (collab `repairMerged`) so concurrent edits never block a persist.
+- Season plan (rows 32-34, `season.ts`, `studio_season_plans`): one row per team + season key
+  (Schedule's season id, or `dates:<startsOn>`); phases over Monday-first weeks (a week in one phase)
+  and a theme / note per week (domain `season-plan.ts`). Season dates, breaks and the time zone come
+  from Schedule's calendar (`scheduleCalendar`), sessions from `sessionsBetween`; plans attached to
+  those sessions are placed on their academy-local day. Read: the team's readers; write: its editors;
+  `version` 0 before the first save, edits serialised per team + season (advisory lock). Audit
+  `studio_season_plan.saved` records the phase id or week keys, never the words.
+- Version history (row 5, `versions.ts`, `studio_board_versions`): every save, Live Board
+  projection (one coach's live edits fold into one row per 10 minutes) and restore keeps the board
+  as it left it; the first save after history existed also keeps the version before it. Newest 200
+  per board. Readers list / open; editors restore (a new version; athletes no longer on the roster
+  are unlinked from their tokens). Audit `studio_board.restored`: version numbers + element ids.
+- Studio AI proposals: each op may carry a `reason` (≤ 120, trimmed by `trimAiReasons`, never a
+  name); the answer carries the credits line (`credits`, `remaining`, `allowance`, `nearCap`) from
+  `ai.turnCredits` for the call — from the ledger, never the model; null while token pricing is off.
+- Plan groups and coaches (row 26): `PlanContent.groups` (name, `coachStaffId`, `athleteIds`) and a
+  block's `groupIds`, checked on save by `planGroupProblem` against Schedule's team (roster, coach
+  staff ids). A save without `groups` keeps the stored ones (same team). `studioPlanStaff` reads the
+  coaches and players' short names per request from Schedule's team read (no new store);
+  `sendStudioPlanToCoaches` starts one Messages conversation (direct or group) with the team's other
+  coaches as the caller through `messaging.startThread` / `startGroup` — the body (`planShareMessage`)
+  counts each group's players and never names a child. Audit `session_plan.sent_to_coaches`: counts
+  and the thread id.
+
 ## PII
 
 | Data                                          | Table                      | Class    | Notes                                                                                                     |
@@ -64,3 +94,6 @@
 | Batch audit (`studio_board.batch_committed`: batch name, op counts, element ids) | audit event | internal | ids and counts only; element ids never carry a name |
 | Squad avatar render id (row 12.25) | none (read per request from development) | pii | only while the athlete's photo consent stands; shown to the team's staff as board tokens, roster pictures and replay figures; signed per viewer; gone on withdrawal |
 | Studio props: kind, name, provider ref, image / model file ids, creator | `studio_props` | internal | an object, never a person; the academy's Studio users; archived, never deleted |
+| Season plan: phase names, week themes and notes, last editor (user id) | `studio_season_plans` | internal | the team's coaches and console staff; training words, no personal data; erased with the academy |
+| Board versions: the board content as each save left it (token labels, athlete ids, notes), editor id + display name | `studio_board_versions` | pii | same audience as the board; newest 200 per board; staff-only notes stay staff-only (My role reads the board, never a version); erased with the academy |
+| Plan groups: group names, the coach's staff id, players' athlete ids | `session_plans.content` (`groups`) | pii | the team's staff only (plans are never shared with athletes); names read per request, never stored; a message to the coaches counts players, never names them |

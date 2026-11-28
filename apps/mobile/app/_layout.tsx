@@ -50,6 +50,7 @@ import { AppAnalytics } from "@/lib/analytics";
 import { BiometricLock } from "@/lib/biometrics";
 import { NotificationTaps, PrivacyCover, useSettlePendingLink } from "@/lib/deep-link-runtime";
 import { MessageDeliveryAcks } from "@/lib/message-delivery";
+import { PushRepeatGuard } from "@/lib/push-repeat-guard";
 import { api } from "@/lib/api";
 import { reportError, withErrorReporting } from "@/lib/error-reporting";
 import { applyStoredAppearance } from "@/lib/appearance";
@@ -710,6 +711,8 @@ function RootStack() {
       <PortalHost />
       {/* Push taps open their screen (or Coming soon); signed out, they wait for sign-in. */}
       <NotificationTaps status={status} />
+      {/* A resent push (same delivery id) is shown once: repeats leave the tray (ACA-2252). */}
+      <PushRepeatGuard />
       {/* A message push that reaches this phone marks the thread delivered (row 2.70). */}
       {signedIn ? <MessageDeliveryAcks /> : null}
       {/* Hides medical / pickup / safeguarding screens (all, with the lock on) in the app switcher. */}

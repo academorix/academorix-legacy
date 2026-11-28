@@ -1,4 +1,4 @@
-import { Ellipsis } from "@gravity-ui/icons";
+import { ChevronDown, Ellipsis } from "@gravity-ui/icons";
 import { Button, Dropdown, Label, Separator } from "@heroui/react";
 import { useState, type ReactNode } from "react";
 
@@ -22,6 +22,7 @@ export function ActionMenu<T>({
   spot = "row",
   label,
   trigger,
+  showLabel = false,
   className,
 }: {
   placed: readonly PlacedAction<T>[];
@@ -31,6 +32,11 @@ export function ActionMenu<T>({
   /** The menu's and the trigger's accessible name ("Actions for Sara Ali"). */
   label: string;
   trigger?: ReactNode;
+  /**
+   * A page's "More" menu (ListToolbar head): the label is written on a secondary button with a
+   * chevron, instead of the icon-only `•••` of a row or record.
+   */
+  showLabel?: boolean;
   className?: string;
 }) {
   const sheet = useSheetOverlays();
@@ -58,16 +64,23 @@ export function ActionMenu<T>({
     // A phone: the same actions as a sheet list, rows 44 px tall (R1-15).
     return (
       <>
-        <Button
-          isIconOnly
-          aria-label={label}
-          className={className}
-          size="sm"
-          variant="ghost"
-          onPress={() => setOpen(true)}
-        >
-          {trigger ?? <Ellipsis aria-hidden className="size-4" />}
-        </Button>
+        {showLabel ? (
+          <Button className={className} variant="secondary" onPress={() => setOpen(true)}>
+            {label}
+            <ChevronDown aria-hidden className="size-4" />
+          </Button>
+        ) : (
+          <Button
+            isIconOnly
+            aria-label={label}
+            className={className}
+            size="sm"
+            variant="ghost"
+            onPress={() => setOpen(true)}
+          >
+            {trigger ?? <Ellipsis aria-hidden className="size-4" />}
+          </Button>
+        )}
         <PhoneSheet ariaLabel={label} isOpen={open} testId="action-sheet" onOpenChange={setOpen}>
           <SheetMenu
             label={label}
@@ -90,9 +103,16 @@ export function ActionMenu<T>({
   }
   return (
     <Dropdown>
-      <Button isIconOnly aria-label={label} className={className} size="sm" variant="ghost">
-        {trigger ?? <Ellipsis aria-hidden className="size-4" />}
-      </Button>
+      {showLabel ? (
+        <Button className={className} variant="secondary">
+          {label}
+          <ChevronDown aria-hidden className="size-4" />
+        </Button>
+      ) : (
+        <Button isIconOnly aria-label={label} className={className} size="sm" variant="ghost">
+          {trigger ?? <Ellipsis aria-hidden className="size-4" />}
+        </Button>
+      )}
       <Dropdown.Popover className="min-w-[200px]" placement="bottom end">
         <Dropdown.Menu
           aria-label={label}

@@ -32,7 +32,6 @@ import {
 } from "@gravity-ui/icons";
 import { Button, Card, Checkbox } from "@heroui/react";
 import {
-  ActionButton,
   ActionMenu,
   placeActions,
   toBulkActions,
@@ -70,11 +69,12 @@ import {
   STATUS_ACTION_PAST,
   StatusActionDialog,
 } from "./athletes/status-dialog";
+import { attendanceTone, gridColumns, viewCount } from "./athletes/list-model";
 import { useAllowed } from "./athletes/use-allowed";
 import { BulkMessageSheet, type MessageTarget } from "./bulk";
+import { FillMeter } from "@/components/platform/fill-meter";
 import { useT } from "@/lib/i18n";
 
-import { KpiStrip, MetricKpi } from "./analytics";
 import {
   BoardView,
   BulkActionBar,
@@ -118,11 +118,11 @@ import { OverlaySheet, ResourceDrawer, usePublishListOrder } from "./drawer";
 import { ALL, FilterSelect, SearchFilter, useDebounced } from "./filters";
 import { formatDate, percent } from "./format";
 import { moneyTotals } from "./labels";
-import { SportTag } from "./programme";
+import { SportTag, TeamTag } from "./programme";
 import { SpotIllustration } from "./spot-illustration";
 import { RoleAvatar } from "./role-avatar";
 import { ErrorNote, RowsSkeleton } from "./ui";
-import { useAllOfLevel } from "@academorix/tenancy";
+import { useActiveScope, useAllOfLevel } from "@academorix/tenancy";
 
 /*
  * /athletes — the M2 athletes list. Server-paged (cursor) through `useAdminAthletePage`;
@@ -216,7 +216,7 @@ function Photo({ row, size = "size-8" }: { row: AdminAthleteRow; size?: string }
   );
 }
 
-/** Columns: the grid on md+ and the CSV export share them. */
+/** Columns: the CSV export, Group and the cards read them all; the grid shows `gridColumns` of them. */
 const makeColumns = (t: T): readonly ResourceColumn<AdminAthleteRow>[] => [
   {
     id: "name",
@@ -224,21 +224,27 @@ const makeColumns = (t: T): readonly ResourceColumn<AdminAthleteRow>[] => [
     isPrimary: true,
     minWidth: 220,
     value: (r) => fullName(r.athlete),
+    // One line plus "Age n" under the name (ListRows): an open transfer joins that line, never a third.
     cell: (r) => (
-      <span className="flex items-center gap-3">
+      <span className="flex min-w-0 items-center gap-3">
         <Photo row={r} />
         <span className="min-w-0">
           <span className="block truncate font-semibold">{fullName(r.athlete)}</span>
-          {r.openTransfer ? (
-            <span className="type-small block text-muted">
-              {t(
-                r.openTransfer.status === "requested"
-                  ? "console.athletes.enrollments.transferAwaiting"
-                  : "console.athletes.enrollments.transferApproved",
-                { team: r.openTransfer.toTeamName },
-              )}
-            </span>
-          ) : null}
+          <span className="type-small block truncate text-muted">
+            {[
+              t("console.athletes.list.ageN", { age: r.age }),
+              r.openTransfer
+                ? t(
+                    r.openTransfer.status === "requested"
+                      ? "console.athletes.enrollments.transferAwaiting"
+                      : "console.athletes.enrollments.transferApproved",
+                    { team: r.openTransfer.toTeamName },
+                  )
+                : null,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </span>
         </span>
       </span>
     ),
@@ -279,11 +285,41 @@ const makeColumns = (t: T): readonly ResourceColumn<AdminAthleteRow>[] => [
     header: t("console.athletes.register.team"),
     group: (r) => r.teams[0]?.name ?? "",
     value: (r) => r.teams.map((x) => x.name).join("; "),
+    // The first team as its programme-coloured tag; more teams are counted, never wrapped.
     cell: (r) =>
-      r.teams.length ? (
-        <span className="type-small">{r.teams.map((x) => x.name).join(", ")}</span>
+      r.teams[0] ? (
+        <span className="flex min-w-0 items-center gap-1.5">
+          <TeamTag name={r.teams[0].name} sportKey={r.teams[0].sportKey} />
+          {r.teams.length > 1 ? (
+            <span className="type-small shrink-0 text-muted">
+              {t("console.athletes.list.more", { count: r.teams.length - 1 })}
+            </span>
+          ) : null}
+        </span>
       ) : (
         <span className="text-muted">{t("console.athletes.eligibility.notPlaced")}</span>
+      ),
+  },
+  {
+    id: "attendance",
+    header: t("console.athletes.list.attendance"),
+    width: 168,
+    value: (r) => (r.attendanceRate === null ? "" : percent(r.attendanceRate)),
+    cell: (r) =>
+      r.attendanceRate === null ? (
+        <span className="text-muted">—</span>
+      ) : (
+        <span className="flex items-center gap-2">
+          <FillMeter
+            className="w-16"
+            label={t("console.athletes.list.attendanceOf", { name: fullName(r.athlete) })}
+            max={100}
+            tone={attendanceTone(r.attendanceRate)}
+            value={r.attendanceRate}
+            valueText={percent(r.attendanceRate)}
+          />
+          <span className="type-data tabular-nums">{percent(r.attendanceRate)}</span>
+        </span>
       ),
   },
   {
@@ -291,7 +327,15 @@ const makeColumns = (t: T): readonly ResourceColumn<AdminAthleteRow>[] => [
     header: t("console.athletes.field.status"),
     group: (r) => t(ATHLETE_STATUS[r.athlete.status].label),
     value: (r) => t(ATHLETE_STATUS[r.athlete.status].label),
-    cell: (r) => <AthleteStatusChip status={r.athlete.status} />,
+    // One line: the status, and the eligibility only when it asks for something.
+    cell: (r) => (
+      <span className="flex items-center gap-1.5 whitespace-nowrap">
+        <AthleteStatusChip status={r.athlete.status} />
+        {r.eligibility === "action_needed" || r.eligibility === "ineligible" ? (
+          <EligibilityBadge status={r.eligibility} />
+        ) : null}
+      </span>
+    ),
   },
   {
     id: "eligibility",
@@ -326,14 +370,16 @@ const makeColumns = (t: T): readonly ResourceColumn<AdminAthleteRow>[] => [
   },
   {
     id: "balance",
-    header: t("console.athletes.profile.billing.balance"),
-    align: "end",
+    header: t("console.athletes.list.fees"),
+    width: 152,
     value: (r) => (r.balance ? formatMoney(r.balance) : ""),
     cell: (r) =>
       r.balance ? (
-        <span className="type-data">{formatMoney(r.balance)}</span>
+        <span className="type-data whitespace-nowrap tabular-nums">{formatMoney(r.balance)}</span>
       ) : (
-        <span className="text-muted">{t("console.athletes.profile.billing.nothingDue")}</span>
+        <span className="whitespace-nowrap text-muted">
+          {t("console.athletes.profile.billing.nothingDue")}
+        </span>
       ),
   },
   {
@@ -682,6 +728,10 @@ export function AthletesView() {
   };
 
   // --- render ---------------------------------------------------------------------------
+  const counts = useBuiltInViewCounts();
+  // The head's line under the title: how many, and where (the header switcher's scope).
+  const { scope, options: scopeOptions } = useActiveScope();
+  const scopeLabel = scopeOptions.find((o) => o.id === (scope?.id ?? null))?.label ?? null;
   const activeCount = (Object.keys(NO_FILTERS) as (keyof AthleteFilters)[]).filter(
     (k) => filters[k] !== ALL,
   ).length;
@@ -745,7 +795,8 @@ export function AthletesView() {
       icon: <ArrowDownToLine aria-hidden className="size-4" />,
       needs: "nothing",
       cost: "free",
-      spots: ["view"],
+      // In the page's More menu with Quick add and Import (ListToolbar: Export is not a toolbar button).
+      spots: ["page"],
       shortcut: SHORTCUTS.pageExport,
       notNow: () => (total === 0 ? t("console.athletes.list.nothingToExport") : null),
       run: () => exportAll(),
@@ -841,8 +892,8 @@ export function AthletesView() {
   };
   const pageActions = placeActions(actionDefs, "page");
   const registerAction = pageActions.find((p) => p.id === "register");
-  const secondaryActions = pageActions.filter((p) => p.id !== "register");
-  const exportAction = placeActions(actionDefs, "view").find((p) => p.id === "export");
+  // ListToolbar's head: one primary, everything else (Quick add, Import, Export) under More.
+  const moreActions = pageActions.filter((p) => p.id !== "register");
   const selectedRows = [...selected.values()];
   const bulkActions = toBulkActions(
     placeActions(actionDefs, "bulk", selectedRows),
@@ -1024,7 +1075,7 @@ export function AthletesView() {
     });
   };
   const renderGrid = (list: readonly AdminAthleteRow[], first: boolean) => {
-    const grid: DataGridColumn<AdminAthleteRow>[] = COLUMNS.map((c) => ({
+    const grid: DataGridColumn<AdminAthleteRow>[] = gridColumns(COLUMNS).map((c) => ({
       id: c.id,
       header: c.header,
       isRowHeader: c.isPrimary,
@@ -1061,7 +1112,8 @@ export function AthletesView() {
           !first && "[&_thead]:sr-only",
         )}
         columns={grid}
-        contentClassName="min-w-[1040px] [&_thead]:sticky [&_thead]:top-0 [&_thead]:z-[2]"
+        // Five columns fit the list's width at 1440 px: no sideways scroll (ui.md 5g.2).
+        contentClassName="min-w-[720px] [&_thead]:sticky [&_thead]:top-0 [&_thead]:z-[2]"
         data={[...list]}
         getRowId={(r) => r.athlete.id}
         scrollContainerClassName={
@@ -1219,8 +1271,16 @@ export function AthletesView() {
   return (
     <div className="space-y-6">
       <ResourcePageHeader
-        count={page.data?.total}
-        description={t("console.athletes.list.description")}
+        description={
+          page.data
+            ? scopeLabel
+              ? t("console.athletes.list.countLineScope", {
+                  count: page.data.total,
+                  scope: scopeLabel,
+                })
+              : t("console.athletes.list.countLine", { count: page.data.total })
+            : t("console.athletes.list.descriptionShort")
+        }
         module="M2"
         primary={
           registerAction
@@ -1233,26 +1293,20 @@ export function AthletesView() {
             : undefined
         }
         secondary={
-          secondaryActions.length ? (
-            <>
-              {secondaryActions.map((p) => (
-                <ActionButton
-                  key={p.id}
-                  className="max-sm:flex-1"
-                  placed={p}
-                  runner={runner}
-                  spot="page"
-                  variant="secondary"
-                />
-              ))}
-            </>
+          moreActions.length ? (
+            <ActionMenu
+              showLabel
+              label={t("console.athletes.list.moreActions")}
+              placed={moreActions}
+              records={[]}
+              runner={runner}
+              spot="page"
+            />
           ) : undefined
         }
         status="live"
         title={t("console.athletes.list.title")}
       />
-
-      <AthleteStrip filters={filters} onFilters={setFilters} />
 
       <Card
         className={clsx("min-w-0 gap-0 p-0", selected.size > 0 && "mb-24", v2 && ROW_QUICK_REVEAL)}
@@ -1262,7 +1316,8 @@ export function AthletesView() {
           role="search"
         >
           {v2 ? (
-            <div className="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            // Band two of three (ListToolbar): the views as chips with their live counts.
+            <div className="w-full min-w-0">
               <ViewTabs
                 activeId={effectiveTab}
                 canSave={tabChanged}
@@ -1271,6 +1326,7 @@ export function AthletesView() {
                   id: v.id,
                   label: v.name,
                   personal: !v.builtIn,
+                  count: v.builtIn ? counts[v.id] : undefined,
                 }))}
                 onApply={(id) => {
                   const v = allViews.find((x) => x.id === id);
@@ -1283,9 +1339,6 @@ export function AthletesView() {
                 onSave={saveTabView}
                 onUpdate={updateTabView}
               />
-              {desktop ? (
-                <LayoutControl layouts={OFFERED_LAYOUTS} value={layout} onChange={chooseLayout} />
-              ) : null}
             </div>
           ) : (
             <SavedViewsMenu
@@ -1331,14 +1384,35 @@ export function AthletesView() {
               }}
             />
           )}
-          <SearchFilter
-            label={t("console.athletes.list.search")}
-            placeholder={t("console.athletes.list.searchPlaceholder")}
-            value={text}
-            onChange={setText}
-          />
-          <div className="ms-auto flex w-full items-center gap-2 sm:w-auto">
-            {desktop ? null : (
+          {/*
+           * Band three (ListToolbar "one line"): search, the active filters as chips with
+           * "+ Filter", then Layout and Group at the end. On a phone the filters open in a sheet.
+           */}
+          <div
+            className="flex w-full min-w-0 flex-wrap items-center gap-2"
+            data-testid="athletes-toolbar"
+          >
+            <SearchFilter
+              bare={v2}
+              compact={v2}
+              label={t("console.athletes.list.search")}
+              placeholder={t("console.athletes.list.searchPlaceholder")}
+              value={text}
+              onChange={setText}
+            />
+            {desktop ? (
+              <div className="min-w-0 flex-1">
+                <FilterBar
+                  filters={filterDefs}
+                  inPlace={v2}
+                  isOpen={pickerOpen}
+                  valueOf={(f) => filters[f.id as keyof AthleteFilters]}
+                  onChange={(f, v) => setFilter(f.id as keyof AthleteFilters, v)}
+                  onClearAll={() => setFilters(NO_FILTERS)}
+                  onOpenChange={setPickerOpen}
+                />
+              </div>
+            ) : (
               <Button className="flex-1" variant="secondary" onPress={() => setFiltersOpen(true)}>
                 <Funnel aria-hidden className="size-4" />
                 {t("console.athletes.list.filters")}
@@ -1346,31 +1420,12 @@ export function AthletesView() {
               </Button>
             )}
             {v2 && desktop ? (
-              <GroupMenu columns={COLUMNS} group={group} onGroup={setGroup} />
-            ) : null}
-            {exportAction ? (
-              <ActionButton
-                placed={exportAction}
-                runner={runner}
-                size="sm"
-                spot="view"
-                variant="ghost"
-              />
+              <div className="ms-auto flex shrink-0 items-center gap-1">
+                <LayoutControl layouts={OFFERED_LAYOUTS} value={layout} onChange={chooseLayout} />
+                <GroupMenu columns={COLUMNS} group={group} onGroup={setGroup} />
+              </div>
             ) : null}
           </div>
-          {desktop ? (
-            <div className="w-full">
-              <FilterBar
-                filters={filterDefs}
-                inPlace={v2}
-                isOpen={pickerOpen}
-                valueOf={(f) => filters[f.id as keyof AthleteFilters]}
-                onChange={(f, v) => setFilter(f.id as keyof AthleteFilters, v)}
-                onClearAll={() => setFilters(NO_FILTERS)}
-                onOpenChange={setPickerOpen}
-              />
-            </div>
-          ) : null}
         </div>
         {page.isError && rows ? (
           <p className="type-small px-4 pb-2 text-danger" role="alert">
@@ -1631,59 +1686,27 @@ function AthleteCard({
 }
 
 /**
- * Academy-wide counts above the list (the server's `total` for a one-row page, so each count
- * matches exactly what its filter shows). A tile applies its filter; a second press clears it.
+ * The built-in views' live counts for their chips (ListToolbar: the figures live in the view
+ * strip, not in a row of tiles above it). Each is the server's `total` for a one-row page of that
+ * view's filters, so a count matches exactly what the view shows; one per built-in view.
  */
-function AthleteStrip({
-  filters,
-  onFilters,
-}: {
-  filters: AthleteFilters;
-  onFilters: (f: AthleteFilters) => void;
-}) {
-  const t = useT();
-  const one = (f: AthleteFilters) => ({ ...toQuery(f, ""), limit: 1 });
-  const current = useAdminAthletePage(one(NO_FILTERS));
-  const action = useAdminAthletePage(one({ ...NO_FILTERS, eligibility: "action_needed" }));
-  const ineligible = useAdminAthletePage(one({ ...NO_FILTERS, eligibility: "ineligible" }));
-  const docs = useAdminAthletePage(one({ ...NO_FILTERS, documentAlert: "any" }));
-  const suspended = useAdminAthletePage(one({ ...NO_FILTERS, status: "suspended" }));
-  const tile = (f: AthleteFilters) => ({
-    isActive: sameFilters(filters, f),
-    onPress: () => onFilters(sameFilters(filters, f) ? NO_FILTERS : f),
-  });
-  const total = (q: { data?: { total: number }; isError: boolean }) =>
-    q.isError ? null : q.data?.total;
-  return (
-    <KpiStrip label={t("console.analytics.list.athletes")}>
-      <MetricKpi
-        label={t("console.athletes.list.currentAthletes")}
-        value={total(current)}
-        {...tile(NO_FILTERS)}
-      />
-      <MetricKpi
-        label={t("console.athletes.eligibility.actionNeeded")}
-        tone={action.data?.total ? "warning" : undefined}
-        value={total(action)}
-        {...tile({ ...NO_FILTERS, eligibility: "action_needed" })}
-      />
-      <MetricKpi
-        label={t("console.athletes.eligibility.ineligible")}
-        tone={ineligible.data?.total ? "danger" : undefined}
-        value={total(ineligible)}
-        {...tile({ ...NO_FILTERS, eligibility: "ineligible" })}
-      />
-      <MetricKpi
-        label={t("console.analytics.list.documentAlerts")}
-        tone={docs.data?.total ? "warning" : undefined}
-        value={total(docs)}
-        {...tile({ ...NO_FILTERS, documentAlert: "any" })}
-      />
-      <MetricKpi
-        label={t("console.athletes.status.suspended")}
-        value={total(suspended)}
-        {...tile({ ...NO_FILTERS, status: "suspended" })}
-      />
-    </KpiStrip>
-  );
+function useBuiltInViewCounts(): Record<string, number | null | undefined> {
+  const one = (id: string) => {
+    const view = BUILT_IN_VIEWS.find((v) => v.id === id);
+    return { ...toQuery({ ...NO_FILTERS, ...view?.filters }, ""), limit: 1 };
+  };
+  const current = useAdminAthletePage(one("current"));
+  const action = useAdminAthletePage(one("action"));
+  const ineligible = useAdminAthletePage(one("ineligible"));
+  const documents = useAdminAthletePage(one("documents"));
+  const suspended = useAdminAthletePage(one("suspended"));
+  const archived = useAdminAthletePage(one("archived"));
+  return {
+    current: viewCount(current),
+    action: viewCount(action),
+    ineligible: viewCount(ineligible),
+    documents: viewCount(documents),
+    suspended: viewCount(suspended),
+    archived: viewCount(archived),
+  };
 }

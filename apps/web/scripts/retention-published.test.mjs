@@ -26,12 +26,12 @@ const PUBLISHED = {
     {
       days: 30,
       file: "apps/web/lib/marketing/content/ar/legal.ts",
-      sentence: "We erase your account data 30 days later.",
+      sentence: "We erase your account data within 30 days.",
     },
     {
       days: 30,
       file: "apps/web/lib/marketing/content/ru/legal.ts",
-      sentence: "We erase your account data 30 days later.",
+      sentence: "We erase your account data within 30 days.",
     },
   ],
   "retention.academy.erasureGraceDays": [

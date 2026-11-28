@@ -24,7 +24,7 @@
  */
 import { RETENTION_WINDOWS } from "@academorix/domain";
 
-import type { LegalDoc, ProseBlock } from "../schema";
+import type { AccountDeletionRequestSection, LegalDoc, ProseBlock } from "../schema";
 
 import { LEGAL_V1, type LegalV1Doc } from "./legal-v1.generated";
 
@@ -32,12 +32,15 @@ import { LEGAL_V1, type LegalV1Doc } from "./legal-v1.generated";
 const UPDATED_V1 = "2026-11-23";
 
 /**
- * Days between a deletion request and the erasure: the registry default of the platform setting
- * `retention.account.deletionGraceDays` (an operator may only lengthen it). The Arabic and Russian
- * texts are keyed by this English sentence, so a changed default fails their coverage test until
- * the text is reviewed and translated again.
+ * Days within which a deletion request is erased (Legal v2.2: "individual deletion within 30
+ * days"): the registry default of the platform setting `retention.account.deletionGraceDays`,
+ * pinned to it (ACA-2557). The Arabic and Russian texts are keyed by this English sentence, so a
+ * changed default fails their coverage test until the text is reviewed and translated again.
  */
 const ACCOUNT_GRACE_DAYS = RETENTION_WINDOWS["retention.account.deletionGraceDays"].default;
+
+/** How long the website's deletion link works (identity `WEB_DELETION_LINK_MINUTES`). */
+const DELETION_LINK_MINUTES = 60;
 
 /** Owner decisions (2026-09-29) and the placeholders still open (listed in the drafting report). */
 const CONTACT_EMAIL = "legal@academorix.com";
@@ -120,6 +123,8 @@ interface LegalSource {
   summary: string;
   shortVersion: string[];
   clauses: Clause[];
+  /** The delete-account page's web request form, between the hero and the text (ACA-2557). */
+  request?: Omit<AccountDeletionRequestSection, "_type" | "_key">;
 }
 
 function legal(opts: LegalSource, confirmed: LegalConfirmation): LegalDoc {
@@ -143,6 +148,9 @@ function legal(opts: LegalSource, confirmed: LegalConfirmation): LegalDoc {
         tone: "default",
         visual: "none",
       },
+      ...(opts.request
+        ? [{ _type: "accountDeletionRequest" as const, _key: "request", ...opts.request }]
+        : []),
       {
         _type: "prose",
         _key: "body",
@@ -332,18 +340,38 @@ const COOKIES_SOURCE: LegalSource = {
 
 /* -------------------------------------------------------- delete account */
 
-/** Facts from `services/platform/identity/account-deletion.ts` and `account-erase-job.ts`; retention from PRIVACY. */
+/**
+ * Facts from `services/platform/identity/account-deletion.ts`, `account-deletion-web.ts` (the form and
+ * its emailed link, ACA-2557) and `account-erase-job.ts`; retention from PRIVACY.
+ */
 const DELETE_ACCOUNT_SOURCE: LegalSource = {
   slug: "delete-account",
   title: "Delete your account",
   summary:
-    "How to delete your Academorix account, in the app or by email, what we delete and what is kept.",
+    "How to delete your Academorix account, in the app, on this page or by email, what we delete and what is kept.",
   shortVersion: [
     "In the app: Me → Settings → Delete account.",
-    `Without the app: write to ${CONTACT_EMAIL} from the email address on your account.`,
-    `Sign-in stops at once. We erase your account data ${ACCOUNT_GRACE_DAYS} days later.`,
+    "On the web: enter your email address on this page and confirm with the link we send you.",
+    `By email: write to ${CONTACT_EMAIL} from the email address on your account.`,
+    `Sign-in stops at once. We erase your account data within ${ACCOUNT_GRACE_DAYS} days.`,
     "Records an academy keeps, such as invoices, attendance and safeguarding records, stay with the academy.",
   ],
+  request: {
+    anchor: "request",
+    eyebrow: "On the web",
+    title: "Delete your account without the app",
+    body: "Enter the email address of your Academorix account. We email a link to that address; open it and confirm to delete the account.",
+    emailLabel: "Email address",
+    emailPlaceholder: "name@example.com",
+    submit: "Email me the link",
+    note: `The link works for ${DELETION_LINK_MINUTES} minutes and only once. Nothing is deleted until you confirm.`,
+    sentTitle: "Check your email",
+    sentBody: `If an Academorix account uses {email}, we have sent it a link to confirm the deletion. It works for ${DELETION_LINK_MINUTES} minutes. If nothing arrives, check your spam folder or write to ${CONTACT_EMAIL}.`,
+    again: "Use another address",
+    invalidEmail: "Enter a valid email address",
+    limited: "Too many requests. Try again in {seconds} seconds.",
+    failed: "We couldn't send the link. Check your connection and try again.",
+  },
   clauses: [
     {
       anchor: "in-the-app",
@@ -356,20 +384,30 @@ const DELETE_ACCOUNT_SOURCE: LegalSource = {
           "type DELETE to confirm, then tap Delete account.",
         ],
         "You are signed out on every device straight away and can no longer sign in. Asking again changes nothing.",
+        "In the Academorix console, open Sign-in and security from your account and choose Delete account in the same way.",
+      ],
+    },
+    {
+      anchor: "on-the-web",
+      heading: "Delete your account on the web",
+      body: [
+        `Enter the email address of your account in the form on this page. If an Academorix account uses that address, we email it a link that works for ${DELETION_LINK_MINUTES} minutes and only once. We say the same whether or not an account uses the address.`,
+        "Open the link and press Delete my account. We then delete the account in the same way as the app does. If you did not ask, ignore the email: nothing changes.",
+        "If you own an academy, first make another person the owner in the console.",
       ],
     },
     {
       anchor: "without-the-app",
-      heading: "Ask us without the app",
+      heading: "Ask us by email",
       body: [
-        `If you can't use the app, write to ${CONTACT_EMAIL} from the email address on your account and ask us to delete it. We may ask you to confirm your identity. We then delete the account in the same way as the app does.`,
+        `If you can't use the app or the form, write to ${CONTACT_EMAIL} from the email address on your account and ask us to delete it. We may ask you to confirm your identity. We then delete the account in the same way as the app does.`,
       ],
     },
     {
       anchor: "what-is-deleted",
       heading: "What we delete",
       body: [
-        `When you ask, we end all your sessions and refuse new sign-ins. ${ACCOUNT_GRACE_DAYS} days later we erase your account data:`,
+        `When you ask, we end all your sessions and refuse new sign-ins. Within ${ACCOUNT_GRACE_DAYS} days we erase your account data:`,
         [
           "your name is replaced with “Deleted user” and your email address with an address that cannot receive mail;",
           "your profile photo is removed;",

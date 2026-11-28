@@ -162,6 +162,31 @@ export interface ProseSection extends SectionBase {
   blocks: ProseBlock[];
 }
 
+/**
+ * `accountDeletionRequest` — the delete-account page's form (ACA-2557, Legal v2.2 T10): the visitor
+ * types the address of their account and gets a single-use link that opens `/delete-account/<token>`.
+ * Every word is a field, so the page's dictionaries translate it like the rest of the document.
+ */
+export interface AccountDeletionRequestSection extends SectionBase {
+  _type: "accountDeletionRequest";
+  title: string;
+  body: string;
+  emailLabel: string;
+  emailPlaceholder: string;
+  submit: string;
+  /** One quiet line beside the button. */
+  note: string;
+  sentTitle: string;
+  /** `{email}` is the address typed. */
+  sentBody: string;
+  /** Back to an empty form from the sent view. */
+  again: string;
+  invalidEmail: string;
+  /** `{seconds}` is the wait left. */
+  limited: string;
+  failed: string;
+}
+
 export interface LinkGridSection extends SectionBase {
   _type: "linkGrid";
   items: {
@@ -329,6 +354,7 @@ export type CoreSection =
   | FaqSection
   | CtaSection
   | ProseSection
+  | AccountDeletionRequestSection
   | LinkGridSection
   | TableSection
   | StatsSection

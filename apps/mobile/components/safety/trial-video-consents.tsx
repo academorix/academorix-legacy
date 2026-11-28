@@ -31,6 +31,8 @@ type Standing = "valid" | "paper" | "askAgain" | "refused" | "none";
 
 function standing(c: MyTrialVideoConsent["consent"]): Standing {
   if (!c) return "none";
+  // R2: a paper form received after your own no waits for you: confirm or withdraw it.
+  if (c.pending === true) return "paper";
   if (!c.granted) return "refused";
   if (!c.valid) return "askAgain";
   return c.givenBy === "paper_form" ? "paper" : "valid";
@@ -158,9 +160,11 @@ function TrialVideoConsentCard({
       </View>
       {paper ? (
         <Text className="font-body text-sm text-muted">
-          {paper.legacy || paper.formVersion === null
-            ? t("mobile.safety.consents.paper.bodyLegacy", { date: shortDate(paper.attestedAt) })
-            : `${t("mobile.trialVideo.paperBody", { first, date: shortDate(paper.attestedAt) })} ${t("mobile.safety.consents.paper.version", { version: paper.formVersion })}`}
+          {x.consent?.pending === true
+            ? t("mobile.trialVideo.pendingBody", { first, date: shortDate(paper.attestedAt) })
+            : paper.legacy || paper.formVersion === null
+              ? t("mobile.safety.consents.paper.bodyLegacy", { date: shortDate(paper.attestedAt) })
+              : `${t("mobile.trialVideo.paperBody", { first, date: shortDate(paper.attestedAt) })} ${t("mobile.safety.consents.paper.version", { version: paper.formVersion })}`}
         </Text>
       ) : null}
       {scanUrl ? (

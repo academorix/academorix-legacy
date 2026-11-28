@@ -199,13 +199,18 @@ export default function ConsentCenter() {
           const kinds: readonly PhoneConsentKind[] = asSelf
             ? shown.filter((k) => k === "ai")
             : shown;
-          // A paper form on file, waiting for the guardian (ACA-2584): shown apart, to confirm.
+          // A paper form on file, waiting for the guardian (ACA-2584): shown apart, to confirm. R2:
+          // also one received after the guardian's own no, which stays off until they confirm it.
           const onPaper = asSelf
             ? []
             : kinds.filter((k) => {
                 const v = d.current[k];
                 return (
-                  v.granted && v.basis !== undefined && v.basis !== "person" && Boolean(v.paperForm)
+                  (v.granted &&
+                    v.basis !== undefined &&
+                    v.basis !== "person" &&
+                    Boolean(v.paperForm)) ||
+                  (!v.granted && Boolean(v.pendingPaper))
                 );
               });
           return (
@@ -236,7 +241,9 @@ export default function ConsentCenter() {
               ) : null}
 
               {onPaper.map((k) => {
-                const paperForm = d.current[k].paperForm;
+                const v = d.current[k];
+                const waiting = !v.granted ? (v.pendingPaper ?? null) : null;
+                const paperForm = waiting ?? v.paperForm;
                 return paperForm ? (
                   <PaperFormCard
                     key={k}
@@ -244,6 +251,7 @@ export default function ConsentCenter() {
                     first={first}
                     label={t(CONSENT_KIND_KEYS[k].labelKey)}
                     paperForm={paperForm}
+                    waiting={waiting !== null}
                     pending={set.isPending}
                     onConfirm={() => confirmPaper(k, first)}
                     onWithdraw={() => change(k, false, first)}

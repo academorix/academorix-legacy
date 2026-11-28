@@ -26,6 +26,7 @@ export function PaperFormCard({
   first,
   label,
   paperForm,
+  waiting = false,
   pending,
   onConfirm,
   onWithdraw,
@@ -36,6 +37,11 @@ export function PaperFormCard({
   /** The consent's name ("Photos"). */
   label: string;
   paperForm: PaperFormRef;
+  /**
+   * R2: received after the guardian's own no. It stays off until they confirm it; the card says
+   * so instead of "on file".
+   */
+  waiting?: boolean;
   pending: boolean;
   onConfirm: () => void;
   onWithdraw: () => void;
@@ -59,16 +65,31 @@ export function PaperFormCard({
         >
           {label}
         </Text>
-        <Pill label={t("mobile.safety.consents.paper.title")} tone="neutral" icon={FileText} />
+        <Pill
+          label={
+            paperForm.unattributed
+              ? t("mobile.safety.consents.paper.unconfirmed")
+              : t("mobile.safety.consents.paper.title")
+          }
+          tone={paperForm.unattributed || waiting ? "warning" : "neutral"}
+          icon={FileText}
+        />
       </View>
       <Text className="font-body text-sm text-muted">
-        {legacy
-          ? t("mobile.safety.consents.paper.bodyLegacy", { date: shortDate(paperForm.attestedAt) })
-          : t("mobile.safety.consents.paper.body", {
+        {waiting
+          ? t("mobile.safety.consents.paper.pendingBody", {
               name: paperForm.attestedByName,
-              first,
               date: shortDate(paperForm.attestedAt),
-            })}
+            })
+          : legacy
+            ? t("mobile.safety.consents.paper.bodyLegacy", {
+                date: shortDate(paperForm.attestedAt),
+              })
+            : t("mobile.safety.consents.paper.body", {
+                name: paperForm.attestedByName,
+                first,
+                date: shortDate(paperForm.attestedAt),
+              })}
       </Text>
       {!legacy && paperForm.formVersion !== null ? (
         <Text className="font-body text-xs text-muted">

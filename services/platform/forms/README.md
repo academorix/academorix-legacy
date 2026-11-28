@@ -16,6 +16,32 @@ Academy-authored, versioned forms (row 12.37, ADR 0027, decision D-5). Stores th
 | internal `formForTarget` | the assigned form's latest published version (people's registration options) |
 | internal `checkSubmission` | answers checked against a published version of the assigned form; cleaned values back |
 
+## Checklists (one checklist engine, IN-10)
+
+Inspection modules, academy self-assessments and Workforce checklists are a **kind** of document on this
+service, never a second form builder (asks A2 to A5, A9 and A10 of `docs/oversight/BACKEND-BRIEF.md` section 8).
+`form_definitions.kind` is `form` (as above) or `checklist`; a key is held by one kind
+(`forms_key_held_by_another_kind`). A checklist document is one module (`checklist.ts`): items with an answer type,
+evidence rule, severity and reply time, gate, pillar and weight, standard and clause, guidance per locale and a
+condition on the academy's facts; locale keys accept `fil`, `zh-Hans`, `pt-BR`. Publishing freezes it and fixes its
+`contentHash` (sha256 of the canonical JSON), which a visit pins and a phone sends back as its `etag`.
+
+| Endpoint | What |
+| --- | --- |
+| `GET /forms/checklists` | every checklist key: latest published version, open draft, item count (`settings.tenant.view`) |
+| `GET /forms/checklists/:key/draft` | the open draft (`settings.tenant.view`) |
+| `PUT /forms/checklists/:key/draft` | save the draft at the next version (`settings.tenant.edit`, `Idempotency-Key`) |
+| `PUT /forms/checklists/:key/publish` | publish the draft and fix its content hash (`settings.tenant.edit`, `Idempotency-Key`) |
+| `DELETE /forms/checklists/:key/draft` | discard the open draft (`settings.tenant.edit`, `Idempotency-Key`) |
+| `GET /forms/checklists/:key?version=` | a published version with its content hash, any member; never a draft |
+
+The item shape is the one `@academorix/oversight-api` reads (`ChecklistPackItem`); what an answer means
+(outcome, evidence, finding) stays the pure `@academorix/oversight-api/checklist` that the phone and the server run:
+forms validates the definition, the consumer stores the answers (A9, ADR 0027 decision 7). A checklist never
+reaches a submission target (`formForTarget`, `checkSubmission` and the form routes read `kind = 'form'` only).
+Not here yet: an authority owner that is not a tenant (A1, the owner's choice), four-eyes publish (A6), a diff of
+two versions (A7) and a `forms` route owner behind Oversight's base path (A11).
+
 Versions: a draft is always highest published + 1; publishing freezes it. Submission targets:
 `people.registration`, `enrollment.application` (`domain.ts`).
 

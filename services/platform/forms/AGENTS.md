@@ -8,6 +8,10 @@ Academy-authored forms (row 12.37, ADR 0027). The document format and compiler a
 - A published row is never changed. One draft per key; its version is highest published + 1.
 - `getPublishedForm` returns published rows only — a draft never reaches a family.
 - Submissions are not stored here: the target's owner stores answers with the form key + version.
+- Two kinds share `form_definitions` (IN-10): `form` and `checklist`. Every form query names `kind: "form"`, every
+  checklist query `kind: "checklist"` (`checklists.ts`); a key is held by one kind (`refuseOtherKind`). A checklist
+  goes through `prepareChecklist` (`checklist.ts`) on save **and** publish; publish fixes `content_hash`. Never add a
+  second form builder: a new checklist need is a field or rule in `checklist.ts`.
 - Audit: `form_definition.draft_saved / published / draft_discarded` — key, version, field count; never content.
 - Secrets: none.
 

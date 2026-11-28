@@ -14,6 +14,9 @@ import { defineService } from "../../lib/kit/declaration";
  * `forms_missing_permission` first. The order of every write is permission, then the input
  * check (`prepare`), then the replay; the two queries with a key check run it before the database.
  *
+ * Checklists (IN-10, one checklist engine): the six `/forms/checklists` endpoints are the same draft
+ * and publish rules on `kind = 'checklist'` rows, handlers in ./checklists.ts.
+ *
  * Written by hand, listed under handWritten: `formForTarget` and `checkSubmission` (internal:
  * the target's owner passes the tenant in the body, there is no session).
  */
@@ -151,6 +154,100 @@ tenant-owned table — form definitions are the academy's own content. \`request
       response: "{ target: string; formKey: string | null }",
       typeImports: [{ from: "./wire", names: ["AssignRequest"] }],
       handler: { file: "./definitions", export: "assignFormHandler" },
+    },
+    {
+      kind: "query",
+      name: "listChecklists",
+      doc: "Every checklist module of the academy: its latest published version and open draft.",
+      http: { method: "GET", path: "/forms/checklists", expose: true, auth: true },
+      permission: {
+        key: "settings.tenant.view",
+        scope: { from: { file: "./definitions", export: "academyRoot" } },
+      },
+      request: null,
+      response: "{ items: ChecklistSummaryWire[] }",
+      typeImports: [{ from: "./wire", names: ["ChecklistSummaryWire"] }],
+      handler: { file: "./checklists", export: "listChecklistsHandler" },
+    },
+    {
+      kind: "query",
+      name: "getChecklistDraft",
+      doc: "The open draft of a checklist module.",
+      http: { method: "GET", path: "/forms/checklists/:key/draft", expose: true, auth: true },
+      permission: {
+        key: "settings.tenant.view",
+        scope: { from: { file: "./definitions", export: "academyRoot" } },
+      },
+      prepare: { file: "./definitions", export: "prepareKey" },
+      request: "{ key: string }",
+      response: "ChecklistVersionWire",
+      typeImports: [{ from: "./wire", names: ["ChecklistVersionWire"] }],
+      handler: { file: "./checklists", export: "getChecklistDraftHandler" },
+    },
+    {
+      kind: "action",
+      name: "saveChecklistDraft",
+      doc: "Save a checklist module's draft; it takes the next version.",
+      http: { method: "PUT", path: "/forms/checklists/:key/draft", expose: true, auth: true },
+      permission: {
+        key: "settings.tenant.edit",
+        scope: { from: { file: "./definitions", export: "academyRoot" } },
+      },
+      idempotency: { op: "saveChecklistDraft:{req.key}" },
+      audit: { action: "form_definition.draft_saved" },
+      prepare: { file: "./definitions", export: "prepareKey" },
+      request: "SaveChecklistDraftRequest",
+      response: "ChecklistVersionWire",
+      typeImports: [
+        { from: "./wire", names: ["ChecklistVersionWire", "SaveChecklistDraftRequest"] },
+      ],
+      handler: { file: "./checklists", export: "saveChecklistDraftHandler" },
+    },
+    {
+      kind: "action",
+      name: "publishChecklist",
+      doc: "Publish a checklist module's draft: the version is frozen and given its content hash.",
+      http: { method: "PUT", path: "/forms/checklists/:key/publish", expose: true, auth: true },
+      permission: {
+        key: "settings.tenant.edit",
+        scope: { from: { file: "./definitions", export: "academyRoot" } },
+      },
+      idempotency: { op: "publishChecklist:{req.key}" },
+      audit: { action: "form_definition.published" },
+      prepare: { file: "./definitions", export: "prepareKey" },
+      request: "PublishRequest",
+      response: "ChecklistVersionWire",
+      typeImports: [{ from: "./wire", names: ["ChecklistVersionWire", "PublishRequest"] }],
+      handler: { file: "./checklists", export: "publishChecklistHandler" },
+    },
+    {
+      kind: "query",
+      name: "getChecklist",
+      doc: "A published checklist module with its content hash, for any member; never a draft.",
+      http: { method: "GET", path: "/forms/checklists/:key", expose: true, auth: true },
+      permission: "member",
+      prepare: { file: "./definitions", export: "prepareKey" },
+      request: "GetPublishedRequest",
+      response: "ChecklistVersionWire",
+      typeImports: [{ from: "./wire", names: ["ChecklistVersionWire", "GetPublishedRequest"] }],
+      handler: { file: "./checklists", export: "getChecklistHandler" },
+    },
+    {
+      kind: "action",
+      name: "discardChecklistDraft",
+      doc: "Throw a checklist module's open draft away; its published versions stay untouched.",
+      http: { method: "DELETE", path: "/forms/checklists/:key/draft", expose: true, auth: true },
+      permission: {
+        key: "settings.tenant.edit",
+        scope: { from: { file: "./definitions", export: "academyRoot" } },
+      },
+      idempotency: { op: "discardChecklistDraft:{req.key}" },
+      audit: { action: "form_definition.draft_discarded" },
+      prepare: { file: "./definitions", export: "prepareKey" },
+      request: "PublishRequest",
+      response: "{ key: string; version: number }",
+      typeImports: [{ from: "./wire", names: ["PublishRequest"] }],
+      handler: { file: "./checklists", export: "discardChecklistDraftHandler" },
     },
   ],
   handWritten: {

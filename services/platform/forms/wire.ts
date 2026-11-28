@@ -103,3 +103,101 @@ export interface CheckSubmissionRequest {
   /** The renderer's values; validated against that version, hidden fields dropped. */
   answers: Record<string, unknown>;
 }
+
+// --- checklists (IN-10, one checklist engine; ./checklist.ts checks the document) ------------------
+
+/** When an item or a module applies: `facility` + `present`, `sport`, or `kind` (of visit). */
+export interface ChecklistConditionWire {
+  /** facility | sport | visit_kind */
+  fact: string;
+  facility?: string;
+  present?: boolean;
+  sport?: string;
+  kind?: string;
+}
+
+/** One item of a checklist module; the shape `@academorix/oversight-api` reads as `ChecklistPackItem`. */
+export interface ChecklistItemWire {
+  key: string;
+  section: string;
+  text: LocalizedText;
+  guidance?: LocalizedText;
+  /** Dotted; its first part is the pillar. */
+  standardKey: string;
+  clause?: string;
+  /** outcome | yes_no | choice | multi_choice | number | text | note | date | photo | video | voice | count | stopwatch | sample | on_file | scan | signature */
+  type: string;
+  options?: { id: string; label: LocalizedText; countsAsNotMet?: boolean }[];
+  /** yes | no */
+  notMetWhen?: string;
+  range?: { min?: number; max?: number; unit: string };
+  pastDateIsNotMet?: boolean;
+  /** coaches | first_aiders | equipment | exits | adults_on_duty */
+  countOf?: string;
+  maxMs?: number;
+  /** source: staff_files | equipment_checks | session_registers */
+  sample?: { source: string; size: number };
+  /** when: never | always | when_not_met; types: photo | video | voice */
+  evidence: { when: string; types: string[]; max: number };
+  /** critical | major | minor */
+  severity: string;
+  replyDays?: number;
+  replyHours?: number;
+  gate: boolean;
+  pillar: string;
+  weight: number;
+  onFile: boolean;
+  onFileKey?: string;
+  condition?: ChecklistConditionWire;
+}
+
+/** A checklist module document on the wire. */
+export interface ChecklistDocumentWire {
+  format: number;
+  /** Always `checklist`. */
+  kind: string;
+  key: string;
+  version: number;
+  title: LocalizedText;
+  /** core | sport | facility | kind */
+  source: string;
+  sport?: string;
+  facility?: string;
+  visitKind?: string;
+  appliesWhen?: ChecklistConditionWire;
+  items: ChecklistItemWire[];
+}
+
+export interface ChecklistVersionWire {
+  id: string;
+  key: string;
+  version: number;
+  /** draft | published */
+  status: string;
+  document: ChecklistDocumentWire;
+  /** sha256 of the published document's canonical JSON; null for a draft. */
+  contentHash: string | null;
+  updatedAt: string;
+  publishedAt: string | null;
+}
+
+export interface ChecklistSummaryWire {
+  key: string;
+  title: LocalizedText;
+  /** core | sport | facility | kind */
+  source: string;
+  /** Items in the latest version (the draft when there is one). */
+  items: number;
+  publishedVersion: number | null;
+  publishedAt: string | null;
+  contentHash: string | null;
+  draftVersion: number | null;
+  draftUpdatedAt: string | null;
+}
+
+export interface SaveChecklistDraftRequest {
+  key: string;
+  idempotencyKey: Header<"Idempotency-Key">;
+  /** The whole checklist; `key`, `version` and `kind` are set by the server. */
+  document: ChecklistDocumentWire;
+}

@@ -22,6 +22,158 @@ export namespace forms {
         formKey: string | null
     }
 
+    /**
+     * When an item or a module applies: `facility` + `present`, `sport`, or `kind` (of visit).
+     */
+    export interface ChecklistConditionWire {
+        /**
+         * facility | sport | visit_kind
+         */
+        fact: string
+
+        facility?: string
+        present?: boolean
+        sport?: string
+        kind?: string
+    }
+
+    /**
+     * A checklist module document on the wire.
+     */
+    export interface ChecklistDocumentWire {
+        format: number
+        /**
+         * Always `checklist`.
+         */
+        kind: string
+
+        key: string
+        version: number
+        title: LocalizedText
+        /**
+         * core | sport | facility | kind
+         */
+        source: string
+
+        sport?: string
+        facility?: string
+        visitKind?: string
+        appliesWhen?: ChecklistConditionWire
+        items: ChecklistItemWire[]
+    }
+
+    /**
+     * One item of a checklist module; the shape `@academorix/oversight-api` reads as `ChecklistPackItem`.
+     */
+    export interface ChecklistItemWire {
+        key: string
+        section: string
+        text: LocalizedText
+        guidance?: LocalizedText
+        /**
+         * Dotted; its first part is the pillar.
+         */
+        standardKey: string
+
+        clause?: string
+        /**
+         * outcome | yes_no | choice | multi_choice | number | text | note | date | photo | video | voice | count | stopwatch | sample | on_file | scan | signature
+         */
+        type: string
+
+        options?: {
+            id: string
+            label: LocalizedText
+            countsAsNotMet?: boolean
+        }[]
+        /**
+         * yes | no
+         */
+        notMetWhen?: string
+
+        range?: {
+            min?: number
+            max?: number
+            unit: string
+        }
+        pastDateIsNotMet?: boolean
+        /**
+         * coaches | first_aiders | equipment | exits | adults_on_duty
+         */
+        countOf?: string
+
+        maxMs?: number
+        /**
+         * source: staff_files | equipment_checks | session_registers
+         */
+        sample?: {
+            source: string
+            size: number
+        }
+
+        /**
+         * when: never | always | when_not_met; types: photo | video | voice
+         */
+        evidence: {
+            when: string
+            types: string[]
+            max: number
+        }
+
+        /**
+         * critical | major | minor
+         */
+        severity: string
+
+        replyDays?: number
+        replyHours?: number
+        gate: boolean
+        pillar: string
+        weight: number
+        onFile: boolean
+        onFileKey?: string
+        condition?: ChecklistConditionWire
+    }
+
+    export interface ChecklistSummaryWire {
+        key: string
+        title: LocalizedText
+        /**
+         * core | sport | facility | kind
+         */
+        source: string
+
+        /**
+         * Items in the latest version (the draft when there is one).
+         */
+        items: number
+
+        publishedVersion: number | null
+        publishedAt: string | null
+        contentHash: string | null
+        draftVersion: number | null
+        draftUpdatedAt: string | null
+    }
+
+    export interface ChecklistVersionWire {
+        id: string
+        key: string
+        version: number
+        /**
+         * draft | published
+         */
+        status: string
+
+        document: ChecklistDocumentWire
+        /**
+         * sha256 of the published document's canonical JSON; null for a draft.
+         */
+        contentHash: string | null
+
+        updatedAt: string
+        publishedAt: string | null
+    }
+
     export interface FormAssignmentWire {
         /**
          * people.registration | enrollment.application
@@ -119,6 +271,13 @@ export namespace forms {
         version?: number
     }
 
+    export interface GetPublishedRequest {
+        /**
+         * A specific published version (an older submission); latest when omitted.
+         */
+        version?: number
+    }
+
     /**
      * `{ en: "Name", ar: "الاسم" }`.
      */
@@ -130,6 +289,22 @@ export namespace forms {
 
     export interface PublishRequest {
         idempotencyKey: string
+    }
+
+    export interface PublishRequest {
+        idempotencyKey: string
+    }
+
+    export interface PublishRequest {
+        idempotencyKey: string
+    }
+
+    export interface SaveChecklistDraftRequest {
+        idempotencyKey: string
+        /**
+         * The whole checklist; `key`, `version` and `kind` are set by the server.
+         */
+        document: ChecklistDocumentWire
     }
 
     export interface SaveDraftRequest {
@@ -146,11 +321,17 @@ export namespace forms {
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
             this.assignForm = this.assignForm.bind(this)
+            this.discardChecklistDraft = this.discardChecklistDraft.bind(this)
             this.discardDraft = this.discardDraft.bind(this)
+            this.getChecklist = this.getChecklist.bind(this)
+            this.getChecklistDraft = this.getChecklistDraft.bind(this)
             this.getDraft = this.getDraft.bind(this)
             this.getPublishedForm = this.getPublishedForm.bind(this)
+            this.listChecklists = this.listChecklists.bind(this)
             this.listForms = this.listForms.bind(this)
+            this.publishChecklist = this.publishChecklist.bind(this)
             this.publishForm = this.publishForm.bind(this)
+            this.saveChecklistDraft = this.saveChecklistDraft.bind(this)
             this.saveDraft = this.saveDraft.bind(this)
         }
 
@@ -180,6 +361,26 @@ export namespace forms {
         }
 
         /**
+         * Throw a checklist module's open draft away; its published versions stay untouched.
+         */
+        public async discardChecklistDraft(key: string, params: PublishRequest): Promise<{
+    key: string
+    version: number
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/forms/checklists/${encodeURIComponent(key)}/draft`, undefined, {headers})
+            return await resp.json() as {
+    key: string
+    version: number
+}
+        }
+
+        /**
          * Throw the open draft away; the published versions (and their submissions) stay untouched.
          */
         public async discardDraft(key: string, params: PublishRequest): Promise<{
@@ -197,6 +398,29 @@ export namespace forms {
     key: string
     version: number
 }
+        }
+
+        /**
+         * A published checklist module with its content hash, for any member; never a draft.
+         */
+        public async getChecklist(key: string, params: GetPublishedRequest): Promise<ChecklistVersionWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                version: params.version === undefined ? undefined : String(params.version),
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/forms/checklists/${encodeURIComponent(key)}`, undefined, {query})
+            return await resp.json() as ChecklistVersionWire
+        }
+
+        /**
+         * The open draft of a checklist module.
+         */
+        public async getChecklistDraft(key: string): Promise<ChecklistVersionWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/forms/checklists/${encodeURIComponent(key)}/draft`)
+            return await resp.json() as ChecklistVersionWire
         }
 
         public async getDraft(key: string): Promise<FormVersionWire> {
@@ -219,6 +443,19 @@ export namespace forms {
             return await resp.json() as FormVersionWire
         }
 
+        /**
+         * Every checklist module of the academy: its latest published version and open draft.
+         */
+        public async listChecklists(): Promise<{
+    items: ChecklistSummaryWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/forms/checklists`)
+            return await resp.json() as {
+    items: ChecklistSummaryWire[]
+}
+        }
+
         public async listForms(): Promise<{
     items: FormSummaryWire[]
     assignments: FormAssignmentWire[]
@@ -231,6 +468,20 @@ export namespace forms {
 }
         }
 
+        /**
+         * Publish a checklist module's draft: the version is frozen and given its content hash.
+         */
+        public async publishChecklist(key: string, params: PublishRequest): Promise<ChecklistVersionWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/forms/checklists/${encodeURIComponent(key)}/publish`, undefined, {headers})
+            return await resp.json() as ChecklistVersionWire
+        }
+
         public async publishForm(key: string, params: PublishRequest): Promise<FormVersionWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -240,6 +491,25 @@ export namespace forms {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/forms/${encodeURIComponent(key)}/publish`, undefined, {headers})
             return await resp.json() as FormVersionWire
+        }
+
+        /**
+         * Save a checklist module's draft; it takes the next version.
+         */
+        public async saveChecklistDraft(key: string, params: SaveChecklistDraftRequest): Promise<ChecklistVersionWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                document: params.document,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/forms/checklists/${encodeURIComponent(key)}/draft`, JSON.stringify(body), {headers})
+            return await resp.json() as ChecklistVersionWire
         }
 
         public async saveDraft(key: string, params: SaveDraftRequest): Promise<FormVersionWire> {

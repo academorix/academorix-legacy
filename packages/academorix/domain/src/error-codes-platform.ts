@@ -130,6 +130,7 @@ export const PLATFORM_ERROR_CODES = [
   "forms_form_draft_not_found",
   "forms_form_not_found",
   "forms_invalid_argument",
+  "forms_key_held_by_another_kind",
   "forms_missing_permission",
   "forms_not_form_key",
   "forms_not_form_target",

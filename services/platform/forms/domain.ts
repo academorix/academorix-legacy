@@ -12,6 +12,16 @@ export type FormSubmitTarget = (typeof FORM_SUBMIT_TARGETS)[number];
 /** Form keys share the document's key rule. */
 export const FORM_KEY = /^[a-z][a-zA-Z0-9_]{0,63}$/;
 
+/**
+ * The kinds of document the engine holds (IN-10, ask A2): a `form` answers to a submission target, a
+ * `checklist` is one checklist module (./checklist.ts). A key is held by one kind only.
+ */
+export const FORM_KINDS = ["form", "checklist"] as const;
+export type FormKind = (typeof FORM_KINDS)[number];
+
+/** Keys a form cannot take because a route of their own uses the word (`GET /forms/checklists`). */
+export const RESERVED_FORM_KEYS: readonly string[] = ["checklists"];
+
 export type PrepareResult =
   | { ok: true; document: StoredForm }
   | { ok: false; issues: { path: string; message: string }[] };

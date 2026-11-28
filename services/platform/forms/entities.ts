@@ -2,6 +2,8 @@ import { publicIdPk, publicIdRef, tenantColumns, tenantFilters } from "@academor
 import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
 import type { StoredForm } from "@academorix/forms/stored";
 
+import type { StoredChecklist } from "./checklist";
+
 /* forms' entities (row 12.37, ADR 0027). Tenant-owned: tenant filter + RLS ENABLE + FORCE. */
 
 const ts = () => p.datetime().columnType("timestamptz");
@@ -14,10 +16,15 @@ export const FormDefinitionRow = defineEntity({
     id: publicIdPk("formDefinition"),
     ...tenantColumns(),
     formKey: p.text(),
+    /** form | checklist (domain.ts `FORM_KINDS`). */
+    kind: p.text().default("form"),
     version: p.integer(),
     status: p.text(),
-    document: p.json<StoredForm>(),
-    submitTarget: p.text(),
+    document: p.json<StoredForm | StoredChecklist>(),
+    /** A form's submission target; null for a checklist. */
+    submitTarget: p.text().nullable(),
+    /** A published checklist's content hash (sha256 of its canonical JSON); null otherwise. */
+    contentHash: p.text().nullable(),
     createdBy: publicIdRef("user"),
     createdAt: ts(),
     updatedAt: ts(),

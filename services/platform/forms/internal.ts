@@ -1,4 +1,5 @@
 import { withTenant } from "@academorix/db";
+import type { StoredForm } from "@academorix/forms/stored";
 import { api, APIError } from "encore.dev/api";
 
 import { coded, guard, withCode } from "../../lib/errors";
@@ -29,7 +30,7 @@ export const formForTarget = api(
         if (!as) return { form: null };
         const r = await em.findOne(
           FormDefinitionRow,
-          { formKey: as.formKey, status: "published" },
+          { formKey: as.formKey, kind: "form", status: "published" },
           { orderBy: { version: "desc" } },
         );
         return { form: r ? versionWire(r) : null };
@@ -57,6 +58,7 @@ export const checkSubmission = api(
           );
         const r = await em.findOne(FormDefinitionRow, {
           formKey: req.key,
+          kind: "form",
           version: req.version,
           status: "published",
         });
@@ -65,7 +67,7 @@ export const checkSubmission = api(
             "forms_academy_changed_its_questions_reload",
             "The academy changed its questions. Reload and try again.",
           );
-        const out = checkAnswers(r.document, req.answers);
+        const out = checkAnswers(r.document as StoredForm, req.answers);
         if (!out.ok)
           throw withCode(
             APIError.invalidArgument(out.errors[0]!.message).withDetails({

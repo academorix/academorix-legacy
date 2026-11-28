@@ -11,6 +11,8 @@ import {
   FORM_SUBMIT_TARGETS,
   nextVersion,
   prepareDocument,
+  RESERVED_FORM_KEYS,
+  type FormKind,
   type FormSubmitTarget,
 } from "./domain";
 import { FormAssignmentRow, FormDefinitionRow, type FormDefinitionEntity } from "./entities";
@@ -35,6 +37,9 @@ import type {
  *   DELETE /forms/:key/draft       discard the open draft (edit, Idempotency-Key)
  *   PUT  /forms/targets/:target    which published form a target uses, or none (edit, Idempotency-Key)
  *   GET  /forms/:key               a published version for the renderer — any member; never a draft
+ *
+ * Checklists (IN-10) live in the same table with `kind = 'checklist'` behind their own routes
+ * (./checklists.ts); every query here reads `kind = 'form'` only.
  *
  * Internal (the target's owner, e.g. people for registrations): `formForTarget` (the assigned
  * form's latest published version) and `checkSubmission` (validate answers against a version),
@@ -61,7 +66,21 @@ export function academyRoot(a: AuthData): string {
 }
 
 export function checkKey(key: string): void {
-  if (!FORM_KEY.test(key)) throw coded.invalidArgument("forms_not_form_key", "not a form key");
+  if (!FORM_KEY.test(key) || RESERVED_FORM_KEYS.includes(key))
+    throw coded.invalidArgument("forms_not_form_key", "not a form key");
+}
+
+/**
+ * A key is held by one kind of document (a form or a checklist, IN-10): saving a draft of one kind
+ * under a key the other kind holds is refused before anything is written.
+ */
+export async function refuseOtherKind(em: Em, key: string, kind: FormKind): Promise<void> {
+  const other = await em.findOne(FormDefinitionRow, { formKey: key, kind: { $ne: kind } });
+  if (other)
+    throw coded.failedPrecondition(
+      "forms_key_held_by_another_kind",
+      "Another kind of form holds this key. Choose another key.",
+    );
 }
 
 export function checkTarget(target: string): asserts target is FormSubmitTarget {
@@ -93,16 +112,20 @@ export const versionWire = (r: FormDefinitionEntity): FormVersionWire => ({
 });
 
 async function rowsOf(em: Em, key: string): Promise<FormDefinitionEntity[]> {
-  return em.find(FormDefinitionRow, { formKey: key }, { orderBy: { version: "desc" } });
+  return em.find(
+    FormDefinitionRow,
+    { formKey: key, kind: "form" },
+    { orderBy: { version: "desc" } },
+  );
 }
 
 async function draftOf(em: Em, key: string): Promise<FormDefinitionEntity> {
-  const d = await em.findOne(FormDefinitionRow, { formKey: key, status: "draft" });
+  const d = await em.findOne(FormDefinitionRow, { formKey: key, kind: "form", status: "draft" });
   if (!d) throw coded.notFound("forms_form_draft_not_found", "form draft not found");
   return d;
 }
 
-function invalid(issues: { path: string; message: string }[]): never {
+export function invalid(issues: { path: string; message: string }[]): never {
   throw withCode(
     APIError.invalidArgument(issues[0]?.message ?? "invalid form").withDetails({
       issues: issues.map((i) => `${i.path}: ${i.message}`),
@@ -122,7 +145,7 @@ export async function listFormsHandler({
   );
   const rows = await em.find(
     FormDefinitionRow,
-    {},
+    { kind: "form" },
     { orderBy: { formKey: "asc", version: "desc" } },
   );
   const byKey = new Map<string, FormDefinitionEntity[]>();
@@ -135,7 +158,7 @@ export async function listFormsHandler({
       return {
         key,
         title: latest.document.title,
-        submitTarget: latest.submitTarget,
+        submitTarget: latest.submitTarget ?? "",
         publishedVersion: published?.version ?? null,
         publishedAt: published?.publishedAt?.toISOString() ?? null,
         draftVersion: draft?.version ?? null,
@@ -163,6 +186,7 @@ export async function saveDraftHandler(
   req: SaveDraftRequest,
   key: string,
 ): Promise<ActionResult<FormVersionWire>> {
+  await refuseOtherKind(em, key, "form");
   const now = new Date();
   const rows = await rowsOf(em, key);
   const version = nextVersion(rows.filter((r) => r.status === "published").map((r) => r.version));
@@ -180,10 +204,12 @@ export async function saveDraftHandler(
       id: newPublicId("formDefinition") as never,
       tenantId: a.tenantID as never,
       formKey: key,
+      kind: "form",
       version,
       status: "draft",
       document: doc,
       submitTarget: doc.submit.target,
+      contentHash: null,
       createdBy: a.userID as never,
       createdAt: now,
       updatedAt: now,
@@ -252,6 +278,7 @@ export async function getPublishedFormHandler(
     FormDefinitionRow,
     {
       formKey: key,
+      kind: "form",
       status: "published",
       ...(req.version !== undefined ? { version: req.version } : {}),
     },
@@ -307,7 +334,7 @@ export async function assignFormHandler(
   } else {
     const published = await em.findOne(
       FormDefinitionRow,
-      { formKey: req.formKey, status: "published" },
+      { formKey: req.formKey, kind: "form", status: "published" },
       { orderBy: { version: "desc" } },
     );
     // idem-sweep: checked. Authorised in front of the helper (api.ts); the not-found is the

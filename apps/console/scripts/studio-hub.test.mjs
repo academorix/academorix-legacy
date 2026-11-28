@@ -228,8 +228,8 @@ test("the plan timeline: segments in order, scaled to the session, and whether i
 
 test("the over-time table pairs each block's minutes now and after the fit", () => {
   const now = [block("a", "drill", 20), block("b", "game", 30)];
-  const after = [block("a", "drill", 18), block("b", "game", 26)];
-  assert.deepEqual(fitRows(now, after), [
+  const fitted = [block("a", "drill", 18), block("b", "game", 26)];
+  assert.deepEqual(fitRows(now, fitted), [
     { id: "a", now: 20, after: 18 },
     { id: "b", now: 30, after: 26 },
   ]);
@@ -282,6 +282,23 @@ test("the lineup opens in the v2 frame with the Lineup tab current; flag off kee
       /inSheet \? \(\s*<StudioEditorClose \/>/,
       `${f} closes the modal`,
     );
+});
+
+test("the drill library on the canvas: source segment, mine first, drawn cards, honest states", () => {
+  const lib = read("components/studio/drill-library.tsx");
+  assert.match(lib, /<ViewSegment<SourceView>/);
+  assert.doesNotMatch(lib, /allLabel=\{t\("console\.studio\.drills\.allSources"\)\}/);
+  assert.match(
+    lib,
+    /SOURCE_ORDER: Readonly<Record<DrillSource, number>> = \{ own: 0, academy: 1, template: 2 \}/,
+  );
+  assert.match(lib, /<DrillCardPreview drill=\{d\} \/>/);
+  assert.match(lib, /console\.studio\.drillsV2\.noneMine/);
+  assert.match(lib, /console\.studio\.drillsV2\.clearFilters/);
+  // Archiving asks first; a read-only drill says who changes it.
+  assert.match(lib, /setArchivingId\(open\.id\)/);
+  assert.match(lib, /console\.studio\.drillsV2\.(starterNote|academyNote)/);
+  assert.match(lib, /to="\/studio\/curricula"/);
 });
 
 let server;

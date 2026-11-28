@@ -10,6 +10,12 @@
 - Producers never send: they publish a typed event (or call `emitIntents`) and this service
   decides per channel with the domain's `shouldDeliver`. Mandatory / urgent rules are the domain's.
 - Never log an email address, push token or provider key: adapters redact to a hash / code.
+- Push text names no child (spec 050 Requirement 15.2): a safeguarding, attendance, document or
+  progress push sends kind-only words (`text-copy.ts` `kindOnlyPush` / `pushNotice`, through
+  `channelText`), never the producer's title and body; an academy's push wording fills its default
+  slots with those words and reads none of the notice's data. Only an emergency alert keeps its
+  broadcast words. A new producer in those categories is added to `push-privacy-samples.ts`
+  (`push-text.test.ts`, `push-channel-text.test.ts`).
 - Suspended academy: the inbox and counts show only the child-safety notices (`safeguarding`, and
   staff's `incident_reported_staff`): never message previews, billing or marketing.
   `markNotifications` carries `safety-always`; while the academy is read-only or suspended it marks

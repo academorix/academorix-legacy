@@ -409,6 +409,71 @@ export function isOrganizationGuest(
 export const guestMayHoldRole = (role: string): boolean =>
   !ORG_GUEST_FORBIDDEN_ROLES.includes(role);
 
+/*
+ * Owner lockout (CTO ruling, 28 Nov 2026; auth realm r2). A guest holding an owner or admin role is
+ * refused every way in, the owner's break-glass passkey included, so turning "single sign-on
+ * required" on, or changing the verified domains while it is on, must never turn an owner or admin
+ * into a guest: if every owner sat on an off-domain address, nobody could sign in to fix it. The
+ * change is refused while anyone would be locked out, and the refusal says who (names only to a
+ * caller who may already see the members, else a count) and what to do.
+ */
+
+/** An owner or admin as the lockout check sees them (names and addresses read per check). */
+export interface OrgLockoutMember {
+  /** usr_… */
+  userId: string;
+  name: string;
+  email: string | null;
+  role: string;
+}
+
+/**
+ * The owners and admins a change would lock out: a guest under the domains `after`, and not one
+ * under `before` (`null`: the rule did not bind them yet, as when single sign-on is turned on).
+ */
+export function guestLockout(
+  members: readonly OrgLockoutMember[],
+  after: readonly string[],
+  before: readonly string[] | null,
+): OrgLockoutMember[] {
+  return members.filter(
+    (m) =>
+      !guestMayHoldRole(m.role) &&
+      isOrganizationGuest(m.email, after) &&
+      (before === null || !isOrganizationGuest(m.email, before)),
+  );
+}
+
+/** Which change the lockout check refuses. */
+export type OrgLockoutChange = "require_sso" | "domains";
+
+/**
+ * The refusal for a lockout, or null when nobody would be locked out. `mayName`: the caller may
+ * already see the organization's members, so the people are named; otherwise only counted.
+ */
+export function guestLockoutProblem(
+  locked: readonly OrgLockoutMember[],
+  opts: { mayName: boolean; change: OrgLockoutChange },
+): string | null {
+  if (locked.length === 0) return null;
+  const n = locked.length;
+  const counted = n === 1 ? "1 owner or admin" : `${n} owners or admins`;
+  const names = locked
+    .map((m) => m.name.trim())
+    .filter(Boolean)
+    .sort((a, b) => a.localeCompare(b));
+  const who = opts.mayName && names.length === n ? `${counted} (${names.join(", ")})` : counted;
+  const what =
+    opts.change === "require_sso"
+      ? "Requiring single sign-on now would lock out"
+      : "This domain change would lock out";
+  const fix =
+    opts.change === "require_sso"
+      ? "Give them an address on a verified domain, or make them viewers, then turn it on."
+      : "Give them an address on a domain that stays verified, or make them viewers, then try again.";
+  return `${what} ${who}: their address is on none of the organization's verified domains, and a guest can't hold an owner or admin role. ${fix}`;
+}
+
 /** Whether a session made with `method` satisfies the policy's required methods. */
 export function methodSatisfies(policy: SignInPolicy, method: SignInMethod | null): boolean {
   if (!method || !policy.methods.allowed.includes(method)) return false;

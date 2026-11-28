@@ -34045,5 +34045,6 @@
   "console.billing.ledger.fromPacks": "{count} por encima de tu asignación, tomados de tus paquetes.",
   "console.billing.ledger.packsLeft": "Quedan {count} en tus paquetes.",
   "console.billing.ledger.cap": "El límite propio de tu academia es {count}.",
+  "console.billing.ledger.capReached": "Se alcanzó el límite propio de tu academia ({count}): no se usa nada más hasta el próximo mes, salvo que se suba el límite.",
   "console.billing.ledger.refused": "Al superar el almacenamiento de tu plan, las nuevas subidas se detienen hasta que liberes espacio o cambies de plan. No se cobra nada extra."
 }

@@ -34027,5 +34027,6 @@
   "console.billing.ledger.fromPacks": "{count} au-delà de votre allocation, pris sur vos packs.",
   "console.billing.ledger.packsLeft": "Il reste {count} dans vos packs.",
   "console.billing.ledger.cap": "Le plafond propre à votre académie est de {count}.",
+  "console.billing.ledger.capReached": "Le plafond propre à votre académie ({count}) est atteint : plus rien n'est utilisé avant le mois prochain, sauf si le plafond est relevé.",
   "console.billing.ledger.refused": "Au-delà du stockage de votre forfait, les nouveaux envois s’arrêtent jusqu’à ce que vous libériez de l’espace ou changiez de forfait. Rien n’est facturé en plus."
 }

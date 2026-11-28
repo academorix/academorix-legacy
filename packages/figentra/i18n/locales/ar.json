@@ -93,6 +93,7 @@
   "console.billing.ledger.fromPacks": "{count} بعد تجاوز حصتك، أُخذت من باقاتك.",
   "console.billing.ledger.packsLeft": "يتبقى {count} في باقاتك.",
   "console.billing.ledger.cap": "الحد الخاص بأكاديميتك هو {count}.",
+  "console.billing.ledger.capReached": "بلغت أكاديميتك حدها الخاص وهو {count}، فلا يُستخدم المزيد حتى الشهر القادم ما لم يُرفع الحد.",
   "console.billing.ledger.refused": "بعد تجاوز سعة التخزين في خطتك، تتوقف عمليات الرفع الجديدة حتى تُفرغ مساحة أو تغيّر خطتك. لا تُضاف أي رسوم.",
   "console.money.r118.approve.bodyCard": "تعود {amount} إلى بطاقة {payer}. لا يمكن التراجع عن ذلك.",
   "console.money.r118.approve.bodyFailed": "فشل استرداد {amount} إلى بطاقة {payer}. تؤدي الموافقة إلى إضافة {amount} إلى محفظتهم بدلاً من ذلك.",

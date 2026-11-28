@@ -93,6 +93,7 @@
   "console.billing.ledger.fromPacks": "{count} past your allowance, taken from your packs.",
   "console.billing.ledger.packsLeft": "{count} left in your packs.",
   "console.billing.ledger.cap": "Your academy's own cap is {count}.",
+  "console.billing.ledger.capReached": "Your academy's own cap of {count} is reached, so nothing more is used until next month unless the cap is raised.",
   "console.billing.ledger.refused": "Past your plan's storage, new uploads stop until you free space or change plan. Nothing extra is billed.",
   "console.money.r118.approve.bodyCard": "{amount} goes back to {payer}'s card. This cannot be undone.",
   "console.money.r118.approve.bodyFailed": "The card refund of {amount} to {payer} failed. Approving adds {amount} to their wallet instead.",

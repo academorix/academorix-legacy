@@ -151,6 +151,54 @@ describe("usageLedger (R1-73, ACA-840)", () => {
     expect(v?.totalMinor).toBe(0);
   });
 
+  it("shows a Sidekick cap of 0 as reached (the AI gate refuses every turn), never as within", () => {
+    const v = usageLedger(
+      "pro",
+      "active",
+      {
+        ...none,
+        ai: {
+          sidekick: { used: 0, allowance: 500, academyCap: 0, packsLeft: 20 },
+          video: null,
+        },
+      },
+      "AED",
+      NOV,
+    );
+    expect(line(v, "ai_credits")).toMatchObject({
+      used: 0,
+      included: 500,
+      over: 0,
+      cap: 0,
+      packsLeft: 20,
+      state: "at_cap",
+      amountMinor: 0,
+    });
+  });
+
+  it("reads a video cap of 0 as no cap, so the allowance alone sets the state", () => {
+    const v = usageLedger(
+      "pro",
+      "active",
+      {
+        ...none,
+        ai: {
+          sidekick: null,
+          video: { used: 1, allowance: 4, academyCap: 0, packsLeft: 0 },
+        },
+      },
+      "AED",
+      NOV,
+    );
+    expect(line(v, "video")).toMatchObject({
+      used: 1,
+      included: 4,
+      cap: null,
+      state: "ok",
+      amountMinor: 0,
+    });
+  });
+
   it("leaves out a pool whose switch is off", () => {
     const v = usageLedger("pro", "active", none, "AED", NOV);
     expect(v?.lines.map((l) => l.key)).toEqual(["sms", "whatsapp", "storage"]);
@@ -193,7 +241,13 @@ describe("usageState (the meter's alert level)", () => {
   it("measures near against the academy's own cap when it is below the allowance", () => {
     expect(usageState(40, 100, 50)).toBe("near");
     expect(usageState(50, 100, 50)).toBe("at_cap");
-    expect(usageState(120, 100, 0)).toBe("over");
+    expect(usageState(120, 100, null)).toBe("over");
+  });
+
+  it("reads a cap of zero as a cap, reached before the first unit", () => {
+    expect(usageState(0, 100, 0)).toBe("at_cap");
+    expect(usageState(0, null, 0)).toBe("at_cap");
+    expect(usageState(120, 100, 0)).toBe("at_cap");
   });
 
   it("with no plan limit is only ever ok or at the academy's cap", () => {

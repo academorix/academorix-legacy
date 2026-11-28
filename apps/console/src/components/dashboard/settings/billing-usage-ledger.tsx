@@ -73,6 +73,11 @@ function UsageLedgerRows({ ledger }: { ledger: AcademyUsageLedger }) {
         l.packsLeft === null
           ? null
           : t("console.billing.ledger.packsLeft", { count: amount(l, l.packsLeft) });
+      // At the academy's own cap (a cap of 0 included) nothing more is used, packs or not.
+      if (l.state === "at_cap" && l.cap !== null)
+        return [t("console.billing.ledger.capReached", { count: amount(l, l.cap) }), left]
+          .filter((x): x is string => x !== null)
+          .join(" ");
       const head =
         l.over > 0
           ? t("console.billing.ledger.fromPacks", { count: amount(l, l.over) })

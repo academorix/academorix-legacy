@@ -93,6 +93,7 @@
   "console.billing.ledger.fromPacks": "{count} сверх лимита, списано из ваших пакетов.",
   "console.billing.ledger.packsLeft": "В пакетах осталось {count}.",
   "console.billing.ledger.cap": "Собственный предел вашей академии — {count}.",
+  "console.billing.ledger.capReached": "Собственный предел вашей академии ({count}) достигнут: до следующего месяца больше ничего не расходуется, если предел не повысить.",
   "console.billing.ledger.refused": "Сверх объёма хранилища тарифа новые загрузки останавливаются, пока вы не освободите место или не смените тариф. Ничего дополнительно не списывается.",
   "console.money.r118.approve.bodyCard": "{amount} вернутся на карту плательщика {payer}. Это нельзя отменить.",
   "console.money.r118.approve.bodyFailed": "Возврат {amount} на карту плательщика {payer} не прошёл. Одобрение зачислит {amount} на их кошелёк.",

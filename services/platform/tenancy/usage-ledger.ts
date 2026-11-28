@@ -34,7 +34,9 @@ import {
  *
  * Alerts: each line's `state` is the meter's alert level for the month — `near` from 80 % of the
  * allowance or the academy's own cap (the threshold the AI alerts use), `used_up` at 100 %, `over`
- * past the allowance, `at_cap` at the academy's own cap; null when not read.
+ * past the allowance, `at_cap` at the academy's own cap; null when not read. A Sidekick cap of 0 is
+ * a cap (the AI gate refuses every turn, so the line is `at_cap` from the start); on the video pool
+ * 0 means no cap, as `billing.credits.video.academyCap` reads it.
  *
  * Null (nothing to show) without a plan record, outside an active plan (a trial holds messages and
  * bills nothing), on Enterprise (the contract prices usage) and in a currency the catalogue has no
@@ -75,7 +77,10 @@ export interface PoolCounts {
   used: number;
   /** The plan's allowance after any contract figure; null = no plan limit. */
   allowance: number | null;
-  /** The academy's own cap; null = none. */
+  /**
+   * The academy's own cap; null = none. On the Sidekick pool 0 is a cap of zero (`ai.monthlyCap`
+   * 0 stops every turn); on the video pool 0 means none (`billing.credits.video.academyCap`).
+   */
   academyCap: number | null;
   packsLeft: number;
 }
@@ -133,13 +138,15 @@ const isCatalogueCurrency = (c: string): c is CatalogueCurrency =>
 /** `YYYY-MM` of `now` in UTC, the month the counts cover. */
 export const ledgerMonth = (now: Date): string => now.toISOString().slice(0, 7);
 
-/** The alert level of a meter from its count, allowance and the academy's own cap. */
+/**
+ * The alert level of a meter from its count, allowance and the academy's own cap (null = none; any
+ * number is a cap, 0 included: a cap of zero is reached before the first unit).
+ */
 export function usageState(used: number, included: number | null, cap: number | null): UsageState {
-  const ownCap = cap !== null && cap > 0 ? cap : null;
-  if (ownCap !== null && used >= ownCap) return "at_cap";
+  if (cap !== null && used >= cap) return "at_cap";
   if (included !== null && used > included) return "over";
   if (included !== null && included > 0 && used >= included) return "used_up";
-  const limit = ownCap !== null && (included === null || ownCap < included) ? ownCap : included;
+  const limit = cap !== null && (included === null || cap < included) ? cap : included;
   if (limit !== null && limit > 0 && used * 100 >= limit * NEAR_PERCENT) return "near";
   return "ok";
 }
@@ -152,6 +159,7 @@ function poolLine(
   unit: UsageUnit,
   pool: PoolCounts | null,
   catalogueAllowance: number,
+  zeroCapIsNone: boolean,
 ): UsageLedgerLineWire {
   const base = { key, unit, past: "packs" as const, notCounted: null, perUnitMinor: null };
   if (!pool)
@@ -166,15 +174,17 @@ function poolLine(
       state: null,
       amountMinor: 0,
     };
+  const cap =
+    pool.academyCap === null || (zeroCapIsNone && pool.academyCap <= 0) ? null : pool.academyCap;
   return {
     ...base,
     unread: false,
     used: pool.used,
     included: pool.allowance,
     over: over(pool.used, pool.allowance),
-    cap: pool.academyCap !== null && pool.academyCap > 0 ? pool.academyCap : null,
+    cap,
     packsLeft: pool.packsLeft,
-    state: usageState(pool.used, pool.allowance, pool.academyCap),
+    state: usageState(pool.used, pool.allowance, cap),
     amountMinor: 0,
   };
 }
@@ -224,7 +234,9 @@ export function usageLedger(
   });
   const ai = inputs.ai;
   if (!ai || ai.sidekick)
-    lines.push(poolLine("ai_credits", "credits", ai?.sidekick ?? null, allowances["ai.credits"]));
+    lines.push(
+      poolLine("ai_credits", "credits", ai?.sidekick ?? null, allowances["ai.credits"], false),
+    );
   if (!ai || ai.video)
     lines.push(
       poolLine(
@@ -232,6 +244,7 @@ export function usageLedger(
         "videos",
         ai?.video ?? null,
         Math.floor(allowances["video.footage_minutes"] / VIDEO_MINUTES_PER_UNIT),
+        true,
       ),
     );
   const storageIncluded = ACADEMY_PLANS[plan].storageBytes;

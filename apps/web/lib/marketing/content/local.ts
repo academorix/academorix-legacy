@@ -19,7 +19,6 @@
 import { LEGAL } from "./docs/legal";
 import { CORE_PAGES, SOLUTIONS_INDEX } from "./docs/pages";
 import { RESOURCES } from "./docs/resources";
-import { SAFETY_PAGES } from "./docs/safety";
 import { SITE_SETTINGS } from "./docs/site";
 import { LAND_DOCS } from "./docs/land";
 import { SPORT_DOCS } from "./docs/sports";
@@ -42,7 +41,7 @@ function withLand<K extends DocType>(type: K, base: readonly DocTypeMap[K][]): D
 }
 
 export const LOCAL_DOCS: { [K in DocType]: readonly DocTypeMap[K][] } = {
-  page: withLand("page", [...CORE_PAGES, ...SAFETY_PAGES, SOLUTIONS_INDEX]),
+  page: withLand("page", [...CORE_PAGES, SOLUTIONS_INDEX]),
   sport: withLand("sport", SPORT_DOCS),
   // every earlier role and organisation document was replaced by `docs/land/roles.ts`
   solution: withLand("solution", []),

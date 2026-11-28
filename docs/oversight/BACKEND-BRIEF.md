@@ -312,7 +312,8 @@ Found while finishing the web app; each is a fact the front end cannot fix.
 ## 12. What only the server can do (the real-use gate, 18 Nov 2026)
 
 The demo adapter cannot make these true; each is a requirement for `services/oversight`, written here so nobody believes
-the fixture already does it. No authority uses Oversight with real data until the lead has closed the gate in writing.
+the fixture already does it. No authority uses Oversight with real data until the lead has closed the gate in writing
+(`docs/oversight/REAL-USE-GATE.md`: the conditions, their owners and status, and the block the lead signs).
 
 - **Device proof and attestation.** A stamp's signature, the device's key and its attestation are self-reported in the
   demo (the demo's simulated proof is installed only in a demo build, `apps/oversight/src/demo/device-proofs.ts`). The

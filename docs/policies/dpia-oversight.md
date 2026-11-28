@@ -1,7 +1,8 @@
 # DPIA note: Oversight, the authorities' command centre
 
 Status: **DRAFT. Owner sign-off required, and the DPO's answers to the questions at the end, before any
-real official signs in or any real academy's figure is sent to an authority.** Today only the contract
+real official signs in or any real academy's figure is sent to an authority.** The real-use gate
+(`docs/oversight/REAL-USE-GATE.md`, condition 7 is this note's sign-off) stays closed until the lead signs it. Today only the contract
 and a demo exist (`packages/academorix/oversight-api`, `apps/oversight`): the demo runs on invented
 authorities, officials and academies and holds no real personal data. `services/oversight` is not built
 (its home and the authority principal are open: `REMAINING-TASKS.md` Oversight rows). This note is the

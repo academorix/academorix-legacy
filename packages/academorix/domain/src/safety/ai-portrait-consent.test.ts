@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { Id, Iso } from "../ids";
+import { parseId } from "../ids";
 import {
   AI_PORTRAIT_CONSENT_TEXT_VERSION,
   CONSENT_CENTER_KINDS,
@@ -22,20 +22,21 @@ import {
 // Media day (MD-2, ACA-1095): the separate "AI portrait" consent kind, with versioned wording that
 // is a draft until the owner and counsel have read it.
 
-const ath = "ath_x" as Id<"athlete">;
+const ath = parseId("athlete", "ath_x");
+const guardian = parseId("user", "usr_g");
 let n = 0;
 const entry = (
   kind: ConsentCenterKind,
   granted: boolean,
   textVersion: string | null = consentTextVersion(kind),
 ): ConsentEntry => ({
-  id: `cns_${n}` as ConsentEntry["id"],
+  id: `cns_${n}`,
   athleteId: ath,
   kind,
   granted,
-  by: "usr_g" as Id<"user">,
+  by: guardian,
   byName: "Guardian",
-  at: new Date(Date.UTC(2026, 10, 1, 0, n++)).toISOString() as Iso,
+  at: new Date(Date.UTC(2026, 10, 1, 0, n++)).toISOString(),
   note: null,
   textVersion,
 });

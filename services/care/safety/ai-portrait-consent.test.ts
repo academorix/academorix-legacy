@@ -13,7 +13,9 @@ let w: CareWorld;
 let adam: string;
 beforeAll(async () => {
   w = await careWorld("aip");
-  adam = w.u10.athletes[0]!;
+  const [first] = w.u10.athletes;
+  if (!first) throw new Error("the care world has no U10 athlete");
+  adam = first;
 });
 
 describe("the AI portrait consent while its wording is a draft", () => {
@@ -36,6 +38,6 @@ describe("the AI portrait consent while its wording is a draft", () => {
     const v = await safety.consentCenter({ athleteId: adam }, g);
     expect(v.current.ai_portrait.granted).toBe(false);
     expect(v.current.ai_portrait.at).toBeNull();
-    expect(v.history.some((h) => (h.kind as string) === "ai_portrait")).toBe(false);
+    expect(v.history.some((h) => h.kind === "ai_portrait")).toBe(false);
   });
 });

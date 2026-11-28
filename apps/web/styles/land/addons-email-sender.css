@@ -278,7 +278,7 @@
     padding: 20px 28px;
     border-radius: 18px;
     box-shadow:
-      0 0 0 1px var(--separator),
+      0 0 0 1px var(--border),
       0 2px 4px color-mix(in oklch, var(--ink) 8%, transparent),
       0 30px 50px -24px color-mix(in oklch, var(--ink) 52%, transparent);
   }

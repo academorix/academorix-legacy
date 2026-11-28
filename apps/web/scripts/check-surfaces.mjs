@@ -20,12 +20,17 @@
  *   ground-rule  a group framed top and bottom by hairlines (`border-block: 1px solid var(--separator |
  *                --border)`) with no surface fill: a content group ruled on the page's ground is a
  *                `ListGroup` / `Surface` instead;
- *   ruled-list   statement columns ruled on the ground: a list laid out in two or more grid columns whose
- *                items carry a top or bottom hairline and no surface fill (`.x > li { border-top: 1px solid
- *                var(--separator) }`): each statement is a surface instead;
+ *   ruled-list   statement columns ruled on the ground: a list laid out in two or more columns (any grid
+ *                of two or more tracks: `repeat(3, …)`, `1fr 1fr`, `auto-fill`; or CSS columns), in any
+ *                media context, whose items (`.x > li` or `.x li`) carry a top or bottom hairline and no
+ *                surface fill (`.x li { border-top: 1px solid var(--separator) }`): each statement is a
+ *                surface instead;
  *   separator-edge a surface (`background: var(--surface)`) whose edge is the hairline (`box-shadow: 0 0 0
- *                1px var(--separator)`, `border: 1px solid var(--separator)`): a surface has ONE `border`
- *                edge, the hairline divides rows inside it;
+ *                1px var(--separator)`, `border: 1px solid var(--separator)`, `border-color:
+ *                var(--separator)`): a surface has ONE `border` edge, the hairline divides rows inside it.
+ *                Read through the cascade: the fill may come from another rule for the same element (the
+ *                same selector, or a rule whose last compound is part of the edge's own, such as `.cap`
+ *                for `.hero .cap` or `.callout` for `[dir="rtl"] .callout`), in any hand-written sheet;
  *   bare-points  (components) a list of points, each with a heading, on the page's ground: a `<ul>` or
  *                `<ol>` styled by utility classes alone whose rows hold a heading and are no surface
  *                either; it is a `ListGroup` (or each point a `Surface`) instead. A list styled by its
@@ -65,7 +70,152 @@ const SURFACE_FILL = /var\(--(surface|ld-frame-ground)\)/;
 const ROW_RULE = /^border-(top|bottom|block-start|block-end)$/;
 const SEPARATOR_RING = /(^|,)\s*(inset\s+)?0\s+0\s+0\s+[\d.]+px\s+var\(--separator\)/;
 const SEPARATOR_BORDER = /^[\d.]+px\s+solid\s+var\(--separator\)$/;
-const COLUMNS = /repeat\(\s*([2-9]|\d{2,}|auto-fit|auto-fill)\s*,/;
+
+/** The top-level parts of a CSS value, split on whitespace outside parentheses. */
+const topLevel = (value) => {
+  const out = [];
+  let depth = 0;
+  let cur = "";
+  for (const c of value) {
+    if (c === "(") depth++;
+    else if (c === ")") depth--;
+    if (depth === 0 && /\s/.test(c)) {
+      if (cur) out.push(cur);
+      cur = "";
+    } else cur += c;
+  }
+  if (cur) out.push(cur);
+  return out;
+};
+
+/**
+ * Whether a list's layout lays its items out in two or more columns: a grid of two or more tracks
+ * (`repeat(2, …)`, `repeat(auto-fill, …)`, `1fr 1fr`, `minmax(0, 7fr) minmax(0, 5fr)`) or CSS columns.
+ */
+export function multiColumn(layout) {
+  const count = Number.parseInt(layout["column-count"] ?? "", 10);
+  if (count >= 2) return true;
+  if (topLevel(layout.columns ?? "").some((p) => /^\d+$/.test(p) && Number(p) >= 2)) return true;
+  const cols = (layout["grid-template-columns"] ?? "").replace(/\[[^\]]*\]/g, " ").trim();
+  if (!cols || /^(none|subgrid|masonry|inherit|initial|unset)$/.test(cols)) return false;
+  let tracks = 0;
+  for (const part of topLevel(cols)) {
+    const rep = /^repeat\(\s*([^,]+?)\s*,(.*)\)$/s.exec(part);
+    if (!rep) {
+      tracks += 1;
+      continue;
+    }
+    if (/^auto-(fill|fit)$/.test(rep[1])) return true;
+    tracks += (Number.parseInt(rep[1], 10) || 0) * Math.max(1, topLevel(rep[2].trim()).length);
+  }
+  return tracks >= 2;
+}
+
+/** A selector split into what comes before its last compound and the last compound's simple parts. */
+const LAST_COMPOUND = (selector) => {
+  const s = selector.replace(/\s+/g, " ").trim();
+  let depth = 0;
+  let from = 0;
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (c === "(" || c === "[") depth++;
+    else if (c === ")" || c === "]") depth--;
+    else if (depth === 0 && (c === " " || c === ">" || c === "+" || c === "~")) from = i + 1;
+  }
+  const last = s.slice(from).trim();
+  const simple =
+    last.match(/::?[\w-]+(\((?:[^()]|\([^()]*\))*\))?|\[[^\]]*\]|[.#]?[\w-]+|\*/g) ?? [];
+  return {
+    anc: s
+      .slice(0, from)
+      .replace(/[\s>+~]+$/, "")
+      .trim(),
+    simple,
+  };
+};
+
+/**
+ * The selectors that give an element the surface fill, in one or more stylesheets: `{ anc, simple }`
+ * per selector of a rule that sets `background: var(--surface)` (keyframes left out).
+ * @param {string[]} sheets
+ */
+export function surfaceFills(sheets) {
+  const out = [];
+  for (const css of sheets) {
+    if (isGenerated(css)) continue;
+    parse(css).walkRules((r) => {
+      if (inKeyframes(r) || !filled(declsOf(r))) return;
+      for (const sel of r.selectors) out.push(LAST_COMPOUND(sel));
+    });
+  }
+  return out;
+}
+
+/**
+ * The classes written together on one element in the components: class → the classes beside it (a
+ * name built in a template, `ig-logo-${size}`, is the pattern `ig-logo-*`).
+ * @param {string[]} texts component sources
+ */
+export function classesTogether(texts) {
+  const out = new Map();
+  for (const text of texts) {
+    for (const m of text.matchAll(/className=/g)) {
+      const i = m.index + m[0].length;
+      let expr = "";
+      if (text[i] === '"') expr = text.slice(i, text.indexOf('"', i + 1) + 1);
+      else if (text[i] === "{") {
+        let depth = 0;
+        for (let j = i; j < text.length; j++) {
+          if (text[j] === "{") depth++;
+          else if (text[j] === "}" && --depth === 0) {
+            expr = text.slice(i, j + 1);
+            break;
+          }
+        }
+      }
+      const names = [...expr.replace(/\$\{[^}]*\}/g, "*").matchAll(/(["'`])([^"'`]*)\1/g)]
+        .flatMap((q) => q[2].split(/\s+/))
+        .filter((n) => /^-?[A-Za-z_][\w*-]*$/.test(n));
+      for (const n of names) {
+        if (n.includes("*")) continue;
+        const beside = out.get(n) ?? new Set();
+        for (const o of names) if (o !== n) beside.add(o);
+        out.set(n, beside);
+      }
+    }
+  }
+  return out;
+}
+
+/** Whether class `c` is written beside class `k` on some element (`k` may match a `name-*` pattern). */
+const besides = (together, c, k) => {
+  const set = together.get(c);
+  if (!set) return false;
+  if (set.has(k)) return true;
+  return [...set].some((p) => p.endsWith("*") && k.startsWith(p.slice(0, -1)));
+};
+
+/**
+ * Whether a fill rule reaches an element: its last compound is part of the element's (a class of it
+ * may instead be one the components write beside one of the element's classes), and its ancestors
+ * are none or the element's own.
+ */
+const fillReaches = (fill, sel, together) => {
+  const el = LAST_COMPOUND(sel);
+  const classes = el.simple.filter((x) => x.startsWith("."));
+  return (
+    fill.simple.some((x) => x.startsWith(".")) &&
+    fill.simple.every(
+      (x) =>
+        el.simple.includes(x) ||
+        (x.startsWith(".") && classes.some((k) => besides(together, x.slice(1), k.slice(1)))),
+    ) &&
+    (fill.anc === "" || fill.anc === el.anc)
+  );
+};
+
+/** One side's border (`border-bottom`, `border-inline-start` …): a row rule, not an edge. */
+const ONE_SIDE = /^border-(top|bottom|left|right|block|inline)(-(start|end))?$/;
 
 /** The declarations of a rule, by property (the last one wins, as in the cascade). */
 const declsOf = (rule) =>
@@ -83,13 +233,17 @@ const inKeyframes = (node) => {
 };
 
 /**
- * Problems in one stylesheet's text: `{ rule, line, selector, text }`.
+ * Problems in one stylesheet's text: `{ rule, line, selector, text }`. `fills` are the surface fills of
+ * the other hand-written sheets (`surfaceFills`), so a fill set in another sheet is read too.
  * @param {string} css
+ * `together` the classes the components write on one element (`classesTogether`).
+ * @param {{ fills?: { anc: string, simple: string[] }[], together?: Map<string, Set<string>> }} [options]
  */
-export function checkCss(css) {
+export function checkCss(css, { fills = [], together = new Map() } = {}) {
   if (isGenerated(css)) return [];
   const out = [];
   const root = parse(css);
+  const allFills = [...surfaceFills([css]), ...fills];
   root.walkDecls((d) => {
     const rule = d.parent && d.parent.type === "rule" ? d.parent : null;
     const selector = rule ? rule.selector : "";
@@ -114,10 +268,20 @@ export function checkCss(css) {
     if (d.prop === "border-block" && HAIRLINE.test(d.value.trim()) && !filled(own)) {
       hit("ground-rule");
     }
+    const sideOnly =
+      Object.keys(own).some((p) => ONE_SIDE.test(p)) &&
+      !["border", "border-width", "border-style"].some((p) => p in own);
     const edge =
       (d.prop === "box-shadow" && SEPARATOR_RING.test(d.value.trim())) ||
-      (d.prop === "border" && SEPARATOR_BORDER.test(d.value.trim()));
-    if (edge && filled(own)) hit("separator-edge");
+      (d.prop === "border" && SEPARATOR_BORDER.test(d.value.trim())) ||
+      (d.prop === "border-color" && /var\(--separator\)/.test(d.value) && !sideOnly);
+    // the rule's own fill wins over another rule's (a tinted tray on a surface class is no surface)
+    const ownFill = own.background ?? own["background-color"];
+    const surface =
+      filled(own) ||
+      (ownFill === undefined &&
+        rule.selectors.some((sel) => allFills.some((f) => fillReaches(f, sel, together))));
+    if (edge && surface) hit("separator-edge");
   });
   out.push(...ruledLists(root));
   return out;
@@ -157,24 +321,37 @@ function ruledLists(root) {
     }
   });
   const out = [];
+  const seen = new Set();
   for (const [key, byCtx] of merged) {
-    const list = /^(.*\S)\s*>\s*li$/.exec(key)?.[1];
-    if (!list) continue;
+    // the list's items: `.x > li` or `.x li` (a sibling rule `li + li` is not an item's own rule)
+    const list = /^(.*?\S)\s*(?:>\s*)?li(?::[\w-]+(?:\([^)]*\))?)*$/.exec(key)?.[1];
+    if (!list || /[+~]$/.test(list)) continue;
+    const lists = merged.get(list);
+    if (!lists) continue;
+    const base = byCtx.get("")?.decls ?? {};
     for (const [ctx, item] of byCtx) {
-      if (filled(item.decls)) continue;
-      const prop = Object.keys(item.decls).find(
-        (p) => ROW_RULE.test(p) && HAIRLINE.test(item.decls[p]),
-      );
-      if (!prop) continue;
-      const lists = merged.get(list);
-      const layout = { ...lists?.get("")?.decls, ...lists?.get(ctx)?.decls };
-      if (!COLUMNS.test(layout["grid-template-columns"] ?? "") || filled(layout)) continue;
-      out.push({
-        rule: "ruled-list",
-        line: item.lines[prop],
-        selector: item.selector,
-        text: `${prop}: ${item.decls[prop]}`,
-      });
+      // a rule without a media condition applies in every context the list has; one under a
+      // condition applies in that context only
+      const contexts = ctx === "" ? [...lists.keys()] : [ctx];
+      for (const at of contexts) {
+        const decls = { ...base, ...(ctx === "" ? byCtx.get(at)?.decls : item.decls) };
+        if (filled(decls)) continue;
+        const prop = Object.keys(item.decls).find(
+          (p) => ROW_RULE.test(p) && HAIRLINE.test(decls[p] ?? ""),
+        );
+        if (!prop) continue;
+        const layout = { ...lists.get("")?.decls, ...lists.get(at)?.decls };
+        if (!multiColumn(layout) || filled(layout)) continue;
+        const id = `${item.selector}:${item.lines[prop]}`;
+        if (seen.has(id)) continue;
+        seen.add(id);
+        out.push({
+          rule: "ruled-list",
+          line: item.lines[prop],
+          selector: item.selector,
+          text: `${prop}: ${item.decls[prop]}`,
+        });
+      }
     }
   }
   return out;
@@ -295,17 +472,18 @@ function walk(dir, exts, files = []) {
 export function scan(web = WEB) {
   const out = [];
   const sheets = walk(join(web, "styles"), [".css"]).map((f) => [f, readFileSync(f, "utf8")]);
+  const fills = surfaceFills(sheets.map(([, css]) => css));
+  const components = ["components", "app"].flatMap((top) =>
+    walk(join(web, top), [".tsx", ".ts"]).map((f) => [f, readFileSync(f, "utf8")]),
+  );
+  const together = classesTogether(components.map(([, text]) => text));
   for (const [f, css] of sheets) {
-    for (const p of checkCss(css)) out.push({ file: relative(web, f), ...p });
+    for (const p of checkCss(css, { fills, together })) out.push({ file: relative(web, f), ...p });
   }
   const classes = classesOf(sheets.map(([, css]) => css));
-  for (const top of ["components", "app"]) {
-    for (const f of walk(join(web, top), [".tsx", ".ts"])) {
-      const rel = relative(web, f);
-      for (const p of checkTsx(readFileSync(f, "utf8"), rel, classes)) {
-        out.push({ file: rel, ...p });
-      }
-    }
+  for (const [f, text] of components) {
+    const rel = relative(web, f);
+    for (const p of checkTsx(text, rel, classes)) out.push({ file: rel, ...p });
   }
   return out;
 }

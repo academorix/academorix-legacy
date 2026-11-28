@@ -11,7 +11,16 @@ import { dirname, resolve } from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { checkCss, checkTsx, classesOf, isGenerated, scan } from "./check-surfaces.mjs";
+import {
+  checkCss,
+  checkTsx,
+  classesOf,
+  classesTogether,
+  isGenerated,
+  multiColumn,
+  scan,
+  surfaceFills,
+} from "./check-surfaces.mjs";
 
 const web = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (p) => readFileSync(resolve(web, p), "utf8");
@@ -124,6 +133,98 @@ describe("check-surfaces: must-fail cases", () => {
     assert.deepEqual(
       rules(checkCss(".c { border: 1px solid var(--separator); background: var(--surface); }")),
       ["separator-edge"],
+    );
+  });
+
+  it("fails a hairline edge whose surface fill comes from another rule (the cascade)", () => {
+    const ring = "box-shadow: 0 0 0 1px var(--separator);";
+    assert.deepEqual(
+      rules(checkCss(`.c{background:var(--surface)} .c{${ring}}`)),
+      ["separator-edge"],
+      "the same selector, filled by an earlier rule",
+    );
+    assert.deepEqual(
+      rules(checkCss(`.cap { background: var(--surface); } .hero .cap { ${ring} }`)),
+      ["separator-edge"],
+      "the element's own class filled on its own",
+    );
+    assert.deepEqual(
+      rules(
+        checkCss(
+          `.co { background: var(--surface); } [dir="rtl"] .co { box-shadow: inset 0 0 0 1px var(--separator), inset -6px 0 0 var(--accent); }`,
+        ),
+      ),
+      ["separator-edge"],
+      "a right-to-left twin of a filled surface",
+    );
+    assert.deepEqual(
+      rules(
+        checkCss(`.c { ${ring} }`, { fills: surfaceFills([".c { background: var(--surface); }"]) }),
+      ),
+      ["separator-edge"],
+      "a fill set in another stylesheet",
+    );
+    const together = classesTogether([
+      'export const T = ({ size }) => <span className={cn("logo", `logo-${size}`, "has-mark")} />;',
+    ]);
+    assert.deepEqual(
+      rules(checkCss(`.logo { background: var(--surface); } .logo-xl { ${ring} }`, { together })),
+      ["separator-edge"],
+      "a class the components write beside the filled one, on the same element",
+    );
+  });
+
+  it("fails a surface edged by border-color: var(--separator)", () => {
+    assert.deepEqual(
+      rules(
+        checkCss(
+          ".c { border: 1px solid; border-color: var(--separator); background: var(--surface); }",
+        ),
+      ),
+      ["separator-edge"],
+    );
+    assert.deepEqual(
+      rules(checkCss(".c { background: var(--surface); } .c { border-color: var(--separator); }")),
+      ["separator-edge"],
+      "the fill in another rule",
+    );
+  });
+
+  it("fails ruled statement columns in any multi-column layout, descendant items and @media columns", () => {
+    const hair = "border-top: 1px solid var(--separator);";
+    for (const [cols, why] of [
+      ["1fr 1fr", "two tracks written out"],
+      ["repeat(auto-fill, minmax(150px, 1fr))", "auto-fill"],
+      ["minmax(0, 7fr) minmax(0, 5fr)", "two minmax tracks"],
+    ]) {
+      assert.deepEqual(
+        rules(
+          checkCss(`.l { display: grid; grid-template-columns: ${cols}; } .l > li { ${hair} }`),
+        ),
+        ["ruled-list"],
+        why,
+      );
+    }
+    assert.deepEqual(
+      rules(
+        checkCss(`.l { display: grid; grid-template-columns: repeat(3, 1fr); } .l li { ${hair} }`),
+      ),
+      ["ruled-list"],
+      "a descendant item rule (`.l li`)",
+    );
+    assert.deepEqual(
+      rules(
+        checkCss(
+          `.l { display: grid; } @media (min-width: 900px) { .l { grid-template-columns: repeat(2, minmax(0, 1fr)); } } .l > li { border-bottom: 1px solid var(--separator); }`,
+        ),
+      ),
+      ["ruled-list"],
+      "columns set only inside @media",
+    );
+    assert.deepEqual(
+      rules(checkCss(`.l { columns: 2; } .l li { ${hair} }`)),
+      ["ruled-list"],
+      "CSS columns",
     );
   });
 
@@ -259,6 +360,31 @@ describe("check-surfaces: the passing shapes", () => {
       [],
       "a later rule that drops the hairline wins",
     );
+    assert.deepEqual(
+      checkCss(
+        ".c { background: var(--surface); } .c.tray { background: var(--ld-tint); box-shadow: inset 0 0 0 1px var(--separator); }",
+      ),
+      [],
+      "a rule's own tint fill wins over the surface of another rule",
+    );
+    assert.deepEqual(
+      checkCss(
+        ".c { background: var(--surface); } .c { border-bottom: 1px solid; border-color: var(--separator); }",
+      ),
+      [],
+      "one side's hairline coloured by border-color is a row rule",
+    );
+    assert.deepEqual(
+      checkCss(
+        ".l { display: grid; grid-template-columns: minmax(0, 1fr); } .l li { border-top: 1px solid var(--separator); }",
+      ),
+      [],
+      "one column of rows",
+    );
+    assert.equal(multiColumn({ "grid-template-columns": "[a] 1fr [b] 2fr" }), true);
+    assert.equal(multiColumn({ "grid-template-columns": "repeat(1, 1fr)" }), false);
+    assert.equal(multiColumn({ "grid-template-columns": "repeat(2, 1fr 2fr)" }), true);
+    assert.equal(multiColumn({ "grid-template-columns": "none" }), false);
     assert.deepEqual(checkCss(".dark { --default-hover: oklch(0.3 0 0); }"), [], "a theme token");
   });
 

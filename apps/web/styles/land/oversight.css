@@ -1013,7 +1013,7 @@
     gap: 24px;
   }
   .ov-form {
-    box-shadow: 0 0 0 1px var(--separator);
+    box-shadow: 0 0 0 1px var(--border);
   }
   @media (max-width: 639px) {
     .ov-form {

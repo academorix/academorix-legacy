@@ -1072,23 +1072,28 @@
       gap: var(--ld-col-gap, 48px);
     }
   }
+  /* each entry is a surface with one edge, a gap between them (ui.md "Surfaces": no list ruled on the
+     ground) */
   .co-toc {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 12px;
     margin: 0;
     padding: 0;
     list-style: none;
-    border-top: 1px solid var(--separator);
   }
   .co-toc li {
-    border-bottom: 1px solid var(--separator);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
   }
   .co-toc-link {
     display: flex;
     align-items: baseline;
     gap: 10px;
     min-height: 44px;
-    padding: 12px 4px;
+    padding-block: 12px;
+    padding-inline: 16px;
     color: var(--foreground);
     font-weight: 600;
     text-decoration: none;

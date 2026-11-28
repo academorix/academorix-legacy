@@ -442,6 +442,30 @@
   background: color-mix(in oklab, #000 28%, transparent);
   pointer-events: none;
 }
+/* the drawer slides in from the inline end and its scrim fades in (ui.md 5g.11 "Entrances and
+   scroll-linked moves", owner round 2): motion-sprint on ease-burst, transform and opacity only,
+   mirrored in right to left; still under reduced motion */
+@media (prefers-reduced-motion: no-preference) {
+  .ld-ex-drawer {
+    animation: ld-ex-drawer-in var(--motion-sprint, 280ms) var(--ease-burst, ease-out) backwards;
+  }
+  .ld-ex-scrim {
+    animation: ld-ex-scrim-in var(--motion-sprint, 280ms) var(--ease-burst, ease-out) backwards;
+  }
+}
+@keyframes ld-ex-drawer-in {
+  from {
+    translate: var(--ld-ex-from, 100%) 0;
+  }
+}
+@keyframes ld-ex-scrim-in {
+  from {
+    opacity: 0;
+  }
+}
+:where([dir="rtl"]) .ld-ex-drawer {
+  --ld-ex-from: -100%;
+}
 .ld-ex-drawer {
   position: absolute;
   inset-block: 0;

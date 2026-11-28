@@ -1489,6 +1489,45 @@
   }
 }
 
+/* ══ The layer story on the scroll (ui.md 5g.11 "Entrances and scroll-linked moves", owner round 2) ══
+   "Apart → Together → One board": as the row crosses the screen, the "Together" stack closes from
+   the apart pose into its own (`--p` 0 to 1, read by stack.tsx's `to`) and the board after it
+   settles in. Scroll-driven (`animation-timeline: view()`), no script, transform and opacity only.
+   Without scroll timelines, or under reduced motion, none of this applies and `--p` rests at 1: every
+   state is drawn finished, exactly as the server renders it. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .csl-states .csl-close {
+      animation: csl-close linear both;
+      animation-timeline: view();
+      animation-range: entry 20% cover 50%;
+    }
+    .csl-states .csl-settle {
+      animation: csl-settle linear both;
+      animation-timeline: view();
+      animation-range: entry 20% cover 45%;
+    }
+  }
+}
+@keyframes csl-close {
+  from {
+    --p: 0;
+  }
+  to {
+    --p: 1;
+  }
+}
+@keyframes csl-settle {
+  from {
+    opacity: 0.35;
+    translate: 0 24px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
 /* ══ Scroll scrub of the hero (owner, 16 Nov: "scrollable to combine or separate the layers") ═════
    Only where scripting is on (`@media (scripting: enabled)`), without reduced motion and on a screen
    tall enough to pin. The server draws the COMBINED board (`--sp` unset reads as 0) in the same boxes

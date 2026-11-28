@@ -14,15 +14,28 @@ const APART: Pose = { w: W, h: H, cx: 192, cy: 214, rx: 55, rz: -40, s: 0.431, g
 const TOGETHER: Pose = { w: W, h: H, cx: 192, cy: 167, rx: 30, rz: -16, s: 0.56, gap: 20 };
 
 /**
+ * The two stacks of the story: "Apart" stands still; "Together" starts apart and closes up into its
+ * own pose as it crosses the screen (`to`, driven by the scroll in CSS).
+ */
+const STACKS = [
+  { pose: APART, to: undefined },
+  { pose: APART, to: TOGETHER },
+] as const;
+
+/**
  * `studioScrollStates` — "From layers to the board you use" (board LandCoachStudioLayersP1): the
  * stack apart, the layers closed up, and the drill as one flat board in Coach Studio (a light
- * cropped frame in its tray). Stills; a state marked `phone: false` is left out on a phone, and the
- * numbers follow what is shown.
+ * cropped frame in its tray); a state marked `phone: false` is left out on a phone, and the numbers
+ * follow what is shown.
+ *
+ * Motion (ui.md 5g.11 "Entrances and scroll-linked moves", owner round 2): as the row crosses the
+ * screen the "Together" stack closes from apart into its pose and the board settles in, on the
+ * page's scroll (`animation-timeline: view()`, styles/land/coach-studio.css), no script. Without
+ * scroll timelines or under reduced motion every state is drawn finished.
  */
 export function StudioScrollStates({ section, doc }: SectionProps<StudioScrollStatesSection>) {
   const id = section.anchor ?? section._key;
   const sport = sportOf(doc, section.sport);
-  const poses = [APART, TOGETHER];
 
   return (
     <Section
@@ -49,16 +62,18 @@ export function StudioScrollStates({ section, doc }: SectionProps<StudioScrollSt
         {section.states.map((s, i) => (
           <li key={s.title}>
             <figure className="csl-state">
-              {i < 2 && sport ? (
+              {sport && STACKS[i] ? (
                 <Stack
                   board={sport.board}
+                  className={STACKS[i].to ? "csl-close" : undefined}
                   label={s.label}
                   layers={sport.layers}
-                  pose={poses[i]!}
+                  pose={STACKS[i].pose}
+                  to={STACKS[i].to}
                   uid={`${id}-${i}`}
                 />
               ) : (
-                <LiveMoment className="csl-flatfr">
+                <LiveMoment className="csl-flatfr csl-settle">
                   <Shot caption={false} shot={section.shot} sizes="384px" tray />
                 </LiveMoment>
               )}

@@ -122,6 +122,13 @@ export interface StackProps {
   mirror?: boolean;
   /** Collapse into this flat pose as `--p` goes to 1 (the hero). */
   settle?: Settle;
+  /**
+   * Close from `pose` into this one as `--p` goes from 0 to 1 (centre, tilt, scale and the gap
+   * between planes): the layer story's "Together", closed up by the page's scroll (ui.md 5g.11
+   * "Entrances and scroll-linked moves"). `--p` rests at 1, so without the scroll timeline, or under
+   * reduced motion, the stack stands in this pose. Not with `settle` or `lift`.
+   */
+  to?: Pose;
   /** Drawn under the stack and over it (the editor bar). */
   under?: ReactNode;
   over?: ReactNode;
@@ -148,6 +155,7 @@ export function Stack({
   labels = "none",
   tags,
   settle: flatGiven,
+  to,
   under,
   over,
   label,
@@ -166,18 +174,22 @@ export function Stack({
   const zOf = (i: number) => i * pose.gap + (i === liftAt ? liftBy : 0);
   const isHidden = (k: StudioLayerKey) => hidden.includes(k);
 
+  // the pose `--p` = 1 stands in: the flat board (hero), the closed-up stack (`to`), or the pose itself
+  const end = settle ? null : (to ?? pose);
   const iso = {
     "--ax": q(pose.cx),
     "--ay": q(pose.cy),
-    "--bx": settle ? q(settle.x) : q(pose.cx),
-    "--by": settle ? `calc(${q(settle.y)} + ${settle.ypx}px)` : q(pose.cy),
+    "--bx": settle ? q(settle.x) : q(end?.cx ?? pose.cx),
+    "--by": settle ? `calc(${q(settle.y)} + ${settle.ypx}px)` : q(end?.cy ?? pose.cy),
     "--rx": `${pose.rx}deg`,
     "--rz": `${pose.rz}deg`,
-    "--rx2": settle ? "0deg" : `${pose.rx}deg`,
-    "--rz2": settle ? "0deg" : `${pose.rz}deg`,
+    "--rx2": settle ? "0deg" : `${end?.rx ?? pose.rx}deg`,
+    "--rz2": settle ? "0deg" : `${end?.rz ?? pose.rz}deg`,
     "--s": pose.s,
-    "--s2": settle ? r1(settle.s * 1000) / 1000 : pose.s,
+    "--s2": settle ? r1(settle.s * 1000) / 1000 : (end?.s ?? pose.s),
   } as CSSProperties;
+  /** How far plane `i` moves as `--p` goes to 1 when the stack closes up (`to`). */
+  const closeBy = (i: number) => (to && !settle && liftAt < 0 ? i * (to.gap - pose.gap) : 0);
 
   const planes = layers.map((l, i) => {
     const z = zOf(i);
@@ -185,7 +197,7 @@ export function Stack({
     const style = {
       "--i": i,
       "--z0": settle ? q(z) : i === liftAt ? q(z - liftBy) : q(z),
-      "--dz": settle ? q(-z) : i === liftAt ? q(liftBy) : "0cqw",
+      "--dz": settle ? q(-z) : i === liftAt ? q(liftBy) : q(closeBy(i)),
       insetInlineStart: q(-PW / 2),
       top: q(-PH / 2),
       width: q(PW),

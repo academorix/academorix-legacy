@@ -10,6 +10,8 @@
  * 2. Studio hero: the Night band is an inset panel with the same gap under the product bar as below
  *    it, the standard section padding inside, and the sport tabs at the head gap from the buttons.
  * 3. Studio layers: bright layer edges and labels, a lifted surface, one lime active layer.
+ * 4. Motion, all static under reduced motion: the Studio layer story closes on the scroll, the
+ *    mockups' drawer slides in and their KPIs count up, hero cards enter gently.
  */
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, statSync } from "node:fs";
@@ -253,5 +255,116 @@ describe("3 · Studio layers read on the Night stage", () => {
     const heroSrc = read("components/land/sections/coach-studio/hero.tsx");
     assert.match(heroSrc, /const ACTIVE: StudioLayerKey = "runs"/);
     assert.equal(heroSrc.match(/active=\{ACTIVE\}/g)?.length, 2, "desktop and phone stacks");
+  });
+});
+
+const motionCss = rulesOf(read("styles/land/motion.css"));
+const frameCss = rulesOf(read("styles/land/live-frame.css"));
+const NO_PREF = "@media (prefers-reduced-motion: no-preference)";
+
+/** Every rule matching `test` that animates must sit inside the no-preference query. */
+function animatesOnlyWithMotion(rules, test, what) {
+  const moving = rules.filter(
+    (r) => test(r.selector) && (r.decls.animation || r.decls["animation-name"]),
+  );
+  assert.ok(moving.length >= 1, `${what} animates`);
+  for (const r of moving)
+    assert.ok(r.at.includes(NO_PREF), `${r.selector}: still under reduced motion`);
+  return moving;
+}
+
+describe("4 · motion, static under reduced motion", () => {
+  it("closes the Together stack from apart into its pose; --p rests at the finished pose", async () => {
+    const { createElement: h } = await import("react");
+    const { renderToString } = await import("react-dom/server");
+    const { Stack } = await mod("components/land/sections/coach-studio/stack.tsx");
+    const section = await sectionOf(
+      "lib/marketing/content/docs/land/coach-studio.ts",
+      "/product/coach-studio",
+      "states",
+    );
+    const hero = await sectionOf(
+      "lib/marketing/content/docs/land/coach-studio.ts",
+      "/product/coach-studio",
+      "hero",
+    );
+    const sport = hero.sports.find((s) => s.key === section.sport) ?? hero.sports[0];
+    const APART = { w: 384, h: 300, cx: 192, cy: 214, rx: 55, rz: -40, s: 0.431, gap: 60 };
+    const TOGETHER = { w: 384, h: 300, cx: 192, cy: 167, rx: 30, rz: -16, s: 0.56, gap: 20 };
+    const base = { board: sport.board, label: "x", layers: sport.layers, pose: APART, uid: "m" };
+    const still = renderToString(h(Stack, base));
+    const closing = renderToString(h(Stack, { ...base, to: TOGETHER, className: "csl-close" }));
+    assert.doesNotMatch(still, /--dz:\s*-/, "a still stack does not move its planes");
+    assert.match(closing, /--dz:\s*-\d/, "the planes close up as --p goes to 1");
+    assert.match(closing, /--rx2:\s*30deg/, "and the tilt ends at Together's");
+    assert.match(closing, /class="csl-stage dark csl-close"/);
+    const states = read("components/land/sections/coach-studio/states.tsx");
+    assert.match(states, /\{ pose: APART, to: TOGETHER \}/);
+    assert.doesNotMatch(states, /\]!/, "no non-null assertion");
+
+    const close = animatesOnlyWithMotion(
+      studioCss,
+      (s) => /\.csl-(close|settle)\b/.test(s),
+      "the layer story",
+    );
+    for (const r of close) {
+      assert.ok(
+        r.at.some((a) => a.includes("animation-timeline: view()")),
+        `${r.selector}: scroll timelines only`,
+      );
+      assert.equal(r.decls["animation-timeline"], "view()");
+    }
+    const css = read("styles/land/coach-studio.css");
+    assert.match(
+      css,
+      /@property --p \{[^}]*initial-value: 1;/,
+      "at rest the stack stands closed (finished)",
+    );
+    assert.match(css, /@keyframes csl-close \{\s*from \{\s*--p: 0;\s*\}\s*to \{\s*--p: 1;/);
+  });
+
+  it("slides the mockups' drawer in from the inline end, mirrored, and fades its scrim", () => {
+    animatesOnlyWithMotion(
+      frameCss,
+      (s) => /^\.ld-ex-(drawer|scrim)$/.test(s.trim()),
+      "the drawer",
+    );
+    assert.equal(
+      rule(frameCss, ':where([dir="rtl"]) .ld-ex-drawer').decls["--ld-ex-from"],
+      "-100%",
+    );
+    const css = read("styles/land/live-frame.css");
+    assert.match(
+      css,
+      /@keyframes ld-ex-drawer-in \{\s*from \{\s*translate: var\(--ld-ex-from, 100%\) 0;/,
+    );
+  });
+
+  it("counts the owner mockup's KPIs up through the kit, the value at once without motion", async () => {
+    const src = read("components/land/sections/home/ai-sidekick/demo-owner.tsx");
+    assert.equal(src.match(/<CountUp\b/g)?.length, 3, "the three KPI figures");
+    assert.match(src, /import \{ CountUp \} from "@\/components\/land\/kit\/count-up"/);
+    assert.doesNotMatch(src, /<b className="aiso-mono">\{money\(/, "no KPI drawn still");
+    const count = read("components/land/kit/count-up.tsx");
+    assert.match(count, /matchMedia\("\(prefers-reduced-motion: reduce\)"\)\.matches\) return;/);
+    const { createElement: h } = await import("react");
+    const { renderToString } = await import("react-dom/server");
+    const { CountUp } = await mod("components/land/kit/count-up.tsx");
+    const html = renderToString(
+      h(CountUp, { as: "b", format: (n) => `AED ${n / 100}`, value: 1234500 }),
+    );
+    assert.match(html, /AED 12345/, "the server draws the value itself");
+  });
+
+  it("brings hero cards in gently, once, only with motion allowed", () => {
+    const moving = animatesOnlyWithMotion(
+      motionCss,
+      (s) => s.includes(".ld-hero-cards > *") || s.includes(".hx-card, .hx-chip"),
+      "hero cards",
+    );
+    assert.match(moving[0].decls.animation, /ld-hero-card-in var\(--motion-sweep/);
+    assert.doesNotMatch(moving[0].decls.animation, /infinite/, "never a loop");
+    const css = read("styles/land/motion.css");
+    assert.match(css, /@keyframes ld-hero-card-in \{\s*from \{\s*opacity: 0;\s*translate: 0 12px;/);
   });
 });

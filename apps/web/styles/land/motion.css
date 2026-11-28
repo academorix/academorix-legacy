@@ -1560,3 +1560,34 @@
 .mk-cat-foot {
   margin-block-start: 24px;
 }
+
+/* ── Hero cards: a gentle entrance on load (ui.md 5g.11 "Entrances and scroll-linked moves", owner
+   round 2) ─────────────────────────────────────────────────────────────────────────────────────────
+   The cards a hero's picture is made of rise 12 px and fade in once, motion-sweep on ease-burst, 80 ms
+   apart, after the scene's own wipe: a group marked `ld-hero-cards` (the coaching hero's holo cards),
+   and the lifted cards and chip of a captured module hero (`.hx-card`, `.hx-chip`). CSS only, so it
+   plays from the first paint and never replays after hydration; nothing moves under reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .ld-hero-cards > *,
+  .mod-hero .axl :is(.hx-card, .hx-chip) {
+    animation: ld-hero-card-in var(--motion-sweep, 420ms) var(--ease-burst, ease-out)
+      calc(var(--motion-sweep, 420ms) + var(--ld-hc-i, 0) * 80ms) backwards;
+  }
+  .ld-hero-cards > :nth-child(2),
+  .mod-hero .axl .hx-card ~ :is(.hx-card, .hx-chip) {
+    --ld-hc-i: 1;
+  }
+  .ld-hero-cards > :nth-child(3),
+  .mod-hero .axl .hx-card ~ .hx-card ~ :is(.hx-card, .hx-chip) {
+    --ld-hc-i: 2;
+  }
+  .ld-hero-cards > :nth-child(n + 4) {
+    --ld-hc-i: 3;
+  }
+}
+@keyframes ld-hero-card-in {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+}

@@ -8,6 +8,10 @@
  * last one lands), streams its answer, shows a result block, then a "Needs your yes" card with
  * Approve, Edit and Not now; approving shows a toast. Pills and rows carry words, never colour only.
  *
+ * The three KPI figures over the table count up once on arrival through the kit's `CountUp` (whole
+ * minor units through `formatPrice`; the value at once under reduced motion; ui.md 5g.11 "Entrances
+ * and scroll-linked moves", owner round 2).
+ *
  * Motion (ui.md 5g.11, ACA-2385): the shell decides `playing` from the one in-view rule. The script
  * advances through one timer made inside an effect keyed on `playing` and the script position, so a
  * pause holds the frame. Reduced motion (and the server render) shows the finished answer; the chips,
@@ -20,6 +24,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
 import { AiMark } from "@/components/land/brand/ai-mark";
+import { CountUp } from "@/components/land/kit/count-up";
 import { LOCALE_META, type Locale } from "@/lib/i18n/locale";
 import type { OwnerActionCopy, OwnerCopy } from "@/lib/marketing/content/ai-sidekick-owner";
 import { formatAmount, formatPrice } from "@/lib/marketing/prices/money";
@@ -414,17 +419,27 @@ export function OwnerDemo({
             <div className="aiso-kpis">
               <div className="aiso-kpi">
                 <small>{copy.frame.collected}</small>
-                <b className="aiso-mono">{money(OWNER_KPIS.collectedMinor)}</b>
+                <CountUp
+                  as="b"
+                  className="aiso-mono"
+                  format={money}
+                  value={OWNER_KPIS.collectedMinor}
+                />
               </div>
               <div className="aiso-kpi">
                 <small>
                   {copy.frame.overdue} <em>· {overdueNote}</em>
                 </small>
-                <b className="aiso-mono">{money(overdueTotalMinor())}</b>
+                <CountUp as="b" className="aiso-mono" format={money} value={overdueTotalMinor()} />
               </div>
               <div className="aiso-kpi">
                 <small>{copy.frame.due}</small>
-                <b className="aiso-mono">{money(OWNER_KPIS.dueThisWeekMinor)}</b>
+                <CountUp
+                  as="b"
+                  className="aiso-mono"
+                  format={money}
+                  value={OWNER_KPIS.dueThisWeekMinor}
+                />
               </div>
             </div>
             <div aria-label={copy.frame.table.label} className="aiso-tbl" role="table">

@@ -38,6 +38,24 @@ export const AI_HINT_EVENT_KINDS = [
 
 export type MarketingChannelSet = (typeof MARKETING_CHANNEL_SETS)[number];
 
+/**
+ * The steps of a Media day portrait the surfaces report (MD-14). Each is the verb of the matching
+ * `portrait.<step>` audit action of `@academorix/audit`, so the log and the counts read alike.
+ */
+export const MEDIA_DAY_PORTRAIT_STEPS = [
+  "requested",
+  "succeeded",
+  "failed",
+  "cancelled",
+  "checks_passed",
+  "refused",
+  "coach_approved",
+  "coach_returned",
+  "approved",
+  "declined",
+  "withdrawn",
+] as const;
+
 /** A channel list as its catalog enum value (canonical order, unknown channels dropped). */
 export function marketingChannelSet(channels: readonly string[]): MarketingChannelSet | null {
   const v = MARKETING_CHANNEL_ORDER.filter((c) => channels.includes(c)).join(",");
@@ -375,6 +393,20 @@ export const ACADEMORIX_EVENTS = defineEvents({
       .optional(),
     surface: p.enum(["console", "mobile"]),
   },
+  // --- Media day (MD-14): AI studio portraits. Coded values only — never a child, a photo, a
+  // portrait id, a check's score or a reason. Sent only while the academy has the module on.
+  /** A portrait moved a step (the audit log keeps who and which one; analytics keeps the count). */
+  media_day_portrait: {
+    step: p.enum(MEDIA_DAY_PORTRAIT_STEPS),
+    surface: p.enum(["console", "mobile"]),
+  },
+  /** A Media day page opened: the staff roster, the coach's review queue or the family page. */
+  media_day_opened: {
+    place: p.enum(["roster", "review", "family"]),
+    surface: p.enum(["console", "mobile"]),
+  },
+  /** Someone opened the "AI-made" mark to read how the portrait was made (provenance). */
+  media_day_mark_opened: { surface: p.enum(["console", "mobile"]) },
 });
 
 function aiHintProps() {

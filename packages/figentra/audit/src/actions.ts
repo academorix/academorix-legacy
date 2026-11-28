@@ -2220,6 +2220,51 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "video_highlight",
     "delete",
   ),
+  // Media day (MD-14): the portrait's checks, its review and a withdrawal. The job's own steps
+  // (requested, started, made, failed, cancelled) sit with the service (MD-1). Ids, status words
+  // and counts only: never a photo, a file id, a check's score, a prompt or the provider's text.
+  "portrait.checks_passed": a(
+    "AI portrait passed the likeness, age and kit checks",
+    "development",
+    "portrait",
+    "transition",
+  ),
+  "portrait.refused": a(
+    "AI portrait refused by the likeness, age or kit check",
+    "development",
+    "portrait",
+    "transition",
+  ),
+  "portrait.coach_approved": a(
+    "AI portrait passed the coach's review",
+    "development",
+    "portrait",
+    "transition",
+  ),
+  "portrait.coach_returned": a(
+    "AI portrait sent back by the coach",
+    "development",
+    "portrait",
+    "transition",
+  ),
+  "portrait.approved": a(
+    "AI portrait approved by the family or the adult athlete",
+    "development",
+    "portrait",
+    "transition",
+  ),
+  "portrait.declined": a(
+    "AI portrait declined by the family or the adult athlete",
+    "development",
+    "portrait",
+    "transition",
+  ),
+  "portrait.withdrawn": a(
+    "AI portraits deleted after a withdrawal",
+    "development",
+    "portrait",
+    "delete",
+  ),
   // trial-day assessment from video (video.trialDay): ids and counts only — never a clip or a name.
   "video_trial.created": a("Trial video started", "enrollment", "video_trial", "create"),
   "video_trial.uploaded": a("Trial video uploaded", "enrollment", "video_trial", "update"),

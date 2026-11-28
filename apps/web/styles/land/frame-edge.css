@@ -13,12 +13,17 @@
    board's ancestors only as `display:contents!important` wrappers (their style always starts so)
    and adds at most one 0-size `<svg>` of shared defs beside the root.
 
-   1. In a tray that draws the hairline (`.mod-tray`, `.mod-split-s.is-tray`, styles/land/modules.css)
-      the tray is the one edge. The frame clips at the tray's corner (`--tray-r`, unscaled, so it is
-      exactly the hairline's), and the root draws no edge or corner of its own under it.
+   This file is the ONLY path for that edge (the mockup system, owner 28 Nov, A1: one ring, no inner
+   bezel, no frame inside a frame):
+
+   1. In a tray (`.mod-tray`, `.mod-split-s.is-tray`, styles/land/modules.css) the frame's own ring is
+      the one edge, drawn on the frame at the tray's corner (`--tray-r`, unscaled), and the root draws no
+      edge or corner of its own under it. The tray draws nothing around any frame or device.
    2. Anywhere else the root keeps its corner and its inset edge, and is clipped at its own rounded
-      box (`clip-path: border-box`), so the outside ring that the frame cuts on every side no longer
-      shows at the corners either.
+      box (`clip-path: border-box`), so the outside ring and the card's shadow that the frame cuts on
+      every side never show, not even at the corners: the card a board drew around its screen is gone.
+   3. In a story panel (`.mod-case-s`, one surface, A4) nothing in the picture column draws an edge,
+      a corner or a shadow of its own: no card inside a card. A device keeps its hardware.
 
    Unlayered and loaded after the generated sheets (live-shots.css, live-shots-box.css, which are
    never edited by hand). `!important` because those sheets reach the root through up to six
@@ -45,12 +50,13 @@
 .mod-split-s.is-tray [data-ld-frame] {
   --ld-tray-edge: var(--separator);
 }
-.mod-tray:has([data-ld-frame]:not([data-reach]))::after,
-.mod-split-s.is-tray:has([data-ld-frame]:not([data-reach]))::after {
-  box-shadow: none;
-}
-/* a panel of trays is the one edge for all of them (styles/land/modules.css, `.mod-figs.is-panel`) */
-.mod-figs.is-panel [data-ld-frame]::after {
+/* the tray never draws an edge around a frame or a device, with or without reach */
+:is(.mod-tray, .mod-split-s.is-tray):has(
+    [data-ld-frame],
+    .ld-browser,
+    .ld-phoneframe,
+    .ld-email
+  )::after {
   content: none;
 }
 /* a screen the board cuts fades into the frame's ground, not the page's */
@@ -77,4 +83,22 @@
   [style^="display:contents"]
   > :not([style^="display:contents"], svg) {
   clip-path: border-box;
+}
+
+/* ── 3 · a story panel is one surface ───────────────────────────────────────────────────────────── */
+.mod-case-s [data-ld-frame],
+.mod-case-s [data-ld-frame]::after,
+.mod-case-s :is(.ld-browser, .ld-stage, .ld-email) {
+  border-radius: 0;
+  box-shadow: none;
+}
+.mod-case-s [data-ld-frame] > .axl,
+.mod-case-s [data-ld-frame] > .axl > :not([style^="display:contents"], svg),
+.mod-case-s
+  [data-ld-frame]
+  > .axl
+  [style^="display:contents"]
+  > :not([style^="display:contents"], svg) {
+  border-radius: 0 !important;
+  box-shadow: none !important;
 }

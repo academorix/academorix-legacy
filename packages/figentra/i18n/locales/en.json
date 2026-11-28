@@ -33367,5 +33367,14 @@
   "ops.requirements.ask.academy": "Academy",
   "ops.settings.notEditable": "Not editable here",
   "ops.settings.list.empty": "No entries",
-  "ops.requirements.ask.confirm": "Ask the academy"
+  "ops.requirements.ask.confirm": "Ask the academy",
+  "mediaday.mark.aiMade": "AI-made portrait",
+  "mediaday.mark.alt": "AI-made portrait of {name}",
+  "mediaday.mark.details": "About this AI-made portrait",
+  "mediaday.mark.body": "Academorix AI made this portrait from photos taken on media day. Every portrait carries this mark wherever it appears, and no one can switch it off.",
+  "mediaday.mark.method": "Method",
+  "mediaday.mark.provider": "Made with",
+  "mediaday.mark.madeOn": "Made on",
+  "mediaday.mark.notYet": "Not made yet",
+  "mediaday.mark.refused": "This portrait can't be shown: it has no AI-made mark."
 }

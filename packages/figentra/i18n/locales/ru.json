@@ -33368,5 +33368,14 @@
   "console.setup.requirements.documents.approvedNote": "Этот документ одобрен. Больше ничего не нужно.",
   "ops.requirements.doc.panelOf": "Проверка документа: {document}, {name}",
   "ops.requirements.doc.file": "Файл документа",
-  "console.home.today.brief.preparing": "Ваша утренняя сводка готовится."
+  "console.home.today.brief.preparing": "Ваша утренняя сводка готовится.",
+  "mediaday.mark.aiMade": "Портрет, созданный ИИ",
+  "mediaday.mark.alt": "Портрет {name}, созданный ИИ",
+  "mediaday.mark.details": "Об этом портрете, созданном ИИ",
+  "mediaday.mark.body": "Academorix AI создал этот портрет по фотографиям, сделанным в день съёмки. Каждый портрет везде несёт эту отметку, и отключить её нельзя.",
+  "mediaday.mark.method": "Метод",
+  "mediaday.mark.provider": "Создано с помощью",
+  "mediaday.mark.madeOn": "Дата создания",
+  "mediaday.mark.notYet": "Ещё не создан",
+  "mediaday.mark.refused": "Этот портрет нельзя показать: на нём нет отметки «создано ИИ»."
 }

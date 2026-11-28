@@ -17,3 +17,5 @@ export * from "../development";
 // Video analysis (phase 5a, ADR 0041): result schema, plan vs actual, statuses.
 export * from "../video";
 export * from "../metric-delta";
+// Media day (MD-6): the "AI-made portrait" mark and its provenance.
+export * from "../mediaday-mark";

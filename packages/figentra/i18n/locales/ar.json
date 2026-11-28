@@ -33367,5 +33367,14 @@
   "setting.option.documentType.gcc_id": "الهوية الوطنية الخليجية",
   "notifications.staff.video_analysis_failed.body": "تعذّر إكمال التحليل. افتح المباراة وحاول مرة أخرى.",
   "console.video.events.kind.shot": "تسديدة",
-  "ops.requirements.reviewDocOf": "راجِع {document} من {name}"
+  "ops.requirements.reviewDocOf": "راجِع {document} من {name}",
+  "mediaday.mark.aiMade": "صورة شخصية من صنع الذكاء الاصطناعي",
+  "mediaday.mark.alt": "صورة شخصية لـ {name} من صنع الذكاء الاصطناعي",
+  "mediaday.mark.details": "عن هذه الصورة الشخصية المصنوعة بالذكاء الاصطناعي",
+  "mediaday.mark.body": "صنع Academorix AI هذه الصورة الشخصية من صور التُقطت في يوم التصوير. تحمل كل صورة شخصية هذه العلامة أينما ظهرت، ولا يمكن لأحد إيقافها.",
+  "mediaday.mark.method": "الطريقة",
+  "mediaday.mark.provider": "صُنعت باستخدام",
+  "mediaday.mark.madeOn": "تاريخ الصنع",
+  "mediaday.mark.notYet": "لم تُصنع بعد",
+  "mediaday.mark.refused": "لا يمكن عرض هذه الصورة الشخصية: فهي لا تحمل علامة الصنع بالذكاء الاصطناعي."
 }

@@ -33363,5 +33363,14 @@
   "ops.detail.dpa.label": "Acuerdo de tratamiento de datos",
   "ops.detail.dpa.none": "No registrado",
   "mobile.footbar.connect.pointRating": "La valoración de partido propia de Footbar: una puntuación de 0 a 5 que Footbar calcula para cada partido que juega {name}. Es la evaluación de Footbar, no la de un entrenador.",
-  "console.signup.academy.dpa": "Al crear la academia, aceptas en su nombre el acuerdo de tratamiento de datos ({version})."
+  "console.signup.academy.dpa": "Al crear la academia, aceptas en su nombre el acuerdo de tratamiento de datos ({version}).",
+  "mediaday.mark.aiMade": "Retrato creado con IA",
+  "mediaday.mark.alt": "Retrato de {name} creado con IA",
+  "mediaday.mark.details": "Sobre este retrato creado con IA",
+  "mediaday.mark.body": "Academorix AI creó este retrato a partir de fotos tomadas en el día de fotos. Cada retrato lleva esta marca dondequiera que aparezca y nadie puede desactivarla.",
+  "mediaday.mark.method": "Método",
+  "mediaday.mark.provider": "Creado con",
+  "mediaday.mark.madeOn": "Creado el",
+  "mediaday.mark.notYet": "Aún no creado",
+  "mediaday.mark.refused": "Este retrato no se puede mostrar: no lleva la marca de creado con IA."
 }

@@ -33345,5 +33345,14 @@
   "ops.detail.dpa.acceptedAt": "Accepté le {at}",
   "ops.detail.dpa.acceptedBy": "Accepté le {at} par {name}",
   "console.signup.academy.dpaLink": "Lire l’accord",
-  "console.signup.academy.dpa": "En créant l’académie, vous acceptez en son nom l’accord de traitement des données ({version})."
+  "console.signup.academy.dpa": "En créant l’académie, vous acceptez en son nom l’accord de traitement des données ({version}).",
+  "mediaday.mark.aiMade": "Portrait créé par IA",
+  "mediaday.mark.alt": "Portrait de {name} créé par IA",
+  "mediaday.mark.details": "À propos de ce portrait créé par IA",
+  "mediaday.mark.body": "Academorix AI a créé ce portrait à partir de photos prises lors de la journée photo. Chaque portrait porte cette mention partout où il apparaît, et personne ne peut la désactiver.",
+  "mediaday.mark.method": "Méthode",
+  "mediaday.mark.provider": "Créé avec",
+  "mediaday.mark.madeOn": "Créé le",
+  "mediaday.mark.notYet": "Pas encore créé",
+  "mediaday.mark.refused": "Ce portrait ne peut pas être affiché : il ne porte pas la mention « créé par IA »."
 }

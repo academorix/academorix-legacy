@@ -348598,7 +348598,7 @@
     ],
     "name": "AcademyAiHealthWire"
    },
-   "source": "services/platform/support/ai-assist.ts:112"
+   "source": "services/platform/support/ai-assist.ts:122"
   },
   {
    "service": "support",
@@ -351059,7 +351059,7 @@
     ],
     "name": "TicketTriageWire"
    },
-   "source": "services/platform/support/ai-assist.ts:65"
+   "source": "services/platform/support/ai-assist.ts:79"
   },
   {
    "service": "support",

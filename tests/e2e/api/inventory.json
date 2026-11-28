@@ -302881,7 +302881,7 @@
      "result"
     ]
    },
-   "source": "services/care/safety/emergency-heartbeat.ts:73"
+   "source": "services/care/safety/emergency-heartbeat.ts:101"
   },
   {
    "service": "safety",

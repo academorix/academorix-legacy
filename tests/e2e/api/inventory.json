@@ -303199,7 +303199,7 @@
      "announced"
     ]
    },
-   "source": "services/care/safety/paper-forms.ts:676"
+   "source": "services/care/safety/paper-forms.ts:685"
   },
   {
    "service": "safety",
@@ -303362,7 +303362,7 @@
      "states"
     ]
    },
-   "source": "services/care/safety/paper-forms.ts:345"
+   "source": "services/care/safety/paper-forms.ts:350"
   },
   {
    "service": "safety",
@@ -303485,7 +303485,7 @@
      "states"
     ]
    },
-   "source": "services/care/safety/paper-forms.ts:572"
+   "source": "services/care/safety/paper-forms.ts:579"
   },
   {
    "service": "safety",
@@ -305361,7 +305361,7 @@
     ],
     "name": "AccessLogWire"
    },
-   "source": "services/care/safety/family.ts:795"
+   "source": "services/care/safety/family.ts:797"
   },
   {
    "service": "safety",
@@ -305761,6 +305761,9 @@
          "decisionsThrough": {
           "type": "string",
           "nullable": true
+         },
+         "adultToAnswer": {
+          "type": "boolean"
          }
         },
         "required": [
@@ -305906,6 +305909,9 @@
          "decisionsThrough": {
           "type": "string",
           "nullable": true
+         },
+         "adultToAnswer": {
+          "type": "boolean"
          }
         },
         "required": [
@@ -306051,6 +306057,9 @@
          "decisionsThrough": {
           "type": "string",
           "nullable": true
+         },
+         "adultToAnswer": {
+          "type": "boolean"
          }
         },
         "required": [
@@ -306196,6 +306205,9 @@
          "decisionsThrough": {
           "type": "string",
           "nullable": true
+         },
+         "adultToAnswer": {
+          "type": "boolean"
          }
         },
         "required": [
@@ -306341,6 +306353,9 @@
          "decisionsThrough": {
           "type": "string",
           "nullable": true
+         },
+         "adultToAnswer": {
+          "type": "boolean"
          }
         },
         "required": [
@@ -306486,6 +306501,9 @@
          "decisionsThrough": {
           "type": "string",
           "nullable": true
+         },
+         "adultToAnswer": {
+          "type": "boolean"
          }
         },
         "required": [
@@ -306631,6 +306649,9 @@
          "decisionsThrough": {
           "type": "string",
           "nullable": true
+         },
+         "adultToAnswer": {
+          "type": "boolean"
          }
         },
         "required": [
@@ -306776,6 +306797,9 @@
          "decisionsThrough": {
           "type": "string",
           "nullable": true
+         },
+         "adultToAnswer": {
+          "type": "boolean"
          }
         },
         "required": [
@@ -306921,6 +306945,9 @@
          "decisionsThrough": {
           "type": "string",
           "nullable": true
+         },
+         "adultToAnswer": {
+          "type": "boolean"
          }
         },
         "required": [
@@ -307066,6 +307093,9 @@
          "decisionsThrough": {
           "type": "string",
           "nullable": true
+         },
+         "adultToAnswer": {
+          "type": "boolean"
          }
         },
         "required": [
@@ -307211,6 +307241,9 @@
          "decisionsThrough": {
           "type": "string",
           "nullable": true
+         },
+         "adultToAnswer": {
+          "type": "boolean"
          }
         },
         "required": [
@@ -307245,7 +307278,7 @@
     ],
     "name": "PaperFormRecordedWire"
    },
-   "source": "services/care/safety/paper-forms.ts:95"
+   "source": "services/care/safety/paper-forms.ts:98"
   },
   {
    "service": "safety",
@@ -307427,6 +307460,9 @@
             "decisionsThrough": {
              "type": "string",
              "nullable": true
+            },
+            "adultToAnswer": {
+             "type": "boolean"
             }
            },
            "required": [
@@ -307572,6 +307608,9 @@
             "decisionsThrough": {
              "type": "string",
              "nullable": true
+            },
+            "adultToAnswer": {
+             "type": "boolean"
             }
            },
            "required": [
@@ -307717,6 +307756,9 @@
             "decisionsThrough": {
              "type": "string",
              "nullable": true
+            },
+            "adultToAnswer": {
+             "type": "boolean"
             }
            },
            "required": [
@@ -307862,6 +307904,9 @@
             "decisionsThrough": {
              "type": "string",
              "nullable": true
+            },
+            "adultToAnswer": {
+             "type": "boolean"
             }
            },
            "required": [
@@ -308007,6 +308052,9 @@
             "decisionsThrough": {
              "type": "string",
              "nullable": true
+            },
+            "adultToAnswer": {
+             "type": "boolean"
             }
            },
            "required": [
@@ -308152,6 +308200,9 @@
             "decisionsThrough": {
              "type": "string",
              "nullable": true
+            },
+            "adultToAnswer": {
+             "type": "boolean"
             }
            },
            "required": [
@@ -308297,6 +308348,9 @@
             "decisionsThrough": {
              "type": "string",
              "nullable": true
+            },
+            "adultToAnswer": {
+             "type": "boolean"
             }
            },
            "required": [
@@ -308442,6 +308496,9 @@
             "decisionsThrough": {
              "type": "string",
              "nullable": true
+            },
+            "adultToAnswer": {
+             "type": "boolean"
             }
            },
            "required": [
@@ -308587,6 +308644,9 @@
             "decisionsThrough": {
              "type": "string",
              "nullable": true
+            },
+            "adultToAnswer": {
+             "type": "boolean"
             }
            },
            "required": [
@@ -308732,6 +308792,9 @@
             "decisionsThrough": {
              "type": "string",
              "nullable": true
+            },
+            "adultToAnswer": {
+             "type": "boolean"
             }
            },
            "required": [
@@ -308877,6 +308940,9 @@
             "decisionsThrough": {
              "type": "string",
              "nullable": true
+            },
+            "adultToAnswer": {
+             "type": "boolean"
             }
            },
            "required": [
@@ -309769,7 +309835,7 @@
     ],
     "name": "EmergencyAlertWire"
    },
-   "source": "services/care/safety/family.ts:1029"
+   "source": "services/care/safety/family.ts:1031"
   },
   {
    "service": "safety",
@@ -309860,7 +309926,7 @@
      "alerts"
     ]
    },
-   "source": "services/care/safety/family.ts:1000"
+   "source": "services/care/safety/family.ts:1002"
   },
   {
    "service": "safety",
@@ -310071,7 +310137,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/care/safety/paper-forms.ts:271"
+   "source": "services/care/safety/paper-forms.ts:276"
   },
   {
    "service": "safety",
@@ -310250,6 +310316,9 @@
          "decisionsThrough": {
           "type": "string",
           "nullable": true
+         },
+         "adultToAnswer": {
+          "type": "boolean"
          }
         },
         "required": [
@@ -310395,6 +310464,9 @@
          "decisionsThrough": {
           "type": "string",
           "nullable": true
+         },
+         "adultToAnswer": {
+          "type": "boolean"
          }
         },
         "required": [
@@ -310540,6 +310612,9 @@
          "decisionsThrough": {
           "type": "string",
           "nullable": true
+         },
+         "adultToAnswer": {
+          "type": "boolean"
          }
         },
         "required": [
@@ -310685,6 +310760,9 @@
          "decisionsThrough": {
           "type": "string",
           "nullable": true
+         },
+         "adultToAnswer": {
+          "type": "boolean"
          }
         },
         "required": [
@@ -310830,6 +310908,9 @@
          "decisionsThrough": {
           "type": "string",
           "nullable": true
+         },
+         "adultToAnswer": {
+          "type": "boolean"
          }
         },
         "required": [
@@ -310975,6 +311056,9 @@
          "decisionsThrough": {
           "type": "string",
           "nullable": true
+         },
+         "adultToAnswer": {
+          "type": "boolean"
          }
         },
         "required": [
@@ -311120,6 +311204,9 @@
          "decisionsThrough": {
           "type": "string",
           "nullable": true
+         },
+         "adultToAnswer": {
+          "type": "boolean"
          }
         },
         "required": [
@@ -311265,6 +311352,9 @@
          "decisionsThrough": {
           "type": "string",
           "nullable": true
+         },
+         "adultToAnswer": {
+          "type": "boolean"
          }
         },
         "required": [
@@ -311410,6 +311500,9 @@
          "decisionsThrough": {
           "type": "string",
           "nullable": true
+         },
+         "adultToAnswer": {
+          "type": "boolean"
          }
         },
         "required": [
@@ -311555,6 +311648,9 @@
          "decisionsThrough": {
           "type": "string",
           "nullable": true
+         },
+         "adultToAnswer": {
+          "type": "boolean"
          }
         },
         "required": [
@@ -311700,6 +311796,9 @@
          "decisionsThrough": {
           "type": "string",
           "nullable": true
+         },
+         "adultToAnswer": {
+          "type": "boolean"
          }
         },
         "required": [
@@ -311826,6 +311925,9 @@
         "supersedes": {
          "type": "string",
          "nullable": true
+        },
+        "byAthlete": {
+         "type": "boolean"
         }
        },
        "required": [
@@ -311841,6 +311943,16 @@
        ],
        "name": "ConsentEntryWire"
       }
+     },
+     "viewer": {
+      "type": "string",
+      "enum": [
+       "guardian",
+       "self"
+      ]
+     },
+     "canDecide": {
+      "type": "boolean"
      }
     },
     "required": [
@@ -312078,6 +312190,9 @@
          "decisionsThrough": {
           "type": "string",
           "nullable": true
+         },
+         "adultToAnswer": {
+          "type": "boolean"
          }
         },
         "required": [
@@ -312223,6 +312338,9 @@
          "decisionsThrough": {
           "type": "string",
           "nullable": true
+         },
+         "adultToAnswer": {
+          "type": "boolean"
          }
         },
         "required": [
@@ -312368,6 +312486,9 @@
          "decisionsThrough": {
           "type": "string",
           "nullable": true
+         },
+         "adultToAnswer": {
+          "type": "boolean"
          }
         },
         "required": [
@@ -312513,6 +312634,9 @@
          "decisionsThrough": {
           "type": "string",
           "nullable": true
+         },
+         "adultToAnswer": {
+          "type": "boolean"
          }
         },
         "required": [
@@ -312658,6 +312782,9 @@
          "decisionsThrough": {
           "type": "string",
           "nullable": true
+         },
+         "adultToAnswer": {
+          "type": "boolean"
          }
         },
         "required": [
@@ -312803,6 +312930,9 @@
          "decisionsThrough": {
           "type": "string",
           "nullable": true
+         },
+         "adultToAnswer": {
+          "type": "boolean"
          }
         },
         "required": [
@@ -312948,6 +313078,9 @@
          "decisionsThrough": {
           "type": "string",
           "nullable": true
+         },
+         "adultToAnswer": {
+          "type": "boolean"
          }
         },
         "required": [
@@ -313093,6 +313226,9 @@
          "decisionsThrough": {
           "type": "string",
           "nullable": true
+         },
+         "adultToAnswer": {
+          "type": "boolean"
          }
         },
         "required": [
@@ -313238,6 +313374,9 @@
          "decisionsThrough": {
           "type": "string",
           "nullable": true
+         },
+         "adultToAnswer": {
+          "type": "boolean"
          }
         },
         "required": [
@@ -313383,6 +313522,9 @@
          "decisionsThrough": {
           "type": "string",
           "nullable": true
+         },
+         "adultToAnswer": {
+          "type": "boolean"
          }
         },
         "required": [
@@ -313528,6 +313670,9 @@
          "decisionsThrough": {
           "type": "string",
           "nullable": true
+         },
+         "adultToAnswer": {
+          "type": "boolean"
          }
         },
         "required": [
@@ -313654,6 +313799,9 @@
         "supersedes": {
          "type": "string",
          "nullable": true
+        },
+        "byAthlete": {
+         "type": "boolean"
         }
        },
        "required": [
@@ -313669,6 +313817,16 @@
        ],
        "name": "ConsentEntryWire"
       }
+     },
+     "viewer": {
+      "type": "string",
+      "enum": [
+       "guardian",
+       "self"
+      ]
+     },
+     "canDecide": {
+      "type": "boolean"
      }
     },
     "required": [
@@ -313680,7 +313838,7 @@
     ],
     "name": "ConsentCenterWire"
    },
-   "source": "services/care/safety/family.ts:604"
+   "source": "services/care/safety/family.ts:605"
   },
   {
    "service": "safety",
@@ -316460,7 +316618,7 @@
     ],
     "name": "IncidentWire"
    },
-   "source": "services/care/safety/family.ts:879"
+   "source": "services/care/safety/family.ts:881"
   },
   {
    "service": "safety",
@@ -316516,7 +316674,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/care/safety/family.ts:907"
+   "source": "services/care/safety/family.ts:909"
   },
   {
    "service": "safety",
@@ -317369,7 +317527,7 @@
     ],
     "name": "IncidentWire"
    },
-   "source": "services/care/safety/family.ts:945"
+   "source": "services/care/safety/family.ts:947"
   },
   {
    "service": "safety",
@@ -317638,7 +317796,7 @@
      "incidents"
     ]
    },
-   "source": "services/care/safety/family.ts:853"
+   "source": "services/care/safety/family.ts:855"
   },
   {
    "service": "safety",

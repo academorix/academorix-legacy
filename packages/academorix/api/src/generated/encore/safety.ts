@@ -122,6 +122,17 @@ export namespace safety {
         visibleKinds: string[]
 
         history: ConsentEntryWire[]
+        /**
+         * R6 (ACA-2584, CTO ruling 28 Nov), the server's answer for the caller: `self` when the caller is
+         * the adult athlete reading their own, `guardian` otherwise.
+         */
+        viewer?: "guardian" | "self"
+
+        /**
+         * R6: may the caller record a new decision here? A guardian of an athlete who is 18 or over may
+         * not (on any kind): the athlete decides. The adult athlete, and a child's guardian, may.
+         */
+        canDecide?: boolean
     }
 
     export interface ConsentEntryWire {
@@ -150,6 +161,11 @@ export namespace safety {
          * guardian's decision it superseded. Ids only; null or absent otherwise.
          */
         supersedes?: string | null
+
+        /**
+         * R6: the athlete themself made this decision (their own account, from 18).
+         */
+        byAthlete?: boolean
     }
 
     export interface ConsentReportRowWire {
@@ -244,8 +260,8 @@ export namespace safety {
         /**
          * ACA-1883: a photo yes with no wording version that is asked again still counts until this
          * time, then counts as no until it is answered again. R4 (ACA-2584, CTO ruling 28 Nov): also an
-         * unattributed legacy tick of any kind but emergency treatment, whatever the re-ask setting.
-         * Absent otherwise.
+         * unattributed legacy tick of any kind but emergency treatment and medical sharing (R6),
+         * whatever the re-ask setting. Absent otherwise.
          */
         graceUntil?: string | null
 
@@ -274,6 +290,13 @@ export namespace safety {
          * the answer order by it, never by `at`. null when nothing is on record.
          */
         decisionsThrough?: string | null
+
+        /**
+         * R6 (ACA-2584, CTO ruling 28 Nov): the athlete is 18 or over and has not answered this kind
+         * themself yet. A guardian's answer from their childhood still stands until they do; nobody else
+         * may decide it now, and the athlete's own Consent Centre asks them.
+         */
+        adultToAnswer?: boolean
     }
 
     export interface ConsentTotalWire {
@@ -507,8 +530,9 @@ export namespace safety {
         attestedAt: string
         /**
          * R4 (ACA-2584): a migrated tick nobody's name was recorded with: "Recorded by the academy, not
-         * confirmed", never counted in coverage. For every kind but emergency treatment it counts only
-         * through its grace (`graceUntil` on the state), then as not given until a guardian confirms.
+         * confirmed", never counted in coverage. For every kind but emergency treatment and medical
+         * sharing (R6) it counts only through its grace (`graceUntil` on the state), then as not given
+         * until a guardian confirms.
          */
         unattributed?: boolean
 

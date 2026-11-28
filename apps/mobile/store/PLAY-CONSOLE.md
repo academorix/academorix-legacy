@@ -166,7 +166,7 @@ declaration; the app is in **Sports**, so Play Console may not show the form. If
 
 - Published standards against child sexual abuse and exploitation (CSAE):
   `https://academorix.com/legal/child-safety` (public, names CSAE and CSAM, Academorix and Figentra
-  Technologies LLC; approved by the owner on 27 November 2026, so it carries no draft notice).
+  Technologies FZ-LLC; approved by the owner on 27 November 2026, so it carries no draft notice).
 - In-app reporting: **Yes**. Press and hold a message → "Report to the safeguarding lead" (and Report
   on a community post or comment where an academy has the community on).
 - Addressing CSAM: **Yes** (removal, account suspension, reporting to the authorities; §5 of the page).

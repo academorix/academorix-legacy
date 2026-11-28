@@ -105330,7 +105330,7 @@
      "facilities"
     ]
    },
-   "source": "services/academy/facilities/endpoints.ts:733"
+   "source": "services/academy/facilities/endpoints.ts:735"
   },
   {
    "service": "facilities",
@@ -105882,7 +105882,7 @@
     ],
     "name": "FacilityViewWire"
    },
-   "source": "services/academy/facilities/endpoints.ts:597"
+   "source": "services/academy/facilities/endpoints.ts:599"
   },
   {
    "service": "facilities",
@@ -106050,7 +106050,7 @@
      "removed"
     ]
    },
-   "source": "services/academy/facilities/endpoints.ts:942"
+   "source": "services/academy/facilities/endpoints.ts:944"
   },
   {
    "service": "facilities",
@@ -106432,7 +106432,7 @@
     ],
     "name": "BlockResultWire"
    },
-   "source": "services/academy/facilities/endpoints.ts:811"
+   "source": "services/academy/facilities/endpoints.ts:813"
   },
   {
    "service": "facilities",
@@ -106838,7 +106838,7 @@
     ],
     "name": "BookingViewWire"
    },
-   "source": "services/academy/facilities/endpoints.ts:1422"
+   "source": "services/academy/facilities/endpoints.ts:1424"
   },
   {
    "service": "facilities",
@@ -107105,7 +107105,7 @@
     ],
     "name": "BookingViewWire"
    },
-   "source": "services/academy/facilities/series.ts:727"
+   "source": "services/academy/facilities/series.ts:731"
   },
   {
    "service": "facilities",
@@ -107324,7 +107324,7 @@
      "depositMinor"
     ]
    },
-   "source": "services/academy/facilities/endpoints.ts:1116"
+   "source": "services/academy/facilities/endpoints.ts:1118"
   },
   {
    "service": "facilities",
@@ -107618,7 +107618,7 @@
      "items"
     ]
    },
-   "source": "services/academy/facilities/endpoints.ts:1048"
+   "source": "services/academy/facilities/endpoints.ts:1050"
   },
   {
    "service": "facilities",
@@ -107954,7 +107954,7 @@
     ],
     "name": "BookingViewWire"
    },
-   "source": "services/academy/facilities/endpoints.ts:1332"
+   "source": "services/academy/facilities/endpoints.ts:1334"
   },
   {
    "service": "facilities",
@@ -108237,7 +108237,7 @@
     ],
     "name": "BookingViewWire"
    },
-   "source": "services/academy/facilities/endpoints.ts:1750"
+   "source": "services/academy/facilities/endpoints.ts:1752"
   },
   {
    "service": "facilities",
@@ -109163,6 +109163,9 @@
       "type": "string",
       "nullable": true
      },
+     "hirerRemoved": {
+      "type": "boolean"
+     },
      "minorsTakePart": {
       "type": "boolean"
      },
@@ -109206,6 +109209,7 @@
      "hirerOrganisation",
      "hirerEmail",
      "hirerPhone",
+     "hirerRemoved",
      "minorsTakePart",
      "needsApproval",
      "replacedBy",
@@ -109397,6 +109401,9 @@
       "type": "string",
       "nullable": true
      },
+     "hirerRemoved": {
+      "type": "boolean"
+     },
      "minorsTakePart": {
       "type": "boolean"
      },
@@ -109440,6 +109447,7 @@
      "hirerOrganisation",
      "hirerEmail",
      "hirerPhone",
+     "hirerRemoved",
      "minorsTakePart",
      "needsApproval",
      "replacedBy",
@@ -109604,6 +109612,9 @@
       "type": "string",
       "nullable": true
      },
+     "hirerRemoved": {
+      "type": "boolean"
+     },
      "minorsTakePart": {
       "type": "boolean"
      },
@@ -109647,6 +109658,7 @@
      "hirerOrganisation",
      "hirerEmail",
      "hirerPhone",
+     "hirerRemoved",
      "minorsTakePart",
      "needsApproval",
      "replacedBy",
@@ -109823,6 +109835,9 @@
          "type": "string",
          "nullable": true
         },
+        "hirerRemoved": {
+         "type": "boolean"
+        },
         "minorsTakePart": {
          "type": "boolean"
         },
@@ -109866,6 +109881,7 @@
         "hirerOrganisation",
         "hirerEmail",
         "hirerPhone",
+        "hirerRemoved",
         "minorsTakePart",
         "needsApproval",
         "replacedBy",
@@ -110186,6 +110202,9 @@
       "type": "string",
       "nullable": true
      },
+     "hirerRemoved": {
+      "type": "boolean"
+     },
      "minorsTakePart": {
       "type": "boolean"
      },
@@ -110229,6 +110248,7 @@
      "hirerOrganisation",
      "hirerEmail",
      "hirerPhone",
+     "hirerRemoved",
      "minorsTakePart",
      "needsApproval",
      "replacedBy",
@@ -110933,7 +110953,7 @@
     ],
     "name": "BookingViewWire"
    },
-   "source": "services/academy/facilities/endpoints.ts:1817"
+   "source": "services/academy/facilities/endpoints.ts:1819"
   },
   {
    "service": "facilities",
@@ -111304,6 +111324,9 @@
          "phone": {
           "type": "string",
           "nullable": true
+         },
+         "removed": {
+          "type": "boolean"
          }
         },
         "required": [
@@ -111311,7 +111334,8 @@
          "userId",
          "name",
          "email",
-         "phone"
+         "phone",
+         "removed"
         ]
        },
        "depositMinor": {
@@ -111584,7 +111608,7 @@
      "leftPaid"
     ]
    },
-   "source": "services/academy/facilities/series.ts:612"
+   "source": "services/academy/facilities/series.ts:616"
   },
   {
    "service": "facilities",
@@ -111723,6 +111747,9 @@
        "phone": {
         "type": "string",
         "nullable": true
+       },
+       "removed": {
+        "type": "boolean"
        }
       },
       "required": [
@@ -111730,7 +111757,8 @@
        "userId",
        "name",
        "email",
-       "phone"
+       "phone",
+       "removed"
       ]
      },
      "depositMinor": {
@@ -112008,7 +112036,7 @@
     ],
     "name": "HireSeriesViewWire"
    },
-   "source": "services/academy/facilities/series.ts:522"
+   "source": "services/academy/facilities/series.ts:526"
   },
   {
    "service": "facilities",
@@ -112207,7 +112235,7 @@
     ],
     "name": "HireSeriesPreviewWire"
    },
-   "source": "services/academy/facilities/series.ts:309"
+   "source": "services/academy/facilities/series.ts:313"
   },
   {
    "service": "facilities",
@@ -112321,6 +112349,9 @@
           "phone": {
            "type": "string",
            "nullable": true
+          },
+          "removed": {
+           "type": "boolean"
           }
          },
          "required": [
@@ -112328,7 +112359,8 @@
           "userId",
           "name",
           "email",
-          "phone"
+          "phone",
+          "removed"
          ]
         },
         "depositMinor": {
@@ -112594,7 +112626,7 @@
      "items"
     ]
    },
-   "source": "services/academy/facilities/series.ts:269"
+   "source": "services/academy/facilities/series.ts:273"
   },
   {
    "service": "facilities",
@@ -112824,6 +112856,9 @@
        "phone": {
         "type": "string",
         "nullable": true
+       },
+       "removed": {
+        "type": "boolean"
        }
       },
       "required": [
@@ -112831,7 +112866,8 @@
        "userId",
        "name",
        "email",
-       "phone"
+       "phone",
+       "removed"
       ]
      },
      "depositMinor": {
@@ -113109,7 +113145,7 @@
     ],
     "name": "HireSeriesViewWire"
    },
-   "source": "services/academy/facilities/series.ts:355"
+   "source": "services/academy/facilities/series.ts:359"
   },
   {
    "service": "facilities",
@@ -113169,7 +113205,7 @@
      "currency"
     ]
    },
-   "source": "services/academy/facilities/endpoints.ts:987"
+   "source": "services/academy/facilities/endpoints.ts:989"
   },
   {
    "service": "facilities",
@@ -115244,7 +115280,7 @@
      "can"
     ]
    },
-   "source": "services/academy/facilities/endpoints.ts:531"
+   "source": "services/academy/facilities/endpoints.ts:533"
   },
   {
    "service": "facilities",
@@ -115302,7 +115338,7 @@
      "ok"
     ]
    },
-   "source": "services/academy/facilities/endpoints.ts:1856"
+   "source": "services/academy/facilities/endpoints.ts:1858"
   },
   {
    "service": "facilities",
@@ -115342,7 +115378,7 @@
      "status"
     ]
    },
-   "source": "services/academy/facilities/endpoints.ts:1884"
+   "source": "services/academy/facilities/endpoints.ts:1886"
   },
   {
    "service": "facilities",

@@ -45,7 +45,17 @@ export const BOOKING_STATUS_LABEL: Readonly<Record<FacilityBookingStatus, string
 export type BookingCustomer =
   | { kind: "internal"; label: string }
   | { kind: "member"; userId: Id<"user">; name: string }
-  | { kind: "external"; name: string; email: string | null; phone: string | null };
+  | {
+      kind: "external";
+      name: string;
+      email: string | null;
+      phone: string | null;
+      /**
+       * True once the retention job cleared the hirer's contact, 24 months after the hire (ACA-749): show "hirer
+       * removed", never `name`. The server sets it; a fixture may leave it out (not removed).
+       */
+      removed?: boolean;
+    };
 
 export interface FacilityBooking {
   id: Id<"facilityBooking">;

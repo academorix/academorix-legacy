@@ -137,7 +137,13 @@ export function BookingsView() {
       id: "hirer",
       header: t("support.grant.duration"),
       card: "field",
-      value: (b) => (b.customer.kind === "internal" ? b.customer.label : b.customer.name),
+      // A hirer cleared by the retention job (24 months after the hire) shows as "hirer removed", never the placeholder.
+      value: (b) =>
+        b.customer.kind === "internal"
+          ? b.customer.label
+          : b.customer.kind === "external" && b.customer.removed
+            ? t("console.facilities.hirerRemoved")
+            : b.customer.name,
     },
     {
       id: "people",

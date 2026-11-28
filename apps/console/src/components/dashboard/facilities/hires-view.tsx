@@ -137,6 +137,11 @@ export function DepositSettleDialog({
   );
 }
 
+/** The series' hirer as a person reads it: "hirer removed" once the retention job cleared the contact (ACA-749). */
+function hirerOf(s: Pick<HireSeriesView, "customer">, t: ReturnType<typeof useT>): string {
+  return s.customer.removed ? t("console.facilities.hirerRemoved") : s.customer.name;
+}
+
 // --- list ----------------------------------------------------------------------------------------
 
 export function HireSeriesView() {
@@ -171,7 +176,7 @@ export function HireSeriesView() {
       cell: (s) => (
         <span className="block min-w-0">
           <span className="block truncate font-semibold">{s.title}</span>
-          <span className="type-small text-muted">{s.customer.name}</span>
+          <span className="type-small text-muted">{hirerOf(s, t)}</span>
         </span>
       ),
     },
@@ -641,7 +646,7 @@ function SeriesBody({ s }: { s: HireSeriesView }) {
             ]
           : undefined
       }
-      subtitle={`${s.label} · ${s.customer.name}`}
+      subtitle={`${s.label} · ${hirerOf(s, t)}`}
       title={s.title}
     >
       <div className="space-y-6">

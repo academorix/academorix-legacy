@@ -132,6 +132,11 @@ export interface HireQuoteView {
   hirerOrganisation: string | null;
   hirerEmail: string;
   hirerPhone: string | null;
+  /**
+   * True once the retention job cleared the hirer's contact, 24 months after the hire (ACA-749): show "hirer removed",
+   * never `hirerName` or `hirerEmail`.
+   */
+  hirerRemoved: boolean;
   minorsTakePart: boolean;
   /** Anyone under 18 takes part: the request goes to the academy for approval and nothing is charged. */
   needsApproval: boolean;

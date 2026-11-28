@@ -52,6 +52,7 @@ import { idempotencyStore } from "./cache";
 import { BookingRow, HireSeriesRow, type Booking, type HireSeries } from "./entities";
 import { getOrm } from "./orm";
 import { noteHirerTenant } from "./hire-contact-retention";
+import { isClearedHirer } from "./hire-contact-retention-rule";
 
 type Caller = AuthData & { tenantID: string };
 
@@ -125,6 +126,8 @@ export interface HireSeriesViewWire {
     name: string;
     email: string | null;
     phone: string | null;
+    /** True once the retention job cleared an outside hirer's contact (ACA-749): show "hirer removed", not the name. */
+    removed: boolean;
   };
   depositMinor: number;
   currency: string;
@@ -235,6 +238,7 @@ function seriesView(c: Ctx, s: HireSeries, rows: Booking[], a: AuthData): HireSe
       name: s.customerName,
       email: s.customerEmail ?? null,
       phone: s.customerPhone ?? null,
+      removed: s.customerKind === "external" && isClearedHirer(s.customerName),
     },
     depositMinor: s.depositMinor,
     currency: s.currency ?? c.currency,

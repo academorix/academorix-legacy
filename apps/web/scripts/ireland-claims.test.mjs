@@ -89,8 +89,24 @@ export function readBatchConfig(path = BATCH_CONFIG) {
   }
 }
 
-/** `VIDEO_GPU_REGION`'s string literal in `source`; fails loudly when the constant moved. */
-export function videoGpuRegion(source) {
+/** Where `GPU_REGIONS` (the GPU job's regions, by place) is declared. */
+const CLOUD_RUN_CLIENT = join(ROOT, "services/coaching/video-analysis/cloudrun-client.ts");
+
+/** The region `GPU_REGIONS.<place>` names in `client` (cloudrun-client.ts), or null. */
+function gpuRegionOf(place, client) {
+  const table = client.match(/^export const GPU_REGIONS = \{([^}]*)\} as const;$/m);
+  const m = table?.[1].match(new RegExp(`(?:^|[\\s,])${place}:\\s*(["'])([a-z0-9-]+)\\1`));
+  return m ? m[2] : null;
+}
+
+/**
+ * `VIDEO_GPU_REGION`'s string literal in `source`, or the literal `GPU_REGIONS.<place>` names in
+ * cloudrun-client.ts when the constant is that reference; fails loudly when the constant moved.
+ */
+export function videoGpuRegion(source, readClient = () => readFileSync(CLOUD_RUN_CLIENT, "utf8")) {
+  const ref = source.match(/^export const VIDEO_GPU_REGION\s*=\s*GPU_REGIONS\.([a-z]+);$/m);
+  const viaTable = ref ? gpuRegionOf(ref[1], readClient()) : null;
+  if (viaTable) return viaTable;
   const m = source.match(
     /^export const VIDEO_GPU_REGION(?:\s*:\s*[^=]+)?\s*=\s*(["'])([a-z0-9-]+)\1(?:\s+as const)?;$/m,
   );

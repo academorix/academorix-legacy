@@ -295,6 +295,19 @@ export const STRINGS: Record<string, string> = {
   "Left-out people are counted": "المستبعدون يُحتسبون",
   "You see how many were left out and why before anything leaves Academorix":
     "ترى كم شخصاً استُبعد ولماذا قبل أن يغادر أي شيء Academorix",
+  // The Ads connector is off sale until it connects something (CTO 28 Nov): Coming, future tense.
+  "Coming. Ad results beside your own numbers, with only families who said yes to ads in an audience. We are building it and have no date to share yet.":
+    "قريباً. نتائج الإعلانات بجانب أرقامك، مع إدخال الأسر التي وافقت على الإعلانات فقط في أي جمهور. نعمل على إنجازه، ولا يوجد موعد نعلنه بعد.",
+  "Coming: the Ads connector is not on sale yet. We are building it and have no date to share yet. When it opens, this is what it will do.":
+    "قريباً: موصّل الإعلانات غير معروض للبيع بعد. نعمل على إنجازه، ولا يوجد موعد نعلنه بعد. وحين يُفتح، هذا ما سيقوم به.",
+  "Audiences will go out as hashes": "ستُرسل الجماهير مشفّرة",
+  "Email and mobile will be sent as one-way hashes, only for people who said yes, and never for an athlete under 18":
+    "سيُرسل البريد والجوال كقيم مشفّرة باتجاه واحد، لمن وافقوا فقط، ولن يُرسل أبداً لرياضي دون 18",
+  "Left-out people will be counted": "سيُحتسب المستبعدون",
+  "You will see how many were left out and why before anything leaves Academorix":
+    "سترى كم شخصاً استُبعد ولماذا قبل أن يغادر أي شيء Academorix",
+  "Audiences and lead forms from one place, when the Ads connector opens":
+    "جماهير ونماذج عملاء محتملين من مكان واحد، حين يُفتح موصّل الإعلانات",
   "Which campaign filled the trial": "أي حملة ملأت التجربة",
   "See visits, trial bookings and registrations from your academy website next to the campaign that sent the family there.":
     "شاهد الزيارات وحجوزات التجربة والتسجيلات من موقع أكاديميتك بجانب الحملة التي أرسلت الأسرة إليه.",

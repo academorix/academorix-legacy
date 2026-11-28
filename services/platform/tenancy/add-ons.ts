@@ -5,6 +5,7 @@ import { api } from "encore.dev/api";
 
 import { can, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
+import { startRefusal, startRefusalMessage } from "./add-on-sale-rule";
 import { recordSystemAudit } from "./audit-publish";
 import { getOrm } from "./orm";
 
@@ -27,6 +28,11 @@ import { getOrm } from "./orm";
  *   POST /internal/tenancy/add-ons/end          end the running stretch (now, or on a date up to a
  *                                               year ahead: it runs, and is paid for, until then);
  *                                               audited
+ *
+ * An add-on the catalogue marks Coming (add-on-availability.ts; the Ads connector, CTO 28 Nov) is
+ * never started for an academy that does not already hold it, whatever the source, with
+ * `tenancy_add_on_not_launched` (add-on-sale-rule.ts); one that holds it keeps its running stretch,
+ * and a replay or renewal of it still answers as before.
  *
  * The purchase flow itself (pricing decision D28) is the build lane's: it calls `start` / `end`.
  * Tenant ids come from the calling service (its own caller's session or its own rows), never
@@ -257,6 +263,17 @@ export const startAddOn = api(
             });
           }
           return start;
+        }
+        // Off sale (Coming): no new stretch for an academy that does not already hold one. A running
+        // stretch (the insert below would be a no-op) is the academy's own and goes on.
+        if (startRefusal({ addOn, holding: false })) {
+          const held = await em.execute<{ add_on: string }[]>(
+            `SELECT add_on FROM tenant_add_ons
+              WHERE tenant_id = ?::uuid AND add_on = ? AND ended_at IS NULL LIMIT 1`,
+            [tenant, addOn],
+          );
+          const refusal = startRefusal({ addOn, holding: held.length > 0 });
+          if (refusal) throw coded.failedPrecondition(refusal, startRefusalMessage(addOn));
         }
         const rows = await em.execute<{ add_on: string }[]>(
           `INSERT INTO tenant_add_ons (tenant_id, add_on, source, active_since, created_by)

@@ -574,7 +574,8 @@ export const BRAND_CLOSING: Partial<
   },
   // Canvas v4 (16 Nov): every add-on page ends related add-ons, lime slab, footer. These pages had no
   // closing words in their content file; the boards' slabs carry the hero's words (Background check)
-  // or the words below. Every add-on is Live (owner, 16 Nov), so no "when it is ready".
+  // or the words below. Every add-on is Live (owner, 16 Nov), so no "when it is ready", except the Ads
+  // connector, off sale since 28 Nov (CTO): while it is Coming the build replaces this band's text.
   "ads-connector": {
     headline: "Report trials, only with a yes.",
     emphasis: "only with a yes.",

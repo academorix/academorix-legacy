@@ -11,11 +11,28 @@ const withState = (id: keyof typeof ADD_ONS, launchState: string) =>
   }) as unknown as Parameters<typeof codeCeiling>[1];
 
 describe("status chips against the product code", () => {
-  it("every add-on is Live in the price book, so no add-on chip has a ceiling (ACA-1542)", () => {
-    for (const key of Object.keys(ADD_ON_CHIPS)) {
+  it("an add-on on sale has no ceiling on its chips (ACA-1542)", () => {
+    for (const [key, id] of Object.entries(ADD_ON_CHIPS)) {
+      if (id === "ads_connector") continue;
       expect(codeCeiling(key), key).toBeNull();
       expect(statusRefusal(key, "live"), key).toBeNull();
     }
+  });
+
+  it("the Ads connector is off sale (CTO 28 Nov): both of its chips can only be Coming", () => {
+    const keys = Object.entries(ADD_ON_CHIPS)
+      .filter(([, id]) => id === "ads_connector")
+      .map(([key]) => key)
+      .sort();
+    expect(keys).toEqual(["/pricing/add-ons/ads-connector", "/product/marketing#ads"]);
+    for (const key of keys) {
+      expect(codeCeiling(key), key).toBe("coming");
+      expect(statusRefusal(key, "live"), key).toContain("not built");
+      expect(statusRefusal(key, "beta_invite"), key).not.toBeNull();
+      expect(statusRefusal(key, "coming"), key).toBeNull();
+    }
+    // The day it is on sale again, the chips are free.
+    for (const key of keys) expect(codeCeiling(key, withState("ads_connector", "live"))).toBeNull();
   });
 
   it("a chip that stands for an add-on that is not on sale can only be Coming", () => {

@@ -8,10 +8,13 @@
  *   - else in the book's own currency (AED), always with its code, never converted;
  *   - a token the table does not carry at all prints nothing (the amount is left out, never guessed)
  *     and is reported through `ctx.onMissing`. The drift test (`scripts/prices-in-content.test.mjs`)
- *     makes that unreachable for shipped content.
+ *     makes that unreachable for shipped content;
+ *   - before all of these: a string with a token of an add-on that is not on sale (`isOffSaleKey`,
+ *     the Ads connector since 28 Nov) prints the "Not on sale yet" words in full, never an amount,
+ *     whatever the table or the catalogue carries and whichever document (code, Studio) holds it.
  */
 import { BASE_CURRENCY } from "./currency";
-import type { PriceTable } from "./book";
+import { NOT_ON_SALE_TEXT, isOffSaleKey, type PriceTable } from "./book";
 import { formatAmount, formatPrice } from "./money";
 import { PRICE_TOKEN, collectTokens, tokensIn } from "./tokens";
 
@@ -27,6 +30,11 @@ export interface PriceContext {
   sectionCurrency?: string;
   /** Called once per unresolved key. */
   onMissing?: (key: string) => void;
+  /**
+   * The words a string with a price of an add-on that is not on sale prints instead (the visitor's
+   * language); `NOT_ON_SALE_TEXT` (English) when absent.
+   */
+  notOnSale?: string;
 }
 
 /** The currency a string with these keys is priced in, or null when no currency has them all. */
@@ -42,6 +50,9 @@ export function resolveText(text: string, ctx: PriceContext): string {
   const found = tokensIn(text);
   if (found.length === 0) return text;
   const keys = found.filter((t) => t.kind !== "currency").map((t) => t.key);
+  // Off sale: the whole string is the "Not on sale yet" words ("{{price}} a month on Pro" would
+  // otherwise read as a price with its amount left out).
+  if (keys.some(isOffSaleKey)) return ctx.notOnSale ?? NOT_ON_SALE_TEXT;
   const currency =
     keys.length === 0 ? (ctx.sectionCurrency ?? ctx.currency) : currencyFor(keys, ctx);
   const out = text.replace(

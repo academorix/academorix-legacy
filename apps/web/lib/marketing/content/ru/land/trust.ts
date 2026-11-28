@@ -664,14 +664,9 @@ export const STRINGS: Record<string, string> = {
   "Amazon Web Services, me-central-1: our planned home for academy data, opening {{opensOn:uae}}.":
     "Amazon Web Services, me-central-1: запланированное место для данных академий, открытие {{opensOn:uae}}.",
   // ACA-2108: hosting on Google Cloud in Doha, Qatar; sub-processors as DPA v1.0 Annex C
-  "Data is backed up automatically in the same hosting region.":
-    "Резервные копии создаются автоматически в том же регионе размещения.",
-  "Academy records, files and backups are hosted on Google Cloud in Doha, Qatar (region me-central1). We intend to move them to Amazon Web Services in the UAE (region me-central-1), with at least 14 days' written notice. If an academy turns AI on, the questions and the records needed to answer them are processed by Anthropic's Claude API in the United States. Enterprise customers can discuss other data locations with us.":
-    "Записи, файлы и резервные копии академии размещены в Google Cloud в Дохе (Катар), регион me-central1. Мы планируем перенести их в Amazon Web Services в ОАЭ (регион me-central-1) с письменным уведомлением не менее чем за 14 дней. Если академия включает ИИ, вопросы и записи, нужные для ответа, обрабатывает Claude API компании Anthropic в США. Клиенты Enterprise могут обсудить с нами другие места хранения данных.",
   "Doha, Qatar (me-central1)": "Доха, Катар (me-central1)",
   "Planned hosting, after at least 14 days' written notice":
     "Запланированное размещение, после письменного уведомления не менее чем за 14 дней",
-  "UAE (me-central-1), planned": "ОАЭ (me-central-1), запланировано",
   "Doha, Qatar (Google Cloud)": "Доха, Катар (Google Cloud)",
 };
 

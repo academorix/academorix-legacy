@@ -121,8 +121,6 @@ export const STRINGS: Record<string, string> = {
     "تسري هذه في كل مرحلة وعلى كل خطة. ويمكن للأكاديمية أيضاً إيقاف المحرّك بالكامل، ويبقى كل شيء آخر يعمل.",
   "Child data minimised: only what a request needs":
     "بيانات الأطفال في حدّها الأدنى: فقط ما يحتاجه الطلب",
-  "Hosted in the EU; AI providers listed as sub-processors first":
-    "مستضافة في الاتحاد الأوروبي؛ ومزوّدو الذكاء الاصطناعي يُدرجون كمعالِجين فرعيين أولاً",
   "Never used to train third-party models": "لا تُستخدم أبداً لتدريب نماذج جهات خارجية",
   "Every use recorded in the audit log": "كل استخدام يُسجَّل في سجل التدقيق",
 
@@ -279,8 +277,6 @@ export const STRINGS: Record<string, string> = {
     "فقط ما تسجّله أكاديميتك أصلاً في Academorix، وفقط قائمة حقائق ثابتة لكل نوع من الطلبات: الحصص، والحضور، والتقييمات، والرسائل. ولا يقرأ سجلات الحماية أو السجلات الطبية أبداً.",
   "Only the person who asked. The engine uses the same permissions as the rest of Academorix, so a coach's brief covers their own teams.":
     "فقط الشخص الذي سأل. يستخدم المحرّك الصلاحيات نفسها المطبّقة في بقية Academorix، فموجز المدرّب يغطي فرقه هو.",
-  "No. Requests are processed in the EU, personal details are removed before they are sent, and nothing is used to train AI models.":
-    "لا. تُعالج الطلبات في الاتحاد الأوروبي، وتُزال التفاصيل الشخصية قبل إرسالها، ولا شيء يُستخدم لتدريب نماذج الذكاء الاصطناعي.",
   "Which languages does it write in?": "ما اللغات التي يكتب بها؟",
   "English, Arabic and Russian. Each person gets their drafts in the language they use Academorix in.":
     "العربية والإنجليزية والروسية. كل شخص يحصل على مسوّداته باللغة التي يستخدم Academorix بها.",

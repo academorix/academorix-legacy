@@ -117,8 +117,6 @@ export const STRINGS: Record<string, string> = {
     "Эти принципы действуют на каждом этапе и в каждом тарифе. Академия также может полностью отключить движок — всё остальное продолжит работать.",
   "Child data minimised: only what a request needs":
     "Минимум данных о детях: только то, что нужно для запроса",
-  "Hosted in the EU; AI providers listed as sub-processors first":
-    "Размещение в ЕС; поставщики ИИ заранее указываются как субобработчики",
   "Never used to train third-party models":
     "Никогда не используются для обучения сторонних моделей",
   "Every use recorded in the audit log": "Каждое использование записывается в журнал аудита",
@@ -278,8 +276,6 @@ export const STRINGS: Record<string, string> = {
     "Только то, что ваша академия уже записывает в Academorix, и только фиксированный список фактов для каждого типа запросов: занятия, посещаемость, оценки и сообщения. Он никогда не читает данные о защите детей и медицинские записи.",
   "Only the person who asked. The engine uses the same permissions as the rest of Academorix, so a coach's brief covers their own teams.":
     "Только спрашивающий. Движок использует те же права, что и весь Academorix, поэтому сводка тренера охватывает только его команды.",
-  "No. Requests are processed in the EU, personal details are removed before they are sent, and nothing is used to train AI models.":
-    "Нет. Запросы обрабатываются в ЕС, личные данные удаляются перед отправкой, и ничего не используется для обучения моделей ИИ.",
   "Which languages does it write in?": "На каких языках он пишет?",
   "English, Arabic and Russian. Each person gets their drafts in the language they use Academorix in.":
     "На английском, арабском и русском. Каждый получает черновики на языке, на котором использует Academorix.",

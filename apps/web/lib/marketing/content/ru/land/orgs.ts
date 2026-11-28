@@ -133,8 +133,6 @@ export const STRINGS: Record<string, string> = {
   "The organization's members: Khalid Al Mansoori, owner of every academy; Mariam Saleh, admin of every academy and new ones; Omar Haddad, viewer of the Abu Dhabi academy":
     "Участники организации: Халид Аль-Мансури, владелец всех академий; Мариам Салех, администратор всех академий, в том числе новых; Омар Хаддад, наблюдатель академии в Абу-Даби",
   "Data in Doha, Qatar": "Данные в Дохе (Катар)",
-  "Hosted on Google Cloud in Doha, Qatar (region me-central1). We intend to move it to Amazon Web Services in the UAE (region me-central-1) {{opensOn:uae}}, with at least 14 days' written notice.":
-    "Размещены в Google Cloud в Дохе (Катар), регион me-central1. Мы планируем перенос в Amazon Web Services в ОАЭ (регион me-central-1) {{opensOn:uae}} с письменным уведомлением не менее чем за 14 дней.",
   "Where your data is kept, checked today: records, files and video, backups and website form entries in Qatar; the Assistant, when on, in the US or EU":
     "Где хранятся ваши данные, проверено сегодня: записи, файлы, видео, резервные копии и заявки с форм сайта в Катаре; Ассистент, если включён, в США или ЕС",
   Audit: "Аудит",

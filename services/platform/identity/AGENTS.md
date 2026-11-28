@@ -92,11 +92,21 @@
   turning single sign-on on the same way. Both count the organization's owners and admins and its
   academies' holders of a guest-forbidden grant (tenancy `organizationPrivilegedMembers`), read the
   policy uncached (`realmPolicyFresh`; unreadable = refused, `identity_sso_policy_unavailable`), and
-  check again after their commit, undoing it on a lockout, so a racing pair never both land. The daily
-  DNS re-check never drops a lapsed domain that would lock someone out: it stays verified with a
-  warning (`lapsed_protected`), owners and admins are told in-app, Ops by the log alert
-  `ops alert: sso domain lapse kept verified`, until a human acts (CTO default 3, pending
-  confirmation). A member of a strict organization can't set a password (`ORGANIZATION_SSO_ONLY`).
+  check again after their commit, undoing it on a lockout, so a racing pair never both land. An undo
+  that fails answers a typed error carrying the lockout's words (`identity_sso_domain_undo_failed`,
+  or `identity_sso_domain_undo_taken` when another organization verified the domain meanwhile) and
+  raises `ops alert (high): sso domain change undo failed`. Leaving no verified domain while single
+  sign-on is required locks out every owner and admin (single sign-on then signs nobody in), so the
+  last domain's removal is refused and its lapse kept (r4). The daily DNS re-check never drops a
+  lapsed domain that would lock someone out: it stays verified with a warning (`lapsed_protected`,
+  its start in `sso_domains.lapse_protected_at`), owners and admins are told in-app every day, Ops by
+  the log alert `ops alert: sso domain lapse kept verified` and, from day 14, `ops alert (high): sso
+  domain lapse unresolved` (`sso.domain.lapse_escalated`); it is never removed automatically (CTO
+  ruling, 28 Nov 2026). It keeps only the lockout protection: no just-in-time or SCIM account, no
+  account taken over, no group making a newcomer a member through it (`not_allowed`) until it is
+  proved again. Lockout and guest reads never slice id lists (lib/id-batches.ts: callers chunk,
+  capped endpoints refuse). A member of a strict organization can't set a password
+  (`ORGANIZATION_SSO_ONLY`).
 - **Sign everyone out now / my realms** (`realm-support.ts`, internal): tenancy ends an
   organization's members' sessions of that organization's realms only (`org-sign-out-scope.ts`:
   authority and other realms' sessions survive; the caller's own kept unless chosen;

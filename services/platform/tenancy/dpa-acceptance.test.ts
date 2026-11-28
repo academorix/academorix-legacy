@@ -48,7 +48,7 @@ describe("DPA acceptance on the academy record (provisionTenant)", () => {
       dpaAcceptance: { version: DPA_VERSION, acceptedBy: "usr_dpafounder" },
     });
     const row = await rowOf(t.tenantId);
-    expect(row).toMatchObject({ dpaVersionAccepted: "v1.0.1", dpaAcceptedBy: "usr_dpafounder" });
+    expect(row).toMatchObject({ dpaVersionAccepted: DPA_VERSION, dpaAcceptedBy: "usr_dpafounder" });
     expect(row.dpaAcceptedAt?.getTime()).toBeGreaterThanOrEqual(before - 1000);
     expect(row.dpaAcceptedAt?.getTime()).toBeLessThanOrEqual(Date.now() + 1000);
   });

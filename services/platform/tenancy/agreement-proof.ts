@@ -4,6 +4,7 @@ import {
   acceptanceNatureOf,
   dpaDocumentVersion,
   LEGAL_REGISTRY,
+  acceptanceSatisfies,
   legalDocument,
   type AcceptanceAuthority,
   type AcceptanceMethod,
@@ -109,7 +110,8 @@ const DPA_PATH = "/legal/dpa";
 
 /**
  * The archive: every acceptance, newest first (ties by id, so the order is stable). `inForce` marks,
- * per agreement, the latest acceptance of the version in force now; older versions stay listed. The
+ * per agreement, the latest acceptance of the version in force now (or of a version it corrects
+ * without a material change, `acceptanceSatisfies`); older versions stay listed. The
  * academy record's founding DPA joins only when no sign-up acceptance row exists.
  */
 export function agreementArchive(
@@ -124,7 +126,11 @@ export function agreementArchive(
   const counted = new Set<AgreementKind>();
   const rows = sorted.map((r): AgreementRecordWire => {
     const cur = currentAgreement(r.kind, founding, registry);
-    const inForce = cur !== null && cur.version === r.version && !counted.has(r.kind);
+    // A v1.0 acceptance counts while v1.0.1 (a non-material correction of it) is in force.
+    const inForce =
+      cur !== null &&
+      acceptanceSatisfies(r.version, cur.version, r.kind !== "founding_agreement") &&
+      !counted.has(r.kind);
     if (inForce) counted.add(r.kind);
     return {
       id: r.id,

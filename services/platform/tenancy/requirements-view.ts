@@ -328,6 +328,7 @@ function currentAcceptance(
   kind: AgreementKind,
   version: string | null,
   acceptances: readonly AcceptanceRecord[],
+  registry: LegalRegistry = LEGAL_REGISTRY,
 ): AcceptanceRecord | null {
   return satisfyingAcceptance(kind, version, acceptances, kind !== "founding_agreement");
 }
@@ -339,7 +340,9 @@ export function requirementStatesOf(input: RequirementsInput): RequirementItemSt
     const cur = currentAgreement(kind, input.founding, input.registry);
     out.push({
       key: kind,
-      status: currentAcceptance(kind, cur?.version ?? null, input.acceptances) ? "done" : "todo",
+      status: currentAcceptance(kind, cur?.version ?? null, input.acceptances, input.registry)
+        ? "done"
+        : "todo",
     });
   }
   for (const i of input.items) out.push({ key: i.key, status: i.status });
@@ -424,8 +427,14 @@ export function buildRequirements(input: RequirementsInput): RequirementsWire {
     .map((r) => {
       const k = r.key as AgreementKind;
       const cur = currentAgreement(k, input.founding, input.registry);
-      const acc = currentAcceptance(k, cur?.version ?? null, input.acceptances);
-      const { previous } = agreementStanding(k, cur?.version ?? null, input.acceptances);
+      const registry = input.registry ?? LEGAL_REGISTRY;
+      const acc = currentAcceptance(k, cur?.version ?? null, input.acceptances, registry);
+      const { previous } = agreementStanding(
+        k,
+        cur?.version ?? null,
+        input.acceptances,
+        registry.documents,
+      );
       return {
         kind: k,
         status: r.status,

@@ -53,8 +53,20 @@ const sha = (c: string) => c.repeat(64);
 const bumped: LegalRegistry = {
   documents: [
     ...LEGAL_DOCUMENTS,
-    { kind: "terms", version: "2.2", locale: "en", sha256: sha("a"), path: "/legal/terms" },
-    { kind: "terms", version: "2.2", locale: "ar", sha256: sha("b"), path: "/legal/terms" },
+    {
+      kind: "terms",
+      version: "2.2",
+      locale: "en",
+      sha256: sha("a"),
+      path: "/legal/terms",
+    },
+    {
+      kind: "terms",
+      version: "2.2",
+      locale: "ar",
+      sha256: sha("b"),
+      path: "/legal/terms",
+    },
   ],
   inForce: { ...LEGAL_REGISTRY.inForce, terms: "2.2" },
 };
@@ -139,6 +151,91 @@ describe("re-acceptance when the version in force changes", () => {
     )!;
     expect(terms).toMatchObject({ status: "done", renewal: null });
     expect(terms.acceptance).toMatchObject({ version: "2.2", supersedesVersion: LEGAL_VERSION });
+  });
+});
+
+describe("v1.0.1 corrects the company's name only: a v1.0 acceptance stands (ACA-2547)", () => {
+  /** The hash of an in-repo document ("" when there is none, which fails every comparison). */
+  const hash = (kind: "terms" | "dpa" | "privacy_notice", version: string, locale: "en" | "ar") =>
+    legalDocument(kind, version, locale)?.sha256 ?? "";
+  const v10 = (kind: "terms" | "dpa" | "privacy_notice", id: string) =>
+    record({
+      id,
+      kind,
+      version: "1.0",
+      documentSha256: hash(kind, "1.0", "en"),
+      acceptedAt: "2026-11-26T10:00:00.000Z",
+    });
+  const accepted = [
+    v10("terms", "agc_t10"),
+    v10("dpa", "agc_d10"),
+    v10("privacy_notice", "agc_p10"),
+  ];
+
+  it("v1.0.1 is in force, and an academy that accepted v1.0 is done, with no renewal asked", () => {
+    expect(LEGAL_VERSION).toBe("1.0.1");
+    const page = buildRequirements(pageInput(accepted));
+    const kinds: readonly ("terms" | "dpa" | "privacy_notice")[] = [
+      "terms",
+      "dpa",
+      "privacy_notice",
+    ];
+    for (const kind of kinds) {
+      const g = page.agreements.find((a) => a.kind === kind);
+      expect(g).toMatchObject({ status: "done", version: "1.0.1", renewal: null });
+      // The record keeps the version and the hash the person accepted.
+      expect(g?.acceptance).toMatchObject({
+        version: "1.0",
+        documentSha256: hash(kind, "1.0", "en"),
+      });
+      expect(hash(kind, "1.0", "en")).toMatch(/^[0-9a-f]{64}$/);
+      // What a new signer is shown is v1.0.1.
+      expect(g?.documents.find((d) => d.locale === "en")?.sha256).toBe(hash(kind, "1.0.1", "en"));
+    }
+    expect(page.gate.blocked).not.toContain("agreements");
+  });
+
+  it("the archive counts the v1.0 acceptance as the one in force, unchanged", () => {
+    const archive = agreementArchive(accepted, null, null);
+    expect(archive.acceptances.every((r) => r.inForce && r.version === "1.0")).toBe(true);
+    expect(archive.acceptances.map((r) => r.documentPath).sort()).toEqual([
+      "/legal/dpa",
+      "/legal/privacy",
+      "/legal/terms",
+    ]);
+  });
+
+  it("a new acceptance names v1.0.1: v1.0 is no longer offered", () => {
+    expect(
+      checkAcceptance(
+        {
+          kind: "terms",
+          version: "1.0",
+          locale: "en",
+          documentSha256: hash("terms", "1.0", "en"),
+        },
+        null,
+      ),
+    ).toEqual({ ok: false, refusal: "tenancy_requirements_document_changed" });
+    const v101 = hash("terms", "1.0.1", "ar");
+    expect(
+      checkAcceptance(
+        { kind: "terms", version: "1.0.1", locale: "ar", documentSha256: v101 },
+        null,
+      ),
+    ).toEqual({ ok: true, version: "1.0.1", locale: "ar", sha256: v101 });
+  });
+
+  it("a later material version still asks a v1.0 academy again", () => {
+    const terms = buildRequirements(pageInput(accepted, bumped)).agreements.find(
+      (g) => g.kind === "terms",
+    );
+    expect(terms).toMatchObject({
+      status: "todo",
+      version: "2.2",
+      acceptance: null,
+      renewal: { previousVersion: "1.0", previousAcceptedAt: "2026-11-26T10:00:00.000Z" },
+    });
   });
 });
 

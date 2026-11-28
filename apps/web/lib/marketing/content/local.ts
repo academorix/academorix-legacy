@@ -16,7 +16,7 @@
  * enforces that. Editing text here does NOT change the live site — edit it in the Studio — except
  * the legal pages, which change only here (through a new `docs/legal/vX`).
  */
-import { LEGAL } from "./docs/legal";
+import { LEGAL, legalTrustPage } from "./docs/legal";
 import { CORE_PAGES, SOLUTIONS_INDEX } from "./docs/pages";
 import { RESOURCES } from "./docs/resources";
 import { SITE_SETTINGS } from "./docs/site";
@@ -40,8 +40,17 @@ function withLand<K extends DocType>(type: K, base: readonly DocTypeMap[K][]): D
   ];
 }
 
+/**
+ * The pages with the v2.2 Trust Center in place of the designed /trust page, only while the
+ * server-side setting `legal.version` is "2.2" (`./legal-version.ts`); unchanged on v1.0.
+ */
+function withLegalTrust(pages: DocTypeMap["page"][]): DocTypeMap["page"][] {
+  const trust = legalTrustPage();
+  return trust ? pages.map((p) => (p.slug === trust.slug ? trust : p)) : pages;
+}
+
 export const LOCAL_DOCS: { [K in DocType]: readonly DocTypeMap[K][] } = {
-  page: withLand("page", [...CORE_PAGES, SOLUTIONS_INDEX]),
+  page: withLegalTrust(withLand("page", [...CORE_PAGES, SOLUTIONS_INDEX])),
   sport: withLand("sport", SPORT_DOCS),
   // every earlier role and organisation document was replaced by `docs/land/roles.ts`
   solution: withLand("solution", []),

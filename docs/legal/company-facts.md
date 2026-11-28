@@ -6,29 +6,27 @@ through `apps/web/lib/marketing/site.ts` (`LEGAL_ENTITY`, the fallback of `siteS
 the backend, emails and PDFs import it from `@academorix/domain`. This page describes it for people;
 when a fact changes, change the code source first, then this page.
 
-Owner decision (28 Nov 2026, ACA-2547 / ACA-2113, logged on FIG-88; it supersedes the 23 Nov 2026
-name swap until the new licence is issued): the legal name everywhere is
-**"Figentra Technologies FZ-LLC"**, the only registered entity. An "LLC" company does not exist yet,
-so no surface names one.
-The legal form comes from one constant, `LEGAL_FORM` in `company-facts.ts`:
+Owner decision (28 Nov 2026, ACA-2547, logged on FIG-88; it supersedes the 23 Nov 2026 name swap of
+ACA-2113): the legal name everywhere is **Figentra Technologies FZ-LLC**, the only registered entity, as
+the company's trade licence and its certificate of incorporation state it. The licence and the
+certificate stay in the owner's records; no licence number, issuing authority or registered address is
+printed on any surface or in this repository.
 
-> LLC conversion pending (ACA-2113); switch when the new licence is issued.
+LLC conversion pending (ACA-2113); switch when the new licence is issued. The name has one switch point,
+`LEGAL_FORM` in `packages/academorix/domain/src/company-facts.ts` (`COMPANY_FACTS.legalName` is built from
+it); the guard's `LEGAL_FORM` in `apps/web/scripts/company-name-rule.mjs` is pinned equal to it by
+`company-name.test.mjs`, which then lists every dictionary entry and text that types the name. Until the
+new licence is issued, the name with the plain LLC form names a company that does not
+exist yet: the guard (and the Studio seed's `--check`) fails on it, and on any other form of the name, in
+everything we serve. Dated records under `docs/` (outside `docs/legal/`) may quote it as history.
 
-When the conversion is done the name changes there in one line (and in the guard's `COMPANY_NAME`).
-No surface prints a licence number, an issuing authority or a registered address: `COMPANY_FACTS`
-holds them as `null`, and every surface that would print them leaves the line out. The guard
-`apps/web/scripts/company-name.test.mjs` (and the Studio seed's `--check`) fails on any other form of
-the name, on the unregistered "LLC" form and on any licence detail.
-
-**Source.** The legal name and form are as stated on the company's trade licence and its certificate
-of incorporation (the owner's files). The licence number, the issuing authority and the registered
-address are on those documents too; they are kept out of the repository and out of every served
-page, email and file.
+`COMPANY_FACTS` holds the licence number, the issuing authority and the registered address as `null`,
+and every surface that would print them leaves the line out.
 
 | Fact | Value |
 |---|---|
 | Legal name | **Figentra Technologies FZ-LLC** (trade licence; certificate of incorporation) |
-| Legal form | "FZ-LLC" (`LEGAL_FORM`; LLC conversion pending, ACA-2113) |
+| Legal form | As in the legal name (`LEGAL_FORM`, a limited liability company); conversion to LLC pending (ACA-2113) |
 | Licence number | On the trade licence (not printed) |
 | Issuing authority | On the trade licence (not printed) |
 | Registered address | On the trade licence (not printed) |
@@ -43,7 +41,8 @@ page, email and file.
 | VAT / TRN | Not VAT-registered — invoices state "VAT is not currently charged" |
 | Governing law for contracts | Set in each contract (the pilot agreement, ACA-2138; a later legal version) |
 
-When the new licence is issued: change `LEGAL_FORM`, set `licenceNumber`, `authority` and `address` in
+When the new licence is issued: change `LEGAL_FORM` (and the guard's copy in
+`apps/web/scripts/company-name-rule.mjs`), set `licenceNumber`, `authority` and `address` in
 `COMPANY_FACTS` if they are to be printed, add the Arabic legal name here, and the surfaces that print
 the registration line show it.
 

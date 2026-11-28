@@ -100,7 +100,7 @@ export function meetsAA(ratio: number, size: "text" | "large"): boolean {
 const plain = (ratio: number, min: number): ReadableState => (ratio >= min ? "passes" : "check");
 
 function nameCheck(primary: Oklch | null): ReadableCheck {
-  const base = { id: "name" as const, min: AA_TEXT };
+  const base: Pick<ReadableCheck, "id" | "min"> = { id: "name", min: AA_TEXT };
   if (!primary) return { ...base, state: "passes", reason: "default", ratio: null };
   // The email rule: a band lighter than BAND_MAX_L is deepened so white text reads on it.
   const band: Oklch = primary.l <= BAND_MAX_L ? primary : { ...primary, l: BAND_MAX_L };
@@ -112,7 +112,7 @@ function nameCheck(primary: Oklch | null): ReadableCheck {
 }
 
 function buttonsCheck(primary: Oklch | null): ReadableCheck {
-  const base = { id: "buttons" as const, min: AA_TEXT };
+  const base: Pick<ReadableCheck, "id" | "min"> = { id: "buttons", min: AA_TEXT };
   if (!primary) return { ...base, state: "passes", reason: "default", ratio: null };
   const fam = accentFamily(opaque(primary), "light");
   const ratio = round2(contrastRatio(fam.foreground, fam.base));
@@ -122,7 +122,7 @@ function buttonsCheck(primary: Oklch | null): ReadableCheck {
 }
 
 function linkCheck(accent: Oklch | null): ReadableCheck {
-  const base = { id: "link" as const, min: AA_TEXT };
+  const base: Pick<ReadableCheck, "id" | "min"> = { id: "link", min: AA_TEXT };
   if (!accent) return { ...base, state: "passes", reason: "default", ratio: null };
   const surface = token("light", "surface");
   // The link rule (derive.ts `linkFor`, light): a colour lighter than L 0.5 is deepened.
@@ -135,7 +135,7 @@ function linkCheck(accent: Oklch | null): ReadableCheck {
 }
 
 function darkCheck(accent: Oklch | null): ReadableCheck {
-  const base = { id: "dark" as const, min: AA_LARGE };
+  const base: Pick<ReadableCheck, "id" | "min"> = { id: "dark", min: AA_LARGE };
   if (!accent) return { ...base, state: "passes", reason: "default", ratio: null };
   const page = token("dark", "background");
   const shown = darkVariant(opaque(accent));
@@ -147,7 +147,11 @@ function darkCheck(accent: Oklch | null): ReadableCheck {
 }
 
 function statusCheck(colours: readonly Oklch[]): ReadableCheck {
-  const base = { id: "status" as const, ratio: null, min: null };
+  const base: Pick<ReadableCheck, "id" | "ratio" | "min"> = {
+    id: "status",
+    ratio: null,
+    min: null,
+  };
   if (!colours.length) return { ...base, state: "passes", reason: "default" };
   // Info has no colour on screens (ui.md: no info colour), so only red, amber and green count.
   const moved = [...new Set(colours.flatMap((c) => collidingStatuses(opaque(c))))].filter(
@@ -159,7 +163,12 @@ function statusCheck(colours: readonly Oklch[]): ReadableCheck {
 }
 
 function crestCheck(logo: ReadableInput["logo"]): ReadableCheck {
-  const base = { id: "crest" as const, state: "passes" as const, ratio: null, min: null };
+  const base: Pick<ReadableCheck, "id" | "state" | "ratio" | "min"> = {
+    id: "crest",
+    state: "passes",
+    ratio: null,
+    min: null,
+  };
   if (logo.dark) return { ...base, reason: "dark" };
   return { ...base, reason: logo.light ? "plate" : "none" };
 }

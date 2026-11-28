@@ -34,6 +34,9 @@ import {
  * reset. The rail carries the academy's own accent for its chip and link (ACA-2372).
  */
 
+/** The two modes, stacked: Light, then Dark. */
+const MODES: readonly PreviewMode[] = ["light", "dark"];
+
 function Pill({
   tone,
   icon,
@@ -179,7 +182,7 @@ export function LiveSampleRail({
         ) : null}
       </div>
       <div className="space-y-3">
-        {(["light", "dark"] as const).map((mode) => (
+        {MODES.map((mode) => (
           <SampleCard key={mode} academyName={academyName} mode={mode} output={output} />
         ))}
       </div>

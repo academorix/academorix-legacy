@@ -105,12 +105,12 @@ export function SignInSample({
   );
 }
 
-const KIOSK_PEOPLE = [
+const KIOSK_PEOPLE: readonly { key: "one" | "two" | "three" | "four"; in: boolean }[] = [
   { key: "one", in: true },
   { key: "two", in: false },
   { key: "three", in: true },
   { key: "four", in: false },
-] as const;
+];
 
 /** The kiosk check-in on a tablet at reception: the band, the group, first names, check in. */
 export function KioskSample({

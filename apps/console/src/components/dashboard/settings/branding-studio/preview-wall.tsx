@@ -26,6 +26,7 @@ import { KioskSample, SignInSample } from "./wall-samples";
  */
 
 type WallLanguage = "en" | "ar";
+const LANGUAGES: readonly WallLanguage[] = ["en", "ar"];
 type WallPlace = "console" | "signIn" | "email" | "invoice" | "family" | "kiosk";
 
 const PLACES: readonly {
@@ -158,7 +159,7 @@ export function PreviewWall({
       <div className="flex flex-wrap items-center justify-end gap-2">
         <ViewSegment<WallLanguage>
           ariaLabel={t("console.brand.studio.wall.language")}
-          options={(["en", "ar"] as const).map((id) => ({
+          options={LANGUAGES.map((id) => ({
             id,
             // A language is named in its own script, never by a flag.
             label: ACADEMORIX_LOCALES.get(id).nativeLabel,

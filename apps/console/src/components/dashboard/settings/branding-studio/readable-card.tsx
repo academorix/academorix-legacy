@@ -1,7 +1,7 @@
 import { ArrowRight, CircleCheck, Sliders, TriangleExclamation } from "@gravity-ui/icons";
 import { ColorSwatch } from "@heroui/react";
 
-import { StatusChip } from "@/components/platform";
+import { StatusChip, type StatusTone } from "@/components/platform";
 import { useI18n } from "@/lib/i18n";
 
 import { SettingsCard } from "../kit";
@@ -10,6 +10,7 @@ import {
   readableSummary,
   type ReadableCheck,
   type ReadableInput,
+  type ReadableState,
 } from "./readable-model";
 
 /*
@@ -19,11 +20,11 @@ import {
  * draws (with their values for a screen reader). Colour is never the only signal.
  */
 
-const STATE = {
+const STATE: Record<ReadableState, { tone: StatusTone; icon: typeof CircleCheck }> = {
   passes: { tone: "success", icon: CircleCheck },
   fixed: { tone: "warning", icon: Sliders },
   check: { tone: "danger", icon: TriangleExclamation },
-} as const;
+};
 
 function CheckRow({ check }: { check: ReadableCheck }) {
   const { t, format } = useI18n();

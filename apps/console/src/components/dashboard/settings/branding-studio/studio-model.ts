@@ -16,8 +16,8 @@ import { LOGO_ACCEPT, LOGO_ACCEPT_SVG } from "../../../../lib/logo-slot";
  */
 
 /** The three tabs of the Branding page, in the board's order (`?tab=`). */
-export const STUDIO_TABS = ["look", "preview", "address"] as const;
-export type StudioTab = (typeof STUDIO_TABS)[number];
+export type StudioTab = "look" | "preview" | "address";
+export const STUDIO_TABS: readonly StudioTab[] = ["look", "preview", "address"];
 
 /** "Starts in": the theme a new member's console and apps open in. */
 export const STARTS_IN: readonly ModePreference[] = ["light", "dark", "system"];

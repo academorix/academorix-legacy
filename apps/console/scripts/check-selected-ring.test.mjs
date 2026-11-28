@@ -1,11 +1,14 @@
 #!/usr/bin/env node
-/* docs/standards/ui.md "Selected / current": the chosen item is rung in the accent tint, never --mark. */
+/*
+ * docs/standards/ui.md "Selected / current": the chosen item is rung in the accent tint, never --mark,
+ * and the tint is never its only signal (the strong weight that wins, or its mark).
+ */
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { findSelectedRingProblems } from "./check-selected-ring.mjs";
+import { findSelectedRingProblems, findTintOnlyProblems } from "./check-selected-ring.mjs";
 
 const why = (src) => findSelectedRingProblems(src).map((p) => p.why);
 
@@ -94,4 +97,90 @@ test("the console source passes (the guard is run over src as part of lint)", ()
   const run = spawnSync(process.execPath, [script], { encoding: "utf8" });
   assert.equal(run.status, 0, run.stderr);
   assert.match(run.stdout, /check-selected-ring: ok/);
+});
+
+// --- the second signal: the tint is never the chosen item's only signal --------------------------
+
+const tintOnly = (src, shared) => findTintOnlyProblems(src, shared).map((p) => p.line);
+
+test("a chosen item with the tint and a winning weight or a mark passes", () => {
+  const src = `
+<Tabs.Tab className="h-8 px-3 type-small font-medium! data-[selected=true]:font-semibold!" id="a">A</Tabs.Tab>
+<Segment.Item className="h-9 type-small data-[selected=true]:font-semibold" id="b">B</Segment.Item>
+<Tabs.Tab className="h-8 px-3" id="c">C</Tabs.Tab>
+<Link aria-current={active ? "page" : undefined} className={clsx("type-small border", active ? "border-(--lit-edge) bg-accent-soft font-semibold!" : "border-separator")} />
+<Radio.Content className="border data-[selected=true]:border-(--lit-edge) data-[selected=true]:bg-accent-soft">
+  <Radio.Control><Radio.Indicator /></Radio.Control>
+</Radio.Content>
+<Button aria-pressed={on} className={clsx("relative", on && "bg-accent-soft shadow-[inset_0_0_0_1px_var(--lit-edge)]")}>
+  <Eye aria-hidden />
+  <SelectedMark placement="corner" shown={on} />
+</Button>
+<button aria-current={on || undefined} className={clsx("group flex", on && "bg-accent-soft")}>
+  <span className="truncate font-medium group-aria-[current=true]:font-semibold">Name</span>
+</button>
+<li aria-current={on} className={\`border \${on ? "border-(--lit-edge) bg-accent-soft" : "border-border"}\`}>
+  <CurrentMark />
+</li>
+<li className={clsx("rounded-xl", isOver && "bg-accent/10")} />`;
+  const own = `${src}
+function CurrentMark() {
+  return <span data-selected-mark="" />;
+}`;
+  assert.deepEqual(tintOnly(own), []);
+});
+
+test("an important resting weight beats a plain chosen weight: the !important override fails", () => {
+  // The verifier's case: font-medium! is 500 !important and beats data-[selected=true]:font-semibold.
+  const out = findTintOnlyProblems(
+    `<Tabs.Tab className="h-8 px-3 type-small font-medium! data-[selected=true]:font-semibold" id="a">A</Tabs.Tab>
+<Segment.Item className="h-7! px-2.5! type-small font-medium! data-[selected=true]:font-semibold" id="b">B</Segment.Item>`,
+  );
+  assert.deepEqual(
+    out.map((p) => p.line),
+    [1, 2],
+  );
+  assert.match(out[0].why, /beats the shared chosen weight/);
+  // The same override on a one-off chosen item.
+  assert.deepEqual(
+    tintOnly(
+      `<Button aria-current={c} className="type-small font-normal! data-[current=true]:bg-accent-soft data-[current=true]:font-semibold" data-current={c} />`,
+    ),
+    [1],
+  );
+});
+
+test("a type role beats a plain weight in the chosen branch, and a shared control's own weight needs a winner", () => {
+  assert.deepEqual(
+    tintOnly(
+      `<Link aria-current={a ? "page" : undefined} className={clsx("type-small px-3", a ? "bg-accent-soft font-semibold" : "text-muted")} />`,
+    ),
+    [1],
+  );
+  assert.deepEqual(
+    tintOnly(
+      `<Segment.Item className={clsx("h-9 px-3 type-small", on && "font-semibold")} id="a">A</Segment.Item>`,
+    ),
+    [1],
+  );
+});
+
+test("a one-off chosen state drawn with the tint alone fails, however its class is built", () => {
+  const src = `
+<Button aria-pressed={on} className={clsx("rounded-control", on && "bg-accent-soft text-accent-soft-foreground shadow-[inset_0_0_0_1px_var(--lit-edge)]")}>
+  <Eye aria-hidden />
+</Button>
+<li aria-current={a} className={\`border \${a ? "border-(--lit-edge) bg-accent-soft" : "border-border"}\`}>x</li>
+<Link aria-current={a ? "page" : undefined} className={clsx("type-small border px-3 font-medium", a ? "border-(--lit-edge) bg-accent-soft" : "border-separator")} />
+<button aria-current={c || undefined} className="border font-semibold aria-[current=true]:border-(--lit-edge) aria-[current=true]:bg-accent-soft" />
+<button aria-pressed={on} className={clsx("border font-semibold", on ? "border-(--lit-edge) bg-accent-soft" : "border-separator")}>
+  <span className="font-semibold">{name}</span>
+</button>
+<div className={clsx("grid", sel && "bg-accent-soft")} aria-selected={sel} />
+<button aria-current={c ? "true" : undefined} className={clsx(ROW, c && ROW_ON)} />
+<button aria-pressed={on} className={clsx({ "bg-accent-soft": on })} />`;
+  assert.deepEqual(
+    tintOnly(src, new Map([["ROW_ON", '"bg-accent-soft hover:bg-accent-soft"']])),
+    [2, 5, 6, 7, 8, 11, 12, 13],
+  );
 });

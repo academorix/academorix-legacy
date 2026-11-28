@@ -204,7 +204,6 @@ export async function footbarStatusHandler(
   _req: { athleteId: string },
   athleteId: string,
 ): Promise<ConnectionViewRead> {
-  await gate.requireModule("wearables", a.tenantID);
   return viewRead(a, em, athleteId);
 }
 
@@ -608,7 +607,6 @@ export async function disconnectFootbarHandler(
   req: DisconnectRequest,
   _athleteId: string,
 ): Promise<ActionResult<DisconnectDone>> {
-  await gate.requireModule("wearables", a.tenantID);
   const now = new Date();
   const acc = await athleteAccess(em, req.athleteId);
   await requireForAthlete(a, "wearables.connect", acc);

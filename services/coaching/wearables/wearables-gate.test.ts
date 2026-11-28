@@ -1,20 +1,32 @@
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { newPublicId } from "@academorix/db";
+import { FOOTBAR_CONSENT_TEXT_VERSION } from "@academorix/domain";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { config, wearables } from "~encore/clients";
 
 import { buildTestWorld, type TestWorld } from "../../academy/people/testing";
 import type { AuthData } from "../../lib/auth-data";
 import {
+  declaredEndpoints,
   endpointsGatedAs,
   exposedEndpoints,
   gateTestOperator,
+  idem,
+  moduleEndpoints,
+  moduleFiles,
   moduleOverride,
   outcomeOf,
 } from "../../lib/testing";
+import { handleFootbarCallback } from "./connect";
 import { gate } from "./gate";
+import type { EventSource } from "./sessions";
+import {
+  fakeFootbar,
+  wearablesWorld,
+  type WearablesWorld,
+} from "./src/contracts/testing/test-world";
+import { setFootbarFetchForTests } from "./src/modules/wearables/services/footbar-config.service";
 
 /*
  * The wearables module gate (ACA-2583): with `wearables` off for an academy, connecting,
@@ -27,27 +39,20 @@ import { gate } from "./gate";
 const OFF = "module_off";
 const as = (authData: AuthData) => ({ authData });
 const HAND_WRITTEN = ["connect.ts", "epts.ts"].map((f) => join(__dirname, f));
+const noEvents: EventSource = async () => [];
 
-/** The handlers of the generated endpoints (api.ts): each starts with the gate. */
-const HANDLERS: Record<string, string[]> = {
-  "connect.ts": ["footbarStatusHandler", "disconnectFootbarHandler"],
-  "epts.ts": ["fetchEptsHandler", "eptsTimelineHandler"],
-  "integration.ts": ["footbarIntegrationHandler"],
-  "sessions.ts": [
-    "wearableSessionsHandler",
-    "wearableSessionHandler",
-    "teamLoadHandler",
-    "eventLoadHandler",
-  ],
-};
-
-/** The first statement of `export async function <name>(` in `src`. */
-function firstStatement(src: string, name: string): string {
-  const start = src.indexOf(`export async function ${name}(`);
-  if (start < 0) return "";
-  const open = src.indexOf("> {\n", start);
-  return src.slice(open + 4, src.indexOf("\n", open + 4)).trim();
-}
+/** The generated endpoints (api.ts, `meta.module: "wearables"`). */
+const GENERATED = [
+  "disconnectFootbar",
+  "eptsTimeline",
+  "eventLoad",
+  "fetchEpts",
+  "footbarIntegration",
+  "footbarStatus",
+  "teamLoad",
+  "wearableSession",
+  "wearableSessions",
+];
 
 /** Switches `wearables` for one academy as an operator would, then drops the gate's cached answers. */
 async function setModule(tenantId: string, value: boolean | null) {
@@ -73,20 +78,35 @@ function calls(w: TestWorld): Record<string, (a: AuthData) => Promise<unknown>> 
 }
 
 describe("wearables gate: which endpoints it covers", () => {
+  it("every exposed endpoint of the module's paths calls the gate, minus the open-on-purpose list", () => {
+    expect(endpointsGatedAs(moduleFiles("wearables"), "wearables")).toEqual(
+      moduleEndpoints("wearables"),
+    );
+    // open on purpose: Footbar's own browser callback and webhook (the provider calls them)
+    expect(exposedEndpoints(moduleFiles("wearables"))).toEqual(
+      [...moduleEndpoints("wearables"), "footbarCallback", "footbarWebhook"].sort(),
+    );
+  });
+
   it("every hand-written exposed endpoint calls the gate, except Footbar's callback", () => {
     expect(exposedEndpoints(HAND_WRITTEN)).toEqual(
       [...endpointsGatedAs(HAND_WRITTEN, "wearables"), "footbarCallback"].sort(),
     );
   });
 
-  it("every generated endpoint's handler starts with the gate", () => {
-    for (const [file, names] of Object.entries(HANDLERS)) {
-      const src = readFileSync(join(__dirname, file), "utf8");
-      for (const name of names)
-        expect({ name, first: firstStatement(src, name) }).toEqual({
-          name,
-          first: 'await gate.requireModule("wearables", a.tenantID);',
-        });
+  it("every generated endpoint gates right after the session: before prepare, the replay and the transaction", () => {
+    const api = declaredEndpoints(join(__dirname, "api.ts")).filter((e) => e.exposed);
+    expect(api.map((e) => e.name).sort()).toEqual(GENERATED);
+    const first = 'const a = tenantCaller(); await gate.requireModule("wearables", a.tenantID);';
+    for (const e of api) {
+      const body = e.body.replace(/\s+/g, " ");
+      const gateAt = body.indexOf(first);
+      const later = ["prepare", "requirePermission(", "idempotent(", "withTenant(", "getOrm("]
+        .map((step) => body.indexOf(step))
+        .filter((at) => at >= 0);
+      expect({ name: e.name, gated: gateAt >= 0, first: later.every((at) => at > gateAt) }).toEqual(
+        { name: e.name, gated: true, first: true },
+      );
     }
   });
 });
@@ -113,6 +133,65 @@ describe("wearables gate: the module is off", () => {
       code: "failed_precondition",
       message: expect.stringMatching(/wearables module isn't switched on/),
     });
+  });
+
+  it("refuses before the input check and any read (no transaction is opened)", async () => {
+    // a malformed id would be invalid_argument from prepare; an unknown one not_found from a read
+    expect(await outcomeOf(wearables.wearableSession({ id: "not-an-id" }, as(w.owner)))).toBe(OFF);
+    expect(
+      await outcomeOf(wearables.eptsTimeline({ wearableSessionId: "not-an-id" }, as(w.owner))),
+    ).toBe(OFF);
+    expect(
+      await outcomeOf(
+        wearables.fetchEpts(
+          {
+            idempotencyKey: idem(),
+            wearableSessionId: newPublicId("wearableSession"),
+            confirmationToken: "gate",
+          },
+          as(w.owner),
+        ),
+      ),
+    ).toBe(OFF);
+  });
+});
+
+describe("wearables gate: a replay while the module is off", () => {
+  let w: WearablesWorld;
+
+  beforeAll(async () => {
+    w = await wearablesWorld("wrrpl");
+    setFootbarFetchForTests(fakeFootbar().fetch);
+    await setModule(w.tenantId, true);
+  });
+
+  afterAll(async () => {
+    setFootbarFetchForTests(null);
+    await setModule(w.tenantId, null);
+  });
+
+  it("a replayed disconnect key answers module_off, not the answer stored while it was on", async () => {
+    const started = await wearables.connectFootbar(
+      {
+        idempotencyKey: idem(),
+        athleteId: w.athleteId,
+        consent: true,
+        shownTextVersion: FOOTBAR_CONSENT_TEXT_VERSION,
+      },
+      as(w.owner),
+    );
+    const callback = await handleFootbarCallback(
+      { code: "fixture-code", state: started.state },
+      noEvents,
+    );
+    expect(callback.outcome).toBe("connected");
+    const req = { idempotencyKey: idem(), athleteId: w.athleteId, keepImported: false };
+    const first = await wearables.disconnectFootbar(req, as(w.owner));
+    expect(first.status).toBe("revoked");
+    // while the module is on, the same key replays the stored answer
+    expect(await wearables.disconnectFootbar(req, as(w.owner))).toEqual(first);
+    await setModule(w.tenantId, false);
+    expect(await outcomeOf(wearables.disconnectFootbar(req, as(w.owner)))).toBe(OFF);
   });
 });
 

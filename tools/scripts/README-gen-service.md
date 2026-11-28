@@ -185,7 +185,8 @@ before relying on them. Read from the code, not yet through a conversion:
 - `meta.module: "<key>"` (ACA-2583): the endpoint belongs to a module of `MODULE_FLAGS`. The wrapper's first line after
   `tenantCaller()` is `await gate.requireModule("<key>", a.tenantID);` (before the permission, `prepare` and the replay), with
   `gate` imported from the service's own `./gate.ts` (`makeModuleGate`, `services/lib/module-gate.ts`). It changes the
-  declaration hash; `pnpm modules:gates:check` reads the generated call like a hand-written one.
+  declaration hash; `pnpm modules:gates:check` reads the generated call like a hand-written one. A service whose own `gate`
+  is exported as `gate` is refused (the two imports would clash): rename the service gate (person-registry's is `registryGate`).
 
 ## 7. Known limits
 

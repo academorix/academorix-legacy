@@ -9,6 +9,8 @@ import {
   endpointsGatedAs,
   gateTestOperator,
   idem,
+  moduleEndpoints,
+  moduleFiles,
   moduleOverride,
   outcomeOf,
 } from "../../lib/testing";
@@ -83,7 +85,11 @@ describe("facility bookings gate: the module is off", () => {
   });
 
   it("every gated bookings endpoint is in this test, and each starts at the gate", () => {
-    expect(endpointsGatedAs([FILE], "bookings")).toEqual(Object.keys(calls(w)).sort());
+    // every exposed endpoint of the module's paths, minus the map's open-on-purpose list
+    expect(endpointsGatedAs(moduleFiles("bookings"), "bookings")).toEqual(
+      moduleEndpoints("bookings"),
+    );
+    expect(moduleEndpoints("bookings")).toEqual(Object.keys(calls(w)).sort());
     for (const e of declaredEndpoints(FILE).filter((x) => x.name in calls(w))) {
       const handler = e.body.slice(e.body.indexOf("=>"));
       const next = handler.slice(handler.indexOf("tenantCaller();")).replace(/\s+/g, " ");

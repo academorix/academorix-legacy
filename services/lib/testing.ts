@@ -1,6 +1,7 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join, relative, sep } from "node:path";
 
-import type { ModuleKey } from "@academorix/api";
+import { MODULE_SERVER_GATES, type ModuleKey, type ModuleServerGate } from "@academorix/api";
 import { newPublicId } from "@academorix/db";
 import { ERROR_CODE_FIELD } from "@academorix/domain";
 
@@ -75,18 +76,34 @@ export interface DeclaredEndpoint {
   body: string;
 }
 
-/** Every endpoint declared in `file` (an absolute path), in file order. */
+/**
+ * Where a top-level block that starts on line index `from` ends (exclusive): the first later line
+ * that only closes it at column 0 (`);`, `}`), or the next top-level declaration. The same rule as
+ * tools/scripts/module-gates.mjs, so a helper defined between two endpoints is neither's.
+ */
+function blockEnd(lines: readonly string[], from: number): number {
+  for (let i = from + 1; i < lines.length; i += 1) {
+    const l = lines[i] ?? "";
+    if (/^[)}][)};,]*\s*$/.test(l)) return i + 1;
+    if (/^(export |const |let |function |async function |class |interface |type )/.test(l))
+      return i;
+  }
+  return lines.length;
+}
+
+/** Every endpoint declared in `file` (an absolute path), in file order, each with its own text. */
 export function declaredEndpoints(file: string): DeclaredEndpoint[] {
-  const parts = readFileSync(file, "utf8").split(/\nexport const (\w+) = api\b/);
+  const lines = readFileSync(file, "utf8").split("\n");
   const out: DeclaredEndpoint[] = [];
-  for (let i = 1; i + 1 < parts.length; i += 2) {
-    const name = parts[i];
-    const body = parts[i + 1];
-    if (name === undefined || body === undefined) continue;
+  lines.forEach((line, i) => {
+    const m = /^export const (\w+) = api\b/.exec(line);
+    const name = m?.[1];
+    if (name === undefined) return;
+    const body = lines.slice(i, blockEnd(lines, i)).join("\n");
     // The options object comes first and holds no nested braces.
     const options = body.slice(0, body.indexOf("}") + 1);
     out.push({ name, exposed: /expose:\s*true/.test(options), body });
-  }
+  });
   return out;
 }
 
@@ -99,12 +116,136 @@ export function exposedEndpoints(files: readonly string[]): string[] {
     .sort();
 }
 
-/** The exposed endpoints in `files` whose handler calls the module gate for `key`, sorted. */
+/** The services folder (this file sits in services/lib). */
+const SERVICES_ROOT = join(__dirname, "..");
+
+type ServerRow = Extract<ModuleServerGate, { gate: "server" }>;
+
+/** A `server` row of MODULE_SERVER_GATES, or null for a module the shared gate does not answer. */
+function serverRow(key: ModuleKey): ServerRow | null {
+  const row: ModuleServerGate = MODULE_SERVER_GATES[key];
+  return row.gate === "server" ? row : null;
+}
+
+/** Every `server` row but `key`'s, with its key. */
+function otherServerRows(key: ModuleKey): { key: string; row: ServerRow }[] {
+  const out: { key: string; row: ServerRow }[] = [];
+  for (const [k, r] of Object.entries(MODULE_SERVER_GATES)) {
+    const row: ModuleServerGate = r;
+    if (k !== key && row.gate === "server") out.push({ key: k, row });
+  }
+  return out;
+}
+
+/** Every non-test TypeScript source under a row path (a services-relative file or directory). */
+function sourcesUnder(path: string): string[] {
+  const abs = join(SERVICES_ROOT, path);
+  if (!statSync(abs).isDirectory()) return [abs];
+  const out: string[] = [];
+  for (const name of readdirSync(abs).sort()) {
+    if (name.startsWith(".") || ["node_modules", "migrations", "encore.gen"].includes(name))
+      continue;
+    const p = join(abs, name);
+    if (statSync(p).isDirectory()) out.push(...sourcesUnder(relative(SERVICES_ROOT, p)));
+    else if (name.endsWith(".ts") && !/\.(test|spec|d)\.ts$/.test(name)) out.push(p);
+  }
+  return out;
+}
+
+/** Every non-test source in the module's MODULE_SERVER_GATES paths (absolute), sorted. */
+export function moduleFiles(key: ModuleKey): string[] {
+  const row = serverRow(key);
+  return row ? [...new Set(row.paths.flatMap(sourcesUnder))].sort() : [];
+}
+
+/** Is the absolute `file` inside one of the row's paths? */
+const inRowPaths = (row: ServerRow, file: string) => {
+  const rel = relative(SERVICES_ROOT, file).split(sep).join("/");
+  return row.paths.some((p) => rel === p || rel.startsWith(`${p}/`));
+};
+
+/** Does `text` call the gate for `key` (`requireModule("<key>"`, the money gate's desk variant)? */
+const callsGate = (text: string, key: string) =>
+  new RegExp(`\\brequireModule(?:ForAcademy)?\\(\\s*"${key}"`).test(text) ||
+  (key === "payments" && /\.requirePaymentsOrDesk\(/.test(text));
+
+/** The text of each top-level definition of `fn` in `text` (`function fn(`, `const fn =`). */
+function helperDefinitions(text: string, fn: string): string[] {
+  const lines = text.split("\n");
+  const head = new RegExp(
+    `^(?:export\\s+)?(?:(?:async\\s+)?function\\s+${fn}\\b|const\\s+${fn}\\s*[=:])`,
+  );
+  return lines.flatMap((l, i) =>
+    head.test(l) ? [lines.slice(i, blockEnd(lines, i)).join("\n")] : [],
+  );
+}
+
+const helperAnswers = new Map<string, boolean>();
+
+/** Does any service source define `fn` with the gate call for `key` in its body? (read once) */
+function helperGatedAnywhere(key: string, fn: string): boolean {
+  const id = `${key}\u0000${fn}`;
+  const known = helperAnswers.get(id);
+  if (known !== undefined) return known;
+  const answer = sourcesUnder(".").some((f) =>
+    helperDefinitions(readFileSync(f, "utf8"), fn).some((d) => callsGate(d, key)),
+  );
+  helperAnswers.set(id, answer);
+  return answer;
+}
+
+/**
+ * Does the endpoint `e` of `file` go through one of the row's `calls` (a helper that calls the
+ * gate for `key` first)? The helper is the one defined in `file`, else one imported by name from
+ * any service source that defines it with the gate call.
+ */
+function viaHelper(key: string, row: ServerRow, file: string, e: DeclaredEndpoint): boolean {
+  const text = readFileSync(file, "utf8");
+  return (row.calls ?? []).some((fn) => {
+    if (!new RegExp(`(?<!function\\s+)\\b${fn}\\(`).test(e.body)) return false;
+    const local = helperDefinitions(text, fn);
+    if (local.length) return local.some((d) => callsGate(d, key));
+    const imported = new RegExp(`\\bimport\\s*\\{[^}]*\\b${fn}\\b[^}]*\\}\\s*from`);
+    return imported.test(text) && helperGatedAnywhere(key, fn);
+  });
+}
+
+/** Is the endpoint `e` of `file` gated as `key` (its own text, or a helper of the row's `calls`)? */
+const gatedAs = (key: string, row: ServerRow | null, file: string, e: DeclaredEndpoint) =>
+  callsGate(e.body, key) || (row !== null && viaHelper(key, row, file, e));
+
+/**
+ * The exposed endpoints in `files` whose handler calls the module gate for `key` (a literal
+ * `requireModule("<key>"` in the endpoint's own text, or a helper of the row's `calls`), sorted.
+ */
 export function endpointsGatedAs(files: readonly string[], key: ModuleKey): string[] {
-  const call = new RegExp(`\\brequireModule(?:ForAcademy)?\\(\\s*"${key}"`);
+  const row = serverRow(key);
   return files
-    .flatMap((f) => declaredEndpoints(f))
-    .filter((e) => e.exposed && call.test(e.body))
-    .map((e) => e.name)
+    .flatMap((f) => declaredEndpoints(f).map((e) => ({ f, e })))
+    .filter(({ f, e }) => e.exposed && gatedAs(key, row, f, e))
+    .map(({ e }) => e.name)
+    .sort();
+}
+
+/**
+ * The endpoints that belong to the module, sorted: every exposed endpoint in its
+ * MODULE_SERVER_GATES paths, minus the row's open-on-purpose list and minus the endpoints another
+ * `server` row gates whose paths list the same file (tools/scripts/module-gates.mjs reads the map
+ * the same way). A gate test compares `endpointsGatedAs(moduleFiles(key), key)` with this, so a
+ * new endpoint, or a new file under a listed directory, fails it until it is gated or listed.
+ */
+export function moduleEndpoints(key: ModuleKey): string[] {
+  const row = serverRow(key);
+  const open = new Set(Object.keys(row?.open ?? {}));
+  const others = otherServerRows(key);
+  return moduleFiles(key)
+    .flatMap((f) => declaredEndpoints(f).map((e) => ({ f, e })))
+    .filter(({ e }) => e.exposed && !open.has(e.name))
+    .filter(
+      ({ f, e }) =>
+        gatedAs(key, row, f, e) ||
+        !others.some((o) => inRowPaths(o.row, f) && gatedAs(o.key, o.row, f, e)),
+    )
+    .map(({ e }) => e.name)
     .sort();
 }

@@ -10,6 +10,8 @@ import {
   exposedEndpoints,
   gateTestOperator,
   idem,
+  moduleEndpoints,
+  moduleFiles,
   moduleOverride,
   outcomeOf,
 } from "../../lib/testing";
@@ -114,6 +116,17 @@ describe("competition gate: every endpoint is accounted for", () => {
         via: true,
       });
     expect(exposedEndpoints(ALL)).toEqual([...DIRECT, ...VIA_MANAGE, ...OPEN].sort());
+  });
+
+  it("every exposed endpoint of the module's paths is gated, minus the open-on-purpose list", () => {
+    // manageCompetition is the map's `calls`: the three manager writes count through it
+    expect(endpointsGatedAs(moduleFiles("competition"), "competition")).toEqual(
+      moduleEndpoints("competition"),
+    );
+    expect(moduleEndpoints("competition")).toEqual([...DIRECT, ...VIA_MANAGE].sort());
+    expect(exposedEndpoints(moduleFiles("competition"))).toEqual(
+      [...DIRECT, ...VIA_MANAGE, ...OPEN].sort(),
+    );
   });
 });
 

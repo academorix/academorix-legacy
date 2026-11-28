@@ -10,6 +10,8 @@ import {
   exposedEndpoints,
   gateTestOperator,
   idem,
+  moduleEndpoints,
+  moduleFiles,
   moduleOverride,
   outcomeOf,
 } from "../../lib/testing";
@@ -87,6 +89,11 @@ describe("marketing gate: which endpoints it covers", () => {
     const gated = endpointsGatedAs(FILES, "marketing");
     expect(exposedEndpoints(FILES)).toEqual([...gated, ...Object.keys(OPEN)].sort());
     for (const name of Object.keys(OPEN)) expect(gated).not.toContain(name);
+    // every exposed endpoint of the module's paths, minus the map's open-on-purpose list
+    expect(endpointsGatedAs(moduleFiles("marketing"), "marketing")).toEqual(
+      moduleEndpoints("marketing"),
+    );
+    expect(moduleEndpoints("marketing")).toEqual(gated);
   });
 });
 

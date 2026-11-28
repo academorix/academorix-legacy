@@ -292158,7 +292158,7 @@
     ],
     "name": "LinkRequestWire"
    },
-   "source": "services/platform/person-registry/api.ts:82"
+   "source": "services/platform/person-registry/api.ts:85"
   },
   {
    "service": "person-registry",
@@ -292265,7 +292265,7 @@
     ],
     "name": "LinkRequestWire"
    },
-   "source": "services/platform/person-registry/api.ts:115"
+   "source": "services/platform/person-registry/api.ts:119"
   },
   {
    "service": "person-registry",
@@ -292583,7 +292583,7 @@
      "links"
     ]
    },
-   "source": "services/platform/person-registry/api.ts:65"
+   "source": "services/platform/person-registry/api.ts:67"
   },
   {
    "service": "person-registry",
@@ -293311,7 +293311,7 @@
      "created"
     ]
    },
-   "source": "services/platform/person-registry/api.ts:27"
+   "source": "services/platform/person-registry/api.ts:28"
   },
   {
    "service": "planner",
@@ -391987,7 +391987,7 @@
      "sessions"
     ]
    },
-   "source": "services/coaching/video-analysis/trial-day-api.ts:237"
+   "source": "services/coaching/video-analysis/trial-day-api.ts:238"
   },
   {
    "service": "video-analysis",
@@ -398280,7 +398280,7 @@
     ],
     "name": "TrialVideoSettingsWire"
    },
-   "source": "services/coaching/video-analysis/trial-day-api.ts:200"
+   "source": "services/coaching/video-analysis/trial-day-api.ts:201"
   },
   {
    "service": "video-analysis",
@@ -399374,7 +399374,7 @@
    "idempotencyKey": false,
    "fields": [],
    "response": null,
-   "source": "services/coaching/wearables/connect.ts:515"
+   "source": "services/coaching/wearables/connect.ts:514"
   },
   {
    "service": "wearables",
@@ -400049,7 +400049,7 @@
     ],
     "name": "EptsTimelineWire"
    },
-   "source": "services/coaching/wearables/api.ts:154"
+   "source": "services/coaching/wearables/api.ts:162"
   },
   {
    "service": "wearables",
@@ -400312,7 +400312,7 @@
      "timeline"
     ]
    },
-   "source": "services/coaching/wearables/api.ts:129"
+   "source": "services/coaching/wearables/api.ts:135"
   },
   {
    "service": "wearables",
@@ -400498,7 +400498,7 @@
     ],
     "name": "EventLoadWire"
    },
-   "source": "services/coaching/wearables/api.ts:116"
+   "source": "services/coaching/wearables/api.ts:121"
   },
   {
    "service": "wearables",
@@ -400692,7 +400692,7 @@
     ],
     "name": "FootbarIntegrationWire"
    },
-   "source": "services/coaching/wearables/api.ts:141"
+   "source": "services/coaching/wearables/api.ts:148"
   },
   {
    "service": "wearables",
@@ -400832,7 +400832,7 @@
      "outcome"
     ]
    },
-   "source": "services/coaching/wearables/connect.ts:555"
+   "source": "services/coaching/wearables/connect.ts:554"
   },
   {
    "service": "wearables",
@@ -400911,7 +400911,7 @@
     ],
     "name": "ConnectStartWire"
    },
-   "source": "services/coaching/wearables/connect.ts:239"
+   "source": "services/coaching/wearables/connect.ts:238"
   },
   {
    "service": "wearables",
@@ -401056,7 +401056,7 @@
     ],
     "name": "WearableConnectionViewWire"
    },
-   "source": "services/coaching/wearables/api.ts:185"
+   "source": "services/coaching/wearables/api.ts:194"
   },
   {
    "service": "wearables",
@@ -401185,7 +401185,7 @@
     ],
     "name": "WearableConnectionViewWire"
    },
-   "source": "services/coaching/wearables/api.ts:60"
+   "source": "services/coaching/wearables/api.ts:61"
   },
   {
    "service": "wearables",
@@ -401657,7 +401657,7 @@
     ],
     "name": "WearableSessionDetailWire"
    },
-   "source": "services/coaching/wearables/api.ts:88"
+   "source": "services/coaching/wearables/api.ts:91"
   },
   {
    "service": "wearables",
@@ -401846,7 +401846,7 @@
      "sessions"
     ]
    },
-   "source": "services/coaching/wearables/api.ts:73"
+   "source": "services/coaching/wearables/api.ts:75"
   },
   {
    "service": "wearables",
@@ -402000,7 +402000,7 @@
     ],
     "name": "TeamLoadWire"
    },
-   "source": "services/coaching/wearables/api.ts:103"
+   "source": "services/coaching/wearables/api.ts:107"
   },
   {
    "service": "webhooks",

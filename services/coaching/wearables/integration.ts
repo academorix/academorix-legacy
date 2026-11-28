@@ -9,7 +9,6 @@ import { EPTS_PRICE_MINOR, WEARABLE_PROVIDERS } from "@academorix/domain";
 import { scheduling } from "~encore/clients";
 
 import type { ActionContext } from "../../lib/kit/action";
-import { gate } from "./gate";
 import {
   footbarConfig,
   footbarWebhookToken,
@@ -98,7 +97,6 @@ export async function footbarIntegrationHandler({
   a,
   em,
 }: ActionContext): Promise<IntegrationRead> {
-  await gate.requireModule("wearables", a.tenantID);
   const cfg = footbarConfig();
   const tenantUuid = fromPublicId("tenant", a.tenantID);
   const conns = await em.execute<IntegrationRead["conns"]>(

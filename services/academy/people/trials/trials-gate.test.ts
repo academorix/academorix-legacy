@@ -6,8 +6,11 @@ import { config, people } from "~encore/clients";
 
 import type { AuthData } from "../../../lib/auth-data";
 import {
+  endpointsGatedAs,
   exposedEndpoints,
   gateTestOperator,
+  moduleEndpoints,
+  moduleFiles,
   moduleOverride,
   outcomeOf,
 } from "../../../lib/testing";
@@ -24,6 +27,7 @@ import { buildTestWorld, idem, type TestWorld } from "../testing";
 
 const OFF = "module_off";
 const FILES = [join(__dirname, "trials.ts"), join(__dirname, "trial-video.ts")];
+const TRIAL_DAY = join(__dirname, "../../../coaching/video-analysis/trial-day-api.ts");
 const as = (authData: AuthData) => ({ authData });
 
 /** Switches `trials` for one academy as an operator would, then drops the gate's cached answers. */
@@ -95,6 +99,12 @@ describe("trials gate: the module is off", () => {
 
   it("every exposed trials endpoint is in this test (a new one must be added)", () => {
     expect(exposedEndpoints(FILES)).toEqual(Object.keys(calls(w)).sort());
+    // every exposed endpoint of the module's paths (a new file under trials/ included, and the
+    // trial-day video endpoints), minus the map's open-on-purpose list
+    expect(endpointsGatedAs(moduleFiles("trials"), "trials")).toEqual(moduleEndpoints("trials"));
+    expect(moduleEndpoints("trials")).toEqual(
+      [...Object.keys(calls(w)), ...exposedEndpoints([TRIAL_DAY])].sort(),
+    );
   });
 
   it("refuses every one with module_off, for every role", async () => {

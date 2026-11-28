@@ -1,19 +1,23 @@
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { newPublicId } from "@academorix/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { config, person_registry } from "~encore/clients";
 
 import { buildTestWorld, type TestWorld } from "../../academy/people/testing";
 import type { AuthData } from "../../lib/auth-data";
 import {
+  declaredEndpoints,
   endpointsGatedAs,
   exposedEndpoints,
   gateTestOperator,
+  idem,
+  moduleEndpoints,
+  moduleFiles,
   moduleOverride,
   outcomeOf,
 } from "../../lib/testing";
-import { moduleGate } from "./gate";
+import { gate } from "./gate";
 
 /*
  * The Global IDs module gate (ACA-2583): with `globalIds` off for an academy, every exposed
@@ -26,28 +30,15 @@ const OFF = "module_off";
 const as = (authData: AuthData) => ({ authData });
 const HAND_WRITTEN = ["registry.ts", "views.ts"].map((f) => join(__dirname, f));
 
-/** The handlers of the generated endpoints (api.ts): each starts with the gate. */
-const HANDLERS = [
-  "registerPersonHandler",
-  "sentLinksHandler",
-  "decideLinkRequestHandler",
-  "endLinkRequestHandler",
-];
-
-/** The first statement of `export async function <name>(` in `src`. */
-function firstStatement(src: string, name: string): string {
-  const start = src.indexOf(`export async function ${name}(`);
-  if (start < 0) return "";
-  const open = src.indexOf("> {\n", start);
-  return src.slice(open + 4, src.indexOf("\n", open + 4)).trim();
-}
+/** The generated endpoints (api.ts, `meta.module: "globalIds"`). */
+const GENERATED = ["decideLinkRequest", "endLinkRequest", "registerPerson", "sentLinks"];
 
 /** Switches `globalIds` for one academy as an operator would, then drops the gate's cached answers. */
 async function setModule(tenantId: string, value: boolean | null) {
   await config.setFlagOverride(moduleOverride(tenantId, "globalIds", value), {
     authData: gateTestOperator,
   });
-  moduleGate.reset();
+  gate.reset();
 }
 
 /** Representative reads (the gate answers before any read). */
@@ -58,17 +49,33 @@ const calls: Record<string, (a: AuthData) => Promise<unknown>> = {
 };
 
 describe("global IDs gate: which endpoints it covers", () => {
+  it("every exposed endpoint of person-registry calls the gate (nothing is open on purpose)", () => {
+    expect(endpointsGatedAs(moduleFiles("globalIds"), "globalIds")).toEqual(
+      moduleEndpoints("globalIds"),
+    );
+    expect(moduleEndpoints("globalIds")).toEqual(exposedEndpoints(moduleFiles("globalIds")));
+  });
+
   it("every hand-written exposed endpoint calls the gate", () => {
     expect(endpointsGatedAs(HAND_WRITTEN, "globalIds")).toEqual(exposedEndpoints(HAND_WRITTEN));
   });
 
-  it("every generated endpoint's handler starts with the gate", () => {
-    const src = readFileSync(join(__dirname, "links.ts"), "utf8");
-    for (const name of HANDLERS)
-      expect({ name, first: firstStatement(src, name) }).toEqual({
-        name,
-        first: 'await moduleGate.requireModule("globalIds", a.tenantID);',
-      });
+  it("every generated endpoint gates right after the registry check and the session", () => {
+    const api = declaredEndpoints(join(__dirname, "api.ts")).filter((e) => e.exposed);
+    expect(api.map((e) => e.name).sort()).toEqual(GENERATED);
+    const first =
+      'registryGate(); const a = tenantCaller(); await gate.requireModule("globalIds", a.tenantID);';
+    for (const e of api) {
+      const body = e.body.replace(/\s+/g, " ");
+      const gateAt = body.indexOf(first);
+      // before the input check, the permission, the row rule, the replay and the transaction
+      const later = ["prepare", "authorise", "can(a,", "idempotent(", "withGlobal(", "getOrm("]
+        .map((step) => body.indexOf(step))
+        .filter((at) => at >= 0);
+      expect({ name: e.name, gated: gateAt >= 0, first: later.every((at) => at > gateAt) }).toEqual(
+        { name: e.name, gated: true, first: true },
+      );
+    }
   });
 });
 
@@ -94,6 +101,45 @@ describe("global IDs gate: the module is off", () => {
       code: "failed_precondition",
       message: expect.stringMatching(/globalIds module isn't switched on/),
     });
+  });
+
+  it("refuses before the input check, the permission and any read (no transaction is opened)", async () => {
+    // a malformed athlete id is invalid_argument from prepare; an unknown link not_found from a read
+    const bad = { idempotencyKey: idem(), athleteId: "not-an-id", dateOfBirth: "2014-3-2" };
+    expect(await outcomeOf(person_registry.registerPerson(bad, as(w.owner)))).toBe(OFF);
+    expect(await outcomeOf(person_registry.sentLinks(as(w.owner)))).toBe(OFF);
+    const link = { idempotencyKey: idem(), id: newPublicId("personLink") };
+    expect(
+      await outcomeOf(person_registry.decideLinkRequest({ ...link, approve: false }, as(w.owner))),
+    ).toBe(OFF);
+    expect(await outcomeOf(person_registry.endLinkRequest(link, as(w.owner)))).toBe(OFF);
+  });
+});
+
+describe("global IDs gate: a replay while the module is off", () => {
+  let w: TestWorld;
+
+  beforeAll(async () => {
+    w = await buildTestWorld("girpl");
+    await setModule(w.tenantId, true);
+  });
+
+  afterAll(async () => {
+    await setModule(w.tenantId, null);
+  });
+
+  it("a replayed registerPerson key answers module_off, not the answer stored while it was on", async () => {
+    const req = {
+      idempotencyKey: idem(),
+      athleteId: newPublicId("athlete"),
+      dateOfBirth: "2014-03-02",
+    };
+    const first = await person_registry.registerPerson(req, as(w.owner));
+    expect(first.created).toBe(true);
+    // while the module is on, the same key replays the stored answer
+    expect(await person_registry.registerPerson(req, as(w.owner))).toEqual(first);
+    await setModule(w.tenantId, false);
+    expect(await outcomeOf(person_registry.registerPerson(req, as(w.owner)))).toBe(OFF);
   });
 });
 

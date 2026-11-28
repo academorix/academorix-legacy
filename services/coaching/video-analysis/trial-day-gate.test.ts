@@ -9,9 +9,12 @@ import { buildTestWorld, type TestWorld } from "../../academy/people/testing";
 import type { AuthData } from "../../lib/auth-data";
 import {
   declaredEndpoints,
+  endpointsGatedAs,
   exposedEndpoints,
   gateTestOperator,
   idem,
+  moduleEndpoints,
+  moduleFiles,
   moduleOverride,
   outcomeOf,
 } from "../../lib/testing";
@@ -91,12 +94,15 @@ describe("trial-day gate: the trials module is off", () => {
 
   it("every exposed trial-day endpoint is in this test, and each goes through the gated caller", () => {
     expect(exposedEndpoints([FILE])).toEqual(Object.keys(calls()).sort());
+    // trialDayCaller is the map's `calls` for `trials`: each endpoint counts through it
+    expect(endpointsGatedAs([FILE], "trials")).toEqual(Object.keys(calls()).sort());
+    expect(endpointsGatedAs(moduleFiles("trials"), "trials")).toEqual(moduleEndpoints("trials"));
     for (const e of declaredEndpoints(FILE).filter((x) => x.exposed))
-      expect({ name: e.name, gated: e.body.includes("await caller()") }).toEqual({
+      expect({ name: e.name, gated: e.body.includes("await trialDayCaller()") }).toEqual({
         name: e.name,
         gated: true,
       });
-    const caller = readFileSync(FILE, "utf8").split("async function caller()")[1] ?? "";
+    const caller = readFileSync(FILE, "utf8").split("async function trialDayCaller()")[1] ?? "";
     expect(caller.slice(0, caller.indexOf("}")).replace(/\s+/g, " ")).toContain(
       'const a = tenantCaller(); await gate.requireModule("trials", a.tenantID); await requireVideoOn(a);',
     );

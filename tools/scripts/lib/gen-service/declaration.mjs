@@ -1250,6 +1250,13 @@ export function validateDeclaration(d, ctx) {
             `${mp}.module`,
             `${label}: meta.module is a module key of MODULE_FLAGS (a lower camel case string)`,
           );
+        // the wrapper imports the module gate as `gate` from ./gate: a service gate of that name clashes
+        if (isStr(m.module) && isObj(d.gate) && d.gate.export === "gate")
+          no(
+            "shape",
+            `${mp}.module`,
+            `${label}: meta.module imports the module gate as \`gate\` from ./gate, and the service's own gate is called gate; rename the service gate`,
+          );
         if (isStr(m.app) && d.name === "tenancy")
           no(
             "shape",

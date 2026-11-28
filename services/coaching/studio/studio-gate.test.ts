@@ -11,6 +11,8 @@ import {
   exposedEndpoints,
   gateTestOperator,
   idem,
+  moduleEndpoints,
+  moduleFiles,
   moduleOverride,
   outcomeOf,
 } from "../../lib/testing";
@@ -65,6 +67,12 @@ function calls(): Record<string, (a: AuthData) => Promise<unknown>> {
 
 describe("studio gate: every endpoint is accounted for", () => {
   it("every exposed endpoint but the two open reads calls the gate first", () => {
+    // every exposed endpoint of the module's paths (studio and studio-sync, a new file included),
+    // minus the map's open-on-purpose list
+    expect(endpointsGatedAs(moduleFiles("studio"), "studio")).toEqual(moduleEndpoints("studio"));
+    expect(exposedEndpoints(moduleFiles("studio"))).toEqual(
+      [...moduleEndpoints("studio"), ...OPEN].sort(),
+    );
     const gated = exposedEndpoints(FILES).filter((n) => !OPEN.includes(n));
     expect(endpointsGatedAs(FILES, "studio")).toEqual(gated);
     const first = 'tenantCaller(); await gate.requireModule("studio", a.tenantID);';

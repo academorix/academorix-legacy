@@ -10,6 +10,8 @@ import {
   endpointsGatedAs,
   gateTestOperator,
   idem,
+  moduleEndpoints,
+  moduleFiles,
   moduleOverride,
   outcomeOf,
 } from "../../lib/testing";
@@ -178,6 +180,10 @@ const CASES: ModuleCase[] = [
 describe("development gates: every module's endpoints call the gate first", () => {
   it.each(CASES)("$key", ({ key, files, gated }) => {
     expect(endpointsGatedAs(files, key)).toEqual(gated);
+    // every exposed endpoint of the module's paths, minus the map's open-on-purpose list and the
+    // endpoints of api.ts a sibling module gates
+    expect(endpointsGatedAs(moduleFiles(key), key)).toEqual(moduleEndpoints(key));
+    expect(moduleEndpoints(key)).toEqual(gated);
     startsAtTheGate(files, key, gated);
   });
 

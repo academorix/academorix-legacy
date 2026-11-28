@@ -6,7 +6,7 @@ import { commerce, config } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { gateKey } from "../../lib/module-gate";
-import { authAs, idem } from "../../lib/testing";
+import { authAs, endpointsGatedAs, idem, moduleEndpoints, moduleFiles } from "../../lib/testing";
 import { moneyGate } from "./gate";
 import { makeWorld, type World } from "./test-world";
 
@@ -190,6 +190,13 @@ describe("payments gate: the module is off", () => {
 
   it("every orders, refunds and returns endpoint is in this test (a new one must be added here)", () => {
     expect(declaredGatedEndpoints().map((e) => e.name)).toEqual(Object.keys(gated(w)).sort());
+  });
+
+  it("every exposed endpoint of the module's paths is gated, minus the open-on-purpose list", () => {
+    // paymentsCaller / deskOrdersCaller (the map's `calls`); financeOps' endpoints are its own
+    expect(endpointsGatedAs(moduleFiles("payments"), "payments")).toEqual(
+      moduleEndpoints("payments"),
+    );
   });
 
   it("every one of them starts at the gate, before any other work", () => {

@@ -15,10 +15,10 @@
    "org": 6
   },
   "exposedWritesWithPermission": 457,
-  "exposedWritesWithGuardOnly": 200,
+  "exposedWritesWithGuardOnly": 207,
   "exposedWritesWithAudit": 482,
   "exposedWritesIdempotent": 815,
-  "withRisk": 789,
+  "withRisk": 799,
   "withResource": 330,
   "withApp": 20,
   "live": 241,
@@ -65729,7 +65729,7 @@
    "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L3",
    "idempotency": "optional",
    "audit": [
     "person_link.decided"
@@ -65777,7 +65777,7 @@
     "person_links.request"
    ],
    "guards": [],
-   "risk": null,
+   "risk": "L2",
    "idempotency": "optional",
    "audit": [
     "person_link.ended"
@@ -98301,7 +98301,10 @@
    "permission": [],
    "permissionSource": "none",
    "permissionChecks": [],
-   "guards": [],
+   "guards": [
+    "requireTrialDayOn",
+    "requireVideoOn"
+   ],
    "risk": null,
    "idempotency": "required",
    "audit": [
@@ -98523,7 +98526,10 @@
    "permission": [],
    "permissionSource": "none",
    "permissionChecks": [],
-   "guards": [],
+   "guards": [
+    "requireTrialDayOn",
+    "requireVideoOn"
+   ],
    "risk": null,
    "idempotency": "required",
    "audit": [
@@ -98705,7 +98711,10 @@
    "permission": [],
    "permissionSource": "none",
    "permissionChecks": [],
-   "guards": [],
+   "guards": [
+    "requireTrialDayOn",
+    "requireVideoOn"
+   ],
    "risk": null,
    "idempotency": "required",
    "audit": [
@@ -99420,7 +99429,10 @@
    "permission": [],
    "permissionSource": "none",
    "permissionChecks": [],
-   "guards": [],
+   "guards": [
+    "requireTrialDayOn",
+    "requireVideoOn"
+   ],
    "risk": null,
    "idempotency": "none",
    "audit": [],
@@ -99811,7 +99823,10 @@
    "permission": [],
    "permissionSource": "none",
    "permissionChecks": [],
-   "guards": [],
+   "guards": [
+    "requireTrialDayOn",
+    "requireVideoOn"
+   ],
    "risk": null,
    "idempotency": "required",
    "audit": [],
@@ -100034,7 +100049,10 @@
    "permissionChecks": [
     "settings.tenant.edit"
    ],
-   "guards": [],
+   "guards": [
+    "requireTrialDayOn",
+    "requireVideoOn"
+   ],
    "risk": "L2",
    "idempotency": "required",
    "audit": [
@@ -100170,7 +100188,10 @@
    "permission": [],
    "permissionSource": "none",
    "permissionChecks": [],
-   "guards": [],
+   "guards": [
+    "requireTrialDayOn",
+    "requireVideoOn"
+   ],
    "risk": null,
    "idempotency": "required",
    "audit": [
@@ -100607,7 +100628,10 @@
    "permissionChecks": [
     "settings.tenant.edit"
    ],
-   "guards": [],
+   "guards": [
+    "requireTrialDayOn",
+    "requireVideoOn"
+   ],
    "risk": "L2",
    "idempotency": "none",
    "audit": [],
@@ -100649,7 +100673,10 @@
    "permission": [],
    "permissionSource": "none",
    "permissionChecks": [],
-   "guards": [],
+   "guards": [
+    "requireTrialDayOn",
+    "requireVideoOn"
+   ],
    "risk": null,
    "idempotency": "none",
    "audit": [],
@@ -100691,7 +100718,10 @@
    "permission": [],
    "permissionSource": "none",
    "permissionChecks": [],
-   "guards": [],
+   "guards": [
+    "requireTrialDayOn",
+    "requireVideoOn"
+   ],
    "risk": null,
    "idempotency": "required",
    "audit": [
@@ -100735,7 +100765,10 @@
    "permission": [],
    "permissionSource": "none",
    "permissionChecks": [],
-   "guards": [],
+   "guards": [
+    "requireTrialDayOn",
+    "requireVideoOn"
+   ],
    "risk": null,
    "idempotency": "none",
    "audit": [],
@@ -101541,7 +101574,7 @@
    "guards": [
     "requireForAthlete"
    ],
-   "risk": null,
+   "risk": "L3",
    "idempotency": "optional",
    "audit": [
     "wearable_connection.disconnected"
@@ -101587,7 +101620,7 @@
     "wearables.view"
    ],
    "guards": [],
-   "risk": null,
+   "risk": "L1",
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -101631,7 +101664,7 @@
     "wearables.view"
    ],
    "guards": [],
-   "risk": null,
+   "risk": "L1",
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -101678,7 +101711,7 @@
    "guards": [
     "requireForAthlete"
    ],
-   "risk": null,
+   "risk": "L2",
    "idempotency": "optional",
    "audit": [
     "epts_request.confirmed"
@@ -101815,7 +101848,7 @@
    "guards": [
     "requireForAthlete"
    ],
-   "risk": null,
+   "risk": "L1",
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -102120,7 +102153,7 @@
     "wearables.view"
    ],
    "guards": [],
-   "risk": null,
+   "risk": "L1",
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -102213,7 +102246,7 @@
    "guards": [
     "requireForAthlete"
    ],
-   "risk": null,
+   "risk": "L1",
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -102259,7 +102292,7 @@
    "guards": [
     "requireForAthlete"
    ],
-   "risk": null,
+   "risk": "L1",
    "idempotency": "none",
    "audit": [],
    "resource": null,

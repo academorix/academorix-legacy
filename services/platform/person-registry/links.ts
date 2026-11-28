@@ -7,7 +7,6 @@ import type { AuthData } from "../../lib/auth-data";
 import { can } from "../../lib/authz";
 import { coded } from "../../lib/errors";
 import type { ActionContext, ActionResult } from "../../lib/kit/action";
-import { moduleGate } from "./gate";
 import {
   dobHash,
   ISO_DATE,
@@ -47,7 +46,6 @@ export async function registerPersonHandler(
   req: RegisterRequest,
   _athleteId: string,
 ): Promise<ActionResult<{ academorixId: string; created: boolean }>> {
-  await moduleGate.requireModule("globalIds", a.tenantID);
   const tenantUuid = fromPublicId("tenant", a.tenantID);
   const athleteUuid = fromPublicId("athlete", req.athleteId);
   const existing = await em.execute<{ id: string }[]>(
@@ -77,7 +75,6 @@ export async function sentLinksHandler({
   a,
   em,
 }: ActionContext): Promise<{ links: LinkRequestWire[] }> {
-  await moduleGate.requireModule("globalIds", a.tenantID);
   const rows = await em.execute<LinkDbRow[]>(
     `${LINK_SELECT} WHERE l.requester_tenant_id = ? ORDER BY l.created_at DESC LIMIT 100`,
     [fromPublicId("tenant", a.tenantID)],
@@ -133,7 +130,6 @@ export async function decideLinkRequestHandler(
   req: DecideRequest,
   _id: string,
 ): Promise<ActionResult<LinkRequestWire>> {
-  await moduleGate.requireModule("globalIds", a.tenantID);
   const r = await loadLink(em, req.id);
   // idem-sweep: checked. Authorised in front of the helper (authoriseDecideLink); the not-found is
   // the request's own existence.
@@ -175,7 +171,6 @@ export async function endLinkRequestHandler(
   req: { id: string },
   by: "family" | "requester",
 ): Promise<ActionResult<LinkRequestWire>> {
-  await moduleGate.requireModule("globalIds", a.tenantID);
   const r = await loadLink(em, req.id);
   // idem-sweep: checked. Authorised in front of the helper (authoriseEndLink); the not-found is
   // the request's own existence.

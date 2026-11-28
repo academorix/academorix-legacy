@@ -6,8 +6,11 @@ import { config, people } from "~encore/clients";
 
 import type { AuthData } from "../../../lib/auth-data";
 import {
+  endpointsGatedAs,
   exposedEndpoints,
   gateTestOperator,
+  moduleEndpoints,
+  moduleFiles,
   moduleOverride,
   outcomeOf,
 } from "../../../lib/testing";
@@ -158,6 +161,11 @@ describe("enrolment gate: the module is off", () => {
 
   it("every exposed enrolment endpoint is in this test (a new one must be added)", () => {
     expect(exposedEndpoints(FILES)).toEqual(Object.keys(calls(w)).sort());
+    // every exposed endpoint of the module's paths, minus the map's open-on-purpose list
+    expect(endpointsGatedAs(moduleFiles("enrollment"), "enrollment")).toEqual(
+      moduleEndpoints("enrollment"),
+    );
+    expect(moduleEndpoints("enrollment")).toEqual(Object.keys(calls(w)).sort());
   });
 
   it("refuses every one with module_off, for every role (the public form too)", async () => {

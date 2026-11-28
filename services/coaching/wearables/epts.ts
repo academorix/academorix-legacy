@@ -134,7 +134,6 @@ export async function fetchEptsHandler(
   req: FetchEptsRequest,
   _sessionId: string,
 ): Promise<ActionResult<EptsTimelineWire>> {
-  await gate.requireModule("wearables", a.tenantID);
   const s = await em.findOne(SessionRow, { id: req.wearableSessionId as never });
   if (!s) throw coded.notFound("wearables_session_not_found", "session not found");
   const acc = await athleteAccess(em, s.athleteId);
@@ -185,7 +184,6 @@ export async function eptsTimelineHandler(
   _req: { wearableSessionId: string },
   wearableSessionId: string,
 ): Promise<{ timeline: EptsTimelineWire | null }> {
-  await gate.requireModule("wearables", a.tenantID);
   const s = await em.findOne(SessionRow, { id: wearableSessionId as never });
   if (!s) throw coded.notFound("wearables_session_not_found", "session not found");
   const acc = await athleteAccess(em, s.athleteId);

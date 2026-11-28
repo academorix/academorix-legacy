@@ -18,4 +18,5 @@ export const teamLoad = defineQuery({
   output: "TeamLoadWire",
   typeImports: [{ from: "../../../../sessions", names: ["TeamLoadWire"] }],
   handler: { file: "../../../../sessions", export: "teamLoadHandler" },
+  meta: { risk: "L1", module: "wearables" }, // gate first (ACA-2583)
 });

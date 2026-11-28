@@ -20,4 +20,5 @@ export const wearableSessions = defineQuery({
     { from: "../../../../sessions", names: ["SessionsQuery", "WearableSessionRowWire"] },
   ],
   handler: { file: "../../../../sessions", export: "wearableSessionsHandler" },
+  meta: { risk: "L1", module: "wearables" }, // gate first (ACA-2583)
 });

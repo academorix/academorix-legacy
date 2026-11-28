@@ -14,15 +14,29 @@
 // Rules (check id "module-gates"; every finding is an error):
 //   module-without-row      a module of MODULE_FLAGS has no row
 //   row-without-module      a row names no module
+//   row-invalid             a row has no known kind, no path, or a malformed `calls` / `open`
 //   shipped-off-ungated     an `on-everywhere` row for a module that ships off somewhere
 //                           (`pilot: false` or `staging: false`): it needs a server gate
 //   path-missing            a row's path is not under services/
 //   path-without-endpoints  a `server` / `own` path holds no exposed endpoint (a stale row)
-//   path-not-gated          a `server` path never calls requireModule("<key>") (or
-//                           requireModuleForAcademy), an `own` path none of its `calls`
+//   endpoint-not-gated      an exposed endpoint in a `server` row's paths neither calls the gate
+//                           for the key (a literal requireModule("<key>", …) /
+//                           requireModuleForAcademy, or one of the row's `calls`) nor is listed in
+//                           the row's `open`. Per endpoint, so a new endpoint or a new file under a
+//                           listed directory is caught. An endpoint another `server` row gates,
+//                           whose paths list the same file, is that module's.
+//   path-not-gated          a `server` path where no endpoint is gated for the key (every one
+//                           open or another module's: the path is stale); an `own` path none of
+//                           whose files calls one of its `calls`
+//   helper-not-gated        a `server` row's `calls` names a function no service source defines
+//                           with the gate call for the key in its body
+//   open-without-reason     an `open` entry whose reason is not one non-empty line
+//   open-unknown-endpoint   an `open` entry names no exposed endpoint of the row's paths
+//   open-but-gated          an `open` entry names an endpoint that calls the gate
 //   flag-not-read           an `own` row's `reads` file does not read `moduleFlag({ key })`
 //   path-has-endpoints      a `none` row's path holds an exposed endpoint
-//   gate-call-unmapped      a gate call for a key sits outside every path of that key's row
+//   gate-call-unmapped      a gate call for a key sits outside every path of that key's row (a
+//                           call inside a function the row lists in `calls` is mapped)
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -75,28 +89,86 @@ export const codeOnly = (text) =>
     .filter((l) => !/^\s*(\/\/|\/\*|\*)/.test(l))
     .join("\n");
 
-/** The exposed endpoints declared in one source text: [{ name, line }]. */
+/**
+ * The exposed endpoints declared in one source text: [{ name, line, body }]. `body` is the
+ * declaration's own text, from `export const` to its closing `)` at column 0 (or up to the next
+ * top-level `export`), so a helper defined between two endpoints is neither's.
+ */
 export function exposedEndpoints(text) {
   const out = [];
+  const lines = text.split("\n");
   // `api(`, `api.raw(`, `api.streamInOut<A, B>(`, then line comments, then the options object.
   const re =
     /^export const (\w+)\s*=\s*api(?:\.\w+)?(?:<[^()]*?>)?\(\s*(?:\/\/[^\n]*\n\s*)*\{([^}]*)\}/gm;
-  for (const m of text.matchAll(re))
-    if (/\bexpose:\s*true\b/.test(m[2]))
-      out.push({ name: m[1], line: text.slice(0, m.index).split("\n").length });
+  for (const m of text.matchAll(re)) {
+    if (!/\bexpose:\s*true\b/.test(m[2])) continue;
+    const line = text.slice(0, m.index).split("\n").length;
+    out.push({ name: m[1], line, body: lines.slice(line - 1, blockEnd(lines, line)).join("\n") });
+  }
   return out;
+}
+
+/**
+ * The end (exclusive, 0-based) of the top-level block that starts on 1-based line `line`: the
+ * first later line that only closes it at column 0 (`);`, `}`, `};`; a `): Promise<T> {` line of
+ * a long signature is not one), or the line before the next top-level declaration.
+ */
+function blockEnd(lines, line) {
+  for (let i = line; i < lines.length; i += 1) {
+    if (/^[)}][)};,]*\s*$/.test(lines[i])) return i + 1;
+    if (/^(export |const |let |function |async function |class |interface |type )/.test(lines[i]))
+      return i;
+  }
+  return lines.length;
 }
 
 const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-/** The shared gate's calls in one source text: [{ key, line }]. */
+/**
+ * The shared gate's calls in one source text: [{ key, line }]. The money gate's
+ * `.requirePaymentsOrDesk(` (payments, or the desk's two order reads) counts as `payments`. Lines
+ * are the text's own (comment lines are blanked, not dropped).
+ */
 export function gateCalls(text) {
   const out = [];
-  const code = codeOnly(text);
+  const code = blankComments(text);
+  const at = (m) => code.slice(0, m.index).split("\n").length;
   for (const m of code.matchAll(/\brequireModule(?:ForAcademy)?\(\s*"([A-Za-z]\w*)"/g))
-    out.push({ key: m[1], line: code.slice(0, m.index).split("\n").length });
+    out.push({ key: m[1], line: at(m) });
+  for (const m of code.matchAll(/\.requirePaymentsOrDesk\(/g))
+    out.push({ key: "payments", line: at(m) });
+  return out.sort((x, y) => x.line - y.line);
+}
+
+/** Source text with comment lines (`//`, `/*`, ` *`) emptied, so line numbers still hold. */
+const blankComments = (text) =>
+  text
+    .split("\n")
+    .map((l) => (/^\s*(\/\/|\/\*|\*)/.test(l) ? "" : l))
+    .join("\n");
+
+/**
+ * The top-level definitions of the function `fn` in one source text (`function fn(`,
+ * `async function fn(`, `const fn =`, exported or not): [{ line, end, text }], `end` the last
+ * line (1-based, inclusive).
+ */
+export function definitions(text, fn) {
+  const lines = text.split("\n");
+  const head = new RegExp(
+    `^(?:export\\s+)?(?:(?:async\\s+)?function\\s+${escape(fn)}\\b|const\\s+${escape(fn)}\\s*[=:])`,
+  );
+  const out = [];
+  lines.forEach((l, i) => {
+    if (!head.test(l)) return;
+    const end = blockEnd(lines, i + 1);
+    out.push({ line: i + 1, end, text: lines.slice(i, end).join("\n") });
+  });
   return out;
 }
+
+/** Does the source text import `fn` by name (`import { …, fn, … } from`)? */
+const importsName = (text, fn) =>
+  new RegExp(`\\bimport\\s*\\{[^}]*\\b${escape(fn)}\\b[^}]*\\}\\s*from`).test(text);
 
 /** Does the source text call `fn(` (a call, not its own declaration)? */
 export const callsFunction = (text, fn) =>
@@ -109,6 +181,62 @@ export const readsFlag = (text, key) =>
 /** Is the file `file` (services-relative, `/` separators) inside the row path `path`? */
 export const within = (file, path) => file === path || file.startsWith(`${path}/`);
 
+/** Is `v` a plain object (not null, not an array)? */
+const isObject = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
+
+/** A `server` row's `open` entries as [name, reason] (an absent `open` is none). */
+const openEntries = (row) => (isObject(row.open) ? Object.entries(row.open) : []);
+
+/**
+ * Which endpoints of which files each `server` row gates: `gatedAs(key, file, endpoint)` is true
+ * when the endpoint's own text calls the gate for `key`, or calls a function of the row's `calls`
+ * that is defined with that gate call in its body (in the same file, or imported by name from
+ * any service source that defines it so). `helperGated(key, fn)` says whether any service source
+ * defines `fn` with the gate call for `key`.
+ */
+function gateIndex(gates, files) {
+  const defs = new Map(); // `${key}\u0000${fn}` -> Set of files defining fn with the key's gate
+  const definedIn = new Map(); // fn -> Set of files defining fn at all
+  for (const [key, row] of Object.entries(gates)) {
+    if (!row || row.gate !== "server" || !Array.isArray(row.calls)) continue;
+    for (const fn of row.calls) {
+      if (typeof fn !== "string") continue;
+      const id = `${key}\u0000${fn}`;
+      if (!defs.has(id)) defs.set(id, new Set());
+      for (const f of files)
+        for (const d of definitions(f.text, fn)) {
+          if (!definedIn.has(fn)) definedIn.set(fn, new Set());
+          definedIn.get(fn).add(f.path);
+          if (gateCalls(d.text).some((c) => c.key === key)) defs.get(id).add(f.path);
+        }
+    }
+  }
+  const helperGated = (key, fn) => (defs.get(`${key}\u0000${fn}`)?.size ?? 0) > 0;
+  const viaHelper = (key, file, body) => {
+    const row = gates[key];
+    if (!row || row.gate !== "server" || !Array.isArray(row.calls)) return false;
+    return row.calls.some((fn) => {
+      if (typeof fn !== "string" || !callsFunction(body, fn)) return false;
+      const gatedIn = defs.get(`${key}\u0000${fn}`) ?? new Set();
+      if (definedIn.get(fn)?.has(file.path)) return gatedIn.has(file.path);
+      return gatedIn.size > 0 && importsName(file.text, fn);
+    });
+  };
+  const gatedAs = (key, file, e) =>
+    gateCalls(e.body).some((c) => c.key === key) || viaHelper(key, file, e.body);
+  /** Is the line `line` of `file` inside a definition of one of the row's `calls`? */
+  const inHelper = (key, file, line) => {
+    const row = gates[key];
+    if (!row || row.gate !== "server" || !Array.isArray(row.calls)) return false;
+    return row.calls.some(
+      (fn) =>
+        typeof fn === "string" &&
+        definitions(file.text, fn).some((d) => line >= d.line && line <= d.end),
+    );
+  };
+  return { gatedAs, helperGated, inHelper };
+}
+
 /**
  * The findings. `modules` from parseModules, `gates` = MODULE_SERVER_GATES, `files` = every
  * non-test service source as [{ path, text }] (services-relative, `/` separators), `exists(path)`
@@ -120,6 +248,17 @@ export function checkModuleGates({ modules, gates, files, exists }) {
     out.push(finding({ check: CHECK, rule, severity: "error", path, line, message, fix }));
   const byKey = new Map(modules.map((m) => [m.key, m]));
   const filesIn = (path) => files.filter((f) => within(f.path, path));
+  const index = gateIndex(gates, files);
+  /** Another `server` module that gates this endpoint and whose row lists a path holding the file. */
+  const ownedElsewhere = (key, file, e) =>
+    Object.entries(gates).some(
+      ([other, row]) =>
+        other !== key &&
+        row?.gate === "server" &&
+        Array.isArray(row.paths) &&
+        row.paths.some((p) => within(file.path, p)) &&
+        index.gatedAs(other, file, e),
+    );
 
   for (const m of modules)
     if (!Object.hasOwn(gates, m.key))
@@ -163,6 +302,22 @@ export function checkModuleGates({ modules, gates, files, exists }) {
     const paths = Array.isArray(row.paths) ? row.paths : [];
     if (!paths.length)
       add("row-invalid", `The row for \`${key}\` lists no path.`, "List the paths it covers.");
+    if (row.gate === "server") {
+      if (row.calls !== undefined && !(Array.isArray(row.calls) && row.calls.every(isIdentifier)))
+        add(
+          "row-invalid",
+          `The row for \`${key}\` has a \`calls\` that is not a list of function names.`,
+          "List the functions that call the gate first, by name.",
+        );
+      if (row.open !== undefined && !isObject(row.open))
+        add(
+          "row-invalid",
+          `The row for \`${key}\` has an \`open\` that is not an object of endpoint name to reason.`,
+          'Make it `{ endpointName: "why it stays open" }`.',
+        );
+    }
+    /** Every exposed endpoint of the row's existing paths, as [{ file, e }]. */
+    const all = [];
     for (const p of paths) {
       if (!exists(p)) {
         add(
@@ -173,17 +328,17 @@ export function checkModuleGates({ modules, gates, files, exists }) {
         continue;
       }
       const inPath = filesIn(p);
-      const endpoints = inPath.flatMap((f) => exposedEndpoints(f.text));
+      const found = inPath.flatMap((file) => exposedEndpoints(file.text).map((e) => ({ file, e })));
       if (row.gate === "none") {
-        if (endpoints.length)
+        if (found.length)
           add(
             "path-has-endpoints",
-            `Module \`${key}\` is declared without endpoints (${row.reason}), but services/${p} exposes ${endpoints.map((e) => e.name).join(", ")}.`,
+            `Module \`${key}\` is declared without endpoints (${row.reason}), but services/${p} exposes ${found.map((x) => x.e.name).join(", ")}.`,
             `Gate them with requireModule("${key}", …) and make the row \`server\`.`,
           );
         continue;
       }
-      if (!endpoints.length) {
+      if (!found.length) {
         add(
           "path-without-endpoints",
           `services/${p} (module \`${key}\`) exposes no endpoint: the row is stale.`,
@@ -191,18 +346,69 @@ export function checkModuleGates({ modules, gates, files, exists }) {
         );
         continue;
       }
-      const gated =
-        row.gate === "server"
-          ? inPath.some((f) => gateCalls(f.text).some((c) => c.key === key))
-          : inPath.some((f) => (row.calls ?? []).some((fn) => callsFunction(f.text, fn)));
-      if (!gated)
+      if (row.gate === "own") {
+        if (!inPath.some((f) => (row.calls ?? []).some((fn) => callsFunction(f.text, fn))))
+          add(
+            "path-not-gated",
+            `services/${p} exposes ${found.length} endpoint(s) of module \`${key}\` and calls none of ${(row.calls ?? []).join(", ")}.`,
+            `Start each exposed endpoint with one of ${(row.calls ?? []).join(", ")}.`,
+          );
+        continue;
+      }
+      // `server`: every endpoint, one by one
+      const open = new Map(openEntries(row));
+      let gatedHere = 0;
+      let flagged = 0;
+      for (const x of found) {
+        all.push(x);
+        if (index.gatedAs(key, x.file, x.e)) gatedHere += 1;
+        else if (!open.has(x.e.name) && !ownedElsewhere(key, x.file, x.e)) {
+          flagged += 1;
+          add(
+            "endpoint-not-gated",
+            `services/${x.file.path} exposes \`${x.e.name}\` in module \`${key}\`'s paths, and it neither calls requireModule("${key}", …) nor is listed open on purpose: the server answers while the clients hide it.`,
+            `Start it with \`await gate.requireModule("${key}", a.tenantID)\` right after tenantCaller() (or declare \`meta.module: "${key}"\`), or list it in the row's \`open\` with a one-line reason.`,
+            `${SERVICES}/${x.file.path}`,
+            x.e.line,
+          );
+        }
+      }
+      if (!gatedHere && !flagged)
         add(
           "path-not-gated",
-          row.gate === "server"
-            ? `services/${p} exposes ${endpoints.length} endpoint(s) of module \`${key}\` and never calls requireModule("${key}", …): the server answers while the clients hide it.`
-            : `services/${p} exposes ${endpoints.length} endpoint(s) of module \`${key}\` and calls none of ${(row.calls ?? []).join(", ")}.`,
-          `Start each exposed endpoint with \`await gate.requireModule("${key}", a.tenantID)\` (services/lib/module-gate.ts).`,
+          `services/${p} holds no endpoint gated as \`${key}\` (each is open on purpose or another module's): the path is stale.`,
+          "Remove the path from the row.",
         );
+    }
+    if (row.gate === "server") {
+      for (const fn of Array.isArray(row.calls) ? row.calls.filter(isIdentifier) : [])
+        if (!index.helperGated(key, fn))
+          add(
+            "helper-not-gated",
+            `The row for \`${key}\` lists \`${fn}\` in calls, but no service source defines ${fn} with requireModule("${key}", …) in its body.`,
+            `Call the gate for "${key}" first in ${fn}, or remove it from calls.`,
+          );
+      for (const [name, reason] of openEntries(row)) {
+        if (typeof reason !== "string" || !reason.trim() || /\n/.test(reason))
+          add(
+            "open-without-reason",
+            `The row for \`${key}\` lists \`${name}\` as open on purpose without a one-line reason.`,
+            "Say in one line why the endpoint stays open while the module is off.",
+          );
+        const hits = all.filter((x) => x.e.name === name);
+        if (!hits.length)
+          add(
+            "open-unknown-endpoint",
+            `The row for \`${key}\` lists \`${name}\` as open on purpose, but no path of the row exposes an endpoint by that name.`,
+            "Fix the name, or remove the entry.",
+          );
+        else if (hits.some((x) => index.gatedAs(key, x.file, x.e)))
+          add(
+            "open-but-gated",
+            `The row for \`${key}\` lists \`${name}\` as open on purpose, but it calls the gate for \`${key}\`.`,
+            "Remove the entry, or the gate call.",
+          );
+      }
     }
     if (row.gate === "own") {
       const reads = files.find((f) => f.path === row.reads);
@@ -218,18 +424,20 @@ export function checkModuleGates({ modules, gates, files, exists }) {
   for (const f of files)
     for (const c of gateCalls(f.text)) {
       const row = gates[c.key];
-      const paths = row && row.gate === "server" ? row.paths : [];
-      if (!paths.some((p) => within(f.path, p)))
+      const paths = row && row.gate === "server" && Array.isArray(row.paths) ? row.paths : [];
+      if (!paths.some((p) => within(f.path, p)) && !index.inHelper(c.key, f, c.line))
         add(
           "gate-call-unmapped",
           `services/${f.path} gates module \`${c.key}\`, but the module's row in MODULE_SERVER_GATES does not list this path.`,
-          "Add the path to the module's `server` row.",
+          "Add the path to the module's `server` row (or, for a helper that calls the gate, its name to the row's `calls`).",
           `${SERVICES}/${f.path}`,
           c.line,
         );
     }
   return out;
 }
+
+const isIdentifier = (v) => typeof v === "string" && /^[A-Za-z_$][\w$]*$/.test(v);
 
 /** Every non-test TypeScript source under services/, as [{ path, text }]. */
 export function readServiceFiles(repoRoot = root) {

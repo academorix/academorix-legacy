@@ -8,6 +8,8 @@ import {
   endpointsGatedAs,
   gateTestOperator,
   idem,
+  moduleEndpoints,
+  moduleFiles,
   moduleOverride,
   outcomeOf,
 } from "../../lib/testing";
@@ -58,6 +60,10 @@ const calls: Record<string, (a: AuthData) => Promise<unknown>> = {
 describe("payroll gate: which endpoints it covers", () => {
   it("every payroll endpoint calls the gate, and nothing else in api.ts is gated as payroll", () => {
     expect(endpointsGatedAs([API], "payroll")).toEqual(PAYROLL);
+    // every exposed endpoint of the module's paths, minus the map's open-on-purpose list and the
+    // endpoints of api.ts another module gates (expenses, financeOps)
+    expect(endpointsGatedAs(moduleFiles("payroll"), "payroll")).toEqual(moduleEndpoints("payroll"));
+    expect(moduleEndpoints("payroll")).toEqual(PAYROLL);
   });
 });
 

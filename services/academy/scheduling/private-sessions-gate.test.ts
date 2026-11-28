@@ -7,9 +7,12 @@ import { config, scheduling } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import {
+  endpointsGatedAs,
   exposedEndpoints,
   gateTestOperator,
   idem,
+  moduleEndpoints,
+  moduleFiles,
   moduleOverride,
   outcomeOf,
 } from "../../lib/testing";
@@ -128,6 +131,11 @@ describe("private sessions gate: the module is off", () => {
 
   it("every exposed private-sessions endpoint is in this test (a new one must be added)", () => {
     expect(exposedEndpoints(FILES)).toEqual(Object.keys(calls(w)).sort());
+    // every exposed endpoint of the module's paths, minus the map's open-on-purpose list
+    expect(endpointsGatedAs(moduleFiles("privateSessions"), "privateSessions")).toEqual(
+      moduleEndpoints("privateSessions"),
+    );
+    expect(moduleEndpoints("privateSessions")).toEqual(Object.keys(calls(w)).sort());
   });
 
   it("refuses every one with module_off, for every role", async () => {

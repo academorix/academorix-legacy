@@ -4,7 +4,14 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { commerce, config, finance } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
-import { endpointsGatedAs, gateTestOperator, moduleOverride, outcomeOf } from "../../lib/testing";
+import {
+  endpointsGatedAs,
+  gateTestOperator,
+  moduleEndpoints,
+  moduleFiles,
+  moduleOverride,
+  outcomeOf,
+} from "../../lib/testing";
 import { gate as financeGate } from "../finance/gate";
 import { gate } from "./gate";
 import { makeWorld, type World } from "./test-world";
@@ -85,6 +92,14 @@ const staffCalls: Record<string, (a: AuthData) => Promise<unknown>> = {
 describe("finance-ops gate: which endpoints it covers", () => {
   it("commerce gates exactly its finance-ops endpoints", () => {
     expect(endpointsGatedAs(COMMERCE, "financeOps")).toEqual(COMMERCE_GATED);
+  });
+
+  it("every exposed endpoint of the module's paths is gated, minus the open-on-purpose list", () => {
+    // the endpoints of a shared file another module gates (payments, payroll, expenses) are theirs
+    expect(endpointsGatedAs(moduleFiles("financeOps"), "financeOps")).toEqual(
+      moduleEndpoints("financeOps"),
+    );
+    expect(moduleEndpoints("financeOps")).toEqual([...COMMERCE_GATED, "pnl", "saveBudget"].sort());
   });
 
   it("finance gates the P&L and budget edits; the overview and the budget list stay open", () => {

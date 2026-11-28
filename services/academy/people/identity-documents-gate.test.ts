@@ -2,7 +2,14 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { config, people } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
-import { gateTestOperator, moduleOverride, outcomeOf } from "../../lib/testing";
+import {
+  endpointsGatedAs,
+  gateTestOperator,
+  moduleEndpoints,
+  moduleFiles,
+  moduleOverride,
+  outcomeOf,
+} from "../../lib/testing";
 import { gate } from "./gate";
 import { buildTestWorld, draft, idem, type TestWorld } from "./testing";
 
@@ -26,6 +33,22 @@ async function setModule(tenantId: string, value: boolean | null) {
   });
   gate.reset();
 }
+
+describe("identity documents gate: which endpoints it covers", () => {
+  it("every exposed endpoint of documents.ts is gated, minus the open-on-purpose list", () => {
+    // through requireIdentityModule (the map's `calls`): it calls the gate for an identity type
+    expect(endpointsGatedAs(moduleFiles("identityDocuments"), "identityDocuments")).toEqual(
+      moduleEndpoints("identityDocuments"),
+    );
+    expect(moduleEndpoints("identityDocuments")).toEqual([
+      "addDocument",
+      "rejectDocument",
+      "replaceDocument",
+      "updateDocument",
+      "verifyDocument",
+    ]);
+  });
+});
 
 describe("identity documents gate: the module is off", () => {
   let w: TestWorld;
@@ -129,13 +152,12 @@ describe("identity documents gate: the module is on", () => {
       as(w.owner),
     );
     expect(added.type).toBe("passport");
-    const passport = r.documents.find((d) => d.type === "passport");
-    expect(passport).toBeDefined();
-    if (passport)
-      expect(
-        await outcomeOf(
-          people.verifyDocument({ idempotencyKey: idem(), documentId: passport.id }, as(w.owner)),
-        ),
-      ).toBe("ok");
+    const passportId = r.documents.find((d) => d.type === "passport")?.id ?? "";
+    expect(passportId).not.toBe("");
+    expect(
+      await outcomeOf(
+        people.verifyDocument({ idempotencyKey: idem(), documentId: passportId }, as(w.owner)),
+      ),
+    ).toBe("ok");
   });
 });

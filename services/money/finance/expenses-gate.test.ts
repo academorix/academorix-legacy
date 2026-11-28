@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { config, finance } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
-import { authAs, idem } from "../../lib/testing";
+import { authAs, endpointsGatedAs, idem, moduleEndpoints, moduleFiles } from "../../lib/testing";
 import { makeWorld, type World } from "../commerce/test-world";
 import { moneyGate } from "./gate";
 
@@ -142,6 +142,14 @@ describe("expenses gate: the module is off", () => {
 
   it("every expenses endpoint is in this test (a new one must be added here)", () => {
     expect(declaredGatedEndpoints().map((e) => e.name)).toEqual(Object.keys(gated()).sort());
+  });
+
+  it("every exposed endpoint of the module's paths is gated, minus the open-on-purpose list", () => {
+    // expensesCaller (the map's `calls`); the endpoints of api.ts payroll or financeOps gates are theirs
+    expect(endpointsGatedAs(moduleFiles("expenses"), "expenses")).toEqual(
+      moduleEndpoints("expenses"),
+    );
+    expect(moduleEndpoints("expenses")).toEqual(Object.keys(gated()).sort());
   });
 
   it("every one of them starts at the gate, before any other work", () => {

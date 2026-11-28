@@ -13,6 +13,8 @@
  * owner says yes; until then every `review` item is decided by a person.
  */
 
+import { acceptanceSatisfies, LEGAL_VERSIONS, type LegalVersionInfo } from "./legal-acceptance";
+
 /*
  * The key unions are written out (not `(typeof LIST)[number]`): Encore's parser reads these types
  * when a service's API signature names them and does not resolve an indexed access on a const.
@@ -305,12 +307,17 @@ export const maskedLast4 = (last4: string): string => `•••• ${last4.slic
 
 /*
  * The documents an academy accepts in the app. `sha256` is the hash of the approved source file
- * (docs/legal/v1.0/SHA256SUMS); the server records it with the acceptance, so the record names the
- * exact text. The founding agreement (the order form) is not in the repository: its version, hash
- * and link are platform settings (`legal.foundingAgreement.*`) the owner sets when the signed-off
- * text is published; until then it cannot be accepted (`requirements_agreement_unavailable`).
+ * (`docs/legal/v<version>/SHA256SUMS`); the server records it with the acceptance, so the record
+ * names the exact text. Every version stays listed, so a recorded acceptance keeps naming the version
+ * and hash the person accepted: v1.0 (frozen, what production served) and v1.0.1 (current: only the
+ * company's registered name corrected, a non-material correction, so a v1.0 acceptance still counts;
+ * `LEGAL_VERSIONS` in `./legal-acceptance.ts`). The founding agreement (the order form) is not in the
+ * repository: its version, hash and link are platform settings (`legal.foundingAgreement.*`) the
+ * owner sets when the signed-off text is published; until then it cannot be accepted
+ * (`requirements_agreement_unavailable`).
  */
-export const LEGAL_VERSION = "1.0";
+/** The version an academy accepts now (the last of `LEGAL_VERSIONS`; the site serves it alone). */
+export const LEGAL_VERSION = "1.0.1";
 export type LegalLocale = "en" | "ar";
 export const LEGAL_LOCALES: readonly LegalLocale[] = ["en", "ar"];
 export const isLegalLocale = (l: string): l is LegalLocale =>
@@ -321,69 +328,269 @@ export interface AgreementDocument {
   version: string;
   locale: LegalLocale;
   sha256: string;
-  /** The public page that shows the text the hash covers. */
+  /** The public page that shows the text the hash covers (the current version's text). */
   path: string;
 }
 
 export const LEGAL_DOCUMENTS: readonly AgreementDocument[] = [
+  // v1.0 (docs/legal/v1.0/SHA256SUMS): what production served and academies accepted until v1.0.1.
   doc(
     "terms",
+    "1.0",
     "en",
     "8892da38a29c3b6f9f618f49644c49faefd05925a406f4a808904aad0070caf2",
     "/legal/terms",
   ),
   doc(
     "terms",
+    "1.0",
     "ar",
     "db2e11ed84d9b67617a0002a04bf7f66f671e66aac0bda853191aad821ad969b",
     "/legal/terms",
   ),
   doc(
     "dpa",
+    "1.0",
     "en",
     "f3f13e94aaa19dffe04a1dd65fc2a3c47cde4c18fbc805450d519b64d7ab78b5",
     "/legal/dpa",
   ),
   doc(
     "dpa",
+    "1.0",
     "ar",
     "4567ea3af205e52b2f32b755ac71c9a100336e2de6c0ada7980a03905c659d56",
     "/legal/dpa",
   ),
   doc(
     "privacy_notice",
+    "1.0",
     "en",
     "086530d025da7c9316c869d43ad64988e972db4c39a395c520d8ad47d84db2e3",
     "/legal/privacy",
   ),
   doc(
     "privacy_notice",
+    "1.0",
     "ar",
     "eae7096a030e0f5594b991a12e6633de4c5429a3cfe615500b416de47a8c0162",
+    "/legal/privacy",
+  ),
+  // v1.0.1 (docs/legal/v1.0.1/SHA256SUMS): current.
+  doc(
+    "terms",
+    "1.0.1",
+    "en",
+    "ef2e69bc3dcc4210d5996a9d463b5ee7c9b2a90da6358a2b31cbef7740c7068e",
+    "/legal/terms",
+  ),
+  doc(
+    "terms",
+    "1.0.1",
+    "ar",
+    "f05d3a95142ddaf20fcedd9adbc159c41c3f6e56f798bd27deeade52ef562740",
+    "/legal/terms",
+  ),
+  doc(
+    "dpa",
+    "1.0.1",
+    "en",
+    "c3bab85aebf42a40fcf0e947f0a712307a8189918008a8c19ddad9db18fde8f2",
+    "/legal/dpa",
+  ),
+  doc(
+    "dpa",
+    "1.0.1",
+    "ar",
+    "3a29ffc654344f93421199445570382256eb748682abc8e3ca5479dc04764cf2",
+    "/legal/dpa",
+  ),
+  doc(
+    "privacy_notice",
+    "1.0.1",
+    "en",
+    "a49afcebe343190b739a105542490a85dc54fcc4f9cc309b723715f4817f1246",
+    "/legal/privacy",
+  ),
+  doc(
+    "privacy_notice",
+    "1.0.1",
+    "ar",
+    "1559b02d9ebbee1ad1da0655da332a7c7cd014a779e2e65ec1281083414a5e45",
     "/legal/privacy",
   ),
 ];
 
 function doc(
   kind: AgreementKind,
+  version: string,
   locale: LegalLocale,
   sha256: string,
   path: string,
 ): AgreementDocument {
-  return { kind, version: LEGAL_VERSION, locale, sha256, path };
+  return { kind, version, locale, sha256, path };
 }
 
-/** The in-repo document for a kind, version and locale, or null (the founding agreement is a setting). */
+/**
+ * The in-repo document for a kind, version and locale, or null (the founding agreement is a setting).
+ * `documents` defaults to every version this release carries (older versions stay, as the archive).
+ */
 export function legalDocument(
   kind: AgreementKind,
   version: string,
   locale: LegalLocale,
+  documents: readonly AgreementDocument[] = LEGAL_DOCUMENTS,
 ): AgreementDocument | null {
   return (
-    LEGAL_DOCUMENTS.find((d) => d.kind === kind && d.version === version && d.locale === locale) ??
-    null
+    documents.find((d) => d.kind === kind && d.version === version && d.locale === locale) ?? null
   );
 }
 
 /** A SHA-256 as 64 lowercase hex characters. */
 export const isSha256 = (s: string): boolean => /^[0-9a-f]{64}$/.test(s);
+
+/*
+ * Versioned acceptance (Legal & Compliance Framework v2.2, technical item T16). An acceptance names
+ * the exact text (its SHA-256), the document version, the member, the academy, the member's role and
+ * the authority they accepted with, the UTC time and the method. Records are append-only: a new
+ * version in force never edits an older acceptance, it asks again (re-acceptance), and the older
+ * one stays in the archive.
+ *
+ * The version in force is data (`LEGAL_REGISTRY.inForce`): publishing a new version is adding its
+ * documents and hashes, then moving `inForce` once its effective date is set. Until then the
+ * current version stays in force and nobody is asked again.
+ */
+
+/**
+ * How an acceptance was given:
+ *   click_through  a signed-in owner or admin opened the document, typed their name and accepted
+ *                  (`POST /tenancy/agreements/accept`)
+ *   sign_up        the founder created the academy under the line that says founding it accepts
+ *                  the data processing agreement on its behalf (recorded by the server)
+ */
+export type AcceptanceMethod = "click_through" | "sign_up";
+export const ACCEPTANCE_METHODS: readonly AcceptanceMethod[] = ["click_through", "sign_up"];
+export const isAcceptanceMethod = (m: string): m is AcceptanceMethod =>
+  ACCEPTANCE_METHODS.some((x) => x === m);
+
+/**
+ * The authority the member accepted with, as the server knew it at that moment:
+ *   console_role      their owner or admin role in the academy (the role word is kept beside it)
+ *   signatory_letter  the academy's signatory authority letter had been approved by Academorix
+ *                     (requirement `signatory_authority` done) when they accepted
+ */
+export type AcceptanceAuthority = "console_role" | "signatory_letter";
+export const ACCEPTANCE_AUTHORITIES: readonly AcceptanceAuthority[] = [
+  "console_role",
+  "signatory_letter",
+];
+export const isAcceptanceAuthority = (a: string): a is AcceptanceAuthority =>
+  ACCEPTANCE_AUTHORITIES.some((x) => x === a);
+
+/** The authority recorded with an acceptance: the approved signatory letter when there is one. */
+export const acceptanceAuthorityOf = (signatoryLetterApproved: boolean): AcceptanceAuthority =>
+  signatoryLetterApproved ? "signatory_letter" : "console_role";
+
+/**
+ * An agreement binds the academy; an acknowledgement records only that the notice was read. The
+ * privacy notice is acknowledged, never agreed to: acknowledging it is not consent to any
+ * processing. Guardians' consents (photos, medical, marketing) are separate records in their own
+ * services and are never read from, or written to, the acceptance record.
+ */
+export type AcceptanceNature = "agreement" | "acknowledgement";
+export const acceptanceNatureOf = (kind: AgreementKind): AcceptanceNature =>
+  kind === "privacy_notice" ? "acknowledgement" : "agreement";
+
+/** Every in-repo document version this release carries, and the version in force per kind. */
+export interface LegalRegistry {
+  documents: readonly AgreementDocument[];
+  /** The version accepted now; a kind not named here is not accepted from the repository. */
+  inForce: Readonly<Partial<Record<AgreementKind, string>>>;
+}
+
+export const LEGAL_REGISTRY: LegalRegistry = {
+  documents: LEGAL_DOCUMENTS,
+  inForce: { terms: LEGAL_VERSION, dpa: LEGAL_VERSION, privacy_notice: LEGAL_VERSION },
+};
+
+/** The version in force for a kind and its documents (one per language); null = not in the registry. */
+export function documentsInForce(
+  kind: AgreementKind,
+  registry: LegalRegistry = LEGAL_REGISTRY,
+): { version: string; documents: AgreementDocument[] } | null {
+  const version = registry.inForce[kind];
+  if (!version) return null;
+  const documents = registry.documents.filter((d) => d.kind === kind && d.version === version);
+  return documents.length ? { version, documents } : null;
+}
+
+/** One recorded acceptance, as far as standing goes. */
+export interface AcceptedVersion {
+  kind: AgreementKind;
+  version: string;
+  /** UTC, ISO 8601. */
+  acceptedAt: string;
+}
+
+/**
+ * Where an academy stands on one agreement:
+ *   accepted      the version in force is accepted, or a version it corrects without a material
+ *                 change (a v1.0 acceptance satisfies v1.0.1, `satisfyingVersions` in
+ *                 `./legal-acceptance.ts`; the founding agreement counts only at its exact version)
+ *   renewal_due   an earlier version was accepted and a newer, material one is in force: ask again
+ *   not_accepted  nothing accepted (or nothing can be accepted yet)
+ */
+export type AgreementStanding = "accepted" | "renewal_due" | "not_accepted";
+
+export interface AgreementStandingOf {
+  standing: AgreementStanding;
+  /** The latest acceptance of another version (what a re-acceptance replaces); null otherwise. */
+  previous: { version: string; acceptedAt: string } | null;
+}
+
+const latestFirst = (a: AcceptedVersion, b: AcceptedVersion) =>
+  b.acceptedAt.localeCompare(a.acceptedAt);
+
+export function agreementStanding(
+  kind: AgreementKind,
+  versionInForce: string | null,
+  accepted: readonly AcceptedVersion[],
+  versions: readonly LegalVersionInfo[] = LEGAL_VERSIONS,
+): AgreementStandingOf {
+  const mine = accepted.filter((a) => a.kind === kind).sort(latestFirst);
+  const inRepo = kind !== "founding_agreement";
+  if (
+    versionInForce &&
+    mine.some((a) => acceptanceSatisfies(a.version, versionInForce, inRepo, versions))
+  )
+    return { standing: "accepted", previous: null };
+  const other = mine.find((a) => a.version !== versionInForce);
+  if (versionInForce && other)
+    return {
+      standing: "renewal_due",
+      previous: { version: other.version, acceptedAt: other.acceptedAt },
+    };
+  return { standing: "not_accepted", previous: null };
+}
+
+/** The version a new acceptance of `version` replaces: the latest other version accepted, or null. */
+export function supersededVersion(
+  kind: AgreementKind,
+  version: string,
+  accepted: readonly AcceptedVersion[],
+): string | null {
+  return (
+    accepted.filter((a) => a.kind === kind && a.version !== version).sort(latestFirst)[0]
+      ?.version ?? null
+  );
+}
+
+/**
+ * The documents' version a sign-up DPA word names: the sign-up page names the DPA "v1.0.1"
+ * (`DPA_VERSION`; academies founded earlier recorded "v1.0") and the documents are version "1.0.1"
+ * ("1.0"). Null for a word that names no version (the backfill's "v1.0 (pre-record)").
+ */
+export function dpaDocumentVersion(dpaVersion: string): string | null {
+  const m = /^v(\d+(?:\.\d+)*)$/.exec(dpaVersion.trim());
+  return m ? (m[1] ?? null) : null;
+}

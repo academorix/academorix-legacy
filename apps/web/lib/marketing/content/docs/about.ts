@@ -4,10 +4,9 @@
  * illustrations, never an empty picture box.
  *
  * The "Who we are" wording stays in step with the legal pages and the footer's legal notice
- * (Figentra Technologies LLC, United Arab Emirates; `COMPANY_FACTS`, ACA-2113).
+ * (Figentra Technologies FZ-LLC, United Arab Emirates; `COMPANY_FACTS`, ACA-2113).
  */
-import { TRIAL_DAYS } from "@academorix/domain";
-
+import { TRIAL_DAYS } from "../../plan-facts";
 import { DEMO_HREF, LEGAL_ENTITY, REGISTERED_IN, START_TRIAL_HREF } from "../../site";
 import type { PageDoc } from "../schema";
 
@@ -77,7 +76,7 @@ export const ABOUT: PageDoc = {
       company: {
         heading: "Who we are",
         paragraphs: [
-          "Academorix is a brand of Figentra Technologies LLC, a software company in the United Arab Emirates.",
+          "Academorix is a brand of Figentra Technologies FZ-LLC, a software company in the United Arab Emirates.",
         ],
         details: [{ label: "Company", value: LEGAL_ENTITY.legalName }, ...REGISTERED_IN],
       },

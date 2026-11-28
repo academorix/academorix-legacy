@@ -5,6 +5,7 @@ export * from "../billing";
 export * from "../commerce";
 export * from "../finance";
 export * from "../academy-plans";
+export * from "../end-of-service";
 export * from "../price-books";
 export * from "../founding-offers";
 export * from "../ai-top-ups";

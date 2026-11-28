@@ -10,8 +10,8 @@ export const STRINGS: Record<string, string> = {
   "How Academorix protects academy and family data: security, hosting, sub-processors, DPAs, SOC 2 status and responsible disclosure.":
     "كيف تحمي Academorix بيانات الأكاديميات والعائلات: الأمان، والاستضافة، والمعالجون الفرعيون، واتفاقيات معالجة البيانات، وحالة SOC 2، والإبلاغ المسؤول عن الثغرات.",
   "Know who sees your data": "اعرف من يرى بياناتك",
-  "Academies trust us with children's records. This page sets out how we protect them, where they live, who helps us run the service, and what we are working towards. Academorix is a brand of Figentra Technologies LLC.":
-    "تأتمننا الأكاديميات على سجلات الأطفال. تشرح هذه الصفحة كيف نحميها، وأين تحفظ، ومن يساعدنا في تشغيل الخدمة، وما الذي نعمل عليه. Academorix علامة تابعة لشركة Figentra Technologies LLC.",
+  "Academies trust us with children's records. This page sets out how we protect them, where they live, who helps us run the service, and what we are working towards. Academorix is a brand of Figentra Technologies FZ-LLC.":
+    "تأتمننا الأكاديميات على سجلات الأطفال. تشرح هذه الصفحة كيف نحميها، وأين تحفظ، ومن يساعدنا في تشغيل الخدمة، وما الذي نعمل عليه. Academorix علامة تابعة لشركة Figentra Technologies FZ-LLC.",
   "Isolated per academy": "معزولة لكل أكاديمية",
   "A map of where data lives and who touches it: the academy's records are hosted on Google Cloud in Doha, Qatar; families, coaches, medical staff, academy staff and Academorix support read them within their role; Resend, Twilio and PostHog help run the service; Anthropic (United States) processes Assistant questions only when it is on":
     "خريطة توضح أين تعيش البيانات ومن يصل إليها: سجلات الأكاديمية مستضافة على Google Cloud في الدوحة، قطر؛ والعائلات والمدربون والطاقم الطبي وموظفو الأكاديمية ودعم Academorix يقرؤونها ضمن أدوارهم؛ وتساعد Resend وTwilio وPostHog في تشغيل الخدمة؛ وتعالج Anthropic (الولايات المتحدة) أسئلة المساعد فقط حين يكون مفعلا",

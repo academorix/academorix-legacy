@@ -363,8 +363,13 @@ const MICROSOFT_CALENDAR_CLIENT_ID = "bf43b1f7-80cf-4605-afd5-132335a1289d";
 
 /** Footbar app "Academorix Staging" (public client id; its secret is `FootbarClientSecret`). */
 const FOOTBAR_STAGING_CLIENT_ID = "EO37vO3tAGpFOSdL3pkh6ojxj24EZGMI0dlHBfnh";
-/** The production Footbar app is not registered yet; "" keeps the feature "not configured". */
-const FOOTBAR_PRODUCTION_CLIENT_ID = "";
+/**
+ * Footbar app "Academorix" (app 1305, registered 2026-11-28; public client id). Redirect
+ * https://api.academorix.com/integrations/footbar/callback. Its client secret is the Encore secret
+ * `FootbarClientSecret`, set for production by the owner. This makes Footbar configured, not on:
+ * the `wearables` module stays in `PILOT_OFF_MODULES` until an operator turns it on per academy.
+ */
+const FOOTBAR_PRODUCTION_CLIENT_ID = "zbqoXIB62hkn8LBczih8lbQxCCHbb1iASxY30zAI";
 /** The local / test sandbox client id (no real Footbar app). */
 const FOOTBAR_LOCAL_CLIENT_ID = "academorix-local";
 

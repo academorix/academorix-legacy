@@ -1447,6 +1447,7 @@ function PolicyForm({ base }: { base: BookingPolicy }) {
     {
       name: "academyCancel",
       label: t("console.policies.field.academyCancel"),
+      description: t("console.policies.field.academyCancelHint"),
       kind: "select",
       options: opts(["release", "make_up"]),
     },

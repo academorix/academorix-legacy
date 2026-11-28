@@ -26,6 +26,7 @@ import {
 import { Copy, Pencil, Plus } from "@gravity-ui/icons";
 import { Button, Card, Chip } from "@heroui/react";
 import { clsx } from "clsx";
+import { SelectedMark } from "@/components/platform/selected-mark";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 
@@ -382,7 +383,7 @@ export function DrillLibraryRoute() {
                     className={clsx(
                       "flex h-full w-full flex-col gap-2 rounded-control border bg-surface p-3 text-start transition-colors",
                       openId === d.id
-                        ? "border-accent"
+                        ? "border-(--lit-edge) aria-pressed:bg-accent-soft"
                         : "border-border hover:bg-surface-secondary",
                     )}
                     type="button"
@@ -410,7 +411,10 @@ export function DrillLibraryRoute() {
                         </span>
                       ) : null}
                     </span>
-                    <span className="font-semibold">{d.title}</span>
+                    <span className="flex items-start justify-between gap-2">
+                      <span className="font-semibold">{d.title}</span>
+                      <SelectedMark className="mt-0.5" shown={openId === d.id} />
+                    </span>
                     <span className="type-small line-clamp-2 text-muted">{d.objective || "—"}</span>
                     <span className="type-small mt-auto text-muted tabular-nums">
                       {sport(d.sportKey).name} · {d.durationMin} min ·{" "}

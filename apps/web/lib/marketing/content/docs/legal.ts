@@ -5,7 +5,7 @@
  *
  * Terms, privacy and DPA are version 1.0, effective 1 December 2026, approved by the owner in
  * English and Arabic on 23 November 2026 (ACA-2108). Their text is NOT written here: it comes from
- * `docs/legal/v1.0/*.md` through `tools/scripts/legal-v1.mjs` (`./legal-v1.generated.ts`), so the
+ * `docs/legal/v1.0.1/*.md` through `tools/scripts/legal-v1.mjs` (`./legal-v1.generated.ts`), so the
  * page shows the approved text exactly. They are indexed, and final in Arabic (`translationFinal`);
  * in every other language they show the English text with the translation-pending notice
  * (noindex: English prevails).
@@ -43,9 +43,9 @@ const ACCOUNT_GRACE_DAYS = RETENTION_WINDOWS["retention.account.deletionGraceDay
 const CONTACT_EMAIL = "legal@academorix.com";
 
 const ENTITY =
-  "Academorix is a brand of Figentra Technologies LLC, a limited liability company in the United Arab Emirates.";
+  "Academorix is a brand of Figentra Technologies FZ-LLC, a limited liability company in the United Arab Emirates.";
 
-const ADDRESS = "Figentra Technologies LLC, United Arab Emirates.";
+const ADDRESS = "Figentra Technologies FZ-LLC, United Arab Emirates.";
 
 /**
  * The designated child-safety point of contact Google Play asks for (child safety standards,
@@ -551,7 +551,7 @@ export const LEGAL: LegalDoc[] = [TERMS, PRIVACY, DPA, COOKIES, DELETE_ACCOUNT, 
 
 /**
  * What a document's card on the /legal hub says (and `/llms.txt`, which reads the cards). The v1.0
- * summaries name the operating company (Figentra Technologies LLC since ACA-2113, 25 Nov 2026); the
+ * summaries name the operating company (Figentra Technologies FZ-LLC since ACA-2113, 25 Nov 2026); the
  * hub's cards describe the document and name no company, so a later change of entity never reaches
  * them. The other documents' own summaries name none and are their cards.
  */
@@ -566,7 +566,7 @@ export const legalCardSummary = (l: LegalDoc): string => CARD_SUMMARY[l.slug] ??
 
 /** The /legal intro. */
 export const LEGAL_HUB_INTRO =
-  "Terms, privacy, data processing and cookies from Figentra Technologies LLC, which operates Academorix. The terms, privacy policy and data processing agreement are version 1.0, effective 1 December 2026. If a translation differs from the English version, the English version prevails.";
+  "Terms, privacy, data processing and cookies from Figentra Technologies FZ-LLC, which operates Academorix. The terms, privacy policy and data processing agreement are version 1.0, effective 1 December 2026. If a translation differs from the English version, the English version prevails.";
 
 /** The /legal hub's intro. */
 export const legalHubIntro = (): string => LEGAL_HUB_INTRO;

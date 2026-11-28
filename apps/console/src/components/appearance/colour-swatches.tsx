@@ -58,7 +58,7 @@ export function ColourSwatches({
           className="mt-0! min-w-0"
           value={o.id}
         >
-          <Radio.Content className="flex w-full cursor-pointer flex-col items-center gap-2 rounded-surface border border-separator p-2 transition-colors data-[hovered=true]:bg-surface-secondary data-[selected=true]:border-mark data-[selected=true]:bg-accent-soft/40">
+          <Radio.Content className="flex w-full cursor-pointer flex-col items-center gap-2 rounded-surface border border-separator p-2 transition-colors data-[hovered=true]:bg-surface-secondary data-[selected=true]:border-(--lit-edge) data-[selected=true]:bg-accent-soft">
             <span
               aria-hidden
               className="block size-10 overflow-hidden rounded-full border border-separator"

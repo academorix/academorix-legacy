@@ -135,3 +135,51 @@ export interface AnnouncementFanoutV1 {
 export const announcementFanout = new Topic<AnnouncementFanoutV1>("announcement-fanout", {
   deliveryGuarantee: "at-least-once",
 });
+
+/**
+ * `notification-dispatch` v1 (ACA-2242) — wake a dispatcher for one academy's due deliveries.
+ * The delivery rows are the queue (durable, written before this is published); the message only
+ * says "there is work". Two topics, two lanes: `notification-dispatch-urgent` takes only urgent
+ * rows (safeguarding: priority 0 push, 1 other channels), so an emergency is never queued behind
+ * an announcement or a campaign the other lane is still sending. Ids only: no recipient or content.
+ */
+export interface NotificationDispatchV1 {
+  version: 1;
+  tenantId: string;
+  requestedAt: string;
+}
+
+/** @internal-job — only notifications subscribes (dispatcher.ts). */
+export const notificationDispatchUrgent = new Topic<NotificationDispatchV1>(
+  "notification-dispatch-urgent",
+  { deliveryGuarantee: "at-least-once" },
+);
+
+/** @internal-job — only notifications subscribes (dispatcher.ts). */
+export const notificationDispatch = new Topic<NotificationDispatchV1>("notification-dispatch", {
+  deliveryGuarantee: "at-least-once",
+});
+
+/**
+ * `emergency-delivery-failed` v1 (ACA-2242, CTO ruling 25 Nov) — an emergency alert's push
+ * (priority 0) failed for good: the provider refused the one re-send, or the delivery was found
+ * unfinished a second time. Safety marks the recipient "not delivered" in the alert's roll-call and
+ * its emergency heartbeat reports unhealthy until that recipient acknowledges (or 24 h pass).
+ * Published from the delivery row (`undelivered_reported_at` is the outbox mark), at least once.
+ * Ids and a time only: never a name, a child, a title or the provider's text.
+ */
+export interface EmergencyDeliveryFailedV1 {
+  version: 1;
+  tenantId: string;
+  /** The emergency broadcast (`emergencyBroadcast` public id), from the alert's data. */
+  broadcastId: string;
+  recipientUserId: string;
+  deliveryId: string;
+  channel: string;
+  failedAt: string;
+}
+
+export const emergencyDeliveryFailed = new Topic<EmergencyDeliveryFailedV1>(
+  "emergency-delivery-failed",
+  { deliveryGuarantee: "at-least-once" },
+);

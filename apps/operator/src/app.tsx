@@ -1,6 +1,12 @@
 import { isApiError } from "@academorix/api";
-import { ApiProvider, useSupportSession } from "@academorix/api/react";
+import { ApiProvider, useLockOperatorSession, useSupportSession } from "@academorix/api/react";
 import { notify, NotifyRegion } from "@academorix/ui/web";
+import {
+  LockGate,
+  useClearSensitiveOnLock,
+  useLocked,
+  useLockShortcut,
+} from "@academorix/web-ui/lock";
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import {
@@ -20,13 +26,14 @@ import { FeedbackSettingsBridge, NotifyLabelsBridge } from "./components/feedbac
 import { IdleLock } from "./components/idle-lock";
 import { StepUpDialog } from "./components/step-up-dialog";
 import { accessOf, sessionEnd, type SessionEnd } from "./lib/access";
-import { api, identity } from "./lib/backend";
+import { api, identity, sessionLock } from "./lib/backend";
 import { OpsI18n, useI18n } from "./lib/i18n";
 import { NAV_ITEMS } from "./lib/nav";
 import { isLinkPath, LINK_PATH, SIGN_IN_PATH, takeLinkFragment } from "./lib/passwordless";
 import { endSession, SESSION_KEY } from "./lib/session";
 import { onOperatorSessionRefused } from "./lib/step-up";
 import { AccessScreen } from "./screens/access";
+import { OpsLockScreen } from "./screens/lock";
 import { AiFeedbackScreen } from "./screens/ai-feedback";
 import { AiSpendScreen } from "./screens/ai-spend";
 import { VideoRunsScreen } from "./screens/video-runs";
@@ -56,6 +63,8 @@ import { TenantDetailScreen } from "./screens/tenant-detail";
 import { WorkbenchScreen } from "./screens/workbench";
 import { ErasureScreen } from "./screens/erasure";
 import { TenantsScreen } from "./screens/tenants";
+import { TourEditorScreen } from "./screens/tour-editor";
+import { ToursScreen } from "./screens/tours";
 import { TicketDetailScreen, TicketsScreen } from "./screens/tickets";
 import { VerificationScreen } from "./screens/verification";
 import { PoliciesScreen } from "./screens/website-policies";
@@ -91,6 +100,7 @@ const SCREENS: Record<string, ReactNode> = {
   starterPolicies: <StarterPoliciesScreen />,
   releases: <ReleasesScreen />,
   announcements: <AnnouncementsScreen />,
+  tours: <ToursScreen />,
   health: <HealthScreen />,
   jobs: <JobsScreen />,
   tickets: <TicketsScreen />,
@@ -212,6 +222,7 @@ const router = createBrowserRouter([
       { path: "/tenants/:id", element: <TenantDetailScreen /> },
       { path: "/tenants/:id/workbench", element: <WorkbenchScreen /> },
       { path: "/tenants/:id/erasure", element: <ErasureScreen /> },
+      { path: "/tours/:id", element: <TourEditorScreen /> },
       { path: "/tickets/:id", element: <TicketDetailScreen /> },
       // The operator trail moved into Change history.
       { path: "/trail", element: <Navigate replace to="/history?source=trail" /> },
@@ -322,6 +333,17 @@ function OperatorGate({
 
   // A request was refused as locked or expired before the session poll noticed: re-read now.
   useEffect(() => onOperatorSessionRefused(reread), [reread]);
+  // The session lock (ui.md "Lock screen"): this tab, another Ops tab, or the server says so. The
+  // moment it locks, sensitive caches go; a lock or unlock in another tab re-reads the session.
+  const locked = useLocked(sessionLock);
+  useClearSensitiveOnLock(sessionLock, qc);
+  useEffect(() => sessionLock.subscribe(reread), [reread]);
+  // A lock made in this tab tells the server (operator authority and the session, one call).
+  const { mutateAsync: lockOnServer } = useLockOperatorSession();
+  useEffect(() => {
+    sessionLock.bindServer((reason) => lockOnServer(reason));
+    return () => sessionLock.bindServer(null);
+  }, [lockOnServer]);
 
   const access = support.data ? accessOf(support.data) : null;
   // Past the operator maximum age the server refuses every operator route: end the session here
@@ -340,6 +362,14 @@ function OperatorGate({
     if (unauthenticated) void qc.invalidateQueries({ queryKey: SESSION_KEY });
   }, [unauthenticated, qc]);
 
+  // The server says locked (idle past the operator policy, or a lock from elsewhere): every tab
+  // shows the lock screen. ⌘L / Ctrl+L locks while Ops is open.
+  const serverLocked = access === "locked";
+  useEffect(() => {
+    if (serverLocked) sessionLock.markLocked();
+  }, [serverLocked]);
+  useLockShortcut(sessionLock, access === "ready" && !locked);
+
   if (support.isPending || unauthenticated) return <BootSplash label={t("ops.state.loading")} />;
   if (support.isError)
     return (
@@ -348,21 +378,26 @@ function OperatorGate({
       </AuthFrame>
     );
   if (access === "expired" || access === null) return <BootSplash label={t("ops.state.loading")} />;
+  // Nothing of Ops is mounted behind the lock screen: the shell and its routes unmount (below, the
+  // gate does the same the moment this tab or another one locks, before the server is re-read).
+  if (access === "locked") return <OpsLockScreen onSignOut={onSignOut} />;
   if (access !== "ready") return <AccessScreen access={access} onSignOut={onSignOut} />;
   const policy = support.data.operatorSession ?? null;
   return (
-    <ReasonRuleProvider>
-      <AppShell caps={support.data.capabilities} onSignOut={onSignOut}>
-        {policy ? (
-          <IdleLock
-            expiresAt={policy.expiresAt}
-            idleMinutes={policy.idleMinutes}
-            onExpiry={reread}
-          />
-        ) : null}
-        <FeedbackSettingsBridge />
-        <Outlet />
-      </AppShell>
-    </ReasonRuleProvider>
+    <LockGate lockScreen={<OpsLockScreen onSignOut={onSignOut} />} store={sessionLock}>
+      <ReasonRuleProvider>
+        <AppShell caps={support.data.capabilities} onSignOut={onSignOut}>
+          {policy ? (
+            <IdleLock
+              expiresAt={policy.expiresAt}
+              idleMinutes={policy.idleMinutes}
+              onExpiry={reread}
+            />
+          ) : null}
+          <FeedbackSettingsBridge />
+          <Outlet />
+        </AppShell>
+      </ReasonRuleProvider>
+    </LockGate>
   );
 }

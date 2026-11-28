@@ -20,9 +20,10 @@ ACA-932 (store privacy text on wearables). The consent wording the family and st
 ## 1. Status today
 
 - **Off everywhere that matters.** The `wearables` module is off for the pilot and in staging
-  (`packages/academorix/api/src/flags.ts`: `pilot: false`, `staging: false`). The production Footbar client id is
-  empty (`services/lib/env-config.ts`: `FOOTBAR_PRODUCTION_CLIENT_ID = ""`), so connect answers
-  `failed_precondition` ("Footbar is not configured for this environment", `services/coaching/wearables/connect.ts`).
+  (`packages/academorix/api/src/flags.ts`: `pilot: false`, `staging: false`). The production Footbar app "Academorix" (app 1305) was
+  registered on 2026-11-28 and its public client id is set (`services/lib/env-config.ts`:
+  `FOOTBAR_PRODUCTION_CLIENT_ID`), so Footbar is configured but not on: the module flag is what keeps connect
+  closed until an operator turns `wearables` on for one academy.
   The flag expires on 2027-03-31 (`flags.meta.ts`: "waits for a Footbar account and the FootbarClientSecret").
 - **The code is built.** Connect, consent record, token storage, import, matching to sessions, EPTS (paid match
   timeline), coach suggestions, disconnect and tenant erasure all exist and are tested.
@@ -34,7 +35,7 @@ ACA-932 (store privacy text on wearables). The consent wording the family and st
 | Item | Answer | Source |
 | --- | --- | --- |
 | Purpose | Show an athlete's measured training and match load (distance, sprints, speed, shots, 5-minute splits) to their coaches, guardians and the athlete. Match sessions to the academy's schedule. Suggest PlayerCard rating changes that a coach must approve. | `packages/academorix/domain/src/wearables.ts` (header, `applySuggestion`), `services/coaching/wearables/README.md` |
-| Controller / processor | The academy is the controller. Figentra Technologies LLC is the processor. Footbar is a sub-processor (DPA Annex C: "Footbar — optional wearables integration, only when a guardian consents"). | `docs/legal/v1.0/dpa.en.md` §17 |
+| Controller / processor | The academy is the controller. Figentra Technologies FZ-LLC is the processor. Footbar is a sub-processor (DPA Annex C: "Footbar — optional wearables integration, only when a guardian consents"). | `docs/legal/v1.0/dpa.en.md` §17 |
 | Subjects | Football athletes of the academy, **mostly children**. Only athletes with an active enrolment in a sport Footbar supports (football) can connect. | `checkCanConnect` in `wearables.ts`; `WEARABLE_PROVIDERS.footbar.sports = ["football"]` |
 | Device | Footbar Meteor tracker. The platform app uses the scope `read_from_trackers` (the academy's own fleet of trackers lent to players), decided 2026-09-28. | `WEARABLE_PROVIDERS.footbar` |
 | Data in (from Footbar) | Session list and session detail: title, activity (match, small-sided, training, running), position, start and end, metrics in SI units. Profile: user id, nickname, preferred foot, preferred position, first and last name (read to confirm the link). | `packages/academorix/footbar/src/schemas.ts`, `wearables.ts` (`WearableMetrics`) |

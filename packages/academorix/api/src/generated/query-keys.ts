@@ -2010,7 +2010,7 @@ export const endpointSpecs = {
       resource: "privateSessions",
       op: "action",
       method: "PUT",
-      params: ["id"],
+      params: ["id", "priceSeen"],
       invalidates: ["privateSessions", "admin", "audit", "commerce"],
       idempotent: true,
     },
@@ -2483,7 +2483,7 @@ export const endpointSpecs = {
       resource: "staffPhoto",
       op: "action",
       method: "POST",
-      params: ["consent", "fromAcademyId"],
+      params: ["consent", "consentVersion", "fromAcademyId"],
       invalidates: ["staffPhoto", "admin"],
       idempotent: true,
     },
@@ -2942,6 +2942,13 @@ export const endpointSpecs = {
       op: "list",
       method: "GET",
       key: ["websitePublic", "publicWebsiteCatalogue"],
+    },
+    /** `GET /website/public/privacy-lead` (website.publicWebsitePrivacyLead) */
+    publicWebsitePrivacyLead: {
+      resource: "websitePublic",
+      op: "list",
+      method: "GET",
+      key: ["websitePublic", "publicWebsitePrivacyLead"],
     },
     /** `GET /website/public/promotions` (website.publicWebsitePromotions) */
     publicWebsitePromotions: {
@@ -3663,6 +3670,7 @@ export const endpointKeys = {
   },
   website: {
     publicWebsiteCatalogue: () => endpointKey(endpointSpecs.website.publicWebsiteCatalogue),
+    publicWebsitePrivacyLead: () => endpointKey(endpointSpecs.website.publicWebsitePrivacyLead),
     publicWebsitePromotions: (params: object = {}) => endpointKey(endpointSpecs.website.publicWebsitePromotions, params),
     publicWebsiteProviders: () => endpointKey(endpointSpecs.website.publicWebsiteProviders),
     publicWebsiteRedirects: () => endpointKey(endpointSpecs.website.publicWebsiteRedirects),

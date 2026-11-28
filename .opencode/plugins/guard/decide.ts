@@ -147,10 +147,25 @@ function denySub(sub: string, cwd: string, ctx: ShellContext): Decision {
     );
   if (cmd === "wrangler" && args[0] === "secret" && ["put", "bulk"].includes(args[1] ?? ""))
     return deny("`wrangler secret put/bulk` is a human's job. Name the secret in your report.");
-  for (const t of tokens(sub)) {
-    if (/(^|\/)(sync-secrets|sync-to-encore|sync-to-worker)\.sh$/.test(t))
+  const subTokens = tokens(scan); // not a commit message: it may name these
+  if (subTokens.includes("SECRETS_SYNC_CONFIRM"))
+    return deny(
+      "SECRETS_SYNC_CONFIRM answers the owner's confirmation for a secrets sync; owner-only.",
+    );
+  for (const t of subTokens) {
+    if (
+      /(^|\/)(sync-secrets|sync-to-encore|sync-to-worker|sync-to-eas|sync-to-github|sync-edge-secret)\.sh$/.test(
+        t,
+      )
+    )
       return deny(
         `${base(t)} moves real secrets; owner-run only. Never run, trace (sh -x) or source it.`,
+      );
+    // sync.sh's dry run (names only) is allowed; --apply writes secrets and is the owner's. Any sync.sh, so
+    // `cd tools/scripts/secrets && bash sync.sh dev --apply` (or ./sync.sh) is caught too.
+    if (/(^|\/)sync\.sh$/.test(t) && subTokens.includes("--apply"))
+      return deny(
+        "`sync.sh --apply` writes real secrets; owner-run only. The dry run (no --apply) is allowed.",
       );
     if (/(^|\/)tools\/bots\/register\.sh$/.test(t))
       return deny("tools/bots/register.sh registers bots with real credentials; owner-run only.");

@@ -60,6 +60,8 @@ export const VIDEO_METRIC_DISPLAY: Readonly<
   sprints: { unit: "count", factor: 1, decimals: 0 },
   passes: { unit: "count", factor: 1, decimals: 0 },
   shots: { unit: "count", factor: 1, decimals: 0 },
+  goals: { unit: "count", factor: 1, decimals: 0 },
+  saves: { unit: "count", factor: 1, decimals: 0 },
   minutes_on_pitch: { unit: "min", factor: 1, decimals: 0 },
   involvements: { unit: "count", factor: 1, decimals: 0 },
 };

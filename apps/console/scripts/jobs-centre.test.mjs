@@ -140,7 +140,10 @@ test("the shell reaches the centre: the bell mounts it, ⌘K and a job refusal o
 });
 
 test("an import run in the background opens its job in the centre (V2 item 3)", () => {
-  const drawer = read("../src/components/platform/import-drawer.tsx");
+  // The drawer and its last step (the shared sheet-editor queued step, R1-47).
+  const drawer =
+    read("../src/components/platform/import-drawer.tsx") +
+    read("../src/components/platform/sheet-editor/import/queued-step.tsx");
   // The queued toast, the last step and a failed job that can carry on all open the centre.
   assert.match(drawer, /openJobs\(r\.jobId\)/);
   assert.match(drawer, /openJobs\(jobId\)/);

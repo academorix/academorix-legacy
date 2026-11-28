@@ -4,6 +4,7 @@ import {
   VIDEO_FAMILY_CONFIDENCE,
   VIDEO_PLAYER_STATS_METRICS,
   videoConfident,
+  videoDetectedConfidence,
   videoLandmarks,
   videoVenueKey,
   type VideoResultV1,
@@ -556,7 +557,9 @@ export async function ingestResult(
         trackId: e.trackId !== null && oursIds.has(e.trackId) ? e.trackId : null,
         xM: e.xM,
         yM: e.yM,
-        confidence: e.confidence,
+        // A goal or save is a guess until the coach confirms it: capped below the family floor
+        // here too, whatever the worker sent (goals-saves.ts).
+        confidence: videoDetectedConfidence(e.kind, e.confidence),
         source: "detected",
         editedBy: null,
         editedAt: null,
@@ -598,7 +601,7 @@ export async function ingestResult(
         athleteId: null,
         metric: x.metric,
         value: x.value,
-        confidence: x.confidence,
+        confidence: videoDetectedConfidence(x.metric, x.confidence),
       });
     m.durationS = r.durationS;
     m.pitchLengthM = r.pitch.lengthM;

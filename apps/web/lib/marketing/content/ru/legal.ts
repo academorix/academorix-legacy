@@ -581,8 +581,8 @@ export const STRINGS: Record<string, string> = {
   "We use no advertising cookies. Change your choice at any time with “Privacy choices” in the footer.":
     "Мы не используем рекламные файлы cookie. Изменить свой выбор можно в любой момент через «Настройки конфиденциальности» в нижней части страницы.",
   "1. What this policy covers": "1. На что распространяется эта политика",
-  "This policy covers academorix.com and the Academorix console, the web app academies sign in to. Academorix is a brand of Figentra Technologies LLC, a limited liability company in the United Arab Emirates.":
-    "Эта политика распространяется на academorix.com и панель управления Academorix — веб-приложение, в которое входят академии. Academorix — бренд компании Figentra Technologies LLC, компании с ограниченной ответственностью в Объединённых Арабских Эмиратах.",
+  "This policy covers academorix.com and the Academorix console, the web app academies sign in to. Academorix is a brand of Figentra Technologies FZ-LLC, a limited liability company in the United Arab Emirates.":
+    "Эта политика распространяется на academorix.com и панель управления Academorix — веб-приложение, в которое входят академии. Academorix — бренд компании Figentra Technologies FZ-LLC, компании с ограниченной ответственностью в Объединённых Арабских Эмиратах.",
   "Cookies are small files a website stores in your browser. Local storage and session storage are similar browser features that keep data on your device; session storage is cleared when you close the tab. This policy calls all of them “cookies”.":
     "Файлы cookie — это небольшие файлы, которые сайт сохраняет в вашем браузере. Локальное хранилище (local storage) и хранилище сеанса (session storage) — похожие функции браузера, сохраняющие данные на вашем устройстве; хранилище сеанса очищается при закрытии вкладки. В этой политике все они называются «файлами cookie».",
   "2. Categories and your choices": "2. Категории и ваш выбор",
@@ -650,8 +650,8 @@ export const STRINGS: Record<string, string> = {
   "9. Changes and contact": "9. Изменения и контакты",
   "We will update this policy when the cookies we use change, and show the date of the latest version at the top.":
     "Мы будем обновлять эту политику при изменении используемых файлов cookie и указывать дату последней редакции вверху страницы.",
-  "Questions: legal@academorix.com. Figentra Technologies LLC, United Arab Emirates.":
-    "Вопросы: legal@academorix.com. Figentra Technologies LLC, United Arab Emirates.",
+  "Questions: legal@academorix.com. Figentra Technologies FZ-LLC, United Arab Emirates.":
+    "Вопросы: legal@academorix.com. Figentra Technologies FZ-LLC, United Arab Emirates.",
   // delete-account
   "Delete your account": "Удаление аккаунта",
   "How to delete your Academorix account, in the app or by email, what we delete and what is kept.":
@@ -712,8 +712,8 @@ export const STRINGS: Record<string, string> = {
   "If a child is in immediate danger, call the police first: 999 in the United Arab Emirates.":
     "Если ребёнку угрожает непосредственная опасность, сначала позвоните в полицию: 999 в Объединённых Арабских Эмиратах.",
   "1. What these standards cover": "1. На что распространяются эти стандарты",
-  "These standards apply to the Academorix apps for coaches, families and athletes on Google Play and the App Store, to the Academorix console and to academorix.com. Academorix is a brand of Figentra Technologies LLC, a limited liability company in the United Arab Emirates.":
-    "Эти стандарты распространяются на приложения Academorix для тренеров, семей и спортсменов в Google Play и App Store, на панель управления Academorix и на сайт academorix.com. Academorix — бренд компании Figentra Technologies LLC, общества с ограниченной ответственностью в Объединённых Арабских Эмиратах.",
+  "These standards apply to the Academorix apps for coaches, families and athletes on Google Play and the App Store, to the Academorix console and to academorix.com. Academorix is a brand of Figentra Technologies FZ-LLC, a limited liability company in the United Arab Emirates.":
+    "Эти стандарты распространяются на приложения Academorix для тренеров, семей и спортсменов в Google Play и App Store, на панель управления Academorix и на сайт academorix.com. Academorix — бренд компании Figentra Technologies FZ-LLC, общества с ограниченной ответственностью в Объединённых Арабских Эмиратах.",
   "Sports academies use Academorix to run their programmes, so many of the people it serves are children and their guardians. Keeping those children safe comes before every other feature.":
     "Спортивные академии ведут в Academorix свои программы, поэтому многие из тех, кому он служит, — дети и их законные представители. Безопасность этих детей важнее любой другой функции.",
   "2. What we prohibit": "2. Что мы запрещаем",
@@ -789,8 +789,8 @@ export const STRINGS: Record<string, string> = {
   "We publish these standards as Google Play's Child Safety Standards policy requires.":
     "Мы публикуем эти стандарты, как того требует политика Google Play о стандартах безопасности детей.",
   "8. Child-safety contact": "8. Контакт по вопросам безопасности детей",
-  "Our designated child-safety contact handles reports from families, academies, app stores and law enforcement, and can speak to how we prevent CSAM: legal@academorix.com. Figentra Technologies LLC, United Arab Emirates.":
-    "Наш назначенный контакт по вопросам безопасности детей принимает сообщения от семей, академий, магазинов приложений и правоохранительных органов и может рассказать, как мы предотвращаем CSAM: legal@academorix.com. Figentra Technologies LLC, Объединённые Арабские Эмираты.",
+  "Our designated child-safety contact handles reports from families, academies, app stores and law enforcement, and can speak to how we prevent CSAM: legal@academorix.com. Figentra Technologies FZ-LLC, United Arab Emirates.":
+    "Наш назначенный контакт по вопросам безопасности детей принимает сообщения от семей, академий, магазинов приложений и правоохранительных органов и может рассказать, как мы предотвращаем CSAM: legal@academorix.com. Figentra Technologies FZ-LLC, Объединённые Арабские Эмираты.",
 };
 
 /** English title → Russian `titleMark` (a substring of the Russian title). */

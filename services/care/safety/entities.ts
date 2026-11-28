@@ -427,6 +427,8 @@ export const RecipientRow = defineEntity({
     ackNote: p.text().nullable(),
     /** When this recipient was handed off to notifications: they see the alert from then on. */
     notifiedAt: ts().nullable(),
+    /** Notifications reported this recipient's emergency push failed for good (ACA-2242). */
+    undeliveredAt: ts().nullable(),
   },
 });
 

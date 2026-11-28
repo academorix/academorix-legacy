@@ -22,8 +22,8 @@ import {
  * relayed by the CTO): the AI addendum's section 3 rows. On in staging, off in development (a
  * local backend and `encore test` start from the flag off), except `ai.engine`, which development
  * keeps on. The CTO ruling of 27 Nov keeps web search staging-only, `studio.layout.v2` staging-only
- * (and with it the Live Board participant, which renders only in v2: ACA-1439), and public help
- * and token-priced credits off everywhere (an owner-decision row is filed for token pricing).
+ * (and with it the Live Board participant, which renders only in v2: ACA-1439) and public help
+ * off everywhere. Token-priced credits are on from launch (owner approval 27 Nov, FIG-88).
  */
 const AI_DAY1_ON = [
   "ai.engine",
@@ -37,6 +37,7 @@ const AI_DAY1_ON = [
   "ai.match.reports",
   "ai.stories.captions",
   "billing.packs.sidekick",
+  "ai.credits.tokenPriced",
 ] as const;
 /**
  * Held off in production by the CTO on 2026-11-25 pending the owner: the scheduled workflows act
@@ -52,8 +53,7 @@ const AI_DAY1_HELD = [
 ] as const;
 /**
  * Off in production: the held flags, the video family, the video packs, and (CTO ruling 27 Nov)
- * web search, the Studio v2 shell with its Live Board participant, public help and token-priced
- * credits.
+ * web search, the Studio v2 shell with its Live Board participant and public help.
  */
 const AI_DAY1_OFF = [
   ...AI_DAY1_HELD,
@@ -61,7 +61,6 @@ const AI_DAY1_OFF = [
   "studio.layout.v2",
   "ai.studio.liveParticipant",
   "ai.publicHelp",
-  "ai.credits.tokenPriced",
   "video.analysis",
   "ai.video.summaries",
   "ai.video.ask",
@@ -99,7 +98,7 @@ const STAGING_ONLY = new Set([
   "ai.studio.liveParticipant",
 ]);
 /** What the owner kept off in every environment (CTO ruling 27 Nov). */
-const KEPT_OFF_EVERYWHERE = new Set(["ai.credits.tokenPriced", "ai.publicHelp"]);
+const KEPT_OFF_EVERYWHERE = new Set(["ai.publicHelp"]);
 /** The modules off by default in production for the Oryx pilot (D2, ACA-2011, 21 Nov 2026). */
 const PILOT_OFF_SET = [
   "awards",
@@ -113,6 +112,7 @@ const PILOT_OFF_SET = [
   "goals",
   "identityDocuments",
   "marketing",
+  "mediaday",
   "messages",
   "pathways",
   "payments",
@@ -157,14 +157,16 @@ describe("module flags", () => {
   it("every module is on in production but the pilot-off set (owner decision D2, ACA-2011, 21 Nov 2026)", () => {
     // Switched on 2026-11-14 (identityDocuments, marketing among them) and cut back for the Oryx
     // pilot by D2: an operator turns each on per academy. What protects each is code, not this default.
+    // mediaday (AI portraits of children) stays off until its privacy assessment is signed.
     expect([...PILOT_OFF_MODULES].sort()).toEqual(PILOT_OFF_SET);
     expect(MODULE_KEYS.filter((k) => !MODULE_FLAGS[k].pilot).sort()).toEqual(PILOT_OFF_SET);
     // Each carries a note saying why (the next reader of flags.ts).
     for (const k of PILOT_OFF_MODULES) expect(MODULE_FLAGS[k], k).toHaveProperty("note");
-    // Staging: on, except the two that cannot work there (no person registry, no Footbar client).
+    // Staging: on, except the two that cannot work there (no person registry, no Footbar client)
+    // and mediaday (built and kept switched off until its privacy assessment is signed).
     expect(
       MODULE_KEYS.filter((k) => (MODULE_FLAGS[k] as { staging?: boolean }).staging === false),
-    ).toEqual(["globalIds", "wearables"]);
+    ).toEqual(["globalIds", "wearables", "mediaday"]);
     for (const k of MODULE_KEYS) {
       expect([k, "development", defaultFlags("development")[k]]).toEqual([k, "development", true]);
       expect([k, "production", defaultFlags("production")[k]]).toEqual([
@@ -175,7 +177,7 @@ describe("module flags", () => {
       expect([k, "staging", defaultFlags("staging")[k]]).toEqual([
         k,
         "staging",
-        k !== "globalIds" && k !== "wearables",
+        k !== "globalIds" && k !== "wearables" && k !== "mediaday",
       ]);
     }
     // safeguarding and raiseConcern switch together (a concern needs a queue to land in).
@@ -200,10 +202,13 @@ describe("module flags", () => {
     ] as const)
       expect(prod[k], k).toBe(true);
     for (const k of PILOT_OFF_SET) expect(prod[k as ModuleKey], k).toBe(false);
-    // Staging stays on for the cut-back modules, so testers still see them (not globalIds, wearables).
+    // Staging stays on for the cut-back modules, so testers still see them (not globalIds, wearables,
+    // and not mediaday until its privacy assessment is signed).
     const staging = defaultFlags("staging");
     for (const k of PILOT_OFF_SET)
-      expect(staging[k as ModuleKey], k).toBe(k !== "globalIds" && k !== "wearables");
+      expect(staging[k as ModuleKey], k).toBe(
+        k !== "globalIds" && k !== "wearables" && k !== "mediaday",
+      );
     // Off is a default, not a removal: an operator may switch each on (or off) for one academy.
     for (const k of [...PILOT_OFF_MODULES, "safeguarding"] as const)
       expect(overrideRefusal(FLAG_CATALOGUE, k, "tenant", true)).toBeNull();
@@ -649,7 +654,7 @@ describe('AI on from day 1 in production (owner decision 2026-11-25, "enable all
     for (const key of AI_DAY1_ON) expect(Object.hasOwn(FLAG_CATALOGUE, key), key).toBe(true);
   });
 
-  it("keeps the held flags, the video AI family, web search, Studio v2, public help, token pricing and the video packs off in production", () => {
+  it("keeps the held flags, the video AI family, web search, Studio v2, public help and the video packs off in production", () => {
     const prod = defaultFlags("production") as Record<string, unknown>;
     for (const key of AI_DAY1_OFF) {
       expect(Object.hasOwn(FLAG_CATALOGUE, key), key).toBe(true);

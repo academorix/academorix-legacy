@@ -16,12 +16,8 @@ import { Text, View } from "react-native";
 
 import { useToast } from "@/lib/toast";
 import { FilterChip } from "@/components/coach/filter-chip";
-import {
-  ALLERGY_SEVERITIES,
-  ALLERGY_SEVERITY,
-  errorText,
-  splitName,
-} from "@/components/safety/labels";
+import { ALLERGY_SEVERITIES, ALLERGY_SEVERITY, splitName } from "@/components/safety/labels";
+import { errorText } from "@/lib/error-text";
 import { medicalFormFields, shouldFillMedicalForm } from "@/components/safety/medical-edit-model";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { FormScreen } from "@/components/ui/form-screen";

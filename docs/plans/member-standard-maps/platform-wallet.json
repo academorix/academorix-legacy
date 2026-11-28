@@ -1,6 +1,9 @@
 {
   "service": "platform/wallet",
-  "reviewed": { "by": "second-agent review", "on": "2026-11-17" },
+  "reviewed": {
+    "by": "second-agent review",
+    "on": "2026-11-17"
+  },
   "modules": [
     {
       "name": "wallet",
@@ -57,6 +60,14 @@
       "from": "order.test.ts",
       "to": "src/__tests__/order.test.ts",
       "purpose": "End to end checks of the revoke write and the list read: the order of tenant, id and key checks, replay of the first answer, the holder-or-admin row rule, audit lines and a token-free list (issue is not covered here)."
+    },
+    {
+      "from": "own-passes-domain.test.ts",
+      "to": "src/__tests__/own-passes-domain.test.ts"
+    },
+    {
+      "from": "own-passes.test.ts",
+      "to": "src/__tests__/own-passes.test.ts"
     }
   ],
   "keep": [
@@ -74,7 +85,18 @@
     "issue.ts",
     "resolve.ts",
     "node-forge.d.ts",
-    "migrations/1_wallet.up.sql"
+    "migrations/1_wallet.up.sql",
+    "migrations/2_own_passes.up.sql"
   ],
-  "stubs": []
+  "stubs": [],
+  "refreshed": {
+    "by": "tri2-tools-move (ACA-1831), by script; a reviewer reads the entries below",
+    "on": "2026-11-27",
+    "note": "Placed by the map's own conventions: migrations, data files and a declared service's generated roots stay; tests sit beside their subject (src/__tests__ when it stays); test helpers go to src/contracts/testing; code goes to the module its readers use, the kind folder by content.",
+    "entries": [
+      "migrations/2_own_passes.up.sql kept (migration)",
+      "own-passes-domain.test.ts -> src/__tests__/own-passes-domain.test.ts",
+      "own-passes.test.ts -> src/__tests__/own-passes.test.ts"
+    ]
+  }
 }

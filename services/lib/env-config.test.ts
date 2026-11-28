@@ -116,7 +116,7 @@ describe("configFor", () => {
     expect(c.personRegistryEnabled).toBe(false);
   });
 
-  it("production: Footbar not configured until the app is registered", () => {
+  it("production: Footbar production app (1305) on Discovery, callback on api.academorix.com", () => {
     const c = configFor("production", "https://prod-academorix-xt52.encr.app");
     expect(c.apiBaseUrl).toBe("https://api.academorix.com");
     expect(c.consoleUrl).toBe("https://console.academorix.com");
@@ -124,9 +124,11 @@ describe("configFor", () => {
     expect(c.sessionCookieDomain).toBe("academorix.com");
     expect(c.siteUrl).toBe("https://academorix.com");
     expect(c.passkeyRpId).toBe("academorix.com");
-    expect(c.footbar.clientId).toBe("");
+    expect(c.footbar.clientId).toBe("zbqoXIB62hkn8LBczih8lbQxCCHbb1iASxY30zAI");
+    expect(c.footbar.clientId).not.toBe(configFor("staging", API).footbar.clientId);
     expect(c.footbar.sandbox).toBe(false);
     expect(c.footbar.tier).toBe("discovery");
+    expect(c.footbar.redirectUri).toBe("https://api.academorix.com/integrations/footbar/callback");
     expect(c.signIn.google).toBe(
       "526761810384-n0pho34v4bt5habgumkv4ddak6elek49.apps.googleusercontent.com",
     );

@@ -156,6 +156,8 @@ export function AcademyStep({ onCreated }: { onCreated: (name: string) => void }
       const r = await create.mutateAsync({
         ...input,
         ...(attribution ? { attribution } : {}),
+        // T16: the DPA linked under the button is in the page's language; the server records its hash.
+        documentLocale: locale === "ar" ? "ar" : "en",
         idempotencyKey: attempt.current.key,
       });
       track("funnel_step", { step: "academy_created", surface: "console" });
@@ -407,7 +409,7 @@ function SportChips({
               className={clsx(
                 "inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3.5 type-small transition-colors outline-none focus-visible:ring-2 focus-visible:ring-focus",
                 on
-                  ? "border-accent bg-accent-soft font-semibold text-foreground"
+                  ? "border-(--lit-edge) bg-accent-soft font-semibold text-foreground"
                   : "border-separator text-muted hover:text-foreground",
               )}
               type="button"

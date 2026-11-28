@@ -636,14 +636,19 @@ export const useSetUserFlag = () => {
 };
 
 /**
- * Lock this session's operator authority (the Ops app's idle timer, or "Lock"). The session
- * marker is refetched so the shell shows its lock screen at once.
+ * Lock this session's operator authority (the Ops app's idle timer, or "Lock"); the server locks
+ * the member session beside it. The session marker is refetched so the shell shows its lock
+ * screen at once. `reason`: `manual` (default) or `idle`.
  */
 export const useLockOperatorSession = () => {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: () => api.lockOperatorSession({ idempotencyKey: newIdempotencyKey() }),
+    mutationFn: (reason: "manual" | "idle" | void) =>
+      api.lockOperatorSession({
+        idempotencyKey: newIdempotencyKey(),
+        ...(reason ? { reason } : {}),
+      }),
     onSettled: () => qc.invalidateQueries({ queryKey: supportKeys.session }),
   });
 };

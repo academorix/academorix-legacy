@@ -204,7 +204,7 @@ export function useBuiltInCommands({
       run: () =>
         void signOut().then(() => {
           clearRecents();
-          return navigate("/signed-out", { replace: true });
+          return navigate("/sign-in", { replace: true });
         }),
     });
 

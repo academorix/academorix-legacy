@@ -202,6 +202,8 @@ export type AuditTargetType =
   | "workforce_leave"
   | "workforce_leave_balance"
   | "workforce_clock"
+  // media day: an AI studio portrait job (services/coaching/mediaday)
+  | "portrait"
   // academy community (spec 055, services/comms/community)
   | "community_post"
   | "community_comment"
@@ -375,6 +377,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   workforce_leave: "Leave request",
   workforce_leave_balance: "Leave entitlement",
   workforce_clock: "Clock event",
+  portrait: "AI portrait",
   community_post: "Community post",
   community_comment: "Community comment",
   community_live: "Community live stream",
@@ -473,6 +476,9 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "user",
     "delete",
   ),
+  // The member's website asks, quotes and documents erased (comms/marketing/site-asks-erasure.ts):
+  // counts only
+  "site_asks.account_erased": a("Member's website asks erased", "settings", "user", "delete"),
   "special_card.awarded": a("Special card awarded", "development", "athlete", "create"),
   "card_photo.set": a("Player card photo set", "development", "athlete", "update"),
   "card_photo.removed": a("Player card photo removed", "development", "athlete", "update"),
@@ -993,6 +999,9 @@ export const AUDIT_ACTIONS = defineAuditActions({
   // are identity security events (security-events-store.ts), not audit lines.
   "step_up.code_sent": a("Confirmation code emailed", "access", "user", "create", "security"),
   "step_up.confirmed": a("Identity confirmed again", "access", "user", "transition", "security"),
+  // the session lock (identity session-lock.ts): ids and the way (manual / idle / the factor) only
+  "session.locked": a("Session locked", "access", "user", "transition", "security"),
+  "session.unlocked": a("Session unlocked", "access", "user", "transition", "security"),
   "custom_role.created": a("Custom role created", "access", "custom_role", "create", "security"),
   "custom_role.changed": a("Custom role changed", "access", "custom_role", "update", "security"),
   "custom_role.deleted": a("Custom role deleted", "access", "custom_role", "delete", "security"),
@@ -1139,6 +1148,11 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "ai_settings.changed": a("AI settings changed", "settings", "ai_settings", "update"),
   // AI credits (ADR 0038): an owner set one member's monthly cap (ids and numbers only)
   "ai_member_cap.changed": a("Member AI credit cap changed", "settings", "ai_settings", "update"),
+  // The academy's own AI provider key (ACA-1390 / AI-D11, services/platform/ai/academy-key.ts): the
+  // provider and the field name or test status only, never the key
+  "ai.academy_key_set": a("Own AI key set", "settings", "ai_settings", "update"),
+  "ai.academy_key_removed": a("Own AI key removed", "settings", "ai_settings", "delete"),
+  "ai.academy_key_tested": a("Own AI key tested", "settings", "ai_settings", "update"),
   // An operator read AI feedback with draft text inside a support session (ids and counts only)
   "ai_feedback.reviewed": a(
     "AI feedback reviewed in a support session",
@@ -1215,6 +1229,15 @@ export const AUDIT_ACTIONS = defineAuditActions({
   // document, a number, a file name or the reviewer's free-text reason. An acceptance is a
   // contractual record, kept like the financial ones.
   "agreement.accepted": a("Agreement accepted", "settings", "agreement", "create", "financial"),
+  // T16 (Legal Framework v2.2): an owner or admin exported the academy's acceptance record as proof
+  // (CSV or JSON); the format, the count, the acceptance ids and the file's SHA-256, never a name.
+  "agreement.proof_exported": a(
+    "Agreement record exported",
+    "settings",
+    "agreement",
+    "export",
+    "financial",
+  ),
   "requirement.submitted": a(
     "Requirement submitted for review",
     "settings",
@@ -1283,6 +1306,13 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "tenant.closure_cancelled": a("Academy closure cancelled", "settings", "settings", "transition"),
   // every service reported its erasure: erasing -> erased
   "tenant.erased": a("Academy erased", "settings", "settings", "transition"),
+  // T09: a restored backup brought back an academy whose erasure had started; erasure replayed
+  "tenant.erasure_replayed": a(
+    "Academy erasure replayed after a restore",
+    "settings",
+    "settings",
+    "transition",
+  ),
   // the certificate of erasure (ACA-854): issued once erased, deleted after retention.audit.years
   "erasure_certificate.issued": a(
     "Certificate of erasure issued",
@@ -1335,6 +1365,9 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "lead.updated": a("Lead updated", "enrollment", "lead", "update"),
   "lead.moved": a("Lead moved", "enrollment", "lead", "transition"),
   "lead.messaged": a("Leads messaged", "enrollment", "lead", "create"),
+  // Unconverted website leads past the retention period deleted by the daily purge
+  // (academy/people/crm/website-lead.ts, follow-up 38): the count and the months only
+  "website_lead.purged": a("Website leads purged (retention)", "enrollment", "lead", "delete"),
   "trial_booking.saved": a("Trial booked / recorded", "enrollment", "trial_booking", "update"),
   "registration.submitted": a("Registration requested", "enrollment", "registration", "create"),
   "registration.decided": a("Registration decided", "enrollment", "registration", "transition"),
@@ -2475,6 +2508,14 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "custom_domain",
     "transition",
   ),
+  // An erased academy's organisation website hub handed to the heir academy (platform/tenancy
+  // erasure-handlers.ts, follow-up 36): counts of hubs unlisted and domains moved only
+  "org_site_hub.kept_after_erasure": a(
+    "Organisation website hub kept after erasure",
+    "settings",
+    "settings",
+    "transition",
+  ),
   // services/lib/workflow-runs.ts: an operator cancels a background workflow run
   "workflow_run.cancelled": a(
     "Background workflow cancelled",
@@ -2577,6 +2618,13 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "workforce_clock.recorded": a("Clock event recorded", "scheduling", "workforce_clock", "create"),
   // A member's account erased: their link on workforce records cleared (ids and counts only).
   "workforce_member.erased": a("Member's workforce records erased", "scheduling", "user", "delete"),
+  // Media day (services/coaching/mediaday): ids, status words and counts only. Never a file
+  // name, a file id, a prompt or the provider's raw error text.
+  "portrait.requested": a("AI portrait requested", "development", "portrait", "create"),
+  "portrait.started": a("AI portrait started", "development", "portrait", "transition"),
+  "portrait.succeeded": a("AI portrait made", "development", "portrait", "transition"),
+  "portrait.failed": a("AI portrait failed", "development", "portrait", "transition"),
+  "portrait.cancelled": a("AI portrait cancelled", "development", "portrait", "transition"),
 });
 
 export type AuditAction = keyof typeof AUDIT_ACTIONS;

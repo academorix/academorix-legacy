@@ -88,3 +88,28 @@ export const operatorSessionLocks = new StructKeyspace<{ session: string }, { lo
     defaultExpiry: expireInHours(26),
   },
 );
+
+/**
+ * When a member session was locked (session-lock.ts; the console's Lock, its idle timer, or Ops's
+ * lock). A later second factor on the same session supersedes it (session-lock-rule.ts); nothing
+ * clears it. Kept as long as the longest member session lives (30 days, plus a day).
+ */
+export const memberSessionLocks = new StructKeyspace<{ session: string }, { lockedAt: number }>(
+  cluster,
+  {
+    keyPattern: "identity/session-lock/:session",
+    defaultExpiry: expireInHours(31 * 24),
+  },
+);
+
+/**
+ * The challenge of a passkey step-up on the existing session (step-up-passkey.ts): one per
+ * session, single use, answered within 5 minutes (the entry lives a little longer).
+ */
+export const passkeyStepUpChallenges = new StructKeyspace<
+  { session: string },
+  { challenge: string; issuedAt: number }
+>(cluster, {
+  keyPattern: "identity/step-up-passkey/:session",
+  defaultExpiry: expireInMinutes(10),
+});

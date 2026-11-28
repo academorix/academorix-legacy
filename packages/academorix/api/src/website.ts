@@ -331,6 +331,16 @@ export interface PublicStatus {
   note: Partial<Record<WebsiteLocale, string>>;
 }
 
+/**
+ * The platform's internal Privacy Lead (owner decision 17 (C), ACA-2014): a role's name and a role
+ * address an operator set, shown where a Data Protection Officer's contact would be. Never a
+ * person's own details; nothing is shown while none is set.
+ */
+export interface PublicPrivacyLeadContact {
+  name: string;
+  email: string;
+}
+
 export interface PublicProvider {
   key: string;
   name: string;
@@ -652,4 +662,9 @@ export interface WebsiteApi {
   publicWebsiteCatalogue(): Promise<PublicCatalogue>;
   publicWebsiteStatuses(): Promise<{ statuses: PublicStatus[]; cacheControl: string }>;
   publicWebsiteProviders(): Promise<{ groups: PublicProviderGroup[]; cacheControl: string }>;
+  /** The platform's Privacy Lead contact (ACA-2014); null while none is set. */
+  publicWebsitePrivacyLead(): Promise<{
+    contact: PublicPrivacyLeadContact | null;
+    cacheControl: string;
+  }>;
 }

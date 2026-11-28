@@ -1,7 +1,9 @@
 import type { ModuleKey } from "@academorix/api";
 import {
   defineStories,
+  mergePlatformStories,
   type IllustrationRef,
+  type PlatformTour,
   type Persona,
   type Slide,
   type Story,
@@ -188,21 +190,37 @@ const DEFS: MobileStory[] = [
   }),
 ];
 
+const ROLE_ORDER: readonly Persona[] = ["coach", "family", "athlete"];
+// A surface is a tab, not a route: the persona's root, which is always openable.
+const SURFACE_ROUTES = Object.fromEntries(
+  DEFS.map((d) => [d.surface, `/${d.audience[0]}`]),
+) as Record<StorySurface, string>;
+const knownRoute = (href: string) => (STORY_ROUTES as readonly string[]).includes(href);
+
 export const MOBILE_STORIES = defineStories<
   StorySurface,
   Persona,
   ModuleKey,
   AcademorixMessageKey,
   string
->(DEFS, {
-  roleOrder: ["coach", "family", "athlete"],
-  // A surface is a tab, not a route: the persona's root, which is always openable.
-  routes: Object.fromEntries(DEFS.map((d) => [d.surface, `/${d.audience[0]}`])) as Record<
-    StorySurface,
-    string
-  >,
-  knownRoute: (href) => (STORY_ROUTES as readonly string[]).includes(href),
-});
+>(DEFS, { roleOrder: ROLE_ORDER, routes: SURFACE_ROUTES, knownRoute });
+
+/**
+ * The stories the app plays: the code catalogue above (the SEED and the FALLBACK) with the platform
+ * tours Ops manages laid over it (`mergePlatformStories`). Without records it is `MOBILE_STORIES`.
+ */
+export function mobileStoriesWith(
+  tours: readonly PlatformTour[] | null | undefined,
+  locale: string,
+) {
+  return mergePlatformStories(MOBILE_STORIES, tours, {
+    roleOrder: ROLE_ORDER,
+    routes: SURFACE_ROUTES,
+    knownRoute,
+    locale,
+    app: "mobile",
+  });
+}
 
 export const FIRST_TAB_STORIES: ReadonlySet<string> = new Set([
   "mobile.coach.today",

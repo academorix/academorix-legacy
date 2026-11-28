@@ -172,6 +172,26 @@ export default defineSettings("people", {
     order: 3,
     surfaces: ["console"],
   },
+  // ACA-1481 (declared here beside the seasonal keys, so the `avatars` prefix has one product,
+  // PL-8j): an athlete may wear the `club` kit colourway, drawn in the academy's theme primary
+  // and accent. On by default; off draws every club kit as the home kit. The apps read it with the
+  // theme they already load and never send it; the drawing also falls back below 3:1 contrast.
+  "avatars.kitsInOurColours": {
+    type: "boolean",
+    default: true,
+    scopes: ["tenant"],
+    permission: EDIT,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.avatars.kitsInOurColours",
+      description: "setting.avatars.kitsInOurColours.description",
+    },
+    keywords: ["avatar", "kit", "colours", "club", "theme", "primary", "accent"],
+    page: "general",
+    group: "avatars",
+    order: 4,
+    surfaces: ["console", "mobile"],
+  },
   // Owner rule 20 Nov: a policy choice is a setting. Platform scope, operators only: a longer
   // retention would loosen a privacy promise, so the validator refuses more than the 12 months the
   // website lead purge has always kept (ACA-1104; `crm/website-lead.ts`, read through

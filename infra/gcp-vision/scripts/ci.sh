@@ -6,7 +6,8 @@
 #                              in Doha (me-central1) only, the GPU job in europe-west4 with us-central1 as
 #                              the only fallback, Encore's account when a switch needs it, and in production
 #                              the signed DPIA before any switch (and the EU / US processing addendum before
-#                              a GPU switch); else print why
+#                              a GPU switch), every input a switched-on job needs (the images pinned by
+#                              digest, never a tag); else print why (CI then skips the plan with a notice)
 #   ci.sh ready-apply <env>    `ready`, plus the owner's switch: GCP_VISION_APPLY must be "true" in the
 #                              environment (the workflow passes the repository variable). Unset refuses.
 #   ci.sh init <env>           terraform init against <env>'s state (envs/<env>.gcs.tfbackend)
@@ -40,6 +41,10 @@ any_on() { # switch names → 0 if any is true in the env's tfvars
   return 1
 }
 any_switch_on() { any_on "${SWITCHES[@]}"; }
+is_on() { [ "$(tfbool "$1")" = true ]; }
+
+# An image runs only by digest (variables.tf refuses a tag too): a tag can be moved after review.
+DIGEST_RE='^[^:@]+(:[0-9]+)?/[^:@]+@sha256:[0-9a-f]{64}$'
 
 case "$cmd" in
   ready)
@@ -66,6 +71,29 @@ case "$cmd" in
         why+=("a production GPU switch is on but gpu_transfer_assessed is not true: the owner signs the EU / US processing addendum first")
       fi
     fi
+    # What variables.tf needs for the switches that are on, named here so that a tfvars still waiting for
+    # an input skips the plan with a notice instead of failing it.
+    if is_on enable_worker_job; then
+      for s in enable_video_store enable_registry enable_models_bucket; do
+        is_on "$s" || why+=("enable_worker_job needs ${s}")
+      done
+      for v in worker_image callback_url weights_key weights_sha256; do
+        [ -n "$(tfvar "$v")" ] || why+=("enable_worker_job needs ${v}")
+      done
+    fi
+    if is_on enable_gpu_job; then
+      for s in enable_worker_job enable_gpu_registry; do
+        is_on "$s" || why+=("enable_gpu_job needs ${s}")
+      done
+      [ -n "$(tfvar gpu_worker_image)" ] || why+=("enable_gpu_job needs gpu_worker_image")
+    fi
+    if is_on enable_gpu_us_fallback && ! is_on enable_gpu_job; then
+      why+=("enable_gpu_us_fallback needs enable_gpu_job")
+    fi
+    for v in worker_image gpu_worker_image; do
+      img="$(tfvar "$v")"
+      [ -z "$img" ] || [[ "$img" =~ $DIGEST_RE ]] || why+=("${v} must be pinned by digest (…@sha256:<64 hex>), not a tag")
+    done
     if [ ${#why[@]} -gt 0 ]; then
       echo "envs/${env_name}.tfvars: $(printf '%s; ' "${why[@]}" | sed 's/; $//')"
       exit 1

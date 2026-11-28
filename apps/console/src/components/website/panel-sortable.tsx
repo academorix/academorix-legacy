@@ -16,6 +16,7 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import { Bars } from "@gravity-ui/icons";
 import { clsx } from "clsx";
+import { SelectedMark } from "@/components/platform/selected-mark";
 import type { ReactNode } from "react";
 
 import { useT } from "@/lib/i18n";
@@ -126,7 +127,7 @@ function Row({ row, readOnly }: { row: SortableRow; readOnly?: boolean }) {
       ref={setNodeRef}
       className={clsx(
         "flex min-h-11 items-center gap-2 rounded-control bg-surface px-1.5 py-1.5 transition-shadow",
-        row.selected && "bg-accent-soft/50 inset-ring-2 inset-ring-mark",
+        row.selected && "bg-accent-soft inset-ring inset-ring-(--lit-edge)",
         isDragging && "relative shadow-overlay ring-2 ring-accent/40",
       )}
       aria-current={row.selected || undefined}
@@ -146,6 +147,7 @@ function Row({ row, readOnly }: { row: SortableRow; readOnly?: boolean }) {
         </SortHandle>
       )}
       <div className="min-w-0 flex-1">{row.content}</div>
+      <SelectedMark shown={row.selected === true} />
       {row.end ? <div className="flex shrink-0 items-center gap-1">{row.end}</div> : null}
     </li>
   );

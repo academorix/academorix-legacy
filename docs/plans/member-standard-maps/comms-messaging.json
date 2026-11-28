@@ -170,6 +170,26 @@
       "from": "search.test.ts",
       "to": "src/modules/messaging/actions/__tests__/search.action.test.ts",
       "purpose": "Tests message search and mentions across the threads the caller belongs to, through the search endpoint."
+    },
+    {
+      "from": "gate.ts",
+      "to": "src/modules/messaging/functions/gate.function.ts"
+    },
+    {
+      "from": "own-member.ts",
+      "to": "src/modules/messaging/functions/own-member.function.ts"
+    },
+    {
+      "from": "unarchive.ts",
+      "to": "src/modules/messaging/functions/unarchive.function.ts"
+    },
+    {
+      "from": "gate.test.ts",
+      "to": "src/modules/messaging/functions/__tests__/gate.function.test.ts"
+    },
+    {
+      "from": "own-login-age.test.ts",
+      "to": "src/__tests__/own-login-age.test.ts"
     }
   ],
   "keep": [
@@ -187,7 +207,21 @@
     "migrations/4_chat_features.up.sql",
     "migrations/5_erasure.up.sql",
     "migrations/6_message_reads.up.sql",
-    "migrations/7_groups_delivery_links.up.sql"
+    "migrations/7_groups_delivery_links.up.sql",
+    "migrations/8_member_erasure_rename.up.sql"
   ],
-  "stubs": []
+  "stubs": [],
+  "refreshed": {
+    "by": "tri2-tools-move (ACA-1831), by script; a reviewer reads the entries below",
+    "on": "2026-11-27",
+    "note": "Placed by the map's own conventions: migrations, data files and a declared service's generated roots stay; tests sit beside their subject (src/__tests__ when it stays); test helpers go to src/contracts/testing; code goes to the module its readers use, the kind folder by content.",
+    "entries": [
+      "migrations/8_member_erasure_rename.up.sql kept (migration)",
+      "gate.ts -> src/modules/messaging/functions/gate.function.ts",
+      "own-member.ts -> src/modules/messaging/functions/own-member.function.ts",
+      "unarchive.ts -> src/modules/messaging/functions/unarchive.function.ts",
+      "gate.test.ts -> src/modules/messaging/functions/__tests__/gate.function.test.ts",
+      "own-login-age.test.ts -> src/__tests__/own-login-age.test.ts"
+    ]
+  }
 }

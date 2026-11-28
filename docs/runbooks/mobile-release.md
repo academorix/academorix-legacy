@@ -156,6 +156,10 @@ Known doc drift to fix while automating (do not trust these without checking):
 
 1. **Licence tokens** (EAS secrets, all three environments): `HEROUI_AUTH_TOKEN`,
    `UNIWIND_AUTH_TOKEN`. Source: Infisical `/ci`. Without them `pnpm install` fails on EAS.
+   Copy them with `bash tools/scripts/secrets/sync.sh <dev|staging|prod> --target eas` (dry run, then
+   `--apply`; it runs `sync-to-eas.sh`: Infisical → EAS, Secret) and check with
+   `node tools/scripts/secrets/doctor.mjs <env>` ([secrets-sync.md](secrets-sync.md)). HeroUI's key must be the dashboard's **CI/CD token** (it covers React Native Pro),
+   not the personal token.
 2. **Environment variables.** `EXPO_PUBLIC_APP_ENV`, `EXPO_PUBLIC_API_URL`,
    `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY` (test key; production deliberately unset, `lib/stripe.ts`
    refuses live keys), `EXPO_PUBLIC_SENTRY_DSN`, `EXPO_PUBLIC_POSTHOG_KEY` (optional), file vars
@@ -178,7 +182,7 @@ Source of truth: `apps/mobile/store.config.json` (EAS Metadata), plus `REMAINING
 - **Metadata (iOS).** `eas metadata:lint`, then `eas metadata:push` (prompts for Apple ID + 2FA;
   needs Admin or App Manager). Covers en-US and ar-SA: title, subtitle, promo text, description,
   keywords, release notes, URLs (`academorix.com`, `/contact`, `/legal/privacy`, `/ar/...`), copyright
-  `2026 Figentra Technologies LLC`, categories SPORTS + EDUCATION, `automaticRelease: false`,
+  `2026 Figentra Technologies FZ-LLC`, categories SPORTS + EDUCATION, `automaticRelease: false`,
   age-rating advisory (all NONE except Medical/Treatment: Infrequent/Mild), review info.
   `metadata:pull` writes unformatted JSON: run oxfmt after pulling and delete any `demoPassword`.
   `TODO(verify)`: `metadata:push` has never been recorded as run.

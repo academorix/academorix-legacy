@@ -12,7 +12,7 @@ services/
                         wallet, webhooks, website, forms
   academy/              structure, people, scheduling, attendance, facilities, competition, calendar-sync, front-desk,
                         planner, workforce
-  coaching/             development, studio, studio-sync, wearables, video-analysis
+  coaching/             development, studio, studio-sync, wearables, video-analysis, mediaday
   care/                 safety, medical, documents
   money/                commerce, finance
   comms/                messaging, marketing, community, site-sync

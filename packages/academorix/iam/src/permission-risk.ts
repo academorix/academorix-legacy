@@ -162,6 +162,7 @@ export const PERMISSION_RISK = {
   "workforce.view": "L1",
   "workforce.self": "L1",
   "workforce.manage": "L3",
+  "mediaday.manage": "L3",
   "facilities.view": "L0",
   "facilities.manage": "L2",
   "facilities.book": "L2",

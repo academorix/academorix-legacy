@@ -149,6 +149,10 @@ const PURPOSES = [
   // scanned; support attaches it to the file request (one owner for good). Its uploader reads it;
   // the operator gets a link only through support (`ownedFileUrl`, request + purpose), never public.
   "support_file",
+  // media day (services/coaching/mediaday): a child's reference photo and the kit photos of one
+  // portrait job. Attached to the athlete by mediaday; never readable through `downloadUrl`.
+  "portrait_reference",
+  "portrait_kit",
 ] as const;
 
 /**
@@ -159,6 +163,18 @@ const VARIANT_ONLY: ReadonlySet<string> = new Set([
   "community_media",
   "staff_official_photo",
   SITE_IMAGE_PURPOSE,
+]);
+
+/**
+ * Media day files (services/coaching/mediaday): the reference photo and kit photos a portrait job
+ * reads, and the portrait it makes. Private: the generic download route answers nobody for them
+ * (not even the uploader); only mediaday signs a portrait, through `ownedFileUrl`, once its own
+ * consent, review and approval checks pass.
+ */
+export const MEDIADAY_PURPOSES: ReadonlySet<string> = new Set([
+  "portrait_reference",
+  "portrait_kit",
+  "portrait_result",
 ]);
 
 /**
@@ -714,6 +730,10 @@ function mayRead(a: AuthData, f: FileEntity): boolean {
     // of everyone left visible on every read; never by the generic route, not even for its
     // uploader.
     HIGHLIGHT_PURPOSES.has(f.purpose) ||
+    // A Media day reference photo, kit photo or portrait is signed only through its owner,
+    // mediaday (`ownedFileUrl`), after its consent and approval checks; never by the generic
+    // route, not even for its uploader.
+    MEDIADAY_PURPOSES.has(f.purpose) ||
     // A skills challenge clip is sealed the same way (only the worker reads it).
     f.purpose === SKILL_CLIP_PURPOSE ||
     // A media item taken down (ACA-893: staff with media.manage, or a consent withdrawal) is
@@ -804,6 +824,9 @@ const ONE_OWNER_PURPOSES: ReadonlySet<string> = new Set([
   SITE_DOWNLOAD_PURPOSE,
   // A file sent to support belongs to the one request it answered (ACA-949).
   "support_file",
+  // A child's reference and kit photos belong to one athlete's portrait job (Media day).
+  "portrait_reference",
+  "portrait_kit",
 ]);
 
 /**
@@ -837,7 +860,7 @@ const STRICT_REMOVAL_WIDTHS: readonly string[] = [
  * already gone counts as removed. A delete that still fails throws, so the rows stay `removing`
  * for the owner's retry (review 2026-11-14, H4).
  */
-async function removeStrictFile(f: FileEntity): Promise<void> {
+export async function removeStrictFile(f: FileEntity): Promise<void> {
   // Every possible width, not only the recorded ones: an unrecorded orphan of a child's picture
   // must not outlive the row (the recorded list can be shorter than the bucket).
   const widths = new Set<string>([...STRICT_REMOVAL_WIDTHS, ...f.variants.filter(isVariant)]);
@@ -1138,6 +1161,9 @@ const GENERATED: Record<string, readonly string[]> = {
   // Trial-day assessment (video.trialDay): one trialist's blurred clip, owned by the assessment
   // (video-analysis); removed on consent withdrawal and when the trial's retention ends.
   trial_clip: ["video/mp4"],
+  // Media day (services/coaching/mediaday): the portrait a job made, owned by the athlete;
+  // removed with the athlete's consent withdrawal. Image types as `checkPortraitResult` accepts.
+  portrait_result: ["image/png", "image/jpeg", "image/webp"],
 };
 const GENERATED_MAX_BYTES = 10 * 1024 * 1024;
 /** An export is a day's temporary file, not kept storage: a larger cap and no plan allowance. */

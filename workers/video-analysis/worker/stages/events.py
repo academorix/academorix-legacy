@@ -1,4 +1,4 @@
-"""Events stage: sprints, passes, possession changes and shots from tracks and the ball.
+"""Events stage: sprints, passes, possession changes, shots, goals and saves from tracks and the ball.
 
 Rules first (ADR 0041); learned models come later, each with its own eval. Every event carries a
 confidence; the backend shows it to the coach and keeps low-confidence numbers from families.
@@ -144,4 +144,178 @@ def ball_events(
         elif owner is None or side[owner] != side[best]:
             out.append(EventOut("possession", t_ms, best, round(float(b[0]), 2), round(float(b[1]), 2), round(0.75 * cov[best], 2)))
         owner = best
+    return out
+
+
+# Goals and saves (G-10, ACA-853): rules over the ball track and the goal mouth. Ball recall at
+# distance is low (ACA-855) and the rules have no evaluation on consented footage yet, so each one
+# is a guess the coach confirms on the review timeline: it never carries more than
+# GOAL_SAVE_MAX_CONFIDENCE, below the family floor (0.7). The same number is
+# VIDEO_GOAL_SAVE_DETECTED_MAX_CONFIDENCE in packages/academorix/domain/src/video/goals-saves.ts,
+# and the service caps it again at ingest.
+GOAL_SAVE_MAX_CONFIDENCE = 0.6
+# A ball moving towards a goal line at least this fast, inside the shot zone, aimed between the
+# posts, is goal-bound.
+SHOT_MIN_MPS = 8.0
+# The shot zone: this far from the goal line (a penalty area's depth), at most a quarter of the pitch.
+SHOT_ZONE_M = 16.5
+# The projected crossing may miss a post by this much and still be on target.
+POST_MARGIN_M = 0.5
+# The ball's centre this far past the goal line, between the posts, is over the line.
+GOAL_LINE_MARGIN_M = 0.3
+# What happens to a goal-bound ball (over the line, or a goalkeeper reaches it) is decided within this.
+OUTCOME_WINDOW_S = 2.0
+# A goal is followed by a restart at the centre spot within this many seconds.
+RESTART_WINDOW_S = 90.0
+# The ball rests within this radius of the centre spot for the restart: two sightings at most
+# RESTART_STILL_S apart.
+CENTRE_RADIUS_M = 2.0
+RESTART_STILL_S = 1.0
+# A goalkeeper within this distance of a goal-bound ball reached it.
+KEEPER_REACH_M = 1.5
+# Two ball sightings further apart than this make no speed (the ball was lost in between).
+MAX_BALL_GAP_S = 0.5
+# Each detection's confidence: this share of the player's coverage, then capped. A team-level goal
+# (nobody had the ball before the shot) gets TEAM_GOAL_CONFIDENCE.
+GOAL_SAVE_COVERAGE_SHARE = 0.6
+TEAM_GOAL_CONFIDENCE = 0.4
+
+
+def _capped(confidence: float) -> float:
+    return round(min(GOAL_SAVE_MAX_CONFIDENCE, max(0.0, confidence)), 2)
+
+
+def goal_save_events(
+    players: list[PlayerPath],
+    ball: BallPath,
+    fps: float,
+    length_m: float,
+    width_m: float,
+    roles: dict[str, str],
+    owner_radius_m: float = OWNER_RADIUS_M,
+) -> list[EventOut]:
+    """Goals and saves from the ball track and the goal mouth, each a low-confidence guess.
+
+    - goal-bound: the ball moves towards a goal line at ``SHOT_MIN_MPS`` or faster inside the shot
+      zone, and its straight-line crossing of the line falls between the posts (``POST_MARGIN_M``);
+    - goal: within ``OUTCOME_WINDOW_S`` the ball is over the line between the posts, and within
+      ``RESTART_WINDOW_S`` after that it rests at the centre spot (the restart). It belongs to the
+      last player who had the ball before the shot (nobody: a team-level goal);
+    - save: the ball stays out of the goal and a goalkeeper (``roles``) of the other side than the
+      shooter (any goalkeeper when the shooter is unknown) comes within ``KEEPER_REACH_M`` of it. It
+      belongs to that goalkeeper.
+
+    One outcome per goal-bound ball: after it, the scan moves past the window (and the restart).
+    """
+    n = len(ball.frames)
+    if n < 2:
+        return []
+    t_s = ball.frames.astype(float) / fps
+    where: dict[str, dict[int, np.ndarray]] = {
+        p.track_id: {int(f): p.xy[i] for i, f in enumerate(p.frames)} for p in players
+    }
+    side = {p.track_id: p.team_side for p in players}
+    cov = {p.track_id: p.coverage for p in players}
+    keepers = sorted(tid for tid in where if roles.get(tid) == "goalkeeper")
+    zone = min(SHOT_ZONE_M, length_m / 4.0)
+    mid_y = width_m / 2.0
+    centre = np.array([length_m / 2.0, mid_y])
+
+    # Who had the ball at each sighting, and the last one who had it up to that sighting.
+    last_owner: list[Optional[str]] = []
+    current: Optional[str] = None
+    for i in range(n):
+        f = int(ball.frames[i])
+        best: Optional[str] = None
+        best_d = owner_radius_m
+        for tid in sorted(where):
+            pos = where[tid].get(f)
+            if pos is None:
+                continue
+            d = float(np.linalg.norm(pos - ball.xy[i]))
+            if d < best_d:
+                best, best_d = tid, d
+        if best is not None:
+            current = best
+        last_owner.append(current)
+
+    def t_ms(i: int) -> int:
+        return int(round(int(ball.frames[i]) * 1000 / fps))
+
+    def over_line(i: int, line_x: float, out_sign: float) -> bool:
+        b = ball.xy[i]
+        return (b[0] - line_x) * out_sign >= GOAL_LINE_MARGIN_M and abs(b[1] - mid_y) <= GOAL_HALF_WIDTH_M
+
+    def restart_after(j: int) -> Optional[int]:
+        for r in range(j + 1, n - 1):
+            if t_s[r] - t_s[j] > RESTART_WINDOW_S:
+                return None
+            if (
+                float(np.linalg.norm(ball.xy[r] - centre)) <= CENTRE_RADIUS_M
+                and float(np.linalg.norm(ball.xy[r + 1] - centre)) <= CENTRE_RADIUS_M
+                and t_s[r + 1] - t_s[r] <= RESTART_STILL_S
+            ):
+                return r + 1
+        return None
+
+    out: list[EventOut] = []
+    i = 1
+    while i < n:
+        dt = t_s[i] - t_s[i - 1]
+        if dt <= 0 or dt > MAX_BALL_GAP_S:
+            i += 1
+            continue
+        b = ball.xy[i]
+        v = (b - ball.xy[i - 1]) / dt
+        aimed: Optional[tuple[float, float]] = None
+        for line_x, out_sign in ((0.0, -1.0), (length_m, 1.0)):
+            if abs(b[0] - line_x) > zone or v[0] * out_sign < SHOT_MIN_MPS:
+                continue
+            y_cross = b[1] + v[1] * ((line_x - b[0]) / v[0])
+            if abs(y_cross - mid_y) <= GOAL_HALF_WIDTH_M + POST_MARGIN_M:
+                aimed = (line_x, out_sign)
+                break
+        if aimed is None:
+            i += 1
+            continue
+        line_x, out_sign = aimed
+        shooter = last_owner[i - 1]
+        crossed: Optional[int] = None
+        reached: Optional[tuple[str, int]] = None
+        j = i
+        while j < n and t_s[j] - t_s[i] <= OUTCOME_WINDOW_S:
+            if over_line(j, line_x, out_sign):
+                crossed = j
+                break
+            if reached is None:
+                f = int(ball.frames[j])
+                for k in keepers:
+                    pos = where[k].get(f)
+                    other_side = shooter is None or side.get(shooter) != side[k] or side[k] == "unknown"
+                    if pos is not None and other_side and float(np.linalg.norm(pos - ball.xy[j])) <= KEEPER_REACH_M:
+                        reached = (k, j)
+                        break
+            j += 1
+        if crossed is not None:
+            restart = restart_after(crossed)
+            if restart is not None:
+                bx, by = ball.xy[crossed]
+                conf = (
+                    _capped(GOAL_SAVE_COVERAGE_SHARE * cov[shooter])
+                    if shooter is not None
+                    else _capped(TEAM_GOAL_CONFIDENCE)
+                )
+                out.append(EventOut("goal", t_ms(crossed), shooter, round(float(bx), 2), round(float(by), 2), conf))
+                i = restart + 1
+                continue
+            i = crossed + 1
+            continue
+        if reached is not None:
+            k, jr = reached
+            bx, by = ball.xy[jr]
+            out.append(
+                EventOut("save", t_ms(jr), k, round(float(bx), 2), round(float(by), 2), _capped(GOAL_SAVE_COVERAGE_SHARE * cov[k]))
+            )
+        # Past this goal-bound ball's window (j is the first sighting after it).
+        i = max(j, i + 1)
     return out

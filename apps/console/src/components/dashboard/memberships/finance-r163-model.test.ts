@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
 import {
@@ -140,10 +141,39 @@ describe("policySentences", () => {
     assert.equal(s[1]?.key, "console.finance.r163.policy.late.forfeit");
     assert.equal(s[5]?.key, "console.finance.r163.policy.academy.make_up");
   });
-  it("says a pay-as-you-go payment always comes back on an academy cancellation (CN-22a)", () => {
+  it("says what an academy cancel does to pay-as-you-go money once, whatever the option (CN-22a)", () => {
     for (const academyCancel of ["release", "make_up", "refund"] as const) {
       const s = policySentences({ ...policy, academyCancel });
       assert.equal(s[6]?.key, "console.finance.r163.policy.academy.payg");
+      assert.equal(s.filter((l) => l.key === "console.finance.r163.policy.academy.payg").length, 1);
+    }
+  });
+  it("never claims more than the server does: no 'always', the wallet named (ACA-1102)", () => {
+    // settlePaygOnCancel: only a booking still live; paid money to the wallet, an unpaid invoice
+    // cancelled; a ZATCA invoice's open balance is a finance alert staff settle.
+    const en = JSON.parse(
+      readFileSync(
+        new URL("../../../../../../packages/figentra/i18n/locales/en.json", import.meta.url),
+        "utf8",
+      ),
+    ) as Record<string, string>;
+    for (const k of [
+      "console.finance.r163.policy.academy.payg",
+      "console.policies.field.academyCancelHint",
+    ]) {
+      assert.doesNotMatch(en[k] ?? "", /always/i, k);
+      assert.match(en[k] ?? "", /wallet/, k);
+      assert.match(en[k] ?? "", /still live/, k);
+    }
+    assert.match(en["console.policies.field.academyCancelHint"] ?? "", /ZATCA/);
+    for (const lang of ["ar", "ru"]) {
+      const c = JSON.parse(
+        readFileSync(
+          new URL(`../../../../../../packages/figentra/i18n/locales/${lang}.json`, import.meta.url),
+          "utf8",
+        ),
+      ) as Record<string, string>;
+      assert.ok(c["console.policies.field.academyCancelHint"]?.trim(), lang);
     }
   });
   it("treats a zero window as cancel any time", () => {

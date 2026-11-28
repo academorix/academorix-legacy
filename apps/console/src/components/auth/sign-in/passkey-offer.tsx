@@ -1,4 +1,4 @@
-import { passkeyErrorName } from "@academorix/identity";
+import { isPasskeyCancel, passkeyErrorName } from "@academorix/identity";
 import { Fingerprint } from "@gravity-ui/icons";
 import { Button, Card } from "@heroui/react";
 import { useState } from "react";
@@ -41,7 +41,11 @@ export function PasskeyOffer({ onDone }: { onDone: () => void }) {
       await identity.registerPasskey();
       onDone();
     } catch (e) {
-      setError(t(`auth.passkey.error.${passkeyErrorName(e)}`));
+      const name = passkeyErrorName(e);
+      // Declining the system prompt declines the offer: carry on into the console, quietly (ui.md 5g.8).
+      if (isPasskeyCancel(name)) return onDone();
+      // A real failure: one plain sentence, no error name.
+      setError(t(`auth.passkey.error.${name}`));
       setBusy(false);
     }
   }

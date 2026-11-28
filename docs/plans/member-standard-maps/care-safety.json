@@ -1,6 +1,9 @@
 {
   "service": "care/safety",
-  "reviewed": { "by": "second-agent review", "on": "2026-11-17" },
+  "reviewed": {
+    "by": "second-agent review",
+    "on": "2026-11-17"
+  },
   "modules": [
     {
       "name": "read_model",
@@ -342,6 +345,55 @@
       "from": "wiring.test.ts",
       "to": "src/modules/read_model/listeners/__tests__/wiring.listener.test.ts",
       "purpose": "Tests that the iam grant-changed feed keeps the DSL rota in step."
+    },
+    {
+      "from": "consent-policy.ts",
+      "to": "src/modules/safety_admin/services/consent-policy.service.ts"
+    },
+    {
+      "from": "emergency-heartbeat.ts",
+      "to": "src/modules/emergency/actions/emergency-heartbeat.action.ts"
+    },
+    {
+      "from": "emergency-sweeper.ts",
+      "to": "src/modules/emergency/actions/emergency-sweeper.action.ts"
+    },
+    {
+      "from": "requirement-facts.ts",
+      "to": "src/modules/read_model/actions/requirement-facts.action.ts"
+    },
+    {
+      "from": "video-access.ts",
+      "to": "src/modules/read_model/functions/video-access.function.ts",
+      "purpose": "The family access-log line for an owner's or admin's view of a team's match video (the owner's ruling of 18 Nov: \"owner and admins, each view logged\", shown in the family's access log like a medical read). The pure part; no Encore, no I/O. One line per consented child of the match, for a viewer who is not that child's guardian or the child; the same viewer and child within ten minutes is one line "
+    },
+    {
+      "from": "consent-reask.test.ts",
+      "to": "src/__tests__/consent-reask.test.ts"
+    },
+    {
+      "from": "emergency-heartbeat.test.ts",
+      "to": "src/modules/emergency/actions/__tests__/emergency-heartbeat.action.test.ts"
+    },
+    {
+      "from": "emergency-sweeper.test.ts",
+      "to": "src/modules/emergency/actions/__tests__/emergency-sweeper.action.test.ts"
+    },
+    {
+      "from": "member-erasure-callers.test.ts",
+      "to": "src/__tests__/member-erasure-callers.test.ts"
+    },
+    {
+      "from": "own-login-age.test.ts",
+      "to": "src/__tests__/own-login-age.test.ts"
+    },
+    {
+      "from": "staff-cover.test.ts",
+      "to": "src/__tests__/staff-cover.test.ts"
+    },
+    {
+      "from": "video-access.test.ts",
+      "to": "src/modules/read_model/functions/__tests__/video-access.function.test.ts"
     }
   ],
   "keep": [
@@ -363,7 +415,34 @@
     "migrations/5_case_without_athlete.up.sql",
     "migrations/6_consent_text_version.up.sql",
     "migrations/7_athlete_source_seq.up.sql",
-    "migrations/8_emergency_notified.up.sql"
+    "migrations/8_emergency_notified.up.sql",
+    "migrations/10_tenants_of_user.up.sql",
+    "migrations/12_emergency_sweeper.up.sql",
+    "migrations/13_photo_reask_window.up.sql",
+    "migrations/9_erased_login.up.sql"
   ],
-  "stubs": []
+  "stubs": [],
+  "refreshed": {
+    "by": "tri2-tools-move (ACA-1831), by script; a reviewer reads the entries below",
+    "on": "2026-11-27",
+    "note": "Placed by the map's own conventions: migrations, data files and a declared service's generated roots stay; tests sit beside their subject (src/__tests__ when it stays); test helpers go to src/contracts/testing; code goes to the module its readers use, the kind folder by content.",
+    "entries": [
+      "migrations/10_tenants_of_user.up.sql kept (migration)",
+      "migrations/12_emergency_sweeper.up.sql kept (migration)",
+      "migrations/13_photo_reask_window.up.sql kept (migration)",
+      "migrations/9_erased_login.up.sql kept (migration)",
+      "consent-policy.ts -> src/modules/safety_admin/services/consent-policy.service.ts",
+      "emergency-heartbeat.ts -> src/modules/emergency/actions/emergency-heartbeat.action.ts",
+      "emergency-sweeper.ts -> src/modules/emergency/actions/emergency-sweeper.action.ts",
+      "requirement-facts.ts -> src/modules/read_model/actions/requirement-facts.action.ts",
+      "video-access.ts -> src/modules/read_model/functions/video-access.function.ts",
+      "consent-reask.test.ts -> src/__tests__/consent-reask.test.ts",
+      "emergency-heartbeat.test.ts -> src/modules/emergency/actions/__tests__/emergency-heartbeat.action.test.ts",
+      "emergency-sweeper.test.ts -> src/modules/emergency/actions/__tests__/emergency-sweeper.action.test.ts",
+      "member-erasure-callers.test.ts -> src/__tests__/member-erasure-callers.test.ts",
+      "own-login-age.test.ts -> src/__tests__/own-login-age.test.ts",
+      "staff-cover.test.ts -> src/__tests__/staff-cover.test.ts",
+      "video-access.test.ts -> src/modules/read_model/functions/__tests__/video-access.function.test.ts"
+    ]
+  }
 }

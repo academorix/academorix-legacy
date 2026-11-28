@@ -15,7 +15,7 @@ import { enforceResidency, residencyDecision, type ResidencyDecision } from "./r
  *
  *   const residency = defineResidencyGuard({
  *     readRegion: () => tenancy.academyDataRegion(),
- *     readEnforce: (tenantId) => settings.tenantValuesInternal({ tenantId, prefix: "platform.residency." }),
+ *     readEnforce: (tenantId) => settings.tenantValuesInternal({ tenantId, prefix: "platform." }),
  *   });
  *   export default new Service("x", { middlewares: [principalGuard, …, residency.middleware, …] });
  *
@@ -31,7 +31,10 @@ const TTL_MS = 60_000;
 export interface ResidencyReads {
   /** The caller's academy's region (`tenants.data_region`), read with the session's AuthData. */
   readRegion: () => Promise<{ region: string }>;
-  /** The academy's effective `platform.*` values with prefix `platform.residency.`. */
+  /**
+   * The academy's effective `platform.*` values, read with the module prefix `platform.` (settings
+   * takes one segment only); the guard picks `platform.residency.enforce` from them.
+   */
   readEnforce: (tenantId: string) => Promise<{ entries: { key: string; value: unknown }[] }>;
 }
 

@@ -29,7 +29,7 @@ Status: **Draft for counsel review.** Not legal advice. The owner may send part 
 >
 > Hello,
 >
-> We are Figentra Technologies LLC, a company in the United Arab Emirates. Our product is Academorix, software for
+> We are Figentra Technologies FZ-LLC, a company in the United Arab Emirates. Our product is Academorix, software for
 > sports academies. We use an ArcGIS Location Platform API key with the Basemaps privilege only. Our web console
 > loads the World Imagery base map through the Basemap Styles API (style `arcgis/imagery`, v2) and shows "Powered by
 > Esri" on the map.
@@ -77,7 +77,7 @@ Status: **Draft for counsel review.** Not legal advice. The owner may send part 
 > Thank you. Please reply to this case, or to `hello@academorix.com`.
 >
 > [Sender name and role — TO CONFIRM]
-> Figentra Technologies LLC (Academorix)
+> Figentra Technologies FZ-LLC (Academorix)
 
 ---
 

@@ -33,7 +33,7 @@ pre-commit:
             exit 1
           }
         else
-          echo "gitleaks not installed (mise install): CI still scans"
+          echo "gitleaks not installed (mise install): this commit is NOT scanned here; CI scans it only after a train or integrate push (full-checks secrets)"
         fi
 
 commit-msg:
@@ -43,5 +43,5 @@ commit-msg:
         if [ -x node_modules/.bin/commitlint ]; then
           node_modules/.bin/commitlint --edit {1}
         else
-          echo "commitlint not installed (pnpm install): the gate checks the pull request's commits"
+          echo "commitlint not installed (pnpm install): this message is NOT checked; no CI job checks it yet"
         fi

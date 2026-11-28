@@ -120,7 +120,7 @@ describe("adding an event", () => {
 
   it("refuses what the data cannot hold", async () => {
     const t = await list();
-    expect(await code(add({ kind: "goal" }))).toBe("invalid_argument");
+    expect(await code(add({ kind: "header" }))).toBe("invalid_argument");
     expect(await code(add({ tMs: -1 }))).toBe("invalid_argument");
     expect(await code(add({ tMs: 1.5 }))).toBe("invalid_argument");
     expect(await code(add({ tMs: (t.durationS ?? 0) * 1000 + 1 }))).toBe("invalid_argument");

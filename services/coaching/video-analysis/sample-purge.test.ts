@@ -181,6 +181,11 @@ async function seedAttempt(athleteId: string, runner: string, at: Date) {
       createdAt: at,
       closedAt: null,
     });
+    // The challenge is stored first: the attempt names it by a plain column, and the database's
+    // skill_attempts_challenge_id_fkey refuses an attempt whose challenge isn't there yet. Rule:
+    // 98ccc61741 "feat(video): skills challenges in video-analysis — challenges, attempts,
+    // scoring, leaderboard, retention".
+    await em.flush();
     em.create(SkillAttemptRow, {
       id: newPublicId("skillAttempt"),
       tenantId: w.tenantId,
@@ -275,6 +280,43 @@ describe("sample results purge", () => {
       sampleArchived: false,
       realArchived: false,
     });
+  });
+
+  it("an attempt is never stored without its challenge (skill_attempts_challenge_id_fkey)", async () => {
+    // Rule: 98ccc61741 "feat(video): skills challenges in video-analysis — challenges, attempts,
+    // scoring, leaderboard, retention" (the foreign key seedAttempt flushes for).
+    const err = await withTenant(await getOrm(), { tenantID: w.tenantId }, async (em) => {
+      em.create(SkillAttemptRow, {
+        id: newPublicId("skillAttempt"),
+        tenantId: w.tenantId,
+        challengeId: newPublicId("skillChallenge"),
+        athleteId: w.p[3] ?? "",
+        recordedBy: w.coach.userID,
+        status: "scored",
+        clipState: "purged",
+        fileId: null,
+        objectKey: null,
+        runner: "fake",
+        value: 31,
+        confidence: 0.95,
+        flags: [],
+        durationS: 30,
+        errorCode: null,
+        createdAt: skillAt.sample,
+        uploadedAt: skillAt.sample,
+        scoredAt: skillAt.sample,
+        reviewedBy: null,
+        reviewedAt: null,
+        retentionUntil: null,
+      });
+      await em.flush();
+    }).then(
+      () => null,
+      (e: unknown) => e,
+    );
+    expect(String((err as Error | null)?.message ?? err)).toContain(
+      "skill_attempts_challenge_id_fkey",
+    );
   });
 
   it("report only: the counts of what a delete would remove, and nothing is deleted", async () => {

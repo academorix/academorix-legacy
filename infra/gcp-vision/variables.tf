@@ -1,7 +1,8 @@
-# Every resource of this root is behind an enable_* switch that defaults to false and is false in both
-# tfvars. The switches are turned on one pull request at a time (docs/runbooks/gcp-vision.md section 5),
-# never by an agent, and production only after the owner has signed the video DPIA (assessment_signed) and,
-# for the GPU job, its EU / US processing addendum (gpu_transfer_assessed).
+# Every resource of this root is behind an enable_* switch that defaults to false. Production keeps every
+# switch off until the owner has signed the video DPIA (assessment_signed) and, for the GPU job, its EU / US
+# processing addendum (gpu_transfer_assessed). Staging has its switches set in envs/staging.tfvars (V6, CTO
+# Vision track ACA-2506, 28 Nov): nothing is applied until the owner's inputs are in (Encore's account, the
+# two image digests) and the owner's GCP_VISION_APPLY switch is on (docs/runbooks/gcp-vision.md section 5).
 
 variable "environment" {
   description = "staging or production."
@@ -207,6 +208,12 @@ variable "worker_image" {
   type        = string
   default     = ""
   validation {
+    # A tag (…/worker:latest, …/worker:v1, or a tag in front of a digest) can be moved to other code after
+    # review; a digest cannot. Only the bare digest form runs.
+    condition     = var.worker_image == "" || can(regex("^[^:@]+(:[0-9]+)?/[^:@]+@sha256:[0-9a-f]{64}$", var.worker_image))
+    error_message = "worker_image must be pinned by digest (…/worker@sha256:<64 hex>): a tag is refused, with or without a digest."
+  }
+  validation {
     condition     = var.worker_image == "" || can(regex("^me-central1-docker\\.pkg\\.dev/${var.project}/academorix-vision/worker@sha256:[0-9a-f]{64}$", var.worker_image))
     error_message = "worker_image must be me-central1-docker.pkg.dev/<this project>/academorix-vision/worker@sha256:<digest>."
   }
@@ -233,7 +240,7 @@ variable "weights_key" {
 }
 
 variable "weights_sha256" {
-  description = "The weights file's SHA-256 (recorded in docs/policies/third-party-models.md); the worker checks it before it reads any video."
+  description = "The weights file's SHA-256, recorded here in config (envs/<env>.tfvars) and in the worker's weights register (detector_weights); the worker hashes the file it fetched from the models bucket and stops with weights_mismatch, before it reads any video, when the two differ."
   type        = string
   default     = ""
   validation {
@@ -244,6 +251,16 @@ variable "weights_sha256" {
     # rfdetr-small-football-v2 (sha256 884bb351...c600, once in infra/video-analysis/src/config.ts, retired 27 Nov): never deployed.
     condition     = !can(regex("^884bb351[0-9a-f]{52}c600$", var.weights_sha256))
     error_message = "these are the football v2 weights, which are never deployed (CTO ruling, 27 Nov): use the generic RF-DETR Small weights."
+  }
+}
+
+variable "detector_weights" {
+  description = "The worker's weights register key (ACADEMORIX_DETECTOR_WEIGHTS; workers/video-analysis/worker/detectors/weights.py, ADR 0073). The register names the object key and SHA-256 the worker expects for this key; weights_key and weights_sha256 above must be the same file (V2 makes the worker refuse a difference). Only shipped weights run in a cloud job."
+  type        = string
+  default     = "rfdetr-small-coco"
+  validation {
+    condition     = can(regex("^[a-z0-9][a-z0-9-]{0,62}$", var.detector_weights)) && !can(regex("football", var.detector_weights))
+    error_message = "detector_weights must be a register key (lowercase, digits, dashes) and never a football fine-tune (CTO ruling, 27 Nov)."
   }
 }
 
@@ -293,6 +310,12 @@ variable "gpu_worker_image" {
   description = "The GPU worker image, pinned by digest, from this project's academorix-vision-gpu repository in gpu_region. Both GPU jobs (EU and the US fallback) run this one image."
   type        = string
   default     = ""
+  validation {
+    # A tag (…/worker-gpu:latest, …/worker-gpu:v1, or a tag in front of a digest) can be moved to other code
+    # after review; a digest cannot. Only the bare digest form runs, in both GPU jobs.
+    condition     = var.gpu_worker_image == "" || can(regex("^[^:@]+(:[0-9]+)?/[^:@]+@sha256:[0-9a-f]{64}$", var.gpu_worker_image))
+    error_message = "gpu_worker_image must be pinned by digest (…/worker-gpu@sha256:<64 hex>): a tag is refused, with or without a digest."
+  }
   validation {
     condition     = var.gpu_worker_image == "" || can(regex("^${var.gpu_region}-docker\\.pkg\\.dev/${var.project}/academorix-vision-gpu/worker-gpu@sha256:[0-9a-f]{64}$", var.gpu_worker_image))
     error_message = "gpu_worker_image must be europe-west4-docker.pkg.dev/<this project>/academorix-vision-gpu/worker-gpu@sha256:<digest>."

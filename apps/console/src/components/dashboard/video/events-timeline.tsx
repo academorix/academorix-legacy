@@ -4,7 +4,13 @@
 // Runtime: browser
 // Governing contract: docs/adr/0041-video-analysis-pipeline.md
 
-import { videoClock } from "@academorix/domain";
+import {
+  VIDEO_EVENT_KINDS,
+  videoClock,
+  videoEventNeedsCheck,
+  videoNeedsCoachConfirm,
+  type VideoEventKind,
+} from "@academorix/domain";
 import {
   isApiError,
   type VideoEventsView,
@@ -18,7 +24,7 @@ import {
   useUpdateVideoEvent,
   useVideoEvents,
 } from "@academorix/api/react";
-import { Pencil, Plus, TrashBin } from "@gravity-ui/icons";
+import { Check, Pencil, Plus, TrashBin } from "@gravity-ui/icons";
 import { Button, Chip, Input, Label, TextField } from "@heroui/react";
 import { useRef, useState } from "react";
 import { usePress } from "react-aria";
@@ -49,10 +55,14 @@ import {
  * adds one the run missed. Only the fixture's coach, only in review: the server answers `editable`
  * and refuses the rest. Words say what happened to each event (You corrected / You added / Not
  * shared), colour never does. Positions only, never an image.
+ *
+ * Goals and saves (G-10) are guesses from the ball's path at the goal: a detected one says "Needs
+ * your check" and has a Confirm button (a correction that keeps its kind; the server sets
+ * confidence 1). Only confirmed or added ones count for the player when the review is shared.
  */
 
-const KINDS = ["sprint", "pass", "shot", "possession", "press"] as const;
-type Kind = (typeof KINDS)[number];
+const KINDS = VIDEO_EVENT_KINDS;
+type Kind = VideoEventKind;
 
 export function EventsTimelinePanel({ match: m }: { match: VideoMatchView }) {
   const t = useT();
@@ -142,6 +152,7 @@ function Timeline({ match: m, view }: { match: VideoMatchView; view: VideoEvents
   const [asking, setAsking] = useState<VideoEventView | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [filter, setFilter] = useState<Kind | null>(null);
+  const [confirming, setConfirming] = useState<string | null>(null);
   const kindLabel = (k: Kind) => t(`console.video.events.kind.${k}`);
   const who = (id: string | null) => {
     const w = playerWords(id, view.tracks);
@@ -188,6 +199,18 @@ function Timeline({ match: m, view }: { match: VideoMatchView; view: VideoEvents
     } catch (e) {
       setFailed(true);
       if (isApiError(e) && e.code !== "unavailable") notify.danger(e.message);
+    }
+  };
+  // Confirming a detected goal or save is a correction that keeps its kind (events-api.ts).
+  const confirm = async (e: VideoEventView) => {
+    setConfirming(e.id);
+    try {
+      await update.mutateAsync({ id: m.id, eventId: e.id, kind: e.kind });
+      notify.success(t("console.video.events.confirmed"));
+    } catch (err) {
+      notify.danger(isApiError(err) ? err.message : t("console.video.events.notSavedBody"));
+    } finally {
+      setConfirming(null);
     }
   };
   const bringBack = async (eventId: string) => {
@@ -359,6 +382,9 @@ function Timeline({ match: m, view }: { match: VideoMatchView; view: VideoEvents
       {!view.editable ? (
         <p className="type-small mb-3 text-muted">{t("console.video.events.locked")}</p>
       ) : null}
+      {view.events.some((e) => videoNeedsCoachConfirm(e.kind)) ? (
+        <p className="type-small mb-3 text-muted">{t("console.video.events.guessHelp")}</p>
+      ) : null}
 
       {view.events.length && view.durationS ? (
         <div className="mb-3">
@@ -441,7 +467,7 @@ function Timeline({ match: m, view }: { match: VideoMatchView; view: VideoEvents
             ) : (
               <li
                 aria-current={e.id === selected}
-                className={`flex flex-wrap items-center gap-x-4 gap-y-1 rounded-surface border px-3 py-2 ${e.id === selected ? "border-accent" : "border-border"}`}
+                className={`group flex flex-wrap items-center gap-x-4 gap-y-1 rounded-surface border px-3 py-2 ${e.id === selected ? "border-(--lit-edge) bg-accent-soft" : "border-border"}`}
                 key={e.id}
               >
                 <Button
@@ -452,7 +478,9 @@ function Timeline({ match: m, view }: { match: VideoMatchView; view: VideoEvents
                 >
                   {videoClock(e.tMs)}
                 </Button>
-                <span className="min-w-24 font-medium">{kindLabel(e.kind)}</span>
+                <span className="min-w-24 font-medium group-aria-[current=true]:font-semibold">
+                  {kindLabel(e.kind)}
+                </span>
                 <span className="type-small min-w-40 text-muted">{who(e.trackId)}</span>
                 <span
                   aria-label={t("console.video.events.confidenceLabel", {
@@ -467,6 +495,11 @@ function Timeline({ match: m, view }: { match: VideoMatchView; view: VideoEvents
                     <Chip.Label>{t(`console.video.events.source.${e.source}`)}</Chip.Label>
                   </Chip>
                 ) : null}
+                {view.editable && videoEventNeedsCheck(e) ? (
+                  <Chip size="sm" variant="soft">
+                    <Chip.Label>{t("console.video.events.needsCheck")}</Chip.Label>
+                  </Chip>
+                ) : null}
                 {!playerWords(e.trackId, view.tracks).linked ? (
                   <Chip size="sm" variant="soft">
                     <Chip.Label>{t("console.video.events.notShared")}</Chip.Label>
@@ -474,6 +507,21 @@ function Timeline({ match: m, view }: { match: VideoMatchView; view: VideoEvents
                 ) : null}
                 {view.editable ? (
                   <span className="ms-auto flex gap-1">
+                    {videoEventNeedsCheck(e) ? (
+                      <Button
+                        aria-label={t("console.video.events.confirmLabel", {
+                          kind: kindLabel(e.kind),
+                          time: videoClock(e.tMs),
+                        })}
+                        isPending={confirming === e.id}
+                        size="sm"
+                        variant="secondary"
+                        onPress={() => void confirm(e)}
+                      >
+                        <Check aria-hidden className="size-4" />
+                        {t("console.video.events.confirm")}
+                      </Button>
+                    ) : null}
                     <Button
                       aria-label={t("console.video.events.correctLabel", {
                         time: videoClock(e.tMs),

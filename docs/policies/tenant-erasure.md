@@ -15,6 +15,42 @@ An academy (tenant) is the isolation boundary. Closing it removes its data in a 
 
 When an academy's agreement ends and it does not continue, the operator starts erasure with `endedAt`, the day the agreement ended. Clause 9.3 promises deletion, backups included, within 90 days of that day. Tenancy then brings `erase_after` forward to at most 60 days after `endedAt` (`exitEraseAfter`), leaving 30 days for every service's run and for backups to roll off (14-day point-in-time recovery), never later than the usual 30-day grace and never sooner than one day from the request (the owner can still cancel a mistaken one). The answer shows the 90-day deadline. Files' objects (private and public buckets, derived variants, video-job outputs) are removed first by `services/platform/files/erasure.ts`, as for any erasure.
 
+### After a trial expires (Legal v2.2 T09 and T11)
+
+The approved Legal & Compliance Framework v2.2 sets the end of service after termination or trial
+expiry: days 1–30 restricted read-only access and export; days 31–90 restricted archive; active data
+deleted by the end of day 90; an earlier deletion request honoured; restored backups respect the
+deletion. For an expired trial the trial sweep runs it (`@academorix/domain` end-of-service.ts,
+`services/platform/tenancy/plans.ts` `trialSweep`), from the day an operator sets
+`legal.endOfService.from` (the v2.2 effective date; empty by default, and nothing is deleted while
+it is): an academy whose trial ended earlier counts from that day.
+
+| When (from the trial's end) | What happens |
+| --- | --- |
+| −7 days, −1 day | Notice: the trial ends in N days; no charge without a chosen plan |
+| Day 0 | Plan written `read_only` (never a paid plan); notice: read-only, export until day 30, deletion date |
+| Day 30 | Archived: a `trial_expiry` closure (`closing`, read-only, not cancellable; choosing a plan restores it); notice |
+| Days 60, 83, 89 | Notice: the data is deleted on the date, N days left |
+| End of day 90 less 12 h | `erase_after`: the erasure sweep starts erasure below; done inside day 90 |
+| Completion | The certificate of erasure is mailed to the owner recorded at closing |
+
+The owner closing an archived academy (Settings → Close academy) is an earlier deletion request:
+`erase_after` moves to a day later. An owner's own closure of a live academy keeps the 30-day grace
+below (export stays available, then erasure: an earlier deletion than day 90, at the owner's
+request); an operator's exit closure keeps the clause 9.3 deadline.
+
+### Restored backups (T09)
+
+When `due` is published, tenancy first writes a tombstone for the academy to the private
+`care-files` bucket, outside every academy's prefix (`erasure-tombstones/<tenant uuid>.json`: the
+tenant id, the closing and erasure-start times, the source; no name or person;
+`services/platform/files/erasure-tombstones.ts`). A database restored from a backup taken before
+the erasure does not roll it back. The daily `tenancy-erasure-tombstone-sweep` compares each
+tombstone with the academy's row: a row that is live again goes straight back to `erasing`, `due`
+is published again under its own key and every service erases what the restore brought back
+(audited `tenant.erasure_replayed`). A tombstone is removed 120 days after the academy was erased,
+when no backup older than the erasure can remain (`services/lib/erasure-tombstones.ts`).
+
 ## Lifecycle
 
 1. **`closing` (30-day grace).** Read-only (the same refusal as an ended trial), cancellable by the owner (`POST /tenancy/close/cancel`), data export stays available. Event `tenancy.tenant-erasure-requested` v1 `requested`; `cancelled` if reversed.

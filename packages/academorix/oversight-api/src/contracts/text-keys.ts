@@ -923,6 +923,8 @@ export const OVERSIGHT_TEXT_KEYS = {
     "registered_passkey",
     "locked_after_attempts",
     "stepped_up",
+    // A device's own audit event (ACA-862): kind `inspection`.
+    "foreign_unsent_discarded",
   ],
   /** Every `TextRef` of the SETTINGS domain (`oversight.settings.text.<key>`). */
   settingsText: [

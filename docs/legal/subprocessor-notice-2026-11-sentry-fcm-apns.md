@@ -84,7 +84,7 @@ counts; no name and no email. The emails are looked up at send time and never wr
 > **If you agree,** you do not need to do anything. The updated list is in Annex C of our DPA at
 > academorix.com/legal/dpa and on our Trust Center at academorix.com/trust#sub-processors.
 >
-> Figentra Technologies LLC, which operates Academorix
+> Figentra Technologies FZ-LLC, which operates Academorix
 
 **Paragraph A** (use only if counsel confirms that none of the three has processed Customer Personal Data before the
 effective date):
@@ -130,7 +130,7 @@ The sentences quoted from the DPA (section 7 and the three Annex C lines) are th
 >
 > إذا اختلفت أي ترجمة عن النسخة الإنجليزية، تكون النسخة الإنجليزية هي المعتمدة.
 >
-> Figentra Technologies LLC، المشغّلة لـAcademorix
+> Figentra Technologies FZ-LLC، المشغّلة لـAcademorix
 
 **الفقرة (أ):**
 

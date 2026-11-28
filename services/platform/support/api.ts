@@ -362,8 +362,9 @@ export const grantActivity = api(
     }),
 );
 
+/** `lock-open`: Ops reads whether its session is locked here (identity/session-lock.ts). */
 export const supportSession = api(
-  { expose: true, auth: true, method: "GET", path: "/support/session" },
+  { expose: true, auth: true, method: "GET", path: "/support/session", tags: ["lock-open"] },
   async (): Promise<SupportSessionWire> =>
     guard(async () => {
       const a = caller();

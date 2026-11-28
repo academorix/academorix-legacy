@@ -1,6 +1,6 @@
 # Academorix Pilot Agreement — Founding Academy Programme
 
-Version 1.7 · for signature · 23 November 2026 · Figentra Technologies LLC
+Version 1.7 · for signature · 23 November 2026 · Figentra Technologies FZ-LLC
 
 Drafted by Rania · Legal (AI), an AI role of the Figentra team. This is a draft, not legal advice. It has not been
 reviewed by a lawyer: legal review is deferred until after onboarding (owner decision, 23 November 2026). v1.7 is the
@@ -32,7 +32,7 @@ of the signed copy.
 
 This Pilot Agreement (the **"Agreement"**) is made between:
 
-1. **Figentra Technologies LLC**, a limited liability company in the United Arab Emirates, licence number
+1. **Figentra Technologies FZ-LLC**, a limited liability company in the United Arab Emirates, licence number
    `[Academorix licence number]`, registered address `[Academorix registered address]`, which provides the
    Academorix platform (**"Academorix"**, **"we"**); and
 2. **`[Academy legal name]`**, licence number `[Academy licence number]`, registered address
@@ -53,7 +53,7 @@ part of the Founding Period, not a separate or additional free period.
 to run its operations: structure, athletes, schedule, attendance, fee plans and invoices, safety, and notices to
 families.
 1.2 The Academy gives structured feedback that shapes the product, mainly during the Feedback Period.
-1.3 **Intellectual property and feedback.** Figentra Technologies LLC and its licensors retain all rights in the
+1.3 **Intellectual property and feedback.** Figentra Technologies FZ-LLC and its licensors retain all rights in the
 Academorix platform, software, functionality, interfaces, updates, improvements, and developments, including those
 informed by the Academy's feedback. Academorix may use the Academy's ideas, suggestions and feedback to improve and
 commercialise the platform without payment or exclusivity, provided it does not disclose the Academy's confidential
@@ -370,9 +370,9 @@ clause 4.4 applies.
 
 ## Signature block
 
-| | Figentra Technologies LLC (Academorix) | The Academy |
+| | Figentra Technologies FZ-LLC (Academorix) | The Academy |
 |---|---|---|
-| Legal name | Figentra Technologies LLC | `[Academy legal name]` |
+| Legal name | Figentra Technologies FZ-LLC | `[Academy legal name]` |
 | Licence number | `[Academorix licence number]` | `[Academy licence number]` |
 | Registered address | `[Academorix registered address]` | `[Academy registered address]` |
 | Signatory name | The Manager named on the licence | `[Academy signatory name]` |

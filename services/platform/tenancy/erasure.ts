@@ -4,7 +4,7 @@ import { LockMode } from "@mikro-orm/core";
 import { api, type Header } from "encore.dev/api";
 import { info, warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
-import { iam, identity, settings } from "~encore/clients";
+import { files, iam, identity, settings } from "~encore/clients";
 
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
@@ -164,50 +164,176 @@ export function exitEraseAfter(
 export const exitDeadline = (endedAt: Date): Date =>
   new Date(endedAt.getTime() + EXIT_DEADLINE_DAYS * DAY_MS);
 
-/** Move an academy into `closing`. Repeating it while closing is a no-op returning the state. */
+/**
+ * Who started a closure: the owner (Settings), an operator (Ops, ACA-2110), or the trial sweep once
+ * an expired trial's 30-day export window has closed (`trial_expiry`, Legal v2.2 T09: the restricted
+ * archive of days 31–90, erased inside day 90; `@academorix/domain` end-of-service.ts).
+ */
+export type ClosureSource = "owner" | "operator" | "trial_expiry";
+
+/**
+ * Move an academy into `closing`. Repeating it while closing is a no-op returning the state, with
+ * one exception (T09, an earlier deletion request): the owner closing an academy that the trial
+ * sweep archived takes the closure over and brings erasure forward to a day from now (the least a
+ * mistaken request needs to be cancelled), never later than the archive's own date.
+ */
 export async function beginClosing(
   tenantId: string,
-  source: "owner" | "operator",
+  source: ClosureSource,
   reason: string | null,
-  /** The owner closing it; null for an operator closure (the academy's owner is looked up). */
+  /** The owner closing it; null for an operator or trial-expiry closure (the owner is looked up). */
   ownerUserId: string | null = null,
   /** The day the academy's agreement ended (operator closures, clause 9.3); null otherwise. */
   endedAt: Date | null = null,
-): Promise<{ closure: ClosureWire; changed: boolean }> {
+  /** A fixed `erase_after` (trial-expiry closures: inside day 90 of the lifecycle); null = the grace rule. */
+  eraseAt: Date | null = null,
+): Promise<{ closure: ClosureWire; changed: boolean; before: string }> {
   const orm = await getOrm();
   const owner = ownerUserId ?? (await currentOwner(tenantId));
   // Stored on the academy (`erase_after`) when it starts closing, so a later change never moves it.
   const graceDays = await retentionWindowDays("retention.academy.erasureGraceDays");
   const out = await withGlobal(orm, async (em) => {
-    const t = await em.findOne(TenantRow, { id: tenantId as never });
+    const t = await em.findOne(
+      TenantRow,
+      { id: tenantId },
+      { lockMode: LockMode.PESSIMISTIC_WRITE },
+    );
     if (!t) throw coded.notFound("tenancy_academy_not_found", "academy not found");
-    if (t.status === "closing") return { t, changed: false };
+    const before = t.closureSource === "trial_expiry" ? "archived" : t.status;
+    const now = new Date();
+    if (t.status === "closing") {
+      const early = earlyDeletionOf(t, source, now);
+      if (!early) return { t, changed: false, before };
+      t.eraseAfter = early;
+      t.closureSource = source;
+      t.closureReason = reason;
+      t.closureOwnerUserId = owner;
+      await em.flush();
+      return { t, changed: true, before };
+    }
     if (t.status !== "active" && t.status !== "setup")
       throw coded.failedPrecondition(
         "tenancy_this_academy_cannot_be_closed",
         "This academy can't be closed in its current state",
       );
-    const now = new Date();
     t.status = "closing";
     t.closingAt = now;
-    t.eraseAfter = exitEraseAfter(now, endedAt, graceDays);
+    t.eraseAfter = eraseAt ?? exitEraseAfter(now, endedAt, graceDays);
     t.closureSource = source;
     t.closureReason = reason;
     t.closureOwnerUserId = owner as never;
     await em.flush();
-    return { t, changed: true };
+    return { t, changed: true, before };
   });
   if (out.changed)
     await tenantErasureRequested.publish({
       version: 1,
-      dedupeKey: `erasure:${tenantId}:${out.t.closingAt!.toISOString()}:requested`,
+      // An early deletion request during the archive is its own `requested` (a new erase_after).
+      dedupeKey: `erasure:${tenantId}:${out.t.closingAt!.toISOString()}:requested${
+        out.before === "archived" ? `:early:${out.t.eraseAfter!.toISOString()}` : ""
+      }`,
       tenantId,
       kind: "requested",
       source,
       eraseAfter: out.t.eraseAfter!.toISOString(),
       occurredAt: new Date().toISOString(),
     });
-  return { closure: wire(out.t), changed: out.changed };
+  return { closure: wire(out.t), changed: out.changed, before: out.before };
+}
+
+/**
+ * Pure (T09, an earlier deletion request): the owner asking to close an academy the trial sweep has
+ * archived gets erasure a day from now (the least a mistake needs to be undone), never later than
+ * the archive's own `erase_after`. Anything else while closing changes nothing (null).
+ */
+export function earlyDeletionOf(
+  t: { status: string; closureSource?: string | null; eraseAfter?: Date | null },
+  source: ClosureSource,
+  now: Date,
+): Date | null {
+  if (t.status !== "closing" || t.closureSource !== "trial_expiry" || source !== "owner")
+    return null;
+  const soon = now.getTime() + EXIT_MIN_GRACE_MS;
+  const at = t.eraseAfter ? Math.min(t.eraseAfter.getTime(), soon) : soon;
+  return new Date(at);
+}
+
+/**
+ * T09: the trial sweep archives an expired trial once its 30-day export window has closed — a
+ * `trial_expiry` closure, read-only and erased at `eraseAt` (inside day 90). Audited on the
+ * academy's chain as a system act. Repeating it changes nothing.
+ */
+export async function beginTrialArchive(tenantId: string, eraseAt: Date): Promise<boolean> {
+  const { changed } = await beginClosing(
+    tenantId,
+    "trial_expiry",
+    "The trial ended and its 30-day export window closed",
+    null,
+    null,
+    eraseAt,
+  );
+  if (changed)
+    await auditRecorded.publish(
+      systemAuditMessage(tenantId, "Trial lifecycle", {
+        action: "tenant.closure_requested",
+        scopePath: "root",
+        target: { type: "settings", id: `${tenantId}:closure`, label: "Academy closure" },
+        changes: [
+          { field: "status", before: "active", after: "closing", class: "public" },
+          { field: "eraseAfter", before: null, after: eraseAt.toISOString(), class: "public" },
+        ],
+        reason: "The trial ended and its 30-day export window closed",
+        dedupeKey: `erasure:${tenantId}:trial-archive:${eraseAt.toISOString()}`,
+      }),
+    );
+  return changed;
+}
+
+/**
+ * T09: a plan was chosen (or an operator gave a new trial) while the academy was archived after its
+ * trial: the trial-expiry closure is taken back and the academy is active again. Any other closure
+ * is left alone. Locked, so a concurrent erasure sweep can't flip it to `erasing` underneath.
+ */
+export async function restoreTrialArchive(tenantId: string): Promise<boolean> {
+  const closingAt = await withGlobal(await getOrm(), async (em) => {
+    const row = await em.findOne(
+      TenantRow,
+      { id: tenantId },
+      { lockMode: LockMode.PESSIMISTIC_WRITE },
+    );
+    if (!row || row.status !== "closing" || row.closureSource !== "trial_expiry") return null;
+    const was = row.closingAt;
+    row.status = "active";
+    row.closingAt = null;
+    row.eraseAfter = null;
+    row.closureSource = null;
+    row.closureReason = null;
+    row.closureOwnerUserId = null;
+    await em.flush();
+    return was;
+  });
+  if (!closingAt) return false;
+  await tenantErasureRequested.publish({
+    version: 1,
+    dedupeKey: `erasure:${tenantId}:${closingAt.toISOString()}:cancelled`,
+    tenantId,
+    kind: "cancelled",
+    source: "trial_expiry",
+    eraseAfter: null,
+    occurredAt: new Date().toISOString(),
+  });
+  await auditRecorded.publish(
+    systemAuditMessage(tenantId, "Trial lifecycle", {
+      action: "tenant.closure_cancelled",
+      scopePath: "root",
+      target: { type: "settings", id: `${tenantId}:closure`, label: "Academy closure" },
+      changes: [{ field: "status", before: "closing", after: "active", class: "public" }],
+      reason: "A plan was chosen while the academy was archived",
+      dedupeKey: `erasure:${tenantId}:${closingAt.toISOString()}:restored`,
+    }),
+  );
+  info("tenant-erasure: an archived trial chose a plan and is active again", { tenantId });
+  return true;
 }
 
 /** `GET /tenancy/close` — the academy's closure state (owner only; a read, so it works while read-only). */
@@ -262,14 +388,29 @@ export const closeAcademy = api(
               "tenancy_type_academy_name_exactly_to_confirm",
               "Type the academy's name exactly to confirm",
             );
-          const { closure, changed } = await beginClosing(a.tenantID, "owner", null, a.userID);
+          const { closure, changed, before } = await beginClosing(
+            a.tenantID,
+            "owner",
+            null,
+            a.userID,
+          );
           if (changed)
             await recordAudit(a, a.tenantID, {
               action: "tenant.closure_requested",
               scopePath: "root",
               target: { type: "settings", id: `${a.tenantID}:closure`, label: "Academy closure" },
-              changes: [{ field: "status", before: "active", after: "closing", class: "public" }],
-              reason: "Owner closed the academy",
+              changes: [
+                {
+                  field: "status",
+                  before: before === "archived" ? "archived" : "active",
+                  after: "closing",
+                  class: "public",
+                },
+              ],
+              reason:
+                before === "archived"
+                  ? "Owner asked for the archived academy to be deleted early"
+                  : "Owner closed the academy",
               idempotencyKey: req.idempotencyKey,
             });
           return closure;
@@ -311,6 +452,12 @@ export const cancelClosing = api(
             );
             if (!row) throw coded.notFound("tenancy_academy_not_found", "academy not found");
             if (row.status !== "closing") return { t: row, closingAt: null };
+            // T09: an academy archived after its trial comes back by choosing a plan, not a cancel.
+            if (row.closureSource === "trial_expiry")
+              throw coded.failedPrecondition(
+                "tenancy_choose_a_plan_to_restore",
+                "Choose a plan to bring this academy back",
+              );
             const was = row.closingAt;
             row.status = "active";
             row.closingAt = null;
@@ -377,7 +524,7 @@ export const operatorRequestErasure = api(
 );
 
 export interface OperatorErasureWire extends ClosureWire {
-  /** `owner` / `operator`, while closing or after. */
+  /** `owner` / `operator` / `trial_expiry`, while closing or after. */
   source: string | null;
   erasedAt: string | null;
   /** Services that reported their erasure run (names only). */
@@ -422,6 +569,7 @@ async function erasureStatusOf(tenantId: string): Promise<OperatorErasureWire> {
 export type ErasureCancelRefusal =
   | "tenancy_erasure_not_closing"
   | "tenancy_erasure_owner_started"
+  | "tenancy_erasure_trial_archive"
   | "tenancy_erasure_past_erase_after";
 
 /**
@@ -434,6 +582,7 @@ export function erasureCancelRefusal(
   now: Date,
 ): ErasureCancelRefusal | null {
   if (t.status !== "closing") return "tenancy_erasure_not_closing";
+  if (t.closureSource === "trial_expiry") return "tenancy_erasure_trial_archive";
   if (t.closureSource !== "operator") return "tenancy_erasure_owner_started";
   if (!t.eraseAfter || t.eraseAfter.getTime() <= now.getTime())
     return "tenancy_erasure_past_erase_after";
@@ -443,6 +592,8 @@ export function erasureCancelRefusal(
 const CANCEL_REFUSED: Record<ErasureCancelRefusal, string> = {
   tenancy_erasure_not_closing: "Only an academy that is still closing can be taken back",
   tenancy_erasure_owner_started: "The owner started this closure; only the owner can cancel it",
+  tenancy_erasure_trial_archive:
+    "The trial's export window closed and the academy is archived; choosing a plan brings it back",
   tenancy_erasure_past_erase_after:
     "The grace period has ended and erasure may have started; it can no longer be cancelled",
 };
@@ -527,6 +678,14 @@ export const erasureSweep = api(
           t.retentionVatPeriod = keep.vatPeriod;
           t.retentionSafeguardingYears = keep.safeguarding;
           t.retentionAuditYears = keep.audit;
+          // T09: the tombstone first, outside the database, so a restore from an earlier backup
+          // can't bring the academy back for good (erasure-tombstones.ts replays it).
+          await files.recordErasureTombstone({
+            tenantId: t.id as string,
+            closingAt: t.closingAt?.toISOString() ?? null,
+            erasingSince: now.toISOString(),
+            source: t.closureSource ?? "owner",
+          });
           await tenantErasureRequested.publish({
             version: 1,
             dedupeKey: `erasure:${t.id}:${t.closingAt?.toISOString() ?? "unknown"}:due`,
@@ -552,6 +711,64 @@ export const erasureSweep = api(
       return { due, erased };
     }),
 );
+
+/**
+ * T09, restored backups: the academy's tombstone says its erasure started, but the row (restored
+ * from an earlier backup) says it is live again. It goes straight back to `erasing` — no grace, no
+ * cancel: the deletion was already due — and `due` is published again under a key of its own, so
+ * every service erases what the restore brought back (handlers are idempotent). Audited.
+ */
+export async function replayErasure(
+  tomb: { tenantId: string; closingAt: string | null; source: string },
+  now: Date,
+): Promise<boolean> {
+  const orm = await getOrm();
+  const replayed = await withGlobal(orm, async (em) => {
+    const t = await em.findOne(
+      TenantRow,
+      { id: tomb.tenantId },
+      { lockMode: LockMode.PESSIMISTIC_WRITE },
+    );
+    if (!t || t.status === "erasing" || t.status === "erased") return null;
+    const before = t.status;
+    const keep = await retentionSnapshot(t.id as string);
+    t.retentionFinancialYears = keep.financial;
+    t.retentionVatPeriod = keep.vatPeriod;
+    t.retentionSafeguardingYears = keep.safeguarding;
+    t.retentionAuditYears = keep.audit;
+    t.closingAt = t.closingAt ?? (tomb.closingAt ? new Date(tomb.closingAt) : now);
+    t.eraseAfter = now;
+    t.closureSource = tomb.source;
+    await tenantErasureRequested.publish({
+      version: 1,
+      dedupeKey: `erasure:${t.id}:replay:${now.toISOString().slice(0, 10)}:due`,
+      tenantId: t.id as string,
+      kind: "due",
+      source: tomb.source,
+      eraseAfter: now.toISOString(),
+      occurredAt: now.toISOString(),
+    });
+    t.status = "erasing";
+    await em.flush();
+    return before;
+  });
+  if (!replayed) return false;
+  await anonymiseErasedTenantGrant(tomb.tenantId);
+  warn("tenant-erasure: a restored academy had a tombstone; erasure replayed", {
+    tenantId: tomb.tenantId,
+  });
+  await auditRecorded.publish(
+    systemAuditMessage(tomb.tenantId, "Tenant erasure", {
+      action: "tenant.erasure_replayed",
+      scopePath: "root",
+      target: { type: "settings", id: `${tomb.tenantId}:closure`, label: "Academy closure" },
+      changes: [{ field: "status", before: replayed, after: "erasing", class: "public" }],
+      reason: "A restored backup brought back an academy whose erasure had started",
+      dedupeKey: `erasure:${tomb.tenantId}:replay:${now.toISOString().slice(0, 10)}`,
+    }),
+  );
+  return true;
+}
 
 /** The retention periods in force for an academy (its settings, never below the floors). */
 async function retentionSnapshot(tenantId: string) {
@@ -617,7 +834,7 @@ export async function flipIfComplete(tenantId: string): Promise<boolean> {
   const flipped = await withGlobal(await getOrm(), async (em) => {
     const t = await em.findOne(
       TenantRow,
-      { id: tenantId as never },
+      { id: tenantId },
       { lockMode: LockMode.PESSIMISTIC_WRITE },
     );
     if (!t || t.status !== "erasing") return null;

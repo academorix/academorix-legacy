@@ -1,5 +1,5 @@
 import { MODULE_KEYS } from "@academorix/api";
-import { useFlag } from "@academorix/api/react";
+import { useFlag, usePlatformGuides } from "@academorix/api/react";
 import { useTrack } from "@academorix/analytics/react";
 import { isStoryDue, pickStory, type Viewer } from "@academorix/domain";
 import {
@@ -19,18 +19,18 @@ import { useLocation, useNavigate } from "react-router";
 import { useCanOpen } from "@/lib/access";
 import { moduleOn } from "@/lib/config";
 import { useConsoleSession } from "@/lib/console-session";
-import { useDeferredCatalog } from "@/lib/i18n";
+import { useDeferredCatalog, useI18n } from "@/lib/i18n";
 import { runStoryAction, storyActionAvailable } from "@/walkthroughs/actions";
 import { consoleFirstVisitHeld, consoleSectionOf } from "@/walkthroughs/first-visit";
 import type { ConsoleRoleKey, ConsoleStory } from "@/walkthroughs/model";
+import type * as StoriesExports from "@/walkthroughs/stories";
 import { useConsoleTours } from "@/walkthroughs/use-console-tours";
 
 import { OPEN_HELP_EVENT } from "./events";
 import { modalOverlayOpen } from "./overlay-open";
-
-type StoryList = typeof CONSOLE_STORIES;
 import type { StoryEnd } from "./story-dialog";
-import type { CONSOLE_STORIES } from "@/walkthroughs/stories";
+
+type StoriesModule = typeof StoriesExports;
 
 // Loaded on demand (spec 053 Req 10.2): the dialog is not in the shell chunk.
 const StoryDialog = lazy(() => import("./story-dialog").then((m) => ({ default: m.StoryDialog })));
@@ -78,6 +78,9 @@ export function StoryProvider({ children }: { children: ReactNode }) {
   const shownThisLoad = useRef(false);
   // The story copy (`story.*`) is its own catalogue chunk, fetched with the definitions.
   const storyCopy = useDeferredCatalog("story", enabled);
+  const { locale } = useI18n();
+  // The platform tours Ops manages (`/assistant/guides/platform`); an error or no answer leaves the code's stories.
+  const platform = usePlatformGuides("console", enabled);
 
   const viewer = (): Viewer<ConsoleRoleKey, ConsoleStory["module"] & string> => ({
     roles: role ? [role as ConsoleRoleKey] : [],
@@ -88,17 +91,22 @@ export function StoryProvider({ children }: { children: ReactNode }) {
 
   // The story definitions load once walkthroughs are on, not with the console's first page
   // (row 30, bundle budget). Until they arrive no story is due, as during the settle delay.
-  const [stories, setStories] = useState<StoryList | null>(null);
+  const [storiesModule, setStoriesModule] = useState<StoriesModule | null>(null);
   useEffect(() => {
-    if (!enabled || stories) return;
+    if (!enabled || storiesModule) return;
     let live = true;
     void import("@/walkthroughs/stories").then((m) => {
-      if (live) setStories(m.CONSOLE_STORIES);
+      if (live) setStoriesModule(m);
     });
     return () => {
       live = false;
     };
-  }, [enabled, stories]);
+  }, [enabled, storiesModule]);
+  const platformTours = platform.data?.tours;
+  const stories = useMemo(
+    () => (storiesModule ? storiesModule.consoleStoriesWith(platformTours, locale) : null),
+    [storiesModule, platformTours, locale],
+  );
 
   const storyFor = useCallback(
     (path: string) => {

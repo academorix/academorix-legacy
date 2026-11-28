@@ -116,7 +116,7 @@ export function MentionMenu({ mention }: { mention: ReturnType<typeof useMention
           <button
             key={`${h.kind}:${h.id}`}
             aria-selected={i === mention.active}
-            className={`flex min-h-11 w-full items-center gap-2 rounded-control px-2 text-start sm:min-h-9 ${
+            className={`group flex min-h-11 w-full items-center gap-2 rounded-control px-2 text-start sm:min-h-9 ${
               i === mention.active ? "bg-surface-selected" : ""
             }`}
             role="option"
@@ -124,7 +124,9 @@ export function MentionMenu({ mention }: { mention: ReturnType<typeof useMention
             onClick={() => mention.pick(h.title)}
             onMouseEnter={() => mention.setActive(i)}
           >
-            <span className="type-small min-w-0 flex-1 truncate text-foreground">{h.title}</span>
+            <span className="type-small min-w-0 flex-1 truncate text-foreground group-aria-selected:font-semibold">
+              {h.title}
+            </span>
             <span className="type-small shrink-0 text-muted">
               {t.dynamic(`console.assistant.mention.kind.${h.kind}`, h.kind)}
             </span>

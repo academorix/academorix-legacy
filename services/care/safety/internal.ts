@@ -311,8 +311,8 @@ export const syncAthlete = api(
   async (req: SyncAthleteRequest): Promise<{ id: string }> =>
     guard(async () => {
       const a = tenantCaller();
+      await rememberTenant(a.tenantID);
       return withTenant(await getOrm(), a, async (em) => {
-        await rememberTenant(em, a.tenantID);
         const x = await upsertAthlete(em, a.tenantID, req);
         return { id: x.id };
       });
@@ -328,10 +328,12 @@ export interface SyncStaffRequest {
   office?: boolean;
 }
 
-/** Upsert a staff member (the sync endpoint and `tenancy.staff-changed`). */
+/**
+ * Upsert a staff member (the sync endpoint and `tenancy.staff-changed`). The caller has recorded
+ * the tenant (`rememberTenant`) before opening `em`'s transaction.
+ */
 export async function applyStaff(em: Em, tenantId: string, req: SyncStaffRequest) {
   fromPublicId("staff", req.staffId);
-  await rememberTenant(em, tenantId);
   let s = await em.findOne(StaffRow, { id: req.staffId as never });
   if (!s)
     s = em.create(StaffRow, {
@@ -363,6 +365,7 @@ export const syncStaff = api(
   async (req: SyncStaffRequest): Promise<{ id: string }> =>
     guard(async () => {
       const a = tenantCaller();
+      await rememberTenant(a.tenantID);
       return withTenant(await getOrm(), a, async (em) => ({
         id: (await applyStaff(em, a.tenantID, req)).id,
       }));
@@ -1090,8 +1093,8 @@ export const staffCredentialStatus = api(
 
 /** Handler of `safety-athletes` (exported for tests: `encore test` doesn't deliver Pub/Sub). */
 export async function onAthleteRegistered(msg: AthleteRegisteredV1): Promise<void> {
+  await rememberTenant(msg.tenantId);
   await withTenant(await getOrm(), { tenantID: msg.tenantId }, async (em) => {
-    await rememberTenant(em, msg.tenantId);
     // Add-only: a pending guardian is absent here until they claim, and a late / redelivered event
     // must not unlink one guardian-linked already added. Removal arrives as guardian-linked "unlinked".
     await upsertAthlete(

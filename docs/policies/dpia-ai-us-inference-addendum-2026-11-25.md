@@ -19,7 +19,7 @@ This addendum builds on `docs/policies/dpia-ai-agent-addendum.md`, which covers 
 by row. Its sign-off (section 7) is still blank. This addendum covers only two things: switching AI
 on in production, and the processing outside the hosting region that follows.
 
-The legal entity is "Figentra Technologies LLC". Licence details are added when the new certificate
+The legal entity is "Figentra Technologies FZ-LLC". Licence details are added when the new certificate
 arrives (ACA-2113). Counsel confirms the controller and processor roles (FIG-81).
 
 ## 1. The decisions this addendum records
@@ -293,7 +293,7 @@ section 8 are on file.
 8. Must the DPA's 30-day sub-processor notice run again for academies onboarded before 26 Nov?
 9. When a guardian connects their own outside assistant, is that a transfer by Figentra or a
    disclosure the user directs?
-10. Does the jurisdiction of the licence "Figentra Technologies LLC" holds change which data protection law applies?
+10. Does the jurisdiction of the licence "Figentra Technologies FZ-LLC" holds change which data protection law applies?
 11. Does a family weekly summary sent to a guardian without a coach's review need extra notice or a
     human-review step (if it is turned on)?
 

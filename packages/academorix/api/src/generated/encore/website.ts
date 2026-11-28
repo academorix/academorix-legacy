@@ -545,6 +545,26 @@ export namespace website {
         count: number
     }
 
+    export interface PublicPrivacyLead {
+        /**
+         * Null while no valid role address is set.
+         */
+        contact: PublicPrivacyLeadContact | null
+
+        /**
+         * `public, max-age=60`.
+         */
+        cacheControl: string
+    }
+
+    /**
+     * The contact as shown: a role's name and a role address, never a person's own details.
+     */
+    export interface PublicPrivacyLeadContact {
+        name: string
+        email: string
+    }
+
     export interface PublicPromotion {
         key: string
         kind: string
@@ -1554,6 +1574,7 @@ export namespace website {
             this.previewWebsiteRedirectImport = this.previewWebsiteRedirectImport.bind(this)
             this.publicWebsiteCatalogue = this.publicWebsiteCatalogue.bind(this)
             this.publicWebsiteFallbackReport = this.publicWebsiteFallbackReport.bind(this)
+            this.publicWebsitePrivacyLead = this.publicWebsitePrivacyLead.bind(this)
             this.publicWebsitePromotions = this.publicWebsitePromotions.bind(this)
             this.publicWebsiteProviders = this.publicWebsiteProviders.bind(this)
             this.publicWebsiteRedirectHit = this.publicWebsiteRedirectHit.bind(this)
@@ -1908,6 +1929,16 @@ export namespace website {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/website/public/fallback-report`, JSON.stringify(params))
             return await resp.json() as PublicFallbackCounted
+        }
+
+        public async publicWebsitePrivacyLead(): Promise<PublicPrivacyLead> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/website/public/privacy-lead`)
+
+            //Populate the return object from the JSON body and received headers
+            const rtn = await resp.json() as PublicPrivacyLead
+            rtn.cacheControl = mustBeSet("Header `cache-control`", resp.headers.get("cache-control"))
+            return rtn
         }
 
         /**

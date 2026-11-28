@@ -48,6 +48,14 @@
   the cutoff (`privateCancelWindow` in `@academorix/domain`) it is a late cancel and the orders
   stand. `no_show` is set by the coach (his own) or staff after the start; `noShowFee: none`
   cancels the orders. Every book / cancel / no-show publishes `private-booking-changed` v1.
+- Private-session own price (ACA-745 / M6): a proposal's view carries `ownPrice` (the caller's share of
+  `price`: `ownShare` in `@academorix/domain`, built on `privateSessionShare`, the same split `placeOrders`
+  uses, summed over the athletes the caller pays for; `null` when free, not the caller's to pay, or not a
+  proposal). It is before VAT, like `price`; commerce's invoice total adds the issuer's VAT. Accept takes an
+  optional `priceSeen` (the `ownPrice` shown) and compares it with the caller's price at accept time
+  (`priceSeenMatches`): a different amount or currency is `failed_precondition`
+  `scheduling_private_session_price_changed`, before any state change or order. Absent `priceSeen`: as
+  before. The client's number is only compared, never used.
 - Session bookings (`bookings.ts`, spec 058 E.11): a `bookable` session takes seats up to
   `capacity`. `bookSession` locks the session row (FOR UPDATE), checks with `seatRefusal`
   (`@academorix/domain`) and inserts in one transaction; one live booking per athlete per session

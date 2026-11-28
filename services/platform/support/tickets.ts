@@ -165,11 +165,11 @@ export async function visibleTicket(em: EntityManager, a: AuthData, id: string):
 }
 
 /**
- * Acting on a ticket that is not the caller's own (a reply, a close) is managing the academy's
- * support: there is no support management permission, so it needs the academy-wide settings
- * permission at the academy's root (ACA-2451, CTO 28 Nov). Seeing the ticket (owner or admin at
- * any node) is not enough: an owner or admin of one branch only is refused. The filer always acts
- * on their own ticket.
+ * Acting on a ticket that is not the caller's own (a reply, a close, a requested file sent) is
+ * managing the academy's support: there is no support management permission, so it needs the
+ * academy-wide settings permission at the academy's root (ACA-2451, CTO 28 Nov). Seeing the ticket
+ * (owner or admin at any node) is not enough: an owner or admin of one branch only is refused. The
+ * filer always acts on their own ticket.
  */
 export function requireActOnTicket(a: AuthData, t: Pick<Ticket, "userId">): void {
   if (t.userId === a.userID) return;

@@ -369,6 +369,50 @@ export const ASSISTANT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } 
         }),
       ),
   },
+  platformGuides: {
+    service: "assistant",
+    endpoint: "GET /assistant/guides/platform",
+    impl: (c) => (i) => wire(c.enc.assistant.platformGuides({ app: i.app })),
+  },
+  operatorPlatformGuides: {
+    service: "assistant",
+    endpoint: "GET /assistant/operator/guides",
+    impl: (c) => () => wire(c.enc.assistant.operatorPlatformGuides()),
+  },
+  savePlatformGuide: {
+    service: "assistant",
+    endpoint: "PUT /assistant/operator/guides/:id",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.assistant.savePlatformGuide(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          tour: i.tour,
+          reason: i.reason,
+        }),
+      ),
+  },
+  resetPlatformGuide: {
+    service: "assistant",
+    endpoint: "POST /assistant/operator/guides/:id/reset",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.assistant.resetPlatformGuide(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          reason: i.reason,
+        }),
+      ),
+  },
+  seedPlatformGuides: {
+    service: "assistant",
+    endpoint: "POST /assistant/operator/guide-seed",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.assistant.seedPlatformGuides({
+          idempotencyKey: i.idempotencyKey,
+          reason: i.reason,
+        }),
+      ),
+  },
   assistantDraftFeedback: {
     service: "assistant",
     endpoint: "POST /assistant/drafts/:id/feedback",

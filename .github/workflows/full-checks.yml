@@ -3,7 +3,8 @@
 #   checks   the repository, catalogue and generator checks (catalog:check, repo:check, structure:check,
 #            settings:gen:check, gen:service:check (every service declaration), gen:client:check,
 #            api:registry:check, the API / action / event
-#            catalogues, field classes ...) and the tools' own tests (repo:check:test ...)
+#            catalogues, field classes, legal:check (the legal versions, frozen v1.0 included) ...)
+#            and the tools' own tests (repo:check:test ...)
 #   secrets  gitleaks with .gitleaks.toml over the train's OWN history (the pushed commit's commits on
 #            none of origin/development, origin/main) and the tree it tracks, never another branch
 #            (ACA-2237; ci/scripts/secret-scan.sh train). Every ref is scanned by secrets-all-refs.yml,
@@ -231,22 +232,10 @@ jobs:
             echo "::warning::could not relax durability on this job's cluster (${cluster_c:-none found}); the seed runs at the default durability and slower"
           fi
 
-          body="$(node -e 'process.stdout.write(JSON.stringify({demoPassword: process.env.ACADEMORIX_DEMO_PASSWORD}))')"
-          out="$RUNNER_TEMP/seed-world.json"
-          started=$SECONDS
-          set +e
-          code="$(curl -sS -o "$out" -w '%{http_code}' --max-time 2700 -X POST "$API_URL/dev/seed-world" \
-            -H 'content-type: application/json' -d "$body")"
-          rc=$?
-          set -e
-          took=$(( (SECONDS - started) / 60 ))
-          if [ "$rc" -ne 0 ]; then
-            echo "::error::POST /dev/seed-world: curl exit $rc after ${took} min"; tail -n 60 "$log"; exit 1
-          fi
-          case "$code" in
-            2*) echo "seeded in ${took} min" ;;
-            *) echo "::error::POST /dev/seed-world answered $code after ${took} min: $(head -c 2000 "$out")"; exit 1 ;;
-          esac
+          # Start the run and poll its status (a request that stays open for the whole seed is cut at
+          # about 600 s: curl exit 52); the duration is logged and kept in seed-world-duration.json.
+          SEED_RESULT_OUT="$RUNNER_TEMP/seed-world.json" SEED_DURATION_OUT="$RUNNER_TEMP/seed-world-duration.json" \
+            bash tools/scripts/seed-world.sh || { tail -n 60 "$log"; exit 1; }
       - name: Pilot specs
         # The config builds and serves the console itself (webServer for E2E_ONLY=pilot).
         run: bash tools/scripts/full-checks.sh pilot
@@ -271,6 +260,15 @@ jobs:
         # Also after a failure or a cancel; the io pressure after. Safe when nothing was taken (a hosted runner).
         if: always()
         run: bash tests/e2e/ci/machine-lock.sh release
+      - uses: actions/upload-artifact@v7
+        # How long the seed took, and each step (a few hundred bytes), to follow it from train to train.
+        if: always()
+        with:
+          name: pilot-seed-duration
+          path: ${{ runner.temp }}/seed-world-duration.json
+          overwrite: true
+          retention-days: 30
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v7
         if: failure()
         with:

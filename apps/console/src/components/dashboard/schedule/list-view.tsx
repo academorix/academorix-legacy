@@ -53,7 +53,7 @@ export function ListView({
                   <button
                     aria-current={selectedId === s.eventId || undefined}
                     className={clsx(
-                      "flex w-full items-start gap-3 rounded-control px-2 py-2.5 text-start hover:bg-surface-row-hover focus-visible:outline-2 focus-visible:outline-focus",
+                      "group flex w-full items-start gap-3 rounded-control px-2 py-2.5 text-start hover:bg-surface-row-hover focus-visible:outline-2 focus-visible:outline-focus",
                       selectedId === s.eventId && "bg-accent-soft",
                       s.status === "cancelled" && "opacity-60",
                     )}
@@ -66,7 +66,9 @@ export function ListView({
                     />
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center gap-1.5">
-                        <span className="truncate font-medium">{s.teamName}</span>
+                        <span className="truncate font-medium group-aria-[current=true]:font-semibold">
+                          {s.teamName}
+                        </span>
                         <SessionMarks session={s} />
                         {s.status === "cancelled" ? (
                           <span className="type-caption text-danger">

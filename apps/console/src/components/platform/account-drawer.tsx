@@ -192,7 +192,7 @@ export function AccountDrawer({
     else if (id === "install") leave(() => void promptInstall());
     else if (id === "push") void turnOnPush();
     else if (id === "sign-out")
-      leave(() => void signOut().then(() => navigate("/signed-out", { replace: true })));
+      leave(() => void signOut().then(() => navigate("/sign-in", { replace: true })));
   };
 
   const entries: Entry[] = [

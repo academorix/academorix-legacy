@@ -2293,6 +2293,13 @@
     "path": "/website/public/providers",
     "resource": "websitePublic"
   },
+  "website.publicWebsitePrivacyLead": {
+    "expose": true,
+    "auth": false,
+    "method": "GET",
+    "path": "/website/public/privacy-lead",
+    "resource": "websitePublic"
+  },
   "website.websitePages": {
     "expose": true,
     "auth": true,

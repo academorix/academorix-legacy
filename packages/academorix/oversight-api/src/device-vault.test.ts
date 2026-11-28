@@ -1,8 +1,13 @@
 import { describe, expect, it } from "vitest";
 
+import { ApiError } from "./core/errors";
 import {
+  DEVICE_EVENTS_STORAGE_KEY,
   DEVICE_OUTBOX_STORAGE_KEY,
   DeviceVaultError,
+  FOREIGN_UNSENT_DISCARDED,
+  reportPendingEvents,
+  stepUpIdOf,
   importDeviceKey,
   openDeviceOutbox,
   openEntry,
@@ -14,7 +19,7 @@ import {
   type VaultStorage,
 } from "./device-vault/index";
 import { createFixtureOversightApi } from "./fixture/index";
-import { isApiError } from "./index";
+import { DEVICE_AUDIT_EVENT_FIELDS, isApiError, type DeviceAuditEvent } from "./index";
 
 /* The inspector's offline outbox, encrypted at rest (IN-7). */
 
@@ -336,5 +341,131 @@ describe("getInspectorDeviceKey on sample data", () => {
     const { api } = await signedIn("analyst");
     const refused = await failure(() => api.getInspectorDeviceKey());
     expect(isApiError(refused, "permission_denied")).toBe(true);
+  });
+});
+
+/* The discard's audit event (ACA-862): one per discard, ids and counts only, sent once online. */
+describe("the discard's audit event", () => {
+  const ELEVATED = {
+    authLevel: "elevated" as const,
+    stepUpUntil: new Date(NOW.getTime() + 10 * 60_000).toISOString(),
+    serverNow: "2026-11-14T16:40:00+04:00",
+    sessionId: "ses_demo_inspector",
+  };
+
+  async function sharedPhone() {
+    const storage = memoryStorage();
+    const first = await given("off_1", 7);
+    const firstOutbox = openDeviceOutbox(storage, first, { now: () => NOW });
+    await firstOutbox.put("report", { s: 1 });
+    await firstOutbox.put("note", { s: 2 });
+    await openDeviceOutbox(storage, await given("off_3", 5), { now: () => NOW }).put("photo", {
+      s: 3,
+    });
+    const second = await given("off_2", 9);
+    const outbox = openDeviceOutbox(storage, second, { now: () => NOW });
+    await outbox.put("mine", ANSWER);
+    return { storage, outbox, second };
+  }
+
+  it("queues exactly one event with who, the step-up, how many, whose and the day", async () => {
+    const { storage, outbox } = await sharedPhone();
+    expect(outbox.pendingEvents()).toEqual([]);
+
+    expect(outbox.discardOthers(ELEVATED)).toBe(3);
+    const events = outbox.pendingEvents();
+    expect(events).toHaveLength(1);
+    expect(events[0]).toEqual({
+      event: FOREIGN_UNSENT_DISCARDED,
+      clientEventId: expect.stringMatching(/^dev_[A-Za-z0-9_-]{22}$/),
+      actorId: "off_2",
+      stepUpId: stepUpIdOf(ELEVATED),
+      count: 3,
+      officialIds: ["off_1", "off_3"],
+      deletionDay: "2026-11-14",
+    });
+    // No item field, no ciphertext, no key: the allowlist and nothing else.
+    expect(Object.keys(events[0]!).sort()).toEqual([...DEVICE_AUDIT_EVENT_FIELDS].sort());
+    expect(JSON.parse(storage.map.get(DEVICE_EVENTS_STORAGE_KEY)!)).toEqual(events);
+    expect(storage.map.get(DEVICE_EVENTS_STORAGE_KEY)).not.toContain(ANSWER.itemId);
+
+    // The step-up id names the session's step-up without carrying its handle.
+    expect(stepUpIdOf(ELEVATED)).toMatch(/^stp_[0-9a-f]{32}$/);
+    expect(stepUpIdOf(ELEVATED)).not.toContain(ELEVATED.sessionId);
+    expect(stepUpIdOf({ ...ELEVATED, stepUpUntil: NOW.toISOString() })).not.toBe(
+      stepUpIdOf(ELEVATED),
+    );
+
+    // Nothing left to discard: no second event. A refused discard queues none either.
+    expect(outbox.discardOthers(ELEVATED)).toBe(0);
+    await failure(async () => outbox.discardOthers(null));
+    expect(outbox.pendingEvents()).toHaveLength(1);
+  });
+
+  it("is sent once online by the official who discarded, then dropped", async () => {
+    const { storage, outbox, second } = await sharedPhone();
+    outbox.discardOthers(ELEVATED);
+    const [queued] = outbox.pendingEvents();
+
+    // Another official signed in on the phone does not send it: it is not theirs to report.
+    const third = openDeviceOutbox(storage, await given("off_3", 5), { now: () => NOW });
+    expect(third.pendingEvents()).toEqual([]);
+
+    // Offline: the send fails, the event stays for the next time.
+    const offline = await reportPendingEvents(outbox, async () => {
+      throw new ApiError("unavailable", "No connection.");
+    });
+    expect(offline).toEqual({ reported: 0, kept: 1 });
+    expect(openDeviceOutbox(storage, second, { now: () => NOW }).pendingEvents()).toEqual([queued]);
+
+    const sent: unknown[] = [];
+    const online = await reportPendingEvents(outbox, async (event) => {
+      sent.push(event);
+      return { clientEventId: event.clientEventId, auditId: "AUD-1", recorded: true };
+    });
+    expect(online).toEqual({ reported: 1, kept: 0 });
+    expect(sent).toEqual([queued]);
+    expect(outbox.pendingEvents()).toEqual([]);
+    expect(storage.map.has(DEVICE_EVENTS_STORAGE_KEY)).toBe(false);
+  });
+
+  it("drops an event the server will never take, and reaches the fixture's audit log", async () => {
+    const { outbox } = await sharedPhone();
+    outbox.discardOthers(ELEVATED);
+    const refused = await reportPendingEvents(outbox, async () => {
+      throw new ApiError("invalid_argument", "Unknown field.", [{ field: "x", message: "" }]);
+    });
+    expect(refused).toEqual({ reported: 0, kept: 0 });
+    expect(outbox.pendingEvents()).toEqual([]);
+
+    // End to end with the fixture: the inspector's own device key, a discard, one line.
+    const api = createFixtureOversightApi({ latencyMs: 0, authorityId: "auth_nysa" });
+    const officials = await api.demo!.listDemoOfficials();
+    const inspector = officials.find((o) => o.role === "inspector")!;
+    const colleague = officials.find((o) => o.role === "inspector" && o.id !== inspector.id)!;
+    const storage = memoryStorage();
+    await openDeviceOutbox(storage, await given(colleague.id, 3), { now: () => NOW }).put(
+      "report",
+      { s: 1 },
+    );
+    await api.demo!.signInAs({ officialId: inspector.id, idempotencyKey: "vault-sign-in" });
+    const mine = openDeviceOutbox(
+      storage,
+      await importDeviceKey(await api.getInspectorDeviceKey()),
+      {
+        now: () => NOW,
+      },
+    );
+    expect(mine.discardOthers(ELEVATED)).toBe(1);
+    const send = (event: DeviceAuditEvent) =>
+      api.reportDeviceEvent({ ...event, idempotencyKey: `vault-${event.clientEventId}` });
+    expect(await reportPendingEvents(mine, send)).toEqual({ reported: 1, kept: 0 });
+    const chairman = officials.find((o) => o.role === "chairman")!;
+    await api.demo!.signInAs({ officialId: chairman.id, idempotencyKey: "vault-chairman" });
+    const lines = (await api.listAuditEntries({ limit: 100 })).items.filter(
+      (line) => line.what.key === "foreign_unsent_discarded",
+    );
+    expect(lines).toHaveLength(1);
+    expect(lines[0]!.what.params).toEqual({ count: 1, day: "2026-11-14", officials: colleague.id });
   });
 });

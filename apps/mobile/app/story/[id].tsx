@@ -1,5 +1,6 @@
 import { useTrack } from "@academorix/analytics/native";
-import { isStoryAvailable, STORY_INTERVAL_MS } from "@academorix/domain";
+import type { BrandIllustrationName } from "@academorix/brand/illustrations";
+import { isStoryAvailable, slideWords, STORY_INTERVAL_MS } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import { Button } from "heroui-native";
@@ -32,11 +33,12 @@ import { ChromeIconButton } from "@/components/story/chrome";
 import { AlwaysDark } from "@/components/story/dark";
 import { ToneGlow } from "@/components/ui/tone-glow";
 import { useI18n, useScript } from "@/lib/i18n";
+import type { AcademorixMessageKey } from "@/lib/message";
 import { routeOn } from "@/lib/modules";
 import { arabicTextStyle } from "@/lib/typography";
 import { illustrationFor } from "@/walkthroughs/story-art";
 import { Illustration as BrandIllustration } from "@/components/brand/illustration";
-import { FIRST_TAB_STORIES, MOBILE_STORIES } from "@/walkthroughs/stories";
+import { FIRST_TAB_STORIES } from "@/walkthroughs/stories";
 import { useStories } from "@/walkthroughs/use-stories";
 
 /*
@@ -66,11 +68,11 @@ function StoryScreenBody() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const reduceMotion = useReducedMotion();
-  const { enabled, viewer, markSeen } = useStories();
+  const { enabled, viewer, markSeen, catalogue } = useStories();
   const offerPrimer = usePrimerOffer();
 
-  const story = id ? MOBILE_STORIES.get(id) : undefined;
-  const available = !!story && enabled && isStoryAvailable(MOBILE_STORIES, story, viewer);
+  const story = id ? catalogue.get(id) : undefined;
+  const available = !!story && enabled && isStoryAvailable(catalogue, story, viewer);
   const count = story?.slides.length ?? 1;
 
   const [index, setIndex] = useState(0);
@@ -234,9 +236,12 @@ function StoryScreenBody() {
   const slide = story.slides[index]!;
   const cta =
     slide.cta && routeOn(slide.cta.kind === "route" ? slide.cta.href : "") ? slide.cta : null;
-  const title = t(slide.title);
-  const body = t(slide.body);
-  const art = illustrationFor(slide.illustration);
+  // A platform tour's slide carries its own words and picture; a code story's come from the catalogues.
+  const words = slideWords(slide, (k) => t(k as AcademorixMessageKey));
+  const title = words.title;
+  const body = words.body;
+  const art =
+    (slide.picture as BrandIllustrationName | undefined) ?? illustrationFor(slide.illustration);
 
   const runCta = () => {
     if (!cta || cta.kind !== "route") return;
@@ -323,9 +328,11 @@ function StoryScreenBody() {
                 size="lg"
                 onPress={runCta}
                 testID="story.cta"
-                accessibilityLabel={t(cta.label)}
+                accessibilityLabel={cta.text ?? t(cta.label)}
               >
-                <Button.Label className="font-body-semibold">{t(cta.label)}</Button.Label>
+                <Button.Label className="font-body-semibold">
+                  {cta.text ?? t(cta.label)}
+                </Button.Label>
               </Button>
             ) : null}
             <Button

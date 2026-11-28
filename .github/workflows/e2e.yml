@@ -175,6 +175,16 @@ jobs:
           overwrite: true
           retention-days: 1
           if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        # How long the seed took, and each step: a few hundred bytes per run, kept a month, so the
+        # duration can be followed from train to train (the same line is in the job's log and summary).
+        if: always()
+        with:
+          name: e2e-seed-duration
+          path: ${{ runner.temp }}/seed-world-duration.json
+          overwrite: true
+          retention-days: 30
+          if-no-files-found: ignore
       - name: Backend log
         if: failure()
         run: |

@@ -9,9 +9,15 @@ Background and decisions: `docs/plans/encore-generator-study-2026-11.md` (the st
 `docs/standards/service-declaration.md` (the short standard and one worked example), ADR 0050 (amended 17 Nov 2026).
 The scripts' own tests are `tools/scripts/gen-service.test.mjs`.
 
-Status on the `feat/encore-gen-pilot-2026-11-16` branch: 12 services use it, none of them landed. By the lead's order of 17 Nov
-evening no existing service is converted before launch; the generator is for `academy/structure` (the pilot), for the services
-already on the branch, and for new services.
+Status on development (27 Nov 2026): 16 services are declared in `service.declaration.ts` and generated. Twelve came
+with the conversion bundle (`tools/scripts/codemods/conversions/`, replayed with `codemods/replay-conversion.mjs`,
+ACA-1573 and ACA-1729): `academy/attendance`, `academy/front-desk`, `academy/structure` (the pilot), `care/documents`,
+`coaching/wearables` and the seven platform services `forms`, `ocr`, `onboarding`, `person-registry`, `verification`,
+`wallet` and `webhooks`; `academy/competition`, `academy/facilities`, `coaching/development` and `insights/reports` were
+declared in their own lanes. The 17 Nov rule that no existing service is converted before launch no longer describes the
+tree: another service is converted by its own issue (a replayed patch or by hand, then `gen-service <svc> --check`), and
+new services start declared. Moving a declared service into `src/modules` is the member-standard wave
+(`tools/scripts/move-wave.mjs`), one service per commit.
 
 ## 1. How to declare a service
 

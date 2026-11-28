@@ -48,7 +48,7 @@ describe("DPA acceptance on the academy record (provisionTenant)", () => {
       dpaAcceptance: { version: DPA_VERSION, acceptedBy: "usr_dpafounder" },
     });
     const row = await rowOf(t.tenantId);
-    expect(row).toMatchObject({ dpaVersionAccepted: "v1.0", dpaAcceptedBy: "usr_dpafounder" });
+    expect(row).toMatchObject({ dpaVersionAccepted: "v1.0.1", dpaAcceptedBy: "usr_dpafounder" });
     expect(row.dpaAcceptedAt?.getTime()).toBeGreaterThanOrEqual(before - 1000);
     expect(row.dpaAcceptedAt?.getTime()).toBeLessThanOrEqual(Date.now() + 1000);
   });
@@ -95,7 +95,7 @@ describe("migration 65: the backfill", () => {
             dpaAcceptedBy: null,
           });
           expect(byId.get(recorded.tenantId)).toMatchObject({
-            dpaVersionAccepted: "v1.0",
+            dpaVersionAccepted: DPA_VERSION,
             dpaAcceptedBy: "usr_dpakept",
           });
           expect(byId.get(recorded.tenantId)?.dpaAcceptedAt?.getTime()).toBe(

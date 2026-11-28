@@ -14,6 +14,9 @@ export const SECURITY_ACTIONS = [
   "sign_in.refused",
   "session.revoked",
   "session.ended_by_policy",
+  // The member session lock (session-lock.ts): ids and the way only.
+  "session.locked",
+  "session.unlocked",
   "step_up.succeeded",
   "step_up.failed",
   "passkey.added",

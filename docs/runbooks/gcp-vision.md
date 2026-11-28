@@ -146,6 +146,8 @@ cd ~/Projects/figentra/products/academorix-legacy && gh variable set GCP_VISION_
 
 (and the same three with `PRODUCTION` / `academorix-prod`).
 
+IAM conditions (bootstrap and Terraform) use only `startsWith`, `endsWith`, `extract` and `==` on `resource.name`, e.g. `resource.name.extract("/jobs/{job}/") == "academorix-vision-gpu"`: IAM rejects `.contains()` / `.matches()` (the 28 Nov staging run stopped on it); the guard test is `ci/scripts/check-iam-conditions.test.mjs` (in `pnpm ci:scripts:test`).
+
 ### 3.1 Owner steps outside Terraform (production project)
 
 These protect children's footage at the project or organisation level, which the deploy identity is not
@@ -172,9 +174,10 @@ allowed to change:
 
 ## 4. Encore's runtime account (staging)
 
-`envs/staging.tfvars` leaves `encore_service_account` unset: the owner reads it from the project (Cloud Run →
-the Encore service → Security → Service account) and a one-line pull request sets it. Production's is already
-in `envs/production.tfvars` (`encore-47f7290a@academorix-prod.iam.gserviceaccount.com`).
+`envs/staging.tfvars` sets `encore_service_account` to `encore-c49a95df@academorix-staging.iam.gserviceaccount.com`
+(owner input, 28 Nov via the CTO), read from the project (Cloud Run → the Encore service `encore-0f0fb8ac` →
+Security → Service account). Production's is in `envs/production.tfvars`
+(`encore-47f7290a@academorix-prod.iam.gserviceaccount.com`).
 
 ## 5. Turning it on (one pull request per step, staging first)
 
@@ -185,10 +188,21 @@ in `envs/production.tfvars` (`encore-47f7290a@academorix-prod.iam.gserviceaccoun
    cd ~/Projects/figentra/products/academorix-legacy && gh variable set GCP_VISION_APPLY --repo academorix/academorix-legacy --body true
    ```
 
-3. Staging, in order, each a pull request reviewed on its plan: `encore_service_account`;
-   `enable_video_store`; `enable_registry` and `enable_models_bucket`; the CPU image pushed and the weights
-   uploaded (section 6); `worker_image`, `callback_url`, `weights_key`, `weights_sha256` and
-   `enable_worker_job`. Test with synthetic or licensed adult footage only.
+3. Staging (V6, CTO Vision track ACA-2506, 28 Nov): the switches are already set in `envs/staging.tfvars`, in
+   two stages, because an image can only be pushed once its registry exists. While an input is missing,
+   `ci.sh ready staging` names it and CI skips the plan with a notice (no red check).
+   - **Stage 1 (on):** `enable_video_store`, `enable_registry`, `enable_models_bucket`, `enable_gpu_registry`,
+     with `callback_url`, `detector_weights`, `weights_key` and `weights_sha256` already set, and the one owner
+     input, `encore_service_account` (section 4), in since 28 Nov: `ci.sh ready staging` passes.
+   - **Stage 2:** push the CPU and GPU images, upload the weights (section 6), then one pull request sets
+     `worker_image` and `gpu_worker_image` (by digest; a tag is refused by validation and by `ci.sh ready`),
+     `enable_worker_job = true` and `enable_gpu_job = true`.
+   - The callback secret is the Encore secret `VideoWorkerCallbackSecret` (output `callback_secret_name`). The
+     owner sets or confirms its value for the `staging-gcp` environment in Encore Cloud (Encore listed values
+     for three environments on 28 Nov; which ones was not read). It is never in a file, a tfvars, the state or
+     a job.
+
+   Test with synthetic or licensed adult footage only.
 4. Production, only after the owner has signed the video DPIA (Doha only): `assessment_signed = true`, then
    the same switches in the same order. Every production apply waits for the owner's `/approve`.
 5. `enable_eval_bucket` goes on with the evaluation job (G-12), under its own consent purpose and DPIA row.
@@ -202,18 +216,41 @@ The app keeps the fake runner and fake storage until its own flags change (`vide
 
 ## 6. Detector weights (owner)
 
-The generic RF-DETR Small weights (Apache-2.0, COCO; phase-1 report section 4) only. Download them from
-the upstream release, check the SHA-256, record it in `docs/policies/third-party-models.md`, then upload with
-the owner's own rights:
+The generic RF-DETR Small weights (Apache-2.0, COCO; phase-1 report section 4) only: the worker's weights
+register record `rfdetr-small-coco` (`workers/video-analysis/worker/detectors/weights.py`, ADR 0073), whose
+SHA-256 is `d81979a9213a2109345158ce9232668df4c1ae52e9b8db3f2ec0a8cbad959b33`. Download the file from the
+register's source URL, check that the SHA-256 matches, record it in `docs/policies/third-party-models.md`,
+then upload with the owner's own rights:
 
 ```bash
 cd ~/Projects/figentra/products/academorix-legacy && sha256sum rf-detr-small.pth
-cd ~/Projects/figentra/products/academorix-legacy && gcloud storage cp rf-detr-small.pth gs://academorix-staging-vision-models/models/rf-detr-small/rf-detr-small.pth --project academorix-staging
+cd ~/Projects/figentra/products/academorix-legacy && gcloud storage cp rf-detr-small.pth gs://academorix-staging-vision-models/models/rfdetr-small-coco/rf-detr-small.pth --project academorix-staging
 ```
 
-`weights_key = "models/rf-detr-small/rf-detr-small.pth"` and the checksum go in the tfvars. A later swap
-(v3, trained on footage we hold rights to) is one line plus an evaluation. The football fine-tunes stay on
-the owner's Mac.
+The config is already in `envs/staging.tfvars`: `detector_weights = "rfdetr-small-coco"`,
+`weights_key = "models/rfdetr-small-coco/rf-detr-small.pth"` (the register's object key) and
+`weights_sha256` (the register's SHA-256). Both jobs get them as `ACADEMORIX_DETECTOR_WEIGHTS`, `WEIGHTS_KEY`
+and `WEIGHTS_SHA256`, with `WEIGHTS_BUCKET` the Doha models bucket, `WEIGHTS_STORE=gcs` and
+`VIDEO_RUNNER=cloudrun`. The worker hashes the fetched file and stops with `weights_mismatch` before it reads
+any video when it differs. A later swap (v3, trained on footage we hold rights to) is one register record,
+three tfvars lines and an evaluation. The football fine-tunes stay on the owner's Mac.
+
+### Worker changes for V2 (TODO; the worker code is on `feat/vision-engine-phase2-2026-11-27`)
+
+This root sets the config only. The engine branch already fetches the weights from GCS when
+`WEIGHTS_STORE=gcs` and compares their SHA-256 with `WEIGHTS_SHA256` before any video (`batch.py`,
+`_fetch_weights`). V2 adds, in `workers/video-analysis/worker/batch.py` `Settings.from_env` (with tests in
+`tests/test_batch.py`):
+
+1. Refuse to start (`SystemExit`) when `WEIGHTS_SHA256` differs from the register record's `sha256` for
+   `ACADEMORIX_DETECTOR_WEIGHTS`, or `WEIGHTS_KEY` differs from its `object_key`: config and register must
+   name the same file, so a tfvars edit alone can never swap the weights.
+2. Read `VIDEO_SOURCE=signed-url` (GPU job): take the video only through the presigned GET the API answers
+   in `start`, never through the job's own identity.
+3. Read `VIDEO_SCRATCH_DIR` (GPU job, `/scratch`, in-memory volume) as the work root for the video copy, and
+   delete it in a `finally` at the end of every attempt, success or failure.
+4. Log `VISION_PROCESSING_REGION` in the `complete` call's metadata (no personal data), so the disclosure
+   ("Analysed on secure servers in the EU", or the US fallback) can be shown per job.
 
 ## 7. Unverified (check on the first staging apply)
 
@@ -299,6 +336,24 @@ disk, and the GPU account's only video grant is `objectCreator` on `derived/`.
 Needed outside this root: the GCS adapter (G-1) mints V4 signed URLs as Encore's runtime account, which
 needs `iam.serviceAccounts.signBlob` on itself when it has no key (owner step below, **unverified** whether
 Encore already has it); the engine branch reads `VIDEO_SOURCE=signed-url` and deletes `/scratch` at the end.
+
+### The EU image repository holds code only (CTO ruling 27 Nov 2026)
+
+The Artifact Registry repository `academorix-vision-gpu` in `europe-west4` holds the GPU worker image and
+nothing else: **code only, no footage, no model weights, no personal data**. Weights are downloaded at job
+start from the Doha models bucket (SHA-256 checked); footage only ever reaches the job as the one signed URL
+above, into RAM. The guard is on the engine branch (`feat/vision-engine-phase2-2026-11-27`):
+`workers/video-analysis/.dockerignore` keeps footage (`*.mp4`, `*.mov`, `*.mkv`, clips, samples), weights
+(`*.pt`, `*.pth`, `*.onnx`, `models/`, `weights/`), data and every `.env*` file out of each worker image's
+build context, and `workers/video-analysis/tests/test_build_context.py` fails if any of them could reach
+`docker build` or a Dockerfile copies more than code. The image is built from
+`workers/video-analysis/Dockerfile.gpu`.
+
+Engine notes for this section: the GPU worker reads `VIDEO_SOURCE=signed-url` and `VIDEO_SCRATCH_DIR=/scratch`
+(baked into `Dockerfile.gpu` too); the signed GET URL it gets at `start` lives 15 minutes; it uploads
+`result.json` (and a clip job's named MP4s) through the API's signed PUT URLs to the job's outputs in Doha,
+so the GPU account's own `objectCreator` grant on `derived/` is not used by the engine today; and every
+entry under `/scratch` is deleted in a `finally`, on success, failure and SIGTERM.
 
 ### The job (Google's docs, read 27 Nov 2026)
 

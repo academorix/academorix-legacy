@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { stegaClean } from "next-sanity";
 import { notFound } from "next/navigation";
 
+import { PrivacyLeadContact } from "./util/privacy-lead";
 import { TranslationNotice } from "./util/translation-notice";
 import { DEFAULT_LOCALE, LOCALE_META, isLocale, localePath, type Locale } from "@/lib/i18n/locale";
 import {
@@ -16,6 +17,7 @@ import {
 import { breadcrumbLd, organizationId, webPageKind, webPageLd } from "@/lib/marketing/ld";
 import { docMetadata } from "@/lib/marketing/seo";
 import { SITE_NAME, SITE_URL, absoluteUrl } from "@/lib/marketing/site";
+import { PRODUCT_PREFIX, productAreas } from "@/lib/marketing/content/product-areas";
 import { noticeKind } from "@/lib/marketing/translation-notice";
 
 import { DocPage } from "./doc-page";
@@ -24,7 +26,8 @@ import { JsonLd } from "./util/json-ld";
 /**
  * A document in a locale. A pending translation shows a notice (`noticeKind`): an approved legal
  * document not final in the locale "Translation pending. The English version prevails.", any other
- * legal document "Pending legal review", otherwise "Translation pending".
+ * legal document "Pending legal review", otherwise "Translation pending". The privacy policy ends
+ * with the platform's Privacy Lead contact once an operator set one (ACA-2014).
  */
 export function LocalizedDocPage({ doc, locale }: { doc: AnyDoc; locale: Locale }) {
   const notice = locale !== DEFAULT_LOCALE && doc.translationPending;
@@ -32,6 +35,7 @@ export function LocalizedDocPage({ doc, locale }: { doc: AnyDoc; locale: Locale 
     <>
       {notice ? <TranslationNotice kind={noticeKind(doc)} locale={locale} /> : null}
       <DocPage doc={doc} locale={locale} />
+      {doc._type === "legal" && doc.slug === "privacy" ? <PrivacyLeadContact /> : null}
       <DocPageLd doc={doc} locale={locale} />
       {doc._type === "page" ? null : <DocBreadcrumbLd doc={doc} locale={locale} />}
     </>
@@ -147,19 +151,9 @@ export function collectionRoute(type: Exclude<DocType, "page">) {
   };
 }
 
-/** Slug of the `page` document served at `/product/<area>`: `product-<area>`. */
-export const PRODUCT_PREFIX = "product-";
-
-/** The product tour areas that have a page document (`/product/<area>`), for a locale. */
-export async function productAreas(locale: Locale): Promise<string[]> {
-  return (await getAll("page", locale))
-    .filter(
-      (d) =>
-        d.slug.startsWith(PRODUCT_PREFIX) &&
-        d.path === `/product/${d.slug.slice(PRODUCT_PREFIX.length)}`,
-    )
-    .map((d) => d.slug.slice(PRODUCT_PREFIX.length));
-}
+// The product areas are data (`lib/marketing/content/product-areas.ts`): the share image reads them
+// without this page renderer.
+export { PRODUCT_PREFIX, productAreas };
 
 /** Route exports for `/product/[slug]`: one `page` document per part of the platform. */
 export function productRoute() {

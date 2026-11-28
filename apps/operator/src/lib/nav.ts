@@ -32,6 +32,7 @@ export type NavIcon =
   | "words"
   | "templates"
   | "ai"
+  | "tours"
   | "website";
 
 export interface NavItem {
@@ -235,6 +236,9 @@ export const NAV_SECTIONS: readonly NavSection[] = [
         icon: "policies",
       },
       { id: "releases", to: "/releases", labelKey: "ops.nav.releases", icon: "releases" },
+      // Tours (stories, What's new, the welcome tour): every operator reads, `platform_config` changes
+      // (the screens hide the controls, the server refuses).
+      { id: "tours", to: "/tours", labelKey: "ops.nav.tours", icon: "tours" },
       {
         id: "announcements",
         to: "/announcements",

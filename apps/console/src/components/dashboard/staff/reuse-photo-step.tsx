@@ -1,5 +1,6 @@
 import type { StaffPhotoElsewhere } from "@academorix/api";
 import { useReuseMyStaffPhoto, useStaffPhotosElsewhere } from "@academorix/api/react";
+import { STAFF_PHOTO_REUSE_CONSENT_VERSION } from "@academorix/domain";
 import { Button } from "@heroui/react";
 import { useState } from "react";
 
@@ -14,7 +15,9 @@ import { ConfirmDialog } from "../crud";
  * memberships only). "Use this photo" opens the consent sentence naming both academies; on "I
  * agree" a fresh copy arrives here as a WAITING photo for this academy's review. Nothing shows
  * when there is nothing to reuse. Only the person ever sees or starts this: no reviewer or admin
- * screen has it.
+ * screen has it. "I agree" sends the version of the wording this screen showed
+ * (`console.staffPhoto.reuse.consentBody`); the server refuses another one, and its message asks
+ * the person to read the current wording again.
  */
 export function ReusePhotoStep({ disabled }: { disabled?: boolean }) {
   const t = useT();
@@ -27,7 +30,11 @@ export function ReusePhotoStep({ disabled }: { disabled?: boolean }) {
   const agree = async () => {
     if (!picked) return;
     try {
-      await reuse.mutateAsync({ fromAcademyId: picked.academyId, consent: true });
+      await reuse.mutateAsync({
+        fromAcademyId: picked.academyId,
+        consent: true,
+        consentVersion: STAFF_PHOTO_REUSE_CONSENT_VERSION,
+      });
       notify.success(t("console.staffPhoto.reuse.done"));
       setPicked(null);
     } catch (e) {

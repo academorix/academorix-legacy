@@ -1,8 +1,16 @@
-import { CHANGELOG_PATH, WHATS_NEW_ID, whatsNewDue, type ReleaseNote } from "@academorix/domain";
-import { useFlag } from "@academorix/api/react";
+import {
+  CHANGELOG_PATH,
+  RELEASE_NOTES,
+  WHATS_NEW_ID,
+  mergePlatformReleases,
+  slideWords,
+  whatsNewDue,
+  type ReleaseNote,
+} from "@academorix/domain";
+import { useFlag, usePlatformGuides } from "@academorix/api/react";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { Button, Modal } from "@heroui/react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { useI18n } from "@/lib/i18n";
 import { landingUrl } from "@/lib/landing";
@@ -25,18 +33,25 @@ export function WhatsNewHost() {
   const enabled = useFlag("walkthroughs");
   const { ready, seen, markSeen, accountCreatedAt } = useConsoleTours();
   const [note, setNote] = useState<ReleaseNote | null>(null);
+  // The release notes Ops manages laid over the code's (`/assistant/guides/platform`; an error leaves the code's).
+  const platform = usePlatformGuides("console", enabled);
+  const platformTours = platform.data?.tours;
+  const notes = useMemo(
+    () => mergePlatformReleases(RELEASE_NOTES, platformTours, { app: "console", locale }),
+    [platformTours, locale],
+  );
 
   useEffect(() => {
     if (!enabled || !ready || note) return;
     // A release that shipped before the account was made is not news (ACA-2229).
-    const due = whatsNewDue("console", seen, accountCreatedAt);
+    const due = whatsNewDue("console", seen, accountCreatedAt, notes);
     if (!due) return;
     // After a first-visit story has had its chance (it opens at 900 ms).
     const timer = window.setTimeout(() => {
       if (!blocked()) setNote(due);
     }, 1500);
     return () => window.clearTimeout(timer);
-  }, [enabled, ready, seen, accountCreatedAt, note]);
+  }, [enabled, ready, seen, accountCreatedAt, note, notes]);
 
   if (!note) return null;
   const close = () => {
@@ -57,12 +72,15 @@ export function WhatsNewHost() {
           </Modal.Header>
           <Modal.Body>
             <ul className="flex flex-col gap-4">
-              {note.items.console.map((i) => (
-                <li key={i.title} className="space-y-1">
-                  <h3 className="font-semibold">{t(key(i.title))}</h3>
-                  <p className="text-muted">{t(key(i.body))}</p>
-                </li>
-              ))}
+              {note.items.console.map((i) => {
+                const words = slideWords(i, (k) => t(key(k)));
+                return (
+                  <li key={`${i.title}|${words.title}`} className="space-y-1">
+                    <h3 className="font-semibold">{words.title}</h3>
+                    <p className="text-muted">{words.body}</p>
+                  </li>
+                );
+              })}
             </ul>
           </Modal.Body>
           <Modal.Footer className="flex-wrap justify-between gap-2">

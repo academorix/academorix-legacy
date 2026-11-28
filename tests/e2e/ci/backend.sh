@@ -3,7 +3,8 @@
 # once per workflow run, and restore it into every row's own database.
 #
 #   backend.sh start         unlink the app, start `encore run` in the background, wait for GET /health
-#   backend.sh seed          POST /dev/seed-world (15-30 minutes) and print its steps and coverage
+#   backend.sh seed          load the demo world (15-30 minutes: start the run, poll its status, no long
+#                            request; tools/scripts/seed-world.sh) and print its steps, coverage and duration
 #   backend.sh dump DIR      write every database's rows to DIR (one custom-format file per database)
 #   backend.sh restore DIR   replace the rows of a freshly started backend with the dump (about a minute);
 #                            exit 3 = nothing to restore (the caller fails; a row never seeds by itself)
@@ -201,30 +202,20 @@ cmd_cleanup() {
 
 cmd_seed() {
   : "${ACADEMORIX_DEMO_PASSWORD:?the demo password is not set}"
-  local body out started rc code took
-  body="$(node -e 'process.stdout.write(JSON.stringify({demoPassword: process.env.ACADEMORIX_DEMO_PASSWORD}))')"
-  # /dev/seed-world is the full demo world every service holds (what staging gets, what
-  # `pnpm seed:dev` loads); the older /dev/seed fills tenancy and identity only, so personas
-  # were missing and the console shell never opened. It answers once the whole world is in:
-  # 15-30 minutes here, so a 45-minute budget (curl exit 28 = no answer within it).
+  local out
+  # The full demo world every service holds (what staging gets, what `pnpm seed:dev` loads); the
+  # older /dev/seed fills tenancy and identity only, so personas were missing and the console shell
+  # never opened. It takes 15-30 minutes, longer than one request may stay open (curl exit 52,
+  # an empty reply at about 600 s, with the backend still seeding), so tools/scripts/seed-world.sh
+  # starts the run (POST /dev/seed-world/start) and polls its status. It prints the seed's
+  # duration and keeps it, with every step's seconds, in $TMP/seed-world-duration.json (the
+  # workflow uploads it); the password goes on stdin, never into an argument.
   out="$TMP/seed-world.json"
-  started=$SECONDS
-  set +e
-  # The JSON (it holds the demo password) goes to curl on STDIN (`--data-binary @-`), never as a command argument:
-  # an argument is visible to every user of the runner in `ps` and /proc/<pid>/cmdline. `printf` is a shell
-  # builtin, so the value is not on any process's command line either.
-  code="$(printf '%s' "$body" | curl -sS -o "$out" -w '%{http_code}' --max-time 2700 -X POST "$API_URL/dev/seed-world" \
-    -H 'content-type: application/json' --data-binary @-)"
-  rc=$?
-  set -e
-  took=$(((SECONDS - started) / 60))
-  if [ "$rc" -ne 0 ]; then
-    echo "::error::POST /dev/seed-world: curl exit $rc after ${took} min"; tail -n 60 "$LOG"; return 1
+  if ! API_URL="$API_URL" SEED_RESULT_OUT="$out" SEED_DURATION_OUT="$TMP/seed-world-duration.json" \
+    bash "$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)/tools/scripts/seed-world.sh"; then
+    tail -n 60 "$LOG"
+    return 1
   fi
-  case "$code" in
-    2*) echo "seeded in ${took} min" ;;
-    *) echo "::error::POST /dev/seed-world answered $code after ${took} min: $(head -c 2000 "$out")"; return 1 ;;
-  esac
   # The steps and the coverage line, as `pnpm seed:dev` prints them. A failed step or an
   # empty table is a warning: the specs that need the missing rows fail with their own names.
   # shellcheck disable=SC2016 # JavaScript, not shell: its ${…} must not expand

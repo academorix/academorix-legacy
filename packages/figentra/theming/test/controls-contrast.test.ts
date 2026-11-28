@@ -12,7 +12,9 @@ import { baselineTokens, contrastRatio, toOklch, type ColorMode, type Oklch } fr
  *   --key-edge-danger  a red key's edge: the key's boundary (its edge or its red face, whichever is
  *                      stronger) holds 3:1 on the card; the dark edge alone is about 2:1, so it is
  *                      the red face that carries it there
- *   --lit-edge         a selected choice's edge: 3:1 on the accent-soft fill it rings
+ * `--lit-edge` (a selected choice's ring) is not a key edge: since the owner test round of 27 Nov it is
+ * an accent tint a little stronger than its fill (ui.md "Selected / current"), and the weight carries
+ * the choice too; test/selected-ring.test.ts holds it.
  */
 
 const MIN = 3;
@@ -69,11 +71,5 @@ describe("controls.css key edges hold 3:1", () => {
         contrastRatio(toOklch(t.danger!), card),
       );
       expect(boundary, "a red key's boundary on the card").toBeGreaterThanOrEqual(MIN);
-
-      const lit = resolve(v["lit-edge"]!, t);
-      expect(
-        contrastRatio(lit, toOklch(t["accent-soft"]!)),
-        "lit edge on accent-soft",
-      ).toBeGreaterThanOrEqual(MIN);
     });
 });

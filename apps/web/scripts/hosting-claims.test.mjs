@@ -29,7 +29,6 @@ const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const C = "../lib/marketing/content";
 const { LOCAL_DOCS, LOCAL_NAVIGATION, LOCAL_SITE_SETTINGS } = await import(`${C}/local.ts`);
 const { translate } = await import(`${C}/translate.ts`);
-const { SAFETY_PAGES, SAFETY_HOME_SECTION } = await import(`${C}/docs/safety.ts`);
 const { AR } = await import(`${C}/ar/index.ts`);
 const { RU } = await import(`${C}/ru/index.ts`);
 
@@ -162,7 +161,7 @@ test("no translation in the twelve JSON languages names the UAE where its Englis
 });
 
 const NOT_STATED = "Not stated in our DPA";
-const ANNEX_C = readFileSync(join(WEB, "../../docs/legal/v1.0/dpa.en.md"), "utf8")
+const ANNEX_C = readFileSync(join(WEB, "../../docs/legal/v1.0.1/dpa.en.md"), "utf8")
   .split("## 17. Annex C")[1]
   .split("## 18.")[0];
 /** The locations DPA v1.0 Annex C states, by provider (no other provider has one). */
@@ -216,10 +215,11 @@ test("the Trust centre names each sub-processor as Annex C does, with a location
 /**
  * Every public page that puts a provider next to a location (`provider` / `vendor` / `providers`
  * beside `location` / `region` / `where` / `providerRegion`) states one only where Annex C does
- * (ACA-2163). Scanned: the snapshot (every document, so the trust centre, /trust/data-residency
- * and any later page), plus the safety page set (`docs/safety.ts`), whose own trust page the land
- * redesign shadows in the snapshot but which is still public content. Arabic and Russian are held
- * through their dictionaries: an unstated provider's location translates to a non-statement.
+ * (ACA-2163). Scanned: the snapshot, which is all the site and the seed serve (every document as
+ * `local.ts` merges it, so the trust centre, /trust/data-residency and any later page, plus the
+ * navigation and the site settings). A document the redesign replaced by slug is not in it and is
+ * not public. Arabic and Russian are held through their dictionaries: an unstated provider's
+ * location translates to a non-statement.
  */
 const NO_LOCATION = new Set([NOT_STATED, "To be confirmed"]);
 /** Annex C's words for a provider as pages name it ("Anthropic (Claude API)", "Twilio, Unifonic"). */
@@ -262,34 +262,31 @@ export function unstatedLocations(docs, dict = null) {
   for (const [id, doc] of docs) visit(doc, id, "");
   return found;
 }
-const publicDocs = () => [
-  ...snapshot(),
-  ...SAFETY_PAGES.map((d) => [`safety:${d._type}-${d.slug}`, d]),
-  ["safety:home-section", SAFETY_HOME_SECTION],
-];
+const publicDocs = () => snapshot();
+/** The trust centre's sub-processor rows (the table the guard must reach). */
+const subProcessorRows = (trust) =>
+  trust.sections.find((s) => s._type === "subProcessorTable").groups.flatMap((g) => g.rows);
 
 test("every public page states a provider location only where Annex C does", () => {
   for (const name of Object.keys(STATED_AS)) assert.ok(STATED[name], `${name}: not in STATED`);
   for (const [locale, dict] of Object.entries(LOCALES))
     assert.deepEqual(unstatedLocations(publicDocs(), dict), [], locale);
-  // the scan reaches the safety page's table (it is not shadowed out of the guard)
-  const safety = SAFETY_PAGES.flatMap((d) => d.sections).find((s) => s._type === "subProcessors");
+  // the scan reaches the trust centre's sub-processor table, Resend's row among them
+  const trust = publicDocs().find(([id]) => id === "page-trust")?.[1];
   assert.ok(
-    safety?.rows.some((r) => r.vendor === "Resend"),
-    "safety page sub-processors scanned",
+    trust && subProcessorRows(trust).some((r) => r.provider === "Resend"),
+    "trust centre sub-processors scanned",
   );
 });
 
-test("the guard fails on an unstated Resend location planted on the safety page", () => {
-  const planted = structuredClone(SAFETY_PAGES);
-  const row = planted
-    .flatMap((d) => d.sections)
-    .find((s) => s._type === "subProcessors")
-    .rows.find((r) => r.vendor === "Resend");
-  row.region = "United States (account data and logs); sent from Ireland (eu-west-1)";
-  const found = unstatedLocations(planted.map((d) => [`safety:${d.slug}`, d]));
+test("the guard fails on an unstated Resend location planted on the public trust centre", () => {
+  const planted = publicDocs().map(([id, doc]) => [id, structuredClone(doc)]);
+  const trust = planted.find(([id]) => id === "page-trust")[1];
+  const row = subProcessorRows(trust).find((r) => r.provider === "Resend");
+  row.location = "United States (account data and logs); sent from Ireland (eu-west-1)";
+  const found = unstatedLocations(planted);
   assert.equal(found.length, 1);
-  assert.match(found[0], /Resend @ United States/);
+  assert.match(found[0], /^page-trust .*: Resend @ United States/);
 });
 
 const files = (dir) =>

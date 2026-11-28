@@ -34,6 +34,7 @@ const SERVICES = [
   "comms/marketing",
   "comms/messaging",
   "coaching/development",
+  "coaching/mediaday",
   "coaching/studio",
   "coaching/studio-sync",
   "coaching/wearables",

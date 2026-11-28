@@ -7,23 +7,28 @@ import { describe, expect, it } from "vitest";
 
 /*
  * An in-app acceptance (ACA-2165) records the SHA-256 of the exact text the signer was shown. The
- * hashes live in `@academorix/domain` (LEGAL_DOCUMENTS); this keeps them equal to the approved source
- * files, so an edit of a legal text without a new hash (or a new version) fails here.
+ * hashes live in `@academorix/domain` (LEGAL_DOCUMENTS), for every version (v1.0 frozen, v1.0.1
+ * current); this keeps each equal to its version's approved source file, so an edit of a legal text
+ * without a new hash (or a new version) fails here.
  */
-const LEGAL = join(__dirname, "../../../docs/legal/v1.0");
+const LEGAL = join(__dirname, "../../../docs/legal");
 const FILE = { terms: "terms", dpa: "dpa", privacy_notice: "privacy" } as const;
+const fileOf = (kind: string): string | null =>
+  kind === "terms" || kind === "dpa" || kind === "privacy_notice" ? FILE[kind] : null;
 
 describe("the legal documents an acceptance names", () => {
-  it("each hash is the SHA-256 of the approved source file", () => {
+  it("each hash is the SHA-256 of its version's approved source file", () => {
     const checked = LEGAL_DOCUMENTS.filter((d) => d.kind !== "founding_agreement");
-    expect(checked.length).toBe(6);
+    expect(checked.length).toBe(12);
+    expect([...new Set(checked.map((d) => d.version))]).toEqual(["1.0", "1.0.1"]);
     for (const d of checked) {
-      const bytes = readFileSync(
-        join(LEGAL, `${FILE[d.kind as keyof typeof FILE]}.${d.locale}.md`),
-      );
-      expect(createHash("sha256").update(bytes).digest("hex"), `${d.kind}.${d.locale}`).toBe(
-        d.sha256,
-      );
+      const file = fileOf(d.kind);
+      if (file === null) throw new Error(`no approved source file for ${d.kind}`);
+      const bytes = readFileSync(join(LEGAL, `v${d.version}`, `${file}.${d.locale}.md`));
+      expect(
+        createHash("sha256").update(bytes).digest("hex"),
+        `v${d.version} ${d.kind}.${d.locale}`,
+      ).toBe(d.sha256);
     }
   });
 });

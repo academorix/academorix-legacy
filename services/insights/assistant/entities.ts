@@ -1,7 +1,13 @@
 import { publicIdPk, publicIdRef, tenantColumns, tenantFilters } from "@academorix/db";
 import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
 
-import type { StoryCard, StoryConsentCheck, StoryMediaRef } from "@academorix/domain";
+import type {
+  PlatformTourRelease,
+  PlatformTourSlide,
+  StoryCard,
+  StoryConsentCheck,
+  StoryMediaRef,
+} from "@academorix/domain";
 
 import type { AssistantBlockWire, GuideWire } from "./blocks";
 import type { DraftChecks } from "./checks";
@@ -10,8 +16,9 @@ import type { DraftChecks } from "./checks";
  * assistant's tables: interest capture (migrations/1_assistant.up.sql), AI drafts + feedback
  * (2_ai_drafts.up.sql), saved conversations (4_assistant_threads.up.sql), scheduled workflow
  * opt-ins and runs (5_workflow_runs.up.sql), outside assistant consents (7_connector_grants.up.sql),
- * saved AI guides (9_saved_guides.up.sql), Match Day reports (10_match_reports.up.sql) and auto
- * story drafts (11_story_drafts.up.sql).
+ * saved AI guides (9_saved_guides.up.sql), Match Day reports (10_match_reports.up.sql), auto
+ * story drafts (11_story_drafts.up.sql) and the platform tours Ops manages (15_platform_guides.up.sql;
+ * GLOBAL by design, no tenant column: access is code-enforced in guides-platform.ts).
  */
 
 const ts = () => p.datetime().columnType("timestamptz");
@@ -219,6 +226,31 @@ export const AssistantSavedGuideRow = defineEntity({
   },
 });
 
+/** Platform tours (15_platform_guides.up.sql): one row per tour an operator changed or adopted; no row = the app's own tour. */
+export const AssistantPlatformGuideRow = defineEntity({
+  name: "AssistantPlatformGuideRow",
+  tableName: "assistant_platform_guides",
+  properties: {
+    id: p.text().primary(),
+    /** story | whats_new | welcome */
+    kind: p.text(),
+    /** console | mobile */
+    app: p.text(),
+    surface: p.text(),
+    version: p.integer(),
+    module: p.text().nullable(),
+    audience: p.json<string[]>(),
+    sortOrder: p.integer(),
+    enabled: p.boolean(),
+    href: p.text().nullable(),
+    release: p.json<PlatformTourRelease>().nullable(),
+    slides: p.json<PlatformTourSlide[]>(),
+    updatedBy: publicIdRef("user").nullable(),
+    createdAt: ts(),
+    updatedAt: ts(),
+  },
+});
+
 /** Match Day M2 (10_match_reports.up.sql): one per-role match report; families read it only once a coach approved it. */
 export const MatchReportRow = defineEntity({
   name: "MatchReportRow",
@@ -305,6 +337,7 @@ export const ENTITIES = [
   AssistantWorkflowRunRow,
   AssistantConnectorGrantRow,
   AssistantSavedGuideRow,
+  AssistantPlatformGuideRow,
   MatchReportRow,
   StoryDraftRow,
 ];

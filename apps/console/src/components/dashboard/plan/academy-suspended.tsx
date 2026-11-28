@@ -36,7 +36,7 @@ export function SuspendedGate({ children }: { children: ReactNode }) {
       action={
         <Button
           variant="secondary"
-          onPress={() => void signOut().then(() => navigate("/signed-out", { replace: true }))}
+          onPress={() => void signOut().then(() => navigate("/sign-in", { replace: true }))}
         >
           {t("console.shell.signOut")}
         </Button>

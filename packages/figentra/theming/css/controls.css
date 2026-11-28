@@ -9,7 +9,12 @@
 [data-theme="light"] {
   --key-edge: var(--keyline);
   --key-edge-danger: color-mix(in oklab, var(--danger) 63%, oklch(0 0 0));
-  --lit-edge: var(--mark);
+  /* The selected / current ring (ui.md "Selected / current", owner test 27 Nov 2026): an accent TINT, the
+     accent at low strength mixed into the fill it rings, a little stronger than that fill; never dark or
+     neutral. A segment's thumb is the academy's own pair (a colour preset leaves it, compute.ts
+     NOT_NEUTRAL), so its ring mixes the academy's accent (`chart-accent`) into `segment`. */
+  --lit-edge: color-mix(in oklab, var(--accent) 50%, var(--accent-soft));
+  --segment-lit-edge: color-mix(in oklab, var(--chart-accent) 50%, var(--segment));
   --glow: color-mix(in oklab, var(--accent-soft) 42%, transparent);
   --glow-strong: color-mix(in oklab, var(--accent-soft) 80%, transparent);
   --knob: var(--surface);
@@ -18,7 +23,8 @@
 [data-theme="dark"] {
   --key-edge: color-mix(in oklab, var(--accent) 55%, oklch(0 0 0));
   --key-edge-danger: color-mix(in oklab, var(--danger) 62%, oklch(0 0 0));
-  --lit-edge: color-mix(in oklab, var(--accent) 82%, oklch(0 0 0));
+  --lit-edge: color-mix(in oklab, var(--accent) 40%, var(--accent-soft));
+  --segment-lit-edge: color-mix(in oklab, var(--chart-accent) 40%, var(--segment));
   --glow: color-mix(in oklab, var(--accent-soft) 38%, transparent);
   --glow-strong: color-mix(in oklab, var(--accent-soft) 70%, transparent);
   --knob: var(--foreground);
@@ -150,13 +156,13 @@
     box-shadow: none;
     padding: 0;
   }
-  /* THEME-S (lead, 19 Nov): the chosen item is the shared `segment` fill with its one edge
-     (`segment-edge`), because the fill alone is 1.12:1 (light) / 1.02:1 (dark) on the track; the
-     edge is 3.38:1 / 3.18:1. Weight still marks it too. */
+  /* The chosen item is the shared `segment` fill with one 1 px inset ring in the accent tint
+     (`--segment-lit-edge`; owner test 27 Nov 2026 replaced THEME-S's dark `segment-edge` line). The
+     weight and the accent-soft foreground mark it too, so it is never colour alone. */
   .segment__indicator,
   .segment__indicator--ghost {
     background-color: var(--segment);
-    box-shadow: inset 0 0 0 1px var(--segment-edge);
+    box-shadow: inset 0 0 0 1px var(--segment-lit-edge);
     transition-duration: 200ms;
   }
   /* L9: the group's own edge is enough; no line between unchosen segments. */
@@ -201,7 +207,7 @@
     height: 100%;
     border-radius: var(--radius, 4px);
     background-color: var(--accent-soft);
-    box-shadow: none;
+    box-shadow: inset 0 0 0 1px var(--lit-edge);
     transition-duration: 200ms;
   }
   .tabs .tabs__tab {

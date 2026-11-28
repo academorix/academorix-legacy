@@ -756,6 +756,15 @@ describe("D6: pay as you go owed while the academy was paused is held for staff"
     let ex = await exceptionsOf(w, b.booking);
     expect(ex).toHaveLength(1);
     expect(ex[0]).toMatchObject({ kind: "payg_held", status: "open" });
+    // CN-23 (N6-5): the queue also says the price with the VAT the invoice will add (never less than the price before VAT).
+    const queue = await commerce.listEntitlementExceptions({}, { authData: w.owner });
+    const held = queue.exceptions.find(
+      (e) => e.bookingId === toPublicId("sessionBooking", b.booking),
+    )!;
+    expect(queue.canResolve).toBe(true);
+    expect(
+      held.amountWithVat === null || held.amountWithVat.amountMinor >= held.amount!.amountMinor,
+    ).toBe(true);
 
     // Staff can't invoice it while the academy is paused.
     await pause(w);

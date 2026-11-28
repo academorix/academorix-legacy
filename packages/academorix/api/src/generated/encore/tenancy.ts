@@ -466,11 +466,38 @@ export namespace tenancy {
         documentSha256: string
         signerName: string
         signerRole: string
+        /**
+         * click_through | sign_up
+         */
+        method: src.AcceptanceMethod
+
+        /**
+         * console_role | signatory_letter
+         */
+        authority: src.AcceptanceAuthority
+
+        /**
+         * The version this acceptance replaced; null for a first acceptance.
+         */
+        supersedesVersion: string | null
+
         acceptedAt: string
         /**
          * The founding agreement is signed as an order form.
          */
         orderForm: boolean
+    }
+
+    export interface AgreementArchiveWire {
+        /**
+         * Every acceptance, newest first.
+         */
+        acceptances: AgreementRecordWire[]
+
+        /**
+         * The founding DPA as the academy record has it, when no sign-up acceptance row exists; else null.
+         */
+        foundingDpa: FoundingDpaWire | null
     }
 
     /**
@@ -483,6 +510,118 @@ export namespace tenancy {
          * The public page that shows the text.
          */
         path: string
+    }
+
+    export interface AgreementProofWire {
+        format: ProofFormat
+        /**
+         * `agreement-acceptances-<academy id>-<yyyymmdd>.<csv|json>` (ids only, never a name).
+         */
+        filename: string
+
+        contentType: string
+        /**
+         * The file, UTF-8 text.
+         */
+        content: string
+
+        /**
+         * The SHA-256 of `content` (hex), also in the export audit, so a copy can be checked later.
+         */
+        sha256: string
+
+        /**
+         * Acceptances in the file (the academy record's founding DPA line is not counted).
+         */
+        count: number
+
+        /**
+         * The acceptances the file holds (`agc_…`), in its order.
+         */
+        ids: string[]
+
+        generatedAt: string
+    }
+
+    /**
+     * One acceptance in the archive.
+     */
+    export interface AgreementRecordWire {
+        /**
+         * The acceptance (`agc_…`).
+         */
+        id: string
+
+        kind: src.AgreementKind
+        /**
+         * agreement | acknowledgement (the privacy notice is acknowledged, never consented to).
+         */
+        nature: src.AcceptanceNature
+
+        version: string
+        locale: src.LegalLocale
+        /**
+         * The SHA-256 of the exact text the member was shown.
+         */
+        documentSha256: string
+
+        /**
+         * Where that version's text is published; null when it is not a document this release knows.
+         */
+        documentPath: string | null
+
+        /**
+         * The member who accepted (`usr_…`).
+         */
+        signerUserId: string
+
+        /**
+         * The name they typed (`erased` once their account is erased).
+         */
+        signerName: string
+
+        /**
+         * Their role word in the academy when they accepted.
+         */
+        signerRole: string
+
+        /**
+         * console_role | signatory_letter
+         */
+        authority: src.AcceptanceAuthority
+
+        /**
+         * click_through | sign_up
+         */
+        method: src.AcceptanceMethod
+
+        /**
+         * The version this acceptance replaced (a re-acceptance); null for a first acceptance.
+         */
+        supersedesVersion: string | null
+
+        /**
+         * UTC, ISO 8601.
+         */
+        acceptedAt: string
+
+        /**
+         * The founding agreement is signed as an order form.
+         */
+        orderForm: boolean
+
+        /**
+         * The acceptance that counts for the version in force now (the latest one at that version).
+         */
+        inForce: boolean
+    }
+
+    /**
+     * An earlier version was accepted and a newer one is in force: the academy is asked again.
+     */
+    export interface AgreementRenewalWire {
+        previousVersion: string
+        previousAcceptedAt: string
     }
 
     export interface AgreementWire {
@@ -500,9 +639,15 @@ export namespace tenancy {
         documents: AgreementDocumentWire[]
 
         /**
-         * The acceptance of the current version; null = to do (an older version's acceptance does not count).
+         * The acceptance that satisfies the current version, as recorded (its own version and hash); null =
+         * to do. An older version's acceptance counts only across non-material corrections (v1.0 → v1.0.1).
          */
         acceptance: AgreementAcceptanceWire | null
+
+        /**
+         * Re-acceptance (T16): set while only an earlier version is accepted; null otherwise.
+         */
+        renewal: AgreementRenewalWire | null
 
         /**
          * Signed as an order form (the founding agreement).
@@ -840,6 +985,12 @@ export namespace tenancy {
          */
         inviteCode?: string
 
+        /**
+         * The language of the DPA the page linked (en | ar; T16): the acceptance records that text's hash.
+         * Omitted or any other value: Arabic for an Arabic academy, otherwise English.
+         */
+        documentLocale?: string
+
         userAgent?: string
     }
 
@@ -1134,6 +1285,57 @@ export namespace tenancy {
         failed: number
     }
 
+    /**
+     * A run's record as the poll answers it: the ops record plus its timings.
+     */
+    export interface DevSeedRunRecord {
+        /**
+         * Seconds since the run started (until it finished).
+         */
+        durationSec: number
+
+        /**
+         * Seconds each finished step took, in order.
+         */
+        stepSeconds: {
+            name: string
+            seconds: number
+        }[]
+
+        runId: string
+        mode: DemoRunMode
+        status: DemoRunStatus
+        requestedAt: string
+        startedAt: string | null
+        finishedAt: string | null
+        result: DemoRunResult | null
+        /**
+         * A failed run's message (never a credential); a failed step is named in it.
+         */
+        error: string | null
+
+        /**
+         * The step last begun (`tenancy.elite`, `area.money`, `coverage` …); null while queued.
+         */
+        currentStep: string | null
+
+        /**
+         * Steps finished so far, of `stepsTotal` (null while queued).
+         */
+        stepsDone: number
+
+        stepsTotal: number | null
+        /**
+         * Every step start and end; a run with no heartbeat for 10 minutes is "interrupted".
+         */
+        heartbeatAt: string | null
+
+        /**
+         * Every step finished so far, with its short summary (no credential, no personal data).
+         */
+        steps: DemoRunStep[]
+    }
+
     export interface DomainConnectOffer {
         /**
          * True when the member can set the records up at their provider with one click.
@@ -1206,6 +1408,42 @@ export namespace tenancy {
 
     export interface EntityVerificationRequest {
         idempotencyKey: string
+    }
+
+    export interface ExportAgreementProofRequest {
+        /**
+         * csv | json
+         */
+        format: string
+    }
+
+    export interface FoundingDpaWire {
+        method: "sign_up"
+        /**
+         * The documents' version the word names ("1.0"); null for the pre-record word.
+         */
+        documentVersion: string | null
+
+        /**
+         * The public page of the DPA.
+         */
+        documentPath: string
+
+        /**
+         * Time and founder were recorded (false for academies founded before the record existed).
+         */
+        recorded: boolean
+
+        /**
+         * The version word recorded, e.g. "v1.0", or "v1.0 (pre-record)".
+         */
+        version: string
+
+        acceptedAt: string | null
+        /**
+         * `usr_…` of the founder; null for a pre-record academy.
+         */
+        acceptedByUserId: string | null
     }
 
     export interface HubDomainList {
@@ -1540,6 +1778,8 @@ export namespace tenancy {
         draft: PolicyDraftWire | null
         published: PolicyVersionWire | null
     }
+
+    export type ProofFormat = "csv" | "json"
 
     export interface ReadinessStep {
         id: StepId
@@ -1946,6 +2186,28 @@ export namespace tenancy {
          * The demo organisation and its website hub (dev-seed-organization.ts), after the websites.
          */
         organization?: OrganizationSeedResult
+    }
+
+    export interface SeedWorldRequest {
+        /**
+         * Your local choice (12+ characters) for the sign-in accounts; omit for passwordless.
+         */
+        demoPassword?: string
+
+        /**
+         * Wipe EVERY app table of every service first.
+         */
+        reset?: boolean
+
+        /**
+         * With `reset`: this environment's name (`local` for `encore run`).
+         */
+        confirm?: string
+
+        /**
+         * Fill only the services added after the world was loaded (a top-up); never with `reset`.
+         */
+        topUp?: boolean
     }
 
     export interface SeedWorldRequest {
@@ -2705,6 +2967,8 @@ export namespace tenancy {
             this.adminStaff = this.adminStaff.bind(this)
             this.adminStructure = this.adminStructure.bind(this)
             this.adminTeams = this.adminTeams.bind(this)
+            this.agreementAcceptance = this.agreementAcceptance.bind(this)
+            this.agreementAcceptances = this.agreementAcceptances.bind(this)
             this.applyOnboardingStructure = this.applyOnboardingStructure.bind(this)
             this.archiveRegion = this.archiveRegion.bind(this)
             this.archiveStructure = this.archiveStructure.bind(this)
@@ -2745,6 +3009,7 @@ export namespace tenancy {
             this.emailDomainSteps = this.emailDomainSteps.bind(this)
             this.emailOrgHubDomainSteps = this.emailOrgHubDomainSteps.bind(this)
             this.entityDocumentUrl = this.entityDocumentUrl.bind(this)
+            this.exportAgreementProof = this.exportAgreementProof.bind(this)
             this.getOrganizationSignIn = this.getOrganizationSignIn.bind(this)
             this.getReadiness = this.getReadiness.bind(this)
             this.getRequirements = this.getRequirements.bind(this)
@@ -2794,6 +3059,7 @@ export namespace tenancy {
             this.seedDemo = this.seedDemo.bind(this)
             this.seedDemoRun = this.seedDemoRun.bind(this)
             this.seedWorld = this.seedWorld.bind(this)
+            this.seedWorldRun = this.seedWorldRun.bind(this)
             this.sendReplyToCode = this.sendReplyToCode.bind(this)
             this.setBusinessEntityStatus = this.setBusinessEntityStatus.bind(this)
             this.setEntityVatStatus = this.setEntityVatStatus.bind(this)
@@ -2814,6 +3080,7 @@ export namespace tenancy {
             this.stageThemeDraft = this.stageThemeDraft.bind(this)
             this.startAddOnTrial = this.startAddOnTrial.bind(this)
             this.startPolicyFromStarter = this.startPolicyFromStarter.bind(this)
+            this.startSeedWorld = this.startSeedWorld.bind(this)
             this.stripeBillingWebhook = this.stripeBillingWebhook.bind(this)
             this.submitMyStaffPhoto = this.submitMyStaffPhoto.bind(this)
             this.submitRequirement = this.submitRequirement.bind(this)
@@ -2893,6 +3160,11 @@ export namespace tenancy {
          * text the signer saw, is `tenancy_requirements_document_changed` (reload and read it again), and a
          * founding agreement nobody published is `tenancy_requirements_agreement_unavailable`. Accepting the
          * version already accepted is a replay and records nothing. Owners and admins only.
+         * 
+         * T16 (Legal Framework v2.2): the record also keeps the method (`click_through`), the authority the
+         * member accepted with (`signatory_letter` while the academy's signatory authority letter is approved,
+         * else `console_role` beside their role word) and, for a re-acceptance after the version in force
+         * changed, the version it replaced. All three are decided here, never sent by the client.
          */
         public async acceptAgreement(params: AcceptAgreementRequest): Promise<RequirementsWire> {
             // Convert our params into the objects we need for the request
@@ -3407,6 +3679,26 @@ export namespace tenancy {
         }
 
         /**
+         * `GET /tenancy/agreements/acceptances/:id` — one acceptance as the archive shows it. An id that is
+         * malformed, unknown or another academy's is `tenancy_agreements_acceptance_not_found` (the same
+         * answer, so nothing says whether it exists elsewhere).
+         */
+        public async agreementAcceptance(id: string): Promise<AgreementRecordWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/agreements/acceptances/${encodeURIComponent(id)}`)
+            return await resp.json() as AgreementRecordWire
+        }
+
+        /**
+         * `GET /tenancy/agreements/acceptances` — the archive: every acceptance the academy recorded.
+         */
+        public async agreementAcceptances(): Promise<AgreementArchiveWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/agreements/acceptances`)
+            return await resp.json() as AgreementArchiveWire
+        }
+
+        /**
          * `POST /tenancy/onboarding/structure` — the wizard's Structure step (feedback #12, #29): the
          * branches, the school year and the template teams in one request, instead of one round trip
          * (and one auth check) per record. Everything is validated before the first write, so a bad
@@ -3855,14 +4147,15 @@ export namespace tenancy {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                attribution: params.attribution,
-                country:     params.country,
-                dataRegion:  params.dataRegion,
-                inviteCode:  params.inviteCode,
-                language:    params.language,
-                name:        params.name,
-                slug:        params.slug,
-                sports:      params.sports,
+                attribution:    params.attribution,
+                country:        params.country,
+                dataRegion:     params.dataRegion,
+                documentLocale: params.documentLocale,
+                inviteCode:     params.inviteCode,
+                language:       params.language,
+                name:           params.name,
+                slug:           params.slug,
+                sports:         params.sports,
             }
 
             // Now make the actual call to the API
@@ -4223,6 +4516,22 @@ export namespace tenancy {
     url: string
     expiresAt: string
 }
+        }
+
+        /**
+         * `GET /tenancy/agreements/proof?format=csv|json` — the proof file (agreement-proof.ts). Each export is
+         * audited with ids, the count and the file's SHA-256 only. An unknown format is
+         * `tenancy_agreements_unknown_format`.
+         */
+        public async exportAgreementProof(params: ExportAgreementProofRequest): Promise<AgreementProofWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                format: params.format,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/agreements/proof`, undefined, {query})
+            return await resp.json() as AgreementProofWire
         }
 
         /**
@@ -4709,14 +5018,18 @@ export namespace tenancy {
         /**
          * `POST /tenancy/staff/me/photo/reuse` — "Use this photo": copy the caller's own approved photo
          * from `fromAcademyId` (one of their memberships) into this academy as their WAITING photo, after
-         * they agreed to the consent sentence (`consent: true`). Needs a staff role here. Another
-         * academy's id, one they don't belong to, or one where they have no approved photo is `not_found`
-         * (no existence leak). The answer is the caller's photo here as it is now (a retry included).
+         * they agreed to the consent sentence (`consent: true`) in the wording `consentVersion` (the
+         * version the client showed). A missing or older version is `failed_precondition`
+         * (`tenancy_staff_photo_reuse_consent_changed`): the client shows the current wording and asks
+         * again. Needs a staff role here. Another academy's id, one they don't belong to, or one where
+         * they have no approved photo is `not_found` (no existence leak). The answer is the caller's photo
+         * here as it is now (a retry included).
          */
         public async reuseMyStaffPhoto(params: {
     idempotencyKey: string
     fromAcademyId: string
     consent: boolean
+    consentVersion?: string
 }): Promise<MyStaffPhotoWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -4725,8 +5038,9 @@ export namespace tenancy {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                consent:       params.consent,
-                fromAcademyId: params.fromAcademyId,
+                consent:        params.consent,
+                consentVersion: params.consentVersion,
+                fromAcademyId:  params.fromAcademyId,
             }
 
             // Now make the actual call to the API
@@ -5087,6 +5401,15 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/dev/seed-world`, JSON.stringify(params))
             return await resp.json() as DemoRunResult
+        }
+
+        /**
+         * `GET /dev/seed-world/runs/:runId` — the run's status, its steps and timings, its result once done.
+         */
+        public async seedWorldRun(runId: string): Promise<DevSeedRunRecord> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/dev/seed-world/runs/${encodeURIComponent(runId)}`)
+            return await resp.json() as DevSeedRunRecord
         }
 
         /**
@@ -5481,6 +5804,15 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/policies/${encodeURIComponent(kind)}/starter`, undefined, {headers})
             return await resp.json() as PolicyDraftWire
+        }
+
+        /**
+         * `POST /dev/seed-world/start` — the body of `POST /dev/seed-world`; answers the run at once.
+         */
+        public async startSeedWorld(params: SeedWorldRequest): Promise<DevSeedRunRecord> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/dev/seed-world/start`, JSON.stringify(params))
+            return await resp.json() as DevSeedRunRecord
         }
 
         /**

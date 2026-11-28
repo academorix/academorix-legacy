@@ -1,19 +1,24 @@
 import {
   AGREEMENT_KINDS,
-  LEGAL_DOCUMENTS,
   LEGAL_LOCALES,
-  LEGAL_VERSION,
+  LEGAL_REGISTRY,
+  agreementStanding,
+  documentsInForce,
   gateGroupOf,
   goLiveGate,
   isSha256,
   isVerified,
   maskedLast4,
   requirementRows,
+  satisfyingAcceptance,
   requirementsKindOf,
+  type AcceptanceAuthority,
+  type AcceptanceMethod,
   type AgreementKind,
   type GateGroup,
   type GoLiveGate,
   type LegalLocale,
+  type LegalRegistry,
   type RequirementKey,
   type RequirementRow,
   type RequirementSource,
@@ -69,10 +74,14 @@ export interface AgreementDocumentWire {
   path: string;
 }
 
-/** The version an agreement is accepted at now, and the documents of that version; null = cannot be accepted. */
+/**
+ * The version an agreement is accepted at now, and the documents of that version; null = cannot be
+ * accepted. `registry` is the in-repo version in force (T16: a new version is put in force there).
+ */
 export function currentAgreement(
   kind: AgreementKind,
   founding: FoundingAgreementDoc | null,
+  registry: LegalRegistry = LEGAL_REGISTRY,
 ): { version: string; documents: AgreementDocumentWire[] } | null {
   if (kind === "founding_agreement") {
     if (!founding) return null;
@@ -85,10 +94,12 @@ export function currentAgreement(
       })),
     };
   }
-  const documents = LEGAL_DOCUMENTS.filter(
-    (d) => d.kind === kind && d.version === LEGAL_VERSION,
-  ).map((d) => ({ locale: d.locale, sha256: d.sha256, path: d.path }));
-  return documents.length ? { version: LEGAL_VERSION, documents } : null;
+  const cur = documentsInForce(kind, registry);
+  if (!cur) return null;
+  return {
+    version: cur.version,
+    documents: cur.documents.map((d) => ({ locale: d.locale, sha256: d.sha256, path: d.path })),
+  };
 }
 
 export type AcceptRefusal =
@@ -103,10 +114,11 @@ export type AcceptRefusal =
 export function checkAcceptance(
   req: { kind: AgreementKind; version: string; locale: string; documentSha256: string },
   founding: FoundingAgreementDoc | null,
+  registry: LegalRegistry = LEGAL_REGISTRY,
 ):
   | { ok: true; version: string; locale: LegalLocale; sha256: string }
   | { ok: false; refusal: AcceptRefusal } {
-  const cur = currentAgreement(req.kind, founding);
+  const cur = currentAgreement(req.kind, founding, registry);
   if (!cur) return { ok: false, refusal: "tenancy_requirements_agreement_unavailable" };
   if (req.version !== cur.version)
     return { ok: false, refusal: "tenancy_requirements_document_changed" };
@@ -172,14 +184,23 @@ export interface ItemRecord {
   attempt: number;
 }
 
-/** A recorded acceptance, as the service reads it. */
+/** A recorded acceptance, as the service reads it (public ids, UTC ISO time). */
 export interface AcceptanceRecord {
+  /** `agc_…` */
+  id: string;
   kind: AgreementKind;
   version: string;
   locale: LegalLocale;
   documentSha256: string;
+  /** `usr_…` */
+  signerUserId: string;
   signerName: string;
   signerRole: string;
+  /** T16: how it was given, and the authority the member accepted with. */
+  method: AcceptanceMethod;
+  authority: AcceptanceAuthority;
+  /** The version this acceptance replaced (a re-acceptance); null for a first acceptance. */
+  supersedesVersion: string | null;
   acceptedAt: string;
   orderForm: boolean;
 }
@@ -219,9 +240,21 @@ export interface AgreementAcceptanceWire {
   documentSha256: string;
   signerName: string;
   signerRole: string;
+  /** click_through | sign_up */
+  method: AcceptanceMethod;
+  /** console_role | signatory_letter */
+  authority: AcceptanceAuthority;
+  /** The version this acceptance replaced; null for a first acceptance. */
+  supersedesVersion: string | null;
   acceptedAt: string;
   /** The founding agreement is signed as an order form. */
   orderForm: boolean;
+}
+
+/** An earlier version was accepted and a newer one is in force: the academy is asked again. */
+export interface AgreementRenewalWire {
+  previousVersion: string;
+  previousAcceptedAt: string;
 }
 
 export interface AgreementWire {
@@ -232,8 +265,13 @@ export interface AgreementWire {
   available: boolean;
   /** The documents of that version, one per language. */
   documents: AgreementDocumentWire[];
-  /** The acceptance of the current version; null = to do (an older version's acceptance does not count). */
+  /**
+   * The acceptance that satisfies the current version, as recorded (its own version and hash); null =
+   * to do. An older version's acceptance counts only across non-material corrections (v1.0 → v1.0.1).
+   */
   acceptance: AgreementAcceptanceWire | null;
+  /** Re-acceptance (T16): set while only an earlier version is accepted; null otherwise. */
+  renewal: AgreementRenewalWire | null;
   /** Signed as an order form (the founding agreement). */
   orderForm: boolean;
 }
@@ -275,27 +313,30 @@ export interface RequirementsInput {
   pay: PayFactsLite | null;
   safety: SafetyFactsLite | null;
   verifiedAt: string | null;
+  /** The in-repo version in force; omitted = `LEGAL_REGISTRY` (tests put a newer version in force). */
+  registry?: LegalRegistry;
 }
 
-/** The acceptance that counts: the latest one at the version accepted now. */
+/**
+ * The acceptance that counts: the latest one whose version satisfies the version accepted now. A
+ * non-material correction (v1.0.1 of the terms, DPA and privacy notice) keeps an acceptance of the
+ * version it corrects; a material version, or the founding agreement at any other version, does
+ * not (`satisfyingAcceptance`, `LEGAL_VERSIONS` in `@academorix/domain`). The record keeps the
+ * version and hash the person accepted.
+ */
 function currentAcceptance(
   kind: AgreementKind,
   version: string | null,
   acceptances: readonly AcceptanceRecord[],
 ): AcceptanceRecord | null {
-  if (!version) return null;
-  return (
-    acceptances
-      .filter((a) => a.kind === kind && a.version === version)
-      .sort((a, b) => b.acceptedAt.localeCompare(a.acceptedAt))[0] ?? null
-  );
+  return satisfyingAcceptance(kind, version, acceptances, kind !== "founding_agreement");
 }
 
 /** The status of every key the academy owes, before the rows are built (the input to `requirementRows`). */
 export function requirementStatesOf(input: RequirementsInput): RequirementItemState[] {
   const out: RequirementItemState[] = [];
   for (const kind of AGREEMENT_KINDS) {
-    const cur = currentAgreement(kind, input.founding);
+    const cur = currentAgreement(kind, input.founding, input.registry);
     out.push({
       key: kind,
       status: currentAcceptance(kind, cur?.version ?? null, input.acceptances) ? "done" : "todo",
@@ -344,6 +385,9 @@ const acceptanceWire = (a: AcceptanceRecord): AgreementAcceptanceWire => ({
   documentSha256: a.documentSha256,
   signerName: a.signerName,
   signerRole: a.signerRole,
+  method: a.method,
+  authority: a.authority,
+  supersedesVersion: a.supersedesVersion,
   acceptedAt: a.acceptedAt,
   orderForm: a.orderForm,
 });
@@ -379,8 +423,9 @@ export function buildRequirements(input: RequirementsInput): RequirementsWire {
     .filter((r) => r.source === "agreement")
     .map((r) => {
       const k = r.key as AgreementKind;
-      const cur = currentAgreement(k, input.founding);
+      const cur = currentAgreement(k, input.founding, input.registry);
       const acc = currentAcceptance(k, cur?.version ?? null, input.acceptances);
+      const { previous } = agreementStanding(k, cur?.version ?? null, input.acceptances);
       return {
         kind: k,
         status: r.status,
@@ -388,6 +433,9 @@ export function buildRequirements(input: RequirementsInput): RequirementsWire {
         available: cur !== null,
         documents: cur?.documents ?? [],
         acceptance: acc ? acceptanceWire(acc) : null,
+        renewal: previous
+          ? { previousVersion: previous.version, previousAcceptedAt: previous.acceptedAt }
+          : null,
         orderForm: k === "founding_agreement",
       };
     });

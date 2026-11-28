@@ -8,6 +8,7 @@ import {
   goLiveGate,
   isVerified,
   LEGAL_DOCUMENTS,
+  LEGAL_VERSION,
   legalDocument,
   maskedLast4,
   REQUIREMENT_KEYS,
@@ -228,9 +229,30 @@ describe("what a submission must carry", () => {
 describe("the legal documents an acceptance names", () => {
   // The hash of each approved source file is checked in services/platform/tenancy/requirements-documents.test.ts.
   it("is looked up by kind, version and locale; an unknown one is null", () => {
-    expect(LEGAL_DOCUMENTS.length).toBe(6);
+    expect(LEGAL_DOCUMENTS.length).toBe(12);
     expect(legalDocument("terms", "1.0", "en")?.path).toBe("/legal/terms");
+    expect(legalDocument("terms", "1.0.1", "en")?.path).toBe("/legal/terms");
     expect(legalDocument("terms", "9.9", "en")).toBeNull();
     expect(legalDocument("founding_agreement", "1.0", "en")).toBeNull();
+  });
+  it("carries both versions with their own hashes; v1.0.1 is current", () => {
+    expect(LEGAL_VERSION).toBe("1.0.1");
+    for (const version of ["1.0", "1.0.1"])
+      for (const kind of ["terms", "dpa", "privacy_notice"] as const)
+        for (const locale of ["en", "ar"] as const)
+          expect(
+            legalDocument(kind, version, locale)?.sha256,
+            `${kind} ${version} ${locale}`,
+          ).toMatch(/^[0-9a-f]{64}$/);
+    // The correction changed the text, so each document has a new hash (an acceptance names one).
+    for (const kind of ["terms", "dpa", "privacy_notice"] as const)
+      for (const locale of ["en", "ar"] as const)
+        expect(legalDocument(kind, "1.0.1", locale)?.sha256).not.toBe(
+          legalDocument(kind, "1.0", locale)?.sha256,
+        );
+    // The v1.0 hashes are production's (docs/legal/v1.0/SHA256SUMS at 1867a1d118).
+    expect(legalDocument("terms", "1.0", "en")?.sha256).toBe(
+      "8892da38a29c3b6f9f618f49644c49faefd05925a406f4a808904aad0070caf2",
+    );
   });
 });

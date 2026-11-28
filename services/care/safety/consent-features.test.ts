@@ -1,5 +1,6 @@
+import { AI_NOTICE_VERSION } from "@academorix/domain";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { config, safety, settings } from "~encore/clients";
+import { ai, config, safety, settings } from "~encore/clients";
 
 import { authAs, idem } from "../../lib/testing";
 import { flagStoreUnreachableForTest } from "../../platform/config/store";
@@ -9,7 +10,13 @@ import { careWorld, type CareWorld } from "./test-world";
 /*
  * Owner decision D3 (21 Nov 2026): the consent centre and the console report list a kind only
  * while the feature behind it is on for the academy, answered by the server (module and
- * capability flags, the names setting). Unreadable config hides; a hidden kind keeps its answer.
+ * capability flags, the names setting, the academy's AI switch). Unreadable config hides; a
+ * hidden kind keeps its answer.
+ *
+ * CTO ruling ACA-2588 (28 Nov 2026): the "ai" kind follows the ACADEMY's own AI switch (Settings →
+ * AI, with the current notice accepted), never the platform's `ai.engine`, which only picks the
+ * provider. The expectations that toggled `ai.engine` to show or hide "ai" changed for that ruling
+ * only: they now toggle the academy's switch, and `ai.engine` is checked to change nothing.
  */
 
 const ALWAYS = ["photo", "video", "medical_sharing", "data_sharing"];
@@ -41,13 +48,26 @@ const flag = (layer: "tenant" | "global", key: string, value: boolean | null) =>
     { authData: operator },
   );
 
-const features = (on: boolean) =>
-  Promise.all([
+/** The academy's own AI switch (Settings → AI), turned on with the current notice accepted. */
+const academyAi = (enabled: boolean) =>
+  ai.updateAiSettings(
+    {
+      idempotencyKey: idem(),
+      enabled,
+      acceptedNotice: enabled ? AI_NOTICE_VERSION : null,
+      monthlyCap: null,
+    },
+    { authData: w.owner },
+  );
+
+const features = async (on: boolean) => {
+  await Promise.all([
     flag("tenant", "marketing", on),
     flag("tenant", "video.analysis", on),
     flag("tenant", "video.skillsChallenges", on),
-    flag("global", "ai.engine", on),
   ]);
+  await academyAi(on);
+};
 
 const showNames = async (value: boolean) => {
   await settings.putValue(
@@ -72,6 +92,7 @@ afterAll(async () => {
     flag("tenant", "video.skillsChallenges", null),
     flag("global", "ai.engine", null),
   ]);
+  await academyAi(false);
   await showNames(false);
 });
 
@@ -97,9 +118,9 @@ describe("consent kinds follow the academy's features", () => {
     await flag("tenant", "marketing", true);
     expect(await kinds()).toEqual([...ALWAYS, "marketing"]);
     await flag("tenant", "marketing", false);
-    await flag("global", "ai.engine", true);
+    await academyAi(true);
     expect(await kinds()).toEqual([...ALWAYS, "ai"]);
-    await flag("global", "ai.engine", false);
+    await academyAi(false);
     await flag("tenant", "video.analysis", true);
     expect(await kinds()).toEqual([...ALWAYS, "video_analysis"]);
     await flag("tenant", "video.analysis", false);
@@ -143,16 +164,77 @@ describe("consent kinds follow the academy's features", () => {
     expect(back.history.filter((h) => h.kind === "marketing")).toHaveLength(1);
   });
 
-  it("an unreadable config hides every optional kind (fails closed)", async () => {
+  it("an unreadable flag store hides every flag-backed kind (fails closed)", async () => {
     await features(true);
     await showNames(true);
     flagStoreUnreachableForTest(true);
     try {
+      // The academy's AI switch is a setting, not a flag: it still answers, so "ai" stays.
+      expect(await kinds()).toEqual([...ALWAYS, "ai"]);
+      expect((await safety.consentReport({ authData: w.admin })).visibleKinds).toEqual([
+        ...ALWAYS,
+        "ai",
+      ]);
+      await academyAi(false);
       expect(await kinds()).toEqual(ALWAYS);
-      expect((await safety.consentReport({ authData: w.admin })).visibleKinds).toEqual(ALWAYS);
     } finally {
       flagStoreUnreachableForTest(false);
     }
+    await academyAi(true);
     expect(await kinds()).toEqual(ALL);
+  });
+});
+
+describe("the AI kind follows the academy's AI switch, not ai.engine (ACA-2588)", () => {
+  const ENGINE = [true, false, null] as const;
+
+  it("academy AI off: families are not asked about AI, whatever ai.engine says", async () => {
+    await features(false);
+    await showNames(false);
+    for (const engine of ENGINE) {
+      await flag("global", "ai.engine", engine);
+      expect(await kinds()).toEqual(ALWAYS);
+      expect((await safety.consentReport({ authData: w.admin })).visibleKinds).toEqual(ALWAYS);
+    }
+  });
+
+  it("academy AI on: families are asked about AI, whatever ai.engine says", async () => {
+    await features(false);
+    await showNames(false);
+    await academyAi(true);
+    for (const engine of ENGINE) {
+      await flag("global", "ai.engine", engine);
+      expect(await kinds()).toEqual([...ALWAYS, "ai"]);
+      expect((await safety.consentReport({ authData: w.admin })).visibleKinds).toEqual([
+        ...ALWAYS,
+        "ai",
+      ]);
+    }
+    await flag("global", "ai.engine", null);
+  });
+
+  it("turning academy AI off keeps a recorded AI answer; turning it on shows it again", async () => {
+    await features(false);
+    await academyAi(true);
+    const yes = await safety.setConsent(
+      { idempotencyKey: idem(), athleteId: adam, kind: "ai", granted: true },
+      g(),
+    );
+    expect(yes.current.ai.granted).toBe(true);
+
+    await academyAi(false);
+    const hidden = await safety.consentCenter({ athleteId: adam }, g());
+    expect(hidden.visibleKinds).not.toContain("ai");
+    // Nothing was cleared: the answer, who and when are still stored.
+    expect(hidden.current.ai.granted).toBe(true);
+    expect(hidden.current.ai.byName).toBe(yes.current.ai.byName);
+    expect(hidden.current.ai.at).toBe(yes.current.ai.at);
+
+    await academyAi(true);
+    const back = await safety.consentCenter({ athleteId: adam }, g());
+    expect(back.visibleKinds).toContain("ai");
+    expect(back.current.ai.granted).toBe(true);
+    expect(back.current.ai.at).toBe(yes.current.ai.at);
+    await academyAi(false);
   });
 });

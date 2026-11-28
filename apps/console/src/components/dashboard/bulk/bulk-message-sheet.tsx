@@ -3,10 +3,11 @@ import { Input, Label, TextArea, TextField } from "@heroui/react";
 import { useRef, useState } from "react";
 
 import { notify } from "@/components/platform/notify";
-import { useT } from "@/lib/i18n";
+import { useI18n, useT } from "@/lib/i18n";
 
-import { errorMessage } from "../crud";
+import { ConfirmDialog, errorMessage } from "../crud";
 import { OverlayForm, OverlaySheet, ResourceDrawer, useOverlayLayer } from "../drawer";
+import { nameList } from "./bulk-outcome";
 
 /*
  * One message drawer for every bulk "Message …" action (teams → families, athletes →
@@ -56,14 +57,18 @@ function Body({
   initialBody = "",
 }: BulkMessageSheetProps & { targets: readonly MessageTarget[] }) {
   const t = useT();
+  const { format } = useI18n();
   const layer = useOverlayLayer();
   const [subject, setSubject] = useState(initialSubject);
   const [body, setBody] = useState(initialBody);
   const [busy, setBusy] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const keys = useRef(new Map<string, string>());
   const [sent, setSent] = useState<ReadonlySet<string>>(new Set());
   const pending = targets.filter((x) => !sent.has(x.id));
   const isDirty = subject !== initialSubject || body !== initialBody;
+  // A message reaches people: the press asks first, naming how many and a few of them.
+  const { names, more } = nameList(pending.map((x) => x.label));
 
   const send = async () => {
     setBusy(true);
@@ -98,7 +103,7 @@ function Body({
         label: busy
           ? t("console.bulk.message.sending")
           : t("console.bulk.message.send", { count: pending.length }),
-        onPress: () => void send(),
+        onPress: () => setConfirming(true),
         isPending: busy,
         isDisabled: busy || !subject.trim() || !body.trim() || pending.length === 0,
       }}
@@ -122,6 +127,30 @@ function Body({
         </TextField>
         <p className="type-small text-muted">{note}</p>
       </OverlayForm>
+      <ConfirmDialog
+        isOpen={confirming}
+        spec={{
+          title: t("console.bulk.message.confirmTitle", { count: pending.length }),
+          body: (
+            <div className="space-y-2">
+              <p>{t("console.bulk.message.confirmBody", { count: pending.length })}</p>
+              <p className="text-foreground">
+                {/* The locale's own list: its comma, its "and", its word order. */}
+                {format.list(
+                  more
+                    ? [...names, t("console.bulk.message.confirmOthers", { count: more })]
+                    : names,
+                )}
+              </p>
+              {subtitle ? <p>{subtitle}</p> : null}
+            </div>
+          ),
+          confirmLabel: t("console.bulk.message.send", { count: pending.length }),
+          tone: "default",
+        }}
+        onConfirm={send}
+        onOpenChange={setConfirming}
+      />
     </ResourceDrawer>
   );
 }

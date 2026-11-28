@@ -858,7 +858,8 @@ html[data-head="hide"] {
     gap: 12px;
     height: 36px;
     padding-inline: 12px;
-    background: color-mix(in oklch, var(--surface) 70%, var(--surface-secondary));
+    /* the surface ladder (docs/standards/ui.md "Surfaces", ACA-1635): the bar is the surface, no grey band */
+    background: var(--surface);
     border-block-end: 1px solid var(--separator);
     flex: none;
   }

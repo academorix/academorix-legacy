@@ -28,6 +28,8 @@ export const PLATFORM_SUFFIXES: readonly string[] = [
 ];
 
 export const SESSION_COOKIE = "__Host-amx_session";
+/** The console page a custom host lands on after the hand-off (routes/auth-status.tsx `AuthReturnPage`). */
+export const RETURN_PATH = "/auth/return";
 export const PKCE_COOKIE = "__Host-amx_pkce";
 /** The same-origin prefix the SPA calls on a custom host. */
 export const API_PREFIX = "/api";
@@ -143,7 +145,11 @@ export async function finishSignIn(
   } catch {
     // a mangled cookie lands on the dashboard
   }
-  return redirect(next, [clear, cookie(SESSION_COOKIE, token, maxAge || 3600)]);
+  // The return page (board AuthRealmStates C) says who is signed in here, then opens `next`.
+  return redirect(`${RETURN_PATH}?next=${encodeURIComponent(next)}`, [
+    clear,
+    cookie(SESSION_COOKIE, token, maxAge || 3600),
+  ]);
 }
 
 /** `/api/*`: forward to the API with this host's session as the bearer; no cookies either way. */

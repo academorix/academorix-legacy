@@ -1,12 +1,15 @@
 import {
+  useApi,
+  useMe,
   useAcceptStaffInvite,
   useExchangeStaffInvite,
   usePendingStaffInvite,
   useSignupAvailability,
   useSwitchTenant,
 } from "@academorix/api/react";
-import { ArrowRight, Clock } from "@gravity-ui/icons";
-import { Button, Card, Spinner } from "@heroui/react";
+import type { IdentitySession } from "@academorix/identity";
+import { ArrowRight, Check, Clock } from "@gravity-ui/icons";
+import { Button, Card, Chip, Link, ProgressBar, Spinner } from "@heroui/react";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { Navigate, useNavigate, useParams, useSearchParams } from "react-router";
@@ -14,10 +17,14 @@ import { Navigate, useNavigate, useParams, useSearchParams } from "react-router"
 import { AuthFrame } from "@/components/auth/auth-frame";
 import { authErrors } from "@/components/auth/field-errors";
 import { useAuthAcademy } from "@/lib/auth-branding";
-import { expiredSessionEmail, safeNext } from "@/lib/console-session";
+import { useAuthRealm } from "@/lib/auth-realm";
+import { expiredSessionEmail, safeNext, useConsoleSession } from "@/lib/console-session";
+import { formatDateTime, formatTime } from "@/components/dashboard/datetime";
 import { useI18n } from "@/lib/i18n";
 import { identity } from "@/lib/identity";
 import { readHandoff } from "@/lib/console-handoff";
+import { safeReturnOrigin } from "@/lib/sign-in-realm";
+import { CONSOLE_APEX } from "@/lib/workspace-host";
 import {
   dropHeldInvite,
   forgetInvite,
@@ -270,8 +277,22 @@ export function InviteLinkPage() {
  */
 export function CustomHostPage() {
   const { t } = useI18n();
+  const api = useApi();
   const navigate = useNavigate();
   const [params] = useSearchParams();
+  // The realm behind the address (ADR 0056): the hand-off names it (board AuthRealmStates B).
+  const { realm } = useAuthRealm();
+  // "Cancel and go back" only to a host the server answered `found` for, or an academy's
+  // `<slug>.<apex>`: never the raw `return` hint (lib/sign-in-realm.ts `safeReturnOrigin`).
+  const cancelTo =
+    realm.status === "found"
+      ? safeReturnOrigin(realm.host, {
+          apex: CONSOLE_APEX,
+          verified: realm.checked ? [realm.host] : [],
+        })
+      : null;
+  /** Who is being signed in (board AuthRealmStates B), when this host can say: never guessed. */
+  const [signedInAs, setSignedInAs] = useState<string | null>(null);
   const host = params.get("return") ?? "";
   const state = params.get("state") ?? "";
   const challenge = params.get("code_challenge") ?? "";
@@ -295,11 +316,18 @@ export function CustomHostPage() {
     // oxlint-disable-next-line react/set-state-in-effect -- a malformed return address is refused the moment the page opens, once (auth: logic left as it is)
     if (safeNext(back) !== back) return setFailed(true);
     void (async () => {
-      // No console `me` here (the sign-in host has no academy): ask identity directly.
+      // Whether anyone is signed in is identity's answer: the sign-in host has no academy, so the
+      // console's `me` may fail here and cannot decide it.
       if (!(await identity.session().catch(() => null))) {
         void navigate(`/sign-in?next=${encodeURIComponent(back)}`, { replace: true });
         return;
       }
+      // The account's address, for "Signing you in as …"; the hand-off never waits for it, and when
+      // `me` fails (no academy on this host) the row just stays hidden.
+      void api.me().then(
+        (me) => mounted.current && setSignedInAs(me.user.email),
+        () => undefined,
+      );
       try {
         const { code } = await identity.authorizeCustomHost({ host, codeChallenge: challenge });
         if (!mounted.current) return;
@@ -310,7 +338,7 @@ export function CustomHostPage() {
         setFailed(true);
       }
     })();
-  }, [back, host, state, challenge, navigate]);
+  }, [back, host, state, challenge, navigate, api]);
 
   return (
     <AuthFrame context="signin" docTitle={t("auth.customHost.docTitle")}>
@@ -325,6 +353,51 @@ export function CustomHostPage() {
               <ArrowRight aria-hidden className="size-4 rtl:-scale-x-100" />
             </Button>
           </>
+        ) : realm.status === "found" && realm.host && cancelTo ? (
+          <>
+            <div className="space-y-1">
+              <h1 className="type-h3">{t("auth.realm.handoff.title")}</h1>
+              <p className="type-small text-muted">
+                {t("auth.realm.handoff.body", { name: realm.name, host: realm.host })}
+              </p>
+            </div>
+            <ul className="space-y-2" data-testid="handoff-checks">
+              {[
+                { key: "from", label: t("auth.realm.handoff.openedFrom"), value: realm.host },
+                ...(realm.checked
+                  ? [{ key: "knows", label: t("auth.realm.handoff.knows", { name: realm.name }) }]
+                  : []),
+                ...(signedInAs
+                  ? [{ key: "as", label: t("auth.realm.handoff.signingInAs"), value: signedInAs }]
+                  : []),
+              ].map((row) => (
+                <li className="flex items-start gap-2 type-small" key={row.key}>
+                  <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-success" />
+                  <span className="min-w-0 break-words">
+                    {row.label}
+                    {"value" in row ? (
+                      <>
+                        {" "}
+                        <bdi className="font-semibold" dir="ltr">
+                          {row.value}
+                        </bdi>
+                      </>
+                    ) : null}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <div className="flex items-center gap-3">
+              <Spinner size="sm" />
+              <p className="type-small" role="status">
+                {t("auth.customHost.opening")}
+              </p>
+            </div>
+            <p className="type-caption text-muted">{t("auth.realm.handoff.note")}</p>
+            <Button fullWidth variant="secondary" onPress={() => window.location.assign(cancelTo)}>
+              {t("auth.realm.handoff.cancel")}
+            </Button>
+          </>
         ) : (
           <div className="flex items-center gap-3">
             <Spinner size="sm" />
@@ -333,6 +406,155 @@ export function CustomHostPage() {
             </p>
           </div>
         )}
+      </Card>
+    </AuthFrame>
+  );
+}
+
+/** How long the return page stays before it opens the academy: long enough to read who is in. */
+const RETURN_HOLD_MS = 1600;
+
+/** "Today at 08:42", or the date and time for an older sign-in. */
+function signedInAtWords(iso: string, t: ReturnType<typeof useI18n>["t"]): string {
+  const at = new Date(iso);
+  return at.toDateString() === new Date().toDateString()
+    ? t("auth.realm.return.todayAt", { time: formatTime(iso) })
+    : formatDateTime(iso);
+}
+
+/*
+ * Board AuthRealmStates C — `/auth/return` on an academy's custom domain. The hand-off is done
+ * (worker/custom-host.ts set this host's own session): the page says who is signed in, how, and
+ * that the session lives on this address only, then opens `next`. "Not you? Sign out" ends this
+ * host's session before anything opens. Nothing here decides access: the academy's own pages ask
+ * the server, as always.
+ */
+export function AuthReturnPage() {
+  const { t } = useI18n();
+  const [params] = useSearchParams();
+  const next = safeNext(params.get("next"));
+  const me = useMe();
+  const { signOut } = useConsoleSession();
+  const { realm } = useAuthRealm();
+  // This host's session, as identity reads it (how and when it was made); undefined while asked.
+  const [session, setSession] = useState<IdentitySession | null | undefined>(undefined);
+  useEffect(() => {
+    let live = true;
+    void identity.session().then(
+      (s) => live && setSession(s),
+      () => live && setSession(null),
+    );
+    return () => {
+      live = false;
+    };
+  }, []);
+  const [leaving, setLeaving] = useState(false);
+  const host = typeof window === "undefined" ? "" : window.location.host;
+  const active = me.data?.memberships.find((m) => m.tenant.id === me.data?.activeTenantId);
+  const academy = active?.tenant.name ?? (realm.status === "found" ? realm.name : "");
+  const platformHost = active && CONSOLE_APEX ? `${active.tenant.slug}.${CONSOLE_APEX}` : null;
+  const firstName = me.data?.user.firstName?.trim() ?? "";
+  const method = session?.signInMethod ?? null;
+  const signedInAt = session?.signedInAt ?? null;
+  const ready = !me.isPending && session !== undefined;
+
+  // Open the academy once the page has said who is in (and straight away when nobody is).
+  useEffect(() => {
+    if (!ready || leaving) return;
+    const go = () => window.location.replace(next);
+    if (!me.data) return go();
+    const timer = window.setTimeout(go, RETURN_HOLD_MS);
+    return () => window.clearTimeout(timer);
+  }, [ready, leaving, me.data, next]);
+
+  const rows = [
+    { key: "address", label: t("auth.realm.return.address"), value: host, ltr: true },
+    ...(method
+      ? [
+          {
+            key: "method",
+            label: t("auth.realm.return.method"),
+            value: t.dynamic(`setting.option.signInMethod.${method}`, method),
+            ltr: false,
+          },
+        ]
+      : []),
+    ...(signedInAt
+      ? [
+          {
+            key: "when",
+            label: t("auth.realm.return.when"),
+            value: signedInAtWords(signedInAt, t),
+            ltr: false,
+          },
+        ]
+      : []),
+  ];
+
+  return (
+    <AuthFrame context="signin" docTitle={t("auth.realm.return.docTitle")}>
+      <Card className="space-y-5 p-5" data-testid="auth-return">
+        <div className="space-y-2">
+          <Chip color="success" size="sm" variant="soft">
+            <Check aria-hidden className="size-3.5" />
+            <Chip.Label>{t("auth.realm.return.signedIn")}</Chip.Label>
+          </Chip>
+          <h1 className="type-h3">
+            {firstName
+              ? t("auth.realm.return.title", { name: firstName })
+              : t("auth.realm.return.titleNoName")}
+          </h1>
+          {academy ? (
+            <p className="type-small text-muted" role="status">
+              {t("auth.realm.return.opening", { name: academy })}
+            </p>
+          ) : null}
+        </div>
+        <ProgressBar
+          aria-label={
+            academy
+              ? t("auth.realm.return.opening", { name: academy })
+              : t("auth.customHost.opening")
+          }
+          isIndeterminate
+          size="sm"
+        >
+          <ProgressBar.Track>
+            <ProgressBar.Fill />
+          </ProgressBar.Track>
+        </ProgressBar>
+        <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2 type-small">
+          {rows.map((row) => (
+            <div className="contents" key={row.key}>
+              <dt className="text-muted">{row.label}</dt>
+              <dd className="min-w-0 break-words">
+                {row.ltr ? (
+                  <bdi className="font-mono" dir="ltr">
+                    {row.value}
+                  </bdi>
+                ) : (
+                  row.value
+                )}
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <p className="type-caption text-muted">
+          {platformHost
+            ? t("auth.realm.return.note", { host: platformHost })
+            : t("auth.realm.return.noteNoHost")}
+        </p>
+        <p>
+          <Link
+            className="type-small"
+            onPress={() => {
+              setLeaving(true);
+              void signOut();
+            }}
+          >
+            {t("auth.realm.return.notYou")}
+          </Link>
+        </p>
       </Card>
     </AuthFrame>
   );

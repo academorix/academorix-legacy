@@ -6,12 +6,18 @@ import { db } from "./db";
 /*
  * Recording a security event (sign-in by realm, step f; migration 32). No authz imports: Better
  * Auth's hooks (better-auth.ts, security-hooks.ts) record through this too. Best effort: a
- * failure to record never fails what it describes.
+ * failure to record never fails what it describes. The one exception is a record that is the
+ * condition of what it describes (a break-glass sign-in, org-sso-sign-in.ts): that caller uses
+ * `recordSecurityEventOrThrow` and refuses when it can't be written.
  */
 
 export const SECURITY_ACTIONS = [
   "sign_in.succeeded",
   "sign_in.refused",
+  // An organization owner's passkey while its single sign-on is required (org-sso-sign-in.ts).
+  "sign_in.break_glass",
+  // Its owners and admins could not be told (the sign-in still stands): ids and the error's kind.
+  "sign_in.break_glass_alert_failed",
   "session.revoked",
   "session.ended_by_policy",
   // The member session lock (session-lock.ts): ids and the way only.
@@ -58,12 +64,17 @@ export function cleanDetails(d: SecurityEventInput["details"] = {}): Record<stri
   return out;
 }
 
+/** Write the event, or throw: for a record that must exist before what it describes happens. */
+export async function recordSecurityEventOrThrow(e: SecurityEventInput): Promise<void> {
+  await db.exec`
+    INSERT INTO security_events (id, action, actor_id, subject_id, realm_kind, realm_id, details)
+    VALUES (${uuidv7()}, ${e.action}, ${e.actorId ?? null}, ${e.subjectId ?? null},
+      ${e.realm?.kind ?? null}, ${e.realm?.id ?? null}, ${JSON.stringify(cleanDetails(e.details))}::jsonb)`;
+}
+
 export async function recordSecurityEvent(e: SecurityEventInput): Promise<void> {
   try {
-    await db.exec`
-      INSERT INTO security_events (id, action, actor_id, subject_id, realm_kind, realm_id, details)
-      VALUES (${uuidv7()}, ${e.action}, ${e.actorId ?? null}, ${e.subjectId ?? null},
-        ${e.realm?.kind ?? null}, ${e.realm?.id ?? null}, ${JSON.stringify(cleanDetails(e.details))}::jsonb)`;
+    await recordSecurityEventOrThrow(e);
   } catch (err) {
     warn("security event not recorded", {
       action: e.action,

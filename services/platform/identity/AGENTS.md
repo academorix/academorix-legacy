@@ -48,6 +48,23 @@
   an endpoint `personal` only when it is the person's own account and reads no academy data.
   `authority_members` / `authority_invitations` are global by design; every read filters on the
   caller's own user id or on the authority of the caller's principal.
+- **An organization that requires single sign-on** (CTO ruling, 28 Nov 2026; `org-sso-rule.ts`,
+  `org-sso-sign-in.ts`): enforced in Better Auth's `session.create.before` hook, never only in the
+  UI. For its members every session create is **refused by default** (security review r5); the
+  allow-list is `/sso/redeem`, the owner's break-glass passkey, and a derived create whose prior
+  session the hook finds live, the same person's and not an impersonation (the desktop exchange,
+  marked with `runDerivedSessionCreate`; Better Auth's two-step enable / disable / enrolment
+  re-issue of the request's own session). Anything else, including `/verify-email`'s automatic
+  sign-in, a create with no path and any new path, answers 403 `ORGANIZATION_SSO_REQUIRED` with the
+  organization's name and its connection's label, recorded as `sign_in.refused` (way and route).
+  The break-glass session exists only once its record is written: `sign_in.break_glass` (fail
+  closed, `recordSecurityEventOrThrow`) and an `organization.break_glass_sign_in` audit line per
+  academy (tenancy `recordOrganizationBreakGlass`); otherwise 503
+  `ORGANIZATION_BREAK_GLASS_UNRECORDED`. Its other owners and admins are then told (tenancy
+  `alertOrganizationBreakGlass`, in-app); a failed alert keeps the sign-in and is recorded as
+  `sign_in.break_glass_alert_failed`. Membership or policy unreadable: refused ("try again"), never
+  open. A new derived way in must mark its create and prove its prior session; never widen the
+  allow-list by path alone.
 
 - **No takeover of an address by a pre-registered credential** (ACA-2430: wherever sign-up is open, the
   sandbox environments today). Anyone can register someone else's address with a password of their own; it can't

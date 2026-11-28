@@ -144,7 +144,7 @@
     aspect-ratio: 5 / 4;
     overflow: hidden;
     border-radius: var(--radius-lg);
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
   }
   .vf-slash {
     position: absolute;
@@ -170,7 +170,7 @@
     padding: 22px;
     border-radius: var(--radius-lg);
     background: var(--surface);
-    box-shadow: var(--overlay-shadow);
+    box-shadow: var(--surface-shadow);
   }
   .vf-acard-top {
     display: flex;
@@ -193,13 +193,13 @@
     fill: var(--ink);
   }
   .vf-bigmark {
-    --vf-ring: var(--surface-secondary);
+    --vf-ring: var(--ld-tint);
     display: flex;
     align-items: center;
     gap: 16px;
     padding: 16px;
     border-radius: var(--radius);
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
   }
   .vf-bigmark-shield {
     display: inline-grid;
@@ -257,7 +257,7 @@
     gap: 16px;
   }
   .vf-mcard {
-    --vf-ring: var(--surface-secondary);
+    --vf-ring: var(--ld-tint);
     display: grid;
     grid-template-rows: auto auto auto 1fr;
     gap: 16px;
@@ -274,7 +274,7 @@
     block-size: 112px;
     overflow: hidden;
     border-radius: var(--radius);
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
   }
   .vf-art::after {
     content: "";
@@ -336,7 +336,7 @@
     margin-block-start: 24px;
     padding: 22px;
     border-radius: var(--radius-lg);
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
   }
   .vf-fit-row {
     display: grid;
@@ -392,6 +392,14 @@
   }
   .vf-checks {
     margin-block-start: 8px;
+    padding-inline: 20px;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    background: var(--surface);
+    overflow: clip;
+  }
+  .vf-checks li:last-child {
+    border-block-end: 0;
   }
   .vf-checks li {
     display: grid;
@@ -459,7 +467,7 @@
     block-size: 6px;
     overflow: hidden;
     border-radius: 9999px;
-    background: var(--surface-tertiary);
+    background: var(--ld-tint-strong);
   }
   .vf-progress i {
     display: block;
@@ -482,7 +490,7 @@
     gap: 12px;
     padding: 10px 12px;
     border-radius: var(--radius);
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
     font-size: 14px;
     transition: opacity var(--motion-snap) linear;
   }
@@ -929,7 +937,7 @@
     gap: 10px;
   }
   .vf-coach {
-    --vf-ring: var(--surface-secondary);
+    --vf-ring: var(--ld-tint);
     display: grid;
     justify-items: center;
     align-content: start;
@@ -937,7 +945,7 @@
     min-inline-size: 0;
     padding: 14px 8px;
     border-radius: var(--radius);
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
     font-size: 13px;
     text-align: center;
   }
@@ -960,7 +968,7 @@
     inline-size: 100%;
     block-size: 100%;
     border-radius: 50%;
-    background: linear-gradient(160deg, var(--surface-tertiary), var(--border));
+    background: linear-gradient(160deg, var(--ld-tint-strong), var(--border));
     color: var(--muted);
     font-size: calc(var(--vf-ph) * 0.32);
     font-weight: 700;
@@ -1083,12 +1091,12 @@
     color: var(--muted);
   }
   .vf-release {
-    --vf-ring: var(--surface-secondary);
+    --vf-ring: var(--ld-tint);
     display: grid;
     gap: 10px;
     padding: 14px;
     border-radius: var(--radius);
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
   }
   .vf-release-row {
     display: flex;
@@ -1111,12 +1119,12 @@
     min-inline-size: 0;
   }
   .vf-note {
-    --vf-ring: var(--surface-secondary);
+    --vf-ring: var(--ld-tint);
     display: grid;
     gap: 6px;
     padding: 16px;
     border-radius: var(--radius-lg);
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
     font-size: 14px;
     line-height: 1.5;
   }
@@ -1197,10 +1205,10 @@
       gap: 12px;
     }
     .vf-table tr {
-      --vf-ring: var(--surface-secondary);
+      --vf-ring: var(--ld-tint);
       padding: 14px 16px;
       border-radius: var(--radius-lg);
-      background: var(--surface-secondary);
+      background: var(--ld-tint);
     }
     .vf-table :is(th, td) {
       padding: 6px 0;
@@ -1339,7 +1347,7 @@
     background: oklch(0.985 0.008 85);
     color: var(--ink);
     text-align: center;
-    box-shadow: var(--overlay-shadow);
+    box-shadow: var(--surface-shadow);
     rotate: -3deg; /* its own property, so the kit Stagger entrance (a transform) adds to it */
   }
   .vf-cert-in {

@@ -89,7 +89,7 @@
   --aisf-on-ink: var(--volt);
   --aisf-line: var(--separator);
   --aisf-edge: var(--border);
-  --aisf-sunk: var(--surface-secondary);
+  --aisf-sunk: var(--ld-tint);
   --aisf-faint: color-mix(in oklab, var(--muted) 72%, var(--surface));
 
   position: relative;

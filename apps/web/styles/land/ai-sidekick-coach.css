@@ -8,7 +8,7 @@
 
 .aisc {
   --aisc-ui: var(--surface);
-  --aisc-sunk: var(--surface-secondary);
+  --aisc-sunk: var(--ld-tint);
   --aisc-line: var(--separator);
   --aisc-edge: var(--border);
   --aisc-text: var(--foreground);

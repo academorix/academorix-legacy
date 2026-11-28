@@ -240,16 +240,13 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   /* The registration screens sit on one white panel (owner, 16 Nov, E3: "everything sits on the same
-     ground with no panel"): a surface with a hairline and its shadow on the page ground, so the form
-     reads as the thing being reviewed. The shadow has room around it: no ancestor clips it. */
+     ground with no panel"): a surface with one edge and no shadow on the page ground (ui.md "Surfaces"),
+     so the form reads as the thing being reviewed. */
   .mod-figs.is-panel {
     padding: 28px;
     border-radius: var(--radius-xl, 24px);
     background: var(--surface);
-    box-shadow:
-      0 0 0 1px var(--separator),
-      0 28px 56px -28px color-mix(in oklch, var(--foreground) 28%, transparent),
-      0 6px 16px -8px color-mix(in oklch, var(--foreground) 14%, transparent);
+    box-shadow: var(--surface-shadow);
   }
   /* the panel is the edge: the screens inside lose their own hairline (no double border) */
   .mod-figs.is-panel .mod-tray::after {

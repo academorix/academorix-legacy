@@ -20,7 +20,7 @@
     block-size: 28px;
     padding-inline: 10px;
     border-radius: 999px;
-    background: var(--surface-tertiary);
+    background: var(--ld-tint-strong);
     color: var(--foreground);
     font: 600 13px/1 var(--font-sans);
     white-space: nowrap;
@@ -53,7 +53,7 @@
     block-size: 28px;
     padding-inline: 12px;
     border-radius: var(--radius);
-    background: var(--default);
+    background: var(--ld-tint-strong);
     color: var(--default-foreground);
     font: 600 13px/1 var(--font-sans);
     white-space: nowrap;
@@ -140,12 +140,12 @@
     gap: 12px;
     block-size: 46px;
     padding-inline: 16px;
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
   }
   .ao-dx-tab {
     padding: 8px 10px;
     border-radius: 6px;
-    background: var(--surface-tertiary);
+    background: var(--ld-tint-strong);
     font: 600 12.5px/1 var(--font-mono);
   }
   .ao-dx-path {
@@ -159,7 +159,7 @@
     margin-inline-start: auto;
     padding-inline: 12px;
     border-radius: 6px;
-    background: var(--default);
+    background: var(--ld-tint-strong);
     color: var(--default-foreground);
     font: 600 12.5px/1 var(--font-mono);
   }
@@ -267,7 +267,7 @@
     font: 600 13px/1.2 var(--font-mono);
   }
   .ao-dx-from {
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
     box-shadow: inset 0 0 0 1px var(--border);
   }
   .ao-dx-from small,
@@ -454,7 +454,7 @@
     gap: 5px;
     padding: 11px 16px;
     border-radius: 10px;
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
   }
   .ao-dx-krow.sel {
     background: var(--accent-soft);
@@ -536,7 +536,7 @@
     flex-direction: column;
     overflow: hidden;
     border-radius: 10px;
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
   }
   .ao-dx-erh,
   .ao-dx-er {
@@ -566,7 +566,7 @@
     block-size: 24px;
     padding-inline: 8px;
     border-radius: 6px;
-    background: var(--surface-tertiary);
+    background: var(--ld-tint-strong);
     color: var(--foreground);
     font: 700 12px/1 var(--font-mono);
     letter-spacing: 0.04em;
@@ -598,7 +598,7 @@
     margin: 0;
     padding: 12px 14px;
     border-radius: 10px;
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
     font-size: 14px;
     line-height: 1.45;
     color: var(--muted);
@@ -632,7 +632,7 @@
     padding: 14px 24px;
   }
   .ao-dx-rhead {
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
     font: 600 12px/1.3 var(--font-sans);
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -816,7 +816,7 @@
     position: relative;
     block-size: 8px;
     border-radius: var(--radius-mark);
-    background: var(--surface-tertiary);
+    background: var(--ld-tint-strong);
   }
   .ao-dx-bar2 i {
     display: block;
@@ -951,7 +951,7 @@
       linear-gradient(
         to bottom,
         color-mix(in oklch, var(--background) 70%, var(--surface)),
-        var(--surface-secondary)
+        var(--ld-tint)
       );
   }
   .ao-ls-pitch {
@@ -1228,7 +1228,7 @@
   .ao-ls-msg.held {
     padding: 9px 10px;
     border-radius: 12px;
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
   }
   .ao-ls-av {
     display: grid;
@@ -1237,7 +1237,7 @@
     inline-size: 30px;
     block-size: 30px;
     border-radius: 50%;
-    background: var(--surface-tertiary);
+    background: var(--ld-tint-strong);
     font: 600 12px/1 var(--font-sans);
   }
   .ao-ls-react {
@@ -1252,7 +1252,7 @@
     inline-size: 36px;
     block-size: 36px;
     border-radius: 50%;
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
     box-shadow: inset 0 0 0 1px var(--border);
   }
   .ao-ls-rb svg {
@@ -1268,7 +1268,7 @@
     padding-inline: 12px;
     overflow: hidden;
     border-radius: 999px;
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
     box-shadow: inset 0 0 0 1px var(--border);
     font-size: 13px;
     color: var(--muted);
@@ -1362,7 +1362,7 @@
     border-radius: 14px;
   }
   .ao-ls-grow.no {
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
   }
   .ao-ls-who {
     display: flex;
@@ -1395,7 +1395,7 @@
     font: 600 11px/1 var(--font-sans);
   }
   .ao-ls-avs i.ao-ls-any {
-    background: var(--surface-tertiary);
+    background: var(--ld-tint-strong);
     color: var(--muted);
   }
   .ao-ls-any svg {
@@ -1436,11 +1436,7 @@
     inset-inline: 20px;
     inline-size: auto;
     block-size: 12px;
-    background: repeating-linear-gradient(
-      -45deg,
-      var(--foreground) 0 8px,
-      var(--surface-secondary) 8px 16px
-    );
+    background: repeating-linear-gradient(-45deg, var(--foreground) 0 8px, var(--ld-tint) 8px 16px);
     clip-path: none;
     translate: 0 -50%;
     rotate: 0deg;
@@ -1499,7 +1495,7 @@
     display: block;
     aspect-ratio: 16 / 9;
     overflow: hidden;
-    background: linear-gradient(to bottom, var(--surface-secondary), var(--surface));
+    background: linear-gradient(to bottom, var(--ld-tint), var(--surface));
   }
   .ao-ls-th .ao-ls-pitch {
     inset: 10% 6%;
@@ -1567,7 +1563,7 @@
     block-size: 4px;
     margin-block-start: 8px;
     border-radius: 2px;
-    background: var(--surface-tertiary);
+    background: var(--ld-tint-strong);
   }
   .ao-ls-life i {
     display: block;
@@ -1685,7 +1681,7 @@
     gap: 10px;
     padding: 9px 12px;
     border-radius: 10px;
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
   }
   .ao-ad-ev b {
     display: block;
@@ -1747,7 +1743,7 @@
       0 0 0 3px var(--foreground);
   }
   .ao-ad-lane.no .ao-ad-tok {
-    background: var(--surface-tertiary);
+    background: var(--ld-tint-strong);
     box-shadow:
       0 0 0 2px var(--surface),
       0 0 0 3px var(--border);
@@ -1807,7 +1803,7 @@
     gap: 2px;
     padding: 6px 10px;
     border-radius: 10px;
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
     box-shadow: inset 0 0 0 1px var(--border);
   }
   .ao-ad-target b {
@@ -1880,7 +1876,7 @@
     block-size: 28px;
     padding-inline: 10px;
     border-radius: 999px;
-    background: var(--surface-tertiary);
+    background: var(--ld-tint-strong);
     font: 600 13px/1 var(--font-sans);
   }
   .ao-ad-sent .ao-ad-tag {
@@ -1915,7 +1911,7 @@
     inline-size: 32px;
     block-size: 32px;
     border-radius: 9px;
-    background: var(--surface-tertiary);
+    background: var(--ld-tint-strong);
   }
   .ao-ad-sent .ao-ad-ic {
     background: var(--accent-soft);
@@ -1941,7 +1937,7 @@
     align-self: flex-start;
     padding: 3px 8px;
     border-radius: 6px;
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
     color: var(--foreground);
     font: 500 12px/1.4 var(--font-mono);
   }
@@ -2180,7 +2176,7 @@
     inline-size: 38px;
     block-size: 38px;
     border-radius: 50%;
-    background: var(--surface-tertiary);
+    background: var(--ld-tint-strong);
     font: 600 13px/1 var(--font-sans);
     font-style: normal;
   }
@@ -2292,7 +2288,7 @@
     padding: 14px 20px;
   }
   .ao-bg-th {
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
     font: 600 12px/1.3 var(--font-sans);
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -2928,7 +2924,7 @@
 @keyframes ao-dx-press {
   0%,
   100% {
-    background: var(--default);
+    background: var(--ld-tint-strong);
   }
   40% {
     background: var(--foreground);

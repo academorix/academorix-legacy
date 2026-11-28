@@ -99,7 +99,7 @@ export function HomeApps({ section, site }: SectionProps<HomeAppsSection>) {
         // The way to the downloads moves in like the rest (owner, 16 Nov, H5): the brand's speed bars
         // cross the row, then the button and its note rise 60 ms apart.
         <Wipe
-          bg={section.tone === "muted" ? "var(--surface-secondary)" : "var(--background)"}
+          bg={section.tone === "muted" ? "var(--ld-tint)" : "var(--background)"}
           className="mt-10 flex flex-wrap items-center justify-center gap-3"
           also={["stagger"]}
         >

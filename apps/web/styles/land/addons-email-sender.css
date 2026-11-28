@@ -64,7 +64,7 @@
     grid-template-rows: 104px minmax(0, 1fr);
     overflow: clip;
     border-radius: 22px;
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
     box-shadow:
       0 0 0 1px color-mix(in oklch, var(--foreground) 9%, transparent),
       0 3px 6px color-mix(in oklch, var(--ink) 6%, transparent),
@@ -87,7 +87,7 @@
     block-size: 40px;
     padding-inline: 16px;
     border-radius: 999px;
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
     color: var(--muted);
     font-size: 14px;
   }
@@ -149,7 +149,7 @@
     inline-size: 38px;
     block-size: 38px;
     border-radius: 50%;
-    background: var(--surface-tertiary);
+    background: var(--ld-tint-strong);
     color: var(--muted);
     font: 600 13px/1 var(--font-sans);
   }
@@ -403,7 +403,7 @@
   .ao-em-mfrom .ao-em-dsc {
     inline-size: 46px;
     block-size: 46px;
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
     box-shadow: inset 0 0 0 1px var(--border);
   }
   .ao-em-mc {
@@ -430,7 +430,7 @@
   .ao-em-det {
     margin-inline: 18px;
     border-radius: 14px;
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
     overflow: hidden;
   }
   .ao-em-detin {
@@ -497,7 +497,7 @@
     inset: 0;
     z-index: -1;
     border-radius: inherit;
-    background: var(--surface-tertiary);
+    background: var(--ld-tint-strong);
   }
   .ao-em-chip svg {
     inline-size: 14px;
@@ -675,7 +675,7 @@
     block-size: 40px;
     padding-inline: 16px;
     border-radius: var(--radius);
-    background: var(--default);
+    background: var(--ld-tint-strong);
     color: var(--default-foreground);
     font: 600 14px/1 var(--font-sans);
   }
@@ -686,7 +686,7 @@
     align-self: stretch;
     padding: 12px 14px;
     border-radius: 12px;
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
   }
   .ao-em-disc {
     display: inline-block;

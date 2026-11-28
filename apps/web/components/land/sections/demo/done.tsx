@@ -139,7 +139,7 @@ export function DemoAckEmail({
     <figure className="ld-shot">
       <div aria-label={fill(ack.alt, { email })} role="img">
         <EmailFrame from={ack.from} preheader={ack.intro} subject={ack.subject}>
-          <div aria-hidden="true" className="flex flex-col gap-3 bg-surface-secondary p-3 sm:p-5">
+          <div aria-hidden="true" className="flex flex-col gap-3 bg-(--ld-tint) p-3 sm:p-5">
             <span className="ld-fine text-muted">
               {fillNodes(ack.to, { email: <bdi dir="ltr">{email}</bdi>, date })}
             </span>
@@ -156,7 +156,7 @@ export function DemoAckEmail({
                 ))}
               </ol>
               {info.reference ? (
-                <span className="flex items-center gap-3 rounded-(--radius-lg) bg-surface-secondary px-3.5 py-2.5 text-[14px]">
+                <span className="flex items-center gap-3 rounded-(--radius-lg) bg-(--ld-tint) px-3.5 py-2.5 text-[14px]">
                   <span className="text-muted">{ack.reference}</span>
                   <b className="font-mono" dir="ltr">
                     {info.reference}

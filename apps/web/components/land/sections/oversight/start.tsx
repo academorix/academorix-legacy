@@ -7,6 +7,7 @@ import { ChevronDown } from "@gravity-ui/icons";
 
 import type { OvsStartSection } from "@/lib/marketing/content";
 
+import { LIST_GROUP } from "../../kit/surface";
 import type { SectionProps } from "../types";
 import { OvsLabelLine, OvsSec, StatusChip, anchorOf } from "./parts";
 
@@ -56,7 +57,7 @@ export function OvsStart({ section, site }: SectionProps<OvsStartSection>) {
             </dl>
           </div>
         </div>
-        <div className="ld-faq ov-faq">
+        <div className={`ld-faq ov-faq ${LIST_GROUP}`}>
           {section.faq.map((item, i) => (
             <details key={item.q} name={`${id}-faq`} open={i === 0}>
               <summary className="ld-faq-q">

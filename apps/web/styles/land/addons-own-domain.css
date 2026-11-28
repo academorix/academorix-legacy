@@ -409,7 +409,7 @@
     display: inline-flex;
     padding: 3px;
     border-radius: var(--radius);
-    background: var(--default);
+    background: var(--ld-tint-strong);
   }
   .ao-od-seg i {
     display: grid;
@@ -433,7 +433,7 @@
     gap: 8px;
     padding: 14px;
     border-radius: 10px;
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
   }
   .ao-od-rt {
     display: flex;
@@ -704,7 +704,7 @@
     gap: 10px;
     padding: 10px 12px;
     border-radius: 10px;
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
     font-size: 14px;
   }
   .ao-od-row b {

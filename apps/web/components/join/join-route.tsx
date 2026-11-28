@@ -221,7 +221,7 @@ export function joinRoute(kind: OpenInAppKind = "join") {
             <div className="flex flex-col gap-1.5">
               <FlowLabel>{REFERRAL[copyLocale(locale)].code}</FlowLabel>
               <span
-                className="w-fit rounded-(--radius) bg-surface-secondary px-3 py-1.5 font-mono text-2xl font-semibold tracking-widest tabular-nums"
+                className="w-fit rounded-(--radius) bg-(--ld-tint) px-3 py-1.5 font-mono text-2xl font-semibold tracking-widest tabular-nums"
                 dir="ltr"
               >
                 {ref}

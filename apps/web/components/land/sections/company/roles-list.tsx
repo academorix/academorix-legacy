@@ -41,7 +41,7 @@ export function RolesList({
       {teams.length > 1 ? (
         <div
           aria-label={filterLabel}
-          className="flex flex-wrap gap-1 self-start rounded-(--radius) bg-surface-secondary p-1.5 min-[900px]:self-end"
+          className="flex flex-wrap gap-1 self-start rounded-(--radius) bg-(--ld-tint) p-1.5 min-[900px]:self-end"
           role="group"
         >
           {options.map((o) => {
@@ -54,7 +54,7 @@ export function RolesList({
                   "min-h-8 rounded-(--radius) px-3 text-sm transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
                   on
                     ? "bg-accent-soft font-semibold text-accent-soft-foreground"
-                    : "text-muted hover:bg-surface hover:text-foreground active:bg-default",
+                    : "text-muted hover:bg-surface hover:text-foreground active:bg-(--ld-tint-strong)",
                 )}
                 type="button"
                 onClick={() => setTeam(o.key)}
@@ -70,7 +70,7 @@ export function RolesList({
           <li key={r.title} className="flex min-w-0">
             <a className="ld-feat w-full gap-3!" href={r.href}>
               <span className="flex w-full items-start justify-between gap-4">
-                <span className="rounded-[4px] bg-surface-secondary px-2 py-0.5 text-xs font-medium text-muted">
+                <span className="rounded-[4px] bg-(--ld-tint) px-2 py-0.5 text-xs font-medium text-muted">
                   {r.team}
                 </span>
                 <ArrowRight aria-hidden="true" className="size-4 flex-none rtl:-scale-x-100" />

@@ -217,7 +217,7 @@
     max-width: 85%;
     padding: 8px 12px;
     border-radius: var(--radius-lg);
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
     font-size: 14px;
     line-height: 1.45;
     overflow-wrap: anywhere;
@@ -231,7 +231,7 @@
     max-width: 92%;
     padding: 12px;
     border-radius: var(--radius-lg);
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
     font-size: 14px;
     line-height: 1.5;
   }

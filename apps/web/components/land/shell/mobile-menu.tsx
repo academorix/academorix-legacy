@@ -22,7 +22,7 @@ import { MenuLink } from "./mega-panel";
 import { ThemeSwitch } from "./theme-switch";
 
 const rowCls =
-  "lk-prow flex min-h-14 w-full items-center justify-between gap-3 rounded-(--radius) text-start text-[17px] font-semibold hover:bg-default active:bg-surface-tertiary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus";
+  "lk-prow flex min-h-14 w-full items-center justify-between gap-3 rounded-(--radius) text-start text-[17px] font-semibold hover:bg-(--ld-tint-strong) active:bg-(--ld-tint-strong) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus";
 
 /**
  * One menu as an accordion row: its groups (a labelled list each), then the menu's extras. Every

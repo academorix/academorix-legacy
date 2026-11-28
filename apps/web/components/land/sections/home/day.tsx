@@ -65,8 +65,7 @@ export function HomeDay({ section, site }: SectionProps<HomeDaySection>) {
             role="group"
             style={
               {
-                "--wipe-bg":
-                  section.tone === "muted" ? "var(--surface-secondary)" : "var(--background)",
+                "--wipe-bg": section.tone === "muted" ? "var(--ld-tint)" : "var(--background)",
               } as CSSProperties
             }
             {...motion("wipe")}

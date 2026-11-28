@@ -120,7 +120,7 @@
   margin-inline-end: -8px;
   border: 0;
   border-radius: var(--radius);
-  background: var(--surface-secondary, transparent);
+  background: var(--ld-tint, transparent);
   color: inherit;
   font: 500 22px/1 var(--font-sans);
   cursor: pointer;
@@ -322,7 +322,7 @@
   color: var(--accent-foreground);
 }
 .axl .ld-fc-actions > .ld-fc-close {
-  background: var(--surface-secondary, transparent);
+  background: var(--ld-tint, transparent);
   color: inherit;
 }
 
@@ -479,7 +479,7 @@
   margin-inline-end: -8px;
   border: 0;
   border-radius: var(--radius, 8px);
-  background: var(--surface-secondary, transparent);
+  background: var(--ld-tint, transparent);
   color: inherit;
   cursor: var(--cursor-interactive, pointer);
   transition: background-color var(--motion-quick, 140ms) ease;
@@ -490,11 +490,11 @@
 }
 @media (hover: hover) {
   .ld-ex-close[data-hovered] {
-    background: color-mix(in oklab, currentColor 10%, var(--surface-secondary, transparent));
+    background: color-mix(in oklab, currentColor 10%, var(--ld-tint, transparent));
   }
 }
 .ld-ex-close[data-pressed] {
-  background: color-mix(in oklab, currentColor 16%, var(--surface-secondary, transparent));
+  background: color-mix(in oklab, currentColor 16%, var(--ld-tint, transparent));
 }
 .ld-ex-close[data-focus-visible] {
   outline: 2px solid var(--focus, var(--accent));

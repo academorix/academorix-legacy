@@ -430,7 +430,7 @@
     padding: 7px 10px;
     border: 1px solid var(--border);
     border-radius: 9px;
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
     color: var(--foreground);
     font-size: 13px;
     font-weight: 600;
@@ -471,7 +471,7 @@
   }
 
   .aisv-clip.is-slot .aisv-clip-i {
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
   }
 
   .aisv-clip .aisv-mono {
@@ -630,7 +630,7 @@
     padding: 10px 12px;
     border: 1px dashed var(--border);
     border-radius: 10px;
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
     color: var(--muted);
     font-size: 12.5px;
   }
@@ -657,7 +657,7 @@
     padding: 5px 10px;
     border: 1px solid var(--border);
     border-radius: 10px;
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
   }
 
   .aisv-step {
@@ -904,7 +904,7 @@
     padding-inline: 12px 6px;
     border: 1px solid var(--border);
     border-radius: 12px;
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
   }
 
   .aisv-cmp-text,

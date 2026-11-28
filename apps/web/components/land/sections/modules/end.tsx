@@ -10,6 +10,7 @@ import type { CSSProperties } from "react";
 
 import type { ModuleClosingSection, ModuleSiblingsSection } from "@/lib/marketing/content";
 
+import { BrandBand } from "../../kit/brand-band";
 import { Bars, Eyebrow, More } from "../../kit/base";
 import { Cta, type CtaVariant } from "../../kit/cta";
 import { motion, PRESS, Wipe } from "../../kit/motion";
@@ -37,7 +38,7 @@ export async function ModuleSiblings({ section, doc, site }: SectionProps<Module
         <div className="mod-next-grid">
           {[section.prev, section.next].map((card) => (
             <SmartLink
-              className="mod-next-card ld-press hover:bg-surface-secondary active:bg-surface-tertiary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="mod-next-card ld-press hover:bg-(--ld-tint) active:bg-(--ld-tint-strong) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
               href={card.href}
               icon={false}
               key={card.href}
@@ -70,7 +71,7 @@ function closingVariant(
 export function ModuleClosing({ section }: SectionProps<ModuleClosingSection>) {
   const id = section.anchor ?? section._key;
   return (
-    <section aria-labelledby={`${id}-heading`} className="mod-cta" data-ld-lime-slab="" id={id}>
+    <BrandBand className="mod-cta" id={id} labelledBy={`${id}-heading`}>
       <Bars className="mod-cta-bars max-md:hidden" size="sm" />
       <div className="ld-wrap mod-cta-grid">
         {/* the speed bars sweep behind the headline, then the buttons rise */}
@@ -109,6 +110,6 @@ export function ModuleClosing({ section }: SectionProps<ModuleClosingSection>) {
           {section.fine ? <p className="ld-fine">{section.fine}</p> : null}
         </div>
       </div>
-    </section>
+    </BrandBand>
   );
 }

@@ -3,7 +3,7 @@
  * (design lane boards ViewsRule, EnrolmentViews, TasksViews and IssuesViews; docs/standards/ui.md).
  *
  * Anatomy, with the console's measurements (styles/land/kanban.css):
- * - a column: surface-secondary, radius `lg`, 8 px padding, 8 px between cards, 16 px between
+ * - a column: the surface tint (`--ld-tint`), radius `lg`, 8 px padding, 8 px between cards, 16 px between
  *   columns (12 on a phone). It holds its own scroll: the board never grows. A column that holds
  *   more than it shows fades at the foot and says so in one muted line.
  * - the head: the status word (14 px / 600) then the count; a 3 px status bar under it. The word

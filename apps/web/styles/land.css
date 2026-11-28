@@ -115,9 +115,9 @@ html[data-head="hide"] {
   --ld-band: var(--background);
   --ld-frame-ground: var(--surface);
   --ld-lift-edge: 0 0 0 0 transparent;
-  --surface-shadow:
-    0 0 0 1px var(--border), var(--ld-lift-edge),
-    0 1px 2px 0 color-mix(in oklch, var(--ink) 5%, transparent);
+  /* the surface ladder (ui.md "Surfaces"): a surface is ONE edge and no shadow, so the light token is
+     the edge ring alone (it carried a 1 px drop shadow under every card) */
+  --surface-shadow: 0 0 0 1px var(--border), var(--ld-lift-edge);
 }
 .dark,
 [data-theme="dark"] {
@@ -125,6 +125,23 @@ html[data-head="hide"] {
   --ld-frame-ground: var(--surface);
   --ld-lift-edge: inset 0 1px 0 0 color-mix(in oklch, var(--chalk) 9%, transparent);
   --surface-shadow: 0 0 0 1px var(--border), var(--ld-lift-edge);
+}
+
+/* ── 0b+ · the surface tint (ui.md "Surfaces", "On the landing"; owner, 19 and 28 Nov) ─────────────
+   Inside a surface, a pad, a cell, a chip or a picture ground is the surface TINT (the accent's soft
+   tone mixed into the surface), never the grey `surface-secondary` / `surface-tertiary` / `default`:
+   `--ld-tint`, and `--ld-tint-strong` one step further. Hover and pressed on rows, menus and cards are
+   `--ld-hover` / `--ld-pressed` (the same tone over whatever is under them). Declared per theme, so a
+   .dark band on a light page resolves its own tint. The guard is scripts/check-surfaces.mjs. */
+:root,
+.light,
+[data-theme="light"],
+.dark,
+[data-theme="dark"] {
+  --ld-tint: color-mix(in oklab, var(--accent-soft) 38%, var(--surface));
+  --ld-tint-strong: color-mix(in oklab, var(--accent-soft) 72%, var(--surface));
+  --ld-hover: color-mix(in oklab, var(--accent-soft) 45%, transparent);
+  --ld-pressed: color-mix(in oklab, var(--accent-soft) 85%, transparent);
 }
 
 /* ── 0c · dark, lifted surfaces: ONE block (PAGE-TYPES 18) ──────────────────────────────────────────
@@ -221,7 +238,9 @@ html[data-head="hide"] {
   margin-block-start: 0;
 }
 /* the picture band in dark: a lifted surface panel with a hairline, so it reads on the Night ground */
-:root:is(.dark, [data-theme="dark"]) #main > [data-ld-stage="picture"]:not(:first-child) {
+/* the picture band is a surface panel in both themes (ui.md "Surfaces": no grey band; it was a grey
+   full-bleed band in light on /product) */
+#main > [data-ld-stage="picture"]:not(:first-child) {
   background: var(--surface);
   border: 1px solid var(--border);
   box-shadow: var(--ld-lift-edge);
@@ -583,10 +602,11 @@ html[data-head="hide"] {
     z-index: 41;
     inset-inline: 0;
     top: 100%;
-    background: var(--overlay);
+    /* floating (ui.md "Surfaces" 4): the surface plus the one overlay shadow */
+    background: var(--surface);
     color: var(--foreground);
     border-block: 1px solid var(--separator);
-    box-shadow: 0 24px 32px -24px oklch(0 0 0 / 0.28);
+    box-shadow: var(--overlay-shadow);
     max-height: calc(100dvh - var(--ld-stack-h));
     overflow-y: auto;
   }
@@ -656,7 +676,7 @@ html[data-head="hide"] {
     gap: 8px;
     padding: 16px;
     border-radius: var(--radius-lg);
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
     color: var(--foreground);
     text-decoration: none;
     overflow: hidden;
@@ -746,7 +766,7 @@ html[data-head="hide"] {
     inset-block: 0;
     inset-inline-end: -160px;
     width: 52%;
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
     transform: skewX(var(--lean));
     transform-origin: 0 100%;
     pointer-events: none;
@@ -833,15 +853,11 @@ html[data-head="hide"] {
     min-width: 0;
     margin: 0;
   }
-  /* The calm frame (PAGE-TYPES section 7, owner 15 Nov): radius 14, a 1px hairline ring (foreground
-     at 8%) and four soft stacked shadows (1, 8, 32 and 80px blur, 4% to 13%). Light on light. */
+  /* The calm frame (PAGE-TYPES section 7, owner 15 Nov; ui.md "Surfaces" 5, 28 Nov): radius 14, the
+     app's window as a surface with ONE ring (foreground at 8%) and ONE soft shadow. Light on light. */
   .ld-browser {
     --fr-ring: 0 0 0 1px color-mix(in oklch, var(--foreground) 8%, transparent);
-    --fr-shadow:
-      0 1px 1px 0 color-mix(in oklch, var(--ink) 4%, transparent),
-      0 4px 8px -2px color-mix(in oklch, var(--ink) 5%, transparent),
-      0 16px 32px -8px color-mix(in oklch, var(--ink) 9%, transparent),
-      0 40px 80px -24px color-mix(in oklch, var(--ink) 13%, transparent);
+    --fr-shadow: 0 24px 48px -16px color-mix(in oklch, var(--ink) 14%, transparent);
     position: relative;
     display: flex;
     flex-direction: column;
@@ -858,7 +874,7 @@ html[data-head="hide"] {
     gap: 12px;
     height: 36px;
     padding-inline: 12px;
-    background: color-mix(in oklch, var(--surface) 70%, var(--surface-secondary));
+    background: var(--surface);
     border-block-end: 1px solid var(--separator);
     flex: none;
   }
@@ -872,7 +888,7 @@ html[data-head="hide"] {
     width: 8px;
     height: 8px;
     border-radius: 9999px;
-    background: color-mix(in oklch, var(--muted) 26%, var(--surface-tertiary));
+    background: color-mix(in oklch, var(--muted) 26%, var(--ld-tint-strong));
   }
   .ld-url,
   .ld-wtitle {
@@ -1139,23 +1155,11 @@ html[data-head="hide"] {
     }
   }
   /* ── 7b · product frames, 15 Nov (PAGE-TYPES section 7) ──────────────────────────────────────────
-     fr-tray: a screen that stands alone sits in a 10px tray of the page's ground with its own hairline.
+     fr-tray: kept for callers; it draws nothing extra (ui.md "Surfaces" 5: no bezel, no second ring).
      fr-bare: no bar (the default for console screens). lk-flush-b / -r / -l: an edge the section
      cuts is straight (no radius, no shadow on it; -r is the inline end, -l the inline start).
      lk-crop + lk-phonecrop: the zoomed phone cut by its card's bottom edge. lk-lift: one element
      lifted out in front at full size. fr-cap: the caption under a frame (same as ld-cap). */
-  .ld-browser.fr-tray {
-    box-shadow:
-      var(--fr-ring),
-      0 1px 2px 0 color-mix(in oklch, var(--ink) 6%, transparent),
-      0 0 0 10px var(--ld-frame-ground),
-      0 0 0 11px color-mix(in oklch, var(--foreground) 7%, transparent),
-      0 24px 48px -6px color-mix(in oklch, var(--ink) 7%, transparent),
-      0 56px 96px -28px color-mix(in oklch, var(--ink) 12%, transparent);
-  }
-  .ld-shot:has(.fr-tray) {
-    padding: 11px;
-  }
   .ld-browser.fr-bare > .ld-bbar {
     display: none;
   }
@@ -1166,15 +1170,6 @@ html[data-head="hide"] {
       0 -1px 0 0 color-mix(in oklch, var(--foreground) 8%, transparent),
       1px 0 0 0 color-mix(in oklch, var(--foreground) 8%, transparent),
       -1px 0 0 0 color-mix(in oklch, var(--foreground) 8%, transparent),
-      0 -16px 32px -16px color-mix(in oklch, var(--ink) 9%, transparent);
-  }
-  /* a frame with both a tray and a bottom cut keeps its tray ring: the ring and its hairline stay
-     on every side, the bottom edge is cut straight with no drop shadow under it */
-  .ld-browser.fr-tray.lk-flush-b {
-    box-shadow:
-      var(--fr-ring),
-      0 0 0 10px var(--ld-frame-ground),
-      0 0 0 11px color-mix(in oklch, var(--foreground) 7%, transparent),
       0 -16px 32px -16px color-mix(in oklch, var(--ink) 9%, transparent);
   }
   .ld-browser.lk-flush-r {
@@ -1259,7 +1254,7 @@ html[data-head="hide"] {
     position: relative;
     overflow: hidden;
     border-radius: var(--radius-lg);
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
   }
   .ld-photo > img {
     display: block;
@@ -1401,10 +1396,15 @@ html[data-head="hide"] {
 
   /* ── 9 · proof: stats, quotes, logos ────────────────────────────────────────────────────────────── */
   /* A figure is a product fact or a bracketed placeholder. Never an invented count or result. */
+  /* the stats strip is a list group on the surface (ui.md "Surfaces"): one edge, hairlines between */
   .ld-stats {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    border-block: 1px solid var(--separator);
+    border: 1px solid var(--border);
+    border-radius: var(--ld-surface-radius, 20px);
+    background: var(--surface);
+    box-shadow: var(--ld-lift-edge);
+    overflow: clip;
   }
   .ld-stat {
     display: flex;
@@ -1601,13 +1601,13 @@ html[data-head="hide"] {
   }
 
   /* ── 11 · FAQ ───────────────────────────────────────────────────────────────────────────────────── */
+  /* a list group on the surface (kit/faq.tsx adds LIST_GROUP): hairlines between the questions */
   .ld-faq {
     display: flex;
     flex-direction: column;
-    border-block-start: 1px solid var(--separator);
   }
-  .ld-faq > details {
-    border-block-end: 1px solid var(--separator);
+  .ld-faq > details + details {
+    border-block-start: 1px solid var(--separator);
   }
   .ld-faq-q {
     display: flex;
@@ -1616,7 +1616,7 @@ html[data-head="hide"] {
     gap: 16px;
     width: 100%;
     min-height: 64px;
-    padding: 16px 0;
+    padding: 16px 20px;
     color: var(--foreground);
     font: 600 var(--ld-h4-size) / 1.35 var(--font-sans);
     text-align: start;
@@ -1665,6 +1665,7 @@ html[data-head="hide"] {
   }
   .ld-faq-a {
     padding-block-end: 24px;
+    padding-inline: 20px;
     max-width: 72ch;
     color: var(--muted);
     font: 400 var(--ld-body-size) / 1.6 var(--font-sans);
@@ -1672,6 +1673,25 @@ html[data-head="hide"] {
   [lang="ar"] :is(.ld-faq-q, .ld-faq-a) {
     font-family: var(--font-arabic);
     line-height: 1.75;
+  }
+
+  /* ── 11b · surfaces (ui.md "Surfaces", "On the landing"; kit/surface.tsx) ───────────────────────────
+     Every content group sits on the surface with ONE edge and no shadow; a list group adds hairlines
+     between its rows (each group's own rule draws them). In dark the brand's lifted edge stays. */
+  .ld-surface {
+    border: 1px solid var(--border);
+    border-radius: var(--ld-surface-radius, 20px);
+    background: var(--surface);
+    box-shadow: var(--ld-lift-edge);
+  }
+  .ld-list-group {
+    overflow: clip;
+  }
+  ul.ld-list-group,
+  ol.ld-list-group {
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
 
   /* ── 12 · status chips: always an icon and a word ───────────────────────────────────────────────── */
@@ -1685,7 +1705,7 @@ html[data-head="hide"] {
     font: 600 12px/1 var(--font-sans);
     white-space: nowrap;
     flex: none;
-    background: var(--default);
+    background: var(--ld-tint-strong);
     color: var(--default-foreground);
   }
   .ld-st svg {
@@ -1964,16 +1984,16 @@ html[data-head="hide"] {
     }
     a.ld-chip:hover,
     button.ld-chip:hover {
-      background: var(--default);
+      background: var(--ld-tint-strong);
     }
     a.ld-fcard:hover {
-      background: var(--default);
+      background: var(--ld-tint-strong);
     }
   }
   /* pressed: one step further than hover; buttons and pressable cards give a little */
   a.ld-chip:active,
   button.ld-chip:active {
-    background: var(--surface-tertiary);
+    background: var(--ld-tint-strong);
   }
   .ld-faq-q:active {
     opacity: 0.8;
@@ -2217,7 +2237,7 @@ html[data-head="hide"] {
     display: block;
     flex: none;
     overflow: hidden;
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
   }
   .lk-avt img {
     display: block;
@@ -2276,7 +2296,7 @@ html[data-head="hide"] {
     gap: 10px;
     padding: 16px 12px 14px;
     border-radius: var(--radius-lg);
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
     color: var(--foreground);
     text-decoration: none;
     overflow: hidden;
@@ -2296,7 +2316,7 @@ html[data-head="hide"] {
     flex: 1 1 auto;
     min-height: 150px;
     border-radius: var(--radius);
-    background: var(--surface-tertiary);
+    background: var(--ld-tint-strong);
     overflow: hidden;
   }
   /* the play mark: a round button with a triangle, drawn from tokens (clips only) */
@@ -2433,7 +2453,7 @@ html[data-head="hide"] {
     outline-offset: 2px;
   }
   .lk-mfeat:active {
-    background: var(--surface-tertiary);
+    background: var(--ld-tint-strong);
     transform: scale(0.98);
   }
   /* the menu's own footer row */
@@ -2471,7 +2491,7 @@ html[data-head="hide"] {
     font-weight: 400;
   }
   .lk-mfoot a:active {
-    background: var(--surface-tertiary);
+    background: var(--ld-tint-strong);
   }
   .lk-mfoot a:focus-visible {
     outline: 2px solid var(--focus);
@@ -2636,7 +2656,7 @@ html[data-head="hide"] {
     gap: 8px 12px;
     min-height: 72px;
     padding: 12px;
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
   }
   /* the chip sits under the words, so the words keep the row's width on a phone */
   .lk-ovs-card.row .lk-ovs-chip {
@@ -2693,7 +2713,7 @@ html[data-head="hide"] {
   }
   @media (hover: hover) {
     .lk-ovs-card:hover {
-      background: var(--surface-secondary);
+      background: var(--ld-tint);
     }
   }
   .lk-ovs-card:focus-visible {
@@ -2701,7 +2721,7 @@ html[data-head="hide"] {
     outline-offset: 2px;
   }
   .lk-ovs-card:active {
-    background: var(--surface-tertiary);
+    background: var(--ld-tint-strong);
   }
   :is(.lk-ovs-card.card, .lk-ovs-card.tile):active {
     transform: scale(0.98);
@@ -3374,11 +3394,11 @@ html[data-head="hide"] {
   }
   @media (hover: hover) {
     .lk-foot-q:hover {
-      background: var(--default);
+      background: var(--ld-tint-strong);
     }
   }
   .lk-foot-q:active {
-    background: var(--surface-tertiary);
+    background: var(--ld-tint-strong);
   }
   .lk-foot-q:focus-visible {
     outline: 2px solid var(--focus);
@@ -3541,7 +3561,7 @@ html[data-head="hide"] {
     }
   }
   .lk-next-card:active {
-    background: var(--surface-tertiary);
+    background: var(--ld-tint-strong);
     transform: scale(0.98);
   }
   .lk-next-card:focus-visible {

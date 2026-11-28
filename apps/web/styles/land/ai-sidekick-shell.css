@@ -65,7 +65,7 @@
      stage's padding. */
   .aisk-stage {
     --aisk-h: 576px;
-    --aisk-raise: var(--surface-secondary);
+    --aisk-raise: var(--ld-tint);
     --aisk-line: var(--separator);
     position: relative;
     isolation: isolate;

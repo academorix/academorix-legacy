@@ -158,7 +158,7 @@ function CardShot({ shot, theme }: { shot: ProductShot; theme?: "light" | "dark"
   const fragment = shot.frame === "detail" || shot.frame === "stage";
   const t = shot.theme ?? theme;
   return (
-    <span className="relative block aspect-[16/10] w-full overflow-hidden bg-surface-secondary">
+    <span className="relative block aspect-[16/10] w-full overflow-hidden bg-(--ld-tint)">
       <span
         className={cn(
           "ld-browser absolute inset-x-6 top-5 bottom-0 rounded-b-none!",

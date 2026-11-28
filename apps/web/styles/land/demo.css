@@ -37,7 +37,7 @@
     block-size: 14px;
     border-radius: 999px;
     overflow: hidden;
-    background: var(--surface-tertiary);
+    background: var(--ld-tint-strong);
   }
   .dm-call-bar:dir(rtl) {
     --dm-from: 100%;

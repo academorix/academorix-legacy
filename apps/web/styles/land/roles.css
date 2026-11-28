@@ -24,11 +24,11 @@
     overflow: hidden;
     container-type: inline-size;
     border-radius: 24px;
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
   }
   .ro-art.is-card {
     border-radius: 20px;
-    background: var(--surface-tertiary);
+    background: var(--ld-tint-strong);
   }
   .ro-art-in {
     position: absolute;
@@ -229,7 +229,7 @@
     width: 40px;
     height: 40px;
     border-radius: 9999px;
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
     color: var(--muted);
   }
   .ro-no svg {

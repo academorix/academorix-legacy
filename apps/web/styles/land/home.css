@@ -191,7 +191,7 @@
     justify-content: center;
     min-width: 0;
     padding: 40px;
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
   }
   .hp-lead-shot .ld-shot {
     width: 100%;
@@ -214,7 +214,7 @@
     padding: 28px 16px 0;
     max-height: 520px;
     overflow: hidden;
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
   }
   .hp-app-shot .ld-shot {
     width: min(270px, 100%);
@@ -269,7 +269,7 @@
     height: 20px;
     padding: 0 7px;
     border-radius: 4px;
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
     color: var(--foreground);
     font: 600 11.5px/1 var(--font-sans);
   }
@@ -348,7 +348,7 @@
   }
   @media (hover: hover) {
     .home-cap-st:not([aria-current]):hover {
-      background: var(--surface-secondary);
+      background: var(--ld-tint);
     }
   }
   .home-cap-st:active {
@@ -665,7 +665,7 @@
     height: 272px;
     padding: 24px 32px 0;
     overflow: hidden;
-    background: color-mix(in oklch, var(--surface-secondary) 70%, var(--surface));
+    background: color-mix(in oklch, var(--ld-tint) 70%, var(--surface));
   }
   .hm-fr {
     display: flex;
@@ -812,7 +812,7 @@
     padding-top: 28px;
     overflow: hidden;
     border-radius: var(--radius-lg);
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
   }
   .hz-lift {
     bottom: 40px;
@@ -846,7 +846,7 @@
     height: 400px;
     padding-top: 16px;
     overflow: hidden;
-    background: color-mix(in oklch, var(--surface-secondary) 70%, var(--surface));
+    background: color-mix(in oklch, var(--ld-tint) 70%, var(--surface));
   }
   .ha-lift {
     overflow: hidden;
@@ -885,7 +885,7 @@
       box-shadow 140ms;
   }
   .ha-also-a:hover {
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
   }
   .ha-also-a:active {
     transform: scale(0.98);
@@ -1567,13 +1567,10 @@
    ══════════════════════════════════════════════════════════════════════════════════════════════════ */
 
 /* ── at a glance: four figures, no rules, a lime slash before each ── */
-#facts .ld-stats {
-  border: 0;
-  gap: 8px 24px;
-}
+/* the figures sit on the stats strip's surface (ui.md "Surfaces"); no rules between them */
 #facts .ld-stat {
   border: 0;
-  padding: 8px 0;
+  padding: 20px 24px;
 }
 #facts .ld-stat-v {
   display: flex;
@@ -1639,10 +1636,10 @@
   transition: background-color var(--motion-quick) ease;
 }
 .h3t-b:hover {
-  background: var(--surface-secondary);
+  background: var(--ld-tint);
 }
 .h3t-b:active {
-  background: var(--surface-tertiary);
+  background: var(--ld-tint-strong);
 }
 .h3t-b:focus-visible {
   outline: 2px solid var(--focus);
@@ -1834,11 +1831,14 @@
   }
 }
 
-/* in light the picture band sits on the page's ground with no panel (the cards carry their colour);
-   in dark land.css draws it as the lifted surface panel */
-:root:not(.dark, [data-theme="dark"]) #main > [data-ld-stage="picture"]:not(:first-child) {
+/* in light the home's sport cards band sits on the page's ground with no panel (the cards are the
+   surfaces and carry their colour); every other picture band is the surface panel (land.css) */
+:root:not(.dark, [data-theme="dark"]) #main > [data-ld-stage="picture"].hsc-sec:not(:first-child) {
   margin: 0;
+  border: 0;
   border-radius: 0;
+  background: transparent;
+  box-shadow: none;
   overflow: visible;
   --ld-in-panel: 0px;
 }
@@ -2084,7 +2084,7 @@
 .h3l-st {
   padding: 2px 8px;
   border-radius: 9999px;
-  background: var(--surface-secondary);
+  background: var(--ld-tint);
   color: var(--muted);
   font-size: 12px;
 }
@@ -2120,7 +2120,7 @@
   height: 6px;
   overflow: hidden;
   border-radius: 9999px;
-  background: var(--surface-secondary);
+  background: var(--ld-tint);
 }
 .h3l-bar i {
   position: absolute;
@@ -2141,7 +2141,7 @@
 .h3l-send {
   padding: 6px 12px;
   border-radius: 8px;
-  background: var(--surface-secondary);
+  background: var(--ld-tint);
   font-weight: 600;
 }
 .h3l-flow {
@@ -2293,14 +2293,14 @@
   width: 28px;
   height: 28px;
   border-radius: 8px;
-  background: var(--surface-secondary);
+  background: var(--ld-tint);
 }
 .h3l-d1b {
   flex: 1;
   height: 8px;
   overflow: hidden;
   border-radius: 9999px;
-  background: var(--surface-secondary);
+  background: var(--ld-tint);
 }
 .h3l-d1b i {
   display: block;
@@ -2324,12 +2324,12 @@
 }
 .h3l-d2p img {
   border-radius: 50%;
-  background: var(--surface-secondary);
+  background: var(--ld-tint);
 }
 .h3l-d2p i {
   padding: 3px 10px;
   border-radius: 9999px;
-  background: var(--surface-secondary);
+  background: var(--ld-tint);
   font-style: normal;
   font-size: 12.5px;
 }
@@ -2372,7 +2372,7 @@
   width: 34px;
   height: 18px;
   border-radius: 9999px;
-  background: var(--surface-secondary);
+  background: var(--ld-tint);
 }
 .h3l-d3s i {
   position: absolute;
@@ -2419,7 +2419,7 @@
   gap: 8px;
   padding: 4px 10px;
   border-radius: 9999px;
-  background: var(--surface-secondary);
+  background: var(--ld-tint);
   font-size: 12.5px;
 }
 .h3l-d4w i {
@@ -2858,7 +2858,7 @@
   padding: 0;
   list-style: none;
   border-radius: 10px;
-  background: var(--surface-secondary);
+  background: var(--ld-tint);
 }
 .h3w-week li {
   display: flex;
@@ -2894,7 +2894,7 @@
   gap: 8px;
   padding: 12px;
   border-radius: 10px;
-  background: var(--surface-secondary);
+  background: var(--ld-tint);
 }
 .h3w-book .h3w-h4 {
   margin: 0;
@@ -2940,7 +2940,7 @@
   gap: 4px;
   padding: 10px 12px;
   border-radius: 10px;
-  background: var(--surface-secondary);
+  background: var(--ld-tint);
 }
 .h3w-brc .b {
   display: flex;
@@ -3127,12 +3127,12 @@
 }
 @media (hover: hover) {
   .hhb .axl .seg > .hhb-opt[data-hovered]:not([data-selected]) {
-    background: color-mix(in oklab, var(--foreground) 6%, transparent);
+    background: var(--ld-hover);
     color: var(--foreground);
   }
 }
 .hhb .axl .seg > .hhb-opt[data-pressed]:not([data-selected]) {
-  background: color-mix(in oklab, var(--foreground) 11%, transparent);
+  background: var(--ld-pressed);
   color: var(--foreground);
 }
 .hhb .axl .seg > .hhb-opt[data-selected] {

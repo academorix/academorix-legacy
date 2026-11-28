@@ -135,7 +135,7 @@
   block-size: 100%;
   overflow: hidden;
   border-radius: 41px;
-  background: color-mix(in oklch, var(--volt) 13%, var(--surface-secondary));
+  background: color-mix(in oklch, var(--volt) 13%, var(--ld-tint));
   color: var(--foreground);
 }
 .ao-wa-top {
@@ -311,7 +311,7 @@
   margin-block-start: 8px;
   padding: 10px 12px;
   border-radius: 8px;
-  background: var(--surface-secondary);
+  background: var(--ld-tint);
   clear: both;
 }
 .ao-wa-rc b {
@@ -468,7 +468,7 @@
   box-sizing: border-box;
   padding: 0 16px;
   border-radius: var(--radius-lg);
-  background: var(--surface-secondary);
+  background: var(--ld-tint);
 }
 .ao-wa-lh2 {
   display: flex;

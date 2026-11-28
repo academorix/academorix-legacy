@@ -109,8 +109,12 @@ can look at it.
   no raw colour. Lime (`accent`) is a fill with ink on it, never text on a light ground: use
   `text-mark` / `text-link`. One lime action per view; the header's "Book a demo" steps down when a
   page's lime action is on screen (`data-volt`, set by `<Cta variant="primary">`).
-- Light and dark both work: nested surfaces step `bg-background` → `bg-surface` →
-  `bg-surface-secondary`. A band that is always dark takes the class `dark`.
+- The surface ladder (ui.md "Surfaces", "On the landing"): only a section's heading, intro and chrome sit
+  on the ground (`bg-background`); every content group is the kit's `Surface` or `ListGroup`
+  (`kit/surface.tsx`: the surface, one edge, no shadow); a pad, cell or chip inside a surface is the tint
+  (`bg-(--ld-tint)`, `bg-(--ld-tint-strong)`), never `surface-secondary`, `surface-tertiary` or `default`;
+  hover is `--ld-hover`. The lime closing slab is `BrandBand` (`kit/brand-band.tsx`). `lint` runs
+  `check-surfaces` on all of it. A band that is always dark takes the class `dark`.
 - Right to left is real: logical classes only (`ms-`, `pe-`, `start-`, `end-`, `text-start`,
   `border-s`); the lint (`pnpm --filter @academorix/web lint`) fails on `ml-`, `left-`, `text-left`,
   a physical `translate-x` without an `rtl:` twin, or an arrow icon that does not mirror

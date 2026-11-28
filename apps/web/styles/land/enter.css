@@ -485,7 +485,7 @@
 
 /* a sample case's screen stands on the case pane, which the board draws in the secondary surface */
 .mod-case-s [data-ld-frame][data-fade] > .axl::after {
-  --ld-fade-to: var(--surface-secondary);
+  --ld-fade-to: var(--ld-frame-ground);
 }
 
 /* A browser frame the section cuts (`lk-flush-b` / `-r` / `-l`): the screen fades into its own ground

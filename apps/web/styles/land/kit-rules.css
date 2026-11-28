@@ -245,7 +245,7 @@ a:is(:hover, :focus-visible) .ld-more svg {
 .ld-browser.fr-address > .ld-bbar .ld-windots i {
   width: 9px;
   height: 9px;
-  background: color-mix(in oklch, var(--muted) 30%, var(--surface-tertiary));
+  background: color-mix(in oklch, var(--muted) 30%, var(--ld-tint-strong));
 }
 /* the pill is centred on the toolbar whatever the dots' width */
 .ld-browser.fr-address > .ld-bbar .ld-url {
@@ -431,7 +431,7 @@ a:is(:hover, :focus-visible) .ld-more svg {
    screen's root so the ground token resolves in the screen's own theme, light and dark. A whole re-grab
    replaces it; where nothing is cut the fade lies on the band and shows nothing. */
 .mod-split-s.is-bleed [data-ld-frame] > .axl::after {
-  --ld-fade-to: var(--surface-secondary);
+  --ld-fade-to: var(--ld-frame-ground);
   --ld-fade-size: 12%;
   content: "";
   position: absolute;

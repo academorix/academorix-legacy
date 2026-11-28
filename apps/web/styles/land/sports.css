@@ -188,7 +188,7 @@
     height: 500px;
     overflow: hidden;
     border-radius: var(--radius-lg);
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
     box-shadow: 0 0 0 1px var(--separator);
   }
   .sp-phone > .lk-phonecrop {
@@ -248,7 +248,7 @@
     height: 32px;
     padding: 0 12px;
     border-radius: var(--radius);
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
     box-shadow: inset 0 0 0 1px var(--border);
     font: 600 13px/1 var(--font-sans);
     color: var(--foreground);
@@ -375,7 +375,7 @@
   }
   @media (hover: hover) {
     .sp-sc:hover {
-      background: var(--surface-secondary);
+      background: var(--ld-tint);
       box-shadow:
         inset 0 0 0 1px var(--border),
         0 12px 24px -12px color-mix(in oklch, var(--ink) 18%, transparent);
@@ -397,7 +397,7 @@
   .sp-sv {
     position: relative;
     overflow: hidden;
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
   }
   .sp-sv .ld-shot > div > div {
     border-radius: 0;
@@ -445,7 +445,7 @@
     height: 22px;
     padding: 0 8px;
     border-radius: 999px;
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
     box-shadow: inset 0 0 0 1px var(--border);
     font: 600 12px/1 var(--font-sans);
     color: var(--foreground);

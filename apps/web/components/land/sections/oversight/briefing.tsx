@@ -4,6 +4,7 @@
  */
 import type { OvsBriefingSection } from "@/lib/marketing/content";
 
+import { BrandBand } from "../../kit/brand-band";
 import type { SectionProps } from "../types";
 import { BriefingForm } from "./briefing-form";
 import { OvsLabelLine, anchorOf } from "./parts";
@@ -12,7 +13,7 @@ export function OvsBriefing({ section, site }: SectionProps<OvsBriefingSection>)
   const id = anchorOf(section);
   const headingId = `${id}-heading`;
   return (
-    <section aria-labelledby={headingId} className="lk-cta ov-slab" data-ld-lime-slab="" id={id}>
+    <BrandBand className="lk-cta ov-slab" id={id} labelledBy={headingId}>
       <div className="ov-in ld-wrap">
         <div className="ov-talk">
           <div className="ov-head ov-talk-words">
@@ -36,6 +37,6 @@ export function OvsBriefing({ section, site }: SectionProps<OvsBriefingSection>)
           />
         </div>
       </div>
-    </section>
+    </BrandBand>
   );
 }

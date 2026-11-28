@@ -9,7 +9,7 @@
   .kb {
     --kb-tone-neutral: var(--muted);
     --kb-tone-warn: var(--warning);
-    --kb-tone-info: color-mix(in oklch, var(--foreground) 62%, var(--surface-secondary));
+    --kb-tone-info: color-mix(in oklch, var(--foreground) 62%, var(--ld-tint));
     --kb-tone-accent: var(--accent);
     --kb-tone-ok: var(--success);
     --kb-tone-bad: var(--danger);
@@ -57,7 +57,7 @@
     display: grid;
     grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.3fr) minmax(0, 0.9fr);
     border-radius: var(--radius-lg);
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
   }
   .kb-s-cell {
     display: flex;
@@ -116,7 +116,7 @@
     display: block;
     height: 6px;
     border-radius: 3px;
-    background: var(--default);
+    background: var(--ld-tint-strong);
     overflow: hidden;
   }
   .kb-fill > i {
@@ -149,7 +149,7 @@
     min-height: 0;
     padding: 8px;
     border-radius: var(--radius-lg);
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
   }
   .kb-head {
     display: flex;
@@ -173,7 +173,7 @@
     height: 20px;
     padding-inline: 6px;
     border-radius: 9999px;
-    background: var(--default);
+    background: var(--ld-tint-strong);
     color: var(--default-foreground);
     font: 600 12px / 1 var(--font-sans);
     font-variant-numeric: tabular-nums;
@@ -211,7 +211,7 @@
     inset-inline: 0;
     inset-block-end: 0;
     height: 56px;
-    background: linear-gradient(to bottom, transparent, var(--surface-secondary));
+    background: linear-gradient(to bottom, transparent, var(--ld-tint));
     pointer-events: none;
   }
   .kb-item {
@@ -311,7 +311,7 @@
     width: 24px;
     height: 24px;
     border-radius: 9999px;
-    background: var(--default);
+    background: var(--ld-tint-strong);
     color: var(--default-foreground);
     font: 600 10px / 1 var(--font-sans);
   }

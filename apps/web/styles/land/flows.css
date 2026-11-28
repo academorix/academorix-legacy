@@ -167,7 +167,7 @@
     max-width: 85%;
     padding: 8px 12px;
     border-radius: var(--radius-lg);
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
     font-size: 14px;
     line-height: 1.45;
   }
@@ -180,7 +180,7 @@
     max-width: 92%;
     padding: 12px;
     border-radius: var(--radius-lg);
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
     font-size: 14px;
     line-height: 1.5;
   }
@@ -296,7 +296,7 @@
     margin: 0 0 -16px;
     padding: 10px 14px;
     border-radius: var(--radius-lg);
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
     font-size: 14px;
   }
   .sx-card {
@@ -554,7 +554,7 @@
     box-shadow: inset 0 0 0 1px var(--border);
   }
   img.pay-crest {
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
   }
   .pay-head {
     display: flex;
@@ -714,7 +714,7 @@
 /* The earlier card (shown only while the dataset has no `states`) keeps "Accept all" as flat as
    "Reject all": equal weight, the secondary variant's own colours. */
 [data-consent-banner]:not(.st-consent) .button--primary {
-  --button-bg: var(--default);
+  --button-bg: var(--ld-tint-strong);
   --button-bg-hover: var(--default-hover);
   --button-bg-pressed: var(--default-hover);
   --button-fg: var(--accent-soft-foreground);

@@ -3,6 +3,7 @@ import type { CSSProperties } from "react";
 
 import type { HomeCtaSection } from "@/lib/marketing/content";
 
+import { BrandBand } from "../../kit/brand-band";
 import { Bars, Eyebrow, More, Title } from "../../kit/base";
 import { Cta } from "../../kit/cta";
 import { MotionRuntime, WipeBars, motion } from "../../kit/motion";
@@ -19,12 +20,7 @@ export function HomeCta({ section }: SectionProps<HomeCtaSection>) {
   const id = section.anchor ?? section._key;
   const night = section.tone === "night";
   return (
-    <section
-      aria-labelledby={`${id}-heading`}
-      className={cn("lk-cta", night && "dark")}
-      data-ld-lime-slab=""
-      id={id}
-    >
+    <BrandBand className={cn("lk-cta", night && "dark")} id={id} labelledBy={`${id}-heading`}>
       <MotionRuntime />
       <Bars className="lk-cta-bars" size="sm" />
       <div className="ld-wrap lk-cta-grid">
@@ -54,6 +50,6 @@ export function HomeCta({ section }: SectionProps<HomeCtaSection>) {
           {section.fine ? <p className="ld-fine text-muted">{section.fine}</p> : null}
         </div>
       </div>
-    </section>
+    </BrandBand>
   );
 }

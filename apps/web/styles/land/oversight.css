@@ -529,7 +529,7 @@
   .ov-panel {
     position: relative;
     overflow: hidden;
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
   }
   .ov-panel > .ld-shot {
     width: 100%;
@@ -624,7 +624,7 @@
     position: relative;
     min-height: 600px;
     margin-inline: calc(var(--ld-gutter) * -1);
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
     overflow: hidden;
   }
   @media (min-width: 1024px) {
@@ -807,7 +807,7 @@
     position: relative;
     min-height: 380px;
     margin-inline: calc(var(--ld-gutter) * -1);
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
     overflow: hidden;
   }
   @media (min-width: 1024px) {
@@ -1209,7 +1209,7 @@
     --accent: var(--ink);
     --accent-foreground: var(--chalk);
     --key-edge: var(--ink);
-    box-shadow: 0 24px 48px -24px color-mix(in oklch, var(--ink) 40%, transparent);
+    box-shadow: var(--surface-shadow);
   }
 
   .ov-slab .ov-form [type="submit"] {

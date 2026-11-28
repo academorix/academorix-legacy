@@ -17,9 +17,9 @@
     min-width: 0;
     padding: 32px;
     border-radius: var(--radius-lg);
-    background: var(--background);
+    background: var(--surface);
     color: var(--foreground);
-    box-shadow: var(--overlay-shadow);
+    box-shadow: var(--surface-shadow);
   }
   .fd-price {
     display: flex;
@@ -88,7 +88,7 @@
     display: block;
     height: 10px;
     border-radius: var(--radius-mark);
-    background: var(--surface-tertiary);
+    background: var(--ld-tint-strong);
     transform: skewX(var(--lean));
   }
   [dir="rtl"] .fd-meter i {
@@ -111,7 +111,7 @@
     height: 240px;
     overflow: hidden;
     border-radius: var(--radius-lg);
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
   }
   .fd-pic .ld-photo {
     border-radius: 0;

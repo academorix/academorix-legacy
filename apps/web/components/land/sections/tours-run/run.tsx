@@ -33,6 +33,7 @@ import type {
 import { inReviewWord } from "@/lib/marketing/status-words";
 import type { Locale } from "@/lib/i18n/locale";
 
+import { BrandBand } from "../../kit/brand-band";
 import { Icon } from "../../brand/icon";
 import { Bars, Eyebrow, More, Section, Status } from "../../kit/base";
 import { Actions, Cta } from "../../kit/cta";
@@ -128,7 +129,7 @@ function StoreTile({
   return (
     <SmartLink
       aria-label={store.label}
-      className="run-store is-link hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:scale-[0.98] active:bg-surface-tertiary motion-reduce:active:scale-100"
+      className="run-store is-link hover:bg-(--ld-tint) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:scale-[0.98] active:bg-(--ld-tint-strong) motion-reduce:active:scale-100"
       href={store.href}
       icon={false}
     >
@@ -368,7 +369,7 @@ export function RunSplit({ section, site }: SectionProps<RunSplitSection>) {
       {...motion("wipe", "live")}
       style={
         {
-          "--wipe-bg": "var(--surface-secondary)",
+          "--wipe-bg": "var(--ld-tint)",
           "--live-dur": "5000ms",
           ...(section.sceneWidth && !bleed ? { maxWidth: section.sceneWidth } : {}),
         } as CSSProperties
@@ -477,12 +478,11 @@ const LOOK: Record<NonNullable<CtaLink["variant"]>, "primary" | "secondary" | "g
 export function RunClosing({ section }: SectionProps<RunClosingSection>) {
   const id = section.anchor ?? section._key;
   return (
-    <section
-      aria-labelledby={`${id}-heading`}
+    <BrandBand
       className="mod-cta"
-      data-ld-lime-slab=""
       id={id}
-      {...motion("wipe", "mark")}
+      labelledBy={`${id}-heading`}
+      motionTokens={motion("wipe", "mark")["data-motion"]}
       style={{ "--wipe-bg": "var(--volt)" } as CSSProperties}
     >
       <Bars className="mod-cta-bars max-md:hidden" size="sm" />
@@ -517,6 +517,6 @@ export function RunClosing({ section }: SectionProps<RunClosingSection>) {
         </div>
       </div>
       <WipeBars />
-    </section>
+    </BrandBand>
   );
 }

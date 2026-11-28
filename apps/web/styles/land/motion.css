@@ -1032,7 +1032,7 @@
   font-size: 30px;
 }
 .ld-otp-c[data-empty] {
-  background: var(--surface-secondary);
+  background: var(--ld-tint);
 }
 .ld-otp-c::after,
 .axl .otp[data-otp="typed"] > span::after {
@@ -1366,7 +1366,7 @@
   flex: 1 1 90px;
   padding: 14px 12px;
   border-radius: 12px;
-  background: var(--surface-secondary);
+  background: var(--ld-tint);
   font-weight: 600;
   text-align: center;
 }
@@ -1374,7 +1374,7 @@
 .mk-cat-note {
   padding: 12px 14px;
   border-radius: 12px;
-  background: var(--surface-secondary);
+  background: var(--ld-tint);
   opacity: 0;
   transform: translateY(8px);
   transition:
@@ -1402,7 +1402,7 @@
 }
 .mk-cat-hover:hover {
   border-color: var(--accent);
-  background: var(--surface-secondary);
+  background: var(--ld-tint);
   box-shadow: var(--surface-shadow);
 }
 /* the loop: a marker under the current step, moved by transform */
@@ -1444,7 +1444,7 @@
   margin: 0;
   padding: 14px 16px;
   border-radius: 12px;
-  background: var(--surface-secondary);
+  background: var(--ld-tint);
   font-size: 17px;
 }
 .mk-cat-stats {

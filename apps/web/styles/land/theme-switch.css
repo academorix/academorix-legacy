@@ -46,5 +46,5 @@
 .segment__item:not([data-selected="true"]):not([data-disabled="true"])[data-pressed="true"] {
   opacity: 1;
   color: var(--foreground);
-  background-color: color-mix(in oklab, var(--foreground) 8%, transparent);
+  background-color: var(--ld-pressed);
 }

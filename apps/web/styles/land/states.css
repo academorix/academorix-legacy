@@ -246,7 +246,7 @@
     display: block;
     height: 8px;
     border-radius: 2px;
-    background: var(--surface-tertiary);
+    background: var(--ld-tint-strong);
   }
   .st-doc i:nth-child(3) {
     width: 70%;
@@ -263,7 +263,7 @@
     margin-block-start: auto;
     padding-inline: 10px;
     border-radius: 9999px;
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
     font: 500 13px/1 var(--font-sans);
     white-space: nowrap;
     direction: ltr;
@@ -369,7 +369,7 @@
     visibility: visible;
   }
   .st-pv-leave:hover {
-    background: var(--default);
+    background: var(--ld-tint-strong);
   }
   .st-pv-leave:active {
     transform: scale(0.98);
@@ -509,7 +509,7 @@
     height: 28px;
     padding-inline: 10px;
     border-radius: 9999px;
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
     color: var(--foreground);
     font: 500 13px/1 var(--font-sans);
     white-space: nowrap;

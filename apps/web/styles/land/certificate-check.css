@@ -25,7 +25,7 @@
     inline-size: 56px;
     block-size: 56px;
     border-radius: var(--radius-full);
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
     color: var(--foreground);
   }
   .ld-cert-mark > svg {
@@ -57,7 +57,7 @@
     background: var(--surface);
   }
   .ld-cert-panel.is-soft {
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
   }
   .ld-cert-art {
     flex: none;

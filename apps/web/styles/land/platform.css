@@ -60,12 +60,15 @@
     padding: 0;
     list-style: none;
   }
+  /* each statement is a surface (ui.md "Surfaces": no group ruled on the ground) */
   .pf-says > li {
     display: flex;
     flex-direction: column;
     gap: 12px;
-    padding-block-start: 24px;
-    border-block-start: 1px solid var(--separator);
+    padding: 24px;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    background: var(--surface);
   }
   .pf-says b {
     font: italic 800 40px/0.95 var(--font-display);
@@ -135,8 +138,13 @@
     display: grid;
     grid-template-columns: 150px minmax(0, 1fr);
     gap: 24px;
-    padding-block: 28px;
-    border-block-start: 1px solid var(--separator);
+    padding: 28px;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    background: var(--surface);
+  }
+  .pf-checks + .pf-checks {
+    margin-block-start: 12px;
   }
   .pf-checks > h3 {
     margin: 0;
@@ -298,7 +306,7 @@
     gap: 8px;
     padding: 6px 8px;
     border-radius: 8px;
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
     font-size: 13px;
   }
   .pf-r b {
@@ -324,7 +332,7 @@
     display: block;
     height: 6px;
     border-radius: 9999px;
-    background: var(--surface-tertiary);
+    background: var(--ld-tint-strong);
     overflow: hidden;
   }
   .pf-bar > i {
@@ -345,7 +353,7 @@
     gap: 2px;
     padding: 6px 8px;
     border-radius: 8px;
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
     font-size: 12px;
     color: var(--muted);
   }
@@ -373,7 +381,7 @@
     flex: 1;
     border-start-start-radius: 4px;
     border-start-end-radius: 4px;
-    background: color-mix(in oklch, var(--mark) 35%, var(--surface-tertiary));
+    background: color-mix(in oklch, var(--mark) 35%, var(--ld-tint-strong));
   }
   .pf-spark > i:last-child {
     background: var(--mark);
@@ -410,7 +418,7 @@
     width: 34px;
     height: 42px;
     border-radius: 9px;
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
     box-shadow: inset 0 0 0 1px var(--border);
     font: 700 22px/1 var(--font-sans);
     font-style: normal;
@@ -450,7 +458,7 @@
     gap: 8px;
     padding: 10px 12px;
     border-radius: 10px;
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
   }
   .pf-level > b {
     font: italic 900 22px/1 var(--font-display);
@@ -461,7 +469,7 @@
     display: block;
     height: 64px;
     border-radius: 10px;
-    background: color-mix(in oklch, var(--mark) 12%, var(--surface-secondary));
+    background: color-mix(in oklch, var(--mark) 12%, var(--ld-tint));
     box-shadow: inset 0 0 0 1px var(--border);
   }
   .pf-board > i {
@@ -486,7 +494,7 @@
     padding: 8px 12px;
     border-radius: 12px;
     border-end-start-radius: 3px;
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
     font-size: 13px;
   }
   .pf-site {
@@ -496,7 +504,7 @@
     gap: 6px;
     padding: 10px;
     border-radius: 10px;
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
   }
   .pf-site > i {
     display: block;
@@ -511,7 +519,7 @@
     width: 90%;
     height: 6px;
     border-radius: 4px;
-    background: var(--surface-tertiary);
+    background: var(--ld-tint-strong);
   }
   .pf-site-btn {
     display: inline-flex;
@@ -536,7 +544,7 @@
     gap: 2px;
     padding: 8px 10px;
     border-radius: 8px;
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
   }
   .pf-kpis small {
     font-size: 12px;
@@ -582,7 +590,7 @@
     flex: 1;
     padding: 5px 4px;
     border-radius: 8px;
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
     text-align: center;
     font: 500 12px/1.2 var(--font-sans);
     font-style: normal;
@@ -604,7 +612,7 @@
     width: 30px;
     height: 18px;
     border-radius: 9999px;
-    background: var(--surface-tertiary);
+    background: var(--ld-tint-strong);
   }
   .pf-tog i::after {
     content: "";
@@ -804,7 +812,7 @@
     min-width: 0;
     padding: 8px 10px;
     border-radius: var(--radius);
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
     font-size: 13.5px;
     line-height: 1.3;
   }
@@ -975,7 +983,6 @@
   /* ── 2 · picture band ──────────────────────────────────────────────────────────────────────────── */
   .ld-sec.pf-pic {
     padding-block: clamp(40px, 5vw, 64px) 0;
-    background: var(--surface-secondary);
   }
   .pf-pic-head {
     display: flex;
@@ -1023,7 +1030,10 @@
     grid-template-columns: repeat(5, minmax(0, 1fr));
     margin: 0;
     padding: 0;
-    border-block: 1px solid var(--separator);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    background: var(--surface);
+    overflow: clip;
     list-style: none;
   }
   .pf-nums > li {
@@ -1166,7 +1176,7 @@
     min-width: 0;
     padding: 18px;
     border-radius: var(--radius-lg);
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
   }
   :is(.pf-mini, .pf-bt-moment) .pf-r {
     gap: 10px;
@@ -1272,7 +1282,7 @@
     border-inline-start: 1px solid var(--separator);
   }
   .pf-day .pf-day-tab[data-selected] {
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
   }
   .pf-day .pf-day-tab[data-focus-visible] {
     outline: 2px solid var(--focus);
@@ -1485,7 +1495,7 @@
     min-width: 0;
   }
   .pf-bt-moment .pf-r {
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
   }
   .pf-bt-moment .pf-spark {
     height: 72px;
@@ -1507,7 +1517,7 @@
     min-width: 0;
     max-block-size: 280px;
     border-radius: var(--radius);
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
     box-shadow: 0 0 0 1px var(--border);
   }
 
@@ -1613,7 +1623,7 @@
   .pf-ps-lines .pf-line {
     padding: 3cqw;
     font-size: 3.9cqw;
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
   }
   .pf-ps-note {
     color: var(--muted);
@@ -1634,7 +1644,7 @@
     margin-block-start: auto;
     padding: 2.6cqw;
     border-radius: 9999px;
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
     box-shadow: 0 0 0 1px var(--border);
     font: 500 3.3cqw/1 var(--font-sans);
   }
@@ -1912,7 +1922,7 @@
     background: color-mix(in oklch, var(--surface) 45%, transparent);
   }
   .pf-cf.is-back .pf-cf-stats > span {
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
   }
   .pf-cf-stats b {
     font: italic 900 24px/1 var(--font-display);
@@ -1958,7 +1968,7 @@
     aspect-ratio: 2 / 1;
     overflow: hidden;
     border-radius: var(--radius-lg);
-    background: color-mix(in oklch, var(--mark) 22%, var(--surface-tertiary));
+    background: color-mix(in oklch, var(--mark) 22%, var(--ld-tint-strong));
     box-shadow: var(--surface-shadow);
     color: color-mix(in oklch, var(--foreground) 55%, transparent);
   }
@@ -2226,7 +2236,7 @@
     box-shadow: var(--surface-shadow);
   }
   .pf-stk-layer.is-top {
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
   }
   .pf-stk-name {
     margin: 0;
@@ -2366,7 +2376,7 @@
     min-block-size: 40px;
     padding: 6px 12px;
     border-radius: var(--radius);
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
     font: 600 13.5px/1 var(--font-sans);
   }
   .pf-stk-prov .ld-st {
@@ -2393,7 +2403,7 @@
     min-width: 0;
     padding: 14px;
     border-radius: var(--radius);
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
     color: var(--foreground);
     text-decoration: none;
     transition: box-shadow var(--motion-quick) var(--ease-press);
@@ -2415,18 +2425,21 @@
   }
 
   /* ── the proof strip ───────────────────────────────────────────────────────────────────────────── */
+  /* the three pillars: one list group on the surface, hairlines between the columns */
   .pf-proof {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    border-block: 1px solid var(--separator);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    background: var(--surface);
+    overflow: clip;
   }
   .pf-proof-col {
     display: flex;
     flex-direction: column;
     gap: 14px;
     min-width: 0;
-    padding-block: 28px;
-    padding-inline: 0 24px;
+    padding: 28px 24px;
   }
   .pf-proof-col + .pf-proof-col {
     padding-inline-start: 24px;
@@ -2477,8 +2490,16 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 32px 40px;
   }
+  /* each area's column is a list group on the surface (ui.md 5g.2 "Module index") */
   .pf-idx-col {
     min-width: 0;
+    padding: 16px 20px 4px;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    background: var(--surface);
+  }
+  .pf-idx-col li:last-child .pf-idx-a {
+    border-block-end: 0;
   }
   .pf-idx-col[hidden] {
     display: none;
@@ -2573,7 +2594,7 @@
     }
     .pf-proof-col,
     .pf-proof-col + .pf-proof-col {
-      padding-inline: 0;
+      padding-inline: 20px;
       border-inline-start: 0;
     }
     .pf-proof-col + .pf-proof-col {

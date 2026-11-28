@@ -49,15 +49,12 @@
 .axl.axb:where(.lvb11, .lvb12, .lvb14, .lvb15, .lvb18, .lvb19, .lvb20) .fr-window.fr-tray {
   box-shadow:
     0 0 0 1px color-mix(in oklch, var(--foreground) 8%, transparent),
-    0 1px 2px 0 color-mix(in oklch, var(--ink) 6%, transparent),
-    0 24px 48px -6px color-mix(in oklch, var(--ink) 7%, transparent),
-    0 56px 96px -28px color-mix(in oklch, var(--ink) 12%, transparent);
+    0 24px 48px -16px color-mix(in oklch, var(--ink) 14%, transparent);
 }
 /* a window with a cut edge: the hairline stays on every side, the drop shadow follows the cut */
 .axl.axb :is(.fr-browser, .fr-window).fr-tray:is(.lk-flush-b, .lk-flush-r, .lk-flush-l) {
   box-shadow:
     0 0 0 1px color-mix(in oklch, var(--foreground) 8%, transparent),
-    0 1px 2px 0 color-mix(in oklch, var(--ink) 6%, transparent),
     var(--fl-x, 0px) var(--fl-y, 0px) 24px -4px color-mix(in oklch, var(--ink) 7%, transparent);
 }
 

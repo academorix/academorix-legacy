@@ -50,7 +50,7 @@
   }
   .wl-gen {
     --wl-link: var(--link);
-    --wl-crest: var(--surface-tertiary);
+    --wl-crest: var(--ld-tint-strong);
     --wl-crest-on: var(--muted);
   }
 
@@ -220,7 +220,7 @@
     color: var(--wl-on);
   }
   .wl-clean .wl-shero {
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
   }
   .wl-clean .wl-st {
     font: 600 34px/1.08 var(--font-sans);

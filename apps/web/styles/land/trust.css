@@ -118,10 +118,10 @@
     transition: background-color 140ms ease-out;
   }
   .tm-mk:hover {
-    background: color-mix(in oklch, var(--foreground) 10%, transparent);
+    background: var(--ld-hover);
   }
   .tm-mk:active {
-    background: color-mix(in oklch, var(--foreground) 16%, transparent);
+    background: var(--ld-pressed);
   }
   .tm-mk:focus-visible,
   .tm-home:focus-visible,
@@ -297,10 +297,10 @@
     transform: translateY(-50%);
   }
   .tm-edge:hover {
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
   }
   .tm-edge:active {
-    background: var(--surface-tertiary);
+    background: var(--ld-tint-strong);
   }
   .tm-edge svg {
     width: 12px;
@@ -497,10 +497,10 @@
     display: none;
   }
   .tm-acc summary:hover {
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
   }
   .tm-acc summary:active {
-    background: var(--surface-tertiary);
+    background: var(--ld-tint-strong);
   }
   .tm-acc summary:focus-visible {
     outline: 2px solid var(--focus);
@@ -561,7 +561,7 @@
     align-items: center;
     padding: 16px 20px;
     border-radius: var(--radius-lg);
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
     font-size: 14px;
   }
   .tm-more svg {
@@ -743,7 +743,7 @@
   }
   .tr-gtab .tr-grp th {
     padding-block: 8px;
-    background: var(--surface-secondary);
+    background: var(--ld-tint);
     font: 600 12px/1.3 var(--font-sans);
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -1598,7 +1598,11 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     column-gap: 40px;
     margin: 0;
-    padding: 0;
+    padding: 0 24px;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    background: var(--surface);
+    overflow: clip;
     list-style: none;
   }
   @media (max-width: 640px) {
@@ -1611,6 +1615,7 @@
     grid-template-columns: auto minmax(0, 1fr);
     grid-template-rows: auto 1fr;
     gap: 6px 16px;
+    margin-block-start: -1px;
     padding-block: 22px;
     border-block-start: 1px solid var(--separator);
   }
@@ -1789,10 +1794,10 @@
     transition: background-color 140ms ease-out;
   }
   .dr-pt:hover {
-    background: color-mix(in oklch, var(--foreground) 10%, transparent);
+    background: var(--ld-hover);
   }
   .dr-pt:active {
-    background: color-mix(in oklch, var(--foreground) 16%, transparent);
+    background: var(--ld-pressed);
   }
   .dr-pt:focus-visible {
     outline: 2px solid var(--focus);

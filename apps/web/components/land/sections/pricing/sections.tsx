@@ -393,7 +393,7 @@ function BestPrice({ section, site }: SectionProps<PricingBestPriceSection>) {
           </tbody>
         </table>
         {ex.footer ? (
-          <p className="border-t border-separator bg-surface-secondary px-4 py-3 text-xs text-muted">
+          <p className="border-t border-separator bg-(--ld-tint) px-4 py-3 text-xs text-muted">
             {ex.footer}
           </p>
         ) : null}

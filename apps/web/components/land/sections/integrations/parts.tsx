@@ -17,6 +17,7 @@ import type {
 import { stripLocale } from "@/lib/i18n/locale";
 import { DEMO_HREF } from "@/lib/marketing/site";
 
+import { BrandBand } from "../../kit/brand-band";
 import { Bars, Eyebrow, Status, Title } from "../../kit/base";
 import { Cta, type CtaVariant } from "../../kit/cta";
 import type { SectionProps } from "../types";
@@ -176,7 +177,7 @@ export function IntegrationsClose({ section }: SectionProps<IntegrationsCloseSec
     Boolean(a),
   );
   return (
-    <section aria-labelledby={`${id}-heading`} className="ig-close" data-ld-lime-slab="" id={id}>
+    <BrandBand className="ig-close" id={id} labelledBy={`${id}-heading`}>
       <Bars className="ig-close-bars" size="sm" />
       <div className="ld-wrap ig-close-grid">
         <div className="flex min-w-0 flex-col items-start gap-5">
@@ -201,7 +202,7 @@ export function IntegrationsClose({ section }: SectionProps<IntegrationsCloseSec
           {section.fine ? <p className="ld-fine text-center">{section.fine}</p> : null}
         </div>
       </div>
-    </section>
+    </BrandBand>
   );
 }
 

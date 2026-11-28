@@ -130,7 +130,7 @@ export function Meta({
 /** The small grey tag (a document's kind or category). Words, not a status. */
 export function Tag({ children }: { children: string }) {
   return (
-    <span className="rounded-[4px] bg-surface-secondary px-2 py-0.5 text-xs font-medium text-muted">
+    <span className="rounded-[4px] bg-(--ld-tint) px-2 py-0.5 text-xs font-medium text-muted">
       {children}
     </span>
   );

@@ -86,7 +86,7 @@
   block-size: 18px;
 }
 .fs-tile[data-tone="info"] {
-  background: var(--default);
+  background: var(--ld-tint-strong);
   color: var(--muted);
 }
 .fs-tile[data-tone="error"] {
@@ -105,7 +105,7 @@
   margin: 0;
   padding: 4px 10px;
   border-radius: 6px;
-  background: var(--default);
+  background: var(--ld-tint-strong);
   color: var(--foreground);
   font: 500 13px/1.4 var(--font-mono, ui-monospace, monospace);
 }
@@ -218,10 +218,10 @@
     transition: background-color 140ms;
   }
   .fs-toc-btn:hover {
-    background: var(--default);
+    background: var(--ld-tint-strong);
   }
   .fs-toc-btn:active {
-    background: var(--default);
+    background: var(--ld-tint-strong);
   }
   .fs-toc-btn:focus-visible {
     outline: 2px solid var(--focus);
@@ -301,7 +301,7 @@
     inline-size: 24px;
     block-size: 24px;
     border-radius: 6px;
-    background: var(--default);
+    background: var(--ld-tint-strong);
     color: var(--muted);
     font: 600 12px/1 var(--font-sans);
     font-style: normal;
@@ -400,7 +400,7 @@
     scale 140ms;
 }
 .fs-sugg-a:hover {
-  background: var(--default);
+  background: var(--ld-tint-strong);
 }
 .fs-sugg-a:active {
   scale: 0.98;
@@ -439,7 +439,7 @@
   padding-inline: 14px;
   border: 0;
   border-radius: var(--radius);
-  background: var(--default);
+  background: var(--ld-tint-strong);
   color: var(--foreground);
   font: 500 14px/1 var(--font-sans);
   transition:

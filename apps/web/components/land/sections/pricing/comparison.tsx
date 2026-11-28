@@ -210,7 +210,7 @@ export function PricingComparison({
                   key={p.id}
                   className={cn(
                     "sticky top-(--ld-stack-h) z-10 bg-background",
-                    pick(i) && "border-t-2 border-t-mark bg-surface-secondary",
+                    pick(i) && "border-t-2 border-t-mark bg-(--ld-tint)",
                   )}
                   scope="col"
                 >
@@ -236,7 +236,7 @@ export function PricingComparison({
                     </td>
                   ) : (
                     cols.map((p, i) => (
-                      <td key={p.id} className={cn(pick(i) && "bg-surface-secondary")}>
+                      <td key={p.id} className={cn(pick(i) && "bg-(--ld-tint)")}>
                         <Cell cell={r.values[i]} marks={marks} />
                       </td>
                     ))
@@ -249,7 +249,7 @@ export function PricingComparison({
             <tr>
               <td />
               {cols.map((p, i) => (
-                <td key={p.id} className={cn(pick(i) && "bg-surface-secondary")}>
+                <td key={p.id} className={cn(pick(i) && "bg-(--ld-tint)")}>
                   <Cta href={p.cta.href} size="sm" variant="secondary">
                     {p.cta.label}
                     <span className="sr-only">{fill(t.planCta, { plan: p.name })}</span>

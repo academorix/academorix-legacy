@@ -25,6 +25,7 @@ import type {
 } from "@/lib/marketing/content";
 import { faqLd } from "@/lib/marketing/ld";
 
+import { BrandBand } from "../kit/brand-band";
 import { SportPattern } from "../brand/sport-pattern";
 import { Bars, Checks, Eyebrow, More, MoreLabel, Picto, Section, Status, Title } from "../kit/base";
 import { Actions, Cta } from "../kit/cta";
@@ -331,12 +332,7 @@ export function CtaBand({ section }: SectionProps<CtaSection>) {
   const fine = section.fine;
   const night = section.tone === "night";
   return (
-    <section
-      aria-labelledby={`${id}-heading`}
-      className={cn("lk-cta", night && "dark")}
-      data-ld-lime-slab=""
-      id={id}
-    >
+    <BrandBand className={cn("lk-cta", night && "dark")} id={id} labelledBy={`${id}-heading`}>
       <Bars className="lk-cta-bars" size="sm" />
       <div className="ld-wrap lk-cta-grid">
         <div className="flex min-w-0 flex-col items-start gap-5">
@@ -360,7 +356,7 @@ export function CtaBand({ section }: SectionProps<CtaSection>) {
           {fine ? <p className="ld-fine text-muted">{fine}</p> : null}
         </div>
       </div>
-    </section>
+    </BrandBand>
   );
 }
 
@@ -583,7 +579,7 @@ export function AnchorNav({ section }: SectionProps<AnchorNavSection>) {
           {section.items.map((l) => (
             <li key={l.href}>
               <a
-                className="ld-chip h-9! px-3.5! text-sm! font-medium hover:bg-default focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus max-md:h-11!"
+                className="ld-chip h-9! px-3.5! text-sm! font-medium hover:bg-(--ld-tint-strong) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus max-md:h-11!"
                 href={l.href}
               >
                 {l.label}

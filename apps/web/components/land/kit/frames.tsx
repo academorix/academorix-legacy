@@ -18,8 +18,8 @@
  * - `Stage`         a component or a fragment (a card, a chart, a table slice, the player card):
  *                   a surface panel in the page's own theme, never a dark box posing as a screen
  *
- * Window and browser frames also take `tray` (a screen that stands alone sits in the pale tray,
- * `fr-tray`) and `flush` (an edge the section cuts: straight, no radius and no shadow on it,
+ * Window and browser frames also take `tray` (kept for callers: it draws nothing extra, ui.md
+ * "Surfaces" 5: the window is one ring and one soft shadow, never a bezel) and `flush` (an edge the section cuts: straight, no radius and no shadow on it,
  * `lk-flush-b` / `-r` / `-l`, logical: `r` is the inline end). Captions go under the frame
  * (`Cap`, the slanted bar). Existing callers keep working and pick up the calm look unchanged.
  *
@@ -82,7 +82,7 @@ export function BrowserFrame({
    * `none`: bare. Unset: the address bar for a `url` that is not the console's host, else bare.
    */
   bar?: "address" | "none";
-  /** A screen that stands alone: the pale tray ring around the window. */
+  /** Kept for callers: draws nothing extra (no bezel, ui.md "Surfaces" 5). */
   tray?: boolean;
   /** Edges the section cuts (straight, no shadow). */
   flush?: FrameFlush;
@@ -137,7 +137,7 @@ export function WindowFrame({
   theme?: FrameTheme;
   children: ReactNode;
   className?: string;
-  /** A window that stands alone: the pale tray ring around it. */
+  /** Kept for callers: draws nothing extra (no bezel, ui.md "Surfaces" 5). */
   tray?: boolean;
   /** Edges the section cuts (straight, no shadow). */
   flush?: FrameFlush;

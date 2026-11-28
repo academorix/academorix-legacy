@@ -67,7 +67,7 @@
 }
 /* no info colour: the `new` notice is neutral, the accent is not a status */
 .axl .notice.new {
-  background: var(--surface-secondary);
+  background: var(--ld-tint);
   color: var(--foreground);
 }
 .axl:where(.dark, .dark *):not(.light) .notice.new > .ic {

@@ -1731,26 +1731,15 @@
   }
 }
 
-/* ── the staff hero's lifted parts (PAGE-TYPES 21.3) ──────────────────────────────────────────────
-   The capture put the credential card and the chip above the scene's top edge (-28 and -22 px), so
-   the live box cut them, and the card sat flush with the scene's end. Now every part is whole:
-   the frame is 1120 wide, each card hangs 32 px over its end edge, nothing covers the frame's
-   first line (the breadcrumb row), and the chip rests by the list it speaks about. */
-.mm-staff-hero .axl .hx-card[style*="top:-28px"] {
-  top: 56px !important;
-  right: 48px !important; /* rtl-physical: product mockup annotation placed against the picture, not reading order */
-}
-.mm-staff-hero .axl .hx-card[style*="top:-28px"] .hx-row:last-child {
-  display: none;
-}
-.mm-staff-hero .axl .hx-card[style*="top:372px"] {
-  top: 388px !important;
-  right: 48px !important; /* rtl-physical: product mockup annotation placed against the picture, not reading order */
-  height: 312px !important;
-}
-.mm-staff-hero .axl .hx-chip {
-  top: 648px !important;
-  left: 240px !important; /* rtl-physical: product mockup annotation placed against the picture, not reading order */
+/* ── the staff hero's right column (owner round 2, screenshot 337) ────────────────────────────────
+   The two cards beside the credentials list and the chip under it are floating parts: ONE shadow,
+   the floating tier (`--overlay-shadow`, ui.md "Surfaces" 4), never the capture's four-layer drop.
+   That drop reached 56 px below the lower card, past the scene's foot, where the scene's clip cut
+   it into a grey band under the column; the floating tier's 28 px stays inside the scene. (The
+   capture's re-grab placed the cards inside the scene, so the old position fixes for -28 px and
+   372 px matched nothing any more and are gone.) */
+:is(.mm-staff-hero, .mm-staff-hero-phone) .axl.axb :is(.hx-card, .hx-chip) {
+  box-shadow: var(--overlay-shadow);
 }
 
 /* "Tell families once" (ACA-2293): the screen's cards were placed by pixel in a 700 x 740 box, so

@@ -12,6 +12,8 @@
  * 3. Studio layers: bright layer edges and labels, a lifted surface, one lime active layer.
  * 4. Motion, all static under reduced motion: the Studio layer story closes on the scroll, the
  *    mockups' drawer slides in and their KPIs count up, hero cards enter gently.
+ * 6. Staff hero: the right column's cards and chip carry one shadow, the floating tier, and no
+ *    band under them.
  */
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, statSync } from "node:fs";
@@ -366,5 +368,35 @@ describe("4 · motion, static under reduced motion", () => {
     assert.doesNotMatch(moving[0].decls.animation, /infinite/, "never a loop");
     const css = read("styles/land/motion.css");
     assert.match(css, /@keyframes ld-hero-card-in \{\s*from \{\s*opacity: 0;\s*translate: 0 12px;/);
+  });
+});
+
+describe("6 · Staff hero: one shadow, no band", () => {
+  it("gives the cards and the chip the floating tier only", () => {
+    const rules = modulesCss.filter((r) => r.selector.includes("mm-staff-hero") && !r.at.length);
+    const shadowed = rules.filter((r) => r.decls["box-shadow"]);
+    assert.equal(shadowed.length, 1, "one shadow rule for the column");
+    assert.equal(shadowed[0].decls["box-shadow"], "var(--overlay-shadow)");
+    assert.match(shadowed[0].selector, /\.axl\.axb :is\(\.hx-card, \.hx-chip\)/);
+    for (const r of rules) {
+      assert.equal(r.decls.background, undefined, `${r.selector}: no band`);
+      assert.equal(r.decls["background-color"], undefined, `${r.selector}: no band`);
+      assert.doesNotMatch(r.selector, /\[style\*=/, `${r.selector}: no stale position fix`);
+    }
+  });
+
+  it("outranks the capture's four-layer drop, and that shadow fits inside the scene", async () => {
+    // the generated rule is `.axl.axb:where(...) .hx-card` (three classes); ours has four
+    const box = read("styles/land/live-shots-box.css");
+    assert.match(box, /\.axl\.axb:where\(\.rbdf77-2\) \.hx-card \{/);
+    const { default: shot } = await mod("lib/marketing/live-shots/generated/modules/staff-hero.ts");
+    assert.match(shot.rootClass, /\brbdf77-2\b/, "the hero's capture uses that rule set");
+    const tops = [...shot.html.matchAll(/hx-card\\?" style=\\?"[^"]*?top: (\d+)px/g)].map((m) =>
+      Number(m[1]),
+    );
+    assert.equal(tops.length, 2, "two cards in the right column");
+    // the floating tier reaches 28 px below a card (8 px down, 24 px blur, -4 px spread)
+    const tokens = read("../../packages/academorix/brand/tokens.css");
+    assert.match(tokens, /--overlay-shadow:\s*0px 0px 0px 1px [^,]+,\s*0px 8px 24px -4px/);
   });
 });

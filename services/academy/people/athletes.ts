@@ -1469,7 +1469,7 @@ async function commitAthleteImport(
     await rows.step(rows.run.begin(r.line), false);
     let placed: Awaited<ReturnType<typeof importRow>> | null = null;
     try {
-      placed = await importRow(orm, a, row, scope, by);
+      placed = await importRow(orm, a, row, scope, by, opts.idempotencyKey);
     } catch (e) {
       const reason = rowFailureReason(e, "importAthletes row");
       failed.push({ line: r.line, reason });
@@ -1477,12 +1477,6 @@ async function commitAthleteImport(
       continue;
     }
     created.push(placed.placed.athlete.id);
-    // Recorded at once, athlete by athlete: a run cut short keeps what it made, and a resume adds to the same batch (row MS-1e).
-    await withTenant(orm, a, (em) =>
-      recordImportedAthletes(em, a.tenantID, a.userID, opts.idempotencyKey, [
-        placed.placed.athlete.id,
-      ]),
-    ).catch((e) => logInternal(e, "importAthletes record batch"));
     let unfinished: string | null = null;
     try {
       await afterCreate(
@@ -1536,6 +1530,7 @@ async function importRow(
   row: ImportedRow,
   scope: { scopeId: string; path: string },
   by: Actor,
+  runKey: string,
 ) {
   const guardian = row.guardian
     ? await resolveGuardian(a.tenantID, {
@@ -1548,7 +1543,7 @@ async function importRow(
   const placed = await withTenant(orm, a, async (em) => {
     const team = row.teamId ? await teamOr404(em, row.teamId) : null;
     if (team) requirePermission(a, "athletes.enroll", team.scopePath);
-    return placeChild(
+    const made = await placeChild(
       em,
       a,
       {
@@ -1569,6 +1564,10 @@ async function importRow(
       },
       by,
     );
+    // Recorded in the same transaction as the athlete (row MS-1e): an athlete the import made is always one its undo can see,
+    // and a run cut short keeps what it made (a resume adds to the same batch).
+    await recordImportedAthletes(em, a.tenantID, a.userID, runKey, [made.athlete.id]);
+    return made;
   });
   return { placed, guardian };
 }

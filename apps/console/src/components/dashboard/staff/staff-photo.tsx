@@ -17,10 +17,12 @@ import { StaffAvatar } from "../staff-avatar";
 export const STAFF_PHOTOS_QUEUE_PATH = "/settings/users?tab=photos";
 
 /*
- * Staff 360 › Official photo: the staff member's approved official photo (or their character)
- * and its status. Nobody uploads here: a staff member adds their own from My profile, and a
- * reviewer (`staff.photos.review`, owners / admins) approves, rejects or adds one in Users and
- * access › Photos. A reviewer may remove the photo from here too; the server re-checks.
+ * Staff 360 › Official photo (board `StaffPhotoEverywhere` › record header, R1-78 / SP-7): the
+ * staff member's approved official photo (the 1024 px copy, with the verified mark) or their
+ * character, the status chip and "Photo needed" beside it, and one line on what others see.
+ * Nobody uploads here: a staff member adds their own from My profile, and a reviewer
+ * (`staff.photos.review`, owners / admins) approves, rejects or adds one in Users and access ›
+ * Photos. A reviewer may remove the photo from here too; the server re-checks.
  */
 export function StaffPhoto({ row }: { row: AdminStaffRow }) {
   const t = useT();
@@ -30,7 +32,14 @@ export function StaffPhoto({ row }: { row: AdminStaffRow }) {
   const [confirming, setConfirming] = useState(false);
   const name = row.staff.displayName;
   const status = row.officialPhoto?.status ?? null;
+  const hasApproved = row.officialPhoto?.hasApproved ?? false;
   const removable = status === "approved" || status === "pending";
+  // What other people see now, from the server's status words only (never a file id or URL).
+  const seen = hasApproved
+    ? status === "pending"
+      ? "console.staffPhoto.staff.pendingOverApproved"
+      : "console.staffPhoto.staff.approved"
+    : "console.staffPhoto.staff.character";
 
   // The status chip changes once the staff list refetches; a refusal is toasted.
   const remove = () =>
@@ -40,23 +49,30 @@ export function StaffPhoto({ row }: { row: AdminStaffRow }) {
 
   return (
     <div className="space-y-3" data-testid="staff-official-photo">
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-4">
         <StaffAvatar
           avatar={row.avatar}
-          className="size-16"
+          className="size-24"
           name={name}
           role="coach"
           seed={row.staff.userId}
+          size="1024"
           userId={row.staff.userId}
         />
-        <span className="flex flex-wrap items-center gap-1.5">
-          {status ? (
-            <LifecycleChip label={t(STATUS_KEY[status])} status={PHOTO_STATUS_LIFECYCLE[status]} />
-          ) : null}
-          {photoNeeded(row.officialPhoto) ? (
-            <AttentionChip label={t("staffPhoto.needed")} status="warning" />
-          ) : null}
-        </span>
+        <div className="min-w-0 flex-1 space-y-1.5">
+          <span className="flex flex-wrap items-center gap-1.5">
+            {status ? (
+              <LifecycleChip
+                label={t(STATUS_KEY[status])}
+                status={PHOTO_STATUS_LIFECYCLE[status]}
+              />
+            ) : null}
+            {photoNeeded(row.officialPhoto) ? (
+              <AttentionChip label={t("staffPhoto.needed")} status="warning" />
+            ) : null}
+          </span>
+          {row.officialPhoto ? <p className="type-small text-muted">{t(seen)}</p> : null}
+        </div>
       </div>
       {canReview ? (
         <div className="flex flex-wrap items-center gap-3">

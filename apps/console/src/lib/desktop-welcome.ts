@@ -27,6 +27,7 @@ const listeners = new Set<() => void>();
 export function welcomePending(): boolean {
   if (pending === null)
     pending =
+      __DESKTOP__ &&
       isDesktop() &&
       (globalThis as { __ACADEMORIX_WELCOME__?: boolean }).__ACADEMORIX_WELCOME__ === true &&
       !seenThisRun();
@@ -47,15 +48,16 @@ export function finishWelcome(): void {
 }
 
 // Non-production builds: Help → "Show welcome again" (the shell forgets it was seen and says so).
-void tauriGlobal()?.event.listen("desktop:welcome", () => {
-  try {
-    window.sessionStorage.removeItem(KEY);
-  } catch {
-    /* storage blocked */
-  }
-  pending = true;
-  listeners.forEach((l) => l());
-});
+if (__DESKTOP__)
+  void tauriGlobal()?.event.listen("desktop:welcome", () => {
+    try {
+      window.sessionStorage.removeItem(KEY);
+    } catch {
+      /* storage blocked */
+    }
+    pending = true;
+    listeners.forEach((l) => l());
+  });
 
 const subscribe = (l: () => void) => {
   listeners.add(l);

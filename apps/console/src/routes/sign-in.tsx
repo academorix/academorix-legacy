@@ -61,7 +61,9 @@ import {
 import { TurnstileField } from "@/components/signup/turnstile-field";
 
 // Desktop app only: its screen and its words load with it.
-const DesktopBrowserSignIn = lazy(() => import("@/components/auth/desktop-browser-sign-in"));
+const DesktopBrowserSignIn = __DESKTOP__
+  ? lazy(() => import("@/components/auth/desktop-browser-sign-in"))
+  : null;
 
 // Dev tools (development, staging and preview builds; never production): the seed accounts'
 // drawer. The import sits behind `__DEV_TOOLS__`, which vite.config.ts defines as `false` in a
@@ -100,7 +102,7 @@ const DevTools = __DEV_TOOLS__ ? lazy(() => import("@/components/dev/dev-tools-d
  */
 export default function SignInPage() {
   useSignedOutToast();
-  if (isDesktop())
+  if (DesktopBrowserSignIn && isDesktop())
     return (
       <Suspense fallback={null}>
         <DesktopBrowserSignIn />

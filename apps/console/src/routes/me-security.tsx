@@ -187,8 +187,10 @@ function useSignInAgain() {
   };
 }
 
-// Desktop app only: its words load with it.
-const DesktopPasskeyNote = lazy(() => import("@/components/auth/desktop-passkey-note"));
+// Desktop app only: its words load with it (the web build does not carry it).
+const DesktopPasskeyNote = __DESKTOP__
+  ? lazy(() => import("@/components/auth/desktop-passkey-note"))
+  : null;
 
 const fmtDate = (iso: string | null, locale: string) =>
   iso ? new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(iso)) : "";
@@ -282,7 +284,7 @@ export function PasskeysCard({ once = false }: { once?: boolean } = {}) {
       icon={<Fingerprint aria-hidden className="size-5" />}
       title={t("auth.security.passkeys")}
     >
-      {inApp ? (
+      {inApp && DesktopPasskeyNote ? (
         <Suspense fallback={null}>
           <DesktopPasskeyNote />
         </Suspense>

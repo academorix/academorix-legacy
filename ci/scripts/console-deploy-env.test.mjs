@@ -229,9 +229,10 @@ test("the gates export the list, the deploy and the desktop release pass as depl
   const config = read("apps/console/vite.config.ts");
   assert.doesNotMatch(config, /console-deploy-env\.mjs|process\.env\.[A-Z_]+\s*=(?!=)/);
   assert.match(config, /deployEnvNames\(/);
-  // Strict env mode: the budget's switches reach the task and its hash (VITE_* come by framework inference).
+  // Strict env mode: the budget's switches reach the task and its hash (VITE_* come by framework inference), and so
+  // does TAURI_ENV_PLATFORM, which tells the desktop app's build from the web one (apps/console/build/desktop.ts).
   assert.match(
     read("apps/console/turbo.jsonc"),
-    /"build":\s*\{[\s\S]*"env":\s*\["CI", "CONSOLE_BUDGET_DEPLOY"\]/,
+    /"build":\s*\{[\s\S]*"env":\s*\["CI", "CONSOLE_BUDGET_DEPLOY", "TAURI_ENV_PLATFORM"\]/,
   );
 });

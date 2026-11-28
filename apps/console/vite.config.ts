@@ -33,6 +33,7 @@ import {
   type DeferredNamespace,
 } from "./build/catalog-prune.ts";
 import { buildRecord, bundleMeta, deployEnvNames } from "./build/bundle-meta.ts";
+import { desktopBuild } from "./build/desktop.ts";
 import { devToolsBuild, withoutDevTools } from "./build/dev-tools.ts";
 import { isEncoreClient, stripServiceBinds } from "./build/encore-binds.ts";
 import { heroUiProCss } from "./build/heroui-pro-css.ts";
@@ -398,7 +399,13 @@ export default defineConfig(({ mode }) => {
   const devTools = devToolsBuild(viteEnv.VITE_APP_ENV);
   const tailwindVariants = sharedTailwindVariants();
   return {
-    define: { __DEV_TOOLS__: JSON.stringify(devTools) },
+    // The desktop app's own code (menu, first-run welcome, keychain sign-in, shell sockets, window
+    // feel, desktop strings) ships in the desktop app's build only, the one Tauri's CLI runs
+    // (build/desktop.ts); in the web console its imports fold away (scripts/no-desktop-in-web.mjs).
+    define: {
+      __DEV_TOOLS__: JSON.stringify(devTools),
+      __DESKTOP__: JSON.stringify(desktopBuild(process.env)),
+    },
     plugins: [
       consoleCatalogs(devTools),
       encoreClientBinds(),

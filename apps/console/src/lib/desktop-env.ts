@@ -14,7 +14,8 @@ interface TauriGlobal {
 export const tauriGlobal = (): TauriGlobal | undefined =>
   (globalThis as { __TAURI__?: TauriGlobal }).__TAURI__;
 
-export const isDesktop = (): boolean => tauriGlobal() !== undefined;
+/** Inside the desktop app; never in the web build (`__DESKTOP__`, vite.config.ts). */
+export const isDesktop = (): boolean => __DESKTOP__ && tauriGlobal() !== undefined;
 
 /** Calls a shell command; resolves `undefined` in a browser or when the shell refuses. */
 export async function invokeShell<T>(

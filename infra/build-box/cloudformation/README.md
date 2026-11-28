@@ -9,7 +9,7 @@ stack that was never deployed; this file is now the source for the live stack.
 | --- | --- |
 | `build-box.yaml` | the template |
 | `change-set.sh` | prepares a change set from the template and fails unless nothing is replaced; never executes it |
-| `test_build_box_template.py` | offline checks of the template and the script (no AWS call) |
+| `test_build_box_template.py` | offline checks of the template and the script: Python standard library only, the script runs against a fake `aws` on `PATH` (no AWS call) |
 
 ```bash
 python3 -m unittest discover -s infra/build-box/cloudformation -p 'test_*.py' -v
@@ -38,17 +38,51 @@ box's instance role cannot). The script:
 1. reads the pinned AMI from the template and stops if the instance runs a different image;
 2. reads the stack's deployed root size (`RootGb` before this change, `RootGbAtLaunch` after) and passes it as
    `RootGbAtLaunch`, so the launch mapping is unchanged;
-3. creates the change set with `UbuntuAmi` = the pinned id, `DataGb` 2048, `RootGb` 1024, every other parameter
-   kept (`UsePreviousValue`);
-4. prints the changes and exits 1 if any `Modify` has `Replacement` other than `False`, or anything is removed.
+3. reads the stack's parameter keys once and builds the parameters from the template's `Parameters`:
+   - `UbuntuAmi` = the pinned id, `DataGb` 2048, `RootGb` 1024 and `RootGbAtLaunch` (step 2) are set by the script;
+   - every other parameter the stack has is kept (`UsePreviousValue`);
+   - a parameter the stack does not have (newer than the deployed template) is left out, so CloudFormation takes the
+     template `Default`; the script prints `new parameter <key>: template default <value>` and what that default
+     does. CloudFormation refuses `UsePreviousValue` for such a key ("Cannot specify usePreviousValue as true for a
+     parameter key not in the previous template"), which is how the first run failed on `AllowTestbed`;
+   - a new parameter without a `Default` stops the script (exit 2) before anything is created: give it a `Default`
+     that keeps the box as it runs today;
+   - a stack parameter the template no longer has is dropped (printed);
+4. creates the change set, prints the changes and exits 1 if any `Modify` has `Replacement` other than `False`, or
+   anything is removed.
 
 ```bash
 infra/build-box/cloudformation/change-set.sh      # STACK / AWS_REGION / CHANGE_SET_NAME optional
 ```
 
+Parameters newer than the deployed stack, with the default the change set takes and what it does to the box:
+
+| Parameter | Default | Effect on the box |
+| --- | --- | --- |
+| `AllowTestbed` | `false` | none: the testbed stays off. The role keeps the `NothingThatReachesOtherSystems` deny including `ec2:*` and gets no `TestbedClient` policy, as the role description says the box runs today. `true` would add the testbed policy and drop the `ec2:*` deny: only on the owner's yes, never through this change set. |
+| `RootGbAtLaunch` | `60` | none: not defaulted, the script passes the deployed `RootGb` (60, the launch size) so the launch mapping is unchanged. |
+
+The owner's run named only `AllowTestbed`; if the stack also lacks another parameter, the script prints it the same
+way. `DataSnapshotId` (default empty) changes nothing for a `/work` disk created blank; if the disk came from a
+snapshot, the change set lists `DataVolume` for replacement and the script stops. Any other new parameter is printed
+as "not reviewed": read its `Description` in `build-box.yaml` and the changes before the go.
+
+Expected output for the stack as deployed (no `AllowTestbed`, no `RootGbAtLaunch`):
+
+```text
+change-set: stack=AcademorixBuildBox region=eu-west-1 name=aca-2388-<UTC time>
+change-set: instance=<instance id> ami=ami-0b27c8d40b81d75ef (pinned) launch root=60 GB
+change-set: new parameter RootGbAtLaunch: set to 60, the deployed RootGb (the launch size)
+change-set: new parameter AllowTestbed: template default false
+change-set:   AllowTestbed=false: no change: the testbed stays off (no TestbedClient policy, ec2:* stays denied)
+<changes table>
+change-set: OK: no resource is replaced or removed. Not executed.
+```
+
 Expected changes, all `Replacement: False`: `Sg` (4 egress rules added), `DataVolume` (size 440 to 2048). The
 parameter type change on `UbuntuAmi` resolves to the same image id, so `Instance` should not be listed; if it is,
-the script stops.
+the script stops. `InstanceRole` should not be listed either: if it is (`Modify`, `Replacement: False`), the live
+inline policy differs from the `AllowTestbed` `false` branch; compare the two before the go.
 
 ## Before executing (a separate go on the stack, not done by agents)
 

@@ -413,7 +413,7 @@ function Entry({ entry }: { entry: AuditEntry }) {
           </Chip>
         </span>
         <span className="col-span-2 col-start-2 min-w-0 lg:col-span-1 lg:col-start-4 lg:row-start-1">
-          <span className="block">{words(entry.what)}</span>
+          <span className="block">{words(entry.what, entry.officials)}</span>
           {entry.detail ? (
             <span className="block text-xs text-muted">{words(entry.detail)}</span>
           ) : null}

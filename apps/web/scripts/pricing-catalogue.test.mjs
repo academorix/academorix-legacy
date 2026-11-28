@@ -191,11 +191,46 @@ test("the AI page's credits table and plan answer name every plan's credits", ()
   }
 });
 
-test("a Studio table without a Gulf amount shows USD, never a converted or zero price", async () => {
+test("a table without the visitor's currency shows AED, never a converted or zero price (ACA-2366)", async () => {
   const { priceIn } = await import("../components/land/sections/pricing/pricing-math.ts");
   const table = { AED: 249_00, SAR: 249_00, USD: 68_00 };
-  assert.deepEqual(priceIn(table, "BHD"), priceIn(table, "USD"));
+  assert.deepEqual(priceIn(table, "BHD"), { amountMinor: 249_00, currency: "AED" });
   assert.equal(priceIn({ ...table, BHD: 25_000 }, "BHD").amountMinor, 25_000);
+  const { SAR: _sar, ...noSar } = table;
+  assert.deepEqual(priceIn(noSar, "SAR"), { amountMinor: 249_00, currency: "AED" });
+});
+
+// ACA-2366 (CTO 26 Nov): a plan card's prices come from the authored price book, never from a
+// number typed into the dataset; a currency the book does not author is left out (AED shows).
+test("plan cards take their prices from the price book, whatever the dataset typed (ACA-2366)", async () => {
+  const { planPrices, withBookPlanPrices } = await import("../lib/marketing/prices/plans.ts");
+  const at = new Date();
+  const prices = planPrices(null, at);
+  const card = (id, typed) => ({
+    _type: "pricingPlans",
+    plans: [{ id, limits: "", monthly: typed, yearly: typed, overage: typed, features: [] }],
+  });
+  // A typed SAR that is not the book's, and a typed EUR the book never authors.
+  const typed = { AED: 1, SAR: 2, USD: 3, EUR: 4 };
+  const out = withBookPlanPrices(card("pro", typed), prices).plans[0];
+  for (const currency of ["AED", "SAR", "QAR", "KWD", "BHD", "OMR"]) {
+    const version = quotableVersionAt(at, "high", currency).version;
+    const q = { book: "high", version, currency };
+    assert.equal(out.monthly[currency], quotedMonthlyMinor(q, "pro"), `${currency} monthly`);
+    assert.equal(
+      out.yearly[currency],
+      quotedPeriodMinor(q, "pro", "year") / 12,
+      `${currency} yearly`,
+    );
+  }
+  assert.equal(out.monthly.EUR, undefined, "a currency the book does not author is dropped");
+  assert.deepEqual(out.overage, { ...PLAN_CATALOGUE.pro.athleteOverage });
+  // The seeded document already agrees with the book: it comes back as the same object.
+  const doc = PRICING_PAGES.find((p) => p.sections.some((s) => s._type === "pricingPlans"));
+  assert.equal(withBookPlanPrices(doc, prices), doc);
+  // A card the book does not know stays as typed.
+  const own = card("custom", typed);
+  assert.equal(withBookPlanPrices(own, prices), own);
 });
 
 // Owner decisions of 15 Nov: add-on prices are read from the price book (never typed into a

@@ -21,7 +21,7 @@ import { PortalHost } from "heroui-native/portal";
 import { HeroUINativeProviderRaw, type HeroUINativeConfigRaw } from "heroui-native/provider-raw";
 import { ToastProvider } from "heroui-native/toast";
 import { useEffect, useMemo, type ReactNode } from "react";
-import { Text, useColorScheme, View } from "react-native";
+import { Text, useColorScheme } from "react-native";
 
 import { AssistantProvider, AssistantSheetHost } from "@/components/ai/assistant";
 import { KeyboardBarHost, KeyboardRoot } from "@/components/keyboard-format-bar";
@@ -41,6 +41,7 @@ import { FeedbackSettingsBridge } from "@/components/feedback-settings";
 import { FirstRunPrompts } from "@/components/onboarding/first-run-prompts";
 import { useAssistantToolbar } from "@/components/header-toolbar";
 import { FONT } from "@/components/tab-stack";
+import { MessageScreen } from "@/components/ui/message-screen";
 import { AppActivityPing } from "@/lib/activity-ping";
 import { AppAnalytics } from "@/lib/analytics";
 import { BiometricLock } from "@/lib/biometrics";
@@ -154,15 +155,15 @@ function RootStack() {
   // A staging / production build with no backend: say so, never fall back to demo data.
   if (CONFIG_ERROR && ready)
     return (
-      <View className="flex-1 items-center justify-center gap-3 bg-background px-8">
-        <Text className="text-center text-xl font-bold text-foreground">
-          {t("mobile.shell.notConfigured.title")}
-        </Text>
-        <Text className="text-center text-base text-muted">
-          {t("mobile.shell.notConfigured.body")}
-        </Text>
-        <Text className="text-center text-xs text-muted">{CONFIG_ERROR}</Text>
-      </View>
+      <MessageScreen
+        shell="plain"
+        illustration="error"
+        testID="state.notConfigured"
+        title={t("mobile.shell.notConfigured.title")}
+        description={t("mobile.shell.notConfigured.body")}
+      >
+        <Text className="px-8 pb-10 text-center text-xs text-muted">{CONFIG_ERROR}</Text>
+      </MessageScreen>
     );
 
   if (!ready) return null;

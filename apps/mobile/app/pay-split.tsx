@@ -18,7 +18,7 @@ import {
 import * as Haptics from "@/lib/haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button, Radio } from "heroui-native";
-import { Clock, SearchX } from "lucide-react-native";
+import { Clock } from "lucide-react-native";
 import { RadioButtonGroup } from "heroui-native-pro";
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, I18nManager, ScrollView, Text, View } from "react-native";
@@ -201,7 +201,7 @@ export default function PaySplit() {
     return (
       <Empty
         testID="state.notFound"
-        icon={SearchX}
+        illustration="payment"
         title={t("mobile.queryState.notFound.title")}
         description={t("mobile.queryState.notFound.description")}
         actionLabel={t("mobile.queryState.back")}

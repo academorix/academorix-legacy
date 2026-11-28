@@ -59,7 +59,7 @@ export default function SkillChallengeScreen() {
     return (
       <MessageScreen
         headerTitle={t("mobile.skills.title")}
-        pictogram="report"
+        illustration="onboarding"
         title={t("mobile.skills.off.title")}
         description={t("mobile.skills.off.body")}
       />
@@ -200,7 +200,7 @@ export default function SkillChallengeScreen() {
                 {d.leaderboard.length === 0 ? (
                   <Empty
                     compact
-                    pictogram="report"
+                    illustration="onboarding"
                     testID="skills.board.empty"
                     title={t("mobile.skills.boardEmpty")}
                   />

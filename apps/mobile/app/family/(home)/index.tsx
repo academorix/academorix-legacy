@@ -81,7 +81,7 @@ export default function FamilyHome() {
 
             {m.empty ? (
               <Empty
-                illustration="team-pennant"
+                illustration="primer-children"
                 title={t("mobile.family.noChildren.title")}
                 description={t("mobile.family.noChildren.description")}
               />

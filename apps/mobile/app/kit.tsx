@@ -646,6 +646,7 @@ function KitGalleryBody() {
             <MessageScreen
               shell="note"
               rootTestID="kit.message.note"
+              illustration="error"
               title="This link cannot be opened."
               action={{
                 label: "Close",

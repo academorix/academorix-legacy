@@ -71,6 +71,7 @@ export default function PickupPersonSheet() {
         shell="plain"
         calm
         testID="pickupPerson.notFound"
+        illustration="error"
         title={t("mobile.safety.pickupPerson.notFoundTitle")}
         description={t("mobile.safety.pickupPerson.notFoundBody")}
         action={{

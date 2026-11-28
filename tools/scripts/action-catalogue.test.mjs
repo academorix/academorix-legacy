@@ -193,6 +193,25 @@ test("constants, bound helper parameters, ternaries and a negated can() are all 
   assert.deepEqual(facts.audit, ["thing.x", "thing.y"]);
 });
 
+test("holdsAsStaff() is read like can(): a negated one is the permission, a bare one a check", () => {
+  const SRC = `import { api } from "encore.dev/api";
+import { holdsAsStaff, tenantCaller } from "../lib/authz";
+
+export const coach = api({ expose: true, auth: true, method: "POST", path: "/c" }, async () => {
+  const a = tenantCaller();
+  if (!holdsAsStaff(a, "things.enter")) throw new Error("no");
+  return { peek: holdsAsStaff(a, "things.peek") };
+});
+`;
+  const file = "/repo/services/c/api.ts";
+  const r = createFactsReader(ts, { read: (p) => (p === file ? SRC : undefined) });
+  const line = SRC.split("\n").findIndex((l) => l.includes("export const coach")) + 1;
+  const facts = r.factsAt(file, line);
+  assert.deepEqual(facts.permission, ["things.enter"]);
+  assert.equal(facts.permissionSource, "literal");
+  assert.deepEqual(facts.permissionChecks, ["things.peek"]);
+});
+
 test("actors: user, anonymous, service, operator", () => {
   const a = byKey(build());
   assert.deepEqual(a["things.create"].actors, ["user"]);

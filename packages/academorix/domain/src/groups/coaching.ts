@@ -19,3 +19,5 @@ export * from "../video";
 export * from "../metric-delta";
 // Media day (MD-6): the "AI-made portrait" mark and its provenance.
 export * from "../mediaday-mark";
+// Media day (MD-5): coach review, then the family approves the portrait.
+export * from "../mediaday-review";

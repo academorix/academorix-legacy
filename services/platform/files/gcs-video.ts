@@ -454,7 +454,7 @@ const VIDEO_KEY = new RegExp(`^(${UUID})/(video|skills)/${UUID}$`);
 const VIDEO_PREFIXES = ["video", "skills"] as const;
 /** The stored originals: never read by the GPU job, never written through a URL. */
 export const RAW_PREFIX = "raw/";
-/** What the Doha jobs made: the blurred copy and every job's outputs (1-day lifecycle). */
+/** What the Doha jobs made: the blurred copy and every job's outputs (2-day lifecycle). */
 export const DERIVED_PREFIX = "derived/";
 /** A job output's name: the result, the blurred copy, or a clip or reel file by its public id. */
 export const DERIVED_NAME = /^(result\.json|blurred\.mp4|[a-z]{2,5}_[0-9A-Za-z]{8,40}\.mp4)$/;

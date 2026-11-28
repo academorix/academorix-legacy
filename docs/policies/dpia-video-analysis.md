@@ -777,7 +777,7 @@ identifiability but does not anonymise. Questions (a) to (d) of 17a still apply 
 | Isolation | RLS ENABLE + FORCE, tenant policy (migration 12) |
 | Who reads the copy | Only the GPU job, through one 15-minute signed GET per attempt. No person reads it |
 | Retention | Usable for 20 hours after its job finished; the 10-minute poll then removes it |
-| Backstop | Bucket lifecycle on `derived/`: 1 day (infrastructure branch) |
+| Backstop | Bucket lifecycle on `derived/`: 2 days (infrastructure branch `derived_retention_days`), longer than the GPU deadline |
 | Early deletion | With its match (deletion and the raw-video 30-day purge), its trial session, its skills attempt (the attempt deleted, its clip purged, or a `skills_challenges` / `video` consent withdrawn: at once), and with the academy (erasure sweeps `raw/<t>/` and `derived/<t>/`) |
 | Logs | Job ids and reason codes (messages cut to 120 characters); worker lines name a step and a code, never a URL, a spec field or a number from the result |
 
@@ -813,9 +813,9 @@ no flag of its own and runs only when a GPU job is asked for.
 | 25 (updated) | Images of children processed outside Doha | Certain while the GPU runner is on | Medium → **lower** (for counsel) | Only the head-blurred, soundless copy leaves, and only consented numbers are read; every 17a control stays | Bodies, kit, numbers and context still leave |
 | 29 | A head is missed: a diving or lying player (head outside the top 32 % of the box), occlusion, small or far figures, a score below 0.2, someone entering between looks (at most about 200 ms) | Medium | Medium | Low score floor, padding, 400 ms hold, detector failure stops the pass | Not zero. **No recall measured yet**: measured on synthetic and licensed adult clips before any switch (17.7 item 8) |
 | 30 | Faces that are not person boxes (posters, screens, reflections, crowds too small to detect) | Medium | Low | None specific | Remains |
-| 31 | The blurred copy is treated as anonymous and handled loosely | Low | Medium | Same private bucket, signed URLs, RLS, 20 h life, 1-day lifecycle | Depends on counsel's answer in 17b.4 |
+| 31 | The blurred copy is treated as anonymous and handled loosely | Low | Medium | Same private bucket, signed URLs, RLS, 20 h life, 2-day lifecycle | Depends on counsel's answer in 17b.4 |
 | 32 | Service and worker disagree on how a copy was blurred | Low | Medium | Versioned table plus SHA-256 on both sides, refused on mismatch, stale versions never reused | Low |
-| 33 | A copy is kept after the child's consent is withdrawn | Low | Low | A skills attempt's copies go at once on withdrawal, deletion or clip purge; a match's or trial session's with the record; any other copy dies within 20 h (lifecycle 1 day) | Up to 20 h for a match copy after a match-level consent withdrawal (open question 5) |
+| 33 | A copy is kept after the child's consent is withdrawn | Low | Low | A skills attempt's copies go at once on withdrawal, deletion or clip purge; a match's or trial session's with the record; any other copy dies within 20 h (lifecycle 2 days) | Up to 20 h for a match copy after a match-level consent withdrawal (open question 5) |
 | 34 | A GPU-made reel or trial clip shows the featured child with their own head blurred | Certain on the GPU runner | Low (privacy-reducing) | None: the GPU job never sees the original | Product question for the owner |
 
 ### 17b.9 Questions for counsel (for counsel to confirm)
@@ -829,7 +829,7 @@ no flag of its own and runs only when a GPU job is asked for.
    biometric data under any applicable law? The draft position is no: no face template is made.
 4. Should B12 and the privacy notice say that faces are blurred before analysis outside Doha? If so,
    which wording, and does it need a new consent text version?
-5. Is 20 hours (backstop 1 day) acceptable for a match's blurred copy in Doha? Should a match-level
+5. Is 20 hours (backstop 2 days) acceptable for a match's blurred copy in Doha? Should a match-level
    consent withdrawal purge it at once, as a skills withdrawal now does?
 6. Controller and processor roles for this step stay as section 2, subject to FIG-81.
 

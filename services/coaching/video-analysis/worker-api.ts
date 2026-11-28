@@ -116,7 +116,7 @@ export async function runBatchPoll(now = new Date()): Promise<Required<PollOutco
       // (the blur's own `complete` does it first; this catches a lost one).
       await settleHeldGpuJobs(tenantId, now);
       total.outputsCleared += await sweepJobOutputs(tenantId, now);
-      // Expired blurred copies go (the bucket's 1-day lifecycle on derived/ is the backstop).
+      // Expired blurred copies go (the bucket's 2-day lifecycle on derived/ is the backstop).
       total.outputsCleared += await sweepBlurs(tenantId, now);
     } catch (e) {
       logError("video batch poll failed for a tenant", {

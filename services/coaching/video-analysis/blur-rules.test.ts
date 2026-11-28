@@ -67,7 +67,7 @@ describe("blur parameters are versioned and hashed the same way as the worker", 
     expect(JSON.stringify(spec)).not.toMatch(/athlete|name|url|tenant|file_|raw\//i);
   });
 
-  it("a copy is usable 20 hours, under the bucket's 1-day lifecycle on derived/", () => {
+  it("a copy is usable 20 hours, under the bucket's 2-day lifecycle on derived/", () => {
     expect(BLUR_TTL_MS).toBeLessThan(24 * 3600_000);
     expect(blurExpiry(now).getTime() - now.getTime()).toBe(BLUR_TTL_MS);
   });

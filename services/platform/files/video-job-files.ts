@@ -306,7 +306,7 @@ export const readVideoJobResult = api(
  * Remove everything one job wrote (result and any other output, every attempt), in `care-files`
  * and in the Doha bucket's `derived/`, whichever way the provider flag points. `keepBlurred` leaves
  * a blur job's blurred copy while it is still live (video-analysis decides it from its blur row);
- * the copy goes with the blur's own expiry, or the bucket's 1-day lifecycle. Idempotent.
+ * the copy goes with the blur's own expiry, or the bucket's 2-day lifecycle. Idempotent.
  */
 export const removeVideoJobOutputs = api(
   { expose: false, method: "POST", path: "/internal/files/video-jobs/outputs/remove" },

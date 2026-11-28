@@ -469,8 +469,8 @@ this branch changes no Terraform.
 - Codes: a GPU job failed `blur_unavailable` had no usable blur (missing, failed, expired, another file
   or an old version); a blur job failed `blur_version_unknown` ran a worker image whose blur table
   differs from the service's (deploy the matching image, never edit the parameters in place).
-- Copies live 20 hours, then the 10-minute poll removes them (`sweepBlurs`); the bucket's 1-day
-  lifecycle on `derived/` is the backstop.
+- Copies live 20 hours, then the 10-minute poll removes them (`sweepBlurs`); the bucket's 2-day
+  lifecycle on `derived/` (covers the GPU deadline) is the backstop.
 - Outputs of every job are create-only signed PUTs under `derived/…/<attempt>/`; a 412 from GCS means
   something tried to overwrite an output and is a bug to report, not to retry around.
 - Consent (V3): a match job keeps the consent it ran under (`video_jobs.consent_record`, read when the
@@ -526,7 +526,7 @@ signs the assessment.
 - **Logs:** Cloud Logging for the job, step names and error codes only (no URL, no spec field, no
   result number, no video content).
 - **Retention of outputs:** everything a job writes is deleted when the job settles, whatever the
-  outcome, except a succeeded blur job's `blurred.mp4`, kept 20 hours for its GPU job (the 1-day
+  outcome, except a succeeded blur job's `blurred.mp4`, kept 20 hours for its GPU job (the 2-day
   lifecycle on `derived/` is the backstop); the poll's sweep deletes outputs again 20 minutes later
   (after the last upload URL expired) and records it; deleting a match, a trial session or a skills
   attempt deletes its jobs' outputs and its blurred copies; a skills consent withdrawal deletes the

@@ -52,7 +52,7 @@ import { CLOUDRUN_GPU } from "./runner-choice";
  *   blur fails       its held GPU jobs fail `blur_unavailable` (their allowance given back).
  *   GPU start        batch-runner.ts refuses unless `gpuBlurRefusal` passes, and serves only a
  *                    signed GET of the copy (files `videoJobDerivedInputUrl`).
- *   expiry           the poll removes an expired copy (and the 1-day lifecycle on `derived/` would).
+ *   expiry           the poll removes an expired copy (and the 2-day lifecycle on `derived/` would).
  */
 
 type Caller = AuthData & { tenantID: string };

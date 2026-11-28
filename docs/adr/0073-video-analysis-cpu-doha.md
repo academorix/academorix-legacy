@@ -305,8 +305,8 @@ original.
    hash (`blur_version_unknown`). A changed parameter is a new version and old copies are never reused.
 6. **Per-job log.** The GPU job row records its `blur_id` and the `blur_version` it ran on; every
    match job and every trial day's analysis job records `consent_record` / `consent_read_at` (decision 8).
-7. **Short-lived copies.** A blurred copy is usable 20 hours after its job finished (under the 1-day
-   lifecycle on `derived/`), then the poll removes it; it goes with its match or trial session too.
+7. **Short-lived copies.** A blurred copy is usable 20 hours after its job finished (under the 2-day
+   lifecycle on `derived/`, which covers the GPU deadline), then the poll removes it; it goes with its match or trial session too.
 8. **Consent gate (V3).** Who a job may identify is read server-side when it starts and kept on the job
    (`consent-snapshot.ts`; public ids, shirt numbers and a count, never a name). A match: the roster
    athletes with a current video consent (`safety.videoConsents`) are identified, and the worker is told

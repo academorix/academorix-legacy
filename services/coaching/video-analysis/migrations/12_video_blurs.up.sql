@@ -18,7 +18,7 @@
 --   duration_ms      the length of the blurred copy
 --   regions_blurred  how many head regions the pass blurred (a count, never a position or a box)
 --   error_code       a stable code when the pass failed
---   expires_at       when the copy stops being usable (before the bucket's 1-day lifecycle on
+--   expires_at       when the copy stops being usable (before the bucket's 2-day lifecycle on
 --                    derived/ removes it); a GPU job may not start on an expired copy
 --   deleted_at       when the copy was removed (expiry sweep, the match or the academy deleted)
 -- No URL, frame, image, face or video in any column (migrations.test.ts checks names and types).

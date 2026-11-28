@@ -24,6 +24,13 @@ export const useInspectorHome = (enabled = true) =>
 export const useInspectorDeviceKey = (enabled = true) =>
   useOversightRead("inspections", "getInspectorDeviceKey", undefined, { enabled, gcTime: 0 });
 
+/**
+ * Reports an audit event the device queued (ACA-862): hand its `mutateAsync` to
+ * `reportPendingEvents` from `@academorix/oversight-api/device-vault`, with the event's
+ * `clientEventId` as the intent key.
+ */
+export const useReportDeviceEvent = () => useOversightWrite("reportDeviceEvent", ["audit"]);
+
 /** A visit's checklist. */
 export const useVisitChecklist = (inspectionId: string | null) =>
   useOversightRead(

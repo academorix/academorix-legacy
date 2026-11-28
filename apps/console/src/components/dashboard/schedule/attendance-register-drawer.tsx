@@ -294,9 +294,9 @@ function Register({ session }: { session: EventSummary }) {
                             aria-label={`${t(s.label)}: ${name}`}
                             aria-pressed={on}
                             className={clsx(
-                              "grid size-11 place-items-center rounded-control border type-small font-semibold focus-visible:outline-2 focus-visible:outline-focus sm:size-9",
+                              "grid size-11 place-items-center rounded-control border type-small focus-visible:outline-2 focus-visible:outline-focus sm:size-9",
                               on
-                                ? "border-(--mark) bg-surface-selected"
+                                ? "border-(--lit-edge) bg-accent-soft font-semibold! text-accent-soft-foreground"
                                 : "border-separator text-muted hover:bg-surface-row-hover",
                               (submitted || !canTake) && "opacity-60",
                             )}

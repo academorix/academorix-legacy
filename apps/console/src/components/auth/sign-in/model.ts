@@ -122,3 +122,11 @@ export function afterCodeSignIn(a: {
   if (a.meError) return "enter";
   return !a.pendingInvite && !a.holdsConsole ? "app_only" : "enter";
 }
+
+/**
+ * A closed, cancelled or timed-out passkey prompt (ui.md 5g.8): not an error. The sign-in goes back to
+ * the email field (the address kept) with one neutral line, from the email step and the method step.
+ */
+export function passkeyCancelled(): { step: "identify"; notice: "auth.signIn.passkeyNotUsed" } {
+  return { step: "identify", notice: "auth.signIn.passkeyNotUsed" };
+}

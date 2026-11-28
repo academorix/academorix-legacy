@@ -169,7 +169,7 @@ export function JobRow({
       ref={ref}
       aria-current={focused ? "true" : undefined}
       className={clsx(
-        "space-y-2 px-4 py-3 outline-none focus-visible:ring-2 focus-visible:ring-focus",
+        "group space-y-2 px-4 py-3 outline-none focus-visible:ring-2 focus-visible:ring-focus",
         focused && "bg-surface-selected",
       )}
       data-testid="job-row"
@@ -179,7 +179,9 @@ export function JobRow({
         <JobProgress job={job} />
       ) : (
         <div className="flex items-start justify-between gap-3">
-          <p className="type-small min-w-0 font-medium [overflow-wrap:anywhere]">{job.label}</p>
+          <p className="type-small min-w-0 font-medium! [overflow-wrap:anywhere] group-aria-[current=true]:font-semibold!">
+            {job.label}
+          </p>
           <LifecycleChip
             label={
               job.status === "done"
@@ -190,7 +192,7 @@ export function JobRow({
           />
         </div>
       )}
-      <p className="type-caption text-muted">
+      <p className="type-caption text-muted group-aria-[current=true]:font-semibold">
         {kind}
         {when ? ` · ${when}` : ""}
       </p>

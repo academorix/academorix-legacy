@@ -42,6 +42,15 @@ const NAMES: readonly PasskeyErrorName[] = [
   "NotSupportedError",
 ];
 
+/**
+ * The person closed the prompt, cancelled it or let it time out (`NotAllowedError`, `AbortError`):
+ * not an error to show (ui.md 5g.8, "A closed system prompt is not an error"). Every other name is a
+ * real failure, said in plain words with no error name.
+ */
+export function isPasskeyCancel(name: PasskeyErrorName): boolean {
+  return name === "NotAllowedError" || name === "AbortError";
+}
+
 /** The WebAuthn error name behind a failed passkey call (`UnknownError` when it can't tell). */
 export function passkeyErrorName(e: unknown): PasskeyErrorName {
   const detail = isIdentityError(e) ? (e.detail ?? "") : "";

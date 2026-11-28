@@ -48,6 +48,7 @@ import { EmptyState } from "@/components/platform/empty-state";
 import { FileDropzone } from "@/components/platform/files/file-dropzone";
 import { errorSentence, notify } from "@/components/platform/notify";
 import { PageState } from "@/components/platform/page-states";
+import { SelectedMark } from "@/components/platform/selected-mark";
 import { RichTextEditor } from "@/components/platform/rich-text";
 import { clsx } from "clsx";
 import { useEffect, useRef, useState } from "react";
@@ -446,6 +447,7 @@ function ThreadItem({
             </span>
           ) : null}
         </span>
+        <SelectedMark className="mt-0.5" shown={active} />
       </button>
     </li>
   );

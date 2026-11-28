@@ -44,6 +44,7 @@ import { RoleAvatar } from "@/components/dashboard/role-avatar";
 import { Notice, notify, StatusChip } from "@/components/platform";
 import { ArrowLink } from "@/components/platform/arrow-link";
 import { Pressable } from "@/components/platform/pressable";
+import { SelectedMark } from "@/components/platform/selected-mark";
 import { useT } from "@/lib/i18n";
 
 import { useDrawerWidth } from "./drawer-width";
@@ -939,7 +940,7 @@ function DrawerBody({
                     "flex w-full items-start gap-3 rounded-surface border border-separator p-3 transition-colors data-[hovered=true]:bg-surface-secondary",
                     s === "other"
                       ? "data-[selected=true]:border-danger data-[selected=true]:bg-danger-soft/40"
-                      : "data-[selected=true]:border-mark data-[selected=true]:bg-accent-soft/40",
+                      : "data-[selected=true]:border-(--lit-edge) data-[selected=true]:bg-accent-soft",
                   )}
                 >
                   <Radio.Control className="mt-0.5">
@@ -1078,13 +1079,14 @@ function MediaLibrary({
               })}
               aria-pressed={selected === p.key}
               className={clsx(
-                "block w-full rounded-control border p-0.5 data-[hovered=true]:bg-surface",
-                selected === p.key ? "border-mark bg-accent-soft/40" : "border-transparent",
+                "relative block w-full rounded-control border p-0.5 data-[hovered=true]:bg-surface",
+                selected === p.key ? "border-(--lit-edge) bg-accent-soft" : "border-transparent",
               )}
               isSelected={selected === p.key}
               onPress={() => onPick(p)}
             >
               <StoredThumb className="w-full" imageKey={p.key} />
+              <SelectedMark placement="badge" shown={selected === p.key} />
             </Pressable>
           </li>
         ))}

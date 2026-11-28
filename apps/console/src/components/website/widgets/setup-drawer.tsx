@@ -29,6 +29,7 @@ import {
 import { formatTime } from "@/components/dashboard/format";
 import { usePersistentFlag } from "@/components/dashboard/layout";
 import { SuccessState, notify } from "@/components/platform";
+import { SelectedMark } from "@/components/platform/selected-mark";
 
 import { WebsiteStrings } from "../website-strings";
 import { EditorStepStrip } from "../editor-bits";
@@ -423,7 +424,7 @@ function IconButton({
   label: string;
   onPress: () => void;
   children: ReactNode;
-  /** The toggle is on: the board draws it with the brand-mark edge (`iconbtn on`). */
+  /** The toggle is on: lit (accent-soft fill, 1 px accent-tint ring) with its dot (ui.md "Selected / current"). */
   on?: boolean;
 }) {
   return (
@@ -433,14 +434,16 @@ function IconButton({
         aria-label={label}
         aria-pressed={on}
         className={clsx(
-          "rounded-control",
-          on && "bg-default shadow-[inset_0_0_0_1.5px_var(--mark)]",
+          "relative rounded-control",
+          on &&
+            "bg-accent-soft text-accent-soft-foreground shadow-[inset_0_0_0_1px_var(--lit-edge)]",
         )}
         size="sm"
         variant="ghost"
         onPress={onPress}
       >
         {children}
+        <SelectedMark placement="corner" shown={on === true} />
       </Button>
       <Tooltip.Content placement="bottom">{label}</Tooltip.Content>
     </Tooltip>

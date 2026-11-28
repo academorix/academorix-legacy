@@ -11,6 +11,7 @@ import { clsx } from "clsx";
 import { useState } from "react";
 
 import { errorSentence, notify } from "@/components/platform";
+import { SelectedMark } from "@/components/platform/selected-mark";
 import { useT } from "@/lib/i18n";
 
 import { useCommunity } from "./kit";
@@ -49,7 +50,7 @@ export function EmojiPicker({
               : t("console.community.emoji.set", { emoji: x.emoji })
           }
           aria-pressed={current === x.emoji}
-          className={clsx("size-10 type-h3", current === x.emoji && "bg-accent-soft")}
+          className={clsx("relative size-10 type-h3", current === x.emoji && "bg-accent-soft")}
           size="sm"
           variant="ghost"
           onPress={() => {
@@ -59,6 +60,7 @@ export function EmojiPicker({
           }}
         >
           <span aria-hidden>{x.emoji}</span>
+          <SelectedMark placement="corner" shown={current === x.emoji} />
         </Button>
       ))}
     </div>
@@ -170,7 +172,7 @@ export function ReactionBar({
                   : t("console.community.react.add", { emoji, count })
               }
               aria-pressed={on}
-              className={clsx("min-w-0 gap-1 px-2", on && "bg-accent-soft")}
+              className={clsx("min-w-0 gap-1 px-2", on && "bg-accent-soft font-semibold")}
               isDisabled={!canReact || set.isPending}
               size="sm"
               variant="ghost"

@@ -101,10 +101,16 @@ test("a drawer of the editor and the widget set-up is flush and square, and its 
   assert.match(setup, /variant="outline" onPress=\{\(\) => go\(step - 1\)\}/);
 });
 
-test("the widget set-up's picture cards are the board's: field fill, 4 px corners, a 2 px mark edge", () => {
+// The chosen card's edge follows ui.md "Selected / current" (owner test 27 Nov 2026), which replaced
+// the board's 2 px mark edge: the accent-soft fill with ONE 1 px edge in the accent tint, never --mark.
+test("the widget set-up's picture cards are the board's: field fill, 4 px corners, a 1 px accent-tint edge", () => {
   const cards = read("widgets/picture-choices.tsx");
   assert.match(cards, /rounded-control border border-field-border bg-field-background/);
-  assert.match(cards, /data-\[selected=true\]:shadow-\[0_0_0_1px_var\(--mark\)\]/);
+  assert.match(
+    cards,
+    /data-\[selected=true\]:border-\(--lit-edge\) data-\[selected=true\]:bg-accent-soft/,
+  );
+  assert.doesNotMatch(cards, /--mark|border-mark|data-\[selected=true\]:shadow-/);
 });
 
 test("the sessions list answers at most 93 days, so the trial pickers ask for 90", () => {

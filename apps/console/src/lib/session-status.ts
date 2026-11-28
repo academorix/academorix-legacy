@@ -46,15 +46,36 @@ export function onUnauthenticated(held: boolean): {
 
 /**
  * Where a signed-out visitor goes, keeping the way back (spec 044 Requirement 9): an expired or
- * revoked session to the expiry screen, a deliberate sign-out to the signed-out screen, and anyone
- * else, including a visitor to a page that does not exist, to sign-in (never a "session ended").
+ * revoked session to the expiry screen, and anyone else, including a deliberate sign-out and a
+ * visitor to a page that does not exist, to sign-in (never a "session ended"). A sign-out lands on
+ * sign-in itself, with no "You're signed out" step (owner test, 27 Nov 2026; ui.md 5g.8): sign-in
+ * says "Signed out" once, in a toast (`takeSignedOutNote`).
  */
 export function signedOutTarget(
   ended: "expired" | "signed_out" | null,
   pathname: string,
   search: string,
 ): string {
-  if (ended === "signed_out") return "/signed-out";
+  if (ended === "signed_out") return "/sign-in";
   const next = encodeURIComponent(pathname + search);
   return ended === "expired" ? `/session-expired?next=${next}` : `/sign-in?next=${next}`;
+}
+
+/*
+ * "Signed out", once: the sign-out marks it (after the session, the cached `me` and the query cache
+ * are cleared) and the sign-in page takes it on arrival, so one sign-out gives one toast however many
+ * ways lead to sign-in (the gate's redirect, the old `/signed-out` address). Memory only: a full
+ * reload (a UAE PASS sign-out) shows sign-in without it.
+ */
+let signedOutNote = false;
+
+export function markSignedOut(): void {
+  signedOutNote = true;
+}
+
+/** True once after a sign-out, then false until the next one. */
+export function takeSignedOutNote(): boolean {
+  const was = signedOutNote;
+  signedOutNote = false;
+  return was;
 }

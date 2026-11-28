@@ -39,10 +39,11 @@ import {
   Paperclip,
   Person,
   Persons,
+  Plus,
   ShieldCheck,
   Xmark,
 } from "@gravity-ui/icons";
-import { Button, Chip, Description, Dropdown, Label } from "@heroui/react";
+import { Button, Chip, Description, Dropdown, Label, SearchField } from "@heroui/react";
 import { InlineDisclosure } from "@/components/platform/disclosure-section";
 import { EmptyState } from "@/components/platform/empty-state";
 import { FileDropzone } from "@/components/platform/files/file-dropzone";
@@ -62,7 +63,7 @@ import { useI18n, useT } from "@/lib/i18n";
 import { Bound, NotePrompt } from "../commerce/kit";
 import { useMediaQuery } from "../crud";
 import { OverlayForm, OverlaySheet, ResourceDrawer } from "../drawer";
-import { PageShell, ViewSwitcher } from "../layout";
+import { PageShell, PageTabs, ViewSwitcher } from "../layout";
 import { StaffAvatar } from "../staff-avatar";
 import {
   ComposerMode,
@@ -125,11 +126,6 @@ function useWhen() {
 
 export function MessagesView() {
   const tr = useT();
-  const inboxEmpty = {
-    pictogram: "message" as const,
-    title: tr("console.care.care.messages.noConversations"),
-    why: tr("console.care.care.messages.noConversationsWhy"),
-  };
   const [params, setParams] = useSearchParams();
   const [q, setQ] = useState("");
   const [scope, setScope] = useState<"mine" | "oversight">("mine");
@@ -169,19 +165,32 @@ export function MessagesView() {
   const open = (id: string) => setParams({ thread: id }, { replace: true });
   const back = () => setParams({}, { replace: true });
   const unread = unreadCount(inbox.data?.unread ?? 0);
+  const newMessage = (
+    <Button size="sm" variant="secondary" onPress={() => setComposing(true)}>
+      <Plus aria-hidden className="size-4" />
+      {tr("console.care.care.messages.newMessage")}
+    </Button>
+  );
+  // The empty inbox (MessagesInbox): the brand illustration and, for who may start one, New message.
+  const inboxEmpty = {
+    illustration: "empty-inbox" as const,
+    title: tr("console.care.care.messages.noConversations"),
+    why: tr("console.care.care.messages.noConversationsWhy"),
+    action: inbox.data?.canCompose ? newMessage : undefined,
+  };
 
   return (
     <PageShell
-      actions={
-        inbox.data?.canCompose ? (
-          <Button size="sm" variant="primary" onPress={() => setComposing(true)}>
-            {tr("console.care.care.messages.newMessage")}
-          </Button>
-        ) : undefined
+      // New message is secondary: Send is the thread's one accent action (MessagesInbox).
+      actions={inbox.data?.canCompose ? newMessage : undefined}
+      // The line under the title, always shown (the canvas header keeps its own `description`
+      // for 2xl only); it rides the shell's date-nav slot, as the calendar's does.
+      dateNav={
+        <span className="type-small min-w-0 truncate text-muted">
+          {tr("console.care.care.messages.description")}
+        </span>
       }
-      description={tr("console.care.care.messages.description")}
       pageId="messages"
-      search={{ value: q, onChange: setQ, label: tr("console.care.care.messages.search") }}
       title={tr("console.care.care.messages.title")}
       variant="canvas"
       views={
@@ -207,17 +216,32 @@ export function MessagesView() {
           )}
         >
           <div className="space-y-2 border-b border-border px-3 py-3">
+            {/* The list's own search (MessagesInbox): it searches the threads and the messages. */}
+            <SearchField
+              aria-label={tr("console.care.care.messages.search")}
+              value={q}
+              onChange={setQ}
+            >
+              <SearchField.Group className="md:h-8">
+                <SearchField.SearchIcon />
+                <SearchField.Input placeholder={tr("console.care.care.messages.search")} />
+                <SearchField.ClearButton />
+              </SearchField.Group>
+            </SearchField>
             {scope === "mine" ? (
-              <ViewSwitcher
+              <PageTabs<Folder>
                 ariaLabel={tr("console.care.care.messages.folders")}
-                options={[
-                  { id: "all" as const, label: tr("console.care.care.messages.folderAll") },
-                  { id: "unread" as const, label: tr("console.care.care.messages.folderUnread") },
-                  { id: "pinned" as const, label: tr("console.care.care.messages.folderPinned") },
+                panelClassName="hidden"
+                param={false}
+                tabs={[
+                  { id: "all", label: tr("console.care.care.messages.folderAll") },
                   {
-                    id: "archived" as const,
-                    label: tr("console.care.care.messages.folderArchived"),
+                    id: "unread",
+                    label: tr("console.care.care.messages.folderUnread"),
+                    count: unread > 0 ? unread : null,
                   },
+                  { id: "pinned", label: tr("console.care.care.messages.folderPinned") },
+                  { id: "archived", label: tr("console.care.care.messages.folderArchived") },
                 ]}
                 value={folder}
                 onChange={setFolder}
@@ -227,7 +251,7 @@ export function MessagesView() {
                 {tr("console.care.care.messages.oversightList")}
               </Notice>
             )}
-            <p aria-live="polite" className="type-small text-muted">
+            <p aria-live="polite" className="sr-only">
               {unread > 0
                 ? tr("console.care.care.messages.unreadSummary", { count: unread })
                 : tr("console.care.care.messages.allRead")}

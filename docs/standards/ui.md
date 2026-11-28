@@ -30,6 +30,7 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | Choose a component in order: platform primitive, (console) a `@stackra/ui` base component, HeroUI Pro, HeroUI, a composition, then a new primitive used by two screens | [§3](#3-choosing-a-component-stop-at-the-first-that-fits) |
 | MUST | Fixed choices: `ResourceTable`, `SummaryTable`, `CreateFlow` and route drawers, `SuccessState`, `notify`, `Notice`, status chips, `DashboardStudio`, `EmptyState` / `ErrorState`, `KpiGroup`, `ShortcutKbd`, `ContextMenu`, colour and date pickers, dropzone, `ChoiceCards`, `MultiChoiceCards`, `DisclosureSection` | [§3](#3-choosing-a-component-stop-at-the-first-that-fits) |
 | MUST | A pattern not in this file is added here first, then built | [top](#ui-standard--one-look-across-every-surface), [§7](#7-how-it-is-enforced) |
+| MUST | A product app on a path of the academy host (Venue, `apps/venue`) uses the console's brand package, tokens, HeroUI / Pro, rail and states; shared parts come from `@academorix/web-ui` or `@academorix/console-kit`, never copied; the console links out with one "Open <product> →" entry | [5k](#5k-product-apps-on-a-path-appsvenue) |
 | MUST | A redesign (a full page, a new section, a new visual style, new motion) is designed in the Academorix product artifact first, linked on the issue and labelled `needs-design` until the design is there; pure fixes build directly | [Design first](#redesigns-design-first-aca-2324) |
 
 **Foundations**
@@ -396,6 +397,7 @@ CTO decision on the owner's "for all revamp or redesign we need to sync with the
 | Console + desktop (`apps/console`, `apps/operator`) | Console: base components from `@stackra/ui` (see "Base components" below), the rest `@heroui/react` v3 + `@heroui-pro/react`, wrapped by `components/platform/*`; Ops: `@heroui/react` v3 + `@heroui-pro/react` | Tailwind v4, tokens from `styles.css` / brand `tokens.css` (+ `stackra-bridge.css` in the console) | another UI kit, raw `<table>`/HeroUI `Table` for lists, inline styles for colour, Stackra's own theme (`@stackra/tokens/themes/*`) |
 | Shared console parts (`packages/figentra/console-kit`, `@academorix/console-kit`) | the product-neutral parts every web console uses (console, Oversight, Ops): the list order for record pagers and the media queries today, then the table, filter, header and state parts as they move one at a time (ACA-1292); an app keeps only a thin wrapper for routing or its own API | HeroUI v3 + HeroUI Pro, tokens from `@academorix/theming`; text through props or `@academorix/i18n` keys | Refine or routing, `@academorix/domain` / `@academorix/api`, product words, a second copy of a kit part in an app |
 | Academorix parts of the console and Ops (`packages/academorix/web-ui`, `@academorix/web-ui`) | the parts both apps draw, written once: the lockup today, then the auth frame, boot splash, tone chip, password and code fields and the Ops parts that do a console part's job, one per commit (ACA-1252; list in its `AGENTS.md`) | HeroUI v3 + HeroUI Pro, `@academorix/brand` tokens; the console's behaviour kept, a prop added where Ops needs one | `@stackra/ui`, a local twin left in either app |
+| Product apps on a path of the academy host (`apps/venue` at `/venue/*`, ADR 0074; section 5k) | the console's stack: `@stackra/ui` base components themed by the same bridge, `@heroui/react` v3 + `@heroui-pro/react`, shared parts from `@academorix/web-ui` and `@academorix/console-kit` | Tailwind v4, `@academorix/brand` tokens and the academy theme from `@academorix/theming`, the console's fonts | a local copy of a console part, an import from `apps/console`, a look of its own |
 | Landing (`apps/web`) | `@heroui/react` + `@heroui-pro/react` | brand `tokens.css`, `patterns.css` | a different type scale or palette from the console |
 | Academy sites (`apps/sites`, the v3 renderer, `<slug>.academorix.com`) | none: library-free, server-rendered plain markup (page weight, no extra hydration; CTO 27 Nov 2026, ACA-972 closed as superseded) | the look comes from `@academorix/theming/site`: its tokens and compound CSS (`css/site/*.css`, imported in place by `styles/v3` and inlined by `scripts/build-css.mjs`; ACA-989, ACA-991), which is how the sites meet rule 11 ("brand package and theming tokens only") | HeroUI or HeroUI Pro, Tailwind, any other UI kit or client component library, a sites-local copy of a part the theming package has |
 | Help Centre (`apps/docs`, help.academorix.com) | Fumadocs UI (layout, search, sidebar, callouts, cards) + MDX articles | every `--color-fd-*` mapped to brand `tokens.css` + theming `theme.css` in `styles/globals.css`; brand fonts from `@fontsource`; brand wordmark and illustration set | Fumadocs' own colour presets (`neutral.css` …), hex values, another icon or illustration set, analytics or cookies |
@@ -1946,6 +1948,9 @@ real ones, so they are always labelled (vision engine G-15, 27 Nov 2026).
 - Anything that opens a new browser tab, another app, a provider's site, an email client or a download ends
   with the new-tab mark, and its accessible name ends "(opens in a new tab)". Navigation inside the console
   never carries the mark.
+- A product app on a path of the same host (5k, "Open Venue →") is not "another app" here: it opens in the same
+  tab with the arrow and no new-tab mark. In the desktop app, where it opens the system browser, it carries the
+  mark.
 
 ### Danger actions
 
@@ -3163,6 +3168,41 @@ Native on mobile. These are the only written exceptions; anything else is added 
   search engines), styled by the C look; controls that change state are plain elements drawn by the
   `@academorix/theming/site` compounds, never a component library.
 
+## 5k. Product apps on a path (`apps/venue`)
+
+A product that leaves the console to keep the console small (owner, 28 Nov 2026; CTO ruling, ADR 0074) becomes its
+own app on a path of the same host: Venue at `/venue/*` on every console host. To the person it is still the
+console. Venue is the first; the parts list is `docs/plans/aca-2653-shared-parts.md`. Every other rule in this file
+holds there.
+
+- **MUST** One look with the console. The same brand package (`@academorix/brand`), the academy theme from
+  `@academorix/theming`, the same fonts, the same stack (section 2: `@stackra/ui` base components themed by the
+  same bridge, HeroUI v3 and HeroUI Pro), light, dark and right to left. Its screens are built from its design
+  canvas (Venue: `venue-canvas`), and where a board and this file disagree, this file wins.
+- **MUST** The console's shell. The rail (`Rail`, folded to icons on the product with its item marked as current),
+  the slim top bar with the breadcrumb, the scope switcher in the rail head (5g.3), the lock screen ("Lock screen
+  (console and Ops)") and the states (empty, loading, error and no access, 5g.7 and 5g.8) look and behave as in the
+  console. A way back to the console sits in the rail head (the academy's lockup), and each console item in the
+  rail is a full-document link to the console.
+- **MUST** Shared parts come from a package, never a copy. A part both apps draw lives in `@academorix/web-ui` (it
+  may say "Academorix") or `@academorix/console-kit` (product-neutral, no router or API); a part only the product
+  draws stays in the product app. Neither app imports the other (`apps/console` ↔ `apps/venue`). A part that is
+  still in the console moves to the package first, in its own commit, and the console switches to it.
+- **MUST** Words from the catalogue, in the product's own part (`locales/<lang>/venue.json`, 15 languages), never
+  from the console's catalogue and never in a component.
+- **MUST** The console links out with one entry, "Open <product> →" (Venue: "Open Venue →"), in the place the
+  product's nav item had (Venue: Today rail, Schedule) and in ⌘K. It is a plain link with the product's icon, the
+  words and the arrow ("Action links and the new-tab mark"), never colour alone. It opens in the same tab with a
+  full-document load (⌘-click opens a new tab, as browsers do), never a client-side navigation. It shows only when
+  the server opens the product's area and module (Venue: `facilities.view` and the `facilities` module); the
+  console never recomputes the permission. In the desktop app it opens the system browser and carries the new-tab
+  mark, until the desktop shell can host the product.
+- **MUST** The product's look stays in the product. No product code, route, string or dependency stays in the
+  console bundle (ADR 0074 guards); the console keeps only the entry, the old addresses as full-document redirects
+  and the sign-in round trip (`/sign-in?next=/venue/…`).
+- **SHOULD** The product's wall view (Venue: `/venue/wall`) follows Oversight's wall rules (5h): no shell, nothing
+  under 18 px, no control that needs a pointer besides the way back.
+
 ## 6. Copy
 
 Plain, short, sentence case. Say what happens and what to do next. Sport words from `sport(key)` /
@@ -3214,6 +3254,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 
 | Date | Change |
 | --- | --- |
+| 28 Nov 2026 | Product apps on a path of the academy host (Venue at `/venue/*`, ADR 0074): the console's look, shell and states, shared parts from `@academorix/web-ui` / `@academorix/console-kit` never copied, the console's one "Open Venue →" entry (5k, section 2, "Action links and the new-tab mark"; ACA-2653) |
 | 27 Nov 2026 | Owner test round: the selected / current ring is an accent tint (`--lit-edge`, `--segment-lit-edge`), never a dark or neutral line, on every segmented control and the rail's current item (5e States, C2); a colour preset keeps the segment pair, its ring and the focus edge |
 | 27 Nov 2026 | Owner test round: a closed passkey prompt is not an error, sign-out ends on sign-in with a toast (5g.8); the page behind an overlay never moves (5e Overlays); "Your settings" open to every member, academy settings decided by the server (5e "Settings, split in two") |
 | 27 Nov 2026 | Sources in AI answers (source numbers, the Sources list, clip sources, the "No source" marker) and the AI provider screens (Ops switch, an academy's write-only key); boards in `docs/design/ai-sources` (ACA-1399) |

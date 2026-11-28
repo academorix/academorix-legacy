@@ -98,7 +98,13 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
 - **Consent decides who exists.** Only an athlete with `safety.videoConsents` (guardian's
   `video_analysis` + `video` yes; an adult's own `video_analysis` yes) can be suggested, assigned or
   shown — re-checked at assignment, approval and every family read. Everyone else stays an
-  unidentified track with no numbers. `safety.consent-changed` (a withdrawal) unlinks the tracks
+  unidentified track with no numbers. **The consent gate (V3, `consent-snapshot.ts`):** a match job
+  reads its roster's consent when it is created (`rosterConsent`) and again at the worker's signed
+  start (`consentAtStart`, narrowing only), and keeps it on the job (`consent_snapshot`,
+  `consent_read_at`); the worker's `squadNumbers` are the consented players' numbers only (a shared
+  number never), and at load a shirt number is kept and a suggestion made only for an athlete in the
+  snapshot who is still consented (`identifiableByNumber`; no snapshot = nobody). A trial day's video is
+  analysed only with a live consented trialist (`trialAnalysisRefusal`, before the upload completes). `safety.consent-changed` (a withdrawal) unlinks the tracks
   (linked or suggested), deletes their metrics, heat maps and position paths, detaches their
   events, clears their shirt numbers and has development forget the video readings.
 - **People review before families see anything.** Numbers reach development
@@ -237,6 +243,16 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
   `blur.ts` registers itself when `kind-loaders.ts` loads.
 - A blur pass counts with its GPU job against the open-job cap, never on its own.
 
+## Worker links and stopping (V4)
+
+- Every link the worker gets lives 15 minutes (`WORKER_URL_TTL_S`, `batch-plan.ts`), reads and uploads.
+  The signed `input` call answers fresh read links for the attempt the runtime still runs, through
+  `attemptInput` (the same checks as `start`: the stored file, a GPU job's usable blur); never add a
+  path that hands out a longer-lived link.
+- The worker refreshes before a transfer when its links expire within a minute and retries a refused
+  transfer once (`worker/batch.py`); after SIGTERM it is gone within 10 seconds (bounded child stop,
+  cleanup, a hard-exit timer). Tests: `cloudrun.test.ts` (input), `tests/test_batch.py` (the worker).
+
 ## PII
 
 | Data | Table | Class | Who | Notes |
@@ -246,6 +262,7 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
 | Events (kind, time, track, pitch position, confidence, source, who edited and when) | `video_events` | internal | the team's coaches | track ids only, no athlete id; edits only in review, audited with kind and time; `edited_by` is the coach's user id |
 | Per-player metrics (metric, value, confidence, athlete id while linked) | `video_player_metrics` | pii | coaches; families after approval, own child, confident numbers only | deleted for an athlete whose consent is withdrawn; never sent to a model unless `ai.video.summaries` and the child's AI consent allow it |
 | Job record (stage, runner, attempts, GPU seconds, credits, error code, AWS job id, deadline, worker spec; one row per try, at most three per match) | `video_jobs` | internal | the team's coaches | no frames, no logs with content; the worker spec holds sizes, rates and shirt numbers only; the error code is never in a notice |
+| Consent snapshot (who the job may identify: athlete or trial candidate ids, the shirt numbers it may read, how many stay anonymous; when it was read) | `video_jobs.consent_snapshot`, `consent_read_at` | pii | the team's coaches (through the job), operators | ids, numbers and a count only, never a name or a consent text; read strictly back (`parseConsentSnapshot`); goes with the job (match deletion, academy erasure) |
 | Analysis notices to the coach (match id and fixture id in the inbox row's data; kind-only title and body) | `services/platform/notifications` (written through `notifications.emitIntents`; nothing stored here) | internal | the coach who started the job only | no child, team, opponent, count or error text; in-app (ready) or in-app + push (failed) |
 | Squad snapshot of a batch job (athlete ids + shirt numbers) | `video_jobs.roster_snapshot` | pii | the service only (identity suggestions at ingest) | cleared when the job settles; consent re-checked at ingest |
 | Known tenants | `known_tenants` | internal | the retention cron | global by design: tenant uuid only; deleted on tenant erasure |

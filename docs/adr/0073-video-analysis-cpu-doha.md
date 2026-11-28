@@ -303,10 +303,28 @@ original.
    and held 400 ms, replaced by a mosaic of at most four blocks across; audio dropped. The service and
    the worker hold the same table and its SHA-256 (canonical JSON); the worker refuses another version or
    hash (`blur_version_unknown`). A changed parameter is a new version and old copies are never reused.
-6. **Per-job log.** The GPU job row records its `blur_id` and the `blur_version` it ran on;
-   `consent_snapshot` / `consent_read_at` (ids and codes only) are filled by the consent gate (V3).
+6. **Per-job log.** The GPU job row records its `blur_id` and the `blur_version` it ran on; every
+   match job and every trial day's analysis job records `consent_snapshot` / `consent_read_at` (decision 8).
 7. **Short-lived copies.** A blurred copy is usable 20 hours after its job finished (under the 1-day
    lifecycle on `derived/`), then the poll removes it; it goes with its match or trial session too.
+8. **Consent gate (V3).** Who a job may identify is read server-side when it starts and kept on the job
+   (`consent-snapshot.ts`; public ids, shirt numbers and a count, never a name). A match: the roster
+   athletes with a current video consent (`safety.videoConsents`) are identified, and the worker is told
+   ONLY their shirt numbers (a number also worn by another roster athlete is never read); everyone else
+   is an anonymous track with no number, no suggestion and no name/number mapping. The consent is read
+   again at the worker's signed `start` and the snapshot only narrows. At load a number is kept, and a
+   suggestion made, only for an athlete in the snapshot who is still consented; a job without a snapshot
+   identifies nobody. A withdrawal stops identification on that job and every later one (a later job
+   starts from the later consent); a consent given after a job started counts from the next job, though a
+   coach may still link a currently consented athlete by hand. A trial day's video is analysed only when
+   at least one live trialist has a valid video consent on the registration; otherwise the upload is not
+   completed and nothing is analysed.
+9. **No long-lived link, bounded stop (V4).** Every link the worker gets lives 15 minutes, the CPU job's
+   reads included; a step that outlasts its links asks again before the next transfer (a signed `input`
+   call for fresh read links of the attempt the runtime still runs, with start's checks; `outputs` for
+   the files still to go), and a transfer refused for its link is retried once with a fresh one. After
+   SIGTERM the worker is gone within 10 seconds: its analysis processes get 4 seconds in all, then
+   SIGKILL; the cleanup runs, and a timer ends the process at 9 seconds if anything still hangs.
 
 **Infrastructure (on the infra branch, not here).** The API's role on `derived/` needs
 `storage.objects.create` (it signs the PUTs); the GPU account keeps read on `derived/` only; the Doha

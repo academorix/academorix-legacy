@@ -468,6 +468,15 @@ this branch changes no Terraform.
   lifecycle on `derived/` is the backstop.
 - Outputs of every job are create-only signed PUTs under `derived/…/<attempt>/`; a 412 from GCS means
   something tried to overwrite an output and is a bug to report, not to retry around.
+- Consent (V3): a match job keeps the consent it ran under (`video_jobs.consent_snapshot`, read when the
+  job was created and again at the worker's start; ids, shirt numbers and a count). The worker's spec
+  lists only the consented players' numbers (`squadNumbers`; empty means no number of ours is kept). A
+  trial upload with no consented trialist answers "No trialist on this session has a video consent
+  yet" and is analysed once one has: ask the front desk to record the consent, then complete again.
+- Links and stopping (V4): every worker link lives 15 minutes; a log line `video-batch: input refused`
+  means a refresh was refused (the job settled, or the runtime moved to another attempt) and the job
+  fails `input_unavailable`. A stop (timeout, cancel) ends the worker within 10 seconds of SIGTERM; a
+  task that outlives that is a bug to report.
 
 ## For the DPIA
 
@@ -500,8 +509,9 @@ signs the assessment.
   through 15-minute signed PUT URLs, and deletes everything under `/scratch` in a `finally` block,
   success or failure, also when Cloud Run stops the task (SIGTERM under `tini`, the same handler). The
   instance's end clears the volume in any case.
-- **Transient processing (CPU job):** the same protocol inside Doha (one-hour signed GET URL, a
-  temporary directory on the task's in-memory filesystem, deleted when the job ends).
+- **Transient processing (CPU job):** the same protocol inside Doha (15-minute signed GET URL, asked
+  again while a read outlasts it, a temporary directory on the task's in-memory filesystem, deleted when
+  the job ends).
 - **What the worker never gets:** an athlete id, a name, a face crop, a photo, bucket credentials or a
   URL anyone could open later. The execution's environment has the job id, the academy's public id,
   the callback URL and the job's enrol token, which can start the job once per Cloud Run task attempt;

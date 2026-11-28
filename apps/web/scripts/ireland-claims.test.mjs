@@ -28,7 +28,11 @@
  * analysis, skills challenges) still say "processed in Ireland (EU)", which is false, and wait for
  * one GPU-region fact (the GCP infra says europe-west4, the runtime's batch runner says
  * me-central-1). The list is exact both ways: a new Ireland line fails, and a reworded key must
- * leave the list.
+ * leave the list. It also expires from the code, not a date (CTO ruling, FIG-88): the guard parses
+ * `VIDEO_GPU_REGION` out of `services/coaching/video-analysis/batch-config.ts`, fails loudly when
+ * the file or the constant moves (so the check never goes blind), and fails once the region reads
+ * "europe-west4" while any pending entry remains: the consent wording commit lands with that Vision
+ * change and empties `PENDING`.
  *
  * The pitch also states no planned move of data to the UAE (`uaePlanClaim`, en / ar / ru), softer
  * future lines included ("Coming soon: data hosted in the UAE", "Roadmap: UAE data residency",
@@ -75,6 +79,39 @@ export const PENDING = new Map(
     "mobile.safety.consentKind.skills_challenges.description",
   ].flatMap((key) => ["en", "ar", "ru"].map((l) => [`${l}.json ${key}`, PENDING_REASON])),
 );
+
+/** Where the video GPU region is declared, and the region at which `PENDING` expires. */
+const BATCH_CONFIG = join(ROOT, "services/coaching/video-analysis/batch-config.ts");
+export const PENDING_EXPIRES_AT = "europe-west4";
+
+/** The batch runner's source; fails loudly when the file moved, so the expiry never goes blind. */
+export function readBatchConfig(path = BATCH_CONFIG) {
+  try {
+    return readFileSync(path, "utf8");
+  } catch (error) {
+    throw new Error(
+      `${path} is gone (${error.code}): point the PENDING expiry at where VIDEO_GPU_REGION now lives`,
+    );
+  }
+}
+
+/** `VIDEO_GPU_REGION`'s string literal in `source`; fails loudly when the constant moved. */
+export function videoGpuRegion(source) {
+  const m = source.match(
+    /^export const VIDEO_GPU_REGION(?:\s*:\s*[^=]+)?\s*=\s*(["'])([a-z0-9-]+)\1(?:\s+as const)?;$/m,
+  );
+  if (!m)
+    throw new Error(
+      "batch-config.ts declares no VIDEO_GPU_REGION string: point the PENDING expiry at where the GPU region now lives",
+    );
+  return m[2];
+}
+
+/** Why `pending` has expired at `region`, or null. */
+export function pendingExpiry(region, pending) {
+  if (region !== PENDING_EXPIRES_AT || pending.size === 0) return null;
+  return `VIDEO_GPU_REGION is ${region} and PENDING still holds ${pending.size} entries: the consent wording commit must land with the Vision change and remove PENDING`;
+}
 
 /** How far from the mention (in characters, either side) a context word may sit. */
 const NEAR = 160;
@@ -224,6 +261,39 @@ test("no console or mobile catalogue names Ireland outside Textract", () => {
   assert.deepEqual(found, []);
   // exact both ways: each pending key still names Ireland, and a reworded key leaves PENDING
   assert.deepEqual(pending.sort(), [...PENDING.keys()].sort());
+});
+
+test("PENDING expires when the video GPU region reads europe-west4 in batch-config.ts", () => {
+  const region = videoGpuRegion(readBatchConfig());
+  assert.equal(pendingExpiry(region, PENDING), null);
+});
+
+test("the PENDING expiry reads the region from the code and fails loudly when it cannot", () => {
+  const source = (region) =>
+    `/** The GPU region. */\nexport const VIDEO_GPU_REGION = "${region}";\nexport const OTHER = 1;\n`;
+  // today: me-central-1, PENDING passes
+  assert.equal(videoGpuRegion(source("me-central-1")), "me-central-1");
+  assert.equal(pendingExpiry(videoGpuRegion(source("me-central-1")), PENDING), null);
+  // the Vision change: europe-west4 with PENDING still present fails, with the rule in the message
+  assert.equal(videoGpuRegion(source("europe-west4")), "europe-west4");
+  assert.match(
+    pendingExpiry(videoGpuRegion(source("europe-west4")), PENDING) ?? "",
+    /europe-west4 and PENDING still holds 9 entries: the consent wording commit must land with the Vision change and remove PENDING/,
+  );
+  // europe-west4 with an empty PENDING passes
+  assert.equal(pendingExpiry(videoGpuRegion(source("europe-west4")), new Map()), null);
+  // a moved or renamed constant, or one no longer a string literal, fails loudly
+  for (const moved of [
+    "export const OTHER = 1;\n",
+    'export const VIDEO_REGION = "europe-west4";\n',
+    "export const VIDEO_GPU_REGION = envConfig.gpuRegion;\n",
+  ])
+    assert.throws(() => videoGpuRegion(moved), /declares no VIDEO_GPU_REGION string/);
+  // a moved file fails loudly too
+  assert.throws(
+    () => readBatchConfig(join(ROOT, "services/coaching/video-analysis/no-such-batch-config.ts")),
+    /is gone \(ENOENT\)/,
+  );
 });
 
 const PITCH = join(ROOT, "apps/pitch");

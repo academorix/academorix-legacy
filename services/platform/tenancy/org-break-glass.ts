@@ -1,5 +1,6 @@
 import { organizationBreakGlassIntent, type Iso } from "@academorix/domain";
 
+import type { AuditRecordedV1 } from "../audit/events";
 import type { OrgMemberNotice } from "./org-member-notices";
 
 /*
@@ -50,4 +51,56 @@ export function breakGlassNotices(input: {
       },
     ];
   });
+}
+
+/** The audit action a break-glass sign-in leaves (in @academorix/audit's catalogue). */
+export const BREAK_GLASS_AUDIT_ACTION = "organization.break_glass_sign_in";
+
+/**
+ * The audit lines a break-glass sign-in leaves (security review r5): one in each academy of the
+ * organization, so "Open the audit log" from the alert shows it wherever the reader looks. The
+ * actor is the owner by id and role (no name: ids only), the target the owner with the
+ * organization as its parent, the time the sign-in's. An academy whose root isn't known gets no
+ * line. A retry of the same sign-in seals once per academy (the dedupe key).
+ */
+export function breakGlassAuditMessages(input: {
+  accountId: string;
+  actorUserId: string;
+  /** Every academy of the organization (`ten_…`) with its root scope path. */
+  roots: ReadonlyMap<string, string>;
+  at: Iso;
+  requestId: string;
+}): AuditRecordedV1[] {
+  return [...input.roots.entries()]
+    .filter(([tenantId, root]) => !!tenantId && !!root)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([tenantId, scopePath]) => ({
+      version: 1,
+      dedupeKey: `organization-break-glass:${input.accountId}:${input.actorUserId}:${input.at}`,
+      tenantId,
+      scopePath,
+      actor: {
+        userId: input.actorUserId,
+        personId: null,
+        name: "Organization owner",
+        role: "owner",
+        onBehalfOf: null,
+      },
+      action: BREAK_GLASS_AUDIT_ACTION,
+      target: {
+        type: "user",
+        id: input.actorUserId,
+        label: null,
+        athleteId: null,
+        eventId: null,
+        parent: { type: "organization", id: input.accountId },
+      },
+      changes: [],
+      reason: null,
+      requestId: input.requestId,
+      idempotencyKey: null,
+      ipHash: null,
+      uaHash: null,
+      occurredAt: input.at,
+    }));
 }

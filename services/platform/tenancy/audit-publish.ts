@@ -1,6 +1,6 @@
 import { newPublicId } from "@academorix/db";
 
-import { auditRecorded } from "../audit/events";
+import { auditRecorded, type AuditRecordedV1 } from "../audit/events";
 import { auditMessage, type AuditInput } from "../../lib/audit";
 import type { AuthData } from "../../lib/auth-data";
 
@@ -38,4 +38,9 @@ export async function recordSystemAudit(
     uaHash: null,
     occurredAt: new Date().toISOString(),
   });
+}
+
+/** Publish a message built whole (an organization's break-glass line, org-break-glass.ts). */
+export async function publishAuditMessage(message: AuditRecordedV1): Promise<void> {
+  await auditRecorded.publish(message);
 }

@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { breakGlassNotices } from "./org-break-glass";
+import { AUDIT_ACTIONS } from "@academorix/audit";
+
+import {
+  BREAK_GLASS_AUDIT_ACTION,
+  breakGlassAuditMessages,
+  breakGlassNotices,
+} from "./org-break-glass";
 
 /* Who hears about a break-glass sign-in, and where (org-break-glass.ts). */
 
@@ -57,6 +63,62 @@ describe("break-glass notices", () => {
         academyIds: [],
         members: [{ userId: "usr_mariam", role: "admin", academyIds: null }],
       }),
+    ).toEqual([]);
+  });
+});
+
+describe("break-glass audit lines", () => {
+  const roots = new Map([
+    ["ten_riyadh", "root.riyadh"],
+    ["ten_dubai", "root.dubai"],
+  ]);
+
+  it("writes one line per academy of the organization: actor, organization, time, ids only", () => {
+    const lines = breakGlassAuditMessages({
+      accountId: "acc_elite",
+      actorUserId: "usr_khalid",
+      roots,
+      at: AT,
+      requestId: "evt_1",
+    });
+    expect(lines.map((l) => [l.tenantId, l.scopePath])).toEqual([
+      ["ten_dubai", "root.dubai"],
+      ["ten_riyadh", "root.riyadh"],
+    ]);
+    for (const l of lines) {
+      expect(l).toMatchObject({
+        version: 1,
+        action: "organization.break_glass_sign_in",
+        actor: { userId: "usr_khalid", personId: null, role: "owner", onBehalfOf: null },
+        target: {
+          type: "user",
+          id: "usr_khalid",
+          label: null,
+          parent: { type: "organization", id: "acc_elite" },
+        },
+        changes: [],
+        reason: null,
+        ipHash: null,
+        uaHash: null,
+        occurredAt: AT,
+        dedupeKey: `organization-break-glass:acc_elite:usr_khalid:${AT}`,
+      });
+      // No name, address or device: the actor reads by role.
+      expect(JSON.stringify(l)).not.toMatch(/khalid haddad|@|Dubai Sports/i);
+    }
+  });
+
+  it("uses an action the audit catalogue knows (the subscriber refuses unknown ones)", () => {
+    expect(Object.keys(AUDIT_ACTIONS)).toContain(BREAK_GLASS_AUDIT_ACTION);
+  });
+
+  it("writes nothing for an organization with no academy, and skips one with no root", () => {
+    const none = { accountId: "acc_elite", actorUserId: "usr_khalid", at: AT, requestId: "evt_1" };
+    expect(breakGlassAuditMessages({ ...none, roots: new Map() })).toEqual([]);
+    expect(
+      breakGlassAuditMessages({ ...none, roots: new Map([["ten_dubai", ""]]) }).map(
+        (l) => l.tenantId,
+      ),
     ).toEqual([]);
   });
 });

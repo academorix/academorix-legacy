@@ -1,13 +1,15 @@
-import { tryFromPublicId, withGlobal } from "@academorix/db";
+import { newPublicId, tryFromPublicId, withGlobal } from "@academorix/db";
+import { currentRequest } from "encore.dev";
 import { api } from "encore.dev/api";
 import { info } from "encore.dev/log";
 import { notifications } from "~encore/clients";
 
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { sendIntents } from "../../lib/notify-intents";
+import { publishAuditMessage } from "./audit-publish";
 import { AccountMemberRow, AccountRow } from "./entities";
-import { organizationAcademyIds, organizationMembers } from "./org-access";
-import { breakGlassNotices } from "./org-break-glass";
+import { organizationAcademyIds, organizationMembers, rootPathOf } from "./org-access";
+import { breakGlassAuditMessages, breakGlassNotices } from "./org-break-glass";
 import { getOrm } from "./orm";
 
 /*
@@ -16,6 +18,8 @@ import { getOrm } from "./orm";
  * Auth's session create hook, after the person proved the account.
  *
  *   POST /internal/tenancy/organization-sso-memberships   the person's organizations and role
+ *   POST /internal/tenancy/organization-break-glass-audit the audit lines (identity refuses
+ *                                                         the sign-in when this fails)
  *   POST /internal/tenancy/organization-break-glass       tell the other owners and admins
  */
 
@@ -50,6 +54,39 @@ export const organizationSsoMemberships = api(
           })),
         };
       });
+    }),
+);
+
+/**
+ * A break-glass sign-in is about to be allowed (identity org-sso-sign-in.ts): one audit line in each
+ * of the organization's academies (org-break-glass.ts), ids only. Not best effort: any failure
+ * answers an error, and identity then refuses the sign-in (its record is its condition). An
+ * organization with no academy has no audit log to write to; identity's security event, written
+ * first, is then the record.
+ */
+export const recordOrganizationBreakGlass = api(
+  { expose: false, method: "POST", path: "/internal/tenancy/organization-break-glass-audit" },
+  async (req: { accountId: string; userId: string; at: string }): Promise<{ written: number }> =>
+    guard(async () => {
+      if (!tryFromPublicId("account", req.accountId) || !tryFromPublicId("user", req.userId))
+        throw coded.invalidArgument("invalid_input", "the organization or the person is invalid");
+      const at = Number.isFinite(Date.parse(req.at)) ? req.at : new Date().toISOString();
+      const roots = new Map<string, string>();
+      for (const tenantId of await organizationAcademyIds(req.accountId))
+        roots.set(tenantId, await rootPathOf(tenantId));
+      const messages = breakGlassAuditMessages({
+        accountId: req.accountId,
+        actorUserId: req.userId,
+        roots,
+        at,
+        requestId: currentRequest()?.trace?.traceId ?? newPublicId("event"),
+      });
+      for (const m of messages) await publishAuditMessage(m);
+      info("organization break-glass sign-in audited", {
+        accountId: req.accountId,
+        written: messages.length,
+      });
+      return { written: messages.length };
     }),
 );
 

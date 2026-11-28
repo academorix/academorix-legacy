@@ -1039,4 +1039,91 @@ describe("R6 (CTO ruling, FIG-88, 28 Nov): from 18 a guardian's paper or own dec
     expect(centre.history).toEqual([]);
     expect(centre.canDecide).toBe(false);
   });
+
+  /*
+   * CTO ruling (1) (ACA-2584 r8, 28 Nov): a legacy row people hands over that is dated on or after
+   * the athlete's 18th birthday (a guardian's own or a staff `paper_legacy` row) is imported and
+   * kept in the history, labelled `recordedAfterAdult`, and never counted. A row from before the
+   * birthday still counts as the childhood answer.
+   */
+  const DAY = 86_400_000;
+  // adultKid is born on 15 January, 19 years ago: 18 on 15 January last year.
+  const eighteenth = Date.parse(`${new Date().getUTCFullYear() - 1}-01-15T00:00:00.000Z`);
+  const afterEighteen = new Date(eighteenth + 40 * DAY).toISOString();
+  const beforeEighteen = new Date(eighteenth - 200 * DAY).toISOString();
+  const legacyRow = (
+    athleteId: string,
+    kind: string,
+    at: string,
+    basis: "person" | "paper_legacy",
+  ) => ({
+    sourceRef: `r8:${athleteId}:${kind}:${basis}:${at}`,
+    athleteId,
+    kind,
+    granted: true,
+    at,
+    byUserId: basis === "person" ? A.guardian.userID : A.frontDesk.userID,
+    byName: basis === "person" ? "Sara Parent" : "Hessa Desk",
+    basis,
+    source: "legacy_people_link",
+  });
+
+  it("CTO ruling (1): a legacy row dated after the 18th birthday is kept in the history, labelled and not counted; medical sharing is off with nothing else", async () => {
+    const id = await adultKid("Late");
+    const out = await safety.importLegacyConsents(
+      {
+        rows: [
+          legacyRow(id, "medical_sharing", afterEighteen, "paper_legacy"),
+          legacyRow(id, "transport", afterEighteen, "person"),
+        ],
+      },
+      { authData: handOver() },
+    );
+    expect(out.imported).toBe(2);
+    // The hand-over answer people mirrors: not given.
+    for (const kind of ["medical_sharing", "transport"])
+      expect(
+        out.states.find((x) => x.athleteId === id && x.kind === kind),
+        kind,
+      ).toMatchObject({ granted: false, inForce: false });
+    // The medical service's read (careContext): no sharing for the on-duty coach.
+    const ctx = await safety.careContext({ athleteIds: [id] }, { authData: A.owner });
+    expect(ctx.athletes.find((x) => x.id === id)?.medicalSharing).toBe(false);
+    // Kept in the history, each labelled as recorded after 18 (by staff / by the guardian).
+    const centre = await safety.consentCenter({ athleteId: id }, { authData: A.guardian });
+    expect(centre.current.medical_sharing).toMatchObject({
+      granted: false,
+      notCountedAfterAdult: 1,
+    });
+    const late = centre.history.filter((h) => h.recordedAfterAdult === true);
+    expect(late.map((h) => [h.kind, h.basis]).sort()).toEqual([
+      ["medical_sharing", "paper_legacy"],
+      ["transport", "person"],
+    ]);
+    // Staff see the number next to the answer in the coverage report.
+    const report = await safety.consentReport({ authData: A.owner });
+    expect(report.rows.find((x) => x.athleteId === id)?.current.medical_sharing).toMatchObject({
+      granted: false,
+      notCountedAfterAdult: 1,
+    });
+  });
+
+  it("CTO ruling (1): a legacy row dated before the 18th birthday still counts as the childhood answer", async () => {
+    const id = await adultKid("Early");
+    const out = await safety.importLegacyConsents(
+      { rows: [legacyRow(id, "medical_sharing", beforeEighteen, "paper_legacy")] },
+      { authData: handOver() },
+    );
+    expect(out.imported).toBe(1);
+    const ctx = await safety.careContext({ athleteIds: [id] }, { authData: A.owner });
+    expect(ctx.athletes.find((x) => x.id === id)?.medicalSharing).toBe(true);
+    const centre = await safety.consentCenter({ athleteId: id }, { authData: A.guardian });
+    expect(centre.current.medical_sharing).toMatchObject({
+      granted: true,
+      basis: "paper_legacy",
+      adultToAnswer: true,
+    });
+    expect(centre.current.medical_sharing.notCountedAfterAdult ?? 0).toBe(0);
+    expect(centre.history.some((h) => h.recordedAfterAdult === true)).toBe(false);
+  });
 });

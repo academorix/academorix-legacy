@@ -16,8 +16,10 @@ import {
   rollCall,
   rtpStatus,
   LEGACY_UNATTRIBUTED_ATTESTATION,
+  adultCountedEntries,
   countedDecisions,
   guardianDecides,
+  legacyRecordedAfterAdult,
   standingDecision,
   timelineSteps,
   triageDueAt,
@@ -179,8 +181,13 @@ export async function consentEntries(
   // R6: each athlete's own account, so a decision the athlete made themself (from 18) is known as
   // theirs and, once there is one for a kind, only theirs count (`countedDecisions`).
   const selves = new Map<string, string>();
-  for (const x of (await athletesById(em, [...new Set(rows.map((r) => r.athleteId))])).values())
+  // CTO ruling (1) (ACA-2584 r8): each athlete's date of birth, so a legacy row dated on or after
+  // their 18th birthday is known as not counted (`recordedAfterAdult`).
+  const births = new Map<string, string>();
+  for (const x of (await athletesById(em, [...new Set(rows.map((r) => r.athleteId))])).values()) {
     if (x.athleteUserId) selves.set(x.id, x.athleteUserId);
+    births.set(x.id, x.dateOfBirth);
+  }
   return rows.map((r) => ({
     id: r.id,
     athleteId: r.athleteId as never,
@@ -196,6 +203,12 @@ export async function consentEntries(
     // From 18: the guardian's decision this athlete's own first decision superseded (ids only).
     supersedes: r.supersedes ?? null,
     byAthlete: selves.get(r.athleteId) === r.byUser,
+    // CTO ruling (1): a row the legacy import brought over (a guardian's own or a staff
+    // `paper_legacy` row, `sourceRef` set) dated on or after the athlete's 18th birthday stays in
+    // the history, labelled, and never counts. Live rows (no `sourceRef`) are unaffected.
+    ...(r.sourceRef && legacyRecordedAfterAdult(births.get(r.athleteId), r.at)
+      ? { recordedAfterAdult: true }
+      : {}),
   }));
 }
 
@@ -263,16 +276,17 @@ export type ConsentSubject = Pick<Athlete, "id" | "dateOfBirth" | "athleteUserId
  * for every other kind the guardian's answer from the athlete's childhood stands until the athlete
  * answers, then only theirs counts; the domain reads that from `byAthlete` (`countedDecisions`),
  * so every reader agrees with or without this filter.
+ *
+ * The AI rule is the intended exception, kept by CTO ruling (2) (ACA-2584 r8, 28 Nov): stricter
+ * than R6 on purpose, so AI is off for an adult until they answer themself. The kinds it covers
+ * live in the domain (`GUARDIAN_ANSWER_ENDS_AT_ADULT_KINDS`, `adultCountedEntries`).
  */
 export function consentEntriesFor(
   entries: readonly ConsentEntry[],
   x: ConsentSubject,
 ): readonly ConsentEntry[] {
   if (guardianDecides(ageOf(x))) return entries;
-  const self = x.athleteUserId ?? null;
-  return entries.filter(
-    (e) => e.athleteId !== x.id || e.kind !== "ai" || (self !== null && e.by === self),
-  );
+  return adultCountedEntries(entries, x.id, x.athleteUserId ?? null);
 }
 
 /**

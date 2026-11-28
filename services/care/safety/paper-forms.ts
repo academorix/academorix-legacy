@@ -343,7 +343,10 @@ export interface LegacyConsentRow {
  * kept before the ruling into the Consent Centre WITHOUT inventing a guardian signer. A guardian's
  * own decision comes over as theirs (`person`, its original time). Anything staff recorded comes
  * over as `paper_legacy`: a paper form record with no file and no form (`legacy_people_link` /
- * `legacy_guest`), the recorder as the attester, flagged for the guardian to confirm. A legacy
+ * `legacy_guest`), the recorder as the attester, flagged for the guardian to confirm. CTO ruling
+ * (1) (ACA-2584 r8): a row dated on or after the athlete's 18th birthday (a guardian's or staff's)
+ * is still imported and kept in the history, but it is never counted: the reader marks it
+ * `recordedAfterAdult` from the athlete's date of birth (`consentEntries`). A legacy
  * photo yes is read like an unversioned photo yes (asked again, ACA-1883), never longer.
  * Idempotent (`source_ref`); an athlete safety doesn't know yet is skipped (people retries).
  */

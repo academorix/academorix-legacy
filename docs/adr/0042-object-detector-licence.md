@@ -114,8 +114,9 @@ training and improving the Services" (section 4.b), say nothing specific about d
 weights, and forbid re-hosting downloaded datasets without permission (section 5). Consequences:
 (1) the weights are used only inside our pipeline and never re-hosted as a dataset; (2) because
 anything uploaded to Roboflow may be used for Roboflow's own training, **academy footage is never
-uploaded to Roboflow** (or any other third party) — training and evaluation on academy footage, if
-the owner ever allows it, happens on our own GPUs in me-central-1. Counsel confirms (rule 7).
+uploaded to Roboflow** (or any other third party). There is **no training and no evaluation on academy
+footage** until that use has its own consent purpose and its own row in the video DPIA (ADR 0073; the
+in-region evaluation harness refuses academy footage until then). Counsel confirms (rule 7).
 
 **Training data licence.** The weights were trained on a fork of Roboflow Universe
 `roboflow-jvuqo/football-players-detection-3zvbc` (adult professional broadcast frames; classes

@@ -56,12 +56,15 @@ def scene(rng: np.random.Generator, h: int = 720, w: int = 1280) -> np.ndarray:
     return np.clip(img.astype(int) + rng.integers(-12, 12, img.shape), 0, 255).astype(np.uint8)
 
 
+def box_area(x: np.ndarray) -> np.ndarray:
+    return (x[:, 2:] - x[:, :2]).prod(-1)
+
+
 def iou(a: np.ndarray, b: np.ndarray) -> np.ndarray:
     lt = np.maximum(a[:, None, :2], b[None, :, :2])
     rb = np.minimum(a[:, None, 2:], b[None, :, 2:])
     inter = np.clip(rb - lt, 0, None).prod(-1)
-    area = lambda x: (x[:, 2:] - x[:, :2]).prod(-1)  # noqa: E731
-    return inter / (area(a)[:, None] + area(b)[None] - inter + 1e-9)
+    return inter / (box_area(a)[:, None] + box_area(b)[None] - inter + 1e-9)
 
 
 def match(ref, other, bar: B.Parity) -> tuple[int, int, float]:

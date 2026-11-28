@@ -64,13 +64,15 @@ const inkOn = (ground: BrandColour): BrandColour =>
 
 const hex = (c: BrandColour) => paletteEntry(c).hex;
 
-/** A CSS font stack for one family, quoted, with a generic fallback. */
-const stack = (family: string, mono = false) =>
-  `'${family.replace(/'/g, "")}', ${mono ? "ui-monospace, monospace" : "system-ui, sans-serif"}`;
+/** A CSS font stack for one family, quoted, with a generic fallback (the generic alone if none). */
+const stack = (family: string | undefined, mono = false) => {
+  const generic = mono ? "ui-monospace, monospace" : "system-ui, sans-serif";
+  return family === undefined ? generic : `'${family.replace(/'/g, "")}', ${generic}`;
+};
 
-const SANS = stack(TYPE_FACES.sans.families[0]!);
-const MONO = stack(TYPE_FACES.endorse.families[1] ?? TYPE_FACES.endorse.families[0]!, true);
-const DISPLAY = stack(TYPE_FACES.display.families[0]!);
+const SANS = stack(TYPE_FACES.sans.families[0]);
+const MONO = stack(TYPE_FACES.endorse.families[1] ?? TYPE_FACES.endorse.families[0], true);
+const DISPLAY = stack(TYPE_FACES.display.families[0]);
 
 function text(
   x: number,
@@ -191,7 +193,7 @@ export function renderPressSheet(logoSvg: string): string {
     const sp = SPECIMEN[key];
     const y = top + i * row;
     out.push(`<line x1="${M}" y1="${y}" x2="${W - M}" y2="${y}" ${line}/>`);
-    const font = stack(f.families[0]!);
+    const font = stack(f.families[0]);
     out.push(
       sp.rtl
         ? text(M, y + 50, sp.text, {

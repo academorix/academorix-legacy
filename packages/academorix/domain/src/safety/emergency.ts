@@ -17,18 +17,38 @@ export const EMERGENCY_KIND_LABELS: Record<EmergencyKind, string> = {
 
 export type AckStatus = "safe" | "need_help";
 
+/**
+ * A roll-call answer: the person's own (`AckStatus`), or "reached": staff confirmed, when closing
+ * the alert, that they reached this person another way (ACA-2251). Only staff record "reached".
+ */
+export type RollCallAckStatus = AckStatus | "reached";
+
+/** Why an alert could not be delivered to someone (ACA-2251). */
+export type DeliveryFailureReason = "failed" | "no_device";
+
 export interface EmergencyRecipient {
   userId: Id<"user">;
   name: string;
   role: "guardian" | "staff" | "athlete";
   /** The children this guardian was told about. */
   athleteIds: readonly Id<"athlete">[];
-  ack: { at: Iso; status: AckStatus; note: string | null } | null;
+  ack: {
+    at: Iso;
+    status: RollCallAckStatus;
+    note: string | null;
+    /** Who confirmed reaching them another way (status "reached"); null = their own answer. */
+    byName?: string | null;
+  } | null;
   /**
    * "not_delivered": the alert could not be delivered to them (their emergency push failed, the
    * one automatic re-send too) and they have not acknowledged (ACA-2242). Set by the server only.
    */
   delivery?: "not_delivered" | null;
+  /**
+   * Why (ACA-2251): "failed" (the push and its one re-send failed) or "no_device" (no working
+   * device, or the provider answered "bounced"). Set by the server only, with `delivery`.
+   */
+  deliveryReason?: DeliveryFailureReason | null;
 }
 
 export interface EmergencyBroadcast {

@@ -6,6 +6,7 @@ import {
 } from "@academorix/api";
 import {
   useCloseEmergencyBroadcast,
+  useConfirmEmergencyReached,
   useDiscardEmergencyBroadcast,
   useEmergencyBroadcast,
   useEmergencyBroadcasts,
@@ -21,13 +22,15 @@ import {
   type Id,
 } from "@academorix/domain";
 import {
+  BellSlash,
   ChevronRight,
   CircleCheck,
   Clock,
+  Handset,
   Megaphone,
   TriangleExclamation,
 } from "@gravity-ui/icons";
-import { Card } from "@heroui/react";
+import { Card, Checkbox } from "@heroui/react";
 import { notify } from "@/components/platform/notify";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
@@ -40,7 +43,11 @@ import { ErrorNote, RowsSkeleton } from "../ui";
 import {
   alertNotSent,
   alertState,
+  allReachedTicked,
+  closeNeedsReached,
   handoffState,
+  notDelivered,
+  notDeliveredReasonKey,
   rollCallGroups,
   sentToast,
 } from "./emergency-model";
@@ -110,6 +117,13 @@ function RollCallSummary({ b }: { b: EmergencyBroadcastView }) {
           <span className="inline-flex items-center gap-1 font-semibold text-danger">
             <TriangleExclamation aria-hidden className="size-3.5" />
             {t("console.care.safety.emergency.needHelpCount", { count: r.needHelp })}
+          </span>
+        ) : null}
+        {r.notDelivered ? (
+          // ACA-2251: people the alert could not reach (staff phone them); icon and words.
+          <span className="inline-flex items-center gap-1 font-semibold text-warning">
+            <BellSlash aria-hidden className="size-3.5" />
+            {t("console.care.safety.emergency.notDeliveredCount", { count: r.notDelivered })}
           </span>
         ) : null}
       </p>
@@ -513,16 +527,27 @@ function RecipientList({
       className="divide-y divide-separator rounded-surface border border-separator"
     >
       {items.map((r) => {
-        const Icon = !r.ack
-          ? Clock
-          : r.ack.status === "need_help"
-            ? TriangleExclamation
-            : CircleCheck;
-        const word = !r.ack
-          ? t("console.care.safety.emergency.waiting")
-          : r.ack.status === "need_help"
-            ? t("console.care.safety.emergency.needsHelp")
-            : t("console.care.safety.emergency.safe");
+        // ACA-2251: not delivered (and why), or reached another way (and by whom).
+        const undelivered = r.delivery === "not_delivered";
+        const reached = r.ack?.status === "reached";
+        const Icon = undelivered
+          ? BellSlash
+          : !r.ack
+            ? Clock
+            : r.ack.status === "need_help"
+              ? TriangleExclamation
+              : reached
+                ? Handset
+                : CircleCheck;
+        const word = undelivered
+          ? t("console.care.safety.emergency.notDelivered")
+          : !r.ack
+            ? t("console.care.safety.emergency.waiting")
+            : r.ack.status === "need_help"
+              ? t("console.care.safety.emergency.needsHelp")
+              : reached
+                ? t("console.care.safety.emergency.reachedOtherwise")
+                : t("console.care.safety.emergency.safe");
         return (
           <li
             key={r.userId}
@@ -534,18 +559,81 @@ function RecipientList({
               {r.ack?.note ? <span className="mt-0.5 block type-small">“{r.ack.note}”</span> : null}
             </span>
             <span
-              className={`type-small inline-flex items-center gap-1.5 font-semibold ${r.ack?.status === "need_help" ? "text-danger" : "text-muted"}`}
+              className={`type-small inline-flex flex-wrap items-center gap-1.5 font-semibold ${r.ack?.status === "need_help" ? "text-danger" : undelivered ? "text-warning" : "text-muted"}`}
             >
               <Icon aria-hidden className="size-4" />
               {word}
+              {undelivered ? (
+                <span className="font-normal text-muted">
+                  {" "}
+                  · {t(notDeliveredReasonKey(r.deliveryReason))}
+                </span>
+              ) : null}
               {r.ack ? (
                 <span className="font-normal text-muted"> · {formatWhen(r.ack.at)}</span>
+              ) : null}
+              {reached && r.ack?.byName ? (
+                <span className="font-normal text-muted">
+                  {" "}
+                  · {t("console.care.safety.emergency.reachedBy", { name: r.ack.byName })}
+                </span>
               ) : null}
             </span>
           </li>
         );
       })}
     </ul>
+  );
+}
+
+/**
+ * The close confirmation's list (ACA-2251): everyone the alert could not reach, each with a
+ * "Reached another way" tick and why it did not arrive. Close stays disabled until all are ticked.
+ */
+function ReachedChecklist({
+  people,
+  ticked,
+  onChange,
+}: {
+  people: readonly EmergencyRecipient[];
+  ticked: ReadonlySet<string>;
+  onChange: (userId: string, on: boolean) => void;
+}) {
+  const t = useT();
+  const done = people.filter((r) => ticked.has(r.userId)).length;
+  return (
+    <div className="space-y-3">
+      <p>{t("console.care.safety.emergency.closeUndeliveredBody", { count: people.length })}</p>
+      <ul
+        aria-label={t("console.care.safety.emergency.notDelivered")}
+        className="max-h-72 space-y-1 overflow-y-auto"
+      >
+        {people.map((r) => (
+          <li key={r.userId}>
+            <Checkbox isSelected={ticked.has(r.userId)} onChange={(on) => onChange(r.userId, on)}>
+              <Checkbox.Content>
+                <Checkbox.Control>
+                  <Checkbox.Indicator />
+                </Checkbox.Control>
+                <span className="type-small">
+                  <span className="block font-medium text-foreground">{r.name}</span>
+                  <span className="block text-muted">
+                    {t(notDeliveredReasonKey(r.deliveryReason))} ·{" "}
+                    {t("console.care.safety.emergency.reachedOtherwise")}
+                  </span>
+                </span>
+              </Checkbox.Content>
+            </Checkbox>
+          </li>
+        ))}
+      </ul>
+      <p aria-live="polite" className="type-data">
+        {t("console.care.safety.emergency.reachedTickedCount", {
+          ticked: done,
+          total: people.length,
+        })}
+      </p>
+    </div>
   );
 }
 
@@ -579,12 +667,16 @@ function RollCall({ id }: { id: string | null }) {
   const labels = useSafetyLabels();
   const q = useEmergencyBroadcast(id);
   const close = useCloseEmergencyBroadcast();
+  const confirmReached = useConfirmEmergencyReached();
   const resend = useResendEmergencyBroadcast();
   const discard = useDiscardEmergencyBroadcast();
   const [confirm, setConfirm] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  // ACA-2251: who staff ticked "reached another way" in the close confirmation.
+  const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
 
   const groups = useMemo(() => rollCallGroups(q.data?.recipients ?? []), [q.data]);
+  const undelivered = useMemo(() => notDelivered(q.data?.recipients ?? []), [q.data]);
 
   if (q.isError)
     return (
@@ -733,6 +825,17 @@ function RollCall({ id }: { id: string | null }) {
                   label={t("console.care.safety.emergency.safe")}
                 />
               </DrawerSection>
+              {groups.reached.length ? (
+                <DrawerSection
+                  title={`${t("console.care.safety.emergency.reachedOtherwise")} (${groups.reached.length})`}
+                >
+                  <RecipientList
+                    empty=""
+                    items={groups.reached}
+                    label={t("console.care.safety.emergency.reachedOtherwise")}
+                  />
+                </DrawerSection>
+              ) : null}
             </>
           ) : null}
           <DrawerSection
@@ -755,23 +858,50 @@ function RollCall({ id }: { id: string | null }) {
         isOpen={confirm}
         spec={{
           title: t("console.care.safety.emergency.closeTitle"),
-          body: t("console.care.safety.emergency.closeBody", {
-            count: b.rollCall.total - b.rollCall.acknowledged,
-          }),
+          // ACA-2251: anyone the alert could not reach is ticked "reached another way" first; the
+          // tick is their acknowledgement (recorded with the closer's name), then Close.
+          body: undelivered.length ? (
+            <ReachedChecklist
+              people={undelivered}
+              ticked={ticked}
+              onChange={(userId, on) =>
+                setTicked((prev) => {
+                  const next = new Set(prev);
+                  if (on) next.add(userId);
+                  else next.delete(userId);
+                  return next;
+                })
+              }
+            />
+          ) : (
+            t("console.care.safety.emergency.closeBody", {
+              count: b.rollCall.total - b.rollCall.acknowledged,
+            })
+          ),
           confirmLabel: t("console.care.safety.emergency.closeAlert"),
+          confirmDisabled: !allReachedTicked(undelivered, ticked),
           tone: "default",
         }}
         onConfirm={async () => {
           try {
+            const reachedIds = undelivered.filter((r) => ticked.has(r.userId)).map((r) => r.userId);
+            if (reachedIds.length)
+              await confirmReached.mutateAsync({ id: b.id, userIds: reachedIds });
             await close.mutateAsync({ id: b.id });
+            setTicked(new Set());
             notify.success(t("console.care.safety.emergency.alertClosed"));
           } catch (e) {
             notify.danger(t("console.care.safety.emergency.closeFailed"), {
-              description: errorMessage(e),
+              description: closeNeedsReached(e)
+                ? t("console.care.safety.emergency.closeNeedsReached")
+                : errorMessage(e),
             });
           }
         }}
-        onOpenChange={setConfirm}
+        onOpenChange={(open) => {
+          setConfirm(open);
+          if (!open) setTicked(new Set());
+        }}
       />
       <ConfirmDialog
         isOpen={confirmDiscard}

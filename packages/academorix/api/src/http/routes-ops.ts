@@ -526,6 +526,17 @@ export const OPS_ROUTES: HttpRoutes = {
     impl: (c) => (i) =>
       wire(c.enc.safety.closeEmergencyBroadcast(i.id, { idempotencyKey: i.idempotencyKey })),
   },
+  confirmEmergencyReached: {
+    service: "safety",
+    endpoint: "PUT /safety/emergency-broadcasts/:id/reached",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.safety.confirmEmergencyReached(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          userIds: [...i.userIds],
+        }),
+      ),
+  },
   resendEmergencyBroadcast: {
     service: "safety",
     endpoint: "PUT /safety/emergency-broadcasts/:id/resend",

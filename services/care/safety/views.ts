@@ -436,11 +436,24 @@ export function recipientWire(r: Recipient) {
     role: r.role,
     athleteIds: [...r.athleteIds],
     ack: r.ackAt
-      ? { at: iso(r.ackAt)!, status: r.ackStatus ?? "safe", note: r.ackNote ?? null }
+      ? {
+          at: iso(r.ackAt)!,
+          status: r.ackStatus ?? "safe",
+          note: r.ackNote ?? null,
+          // ACA-2251: staff confirmed reaching them another way (status "reached"), and who.
+          byName: r.ackByName ?? null,
+        }
       : null,
     // ACA-2242: the alert could not be delivered to them (notifications' one re-send failed too).
     // An acknowledgement answers it: whoever acknowledged has the alert.
     delivery: r.undeliveredAt && !r.ackAt ? ("not_delivered" as const) : null,
+    // ACA-2251: why ("failed", or "no_device": no working device / bounced). Older rows = failed.
+    deliveryReason:
+      r.undeliveredAt && !r.ackAt
+        ? r.undeliveredReason === "no_device"
+          ? ("no_device" as const)
+          : ("failed" as const)
+        : null,
   };
 }
 
@@ -504,7 +517,12 @@ export async function alertView(em: Em, b: Broadcast, userId: string): Promise<E
     sentByName: b.sentByName,
     closedAt: iso(b.closedAt),
     athleteNames: (r?.athleteIds ?? []).map((id) => kids.get(id)?.firstName ?? ""),
-    myAck: r?.ackAt ? { at: iso(r.ackAt)!, status: r.ackStatus ?? "safe" } : null,
+    // Staff confirming they reached this person another way (ACA-2251) is not the person's own
+    // answer: the family app still asks them "safe" or "need help".
+    myAck:
+      r?.ackAt && r.ackStatus !== "reached"
+        ? { at: iso(r.ackAt)!, status: r.ackStatus ?? "safe" }
+        : null,
   };
 }
 

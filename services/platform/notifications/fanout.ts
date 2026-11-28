@@ -24,6 +24,7 @@ import {
   loadDefaults,
   mergePreference,
   recipientDigits,
+  recordNoDevicePushes,
   rememberTenant,
   sandboxNonStaffRecipient,
   URGENT_MAX_PRIORITY,
@@ -354,6 +355,22 @@ async function recordChunk(
         urgent,
       });
     }
+    // ACA-2251: an emergency alert's push to a member with no working device is written as a
+    // skipped push row, so the roll-call shows them "not delivered" (core.ts).
+    await recordNoDevicePushes(
+      em,
+      planned
+        .filter((p) => inserted.has(fromPublicId("notification", p.notificationId)))
+        .map((p) => ({
+          notificationId: p.notificationId,
+          recipientUserId: p.intent.recipientUserId,
+          category: p.intent.category,
+          kind: p.intent.kind,
+          data: p.intent.data,
+          plan: p.plan,
+        })),
+      now,
+    );
     await em.flush();
   });
   return created;

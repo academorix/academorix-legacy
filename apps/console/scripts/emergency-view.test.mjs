@@ -7,7 +7,11 @@ import ts from "typescript";
 
 import {
   alertState,
+  allReachedTicked,
+  closeNeedsReached,
   handoffState,
+  notDelivered,
+  notDeliveredReasonKey,
   rollCallGroups,
   sentToast,
 } from "../src/components/dashboard/safety/emergency-model.ts";
@@ -37,7 +41,7 @@ const compiled = ts.transpileModule(source, {
 }).outputText;
 const key = (s) => `console.care.safety.emergency.${s}`;
 
-function render({ running = false, pending = true, answer } = {}) {
+function render({ running = false, pending = true, answer, recipients = [], ticked } = {}) {
   const b = {
     id: "emb_test",
     title: "Gate closed",
@@ -48,7 +52,7 @@ function render({ running = false, pending = true, answer } = {}) {
     handoffCompletedAt: "2026-11-14T10:00:00Z",
     closedAt: null,
     handedOff: 0,
-    recipients: [],
+    recipients,
     sessions: [],
     rollCall: { total: 0, acknowledged: 0 },
     cancelPending: pending,
@@ -70,7 +74,17 @@ function render({ running = false, pending = true, answer } = {}) {
     useT: () => (k) => k,
     useSafetyLabels: () => ({ emergencyKind: () => "Security" }),
     useEmergencyBroadcast: () => ({ data: b }),
-    useCloseEmergencyBroadcast: () => ({}),
+    useCloseEmergencyBroadcast: () => ({
+      mutateAsync: async (req) => void calls.push(`close:${req.id}`),
+    }),
+    useConfirmEmergencyReached: () => ({
+      mutateAsync: async (req) => void calls.push(`reached:${req.userIds.join(",")}`),
+    }),
+    notDelivered,
+    allReachedTicked,
+    closeNeedsReached,
+    notDeliveredReasonKey,
+    errorMessage: (e) => String(e),
     useDiscardEmergencyBroadcast: () => ({}),
     useResendEmergencyBroadcast: () => ({
       isPending: false,
@@ -79,11 +93,15 @@ function render({ running = false, pending = true, answer } = {}) {
         return { ...b, ...answer };
       },
     }),
-    useState: (value) => [value, () => {}],
+    // The close confirmation's ticks come from the test; every other state is its initial value.
+    useState: (value) => [
+      Object.prototype.toString.call(value) === "[object Set]" && ticked ? ticked : value,
+      () => {},
+    ],
     useMemo: (fn) => fn(),
     formatWhen: () => "Today",
     notify: Object.fromEntries(
-      ["success", "warning", "apiError"].map((kind) => [
+      ["success", "warning", "apiError", "danger"].map((kind) => [
         kind,
         (title) => notices.push({ kind, title }),
       ]),
@@ -96,13 +114,15 @@ function render({ running = false, pending = true, answer } = {}) {
         "DrawerSection",
         "RecipientList",
         "ConfirmDialog",
+        "ReachedChecklist",
       ].map((name) => [name, name]),
     ),
   };
   const component = runInNewContext(`${compiled}\nRollCall`, context);
   const tree = component({ id: b.id });
   const drawer = tree.props.children.find((child) => child.type === "ResourceDrawer");
-  return { action: drawer.props.secondary?.[0], calls, notices };
+  const closeDialog = tree.props.children.find((child) => child.type === "ConfirmDialog");
+  return { action: drawer.props.secondary?.[0], calls, notices, closeDialog };
 }
 
 it("a live cancel lease disables the drawer action and labels it as cancelling", () => {
@@ -132,4 +152,43 @@ it("a completed retry succeeds and a completed view has no cancel action", async
   await new Promise(setImmediate);
   assert.deepEqual(notices, [{ kind: "success", title: key("alertSent") }]);
   assert.equal(render({ pending: false }).action, undefined);
+});
+
+// ACA-2251: closing an alert with people it could not reach.
+const undelivered = [
+  { userId: "usr_a", name: "A", delivery: "not_delivered", deliveryReason: "no_device", ack: null },
+  { userId: "usr_b", name: "B", delivery: "not_delivered", deliveryReason: "failed", ack: null },
+  { userId: "usr_c", name: "C", delivery: null, ack: null },
+];
+
+it("close lists the not-delivered people and stays disabled until each is ticked", () => {
+  const { closeDialog } = render({ pending: false, recipients: undelivered });
+  assert.equal(closeDialog.props.spec.body.type, "ReachedChecklist");
+  assert.deepEqual(
+    closeDialog.props.spec.body.props.people.map((r) => r.userId),
+    ["usr_a", "usr_b"],
+  );
+  assert.equal(closeDialog.props.spec.confirmDisabled, true);
+  const one = render({ pending: false, recipients: undelivered, ticked: new Set(["usr_a"]) });
+  assert.equal(one.closeDialog.props.spec.confirmDisabled, true);
+});
+
+it("with everyone ticked, Close confirms them reached first, then closes", async () => {
+  const { closeDialog, calls, notices } = render({
+    pending: false,
+    recipients: undelivered,
+    ticked: new Set(["usr_a", "usr_b"]),
+  });
+  assert.equal(closeDialog.props.spec.confirmDisabled, false);
+  await closeDialog.props.onConfirm();
+  assert.deepEqual(calls, ["reached:usr_a,usr_b", "close:emb_test"]);
+  assert.deepEqual(notices, [{ kind: "success", title: key("alertClosed") }]);
+});
+
+it("an alert everyone received closes as before: no checklist, no confirm call", async () => {
+  const { closeDialog, calls } = render({ pending: false, recipients: [undelivered[2]] });
+  assert.equal(typeof closeDialog.props.spec.body, "string");
+  assert.equal(closeDialog.props.spec.confirmDisabled, false);
+  await closeDialog.props.onConfirm();
+  assert.deepEqual(calls, ["close:emb_test"]);
 });

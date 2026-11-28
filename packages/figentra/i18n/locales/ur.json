@@ -34171,5 +34171,12 @@
   "console.website.widgets.connect.ask.asked": "{shop} نے {date} کو درخواست کی۔",
   "ops.requirements.doc.openConfirm": "دستاویز کھولیں",
   "ops.requirements.doc.openBody": "بتائیں کہ آپ کو یہ دستاویز کیوں کھولنی ہے۔ کھولنا آپ کے نام، وقت اور آپ کی وجہ کے ساتھ ریکارڈ ہوتا ہے؛ لنک 5 منٹ تک چلتا ہے اور کبھی محفوظ نہیں کیا جاتا۔ حوالہ وجہ میں پیسٹ نہ کریں۔",
-  "ops.requirements.doc.openTitle": "دستاویز کھولیں"
+  "ops.requirements.doc.openTitle": "دستاویز کھولیں",
+  "nav.group.workforce": "عملہ",
+  "nav.item.workforce-overview": "مجموعی نظر",
+  "nav.item.workforce-rota": "ڈیوٹی روسٹر",
+  "nav.item.workforce-tasks": "آج کے کام",
+  "nav.item.workforce-checklists": "کھولنا اور بند کرنا",
+  "nav.item.workforce-templates": "کاموں کے سانچے",
+  "console.area.workforce": "عملہ"
 }

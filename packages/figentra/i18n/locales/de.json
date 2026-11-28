@@ -24968,5 +24968,12 @@
   "setting.security.idleLock.minutes": "Bildschirm sperren nach",
   "setting.security.idleLock.minutes.description": "Minuten ohne Aktivität, bis sich der Bildschirm sperrt. Ein zweiter Faktor entsperrt ihn; niemand wird abgemeldet.",
   "error.code.session_locked": "Diese Sitzung ist gesperrt. Entsperren Sie sie, um fortzufahren.",
-  "console.shortcuts.hint.lock": "Sperrt alle Konsolen-Tabs. Sie bleiben angemeldet; entsperren Sie mit Ihrem Passkey oder einem Code."
+  "console.shortcuts.hint.lock": "Sperrt alle Konsolen-Tabs. Sie bleiben angemeldet; entsperren Sie mit Ihrem Passkey oder einem Code.",
+  "nav.group.workforce": "Personal",
+  "nav.item.workforce-overview": "Übersicht",
+  "nav.item.workforce-rota": "Dienstplan",
+  "nav.item.workforce-tasks": "Aufgaben heute",
+  "nav.item.workforce-checklists": "Öffnen und Schließen",
+  "nav.item.workforce-templates": "Aufgabenvorlagen",
+  "console.area.workforce": "das Personal"
 }

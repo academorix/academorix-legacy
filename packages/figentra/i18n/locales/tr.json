@@ -24968,5 +24968,12 @@
   "setting.security.idleLock.minutes": "Ekranı şu süre sonra kilitle",
   "setting.security.idleLock.minutes.description": "Ekran kilitlenmeden önce etkinlik olmadan geçen dakika. İkinci doğrulama adımı kilidi açar; kimsenin oturumu kapanmaz.",
   "error.code.session_locked": "Bu oturum kilitli. Devam etmek için kilidi açın.",
-  "console.shortcuts.hint.lock": "Tüm konsol sekmelerini kilitler. Oturumunuz açık kalır; geçiş anahtarınızla veya bir kodla kilidi açın."
+  "console.shortcuts.hint.lock": "Tüm konsol sekmelerini kilitler. Oturumunuz açık kalır; geçiş anahtarınızla veya bir kodla kilidi açın.",
+  "nav.group.workforce": "Personel",
+  "nav.item.workforce-overview": "Genel bakış",
+  "nav.item.workforce-rota": "Nöbet çizelgesi",
+  "nav.item.workforce-tasks": "Bugünün görevleri",
+  "nav.item.workforce-checklists": "Açılış ve kapanış",
+  "nav.item.workforce-templates": "Görev şablonları",
+  "console.area.workforce": "personel"
 }

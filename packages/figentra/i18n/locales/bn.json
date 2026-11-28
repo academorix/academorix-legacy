@@ -24950,5 +24950,12 @@
   "setting.security.idleLock.minutes": "এত সময় পরে স্ক্রিন লক করুন",
   "setting.security.idleLock.minutes.description": "কোনো কাজ না হলে এত মিনিট পরে স্ক্রিন লক হয়ে যায়। দ্বিতীয় ধাপের যাচাই এটি আনলক করে; কেউ সাইন আউট হয় না।",
   "error.code.session_locked": "এই সেশনটি লক করা আছে। চালিয়ে যেতে আনলক করুন।",
-  "console.shortcuts.hint.lock": "কনসোলের সব ট্যাব লক করে। আপনি সাইন ইন থাকবেন; পাসকি বা কোড দিয়ে আনলক করুন।"
+  "console.shortcuts.hint.lock": "কনসোলের সব ট্যাব লক করে। আপনি সাইন ইন থাকবেন; পাসকি বা কোড দিয়ে আনলক করুন।",
+  "nav.group.workforce": "কর্মীবাহিনী",
+  "nav.item.workforce-overview": "সারসংক্ষেপ",
+  "nav.item.workforce-rota": "ডিউটি রোস্টার",
+  "nav.item.workforce-tasks": "আজকের কাজ",
+  "nav.item.workforce-checklists": "খোলা ও বন্ধ করা",
+  "nav.item.workforce-templates": "কাজের টেমপ্লেট",
+  "console.area.workforce": "কর্মীবাহিনী"
 }

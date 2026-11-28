@@ -24950,5 +24950,12 @@
   "setting.security.idleLock.minutes": "قفل صفحه پس از",
   "setting.security.idleLock.minutes.description": "تعداد دقیقه‌های بی‌فعالیت پیش از قفل شدن صفحه. عامل دوم قفل را باز می‌کند و کسی خارج نمی‌شود.",
   "error.code.session_locked": "این جلسه قفل است. برای ادامه قفل را باز کنید.",
-  "console.shortcuts.hint.lock": "همهٔ زبانه‌های کنسول را قفل می‌کند. وارد حساب می‌مانید؛ با گذرکلید یا کد قفل را باز کنید."
+  "console.shortcuts.hint.lock": "همهٔ زبانه‌های کنسول را قفل می‌کند. وارد حساب می‌مانید؛ با گذرکلید یا کد قفل را باز کنید.",
+  "nav.group.workforce": "نیروی کار",
+  "nav.item.workforce-overview": "نمای کلی",
+  "nav.item.workforce-rota": "برنامهٔ شیفت",
+  "nav.item.workforce-tasks": "کارهای امروز",
+  "nav.item.workforce-checklists": "باز کردن و بستن",
+  "nav.item.workforce-templates": "الگوهای کار",
+  "console.area.workforce": "نیروی کار"
 }

@@ -34171,5 +34171,12 @@
   "console.website.widgets.connect.ask.asked": "{shop} ने {date} को अनुरोध किया।",
   "ops.requirements.doc.openConfirm": "दस्तावेज़ खोलें",
   "ops.requirements.doc.openBody": "बताएँ कि आपको यह दस्तावेज़ क्यों खोलना है। खोलना आपके नाम, समय और आपके कारण के साथ दर्ज होता है; लिंक 5 मिनट चलता है और कभी रखा नहीं जाता। संदर्भ को कारण में पेस्ट न करें।",
-  "ops.requirements.doc.openTitle": "दस्तावेज़ खोलें"
+  "ops.requirements.doc.openTitle": "दस्तावेज़ खोलें",
+  "nav.group.workforce": "कार्यबल",
+  "nav.item.workforce-overview": "सारांश",
+  "nav.item.workforce-rota": "ड्यूटी रोस्टर",
+  "nav.item.workforce-tasks": "आज के काम",
+  "nav.item.workforce-checklists": "खोलना और बंद करना",
+  "nav.item.workforce-templates": "काम के टेम्पलेट",
+  "console.area.workforce": "कार्यबल"
 }

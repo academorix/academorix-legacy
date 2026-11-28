@@ -1080,12 +1080,14 @@ describe("R6 (CTO ruling, FIG-88, 28 Nov): from 18 a guardian's paper or own dec
       { authData: handOver() },
     );
     expect(out.imported).toBe(2);
-    // The hand-over answer people mirrors: not given.
+    // The hand-over answer people mirrors: none. Nothing counted, so neither kind has an answer
+    // (`at` null) and `importLegacyConsents` returns no state for it; people's mirror keeps
+    // reading it as not given.
     for (const kind of ["medical_sharing", "transport"])
       expect(
-        out.states.find((x) => x.athleteId === id && x.kind === kind),
+        out.states.some((x) => x.athleteId === id && x.kind === kind),
         kind,
-      ).toMatchObject({ granted: false, inForce: false });
+      ).toBe(false);
     // The medical service's read (careContext): no sharing for the on-duty coach.
     const ctx = await safety.careContext({ athleteIds: [id] }, { authData: A.owner });
     expect(ctx.athletes.find((x) => x.id === id)?.medicalSharing).toBe(false);

@@ -634,9 +634,9 @@ export const regionCells = defineSection(
           radio: true,
           list: [
             { title: "Live", value: "live" },
-            { title: "Coming", value: "coming" },
+            { title: "Dated (opens on the rollout's date)", value: "dated" },
           ],
-          description: "Only for a region the registry does not list.",
+          description: "Only for a region the registry does not list: live, or dated.",
         }),
         str("flag", { list: FLAGS }),
         text("body", { required: true, rows: 2 }),

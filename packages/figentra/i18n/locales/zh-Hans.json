@@ -5568,6 +5568,8 @@
   "mobile.video.metric.minutes_on_pitch": "上场时间",
   "mobile.video.metric.passes": "传球",
   "mobile.video.metric.shots": "射门",
+  "mobile.video.metric.goals": "进球",
+  "mobile.video.metric.saves": "扑救",
   "mobile.video.metric.sprints": "冲刺",
   "mobile.video.metric.top_speed_mps": "最高速度",
   "mobile.video.metricA11y": "{label}：{value}",

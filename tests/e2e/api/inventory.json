@@ -391340,7 +391340,7 @@
     ],
     "name": "VideoSummaryWire"
    },
-   "source": "services/coaching/video-analysis/api.ts:691"
+   "source": "services/coaching/video-analysis/api.ts:735"
   },
   {
    "service": "video-analysis",
@@ -392284,7 +392284,7 @@
     ],
     "name": "VideoMatchWire"
    },
-   "source": "services/coaching/video-analysis/api.ts:487"
+   "source": "services/coaching/video-analysis/api.ts:491"
   },
   {
    "service": "video-analysis",
@@ -392413,7 +392413,7 @@
     ],
     "name": "VideoCalibrationWire"
    },
-   "source": "services/coaching/video-analysis/api.ts:731"
+   "source": "services/coaching/video-analysis/api.ts:775"
   },
   {
    "service": "video-analysis",
@@ -392602,7 +392602,7 @@
     ],
     "name": "VideoCalibrationWire"
    },
-   "source": "services/coaching/video-analysis/api.ts:747"
+   "source": "services/coaching/video-analysis/api.ts:791"
   },
   {
    "service": "video-analysis",
@@ -392794,7 +392794,7 @@
     ],
     "name": "VideoMatchWire"
    },
-   "source": "services/coaching/video-analysis/api.ts:345"
+   "source": "services/coaching/video-analysis/api.ts:349"
   },
   {
    "service": "video-analysis",
@@ -392890,7 +392890,7 @@
     ],
     "name": "VideoEventWire"
    },
-   "source": "services/coaching/video-analysis/events-api.ts:374"
+   "source": "services/coaching/video-analysis/events-api.ts:377"
   },
   {
    "service": "video-analysis",
@@ -392952,7 +392952,7 @@
      "ok"
     ]
    },
-   "source": "services/coaching/video-analysis/events-api.ts:342"
+   "source": "services/coaching/video-analysis/events-api.ts:345"
   },
   {
    "service": "video-analysis",
@@ -393096,7 +393096,7 @@
     ],
     "name": "VideoEventWire"
    },
-   "source": "services/coaching/video-analysis/events-api.ts:286"
+   "source": "services/coaching/video-analysis/events-api.ts:289"
   },
   {
    "service": "video-analysis",
@@ -393300,7 +393300,7 @@
     ],
     "name": "VideoEventsWire"
    },
-   "source": "services/coaching/video-analysis/events-api.ts:183"
+   "source": "services/coaching/video-analysis/events-api.ts:186"
   },
   {
    "service": "video-analysis",
@@ -393434,7 +393434,7 @@
     ],
     "name": "VideoEventWire"
    },
-   "source": "services/coaching/video-analysis/events-api.ts:226"
+   "source": "services/coaching/video-analysis/events-api.ts:229"
   },
   {
    "service": "video-analysis",
@@ -393672,7 +393672,7 @@
     ],
     "name": "VideoIdentityWire"
    },
-   "source": "services/coaching/video-analysis/api.ts:418"
+   "source": "services/coaching/video-analysis/api.ts:422"
   },
   {
    "service": "video-analysis",
@@ -393897,7 +393897,7 @@
     ],
     "name": "VideoIdentitiesWire"
    },
-   "source": "services/coaching/video-analysis/api.ts:397"
+   "source": "services/coaching/video-analysis/api.ts:401"
   },
   {
    "service": "video-analysis",
@@ -394321,7 +394321,7 @@
     ],
     "name": "VideoMatchWire"
    },
-   "source": "services/coaching/video-analysis/api.ts:273"
+   "source": "services/coaching/video-analysis/api.ts:277"
   },
   {
    "service": "video-analysis",
@@ -394513,7 +394513,7 @@
     ],
     "name": "VideoMatchWire"
    },
-   "source": "services/coaching/video-analysis/api.ts:226"
+   "source": "services/coaching/video-analysis/api.ts:230"
   },
   {
    "service": "video-analysis",
@@ -394626,7 +394626,7 @@
     ],
     "name": "VideoUploadStartWire"
    },
-   "source": "services/coaching/video-analysis/api.ts:194"
+   "source": "services/coaching/video-analysis/api.ts:198"
   },
   {
    "service": "video-analysis",
@@ -394675,7 +394675,7 @@
      "ok"
     ]
    },
-   "source": "services/coaching/video-analysis/api.ts:585"
+   "source": "services/coaching/video-analysis/api.ts:629"
   },
   {
    "service": "video-analysis",
@@ -394858,7 +394858,7 @@
     ],
     "name": "VideoMatchWire"
    },
-   "source": "services/coaching/video-analysis/api.ts:183"
+   "source": "services/coaching/video-analysis/api.ts:187"
   },
   {
    "service": "video-analysis",
@@ -395050,7 +395050,7 @@
      "matches"
     ]
    },
-   "source": "services/coaching/video-analysis/api.ts:166"
+   "source": "services/coaching/video-analysis/api.ts:170"
   },
   {
    "service": "video-analysis",
@@ -395240,7 +395240,7 @@
     ],
     "name": "VideoMatchWire"
    },
-   "source": "services/coaching/video-analysis/api.ts:107"
+   "source": "services/coaching/video-analysis/api.ts:111"
   },
   {
    "service": "video-analysis",

@@ -207,6 +207,19 @@ export interface OperatorTenantDetail {
   offer: OperatorFoundingOffer | null;
   /** The data processing agreement the academy accepted (read-only), or null when none is recorded. */
   dpa: OperatorDpaAcceptance | null;
+  /** The academy's business type and the modules added to it (ACA-2583); null when tenancy could not say. */
+  typeModules: OperatorTypeModules | null;
+}
+
+/**
+ * "Modules added to this type" (ACA-2583, CTO ruling 2): the academy's business type and each
+ * module the type leaves out (catalogue order), with whether an operator added it back for this
+ * academy. The server's type rule and the Member Config follow `added` at once.
+ */
+export interface OperatorTypeModules {
+  businessType: string;
+  businessTypeLabel: string;
+  modules: readonly { key: string; label: string; added: boolean }[];
 }
 
 /**
@@ -1096,6 +1109,14 @@ export interface SupportApi {
   setAcademyFlag(
     input: OperatorTenantActionInput & { key: string; value: OperatorFlagValue },
   ): Promise<{ key: string; value: OperatorFlagValue }>;
+  /**
+   * `PUT /support/operator/tenants/:id/type-modules` (ACA-2583) — replace the modules added to the
+   * academy's business type (keys of modules the type leaves out). Roster `platform_config`, a
+   * fresh second factor and a reason; audited with the keys before and after.
+   */
+  setAcademyTypeModules(
+    input: OperatorTenantActionInput & { modules: readonly string[] },
+  ): Promise<OperatorTypeModules>;
   operatorLeads(): Promise<readonly OperatorLead[]>;
   operatorFlags(): Promise<{ flags: readonly OperatorFlag[]; environment: string }>;
   setGlobalFlag(input: {

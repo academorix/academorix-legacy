@@ -39,6 +39,7 @@ import type {
   TillStateWire,
   TillTotalsWire,
 } from "./wire";
+import { gate } from "./gate";
 
 /*
  * Cash handling at the desk (X.71). A cashier opens a till with a float, records cash in / out,
@@ -263,6 +264,7 @@ export const recordTillMovement = api(
   }): Promise<TillSessionWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("frontDesk", a.tenantID);
       requireDesk(a);
       if (req.kind !== "cash_in" && req.kind !== "cash_out")
         throw coded.invalidArgument(
@@ -360,6 +362,7 @@ export const takeTillPayment = api(
   }): Promise<TillMovementWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("frontDesk", a.tenantID);
       requireDesk(a);
       if (req.method !== "cash" && req.method !== "card_terminal" && req.method !== "card_on_file")
         throw coded.invalidArgument(
@@ -505,6 +508,7 @@ export const closeTill = api(
   }): Promise<TillSessionWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("frontDesk", a.tenantID);
       requireDesk(a);
       return idempotent(
         idempotencyStore,
@@ -576,6 +580,7 @@ export const reviewTill = api(
   }): Promise<TillSessionWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("frontDesk", a.tenantID);
       requirePermission(a, "finance.manage", null);
       fromPublicId("cashierSession", req.sessionId);
       const note = req.note.trim();

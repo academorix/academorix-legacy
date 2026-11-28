@@ -66,7 +66,6 @@ describe("Property 6: secret sentinel", () => {
     const sources: MemberSources = {
       flags: async () => ({ source: "defaults", values: {} }),
       academyProfile: async () => null,
-      tenantOverrides: async () => ({}),
       academyPlan: async () => ({
         plan: "pro",
         status: "active",

@@ -59,6 +59,7 @@ import { idempotencyStore } from "./cache";
 import { ApprovalRow, InvoiceRefRow, type Approval } from "./entities";
 import { getOrm } from "./orm";
 import type { ApprovalInboxWire, ApprovalWire, DecideApprovalResultWire } from "./wire";
+import { gate } from "./gate";
 
 /*
  * The approvals inbox (M9): ONE list of pending decisions across modules. A read model —
@@ -300,6 +301,7 @@ export const raiseApprovalRequest = api(
   async (req: RaiseRequest): Promise<ApprovalWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("frontDesk", a.tenantID);
       if (!a.grants.some((g) => g.role !== "guardian" && g.role !== "athlete"))
         throw coded.permissionDenied(
           "front_desk_only_academy_staff_raise_requests",
@@ -696,6 +698,7 @@ export const decideApprovals = api(
   }): Promise<DecideApprovalResultWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("frontDesk", a.tenantID);
       requireInbox(a);
       if (!req.approvalIds.length)
         throw coded.invalidArgument(

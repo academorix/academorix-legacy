@@ -1,6 +1,6 @@
 import { getAuthData } from "~encore/auth";
 
-import type { ModuleKey } from "@academorix/api";
+import { typeAllows, type ModuleKey, type TypeGatedModule } from "@academorix/api";
 
 import type { AuthData } from "./auth-data";
 import { can } from "./authz";
@@ -26,6 +26,12 @@ import { authAs } from "./synthetic-auth";
  *                    MODULE_SERVER_GATES (packages/academorix/api/src/flags.gates.ts).
  *   makeMoneyGate    the money pilot gate (ACA-2235): `payments` and `expenses` refuse with
  *                    `money_module_off` (a stable code is never renamed).
+ *
+ * A third gate reads no flag at all: makeTypeGate (CTO ruling 2, ACA-2583) refuses `medical`,
+ * `medicalRecords` and `frontDesk` (TYPE_GATED_MODULES) for an academy whose business type leaves
+ * them out, unless an operator added the module to the type for the academy. Its answer is
+ * tenancy's (the type and the added list), never config's, so a config outage never changes a
+ * medical read.
  *
  * The caller passes the config client's read itself: Encore attributes a `~encore/clients` call
  * to the service whose code makes it, so a lib module can't hold one. Each service keeps a
@@ -207,5 +213,74 @@ export function makeMoneyGate(read: FlagRead) {
 
     /** Tests: drop the cached answers (an operator override changes them). */
     reset: flags.reset,
+  };
+}
+
+/**
+ * One academy's business type and the modules an operator added to it, as the service's own
+ * `tenancy` client answers it (`tenancy.typeModules`); null when there is no academy row.
+ */
+export type TypeRead = (
+  tenantId: string,
+) => Promise<{ businessType: string; added: readonly string[] } | null>;
+
+/**
+ * The business-type gate (CTO ruling 2, ACA-2583). A service instantiates it once in its
+ * `gate.ts`:
+ *
+ *   export const gate = makeTypeGate(async (tenantId) =>
+ *     (await tenancy.typeModules({ tenantId })).academy,
+ *   );
+ *
+ * and every exposed endpoint of a type-gated module calls
+ * `await gate.requireModule("<key>", a.tenantID)` right after the caller is known (a generated
+ * endpoint gets the call from `meta.module`). The answer
+ * is the academy's (the type is the academy's, not a member's), kept 30 seconds per academy. No
+ * type known (no academy row, or tenancy unreachable) narrows nothing, as the Member Config and
+ * config's moduleFlag do: the type tailors the product to the academy, while each endpoint's own
+ * permission checks (restricted `medical.profile.read`, the on-duty window, the desk roles) still
+ * decide who reads what.
+ */
+export function makeTypeGate(read: TypeRead) {
+  const cache = new Map<
+    string,
+    { type: { businessType: string; added: readonly string[] } | null; at: number }
+  >();
+
+  async function typeOf(tenantId: string) {
+    const hit = cache.get(tenantId);
+    if (hit && Date.now() - hit.at < TTL_MS) return hit.type;
+    let type: { businessType: string; added: readonly string[] } | null = null;
+    try {
+      type = await read(tenantId);
+    } catch {
+      // Unreadable: not cached, so the next call asks again.
+      return null;
+    }
+    cache.set(tenantId, { type, at: Date.now() });
+    if (cache.size > MAX_ENTRIES) {
+      const oldest = cache.keys().next();
+      if (!oldest.done) cache.delete(oldest.value);
+    }
+    return type;
+  }
+
+  /** Does the academy's type (plus its added modules) let it have the module? */
+  async function moduleOn(key: TypeGatedModule, tenantId: string): Promise<boolean> {
+    const type = await typeOf(tenantId);
+    return !type || typeAllows(type.businessType, key, type.added);
+  }
+
+  return {
+    moduleOn,
+
+    /** Refuses with `module_off` while the academy's type leaves the module out. Call it first. */
+    async requireModule(key: TypeGatedModule, tenantId: string): Promise<void> {
+      if (!(await moduleOn(key, tenantId)))
+        throw coded.failedPrecondition(GENERIC_MODULE_OFF_CODE, moduleOffMessage(key));
+    },
+
+    /** Tests: drop the cached answers (an operator's addition changes them). */
+    reset: () => cache.clear(),
   };
 }

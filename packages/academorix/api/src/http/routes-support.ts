@@ -218,6 +218,18 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
         }),
       ),
   },
+  setAcademyTypeModules: {
+    service: "support",
+    endpoint: "PUT /support/operator/tenants/:id/type-modules",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.setTenantTypeModules(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          reason: i.reason,
+          modules: [...i.modules],
+        }),
+      ),
+  },
   operatorLeads: {
     service: "support",
     endpoint: "GET /support/operator/leads",

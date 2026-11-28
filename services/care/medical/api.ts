@@ -75,6 +75,7 @@ import type {
   StatusWire,
   TeamMedicalStatusWire,
 } from "./wire";
+import { gate } from "./gate";
 
 /*
  * Medical & clearances. Access (`medicalProfileAccess`, reusing safety's on-duty window):
@@ -504,6 +505,7 @@ export const medicalCard = api(
   }): Promise<MedicalCardViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("medical", a.tenantID);
       const x = await athleteOr404(req.athleteId);
       const access = await decide(a, x, { eventId: req.eventId ?? null });
       const guardian = x.guardianUserIds.includes(a.userID);
@@ -652,6 +654,7 @@ export const updateMedicalCard = api(
   ): Promise<MedicalCardViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("medical", a.tenantID);
       const x = await athleteOr404(req.athleteId);
       if (!x.guardianUserIds.includes(a.userID))
         throw coded.notFound("medical_athlete_not_found", "athlete not found");
@@ -786,6 +789,7 @@ export const medicalProfile = api(
   }): Promise<MedicalProfileViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("medicalRecords", a.tenantID);
       const x = await athleteOr404(req.athleteId);
       const access = await decide(a, x, { eventId: req.eventId ?? null });
       if (access.scope === "none")
@@ -817,6 +821,7 @@ export const updateMedicalProfile = api(
   }): Promise<MedicalProfileViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("medicalRecords", a.tenantID);
       const x = await athleteOr404(req.athleteId);
       if (!can(a, "medical.profile.edit", x.scopePath))
         throw coded.permissionDenied(
@@ -937,6 +942,7 @@ export const recordClearance = api(
   }): Promise<MedicalProfileViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("medicalRecords", a.tenantID);
       const x = await athleteOr404(req.athleteId);
       if (!can(a, "medical.clearance.manage", x.scopePath))
         throw coded.permissionDenied(
@@ -1018,6 +1024,7 @@ export const recordInjury = api(
   }): Promise<MedicalProfileViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("medicalRecords", a.tenantID);
       const x = await athleteOr404(req.athleteId);
       if (!can(a, "medical.clearance.manage", x.scopePath))
         throw coded.permissionDenied(
@@ -1092,6 +1099,7 @@ export const addInjuryEntry = api(
   }): Promise<MedicalProfileViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("medicalRecords", a.tenantID);
       fromPublicId("injury", req.injuryId);
       if (req.fileId) fromPublicId("file", req.fileId);
       const injury = await withTenant(await getOrm(), a, (em) =>
@@ -1166,6 +1174,7 @@ export const medicalRoster = api(
   async (q: { q?: Query<string>; teamId?: Query<string> }): Promise<MedicalRosterWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("medical", a.tenantID);
       const console_ = can(a, "medical.status.read", null);
       let athletes: CareAthlete[];
       if (console_)
@@ -1254,6 +1263,7 @@ export const teamMedicalStatus = api(
   async ({ teamId }: { teamId: string }): Promise<{ athletes: TeamMedicalStatusWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("medical", a.tenantID);
       fromPublicId("team", teamId);
       const ctx = await safety.careContext({ teamIds: [teamId] });
       const team = ctx.athletes.flatMap((x) => x.teams).find((t) => t.teamId === teamId);

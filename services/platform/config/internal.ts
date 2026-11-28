@@ -1,8 +1,11 @@
 import {
   FLAG_CATALOGUE,
   flagValueProblem,
+  isTypeModule,
   isVersion,
   overrideRefusal,
+  TYPE_MODULES,
+  typeAllows,
   type ConfigPlatform,
   type FlagLayer,
   type PlatformStatus,
@@ -10,7 +13,7 @@ import {
 } from "@academorix/api";
 import { fromPublicId, toPublicId, tryFromPublicId, uuidv7 } from "@academorix/db";
 import { api, APIError, type Header } from "encore.dev/api";
-import { error, info } from "encore.dev/log";
+import { error, info, warn } from "encore.dev/log";
 import { getAuthData } from "~encore/auth";
 import { community, tenancy } from "~encore/clients";
 
@@ -30,6 +33,7 @@ import {
   listOverrides,
   platformStatus,
   releasePolicies,
+  tenantOverrides,
   writeOverride,
   writePlatformStatus,
   writeReleasePolicy,
@@ -652,7 +656,48 @@ export const moduleFlag = api(
       // Fails closed: with the store unreadable only the catalogue default is known, and a default
       // of "on" must never bring back a module an operator switched off for this academy. A server
       // gate (community, the module-gated settings, notification categories) answers "off" then.
-      return { on: source === "store" && values[req.key as keyof typeof values] === true, source };
+      const flagOn = source === "store" && values[req.key as keyof typeof values] === true;
+      // The business type (CTO ruling 2, ACA-2583): a module the academy's type leaves out is off
+      // unless an operator added it to the type for the academy, the Member Config's own rule.
+      const on = flagOn && a.tenantID ? await typeLetsIn(a.tenantID, req.key) : flagOn;
+      return { on, source };
+    }),
+);
+
+/**
+ * Whether the academy's business type (plus the modules an operator added to it, kept in tenancy)
+ * lets it have `key`. Only a type-governed module is asked about. No type known (no academy row, or
+ * tenancy unreachable) narrows nothing, as the Member Config does: the type tailors the product
+ * to the academy, while the flag above and each endpoint's own permission checks still decide.
+ */
+async function typeLetsIn(tenantId: string, key: string): Promise<boolean> {
+  if (!isTypeModule(key)) return true;
+  try {
+    const { academy } = await tenancy.typeModules({ tenantId });
+    return !academy || typeAllows(academy.businessType, key, academy.added);
+  } catch (e) {
+    warn("config: business type unreadable, module flag not narrowed", {
+      key,
+      error: e instanceof Error ? e.name : "unknown",
+    });
+    return true;
+  }
+}
+
+/**
+ * The academy's stored tenant overrides of `true` for the type-governed modules (TYPE_MODULES):
+ * the 18 Oct 2026 path, where such an override beat the business type. Read once per academy by
+ * tenancy's move into "modules added to this type" (ACA-2583, `moveLegacyTypeOptIns`); nothing
+ * else reads it. Module keys only.
+ */
+export const storedTypeOptIns = api(
+  { expose: false, method: "POST", path: "/internal/config/type-opt-ins" },
+  async (req: { tenantId: string }): Promise<{ modules: string[] }> =>
+    guard(async () => {
+      if (!tryFromPublicId("tenant", req.tenantId))
+        throw coded.invalidArgument("config_tenant_id_invalid", "tenantId is not an academy id");
+      const stored = await tenantOverrides(req.tenantId);
+      return { modules: TYPE_MODULES.filter((k) => stored[k] === true) };
     }),
 );
 

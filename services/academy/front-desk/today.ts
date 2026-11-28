@@ -7,6 +7,7 @@ import { InvoiceRefRow } from "./entities";
 import { getOrm } from "./orm";
 import { buildBoard } from "./reception";
 import type { FrontDeskTodayWire } from "./wire";
+import { gate } from "./gate";
 
 /*
  * The front desk's day (`frontDeskToday` in @academorix/api `AnalyticsApi`): today's board
@@ -21,6 +22,7 @@ export const frontDeskToday = api(
   async (): Promise<FrontDeskTodayWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("frontDesk", a.tenantID);
       const board = await buildBoard(a, undefined);
       let paymentsDue: FrontDeskTodayWire["paymentsDue"] = null;
       if (board.can.takePayment) {

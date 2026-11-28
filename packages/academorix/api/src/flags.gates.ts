@@ -14,7 +14,10 @@ import type { ModuleKey } from "./flags";
 //   server         the shared gate (services/lib/module-gate.ts): `requireModule("<key>", …)`, or
 //                  `requireModuleForAcademy("<key>", …)` on a public endpoint, in the endpoint's
 //                  own text (a generated wrapper writes it from `meta.module`). The money gate's
-//                  `requireModule("payments" | "expenses", …)` counts too.
+//                  `requireModule("payments" | "expenses", …)` counts too, and so does the
+//                  business-type gate's `requireModule("medical" | "medicalRecords" | "frontDesk",
+//                  …)` (makeTypeGate: the academy's type plus the modules an operator added to it,
+//                  read from tenancy, never config; CTO ruling 2, 28 Nov 2026).
 //                    calls  functions that call the gate for the key first (a service's
 //                           `paymentsCaller()`): an endpoint that calls one is gated.
 //                    open   endpoints of the paths that stay open on purpose: name -> one line
@@ -241,8 +244,13 @@ export const MODULE_SERVER_GATES = {
     },
   },
   // --- health & safety --------------------------------------------------------------
-  medical: everywhere,
-  medicalRecords: everywhere,
+  // By business type (makeTypeGate, CTO ruling 2): the card, team status, the medical roster and
+  // the card prompts are `medical`; profiles, clearances and injury writes `medicalRecords`.
+  medical: {
+    gate: "server",
+    paths: ["care/medical/api.ts", "care/medical/card-prompt.ts"],
+  },
+  medicalRecords: { gate: "server", paths: ["care/medical/api.ts"] },
   incidents: everywhere,
   pickup: everywhere,
   safeguarding: everywhere,
@@ -351,7 +359,8 @@ export const MODULE_SERVER_GATES = {
     },
   },
   reports: everywhere,
-  frontDesk: everywhere,
+  // Every exposed front-desk endpoint, by business type (makeTypeGate, CTO ruling 2).
+  frontDesk: { gate: "server", paths: ["academy/front-desk"] },
   workforce: {
     gate: "own",
     paths: ["academy/workforce"],

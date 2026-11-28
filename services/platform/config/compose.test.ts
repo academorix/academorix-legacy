@@ -30,6 +30,7 @@ const profile: AcademyProfileFull = {
   reportingCurrency: "AED",
   // Multi-sport carries every type-gated feature, so Property 3 is plan ∩ flags alone.
   businessType: "multi_sport",
+  typeModulesAdded: [],
   theme: null,
   timezone: "Asia/Dubai",
 };
@@ -68,7 +69,7 @@ function sources(
     plan?: Partial<PlanAnswer>;
     appearanceDown?: boolean;
     businessType?: string;
-    overrides?: Record<string, unknown>;
+    added?: string[];
   } = {},
 ): MemberSources {
   const run = <T>(o: Owner, v: T): Promise<T> =>
@@ -81,8 +82,11 @@ function sources(
     flags: async () =>
       opts.flags ?? { source: "store", values: layerFlags(FLAG_CATALOGUE, "production") },
     academyProfile: () =>
-      run("academyProfile", { ...profile, businessType: opts.businessType ?? "multi_sport" }),
-    tenantOverrides: async () => opts.overrides ?? {},
+      run("academyProfile", {
+        ...profile,
+        businessType: opts.businessType ?? "multi_sport",
+        typeModulesAdded: opts.added ?? [],
+      }),
     academyPlan: () => run("academyPlan", { ...plan, ...opts.plan }),
     paymentConfig: () => run("paymentConfig", pay),
     appearance: () =>
@@ -167,24 +171,40 @@ describe("Property 3: modules = plan ∩ flags", () => {
 describe("business type narrows modules (decision D-1, row 2.49)", () => {
   const allOn = { source: "store" as const, values: layerFlags(FLAG_CATALOGUE, "development") };
 
-  it("a gym gets no competition, goals or safeguarding; the plan section still lists them", async () => {
+  it("a gym gets no competition, goals or medical; the plan section still lists them", async () => {
     const m = await composeMember(
       { tenantID, userID },
       sources({ businessType: "gym", flags: allOn }),
     );
-    for (const k of ["competition", "goals", "safeguarding", "medical"])
+    for (const k of ["competition", "goals", "medical", "medicalRecords"])
       expect(m.modules.enabled).not.toContain(k);
     expect(m.modules.enabled).toContain("frontDesk");
     expect(m.modules.enabled).toContain("schedule");
     expect(m.plan.modules).toContain("competition");
   });
 
-  it("an academy-level override of true wins over the type", async () => {
+  it("no type hides safeguarding or raising a concern (CTO ruling 2, ACA-2583)", async () => {
+    for (const businessType of ["gym", "sports_center", "club", "academy"]) {
+      const m = await composeMember({ tenantID, userID }, sources({ businessType, flags: allOn }));
+      expect([businessType, m.modules.enabled.includes("safeguarding")]).toEqual([
+        businessType,
+        true,
+      ]);
+      expect([businessType, m.modules.enabled.includes("raiseConcern")]).toEqual([
+        businessType,
+        true,
+      ]);
+    }
+  });
+
+  it("a module an operator added to the type (tenancy's list) wins over the type", async () => {
     const m = await composeMember(
       { tenantID, userID },
-      sources({ businessType: "gym", flags: allOn, overrides: { competition: true } }),
+      sources({ businessType: "gym", flags: allOn, added: ["competition", "medical"] }),
     );
     expect(m.modules.enabled).toContain("competition");
+    expect(m.modules.enabled).toContain("medical");
+    expect(m.modules.enabled).not.toContain("medicalRecords");
   });
 
   it("tenancy down: no type known, so the plan alone decides", async () => {

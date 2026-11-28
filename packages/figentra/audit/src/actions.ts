@@ -1301,6 +1301,20 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "tenant.reinstated": a("Academy reinstated", "settings", "settings", "transition"),
   // ops console (feedback #62): a Platform Operator's account actions, each with a reason
   "plan.trial_extended": a("Trial extended", "settings", "settings", "update"),
+  // ACA-2583: a Platform Operator added modules to the academy's business type, or removed them
+  // (ids and module keys only); the one-time move of config's overrides of true into that list
+  "academy.type_modules_changed": a(
+    "Modules added to the business type changed",
+    "settings",
+    "settings",
+    "update",
+  ),
+  "academy.type_modules_moved": a(
+    "Modules added to the business type moved from flag overrides",
+    "settings",
+    "settings",
+    "update",
+  ),
   "billing.credit_applied": a("Account credit applied", "settings", "settings", "update"),
   "billing.coupon_applied": a("Coupon applied", "settings", "settings", "update"),
   "owner.verification_resent": a(

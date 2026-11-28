@@ -22,6 +22,7 @@ import {
 } from "./reception";
 import { canCheckInAt } from "./shared";
 import type { StationBoardWire, StationCheckInWire, StationMatchWire } from "./wire";
+import { gate } from "./gate";
 
 /*
  * The check-in station's own endpoints (review H3, M2). The station is a screen families stand in
@@ -81,6 +82,7 @@ export const stationBoard = api(
   async (): Promise<StationBoardWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("frontDesk", a.tenantID);
       requirePermission(a, STATION_PERMISSION, null);
       const { day, mine } = await boardSessions(a, undefined, undefined, true);
       const rosters = await safetyRosters(mine.map((s) => s.event.id));
@@ -127,6 +129,7 @@ export const stationLookup = api(
   async (q: { q: string }): Promise<{ matches: StationMatchWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("frontDesk", a.tenantID);
       requirePermission(a, STATION_PERMISSION, null);
       // Both windows are counted, and the endpoint refuses while the counter is down (fail closed).
       const who = `${a.tenantID}:${a.sessionID ?? a.userID}`;
@@ -188,6 +191,7 @@ export const stationCheckIn = api(
   }): Promise<StationCheckInWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("frontDesk", a.tenantID);
       requirePermission(a, STATION_PERMISSION, null);
       if (!req.athleteId)
         throw coded.invalidArgument("front_desk_choose_who_s_here", "choose who's here");

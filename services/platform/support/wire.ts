@@ -519,6 +519,21 @@ export interface OperatorTenantDetailWire {
   offer: OperatorFoundingOfferWire | null;
   /** The data processing agreement the academy accepted (read-only), or null when none is recorded. */
   dpa: OperatorDpaAcceptanceWire | null;
+  /** The academy's business type and the modules added to it (ACA-2583); null when tenancy could not say. */
+  typeModules: OperatorTypeModulesWire | null;
+}
+
+/**
+ * "Modules added to this type" (ACA-2583, CTO ruling 2): the academy's business type, and each
+ * module the type leaves out with whether an operator added it for this academy. Module keys and
+ * catalogue labels only.
+ */
+export interface OperatorTypeModulesWire {
+  businessType: string;
+  /** The type's label, e.g. "Sports academy". */
+  businessTypeLabel: string;
+  /** Every module the type leaves out, in catalogue order; `added` = an operator added it back. */
+  modules: { key: string; label: string; added: boolean }[];
 }
 
 /**

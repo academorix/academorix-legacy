@@ -9,9 +9,11 @@
  *
  * `pilot: true` = on by default for an academy in production. `pilot: false` is a default, not a
  * removal: a Platform Operator turns the module on for one academy with a tenant override (every
- * module the server gates is tenant-overridable; a module the server does not gate is marked
- * `tenantOverridable: false`, so config refuses the override: CTO ruling D2 (b), ACA-2583, 28 Nov
- * 2026, checked by tools/scripts/module-gates.mjs). Owner decision 2026-11-14 ("everything in launch scope")
+ * module the server gates by flag is tenant-overridable; a module the server does not gate is
+ * marked `tenantOverridable: false`, so config refuses the override: CTO ruling D2 (b), ACA-2583,
+ * 28 Nov 2026, checked by tools/scripts/module-gates.mjs). The academy's business type leaves some
+ * modules out (FEATURE_MODULES); an operator adds one back for one academy in tenancy ("modules
+ * added to this type"), never with a flag override, and the server refuses by the same rule. Owner decision 2026-11-14 ("everything in launch scope")
  * switched on identityDocuments, medicalRecords, safeguarding, raiseConcern and marketing; owner
  * decision D2 (2026-11-21, ACA-2011) then cut the Oryx pilot back. Off in production for the
  * pilot: messages (the server refuses two-way messaging, `services/comms/messaging/gate.ts`),
@@ -169,12 +171,17 @@ export const MODULE_FLAGS = {
     note: "off for the Oryx pilot (owner decision D2, ACA-2011, 21 Nov 2026); an operator turns it on per academy.",
   },
   // --- health & safety --------------------------------------------------------------
-  medical: { label: "Medical status", pilot: true, tenantOverridable: false },
+  medical: {
+    label: "Medical status",
+    pilot: true,
+    tenantOverridable: false,
+    note: "the card and team status. A business type without the medical feature leaves it out unless an operator adds it to the type for the academy (tenancy); the server refuses it by type (TYPE_GATED_MODULES).",
+  },
   medicalRecords: {
     label: "Medical profiles & clearances",
     pilot: true,
     tenantOverridable: false,
-    note: "profiles, clearances and injury writes; the card and team status are `medical`. On from launch (owner decision 2026-11-14); restricted `medical.profile.read` still decides who reads.",
+    note: "profiles, clearances and injury writes; the card and team status are `medical`. On from launch (owner decision 2026-11-14); restricted `medical.profile.read` still decides who reads. Refused by business type like `medical`.",
   },
   incidents: { label: "Incidents & injuries", pilot: true, tenantOverridable: false },
   pickup: { label: "Safe pickup", pilot: true, tenantOverridable: false },
@@ -182,7 +189,7 @@ export const MODULE_FLAGS = {
     label: "Safeguarding cases",
     pilot: true,
     tenantOverridable: false,
-    note: "on from launch (owner decision 2026-11-14); cases stay DSL-rota only (restrictive RLS).",
+    note: "on from launch (owner decision 2026-11-14); cases stay DSL-rota only (restrictive RLS). No business type hides it (NEVER_TYPE_HIDDEN).",
   },
   raiseConcern: {
     label: "Raise a concern",
@@ -245,7 +252,12 @@ export const MODULE_FLAGS = {
     note: 'spec 048 Phase 1 (+ SMS). The 14 Nov "on from launch" (owner decision 2026-11-14) is replaced for the pilot by D2 (ACA-2011, 21 Nov 2026): off for the Oryx pilot, an operator turns it on per academy. A promotional send still needs an opt-in in the consent ledger and the notifications layer.',
   },
   reports: { label: "Reports & exports", pilot: true, tenantOverridable: false },
-  frontDesk: { label: "Front desk", pilot: true, tenantOverridable: false },
+  frontDesk: {
+    label: "Front desk",
+    pilot: true,
+    tenantOverridable: false,
+    note: "a business type without reception leaves it out unless an operator adds it to the type for the academy (tenancy); the server refuses it by type (TYPE_GATED_MODULES).",
+  },
   workforce: {
     label: "Workforce (duty rota, swaps, leave, clocking)",
     pilot: false,
@@ -1736,30 +1748,100 @@ export function enabledModules(
 /**
  * The modules a business-type feature governs (decision D-1: the type drives features). A
  * module no feature lists (structure, athletes, schedule …) is core to every type. Facilities
- * and AI are opt-in flags for every type, so they are not type-gated here.
+ * and AI are opt-in flags for every type, so they are not type-gated here. Safeguarding and
+ * raising a concern are never hidden by a type (CTO ruling 2, ACA-2583, 28 Nov 2026): a concern
+ * must always land in a queue, whatever the academy is, so no feature lists them
+ * (`NEVER_TYPE_HIDDEN`, checked by `typeHidesNeverHidden`).
  */
 export const FEATURE_MODULES: Readonly<Partial<Record<FeatureKey, readonly ModuleKey[]>>> = {
   matches: ["competition"],
   competitions: ["competition"],
   progress: ["goals", "performance", "pathways", "awards"],
   medical: ["medical", "medicalRecords"],
-  safeguarding: ["safeguarding", "raiseConcern"],
   reception: ["frontDesk"],
 };
 
+/** Modules no business type may hide: every academy can raise a concern and run its case queue. */
+export const NEVER_TYPE_HIDDEN = [
+  "safeguarding",
+  "raiseConcern",
+] as const satisfies readonly ModuleKey[];
+
+/** Every module a business type can leave out (each listed by a feature of FEATURE_MODULES). */
+export const TYPE_MODULES: readonly ModuleKey[] = MODULE_KEYS.filter((k) =>
+  Object.values(FEATURE_MODULES).some((mods) => mods?.includes(k)),
+);
+
+/**
+ * The type-governed modules whose flag no operator sets per academy (`tenantOverridable: false`):
+ * the server refuses them by the business type itself, read from tenancy and never from config
+ * (`makeTypeGate` in services/lib/module-gate.ts), so a config outage never changes a medical read
+ * (CTO ruling 2, ACA-2583). The other type-governed modules are refused through their own module
+ * gate, whose `moduleFlag` answer applies the same type rule.
+ */
+export const TYPE_GATED_MODULES = [
+  "medical",
+  "medicalRecords",
+  "frontDesk",
+] as const satisfies readonly ModuleKey[];
+
+export type TypeGatedModule = (typeof TYPE_GATED_MODULES)[number];
+
+export const isTypeModule = (k: string): boolean => TYPE_MODULES.some((m) => m === k);
+
+/**
+ * The modules the business type leaves out (what an operator may add to it for one academy,
+ * "modules added to this type"), in catalogue order.
+ */
+export function typeModulesAddable(businessType: string): ModuleKey[] {
+  const on = new Set<string>(
+    businessTypeOf(businessType).features.flatMap((f) => FEATURE_MODULES[f] ?? []),
+  );
+  return TYPE_MODULES.filter((k) => !on.has(k));
+}
+
+/**
+ * Whether the business type, plus the modules an operator added to it for this academy
+ * (`added`, stored with the academy's structure in tenancy), lets the academy have `key`. A module
+ * no feature governs is always allowed. One rule for the server (config's `moduleFlag`, the type
+ * gate) and the clients (the Member Config, through `businessTypeModules`).
+ */
+export function typeAllows(businessType: string, key: string, added: readonly string[]): boolean {
+  if (!isTypeModule(key)) return true;
+  return !typeModulesAddable(businessType).some((k) => k === key) || added.includes(key);
+}
+
 /**
  * `allowed` minus the modules the academy's business type leaves out (a gym has no
- * competition). An explicit academy-level override of `true` still wins: the type is only the
- * default (owner decisions 2026-10-18). Order follows `allowed`.
+ * competition), unless an operator added the module to the type for this academy (`added`, the
+ * tenancy opt-in list; owner decisions 2026-10-18 made the type a default, CTO ruling 2 of
+ * ACA-2583 moved the exception from a raw stored flag override to that list). Order follows
+ * `allowed`.
  */
 export function businessTypeModules(
   businessType: string,
   allowed: readonly string[],
-  tenantOverrides: Readonly<Record<string, unknown>> = {},
+  added: readonly string[] = [],
 ): string[] {
-  const on = new Set<string>(
-    businessTypeOf(businessType).features.flatMap((f) => FEATURE_MODULES[f] ?? []),
-  );
-  const gated = new Set<string>(Object.values(FEATURE_MODULES).flat());
-  return allowed.filter((k) => !gated.has(k) || on.has(k) || tenantOverrides[k] === true);
+  return allowed.filter((k) => typeAllows(businessType, k, added));
+}
+
+/**
+ * The (business type, module) pairs where a type would hide a module of `neverHidden`: empty for
+ * the real catalogue. Pure, so a test can hand it a FEATURE_MODULES that lists safeguarding and
+ * watch it fail.
+ */
+export function typeHidesNeverHidden(
+  featureModules: Readonly<Partial<Record<FeatureKey, readonly string[]>>>,
+  types: readonly { key: string; features: readonly FeatureKey[] }[],
+  neverHidden: readonly string[] = NEVER_TYPE_HIDDEN,
+): { type: string; module: string }[] {
+  const governed = new Set(Object.values(featureModules).flatMap((m) => m ?? []));
+  const out: { type: string; module: string }[] = [];
+  for (const t of types) {
+    const on = new Set(t.features.flatMap((f) => featureModules[f] ?? []));
+    for (const m of neverHidden)
+      if (governed.has(m) && !on.has(m)) out.push({ type: t.key, module: m });
+  }
+  return out;
 }

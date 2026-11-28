@@ -36,8 +36,6 @@ const ON_EVERYWHERE: Readonly<Record<string, string>> = {
   schedule: "The calendar every role works from.",
   attendance: "Registers: emergency roll calls and safeguarding read them.",
   attendanceAnalytics: "Read-only figures over the registers.",
-  medical: "The on-duty coach's medical status read: a safety read that must always answer.",
-  medicalRecords: "Medical profiles and clearances: restricted medical.profile.read decides who.",
   incidents: "Incidents and injuries: a duty-of-care record staff must always be able to file.",
   pickup: "Safe pickup: the release check at the gate must always answer.",
   safeguarding: "Safeguarding cases (DSL rota only): a concern must always land in a queue.",
@@ -50,7 +48,6 @@ const ON_EVERYWHERE: Readonly<Record<string, string>> = {
   memberships: "The pilot sells and renews memberships from day one.",
   announcements: "The academy's own notices and their delivery log.",
   reports: "Read-only reports over modules that gate themselves.",
-  frontDesk: "Check-in and the till; the day pass calls commerce's internal desk endpoints.",
 };
 
 /** The modules flags.gates.ts lists without a server gate, sorted. */

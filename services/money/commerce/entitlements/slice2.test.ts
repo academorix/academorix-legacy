@@ -394,6 +394,10 @@ describe("spec 058 E.38: an upgrade adds sessions now, a downgrade waits for the
     const w = await makeWorld("s2e38");
     // Anchored on the start date (as the s2roll test): the first cycle is a full one, so the
     // current period IS the full cycle the upgrade prorates over (review L1) on any calendar day.
+    // Rule: upgradeNow prorates over the FULL cycle since d0486e2561 "fix(commerce): weekly
+    // allowances by the Monday rule, one grace setting, full-cycle upgrades"; cycleAnchor
+    // subscription_start (no first partial cycle) since d3f5d66e5c "feat(domain): billing day 1
+    // slice 2 rules".
     const fixed = (n: number) => ({
       allowanceMode: "fixed_cycle",
       sessionsPerCycle: n,
@@ -403,6 +407,8 @@ describe("spec 058 E.38: an upgrade adds sessions now, a downgrade waits for the
     const plus = await plan(w, fixed(12), 60_000);
     const less = await plan(w, fixed(4), 30_000);
     const m = await start(w, p.id, p.name, today());
+    // subscription_start: the current period starts on the start date, whatever the day of month.
+    expect(m.currentPeriodStart).toBe(today());
     await settings.putValue(
       {
         idempotencyKey: idem(),
@@ -435,6 +441,8 @@ describe("spec 058 E.38: an upgrade adds sessions now, a downgrade waits for the
       today: today(),
     });
     expect(extra).toBeGreaterThan(0);
+    // Upgraded on the first day of a full cycle: every day is left, so the whole difference (12 - 8).
+    expect(extra).toBe(4);
     expect(await upgradeLots()).toEqual([
       { units: extra, source: "allowance", expires_on: m.currentPeriodEnd },
     ]);

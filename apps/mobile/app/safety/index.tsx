@@ -15,6 +15,7 @@ import { Text, View } from "react-native";
 import { Callout } from "@/components/safety/callout";
 import { moduleOn } from "@/lib/config";
 import { LinkRow, RowGroup } from "@/components/safety/link-row";
+import { TrialVideoConsents } from "@/components/safety/trial-video-consents";
 import { Empty } from "@/components/ui/empty";
 import { Pill } from "@/components/ui/pill";
 import { QueryState, Screen } from "@/components/ui/screen";
@@ -68,6 +69,9 @@ export default function SafetyHub() {
             {d.children.map((c) => (
               <ChildSafety key={c.athleteId} child={c} />
             ))}
+
+            {/* ACA-2584: the family's own answer to a trial video paper form (server-listed). */}
+            <TrialVideoConsents />
 
             {walletPassOn ? <CheckInPassEntry variant="gate" /> : null}
 

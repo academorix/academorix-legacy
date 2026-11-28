@@ -149,7 +149,7 @@
 | `/safety/alerts` | MyEmergencyAlerts | emergency | AcknowledgeEmergency |
 | `/safety/code` | PickupOverview | pickup | CancelPickupCode |
 | `/safety/concern` | FileDownloadUrl, FileUpload, SafetyAthleteName, SessionSafety | raiseConcern | RaiseConcern |
-| `/safety/consents/[athleteId]` | ConsentCenter, StaffPhoto | consents | SetConsent |
+| `/safety/consents/[athleteId]` | ConsentCenter, PaperFormFileUrl, StaffPhoto | consents | SetConsent |
 | `/safety/incident/[id]` | Incident, IncidentAttachmentUrl, StaffPhoto | incidents | AdvanceRtp, SignOffIncident |
 | `/safety/incidents` | Incidents, StaffPhoto | incidents | — |
 | `/safety/medical-edit` | MedicalCard, StaffPhoto | medicalRecords | UpdateMedicalCard |
@@ -161,7 +161,7 @@
 | `/safety/session/[eventId]` | SessionSafety, StaffPhoto | pickup | AdvanceSession |
 | `/safety/tracker/[athleteId]` | SessionTracker, StaffPhoto | pickup | — |
 | `/safety/verify/[eventId]` | PickupPersonPhoto, SessionSafety, StaffPhoto | pickup | VerifyPickup |
-| `/safety` | Family, FamilySafety, StaffPhoto, WalletPasses | pickup | — |
+| `/safety` | Family, FamilySafety, MyTrialVideoConsents, StaffPhoto, TrialVideoPaperFormFileUrl, WalletPasses | pickup | SetMyTrialVideoConsent |
 | `/security/add-passkey` | MySecurity | — | — |
 | `/security/identity-checks` | MyVerificationChecks | — | AppealVerificationCase, StartVerificationCheck |
 | `/security/passkeys` | MySecurity | — | — |

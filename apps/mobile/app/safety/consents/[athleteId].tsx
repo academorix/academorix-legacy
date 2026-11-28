@@ -11,6 +11,7 @@ import { Alert, Text, View } from "react-native";
 import { useToast } from "@/lib/toast";
 import { Callout } from "@/components/safety/callout";
 import { CardPhotoConsent } from "@/components/safety/card-photo-consent";
+import { PaperFormCard } from "@/components/safety/paper-form-card";
 import { toastFailure } from "@/components/commerce/feedback";
 import { splitName } from "@/components/safety/labels";
 import { Pill } from "@/components/ui/pill";
@@ -40,6 +41,11 @@ import { useI18n } from "@/lib/i18n";
  * `askAgain` from the server. That row shows off with "answer again", and a callout asks for it:
  * the feature is paused until the person answers again. Nothing was deleted; the old decision
  * stays in the history.
+ *
+ * ACA-2584 (CTO ruling, FIG-88): a signed paper form staff put on file (photo, medical sharing,
+ * emergency treatment, transport) shows as "Paper form on file", never as the guardian's own
+ * answer. The guardian confirms it (it becomes their own decision, against this build's wording)
+ * or withdraws it, effective at once.
  */
 export default function ConsentCenter() {
   const { t } = useI18n();
@@ -132,6 +138,55 @@ export default function ConsentCenter() {
     );
   };
 
+  // Confirming a paper form makes it the guardian's own decision, against the words this build
+  // shows (the server records who, when and the wording version).
+  const confirmPaper = (kind: PhoneConsentKind, first: string) => {
+    if (asking.current) return;
+    asking.current = true;
+    const label = t(CONSENT_KIND_KEYS[kind].labelKey);
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Alert.alert(
+      t("mobile.safety.consents.paper.confirmTitle", { label: label.toLowerCase() }),
+      `${t(CONSENT_KIND_KEYS[kind].descriptionKey)} ${t("mobile.safety.consents.paper.confirmBody")} ${t("mobile.safety.consents.followBody", { first })}`,
+      [
+        {
+          text: t("mobile.safety.common.cancel"),
+          style: "cancel",
+          onPress: () => {
+            asking.current = false;
+          },
+        },
+        {
+          text: t("mobile.safety.consents.paper.confirm"),
+          onPress: () => {
+            asking.current = false;
+            set.mutate(
+              { athleteId, kind, granted: true, shownTextVersion: consentTextVersion(kind) },
+              {
+                onSuccess: () => {
+                  void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+                  toast.show({
+                    variant: "success",
+                    label: t("mobile.safety.consents.paper.confirmed"),
+                  });
+                },
+                onError: (e) => {
+                  if (stableErrorCode(e) === "safety_consent_wording_changed") void q.refetch();
+                  toastFailure(toast, t("mobile.safety.common.couldntSave"), e);
+                },
+              },
+            );
+          },
+        },
+      ],
+      {
+        onDismiss: () => {
+          asking.current = false;
+        },
+      },
+    );
+  };
+
   return (
     <>
       <Stack.Screen options={{ title: t("mobile.safety.consents.title") }} />
@@ -144,6 +199,15 @@ export default function ConsentCenter() {
           const kinds: readonly PhoneConsentKind[] = asSelf
             ? shown.filter((k) => k === "ai")
             : shown;
+          // A paper form on file, waiting for the guardian (ACA-2584): shown apart, to confirm.
+          const onPaper = asSelf
+            ? []
+            : kinds.filter((k) => {
+                const v = d.current[k];
+                return (
+                  v.granted && v.basis !== undefined && v.basis !== "person" && Boolean(v.paperForm)
+                );
+              });
           return (
             <Screen onRefresh={() => q.refetch()}>
               <View className="flex-row items-center gap-3">
@@ -160,13 +224,32 @@ export default function ConsentCenter() {
                   first={first}
                   // A yes to older words counts as no until answered again (ACA-2125), as in the rows.
                   granted={d.current.photo.granted && !d.current.photo.askAgain}
-                  byName={d.current.photo.byName}
+                  // A paper form names the staff member who put it on file, never as the decider.
+                  byName={
+                    (d.current.photo.basis ?? "person") === "person" ? d.current.photo.byName : null
+                  }
                   at={d.current.photo.at}
                   pending={set.isPending}
                   onAgree={() => change("photo", true, first)}
                   onWithdraw={() => change("photo", false, first)}
                 />
               ) : null}
+
+              {onPaper.map((k) => {
+                const paperForm = d.current[k].paperForm;
+                return paperForm ? (
+                  <PaperFormCard
+                    key={k}
+                    athleteId={athleteId}
+                    first={first}
+                    label={t(CONSENT_KIND_KEYS[k].labelKey)}
+                    paperForm={paperForm}
+                    pending={set.isPending}
+                    onConfirm={() => confirmPaper(k, first)}
+                    onWithdraw={() => change(k, false, first)}
+                  />
+                ) : null;
+              })}
 
               {kinds.some((k) => d.current[k].askAgain) ? (
                 <Callout
@@ -224,13 +307,15 @@ export default function ConsentCenter() {
                         accessibilityLabel={metaLabel}
                       >
                         <Text className="pt-1 font-body text-xs text-muted">
-                          {v.byName && v.at
-                            ? t("mobile.safety.consents.stateBy", {
-                                state,
-                                name: v.byName,
-                                date: shortDate(v.at),
-                              })
-                            : t("mobile.safety.consents.stateNotRecorded", { state })}
+                          {on && v.basis !== undefined && v.basis !== "person"
+                            ? t("mobile.safety.consents.paper.row")
+                            : v.byName && v.at
+                              ? t("mobile.safety.consents.stateBy", {
+                                  state,
+                                  name: v.byName,
+                                  date: shortDate(v.at),
+                                })
+                              : t("mobile.safety.consents.stateNotRecorded", { state })}
                         </Text>
                         {v.askAgain ? (
                           <Text className="pt-1 font-body-semibold text-xs text-warning">

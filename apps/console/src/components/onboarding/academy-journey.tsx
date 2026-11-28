@@ -86,6 +86,7 @@ import {
   SwatchPicker,
 } from "@/components/platform";
 import { InlineHelp } from "@/components/platform/inline-help";
+import { formatDate } from "@/components/dashboard/format";
 import { useI18n } from "@/lib/i18n";
 import { clearMemberCaches } from "@/lib/remote-config";
 import { useTheme, type Theme } from "@/lib/theme";
@@ -221,13 +222,11 @@ function ChipRadios<T extends string>({
 // --- security (rows 20.7, 20.24) -------------------------------------------------------------
 
 function SecurityStep({ ctx }: { ctx: StepContext }) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const status = useMySecurity().data;
   const required = status?.requirement === "required";
   const enrolled = (status?.passkeys ?? 0) > 0 || status?.totp === true;
-  const graceEnds = status?.graceEndsAt
-    ? new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(status.graceEndsAt))
-    : null;
+  const graceEnds = status?.graceEndsAt ? formatDate(status.graceEndsAt) : null;
   return (
     <StepShell
       // Enrolment happens inline (the cards hold their own forms), so the step has none.
@@ -429,9 +428,7 @@ function OfferCard({ offer }: { offer: OfferView }) {
   // Same long-date format as `heldUntilLabel` (`@/lib/plan-price`) on Settings → Plan.
   const until = offer.lockedUntil ? new Date(offer.lockedUntil) : null;
   const untilLabel =
-    until && !Number.isNaN(until.getTime())
-      ? new Intl.DateTimeFormat(locale, { dateStyle: "long" }).format(until)
-      : null;
+    until && !Number.isNaN(until.getTime()) ? formatDate(until.toISOString()) : null;
   return (
     <section
       aria-label={t("console.onb.plan.offerLabel")}

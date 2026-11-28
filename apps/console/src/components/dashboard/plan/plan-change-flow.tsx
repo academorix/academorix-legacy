@@ -67,7 +67,7 @@ const capacityOf = (id: AcademyPlanId): PlanCapacity => {
 };
 
 export function PlanChangeFlow({ view }: { view: AcademyPlanView }) {
-  const { t, locale } = useI18n();
+  const { t, locale, formatLocale } = useI18n();
   const choose = useChooseAcademyPlan();
   const subscribe = useSubscribeAcademyPlan();
   const billing = useAcademyBilling();
@@ -106,7 +106,7 @@ export function PlanChangeFlow({ view }: { view: AcademyPlanView }) {
   const noteText = (id: AcademyPlanId): string | null => {
     const { figure, held } = figureOf(id);
     if (figure?.source === "offer") {
-      const date = heldUntilLabel(figure.lockedUntil, locale);
+      const date = heldUntilLabel(figure.lockedUntil, formatLocale);
       return date
         ? t("console.plan.page.offerHeldUntil", { date })
         : t("console.plan.page.offerHeld");
@@ -274,7 +274,7 @@ function Review({
   submit: () => Promise<void>;
   onBack: () => void;
 }) {
-  const { t, locale } = useI18n();
+  const { t, formatLocale } = useI18n();
   const name = ACADEMY_PLANS[picked].name;
   const price = priceText(picked);
   const direction = changeDirection(ACADEMY_PLAN_IDS, currentPlan, picked);
@@ -285,7 +285,7 @@ function Review({
   const blocked = hasBlockingStop(stops);
   const trialing = view.status === "trialing";
   const from = effectiveFrom({ live, trialing, trialDaysLeft: view.daysLeft, interval });
-  const trialDate = heldUntilLabel(view.trialEndsAt, locale);
+  const trialDate = heldUntilLabel(view.trialEndsAt, formatLocale);
   const starts = {
     now: t("console.plans.r171.starts.now"),
     trialEnd: t("console.plans.r171.starts.trialEnd", { date: trialDate ?? "" }),

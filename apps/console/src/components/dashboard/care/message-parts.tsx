@@ -25,6 +25,7 @@ import { useState, type ReactNode } from "react";
 
 import { ExternalLink } from "@/components/platform/external-link";
 import { FileScanChip, fileScanHelpKey, useFileScan } from "@/components/platform/files/file-scan";
+import { formatDateTime } from "@/components/dashboard/format";
 import { useI18n, useT } from "@/lib/i18n";
 
 import { whenWords } from "./messages-model";
@@ -72,7 +73,7 @@ export function MessageBubble({
         <bdi className="font-medium text-foreground">
           {mine ? tr("console.care.care.messages.you") : author}
         </bdi>
-        <time dateTime={sentAt} title={new Date(sentAt).toLocaleString(formatLocale)}>
+        <time dateTime={sentAt} title={formatDateTime(sentAt)}>
           {words}
         </time>
         {edited ? <span>{tr("console.care.care.messages.edited")}</span> : null}

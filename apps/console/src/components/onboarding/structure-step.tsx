@@ -49,6 +49,7 @@ import { useMemo, useState } from "react";
 import { EnumCombobox } from "@/components/dashboard/pickers";
 import { AiMark } from "@/components/platform/ai-mark";
 import { InlineHelp } from "@/components/platform/inline-help";
+import { formatDate } from "@/components/dashboard/format";
 import { useI18n } from "@/lib/i18n";
 
 import { branchRows, payloadDigest } from "./branch-rows";
@@ -91,12 +92,10 @@ const CURRENCY_COUNTRY = Object.fromEntries(
 const cityLocaleOf = (locale: string): CityLocale =>
   locale === "ar" || locale === "ru" ? locale : "en";
 
-/** A stored `YYYY-MM-DD` shown in the person's language, never as raw ISO. */
-function formatDay(iso: string, locale: string): string {
+/** A stored `YYYY-MM-DD` in the person's date format (the shared formatter), never as raw ISO. */
+function formatDay(iso: string): string {
   try {
-    return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" }).format(
-      new Date(`${iso}T00:00:00Z`),
-    );
+    return formatDate(iso);
   } catch {
     return iso;
   }
@@ -428,8 +427,8 @@ export function StructureStep({ ctx }: { ctx: StepContext }) {
       <p className="type-small font-medium">
         {t("console.onb.structure.seasonSummary", {
           name: live.name,
-          start: formatDay(live.startsOn, locale),
-          end: formatDay(live.endsOn, locale),
+          start: formatDay(live.startsOn),
+          end: formatDay(live.endsOn),
         })}
       </p>
       <p className="type-caption text-muted">{t("console.onb.structure.seasonLiveNote")}</p>
@@ -512,8 +511,8 @@ export function StructureStep({ ctx }: { ctx: StepContext }) {
       <p className="type-small min-w-0 flex-1 font-medium">
         {t("console.onb.structure.seasonSummary", {
           name: seasonName.trim(),
-          start: formatDay(seasonStart, locale),
-          end: formatDay(seasonEnd, locale),
+          start: formatDay(seasonStart),
+          end: formatDay(seasonEnd),
         })}
       </p>
       <Button

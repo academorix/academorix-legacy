@@ -4,6 +4,7 @@ import { Button } from "@heroui/react";
 import type { ReactNode } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router";
 
+import { formatDate } from "@/components/dashboard/format";
 import { Notice } from "@/components/platform/notice";
 import { useI18n } from "@/lib/i18n";
 
@@ -31,16 +32,14 @@ export function FactorGate({ children }: { children: ReactNode }) {
 
 /** The grace-period nudge under the top bar. */
 export function FactorBanner() {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const s = useMySecurity().data;
   if (!s || s.requirement !== "required" || enrolled(s) || s.enrolmentDue || !s.graceEndsAt)
     return null;
   if (pathname === SECURITY_PATH) return null; // the page shows its own notice
-  const date = new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(
-    new Date(s.graceEndsAt),
-  );
+  const date = formatDate(s.graceEndsAt);
   return (
     <Notice
       actions={

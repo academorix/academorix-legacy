@@ -37,7 +37,7 @@ export function PlanBanner() {
 }
 
 export function PlanBannerView({ view, manager }: { view: AcademyPlanView; manager: boolean }) {
-  const { t, locale } = useI18n();
+  const { t, formatLocale } = useI18n();
   const navigate = useNavigate();
   if (view.status === "active" && view.billingStatus === "past_due")
     return (
@@ -65,7 +65,7 @@ export function PlanBannerView({ view, manager }: { view: AcademyPlanView; manag
   const founding = trialCopy(view)?.kind === "founding";
   const message = readOnly
     ? t(manager ? "console.plan.readOnly.banner" : "console.plan.readOnly.bannerOther")
-    : (trialBannerText(view, (k, v) => t.dynamic(k, k, v), locale) ?? "");
+    : (trialBannerText(view, (k, v) => t.dynamic(k, k, v), formatLocale) ?? "");
   const Icon = readOnly ? Lock : founding ? Gift : Clock;
   return (
     <Notice

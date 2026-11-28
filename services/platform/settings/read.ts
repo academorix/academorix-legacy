@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 
+import { isWithin } from "@academorix/domain";
 import { resolvePermissions } from "@academorix/iam";
 import {
   parentLayers,
@@ -10,7 +11,7 @@ import {
 } from "@academorix/settings";
 
 import type { AuthData } from "../../lib/auth-data";
-import { can, scopeWithinGrants } from "../../lib/authz";
+import { can } from "../../lib/authz";
 import { coded } from "../../lib/errors";
 import { toIamGrants } from "../../lib/grants";
 import { recordAudit } from "./audit-publish";
@@ -86,9 +87,10 @@ export function etagOf(
 }
 
 /**
- * A member's read names a node only inside their grants (AGENTS.md rule 10: the active scope is a view
- * filter honoured only for a node inside the caller's grants, and re-checked here). Any other node of
- * the academy answers `not_found`, as another academy's node does, so nothing says it exists.
+ * A member's read names a node only on their own line of the tree (AGENTS.md rule 10: the active scope
+ * is a view filter honoured only inside the caller's grants, and re-checked here): a node inside a
+ * grant, or one above it, whose values its own chain already inherits. A sibling or a cousin answers
+ * `not_found`, as another academy's node does, so nothing says it exists.
  */
 export function assertNodeWithinGrants(
   a: Pick<AuthData, "grantedPaths">,
@@ -96,8 +98,9 @@ export function assertNodeWithinGrants(
   chain: Pick<Chain, "scopePath">,
 ): void {
   if (sel.scope !== "node") return;
-  if (!scopeWithinGrants(a, chain.scopePath))
-    throw coded.notFound("settings_scope_not_found", "scope not found");
+  const path = chain.scopePath;
+  const onLine = !!path && a.grantedPaths.some((g) => isWithin(path, g) || isWithin(g, path));
+  if (!onLine) throw coded.notFound("settings_scope_not_found", "scope not found");
 }
 
 export async function effectiveSet(

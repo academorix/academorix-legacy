@@ -12,7 +12,8 @@ import { installTestDefinitions, provisionAcademy } from "./test-fixtures";
  *   - a write or a reset there is refused (`permission_denied`): the key's permission is checked on
  *     South's path, which no grant of theirs covers;
  *   - a read there answers `not_found`, as another academy's node does, so nothing says South exists
- *     and none of its values reach them;
+ *     and none of its values reach them (a node above their grant stays readable: their own chain
+ *     inherits it);
  *   - their own branch (and the team under it) still reads and writes as before.
  */
 
@@ -94,9 +95,12 @@ describe("a scope outside the caller's grants (ACA-2645)", () => {
         ),
       ),
     ).toBe("not_found");
-    // A coach granted on one team does not read the branch above it either.
+    // A coach granted on a team under North reads North (its own chain inherits it), never South.
     expect(
       await code(settings.effective({ scope: `node:${A.branch.id}` }, { authData: A.coach })),
+    ).toBe("ok");
+    expect(
+      await code(settings.effective({ scope: `node:${southId}` }, { authData: A.coach })),
     ).toBe("not_found");
   });
 
@@ -136,9 +140,13 @@ describe("assertNodeWithinGrants", () => {
     expect(refused("root.north")).toBe("ok");
     expect(refused("root.north.u12")).toBe("ok");
   });
-  it("refuses a sibling or an ancestor with not_found", () => {
+  it("passes a node above the grant: its values are already in the caller's chain", () => {
+    expect(refused("root")).toBe("ok");
+  });
+  it("refuses a sibling or a cousin with not_found", () => {
     expect(refused("root.south")).toBe("not_found");
-    expect(refused("root")).toBe("not_found");
+    expect(refused("root.south.u12")).toBe("not_found");
+    expect(refused("root.northern")).toBe("not_found");
   });
   it("never applies to the academy or the member's own scope", () => {
     expect(() =>

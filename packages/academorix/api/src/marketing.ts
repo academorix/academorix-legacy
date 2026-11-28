@@ -575,11 +575,16 @@ export interface ConsentLedgerPage {
   nextCursor: string | null;
 }
 
-/** Staff capture (6.6): the person agreed to the shown text version, on these channels. */
+/**
+ * Staff record a person's marketing OPT-OUT on these channels (a stop request made in person or by
+ * phone). ACA-2584 (CTO ruling, FIG-88): marketing consent is never on paper and never given by
+ * staff, so there is no staff opt-in (the server answers `marketing_staff_cannot_record_opt_in`);
+ * the person opts in themselves.
+ */
 export interface ConsentCaptureInput extends Idempotent {
   userId: Id<"user">;
   channels: readonly MarketingChannel[];
-  value: "opt_in" | "opt_out";
+  value: "opt_out";
   source: "registration" | "console_staff";
   textVersion: string;
   /** "Paper form at reception", "Phone call" — no personal data. */

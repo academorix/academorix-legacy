@@ -75,6 +75,9 @@ export const UPLOAD_PURPOSES = [
   "site_download",
   // support (ACA-949): a file support asked for inside a case; read by support through the request.
   "support_file",
+  // safety + people (ACA-2584): the scan of a guardian's signed paper consent form (photo, medical,
+  // emergency treatment, transport; trial video). Private; signed only through the owner service.
+  "consent_paper_form",
 ] as const;
 export type UploadPurpose = (typeof UPLOAD_PURPOSES)[number];
 

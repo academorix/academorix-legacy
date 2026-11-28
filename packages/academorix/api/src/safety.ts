@@ -23,6 +23,7 @@ import type {
   MedicalAccessDecision,
   MedicalCard,
   MedicalCardScope,
+  PaperFormRef,
   PickupAuthorisation,
   PickupCode,
   PickupCodeState,
@@ -372,6 +373,34 @@ export interface ConsentReport {
   >;
 }
 
+/**
+ * ACA-2584 (CTO ruling, FIG-88): what staff put on file from a guardian's signed paper form. It is
+ * never the guardian's consent: the answer reads "Paper form on file" until the guardian confirms
+ * or withdraws it in the family app.
+ */
+export interface PaperFormRecorded {
+  athleteId: Id<"athlete">;
+  kind: ConsentCenterKind;
+  paperForm: PaperFormRef;
+  current: Record<ConsentCenterKind, ConsentState>;
+}
+
+/** The staff input: the scan, the academy's consent form version signed, and the attestation. */
+export interface RecordPaperFormInput extends Idempotent {
+  athleteId: Id<"athlete">;
+  /** photo | medical_sharing | emergency_treatment | transport (`PAPER_FORM_KINDS`). */
+  kind: ConsentCenterKind;
+  /** The caller's own `consent_paper_form` upload. */
+  fileId: Id<"file">;
+  /** A documents template of kind `consent`, and the version the guardian signed. */
+  formTemplateId: Id<"documentTemplate">;
+  formVersion: number;
+  /** The staff attestation was ticked … */
+  attest: boolean;
+  /** … against `PAPER_FORM_ATTESTATION_VERSION`. */
+  attestationVersion: string;
+}
+
 export interface AccessLogQuery {
   athleteId?: Id<"athlete">;
   actorUserId?: Id<"user">;
@@ -483,6 +512,14 @@ export interface SafetyApi {
       shownTextVersion?: string | null;
     },
   ): Promise<ConsentCenterView>;
+  /**
+   * A 5-minute link to a paper form's scan (ACA-2584): the child's guardians, or staff who may put
+   * paper forms on file for the child. Anyone else, or a legacy record with no scan: not_found.
+   */
+  paperFormFileUrl(input: {
+    athleteId: Id<"athlete">;
+    paperFormId: string;
+  }): Promise<{ url: string; expiresAt: string }>;
   accessLog(athleteId: Id<"athlete">): Promise<AccessLogView>;
   /** Coaches pass the session; every read is access-logged. */
   medicalCard(
@@ -609,6 +646,14 @@ export interface SafetyApi {
     nextCursor: string | null;
   }>;
   consentReport(): Promise<ConsentReport>;
+  /**
+   * ACA-2584: put a guardian's signed paper form on file (`guardians.manage` at the child's node;
+   * anyone else gets not_found). Photo, medical sharing, emergency treatment and transport only;
+   * every other kind answers `safety_consent_kind_not_on_paper`, and a kind the guardian already
+   * answered in the app answers `safety_consent_decided_by_guardian`.
+   */
+  recordPaperConsentForm(input: RecordPaperFormInput): Promise<PaperFormRecorded>;
+
   adminAccessLog(query?: AccessLogQuery): Promise<readonly AdminAccessLogRow[]>;
   adminIncidents(): Promise<readonly IncidentView[]>;
   /** The server's answer to "may this caller report an incident" (attendance.take on a team). */

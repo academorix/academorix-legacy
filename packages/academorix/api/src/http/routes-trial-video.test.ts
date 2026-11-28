@@ -26,7 +26,12 @@ function ctx() {
     trialVideoSettings: vi.fn(async () => ({ retentionDays: 30 })),
     saveTrialVideoSettings: vi.fn(async () => ({ retentionDays: 7 })),
   };
-  const people = { recordTrialVideoConsent: vi.fn(async () => ({ id: "tcd_1" })) };
+  const people = {
+    recordTrialVideoConsent: vi.fn(async () => ({ id: "tcd_1" })),
+    myTrialVideoConsents: vi.fn(async () => ({ items: [], textVersion: "trial-video-v1" })),
+    setMyTrialVideoConsent: vi.fn(async () => ({ granted: true, givenBy: "guardian" })),
+    trialVideoPaperFormFileUrl: vi.fn(async () => ({ url: "https://scan", expiresAt: "x" })),
+  };
   return {
     v: video_analysis,
     p: people,
@@ -84,19 +89,63 @@ describe("trial video routes", () => {
       retentionDays: 7,
     });
 
+    // Changed for ACA-2584 (CTO ruling, FIG-88): this used to send a staff-recorded guardian yes
+    // against the consent text, which the ruling forbids. A staff yes is now only the family's
+    // signed paper form on file (scan, form version, attestation); no consent text is sent.
     await TRIALS_ROUTES.recordTrialVideoConsent!.impl(c)({
       idempotencyKey: "k8",
       candidateId: "tcd_1",
       granted: true,
       givenBy: "guardian",
-      textVersion: "trial-video-v1",
+      paperForm: { fileId: "fil_1", formTemplateId: "dtp_1", formVersion: 2 },
+      attest: true,
+      attestationVersion: "2026-11-28.1",
     });
     expect(p.recordTrialVideoConsent).toHaveBeenCalledWith("tcd_1", {
       idempotencyKey: "k8",
       granted: true,
       givenBy: "guardian",
+      paperForm: { fileId: "fil_1", formTemplateId: "dtp_1", formVersion: 2 },
+      attest: true,
+      attestationVersion: "2026-11-28.1",
+    });
+    // A refusal the family made: no paper form, no attestation.
+    await TRIALS_ROUTES.recordTrialVideoConsent!.impl(c)({
+      idempotencyKey: "k9",
+      candidateId: "tcd_1",
+      granted: false,
+      givenBy: "trialist",
+    });
+    expect(p.recordTrialVideoConsent).toHaveBeenLastCalledWith("tcd_1", {
+      idempotencyKey: "k9",
+      granted: false,
+      givenBy: "trialist",
+      paperForm: null,
+      attest: undefined,
+      attestationVersion: undefined,
+    });
+  });
+
+  it("the family's own trial video answer reaches people with its fields only", async () => {
+    const { p, c } = ctx();
+    expect((await TRIALS_ROUTES.myTrialVideoConsents!.impl(c)()).textVersion).toBe(
+      "trial-video-v1",
+    );
+    await TRIALS_ROUTES.setMyTrialVideoConsent!.impl(c)({
+      idempotencyKey: "k10",
+      candidateId: "tcd_1",
+      granted: true,
       textVersion: "trial-video-v1",
     });
+    expect(p.setMyTrialVideoConsent).toHaveBeenCalledWith("tcd_1", {
+      idempotencyKey: "k10",
+      granted: true,
+      textVersion: "trial-video-v1",
+    });
+    expect((await TRIALS_ROUTES.trialVideoPaperFormFileUrl!.impl(c)("tcd_1")).url).toBe(
+      "https://scan",
+    );
+    expect(p.trialVideoPaperFormFileUrl).toHaveBeenCalledWith("tcd_1");
   });
 
   it("every trial video route is a video-analysis endpoint", () => {

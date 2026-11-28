@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { orgSsoMethodOf, orgSsoVerdict, type OrgSsoMembership } from "./org-sso-rule";
+import {
+  orgSsoMethodOf,
+  orgSsoVerdict,
+  type OrgSsoMembership,
+  type OrgSsoMethod,
+} from "./org-sso-rule";
 
 /* The organization single sign-on rule on its own (CTO ruling, 28 Nov 2026; org-sso-rule.ts). */
 
@@ -11,6 +16,25 @@ const strict = (role: string, accountId = "acc_elite"): OrgSsoMembership => ({
   ssoRequired: true,
 });
 const open = (role: string): OrgSsoMembership => ({ ...strict(role), ssoRequired: false });
+/** Every way in but single sign-on. */
+const NOT_SSO: OrgSsoMethod[] = [
+  "passkey",
+  "password",
+  "email_link",
+  "email_code",
+  "google",
+  "apple",
+  "uae_pass",
+  "unrecorded",
+];
+const OWNER_REFUSED: OrgSsoMethod[] = [
+  "password",
+  "email_link",
+  "email_code",
+  "google",
+  "unrecorded",
+];
+const SOME: OrgSsoMethod[] = ["passkey", "password", "email_code", "unrecorded"];
 
 describe("organization single sign-on: the rule", () => {
   it("reads the way in from the endpoint that makes the session", () => {
@@ -30,16 +54,7 @@ describe("organization single sign-on: the rule", () => {
   });
 
   it("refuses every way in but single sign-on to a member", () => {
-    for (const method of [
-      "passkey",
-      "password",
-      "email_link",
-      "email_code",
-      "google",
-      "apple",
-      "uae_pass",
-      "unrecorded",
-    ] as const)
+    for (const method of NOT_SSO)
       expect(orgSsoVerdict(method, [strict("admin")])).toEqual({
         kind: "refuse",
         accountId: "acc_elite",
@@ -54,7 +69,7 @@ describe("organization single sign-on: the rule", () => {
       kind: "break_glass",
       accountIds: ["acc_elite"],
     });
-    for (const method of ["password", "email_link", "email_code", "google", "unrecorded"] as const)
+    for (const method of OWNER_REFUSED)
       expect(orgSsoVerdict(method, [strict("owner")]).kind).toBe("refuse");
     expect(orgSsoVerdict("sso", [strict("owner")])).toEqual({ kind: "allow" });
   });
@@ -78,7 +93,7 @@ describe("organization single sign-on: the rule", () => {
 
   it("changes nothing where no organization requires single sign-on, or for a non-sign-in", () => {
     for (const role of ["owner", "admin", "viewer"])
-      for (const method of ["passkey", "password", "email_code", "unrecorded"] as const)
+      for (const method of SOME)
         expect(orgSsoVerdict(method, [open(role)])).toEqual({ kind: "allow" });
     expect(orgSsoVerdict("password", [])).toEqual({ kind: "allow" });
     expect(orgSsoVerdict(null, [strict("viewer")])).toEqual({ kind: "allow" });

@@ -603,7 +603,7 @@ async function orgRole(a: AuthData, accountId: string): Promise<{ uuid: string; 
 }
 
 /** Owners / admins (`rename` in orgCan) manage an organization's sign-in and addresses. */
-async function orgManager(accountId: string) {
+export async function orgManager(accountId: string) {
   const a = caller();
   const r = await orgRole(a, accountId);
   if (!orgCan(r.role, "rename"))
@@ -611,7 +611,7 @@ async function orgManager(accountId: string) {
       "tenancy_permission_denied",
       "your role in this organization can't do that — ask an owner",
     );
-  return { a, uuid: r.uuid };
+  return { a, uuid: r.uuid, role: r.role };
 }
 
 /** Whether a slug is held by an academy (now or redirecting) or another organization. */

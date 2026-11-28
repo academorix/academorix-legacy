@@ -289,9 +289,8 @@ export interface AssistTurn {
  */
 export function previousTurn(v: unknown): AssistTurn | null {
   if (!v || typeof v !== "object") return null;
-  const r = v as Record<string, unknown>;
-  const question = clean(r.question, QUESTION_MAX);
-  const reply = clean(r.reply, REPLY_MAX);
+  const question = clean("question" in v ? v.question : undefined, QUESTION_MAX);
+  const reply = clean("reply" in v ? v.reply : undefined, REPLY_MAX);
   if (!question) return null;
   if (specialTerms(question).length || specialTerms(reply).length) return null;
   return { question, reply };

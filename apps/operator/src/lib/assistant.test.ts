@@ -115,7 +115,8 @@ test("a follow-up keeps the last question and the reply, within the server's bou
     question: "Extend the trial?",
     reply: "Yes, two weeks.",
   });
-  const long = lastTurn("q".repeat(QUESTION_MAX + 10), "r".repeat(REPLY_MAX + 10))!;
+  const long = lastTurn("q".repeat(QUESTION_MAX + 10), "r".repeat(REPLY_MAX + 10));
+  assert.ok(long);
   assert.equal(long.question.length, QUESTION_MAX);
   assert.equal(long.reply.length, REPLY_MAX);
   // Nothing to follow up: no question asked, or an answer with no words.

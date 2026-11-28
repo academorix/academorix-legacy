@@ -3,6 +3,9 @@ import { describe, expect, it } from "vitest";
 import {
   ADULT_CONSENT_AGE,
   CONSENT_CENTER_KINDS,
+  GUARDIAN_ANSWER_ENDS_AT_ADULT_KINDS,
+  adultCountedEntries,
+  legacyRecordedAfterAdult,
   SELF_DECIDED_CONSENT_KINDS,
   canShowInMedia,
   countedDecisions,
@@ -656,6 +659,119 @@ describe("R6 adults (CTO ruling, FIG-88, 28 Nov): from 18 the athlete decides ev
     expect(set.transport.adultToAnswer).toBe(false);
     const childSet = currentConsents([mum("photo", true)], ath);
     expect(CONSENT_CENTER_KINDS.some((k) => childSet[k].adultToAnswer)).toBe(false);
+  });
+});
+
+describe("CTO ruling (1) (ACA-2584 r8): a legacy record from after the 18th birthday is history, not counted", () => {
+  // Born 1 March 2008: 18 on 1 March 2026.
+  const dob = "2008-03-01";
+  const childhood = "2025-09-01T09:00:00.000Z";
+  const afterEighteen = "2026-06-01T09:00:00.000Z";
+
+  it("dates a record against the 18th birthday; an unknown date of birth or time reads as a child's record", () => {
+    expect(legacyRecordedAfterAdult(dob, "2026-02-28T23:59:00.000Z")).toBe(false);
+    expect(legacyRecordedAfterAdult(dob, "2026-03-01T00:00:00.000Z")).toBe(true);
+    expect(legacyRecordedAfterAdult(dob, new Date(afterEighteen))).toBe(true);
+    expect(legacyRecordedAfterAdult(null, afterEighteen)).toBe(false);
+    expect(legacyRecordedAfterAdult(undefined, afterEighteen)).toBe(false);
+    expect(legacyRecordedAfterAdult("", afterEighteen)).toBe(false);
+    expect(legacyRecordedAfterAdult(dob, "not a time")).toBe(false);
+  });
+
+  it("a post-18 legacy medical-sharing yes does not count: medical sharing is off when nothing else is on record", () => {
+    const late = legacy({ kind: "medical_sharing", at: afterEighteen, recordedAfterAdult: true });
+    expect(countedDecisions([late])).toEqual([]);
+    const s = currentConsents([late], ath, { adult: true }).medical_sharing;
+    expect(s).toMatchObject({ granted: false, at: null, notCountedAfterAdult: 1 });
+    expect(consentInForce("medical_sharing", s)).toBe(false);
+    // A guardian's own post-18 row is not counted either.
+    const mumLate = entry({
+      kind: "medical_sharing",
+      by: "usr_mum",
+      basis: "person",
+      at: afterEighteen,
+      recordedAfterAdult: true,
+    });
+    expect(currentConsents([mumLate], ath, { adult: true }).medical_sharing.granted).toBe(false);
+  });
+
+  it("a pre-18 legacy medical-sharing yes still counts as the childhood answer", () => {
+    const early = legacy({ kind: "medical_sharing", at: childhood });
+    const s = currentConsents([early], ath, { adult: true }).medical_sharing;
+    expect(s).toMatchObject({ granted: true, basis: "paper_legacy", adultToAnswer: true });
+    expect(s.notCountedAfterAdult).toBeUndefined();
+    expect(consentInForce("medical_sharing", s)).toBe(true);
+  });
+
+  it("the childhood answer stands over a post-18 guardian or staff record, yes or no, which stays in the history", () => {
+    const mumYes = entry({
+      id: "cns_mum",
+      kind: "transport",
+      by: "usr_mum",
+      basis: "person",
+      at: childhood,
+    });
+    const mumNoLate = entry({
+      id: "cns_mum_late",
+      kind: "transport",
+      by: "usr_mum",
+      basis: "person",
+      granted: false,
+      at: afterEighteen,
+      recordedAfterAdult: true,
+    });
+    const deskLate = legacy({
+      id: "cns_desk_late",
+      kind: "transport",
+      at: afterEighteen,
+      recordedAfterAdult: true,
+    });
+    const s = currentConsents([mumYes, mumNoLate, deskLate], ath, { adult: true }).transport;
+    expect(s).toMatchObject({ granted: true, at: childhood, notCountedAfterAdult: 2 });
+    expect(countedDecisions([mumYes, mumNoLate, deskLate]).map((e) => e.id)).toEqual(["cns_mum"]);
+    // Never the decision the adult's first own answer supersedes.
+    expect(
+      supersededGuardianDecision([mumYes, mumNoLate, deskLate], ath, "transport", "usr_self"),
+    ).toBe("cns_mum");
+  });
+});
+
+describe("CTO ruling (2) (ACA-2584 r8): AI keeps the stricter rule, the intended exception to R6", () => {
+  const child = "2025-09-01T09:00:00.000Z";
+  const adultAt = "2026-11-28T09:00:00.000Z";
+  const mum = (kind: ConsentCenterKind) =>
+    entry({ id: `cns_mum_${kind}`, kind, by: "usr_mum", basis: "person", at: child });
+
+  it("AI is the only kind whose guardian answer ends at 18", () => {
+    expect(GUARDIAN_ANSWER_ENDS_AT_ADULT_KINDS).toEqual(["ai"]);
+  });
+
+  it("intended exception: a guardian's AI answer stops counting at 18 and AI stays off until the adult answers, while every other kind keeps the childhood answer", () => {
+    const entries = [mum("ai"), mum("photo"), mum("video_analysis")];
+    const adult = currentConsents(adultCountedEntries(entries, ath, "usr_self"), ath, {
+      adult: true,
+    });
+    expect(adult.ai.granted).toBe(false);
+    expect(adult.photo).toMatchObject({ granted: true, byName: "Dana Desk" });
+    expect(adult.video_analysis.granted).toBe(true);
+    // With no own account the adult can't have answered: AI stays off.
+    expect(currentConsents(adultCountedEntries(entries, ath, null), ath).ai.granted).toBe(false);
+    // The adult's own answer is the one that counts.
+    const own = entry({
+      id: "cns_self_ai",
+      kind: "ai",
+      by: "usr_self",
+      basis: "person",
+      at: adultAt,
+      byAthlete: true,
+    });
+    const answered = currentConsents(adultCountedEntries([...entries, own], ath, "usr_self"), ath, {
+      adult: true,
+    });
+    expect(answered.ai).toMatchObject({ granted: true, at: adultAt });
+    // Another athlete's entries pass through untouched.
+    const other = entry({ id: "cns_other", athleteId: "ath_other", kind: "ai", by: "usr_mum" });
+    expect(adultCountedEntries([other], ath, "usr_self")).toEqual([other]);
   });
 });
 

@@ -64,6 +64,13 @@ export interface TrialVideoPaperForm {
    * as the guardian's or the trialist's): asked again until the family confirms it.
    */
   legacy?: boolean;
+  /**
+   * R8 (ACA-2584, D1): whose signed form it is. From 18 the desk puts on file only the trialist's
+   * own signed form (`trialist`), which is their own decision; under 18 it is the guardian's. Read
+   * by the giver rule for the trialist's age today (`trialVideoConsentGiverError`): a guardian's
+   * form (or one with no signer recorded) is asked again from 18, never valid, never deleted.
+   */
+  signedBy?: TrialVideoConsentGiver;
 }
 
 /** What the trial record keeps about the video consent (who gave it, who recorded it, when). */
@@ -116,9 +123,14 @@ export function trialVideoConsentState(
   if (!c) return "missing";
   // R1: the guardian's own no wins over paper or the desk, whatever their dates.
   if (c.granted !== true || c.guardianRefusal) return "refused";
-  // A paper form on file counts (its form version stands in for the consent text); a migrated
-  // legacy record with no form is asked again: blur, keep, never delete (ACA-2584).
-  if (c.givenBy === "paper_form") return paperFormOnFile(c.paperForm) ? "valid" : "ask_again";
+  // A paper form on file counts (its form version stands in for the consent text) when its signer
+  // fits the trialist's age today (R8: from 18 only the trialist's own form); a migrated legacy
+  // record with no form, or a guardian's form from 18, is asked again: blur, keep, never delete.
+  if (c.givenBy === "paper_form")
+    return paperFormOnFile(c.paperForm) &&
+      trialVideoConsentGiverError(c.paperForm?.signedBy ?? "guardian", age) === null
+      ? "valid"
+      : "ask_again";
   if (c.textVersion !== TRIAL_VIDEO_CONSENT_TEXT_VERSION) return "ask_again";
   return trialVideoConsentGiverError(c.givenBy, age) === null ? "valid" : "ask_again";
 }

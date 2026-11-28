@@ -5,6 +5,7 @@
  * marketing use additionally needs marketing consent.
  */
 import type { Id, Iso } from "../ids";
+import { ageOn } from "../people";
 
 export type ConsentCenterKind =
   | "photo"
@@ -226,8 +227,42 @@ export const ADULT_CONSENT_AGE = 18;
  * 28 Nov): every kind. From 18 a guardian makes no NEW decision for the athlete on any kind
  * (`guardianDecides`); the answer from their childhood stands until the athlete answers, and the
  * athlete's own decisions then are the only ones that count (`countedDecisions`).
+ *
+ * One stricter exception, kept on purpose (CTO ruling (2), ACA-2584 r8, 28 Nov):
+ * `GUARDIAN_ANSWER_ENDS_AT_ADULT_KINDS` (AI). There the guardian's answer does NOT stand until the
+ * athlete answers: it stops counting on the 18th birthday, and AI stays off for the athlete until
+ * they answer themself (`adultCountedEntries`). A yes to AI is the one answer an adult must give in
+ * their own words; carrying a guardian's yes past 18 would send an adult's data to AI on someone
+ * else's say-so.
  */
 export const SELF_DECIDED_CONSENT_KINDS: readonly ConsentCenterKind[] = CONSENT_CENTER_KINDS;
+
+/**
+ * CTO ruling (2) (ACA-2584 r8, 28 Nov), the intended exception to R6's "the childhood answer
+ * stands until the adult answers": for these kinds a guardian's answer (yes or no, own or on
+ * paper) stops counting on the athlete's 18th birthday, so the feature is off until the adult
+ * answers themself. Only AI.
+ */
+export const GUARDIAN_ANSWER_ENDS_AT_ADULT_KINDS: readonly ConsentCenterKind[] = ["ai"];
+
+/**
+ * The decisions that count for an athlete of 18 or over (`self`: their own user account, null when
+ * they have none): every decision on record, except a decision someone else made on a kind in
+ * `GUARDIAN_ANSWER_ENDS_AT_ADULT_KINDS` (AI), which stops counting at 18 (CTO ruling (2), kept on
+ * purpose). Other athletes' entries pass through untouched. Pass a child's entries unfiltered.
+ */
+export function adultCountedEntries<E extends Pick<ConsentEntry, "athleteId" | "kind" | "by">>(
+  entries: readonly E[],
+  athleteId: string,
+  self: string | null,
+): E[] {
+  return entries.filter(
+    (e) =>
+      e.athleteId !== athleteId ||
+      !includesValue(GUARDIAN_ANSWER_ENDS_AT_ADULT_KINDS, e.kind) ||
+      (self !== null && e.by === self),
+  );
+}
 
 /**
  * R6: may a guardian (or staff from a guardian's paper form) record a NEW consent decision for an
@@ -239,14 +274,37 @@ export function guardianDecides(age: number): boolean {
 }
 
 /**
- * R6: the decisions that count for one athlete and kind. Once the athlete has made a decision of
- * their own (`byAthlete`, possible only from 18), only theirs count: the guardians' answers from
- * their childhood (and any paper or legacy record) are history. Before that, every decision on
+ * CTO ruling (1) (ACA-2584 r8, 28 Nov): was a legacy decision dated `at` recorded on or after the
+ * athlete's 18th birthday? Such a record (a guardian's own row or a staff `paper_legacy` row brought
+ * over from people) is kept in the history, labelled "recorded after 18 by a guardian / by staff,
+ * not counted", and never counted (`recordedAfterAdult` on the entry, `countedDecisions`). An
+ * unknown or unreadable date of birth or time reads as a child's record (counted), as every other
+ * age rule here does.
+ */
+export function legacyRecordedAfterAdult(
+  dateOfBirth: string | null | undefined,
+  at: string | Date,
+): boolean {
+  if (!dateOfBirth) return false;
+  const on = typeof at === "string" ? new Date(at) : at;
+  if (Number.isNaN(on.getTime())) return false;
+  return !guardianDecides(ageOn(dateOfBirth, on));
+}
+
+/**
+ * R6: the decisions that count for one athlete and kind. A legacy record made on or after the
+ * athlete's 18th birthday by a guardian or staff (`recordedAfterAdult`, CTO ruling (1)) never
+ * counts; it stays in the history only. Once the athlete has made a decision of their own
+ * (`byAthlete`, possible only from 18), only theirs count: the guardians' answers from their
+ * childhood (and any paper or legacy record) are history. Before that, every other decision on
  * record counts, read by `standingDecision`.
  */
-export function countedDecisions<E extends { byAthlete?: boolean }>(decisions: readonly E[]): E[] {
-  const own = decisions.filter((e) => e.byAthlete === true);
-  return own.length > 0 ? own : [...decisions];
+export function countedDecisions<E extends { byAthlete?: boolean; recordedAfterAdult?: boolean }>(
+  decisions: readonly E[],
+): E[] {
+  const counted = decisions.filter((e) => e.recordedAfterAdult !== true);
+  const own = counted.filter((e) => e.byAthlete === true);
+  return own.length > 0 ? own : counted;
 }
 
 /**
@@ -494,6 +552,14 @@ export interface ConsentEntry {
    * (`countedDecisions`). Absent = someone else (a guardian, or staff for paper).
    */
   byAthlete?: boolean;
+  /**
+   * CTO ruling (1) (ACA-2584 r8, 28 Nov): a legacy record brought over from people (a guardian's
+   * own row or a staff `paper_legacy` row) dated on or after the athlete's 18th birthday
+   * (`legacyRecordedAfterAdult`). Kept in the history, labelled "Recorded after 18 by a guardian"
+   * (`basis: person`) or "by staff" (otherwise), "not counted"; never counted
+   * (`countedDecisions`). Absent = counted as usual.
+   */
+  recordedAfterAdult?: boolean;
 }
 
 /** ACA-2584: who stands behind a Consent Centre decision (see `ConsentEntry.basis`). */
@@ -641,6 +707,12 @@ export interface ConsentState {
    * for a child, and once the athlete answered.
    */
   adultToAnswer?: boolean;
+  /**
+   * CTO ruling (1) (ACA-2584 r8): how many legacy records of this kind were made on or after the
+   * athlete's 18th birthday by a guardian or staff (`recordedAfterAdult`). They stay in the history
+   * and are not counted; staff see the number next to the answer. Absent when there are none.
+   */
+  notCountedAfterAdult?: number;
 }
 
 /**
@@ -790,7 +862,10 @@ export function currentConsents(
     list.push(e);
     byKind.set(e.kind, list);
   }
-  for (const all of byKind.values()) {
+  for (const [kind, all] of byKind) {
+    // CTO ruling (1): legacy records made after 18 by a guardian or staff are history only.
+    const notCounted = all.filter((d) => d.recordedAfterAdult === true).length;
+    if (notCounted > 0) out[kind] = { ...out[kind], notCountedAfterAdult: notCounted };
     // R6: once the athlete answered a kind themself (from 18), only their own decisions count.
     const list = countedDecisions(all);
     const answered = list.some((d) => d.byAthlete === true);
@@ -811,6 +886,7 @@ export function currentConsents(
         pendingPaper: pending?.paperForm ?? null,
         decisionsThrough: through,
         ...(opts.adult === true ? { adultToAnswer: !answered } : {}),
+        ...(notCounted > 0 ? { notCountedAfterAdult: notCounted } : {}),
       };
     }
   }
@@ -836,15 +912,21 @@ export function currentConsents(
  * decision from their childhood, for every kind (R6). When `self` (the
  * athlete's own user) has made no decision of their own yet for this athlete and kind, the id of the
  * latest decision someone else made for it (the one the athlete's first own decision supersedes);
- * null when there is none or the athlete already decided. Ids only.
+ * null when there is none or the athlete already decided. A legacy record from after the 18th
+ * birthday never counted, so it is never the one superseded (CTO ruling (1)). Ids only.
  */
 export function supersededGuardianDecision(
-  entries: readonly Pick<ConsentEntry, "id" | "athleteId" | "kind" | "by" | "at">[],
+  entries: readonly Pick<
+    ConsentEntry,
+    "id" | "athleteId" | "kind" | "by" | "at" | "recordedAfterAdult"
+  >[],
   athleteId: string,
   kind: ConsentCenterKind,
   self: string,
 ): string | null {
-  const mine = entries.filter((e) => e.athleteId === athleteId && e.kind === kind);
+  const mine = entries.filter(
+    (e) => e.athleteId === athleteId && e.kind === kind && e.recordedAfterAdult !== true,
+  );
   if (mine.some((e) => e.by === self)) return null;
   let out: (typeof mine)[number] | null = null;
   for (const e of mine) if (out === null || e.at >= out.at) out = e;

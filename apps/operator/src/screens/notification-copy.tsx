@@ -140,7 +140,7 @@ export function NotificationCopyScreen() {
       {q.data && !q.data.canEdit ? (
         <StatusNote status="default" title={t("ops.notificationCopy.needsRole")} />
       ) : null}
-      <p className="max-w-3xl text-sm text-muted">{t("ops.notificationCopy.academyWins")}</p>
+      <p className="max-w-3xl type-small text-muted">{t("ops.notificationCopy.academyWins")}</p>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-wrap items-end gap-4">
           <SearchBox label={t("ops.notificationCopy.search")} value={query} onChange={setQuery} />
@@ -155,7 +155,7 @@ export function NotificationCopyScreen() {
           />
         </div>
         {q.data ? (
-          <p aria-live="polite" className="text-xs text-muted">
+          <p aria-live="polite" className="type-caption text-muted">
             {t("ops.notificationCopy.count", { shown, total: templates.length })}
           </p>
         ) : null}
@@ -223,11 +223,11 @@ function TemplateRow({
           ) : null}
         </div>
         {template.description ? (
-          <p className="max-w-prose text-sm text-muted">
+          <p className="max-w-prose type-small text-muted">
             <span dir="auto">{template.description}</span>
           </p>
         ) : null}
-        <code className="block text-xs text-muted" dir="ltr">
+        <code className="block type-caption text-muted" dir="ltr">
           {template.key}
         </code>
       </div>
@@ -330,14 +330,14 @@ function CopyPanel({
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0 space-y-1">
-          <h2 className="font-heading text-lg font-bold uppercase">
+          <h2 className="type-h2 font-heading! font-bold uppercase">
             {detail?.name ?? templateKey}
           </h2>
-          <code className="block text-xs text-muted" dir="ltr">
+          <code className="block type-caption text-muted" dir="ltr">
             {templateKey}
           </code>
           {detail?.description ? (
-            <p className="max-w-prose text-sm text-muted">
+            <p className="max-w-prose type-small text-muted">
               <span dir="auto">{detail.description}</span>
             </p>
           ) : null}
@@ -405,8 +405,8 @@ function Variables({ variables }: { variables: OperatorCopyDetail["variables"] }
   if (variables.length === 0) return null;
   return (
     <div className="space-y-1">
-      <h3 className="text-sm font-medium">{t("ops.notificationCopy.variables")}</h3>
-      <p className="text-xs text-muted">{t("ops.notificationCopy.variablesHint")}</p>
+      <h3 className="type-small font-medium">{t("ops.notificationCopy.variables")}</h3>
+      <p className="type-caption text-muted">{t("ops.notificationCopy.variablesHint")}</p>
       <ul className="flex flex-wrap gap-2">
         {variables.map((v) => (
           <li key={v.name}>
@@ -461,7 +461,7 @@ function ChannelBlock({
   return (
     <div className="space-y-3 border-t border-separator pt-4">
       <div className="flex flex-wrap items-center gap-2">
-        <h3 className="font-heading text-base font-bold">{name}</h3>
+        <h3 className="type-body font-heading! font-bold">{name}</h3>
         <Chip color={serving === "published" ? "accent" : "default"} size="sm" variant="soft">
           <Chip.Label>
             {serving === "fixed"
@@ -480,21 +480,21 @@ function ChannelBlock({
         ) : null}
       </div>
       {serving === "fixed" ? (
-        <p className="text-sm text-muted">{t("ops.notificationCopy.fixedBody")}</p>
+        <p className="type-small text-muted">{t("ops.notificationCopy.fixedBody")}</p>
       ) : (
         <>
           <Block title={t("ops.notificationCopy.served")}>
             {channel.published ? (
               <Preview locale={locale} version={channel.published} />
             ) : (
-              <p className="text-sm text-muted">{t("ops.notificationCopy.codeText")}</p>
+              <p className="type-small text-muted">{t("ops.notificationCopy.codeText")}</p>
             )}
           </Block>
           <Block title={t("ops.notificationCopy.draft")}>
             {channel.draft ? (
               <Preview locale={locale} version={channel.draft} />
             ) : (
-              <p className="text-sm text-muted">{t("ops.notificationCopy.noDraft")}</p>
+              <p className="type-small text-muted">{t("ops.notificationCopy.noDraft")}</p>
             )}
           </Block>
           <div className="flex flex-wrap gap-2">
@@ -518,7 +518,7 @@ function ChannelBlock({
               : null}
           </div>
           {history.length > 0 ? (
-            <details className="text-sm">
+            <details className="type-small">
               <summary className="cursor-pointer font-medium">
                 {t("ops.notificationCopy.history", { n: history.length })}
               </summary>
@@ -545,7 +545,7 @@ const dirOf = (locale: CopyLocale): "rtl" | "ltr" => (locale === "ar" ? "rtl" : 
 function Block({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="space-y-1">
-      <h4 className="text-xs font-medium uppercase text-muted">{title}</h4>
+      <h4 className="type-caption font-medium uppercase text-muted">{title}</h4>
       {children}
     </div>
   );
@@ -555,7 +555,7 @@ function Block({ title, children }: { title: string; children: ReactNode }) {
 function Preview({ version, locale }: { version: OperatorCopyVersion; locale: CopyLocale }) {
   const { t, format } = useI18n();
   return (
-    <div className="space-y-1 rounded-control border border-separator p-3 text-sm">
+    <div className="space-y-1 rounded-control border border-separator p-3 type-small">
       {version.preview.subject ? (
         <p className="font-medium">
           <span dir={dirOf(locale)}>{version.preview.subject}</span>
@@ -564,7 +564,7 @@ function Preview({ version, locale }: { version: OperatorCopyVersion; locale: Co
       <p className="whitespace-pre-wrap">
         <span dir={dirOf(locale)}>{version.preview.body}</span>
       </p>
-      <p className="text-xs text-muted">
+      <p className="type-caption text-muted">
         {t("ops.notificationCopy.version", { n: version.version })}
         {" · "}
         <span dir="auto">{version.editedByName || "—"}</span>
@@ -586,13 +586,13 @@ function HistoryLine({ version }: { version: OperatorCopyVersion }) {
         {" · "}
         {t(STATUS_LABEL[version.status])}
       </p>
-      <p className="text-xs text-muted">
+      <p className="type-caption text-muted">
         <span dir="auto">{who || version.editedByName || "—"}</span>
         {" · "}
         {format.dateTime(version.publishedAt ?? version.editedAt)}
       </p>
       {version.changeNote ? (
-        <p className="text-xs text-muted">
+        <p className="type-caption text-muted">
           <span dir="auto">{version.changeNote}</span>
         </p>
       ) : null}

@@ -2743,7 +2743,7 @@ constant (`INSPECTION_ASSUMPTIONS`, `contracts/visit-kinds.ts`) or one fixture r
 | # | Question | Assumed, owner to confirm | Where it is one switch |
 | --- | --- | --- | --- |
 | 1 | Does the web `/inspector` follow the presence lock? | Yes, with assurance `web_passkey`, behind a flag: `VisitRules.presenceLock` is `off` until turned on | `webInspectorFollowsLock`, `presenceLockDefault`, `saveVisitRules` |
-| 2 | Offline start | Single-use challenges pre-issued with the pack (`VisitPack.challenges`, six of them) | `offlineStart`, `preIssuedChallenges` |
+| 2 | Offline start (and an offline evidence or close stamp) | Single-use challenges pre-issued with the pack, a batch per purpose (`VisitPack.challenges`: five for a start, five for evidence, two for the close; each signs only its own purpose's stamp) | `offlineStart`, `preIssuedChallenges` |
 | 3 | Severity | From the pack; the inspector can only raise it (`severity_below_pack`) | `severity`, `severityRaises` |
 | 4 | An immediate measure from an incident | The duty officer takes it for four hours; a second person (never the same: `same_approver`) confirms within 24 hours | `immediateMeasure` |
 | 5 | Who decides "appears permanently closed" | A licensing officer: the new capability `can.decideClosures`, never automatic | `closureDecidedBy` |

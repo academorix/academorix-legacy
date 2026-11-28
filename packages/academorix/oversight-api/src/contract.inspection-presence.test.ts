@@ -233,6 +233,41 @@ describe.each(AUTHORITIES)("the proof of presence (%s)", (authorityId) => {
     expect(wrongKind.reason).toBe("assertion_invalid");
   });
 
+  it("signs an evidence or a close stamp made with no signal with the pack's challenge of its own purpose only", async () => {
+    const t = make(authorityId);
+    await t.official("inspector");
+    const place = await placeOf(t, ON_SITE);
+    const pack = await t.api.getVisitPack({ inspectionId: ON_SITE });
+    const of = (purpose: "start" | "evidence" | "close") =>
+      pack.challenges.find((c) => c.purpose === purpose)!;
+    const offlineStamp = (
+      kind: "evidence" | "close",
+      ch: { challengeId: string; challenge: string },
+      seq: number,
+    ) =>
+      t.api.stampVisit({
+        inspectionId: ON_SITE,
+        kind,
+        challengeId: ch.challengeId,
+        assertion: `demo-assertion:${PHONE[0]}:${ch.challenge}`,
+        place,
+        method: "position",
+        deviceTime: t.iso(),
+        seq,
+        signals: { attestation: "unavailable", offline: true },
+        idempotencyKey: key(),
+      });
+    const evidence = await offlineStamp("evidence", of("evidence"), 1);
+    expect(evidence.flags).toContain("offline");
+    const close = await offlineStamp("close", of("close"), 2);
+    expect(close.flags).toContain("offline");
+    // A start's challenge never signs an evidence stamp, and an evidence one never signs the close.
+    const startsOne = await failure(() => offlineStamp("evidence", of("start"), 3));
+    expect(startsOne.reason).toBe("assertion_invalid");
+    const used = await failure(() => offlineStamp("close", of("evidence"), 4));
+    expect(used.reason).toBe("assertion_invalid");
+  });
+
   it("gives a browser the weaker assurance, flagged, and never blocks on it", async () => {
     const t = make(authorityId);
     await t.official("inspector");

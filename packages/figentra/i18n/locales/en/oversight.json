@@ -8788,7 +8788,7 @@
   "oversight.presence.start.notice.no_challenge": "There is no one-time code left on this phone for a start with no signal.",
   "oversight.presence.start.notice.failed": "The start could not be proven. Try again, or use a way through.",
   "oversight.presence.proof.skipped.no_device": "Kept without proof of place: this device is not bound.",
-  "oversight.presence.proof.skipped.offline": "Kept without proof of place: there is no connection for it now.",
+  "oversight.presence.proof.skipped.offline": "Kept without proof of place: there is no connection and no offline proof is left on this phone.",
   "oversight.presence.proof.skipped.failed": "Kept without proof of place: the proof could not be made.",
   "oversight.presence.cant.open": "I can't start here",
   "oversight.presence.cant.title": "I can't start here",

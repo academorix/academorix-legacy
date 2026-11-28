@@ -43349,6 +43349,9 @@
     "challenge": {
      "type": "string"
     },
+    "purpose": {
+     "$ref": "#/$defs/StampKind"
+    },
     "expiresAt": {
      "type": "string"
     }
@@ -43356,10 +43359,11 @@
    "required": [
     "challengeId",
     "challenge",
+    "purpose",
     "expiresAt"
    ],
    "additionalProperties": false,
-   "description": "A single-use challenge issued with the pack, for a start with no signal (owner question 2, assumed)."
+   "description": "A single-use challenge issued with the pack, for a stamp with no signal (owner question 2, assumed): one batch per\npurpose, so a start, a piece of evidence and the close can each be stamped offline (CTO 26 Nov: at most five per\npurpose). A challenge of one purpose never signs another purpose's stamp."
   },
   "PremisesStatus": {
    "type": "string",

@@ -8788,7 +8788,7 @@
   "oversight.presence.start.notice.no_challenge": "لم يبقَ على هذا الهاتف رمز لمرة واحدة لبداية بلا إشارة.",
   "oversight.presence.start.notice.failed": "تعذّر إثبات البداية. حاول مرة أخرى، أو استخدم إحدى الطرق البديلة.",
   "oversight.presence.proof.skipped.no_device": "حُفظ بلا إثبات للمكان: هذا الجهاز غير مربوط.",
-  "oversight.presence.proof.skipped.offline": "حُفظ بلا إثبات للمكان: لا يوجد اتصال له الآن.",
+  "oversight.presence.proof.skipped.offline": "حُفظ بلا إثبات للمكان: لا يوجد اتصال، ولم يبقَ على هذا الهاتف إثبات يعمل دون اتصال.",
   "oversight.presence.proof.skipped.failed": "حُفظ بلا إثبات للمكان: تعذّر إنشاء الإثبات.",
   "oversight.presence.cant.open": "لا أستطيع البدء هنا",
   "oversight.presence.cant.title": "لا أستطيع البدء هنا",

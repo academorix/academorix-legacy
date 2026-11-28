@@ -426,6 +426,8 @@ export const STRINGS: Record<string, string> = {
   "(opens in a new tab)": "(يُفتح في علامة تبويب جديدة)",
   "Academorix is a brand of Figentra Technologies FZ-LLC, United Arab Emirates.":
     "Academorix علامة تجارية لشركة Figentra Technologies FZ-LLC، الإمارات العربية المتحدة.",
+  "© {year} Figentra Technologies FZ-LLC. All rights reserved.":
+    "© {year} Figentra Technologies FZ-LLC. جميع الحقوق محفوظة.",
   "Your devices": "أجهزتك",
   "iPhone or iPad (TestFlight)": "iPhone أو iPad (TestFlight)",
   "Mac (email me when it's ready)": "Mac (راسلوني عند جاهزيته)",

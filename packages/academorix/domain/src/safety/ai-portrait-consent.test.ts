@@ -60,8 +60,8 @@ describe("the AI portrait consent kind (ACA-1095)", () => {
     expect(CONSENT_CENTER_KINDS).toEqual(CONSENT_RECORD_KINDS.filter((k) => k !== "ai_portrait"));
     for (const k of CONSENT_CENTER_KINDS) expect(consentWordingApproved(k)).toBe(true);
     // Every other versioned text is approved: only `-draft` versions hold a kind back.
-    for (const [k, v] of Object.entries(CONSENT_TEXT_VERSIONS))
-      if (k !== "ai_portrait") expect(isDraftConsentTextVersion(v)).toBe(false);
+    const others = Object.entries(CONSENT_TEXT_VERSIONS).filter(([k]) => k !== "ai_portrait");
+    for (const [, v] of others) expect(isDraftConsentTextVersion(v)).toBe(false);
     expect(isDraftConsentTextVersion(null)).toBe(false);
     expect(isDraftConsentTextVersion("2026-12-01.1")).toBe(false);
   });

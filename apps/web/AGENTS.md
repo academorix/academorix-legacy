@@ -48,7 +48,8 @@ lib/recognition/          the public certificate check: client.ts (typed, never 
 lib/edge-headers.ts       the edge proof the Worker sends to the API (server only)
 lib/sanity/               GROQ queries, normalisers, generated sanity.types.ts
 styles/globals.css        imports brand tokens, theme, patterns, fonts, then land.css and styles/land/<area>.css
-public/i18n/<code>.json   the twelve asset-language dictionaries (static assets, never bundled; 10,496 strings each)
+public/i18n/<code>.json   the twelve asset-language dictionaries (static assets, never bundled); the counts per
+                          language (kept, missing, no longer on the site) come from scripts/land-i18n-missing.mjs
 public/shots/<area>/      product shots; public/photos/ the photo library
 apps/studio/schemaTypes/sections/land(.ts|/<area>.ts)   the Sanity mirror of every new section type (outside this app)
 scripts/                  generators, guards and node tests (see Tests)

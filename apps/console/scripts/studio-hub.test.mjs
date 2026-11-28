@@ -23,6 +23,7 @@ import {
   studioSectionOf,
 } from "../src/components/studio/studio-sections.ts";
 import { openThreadCount } from "../src/components/studio/board-operations.ts";
+import { followable, followState, sameView } from "../src/components/studio/v2/follow-model.ts";
 import {
   amendHistory,
   continuesTyping,
@@ -415,7 +416,7 @@ test("the season plan never shows another team's plan for an unknown team in the
 
 test("formation views carry no counts; the count is a line of its own", () => {
   const page = read("components/studio/formations-page.tsx");
-  assert.doesNotMatch(page, /allCount|academyCount|builtInCount/);
+  assert.doesNotMatch(page, /formations\.(allCount|academyCount|builtInCount)/);
   assert.match(page, /console\.studio\.formations\.countLine/);
 });
 
@@ -444,6 +445,90 @@ test("inside the focus modal the editor's own floating parts portal into it, nev
   assert.doesNotMatch(menu, /document\.body/);
   const editor = read("components/studio/board-editor.tsx");
   assert.doesNotMatch(editor, /<\/DragOverlay>,\s*document\.body/);
+});
+
+test("Follow: who can be followed, what following shows, and when it ends", () => {
+  const viewport = { x: 0, y: 0, w: 52.5, h: 68 };
+  const sara = { key: "k1", name: "Sara Nasser", view: { step: 2, viewport } };
+  const omar = { key: "k2", name: "Omar", view: null };
+  assert.equal(followable(sara), true);
+  assert.equal(followable(omar), false);
+  assert.deepEqual(followState(null, [sara], 3, null), { kind: "off" });
+  assert.deepEqual(followState("k1", [sara], 3, "Sara Nasser"), {
+    kind: "following",
+    name: "Sara Nasser",
+    step: 2,
+    viewport,
+  });
+  // A step past this board's steps is clamped; a leader who left ends it and is named.
+  assert.equal(followState("k1", [{ ...sara, view: { step: 9, viewport } }], 3, null).step, 3);
+  assert.deepEqual(followState("k1", [omar], 3, "Sara Nasser"), {
+    kind: "left",
+    name: "Sara Nasser",
+  });
+  assert.equal(
+    sameView({ step: 1, viewport }, { step: 1, viewport: { ...viewport, x: 0.01 } }),
+    true,
+  );
+  assert.equal(sameView({ step: 1, viewport }, { step: 2, viewport }), false);
+  const editor = read("components/studio/board-editor.tsx");
+  // Esc stops following before anything else and never closes the editor.
+  assert.match(
+    editor,
+    /if \(e\.key === "Escape" && following\) \{\s*\/\/[^\n]*\n\s*e\.preventDefault\(\);/,
+  );
+  assert.match(editor, /<PeopleOnBoard\b/);
+  assert.match(editor, /onViewport=\{setViewport\}/);
+});
+
+test("sharing: staff-only notes, what athletes won't see, boards from a video stay with staff", () => {
+  const inspector = read("components/studio/inspector.tsx");
+  assert.match(inspector, /console\.studio\.inspector\.staffOnly"/);
+  assert.match(inspector, /onChange=\{\(v\) => upd\(\{ staffOnly: v \}/);
+  const share = read("components/studio/share-menu.tsx");
+  assert.match(share, /isDisabled=\{readOnly \|\| !teamId \|\| fromVideo\}/);
+  assert.match(share, /console\.studio\.shareV2\.leftOutNotes/);
+  const editor = read("components/studio/board-editor.tsx");
+  assert.match(editor, /fromVideo=\{board\.origin === "video"\}/);
+  assert.match(editor, /staffOnlyNotes=\{staffOnlyNoteCount\(content\)\}/);
+});
+
+test("the session strip: the plan this board belongs to, step cards, a Slider scrubber", () => {
+  const strip = read("components/studio/v2/step-strip.tsx");
+  assert.match(strip, /<ItemCard\b/);
+  assert.match(strip, /<Slider\b/);
+  assert.match(strip, /console\.studio\.strip\.onThisBoard/);
+  assert.match(strip, /aria-current=\{active === k \? "step" : undefined\}/);
+  assert.doesNotMatch(strip, /type="range"/, "no bare range input");
+  const editor = read("components/studio/board-editor.tsx");
+  assert.match(editor, /plan=\{board\.plan\}/);
+  assert.match(editor, /plan: `\/studio\/plans\/\$\{board\.plan\.planId\}`/);
+});
+
+test("formations: search, format filter, usage, archive that keeps lineups, canvas phase words", () => {
+  const page = read("components/studio/formations-page.tsx");
+  for (const k of ["search", "formatFilter", "new", "usedIn", "archiveInUse"])
+    assert.match(page, new RegExp(`console\\.studio\\.formations\\.${k}"`), k);
+  assert.match(page, /archive\.mutateAsync\(\{ kind: "formation", id: archiving\.id \}\)/);
+  assert.match(page, /attack: "console\.studio\.formations\.phase\.inPossession"/);
+  assert.match(page, /if \(e\.key !== "\/"/, "slash focuses the search");
+});
+
+test("drill library: age groups, show more, edited by, plan usage, add to a session plan", () => {
+  const lib = read("components/studio/drill-library.tsx");
+  for (const k of [
+    "allAgeGroups",
+    "showMore",
+    "editedBy",
+    "inPlansValue",
+    "addToPlan",
+    "archiveInPlans",
+  ])
+    assert.match(lib, new RegExp(`console\\.studio\\.drillsV2\\.${k}`), k);
+  assert.match(lib, /\?addDrill=\$\{encodeURIComponent\(drill\.id\)\}/);
+  const plan = read("components/studio/plan-builder.tsx");
+  assert.match(plan, /const addDrill = params\.get\("addDrill"\);/);
+  assert.match(plan, /next\.delete\("addDrill"\);/, "added once, then the address forgets it");
 });
 
 let server;

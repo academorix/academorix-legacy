@@ -1519,6 +1519,28 @@ The approved Studio canvases (`CoachStudioMap`, `StudioMap2`, `CoachStudioBoard`
   boards draw the board; set and sequence boards say what they hold in words) and a detail pane.
 - **MUST** Board comments say "Only staff can see comments" in the panel head and filter with a Pro
   `Segment` Open · Resolved · All.
+- **MUST** People on a live board are one HeroUI `AvatarGroup` (names in its name), the Assistants
+  beside it; pressing it lists each person with Follow. Following keeps the leader's step and view
+  (awareness `view`: a step and metres, never content) and shows "Following <name> · Stop following
+  (Esc)"; Esc stops following before anything else. A person who shared no view yet cannot be
+  followed and says so; a leader who leaves ends it with a notice naming them.
+- **MUST** A note can be "Staff only" (a `SettingSwitch` in the Inspector): athletes and guardians
+  never see it in any form. Share lists what athletes won't see ("2 staff-only notes and 3 comment
+  threads"); a board opened from a match video moment cannot be shared and its switch says why.
+- **MUST** The session strip shows the plan a drill's board belongs to (phase · minutes, title, the
+  block drawn here marked "On this board" in words) with a link to the plan, then the board's steps
+  as Pro `ItemCard`s ("2 · Press · starts at 1.5 s", the current one `aria-current="step"`), Play
+  (Enter) and a HeroUI `Slider` scrubber said as "4.0 of 12.0 s"; a step's length is a Pro
+  `NumberStepper`. The Plan tab links to that plan.
+- **MUST** Formations: views as a segment without counts and a count line, a search (`/` focuses it),
+  a format filter, New formation (a board to arrange, then Save as formation), cards with the drawn
+  shape and "Your academy · 7 v 7 · In possession · version 1 · Used in 6 lineups", and Archive
+  (danger) whose confirm says the lineups that use it keep their version. Phase words are Any phase,
+  In possession, Out of possession and Rotations.
+- **MUST** The drill library filters by age group, shows the first 12 cards then "Show N more", and its
+  detail names who edited it last, its age groups and "In N session plans"; Add to a session plan
+  opens the chosen plan with the drill added as an unsaved block; archiving says the plans that use
+  it keep their blocks.
 
 ## 5a. Inline help (the info icon)
 

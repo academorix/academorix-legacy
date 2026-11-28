@@ -7,6 +7,7 @@ import {
   useSaveStudioDrill,
   useStudioBoard,
   useStudioDrills,
+  useStudioPlans,
   useStudioTeams,
 } from "@academorix/api/react";
 import {
@@ -21,7 +22,7 @@ import {
   type SportKey,
 } from "@academorix/domain";
 import { Copy, Pencil, Plus } from "@gravity-ui/icons";
-import { Button, Card, Chip } from "@heroui/react";
+import { Button, Card, Chip, Dropdown } from "@heroui/react";
 import { clsx } from "clsx";
 import { SelectedMark } from "@/components/platform/selected-mark";
 import { useEffect, useMemo, useState } from "react";
@@ -133,6 +134,48 @@ function DrillCardPreview({ drill }: { drill: StudioDrillView }) {
         </p>
       )}
     </div>
+  );
+}
+
+/** Cards shown before "Show N more" (StudioDrills). */
+const PAGE = 12;
+
+/**
+ * "Add to a session plan": the caller's plans for the drill's sport, newest first; choosing one
+ * opens it with the drill added as a new block (unsaved until the coach saves the plan).
+ */
+function AddToPlan({ drill }: { drill: StudioDrillView }) {
+  const t = useT();
+  const navigate = useNavigate();
+  const plans = useStudioPlans();
+  const mine = (plans.data ?? []).filter((p) => p.sportKey === drill.sportKey).slice(0, 8);
+  return (
+    <Dropdown>
+      <Button isDisabled={!mine.length} size="sm" variant="secondary">
+        <Plus aria-hidden className="size-4" /> {t("console.studio.drillsV2.addToPlan")}
+      </Button>
+      <Dropdown.Popover placement="bottom start">
+        <Dropdown.Menu
+          aria-label={t("console.studio.drillsV2.addToPlan")}
+          onAction={(key) =>
+            void navigate(
+              `/studio/plans/${encodeURIComponent(String(key))}?addDrill=${encodeURIComponent(drill.id)}`,
+            )
+          }
+        >
+          {mine.map((p) => (
+            <Dropdown.Item key={p.id} id={p.id} textValue={p.title}>
+              <span className="flex w-full flex-col">
+                <span className="truncate">{p.title}</span>
+                <span className="type-caption text-muted">
+                  {p.team?.name ?? t("console.studio.drillsV2.personalPlan")}
+                </span>
+              </span>
+            </Dropdown.Item>
+          ))}
+        </Dropdown.Menu>
+      </Dropdown.Popover>
+    </Dropdown>
   );
 }
 
@@ -305,6 +348,8 @@ export function DrillLibraryRoute() {
   const [q, setQ] = useState("");
   const [sportKey, setSportKey] = useState(ALL);
   const [category, setCategory] = useState(ALL);
+  const [ageGroup, setAgeGroup] = useState(ALL);
+  const [limit, setLimit] = useState(PAGE);
   const [source, setSource] = useState<SourceView>("all");
   const [archivingId, setArchivingId] = useState<Id<"drill"> | null>(null);
   const drills = useStudioDrills({
@@ -323,19 +368,31 @@ export function DrillLibraryRoute() {
   const archive = useArchiveStudioItem();
   const saveBoard = useSaveStudioBoard();
   const open = drills.data?.find((d) => d.id === openId) ?? null;
-  const sorted = useMemo(
-    () =>
-      [...(drills.data ?? [])].sort(
-        (a, b) => SOURCE_ORDER[a.source] - SOURCE_ORDER[b.source] || a.title.localeCompare(b.title),
-      ),
+  const archivingDrill = drills.data?.find((d) => d.id === archivingId) ?? null;
+  const ageGroups = useMemo(
+    () => [...new Set((drills.data ?? []).flatMap((d) => d.ageGroups))].sort(),
     [drills.data],
   );
-  const filtered = q !== "" || sportKey !== ALL || category !== ALL;
+  const sorted = useMemo(
+    () =>
+      [...(drills.data ?? [])]
+        .filter((d) => ageGroup === ALL || d.ageGroups.includes(ageGroup))
+        .sort(
+          (a, b) =>
+            SOURCE_ORDER[a.source] - SOURCE_ORDER[b.source] || a.title.localeCompare(b.title),
+        ),
+    [drills.data, ageGroup],
+  );
+  const visible = sorted.slice(0, limit);
+  const more = sorted.length - visible.length;
+  const filtered = q !== "" || sportKey !== ALL || category !== ALL || ageGroup !== ALL;
   const clearFilters = () => {
     setQ("");
     setSportKey(ALL);
     setCategory(ALL);
+    setAgeGroup(ALL);
     setSource("all");
+    setLimit(PAGE);
   };
 
   const drawDiagram = (d: StudioDrillView) => {
@@ -408,6 +465,18 @@ export function DrillLibraryRoute() {
           value={category}
           onChange={setCategory}
         />
+        {ageGroups.length ? (
+          <FilterSelect
+            allLabel={t("console.studio.drillsV2.allAgeGroups")}
+            label={t("console.studio.drillsV2.ageGroup")}
+            options={ageGroups.map((g) => ({ id: g, label: g }))}
+            value={ageGroup}
+            onChange={(v) => {
+              setAgeGroup(v);
+              setLimit(PAGE);
+            }}
+          />
+        ) : null}
       </div>
       <ViewSegment<SourceView>
         ariaLabel={t("console.studio.drills.source")}
@@ -420,7 +489,12 @@ export function DrillLibraryRoute() {
       />
       {sorted.length ? (
         <p className="type-small text-muted" role="status">
-          {t("console.studio.drillsV2.count", { count: sorted.length })}
+          {more > 0
+            ? t("console.studio.drillsV2.countShowing", {
+                count: sorted.length,
+                shown: visible.length,
+              })
+            : t("console.studio.drillsV2.count", { count: sorted.length })}
         </p>
       ) : null}
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_24rem]">
@@ -461,7 +535,7 @@ export function DrillLibraryRoute() {
               aria-label={t("console.studio.plan.drills")}
               className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-3"
             >
-              {sorted.map((d) => (
+              {visible.map((d) => (
                 <li key={d.id}>
                   <button
                     aria-pressed={openId === d.id}
@@ -517,6 +591,16 @@ export function DrillLibraryRoute() {
               ))}
             </ul>
           )}
+          {more > 0 ? (
+            <div className="mt-3 flex justify-center">
+              <Button size="sm" variant="secondary" onPress={() => setLimit((n) => n + PAGE)}>
+                {t("console.studio.drillsV2.showMore", {
+                  count: Math.min(more, PAGE),
+                  total: more,
+                })}
+              </Button>
+            </div>
+          ) : null}
         </div>
         <aside aria-label={t("console.studio.drills.detail")} className="min-w-0">
           {editing ? (
@@ -558,6 +642,11 @@ export function DrillLibraryRoute() {
                   </Chip>
                 ) : null}
               </div>
+              {open.updatedByName ? (
+                <p className="type-small text-muted">
+                  {t("console.studio.drillsV2.editedBy", { name: open.updatedByName })}
+                </p>
+              ) : null}
               <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 type-small">
                 <dt className="text-muted">{t("console.studio.drillsV2.focus")}</dt>
                 <dd>
@@ -570,6 +659,16 @@ export function DrillLibraryRoute() {
                 <dt className="text-muted">{t("console.studio.drillsV2.time")}</dt>
                 <dd className="tabular-nums">
                   {t("console.studio.plan.minutesShort", { minutes: open.durationMin })}
+                </dd>
+                {open.ageGroups.length ? (
+                  <>
+                    <dt className="text-muted">{t("console.studio.drillsV2.ageGroups")}</dt>
+                    <dd>{open.ageGroups.join(", ")}</dd>
+                  </>
+                ) : null}
+                <dt className="text-muted">{t("console.studio.drillsV2.inPlans")}</dt>
+                <dd className="tabular-nums">
+                  {t("console.studio.drillsV2.inPlansValue", { count: open.usedInPlans })}
                 </dd>
                 <dt className="text-muted">{t("console.studio.drillsV2.players")}</dt>
                 <dd className="tabular-nums">
@@ -606,6 +705,7 @@ export function DrillLibraryRoute() {
                 </p>
               ) : null}
               <div className="flex flex-wrap gap-2">
+                <AddToPlan drill={open} />
                 {open.canEdit ? (
                   <>
                     <Button size="sm" variant="secondary" onPress={() => setEditing(toForm(open))}>
@@ -690,10 +790,10 @@ export function DrillLibraryRoute() {
       <ConfirmDialog
         isOpen={archivingId !== null}
         spec={{
-          title: t("console.studio.drillsV2.archiveTitle", {
-            title: drills.data?.find((d) => d.id === archivingId)?.title ?? "",
-          }),
-          body: t("console.studio.drillsV2.archiveBody"),
+          title: t("console.studio.drillsV2.archiveTitle", { title: archivingDrill?.title ?? "" }),
+          body: archivingDrill?.usedInPlans
+            ? t("console.studio.drillsV2.archiveInPlans", { count: archivingDrill.usedInPlans })
+            : t("console.studio.drillsV2.archiveBody"),
           confirmLabel: t("console.studio.common.archive"),
         }}
         onConfirm={async () => {

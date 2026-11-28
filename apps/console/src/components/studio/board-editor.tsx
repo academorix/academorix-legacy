@@ -58,6 +58,7 @@ import {
   sidePlayers,
   sendToBack,
   sport,
+  staffOnlyNoteCount,
   summarizeBatches,
   surface as surfaceOf,
   toggleLayerLock,
@@ -113,6 +114,7 @@ import { ConfirmDialog } from "@/components/dashboard/crud";
 import { useDiscardSpec } from "@/components/dashboard/drawer";
 import { singleKeyShortcutsOn } from "@/components/platform/command-center/shortcuts";
 import { Notice } from "@/components/platform/notice";
+import { useLatest } from "@/lib/use-latest";
 import { notify } from "@/components/platform/notify";
 import { ConflictDialog } from "@/components/dashboard/presence/conflict-dialog";
 import { PresenceLiveRegion } from "@/components/dashboard/presence/live-region";
@@ -164,6 +166,8 @@ import { AiAction } from "@/components/platform/ai-action";
 import { AiStatus } from "@/components/platform/ai-status";
 
 import { AiAvatars } from "./v2/ai-presence";
+import { followState, sameView } from "./v2/follow-model";
+import { PeopleOnBoard } from "./v2/people-on-board";
 import { AiDraftBar } from "./v2/ai-draft-bar";
 import { BoardOverlay } from "./v2/board-overlay";
 import { ContextBar } from "./v2/context-bar";
@@ -171,6 +175,7 @@ import { SessionStrip } from "./v2/session-strip";
 import { StudioAiPanel } from "./v2/studio-ai-panel";
 import { StudioShellV2 } from "./v2/studio-shell-v2";
 import { StudioEditorClose, useStudioEditorSheet, useStudioPortal } from "./studio-page";
+import { StepStrip } from "./v2/step-strip";
 import { aiCursorAt, V2_MODE_LINKS, type V2PanelTab } from "./v2/studio-v2-model";
 import { ToolRail } from "./v2/tool-rail";
 import {
@@ -446,6 +451,55 @@ function BoardEditor({
   const offlineChanges = offline ? Math.max(0, history.revision - offline.revision) : 0;
   const room = roomId("board", board.id);
   const presence = usePresenceRoom(room, { editing: !readOnly && dirty });
+
+  // Follow (CoachStudioLive): share our step and view; following someone keeps theirs here.
+  const [following, setFollowing] = useState<string | null>(null);
+  const [followedName, setFollowedName] = useState<string | null>(null);
+  const [viewport, setViewport] = useState<{ x: number; y: number; w: number; h: number } | null>(
+    null,
+  );
+  const sharedView = useRef<{
+    step: number;
+    viewport: { x: number; y: number; w: number; h: number };
+  } | null>(null);
+  const setLiveView = live.setView;
+  useEffect(() => {
+    if (!liveOn || !viewport) return;
+    const next = { step: active, viewport };
+    if (sameView(sharedView.current, next)) return;
+    sharedView.current = next;
+    setLiveView(next);
+  }, [liveOn, active, viewport, setLiveView]);
+  const follow = followState(
+    following,
+    liveOn ? live.peers : [],
+    content.frames.length,
+    followedName,
+  );
+  const followStep = follow.kind === "following" ? follow.step : null;
+  const followRect = follow.kind === "following" ? follow.viewport : null;
+  const followRectRef = useLatest(followRect);
+  const followKey = followRect
+    ? `${followRect.x}:${followRect.y}:${followRect.w}:${followRect.h}`
+    : "";
+  useEffect(() => {
+    if (followStep === null) return;
+    // The leader's step and view, applied after their awareness frame landed (not in render).
+    const id = setTimeout(() => {
+      setActive(followStep);
+      const rect = followRectRef.current;
+      if (rect) canvas.current?.showRect(rect);
+    }, 0);
+    return () => clearTimeout(id);
+  }, [followStep, followKey, followRectRef]);
+  const startFollowing = (key: string | null) => {
+    setFollowing(key);
+    const name = key ? (live.peers.find((p) => p.key === key)?.name ?? null) : null;
+    setFollowedName(name);
+    setAnnouncement(
+      name ? tr("console.studio.follow.started", { name }) : tr("console.studio.follow.stopped"),
+    );
+  };
   // "Academorix AI for <name>" in the Room while it works or has drafts open (ADR 0039).
   useAgentPresence(v2 && liveAiOn && !readOnly ? room : null, ai.agentState);
   const [conflict, setConflict] = useState(false);
@@ -1454,6 +1508,12 @@ function BoardEditor({
         setPanHeld(true);
         return;
       }
+      if (e.key === "Escape" && following) {
+        // Esc stops following first (the banner says so); it never closes the editor.
+        e.preventDefault();
+        startFollowing(null);
+        return;
+      }
       if (e.key === "Escape") {
         // Something to clear keeps the key here; otherwise the focus modal closes on it.
         if (selection.length || tool !== "select") e.preventDefault();
@@ -1760,7 +1820,10 @@ function BoardEditor({
       teamId={teamId}
       teamName={teamId ? ((teams.data ?? []).find((t) => t.id === teamId)?.name ?? null) : null}
       title={title}
+      fromVideo={board.origin === "video"}
       metaDirty={metaDirty}
+      openThreads={openThreadCount(activity.data?.pages ?? [])}
+      staffOnlyNotes={staffOnlyNoteCount(content)}
       onSharedChange={(v) => {
         setShared(v);
         setMetaDirty(true);
@@ -2257,6 +2320,7 @@ function BoardEditor({
         pins={preview || aiPreview || mode === "presentation" ? undefined : pins}
         onPin={showPin}
         onZoom={setZoomPercent}
+        onViewport={setViewport}
         onZone={onZone}
         remote={liveOn ? live.peers : undefined}
         onPointer={
@@ -2465,6 +2529,39 @@ function BoardEditor({
     ) : (
       <SaveStateChip label={savedLabel} state={saveState} />
     );
+  // The Plan tab goes to the plan this drill's board belongs to; otherwise to Studio home's plans.
+  const modeLinksV2 = board.plan
+    ? { ...V2_MODE_LINKS, plan: `/studio/plans/${board.plan.planId}` }
+    : V2_MODE_LINKS;
+  const followNotice =
+    follow.kind === "following" ? (
+      <Notice
+        actions={
+          <Button
+            aria-keyshortcuts="Escape"
+            size="sm"
+            variant="secondary"
+            onPress={() => startFollowing(null)}
+          >
+            {tr("console.studio.follow.stopEsc")}
+          </Button>
+        }
+        kind="info"
+        title={tr("console.studio.follow.following", { name: follow.name })}
+      >
+        {tr("console.studio.follow.followingBody")}
+      </Notice>
+    ) : follow.kind === "left" ? (
+      <Notice
+        actions={
+          <Button size="sm" variant="secondary" onPress={() => startFollowing(null)}>
+            {tr("console.studio.follow.dismiss")}
+          </Button>
+        }
+        kind="info"
+        title={tr("console.studio.follow.left", { name: follow.name })}
+      />
+    ) : null;
   const offlineNotice =
     offline && !readOnly ? (
       <Notice kind="warning" title={tr("console.studio.v2.offlineTitle")}>
@@ -2486,7 +2583,14 @@ function BoardEditor({
         <title>{tr("console.studio.board.documentTitle", { title })}</title>
         <StudioShellV2
           activeMode="board"
-          avatars={liveAiOn ? <AiAvatars agents={presence.agents} /> : null}
+          avatars={
+            <PeopleOnBoard
+              ai={liveAiOn ? <AiAvatars agents={presence.agents} /> : null}
+              following={follow.kind === "following" ? following : null}
+              peers={liveOn ? live.peers : []}
+              onFollow={startFollowing}
+            />
+          }
           actions={
             <>
               {moreMenu}
@@ -2522,9 +2626,10 @@ function BoardEditor({
             ) : null
           }
           exportMenu={exportMenu}
-          modeLinks={V2_MODE_LINKS}
+          modeLinks={modeLinksV2}
           notices={
             <>
+              {followNotice}
               {offlineNotice}
               {collabNotices}
               {conflictDialog}
@@ -2585,7 +2690,29 @@ function BoardEditor({
             />
           }
           sessionStrip={
-            <SessionStrip blocks={ai.blocks} timeline={timelineNode} onPreview={setAiPreview} />
+            <SessionStrip
+              blocks={ai.blocks}
+              timeline={
+                <StepStrip
+                  active={active}
+                  content={content}
+                  exec={execAs("keyframe")}
+                  newFrameId={() => nextElementId(content, live.idPrefix("f"))}
+                  plan={board.plan}
+                  playing={playing}
+                  readOnly={readOnly}
+                  time={time}
+                  onActive={selectStep}
+                  onPlay={togglePlay}
+                  onScrub={(t) => {
+                    setPlaying(false);
+                    setPreview(true);
+                    setTime(t);
+                  }}
+                />
+              }
+              onPreview={setAiPreview}
+            />
           }
           share={shareMenu}
           status={saveStatusV2}

@@ -55,13 +55,14 @@ import { Sheet } from "@heroui-pro/react/sheet";
 import { clsx } from "clsx";
 import { DRAG_HANDLE_DRAGGING, DRAG_HANDLE_STATES } from "@/components/platform/drag-handle";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 
 import { OverlaySheet, useLeaveGuard } from "@/components/dashboard/drawer";
 import { SearchFilter } from "@/components/dashboard/filters";
 import { ConfirmDialog } from "@/components/dashboard/crud";
 import { Notice } from "@/components/platform/notice";
 import { notify } from "@/components/platform/notify";
+import { useLatest } from "@/lib/use-latest";
 import { useTenant } from "@academorix/tenancy";
 import { KpiStrip } from "@/components/dashboard/analytics/kpi-strip";
 import { MetricKpi } from "@/components/dashboard/analytics/metric-kpi";
@@ -444,6 +445,39 @@ function PlanBuilder({ plan }: { plan: StudioPlanView }) {
 
   const sameSportTeams = (teams.data ?? []).filter((tm) => tm.sportKey === plan.sportKey);
   const errors = advice.filter((a) => a.level === "error");
+
+  // "Add to a session plan" from the drill library opens the plan with `?addDrill=`: the drill is
+  // added once as a new block (an unsaved change, so Undo and the leave guard cover it).
+  const [params, setParams] = useSearchParams();
+  const addDrill = params.get("addDrill");
+  const addRef = useLatest({
+    blocks,
+    byId,
+    params,
+    readOnly,
+    blockFromDrill,
+    setBlocks,
+    setParams,
+    t,
+  });
+  useEffect(() => {
+    if (!addDrill || !drillsQ.data) return;
+    const id = setTimeout(() => {
+      const c = addRef.current;
+      const next = new URLSearchParams(c.params);
+      next.delete("addDrill");
+      c.setParams(next, { replace: true });
+      if (c.readOnly) return;
+      const d = c.byId.get(addDrill);
+      if (!d) {
+        notify.warning(c.t("console.studio.planV2.drillGone"));
+        return;
+      }
+      c.setBlocks([...c.blocks, c.blockFromDrill(d)]);
+      notify.success(c.t("console.studio.planV2.drillAdded", { title: d.title }));
+    }, 0);
+    return () => clearTimeout(id);
+  }, [addDrill, drillsQ.data, addRef]);
 
   const headerTitle = (
     <div className="flex min-w-0 flex-wrap items-center gap-2">

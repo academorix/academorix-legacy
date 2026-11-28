@@ -1,4 +1,9 @@
-import { REMOTE, type AiAwareWire, type DocSessionState } from "@academorix/collaboration";
+import {
+  REMOTE,
+  type AiAwareWire,
+  type DocSessionState,
+  type ViewWire,
+} from "@academorix/collaboration";
 import { useLiveDoc } from "@academorix/api/react";
 import type { BoardContent } from "@academorix/domain";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -46,6 +51,8 @@ export interface LiveBoard {
   peersAi: RemoteAi[];
   /** Share this member's AI cursor + drafting ids; null removes it (Stop). */
   setAiAwareness(ai: AiAwareWire | null): void;
+  /** Share the step and the part of the board in view, so others can follow; null stops it. */
+  setView(view: ViewWire | null): void;
 }
 
 export function useLiveBoard({
@@ -117,6 +124,8 @@ export function useLiveBoard({
         colour: participantColour(p.colour),
         cursor: p.cursor,
         selection: p.selection,
+        userId: p.userId,
+        view: p.view,
       })),
     [state?.peers],
   );
@@ -148,5 +157,6 @@ export function useLiveBoard({
     setAiAwareness: (ai) => {
       session?.setAwareness(cursorRef.current, [...selectionRef.current], ai);
     },
+    setView: (view) => session?.setView(view),
   };
 }

@@ -97,6 +97,8 @@ export interface CanvasHandle {
   surfaceToClient(p: Point): { x: number; y: number } | null;
   zoom(factor: number): void;
   fit(): void;
+  /** Show this part of the board (metres) as large as it fits: Follow keeps the leader's view. */
+  showRect(rect: { x: number; y: number; w: number; h: number }): void;
 }
 
 export interface BoardCanvasProps {
@@ -136,6 +138,8 @@ export interface BoardCanvasProps {
   remote?: readonly RemotePeer[];
   /** Called whenever the zoom scale changes (percent relative to fit). */
   onZoom?(percent: number): void;
+  /** The part of the board in view (metres), whenever it changes: shared so others can follow. */
+  onViewport?(rect: { x: number; y: number; w: number; h: number }): void;
   /** Context menu: right-click, long-press, or keyboard shortcut. */
   onContextMenu?(target: MenuTarget, client: { x: number; y: number }): void;
   /** Board comments (X.76): numbered pins over the board; pressing one opens its comment. */
@@ -166,6 +170,9 @@ export interface RemotePeer {
   colour: string;
   cursor: Point | null;
   selection: readonly string[];
+  userId?: string;
+  /** The step and the part of the board they have in view (Follow), once they shared it. */
+  view?: { step: number; viewport: { x: number; y: number; w: number; h: number } } | null;
 }
 
 type Draft =
@@ -243,6 +250,20 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
       onZoom(percent);
     }, [view.scale, vb, size.w, size.h, onZoom]);
 
+    // Report the part of the board in view (metres, 0.1 m), for Follow.
+    const onViewport = props.onViewport;
+    useEffect(() => {
+      if (!onViewport || !size.w || !size.h || view.scale <= 0) return;
+      const tl = screenToSurface(view, { x: 0, y: 0 });
+      const round = (n: number) => Math.round(n * 10) / 10;
+      onViewport({
+        x: round(tl.x),
+        y: round(tl.y),
+        w: round(size.w / view.scale),
+        h: round(size.h / view.scale),
+      });
+    }, [view, size.w, size.h, onViewport]);
+
     useImperativeHandle(
       ref,
       () => ({
@@ -284,6 +305,11 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
           setView((v) => zoomAt(v, { x: size.w / 2, y: size.h / 2 }, factor));
         },
         fit,
+        showRect(rect) {
+          if (rect.w <= 0 || rect.h <= 0) return;
+          manual.current = true;
+          setView(fitViewport(rect, size.w, size.h, 0));
+        },
       }),
       [view, vb, size, fit],
     );

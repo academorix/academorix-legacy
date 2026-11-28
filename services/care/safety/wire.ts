@@ -135,12 +135,37 @@ export interface ConsentStateWire {
    * time, then counts as no until it is answered again. Absent otherwise.
    */
   graceUntil?: string | null;
+  /**
+   * ACA-2584 (CTO ruling, FIG-88): who stands behind the latest decision. person (the guardian,
+   * or an adult athlete for their own kinds) | paper (staff attested the guardian's signed paper
+   * form: "Paper form on file") | paper_legacy (a decision staff recorded before the ruling,
+   * migrated with no form attached). The guardian may confirm a paper one or withdraw it.
+   */
+  basis?: "person" | "paper" | "paper_legacy";
+  /** The paper form behind a paper / paper_legacy decision; null otherwise. */
+  paperForm?: PaperFormRefWire | null;
+}
+
+/** A paper form on file, as every reader sees it: ids, version, who attested and when. */
+export interface PaperFormRefWire {
+  id: string;
+  source: "upload" | "legacy_people_link" | "legacy_guest";
+  formTemplateId: string | null;
+  formVersion: number | null;
+  /** A scan is attached (signed per read: `paperFormFileUrl`); a legacy record has none. */
+  hasFile: boolean;
+  attestedByName: string;
+  attestedAt: string;
 }
 
 export interface ConsentSetWire {
   photo: ConsentStateWire;
   video: ConsentStateWire;
   medical_sharing: ConsentStateWire;
+  /** ACA-2584: emergency medical treatment (moved here from people's link consents). */
+  emergency_treatment: ConsentStateWire;
+  /** ACA-2584: transport to fixtures (moved here from people's link consents). */
+  transport: ConsentStateWire;
   data_sharing: ConsentStateWire;
   marketing: ConsentStateWire;
   /** C9: may this athlete's data be sent to Academorix AI (opt-in). */
@@ -164,6 +189,9 @@ export interface ConsentEntryWire {
   note: string | null;
   /** The wording version the decision was given against (A9); null if unversioned or older. */
   textVersion: string | null;
+  /** ACA-2584: who stands behind the decision (see `ConsentStateWire.basis`). */
+  basis?: "person" | "paper" | "paper_legacy";
+  paperForm?: PaperFormRefWire | null;
 }
 
 export interface ConsentCenterWire {
@@ -462,17 +490,40 @@ export interface ConsentReportWire {
   /** The kinds the academy asks about (D3); the others keep their stored answers, unshown. */
   visibleKinds: string[];
   rows: ConsentReportRowWire[];
+  /**
+   * Coverage per kind over the athletes in reach (ACA-2584): `granted` counts only the person's
+   * own yes in force (guardian, or an adult athlete for their own kinds); `paper` a paper form on
+   * file, in force; `paperLegacy` a migrated staff-recorded yes with no form, in force. A report
+   * never adds them together.
+   */
   totals: {
-    photo: { granted: number; total: number };
-    video: { granted: number; total: number };
-    medical_sharing: { granted: number; total: number };
-    data_sharing: { granted: number; total: number };
-    marketing: { granted: number; total: number };
-    ai: { granted: number; total: number };
-    video_analysis: { granted: number; total: number };
-    leaderboard_name: { granted: number; total: number };
-    skills_challenges: { granted: number; total: number };
+    photo: ConsentTotalWire;
+    video: ConsentTotalWire;
+    medical_sharing: ConsentTotalWire;
+    emergency_treatment: ConsentTotalWire;
+    transport: ConsentTotalWire;
+    data_sharing: ConsentTotalWire;
+    marketing: ConsentTotalWire;
+    ai: ConsentTotalWire;
+    video_analysis: ConsentTotalWire;
+    leaderboard_name: ConsentTotalWire;
+    skills_challenges: ConsentTotalWire;
   };
+}
+
+export interface ConsentTotalWire {
+  granted: number;
+  paper: number;
+  paperLegacy: number;
+  total: number;
+}
+
+/** ACA-2584: a paper form staff put on file, as the staff answer shows it. */
+export interface PaperFormRecordedWire {
+  athleteId: string;
+  kind: string;
+  paperForm: PaperFormRefWire;
+  current: ConsentSetWire;
 }
 
 export interface EmergencyRecipientWire {

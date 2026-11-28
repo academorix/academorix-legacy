@@ -423,10 +423,24 @@ export interface GuardianDraftWire {
   phone?: string | null;
   relationship: string;
   isPrimary?: boolean;
+  /**
+   * Refused (ACA-2584, CTO ruling FIG-88): staff never record a guardian's consent. Any value
+   * answers `people_consent_staff_cannot_record`; put the signed paper form on file instead
+   * (`POST /safety/admin/consents/:athleteId/paper-forms`), or the family answers in the app.
+   */
   consents?: Record<string, boolean>;
   custodyNote?: string | null;
   canPickUp?: boolean;
   communication?: { channels: string[]; language: string };
+}
+
+/** ACA-2584: a request that carries guardian consents from staff is refused, never saved. */
+export function refuseStaffConsents(guardians: readonly { consents?: Record<string, boolean> }[]) {
+  if (guardians.some((g) => g.consents !== undefined && Object.keys(g.consents).length > 0))
+    throw coded.permissionDenied(
+      "people_consent_staff_cannot_record",
+      "Staff can't record a guardian's consent. Upload the guardian's signed paper form instead.",
+    );
 }
 
 export interface DocumentDraftWire {
@@ -479,7 +493,6 @@ function toDraft(req: CreateAthleteRequest): AthleteDraft {
           }),
       relationship: g.relationship as never,
       isPrimary: g.isPrimary,
-      consents: g.consents,
       custodyNote: g.custodyNote,
       canPickUp: g.canPickUp,
       communication: g.communication as never,
@@ -568,22 +581,14 @@ export async function placeChild(
     by,
   );
   for (const [i, g] of input.guardians.entries())
-    await linkGuardian(
-      em,
-      a.tenantID,
-      athlete.id,
-      g.resolved,
-      {
-        relationship: g.draft.relationship as never,
-        isPrimary: g.draft.isPrimary ?? i === 0,
-        consents: g.draft.consents,
-        custodyNote: g.draft.custodyNote?.trim() || null,
-        canPickUp: g.draft.canPickUp,
-        communication: g.draft.communication as never,
-        via: g.via,
-      },
-      by,
-    );
+    await linkGuardian(em, a.tenantID, athlete.id, g.resolved, {
+      relationship: g.draft.relationship as never,
+      isPrimary: g.draft.isPrimary ?? i === 0,
+      custodyNote: g.draft.custodyNote?.trim() || null,
+      canPickUp: g.draft.canPickUp,
+      communication: g.draft.communication as never,
+      via: g.via,
+    });
   const now = new Date();
   for (const d of input.documents)
     em.create(DocumentRow, {
@@ -657,6 +662,7 @@ export async function createAthleteFlow(
   a: ReturnType<typeof tenantCaller>,
   req: CreateAthleteRequest,
 ): Promise<CreateAthleteResultWire> {
+  refuseStaffConsents(req.guardians);
   const errors = validateAthleteDraft("all", toDraft(req), today());
   if (errors.length)
     throw withCode(

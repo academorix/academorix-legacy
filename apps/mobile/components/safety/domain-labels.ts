@@ -43,6 +43,14 @@ export const CONSENT_KIND_KEYS = {
     labelKey: "mobile.safety.consentKind.medical_sharing.label",
     descriptionKey: "mobile.safety.consentKind.medical_sharing.description",
   },
+  emergency_treatment: {
+    labelKey: "mobile.safety.consentKind.emergency_treatment.label",
+    descriptionKey: "mobile.safety.consentKind.emergency_treatment.description",
+  },
+  transport: {
+    labelKey: "mobile.safety.consentKind.transport.label",
+    descriptionKey: "mobile.safety.consentKind.transport.description",
+  },
   data_sharing: {
     labelKey: "mobile.safety.consentKind.data_sharing.label",
     descriptionKey: "mobile.safety.consentKind.data_sharing.description",

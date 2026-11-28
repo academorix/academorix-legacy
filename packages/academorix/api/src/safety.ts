@@ -362,7 +362,14 @@ export interface ConsentReport {
   /** The kinds the academy asks about (D3), decided by the server. */
   visibleKinds: readonly ConsentCenterKind[];
   rows: readonly ConsentReportRow[];
-  totals: Record<ConsentCenterKind, { granted: number; total: number }>;
+  /**
+   * Coverage per kind (ACA-2584): `granted` is the person's own yes in force; `paper` a paper form
+   * on file; `paperLegacy` a migrated staff-recorded yes with no form. Never add them together.
+   */
+  totals: Record<
+    ConsentCenterKind,
+    { granted: number; paper: number; paperLegacy: number; total: number }
+  >;
 }
 
 export interface AccessLogQuery {

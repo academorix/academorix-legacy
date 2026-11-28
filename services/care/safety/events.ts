@@ -59,6 +59,11 @@ export interface ConsentChangedV1 {
   /** A Consent Centre kind (`photo` … `ai`, `video_analysis`). */
   kind: string;
   granted: boolean;
+  /**
+   * ACA-2584: who stands behind the current answer: person | paper | paper_legacy. Absent from
+   * events published before the ruling (read as person).
+   */
+  basis?: string;
   occurredAt: string;
 }
 

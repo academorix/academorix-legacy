@@ -6,6 +6,7 @@ import {
   tenantColumns,
   tenantFilters,
 } from "@academorix/db";
+import type { TrialVideoConsent } from "@academorix/domain";
 import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
 
 /*
@@ -438,15 +439,7 @@ export const TrialCandidateRow = defineEntity({
     invitedAt: p.datetime().columnType("timestamptz"),
     updatedAt: p.datetime().columnType("timestamptz"),
     /** Trial-day video (video.trialDay, migration 16): the recorded consent; null = never asked. */
-    videoConsent: p
-      .json<{
-        granted: boolean;
-        givenBy: "guardian" | "trialist";
-        recordedByUserId: string;
-        recordedAt: string;
-        textVersion: string;
-      }>()
-      .nullable(),
+    videoConsent: p.json<TrialVideoConsent>().nullable(),
   },
 });
 
@@ -591,6 +584,40 @@ export const SweepScheduleRow = defineEntity({
   },
 });
 
+/**
+ * ACA-2584 (CTO ruling, FIG-88): the Consent Centre's current answer per athlete for the kinds
+ * people used to keep on guardian links (photo, emergency_treatment, transport), mirrored from
+ * safety's `consent-changed` and the guardian's own write. people never decides a consent here.
+ */
+export const AthleteConsentRow = defineEntity({
+  name: "AthleteConsentRow",
+  tableName: "athlete_consents",
+  filters: tenantFilters(),
+  properties: {
+    ...tenantColumns(),
+    athleteId: publicIdPk("athlete").fieldName("athlete_id"),
+    kind: p.text().primary(),
+    granted: p.boolean(),
+    /** person | paper | paper_legacy */
+    basis: p.text(),
+    decidedAt: p.datetime().columnType("timestamptz"),
+    byUser: publicIdRef("user").nullable(),
+    updatedAt: p.datetime().columnType("timestamptz").defaultRaw("now()"),
+  },
+});
+
+/** The academies whose staff-recorded consents were handed to the Consent Centre (once). */
+export const ConsentLegacyExportRow = defineEntity({
+  name: "ConsentLegacyExportRow",
+  tableName: "consent_legacy_exports",
+  filters: tenantFilters(),
+  properties: {
+    tenantId: publicIdPk("tenant").fieldName("tenant_id"),
+    exportedAt: p.datetime().columnType("timestamptz"),
+    rowCount: p.integer(),
+  },
+});
+
 export const PEOPLE_ENTITIES = [
   AthleteRow,
   StatusChangeRow,
@@ -613,10 +640,13 @@ export const PEOPLE_ENTITIES = [
   OfferRow,
   TenantRootRow,
   SweepScheduleRow,
+  AthleteConsentRow,
+  ConsentLegacyExportRow,
 ];
 
 export type Athlete = InferEntity<typeof AthleteRow>;
 export type GuardianLinkEntity = InferEntity<typeof GuardianLinkRow>;
+export type AthleteConsentEntity = InferEntity<typeof AthleteConsentRow>;
 export type FamilyInviteEntity = InferEntity<typeof FamilyInviteRow>;
 export type GuardianEntity = InferEntity<typeof GuardianRow>;
 export type DocumentEntity = InferEntity<typeof DocumentRow>;

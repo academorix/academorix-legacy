@@ -92,6 +92,12 @@ export interface EffectiveConsentWire {
   by: string | null;
   at: string | null;
   byName: string | null;
+  /**
+   * ACA-2584 (CTO ruling, FIG-88): who stands behind the Consent Centre's answer. person (the
+   * guardian's own) | paper ("Paper form on file", attested by staff) | paper_legacy (recorded by
+   * staff before the ruling, no form attached; waiting for the guardian). Absent: no decision.
+   */
+  basis?: "person" | "paper" | "paper_legacy";
 }
 
 export type ConsentSummaryWire = Record<string, EffectiveConsentWire>;
@@ -833,10 +839,22 @@ export interface TrialCandidateViewWire {
 
 export interface TrialVideoConsentWire {
   granted: boolean;
-  /** guardian | trialist */
+  /**
+   * guardian | trialist | paper_form. ACA-2584 (CTO ruling, FIG-88): staff never record the
+   * family's consent; `paper_form` is a signed paper form staff put on file ("Paper form on
+   * file"), which the guardian may confirm or withdraw in the family app.
+   */
   givenBy: string;
   recordedAt: string;
   valid: boolean;
+  /** The paper form behind a `paper_form` consent: a scan is attached, its form version; legacy. */
+  paperForm?: {
+    hasFile: boolean;
+    formTemplateId: string | null;
+    formVersion: number | null;
+    attestedAt: string;
+    legacy: boolean;
+  } | null;
 }
 
 export interface TrialBoardWire {

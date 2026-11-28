@@ -176,9 +176,22 @@ interface CreateLeadRequest {
   child?: { firstName: string; dateOfBirth?: string | null } | null;
   sportKey?: string | null;
   branchScopeId?: string | null;
+  /**
+   * ACA-2584 (CTO ruling, FIG-88): marketing consent is never given by staff. `true` answers
+   * `people_lead_marketing_consent_family_only`; the family gives it on the website or in the app.
+   */
   marketingConsent: boolean;
   followUpOn?: string | null;
   note?: string | null;
+}
+
+/** ACA-2584: staff may record a lead's opt-out (a stop request), never an opt-in. */
+function refuseStaffMarketingConsent(value: boolean | undefined): void {
+  if (value === true)
+    throw coded.permissionDenied(
+      "people_lead_marketing_consent_family_only",
+      "Staff can't record marketing consent. The family gives it on the website or in the app.",
+    );
 }
 
 /** `createLead`. The lead lands on its branch (when given) or the caller's top node. */
@@ -187,6 +200,7 @@ export const createLead = api(
   async (req: CreateLeadRequest): Promise<LeadViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      refuseStaffMarketingConsent(req.marketingConsent);
       const errors = validateLeadDraft(req as unknown as LeadDraft);
       if (errors.length)
         throw withCode(
@@ -295,7 +309,10 @@ interface UpdateLeadRequest {
     sourceDetail?: string | null;
     sportKey?: string | null;
     contact?: { firstName: string; lastName: string; email: string | null; phone: string | null };
-    /** Recorded on the lead's behalf (in person / phone); every change is logged. */
+    /**
+     * Only `false` (ACA-2584): staff record a stop request the person made in person or by phone;
+     * an opt-in from staff answers `people_lead_marketing_consent_family_only`. Logged on the lead.
+     */
     marketingConsent?: boolean;
   };
 }
@@ -308,6 +325,7 @@ export const updateLead = api(
       const a = tenantCaller();
       requirePermission(a, "leads.manage", null);
       const p = req.patch;
+      refuseStaffMarketingConsent(p.marketingConsent);
       if (p.followUpOn && !isIsoDate(p.followUpOn))
         throw coded.invalidArgument(
           "people_follow_up_must_be_date",

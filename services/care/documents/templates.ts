@@ -183,3 +183,33 @@ export const saveDocumentTemplate = api(
       return out;
     }),
 );
+
+/**
+ * Internal (ACA-2584, paper consent forms): does this academy have this consent form version — a
+ * template of kind `consent` and a version it has? Safety and people check the form a guardian
+ * signed on paper before staff put it on file. Answers the title only, never the body; a template
+ * of another kind, an unknown id or version answers `found: false`.
+ */
+export const consentFormVersion = api(
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/documents/consent-form-version",
+  },
+  async (req: {
+    templateId: string;
+    version: number;
+  }): Promise<{ found: boolean; title: string | null }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      fromPublicId("documentTemplate", req.templateId);
+      if (!Number.isInteger(req.version) || req.version < 1) return { found: false, title: null };
+      return withTenant(await getOrm(), a, async (em) => {
+        const t = await em.findOne(TemplateRow, { id: req.templateId });
+        if (!t || t.kind !== "consent") return { found: false, title: null };
+        const v = await em.findOne(VersionRow, { templateId: t.id, version: req.version });
+        return { found: v !== null, title: v?.title ?? null };
+      });
+    }),
+);

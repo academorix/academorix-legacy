@@ -10,6 +10,10 @@ export type ConsentCenterKind =
   | "photo"
   | "video"
   | "medical_sharing"
+  // ACA-2584 (CTO ruling, FIG-88): the two people consents that had no Consent Centre kind moved
+  // here, so the Consent Centre is the one store: emergency medical treatment, transport to fixtures.
+  | "emergency_treatment"
+  | "transport"
   | "data_sharing"
   | "marketing"
   | "ai"
@@ -23,6 +27,8 @@ export const CONSENT_CENTER_KINDS: readonly ConsentCenterKind[] = [
   "photo",
   "video",
   "medical_sharing",
+  "emergency_treatment",
+  "transport",
   "data_sharing",
   "marketing",
   "ai",
@@ -84,6 +90,16 @@ export const CONSENT_CENTER_LABELS: Record<
     label: "Medical sharing",
     description:
       "The on-duty coach may see allergies, conditions and emergency contacts during sessions.",
+  },
+  emergency_treatment: {
+    label: "Emergency treatment",
+    description:
+      "If your child is hurt or unwell and you can't be reached, staff may arrange emergency medical treatment.",
+  },
+  transport: {
+    label: "Transport to fixtures",
+    description:
+      "Your child may travel with academy staff or approved drivers to matches, tournaments and events.",
   },
   data_sharing: {
     label: "Data sharing",
@@ -259,9 +275,13 @@ export function aiConsentGranted(entries: readonly ConsentEntry[], athleteId: st
  */
 export function consentGrantCurrent(
   kind: ConsentCenterKind,
-  s: Pick<ConsentState, "granted" | "textVersion">,
+  s: Pick<ConsentState, "granted" | "textVersion"> & Pick<Partial<ConsentState>, "basis">,
 ): boolean {
   const current = consentTextVersion(kind);
+  // ACA-2584: a paper form on file counts; the academy's own form version stands in for the app
+  // wording. A legacy staff-recorded yes (no form attached) counts only for an unversioned kind;
+  // a legacy photo yes is read like an unversioned photo yes (`consentInForce`, ACA-1883).
+  if (s.basis === "paper") return s.granted;
   return s.granted && (current === null || s.textVersion === current);
 }
 
@@ -309,6 +329,10 @@ export function readUnversionedPhoto(
   policy: UnversionedPhotoPolicy,
   now: Date,
 ): ConsentState {
+  // A paper form on file is never asked again by this policy: its form version stands in for the
+  // wording (ACA-2584). A legacy staff-recorded yes (`paper_legacy`) has no wording either and is
+  // read exactly like a guardian's unversioned yes, so it is never kept longer than theirs.
+  if (s.basis === "paper") return s;
   if (!s.granted || s.at === null || (s.textVersion ?? null) !== null) return s;
   if (!policy.reask) return { ...s, askAgain: false };
   return { ...s, askAgain: true, graceUntil: unversionedPhotoGraceUntil(policy, now) };
@@ -346,6 +370,89 @@ export interface ConsentEntry {
    * without a versioned text and for decisions recorded before versions were kept.
    */
   textVersion: string | null;
+  /**
+   * ACA-2584: who stands behind the decision. `person` (default): the guardian, or an adult
+   * athlete for their own kinds. `paper`: staff attested they hold the guardian's signed paper
+   * form (`paperForm`); `by` is that staff member, never the guardian. `paper_legacy`: a decision
+   * staff recorded before the ruling, migrated with no form attached. Absent = `person`.
+   */
+  basis?: ConsentBasis;
+  /** The paper form behind a `paper` / `paper_legacy` decision; null for a person's own. */
+  paperForm?: PaperFormRef | null;
+}
+
+/** ACA-2584: who stands behind a Consent Centre decision (see `ConsentEntry.basis`). */
+export type ConsentBasis = "person" | "paper" | "paper_legacy";
+
+/** Where a paper form record came from: a staff upload, or a migrated staff-recorded decision. */
+export type PaperFormSource = "upload" | "legacy_people_link" | "legacy_guest";
+
+/** The paper form behind a decision, as every reader sees it (never the form's contents). */
+export interface PaperFormRef {
+  id: string; // cpf_…
+  source: PaperFormSource;
+  /** The academy's consent form (a documents template of kind `consent`) and its version. */
+  formTemplateId: string | null;
+  formVersion: number | null;
+  /** A scan is attached (an upload); a legacy record has none. */
+  hasFile: boolean;
+  attestedByName: string;
+  attestedAt: Iso;
+}
+
+/**
+ * ACA-2584 (CTO ruling, FIG-88): the only kinds staff may put on file from a guardian's signed
+ * paper form (photo, the two medical kinds, transport; trial video lives on the trial record).
+ * Every other kind (marketing, AI, video, video analysis, data sharing, leaderboard names, skills
+ * challenges) is never on paper and never given by staff: the server refuses it.
+ */
+export const PAPER_FORM_KINDS: readonly ConsentCenterKind[] = [
+  "photo",
+  "medical_sharing",
+  "emergency_treatment",
+  "transport",
+];
+
+export function isPaperFormKind(kind: string): kind is ConsentCenterKind {
+  return (PAPER_FORM_KINDS as readonly string[]).includes(kind);
+}
+
+/**
+ * The staff attestation a paper form is recorded with, and its version (stored on the record).
+ * Bump the version whenever the text changes.
+ */
+export const PAPER_FORM_ATTESTATION_VERSION = "2026-11-28.1";
+export const PAPER_FORM_ATTESTATION_TEXT =
+  "I hold the guardian's signed paper form for this consent, and the file I uploaded is a true scan of it.";
+
+/**
+ * How a decision counts in coverage (ACA-2584): `given` (the person's own yes, in force),
+ * `paper` (a paper form on file, in force), `paper_legacy` (a migrated staff-recorded yes, in
+ * force, waiting for the guardian), or `not_given`. Reports show the first three apart.
+ */
+export type ConsentStanding = "given" | "paper" | "paper_legacy" | "not_given";
+
+export function consentStanding(
+  kind: ConsentCenterKind,
+  s: Pick<ConsentState, "granted" | "textVersion" | "askAgain" | "graceUntil"> &
+    Pick<Partial<ConsentState>, "basis">,
+  now: Date = new Date(),
+): ConsentStanding {
+  if (!consentInForce(kind, s, now)) return "not_given";
+  if (s.basis === "paper") return "paper";
+  if (s.basis === "paper_legacy") return "paper_legacy";
+  return "given";
+}
+
+/**
+ * Does a guardian's yes need to be recorded although the latest decision is already a yes
+ * (ACA-2584)? Yes when that yes is a paper form or a legacy record: confirming it makes it the
+ * guardian's own decision. A person's own yes to the same words is not recorded again.
+ */
+export function confirmsPaper(
+  latest: (Pick<ConsentEntry, "granted"> & Pick<Partial<ConsentEntry>, "basis">) | null,
+): boolean {
+  return latest !== null && latest.granted && (latest.basis ?? "person") !== "person";
 }
 
 export interface ConsentState {
@@ -366,6 +473,13 @@ export interface ConsentState {
    * time, then counts as no until the person answers again. Absent for every other state.
    */
   graceUntil?: Iso | null;
+  /**
+   * ACA-2584: who stands behind the latest decision. `paper` / `paper_legacy` read as "Paper form
+   * on file" everywhere; the guardian may confirm it (it becomes their own) or withdraw it.
+   */
+  basis?: ConsentBasis;
+  /** The paper form behind a `paper` / `paper_legacy` decision; null otherwise. */
+  paperForm?: PaperFormRef | null;
 }
 
 export function currentConsents(
@@ -379,18 +493,29 @@ export function currentConsents(
 ): Record<ConsentCenterKind, ConsentState> {
   const out = {} as Record<ConsentCenterKind, ConsentState>;
   for (const k of CONSENT_CENTER_KINDS)
-    out[k] = { granted: false, at: null, byName: null, textVersion: null, askAgain: false };
+    out[k] = {
+      granted: false,
+      at: null,
+      byName: null,
+      textVersion: null,
+      askAgain: false,
+      basis: "person",
+      paperForm: null,
+    };
   for (const e of entries) {
     if (e.athleteId !== athleteId) continue;
     const cur = out[e.kind];
     if (cur.at === null || e.at >= cur.at) {
       const textVersion = e.textVersion ?? null;
+      const basis = e.basis ?? "person";
       out[e.kind] = {
         granted: e.granted,
         at: e.at,
         byName: e.byName,
         textVersion,
-        askAgain: e.granted && !consentGrantCurrent(e.kind, { granted: true, textVersion }),
+        askAgain: e.granted && !consentGrantCurrent(e.kind, { granted: true, textVersion, basis }),
+        basis,
+        paperForm: basis === "person" ? null : (e.paperForm ?? null),
       };
     }
   }

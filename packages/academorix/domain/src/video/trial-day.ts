@@ -41,13 +41,40 @@ const DAY = 86_400_000;
 export const TRIAL_VIDEO_CONSENT_GIVERS = ["guardian", "trialist"] as const;
 export type TrialVideoConsentGiver = (typeof TRIAL_VIDEO_CONSENT_GIVERS)[number];
 
+/**
+ * ACA-2584 (CTO ruling, FIG-88): staff never record a trial video consent as if the guardian (or
+ * the adult trialist) gave it. Staff may only put a signed paper form on file (`paper_form`): a
+ * scan in a private file slot, the academy's form version and the staff attestation. The guardian
+ * (or the adult trialist) confirms it in the family app, which makes it their own decision.
+ */
+export type TrialVideoConsentBasis = TrialVideoConsentGiver | "paper_form";
+
+/** The paper form behind a `paper_form` trial video consent (never the form's contents). */
+export interface TrialVideoPaperForm {
+  /** The scan (`consent_paper_form` file); null only for a migrated legacy record. */
+  fileId: string | null;
+  /** The academy's consent form (a documents template of kind `consent`) and its version. */
+  formTemplateId: string | null;
+  formVersion: number | null;
+  attestedByUserId: string;
+  attestedAt: string;
+  attestationVersion: string;
+  /**
+   * A consent staff recorded before the ruling, migrated with no form attached (it was recorded
+   * as the guardian's or the trialist's): asked again until the family confirms it.
+   */
+  legacy?: boolean;
+}
+
 /** What the trial record keeps about the video consent (who gave it, who recorded it, when). */
 export interface TrialVideoConsent {
   granted: boolean;
-  givenBy: TrialVideoConsentGiver;
+  givenBy: TrialVideoConsentBasis;
   recordedByUserId: string;
   recordedAt: string;
   textVersion: string;
+  /** Present when `givenBy` is `paper_form`. */
+  paperForm?: TrialVideoPaperForm | null;
 }
 
 /**
@@ -81,8 +108,18 @@ export function trialVideoConsentState(
 ): TrialVideoConsentState {
   if (!c) return "missing";
   if (c.granted !== true) return "refused";
+  // A paper form on file counts (its form version stands in for the consent text); a migrated
+  // legacy record with no form is asked again: blur, keep, never delete (ACA-2584).
+  if (c.givenBy === "paper_form") return paperFormOnFile(c.paperForm) ? "valid" : "ask_again";
   if (c.textVersion !== TRIAL_VIDEO_CONSENT_TEXT_VERSION) return "ask_again";
   return trialVideoConsentGiverError(c.givenBy, age) === null ? "valid" : "ask_again";
+}
+
+/** A paper form with its scan and the academy's form version, not a migrated legacy record. */
+export function paperFormOnFile(p: TrialVideoPaperForm | null | undefined): boolean {
+  return (
+    !!p && p.legacy !== true && !!p.fileId && !!p.formTemplateId && Number.isInteger(p.formVersion)
+  );
 }
 
 /**

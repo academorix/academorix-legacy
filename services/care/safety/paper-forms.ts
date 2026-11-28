@@ -1,0 +1,535 @@
+import {
+  CONSENT_CENTER_KINDS,
+  PAPER_FORM_ATTESTATION_VERSION,
+  confirmsPaper,
+  consentTextVersion,
+  isPaperFormKind,
+  type ConsentCenterKind,
+} from "@academorix/domain";
+import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import { api, type Header } from "encore.dev/api";
+import { documents, files } from "~encore/clients";
+
+import { can, tenantCaller } from "../../lib/authz";
+import { coded, guard } from "../../lib/errors";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
+import { readOnlyError } from "../../lib/read-only";
+import { recordAudit } from "./audit-publish";
+import { idempotencyStore } from "./cache";
+import { unversionedPhotoPolicy } from "./consent-policy";
+import {
+  athleteOr404,
+  consoleCovers,
+  isGuardianOf,
+  rememberTenant,
+  selfAthleteOf,
+  type Caller,
+  type Em,
+} from "./core";
+import { AthleteRow, ConsentRow, PaperFormRow } from "./entities";
+import { announceConsent } from "./family";
+import { getOrm } from "./orm";
+import { consentEntries, consentSet, latestConsent, paperFormRef } from "./views";
+import type { PaperFormRecordedWire } from "./wire";
+
+/*
+ * ACA-2584 (CTO ruling, 28 Nov 2026, FIG-88): staff can NEVER record a consent as if the guardian
+ * gave it. The one thing staff may do is put the guardian's SIGNED PAPER FORM on file, for photo,
+ * medical sharing, emergency treatment and transport only (PAPER_FORM_KINDS):
+ *
+ * - the scan is a private `consent_paper_form` file the staff member uploaded (attached to this
+ *   record for good, never readable through `downloadUrl` by anyone but the uploader);
+ * - the academy's consent form and the version signed (a documents template of kind `consent`);
+ * - the staff attestation ("I hold the guardian's signed paper form …",
+ *   PAPER_FORM_ATTESTATION_VERSION), with who and when.
+ *
+ * The Consent Centre row it writes says `basis: 'paper'` with the STAFF member as `by_user`; it is
+ * never a guardian row. It shows as "Paper form on file" everywhere, counts for the consent-gated
+ * features (the ruling makes paper count as on file) and is reported apart from the guardian's own
+ * yes. The guardian sees it in the Consent Centre and confirms it (`setConsent` yes: their own row)
+ * or withdraws it (`setConsent` no: effective at once). Once the guardian answered a kind in the
+ * app, staff can't put paper over it (`safety_consent_decided_by_guardian`). Marketing, AI and
+ * every other kind are never on paper (`safety_consent_kind_not_on_paper`).
+ *
+ * Who: `guardians.manage` at the athlete's node (the staff who managed guardian links); anyone else
+ * gets not_found. The audit records ids, the kind and the form version only, never the form.
+ */
+
+export const PAPER_FORM_PURPOSE = "consent_paper_form";
+
+/** Staff who may put a paper form on file for this athlete (and read one back). */
+function recordsPaper(a: Caller, scopePath: string): boolean {
+  return can(a, "guardians.manage", scopePath);
+}
+
+interface RecordPaperFormRequest {
+  idempotencyKey: Header<"Idempotency-Key">;
+  athleteId: string;
+  /** photo | medical_sharing | emergency_treatment | transport */
+  kind: string;
+  /** The scan: the caller's own clean upload of purpose `consent_paper_form`. */
+  fileId: string;
+  /** The academy's consent form (documents template of kind `consent`) and the version signed. */
+  formTemplateId: string;
+  formVersion: number;
+  /** The staff attestation was ticked … */
+  attest: boolean;
+  /** … against this wording (PAPER_FORM_ATTESTATION_VERSION). */
+  attestationVersion: string;
+}
+
+export const recordPaperConsentForm = api(
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/safety/admin/consents/:athleteId/paper-forms",
+  },
+  async (req: RecordPaperFormRequest): Promise<PaperFormRecordedWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      fromPublicId("athlete", req.athleteId);
+      if (!isPaperFormKind(req.kind))
+        throw coded.invalidArgument(
+          "safety_consent_kind_not_on_paper",
+          "Only photo, medical sharing, emergency treatment and transport consent can be put on file from a paper form.",
+        );
+      const kind: ConsentCenterKind = req.kind;
+      // A read-only academy keeps the one child-safety grant, as `setConsent` does.
+      if (a.tenantReadOnly === true && !READ_ONLY_GRANTABLE_KINDS.has(kind)) throw readOnlyError();
+      if (req.attest !== true)
+        throw coded.invalidArgument(
+          "safety_paper_form_attestation_required",
+          "Confirm that you hold the guardian's signed paper form.",
+        );
+      if (req.attestationVersion !== PAPER_FORM_ATTESTATION_VERSION)
+        throw coded.failedPrecondition(
+          "safety_paper_form_attestation_changed",
+          "The confirmation wording changed. Reload, read it and confirm again.",
+        );
+      fromPublicId("file", req.fileId);
+      fromPublicId("documentTemplate", req.formTemplateId);
+      const out = await idempotent(
+        idempotencyStore,
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "recordPaperConsentForm",
+          key: req.idempotencyKey,
+        },
+        async () => {
+          const form = await documents.consentFormVersion({
+            templateId: req.formTemplateId,
+            version: req.formVersion,
+          });
+          if (!form.found)
+            throw coded.invalidArgument(
+              "safety_paper_form_template_not_found",
+              "Choose the academy's consent form and the version the guardian signed.",
+            );
+          return withTenant(await getOrm(), a, async (em) => {
+            await rememberTenant(em, a.tenantID);
+            const x = await em.findOne(AthleteRow, { id: req.athleteId });
+            // Outside the caller's reach is indistinguishable from an unknown child.
+            if (!x || !recordsPaper(a, x.scopePath))
+              throw coded.notFound("safety_athlete_not_found", "athlete not found");
+            const entries = await consentEntries(em, [x.id]);
+            const latest = latestConsent(entries, x.id, kind);
+            if (latest !== null && (latest.basis ?? "person") === "person")
+              throw coded.failedPrecondition(
+                "safety_consent_decided_by_guardian",
+                "The guardian has answered this consent in the app. Only they can change it.",
+              );
+            const now = new Date();
+            const paperFormId = newPublicId("consentPaperForm");
+            const paper = em.create(PaperFormRow, {
+              id: paperFormId,
+              tenantId: a.tenantID,
+              athleteId: x.id,
+              kind,
+              source: "upload",
+              fileId: req.fileId,
+              formTemplateId: req.formTemplateId,
+              formVersion: req.formVersion,
+              attestedBy: a.userID,
+              attestedByName: a.displayName,
+              attestedAt: now,
+              attestationVersion: PAPER_FORM_ATTESTATION_VERSION,
+              createdAt: now,
+            });
+            em.create(ConsentRow, {
+              id: newPublicId("consentEntry"),
+              tenantId: a.tenantID,
+              athleteId: x.id,
+              kind,
+              granted: true,
+              byUser: a.userID,
+              byName: a.displayName,
+              at: now,
+              note: null,
+              textVersion: null,
+              basis: "paper",
+              paperFormId,
+              sourceRef: null,
+            });
+            await em.flush();
+            // The scan belongs to this record for good; no reader is granted (signed per read).
+            await files.attachFiles({
+              fileIds: [req.fileId],
+              ownerId: paperFormId,
+              readers: [],
+              purposes: [PAPER_FORM_PURPOSE],
+            });
+            await recordAudit(a, a.tenantID, {
+              action: "consent.paper_form_recorded",
+              scopePath: x.scopePath,
+              target: { type: "consent", id: x.id, label: kind, athleteId: x.id },
+              changes: [
+                { field: kind, before: latest?.granted ?? false, after: true, class: "internal" },
+                { field: "basis", after: "paper", class: "public" },
+                { field: "paperFormId", after: paperFormId, class: "public" },
+                { field: "formTemplateId", after: req.formTemplateId, class: "public" },
+                { field: "formVersion", after: req.formVersion, class: "public" },
+                { field: "fileId", after: req.fileId, class: "public" },
+                {
+                  field: "attestationVersion",
+                  after: PAPER_FORM_ATTESTATION_VERSION,
+                  class: "public",
+                },
+              ],
+              idempotencyKey: req.idempotencyKey,
+            });
+            const all = await consentEntries(em, [x.id]);
+            return {
+              athleteId: x.id,
+              kind,
+              paperForm: paperFormRef(paper),
+              current: consentSet(all, x.id, x, await unversionedPhotoPolicy(a.tenantID)),
+            };
+          });
+        },
+      );
+      // After the commit, the consumers follow (the feature gates read paper as on file).
+      await announceConsent(a.tenantID, out.athleteId, out.kind, out.current);
+      return out;
+    }),
+);
+
+/**
+ * A 5-minute link to a paper form's scan: the child's guardians (it is their form), or staff who
+ * may put paper forms on file for the child. Anyone else, a legacy record with no scan, or a
+ * record of another child answers not_found.
+ */
+export const paperFormFileUrl = api(
+  {
+    expose: true,
+    auth: true,
+    sensitive: true, // a signed link to a scan with a child's name and a guardian's signature
+    method: "GET",
+    path: "/safety/consents/:athleteId/paper-forms/:paperFormId/file",
+  },
+  async ({
+    athleteId,
+    paperFormId,
+  }: {
+    athleteId: string;
+    paperFormId: string;
+  }): Promise<{ url: string; expiresAt: string }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      fromPublicId("athlete", athleteId);
+      fromPublicId("consentPaperForm", paperFormId);
+      const fileId = await withTenant(await getOrm(), a, async (em) => {
+        const x = await athleteOr404(em, athleteId);
+        if (!(await mayReadPaper(em, a, x.id, x.scopePath)))
+          throw coded.notFound("safety_paper_form_not_found", "Paper form not found.");
+        const f = await em.findOne(PaperFormRow, { id: paperFormId, athleteId: x.id });
+        if (!f?.fileId)
+          throw coded.notFound("safety_paper_form_not_found", "Paper form not found.");
+        return f.fileId;
+      });
+      return files.ownedFileUrl({ fileId, ownerId: paperFormId, purpose: PAPER_FORM_PURPOSE });
+    }),
+);
+
+async function mayReadPaper(
+  em: Em,
+  a: Caller,
+  athleteId: string,
+  scopePath: string,
+): Promise<boolean> {
+  if (await isGuardianOf(em, a.userID, athleteId)) return true;
+  if ((await selfAthleteOf(em, a.userID)) === athleteId) return true;
+  return consoleCovers(a, scopePath) && recordsPaper(a, scopePath);
+}
+
+// --- legacy import (people's staff-recorded consents, guest visits) --------------------------------
+
+/** One decision people recorded before the ruling, as people exports it (ids and times only). */
+export interface LegacyConsentRow {
+  /** Unique per migrated decision (people link + kind + time); makes the import idempotent. */
+  sourceRef: string;
+  athleteId: string;
+  /** The Consent Centre kind: photo | emergency_treatment | transport. */
+  kind: string;
+  granted: boolean;
+  at: string;
+  /** Who recorded it in people: the guardian themself (`person`) or anyone else (`paper_legacy`). */
+  byUserId: string;
+  byName: string;
+  basis: "person" | "paper_legacy";
+  /** legacy_people_link | legacy_guest */
+  source: string;
+}
+
+/**
+ * Internal (people's one-off export, as the academy's system caller): bring the consents people
+ * kept before the ruling into the Consent Centre WITHOUT inventing a guardian signer. A guardian's
+ * own decision comes over as theirs (`person`, its original time). Anything staff recorded comes
+ * over as `paper_legacy`: a paper form record with no file and no form (`legacy_people_link` /
+ * `legacy_guest`), the recorder as the attester, flagged for the guardian to confirm. A legacy
+ * photo yes is read like an unversioned photo yes (asked again, ACA-1883), never longer.
+ * Idempotent (`source_ref`); an athlete safety doesn't know yet is skipped (people retries).
+ */
+export const importLegacyConsents = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/safety/consents/legacy-import" },
+  async (req: {
+    rows: LegacyConsentRow[];
+  }): Promise<{ imported: number; skipped: number; missingAthletes: number }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const rows = (req.rows ?? []).slice(0, 1000);
+      for (const r of rows) {
+        fromPublicId("athlete", r.athleteId);
+        fromPublicId("user", r.byUserId);
+      }
+      const touched = new Map<string, Set<string>>();
+      const counts = await withTenant(await getOrm(), a, async (em) => {
+        await rememberTenant(em, a.tenantID);
+        const known = new Set(
+          (
+            await em.find(AthleteRow, { id: { $in: [...new Set(rows.map((r) => r.athleteId))] } })
+          ).map((x) => x.id),
+        );
+        const done = new Set(
+          (await em.find(ConsentRow, { sourceRef: { $in: rows.map((r) => r.sourceRef) } })).flatMap(
+            (r) => (r.sourceRef ? [r.sourceRef] : []),
+          ),
+        );
+        let imported = 0;
+        let skipped = 0;
+        let missingAthletes = 0;
+        for (const r of rows) {
+          const valid =
+            (CONSENT_CENTER_KINDS as readonly string[]).includes(r.kind) &&
+            (r.basis === "person" || isPaperFormKind(r.kind)) &&
+            !Number.isNaN(Date.parse(r.at)) &&
+            (r.source === "legacy_people_link" || r.source === "legacy_guest");
+          if (!valid || done.has(r.sourceRef)) {
+            skipped++;
+            continue;
+          }
+          if (!known.has(r.athleteId)) {
+            missingAthletes++;
+            continue;
+          }
+          const at = new Date(r.at);
+          const paperFormId = r.basis === "paper_legacy" ? newPublicId("consentPaperForm") : null;
+          if (paperFormId)
+            em.create(PaperFormRow, {
+              id: paperFormId,
+              tenantId: a.tenantID,
+              athleteId: r.athleteId,
+              kind: r.kind,
+              source: r.source,
+              fileId: null,
+              formTemplateId: null,
+              formVersion: null,
+              attestedBy: r.byUserId,
+              attestedByName: r.byName,
+              attestedAt: at,
+              attestationVersion: "legacy",
+              createdAt: new Date(),
+            });
+          em.create(ConsentRow, {
+            id: newPublicId("consentEntry"),
+            tenantId: a.tenantID,
+            athleteId: r.athleteId,
+            kind: r.kind,
+            granted: r.granted,
+            byUser: r.byUserId,
+            byName: r.byName,
+            at,
+            note: null,
+            textVersion: null,
+            basis: r.basis,
+            paperFormId,
+            sourceRef: r.sourceRef,
+          });
+          done.add(r.sourceRef);
+          const kinds = touched.get(r.athleteId) ?? new Set<string>();
+          kinds.add(r.kind);
+          touched.set(r.athleteId, kinds);
+          imported++;
+        }
+        await em.flush();
+        if (imported > 0)
+          await recordAudit(a, a.tenantID, {
+            action: "consent.legacy_migrated",
+            scopePath: a.grantedPaths[0] ?? "",
+            target: { type: "consent", id: a.tenantID, label: "Legacy consents" },
+            changes: [
+              { field: "imported", after: imported, class: "public" },
+              {
+                field: "paperLegacy",
+                after: rows.filter((r) => r.basis === "paper_legacy").length,
+                class: "public",
+              },
+            ],
+          });
+        return { imported, skipped, missingAthletes };
+      });
+      // The consumers follow the current answer per touched kind (people's snapshot, community).
+      if (touched.size > 0) {
+        const policy = await unversionedPhotoPolicy(a.tenantID);
+        const current = await withTenant(await getOrm(), a, async (em) => {
+          const ids = [...touched.keys()];
+          const entries = await consentEntries(em, ids);
+          const xs = await em.find(AthleteRow, { id: { $in: ids } });
+          return xs.map((x) => ({ id: x.id, set: consentSet(entries, x.id, x, policy) }));
+        });
+        for (const c of current)
+          for (const kind of touched.get(c.id) ?? [])
+            await announceConsent(a.tenantID, c.id, kind, c.set);
+      }
+      return counts;
+    }),
+);
+
+// --- the guardian's own answer through people ---------------------------------------------------
+
+/** The kinds people forwards (its photo, medical = emergency treatment, transport). */
+const PEOPLE_KINDS: ReadonlySet<string> = new Set<ConsentCenterKind>([
+  "photo",
+  "emergency_treatment",
+  "transport",
+]);
+
+/**
+ * Internal (people's `setConsents`, ACA-2584): the guardian's OWN decision on photo, emergency
+ * treatment or transport, recorded in the Consent Centre as the CALLER's (`by_user` is always the
+ * caller; there is no field to name anyone else). people owns guardian links and has checked the
+ * caller is an active guardian of the athlete; staff never reach this (people refuses them). The
+ * same answer to the same words is not recorded again, except a yes over a paper form on file,
+ * which is the guardian confirming it (`confirmsPaper`). Each change is audited and announced.
+ */
+export const recordOwnConsents = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/safety/consents/own" },
+  async (req: {
+    athleteId: string;
+    decisions: { kind: string; granted: boolean }[];
+  }): Promise<{
+    states: {
+      kind: string;
+      granted: boolean;
+      at: string | null;
+      basis: "person" | "paper" | "paper_legacy";
+    }[];
+  }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      fromPublicId("athlete", req.athleteId);
+      const decisions = (req.decisions ?? []).filter((d) => PEOPLE_KINDS.has(d.kind));
+      if (
+        a.tenantReadOnly === true &&
+        decisions.some((d) => d.granted && !READ_ONLY_GRANTABLE_KINDS.has(d.kind))
+      )
+        throw readOnlyError();
+      const policy = await unversionedPhotoPolicy(a.tenantID);
+      const set = await withTenant(await getOrm(), a, async (em) => {
+        await rememberTenant(em, a.tenantID);
+        const x = await em.findOne(AthleteRow, { id: req.athleteId });
+        const entries = await consentEntries(em, [req.athleteId]);
+        const now = new Date();
+        for (const d of decisions) {
+          const kind = CONSENT_CENTER_KINDS.find((k) => k === d.kind);
+          if (!kind) continue;
+          const latest = latestConsent(entries, req.athleteId, kind);
+          const textVersion = consentTextVersion(kind);
+          const same =
+            latest !== null &&
+            latest.granted === d.granted &&
+            (latest.textVersion ?? null) === textVersion;
+          if (same && !confirmsPaper(latest)) continue;
+          em.create(ConsentRow, {
+            id: newPublicId("consentEntry"),
+            tenantId: a.tenantID,
+            athleteId: req.athleteId,
+            kind,
+            granted: d.granted,
+            byUser: a.userID,
+            byName: a.displayName,
+            at: now,
+            note: null,
+            textVersion,
+            basis: "person",
+            paperFormId: null,
+            sourceRef: null,
+          });
+          await recordAudit(a, a.tenantID, {
+            action: "consent.changed",
+            scopePath: x?.scopePath ?? a.grantedPaths[0] ?? "",
+            target: { type: "consent", id: req.athleteId, label: kind, athleteId: req.athleteId },
+            changes: [
+              {
+                field: kind,
+                before: latest?.granted ?? false,
+                after: d.granted,
+                class: "internal",
+              },
+              ...(confirmsPaper(latest)
+                ? [
+                    {
+                      field: "basis",
+                      before: latest?.basis ?? null,
+                      after: "person",
+                      class: "public" as const,
+                    },
+                  ]
+                : []),
+              ...(textVersion
+                ? [
+                    {
+                      field: "textVersion",
+                      before: latest?.textVersion ?? null,
+                      after: textVersion,
+                      class: "public" as const,
+                    },
+                  ]
+                : []),
+            ],
+          });
+        }
+        await em.flush();
+        const all = await consentEntries(em, [req.athleteId]);
+        return x
+          ? consentSet(all, req.athleteId, x, policy)
+          : consentSet(all, req.athleteId, undefined, policy);
+      });
+      for (const d of decisions) await announceConsent(a.tenantID, req.athleteId, d.kind, set);
+      return {
+        states: decisions.flatMap((d) => {
+          const kind = CONSENT_CENTER_KINDS.find((k) => k === d.kind);
+          if (!kind) return [];
+          const s = set[kind];
+          return [{ kind, granted: s.granted, at: s.at, basis: s.basis ?? "person" }];
+        }),
+      };
+    }),
+);
+
+/** Grants a read-only academy still takes: the child-safety kinds (lib/read-only.ts SAFETY_ALWAYS). */
+export const READ_ONLY_GRANTABLE_KINDS: ReadonlySet<string> = new Set<ConsentCenterKind>([
+  "medical_sharing",
+  "emergency_treatment",
+]);

@@ -1,0 +1,34 @@
+import { withTenant } from "@academorix/db";
+import { Subscription } from "encore.dev/pubsub";
+
+import { consentChanged, type ConsentChangedV1 } from "../../care/safety/events";
+import { basisOf, isMirroredKind, mirrorDecision } from "./consent-mirror";
+import { publishAthleteUpdated } from "./core";
+import { getOrm } from "./orm";
+
+/*
+ * ACA-2584: the Consent Centre's answers reach people's mirror (`consent-mirror.ts`) through
+ * safety's `consent-changed`: a guardian's decision, a paper form staff put on file, a
+ * withdrawal, a migrated legacy decision. Redelivery-safe (the newer decision wins; an identical
+ * one writes nothing).
+ */
+
+/** safety's `consent-changed` → the mirror, then the athlete snapshot. Exported for tests. */
+export async function onConsentChanged(msg: ConsentChangedV1): Promise<void> {
+  if (msg.version !== 1 || !isMirroredKind(msg.kind)) return;
+  const kind = msg.kind;
+  await withTenant(await getOrm(), { tenantID: msg.tenantId }, (em) =>
+    mirrorDecision(em, msg.tenantId, msg.athleteId, kind, {
+      granted: msg.granted,
+      basis: basisOf(msg.basis ?? "person"),
+      decidedAt: msg.occurredAt,
+      byUser: null,
+    }),
+  );
+  // A photo answer is part of the snapshot (development's player card, avatars, shares).
+  await publishAthleteUpdated(msg.tenantId, msg.athleteId);
+}
+
+export const _consentMirror = new Subscription(consentChanged, "people-consent-mirror", {
+  handler: onConsentChanged,
+});

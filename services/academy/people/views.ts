@@ -33,6 +33,7 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 
 import { can } from "../../lib/authz";
 import type { Viewer, ViewerKind } from "./access";
+import { basisOf, mirroredByPeopleKind, mirrorRows } from "./consent-mirror";
 import {
   AthleteRow,
   DocumentRow,
@@ -46,6 +47,7 @@ import {
   type DocumentEntity,
   type EnrollmentEntity,
   type GuardianEntity,
+  type AthleteConsentEntity,
   type GuardianLinkEntity,
   type TeamRef,
   type TransferEntity,
@@ -75,6 +77,8 @@ export const today = (now = new Date()) => toIsoDate(now);
 const iso = (d: Date | null | undefined) => (d ? d.toISOString() : null);
 
 export interface Bundle {
+  /** ACA-2584: the Consent Centre's answers mirrored per athlete (the consent readers' source). */
+  consents?: Map<string, AthleteConsentEntity[]>;
   athletes: Map<string, Athlete>;
   links: GuardianLinkEntity[];
   guardians: Map<string, GuardianEntity>;
@@ -140,7 +144,9 @@ export async function loadBundle(
   const statusChanges = opts.history
     ? await em.find(StatusChangeRow, { athleteId: { $in: ids } }, { orderBy: { at: "asc" } })
     : [];
+  const consents = await mirrorRows(em, athleteIds);
   return {
+    consents,
     athletes: new Map(athletes.map((a) => [a.id as string, a])),
     links,
     guardians: new Map(guardians.map((g) => [g.userId as string, g])),
@@ -233,16 +239,25 @@ export function enrollmentWire(e: EnrollmentEntity): EnrollmentWire {
 
 type StoredLog = Record<string, { by: string | null; at: string | null; byName?: string | null }>;
 
-export function linkDomain(l: GuardianLinkEntity): GuardianLink {
+/**
+ * A guardian link as the wire shows it. ACA-2584: its `consents` / `consentLog` are the Consent
+ * Centre's answer for the athlete (the mirror), the same on every link of the child; with nothing
+ * mirrored yet they fall back to the link's frozen history (see `snapshotPhotoConsent`).
+ */
+export function linkDomain(l: GuardianLinkEntity, mirror?: AthleteConsentEntity[]): GuardianLink {
   const log = l.consentLog as StoredLog;
   const consentLog = {} as GuardianLink["consentLog"];
   const consents = {} as GuardianLink["consents"];
+  const centre = mirroredByPeopleKind(mirror);
   for (const k of CONSENT_KINDS) {
-    consents[k] = !!l.consents[k];
-    consentLog[k] = {
-      by: (log[k]?.by ?? null) as GuardianLink["consentLog"][ConsentKind]["by"],
-      at: log[k]?.at ?? null,
-    };
+    const m = centre[k];
+    consents[k] = m ? m.granted : !!l.consents[k];
+    consentLog[k] = m
+      ? { by: m.byUser ?? null, at: m.decidedAt.toISOString() }
+      : {
+          by: (log[k]?.by ?? null) as GuardianLink["consentLog"][ConsentKind]["by"],
+          at: log[k]?.at ?? null,
+        };
   }
   return {
     athleteId: l.athleteId as GuardianLink["athleteId"],
@@ -273,7 +288,8 @@ export function guardianUserWire(g: GuardianEntity | undefined, userId: string) 
 
 export function guardianViews(b: Bundle, athleteId: string): GuardianViewWire[] {
   const a = b.athletes.get(athleteId);
-  const links = b.links.filter((l) => l.athleteId === athleteId).map(linkDomain);
+  const mirror = b.consents?.get(athleteId);
+  const links = b.links.filter((l) => l.athleteId === athleteId).map((l) => linkDomain(l, mirror));
   return orderGuardians(links).map((l) => ({
     ...l,
     communication: { channels: [...l.communication.channels], language: l.communication.language },
@@ -322,7 +338,10 @@ export function consentSummary(
   opts: { withoutWho?: boolean } = {},
 ): ConsentSummaryWire {
   const raw = b.links.filter((l) => l.athleteId === athleteId);
-  const eff = effectiveConsents(raw.map(linkDomain));
+  const eff = effectiveConsents(raw.map((l) => linkDomain(l)));
+  // ACA-2584: the Consent Centre's answer (the mirror) wins; the links are frozen history, read
+  // only while an academy's old decisions are being handed over.
+  const centre = mirroredByPeopleKind(b.consents?.get(athleteId));
   const nameOf = (by: string | null) => {
     if (!by) return null;
     for (const l of raw) {
@@ -335,10 +354,20 @@ export function consentSummary(
     return g ? `${g.firstName} ${g.lastName}` : null;
   };
   const out: ConsentSummaryWire = {};
-  for (const k of CONSENT_KINDS)
+  for (const k of CONSENT_KINDS) {
+    const m = centre[k];
+    if (m) {
+      const basis = basisOf(m.basis);
+      const by = m.byUser ?? null;
+      out[k] = opts.withoutWho
+        ? { granted: m.granted, by: null, at: null, byName: null, basis }
+        : { granted: m.granted, by, at: m.decidedAt.toISOString(), byName: nameOf(by), basis };
+      continue;
+    }
     out[k] = opts.withoutWho
       ? { granted: eff[k].granted, by: null, at: null, byName: null }
       : { granted: eff[k].granted, by: eff[k].by, at: eff[k].at, byName: nameOf(eff[k].by) };
+  }
   return out;
 }
 

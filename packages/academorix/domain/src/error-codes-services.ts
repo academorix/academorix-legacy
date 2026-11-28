@@ -1048,4 +1048,6 @@ export const SERVICE_ERROR_CODES = [
   // sample results out of development and Studio (G-15 follow-up, the operator sample purge)
   "development_at_most_keys_of_each_kind_per_call",
   "studio_at_most_boards_per_call",
+  // marketing (ACA-2584, CTO ruling FIG-88): an opt-in is never recorded by staff
+  "marketing_staff_cannot_record_opt_in",
 ] as const;

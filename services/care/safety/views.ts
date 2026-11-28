@@ -18,9 +18,12 @@ import {
   timelineSteps,
   triageDueAt,
   unversionedPhotoGraceUntil,
+  type ConsentBasis,
   type ConsentCenterKind,
   type ConsentEntry,
   type CredentialKind,
+  type PaperFormRef,
+  type PaperFormSource,
   type PickupAuthorisation,
   type PickupCode,
   type SafeguardingStatus,
@@ -54,6 +57,7 @@ import {
   ConsentRow,
   CredentialRow,
   MarkRow,
+  PaperFormRow,
   RecipientRow,
   StaffRow,
   type Athlete,
@@ -62,6 +66,7 @@ import {
   type Case,
   type Code,
   type Incident,
+  type PaperForm,
   type PickupEventEntity,
   type Recipient,
   type Staff,
@@ -164,6 +169,10 @@ export async function consentEntries(
 ): Promise<ConsentEntry[]> {
   if (athleteIds.length === 0) return [];
   const rows = await em.find(ConsentRow, { athleteId: { $in: [...athleteIds] as never[] } });
+  const forms = await paperFormsById(
+    em,
+    rows.flatMap((r) => (r.paperFormId ? [r.paperFormId] : [])),
+  );
   return rows.map((r) => ({
     id: r.id,
     athleteId: r.athleteId as never,
@@ -174,7 +183,41 @@ export async function consentEntries(
     at: iso(r.at)!,
     note: r.note ?? null,
     textVersion: r.textVersion ?? null,
+    basis: consentBasisOf(r.basis),
+    paperForm: r.paperFormId ? (forms.get(r.paperFormId) ?? null) : null,
   }));
+}
+
+/** A stored basis, read fail-closed: anything unknown is not a person's own decision. */
+export function consentBasisOf(stored: string): ConsentBasis {
+  return stored === "person" || stored === "paper" ? stored : "paper_legacy";
+}
+
+/** The paper form behind each decision, as readers see it (ids, version, who attested, when). */
+export async function paperFormsById(
+  em: Em,
+  ids: readonly string[],
+): Promise<Map<string, PaperFormRef>> {
+  const unique = [...new Set(ids)];
+  if (unique.length === 0) return new Map();
+  const rows = await em.find(PaperFormRow, { id: { $in: unique } });
+  return new Map(rows.map((f) => [f.id, paperFormRef(f)]));
+}
+
+export function paperFormRef(f: PaperForm): PaperFormRef {
+  return {
+    id: f.id,
+    source: paperFormSourceOf(f.source),
+    formTemplateId: f.formTemplateId ?? null,
+    formVersion: f.formVersion ?? null,
+    hasFile: !!f.fileId,
+    attestedByName: f.attestedByName,
+    attestedAt: f.attestedAt.toISOString(),
+  };
+}
+
+function paperFormSourceOf(stored: string): PaperFormSource {
+  return stored === "upload" || stored === "legacy_guest" ? stored : "legacy_people_link";
 }
 
 /**

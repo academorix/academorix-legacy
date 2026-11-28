@@ -14,7 +14,9 @@ import {
   trialVideoPurgeAt,
   trialVideoRetentionDays,
   trialVideoStats,
+  paperFormOnFile,
   type TrialVideoConsent,
+  type TrialVideoPaperForm,
 } from "./trial-day";
 
 /*
@@ -52,6 +54,38 @@ describe("trialVideoConsentValid", () => {
     expect(trialVideoConsentGiverError("trialist", 9)).toMatch(/guardian/);
     expect(trialVideoConsentGiverError("guardian", 20)).toMatch(/own/);
     expect(trialVideoConsentGiverError("coach", 9)).toMatch(/Say who/);
+  });
+});
+
+describe("a trial video paper form on file (ACA-2584, CTO ruling FIG-88)", () => {
+  const form: TrialVideoPaperForm = {
+    fileId: "fil_scan",
+    formTemplateId: "dtp_trial",
+    formVersion: 2,
+    attestedByUserId: "usr_desk",
+    attestedAt: "2026-11-28T09:00:00.000Z",
+    attestationVersion: "2026-11-28.1",
+  };
+  const onPaper = (p: TrialVideoPaperForm | null, granted = true) =>
+    consent({ givenBy: "paper_form", granted, paperForm: p, textVersion: "paper" });
+
+  it("counts with its scan and form version, for a child and an adult alike", () => {
+    expect(paperFormOnFile(form)).toBe(true);
+    expect(trialVideoConsentState(onPaper(form), 9)).toBe("valid");
+    expect(trialVideoConsentState(onPaper(form), 19)).toBe("valid");
+  });
+
+  it("a migrated legacy record or a form without its scan is asked again, never valid", () => {
+    expect(trialVideoConsentState(onPaper({ ...form, legacy: true, fileId: null }), 9)).toBe(
+      "ask_again",
+    );
+    expect(trialVideoConsentState(onPaper({ ...form, fileId: null }), 9)).toBe("ask_again");
+    expect(trialVideoConsentState(onPaper({ ...form, formVersion: null }), 9)).toBe("ask_again");
+    expect(trialVideoConsentState(onPaper(null), 9)).toBe("ask_again");
+  });
+
+  it("a withdrawal over a paper form is a refusal", () => {
+    expect(trialVideoConsentState(onPaper(form, false), 9)).toBe("refused");
   });
 });
 

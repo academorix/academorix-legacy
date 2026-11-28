@@ -3,6 +3,7 @@ import {
   acknowledge,
   autonomyFor,
   checkSignOff,
+  confirmsPaper,
   consentTextVersion,
   generatePickupCode,
   guardianAccessView,
@@ -589,7 +590,11 @@ export const consentCenter = api(
  * marketing, AI, video analysis, data sharing, leaderboard names and skills challenges get the
  * read-only answer, as before. (Pickup photos need no consent kind.)
  */
-const READ_ONLY_GRANTABLE: ReadonlySet<string> = new Set<ConsentCenterKind>(["medical_sharing"]);
+const READ_ONLY_GRANTABLE: ReadonlySet<string> = new Set<ConsentCenterKind>([
+  "medical_sharing",
+  // ACA-2584: emergency treatment moved here from people; it is child safety too.
+  "emergency_treatment",
+]);
 
 export const setConsent = api(
   {
@@ -646,8 +651,15 @@ export const setConsent = api(
             "safety_consent_wording_changed",
             "The consent wording changed. Reload and read it again.",
           );
-        const before = latestConsent(entries, x.id, kind)?.textVersion ?? null;
-        if (!(cur.at !== null && cur.granted === req.granted && before === textVersion)) {
+        const latest = latestConsent(entries, x.id, kind);
+        const before = latest?.textVersion ?? null;
+        // ACA-2584: a yes over a paper form on file (or a migrated staff-recorded yes) is the
+        // guardian CONFIRMING it: always recorded, as their own decision, even though the answer
+        // and the (absent) wording version look the same.
+        if (
+          confirmsPaper(latest) ||
+          !(cur.at !== null && cur.granted === req.granted && before === textVersion)
+        ) {
           await rememberCaller(em, a, asSelf ? "athlete" : "guardian");
           em.create(ConsentRow, {
             id: newPublicId("consentEntry") as never,
@@ -668,6 +680,16 @@ export const setConsent = api(
             target: { type: "consent", id: x.id, label: req.kind, athleteId: x.id },
             changes: [
               { field: req.kind, before: cur.granted, after: req.granted, class: "internal" },
+              ...(confirmsPaper(latest)
+                ? [
+                    {
+                      field: "basis",
+                      before: latest?.basis ?? null,
+                      after: "person",
+                      class: "public" as const,
+                    },
+                  ]
+                : []),
               ...(textVersion
                 ? [{ field: "textVersion", before, after: textVersion, class: "public" as const }]
                 : []),
@@ -706,6 +728,7 @@ export async function announceConsent(
       athleteId,
       kind,
       granted: state.granted,
+      basis: state.basis ?? "person",
       occurredAt: state.at,
     });
     return true;

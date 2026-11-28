@@ -1,5 +1,6 @@
 import {
   ageOn,
+  PAPER_FORM_ATTESTATION_VERSION,
   TRIAL_VIDEO_CONSENT_TEXT_VERSION,
   trialVideoOutcome,
   trialVideoConsentGiverError,
@@ -9,7 +10,7 @@ import {
 import { fromPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header } from "encore.dev/api";
-import { config } from "~encore/clients";
+import { config, documents, files } from "~encore/clients";
 
 import { can, tenantCaller } from "../../../lib/authz";
 import { guard, coded, withCode } from "../../../lib/errors";
@@ -28,11 +29,12 @@ import {
 } from "../entities";
 import { trialVideoConsentChanged } from "../events";
 import { getOrm } from "../orm";
-import type { TrialCandidateViewWire } from "../wire";
+import type { TrialCandidateViewWire, TrialVideoConsentWire } from "../wire";
 import {
   recordsVideoConsent,
   trialistConsentState,
   trialistConsentValid,
+  trialVideoConsentWire,
 } from "./trial-video-consent";
 import { auditTarget, candidateOr404, candidateView, trialReach } from "./trials";
 
@@ -62,22 +64,32 @@ interface RecordTrialVideoConsentRequest {
   idempotencyKey: Header<"Idempotency-Key">;
   candidateId: string;
   granted: boolean;
-  /** guardian | trialist */
-  givenBy: string;
   /**
-   * The consent text version the staff showed (`docs/policies/ai-consent-texts.md` B10). A grant
-   * needs the current one; a refusal or withdrawal never does.
+   * A refusal: who refused (guardian | trialist). Ignored for a yes: ACA-2584 (CTO ruling,
+   * FIG-88) staff never record the family's consent as theirs; a yes is only a paper form on file.
    */
+  givenBy: string;
+  /** Ignored since ACA-2584: a paper form carries the academy's own form version instead. */
   textVersion?: string;
+  /**
+   * A yes: the guardian's (or the adult trialist's) signed paper form — the scan (the caller's own
+   * clean `consent_paper_form` upload) and the academy's consent form version signed.
+   */
+  paperForm?: { fileId: string; formTemplateId: string; formVersion: number } | null;
+  /** The staff attestation was ticked, against PAPER_FORM_ATTESTATION_VERSION. */
+  attest?: boolean;
+  attestationVersion?: string;
 }
 
 /**
- * `recordTrialVideoConsent` — the trial registration's video consent (granted, refused or
- * withdrawn). Granting checks the giver against the trialist's age today and needs the request
- * to name the current consent text (`TRIAL_VIDEO_CONSENT_TEXT_VERSION`, the words the console
- * showed), so every stored consent traces to a text; another or no version answers
- * failed_precondition. A refusal is always accepted. Audited as `trial_booking.saved`
- * (`videoConsent`, the decision, who gave it and the text version).
+ * `recordTrialVideoConsent` — staff put the family's SIGNED PAPER FORM on file (a yes), or record a
+ * refusal or withdrawal the family made. ACA-2584 (CTO ruling, FIG-88): staff can never record the
+ * consent as if the guardian (or the trialist) gave it, so a yes needs the scan, the academy's
+ * consent form version and the attestation (`people_trial_video_paper_form_required`) and is stored
+ * as `paper_form` ("Paper form on file", valid for the feature); the guardian confirms or
+ * withdraws it themself (`setMyTrialVideoConsent`). A refusal is always accepted and publishes
+ * `trial-video-consent-changed` (video-analysis deletes the trialist's clips and stats). Audited as
+ * `trial_booking.saved` with ids, the form version and the decision only.
  */
 export const recordTrialVideoConsent = api(
   {
@@ -96,6 +108,7 @@ export const recordTrialVideoConsent = api(
           "people_say_whether_consent_was_given",
           "Say whether the consent was given",
         );
+      const paper = req.granted ? paperFormOf(req) : null;
       return idempotent(
         idempotencyStore,
         {
@@ -105,6 +118,13 @@ export const recordTrialVideoConsent = api(
           key: req.idempotencyKey,
         },
         async () => {
+          if (paper) {
+            const form = await documents.consentFormVersion({
+              templateId: paper.formTemplateId,
+              version: paper.formVersion,
+            });
+            if (!form.found) throw paperFormRequired();
+          }
           const orm = await getOrm();
           const out = await withTenant(orm, a, async (em) => {
             const { c, s, t } = await candidateOr404(em, reach, req.candidateId);
@@ -114,29 +134,53 @@ export const recordTrialVideoConsent = api(
                 "your role can't record the trial's video consent",
               );
             const now = new Date();
-            const giver = trialVideoConsentGiverError(req.givenBy, ageOn(c.child.dateOfBirth, now));
-            if (giver && (req.granted || !["guardian", "trialist"].includes(req.givenBy)))
-              throw withCode(
-                APIError.invalidArgument(giver).withDetails({
-                  fields: [{ field: "givenBy", message: giver }],
-                }),
-                "people_consent_giver_invalid_input",
+            if (!paper) {
+              const giver = trialVideoConsentGiverError(
+                req.givenBy,
+                ageOn(c.child.dateOfBirth, now),
               );
-            if (req.granted && req.textVersion !== TRIAL_VIDEO_CONSENT_TEXT_VERSION)
-              throw coded.failedPrecondition(
-                "people_consent_text_changed_reload_show_current_text",
-                "The consent text changed. Reload, show the current text and record the answer again",
-              );
+              if (giver && !["guardian", "trialist"].includes(req.givenBy))
+                throw withCode(
+                  APIError.invalidArgument(giver).withDetails({
+                    fields: [{ field: "givenBy", message: giver }],
+                  }),
+                  "people_consent_giver_invalid_input",
+                );
+            }
             const prior = c.videoConsent ?? null;
-            c.videoConsent = {
-              granted: req.granted,
-              givenBy: req.givenBy as "guardian" | "trialist",
-              recordedByUserId: a.userID,
-              recordedAt: now.toISOString(),
-              textVersion: TRIAL_VIDEO_CONSENT_TEXT_VERSION,
-            };
+            c.videoConsent = paper
+              ? {
+                  granted: true,
+                  givenBy: "paper_form",
+                  recordedByUserId: a.userID,
+                  recordedAt: now.toISOString(),
+                  textVersion: TRIAL_VIDEO_CONSENT_TEXT_VERSION,
+                  paperForm: {
+                    fileId: paper.fileId,
+                    formTemplateId: paper.formTemplateId,
+                    formVersion: paper.formVersion,
+                    attestedByUserId: a.userID,
+                    attestedAt: now.toISOString(),
+                    attestationVersion: PAPER_FORM_ATTESTATION_VERSION,
+                  },
+                }
+              : {
+                  granted: false,
+                  givenBy: req.givenBy === "trialist" ? "trialist" : "guardian",
+                  recordedByUserId: a.userID,
+                  recordedAt: now.toISOString(),
+                  textVersion: TRIAL_VIDEO_CONSENT_TEXT_VERSION,
+                };
             c.updatedAt = now;
             await em.flush();
+            // The scan belongs to this trialist's record; no reader is granted (signed per read).
+            if (paper)
+              await files.attachFiles({
+                fileIds: [paper.fileId],
+                ownerId: c.id,
+                readers: [],
+                purposes: [PAPER_FORM_PURPOSE],
+              });
             return { c, t, prior, view: candidateView(a, c, s, t, now) };
           });
           const { c, t, prior: before, view } = out;
@@ -148,28 +192,176 @@ export const recordTrialVideoConsent = api(
               {
                 field: "videoConsent",
                 before: before ? { granted: before.granted, givenBy: before.givenBy } : null,
+                after: paper
+                  ? {
+                      granted: true,
+                      givenBy: "paper_form",
+                      fileId: paper.fileId,
+                      formTemplateId: paper.formTemplateId,
+                      formVersion: paper.formVersion,
+                      attestationVersion: PAPER_FORM_ATTESTATION_VERSION,
+                    }
+                  : { granted: false, givenBy: c.videoConsent?.givenBy ?? null },
+                class: "pii",
+              },
+            ],
+            reason: paper ? "Trial video paper form put on file" : "Trial video consent refused",
+            idempotencyKey: req.idempotencyKey,
+          });
+          // A refusal / withdrawal: video-analysis deletes the trialist's clips and stats.
+          if (!paper) await publishRefusal(a.tenantID, c);
+          return view;
+        },
+      );
+    }),
+);
+
+const PAPER_FORM_PURPOSE = "consent_paper_form";
+
+function paperFormRequired() {
+  return coded.invalidArgument(
+    "people_trial_video_paper_form_required",
+    "Upload the signed paper form, choose its form version and confirm you hold it.",
+  );
+}
+
+/** The paper form a staff yes must carry (ACA-2584), checked; anything missing is refused. */
+function paperFormOf(req: RecordTrialVideoConsentRequest): {
+  fileId: string;
+  formTemplateId: string;
+  formVersion: number;
+} {
+  const p = req.paperForm;
+  if (!p || req.attest !== true || !Number.isInteger(p.formVersion)) throw paperFormRequired();
+  if (req.attestationVersion !== PAPER_FORM_ATTESTATION_VERSION)
+    throw coded.failedPrecondition(
+      "safety_paper_form_attestation_changed",
+      "The confirmation wording changed. Reload, read it and confirm again.",
+    );
+  fromPublicId("file", p.fileId);
+  fromPublicId("documentTemplate", p.formTemplateId);
+  return { fileId: p.fileId, formTemplateId: p.formTemplateId, formVersion: p.formVersion };
+}
+
+async function publishRefusal(tenantId: string, c: TrialCandidateEntity): Promise<void> {
+  await trialVideoConsentChanged.publish({
+    version: 1,
+    tenantId,
+    candidateId: c.id,
+    slotId: c.slotId,
+    granted: false,
+    occurredAt: new Date().toISOString(),
+  });
+}
+
+interface SetMyTrialVideoConsentRequest {
+  idempotencyKey: Header<"Idempotency-Key">;
+  candidateId: string;
+  granted: boolean;
+  /** The consent text version on screen (TRIAL_VIDEO_CONSENT_TEXT_VERSION); a yes needs it. */
+  textVersion?: string;
+}
+
+/**
+ * `setMyTrialVideoConsent` (ACA-2584) — the guardian who made the trial request answers the
+ * trial video consent themself, in the family app: a yes CONFIRMS a paper form on file (it becomes
+ * their own decision, against the current consent text) or gives it fresh; a no refuses or
+ * withdraws it at once (video-analysis deletes the trialist's clips and stats). Only the request's
+ * own guardian account (`registrations.guardian.userId`); anyone else answers not_found. Trials
+ * with no guardian account keep the paper form as it is.
+ */
+export const setMyTrialVideoConsent = api(
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/people/trials/candidates/:candidateId/video-consent/mine",
+  },
+  async (req: SetMyTrialVideoConsentRequest): Promise<TrialVideoConsentWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      await requireTrialDayOn(a);
+      fromPublicId("trialCandidate", req.candidateId);
+      if (typeof req.granted !== "boolean")
+        throw coded.invalidArgument(
+          "people_say_whether_consent_was_given",
+          "Say whether the consent was given",
+        );
+      if (req.granted && req.textVersion !== TRIAL_VIDEO_CONSENT_TEXT_VERSION)
+        throw coded.failedPrecondition(
+          "people_consent_text_changed_reload_show_current_text",
+          "The consent text changed. Reload, show the current text and record the answer again",
+        );
+      return idempotent(
+        idempotencyStore,
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "setMyTrialVideoConsent",
+          key: req.idempotencyKey,
+        },
+        async () => {
+          const now = new Date();
+          const out = await withTenant(await getOrm(), a, async (em) => {
+            const c = await em.findOne(
+              TrialCandidateRow,
+              { id: req.candidateId },
+              { filters: { scope: false } },
+            );
+            const reg = c?.registrationId
+              ? await em.findOne(
+                  RegistrationRow,
+                  { id: c.registrationId },
+                  { filters: { scope: false } },
+                )
+              : null;
+            if (!c || !reg || reg.guardian.userId !== a.userID)
+              throw coded.notFound("people_trial_video_not_found", NOT_FOUND);
+            // A child's consent is the guardian's; from 18 the trialist gives their own.
+            if (
+              req.granted &&
+              trialVideoConsentGiverError("guardian", ageOn(c.child.dateOfBirth, now))
+            )
+              throw coded.notFound("people_trial_video_not_found", NOT_FOUND);
+            const before = c.videoConsent ?? null;
+            c.videoConsent = {
+              granted: req.granted,
+              givenBy: "guardian",
+              recordedByUserId: a.userID,
+              recordedAt: now.toISOString(),
+              textVersion: TRIAL_VIDEO_CONSENT_TEXT_VERSION,
+            };
+            c.updatedAt = now;
+            await em.flush();
+            return { c, before, scopePath: String(c.scopePath) };
+          });
+          await recordAudit(a, a.tenantID, {
+            action: "trial_booking.saved",
+            scopePath: out.scopePath,
+            target: { type: "trial_booking", id: out.c.id, label: null },
+            changes: [
+              {
+                field: "videoConsent",
+                before: out.before
+                  ? { granted: out.before.granted, givenBy: out.before.givenBy }
+                  : null,
                 after: {
                   granted: req.granted,
-                  givenBy: req.givenBy,
+                  givenBy: "guardian",
                   textVersion: TRIAL_VIDEO_CONSENT_TEXT_VERSION,
                 },
                 class: "pii",
               },
             ],
-            reason: req.granted ? "Trial video consent recorded" : "Trial video consent refused",
+            reason: req.granted
+              ? "Trial video consent confirmed by the guardian"
+              : "Trial video consent withdrawn by the guardian",
             idempotencyKey: req.idempotencyKey,
           });
-          // A refusal / withdrawal: video-analysis deletes the trialist's clips and stats.
-          if (!req.granted)
-            await trialVideoConsentChanged.publish({
-              version: 1,
-              tenantId: a.tenantID,
-              candidateId: c.id,
-              slotId: c.slotId,
-              granted: false,
-              occurredAt: new Date().toISOString(),
-            });
-          return view;
+          if (!req.granted) await publishRefusal(a.tenantID, out.c);
+          const wire = trialVideoConsentWire(out.c, now);
+          if (!wire) throw coded.notFound("people_trial_video_not_found", NOT_FOUND);
+          return wire;
         },
       );
     }),

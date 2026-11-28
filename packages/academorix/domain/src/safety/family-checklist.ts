@@ -28,7 +28,7 @@ export interface FamilyChecklistInput {
   pendingSignatures: number;
   /** Document records for this person, by review state. */
   documents: readonly { state: "pending" | "verified" | "rejected" }[];
-  consents: Record<ConsentCenterKind, Pick<ConsentState, "at">>;
+  consents: Record<ConsentCenterKind, Pick<ConsentState, "at" | "basis">>;
   /**
    * The academy collects identity documents (module `identityDocuments`; off for pilot academies,
    * owner decision P-2). Off: an adult athlete is never asked for one (backlog U6). Defaults to on
@@ -39,12 +39,15 @@ export interface FamilyChecklistInput {
 
 /**
  * The family checklist for one child (or one adult athlete): derived from what the server already
- * holds, so it never goes stale. A consent counts as done once a decision is recorded either way.
+ * holds, so it never goes stale. A consent counts as done once the family recorded a decision
+ * either way; a paper form on file (ACA-2584) is not the family's own answer, so it stays to do
+ * until the guardian confirms or withdraws it in the Consent Centre.
  * Pickup people are for a child only; the ID document is for an adult athlete only (a staff review
  * moves it to Verified), and only where the academy collects identity documents.
  */
 export function familyChecklist(i: FamilyChecklistInput): FamilyChecklistItem[] {
-  const decided = (k: ConsentCenterKind) => i.consents[k].at !== null;
+  const decided = (k: ConsentCenterKind) =>
+    i.consents[k].at !== null && (i.consents[k].basis ?? "person") === "person";
   const own: FamilyChecklistItem | null =
     i.audience === "athlete_self"
       ? i.identityDocuments === false

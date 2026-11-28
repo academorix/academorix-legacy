@@ -13,6 +13,8 @@ const base: FamilyChecklistInput = {
     photo: none,
     video: none,
     medical_sharing: none,
+    emergency_treatment: none,
+    transport: none,
     data_sharing: none,
     marketing: none,
     ai: none,
@@ -53,6 +55,17 @@ describe("familyChecklist", () => {
       "signForms",
       "photoConsent",
     ]);
+  });
+
+  it("a paper form on file stays to do until the guardian confirms it (ACA-2584)", () => {
+    const at = "2026-11-28T10:00:00Z";
+    const photoDone = (photo: FamilyChecklistInput["consents"]["photo"]) =>
+      familyChecklist({ ...base, consents: { ...base.consents, photo } }).find(
+        (i) => i.id === "photoConsent",
+      )?.done;
+    expect(photoDone({ at, basis: "paper" })).toBe(false);
+    expect(photoDone({ at, basis: "paper_legacy" })).toBe(false);
+    expect(photoDone({ at, basis: "person" })).toBe(true);
   });
 
   it("never asks an adult athlete for an ID document where the academy does not collect them (U6)", () => {

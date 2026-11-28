@@ -12,9 +12,9 @@ import {
   type PlatformTourSlide,
 } from "@academorix/domain";
 import { ArrowDown, ArrowUp, TrashBin, TriangleExclamation } from "@gravity-ui/icons";
-import { Button, Description, Input, Label, TextArea, TextField, toast } from "@heroui/react";
+import { Button, Description, Input, Label, Link, TextArea, TextField, toast } from "@heroui/react";
 import { useMemo, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { useNavigate, useParams } from "react-router";
 
 import { Picker } from "@/components/picker";
 import { SpotIllustration } from "@/components/spot-illustration";
@@ -81,7 +81,7 @@ export function TourEditorScreen() {
     return (
       <div className="space-y-4">
         <Empty>{t("ops.tours.notFound")}</Empty>
-        <Link className="text-link hover:underline" to="/tours">
+        <Link className="text-link hover:underline" href="/tours">
           {t("ops.tours.back")}
         </Link>
       </div>
@@ -203,7 +203,7 @@ function TourEditor({
         }
         title={tourTitle(draft)}
       />
-      <Link className="inline-block text-sm text-link hover:underline" to="/tours">
+      <Link className="inline-block text-sm text-link hover:underline" href="/tours">
         {t("ops.tours.back")}
       </Link>
       {readOnly ? <p className="text-sm text-muted">{t("ops.tours.readOnly")}</p> : null}

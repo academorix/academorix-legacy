@@ -1,3 +1,4 @@
+import { InlineLink } from "@/components/land/kit/link";
 import { readPrivacyLead } from "@/lib/website/client";
 
 /**
@@ -18,12 +19,12 @@ export async function PrivacyLeadContact() {
       <p className="ld-wrap text-sm text-muted">
         <span className="font-semibold text-foreground">{contact.name}</span>
         {" · "}
-        <a
-          className="rounded-(--radius) underline underline-offset-4 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        <InlineLink
+          className="rounded-(--radius) hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           href={`mailto:${contact.email}`}
         >
           {contact.email}
-        </a>
+        </InlineLink>
       </p>
     </aside>
   );

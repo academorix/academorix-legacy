@@ -1,9 +1,8 @@
 import type { PlatformTourRecord } from "@academorix/domain";
 import { useOperatorPlatformGuides, useSeedPlatformGuides } from "@academorix/api/react";
 import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
-import { Button } from "@heroui/react";
+import { Button, Link } from "@heroui/react";
 import { useState } from "react";
-import { Link } from "react-router";
 
 import { ToneChip } from "@/components/tone-chip";
 import { useI18n } from "@/lib/i18n";
@@ -44,7 +43,10 @@ export function ToursScreen() {
       header: t("ops.tours.col.tour"),
       isRowHeader: true,
       cell: (r) => (
-        <Link className="block text-link hover:underline" to={`/tours/${encodeURIComponent(r.id)}`}>
+        <Link
+          className="block text-link hover:underline"
+          href={`/tours/${encodeURIComponent(r.id)}`}
+        >
           <span className="font-medium" dir="auto">
             {tourTitle(r)}
           </span>

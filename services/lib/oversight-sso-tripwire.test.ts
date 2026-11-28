@@ -26,9 +26,15 @@ import { describe, expect, it } from "vitest";
  *     another verb on the same path, a list beside a named-record create, is no named record);
  *   - EVERY named-record route must be declared by some such call, and EACH declaring call must
  *     call `requireFreshSsoStepUp(` inside its own parentheses: two endpoints in one file are judged
- *     apart, and a guard elsewhere in the file doesn't count.
+ *     apart, and a guard elsewhere in the file doesn't count. The guard is looked for with every
+ *     string and template literal blanked too (auth realm r4): a guard only inside a string is no
+ *     guard (the verifier's variant G).
  * A named-record path services/oversight doesn't declare fails too: either the paths changed shape
  * (update this test) or the endpoint isn't built yet (then it isn't built with the guard).
+ *
+ * Limits of a text check (for the CTO, auth realm r4): a guard inside a closure that is never
+ * called (variant H), or inside a branch that never runs (`if (false)`, variant I), still passes.
+ * Only a review or a runtime test of the endpoint catches those.
  */
 
 const repo = path.resolve(import.meta.dirname, "../..");
@@ -109,6 +115,33 @@ function stripComments(src: string): string {
   return out;
 }
 
+/**
+ * The source with every string and template literal's contents blanked (its quotes kept,
+ * positions kept, line breaks kept), so a guard named only inside a string is not seen. A template
+ * literal's `${…}` goes too: a guard there is not how an endpoint calls one, so it fails closed.
+ */
+function blankStrings(src: string): string {
+  let out = "";
+  let i = 0;
+  while (i < src.length) {
+    const c = src[i] ?? "";
+    if (c === '"' || c === "'" || c === "`") {
+      out += c;
+      i++;
+      while (i < src.length && src[i] !== c) {
+        const step = src[i] === "\\" ? 2 : 1;
+        for (let k = 0; k < step && i < src.length; k++, i++) out += src[i] === "\n" ? "\n" : " ";
+      }
+      out += src[i] ?? "";
+      i++;
+      continue;
+    }
+    out += c;
+    i++;
+  }
+  return out;
+}
+
 /** The index just past the parenthesis closing the one at `open` (strings skipped), or the end. */
 function closingParen(src: string, open: number): number {
   let depth = 0;
@@ -176,7 +209,7 @@ function namedRecordGaps(
         .map((r) => routeKey(r.verb, r.path));
       if (hits.length === 0) continue;
       for (const k of hits) found.add(k);
-      if (!/\brequireFreshSsoStepUp\s*\(/.test(call))
+      if (!/\brequireFreshSsoStepUp\s*\(/.test(blankStrings(call)))
         unguarded.push(`${verb ? routeKey(verb, p) : routeKey("*", p)} (${f.file})`);
     }
   return { missing: [...wanted].filter((k) => !found.has(k)).sort(), unguarded };
@@ -283,6 +316,22 @@ describe("the tripwire's detector (the verifier's variants, auth realm r3)", () 
     ]);
   });
 
+  it("G: a guard named only inside a string or template literal fails", () => {
+    for (const quoted of [
+      `log("requireFreshSsoStepUp(caller())");`,
+      "log('requireFreshSsoStepUp(caller())');",
+      "log(`requireFreshSsoStepUp(caller())`);",
+    ]) {
+      const source = bare(VIEW).replace(
+        "async (req) => view(req)",
+        `async (req) => {\n  ${quoted}\n  return view(req);\n}`,
+      );
+      expect(tripwireProblems(R, one(source + guarded(OPEN)))).toEqual([
+        `no requireFreshSsoStepUp: GET ${VIEW} ${FILE}`,
+      ]);
+    }
+  });
+
   it("E: services/oversight absent passes", () => {
     expect(tripwireProblems(R, null)).toEqual([]);
   });
@@ -328,6 +377,11 @@ describe("the tripwire's detector (the verifier's variants, auth realm r3)", () 
         { file: "services/oversight/b.ts", source: guarded(OPEN, "'") },
       ]),
     ).toEqual([]);
+  });
+
+  it("blanks strings, keeping their quotes, positions and line breaks", () => {
+    expect(blankStrings(`a("x(y)") + 'z' + \`q\nr\``)).toBe(`a("    ") + ' ' + \` \n \``);
+    expect(blankStrings('f("a\\"b")')).toBe('f("    ")');
   });
 
   it("strips comments without touching strings that look like them", () => {

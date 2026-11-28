@@ -1,6 +1,6 @@
 import type { AuthLevel, StepUpPurpose } from "../contracts/auth";
 import type { DeviceAuditEvent, InspectorDeviceKey } from "../contracts/field";
-import { sha256Hex } from "../core/sha256";
+import { stepUpIdFor } from "../core/step-up-id";
 
 export type { DeviceAuditEvent } from "../contracts/field";
 
@@ -260,11 +260,11 @@ export function stepUpCounts(proof: StepUpProof | null | undefined): boolean {
 /**
  * The id of the step-up a proof shows: `stp_` and 32 hex digits of the session's handle and the end
  * of its window. A new step-up moves the window's end, so each has its own id; the server can work
- * it out from its own session, and the handle itself (which revokes the session) never leaves.
+ * it out from its own step-up records (`core/step-up-id.ts`), and the handle itself (which revokes
+ * the session) never leaves.
  */
 export function stepUpIdOf(proof: StepUpProof): string {
-  const text = `academorix.oversight.step-up|${proof.sessionId ?? ""}|${proof.stepUpUntil ?? ""}`;
-  return `stp_${sha256Hex(new TextEncoder().encode(text)).slice(0, 32)}`;
+  return stepUpIdFor(proof.sessionId ?? "", proof.stepUpUntil ?? "");
 }
 
 /** A new event id made on the device: `dev_` and 16 random bytes as base64url. */

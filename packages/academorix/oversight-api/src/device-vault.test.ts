@@ -438,17 +438,26 @@ describe("the discard's audit event", () => {
     expect(refused).toEqual({ reported: 0, kept: 0 });
     expect(outbox.pendingEvents()).toEqual([]);
 
-    // End to end with the fixture: the inspector's own device key, a discard, one line.
-    const api = createFixtureOversightApi({ latencyMs: 0, authorityId: "auth_nysa" });
-    const officials = await api.demo!.listDemoOfficials();
-    const inspector = officials.find((o) => o.role === "inspector")!;
-    const colleague = officials.find((o) => o.role === "inspector" && o.id !== inspector.id)!;
+    // End to end with the fixture: the inspector's own device key, a discard under the session's
+    // own step-up answer, one line whose step-up the server finds in its records (ACA-2620).
+    const api = createFixtureOversightApi({
+      latencyMs: 0,
+      authorityId: "auth_nysa",
+      clock: () => NOW.getTime(),
+    });
+    const demo = api.demo;
+    if (!demo) throw new Error("the fixture has a demo");
+    const officials = await demo.listDemoOfficials();
+    const inspector = officials.find((o) => o.role === "inspector");
+    const colleague = officials.find((o) => o.role === "inspector" && o.id !== inspector?.id);
+    const chairman = officials.find((o) => o.role === "chairman");
+    if (!inspector || !colleague || !chairman) throw new Error("the sample has these officials");
     const storage = memoryStorage();
     await openDeviceOutbox(storage, await given(colleague.id, 3), { now: () => NOW }).put(
       "report",
       { s: 1 },
     );
-    await api.demo!.signInAs({ officialId: inspector.id, idempotencyKey: "vault-sign-in" });
+    await demo.signInAs({ officialId: inspector.id, idempotencyKey: "vault-sign-in" });
     const mine = openDeviceOutbox(
       storage,
       await importDeviceKey(await api.getInspectorDeviceKey()),
@@ -456,16 +465,23 @@ describe("the discard's audit event", () => {
         now: () => NOW,
       },
     );
-    expect(mine.discardOthers(ELEVATED)).toBe(1);
+    const { auth } = await api.getSession();
+    expect(mine.discardOthers(auth)).toBe(1);
     const send = (event: DeviceAuditEvent) =>
       api.reportDeviceEvent({ ...event, idempotencyKey: `vault-${event.clientEventId}` });
     expect(await reportPendingEvents(mine, send)).toEqual({ reported: 1, kept: 0 });
-    const chairman = officials.find((o) => o.role === "chairman")!;
-    await api.demo!.signInAs({ officialId: chairman.id, idempotencyKey: "vault-chairman" });
+    await demo.signInAs({ officialId: chairman.id, idempotencyKey: "vault-chairman" });
     const lines = (await api.listAuditEntries({ limit: 100 })).items.filter(
       (line) => line.what.key === "foreign_unsent_discarded",
     );
     expect(lines).toHaveLength(1);
-    expect(lines[0]!.what.params).toEqual({ count: 1, day: "2026-11-14", officials: colleague.id });
+    expect(lines[0]).toMatchObject({
+      what: { params: { count: 1, day: "2026-11-14" } },
+      reference: stepUpIdOf(auth),
+      officials: [{ id: colleague.id, name: colleague.name }],
+    });
+    // Verified: no `step_up_unverified` detail, and no official's id in the sentence.
+    expect(lines[0]?.detail).toBeUndefined();
+    expect(JSON.stringify(lines[0]?.what)).not.toContain(colleague.id);
   });
 });

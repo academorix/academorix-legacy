@@ -925,6 +925,8 @@ export const OVERSIGHT_TEXT_KEYS = {
     "stepped_up",
     // A device's own audit event (ACA-862): kind `inspection`.
     "foreign_unsent_discarded",
+    // Its detail when the server's records do not hold the step-up it names (ACA-2620).
+    "step_up_unverified",
   ],
   /** Every `TextRef` of the SETTINGS domain (`oversight.settings.text.<key>`). */
   settingsText: [

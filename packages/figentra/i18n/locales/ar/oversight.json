@@ -1673,6 +1673,7 @@
   "oversight.audit.text.visit_amended": "عدّل زيارة مغلقة",
   "oversight.audit.text.device_bound": "ربط جهازًا بحساب",
   "oversight.audit.text.foreign_unsent_discarded": "تجاهل عناصر غير مرسلة لمسؤول آخر من جهاز مشترك: {count, plural, zero {لا عناصر} one {عنصر واحد} two {عنصران} few {# عناصر} many {# عنصرًا} other {# عنصر}}، حُذفت في {day}، المسؤولون {officials}",
+  "oversight.audit.text.step_up_unverified": "التأكيد الذي ذكره الجهاز غير موجود في سجلاتنا، لذا فمرجعه ادعاء من الجهاز فقط",
   "oversight.audit.text.rebind_decided": "قرّر بشأن إعادة ربط جهاز",
   "oversight.audit.text.visit_rules_saved": "غيّر قواعد الزيارات",
   "oversight.audit.text.restricted_record_changed": "غيّر سجلًّا مقيّدًا",

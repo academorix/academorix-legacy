@@ -541,7 +541,12 @@ export interface DeviceAuditEvent {
   clientEventId: string;
   /** The official who discarded them: the caller's own id, else `not_found`. */
   actorId: string;
-  /** The step-up that allowed it: `stp_` and 32 hex digits of the session and its window's end. */
+  /**
+   * The step-up that allowed it: `stp_` and 32 hex digits of the session and its window's end
+   * (`core/step-up-id.ts`). The server makes it again from its own step-up records of the caller;
+   * a line whose id it does not find (or whose day is outside that session) carries the detail
+   * `step_up_unverified`, so the reference is never read as proof (ACA-2620).
+   */
   stepUpId: string;
   /** How many items were deleted (1 to 10000). */
   count: number;
@@ -579,7 +584,10 @@ export interface FieldApi {
    * another official's sealed items. Needs `can.conductInspections`. Idempotent on
    * `clientEventId`: a replay answers the first receipt with `recorded: false` and adds no line.
    * Only `DEVICE_AUDIT_EVENT_FIELDS` are taken (`invalid_argument` names any other field); an actor
-   * other than the caller, or an official outside the caller's authority, is `not_found`.
+   * other than the caller, or an official outside the caller's authority, is `not_found`. The
+   * `stepUpId` is checked against the caller's own step-up records (ACA-2620): one the server does
+   * not hold is still recorded (the items are gone either way) with the detail `step_up_unverified`.
+   * The line names the other officials (`AuditEntry.officials`), never their ids in its words.
    */
   reportDeviceEvent(input: DeviceAuditEvent & Idempotent): Promise<DeviceEventReceipt>;
   /** A visit's checklist. */

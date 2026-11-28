@@ -41,7 +41,10 @@ describe("demo-grade proofs", () => {
   });
 
   it("are defined nowhere in the shared rules folder", () => {
-    const files = sources(join(here, "checklist"), (f) => !/\.test\./.test(f));
+    const files = [
+      ...sources(join(here, "checklist"), (f) => !/\.test\./.test(f)),
+      ...sources(join(here, "enforcement"), (f) => !/\.test\./.test(f)),
+    ];
     expect(files.length).toBeGreaterThan(3);
     for (const file of files) {
       const text = readFileSync(file, "utf8");
@@ -59,7 +62,7 @@ describe("demo-grade proofs", () => {
     expect(pkg.exports["./demo-proofs"]?.["academorix-source"]).toBe(
       "./src/fixture/demo-proofs.ts",
     );
-    for (const key of [".", "./checklist", "./privacy", "./approvals", "./react"])
+    for (const key of [".", "./checklist", "./enforcement", "./privacy", "./approvals", "./react"])
       expect(pkg.exports[key]?.["academorix-source"]).not.toMatch(/demo-proofs/);
   });
 

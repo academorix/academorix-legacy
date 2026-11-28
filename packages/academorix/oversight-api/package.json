@@ -43,6 +43,11 @@
       "types": "./dist/privacy/index.d.mts",
       "default": "./dist/privacy/index.mjs"
     },
+    "./enforcement": {
+      "academorix-source": "./src/enforcement/index.ts",
+      "types": "./dist/enforcement/index.d.mts",
+      "default": "./dist/enforcement/index.mjs"
+    },
     "./checklist": {
       "academorix-source": "./src/checklist/index.ts",
       "types": "./dist/checklist/index.d.mts",

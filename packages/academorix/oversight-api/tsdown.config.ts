@@ -12,6 +12,7 @@ export default defineConfig({
     "src/device-vault/index.ts",
     "src/privacy/index.ts",
     "src/checklist/index.ts",
+    "src/enforcement/index.ts",
     "src/http/index.ts",
     "src/http/mock-server.ts",
   ],

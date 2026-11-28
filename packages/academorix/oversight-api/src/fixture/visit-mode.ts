@@ -37,6 +37,7 @@ import {
   type TimedEvent,
 } from "../checklist";
 import { ApiError } from "../core/errors";
+import { dutyOfficerAlertedOf, incidentFieldNotAccepted, incidentRouteOf } from "../enforcement";
 import { refuseAPerson } from "./academy-notes";
 import { adminOf } from "./admin-state";
 import { LOCAL_NOW, LOCAL_TODAY, type AcademyKey } from "./base";
@@ -682,19 +683,17 @@ export function visitModeFixture(rt: FixtureRuntime): VisitModeApi {
         if (!isIso(input.at)) invalid("at", "When it happened is expected.");
         const worry = input.kind === "child_safety_worry";
         if (worry) {
-          // Only the fact and the time of the report are kept: no detail of any kind is accepted.
-          if (input.note !== undefined)
-            invalid("note", "A worry about a child is not described here.", "text_not_accepted");
-          for (const field of ["actionTaken", "involved", "ageBand", "groupKey", "where"] as const)
-            if (
-              input[field] !== undefined &&
-              !(Array.isArray(input[field]) && input[field].length === 0)
-            )
-              invalid(
-                field,
-                "A worry about a child takes no detail: say only whether the report was made.",
-                "detail_not_accepted",
-              );
+          // Only the fact and the time of the report are kept: no detail of any kind is accepted (one rule with the
+          // service, `incidentFieldNotAccepted`).
+          const refused = incidentFieldNotAccepted(input);
+          if (refused)
+            invalid(
+              refused.field,
+              refused.reason === "text_not_accepted"
+                ? "A worry about a child is not described here."
+                : "A worry about a child takes no detail: say only whether the report was made.",
+              refused.reason,
+            );
         } else {
           const list = (v: unknown, from: readonly string[], field: string, max: number) => {
             if (
@@ -734,12 +733,13 @@ export function visitModeFixture(rt: FixtureRuntime): VisitModeApi {
           Date.parse(input.at) > rt.nowMs() ? at : new Date(Date.parse(input.at)).toISOString();
         // The duty officer is alerted by a record that waits in the supervisors' exceptions inbox: the measure
         // for an immediate danger, a request for help for a threat to the inspector. Nothing else alerts them.
+        const route = incidentRouteOf(input.kind);
         const e =
-          input.kind === "immediate_danger"
+          route?.dutyOfficerException === "incident_measure"
             ? addException(visit, caller, "incident_measure", {
                 measure: { state: "waiting_duty_officer" },
               })
-            : input.kind === "threat_to_inspector"
+            : route?.dutyOfficerException === "help_requested"
               ? addException(visit, caller, "help_requested")
               : undefined;
         const statutory =
@@ -813,7 +813,7 @@ export function visitModeFixture(rt: FixtureRuntime): VisitModeApi {
           kind: input.kind,
           at: deviceAt,
           receivedAt: at,
-          dutyOfficerAlerted: e !== undefined,
+          dutyOfficerAlerted: dutyOfficerAlertedOf(input.kind, e ? { exceptionId: e.id } : {}),
           ...(e?.measure ? { measure: { state: e.measure.state } } : {}),
           ...(input.kind === "child_safety_worry"
             ? {

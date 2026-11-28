@@ -129,6 +129,18 @@ Read `README.md` and `docs/specs/oversight-api.md` first.
    of one outside it is `not_found`), `getVisitExceptionCounts` counts exceptions by kind, `VisitException.detail` carries
    `proposalId` and the asked-for `reason`, and `VISIT_RULES_LIMITS` is the range of every number of `VisitRules`.
 
+16. **The server's enforcement is one pure entry** (IN-8 / OV-5, `src/enforcement/`, `@academorix/oversight-api/enforcement`;
+   BACKEND-BRIEF.md section 12): the attestation verdict at binding from App Attest, Play Integrity or WebAuthn claims
+   (`judgeAttestation`, never `ok` for a missing one; a browser stores `not_applicable`), the stamp's signed message and the
+   checks around its signature (`stampAssertionMessage`, `checkStampAssertion`: challenge, device, key id, counter;
+   `verifyDeviceAssertion` is the WebCrypto P-256 check), self-reported device proofs read one way only (`serverSignalsOf`
+   drops the phone's own attestation, `cappedAssuranceOf`), the receipt bound to its findings by SHA-256 (`checkReceipt`:
+   once, after the visit left, the list the academy saw, the session's assurance), the presence and visit rules
+   (`startRefusalOf`, `lockRefusalOf`, `inARowDecisionOf`, `attemptOutcomeOf`, `keptDeviceTimeMs`) and the routing of an
+   incident (`INCIDENT_ROUTES`: a worry about a child goes to the safeguarding desk with no detail; `dutyOfficerAlertedOf`
+   says "alerted" only when a record waits for the duty officer). `services/oversight` imports it; the fixture routes
+   incidents with it. No demo proof is reachable from it (`demo-proofs.guard.test.ts`).
+
 ## Known gaps
 
 Open work is tracked only in `REMAINING-TASKS.md` section 21 (rows 21.1, 21.2, 21.3, 21.7); this says how the package behaves today.

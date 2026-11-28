@@ -13,12 +13,19 @@ import { authAs, grant, idem, testSlug } from "../../lib/testing";
  *   - saving South's page is refused (the Setting Value's node permission on South's path).
  */
 
+/** The error's code (`permission_denied`, `not_found` …), read without a type assertion. */
+function codeOf(e: unknown): string {
+  if (typeof e === "object" && e !== null && "code" in e && typeof e.code === "string")
+    return e.code;
+  return String(e);
+}
+
 const code = async (p: Promise<unknown>) => {
   try {
     await p;
     return "ok";
   } catch (e) {
-    return (e as { code?: string }).code ?? String(e);
+    return codeOf(e);
   }
 };
 

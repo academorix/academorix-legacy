@@ -17,12 +17,19 @@ import { installTestDefinitions, provisionAcademy } from "./test-fixtures";
  *   - their own branch (and the team under it) still reads and writes as before.
  */
 
+/** The error's code (`permission_denied`, `not_found` …), read without a type assertion. */
+function codeOf(e: unknown): string {
+  if (typeof e === "object" && e !== null && "code" in e && typeof e.code === "string")
+    return e.code;
+  return String(e);
+}
+
 const code = async (p: Promise<unknown>) => {
   try {
     await p;
     return "ok";
   } catch (e) {
-    return (e as { code?: string }).code ?? String(e);
+    return codeOf(e);
   }
 };
 
@@ -133,7 +140,7 @@ describe("assertNodeWithinGrants", () => {
       assertNodeWithinGrants(north, { scope: "node", nodeId: "scp_x" }, { scopePath: path });
       return "ok";
     } catch (e) {
-      return (e as { code?: string }).code ?? String(e);
+      return codeOf(e);
     }
   };
   it("passes the granted node and anything below it", () => {

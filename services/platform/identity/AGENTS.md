@@ -82,13 +82,21 @@
   fall inside it, else `not_reauthenticated` and nothing is stamped. `AuthData.ssoStepUpAt`;
   `lib/step-up.ts` `requireFreshSsoStepUp` (the realm's `stepUp.minutes`, ten by default,
   `lib/step-up-window.ts`) guards a named-record read. It never creates a session or changes a role.
-  `services/lib/oversight-sso-tripwire.test.ts` fails once `services/oversight` has a named-record
-  endpoint without it.
+  `services/lib/oversight-sso-tripwire.test.ts` fails once `services/oversight` exists and any
+  named-record path is undeclared or its own `api(…)` call doesn't call it (comments ignored).
 - **Guests and single sign-on** (`org-sso-rule.ts`): a guest's owner or admin role, or a forbidden
   academy-level role (iam `guestForbiddenAcademyGrants`), refuses every way in, `/sso/redeem`
-  included (no early allow). Domain verify / remove is refused while it would turn an owner or admin
-  into a guest (`org-sso-lockout.ts`); tenancy refuses turning single sign-on on the same way. A
-  member of a strict organization can't set a password (`ORGANIZATION_SSO_ONLY`).
+  included (no early allow), and a realm host's child session or the console hand-off made from a
+  live session too (`heldGuestRole`, `identity_guest_role_refused`). Domain verify / remove is
+  refused while it would turn an owner or admin into a guest (`org-sso-lockout.ts`); tenancy refuses
+  turning single sign-on on the same way. Both count the organization's owners and admins and its
+  academies' holders of a guest-forbidden grant (tenancy `organizationPrivilegedMembers`), read the
+  policy uncached (`realmPolicyFresh`; unreadable = refused, `identity_sso_policy_unavailable`), and
+  check again after their commit, undoing it on a lockout, so a racing pair never both land. The daily
+  DNS re-check never drops a lapsed domain that would lock someone out: it stays verified with a
+  warning (`lapsed_protected`), owners and admins are told in-app, Ops by the log alert
+  `ops alert: sso domain lapse kept verified`, until a human acts (CTO default 3, pending
+  confirmation). A member of a strict organization can't set a password (`ORGANIZATION_SSO_ONLY`).
 - **Sign everyone out now / my realms** (`realm-support.ts`, internal): tenancy ends an
   organization's members' sessions of that organization's realms only (`org-sign-out-scope.ts`:
   authority and other realms' sessions survive; the caller's own kept unless chosen;

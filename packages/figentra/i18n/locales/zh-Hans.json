@@ -1697,6 +1697,7 @@
   "mobile.community.hold.filter": "其中含有学院不允许的词语。审核员会查看。",
   "mobile.community.hold.generic": "需要审核员批准后，其他人才能看到。",
   "mobile.community.hold.member_left": "作者已不再是成员。审核员将决定如何处理。",
+  "mobile.community.hold.image_scan": "自动照片检查标记了一张照片，或未能完成。审核员会查看。",
   "mobile.community.hold.minor_author": "18 岁以下学员发布的帖子会先由审核员检查。",
   "mobile.community.hold.pre_moderation": "本学院的每条帖子都会先由审核员检查。",
   "mobile.community.hold.reports": "其他成员举报了它，审核员正在检查。",

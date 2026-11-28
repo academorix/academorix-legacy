@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 import {
   ImageScanUnavailable,
   type ImageModerationProvider,
@@ -12,22 +14,26 @@ import {
  * as bytes to the EU endpoint (processing in the EU is disclosed; storage stays in the academy's
  * region), Vision doesn't keep it, and nothing but the verdict comes back.
  *
- * Policy: hold at POSSIBLE adult content, LIKELY violence, LIKELY racy. Children use this, so the
- * line errs towards a human look; a hold never removes anything. `spoof` and `medical` are not
- * reasons on their own (memes and first-aid photos are normal in an academy).
+ * Policy (the CTO decision): hold at LIKELY or VERY_LIKELY adult content, violence or racy. A hold
+ * never removes anything; a moderator looks. `spoof` and `medical` are not reasons on their own
+ * (memes and first-aid photos are normal in an academy).
  */
 
 export const SAFESEARCH_ENDPOINT = "https://eu-vision.googleapis.com/v1/images:annotate";
 const METADATA_TOKEN_URL =
   "http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token";
 
-export type Likelihood =
-  | "UNKNOWN"
-  | "VERY_UNLIKELY"
-  | "UNLIKELY"
-  | "POSSIBLE"
-  | "LIKELY"
-  | "VERY_LIKELY";
+/** Vision's documented likelihoods; anything else is no verdict. */
+const likelihood = z.enum([
+  "UNKNOWN",
+  "VERY_UNLIKELY",
+  "UNLIKELY",
+  "POSSIBLE",
+  "LIKELY",
+  "VERY_LIKELY",
+]);
+
+export type Likelihood = z.infer<typeof likelihood>;
 
 const RANK: Record<Likelihood, number> = {
   UNKNOWN: 0,
@@ -42,31 +48,57 @@ const RANK: Record<Likelihood, number> = {
 export const SAFESEARCH_HOLD_AT: ReadonlyArray<
   readonly ["adult" | "violence" | "racy", Likelihood]
 > = [
-  ["adult", "POSSIBLE"],
+  ["adult", "LIKELY"],
   ["violence", "LIKELY"],
   ["racy", "LIKELY"],
 ];
 
-export interface SafeSearchAnnotation {
-  adult?: Likelihood;
-  spoof?: Likelihood;
-  medical?: Likelihood;
-  violence?: Likelihood;
-  racy?: Likelihood;
-}
+/**
+ * The categories a verdict reads. `spoof` and `medical` are dropped: they never hold, so a value
+ * there that Vision doesn't document can't spoil a verdict.
+ */
+const annotationSchema = z.object({
+  adult: likelihood.optional(),
+  violence: likelihood.optional(),
+  racy: likelihood.optional(),
+});
+
+export type SafeSearchAnnotation = z.infer<typeof annotationSchema>;
 
 /**
- * The verdict for one annotation (pure, tested). An answer without an annotation, or with a value
- * Vision doesn't document, is no verdict: the caller holds.
+ * The verdict for one annotation as Vision sent it (pure, tested). An answer without an
+ * annotation, or with a value Vision doesn't document, is no verdict: the caller holds.
  */
-export function safeSearchVerdict(a: SafeSearchAnnotation | null | undefined): ImageScanVerdict {
-  if (!a) throw new ImageScanUnavailable("no_annotation");
+export function safeSearchVerdict(raw: unknown): ImageScanVerdict {
+  if (raw === null || raw === undefined) throw new ImageScanUnavailable("no_annotation");
+  const parsed = annotationSchema.safeParse(raw);
+  if (!parsed.success) throw new ImageScanUnavailable("bad_annotation");
+  const a: SafeSearchAnnotation = parsed.data;
   for (const [category, at] of SAFESEARCH_HOLD_AT) {
-    const v = a[category] ?? "UNKNOWN";
-    if (!(v in RANK)) throw new ImageScanUnavailable("bad_annotation");
-    if (RANK[v] >= RANK[at]) return { outcome: "hold", code: category };
+    if (RANK[a[category] ?? "UNKNOWN"] >= RANK[at]) return { outcome: "hold", code: category };
   }
   return { outcome: "clear", code: "clear" };
+}
+
+/** The metadata server's token answer: only what is read. */
+const tokenSchema = z.object({ access_token: z.string(), expires_in: z.unknown() });
+
+/** Vision's annotate answer: the first response's annotation, or its error. */
+const annotateSchema = z.object({
+  responses: z
+    .array(
+      z.object({ safeSearchAnnotation: z.unknown().optional(), error: z.unknown().optional() }),
+    )
+    .optional(),
+});
+
+/** A JSON body, or undefined when it isn't JSON. */
+async function jsonBody(res: Response): Promise<unknown> {
+  try {
+    return await res.json();
+  } catch {
+    return undefined;
+  }
 }
 
 type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
@@ -93,13 +125,10 @@ export function metadataToken(fetchImpl: FetchLike = fetch, timeoutMs = 3000) {
       throw new ImageScanUnavailable("auth");
     }
     if (!res.ok) throw new ImageScanUnavailable("auth");
-    const body = (await res.json().catch(() => null)) as {
-      access_token?: unknown;
-      expires_in?: unknown;
-    } | null;
-    if (!body || typeof body.access_token !== "string") throw new ImageScanUnavailable("auth");
-    const ttl = typeof body.expires_in === "number" ? body.expires_in : 300;
-    cached = { token: body.access_token, until: Date.now() + Math.max(0, ttl - 60) * 1000 };
+    const body = tokenSchema.safeParse(await jsonBody(res));
+    if (!body.success) throw new ImageScanUnavailable("auth");
+    const ttl = typeof body.data.expires_in === "number" ? body.data.expires_in : 300;
+    cached = { token: body.data.access_token, until: Date.now() + Math.max(0, ttl - 60) * 1000 };
     return cached.token;
   };
 }
@@ -141,10 +170,8 @@ export class SafeSearchProvider implements ImageModerationProvider {
     }
     // Only the status travels: Vision's message could quote the request.
     if (!res.ok) throw new ImageScanUnavailable(`http_${res.status}`);
-    const body = (await res.json().catch(() => null)) as {
-      responses?: { safeSearchAnnotation?: SafeSearchAnnotation; error?: unknown }[];
-    } | null;
-    const first = body?.responses?.[0];
+    const body = annotateSchema.safeParse(await jsonBody(res));
+    const first = body.success ? body.data.responses?.[0] : undefined;
     if (!first || first.error) throw new ImageScanUnavailable("refused");
     return safeSearchVerdict(first.safeSearchAnnotation);
   }

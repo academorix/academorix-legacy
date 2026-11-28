@@ -62,6 +62,12 @@ const system = (tenantId: string): { authData: AuthData } => ({
   authData: authAs({ tenantID: tenantId, name: "Community image check" }),
 });
 
+/** The fields of a post a decided check writes and reads. */
+export type ImageCheckTarget = Pick<
+  Post,
+  "state" | "holdReason" | "imageScan" | "imageScanCode" | "imageScannedAt"
+>;
+
 /** Whether a post with these photos starts its life waiting for a check. */
 export const needsImageScan = (media: Post["media"]): boolean =>
   media.some((m) => m.kind === "image" && !!m.fileId);
@@ -90,14 +96,14 @@ export async function checkPostImages(
   as?: CallAs,
   provider: ImageModerationProvider | null = imageModerationProvider(),
 ): Promise<ImageCheck> {
-  const fileIds = post.media.filter((m) => m.kind === "image" && m.fileId).map((m) => m.fileId!);
+  const fileIds = post.media.flatMap((m) => (m.kind === "image" && m.fileId ? [m.fileId] : []));
   if (fileIds.length === 0) return { state: "clear", code: "clear" };
   if (!provider) return { state: "failed", code: "no_provider" };
   let urls: Map<string, string>;
   try {
     const r = await files.ownedFileUrls(
       {
-        items: fileIds.map((fileId) => ({ fileId, ownerId: post.id as string })),
+        items: fileIds.map((fileId) => ({ fileId, ownerId: post.id })),
         purpose: MEDIA_PURPOSE,
         variant: MEDIA_VARIANT,
       },
@@ -109,11 +115,15 @@ export async function checkPostImages(
   }
   // Still being virus-scanned or sized: decided later. (An infected file never gets a link, so
   // its post is held when the deadline passes.)
-  if (fileIds.some((id) => !urls.has(id))) return { state: "pending", code: "not_ready" };
+  const ready = fileIds.flatMap((fileId) => {
+    const url = urls.get(fileId);
+    return url ? [{ fileId, url }] : [];
+  });
+  if (ready.length < fileIds.length) return { state: "pending", code: "not_ready" };
   const verdicts = await Promise.all(
-    fileIds.map(async (fileId) => {
+    ready.map(async ({ fileId, url }) => {
       try {
-        return await provider.scan({ fileId, load: () => download(urls.get(fileId)!) });
+        return await provider.scan({ fileId, load: () => download(url) });
       } catch (e) {
         return e instanceof ImageScanUnavailable ? e.code : "error";
       }
@@ -133,7 +143,7 @@ export async function checkPostImages(
  * (reports, child safety, consent, a leaver) keeps its own.
  */
 export function applyImageCheck(
-  p: Post,
+  p: ImageCheckTarget,
   check: ImageCheck,
   now = new Date(),
 ): { held: boolean; flagged: boolean } {
@@ -192,7 +202,7 @@ export async function sweepImageScans(
     );
     if (decision.state === "pending") continue;
     const applied = await withTenant(orm, { tenantID: tenantId }, async (em) => {
-      const p = await em.findOne(PostRow, { id: row.id as never });
+      const p = await em.findOne(PostRow, { id: row.id });
       if (!p || p.imageScan !== "pending") return null;
       let r = { held: false, flagged: false };
       if (decision.state === "skipped") {
@@ -241,7 +251,7 @@ export async function afterFlagged(
   const notices: Notice[] = [
     {
       kind: "moderation_needed",
-      recipientUserIds: await moderatorIds(p.authorUserId as string, p.scopePath, as),
+      recipientUserIds: await moderatorIds(p.authorUserId, p.scopePath, as),
       dedupe: `${p.id}:image_scan`,
       data: { targetType: "post", targetId: p.id },
     },
@@ -249,7 +259,7 @@ export async function afterFlagged(
   if (heldNow)
     notices.push({
       kind: "post_held",
-      recipientUserIds: [p.authorUserId as string],
+      recipientUserIds: [p.authorUserId],
       dedupe: `${p.id}:image_scan`,
       data: { postId: p.id },
     });

@@ -106,9 +106,16 @@ is idempotent.) It makes, in that project:
 | tf-deploy | `roles/artifactregistry.writer` | the `academorix-scan` repository only |
 | tf-deploy | custom `academorixBucketIamAdmin` (get / get+set IAM policy) | the care-files bucket only |
 | tf-deploy | `roles/storage.objectAdmin` | the state bucket only |
-| tf-plan | `roles/run.viewer` on the `academorix-scan` service (resource-level), `roles/iam.serviceAccountViewer` on `academorix-scan@`, custom `academorixBucketIamView` on the care-files bucket, `roles/storage.objectViewer` on the state bucket | read-only |
+| tf-deploy | custom `academorixServiceEnable` (`serviceusage.services.enable`, `.get`, `.list`, `serviceusage.operations.get`) | project: Terraform turns on the APIs the services call (`infra/gcp-app/vision-api.tf`: Cloud Vision for the community photo check, ACA-987). Service Usage takes no per-API condition, so this is the narrowest grant; it has no `disable` |
+| tf-plan | `roles/run.viewer` on the `academorix-scan` service (resource-level), `roles/iam.serviceAccountViewer` on `academorix-scan@`, custom `academorixBucketIamView` on the care-files bucket, custom `academorixServiceView` (`serviceusage.services.get`, `.list`) on the project, `roles/storage.objectViewer` on the state bucket | read-only |
 
 **No project-wide Cloud Run role** for either identity: Encore's own services live in the same project.
+
+**The Service Usage roles (ACA-987, 28 Nov).** `infra/gcp-app/vision-api.tf` turns on the Cloud Vision API
+(SafeSearch, called by Encore's own service account; `images:annotate` needs no other role). A project that
+was bootstrapped before this needs the two Service Usage roles first: rerun the same bootstrap command
+(idempotent; only the two roles and their bindings are new) before the next apply, or that apply stops at
+`google_project_service.vision` with a `serviceusage.services.enable` permission error.
 
 **The scanner service is created by the bootstrap, not by CI** (CTO ruling 27 Nov). Creating a Cloud Run
 service is checked on the project (the service has no name yet to bind to), and Cloud Run takes no

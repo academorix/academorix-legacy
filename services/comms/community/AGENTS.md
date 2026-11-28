@@ -21,8 +21,11 @@
   neutral `ImageModerationProvider` (`image-scan/`). Google Cloud Vision SafeSearch on GCP (signed
   with the service's own GCP identity: no key, no secret), AWS Rekognition replaces it after the AWS
   move by adding an adapter and a registry line; the fake in test and local work. A scan **only
-  holds** (`holdReason: "image_scan"`) for a moderator: never remove, delete or ban from a scan. A
+  holds** (`holdReason: "image_scan"`) for a moderator: never remove, delete or ban from a scan.
+  SafeSearch holds at LIKELY or VERY_LIKELY adult, violence or racy (`SAFESEARCH_HOLD_AT`). A
   scan that can't finish holds too (no provider here, or no verdict 30 minutes after posting).
+  The Vision API is enabled in the app project by `infra/gcp-app` (`vision-api.tf`, applied by CI),
+  never by hand.
   Until a published post's photos pass, they are signed for nobody (`imageScanPending`). Only the
   derived EXIF-free copy is sent, as bytes, to the EU endpoint; audit, logs and notices carry
   value-free codes (`adult`, `no_provider`, `http_403`), never a provider label, score or message.

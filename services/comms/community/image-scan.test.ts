@@ -11,6 +11,8 @@ import {
   applyImageCheck,
   checkPostImages,
   IMAGE_SCAN_DEADLINE_MS,
+  type ImageCheck,
+  type ImageCheckTarget,
   sweepDecision,
   sweepImageScans,
 } from "./image-scan";
@@ -47,16 +49,20 @@ async function photo(who: AuthData, ready = true) {
 
 async function makeReady(who: AuthData, fileId: string) {
   await withTenant(await filesOrm(), who, async (em) => {
-    const row = await em.findOneOrFail(FileRow, { id: fileId as never });
+    const row = await em.findOneOrFail(FileRow, { id: fileId });
     row.status = "clean";
     row.variants = ["256", "1024"];
   });
 }
 
 const row = async (postId: string) =>
-  withTenant(await getOrm(), W.headCoach, (em) =>
-    em.findOneOrFail(PostRow, { id: postId as never }),
-  );
+  withTenant(await getOrm(), W.headCoach, (em) => em.findOneOrFail(PostRow, { id: postId }));
+
+/** The world's academy, which every sweep here runs for. */
+function tenantOf(a: AuthData): string {
+  if (!a.tenantID) throw new Error("the test world's head coach has no tenant");
+  return a.tenantID;
+}
 
 const photoPost = (fileIds: string[]) =>
   post(W.headCoach, W.u10.path, { body: "Training", fileIds, noAthletesConfirmed: true });
@@ -123,7 +129,7 @@ describe("photos not ready yet", () => {
     const before = await community.communityPost({ postId: created.id }, as(W.guardian));
     expect(before.media[0]?.url ?? null).toBeNull();
 
-    await sweepImageScans(W.headCoach.tenantID!);
+    await sweepImageScans(tenantOf(W.headCoach));
     expect((await row(created.id)).imageScan).toBe("clear");
     const after = await community.communityPost({ postId: created.id }, as(W.guardian));
     expect(after.media[0]?.url).toBeTruthy();
@@ -138,11 +144,11 @@ describe("photos not ready yet", () => {
     expect(p0.state).toBe("published");
 
     // Inside the deadline: left for the next sweep.
-    await sweepImageScans(W.headCoach.tenantID!, new Date(p0.createdAt.getTime() + 60_000));
+    await sweepImageScans(tenantOf(W.headCoach), new Date(p0.createdAt.getTime() + 60_000));
     expect((await row(created.id)).imageScan).toBe("pending");
 
     await sweepImageScans(
-      W.headCoach.tenantID!,
+      tenantOf(W.headCoach),
       new Date(p0.createdAt.getTime() + IMAGE_SCAN_DEADLINE_MS + 60_000),
     );
     const p = await row(created.id);
@@ -163,14 +169,13 @@ describe("photos not ready yet", () => {
 });
 
 describe("pure rules", () => {
-  const base = () =>
-    ({
-      state: "published",
-      holdReason: null,
-      imageScan: "pending",
-      imageScanCode: null,
-      imageScannedAt: null,
-    }) as unknown as Parameters<typeof applyImageCheck>[0];
+  const base = (): ImageCheckTarget => ({
+    state: "published",
+    holdReason: null,
+    imageScan: "pending",
+    imageScanCode: null,
+    imageScannedAt: null,
+  });
 
   it("applyImageCheck only ever holds", () => {
     const clear = base();
@@ -184,11 +189,11 @@ describe("pure rules", () => {
     expect(applyImageCheck(flagged, { state: "held", code: "violence" }).held).toBe(true);
     expect([flagged.state, flagged.holdReason]).toEqual(["held", "image_scan"]);
 
-    const reported = { ...base(), state: "held", holdReason: "child_safety" } as typeof flagged;
+    const reported: ImageCheckTarget = { ...base(), state: "held", holdReason: "child_safety" };
     applyImageCheck(reported, { state: "failed", code: "no_provider" });
     expect(reported.holdReason).toBe("child_safety");
 
-    const premod = { ...base(), state: "held", holdReason: "pre_moderation" } as typeof flagged;
+    const premod: ImageCheckTarget = { ...base(), state: "held", holdReason: "pre_moderation" };
     applyImageCheck(premod, { state: "held", code: "adult" });
     expect(premod.holdReason).toBe("image_scan");
 
@@ -199,7 +204,7 @@ describe("pure rules", () => {
 
   it("sweepDecision: gone posts are skipped, a late pending check fails", () => {
     const createdAt = new Date("2026-11-26T10:00:00Z");
-    const pending = { state: "pending" as const, code: "not_ready" };
+    const pending: ImageCheck = { state: "pending", code: "not_ready" };
     expect(sweepDecision({ state: "removed", mediaPurgedAt: null, createdAt }, null).state).toBe(
       "skipped",
     );
@@ -223,15 +228,19 @@ describe("pure rules", () => {
     expect(chooseImageModeration({ type: "production", cloud: "aws" })).toBeNull();
   });
 
-  it("SafeSearch thresholds", () => {
-    expect(safeSearchVerdict({ adult: "POSSIBLE" })).toEqual({ outcome: "hold", code: "adult" });
+  it("SafeSearch thresholds: likely or very likely adult, violence or racy holds", () => {
+    expect(safeSearchVerdict({ adult: "LIKELY" })).toEqual({ outcome: "hold", code: "adult" });
+    expect(safeSearchVerdict({ adult: "VERY_LIKELY" }).code).toBe("adult");
+    expect(
+      safeSearchVerdict({ adult: "POSSIBLE", violence: "POSSIBLE", racy: "POSSIBLE" }),
+    ).toEqual({ outcome: "clear", code: "clear" });
     expect(safeSearchVerdict({ adult: "UNLIKELY", violence: "LIKELY" }).code).toBe("violence");
     expect(
       safeSearchVerdict({ racy: "POSSIBLE", medical: "VERY_LIKELY", spoof: "LIKELY" }),
     ).toEqual({ outcome: "clear", code: "clear" });
     expect(safeSearchVerdict({ racy: "VERY_LIKELY" }).code).toBe("racy");
     expect(() => safeSearchVerdict(undefined)).toThrow(ImageScanUnavailable);
-    expect(() => safeSearchVerdict({ adult: "MAYBE" as never })).toThrow(ImageScanUnavailable);
+    expect(() => safeSearchVerdict({ adult: "MAYBE" })).toThrow(ImageScanUnavailable);
   });
 });
 
@@ -250,13 +259,15 @@ describe("SafeSearch adapter (no network)", () => {
       },
     });
     expect(await provider.scan(image)).toEqual({ outcome: "hold", code: "adult" });
-    expect(calls[0]!.url).toContain("eu-vision.googleapis.com");
-    const sent = JSON.parse(String(calls[0]!.init!.body)) as {
-      requests: { image: { content: string; source?: unknown } }[];
-    };
-    expect(sent.requests[0]!.image.content).toBe(Buffer.from([1, 2, 3]).toString("base64"));
-    expect(sent.requests[0]!.image.source).toBeUndefined();
-    expect((calls[0]!.init!.headers as Record<string, string>).authorization).toBe("Bearer tok");
+    const [call] = calls;
+    expect(call?.url).toContain("eu-vision.googleapis.com");
+    // The bytes go inline, never as a link.
+    const sent: unknown = JSON.parse(String(call?.init?.body));
+    expect(sent).toMatchObject({
+      requests: [{ image: { content: Buffer.from([1, 2, 3]).toString("base64") } }],
+    });
+    expect(sent).not.toMatchObject({ requests: [{ image: { source: expect.anything() } }] });
+    expect(new Headers(call?.init?.headers).get("authorization")).toBe("Bearer tok");
   });
 
   it("a refusal or an error answer is unavailable, with only a code", async () => {

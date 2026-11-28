@@ -1,15 +1,17 @@
 import { fromPublicId, newPublicId, withGlobal, withTenant } from "@academorix/db";
 import type { MikroORM } from "@mikro-orm/postgresql";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 
+import { auditRecorded } from "../../platform/audit/events";
 import { CLEARED_EMAIL, CLEARED_NAME } from "./hire-contact-retention-rule";
 import { noteHirerTenant, purgeHirerContacts } from "./hire-contact-retention";
 import { getOrm } from "./orm";
 
 /*
  * Hirer-contact retention (V7, ACA-749; CTO decision 26 Nov 2026): an outside hirer's name, email and phone are cleared
- * 24 months after the hire ends, by a daily job whose first run is a dry run that only counts; the booking, the series,
- * the quote and every amount stay. Rows are seeded directly (invented people only) so the clocks can be set in the past.
+ * 24 months after the hire ends (a quote naming no hire: 24 months after it was made), by a daily job whose first run
+ * is a dry run that only counts; the booking, the series, the quote and every amount stay, and the audit records the
+ * counts, never a value. Rows are seeded directly (invented people only) so the clocks can be set in the past.
  */
 
 const DAY = 86_400_000;
@@ -27,10 +29,24 @@ const HIRER = {
   phone: "+971 50 000 0000",
 };
 
-/** A quote (sponsorship unless `endsAt` names a hire window) in `status`, last changed `updatedAt`. */
+/** Every audit line published while this file runs (the real publish still runs). */
+const published = vi.spyOn(auditRecorded, "publish");
+const clearedLines = (tenantId: string) =>
+  published.mock.calls
+    .map(([e]) => e)
+    .filter((e) => e.action === "hire.contacts_cleared" && e.tenantId === tenantId);
+
+/** The one row a lookup by id answers; a missing row fails the test here. */
+function only<T>(rows: T[]): T {
+  const [r] = rows;
+  if (r === undefined) throw new Error("expected one row, found none");
+  return r;
+}
+
+/** A quote (sponsorship unless `endsAt` names a hire window) in `status`, made (and last changed) `createdAt`. */
 const seedQuote = (
   tenantId: string,
-  o: { status: string; updatedAt: Date; validUntil: Date; endsAt?: Date },
+  o: { status: string; createdAt: Date; validUntil: Date; endsAt?: Date },
 ) =>
   withTenant(orm, { tenantID: tenantId }, async (em) => {
     await noteHirerTenant(em);
@@ -61,8 +77,8 @@ const seedQuote = (
         HIRER.phone,
         t,
         t,
-        o.updatedAt,
-        o.updatedAt,
+        o.createdAt,
+        o.createdAt,
       ],
     );
     return id;
@@ -133,66 +149,72 @@ const seedSeries = (tenantId: string, createdAt: Date) =>
   });
 
 const quote = (tenantId: string, id: string) =>
-  withTenant(orm, { tenantID: tenantId }, async (em) => {
-    const [r] = await em.execute<
-      {
-        hirer_name: string;
-        hirer_email: string;
-        hirer_organisation: string | null;
-        hirer_phone: string | null;
-        status: string;
-        number: string;
-        version: number;
-        totals: unknown;
-        lines: unknown;
-        updated_at: Date;
-      }[]
-    >(
-      `SELECT hirer_name, hirer_email, hirer_organisation, hirer_phone, status, number, version, totals, lines,
-              updated_at
-         FROM hire_quotes WHERE id = ?::uuid`,
-      [fromPublicId("hireQuote", id)],
-    );
-    return r!;
-  });
+  withTenant(orm, { tenantID: tenantId }, async (em) =>
+    only(
+      await em.execute<
+        {
+          hirer_name: string;
+          hirer_email: string;
+          hirer_organisation: string | null;
+          hirer_phone: string | null;
+          status: string;
+          number: string;
+          version: number;
+          totals: unknown;
+          lines: unknown;
+          updated_at: Date;
+        }[]
+      >(
+        `SELECT hirer_name, hirer_email, hirer_organisation, hirer_phone, status, number, version, totals, lines,
+                updated_at
+           FROM hire_quotes WHERE id = ?::uuid`,
+        [fromPublicId("hireQuote", id)],
+      ),
+    ),
+  );
 
 const booking = (tenantId: string, id: string) =>
-  withTenant(orm, { tenantID: tenantId }, async (em) => {
-    const [r] = await em.execute<
-      {
-        customer_name: string;
-        customer_email: string | null;
-        customer_phone: string | null;
-        quote: unknown;
-        deposit_minor: number;
-        version: number;
-      }[]
-    >(
-      `SELECT customer_name, customer_email, customer_phone, quote, deposit_minor, version
-         FROM facility_bookings WHERE id = ?::uuid`,
-      [fromPublicId("facilityBooking", id)],
-    );
-    return r!;
-  });
+  withTenant(orm, { tenantID: tenantId }, async (em) =>
+    only(
+      await em.execute<
+        {
+          customer_name: string;
+          customer_email: string | null;
+          customer_phone: string | null;
+          quote: unknown;
+          deposit_minor: number;
+          version: number;
+        }[]
+      >(
+        `SELECT customer_name, customer_email, customer_phone, quote, deposit_minor, version
+           FROM facility_bookings WHERE id = ?::uuid`,
+        [fromPublicId("facilityBooking", id)],
+      ),
+    ),
+  );
 
 const series = (tenantId: string, id: string) =>
-  withTenant(orm, { tenantID: tenantId }, async (em) => {
-    const [r] = await em.execute<
-      { customer_name: string; customer_email: string | null; deposit_minor: number }[]
-    >(
-      `SELECT customer_name, customer_email, deposit_minor FROM facility_hire_series WHERE id = ?::uuid`,
-      [fromPublicId("hireSeries", id)],
-    );
-    return r!;
-  });
+  withTenant(orm, { tenantID: tenantId }, async (em) =>
+    only(
+      await em.execute<
+        { customer_name: string; customer_email: string | null; deposit_minor: number }[]
+      >(
+        `SELECT customer_name, customer_email, deposit_minor FROM facility_hire_series WHERE id = ?::uuid`,
+        [fromPublicId("hireSeries", id)],
+      ),
+    ),
+  );
 
 const dryRunsRecorded = () =>
-  withGlobal(orm, async (em) => {
-    const [r] = await em.execute<{ n: number }[]>(
-      "SELECT count(*)::int AS n FROM hire_contact_retention_runs WHERE dry_run",
-    );
-    return r!.n;
-  });
+  withGlobal(
+    orm,
+    async (em) =>
+      only(
+        await em.execute<{ n: number }[]>(
+          "SELECT count(*)::int AS n FROM hire_contact_retention_runs WHERE dry_run",
+        ),
+      ).n,
+  );
 
 describe("hirer-contact retention", () => {
   type Seeded =
@@ -207,49 +229,63 @@ describe("hirer-contact retention", () => {
     | "oldSeries"
     | "liveSeries"
     | "otherOld";
-  const ids = {} as Record<Seeded, string>;
+  let ids: Record<Seeded, string>;
 
   beforeAll(async () => {
     orm = await getOrm();
-    ids.oldClosed = await seedQuote(A, {
+    const oldClosed = await seedQuote(A, {
       status: "declined",
-      updatedAt: ago(26),
+      createdAt: ago(26),
       validUntil: ago(25),
     });
-    ids.recentClosed = await seedQuote(A, {
+    const recentClosed = await seedQuote(A, {
       status: "accepted",
-      updatedAt: ago(23),
+      createdAt: ago(23),
       validUntil: ago(22),
     });
-    ids.stillValid = await seedQuote(A, {
+    // made long ago but still open to its hirer: never cleared under the hirer's eyes
+    const stillValid = await seedQuote(A, {
       status: "sent",
-      updatedAt: ago(40),
+      createdAt: ago(40),
       validUntil: ahead(10),
     });
-    ids.abandoned = await seedQuote(A, {
+    const abandoned = await seedQuote(A, {
       status: "viewed",
-      updatedAt: ago(30),
-      validUntil: ago(25),
+      createdAt: ago(30),
+      validUntil: ago(29),
     });
-    // accepted long ago for a hire that ended only 20 months ago: waits for the hire's end
-    ids.hireNotOver = await seedQuote(A, {
+    // made long ago for a hire that ended only 20 months ago: waits for the hire's end
+    const hireNotOver = await seedQuote(A, {
       status: "accepted",
-      updatedAt: ago(30),
+      createdAt: ago(30),
       validUntil: ago(29),
       endsAt: ago(20),
     });
-    ids.oldBooking = await seedBooking(A, ago(25));
-    ids.recentBooking = await seedBooking(A, ago(23));
-    ids.memberBooking = await seedBooking(A, ago(30), { kind: "member" });
-    ids.oldSeries = await seedSeries(A, ago(36));
-    await seedBooking(A, ago(30), { seriesId: ids.oldSeries });
-    ids.liveSeries = await seedSeries(A, ago(36));
-    await seedBooking(A, ago(10), { seriesId: ids.liveSeries });
-    ids.otherOld = await seedQuote(B, {
+    const oldBooking = await seedBooking(A, ago(25));
+    const recentBooking = await seedBooking(A, ago(23));
+    const memberBooking = await seedBooking(A, ago(30), { kind: "member" });
+    const oldSeries = await seedSeries(A, ago(36));
+    await seedBooking(A, ago(30), { seriesId: oldSeries });
+    const liveSeries = await seedSeries(A, ago(36));
+    await seedBooking(A, ago(10), { seriesId: liveSeries });
+    const otherOld = await seedQuote(B, {
       status: "expired",
-      updatedAt: ago(27),
+      createdAt: ago(27),
       validUntil: ago(27),
     });
+    ids = {
+      oldClosed,
+      recentClosed,
+      stillValid,
+      abandoned,
+      hireNotOver,
+      oldBooking,
+      recentBooking,
+      memberBooking,
+      oldSeries,
+      liveSeries,
+      otherOld,
+    };
   });
 
   it("the first run is a dry run: it counts the backlog and clears nothing, even when asked to clear", async () => {
@@ -267,6 +303,9 @@ describe("hirer-contact retention", () => {
     expect((await booking(A, ids.oldBooking)).customer_email).toBe(HIRER.email);
     expect((await series(A, ids.oldSeries)).customer_name).toBe(HIRER.name);
     expect(await dryRunsRecorded()).toBeGreaterThanOrEqual(1);
+    // a dry run changes nothing, so it writes no audit line
+    expect(clearedLines(A)).toEqual([]);
+    expect(clearedLines(B)).toEqual([]);
   });
 
   it("after the dry run, clears name, email and phone 24 months after the hire, and keeps the booking and amounts", async () => {
@@ -306,6 +345,26 @@ describe("hirer-contact retention", () => {
     });
   });
 
+  it("the audit records the counts per academy, by the system, never a value", async () => {
+    const [line, ...more] = clearedLines(A);
+    expect(more).toEqual([]);
+    expect(line).toMatchObject({
+      tenantId: A,
+      actor: { userId: null, role: "system" },
+      target: { type: "settings", id: "hire_contact_retention" },
+    });
+    // A: the old closed and the abandoned quote; the old booking and the old series' occurrence; the old series
+    expect(line?.changes).toEqual([
+      { field: "quotesCleared", after: 2, class: "internal" },
+      { field: "bookingsCleared", after: 2, class: "internal" },
+      { field: "seriesCleared", after: 1, class: "internal" },
+    ]);
+    const text = JSON.stringify(line);
+    for (const value of [HIRER.name, HIRER.email, HIRER.phone, "Invented Club"])
+      expect(text).not.toContain(value);
+    expect(clearedLines(B)).toHaveLength(1);
+  });
+
   it("never touches a hire that ended under 24 months ago, a quote still valid, a live series or a member's hire", async () => {
     for (const id of [ids.recentClosed, ids.stillValid, ids.hireNotOver]) {
       const q = await quote(A, id);
@@ -320,26 +379,36 @@ describe("hirer-contact retention", () => {
   it("sweeps each academy inside its own tenant, and a second run clears nothing more", async () => {
     expect((await quote(B, ids.otherOld)).hirer_name).toBe(CLEARED_NAME);
     // academy B cannot read A's rows (RLS): the sweep ran per tenant, never as a bypass
-    const seen = await withTenant(orm, { tenantID: B }, async (em) => {
-      const [r] = await em.execute<{ n: number }[]>(
-        "SELECT count(*)::int AS n FROM hire_quotes WHERE id = ?::uuid",
-        [fromPublicId("hireQuote", ids.oldClosed)],
-      );
-      return r!.n;
-    });
+    const seen = await withTenant(
+      orm,
+      { tenantID: B },
+      async (em) =>
+        only(
+          await em.execute<{ n: number }[]>(
+            "SELECT count(*)::int AS n FROM hire_quotes WHERE id = ?::uuid",
+            [fromPublicId("hireQuote", ids.oldClosed)],
+          ),
+        ).n,
+    );
     expect(seen).toBe(0);
     const again = await purgeHirerContacts({});
     expect(again).toMatchObject({ dryRun: false, quotes: 0, bookings: 0, series: 0 });
+    // nothing cleared, so no further audit line
+    expect(clearedLines(A)).toHaveLength(1);
+    expect(clearedLines(B)).toHaveLength(1);
   });
 
   it("remembers an academy once, by id only", async () => {
-    const n = await withGlobal(orm, async (em) => {
-      const [r] = await em.execute<{ n: number }[]>(
-        "SELECT count(*)::int AS n FROM hire_known_tenants WHERE tenant_id = ?::uuid",
-        [fromPublicId("tenant", A)],
-      );
-      return r!.n;
-    });
+    const n = await withGlobal(
+      orm,
+      async (em) =>
+        only(
+          await em.execute<{ n: number }[]>(
+            "SELECT count(*)::int AS n FROM hire_known_tenants WHERE tenant_id = ?::uuid",
+            [fromPublicId("tenant", A)],
+          ),
+        ).n,
+    );
     expect(n).toBe(1);
   });
 });

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   bookingContactDue,
+  clearedAuditChanges,
   contactCutoff,
   HIRE_CONTACT_RETENTION_MONTHS,
   quoteClockStart,
@@ -40,66 +41,54 @@ describe("contactCutoff", () => {
 });
 
 describe("quote clock", () => {
-  const closed = (status: string, closedMonths: number, endsMonths: number | null = null) => ({
-    status,
-    updatedAt: monthsAgo(closedMonths),
-    validUntil: monthsAgo(closedMonths - 1),
-    endsAt: endsMonths === null ? null : monthsAgo(endsMonths),
+  /** A quote made `createdMonths` ago, open a week, naming a hire that ended `endsMonths` ago (or none). */
+  const quote = (createdMonths: number, endsMonths: number | null = null) => {
+    const createdAt = monthsAgo(createdMonths);
+    return {
+      createdAt,
+      validUntil: new Date(createdAt.getTime() + 7 * 86_400_000),
+      endsAt: endsMonths === null ? null : monthsAgo(endsMonths),
+    };
+  };
+
+  it("a quote naming no hire counts from its created date (the CTO decision), not a day sooner", () => {
+    const q = quote(25);
+    expect(quoteClockStart(q).getTime()).toBe(q.createdAt.getTime());
+    expect(quoteContactDue(q, NOW)).toBe(true);
+    expect(quoteContactDue(quote(23), NOW)).toBe(false);
+    expect(quoteContactDue(quote(24, null), monthsAgo(0, 1))).toBe(false);
   });
 
-  it("clears a closed quote 24 months after it closed, not a day sooner", () => {
-    for (const s of ["accepted", "declined", "expired", "replaced"]) {
-      expect(quoteContactDue(closed(s, 25), NOW), s).toBe(true);
-      expect(quoteContactDue(closed(s, 23), NOW), s).toBe(false);
-    }
+  it("a quote naming a hire counts from the hire's end (from hire end)", () => {
+    // made 30 months ago for a hire that ended only 20 months ago: not yet
+    const notOver = quote(30, 20);
+    expect(quoteClockStart(notOver).getTime()).toBe(notOver.endsAt?.getTime());
+    expect(quoteContactDue(notOver, NOW)).toBe(false);
+    // the same kind of hire, ended 25 months ago: due
+    expect(quoteContactDue(quote(30, 25), NOW)).toBe(true);
   });
 
-  it("waits for the end of the hire a quote names (from hire end)", () => {
-    // accepted 30 months ago for a hire that ended only 20 months ago: not yet
-    expect(quoteContactDue(closed("accepted", 30, 20), NOW)).toBe(false);
-    // the same hire ended 25 months ago: due
-    expect(quoteContactDue(closed("accepted", 30, 25), NOW)).toBe(true);
-  });
-
-  it("an expired quote settled late counts from the end of its validity", () => {
-    const q = {
-      status: "expired",
-      updatedAt: monthsAgo(1),
-      validUntil: monthsAgo(25),
+  it("a quote still inside its validity is never cleared, however old its clock", () => {
+    const stillOpen = {
+      createdAt: monthsAgo(40),
+      validUntil: new Date(NOW.getTime() + 86_400_000),
       endsAt: null,
     };
-    expect(quoteClockStart(q)?.getTime()).toBe(q.validUntil.getTime());
-    expect(quoteContactDue(q, NOW)).toBe(true);
+    expect(quoteContactDue(stillOpen, NOW)).toBe(false);
+  });
+});
+
+describe("the audit line", () => {
+  it("carries the three counts and nothing else", () => {
+    expect(clearedAuditChanges({ quotes: 2, bookings: 1, series: 0 })).toEqual([
+      { field: "quotesCleared", after: 2, class: "internal" },
+      { field: "bookingsCleared", after: 1, class: "internal" },
+      { field: "seriesCleared", after: 0, class: "internal" },
+    ]);
   });
 
-  it("an open quote counts from the end of its validity; one still valid never runs out", () => {
-    for (const status of ["draft", "sent", "viewed"]) {
-      const abandoned = {
-        status,
-        updatedAt: monthsAgo(30),
-        validUntil: monthsAgo(25),
-        endsAt: null,
-      };
-      const valid = {
-        status,
-        updatedAt: monthsAgo(40),
-        validUntil: new Date(NOW.getTime() + 86_400_000),
-        endsAt: null,
-      };
-      expect(quoteContactDue(abandoned, NOW), status).toBe(true);
-      expect(quoteContactDue(valid, NOW), status).toBe(false);
-    }
-  });
-
-  it("an unknown status is never cleared", () => {
-    expect(
-      quoteClockStart({
-        status: "other",
-        updatedAt: monthsAgo(60),
-        validUntil: monthsAgo(60),
-        endsAt: null,
-      }),
-    ).toBeNull();
+  it("is not written when nothing was cleared", () => {
+    expect(clearedAuditChanges({ quotes: 0, bookings: 0, series: 0 })).toEqual([]);
   });
 });
 

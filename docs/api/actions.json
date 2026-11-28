@@ -29446,7 +29446,9 @@
    "guards": [],
    "risk": null,
    "idempotency": "none",
-   "audit": [],
+   "audit": [
+    "hire.contacts_cleared"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,

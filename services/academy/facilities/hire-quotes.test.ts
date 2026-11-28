@@ -1036,7 +1036,7 @@ describe("hire income: quotes", () => {
         "SELECT count(*)::int AS n FROM hire_known_tenants WHERE tenant_id = ?::uuid",
         [fromPublicId("tenant", w.tenantId)],
       );
-      return r!.n;
+      return r?.n;
     });
     expect(n).toBe(1);
   });

@@ -179,7 +179,7 @@ function walk(value: unknown, c: PublicCatalogue): unknown {
  */
 export function applyCatalogue<T>(doc: T, catalogue: PublicCatalogue | null): T {
   const priced = withBookPlanPrices(doc, planPrices(catalogue));
-  return catalogue ? (walk(priced, catalogue) as T) : priced;
+  return (catalogue ? walk(priced, catalogue) : priced) as T;
 }
 
 const reportedTokens = new Set<string>();

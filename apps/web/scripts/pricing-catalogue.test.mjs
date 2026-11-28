@@ -233,6 +233,55 @@ test("plan cards take their prices from the price book, whatever the dataset typ
   assert.equal(withBookPlanPrices(own, prices), own);
 });
 
+// ACA-2366: when the catalogue endpoint answers, its amounts (what a checkout charges) lie over the
+// code book; a currency it leaves out keeps the book's amount.
+test("the catalogue's plan amounts lie over the price book, the book fills the rest (ACA-2366)", async () => {
+  const { planPrices, withBookPlanPrices } = await import("../lib/marketing/prices/plans.ts");
+  const at = new Date();
+  const codeBook = planPrices(null, at).pro;
+  const amount = (amountMinor) => ({ amountMinor, formatted: "" });
+  const catalogue = {
+    plans: [
+      {
+        id: "pro",
+        monthly: { AED: amount(511_00) },
+        // 12 × AED 425: a per-month yearly price; SAR 12.01 does not split into whole months.
+        yearly: { AED: amount(5100_00), SAR: amount(12_01) },
+        athleteOverage: { AED: amount(9_00) },
+      },
+    ],
+    addOns: [],
+    usage: [],
+    packs: [],
+    foundingOffers: [],
+  };
+  const pro = planPrices(catalogue, at).pro;
+  assert.equal(pro.monthly.AED, 511_00, "the catalogue's monthly amount");
+  assert.equal(pro.yearly.AED, 425_00, "the catalogue's year, per month");
+  assert.equal(pro.overage.AED, 9_00, "the catalogue's extra-athlete amount");
+  assert.equal(
+    pro.monthly.SAR,
+    codeBook.monthly.SAR,
+    "a currency the catalogue leaves out: the book",
+  );
+  assert.equal(
+    pro.yearly.SAR,
+    codeBook.yearly.SAR,
+    "a year that does not split into months: the book",
+  );
+  const card = {
+    id: "pro",
+    limits: "",
+    monthly: { ...codeBook.monthly },
+    yearly: { ...codeBook.yearly },
+    overage: { ...codeBook.overage },
+  };
+  const out = withBookPlanPrices({ plans: [card] }, planPrices(catalogue, at)).plans[0];
+  assert.equal(out.monthly.AED, 511_00);
+  assert.equal(out.yearly.AED, 425_00);
+  assert.equal(out.overage.AED, 9_00);
+});
+
 // Owner decisions of 15 Nov: add-on prices are read from the price book (never typed into a
 // document), the own domain is the same priced add-on on every plan, and no price says "before VAT".
 test("add-on cards carry no typed price: the components read the price book", () => {

@@ -71,7 +71,7 @@ export function planPrices(
   const table = priceTable(catalogue, at);
   const when = at ?? new Date();
   const out: Record<string, PlanPrices> = {};
-  for (const id of ACADEMY_PLAN_IDS as readonly AcademyPlanId[]) {
+  for (const id of ACADEMY_PLAN_IDS) {
     out[id] = {
       monthly: { ...table[`plan.${id}.month`] },
       yearly: yearlyFromBook(id, when),
@@ -125,15 +125,16 @@ const isPlanCard = (node: Record<string, unknown>): boolean =>
 /**
  * `value` with every plan card's price tables taken from the price book (`planPrices`). The same
  * object back when nothing differs, so a document seeded from the book comes back untouched.
+ * Typed `unknown` in and out: the caller (`applyCatalogue`) owns the document's type.
  */
-export function withBookPlanPrices<T>(value: T, prices: Record<string, PlanPrices>): T {
+export function withBookPlanPrices(value: unknown, prices: Record<string, PlanPrices>): unknown {
   if (Array.isArray(value)) {
     let out: unknown[] | null = null;
     value.forEach((v, i) => {
       const n = withBookPlanPrices(v, prices);
       if (n !== v) (out ??= [...value])[i] = n;
     });
-    return (out ?? value) as T;
+    return out ?? value;
   }
   if (!isRecord(value)) return value;
   const node = isPlanCard(value) ? bookPlanCard(value, prices) : value;
@@ -147,5 +148,5 @@ export function withBookPlanPrices<T>(value: T, prices: Record<string, PlanPrice
     const n = withBookPlanPrices(v, prices);
     if (n !== v) (out ??= { ...node })[k] = n;
   }
-  return (out ?? value) as T;
+  return out ?? value;
 }

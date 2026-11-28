@@ -695,10 +695,13 @@ export const submitMyStaffPhoto = api(
 export const submitOwnStaffPhoto = (a: Caller, id: string, idempotencyKey: string) =>
   submit(a, id, idempotencyKey);
 
-async function submit(a: Caller, id: string, idempotencyKey: string): Promise<string> {
-  await checkOwnUpload(a, id);
-  const orm = await getOrm();
-  const { staffId } = await withTenant(orm, a, async (em) => {
+/**
+ * The caller's own active staff record here, made if they have none yet (a first photo; the
+ * caller's staff role was checked with iam first). Used by `submit` and by a reuse, which names
+ * the record in its consent row before the copy (staff-photo-reuse.ts, ACA-1473).
+ */
+export async function ownStaffRecordFor(a: Caller): Promise<string> {
+  const { staffId } = await withTenant(await getOrm(), a, async (em) => {
     const own = await ownStaffId(em, a);
     const record = own
       ? { staffId: own }
@@ -710,6 +713,13 @@ async function submit(a: Caller, id: string, idempotencyKey: string): Promise<st
         );
     return record;
   });
+  return staffId;
+}
+
+async function submit(a: Caller, id: string, idempotencyKey: string): Promise<string> {
+  await checkOwnUpload(a, id);
+  const orm = await getOrm();
+  const staffId = await ownStaffRecordFor(a);
   await clearIfDue(a.tenantID, staffId);
   await withTenant(orm, a, (em) => ensureRow(em, a.tenantID, staffId, a.userID));
   await notUsedElsewhere(id, staffId);

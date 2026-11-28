@@ -47,7 +47,8 @@
   font: var(--display);
   letter-spacing: var(--display-letter-spacing);
   text-transform: uppercase;
-  &:lang(ar) {
+  /* Arabic and every other non-Latin script (LANGUAGES-15.md): the display face upright — no case, no tracking, a taller line. */
+  &:is(:lang(ar), :lang(ur), :lang(fa), :lang(hi), :lang(bn), :lang(ml), :lang(zh)) {
     font-style: normal;
     line-height: 1.3;
     text-transform: none;
@@ -58,8 +59,8 @@
   font: var(--title);
   letter-spacing: var(--title-letter-spacing);
   text-transform: uppercase;
-  /* Arabic: the display face (Changa via --font-display) upright, no case, no tracking, a taller line. */
-  &:lang(ar) {
+  /* Arabic and every other non-Latin script (LANGUAGES-15.md): the display face upright — no case, no tracking, a taller line. */
+  &:is(:lang(ar), :lang(ur), :lang(fa), :lang(hi), :lang(bn), :lang(ml), :lang(zh)) {
     font-style: normal;
     line-height: 1.3;
     text-transform: none;

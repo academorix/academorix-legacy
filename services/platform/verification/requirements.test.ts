@@ -182,6 +182,29 @@ describe("requirement register", () => {
     expect(raw[0]!.n).toBeGreaterThan(0);
   });
 
+  it("sending needs settings.tenant.edit at the academy's root: an admin of one node only is refused", async () => {
+    const nodeAdmin = authAs({
+      tenantID: A.tenantId,
+      grants: [grant("admin", `${A.rootPath}.branch_one`)],
+    });
+    expect(
+      await stableCode(
+        verification.submitRequirement(
+          { idempotencyKey: idem(), kind: "proof_of_address", fileId: await cleanUpload(A) },
+          { authData: nodeAdmin },
+        ),
+      ),
+    ).toBe("permission_denied/missing_permission");
+    expect(
+      await code(
+        verification.submitRequirement(
+          { idempotencyKey: idem(), kind: "proof_of_address", fileId: await cleanUpload(A) },
+          { authData: A.coach },
+        ),
+      ),
+    ).toBe("permission_denied");
+  });
+
   it("B cannot send into A's requirement or attach A's file", async () => {
     const fileA = await cleanUpload(A);
     expect(
@@ -241,6 +264,90 @@ describe("requirement register", () => {
     // Another reviewer's count is their own.
     const other = await operatorWith(["verification_review"]);
     expect((await verification.requirementOpenings({ authData: other })).count).toBe(0);
+  });
+
+  it("opening needs step-up: a factor proved at sign-in is refused, nothing recorded or signed", async () => {
+    const stale = await operatorWith(["verification_review"], false);
+    const since = new Date(Date.now() - 1000).toISOString();
+    const audits = vi.spyOn(auditRecorded, "publish");
+    const signs = vi.spyOn(files, "ownedFileUrl");
+    try {
+      expect(
+        await code(
+          verification.openRequirementDocument(
+            { id: reqA, idempotencyKey: idem() },
+            { authData: stale },
+          ),
+        ),
+      ).toBe("permission_denied");
+      // No capability, or an academy member: the route does not exist for them.
+      for (const who of [await operatorWith(["support"]), A.owner])
+        expect(
+          await code(
+            verification.openRequirementDocument(
+              { id: reqA, idempotencyKey: idem() },
+              { authData: who },
+            ),
+          ),
+        ).toBe("not_found");
+      expect(signs).not.toHaveBeenCalled();
+      expect(audits.mock.calls.filter(([m]) => m.target.id === reqA)).toHaveLength(0);
+      expect(
+        (
+          await support.operatorActionCount(
+            { action: "requirement.document_opened", since },
+            { authData: stale },
+          )
+        ).count,
+      ).toBe(0);
+      // The same reviewer, having just proved a factor, opens it.
+      const fresh = { ...stale, secondFactorAt: new Date().toISOString() };
+      const link = await verification.openRequirementDocument(
+        { id: reqA, idempotencyKey: idem() },
+        { authData: fresh },
+      );
+      expect(link.url).toMatch(/^http/);
+      expect(signs).toHaveBeenCalledTimes(1);
+    } finally {
+      audits.mockRestore();
+      signs.mockRestore();
+    }
+  });
+
+  it("the reveal's audit record names who revealed which requirement's reference, and why", async () => {
+    const who = await operatorWith(["verification_review"]);
+    expect(
+      await code(
+        verification.revealRequirementReference(
+          { id: reqA, idempotencyKey: idem(), reason: REASON },
+          { authData: await operatorWith(["support"]) },
+        ),
+      ),
+    ).toBe("not_found");
+    const audits = vi.spyOn(auditRecorded, "publish");
+    try {
+      await verification.revealRequirementReference(
+        { id: reqA, idempotencyKey: idem(), reason: REASON },
+        { authData: who },
+      );
+      const record = audits.mock.calls
+        .map(([m]) => m)
+        .find((m) => m.action === "requirement.reference_revealed" && m.target.id === reqA);
+      expect(record?.actor.userId).toBe(who.userID);
+      expect(record?.target).toMatchObject({
+        type: "requirement",
+        id: reqA,
+        label: "trade_licence",
+      });
+      expect(record?.tenantId).toBe(A.tenantId);
+      expect(record?.reason).toBe(REASON);
+      expect(record?.changes).toEqual([
+        { field: "reference", after: "revealed", class: "internal" },
+      ]);
+      expect(JSON.stringify(record)).not.toContain(LICENCE);
+    } finally {
+      audits.mockRestore();
+    }
   });
 
   it("reveal needs step-up and a reason, and returns the value once", async () => {

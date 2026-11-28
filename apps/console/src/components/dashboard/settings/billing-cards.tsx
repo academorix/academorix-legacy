@@ -337,6 +337,7 @@ function UsageBody({ v }: { v: NonNullable<ReturnType<typeof useAcademyPlan>["da
   return (
     <KpiStrip className="rounded-none border-0 shadow-none" label={t("console.plan.page.usage")}>
       <UsageKpi
+        billed={limits ? !limits.athletesHardCap : false}
         label={t("console.plan.page.athletes")}
         limit={limits?.athletes}
         used={usage.athletes}
@@ -355,15 +356,21 @@ function UsageBody({ v }: { v: NonNullable<ReturnType<typeof useAcademyPlan>["da
   );
 }
 
-/** One plan limit as a KPI: the figure in use, the limit under it, a bar that warns near the cap. */
+/**
+ * One plan limit as a KPI: the figure in use, the limit under it, a bar that warns near the cap.
+ * `billed` (R1-73): the plan bills extras above this allowance rather than stopping at it (paid
+ * plans' athletes), so passing it is a warning with "billed per extra", never a danger state.
+ */
 function UsageKpi({
   label,
   used,
   limit,
+  billed = false,
 }: {
   label: string;
   used: number | null;
   limit: number | null | undefined;
+  billed?: boolean;
 }) {
   const { t } = useI18n();
   const ratio = used !== null && limit ? used / limit : null;
@@ -374,14 +381,22 @@ function UsageKpi({
         ? t("console.plan.page.usedOnly", { used })
         : limit === null
           ? t("console.plan.page.unlimited")
-          : t("console.plan.page.of", { used, limit });
+          : billed && used > limit
+            ? t("console.billing.overage.kpiOver", { used, limit })
+            : t("console.plan.page.of", { used, limit });
   return (
     <MetricKpi
       detail={detail}
       label={label}
       progress={ratio === null ? undefined : Math.min(1, ratio)}
       tone={
-        ratio === null ? undefined : ratio >= 1 ? "danger" : ratio >= 0.8 ? "warning" : undefined
+        ratio === null
+          ? undefined
+          : ratio >= 1 && !billed
+            ? "danger"
+            : ratio >= 0.8
+              ? "warning"
+              : undefined
       }
       value={used}
     />

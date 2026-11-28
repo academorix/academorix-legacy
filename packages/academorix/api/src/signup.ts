@@ -278,6 +278,30 @@ export interface AcademyPlanView {
     applies: boolean;
     notApplicable: "no_price_for_market" | "lock_ended" | null;
   } | null;
+  /**
+   * R1-73 (ACA-840): what the plan bills above its allowance this month, from today's counts, in
+   * the academy's currency: athletes past the plan's free tolerance, extra branches / staff logins
+   * and the best-price adjustment (negative). Integer minor units; show them with `formatMoney`,
+   * never compute them. Null outside an active self-serve plan and for members who do not manage
+   * billing. Metered use (messages, AI past the allowance) is not in this figure.
+   */
+  overage: AcademyPlanOverage | null;
+}
+
+/** One line billed above the plan (`AcademyPlanView.overage`). */
+export type AcademyPlanOverageLineKey =
+  | "athletes"
+  | "extra_branch"
+  | "extra_staff_login"
+  | "best_price_adjustment";
+
+export interface AcademyPlanOverage {
+  currency: string;
+  /** Athletes included, never billed up to `free`, `perExtraMinor` each past it; `extra` null = not counted. */
+  athletes: { included: number; free: number; perExtraMinor: number; extra: number | null };
+  /** `units` = extras the line bills (0 on the adjustment). */
+  lines: { key: AcademyPlanOverageLineKey; units: number; amountMinor: number }[];
+  totalMinor: number;
 }
 
 /** The academy's Academorix subscription (Stripe Billing on the platform account). */

@@ -1,3 +1,4 @@
+import { ATTESTATIONS } from "@academorix/api";
 import { newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { AI_NOTICE_VERSION } from "@academorix/domain";
@@ -227,9 +228,19 @@ describe("platform kill switch (ai.engine)", () => {
     );
 
   it("global inference is refused until the revised assessment is acknowledged (review F12)", async () => {
+    // The assessment flag is an attestation (ACA-2587): switching it on names the version of the
+    // statement confirmed.
+    const attestedVersion = ATTESTATIONS["ai.anthropic.globalAssessed"].version;
     const setFlag = (key: string, value: string | boolean | null) =>
       config.setFlagOverride(
-        { idempotencyKey: idem(), layer: "global", key, value, reason: "test" },
+        {
+          idempotencyKey: idem(),
+          layer: "global",
+          key,
+          value,
+          reason: "test",
+          ...(key === "ai.anthropic.globalAssessed" ? { attestedVersion } : {}),
+        },
         { authData: operator },
       );
     await expect(setFlag("ai.anthropic.inferenceGeo", "global")).rejects.toMatchObject({

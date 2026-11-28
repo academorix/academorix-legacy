@@ -1287,7 +1287,7 @@ async function isKnownTenant(tenantId: string): Promise<boolean> {
   return (rows[0]?.n ?? 0) > 0;
 }
 
-async function knownTenants(): Promise<string[]> {
+export async function knownTenants(): Promise<string[]> {
   const orm = await getOrm();
   // guard-queries: global known_tenants lists every tenant for the cron
   const rows = await orm.em

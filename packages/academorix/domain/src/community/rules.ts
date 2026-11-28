@@ -29,6 +29,8 @@ export const COMMUNITY_HOLD_REASONS = [
   "child_safety",
   "consent_withdrawn",
   "member_left",
+  /** The automated image check flagged a photo, or couldn't finish (ACA-987): a moderator decides. */
+  "image_scan",
 ] as const;
 export type CommunityHoldReason = (typeof COMMUNITY_HOLD_REASONS)[number];
 

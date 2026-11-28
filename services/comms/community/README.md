@@ -26,6 +26,7 @@ for an academy that never had it on.
 | `erasure.ts` | tenant erasure |
 | `external/` | `ExternalPublisher`, the Buffer adapter (GraphQL, injected `fetch`, text only), the fake, the registry (the academy's write-only Buffer key via `settings.readSecret`) |
 | `video/` | `VideoProvider`, the Cloudflare Stream adapter, the fake provider, the registry (ADR 0034) |
+| `image-scan.ts`, `image-scan/` | automated image moderation (ACA-987): the check at posting and the 2-minute sweep (`community-image-scan`); `ImageModerationProvider`, the Google Cloud Vision SafeSearch adapter (GCP identity, no key), the fake, the registry. A scan only holds a post (`image_scan`) for a moderator |
 
 Rules live in `@academorix/domain` (`src/community/`) and are unit-tested there.
 

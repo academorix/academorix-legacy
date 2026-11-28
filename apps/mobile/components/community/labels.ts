@@ -10,6 +10,7 @@ export const HOLD_TEXT: Record<CommunityHoldReason, AcademorixMessageKey> = {
   child_safety: "mobile.community.hold.child_safety",
   consent_withdrawn: "mobile.community.hold.consent_withdrawn",
   member_left: "mobile.community.hold.member_left",
+  image_scan: "mobile.community.hold.image_scan",
 };
 
 export const REASON_TEXT: Record<CommunityReportReason, AcademorixMessageKey> = {

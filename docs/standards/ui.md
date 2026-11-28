@@ -1655,6 +1655,19 @@ header sits on the surface with a hairline.
   ring of the ground, no second hairline); the bar is the surface; a bleed fades to `--ld-frame-ground`.
 - **Bands.** No grey band. The one full-bleed colour band is the brand's lime closing slab, drawn by the kit's
   `BrandBand` (`data-ld-lime-slab`).
+- **Band inset rhythm** (owner, 28 Nov, round 2: "detach it, the same gap as the lime band above the footer"). Every
+  dark (Night) band and every lime band on a light page is an INSET panel: `--ld-panel-gap` of the page's ground on
+  every side and `--ld-panel-radius` corners (styles/land.css 0d). The gap above a panel equals the gap below it,
+  including the first panel under the product bar: the bar is then a strip of the page's ground (`#main` takes the
+  bar's height as its top padding) and the panel starts `--ld-panel-gap` under it, never touching the bar. A band
+  is never full bleed on one edge and inset on another (no mix). Inside, a band keeps the standard section rhythm:
+  `--ld-sec` top and bottom, `--ld-head-gap` from its head to its content; a pinned stage inside a band keeps
+  `--ld-sec-tight` from the bar and from the screen's foot. In dark a Night band is the ground (not a panel), as
+  before.
+- **Layer stacks on a Night band** (Coach Studio). The layer edges and leader lines read at 70 % chalk or more,
+  labels and numbers in the foreground (never muted), the court or pitch surface lifted (a chalk ring and a deep
+  drop under it), and ONE active layer in lime (`volt` edge, a soft volt fill, its plane tag on volt and its number
+  in `mark`). The AI layer keeps its dashed lime outline.
 - **Guard.** `apps/web/scripts/check-surfaces.mjs` (in the web `lint`, must-fail cases in
   `scripts/check-surfaces.test.mjs`) fails a grey token (`surface-secondary`, `surface-tertiary`, `default`) in a
   hand-written landing stylesheet or component, a frame tray that draws a ring, and a group framed by hairlines on
@@ -2434,6 +2447,11 @@ neighbouring bands never share a layout. These four are offered to any landing p
   others as text marks, monochrome, one height, with the "Works with, not endorsed by" note; never a coming
   connection; (4) the trust trio as three linked surfaces. On a phone the parts stack and the branches become one
   column. Motion: the parts rise 80 ms apart, once on view; none under reduced motion.
+- **Media row** (owner, 28 Nov, round 2: a figure without a picture and two pictures centred off their captions
+  "read as broken"). A row of figures is one grid of equal columns; every figure has its picture (a captured
+  screen or the kit's board, never a caption alone), the picture fills its column from the reading-start edge and
+  its caption sits under it on the same start edge. A wide picture that belongs to the band (a board across the
+  column) is the band's own picture above the row, never a figure with a caption of its own.
 - **Module index.** Every capability of the page as plain link rows, one column per area, each column a list group
   on the surface (one edge, hairline rows) with the column's count in its head; plan, add-on and beta chips only.
   **MUST** be complete and server-rendered with every column visible; an area filter (`ToggleButtonGroup`, one
@@ -2947,6 +2965,25 @@ budget.
   focus inside the scene, off screen and in a hidden tab; stops for good when the visitor picks a step; under reduced
   motion the first step is forward and the tabs are manual (the change is instant).
 
+**Entrances and scroll-linked moves** (owner, 28 Nov, round 2). One-time, transform and opacity only, every one
+behind `prefers-reduced-motion: no-preference` (static when reduced, the settled picture in the server render):
+
+- **MUST** Hero cards (the cards a hero's picture is made of) enter gently once on load: 12 px up and a fade,
+  `motion-sweep` on `ease-burst`, 80 ms apart, through the kit class `ld-hero-cards` on their group. Never a loop.
+- **MUST** A layer story ("Apart → Together → One board") is scroll-linked: the "Together" stack closes from the
+  apart pose into its own as it crosses the screen (`animation-timeline: view()`, no script), and the board after it
+  settles in the same way. Without scroll timelines or under reduced motion each state is drawn finished.
+- **MUST** A picture's drawer (`kit/example-picture`) slides in from the inline end (mirrored in RTL) over
+  `motion-sprint` with its scrim fading in; a KPI figure in a hand-built mockup counts up through the kit's
+  `CountUp` (money in minor units through the price formatter).
+
+**Holo player cards** (owner, 28 Nov, round 2: "use the real holo card"). A player card on the website is the app's
+holo card, never a flat gradient: `PlayerCardHolo` from `@academorix/web-ui` (HeroUI Pro `HoloCard` dressed in the
+brand's tier frame from `@academorix/brand/card-frames` and the sport's surface pattern as its texture), the same
+part the console's card preview draws. It tilts and its light follows the pointer; only the Elite tier carries the
+sheen; under reduced motion it is flat and still. The face (sport, tier, figure, stats, name) comes from the sport
+registry, every word from the website dictionary.
+
 ### 5g.12 Theming and platforms
 
 **Theming.**
@@ -3242,6 +3279,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 
 | Date | Change |
 | --- | --- |
+| 28 Nov 2026 | Landing round 2: band inset rhythm and layer stacks on a Night band (5e "Surfaces"), the media row (5g.2), entrances and scroll-linked moves, holo player cards from `@academorix/web-ui` (5g.11) |
 | 28 Nov 2026 | Landing surfaces: the kit's `Surface`, `ListGroup` and `BrandBand`, the surface tint tokens inside a surface, tray draws nothing, and the `check-surfaces` guard (5e "Surfaces") |
 | 28 Nov 2026 | Landing band patterns: "Before → after" replaces struck tools, "Scale story" replaces the layered stack, the timeline row, index columns as list groups, constellation nodes inside the box (5g.2); timeline stop states (5e) |
 | 28 Nov 2026 | Step scenes: a step rail is a tablist whose frames are its panels; the selected frame comes forward, the others dim and are inert (5g.11 "Step scenes") |
